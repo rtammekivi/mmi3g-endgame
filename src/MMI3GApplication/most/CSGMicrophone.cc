@@ -95,3 +95,21 @@ void CSGMicrophone::responseSwitchPreprocMode()
         break;
     }
 }
+
+void CSGMicrophone::handleMatrixError()
+{
+    CHBTrace trace(&microphoneDeviceTrace);
+    refreshState();
+}
+
+void CSGMicrophone::handleLevelError()
+{
+    CHBTrace trace(&microphoneDeviceTrace);
+    refreshState();
+}
+
+void CSGMicrophone::handlePreprocModeError()
+{
+    CHBTrace trace(&microphoneDeviceTrace);
+    refreshState();
+}

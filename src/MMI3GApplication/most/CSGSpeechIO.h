@@ -19,10 +19,36 @@ private:
     int m_4[3];
 };
 
+unsigned speechIOSourceCount() __asm__("FUN_0897a682");
+int speechIOSource(int index) __asm__("FUN_0897a694");
+int speechIOSourceNumber(int source) __asm__("FUN_0897a6fc");
+unsigned speechIOSinkCount() __asm__("FUN_0897a634");
+int speechIOSink(int index) __asm__("FUN_0897a644");
+int speechIOSinkNumber(int sink) __asm__("FUN_0897a664");
+
 class CSGAudioManagementProxy {
 public:
     static CSGAudioManagementProxy *attach(const char *name) __asm__("FUN_0839075c");
+    static void detach(const char *name) __asm__("FUN_083907e4");
     void request(unsigned id, CAudioManagementClient *client) __asm__("FUN_0839085c");
+    void registerSource(const int &source, unsigned char block, unsigned char instance, int number) __asm__("FUN_08390948");
+    void registerSink(const int &sink, unsigned char block, unsigned char instance, int number) __asm__("FUN_083909fc");
+    const int &state() const { return m_state; }
+    const int &registered() const { return m_registered; }
+    int isReady() const
+    {
+        int state = this->state();
+        int registered = this->registered();
+        int active = state == 2;
+        int known = registered == 1;
+        return active & known;
+    }
+
+private:
+    char m_0[100];
+    int m_registered;
+    char m_68[132];
+    int m_state;
 };
 
 class CSGSpeechIOStub {
@@ -49,6 +75,8 @@ public:
     virtual void onEvent(void *event);
 
 private:
+    void registerDevices() __asm__("FUN_089c7694");
+
     CSGAudioManagementProxy *m_audioManagement;
     CMostLogDevice *m_device;
 };

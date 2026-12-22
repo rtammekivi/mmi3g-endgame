@@ -36,6 +36,17 @@ public:
     CMicrophoneFunctions *functions() __asm__("FUN_090046c2");
     void connect() __asm__("FUN_08c6e434");
     void addListener(CMostEventListener *listener) __asm__("FUN_08c6f1bc");
+    void release(CMostEventListener *listener) __asm__("FUN_08c6f068");
+    int isConnected() const { return m_address != 0x7fff; }
+    unsigned char block() const { return m_block; }
+    unsigned char instance() const { return m_instance; }
+
+private:
+    int m_0;
+    unsigned char m_block;
+    short m_address;
+    char m_8[56];
+    unsigned char m_instance;
 };
 
 class CSGMicrophoneLevel {
@@ -64,8 +75,20 @@ public:
     virtual void s12();
     virtual void s13();
 
+    const int &state() const { return m_state; }
+
+protected:
+    void refreshState()
+    {
+        int state = this->state();
+        updateState(0);
+        updateState(state);
+    }
+
 private:
-    char m_4[156];
+    char m_4[104];
+    int m_state;
+    char m_70[48];
 };
 
 class CSGMicrophone : public CHBObject, public CSGMicrophoneStub, public CMostEventListener {
@@ -78,6 +101,9 @@ public:
     virtual void onEvent(void *event);
 
 private:
+    void handleMatrixError() __asm__("FUN_089c6a68");
+    void handleLevelError() __asm__("FUN_089c6ac8");
+    void handlePreprocModeError() __asm__("FUN_089c6b28");
     void responseSwitchPreprocMode() __asm__("FUN_089c6cac");
 
     CMostLogDevice *m_device;
