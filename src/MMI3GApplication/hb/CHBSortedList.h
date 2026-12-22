@@ -21,7 +21,11 @@ template <class T, class C> int hbListLowerBound(const T *values, int count, con
 }
 
 template <class T, class C> struct CHBSortedList : CHBList<T> {
+#ifdef CHBLIST_CTOR_OUT_OF_LINE
+    CHBSortedList(int allowsDuplicates = 0);
+#else
     CHBSortedList(int allowsDuplicates = 0) : m_allowsDuplicates(allowsDuplicates) {}
+#endif
     CHBSortedList(const CHBSortedList &other);
     ~CHBSortedList();
     CHBSortedList &operator=(const CHBSortedList &other)
@@ -76,7 +80,7 @@ template <class T, class C> int CHBSortedList<T, C>::insertSorted(const T &value
 }
 
 template <class K, class V> struct CHBMapEntry {
-    CHBMapEntry() {}
+    CHBMapEntry();
     ~CHBMapEntry();
     CHBMapEntry(const K &key, const V &value);
     CHBMapEntry &operator=(const CHBMapEntry &other)
@@ -94,6 +98,10 @@ template <class K, class V> struct CHBMapEntry {
     K m_key;
     V m_value;
 };
+
+template <class K, class V> CHBMapEntry<K, V>::CHBMapEntry() : m_key(), m_value()
+{
+}
 
 template <class K, class V> CHBMapEntry<K, V>::~CHBMapEntry()
 {

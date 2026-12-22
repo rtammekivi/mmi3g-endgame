@@ -4152,3 +4152,8 @@ Parked functions, with the best attempt and what was ruled out:
   built again for each use, GCC keeps it in r9 and moves `this` to r10; the first type loop is tested against the status
   register. A 1280-byte local follows the order. Tried: the order as reference and at function scope, a loop around it,
   the failure path as `else`, the message size in one and two steps (`size = length; size += 156` is right).
+- `CGSceneryData::traceCoverage` (08d195a0), 13 lines: `distance << 5` is computed before the visibility test of the previous
+  argument, GCC computes it after. Everything else is the same with the visibility flag kept in memory (a one-element array;
+  a plain int merges `priority || isVisible` into an `or`), the entry built by `hbMapEntry` and passed through an inline
+  `find(const Entry &)`, `(areas - i) << 1` as the distance and the image bounds taken from the map entry. Tried: the shift in
+  its own variable (moves registers), const variables, an inline colour helper, `margin - 1`.

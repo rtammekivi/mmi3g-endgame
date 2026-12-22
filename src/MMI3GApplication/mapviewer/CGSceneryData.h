@@ -47,6 +47,7 @@ public:
 
 class CGSceneryReleaseListener {
 public:
+    CGSceneryReleaseListener() __asm__("FUN_08d12cd0");
     virtual ~CGSceneryReleaseListener();
     virtual void containersReleased() = 0;
 
@@ -58,6 +59,7 @@ class CGSceneryImageNeededEvent;
 
 class CGSceneryImageListener {
 public:
+    CGSceneryImageListener() __asm__("FUN_08d12cf4");
     virtual ~CGSceneryImageListener();
     virtual void imageNeeded(const CGSceneryImageNeededEvent &event) = 0;
 
@@ -80,6 +82,7 @@ struct CGPointerListBase {
 };
 
 template <class T> struct CGSceneryPointerList : CGPointerListBase {
+    CGSceneryPointerList() { m_default = 0; }
     T *operator[](int index) { return static_cast<T *>(at(index)); }
     void clear() { resize(0, 0); }
 };
@@ -119,6 +122,60 @@ extern template struct CHBSortedList<CGSceneryAreaEntry,
 extern template struct CHBSortedList<CGSceneryLayerEntry,
                                      CHBCompareEntries<CGSceneryLayerEntry, CHBCompareKeys<unsigned> > >;
 
+class CGHydraLayer {
+public:
+    unsigned id() const { return m_id; }
+    unsigned lods() const { return m_lods; }
+
+private:
+    int m_type;
+    unsigned m_id;
+    int m_reserved[4];
+    unsigned m_lods;
+};
+
+class CGHydraLayerProvider {
+public:
+    virtual void unused0() = 0;
+    virtual void unused1() = 0;
+    virtual void unused2() = 0;
+    virtual void unused3() = 0;
+    virtual void unused4() = 0;
+    virtual CGHydraLayer *sceneryLayer() = 0;
+    virtual CGHydraLayer *imageLayer() = 0;
+};
+
+struct CGHydraLayerProviderList {
+    CGHydraLayerProvider *&operator[](int index) __asm__("FUN_0807193c");
+    int count() const { return m_count; }
+
+    int m_count;
+    int m_capacity;
+    CGHydraLayerProvider **m_data;
+    CGHydraLayerProvider *m_default;
+};
+
+struct CGSceneryLayerIdList : CHBList<int> {
+    CGSceneryLayerIdList() {}
+    CGSceneryLayerIdList(int capacity) : CHBList<int>(capacity) {}
+    int indexOf(const int &id) const __asm__("FUN_08073e94");
+};
+
+struct CGSceneryImagesTable : CGSceneryImagesMap {
+    CGSceneryImagesTable() __asm__("FUN_08d15114");
+};
+
+struct CGSceneryAreaTable : CGSceneryAreaMap {
+    CGSceneryAreaTable() __asm__("FUN_08d151bc");
+};
+
+struct CGSceneryLayerTable : CGSceneryLayerMap {
+    CGSceneryLayerTable() __asm__("FUN_08074368");
+};
+
+void registerReleaseListener(CGSceneryReleaseListener *listener) __asm__("FUN_08d129e0");
+void registerImageListener(CGSceneryImageListener *listener) __asm__("FUN_08d129fc");
+
 class CGHydraClient {
 public:
     void releaseAccessor(void *accessor) __asm__("FUN_08c83e8c");
@@ -127,6 +184,13 @@ public:
         __asm__("FUN_08c83da0");
     void requestArea(CGHydraListener *listener, unsigned layer, const CHBList<CGSceneryMapPoint> &area) __asm__("FUN_08c84eec");
     void removeListener(unsigned events, CGHydraListener *listener) __asm__("FUN_08c86534");
+    int state() const { return m_state; }
+    CGHydraLayerProviderList &providers() { return m_providers; }
+
+private:
+    char m_connection[4288];
+    CGHydraLayerProviderList m_providers;
+    int m_state;
 };
 
 class CGSceneryImageNeededEvent {
@@ -243,6 +307,7 @@ class CGSceneryData : public CGSceneryProvider,
                       public CGSceneryReleaseListener,
                       public CGSceneryImageListener {
 public:
+    CGSceneryData(int owner, unsigned containerLimit, unsigned imageLimit);
     virtual void updateArea(int area);
     virtual ~CGSceneryData();
     virtual void clientCreated(CGHydraClient *client);
@@ -271,6 +336,7 @@ public:
     void requestAreas();
     void setEnabled(int isEnabled);
     void postAreaRequest();
+    void updateLayers();
     int layerFlags(const CGSceneryLayerSource *source);
     void requestLayerImages(const CGSceneryLayerSource *source, CGSceneryImageContainerSet *images);
     void requestSourceImages(CGSceneryImageSource *source, CGSceneryImageContainerSet *images,
@@ -299,7 +365,6 @@ private:
             delete container;
         }
     }
-    void requestAll() __asm__("FUN_08d18ca0");
 
     CHBMutexPair m_mutex;
     CGHydraClient *m_client;
@@ -307,7 +372,7 @@ private:
     int m_owner;
     CGSceneryPointerList<CGSceneryContainer> m_containers;
     unsigned m_containerLimit;
-    CGSceneryImagesMap m_images;
+    CGSceneryImagesTable m_images;
     CGSceneryPointerList<CGSceneryImageContainer> m_imageContainers;
     int m_isDiscarding;
     unsigned m_imageLimit;
@@ -316,11 +381,11 @@ private:
     CHBList<CGSceneryImageContainerRef> m_newImages;
     CGSceneryRequestList m_requests;
     int m_currentRequest;
-    CGSceneryAreaMap m_layerAreas;
-    CGSceneryAreaMap m_viewAreas;
+    CGSceneryAreaTable m_layerAreas;
+    CGSceneryAreaTable m_viewAreas;
     CScreenPoint m_centre;
-    CHBList<int> m_layers;
-    CGSceneryLayerMap m_layerLods;
+    CGSceneryLayerIdList m_layers;
+    CGSceneryLayerTable m_layerLods;
     int m_isRequesting;
     int m_isUpdated;
 };
