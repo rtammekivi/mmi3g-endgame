@@ -75,6 +75,8 @@ public:
 class CGNavAppPOISM : public CGNavAppStateMachine, public CGNavAppPOIInterface, public CSGNavAppEventListener {
 public:
     explicit CGNavAppPOISM(CGNavAppImpl *ctrl);
+    CGNavAppPOISM(CGNavAppImpl *ctrl, int narrowList, int enableValueCount, int handleNameRotation, int a, int b,
+                  const CHBString &wildcard, int pageSize);
     virtual ~CGNavAppPOISM();
     virtual void addCharacter(const CHBString &character) __asm__("FUN_0813ee44");
     virtual void slot3();
@@ -112,7 +114,7 @@ public:
     virtual void slot35();
     virtual void slot36();
 
-private:
+protected:
     void setIsSpellable(int isSpellable)
     {
         if (m_state.m_isSpellable != isSpellable) {

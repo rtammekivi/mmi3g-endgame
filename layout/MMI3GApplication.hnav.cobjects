@@ -3939,6 +3939,11 @@ split src/MMI3GApplication/nav/MapPresCtrl_requests.cc
 split src/MMI3GApplication/nav/MapPresCtrl_routes.cc
 split src/MMI3GApplication/nav/MapPresCtrl_updates.cc
 split src/MMI3GApplication/nav/MapPresCtrl_events.cc
+split src/MMI3GApplication/nav/navListInstances.cc
+split src/MMI3GApplication/nav/CPNavDBChecker_commands.cc
+split src/MMI3GApplication/nav/CPMapAppTMCConfig.cc
+split src/MMI3GApplication/nav/CPNavAudiNG3AppPOISM.cc
+split src/MMI3GApplication/nav/CPNavAudiNG3AppOnOffSM.cc
 split src/MMI3GApplication/nav/MapPresCtrl_info.cc
 split src/MMI3GApplication/nav/MapPresCtrl_locations.cc
 split src/MMI3GApplication/nav/MapPresCtrl_lists.cc
