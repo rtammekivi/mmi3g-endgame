@@ -206,7 +206,7 @@ void CBthsHmiCtrl::onLockStateUpdate(const SLockState &lock, const int &state)
 extern const CHBTraceInfo traceResponseBthsInfo __asm__("d_09cfcaac");
 extern const char msgResponseBthsInfo[] __asm__("s_0965b618");
 
-void CBthsHmiCtrl::responseBthsInfo(const int &result, const CHBString &name)
+void CBthsHmiCtrl::responseBthsInfo(const CHBString &bthsName, const CHBString &name)
 {
     CHBTrace trace(&traceResponseBthsInfo);
     if (trace.isEnabled(64))
@@ -214,5 +214,5 @@ void CBthsHmiCtrl::responseBthsInfo(const int &result, const CHBString &name)
     CBthsInfo info(ownInfo());
     info.m_name = name;
     bthsInfoEvent(info);
-    bthsInfoReceived(result);
+    bthsInfoReceived(bthsName);
 }

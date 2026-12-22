@@ -139,6 +139,8 @@ public:
     int removeEntries(SEntryIndexList indices) __asm__("FUN_0883d3e8");
     int writeEntry(SPhoneBookEntry entry) __asm__("FUN_0883d4a8");
     int insertEntry(SPhoneBookEntry entry) __asm__("FUN_0883c0c0");
+    void start() __asm__("FUN_0883e728");
+    void stop() __asm__("FUN_08836898");
     void updatePhoneBookState() __asm__("FUN_08836990");
     void updateDialedState() __asm__("FUN_08836a70");
     void updateReceivedState() __asm__("FUN_08836afc");
@@ -166,6 +168,8 @@ public:
 
 class CBthsSms {
 public:
+    void start() __asm__("FUN_088323f0");
+    void stop() __asm__("FUN_08832478");
     void updateState() __asm__("FUN_08835050");
     int readFolder(int a, int b) __asm__("FUN_08832500");
     int readNextFolder(int a, int b) __asm__("FUN_088327d8");
@@ -682,6 +686,8 @@ public:
 
 class CBthsPersistence {
 public:
+    void start() __asm__("FUN_0882f644");
+    void stop() __asm__("FUN_0882f6ec");
     void updateState() __asm__("FUN_0882f804");
 
     int m_0[15];
@@ -765,7 +771,7 @@ public:
     void onLockStateUpdate(const SLockState &lock, const int &state) __asm__("FUN_0882830c");
     void onNetworkProviderUpdate(const SNetworkProvider &provider, const int &state) __asm__("FUN_0882af8c");
     void onActivationStateUpdate(const int &activation, const int &state) __asm__("FUN_088295a4");
-    void responseBthsInfo(const int &result, const CHBString &name) __asm__("FUN_088289cc");
+    void responseBthsInfo(const CHBString &bthsName, const CHBString &name) __asm__("FUN_088289cc");
     const CBthsInfo &ownInfo() const { return m_ownInfo; }
     int onSelectNetworkOperator(int mode, const CHBString &name, int userData) __asm__("FUN_08825ee8");
     int onDialNumber(const CHBString &number, int userData) __asm__("FUN_08825ff8");
@@ -817,6 +823,7 @@ public:
     int convertResult(const int &res) __asm__("FUN_0882a42c");
     int releaseCalls(int type) __asm__("FUN_08825658");
     void processTimerEvent(const CBthsTimerEvent &event) __asm__("FUN_0882d2f4");
+    void notifyListeners(unsigned id) __asm__("FUN_0913fe90");
     void setServiceRequest(int active) __asm__("FUN_08826b20");
 
     virtual void w0();
@@ -826,7 +833,7 @@ public:
     virtual void sendCradleState(const int &state);
     virtual void bthsInfoEvent(const CBthsInfo &info);
     virtual void signalQualityEvent(int quality);
-    virtual void bthsInfoReceived(const int &result);
+    virtual void bthsInfoReceived(const CHBString &name);
     virtual void w8(); virtual void w9(); virtual void w10(); virtual void w11(); virtual void w12();
     virtual void w13(); virtual void w14(); virtual void w15(); virtual void w16();
     virtual void w17(); virtual void w18(); virtual void w19(); virtual void w20();
@@ -834,8 +841,8 @@ public:
     virtual void w25(); virtual void w26(); virtual void w27(); virtual void w28();
     virtual void w29(); virtual void w30(); virtual void w31(); virtual void w32();
     virtual void w33(); virtual void w34(); virtual void w35(); virtual void w36();
-    virtual void w37(); virtual void w38(); virtual void w39(); virtual void w40();
-    virtual void w41(); virtual void w42(); virtual void w43(); virtual void w44();
+    virtual void w37(); virtual void w38(); virtual void w39(); virtual int requestCallForward(int condition, int mode, const char *number, int numberType, int service, int time, int userData);
+    virtual int disableCallForward(int condition, int service, int userData) __asm__("FUN_08826cac"); virtual void w42(); virtual void w43(); virtual void w44();
     virtual void w45(); virtual void w46(); virtual void w47(); virtual void w48();
     virtual void w49(); virtual void w50(); virtual void w51(); virtual void w52();
     virtual void w53(); virtual void w54(); virtual void w55(); virtual void w56();
