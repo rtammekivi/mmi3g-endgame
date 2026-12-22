@@ -2478,6 +2478,7 @@ split src/MMI3GApplication/most/CPAudi3GAllocateLogDevCtrlTables.cc
 split src/MMI3GApplication/most/CPEnhancedTestabilitySendStart.cc
 split src/MMI3GApplication/most/CPDTCPNvidiaDSPInternal.cc
 split src/MMI3GApplication/most/CPDTCPNvidiaDSPResponse.cc
+split src/MMI3GApplication/most/CPDTCPNvidiaDSPDeviceInfoEvent.cc
 split src/MMI3GApplication/dsi/CDSIVector.cc
 split src/MMI3GApplication/dsi/CDSIStream.cc
 split src/MMI3GApplication/dsi/CDSIStream_request_ctor.cc
