@@ -3,7 +3,9 @@
 
 #include "CCdmDatabaseFiles.h"
 #include "cdmDriver.h"
+#include "cdmFileHandle.h"
 #include "cdmLock.h"
+#include "cdmTools.h"
 
 extern "C" void *memset(void *target, int value, unsigned int size);
 
@@ -54,7 +56,7 @@ private:
 
 CCdmMultiDatabaseAccess *getMultiDatabaseAccess() __asm__("FUN_08e91710");
 
-void ejectMultiDatabase(SCdmDriver *driver) __asm__("FUN_08e9176c");
+const char *getMultiDatabaseName(SCdmDriver *driver) __asm__("FUN_08e9176c");
 void updateMultiDatabase(SCdmDriver *driver) __asm__("FUN_08e92168");
 int openMultiDatabaseRoot(SCdmDriver *driver, SCdmFileHandle *root) __asm__("FUN_08e9197c");
 int getMultiDatabaseHandleType(SCdmDriver *driver, const SCdmFileHandle *file) __asm__("FUN_08e918d8");
@@ -65,13 +67,14 @@ int getMultiDatabaseParent(SCdmDriver *driver, const SCdmFileHandle *file, SCdmF
 int rewindMultiDatabase(SCdmDriver *driver, SCdmDirectoryIterator *iterator) __asm__("FUN_08e918a8");
 int getNextMultiDatabase(SCdmDriver *driver, SCdmDirectoryIterator *iterator, SCdmFileHandle *file)
     __asm__("FUN_08e91d50");
-int readMultiDatabase(SCdmDriver *driver, const SCdmFileHandle *file, long long offset, void *buffer, int length)
+int readMultiDatabase(SCdmDriver *driver, const SCdmFileHandle *file, long long offset, void *buffer, unsigned int length)
     __asm__("FUN_08e91f30");
-int cancelMultiDatabase(SCdmDriver *driver) __asm__("FUN_08e917b4");
-int getMultiDatabaseMedium(SCdmDriver *driver) __asm__("FUN_08e91744");
-int getMultiDatabaseState(SCdmDriver *driver, SCdmDriverState *state) __asm__("FUN_08e92190");
-int checkMultiDatabase(SCdmDriver *driver) __asm__("FUN_08e91f94");
-int ignoreCdmDriverRequest(SCdmDriver *driver) __asm__("FUN_08e9ba24");
+void ejectMultiDatabase(SCdmDriver *driver, const SCdmFileHandle *root) __asm__("FUN_08e917b4");
+void cancelMultiDatabase(SCdmDriver *driver) __asm__("FUN_08e91744");
+void getMultiDatabaseState(SCdmDriver *driver, SCdmDriverState *state) __asm__("FUN_08e92190");
+int checkMultiDatabaseReadability(SCdmDriver *driver) __asm__("FUN_08e91f94");
+int searchCdmFile(SCdmDriver *driver, SCdmDirectoryIterator *iterator, SCdmFileHandle *file, const char *name, int mode)
+    __asm__("FUN_08e9ba24");
 SCdmDriver *getMultiDatabaseDriver() __asm__("FUN_08e91a98");
 
 #endif

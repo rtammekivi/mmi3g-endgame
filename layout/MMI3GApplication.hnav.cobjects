@@ -5385,6 +5385,7 @@ split src/MMI3GApplication/nav/CScoutOption.cc
 split src/MMI3GApplication/nav/CSpeechTopicDtors.cc
 split src/MMI3GApplication/nav/CdmBlockAllocator.cc
 split src/MMI3GApplication/nav/cdmDatabaseIniSwitches.cc
+split src/MMI3GApplication/nav/CCdmISO9660Access.cc
 split src/MMI3GApplication/nav/CCdmCommunicationToMOST.cc
 split src/MMI3GApplication/nav/CCdmMultiDatabaseAccess.cc
 split src/MMI3GApplication/nav/cdmDatabaseNames.cc

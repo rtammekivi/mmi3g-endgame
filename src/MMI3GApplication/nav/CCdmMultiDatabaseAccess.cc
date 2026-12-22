@@ -58,7 +58,7 @@ int CCdmMultiDatabaseAccess::openRoot(SCdmDriver *driver, SCdmFileHandle *root)
 SCdmDriver *getMultiDatabaseDriver()
 {
     SCdmDriver *driver = &multiDatabaseDriver;
-    driver->m_eject = ejectMultiDatabase;
+    driver->m_getName = getMultiDatabaseName;
     driver->m_update = updateMultiDatabase;
     driver->m_openRoot = openMultiDatabaseRoot;
     driver->m_openFile = openMultiDatabaseRoot;
@@ -68,11 +68,11 @@ SCdmDriver *getMultiDatabaseDriver()
     driver->m_rewind = rewindMultiDatabase;
     driver->m_getNext = getNextMultiDatabase;
     driver->m_read = readMultiDatabase;
+    driver->m_eject = ejectMultiDatabase;
     driver->m_cancel = cancelMultiDatabase;
-    driver->m_34 = getMultiDatabaseMedium;
     driver->m_getState = getMultiDatabaseState;
-    driver->m_3c = checkMultiDatabase;
-    driver->m_1c = ignoreCdmDriverRequest;
+    driver->m_checkReadability = checkMultiDatabaseReadability;
+    driver->m_search = searchCdmFile;
     CCdmMultiDatabaseAccess *access = getMultiDatabaseAccess();
     if (!access->init(0))
         return 0;
@@ -130,7 +130,7 @@ int CCdmMultiDatabaseAccess::getParent(SCdmDriver *driver, const SCdmFileHandle 
     return getHandleType(driver, file) == CDM_HANDLE_FILE ? CDM_NO_ENTRY : CDM_FAILED;
 }
 
-int readMultiDatabase(SCdmDriver *driver, const SCdmFileHandle *file, long long offset, void *buffer, int length)
+int readMultiDatabase(SCdmDriver *driver, const SCdmFileHandle *file, long long offset, void *buffer, unsigned int length)
 {
     return getMultiDatabaseAccess()->read(driver, file, buffer, offset, length);
 }

@@ -49,27 +49,25 @@ struct SCdmDriverData {
 };
 
 struct SCdmDriver {
-    void (*m_eject)(SCdmDriver *driver);
+    const char *(*m_getName)(SCdmDriver *driver);
     void (*m_update)(SCdmDriver *driver);
     int (*m_openRoot)(SCdmDriver *driver, SCdmFileHandle *root);
     int (*m_openFile)(SCdmDriver *driver, SCdmFileHandle *file);
-    void *m_10;
+    int (*m_reset)(SCdmDriver *driver);
     int (*m_getHandleType)(SCdmDriver *driver, const SCdmFileHandle *file);
     int (*m_getInfo)(SCdmDriver *driver, const SCdmFileHandle *file, int *type, char *name, int size, int *length,
         int *attributes);
-    int (*m_1c)(SCdmDriver *driver);
+    int (*m_search)(SCdmDriver *driver, SCdmDirectoryIterator *iterator, SCdmFileHandle *file, const char *name,
+        int mode);
     int (*m_getParent)(SCdmDriver *driver, const SCdmFileHandle *file, SCdmFileHandle *parent);
     int (*m_rewind)(SCdmDriver *driver, SCdmDirectoryIterator *iterator);
     int (*m_getNext)(SCdmDriver *driver, SCdmDirectoryIterator *iterator, SCdmFileHandle *file);
-    int (*m_read)(SCdmDriver *driver, const SCdmFileHandle *file, long long offset, void *buffer, int length);
-    int (*m_cancel)(SCdmDriver *driver);
-    int (*m_34)(SCdmDriver *driver);
-    int (*m_getState)(SCdmDriver *driver, SCdmDriverState *state);
-    int (*m_3c)(SCdmDriver *driver);
+    int (*m_read)(SCdmDriver *driver, const SCdmFileHandle *file, long long offset, void *buffer, unsigned int length);
+    void (*m_eject)(SCdmDriver *driver, const SCdmFileHandle *root);
+    void (*m_cancel)(SCdmDriver *driver);
+    void (*m_getState)(SCdmDriver *driver, SCdmDriverState *state);
+    int (*m_checkReadability)(SCdmDriver *driver);
     SCdmDriverData m_data;
 };
-
-void clearCdmFileHandle(SCdmFileHandle *file, SCdmDriver *driver) __asm__("FUN_08e9936c");
-int copyCdmText(char *text, const char *source, int size, int length) __asm__("FUN_08e9a324");
 
 #endif
