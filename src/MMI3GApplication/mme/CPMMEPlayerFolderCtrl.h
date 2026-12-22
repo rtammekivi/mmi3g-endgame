@@ -128,7 +128,8 @@ public:
     virtual void vf22();
     virtual void vf23();
     virtual void vf24();
-    virtual void updateTrackTemp(int *state, int *a, int *b, int *c);
+    virtual void selectEntries(const unsigned long long &entryID, const int &type, const int &index,
+                               const int &count);
     virtual void vf26();
     virtual void vf27();
     virtual void vf28();
@@ -234,6 +235,12 @@ public:
     virtual void observerSlot4();
     virtual void observerSlot5();
     virtual void updateMaxTimestamp(const unsigned long long &timestamp);
+    virtual void observerSlot7();
+    virtual void observerSlot8();
+    virtual void observerSlot9();
+    virtual void observerSlot10();
+    virtual void observerSlot11();
+    virtual int executeCreateTrackTemp();
 };
 
 class CFolderFilterQuery {
@@ -269,11 +276,14 @@ public:
 
     int m_0[5];
     unsigned long long m_maxTimestamp;
-    long long m_ownTimestamp;
+    unsigned long long m_ownTimestamp;
     unsigned long long m_globalTimestamp;
     unsigned m_sizeFlags;
     int m_30;
-    int m_34[5];
+    unsigned long long m_requestID;
+    int m_requestType;
+    int m_requestIndex;
+    int m_requestCount;
 };
 
 class CFolderMediumKey {
@@ -287,6 +297,7 @@ public:
 class CFolderQueryQueue {
 public:
     ~CFolderQueryQueue();
+    void reset() __asm__("FUN_087a4f20");
     int state() __asm__("FUN_087a4f10");
 
 private:
@@ -423,6 +434,8 @@ public:
     void buildSelect(const int &mode, const unsigned long long &entryID, const unsigned long long &folderID,
                      const CHBString &device, int unused, const unsigned long long &contentType, CHBString &sql)
         __asm__("FUN_087b7a44");
+    void requestEntries(const unsigned long long &entryID, const int &type, const int &index, const int &count)
+        __asm__("FUN_087bde28");
     void requestPlaylistOffset(const long long &playlistID, const long long &trackID) __asm__("FUN_087bfe64");
     void skipFolder(const CFolderPath &path, const unsigned long long &trackID, int previous) __asm__("FUN_087bad34");
 
@@ -462,7 +475,7 @@ private:
     CFolderPath m_path;
     long long m_skipFolderID;
     int m_createTrackTemp;
-    long long m_trackTempStamp;
+    unsigned long long m_trackTempStamp;
     int m_458[2];
     int m_timestampUpdate;
     int m_464;

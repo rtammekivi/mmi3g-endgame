@@ -14,7 +14,8 @@ void CPMMEPlayerFolderCtrl::onExecuted(int id, const int &error)
     CHBTrace trace(&traceFolderExecuted);
     if (id == m_createTrackTemp) {
         if (error == 0) {
-            updateTrackTemp(&m_syncState.m_34[0], &m_syncState.m_34[2], &m_syncState.m_34[3], &m_syncState.m_34[4]);
+            selectEntries(m_syncState.m_requestID, m_syncState.m_requestType, m_syncState.m_requestIndex,
+                          m_syncState.m_requestCount);
         } else {
             trace.warning(sCreateTrackTempError);
             CPlaylistEntryList entries;

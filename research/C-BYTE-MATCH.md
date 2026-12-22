@@ -7354,3 +7354,7 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   (`CPMMEPlayerFolderCtrl::onTimestamp` 0x87b8958). The same holds for a running max in a loop whose element comes
   from a call: two calls of the accessor in the firmware are `max = max >= list[i].stamp ? max : list[i].stamp`, not
   an `if` on a reference (0x87ba460).
+- Several identical calls laid out after the main path in reverse order of their tests (no crossjumping keeps all of
+  them) are the `else` arms of nested negated conditions: `if (a != .. || b != ..) { if (c ..) { main } else call; }
+  else call;`, not an `if (..) call; else if (..) call; else main` chain (`CPMMEPlayerFolderCtrl::requestEntries`
+  0x87bde28).
