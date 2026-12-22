@@ -64,7 +64,7 @@ public:
 private:
     int searchForSubDir() __asm__("FUN_083ef244");
     int deleteMySelf() __asm__("FUN_083ef114");
-    const char *stateName(int state) __asm__("FUN_083ef0ac");
+    const char *stateName(int state) __asm__("FUN_083ef0ac") __attribute__((const));
 
     static int sDeletedFolders __asm__("d_09a3776c");
     static int sDeletedFiles __asm__("d_09a37768");
