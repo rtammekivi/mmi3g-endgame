@@ -2004,6 +2004,7 @@ split src/MMI3GApplication/audio/fsmIsInState.cc
 split src/MMI3GApplication/audio/fsmEnterState.cc
 split src/MMI3GApplication/audio/fsmResetInitial.cc
 split src/MMI3GApplication/audio/hbListReserveAudio.cc
+split src/MMI3GApplication/audio/hbListReserveByte.cc
 split src/MMI3GApplication/audio/valueCtors.cc
 split src/MMI3GApplication/audio/valueCopies.cc
 split src/MMI3GApplication/audio/valueSmall.cc
@@ -3175,6 +3176,8 @@ split src/MMI3GApplication/audio/CLogicalSourceFactory.cc
 split src/MMI3GApplication/audio/CAudioMixerSetting.cc
 split src/MMI3GApplication/audio/CAudioVectorRelease.cc
 split src/MMI3GApplication/audio/CSoundSettingTable.cc
+split src/MMI3GApplication/audio/CSoundSettingTable_mapping.cc
+split src/MMI3GApplication/audio/CAmpFeatureValues.cc
 split src/MMI3GApplication/audio/CAudioChannels.cc
 split src/MMI3GApplication/hb/stubNotifyRequestInst.cc
 split src/MMI3GApplication/hb/stubNotifyRequestNoFp.cc
@@ -3317,12 +3320,14 @@ split src/MMI3GApplication/media/CMediaIdRequest.cc
 split src/MMI3GApplication/audio/CAmpLCCtor.cc
 split src/MMI3GApplication/audio/AudioManagerDtor.cc
 split src/MMI3GApplication/audio/CProjectSoundSettingTable.cc
+split src/MMI3GApplication/audio/CProjectSoundSettingTable_store.cc
 split src/MMI3GApplication/audio/CSoundSettingTableReset.cc
 split src/MMI3GApplication/audio/CSoundSettingTableCtor.cc
 split src/MMI3GApplication/audio/CAmpLCSmall.cc
 split src/MMI3GApplication/audio/CAudioMngWrapperReq.cc
 split src/MMI3GApplication/audio/CAudioMixerSlots.cc
 split src/MMI3GApplication/audio/AudioManagerHelpers.cc
+split src/MMI3GApplication/audio/AudioManagerRegister.cc
 split src/MMI3GApplication/audio/AudioManagerConnect.cc
 split src/MMI3GApplication/audio/AudioManagerConnectNosib.cc
 split src/MMI3GApplication/audio/CAmpLCChannels.cc
@@ -3362,6 +3367,7 @@ split src/MMI3GApplication/audio/respAV35D.cc
 split src/MMI3GApplication/audio/CGResourcePrioManagerLC.cc
 split src/MMI3GApplication/audio/proxyFactoryAudio.cc
 split src/MMI3GApplication/audio/CAudioVectorOps.cc
+split src/MMI3GApplication/audio/CAudioVectorCtor.cc
 split src/MMI3GApplication/audio/CAudioMixerEvents.cc
 split src/MMI3GApplication/audio/CAudioMixerSteps.cc
 split src/MMI3GApplication/audio/CAudioMixerFading.cc
@@ -3378,6 +3384,7 @@ split src/MMI3GApplication/audio/CAmpLCAudioSettings.cc
 split src/MMI3GApplication/audio/CAmpLCDoSettings.cc
 split src/MMI3GApplication/audio/CAmpLCInit.cc
 split src/MMI3GApplication/audio/CAmpLCStatus.cc
+split src/MMI3GApplication/audio/CAmpTargetMixerLevel.cc
 split src/MMI3GApplication/audio/staticInitAudioChannel.cc
 split src/MMI3GApplication/audio/CListenerRegistry.cc
 split src/MMI3GApplication/audio/CGAudioManagementDevCtrlMisc.cc
@@ -3392,6 +3399,7 @@ split src/MMI3GApplication/audio/AudioManagerEntSource.cc
 split src/MMI3GApplication/audio/CSGAudioManagementEntSources.cc
 split src/MMI3GApplication/audio/CAmpLCMixerStart.cc
 split src/MMI3GApplication/audio/CAudioTableSinks.cc
+split src/MMI3GApplication/audio/CAudioTable_sinkNumbers.cc
 split src/MMI3GApplication/sa/byteWriter.cc
 split src/MMI3GApplication/sa/copyCtors.cc
 split src/MMI3GApplication/sa/copyMembers.cc
