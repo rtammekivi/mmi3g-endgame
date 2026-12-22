@@ -211,7 +211,13 @@ split src/MMI3GApplication/browser/CBrowserPresCtrlDebug2.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlDebug3.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlState.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlFileExists.cc
+split src/MMI3GApplication/browser/CBrowserPresCtrlScroll.cc
+split src/MMI3GApplication/browser/CBrowserPresCtrlMappedUrl.cc
+split src/MMI3GApplication/browser/CBrowserPresCtrlWindow.cc
+split src/MMI3GApplication/browser/CBrowserPresCtrlMediaList.cc
+split src/MMI3GApplication/browser/CBrowserPresCtrlErrorName.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlCtor.cc
+split src/MMI3GApplication/browser/CBrowserPresCtrlDtor.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlConfig.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlLoadNextUrl.cc
 split src/MMI3GApplication/browser/CBrowserActivation.cc
@@ -1893,17 +1899,22 @@ split src/MMI3GApplication/persistence/CIOCPresCtrlFront_queue.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlDevices_reset.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlFront_read.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlFront_write.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlFront_response.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlGW_queue.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlGW_read.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlGW_write.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlGW_response.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlOnOff_queue.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlOnOff_read.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlOnOff_write.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlOnOff_response.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlLin_queue.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlLin_timer.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlLin_reset.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlLin_read.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlLin_readString.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlLin_write.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlLin_response.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_error.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_finishResponse.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_functionList.cc
@@ -1919,6 +1930,8 @@ split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_writeString.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_writeInt.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_readBuffer.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_readInt.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_timer.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_responseDataSetReadInt.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_writeBuffer.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlSWVersionInfoIOC_response.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlSWApplication_response.cc
@@ -5014,6 +5027,7 @@ split src/MMI3GApplication/datadisplay/CDataDisplayLogDevRangesStaticInit.cc
 split src/MMI3GApplication/datadisplay/CHBLogDevDataDisplay.cc
 split src/MMI3GApplication/diaghmi/CDiagHMIImpl.cc
 split src/MMI3GApplication/diaghmi/CDiagHMIMethodImpl.cc
+split src/MMI3GApplication/diaghmi/CDiagHMIMethodImpl_ctor.cc
 split src/MMI3GApplication/diaghmi/CDiagHMIMethodImpl_attributes.cc
 split src/MMI3GApplication/diaghmi/CDiagHMIMethodImpl_queue.cc
 split src/MMI3GApplication/diaghmi/CDiagHMIMethodImpl_store.cc
@@ -5261,6 +5275,7 @@ split src/MMI3GApplication/car/CCarComfortCDEFHandler_rdkReifenTemperatur.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_rdkStatus.cc
 split src/MMI3GApplication/car/CCarClimateCDEFHandler_processCarKombiEvent.cc
 split src/MMI3GApplication/car/CCarClimateCDEFHandler_sitzHeizung.cc
+split src/MMI3GApplication/car/CCarClimateCDEFHandler_klimaStandConfig.cc
 split src/MMI3GApplication/car/CCarClimateBAPHandler_acMaster.cc
 split src/MMI3GApplication/car/CCarClimateBAPHandler_airDistribution.cc
 split src/MMI3GApplication/car/CCarClimateBAPHandler_airVolume.cc
@@ -5577,6 +5592,7 @@ split src/MMI3GApplication/sms/CSmsPresentationController_requests.cc
 split src/MMI3GApplication/sms/CSmsPresentationController_read.cc
 split src/MMI3GApplication/sms/CSmsPresentationController.cc
 split src/MMI3GApplication/sms/CSmsPresentationControllerStaticInit.cc
+split src/MMI3GApplication/sms/CSmsPresentationController_ctor.cc
 split src/MMI3GApplication/sms/CDeviceSmsClient.cc
 split src/MMI3GApplication/sms/CSmsGenObjectAccess.cc
 split src/MMI3GApplication/sms/CSmsGenObjectAccess_requests.cc
@@ -5592,6 +5608,7 @@ split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_debugCommand.cc
 split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_currentStation.cc
 split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_audio.cc
 split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_persistency.cc
+split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_loadedData.cc
 split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_requests.cc
 split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_status.cc
 split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_hexDump.cc
@@ -7073,6 +7090,7 @@ split src/MMI3GApplication/bt/CSGObjectAccessCfg.cc
 split src/MMI3GApplication/bt/CSGTelDevPhoneCallList.cc
 split src/MMI3GApplication/bt/CBthsPhoneBookReadLists.cc
 split src/MMI3GApplication/bt/CSmsParkedJ.cc
+split src/MMI3GApplication/bt/CPhonePresCtrl_dtor.cc
 split src/MMI3GApplication/bt/CBrowserParkedA.cc
 split src/MMI3GApplication/usb/CUsbParkedA.cc
 split src/MMI3GApplication/usb/CUsbParkedB.cc
@@ -7964,3 +7982,4 @@ split src/MMI3GApplication/timemanager/CSGTimeClock_maxRate.cc
 split src/MMI3GApplication/usb/CPUSBSDCParser.cc
 split src/MMI3GApplication/moip/CMoipManagerList.cc
 split src/MMI3GApplication/moip/CHBMOSTOverIPManager_shutdown.cc
+split src/MMI3GApplication/telephony/CTelephonyCallListsImpl_callStack.cc

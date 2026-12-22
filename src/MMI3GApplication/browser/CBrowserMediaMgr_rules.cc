@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN8CMcdRuleC1ERKS_=0x084678d0 _ZN8CMcdRuleD1Ev=0x08467b40 */
 #include "CBrowserMediaMgr.h"
 
 extern const CHBTraceInfo traceSetMediumState __asm__("d_09cfc938");
@@ -13,6 +13,11 @@ extern const char msgInsertRule[] __asm__("s_09657f10");
 extern const char msgNotifying[] __asm__("s_09657f3c");
 extern const char msgRuleIgnored[] __asm__("s_09657f54");
 extern const char msgNoBoardBook[] __asm__("s_09658064");
+extern const CHBTraceInfo traceMcdRuleListUpdate __asm__("d_09cfc8f0");
+extern const char msgMcdRuleListUpdate[] __asm__("s_09657f68");
+extern const char msgStateNotOk[] __asm__("s_09657f7c");
+extern const char msgStateOk[] __asm__("s_09657f94");
+extern const char msgMcdStatus[] __asm__("s_09657fac");
 
 bool CBrowserMediaMgr::setMediumState(const CHBString &rule, const CHBString &mountPath, const CHBString &devicePath)
 {
@@ -91,4 +96,25 @@ void CBrowserMediaMgr::informationMedia(const CHBString &rule, const CHBString &
         return;
     }
     trace.info(msgRuleIgnored);
+}
+
+void CBrowserMediaMgr::onMcdRuleListUpdate(const CMcdRuleList &rules, const int &state)
+{
+    CHBTrace trace(&traceMcdRuleListUpdate);
+    trace.info(msgMcdRuleListUpdate);
+    if (state != 2) {
+        trace.warning(msgStateNotOk, state);
+        return;
+    }
+    bool changed = false;
+    trace.info(msgStateOk, state);
+    for (int i = 0; i < rules.count(); i++) {
+        CMcdRule rule(rules[i]);
+        if (rule.m_status == 2)
+            changed = changed || setMediumState(rule.m_rule, rule.m_mountPath, rule.m_devicePath);
+        else
+            trace.warning(msgMcdStatus, rule.m_status);
+    }
+    if (changed)
+        m_listener->mediaChanged(this);
 }

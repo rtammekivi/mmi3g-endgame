@@ -5194,6 +5194,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **An `||` of compares in a loop condition** (`while (ret == -1 && (e == 4 || e == 11))`) gets an `extu.b` after
   the `movt`/`or`; an inline `int` predicate (`static inline int again(int e) { return e == 4 || e == 11; }`) does
   not.
+- **Frame 4 bytes larger with every slot accounted for**: when the one unused word follows the last addressable
+  scalar (a `time_t` passed to `time` and `localtime` at 120 of a 128-byte frame), that local is an 8-byte struct
+  whose first field is the one used (`now.seconds`); an inline taking `const int &` does not add a slot.
+- **`_ZN..D2Ev` reloc for a local's destructor**: a local of a derived class without its own destructor calls the
+  base's D2, so map `_ZN<base>D2Ev` to the destructor address (the constructor stays the derived C1).
 - **Locals and frame slots**: class-type locals get their slot at the declaration, addressable scalars when their
   address is first taken; temporaries reuse one slot, named locals keep their own. A POD local small enough for a
   register sits after locals with destructors unless it gets an empty inline `~T() {}`; the same empty destructor
@@ -8608,3 +8613,83 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **Constant loaded before the other stores** (`-1` in a call): it is the argument of an inline function.
 - **Compare long functions without register names and slots first**: that ratio shows structure; register names follow once the frame
   size is equal.
+- **Which later block reuses an earlier value is decided by the block shape before gcse**: classic gcse only replaces
+  a computation that one earlier computation reaches, and cse first merges whatever lies on one path from the entry. A
+  small block that is jumped over stays on that path, the join of an if/else does not. So `int type = 0; if (state ==
+  2) type = data().type();` lets the later `trace.info` address and the second `data()` load reuse the first ones
+  (`jsr @r10`, one load), where `state == 2 ? data().type() : 0` leaves a fresh `mov.l .L,r1; jsr @r1` and a second
+  load after the join. The reverse also holds: a value the original computes again was behind a join.
+- **A local's destructor given a fresh `mov r14,r4; add #K,r4` where ours passes a saved register**: the saved
+  register belongs to a reference or pointer local bound to the object (`CHBString &out = imei`); assign to the
+  object itself. For a temporary, put it inside one `&&` chain (`valid = result == 1 && time >= CHBTime(1, 0) &&
+  m_loaded == 0;`): a block-local `CHBTime limit(1, 0)` tested in an `if` shares the constructor's address register.
+- **A member read back from memory after a call with its own `mov.w .L,r0; mov.l @(r0,rN)` where ours reuses the
+  base register of the store before the call** (`mov.l r8,@(44,r10)` ... `mov.l @(44,r10),r1`): `-fno-cse-skip-blocks`
+  on the file. The store sits after the join of `operator new`'s null test, so only the block skipping carries the
+  base to the read.
+- **A base conversion of `this` computed before `operator new`'s null test** (`mov.w .L,r9` before the call, `add
+  r11,r9` after it, where ours forms `this + K` inside the tested arm): the argument came through an inline
+  (`new CSmsDeviceController(listener(), names, 0)` with `CSmsDeviceListener *listener() { return this; }`). A
+  pointer local declared before the statement puts the add before the target member's base instead.
+- **A class argument copied before `operator new`** (`copy constructor; operator new; constructor(p, .., &copy, ..);
+  destructor`): the constructor takes the class by value; a block-local copy passed by reference gives the same
+  calls but another frame slot.
+- **Slots of a multiple-inheritance vtable**: the distance between two sub-object vptrs in the constructor's stores
+  gives the slot count of each base (less the two header words). The primary group also gets one slot per virtual
+  the class adds or overrides from a non-primary base, so count the firmware table before declaring the class.
+- **`mov #1,r1; mov r0,r8; xor r1,r8; tst r8,r8` around a temporary's destructor, in an `if` or loop condition**: an
+  inline returning `int` with the `bool` call inside it (`static inline int rejected(Q &q, const int &id, const T &t)
+  { return q.add(id, t) ^ 1; }`, `if (rejected(m_queues, 13, T()))`). The `^ 1` written at the call site folds to
+  `cmp/eq #1`, a `bool` inline or `!` gives `extu.b`.
+- **cse skips a block only when the label behind it has one use**: `if (!p) { trace.error(..); if (!p) fail(); }`
+  jumps to the same label twice, so nothing computed before it is known after it (bases and addresses are formed
+  again); `if (!p) trace.error(..); if (!p) fail();` has two single-use labels and carries everything across, and
+  jump threading later makes both forms the same instructions.
+- **A constant loaded afresh at each use (`mov #0,r0; mov.l r0,@(24,r14)` .. call .. `mov #0,r1; mov.l r1,@r0`) where
+  ours shares one saved register across the call**: a local that holds the constant (`int first = 0;` used as
+  `list->at(first)` all through the function). cse merges the later literals into that local's pseudo, its range
+  conflicts with every saved register, it gets none and reload forms the constant again at each use (r0 first, r1
+  when r0 is busy). Literals alone give a short-lived pseudo that takes the free saved register.
+- **A loop counter kept in a frame slot (`mov.l @(r0,r14),r5` at each use, `add #1,r2; mov.l r2,@(r0,r14)`) with saved
+  registers to spare**: one `int i;` at function scope shared by two loops; a counter per loop gets a register.
+- **Calls made left to right for the arguments of one call, results held in registers and a spill slot, the stack
+  adjusted only after the last one**: each argument is a local of its own (`const int &status = list.at(i).m_0;
+  .. unsigned char cls = list.at(i).m_c;`), references for the ones whose load comes after the calls. As plain
+  arguments the calls run in push order and the frame is 4 smaller. A member's result assigned after a call
+  (`r4 = &item + 8` formed after `at(i)`) is the same: `const CHBString &number = numbers->at(i); item.m_8 = number;`.
+- **A stored value taken from a register that is known to hold it** (`mov.l r12,@(4,r14)` with `value` in r12 inside
+  `if (!value)`, `mov.l r6,@(r0,r1)` with `*error` in r6 inside `if (*error == 0)`, a `3` taken from the switch
+  operand): the source has the literal; cse puts the register in. Passing the variable itself by reference takes
+  its address and moves it to the frame.
+- **The unknown-id block laid out before the handled one although the handled one has the lower temporaries**: a
+  flag set by a switch and tested after it (`int known = 1; switch (id) { case 6: trace.info(..); break; default:
+  known = 0; } if (known == 1) { .. } else { .. }`); `if (id == 6)`, `if (id != 6)` and a two-arm switch all
+  leave one instruction out of place.
+- **A temporary's slot numbers follow source order**, the stack argument of a five-argument call first: reading the
+  `@(K,r14)` slots of `const int &` literals gives the order of the cases in the source, which the jump table hides.
+- **`jsr @r0` with a `nop` where ours has `jsr @r1`**: the callee returns a value that is not used; declare it `int`.
+- **`mov rB,r1; add #124,r1; mov.l @r1,r0` where ours has `add #64; mov.l @(60,..)`**: the member is read through
+  an inline accessor of a sub-object at that offset (`m_7c.get()`); two such loads through one base in r2 with the
+  offset in r0 need the base in a local (`CPhone804 *phone = m_1c;`).
+- **An argument's call or load made before the object pointer of a virtual call is loaded** (`jsr at; mov.l
+  @(52,r13),r4` where ours loads the pointer first and keeps it in a saved register): the argument is a local in
+  front of the call (`const long long &key = m_queue.at(i).m_key; m_stub->responseWriteInt(3, key, 6);`). A value
+  read from a call's result and stored to its temporary at once (`add #4,r0; mov.b @r0,r1; extu.b r1,r1; mov.l
+  r1,@r7`) is an `int` local of the argument's own type (`int fallback = defaults.at(0).m_value;`): it is bound
+  directly, and still gets the slot behind the earlier temporaries. `unsigned`, a byte or a reference to the
+  struct load early and extend or store late.
+- **`mov.b @r11,r5` ahead of `mov r12,r4` before a call** (ours has the two the other way round): the argument is a
+  block-local in front of the statement (`char id = data[0]; m_stub->f(3, persistenceKey(id), ..)`). The load stays
+  where the local is only when a store stands between it and the call (the temporaries of the outer call do that);
+  with nothing in between combine folds it into the `r5` copy behind `r4 = this`, and sched2 breaks the tie of the
+  two by that order.
+- **A flag kept in the last frame slot and copied into a `const int &` temporary** (`mov.l @(r0,r14),r2; mov.l
+  r2,@r1`): it is `unsigned` (or any type other than the parameter's), so each use makes a temporary.
+- **Timers read as `@(32,rN)` .. `@(44,rN)` from `this + 0xfc`**: plain members at 0x11c .. 0x128; the base is
+  `((offset + 4) & ~60) - 4`, no sub-object.
+- **A member store in a call's delay slot where the original has an unrelated instruction there** (ours `jsr;
+  mov.l r2,@(44,r10)`, original `jsr; add #4,r9` with the store further up): the globals loaded for the call's
+  arguments are declared `const` in ours (`extern const char *const logPrefix`). A load from a `const` object is
+  unchanging memory, so the delay slot filler moves the store down past it; from a plain `extern const char
+  *logPrefix` it cannot, finds nothing before the call and takes a saved-register instruction from behind it.
+  `-fsched-verbose=4 -dR` shows the scheduler's order to tell this from a scheduling tie.
