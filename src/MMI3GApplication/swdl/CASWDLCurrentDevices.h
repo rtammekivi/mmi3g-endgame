@@ -51,13 +51,19 @@ struct CSwdlStringMapEntry {
     CSwdlString m_value;
 };
 
+extern const unsigned checksumStart[] __asm__("d_09a5a024");
+
 class CSwdlTransfer {
 public:
-    CSwdlTransfer(int value);
+    CSwdlTransfer(int type);
     virtual ~CSwdlTransfer();
+    void add(unsigned char value) __asm__("FUN_08c7cdf4");
+    void start() { m_checksum = checksumStart[m_type]; }
+    unsigned checksum() const { return m_checksum; }
 
 private:
-    int m_4[2];
+    int m_type;
+    unsigned m_checksum;
 };
 
 struct CSwdlInflateData {
@@ -420,6 +426,14 @@ public:
     void setReadSize(unsigned id, int size) __asm__("FUN_08663d88");
     int checksumPosition(unsigned id) const __asm__("FUN_0865f3c4");
     void setChecksumPosition(unsigned id, int position) __asm__("FUN_08663ce8");
+    void setClientHandle(unsigned id, int handle) __asm__("FUN_08663dd8");
+    void setFileState(unsigned id, int state) __asm__("FUN_08666988");
+    void setFileName(unsigned id, const CSwdlString &name) __asm__("FUN_086638f4");
+    void setSection(unsigned id, const CSwdlString &section) __asm__("FUN_086638a4");
+    void setErrorCode(unsigned id, int code) __asm__("FUN_08663c98");
+    void setErrorText(unsigned id, const CSwdlString &text) __asm__("FUN_08663854");
+    CSwdlString fileName(unsigned id) const __asm__("FUN_0865fa50");
+    int blockIndex(unsigned id) const __asm__("FUN_0866077c");
     void resetModes() __asm__("FUN_086660d4");
     void setDefaultMode(int mode) __asm__("FUN_0865bbdc");
     int fileSize(unsigned id) const __asm__("FUN_0865f6e4");

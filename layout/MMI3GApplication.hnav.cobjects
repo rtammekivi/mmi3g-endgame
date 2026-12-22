@@ -4196,3 +4196,6 @@ split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_medium.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_muInfo.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_svm.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_text.cc
+split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_devices.cc
+split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_open.cc
+split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_updatePhase.cc

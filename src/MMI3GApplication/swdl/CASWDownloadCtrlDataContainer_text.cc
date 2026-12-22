@@ -139,7 +139,7 @@ CSwdlString CASWDownloadCtrlDataContainer::endTimeString() const
     return CSwdlString(text);
 }
 
-int CASWDownloadCtrlDataContainer::isDelayRequired(const CSwdlString &device) const
+int CASWDownloadCtrlDataContainer::isDelayRequired(const CSwdlString &device)
 {
     CHBTrace trace(&traceDelay);
     CSwdlLock lock(&containerMutex);

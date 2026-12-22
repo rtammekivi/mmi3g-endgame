@@ -42,6 +42,8 @@ struct CSwdlModuleStatus;
 class CSwdlModule {
 public:
     CSwdlString name() const __asm__("FUN_08609e88");
+    CSwdlString bootloaderPath() const __asm__("FUN_086744d0");
+    CSwdlString applicationPath() const __asm__("FUN_086744f4");
     CSwdlModuleStatus status() const __asm__("FUN_086df4dc");
     void setStatus(const CSwdlModuleStatus &status) __asm__("FUN_086df45c");
     void refreshState() __asm__("FUN_086df3f0");
@@ -344,7 +346,7 @@ public:
     virtual ~CSwdlFileSystem();
     virtual void slot2();
     virtual void slot3();
-    virtual void slot4();
+    virtual int open(int *handle, const char *path, const char *mode, unsigned id);
     virtual int read(char *buffer, int size, int count, int handle, unsigned id);
     virtual int seek(int handle, unsigned position, int whence);
     virtual int close(int handle);
@@ -391,11 +393,14 @@ private:
 class CSwdlFileModes {
 public:
     void setMode(int mode, unsigned id) __asm__("FUN_086cd6b4");
+    unsigned idOf(int handle) const __asm__("FUN_086cd604");
+    int clientHandleOf(int handle) const __asm__("FUN_086cd664");
+    void setClientHandle(int handle, int clientHandle) __asm__("FUN_086cd6fc");
     void removeHandle(int handle) __asm__("FUN_086cd7cc");
     void remove(unsigned id) __asm__("FUN_086cd744");
 
 private:
-    int m_0[20];
+    int m_0[18];
 };
 
 class CSwdlContainerBase {
@@ -486,7 +491,7 @@ public:
     int openFile(unsigned id, const CSwdlString &path, int isRetry) __asm__("FUN_086792fc");
     int openSystemFile(unsigned id, const CSwdlString &name, const CSwdlString &path, int type, int isUpload)
         __asm__("FUN_0867dbf0");
-    int isDelayRequired(const CSwdlString &device) const __asm__("FUN_08677ac0");
+    int isDelayRequired(const CSwdlString &device) __asm__("FUN_08677ac0");
     int checkMissing(int isFinished, const CSwdlString &missing) __asm__("FUN_0867fb5c");
     void reportMissing() __asm__("FUN_08677660");
     int fileSize(unsigned id, int handle, int &size) const __asm__("FUN_08679014");
@@ -552,12 +557,18 @@ public:
     int saveMuInfo() __asm__("FUN_0867c5e4");
     int retryStoppedUpdate(int isRetryAllowed) __asm__("FUN_0867af20");
     int openFileSystem() __asm__("FUN_08679930");
-    int isVersionInRange(const CSwdlString &range) const __asm__("FUN_08675664");
+    int isVersionInRange(const CSwdlString &range) __asm__("FUN_08675664");
     CSwdlString region() const __asm__("FUN_086771ac");
     int languageOf(const CSwdlString &name) const __asm__("FUN_08675b0c");
     void selectApplication(int selection) __asm__("FUN_0867e40c");
     void selectBootloader(int selection) __asm__("FUN_0867e384");
     void refreshSelection() __asm__("FUN_0867e30c");
+    void notifyFile(int event, int handle) __asm__("FUN_086746ec");
+    int startChecksum(int handle) __asm__("FUN_0867a2c8");
+    int continueChecksum(int handle) __asm__("FUN_0867a4f4");
+    void checkChecksum(int handle) __asm__("FUN_0867a974");
+    void processFileError(int error, int handle, int code, const CSwdlString &text) __asm__("FUN_0867b180");
+    void readFile(int handle, int size) __asm__("FUN_0867b4dc");
     void retryMedium() __asm__("FUN_0867b074");
     int hasRestartFile() const __asm__("FUN_08674bfc");
     int readMetaInfo() __asm__("FUN_08679fa4");
@@ -582,6 +593,8 @@ private:
     signed char m_currentModule;
     int m_d0[2];
     CSwdlFileModes m_fileModes;
+    int m_hasMoreMedia;
+    int m_124;
     int m_128;
     int m_12c[2];
     CSwdlFileSystem *m_fileSystem;
@@ -611,7 +624,9 @@ private:
     int m_3b0[5];
     CSwdlMuInfo m_muInfo;
     unsigned m_muInfoChecksum;
-    int m_400[17];
+    int m_400[3];
+    int m_isReadStopped;
+    int m_410[13];
     int m_isShuttingDown;
 };
 

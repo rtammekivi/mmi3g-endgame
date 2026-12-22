@@ -24,6 +24,7 @@ public:
     bool operator==(const CSwdlString &s) const __asm__("FUN_08609cf4");
     CSwdlString substr(int from, int to) const __asm__("FUN_08609bb0");
     CSwdlString substr(int from) const __asm__("FUN_08609c34");
+    CSwdlString replaced(char from, char to) const __asm__("FUN_086e3844");
     CSwdlString replaced(const CSwdlString &from, const CSwdlString &to) const __asm__("FUN_086e3924");
     CSwdlString &setDecimal(int decimal) __asm__("FUN_08609dbc");
     CSwdlString &setWidth(int width) __asm__("FUN_086e4020");
