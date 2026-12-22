@@ -5,12 +5,16 @@
 
 #include "CHBString.h"
 #include "CHBTrace.h"
-#include "CHBTraceStream.h"
 
-struct CInterfaceVersion {
-    int m_major;
-    int m_minor;
-    int m_patch;
+class CInterfaceVersion {
+public:
+    CInterfaceVersion(short major, short minor);
+    ~CInterfaceVersion();
+    bool operator==(const CInterfaceVersion &other) const __asm__("FUN_0836a704");
+
+    short m_major;
+    short m_minor;
+    short m_patch;
 };
 
 struct CHBNotificationEvent {
@@ -36,10 +40,82 @@ private:
     int m_id;
 };
 
-class CHBByteStream : public CHBStreamBase, public CHBStreamBuffer {
+class CHBInputStream {
+public:
+    CHBInputStream();
+    virtual ~CHBInputStream();
+};
+
+class CHBOutputStream {
+public:
+    CHBOutputStream();
+    virtual ~CHBOutputStream();
+    virtual void v8();
+    virtual void v12();
+    virtual void v16();
+    virtual int write(const void *data, unsigned size);
+    void writeData(const void *data, unsigned size) { write(data, size); }
+};
+
+class CHBByteStream : public CHBInputStream, public CHBOutputStream {
 public:
     CHBByteStream(int capacity);
     ~CHBByteStream();
+    const char *data() const __asm__("FUN_0807d964");
+    unsigned size() const { return m_size; }
+    unsigned remaining() const { return m_size > m_position ? m_size - m_position : 0; }
+    void rewind() { m_position = 0; }
+
+private:
+    char *m_data;
+    unsigned m_capacity;
+    unsigned m_size;
+    unsigned m_position;
+};
+
+CHBInputStream &operator>>(CHBInputStream &stream, unsigned char &value) __asm__("FUN_0805e960");
+CHBInputStream &operator>>(CHBInputStream &stream, unsigned short &value) __asm__("FUN_0805e99c");
+CHBInputStream &operator>>(CHBInputStream &stream, unsigned &value) __asm__("FUN_0805e9d8");
+CHBInputStream &operator>>(CHBInputStream &stream, int &value) __asm__("FUN_088acfd4");
+CHBInputStream &operator>>(CHBInputStream &stream, CHBString &value) __asm__("FUN_0807809c");
+
+CHBOutputStream &operator<<(CHBOutputStream &stream, const unsigned char &value) __asm__("FUN_0805e97e");
+CHBOutputStream &operator<<(CHBOutputStream &stream, const unsigned short &value) __asm__("FUN_0805e9ba");
+CHBOutputStream &operator<<(CHBOutputStream &stream, const unsigned &value) __asm__("FUN_0805e9f6");
+CHBOutputStream &operator<<(CHBOutputStream &stream, const int &value) __asm__("FUN_088acff2");
+CHBOutputStream &operator<<(CHBOutputStream &stream, const CHBString &value) __asm__("FUN_08077954");
+
+class CDABFlagArray {
+public:
+    CDABFlagArray(unsigned count) __asm__("FUN_088bbb5c");
+    ~CDABFlagArray();
+    void set(unsigned index) __asm__("FUN_088adb40");
+    void clear(unsigned index) __asm__("FUN_088adb6e");
+    void clearAll() __asm__("FUN_088adb9e");
+    int test(unsigned index) const __asm__("FUN_088adbca");
+
+private:
+    unsigned *m_data;
+    unsigned m_count;
+};
+
+template <class T> class CDABList {
+public:
+    CDABList();
+    CDABList(int capacity);
+    ~CDABList();
+    int count() const { return m_count; }
+    T &operator[](int i);
+    const T &operator[](int i) const;
+    void append(const T &value);
+    void resize(int count, const T &fill);
+    void clear();
+
+private:
+    int m_count;
+    int m_capacity;
+    T *m_data;
+    T m_default;
 };
 
 enum DABDeviceType {
@@ -79,6 +155,12 @@ enum DABTestMode {
 };
 
 struct CDABEnsemble {
+    int isValid() const { return m_id != 0; }
+    CDABEnsemble();
+    ~CDABEnsemble();
+    CDABEnsemble &operator=(const CDABEnsemble &other) __asm__("FUN_09076084");
+    void set(unsigned short id, unsigned char ecc, unsigned short labelMask, const CHBString &label) __asm__("FUN_090760a8");
+    void clear() __asm__("FUN_090760bc");
     const unsigned short &getId() const { return m_id; }
     const unsigned char &getEcc() const { return m_ecc; }
     const unsigned short &getLabelMask() const { return m_labelMask; }
@@ -94,12 +176,27 @@ struct CDABEnsemble {
 };
 
 struct CDABService : public CDABEnsemble {
+    CDABService();
+    ~CDABService();
+    CDABService &operator=(const CDABService &other) __asm__("FUN_09076ca8");
     unsigned getSid() const { return m_sid; }
+    void set(unsigned short ensembleId, unsigned char ecc, unsigned sid, unsigned short labelMask, const CHBString &label,
+             const CDABList<char> &programTypes) __asm__("FUN_09076c64");
 
+    unsigned m_sid;
+    CDABList<char> m_programTypes;
+};
+
+struct CDABServiceKey {
+    unsigned short m_ensembleId;
+    unsigned char m_ecc;
     unsigned m_sid;
 };
 
 struct CDABComponent : public CDABEnsemble {
+    CDABComponent();
+    ~CDABComponent();
+    CDABComponent &operator=(const CDABComponent &other) __asm__("FUN_09076178");
     unsigned getSid() const { return m_sid; }
     const unsigned short &getScidi() const { return m_scidi; }
     void set(unsigned short ensembleId, unsigned char ecc, unsigned sid, unsigned short scidi, unsigned short labelMask,
@@ -117,6 +214,74 @@ struct CDABFrequency {
 
     int m_frequency;
     CHBString m_label;
+};
+
+struct CDABFrequencyLabel {
+    int m_frequency;
+    CHBString m_label;
+};
+
+struct CDABDataService : public CDABEnsemble {
+    CDABDataService();
+    ~CDABDataService();
+    void set(unsigned short ensembleId, unsigned char ecc, unsigned sid, unsigned short scidi, int type, unsigned short labelMask,
+             unsigned short componentLabelMask, const CHBString &label, const CHBString &componentLabel, const CHBString &url,
+             int state) __asm__("FUN_0907643c");
+    CDABDataService &operator=(const CDABDataService &other) __asm__("FUN_09076380");
+    unsigned getSid() const { return m_sid; }
+    const unsigned short &getScidi() const { return m_scidi; }
+    int getType() const { return m_type; }
+    const CHBString &getShortComponentLabel() const { return m_shortComponentLabel; }
+    const CHBString &getComponentLabel() const { return m_componentLabel; }
+    const CHBString &getUrl() const { return m_url; }
+    const unsigned char &getState() const { return m_state; }
+
+    unsigned m_sid;
+    unsigned short m_scidi;
+    int m_type;
+    unsigned short m_componentLabelMask;
+    CHBString m_shortComponentLabel;
+    CHBString m_componentLabel;
+    CHBString m_url;
+    unsigned char m_state;
+};
+
+struct CDABEngineeringFrequency {
+    CDABEngineeringFrequency();
+    ~CDABEngineeringFrequency() {}
+
+    int m_frequency;
+    CHBString m_label;
+    unsigned short m_ensembleId;
+    unsigned char m_ecc;
+};
+
+struct CDABMOTInfo {
+    CDABMOTInfo();
+    void print() const __asm__("FUN_09077168");
+
+    int m_values[12];
+};
+
+struct CDABQualityInfo {
+    void clear() __asm__("FUN_09076d2c");
+    void print() const __asm__("FUN_09076d6c");
+    void setFrequency(int frequency) { m_frequency = frequency; }
+    void set4(unsigned char value) { m_4 = value; }
+    void set5(unsigned char value) { m_5 = value; }
+    void set6(unsigned char value) { m_6 = value; }
+    void setQuality(unsigned char quality) { m_quality = quality; }
+    void set8(unsigned char value) { m_8 = value; }
+    void set9(unsigned char value) { m_9 = value; }
+    const unsigned char &getQuality() const { return m_quality; }
+
+    int m_frequency;
+    unsigned char m_4;
+    unsigned char m_5;
+    unsigned char m_6;
+    unsigned char m_quality;
+    unsigned char m_8;
+    unsigned char m_9;
 };
 
 struct CDABRadioText {
@@ -230,6 +395,31 @@ class CDABDeviceListener;
 class CDABAttribute {
 public:
     virtual ~CDABAttribute();
+    virtual void v8();
+    virtual void v12();
+    virtual void v16();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v32();
+    virtual void v36();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v52();
+    virtual void v56();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v72();
+    virtual void v76();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v92();
+    virtual void v96();
+    virtual void v100();
+    virtual unsigned getCount();
     void addListener(CDABDeviceListener *listener) __asm__("FUN_08c6dc20");
     void removeListener(CDABDeviceListener *listener) __asm__("FUN_08c6e32c");
     int enableNotification() __asm__("FUN_08c5d65c");
@@ -244,6 +434,7 @@ private:
 
 class CDABMethod : public CDABAttribute {
 public:
+    int getError(unsigned short handle) __asm__("FUN_091fc8ac");
     int start(unsigned short handle, int opType) __asm__("FUN_08c65c28");
 };
 
@@ -281,6 +472,128 @@ public:
     int setEcc(unsigned short handle, int ecc) __asm__("FUN_091fc744");
     int setSid(unsigned short handle, unsigned sid) __asm__("FUN_091fc7bc");
     int setScidi(unsigned short handle, int scidi) __asm__("FUN_091fc834");
+};
+
+class CDABCurrentEnsemble : public CDABAttribute {
+public:
+    int isValidTag(int tag) __asm__("FUN_08c5dd90");
+    unsigned short getId(int i) __asm__("FUN_091f98b4");
+    unsigned char getEcc(int i) __asm__("FUN_091f98e8");
+    int hasLabel(int i) __asm__("FUN_091f991c");
+    unsigned short getLabelMask(int i) __asm__("FUN_091f9950");
+    const CHBString &getLabel(int i) __asm__("FUN_091fdc20");
+};
+
+class CDABEnsembleTable : public CDABAttribute {
+public:
+    int isValidTag(int tag) __asm__("FUN_08c5dd90");
+    unsigned short getId(int i) __asm__("FUN_091fac48");
+    unsigned char getEcc(int i) __asm__("FUN_091fac7c");
+    int hasLabel(int i) __asm__("FUN_091facb0");
+    unsigned short getLabelMask(int i) __asm__("FUN_091face4");
+    const CHBString &getLabel(int i) __asm__("FUN_091fd9bc");
+};
+
+class CDABAudioComponentTable : public CDABAttribute {
+public:
+    int isValidTag(int tag) __asm__("FUN_08c5dd90");
+    unsigned short getEnsembleId(int i) __asm__("FUN_091fb0a8");
+    unsigned char getEcc(int i) __asm__("FUN_091fb0dc");
+    unsigned getSid(int i) __asm__("FUN_091fb110");
+    unsigned short getScidi(int i) __asm__("FUN_091fb144");
+    int hasLabel(int i) __asm__("FUN_091fb178");
+    unsigned short getLabelMask(int i) __asm__("FUN_091fb1ac");
+    int isPrimary(int i) __asm__("FUN_091fb1e0");
+    const CHBString &getLabel(int i) __asm__("FUN_091fd8ec");
+};
+
+class CDABFrequencyListTable : public CDABAttribute {
+public:
+    int getTag(int i) __asm__("FUN_08c5dd90");
+    int getFrequency(int i) __asm__("FUN_091fba24");
+    unsigned short getEnsembleId(int i) __asm__("FUN_091fba58");
+    unsigned char getEcc(int i) __asm__("FUN_091fba8c");
+    const CHBString &getLabel(int i) __asm__("FUN_091fd884");
+};
+
+class CDABAudioServiceList : public CDABAttribute {
+public:
+    int isValidTag(int tag) __asm__("FUN_08c5dd90");
+    int hasLabel(int i) __asm__("FUN_091faec4");
+    unsigned short getLabelMask(int i) __asm__("FUN_091faef8");
+    const CHBByteStream &getProgramTypes(int i) __asm__("FUN_091faf60");
+    const CHBString &getLabel(int i) __asm__("FUN_091fd954");
+    unsigned short getEnsembleId(int i) __asm__("FUN_091fae28");
+    unsigned char getEcc(int i) __asm__("FUN_091fae5c");
+    unsigned getSid(int i) __asm__("FUN_091fae90");
+    unsigned short getAnnouncements(int i) __asm__("FUN_091faf2c");
+};
+
+class CDABColumn {
+private:
+    char m_0[16];
+};
+
+class CDABTable : public CDABAttribute {
+protected:
+    int getInt(const CDABColumn &column, int i) __asm__("FUN_08c6248c");
+    unsigned char getByte(const CDABColumn &column, int i) __asm__("FUN_08c625b0");
+    int getBool(const CDABColumn &column, int i) __asm__("FUN_08c623bc");
+
+    char m_424[10];
+    unsigned char m_count;
+    char m_435[5];
+};
+
+class CDABQualityInfoTable : public CDABTable {
+public:
+    int getFrequency(int i) { return getInt(m_frequency, i); }
+    unsigned char get4(int i) { return getByte(m_4, i); }
+    unsigned char get5(int i) { return getByte(m_5, i); }
+    unsigned char get6(int i) { return getByte(m_6, i); }
+    unsigned char getQuality(int i) { return getByte(m_quality, i); }
+    unsigned char get8(int i) { return getByte(m_8, i); }
+    int get9(int i) { return getBool(m_9, i); }
+
+private:
+    CDABColumn m_frequency;
+    CDABColumn m_4;
+    CDABColumn m_5;
+    CDABColumn m_6;
+    CDABColumn m_quality;
+    CDABColumn m_8;
+    CDABColumn m_9;
+};
+
+class CDABMOTTable : public CDABTable {
+public:
+    int count() const { return m_count; }
+    int get0(int i) { return getInt(m_0, i); }
+    int get1(int i) { return getInt(m_1, i); }
+    int get2(int i) { return getInt(m_2, i); }
+    int get3(int i) { return getInt(m_3, i); }
+    int get4(int i) { return getInt(m_4, i); }
+    int get5(int i) { return getInt(m_5, i); }
+    int get6(int i) { return getInt(m_6, i); }
+    int get7(int i) { return getInt(m_7, i); }
+    int get8(int i) { return getInt(m_8, i); }
+    int get9(int i) { return getInt(m_9, i); }
+    int get10(int i) { return getInt(m_10, i); }
+    int get11(int i) { return getInt(m_11, i); }
+
+private:
+    CDABColumn m_0;
+    CDABColumn m_1;
+    CDABColumn m_2;
+    CDABColumn m_3;
+    CDABColumn m_4;
+    CDABColumn m_5;
+    CDABColumn m_6;
+    CDABColumn m_7;
+    CDABColumn m_8;
+    CDABColumn m_9;
+    CDABColumn m_10;
+    CDABColumn m_11;
 };
 
 class CDABCurrentAudioComponent : public CDABAttribute {
@@ -406,7 +719,7 @@ public:
     CDABSeekService &getSeekService() __asm__("FUN_091fceac");
     CDABTuneEnsemble &getTuneEnsemble() __asm__("FUN_091fcebe");
     CDABSelectAudioService &getSelectAudioService() __asm__("FUN_091fced2");
-    CDABAttribute &getCurrentEnsemble() __asm__("FUN_091fcee6");
+    CDABCurrentEnsemble &getCurrentEnsemble() __asm__("FUN_091fcee6");
     CDABAttribute &getCurrentAudioService() __asm__("FUN_091fcefa");
     CDABCurrentAudioComponent &getCurrentAudioComponent() __asm__("FUN_091fcf0e");
     CDABCurrentTunerStatus &getTunerStatus() __asm__("FUN_091fcf22");
@@ -416,16 +729,16 @@ public:
     CDABDRC &getDRC() __asm__("FUN_091fcf72");
     CDABAttribute &getRadioText() __asm__("FUN_091fcf86");
     CDABFrequencyTable &getFrequencyTable() __asm__("FUN_091fcf9a");
-    CDABAttribute &getEnsembleList() __asm__("FUN_091fcfae");
-    CDABAttribute &getAudioServiceList() __asm__("FUN_091fcfc2");
-    CDABAttribute &getAudioComponentList() __asm__("FUN_091fcfd6");
-    CDABAttribute &getQualityInfo() __asm__("FUN_091fcfea");
+    CDABEnsembleTable &getEnsembleList() __asm__("FUN_091fcfae");
+    CDABAudioServiceList &getAudioServiceList() __asm__("FUN_091fcfc2");
+    CDABAudioComponentTable &getAudioComponentList() __asm__("FUN_091fcfd6");
+    CDABQualityInfoTable &getQualityInfo() __asm__("FUN_091fcfea");
     CDABForegroundModule &getForegroundModule() __asm__("FUN_091fcffe");
     CDABLinking &getLinking() __asm__("FUN_091fd012");
     CDABLinkingDelay &getLinkingDelay() __asm__("FUN_091fd026");
-    CDABAttribute &getFrequencyList() __asm__("FUN_091fd03a");
+    CDABFrequencyListTable &getFrequencyList() __asm__("FUN_091fd03a");
     CDABLinkingTuner &getLinkingTuner() __asm__("FUN_091fd04e");
-    CDABAttribute &getMOTDecoder() __asm__("FUN_091fd062");
+    CDABMOTTable &getMOTDecoder() __asm__("FUN_091fd062");
     CDABAttribute &getUserAppList() __asm__("FUN_091fd076");
     CDABSelectUserApp &getSelectUserApp() __asm__("FUN_091fd08a");
     CDABTunerOccupiedState &getTunerOccupiedState() __asm__("FUN_091fd09e");
@@ -434,12 +747,15 @@ public:
     static unsigned char getFBlockId() __asm__("FUN_091fd0da");
     unsigned char getInstanceHigh() const { return m_instanceHigh; }
     unsigned char getInstanceId() const { return m_instanceId; }
+    int getSelectUserAppError(unsigned short handle) { return m_selectUserApp.getError(handle); }
 
 private:
     char m_0[4];
     unsigned char m_instanceHigh;
     char m_5[64 - 5];
     unsigned char m_instanceId;
+    char m_65[13032 - 65];
+    CDABSelectUserApp m_selectUserApp;
 };
 
 class CFollowingMasterControl : public CDABAttribute {
@@ -515,7 +831,23 @@ private:
     int m_availableValidity;
 };
 
-class CPersistencyAdminProxy;
+class CPersistencyAdminListener;
+
+enum PersistencyAccess {
+    PERSISTENCY_GENERAL = 1
+};
+
+enum PersistencyMode {
+    PERSISTENCY_STORE = 3
+};
+
+class CPersistencyAdminProxy {
+public:
+    void addListener(const CHBString &name) __asm__("FUN_08529688");
+    void removeListener(const CHBString &name) __asm__("FUN_085296cc");
+    int requestStore(CPersistencyAdminListener *listener, const CHBString &name, int version, const CInterfaceVersion &interfaceVersion,
+                      const CHBByteStream &data, const PersistencyAccess &access, const PersistencyMode &mode) __asm__("FUN_08529710");
+};
 
 class CHBComponentBase {
 public:
@@ -576,15 +908,28 @@ public:
     virtual void onClientAttached();
     virtual void onClientDetached();
     void notify(unsigned id) __asm__("FUN_09169020");
+    CDABEnsemble &getSelectedEnsemble() { return m_ensemble; }
+    CDABService &getSelectedService() { return m_service; }
+    CDABList<CDABEnsemble> &getEnsembleList() { return m_ensembleList; }
+    CDABList<CDABService> &getServiceList() { return m_serviceList; }
+    CDABList<CDABComponent> &getComponentList() { return m_componentList; }
+    CDABList<CDABDataService> &getDataServiceList() { return m_dataServiceList; }
     CDABComponent &getSelectedComponent() { return m_component; }
     const int &getLinkingSwitchStatus() const { return m_linkingSwitchStatus; }
     CDABRadioText &getRadioText() { return m_radioText; }
     CHBString &getQualityInfo() { return m_qualityInfo; }
 
 protected:
-    int m_4[39];
+    int m_4[26];
+    CDABEnsemble m_ensemble;
+    CDABService m_service;
     CDABComponent m_component;
-    int m_188[51];
+    CDABFrequencyLabel m_frequency;
+    CDABList<CDABEnsemble> m_ensembleList;
+    CDABList<CDABService> m_serviceList;
+    CDABList<CDABComponent> m_componentList;
+    CDABList<CDABDataService> m_dataServiceList;
+    CDABList<CDABFrequencyLabel> m_frequencyList;
     CDABRadioText m_radioText;
     int m_408[3];
     int m_linkingSwitchStatus;
@@ -602,8 +947,8 @@ public:
     virtual void updateTestMode(const int &mode);
     virtual void update20();
     virtual void update24();
-    virtual void updateLinkingDelayInfo(const CDABLinkingDelayInfo &info);
-    virtual void updateLinkingTunerInfo(const CDABLinkingTunerInfo &info);
+    virtual void updateServiceIndex(unsigned char index);
+    virtual void updateServiceCount(unsigned char count);
     virtual void updateFrequencyListActive(int active);
     virtual void update40();
     virtual void update44();
@@ -641,17 +986,27 @@ public:
     virtual void onClientAttached();
     virtual void onClientDetached();
     void notify(unsigned id) __asm__("FUN_0916d588");
+    CDABQualityInfo &getForegroundQualityInfo() { return m_foregroundQualityInfo; }
+    CDABQualityInfo &getBackgroundQualityInfo() { return m_backgroundQualityInfo; }
+    CDABList<CDABEngineeringFrequency> &getEngineeringFrequencyList() { return m_frequencyList; }
+    CDABList<CDABMOTInfo> &getMOTList() { return m_motList; }
     CDABLinkingDelayInfo &getLinkingDelayInfo() { return m_linkingDelayInfo; }
     CDABLinkingTunerInfo &getLinkingTunerInfo() { return m_linkingTunerInfo; }
     CDABFollowingMasterSettings &getFollowingMasterSettings() { return m_followingMasterSettings; }
 
 protected:
-    int m_4[35];
+    int m_4[27];
+    CDABQualityInfo m_foregroundQualityInfo;
+    CDABQualityInfo m_backgroundQualityInfo;
+    int m_136[2];
     CDABLinkingDelayInfo m_linkingDelayInfo;
     CDABLinkingTunerInfo m_linkingTunerInfo;
-    int m_164[11];
+    CDABList<CDABEngineeringFrequency> m_frequencyList;
+    int m_188[5];
     CDABFollowingMasterSettings m_followingMasterSettings;
-    int m_216[62];
+    int m_216[12];
+    CDABList<CDABMOTInfo> m_motList;
+    int m_324[35];
 };
 
 class CPersistence {
@@ -661,7 +1016,7 @@ public:
     virtual void processEvent(const CHBNotificationEvent &event);
     virtual CInterfaceVersion getInterfaceVersion() = 0;
     virtual void requestReset() = 0;
-    virtual void requestGeneralData(const CHBString &name) = 0;
+    virtual void requestGeneralData(const char &valid, const CInterfaceVersion &version, CHBByteStream &data) = 0;
     virtual void requestStoreGeneralPersistency(const CHBString &name) = 0;
     virtual void requestStoreGeneralData() = 0;
     virtual void responseStoreGeneralPersistency(const CHBString &name) __asm__("FUN_08527458");
@@ -723,11 +1078,6 @@ private:
     int m_4[3];
 };
 
-struct CDABUpdateFlags {
-    int m_0;
-    int m_4;
-};
-
 class CDABTunerPresCtrl : public CHBComponentBase,
                           public CSPHDABTunerStub,
                           public CSPHDABTunerEngineeringStub,
@@ -773,7 +1123,7 @@ public:
     virtual void requestAbortAnnouncement(const unsigned short &type) __asm__("FUN_088aeb80");
     virtual void request168() __asm__("FUN_088b8a40");
     virtual void requestReset132() __asm__("FUN_088aec20");
-    virtual void requestGeneralData(const CHBString &name) __asm__("FUN_088b7774");
+    virtual void requestGeneralData(const char &valid, const CInterfaceVersion &version, CHBByteStream &data) __asm__("FUN_088b7774");
     virtual void requestStoreGeneralPersistency(const CHBString &name) __asm__("FUN_088b4258");
     virtual void requestStoreGeneralData() __asm__("FUN_088aec40");
 
@@ -824,6 +1174,45 @@ private:
     void processStatusFollowingMasterState() __asm__("FUN_088b0c30");
     void triggerNextMethodAfterAbort() __asm__("FUN_088b0d40");
     void processStatusCurrentTunerStatusSync() __asm__("FUN_088b0e70");
+    void processResultSelectUserAppRU(int error) __asm__("FUN_088b1018");
+    void processStatusEngineeringQualityInfoRU(int pos) __asm__("FUN_088b1110");
+    void updateSupportedAnnouncementTypes() __asm__("FUN_088b1390");
+    void rankTexts(const unsigned short *texts, unsigned width, unsigned char *ranks, unsigned count) __asm__("FUN_088b1470");
+    void printDataService(int index, const CDABDataService &service) __asm__("FUN_088b155c");
+    static void printStream(const CHBByteStream &stream) __asm__("FUN_088b160c");
+    void printDataServiceList() __asm__("FUN_088b21d0");
+    void printComponentList() __asm__("FUN_088b23a0");
+    void printServiceList() __asm__("FUN_088b255c");
+    void printEnsembleList() __asm__("FUN_088b2600");
+    void writeDataServicesToStream(CHBByteStream &stream) __asm__("FUN_088b223c");
+    void writeComponentsToStream(CHBByteStream &stream) __asm__("FUN_088b240c");
+    void writeEnsemblesToStream(CHBByteStream &stream) __asm__("FUN_088b266c");
+    void sortEnsembleList() __asm__("FUN_088b2e60");
+    void sortServiceList() __asm__("FUN_088b2784");
+    void sortComponentList() __asm__("FUN_088b3ae8");
+    void sortDataServiceList() __asm__("FUN_088b3048");
+    void removeURLs() __asm__("FUN_088b31d8");
+    void updateServiceCountOfEnsemble() __asm__("FUN_088b2960");
+    void updateServiceIndexInEnsemble() __asm__("FUN_088b2c28");
+    void updateLists() __asm__("FUN_088b2a00");
+    void processStatusCurrentEnsemble(int tag) __asm__("FUN_088b2ab8");
+    int selectServiceByIndex(int index) __asm__("FUN_088b2cd8");
+    void readPTYCodes(const CHBByteStream &stream, CDABList<char> &programTypes) __asm__("FUN_088b4a40");
+    void readEnsemblesFromStream(CHBByteStream &stream) __asm__("FUN_088b4fac");
+    void readServicesFromStream(CHBByteStream &stream) __asm__("FUN_088b5874");
+    void readComponentsFromStream(CHBByteStream &stream) __asm__("FUN_088b62c8");
+    void readDataServicesFromStream(CHBByteStream &stream) __asm__("FUN_088b756c");
+    void writeServicesToStream(CHBByteStream &stream) __asm__("FUN_088b4144");
+    void restoreCurrentEnsemble() __asm__("FUN_088b5114");
+    void restoreCurrentServices() __asm__("FUN_088b5a38");
+    void storeLastServices() __asm__("FUN_088b5b6c");
+    void processStatusEnsembleList(int pos, int timeout) __asm__("FUN_088b5208");
+    void processStatusAudioServiceList(int pos, int timeout) __asm__("FUN_088b5be4");
+    void processStatusAudioComponentList(int pos, int timeout) __asm__("FUN_088b6464");
+    void processStatusEngineeringFrequencyListRU(unsigned pos, int timeout) __asm__("FUN_088b6b20");
+    void processStatusMOTDecoder(int pos, int timeout) __asm__("FUN_088b7050");
+    void printEngineeringFrequencyList() __asm__("FUN_088b2130");
+    void storeLastEnsemble() __asm__("FUN_088b2ddc");
 
     CDABDevice *m_device;
     CFollowingMasterDevice *m_followingMaster;
@@ -860,21 +1249,31 @@ private:
     CHBTimer m_componentListTimer;
     CHBTimer m_userAppListTimer;
     CHBTimer m_frequencyListTimer;
-    CHBTimer m_notificationTimer;
+    CHBTimer m_motTimer;
     CHBTimer m_listUpdateTimer;
-    CHBTimer m_timer1576;
-    int m_1592;
-    CDABUpdateFlags m_listFlags[5];
+    CHBTimer m_listNotificationTimer;
+    unsigned m_notificationTime;
+    CDABFlagArray m_ensembleFlags;
+    CDABFlagArray m_serviceFlags;
+    CDABFlagArray m_componentFlags;
+    CDABFlagArray m_userAppFlags;
+    CDABFlagArray m_frequencyFlags;
     unsigned short m_1636;
-    int m_1640[9];
+    int m_1640;
+    int m_persistencyRead;
+    int m_notificationTimeRead;
+    int m_ensembleListReceived;
+    int m_serviceListReceived;
+    int m_componentListReceived;
+    int m_dataServiceListReceived;
+    int m_1668;
+    int m_1672;
     unsigned short m_ensembleId;
     unsigned char m_ecc;
     unsigned m_sid;
     unsigned short m_scidi;
     int m_sync;
-    unsigned short m_lastEnsembleId;
-    unsigned char m_lastEcc;
-    unsigned m_lastSid;
+    CDABServiceKey m_lastService;
     int m_testMode;
     int m_1704;
     int m_frequencyListActive;
@@ -883,9 +1282,11 @@ private:
     unsigned short m_settings;
     unsigned char m_quality;
     int m_fmActive;
-    int m_1728;
+    int m_ensembleTag;
     int m_1732;
     int m_componentTag;
+    CDABEnsemble m_storedEnsemble;
+    CDABList<CDABService> m_storedServices;
 };
 
 extern const int tunerVariant __asm__("d_09a50258");
