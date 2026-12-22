@@ -8,6 +8,7 @@ extern const CHBTraceInfo tr_09d06230 __asm__("d_09d06230");
 extern const CHBTraceInfo tr_09d06248 __asm__("d_09d06248");
 extern const CHBTraceInfo tr_09d062e4 __asm__("d_09d062e4");
 extern const CHBTraceInfo tr_09d06170 __asm__("d_09d06170");
+extern const CHBTraceInfo tr_09d069c0 __asm__("d_09d069c0");
 extern const CHBTraceInfo tr_09d060ec __asm__("d_09d060ec");
 extern const CHBTraceInfo tr_09d06104 __asm__("d_09d06104");
 extern const CHBTraceInfo tr_09d060f8 __asm__("d_09d060f8");
@@ -106,6 +107,22 @@ extern const char str_096f5f5c[] __asm__("s_096f5f5c");
 extern const char str_096f5f70[] __asm__("s_096f5f70");
 extern const char str_096f5f8c[] __asm__("s_096f5f8c");
 extern const char str_096f5fa0[] __asm__("s_096f5fa0");
+extern const char str_096fba38[] __asm__("s_096fba38");
+extern const char str_096fba64[] __asm__("s_096fba64");
+extern const char str_096fba90[] __asm__("s_096fba90");
+extern const char str_096fbac0[] __asm__("s_096fbac0");
+extern const char str_096fbaf4[] __asm__("s_096fbaf4");
+extern const char str_096fbb1c[] __asm__("s_096fbb1c");
+extern const char str_096fbb44[] __asm__("s_096fbb44");
+extern const char str_096fbb94[] __asm__("s_096fbb94");
+extern const char str_096fbba0[] __asm__("s_096fbba0");
+extern const char str_096fbbf8[] __asm__("s_096fbbf8");
+extern const char str_096fbc2c[] __asm__("s_096fbc2c");
+extern const char str_096fbc60[] __asm__("s_096fbc60");
+extern const char str_096fbca8[] __asm__("s_096fbca8");
+extern const char str_096fbcf0[] __asm__("s_096fbcf0");
+extern const char str_096fbd30[] __asm__("s_096fbd30");
+extern const char str_096fbd7c[] __asm__("s_096fbd7c");
 extern const CHBString g_empty_09a6b4c0 __asm__("d_09a6b4c0");
 extern const CHBString g_str_09d06054 __asm__("d_09d06054");
 
@@ -234,6 +251,22 @@ struct SMessageList {
     const char &at(int) const __asm__("FUN_0832be04");
 };
 
+struct STemperatureLimits {
+    int m_0;
+    int m_4;
+    int m_8;
+};
+
+struct SPhoneFsm {
+    char pad0[0x234];
+    int m_234;
+};
+
+struct SSub7c {
+    int m_0;
+    int get() const { return m_0; }
+};
+
 struct SSub6c {
     int m_0;
     int m_4;
@@ -242,12 +275,12 @@ struct SSub6c {
 
 struct CPhone804 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v4(); virtual void v5(const int &); virtual void v6(); virtual void v7();
     virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
     virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
-    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v16(); virtual void v17(); virtual void v18(const int &); virtual void v19();
     virtual void v20(); virtual void v21(const int &); virtual void v22(); virtual void v23();
-    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void v24(int); virtual void v25(); virtual void v26(); virtual void v27();
     virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
     virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35();
     virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
@@ -265,18 +298,28 @@ struct CPhone804 {
     char pad0[0x6c - 4];
     SSub6c m_6c;
     unsigned char m_74;
-    char pad1[0x25c - 0x75];
-    char m_25c[0x420 - 0x25c];
+    char pad6[0x7c - 0x75];
+    SSub7c m_7c;
+    char pad1[0x25c - 0x80];
+    char m_25c[0x3fc - 0x25c];
+    char m_3fc[0x420 - 0x3fc];
     void *m_420;
     char pad4[0x4e4 - 0x424];
     void *m_4e4;
-    char pad2[0x5d0 - 0x4e8];
+    char pad2[0x4f4 - 0x4e8];
+    SPhoneFsm *m_4f4;
+    char pad7[0x5d0 - 0x4f8];
     void *m_5d0;
-    char pad5[0xd84 - 0x5d4];
+    void *m_5d4;
+    char pad5[0xd84 - 0x5d8];
     char m_d84[0xda8 - 0xd84];
-    char m_da8[0xf40 - 0xda8];
+    char m_da8[0xe24 - 0xda8];
+    STemperatureLimits m_e24;
+    char pad8[0xf40 - 0xe30];
     int m_f40;
-    char pad3[0x1008 - 0xf44];
+    char pad3[0xf74 - 0xf44];
+    int m_f74;
+    char pad9[0x1008 - 0xf78];
     int m_1008;
     void requestCallWaiting(const int &mode, const unsigned char &cls) __asm__("FUN_089804b4");
     void requestCLIR(const int &state) __asm__("FUN_0897d4a4");
@@ -295,6 +338,24 @@ struct CPhone804 {
     void callWaitingResult(int err, int sub, int unused, const SIntListA *lA, const SIntListC *lC, const CHBString *tag) __asm__("FUN_08982810");
 };
 
+struct CPhonePersistence {
+    char pad0[28];
+    CPhone804 *m_1c;
+    int m_20;
+    void write(int ns, long long key, int value) __asm__("FUN_08588fe0");
+    void onValue(int ns, long long key, int value, const int *error) __asm__("FUN_0898707c");
+};
+
+extern "C" void F09226560(SPhoneFsm *) __asm__("FUN_09226560");
+extern "C" void F092270ac(SPhoneFsm *) __asm__("FUN_092270ac");
+extern "C" void F092261e8(SPhoneFsm *) __asm__("FUN_092261e8");
+extern "C" void F09227744(SPhoneFsm *) __asm__("FUN_09227744");
+extern "C" void F09226074(SPhoneFsm *) __asm__("FUN_09226074");
+extern "C" void F09225e24(SPhoneFsm *) __asm__("FUN_09225e24");
+extern "C" void F09225bd4(SPhoneFsm *) __asm__("FUN_09225bd4");
+extern "C" void F08993868(void *, int) __asm__("FUN_08993868");
+extern "C" void F0913bda8(void *, const int &, const int &) __asm__("FUN_0913bda8");
+extern "C" int F0897a924() __asm__("FUN_0897a924");
 extern "C" int F089838ac(void *) __asm__("FUN_089838ac");
 extern "C" int F08983ab4(void *, const int &, const SList16 &, const CHBString &) __asm__("FUN_08983ab4");
 extern "C" int F08983b6c(void *, const int &, const int &, const CHBString &, unsigned char, const SList16 &, unsigned char, const CHBString &) __asm__("FUN_08983b6c");
@@ -870,6 +931,144 @@ void CPhone804::responseIoctrl(int domain, int opType, int id, const int *error,
         case 25:
             trace.info(str_096f5fa0);
             break;
+        }
+    }
+}
+
+void CPhonePersistence::onValue(int ns, long long key, int value, const int *error) {
+    CHBTrace trace(&tr_09d069c0);
+    if (ns == 0) {
+        if (*error == 0) {
+            switch (key) {
+            case 0x20641:
+                if (value) {
+                    trace.info(str_096fba38, value);
+                    F09226560(m_1c->m_4f4);
+                } else {
+                    trace.info(str_096fba64, value);
+                    F08993868(m_1c->m_3fc, 0);
+                    m_1c->v5(0);
+                    m_1c->m_4f4->m_234 = 0;
+                    trace.info(str_096fba90);
+                    F0913bda8(m_1c->m_5d4, 1, 0);
+                    F09226074(m_1c->m_4f4);
+                }
+                break;
+            case 0x20627:
+                trace.info(str_096fbac0, value);
+                if (value)
+                    F092270ac(m_1c->m_4f4);
+                else
+                    F092261e8(m_1c->m_4f4);
+                break;
+            case 0x20640: {
+                trace.info(str_096fbaf4, value);
+                CPhone804 *phone = m_1c;
+                if (phone->m_7c.get() == 1 && value == 0) {
+                    F09227744(phone->m_4f4);
+                    F08993868(m_1c->m_3fc, 0);
+                } else {
+                    F09226074(phone->m_4f4);
+                }
+                break;
+            }
+            case 0x2044b: {
+                unsigned delay = (unsigned char)value;
+                trace.info(str_096fbb1c, delay);
+                if (delay > 1) {
+                    trace.info(str_096fbb44);
+                    delay = 1;
+                }
+                m_1c->v18(delay);
+                break;
+            }
+            }
+        } else {
+            trace.info(str_096fbb94, *error);
+            if (key == 0x20627) {
+                trace.info(str_096fbba0);
+                write(0, key, 1);
+                F092270ac(m_1c->m_4f4);
+            }
+        }
+    } else if (ns == 4) {
+        int err = *error;
+        if (err == 0) {
+            switch (key) {
+            case 0x5000: {
+                STemperatureLimits &limits = m_1c->m_e24;
+                if (limits.m_4 == F0897a924() || limits.m_4 > value) {
+                    limits.m_4 = value;
+                    trace.info(str_096fbbf8, value);
+                }
+                break;
+            }
+            case 0x5001: {
+                STemperatureLimits &limits = m_1c->m_e24;
+                if (limits.m_8 == F0897a924() || limits.m_8 < value) {
+                    limits.m_8 = value;
+                    trace.info(str_096fbc2c, value);
+                }
+                break;
+            }
+            case 0x30001:
+                if (value == 0 && m_20 == 2)
+                    m_1c->v24(0);
+                else
+                    m_1c->v24(1);
+                F09225e24(m_1c->m_4f4);
+                break;
+            case 0x30002:
+                m_1c->m_1008 = value;
+                break;
+            }
+        } else if (err == 2) {
+            switch (key) {
+            case 0x5000:
+                write(4, key, F0897a924());
+                trace.error(str_096fbc60);
+                break;
+            case 0x5001:
+                write(4, key, F0897a924());
+                trace.error(str_096fbca8);
+                break;
+            case 0x30001:
+                if (m_20 == 2) {
+                    m_1c->v24(0);
+                    write(4, key, 0);
+                } else {
+                    m_1c->v24(1);
+                    write(4, key, 1);
+                }
+                F09225e24(m_1c->m_4f4);
+                break;
+            case 0x30002:
+                write(4, key, 0);
+                break;
+            }
+        } else {
+            trace.info(str_096fbb94, err);
+        }
+    } else if (ns == 3) {
+        if (*error == 0) {
+            if (key == 0x11000f) {
+                m_20 = value;
+                if (value == 4) {
+                    m_1c->m_f74 = 1;
+                    trace.info(str_096fbcf0, value);
+                } else {
+                    m_1c->m_f74 = 0;
+                    trace.info(str_096fbd30, value);
+                }
+                F09225bd4(m_1c->m_4f4);
+            }
+        } else {
+            if (key == 0x11000f) {
+                m_1c->m_f74 = 0;
+                m_20 = -1;
+                trace.error(str_096fbd7c);
+                F09225bd4(m_1c->m_4f4);
+            }
         }
     }
 }
