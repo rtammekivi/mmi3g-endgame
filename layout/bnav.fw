@@ -1,0 +1,13 @@
+FW_NAME=BNav_EU_K0260_1_D1
+FW_TREE=3gb-k0260/BNav_EU_K0260_1_D1_MU9304_
+FW_MU=MU9304
+FW_CARD=MU9303,MU9304
+FW_PKG_LINK=fw-bnav
+FW_PKG_ATTR=fw-k0260
+FW_PKG_SUMS=layout/bnav.fw.sha256
+FW_SUMS=layout/bnav.firmware.sha256
+FW_OUT=out/build-bnav
+FW_VERSION=version-bnav.txt
+MLDR_DATE='Jan 22 2013'
+MLDR_TIME=13:01:50
+FW_MACHINE=mmi3g-basic

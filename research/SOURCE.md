@@ -41,6 +41,29 @@ ifs-root, ifs-emg and efs-system into `firmware/` and checks every file against 
 that reads the firmware (a binary still partly in asm, the Java) runs it when `firmware/` is missing. Binaries fully
 in source build and verify without it.
 
+### MMI 3G Basic (BNav)
+
+`make FW=bnav` builds the same components against the BNav_EU_K0260_1_D1 update for the MMI 3G Basic (MU9304) instead.
+Download "8R0906961DP (BNav_EU_K0260_1_D1).zip" from the
+[A5OC firmware thread](https://www.a5oc.com/threads/mmi-3g-basic-navigation-5-35-2-and-firmware-updates-currently-2022-2023.113473/)
+and add it to the Nix store once:
+
+```sh
+nix store add --mode flat --name bnav-k0260_1.zip "8R0906961DP (BNav_EU_K0260_1_D1).zip"
+```
+
+`fw-bnav/` links to `nix build .#fw-k0260`: the top-level `metainfo2.txt`, `MU9303/` and `MU9304/` of the archive's
+rar (version 1079; the older base in its disc dirs `1/` and `2/` is not used), checked against
+`layout/bnav.fw.sha256`. `make firmware FW=bnav` unpacks it into `firmware/3gb-k0260/` and checks it against
+`layout/bnav.firmware.sha256`; builds go to `out/build-bnav/`.
+
+Each firmware is described by `layout/<fw>.fw` (`hnav`, the default, and `bnav`): its tree under `firmware/`, main
+unit, package, sums files and build parameters. `layout/<fw>.place` holds where mkifs placed each ifs-root ELF file
+(`tools/fw_place.py`), which the build scripts read through `tools/fw.sh` for `--paddr`/`--size`. Components a
+firmware does not ship, that still differ on it or that build on one of those (dsitracer on lsd) carry
+`<name>.fw := hnav` in their `build.mk`. On BNav the other 86 firmware components verify and `make fw-verify FW=bnav`
+packs a card identical to the stock update.
+
 `sdcard/` holds tools that run from the SD card and ship only with the 3G+ firmware (showScreen). Their originals
 are not in the update and are not needed: `make <name>-verify` checks the build against `layout/sdcard.sha256`.
 
@@ -62,6 +85,8 @@ make fw                # the firmware update, in out/build/fw/card/
 | `fw-verify` | `verify`, then every file of the update checked against `layout/fw.sha256` |
 | `qnx-<name>` | a helper program from `qnx/<name>/` |
 | `list`, `clean` | the targets; remove `out/build/` |
+
+`FW=bnav` selects the MMI 3G Basic firmware for every target (MMI 3G Basic (BNav) above).
 
 Each component has its recipe in `src/<dir>/build.sh` and its target in `src/<dir>/build.mk` (name, output, extra
 source dirs and `.orig`, the firmware file it rebuilds, which also places it in `make fw`). A target reruns only when

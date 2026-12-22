@@ -1,0 +1,3 @@
+release=BNav_EU_K0260_1_D1
+ifs-root=1079
+efs-system=1079
