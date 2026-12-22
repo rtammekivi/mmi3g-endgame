@@ -3535,3 +3535,11 @@ Parked:
 - `08323dc0` (`CHBSqlStatement::bind` for text): the firmware copies the stack argument `size` to a local slot at entry and
   tests it there; ours reads the argument's own slot (15 lines). `length = size >= 0 ? size : strlen(text)` gives the
   rest. Ruled out: assigning to `size`, a local copy, a reference, `volatile`, an array, an inline helper.
+- `08322302` and `08322322` (`CHBSqlSerializedRecordset::valueType`, `isNull`): ours copies the column to `r0` before the
+  null test, the firmware after the branch (`toInt64` with the same source shape matches). Ruled out: ternary, early
+  return, result variable, inline accessors, pointer arithmetic, an unsigned index.
+- `083228d4` (`CHBSqlSerializedRecordset::next`): one delay slot. The skip over `p += length` after the text copy takes
+  the loop's `i` load from its target, the firmware takes `length` from the fall-through. Ruled out: order of the
+  cases, `continue`, the copy written out, a later or earlier `length`.
+- The starts of `083224ec`, `083276fc`, `08327e9c`, `083289f4`, `083291f4`, `0831ed86` and `0831eda8` are 4 bytes late
+  (2 for `0831ed86`): the first instruction sits in an extra range before the start.
