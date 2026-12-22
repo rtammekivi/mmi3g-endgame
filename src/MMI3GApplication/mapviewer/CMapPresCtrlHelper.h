@@ -18,6 +18,8 @@ private:
 };
 
 struct CCenterRequest {
+    CCenterRequest &operator=(const CCenterRequest &other) __asm__("FUN_0855db40");
+
     int m_token;
     int m_zoomType;
     CMapPosition m_position;
@@ -42,6 +44,7 @@ private:
 
 struct CDestinationRequest {
     CDestinationRequest(int token, int command, const CDestinationFlagList &flags, int destinationType);
+    CDestinationRequest &operator=(const CDestinationRequest &other) __asm__("FUN_0855d23c");
 
     int m_token;
     int m_command;

@@ -4558,3 +4558,4 @@ split src/MMI3GApplication/tmc/CTmcRejectedEventCodes.cc
 split src/MMI3GApplication/mapviewer/MapPresCtrlConv.cc
 split src/MMI3GApplication/mapviewer/MapPresCtrlTables.cc
 split src/MMI3GApplication/mapviewer/CMapPresCtrlHelper.cc
+split src/MMI3GApplication/mapviewer/MapPresCtrlLists.cc
