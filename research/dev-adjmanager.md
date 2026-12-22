@@ -9,3 +9,13 @@ recipe with `-m4` and `--isa=sh4` (`e_flags` 0x9).
 - `.bss` is 8-aligned (`__bss_start` `0x0804b4f4`, the copies from `0x0804b4f8`) and ends off an 8-byte
   boundary: `units/align.o` (`align .bss 3`) is linked ahead of the units.
 - `qnx_info.py --fill-bss --data-paddr --crlf` (`QNX_usage` written on Windows).
+- C units: `-O2 -fomit-frame-pointer -fno-regmove -fno-crossjumping`. Without `-fno-crossjumping` the error paths
+  share their epilogues, the firmware repeats them. One `split` line per source in `layout/dev-adjmanager.cobjects`.
+- Two original sources by their trace strings: `dev-adjmanager.c` and `Flashio_iface.c`.
+
+## Parked
+
+- `devAdjGetInfo` `08044ca0`: 4 halfwords, the zero stored to `start`/`length` after the access mode is r1 before
+  `verbose` is loaded, the firmware loads `&verbose` into r1 first and has the zero in r0. The access mode store goes
+  through a pointer (an inlined setter taking `&accessMode`). Ruled out: arm orders, initialisers, struct/array/long
+  locals, inlined zeroing.

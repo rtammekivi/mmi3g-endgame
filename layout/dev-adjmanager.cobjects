@@ -1,0 +1,6 @@
+split src/dev-adjmanager/adjcache.c
+split src/dev-adjmanager/byteorder.c
+split src/dev-adjmanager/crc.c
+split src/dev-adjmanager/header.c
+split src/dev-adjmanager/uptime.c
+split src/dev-adjmanager/version.c
