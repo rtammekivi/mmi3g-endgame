@@ -18,6 +18,26 @@ struct CMediaLauncherRequest {
     char m_name[148];
 };
 
+struct CUsbSdcDevice {
+    CUsbSdcDevice();
+    ~CUsbSdcDevice();
+
+    int m_deviceType;
+    int m_subType;
+    unsigned char m_port;
+    unsigned char m_device;
+    int m_c[5];
+    CHBString m_mountPath;
+    CHBString m_24;
+    CHBString m_28;
+    int m_errorCode;
+    int m_error;
+    unsigned char m_slot;
+    unsigned char m_upstreamPort;
+    unsigned char m_upstreamDevice;
+    int m_writeProtected;
+};
+
 class CMediaLauncherInfo {
 public:
     CMediaLauncherInfo();
@@ -26,14 +46,36 @@ public:
     CMediaLauncherInfo(const int &event, const int &slot, const int &type, const CMediaLauncherRequest &request);
     CMediaLauncherInfo(const int &event, const int &slot, const int &type, const int &partition, const int &count, const unsigned char &readable, const unsigned char &writable, const unsigned char &ejected);
     ~CMediaLauncherInfo();
+    CMediaLauncherInfo(const CMediaLauncherInfo &other);
+    void copyTo(CUsbSdcDevice &device) const __asm__("FUN_089c3e78");
     CMediaLauncherInfo &operator=(const CMediaLauncherInfo &other) __asm__("FUN_089c3db4");
+    int isAdded() const { return m_event == 1 || m_event == 3; }
+    int isRemoved() const { return m_event == 2 || m_event == 4; }
     void setError(int error) { m_error = error; }
 
-private:
-    int m_0[14];
+    int m_status;
+    int m_event;
+    int m_deviceType;
+    int m_subType;
+    unsigned char m_port;
+    unsigned char m_device;
+    int m_14;
+    int m_18;
+    CHBString m_1c;
+    CHBString m_20;
+    CHBString m_24;
+    CHBString m_mountPath;
+    CHBString m_2c;
+    CHBString m_30;
+    int m_errorCode;
     int m_error;
-    int m_3c[2];
+    unsigned char m_slot;
+    unsigned char m_upstreamPort;
+    unsigned char m_upstreamDevice;
+    int m_writeProtected;
 };
+
+class CMediaLauncherInfoList;
 
 class CMediaLauncherEvent {
 public:
@@ -42,6 +84,7 @@ public:
     ~CMediaLauncherEvent();
     void add(const CMediaLauncherInfo &info) __asm__("FUN_089c47f0");
     void send() __asm__("FUN_089c4090");
+    const CMediaLauncherInfoList &infos() const __asm__("FUN_089c443c");
 
 private:
     int m_0[20];
