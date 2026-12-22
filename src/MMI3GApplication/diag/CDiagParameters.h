@@ -102,6 +102,8 @@ private:
     CDiagParameter m_default;
 };
 
+class CDiagDataBlocks;
+
 class CDiagParameterSet {
 public:
     CDiagParameterSet(int override);
@@ -110,14 +112,6 @@ public:
 
 private:
     int m_override;
-};
-
-class CDiagDataBlocks {
-public:
-    unsigned count() const __asm__("FUN_08fd9b28");
-    int isCopied(unsigned index) const __asm__("FUN_08fd9e48");
-    unsigned size(unsigned index) const __asm__("FUN_08fd9e6c");
-    const unsigned char *data(unsigned index) const __asm__("FUN_08fd9e90");
 };
 
 enum EDiagAccess {

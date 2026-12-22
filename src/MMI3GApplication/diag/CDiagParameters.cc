@@ -1,6 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -fno-omit-frame-pointer */
 /* asmtree-syms: _ZN17CDiagParameterSetC2Ei=0x08fd5958 _ZN18CDiagParameterListC1Ev=0x08fd619c _ZN15CDiagParametersC1EiPK15CDiagDataBlocks=0x08fd6ec8 strcat=0x0804a8ec strlen=0x0804cc08 sprintf=0x0804bf58 _ZN14CDiagByteOrderC1E14EDiagByteOrder=0x086f169c _ZN14CDiagParameterC1Eh=0x08fd5a54 _ZN14CDiagParameterD1Ev=0x08fd5c18 _ZTV17CDiagParameterSet=0x095d0f04 _ZTV15CDiagParameters=0x0996f980 _ZN18CDiagParameterListC1ERKS_=0x08fd47cc _ZN15CDiagParametersC1ERKS_=0x08fd62fc _ZNK15CDiagParameters8toStringEv=0x08fd63b0 */
-#include "CDiagParameters.h"
+#include "CDiagDataBlocks.h"
 
 extern char parametersText[] __asm__("d_09d7a798");
 
