@@ -4538,6 +4538,7 @@ split src/MMI3GApplication/nav/CGWaypointOperatingMode.cc
 split src/MMI3GApplication/nav/LIGetValueListStatus.cc
 split src/MMI3GApplication/nav/CGSignPostParser.cc
 split src/MMI3GApplication/nav/CGSNavCtrl_requests.cc
+split src/MMI3GApplication/nav/CGSNavHMI.cc
 split src/MMI3GApplication/nav/CGSNavCtrl_options.cc
 split src/MMI3GApplication/nav/CGSNavSpellFilters.cc
 split src/MMI3GApplication/nav/CGSNavValueFilters.cc
