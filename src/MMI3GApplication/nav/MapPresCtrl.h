@@ -71,10 +71,10 @@ class SGMapViewPort;
 
 class CRouteStyle {
 public:
+    CRouteStyle();
     CRouteStyle(int type, int visible, int zoomable);
     CRouteStyle(const CRouteStyle &other);
 
-private:
     int m_type;
     int m_visible;
     int m_zoomable;
@@ -381,6 +381,8 @@ public:
     void requestRBSelectNextSegment() __asm__("FUN_0856c428");
     void requestRBSelectPreviousSegment() __asm__("FUN_0856c4cc");
     void requestBolt() __asm__("FUN_0856c608");
+    void clear() __asm__("FUN_08560a14");
+    void start() __asm__("FUN_0856c56c");
     CSelectedSegments selectedSegments() const __asm__("FUN_0856c72c");
 
 private:
@@ -475,7 +477,9 @@ struct CMapViewerApp {
     void startScroll(int direction, unsigned short speed) __asm__("FUN_08dcaf44");
     void stopScroll() __asm__("FUN_08dcaf98");
 
-    char m_0[220];
+    char m_0[204];
+    int m_mapMode;
+    char m_208[12];
     float m_maximumZoom;
     CScaleList m_scales;
     char m_228[284];
@@ -488,6 +492,8 @@ struct CMapViewerApp {
     int m_status;
     char m_780[16];
     int m_manoeuvresStatus;
+    char m_800[44];
+    int m_mapModeStatus;
 };
 
 class CZoomLevels {
@@ -774,7 +780,8 @@ protected:
     int m_zoomIndex;
     char m_224[12];
     int m_mapType;
-    char m_240[224];
+    SGPoint m_carPosition;
+    char m_248[216];
     int m_routeCount;
     char m_468[60];
     int m_orientationState;
@@ -783,7 +790,8 @@ protected:
     int m_zoomIndexState;
     char m_560[8];
     int m_mapTypeState;
-    char m_572[64];
+    int m_carPositionState;
+    char m_576[60];
 };
 
 class CMapTimerListener {
@@ -813,6 +821,12 @@ public:
     void setFrozen(unsigned char view, int freeze) __asm__("FUN_08560314");
     void setRouteStyles(const CRouteStyleList &styles, int a, int isZoomable) __asm__("FUN_085609ac");
     void setVisible(unsigned char view, int visible) __asm__("FUN_085602e0");
+    void setMapMode(const int &mapMode) __asm__("FUN_08560418");
+    int getMapMode(int &status) const
+    {
+        status = m_app->m_mapModeStatus;
+        return m_app->m_mapMode;
+    }
     void setViewType(const int &viewType) __asm__("FUN_0856044c");
     void setPosition(const SGPosition &position) __asm__("FUN_08560480");
     void setViewPort(const SGMapViewPort &viewPort) __asm__("FUN_085603e4");
@@ -879,6 +893,7 @@ public:
     CHBString toString(const ScreenViewPort &viewPort) __asm__("FUN_08560d7c");
     void requestSetScreenViewport(const unsigned char &view, const ScreenViewPort &viewPort) __asm__("FUN_08560db8");
     void requestSetViewType(const int &viewType) __asm__("FUN_08560ff0");
+    void requestSetMode(const int &mode) __asm__("FUN_08566024");
     void requestSetMapPosition(const MapPosition &position) __asm__("FUN_0856109c");
     void requestSetZoomLevel(const float &zoomLevel, const int &zoomIndex) __asm__("FUN_0856122c");
     void requestSetOrientation(const int &orientation, const ScreenPoint &point) __asm__("FUN_0856130c");

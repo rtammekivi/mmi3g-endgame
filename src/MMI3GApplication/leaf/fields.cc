@@ -2529,7 +2529,6 @@ void FUN_0856029c() {  }
 void FUN_08560a48(int a) { *(int *)(a + 4) = 0; *(int *)a = 5; }
 void FUN_08560a74(int a) { *(int *)a = 0; *(int *)(a + 4) = 0; }
 void FUN_08560a88(int a, int b, int c) { *(int *)a = b; *(int *)(a + 4) = c; }
-void FUN_0856108c() {  }
 void FUN_085647e4(int a) { *(int *)(a + 8) = 161682320; }
 int FUN_0856908c(int a) { return (140 + a); }
 int FUN_085690a0(int a) { return (168 + a); }

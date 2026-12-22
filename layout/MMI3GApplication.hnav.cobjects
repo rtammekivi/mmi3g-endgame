@@ -7517,6 +7517,7 @@ split src/MMI3GApplication/nav/CPNavUpdateCtrl_databaseInfo.cc
 split src/MMI3GApplication/nav/CSPHNavPersistentRouteCtrl_events.cc
 split src/MMI3GApplication/nav/CSPHNavPersistentRouteCtrl_route.cc
 split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_currentState.cc
+split src/MMI3GApplication/nav/MapPresCtrl_mapMode.cc
 split src/MMI3GApplication/xac/CXacDataBlock.cc
 split src/MMI3GApplication/xac/CXacDataBlockLoader.cc
 split src/MMI3GApplication/xac/CXacDataBlockLoader_loading.cc
