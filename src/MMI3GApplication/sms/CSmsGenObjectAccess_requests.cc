@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1EPKc=0x08078040 _ZN11CStringListC1Ev=0x080642b0 _ZN11CStringListD1Ev=0x0804d4b0 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1EPKc=0x08078040 _ZN11CStringListC1Ev=0x080642b0 _ZN11CStringListD1Ev=0x0804d4b0 _ZThn8_N19CSmsGenObjectAccess16operationAbortedEv=0x0896a8c4 _ZThn8_N19CSmsGenObjectAccess17processNextDeviceEv=0x0896abe0 _ZThn8_N19CSmsGenObjectAccess17processNextObjectEv=0x0896ac60 _ZThn8_N19CSmsGenObjectAccess12deleteObjectEv=0x0896ad48 _ZThn8_N19CSmsGenObjectAccess11storeDeviceERKi=0x0896adc0 _ZThn8_N19CSmsGenObjectAccess10readObjectEv=0x0896ae34 _ZThn8_N19CSmsGenObjectAccess12createObjectEv=0x0896aeac _ZThn8_N19CSmsGenObjectAccess13storeObjectIdERKi=0x0896af68 _ZThn8_N19CSmsGenObjectAccess17requestObjectTypeERK7CIdList=0x0896b28c _ZThn8_N19CSmsGenObjectAccess19requestComplexTypesEv=0x0896b6d4 _ZThn8_N19CSmsGenObjectAccess14requestObjectsEv=0x0896b764 _ZThn8_N19CSmsGenObjectAccess12modifyObjectEv=0x0896beb8 */
 #include "CSmsGenObjectAccess.h"
 
 extern const CHBTraceInfo traceCreateData __asm__("d_09d059d0");
@@ -132,7 +132,7 @@ void CSmsGenObjectAccess::deleteObject()
         trace.error(sAccessToNonInitializedPtrMMessage);
         m_fsm.next(2);
     } else {
-        m_client.requestDelete(m_message->m_objectId);
+        CSGObjectAccessDeviceClientBase::requestDelete(m_message->m_objectId);
     }
 }
 
@@ -154,7 +154,7 @@ void CSmsGenObjectAccess::readObject()
         trace.error(sAccessToNonInitializedPtrMMessage);
         m_fsm.next(2);
     } else {
-        m_client.requestComplexTypes(m_message->m_objectId);
+        CSGObjectAccessDeviceClientBase::requestComplexTypes(m_message->m_objectId);
     }
 }
 
@@ -165,7 +165,7 @@ void CSmsGenObjectAccess::createObject()
         trace.error(sAccessToNonInitializedPtrMDevID);
         m_fsm.next(2);
     } else {
-        m_client.requestCreate(*m_device, m_fsm.objectType(), sText2, 0);
+        CSGObjectAccessDeviceClientBase::requestCreate(*m_device, m_fsm.objectType(), sText2, 0);
     }
 }
 
@@ -187,7 +187,7 @@ void CSmsGenObjectAccess::requestObjectType(const CIdList &types)
     if (types.count() > 0) {
         if (trace.isEnabled(64))
             trace.debug(sReadOutObjectTypeForId, types.first());
-        m_client.requestObjectType(types.first());
+        CSGObjectAccessDeviceClientBase::requestObjectType(types.first());
     } else {
         trace.error(sPidVectorShouldNotBeEmpty);
         m_fsm.next(2);
@@ -199,13 +199,13 @@ void CSmsGenObjectAccess::requestComplexTypes()
     CHBTrace trace(&traceRequestComplexTypes);
     if (trace.isEnabled(64))
         trace.debug(sGetCpmlxFor, m_objects.last());
-    m_client.requestComplexTypes(m_objects.last());
+    CSGObjectAccessDeviceClientBase::requestComplexTypes(m_objects.last());
 }
 
 void CSmsGenObjectAccess::requestObjects()
 {
     CHBTrace trace(&traceRequestObjects);
-    m_client.requestObjects(m_devices.last(), m_fsm.objectType());
+    CSGObjectAccessDeviceClientBase::requestObjects(m_devices.last(), m_fsm.objectType());
 }
 
 int CSmsGenObjectAccess::retrieveData(CSmsStorageBuffer *storage)
@@ -248,6 +248,6 @@ void CSmsGenObjectAccess::modifyObject()
         text.format(sFormat, m_message->m_status);
         values.append(text);
         values.append(m_message->m_number);
-        m_client.requestModify(m_message->m_objectId, m_fsm.complexType(), values);
+        CSGObjectAccessDeviceClientBase::requestModify(m_message->m_objectId, m_fsm.complexType(), values);
     }
 }

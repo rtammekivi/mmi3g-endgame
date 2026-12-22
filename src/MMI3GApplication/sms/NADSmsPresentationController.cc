@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1EPKc=0x08078040 _ZN12CSmsListItemD1Ev=0x08968c14 _ZN12CSmsListItemC1ERKS_=0x08968bf4 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1EPKc=0x08078040 _ZN12CSmsListItemD1Ev=0x08968c14 _ZN12CSmsListItemC1ERKS_=0x08968bf4 _ZThn28_N28NADSmsPresentationController12entryChangedERKiS1_S1_S1_RK9CHBStringS4_=0x0895fd9c _ZThn28_N28NADSmsPresentationController12responseListERKiRK12CSmsItemList=0x08960b74 _ZThn56_N28NADSmsPresentationController15responseConnectERK9CHBStringS2_RKiS4_=0x0895ffe8 _ZThn56_N28NADSmsPresentationController18responseDisconnectERK9CHBStringRKiS4_=0x08960068 _ZThn56_N28NADSmsPresentationController16serviceRequestedERK24CBluetoothServiceRequest=0x08960130 */
 #include "NADSmsPresentationController.h"
 
 extern const CHBTraceInfo traceUpdateIndication __asm__("d_09d055d0");

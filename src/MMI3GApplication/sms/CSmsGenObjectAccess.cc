@@ -1,7 +1,9 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1EPKc=0x08078040 _ZN7CIdListC1Ev=0x08099b5c _ZN7CIdListD1Ev=0x080728e0 _ZN10CSmsObjectC1Ev=0x08962030 sscanf=0x0804b4d8 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1EPKc=0x08078040 _ZN7CIdListC1Ev=0x08099b5c _ZN7CIdListD1Ev=0x080728e0 _ZN10CSmsObjectC1Ev=0x08962030 sscanf=0x0804b4d8 _ZN19CSmsGenObjectAccessC1Ev=0x0896b190 _ZTV19CSmsGenObjectAccess=0x096edf88 _ZN17CSmsStorageAccessC2Ev=0x0896ebc4 _ZN18CSmsGenOAIfActionsC2Ev=0x08973af8 _ZN31CSGObjectAccessDeviceClientBaseC2EPv=0x08fdb13c _ZN14CSmsGenOAIfFSMC1EP18CSmsGenOAIfActions=0x08973e24 _ZThn16_N19CSmsGenObjectAccess11responseGetERKiRK7CIdListRK11CRecordList=0x0896aab8 _ZThn16_N19CSmsGenObjectAccess14responseGetAllERKiRK7CIdListRK11CRecordList=0x0896ab4c _ZThn16_N19CSmsGenObjectAccess14responseModifyERKiS1_=0x0896b014 _ZThn16_N19CSmsGenObjectAccess14responseDeleteERKiS1_=0x0896b0a0 _ZThn16_N19CSmsGenObjectAccess20responseComplexTypesERKiRK7CIdListRK11CStringList=0x0896b34c _ZThn8_N19CSmsGenObjectAccess12storeMessageERKiRK7CIdListRK11CRecordList=0x0896b4d4 _ZThn16_N19CSmsGenObjectAccess18responseObjectTypeERKiRK9CHBString=0x0896b7d4 _ZThn16_N19CSmsGenObjectAccess15responseObjectsERKiRK7CIdList=0x0896b8f8 _ZThn16_N19CSmsGenObjectAccess19responseObjectTypesERKiRK7CIdList=0x0896b9e4 _ZThn8_N19CSmsGenObjectAccess11storeObjectERKiRK7CIdListRK11CRecordList=0x0896bc38 */
 #include "CSmsGenObjectAccess.h"
 
+extern const CHBTraceInfo traceCtor __asm__("d_09d05aa8");
+extern void *sObjectAccessContext __asm__("d_09a50444");
 extern const CHBTraceInfo traceResponseGet __asm__("d_09d05a0c");
 extern const CHBTraceInfo traceResponseGetAll __asm__("d_09d05a60");
 extern const CHBTraceInfo traceResponseModify __asm__("d_09d0594c");
@@ -35,8 +37,19 @@ extern const char sGotObjectTypeID[] __asm__("s_096ee6dc");
 extern const char sErrorExecutingObjectTypeGetIDs[] __asm__("s_096ee6f4");
 extern const char sAccessToNonInitializedPtrMStorage[] __asm__("s_096ee778");
 extern const char sDataForDeviceWasNotRequested[] __asm__("s_096ee7a0");
-
 extern "C" int sscanf(const char *text, const char *format, ...) __asm__("FUN_0804b4d8");
+
+CSmsGenObjectAccess::CSmsGenObjectAccess()
+    : CSGObjectAccessDeviceClientBase(sObjectAccessContext),
+      m_fsm(this),
+      m_storage(0),
+      m_device(0),
+      m_message(0)
+{
+    CHBTrace trace(&traceCtor);
+    request(0xc0000000, true);
+    m_fsm.init();
+}
 
 void CSmsGenObjectAccess::responseGet(const int &error, const CIdList &types, const CRecordList &records)
 {
