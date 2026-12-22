@@ -65,10 +65,36 @@ private:
     int m_isLow;
 };
 
+class CGPRFAngle {
+public:
+    CGPRFAngle(int degrees) : m_degrees(degrees) {}
+    CGPRFAngle(const CGPRFAngle &other) : m_degrees(other.m_degrees) {}
+    CGPRFAngle &operator=(const CGPRFAngle &other)
+    {
+        m_degrees = other.m_degrees;
+        return *this;
+    }
+    CGPRFAngle &operator=(float degrees)
+    {
+        m_degrees = degrees;
+        return *this;
+    }
+    CGPRFAngle &operator/=(const CGPRFAngle &divisor)
+    {
+        m_degrees /= divisor.m_degrees;
+        return *this;
+    }
+    int round() const { return m_degrees < 0 ? static_cast<int>(m_degrees - 0.5) : static_cast<int>(m_degrees + 0.5); }
+
+private:
+    float m_degrees;
+};
+
 class CGPRFont {
 public:
     enum { FullCircle = 360, QuarterCircle = 90 };
 
+    CGPRFont(const UInt8 *data, const UInt8 *codes, const char *name, UInt8 bitsPerPixel, int weight, int style, int version);
     virtual UInt16 getAngle(int angle) const __asm__("FUN_08cfe178");
     virtual ~CGPRFont();
     virtual int getRotation(int angle, UInt8 &quadrant) const __asm__("FUN_08cfebf0");
@@ -85,6 +111,7 @@ public:
 
     const char *name() const { return m_name; }
     UInt8 id() const { return m_id; }
+    void setId(UInt8 id) { m_id = id; }
     int size() const { return m_size; }
     int weight() const { return m_weight; }
     int style() const { return m_style; }
@@ -98,14 +125,14 @@ private:
     const UInt8 *m_entries;
     UInt16 m_firstCode;
     UInt16 m_lastCode;
-    const UInt16 *m_glyphIndexes;
+    UInt16 *m_glyphIndexes;
     UInt16 m_size;
     UInt8 m_rotationAmount;
     UInt8 m_rotationStep;
-    float m_angleStep;
+    CGPRFAngle m_angleStep;
     int m_isRotated;
-    int m_36[4];
-    const UInt8 *const *m_glyphs;
+    CScreenRect m_bounds;
+    const UInt8 **m_glyphs;
     UInt8 m_rotations[FullCircle];
     int m_weight;
     int m_style;

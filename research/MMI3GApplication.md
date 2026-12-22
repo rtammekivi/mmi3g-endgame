@@ -4132,6 +4132,9 @@ Parked functions, with the best attempt and what was ruled out:
   - `08cfd494` (`CGPRFEngine::layoutRotated`): `right` and `top` swap `r6` and `r7`. Ruled out: declaration order, `glyphs[i]`, a point for the origin.
   - `08cfe4f8` (`CGPRFont::placeGlyph`): the vertical origin is read in every case in the firmware, ours hoists the load above the switch.
     Ruled out: origin references and pointers, a position per case, constructor calls, direct member stores.
+  - `08cff164` (`CGPRFont` constructor, declared in `CGPRFont.h`): matches except that the firmware zero extends the first and last code
+    again for the size of the index table, and advances the data pointer in the arm for old versions instead of computing `data + 8`.
+    Needs `CGPRFAngle` with its own copy constructor and assignment, `do` loops, a chained assignment for the zero rotations.
   - `08cfed3c` (`CGPRFont::createGlyph`): the firmware tests `angle < 0` again after the assertion and keeps `code` and `isExact` on the stack.
   - `08cfef10` (`CGPRFont::areCrossing`): only float registers differ in the two rotations. Ruled out: coordinates as `int`,
     reused variables, factor and term orders, products as locals.
