@@ -59,10 +59,12 @@ int register_dma_channels(int opcode, unsigned flags, int vendor, int device, ui
 uint32_t *find_shadow(device_t *dev, uint32_t offset);
 device_t *parse_line(void **handle, char *text, int *state, area_t *areas, int line, int *errors);
 int read_config(void **handle, int fd, device_t **devices, int *num, area_t *areas);
-int status_devctl();
+int status_devctl(device_t *dev, int op, uint32_t value, size_t *len, char *buffer, uint32_t offset);
 void status_device_add(device_t **devices, int *num);
 
 extern device_t *devices;
 extern int num_devices;
+extern int status_len;
+extern int status_size;
 
 #endif
