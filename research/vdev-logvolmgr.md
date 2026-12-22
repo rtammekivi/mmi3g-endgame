@@ -18,3 +18,15 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
 - `LVM_TRACE(level, line, ...)` is the original's debug macro with its source line; `__FUNCTION__` gives the names.
   `lvm_loglevel` is an enum: its load moves over `int` stores, which an `unsigned` would not.
 - `LVM_BADPTR` compares with `NULL` and `-1`.
+- Files link in alphabetical order of their source names (`io_close`, `io_dir`, `io_hello`, `io_lseek`, ...), so a new
+  function's neighbours tell which file it belongs to.
+- `-O3` turns on `-frename-registers`: a function that differs only in scratch registers has its if/else arms in the
+  other order in the source.
+
+## Parked
+
+- `io_open` (`0x080443c0`), 37 of 224 halfwords: the code matches, the registers from the `st` copies on differ
+  (`st.st_mode` in `r0` against `r13`) and in the last trace block. Needed: `msg->connect.path` without a local, `ret =
+  ENOENT` as initialiser, `attr->obj = obj` before the null test, `if (attr != NULL) {...} else { io_dir_close_file(obj); ret
+  = ENOMEM; }`, and `if (attr != NULL && ret == EOK)` inside the first arm (a plain `ret == EOK` gets threaded). Ruled
+  out: every order of the six copies, the null arm first, `ret == EOK && attr != NULL`, `obj == NULL` first.

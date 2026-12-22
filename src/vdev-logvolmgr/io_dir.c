@@ -13,11 +13,7 @@ io_dir_t *io_dir_create(void) __asm__("FUN_08043260");
 int io_dir_split_first(const char *path, char *name, const char **rest) __asm__("FUN_08043300");
 int io_dir_split_dirname(const char *path, char *name) __asm__("FUN_08043340");
 io_obj_t *io_dir_find_file(io_dir_t *dir, const char *path, int flags) __asm__("FUN_08043400");
-int io_dir_add_file(io_dir_t *root, void *obj, const char *path) __asm__("FUN_08043780");
-io_dir_t *io_dir_create_root(void) __asm__("FUN_08043b40");
 int io_dir_remove_file(const char *name) __asm__("FUN_08043c00");
-io_obj_t *io_dir_open_file(io_dir_t *root, const char *path, int oflag) __asm__("FUN_08043c80");
-int io_dir_close_file(io_obj_t *obj) __asm__("FUN_08043d40");
 
 extern int io_dir_num_files __asm__("d_08070940");
 extern io_dirent_t *io_dir_files[0x100] __asm__("d_08070944");

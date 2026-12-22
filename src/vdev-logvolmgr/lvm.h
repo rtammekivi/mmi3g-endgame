@@ -28,7 +28,20 @@ void lvm_log_enter(const char *func, int line) __asm__("FUN_08063620");
         } \
     } while (0)
 
+#ifndef min
+#define min(a, b) ((a) < (b) ? (a) : (b))
+#endif
+
 #define LVM_BADPTR(p) (((p) == NULL) || ((p) == (void *)-1))
+
+typedef struct io_trigger {
+    int (*input)(void *arg);
+    int (*output)(void *arg);
+    int (*oband)(void *arg);
+    void *inputArg;
+    void *outputArg;
+    void *obandArg;
+} io_trigger_t;
 
 typedef struct io_obj io_obj_t;
 
@@ -38,7 +51,7 @@ struct io_obj {
     int (*write)(io_obj_t *obj, void *buf, int nbytes);
     int (*stat)(io_obj_t *obj, struct stat *st);
     int (*seek)(io_obj_t *obj, int op, long long *pos);
-    int (*f14)(io_obj_t *obj);
+    int (*notify)(io_obj_t *obj, io_trigger_t *notify);
     int (*close)(io_obj_t *obj);
 };
 
@@ -58,5 +71,12 @@ typedef struct io_dir_ocb {
     io_dir_t *dir;
     int pos;
 } io_dir_ocb_t;
+
+extern io_dir_t *io_root __asm__("d_08070d44");
+
+io_dir_t *io_dir_create_root(void) __asm__("FUN_08043b40");
+int io_dir_add_file(io_dir_t *root, void *obj, const char *path) __asm__("FUN_08043780");
+io_obj_t *io_dir_open_file(io_dir_t *root, const char *path, int oflag) __asm__("FUN_08043c80");
+int io_dir_close_file(io_obj_t *obj) __asm__("FUN_08043d40");
 
 #endif
