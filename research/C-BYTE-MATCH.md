@@ -7311,3 +7311,12 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `entryID == folders[i].id`, and its left operand takes `r4`/`r3`.
 - **One counter register cleared in the delay slot of the test that selects between two loops**: one variable declared
   before the `if`, the index of the first loop and the tally of the second.
+- **Callee-saved registers of a one-block constructor rotated** (zero and a member pointer in r10/r11 against r11/r10,
+  one far-member base address reusing a register where the original has two bases live at once): local-alloc hands
+  out registers by priority (`floor_log2(refs) * refs / life`), each pseudo taking the lowest register free over its
+  whole life, so the short-lived base addresses (`mov.w K,rN; add this,rN`) are placed first and everything else
+  fits around them. Counting uses of the other pseudos does not move them; what matters is whether the two bases
+  overlap. Write a store through the second base before the last store through the first (`m_10dc = 0; m_10e0 = 0;`
+  ahead of the 64-bit zeros at `this + 0x10a4`), then order the remaining stores around the last call
+  (`CPMediaPlayerPresCtrlDefaultImpl` constructor 0x87974c0). `Register N used R times across L insns` and
+  `Register dispositions` in the `.lreg` dump give the numbers.

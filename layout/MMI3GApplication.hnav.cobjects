@@ -320,6 +320,7 @@ split src/MMI3GApplication/mme/CPMMEPlayer.cc
 split src/MMI3GApplication/mme/CPDvdPlayer.cc
 split src/MMI3GApplication/mme/CPMediaPlayerDefaultCtrl.cc
 split src/MMI3GApplication/mme/CPMediaPlayerPresCtrlDefaultImpl.cc
+split src/MMI3GApplication/mme/CPMediaPlayerPresCtrlDefaultImpl_constructor.cc
 split src/MMI3GApplication/mme/CPMediaPlayerPresCtrlImpl.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrlDone.cc
