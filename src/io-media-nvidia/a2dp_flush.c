@@ -24,8 +24,8 @@ struct a2dp {
 };
 
 enum { NEXT = 1, PREV, DEVICE, FF, REW, SCANEND, SEEK, PHONE, PAUSE, TRACK };
-enum { SKIPPING = 1, PAUSED };
-enum { CUSHION_MS = 250, SKIP_MS = 600, QUIET_RUN = 3 };
+enum { SKIPPING = 1, PAUSED, SEEKING };
+enum { CUSHION_MS = 250, SKIP_MS = 600, QUIET_RUN = 3, SEEK_UNITS = 10 };
 
 int sprintf(char *s, const char *fmt, ...);
 int clock_gettime(int clock, struct timespec *ts);
@@ -48,6 +48,7 @@ static struct {
     int discard;
     long discard_ms;
     int discard_bytes;
+    int discard_units;
     int detect;
     const char *signal;
     int heard;
@@ -122,15 +123,16 @@ static const char *reason_name(int reason)
 
 static void discard_end(const char *why)
 {
-    char line[96];
+    char line[160];
     int was = fl.discard;
 
     if (!was)
         return;
     fl.discard = 0;
     fl.quiet = 0;
-    iom_dbg_line(line, sprintf(line, "discard end %s: %s, %d bytes in %ldms\n", was == PAUSED ? "pause" : "skip", why,
-                               fl.discard_bytes, now_ms() - fl.discard_ms));
+    iom_dbg_line(line, sprintf(line, "discard end %s: %s, %d bytes, %d units in %ldms\n",
+                               was == PAUSED ? "pause" : was == SEEKING ? "seek" : "skip", why, fl.discard_bytes,
+                               fl.discard_units, now_ms() - fl.discard_ms));
 }
 
 static void skip_signal(const char *why)
@@ -203,6 +205,14 @@ int a2dp_count_rd(const unsigned char *data, unsigned len, int codec)
                     : fl.signal  ? "backstop, no silence after the device's signal"
                                  : "backstop, no silence and no signal");
     }
+    if (fl.discard == SEEKING) {
+        if (!fl.detect)
+            discard_end("no silence detection for this codec");
+        else if (silent > 0)
+            discard_end("silence after the old position");
+        else if (fl.discard_units >= SEEK_UNITS)
+            discard_end("no silence after the old position's tail");
+    }
     if (fl.discard) {
         if (fl.discard == SKIPPING && (!fl.small_len || len < fl.small_len)) {
             unsigned i;
@@ -212,6 +222,7 @@ int a2dp_count_rd(const unsigned char *data, unsigned len, int codec)
                 fl.small[i] = data[i];
         }
         fl.discard_bytes += len;
+        fl.discard_units++;
         fl.rd_ms = t;
         return 1;
     }
@@ -290,15 +301,17 @@ void a2dp_flush_request(struct a2dp *c, int reason)
         fl.key_ms = now_ms();
         fl.scan = reason == FF || reason == REW;
     }
-    if (reason == NEXT || reason == PREV || reason == DEVICE || reason == PAUSE) {
+    if (reason == NEXT || reason == PREV || reason == DEVICE || reason == PAUSE ||
+        (reason == SEEK && (!fl.discard || fl.discard == SEEKING))) {
         discard_end("superseded");
         fl.quiet = 0;
         fl.discard_bytes = 0;
+        fl.discard_units = 0;
         fl.signal = 0;
         fl.heard = 0;
         fl.small_len = 0;
         fl.discard_ms = now_ms();
-        fl.discard = reason == PAUSE ? PAUSED : SKIPPING;
+        fl.discard = reason == PAUSE ? PAUSED : reason == SEEK ? SEEKING : SKIPPING;
     }
     if (!c)
         c = fl.ctx;

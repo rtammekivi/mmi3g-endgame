@@ -295,10 +295,14 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   - A skip or seek made on the phone (Bluetooth only; `aad` reports its own flushes): every position the phone reports
     is compared with where the clock put it (`a2dp_phone_moved`, rule in `src/io-media-generic/phone_move.h`, which the 3G Basic's player uses too). Back to the start with more than 3 s of the track
     left is a skip or a restart and is handled like the device's own skip (event 256: flush, discard to the
-    silence). A move of more than 2 s either way is a seek and flushes once. A jump in the last 3 s is the natural
+    silence). A move of more than 2 s either way is a seek: flush, and for AAC the reader discards the old position's
+    tail (the phone sends 6-10 more access units from before the seek, then 1-4 silent ones) up to the first silent
+    access unit or for 10 access units (~230 ms) when none comes, whichever is first; SBC has no silence check and
+    only flushes. A jump in the last 3 s is the natural
     end and stays gapless. A track event at the start of a track (the phone reports each new track two or three
     times) flushes nothing, nor does anything within 2 s of a car key or during a car scan, which flush
-    themselves. Trace: `phone skip|seek: <from> -> <to> of <duration>`, then `flush req reason=device|seek`. Card
+    themselves. Trace: `phone skip|seek: <from> -> <to> of <duration>`, then `flush req reason=device|seek`, `discard end seek: silence after the old position|no silence after the old
+    position's tail, <bytes> bytes, <n> units in <ms>ms`. Card
     2002 without it: seeks at 180.8, 183.3 and 185.4 and skips at 187.8 and 194.5 had no flush, and the old audio
     played out. The stack itself stays stock here (`sMediaRm_EvntMediaPositionChange` raises no 512).
 - A parked read is answered without the device's attribute lock (`MediaRm_ReplyPending` writes the data with
@@ -493,12 +497,13 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   flush`, then the first `send` lines show `len=32` blocks before the new track's ~400-byte ones (no ~450-byte run
   before them as in car-1040-1). A `backstop, no silence ...` line with its `smallest block` dump means that phone's
   silence is not recognised: keep the dump.
-- Open: a short piece of the old audio is heard after a skip or seek on the phone. The phone sends 6-7 more AAC frames
-  (about 150 ms) from before a seek, then 1-4 silent ones, and a seek only flushes (card `d1428d5`). Discarding to
-  that silence as for a skip (`e7734794e4`, reverted; card `e773479`, `out/mmi/car-2001-seek`) sent none of them to
-  the DSP at the two seeks that had a silence, but a piece was still heard. The third had no silence, and the 600 ms
-  backstop threw away the start of the new position. What is left is probably what plays before the phone reports
-  the new position; not measured.
+- Not yet on the car: the seek discard. Seeks on the phone with AAC, some with no silence after the old tail: no
+  piece of the old position after the gap, and at most ~80 ms of the new one missing. `iom_dbg.txt` per seek: `flush
+  req reason=seek ... discard=3`, `discard end seek: ...` with 6-10 units. Car-2003 without it: 6-7 old access units
+  sent after each seek's flush, with the DSP's ring already empty (`dspabort used=0`), so the piece heard is the
+  phone's tail. If a piece is still heard with the discard, record the cabin audio against `iom_dbg` timestamps to
+  tell DSP residue (at most ~23 ms of AAC overlap plus submitted DMA buffers) from audio played before the phone
+  reports the move.
 - Not yet on the car: the parked read without the attribute lock (Transport and flush). Bluetooth playing, change
   to the radio and back after 2, 3 and 4 s, ten times each: the music resumes every time. `a2dp_dbg.txt`: every
   `cmd=50a start` has its `end ... status=0` in the same second, and an `avdtp ev=11` is followed by `connev 52`
