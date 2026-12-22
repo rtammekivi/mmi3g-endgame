@@ -4320,7 +4320,6 @@ split src/MMI3GApplication/dms/CPAddressbookQueryCatalog.cc
 split src/MMI3GApplication/dms/CPDMSDatabase_ctor.cc
 split src/MMI3GApplication/dms/CPDMSDevCtrl_ctor.cc
 split src/MMI3GApplication/dms/nameFunctions.cc
-split src/MMI3GApplication/dms/CDmsFacade_destructor.cc
 split src/MMI3GApplication/dms/CHBDmsStatus_update.cc
 split src/MMI3GApplication/dms/CHBDmsTransactionLocal.cc
 split src/MMI3GApplication/dms/CHBVariantRange.cc
@@ -6983,8 +6982,6 @@ split src/MMI3GApplication/bt/jobQueueForwarders.cc
 split src/MMI3GApplication/bt/CBluetoothArrayFunctions.cc
 split src/MMI3GApplication/bt/CHBLogDevBluetoothRegister.cc
 split src/MMI3GApplication/bt/CBluetoothSessionMethods.cc
-split src/MMI3GApplication/bt/CSGObjectAccessDevice_requestStatus.cc
-split src/MMI3GApplication/bt/CSGTelephonyDeviceDialUp_requestContext.cc
 split src/MMI3GApplication/eng/CEngParkedA.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_request.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_processFM.cc
@@ -7746,7 +7743,6 @@ split src/MMI3GApplication/most/CMostConfigManagerLocal.cc
 split src/MMI3GApplication/most/CMostDispatcherLocal.cc
 split src/MMI3GApplication/most/CMostMainManager_destructor.cc
 split src/MMI3GApplication/most/CMostPropertyCtl_destructor.cc
-split src/MMI3GApplication/most/CtemicbluetoothdiagnoseserviceReader_destructor.cc
 split src/MMI3GApplication/most/CSDARSTmcArrays.cc
 split src/MMI3GApplication/most/CSDARSTmcFblock.cc
 split src/MMI3GApplication/most/CSDARSTmcSequences.cc
@@ -7770,7 +7766,6 @@ split src/MMI3GApplication/timemanager/CSGTimeClockHBTime_adjust.cc
 split src/MMI3GApplication/timemanager/CSGTimeClockStaticInit.cc
 split src/MMI3GApplication/timemanager/CSGTimeClock_dtor.cc
 split src/MMI3GApplication/timemanager/CSGTimeClock_maxRate.cc
-split src/MMI3GApplication/timemanager/CSGTimeClock_destructor.cc
 split src/MMI3GApplication/usb/CPUSBSDCParser.cc
 split src/MMI3GApplication/moip/CMoipManagerList.cc
 split src/MMI3GApplication/moip/CHBMOSTOverIPManager_shutdown.cc
