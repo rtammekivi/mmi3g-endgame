@@ -27,14 +27,15 @@ typedef struct res_info {
     int state;
     int type;
     char mounted;
-    char id[0x20];
+    char version[0x10];
+    char kind[0x10];
     char name[0x30];
     char owner[0x30];
     char path[0xff];
     char device[0x100];
     int flags;
     int checks;
-    int errors;
+    char authentic;
     int reserved;
 } res_info_t;
 

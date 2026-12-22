@@ -23,7 +23,7 @@ int tool_fsys_check(const char *path)
     return 0;
 }
 
-int tool_fsys_remount(const char *device, const char *path, int flags)
+int tool_fsys_remount(const char *device, const char *path, int mode, int flags)
 {
     char on[0x100];
     char at[0x100];
@@ -53,7 +53,7 @@ int tool_fsys_remount(const char *device, const char *path, int flags)
                     }
                     LVM_TRACE(LVM_LOG_ERROR, 72, "Discovered file system type is '%s'\n", type);
                     umount(at, _MOUNT_FORCE);
-                    if (flags & 1)
+                    if (mode & 1)
                         err = mount(on, at, _MOUNT_NOATIME | _MOUNT_READONLY, type, "", -1);
                     else
                         err = mount(on, at, _MOUNT_NOATIME, type, "", -1);
