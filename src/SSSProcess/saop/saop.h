@@ -59,14 +59,20 @@ struct SaopChunkQueue {
     void *thread;
 };
 
+enum SaopDeviceType {
+    SAOP_DEVICE_TYPE_0,
+    SAOP_DEVICE_TYPE_1,
+    SAOP_DEVICE_TYPE_INVALID
+};
+
 struct SaopDevice {
     void *mutex;
     void *sema;
-    int f8;
+    struct SaopDbgInfo *dbg;
     void *audioOut;
     const char **name;
     struct SaopFormat *format;
-    int type;
+    enum SaopDeviceType type;
     int latency;
     int f32;
     int f36;
@@ -261,6 +267,7 @@ int SaopFormat_Get(struct SaopFormat *f, int *encoding, unsigned int *channels, 
 
 int SaopChunk_PlayedCallBack(struct SaopChunk *chunk, void *buffer) __asm__("FUN_08091fb4");
 int SaopDevice_Free(struct SaopDevice **dev) __asm__("FUN_08091fdc");
+int SaopDevice_Create(struct SaopDevice **out, struct SaopDbgInfo *dbg, int encoding, const char *name, unsigned int channels, int layout, unsigned int sampleRate, unsigned int outRate, unsigned int frames, int type, unsigned int latency, unsigned int fade) __asm__("FUN_08092200");
 int SaopDevice_GetName(struct SaopDevice *dev, int arg, const char **name) __asm__("FUN_08092510");
 int SaopDevice_GetFormat(struct SaopDevice *dev, int *encoding, unsigned int *channels, int *layout, unsigned int *sampleRate, unsigned int *outRate, unsigned int *frames, int *latency) __asm__("FUN_08092584");
 int SaopDevice_SetChannelId(struct SaopDevice *dev, int id, unsigned int channel) __asm__("FUN_080925cc");
@@ -270,6 +277,7 @@ int SaopDevice_Open(struct SaopDevice *dev) __asm__("FUN_0809275c");
 int SaopDevice_Close(struct SaopDevice *dev) __asm__("FUN_0809283c");
 int SaopDevice_Start(struct SaopDevice *dev) __asm__("FUN_080928e0");
 int SaopDevice_GetBuffers(struct SaopDevice *dev, short **samples, unsigned int **sizes, unsigned int **marks) __asm__("FUN_08092970");
+int SaopDevice_WriteChunk(struct SaopDevice *dev) __asm__("FUN_08092a30");
 int SaopDevice_SendChunk(struct SaopDevice *dev) __asm__("FUN_08092cf0");
 int SaopDevice_Abort(struct SaopDevice *dev) __asm__("FUN_08092db4");
 int SaopDevice_CallDataCbs(struct SaopDevice *dev, unsigned int *marks) __asm__("FUN_08092e48");

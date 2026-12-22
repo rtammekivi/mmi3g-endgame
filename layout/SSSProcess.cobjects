@@ -507,6 +507,8 @@
 08091ec0 src/SSSProcess/saop/SaopFormat_Set.c
 08091f60 src/SSSProcess/saop/SaopFormat_Get.c
 08091fb4 src/SSSProcess/saop/SaopChunk_PlayedCallBack.c
+08091fdc src/SSSProcess/saop/SaopDevice_Free.c
+08092200 src/SSSProcess/saop/SaopDevice_Create.c
 08092510 src/SSSProcess/saop/SaopDevice_GetName.c
 08092584 src/SSSProcess/saop/SaopDevice_GetFormat.c
 080925cc src/SSSProcess/saop/SaopDevice_SetChannelId.c
@@ -517,6 +519,7 @@
 08092938 src/SSSProcess/SCLList_1136.c
 08092970 src/SSSProcess/saop/SaopDevice_GetBuffers.c
 080929e8 src/SSSProcess/SCLList_1138.c
+08092a30 src/SSSProcess/saop/SaopDevice_WriteChunk.c
 08092e48 src/SSSProcess/saop/SaopDevice_CallDataCbs.c
 08092ebc src/SSSProcess/saop/SaopDevice_CallEndCb.c
 08093014 src/SSSProcess/saop/SaopChunk_Destroy.c
