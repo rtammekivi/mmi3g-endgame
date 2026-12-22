@@ -3,11 +3,15 @@
 
 #pragma interface
 
+#include "CGMapStatistics.h"
+
+class CHBTimerEvent;
+
 class CHBTimerListener {
 public:
     CHBTimerListener();
     virtual ~CHBTimerListener();
-    virtual void onTimer(int id) = 0;
+    virtual void onTimer(const CHBTimerEvent &event) = 0;
 
 private:
     int m_4[3];
@@ -17,30 +21,73 @@ class CHBTimer {
 public:
     CHBTimer(CHBTimerListener *listener);
     void start(int interval, int count) __asm__("FUN_08094afc");
+    int operator==(const CHBTimer &timer) const __asm__("FUN_080949b0");
 
 private:
     int m_0[4];
 };
 
-class CGMapZoomLevels {
+class CHBTimerEvent {
 public:
-    int count() const { return m_count; }
-    const double &operator[](int index) const __asm__("FUN_08d35678");
+    const CHBTimer &timer() const { return *m_timer; }
 
 private:
-    int m_count;
-    int m_4[4];
+    int m_0[5];
+    const CHBTimer *m_timer;
+};
+
+struct CGMapViewPosition {
+    CGMapViewPosition(double x, double y) : m_x(x), m_y(y) {}
+    CGMapViewPosition(const CGMapViewPosition &other) : m_x(other.m_x), m_y(other.m_y) {}
+
+    double m_x;
+    double m_y;
+};
+
+class CGMapViewCamera {
+public:
+    const CGMapViewPosition &position() const { return m_position; }
+    const short &rotation() const { return m_rotation; }
+    const float &zoom() const { return m_zoom; }
+
+private:
+    CGMapViewPosition m_position;
+    int m_10[2];
+    short m_rotation;
+    float m_zoom;
+};
+
+class CGMapViewport {
+public:
+    const CGMapViewCamera &camera() const { return m_camera; }
+
+private:
+    char m_0[0x70];
+    CGMapViewCamera m_camera;
 };
 
 class CGMapView {
 public:
     void setZoom(float zoom) __asm__("FUN_08d34380");
-    const float &zoom() const { return m_zoom; }
+    void setHeading(const short &heading) __asm__("FUN_08d34420");
+    void update() __asm__("FUN_08d3a118");
+    int isLoaded() const { return m_9af0 & 1; }
+    void redraw()
+    {
+        m_9af4 |= 0x400;
+        update();
+    }
+    const CGMapViewport &viewport() const { return m_viewport; }
+    short rotation() const { return m_viewport.camera().rotation(); }
+    const float &zoom() const { return m_viewport.camera().zoom(); }
     const CGMapZoomLevels &zoomLevels() const { return m_zoomLevels; }
 
 private:
-    char m_0[0x9c3c];
-    float m_zoom;
+    char m_0[0x9af0];
+    unsigned m_9af0;
+    unsigned m_9af4;
+    char m_9af8[0xb8];
+    CGMapViewport m_viewport;
     char m_9c40[0xa8];
     CGMapZoomLevels m_zoomLevels;
 };
@@ -54,47 +101,51 @@ class CGMapViewTestWrapper : public CHBTimerListener {
 public:
     CGMapViewTestWrapper(CGMapView *view);
     virtual ~CGMapViewTestWrapper();
-    virtual void onTimer(int id);
+    virtual void onTimer(const CHBTimerEvent &event) __asm__("FUN_08d4d800");
     int doNextStep() __asm__("FUN_08d4f5a4");
+    void testRouteGuide() __asm__("FUN_08d4e494");
+    void testZoom() __asm__("FUN_08d4ea0c");
+    void testMultiRotation(int steps) __asm__("FUN_08d4efb0");
     void testJump(int jumps) __asm__("FUN_08d4e3cc");
     static void printTimeNeeded(double milliseconds) __asm__("FUN_08d4de54");
 
 private:
-    void doScrollStep(int x, int y) __asm__("FUN_08d4f184");
+    void doRotationStep(int step, int isStart) __asm__("FUN_08d4f184");
     void doZoomStep(int isZoomTest) __asm__("FUN_08d4e61c");
-    void doRotationStep(int isFinished) __asm__("FUN_08d4dad0");
+    void doScrollStep(int isStart) __asm__("FUN_08d4dad0");
     void doMultiRotationStep() __asm__("FUN_08d4ebd4");
     void doJumpStep() __asm__("FUN_08d4dea0");
 
     CGMapView *m_view;
-    int m_14;
+    int m_angleStep;
     short m_angle;
     short m_startAngle;
     int m_zoomIndex;
-    int m_isScrollTest;
-    int m_24;
-    int m_isZoomTest;
     int m_isRotationTest;
-    int m_isZoomRotationTest;
-    int m_34[2];
+    int m_isZoomingIn;
+    int m_isZoomTest;
+    int m_isScrollTest;
+    int m_isZoomRunning;
+    int m_34;
+    unsigned m_scrollFrames;
     int m_isMultiRotationTest;
     int m_isJumpTest;
-    int m_44;
-    int m_48;
-    int m_4c;
+    unsigned m_frames;
+    unsigned m_totalFrames;
+    int m_isRouteTest;
     CHBTimer *m_routeTimer;
     CHBTimer *m_scrollTimer;
-    int m_58;
-    int m_5c;
-    int m_60;
-    int m_64;
-    int m_68;
-    int m_6c;
-    double m_firstZoom;
+    unsigned m_routeDuration;
+    unsigned m_maximumZoom;
+    int m_delay;
+    int m_isJumping;
+    int m_isJumpingBack;
+    int m_heading;
+    double m_zoom;
     int m_78;
     int m_jumps;
     int m_80;
-    double m_88;
+    double m_totalTime;
 };
 
 #endif

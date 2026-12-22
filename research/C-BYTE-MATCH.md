@@ -8615,3 +8615,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   as `int`. The first is the plain `m_nodes[m_streets[i].m_first]`.
 - **A loop that walks from element to element back to its start** reuses the parameter as the running index and keeps the start in a
   copy: `while (street != start && --i >= 0)` gives the test at both ends with the counter loaded in the delay slot.
+- Two zero registers stored to a stack pair before a call are one 64-bit zero (`unsigned long long now = 0`): QNX `ClockTime` takes
+  `unsigned long long *`, not a time structure.
+- A callee kept in r0 rather than r1 returns a value, also when the caller drops it.
+- An increment stored in the delay slot of the test (`bf.s; mov.l r5,@(28,r10)`) is `if (count >= ++m_index + 1)`.

@@ -10,10 +10,10 @@ extern CGMapViewJumpStatistics jumpStatistics __asm__("d_09d8bcfc");
 enum { TIMER_INTERVAL = 5000, ENDLESS = -1 };
 
 CGMapViewTestWrapper::CGMapViewTestWrapper(CGMapView *view)
-    : m_view(view), m_14(0), m_angle(0), m_startAngle(0), m_zoomIndex(0), m_isScrollTest(0), m_24(0), m_isZoomTest(0),
-      m_isRotationTest(0), m_isZoomRotationTest(0), m_isMultiRotationTest(0), m_isJumpTest(0), m_44(0), m_48(0), m_4c(0),
-      m_routeTimer(0), m_scrollTimer(0), m_58(10), m_5c(200000), m_60(0), m_64(0), m_68(0), m_6c(0), m_firstZoom(5000.0),
-      m_78(0), m_jumps(4), m_80(0), m_88(0)
+    : m_view(view), m_angleStep(0), m_angle(0), m_startAngle(0), m_zoomIndex(0), m_isRotationTest(0), m_isZoomingIn(0), m_isZoomTest(0),
+      m_isScrollTest(0), m_isZoomRunning(0), m_isMultiRotationTest(0), m_isJumpTest(0), m_frames(0), m_totalFrames(0), m_isRouteTest(0),
+      m_routeTimer(0), m_scrollTimer(0), m_routeDuration(10), m_maximumZoom(200000), m_delay(0), m_isJumping(0), m_isJumpingBack(0), m_heading(0), m_zoom(5000.0),
+      m_78(0), m_jumps(4), m_80(0), m_totalTime(0)
 {
     m_routeTimer = new CHBTimer(this);
     m_routeTimer->start(TIMER_INTERVAL, ENDLESS);
@@ -21,17 +21,17 @@ CGMapViewTestWrapper::CGMapViewTestWrapper(CGMapView *view)
 
 int CGMapViewTestWrapper::doNextStep()
 {
-    if (m_isScrollTest) {
-        doScrollStep(0, 0);
+    if (m_isRotationTest) {
+        doRotationStep(0, 0);
         return 1;
     } else if (m_isZoomTest) {
         doZoomStep(1);
         return 1;
-    } else if (m_isZoomRotationTest) {
+    } else if (m_isZoomRunning) {
         doZoomStep(0);
         return 1;
-    } else if (m_isRotationTest) {
-        doRotationStep(0);
+    } else if (m_isScrollTest) {
+        doScrollStep(0);
         return 1;
     } else if (m_isMultiRotationTest) {
         doMultiRotationStep();
@@ -48,7 +48,7 @@ void CGMapViewTestWrapper::testJump(int jumps)
     m_zoomIndex = 0;
     m_isJumpTest = 1;
     m_jumps = jumps;
-    m_firstZoom = m_view->zoomLevels()[0];
+    m_zoom = m_view->zoomLevels()[0];
     jumpStatistics.m_count = 0;
     if (m_view->zoomLevels().count() > 0) {
         if (m_view->zoomLevels()[m_zoomIndex] == m_view->zoom())
