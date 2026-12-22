@@ -27,6 +27,7 @@ int lowerBound(const unsigned short *first, int count, const unsigned short &val
 class CHBContextIdList {
 public:
     CHBContextIdList(int allowDuplicates);
+    CHBContextIdList(int allowDuplicates, int capacity);
     ~CHBContextIdList();
 
     int count() const { return m_count; }

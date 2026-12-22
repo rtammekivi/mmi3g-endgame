@@ -58,6 +58,7 @@ struct CHBMostOutMessage {
     }
 
     CHBMostOutMessage &copyHeader(const CHBMostOutMessage &other) __asm__("FUN_0808d22c");
+    CHBMostOutMessage &assign(const CHBMostOutMessage &other) __asm__("FUN_0808cde8");
     CHBMostOutMessage &operator=(const CHBMostOutMessage &other)
     {
         copyHeader(other);
