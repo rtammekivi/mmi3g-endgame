@@ -3391,6 +3391,7 @@ split src/MMI3GApplication/most/CGSyncSrcSRMChannels.cc
 split src/MMI3GApplication/most/CGSyncSrcSRMAllocateResult.cc
 split src/MMI3GApplication/most/CGSyncSrcSRMRelease.cc
 split src/MMI3GApplication/most/CGSyncSrcSRMAllocate.cc
+split src/MMI3GApplication/most/CSyncMostDevice.cc
 split src/MMI3GApplication/most/CGSyncSrcSRMEvent.cc
 split src/MMI3GApplication/most/CGSyncSrcSRMJobTable.cc
 split src/MMI3GApplication/most/CGSyncSinkSRM.cc
