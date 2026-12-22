@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: _ZN18CHeapSingleFileJobC1Ev=0x08cc42b0 _Znwj=0x0807e738 _ZN20CHeapLoadJobPoolBaseC1EiiP15CHeapJobCreator=0x08cc49b4 _ZN20CHeapLoadJobPoolBaseC2EiiP15CHeapJobCreator=0x08cc49b4 _ZN22CHeapSingleFileJobPoolC1Eii=0x08cc45bc _ZTV22CHeapSingleFileJobPool=0x09826e50 */
+/* asmtree-syms: _ZN18CHeapSingleFileJobC1Ev=0x08cc42b0 _Znwj=0x0807e738 _ZN20CHeapLoadJobPoolBaseC1EiiP15CHeapJobCreator=0x08cc49b4 _ZN20CHeapLoadJobPoolBaseC2EiiP15CHeapJobCreator=0x08cc49b4 _ZN22CHeapSingleFileJobPoolC1Eii=0x08cc45bc _ZTV22CHeapSingleFileJobPool=0x09826e50 _ZThn52_N22CHeapSingleFileJobPool9createJobEv=0x08cc4830 */
 #include "CHeapSingleFileJobPool.h"
 #include "CGnTrace.h"
 

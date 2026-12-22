@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: memcpy=0x08049910 sqrt=0x08048dcc fabs=0x08048d78 __movstrSI12_i4=0x0804d180 */
+/* asmtree-syms: sqrt=0x08048dcc fabs=0x08048d78 __movstrSI12_i4=0x0804d180 */
 #include "CGdbRouteKnotKiller.h"
 #include "CGnTrace.h"
 
@@ -17,14 +17,6 @@ extern const char s_lineNull[] __asm__("s_098225bc");
 extern const char s_canNotGetRouteContentLineAtIndex[] __asm__("s_098225cc");
 
 static inline int isPresent(const void *data) { return data != 0; }
-
-CGdbRouteKnotKiller::CGdbRouteKnotKiller(int mode, int level, unsigned scale, const CGdbRawRoutePointer *route, TGdbRouteContentLine **lines,
-                                         unsigned numberOfLines, const TGdbRouteRectangle &rectangle, int flags)
-    : m_mode(mode), m_level(level), m_scale(scale), m_route(route), m_lines(lines), m_numberOfLines(numberOfLines), m_rectangle(rectangle),
-      m_flags(flags)
-{
-    CGnTraceNull trace;
-}
 
 double CGdbRouteKnotKiller::getScaledDistance(const double &distance) const
 {

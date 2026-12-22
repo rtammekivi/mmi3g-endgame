@@ -128,3 +128,8 @@ CGdbRouteTileListPointer CGdbRawRoute::getTileList(CGdb *gdb)
 }
 
 CGdbRawRoutePointer::CGdbRawRoutePointer(const CGdbRawRoutePointer &other) : CHeapObjectPointer(other) {}
+
+void CGdbRawRouteData::set24(int value)
+{
+    m_24 = value;
+}
