@@ -29,7 +29,9 @@ public:
 
 class CISLitRange {
 public:
+    CISLitRange() {}
     int extend(int start, int length) __asm__("FUN_08ccff80");
+    int cut(int *start, unsigned short *length) const __asm__("FUN_08ccffce");
 
     int m_start;
     unsigned short m_length;
@@ -49,7 +51,13 @@ public:
     CISLitColumnText m_columns[ColumnAmount];
 };
 
-struct CISLitLocation {
+class CISLitLocation {
+public:
+    CISLitLocation();
+    CISLitLocation(int block, unsigned short index);
+    void reset() __asm__("FUN_08cc734a");
+    int getBlock() const { return m_block; }
+
     int m_block;
     short m_index;
 };
@@ -61,5 +69,16 @@ struct CISLitLocationList {
 };
 
 int containsLitLocation(const CISLitLocation *location, const CISLitLocation *locations, int amount) __asm__("FUN_08cd3118");
+
+struct CISLitTypedRange : public CISLitRange {
+    unsigned char m_type;
+    short m_index;
+};
+
+int addLitRange(int start, unsigned short length, unsigned type, int *amount, int maximum, CISLitTypedRange *ranges) __asm__("FUN_08cd0034");
+void copyLitTextRotated(const char *source, char *target, int size, int separator) __asm__("FUN_08cd0238");
+void swapLitTextWords(char *text, int separator) __asm__("FUN_08cd02d4");
+int decodeUtf8(const unsigned char **text) __asm__("FUN_08cd040e");
+int convertToUtf8(const char *source, char *target, int size) __asm__("FUN_08cd0508");
 
 #endif

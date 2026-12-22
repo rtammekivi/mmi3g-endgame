@@ -3,17 +3,159 @@
 
 #pragma interface
 
-class CISLitIterator {
-public:
-    enum { RecordPoiTile = 35 };
+#include "CISLitReader.h"
 
+struct CISLitTextIndex {
+    short m_text;
+    short m_element;
+    short m_part;
+    int m_isFirst;
+};
+
+class CISLitIterator : public CISLitBlockReader {
+public:
+    enum {
+        RecordRange = 5,
+        RecordFirstRange = 6,
+        RecordLastRange = 7,
+        RecordRangeList = 16,
+        RecordPoiTile = 35,
+        RecordFirstText = 36,
+        RecordLastText = 37,
+        RecordTextGroup = 38,
+        RecordNested = 49,
+        TextSize = 120,
+        NameSize = 200,
+        LocationKindList = 2,
+        EncodingUtf8 = 6
+    };
+
+    CISLitIterator();
+    void start() __asm__("FUN_08cc7794");
+    void startFromPage() __asm__("FUN_08cc77cc");
+    void restart() __asm__("FUN_08cc7830");
+    void open(const char *text, unsigned blockSize, int block, void *tree, const char *data, const CISLitCursor *cursor) __asm__("FUN_08cc78a8");
+    void rewind() __asm__("FUN_08cc7930");
+    int parse() __asm__("FUN_08cc8800");
+    int parseNext(int type, int isLast) __asm__("FUN_08cc7b3c");
+    int containsLocation(const CISLitLocationList *list, int index) const __asm__("FUN_08ccad6c");
+    int getRawText(unsigned size, char *text) __asm__("FUN_08ccae70");
+    const char *getText() __asm__("FUN_08ccaefc");
+    const char *getName() __asm__("FUN_08ccaf60");
+    CISLitLocation getTarget() const __asm__("FUN_08ccb090");
+    int hasRanges() const __asm__("FUN_08ccb09c");
+    int getLowestNumber() __asm__("FUN_08ccb0d4");
+    int getHighestNumber() __asm__("FUN_08ccb10c");
+    void collectCharacters(int number, const char *text, int *characters) __asm__("FUN_08ccb144");
+    unsigned getSides(int number) __asm__("FUN_08ccb1e0");
+    int getFirstRange(unsigned *type, int *low, int *high, const char **side) __asm__("FUN_08ccb284");
+    int getNextRange(unsigned *type, int *low, int *high, const char **side) __asm__("FUN_08ccb2dc");
+    int expandText(char *text, int *size, int maximum) const __asm__("FUN_08ccfcc0");
+
+    int hasRawText() const { return m_rawText && m_rawTextSize; }
     int getRecordType() const { return m_recordType; }
 
-    char m_state[1068];
+    int m_isRestored;
+    unsigned m_blockSize;
+    void *m_tree;
     int m_recordType;
     int m_recordNumber;
-    char m_1076[948];
+    unsigned short m_recordAmount;
+    CISLitReader m_nested;
+    CISLitRangeReader m_ranges;
+    int m_block;
+    CISLitLocation m_textStart;
+    int m_textAmount;
+    int m_elementAmount;
+    CISLitTextIndex m_index;
+    CISLitReaderState m_state;
+    int m_elementIndex;
+    CISLitLocation m_elementStart;
+    int m_firstElement;
+    CISLitLocation m_parentLocation;
+    CISLitLocation m_groupLocation;
+    int m_locationKind;
+    int m_locationType;
+    int m_locationFlags;
+    CISLitArea m_area;
+    CISLitReaderState m_nestedState;
+    short m_nestedIndex;
+    CISLitLocation m_nestedStart;
+    int m_poiKey;
+    int m_lowestValue;
+    int m_highestValue;
+    CISLitLocation m_country;
+    CISLitLocation m_state1;
+    CISLitLocation m_city;
+    CISLitLocation m_district;
+    CISLitLocation m_street;
+    CISLitLocation m_crossing;
+    short m_nameLength;
+    char m_hasName;
+    short m_nameFlags;
+    char m_separator;
+    short m_flagsPoi;
+    short m_flagsStreet;
+    short m_flagsCity;
+    short m_flagsArea;
+    CISLitLocation m_target;
+    CISLitLocation m_targetText;
+    CISLitLocation m_firstChild;
+    CISLitLocation m_lastChild;
+    CISLitLocation m_firstPoi;
+    CISLitLocation m_lastPoi;
+    CISLitLocation m_firstStreet;
+    CISLitLocation m_lastStreet;
+    CISLitLocation m_firstCity;
+    CISLitLocation m_lastCity;
+    int m_categoryAmount;
+    CISLitLocation m_category;
+    CISLitLocation m_brand;
+    CISLitLocation m_phone;
+    CISLitLocation m_address;
+    CISLitLocation m_postalCode;
+    CISLitLocation m_houseNumber;
+    CISLitLocation m_nextText;
+    CISLitLocation m_previousText;
+    CISLitLocation m_nextGroup;
+    CISLitLocation m_previousGroup;
+    CISLitLocation m_nextName;
+    CISLitLocation m_previousName;
+    CISLitLocation m_nameText;
+    short m_side;
+    char m_sideText;
+    short m_priority;
+    char m_isHidden;
+    char m_isAlias;
+    char m_isPrefix;
     unsigned m_poiAmount;
+    int m_tileX;
+    int m_tileY;
+    int m_tileLevel;
+    int m_tileSize;
+    CISLitLocation m_tileStart;
+    CISLitLocation m_tileEnd;
+    CISLitLocation m_tileParent;
+    CISLitLocation m_tileChild;
+    int m_firstTile;
+    int m_lastTile;
+    short m_tileAmount;
+    char m_tileKind;
+    short m_tileWidth;
+    short m_tileHeight;
+    int m_tileOffset;
+    short m_tileIndex;
+    CISLitArea m_tileArea;
+    CISLitArea m_poiArea;
+    char m_text[TextSize];
+    int m_isTextCompressed;
+    char m_number[16];
+    char m_name[NameSize];
+    int m_isNameCompressed;
+    short m_textOffset;
+    const char *m_rawText;
+    unsigned short m_rawTextSize;
+    char m_rawTextEncoding;
 };
 
 #endif
