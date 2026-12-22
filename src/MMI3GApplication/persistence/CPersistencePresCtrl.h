@@ -11,14 +11,30 @@ void hbAssertFatal(int line, const char *file) __asm__("FUN_08084d14");
 extern const char sourceFile[] __asm__("s_096b11d0");
 extern const char controllerName[] __asm__("s_096b11ec");
 
+struct SHBStringRep {
+    int m_0[2];
+    unsigned m_length;
+    unsigned m_size;
+    char m_10;
+    char m_text[1];
+};
+
+extern SHBStringRep emptyRep __asm__("d_09a31390");
+
 class CHBString {
 public:
+    CHBString() : m_rep(&emptyRep) {}
     CHBString(const char *text);
     CHBString(const CHBString &other);
     ~CHBString();
+    const char *text() const { return m_rep->m_text; }
+    const unsigned &length() const { return m_rep->m_length; }
+    unsigned size() const { return m_rep->m_size; }
+    int at(int index) const __asm__("FUN_08077918");
+    CHBString &operator=(const char *text) __asm__("FUN_0806a1b8");
 
 private:
-    const char *m_text;
+    SHBStringRep *m_rep;
 };
 
 class CPersistenceData {
@@ -28,6 +44,7 @@ public:
     ~CPersistenceData();
     CPersistenceData &operator=(const CPersistenceData &other) __asm__("FUN_08444368");
     char &at(int index) __asm__("FUN_0835cd80");
+    void append(const char &value) __asm__("FUN_0832bf24");
     const int &size() const { return m_count; }
 
     int m_count;
@@ -39,7 +56,10 @@ public:
 class CPersistenceIntArray {
 public:
     CPersistenceIntArray();
+    CPersistenceIntArray(const CPersistenceIntArray &other);
     ~CPersistenceIntArray();
+    int &at(int index) __asm__("FUN_08073230");
+    void append(const int &value) __asm__("FUN_0806dfe8");
     int size() const { return m_count; }
 
     int m_count;
@@ -51,6 +71,7 @@ public:
 class CPersistenceStringArray {
 public:
     CPersistenceStringArray();
+    void append(const CHBString &value) __asm__("FUN_08064d54");
     ~CPersistenceStringArray();
     int size() const { return m_count; }
 
@@ -111,6 +132,8 @@ public:
     virtual void responseReadStringSet();
     virtual void responseVisibleSystemLanguages(const CHBString &languages);
     virtual void responseStoreDB(const int &result);
+    virtual void s36();
+    virtual void s37();
     int m_4[28];
 };
 
@@ -128,7 +151,109 @@ public:
     static void detach(const char *name) __asm__("FUN_08719578");
     void request(unsigned id, CSPHPersistenceClientBase *client) __asm__("FUN_087195f0");
     void removeClient(CSPHPersistenceClientBase *client) __asm__("FUN_08719618");
+    void requestWriteInt(int nameSpace, long long key, int value) __asm__("FUN_08719684");
+    void requestReadInt(int nameSpace, long long key) __asm__("FUN_087196d0");
     void requestReadBuffer(int nameSpace, long long key) __asm__("FUN_08719718");
+    void requestWriteString(int nameSpace, long long key, const CHBString &text) __asm__("FUN_08719760");
+    void requestReadString(int nameSpace, long long key) __asm__("FUN_087197bc");
+    void requestReadArray(int nameSpace, long long key) __asm__("FUN_08719804");
+    void requestReadIntSet(int nameSpace, long long key, int count) __asm__("FUN_0871984c");
+    void requestReadStringSet(int nameSpace, long long key, int count) __asm__("FUN_08719898");
+    void requestEnterEngineeringSession(const int &session) __asm__("FUN_087198e4");
+    void requestExitEngineeringSession(const int &session) __asm__("FUN_0871991c");
+    void getVisibleSystemLanguages() __asm__("FUN_08719954");
+    void requestWriteBuffer(int nameSpace, long long key, const CPersistenceData &data) __asm__("FUN_08719c9c");
+    void requestWriteIntSet(int nameSpace, long long key, int count, const CPersistenceIntArray &data)
+        __asm__("FUN_08719cf8");
+    void requestWriteArray(int nameSpace, long long key, const CPersistenceIntArray &data) __asm__("FUN_08719d58");
+    void requestWriteStringSet(int nameSpace, long long key, int count, const CPersistenceStringArray &data)
+        __asm__("FUN_0871a164");
+
+    const int &nameSpace() const { return m_nameSpace; }
+    const long long &key() const { return m_key; }
+    const int &result() const { return m_result; }
+    const int &intValue() const { return m_int; }
+    const CPersistenceData &data() const { return m_data; }
+    const CHBString &string() const { return m_string; }
+    const CPersistenceIntArray &array() const { return m_array; }
+    const CHBString &languages() const { return m_languages; }
+
+private:
+    int m_0[37];
+    int m_nameSpace;
+    long long m_key;
+    int m_result;
+    int m_int;
+    CPersistenceData m_data;
+    CHBString m_string;
+    CPersistenceIntArray m_array;
+    int m_cc[8];
+    CHBString m_languages;
+};
+
+class CIOCDiagBusBroker;
+class CSPHIOCDiagBusClient;
+
+struct CPersistenceNotification {
+    int m_0[5];
+    const CSPHPersistenceClientBaseBroker *m_broker;
+    int m_result;
+    unsigned m_id;
+};
+
+struct CIOCDiagBusNotification {
+    int m_0[5];
+    const CIOCDiagBusBroker *m_broker;
+    int m_result;
+    unsigned m_id;
+};
+
+class CByteStream {
+public:
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual int write(const void *data, int size);
+
+    int m_4[2];
+    int m_size;
+    int m_10;
+};
+
+class CDiagBusData {
+public:
+    CDiagBusData(int capacity);
+    ~CDiagBusData();
+    const unsigned char *data() const __asm__("FUN_0807d964");
+    unsigned short size() const { return m_stream.m_size; }
+    CByteStream &stream() { return m_stream; }
+
+private:
+    int m_0;
+    CByteStream m_stream;
+};
+
+class CIOCDiagBusBroker {
+public:
+    void request(unsigned id, CSPHIOCDiagBusClient *client) __asm__("FUN_08706944");
+    void requestIocDiagBus(int key, const CDiagBusData &data) __asm__("FUN_087069c0");
+    const int &key() const { return m_key; }
+    const CDiagBusData &data() const { return m_data; }
+
+private:
+    int m_0[27];
+    int m_key;
+    CDiagBusData m_data;
+};
+
+class CSPHIOCDiagBusClient {
+public:
+    CSPHIOCDiagBusClient();
+    virtual ~CSPHIOCDiagBusClient();
+    virtual void onEvent();
+    int m_4[3];
 };
 
 class CIOCDiagBusClient {
@@ -136,7 +261,22 @@ public:
     CIOCDiagBusClient();
     virtual ~CIOCDiagBusClient();
     virtual void onMessage();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
     int m_4[26];
+};
+
+class CPersistenceNotificationConsumer : public CHBDebugClient,
+                                         public CSPHPersistenceClientBase,
+                                         public CSPHIOCDiagBusClient {
+public:
+    CPersistenceNotificationConsumer();
+    virtual ~CPersistenceNotificationConsumer();
+    void processEventExternal(const CPersistenceNotification *event) __asm__("FUN_088f3dfc");
+    void processEventInternal(const CIOCDiagBusNotification *event) __asm__("FUN_088f2ad8");
 };
 
 class CEngineeringAccessPresCtrl {
@@ -275,6 +415,7 @@ class CIOCDiagBusCtrl {
 public:
     CIOCDiagBusCtrl(CIOCDiagBusClient *client);
     virtual ~CIOCDiagBusCtrl();
+    void start() __asm__("FUN_088fac60");
 
 private:
     int m_4[6];
@@ -284,10 +425,17 @@ class CEngineeringSessions {
 public:
     CEngineeringSessions(int defaultValue);
     ~CEngineeringSessions();
+    int find(const int &session) const __asm__("FUN_088f4150");
+    int &at(int index) __asm__("FUN_088f409c");
+    bool add(const int &session) __asm__("FUN_088f4bb8");
+    void insert(int index, int count, const int *values) __asm__("FUN_088f4ab8");
 
 private:
     int m_count;
-    int m_0[4];
+    int m_capacity;
+    int *m_data;
+    int m_default;
+    int m_allowDuplicates;
 };
 
 class CPersistencePresCtrl : public CHBDebugClient,
@@ -319,6 +467,11 @@ public:
         __asm__("FUN_088f1b78");
     virtual void getVisibleSystemLanguages() __asm__("FUN_088f180c");
     virtual void requestStoreDB() __asm__("FUN_088f1b2c");
+    virtual void requestEnterEngineeringSession(const int &session) __asm__("FUN_088f4c2c");
+    virtual void requestExitEngineeringSession(const int &session) __asm__("FUN_088f4f2c");
+    virtual void requestSetMedium(const int &medium) __asm__("FUN_088f1af8");
+    virtual void processEvent(const CPersistenceNotification *event) __asm__("FUN_088f41ec");
+    virtual void requestIocDiagBus(const int &key, const CDiagBusData &data) __asm__("FUN_088f2a74");
 
 private:
     CEngineeringAccessPresCtrl *engineering() __asm__("FUN_088f1944");
