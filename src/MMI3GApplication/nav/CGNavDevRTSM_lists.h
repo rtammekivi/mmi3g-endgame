@@ -1,5 +1,5 @@
-#ifndef CGNAVDEVRTSM_H
-#define CGNAVDEVRTSM_H
+#ifndef CGNAVDEVRTSM_LISTS_H
+#define CGNAVDEVRTSM_LISTS_H
 
 #pragma interface
 

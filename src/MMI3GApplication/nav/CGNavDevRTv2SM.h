@@ -3,7 +3,7 @@
 
 #pragma interface
 
-#include "CGNavDevRTSM.h"
+#include "CGNavDevRTSM_lists.h"
 
 class CGNavDevDetailGetListener;
 class CGNavDevUpdateNodeListener;
