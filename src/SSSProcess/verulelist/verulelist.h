@@ -8,6 +8,12 @@ struct VERulePatternList {
     void *cdispatcher;
     struct VERulePattern *head;
     void *mutex;
+    void *promptMutex;
+    void *requireMutex;
+    void *promptData;
+    char *promptName;
+    const char *requiredPrompt;
+    int promptLocked;
 };
 
 int CDispatcher_SendError2Router(void *cdispatcher, const char *msg);
@@ -31,3 +37,11 @@ int SSVERulePatternList_FindVERuleInList(struct VERulePatternList *list, const c
     __asm__("FUN_0807030c");
 int SSVERulePatternList_GetFileName4Rule(struct VERulePatternList *list, int number, const char *rulename,
                                          char **fileName) __asm__("FUN_080703f0");
+void SSVERulePatternList_FreeList(struct VERulePatternList *list) __asm__("FUN_0806fee4");
+int SSVERulePatternList_SetIncompleteEncodedVEPrompt(struct VERulePatternList *list, const char *name, void **data)
+    __asm__("FUN_08070994");
+int SSVERulePatternList_DeInit(struct VERulePatternList **list) __asm__("FUN_08070b3c");
+int SSVERulePatternList_RequireVEPrompt(struct VERulePatternList *list, const char *name, int *require)
+    __asm__("FUN_08070bc8");
+int SSVERulePatternList_RemoveVEPrompt(struct VERulePatternList *list, const char *name) __asm__("FUN_08070c50");
+int SSVERulePatternList_Clear(struct VERulePatternList *list) __asm__("FUN_08070e2c");
