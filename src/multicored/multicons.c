@@ -17,6 +17,41 @@ int multicons_fill(multicons_t *mc, const char *data, int size, buffer_t *buf) _
 void multicons_set_state(multicons_t *mc, unsigned int level) __asm__("FUN_08047fc0");
 void timer_list_wake(conn_t *conn, int channel, int arg) __asm__("FUN_08053600");
 
+void multicons_set_level(conn_t *conn)
+{
+    multicons_t *mc;
+
+    if (conn == NULL)
+        return;
+    mc = conn->multicons;
+    switch (mc->state & 7) {
+    case 0:
+        if (mc->level == 0)
+            return;
+        mc->level = 0;
+        break;
+    case 4:
+        if (mc->level == 3)
+            return;
+        mc->level = 3;
+        break;
+    case 6:
+        if (mc->level == 2)
+            return;
+        mc->level = 2;
+        break;
+    case 7:
+        if (mc->level == 1)
+            return;
+        mc->level = 1;
+        break;
+    default:
+        return;
+    }
+    mc_print(0, "debuglevel changed to %d, connection %s\n", conn->multicons->level, conn->desc->name);
+    timer_list_wake(conn, conn->fc0, 0);
+}
+
 int multicons_select(conn_t *conn, char channel)
 {
     multicons_t *mc;

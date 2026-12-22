@@ -1,7 +1,96 @@
 #include <ctype.h>
+#include <errno.h>
 #include <stdlib.h>
+#include <string.h>
+#include "cmd_args.h"
 #include "conf_parser.h"
 #include "mc_log.h"
+
+int conf_options(conf_parser_t *p, const char *text, int size) __asm__("FUN_08044580");
+
+int conf_value(conf_parser_t *p, char c)
+{
+    int i;
+    int eol;
+
+    if (c == '\n' || c == '\r') {
+        p->eol = eol = 1;
+        return 0;
+    }
+    if (c == '#') {
+        p->eol = eol = 1;
+        p->state = conf_comment;
+    } else {
+        eol = p->eol;
+        if (c == '$')
+            p->first->flags |= 0x2000000;
+    }
+    if (eol == 1 || c == '}') {
+        p->eol = 0;
+        if (p->text_len != 0) {
+            if (strncmp("cmd", p->key, p->key_len) == 0) {
+                if (p->first->argv == NULL)
+                    p->first->argv = cmd_parser(NULL, p->text, p->text_len);
+                else
+                    MC_DEBUG(1, 2, "more than one cmd!\n");
+            } else if (strncmp("env", p->key, p->key_len) == 0) {
+                if (p->first->env == NULL)
+                    p->first->env = cmd_parser(NULL, p->text, p->text_len);
+                else
+                    MC_DEBUG(1, 2, "more than one env!\n");
+            } else if (strncmp("opts", p->key, p->key_len) == 0) {
+                conf_options(p, p->text, p->text_len);
+            } else if (strncmp("need", p->key, p->key_len) == 0) {
+                if (p->first->after == NULL) {
+                    p->first->after = cmd_parser(NULL, p->text, p->text_len);
+                    for (i = 0; p->first->after[i] != NULL; i++) {
+                        if (*p->first->after[i] == '\0')
+                            break;
+                        if (*p->first->after[i] == '/') {
+                            p->first->flags |= 0x2008;
+                            break;
+                        }
+                    }
+                } else {
+                    MC_DEBUG(1, 2, "more than one need!\n");
+                }
+            } else if (strncmp("provide", p->key, p->key_len) == 0) {
+                if (p->first->names == NULL) {
+                    p->first->names = cmd_parser(NULL, p->text, p->text_len);
+                    for (i = 0; p->first->names[i] != NULL; i++) {
+                        if (*p->first->names[i] == '\0')
+                            break;
+                        if (*p->first->names[i] == '/') {
+                            p->first->flags |= 0x80;
+                            break;
+                        }
+                    }
+                } else {
+                    MC_DEBUG(1, 2, "more than one provide!\n");
+                }
+            } else if (strncmp("wdir", p->key, p->key_len) == 0) {
+                p->first->cwd = malloc(p->text_len + 1);
+                strncpy(p->first->cwd, p->text, p->text_len);
+                p->first->cwd[p->text_len] = '\0';
+            } else if (strncmp("wait", p->key, p->key_len) == 0) {
+                if (p->first->f30 == 0) {
+                    p->text[p->text_len] = '\0';
+                    if ((p->first->f30 = strtoul(p->text, NULL, 10)) == -1) {
+                        MC_DEBUG(0, 2, "%s\n", strerror(errno));
+                        p->first->f30 = 0;
+                    }
+                } else {
+                    MC_DEBUG(1, 2, "wait already set!\n");
+                }
+            }
+            p->text_len = 0;
+        }
+        p->state = conf_entry;
+        return p->state(p, c);
+    }
+    p->text[p->text_len++] = c;
+    return 0;
+}
 
 int conf_comment(conf_parser_t *p, char c)
 {

@@ -1,5 +1,7 @@
+#include <arpa/inet.h>
 #include <errno.h>
 #include <netdb.h>
+#include <netinet/in.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -14,12 +16,14 @@ typedef struct announce {
 } announce_t;
 
 typedef struct udp_priv {
-    int f0[4];
+    struct sockaddr_in address;
     int address_len;
     int protocol;
     int f18;
 } udp_priv_t;
 
+struct sockaddr_in *sockaddr_inet(struct sockaddr *sa) __asm__("FUN_080555c0");
+int udp_send(conn_socket_t *sock, struct sockaddr_in *address, const char *text, int size) __asm__("FUN_08058c60");
 int announce_set_path(conn_t *conn, announce_t *msg, const char *path) __asm__("FUN_08058ba0");
 int udp_fail(mc_config_t *config, conn_socket_t *sock, const char *text) __asm__("FUN_08058c00");
 int udp_receive(mc_config_t *config, conn_socket_t *sock) __asm__("FUN_08058f40");
@@ -48,6 +52,64 @@ int udp_fail(mc_config_t *config, conn_socket_t *sock, const char *text)
     sock->flags |= 0x40;
     config->overrun |= 0x40;
     return -1;
+}
+
+int udp_activate(mc_config_t *config, conn_socket_t *sock)
+{
+    char text[0x80];
+    int value;
+    int on = 1;
+    int *opt = &value;
+    int state = 0;
+    int ret = -1;
+    int fd;
+    int len;
+    udp_priv_t *priv;
+    struct sockaddr_in *address;
+
+    *opt = on;
+    if (sock != NULL && (mc_signals & 8)) {
+        priv = sock->priv;
+        if (priv != NULL) {
+            mc_print(0, "udp: broadcaster_activate(), g_proc_chg_flags 0x%08x\n", mc_signals);
+            if (sock->fd < 0 && (sock->fd = socket(AF_INET, SOCK_DGRAM, priv->protocol)) < 0) {
+                fd = sock->fd;
+            } else {
+                sock->flags |= 1;
+                address = sockaddr_inet((struct sockaddr *)&priv->address);
+                priv->address_len = sizeof(*address);
+                address->sin_family = AF_INET;
+                address->sin_port = htons((unsigned short)sock->conn->port);
+                address->sin_addr.s_addr = htonl(INADDR_ANY);
+                *opt = on;
+                if (setsockopt(sock->fd, SOL_SOCKET, SO_REUSEADDR, opt, sizeof(value)) == 0) {
+                    state = 1;
+                    if (bind(sock->fd, (struct sockaddr *)&priv->address, priv->address_len) == 0) {
+                        state = 2;
+                        if (setsockopt(sock->fd, SOL_SOCKET, SO_BROADCAST, opt, sizeof(value)) == 0) {
+                            state = 3;
+                            len = snprintf(text, 32, "Will i dream?\n[%d]\n", mc_time_ms());
+                            if (udp_send(sock, NULL, text, len) >= 0) {
+                                sock->flags |= 2;
+                                mc_print(0, "udp: broadcaster on port %d activated, fd=%d\n",
+                                         ntohs(address->sin_port), sock->fd);
+                                fd = sock->fd;
+                                goto opened;
+                            }
+                        }
+                    }
+                }
+                snprintf(text, sizeof(text), "broadcaster_activate(state %d, fd %d, port %d): %s\n", state,
+                         sock->fd, sock->conn->port, strerror(errno));
+                return udp_fail(config, sock, text);
+            }
+opened:
+            ret = fd;
+        }
+    } else {
+        MC_DEBUG(0, 0x40000, "udp: broadcaster not activated\n");
+    }
+    return ret;
 }
 
 int udp_closed(mc_config_t *config, conn_socket_t *sock)

@@ -136,3 +136,53 @@ unsigned int log_get_block_no(logfile_t *log, int offset)
     MC_DEBUG(2, 0x20000, "offset %08x block %08x\n", offset, block);
     return block;
 }
+
+int log_write_block(logfile_t *log)
+{
+    unsigned int done = 0;
+    unsigned int size;
+    int ret;
+
+    MC_DEBUG(2, 0x20000, "log_write_block\n");
+    if (log->fd <= 0)
+        return -1;
+    if (log->flags & 0x10000)
+        log->flags ^= 0x10000;
+    if (log_block_number(log->block, log->block_no) > 0xf423e)
+        log->flags |= 0x4000000;
+    if (log->offset >= log->max_size - 1) {
+        MC_DEBUG(0, 0x20000, "<----- %08x\n", log->offset);
+        log->offset = 0;
+        if (lseek(log->fd, 0, SEEK_SET) < 0) {
+            mc_print(0, "lseek to begin of file: %s\n", strerror(errno));
+            return -1;
+        }
+    }
+    if (mc_exiting == 0)
+        MC_DEBUG(1, 0x20000, "write  %08x block %08x\n", log->offset, log->block_no);
+    else
+        MC_DEBUG(0, 0x20000, "write  %08x block %08x\n", log->offset, log->block_no);
+    log->block_no++;
+    if (log->block_size > (size = log->block->size))
+        size = log->block_size;
+    while (done < size) {
+        ret = write(log->fd, log->block->data + done, size - done);
+        if (ret >= 0) {
+            done += ret;
+        } else if (errno != EINTR) {
+            mc_print(0, "writeBlock: %s\n", strerror(errno));
+            return ret;
+        }
+    }
+    log->offset += done;
+    if (log->offset >= log->max_size - 1) {
+        MC_DEBUG(2, 0x20000, "<----- %08x\n", log->offset);
+        log->offset = 0;
+        if (lseek(log->fd, 0, SEEK_SET) < 0) {
+            mc_print(0, "lseek to begin of file:%s\n", strerror(errno));
+            return -1;
+        }
+    }
+    log_block_reset(log->block);
+    return log->block_size;
+}

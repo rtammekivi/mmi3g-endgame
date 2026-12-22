@@ -21,6 +21,7 @@ split src/multicored/sbuff.c
 split src/multicored/sysinfo.c
 split src/multicored/net_entity.c
 split src/multicored/sloop.c
+split src/multicored/options.c
 split src/multicored/udp.c
 split src/multicored/resmgr_init.c
 split src/multicored/console_cmd.c
@@ -31,9 +32,12 @@ split src/multicored/addr_trace.c
 split src/multicored/conn_output.c
 split src/multicored/conn_buffers.c
 split src/multicored/io_open.c
+split src/multicored/io_read.c
 split src/multicored/log_disk.c
 split src/multicored/log_conn.c
 split src/multicored/log_index.c
+split src/multicored/log_open.c
+split src/multicored/sloop_net.c
 split src/multicored/starter_run.c
 split src/multicored/cmd_parser.c
 split src/multicored/multifile_receive.c

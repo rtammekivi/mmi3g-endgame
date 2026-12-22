@@ -135,10 +135,11 @@ typedef struct conn {
 typedef struct mc_config {
     int f0[2];
     void *poll;
-    int fc[2];
+    pthread_cond_t cond;
     pthread_mutex_t mutex;
     unsigned int flags;
-    int f20[2];
+    int f20;
+    pthread_t send_thread;
     pthread_t log_thread;
     int f2c[2];
     conn_t *conns[4];

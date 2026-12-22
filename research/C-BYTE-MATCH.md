@@ -7321,3 +7321,19 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - A constant argument held in a call-saved register across an earlier call: its variable is assigned again later, mostly
   from the call itself (`int status = 0; status = f(..., status);`). A variable set once is moved down to its use.
 - The last use of a parameter copies it to a scratch register where ours works on it in place: the parameter is `const`.
+- **A counter in a callee-saved register though no call crosses it** is a variable shared with another loop that does have
+  calls; giving it its own name also shifts every register allocated after it (multicored `options`, the name index is `i`).
+- **Loop test copied to the end of the body** (`bf.s exit` at the top, the same test with `bt.s body` below, the other exit
+  out of line): the counted exit must make a loop with a known iteration count, `for (;; p++) { if (end) {...; break;}
+  a[i] = *p; i++; if (i == 5) {...; break;} }`. With `p++` in the body or `a[i++]` the layout or the index code changes.
+- **Case order from two traces**: the spill slots of values built in every case (`&conns[n - 1]` across a call) follow the
+  case order, and the reload registers give each case's position. Score single-case moves on the registers of a few
+  fixed loads, not on the halfword count, which moves with the literal pools (multicored `options`, 24 cases).
+- **Zeroed locals whose zero is loaded after scalar stores**: explicit `memset` calls after the assignments, not `= { 0 }`
+  initialisers. The order of the calls and of the pointer stores between them picks `r3`, `r6` and `r7`.
+- `mov #0,rN` in the delay slot of the branch over an `if` before a loop: `i = 0;` stands before that `if`.
+- `mov.l @(r0,r15),r0; add #1,r0` on a spilled local is `x = ++port`, not `x = port + 1`.
+- `memcpy(&a, &b, sizeof(fd_set))` and `a = b` pair the copy's loads and stores differently; try both (multicored
+  `sloop_run`).
+- A buffer address that wrongly gets a callee-saved register: use one success body, `if (ok) {...} unlock; return ret;`,
+  instead of an early return (vdev-logvolmgr `res_if_show_package`).
