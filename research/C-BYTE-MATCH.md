@@ -7920,3 +7920,13 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   circuit, the local is a simple operand). When the firmware branches on it (`tst r10,r10; bt`), the flag went through
   an inline function that returns it (`static inline int hasNetwork(int mode) { return mode; }`); a helper returning
   `mode != 0` leaves `negc; tst`.
+- **An offset kept in a saved register and a member reached with a second small add** (`mov.w .L,r8` ... `add r8,r5;
+  add #124,r5`, where a direct `a->b.c` folds both into one pool constant): the sub-object and its member came
+  through inline getters (`m_phone->getDriverStub().getInfo()`), and the same sub-object is the `this` of a call
+  nearby. A single use still folds to one constant (combine), so the first read of the same member may look direct.
+- **A null-tested pointer in r1 with its field offset loaded to r0 afterwards** (`mov.l @(r0,r4),r1; tst r1,r1; bt;
+  mov.w .L,r0; mov.l @(r0,r1),r1`, ours pointer in r0 and `add #90,r1` on a constant that was at hand): the pointer is
+  a named local (`T *fsm = m_phone->getCallListFSM(); if (fsm && fsm->flag)`), not the member read twice.
+- **A flag set between a call and a temporary's destructor and tested after it without `extu.b`** (`mov #0,r11` in
+  the call's slot, `mov #1,r11`, destructor, `tst r11,r11`): an `int` local holds the condition (`int missing = a ==
+  CHBString(text) && state == 2; if (missing)`); the condition straight in the `if` keeps a `bool` and extends it.

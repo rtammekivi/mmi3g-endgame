@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN14CTelDeviceInfoC1ERKS_=0x087366f8 _ZN14CTelDeviceInfoD1Ev=0x08736718 _ZN20CTelRegistrationInfoC1ERKS_=0x08736bb4 _ZN20CTelRegistrationInfoD1Ev=0x08736bd4 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN14CTelDeviceInfoC1ERKS_=0x087366f8 _ZN14CTelDeviceInfoD1Ev=0x08736718 _ZN20CTelRegistrationInfoC1ERKS_=0x08736bb4 _ZN20CTelRegistrationInfoD1Ev=0x08736bd4 _ZN15CTelTemperatureC1Ev=0x08736778 _ZN15CTelTemperatureD1Ev=0x087367c0 _ZN14CTelDriverInfoC1ERKS_=0x091996fc _ZN14CTelDriverInfoD1Ev=0x09199710 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 */
 
 #include "CTelephonyDevicePhoneClientBaseImpl.h"
 
@@ -151,4 +151,50 @@ void CTelephonyDevicePhoneClientBaseImpl::onSupportedFeaturesUpdate(const CTelSu
         }
     }
     m_phone->updateDeviceInfo(info);
+}
+
+extern const CHBTraceInfo traceTemperature __asm__("d_09d06bc4");
+extern const char temperatureSet[] __asm__("s_096ff08c");
+extern const char temperatureInvalid[] __asm__("s_096ff0b8");
+extern const char temperatureValues[] __asm__("s_096ff0e8");
+extern const char driverInfoValues[] __asm__("s_096ff128");
+extern const char temperatureCriticalInCall[] __asm__("s_096ff190");
+extern const char temperatureCritical[] __asm__("s_096ff1f4");
+int invalidTemperature() __asm__("FUN_0897a924");
+int callInProgress(CTelephonyPhone *phone) __asm__("FUN_0898da68");
+
+void CTelephonyDevicePhoneClientBaseImpl::onTemperatureUpdate(const int &result, int value)
+{
+    CHBTrace trace(&traceTemperature);
+    CTelTemperature temperature;
+    temperature.m_level = m_phone->getTemperature().m_level;
+    CTelDriverInfo info = m_phone->getDriverStub().getInfo();
+    if (result == 0) {
+        temperature.m_temperature = value;
+        info.m_temperature = value;
+        if (value > info.m_maximum || info.m_maximum == invalidTemperature())
+            m_phone->m_engineering.write(4, 0x5001, 0, value);
+        if (value < info.m_minimum || info.m_minimum == invalidTemperature())
+            m_phone->m_engineering.write(4, 0x5000, 0, value);
+        trace.info(temperatureSet, value);
+    } else {
+        temperature.m_temperature = invalidTemperature();
+        info.m_temperature = invalidTemperature();
+        trace.warning(temperatureInvalid);
+    }
+    m_phone->updateTemperature(temperature);
+    m_phone->getDriverStub().updateInfo(info);
+    temperature = m_phone->getTemperature();
+    trace.info(temperatureValues, temperature.m_temperature, temperature.m_level);
+    info = m_phone->getDriverStub().getInfo();
+    trace.info(driverInfoValues, info.m_temperature, info.m_12, info.m_16, info.m_minimum, info.m_maximum);
+    if (value < -27 || value > 91) {
+        CTelephonyCallListFSM *fsm = m_phone->getCallListFSM();
+        if ((fsm && fsm->isHangupAllPending()) || callInProgress(m_phone)) {
+            trace.warning(temperatureCriticalInCall, value);
+        } else {
+            trace.warning(temperatureCritical, value);
+            m_phone->m_phoneFSM->onTemperatureCritical();
+        }
+    }
 }

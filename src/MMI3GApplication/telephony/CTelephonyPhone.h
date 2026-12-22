@@ -388,6 +388,7 @@ public:
     void onLockStatusUpdate() __asm__("FUN_09228a20");
     void disable() __asm__("FUN_09225aac");
     void switchState(int event) __asm__("FUN_09223808");
+    void onTemperatureCritical() __asm__("FUN_09228ddc");
 
     const CTelEnteredPin &getPin() const { return m_pin; }
     const int &getPowerStatus() const { return m_powerStatus; }
@@ -463,12 +464,35 @@ private:
     char m_0[36];
 };
 
+struct CTelTemperature {
+    CTelTemperature();
+    ~CTelTemperature();
+    CTelTemperature &operator=(const CTelTemperature &other) __asm__("FUN_0873678e");
+
+    short m_temperature;
+    int m_level;
+};
+
+struct CTelDriverInfo {
+    CTelDriverInfo(const CTelDriverInfo &other);
+    ~CTelDriverInfo();
+    CTelDriverInfo &operator=(const CTelDriverInfo &other) __asm__("FUN_091996d2");
+
+    int m_temperature;
+    int m_minimum;
+    int m_maximum;
+    int m_12;
+    int m_16;
+};
+
 class CTelephonyDriverStub {
 public:
     void notify(unsigned id) __asm__("FUN_09199e18");
+    void updateInfo(const CTelDriverInfo &info) __asm__("FUN_0919a098");
+    const CTelDriverInfo &getInfo() const { return m_info; }
 
-private:
-    char m_0[4];
+    char m_0[124];
+    CTelDriverInfo m_info;
 };
 
 class CTelBluetoothListener {
@@ -523,7 +547,7 @@ public:
     virtual void v3();
     virtual void updateDeviceInfo(const CTelDeviceInfo &info);
     virtual void v5();
-    virtual void v6();
+    virtual void updateTemperature(const CTelTemperature &temperature);
     virtual void updateLockState(const CTelLockStatus &status);
     virtual void updateSignalQuality(unsigned short quality);
     virtual void updateRegistration(const CTelRegistrationInfo &info);
@@ -616,6 +640,8 @@ public:
     const int &getNetworkType() const { return m_88; }
     const CTelDeviceInfo &getDeviceInfo() const { return m_deviceInfo; }
     const int &getRegistration() const { return m_registration; }
+    const CTelTemperature &getTemperature() const { return m_temperature; }
+    CTelephonyDriverStub &getDriverStub() { return m_driverStub; }
     const CTelRegistrationInfo &getRegistrationInfo() const { return *(const CTelRegistrationInfo *)&m_registration; }
     CTelephonyDevice *getDevice() const { return m_device; }
     int isSignalQualityAvailable() const { return m_signalQualityAvailable; }
@@ -625,7 +651,7 @@ public:
     char m_4[104];
     CTelDeviceInfo m_deviceInfo;
     int m_nadType;
-    int m_80[2];
+    CTelTemperature m_temperature;
     int m_88;
     int m_8c;
     int m_cause;
@@ -665,7 +691,7 @@ public:
     CTelCallActivity m_callActivity;
     CTelEngineeringData m_engineering;
     CTelephonyDriverStub m_driverStub;
-    char m_dac[0xe58 - 0xdac];
+    char m_e38[0xe58 - 0xe38];
     CTelMissedCalls m_missedCalls;
     CHBTimer m_callDurationTimer;
     char m_ef4[0xf40 - 0xef4];
