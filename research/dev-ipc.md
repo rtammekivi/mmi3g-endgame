@@ -16,12 +16,6 @@ behind the asm-first link (ld 2.16.1, `hashorder split`).
 
 ## Parked
 
-- `ioDevctl` `FUN_0804a920`: `iofunc_devctl_default`, then on/off (`0x503`, `0x504`) on channel 0, nothing on 1 and 0xff,
-  `0x40010501`, `0x80010502`, `0x40040505`, `0x40040506`, `0x80010507` on the rest. Code is the same, the blocks are laid
-  out differently: theirs falls from the channel 0 compares into the shared `return ENOSYS`, ours starts that trace
-  elsewhere (171 halfwords). The zero stored in `ret_val` stays in a register, so it is a variable set more than once
-  (the `iofunc_devctl_default` status reused). Ruled out: if-chain for `0x503`/`0x504`, an error variable tested once
-  after the switch, nested guards.
 - `ipcSignal` `FUN_08047680`: looks the name up in `signals`, warns, `ipcExit(0)` unless `SIGBUS`/`SIGSEGV`, else `SIG_DFL` and
   `handlerExit`. 7 halfwords, only the scratch register of the first trace's shift count (theirs r0, ours r2; the second
   trace's is r2 in both). The count is a reload register, handed out round-robin over the function's spill registers:

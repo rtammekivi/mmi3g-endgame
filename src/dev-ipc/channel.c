@@ -620,6 +620,78 @@ int ioNotify(resmgr_context_t *ctp, io_notify_t *msg, client_t *client)
     return ENOSYS;
 }
 
+int ioDevctl(resmgr_context_t *ctp, io_devctl_t *msg, client_t *client)
+{
+    channel_t *ch;
+    unsigned char *data;
+    int status;
+    int nbytes;
+
+    if (client != NULL && msg != NULL && ctp != NULL) {
+        ch = client->hdr.attr;
+        status = iofunc_devctl_default(ctp, msg, &client->hdr);
+        if (status != _RESMGR_DEFAULT)
+            return status;
+        nbytes = 0;
+        status = EOK;
+        data = _DEVCTL_DATA(msg->i);
+        if (ch->id == 0) {
+            switch ((unsigned)msg->i.dcmd) {
+            case DCMD_IPC_ON:
+                if (!commIsOn()) {
+                    commOn();
+                    handlerWake(0);
+                }
+                break;
+            case DCMD_IPC_OFF:
+                commOff();
+                handlerWake(0);
+                break;
+            default:
+                return ENOSYS;
+            }
+        } else if (ch->id == 1) {
+        } else if (ch->id == DEBUG_CHANNEL) {
+        } else {
+            switch ((unsigned)msg->i.dcmd) {
+            case DCMD_IPC_GETPRIORITY:
+                *data = ch->priority;
+                nbytes = 1;
+                break;
+            case DCMD_IPC_SETPRIORITY:
+                channelLock();
+                ch->priority = *data;
+                channelUnlock();
+                handlerSort();
+                break;
+            case DCMD_IPC_CLIENTS:
+                channelLock();
+                *(unsigned *)data = ch->clientCount;
+                channelUnlock();
+                nbytes = 4;
+                break;
+            case DCMD_IPC_MAXSIZE:
+                *(unsigned *)data = MAX_DATA;
+                nbytes = 4;
+                break;
+            case DCMD_IPC_SETMODE:
+                if (*data == MODE_NOWAIT || *data == MODE_WAIT)
+                    client->mode = *data;
+                else
+                    return ENOSYS;
+                break;
+            default:
+                return ENOSYS;
+            }
+        }
+        memset(&msg->o, 0, sizeof(msg->o));
+        msg->o.ret_val = status;
+        msg->o.nbytes = nbytes;
+        return _RESMGR_PTR(ctp, &msg->o, sizeof(msg->o) + nbytes);
+    }
+    return ENOSYS;
+}
+
 int ioUnblock(resmgr_context_t *ctp, io_pulse_t *msg, client_t *client)
 {
     int status = _RESMGR_DEFAULT;
