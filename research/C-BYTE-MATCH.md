@@ -6838,3 +6838,17 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `#2` in a callee-saved register instead of two local `mov #2,r1`). Factoring `a(2) || b()` into an `inline int`
   helper puts a return-value join ahead of `c()` during `06.cse` that stops `cse_skip_blocks` from propagating `#2`,
   while later passes collapse the join cleanly (`MMI3GApplication` `sendShowPopup`).
+- **A member re-read at a large offset where ours keeps its address in a callee-saved register**: read it plainly in
+  one place and through a `const int &` accessor in the next, so the two address forms do not cse; with
+  `-fno-cse-skip-blocks` a constant 0 is also loaded afresh after the join (MMI3GApplication `08893440`).
+- **A spill slot loaded above the store of a call's temporary**: the parameter is a reference (or `*const`), whose slot
+  is read-only to sched2; a plain pointer parameter keeps the store first. `-fstrict-aliasing` looks the same but
+  stops stack temporaries from sharing slots.
+- **Two loop or state locals taking each other's registers**: a zero-initialised local declared after a struct with a
+  constructor, or one `unsigned i;` shared by all loops, changes which gets the lower register (MMI3GApplication
+  `08890248`, `08886498`, `08883e58`).
+- **`mov.l @(d,rn)` against `add #d,rn; mov.l @rn`**: a getter by value gives the displacement load, a `const T &`
+  getter the split address. A devirtualised call through a secondary base becomes virtual again inside an inline
+  helper that takes the base by reference.
+- **`x = a.mid(m_len - old)` with the operands moved around**: put the new length in its own local before the member
+  store (MMI3GApplication `08885d04`).
