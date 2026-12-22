@@ -2,20 +2,6 @@
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN9CFlagListD1Ev=0x08111c58 _ZN10CRouteListD1Ev=0x0855e1c4 _ZN10CPOIFilterC1Ev=0x08111bec _ZN10CPOIFilterD1Ev=0x08111b94 _ZN14CPOIFilterItemC1ERKiS1_=0x08110bcc _ZN14CPOIFilterItemD1Ev=0x08110be2 */
 #include "MapPresCtrl.h"
 
-struct InfoEntry {
-    int m_type;
-    int m_4[2];
-    CLocationDescription m_location;
-    char m_24[108];
-    CHBString m_text;
-};
-
-struct InfoList {
-    const InfoEntry &operator[](int index) const __asm__("FUN_085645a0");
-
-    int m_count;
-};
-
 struct LocationListEntry {
     CHBString toString() const __asm__("FUN_0856009c");
 };

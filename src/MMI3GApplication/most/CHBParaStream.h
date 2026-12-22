@@ -7,6 +7,7 @@
 class CHBParaStream : public CHBParameter {
 public:
     CHBParaStream();
+    CHBParaStream(unsigned maxLength);
     virtual ~CHBParaStream();
     virtual int recover() __asm__("FUN_0809babc");
     virtual int writeToStream(CHBStream *stream) __asm__("FUN_0809bb24");

@@ -4,6 +4,7 @@
 #pragma interface
 #include "CHBString.h"
 #include "CHBTrace.h"
+#include "CSPHNavAudiNG3Impl.h"
 
 enum ENavResult {
     eResultOk = 0x200,
@@ -79,15 +80,58 @@ public:
     static CNavRouteMemoryCtrl *getInstance(const char *name) __asm__("FUN_08dcc588");
     void request(unsigned id, CNavRouteMemoryListener *listener) __asm__("FUN_08dcc5e4");
     int requestRoutes(CNavRouteMemoryListener *listener, int mode) __asm__("FUN_08dcc6e0");
+    const int &getMakePersistentResult(int &status) const
+    {
+        status = m_makePersistentStatus;
+        return m_makePersistentResult;
+    }
 
 private:
-    int m_0[62];
+    int m_0[26];
+
+public:
+    int m_isOperable;
+
+private:
+    int m_108[21];
+
+public:
+    int m_operableStatus;
+
+private:
+    int m_196;
+
+public:
+    int m_routeStatus;
+
+private:
+    int m_204[7];
+
+public:
+    int m_routeIndexStatus;
+
+private:
+    int m_236[3];
 
 public:
     int m_routesStatus;
+    int m_makePersistentStatus;
 
 private:
-    int m_252[69];
+    int m_256[8];
+
+public:
+    int m_makePersistentResult;
+
+private:
+    int m_292[15];
+
+public:
+    CRoute m_route;
+    int m_routeIndex;
+
+private:
+    int m_492[9];
 
 public:
     CNavRouteList m_routes;

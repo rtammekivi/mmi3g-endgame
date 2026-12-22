@@ -24,8 +24,8 @@ CSPHNavPersistentRouteCtrl::CSPHNavPersistentRouteCtrl(CRoutePresenter *presente
       m_data(new CPersistentRouteData(m_fsm)),
       m_isRequestPending(0),
       m_isEtcOperable(0),
-      m_translationIndex(-1),
-      m_navIdIndex(-1)
+      m_navIdIndex(-1),
+      m_translationIndex(-1)
 {
     if (m_fsm == 0)
         hbAssertFailed(45, sCSPHNavPersistentRouteCtrlCpp);
@@ -33,8 +33,8 @@ CSPHNavPersistentRouteCtrl::CSPHNavPersistentRouteCtrl(CRoutePresenter *presente
         hbAssertFailed(46, sCSPHNavPersistentRouteCtrlCpp);
     m_data->start();
     m_fsm->setData(m_data);
-    m_data->m_isRouteEmpty = 1;
-    m_data->m_isStoreAllowed = 1;
+    m_data->m_isEveryNavIDAvailable = 1;
+    m_data->m_isEveryCountryTranslated = 1;
     m_appCtrl->request(0xc0000000, this);
     m_routeMemoryCtrl->request(0xc0000004, this);
     m_routeMemoryCtrl->request(0xc0000001, this);

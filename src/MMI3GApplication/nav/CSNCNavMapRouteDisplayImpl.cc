@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN14CNavDataBufferC1Ei=0x08defe44 _ZN14CNavDataBufferD1Ev=0x08defea8 _ZN26CSNCNavMapRouteDisplayImplC1Ev=0x081e634c _ZTV26CSNCNavMapRouteDisplayImpl=0x094114b4 _ZN10CMrdObjectC2Ev=0x08075388 _ZN26CSNCNavMapRouteDisplayStubC2Ev=0x08e56088 _ZN14CMrdRingReaderC2Ev=0x08e45ecc _ZN17CMrdEventReceiverC2Ev=0x081e60f4 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN14CNavDataBufferC1Ei=0x08defe44 _ZN14CNavDataBufferD1Ev=0x08defea8 _ZN26CSNCNavMapRouteDisplayImplC1Ev=0x081e634c _ZTV26CSNCNavMapRouteDisplayImpl=0x094114b4 _ZN10CMrdObjectC2Ev=0x08075388 _ZN26CSNCNavMapRouteDisplayStubC2Ev=0x08e56088 _ZN14CMrdRingReaderC2Ev=0x08e45ecc _ZN17CMrdEventReceiverC2Ev=0x081e60f4 _ZN21CNavPositionConverterC1ERK11CNavMapArea=0x08e59574 _ZN21CNavPositionConverterD1Ev=0x08e59598 */
 #include "CSNCNavMapRouteDisplayImpl.h"
 
 extern const CHBTraceInfo traceProcessEvent __asm__("d_09a76540");
@@ -97,4 +97,42 @@ void CSNCNavMapRouteDisplayImpl::readRing()
             break;
         }
     }
+}
+
+void CSNCNavMapRouteDisplayImpl::requestGetSegments(const CHBMessageAddress &client, const CNavMapArea &first, const int &scale,
+                                                    const int &level, const unsigned char &mode, const CNavSegmentTypeList &types,
+                                                    const unsigned char &isDetailed, const CNavMapArea &second)
+{
+    int isStored = 0;
+    SMrdRequest message;
+    message.m_auftragsnummer = mrdRingSpeicher.nextAuftragsnummer();
+    message.m_auftragstyp = ACR_MRD_GETSEGMENTS;
+    SMrdSegmentsPayload &payload = message.m_segments;
+    payload.m_callback = storeSegments;
+    payload.m_client.m_address = client.m_address;
+    payload.m_client.m_sequence = client.m_sequence;
+    {
+        CNavPositionConverter converter(first);
+        converter.write(&payload.m_first);
+    }
+    payload.m_scale = scale;
+    payload.m_level = level;
+    payload.m_mode = mode;
+    payload.m_isDetailed = isDetailed;
+    int count = types.count();
+    if (count > MAX_SEGMENT_TYPES)
+        count = MAX_SEGMENT_TYPES;
+    int i;
+    for (i = 0; i < count; ++i)
+        payload.m_types[i] = types[i];
+    payload.m_typeCount = count;
+    for (i = count; i < MAX_SEGMENT_TYPES; ++i)
+        payload.m_types[i] = 0;
+    {
+        CNavPositionConverter converter(second);
+        converter.write(&payload.m_second);
+    }
+    isStored = storeDataInRingspeicher(&message, messageSize(&message, payload));
+    if (!isStored)
+        reportError(client, REQUEST_GET_SEGMENTS, ERROR_NOT_AVAILABLE, 0);
 }

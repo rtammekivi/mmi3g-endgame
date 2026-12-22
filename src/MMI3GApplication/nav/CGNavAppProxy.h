@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "CGNavAppStub.h"
+#include "CHBProxy.h"
 
 class CGNavProxyRegistry;
 
@@ -14,15 +15,32 @@ public:
 
 protected:
     void disconnect() __asm__("FUN_080933dc");
+    void setAttributeState(unsigned id, int state) __asm__("FUN_08093098");
+    void dispatch(unsigned responseId, unsigned id, unsigned type, int sequence) __asm__("FUN_08093a20");
 
 private:
-    int m_data[24];
+    int m_4[8];
+
+protected:
+    CInterfaceVersion m_version;
+
+private:
+    char m_42[58];
+};
+
+class CGNavAppProxyMessage : public CHBProxyMessage {
+public:
+    const CGNavAppFields &data() const { return m_data; }
+
+private:
+    CGNavAppFields m_data;
 };
 
 class CGNavAppProxy : public CGNavProxyBase {
 public:
     CGNavAppProxy(void *context, int id);
     virtual ~CGNavAppProxy();
+    void handleMessage(const CGNavAppProxyMessage &message);
 
 private:
     static CGNavProxyRegistry *registry() __asm__("FUN_081772c8");

@@ -22,6 +22,8 @@ extern const char s_town[] __asm__("s_093fa6c0");
 extern const char s_street[] __asm__("s_093fa6c8");
 extern const char s_junction[] __asm__("s_093fa6d4");
 extern const char s_housenumber[] __asm__("s_093fa6e0");
+extern const char s_retrieve_value_list_for_ambiguous_multi_criteria[] __asm__("s_093fa714");
+extern const char s_requestValueList_ld[] __asm__("s_093fa75c");
 extern const char s_format__[] __asm__("s_093fa774");
 extern const char s_Entering_requestExpandStreetName[] __asm__("s_093fa778");
 extern const char s_Could_not_expand_street_name_value_list_already[] __asm__("s_093fa79c");
@@ -839,4 +841,37 @@ void CGNavAppLISM::createSpellerLD(const int &criterion, const CHBString &input,
                 location.append(location.size() - 1, houseNumber.entry(i));
         }
     }
+}
+
+void CGNavAppLISM::requestValues(const CHBString &text, int direction, int count)
+{
+    CHBTrace trace(&s_trace);
+    CNavLocation location;
+    int criterion = m_state.m_criterion;
+    m_isValueListPending = 1;
+    if (m_state.m_isSpellerActive) {
+        if (m_state.m_isMultiCriteria && m_state.m_isAmbiguous && m_state.m_hasValueList) {
+            TRACE_DEBUG((s_retrieve_value_list_for_ambiguous_multi_criteria, m_state.m_criterion1));
+            location = m_state.m_multiCriteriaLD1;
+            criterion = m_state.m_criterion1;
+            if (!text.isEmpty())
+                lastEntry(location).setName(text);
+        } else {
+            location = m_state.m_spellerLD;
+            if (!text.isEmpty())
+                lastEntry(location).setName(text);
+        }
+    } else {
+        location = m_state.m_currentLD;
+    }
+    TRACE_DEBUG((s_requestValueList_ld, location.toString().c_str()));
+    if (m_isListNarrowed) {
+        if (criterion != LD_HOUSE_NUMBER) {
+            if (!m_state.m_input.isEmpty())
+                location.set(LD_SPELLER_INPUT, m_state.m_input);
+        }
+    }
+    int size = count;
+    m_app->navDevCtrl()->requestLI_GetValueList(this, location, direction, 0, m_state.m_criterion == LD_COUNTRY_SET || m_state.m_criterion == LD_COUNTRY, 0, s_format__, count ? size : 20);
+    m_valueListRequestCount++;
 }

@@ -86,6 +86,12 @@ struct CGnTraceAssert {
 
 #define GN_DEBUG() CGnTraceNull()
 
+#define GN_DISABLED_TRACE(context) \
+    do { \
+        if (false) \
+            static_cast<void>(CGnTraceMessage(context)); \
+    } while (0)
+
 #define GN_TRACE(context, level, arguments) \
     do { \
         if (isTraceEnabled(level)) \

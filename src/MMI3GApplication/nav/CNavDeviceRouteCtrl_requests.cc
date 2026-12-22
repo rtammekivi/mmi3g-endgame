@@ -106,3 +106,26 @@ void CNavDeviceRouteCtrl::requestRI_GetRouteSections(const CMostHandle &handle)
     }
     m_proxy->routeSections(handle, routeId, sections);
 }
+
+static inline unsigned char toByte(int value)
+{
+    return value;
+}
+
+static inline unsigned short toWord(int value)
+{
+    return value;
+}
+
+void CNavDeviceRouteCtrl::requestRouteSegments(const CMostHandle &handle)
+{
+    int routeHandle = 0;
+    int count = 0;
+    int mode = 0;
+    CChannelList channels;
+    CNavSegmentList from;
+    int last = 0;
+    CNavSegmentList to;
+    if (m_device.requestRouteSegments(handle, routeHandle, count, mode, channels, from, last, to))
+        m_proxy->routeSegments(handle, toWord(routeHandle), toWord(count), toByte(mode), channels, from, toByte(last), to);
+}

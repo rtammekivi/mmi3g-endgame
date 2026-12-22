@@ -33,7 +33,7 @@ extern const char sMapPresCtrlNavProcessEventNavPresEventUnhandled[] __asm__("s_
 
 int MapPresCtrl_Nav::hasDestinations() const
 {
-    if (m_route->isCalculating() || m_destinationCount <= 0)
+    if (m_route->isCalculating() || m_flags.count() <= 0)
         return 0;
     return 1;
 }

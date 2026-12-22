@@ -52,6 +52,7 @@ public:
     CHBString &append(const char *text) __asm__("FUN_08078aec");
     void truncate(int length) __asm__("FUN_080787e0");
     CHBString left(int length) const __asm__("FUN_080793a8");
+    CHBString &insert(CHBStringIterator &position, const CHBString &text) __asm__("FUN_0807893c");
 
 private:
     SHBStringRep *m_rep;

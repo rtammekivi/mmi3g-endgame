@@ -52,11 +52,9 @@ template <class T> CHBList<T>::CHBList() : m_count(0), m_capacity(0), m_data(0)
 }
 #endif
 
-template <class T> CHBList<T>::CHBList(int capacity)
+template <class T>
+CHBList<T>::CHBList(int capacity) : m_data((hbListInit(this, capacity), new T[m_capacity])), m_default()
 {
-    hbListInit(this, capacity);
-    m_data = new T[m_capacity];
-    m_default = T();
 }
 
 template <class T> T &CHBList<T>::operator[](int i)
@@ -171,9 +169,11 @@ template <class T> void CHBList<T>::remove(int first, int last)
 {
     if (!hbListCheckRemove(this, first, last, 779))
         return;
-    for (int i = last + 1, j = first; i < m_count; j++, i++)
-        m_data[j] = m_data[i];
-    m_count += first - last - 1;
+    int i = last + 1;
+    int j = first;
+    while (i < m_count)
+        m_data[j++] = m_data[i++];
+    m_count = count() - (last - first + 1);
 }
 
 #endif

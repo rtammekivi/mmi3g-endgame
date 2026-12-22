@@ -381,6 +381,7 @@ public:
 class CDriveControl {
 public:
     const int &status() const { return m_status; }
+    void requestTemperature() __asm__("FUN_0844a32c");
 
     int m_0[27];
     int m_status;
@@ -393,7 +394,7 @@ public:
     virtual ~CEngineeringAccessMme();
     virtual void requestReadInt(const long long &key) __asm__("FUN_0892e5a0");
     virtual void requestWriteString(const long long &key, const CHBString &text) __asm__("FUN_0892e72c");
-
+    virtual void requestReadString(const long long &key) __asm__("FUN_0892e87c");
     virtual void requestReadBuffer(const long long &key) __asm__("FUN_0892f1a4");
     CHBString driveTypeText(const int &type) __asm__("FUN_0892e6ac");
     void processDriveControl(const SEngineeringEvent &event) __asm__("FUN_0892f084");

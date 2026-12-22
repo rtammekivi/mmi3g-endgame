@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN25CGNavRouteMemoryContainerC1Ev=0x08158788 _ZN25CGNavRouteMemoryContainerC1ERKS_=0x08158928 _ZN25CGNavRouteMemoryContainerD1Ev=0x08153c24 _ZN13CNavSegmentIdC1Ev=0x083397bc _ZN13CNavSegmentIdC1Ei=0x083397f2 _ZN13CNavSegmentIdC1ERKS_=0x083397d6 _ZN22CGNavRouteMemoryVectorC1Ev=0x08153ee0 _ZN22CGNavRouteMemoryVectorD1Ev=0x08153f00 _ZN20CGNavRouteMemoryKeysC1Ev=0x08073e7c _ZN20CGNavRouteMemoryKeysD1Ev=0x0804d504 _ZN19CGNavMetaDataVectorC1Ev=0x08151ac0 _ZN19CGNavMetaDataVectorD1Ev=0x08152e78 _ZN18CGNavMetaDataEntryC1Ev=0x08151aa8 _ZN19CGNavMetaDataStreamC1Ev=0x0807dd08 _ZN19CGNavMetaDataStreamC1ERKS_=0x0807d454 _ZN19CGNavMetaDataStreamD1Ev=0x0807d524 _ZN20CGNavRouteDataVectorC1Ev=0x08156f44 _ZN20CGNavRouteDataVectorD1Ev=0x08153bc4 _ZN14CGNavRouteDataC1Ev=0x08156ef4 _ZN14CGNavRouteDataD1Ev=0x08153b84 _ZN20CGNavRouteInfoVectorC1Ev=0x08153248 _ZN20CGNavRouteInfoVectorD1Ev=0x08153268 _ZN25CGNavTrailSegmentIdVectorC1Ev=0x08151a48 _ZN25CGNavTrailSegmentIdVectorD1Ev=0x08152e50 _ZN18CNavTrailSegmentIdC1ERKS_=0x081b034c _ZN18CNavTrailSegmentIdD1Ev=0x081b0388 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZZN20CGNavRouteMemoryImpl15convertPositionERK10CNavGeoPosE5point=0x09a6dba0 _ZGVZN20CGNavRouteMemoryImpl15convertPositionERK10CNavGeoPosE5point=0x09a6db84 atexit=0x0804bfac __tcf_0=0x08152230 _ZN17CNavLocationEntryC1Ev=0x08340884 _ZN17CNavLocationEntryD1Ev=0x08340920 _ZN12CNavLocationC1Ev=0x08343ed8 _ZN12CNavLocationD1Ev=0x080ff20c _ZN19CNavLocationDetailsC1Ev=0x08345418 _ZN19CNavLocationDetailsD1Ev=0x08112304 _ZN14CNavRoutePointC1Ev=0x0833f6c0 _ZN14CNavRoutePointD1Ev=0x0833f620 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN25CGNavRouteMemoryContainerC1Ev=0x08158788 _ZN25CGNavRouteMemoryContainerC1ERKS_=0x08158928 _ZN25CGNavRouteMemoryContainerD1Ev=0x08153c24 _ZN13CNavSegmentIdC1Ev=0x083397bc _ZN13CNavSegmentIdC1Ei=0x083397f2 _ZN13CNavSegmentIdC1ERKS_=0x083397d6 _ZN22CGNavRouteMemoryVectorC1Ev=0x08153ee0 _ZN22CGNavRouteMemoryVectorD1Ev=0x08153f00 _ZN20CGNavRouteMemoryKeysC1Ev=0x08073e7c _ZN20CGNavRouteMemoryKeysD1Ev=0x0804d504 _ZN19CGNavMetaDataVectorC1Ev=0x08151ac0 _ZN19CGNavMetaDataVectorD1Ev=0x08152e78 _ZN18CGNavMetaDataEntryC1Ev=0x08151aa8 _ZN19CGNavMetaDataStreamC1Ev=0x0807dd08 _ZN19CGNavMetaDataStreamC1ERKS_=0x0807d454 _ZN19CGNavMetaDataStreamD1Ev=0x0807d524 _ZN20CGNavRouteDataVectorC1Ev=0x08156f44 _ZN20CGNavRouteDataVectorD1Ev=0x08153bc4 _ZN14CGNavRouteDataC1Ev=0x08156ef4 _ZN14CGNavRouteDataD1Ev=0x08153b84 _ZN20CGNavRouteInfoVectorC1Ev=0x08153248 _ZN20CGNavRouteInfoVectorD1Ev=0x08153268 _ZN25CGNavTrailSegmentIdVectorC1Ev=0x08151a48 _ZN25CGNavTrailSegmentIdVectorD1Ev=0x08152e50 _ZN18CNavTrailSegmentIdC1ERKS_=0x081b034c _ZN18CNavTrailSegmentIdD1Ev=0x081b0388 */
 #include "CGNavRouteMemoryImpl.h"
 
 extern const CHBTraceInfo s_trace __asm__("d_09a6db70");
@@ -546,4 +546,20 @@ void CGNavRouteMemoryImpl::processTrailResult()
         TRACE_DEBUG((s_default));
         break;
     }
+}
+
+const CNavLocationDetails &CGNavRouteMemoryImpl::convertPosition(const CNavGeoPos &position)
+{
+    CHBTrace trace(&s_trace);
+    CNavLocationEntry entry;
+    entry.setPosition(position);
+    entry.setSubtype(18);
+    entry.setCriterion(NAV_LD_GEO_POS);
+    CNavLocation location;
+    location.set(entry);
+    CNavLocationDetails details;
+    details.setLocation(location);
+    static CNavRoutePoint point;
+    point.m_details = details;
+    return point.m_details;
 }
