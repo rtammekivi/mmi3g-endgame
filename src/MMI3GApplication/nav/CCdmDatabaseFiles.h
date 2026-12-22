@@ -8,17 +8,25 @@ public:
     enum { MAX_FILES = 32 };
 
     enum EKind {
-        KIND_DATABASE,
+        KIND_NONE,
         KIND_SINGLE,
+        KIND_MULTIPLE,
         KIND_IMAGE
+    };
+
+    enum {
+        REGION_SIZE = 4,
+        REGION_OFFSET = 8,
+        NAME_SIZE = 300
     };
 
     struct SFile {
         int m_file;
-        int m_checkTime;
+        int m_changeTime;
         long long m_size;
-        char m_region[4];
-        char m_name[304];
+        char m_region[REGION_SIZE];
+        char m_name[NAME_SIZE];
+        int m_failTime;
     };
 
     CCdmDatabaseFiles();
@@ -31,7 +39,7 @@ public:
     int areFilesReadable() __asm__("FUN_08e94574");
     int checkReadability() __asm__("FUN_08e94860");
     int check(int index) __asm__("FUN_08e94740");
-    int read(long long offset, int mode, void *buffer, int length, int index) __asm__("FUN_08e948e0");
+    int read(long long offset, int start, void *buffer, int length, int index) __asm__("FUN_08e948e0");
     const char *getIniFile() __asm__("FUN_08e93f58");
     void setIniFile(const char *iniFile) __asm__("FUN_08e93590");
     int getImageType() __asm__("FUN_08e93de0");
@@ -39,8 +47,11 @@ public:
     int getImageContainer() __asm__("FUN_08e93e00");
     const char *getName(long index) __asm__("FUN_08e93658");
     int getSize(long index) __asm__("FUN_08e9368e");
+    int addPath(const char *path) __asm__("FUN_08e93cf4");
+    int setDatabaseName(const char *name) __asm__("FUN_08e94638");
+    int isDiskFailure() __asm__("FUN_08e94628");
     int checkConsistency() __asm__("FUN_08e93f6c");
-    int addDirectoryFiles(const char *directory) __asm__("FUN_08e9417c");
+    void addDirectoryFiles(const char *directory) __asm__("FUN_08e9417c");
     void removeFile(int index) __asm__("FUN_08e94284");
     int fileExists(int file) __asm__("FUN_08e935cc");
     void updateSize(SFile *file) __asm__("FUN_08e93628");
@@ -50,7 +61,7 @@ public:
 
     int m_isReset;
     SCdmMutex m_mutex;
-    int m_c;
+    int m_isDevice;
     int m_count;
     int m_current;
     int m_kind;
