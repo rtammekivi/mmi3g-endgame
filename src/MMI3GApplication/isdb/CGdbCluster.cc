@@ -1,0 +1,96 @@
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
+/* asmtree-syms: __sdivsi3_i4=0x08048e3c _ZN18CHeapObjectPointerC2ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC1ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC2ER22CHeapObjectBasePointer=0x08cc48b4 _ZN18CHeapObjectPointerC2ER22CHeapObjectBasePointerP17CHeapObjectLoaderP13CHeapJobQueuei=0x08cc48cc _ZN18CHeapObjectPointerD2Ev=0x08cc48ec sprintf=0x0804bf58 */
+#include "CGdbCluster.h"
+#include "CGdb.h"
+#include "CGnTrace.h"
+
+extern "C" int sprintf(char *text, const char *format, ...);
+
+extern const CGnTraceContext traceKachel_zu_index __asm__("d_0981ee3c");
+extern const char s_xAC[] __asm__("s_0981ec90");
+extern const char s_empty[] __asm__("s_0981ec98");
+extern const char s_text[] __asm__("s_0981ec9c");
+extern const char s_cluindex0CluindexMAnzKacheln[] __asm__("s_0981ed08");
+extern const char s_invalidClusterIndex[] __asm__("s_0981ed34");
+
+void CGdbCluster::getDescription(char *description)
+{
+    const char *prefix = m_type == 8 ? s_xAC : s_empty;
+    sprintf(description, s_text, prefix, m_level, m_x, m_y);
+}
+
+void CGdbCluster::move(CHeapObject *target)
+{
+    CGdbCluster *cluster = (CGdbCluster *)target;
+    if (target) {
+        for (int tile = 0; tile < m_tileAmount; tile++) {
+            CHeapObject *object = m_tiles[tile].m_tile.m_object;
+            if (object)
+                object->setSelfReference(&cluster->m_tiles[tile].m_tile);
+        }
+        int distance = (char *)target - (char *)this;
+        if (m_68)
+            m_68 += distance;
+        if (m_72)
+            m_72 += distance;
+        if (m_88)
+            m_88 += distance;
+        if (m_tiles)
+            m_tiles = (CGdbTileEntry *)(cluster + 1);
+    } else {
+        for (int tile = 0; tile < m_tileAmount; tile++)
+            m_tiles[tile].m_tile.destroy();
+    }
+    CHeapObject::move(target);
+}
+
+CGdbTilePointer CGdbCluster::getTile(int index, CGdb *gdb, CGdbLevel *level, int loadAndWait, int *isAvailable)
+{
+    if (isAvailable)
+        *isAvailable = 1;
+    GN_LIGHT_ASSERT(index >= 0 && index < m_tileAmount, &traceKachel_zu_index, GnError, 692, s_cluindex0CluindexMAnzKacheln, (s_invalidClusterIndex));
+    if (!(index >= 0 && index < m_tileAmount))
+        return CGdbTilePointer();
+    CGdbTileEntry &entry = m_tiles[index];
+    if (loadAndWait) {
+        CGdbTileRequest request(index, level);
+        CGdbTilePointer tile(entry.m_tile, this, gdb->m_management, (int)&request);
+        if (isAvailable && !tile.isValid())
+            *isAvailable = 0;
+        return tile;
+    }
+    CGdbTilePointer tile(entry.m_tile);
+    if (isAvailable && !tile.isValid() && m_type != 8 && !gdb->m_loader->isAvailable(entry.m_offset, entry.m_size))
+        *isAvailable = 0;
+    return tile;
+}
+
+CGdbTilePointer CGdbCluster::getTile(int x, int y, CGdb *gdb, CGdbLevel *level, int loadAndWait, int isRelative)
+{
+    if (x < 0 || x >= 1 << level->m_clusterWidthShift)
+        return CGdbTilePointer();
+    if (y < 0 || y >= 1 << level->m_clusterHeightShift)
+        return CGdbTilePointer();
+    int index = findTile(x, y, isRelative);
+    if (index < 0)
+        return CGdbTilePointer();
+    return getTile(index, gdb, level, loadAndWait, 0);
+}
+
+CGdbTilePointer CGdbCluster::getTileAtPosition(int x, int y, CGdb *gdb, CGdbLevel *level, int loadAndWait)
+{
+    return getTile((x - m_left) / level->m_tileWidth, (y - m_bottom) / level->m_tileHeight, gdb, level, loadAndWait,
+                   0);
+}
+
+void CGdbCluster::freeAll()
+{
+    for (int index = 0; index < m_tileAmount; index++) {
+        CGdbTilePointer tile(m_tiles[index].m_tile);
+        if (tile.isValid()) {
+            tile->freeAll();
+            tile = CGdbTilePointer();
+            m_tiles[index].m_tile.reset();
+        }
+    }
+}

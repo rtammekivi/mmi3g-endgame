@@ -17,7 +17,7 @@ public:
 };
 
 CHeapJobBase *createLoadJob(CGdbLoader *loader, unsigned long long offset, int size, void *data) __asm__("FUN_08cc4630");
-bool readFromSingleFile(CHeapJobQueue *queue, CGdbLoader *loader, unsigned long long offset, int size, char *data)
+bool readFromSingleFile(CGdbLoader *loader, CHeapJobQueue *queue, unsigned long long offset, int size, char *data)
     __asm__("FUN_08cc468c");
 
 #endif

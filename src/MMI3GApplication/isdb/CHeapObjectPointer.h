@@ -21,7 +21,6 @@ public:
     int isNull() const { return m_object == 0; }
     int isValid() const { return m_object != 0; }
 
-protected:
     CHeapObject *m_object;
 };
 
