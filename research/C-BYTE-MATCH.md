@@ -7847,3 +7847,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   (`CSmsGenOAIfFSM`). Statement order then hardly matters.
 - **A member far from the object start loaded indexed** (`mov.w .L,r10; mov.l @(r0,r10),r1` where ours adds a base and
   uses a displacement): the member is read through an inline accessor that returns a reference (`CSmsJob *&job()`).
+- **Two addresses hoisted above an `if` in the other order** (`mov r9,r10; mov r8,r11 ... add #48,r10; add #28,r11`,
+  ours with the pairs swapped): gcse hoists in the order the expressions first occur, and a call computes its last
+  argument first. An object reached through an inline accessor is evaluated before the arguments:
+  `objects().append(send->object())` for `m_objects.append(...)`. Declaration order of locals does not change it.

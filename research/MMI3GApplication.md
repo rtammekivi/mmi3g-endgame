@@ -2931,8 +2931,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   load instead). Ruled out: every order of the five assignments and every split between initialisers and body, `m_8`
   set by an inline base constructor, an inline setter for the others, a member pair with its own constructor,
   `int`/pointer types for all five (with and without strict aliasing), 50 single flags.
-- Parked: `0896c8d4` (add a send job to a batch): the object list address (`r10`) is computed before the send job's object
-  (`r11`) in the original. Ruled out: references and pointers for either, a local for either mode, swapped comparisons.
 - Untried: `0896440c` (presentation controller constructor).
 - Untried: `0895d528`, `0895de3c`
   (SMS-for-Bluetooth client base and proxy). Skipped: `0895e0a4`,

@@ -106,6 +106,7 @@ class CSmsBatchSendJob : public CSmsBatchJob {
 public:
     CSmsBatchSendJob(int request, CSmsDeviceListener *listener, const CSmsJobList &jobs);
     virtual void addJob(CSmsJob *job) __asm__("FUN_0896c8d4");
+    CSmsObjectList &objects() { return m_objects; }
 
 private:
     int m_mode;
