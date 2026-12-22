@@ -113,15 +113,41 @@ public:
     virtual void mediaBaseObserverSlot2();
 };
 
+class CMediaStore {
+public:
+    void addListener(unsigned event, CMediaBaseClient *listener) __asm__("FUN_08465b40");
+
+    char m_0[0xb4];
+    int eventState;
+    char m_184[0xcc - 0xb8];
+    int mediaState;
+    char m_208[0xe8 - 0xd0];
+    unsigned event;
+    unsigned long long mediaID;
+};
+
+class CPresCtrlTimer {
+public:
+    void start(int interval, int count) __asm__("FUN_08094afc");
+    void stop() __asm__("FUN_08094a38");
+
+private:
+    char m_0[16];
+};
+
 class CPMMEMediaBase : public CPMMEMediaBaseCtrl, public CMediaBaseClient, public CMediaBaseObserver {
 public:
     virtual ~CPMMEMediaBase();
     void onTimer(const STimerEvent &event) __asm__("FUN_0879d344");
+    void onMediaStoreEvent(const struct SMediaStoreEvent &event) __asm__("FUN_0879d42c");
 
 protected:
-    char m_36[60 - 36];
+    char m_36[56 - 36];
+    CMediaStore *m_mediaStore;
     CPMMEMediaBaseModel *m_mediaModel;
-    char m_64[120 - 64];
+    char m_64[84 - 64];
+    CPresCtrlTimer m_startupTimer;
+    char m_100[120 - 100];
 };
 
 class CPersistenceClientBase {
@@ -179,6 +205,7 @@ public:
 class CSPHPersistenceClientBase : public CPersistenceClientBase, public CPersistenceObserver {
 public:
     virtual ~CSPHPersistenceClientBase();
+    void request(unsigned id, int start) __asm__("FUN_08718b30");
 
 private:
     char m_20[8];
