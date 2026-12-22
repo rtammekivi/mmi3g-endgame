@@ -3001,3 +3001,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     temporaries, ours at 20). Ruled out: named creators, inner blocks, `do { } while (0)`, named strings.
   - `0863e870` (`fillTodoFilesForResume`): `r10`/`r11` swapped between `parent` and `&m_source`. Ruled out: a reference or
     pointer to `m_source`, declaration orders, inline accessors, `do { } while (0)` traces.
+  - `08641dd0` (`CASWDLFileCopyManager`, stops three threads: `m_stopping = 1; hbSleep(1000);`, `hbCancelThread(id); id =
+    0x7fff;` for each, `m_stopping = 0;` and a tail call to `0861cad0`): the firmware stores the last id after `m_stopping`,
+    just before the epilogue. Written in that order, `r9`/`r10` (constant and callee) swap. Ruled out: member and inline
+    `cancel`, a loop, references, a shared constant.

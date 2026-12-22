@@ -4101,3 +4101,6 @@ split src/MMI3GApplication/swdl/CASWDLFileCopyThread_finishModule.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyThread_execute.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyThread_ctor.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyThread_dtor.cc
+split src/MMI3GApplication/swdl/CASWDLFileCopyInfo.cc
+split src/MMI3GApplication/swdl/CASWDLFileCopyInfo_ctor.cc
+split src/MMI3GApplication/swdl/CASWDLFileCopyManager.cc

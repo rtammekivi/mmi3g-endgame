@@ -16,6 +16,8 @@ public:
     CSwdlString &operator+=(const CSwdlString &s) __asm__("FUN_08609df0");
     CSwdlString &operator+=(int value) __asm__("FUN_086e3d10");
     CSwdlString &operator+=(unsigned value) __asm__("FUN_086e3a00");
+    CSwdlString &operator<<(const CSwdlString &s) __asm__("FUN_08609df0");
+    CSwdlString &operator<<(int value) __asm__("FUN_086e3d10");
     bool operator==(const char *s) const __asm__("FUN_08609d2c");
     bool operator==(const CSwdlString &s) const __asm__("FUN_08609cf4");
     CSwdlString substr(int from, int to) const __asm__("FUN_08609bb0");
@@ -31,6 +33,7 @@ public:
     int startsWith(const CSwdlString &s, int from = 0) const __asm__("FUN_086e35b0");
     int endsWith(const CSwdlString &s) const __asm__("FUN_086e3630");
     int indexOf(const CSwdlString &s, int from = 0) const __asm__("FUN_086e37c4");
+    int compare(const CSwdlString &s, int ignoreCase) const __asm__("FUN_086e36d8");
     int length() const __asm__("FUN_08609b70");
     int isEmpty() const __asm__("FUN_08609c70");
     const char *c_str() const __asm__("FUN_08609c86");

@@ -53,6 +53,6 @@ CASWDLFileCopyInfo &CASWDLFileCopyInfo::operator=(const CASWDLFileCopyInfo &othe
     m_1ac = other.m_1ac;
     m_1b0 = other.m_1b0;
     m_1b4 = other.m_1b4;
-    m_1b8 = other.m_1b8;
+    m_target = other.m_target;
     return *this;
 }

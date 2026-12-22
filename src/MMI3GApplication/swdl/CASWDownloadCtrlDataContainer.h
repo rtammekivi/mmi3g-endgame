@@ -47,6 +47,9 @@ public:
 class CSwdlMetaInfo {
 public:
     int isSet(const CSwdlString &key) const __asm__("FUN_086e19e4");
+    CSwdlString sectionName(const CSwdlString &section) const __asm__("FUN_086dfaa8");
+    int find(const CSwdlString &section) const __asm__("FUN_086dfdd0");
+    int hasDigitalRight(const CSwdlString &right) const __asm__("FUN_086e0168");
     CSwdlString value(const CSwdlString &section, const CSwdlString &key) const __asm__("FUN_086e149c");
 };
 
@@ -62,6 +65,8 @@ public:
     CASWDLFileCopyInfoContainer *fileCopyInfos() const __asm__("FUN_08676dbc");
     int metaInfoCrc() const __asm__("FUN_08676a8c");
     void setError(const CSwdlString &device, int error, const CSwdlString &detail, int extra) __asm__("FUN_08688f70");
+    CSwdlString finalizePath() const __asm__("FUN_0867516c");
+    int isDowngradeAllowed() const __asm__("FUN_0867bf0c");
     CSwdlString mediumPath() const __asm__("FUN_086750d8");
     CSwdlString timeString() const __asm__("FUN_08676ae8");
     const CSwdlDeviceVector &devices() const __asm__("FUN_08676c88");

@@ -18,6 +18,7 @@ public:
     void openDirectory(const CSwdlString &name) __asm__("FUN_086e6fa0");
     bool readDirectory(CSwdlString &name, CSwdlString &type) __asm__("FUN_086e7100");
     int size(const CSwdlString &name) __asm__("FUN_086e7778");
+    long long directorySize(const CSwdlString &name) __asm__("FUN_086e751c");
     bool read(CSwdlString &value) __asm__("FUN_086e79b0");
     bool read(int &value) __asm__("FUN_086e78f6");
     bool read(long long &value) __asm__("FUN_086e7952");

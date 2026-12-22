@@ -10,15 +10,20 @@ template <> CHBString &CHBList<CHBString>::operator[](int i);
 template <> const CHBString &CHBList<CHBString>::operator[](int i) const;
 template <> CHBList<CHBString>::CHBList();
 template <> CHBList<CHBString>::~CHBList();
+template <> CHBList<int>::CHBList();
 template <> CHBList<int> &CHBList<int>::operator=(const CHBList<int> &other);
 template <> CHBList<int>::~CHBList();
+template <> CHBList<unsigned char>::CHBList();
 template <> CHBList<unsigned char> &CHBList<unsigned char>::operator=(const CHBList<unsigned char> &other);
 template <> CHBList<unsigned char>::~CHBList();
 
-struct CASWDLFileCopyInfoData {
-    CASWDLFileCopyInfoData();
-    CASWDLFileCopyInfoData(const CASWDLFileCopyInfoData &other);
-    ~CASWDLFileCopyInfoData();
+struct CASWDLFileCopyInfo {
+    CASWDLFileCopyInfo();
+    CASWDLFileCopyInfo(const CASWDLFileCopyInfo &other);
+    ~CASWDLFileCopyInfo();
+    CASWDLFileCopyInfo &operator=(const CASWDLFileCopyInfo &other) __asm__("FUN_0863d29c");
+    CHBString targetPath() const __asm__("FUN_08640a08");
+    bool isFinalizeTarget() const __asm__("FUN_08640b08");
 
     int m_isDirectory;
     CHBString m_device;
@@ -50,7 +55,7 @@ struct CASWDLFileCopyInfoData {
     int m_138;
     int m_13c;
     int m_140;
-    int m_144;
+    unsigned m_144;
     int m_148;
     CHBString m_14c;
     CHBString m_150;
@@ -69,14 +74,7 @@ struct CASWDLFileCopyInfoData {
     int m_1ac;
     int m_1b0;
     int m_1b4;
-    CHBString m_1b8;
-};
-
-struct CASWDLFileCopyInfo : CASWDLFileCopyInfoData {
-    CASWDLFileCopyInfo();
-    CASWDLFileCopyInfo(const CASWDLFileCopyInfo &other);
-    ~CASWDLFileCopyInfo();
-    CASWDLFileCopyInfo &operator=(const CASWDLFileCopyInfo &other) __asm__("FUN_0863d29c");
+    CHBString m_target;
 };
 
 struct CASWDLInstalledModule {
@@ -103,7 +101,9 @@ public:
 class CASWDLFileCopyInfoVector {
 public:
     virtual ~CASWDLFileCopyInfoVector();
+    int count() const __asm__("FUN_0860ebe4");
     CASWDLFileCopyInfo &operator[](int i) __asm__("FUN_0863d768");
+    const CASWDLFileCopyInfo &operator[](int i) const __asm__("FUN_086107b4");
     CASWDLFileCopyInfoVector(const CASWDLFileCopyInfoVector &other);
 
 private:
