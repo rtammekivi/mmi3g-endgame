@@ -8029,3 +8029,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A by-value parameter that the callee changes looks like a non-const reference in the callee. In the caller the temporaries built after the
   vtable load give it away.
 - Constructors and destructors with dozens of interface bases can be generated from the firmware's vtable stores: one template base per index.
+- A test on a value just set (`r = c ? 0 : -5; if (!r)`) is threaded away unless another statement, such as the loop index's `i = 0`,
+  stands between the two.
+- Block-mode locals (arrays, structs, objects with a vtable) take the frame in declaration order, address-taken scalars come after them: an
+  object at the start of the frame that has no visible data probably has a virtual function.

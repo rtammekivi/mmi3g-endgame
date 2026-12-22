@@ -6,8 +6,10 @@ struct TmcTraceChannel;
 extern TmcTraceChannel tmcTraceDebug __asm__("d_09c90930");
 extern TmcTraceChannel tmcTraceInfo __asm__("d_09c90940");
 extern TmcTraceChannel tmcTraceCommand __asm__("d_09c90950");
+extern TmcTraceChannel tmcTraceEvent __asm__("d_09c90960");
 extern TmcTraceChannel tmcTraceWarning __asm__("d_09c90970");
 extern TmcTraceChannel tmcTraceError __asm__("d_09c90980");
+extern TmcTraceChannel tmcTraceRoute __asm__("d_09c90990");
 
 void tmcTrace(TmcTraceChannel *channel, const char *format, ...) __asm__("FUN_08e832b0");
 int tmcTraceEnabled(TmcTraceChannel *channel) __asm__("FUN_08e8319c");
@@ -50,49 +52,6 @@ struct TmcErrorJob : TmcJob {
 struct TmcValueJob : TmcJob {
     int m_value;
     int m_data[68];
-};
-
-struct TmcTextJob : TmcJob {
-    char m_text[256];
-    int m_data[5];
-};
-
-struct TmcLocationJob : TmcJob {
-    int m_remaining;
-    int m_messageId;
-    int m_kind;
-    int m_index;
-    int m_part;
-    char m_text[256];
-};
-
-struct TmcPosition {
-    int m_x;
-    int m_y;
-};
-
-struct TmcPositionJob : TmcJob {
-    int m_messageId;
-    int m_reserved;
-    int m_count;
-    TmcPosition m_positions[33];
-};
-
-struct TmcAffectedLocation {
-    short m_location;
-    short m_flags;
-};
-
-struct TmcAffectedLocations {
-    int m_messageId;
-    int m_reserved;
-    int m_count;
-    TmcAffectedLocation m_entries[32];
-};
-
-struct TmcAffectedLocationsJob : TmcJob {
-    TmcAffectedLocations m_affected;
-    int m_data[34];
 };
 
 enum { TMC_JOB_ERROR = -1 };

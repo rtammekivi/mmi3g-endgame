@@ -3762,3 +3762,15 @@ calls of any other. Parked:
   register swap; `do/while(0)`, chained and struct assignment, `memset` and inline setters for the two stores ruled out).
 - `083c79d6` starts 2 bytes earlier (`083c79d4`: the load of the vtable address belongs to it).
 - `083ad57a` and `083ad596` start 2 bytes earlier (`083ad578`, `083ad594`: the `mov.w #352,r1` belongs to them).
+
+## NavCore TMC decoder and scout (0x08240000-0x0825ffff, `navcore/`)
+
+- Parked: `0825d01c` (sets the traffic jam and other event flags of a message, 14 of 73): the firmware copies the event's address
+  (`mov r5,r1; add #34,r1`) where ours steps it in place, and loads the shift count 25 earlier. Ternary, `bool`, `&&`, getter and
+  reference forms and the event code's type ruled out.
+- Parked: `0825bce8` (`CTmcEventDecoder::sendEvent`, 22 of 183): the firmware reads `text[1]` straight from the frame and early, and keeps the
+  event code in `r10`, ours in `r8`. Two separate tests on the character (inline helpers or `goto`) are needed, `||` and `switch` fold to
+  a range test. A struct with a leading marker character is worse.
+- Parked: `0825deb0` (`CTmcLocationDecoder::getLocation`, 33 of 112) and `0825e360` (`getAffectedLocations`, 2 of 135): both read the
+  message id, a stack argument, from its slot at every use, before the job type constant. `long long`, struct, reference and pointer forms
+  and all store orders ruled out. In `0825e360` the job is filled and sent by inline functions taking a pointer.
