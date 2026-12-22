@@ -186,6 +186,23 @@ public:
     const int &getLI_Result() const { return m_liResult; }
     const int &getLI_Result(int &state) const { state = m_liResultState; return m_liResult; }
 
+    const int &getRG_IsActive(int &state) const { state = *(const int *)m_pad4312; return *(const int *)(m_pad864 + 544); }
+    const CNavRoute &getRG_CurrentRoute(int &state) const { state = *(const int *)(m_pad4312 + 32); return *(const CNavRoute *)m_pad864; }
+    const CNavRoute &getRIC_Route(int &state) const { state = *(const int *)(m_pad4560 + 4); return *(const CNavRoute *)(m_pad864 + 1944); }
+    const CNavRouteOption &getRIC_RouteOptions(int &state) const { state = *(const int *)m_pad4560; return *(const CNavRouteOption *)m_pad3484; }
+    const CNavLocationDetails &getLD_Details(int &state) const { state = *(const int *)(m_pad4692 + 12); return *(const CNavLocationDetails *)(m_pad4744 + 116); }
+    const int &getETC_MetricSystem(int &state) const { state = *(const int *)&m_poiStates; return *(const int *)(m_pad180 + 12); }
+    const CNavNumberedDestinations &getDM_LastDestinations() const { return *(const CNavNumberedDestinations *)(m_pad20 + 92); }
+    void requestRG_Stop() __asm__("FUN_08176c94");
+    void requestRG_SetRouteOptions(const CNavRouteOption &options) __asm__("FUN_08176c04");
+    int requestRI_SetRouteOptions(CSGNavListener *listener, const CNavRouteOption &options) __asm__("FUN_08176ea4");
+    int requestRI_SetDestination(CSGNavListener *listener, CNavLocation *location) __asm__("FUN_08176d2c");
+    int requestRI_StartGuidance(CSGNavListener *listener) __asm__("FUN_08176f0c");
+    void requestAFA_Mute(const int &isAudible) __asm__("FUN_08175670");
+    void requestAFA_Demute(int isAudible) __asm__("FUN_0817563c");
+    int requestDM_LastDestinations_Get(CSGNavListener *listener, int id) __asm__("FUN_08175830");
+    void requestNotification(unsigned id, CSGNavListener *listener) __asm__("FUN_08175598");
+
     const int &getETC_IsOperable(int &state) const { state = m_etcIsOperableState; return m_etcIsOperable; }
     const CNavPosition &getSO_Position(int &state) const { state = m_soPositionState; return m_soPosition; }
     const CNavLocationDetails &getSO_VicinityDescription(int &state) const { state = m_soVicinityDescriptionState; return m_soVicinityDescription; }

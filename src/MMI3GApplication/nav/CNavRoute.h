@@ -105,6 +105,7 @@ public:
     int isShort() const __asm__("FUN_0833df34");
     int isEconomic() const __asm__("FUN_0833df84");
     int isDynamic() const __asm__("FUN_0833dfd4");
+    void setCriterion(int criterion) __asm__("FUN_0833d0d8");
     void setFast(int isOn) __asm__("FUN_0833deb4");
     void setShort(int isOn) __asm__("FUN_0833df00");
     void setEconomic(int isOn) __asm__("FUN_0833df4c");
