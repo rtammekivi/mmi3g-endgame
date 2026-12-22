@@ -108,6 +108,8 @@ public:
 class CDTCPSourceFblock {
 public:
     unsigned short key() const { return (m_fblockId << 8) | m_instanceId; }
+    unsigned char fblockId() const { return m_fblockId; }
+    unsigned char instanceId() const { return m_instanceId; }
 
     char m_0[4];
     unsigned char m_fblockId;
@@ -120,7 +122,7 @@ public:
 
 class CDTCPSinkByte {
 public:
-    unsigned char get() __asm__("FUN_0809d03c");
+    int get() __asm__("FUN_0809d03c");
 
 private:
     int m_0[6];
@@ -144,6 +146,8 @@ public:
     int request(int opType) __asm__("FUN_08c65774");
     int errorCode() __asm__("FUN_080b40c0");
     CDTCPBuffer errorInfo() __asm__("FUN_08409f90");
+    unsigned char fblockId() { return m_fblockId.get(); }
+    unsigned char instanceId() { return m_instanceId.get(); }
 
     char m_0[480];
     CDTCPSinkRaw m_packet;
