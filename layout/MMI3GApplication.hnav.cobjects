@@ -4216,7 +4216,6 @@ split src/MMI3GApplication/nav/CManeuverSymbol.cc
 split src/MMI3GApplication/nav/CGrmRouteCalculateSingleAlternative.cc
 split src/MMI3GApplication/nav/CWayInfoStart.cc
 split src/MMI3GApplication/nav/CRouteListCalculator_lowLevel.cc
-split src/MMI3GApplication/nav/src/MMI3GApplication/nav/CRouteListCalculator_lowLevel.cc
 split src/MMI3GApplication/nav/CMRDCalcWay_iterate.cc
 split src/MMI3GApplication/nav/getWayName.cc
 split src/MMI3GApplication/nav/CManeuverRefresh.cc
