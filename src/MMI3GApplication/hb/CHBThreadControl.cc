@@ -1,10 +1,11 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBEventD1Ev=0x08084844 _ZN8CHBMutexC1Ev=0x08081b74 _ZN8CHBMutexD1Ev=0x08081b8c _ZN17CHBThreadIdentityC1ERK17CHBThreadSettingst=0x08082fe4 _ZN15CHBCleanupStackD1Ev=0x08084b78 _ZN23CHBThreadWatchdogClientD1Ev=0x08095c40 _ZN7CHBWDogD1Ev=0x080963f0 _ZN9CHBThreadD1Ev=0x08083328 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBThreadManagerC1EP9CHBThreadPKciiP10CHBChanneliiP16CHBThreadFactory=0x080960f8 _ZN16CHBThreadManagerD1Ev=0x0809613c _ZN18CHBThreadLocalBaseC2Ev=0x08083068 _ZTV18CHBThreadLocalBase=0x093d632c _ZdlPv=0x0807e414 memset=0x0804b7cc strncpy=0x0804b1ac abort=0x0804a294 */
+/* asmtree-syms: _ZN8CHBEventD1Ev=0x08084844 _ZN8CHBMutexC1Ev=0x08081b74 _ZN8CHBMutexD1Ev=0x08081b8c _ZN17CHBThreadIdentityC1ERK17CHBThreadSettingst=0x08082fe4 _ZN15CHBCleanupStackD1Ev=0x08084b78 _ZN23CHBThreadWatchdogClientD1Ev=0x08095c40 _ZN7CHBWDogD1Ev=0x080963f0 _ZN9CHBThreadD1Ev=0x08083328 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBThreadManagerC1EP9CHBThreadPKciiP10CHBChanneliiP16CHBThreadFactory=0x080960f8 _ZN16CHBThreadManagerD1Ev=0x0809613c _ZN18CHBThreadLocalBaseC2Ev=0x08083068 _ZTV18CHBThreadLocalBase=0x093d632c _ZdlPv=0x0807e414 memset=0x0804b7cc strncpy=0x0804b1ac abort=0x0804a294 _ZN8CHBEventC1Eii=0x08084800 _ZN15CHBCleanupStackC1Ev=0x08084ad8 _ZN23CHBThreadWatchdogClientC1EP9CHBThreadi=0x08095c0c _ZN7CHBWDogC1EP10CHBChanneliP23CHBThreadWatchdogClientij=0x08096354 _ZN9CHBThreadC1EPKcRK17CHBThreadSettingsiP10CHBChannelRKiijit=0x080831cc memcpy=0x08049910 */
 #include "CHBThread.h"
 #include "CHBTrace.h"
 #include "CHBThreadInfoVector.h"
 
 extern "C" {
+void *memcpy(void *to, const void *from, unsigned size);
 void *memset(void *data, int value, unsigned size);
 char *strncpy(char *to, const char *from, unsigned size);
 void abort() __attribute__((noreturn));
@@ -15,6 +16,7 @@ void hbDetachThread(int thread) __asm__("FUN_08081150");
 void hbLog(int channel, int level, const char *format, ...) __asm__("FUN_08082e60");
 void hbLogError(int channel, int level, int error, const char *text) __asm__("FUN_0807fb38");
 
+extern const char *const s_threadTag __asm__("d_09a3185c");
 extern const CHBTraceInfo runThreadTrace __asm__("d_09a6b5d8");
 extern const char threadFile[] __asm__("s_093d639c");
 extern const char messageTerminating[] __asm__("s_093d6384");
@@ -53,6 +55,21 @@ CHBThreadLocalBase::CHBThreadLocalBase() : m_previous(0), m_next(0), m_key(-1)
             g_lastThreadLocal->m_next = this;
         g_lastThreadLocal = this;
     }
+}
+
+CHBThread::CHBThread(const char *name, const CHBThreadSettings &settings, int pulse, CHBChannel *const channel, const int &action,
+                     int watched, unsigned percent, int processId, unsigned short id)
+    : m_next(0), m_exit(0, 0), m_started(0), m_tid(0), m_processId(hbGetPid()), m_nodeId(processId),
+      m_creatorId(INVALID_THREAD_ID), m_finished(0), m_pulse(pulse), m_channel(channel), m_runnable(0),
+      m_identity(settings, id), m_id(id), m_settings(settings), m_watchdogClient(this, action),
+      m_watchdog(channel, pulse, &m_watchdogClient, watched ? settings.m_watchdogTime : 0, percent), m_hasPriority(0)
+{
+    memcpy(m_tag, s_threadTag, sizeof m_tag);
+    memset(m_name, 0, sizeof m_name);
+    strncpy(m_name, name, sizeof m_name - 1);
+    CHBThread *creator = hbCurrentThread();
+    if (creator != 0)
+        m_creatorId = creator->m_id;
 }
 
 CHBThread::~CHBThread()

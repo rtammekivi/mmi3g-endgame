@@ -3805,10 +3805,6 @@ calls of any other. Parked:
 - `08093098` (`CHBProxyBase::setAttributeState`): the original keeps the response index times 4 in `r8` and the `m_responses` pointer in `r0`
   (`mov.l @(r0,r8)`), ours has them in `r0` and `r3`. Indexing forms, `index *= 4` on a byte pointer and helpers give the same code;
   `const int id` brings it from 32 to 18 differing lines.
-- Parked `080831cc` (`CHBThread` constructor, class in `hb/CHBThread.h`): with every member in the initializer list only the frame
-  differs. The firmware copies the stack parameter `channel` to its own slot before the first call and keeps `&m_creatorId` in a
-  second one (12-byte frame), ours reads `channel` from its incoming slot (8 bytes). A pulse/channel member class, reference parameters
-  and casts of the parameter do not change it. `const int channel` makes that copy in other functions and is still to be tried here.
 - Parked `08080380` (`CHBSemaphore::create`): the firmware tests `created` again after the successful `pthread_cond_init`, ours threads
   the jump. An inline helper that returns the flag keeps the test, but then the flag gets r9 instead of r11.
 - Parked `08080908` (signal mask change with the previous mask as a list): one `tst` of the `ok` flag after the `sigismember` switch is
