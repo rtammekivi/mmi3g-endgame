@@ -1,11 +1,24 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: _ZN12CGtmTourFileC1EP11CGtmManager=0x08230fa0 _ZN14CGtmFileReaderC1EPKc=0x08232d52 memset=0x0804b7cc strncpy=0x0804b1ac */
+/* asmtree-syms: _ZN12CGtmTourFileC1EP11CGtmManager=0x08230fa0 _ZN14CGtmFileReaderC1EPKc=0x08232d52 memcpy=0x08049910 memset=0x0804b7cc strncpy=0x0804b1ac */
+#include "CNavTrace.h"
 #include "CGtmFileReader.h"
 
 extern "C" char *strncpy(char *to, const char *from, unsigned int size);
 extern "C" void *memset(void *data, int value, unsigned int size);
 
 class CGtmChunk;
+
+struct CGtmTourHeader {
+    int m_type;
+    CGtmChunk *m_entry;
+    int m_values[2];
+    unsigned int m_size;
+    int m_end;
+};
+
+extern const char s_readStarted[] __asm__("s_09424e28");
+extern const char s_readFinished[] __asm__("s_09424e54");
+extern "C" void *memcpy(void *to, const void *from, unsigned int size);
 
 class CGtmManager {
 public:
@@ -20,6 +33,7 @@ class CGtmTourFile {
 public:
     CGtmTourFile(CGtmManager *manager);
     bool find() __asm__("FUN_08231018");
+    bool deserialize() __asm__("FUN_0823120c");
     bool isCurrent() __asm__("FUN_08231130");
     void close() __asm__("FUN_0822fbc8");
     void open(CGtmChunk *entry, int mode) __asm__("FUN_08231170");
@@ -30,7 +44,7 @@ private:
     CGtmChunk *m_entry;
     int m_values[3];
     int m_type;
-    char m_header[24];
+    CGtmTourHeader m_header;
     char m_path[1024];
     char m_name[1024];
 };
@@ -43,7 +57,7 @@ CGtmTourFile::CGtmTourFile(CGtmManager *manager)
     m_values[0] = 0;
     m_values[1] = 0;
     m_values[2] = 0;
-    memset(m_header, 0, sizeof(m_header));
+    memset(&m_header, 0, sizeof(m_header));
     m_name[0] = 0;
     m_path[0] = 0;
 }
@@ -95,4 +109,34 @@ void CGtmTourFile::open(CGtmChunk *entry, int mode)
         m_reader = *m_manager->getReader();
         strncpy(m_path, m_manager->getReader()->getPath(), sizeof(m_path));
     }
+}
+
+bool CGtmTourFile::deserialize()
+{
+    char path[2048];
+    int isRead = false;
+    m_reader.getFullPath(path, sizeof(path));
+    navTrace(guidedTourTrace, s_readStarted, m_entry);
+    if (m_reader.isOpen() || m_reader.open()) {
+        const void *data = m_reader.read(0, sizeof(m_header));
+        if (data) {
+            memcpy(&m_header, data, sizeof(m_header));
+            unsigned int size = m_header.m_size - sizeof(m_header);
+            if (size <= sizeof(m_name) - 1) {
+                data = m_reader.read(28, size);
+                if (data) {
+                    memcpy(m_name, data, size);
+                    m_values[0] = m_header.m_size;
+                    m_values[2] = m_header.m_end;
+                    m_values[1] = m_header.m_end;
+                    m_type = isRead;
+                    m_header.m_entry = m_entry;
+                    isRead = true;
+                }
+            }
+        }
+    }
+    m_reader.close();
+    navTrace(guidedTourTrace, s_readFinished, m_entry);
+    return isRead;
 }

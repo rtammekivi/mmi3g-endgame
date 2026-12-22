@@ -65,6 +65,8 @@ private:
     int m_values[8];
 };
 
+class CManeuverRoad;
+
 class CManeuver {
 public:
     CManeuver(const CManeuverTurn &turn = CManeuverTurn());
@@ -75,6 +77,9 @@ public:
 
     void reset(const CManeuverTurn &turn) __asm__("FUN_082226f8");
     void setTurn(int turn, int angle, int exit, int roundabout) __asm__("FUN_08222ba4");
+    int isValid() __asm__("FUN_082229b0");
+    int getOtherWay() __asm__("FUN_08220840");
+    CManeuverRoad &getRoad() __asm__("FUN_0821e95c");
     bool isInvalid() __asm__("FUN_082229c4");
     void append(CManeuver *next) __asm__("FUN_08224050");
     void clearLinks() __asm__("FUN_082226e0");

@@ -9,6 +9,11 @@ extern const char s_linkFile[] __asm__("s_094271a4");
 
 void assertFailed(int level, const char *file, int line) __asm__("FUN_08e8ba78");
 
+int getTableHeader(int table, int *header) __asm__("FUN_08ed08fc");
+int getTableHeader(int table, int level, int *header) __asm__("FUN_08ed0964");
+int getTableEntry(int table, short index, int *flags, short *node) __asm__("FUN_08ed08ec");
+int hasNode(const int *header, short node) __asm__("FUN_08ed0a64");
+
 class CScoutWayStream {
 public:
     void init() __asm__("FUN_08ecc730");
@@ -37,6 +42,9 @@ struct CScoutEntry {
 struct CScoutSettings {
     int m_values[3];
     int m_usesLinks;
+    int m_values2[35];
+    int m_level;
+    int m_table;
 };
 
 extern CScoutSettings *scoutSettings __asm__("d_09c452c4");
@@ -98,4 +106,25 @@ bool CScoutWay::close()
     m_stream.close();
     m_state = 0;
     return !hasFailed;
+}
+
+int CScoutWay::readFirst()
+{
+    m_count = 0;
+    if (scoutSettings->m_table != -1) {
+        int start;
+        int end;
+        if (getTableHeader(scoutSettings->m_table, &start) ||
+            getTableHeader(scoutSettings->m_table, scoutSettings->m_level, &end))
+            return 0;
+        for (short i = 0; i <= 7 && m_count <= 7; i++) {
+            CScoutEntry *entry = &m_entries[m_count];
+            if (getTableEntry(scoutSettings->m_table, i, &entry->m_flags, &entry->m_node) < 0)
+                break;
+            entry->m_state = 0;
+            if (hasNode(&end, entry->m_node) == 1 && !hasNode(&start, entry->m_node) && m_count <= 7)
+                m_count++;
+        }
+    }
+    return 1;
 }
