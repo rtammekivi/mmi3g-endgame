@@ -94,3 +94,8 @@ Halfwords that differ in brackets.
   and the `i + 1` of the session parse loop is spilled in the firmware. Needed: `data`, `conn`, `nbytes` first and the
   parse pointer last in the declarations, a `goto` from the closed level to the last exit, `waited = 0` in both lock
   arms, `total == 0` tested first. Ruled out: about 200 forms of the parse loop.
+- `send_loop` `08043a40` (234, 1856 of 1888 bytes): the `events & 0x1000` arm with `pending[i] = 0` sits inline in the
+  firmware and out of the loop in ours, and the escape failure keeps its own unlock block, which ours merges with the
+  `n == 0` one. Needed: `n = 0` in the declarations (it gives the entry stores), the wrap step in the `for` increment,
+  `for (;;)` ended by `if (count < 3) continue; break;`, `NO CLIENT` last. Ruled out: all exit forms, nestings and
+  outer arm orders, eight forms of the last arm with seven escape tests and four `switched` tests.
