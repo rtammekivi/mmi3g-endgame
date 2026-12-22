@@ -111,6 +111,20 @@ CSWDLITClient::~CSWDLITClient()
     }
 }
 
+extern const CHBTraceInfo s_traceResponseVersionList __asm__("d_09ce4d5c");
+extern const char s_versionInfo[] __asm__("s_095c37d8");
+extern const char s_nadPhoneSw[] __asm__("s_095c3808");
+extern const char s_nadSwVersion[] __asm__("s_095c3814");
+extern const char s_majorMinor[] __asm__("s_095c3828");
+extern const char s_nadPhoneHw[] __asm__("s_095c3830");
+extern const char s_nadHwVersion[] __asm__("s_095c383c");
+extern const char s_number[] __asm__("s_095c3850");
+extern const char s_openPersistenceFailed[] __asm__("s_095c3854");
+extern const char s_readPersistenceFailed[] __asm__("s_095c3890");
+extern const char s_hwVersionNow[] __asm__("s_095c38b4");
+extern const char s_hwVersionStillZero[] __asm__("s_095c38d8");
+extern const char s_settingVersions[] __asm__("s_095c3930");
+
 void CSWDLITClient::requestDownload()
 {
     CHBTrace trace(&s_traceRequestDownload);
@@ -370,4 +384,51 @@ void CSWDLITClient::updateModuleInfo()
     if (!container)
         hbAssertFailed(831, s_file);
     container->setNadPending();
+}
+
+void CSWDLITClient::responseVersionList(const CSWVersionInfoList &versions)
+{
+    CHBTrace trace(&s_traceResponseVersionList);
+    m_timer.stop();
+    for (int i = 0; i < versions.count(); i++) {
+        const CSWVersionInfo &info = versions.at(i);
+        trace.info(s_versionInfo, i, info.m_type, versions.at(i).m_name.c_str(), versions.at(i).m_version.c_str());
+        if (versions.at(i).type() == SoftwareVersion && versions.at(i).m_name == CHBString(s_nadPhoneSw)) {
+            trace.info(s_nadSwVersion, versions.at(i).m_version.c_str());
+            unsigned major = 0;
+            if (scanText(versions.at(i).m_version.c_str(), s_majorMinor, &major, &m_swVersion) == 2)
+                m_swVersion += major * 1000;
+        } else if (versions.at(i).type() == HardwareVersion && versions.at(i).m_name == CHBString(s_nadPhoneHw)) {
+            trace.info(s_nadHwVersion, versions.at(i).m_version.c_str());
+            scanText(versions.at(i).m_version.c_str(), s_number, &m_hwVersion);
+        }
+    }
+    if (m_hwVersion == 1 && m_swVersion == 1)
+        m_hwVersion = 0;
+    if (m_isSavePending && m_hwVersion) {
+        m_isSavePending = 0;
+        saveHwVersion();
+    }
+    if (!m_hwVersion) {
+        CSWFileReader reader;
+        if (!reader.open(s_hwVersionPath, 1, true))
+            trace.error(s_openPersistenceFailed, s_hwVersionPath.c_str());
+        else if (!reader.read((int &)m_hwVersion))
+            trace.error(s_readPersistenceFailed, s_hwVersionPath.c_str());
+        if (m_hwVersion) {
+            trace.warning(s_hwVersionNow, m_hwVersion);
+            swdlContainer()->setNadHwVersion(m_hwVersion);
+        } else {
+            trace.error(s_hwVersionStillZero);
+        }
+    }
+    trace.info(s_settingVersions, m_swVersion, m_hwVersion);
+    updateModuleInfo();
+    if (!m_hasVersions) {
+        m_versionTimer.stop();
+        m_hasVersions = 1;
+    } else {
+        m_proxy->reportState(CSWString(m_name), 0);
+        CASWDLClient::onStartApplication();
+    }
 }
