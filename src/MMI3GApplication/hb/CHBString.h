@@ -29,6 +29,11 @@ public:
     CHBStringIterator operator+(int n) const __asm__("FUN_083be230");
     CHBStringIterator operator++(int) __asm__("FUN_08146e94");
     void advance(const CHBStringIterator &from, int n) __asm__("FUN_08077670");
+    CHBStringIterator &operator++()
+    {
+        advance(*this, 1);
+        return *this;
+    }
 
 private:
     const char *m_p;

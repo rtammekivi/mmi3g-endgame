@@ -195,6 +195,10 @@ public:
     void acceptReset() __asm__("FUN_0863068c");
     void reportMedium(const int &count, const CHBString &name, const CSwdlStringList &files) __asm__("FUN_08631394");
     void setUserSwdl(int active) __asm__("FUN_0862f554");
+    void requestSetInstallationType(const int &type) __asm__("FUN_0863053c");
+    void requestCheckSignature(const CHBString &file, const CSwdlByteList &signature, const int &type, const int &id)
+        __asm__("FUN_08630c74");
+    void responseCheckSignature(const int &result, const CHBString &file) __asm__("FUN_0862fe50");
     void acceptSetFocus(const int &focus) __asm__("FUN_08630310");
     void reportCriticalEvent(int critical) __asm__("FUN_0862f5ac");
     int isUserSwdl() const { return m_userSwdl.value(); }
@@ -224,7 +228,15 @@ public:
     void setActive(int enabled) __asm__("FUN_08609fb0");
 
 private:
-    int m_0[21];
+    int m_0[7];
+};
+
+class CSPHSwdlProgressClient {
+public:
+    void notify(unsigned attribute, bool enable) __asm__("FUN_0872575c");
+
+private:
+    int m_0[14];
 };
 
 class CSPSwdlSummaryClient {
@@ -289,6 +301,9 @@ public:
     virtual void v15();
     virtual void requestSetUserSwdl(const int &active);
     void requestSetFocus(const int &focus) __asm__("FUN_08615080");
+    void requestSetInstallationType(const int &type) __asm__("FUN_0860a7d4");
+    void requestCheckSignature(const CHBString &file, const CSwdlByteList &signature, const int &type, const int &id)
+        __asm__("FUN_0860f468");
     void onTimer(int timer) __asm__("FUN_0861ac70");
     void onOverview(const CSwdlStringList &names, const CSwdlIntList &results) __asm__("FUN_08614c00");
     void updateConsistencyErrors() __asm__("FUN_0861a9b0");
@@ -341,7 +356,7 @@ private:
     void hidePopup(int popup) __asm__("FUN_086139d8");
     int isConnected(const CHBString &device) __asm__("FUN_0860febc");
     CHBString deviceName(const CHBString &device) __asm__("FUN_0860b258");
-    void reportCopyFinished(const CHBString &text, int instance) __asm__("FUN_08618ce8");
+    void reportCopyFinished(const CHBString &text, unsigned char instance) __asm__("FUN_08618ce8");
     int isMetaInfoValid(CHBString &medium) __asm__("FUN_0860d4dc");
     void reportReleases() __asm__("FUN_08617784");
     void applyDiagnosisSettings() __asm__("FUN_0860baf0");
@@ -425,6 +440,7 @@ private:
     CSPHSwdlSelectionStub m_stub;
     CSPSwdlConfigClient m_config;
     CSPSwdlPresCtrlClient m_presCtrl;
+    CSPHSwdlProgressClient m_progress;
     CSPSwdlSummaryClient m_summary;
     CSPSwdlClientClient m_client;
     CSPSwdlDomainStarter m_domainStarter;

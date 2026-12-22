@@ -8,7 +8,9 @@
 
 class CSwdlLogChecksums {
 public:
+    CSwdlLogChecksums(int, int);
     ~CSwdlLogChecksums();
+    CSwdlByteList &bytes() __asm__("FUN_0860ab00");
     const CSwdlByteList &bytes() const __asm__("FUN_0860ab00");
 
 private:

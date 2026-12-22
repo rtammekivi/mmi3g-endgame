@@ -123,6 +123,7 @@ public:
     void exportLines(CSwdlFileLineList &lines, const CSwdlStringList &update) __asm__("FUN_086479b0");
     int start() __asm__("FUN_08649384");
     void setPrepared(int prepared) __asm__("FUN_0864a6a8");
+    void clearCopyState() __asm__("FUN_08646c9c");
     void setChecked(const CHBString &domain, const CSwdlStringList &packets, const CSwdlIntList &results, int valid)
         __asm__("FUN_086465b4");
     int isPrepareNecessary(const CHBString &packet) __asm__("FUN_08644160");
@@ -146,6 +147,7 @@ public:
 class CASWDLVersionTable {
 public:
     void setVersion(const CHBString &name, const CASWDLVersion &version) __asm__("FUN_0868b498");
+    void clear() __asm__("FUN_0868bac4");
 };
 
 class CASWDLDownloadControl {
@@ -345,6 +347,8 @@ public:
     void setMostState(int state) __asm__("FUN_0867cb28");
     void setBoloMode(int mode) __asm__("FUN_0867cb68");
     CASWDLDeviceTable *deviceTable() __asm__("FUN_08676c88");
+    void updateCompatibilityInfo() __asm__("FUN_0867f168");
+    void setStartMedium(int medium) __asm__("FUN_0867b7b8");
     CASWDLMetaInfo *metaInfo() __asm__("FUN_08676d34");
     int installedVersion(signed char device, signed char module) __asm__("FUN_0867eca8");
     int availableVersion(signed char device, signed char module) __asm__("FUN_0867eb7c");

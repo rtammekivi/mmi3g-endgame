@@ -70,6 +70,7 @@ public:
     int count() const { return m_count; }
     const unsigned char &operator[](int i) const __asm__("FUN_08085ec0");
     unsigned char &at(int i) __asm__("FUN_08085ef4");
+    CSwdlByteList &operator=(const CSwdlByteList &list) __asm__("FUN_08086194");
     void append(const unsigned char &value) __asm__("FUN_08066ae0");
     void remove(int first, int last) __asm__("FUN_08412a04");
 
