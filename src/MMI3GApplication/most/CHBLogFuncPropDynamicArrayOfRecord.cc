@@ -2,37 +2,7 @@
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamC1ERKS_=0x0807d454 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN15CHBLogFuncEventC1Ei=0x0808e734 _ZN15CHBLogFuncEventD1Ev=0x0808e7ba _Znaj=0x0807e760 _ZdaPv=0x0807e79c _ZdlPv=0x0807e414 _ZN14CHBLogFuncBase9sendErrorEih16CHBMessageStream=0x08c6df84 _ZN18CHBLogFuncPropertyC2Ev=0x08c5cc74 _ZN18CHBLogFuncPropertyD2Ev=0x08c5cd20 _ZN17CHBParameterArrayC1Ev=0x080a16f6 _ZN17CHBParameterArrayC1Ei=0x08099550 _ZN17CHBParameterArrayC1ERKS_=0x080994dc _ZN17CHBParameterArrayD1Ev=0x08099528 _ZN18CHBParameterRecordC1Ev=0x080a17bc _ZN18CHBParameterRecordC1ERKS_=0x08c5ddc0 _ZN18CHBParameterRecordC1ERKtRK17CHBParameterArray=0x080a18d0 _ZN18CHBParameterRecordD1Ev=0x080a17d8 _ZN19CHBParameterRecordsC1Ev=0x080a17f0 _ZN19CHBParameterRecordsD1Ev=0x080a1810 _ZN21CHBSelectedParametersC1Ev=0x080a4f7c _ZN21CHBSelectedParametersC1ERKS_=0x080a5574 _ZN21CHBSelectedParametersD1Ev=0x080a4c70 _ZN10CHBParaTagC1EiPKv=0x0809cc98 _ZN10CHBParaTagD1Ev=0x0809cfb4 _ZTV34CHBLogFuncPropDynamicArrayOfRecord=0x0980267c _ZN34CHBLogFuncPropDynamicArrayOfRecordD1Ev=0x08c5f324 _ZN34CHBLogFuncPropDynamicArrayOfRecordD0Ev=0x08c5f24c _ZN34CHBLogFuncPropDynamicArrayOfRecordD2Ev=0x08c5f3f4 _ZN34CHBLogFuncPropDynamicArrayOfRecordC2Ev=0x08c5f4c4 _ZN34CHBLogFuncPropDynamicArrayOfRecord13sendErrorByteEihh=0x08c5da9c _ZN34CHBLogFuncPropDynamicArrayOfRecord9sendErrorEih16CHBMessageStream=0x08c5db9c _ZN34CHBLogFuncPropDynamicArrayOfRecord16readERRORMessageEP16CHBMessageStream=0x08c5dbf8 _ZN34CHBLogFuncPropDynamicArrayOfRecord11beginInsertEit=0x08c5e168 _ZN34CHBLogFuncPropDynamicArrayOfRecord12readInsertedEtP16CHBMessageStream=0x08c5e288 _ZN34CHBLogFuncPropDynamicArrayOfRecord5clearEv=0x08c5e534 _ZN34CHBLogFuncPropDynamicArrayOfRecord12removeRecordEt=0x08c5e5d8 _ZN34CHBLogFuncPropDynamicArrayOfRecord12insertRecordE17CHBParameterArrayi=0x08c5f1c0 _ZN34CHBLogFuncPropDynamicArrayOfRecord19canCreateGETMessageEv=0x08c5f600 _ZN34CHBLogFuncPropDynamicArrayOfRecord22canCreateSETGETMessageEv=0x08c5f798 _ZN34CHBLogFuncPropDynamicArrayOfRecord19canCreateSETMessageEv=0x08c5fa68 _ZN34CHBLogFuncPropDynamicArrayOfRecord17readSTATUSMessageEP16CHBMessageStream=0x08c5e6d8 _ZN34CHBLogFuncPropDynamicArrayOfRecord20sendAvailableMessageEv=0x08c5fc64 */
 #include "CHBLogFuncPropDynamicArrayOfRecord.h"
 #include "CHBLogFuncDynArray.h"
-
-class CHBParaTag : public CHBParameter {
-public:
-    CHBParaTag(int value, const void *range);
-    virtual ~CHBParaTag();
-    virtual void vf24();
-    virtual void vf28();
-    virtual void vf2c();
-    virtual void vf30();
-    virtual void vf34();
-    virtual void vf38();
-    virtual void vf3c();
-    virtual void vf40();
-    virtual void vf44();
-    virtual void vf48();
-    virtual void vf4c();
-    virtual void vf50();
-    virtual void vf54();
-    virtual void vf58();
-    virtual void vf5c();
-    virtual void vf60();
-    virtual void vf64();
-    virtual void vf68();
-    virtual void vf6c();
-    virtual unsigned short value();
-
-    int read(CHBMessageStream *stream, int statusOnly) __asm__("FUN_0809daf0");
-    unsigned short currentValue() __asm__("FUN_0809d2a8");
-
-    int m_12[3];
-};
+#include "CHBParaTag.h"
 
 extern const CHBTraceInfo traceReadInserted __asm__("d_09d0a8dc");
 extern const CHBTraceInfo traceCanGet __asm__("d_09d0a8f4");

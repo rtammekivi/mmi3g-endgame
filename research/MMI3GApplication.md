@@ -3003,3 +3003,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked: `08c60bd8` (CHBLogFuncPropArrayOfRecord GET check, otherwise the SET check on the get mask): only the `m_posY = 0` after
   `m_posX = posXOf(start)` differs, firmware loads the zero after the `m_posX` store (`r2`, offset in `r1`), ours before it;
   ruled out: statement orders, a zero local, conditions and one-pass loops around the pair, scopes of the loop variables.
+- Parked: `08c684bc` (CHBLogFuncMethod::processEvent): firmware gives each block-local `CHBParaTag`, event and stream its own stack slot
+  (frame 156, loop flags spilled), ours shares them (frame 64, 84 with strict aliasing); ruled out: copy initialisation,
+  `-fexceptions`, flag widths, a result flag for the early returns.

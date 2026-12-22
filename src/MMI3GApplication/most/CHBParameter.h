@@ -11,6 +11,8 @@ public:
     int write(const void *data, int size) { return writeBytes(data, size); }
     int writeByte(const unsigned char &value) __asm__("FUN_0805e97e");
 
+    int writeShort(const unsigned short &value) __asm__("FUN_0805e9ba");
+
     virtual ~CHBOutputStream();
     virtual int capacity();
     virtual int free();
@@ -78,6 +80,9 @@ public:
     virtual void vf60();
     virtual void vf64();
     virtual int keepsSetValues();
+    virtual void vf6c();
+    virtual void vf70();
+    virtual int abortTimeout();
 };
 
 CHBMOSTConfiguration *mostConfiguration() __asm__("FUN_0855666c");

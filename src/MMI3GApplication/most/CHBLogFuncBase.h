@@ -45,8 +45,12 @@ public:
     }
 };
 
+class CHBLogFuncBase;
+
 class CHBFuncTimer {
 public:
+    CHBFuncTimer(CHBLogFuncBase *owner);
+    ~CHBFuncTimer();
     static int matches(int timerId, CHBFuncTimer *timer) __asm__("FUN_080949b0");
     void start(int ms, int once) __asm__("FUN_08094afc");
     void stop() __asm__("FUN_08094a38");
@@ -60,6 +64,8 @@ public:
 
 class CHBParameterList {
 public:
+    CHBParameterList();
+    ~CHBParameterList();
     int indexOf(CHBParameter *parameter) __asm__("FUN_0809e060");
     int count() __asm__("FUN_0809e080");
     CHBParameter *at(int index) __asm__("FUN_0809e138");
@@ -73,6 +79,8 @@ public:
 
 class CHBParameterMask {
 public:
+    CHBParameterMask();
+    ~CHBParameterMask();
     int isSet(int index) __asm__("FUN_0809b520");
     void set(int index) __asm__("FUN_0809b566");
     CHBParameter *first(CHBParameterList *parameters) __asm__("FUN_0809b5cc");
@@ -294,6 +302,7 @@ public:
 
 class CHBLogFuncBase {
 public:
+    CHBLogFuncBase();
     virtual ~CHBLogFuncBase();
     virtual void onTimer(CHBTimerEvent *event);
     virtual void reset();
@@ -357,7 +366,9 @@ public:
             m_responseTimer.stop();
     }
 
-    char m_pad4[20];
+    int m_4[3];
+    int m_16;
+    int m_20;
     unsigned short m_functionId;
     int m_flags;
     unsigned char m_errorCode;
@@ -382,7 +393,6 @@ public:
     CHBFuncTimer m_retryTimer;
     int m_retries;
     int m_timesNotification;
-    int m_notifiable;
 };
 
 class CHBLogFuncProperty : public CHBLogFuncBase {
@@ -403,6 +413,7 @@ public:
     int clearNotification() __asm__("FUN_08c5d4d0");
     int setNotification() __asm__("FUN_08c5d65c");
 
+    int m_notifiable;
     CHBParameterList m_setParams;
     CHBParameterList m_incParams;
     CHBParameterList m_decParams;
