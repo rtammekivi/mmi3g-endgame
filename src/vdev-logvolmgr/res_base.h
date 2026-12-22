@@ -83,20 +83,27 @@ typedef struct res_filedb {
 } res_filedb_t;
 
 typedef struct res_filedef_config {
-    char data[0x7c0];
+    char name[0x2fd];
+    char target[0x303];
+    unsigned long long size;
+    char reserved[0x168];
+    char authentication[0x34];
+    unsigned int auth_size;
+    char reserved2[0x18];
 } res_filedef_config_t;
 
 typedef struct res_filedef {
     res_base_t base;
     char path[0x400];
-    char reserved[0xc14];
-    int f12f8;
-    char f12fc[0x301];
-    char target[0x303];
-    unsigned long checksum;
-    char f1904[0x1bc];
+    char target_path[0xc14];
+    int check_level;
+    int reserved0;
+    res_filedef_config_t config;
     pthread_mutex_t mutex;
-    char f1ac8[0x28];
+    char reserved[0x1c];
+    char dbc_running;
+    int dbc_pid;
+    int reserved2;
 } res_filedef_t;
 
 typedef struct res_package_config {
