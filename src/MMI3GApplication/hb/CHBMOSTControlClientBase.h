@@ -6,11 +6,19 @@ class CHBClient_08088cd0;
 
 class CHBMOSTControlClientBaseBroker {
 public:
+    const int &connectionState() const { return m_data.m_connectionState; }
     static CHBMOSTControlClientBaseBroker *attach(void *context, CHBListener_093d4d2c *listener) __asm__("FUN_08088570");
     void detach(CHBClient_08088cd0 *client) __asm__("FUN_08088640");
     void removeListener(CHBListener_093d4d2c *listener) __asm__("FUN_080885d0");
     void request(int id, CHBClient_08088cd0 *client) __asm__("FUN_08088618");
     void cancel(int id, CHBClient_08088cd0 *client) __asm__("FUN_0808862c");
+
+private:
+    char m_0[100];
+    struct {
+        int m_0;
+        int m_connectionState;
+    } m_data;
 };
 
 class CHBClient_08088cd0 {
@@ -43,6 +51,7 @@ public:
     virtual void notify2() __asm__("FUN_08c56578");
 
     void request(int id, bool start) __asm__("FUN_08c56454");
+    const int &connectionState() const { return m_broker->connectionState(); }
 
 private:
     CHBMOSTControlClientBaseBroker *m_broker;
