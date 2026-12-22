@@ -4,36 +4,120 @@
 #pragma interface
 
 #include "CHBString.h"
+#include "CGLayerInfo.h"
+#include "CGPointerList.h"
+#include "CHBStringList.h"
+#include "CHBTimerListener.h"
 
 class CGFileResource;
+class CGResourceAdministrator;
+class CGTaskQueue;
 
 class CGJobAdministrator {
 public:
+    void trigger() __asm__("FUN_080b7ab0");
     void complete(int jobIdentifier, int error) __asm__("FUN_080b8454");
 };
 
-class CGResourceNamePatterns {
+class CGLayerHandler {
 public:
-    const CHBString &operator[](int index) const __asm__("FUN_0806c590");
-    int count() const { return m_count; }
+    virtual ~CGLayerHandler();
+    virtual void onUpdate() = 0;
+    virtual void onVersion(int index) = 0;
+    virtual bool openDirect(const CHBString &fileName) = 0;
+    virtual bool open(CGFileResource *resource) = 0;
+    virtual bool close(CGFileResource *resource) = 0;
+    virtual void releaseMemory() = 0;
+    virtual void checkBusy() = 0;
+    virtual void slot9() = 0;
+    virtual void slot10() = 0;
+    virtual void slot11() = 0;
+    virtual void slot12() = 0;
+    virtual void slot13() = 0;
+    virtual void slot14() = 0;
+    virtual void slot15() = 0;
+    virtual void updateLayers(int index, CHBList<CGLayerInfo> *layers) = 0;
 
-    int m_count;
-    int m_capacity;
-    CHBString *m_data;
-    CHBString m_default;
+    int m_4;
+    int m_changed;
 };
 
-class CGHydraServer {
+class CHBObject {
 public:
+    CHBObject();
+    virtual ~CHBObject();
+
+    int m_4[4];
+};
+
+class CGHydraServerStub {
+public:
+    CGHydraServerStub();
+    virtual ~CGHydraServerStub();
+    virtual void slot2() = 0;
+    virtual void slot3() = 0;
+    virtual void slot4() = 0;
+    virtual void slot5() = 0;
+    virtual void slot6() = 0;
+    virtual void slot7() = 0;
+    virtual void slot8() = 0;
+    virtual void slot9() = 0;
+    virtual void slot10() = 0;
+    virtual void slot11() = 0;
+    virtual void slot12() = 0;
+    virtual void slot13() = 0;
+    virtual void slot14() = 0;
+    virtual void slot15() = 0;
+    virtual void slot16() = 0;
+    virtual void slot17() = 0;
+    virtual void slot18() = 0;
+    virtual void slot19() = 0;
+    virtual void slot20() = 0;
+    virtual void slot21() = 0;
+    virtual void slot22() = 0;
+    virtual void slot23() = 0;
+    virtual void slot24() = 0;
+    virtual void slot25() = 0;
+    virtual void slot26() = 0;
+    virtual void responseTestOpenFromFile(const int &request, const int &result) = 0;
+    void notifyAttribute(unsigned identifier) __asm__("FUN_08c88ea8");
+    CHBList<CGLayerInfo> &getLayers() { return m_layers; }
+    void setResourceVersion(int version)
+    {
+        m_resourceVersion = version;
+        notifyAttribute(0xc0000004);
+    }
+
+    int m_4[26];
+    CHBList<CGLayerInfo> m_layers;
+    int m_1c0[35];
+    int m_resourceVersion;
+    int m_250[5];
+};
+
+class CGHydraServer : public CHBObject, public CGHydraServerStub, public CHBTimerListener {
+public:
+    enum { LayerHandlerAmount = 14 };
+
     bool open(CGFileResource *resource) __asm__("FUN_080b10a4");
     void close(CGFileResource *resource) __asm__("FUN_080b1018");
-    void updateResources() __asm__("FUN_080af90c");
+    void startResourceCheckTimer() __asm__("FUN_080af90c");
     void updateLayers() __asm__("FUN_080b16d0");
+    void addResourceNamePattern(const CHBString &pattern) __asm__("FUN_080b0810");
+    void sendResourceEvent() __asm__("FUN_080b0ef4");
+    void sendLayerEvent() __asm__("FUN_080b0fe4");
+    void requestTestOpenFromFile(const int &request, const CHBString &fileName) __asm__("FUN_080b1a8c");
 
-    char m_pad0[660];
+    unsigned m_heapBaseHint;
+    void *m_sharedMemory;
+    void *m_heapBase;
     CGJobAdministrator *m_jobAdministrator;
-    char m_pad664[188];
-    CGResourceNamePatterns m_resourceNamePatterns;
+    CGTaskQueue *m_taskQueue;
+    CGLayerHandler *m_layerHandlers[LayerHandlerAmount];
+    int m_layerVersions[LayerHandlerAmount];
+    int m_layerCounts[LayerHandlerAmount];
+    CGPointerList<CGResourceAdministrator> m_resourceAdministrators;
+    CHBStringList m_resourceNamePatterns;
 };
 
 #endif

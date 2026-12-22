@@ -4,7 +4,9 @@
 #pragma interface
 
 #include "CHBString.h"
+#include "CHBStringList.h"
 #include "CHBTimer.h"
+#include "CHBTimerListener.h"
 #include "CGnTrace.h"
 
 class CGFileResourceAdministrator;
@@ -124,22 +126,6 @@ public:
     char m_data[95664];
 };
 
-class CHBStringList {
-public:
-    CHBStringList();
-    ~CHBStringList();
-    CHBString &operator[](int index) __asm__("FUN_080643b4");
-    int indexOf(const CHBString &value) const __asm__("FUN_080af8b8");
-    void insert(int index, int count, const CHBString *values) __asm__("FUN_08064c00");
-    void remove(int first, int last) __asm__("FUN_080b4860");
-    int count() const { return m_count; }
-
-    int m_count;
-    int m_capacity;
-    CHBString *m_data;
-    CHBString m_default;
-};
-
 struct CGMostMessage {
     unsigned m_reason;
     short m_4;
@@ -156,15 +142,6 @@ public:
     CMostEventReceiver();
     virtual ~CMostEventReceiver();
     virtual void processEvent(CGMostEvent *event) = 0;
-
-    int m_4[3];
-};
-
-class CHBTimerListener {
-public:
-    CHBTimerListener();
-    virtual ~CHBTimerListener();
-    virtual void processEvent(CHBTimerEvent *event);
 
     int m_4[3];
 };

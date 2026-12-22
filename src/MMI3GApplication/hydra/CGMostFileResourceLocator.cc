@@ -194,7 +194,7 @@ void CGMostFileResourceLocator::processOperable(int operable)
 void CGMostFileResourceLocator::updateResourceNamePatterns()
 {
     CGnTraceNull trace;
-    const CGResourceNamePatterns &patterns = m_administrator->m_server->m_resourceNamePatterns;
+    const CHBStringList &patterns = m_administrator->m_server->m_resourceNamePatterns;
     for (int i = 0; i < patterns.count(); i++) {
         const CHBString &pattern = patterns[i];
         if (m_namePatterns.indexOf(pattern) < 0)

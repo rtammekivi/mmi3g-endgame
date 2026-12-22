@@ -17,7 +17,7 @@ CGResourceEventReceiver::~CGResourceEventReceiver()
 void CGResourceEventReceiver::processEvent(CGEvent<CGHydraServer *> *event)
 {
     CGnTraceNull trace;
-    event->m_data->updateResources();
+    event->m_data->startResourceCheckTimer();
 }
 
 CGResourceEvent::CGResourceEvent(CGHydraServer *server) : m_server(server)

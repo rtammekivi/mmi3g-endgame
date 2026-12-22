@@ -3004,6 +3004,7 @@ split src/MMI3GApplication/dsi/CDSIProxy.cc
 split src/MMI3GApplication/dsi/CDSIQueue_append.cc
 split src/MMI3GApplication/dsi/dsiRecords.cc
 split src/MMI3GApplication/swdl/CSwdlFileOut.cc
+080b00c0 src/MMI3GApplication/hydra/CGTaskQueueCreate.cc .rodata=093dbf2c
 086e4944 src/MMI3GApplication/swdl/CSwdlFileOut_writeLong.cc .rodata=095ce858
 split src/MMI3GApplication/swdl/CSwdlFileReader.cc
 split src/MMI3GApplication/swdl/CSwdlIniFile.cc
@@ -3700,6 +3701,8 @@ split src/MMI3GApplication/nav/CNaviLocation.cc
 split src/MMI3GApplication/nav/CNaviPosition.cc
 split src/MMI3GApplication/hydra/CGFileResource.cc
 split src/MMI3GApplication/hydra/CGFileResourceAdministrator.cc
+split src/MMI3GApplication/hydra/CGHydraServer.cc
+split src/MMI3GApplication/hydra/CGLayerInfoList.cc
 split src/MMI3GApplication/hydra/CGLayerEventReceiver.cc
 split src/MMI3GApplication/hydra/CGMostFileResourceLocator.cc
 split src/MMI3GApplication/hydra/CGMostProxyFactory.cc

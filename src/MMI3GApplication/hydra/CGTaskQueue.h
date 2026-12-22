@@ -90,4 +90,9 @@ public:
     bool addTask(CGTask *task) __asm__("FUN_080aee8c");
 };
 
+struct CGTaskWorkerThreadLauncher {
+    static void run(CGTaskQueue ***parameter, void *thread) __asm__("FUN_080b07dc");
+    static short create(CGTaskQueue *&taskQueue, const char *name) __asm__("FUN_080b00a0");
+};
+
 #endif
