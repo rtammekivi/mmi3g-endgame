@@ -141,6 +141,8 @@ split src/MMI3GApplication/browser/CBrowserPresCtrlFwd.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlTrace.cc
 split src/MMI3GApplication/browser/CSGBrowserImplCall.cc
 split src/MMI3GApplication/browser/CSGBrowserImplFwd.cc
+split src/MMI3GApplication/mme/SGMmeExploreEntryList.cc
+split src/MMI3GApplication/browser/CSGBrowser.cc
 split src/MMI3GApplication/browser/CSGBrowserImplSmall.cc
 split src/MMI3GApplication/browser/CSGBrowserImplTrace.cc
 split src/MMI3GApplication/browser/CSGBrowserStubPost.cc
@@ -2803,6 +2805,7 @@ split src/MMI3GApplication/leaf/hand2/h2_x.cc
 split src/MMI3GApplication/gcf/CGcfMessage.cc
 split src/MMI3GApplication/gcf/CGcfApiBase.cc
 split src/MMI3GApplication/gcf/CGScpApi.cc
+split src/MMI3GApplication/gcf/CGcfApiEntryList.cc
 split src/MMI3GApplication/gcf/CGScpApiDispatch.cc
 split src/MMI3GApplication/gcf/Ctemicscpapi.cc
 split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_calls.cc
@@ -2931,6 +2934,7 @@ split src/MMI3GApplication/diaghmi/TDiagPersistenceAgent_responses.cc
 split src/MMI3GApplication/diaghmi/SPersistenceResponse.cc
 split src/MMI3GApplication/dialup/CDialUpClient_requestOpenConnectionGPRS.cc
 split src/MMI3GApplication/dialup/CDialupPresCtrl_connect.cc
+split src/MMI3GApplication/dialup/CConnectionOptions.cc
 split src/MMI3GApplication/dialup/CDialupPresCtrl_ctor.cc
 split src/MMI3GApplication/dialup/CDialupPresCtrl_responses.cc
 split src/MMI3GApplication/dialup/CDialupPresCtrl_valueToString.cc
