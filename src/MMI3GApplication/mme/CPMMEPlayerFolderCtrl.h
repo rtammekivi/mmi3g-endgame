@@ -180,11 +180,24 @@ private:
     int m_0[20];
 };
 
+class CFolderTimestampObserver {
+public:
+    virtual void observerSlot0();
+    virtual void observerSlot1();
+    virtual void observerSlot2();
+    virtual void observerSlot3();
+    virtual void observerSlot4();
+    virtual void observerSlot5();
+    virtual void updateMaxTimestamp(const unsigned long long &timestamp);
+};
+
 class CFolderFilterQuery {
 public:
     ~CFolderFilterQuery();
 
-    int m_0[24];
+    int m_0[20];
+    CFolderTimestampObserver *m_timestampObserver;
+    int m_54[3];
     int m_folderCount;
     int m_100;
     int m_playlistCount;
@@ -195,7 +208,9 @@ class CFolderSyncState {
 public:
     ~CFolderSyncState();
 
-    int m_0[11];
+    int m_0[5];
+    unsigned long long m_maxTimestamp;
+    int m_1c[4];
     unsigned m_sizeFlags;
     int m_48[6];
 };
@@ -304,6 +319,7 @@ public:
                         int &flags) __asm__("FUN_087bb5e8");
     void waitForFid(const long long &fid) __asm__("FUN_087c0064");
     void requestFidByPath(const CHBString &folder, const CHBString &file) __asm__("FUN_087bfaf4");
+    int updateMaxTimestamp(const unsigned long long &timestamp) __asm__("FUN_087bdcb0");
     void requestPlaylistOffset(const long long &playlistID, const long long &trackID) __asm__("FUN_087bfe64");
     void skipFolder(const CFolderPath &path, const unsigned long long &trackID, int previous) __asm__("FUN_087bad34");
 
@@ -339,7 +355,9 @@ private:
     CFolderMediumKey m_medium;
     CFolderPath m_path;
     long long m_skipFolderID;
-    int m_44c[7];
+    int m_44c[5];
+    int m_timestampUpdate;
+    int m_464;
     CFolderMediaSync *m_mediaSync;
     int m_46c;
     CMediaResultSet *m_nextFolderQuery;
