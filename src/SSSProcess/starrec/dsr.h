@@ -6,7 +6,8 @@
 
 struct Dsr {
     unsigned int state;
-    char message[524];
+    char message[520];
+    struct DsrConfig *config;
     void *srec;
     int f532;
     void *param;
@@ -35,7 +36,7 @@ struct SearchTask {
 
 extern struct Dsr *DSR_handles[] __asm__("d_081806c8");
 
-int DsrF_CheckState(int handle, ...) __asm__("FUN_080a8f5c");
+int DsrF_CheckState(int handle, int state, ...) __asm__("FUN_080a8f5c");
 void DsrF_ReportState(int handle) __asm__("FUN_080a8e68");
 void DsrParam_MutexSignal(void *mutex) __asm__("FUN_08105300");
 void DsrParam_MutexWait(void *mutex) __asm__("FUN_081052ec");

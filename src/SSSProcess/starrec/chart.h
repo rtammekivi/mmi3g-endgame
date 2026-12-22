@@ -110,19 +110,24 @@ struct Chart {
     int size;
     int f60;
     void *symbols;
-    int f68[3];
+    short nresults;
+    void **results;
+    int f76;
     int *symbolIds;
     int f84;
     int f88;
     int f92;
     struct GrammarInfo *info;
-    int f100[2];
+    void *used;
+    void *active;
     int error;
     int f112;
     void *tagPool;
     void *blockPool;
-    int f124;
+    void *valuePool;
     void *scorePool;
+    int f132;
+    int f136[4];
 };
 
 #define CHART_FAIL(chart, once) \
@@ -171,5 +176,7 @@ int Tag_CountSymbols(struct Tag *tag) __asm__("FUN_08113d54");
 int *Tag_GetSymbols(struct Chart *chart, struct Tag *tag, int *symbols) __asm__("FUN_08113d7c");
 void Chart_InitSymbols(struct Chart *chart) __asm__("FUN_081143d0");
 void Words_Copy(const int *src, int *dest, int count) __asm__("FUN_0811443c");
+
+void Search_Free(struct Chart *chart) __asm__("FUN_0810f81c");
 
 #endif
