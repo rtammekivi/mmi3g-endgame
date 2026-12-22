@@ -2539,11 +2539,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   read through inline `const int &` accessors (`mov.w #K,r0; mov.l @(r0,rN)` per field, where plain members share an
   `add` base); a `CVMValue` returned by value bound to a `const CVMValue &` keeps the virtual call; byte compares of
   several fields merge into one masked word compare when written as `a.x != b.x || ...` in the `if` itself.
-- Parked: `08867fb4` (`CCarLightCDEFHandler` ComingLeavingTime). With `const int &` accessors for `+0xc4`/`+0xc8` and
-  the getter values in locals, only the record registers swap: the firmware puts the first getter's record in r11 and
-  the second in r10, ours the other way. Local-alloc gives the first record the higher priority (6 refs over 88 insns
-  against 3 over 49); one more reference to the second record flips it (`__asm__("" : : "r"(fl))` after `a5 = 0`
-  fixes the registers but moves two scheduled instructions). An inline fill helper and reordered declarations don't help.
 - Parked: `0884c67c` (`obj = resolve(m20); SAuxState st(m16->state)` (copy ctor `09144720`); `handleSeatBit(this,
   &m36, propByte(obj + 0x1f0))`; `st.front = dispatchSeatBit(this, &m36, 39, propBits(obj + 0x1ac), (uchar)propByte(..))`,
   `st.rear = 0`, `st.left` the same with 40, `st.right = 0`; `trace.info(s, name(front), name(rear), name(left),
