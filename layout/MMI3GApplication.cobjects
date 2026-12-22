@@ -2541,6 +2541,7 @@ split src/MMI3GApplication/diaghmi/CDiagHMIMethodImpl_attributes.cc
 split src/MMI3GApplication/diaghmi/CDiagHMIMethodImpl_queue.cc
 split src/MMI3GApplication/diaghmi/CDiagHMIMethodImpl_store.cc
 split src/MMI3GApplication/diaghmi/CDiagHMIMethodImpl_stored.cc
+split src/MMI3GApplication/diaghmi/CDiagHMIMethodImpl_requests.cc
 split src/MMI3GApplication/diaghmi/TDiagPersistenceAgent.cc
 split src/MMI3GApplication/diaghmi/TDiagPersistenceAgent_responses.cc
 split src/MMI3GApplication/diaghmi/SPersistenceResponse.cc

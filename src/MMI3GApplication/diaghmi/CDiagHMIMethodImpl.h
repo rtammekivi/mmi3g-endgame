@@ -17,6 +17,9 @@ public:
     CSPHPersistenceData(const CSPHPersistenceData &other);
     ~CSPHPersistenceData();
     CSPHPersistenceData &operator=(const CSPHPersistenceData &other) __asm__("FUN_08444368");
+    char &at(int index) __asm__("FUN_0835cd80");
+    void append(const char &value) __asm__("FUN_0832bf24");
+    void resize(int size, const char &value) __asm__("FUN_0837d72c");
     int m_0[4];
 };
 
@@ -26,6 +29,15 @@ public:
     ~CHBString();
     CHBString &operator=(const CHBString &other) __asm__("FUN_080641d0");
     const char *m_text;
+};
+
+class CHBFormatString {
+public:
+    CHBFormatString(const char *format, ...);
+    ~CHBFormatString();
+    const char *c_str() const __asm__("FUN_0806da0e");
+
+    char m_buffer[256];
 };
 
 class CHBClient_0871a370;
@@ -145,6 +157,8 @@ public:
     CRequestQueue();
     ~CRequestQueue();
     void append(CRequest *request) __asm__("FUN_088c84c8");
+    CRequest *remove() __asm__("FUN_088c8374");
+    int count() const { return m_count; }
 
     int m_count;
     CRequest *m_head;
@@ -174,6 +188,8 @@ class CPendingAttributes {
 public:
     CPendingAttributes();
     void set(int bit) __asm__("FUN_088c7e06");
+    void clear(int bit) __asm__("FUN_088c7e1a");
+    int isEmpty() const __asm__("FUN_088c7df2");
 
     int m_bits;
 };
@@ -189,6 +205,7 @@ class CHBTimer {
 public:
     CHBTimer(CHBTimerListener *listener);
     ~CHBTimer();
+    void start(int milliseconds, int once) __asm__("FUN_08094afc");
     void stop() __asm__("FUN_08094a38");
     int m_0[4];
 };
@@ -245,19 +262,21 @@ public:
     virtual void s22();
     virtual void s23();
     virtual void s24();
-    virtual void s25();
-    virtual void s26();
-    virtual void s27();
-    virtual void s28();
-    virtual void s29();
-    virtual void s30();
-    virtual void s31();
-    virtual void s32();
+    virtual void responseSetTrafficProgramState(const signed char &result);
+    virtual void responseGetTrafficProgramState(const int &state, const signed char &result);
+    virtual void responseSetPopupFlag(const signed char &result);
+    virtual void responseGetPopupFlag(const int &on, const signed char &result);
+    virtual void responseSetMenuTimeOut(const signed char &result);
+    virtual void responseGetMenuTimeOut(const int &timeOut, const signed char &result);
+    virtual void responseSetEngineeringMenuState(const signed char &result);
+    virtual void responseGetEngineeringMenuState(const int &state, const signed char &result);
     virtual void responseSetAllLanguages(const bool &ok);
     virtual void s34();
     virtual void s35();
     virtual void s36();
     int currentStream() __asm__("FUN_0806fb00");
+    void activateStream(int stream) __asm__("FUN_0806f7f0");
+    void releaseStreams() __asm__("FUN_09177078");
     int m_4[26];
 };
 
