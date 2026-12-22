@@ -77,6 +77,7 @@ split src/MMI3GApplication/leaf/os/oslift_nosib_cse.c
 split src/MMI3GApplication/leaf/os/oslift_nosib_nofp.c
 split src/MMI3GApplication/leaf/os/oslift_sib.c
 split src/MMI3GApplication/hb/CHBMOSTServiceBrokerClientBase.cc
+split src/MMI3GApplication/hb/equalBytes.cc
 split src/MMI3GApplication/hb/CDiagnoseSpeechClientBase.cc
 split src/MMI3GApplication/hb/CDiagnoseSpeechServiceClientBase.cc
 split src/MMI3GApplication/hb/CDiagnoseSpeechServiceImpl.cc
@@ -1008,6 +1009,12 @@ split src/MMI3GApplication/persistence/CIOCPresCtrlGW_write.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlOnOff_queue.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlOnOff_read.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlOnOff_write.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlLin_queue.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlLin_read.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlLin_write.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_error.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_readString.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_writeString.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlSWVersionInfoIOC_response.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlSWApplication_response.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlBootloaderIOC_response.cc
@@ -2530,6 +2537,7 @@ split src/MMI3GApplication/diaghmi/CDiagHMIMethodImpl_store.cc
 split src/MMI3GApplication/diaghmi/CDiagHMIMethodImpl_stored.cc
 split src/MMI3GApplication/diaghmi/TDiagPersistenceAgent.cc
 split src/MMI3GApplication/diaghmi/TDiagPersistenceAgent_responses.cc
+split src/MMI3GApplication/diaghmi/SPersistenceResponse.cc
 split src/MMI3GApplication/dialup/CDialUpClient_requestOpenConnectionGPRS.cc
 split src/MMI3GApplication/dialup/CDialupPresCtrl_connect.cc
 split src/MMI3GApplication/dialup/CDialupPresCtrl_ctor.cc

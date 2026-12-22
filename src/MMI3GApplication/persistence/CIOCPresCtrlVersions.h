@@ -160,7 +160,6 @@ public:
     void processResponse(const CHBLogDevInfoEvent *event, int error) __asm__("FUN_08905348");
 
 private:
-    int m_4[4];
     CSPHPersistenceStub *m_stub;
     CVersionInfoDevice *m_device;
 };
@@ -170,7 +169,7 @@ public:
     void processResponse(const CHBLogDevInfoEvent *event, int error) __asm__("FUN_0891a3f4");
 
 private:
-    int m_4[12];
+    int m_14[8];
     CSPHPersistenceStub *m_stub;
     CApplicationVersionDevice *m_device;
     int m_3c;
@@ -183,7 +182,7 @@ public:
     void processResponse(const CHBLogDevInfoEvent *event, int error) __asm__("FUN_0891b814");
 
 private:
-    int m_4[13];
+    int m_14[9];
     CSPHPersistenceStub *m_stub;
     CBootloaderVersionDevice *m_device;
     int m_40;
@@ -196,7 +195,7 @@ public:
     void processResponse(const CHBLogDevInfoEvent *event, int error) __asm__("FUN_0891d554");
 
 private:
-    int m_4[9];
+    int m_14[5];
     CSPHPersistenceStub *m_stub;
     CHardwareVersionDevice *m_device;
     char m_30;
@@ -208,7 +207,7 @@ public:
     void processResponse(const CHBLogDevInfoEvent *event, int error) __asm__("FUN_0891e770");
 
 private:
-    int m_4[8];
+    int m_14[4];
     CSPHPersistenceStub *m_stub;
     CMostVersionDevice *m_device;
     CMostVersionRequests m_requests;

@@ -32,6 +32,7 @@ public:
     unsigned size() const { return m_rep->m_size; }
     int at(int index) const __asm__("FUN_08077918");
     CHBString &operator=(const char *text) __asm__("FUN_0806a1b8");
+    CHBString &operator=(const CHBString &other) __asm__("FUN_080641d0");
     int format(char *buffer, int size, const char *text, ...) __asm__("FUN_0807864c");
     int format(const char *text, ...) __asm__("FUN_080786c8");
     CHBString &append(const char *text) __asm__("FUN_08078aec");
@@ -495,7 +496,7 @@ private:
     int m_statusControl;
 };
 
-class CIOCPresCtrlVersion {
+class CIOCPresCtrlVersion : public CHBDebugClient {
 public:
     virtual ~CIOCPresCtrlVersion();
     virtual void requestWriteInt(const long long &key, const int &value);
@@ -506,7 +507,7 @@ public:
     virtual void requestReadString(const long long &key);
 };
 
-class CIOCPresCtrlDevice {
+class CIOCPresCtrlDevice : public CHBDebugClient {
 public:
     virtual ~CIOCPresCtrlDevice();
     virtual void processNextQueueElem();
@@ -518,7 +519,7 @@ public:
     virtual void requestReadString(const long long &key);
 };
 
-class CIOCPresCtrlLin {
+class CIOCPresCtrlLin : public CHBDebugClient {
 public:
     virtual ~CIOCPresCtrlLin();
     virtual void processNextQueueElem();

@@ -5,7 +5,7 @@
 
 #include "CPersistencePresCtrl.h"
 
-enum EIOCOperation { READ_INT = 1, WRITE_VALUE = 2, READ_STRING = 3, READ_BUFFER = 5 };
+enum EIOCOperation { READ_INT = 1, WRITE_VALUE = 2, READ_STRING = 3, WRITE_STRING = 4, READ_BUFFER = 5 };
 enum EIOCRequestType { WRITE_REQUEST = 1, READ_REQUEST = 2 };
 
 struct SIOCRequest {
@@ -16,8 +16,8 @@ struct SIOCRequest {
     long long m_key;
     int m_id;
     int m_value;
-    CPersistenceData m_data;
     CHBString m_text;
+    CPersistenceData m_data;
     int m_type;
 };
 
@@ -55,6 +55,21 @@ public:
     int send(int mode) __asm__("FUN_08c5ae20");
 };
 
+class CLinAccess : public CRemoteAccess {
+public:
+    int setId(int id) __asm__("FUN_08917ea0");
+    int setData(const CDiagBusData &data) __asm__("FUN_08917eec");
+    int send(int mode) __asm__("FUN_08c5ae20");
+};
+
+class CPersistenceAccess : public CRemoteAccess {
+public:
+    int setId(int id) __asm__("FUN_0890c1c8");
+    int setData(const CDiagBusData &data) __asm__("FUN_0890c214");
+    int send(int mode) __asm__("FUN_08c5ae20");
+    int error() const __asm__("FUN_080b40c0");
+};
+
 class CFrontDevice {
 public:
     CFrontAccess *access() __asm__("FUN_08754f08");
@@ -68,6 +83,16 @@ public:
 class COnOffDevice {
 public:
     COnOffAccess *access() __asm__("FUN_08754ee0");
+};
+
+class CLinDevice {
+public:
+    CLinAccess *access() __asm__("FUN_08754e2c");
+};
+
+class CPersistenceDevice {
+public:
+    CPersistenceAccess *access() __asm__("FUN_08754e7c");
 };
 
 class CIOCPresCtrlFront : public CIOCPresCtrlDevice {
@@ -84,7 +109,7 @@ private:
     void startTimer(int milliseconds) __asm__("FUN_08905b74");
     void enqueue(const SIOCRequest &request) __asm__("FUN_0890686c");
 
-    int m_4[12];
+    int m_14[8];
     CSPHPersistenceStub *m_stub;
     CFrontDevice *m_device;
     long long m_key;
@@ -107,7 +132,7 @@ private:
     void startTimer(int milliseconds) __asm__("FUN_089080d4");
     void enqueue(const SIOCRequest &request) __asm__("FUN_089088c8");
 
-    int m_4[12];
+    int m_14[8];
     CSPHPersistenceStub *m_stub;
     CGatewayDevice *m_device;
     long long m_key;
@@ -130,7 +155,7 @@ private:
     void startTimer(int milliseconds) __asm__("FUN_08909d60");
     void enqueue(const SIOCRequest &request) __asm__("FUN_0890a9cc");
 
-    int m_4[12];
+    int m_14[8];
     CSPHPersistenceStub *m_stub;
     COnOffDevice *m_device;
     long long m_key;
@@ -138,6 +163,87 @@ private:
     CIOCRequestQueue m_queue;
     int m_busy;
     int m_connected;
+};
+
+class CIOCPresCtrlLinDevices : public CIOCPresCtrlLin {
+public:
+    void processWriteInt(const long long &key, int value, int queued) __asm__("FUN_08918a8c");
+    void processReadBufferLin(const long long &key, int queued) __asm__("FUN_08918d08");
+    void processReadStringLin(const long long &key, int queued) __asm__("FUN_08918f9c");
+    void processNextQueueElem() __asm__("FUN_089190e4");
+
+private:
+    enum { RESPONSE_TIMER, QUEUE_TIMER };
+
+    int isBusy() const { return m_busy; }
+    int isConnected() const { return m_connected; }
+    void startTimer(int timer, int milliseconds) __asm__("FUN_08918154");
+    void enqueue(const SIOCRequest &request) __asm__("FUN_08918a08");
+
+    int m_14[3];
+    CSPHPersistenceStub *m_stub;
+    CLinDevice *m_device;
+    long long m_key;
+    int m_operation;
+    char m_expected;
+    char m_received;
+    CIOCRequestQueue m_queue;
+    int m_busy;
+    int m_connected;
+};
+
+class CIOCStartupCtrl {
+public:
+    int isConnected() const { return m_connected != 0; }
+
+private:
+    int m_0[3];
+    int m_connected;
+};
+
+class CIOCPresCtrlPersistence : public CIOCPresCtrlDevice, public CLogDevClient {
+public:
+    void processConnected() __asm__("FUN_08915580");
+    void processAnyError(const CHBLogDevInfoEvent *event) __asm__("FUN_08916864");
+    void processResponse(const CHBLogDevInfoEvent *event, int error) __asm__("FUN_089157b4");
+    void processReadString(const long long &key, int queued) __asm__("FUN_08912b78");
+    void processWriteString(const long long &key, const CHBString &text, int queued) __asm__("FUN_08912f30");
+    void processNextQueueElem() __asm__("FUN_08911f70");
+
+private:
+    enum { RESPONSE_TIMER = 2, CONNECT_TIMER = 3 };
+    enum { BUILD_IN, REQUESTED, CONFIRMED, MASK_COUNT };
+    enum { DEVICE_LIST, EXT_DEVICE_LIST, FUNCTION_LIST, PROTOCOL_SWITCH, TEL_SETTINGS, READ_COUNT };
+
+    int isBusy() const { return m_busy; }
+    int isConnected() const { return m_connected; }
+    void startTimer(int timer, int milliseconds) __asm__("FUN_0890e3a4");
+    void stopTimer(int timer) __asm__("FUN_0890e3e0");
+    void enqueue(const SIOCRequest &request) __asm__("FUN_0890fca8");
+    void finishRequest(int queued) __asm__("FUN_08912b44");
+
+    int m_24[4];
+    CSPHPersistenceStub *m_stub;
+    CPersistenceDevice *m_device;
+    int m_3c;
+    long long m_key;
+    short m_id;
+    int m_value;
+    CHBString m_text;
+    CPersistenceData m_data;
+    int m_operation;
+    char m_68[8];
+    int m_deviceListMask[MASK_COUNT];
+    char m_extDeviceListMask[MASK_COUNT];
+    char m_functionListMask[MASK_COUNT];
+    short m_protocolSwitchMask[MASK_COUNT];
+    int m_88[3];
+    int m_pendingReads[READ_COUNT];
+    CIOCRequestQueue m_queue;
+    int m_busy;
+    int m_connected;
+    int m_e4[17];
+    CIOCStartupCtrl *m_startup;
 };
 
 #endif
