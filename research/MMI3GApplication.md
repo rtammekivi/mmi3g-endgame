@@ -4233,3 +4233,7 @@ Parked functions, with the best attempt and what was ruled out:
   pointer to `m_to`, ours computes the address of `m_to.m_y` anew; and it loads the rect's width before the middle and the lower edge.
   `scale` rounded up by an inline function returning `float`, and the differences taken by an inline function of two `const double &`, give
   the rest. Ruled out: 15 forms of the compare and 25 of the middle.
+- `08d37420` (`CGMapView::CGMapView`): one spot is left. Around the constructor call of the overlay at `0x9afc` the firmware loads the overlay's
+  address and the client argument before the three zero stores at `0x9af0`, ours stores first. The changed flags followed by the overlay
+  with the client as a flat initialiser list gives the rest. Ruled out: nested structs over 1, 3, 5 or all of the drawing members, an
+  overlay wrapper or subclass, body assignments, a `const &` client, the flag sweep.

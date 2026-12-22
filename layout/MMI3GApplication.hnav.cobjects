@@ -7785,6 +7785,7 @@ split src/MMI3GApplication/mapviewer/CGArrayReader.cc
 split src/MMI3GApplication/mapviewer/CGMapObjectSelection_streams.cc
 split src/MMI3GApplication/mapviewer/CGMapPosition_streams.cc
 split src/MMI3GApplication/mapviewer/CGPathPosition_streams.cc
+split src/MMI3GApplication/mapviewer/CGMapView_draw.cc
 split src/MMI3GApplication/mapviewer/CGMapView_trail.cc
 split src/MMI3GApplication/mapviewer/CGNameImage_upload.cc
 split src/MMI3GApplication/mapviewer/CGManeuverDescriptions_read.cc

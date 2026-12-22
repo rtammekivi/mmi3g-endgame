@@ -205,6 +205,7 @@ struct CGMapViewCamera {
     CGMapViewCamera(const CGMapViewCamera &other);
     CGMapViewCamera &operator=(const CGMapViewCamera &other) __asm__("FUN_08d30b2a");
     void setCenter(const CGMapPosition &center) __asm__("FUN_08d30bc0");
+    void setCenter(const CGMapRectPoint &center) __asm__("FUN_08d30c50");
     const CGMapPosition &center() const __asm__("FUN_08d30c80");
     const CGMapRectPoint &offset() const __asm__("FUN_08d30c90");
 };
@@ -269,6 +270,7 @@ public:
     float nearPlane() const __asm__("FUN_09334ec8");
     float angle() const __asm__("FUN_09334eea");
     float toPixels(float scale) const __asm__("FUN_0933502c");
+    void toVisible(CGMapPosition &position) const __asm__("FUN_093359cc");
     void toMap(CGMapPosition &position, int isExact) const __asm__("FUN_093359e4");
     void updateLongitudeScale(int latitude) __asm__("FUN_09335ca0");
     double pixelSize() const __asm__("FUN_0933575c");
@@ -440,6 +442,8 @@ public:
     virtual void setMarkerMode(int mode);
     virtual void reserved63(); virtual void reserved64(); virtual void zoomModeChanged(const int &mode); virtual void mapHidden();
     virtual int cancel(int changes);
+    virtual void reserved68(); virtual void reserved69(); virtual void reserved70(); virtual void reserved71(); virtual void reserved72();
+    virtual float perspectiveDistance(float scale);
 
     int m_reserved[5];
     int m_isEnabled;
@@ -498,6 +502,7 @@ class CGMapWindowProxy {
 public:
     void showWindow(const CGMapViewWindow &window) __asm__("FUN_080d1b8c");
     void setViewport(const CGMapViewWindow &window, const CGMapArea &viewport) __asm__("FUN_080d1ae4");
+    int releaseWindow(CGMapScrollControl *client, const CGMapViewWindow &window) __asm__("FUN_080d1b34");
     int requestDraw(CGMapScrollControl *client, const CGMapViewWindow &window, int isVisible) __asm__("FUN_080d1bc4");
     int requestDraw(CGMapScrollControl *client, const int &window, int isVisible) __asm__("FUN_080d1bc4");
 };
@@ -534,6 +539,13 @@ public:
             hbAssertFailed(311, mapViewFile);
         else
             m_proxy->setViewport(window, viewport);
+    }
+    void releaseWindow(const CGMapViewWindow &window)
+    {
+        if (!m_proxy)
+            hbAssertFailed(322, mapViewFile);
+        else
+            m_proxy->releaseWindow(this, window);
     }
     void updateWindow(int window, int isVisible, void *context, int stackSize) __asm__("FUN_08d216a8");
     void requestDraw(const CGMapViewWindow &window, int isVisible)
@@ -699,6 +711,7 @@ struct CGMapDrawing {
 
     CGMapLayerList &layers() { return m_layers; }
     int isSet(unsigned flag) const { return (m_flags & flag) != 0; }
+    int isChanged(unsigned flag) const { return (m_changes & flag) != 0; }
 
     int m_reserved[7];
     int m_isDrawing;
@@ -863,6 +876,9 @@ private:
     CGMapSelectionNames m_names;
 };
 
+class CGMapTileListener;
+class CGMapAreaListener;
+
 class CGMapView {
 public:
     enum {
@@ -1002,6 +1018,7 @@ public:
     void followCar() __asm__("FUN_08d37d64");
     int findObject(const CGMapTileKey &tile, unsigned short segment, const CGMapRectPoint &position, CGMapObjectHandle &object, short &index, CGMapRectPoint &offset) const __asm__("FUN_08d37b18");
     void draw() __asm__("FUN_08d39228");
+    void clearSelectedPois() __asm__("FUN_08d33fcc");
     void updateTrailMarkers() __asm__("FUN_08d385a0");
     void updateMatrix() __asm__("FUN_08d34d48");
     void updateVisibleRect() __asm__("FUN_08d38224");
@@ -1016,6 +1033,8 @@ public:
     }
 
 private:
+    CHBList<double> &zoomLevels() { return *reinterpret_cast<CHBList<double> *>(m_trailScales); }
+    float perspectiveDistance(double scale) { return m_client->perspectiveDistance(scale); }
     const CHBList<double> &trailScales() const { return *reinterpret_cast<const CHBList<double> *>(m_trailScales); }
 
     char m_reserved[36];
@@ -1029,7 +1048,8 @@ private:
     CGMapCarTracker *m_carTracker;
     int m_reservedPosition;
     CGCarPositionData *m_carPosition;
-    char m_reservedStyles[8];
+    CGMapTileListener *m_tileListener;
+    CGMapAreaListener *m_areaListener;
     CGMapStyleSet m_styles;
     char m_reservedScene[3208 - 752 - 2424];
     CGMapScene m_scene;
@@ -1039,7 +1059,7 @@ private:
     float m_drawnDistance;
     int m_isCurrent;
     int m_isResized;
-    int m_reservedCamera;
+    int m_drawnTiles;
     CGMapCameraControl m_camera;
     char m_reservedTargets[0x9a38 - 0x9a14];
     CGMapVisibleTileList m_visibleTiles;
@@ -1061,7 +1081,7 @@ private:
     CGMapViewMode m_viewMode;
     CGMapAttributeFilter m_filter;
     CGMapViewOptions m_options;
-    char m_reservedTransition[0x9d70 - 0x9d60];
+    int m_kindStates[4];
     CGMapTransition m_transition;
     char m_reservedAnimation[0x9dc4 - 0x9da4];
     CGMapViewCamera m_startCamera;
@@ -1073,10 +1093,12 @@ private:
     CGMapSelectedList m_selected;
     char m_selection[36];
     int m_isSelectionChanged;
-    char m_reservedMotion[0x9eb0 - 0x9e8c];
+    char m_drawnSelection[0x9eb0 - 0x9e8c];
     int m_isPrimaryRouteVisible;
     int m_isUserMotion;
-    int m_reservedPois[3];
+    int m_drawnMotion;
+    int m_hasSelectedPois;
+    int m_selectedPois;
     int m_isPoiChanged;
     CGMapPosition m_carOffset;
     char m_reservedMode[0x9ef0 - 0x9ed8];
@@ -1084,7 +1106,8 @@ private:
     char m_reservedManager[0x9f0c - 0x9ef4];
     int m_isMapDataMissing;
     int m_mode;
-    int m_reservedTarget[2];
+    int m_hasDefaultDistances;
+    int m_hasDistances;
     CGMapViewTargetState m_targetState;
     int m_isSuspended;
 };
