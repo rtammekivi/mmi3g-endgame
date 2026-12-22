@@ -4121,9 +4121,6 @@ Parked functions, with the best attempt and what was ruled out:
 - `CSNCNavLocationInputImpl::requestSDS_TranslateList` (081e291c), about 20 words: a 1 is stored in the slot of the result
   flag before the text loop and never read, and each entry's offset from the texts is added back. Tried: the flag set in
   the count check, the offset as a local.
-- `CRouteManager::getRoutes` (081fe1e4), about 8 words: the stack parameter is copied to a stack slot at the start and read
-  from there for the last call, GCC reads the parameter's own slot. Tried: a local copy, reference, volatile, struct and
-  narrow parameter types (a volatile local gives the copy with the wrong register).
 - `CRouteManager::checkRouteAfterInterDestination` (081fef64), registers: `this` and the done flag swap r11/r13, and the stop test
   keeps `^ 1` in r0 behind the flag test where GCC makes `movt`. `-fno-cse-follow-jumps -fno-cse-skip-blocks -fcrossjumping` gives
   the accessor address its r8 before and inside the loop. Inline helpers for the stop test and for the scout job keep both flag

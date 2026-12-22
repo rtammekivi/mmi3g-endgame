@@ -1008,6 +1008,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   store in the slot (`jsr @r1; mov.l r6,@(4,r14)`) and ours pulls a register copy from the prologue instead, the
   global loaded between the store and the call is `T *const g`. The delay slot pass moves a store back over an
   unchanging load only (three `CRouteManager` functions with `navMarkLog->mark(...)` as their first statement).
+- **Stack parameter copied to a local slot at entry** (`mov.l @(32,r14),r0; mov.l r0,@r14`, read from there later):
+  the parameter is `const int x` in the definition. A plain stack parameter is read from its incoming slot.
+- **Result pointer stored through before it is spilled** (`mov.l r10,@r6; mov.l r6,@r14`, ours the other way round):
+  the parameter is `int *const result`. Its spill slot is unchanging, so the store through it need not wait.
 - **Virtual call on a local object**: GCC 3.4 calls a virtual on a local object (or a reference bound to it)
   directly. When the firmware goes through the vptr of a stack object, call it through a pointer:
   `T obj = f(); T *p = &obj; p->method();`.
