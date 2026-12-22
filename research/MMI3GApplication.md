@@ -2982,3 +2982,10 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     declaration orders, second assignments, error-arm and loop forms.
   - `089ecb0c`, `089ecb98` (`Ctemicscpsacimpl::requestSend`, `requestClose`): the vtable load belongs in the delay slot of
     the `mapResult` call, ours puts `mov r9,r4` there. Ruled out: result types and copies, base reference, `this` copies.
+
+## MOST framework, 0x8c55830-0x8c6ffff
+
+- `most/CHBParameter.h` is the parameter base (`0809e198`); the field classes derive from it. `-fno-omit-frame-pointer`.
+- Parked: `08c57ec8 08c58670` (CHBParaBoolField and CHBParaBitField constructors): firmware takes `this + size field`
+  into a register before the zero stores and gives each 64-bit zero its own order; ruled out: member initialisers,
+  body assignments in every order, reference and pointer init helpers, default arguments.
