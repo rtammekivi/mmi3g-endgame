@@ -9,9 +9,14 @@ struct GCFStruct {
     void *to;
 };
 
+struct SPMCallbacks {
+    void *f0;
+    void **compare;
+};
+
 struct SPM {
     void *cdispatcher;
-    void *f4;
+    struct SPMCallbacks *callbacks;
     void *matcher;
     void *converter;
     void *confMatrix;
