@@ -2325,6 +2325,7 @@ split src/MMI3GApplication/audio/hmsgAV36A.cc
 split src/MMI3GApplication/media/CMedAV36A.cc
 split src/MMI3GApplication/video/CVideoConnectionRes.cc
 split src/MMI3GApplication/video/CVideoConnectionSet.cc
+split src/MMI3GApplication/video/CVideoManagementTestCommands.cc
 split src/MMI3GApplication/av37/AV37A.cc
 split src/MMI3GApplication/av37/AV37B.cc
 split src/MMI3GApplication/av37/AV37C.cc
@@ -4984,6 +4985,7 @@ split src/MMI3GApplication/telephony/CGTelephonyDevCtrl_connect.cc
 split src/MMI3GApplication/telephony/CGTelephonyDevCtrl_dtor.cc
 split src/MMI3GApplication/telephony/CGTelephonyDevCtrl_dump.cc
 split src/MMI3GApplication/telephony/CGTelephonyDevCtrl_lifecycle.cc
+split src/MMI3GApplication/telephony/CGTelephonyTestProxy.cc
 split src/MMI3GApplication/telephony/CTelByteList_remove.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_updateSource.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAll.cc
