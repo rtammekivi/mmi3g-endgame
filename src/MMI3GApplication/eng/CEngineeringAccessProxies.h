@@ -633,6 +633,7 @@ public:
     void requestNotification(unsigned id, CSPAudioManagementListener *listener) __asm__("FUN_083953b0");
     void removeNotification(CSPAudioManagementListener *listener) __asm__("FUN_083953d8");
     void removeNotification(unsigned id, CSPAudioManagementListener *listener) __asm__("FUN_083953c4");
+    int requestTableVersion(CSPAudioManagementListener *listener) __asm__("FUN_0839584c");
     void requestSetVolume(const int &source, const int &sink, const int &type, short value) __asm__("FUN_08395440");
     struct VolumeSetting {
         int source;

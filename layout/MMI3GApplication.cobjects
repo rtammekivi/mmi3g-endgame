@@ -2687,6 +2687,7 @@ split src/MMI3GApplication/irc/proxyFactoryRemote.cc
 split src/MMI3GApplication/bt/proxyFactoryTel.cc
 split src/MMI3GApplication/eng/proxyFactoryLogDev.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlBase_send.cc
+split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlVersionInfos_readBuffer.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlVersionInfos_events.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlBluetooth_request.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlHdd_reportPath.cc
