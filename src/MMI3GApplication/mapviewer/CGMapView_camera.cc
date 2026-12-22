@@ -6,7 +6,7 @@
 extern const CHBTraceInfo setScaleTrace __asm__("d_09d0d27c");
 extern const CHBTraceInfo setCameraTrace __asm__("d_09d0d2dc");
 
-void CGMapView::setRotation(const unsigned short &rotation)
+void CGMapView::setRotation(const short &rotation)
 {
     CGMapViewCamera camera(m_camera.camera());
     camera.m_rotation = rotation;

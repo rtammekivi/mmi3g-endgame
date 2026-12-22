@@ -11,6 +11,8 @@ struct CMapPerspective {
     float m_farPlane;
     float m_range;
     float m_scale;
+
+    CMapPerspective(float angle, float distance, float nearPlane, float farPlane, float range);
 };
 
 struct CGMapViewServerState {
@@ -24,7 +26,7 @@ public:
     virtual void reserved0(); virtual void reserved1(); virtual void reserved2();
     virtual void start(const CGMapPosition &direction, const unsigned &interval);
     virtual void stop();
-    virtual void reserved5();
+    virtual void scroll(const CGMapPosition &direction, const double &angle, const double &distance, const int &interval);
     virtual int isActive();
 
     void start(const CGMapPoint &direction, const int &style) __asm__("FUN_08d21c44");
@@ -32,10 +34,12 @@ public:
 
 class CGMapCurveScroller {
 public:
-    virtual void reserved0(); virtual void reserved1(); virtual void reserved2(); virtual void reserved3();
-    virtual void reserved4(); virtual void reserved5();
+    virtual void reserved0(); virtual void reserved1(); virtual void reserved2();
+    virtual void start(const double &angle, const unsigned short &interval, const unsigned short &automaticInterval, const double &curveFactor, const double &stepSize, const int &isRestart, const unsigned short &maximumSpeed);
+    virtual void run();
+    virtual void setDistance(const double &distance);
     virtual void stop();
-    virtual void reserved7();
+    virtual void cancel();
     virtual int isActive();
 };
 
@@ -44,6 +48,20 @@ public:
     virtual void reserved0(); virtual void reserved1(); virtual void reserved2();
     virtual void start(const short &angle, const unsigned &interval);
     virtual void stop();
+};
+
+class CGNavInfoSource;
+struct CHBMessageEvent;
+
+class CGMapSubject {
+public:
+    void setChanged() __asm__("FUN_08d20b58");
+};
+
+class CGMapCarFollower {
+public:
+    void start(int isVisible, int isAnimated) __asm__("FUN_0933fa3c");
+    void stop() __asm__("FUN_0933e7a8");
 };
 
 class CGMapRouteDemo {
@@ -70,7 +88,7 @@ public:
     virtual void reserved26(); virtual void reserved27(); virtual void reserved28(); virtual void reserved29();
     virtual void reserved30(); virtual void reserved31(); virtual void reserved32(); virtual void reserved33();
     virtual void reserved34(); virtual void reserved35(); virtual void reserved36(); virtual void reserved37();
-    virtual void reserved38(); virtual void reserved39(); virtual void reserved40(); virtual void reserved41();
+    virtual void requestScrollTo(const CGMapPosition &position, const int &isSoft, const unsigned short &speed, const unsigned short &automaticInterval, const unsigned short &interval, const double &curveFactor, const double &stepSize); virtual void reserved39(); virtual void reserved40(); virtual void reserved41();
     virtual void reserved42(); virtual void reserved43(); virtual void reserved44(); virtual void reserved45();
     virtual void reserved46(); virtual void reserved47(); virtual void reserved48(); virtual void reserved49();
     virtual void reserved50(); virtual void reserved51(); virtual void reserved52(); virtual void reserved53();
@@ -147,6 +165,19 @@ public:
     void requestRemoveMarker() __asm__("FUN_08d3fefc");
     void requestSetInterval(const int &interval) __asm__("FUN_08d3ffe4");
 
+    void requestSetMapMode(const int &mode) __asm__("FUN_08d3c79c");
+    void requestSetScale(const float &scale) __asm__("FUN_08d3c920");
+    void requestSetCenterOffset(const CGMapPosition &offset) __asm__("FUN_08d3c9e4");
+    void requestStorePerspective() __asm__("FUN_08d3caa4");
+    void requestSetRotation(const short &rotation) __asm__("FUN_08d3cb6c");
+    void requestSetCamera(const CGMapViewCamera &camera) __asm__("FUN_08d3cc00");
+    void requestDragCamera(const CGMapViewCamera &camera) __asm__("FUN_08d3cce4");
+    void requestStartCurveScrolling(const unsigned short &angle, const unsigned short &interval, const unsigned short &automaticInterval, const double &curveFactor, const double &stepSize, const unsigned short &maximumSpeed) __asm__("FUN_08d3d840");
+    void requestScrollToPixel(const CGMapPosition &position, const int &isSoft, const unsigned short &speed, const unsigned short &automaticInterval, const unsigned short &interval, const double &curveFactor, const double &stepSize) __asm__("FUN_08d3dbd8");
+    void requestScrollToPosition(const CGMapPosition &position, const int &isSoft, const unsigned short &speed, const unsigned short &automaticInterval, const unsigned short &interval, const double &curveFactor, const double &stepSize) __asm__("FUN_08d3e048");
+    void requestShowFlags(const int &isVisible) __asm__("FUN_08d3f3bc");
+    void navInfoChanged(const CHBMessageEvent &event) __asm__("FUN_08d3fac8");
+    void setVisibleNameCount(const unsigned short &count) __asm__("FUN_08d3fa6c");
     void requestSetOrientation(const int &orientation) __asm__("FUN_08d3d23c");
     void requestStartScrolling(const CGMapPoint &direction, const unsigned &interval) __asm__("FUN_08d3d2e4");
     void requestStartStyledScrolling(const int &style, const CGMapPoint &direction) __asm__("FUN_08d3d3a8");
@@ -172,17 +203,24 @@ private:
     int m_marker;
     char m_reservedView[8];
     CGMapView *m_view;
-    char m_reservedReady[8];
-    int m_isReady;
+    int m_reservedPosition;
+    CGMapSubject *m_carPosition;
+    CGMapCarFollower *m_follower;
     int m_reservedScroller;
     CGMapAutoScroller *m_scroller;
     CGMapCurveScroller *m_curveScroller;
     CGMapAutoRotator *m_rotator;
-    int m_reservedDemo;
+    CMapPerspectiveTable *m_perspectives;
     CGMapRouteDemo *m_routeDemo;
     int m_viewMode;
-    char m_reservedState[64];
+    char m_reservedState[736 - 716];
+    CGNavInfoSource *m_navInfo;
+    char m_reservedMode[780 - 740];
     int m_isMapAvailable;
+    CGMapNameItem m_names[10];
+    unsigned m_nameCount;
+    unsigned short m_visibleNameCount;
+    int m_nameMode;
 };
 
 #endif

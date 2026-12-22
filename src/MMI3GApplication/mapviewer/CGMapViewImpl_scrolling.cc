@@ -273,7 +273,7 @@ void CGMapViewImpl::requestInsertArea(const CGMapArea &area, const int &color, c
 int CGMapViewImpl::serverState() const
 {
     CHBTrace trace(&serverStateTrace);
-    if (m_isReady) {
+    if (m_follower) {
         trace.info(serverStateFormat, !m_view->isMapDataMissing() ? trueText : falseText, !m_view->isWindowManagerMissing() ? trueText : falseText);
         int isAvailable = 0;
         if (!m_view->isMapDataMissing() && !m_view->isWindowManagerMissing())

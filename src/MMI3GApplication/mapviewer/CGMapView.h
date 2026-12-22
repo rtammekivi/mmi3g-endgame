@@ -14,13 +14,47 @@ extern const char mapViewFile[] __asm__("s_09833bcc");
 
 class CGMapViewSurface;
 
+struct CGMapNameItem {
+    int m_x;
+    int m_y;
+    unsigned short m_id;
+    unsigned short m_iconId;
+    int m_state;
+    int m_isHighlighted;
+};
+
 class CGMapPoiLayer {
 public:
     int select(int id) __asm__("FUN_09285c8c");
     int hide(const int &id, int count) __asm__("FUN_09285854");
+    int setFlagsVisible(int isVisible) 
+    {
+        int categories = m_filter.m_categories;
+        if (isVisible)
+            categories |= Flags;
+        else
+            categories &= ~Flags;
+        return m_filter.setCategories(categories);
+    }
 
 private:
-    char m_data[34384 - 18608];
+    enum { Flags = 8 };
+
+    struct CGMapPoiFilter {
+        int setCategories(int categories)
+        {
+            int isChanged = categories != m_categories;
+            m_categories = categories;
+            return isChanged;
+        }
+
+        int m_reserved[7];
+        int m_categories;
+    };
+
+    char m_reserved[15740];
+    CGMapPoiFilter m_filter;
+    int m_tail;
 };
 
 class CGMapMarkerLayer {
@@ -38,6 +72,12 @@ public:
     void insert(const int &id, int request, int type) __asm__("FUN_0928fba0");
     int highlight(int id, int state, void *selection) __asm__("FUN_0928fd08");
     void setDensity(int density) { m_density.set(density); }
+    int setFlagsVisible(int isVisible)
+    {
+        int isChanged = m_areFlagsVisible != isVisible;
+        m_areFlagsVisible = isVisible;
+        return isChanged;
+    }
     int insertText(int surface, int higherId, int lowerId, CGMapPoint position, unsigned short category, int width, int height, int style, unsigned short rotation, int isVisible) __asm__("FUN_0928d3dc");
     int showArea(void *texts, CGMapViewSurface *surface, const CGMapPoint &position, int size, int flags) __asm__("FUN_0928ce90");
 
@@ -58,13 +98,21 @@ public:
 
     char m_reserved[1276];
     CGMapMarkerDensity m_density;
-    char m_reservedTexts[1616 - 1292];
+    char m_reservedTexts[1588 - 1292];
+    int m_areFlagsVisible;
+    char m_reservedFlags[1616 - 1592];
     void *m_texts;
     char m_tail[24];
 };
 
 class CGMapScene {
 public:
+    int setFlagsVisible(int isVisible)
+    {
+        int isChanged = m_markers.setFlagsVisible(isVisible);
+        isChanged |= m_pois.setFlagsVisible(isVisible);
+        return isChanged != 0;
+    }
     CGMapPoiLayer &pois() { return m_pois; }
     void lockScene() { pthread_mutex_lock(m_mutex); }
     void unlockScene() { pthread_mutex_unlock(m_mutex); }
@@ -168,6 +216,7 @@ class CMapPerspective;
 
 class CMapPerspectiveTable {
 public:
+    void add(int scale, const CMapPerspective &perspective) __asm__("FUN_08d12790");
     const CMapPerspective &find(unsigned scale) const __asm__("FUN_08d122c0");
 };
 
@@ -180,6 +229,11 @@ public:
     void setViewport(const CGMapArea &viewport) __asm__("FUN_093357d0");
     void setPerspective(const CMapPerspective &perspective) __asm__("FUN_09334e20");
     float distance() const __asm__("FUN_09334eda");
+    float range() const __asm__("FUN_09335c38");
+    float farPlane() const __asm__("FUN_09335018");
+    float nearPlane() const __asm__("FUN_09334ec8");
+    float angle() const __asm__("FUN_09334eea");
+    float toPixels(float scale) const __asm__("FUN_0933502c");
     void toMap(CGMapPosition &position, int isExact) const __asm__("FUN_093359e4");
     void updateLongitudeScale(int latitude) __asm__("FUN_09335ca0");
     double pixelSize() const __asm__("FUN_0933575c");
@@ -708,8 +762,22 @@ public:
     void orderChanged() __asm__("FUN_08d3b578");
     void setMarkerDensity(int density) __asm__("FUN_08d34318");
     void notifySelection() __asm__("FUN_08d35280");
-    void setRotation(const unsigned short &rotation) __asm__("FUN_08d34420");
+    void setRotation(const short &rotation) __asm__("FUN_08d34420");
     void setScale(float scale) __asm__("FUN_08d34380");
+    void setCenterOffset(const CGMapPosition &offset)
+    {
+        if (m_centerOffset != offset)
+            m_centerOffset = offset;
+    }
+    void setCarFollowing(int isFollowing) __asm__("FUN_08d34368");
+    void mapModeChanged(int mode) __asm__("FUN_08d37f00");
+    void showNames(const CGMapNameItem *items, unsigned short count) __asm__("FUN_08d3b274");
+    void setFlagsVisible(int isVisible)
+    {
+        if (m_scene.setFlagsVisible(isVisible))
+            contentChanged(1);
+    }
+    const CGMapProjection &projection() const { return m_projection; }
     void setCenter(const CGMapPosition &center, int isUserMotion) __asm__("FUN_08d3446c");
     void setCamera(const CGMapViewCamera &camera, int isDragged) __asm__("FUN_08d34bbc");
     void setStyle(const int &style) __asm__("FUN_08d3b32c");
