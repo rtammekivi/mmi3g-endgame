@@ -4338,6 +4338,14 @@ split src/MMI3GApplication/nav/mainLoopDynaps.cc
 split src/MMI3GApplication/nav/maneuverScreen.cc
 split src/MMI3GApplication/nav/mostStreetSend.cc
 split src/MMI3GApplication/nav/rerouteInfo.cc
+split src/MMI3GApplication/nav/navBitCount.cc
+split src/MMI3GApplication/nav/CNavAttribute_compact.cc
+split src/MMI3GApplication/nav/CNavAttributeList.cc
+split src/MMI3GApplication/nav/CNavAttributeTelegram.cc
+split src/MMI3GApplication/nav/CNavDestinationTelegram.cc
+split src/MMI3GApplication/nav/CNavRouteTelegram.cc
+split src/MMI3GApplication/nav/CNavTelegram_encode.cc
+split src/MMI3GApplication/nav/CNavTelegram.cc
 split src/MMI3GApplication/nav/CGraIZRouteExpander.cc
 split src/MMI3GApplication/nav/CGraIZArea.cc
 split src/MMI3GApplication/nav/graIZAnnouncements.cc
