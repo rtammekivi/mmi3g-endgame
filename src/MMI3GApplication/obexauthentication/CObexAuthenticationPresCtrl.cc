@@ -1,5 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN10CHBVariantC1ERK14CHBVariantList=0x08328f10 _ZN10CHBVariantC1Ev=0x08328cc4 _ZN10CHBVariantD1Ev=0x08305d40 _ZN12CHBSqlColumnC1Ev=0x08f5b138 _ZN14CHBVariantListD1Ev=0x083288a0 _ZN16CTelephonyClientC2EPKc=0x091ca6b4 _ZN16CTelephonyClientD2Ev=0x091ca720 _ZN21CHBVariantListBuilderC1Eii=0x08334270 _ZN21CHBVariantListBuilderD1Ev=0x083341c8 _ZN21CProfileManagerClientC2EPKc=0x0919e090 _ZN21CProfileManagerClientD2Ev=0x0919e0fc _ZN23CHBDmsSqlClientListenerD2Ev=0x08f5b1f4 _ZN23CObexAuthenticationStubC2Ev=0x09196bdc _ZN23CObexAuthenticationStubD2Ev=0x09196c08 _ZN27CObexAuthenticationPresCtrlC1Ev=0x0888f184 _ZN27CObexAuthenticationPresCtrlD0Ev=0x0888f430 _ZN27CObexAuthenticationPresCtrlD1Ev=0x0888f2ec _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBSqlRowC1Ev=0x08f5b518 _ZN9CHBSqlRowD1Ev=0x08f5b550 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN9CPresCtrlC2Ev=0x08075388 _ZN9CPresCtrlD2Ev=0x080753b4 _ZTV23CHBDmsSqlClientListener=0x09930108 _ZTV27CObexAuthenticationPresCtrl=0x09686cac _ZdlPv=0x0807e414 */
+#pragma interface
+
 #include "CHBTrace.h"
 #include "../addressbook/CHBDmsSqlClient.h"
 

@@ -1,5 +1,7 @@
 /* cflags: -gcc=3.3 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: .text.FUN_0889d6d4=0x0889d6d4 .text.FUN_0889d6f0=0x0889d6f0 _ZGVZN21CProfileManagerSetPin14performCommandEvE16deleteForeignPin=0x09d00000 _ZGVZN21CProfileManagerSetPin14performCommandEvE16updateProfilePin=0x09d00008 _ZN10CHBVariantC1ERK14CHBVariantList=0x08328f10 _ZN10CHBVariantC1Ev=0x08328cc4 _ZN10CHBVariantD1Ev=0x08305d40 _ZN14CHBVariantListD1Ev=0x083288a0 _ZN21CHBVariantListBuilderC1Eii=0x08334270 _ZN21CHBVariantListBuilderD1Ev=0x083341c8 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZZN21CProfileManagerSetPin14performCommandEvE16deleteForeignPin=0x09d00014 _ZZN21CProfileManagerSetPin14performCommandEvE16updateProfilePin=0x09d00010 __tcf_0=0x0889d6d4 __tcf_1=0x0889d6f0 atexit=0x0804bfac */
+#pragma interface
+
 #include "CProfileManagerCommand.h"
 
 extern const CHBTraceInfo tracePerformCommand __asm__("d_09cffff4");

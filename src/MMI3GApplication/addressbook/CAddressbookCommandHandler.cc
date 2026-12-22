@@ -1,5 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN26CAddressbookCommandHandlerD0Ev=0x088835e4 _ZN26CAddressbookCommandHandlerD1Ev=0x08883538 _ZN30CAddressbookCommandHandlerStubD2Ev=0x088833b0 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZTV26CAddressbookCommandHandler=0x096834f0 _ZdlPv=0x0807e414 */
+#pragma interface
+
 #include "CHBTrace.h"
 
 extern const CHBTraceInfo traceCAddressbookCommandHandlerCmdDeleteEntry __asm__("d_09cff69c");
