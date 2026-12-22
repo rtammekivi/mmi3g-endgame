@@ -7846,3 +7846,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   Taking the address later in the function is too late: the flag is set while parsing.
 - **An inline function or statement expression among call arguments is expanded before argument 0:** its body lands ahead
   of the `this` address of the call.
+- **Flag or-ed in on a condition, which arm is the default:** `x | (c ? 0 : K)` loads `x`, jumps on `c` and ors after
+  the jump; `x | (c ? K : 0)` computes `x | K` first, jumps on `c` and reloads `x` on the other path. With the test the
+  other way round (`bt.s` on a zero call result where ours has `bf.s`) the source compares with zero:
+  `flags | (v.toInt() == 0 ? 4 : 0)`, `entry.flags |= v.toInt() == 0 ? 0 : 2;`. `if (c) f |= K;` on a local copy keeps
+  one register for the value before and after instead.

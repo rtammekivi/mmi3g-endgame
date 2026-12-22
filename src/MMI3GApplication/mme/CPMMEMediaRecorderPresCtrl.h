@@ -458,6 +458,7 @@ public:
     void updateAfterFolderSelection(const unsigned long long *entryID, const CPlaylistEntryList *path, int selectAll,
                                     int selected) __asm__("FUN_087a3d00");
     void getCounts() __asm__("FUN_087a3a90");
+    void vcSelectResult(CMediaResultSet *result, SDmsClientView &view) __asm__("FUN_087a33fc");
 
 private:
     int m_selectedCount;
