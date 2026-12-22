@@ -56,9 +56,9 @@ public:
     virtual void responseSlot5();
     virtual void updateFolderPath(const CFolderPath &path);
     virtual void updateListSize(unsigned size);
-    virtual void responseSlot8();
+    virtual void updateSourceType(int type);
     virtual void updatePlaybackModes(const CPlaybackModeList &modes);
-    virtual void responseSlot10();
+    virtual void updateSourceFlags(const int &flags);
     virtual void updateSyncProgress(unsigned count);
     virtual void responseSlot12();
     virtual void updateFirstTrack(const unsigned long long &trackID, const int &error);
@@ -114,7 +114,7 @@ public:
     virtual void vf4();
     virtual void vf5();
     virtual void vf6();
-    virtual void vf7();
+    virtual void setPath(const CFolderPath &path);
     virtual void vf8();
     virtual void vf9();
     virtual void vf10();
@@ -134,12 +134,12 @@ public:
     virtual void vf24();
     virtual void selectEntries(const unsigned long long &entryID, const int &type, const int &index,
                                const int &count);
-    virtual void syncFile(const int &file);
-    virtual void vf27();
+    virtual void syncFile(const CHBString &file);
+    virtual void syncPlaylistFile(const CHBString &file);
     virtual void vf28();
     virtual void vf29();
-    virtual void vf30();
-    virtual void vf31();
+    virtual void selectRoot(const long long &mediaID);
+    virtual void selectContent();
     virtual void vf32();
     virtual void requestFolders(const int &offset, const int &count);
     virtual void vf34();
@@ -180,9 +180,13 @@ struct CFolderSyncedMedia {
     SFolderSyncedMedium m_default;
 };
 
+class CFolderTempTables;
+
 class CFolderMediaSync {
 public:
     void removeListener(CFolderMediaSyncListener *listener) __asm__("FUN_0918d6cc");
+    void setActiveMedia(unsigned long long deviceID, int enabled, unsigned long long mediaID, int a,
+                        const CFolderTempTables &tables) __asm__("FUN_0918d768");
 
     char m_0[0xd8];
     CFolderSyncedMedia m_media;
@@ -419,11 +423,26 @@ public:
     int m_state;
 };
 
+struct CFolderSourceInfo {
+    long long deviceID;
+    long long mediaID;
+    long long m_10;
+    long long position;
+    long long m_20;
+    int flags;
+    int m_2c;
+    int type;
+    int m_34;
+    CHBString file;
+    CHBString m_3c;
+    CFolderPath path;
+};
+
 class CFolderRowCache {
 public:
     ~CFolderRowCache();
 
-    int m_0[26];
+    CFolderSourceInfo m_source;
     unsigned long long m_currentID;
     CFolderTracksessionList m_tracksessions;
 };
@@ -483,6 +502,8 @@ public:
     CPMMEPlayerFolderCtrl(CFolderResponses *responses, const CFolderTempTables &tempTables, int a, int b,
                           const char *name);
     virtual ~CPMMEPlayerFolderCtrl();
+    virtual void selectRoot(const long long &mediaID);
+    virtual void selectContent();
     void setActive(const int &active) __asm__("FUN_087c0a64");
     void updatePlaybackModes() __asm__("FUN_087bd01c");
     void setFolderTrackSize() __asm__("FUN_087ba254");
@@ -525,6 +546,12 @@ public:
     void dropTemp() __asm__("FUN_087b96f8");
     void selectResult(const int &error, CMediaResultSet *result) __asm__("FUN_087b8bd0");
     void setSource(const CFolderMediumKey &key) __asm__("FUN_087c0588");
+    void setSource(const CFolderSourceInfo &source, int cacheValid) __asm__("FUN_087c0670");
+    void refreshPlaybackModes() __asm__("FUN_087bd120");
+    void addMode() __asm__("FUN_087c01a0");
+    void select() __asm__("FUN_087b93a4");
+    void selectRootFolder(const long long &mediaID) __asm__("FUN_087b9464");
+    void requestPosition(const unsigned long long &entryID, const long long &position) __asm__("FUN_087b9834");
     void stopQueries() __asm__("FUN_087c046c");
     unsigned long long lastSyncTimestamp() __asm__("FUN_087ba460");
     void buildSelect(const int &mode, const unsigned long long &entryID, const unsigned long long &folderID,

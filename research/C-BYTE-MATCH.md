@@ -7828,3 +7828,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **`mov.l @rN,r2` for a member container's count through the saved address that was passed to its own method:** the inline
   `size()` of the member (`m_path.size()`), whose `this` cse shares with the earlier call. `m_path.count` reads through the
   canonical far base of the outer object instead.
+- **One vtable load ahead of a branch, used by a virtual call in each arm (`bt.s L; mov.l @r11,r3` ... `add #64,r3`):** gcse
+  hoists the load only when the member stores in the arms provably miss it, and that needs the virtuals declared in the
+  class of `this` itself. Called through the base class's declaration alone, the vptr MEM carries no path from the derived
+  record, the store before each call kills it and every arm reloads. Redeclare the overrides in the derived class.
+- **`add #64,rV` on the vtable pointer scheduled before the load of an argument value:** the argument is a temporary built in
+  the call (`selectRoot((long long)(unsigned)m_medium.m_mediaID)`); the callee address is expanded before register
+  arguments. A named local for the value is computed first.
