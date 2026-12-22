@@ -8,27 +8,152 @@
 #include "CNavStringList.h"
 #include "CSGNavProxies.h"
 
-template <class T> class CGNavAppList {
+class CGNavAppTitle {
+public:
+    CHBString toString() const __asm__("FUN_0833a4f8");
+};
+
+class CGNavAppTitleList {
 public:
     const int &count() const { return m_count; }
-    const T &at(int index) const;
+    const CGNavAppTitle &at(int index) const __asm__("FUN_081311ac");
 
 private:
     int m_count;
 };
 
-template <class T> class CGNavAppPagedList {
+class CGNavAppCriterionList {
 public:
     const int &count() const { return m_count; }
-    const T &at(int index) const;
+    const int &at(int index) const __asm__("FUN_080d3950");
+
+private:
+    int m_count;
+};
+
+class CGNavAppValue {
+public:
+    CHBString toString() const __asm__("FUN_0833cb38");
+};
+
+class CGNavAppValueList {
+public:
+    const int &count() const { return m_count; }
+    const CGNavAppValue &at(int index) const __asm__("FUN_08132350");
+    int size() const { return m_count; }
+    int hasNextPage() const { return m_hasNextPage; }
+    int hasPrevPage() const { return m_hasPrevPage; }
 
 private:
     int m_count;
     int m_4[19];
-
-public:
     int m_hasNextPage;
     int m_hasPrevPage;
+};
+
+class CGNavAppRouteEvent {
+public:
+    CHBString toString() const __asm__("FUN_0833af28");
+};
+
+class CGNavAppRouteEventList {
+public:
+    const int &count() const { return m_count; }
+    const CGNavAppRouteEvent &at(int index) const __asm__("FUN_08132548");
+
+private:
+    int m_count;
+};
+
+class CGNavAppManeuver {
+public:
+    CHBString toString() const __asm__("FUN_0833639c");
+};
+
+class CGNavAppManeuverList {
+public:
+    const int &count() const { return m_count; }
+    const CGNavAppManeuver &at(int index) const __asm__("FUN_081329d0");
+
+private:
+    int m_count;
+};
+
+class CGNavAppLane {
+public:
+    CHBString toString() const __asm__("FUN_0833aaa0");
+};
+
+class CGNavAppLaneList {
+public:
+    const int &count() const { return m_count; }
+    const CGNavAppLane &at(int index) const __asm__("FUN_080c1678");
+
+private:
+    int m_count;
+};
+
+class CGNavAppCalculationStates {
+public:
+    const int &at(int index) const __asm__("FUN_08132b20");
+
+private:
+    int m_0[4];
+};
+
+class CGNavAppRoute {
+public:
+    int m_routeHandle;
+    CGNavAppCalculationStates m_states;
+    CNavRoute m_route;
+    CGNavAppRouteEventList m_infos;
+};
+
+class CGNavAppRouteList {
+public:
+    const int &count() const { return m_count; }
+    const CGNavAppRoute &at(int index) const __asm__("FUN_08132ae4");
+
+private:
+    int m_count;
+};
+
+class CGNavAppPoiSegmentList {
+public:
+    const int &count() const { return m_count; }
+
+private:
+    int m_count;
+};
+
+class CGNavAppPoiData {
+    int m_0[17];
+
+public:
+    int m_roadDistance;
+    int m_72;
+    int m_arrivalTime;
+};
+
+class CGNavAppPoiPosition {
+public:
+    CGNavAppPoiPosition();
+    void getPoi(CNavLocationDetails &poi) const __asm__("FUN_083354bc");
+
+    int m_0;
+    int m_airDistance;
+    const CGNavAppPoiData *m_data;
+    int m_segment;
+    int m_16;
+};
+
+class CGNavAppPoiReader {
+public:
+    CGNavAppPoiReader(const CGNavAppPoiSegmentList &segments);
+    bool next(CGNavAppPoiPosition &position) __asm__("FUN_083355d8");
+
+private:
+    int m_0[3];
 };
 
 class CNavSignpost {
@@ -50,13 +175,6 @@ public:
     CNavSignpost m_nextSignpost;
 };
 
-class CNavTitle;
-class CNavManeuver;
-class CNavLaneRecommendation;
-class CNavIntersection;
-class CNavCriterion;
-class CNavRouteMemory;
-
 class CGNavAppStub {
 public:
     void sendError(int request) __asm__("FUN_0816e074");
@@ -67,7 +185,21 @@ public:
     void sendDM_LastDestinations_GetResult(const int &resultCode, const CNavLocationDetails &location) __asm__("FUN_0816f734");
     void sendPOI_GetDetailsResult(const int &resultCode, const CNavLocationDetails &location) __asm__("FUN_0816f274");
     void sendDM_LastDestinations_GetAllResult(const int &resultCode, const CNavNumberedDestinations &destinations) __asm__("FUN_0816fe7c");
+    void sendDM_RecentRoutes_GetAllResult(const int &resultCode, const CNavNumberedRoutes &routes) __asm__("FUN_0817000c");
     void setSO_VicinityDescription(const CGNavAppVicinity &vicinity) __asm__("FUN_08173848");
+    void setRG_RoadnameList(const CGNavAppRouteEventList &list) __asm__("FUN_08173d2c");
+    void setRG_MotorwayExitList(const CGNavAppRouteEventList &list) __asm__("FUN_081740d4");
+    void setRG_ManeuverList(const CGNavAppManeuverList &list) __asm__("FUN_08174134");
+    void setRG_MajorRoadList(const CGNavAppRouteEventList &list) __asm__("FUN_08174194");
+    void setRG_LaneRecommendation(const CGNavAppLaneList &list) __asm__("FUN_081741f4");
+    void setRG_IntersectionList(const CGNavAppRouteEventList &list) __asm__("FUN_0817432c");
+    void setRIC_Routes(const CGNavAppRouteList &routes) __asm__("FUN_081753f0");
+    void setRG_POIOnRouteList(const CGNavAppPoiSegmentList &segments) __asm__("FUN_08173dec");
+    void setPOI_ValueList(const CGNavAppValueList &list) __asm__("FUN_081744e8");
+    void setLI_SP_ValueList(const CGNavAppValueList &list) __asm__("FUN_08174a9c");
+    void setLI_AvailableSelectionCriteria(const CGNavAppCriterionList &list) __asm__("FUN_0817500c");
+    void setDM_RecentRoutes_List(const CGNavAppTitleList &list) __asm__("FUN_0817527c");
+    void setDM_LastDestinations_List(const CGNavAppTitleList &list) __asm__("FUN_081752dc");
 
 private:
     int m_0[1173];
@@ -90,6 +222,7 @@ public:
     virtual void slot5();
     virtual void slot6();
     virtual void replaceLastDestination(const int &id, const CNavLocationDetails &location, const CHBString &title);
+    virtual void replaceAll(const CNavNumberedDestinations &destinations);
 };
 
 class CGNavAppRRSM {
@@ -102,6 +235,7 @@ public:
     virtual void slot5();
     virtual void slot6();
     virtual void replaceRoute(const int &id, const CNavRoute &route, const CHBString &title);
+    virtual void replaceAll(const CNavNumberedRoutes &routes);
 };
 
 class CGNavAppETC {
@@ -221,12 +355,14 @@ struct CGNavAppListOptions {
     int m_shrinkList;
 };
 
+const char *getCalculationStateName(int state) __asm__("FUN_08335c9c");
 const char *getLanguageName(int language) __asm__("FUN_08339a64");
 const char *getPositionTypeName(int type) __asm__("FUN_0833a310");
 const char *locationElementTypeText(int type) __asm__("FUN_08342ef0");
 
 class CGNavAppCtrl : public CGNavAppBase {
 public:
+    void setRG_POIOnRouteList(const CGNavAppPoiSegmentList &segments) __asm__("FUN_0812fcd0");
     void requestDM_LastDestinations_Add(const CNavLocationDetails &location, const CHBString &title) __asm__("FUN_08129844");
     void requestDM_LastDestinations_Replace(const int &id, const CNavLocationDetails &location, const CHBString &title) __asm__("FUN_08129cb4");
     void sendDM_LastDestinations_GetResult(const int &resultCode, const CNavLocationDetails &location) __asm__("FUN_08129c14");
@@ -266,6 +402,25 @@ public:
     void sendRIC_Result(const int &requestId, const int &resultCode, const int &routeIndex, const int &routeHandle) __asm__("FUN_0812f79c");
     void requestSO_UpdateVicinityDescription(const int &update, const int &interval, const int &requestSignpost, const int &optionFlags) __asm__("FUN_0812fb98");
     void setSO_VicinityDescription(const CGNavAppVicinity &vicinity) __asm__("FUN_0812f9f8");
+    void setDM_RecentRoutes_List(const CGNavAppTitleList &list) __asm__("FUN_081311f0");
+    void setDM_LastDestinations_List(const CGNavAppTitleList &list) __asm__("FUN_081312b4");
+    void setLI_AvailableSelectionCriteria(const CGNavAppCriterionList &list) __asm__("FUN_0813228c");
+    void setPOI_ValueList(const CGNavAppValueList &list) __asm__("FUN_08132394");
+    void setLI_SP_ValueList(const CGNavAppValueList &list) __asm__("FUN_08132474");
+    void setRG_RoadnameList(const CGNavAppRouteEventList &list) __asm__("FUN_08132590");
+    void setRG_MotorwayExitList(const CGNavAppRouteEventList &list) __asm__("FUN_0813266c");
+    void setRG_MajorRoadList(const CGNavAppRouteEventList &list) __asm__("FUN_08132748");
+    void setRG_IntersectionList(const CGNavAppRouteEventList &list) __asm__("FUN_08132824");
+    void setRG_ManeuverList(const CGNavAppManeuverList &list) __asm__("FUN_08132a14");
+    void setRG_LaneRecommendation(const CGNavAppLaneList &list) __asm__("FUN_08132900");
+    void sendDM_LastDestinations_GetAllResult(const int &resultCode, const CNavNumberedDestinations &destinations) __asm__("FUN_081313b0");
+    void requestDM_LastDestinations_ReplaceAll(const CNavNumberedDestinations &destinations) __asm__("FUN_081314ac");
+    void requestRG_WP_Start(const CNavRoute &route) __asm__("FUN_081317a0");
+    void requestRG_Start(const CNavRoute &route) __asm__("FUN_081318c0");
+    void requestDM_RecentRoutes_Replace(const int &id, const CNavRoute &route, const CHBString &title) __asm__("FUN_08131b04");
+    void requestDM_RecentRoutes_Add(const CNavRoute &route, const CHBString &title) __asm__("FUN_08131d88");
+    void sendDM_RecentRoutes_GetResult(const int &resultCode, const CNavRoute &route) __asm__("FUN_08131c80");
+    void setRIC_Routes(const CGNavAppRouteList &routes) __asm__("FUN_08132b60");
 
 private:
     CGNavAppStub m_stub;

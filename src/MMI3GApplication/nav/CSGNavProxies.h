@@ -30,6 +30,14 @@ private:
     int m_data[22];
 };
 
+class CNavInputState {
+public:
+    CNavInputState &operator=(const CNavInputState &other) __asm__("FUN_0807d6b4");
+
+private:
+    int m_0[6];
+};
+
 class CSGNavLiPoiProxy {
 public:
     void requestNotification(unsigned id, CSGNavLiPoiEventListener *listener) __asm__("FUN_08175598");
@@ -86,6 +94,7 @@ public:
     unsigned getPOI_ValueListCount(int &state) const { state = m_poiValueListCountState; return m_poiValueListCount; }
     const CNavLocationDetails &getLI_LocationDetails(int &state) const { state = m_liLocationDetailsState; return m_liLocationDetails; }
     const int &getPOI_Result() const { return m_poiResult; }
+    const CNavInputState &getLI_State() const { return m_liState; }
     const int &getLI_Result() const { return m_liResult; }
     const int &getLI_Result(int &state) const { state = m_liResultState; return m_liResult; }
 
@@ -132,7 +141,8 @@ private:
     CNavAttributeState m_liResultState;
     char m_pad4692[48];
     int m_poiResult;
-    char m_pad4744[640];
+    char m_pad4744[616];
+    CNavInputState m_liState;
     int m_liResult;
 };
 

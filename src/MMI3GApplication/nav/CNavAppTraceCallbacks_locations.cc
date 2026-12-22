@@ -32,6 +32,7 @@ extern const SDebugArgument poiEnterBySurroundingPositionType __asm__("d_09a6d1a
 extern const SDebugArgument poiEnterBySurroundingLocDesID __asm__("d_09a6d198");
 extern const SDebugArgument poiEnterBySurroundingRadius __asm__("d_09a6d188");
 extern const SDebugArgument poiEnterBySurroundingCategoryLDID __asm__("d_09a6d178");
+extern const SNavLDElement *const predefinedLocations[] __asm__("d_09a3196c");
 extern CSGNavListener navAppCallbackListener __asm__("d_09a6da88");
 extern const SNavLDElement phoneNumberLocation[] __asm__("d_09a3195c");
 extern const char s_separator[] __asm__("s_093ecbf0");
@@ -321,4 +322,22 @@ int callbackDmRecentRoutesReplaceAll(int count)
     navApp->requestDM_RecentRoutes_ReplaceAll(&navAppCallbackListener, routes);
     CSGNavLiPoiProxy::releaseInstance(s_navAppCtrl);
     return 1;
+}
+
+int getPredefinedLocation(int id, CNavLocation &location)
+{
+    if (id == 99) {
+        location = CNavLocation(predefinedLocations[19]);
+        CNavLocationEntry entry;
+        entry.setCriterion(NAV_LD_NAV_ID);
+        location.append(0, entry);
+        return 1;
+    }
+    for (int i = 0; predefinedLocations[i] != 0; i++) {
+        if (i == id) {
+            location = CNavLocation(predefinedLocations[id]);
+            return 1;
+        }
+    }
+    return 0;
 }

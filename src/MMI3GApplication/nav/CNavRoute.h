@@ -4,6 +4,8 @@
 #pragma interface
 #include "CNavLocation.h"
 
+class CNavStringList;
+
 class CNavLocationDetails {
 public:
     CNavLocationDetails();
@@ -18,6 +20,7 @@ public:
     const CNavLocation &getDescription() const __asm__("FUN_0811e52c");
     const CNavLocation &getDetails() const __asm__("FUN_081270ee");
     CHBString toString() const __asm__("FUN_08344cbc");
+    CHBString getName() const __asm__("FUN_08344b70");
 
     int m_0;
     CNavLocation m_location;
@@ -43,6 +46,7 @@ public:
     CNavRoutePoint();
     ~CNavRoutePoint();
     CHBString toString() const __asm__("FUN_0833f418");
+    CHBString getName() const __asm__("FUN_08127100");
 
     CNavLocationDetails m_details;
     CNavRouteOption m_option;
@@ -58,6 +62,7 @@ public:
     ~CNavRoute();
     CNavRoute &operator=(const CNavRoute &other) __asm__("FUN_0833f170");
     CHBString toString() const __asm__("FUN_0833eb14");
+    int getDescription(CNavStringList &lines) const __asm__("FUN_0833f304");
     void appendPoint(const CNavRoutePoint &point) __asm__("FUN_0813d140");
     void setId(int id) __asm__("FUN_0833eab6");
     void setName(const CHBString &name) __asm__("FUN_0833ea88");

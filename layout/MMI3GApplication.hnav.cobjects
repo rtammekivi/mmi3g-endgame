@@ -3909,6 +3909,10 @@ split src/MMI3GApplication/nav/CGNavAppCtrl_device.cc
 split src/MMI3GApplication/nav/CGNavAppCtrl_location.cc
 split src/MMI3GApplication/nav/CGNavAppCtrl_poi.cc
 split src/MMI3GApplication/nav/CGNavAppCtrl_route.cc
+split src/MMI3GApplication/nav/CGNavAppCtrl_lists.cc
+split src/MMI3GApplication/nav/CGNavAppCtrl_poiRoute.cc
+split src/MMI3GApplication/nav/CGNavAppCtrl_recentRoutes.cc
+split src/MMI3GApplication/nav/CNavTitledValue.cc
 split src/MMI3GApplication/nav/CNavAppTraceCallbacks.cc
 split src/MMI3GApplication/nav/CNavAppTraceCallbacks_locations.cc
 split src/MMI3GApplication/nav/CSPHNavLanguage.cc

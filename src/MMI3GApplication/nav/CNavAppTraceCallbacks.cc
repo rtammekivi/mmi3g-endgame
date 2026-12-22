@@ -1,7 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-optimize-sibling-calls -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN12CNavLocationC1EPK13SNavLDElement=0x0834433c _ZN12CNavLocationC1ERKS_=0x08343194 _ZN12CNavLocationC1Ev=0x08343ed8 _ZN12CNavLocationD1Ev=0x080ff20c _ZN10CNavGeoPosC1Ev=0x08340410 _ZN10CNavGeoPosD1Ev=0x0834043a _ZN15CNavRouteOptionC1Ev=0x0833d098 _ZN15CNavRouteOptionC1Ei=0x0833d210 _ZN15CNavRouteOptionD1Ev=0x0833d48c _ZN17CNavLocationEntryC1Ev=0x08340884 _ZN17CNavLocationEntryD1Ev=0x08340920 _ZN19CNavLocationDetailsC1ERK12CNavLocationRK9CHBString=0x08345384 _ZN19CNavLocationDetailsC1ERKS_=0x083453cc _ZN19CNavLocationDetailsC1Ev=0x08345418 _ZN19CNavLocationDetailsD1Ev=0x08112304 _ZN9CNavRouteC1ERKS_=0x0833ee94 _ZN9CNavRouteC1Ev=0x0833eed4 _ZN9CNavRouteD1Ev=0x0833edd4 _ZN9CNavRouteC1ERK19CNavLocationDetailsRK15CNavRouteOption=0x0833ef10 */
 #include "CHBTrace.h"
-#include "CSGNavProxies.h"
+#include "CNavAppTraceListener.h"
 
 struct SDebugCommand;
 struct SDebugArgument;
@@ -100,6 +100,8 @@ extern const char s_callbackPOISetInputInputStrAutoSelectInputRefine[] __asm__("
 extern const char s_callbackPOISelectListItemIndexRefine[] __asm__("s_093ed468");
 extern const char s_callbackPOIGetDetailsIndex[] __asm__("s_093ed49c");
 extern const char s_callbackSOUpdateVicinityDescriptionIUpdateIIntervallRequestSignpost[] __asm__("s_093ed4c0");
+extern const char s_receivedAnEvent[] __asm__("s_093ecbb4");
+extern const char s_receivedLIGetStateResult[] __asm__("s_093ecbd4");
 extern const CHBTraceInfo traceBaseTraceCallbacks __asm__("d_09a6dab0");
 
 int callbackEtcSendACLineCommand() __asm__("FUN_081275fc");
@@ -465,4 +467,18 @@ int callbackSoUpdateVicinityDescription()
     navApp->requestSO_UpdateVicinityDescription(update > 0, interval, requestSignpost > 0, 0);
     CSGNavLiPoiProxy::releaseInstance(s_navAppCtrl);
     return 1;
+}
+
+void CNavAppTraceListener::processEvent(const CNavAppTraceEvent &event)
+{
+    CHBTrace trace(&traceBaseTraceCallbacks);
+    if (trace.isEnabled(64))
+        trace.debug(s_receivedAnEvent);
+    if (event.m_id == 0x80000002) {
+        CSGNavLiPoiProxy *navApp = CSGNavLiPoiProxy::getInstance(s_navAppCtrl);
+        if (trace.isEnabled(64))
+            trace.debug(s_receivedLIGetStateResult);
+        m_inputState = navApp->getLI_State();
+        CSGNavLiPoiProxy::releaseInstance(s_navAppCtrl);
+    }
 }
