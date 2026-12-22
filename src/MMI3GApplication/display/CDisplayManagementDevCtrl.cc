@@ -24,7 +24,7 @@ extern const CHBTraceInfo traceMapVideoSink __asm__("d_09ce2370");
 extern const char msgNoExternalVideoSource[] __asm__("s_095959f0");
 extern const char msgUnsupportedDisplay[] __asm__("s_09595a28");
 
-int CDisplayManagementDevCtrl::mapVideoSource(const int &cid)
+int CDisplayManagementDevCtrl::mapVideoSource(const DisplayableID &cid)
 {
     CHBTrace trace(&traceMapVideoSource);
     int source = VIDEO_SOURCE_NONE;
@@ -60,7 +60,7 @@ int CDisplayManagementDevCtrl::mapVideoSource(const int &cid)
     return source;
 }
 
-int CDisplayManagementDevCtrl::mapVideoSink(const int &display)
+int CDisplayManagementDevCtrl::mapVideoSink(const unsigned &display)
 {
     CHBTrace trace(&traceMapVideoSink);
     int sink = VIDEO_SINK_NONE;

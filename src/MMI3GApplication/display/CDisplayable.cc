@@ -6,7 +6,7 @@
 extern const CHBTraceInfo traceDisplayableGetID __asm__("d_09ce2550");
 extern const CHBTraceInfo traceDisplayableIsExternalVideo __asm__("d_09ce2640");
 
-int CDisplayable::getID() const
+DisplayableID CDisplayable::getID() const
 {
     CHBTrace trace(&traceDisplayableGetID);
     return m_id;
@@ -21,7 +21,7 @@ bool CDisplayable::isExternalVideo() const
     return video;
 }
 
-bool CDisplayable::isExternalVideoID(const int &id)
+bool CDisplayable::isExternalVideoID(const DisplayableID &id)
 {
     int video = id == 25 || id == 17 || id == 26 || id == 32 || id == 27 || id == 29 || id == 30 || id == 31;
     if (video)
