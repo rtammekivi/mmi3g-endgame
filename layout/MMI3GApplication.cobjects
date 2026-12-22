@@ -916,6 +916,11 @@ split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl_folderPath.cc
 split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl_views.cc
 split src/MMI3GApplication/mme/CMMEDSyncAutoplay.cc
 split src/MMI3GApplication/mme/CMMEDAutoplayQueryMap.cc
+split src/MMI3GApplication/mme/CPIPodListHandling_initialize.cc
+split src/MMI3GApplication/mme/CPIPodListHandling_folderEntered.cc
+split src/MMI3GApplication/mme/CPIPodCtrl_mediastoreEvent.cc
+split src/MMI3GApplication/mme/CPIPodAutoplay_parentFolder.cc
+split src/MMI3GApplication/mme/CPIPodAutoplay_firstTrack.cc
 split src/MMI3GApplication/mme/CPDVDPlayerPresCtrl_subtitles.cc
 split src/MMI3GApplication/mme/CPMMETracksessionManager_driveEvent.cc
 split src/MMI3GApplication/mme/CPMMETracksessionManager_invalidMedium.cc

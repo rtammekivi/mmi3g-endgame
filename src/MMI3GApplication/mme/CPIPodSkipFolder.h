@@ -5,6 +5,7 @@
 
 #include "CHBString.h"
 #include "CHBTrace.h"
+#include "CIPodExplorer.h"
 #include "CPMediaPlayerPresCtrlDefaultImpl.h"
 
 int getEntryOffset(const long long &entryID) __asm__("FUN_0878bd78");
@@ -36,26 +37,6 @@ public:
 private:
     int m_count;
     int m_data[15];
-};
-
-class CIPodExplorer {
-public:
-    int enterSubfolder(void *listener, const int &session, int index, int count) __asm__("FUN_08454380");
-    const int &session() const { return m_session; }
-    const int &entryCount() const { return m_entryCount; }
-    const int &result() const { return m_result; }
-    const int &contentType() const { return m_contentType; }
-    const CHBString &path() const { return m_path; }
-    const CHBString &name() const { return m_name; }
-
-private:
-    char m_0[0x80];
-    int m_session;
-    int m_entryCount;
-    int m_result;
-    int m_contentType;
-    CHBString m_path;
-    CHBString m_name;
 };
 
 class CIPodSequenceNumbers {

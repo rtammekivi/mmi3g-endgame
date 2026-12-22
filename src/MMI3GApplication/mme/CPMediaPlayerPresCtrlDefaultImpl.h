@@ -45,6 +45,7 @@ public:
     const CPFolderPathEntry &last() const __asm__("FUN_08784ff8");
     int count() const { return m_count; }
     void append(const CPFolderPathEntry &entry) __asm__("FUN_08778968");
+    void clear() __asm__("FUN_087781e0");
 
     int m_count;
     int m_capacity;

@@ -30,6 +30,8 @@ public:
     const long long &getMediumID() const { return m_lastMode.mediumID; }
     const SIPodLastMode &getLastMode() const { return m_lastMode; }
     int isEnabled() const { return m_ready && m_active; }
+    int isActive() const { return m_active; }
+    long long mediumID() const { return m_lastMode.mediumID; }
     CIPodPlaybackModes &playbackModes() { return m_playbackModes; }
     void setLastMode(const CLastMode &lastMode) __asm__("FUN_0878b3ac");
     CPMediaSourceKey sourceKey() const __asm__("FUN_0878a44c");
