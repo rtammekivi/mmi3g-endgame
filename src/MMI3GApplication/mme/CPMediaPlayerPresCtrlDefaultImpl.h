@@ -38,6 +38,7 @@ class CPFolderPath {
 public:
     CPFolderPath();
     ~CPFolderPath();
+    CPFolderPath &operator=(const CPFolderPath &path) __asm__("FUN_08780c34");
     CPFolderPathEntry &operator[](int i) __asm__("FUN_0877793c");
     CPFolderPathEntry &last() __asm__("FUN_087851a8");
     const CPFolderPathEntry &last() const __asm__("FUN_08784ff8");
@@ -104,6 +105,8 @@ public:
     virtual void vf25();
     virtual void vf26();
     virtual void setVideoFormat(int format);
+    void notifyChanged(unsigned event) __asm__("FUN_091832a8");
+    CPFolderPath &playbackFolder() { return m_folderPath; }
     const CPlayPosition &playPosition() const { return m_170; }
     const int &browseMode() const { return m_6c; }
     const int &contentFilter() const { return m_70; }
@@ -115,6 +118,7 @@ public:
     const int &folderState() const { return m_20c; }
     const int &browseState() const { return m_210; }
     int playmode() const { return m_playmode; }
+    const int &currentPlaymode() const { return m_playmode; }
     unsigned long long mediumID() const { return m_mediumID; }
     const int &m204() const { return m_204; }
 

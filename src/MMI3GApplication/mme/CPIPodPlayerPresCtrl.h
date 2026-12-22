@@ -11,6 +11,7 @@ int entryOffset(const unsigned long long &entryID) __asm__("FUN_0878bd78");
 class CPIPodFolderIDMapper {
 public:
     void split(const long long &id, int &kind, int &folder, int &index) __asm__("FUN_0878bfbc");
+    static void makeEntryID(unsigned long long &id, int offset, int folder, const char *name) __asm__("FUN_0878bc9c");
     static const unsigned long long &entryID(int offset, int folder, int index) __asm__("FUN_0878bd90");
 };
 
@@ -31,6 +32,10 @@ private:
 class CPIPodDetailInfoCtrl {
 public:
     void requestSetActiveMedia(const CLastMode &lastMode) __asm__("FUN_0878b76c");
+    void requestPlaylistUpdate() __asm__("FUN_0878a6cc");
+    const CHBString &deviceName() const __asm__("FUN_08784160");
+    int startMode() const __asm__("FUN_08784174");
+    CHBString query() const __asm__("FUN_0878a75c");
     void requestTrackInfo(const unsigned long long &id) __asm__("FUN_0878b0c8");
     CPIPodFolderIDMapper &mapper() __asm__("FUN_0878414c");
     int getTitleInfo(const unsigned long long &entryID, CHBString &title, CHBString &folderName) __asm__("FUN_0878a794");
@@ -51,6 +56,10 @@ private:
     int playbackState() __asm__("FUN_0878494c");
     void setPlaybackOffset(int offset) __asm__("FUN_08785010");
     void skipFolder(int stop, int previous) __asm__("FUN_087857e8");
+    void getPlayedEntry(const CPlayerTrackPosition &position, unsigned long long &entryID) __asm__("FUN_087851c0");
+    void playNextFolder() __asm__("FUN_08785e94");
+    void setDeviceReady(const long long &entryID, int flags, const CHBString &fileName, const CPFolderPath &path,
+                        const long long &entryCount) __asm__("FUN_0878682c");
     void findNextFolder(int previous) __asm__("FUN_08784b88");
     void updatePlaybackMode() __asm__("FUN_08785454");
     void onPositionUpdate(const CMmePlaybackUpdate &update) __asm__("FUN_08785260");
@@ -70,7 +79,7 @@ private:
     unsigned long long m_entryID;
     int m_position;
     int m_isSkipping;
-    int m_478[(0x4a0 - 0x478) / 4];
+    CPFolderPath m_playbackFolder;
     CHBString m_fileName;
     CHBString m_folderName;
     int m_entryCount;
@@ -78,7 +87,9 @@ private:
     int m_4b0;
     int m_isShufflePending;
     int m_detailInfoState;
-    int m_4bc[(0x4ec - 0x4bc) / 4];
+    CPFolderPath m_nextFolder;
+    int m_nextEntryCount;
+    int m_nextOffset;
     int m_folderSkipState;
     CPIPodFolderSearch m_folderSearch;
     int m_pendingOffset;

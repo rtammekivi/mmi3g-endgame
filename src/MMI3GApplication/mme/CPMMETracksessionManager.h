@@ -319,6 +319,8 @@ public:
     void setVideoFormat(const int &mode, const CVideoLayout &layout) __asm__("FUN_08462598");
     const long long &currentTrack() const { return m_currentTrack; }
     const int &random() const { return m_98; }
+    const int &mixMode() const { return m_94; }
+    const int &repeatMode() const { return m_98; }
     const long long &errorFid() const { return m_errorFid; }
 
     CPlayerRequest *newRequest(int code) __asm__("FUN_08462024");
@@ -332,7 +334,8 @@ public:
     CPlayerStatus m_status;
     int m_70;
     CPlayerTrackPosition m_trackPosition;
-    char m_8c[0x98 - 0x8c];
+    char m_8c[0x94 - 0x8c];
+    int m_94;
     int m_98;
     char m_9c[0xc0 - 0x9c];
     long long m_currentTrack;
