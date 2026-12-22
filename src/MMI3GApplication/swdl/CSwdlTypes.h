@@ -47,6 +47,7 @@ public:
     ~CSwdlUnsignedList();
     int count() const { return m_count; }
     void append(const unsigned &value) __asm__("FUN_0806dfe8");
+    int indexOf(const unsigned &value) const __asm__("FUN_08080b28");
 
 private:
     int m_count;
@@ -94,6 +95,8 @@ public:
     bool operator!=(const char *s) const __asm__("FUN_08609d74");
     CSwdlString mid(int pos) const __asm__("FUN_08609c34");
     CSwdlString mid(int pos, int count) const __asm__("FUN_08609bb0");
+    CSwdlString toUpper() const __asm__("FUN_086e353c");
+    CSwdlString &setFormat(int format) __asm__("FUN_08609dbc");
     int length() const __asm__("FUN_08609b70");
     int startsWith(const CSwdlString &s) const __asm__("FUN_086e3630");
     int compare(const CSwdlString &s, int ignoreCase) const __asm__("FUN_086e36d8");

@@ -92,6 +92,7 @@ struct CASWDLMetaInfoData {
 
 class CASWDLMetaInfo {
 public:
+    int isDomainUsed(const int &domain) __asm__("FUN_086440d4");
     CASWDLModuleTable *modules() { return m_data.m_modules; }
 
 private:
@@ -103,6 +104,21 @@ class CASWDLIniFile {
 public:
     CSwdlString value(const CSwdlString &section, const CSwdlString &key) __asm__("FUN_086e149c");
     int hasKey(const CSwdlString &key) __asm__("FUN_086e19e4");
+};
+
+class CASWDLVersion {
+public:
+    CASWDLVersion(int major, int minor, int patch);
+
+private:
+    int m_major;
+    int m_minor;
+    int m_patch;
+};
+
+class CASWDLVersionTable {
+public:
+    void setVersion(const CHBString &name, const CASWDLVersion &version) __asm__("FUN_0868b498");
 };
 
 class CASWDLDownloadControl {
@@ -128,7 +144,7 @@ public:
     virtual void setDeviceName(const CSwdlString &name);
     virtual void v11();
     virtual void v12();
-    virtual void v13();
+    virtual int isUnrestricted();
     virtual void v14();
     virtual void v15();
     virtual void v16();
@@ -238,6 +254,17 @@ public:
     CSwdlString updatePath() __asm__("FUN_0867516c");
     int currentMedium() __asm__("FUN_086751f8");
     int updateMedium() __asm__("FUN_08675274");
+    CASWDLVersionTable *versions() __asm__("FUN_08676e40");
+    CSwdlString mediumName() __asm__("FUN_0867bb00");
+    unsigned mediumId() __asm__("FUN_0867bac4");
+    int mediumNumber() __asm__("FUN_0867b77c");
+    int mediumCount() __asm__("FUN_0867b7f8");
+    CSwdlString regionName() __asm__("FUN_086771ac");
+    CSwdlString variantName() __asm__("FUN_08677150");
+    void setUpdatePath(const CSwdlString &path) __asm__("FUN_0867508c");
+    void setUpdateMedium(int medium) __asm__("FUN_08675234");
+    void setUserSwdl(int active) __asm__("FUN_0867bf48");
+    void startDownload() __asm__("FUN_08675f08");
     CSwdlVariant *variant() __asm__("FUN_08677100");
     CSwdlString serverName() __asm__("FUN_08676234");
     CSwdlString bluetoothName() __asm__("FUN_086762cc");

@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "CSWDLDevCtrl.h"
+#include "CSwdlHmiEvent.h"
 
 class CSWDLDevCtrlDeviceInfo;
 
@@ -79,22 +80,6 @@ public:
     int m_mode;
 };
 
-class CSwdlHmiEventData {
-public:
-    CSwdlHmiEventData(int id, int, int, const CHBString &from, const CHBString &to, int, int);
-    ~CSwdlHmiEventData();
-
-    int m_0[11];
-};
-
-struct CSwdlHmiEvent {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void send();
-};
-
-CSwdlHmiEvent *createHmiEvent(const CSwdlHmiEventData &data) __asm__("FUN_08612d84");
 CHBString eventText(const CSwdlDownloadState &event) __asm__("FUN_08609ed0");
 
 class CSWDLDevCtrlDeviceInfo : public CSWDLDevCtrlBase,

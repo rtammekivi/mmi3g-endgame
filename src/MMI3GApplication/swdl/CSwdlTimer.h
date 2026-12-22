@@ -27,6 +27,7 @@ public:
     void start(int interval, int count) __asm__("FUN_086ed104");
     void stop() __asm__("FUN_086ed11a");
     int isRunning() __asm__("FUN_086ed15c");
+    int isActive() __asm__("FUN_086ed130");
     CHBString name() const __asm__("FUN_086ed188");
 
 private:

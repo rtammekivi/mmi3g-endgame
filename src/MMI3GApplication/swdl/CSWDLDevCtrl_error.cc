@@ -3,6 +3,7 @@
 #include "CHBTrace.h"
 #include "CSWDLDevCtrl.h"
 #include "CSwdlFile.h"
+#include "CSwdlFlashInfo.h"
 
 extern const CHBTraceInfo tiEraseFpga __asm__("d_09ce3300");
 extern const CHBTraceInfo tiSetDeviceInfo __asm__("d_09ce32e8");
@@ -32,16 +33,6 @@ extern const char sNumber[] __asm__("s_095a9500");
 struct CSwdlFpgaInfo {
     int m_0[3];
     int m_address;
-};
-
-class CSwdlFlashInfo {
-public:
-    CSwdlFlashInfo();
-    ~CSwdlFlashInfo();
-    CSwdlFpgaInfo *fpga() __asm__("FUN_086ac094");
-
-private:
-    int m_0[24];
 };
 
 class CSwdlFlash {

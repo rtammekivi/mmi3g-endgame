@@ -9,6 +9,7 @@ public:
     ~CSwdlFileLineList();
     void clear() __asm__("FUN_08622adc");
     void append(const CSwdlString &line) __asm__("FUN_08616010");
+    int indexOf(const CSwdlString &line) const __asm__("FUN_0860eac0");
     int count() const __asm__("FUN_0860cfc8");
     CSwdlString &at(int i) __asm__("FUN_0860fb94");
 
