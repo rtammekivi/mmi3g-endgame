@@ -1083,8 +1083,20 @@ private:
     int m_0[94];
 };
 
+class CGNavDevCtrl;
+
+class CGNavDevMonitor {
+public:
+    explicit CGNavDevMonitor(CGNavDevCtrl *controller);
+    void start() __asm__("FUN_08da15a4");
+
+private:
+    int m_0[5];
+};
+
 class CGNavDevDevice {
 public:
+    CGNavDevDevice(CGNavDevMonitor *monitor, int options);
     CGNavDevFunctions *functions() const { return m_functions; }
     CGNavDevSpeechRequests &speech() { return m_speech; }
     CGNavDevListRequests &lists() { return m_lists; }

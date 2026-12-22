@@ -76,6 +76,7 @@ private:
 
 class CGNavDevEventBroker {
 public:
+    CGNavDevEventBroker(CGNavDevCtrl *controller, int options);
     virtual ~CGNavDevEventBroker();
     virtual void processMessage(const CGNavDevMessage &message) __asm__("FUN_08d7b084");
     virtual void sendEvent(const CGNavDevEvent &event, CGNavDevMachine *sender) __asm__("FUN_08d7b724");

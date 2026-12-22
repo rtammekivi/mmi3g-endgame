@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "CGNavDevEventBroker.h"
 #include "CGNavDevRGSM.h"
 #include "CGNavDevRequests.h"
 #include "CGNavDevStateMachines.h"
@@ -104,6 +105,7 @@ class CGNavDevConfiguration;
 
 class CGNavDevNotifications {
 public:
+    explicit CGNavDevNotifications(CGNavDevCtrl *controller);
     int enable(unsigned short functionId) __asm__("FUN_08da070c");
     int disable(unsigned short functionId) __asm__("FUN_08da0798");
     void cancel(int request) __asm__("FUN_08da08d8");
@@ -300,11 +302,11 @@ public:
 
 private:
     CGNavDevVersionIds m_versionIds;
-    int m_1434[5];
+    CGNavDevMonitor m_monitor;
     int m_isConnected;
     CGNavDevDevice m_device;
     CGNavDevNotifications m_notifications;
-    int m_1a28[15];
+    CGNavDevEventBroker m_broker;
     CGNavDevConfiguration *m_configuration;
     CGNavDevOnOff *m_onOff;
     CGNavDevRGSM *m_routeGuidance;
