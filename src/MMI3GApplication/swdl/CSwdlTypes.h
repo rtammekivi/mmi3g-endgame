@@ -65,6 +65,9 @@ public:
     bool operator==(const CSwdlString &s) const __asm__("FUN_08609cf4");
     bool operator==(const char *s) const __asm__("FUN_08609d2c");
     CSwdlString &operator=(const CSwdlString &s) __asm__("FUN_08609dd0");
+    CSwdlString &append(const CSwdlString &s) __asm__("FUN_08609df0");
+    CSwdlString &append(int value) __asm__("FUN_086e3a00");
+    bool operator!=(const char *s) const __asm__("FUN_08609d74");
     CSwdlString mid(int pos) const __asm__("FUN_08609c34");
     CSwdlString trimmed() const __asm__("FUN_08609e5c");
     int contains(const CSwdlString &s, int from) const __asm__("FUN_086e35b0");

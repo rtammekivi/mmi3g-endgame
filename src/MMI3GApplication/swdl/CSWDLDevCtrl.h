@@ -147,11 +147,12 @@ public:
     virtual void v25();
     virtual void setDmState(const int &state);
     virtual void v27();
-    virtual void v28();
+    virtual void responseDownloadResult(const int &result);
     virtual void v29();
     virtual void responseUpdateDlError(const CHBString &device, const int &error, const int &detail,
                                        const CHBString &text, int button);
 
+    void setReleaseNames(const CSwdlStringList &names) __asm__("FUN_086345e0");
     void requestSetDlServer(const CHBString &server) __asm__("FUN_08634024");
     void requestSetRelease(const CHBString &release) __asm__("FUN_086340a0");
     void requestSetDeviceInfo(const CSwdlDeviceInfo &info) __asm__("FUN_08634434");
@@ -211,6 +212,13 @@ public:
     int determinePhase() __asm__("FUN_08629fe0");
     void eraseFpga() __asm__("FUN_08624070");
     void setProductionMode(const int &enable) __asm__("FUN_0862417c");
+    void readReleases() __asm__("FUN_08629ab0");
+    void saveUpdateFile() __asm__("FUN_086252b4");
+    int resetDoneDevices() __asm__("FUN_08627148");
+    void markDevicesDone() __asm__("FUN_08627528");
+    void markBoloDevicesDone(int, int) __asm__("FUN_086278c4");
+    int isDeviceConnected(const CHBString &device) __asm__("FUN_08628c40");
+    void downloadFinished() __asm__("FUN_0862a120");
     int isChecksumValid() __asm__("FUN_08627d70");
     void requestSetDeviceInfo(const CSwdlDeviceInfo &info) __asm__("FUN_08627004");
     void createPresentationControls() __asm__("FUN_08626394");

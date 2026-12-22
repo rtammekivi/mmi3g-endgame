@@ -22,7 +22,8 @@ public:
     ~CSwdlOutputFile();
     int create(const CSwdlString &path) __asm__("FUN_086e48ac");
     int open(const CSwdlString &path, int append) __asm__("FUN_086e5588");
-    int close(int flush) __asm__("FUN_086e5958");
+    int put(int value) __asm__("FUN_086e5958");
+    int close() __asm__("FUN_086e5ac0");
     int remove(const CSwdlString &path) __asm__("FUN_086e4b88");
     int rename(const CSwdlString &from, const CSwdlString &to) __asm__("FUN_086e4ce4");
     int write(const CSwdlString &text) __asm__("FUN_086e45d0");

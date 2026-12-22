@@ -94,17 +94,6 @@ private:
     int m_0[9];
 };
 
-class CASWDLDirectoryEntry {
-public:
-    int versions(int &hardware, int &current, int &target, int flags) __asm__("FUN_08655b7c");
-};
-
-class CASWDLDirectory {
-public:
-    CASWDLDirectoryEntry *find(const CSwdlString &device, const CSwdlString &module, int instance,
-                               bool application) __asm__("FUN_08656670");
-};
-
 extern "C" int sscanf(const char *s, const char *format, ...);
 extern "C" int strcmp(const char *a, const char *b);
 void *fillMemory(void *p, int value, unsigned size) __asm__("FUN_0804b7cc");

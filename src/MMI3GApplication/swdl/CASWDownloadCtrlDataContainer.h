@@ -5,12 +5,54 @@
 
 struct CSwdlDeviceInfo;
 
+struct CASWDLModuleInfo {
+    CSwdlString name() const __asm__("FUN_08609e88");
+
+    CSwdlString m_name;
+    int m_c;
+    unsigned char m_instance;
+};
+
+class CASWDLModuleInfoList {
+public:
+    int count() const __asm__("FUN_0860eae8");
+    CASWDLModuleInfo &at(int i) __asm__("FUN_08610208");
+
+private:
+    int m_0[14];
+};
+
+const char *languageName(int language) __asm__("FUN_086df084");
+
 class CASWDLDeviceEntry {
 public:
     CSwdlString displayName() const __asm__("FUN_08659c30");
     CSwdlString name() const __asm__("FUN_08609eac");
     void setInfo(const CSwdlDeviceInfo &info) __asm__("FUN_0865b61c");
     CSwdlDeviceInfo info() const __asm__("FUN_0865b8f4");
+    void selectModule(unsigned char module, int selection) __asm__("FUN_0865b230");
+    void selectApplication(unsigned char module, int selection) __asm__("FUN_0865b20c");
+    void setSelected(int selected) __asm__("FUN_0865b250");
+    CASWDLModuleInfoList &modules() { return m_modules; }
+    unsigned instance() const { return m_instance; }
+    int language() const { return m_language; }
+    void setRelease(int release)
+    {
+        m_release = release;
+        m_releaseValid = 1;
+    }
+
+private:
+    CSwdlString m_name;
+    int m_c;
+    unsigned char m_instance;
+    int m_14[4];
+    int m_language;
+    int m_release;
+    int m_2c[8];
+    CASWDLModuleInfoList m_modules;
+    int m_84[11];
+    int m_releaseValid;
 };
 
 class CASWDLDeviceTable {
@@ -77,7 +119,17 @@ public:
     virtual const CSwdlDeviceName &deviceName();
 };
 
-class CASWDLDirectory;
+class CASWDLDirectoryEntry {
+public:
+    int versions(int &hardware, int &current, int &target, int flags) __asm__("FUN_08655b7c");
+};
+
+class CASWDLDirectory {
+public:
+    CASWDLDirectoryEntry *find(const CSwdlString &device, const CSwdlString &module, int instance,
+                               bool application) __asm__("FUN_08656670");
+    int isAnyVersionWrong() __asm__("FUN_08656500");
+};
 
 class CASWDownloadCtrlDataContainer {
 public:
@@ -87,6 +139,8 @@ public:
     void setLastError(const CSwdlString &text) __asm__("FUN_08674668");
     int saveCurrentConfiguration(const int &medium) __asm__("FUN_0867603c");
     int connectedDisplayUnits() __asm__("FUN_0867cbe8");
+    int setWaitingDevice(const CSwdlString &name) __asm__("FUN_0868076c");
+    int releaseIndex(const CSwdlString &name) __asm__("FUN_08675b0c");
     int downloadMode() __asm__("FUN_08674a6c");
     int isUserSwdl() __asm__("FUN_0867bf0c");
     CSwdlVariant *variant() __asm__("FUN_08677100");
