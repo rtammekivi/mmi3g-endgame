@@ -4,6 +4,7 @@
 #include "navTrace.h"
 
 extern const char s_unhandledSelection[] __asm__("s_0941f90c");
+extern const char s_criterion[] __asm__("s_0941f944");
 extern const char s_invalidId[] __asm__("s_0941f988");
 extern const char s_invalidChildId[] __asm__("s_0941f9c0");
 extern const char s_unhandledVisibility[] __asm__("s_0941f9f8");
@@ -20,6 +21,8 @@ extern const char s_noFromNode[] __asm__("s_0941fbec");
 extern const char s_clearFailed[] __asm__("s_0941fc24");
 extern const char s_directory[] __asm__("s_0941fc70");
 
+int addNode(CNodeListMsg *message, const CHRISegmentId &id, int selection, int size, int expansion)
+    __asm__("FUN_08205aa8");
 int currentTrip() __asm__("FUN_08ed0fb8");
 int isTripIndex(int index, int size) __asm__("FUN_0820ba72");
 int isInTrips(int index, int size) __asm__("FUN_0821820c");
@@ -111,6 +114,71 @@ CHRITripSegment *CHRIDirectoryNode::tripSegment(int trip, int segment)
     if (isInTrips(trip, eTrips)) {
         if (m_trips[trip].isValid())
             found = m_trips[trip].segment(segment);
+    }
+    return found;
+}
+
+void CHRIDirectoryNode::getNodes(int criterion, int selection, CNodeListMsg *message, int option)
+{
+    switch (criterion) {
+    case 10:
+        if (m_pending.isValid())
+            addNode(message, m_pending.id(), selection, m_pending.size(), m_pending.expansion());
+        break;
+    case 9:
+        if (m_trails.isValid())
+            addNode(message, m_trails.id(), selection, m_trails.size(), m_trails.expansion());
+        break;
+    case 3:
+        if (m_special.isValid())
+            addNode(message, m_special.id(), selection, m_special.hasVisible(), m_special.expansion());
+        break;
+    case 4:
+        for (int i = 0; i < eTrips; i++) {
+            CHRINode *trip = &m_trips[i];
+            if (trip->isValid())
+                addNode(message, trip->id(), selection, trip->childCount(), trip->expansion());
+        }
+        break;
+    case 11:
+        if (m_guidedTours.isValid())
+            addNode(message, m_guidedTours.id(), selection, m_guidedTours.isExpandable(option),
+                    m_guidedTours.expansion());
+        break;
+    default:
+        navTrace(hriWarning, s_criterion, criterion);
+        break;
+    }
+}
+
+int CHRIDirectoryNode::findChild(const CHRISegmentId &id)
+{
+    int found = 0;
+    switch (id.level()) {
+    case 2:
+        found = m_special.find(id);
+        break;
+    case 1:
+    case 5:
+    case 6:
+        for (int i = 0; i < eTrips; i++) {
+            found = m_trips[i].find(id);
+            if (found)
+                break;
+        }
+        break;
+    case 3:
+        found = m_trails.find(id);
+        break;
+    case 7:
+        found = (int)&m_guidedTours;
+        break;
+    case 8:
+        found = m_guidedTours.find(id);
+        break;
+    default:
+        navTrace(hriWarning, s_invalidChildId);
+        break;
     }
     return found;
 }

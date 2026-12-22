@@ -34,6 +34,7 @@ public:
 
     void set(int trip, short segment, int entry, int exit, char kind, int level, int extra) __asm__("FUN_08213d9a");
     void reset() __asm__("FUN_08213cfc");
+    void clear() __asm__("FUN_0821578c");
     void assign(const SPackedSegmentId &packed) __asm__("FUN_08213e2c");
     void unpack(const SPackedSegmentId &packed) __asm__("FUN_08213dc8");
     void assign(const CHRIWay *way) __asm__("FUN_08213e70");
@@ -51,6 +52,7 @@ public:
     int level() const __asm__("FUN_081fcf8c");
     int trip() const __asm__("FUN_081fcf9c");
     int segment() const __asm__("FUN_081fcfc0");
+    int tourId() const __asm__("FUN_082050f4");
     int entry() const __asm__("FUN_081fd006");
     int exit() const __asm__("FUN_081fd016");
     int trailId() const __asm__("FUN_081fcfe8");

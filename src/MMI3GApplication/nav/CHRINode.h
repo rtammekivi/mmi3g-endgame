@@ -55,7 +55,7 @@ public:
     virtual void visit(CHRINodeRequest *request);
     virtual int routeHandle();
     virtual int childCount();
-    virtual int expansion();
+    virtual int expansion() __asm__("FUN_08217c2a");
     virtual void dump();
     virtual int checkChildren();
     virtual int findChild(const CHRISegmentId &id);
@@ -144,6 +144,7 @@ class CHRIGroupNode : public CHRINode {
 public:
     CHRIGroupNode();
     virtual ~CHRIGroupNode();
+    virtual int expansion() __asm__("FUN_08214c52");
     CHRIGroupNode &operator=(const CHRIGroupNode &other) __asm__("FUN_082165b4");
 
     int m_64;
@@ -390,20 +391,84 @@ private:
     CHRITrails m_trails;
 };
 
-class CHRIGuidedTourSet : public CHRIGroupNode {
+class CGuidedTourSource {
+public:
+    virtual int isAvailable();
+    virtual void pad1();
+    virtual void pad2();
+    virtual void pad3();
+    virtual int deletedTours(unsigned *count, int *ids);
+    virtual int currentTour();
+    virtual int count();
+    virtual int seek(int id);
+    virtual int first();
+    virtual int next();
+    virtual int contains(int id);
+    virtual void pad11();
+    virtual const void *record();
+    virtual int firstDestination();
+    virtual int nextDestination();
+    virtual int seekDestination(int index);
+    virtual int extra();
+};
+
+class CDestinationListMsg;
+
+class CHRIGuidedTour : public CHRINode {
+public:
+    CHRIGuidedTour();
+    virtual ~CHRIGuidedTour();
+
+    int tourId() const __asm__("FUN_081fd302");
+    void set(CGuidedTourSource *source) __asm__("FUN_08215900");
+    void setId(int id) __asm__("FUN_0821597c");
+    void setGuidedTour(const CHRISegmentId &id, CGuidedTourSource *source) __asm__("FUN_082159d8");
+    int destinations(unsigned start, unsigned end, int selection, CDestinationListMsg *message)
+        __asm__("FUN_08215ab4");
+    const CHRISegmentId &destinationId() __asm__("FUN_08215bac");
+
+private:
+    struct SRecord {
+        int m_index;
+        int m_id;
+        int m_8[261];
+    };
+
+    CGuidedTourSource *m_source;
+    SRecord m_record;
+    CHRISegmentId m_destinationId;
+};
+
+class CHRIGuidedTourSet : public CHRINode {
 public:
     CHRIGuidedTourSet();
     virtual ~CHRIGuidedTourSet();
 
     void init(const CHRISegmentId &parent) __asm__("FUN_08214edc");
     virtual void visit(CHRINodeRequest *request) __asm__("FUN_08215210");
-    virtual int expansion() __asm__("FUN_08214c52");
+    virtual int expansion() __asm__("FUN_08217c2a");
     virtual void dump() __asm__("FUN_08215388");
-    void collect(int selection, CNodeListMsg *message, CHRISegmentId *previous, int option) __asm__("FUN_08214f58");
+    virtual void update() __asm__("FUN_08215728");
+    void collect(const void *selection, CNodeListMsg *message, const CHRISegmentId &previous, int option)
+        __asm__("FUN_08214f58");
+    void destinations(const CHRISegmentId &id, int selection, CDestinationListMsg *message) __asm__("FUN_08215154");
     int isExpandable(int option) __asm__("FUN_082152f8");
 
 private:
-    int m_68[1077];
+    struct STourNames {
+        STourNames();
+
+        char m_text[2000];
+    };
+
+    CGuidedTourSource *m_source;
+    CHRIGuidedTour m_tour;
+    CHRIGuidedTour m_previous;
+    int m_count;
+    STourNames m_names;
+    int m_next;
+    int m_4372;
+    CHRISegmentId m_lastId;
 };
 
 class CHRIDirectoryNode : public CHRIGroupNode {
@@ -417,8 +482,7 @@ public:
     virtual void visit(CHRINodeRequest *request) __asm__("FUN_08217fdc");
     CHRITripSegment *findTripSegment(int selection) __asm__("FUN_0821817c");
     CHRITripSegment *tripSegment(int trip, int segment) __asm__("FUN_08218228");
-    void getNodes(int criterion, int selection, CNodeListMsg *message, CHRISegmentId *previous, int option)
-        __asm__("FUN_0821828c");
+    void getNodes(int criterion, int selection, CNodeListMsg *message, int option) __asm__("FUN_0821828c");
     CHRINodeWithWay *findNodeWithWay(const CHRISegmentId &id) __asm__("FUN_082184f8");
     virtual int findChild(const CHRISegmentId &id) __asm__("FUN_082185ec");
     void setVisibility(const CHRISegmentId &id, int visibility) __asm__("FUN_082186b8");
