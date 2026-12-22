@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:-hnav}"
+fw_place mnt/ifs-root/usr/bin/srv-starter-ClientQNX
 libc=$root/layout/so/libc.so.2
 src=$root/src/srv-starter-ClientQNX
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> [<firmware>]}
 bu=$BINUTILS_2_16_1
 gcc=$GCC_3_4_4_SJLJ/gcc
 as=("$bu/gas/as-new" -little)
@@ -52,5 +54,5 @@ done
 
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc --gc-sections -s -o srv-starter-ClientQNX.ld \
     crt1.o crti.o crtbegin.o srvStarterClient.o libsocket.so.2 libecpp-ne.so.4 libgcc.a libc.so.2 crtend.o crtn.o
-"$root/tools/mkifs_strip.py" --paddr 0x0d1d1000 --size 0x2b0c --zero-rw-paddr srv-starter-ClientQNX.ld \
+"$root/tools/mkifs_strip.py" --paddr $fw_paddr --size $fw_size --zero-rw-paddr srv-starter-ClientQNX.ld \
     srv-starter-ClientQNX

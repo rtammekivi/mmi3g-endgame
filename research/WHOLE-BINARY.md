@@ -2105,14 +2105,17 @@ the old-SDK one (test-dev-nvram, ipc-test).
 
 Copy `src/getTime/build.sh` (new layout) or `src/fileset/build.sh` (old layout): paths of the original and its
 libc, SDK objects, libc stub, one compile line per object with its compiler and flags, the link line, `cmp`. Keep
-every flag in the script; nothing should depend on environment variables. The script takes its output directory as
-the only argument and writes nothing outside it. Next to it, `src/<dir>/build.mk` declares the make target:
-`COMPONENTS += <name>`, `<name>.out` (the file in the output directory), `<name>.deps` (other `src/` dirs it reads)
-and `<name>.orig` (the file under `firmware/` it rebuilds: `make <name>-verify` checks it against
-`layout/firmware.sha256`, and `make fw` packs it there when it is in ifs-root or efs-system). `make <name>` builds into
-`out/build/<name>/` and reruns only when a file in those dirs, `layout/<name>.*`, a `tools/` script it names or the
-toolchain changed. Only a build whose script or tools name `firmware/` waits for `make firmware`; the others
-build from the repo alone.
+every flag in the script; nothing should depend on environment variables. The script takes its output directory and
+the firmware (`hnav` when left out) as arguments and writes nothing outside it. A script that reads the firmware or
+its placement sources `tools/fw.sh` with the firmware: `$root/firmware/${FW_TREE}ifs-root_41` is the unpacked
+ifs-root, and `fw_place <path in ifs-root>` sets `$fw_paddr` and `$fw_size` from `layout/<fw>.place`. Next to it,
+`src/<dir>/build.mk` declares the make target: `COMPONENTS += <name>`, `<name>.out` (the file in the output
+directory), `<name>.deps` (other `src/` dirs it reads), `<name>.orig` (the file it rebuilds, relative to the
+firmware's tree, e.g. `ifs-root_41/mnt/ifs-root/usr/bin/ndr`: `make <name>-verify` checks it against the firmware's
+sums file, and `make fw` packs it there when it is in ifs-root or efs-system) and `<name>.fw` (the firmwares it
+applies to, when not all). `make <name>` builds into `out/build/<name>/` and reruns only when a file in those dirs,
+`layout/<name>.*`, a `tools/` script it names or the toolchain changed. Only a build whose script or tools name
+`firmware/` waits for `make firmware`; the others build from the repo alone.
 
 Shared libraries: `-shared -soname`, a version script for the exports (`local: *` hides everything else, including
 libgcc's symbols), and one stub per `DT_NEEDED` built from the firmware copy (`sostub.py --sizes-from layout/so/sdk<N>.sizes layout/so/<library>`;
@@ -2189,7 +2192,7 @@ would change the symbol's `st_size`.
 A C object that calls a libgcc routine not in its own objects (`__udivdi3_i4` from the link's `libgcc.a`) needs a
 `provide <name>` line in the link description, or linkso takes the name for code still in asm.
 
-ifs-root files: `tools/mkifs_strip.py --paddr <address of the file in the IFS> <linked> <out>` keeps the file up to
+ifs-root files: `tools/mkifs_strip.py --paddr $fw_paddr <linked> <out>` (the file's address in the IFS) keeps the file up to
 the end of the last `PT_LOAD`'s data, zeroes `e_shoff`/`e_shentsize`/`e_shnum`/`e_shstrndx`, sets each `PT_LOAD`'s
 `p_paddr` to paddr + `p_offset` (other headers keep `p_paddr = p_vaddr`) and zero-pads to `--size` (the distance
 to the next file in the image) or, by default, to `max(p_vaddr + p_memsz)` rounded up to a page (right for 8 of

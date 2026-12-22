@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:-hnav}"
+fw_place mnt/ifs-root/usr/apps/floater
 libc=$root/layout/so/libc.so.2
 src=$root/src/floater
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> [<firmware>]}
 bu=$BINUTILS_2_16_1
 ld=$bu/ld/ld-new
 gcc344=$GCC_3_4_4/gcc
@@ -47,4 +49,4 @@ add_abs floater.o
 
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -o floater.elf \
     crt1.o crti.o crtbegin.o floater.o libgcc.a libc.so.2 crtend.o crtn.o
-"$root/tools/mkifs_strip.py" --paddr 0x0a5c7000 --size 0x2000 --fill-bss floater.elf floater
+"$root/tools/mkifs_strip.py" --paddr $fw_paddr --size $fw_size --fill-bss floater.elf floater

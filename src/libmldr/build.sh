@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:-hnav}"
+fw_place mnt/ifs-root/usr/lib/libmldr.so
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> [<firmware>]}
 src=$root/src/libmldr
 bu=$BINUTILS_2_16_1
 ld=$bu/ld/ld-new
@@ -49,11 +51,11 @@ for name in "${units[@]}"; do
     "$gcc/xgcc" -B"$gcc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$QNX_INCLUDE" \
         -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ \
         -D__sh__ -D__LITTLEENDIAN__ -Os -fPIC -fno-rerun-cse-after-loop -fno-unit-at-a-time -fno-crossjumping \
-        -fno-strict-aliasing -I"$src" -S -o $name.s "$src/$name.c"
+        -fno-strict-aliasing -DMLDR_DATE="\"$MLDR_DATE\"" -DMLDR_TIME="\"$MLDR_TIME\"" -I"$src" -S -o $name.s "$src/$name.c"
     sed -i 's/^\t\.section\t\.data\.rel.*/\t.data/' $name.s
     "${as[@]}" --isa=sh4 -o $name.o $name.s
 done
 
 "$ld" -EL -m shlelf_nto -shared -soname libmldr.so -z now -z nocombreloc -o libmldr.elf \
     crti.o crtbegin.o "${units[@]/%/.o}" libsocket.so.2 libecpp-ne.so.4 libgcc.a libc.so.2 slog.o crtend.o crtn.o
-"$root/tools/mkifs_strip.py" --paddr 0x08e66000 --size 49152 libmldr.elf libmldr.so
+"$root/tools/mkifs_strip.py" --paddr $fw_paddr --size $fw_size libmldr.elf libmldr.so

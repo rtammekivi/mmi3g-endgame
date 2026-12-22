@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
+. "$root/tools/fw.sh" "${2:-hnav}"
+fw_place mnt/ifs-root/usr/bin/mmelauncher
+ifs=$root/firmware/${FW_TREE}ifs-root_41
 original=$ifs/mnt/ifs-root/usr/bin/mmelauncher
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> [<firmware>]}
 gen=$out/gen
 image=$out/image
 link=$root/layout/mmelauncher.link
@@ -122,4 +124,4 @@ for x in $order; do
 done
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -o mmelauncher.elf \
     crt1.o crti.o crtbegin.o "${inputs[@]}" crtend.o crtn.o
-python3 "$root/tools/mkifs_strip.py" --paddr 0x0ccfc000 --size 0x8000 --fill-bss mmelauncher.elf mmelauncher
+python3 "$root/tools/mkifs_strip.py" --paddr $fw_paddr --size $fw_size --fill-bss mmelauncher.elf mmelauncher

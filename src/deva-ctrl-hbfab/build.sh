@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
+. "$root/tools/fw.sh" "${2:-hnav}"
+fw_place mnt/ifs-root/usr/lib/deva-ctrl-hbfab.so
+ifs=$root/firmware/${FW_TREE}ifs-root_41
 original=$ifs/mnt/ifs-root/usr/lib/deva-ctrl-hbfab.so
 src=$root/src/deva-ctrl-hbfab
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> [<firmware>]}
 bu=$BINUTILS_2_16_1
 ld=$BINUTILS_2_15/ld/ld-new
 gcc=$GCC_2_95_3/gcc
@@ -58,7 +60,7 @@ cc pcidma_fpga -O2 -fno-strength-reduce find_version
 
 "$ld" -EL -m shlelf_nto -shared -soname deva-ctrl-hbfab.so -z now -z nocombreloc -o deva-ctrl-hbfab.elf \
     crti.o crtbegin.o "${objs[@]}" libgcc.a libc.so.2 slog.o crtend.o crtn.o
-"$root/tools/qnx_info.py" --paddr 0x08d20000 --usage "$src/hbfab.c" deva-ctrl-hbfab.elf deva-ctrl-hbfab.so \
+"$root/tools/qnx_info.py" --paddr $fw_paddr --usage "$src/hbfab.c" deva-ctrl-hbfab.elf deva-ctrl-hbfab.so \
     NAME=deva-ctrl-hbfab.so DATE=2006/11/15_12-22-05_UTC HOST=OEKAN17E USER=AHeiner \
     PLABEL=PL_qnx_deva-ctrl-hbfab_06463A QNX_VERSION=630 QNX_LABEL=RL_qnx_os_630SP2_PSP10_06462A \
     GCC_VERSION=2.95.3 CPU=sh

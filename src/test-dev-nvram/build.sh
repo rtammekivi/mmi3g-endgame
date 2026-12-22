@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:-hnav}"
+fw_place mnt/ifs-root/usr/bin/test-dev-nvram
 libc=$root/layout/so/libc.so.2
 src=$root/src/test-dev-nvram
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> [<firmware>]}
 bu=$BINUTILS_2_16_1
 ld=$BINUTILS_2_15/ld/ld-new
 gcc344=$GCC_3_4_4/gcc
@@ -52,6 +54,6 @@ add_abs test-dev-nvram.o
 
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -o test-dev-nvram.ld \
     crti.o crt1.o crtbegin.o test-dev-nvram.o libgcc.a libc.so.2 crtend.o crtn.o
-"$root/tools/qnx_info.py" --paddr 0x0d1d9000 --size 0x35fb --usage "$src/test-dev-nvram.c" test-dev-nvram.ld \
+"$root/tools/qnx_info.py" --paddr $fw_paddr --size $fw_size --usage "$src/test-dev-nvram.c" test-dev-nvram.ld \
     test-dev-nvram NAME=test-dev-nvram DATE=2006/08/07_14-56-16_UTC HOST=OEKAP81W USER=JFelleisen \
     PLABEL=PL_qnx_test-dev-nvram_06321A QNX_VERSION=632 QNX_LABEL=RL_qnx_os_632_PSP2b_06311A GCC_VERSION=3.4.4 CPU=sh

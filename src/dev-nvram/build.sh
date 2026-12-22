@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
+. "$root/tools/fw.sh" "${2:-hnav}"
+fw_place mnt/ifs-root/usr/bin/dev-nvram
+ifs=$root/firmware/${FW_TREE}ifs-root_41
 original=$ifs/mnt/ifs-root/usr/bin/dev-nvram
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> [<firmware>]}
 gen=$out/gen
 image=$out/image
 link=$root/layout/dev-nvram.link
@@ -122,7 +124,7 @@ for x in $order; do
 done
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -o dev-nvram.elf \
     crti.o crt1.o crtbegin.o units/align.o "${inputs[@]}" crtend.o crtn.o
-python3 "$root/tools/qnx_info.py" --paddr 0x0cf25000 --size 32768 --fill-bss --data-paddr --e-flags 0x11 \
+python3 "$root/tools/qnx_info.py" --paddr $fw_paddr --size $fw_size --fill-bss --data-paddr --e-flags 0x11 \
     --usage "$root/src/dev-nvram/dev-nvram.use" dev-nvram.elf dev-nvram \
     NAME=dev-nvram DATE=2007/06/01_15-44-08_UTC HOST=OEKAN238 USER=JFelleisen PLABEL=PL_qnx_dev-nvram_07225A \
     QNX_VERSION=632 QNX_LABEL=RL_qnx_os_632_PSP2b_06311A GCC_VERSION=3.4.4 CPU=sh

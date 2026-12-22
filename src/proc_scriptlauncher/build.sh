@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:-hnav}"
+fw_place mnt/ifs-root/bin/proc_scriptlauncher
 libc=$root/layout/so/libc.so.2
 src=$root/src/proc_scriptlauncher
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> [<firmware>]}
 bu=$BINUTILS_2_16_1
 ld=$bu/ld/ld-new
 gcc344=$GCC_3_4_4/gcc
@@ -63,7 +65,7 @@ done
 
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -o proc_scriptlauncher.ld \
     crti.o crt1.o crtbegin.o "${units[@]/%/.o}" libgcc.a libc.so.2 slog.o crtend.o crtn.o
-"$root/tools/qnx_info.py" --paddr 0x0d1ef000 --size 0x3e44 --pack --usage "$src/main.c" --crlf proc_scriptlauncher.ld proc_scriptlauncher \
+"$root/tools/qnx_info.py" --paddr $fw_paddr --size $fw_size --pack --usage "$src/main.c" --crlf proc_scriptlauncher.ld proc_scriptlauncher \
     NAME=proc_scriptlauncher DATE=2008/01/11_07-38-06_UTC HOST=OEHHN014 USER=lkoslowski \
     PLABEL=PL_qnx_proc_scriptlauncher_08025A QNX_VERSION=630 QNX_LABEL=RL_qnx_os_630SP2_PSP10_07371A \
     GCC_VERSION=3.4.4 CPU=sh

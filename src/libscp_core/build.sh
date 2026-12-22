@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-lib=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/mnt/ifs-root/usr/lib
+. "$root/tools/fw.sh" "${2:-hnav}"
+fw_place mnt/ifs-root/usr/lib/libscp_core.so
+lib=$root/firmware/${FW_TREE}ifs-root_41/mnt/ifs-root/usr/lib
 original=$lib/libscp_core.so
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> [<firmware>]}
 src=$root/src/libscp_core
 image=$out/image
 bu=$BINUTILS_2_16_1
@@ -89,4 +91,4 @@ awk '$1=="export" {print $2}' "$root/layout/libscp_core.link" > exports.txt
 "$ld" -EL -m shlelf_nto -shared -soname libscp_core.so -z now -z nocombreloc \
     --version-script libscp_core.map -o libscp_core.elf \
     crti.o crtbegin.o "${inputs[@]}" crtend.o crtn.o
-"$root/tools/mkifs_strip.py" --paddr 0x08ef9000 --size "$(stat -c %s "$original")" libscp_core.elf libscp_core.so
+"$root/tools/mkifs_strip.py" --paddr $fw_paddr --size "$(stat -c %s "$original")" libscp_core.elf libscp_core.so

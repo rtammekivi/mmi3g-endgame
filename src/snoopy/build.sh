@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
+. "$root/tools/fw.sh" "${2:-hnav}"
+fw_place mnt/ifs-root/usr/bin/snoopy
+ifs=$root/firmware/${FW_TREE}ifs-root_41
 original=$ifs/mnt/ifs-root/usr/bin/snoopy
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> [<firmware>]}
 gen=$out/gen
 image=$out/image
 link=$root/layout/snoopy.link
@@ -127,6 +129,6 @@ for x in $order; do
 done
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -o snoopy.elf \
     crt1.o crti.o crtbegin.o "${inputs[@]}" slog.o crtend.o crtn.o
-python3 "$root/tools/qnx_info.py" --paddr 0x0d1bc000 --size 30013 --usage "$root/src/snoopy/snoopy.use" \
+python3 "$root/tools/qnx_info.py" --paddr $fw_paddr --size $fw_size --usage "$root/src/snoopy/snoopy.use" \
     snoopy.elf snoopy \
     NAME=snoopy DATE=2008-04-30WEDT-14:14:42 TOOLBOX_VERSION=T08.05 QNX_VERSION=MOMENTICS_6_3_2 'QNX_LABEL=D:\projects\SPOT\Spot_Trunk\Trunk\Toolbox_products\sh4-qnx-m632-3.4.4-osz-ntr-rel' GCC_VERSION=3_4_4 CPU=SH4

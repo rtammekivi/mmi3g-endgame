@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
+. "$root/tools/fw.sh" "${2:-hnav}"
+fw_place mnt/ifs-root/usr/lib/libtools.so
+ifs=$root/firmware/${FW_TREE}ifs-root_41
 original=$ifs/mnt/ifs-root/usr/lib/libtools.so
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> [<firmware>]}
 src=$root/src/libtools
 gen=$out/gen
 image=$out/image
@@ -111,4 +113,4 @@ done
 "$ld" -EL -m shlelf_nto -shared -soname libtools.so -z now -z nocombreloc \
     --version-script libtools.map -o libtools.elf \
     crti.o crtbegin.o "${inputs[@]}" crtend.o crtn.o
-"$root/tools/mkifs_strip.py" --paddr 0x091d6000 --size "$(stat -c %s "$original")" libtools.elf libtools.so
+"$root/tools/mkifs_strip.py" --paddr $fw_paddr --size "$(stat -c %s "$original")" libtools.elf libtools.so

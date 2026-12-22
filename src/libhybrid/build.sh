@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-fw=$root/firmware/3gh-k0257
-ifs=$fw/0257_6---5th_3_MU9308_ifs-root_41
-original=$fw/0257_6---5th_3_MU9308_efs-system_41/lsd/libhybrid.so
+. "$root/tools/fw.sh" "${2:-hnav}"
+ifs=$root/firmware/${FW_TREE}ifs-root_41
+original=$root/firmware/${FW_TREE}efs-system_41/lsd/libhybrid.so
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> [<firmware>]}
 src=$root/src/libhybrid
 image=$out/image
 bu=$BINUTILS_2_16_1

@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:-hnav}"
+fw_place mnt/ifs-root/usr/bin/inic-flasher
 src=$root/src/inic-flasher
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> [<firmware>]}
 bu=$BINUTILS_2_16_1
 ld=$BINUTILS_2_15/ld/ld-new
 gcc=$GCC_2_95_3/gcc
@@ -54,6 +56,6 @@ cc trace "$root/src/libi2c-hbfpga"
 
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -o inic-flasher.ld \
     crti.o crt1.o crtbegin.o inic-flasher.o trace.o libgcc.a libc.so.2 crtend.o crtn.o
-"$root/tools/qnx_info.py" --paddr 0x0d12d000 --size 0x2b8e --pack --usage "$src/inic-flasher.c" inic-flasher.ld inic-flasher \
+"$root/tools/qnx_info.py" --paddr $fw_paddr --size $fw_size --pack --usage "$src/inic-flasher.c" inic-flasher.ld inic-flasher \
     NAME=inic-flasher DATE=2006/10/17_09-41-57_UTC HOST=OEKAP84H USER=TLink PLABEL=PL_qnx_inic-flasher_06422A \
     QNX_VERSION=630 QNX_LABEL=RL_qnx_os_630SP2_PSP8_TDK11_06222A GCC_VERSION=2.95.3 CPU=sh

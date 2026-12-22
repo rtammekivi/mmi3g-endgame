@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:-hnav}"
+fw_place mnt/ifs-root/usr/lib/libaoi.so.1
 src=$root/src/aoi
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> [<firmware>]}
 bu=$BINUTILS_2_16_1
 ld=$BINUTILS_2_15/ld/ld-new
 gcc=$GCC_2_95_3/gcc
@@ -38,6 +40,6 @@ cc aoi_resources
 
 "$ld" -EL -m shlelf_nto -shared -soname libaoi.so.1 -z now -z nocombreloc -o libaoi.elf \
     crti.o crtbegin.o aoi.o aoi_util.o aoi_resources.o libc.so.2 crtend.o crtn.o
-"$root/tools/qnx_info.py" --usemsg --paddr 0x08d54000 libaoi.elf libaoi.so.1 \
+"$root/tools/qnx_info.py" --usemsg --paddr $fw_paddr libaoi.elf libaoi.so.1 \
     NAME=libaoi.so "DESCRIPTION=libaoi addon interface system" DATE=2009/01/12-10:48:34-EST STATE=stable \
     HOST=ccbuild USER=builder VERSION=12.7.14.2.K TAGID=2039@210807

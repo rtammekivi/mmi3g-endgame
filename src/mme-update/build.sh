@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
+. "$root/tools/fw.sh" "${2:-hnav}"
+fw_place mnt/ifs-root/usr/bin/mme-update
+ifs=$root/firmware/${FW_TREE}ifs-root_41
 original=$ifs/mnt/ifs-root/usr/bin/mme-update
 src=$root/src/mme-update
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> [<firmware>]}
 bu=$BINUTILS_2_16_1
 as=("$bu/gas/as-new" -little)
 ld=$bu/ld/ld-new
@@ -81,7 +83,7 @@ python3 "$root/tools/soshdr.py" --sizes-from "$original" "$ifs/proc/boot/libc.so
 
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -o mme-update.elf \
     crt1.o crti.o crtbegin.o "${objs[@]}" libc.so.2 slog.o crtend.o crtn.o
-python3 "$root/tools/qnx_info.py" --paddr 0x0cf54000 --size 45056 --data-paddr --fill-bss \
+python3 "$root/tools/qnx_info.py" --paddr $fw_paddr --size $fw_size --data-paddr --fill-bss \
     --no-final-newline --usage "$src/mme-update.use" mme-update.elf mme-update NAME=mme-update \
     DATE=2008/03/04_16-15-10_UTC HOST=OEKAP692 USER=NPatil PLABEL=PL_qnx_vdev-medialaunch_08102A QNX_VERSION=630 \
     QNX_LABEL=RL_qnx_os_630SP2_PSP10_08101A GCC_VERSION=3.4.4 CPU=sh

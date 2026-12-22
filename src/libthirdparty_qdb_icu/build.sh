@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:-hnav}"
+fw_place mnt/ifs-root/usr/lib/libthirdparty_qdb_icu_3_5.so
 src=$root/src/libthirdparty_qdb_icu
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> [<firmware>]}
 bu=$BINUTILS_2_16_1
 gcc=$GCC_3_4_4_SJLJ/gcc
 as=("$bu/gas/as-new" -little)
@@ -58,7 +60,7 @@ sed -i 's/^\t\.section\t\.data\.rel.*/\t.data/' convert.s
     libthirdparty_icu_3_5.so libecpp-ne.so.4 libc.so.2 slog.o \
     crtend.o crtn.o
 
-"$root/tools/qnx_info.py" --no-trim --load-paddr --paddr 0x091d1000 --size 0x46c2 \
+"$root/tools/qnx_info.py" --no-trim --load-paddr --paddr $fw_paddr --size $fw_size \
     --usage-raw "$src/libthirdparty_qdb_icu.use" \
     --poke "$src/leftovers.txt" \
     libthirdparty_qdb_icu_3_5.elf libthirdparty_qdb_icu_3_5.so

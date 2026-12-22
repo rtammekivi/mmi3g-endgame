@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:-hnav}"
+fw_place mnt/ifs-root/bin/lnAll
 libc=$root/layout/so/libc.so.2
 src=$root/src/lnAll
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> [<firmware>]}
 bu=$BINUTILS_2_16_1
 ld=$bu/ld/ld-new
 gcc295=$GCC_2_95_3/gcc
@@ -39,4 +41,4 @@ sdk_obj _movstr --isa=sh3e --no-pad-sections
 
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -s -u __movstr -o lnAll.elf \
     crt1.o crti.o crtbegin.o lnAll.o libgcc.a libc.so.2 crtend.o crtn.o
-"$root/tools/mkifs_strip.py" --zero-rw-paddr --paddr 0x08153000 --size 0x1f18 lnAll.elf lnAll
+"$root/tools/mkifs_strip.py" --zero-rw-paddr --paddr $fw_paddr --size $fw_size lnAll.elf lnAll

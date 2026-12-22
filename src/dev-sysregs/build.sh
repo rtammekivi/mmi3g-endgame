@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
+. "$root/tools/fw.sh" "${2:-hnav}"
+fw_place mnt/ifs-root/usr/bin/dev-sysregs
+ifs=$root/firmware/${FW_TREE}ifs-root_41
 original=$ifs/mnt/ifs-root/usr/bin/dev-sysregs
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> [<firmware>]}
 gen=$out/gen
 image=$out/image
 link=$root/layout/dev-sysregs.link
@@ -125,6 +127,6 @@ for x in $order; do
 done
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -o dev-sysregs.elf \
     crt1.o crti.o crtbegin.o "${inputs[@]}" slog.o crtend.o crtn.o
-python3 "$root/tools/qnx_info.py" --paddr 0x0cf2d000 --size 69632 --fill-bss --data-paddr --usage "$root/src/dev-sysregs/dev-sysregs.use" \
+python3 "$root/tools/qnx_info.py" --paddr $fw_paddr --size $fw_size --fill-bss --data-paddr --usage "$root/src/dev-sysregs/dev-sysregs.use" \
     dev-sysregs.elf dev-sysregs \
     NAME=dev-sysregs DATE=2008/09/23_12-41-04_UTC HOST=OEKAP1R3 USER=MKaya PLABEL=PL_qnx_dev-sysregs_08392A QNX_VERSION=632 QNX_LABEL=RL_qnx_os_632_PSP3_08392A GCC_VERSION=3.4.4 CPU=sh

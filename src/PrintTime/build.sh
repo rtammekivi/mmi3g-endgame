@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
+. "$root/tools/fw.sh" "${2:-hnav}"
+fw_place mnt/ifs-root/usr/bin/PrintTime
+ifs=$root/firmware/${FW_TREE}ifs-root_41
 original=$ifs/mnt/ifs-root/usr/bin/PrintTime
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> [<firmware>]}
 gen=$out/gen
 image=$out/image
 link=$root/layout/PrintTime.link
@@ -110,4 +112,4 @@ for u in units/unit*.s; do
 done
 
 "$ld" -EL -m shlelf_nto -static -e 0x08040120 -o PrintTime.elf crti.o crtbegin.o $order crtend.o crtn.o
-python3 "$root/tools/mkifs_strip.py" --paddr 0x0d182000 --size 48996 --zero-rw-paddr --note-size 0x34 PrintTime.elf PrintTime
+python3 "$root/tools/mkifs_strip.py" --paddr $fw_paddr --size $fw_size --zero-rw-paddr --note-size 0x34 PrintTime.elf PrintTime

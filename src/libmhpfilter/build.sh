@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:-hnav}"
+fw_place mnt/ifs-root/usr/lib/libmhpfilter.so.1
 src=$root/src/libmhpfilter
 trace=$root/src/libmamacfilter
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> [<firmware>]}
 bu=$BINUTILS_2_16_1
 ld=$BINUTILS_2_15/ld/ld-new
 gcc=$GCC_3_4_4/gcc
@@ -37,6 +39,6 @@ cc "$trace" trace -O0 -g
 
 "$ld" -EL -m shlelf_nto -shared -soname libmhpfilter.so.1 -z now -z nocombreloc -o libmhpfilter.elf \
     crti.o crtbegin.o mhpfilter.o trace.o libc.so.2 slog.o crtend.o crtn.o
-"$root/tools/qnx_info.py" --paddr 0x08e63000 libmhpfilter.elf libmhpfilter.so.1 NAME=libmhpfilter.so \
+"$root/tools/qnx_info.py" --paddr $fw_paddr libmhpfilter.elf libmhpfilter.so.1 NAME=libmhpfilter.so \
     "DESCRIPTION=MHP filter library" DATE=2006/10/31-10:48:38-WEST STATE=Experimental HOST=oekap84h USER=TLink \
     GCC_VERSION=3.4.4 QNX_VERSION=630 QNX_LABEL=RL_qnx_os_630SP2_PSP10_AGTDK2_06413B

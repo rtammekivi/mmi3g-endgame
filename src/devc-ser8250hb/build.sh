@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
+. "$root/tools/fw.sh" "${2:-hnav}"
+fw_place mnt/ifs-root/usr/bin/devc-ser8250hb
+ifs=$root/firmware/${FW_TREE}ifs-root_41
 original=$ifs/mnt/ifs-root/usr/bin/devc-ser8250hb
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> [<firmware>]}
 gen=$out/gen
 image=$out/image
 link=$root/layout/devc-ser8250hb.link
@@ -127,7 +129,7 @@ for x in $order; do
 done
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -o devc-ser8250hb.elf \
     units/align.o crt1.o crti.o crtbegin.o "${inputs[@]}" slog.o crtend.o crtn.o
-python3 "$root/tools/qnx_info.py" --paddr 0x0d0bb000 --size 83749 --usage "$root/src/devc-ser8250hb/devc-ser8250hb.use" \
+python3 "$root/tools/qnx_info.py" --paddr $fw_paddr --size $fw_size --usage "$root/src/devc-ser8250hb/devc-ser8250hb.use" \
     devc-ser8250hb.elf devc-ser8250hb NAME=devc-ser8250hb DATE=2008/11/03_09-14-05_UTC HOST=OEKAN238 USER=JFelleisen \
     PLABEL=PL_qnx_devc-ser8250hb_FMod07411A_08451A QNX_VERSION=632 QNX_LABEL=RL_qnx_os_632_PSP3_08443A \
     GCC_VERSION=3.4.4 CPU=sh

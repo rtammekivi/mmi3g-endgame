@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:-hnav}"
+fw_place mnt/ifs-root/lib/dll/iofs-pfs.so
 src=$root/src/iofs-pfs
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> [<firmware>]}
 bu=$BINUTILS_2_16_1
 ld=$BINUTILS_2_15/ld/ld-new
 gcc=$GCC_2_95_3/gcc
@@ -42,6 +44,6 @@ done
 echo '{ global: iofs_module; local: *; };' > exports.ver
 "$ld" -EL -m shlelf_nto -shared -soname iofs-pfs.so -z now -z nocombreloc --version-script exports.ver -o iofs-pfs.elf \
     crti.o crtbegin.o "${units[@]/%/.o}" libusbdi.so.2 libc.so.2 slog.o crtend.o crtn.o
-"$root/tools/qnx_info.py" --usemsg --no-trim --paddr 0x0845b000 --size 0x20000 iofs-pfs.elf iofs-pfs.so NAME=iofs-pfs.so \
+"$root/tools/qnx_info.py" --usemsg --no-trim --paddr $fw_paddr --size $fw_size iofs-pfs.elf iofs-pfs.so NAME=iofs-pfs.so \
     "DESCRIPTION=Play for Sure Library" DATE=2009/01/12-11:03:58-EST STATE=stable HOST=ccbuild USER=builder \
     VERSION=12.7.14.2.K TAGID=2039@210807

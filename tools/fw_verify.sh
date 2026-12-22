@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
-usage='usage: fw_verify.sh <card> [<image>=<component that may differ>...]'
+usage='usage: fw_verify.sh <card> <firmware> [<image>=<component that may differ>...]'
 card=${1:?$usage}
-shift
+. "$root/tools/fw.sh" "${2:?$usage}"
+shift 2
 declare -A may
 for a in "$@"; do
     may[${a%%=*}]+="${may[${a%%=*}]:+, }${a#*=}"
@@ -21,6 +22,6 @@ while read -r sum path; do
         echo "$path: differs from stock" >&2
         status=1
     fi
-done < "$root/layout/fw.sha256"
+done < "$root/$FW_PKG_SUMS"
 [ $differs -ne 0 ] || echo "$card/: identical to stock"
 exit $status

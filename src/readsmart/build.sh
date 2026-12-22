@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:-hnav}"
+fw_place mnt/ifs-root/usr/bin/readsmart
 libc=$root/layout/so/libc.so.2
 src=$root/src/readsmart
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> [<firmware>]}
 bu=$BINUTILS_2_16_1
 ld=$BINUTILS_2_15/ld/ld-new
 gcc295=$GCC_2_95_3/gcc
@@ -51,6 +53,6 @@ done
 
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -o readsmart.ld \
     crti.o crt1.o crtbegin.o hblog.o readsmart.o libgcc.a libc.so.2 slog.o crtend.o crtn.o
-"$root/tools/qnx_info.py" --paddr 0x0d1a1000 --size 0x65be --pack --usage "$src/readsmart.c" readsmart.ld readsmart \
+"$root/tools/qnx_info.py" --paddr $fw_paddr --size $fw_size --pack --usage "$src/readsmart.c" readsmart.ld readsmart \
     NAME=readsmart DATE=2006/05/22_15-08-10_UTC HOST=LAP_SBEHNSEN USER=sbehnsen PLABEL=PL_qnx_readsmart_06211A \
     QNX_VERSION=630 QNX_LABEL=RL_qnx_os_630SP2_PSP8_INFOREP_06145A GCC_VERSION=2.95.3 CPU=sh
