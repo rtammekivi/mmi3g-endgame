@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: _ZN11CNdlFileKeyC1EPKviiitx=0x08237404 */
+/* asmtree-syms: _ZN11CNdlFileJobC1EPKciiitx=0x08237960 _ZN11CNdlFileKeyC1EPKviiitx=0x08237404 */
 #include "CNavTrace.h"
 #include "CNdlFileKey.h"
 
@@ -7,6 +7,8 @@ extern const CNavTraceChannel *ndlLoadTrace __asm__("d_09a32a7c");
 extern const char s_jobActive[] __asm__("s_0942622c");
 extern const char s_startJob[] __asm__("s_0942624c");
 extern const char s_newJob[] __asm__("s_094261ac");
+extern const char s_load[] __asm__("s_0942637c");
+extern const char s_loadFailed[] __asm__("s_09426398");
 extern const char s_queueFile[] __asm__("s_09426138");
 
 class CNdlMessageQueue;
@@ -28,13 +30,22 @@ public:
     int load(const void *key, int position, int time, int callback, unsigned short type, long long size)
         __asm__("FUN_08237458");
 
+
 private:
     int m_value;
-    int m_header[6];
+    int m_header[5];
+    int m_position;
     int m_priority;
-    int m_values[5];
+    void *m_listener;
+    unsigned short m_type;
+    long long m_size;
+    int m_reserved;
     int m_currentPriority;
     volatile int m_isActive;
+    volatile int m_errorCount;
+    char m_buffer[0x11200];
+    char *m_start;
+    int m_offset;
 };
 
 int CNdlJobQueue::process()
@@ -72,5 +83,41 @@ int CNdlJobQueue::load(const void *key, int position, int time, int callback, un
             isLoaded = 1;
         }
     }
+    return isLoaded;
+}
+
+class CNdlFileLoader {
+public:
+    int load(const char *path, int position, int time, int callback, unsigned short type, long long size)
+        __asm__("FUN_08237a40");
+};
+
+class CNdlFileJob {
+public:
+    CNdlFileJob(const char *path, int position, int time, int callback, unsigned short type, long long size);
+
+    int isValid() __asm__("FUN_08237290");
+
+private:
+    int m_values[12];
+};
+
+int CNdlFileLoader::load(const char *path, int position, int time, int callback, unsigned short type, long long size)
+{
+    int isLoaded = 0;
+    if (!size)
+        size = position;
+    CNdlFileJob file(path, position, time, callback, type, size);
+    if (file.isValid()) {
+        if (!sendMessage(&ndlMessages, &file, sizeof(file))) {
+            while (!cdmLoaderThread)
+                sleepMilliseconds(10);
+            wakeLoader(cdmLoaderThread);
+            isLoaded = 1;
+        }
+        navTrace(ndlTrace, s_load, path, position, time);
+    }
+    if (!isLoaded)
+        navTrace(ndlErrorTrace, s_loadFailed, path, position, time);
     return isLoaded;
 }

@@ -43,6 +43,7 @@ public:
     int readNames(int id, CRoadNames *names) __asm__("FUN_0822ba20");
     int readSigns(int way, CRoadNames *names) __asm__("FUN_0822bac4");
     bool hasSigns(int way) __asm__("FUN_0822bb54");
+    bool hasSameText(const CRoadIds *ids) __asm__("FUN_0822b94c");
     bool isSameText(const int *first, const int *second) __asm__("FUN_0822b840");
 
 private:
@@ -73,5 +74,22 @@ bool CWayRoadData::hasSigns(int way)
         else
             isSame = isSameText(&names.m_values[1], &m_signs.m_values[1]);
     }
+    return isSame;
+}
+
+static inline int getTextLevel(const char *text)
+{
+    return (unsigned char)text[6];
+}
+
+bool CWayRoadData::hasSameText(const CRoadIds *ids)
+{
+    bool isSame = false;
+    char text[24];
+    if (readText(ids->m_text, text) && text[7] == m_text[7] && text[14] == m_text[14] && text[11] == m_text[11] &&
+        text[8] == m_text[8] && text[9] == m_text[9] && getTextLevel(text) == getTextLevel(m_text) &&
+        text[15] == m_text[15] && text[10] == m_text[10] && text[13] == m_text[13] && text[5] == m_text[5] &&
+        text[12] == m_text[12])
+        isSame = true;
     return isSame;
 }

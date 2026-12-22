@@ -67,7 +67,7 @@ private:
 
 class CManeuver {
 public:
-    CManeuver(const CManeuverTurn &turn);
+    CManeuver(const CManeuverTurn &turn = CManeuverTurn());
 
     virtual void init();
     virtual void clear();
@@ -102,6 +102,7 @@ private:
     int m_time;
     CManeuverWays m_ways;
     CManeuverText m_text;
+    char m_details[3368];
 };
 
 #endif
