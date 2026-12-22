@@ -3124,7 +3124,9 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked: `08f77930` (`CSmsTimeStamp::encode`, the reverse of `decode` in `sms/CSmsTimeStamp.cc`: `CDateTime::split` into one local
   struct of `CDate` and `CTime`, then `smsEncodeSemiOctet` per field, `unsigned full = fields.date.year; year = full % 100;`):
   the firmware keeps the returned count in `r13` and recomputes the address of the `CTime` member, ours keeps that address
-  in `r13` and the count on the stack. Ruled out: separate locals, getters, pointer parameters, condition nesting, inheritance.
+  in `r13` and the count on the stack. Ruled out: separate locals, getters, pointer parameters, condition nesting, inheritance. Also ruled out: `used++` per octet,
+  early returns, the count set before the split. The count has 3 references over 120 instructions, the address 4 over 88, so
+  the count only wins with 6 or more references.
 - Parked: `08f77810` (`smsDecodeSemiOctet`: `low = *octet & 0xf0` valid up to `0xa0`, `high = *octet & 0xf` valid up to 10, value
   `(low >> 4) + high * 10`): one instruction, the firmware loads the 10 of the multiplication again after the comparison with 10;
   ruled out: types of all three variables, `else if`, early return, `>= 11`, ternary.
