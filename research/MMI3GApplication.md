@@ -4130,9 +4130,6 @@ Parked functions, with the best attempt and what was ruled out:
   -fno-if-conversion -fno-if-conversion2`, the distance stored before the -1 test and `state = 0; if (last) state = 1;` the code
   is the same, but index/target/part sit in r8/r12/r9 (firmware r9/r8/r8) and the distance pointer is spilled before its first
   store. Tried: declaration order, one variable for both routes, a result pointer, unsigned counts, the reporter as a local.
-- `CRouteManager::getReorderTripdefinition` (081fe65c), two instructions swapped: the definition pointer is copied before the
-  order pointer is spilled. Tried: references and pointers, the result set later, the flags object at the top, the logs in
-  `do {} while (0)`.
 - `CRouteManager::getDeviationCalculation` (081fddec), only the order of six instructions before the first call: the firmware loads
   the mark log pointer, its value and the callee address before the text, ours the text first. The rest is the same with one
   exit, `changed = 0` after the other locals, `if (clear(n))` as the positive test and `__builtin_expect(changed, 1)` in the tail.

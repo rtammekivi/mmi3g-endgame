@@ -4954,6 +4954,7 @@ split src/MMI3GApplication/nav/navQueues_initialize.cc
 split src/MMI3GApplication/nav/CNavRouteDeviation_request.cc
 split src/MMI3GApplication/nav/CRouteManager_nonHri.cc
 split src/MMI3GApplication/nav/CRouteManager_requests.cc
+split src/MMI3GApplication/nav/CRouteManager_getReorderTripdefinition.cc
 split src/MMI3GApplication/nav/CWPNavigationState.cc
 split src/MMI3GApplication/nav/CSNCNavMapImpl_destructor.cc
 split src/MMI3GApplication/nav/CSNCNavMapRouteDisplayImpl_destructor.cc

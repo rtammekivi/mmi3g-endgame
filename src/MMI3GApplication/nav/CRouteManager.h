@@ -15,7 +15,7 @@ class CNavMarkLog {
 public:
     void mark(const char *text) __asm__("FUN_08e89ac0");
 };
-extern CNavMarkLog *navMarkLog __asm__("d_09874e68");
+extern CNavMarkLog *const navMarkLog __asm__("d_09874e68");
 
 struct SMostStringList;
 typedef CObjectPool<SMostStringList, 1> CMostStringListPool;
