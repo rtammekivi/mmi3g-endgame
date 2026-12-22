@@ -16,6 +16,10 @@ class CHBNetworkMasterShadow;
 class CGDeviceScanner;
 class CHBMOSTInformation;
 class CHBMOSTDiagnostics;
+class CHBMOSTDispatchDataBase;
+class CGPacketizerHandler;
+class CHBMostMessageEvent;
+struct CHBMostReceivedEvent;
 
 struct CHBLogDeviceEntry {
     unsigned short contextId() const { return m_contextId; }
@@ -80,11 +84,13 @@ public:
     void onNetOn() __asm__("FUN_08dd6bb4");
     void onNetOff() __asm__("FUN_08dd6c80");
     void onConfigurationState(unsigned char state) __asm__("FUN_08dd6e14");
+    int isExclusiveModeOff() const { return m_isExclusiveModeOff; }
 
 private:
     int m_0[89];
     CHBNetServiceWrapper *m_netService;
-    int m_360[6];
+    int m_isExclusiveModeOff;
+    int m_364[5];
 };
 
 class CHBMOSTMsgDispatcher {
@@ -97,12 +103,25 @@ public:
     void setNetworkMaster(CHBNetworkMasterShadow *networkMaster) { m_networkMaster = networkMaster; }
     void removeAll() __asm__("FUN_08ddaca0");
     void removeServices(const CHBMOSTServiceAddressList &services) __asm__("FUN_08ddacb8");
+    void processMessage(CHBMostMessageEvent &event) __asm__("FUN_08ddad20");
+    void processLogDevMessage(CHBMostMessageEvent &event) __asm__("FUN_08ddb2f8");
+    void processExternalMessage(const CHBMostReceivedEvent &event) __asm__("FUN_08ddb584");
 
 private:
+    int isFiltered(int fblockKey) __asm__("FUN_08ddacd0");
+    CHBMOSTDispatchDataBase &database() { return *reinterpret_cast<CHBMOSTDispatchDataBase *>(m_database); }
+    CGPacketizerHandler &packetizer() { return *reinterpret_cast<CGPacketizerHandler *>(m_packetizer); }
+
     int m_0[14];
     CGDeviceScanner *m_scanner;
     CHBNetworkMasterShadow *m_networkMaster;
-    int m_64[40];
+    CHBNetServiceWrapper *m_netService;
+    CHBMOSTDiagnostics *m_diagnostics;
+    const CHBMOSTServiceAddressList *m_registry;
+    int m_76[2];
+    int m_database[14];
+    int m_packetizer[20];
+    CHBNetBlockInformationHandler *m_netBlock;
 };
 
 class CHBMOSTTransceiver {

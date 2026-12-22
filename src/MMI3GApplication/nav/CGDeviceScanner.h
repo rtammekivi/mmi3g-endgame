@@ -46,6 +46,7 @@ public:
     void processEvent(const CHBServiceStatusEvent &event) __asm__("FUN_08ddd884");
     void setDeviceConfigurationInvalid() __asm__("FUN_08ddd018");
     void triggerConfigurationNotOk() __asm__("FUN_08ddd368");
+    CGApplicationMonitor *monitor() const { return m_monitor; }
 
 private:
     enum State {

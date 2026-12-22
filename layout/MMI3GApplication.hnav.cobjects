@@ -5311,6 +5311,7 @@ split src/MMI3GApplication/nav/CGMostSubsystemDefaultConfig.cc
 split src/MMI3GApplication/nav/CGPacketizerHandler.cc
 split src/MMI3GApplication/nav/CGPacketizerConnection.cc
 split src/MMI3GApplication/nav/CGMOSTSubSystem.cc
+split src/MMI3GApplication/nav/CHBMOSTMsgDispatcher.cc
 split src/MMI3GApplication/nav/CGMostSubsystemConsole.cc
 split src/MMI3GApplication/nav/CSGMostSubsystemInterface.cc
 split src/MMI3GApplication/nav/CHBNetServiceCallbacks.cc

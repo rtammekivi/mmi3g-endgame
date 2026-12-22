@@ -20,7 +20,11 @@ public:
     static CHBMostMessageEvent *create() __asm__("FUN_0808cfd8");
     void post(const CHBThreadAddress &sender, const CHBQueueAddress &receiver) __asm__("FUN_08073964");
 
-    int m_0[10];
+    unsigned short senderId() const { return m_senderId; }
+
+    int m_0[6];
+    unsigned short m_senderId;
+    int m_28[3];
     CHBMostOutMessage message;
 };
 

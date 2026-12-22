@@ -23,6 +23,8 @@ struct CHBServiceStatusEvent {
     int status;
 };
 
+struct CHBMostMessageHeader;
+
 struct CHBMostOutMessage {
     CHBMostOutMessage();
     ~CHBMostOutMessage();
@@ -30,6 +32,8 @@ struct CHBMostOutMessage {
     int deviceId() const { return address[1] | address[0] << 8; }
     int functionId() const { return function[1] | function[0] << 8; }
     int dataLength() const { return length[1] | length[0] << 8; }
+    int fblockKey() const { return instanceId | fblockId << 8; }
+    const int &status() const { return m_status; }
     const unsigned char &fblock() const { return fblockId; }
     const unsigned char &instance() const { return instanceId; }
     const unsigned char &operation() const { return opType; }
@@ -58,6 +62,7 @@ struct CHBMostOutMessage {
     }
 
     CHBMostOutMessage &copyHeader(const CHBMostOutMessage &other) __asm__("FUN_0808d22c");
+    CHBMostOutMessage &copyHeader(const CHBMostMessageHeader &header) __asm__("FUN_0808d22c");
     CHBMostOutMessage &assign(const CHBMostOutMessage &other) __asm__("FUN_0808cde8");
     CHBMostOutMessage &operator=(const CHBMostOutMessage &other)
     {
@@ -169,6 +174,7 @@ public:
     virtual void processEvent(const CHBNetServiceErrorEvent &event) __asm__("FUN_08dde544");
     virtual void processEvent(const CHBNetServiceTimeoutEvent &event) __asm__("FUN_08dde5b0");
 
+    unsigned short deviceId() const { return m_deviceId; }
     int transmit(const CHBMostOutMessage &message) __asm__("FUN_08dde81c");
     void sendMessage(unsigned short deviceId, unsigned char fblockId, unsigned char instanceId,
                      unsigned short functionId, unsigned char opType, unsigned short size, const unsigned char *data)
