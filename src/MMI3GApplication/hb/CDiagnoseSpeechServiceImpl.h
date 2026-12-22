@@ -68,22 +68,24 @@ public:
     virtual void vf2_095a32cc_264() = 0;
 
 protected:
-    int m_data[6];
+    int m_data[3];
 };
 
 struct M124 {
+    M124();
     ~M124();
     int m_d[4];
 };
 
 struct M134 {
+    M134();
     ~M134();
     char m_d[312];
 };
 
 class CDiagnoseSpeechServiceImpl : public C_093d5154, public CDiagnoseSpeechServiceStub, public CDiagnoseSpeechClientBase, public C_0954edf8, public C_095a32cc_264 {
 public:
-    CDiagnoseSpeechServiceImpl(void *context);
+    CDiagnoseSpeechServiceImpl();
     virtual ~CDiagnoseSpeechServiceImpl();
     virtual void vf3_iagnoseSpeechServiceStub() __asm__("FUN_08605adc");
     virtual void vf_08605bac() __asm__("FUN_08605bac");
@@ -112,6 +114,9 @@ public:
     virtual void vf7_0954edf8() __asm__("FUN_08605ccc");
 
 private:
+    int m_session;
+    const char *m_threadName;
+    int m_120;
     M124 m_124;
     M134 m_134;
 };

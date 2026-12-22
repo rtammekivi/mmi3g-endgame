@@ -7285,3 +7285,20 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   declared constructor in our header; give it the declared one and bind it by address.
 - **Which register an `int` zero gets among zero stores**: 64-bit zero stores written before the `int` ones take the
   first registers; reorder the statements, not the types.
+- **Large constructor whose body recomputes `this + N` for its bases while ours reuses the initialiser list's pointers**:
+  cse was cut inside the initialiser list. An inline helper that converts a derived pointer other than `this` to a base
+  (`static inline L *listenerOf(D *d) { return d; }`) has a null check whose label ends the cse path; an accessor on `this`
+  has none (`swdl/CSWDLDevCtrl_lifecycle.cc`).
+- **A constant reloaded for every call in a function without branches, ours keeps it in a saved register**: gcse, which copies
+  the constant back into its uses, skips functions of one basic block. The original had a branch that if-conversion removed:
+  `int x; if (a == 0) x = 1; else x = 0;` for `movt`; `x = a == 0` and `?:` leave one block (`0860a7d4`).
+- **Destructor of a class with many bases**: use real multiple inheritance, one base per vptr group, with the number of virtuals per
+  base taken from the vtable distances ((next - this) / 4 - 2) and the thunks bound through `_ZThnN_` symbols read from the
+  vtable's first two slots. Base method calls written `Base::f()` compile as the former member calls did.
+- A `switch` over an `enum` type gets another case tree than one over `int`, whose costs come from the ASCII table.
+- A class with a `const` member never has its stack slot reused in GCC 3.4, nor does an addressable scalar. A temporary of an
+  `if` condition keeps its slot through the block, one of a separate `int x = ...;` statement does not.
+- `if ((a && b) != 0)` keeps the short-circuit result an `int` (no `extu.b`).
+- `T name(arg()); f(name);` in its own block evaluates the object pointer of `f` after the argument, `f(arg())` before it.
+- GCC 3.4 stops with an internal error on the thunk of a virtual method that is the first function of the file: put a
+  non-virtual one before it.
