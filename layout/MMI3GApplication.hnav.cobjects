@@ -4698,7 +4698,6 @@ split src/MMI3GApplication/nav/lwtSlots_dtor.cc
 split src/MMI3GApplication/nav/navCoreHelpers.cc
 split src/MMI3GApplication/nav/navCoreMessageHandlers_static.cc
 split src/MMI3GApplication/nav/trafficEventList_find.cc
-split src/MMI3GApplication/nav/prepareUpdate.cc
 split src/MMI3GApplication/nav/CdmMutexStaticInit.cc
 split src/MMI3GApplication/nav/unitScale.cc
 split src/MMI3GApplication/nav/CCISSotGpsMost_changeRearGear.cc
