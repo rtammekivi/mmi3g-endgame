@@ -40,12 +40,14 @@ public:
     void selectFolderTree(const unsigned long long &folderID, const unsigned &mediaType, int isSelected, const int &kind)
         __asm__("FUN_087a772c");
     void requestRootFolder(int isImporting, const int &source, const int &state, long long entryID,
-                           const unsigned &entryType, const unsigned &mediaType, int isRecursive) __asm__("FUN_087a7cd8");
-    void estimateRequiredSpace(long long entryID, const unsigned &entryType, const unsigned &mediaType, int isRecursive,
+                           const int &entryType, const unsigned &mediaType, int isRecursive) __asm__("FUN_087a7cd8");
+    void estimateRequiredSpace(long long entryID, const int &entryType, const unsigned &mediaType, int isRecursive,
                                const unsigned &fileType) __asm__("FUN_087a792c");
-    int executeDeleteQueueEntry(const unsigned long long &entryID, const unsigned &entryType, int isAdded)
+    int executeDeleteQueueEntry(const unsigned long long &entryID, const int &entryType, int isFolder,
+                                const unsigned &mediaType, int isAdded)
         __asm__("FUN_087a8494");
     void requestMediumEntries() __asm__("FUN_087a9264");
+    void setEnabled(int enabled) __asm__("FUN_087a9368");
     void onRequiredSpace() __asm__("FUN_087a5de8");
 
 private:
@@ -68,7 +70,8 @@ private:
     int m_0;
     CRecorderPresCtrl *m_presCtrl;
     CMediaDMSFacade *m_dmsFacade;
-    int m_12[3];
+    int m_12[2];
+    CMediaResultSet *m_folderQuery;
     CMediaResultSet *m_countQuery;
     CMediaResultSet *m_trackQuery;
     CMediaResultSet *m_selectedFolderQuery;
