@@ -2809,3 +2809,13 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - Skipped: mid-function entries (`0925641a` family of 12, `09256232` family of 6, `092e0e02`, `09375fc8`,
     `093c6994`, `093c76b0`), unmatched `add #-4,r15` (`0924726c`, `0924a338`, `0924672c` families, `0922cae4`),
     calls to odd addresses (`092e0f74`, `092f4ee4`).
+
+- AM/FM tuner presentation control (`tuner/CAMFMTunerPresCtrl.h`), parked:
+  - `087de7f8` (field strength status): register allocation only. The original spills half the station count to
+    `@(8,r14)` and keeps the `0x43c` base in `r13`, ours the other way round (all local declaration orders).
+  - `087deb98` (device station to station): the argument values are read into locals before the call, as in the
+    original, but the three `hdState != 0` tests then share one `mov #-1` or lose the second `tst`, and the station
+    and device registers `r8`/`r9` swap (about 25 forms, with and without `-fno-gcse`).
+  - `087dfad4` (waveband of a frequency): `cmp/pl` on `frequency == 0` guards the loop and the loop index starts from
+    that zero flag; `noFrequency <= 0` with `int i = noFrequency` leaves only `r9`/`r10` swapped.
+  - `087e31e4` (waveband info): only `isEnabled` and the list append address swap `r12`/`r13`.

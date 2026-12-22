@@ -717,6 +717,7 @@ split src/MMI3GApplication/tuner/CTVTunerPresCtrlResult.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlResult2.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlResult3.cc
 split src/MMI3GApplication/tuner/CAMFMTunerPresCtrl_switches.cc
+split src/MMI3GApplication/tuner/CAMFMTunerPresCtrl_stations.cc
 split src/MMI3GApplication/tuner/CAMFMTunerPresCtrl_hdRequests.cc
 split src/MMI3GApplication/tuner/CAMFMTunerPresCtrl_status.cc
 split src/MMI3GApplication/tuner/CAMFMTunerPresCtrl_seek.cc

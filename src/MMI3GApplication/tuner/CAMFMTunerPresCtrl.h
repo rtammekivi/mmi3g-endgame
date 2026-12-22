@@ -21,20 +21,61 @@ struct CHBUpdateEvent {
     unsigned id;
 };
 
+struct SDeviceStation {
+    int isHD() const { return hdState != 0; }
+    int frequency;
+    int pi;
+    int m_8;
+    int subChannel;
+    int m_16;
+    CHBString name;
+    unsigned char hdState;
+    int tp;
+    int ta;
+    int music;
+    int m_40;
+    int hdAvailable;
+};
+
+struct SDeviceStationList {
+    const SDeviceStation &operator[](int i) const __asm__("FUN_087e0c98");
+    int count;
+    int m_4[14];
+};
+
+struct SStationFlags {
+    int hasRds() const { return rds; }
+    unsigned char rds : 1;
+    unsigned char tp : 1;
+    unsigned char ta : 1;
+    unsigned char music : 1;
+    unsigned char scrolling : 1;
+    unsigned char hd : 1;
+};
+
 struct SStation {
+    SStation() __asm__("_ZN8SStationC1Ev");
+    void set(const CHBString &name, int frequency, unsigned short pi, unsigned char subChannel, int waveband, int rds,
+             int tp, int ta, int music, int scrolling, int hd) __asm__("FUN_087dbe4c");
+    bool operator==(const SStation &station) const __asm__("FUN_090736c0");
+    SStation &operator=(const SStation &station) __asm__("FUN_090734c4");
     CHBString name;
     int frequency;
     unsigned short pi;
-    unsigned char rds : 1;
-    unsigned char flags : 7;
+    SStationFlags flags;
     unsigned char subChannel;
-    int hdMode;
+    int waveband;
+    SStationFlags &getFlags() { return flags; }
+    const SStationFlags &getFlags() const { return flags; }
 };
 
 struct SStationList {
     SStation &operator[](int i) __asm__("FUN_087e03a8");
+    const SStation &at(int i) const __asm__("FUN_087df784");
+    void clear() __asm__("FUN_087e2970");
+    void append(const SStation &station) __asm__("FUN_087e2d94");
     int count;
-    int m_4[3];
+    int m_4[6];
 };
 
 struct SFrequencyList {
@@ -44,14 +85,32 @@ struct SFrequencyList {
 };
 
 struct SWavebandInfo {
+    SWavebandInfo() __asm__("_ZN13SWavebandInfoC1Ev");
     int waveband;
+    unsigned lowerFrequency;
+    unsigned upperFrequency;
+    int step;
+    int unit;
+};
+
+struct SDeviceWaveband {
     int lowerFrequency;
     int upperFrequency;
-    int m_12[2];
+    int step;
+    CHBString name;
+};
+
+struct SDeviceWavebands {
+    SDeviceWaveband fm;
+    SDeviceWaveband sw;
+    SDeviceWaveband mw;
+    SDeviceWaveband lw;
 };
 
 struct SWavebandInfoList {
     SWavebandInfo &operator[](int i) __asm__("FUN_087dfa9c");
+    void clear() __asm__("FUN_087e305c");
+    void append(const SWavebandInfo &info) __asm__("FUN_087e31c8");
     int count;
     int m_4[7];
 };
@@ -66,6 +125,48 @@ struct SRadioTextParts {
     CHBString b;
 };
 
+struct STestDataA {
+    void set(const int *values) __asm__("FUN_090740a0");
+    void changed() __asm__("FUN_0907410c");
+    int m_0[3];
+};
+
+struct STestDataB {
+    void set(const int *values) __asm__("FUN_090741c8");
+    void changed() __asm__("FUN_0907428c");
+    char m_0[6];
+    unsigned char index;
+    char m_7[37];
+};
+
+struct STestDataC {
+    void set(const int *values) __asm__("FUN_090743b4");
+    void changed() __asm__("FUN_09074424");
+    int m_0[3];
+};
+
+struct STestDataD {
+    void set(const int *values) __asm__("FUN_090744f0");
+    void changed() __asm__("FUN_090745c4");
+    int m_0[7];
+};
+
+struct STestDataE {
+    void set(const int *values) __asm__("FUN_090746bc");
+    void changed() __asm__("FUN_0907478c");
+    char m_0[6];
+    unsigned char index;
+    char m_7[33];
+};
+
+struct STestDataF {
+    void set(const int *values) __asm__("FUN_090748d4");
+    void changed() __asm__("FUN_090749f4");
+    char m_0[12];
+    unsigned char index;
+    char m_13[3];
+};
+
 struct STunerDiagData {
     void changed() __asm__("FUN_09074bb4");
     void clear() __asm__("FUN_09074b44");
@@ -78,6 +179,13 @@ struct SBlendingData {
     int spsDemute;
     int mps;
     int am;
+};
+
+struct STuneStation {
+    STuneStation() __asm__("_ZN12STuneStationC1Ev");
+    ~STuneStation() __asm__("_ZN12STuneStationD1Ev");
+    int frequency;
+    int pi;
 };
 
 struct SStationHD {
@@ -96,6 +204,7 @@ public:
 
 class CSGAMFMTunerProxy {
 public:
+    void requestTuneStation(const STuneStation &station) __asm__("FUN_08faefe0");
     void requestSeek(const int &direction, int mode) __asm__("FUN_08faf024");
     void requestAbortSeek() __asm__("FUN_08faf064");
     void requestStartAutostore() __asm__("FUN_08faf08c");
@@ -109,7 +218,9 @@ public:
     void requestTuneWaveband(const int &waveband) __asm__("FUN_08faf22c");
     void requestLinkingDevice(int available) __asm__("FUN_08faf264");
 
-    char m_0[152];
+    int m_0[25];
+    int activeWaveband;
+    SDeviceStation activeStation;
     int seekState;
     int autostoreState;
     char m_160[60];
@@ -117,10 +228,13 @@ public:
     unsigned char announcementStatus;
     unsigned char announcementMask;
     int announcementSwitch;
-    int m_232[36];
+    SDeviceStationList fmStations;
+    SDeviceStationList amStations;
+    int m_352[6];
     int deviceReady;
     unsigned short occupation;
-    char m_382[82];
+    SDeviceWavebands wavebands;
+    int m_448[4];
     int regMode;
     SRadioTextParts radioText;
     int m_476[3];
@@ -146,6 +260,12 @@ public:
     int occupationStatus;
 };
 
+struct STestData {
+    int type;
+    unsigned char index;
+    int values[6];
+};
+
 class CSGAMFMTunerEngineeringProxy {
 public:
     void addClient(unsigned id, CSGClient *client) __asm__("FUN_08fae2a4");
@@ -160,9 +280,10 @@ public:
     void setRegionCode(const int &region) __asm__("FUN_08fae52c");
     void requestRegionCode(CSGClient *client) __asm__("FUN_08fae564");
 
-    char m_0[132];
+    int m_0[25];
+    STestData testData;
     int active;
-    int m_136;
+    int testDataStatus;
     int activeStatus;
     int m_144[2];
     int fieldStrengthStatus;
@@ -292,7 +413,6 @@ public:
     int m_24[26];
     SStation activeStation;
     SStationList fmStations;
-    int m_160[3];
     SFrequencyList mwStations;
     SFrequencyList lwStations;
     SWavebandInfoList wavebands;
@@ -330,7 +450,13 @@ public:
     void setTPAvailable(int available) __asm__("FUN_0912e884");
     void notifyEngineeringChanged(unsigned id) __asm__("FUN_0912de24");
 
-    int m_408[65];
+    int m_408[27];
+    STestDataA testDataA;
+    STestDataB testDataB;
+    STestDataC testDataC;
+    STestDataD testDataD;
+    STestDataE testDataE;
+    STestDataF testDataF;
     int backgroundTuner;
     STunerDiagData diagData;
     int m_688[57];
@@ -422,6 +548,8 @@ public:
     void clearRequestedStation() __asm__("FUN_087dc4c0");
     void sendSelectStationResponse(int status) __asm__("FUN_087dc4ec");
     void sendSeekStationResponse(int status) __asm__("FUN_087dc6fc");
+    int isTrafficName(const CHBString &name, const int &hd) __asm__("FUN_087deb08");
+    void convertStation(const SDeviceStation &device, SStation &station, int waveband) __asm__("FUN_087deb98");
     const char *stationToString(const SStation &station) __asm__("FUN_087dec50");
     int replaceStationName(unsigned short pi, SStation &station) __asm__("FUN_087e03e0");
     void printStationList() __asm__("FUN_087df7bc");
