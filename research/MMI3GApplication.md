@@ -3535,8 +3535,6 @@ Parked:
 - `083228d4` (`CHBSqlSerializedRecordset::next`): one delay slot. The skip over `p += length` after the text copy takes
   the loop's `i` load from its target, the firmware takes `length` from the fall-through. Ruled out: order of the
   cases, `continue`, the copy written out, a later or earlier `length`.
-- `0832c260` (`CHBBinaryBuffer::insert`): registers only (`data` and the gap length swap `r11`/`r12`). Ruled out: one shared
-  length, the old size in a local, every place for the lengths, the end outside the branch.
 - `08332a0c` (`readRows` in `CHBSqlConvert.cc`): only the `offsets` parameter reload before `m_count` and the order of
   `left = 0` against the pointer store differ. Ruled out: order of locals, a ternary, a reference to the count.
 - `083275b0` (`CHBList<CHBVariantRow>` capacity constructor): the last element constructor is a tail call in ours and a plain
@@ -3546,8 +3544,6 @@ Parked:
   that). Ruled out: operand orders, inline helpers, compound assignments, signed operands.
 - The starts of `083224ec`, `083276fc`, `08327e9c`, `083289f4`, `083291f4`, `0831ed86` and `0831eda8` are 4 bytes late
   (2 for `0831ed86`): the first instruction sits in an extra range before the start.
-- `083134a8` (`CHBDmsSqlServiceImpl::requestQuery`): one register. After `isAttach(...)` the firmware reads `isHandled` back from
-  its stack slot, ours tests the register of `isClosed`. Ruled out: flag types, one nested `||`, ternary, `continue`.
 - `08313944` (`requestExecuteMulti`): registers only. Ours keeps the first result code in `r13` and uses it as zero, the firmware
   uses the register of `next` (`r12`). Ruled out: order and places of `next` and `position`, `else` nesting, inverted tests.
 - `08325488` (`CHBSqlDatabase::recover`): `state > 0 ? 0 : state` is `subc; add #1; neg; and` in the firmware, `subc; not;
