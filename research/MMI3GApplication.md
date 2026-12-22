@@ -3023,8 +3023,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked:
   - `088f8cf4` (`CIRCPresCtrl::processResponse`, 2600 bytes): only the 4-byte big-endian block size differs, its third
     byte in `r1` and fourth in `r2`, swapped in ours. Ruled out: about 100 forms of the reader.
-  - `08918f9c` (`CIOCPresCtrlLinDevices::processReadStringLin`): only the order of `add #4,r9` and `mov.l r2,@(44,r10)`.
-    Ruled out: assignment orders, id types, scopes, references and pointers to the data.
   - `08920fa4` (HMI `processMethod`): the original keeps the address of `trace.info` in `r11` over all arms, ours loads
     it per arm. Ruled out: validity flag shapes, locals, compiler flags, a second symbol.
   - `089015a8` (database default buffer value): the second table's address is computed early in `r12` and `this` is

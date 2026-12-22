@@ -1756,6 +1756,7 @@ split src/MMI3GApplication/persistence/CIOCPresCtrlLin_queue.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlLin_timer.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlLin_reset.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlLin_read.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlLin_readString.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlLin_write.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlLin_response.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_error.cc

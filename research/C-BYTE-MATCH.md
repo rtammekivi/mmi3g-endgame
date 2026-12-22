@@ -8259,3 +8259,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   r2,@r1`): it is `unsigned` (or any type other than the parameter's), so each use makes a temporary.
 - **Timers read as `@(32,rN)` .. `@(44,rN)` from `this + 0xfc`**: plain members at 0x11c .. 0x128; the base is
   `((offset + 4) & ~60) - 4`, no sub-object.
+- **A member store in a call's delay slot where the original has an unrelated instruction there** (ours `jsr;
+  mov.l r2,@(44,r10)`, original `jsr; add #4,r9` with the store further up): the globals loaded for the call's
+  arguments are declared `const` in ours (`extern const char *const logPrefix`). A load from a `const` object is
+  unchanging memory, so the delay slot filler moves the store down past it; from a plain `extern const char
+  *logPrefix` it cannot, finds nothing before the call and takes a saved-register instruction from behind it.
+  `-fsched-verbose=4 -dR` shows the scheduler's order to tell this from a scheduling tie.
