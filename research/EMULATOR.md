@@ -1195,8 +1195,8 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   - Where the FPGA sends the ports is set by dev-sysregs' FPGA top registers: +0x08 InicTdmEn (bit 8) and
     Dsp0TdmEn (bit 9) switch the TDM links to the INIC (MOST) and the DM642, +0x40 SdsToAsrc, BtAsrcSel,
     NadAsrcSel pick what goes through the sample-rate converter, +0x00 MicAdcRst / AudioAdcRst. With InicTdmEn
-    set the model hands tones1, SDS, navi and BT-Tr's channel 2 to their MOST resources (above). ent3 goes over
-    the TDM link to the DM642 as its mixer input 2 (`DSPIN_TDM2_20`) and needs Dsp0TdmEn as well: it reaches the
+    set the model hands tones1, SDS, navi and BT-Tr's channel 2 to their MOST resources (above). On the 3G Basic
+    (9304) ent3 goes straight to the MME resource (M51D). On the High ent3 goes over the TDM link to the DM642 as its mixer input 2 (`DSPIN_TDM2_20`) and needs Dsp0TdmEn as well: it reaches the
     MME resource (M51D) only while the DSP's mixer routes input 2 to an output (`dm642: routes 1:1:2`, the
     route `aaudio -m 2` sets through the HMI's graph), the way AUX's ADC is input 3. That is the car's result:
     `ent3` written under 21 or 20 is silent (ANDROID-AUTO.md, cards 1120-1123); that the route makes it audible
