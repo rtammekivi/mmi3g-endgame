@@ -6838,3 +6838,12 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `#2` in a callee-saved register instead of two local `mov #2,r1`). Factoring `a(2) || b()` into an `inline int`
   helper puts a return-value join ahead of `c()` during `06.cse` that stops `cse_skip_blocks` from propagating `#2`,
   while later passes collapse the join cleanly (`MMI3GApplication` `sendShowPopup`).
+- **`movua.l` or byte loads of a PCI structure's fields**: `hw/pci.h` included first loses its own `#pragma pack(1)`
+  (the nested `inttypes.h` resets it). Include `<inttypes.h>` before it for the packed layout. combine folds
+  `movua.l` on `a[i]` into a plain `mov.l @(r0,rN)`; a volatile cast on the read keeps it (dev-mlb `fpgaAttach`).
+- **Register bases and counters reloaded after every register write**: the access is a macro on an integer base,
+  `*(volatile unsigned *)(base + off)`, not a struct field, which GCC assumes can't alias them (dev-mlb `hal.c`).
+- **A member loaded for a call only after a store through a `void *` member**: the two have the same type. A
+  `void *mutex` stays behind `e->data = data;`, a `pthread_mutex_t *mutex` moves ahead (dev-mlb `queueGetWriteDataExt`).
+- **`cmp; movt; neg; and` for a wrap**: `next = x + 1; if (next >= n) next = 0; x = next;`; the ternary branches
+  (dev-mlb `queueReadDone`).

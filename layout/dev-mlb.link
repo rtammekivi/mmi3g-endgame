@@ -114,3 +114,5 @@ import dispatch_handler 0804159c
 import strcpy 08041580
 import clock_gettime 08041564
 import putchar 08041548
+export TRACE_DEFAULT 08050fdc object 4
+export options 08050fe0 object 148

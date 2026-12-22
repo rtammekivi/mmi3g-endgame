@@ -1,3 +1,9 @@
-08046040 src/devn-mlb/mutex.c .rodata=0804e2f4 -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=TRACE_DEFAULT=d_08050fdc
-0804b560 src/devn-mlb/thread.c .rodata=0804f0fc .bss=08050fd8 -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=TRACE_DEFAULT=d_08050fdc
+08041fa0 src/dev-mlb/list.c -O2 -fomit-frame-pointer -fno-regmove
+08042260 src/dev-mlb/strbuf.c .rodata=0804d5ec -O2 -fomit-frame-pointer -fno-regmove
+08042880 src/dev-mlb/hal.c .rodata=0804d708 .data=0805053c .bss=08050850 -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=fpgaAttach=FUN_080423e0 -redefine-sym=fpgaGetIrq=FUN_08042860
+08046040 src/devn-mlb/mutex.c .rodata=0804e2f4 -O2 -fomit-frame-pointer -fno-regmove
+08046480 src/dev-mlb/info.c .rodata=0804e3a8 -O2 -fomit-frame-pointer -fno-regmove
+08046540 src/dev-mlb/options.c .rodata=0804e4ac -O2 -fomit-frame-pointer -fno-regmove
+08046f40 src/dev-mlb/queue.c -O2 -fomit-frame-pointer -fno-regmove
+0804b560 src/devn-mlb/thread.c .rodata=0804f0fc .bss=08050fd8 -O2 -fomit-frame-pointer -fno-regmove
 0804c660 src/devn-mlb/trace.c .rodata=0804f338 -O2 -fomit-frame-pointer -fno-regmove
