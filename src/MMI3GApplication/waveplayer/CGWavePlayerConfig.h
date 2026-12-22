@@ -55,6 +55,7 @@ public:
     CWaveDeviceConfigList &operator=(const CWaveDeviceConfigList &list) __asm__("FUN_085435d0");
     CWaveDeviceConfig &at(int index) __asm__("FUN_08543610");
     int count() const { return m_count; }
+    int isEmpty() const { return m_count == 0; }
     void clear() __asm__("FUN_08544b10");
     void squeeze() __asm__("FUN_085445b4");
     void remove(int first, int last) __asm__("FUN_085436d8");
@@ -222,7 +223,7 @@ public:
     virtual ~CGWavePlayerConfig();
     CWaveFileConfig getFile(unsigned char index) __asm__("FUN_085451d0");
     CWaveDeviceConfigList getDevices(int samplerate, unsigned variant) __asm__("FUN_08544b4c");
-    CWaveHWConfig &getHWConfig(unsigned char instanceId, const CWaveDeviceConfig &device) __asm__("FUN_0854678c");
+    CWaveHWConfig &getHWConfig(unsigned char instanceId, CWaveDeviceConfig device) __asm__("FUN_0854678c");
     unsigned char instanceCount() const { return m_devices.count(); }
 
 private:

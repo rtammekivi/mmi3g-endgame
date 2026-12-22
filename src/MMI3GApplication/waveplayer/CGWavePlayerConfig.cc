@@ -49,7 +49,7 @@ CGWavePlayerConfig::~CGWavePlayerConfig()
     m_files.squeeze();
 }
 
-CWaveHWConfig &CGWavePlayerConfig::getHWConfig(unsigned char instanceId, const CWaveDeviceConfig &device)
+CWaveHWConfig &CGWavePlayerConfig::getHWConfig(unsigned char instanceId, CWaveDeviceConfig device)
 {
     CHBTrace trace(&traceConfig);
     int position = m_hwConfigs.find(instanceId);

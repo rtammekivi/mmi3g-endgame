@@ -1535,6 +1535,8 @@ split src/MMI3GApplication/waveplayer/CGWavePlayerDevImpl_initStates.cc
 split src/MMI3GApplication/waveplayer/CGWavePlayerConfig.cc
 split src/MMI3GApplication/waveplayer/CWaveDeviceConfig.cc
 split src/MMI3GApplication/waveplayer/CWaveHWConfig.cc
+split src/MMI3GApplication/waveplayer/CGWavePlayerWrapper.cc
+split src/MMI3GApplication/waveplayer/CWaveConfigLists.cc
 split src/MMI3GApplication/hdd/CHddReqAV12.cc
 split src/MMI3GApplication/hdd/CHddMisc12.cc
 split src/MMI3GApplication/hdd/CHddEv12.cc
