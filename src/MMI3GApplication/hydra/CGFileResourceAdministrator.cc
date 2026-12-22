@@ -123,6 +123,6 @@ void CGFileResourceAdministrator::close(CGFileResource *resource)
 void CGFileResourceAdministrator::destroy(CGFileResource *resource)
 {
     CGnTraceScope trace(&traceDestroyResource);
-    m_resources.append(resource);
+    m_resources.remove(resource);
     resource->destroy();
 }

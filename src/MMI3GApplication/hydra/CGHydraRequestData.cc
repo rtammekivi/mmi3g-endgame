@@ -37,8 +37,8 @@ CHBMessageStream &operator<<(CHBMessageStream &stream, const CGHydraRequestData 
     write(data.m_36, stream);
     put(stream, data.m_selection);
     stream << data.m_text;
-    put(stream, data.m_updateFrequency);
     put(stream, data.m_preferredScale);
+    put(stream, data.m_updateFrequency);
     put(stream, data.m_88);
     write(data.m_elements, stream);
     put(stream, data.m_112);
@@ -58,8 +58,8 @@ CHBMessageStream &operator>>(CHBMessageStream &stream, CGHydraRequestData &data)
     read(data.m_36, stream);
     get(stream, data.m_selection);
     stream >> data.m_text;
-    get(stream, data.m_updateFrequency);
     get(stream, data.m_preferredScale);
+    get(stream, data.m_updateFrequency);
     get(stream, data.m_88);
     read(data.m_elements, stream);
     get(stream, data.m_112);

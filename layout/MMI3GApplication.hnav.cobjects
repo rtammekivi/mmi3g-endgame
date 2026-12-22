@@ -4218,7 +4218,10 @@ split src/MMI3GApplication/hydra/CGnSystem.cc
 split src/MMI3GApplication/hydra/CGnTraceAdministration.cc
 split src/MMI3GApplication/hydra/CHeapObject.cc
 split src/MMI3GApplication/hydra/CMutex.cc
+split src/MMI3GApplication/hydra/CGClient.cc
 split src/MMI3GApplication/hydra/CGClientLayers.cc
+split src/MMI3GApplication/hydra/CGClientNotifications.cc
+split src/MMI3GApplication/hydra/CGClientRequests.cc
 split src/MMI3GApplication/hydra/CGHydraInterfaceStream.cc
 split src/MMI3GApplication/hydra/CGLayerInfoStream.cc
 split src/MMI3GApplication/hydra/CGHydraInterfaceStub.cc

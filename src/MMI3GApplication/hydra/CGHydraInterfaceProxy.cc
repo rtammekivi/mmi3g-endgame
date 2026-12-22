@@ -23,7 +23,7 @@ CGHydraRequestMessage *CGHydraInterfaceProxy::createRequest(unsigned id) const
     return new CGHydraRequestMessage(address(), id);
 }
 
-int CGHydraInterfaceProxy::requestGetSingleContainer(CHBProxyListener *listener, const int &consumer, const int &scale,
+int CGHydraInterfaceProxy::requestGetSingleContainer(CGHydraInterfaceListener *listener, const int &consumer, const int &scale,
                                                      const SGContainerHandle &handle)
 {
     track(0x80000001, ++m_sequence, listener);
@@ -37,12 +37,12 @@ int CGHydraInterfaceProxy::requestGetSingleContainer(CHBProxyListener *listener,
     return m_sequence;
 }
 
-void CGHydraInterfaceProxy::requestAttribute(CHBProxyListener *listener, unsigned id, int mode)
+void CGHydraInterfaceProxy::requestAttribute(unsigned id, CGHydraInterfaceListener *listener)
 {
-    CHBProxyEndpoint::requestAttribute(listener, id, mode);
+    CHBProxyEndpoint::requestAttribute(id, listener);
 }
 
-int CGHydraInterfaceProxy::requestGetContainersInArea(CHBProxyListener *listener, const int &consumer, const int &scale,
+int CGHydraInterfaceProxy::requestGetContainersInArea(CGHydraInterfaceListener *listener, const int &consumer, const int &scale,
                                                       const CHBList<SGContainerHandle> &area)
 {
     track(0x80000003, ++m_sequence, listener);
