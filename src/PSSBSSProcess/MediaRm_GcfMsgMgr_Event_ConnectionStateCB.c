@@ -1,4 +1,6 @@
 /* asmtree-cflags: -gcc=3.4 -Os -fno-gcse */
+#include "mediarm_ext.h"
+
 struct MediaRm {
     void *owner;
     char pad4[0x218 - 4];
@@ -64,8 +66,11 @@ void MediaRm_GcfMsgMgr_Event_ConnectionStateCB(void *arg, int ok)
             } else {
                 MediaRm_SetEnded(evt->rm->dev, 0);
             }
-            if (up)
+            if (up) {
                 evt->rm->valid = 0;
+                if (evt->rm->dev != 0 && MediaRm_Ext(evt->rm->dev) != 0)
+                    MediaRm_Ext(evt->rm->dev)->failed = 0;
+            }
             MediaRm_ResMgr_StatusChange(evt->rm, up ? 1 | 16 : 1);
         } else
             CDispatcher_SendInfo2Router(evt->rm->owner, msg_connectionStateAborted);

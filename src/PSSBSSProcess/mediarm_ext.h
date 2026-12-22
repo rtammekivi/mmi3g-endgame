@@ -26,6 +26,8 @@ struct MediaRm_ext {
     int ended;
     void *reader;
     void *stopped;
+    int failed;
+    int reports;
 };
 
 struct MediaRm_ext *MediaRm_Ext(void *dev);

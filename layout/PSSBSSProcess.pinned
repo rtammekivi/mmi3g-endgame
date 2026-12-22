@@ -132,3 +132,7 @@
 #: word 08372988 004e4f49
 #: word 08374a7c 004e4f49
 #: word 08377ab0 004e4f49
+08200538 src/PSSBSSProcess/sMediaRm_EvntMediaPositionChange.c
+#: patch FUN_08200538
+082004dc src/PSSBSSProcess/sMediaRm_EvntMediaTrackChange.c
+#: patch FUN_082004dc
