@@ -4116,6 +4116,7 @@ split src/MMI3GApplication/hb/CHBAccountStubAttributes.cc
 split src/MMI3GApplication/hb/CHBPlayerStubAttributes.cc
 split src/MMI3GApplication/hb/CHBDirectoryStubAttributes.cc
 split src/MMI3GApplication/hb/CHBSettingsStubAttributes.cc
+split src/MMI3GApplication/hb/CSPHOnOffStub.cc
 split src/MMI3GApplication/hb/CHBBrowseStubError.cc
 split src/MMI3GApplication/hb/CHBContactStubError.cc
 split src/MMI3GApplication/hb/CHBDirectoryStubError.cc
