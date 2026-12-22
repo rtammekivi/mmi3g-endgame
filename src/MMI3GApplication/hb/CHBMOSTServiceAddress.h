@@ -11,6 +11,12 @@ struct CHBMOSTServiceAddress {
 
     unsigned char instance() const { return m_fblockKey; }
     unsigned char fblock() const { return m_fblockKey >> 8; }
+    unsigned short contextId() const { return m_contextId; }
+    unsigned short fblockKey() const { return m_fblockKey; }
+    unsigned short deviceId() const { return m_deviceId; }
+    void setContextId(unsigned short contextId) { m_contextId = contextId; }
+    void setFBlockKey(unsigned short fblockKey) { m_fblockKey = fblockKey; }
+    void setDeviceId(unsigned short deviceId) { m_deviceId = deviceId; }
 
     unsigned short m_contextId;
     unsigned short m_fblockKey;

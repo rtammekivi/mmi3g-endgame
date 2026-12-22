@@ -7,6 +7,7 @@
 
 class CHBTimer {
 public:
+    ~CHBTimer();
     void stop() __asm__("FUN_08094a38");
     void start(int interval, int count) __asm__("FUN_08094afc");
     int isActive() const { return m_12 != 0; }
@@ -42,6 +43,8 @@ public:
     int retryCount() const __asm__("FUN_08085604");
     void setRetryCount(int count) __asm__("FUN_08096a48");
     void setPower(const int &power) __asm__("FUN_08085614");
+    CHBMOSTServiceEntry &operator=(const CHBMOSTServiceEntry &other) __asm__("FUN_080968b4");
+    void releaseTimer() const __asm__("FUN_080967ec");
     CHBMOSTServiceEntry &assign(const CHBMOSTServiceAddress &address) __asm__("FUN_08096974");
 
     CHBTimer *m_timer;

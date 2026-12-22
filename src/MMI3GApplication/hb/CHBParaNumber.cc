@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most */
-/* asmtree-syms: _ZN13CHBParaNumberC1E17CHBParaNumberType=0x0809c734 _ZN13CHBParaNumberC1Ea=0x0809c80c _ZN13CHBParaNumberC1EaRK17CHBParaNumberInfo=0x0809c8cc _ZN13CHBParaNumberC1Eh=0x0809c988 _ZN13CHBParaNumberC1EhRK17CHBParaNumberInfo=0x0809ca50 _ZN13CHBParaNumberC1EsRK17CHBParaNumberInfo=0x0809cb14 _ZN13CHBParaNumberC1Et=0x0809cbd0 _ZN13CHBParaNumberC1EtRK17CHBParaNumberInfo=0x0809cc98 _ZN13CHBParaNumberC1Ei=0x0809cd5c _ZN13CHBParaNumberC1EiRK17CHBParaNumberInfo=0x0809cdf4 _ZN13CHBParaNumberC1Ej=0x0809ce88 _ZN13CHBParaNumberC1EjRK17CHBParaNumberInfo=0x0809cf20 _ZN12CHBParameterC2Ev=0x0809e198 _ZTV13CHBParaNumber=0x093d87c0 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
+/* asmtree-syms: _ZN13CHBParaNumber14validateStreamEP9CHBStream=0x0809dd24 _ZN13CHBParaNumberC1E17CHBParaNumberType=0x0809c734 _ZN13CHBParaNumberC1Ea=0x0809c80c _ZN13CHBParaNumberC1EaRK17CHBParaNumberInfo=0x0809c8cc _ZN13CHBParaNumberC1Eh=0x0809c988 _ZN13CHBParaNumberC1EhRK17CHBParaNumberInfo=0x0809ca50 _ZN13CHBParaNumberC1EsRK17CHBParaNumberInfo=0x0809cb14 _ZN13CHBParaNumberC1Et=0x0809cbd0 _ZN13CHBParaNumberC1EtRK17CHBParaNumberInfo=0x0809cc98 _ZN13CHBParaNumberC1Ei=0x0809cd5c _ZN13CHBParaNumberC1EiRK17CHBParaNumberInfo=0x0809cdf4 _ZN13CHBParaNumberC1Ej=0x0809ce88 _ZN13CHBParaNumberC1EjRK17CHBParaNumberInfo=0x0809cf20 _ZN12CHBParameterC2Ev=0x0809e198 _ZTV13CHBParaNumber=0x093d87c0 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
 #include "CHBParaNumber.h"
 
 extern const CHBTraceInfo traceParaNumber __asm__("d_09a6ba34");
@@ -424,6 +424,12 @@ short CHBParaNumber::getInt16()
     return value;
 }
 
+extern const char incomingUnsignedShortOutOfRange[] __asm__("s_093d89e4");
+extern const char incomingShortOutOfRange[] __asm__("s_093d8a24");
+extern const char incomingLongOutOfRange[] __asm__("s_093d8a64");
+extern const char incomingUnsignedLongOutOfRange[] __asm__("s_093d8aa0");
+extern const char errorValidating[] __asm__("s_093d8adc");
+
 int CHBParaNumber::recover()
 {
     int recovered = 0;
@@ -613,5 +619,71 @@ int CHBParaNumber::readFromStream(CHBStream *stream, int statusOnly)
             m_error = PARAMETER_BAD_LENGTH;
         }
     }
+    return result;
+}
+
+int CHBParaNumber::validateStream(CHBStream *stream)
+{
+    int result = 0;
+    CHBTrace trace(&traceParaNumber);
+    if (stream) {
+        unsigned char buffer[4];
+        unsigned size = m_info->size();
+        unsigned count = stream->read(buffer, size);
+        if (count == size) {
+            switch (m_info->m_type) {
+            case NUMBER_UINT8: {
+                result = m_info->isInRange(buffer[0]);
+                if (!result)
+                    trace.warning(incomingUnsignedShortOutOfRange, m_info->m_min.m_uint8, m_info->m_max.m_uint8, buffer[0]);
+                break;
+            }
+            case NUMBER_INT8: {
+                result = m_info->isInRange(static_cast<signed char>(buffer[0]));
+                if (!result)
+                    trace.warning(incomingShortOutOfRange, m_info->m_min.m_int8, m_info->m_max.m_int8, static_cast<signed char>(buffer[0]));
+                break;
+            }
+            case NUMBER_UINT16: {
+                int raw = static_cast<unsigned short>(buffer[0] << 8) | buffer[1]; unsigned short value = raw;
+                result = m_info->isInRange(static_cast<unsigned short>(value));
+                if (!result)
+                    trace.warning(incomingUnsignedShortOutOfRange, m_info->m_min.m_uint16, m_info->m_max.m_uint16, value);
+                break;
+            }
+            case NUMBER_INT16: {
+                int raw = static_cast<short>(buffer[0] << 8) | buffer[1]; short value = raw;
+                result = m_info->isInRange(static_cast<short>(value));
+                if (!result)
+                    trace.warning(incomingShortOutOfRange, m_info->m_min.m_int16, m_info->m_max.m_int16, value);
+                break;
+            }
+            case NUMBER_INT32: {
+                int value = buffer[0] << 24 | buffer[1] << 16 | buffer[2] << 8 | buffer[3];
+                result = m_info->isInRange(static_cast<int>(value));
+                if (!result)
+                    trace.warning(incomingLongOutOfRange, m_info->m_min.m_int32, m_info->m_max.m_int32, value);
+                break;
+            }
+            case NUMBER_UINT32: {
+                unsigned value = buffer[0] << 24 | buffer[1] << 16 | buffer[2] << 8 | buffer[3];
+                result = m_info->isInRange(static_cast<unsigned>(value));
+                if (!result)
+                    trace.warning(incomingUnsignedLongOutOfRange, m_info->m_min.m_uint32, m_info->m_max.m_uint32, value);
+                break;
+            }
+            }
+            if (!result)
+                m_error = PARAMETER_OUT_OF_RANGE;
+        } else if (count < size) {
+            m_error = PARAMETER_BAD_STREAM;
+        } else {
+            m_error = PARAMETER_BAD_LENGTH;
+        }
+    } else {
+        m_error = PARAMETER_NO_STREAM;
+    }
+    if (!result && m_error != PARAMETER_BAD_STREAM)
+        trace.warning(errorValidating);
     return result;
 }

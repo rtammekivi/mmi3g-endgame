@@ -127,6 +127,7 @@ public:
 class CHBFunctionProperty : public CHBFunctionBase {
 public:
     CHBFunctionProperty();
+    virtual int vf30() __asm__("FUN_080a0cf4");
     virtual int sendAutoStatus(int receiver, int single);
     virtual int canCreateSTATUSMessage();
     virtual void vf4c();

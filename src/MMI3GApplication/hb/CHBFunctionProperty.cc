@@ -1,6 +1,14 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN19CHBFunctionProperty22canCreateSTATUSMessageEv=0x0809ed08 */
+/* asmtree-syms: _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamC1ERKS_=0x0807d454 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN10MOSTHeaderC1Eiiiiit=0x0808d18c _ZN10MOSTHeaderD1Ev=0x0808d21c _ZN11MOSTMessageC1ERK10MOSTHeaderRK16CHBMessageStreamii=0x0808cd48 _ZN11MOSTMessageD1Ev=0x0808cdc0 _ZN15CHBQueueAddressC1Eti=0x08073d1c _ZN16CHBThreadAddressC1Eii=0x08072668 _ZN19CHBFunctionProperty4vf30Ev=0x080a0cf4 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN19CHBFunctionProperty22canCreateSTATUSMessageEv=0x0809ed08 */
 #include "CHBFunctionPropSingle.h"
+
+extern const CHBTraceInfo traceSend __asm__("d_09a6bae8");
+extern const char fileFunctionProperty[] __asm__("s_093d92d4");
+extern const char msgStatusCanBeSent[] __asm__("s_093d9348");
+extern const char msgNothingToSend[] __asm__("s_093d935c");
+
+void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+unsigned short hbFunctionId(const CHBFunctionBase *function) __asm__("FUN_0808e864");
 
 static inline int sizeOf(const CHBParameterMask &mask)
 {
@@ -106,4 +114,53 @@ void CHBFunctionProperty::addNotificationListener(int listener)
     trace.info(msgListenerAdded);
     if (!sendAutoStatus(listener, 0))
         trace.info(msgAutoStatusFailed);
+}
+
+void CHBFunctionProperty::notifyReceivers(CHBMessageStream *stream, int opType)
+{
+    if (!m_block) {
+        hbAssertFailed(511, fileFunctionProperty);
+        return;
+    }
+    int fblock = m_block->m_fblockId;
+    int instance = m_block->m_instanceId;
+    if (static_cast<unsigned>(stream->m_size) <= 0x7fff || m_priority) {
+        unsigned short length = stream->m_size;
+        for (int i = 0; i < m_listeners.count(); i++) {
+            MOSTHeader header(static_cast<unsigned short>(m_listeners.at(i)), fblock, instance, m_functionId, opType, length);
+            CHBMessageEvent *event = CHBMessageEvent::create(MOSTMessage(header, *stream, m_priority, m_retries));
+            event->post(currentThread(), CHBQueueAddress(static_cast<unsigned>(m_listeners.at(i)) >> 16, 0));
+        }
+    }
+}
+
+int CHBFunctionProperty::vf30()
+{
+    int result = 0;
+    CHBTrace trace(&traceSend);
+    if (canCreateSTATUSMessage()) {
+        trace.info(msgStatusCanBeSent);
+        beforeStatus();
+        CHBMessageStream stream;
+        writeParams(&stream, &m_statusParams);
+        int replyOnly = m_132;
+        if (isReplyPending() || replyOnly) {
+            sendMessage(&stream, OPTYPE_STATUS);
+            m_replyPending = 0;
+        }
+        if (m_notifiable && (m_228 || !m_224) && !replyOnly)
+            notifyReceivers(&stream, OPTYPE_STATUS);
+        result = 1;
+        statusSent();
+        m_statusMask.clear();
+    } else if (m_errorPending) {
+        if (m_replyPending) {
+            sendError(m_pendingErrorCode, m_pendingErrorInfo, m_receiver);
+            m_replyPending = 0;
+        }
+        result = 1;
+    } else {
+        trace.warning(msgNothingToSend, hbFunctionId(this));
+    }
+    return result;
 }
