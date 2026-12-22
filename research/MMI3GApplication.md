@@ -3502,3 +3502,15 @@ Parked:
 - Not functions of their own: `08c74f84`, `08c77fd4` and `08c7d6e0` are static-init glue. The bodies layout starts three
   character comparers four bytes late: `08c7a19c`, `08c7a1b2` and `08c7a1de` should be `08c7a198`, `08c7a1ae` and
   `08c7a1da`.
+
+## MME ripper and folder jobs (`mme/`), 0x83d0000-0x83effff
+
+- `083ef244` (`CGMmeFolder::searchForSubDir`): one place differs. After `readDirectory` the firmware stores `entry`, clears
+  the flag and tests `entry` reloaded from its stack slot; ours tests `r0`. The condition is
+  `if ((isEntry = entry && name != dot && name != dotDot))` with `int isEntry`, and `stateName` is `const`. An `entry`
+  passed or bound by reference gives the reload but swaps its slot with the flag's. Ruled out: `volatile`, inline
+  predicates, assignment in the condition, `entry != 0`, ternary, eleven optimiser flags.
+- `083d831c` (`CGMmeRipImpl::onCopyStatus`): one place differs. The last branch, `else if (status.m_units == 0)
+  progress.m_percent = 0`, and the `updateProgress` argument compute the address of `progress` again from `r14`; ours
+  reuse `r8`. A separate `if` after the chain fixes the argument only. Ruled out: `switch`, `goto`, pointer, reference and
+  inline-function forms, `progress` at function scope, `noRipProgress` copy, strict aliasing, gcse and cse flags.
