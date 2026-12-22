@@ -2423,8 +2423,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   fixes the registers but moves two scheduled instructions). An inline fill helper and reordered declarations don't help.
 - Parked: `08865300` (kombi trace dump, trace `d_09cfe8a4`): ours loads `d.a1` before the stack arguments are stored,
   the firmware after them. Locals, an `unsigned`/`long` field and a pointer to the record don't move it.
-- Parked: `0887b294` (`p = this->m_144; return p->m_144 == 2 && p->m_120`): the firmware reads both fields off one
-  base (`add #124`, `@(20)`, `add #-4`, `@r1`), ours from separate bases; a nested record at `+120` doesn't change it.
 - Parked: `0884423c` (`CHBTrace`, then `if (!done) m_88 = 1`): the firmware copies `this` to r2 before `add #64`,
   ours adds to r9 in place. `== 0`, a local copy, a pointer to the field and a nested record at `+64` don't change it.
 - Parked: `0886be7c` (`CHBTrace`; `if (m_28) { m_16->status.state = 2; m_16->refresh(); return; }`): with the
@@ -2934,8 +2932,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
 ## Messages (`sms/`, 0x895c000-0x8970000)
 
-- Parked: `0896e960`, `0896e9a4` (job base constructor): `mov r15,r14` is scheduled one slot later than the original and the
-  store order differs with it. Ruled out: every order of the five assignments, every split between initialisers and body.
+- Parked: `0896e960`, `0896e9a4` (job base constructor): with the body order `m_8, m_16, m_4, m_12, m_20` only
+  `mov r15,r14` and the `@8` store are swapped (a sched2 tie; with `m_16` first the `@8` store lands after the stack
+  load instead). Ruled out: every order of the five assignments and every split between initialisers and body, `m_8`
+  set by an inline base constructor, an inline setter for the others, a member pair with its own constructor,
+  `int`/pointer types for all five (with and without strict aliasing), 50 single flags.
 - Parked: `0896c8d4` (add a send job to a batch): the object list address (`r10`) is computed before the send job's object
   (`r11`) in the original. Ruled out: references and pointers for either, a local for either mode, swapped comparisons.
 - Untried: `0896440c` (presentation controller constructor).
