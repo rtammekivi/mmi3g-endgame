@@ -17,7 +17,9 @@ public:
     int m_8;
     int m_12;
     int m_receiver;
-    int m_20[4];
+    int m_20[2];
+    unsigned short m_count;
+    int m_32;
 };
 
 class CHBFunctionBlock {

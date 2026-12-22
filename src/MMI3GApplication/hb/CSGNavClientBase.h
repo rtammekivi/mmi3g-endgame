@@ -11,6 +11,12 @@ public:
     void removeListener(CHBListener_093d4d2c *listener) __asm__("FUN_08105c08");
     void request(int id, CHBClient_08108aec *client) __asm__("FUN_08105c50");
     void cancel(int id, CHBClient_08108aec *client) __asm__("FUN_08105c64");
+
+    int etcState() const { return m_etcState; }
+
+private:
+    char m_0[696];
+    int m_etcState;
 };
 
 class CHBClient_08108aec {
@@ -204,6 +210,7 @@ public:
     virtual void notify2() __asm__("FUN_080fc92c");
 
     void request(int id, bool start) __asm__("FUN_080fbb74");
+    int etcState() const { return m_broker->etcState(); }
 
 private:
     CSGNavClientBaseBroker *m_broker;

@@ -1,0 +1,803 @@
+#ifndef CSPHNAVAUDING3IMPL_H
+#define CSPHNAVAUDING3IMPL_H
+
+#pragma interface
+#include "CHBString.h"
+#include "CHBTrace.h"
+#include "CHBTimer.h"
+#include "CLocation.h"
+
+struct CManeuverDistance {
+    int m_0[4];
+};
+
+struct CManeuverDistanceData {
+    void read(CManeuverDistance &distance) const __asm__("FUN_085ccf24");
+
+    int m_maneuver;
+    int m_distance;
+    int m_isBargraphShown;
+    int m_bargraph;
+};
+
+class CNavRouteOptions {
+public:
+    CNavRouteOptions();
+    ~CNavRouteOptions();
+    CHBString toString() const __asm__("FUN_0833e0d8");
+
+private:
+    int m_0[3];
+};
+
+class CRouteOptionsDescription {
+public:
+    void read(CNavRouteOptions &options) const __asm__("FUN_085cee14");
+    CHBString toString() const __asm__("FUN_085cee7c");
+};
+
+class CNavDevListener {
+public:
+    virtual void onNavDevUpdate();
+
+private:
+    char m_4[12];
+};
+
+class CNavVoiceListener {
+public:
+    virtual void onVoiceUpdate();
+
+private:
+    char m_4[120];
+};
+
+class CNavDiagnoseResponse {
+public:
+    virtual void vf00();
+    virtual void vf04();
+    virtual void vf08();
+    virtual void vf0c();
+    virtual void vf10();
+    virtual void vf14();
+    virtual void vf18();
+    virtual void vf1c();
+    virtual void responseGetMwb6E(const unsigned int &duration);
+};
+
+class CNavPosition {
+public:
+    CNavPosition();
+    ~CNavPosition();
+    CNavPosition &operator=(const CNavPosition &other) __asm__("FUN_08340678");
+    int longitude() const __asm__("FUN_080c0766");
+    int latitude() const __asm__("FUN_080c0776");
+
+private:
+    int m_0[2];
+};
+
+class CRouteDestination {
+public:
+    const CLocation &location() const __asm__("FUN_0811e52c");
+    CHBString toString() const __asm__("FUN_0833f418");
+};
+
+class CRoute {
+public:
+    CRoute();
+    ~CRoute();
+    int count() const __asm__("FUN_08127124");
+    const CRouteDestination &at(int index) const __asm__("FUN_08135994");
+    const CRouteDestination &location(int index) const __asm__("FUN_0812fcb0");
+
+    CRoute &operator=(const CRoute &other) __asm__("FUN_0833f170");
+
+private:
+    int m_0[34];
+};
+
+class CDestination {
+public:
+    CDestination();
+    ~CDestination();
+    CHBString toString() const __asm__("FUN_08344cbc");
+
+private:
+    int m_0[25];
+};
+
+class CDestinationDescription {
+public:
+    void read(CDestination &destination) const __asm__("FUN_085cff28");
+};
+
+class CTurn {
+public:
+    CHBString toString() const __asm__("FUN_085ce5d8");
+};
+
+struct CTurnList {
+    CTurnList();
+    ~CTurnList();
+    const CTurn &at(int index) const __asm__("FUN_08574d0c");
+    int count() const { return m_count; }
+
+    int m_count;
+    int m_4[13];
+};
+
+class CCalculatedRoute {
+public:
+    CHBString toString() const __asm__("FUN_085cc9a8");
+};
+
+struct CCalculatedRouteList {
+    const CCalculatedRoute &at(int index) const __asm__("FUN_08563d6c");
+    int count() const { return m_count; }
+
+    int m_count;
+};
+
+struct CLocationDescription {
+    void read(CLocation &location) const __asm__("FUN_085cd264");
+    int isValid() const { return m_isValid; }
+
+    int m_isValid;
+    int m_4[7];
+};
+
+struct CLocationDescriptions {
+    char m_0[8];
+    CLocationDescription m_location;
+    CLocationDescription m_detail;
+    CLocationDescription m_guidable;
+};
+
+struct CTransformDescription {
+    void read(CLocation &location) const __asm__("FUN_085d06c8");
+
+    int m_0[8];
+};
+
+struct CTransformDescriptions {
+    char m_0[8];
+    CTransformDescription m_location;
+    CTransformDescription m_detail;
+    CTransformDescription m_guidable;
+};
+
+struct CRouteStation {
+    CHBString toString() const __asm__("FUN_085cf844");
+
+    char m_0[72];
+    CLocationDescription m_location;
+    CRouteOptionsDescription m_options;
+};
+
+class CRouteDescription {
+public:
+    CRouteDescription(const CRouteDescription &other);
+    ~CRouteDescription();
+    CRouteDescription &operator=(const CRouteDescription &other) __asm__("FUN_0856acd0");
+    CRouteStation &at(int index) __asm__("FUN_0856a1e0");
+    const CRouteStation &at(int index) const __asm__("FUN_08574eec");
+    const int &count() const { return m_count; }
+    int size() const { return m_count; }
+    void remove(int index, int isKept) __asm__("FUN_08577a74");
+    void read(CRoute &route) const __asm__("FUN_085cf08c");
+
+    int m_count;
+    int m_4[33];
+    int m_current;
+};
+
+class CPoiValue {
+public:
+    CHBString toString() const __asm__("FUN_085cebc4");
+};
+
+struct CPoiValueList {
+    CPoiValueList();
+    ~CPoiValueList();
+    const CPoiValue &at(int index) const __asm__("FUN_08574cd4");
+    int count() const { return m_count; }
+
+    int m_count;
+    int m_4[19];
+};
+
+class CSpellerValueList {
+public:
+    CSpellerValueList();
+    ~CSpellerValueList();
+    CSpellerValueList &operator=(const CSpellerValueList &other) __asm__("FUN_08140ab4");
+    void read(CPoiValueList &values) const __asm__("FUN_085ce2dc");
+
+private:
+    int m_0[22];
+};
+
+class CCardAddress {
+public:
+    CCardAddress();
+    ~CCardAddress();
+    const CHBString &street() const __asm__("FUN_085bf7a4");
+    const CHBString &town() const __asm__("FUN_085bf7d0");
+    const CHBString &country() const __asm__("FUN_085bf7fc");
+    const CHBString &zipCode() const __asm__("FUN_085bf880");
+
+private:
+    int m_0[12];
+};
+
+class CCardPosition {
+public:
+    CCardPosition();
+    ~CCardPosition();
+    const CHBString &text() const __asm__("FUN_085bd350");
+
+private:
+    int m_0[5];
+};
+
+class CAddressCard {
+public:
+    int address(CCardAddress &address, const int &index) const __asm__("FUN_085bdf78");
+    int position(CCardPosition &position, const int &index) const __asm__("FUN_085be058");
+    const int &addressCount() const { return m_addressCount; }
+
+private:
+    char m_0[88];
+    int m_addressCount;
+};
+
+struct CRouteCostSection {
+    char m_0[56];
+    int m_routeId;
+    unsigned int m_60 : 5;
+    unsigned int m_isTimeRestricted : 1;
+    unsigned int m_66 : 4;
+    unsigned int m_hasTunnel : 1;
+    unsigned int m_71 : 3;
+    unsigned int m_hasFerry : 1;
+    unsigned int m_75 : 17;
+    int m_64;
+    int m_distance;
+    int m_72;
+    int m_time;
+    char m_80[84];
+    CNavPosition m_start;
+    CNavPosition m_end;
+    char m_180[84];
+    int m_motorway;
+    int m_toll;
+};
+
+struct CRouteCostList {
+    CRouteCostSection &at(int index) __asm__("FUN_08162d44");
+    const CRouteCostSection &at(int index) const __asm__("FUN_08132548");
+    const int &count() const { return m_count; }
+
+    int m_count;
+    char m_4[376];
+};
+
+struct CRouteCosts {
+    int m_distance;
+    int m_time;
+    int m_motorway;
+    int m_toll;
+    int m_hasTunnel;
+    int m_hasFerry;
+    int m_isTimeRestricted;
+    int m_28[11];
+};
+
+struct CRouteCostChange {
+    CRouteCostChange();
+    ~CRouteCostChange();
+    CHBString toString() const __asm__("FUN_085cc5ec");
+
+    CRouteCosts m_changed;
+    CRouteCosts m_original;
+    int m_distance;
+    int m_startLongitude;
+    int m_endLongitude;
+    int m_startLatitude;
+    int m_endLatitude;
+};
+
+class CRouteCostDistance {
+public:
+    int value() const __asm__("FUN_0856f780");
+
+private:
+    int m_0[7];
+};
+
+class CHBStringQueue {
+public:
+    void append(const CHBString &value) __asm__("FUN_08064d54");
+    const CHBString &at(int index) const __asm__("FUN_080643b4");
+    const int &count() const { return m_count; }
+
+    void remove(int index, int isKept) __asm__("FUN_080b4860");
+
+    int m_count;
+    int m_4[3];
+};
+
+class CNavDevCtrl {
+public:
+    int addLastDestination(CNavDevListener *listener, const CDestination &destination,
+                           const CHBString &title) __asm__("FUN_08175714");
+    int replaceLastDestination(CNavDevListener *listener, int id, const CDestination &destination,
+                               const CHBString &title) __asm__("FUN_081758cc");
+    int addRecentRoute(CNavDevListener *listener, const CRoute &route, const CHBString &title)
+        __asm__("FUN_08175954");
+    int replaceRecentRoute(CNavDevListener *listener, int id, const CRoute &route,
+                           const CHBString &title) __asm__("FUN_08175b10");
+    void setDemute(int demute) __asm__("FUN_0817563c");
+    void setDefaultRouteOptions(const CNavRouteOptions &options) __asm__("FUN_08175c6c");
+    int getLiState(CNavDevListener *listener, int a) __asm__("FUN_08175ddc");
+    int getSpellerState(CNavDevListener *listener, int a) __asm__("FUN_08176814");
+    void setRouteOptions(const CNavRouteOptions &options) __asm__("FUN_08176c04");
+    void startGuidance(const CRoute &route) __asm__("FUN_08176c4c");
+    int getCurrentRoute(CRoute &route) const
+    {
+        int status = m_currentRouteStatus;
+        route = m_currentRoute;
+        return status;
+    }
+    int calculateNextRoute(CNavDevListener *listener) __asm__("FUN_08176fa8");
+    int calculateRoute(CNavDevListener *listener, const CRoute &route) __asm__("FUN_08177108");
+
+    bool getPoiValues(CSpellerValueList &values) const
+    {
+        int status = m_poiValuesStatus;
+        values = m_poiValues;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getPoiCount(int &count) const
+    {
+        int status = m_poiCountStatus;
+        count = m_poiCount;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    int locationStatus() const { return m_locationStatus; }
+    const CLocation &location() const { return m_location; }
+    int criterionStatus() const { return m_criterionStatus; }
+    int criterion() const { return m_criterion; }
+
+private:
+    char m_0[216];
+    CLocation m_location;
+    char m_248[32];
+    int m_criterion;
+    char m_284[488];
+    CSpellerValueList m_poiValues;
+    int m_poiCount;
+    CRoute m_currentRoute;
+    char m_1000[3344];
+    int m_currentRouteStatus;
+    char m_4348[24];
+    int m_locationStatus;
+    char m_4376[20];
+    int m_criterionStatus;
+    char m_4400[128];
+    int m_poiCountStatus;
+    int m_poiValuesStatus;
+};
+
+class CNavVoiceCtrl {
+public:
+    void trigger(const CHBString &command, int priority) __asm__("FUN_08105d9c");
+    int matchAddress(CNavVoiceListener *listener, const CLocation &location, unsigned char cardId)
+        __asm__("FUN_08106448");
+    int send(CNavVoiceListener *listener, const CHBString &command) __asm__("FUN_08105fb0");
+};
+
+struct CNavSpellerQuery {
+    int m_0[12];
+    int m_state;
+};
+
+class CNavSpeller {
+public:
+    const int &isLiUpdated() const { return m_isLiUpdated; }
+    void setLocation(const CLocation &location) { m_location = location; }
+    void setZipCodeExpanded(int isExpanded) { m_isZipCodeExpanded = isExpanded; }
+    void setTransformNeeded(int isNeeded) { m_isTransformNeeded = isNeeded; }
+    void startInput() __asm__("FUN_085a64b0");
+    void setText(const CHBString &text) { m_text = text; }
+    void setContext() __asm__("FUN_085a5de8");
+    void startCriterion(const int &criterion) __asm__("FUN_085a687c");
+    void startCriteria() __asm__("FUN_085a6e78");
+    void startSpeller() __asm__("FUN_085a6fa0");
+    void transform() __asm__("FUN_085a70c8");
+    void requestDetails() __asm__("FUN_085a8304");
+    void showLanguageCharacters() __asm__("FUN_085a4cf4");
+    void sort() __asm__("FUN_085a5088");
+    void start(const int &category) __asm__("FUN_085a51b0");
+    void cancel() __asm__("FUN_085a6244");
+    void requestValueList() __asm__("FUN_085a6aac");
+    void stop() __asm__("FUN_085a8448");
+    void reset() __asm__("FUN_085a8570");
+
+    char m_0[188];
+    CNavSpellerQuery m_query;
+    int m_isLiUpdated;
+    int m_isZipCodeExpanded;
+    char m_248[24];
+    int m_isTransformNeeded;
+    int m_276;
+    int m_corridor;
+    int m_length;
+    char m_288[24];
+    CHBString m_input;
+    int m_316;
+    int m_isInputAutoSelected;
+    CHBString m_anchorItem;
+    int m_isNextPage;
+    int m_sortOrder;
+    char m_336[12];
+    CLocation m_language;
+    CLocation m_contextDetail;
+    char m_412[32];
+    CLocation m_transformLocation;
+    int m_hasPosition;
+    CNavPosition m_position;
+    CLocation m_transformDetail;
+    char m_520[216];
+    CLocation m_location;
+    int m_criterion;
+    int m_secondCriterion;
+    CHBString m_text;
+    int m_removeTown;
+    int m_removeZipCode;
+    int m_removeStreet;
+    char m_792[32];
+    int m_contextState;
+};
+
+class CNavSpellerTask {
+public:
+    void stop() __asm__("FUN_0859796c");
+
+private:
+    int m_0;
+};
+
+class CNavJob;
+
+class CNavJobQueue;
+
+class CSPHNavigation {
+public:
+    virtual void vf00();
+    virtual void vf04();
+    virtual void vf08();
+    virtual void vf0c();
+    virtual void vf10();
+    virtual void vf14();
+    virtual void vf18();
+    virtual void vf1c();
+    virtual void vf20();
+    virtual void vf24();
+    virtual void vf28();
+    virtual void vf2c();
+    virtual void vf30();
+    virtual void vf34();
+    virtual void vf38();
+    virtual void updateAirDistanceToNextDestination(int distance);
+    virtual void updateCurrentRoute(const CRouteDescription &route);
+    virtual void vf44();
+    virtual void vf48();
+    virtual void vf4c();
+    virtual void updateDistanceToNextDestination(int distance);
+    virtual void vf54();
+    virtual void vf58();
+    virtual void updateTimeToNextDestination(int seconds);
+    virtual void vf60();
+    virtual void vf64();
+    virtual void vf68();
+    virtual void vf6c();
+    virtual void vf70();
+    virtual void vf74();
+    virtual void vf78();
+    virtual void vf7c();
+    virtual void vf80();
+    virtual void vf84();
+    virtual void vf88();
+    virtual void vf8c();
+    virtual void vf90();
+    virtual void vf94();
+    virtual void vf98();
+    virtual void vf9c();
+    virtual void vfa0();
+    virtual void vfa4();
+    virtual void vfa8();
+    virtual void vfac();
+    virtual void startTestGuidance(int isStarted);
+    virtual void updateCalculatedRoutes(const CCalculatedRouteList &routes);
+    virtual void updateRouteCostChange(const CRouteCostChange &change);
+    virtual void vfbc();
+    virtual void vfc0();
+    virtual void vfc4();
+    virtual void vfc8();
+    virtual void vfcc();
+    virtual void vfd0();
+    virtual void vfd4();
+    virtual void vfd8();
+    virtual void vfdc();
+    virtual void vfe0();
+    virtual void vfe4();
+    virtual void vfe8();
+    virtual void updateTurnList(const CTurnList &turns);
+    virtual void updateDistanceToManeuver(const CManeuverDistance &distance);
+    virtual void vff4();
+    virtual void vff8();
+    virtual void vffc();
+    virtual void vf100();
+    virtual void vf104();
+    virtual void vf108();
+    virtual void vf10c();
+    virtual void vf110();
+    virtual void vf114();
+    virtual void vf118();
+    virtual void vf11c();
+    virtual void vf120();
+    virtual void vf124();
+    virtual void vf128();
+    virtual void vf12c();
+    virtual void vf130();
+    virtual void vf134();
+    virtual void vf138();
+    virtual void vf13c();
+    virtual void vf140();
+    virtual void vf144();
+    virtual void vf148();
+    virtual void vf14c();
+    virtual void vf150();
+    virtual void vf154();
+    virtual void vf158();
+    virtual void vf15c();
+    virtual void vf160();
+    virtual void vf164();
+    virtual void vf168();
+    virtual void vf16c();
+    virtual void vf170();
+    virtual void vf174();
+    virtual void vf178();
+    virtual void vf17c();
+    virtual void vf180();
+    virtual void vf184();
+    virtual void vf188();
+    virtual void vf18c();
+    virtual void vf190();
+    virtual void vf194();
+    virtual void vf198();
+    virtual void vf19c();
+    virtual void vf1a0();
+    virtual void vf1a4();
+    virtual void vf1a8();
+    virtual void vf1ac();
+    virtual void vf1b0();
+    virtual void vf1b4();
+    virtual void vf1b8();
+    virtual void vf1bc();
+    virtual void vf1c0();
+    virtual void vf1c4();
+    virtual void vf1c8();
+    virtual void vf1cc();
+    virtual void vf1d0();
+    virtual void vf1d4();
+    virtual void vf1d8();
+    virtual void vf1dc();
+    virtual void vf1e0();
+    virtual void vf1e4();
+    virtual void vf1e8();
+    virtual void vf1ec();
+    virtual void vf1f0();
+    virtual void vf1f4();
+    virtual void vf1f8();
+    virtual void vf1fc();
+    virtual void vf200();
+    virtual void vf204();
+    virtual void vf208();
+    virtual void vf20c();
+    virtual void vf210();
+    virtual void vf214();
+    virtual void vf218();
+    virtual void vf21c();
+    virtual void vf220();
+    virtual void vf224();
+    virtual void vf228();
+    virtual void vf22c();
+    virtual void vf230();
+    virtual void vf234();
+    virtual void vf238();
+    virtual void vf23c();
+    virtual void vf240();
+    virtual void vf244();
+    virtual void vf248();
+    virtual void vf24c();
+    virtual void vf250();
+    virtual void vf254();
+    virtual void vf258();
+    virtual void vf25c();
+    virtual void vf260();
+    virtual void vf264();
+    virtual void vf268();
+    virtual void vf26c();
+    virtual void vf270();
+    virtual void vf274();
+    virtual void vf278();
+    virtual void vf27c();
+    virtual void vf280();
+    virtual void vf284();
+    virtual void requestPoiDetails(const CLocationDescriptions &descriptions);
+    virtual void updatePoiValues(const CPoiValueList &values, const int &count);
+    virtual void vf290();
+    virtual void vf294();
+    virtual void vf298();
+    virtual void vf29c();
+    virtual void vf2a0();
+    virtual void vf2a4();
+    virtual void vf2a8();
+    virtual void vf2ac();
+    virtual void vf2b0();
+    virtual void vf2b4();
+    virtual void vf2b8();
+    virtual void vf2bc();
+    virtual void vf2c0();
+    virtual void vf2c4();
+    virtual void vf2c8();
+    virtual void vf2cc();
+    virtual void vf2d0();
+    virtual void vf2d4();
+    virtual void vf2d8();
+    virtual void vf2dc();
+    virtual void vf2e0();
+    virtual void vf2e4();
+    virtual void vf2e8();
+    virtual void vf2ec();
+    virtual void vf2f0();
+    virtual void updateRouteGuidanceMode();
+
+private:
+    char m_4[1896];
+};
+
+class CSPHNavAudiNG3Impl : public CSPHNavigation,
+                            public CNavDevListener,
+                            public CNavVoiceListener,
+                            public CNavDiagnoseResponse {
+public:
+    void requestGetMwb6E() __asm__("FUN_0856fb04");
+    void setSatellitesUsed(unsigned int count, unsigned int previousCount) __asm__("FUN_0856fbd4");
+    void sendAirDistanceToNextDestination() __asm__("FUN_0856fce0");
+    void sendDistToNextDestination() __asm__("FUN_0856fd70");
+    void sendTimeToNextDestination() __asm__("FUN_0856fe00");
+    void sendDistToManeuver() __asm__("FUN_0856fe90");
+    void onETC_TestCommandUpdate(const int &command, const int &status) __asm__("FUN_0856ff3c");
+    void requestAfaRepeat(const int &demute, const int &source) __asm__("FUN_085700ec");
+    void requestLiGetState() __asm__("FUN_085705c0");
+    void setUpdateLiCurrentState(int isUpdated) __asm__("FUN_08570654");
+    void requestLispCancelSpeller() __asm__("FUN_08570780");
+    void requestLispRequestValueList(const CHBString &anchorItem, const int &isNextPage) __asm__("FUN_08570860");
+    void requestRgSetDefaultRouteOptions(const CRouteOptionsDescription &description) __asm__("FUN_08570a2c");
+    void requestRgSetRouteOptions(const CRouteOptionsDescription &description) __asm__("FUN_08570adc");
+    void stopSpellerTask() __asm__("FUN_08570dfc");
+    void requestPoiSetSortOrder(const int &sortOrder) __asm__("FUN_08571510");
+    void requestPoiSetSortCriterion(const int &sortOrder) __asm__("FUN_08571594");
+    void startRouteCalculationNow() __asm__("FUN_085722f0");
+    void requestLanguageSpellableCharacters(const CHBString &country) __asm__("FUN_085725f0");
+    void requestPoiStartSpellerAlongRoute(const unsigned int &category, const int &corridor, const int &length)
+        __asm__("FUN_08573280");
+    void requestDmRecentRoutesReplace(const int &routeId, const CRouteDescription &description,
+                                      const CHBString &title) __asm__("FUN_08572390");
+    void requestDmRecentRoutesAdd(const CRouteDescription &description, const CHBString &title)
+        __asm__("FUN_085724c8");
+    void requestLiGetLocationDescriptionTransform(const CTransformDescriptions &descriptions)
+        __asm__("FUN_08572f0c");
+    void requestGetDetailsForLD(const CLocationDescriptions &descriptions) __asm__("FUN_085730e8");
+    void requestPoiSetContext(const CLocationDescriptions &descriptions) __asm__("FUN_0857336c");
+    void requestLiStartSpeller(const int &selectionCriterion, const int &removeZipCode,
+                               const int &removeTown, const int &removeStreet) __asm__("FUN_085734f8");
+    void requestLiStartMultiCriteriaSpeller(const int &criterion1, const int &criterion2,
+                                            const int &removeZipCode, const int &removeTown,
+                                            const int &removeStreet) __asm__("FUN_08573690");
+    void requestDmLastDestinationsReplace(const int &destinationId,
+                                          const CDestinationDescription &description,
+                                          const CHBString &title) __asm__("FUN_08573e28");
+    void requestDmLastDestinationsAdd(const CDestinationDescription &description,
+                                      const CHBString &title) __asm__("FUN_08573f18");
+    void sendAclineFromQueue() __asm__("FUN_08574a08");
+    void onTurnListChange(const CTurnList &turns) __asm__("FUN_08574d44");
+    void sendSetRgCalculatedRoutes(const CCalculatedRouteList &routes) __asm__("FUN_08574e28");
+    void requestLiTryBestMatch(const unsigned char &cardId, const CAddressCard &card,
+                               const unsigned char &addressIndex) __asm__("FUN_085726c8");
+    void requestLispSetInput(const CHBString &input, const int &isAutoSelected)
+        __asm__("FUN_085737f4");
+    void responsePoiValueList() __asm__("FUN_085753ac");
+    void resetRouteCosts(CRouteCosts &costs) __asm__("FUN_08576ba0");
+    void sendCurrentRoute(int reachedDestinations) __asm__("FUN_08575028");
+    void processEvent(const CNavTimerEvent &event) __asm__("FUN_08575284");
+    void requestRgSetPosition(const CLocationDescriptions &descriptions) __asm__("FUN_08577220");
+    void checkRouteData(const CRouteDescription &description, CRoute &route) __asm__("FUN_08577e4c");
+    void requestRgCalculateRoute(const CRouteDescription &description, const int &routeCount)
+        __asm__("FUN_08577f60");
+    void requestRgStartGuidanceRoute(const CRouteDescription &description) __asm__("FUN_08578124");
+    void updateDestination(const CRouteDescription &route) __asm__("FUN_08574f24");
+    void readRouteCosts(const CRouteCostList &list, CRouteCosts &costs) __asm__("FUN_08576bec");
+    void sendRouteCostChangeInformation() __asm__("FUN_08576d68");
+    void checkRCCI() __asm__("FUN_08576ec4");
+    void sendAclineCommand(const CHBString &command) __asm__("FUN_08576f58");
+    void requestRgSetRouteGuidanceMode(const int &mode) __asm__("FUN_0857706c");
+    void sendLiState(int speller, int isChanged, const CHBString &text, int isInitial,
+                     const CLocation &location, const CLocation &country, const CLocation &city) __asm__("FUN_08577400");
+    void requestLiGetCurrentState() __asm__("FUN_085779a4");
+    void sendLispState(int speller) __asm__("FUN_085710cc");
+    void sendLispValueList(int speller) __asm__("FUN_08578ae0");
+    void sendSpellerUpdates(int speller, int isStateChanged, int isLocationChanged, int isListChanged,
+                            int isChanged) __asm__("FUN_08578dec");
+
+private:
+    char m_2044[280];
+    CNavDevCtrl *m_device;
+    CNavVoiceCtrl *m_voice;
+    char m_2332[212];
+    unsigned int m_indexOfStartedDestination;
+    CRouteDescription m_route;
+    int m_2688;
+    int m_isInputAutoSelected;
+    char m_2696[12];
+    CNavSpeller *m_speller;
+    CNavSpellerTask m_spellerTask;
+    char m_2716[1008];
+    CRouteCostList m_originalCosts;
+    CRouteCostList m_changedCosts;
+    int m_reachedDestination;
+    int m_4488;
+    int m_latitude;
+    int m_longitude;
+    int m_routeCount;
+    CRoute m_requestedRoute;
+    char m_4640[144];
+    CRouteCostDistance m_costDistance;
+    int m_isCostListChanged;
+    int m_isCostPositionChanged;
+    int m_isCostDistanceChanged;
+    int m_previousLiUpdate;
+    int m_isDistanceSent;
+    int m_isTimeSent;
+    int m_isAirDistanceSent;
+    CHBTimer m_distanceTimer;
+    CHBTimer m_airDistanceTimer;
+    CManeuverDistanceData m_maneuverDistance;
+    int m_distanceToDestination;
+    int m_timeToDestination;
+    int m_airDistanceToDestination;
+    char m_4900[16];
+    CNavJobQueue *m_jobQueue;
+    unsigned int m_maximumSatelliteTime;
+    int m_satelliteTime;
+    char m_4928[1120];
+    int m_guidanceMode;
+    CHBString m_routeOptions;
+    int m_isRouteRequested;
+    char m_6060[196];
+    int m_routeOptionsState;
+    int m_selectionCriterion;
+    CHBStringQueue m_aclineQueue;
+    CHBTimer m_aclineTimer;
+    int m_isAclineBusy;
+};
+
+#endif

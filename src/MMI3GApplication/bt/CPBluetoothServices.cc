@@ -1,0 +1,142 @@
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
+/* asmtree-syms: _ZN19CPBluetoothServicesC1Ev=0x085d0ed0 _ZN18CBluetoothServicesC2Ev=0x0834bf04 _ZTV19CPBluetoothServices=0x0958b90c */
+class CBluetoothServices {
+public:
+    CBluetoothServices();
+    virtual ~CBluetoothServices();
+
+protected:
+    int m_4;
+    int m_8;
+    int m_12;
+    int m_16;
+    int m_20;
+    int m_24;
+    int m_28;
+    int m_32;
+    int m_36;
+    int m_40;
+    int m_44;
+    int m_48;
+    char m_52;
+    char m_53;
+    char m_54;
+    int m_56;
+    int m_60;
+    int m_64;
+    int m_68;
+    int m_72;
+    int m_76;
+    int m_80;
+    int m_84;
+    int m_88;
+    int m_92;
+    int m_96;
+    int m_100;
+    int m_104;
+    int m_108;
+    int m_112;
+    int m_116;
+    int m_120;
+    int m_124;
+    int m_128;
+    int m_132;
+    int m_136;
+    int m_140;
+    int m_144;
+    int m_148;
+    int m_152;
+    int m_156;
+    int m_160;
+    int m_164;
+    int m_168;
+    int m_172;
+    int m_176;
+    int m_180;
+    int m_184;
+    int m_188;
+    int m_192;
+    int m_196;
+    int m_200;
+    int m_204;
+    int m_208;
+    int m_212;
+    int m_216;
+    int m_220;
+    int m_224;
+    int m_228;
+    int m_232;
+    int m_236;
+    int m_240;
+    int m_244;
+    int m_248;
+    int m_252;
+    int m_256;
+    int m_260;
+    int m_264;
+    int m_268;
+};
+
+class CPBluetoothServices : public CBluetoothServices {
+public:
+    CPBluetoothServices();
+    virtual ~CPBluetoothServices();
+};
+
+CPBluetoothServices::CPBluetoothServices()
+{
+    m_8 = 6;
+    m_12 = 9;
+    m_16 = 8;
+    m_20 = 7;
+    m_28 = 1;
+    m_32 = 3;
+    m_40 = 0;
+    m_44 = 3;
+    m_48 = 1;
+    m_176 = 1;
+    m_188 = 0;
+    m_192 = 1;
+    m_196 = 0;
+    m_216 = 1;
+    m_228 = 1;
+    m_232 = 1;
+    m_236 = 1;
+    m_240 = 1;
+    m_244 = 0;
+    m_248 = 1;
+    m_252 = 0;
+    m_256 = 0;
+    m_268 = 1;
+    m_56 = 1;
+    m_60 = 1;
+    m_180 = 1;
+    m_184 = 0;
+    m_54 = 63;
+    m_52 = 63;
+    m_64 = 1;
+    m_68 = 1;
+    m_72 = 1;
+    m_76 = 1;
+    m_96 = 1;
+    m_100 = 1;
+    m_104 = 1;
+    m_108 = 1;
+    m_112 = 0;
+    m_116 = 1;
+    m_120 = 1;
+    m_124 = 0;
+    m_80 = 0;
+    m_84 = 0;
+    m_88 = 0;
+    m_128 = 0;
+    m_136 = 1;
+    m_140 = 1;
+    m_144 = 1;
+    m_148 = 1;
+    m_152 = 1;
+    m_156 = 1;
+    m_160 = 1;
+    m_164 = 1;
+    m_168 = 1;
+}

@@ -1,0 +1,126 @@
+#ifndef CNAVLOCATION_H
+#define CNAVLOCATION_H
+
+#pragma interface
+#include "CHBString.h"
+
+void *hbMemset(void *data, int value, unsigned size) __asm__("FUN_0804b7cc");
+
+class CNavGeoPos {
+public:
+    CNavGeoPos();
+    ~CNavGeoPos();
+    int getLongitude() const __asm__("FUN_080c0766");
+    int getLatitude() const __asm__("FUN_080c0776");
+    void setLongitude(const int &longitude) __asm__("FUN_08560078");
+    void setLatitude(const int &latitude) __asm__("FUN_0856008a");
+
+private:
+    int m_longitude;
+    int m_latitude;
+};
+
+class CNavVehiclePosition;
+
+class CNavPosition {
+public:
+    CNavPosition();
+    const CNavGeoPos &getCoordinates() const __asm__("FUN_080f905e");
+    void getVehiclePosition(CNavVehiclePosition &position) const __asm__("FUN_085ccdbc");
+
+private:
+    CNavGeoPos m_coordinates;
+    int m_data[3];
+};
+
+class CNavLocationEntry {
+public:
+    CNavLocationEntry();
+    ~CNavLocationEntry();
+    int getCriterion() const __asm__("FUN_0811e4a8");
+    CHBString getValue() const __asm__("FUN_0811e4c8");
+
+private:
+    int m_data[5];
+};
+
+struct SNavLDElement {
+    void clear() { hbMemset(this, 0, sizeof(*this)); }
+
+    int m_criterion;
+    int m_4;
+    int m_longitude;
+    int m_latitude;
+};
+
+class CNavLocation {
+public:
+    CNavLocation();
+    CNavLocation(const SNavLDElement *elements);
+    CNavLocation(const CNavLocation &other);
+    ~CNavLocation();
+    CNavLocation &operator=(const CNavLocation &other) __asm__("FUN_0834498c");
+    bool operator==(const CNavLocation &other) const __asm__("FUN_0834483c");
+    CHBString toString() const __asm__("FUN_083431e0");
+    int size() const __asm__("FUN_083417e8");
+    const CNavLocationEntry &at(int index) const __asm__("FUN_08343598");
+    bool containsId(int criterion) const __asm__("FUN_08343500");
+    bool contains(int criterion) const __asm__("FUN_0834351c");
+    CNavLocationEntry &entry(int index) __asm__("FUN_08343ba4");
+    int indexOf(int criterion) const __asm__("FUN_083434e8");
+    int indexOf(int start, int criterion) const __asm__("FUN_0834348c");
+    bool get(int criterion, CNavLocationEntry &entry) const __asm__("FUN_083438d0");
+    bool get(int criterion, CNavGeoPos &position) const __asm__("FUN_0834393c");
+    void set(const CNavLocationEntry &entry) __asm__("FUN_083440fc");
+    void set(int criterion, const CNavGeoPos &position) __asm__("FUN_083441a0");
+    void set(int criterion, const CHBString &value) __asm__("FUN_08344208");
+    void addSegment(const CHBString &segment) __asm__("FUN_08344270");
+    bool getStreet(CHBString &street) const __asm__("FUN_08343b10");
+    bool getTown(CHBString &town) const __asm__("FUN_08343b40");
+    bool getCountry(CHBString &country) const __asm__("FUN_08343b70");
+    void setTown(const CHBString &town) __asm__("FUN_0834430c");
+    void setCountry(const CHBString &country) __asm__("FUN_08344324");
+    void addValue(const CHBString &value) __asm__("FUN_0834428c");
+    void addCriterion(const CHBString &criterion) __asm__("FUN_083442a8");
+    void addDetail(const CHBString &detail) __asm__("FUN_083442dc");
+    void insert(int index, int criterion, const CNavGeoPos &position) __asm__("FUN_08344408");
+    void append(int index, const CNavLocationEntry &entry) __asm__("FUN_083443f0");
+    void insert(int index, int criterion, const CHBString &value) __asm__("FUN_08344478");
+    void removeFirst(int criterion) __asm__("FUN_083445d0");
+    void removeDetails(int criterion) __asm__("FUN_083446a8");
+    bool hasDetail(int criterion) const __asm__("FUN_08343748");
+    bool getDetail(int criterion, CHBString &detail) const __asm__("FUN_083436bc");
+    bool getText(int criterion, CHBString &text) const __asm__("FUN_08343a40");
+    void setText(int criterion, const CHBString &text) __asm__("FUN_08343cbc");
+    void removeAt(int index) __asm__("FUN_083445a8");
+    void remove(int criterion) __asm__("FUN_08344734");
+
+private:
+    int m_data[8];
+};
+
+enum {
+    NAV_LD_TOWN = 2,
+    NAV_LD_STREET = 3,
+    NAV_LD_CROSSING = 5,
+    NAV_LD_NAV_ID = 121,
+    NAV_LD_RADIUS = 123,
+    NAV_LD_GEO_POS = 124,
+    NAV_LD_DETAIL = 127,
+    NAV_LD_POI_GEO_POS = 383,
+    NAV_LD_TOWN_CHARACTERS = 518,
+    NAV_LD_CRITERION = 4096,
+    NAV_LD_VALUE = 4097
+};
+
+enum { NAV_STATE_VALID = 2 };
+
+class CNavAttributeState {
+public:
+    operator int() const { return m_state; }
+
+private:
+    int m_state;
+};
+
+#endif

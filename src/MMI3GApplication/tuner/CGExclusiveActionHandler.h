@@ -1,0 +1,38 @@
+#ifndef CGEXCLUSIVEACTIONHANDLER_H
+#define CGEXCLUSIVEACTIONHANDLER_H
+
+#pragma interface
+#include "CHBTrace.h"
+#include "CGAMFMTunerStub.h"
+
+class CGExclusiveActionHandler {
+public:
+    virtual ~CGExclusiveActionHandler();
+    virtual void vf08();
+    virtual void vf0c();
+    virtual void vf10();
+    virtual void vf14();
+    virtual void vf18();
+    virtual void finishWavebandSwitch(const int &restart) __asm__("FUN_08361fc0");
+    virtual void tuneFM(const STuneStation &station);
+    virtual void vf28();
+    virtual void vf2c();
+    virtual void vf30();
+    virtual void vf34();
+    virtual void vf38();
+    virtual void vf3c();
+    virtual void vf40();
+    virtual void vf44();
+    virtual void finishAutostore() __asm__("FUN_08362f90");
+    void selectProgramTypes(const unsigned &mask) __asm__("FUN_083624b0");
+
+private:
+    int m_4;
+    CGAMFMTunerDevice *m_device;
+    CGAMFMTunerStub *m_stub;
+    CAMFMTunerFblock *m_fblock;
+    int m_20[2];
+    int m_sink;
+};
+
+#endif

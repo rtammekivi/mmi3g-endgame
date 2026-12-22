@@ -24,16 +24,10 @@ CHBDmsSqlClient *dmsSqlClient(const CHBString &name) __asm__("FUN_08f5b488");
 
 class CAddressbookPresCtrl;
 
-template <class T> class CHBList {
-public:
-    CHBList(int capacity);
-
-private:
-    int m_count;
-    int m_capacity;
-    T *m_items;
-    T m_default;
-};
+template <> CHBList<int>::CHBList(int capacity);
+template <> CHBList<int>::~CHBList();
+template <> CHBList<long long>::CHBList(int capacity);
+template <> CHBList<long long>::~CHBList();
 
 class CHBIdList {
 public:
