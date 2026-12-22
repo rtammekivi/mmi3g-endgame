@@ -164,6 +164,7 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
   `path` in r10 and `ret` in r11, and moves `enroll + 64` to r12 one block early. Only one draft was tried.
 - `prompter_GetAction` (`08061094`): 2 halfwords at +0x34e: the original has `bt.s` with `mov #1,r7` in the slot, ours a plain
   `bt`. Ruled out: default arms, a done flag per arm, the order of value and `ret`, case order.
+- `prompter_StartPrompt` (`08060ef4`): 27 lines, registers only.
 - SAIP and SAOP: `08097f58` (26 of 256: cases 6 and 7 share `options` and `options->elem` in r1, ours in r2), `080998f4` (77: the
   original spills `type` and has two copies of the configuration), `08093890` (95).
 - `0806d624` and `0806d3c0` (file path builders): two registers swap and the third `strcat` block is not crossjumped.
