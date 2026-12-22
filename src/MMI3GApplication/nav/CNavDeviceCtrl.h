@@ -113,9 +113,13 @@ public:
     ~CChannelList();
     CChannelList &operator=(const CChannelList &other);
     void append(const unsigned char &value) __asm__("FUN_08066ae0");
+    void insert(int index, int count, const unsigned char *values) __asm__("FUN_080669f4");
+    int size() const { return m_size; }
+    const unsigned char &at(int index) const __asm__("FUN_08085ec0");
 
 private:
-    int m_0[4];
+    int m_size;
+    int m_4[3];
 };
 
 class CSelectionCriteria {

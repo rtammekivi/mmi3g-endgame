@@ -4029,6 +4029,10 @@ split src/MMI3GApplication/nav/CPNavUpdateCtrl_worker.cc
 split src/MMI3GApplication/nav/CSPHNavLanguage.cc
 split src/MMI3GApplication/nav/CSPHNavImportExportCtrl.cc
 split src/MMI3GApplication/nav/CPersistentNavItem.cc
+split src/MMI3GApplication/nav/CSDTPDevController_ctor.cc
+split src/MMI3GApplication/nav/CSDTPDevController_dtor.cc
+split src/MMI3GApplication/nav/CSDTPDevController_events.cc
+split src/MMI3GApplication/nav/CSDTPDevController_send.cc
 split src/MMI3GApplication/nav/CSNCNavLocationInputProxy_requests.cc
 split src/MMI3GApplication/nav/CSNCNavMapRouteDisplayProxy_requests.cc
 split src/MMI3GApplication/nav/CSNCNavNavTrailMgtProxy_requests.cc
