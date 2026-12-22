@@ -3161,7 +3161,5 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `do/while (0)`, unused results, inline wrappers, a scoped object; also mode types, locals, linkage, flags.
   - `08749d50` (`CPAudi3GDiagnostics` constructor): the null-checked upcast of `this` is computed in `r0` and moved to `r5`,
     ours computes it in `r5`. Ruled out: upcast helpers, casts, a listener local.
-  - `0873c2a8` (`CPMmeMostDevConfig` constructor) matches, but is not in the source: its base constructor `08fe5f54` has its
-    `F` line at `08fe5f58` in the bodies layout, 4 bytes late, so the call cannot be bound.
 - Skipped: `0874b364` and `087680fc` start inside the previous function; `0873c510 0874d004 0874d940 08751750 08755568
   08758ad8 0875d2f0 08761a80 08766c08` are static initialiser glue (`priority == 0xffff && init == 1`).
