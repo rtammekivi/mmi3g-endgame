@@ -486,12 +486,47 @@ private:
     int m_data[3];
 };
 
+class CNaviCoordinates {
+public:
+    int getLongitude() const __asm__("FUN_080c0766");
+    int getLatitude() const __asm__("FUN_080c0776");
+    void convertLongitude(int longitude, int &degree, int &minute, int &second, int &fraction, int &direction) const __asm__("FUN_083406f4");
+    void convertLatitude(int latitude, int &degree, int &minute, int &second, int &fraction, int &direction) const __asm__("FUN_083407bc");
+
+private:
+    int m_longitude;
+    int m_latitude;
+};
+
+class CNaviSatellitePosition {
+public:
+    CNaviSatellitePosition(const CNaviSatellitePosition &other);
+    ~CNaviSatellitePosition();
+    int getAngle() const __asm__("FUN_0833c83e");
+    const CNaviCoordinates &getCoordinates() const __asm__("FUN_080f905e");
+    int getFlags() const { return m_flags; }
+
+private:
+    CNaviCoordinates m_coordinates;
+    int m_angle;
+    int m_12;
+    int m_flags;
+};
+
 class CSGNavProxy {
 public:
     static CSGNavProxy *createProxy(const char *name) __asm__("FUN_08105b50");
     static void releaseProxy(const char *name) __asm__("FUN_08105bd8");
     void removeNotification(CSGNavListener *listener) __asm__("FUN_08105c78");
     int requestLineCommand(CSGNavListener *listener, const CHBString &command) __asm__("FUN_08105fb0");
+    void requestNotification(unsigned id, CSGNavListener *listener) __asm__("FUN_08105c50");
+    const CNaviSatellitePosition &getSatellitePosition(int &state) const { state = m_satellitePositionState; return m_satellitePosition; }
+
+private:
+    char m_pad0[4224];
+    CNaviSatellitePosition m_satellitePosition;
+    char m_pad4244[596];
+    int m_satellitePositionState;
 };
 
 class CSGOnOffNotificationEvent;
@@ -1077,6 +1112,28 @@ public:
     void requestSetTileCount(unsigned short count) __asm__("FUN_0906088c");
     void requestSetDetailLevel(unsigned short level) __asm__("FUN_090608c4");
     void requestSetOverlay(bool visible) __asm__("FUN_090608fc");
+    void requestNotification(unsigned id, CSPHMapEngineeringListener *listener) __asm__("FUN_09060768");
+    unsigned short getFrameRate(int &state) const { state = m_frameRateState; return m_frameRate; }
+    unsigned short getFrameTime(int &state) const { state = m_frameTimeState; return m_frameTime; }
+    unsigned short getFirstSpeed(int &state) const { state = m_firstSpeedState; return m_firstSpeed; }
+    unsigned short getSecondSpeed(int &state) const { state = m_secondSpeedState; return m_secondSpeed; }
+    unsigned short getThirdSpeed(int &state) const { state = m_thirdSpeedState; return m_thirdSpeed; }
+    int getCustomScroll(int &state) const { state = m_customScrollState; return m_customScroll; }
+
+private:
+    char m_pad0[100];
+    unsigned short m_frameRate;
+    unsigned short m_frameTime;
+    unsigned short m_firstSpeed;
+    unsigned short m_secondSpeed;
+    unsigned short m_thirdSpeed;
+    int m_customScroll;
+    int m_frameRateState;
+    int m_frameTimeState;
+    int m_firstSpeedState;
+    int m_secondSpeedState;
+    int m_thirdSpeedState;
+    int m_customScrollState;
 };
 
 class CSPHMediaRecorderDiagnosisNotificationEvent;
@@ -1125,11 +1182,18 @@ public:
     static CSPHNavDiagInfoProxy *createProxy(const char *name) __asm__("FUN_090692e0");
     static void releaseProxy(const char *name) __asm__("FUN_0906930c");
     void removeNotification(CSPHNavDiagInfoListener *listener) __asm__("FUN_09069368");
+    void requestNotification(unsigned id, CSPHNavDiagInfoListener *listener) __asm__("FUN_09069354");
+    void requestDatabaseInformation(const int &mediaSlot) __asm__("FUN_090693d0");
+    void requestConsumerData() __asm__("FUN_09069404");
+    int getActiveDatabase(int &state) const { state = m_activeDatabaseState; return m_activeDatabase; }
     const CDatabaseInfo &getDatabaseInfo() const { return m_databaseInfo; }
     const int &getResult() const { return m_result; }
 
 private:
-    char m_pad0[120];
+    char m_pad0[100];
+    int m_activeDatabase;
+    int m_activeDatabaseState;
+    char m_pad108[12];
     CDatabaseInfo m_databaseInfo;
     int m_result;
 };
@@ -1183,21 +1247,84 @@ public:
     const CHBList<CNaviDestination> &getRecentRoutes(int &state) const { state = m_recentRoutesState; return m_recentRoutes; }
     const CHBList<CNaviManeuver> &getManeuvers(int &state) const { state = m_maneuversState; return m_maneuvers; }
     const CNaviPosition &getPosition(int &state) const { state = m_positionState; return m_position; }
+    int getDatabaseAvailable(int &state) const { state = m_databaseAvailableState; return m_databaseAvailable; }
+    int getDemoMode(int &state) const { state = m_demoModeState; return m_demoMode; }
+    int getMetricSystem(int &state) const { state = m_metricSystemState; return m_metricSystem; }
+    int getGuidanceActive(int &state) const { state = m_guidanceActiveState; return m_guidanceActive; }
+    int getAirDistance(int &state) const { state = m_airDistanceState; return m_airDistance; }
+    const CHBString &getCurrentStreet(int &state) const { state = m_currentStreetState; return m_currentStreet; }
+    unsigned char getDirection(int &state) const { state = m_directionState; return m_direction; }
+    int getDistance(int &state) const { state = m_distanceState; return m_distance; }
+    int getTravelTime(int &state) const { state = m_travelTimeState; return m_travelTime; }
+    const CHBString &getNextStreet(int &state) const { state = m_nextStreetState; return m_nextStreet; }
+    int getRoadCalculation(int &state) const { state = m_roadCalculationState; return m_roadCalculation; }
+    int getAltitude(int &state) const { state = m_altitudeState; return m_altitude; }
+    const CHBString &getVersionInfo(int &state) const { state = m_versionInfoState; return m_versionInfo; }
+    int getReadyToWork(int &state) const { state = m_readyToWorkState; return m_readyToWork; }
+    const CHBString &getLanguage(int &state) const { state = m_languageState; return m_language; }
 
 private:
-    char m_pad0[128];
+    char m_pad0[108];
+    int m_databaseAvailable;
+    int m_demoMode;
+    char m_pad116[8];
+    int m_metricSystem;
     CHBList<CNaviDestination> m_lastDestinations;
     CHBList<CNaviDestination> m_recentRoutes;
-    char m_pad176[456];
+    char m_pad176[4];
+    int m_guidanceActive;
+    int m_airDistance;
+    char m_pad188[148];
+    CHBString m_currentStreet;
+    unsigned char m_direction;
+    int m_distance;
+    char m_pad348[68];
+    int m_travelTime;
+    CHBString m_nextStreet;
+    char m_pad424[208];
     CHBList<CNaviManeuver> m_maneuvers;
     char m_pad652[4];
     CNaviPosition m_position;
-    char m_pad676[976];
+    char m_pad676[108];
+    int m_roadCalculation;
+    char m_pad788[16];
+    int m_altitude;
+    CHBString m_versionInfo;
+    char m_pad812[676];
+    int m_readyToWork;
+    char m_pad1492[32];
+    CHBString m_language;
+    char m_pad1528[108];
+    int m_guidanceActiveState;
+    char m_pad1640[4];
+    int m_nextStreetState;
+    int m_currentStreetState;
     int m_recentRoutesState;
-    char m_pad1656[68];
+    char m_pad1656[4];
+    int m_directionState;
+    int m_airDistanceState;
+    char m_pad1668[8];
+    int m_travelTimeState;
+    int m_distanceState;
+    char m_pad1684[8];
+    int m_demoModeState;
+    int m_databaseAvailableState;
+    char m_pad1700[8];
+    int m_metricSystemState;
+    char m_pad1712[12];
     int m_lastDestinationsState;
     int m_positionState;
     int m_maneuversState;
+    char m_pad1736[4];
+    int m_roadCalculationState;
+    char m_pad1744[4];
+    int m_altitudeState;
+    char m_pad1752[4];
+    int m_versionInfoState;
+    char m_pad1760[76];
+    int m_readyToWorkState;
+    char m_pad1840[8];
+    int m_languageState;
 };
 
 class CSPHOnOffNotificationEvent;
@@ -1676,6 +1803,7 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_0906d680");
     void removeNotification(CSPHTmcEngineeringListener *listener) __asm__("FUN_0906d6f4");
     void requestNotification(unsigned id, CSPHTmcEngineeringListener *listener) __asm__("FUN_0906d6e0");
+    void requestTmcDisabled() __asm__("FUN_0906d7d0");
     void requestSetTmcDisabled(int disabled, int stored) __asm__("FUN_0906d790");
     const int &getSetResult() const { return m_setResult; }
     const int &getDisabled() const { return m_disabled; }
