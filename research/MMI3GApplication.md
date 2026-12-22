@@ -3520,9 +3520,10 @@ Parked:
   Ruled out: inline notify and send helpers, const, int and short copies of the id, a named event, reversed branches.
 - `0807e0fc` (heap check thread): scheduling of 4 instructions; the first end tag byte is loaded before the argument area is
   reserved. Ruled out: locals, `|=` chains, unsigned casts, an inline reader, reversed operands.
-- `0807e4a8` (`startHeapCheck`): the three `failed = failed || pthread_attr_...() != 0` results sit in r10, r11, r10 and the
-  first is cleared before `pthread_attr_getschedparam`; ours clears it after the first test (r8, r10, r12). Ruled out:
-  about 40 forms with one or several `bool`/`int` results, early declarations and an inline error test.
+- `0807e4a8` (`startHeapCheck`): all instructions match, only two registers are swapped (12 lines): the flag of the first and
+  third test belongs in r10, the second one's in r11. Shape: `if (error || (result = pthread_attr_...()) != 0) second = 1;` as
+  in `HBTimerServerCreate.cc`, last test `error || (error = result)`. With a plain `error || result` the registers are right
+  but the test becomes an `or`. Flag types, separate flags and references to the semaphore ruled out.
 - `0807a540` (`CHBTracer::connect`): the `else if (m_link)` test loads the link again into `r1`; ours shares one load with
   the `if` arm (12 bytes shorter path, 20 lines). A `volatile` link gives the second load but not the first. 12 forms tried.
 - `0807acbc` (system log trace sink): one branch is `bf` where ours is `bt` (level 64 sets severity 5, ours sets it in
@@ -3542,8 +3543,6 @@ Parked:
   new id into r2 in the branch slot. Tried `unsigned short` and `int` locals, casts and an inline comparison.
 - `08071350` (`CHBProxyMux` status text): ours keeps the address of the entry copy in r8 and reloads `operator=`; the
   firmware rebuilds the address and keeps `operator=` in r13. Entry members, inline accessors and `reference()` forms ruled out.
-- `0807f27c` (timer server creation): 19 lines off, only the last `error || result` test; the firmware keeps the test of the
-  materialised flag (`tst r10,r10` twice), ours threads it. Loop needs `!failed && i < count` with a `bool` flag.
 - `08068cb4` (`CHBDeviceAdmin::processMessage`): same size, all but one spot matches: where a simulated device gets
   `m_isDefault = 1`, the firmware loads the constant before the address (`mov #1,r1; mov r4,r2`), ours after it, which
   shifts `r1`/`r2` in the next reload. Setter shapes, flag types and assignment orders ruled out.
