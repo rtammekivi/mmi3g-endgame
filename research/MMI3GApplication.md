@@ -4202,3 +4202,6 @@ Parked functions, with the best attempt and what was ruled out:
 - `08d3e4c0` (`CGMapViewImpl::requestShowRegion`): the firmware keeps a second, always taken branch on `isAnimated`
   (`tst; bt.s; ...; bf.s`) and ors `#514`/`#512` in each arm. Ours merges the arms or drops the branch. Ruled out: one or two `if`s,
   ternaries, a separate mode or flags local.
+- `08d2006c`, `08d2012c` (`CGNameImageTable` lookups): the slot address is the index plus the page in the firmware
+  (`mov r11,r6; add r1,r6`), the page plus the index in ours. Ruled out: `index + page`, `index[page]`, a slot reference, an inline
+  slot getter, an `int` index, integer arithmetic.
