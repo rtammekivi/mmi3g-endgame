@@ -940,6 +940,11 @@ Car test, in this order, one change at a time:
 If the image does not cut the hold: `out/dsp-cand` `delay1` (250775514) reaches the same threshold through byte
 1012. `ref2` and `ref1` are not to be flashed.
 
+Car, 2026-12-22, card of `e5ed72b53b` (both images as above), steps 1 and 2 on a screen in use: the picture is
+clean, and push to capture is 103-113 / 122-129 / 154-225 ms (one window 357) in eight 5 s windows against
+176 / 224 / 304, 25 ms over the expected. `dropped` is 90-118 per 5 s, not 20-30. The difference is not noticeable by
+eye. The press test and steps 3-6 are open.
+
 ## Car test: native rework (card of 2026-12-16)
 
 One card with everything since `08045d807a`: Android Auto as a state of the HMI state machine, the media audio
