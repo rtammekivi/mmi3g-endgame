@@ -65,8 +65,9 @@ unsigned xpt_bus_register(const sim_entry_t *entry, hba_t *hba);
 void xpt_bus_deregister(unsigned path);
 void xpt_async(int event, unsigned path, int target, int lun, void *data, int count);
 
-extern int driver_priority;
 void sdc_free_hba(hba_t *hba);
+int sdc_notify_launcher(hba_t *hba, int event, const char *name);
+int sdc_enumerate(sdc_ext_t *ext, int async);
 void sdc_set_state(int *state, int value);
 int sdc_detach(void);
 int sdc_poll(hba_t *hba);

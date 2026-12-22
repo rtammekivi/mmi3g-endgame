@@ -13,7 +13,7 @@ typedef struct {
     int device;
     uint32_t id;
     int index;
-    int channel;
+    int irq;
     unsigned dma_channel;
     unsigned dma_offset;
     unsigned clock;
@@ -23,7 +23,11 @@ typedef struct {
     int clock_gate;
 } options_t;
 
+#ifdef OPTIONS_OWNER
+extern options_t options;
+#else
 extern const options_t options;
+#endif
 
 #define LOG(lvl, sev, args...)                                                                                       \
     do {                                                                                                             \

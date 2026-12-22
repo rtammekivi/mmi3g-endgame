@@ -7981,3 +7981,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   a single assignment GCC moves the load next to its use.
 - Stores through a hardware or protocol struct are scheduled and allocated differently from the same bytes through a
   `uint8_t *`: use the struct, with `__attribute__((packed))` when a word is written byte by byte.
+- Error exits that share one block, with the conditional branch to it chosen as the likely one, can be `return -1` in
+  an inline helper whose result the caller tests (`if (parse_args(argc, argv) < 0) usage`); a `goto` there is even.
+  Two `if (...) return -1;` in a row also reload a global's address that one `||` chain would keep in a register.
