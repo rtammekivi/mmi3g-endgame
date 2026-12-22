@@ -3002,9 +3002,13 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - `0878c764` (iPod autoplay constructor): every call matches with typed listener members and extern member function
   constants; the first parameter's spill comes one pair of instructions earlier and its reload later. Reference
   parameters, a context struct, a base class and a self accessor do not change it.
-- `087add94` (player list event notification): the firmware loads the 64-bit event id into `r2`/`r3` and then moves it to
-  `r5`/`r6`, ours loads `r5`/`r6` directly. `long long`, two ints and a struct by value, locals and an inline wrapper do
-  not change it.
+- `087add94` (`CPMMEFactorySettingsHandler::processEvent` of `media/CPMMEFactorySettingsHandler.cc`: trace, slot 2 of
+  the object at `this + 32` with the event's 64-bit id at +20, then the close and thread cancel of the destructor and
+  `destroy()`; 3 instructions): the firmware loads the id into `r2`/`r3` and then moves it to `r5`/`r6`, ours loads
+  `r5`/`r6` directly because combine merges the load into the argument copy. `long long`, two ints, `double`, a
+  `volatile` field, a struct of two ints or of one `long long` by value (plain, with a constructor from the halves,
+  from a `long long` or from another struct, or built by an inline function), `(hi << 32) | lo` (leaves the `or`s),
+  locals and an inline wrapper do not keep the pseudo apart.
 - Skipped in 0x8770000-0x87cffff, not functions of their own: `0877b8ba 08797410 0878f524 0879d2ac 087a4ad8 087ae380
   087be91c 087c1a5c 087cfe34` start inside another function or are static initialiser glue. `087a3270 087baca8`
   read their caller's registers.
