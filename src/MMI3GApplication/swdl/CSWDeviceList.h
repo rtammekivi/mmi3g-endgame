@@ -30,6 +30,8 @@ class CSWKeyList {
 public:
     CSWKeyList(int size, int grow);
     ~CSWKeyList();
+    void clear() __asm__("FUN_08682738");
+    void append(const char &value) __asm__("FUN_0868275c");
 
 private:
     void *m_vtable;

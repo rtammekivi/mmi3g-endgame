@@ -10,8 +10,58 @@ class CSWDeviceInfo;
 
 class CSWObject {
 public:
+    virtual ~CSWObject();
+};
+
+class CSWDeviceInfo {
+public:
     virtual void v0();
-    virtual void release();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual int device();
+};
+
+class CSWDownloadFile {
+public:
+    int m_handle;
+};
+
+class CSWDownloadBlock {
+public:
+    int m_0;
+    int m_4;
+    unsigned m_size;
+};
+
+class CSWController {
+public:
+    int metaInfo(int device) __asm__("FUN_0865fe60");
+    int metaInfoSize(int device) __asm__("FUN_0865f6e4");
+    int fileHandle(int device) __asm__("FUN_0865f4d8");
+    int blockCount(int device) __asm__("FUN_0866077c");
+    unsigned blockSize(int device) __asm__("FUN_086607d8");
+    int phase(int device) __asm__("FUN_08660cb0");
+    int mode(int device) __asm__("FUN_08660e1c");
+    void stopAll() __asm__("FUN_08660aec");
+    void startDevice(int device) __asm__("FUN_086621d0");
+    void prepareDevice(int device) __asm__("FUN_08662798");
+    void setPending(int device, int pending) __asm__("FUN_08663ce8");
+    void setStep(int device, int step) __asm__("FUN_08665ef8");
+    void setBlockCount(int device, unsigned count) __asm__("FUN_08666c94");
+    void setValidBytes(int device, int bytes) __asm__("FUN_08666d34");
+    CSWDownloadFile *file(int device) __asm__("FUN_08667090");
+    void setState(int device, int state) __asm__("FUN_0866825c");
+    CSWDownloadBlock *block(int device, int index) __asm__("FUN_08668570");
+};
+
+class CSWIniFile {
+public:
+    void close() __asm__("FUN_086e056c");
+    int parse(int buffer, int size, int *line) __asm__("FUN_086e05b0");
+    CSWString value(const CSWString &section, const CSWString &key) __asm__("FUN_086e149c");
+    bool isSet(const CSWString &key) __asm__("FUN_086e19e4");
 };
 
 class CSWNotifier {
@@ -45,7 +95,7 @@ public:
     virtual ~CSWDeviceControl();
     virtual void v2();
     virtual void v3();
-    virtual void v4();
+    virtual void onDataRead(int handle, int bytes, int request);
     virtual void v5();
     virtual void v6();
     virtual void v7();
@@ -126,7 +176,7 @@ public:
     virtual void v2();
     virtual void v3();
     virtual void v4();
-    bool stopTimer() __asm__("FUN_086cd604");
+    int deviceOf(int request) __asm__("FUN_086cd604");
     void selectDevice(int device) __asm__("FUN_086cd744");
     void setHandle(int handle) __asm__("FUN_086cd7cc");
 
@@ -151,8 +201,7 @@ private:
 class CSWMediaMonitor {
 public:
     CSWMediaMonitor();
-    virtual void v0();
-    virtual void v1();
+    virtual ~CSWMediaMonitor();
     virtual void setClient(CSWMediaClient *client);
     virtual void v3();
     virtual void v4();
@@ -169,8 +218,7 @@ private:
 class CSWFileAccess {
 public:
     CSWFileAccess(CSWFileClient *client);
-    virtual void v0();
-    virtual void release();
+    virtual ~CSWFileAccess();
     virtual void v2();
     virtual void v3();
     virtual void v4();
@@ -185,8 +233,7 @@ private:
 class CSWSemaphore {
 public:
     CSWSemaphore();
-    virtual void v0();
-    virtual void release();
+    virtual ~CSWSemaphore();
 
 private:
     int m_4;
@@ -212,6 +259,24 @@ public:
     void initialize() __asm__("FUN_08680d98");
     void cleanup(bool shutdown) __asm__("FUN_0868312c");
     CSWNotifier *notifier() __asm__("FUN_08677100");
+    CSWController *controller() __asm__("FUN_08678118");
+    CSWDeviceInfo *deviceInfo() __asm__("FUN_0867706c");
+    CSWIniFile *iniFile() __asm__("FUN_08677a48");
+    unsigned downloadMode() __asm__("FUN_08674a6c");
+    void setSignatureValid(bool valid) __asm__("FUN_08674f1c");
+    CSWString variant() __asm__("FUN_08677150");
+    CSWString region() __asm__("FUN_086771ac");
+    void reportMetaInfo(bool success) __asm__("FUN_08677ff4");
+    void stopNotifications() __asm__("FUN_086781a4");
+    bool isStreaming() __asm__("FUN_08677d04");
+    bool checkRelease() __asm__("FUN_08679a80");
+    void updateSelection(bool force) __asm__("FUN_0867f388");
+    void stopDownload() __asm__("FUN_086830c8");
+    bool checkRegion() __asm__("FUN_086817d8");
+    bool checkVariant() __asm__("FUN_08681be0");
+    void readSignature() __asm__("FUN_08682774");
+    void processMetaInfo() __asm__("FUN_08682908");
+    virtual void onDataRead(int handle, int bytes, int request) __asm__("FUN_08682b7c");
     int dataBase() __asm__("FUN_08676c88");
     bool isMediaPresent() __asm__("FUN_0867c7d0");
     bool isNetworkPresent() __asm__("FUN_0867c80c");
@@ -270,7 +335,7 @@ private:
     int m_584;
     int m_588;
     int m_592;
-    int m_596;
+    int m_userDefinedMode;
     int m_600;
     int m_604;
     int m_608;
@@ -285,7 +350,7 @@ private:
     int m_660;
     CSWString m_664;
     CSWObject *m_676;
-    CSWObject *m_680;
+    CSWLogging *m_680;
     CSWObject *m_684;
     CSWObject *m_688;
     CSWObject *m_692;

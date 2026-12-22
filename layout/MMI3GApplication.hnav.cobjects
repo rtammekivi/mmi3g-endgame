@@ -2176,6 +2176,7 @@ split src/MMI3GApplication/fam4/Y.cc
 split src/MMI3GApplication/fam4/Z1.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_devices.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_ctor.cc
+split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_metaInfo.cc
 split src/MMI3GApplication/fam6/fam6_f13.cc
 split src/MMI3GApplication/fam6/fam6_f16.cc
 split src/MMI3GApplication/fam6/fam6_f17.cc
