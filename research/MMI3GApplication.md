@@ -3534,5 +3534,8 @@ Parked:
   on the picture test gives the delay slot. Early return, `do/while(0)`, inline test helpers and a `wave` local ruled out.
 - Parked: `083c6e68` (`CHBSharedFileManager::open`: the firmware places all error blocks before the code that jumps to them and
   tests the error flag afterwards; an `if/else if` chain puts them in line and threads the test).
+- Parked: `083ccc28` (`CGDriveFsmHandler::processCommand`, 1 instruction: the firmware pops the first trace's stack arguments before it loads
+  `m_loaderInfoReceived`, ours fills the branch's delay slot with the pop. Block and `do/while(0)` wrappers, getters by value and
+  reference, `switch`, and an `else` body ruled out).
 - `083c79d6` starts 2 bytes earlier (`083c79d4`: the load of the vtable address belongs to it).
 - `083ad57a` and `083ad596` start 2 bytes earlier (`083ad578`, `083ad594`: the `mov.w #352,r1` belongs to them).

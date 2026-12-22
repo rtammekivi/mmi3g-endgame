@@ -239,6 +239,11 @@ split src/MMI3GApplication/browser/CHBFontManager.cc
 split src/MMI3GApplication/browser/CBrowserGfErrors.cc
 split src/MMI3GApplication/browser/CHBEZPlusNet.cc
 split src/MMI3GApplication/browser/CHBBrowserHScrollbarAudi.cc
+split src/MMI3GApplication/dvd/CGMappingTable.cc
+split src/MMI3GApplication/dvd/CGDriveDevFSM_ctor.cc
+split src/MMI3GApplication/dvd/CGDriveFsmHandler.cc
+split src/MMI3GApplication/dvd/CGDriveIf.cc
+split src/MMI3GApplication/dvd/CGDriveImpl.cc
 split src/MMI3GApplication/browser/CHBBrowserVScrollbarAudi.cc
 split src/MMI3GApplication/browser/CBrowserScrollbar_create.cc
 split src/MMI3GApplication/browser/CHBSharedFileManager.cc
