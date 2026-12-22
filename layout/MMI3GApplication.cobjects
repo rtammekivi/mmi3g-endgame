@@ -2378,6 +2378,7 @@ split src/MMI3GApplication/most/fblockInstances.cc
 split src/MMI3GApplication/most/CscpObjectPushMostDeviceCtrl.cc
 split src/MMI3GApplication/most/CscpObjectPushMostDeviceCtrl_responses.cc
 split src/MMI3GApplication/most/CtemicmicrophonemostdeviceCtrl.cc
+split src/MMI3GApplication/most/Ctemicmicrophoneserviceimpl.cc
 split src/MMI3GApplication/most/CscpObjectPushServiceImpl.cc
 split src/MMI3GApplication/most/CBluetoothAddress.cc
 split src/MMI3GApplication/most/CTemicBTConnectionList.cc
