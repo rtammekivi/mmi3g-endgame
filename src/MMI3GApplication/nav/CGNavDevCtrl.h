@@ -268,6 +268,8 @@ public:
     void responseLI_GetLocationDescriptionTransformResult(const int &result, const CNavLocation &location, int requestHandle) __asm__("FUN_08d7e9c4");
     void setRG_CurrentRouteHandle(const int &routeHandle) __asm__("FUN_08d7c244");
     void setRG_DistanceInformation(const CGNavDevDistanceInformation &information) __asm__("FUN_08d7cbbc");
+    void setLANG_CurrentSpeaker(const unsigned char &speaker) __asm__("FUN_08d7d6b0");
+    void setLANG_LoadProgress(const int &progress) __asm__("FUN_08d7d648");
     void responseRG_BlockRouteAccepted(int isAccepted) __asm__("FUN_08d7ebe4");
     void responseRG_RestartRouteGuidanceAfterRebootResult(const int &result, int useRoute) __asm__("FUN_08d7ec4c");
     void responseSO_GetVicinityDescriptionResult(const int &result, const CNavLocation &current, const CGNavDevSignpost &currentSignpost, const CNavLocation &next, const CGNavDevSignpost &nextSignpost, const CNavLocation &previous, const CGNavDevSignpost &previousSignpost, const int &requestHandle) __asm__("FUN_08d7ee5c");

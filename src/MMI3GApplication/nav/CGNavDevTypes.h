@@ -130,18 +130,67 @@ private:
     int m_4[15];
 };
 
+class CGNavDevLanguageCode {
+public:
+    CGNavDevLanguageCode();
+    CHBString toString() const __asm__("FUN_0833a68c");
+    int operator==(const CGNavDevLanguageCode &other) const __asm__("FUN_080fe394");
+
+    char m_first;
+    char m_second;
+    unsigned short m_variant;
+};
+
+class CGNavDevVoice {
+public:
+    CGNavDevVoice(unsigned char id, const CHBString &name);
+    CHBString toString() const __asm__("FUN_0833a7c0");
+    const unsigned char &id() const { return m_id; }
+    const int &isFemale() const { return m_isFemale; }
+
+private:
+    unsigned char m_id;
+    CHBString m_name;
+    int m_isFemale;
+};
+
+class CGNavDevVoices {
+public:
+    const int &count() const { return m_count; }
+    CGNavDevVoice &at(int index) __asm__("FUN_08584e74");
+    void append(const CGNavDevVoice &voice) __asm__("FUN_08d77c58");
+
+private:
+    int m_count;
+    int m_4[5];
+};
+
 class CGNavDevSpeaker {
 public:
+    CGNavDevSpeaker(const CGNavDevLanguageCode &code, const CHBString &name);
+    ~CGNavDevSpeaker();
     CHBString toString() const __asm__("FUN_0833a928");
+    const CGNavDevLanguageCode &code() const { return m_code; }
+    CGNavDevVoices &voices() { return m_voices; }
+
+private:
+    CGNavDevLanguageCode m_code;
+    CHBString m_name;
+    CGNavDevVoices m_voices;
 };
 
 class CGNavDevSpeakers {
 public:
+    CGNavDevSpeakers();
     const int &count() const { return m_count; }
+    CGNavDevSpeaker &at(int index) __asm__("FUN_08585058");
     const CGNavDevSpeaker &at(int index) const __asm__("FUN_08584d20");
+    void append(const CGNavDevSpeaker &speaker) __asm__("FUN_08d77ddc");
+    void clear() __asm__("FUN_08d78598");
 
 private:
     int m_count;
+    int m_4[10];
 };
 
 class CGNavDevSignpost {
