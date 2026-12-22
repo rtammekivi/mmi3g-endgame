@@ -4370,6 +4370,7 @@ split src/MMI3GApplication/leaf/padded/goto_nosib_fp_cse.cc
 split src/MMI3GApplication/lift/liftedCallsNosib.cc
 split src/MMI3GApplication/lift/liftedCallsNoDelay.cc
 split src/MMI3GApplication/hb/sortedListFind.cc
+split src/MMI3GApplication/hb/sortedListInsert.cc
 split src/MMI3GApplication/hb/staticInitHelpers.cc
 split src/MMI3GApplication/hb/hbTrackedRequest.cc
 split src/MMI3GApplication/hb/hbArgPost.cc
