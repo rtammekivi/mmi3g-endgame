@@ -37,12 +37,20 @@ public:
     void onSubtitle() __asm__("FUN_08791c18");
     void onSubtitleList() __asm__("FUN_08791e28");
     void onFileChanged(const long long &fid) __asm__("FUN_087918e8");
+    virtual void setDeviceIsReadyForPlayback(const unsigned long long &entryID, const long long &folderID, int b, int c,
+                                             const long long &contentType) __asm__("FUN_08791250");
 
 private:
     int m_36[14];
     CPDVDFolderCache m_folderCache;
     SDVDVideoState m_video;
     long long m_entryID;
+    int m_784[3];
+    unsigned long long m_readyEntryID;
+    int m_798[2];
+    int m_state;
+    int m_timePos;
+    int m_playmode;
 };
 
 #endif
