@@ -80,6 +80,11 @@ public:
 template <class T> class CGSceneryContainerPointer {
 public:
     CGSceneryContainerPointer() : m_container(0) {}
+    explicit CGSceneryContainerPointer(T *container) : m_container(container)
+    {
+        if (m_container)
+            m_container->addReference();
+    }
     CGSceneryContainerPointer(const CGSceneryContainerPointer &other) : m_container(other.m_container)
     {
         if (m_container)

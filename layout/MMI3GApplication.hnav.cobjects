@@ -7621,6 +7621,7 @@ split src/MMI3GApplication/mapviewer/CGMapStyleProperty_find.cc
 split src/MMI3GApplication/mapviewer/CGSceneryContainerLists.cc
 split src/MMI3GApplication/mapviewer/CGSceneryData_queue.cc
 split src/MMI3GApplication/mapviewer/CGSceneryData_requests.cc
+split src/MMI3GApplication/mapviewer/CGSceneryData_images.cc
 split src/MMI3GApplication/mapviewer/CGSceneryData_tiles.cc
 split src/MMI3GApplication/mapviewer/CGSceneryData_release.cc
 split src/MMI3GApplication/mapviewer/CGSceneryJobEvents.cc

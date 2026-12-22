@@ -77,7 +77,8 @@ template <class T, class C> int CHBSortedList<T, C>::insertSorted(const T &value
 
 template <class K, class V> struct CHBMapEntry {
     CHBMapEntry() {}
-    CHBMapEntry(const K &key, const V &value) : m_key(key), m_value(value) {}
+    ~CHBMapEntry();
+    CHBMapEntry(const K &key, const V &value);
     CHBMapEntry &operator=(const CHBMapEntry &other)
     {
         if (this != &other) {
@@ -92,6 +93,19 @@ template <class K, class V> struct CHBMapEntry {
     K m_key;
     V m_value;
 };
+
+template <class K, class V> CHBMapEntry<K, V>::~CHBMapEntry()
+{
+}
+
+template <class K, class V> CHBMapEntry<K, V>::CHBMapEntry(const K &key, const V &value) : m_key(key), m_value(value)
+{
+}
+
+template <class K, class V> inline CHBMapEntry<K, V> hbMapEntry(const K &key, const V &value)
+{
+    return CHBMapEntry<K, V>(key, value);
+}
 
 template <class E, class C> struct CHBCompareEntries : private C {
     int operator()(const E &a, const E &b) const { return C::operator()(a.m_key, b.m_key); }

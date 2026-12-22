@@ -65,8 +65,11 @@ struct CGCompareContainerIds {
 
 struct CScreenPoint {
     CScreenPoint() : m_x(0), m_y(0) {}
+    CScreenPoint(int x, int y) : m_x(x), m_y(y) {}
     CScreenPoint(const CScreenPoint &other) : m_x(other.m_x), m_y(other.m_y) {}
     ~CScreenPoint() {}
+    int x() const { return m_x; }
+    int y() const { return m_y; }
     CScreenPoint &operator=(const CScreenPoint &other)
     {
         m_x = other.m_x;
@@ -78,22 +81,45 @@ struct CScreenPoint {
     int m_y;
 };
 
-struct CScreenRect {
-    CScreenRect() __asm__("FUN_080bbd60");
-    CScreenRect(const CScreenRect &other) __asm__("FUN_08121ba0");
-    CScreenRect &operator=(const CScreenRect &other) __asm__("FUN_080bbd40");
+struct CScreenSize {
+    int width() const { return m_width; }
+    int height() const { return m_height; }
 
-    int m_x;
-    int m_y;
     int m_width;
     int m_height;
 };
 
+struct CScreenRect {
+    CScreenRect &unite(const CScreenRect &other) __asm__("FUN_08cf9dd0");
+    const CScreenPoint &origin() const { return m_origin; }
+    const CScreenSize &size() const { return m_size; }
+    int x() const { return m_origin.x(); }
+    int y() const { return m_origin.y(); }
+    int right() const { return m_origin.x() + m_size.width(); }
+    int bottom() const { return m_origin.y() + m_size.height(); }
+
+    CScreenRect() __asm__("FUN_080bbd60");
+    CScreenRect(const CScreenRect &other) __asm__("FUN_08121ba0");
+    CScreenRect &operator=(const CScreenRect &other) __asm__("FUN_080bbd40");
+
+    CScreenPoint m_origin;
+    CScreenSize m_size;
+};
+
 struct CGSceneryRequest {
     CGSceneryRequest() : m_type(0) {}
+    CGSceneryRequest(const CGHydraTileId &id, int type, const CScreenPoint &centre, const CScreenRect &bounds)
+        : m_id(id), m_type(type), m_centre(centre), m_bounds(bounds)
+    {
+    }
     ~CGSceneryRequest() {}
 
     const CGHydraTileId &id() const { return m_id; }
+    const CScreenPoint &centre() const { return m_centre; }
+    int right() const { return m_bounds.x() + m_bounds.m_size.m_width; }
+    int bottom() const { return m_bounds.y() + m_bounds.m_size.m_height; }
+    const int &type() const { return m_type; }
+    const CScreenRect &bounds() const { return m_bounds; }
 
     CGHydraTileId m_id;
     int m_type;
@@ -105,11 +131,11 @@ struct CGSceneryRequestList : CHBList<CGSceneryRequest> {
     int find(const CGSceneryRequest &request) const;
 };
 
-struct CGSceneryStyleMask {
-    CGSceneryStyleMask() {}
+struct CGSceneryMapPoint {
+    CGSceneryMapPoint() {}
 
-    unsigned m_styles;
-    unsigned m_mask;
+    int m_longitude;
+    int m_latitude;
 };
 
 typedef CHBSortedList<CGHydraTileId, CGCompareTileIds> CGHydraTileIdList;
@@ -129,6 +155,7 @@ struct CGSceneryTileCoverage {
 
 struct CGSceneryTileImages {
     CGSceneryTileImages();
+    ~CGSceneryTileImages();
     CGSceneryTileImages(const CGSceneryTileImages &other)
         : m_images(other.m_images), m_bounds(other.m_bounds), m_priority(other.m_priority)
     {
