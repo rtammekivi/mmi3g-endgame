@@ -79,3 +79,9 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   `len` and tests its entry against a second zero register. Needed: `fopen` in both arms of the global flag test,
   `struct stat` inside the `fd != -1` block, the `case 12` arrays declared without braces, no NULL test in the item
   lookup. Ruled out for the loop: empty body, sum, xor and count accumulators, an inline counting helper, a test of the sum.
+- `loader_pkgdesc_read` (08046280): 43 halfwords at the exact size, all of them scratch registers from the CRC item (`case
+  15`) on. The firmware's rename pass has given out `r1` once more between the end of `case 14` and `case 15`; no code
+  shows where. Needed: set items in the order 11, 12, 13, 4, the file definition item directly before the CRC list item (`case
+  14`), two copy items between that and `case 15`, `filedefs[nfiledefs++]` in the call, an unused first `malloc`. Ruled
+  out: all other case orders (1100 samples), pointer and length locals in the copy items, the forms of `found`, statement
+  orders and temporaries in `case 15`, a skip flag or a second cleanup in place of the `goto`.

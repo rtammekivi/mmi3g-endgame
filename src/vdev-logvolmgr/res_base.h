@@ -131,10 +131,30 @@ typedef struct res_filedef {
 } res_filedef_t;
 
 typedef struct res_package_config {
-    char reserved[0x41c];
-    char name[0x1fe];
+    char version[0xff];
+    char customer[0xff];
+    char market[0xff];
+    char type[0x20];
+    char description[0xff];
+    char name[0xff];
+    char project[0xff];
     char filedefs[RES_PACKAGE_MAX][0x30];
-    char reserved2[0x38a];
+    int filedef_crcs[RES_PACKAGE_MAX];
+    char has_filedef_crc[RES_PACKAGE_MAX];
+    char userflags[0xff];
+    char set_type[0xf];
+    int current_disk;
+    int overall_disks;
+    unsigned char md5[0x11];
+    char next_package[0xff];
+    int in_set;
+    int nfiledefs;
+    int lines;
+    int error;
+    int scrambled;
+    int crc_expected;
+    int crc;
+    char has_crc;
 } res_package_config_t;
 
 typedef struct res_package {
