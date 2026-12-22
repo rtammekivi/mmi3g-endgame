@@ -1,5 +1,5 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer */
-/* asmtree-syms: __udivdi3_i4=0x0804c428 __udivsi3_i4=0x0804a33c __movstrSI12_i4=0x0804d180 __divdi3_i4=0x0804ab70 */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fno-builtin-abs */
+/* asmtree-syms: abs=0x0804cdac __udivdi3_i4=0x0804c428 __udivsi3_i4=0x0804a33c __movstrSI12_i4=0x0804d180 __divdi3_i4=0x0804ab70 */
 struct SScaledPosition {
     int m_x;
     int m_y;
@@ -19,6 +19,8 @@ int directionAngle(int dx, int dy, int *length) __asm__("FUN_08ca84a4");
 void vectorDirection(int dx, int dy, int *length, int *angle) __asm__("FUN_08ca84fc");
 int scaledDifference(int x1, unsigned scale1, int x2, unsigned scale2) __asm__("FUN_08ca8004");
 void positionVector(const SScaledPosition *from, const SScaledPosition *to, int *length, short *angle) __asm__("FUN_08ca8194");
+int positionOnLine(int x, int y, int fromX, int fromY, int toX, int toY) __asm__("FUN_08ca9044");
+extern "C" int abs(int value);
 extern const short arcTangentTable[] __asm__("d_0981ba88");
 
 int scaledDifference(int x1, unsigned scale1, int x2, unsigned scale2)
@@ -210,4 +212,25 @@ void vectorDirection(int dx, int dy, int *length, int *angle)
         *length = distance;
     if (angle)
         *angle = direction;
+}
+
+inline int isSamePoint(int x1, int y1, int x2, int y2)
+{
+    return (x1 == x2) & (y1 == y2);
+}
+
+int positionOnLine(int x, int y, int fromX, int fromY, int toX, int toY)
+{
+    if (isSamePoint(fromX, fromY, toX, toY))
+        return 0;
+    if (abs(fromX - toX) > abs(fromY - toY)) {
+        int direction = fromX >= toX ? -1 : 1;
+        if (direction * (x - toX) > 0)
+            return 1;
+        return direction * (x - fromX) < 0 ? -1 : 0;
+    }
+    int direction = fromY >= toY ? -1 : 1;
+    if (direction * (y - toY) > 0)
+        return 1;
+    return direction * (y - fromY) < 0 ? -1 : 0;
 }
