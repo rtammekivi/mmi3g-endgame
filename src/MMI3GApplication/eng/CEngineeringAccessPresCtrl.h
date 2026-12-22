@@ -75,6 +75,9 @@ public:
     CEngineeringPendingRequests();
     ~CEngineeringPendingRequests();
     void insert(const EngKey &event, const EngRequest &request) __asm__("FUN_08921e70");
+    int find(const EngKey &event) __asm__("FUN_08921b6c");
+    EngRequest &at(signed char index) __asm__("FUN_089219bc");
+    void remove(signed char index) __asm__("FUN_089256b0");
 
 private:
     int m_data[10];
@@ -102,6 +105,10 @@ protected:
     void sendBuffer(const EngKey &key) __asm__("FUN_08953b5c");
     void sendBuffer(const EngKey &key, CHBList<char> &value, const int &status) __asm__("FUN_08953c94");
     void abortRequest(EngRequest request, int result) __asm__("FUN_08953db8");
+    void abortBusy(const EngKey event) __asm__("FUN_08953f58");
+    void abortFailed(const EngKey event) __asm__("FUN_08953fe0");
+    void abortInvalidAttribute(const EngKey event) __asm__("FUN_08954068");
+    void abortInvalidRequest(const EngKey event) __asm__("FUN_0895407c");
 
     CEngineeringAccessListener *m_listener;
     CEngineeringPendingRequests m_pending;

@@ -3,6 +3,23 @@
 
 #pragma interface
 
+enum {
+    ENG_EVENT_REQUEST_OK = 0x200,
+    ENG_EVENT_REQUEST_INVALID,
+    ENG_EVENT_ATTRIBUTE_OK,
+    ENG_EVENT_ATTRIBUTE_INVALID,
+    ENG_EVENT_ERROR,
+    ENG_EVENT_BUSY
+};
+
+class CEngineeringNotificationEvent {
+public:
+    char m_pad0[20];
+    int m_proxy;
+    int m_type;
+    unsigned m_id;
+};
+
 class CDiagnoseSpeechNotificationEvent;
 
 class CDiagnoseSpeechListener {
