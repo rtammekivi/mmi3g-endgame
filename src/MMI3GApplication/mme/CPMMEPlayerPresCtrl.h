@@ -122,9 +122,29 @@ struct CPMMETempRange {
     int m_value;
 };
 
-struct CPMMEEjectState {
+class CHBErrorData;
+
+struct CPMMEErrorMemory {
+    void setStatus(int code, const int &status, const CHBErrorData &data) __asm__("FUN_08589080");
+    char m_0[0x20];
+};
+
+struct SDriveErrorFlag {
+    int reported;
+    int active;
+};
+
+struct CPMMEDriveErrorMonitor {
     void onDriveEvent(const SDriveEvent &event, const CPMMEDevice *device) __asm__("FUN_087b1d70");
-    int m_0;
+    void onDriveStatus(const CPMMEDevice *device, const SDriveStatus &status) __asm__("FUN_087b1a18");
+    char m_0[0x24];
+    CPMMEErrorMemory m_errorMemory;
+    char m_44[0xb8 - 0x44];
+    SDriveErrorFlag m_overtemp;
+    SDriveErrorFlag m_undertemp;
+    SDriveErrorFlag m_loadEject;
+    SDriveErrorFlag m_initialization;
+    int m_unknownCount;
 };
 
 struct CPMMEFlags {
@@ -348,8 +368,8 @@ public:
     CPMMEBrowseView m_5c0;
     CPMMEFlags m_63c;
     char m_664[0x6c0 - 0x664];
-    CPMMEEjectState m_ejectState;
-    char m_6c4[0x7d8 - 0x6c4];
+    CPMMEDriveErrorMonitor m_driveErrors;
+    char m_79c[0x7d8 - 0x79c];
     CPMMEDevice *m_7d8;
     int m_7dc;
     CPMMEPauseState m_7e0;

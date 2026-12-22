@@ -40,7 +40,7 @@ void CPMMEPlayerPresCtrl::onDriveEvent(const SDriveEvent &event, const int drive
     case DRIVE_INTERNAL:
         trace.info(sInternalDrive);
         device = m_290;
-        m_ejectState.onDriveEvent(event, device);
+        m_driveErrors.onDriveEvent(event, device);
         break;
     case DRIVE_EXTERNAL:
         trace.info(sExternalDrive);
