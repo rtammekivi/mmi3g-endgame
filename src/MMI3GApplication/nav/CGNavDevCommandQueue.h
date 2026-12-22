@@ -1,5 +1,5 @@
-#ifndef CGNAVDEVCOMMANDQUEUESM_H
-#define CGNAVDEVCOMMANDQUEUESM_H
+#ifndef CGNAVDEVCOMMANDQUEUE_H
+#define CGNAVDEVCOMMANDQUEUE_H
 
 #pragma interface
 #include "CGNavDevCommands.h"

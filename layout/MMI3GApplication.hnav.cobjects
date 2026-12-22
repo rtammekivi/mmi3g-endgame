@@ -5176,7 +5176,7 @@ split src/MMI3GApplication/nav/CGNavDCHelperRT2_routes.cc
 split src/MMI3GApplication/nav/CGNavDCHelperRT2_dtor.cc
 split src/MMI3GApplication/nav/CGNavDCHelperRT2_ctor.cc
 split src/MMI3GApplication/nav/CGNavDevFuncIDRoutingTable.cc
-split src/MMI3GApplication/nav/CGNavDevCommandQueueSM.cc
+split src/MMI3GApplication/nav/CGNavDevCommandQueueSM_commands.cc
 split src/MMI3GApplication/nav/CGNavDevTransformGetCommand.cc
 split src/MMI3GApplication/nav/CGNavDevValueCountGetCommand.cc
 split src/MMI3GApplication/nav/CGNavDevVicinityDescriptionCommand.cc

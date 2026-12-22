@@ -8721,3 +8721,19 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - One variable reused for a second purpose (`length`, a loop `i`) can fix registers and schedule in a long function.
 - A call through a member-function pointer whose target lands in another register than the original's: write it as a real `->*` call and try
   GCC 3.3 (`hb/CHBWDogCheck.cc`).
+- Pointer-to-member call that tests the virtual bit with `and #1; tst`: a hand-decoded call in one expression that reads the members again each
+  time, `(cb.m_entry & 1 ? *(Function *)(*(char **)((char *)target + cb.m_delta) + cb.m_entry - 1) : (Function)cb.m_entry)(...)`.
+- `if ((a || b) != 0)` keeps the condition in `int`: no `extu.b`, and temporaries in it keep their own frame slots. An `int` inline predicate
+  (`isEither`, `isEmpty`) does the same where `bool` adds `extu.b`.
+- Temporaries of small classes (two `int`s, two `double`s) reuse one frame slot only when the class has a declared copy constructor. Without
+  one they start in a register and every use gets a new slot (frame too large).
+- `memset` of a local table, then a constructor call for each entry with all temporaries destroyed at the end: the array is the member of a
+  struct (`Table table = {{ Entry(...), ... }};`).
+- A member address computed before a branch in an argument, and a constructor address shared between two members: the first member is a class
+  that holds the object and has an inline constructor. A null check on the address of a member is an upcast inside such an inline function.
+- One register holds 0 for a whole constructor and is stored in pairs on the stack: two `int` arguments, not a null member pointer, which is
+  a register pair.
+- `mov.b` without `extu.b` before `tst rM,rN`: the flags are `char`, not `unsigned char`.
+- `base + 1636`, then `+ 188`, only for the first member of a part: that part is a base class at 188 and its first member is at offset 0.
+- A second vtable pointer loaded from its own constant, not by `add`: more than 127 bytes between them, so declare all virtual functions.
+- A `return` value or default that stands last: wrap the body in the positive test and return the default after it.

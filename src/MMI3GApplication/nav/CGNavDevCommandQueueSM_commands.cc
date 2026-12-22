@@ -1,6 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN7CHBListIP15CGNavDevCommandEixEi=0x0805f3e4 _ZN7CHBListIP15CGNavDevCommandE6removeEii=0x080772e0 _ZN7CHBListIP15CGNavDevCommandE6appendERKS1_=0x0805f580 */
-#include "CGNavDevCommandQueueSM.h"
+#include "CGNavDevCommandQueue.h"
 
 template <> CGNavDevCommand *&CHBList<CGNavDevCommand *>::operator[](int i);
 template <> void CHBList<CGNavDevCommand *>::append(CGNavDevCommand *const &value);
