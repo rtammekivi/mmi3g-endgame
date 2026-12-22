@@ -392,6 +392,14 @@ split src/MMI3GApplication/hb/hbListInsertInst.cc
 split src/MMI3GApplication/hb/hbListInsertInst2.cc
 split src/MMI3GApplication/hb/dsiDispatchInst.cc
 split src/MMI3GApplication/dtcp/CGDTCPDSPCommunication.cc
+split src/MMI3GApplication/video/CSGVideoManagementStub.cc
+split src/MMI3GApplication/tuner/CSGTVHI01Stub.cc
+split src/MMI3GApplication/bt/CSGBTTelephonyStub.cc
+split src/MMI3GApplication/dtcp/CGDTCPStub.cc
+split src/MMI3GApplication/dvd/CSGDriveStub.cc
+split src/MMI3GApplication/tuner/CSGAMFMTunerStub.cc
+split src/MMI3GApplication/tuner/CSGAMFMTunerEngineeringStub.cc
+split src/MMI3GApplication/tuner/CSGHDTunerStub.cc
 split src/MMI3GApplication/hb/dsiStubInst.cc
 split src/MMI3GApplication/hb/dsiStubPayloadInst.cc
 split src/MMI3GApplication/hb/dsiStubPayloadInst2.cc
@@ -943,6 +951,11 @@ split src/MMI3GApplication/mme/CSGMmeBrowseStubDispatch.cc
 split src/MMI3GApplication/mme/CSGMmeDBProxyDispatch.cc
 split src/MMI3GApplication/mme/CSGMmeDBStubDispatch.cc
 split src/MMI3GApplication/mme/CSGMmeDVDStubDispatch.cc
+split src/MMI3GApplication/mme/CSGMmePlaybackStub.cc
+split src/MMI3GApplication/mme/CSGMmeRipStub.cc
+split src/MMI3GApplication/mme/CSGMmeDVDStub.cc
+split src/MMI3GApplication/mme/CSGMmeBrowseStub.cc
+split src/MMI3GApplication/mme/CSGMmeStub.cc
 split src/MMI3GApplication/mme/CSGMmeExploreProxyDispatch.cc
 split src/MMI3GApplication/mme/CSGMmeExploreStubDispatch.cc
 split src/MMI3GApplication/mme/CSGMmePlaybackProxyDispatch.cc
