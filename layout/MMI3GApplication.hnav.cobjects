@@ -1161,7 +1161,9 @@ split src/MMI3GApplication/mme/CPMMEPlayerDBLCtrlDispatch.cc
 split src/MMI3GApplication/mme/CPMMEPlayerPresCtrlDispatch.cc
 split src/MMI3GApplication/media/CSGBrowserImplDispatch.cc
 split src/MMI3GApplication/media/CSGBrowserListenerProxyDispatch.cc
+split src/MMI3GApplication/media/CSGBrowserListenerProxy.cc
 split src/MMI3GApplication/media/CSGBrowserProxyDispatch.cc
+split src/MMI3GApplication/media/CSGBrowserProxy.cc
 split src/MMI3GApplication/mme/CSGMmeBrowseProxyDispatch.cc
 split src/MMI3GApplication/mme/CSGMmeBrowseStubDispatch.cc
 split src/MMI3GApplication/mme/CSGMmeDBProxyDispatch.cc
