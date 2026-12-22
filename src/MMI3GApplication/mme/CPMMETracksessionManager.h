@@ -398,6 +398,7 @@ public:
     void tracksessionEstablished(const unsigned long long &id, int invalid) __asm__("FUN_087b0cdc");
     void setFolderForPlayMode(const void *mode, const int &index, const unsigned long long &entryID,
                               const CHBString &query) __asm__("FUN_087aefe8");
+    unsigned activeMedium() const { return m_mediumId; }
 
 private:
     char m_0[48];

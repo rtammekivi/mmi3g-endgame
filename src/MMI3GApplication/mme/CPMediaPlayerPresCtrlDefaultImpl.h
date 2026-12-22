@@ -117,6 +117,7 @@ public:
     const CPFolderPath &browsePath() const { return m_browsePath; }
     const int &folderState() const { return m_20c; }
     const int &browseState() const { return m_210; }
+    bool isBrowseFolderValid() const { return m_210 == 2; }
     int playmode() const { return m_playmode; }
     const int &currentPlaymode() const { return m_playmode; }
     unsigned long long mediumID() const { return m_mediumID; }
