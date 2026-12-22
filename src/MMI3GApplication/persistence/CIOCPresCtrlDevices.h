@@ -48,6 +48,13 @@ public:
     int send(int mode) __asm__("FUN_08c5ae20");
 };
 
+class COnOffAccess : public CRemoteAccess {
+public:
+    int setId(int id) __asm__("FUN_08909ac8");
+    int setData(const CDiagBusData &data) __asm__("FUN_08909b14");
+    int send(int mode) __asm__("FUN_08c5ae20");
+};
+
 class CFrontDevice {
 public:
     CFrontAccess *access() __asm__("FUN_08754f08");
@@ -56,6 +63,11 @@ public:
 class CGatewayDevice {
 public:
     CGatewayAccess *access() __asm__("FUN_08754ef4");
+};
+
+class COnOffDevice {
+public:
+    COnOffAccess *access() __asm__("FUN_08754ee0");
 };
 
 class CIOCPresCtrlFront : public CIOCPresCtrlDevice {
@@ -98,6 +110,29 @@ private:
     int m_4[12];
     CSPHPersistenceStub *m_stub;
     CGatewayDevice *m_device;
+    long long m_key;
+    int m_operation;
+    CIOCRequestQueue m_queue;
+    int m_busy;
+    int m_connected;
+};
+
+class CIOCPresCtrlOnOff : public CIOCPresCtrlDevice {
+public:
+    void processReadBuffer(const long long &key, int queued) __asm__("FUN_0890aa40");
+    void processReadInt(const long long &key, int queued) __asm__("FUN_0890ac98");
+    void processWriteInt(const long long &key, int value, int queued) __asm__("FUN_0890b14c");
+    void processNextQueueElem() __asm__("FUN_0890b37c");
+
+private:
+    int isBusy() const { return m_busy; }
+    int isConnected() const { return m_connected; }
+    void startTimer(int milliseconds) __asm__("FUN_08909d60");
+    void enqueue(const SIOCRequest &request) __asm__("FUN_0890a9cc");
+
+    int m_4[12];
+    CSPHPersistenceStub *m_stub;
+    COnOffDevice *m_device;
     long long m_key;
     int m_operation;
     CIOCRequestQueue m_queue;
