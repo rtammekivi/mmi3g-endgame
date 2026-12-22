@@ -68,7 +68,7 @@ struct CTunerFunction {
     int setFunctionId(unsigned short functionId) __asm__("FUN_08c6d950");
     int send() __asm__("FUN_08c6d43a");
     unsigned short id() const __asm__("FUN_08186e88");
-    int abort(unsigned short session) __asm__("FUN_08c68c40");
+    void abort(unsigned short session) __asm__("FUN_08c68c40");
 
     char m_4[420];
 };
@@ -539,7 +539,7 @@ class CTunerRequestHandler {
 public:
     CTunerRequestHandler(class CGAMFMTunerDevCtrl *devCtrl);
     ~CTunerRequestHandler();
-    void processRequests() __asm__("FUN_08359458");
+    void processRequests(const struct STunerEventData &data) __asm__("FUN_08359458");
     void clearRequests() __asm__("FUN_08359444");
 
     int m_0[2];
@@ -717,6 +717,14 @@ public:
 int tunerDeviceType() __asm__("FUN_084ec82c");
 
 struct STunerSession {
+    STunerSession();
+    ~STunerSession();
+    int isFunction(const unsigned short &functionId) const
+    {
+        short own = m_functionId;
+        return static_cast<short>(functionId) == own;
+    }
+
     unsigned short m_functionId;
     unsigned short m_session;
 };
@@ -727,7 +735,7 @@ struct STunerSessionList {
     int count() const { return m_count; }
     STunerSession &operator[](int index) __asm__("FUN_08348c44");
     void resize(int count, const STunerSession &session) __asm__("FUN_08349c58");
-    void remove(const unsigned short &functionId) __asm__("FUN_08349c1c");
+    int remove(const unsigned short &functionId) __asm__("FUN_08349c1c");
     void clear() __asm__("FUN_08349cd0");
 
     int m_count;
@@ -829,6 +837,7 @@ public:
     void unregisterAudio() __asm__("FUN_083463e0");
     void checkHDTuner() __asm__("FUN_08346460");
     int getWaveband() __asm__("FUN_083464e8");
+    void processRequests(const STunerEvent &event) __asm__("FUN_083466e0");
     void storeLastSettings() __asm__("FUN_083465b0");
     int isFrequencyValid(const int &waveband, const int &frequency) __asm__("FUN_083466fc");
     void requestStationUpdate() __asm__("FUN_0834685c");

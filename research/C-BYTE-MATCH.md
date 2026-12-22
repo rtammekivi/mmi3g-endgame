@@ -7993,3 +7993,17 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - Two calls to the same address with separate pool entries or registers: two symbols. Use one class with one destructor.
 - One `int i;` shared by consecutive loops, or one per loop, decides the register numbers: try both early.
 - **A library name at another function's address still matches**: the compare sees only bytes, so `memcmp=<strncmp>` or `__udivdi3_i4=<__divdi3_i4>` passes. Check names against the binary's own dynamic symbols; `__divdi3_i4`/`__fixsfdi` mean the source divides or converts signed, the `u` forms unsigned.
+- **Order of `case` labels in a name or id map**: the address order of the strings the name function returns, which is the order
+  of the enum in the original. Use the same order in the other maps of that interface (id kind, id conversion), one `return`
+  per `case`; a map whose result goes through a stack slot returns an `enum`.
+- `negc; negc; tst r1,r2` (two inequalities tested together without `extu.b`): `static inline int isNeither(int c, int a, int b)
+  { return c != a && c != b; }`, one call per pair. `movt; movt; or; tst` without `extu.b`: the same with `==` and `||`.
+- A call the firmware makes once although the source calls it twice: the callee is defined earlier in the same file and GCC found
+  it to be pure. Move its definition there instead of adding a local.
+- An inline helper that takes `const int &` of a local makes the local address-taken and stops sibling calls in the whole function.
+- **Memberwise copies**: a member with its own constructor is copied by its size without tail padding (a 6, 7 or 10-byte `memcpy`
+  at 4-aligned offsets). `long long`, an `{int, int}` struct and two `int` members each interleave loads and stores differently.
+- Zero stores to a run of members split around another base register: separate `int` members, not an array.
+- Attributes read again through their pointer in every statement: an inline accessor (`attributes()->m_x`), which also fixes `r0`/`r1`
+  swaps on indexed loads.
+- `add #N; mov.l @r1` where ours folds the displacement: the value passes through an inline template taking `const T &`.

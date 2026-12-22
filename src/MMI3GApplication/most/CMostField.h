@@ -34,6 +34,7 @@ public:
 class CMostByteField : public CMostField {
 public:
     CMostByteField(unsigned value, const SMostByteRange &range);
+    ~CMostByteField();
     int m_10[2];
 };
 
@@ -157,10 +158,12 @@ public:
 };
 
 class CMostConnection;
+class CHBLogFuncConfig;
 
 class CMostDevice {
 public:
     void release(CMostConnection *connection) __asm__("FUN_08c59a58");
+    void release(CHBLogFuncConfig *config) __asm__("FUN_08c59a58");
 };
 
 CMostDevice *getMostDevice() __asm__("FUN_08c59114");

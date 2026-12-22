@@ -173,3 +173,15 @@ void CGMmeDevCtrl::enterShutdown()
         post(message, this);
     }
 }
+
+void CGMmeDevCtrl::enterDisconnect()
+{
+    m_fsm.setRestartMode(CGMmeGlobalOnOffFSM::SHUTDOWN);
+    m_state = READYSTATE_OFF;
+}
+
+void CGMmeDevCtrl::enterNotConnected()
+{
+    m_fsm.setRestartMode(CGMmeGlobalOnOffFSM::INITIALIZE);
+    initialize();
+}
