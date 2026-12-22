@@ -4463,6 +4463,8 @@ split src/MMI3GApplication/nav/CdmBlockAllocator.cc
 split src/MMI3GApplication/nav/cdmDatabaseIniSwitches.cc
 split src/MMI3GApplication/nav/heapJobs_dtor.cc
 split src/MMI3GApplication/nav/atlasHeapObjects.cc
+split src/MMI3GApplication/nav/addAtlasUser.cc
+split src/MMI3GApplication/nav/tableValue.cc
 split src/MMI3GApplication/nav/CGdbTile.cc
 split src/MMI3GApplication/nav/CGdbTileSetIterator.cc
 split src/MMI3GApplication/nav/CGdbRawRouteContent.cc
