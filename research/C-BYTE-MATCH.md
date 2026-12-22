@@ -8880,7 +8880,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   through a call-saved register)**: the field arguments came from element references taken by earlier calls. Bind
   each call's result to a named reference and read the members in the call (`const T &current = list.at(i); const T
   &last = list.at(i); trace.debug(fmt, i, current.m_set.m_index, last.m_set.m_count);`) instead of chaining accessors
-  on the calls inside the argument list (`CPNavDBChecker::waitForActivation`).
+  on the calls inside the argument list (`CPNavDBChecker::waitForActivation`). One named reference for the register
+  argument can be enough, with the stack arguments left as chained calls (`CSWDLITClient::responseVersionList`); naming
+  all of them there moves other loads.
 - **The firmware keeps a member loaded for a zero test in its register through a following chain of bit tests and
   loads it again only at the ninth test; ours loads it again right after the zero test (through `@(r0,rN)` instead of
   the split `@(disp,rM)` address)**: the bit tests were written on the member (`m_errors.m_bits & (1 << bit)`), not
