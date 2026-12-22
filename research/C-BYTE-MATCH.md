@@ -9194,3 +9194,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   0x208 in combine, after cse, so it gets its own load and the function addresses around it take the saved
   registers (MMI3GApplication `processStatusStandheizung`). In `a || b` joined with `or`, the operand written
   second is the destination: `or r8,r1` for `range || all` with `all` in r8.
+  With one record pointer used three times (`mov r10,r4; mov.w X,r1; add r1,r4` before each call) the helper does
+  not do it; there each read sits in a ternary, `modes[n] = ((unsigned char)propByte(rec + 0x250) >> n & 1) ? 1 : 0`,
+  which puts the reads in separate blocks for cse (`& 2`/`& 4` forms give the same code; `!= 0` does not). A
+  never-running loop between the statements of one block does not stop that sharing, only the reuse of a test
+  across `if`s (MMI3GApplication `updateRvcStatus`).
