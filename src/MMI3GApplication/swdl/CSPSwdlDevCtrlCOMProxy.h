@@ -8,6 +8,8 @@
 class CSwdlDevCtrlKind;
 class CSwdlDevCtrlState;
 
+enum ESwdlDevCtrlResult { SwdlDevCtrlResultNone };
+
 class CSPSwdlDevCtrlBroker {
 public:
     CSPSwdlDevCtrlBroker();
@@ -36,11 +38,13 @@ public:
         Update9 = 0xc0000009,
         Update10 = 0xc000000a,
     };
+    enum EReply { Reply5 = 5 };
 
     virtual ~CSPSwdlDevCtrlCOMProxy();
     void request2(unsigned device, unsigned char type, unsigned char state) __asm__("FUN_086b5678");
     void request1(const CCOMStringList &names, const CCOMByteList &types, unsigned char state) __asm__("FUN_086b5d30");
     void request11(const CSwdlDevCtrlKind &kind, const CSwdlDevCtrlState &state, const CCOMStringList &names, const CCOMVersionList &versions, const CCOMVersionList &sizes) __asm__("FUN_086b5e18");
+    void sendReply5(ESwdlDevCtrlResult result) __asm__("FUN_086b45a4");
     void reply5(const int &kind, int flag) __asm__("FUN_08609f48");
     void reply6(int flag) __asm__("FUN_08609f7c");
     void reply7(int flag) __asm__("FUN_08609fb0");

@@ -1,12 +1,16 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _Znwj=0x0807e738 _ZN13CHBByteStreamC1Ev=0x0807dd08 _ZN13CHBByteStreamD1Ev=0x0807d524 _ZN19CPersistencyVersionC1Eii=0x08084d62 _ZN19CPersistencyVersionD1Ev=0x08084da2 _ZN19CPersistencyDataSetC1ER13CHBByteStream=0x08523358 _ZN19CPersistencyDataSetC1ERKhRKtS3_RK13CHBByteStreamRKiS8_=0x08523280 _ZN28CPersistencyTransactionEventD1Ev=0x085164e4 _ZN28CPersistencyTransactionEventC1EiRK20CPersistencyResponse=0x085164c8 _ZN20CPersistencyResponseC1Ev=0x0851fcf8 _ZN7CHBListIP19CPersistencyDataSetEixEi=0x0805f3e4 _ZN7CHBListIP19CPersistencyDataSetE6resizeEiRKS1_=0x080774b0 _ZN7CHBListIP19CPersistencyDataSetE6insertEiiRKS1_=0x0805f480 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _Znwj=0x0807e738 _ZN13CHBByteStreamC1Ev=0x0807dd08 _ZN13CHBByteStreamD1Ev=0x0807d524 _ZN19CPersistencyVersionC1Eii=0x08084d62 _ZN19CPersistencyVersionD1Ev=0x08084da2 _ZN19CPersistencyDataSetC1ER13CHBByteStream=0x08523358 _ZN19CPersistencyDataSetC1ERKhRKtS3_RK13CHBByteStreamRKiS8_=0x08523280 _ZN28CPersistencyTransactionEventD1Ev=0x085164e4 _ZN28CPersistencyTransactionEventC1EiRK20CPersistencyResponse=0x085164c8 _ZN20CPersistencyResponseC1Ev=0x0851fcf8 _ZN7CHBListIP19CPersistencyDataSetEixEi=0x0805f3e4 _ZN7CHBListIP19CPersistencyDataSetE6resizeEiRKS1_=0x080774b0 _ZN7CHBListIP19CPersistencyDataSetE6insertEiiRKS1_=0x0805f480 _ZN23CPersistencyClientEntryC1ERK9CHBStringP18CPersistencyFileIOhP26CPersistencyClientConsumeri=0x08520c4c _ZTV23CPersistencyClientEntry=0x0954d250 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN7CHBListIP19CPersistencyDataSetEC1Ev=0x0851ff9c */
 #include "CPersistencyClientEntry.h"
+
+unsigned long long hbClockTime(int id) __asm__("FUN_080807f0");
 
 extern const CHBTraceInfo tiGlobal __asm__("d_09cdf584");
 extern const int sCheckReadable __asm__("d_095489ac");
 extern int sProfileDataReadable __asm__("d_09a37990");
 extern int sGeneralDataReadable __asm__("d_09a37994");
 extern int sProfileSet __asm__("d_09a37998");
+extern const char sCtor[] __asm__("s_0954d65c");
+extern const char sEmpty[] __asm__("s_0954d27c");
 extern const char sPrintEntry[] __asm__("s_0954d2f4");
 extern const char sFindDataSet[] __asm__("s_0954d318");
 extern const char sFoundEntry[] __asm__("s_0954d330");
@@ -278,3 +282,26 @@ int CPersistencyClientEntry::changeProfile(int profile)
     }
     return changed;
 }
+
+CPersistencyClientEntry::CPersistencyClientEntry(const CHBString &roleName, CPersistencyFileIO *fileIO,
+                                                 const unsigned char profile, CPersistencyClientConsumer *consumer,
+                                                 int createProxy)
+    : m_roleName(roleName), m_proxy(createProxy ? CPersistencyClientProxy::getProxy(roleName.c_str()) : 0),
+      m_consumer(consumer), m_fileIO(fileIO), m_profile(profile), m_generalStorePending(0),
+      m_profileStorePending(0), m_generalDataModified(0), m_profileDataModified(0), m_lastStore(hbClockTime(0))
+{
+    CHBTrace trace(&tiGlobal);
+    trace.info(sCtor, m_roleName.c_str(), m_proxy, m_consumer);
+    m_response.m_sessionId = -99;
+    m_response.m_responseId = (unsigned)-99;
+    m_response.m_roleName = sEmpty;
+    m_response.m_profile = 255;
+    m_response.m_setId = 255;
+    m_response.m_requestType = 3;
+    readGeneralDataFromFile();
+    readProfileDataFromFile(profile);
+    sendAllGeneralData();
+    if (sProfileSet == 1)
+        sendAllProfileData();
+}
+

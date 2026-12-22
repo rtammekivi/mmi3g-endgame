@@ -7,6 +7,7 @@ int compareNames(const CSWString &left, const CSWString &right, bool ignoreCase)
 void trimName(CSWString &name) __asm__("FUN_08651420");
 extern const CHBTraceInfo s_traceAvailable __asm__("d_09ce5360");
 extern const CHBTraceInfo s_tracePossible __asm__("d_09ce536c");
+extern const CHBTraceInfo s_traceStarted __asm__("d_09ce5378");
 extern const CHBTraceInfo s_traceReset __asm__("d_09ce53a8");
 extern const CHBTraceInfo s_traceInit __asm__("d_09ce53b4");
 extern const CHBTraceInfo s_traceCheck __asm__("d_09ce53d8");
@@ -23,6 +24,9 @@ extern const char s_isInvalid[] __asm__("s_095c84cc");
 extern const char s_startedNumber[] __asm__("s_095c84ec");
 extern const char s_isAvailable[] __asm__("s_095c850c");
 extern const char s_maxTrialsNumber[] __asm__("s_095c853c");
+extern const char s_notStarted[] __asm__("s_095c856c");
+extern const char s_wasStarted[] __asm__("s_095c85a0");
+extern const char s_allStarted[] __asm__("s_095c85e4");
 extern const char s_separator[] __asm__("s_095c8610");
 extern const char s_status[] __asm__("s_095c8614");
 extern const char s_resetCheck[] __asm__("s_095c8654");
@@ -114,6 +118,24 @@ int CASWDLStartAppList::isStartingAnotherDevicePossible()
         }
     }
     return isPossible;
+}
+
+int CASWDLStartAppList::checkAllDevicesStarted()
+{
+    CHBTrace trace(&s_traceStarted);
+    int isStarted = 1;
+    int count = m_entries.count();
+    for (int i = 0; i < count; ++i) {
+        CASWDLStartAppEntry &entry = m_entries.at(i);
+        if (!entry.m_isStarted && entry.m_trials < m_maxTrials) {
+            trace.info(s_notStarted, s_prefix, entry.m_name.c_str(), entry.m_number);
+            isStarted = 0;
+            break;
+        }
+        trace.info(s_wasStarted, s_prefix, entry.m_name.c_str(), entry.m_number, entry.m_isStarted, entry.m_trials);
+    }
+    trace.info(s_allStarted, s_prefix, isStarted, count);
+    return isStarted;
 }
 
 CSWString CASWDLStartAppList::getStatus(const CSWString &prefix)

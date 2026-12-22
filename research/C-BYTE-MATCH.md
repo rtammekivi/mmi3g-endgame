@@ -8721,3 +8721,74 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - One variable reused for a second purpose (`length`, a loop `i`) can fix registers and schedule in a long function.
 - A call through a member-function pointer whose target lands in another register than the original's: write it as a real `->*` call and try
   GCC 3.3 (`hb/CHBWDogCheck.cc`).
+- **A 1-or-2 result kept as branches (`bf.s end; mov #2,r0` ... `bt.s end; mov #1,r0; mov #2,r0`) where ours computes it
+  (`tst; subc; add #2`):** both tests lead to the same arm, `return (m_failed || m_error != 0) ? 2 : 1;`. The shared
+  arm has two predecessors, so if-conversion leaves it alone, and the delay slot pass copies its `mov #2,r0` into the
+  first branch. Nested `if`s, early returns or `!a && b == 0` give each test its own arm and get converted.
+- **`bf <next part>; bra <end>` after the last test of a chain where ours has `bt <end>; bra <next part>`:** the failure
+  arm sits between the test and the code that follows, and held a statement when the first jump pass ran, so the
+  jump over it could not be inverted; flow deleted the statement later as dead. `if (!a || !b || !c) { failed = true; }
+  else { while (..) ..; if (!failed) ..; }` with the flag never read after the `if`. An empty arm, `goto`, an early
+  `return` or the `&&` form with the work in the then-arm all get the inverted pair.
+- **Signed `/ 2` with the value copied away and the sign computed in its register (`mov r0,r2; shll r0; subc r0,r0;
+  shld; add r2,r0; shar r0`, ours `mov r0,r1; shll r1; ..; add r1,r0`):** the add has the sign term first, which
+  `x / 2` never expands to (`expand_divmod` emits `x + sign`, and regmove then ties the sum to `x`). Written out as
+  `(isNegative(x) + x) >> 1` with `isNegative` returning `(unsigned)(x >> 31) >> 31` it matches; no flag or type of the
+  operand changes the order of the division's own add.
+- **A global stored from a call result and loaded back right after (`mov.l r0,@r1; ..; mov.l @r1,r6`), while the test
+  on the result still uses `r0`:** the global is `volatile`, and the result went through a local first:
+  `int file = open(..); m_file = file; if (file == -1) ..; trace.info(fmt, m_file);`. Its other readers then need a
+  local copy where the firmware reads it once.
+- **`tst r1,r1; mov r1,r8; subc r1,r8; add #1,r8` for "is not zero" where `!= 0` gives `mov #-1; negc`:** the value was
+  assigned in an `if`/`else` with two constants (`if (x == 0) mode = 0; else mode = 1;`), which if-conversion turns into
+  a store flag plus one. `x != 0`, a ternary or `!(x == 0)` are folded to the comparison by the front end and expand as
+  `sne`; `mode = 0; if (x) mode = 1;` keeps the branch.
+- **A comparison kept as `bf.s end; mov #1,r0; mov #0,r0` where ours is `subc`/`movt`, with the loop exits carrying
+  `mov #0,r0` in their delay slots:** the `return 0` is one statement shared by the loop exit and the failed comparison
+  (`while (..) { if (start()) goto started; index++; } goto done; started: if (index < count) return 1; done: return
+  0;`), so its block has several predecessors and is not if-converted. When the arms then differ only in which register
+  holds a value both load, gcse hoisted the load above the branch (a pseudo "dies in 2 places" in `.lreg`) after cse
+  had followed the jump; `-fno-cse-follow-jumps` keeps one load per arm and the delay slot pass merges them.
+- **The same constant loaded again after a call (`mov #0,r0; mov.l r0,@(4,r14)` before, `mov #0,r1; mov.l r1,..` in
+  the error arm) where ours keeps one copy in a call-saved register:** cse gives the second store the first store's
+  pseudo. In the original that pseudo was a variable that changes in between: `int result = 0; void *handle = 0;
+  result = open(&handle, ..);` makes the first store use `result` (hence `r0`), which the call result then overwrites,
+  so the second `handle = 0` needs a fresh constant. The declaration order matters: `handle` first keeps the shared copy.
+- **Block order at `-O2`/`-O3` (a success path laid out after the first `rts`, ours inline):** block reordering follows
+  the branch predictions, listed per branch in the `.bp` dump. A guarded block that contains a call is predicted not
+  taken, a block with a `goto` likewise, and two arms that both call cancel out at 50%. To tip such a branch, give one
+  arm a first block without a call: `if (result != 0) { result = -1; } else if (open() == 0) { ..; goto done; }` before
+  the shared `*errorNumber() = 5; result = -1;` adds no code (the store is dead) but leaves only the `open()` arm
+  predicted not taken (hbClockGetTime).
+- **A 64-bit value loaded for a comparison sits in `r5`/`r6` where ours picks `r3`/`r4`, with only `r4` set before the
+  call that follows:** the value is the callee's second argument (`readBlocks(m_position)`), global alloc prefers the
+  argument registers for it and the copy disappears. Check the callee's entry for `mov.l r5,@..; mov.l r6,@(4,..)`.
+- A second `exts.b` on a byte that `mov.b` just loaded means the variable is `unsigned char` and the use casts it to
+  `char`; the cast also changes which instruction fills the delay slot of the test before it.
+- Compare branch targets before chasing a scheduling difference: a guard that jumps to the call after the block, not
+  past it, means that call is outside the `if`, and the smaller block schedules the argument loads the original way.
+- A result that sits in a call-saved register in the original and in a stack slot in ours may just live too long:
+  `mov #0,rN` in the prologue does not show where `int result = 0;` stood, sched2 hoists it. Declared right before the
+  `if` that sets it, the shorter life raises its allocation priority over the parameters.
+- The same holds for a parameter that swaps call-saved registers with `this`: when the function returns the
+  parameter on one path, a separate `int result;` assigned on both paths and used right away (`result = size;
+  m_usedSize += result;`) ends the parameter's life early (CPersistencyFileCache::insert).
+- A flag cleared in a `break` path swaps registers with `this` depending on which side of that path's call the
+  `isStarted = 0;` stands: after the trace call its zero is set later and the flag is allocated first.
+- A by-value parameter whose address is taken (passed on as `const T &`) is stored to its stack slot at entry. When
+  the original has that store later in the first block (in the delay slot of the first call, after the vtable store),
+  declare the parameter `const` in the definition: the mangled name stays, the store moves
+  (CPersistencyClientEntry constructor).
+- Two zero stores into locals sharing one call-saved zero register (`mov.l r10,@r11` ... `mov.b r10,@r9`) show where
+  each `= 0` declaration stands: a store in a call's delay slot was the statement right before that call.
+- Three branches for `a && b && c` against `movt`/`negc`/`and` in ours: fold merged the last two tests because the
+  third operand is a comparison of a plain local (`simple_operand_p`). A `bool` local or any non-variable operand
+  keeps the branches.
+- A constant the original loads twice while ours keeps it in a call-saved register can be a symptom, not the cause:
+  look at what the original holds in that register instead. A reference parameter read in the delay slot of the
+  first call (`mov.w @r9,r8`) is a local copy taken before the call (`unsigned short ack = value;`), and the operand
+  order of the compare then follows the source (`ack != ackOf(...)`).
+- "The original computes `p + 4` again for the second call" needs a look at the bytes: when the second call gets plain
+  `mov r8,r5`, the two calls take different objects (the member at +4 and the object itself), and no cse lever applies.
+- `cmp/pl rN` on a 0/1 flag that an inlined `operator==` built with branches is `(a == b) == true`; plain `if (a == b)`
+  gives `tst`.

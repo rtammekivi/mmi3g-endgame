@@ -10,6 +10,10 @@ extern const char sNoName[] __asm__("s_0954e6c8");
 extern const char sNoProxy[] __asm__("s_0954e6cc");
 extern const char sProxyExists[] __asm__("s_0954e710");
 extern const char sNoClientName[] __asm__("s_0954e76c");
+extern const char sStoreGeneral[] __asm__("s_0954e7b4");
+extern const char sStoreGeneralNoProxy[] __asm__("s_0954e7e8");
+extern const char sStoreProfile[] __asm__("s_0954e81c");
+extern const char sStoreProfileNoProxy[] __asm__("s_0954e850");
 extern const char sRequestStoreGeneralData[] __asm__("s_0954e934");
 extern const char sRequestStoreProfileData[] __asm__("s_0954e994");
 extern const char sRequestRegisterClient[] __asm__("s_0954e9f4");
@@ -52,6 +56,32 @@ void CPersistencySysCtrlClientDataMapper::registerClient(const CHBString &name)
     } else {
         trace.error(sNoClientName, name.c_str());
     }
+}
+
+int CPersistencySysCtrlClientDataMapper::storeGeneralData(int setId, const CPersistencyVersion &version,
+                                                          const CHBByteStream &data, const int &access, const int &mode)
+{
+    CHBTrace trace(&tiGlobal);
+    trace.info(sStoreGeneral, m_name.c_str(), setId, version.majorVersion(), version.minorVersion(), data.size(), access, mode);
+    int result = 0;
+    if (m_proxy)
+        result = m_proxy->requestStoreGeneralData(this, m_name, setId, version, data, access, mode);
+    else
+        trace.error(sStoreGeneralNoProxy, m_name.c_str());
+    return result;
+}
+
+int CPersistencySysCtrlClientDataMapper::storeProfileData(int setId, const CPersistencyVersion &version,
+                                                          const CHBByteStream &data, const int &access, const int &mode)
+{
+    CHBTrace trace(&tiGlobal);
+    trace.info(sStoreProfile, m_name.c_str(), setId, version.majorVersion(), version.minorVersion(), data.size(), access, mode);
+    int result = 0;
+    if (m_proxy)
+        result = m_proxy->requestStoreProfileData(this, m_name, setId, version, data, access, mode);
+    else
+        trace.error(sStoreProfileNoProxy, m_name.c_str());
+    return result;
 }
 
 void CPersistencySysCtrlClientDataMapper::traceUpdate(const CHBMessage *msg)
