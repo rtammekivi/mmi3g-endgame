@@ -265,6 +265,7 @@
 0806670c src/SSSProcess/dsrenroll/DSR_SetPatterns.c
 08066e38 src/SSSProcess/dsrenroll/DeletePatterns.c
 08066fd8 src/SSSProcess/dsrenroll/DSR_DeletePatterns.c
+08067bc4 src/SSSProcess/dsrenroll/DSR_StartEnroll.c
 0806920c src/SSSProcess/dsrenroll/DsrEnrollCallback.c
 08069598 src/SSSProcess/dsrenroll/SSDsrEnroll_HandleTimeout.c
 08069868 src/SSSProcess/dsrenroll/DSR_Finish.c
