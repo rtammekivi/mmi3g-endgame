@@ -5,6 +5,7 @@
 
 extern const CHBTraceInfo tr_09d06260 __asm__("d_09d06260");
 extern const CHBTraceInfo tr_09d06230 __asm__("d_09d06230");
+extern const CHBTraceInfo tr_09d06248 __asm__("d_09d06248");
 extern const CHBTraceInfo tr_09d060ec __asm__("d_09d060ec");
 extern const CHBTraceInfo tr_09d06104 __asm__("d_09d06104");
 extern const CHBTraceInfo tr_09d060f8 __asm__("d_09d060f8");
@@ -56,6 +57,10 @@ extern const char str_096f7338[] __asm__("s_096f7338");
 extern const char str_096f734c[] __asm__("s_096f734c");
 extern const char str_096f7360[] __asm__("s_096f7360");
 extern const char str_096f73a8[] __asm__("s_096f73a8");
+extern const char str_096f69a8[] __asm__("s_096f69a8");
+extern const char str_096f69c4[] __asm__("s_096f69c4");
+extern const char str_096f6a54[] __asm__("s_096f6a54");
+extern const char str_096f6a90[] __asm__("s_096f6a90");
 extern const CHBString g_empty_09a6b4c0 __asm__("d_09a6b4c0");
 extern const CHBString g_str_09d06054 __asm__("d_09d06054");
 
@@ -106,7 +111,9 @@ struct SCFItem {
 };
 
 struct SCFList {
-    int m[7];
+    int count;
+    int m[6];
+    const SCFItem &at(int) const __asm__("FUN_0897efac");
     SCFList();
     ~SCFList();
     void append(const SCFItem &) __asm__("FUN_089822c8");
@@ -191,11 +198,14 @@ struct CPhone804 {
     void requestCLIR(const int &state) __asm__("FUN_0897d4a4");
     void callBarringResult(int err, int sub, int unused, const SIntListA *lA, const SIntListB *lB, const SIntListC *lC, const CHBString *tag) __asm__("FUN_08980860");
     void callForwardResult(int err, int sub, int unused, const SIntListA *lA, const SIntListD *lD, const SStringList *numbers, const SIntListE *types, const SIntListC *lC, const SIntListE *times, const CHBString *tag) __asm__("FUN_089822f4");
+    void requestCallForward(const SCFList &list) __asm__("FUN_0897ffb0");
     void callWaitingResult(int err, int sub, int unused, const SIntListA *lA, const SIntListC *lC, const CHBString *tag) __asm__("FUN_08982810");
 };
 
 extern "C" int F089838ac(void *) __asm__("FUN_089838ac");
 extern "C" int F08983ab4(void *, const int &, const SList16 &, const CHBString &) __asm__("FUN_08983ab4");
+extern "C" int F08983b6c(void *, const int &, const int &, const CHBString &, unsigned char, const SList16 &, unsigned char, const CHBString &) __asm__("FUN_08983b6c");
+extern "C" int F0897bf08(void *, const int &, const int &, const CHBString &, unsigned char, const SList16 &, unsigned char) __asm__("FUN_0897bf08");
 extern "C" int F0897be4c(void *, const int &, const SList16 &) __asm__("FUN_0897be4c");
 extern "C" void F08588fe0(void *, int, int, int, int) __asm__("FUN_08588fe0");
 extern "C" void F0897baf8(void *) __asm__("FUN_0897baf8");
@@ -432,5 +442,109 @@ void CPhone804::callForwardResult(int err, int sub, int unused, const SIntListA 
     } else {
         v65(cfList, F0897de48(this, err));
         trace.info(str_096f73a8);
+    }
+}
+
+void CPhone804::requestCallForward(const SCFList &list) {
+    CHBTrace trace(&tr_09d06248);
+    trace.info(str_096f69a8);
+    int i;
+    for (i = 0; i < list.count; ++i) {
+        if (trace.isEnabled(64)) {
+            const int &status = list.at(i).m_0;
+            const int &condition = list.at(i).m_4;
+            const char *number = list.at(i).m_8.c_str();
+            unsigned char cls = list.at(i).m_c;
+            unsigned char type = list.at(i).m_d;
+            unsigned char time = list.at(i).m_e;
+            trace.debug(str_096f69c4, i, status, condition, number, cls, type, time);
+        }
+    }
+    if (m_6c.getMode() == 3) {
+        SCFList empty;
+        v65(empty, 7);
+        trace.error(str_096f6a54);
+        return;
+    }
+    int status;
+    switch (list.at(0).m_0) {
+    case 0: status = 0; break;
+    case 1: status = 1; break;
+    case 2: status = 2; break;
+    case 3: status = 3; break;
+    case 4: status = 4; break;
+    default: status = 7; break;
+    }
+    SList16 classes;
+    for (i = 0; i < list.count; ++i) {
+        switch (list.at(i).m_c) {
+        case 1:
+            classes.append(0);
+            break;
+        case 2:
+            classes.append(1);
+            break;
+        case 4:
+            classes.append(2);
+            break;
+        case 8:
+            if (list.count == 1)
+                classes.append(3);
+            else
+                trace.info(str_096f6a90);
+            break;
+        case 16:
+            classes.append(4);
+            break;
+        case 32:
+            classes.append(5);
+            break;
+        case 64:
+            classes.append(6);
+            break;
+        case 128:
+            classes.append(7);
+            break;
+        case 255:
+            classes.append(0);
+            classes.append(1);
+            classes.append(2);
+            break;
+        default:
+            classes.append(0);
+            classes.append(1);
+            classes.append(2);
+            classes.append(4);
+            classes.append(5);
+            classes.append(6);
+            classes.append(7);
+            break;
+        }
+    }
+    int condition;
+    switch (list.at(0).m_4) {
+    case 0: condition = 0; break;
+    case 1: condition = 1; break;
+    case 2: condition = 2; break;
+    case 3: condition = 3; break;
+    case 4: condition = 4; break;
+    default: condition = 5; break;
+    }
+    if (F089838ac(m_25c)) {
+        SCFList empty;
+        v65(empty, 6);
+    } else {
+        {
+            const CHBString &number = list.at(0).m_8;
+            unsigned char type = list.at(0).m_d;
+            unsigned char time = list.at(0).m_e;
+            F08983b6c(m_25c, status, condition, number, type, classes, time, CHBString(g_empty_09a6b4c0));
+        }
+        {
+            const CHBString &number = list.at(0).m_8;
+            unsigned char type = list.at(0).m_d;
+            unsigned char time = list.at(0).m_e;
+            F0897bf08(m_4e4, status, condition, number, type, classes, time);
+        }
     }
 }
