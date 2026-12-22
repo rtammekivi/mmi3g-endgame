@@ -5287,6 +5287,8 @@ split src/MMI3GApplication/nav/CRoutePlanDriver_drive.cc
 split src/MMI3GApplication/nav/CSoarTerrainHeader_isValid.cc
 split src/MMI3GApplication/nav/navAttributeToInt.cc
 split src/MMI3GApplication/nav/createNavigationDevice.cc
+split src/MMI3GApplication/nav/CNavigationProperties.cc
+split src/MMI3GApplication/nav/CNavigationMethods.cc
 split src/MMI3GApplication/nav/navStringListEqual.cc
 split src/MMI3GApplication/nav/routeFlagsKind.cc
 split src/MMI3GApplication/nav/CSNCWPNavigationImpl_constructor.cc
