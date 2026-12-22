@@ -12,6 +12,7 @@ public:
     ~CSwdlStringList();
     int count() const { return m_count; }
     const CHBString &operator[](int i) const __asm__("FUN_0806c590");
+    const CHBString &at(int i) const __asm__("FUN_0860eaf8");
     CHBString &operator[](int i) __asm__("FUN_080643b4");
     CSwdlStringList &operator=(const CSwdlStringList &list) __asm__("FUN_080b1208");
     int operator==(const CSwdlStringList &list) const __asm__("FUN_081d7d04");
@@ -37,6 +38,7 @@ public:
     int count() const { return m_count; }
     const int &operator[](int i) const __asm__("FUN_080d3950");
     const int &at(int i) const __asm__("FUN_0860de48");
+    int &value(int i) __asm__("FUN_0806baf8");
     const int &state(int i) const __asm__("FUN_080a0610");
     void append(const int &value) __asm__("FUN_0806bec8");
 
@@ -103,9 +105,12 @@ public:
     CSwdlString &append(unsigned value) __asm__("FUN_086e3a00");
     CSwdlString &append(int value) __asm__("FUN_086e3d10");
     bool operator!=(const char *s) const __asm__("FUN_08609d74");
+    bool operator!=(const CSwdlString &s) const __asm__("FUN_08609d08");
     CSwdlString mid(int pos) const __asm__("FUN_08609c34");
     CSwdlString mid(int pos, int count) const __asm__("FUN_08609bb0");
     CSwdlString toUpper() const __asm__("FUN_086e353c");
+    CSwdlString toLower() const __asm__("FUN_086e34c8");
+    char at(int i) const __asm__("FUN_086e3694");
     CSwdlString &setFormat(int format) __asm__("FUN_08609dbc");
     int length() const __asm__("FUN_08609b70");
     int startsWith(const CSwdlString &s) const __asm__("FUN_086e3630");

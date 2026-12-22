@@ -10,6 +10,15 @@ class CSwdlDeviceNameList;
 class CASWDLDownloadControl;
 class CASWDLDeviceTable;
 
+class CSwdlVersionList {
+public:
+    ~CSwdlVersionList();
+    int indexOf(const unsigned &version) const __asm__("FUN_0860ec34");
+
+private:
+    int m_0[5];
+};
+
 struct CASWDLModuleInfo {
     CASWDLModuleInfo(const CASWDLModuleInfo &info);
     ~CASWDLModuleInfo();
@@ -123,6 +132,9 @@ public:
     void exportLines(CSwdlFileLineList &lines, const CSwdlStringList &update) __asm__("FUN_086479b0");
     int start() __asm__("FUN_08649384");
     void setPrepared(int prepared) __asm__("FUN_0864a6a8");
+    int checkFreeSpace(const CHBString &path, unsigned long long &needed, unsigned long long &available,
+                       unsigned long long &size) __asm__("FUN_086438a8");
+    unsigned fileVersion(const CHBString &file, int persistent, const CHBString &path) __asm__("FUN_0864103c");
     void clearCopyState() __asm__("FUN_08646c9c");
     void setChecked(const CHBString &domain, const CSwdlStringList &packets, const CSwdlIntList &results, int valid)
         __asm__("FUN_086465b4");
@@ -304,6 +316,7 @@ public:
     unsigned char networkState() __asm__("FUN_08676318");
     void diagnosisState(unsigned char *active, unsigned char *session, unsigned char *locked) __asm__("FUN_086812ac");
     void confirmReboot() __asm__("FUN_0867c884");
+    CSwdlString sourcePath() __asm__("FUN_08675120");
     CSwdlString updatePath() __asm__("FUN_0867516c");
     int currentMedium() __asm__("FUN_086751f8");
     int isRadioDatabaseMissing() __asm__("FUN_0867c000");
@@ -348,6 +361,12 @@ public:
     void setBoloMode(int mode) __asm__("FUN_0867cb68");
     CASWDLDeviceTable *deviceTable() __asm__("FUN_08676c88");
     void updateCompatibilityInfo() __asm__("FUN_0867f168");
+    void ignoreLameClients() __asm__("FUN_08680a44");
+    void onErrorMemory(CSwdlIntList errors, const int &status) __asm__("FUN_08676638");
+    int failedDevices() __asm__("FUN_08676564");
+    CSwdlFileLineList missingRegions() __asm__("FUN_0867da98");
+    CSwdlFileLineList missingVariants() __asm__("FUN_0867da28");
+    CSwdlVersionList activationCodes() __asm__("FUN_0867b730");
     void setStartMedium(int medium) __asm__("FUN_0867b7b8");
     CASWDLMetaInfo *metaInfo() __asm__("FUN_08676d34");
     int installedVersion(signed char device, signed char module) __asm__("FUN_0867eca8");

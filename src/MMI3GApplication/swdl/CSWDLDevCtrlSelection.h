@@ -125,10 +125,13 @@ class CSWDLDevCtrlSelection;
 class CSwdlMediaDetector {
 public:
     CSwdlMediaDetector();
+    virtual ~CSwdlMediaDetector();
     void start(const CSwdlStringList &lines, CSWDLDevCtrlSelection *controller, int) __asm__("FUN_086387dc");
+    void stop() __asm__("FUN_08634f10");
+    int isRebootNecessary() __asm__("FUN_08634f64");
 
 private:
-    int m_0[77];
+    int m_4[76];
 };
 
 class CSwdlDiagnosisExport {
@@ -196,6 +199,10 @@ public:
     void reportMedium(const int &count, const CHBString &name, const CSwdlStringList &files) __asm__("FUN_08631394");
     void setUserSwdl(int active) __asm__("FUN_0862f554");
     void requestSetInstallationType(const int &type) __asm__("FUN_0863053c");
+    void requestSetMedium(const CSwdlString &medium) __asm__("FUN_08630440");
+    void requestSetFinalizeTarget(const int &target) __asm__("FUN_08630ab0");
+    void responseSetFinalizeTarget(const int &result, const long long &available, const long long &needed,
+                                   const long long &size) __asm__("FUN_08630240");
     void requestCheckSignature(const CHBString &file, const CSwdlByteList &signature, const int &type, const int &id)
         __asm__("FUN_08630c74");
     void responseCheckSignature(const int &result, const CHBString &file) __asm__("FUN_0862fe50");
@@ -203,11 +210,17 @@ public:
     void reportCriticalEvent(int critical) __asm__("FUN_0862f5ac");
     int isUserSwdl() const { return m_userSwdl.value(); }
     int mode() const { return m_mode; }
+    int isDownloadActive() const { return m_downloadState == 2; }
+    const CSwdlStringList &disconnectedDevices() const { return m_disconnectedDevices; }
 
 private:
-    int m_4[41];
+    int m_4[26];
+    CSwdlStringList m_disconnectedDevices;
+    int m_7c[11];
     CSPSwdlFlag m_userSwdl;
-    int m_b0[28];
+    int m_b0[22];
+    int m_downloadState;
+    int m_10c[5];
     int m_mode;
     int m_124[6];
 };
@@ -226,6 +239,7 @@ public:
     void setState(const int &state, int force) __asm__("FUN_08609f48");
     void setCancelable(int enabled) __asm__("FUN_08609f7c");
     void setActive(int enabled) __asm__("FUN_08609fb0");
+    void showWaiting() __asm__("FUN_0860a020");
 
 private:
     int m_0[7];
@@ -302,6 +316,9 @@ public:
     virtual void requestSetUserSwdl(const int &active);
     void requestSetFocus(const int &focus) __asm__("FUN_08615080");
     void requestSetInstallationType(const int &type) __asm__("FUN_0860a7d4");
+    void requestSetMedium(const CSwdlString &medium) __asm__("FUN_0860c85c");
+    void requestSetFinalizeTarget(const int &target) __asm__("FUN_0860ac48");
+    void onErrorMemory(const CSwdlIntList &errors, const int &status) __asm__("FUN_0860dd24");
     void requestCheckSignature(const CHBString &file, const CSwdlByteList &signature, const int &type, const int &id)
         __asm__("FUN_0860f468");
     void onTimer(int timer) __asm__("FUN_0861ac70");

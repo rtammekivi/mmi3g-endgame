@@ -37,6 +37,8 @@ public:
     int remove(const CSwdlString &path) __asm__("FUN_086e4b88");
     int rename(const CSwdlString &from, const CSwdlString &to) __asm__("FUN_086e4ce4");
     int write(const CSwdlString &text) __asm__("FUN_086e45d0");
+    int removeFiles(const CSwdlString &path) __asm__("FUN_086e4ffc");
+    int removeDirectory(const CSwdlString &path) __asm__("FUN_086e4ed8");
 
 private:
     int *const m_file;

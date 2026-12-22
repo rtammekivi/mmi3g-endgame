@@ -17,6 +17,10 @@ public:
     void setServer(const CHBString &server) __asm__("FUN_086a8c08");
     int exportTo(CSwdlFileLineList &lines, int, int, int) __asm__("FUN_086a8c94");
     void cancel() __asm__("FUN_086a8c60");
+    int isRebootNecessary() __asm__("FUN_086a5b04");
+    void parse() __asm__("FUN_086a580c");
+    void close() __asm__("FUN_086a5962");
+    CHBString targetPath(const int &target, const CHBString &source) __asm__("FUN_086a7220");
     void setSource(int source) { m_source = source; }
 
     const CSwdlString &path() const { return m_path; }
