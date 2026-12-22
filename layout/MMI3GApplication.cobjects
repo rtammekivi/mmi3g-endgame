@@ -400,7 +400,10 @@ split src/MMI3GApplication/tuner/CSGTVHI01Proxy.cc
 split src/MMI3GApplication/telephony/CSGTelephonyProxy.cc
 split src/MMI3GApplication/media/CSGMediaDetectorProxy.cc
 split src/MMI3GApplication/dtcp/CGDTCPProxy.cc
+split src/MMI3GApplication/dtcp/CGDTCPProxyRequests.cc
+split src/MMI3GApplication/dtcp/CGDTCPDebugProxy.cc
 split src/MMI3GApplication/dvd/CSGDriveProxy.cc
+split src/MMI3GApplication/dvd/CSGDriveProxyRequests.cc
 split src/MMI3GApplication/dvd/CSGDriveControlProxy.cc
 split src/MMI3GApplication/mme/CSGMmeProxy.cc
 split src/MMI3GApplication/mme/CSGMmeProxyRequests.cc
