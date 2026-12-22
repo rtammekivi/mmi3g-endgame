@@ -7,7 +7,7 @@
 void CASWDLLogUnusualEventWriter::write()
 {
     CASWDownloadCtrlDataContainer *container = swdlContainer();
-    const CSWUnusualEventList &events = container->events();
+    const CSWUnusualEventList &events = container->CASWDLLoggingDataContainer::events();
     if (events.count() > 0) {
         CSWFileWriter writer;
         bool failed = !writer.open(container->blockUnusualFile(), 0) || !writer.write((unsigned char)0);

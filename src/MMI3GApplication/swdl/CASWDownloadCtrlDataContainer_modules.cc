@@ -76,17 +76,17 @@ void CASWDownloadCtrlDataContainer::countModules(signed char &updated, signed ch
         for (i = 0; i < count; i++) {
             CSWFileInfo &file = files->at(i);
             if (!file.m_state && names.find(CSWString(file.m_name)) == -1) {
-                if (file.m_selected && !file.m_copied) {
+                if (file.m_selected && !file.m_copy.m_copied) {
                     names.append(CSWString(file.m_name));
                     int j;
                     for (j = i + 1; j < count; j++) {
                         CSWFileInfo &other = files->at(j);
-                        if (!other.m_state && other.m_name == file.m_name && (!other.m_selected || other.m_copied))
+                        if (!other.m_state && other.m_name == file.m_name && (!other.m_selected || other.m_copy.m_copied))
                             break;
                     }
                     if (j >= count)
                         ++updated;
-                } else if (file.m_copied) {
+                } else if (file.m_copy.m_copied) {
                     ++failed;
                 }
             }

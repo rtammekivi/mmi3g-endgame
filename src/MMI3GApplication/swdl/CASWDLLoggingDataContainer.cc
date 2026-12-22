@@ -37,7 +37,6 @@ CSWString middle(const CSWString &text, int start, int end) __asm__("FUN_08609bb
 CSWString trimmed(const CSWString &text) __asm__("FUN_08609e5c");
 CSWString &appendNumber(const CSWString &text, unsigned number) __asm__("FUN_086e3a00");
 void normalizePath(CSWString &path) __asm__("FUN_08686554");
-bool operator==(const CSWString &left, const CSWString &right) __asm__("FUN_08609cf4");
 CSWEventMessage *createEventMessage() __asm__("FUN_08688e08");
 CASWDLLogDirInfoReader *createDirInfoReader(const CSWString &path) __asm__("FUN_0868cfa0");
 CASWDLLogPostConditionReader *createPostConditionReader(const CSWString &path) __asm__("FUN_0868d1f0");
