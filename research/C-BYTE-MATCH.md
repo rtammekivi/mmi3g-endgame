@@ -7260,3 +7260,28 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - `if (a || b)` with two plain values is merged into one `or`; an inline getter for the first (`if (isPending() || b)`) keeps two tests.
 - A stack parameter loaded only where it is stored, not at entry, is `const` in the definition (`const char fill`); the mangled name is the same.
 - Testing a byte as `(unsigned char)c == 0` and later `c >= 0` keeps one sign-extending load; `!c` adds an `exts.b`.
+- **A far member stored through `@(r0,rB)` with the index stepped (`mov.w K,r0; mov.l r1,@(r0,r8); add #4,r0`)** where ours
+  forms `rB + K - 44` and uses displacements: the members are set through an inline member function of their own type
+  (`self->m_state.init()`), so the address is a pointer parameter and not a field of `self` (MMI3GApplication iPod control
+  constructor 0x878a494).
+- **Two sums over a common part in swapped registers** (`add r2,r1` against ours `add r1,r2`, every later use swapped): the
+  original wrote both full expressions, `end = offset + index + count; start = offset + index - count;`, and cse found the
+  common part; a running variable (`start = offset + index; end = start + count; start -= count;`) ties the user variable to
+  the first load (`CPIPodFolderList::requestList`).
+- **`mov r14,r4; add #K,r4` for a local's address in an early-return cleanup where ours has `mov #K,r4; add r14,r4`**: the
+  second form is the address pseudo of the function entry, which classic GCSE (`-Os`) substitutes wherever only that one
+  computation reaches. The firmware's block was reached, before jump bypassing, through a join behind other uses of the
+  address: a `bool found` flag set next to `path = a;`/`path = b;` and tested by `if (!found) { error; return; }`, not an
+  `if/else if/else` chain (`CPIPodDetailInfoCtrl::requestTrackInfo`).
+- **`tst r0,r0; bt.s L; cmp/eq #2,r0; bf M` for two accepted values** where `a == 0 || a == 2` gives `movt`/`or`: a `switch`
+  with two case labels and a `default` (`CPIPodFolderList::requestChangeFolder`).
+- **A virtual call whose vptr load comes before the stores of a 64-bit argument temporary** where ours stores first and
+  loads the vptr after: the temporary is an rvalue made in the argument itself, `find((unsigned long long)request.m_id)`.
+  An inline accessor returning by value or a local fills its slot before the call is expanded
+  (`CPMMEMediaRecorderPresCtrl::updateMediaFlags`).
+- **A loop test `cmp/gt rI,rN; bt` with `cmp/pl rN` at entry** where `i < count` gives `cmp/ge rN,rI; bf` and no folded
+  entry test: the condition is written `count > i`.
+- **Member strings initialised inline instead of through the member's constructor call**: the member's class has no
+  declared constructor in our header; give it the declared one and bind it by address.
+- **Which register an `int` zero gets among zero stores**: 64-bit zero stores written before the `int` ones take the
+  first registers; reorder the statements, not the types.

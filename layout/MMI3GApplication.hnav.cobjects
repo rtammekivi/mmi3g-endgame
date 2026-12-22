@@ -239,6 +239,7 @@ split src/MMI3GApplication/browser/CBrowserMed5Leaf.cc
 split src/MMI3GApplication/media/CMediaOpenUseA.cc
 split src/MMI3GApplication/media/CMediaRecA.cc
 split src/MMI3GApplication/media/CMediaRecANosib.cc
+split src/MMI3GApplication/media/CPMediaSettingsMapper_store.cc
 split src/MMI3GApplication/media/CMediaRecB.cc
 split src/MMI3GApplication/media/CMediaRecBNosib.cc
 split src/MMI3GApplication/media/CMediaOpenUseB.cc
@@ -359,6 +360,8 @@ split src/MMI3GApplication/mme/CPIPodDiag.cc
 split src/MMI3GApplication/mme/CPIPodDiagNosib.cc
 split src/MMI3GApplication/mme/CPIPodMiscNosib.cc
 split src/MMI3GApplication/mme/CPIPodCtrlLife.cc
+split src/MMI3GApplication/mme/CPIPodCtrlCtor.cc
+split src/MMI3GApplication/mme/CPIPodDetailInfoCtrl_requestTrackInfo.cc
 split src/MMI3GApplication/mme/CPIPodSortedList.cc
 split src/MMI3GApplication/mme/CPIPodSortedList2.cc
 split src/MMI3GApplication/mme/CPIPodPair.cc
@@ -1038,6 +1041,8 @@ split src/MMI3GApplication/mme/CPIPodAutoplay_childFolder.cc
 split src/MMI3GApplication/mme/CPIPodAutoplay_musicRoot.cc
 split src/MMI3GApplication/mme/CPIPodListHandling_initialize.cc
 split src/MMI3GApplication/mme/CPIPodListHandling_folderEntered.cc
+split src/MMI3GApplication/mme/CPIPodListHandling_changeFolder.cc
+split src/MMI3GApplication/mme/CPIPodListHandling_requestList.cc
 split src/MMI3GApplication/mme/CPIPodCtrl_mediastoreEvent.cc
 split src/MMI3GApplication/mme/CPIPodAutoplay_parentFolder.cc
 split src/MMI3GApplication/mme/CPIPodAutoplay_firstTrack.cc
@@ -1090,6 +1095,7 @@ split src/MMI3GApplication/mme/CPIPodPlayerPresCtrl_offset.cc
 split src/MMI3GApplication/mme/CPIPodPlayerPresCtrl_playState.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrl_entryInfo.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrl_hdd.cc
+split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrl_updateMediaFlags.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrl_selection.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrl_enable.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrl_shutdown.cc
@@ -1130,6 +1136,10 @@ split src/MMI3GApplication/mme/CPMMEDSyncListHandling.cc
 split src/MMI3GApplication/mme/CPMMEMediaBase_events.cc
 split src/MMI3GApplication/mme/CPMMEDirectedSyncData.cc
 split src/MMI3GApplication/mme/CPDVDPlayerPresCtrl_playback.cc
+split src/MMI3GApplication/mme/CPDVDPlayerPresCtrl_deviceReady.cc
+split src/MMI3GApplication/mme/CPDVDPlayerPresCtrl_activeMedia.cc
+split src/MMI3GApplication/mme/CPDVDPlayerPresCtrl_videoFormat.cc
+split src/MMI3GApplication/mme/CPDVDPlayerPresCtrl_resetPlaybackMode.cc
 split src/MMI3GApplication/mme/CPMMEDMSDbConfigInsert.cc
 split src/MMI3GApplication/mme/CMixerControl.cc
 split src/MMI3GApplication/mme/CPMMEMediaBaseListCopy.cc
