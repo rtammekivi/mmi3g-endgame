@@ -2788,6 +2788,9 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `09239ce4` (`Ctemicphoneapi::onCallWaiting`): `onCLIR` with a list value. With both zeroes from an `r0` local,
     declared before `cmd` and an empty `asm` on it between them, only the trace argument's load lands one line late.
     `actionName` needs a live length over 153 insns to lose `r13` to the string destructor's address.
+  - `0923fe4c` (array window abort acknowledge): only the stack slots differ: the original gives the two
+    `CHBParaTag sender` objects separate slots (frame 80), ours shares one (frame 56). Ruled out: early return,
+    inline functions for either or both arms, `switch`, inverted condition, reference temporaries, `?:`.
   - `09236508` (`Ctemicphoneapi::getCallList`): right size and registers with 16 `r0` zeroes, `calls = 0` just before
     the trace and a non-builtin `strcmp`; loops `fv = list->value, i = 0; fv && i < nameCount`. In every loop but the
     first the original loads `nameCount` into `r2` before the `fv` test and fills the `bt.s` slot with it. Ruled out:
@@ -2805,7 +2808,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     only in where the byte store's `add #12,r8` lands, `092426b0` in `self`/`parent` taking `r9`/`r8`.
   - Skipped: mid-function entries (`0925641a` family of 12, `09256232` family of 6, `092e0e02`, `09375fc8`,
     `093c6994`, `093c76b0`), unmatched `add #-4,r15` (`0924726c`, `0924a338`, `0924672c` families, `0922cae4`),
-    calls to odd addresses (`092e0f74`, `092f4ee4`).
+    calls to odd addresses (`092e0f74`, `092f4ee4`),
+    static-initialiser glue (`09211128`, `0921746c`), a mid-function start (`0923fc74`).
 
 ## Telephony and browser media, 0x8820000-0x883ffff
 
