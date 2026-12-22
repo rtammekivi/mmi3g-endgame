@@ -7242,3 +7242,6 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   the source swaps the registers of the counter and its neighbours.
 - **`delete p` with a virtual destructor** instead of a `release()` call stops `this + N` from being shared across the
   blocks after it.
+- **`&m_list` hoisted before a loop but worked out again after it** came from an inline `m_list.size()` in the loop
+  condition: the getter is one more use of the address, so the loop pass moves it. A reference variable set before the
+  loop is reused after it.

@@ -3046,9 +3046,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `086e79b0` (read a counted text): the `break` of both loops has `mov #1,r0` in its slot in ours, the first
     instruction of the append in the original; 11 loop shapes.
   - `086e3188` (three mutexes, static initialiser): ours fills the slots of the guards from the branch target; 6 shapes.
-  - `086eaa78 086ea974` (`CSwdlProcessTimerEvents` destructor): the second vtable is its own literal, which needs
-    `-fno-expensive-optimizations`; with `-fno-cse-skip-blocks` on top the loop index and `this + 36` swap `r9` and
-    `r10`; 24 flag and loop combinations.
   - `086e8e54` (`opendir` with retries): `tries` is `r11` in the original and `r9` in ours; the `access` twin matches;
     18 declaration and loop shapes.
   - `086d59a4 086d68a8` (finished job of the IOC and MOST targets): `this` and the address of the transfer members swap
