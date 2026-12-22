@@ -3734,6 +3734,11 @@ Parked functions, with the best attempt and what was ruled out:
 - `0813fbe4` requestValueListByDevCtrl, 45 lines: argument block in `r11` for `count ? count : 20`. Not: both conditionals, inline
   helper, locals, `if (count == 0)`.
 - `081235c0` setVisibleArea, 3 lines, store order. `08124b04` and `081129bc` (list constructors), 5 and 15 lines.
+  setVisibleArea: the x of the origin goes to the temporary point first and to the visible area second, ours the other
+  way round. Both stores wait for the same load; sched2 takes the one with more dependents first, and the store through
+  `this + 36` has the y store through the area pointer behind it. Ruled out: `setOrigin(x, y)`, a named point (copy,
+  two-int constructor, field by field), assignment to `m_origin` directly (23 lines), `origin()` accessors, a `const`
+  reference to the temporary, `int` locals, an area reference or pointer.
 - `08126308`, `08126404`, `08126500`, `081265fc`, `081266f8` createView, 58 lines, register order. Not: bool, swapped
   operands, locals, an `&&` chain, early return, view first.
 - `081110d8` setViewportToPositions, 21 lines, `r0`-`r2` in the `type == 1` arm. Not: a copy, a named value, mode outside.
