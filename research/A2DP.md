@@ -292,12 +292,10 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   - A skip or seek made on the phone (Bluetooth only; `aad` reports its own flushes): every position the phone reports
     is compared with where the clock put it (`a2dp_phone_moved`, rule in `src/io-media-generic/phone_move.h`, which the 3G Basic's player uses too). Back to the start with more than 3 s of the track
     left is a skip or a restart and is handled like the device's own skip (event 256: flush, discard to the
-    silence). A move of more than 2 s either way is a seek and is handled the same way: after
-    each of three seeks card 2003 (Pixel) played 6-7 old AAC frames (about 150 ms) before 1-2 silent ones and the new
-    position. The report is the device's signal, so SBC, which has no silence check, discards nothing. A jump in the last 3 s is the natural
+    silence). A move of more than 2 s either way is a seek and flushes once. A jump in the last 3 s is the natural
     end and stays gapless. A track event at the start of a track (the phone reports each new track two or three
     times) flushes nothing, nor does anything within 2 s of a car key or during a car scan, which flush
-    themselves. Trace: `phone skip|seek: <from> -> <to> of <duration>`, then `flush req reason=device`. Card
+    themselves. Trace: `phone skip|seek: <from> -> <to> of <duration>`, then `flush req reason=device|seek`. Card
     2002 without it: seeks at 180.8, 183.3 and 185.4 and skips at 187.8 and 194.5 had no flush, and the old audio
     played out. The stack itself stays stock here (`sMediaRm_EvntMediaPositionChange` raises no 512).
 - A parked read is answered without the device's attribute lock (`MediaRm_ReplyPending` writes the data with
