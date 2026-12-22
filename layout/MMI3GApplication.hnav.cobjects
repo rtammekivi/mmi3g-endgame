@@ -3303,6 +3303,11 @@ split src/MMI3GApplication/diag/CMUSparePartNumber.cc
 split src/MMI3GApplication/diag/CSelfDiagnosisTriggerPresCtrl.cc
 split src/MMI3GApplication/sms/CSmsDeviceController.cc
 split src/MMI3GApplication/sms/smsValueCopies.cc
+split src/MMI3GApplication/sms/CSmsTimeStamp.cc
+split src/MMI3GApplication/sms/smsPduText.cc
+split src/MMI3GApplication/sms/smsMessageType.cc
+split src/MMI3GApplication/sms/CGGSMAlphabet.cc
+split src/MMI3GApplication/sms/CSmsUserText.cc
 split src/MMI3GApplication/sms/CSmsDownloadJob.cc
 split src/MMI3GApplication/sms/CSmsJob.cc
 split src/MMI3GApplication/sms/CSmsPhonebookClient.cc
