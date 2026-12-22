@@ -788,6 +788,7 @@ split src/MMI3GApplication/hb/CHBStringListCtor.cc
 split src/MMI3GApplication/hb/CHBFormatString.cc
 split src/MMI3GApplication/hb/CHBTimer.cc
 split src/MMI3GApplication/hb/CHBPOSIXInterface.cc
+split src/MMI3GApplication/hb/CHBJobThread.cc
 split src/MMI3GApplication/hb/CHBPOSIXDevice.cc
 split src/MMI3GApplication/hb/CHBBitArray.cc
 split src/MMI3GApplication/hb/CHBAttribute.cc
