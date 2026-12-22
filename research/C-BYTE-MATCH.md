@@ -7909,3 +7909,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   where ours keeps `this + 20` in a saved register from the vtable store): the body converts `this` to a base
   through a null-checked conversion (`static inline Base *subSystemOf(Derived *self) { return self; }`). The test
   is still there in cse1 and ends its path, and goes away afterwards. `static_cast<Base *>(this)` has no test.
+- **Two tests joined as `movt r2; ..; movt r1; tst r1,r2`**: two `int` flags and a bitwise and (`int valid = validity
+  == 2; int ready = available == 1; if (valid & ready)`). `&&` branches, `(a == 2) & (b == 1)` adds `and; extu.b`.
+- **Two loops whose counters share one register, with `extu.b` of the increment ahead of the stack pop**: one
+  function-scope counter (`unsigned char i;`) and `i = 1; while (i <= count()) { ...; i++; }` twice. A counter per
+  `for` gets two registers and pops first.
+- A destructor parked as C with pinned registers is worth writing as the real class: bases with the right vtable slot
+  counts and the body as plain member calls gave both `D1` and `D0` at once (`usb/CSGMicrophone_dtor.cc`).

@@ -1878,6 +1878,7 @@ split src/MMI3GApplication/usb/CUsbU11B.cc
 split src/MMI3GApplication/usb/CUsbBt24B.cc
 split src/MMI3GApplication/usb/CSGMicrophone_errors.cc
 split src/MMI3GApplication/usb/CSGMicrophone_dtor.cc
+split src/MMI3GApplication/usb/CSGMicrophone_registerAudio.cc
 split src/MMI3GApplication/usb/CUsbBt24C.cc
 split src/MMI3GApplication/usb/CUsbBt24D.cc
 split src/MMI3GApplication/usb/CUsbBt25A.cc
