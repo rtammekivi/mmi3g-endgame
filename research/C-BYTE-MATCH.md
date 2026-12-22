@@ -7997,3 +7997,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - cc1plus 3.4 crashing on a `_ZThn...` thunk: reorder the functions (the thunk's target after a plain method).
 - A destructor that unregisters `this` several times and recomputes `this + n` instead of keeping it in a slot: give each call its
   own block with a `self` copy (`{ C *self = this; proxy->remove(id, self); }`), as a macro would. One `self` for all is not enough.
+- **Message classes with 20 to 40 members**: the proxy message handler, value copy constructor (every member default-
+  constructed, then assigned in the body), stream constructor, reader and writer of one class share one offset table, so generate
+  all of them from it (MMI3GApplication `CSNCNav*Proxy_events.cc`, `CSNCNav*Data_*.cc`). `jsr @r0` marks a callee returning a value.

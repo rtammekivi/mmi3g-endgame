@@ -3742,3 +3742,10 @@ calls of any other. Parked:
 - `081b3ed0` (`CTMCTunerDevController::requestSelectionFilter`, ~55 lines): ours walks `request` with post-increment loads, the original
   adds each field's offset afresh. Ruled out: a reference to the filter data, by-reference accessors, volatile, character indexing,
   `-fno-regmove` (27 lines, but breaks the digit loop).
+- `081b08b4` (UTF-8 to Latin text encoder behind `copyDBString`, 1 instruction): the original loads the string header into `r0` and
+  copies it to the text pointer (`mov r0,r6; add #17,r6`), ours loads it straight into `r6`. Ruled out: header by reference,
+  copy, `const` pointer, second load from the source, pointer set before the length clamp, iterator class, gcse/cse flags.
+- `081b914c` (`CTMCServiceListProperty` ctor, 13 lines, schedule only): the sibling `081b9034` matches from the same source; here
+  rows and columns are both 4. The best of about 40 statement orders and constant types is 8 lines (columns before functionId).
+- `081d044c` (`CHBList<char>` copy ctor, 3 lines; same code as `08085a24`): ours stores the data pointer before `add #12` of the
+  default's address. Best: `char *data = allocate(..); m_data = data; *(&m_default) = other.m_default;`. The template gives 15.
