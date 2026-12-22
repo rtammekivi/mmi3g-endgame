@@ -19,7 +19,7 @@ public:
 
 private:
     int m_levels[6];
-    int m_scope;
+    long m_scope;
 };
 
 #endif
