@@ -6923,3 +6923,6 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   result register is preferred (devb-sdc-hbfpga `dx_cache_flush`).
 - **A constant -1 of a test left in a callee-saved register** (GCC 3.4): the result variable starts as `int r = -1`
   (devb-sdc-hbfpga `dx_from_CCB`).
+- **Identical code except that reload registers are rotated** (GCC 3.4): reload takes r0, r1, r2, r7 in turn, in source
+  order, not in layout order. Write down the original's sequence: a register out of turn shows that its statement comes
+  earlier in the source, as in `if (r != 0 || x > y) { if (r != 0) A; else B; return e; }` (`sdc_await_state`).

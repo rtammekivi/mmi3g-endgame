@@ -4,18 +4,10 @@ Harman's code is built with `-O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-t
 library and the FPGA version code are `-O2 -fpic`. `-fno-crossjumping` shows as repeated epilogues and log calls,
 `-fno-unit-at-a-time` as tables and strings in definition order.
 
-In C: `bitmask.c`, `dx.c`, `module.c`, `info.c`, `sdc_hw.c`, the start of the card object (`sdc_card.c`) and the PCI
-DMA library. Left: the card object from `sdc_await_state` (`0x08047bc0`) on, that is the state, OCR, geometry and
-identification functions, `sdc_sense`, `sdc_read_write`, `sdc_io`, the driver thread, the trace code and `main`.
-
-## Parked: `sdc_await_state` (`0x08047bc0`)
-
-56 of 464 halfwords in `sdc_state.c`, all of them the reload registers of the two error logs and of `timeout` in `ms >
-timeout`: the original's rotation over r0, r1, r2, r7 is one step further after the assert. Same result with other
-loop forms, an inline elapsed-time helper, a separate `now`, other types for `ms` and the comparisons, and other
-orders of the error tests. `sdc_state.c` continues `sdc_card.c`: both are one object in the original and share `"%s:
-assert"`, so the rest of it (`sdc_txf_mr`, `sdcInitCrStruct`, `sdcGetState`, `sdcCheckOcr`, all identical) can only be
-linked once this one matches. Then join the two files, with `.data=0805b958`.
+In C: `bitmask.c`, `dx.c`, `module.c`, `info.c`, `sdc_hw.c`, `sdc_card.c`, the start of the identification object
+(`sdc_ident.c`, through `sdcCheckOcr`) and the PCI DMA library. Left: that object from `0x08048920` on (geometry,
+speed, identification), `sdc_sense`, `sdc_read_write`, `sdc_io`, the driver thread, the trace code and `main`. A
+second `"%s: assert"` in `.rodata` marks where the next object starts.
 
 ## Parked: `sdc_init` (`0x08046ce0`)
 
