@@ -93,3 +93,8 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   `tool_fsys_check(device, 3)`. 28 unused locals fix the slots (99 left), so the original has more pseudos before the loop;
   the address of the `anon_filedb` arguments then still gets a register, the firmware recomputes it for each store. Ruled
   out: scope, order, initialiser, literal and `volatile` forms of the arguments, eleven forms of the hex dump.
+- `tool_do_qkcp` (080627e0, `tool_copy` in `tool.h`): 3488 of 3552 bytes, 0.80 similarity; prologue, frame, all calls and
+  line numbers match. The firmware puts the final error trace in line after the `-18` result, ours after the `-25` one.
+  Needed: `env = { 0 }` and the buffers declared after the flags trace, `status` and `shared` set after the `memset`, both
+  arms of the `-25` and `-18` results assigned, `tool_has_checkpoint` inlined (same file as `tool_shmem.c`). Ruled out: eight
+  forms of the final test, eight of the shared memory creation, twelve of the trailing `*` strip.
