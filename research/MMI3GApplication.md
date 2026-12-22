@@ -3915,8 +3915,6 @@ calls of any other. Parked:
 - `08332a0c` (`readRows` in `CHBSqlConvert.cc`): two reloads. The firmware stores the `offsets` parameter and reads it back before
   `count()`, and loads the zero for `left` before the pointer store. Ruled out: parameter as pointer, `const` or alias,
   every order of the pointer, `left` and the buffer, forms of the capacity, one-pass loops, asm uses.
-- The starts of `083224ec`, `083276fc`, `08327e9c`, `083289f4`, `083291f4`, `0831ed86` and `0831eda8` are 4 bytes late
-  (2 for `0831ed86`): the first instruction sits in an extra range before the start.
 
 ## Navigation MOST devices and proxies (0x81b0000-0x81dffff)
 

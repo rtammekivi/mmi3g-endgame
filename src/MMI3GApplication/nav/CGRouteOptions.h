@@ -33,6 +33,7 @@ public:
     void setExcludeCarTrain(int isSet) __asm__("FUN_0833d368");
     void setAvoidToll(int isSet) __asm__("FUN_0833d5be");
     void setPreferVignette(int isSet) __asm__("FUN_0833dcf4");
+    virtual ERouteCriterion criterion() const __asm__("FUN_0833d4c0");
     CHBString toString() const __asm__("FUN_0833e0d8");
 
 private:
