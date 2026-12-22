@@ -2800,6 +2800,14 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `085753ac` (`CSPHNavAudiNG3Impl::responsePoiValueList`): only the second validity flag differs, the original branches on
     `status == 2` with 1 in the delay slot, ours uses `movt`. Ruled out: `&&`, `&` and `&=` in every order, `bool` and `int`
     locals, getters, helpers, flags.
+  - `08580bf4` (`CPNavDBChecker::waitForActivation`): only `mov r14,r4` and `mov.l @(48,r9),r7` swapped in the "activate next
+    packet" trace. Ruled out: value and reference accessors for the index, the set index and the count in every combination.
+  - `085802a8` (`CPNavDBChecker::errorBits`): the original spills the result and keeps `isFound` in `r13`, ours the reverse.
+    With a reference bound to the result only its return differs (loaded before the trace destructor). Ruled out: flag
+    types, scopes and tests, `?:`, `volatile`, casts, a union.
+  - `085814b4` (`CPNavDBChecker::finishFinalize`): the search for the previous packet tests `0 >= count` with its own zero and
+    ends in `mov #-1` on the index itself; ours goes through the return register. Ruled out: an inline function by value and
+    by reference, `goto`, a loop with the index tested after it.
   - `08560ca8` (`MapPresCtrl::responseShowLandmark(int objectId, float aspectRatio)`, virtual at 364): the original
     saves `r10` without using it and keeps `this` in `r11`. Ruled out: copies of each parameter, a reference.
   - `09236508` (`Ctemicphoneapi::getCallList`): right size and registers with 16 `r0` zeroes, `calls = 0` just before

@@ -34,8 +34,6 @@ public:
     };
 
     int isSet(int bit) const { return (m_bits >> bit) & 1; }
-    void set(int bit) { m_bits |= 1 << bit; }
-    void add(const CDBErrorBits &other) { m_bits |= other.m_bits; }
 
     unsigned int m_bits;
 };
@@ -63,6 +61,9 @@ private:
 
 struct CPacketSetInfo {
     CPacketSetInfo();
+
+    const int &index() const { return m_index; }
+    const int &count() const { return m_count; }
 
     CHBString m_type;
     int m_index;
@@ -120,21 +121,13 @@ struct CDBCheckProgress {
     CPacketSelection m_selection;
 };
 
-class CSisString {
+class CSisValue {
 public:
-    CSisString(const char *text);
-    ~CSisString();
+    CSisValue(const char *text);
+    CSisValue(int count, int length);
+    ~CSisValue();
 
-private:
-    int m_0[4];
-};
-
-class CSisStringArray {
-public:
-    CSisStringArray(int count, int length);
-    ~CSisStringArray();
-
-    void setAt(const CSisString &text, int index) __asm__("FUN_08f53110");
+    int setAt(const CSisValue &value, int index) __asm__("FUN_08f53110");
 
 private:
     int m_0[4];
@@ -142,7 +135,7 @@ private:
 
 class CSisRequest {
 public:
-    CSisRequest(int id, int count, const CSisStringArray &strings);
+    CSisRequest(int id, int count, const CSisValue &value);
     ~CSisRequest();
 
 private:
@@ -153,7 +146,7 @@ class CPNavDBChecker {
 public:
     enum Compatibility { eUpgrade, eDowngrade, eUnchanged, eUnknown };
 
-    void write(const CSisRequest &request) __asm__("FUN_0853c49c");
+    int write(const CSisRequest &request) __asm__("FUN_0853c49c");
     int initLvm() __asm__("FUN_0857e754");
     void onLvmTimerExpired() __asm__("FUN_0857ea74");
     void stopTimers() __asm__("FUN_0857eab4");
@@ -171,7 +164,7 @@ public:
     void activatePacket(const CPNavPacketDescriptor &packet, const CHBString &version, const CHBString &device)
         __asm__("FUN_0857f924");
     void removeLastPathElement(CHBString &path) __asm__("FUN_085800b0");
-    CDBErrorBits errorBits() __asm__("FUN_085802a8");
+    unsigned int errorBits() __asm__("FUN_085802a8");
     int isMounted(const CHBString &path, CHBString &device) __asm__("FUN_085803bc");
     void setSisStringArray(int id, const CNavStringList &strings) __asm__("FUN_08580494");
     int compatibilityCheck(const CPNavPacketDescriptor &packet, const CNavStringList &requiredVersions)
