@@ -93,8 +93,24 @@ class CBrowserWindowSettings {
 public:
     ~CBrowserWindowSettings();
 
-private:
-    int m_0[18];
+    int m_hasWidth;
+    int m_hasHeight;
+    int m_hasFitIntoPane;
+    int m_hasTableLayout;
+    int m_hasWrapMode;
+    int m_hasMediaType;
+    int m_hasBackground;
+    int m_hasImageDelete;
+    int m_hasWindowLayout;
+    int m_width;
+    int m_height;
+    int m_fitIntoPane;
+    int m_tableLayout;
+    int m_wrapMode;
+    unsigned m_mediaType;
+    int m_background;
+    int m_imageDelete;
+    int m_windowLayout;
 };
 
 class CBrowserCommandMsg : public CBrowserScrollMsg {
@@ -363,6 +379,7 @@ public:
     void setSize(int width, int height) __asm__("FUN_083ac264");
     int createPanel() __asm__("FUN_083ac144");
     void setVisible(int visible) __asm__("FUN_083ac04c");
+    void setLayout(int layout) __asm__("FUN_083ac01c");
     int search(const char *text, int size, int options) __asm__("FUN_083ac24c");
     int deleteCookies(const char *parameter, const char *value, const char *domain, const char *path)
         __asm__("FUN_083ac2dc");
@@ -395,6 +412,11 @@ struct CBrowserHandler {
     virtual ~CBrowserHandler();
     void clear(int window) __asm__("FUN_083bbaf8");
     void update(int window) __asm__("FUN_083bbb18");
+    void activate() __asm__("FUN_083bba98");
+
+    int m_4[10];
+    int m_active;
+    int m_48[3];
 };
 
 class CBrowserEventHandlers {
@@ -536,6 +558,13 @@ struct CBrowserButtonEvent {
     int m_optional;
 };
 
+struct CBrowserControlEvent {
+    unsigned m_type;
+    int m_4;
+    int m_panel;
+    int m_value;
+};
+
 class CHBEZUIObserver {
 public:
     CHBEZUIObserver(CBrowserFront *front, CBrowserQueuePtr queue, CBrowserEventHandlers &handlers,
@@ -561,6 +590,8 @@ public:
     void checkFocus(int panel, int send) __asm__("FUN_083b4100");
     void updateLayout(void *window, int panel) __asm__("FUN_083b4260");
     int openTextEditor(int window, const CBrowserTextEditEvent *event) __asm__("FUN_083b703c");
+    void handleControl(const CBrowserControlEvent *event) __asm__("FUN_083b4c44");
+    void sendError(int window, int error) __asm__("FUN_083b7434");
     void recoverMemory(unsigned flags) __asm__("FUN_083b983c");
     void handleWmlButtons(const CBrowserButtonEvent *event) __asm__("FUN_083b9bac");
     void handleFocusInfo(unsigned panel) __asm__("FUN_083ba024");

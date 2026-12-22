@@ -1,5 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN17CBrowserErrorDataC1ERK17CBrowserErrorInfo=0x083a5410 _ZN17CBrowserErrorDataD1Ev=0x083a5424 _ZN20CBrowserSerializableC2Ev=0x08f66b88 _ZN20CBrowserSerializableD2Ev=0x08f66bcc _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 */
+/* asmtree-syms: _ZN20CBrowserSerializableC2Ev=0x08f66b88 _ZN20CBrowserSerializableD2Ev=0x08f66bcc _ZN23CBrowserMemoryErrorDataC1ERK17CBrowserErrorInfo=0x083a5410 _ZN23CBrowserMemoryErrorDataD1Ev=0x083a5424 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 */
+#include "CBrowserErrorInfo.h"
 #include "CHBEZWorkerThread.h"
 
 extern const char s_file[] __asm__("s_094eeb78");
@@ -15,28 +16,6 @@ extern const CHBTraceInfo traceWarning __asm__("d_09cd9a08");
 extern const CHBTraceInfo traceObserver __asm__("d_09cd99e4");
 
 
-class CBrowserSerializable {
-public:
-    CBrowserSerializable();
-    ~CBrowserSerializable();
-};
-
-struct CBrowserErrorInfo : public CBrowserSerializable {
-    int m_window;
-    int m_error;
-    CHBString m_text;
-};
-
-class CBrowserErrorData {
-public:
-    CBrowserErrorData(const CBrowserErrorInfo &info);
-    ~CBrowserErrorData();
-
-private:
-    int m_0[2];
-};
-
-void postEvent(const CBrowserErrorData &data) __asm__("FUN_083b7414");
 int clearWindow(void *browser, void *pane) __asm__("FUN_08a42d88");
 
 static inline int isSet(const void *pointer)
@@ -90,6 +69,6 @@ void CHBEZUIObserver::recoverMemory(unsigned flags)
             CHBTrace trace(&traceObserver);
             trace.info(s_sendError, error.m_text.c_str(), error.m_error, error.m_window);
         }
-        postEvent(CBrowserErrorData(error));
+        postEvent(CBrowserMemoryErrorData(error));
     }
 }
