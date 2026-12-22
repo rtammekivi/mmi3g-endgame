@@ -31,10 +31,10 @@ int isSectionAfter(const char *start, const char *previous) __asm__("FUN_08e8228
 const char *getVersionSignature() __asm__("FUN_08e820d4");
 int isNobssInitialized() __asm__("FUN_08e8278c");
 void printAcbsLog(const char *format, ...) __asm__("FUN_08e830f0");
-void flushAcbsLog() __asm__("FUN_08e85f68");
+void invalidateNobssSwap() __asm__("FUN_08e85f68");
 int calcChecksum(int checksum, const void *data, int size) __asm__("FUN_08e83524");
 int calcSectionSeed(unsigned size) __asm__("FUN_08e822fc");
-int checkSection(int seed, void *start, unsigned size) __asm__("FUN_08e86008");
+int loadNobssSwap(int seed, void *start, unsigned size) __asm__("FUN_08e86008");
 int getMemoryLayout(char **start, unsigned *size, int *isAvailable) __asm__("FUN_08e8b3d8");
 
 void placeSection(char **position, int index, unsigned size, unsigned clearSize, int isKept) __asm__("FUN_08e820e8");
@@ -107,7 +107,7 @@ void addNameToChecksum(int *checksum, const char *name)
 void checkSections()
 {
     int seed = calcSectionSeed(g_sections[SectionChecked].m_size);
-    if (checkSection(seed, g_sections[SectionChecked].m_start, g_sections[SectionChecked].m_size) < 0)
+    if (loadNobssSwap(seed, g_sections[SectionChecked].m_start, g_sections[SectionChecked].m_size) < 0)
         memset(g_sections[SectionChecked].m_start, 0, g_sections[SectionChecked].m_size);
 }
 
@@ -171,7 +171,7 @@ void clearNobssSignature()
         memset(g_sections[SectionSignature].m_start, 255, g_sections[SectionSignature].m_size);
         strncpy(g_sections[SectionSignature].m_start, g_badSignature, g_sections[SectionSignature].m_size);
         printAcbsLog(g_clearDone);
-        flushAcbsLog();
+        invalidateNobssSwap();
     }
 }
 
