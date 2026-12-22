@@ -3394,3 +3394,9 @@ Parked:
   first; the class has to be declared in full).
 - No functions of their own (the first instructions belong to the function before, or static initialisation):
   `0853d9cc 0853ede8 08552be4 08556f24 08557178 085571dc 08557690 085577c4 08558510`.
+- AM/FM tuner devctrl and audio management, 0x835-0x838:
+  - `08360c2c` (`CGInformationActionHandler::updateStationListFM`) and `08364828` (`CGAMFMTunerStub::updateActiveStation`):
+    the code is equal, but the original keeps the addresses of the column and flag getters in callee-saved registers and
+    puts one more station value on the stack. Ruled out: `bool`/`unsigned char` parameters of the station's `set`
+    (`08360110`, a `bool` last parameter fixes only the first loop), getters by value and by reference, locals, an inline
+    `set` wrapper.

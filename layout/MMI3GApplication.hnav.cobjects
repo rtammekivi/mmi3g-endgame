@@ -907,6 +907,8 @@ split src/MMI3GApplication/tuner/CAMFMTunerPresCtrl_engineering.cc
 split src/MMI3GApplication/tuner/CGRequestActionHandler.cc
 split src/MMI3GApplication/tuner/CGEngineeringActionHandler.cc
 split src/MMI3GApplication/tuner/CGMasterActionHandler.cc
+split src/MMI3GApplication/tuner/CGExclusiveActionHandler.cc
+split src/MMI3GApplication/tuner/CSeekThresholdFunction.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlConv.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlTriple.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlPair.cc

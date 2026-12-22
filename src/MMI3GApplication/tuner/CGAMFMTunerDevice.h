@@ -3,6 +3,8 @@
 
 #pragma interface
 
+class CAMFMTunerFblock;
+
 class CAudioManagementProxy {
 public:
     void registerSource(const int &source, unsigned char fblock, unsigned char instance, int channels)
@@ -11,6 +13,7 @@ public:
     {
         registerSource(source, fblock, instance, 1);
     }
+    void makeAudible(const int &source, const int &sink) __asm__("FUN_08390b34");
 };
 
 struct STuneStation {
@@ -46,7 +49,11 @@ public:
 
     void setStation(const STuneStation &station) { m_station = station; }
 
-    char m_0[156];
+    const int &waveband() const { return m_waveband; }
+
+    char m_0[136];
+    int m_waveband;
+    char m_140[16];
     STuneStation m_station;
 };
 
@@ -64,6 +71,8 @@ public:
     int autostoreKHz() const { return m_autostoreKHz; }
     int autostoreList() const { return m_autostoreList; }
     int availableStations() const { return m_availableStations; }
+    unsigned frequencyDivisor() const { return m_frequencyDivisor; }
+    int keepWaveband() const { return m_keepWaveband; }
     int band() const { return m_band; }
     int serviceFollowing() const { return m_serviceFollowing; }
     int isHD() const { return m_hd; }
@@ -102,6 +111,11 @@ public:
 class CGTunerConfiguration {
 public:
     int isActive() const { return m_active; }
+    int sourceFM() const { return m_sourceFM; }
+    int sourceSW() const { return m_sourceSW; }
+    int sourceMW() const { return m_sourceMW; }
+    int sourceLW() const { return m_sourceLW; }
+    int sourceWB() const { return m_sourceWB; }
     int isInactive() const { return m_features.m_inactive; }
     int stationListType() const { return m_stationListType; }
     int hasPTY31() const { return m_pty31; }
@@ -137,21 +151,26 @@ public:
     int isStationOf(const int &band, const int &frequency) __asm__("FUN_083466fc");
     void resetSessions() __asm__("FUN_08347c24");
     void removeSession(const unsigned short &function) __asm__("FUN_08349d0c");
+    int wavebandOf(const int &frequency) __asm__("FUN_08346cd0");
     int isAudioIdle() __asm__("FUN_08348d60");
     const int &lastFrequencyFM() const { return m_frequencyFM; }
     const int &lastFrequencySW() const { return m_frequencySW; }
     const int &lastFrequencyMW() const { return m_frequencyMW; }
     const int &lastFrequencyLW() const { return m_frequencyLW; }
     const CGTunerConfiguration &configuration() const { return m_configuration; }
+    CAudioManagementProxy *audio() const { return m_audio; }
     CGExclusiveFSM &exclusive() { return m_exclusive; }
     int waveband() const { return m_waveband; }
+    void setWaveband(int waveband) { m_waveband = waveband; }
     const STuneStation &lastStation() const { return m_lastStation; }
 
     char m_0[68];
     CGTunerConfiguration m_configuration;
     char m_340[144];
     CGMasterFSM m_master;
-    char m_484[1135];
+    char m_485[1099];
+    CAMFMTunerFblock *m_fblock;
+    char m_1588[32];
     CAudioManagementProxy *m_audio;
     char m_1624[152];
     int m_1776;

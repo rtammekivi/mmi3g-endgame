@@ -25,12 +25,27 @@ public:
 
 class CFblockParameter {
 public:
+    int number() const __asm__("FUN_0809d514");
+    int word() const __asm__("FUN_0809d2a8");
+    const CHBString &name() const __asm__("FUN_08c57118");
     int value() const __asm__("FUN_0809d03c");
     int flag() const __asm__("FUN_0809e6ec");
     int bit(int index) const __asm__("FUN_08c58078");
     const CHBString &text() const __asm__("FUN_0809baa4");
 
     int m_0[4];
+};
+
+class CFblockColumn {
+    int m_0[4];
+};
+
+class CFblockChangeFlags {
+public:
+    int isSet(int index) const __asm__("FUN_0809b520");
+    void set(int index) __asm__("FUN_0809b566");
+
+    int m_0[12];
 };
 
 class CFblockFunction {
@@ -42,7 +57,8 @@ public:
     int removeNotification() __asm__("FUN_08c5d4d0");
     int send() __asm__("FUN_08c6d43a");
 
-    char m_4[420];
+    char m_4[372];
+    CFblockChangeFlags m_changes;
 };
 
 class CAntennaFunction : public CFblockFunction {
@@ -111,6 +127,14 @@ public:
     int selectAmMultipath(int tuner) __asm__("FUN_084eb444");
     int selectAmNoise(int tuner) __asm__("FUN_084eb4c0");
     int selectAmOffset(int tuner) __asm__("FUN_084eb53c");
+
+private:
+    int setByte(const CFblockColumn &column, int index, unsigned char value) __asm__("FUN_08c62604");
+
+    unsigned char m_count;
+    unsigned char m_width;
+    int m_1ac[3];
+    CFblockColumn m_fmFieldStrength;
 };
 
 class CHDModeFunction : public CFblockFunction {
@@ -146,17 +170,21 @@ public:
     CFblockParameter m_text;
 };
 
-class CFblockColumn {
-    int m_0[4];
-};
-
-class CTestDataListFunction : public CFblockFunction {
+class CFblockListFunction : public CFblockFunction {
 public:
     unsigned getId(const CFblockColumn &column, int index) const __asm__("FUN_08c6248c");
     int getByte(const CFblockColumn &column, int index) const __asm__("FUN_08c625b0");
     int getShort(const CFblockColumn &column, int index) const __asm__("FUN_08c624e0");
     const CHBString &getString(const CFblockColumn &column, int index) const __asm__("FUN_08c62308");
     int getInt(const CFblockColumn &column, int index) const __asm__("FUN_08c626d8");
+    int getMode(const CFblockColumn &column, int index, int item) const __asm__("FUN_08c62680");
+
+    unsigned char m_count;
+    int m_1ac[3];
+};
+
+class CTestDataListFunction : public CFblockListFunction {
+public:
     unsigned frequency(int index) const { return getId(m_frequency, index); }
     unsigned char fieldStrength(int index) const { return getByte(m_fieldStrength, index); }
     unsigned short pi(int index) const { return getShort(m_pi, index); }
@@ -165,8 +193,6 @@ public:
     int offset(int index) const { return getInt(m_offset, index); }
     unsigned char state(int index) const { return getByte(m_state, index); }
 
-    unsigned char m_count;
-    int m_1ac[3];
     CFblockColumn m_frequency;
     CFblockColumn m_fieldStrength;
     CFblockColumn m_pi;
@@ -209,15 +235,137 @@ public:
     int sendRequest(int opType) __asm__("FUN_08c5b6ac");
 };
 
-class CStationListFunction : public CFblockFunction {
+class CAutostoreListFunction : public CFblockListFunction {
 public:
-    unsigned char m_count;
+    unsigned char count() const { return m_count; }
+    unsigned frequency(int index) const { return getId(m_frequency, index); }
+    unsigned short pi(int index) const { return getShort(m_pi, index); }
+    const CHBString &name(int index) const { return getString(m_name, index); }
+    unsigned char quality(int index) const { return getByte(m_quality, index); }
+
+    CFblockColumn m_1b8;
+    CFblockColumn m_name;
+    CFblockColumn m_quality;
+    CFblockColumn m_frequency;
+    CFblockColumn m_pi;
+};
+
+class CAutostoreListKHzFunction : public CFblockListFunction {
+public:
+    unsigned char count() const { return m_count; }
+    unsigned frequency(int index) const { return getId(m_frequency, index); }
+    unsigned short pi(int index) const { return getShort(m_pi, index); }
+    const CHBString &name(int index) const { return getString(m_name, index); }
+    unsigned char quality(int index) const { return getByte(m_quality, index); }
+
+    CFblockColumn m_1b8;
+    CFblockColumn m_name;
+    CFblockColumn m_quality;
+    CFblockColumn m_frequency;
+    CFblockColumn m_1f8;
+    CFblockColumn m_pi;
+};
+
+class CStationListFunction : public CFblockListFunction {
+public:
+    unsigned char count() const { return m_count; }
+    unsigned frequency(int index) const { return getId(m_frequency, index); }
+    unsigned short pi(int index) const { return getShort(m_pi, index); }
+    const CHBString &name(int index) const { return getString(m_name, index); }
+    unsigned char quality(int index) const { return getByte(m_quality, index); }
+    unsigned char programType(int index) const { return getByte(m_programType, index); }
+    int flag(int index, int item) const { return getMode(m_flags, index, item); }
+    int hd(int index) const { return getByte(m_hd, index); }
+
+    CFblockColumn m_1b8;
+    CFblockColumn m_name;
+    CFblockColumn m_quality;
+    CFblockColumn m_frequency;
+    CFblockColumn m_programType;
+    CFblockColumn m_pi;
+    CFblockColumn m_flags;
+    CFblockColumn m_hd;
+};
+
+class CStationListDualTunerFunction : public CFblockListFunction {
+public:
+    unsigned char count() const { return m_count; }
+    unsigned frequency(int index) const { return getId(m_frequency, index); }
+    unsigned short pi(int index) const { return getShort(m_pi, index); }
+    const CHBString &name(int index) const { return getString(m_name, index); }
+    unsigned char quality(int index) const { return getByte(m_quality, index); }
+    unsigned char programType(int index) const { return getByte(m_programType, index); }
+    int hd(int index) const { return getByte(m_hd, index); }
+
+    CFblockColumn m_1b8;
+    CFblockColumn m_name;
+    CFblockColumn m_quality;
+    CFblockColumn m_frequency;
+    CFblockColumn m_programType;
+    CFblockColumn m_pi;
+    CFblockColumn m_hd;
 };
 
 class CStationInfoFunction : public CFblockFunction {
+public:
+    int frequency() const { return m_frequency.number(); }
+    unsigned short pi() const { return m_pi.word(); }
+    const CHBString &name() const { return m_name.name(); }
+    unsigned char quality() const { return m_quality.value(); }
+    int flag(int index) const { return m_flags.bit(index); }
+    unsigned char program() const { return m_program.value(); }
+    unsigned char programType() const { return m_programType.value(); }
+
+    int m_1a8;
+    CFblockParameter m_name;
+    int m_1bc[8];
+    CFblockParameter m_quality;
+    int m_1ec[2];
+    CFblockParameter m_frequency;
+    int m_204[2];
+    CFblockParameter m_programType;
+    int m_21c[2];
+    CFblockParameter m_pi;
+    int m_234[2];
+    CFblockParameter m_flags;
+    int m_24c[5];
+    CFblockParameter m_program;
 };
 
 class CAvailableStationsFunction : public CFblockFunction {
+public:
+    int setProgramType0(int on) __asm__("FUN_083612e0");
+    int setProgramType1(int on) __asm__("FUN_0836132c");
+    int setProgramType2(int on) __asm__("FUN_08361378");
+    int setProgramType3(int on) __asm__("FUN_083613c4");
+    int setProgramType4(int on) __asm__("FUN_08361410");
+    int setProgramType5(int on) __asm__("FUN_0836145c");
+    int setProgramType6(int on) __asm__("FUN_083614a8");
+    int setProgramType7(int on) __asm__("FUN_083614f4");
+    int setProgramType8(int on) __asm__("FUN_08361540");
+    int setProgramType9(int on) __asm__("FUN_0836158c");
+    int setProgramType10(int on) __asm__("FUN_083615d8");
+    int setProgramType11(int on) __asm__("FUN_08361624");
+    int setProgramType12(int on) __asm__("FUN_08361670");
+    int setProgramType13(int on) __asm__("FUN_083616bc");
+    int setProgramType14(int on) __asm__("FUN_08361708");
+    int setProgramType15(int on) __asm__("FUN_08361754");
+    int setProgramType16(int on) __asm__("FUN_083617a0");
+    int setProgramType17(int on) __asm__("FUN_083617ec");
+    int setProgramType18(int on) __asm__("FUN_08361838");
+    int setProgramType19(int on) __asm__("FUN_08361884");
+    int setProgramType20(int on) __asm__("FUN_083618d0");
+    int setProgramType21(int on) __asm__("FUN_0836191c");
+    int setProgramType22(int on) __asm__("FUN_08361968");
+    int setProgramType23(int on) __asm__("FUN_083619b4");
+    int setProgramType24(int on) __asm__("FUN_08361a00");
+    int setProgramType25(int on) __asm__("FUN_08361a4c");
+    int setProgramType26(int on) __asm__("FUN_08361a98");
+    int setProgramType27(int on) __asm__("FUN_08361ae4");
+    int setProgramType28(int on) __asm__("FUN_08361b30");
+    int setProgramType29(int on) __asm__("FUN_08361b7c");
+    int setProgramType30(int on) __asm__("FUN_08361bc8");
+    int setProgramType31(int on) __asm__("FUN_08361c14");
 };
 
 class CAMFMTunerFblock {
@@ -238,12 +386,12 @@ public:
     CFblockFunction *trafficAnnouncement() __asm__("FUN_084ec31c");
     CFblockFunction *function14() __asm__("FUN_084ec330");
     CFblockFunction *function15() __asm__("FUN_084ec344");
-    CStationListFunction *autostoreListKHz() __asm__("FUN_084ec358");
+    CAutostoreListKHzFunction *autostoreListKHz() __asm__("FUN_084ec358");
     CFblockFunction *function17() __asm__("FUN_084ec36c");
     CFblockFunction *function18() __asm__("FUN_084ec380");
     CFblockFunction *function19() __asm__("FUN_084ec394");
     CFblockFunction *function20() __asm__("FUN_084ec3a8");
-    CStationListFunction *autostoreList() __asm__("FUN_084ec3bc");
+    CAutostoreListFunction *autostoreList() __asm__("FUN_084ec3bc");
     CFblockFunction *function22() __asm__("FUN_084ec3d0");
     CStationListFunction *stationList() __asm__("FUN_084ec3e4");
     CFblockFunction *function24() __asm__("FUN_084ec3f8");
@@ -268,7 +416,7 @@ public:
     CFblockFunction *function43() __asm__("FUN_084ec574");
     CFblockFunction *function44() __asm__("FUN_084ec588");
     CTestDataListFunction *testDataList() __asm__("FUN_084ec59c");
-    CStationListFunction *stationListDualTuner() __asm__("FUN_084ec5b0");
+    CStationListDualTunerFunction *stationListDualTuner() __asm__("FUN_084ec5b0");
     CFblockFunction *function47() __asm__("FUN_084ec5c4");
     CFblockFunction *function48() __asm__("FUN_084ec5d8");
     CFblockFunction *function49() __asm__("FUN_084ec5ec");
