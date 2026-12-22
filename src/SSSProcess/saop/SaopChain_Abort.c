@@ -14,7 +14,7 @@ int SaopChain_Abort(struct SaopChain *chain)
     else if (chain->devices == 0 || chain->cc == 0 || chain->paco == 0)
         ret = 7;
     else {
-        chain->f28 = 0;
+        chain->started = 0;
         for (i = 0; i < chain->deviceCnt; i++) {
             if (SaopDevice_Abort(chain->devices[i]) != 0)
                 ret = 7;

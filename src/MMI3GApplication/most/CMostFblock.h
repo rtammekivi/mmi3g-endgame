@@ -15,6 +15,7 @@ public:
 
 class CMostFblock {
 public:
+    CMostFblock(unsigned char instance);
     virtual ~CMostFblock();
 
 protected:
