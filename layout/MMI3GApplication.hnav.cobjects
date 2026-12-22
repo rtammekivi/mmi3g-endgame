@@ -7512,6 +7512,7 @@ split src/MMI3GApplication/nav/CNavigationAppConfig.cc
 split src/MMI3GApplication/nav/CGNavAppRouteList_remove.cc
 split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_spellerResult.cc
 split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_valueList.cc
+split src/MMI3GApplication/nav/CGNavAppRISM_startGuidance.cc
 split src/MMI3GApplication/xac/CXacDataBlock.cc
 split src/MMI3GApplication/xac/CXacDataBlockLoader.cc
 split src/MMI3GApplication/xac/CXacDataBlockLoader_loading.cc
