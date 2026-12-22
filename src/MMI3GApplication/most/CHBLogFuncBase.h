@@ -74,7 +74,6 @@ public:
     int count() __asm__("FUN_0809e080");
     void reserve(int count) __asm__("FUN_0809e120");
     CHBParameter *at(int index) __asm__("FUN_0809e138");
-    void reserve(int count) __asm__("FUN_0809e120");
     void append(CHBParameter *parameter) __asm__("FUN_0809e178");
 
     int m_0;
