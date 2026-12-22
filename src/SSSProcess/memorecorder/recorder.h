@@ -150,7 +150,7 @@ int AmxSvcComp_SetMatrixNodeByName(void *matrix, const char *input, const char *
 int seg_GrobFein(struct sSeg *seg, void *result, void *audio) __asm__("FUN_080b2e38");
 int seg_DeInit(struct sSeg **seg) __asm__("FUN_080b24dc");
 void **seg_RingNext(void **pos, struct sSeg *seg, int count) __asm__("FUN_080b2478");
-void seg_ItemEvaluate(struct sSegItem *item) __asm__("FUN_080b2a00");
+void seg_ItemEvaluate(struct sSegItem *item, struct sSeg *seg) __asm__("FUN_080b2a00");
 int StarRec_Pdb_GetPartOfPDBlock(void *block, int type, void *part, unsigned short *size) __asm__("FUN_080a4d40");
 int StarRec_EncoderMgr_SetParam(void *mgr, int id, const char *name, const char *value) __asm__("FUN_0809eea4");
 int StarRec_EncoderMgr_Prepare(void *mgr, int id, void *file, int (*read)(), void *arg) __asm__("FUN_0809ed4c");
