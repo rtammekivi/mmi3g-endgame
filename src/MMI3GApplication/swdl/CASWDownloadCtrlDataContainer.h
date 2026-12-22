@@ -74,7 +74,7 @@ public:
     virtual void v4();
     virtual const CSWString &train();
     virtual void v6();
-    virtual void v7();
+    virtual const CSWString &variant();
     virtual void v8();
     virtual const CSWString &mainUnit();
     virtual void v10();
@@ -283,10 +283,17 @@ public:
     void processMetaInfo() __asm__("FUN_08682908");
     virtual void onDataRead(int handle, int bytes, int request) __asm__("FUN_08682b7c");
     CSWModuleList *dataBase() __asm__("FUN_08676c88");
+    int iocHwVersion() __asm__("FUN_0867ca70");
+    int iocSwVersion() __asm__("FUN_0867caec");
+    void setIocName(const CSWString &name) __asm__("FUN_086761e8");
+    unsigned displays() __asm__("FUN_0867cbe8");
+    unsigned displayVersion(int display) __asm__("FUN_0867cd0c");
+    CSWString displayName(int display) __asm__("FUN_0867cd88");
+    int isWideDisplay(int display) __asm__("FUN_0867ce94");
     void setGpsPresent(bool present) __asm__("FUN_0867c230");
     void updateGpsState() __asm__("FUN_0867c1b4");
     bool isMediaPresent() __asm__("FUN_0867c7d0");
-    bool isNetworkPresent() __asm__("FUN_0867c80c");
+    int isNetworkPresent() __asm__("FUN_0867c80c");
     CSWString mediaName() __asm__("FUN_08676234");
     CSWString networkName() __asm__("FUN_086762cc");
     void clearTransports() __asm__("FUN_08680704");

@@ -3007,3 +3007,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - `086b2a78` (`CASWDLClient::openSystemFile`): fw spills the `partial` argument to the stack and recomputes the address
   of the module name at each use; ours keeps both in registers. Ruled out: named locals against temporaries, references,
   the flag sweep.
+- `086b1158` (`CSwdlDvd` constructor): after the inlined `new CSwdlDvdClient` fw recomputes the drive control base
+  (`this + 128`) but keeps the timer address; ours keeps both, one more saved register and two instructions fewer.
+  `-fno-cse-skip-blocks` recomputes both. Ruled out: inline helpers, locals, member order, the flag sweep.

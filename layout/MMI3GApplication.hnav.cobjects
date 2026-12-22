@@ -2212,6 +2212,12 @@ split src/MMI3GApplication/swdl/CASWDLImageManager.cc
 split src/MMI3GApplication/swdl/CASWDLClient.cc
 split src/MMI3GApplication/swdl/CSwdlGps.cc
 split src/MMI3GApplication/swdl/CSwdlGpsClient.cc
+split src/MMI3GApplication/swdl/CSwdlDvd.cc
+split src/MMI3GApplication/swdl/CSwdlDvdClient.cc
+split src/MMI3GApplication/swdl/CSWDLInic.cc
+split src/MMI3GApplication/swdl/CSWDLMainU.cc
+split src/MMI3GApplication/swdl/CSWDLIoc.cc
+split src/MMI3GApplication/swdl/CSWDLDisplay.cc
 split src/MMI3GApplication/fam6/fam6_f13.cc
 split src/MMI3GApplication/fam6/fam6_f16.cc
 split src/MMI3GApplication/fam6/fam6_f17.cc

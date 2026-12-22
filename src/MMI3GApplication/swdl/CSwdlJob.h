@@ -45,6 +45,7 @@ public:
     virtual ~CSwdlJobFinishedClient();
     virtual void onJobFinished(const CSwdlJobEvent *event) = 0;
     void registerJobFinished() __asm__("FUN_086a9fd4");
+    void unregisterJobFinished() __asm__("FUN_086afd44");
 };
 
 class CSwdlJobProgressClient : public CHBEventClient {
