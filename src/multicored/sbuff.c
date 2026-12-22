@@ -200,3 +200,26 @@ int sbuff_list_count(sbuff_list_t *list)
     pthread_mutex_unlock(&list->mutex);
     return n;
 }
+
+int sbuff_list_channel_size(sbuff_list_t *list, buffer_t *buffer, int *blocks)
+{
+    int size = 0;
+    buffer_t *p = buffer;
+    int n = 0;
+
+    if (list == NULL || buffer == NULL)
+        return -1;
+    pthread_mutex_lock(&list->mutex);
+    *blocks = 0;
+    do {
+        size += p->used - p->f10;
+        p = p->link;
+        (*blocks)++;
+        if (p == NULL) {
+            mc_print(0, "\nsbuff_list_channel_size: FAILED pcurr shouldn't be NULL!\n\n");
+            break;
+        }
+    } while (buffer != p);
+    pthread_mutex_unlock(&list->mutex);
+    return size;
+}
