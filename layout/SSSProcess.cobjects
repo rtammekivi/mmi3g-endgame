@@ -954,7 +954,12 @@
 080efc84 src/SSSProcess/recogresult/RecogResult_SendEnergy.c
 080efd14 src/SSSProcess/recogresult/RecogResult_SendSignalInfo.c
 080f2370 src/SSSProcess/SSDsr_2142.c
+080f23b4 src/SSSProcess/recogfile/RecogFile_OpenPart.c
+080f2484 src/SSSProcess/recogfile/RecogFile_Close.c
+080f2544 src/SSSProcess/recogfile/RecogFile_OpenRead.c
+080f266c src/SSSProcess/recogfile/RecogFile_OpenWrite.c
 080f2750 src/SSSProcess/SSDsr_2147.c
+080f2790 src/SSSProcess/recogfile/RecogFile_Read.c
 080f28c8 src/SSSProcess/AudioMatrix_HasInput.c
 080f2914 src/SSSProcess/sAmx_SetModeSwitchCb.c
 080f29d4 src/SSSProcess/sAmx_CallModeSwitchCbs.c
