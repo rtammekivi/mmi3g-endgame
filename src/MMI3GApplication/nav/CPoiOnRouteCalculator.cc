@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fcheck-new */
-/* asmtree-syms: _Znwj=0x0807e738 _ZN10CRouteTextC1Ev=0x08227294 _ZN13CHRISegmentIdC1Ev=0x08213d3c _ZN13CHRISegmentIdC1EPK7CHRIWay=0x08213fd4 _ZN10CPoiSearchC1Ev=0x0822c504 _ZN14CRouteIteratorC1EPK7CHRIWayi=0x0822ab78 _ZN14CRouteIteratorD1Ev=0x0822a778 */
+/* asmtree-syms: _Znwj=0x0807e738 _ZN13CPoiRouteListC1ERK13CHRISegmentId=0x0822c2d8 _ZN21CPoiOnRouteCalculatorC1Ev=0x0821c98c _ZN21CPoiOnRouteCalculatorD1Ev=0x0821c08c _ZN10CRouteTextC1Ev=0x08227294 _ZN13CHRISegmentIdC1Ev=0x08213d3c _ZN13CHRISegmentIdC1EPK7CHRIWay=0x08213fd4 _ZN10CPoiSearchC1Ev=0x0822c504 _ZN14CRouteIteratorC1EPK7CHRIWayi=0x0822ab78 _ZN14CRouteIteratorD1Ev=0x0822a778 */
 #include "CPoiOnRouteCalculator.h"
 #include "navTrace.h"
 
@@ -19,20 +19,27 @@ struct SLinkOffset {
 };
 
 int isSelected(const void *selection, int attribute) __asm__("FUN_08202600");
-int linkOffset(const CRouteLink *link, SLinkOffset *offset) __asm__("FUN_08223fb8");
-int roadOf(const int *segment) __asm__("FUN_08214716");
-int vectorCount(const CHRIWay *way) __asm__("FUN_08229394");
-int readTripOfWay(const CHRIWay *way, STripInfo *trip) __asm__("FUN_0822896c");
-int kindOfWay(const CHRIWay *way) __asm__("FUN_08219e62");
+int linkOffset(int link, SLinkOffset *offset) __asm__("FUN_08223fb8");
 
 static inline int isSet(int options, int option) { return (options & option) != 0; }
 
-CRouteList *CPoiOnRouteCalculator::current()
+CPoiOnRouteCalculator::CPoiOnRouteCalculator()
+{
+    m_current = 0;
+    current()->clear();
+    previous()->clear();
+}
+
+CPoiOnRouteCalculator::~CPoiOnRouteCalculator()
+{
+}
+
+CPoiRouteList *CPoiOnRouteCalculator::current()
 {
     return &m_lists[m_current];
 }
 
-void CPoiOnRouteCalculator::reset(const SPoiRequest *request)
+void CPoiOnRouteCalculator::reset(const SRouteRequest *request)
 {
     m_options = 0;
     current()->clear();
@@ -46,9 +53,9 @@ void CPoiOnRouteCalculator::reset(const SPoiRequest *request)
     m_message.init(request->m_selection, 0);
 }
 
-void CPoiOnRouteCalculator::updateSegment(CRouteIterator *iterator, CRouteList *list)
+void CPoiOnRouteCalculator::updateSegment(CRouteIterator *iterator, CRouteSegmentList *list)
 {
-    const CRouteLink *link = iterator->link();
+    int link = iterator->link();
     int index = iterator->index();
     SLinkOffset offset;
     int linkDistance = 0;
@@ -64,12 +71,12 @@ void CPoiOnRouteCalculator::updateSegment(CRouteIterator *iterator, CRouteList *
     }
     int time = iterator->time(63) + linkTime;
     CRouteText text;
-    list->addLink(17, link, index, distance, time, &text, roadOf(iterator->segment()));
+    list->addLink(17, link, index, distance, time, text, roadOf(iterator->segment()));
     list->addPosition(link, index, distance, time);
 }
 
 void CPoiOnRouteCalculator::send(CRouteListener *listener, const STripInfo *trip, const CHRIWay *way,
-                                 const CRouteList *list)
+                                 const CRouteSegmentList *list)
 {
     m_message.fill(list);
     switch (listener->send(m_message.data())) {
@@ -87,7 +94,7 @@ void CPoiOnRouteCalculator::sendPrevious(CRouteListener *listener, const STripIn
     if (previous()->hasEntries()) {
         previous()->setLast(1);
         previous()->setContinued(1);
-        const CRouteList *list = previous();
+        const CRouteSegmentList *list = previous();
         send(listener, trip, way, list);
     }
 }
@@ -100,7 +107,7 @@ void CPoiOnRouteCalculator::setEnd(int end, const CHRIWay *way)
         m_lastIndex = vectorCount(way) - 1;
 }
 
-void CPoiOnRouteCalculator::prepare(const SPoiRequest *request, CRouteListener *listener, STripInfo *trip)
+void CPoiOnRouteCalculator::prepare(const SRouteRequest *request, CRouteListener *listener, STripInfo *trip)
 {
     if (!m_search)
         m_search = new CPoiSearch;
@@ -122,7 +129,7 @@ void CPoiOnRouteCalculator::prepare(const SPoiRequest *request, CRouteListener *
     m_resultsSent = 0;
 }
 
-int CPoiOnRouteCalculator::calculatePoiOnRoute(const SPoiRequest *request, CRouteListener *listener)
+int CPoiOnRouteCalculator::calculatePoiOnRoute(const SRouteRequest *request, CRouteListener *listener)
 {
     const CHRIWay *way = request->m_way;
     CRouteIterator iterator(way, 0);
@@ -132,10 +139,10 @@ int CPoiOnRouteCalculator::calculatePoiOnRoute(const SPoiRequest *request, CRout
     iterator.seek(m_index);
     int isDetailed = isSet(m_options, ePositions);
     while (isRunning()) {
-        const CRouteLink *link = iterator.link();
+        int link = iterator.link();
         m_index = iterator.index();
         if (iterator.isValid() && link) {
-            CRouteList *list = current();
+            CPoiRouteList *list = current();
             int result = m_search->seek(&searchIterator, m_index);
             if (result > 0)
                 result = m_search->find(m_index, list->points(), isDetailed);
