@@ -62,10 +62,17 @@ struct CMapTypeScalesList {
     void clear() __asm__("FUN_08120f00");
 };
 
+struct CNavGeoPosition;
+
 class CNavLocation {
 public:
     CNavLocation();
     ~CNavLocation();
+
+    CHBString toString() const __asm__("FUN_083431e0");
+    int contains(int criterion) const __asm__("FUN_0834351c");
+    int position(int criterion, CNavGeoPosition &position) const __asm__("FUN_0834393c");
+    int text(int criterion, CHBString &text) const __asm__("FUN_08343a40");
 
 private:
     char m_data[32];

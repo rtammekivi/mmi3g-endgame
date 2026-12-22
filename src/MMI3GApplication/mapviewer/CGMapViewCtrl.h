@@ -10,6 +10,8 @@ struct CHBEventBase {
     unsigned m_id;
 };
 
+class CHBString;
+
 struct CGMapPoint {
     int m_x;
     int m_y;
@@ -24,6 +26,7 @@ struct CGMapPoint {
     }
     int x() const { return m_x; }
     int y() const { return m_y; }
+    CHBString toString() const __asm__("FUN_0810f59c");
 };
 
 struct CGMapArea {

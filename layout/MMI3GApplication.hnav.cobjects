@@ -6197,6 +6197,9 @@ split src/MMI3GApplication/mapviewer/CGMapViewConfiguration_dtor.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_commands.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_requests.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_events.cc
+split src/MMI3GApplication/mapviewer/CGMapViewerApp_queued.cc
+split src/MMI3GApplication/mapviewer/CGMapViewerApp_locations.cc
+split src/MMI3GApplication/mapviewer/CGMapViewerApp_views.cc
 split src/MMI3GApplication/mapviewer/CGMapCommandQueue.cc
 split src/MMI3GApplication/mapviewer/CGMapCommandQueue_timer.cc
 split src/MMI3GApplication/mapviewer/CGManoeuverZoomCtrl.cc

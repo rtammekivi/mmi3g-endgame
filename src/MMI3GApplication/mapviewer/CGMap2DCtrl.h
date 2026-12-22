@@ -27,6 +27,7 @@ struct CGMapGeoPosition {
     CGMapGeoPosition();
     CGMapGeoPosition(const CGMapGeoPosition &other);
     CGMapGeoPosition(const CNavPosition &position);
+    CGMapGeoPosition &assign(const CGMapGeoPosition &other) __asm__("FUN_08d66640");
     void set(const int &longitude, const int &latitude)
     {
         m_longitude = longitude;
