@@ -8298,3 +8298,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A result that sits in a call-saved register in the original and in a stack slot in ours may just live too long:
   `mov #0,rN` in the prologue does not show where `int result = 0;` stood, sched2 hoists it. Declared right before the
   `if` that sets it, the shorter life raises its allocation priority over the parameters.
+- The same holds for a parameter that swaps call-saved registers with `this`: when the function returns the
+  parameter on one path, a separate `int result;` assigned on both paths and used right away (`result = size;
+  m_usedSize += result;`) ends the parameter's life early (CPersistencyFileCache::insert).
+- A flag cleared in a `break` path swaps registers with `this` depending on which side of that path's call the
+  `isStarted = 0;` stands: after the trace call its zero is set later and the flag is allocated first.

@@ -2769,7 +2769,10 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `mov.l @(0,r8),r1`. A plain member access reorders the arguments. Ruled out: reference and value accessors, a nested struct.
   - `085802a8` (`CPNavDBChecker::errorBits`): the original spills the result and keeps `isFound` in `r13`, ours the reverse.
     With a reference bound to the result only its return differs (loaded before the trace destructor). Ruled out: flag
-    types, scopes and tests, `?:`, `volatile`, casts, a union.
+    types, scopes and tests, `?:`, `volatile`, casts, a union. Retry: with
+    the reference the two differences are the packet's bits copied through `r1` (original `r0`) and the result loaded
+    to `r8` before the destructor; the original reads its slot after it, so the slot is not address-taken there (the
+    load is a reload of an equivalent memory). Declaration order of `bits`/`isFound` and a late `bits = 32` are worse.
   - `085814b4` (`CPNavDBChecker::finishFinalize`): the search for the previous packet tests `0 >= count` with its own zero and
     ends in `mov #-1` on the index itself; ours goes through the return register. Ruled out: an inline function by value and
     by reference, `goto`, a loop with the index tested after it.
@@ -3321,8 +3324,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   first scheduling block ends right after the `shll2` of the index and `mov r15,r14` reaches the `bt.s` slot from there.
   In ours the whole head is one block up to the branch, so the pushes rank last (issued at cycles 5 and 7). No source
   shape with a block boundary after the index was found; the operand order of the first `^` does not matter.
-- `086ca308` (`CASWDLStartAppList::checkAllDevicesStarted`): 96/96; `r12` and `r13` swapped between the result and
-  `this`. Ruled out: declaration order, `bool`, `const`, an `else` after the `break`.
 - `086cbbf8` (`CASWDLDeviceDescriptionMost::update` with a previous description): 632/627, same block order. Ours
   addresses spilled locals as `r14 + 380` plus an offset where the firmware indexes each with `r0`. Shared `i`/`j`,
   inline setters, `isSame(a, b)` returning `b == a` and an int `state() == 0 || state() == 4` argument each removed
