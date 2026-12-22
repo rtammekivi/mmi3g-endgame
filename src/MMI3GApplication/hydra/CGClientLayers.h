@@ -41,7 +41,13 @@ struct CGSceneryBounds {
 };
 
 struct CGClientRouteKey {
-    CGClientRouteKey() : m_0(0), m_4(0), m_8(0), m_c(0) {}
+    CGClientRouteKey() : m_index(0xee)
+    {
+        m_0 = 0;
+        m_4 = 0;
+        m_8 = 0;
+        m_c = 0;
+    }
     void set(unsigned a, unsigned b, unsigned c, unsigned d)
     {
         m_0 = a;
@@ -54,6 +60,7 @@ struct CGClientRouteKey {
     unsigned m_4;
     unsigned m_8;
     unsigned m_c;
+    unsigned char m_index;
 };
 
 struct SGLayer {
@@ -125,7 +132,6 @@ public:
 
     int m_routeType;
     CGClientRouteKey m_routeKey;
-    unsigned char m_routeIndex;
     int m_128;
     long long m_stamp;
 };
