@@ -36,11 +36,15 @@ public:
     virtual void v15();
     virtual int notify();
     void reset() __asm__("FUN_08741d84");
-    void setPending(const int &pending) { m_84 = pending; }
     int process() __asm__("FUN_08099b1a");
 
-    char m_4[80];
-    int m_84;
+    struct State {
+        void clear() { m_20 = 0; }
+        char m_0[20];
+        int m_20;
+    };
+    char m_4[60];
+    State m_64;
 };
 
 struct CRemoteAccessProperties {
@@ -70,10 +74,10 @@ void CRemoteAccessDevImpl::processVersion(const CMostMessage &message)
         trace.info(versionAutoStatus);
         property->cancel();
         property->reset();
-        property->setPending(0);
+        property->m_64.clear();
         property->notify();
+        property->process();
     }
-    property->process();
 }
 
 void CRemoteAccessDevImpl::processGetVersion(const CMostMessage &message)
@@ -86,8 +90,8 @@ void CRemoteAccessDevImpl::processGetVersion(const CMostMessage &message)
         trace.info(getVersionAutoStatus);
         property->cancel();
         property->reset();
-        property->setPending(0);
+        property->m_64.clear();
         property->notify();
+        property->process();
     }
-    property->process();
 }
