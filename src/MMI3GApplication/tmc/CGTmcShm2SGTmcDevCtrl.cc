@@ -5,11 +5,11 @@
 enum { TRACE_LINES = 8, TRACE_DEBUG = 64, ATTRIBUTE_VALID = 2, UPDATE_INTERVAL = 1000, MINIMUM_DISTANCE = 1000 };
 
 enum {
-    FLAG_URGENT = 128,
-    FLAG_LOCAL = 64,
-    FLAG_FORECAST = 32,
-    FLAG_CLOSED = 16,
-    FLAG_DANGER = 8
+    FLAG_ON_ROUTE = 128,
+    FLAG_EXTREMELY_URGENT = 64,
+    FLAG_URGENT = 32,
+    FLAG_ROUTE_CALCULATION = 16,
+    FLAG_BOTH_DIRECTIONS = 8
 };
 
 extern const CHBTraceInfo traceDevice __asm__("d_09a6c7f0");
@@ -56,7 +56,7 @@ CTmcSourceSelections toSourceSelections(const CTmcSourceTable &table) __asm__("F
 
 CGTmcShm2SGTmcDevCtrl::CGTmcShm2SGTmcDevCtrl(CTmcDevCtrlConfig *config)
     : CSGTmcCmdCtrlClientBase((void *)s_clientName), CGTmcNavDevCtrl(MINIMUM_DISTANCE), m_dataHandler(0), m_shmReader(0),
-      m_tmcList(0), m_isUpdatePending(0), m_timer(this), m_isUpdateDelayed(0), m_isTimerRunning(0), m_400(0),
+      m_tmcList(0), m_isUpdatePending(0), m_timer(this), m_isUpdateDelayed(0), m_isTimerRunning(0), m_details(0),
       m_useDataHandler(config->useDataHandler()), m_maximumCount(config->maximumCount())
 {
     m_tmcList = config->tmcList();
@@ -145,31 +145,31 @@ int CGTmcShm2SGTmcDevCtrl::getMessageDirectoryElement(const int &storageId, CTmc
     if (!messageId)
         return 0;
     entry.m_messageId = messageId;
-    unsigned short area;
-    m_shmReader->areaCode(storageId, area);
-    unsigned short extension;
-    m_shmReader->areaExtension(storageId, extension);
-    entry.m_generalArea = area << 8 | extension;
+    unsigned short table;
+    m_shmReader->readLocationTable(storageId, table);
+    unsigned short kind;
+    m_shmReader->readKind(storageId, kind);
+    entry.m_generalArea = table << 8 | kind;
     unsigned short changeCount = 0;
-    m_shmReader->changeCount(storageId, changeCount);
+    m_shmReader->readChangeCount(storageId, changeCount);
     entry.m_changeCount = changeCount;
     int isSet;
     int flags = 0;
-    m_shmReader->isUrgent(storageId, isSet);
+    m_shmReader->readOnRoute(storageId, isSet);
     if (isSet)
-        flags = FLAG_URGENT;
-    m_shmReader->isLocal(storageId, isSet);
+        flags = FLAG_ON_ROUTE;
+    m_shmReader->readExtremelyUrgent(storageId, isSet);
     if (isSet)
-        flags |= FLAG_LOCAL;
-    m_shmReader->isForecast(storageId, isSet);
+        flags |= FLAG_EXTREMELY_URGENT;
+    m_shmReader->readUrgent(storageId, isSet);
     if (isSet)
-        flags |= FLAG_FORECAST;
-    m_shmReader->isClosed(storageId, isSet);
+        flags |= FLAG_URGENT;
+    m_shmReader->readRouteCalculationAffected(storageId, isSet);
     if (isSet)
-        flags |= FLAG_CLOSED;
-    m_shmReader->isDanger(storageId, isSet);
+        flags |= FLAG_ROUTE_CALCULATION;
+    m_shmReader->readOppositeDirection(storageId, isSet);
     if (isSet)
-        flags |= FLAG_DANGER;
+        flags |= FLAG_BOTH_DIRECTIONS;
     entry.m_flags = flags;
     return 1;
 }

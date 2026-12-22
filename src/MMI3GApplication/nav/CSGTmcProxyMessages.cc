@@ -298,3 +298,137 @@ void CSGMapWindowProxy::handleMessage(const CSGMapWindowResponse &message)
     }
     dispatch(attribute, id, type, message.m_sequence);
 }
+
+extern const CHBRequestAttributeMap commandAttributes __asm__("d_09a6cb04");
+
+class CTmcCountryName {
+public:
+    CTmcCountryName &operator=(const CTmcCountryName &other) __asm__("FUN_080f1678");
+
+private:
+    short m_code;
+    int m_name;
+};
+
+class CTmcEventList {
+public:
+    CTmcEventList &operator=(const CTmcEventList &other) __asm__("FUN_080eda8c");
+
+private:
+    int m_0[5];
+};
+
+class CTmcEventRange {
+public:
+    CTmcEventRange &operator=(const CTmcEventRange &other) __asm__("FUN_080ed91c");
+
+private:
+    int m_0[9];
+};
+
+struct CTmcCommandAttributes {
+    const char &isActive() const { return m_isActive; }
+    const int &sourceCount() const { return m_sourceCount; }
+    const int &first() const { return m_first; }
+    const int &last() const { return m_last; }
+    const int &v44() const { return m_44; }
+    const int &v48() const { return m_48; }
+    const char &v52() const { return m_52; }
+
+    char m_isActive;
+    CTmcCountryName m_country;
+    int m_sourceCount;
+    CTmcEventList m_tables;
+    int m_first;
+    int m_last;
+    int m_44;
+    int m_48;
+    char m_52;
+};
+
+struct CSGTmcCmdCtrlMessage : public CHBProxyMessage {
+    CTmcCommandAttributes m_attributes;
+    CTmcEventRange m_range;
+};
+
+class CSGTmcCmdCtrlProxy : public CHBProxyBase {
+public:
+    void handleMessage(const CSGTmcCmdCtrlMessage &message) __asm__("FUN_080f2f8c");
+
+private:
+    int m_44[14];
+    CTmcCommandAttributes m_attributes;
+    int m_156[10];
+    CTmcEventRange m_range;
+};
+
+void CSGTmcCmdCtrlProxy::handleMessage(const CSGTmcCmdCtrlMessage &message)
+{
+    unsigned id = message.m_id;
+    unsigned type = message.m_type;
+    unsigned attribute = id;
+    int isValid = 0;
+    switch (type) {
+    case CHBStubMessage::Attribute:
+        isValid = 1;
+    case CHBStubMessage::AttributeError:
+        setAttributeState(id, isValid ? 2 : 1);
+        if (isValid) {
+            switch (id) {
+            case 0xfffffffe:
+                m_version = message.interfaceVersion();
+                break;
+            case 0xc0000000:
+                m_attributes.m_isActive = message.m_attributes.isActive();
+                break;
+            case 0xc0000001:
+                m_attributes.m_country = message.m_attributes.m_country;
+                break;
+            case 0xc0000002:
+                m_attributes.m_sourceCount = message.m_attributes.sourceCount();
+                break;
+            case 0xc0000003:
+                m_attributes.m_tables = message.m_attributes.m_tables;
+                break;
+            case 0xc0000004:
+                m_attributes.m_first = message.m_attributes.first();
+                break;
+            case 0xc0000005:
+                m_attributes.m_last = message.m_attributes.last();
+                break;
+            case 0xc0000006:
+                m_attributes.m_44 = message.m_attributes.v44();
+                break;
+            case 0xc0000007:
+                m_attributes.m_48 = message.m_attributes.v48();
+                break;
+            case 0xc0000008:
+                m_attributes.m_52 = message.m_attributes.v52();
+                break;
+            }
+        }
+        break;
+    case CHBStubMessage::Response:
+        isValid = 1;
+    case CHBStubMessage::RequestError:
+        setAttributeState(id, isValid ? 2 : 1);
+        if (isValid) {
+            switch (id) {
+            case REQUEST_FLAG:
+                m_range = message.m_range;
+                break;
+            }
+        }
+        break;
+    case REQUEST_REJECTED:
+    case REQUEST_CANCELLED: {
+        unsigned requested = commandAttributes.attributeOf(id);
+        if (requested < ATTRIBUTE_FLAG) {
+            setAttributeState(requested, 1);
+            attribute = requested;
+        }
+        break;
+    }
+    }
+    dispatch(attribute, id, type, message.m_sequence);
+}

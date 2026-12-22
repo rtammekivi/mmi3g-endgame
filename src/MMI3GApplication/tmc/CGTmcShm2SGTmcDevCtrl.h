@@ -5,7 +5,8 @@
 
 #include "CGTmcShmDevCtrlCmdCtrl.h"
 #include "CGTmcNavDevCtrl.h"
-#include "CTmcSharedMemoryReader.h"
+#include "CTmcMessageData.h"
+#include "CTmcSharedMemory.h"
 #include "CTmcStorageIdUpdates.h"
 #include "CTmcStorage.h"
 
@@ -94,18 +95,6 @@ private:
     int m_data[6];
 };
 
-class CTmcMessageReader : public CTmcSharedMemoryReader {
-public:
-    int areaCode(int storageId, unsigned short &area) const __asm__("FUN_080fb468");
-    int areaExtension(int storageId, unsigned short &extension) const __asm__("FUN_080fb49c");
-    int changeCount(int storageId, unsigned short &count) const __asm__("FUN_080fb6a2");
-    int isUrgent(int storageId, int &value) const __asm__("FUN_080fb0ec");
-    int isLocal(int storageId, int &value) const __asm__("FUN_080fb164");
-    int isForecast(int storageId, int &value) const __asm__("FUN_080fb1a0");
-    int isClosed(int storageId, int &value) const __asm__("FUN_080fb218");
-    int isDanger(int storageId, int &value) const __asm__("FUN_080fb1dc");
-};
-
 class CSGTmcDevCtrlStub {
 public:
     CSGTmcDevCtrlStub();
@@ -121,10 +110,14 @@ public:
     virtual void requestGetMessages(const CTmcDirectory &directory);
     virtual void requestSetTmcSources(const int &sources);
     virtual void requestSetTmcSourceTable(const CTmcSourceSelections &selections);
-    virtual void responseGetMessages();
+    virtual void responseGetMessages(const CTmcMessageDataList &messages);
     virtual void responseSetTmcSourceTable(const CTmcSourceSelections &selections) __asm__("FUN_0810dad4");
     virtual void onClientAttached();
     virtual void onClientDetached();
+
+protected:
+    int newRequestHandle() __asm__("FUN_0806fb00");
+    void releaseRequestHandle(int handle) __asm__("FUN_0806f7f0");
 
 private:
     int m_4[48];
@@ -283,7 +276,7 @@ private:
     }
 
     CGTmcDataHandler *m_dataHandler;
-    CTmcMessageReader *m_shmReader;
+    CTmcSharedMemory *m_shmReader;
     CTmcStorageBase *m_tmcList;
     CGTmcCentralBuilder4SGTmc *m_builder;
     CTmcSourceHandle m_sources;
@@ -292,7 +285,7 @@ private:
     int m_isUpdateDelayed;
     int m_isTimerRunning;
     CTmcRequestHandles m_requests;
-    int m_400;
+    int m_details;
     int m_useDataHandler;
     int m_maximumCount;
     CTmcReferencePosition m_position;

@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN17CTmcEventPartListC1Ev=0x080d5ba4 _ZN17CTmcEventPartListC1ERKS_=0x080d69a4 _ZN19CTmcEventPhraseListC1Ev=0x080d47f4 _ZN19CTmcEventPhraseListC1ERKS_=0x080d737c _ZN18CTmcQuantifierListC1Ev=0x080d47b4 _ZN18CTmcQuantifierListC1ERKS_=0x080d64d0 _ZN15CTmcStretchListC1Ev=0x080d47d4 _ZN15CTmcStretchListC1ERKS_=0x080d65cc _ZN17CTmcReceptionInfoC1Ev=0x080f7ec0 memcpy=0x08049910 _ZN15CTmcMessageDataC1Ev=0x080f6bd0 _ZN15CTmcMessageDataC1EiiiitRK9CHBStringS2_S2_RK17CTmcEventPartListRK19CTmcEventPhraseListRK18CTmcQuantifierListRK15CTmcStretchListRK17CTmcReceptionInfoS2_ittiii=0x080f6c5c */
+/* asmtree-syms: _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN17CTmcEventPartListC1Ev=0x080d5ba4 _ZN17CTmcEventPartListC1ERKS_=0x080d69a4 _ZN19CTmcEventPhraseListC1Ev=0x080d47f4 _ZN19CTmcEventPhraseListC1ERKS_=0x080d737c _ZN18CTmcQuantifierListC1Ev=0x080d47b4 _ZN18CTmcQuantifierListC1ERKS_=0x080d64d0 _ZN15CTmcStretchListC1Ev=0x080d47d4 _ZN15CTmcStretchListC1ERKS_=0x080d65cc _ZN17CTmcReceptionInfoC1Ev=0x080f7ec0 memcpy=0x08049910 _ZN15CTmcMessageDataC1ERKS_=0x0810df24 _ZN15CTmcMessageDataC1Ev=0x080f6bd0 _ZN15CTmcMessageDataC1EiiiitRK9CHBStringS2_S2_RK17CTmcEventPartListRK19CTmcEventPhraseListRK18CTmcQuantifierListRK15CTmcStretchListRK17CTmcReceptionInfoS2_ittiii=0x080f6c5c */
 #include "CTmcMessageData.h"
 
 extern const char s_receptionInfo[] __asm__("s_093e7120");
@@ -28,6 +28,73 @@ CTmcMessageData::CTmcMessageData(int id, int code, int changeCount, int flags, u
       m_routeId(routeId), m_length(length), m_averageSpeed(averageSpeed), m_distance(distance),
       m_distanceToEnd(distanceToEnd), m_lastExit(lastExit), m_providerName(providerName)
 {
+}
+
+CTmcMessageData::CTmcMessageData(const CTmcMessageData &other)
+    : m_id(other.m_id),
+      m_code(other.m_code),
+      m_changeCount(other.m_changeCount),
+      m_flags(other.m_flags),
+      m_country(other.m_country),
+      m_countryName(other.m_countryName),
+      m_roadLetter(other.m_roadLetter),
+      m_roadNumber(other.m_roadNumber),
+      m_parts(other.m_parts),
+      m_phrases(other.m_phrases),
+      m_quantifiers(other.m_quantifiers),
+      m_stretches(other.m_stretches),
+      m_receptionInfo(other.m_receptionInfo),
+      m_routeId(other.m_routeId),
+      m_length(other.m_length),
+      m_averageSpeed(other.m_averageSpeed),
+      m_distance(other.m_distance),
+      m_distanceToEnd(other.m_distanceToEnd),
+      m_lastExit(other.m_lastExit),
+      m_providerName(other.m_providerName)
+{
+}
+
+CTmcMessageData &CTmcMessageData::operator=(const CTmcMessageData &other)
+{
+    m_id = other.m_id;
+    m_code = other.m_code;
+    m_changeCount = other.m_changeCount;
+    m_flags = other.m_flags;
+    m_country = other.m_country;
+    m_countryName = other.m_countryName;
+    m_roadLetter = other.m_roadLetter;
+    m_roadNumber = other.m_roadNumber;
+    m_parts = other.m_parts;
+    m_phrases = other.m_phrases;
+    m_quantifiers = other.m_quantifiers;
+    m_stretches = other.m_stretches;
+    m_receptionInfo = other.m_receptionInfo;
+    m_routeId = other.m_routeId;
+    m_length = other.m_length;
+    m_averageSpeed = other.m_averageSpeed;
+    m_distance = other.m_distance;
+    m_distanceToEnd = other.m_distanceToEnd;
+    m_lastExit = other.m_lastExit;
+    m_providerName = other.m_providerName;
+    return *this;
+}
+
+CTmcEventData &CTmcEventData::operator=(const CTmcEventData &other)
+{
+    m_id = other.m_id;
+    m_parts = other.m_parts;
+    m_phrases = other.m_phrases;
+    m_quantifiers = other.m_quantifiers;
+    m_stretches = other.m_stretches;
+    m_receptionInfo = other.m_receptionInfo;
+    m_routeId = other.m_routeId;
+    m_length = other.m_length;
+    m_averageSpeed = other.m_averageSpeed;
+    m_distance = other.m_distance;
+    m_distanceToEnd = other.m_distanceToEnd;
+    m_lastExit = other.m_lastExit;
+    m_providerName = other.m_providerName;
+    return *this;
 }
 
 CHBString CTmcMessageData::receptionInfoToString() const

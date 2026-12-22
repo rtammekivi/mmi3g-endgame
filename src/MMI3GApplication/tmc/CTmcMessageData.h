@@ -8,6 +8,7 @@
 class CTmcMessageData {
 public:
     CTmcMessageData();
+    CTmcMessageData(const CTmcMessageData &other);
     CTmcMessageData(int id, int code, int changeCount, int flags, unsigned short country, const CHBString &countryName,
                     const CHBString &roadLetter, const CHBString &roadNumber, const CTmcEventPartList &parts,
                     const CTmcEventPhraseList &phrases, const CTmcQuantifierList &quantifiers,
@@ -15,6 +16,7 @@ public:
                     const CHBString &providerName, int routeId, unsigned short length, unsigned short averageSpeed,
                     int distance, int distanceToEnd, int lastExit);
     ~CTmcMessageData();
+    CTmcMessageData &operator=(const CTmcMessageData &other) __asm__("FUN_080d76f4");
     int id() const __asm__("FUN_080f6980");
     int changeCount() const __asm__("FUN_080f6990");
     bool isOnRoute() const __asm__("FUN_080f69a0");
@@ -76,6 +78,20 @@ private:
     int m_distanceToEnd;
     int m_lastExit;
     CHBString m_providerName;
+};
+
+class CTmcMessageDataList {
+public:
+    CTmcMessageDataList();
+    ~CTmcMessageDataList();
+    void append(const CTmcMessageData &data) __asm__("FUN_080d79bc");
+    int count() const { return m_count; }
+
+private:
+    int m_count;
+    int m_capacity;
+    CTmcMessageData *m_data;
+    CTmcMessageData m_default;
 };
 
 #endif

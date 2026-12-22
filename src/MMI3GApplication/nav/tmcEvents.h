@@ -82,6 +82,7 @@ public:
     CTmcEventPartList();
     CTmcEventPartList(const CTmcEventPartList &other);
     ~CTmcEventPartList();
+    CTmcEventPartList &operator=(const CTmcEventPartList &other) __asm__("FUN_080d6a64");
     const CTmcEventPart &operator[](int index) const __asm__("FUN_080f4a00");
     int count() const { return m_count; }
 
@@ -107,7 +108,9 @@ public:
     CTmcEventPhraseList();
     CTmcEventPhraseList(const CTmcEventPhraseList &other);
     ~CTmcEventPhraseList();
+    CTmcEventPhraseList &operator=(const CTmcEventPhraseList &other) __asm__("FUN_080d7410");
     const CTmcEventPhrase &operator[](int index) const __asm__("FUN_080f471c");
+    void append(const CTmcEventPhrase &phrase) __asm__("FUN_080d76d8");
     int count() const { return m_count; }
 
     int m_count;
@@ -131,6 +134,7 @@ public:
     CTmcQuantifierList();
     CTmcQuantifierList(const CTmcQuantifierList &other);
     ~CTmcQuantifierList();
+    CTmcQuantifierList &operator=(const CTmcQuantifierList &other) __asm__("FUN_080d6afc");
     const CTmcQuantifier &operator[](int index) const __asm__("FUN_080f4854");
     void append(const CTmcQuantifier &quantifier) __asm__("FUN_080d6784");
     int count() const { return m_count; }
@@ -158,6 +162,7 @@ public:
     CTmcStretchList();
     CTmcStretchList(const CTmcStretchList &other);
     ~CTmcStretchList();
+    CTmcStretchList &operator=(const CTmcStretchList &other) __asm__("FUN_080d6b68");
     const CTmcStretch &operator[](int index) const __asm__("FUN_080f492c");
     void append(const CTmcStretch &stretch) __asm__("FUN_080d68dc");
     int count() const { return m_count; }
@@ -212,9 +217,11 @@ class CTmcEventResolver;
 
 class CTmcEvent : public CTmcEventData {
 public:
+    CTmcEvent();
     CTmcEvent(const CTmcEventData &data, CTmcSharedMemory *memory, unsigned offset, CTmcEventResolver *resolver,
               int context);
     virtual ~CTmcEvent();
+    CTmcEvent &operator=(const CTmcEvent &other) __asm__("FUN_080d7500");
     int id() const __asm__("FUN_080f58ec");
     int routeId() const __asm__("FUN_080f58fc");
     bool isOnRoute() const __asm__("FUN_080f4464");
@@ -244,6 +251,7 @@ public:
     CHBString roadNumber() const __asm__("FUN_080f4ebc");
     CHBString roadName() const __asm__("FUN_080f4f44");
     CHBString areaName() const __asm__("FUN_080f5014");
+    const CTmcEventPartList &parts() const __asm__("FUN_080f59a2");
     CHBString locationText() const __asm__("FUN_080f51f4");
     CHBString providerName() const __asm__("FUN_080f596c");
     CHBString phraseTexts() const __asm__("FUN_080f47e8");
