@@ -2806,9 +2806,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     local, and `-fno-regmove`, `-fno-cse-follow-jumps`, `-fno-if-conversion`, `-fno-thread-jumps`.
   - `0858d218` (`CPNavUpdateCtrl`, class in `nav/CPNavUpdateCtrl.h`): only `r8` and `r10` are swapped between the
     `hasAciosDbIni` result and `&m_foundPaths`. Reference locals, declaration order and the usual flags do not move them.
-  - `0858c310` (`CPNavUpdateCtrl::sendCheckResultsToSwdl`): only the loop optimiser's choice differs: ours moves the
-    constant 2 out of the loop into `r13`, the original keeps `&names` there. Ruled out: references and pointers to the
-    lists, a `while` loop, 12 flags.
   - `0858a7c4` (`CPNavUpdateCtrl::rewriteAciosFile`): right calls and order; the original keeps the temporaries of
     `left(position)`/`mid(position)` in their own slot, ours reuses the one of `line.end()`, and the clean-up flags of
     the `||` sit in other registers. Ruled out: an `int` or `bool` local, a plain `if`, an `if` that sets the flag.

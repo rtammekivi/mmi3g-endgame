@@ -8860,3 +8860,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `int both = 0; if (status == 2) both = first & 1; if (both)`. The zero arm is bypassed to the end, the `& 1` stays
   as a register `and` in the other arm, and combine does not merge it with the test in the join block. `first & second`
   with a `bool` second in any form gives `movt` (`CSPHNavAudiNG3Impl::responsePoiValueList`).
+- **A small constant sits in a call-saved register through a loop or an `if` chain where the firmware loads it at each
+  use** (`mov #2,r13` once, the firmware `mov #2,r1` three times, with another value in `r13`): look for an inline
+  helper that was passed the same constant earlier on the path. Its parameter is a pseudo set to the constant
+  (`(set (reg/v 306 [ bit ]) (const_int 2))` in the cse dump), and cse reuses that register for every later 2 in the
+  extended block. Declaring the helper's parameter `const int` makes the inliner substitute the value and no pseudo is
+  left (`CDBErrorBits::has(const int bit)` in `CPNavUpdateCtrl::sendCheckResultsToSwdl`). The loop dump shows no moved
+  insn in this case, which tells it apart from a hoisted invariant.
