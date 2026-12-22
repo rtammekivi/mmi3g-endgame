@@ -979,6 +979,11 @@ split src/MMI3GApplication/hb/hbListCopyInst3.cc
 split src/MMI3GApplication/hb/hbListReserveInst3.cc
 split src/MMI3GApplication/hdd/CHddSmall.cc
 split src/MMI3GApplication/eng/CIOCWriteKeyReq.cc
+split src/MMI3GApplication/persistence/CPersistencePresCtrl_read.cc
+split src/MMI3GApplication/persistence/CPersistencePresCtrl_write.cc
+split src/MMI3GApplication/persistence/CPersistencePresCtrl_writeInt.cc
+split src/MMI3GApplication/persistence/CPersistencePresCtrl_sets.cc
+split src/MMI3GApplication/persistence/CPersistencePresCtrl_languages.cc
 split src/MMI3GApplication/dsi/CDSICtrl_initServiceAdapters.cc
 split src/MMI3GApplication/eng/CIOCWriteKeyWarnReq.cc
 split src/MMI3GApplication/eng/CIOCWriteKeyListReq.cc
