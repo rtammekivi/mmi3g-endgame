@@ -206,7 +206,7 @@ private:
     void onNetOff() __asm__("FUN_08ddee08");
     void onSyncDeinitResourceCompleted(const CHBString &handle, int result, const CHBMessageStream &details) __asm__("FUN_08ddf7c4");
     void onSyncInitResourceCompleted(const CHBString &handle, const CHBString &connection, int result,
-                                     const CHBMessageStream &channels, const CHBMessageStream &details) __asm__("FUN_08ddf898");
+                                     const CHBMessageStream &details, const CHBMessageStream &channels) __asm__("FUN_08ddf898");
 
     unsigned short m_deviceId;
     int m_isSlave;

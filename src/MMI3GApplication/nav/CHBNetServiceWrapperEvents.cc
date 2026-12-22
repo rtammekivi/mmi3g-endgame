@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most */
-/* asmtree-syms: _ZN17CHBMostOutMessageC1Ev=0x0808cd14 _ZN17CHBMostOutMessageD1Ev=0x0808cdc0 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN9CHBStringD1Ev=0x08077774 _ZdlPv=0x0807e414 _ZTV20CHBNetServiceWrapper=0x09855b10 _ZN20CHBNetServiceWrapperD0Ev=0x08ddf160 _ZN20CHBNetServiceWrapperD1Ev=0x08ddf270 _ZN20CHBNetServiceWrapperC1EP18CHBMOSTInformationP18CHBMOSTDiagnostics=0x08ddf450 _ZN28CHBMOSTServiceBrokerListenerC2Ev=0x08dd59b4 _ZN28CHBMOSTServiceBrokerListenerD2Ev=0x08dd5180 _ZN24CHBServiceStatusListenerC2Ev=0x0808adb8 _ZN24CHBServiceStatusListenerD2Ev=0x0808addc _ZN20CHBMostEventListenerC2Ev=0x08dd5990 _ZN20CHBMostEventListenerD2Ev=0x08dd5160 _ZN26CHBNetServiceErrorListenerC2Ev=0x08dd59d8 _ZN26CHBNetServiceErrorListenerD2Ev=0x08dd51a0 _ZN28CHBNetServiceTimeoutListenerC2Ev=0x08dd59fc _ZN28CHBNetServiceTimeoutListenerD2Ev=0x08dd51c0 _ZN13CHBSyncJobMapC1Ei=0x08ddf438 _ZN13CHBSyncJobMapD1Ev=0x0861dc2c _ZN18CHBMOSTServiceListC1Ei=0x080631a4 _ZN18CHBMOSTServiceListD1Ev=0x08063174 _ZN16CHBMessageStreamC1Ei=0x0807dc60 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN25CHBMOSTServiceAddressListC1Ev=0x080631c8 _ZN25CHBMOSTServiceAddressListD1Ev=0x0806318c _ZN21CHBMOSTServiceAddressC1Ev=0x08063a9c _ZN21CHBMOSTServiceAddressD1Ev=0x08063ade */
+/* asmtree-syms: _ZN17CHBMostOutMessageC1Ev=0x0808cd14 _ZN17CHBMostOutMessageD1Ev=0x0808cdc0 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN9CHBStringD1Ev=0x08077774 _ZdlPv=0x0807e414 _ZTV20CHBNetServiceWrapper=0x09855b10 _ZN20CHBNetServiceWrapperD0Ev=0x08ddf160 _ZN20CHBNetServiceWrapperD1Ev=0x08ddf270 _ZN20CHBNetServiceWrapperC1EP18CHBMOSTInformationP18CHBMOSTDiagnostics=0x08ddf450 _ZN28CHBMOSTServiceBrokerListenerC2Ev=0x08dd59b4 _ZN28CHBMOSTServiceBrokerListenerD2Ev=0x08dd5180 _ZN24CHBServiceStatusListenerC2Ev=0x0808adb8 _ZN24CHBServiceStatusListenerD2Ev=0x0808addc _ZN20CHBMostEventListenerC2Ev=0x08dd5990 _ZN20CHBMostEventListenerD2Ev=0x08dd5160 _ZN26CHBNetServiceErrorListenerC2Ev=0x08dd59d8 _ZN26CHBNetServiceErrorListenerD2Ev=0x08dd51a0 _ZN28CHBNetServiceTimeoutListenerC2Ev=0x08dd59fc _ZN28CHBNetServiceTimeoutListenerD2Ev=0x08dd51c0 _ZN13CHBSyncJobMapC1Ei=0x08ddf438 _ZN13CHBSyncJobMapD1Ev=0x0861dc2c _ZN18CHBMOSTServiceListC1Ei=0x080631a4 _ZN18CHBMOSTServiceListD1Ev=0x08063174 _ZN16CHBMessageStreamC1Ei=0x0807dc60 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN25CHBMOSTServiceAddressListC1Ev=0x080631c8 _ZN25CHBMOSTServiceAddressListD1Ev=0x0806318c _ZN21CHBMOSTServiceAddressC1Ev=0x08063a9c _ZN21CHBMOSTServiceAddressD1Ev=0x08063ade _ZN28CHBNetBlockDeviceInfoRequestC1Ev=0x08de90bc _ZN28CHBNetBlockDeviceInfoRequestD1Ev=0x08de9104 _ZN9CHBStringC1EPKc=0x08078040 */
 #include "CHBNetServiceWrapperEvents.h"
 
 int hbThreadId() __asm__("FUN_08083014");
@@ -335,5 +335,146 @@ void CHBNetServiceWrapper::syncInitResource(const CHBString &handle, int channel
         CHBMessageStream channels;
         m_information->selectSyncToken(token);
         m_information->sync().responseInitResource(handle, connection, SYNC_RESULT_BUSY, channels);
+    }
+}
+
+extern const CHBTraceInfo traceChipEvent __asm__("d_09d0fe84");
+extern const char s_mostUnlock[] __asm__("s_09856378");
+extern const char s_mprChanged[] __asm__("s_098563a8");
+extern const char s_mprChangedDelayed[] __asm__("s_098563d8");
+extern const char s_netBlockShutdown[] __asm__("s_09856418");
+extern const char s_netBlockShutdownResult[] __asm__("s_09856458");
+extern const char s_netBlockGetDeviceInfo[] __asm__("s_098564a0");
+
+enum {
+    CHIP_CLOSED = 1,
+    CHIP_INITIALIZED,
+    CHIP_CONFIGURED,
+    CHIP_NET_ON,
+    CHIP_NET_OFF,
+    CHIP_UNLOCK,
+    CHIP_MPR_CHANGED_DELAYED = 9,
+    CHIP_NET_BLOCK_GET_DEVICE_INFO,
+    CHIP_NET_BLOCK_SHUTDOWN,
+    CHIP_NET_BLOCK_SHUTDOWN_RESULT,
+    CHIP_SYNC_INIT_COMPLETED = 15,
+    CHIP_SYNC_DEINIT_COMPLETED,
+    CHIP_ALLOCATION_TABLE,
+    CHIP_NO_ACKNOWLEDGE,
+    CHIP_MPR_CHANGED,
+    CHIP_LIGHT_STATE = 21,
+    CHIP_BOUNDARY = 24,
+    CHIP_NET_ON_TIME = 26
+};
+
+enum {
+    SHUTDOWN_EXECUTE = 2,
+    SHUTDOWN_REJECTED = 3
+};
+
+void CHBNetServiceWrapper::processEvent(const CHBMostChipEvent &event)
+{
+    CHBTrace trace(&traceChipEvent);
+    const unsigned char &type = event.type;
+    const unsigned char *bytes = streamBytes(&event.data);
+    unsigned char size = event.data.m_size;
+    switch (type) {
+    case CHIP_CLOSED:
+        m_information->networkState().updateNetworkState(0);
+        setConfigurationState(0);
+        onInitialized(0);
+        break;
+    case CHIP_INITIALIZED:
+        m_information->networkState().updateNetworkState(1);
+        onInitialized(1);
+        break;
+    case CHIP_CONFIGURED:
+        m_information->networkState().updateNetworkState(2);
+        break;
+    case CHIP_NET_ON:
+        onNetOn(bytes[0], bytes[2]);
+        break;
+    case CHIP_NET_OFF:
+        onNetOff();
+        break;
+    case CHIP_ALLOCATION_TABLE: {
+        CHBMessageStream table;
+        if (bytes[1])
+            table.write(bytes + 2, bytes[1]);
+        onAllocTableResult(bytes[0], table);
+        break;
+    }
+    case CHIP_SYNC_INIT_COMPLETED: {
+        CHBString handle(reinterpret_cast<const char *>(bytes));
+        unsigned char position = handle.length() + 1;
+        CHBString connection(reinterpret_cast<const char *>(bytes + position));
+        position = connection.length() + position + 1;
+        CHBMessageStream channels;
+        int result = bytes[position++];
+        CHBMessageStream details;
+        if (result == 0) {
+            unsigned char count = size - position;
+            if (count)
+                channels.write(bytes + position, count);
+        } else if (size - position == 1) {
+            details.writeByte(bytes[position]);
+        }
+        onSyncInitResourceCompleted(handle, connection, result, details, channels);
+        break;
+    }
+    case CHIP_SYNC_DEINIT_COMPLETED: {
+        CHBString handle(reinterpret_cast<const char *>(bytes));
+        unsigned char position = handle.length() + 1;
+        int result = bytes[position];
+        CHBMessageStream details;
+        if (size - position == 1)
+            details.writeByte(bytes[position + 1]);
+        onSyncDeinitResourceCompleted(handle, result, details);
+        break;
+    }
+    case CHIP_UNLOCK:
+        trace.info(s_mostUnlock);
+        m_diagnostics->reportShortUnlockEvent();
+        break;
+    case CHIP_MPR_CHANGED:
+        trace.info(s_mprChanged);
+        m_diagnostics->reportMPRChangedEvent();
+        break;
+    case CHIP_MPR_CHANGED_DELAYED:
+        trace.info(s_mprChangedDelayed, bytes[1], bytes[0]);
+        m_diagnostics->reportMPRChangedDelayedEvent(bytes[0], bytes[1]);
+        break;
+    case CHIP_NET_BLOCK_SHUTDOWN:
+        trace.info(s_netBlockShutdown, bytes[0]);
+        if (bytes[0] == SHUTDOWN_EXECUTE)
+            m_diagnostics->reportNetBlockShutdown();
+        break;
+    case CHIP_NET_BLOCK_SHUTDOWN_RESULT:
+        trace.info(s_netBlockShutdownResult, bytes[0]);
+        if (bytes[0] == SHUTDOWN_REJECTED)
+            m_diagnostics->reportNetBlockShutdown();
+        break;
+    case CHIP_NO_ACKNOWLEDGE:
+        m_diagnostics->reportNoAcknowledge(bytes);
+        break;
+    case CHIP_NET_BLOCK_GET_DEVICE_INFO: {
+        CHBNetBlockDeviceInfoRequest request;
+        request.deviceId = bytes[0] << 8 | bytes[1];
+        request.infoId = bytes[3];
+        request.instanceId = bytes[2];
+        trace.info(s_netBlockGetDeviceInfo, request.deviceId, request.instanceId, request.infoId);
+        m_information->netBlock().updateDeviceInfoRequest(request);
+        break;
+    }
+    case CHIP_LIGHT_STATE:
+        m_diagnostics->reportLightState(bytes[0]);
+        break;
+    case CHIP_BOUNDARY:
+        m_information->sync().updateBoundary(bytes[0]);
+        break;
+    case CHIP_NET_ON_TIME:
+        m_diagnostics->reportNetOnTimeStatus(static_cast<signed char>(bytes[3]) << 24 | bytes[2] << 16 |
+                                             bytes[1] << 8 | bytes[0]);
+        break;
     }
 }

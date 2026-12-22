@@ -84,6 +84,13 @@ public:
     void onNetOn() __asm__("FUN_08dd6bb4");
     void onNetOff() __asm__("FUN_08dd6c80");
     void onConfigurationState(unsigned char state) __asm__("FUN_08dd6e14");
+    void reportShortUnlockEvent() __asm__("FUN_08dd6958");
+    void reportMPRChangedDelayedEvent(int oldPosition, int newPosition) __asm__("FUN_08dd6ac4");
+    void reportMPRChangedEvent() __asm__("FUN_08dd6b4c");
+    void reportNetBlockShutdown() __asm__("FUN_08dd6db8");
+    void reportNoAcknowledge(const unsigned char *message) __asm__("FUN_08dd6e98");
+    void reportLightState(unsigned char state) __asm__("FUN_08dd6ff8");
+    void reportNetOnTimeStatus(int info) __asm__("FUN_08dd704c");
     int isExclusiveModeOff() const { return m_isExclusiveModeOff; }
 
 private:
@@ -198,7 +205,30 @@ public:
     int createToken() __asm__("FUN_0806fb00");
 
 private:
-    int m_4[99];
+    int m_4[56];
+};
+
+struct CHBNetBlockDeviceInfoRequest {
+    CHBNetBlockDeviceInfoRequest();
+    ~CHBNetBlockDeviceInfoRequest();
+
+    unsigned short deviceId;
+    unsigned char instanceId;
+    unsigned char infoId;
+};
+
+class CHBMOSTNetBlockStub {
+public:
+    virtual void vf00();
+    virtual void vf04();
+    virtual void vf08();
+    virtual void vf0c();
+    virtual void vf10();
+    virtual void vf14();
+    virtual void updateDeviceInfoRequest(const CHBNetBlockDeviceInfoRequest &request);
+
+private:
+    int m_4[42];
 };
 
 class CHBMOSTInformation {
@@ -206,6 +236,7 @@ public:
     CHBMOSTNetworkState &networkState() { return m_networkState; }
     CHBMOSTNetServiceStub &netService() { return m_netService; }
     CHBMOSTSyncStub &sync() { return m_sync; }
+    CHBMOSTNetBlockStub &netBlock() { return m_netBlock; }
     void selectSyncToken(int token) { m_sync.selectToken(token); }
     void setFallbackMode(unsigned char isFallback) __asm__("FUN_08dd4ca8");
     CHBMOSTTransceiver *transceiver() const { return m_transceiver; }
@@ -217,6 +248,7 @@ private:
     CHBMOSTNetworkState m_networkState;
     CHBMOSTNetServiceStub m_netService;
     CHBMOSTSyncStub m_sync;
+    CHBMOSTNetBlockStub m_netBlock;
     int m_addresses[28];
     CHBMOSTTransceiver *m_transceiver;
     int m_isMonitored;
