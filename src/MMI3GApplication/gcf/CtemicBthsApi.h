@@ -52,11 +52,13 @@ extern const CBthsEnumName bthsPinStateNames[] __asm__("d_0996da24");
 
 class CtemicGcfRef {
 public:
+    CtemicGcfRef();
     CtemicGcfRef(GCFStruct *gcf);
+    virtual CtemicGcfRef *self();
+    virtual CtemicGcfRef *copy(CtemicGcfRef *source) __asm__("FUN_08fd1574");
     virtual ~CtemicGcfRef();
-    virtual CtemicGcfRef *clone();
-    virtual void release();
     virtual GCFStruct *gcf();
+    virtual GCFStruct *setGcf(GCFStruct *gcf);
 
 private:
     GCFStruct *m_gcf;
@@ -118,6 +120,7 @@ template <> const CHBList<EBthsCategory>  &CHBList<CHBList<EBthsCategory> >::ope
 template <> CtemicscpapiListener *&CHBList<CtemicscpapiListener *>::operator[](int i) __asm__("FUN_08fcc0b4");
 template <> void CHBList<CtemicscpapiListener *>::resize(int n, CtemicscpapiListener *const &fill)
     __asm__("FUN_08fccc2c");
+template <> CHBList<CHBString>::CHBList();
 template <> CHBList<CHBString>::CHBList(int capacity);
 template <> CHBList<CHBString> &CHBList<CHBString>::operator=(const CHBList<CHBString> &other) __asm__("FUN_080b1208");
 template <> void CHBList<CHBString>::append(const CHBString &value) __asm__("FUN_08064d54");
@@ -377,7 +380,7 @@ public:
     virtual int onAddressBookWindow(int entryId, int move, CtemicGcfRef *ref);
     virtual int onAddressBookReadDetails(int entryId, CtemicGcfRef *ref);
     virtual int onAddressBookSearchSpeller(int mode, const CHBString &text, CtemicGcfRef *ref);
-    virtual void slot93();
+    virtual int onAddressBookResolve(CBthsStringList numbers, CtemicGcfRef *ref);
     virtual int onAddressBookCreateEntry(SApiAddressBookEntry entry, CtemicGcfRef *ref);
     virtual int onAddressBookModifyEntry(SApiAddressBookEntry entry, CtemicGcfRef *ref);
     virtual int onAddressBookDeleteEntry(int entryId, int hash, CtemicGcfRef *ref);

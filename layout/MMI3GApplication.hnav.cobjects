@@ -2779,6 +2779,7 @@ split src/MMI3GApplication/gcf/CGcfApiBase.cc
 split src/MMI3GApplication/gcf/CGScpApi.cc
 split src/MMI3GApplication/gcf/CGScpApiDispatch.cc
 split src/MMI3GApplication/gcf/Ctemicscpapi.cc
+split src/MMI3GApplication/gcf/CtemicBthsApi_ref.cc
 split src/MMI3GApplication/gcf/CtemicBthsCtrlApi.cc
 split src/MMI3GApplication/gcf/CtemicBthsApi_entries.cc
 split src/MMI3GApplication/gcf/CtemicBthsApi_lists.cc
