@@ -75,6 +75,16 @@ public:
     virtual CMediaResultSet *selectQuery(CMediaDMSListener *listener, const CHBString &sql, int start, int count,
                                          int a, int b, const CHBVariant64 *arguments, int c);
     virtual int execute(CMediaDMSListener *listener, const CHBString &sql, int a, const CHBVariant64 *arguments, int b);
+    virtual void facadeSlot4();
+    virtual void facadeSlot5();
+    virtual void facadeSlot6();
+    virtual void facadeSlot7();
+    virtual void facadeSlot8();
+    virtual void facadeSlot9();
+    virtual void facadeSlot10();
+    virtual void facadeSlot11();
+    virtual void facadeSlot12();
+    virtual int affectedRows();
 };
 
 struct CMediaSourceKey {
@@ -105,6 +115,7 @@ public:
     CPlaylistEntry &operator[](int i) __asm__("FUN_08777c78");
     const CPlaylistEntry &operator[](int i) const __asm__("FUN_0877793c");
     const CPlaylistEntry &last() const __asm__("FUN_087851a8");
+    const CPlaylistEntry &lastEntry() const __asm__("FUN_08784ff8");
     CPlaylistEntryList &operator=(const CPlaylistEntryList &list) __asm__("FUN_08780c34");
     void clear() __asm__("FUN_087781e0");
     void append(const CPlaylistEntry &entry) __asm__("FUN_08778968");

@@ -1,0 +1,133 @@
+#ifndef CPDSYNCTRANSACTIONS_H
+#define CPDSYNCTRANSACTIONS_H
+
+#pragma interface
+
+#include "CMediaQuery.h"
+
+enum ETransactionResult {
+    TRANSACTION_ABORTED,
+    TRANSACTION_SUCCEEDED,
+    TRANSACTION_FAILED
+};
+
+struct SDSyncQueryHandle {
+    void release() __asm__("FUN_087cce88");
+
+    CMediaResultSet *result;
+};
+
+class CPDSyncOwner {
+public:
+    void fixTitle(CHBString &title) __asm__("FUN_087971cc");
+};
+
+class CPDSyncTransaction {
+public:
+    CPDSyncTransaction(int a);
+    virtual ~CPDSyncTransaction();
+    virtual void vf2();
+    virtual void vf3();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual int isBusy();
+    virtual void vf16();
+    virtual CMediaDMSFacade *getFacade();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void finished(int result);
+
+    CMediaDMSListener *listener() { return (CMediaDMSListener *)this; }
+
+protected:
+    int m_4[3];
+    SDSyncQueryHandle m_query;
+};
+
+class CPDSyncFullNameTr : public CPDSyncTransaction {
+public:
+    CPDSyncFullNameTr(int a);
+    void start(CMediaDMSFacade *facade) __asm__("FUN_087cd1b0");
+
+private:
+    unsigned long long m_entryID;
+    CHBString m_fullName;
+};
+
+class CPDSyncMetaInfoTr : public CPDSyncTransaction {
+public:
+    CPDSyncMetaInfoTr(int a);
+    void start(CMediaDMSFacade *facade) __asm__("FUN_087ce610");
+
+private:
+    unsigned long long m_entryID;
+    CHBString m_info;
+};
+
+class CPDSyncRatingTr : public CPDSyncTransaction {
+public:
+    CPDSyncRatingTr(int a);
+    void start(CMediaDMSFacade *facade) __asm__("FUN_087cebac");
+
+private:
+    unsigned long long m_entryID;
+    int m_rating;
+};
+
+class CPDSyncTracklistTr : public CPDSyncTransaction {
+public:
+    CPDSyncTracklistTr(int a);
+    void start(CMediaDMSFacade *facade) __asm__("FUN_087ce718");
+
+private:
+    CPDSyncOwner *m_owner;
+    unsigned long long m_entryID;
+    unsigned long long m_folderID;
+    int m_contentType;
+    int m_index;
+    int m_count;
+    CFolderPath m_tracks;
+    int m_position;
+};
+
+class CPDSyncChangeFolderTr : public CPDSyncTransaction {
+public:
+    CPDSyncChangeFolderTr(int a);
+    void onExecuted(CMediaResultSet *result, const int &error) __asm__("FUN_087ce948");
+
+private:
+    CMediaResultSet *m_fillHandle;
+    CMediaResultSet *m_clearHandle;
+    CFolderPath m_path;
+    int m_count;
+};
+
+class CPDSyncPlaybackFolderTr : public CPDSyncTransaction {
+public:
+    CPDSyncPlaybackFolderTr(int a);
+    void start(CMediaDMSFacade *facade) __asm__("FUN_087cf104");
+    void vcSelectFolderPath(CMediaResultSet *result) __asm__("FUN_087ce24c");
+    void vcSelectTrackParentFolder(CMediaResultSet *result) __asm__("FUN_087cecd8");
+
+private:
+    CPDSyncOwner *m_owner;
+    unsigned long long m_entryID;
+    unsigned long long m_mediumID;
+    CFolderPath m_path;
+    CHBString m_title;
+    long long m_offset;
+    int m_selectingParent;
+};
+
+void splitDisplayName(const CHBString &name, CHBString &displayName) __asm__("FUN_087970ec");
+
+#endif
