@@ -1,6 +1,7 @@
 08041240 src/dev-inic-flasher/strbuf.c .rodata=08046194 -gcc=2.95 -O2 -fno-delayed-branch -fomit-frame-pointer -redefine-sym=TRACE_DEFAULT=d_08048610
-08043640 src/dev-inic-flasher/main.c .rodata=08046958 .data=0804816c .bss=0804840c -gcc=2.95 -O2 -fno-delayed-branch -fomit-frame-pointer -redefine-sym=TRACE_DEFAULT=d_08048610 -redefine-sym=options=d_08048614 -redefine-sym=deviceInit=FUN_08044600 -redefine-sym=deviceRun=FUN_080446a0 -redefine-sym=deviceDestroy=FUN_08044980
+08043640 src/dev-inic-flasher/main.c .rodata=08046958 .data=0804816c .bss=0804840c -gcc=2.95 -O2 -fno-delayed-branch -fomit-frame-pointer -redefine-sym=TRACE_DEFAULT=d_08048610 -redefine-sym=options=d_08048614
 08043c40 src/dev-inic-flasher/mutex.c .rodata=08046a9c -gcc=2.95 -O2 -fno-delayed-branch -fomit-frame-pointer -redefine-sym=TRACE_DEFAULT=d_08048610
 08044020 src/dev-inic-flasher/info.c .rodata=08046b50 -gcc=2.95 -O2 -fno-delayed-branch -fomit-frame-pointer -redefine-sym=TRACE_DEFAULT=d_08048610
 080440c0 src/dev-inic-flasher/options.c .rodata=08046c54 -gcc=2.95 -O2 -fno-delayed-branch -fomit-frame-pointer -redefine-sym=TRACE_DEFAULT=d_08048610 -redefine-sym=options=d_08048614
+08044600 src/dev-inic-flasher/device.c .rodata=08046d24 .data=0804818c .bss=08048410 -gcc=2.95 -O2 -fno-delayed-branch -fomit-frame-pointer -redefine-sym=TRACE_DEFAULT=d_08048610 -redefine-sym=options=d_08048614 -redefine-sym=flashInit=FUN_080413a0 -redefine-sym=flashDeinit=FUN_080414e0 -redefine-sym=flashStart=FUN_080415c0 -redefine-sym=flashStop=FUN_080417a0 -redefine-sym=flashProgram=FUN_08041920 -redefine-sym=flashLoad=FUN_08042380 -redefine-sym=flashProgress=FUN_08042b80
 080459a0 src/libi2c-hbfpga/trace.c .rodata=0804713c -gcc=2.95 -O2 -fno-delayed-branch -fomit-frame-pointer
