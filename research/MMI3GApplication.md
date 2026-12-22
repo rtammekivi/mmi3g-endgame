@@ -2845,11 +2845,16 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   store order differs with it. Ruled out: every order of the five assignments, every split between initialisers and body.
 - Parked: `0896c8d4` (add a send job to a batch): the object list address (`r10`) is computed before the send job's object
   (`r11`) in the original. Ruled out: references and pointers for either, a local for either mode, swapped comparisons.
+- Untried: `0896b190` (object access constructor, four vtables), `0896440c` (presentation controller constructor),
+  `08964d40` (list insert).
 - Skipped: `08966e20`, `089695fc` (static-initialiser glue for the trace infos).
 
 ## Spare part number (`diag/CMUSparePartNumber*`, 0x8954000-0x8956000)
 
 - Parked: `089544b0` (number received): the string iterator is in `r8` and the "000" temporary in `r9`, ours swaps them.
   Ruled out: named temporaries, references, inline helpers around `advance` and `replace`.
+- Untried: `0895cae4`, `0895cc88`, `0895cee8` (self-diagnosis constructor and destructors), `0895d528`, `0895de3c`
+  (SMS-for-Bluetooth client base and proxy), `0895f1fc` (NAD SMS controller constructor). Skipped: `0895e0a4`,
+  `0895e3f0` (static-initialiser glue).
 - Untried: `08954bc8`, `08954ca4` (destructors, three bases). Skipped: `08955030` and `089545e4` (their first
   instructions belong to the function before).
