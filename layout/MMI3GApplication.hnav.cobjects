@@ -3402,6 +3402,8 @@ split src/MMI3GApplication/diag/diagConfigName.cc
 split src/MMI3GApplication/diag/diagConvert.cc
 split src/MMI3GApplication/diag/diagNames.cc
 split src/MMI3GApplication/most/CMostBluetoothFunctions.cc
+split src/MMI3GApplication/most/CMostTelephoneFunctions.cc
+split src/MMI3GApplication/most/CMostMicrophoneFunctions.cc
 split src/MMI3GApplication/diag/CDiagWrapper.cc
 split src/MMI3GApplication/diag/CDiagDataBlocks.cc
 split src/MMI3GApplication/diag/CDiagParameters_access.cc

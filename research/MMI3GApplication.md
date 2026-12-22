@@ -2737,9 +2737,9 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked:
   - `08f56e24` family (4): forwards a 20-byte stack argument; the original keeps the callee address in `r9`.
     `08f56c54` family (4): `va_start` wrapper calling through `*(fn *)0x09a5c460`.
-  - `0900e614` (4), `0900ead0` (4) families, `090034fc`, `0900fe6c`: view constructors of
-    the `080ab738`/`084f4cc0` shape; the zero register (`r2` against `r3`) and the order of the `@8` stores differ
-    (a search over all 720 store orders found none). `most/CMostBluetoothFunctions.cc` has the same shape and matches.
+  - The MOST function constructors calling `080ab738`/`084f4cc0`/`08098884` (`0900ead0`, `090034fc`, `0900fe6c` and
+    their siblings) do not match as lifted C (zero register, order of the `@8` stores) but do as real classes with the
+    items as members: `most/CMostTelephoneFunctions.cc`, `most/CMostMicrophoneFunctions.cc`.
   - `08f43f28` family (3): parameter register assignment (4 variants).
   - `08f71310` family (3): `(p != 0) & (name != 0)` gives `and` plus `extu.b` where the original has `tst r1,r2`
     (6 variants).
