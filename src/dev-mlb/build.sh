@@ -78,8 +78,14 @@ while read -r addr src rest; do
         *.cc) cflags=(-nostdinc -nostdinc++ -I"$inc/cpp/c" -I"$inc/cpp" -I"$inc" "${cflags[@]}") ;;
         *) cflags=(-nostdinc -I"$inc" -D__LANGUAGE_C -D_LANGUAGE_C "${cflags[@]}") ;;
     esac
-    "$cc/xgcc" -B"$cc/" -m4a -ml -fno-leading-underscore "${qnxdefs[@]}" -I"$(dirname "$path")" "${cflags[@]}" \
+    "$cc/xgcc" -B"$cc/" -m4a -ml -fno-leading-underscore "${qnxdefs[@]}" -I"$(dirname "$path")" -I"$root/src/devn-mlb" "${cflags[@]}" \
         -S -o "c/$name.s" "$path"
+    case $src in
+        */handler.c)
+            python3 -I "$root/tools/extstr.py" "c/$name.s" 'trace: could not write slog event' d_0804db84
+            python3 -I "$root/tools/extstr.py" "c/$name.s" '%u - %08u: ' d_0804dbcc
+            ;;
+    esac
     "${as[@]}" --isa=sh4a "${asflags[@]}" -o "c/$name.o" "c/$name.s"
     sh4-unknown-linux-gnu-objcopy -R .comment -R .ident "${redef[@]}" "c/$name.o"
     echo "$name c/$name.o $addr$sections" >> cplace.txt

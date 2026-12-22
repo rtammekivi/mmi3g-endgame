@@ -6838,3 +6838,64 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `#2` in a callee-saved register instead of two local `mov #2,r1`). Factoring `a(2) || b()` into an `inline int`
   helper puts a return-value join ahead of `c()` during `06.cse` that stops `cse_skip_blocks` from propagating `#2`,
   while later passes collapse the join cleanly (`MMI3GApplication` `sendShowPopup`).
+- **Out parameters decide stack slots**: a local filled by an inline getter (`const T &home(int &state) const`) stays in
+  a register unless its address reaches a real call. A dead store of the state to the stack means a later call takes
+  `&state`: look for its address in an argument register, even when the call seems to need one argument less.
+- **Strings passed by value**: a caller that copy-constructs a `CHBString` for every call, and a callee that reads a
+  stacked string parameter from its home slot, both mean the parameter is `CHBString`, not `const CHBString &`.
+- **One counter for several loops**: a counter with the same register in unrelated loops is one variable declared
+  outside them, which raises its allocation priority. The order of two expressions hoisted above a branch follows
+  their first occurrence, so it shows whether the last loop has its own counter (`collectProfileInfo` `0883d84c`).
+- **`continue` against `else if`**: duplicated destructor runs at the end of an arm are a `continue`. Temporaries of an
+  `if` condition live to the end of the whole `if`/`else`, so frame slots reused by the next test mean separate `if`
+  statements (`CBrowserMedium::readMetaFile` `08820350`).
+- **A store in the delay slot of a constructor call** ran before that call: a member initialiser, not a body statement.
+- **`movua.l` or byte loads of a PCI structure's fields**: `hw/pci.h` included first loses its own `#pragma pack(1)`
+  (the nested `inttypes.h` resets it). Include `<inttypes.h>` before it for the packed layout. combine folds
+  `movua.l` on `a[i]` into a plain `mov.l @(r0,rN)`; a volatile cast on the read keeps it (dev-mlb `fpgaAttach`).
+- **Register bases and counters reloaded after every register write**: the access is a macro on an integer base,
+  `*(volatile unsigned *)(base + off)`, not a struct field, which GCC assumes can't alias them (dev-mlb `hal.c`).
+- **A member loaded for a call only after a store through a `void *` member**: the two have the same type. A
+  `void *mutex` stays behind `e->data = data;`, a `pthread_mutex_t *mutex` moves ahead (dev-mlb `queueGetWriteDataExt`).
+- **`cmp; movt; neg; and` for a wrap**: `next = x + 1; if (next >= n) next = 0; x = next;`; the ternary branches
+  (dev-mlb `queueReadDone`).
+- **Two copies of a long block that differ only before it** (GCC 3.4): not two calls in the source. `bb-reorder` copies
+  a shared block of up to about 96 bytes. Write the block once after the `if` chain; only the differing call goes in the
+  arms. The reference counts, and with them the callee-saved registers, then fit (dev-mlb `deviceRun`).
+- **A shared `printf` tail split just before its `jsr`**: another tail ends in a call through the same register with
+  the same argument and shares only the call. Check that callee's return type: a function pointer returning `int`
+  merges with `putchar`, one returning `void` does not (dev-mlb `ioDevctl`).
+- **Reload registers one step off through the end of a function** (GCC 3.4): they rotate `r0`, `r1`, `r2` in source
+  order. Swap the arms of the last `if` before the first difference, or reorder the `case`s (dev-mlb `ioDevctl`).
+- **A second loop's counter in another register**: it has its own variable (dev-mlb `deviceRun`).
+- **`.data` order** (GCC 3.4): statics come out as they are first needed, after every non-static object, whatever the
+  order in the source.
+- **`r9 = &free` loaded after the pointer it frees** (GCC 2.95): `if (p) free(p); free(q);` loads it first. With the
+  first statement in a `do { } while (0)` macro it comes after. An init macro moves registers the same way; an
+  `inline` function does neither (dev-inic-flasher `ocbFree`, `ocbCalloc`).
+- **Zero stores that later stores overwrite are still there** (GCC 2.95): the buffer pointer is `volatile`; `memset`
+  then keeps every store (dev-inic-flasher `pulseHandler`).
+- **`memset` called for a 4-byte local array** (GCC 2.95): the array has an initialiser, `= { 0 }`; `memset()` in the
+  source is inlined (dev-inic-flasher `clearCrc`).
+- **`tst; bt; mov #1` against `mov #-1; negc`** (GCC 2.95): `x = v ? 1 : 0` gives `negc`,
+  `if (v != 0) x = 1; else x = 0;` into memory gives the branch (dev-inic-flasher `optionsParse`).
+- **A loop test left at the top, entered by a jump past `i++`** (GCC 2.95): `if (c != EOF) a[i] = c; else break;` as
+  the body; with `if (c == EOF) break;` first the loop is rotated (dev-inic-flasher `readBytes`).
+- **A value tested twice in a row (`tst rN,rN; bt L; ...; L: tst rN,rN`)**: a dead store before the second `if`
+  (`i = 0;` or `err = 0;`, overwritten later) stops jump threading from joining the tests; flow deletes it afterwards.
+  A dead store between two copies likewise keeps a register copy (`mov r8,r11 ... mov r11,r8`) that cse would drop
+  (dev-adjmanager `bcRestoreAdjustData`).
+- **A register handed out against the global allocation priorities**: the variable is copied from a block-local
+  temporary, whose local-alloc register it then prefers: `bios = biosFlash; ...; start = bios;` (dev-adjmanager
+  `bcRestoreAdjustData`).
+- **Every error path with its own epilogue**: `-fno-crossjumping` in the binary's flags (dev-adjmanager); check it on
+  the small functions with several error returns first.
+- **`clrt; movt rN` as the zero for some stores, `mov #0` for others**: an inlined helper's `if (p == NULL)` on a known
+  address folds to that zero; stores before the check use the plain constant, stores after it the `movt` one
+  (dev-adjmanager `main`).
+- **Error block inline after `tst rN,rN` instead of moved to the end**: `== 0` on an integer; on a pointer the
+  heuristic predicts it not taken and moves the block out of line. It tells an integer argument from a pointer one.
+- **Loads scheduled around a call whose 64-bit result is a varargs argument**: store the result in a local first
+  (`ms = uptimeMs(); slogf(..., ms);`) (dev-adjmanager `main`).
+- **The allocation pointer's initialiser**: `p = NULL` at the declaration before `p = calloc(...)` loses the no-alias
+  information of the result and so changes scheduling after it; try the declaration with and without it (dev-ipc).
