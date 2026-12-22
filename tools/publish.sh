@@ -29,7 +29,7 @@ changes=$(awk -v h="## $ver" '$0 == h { on = 1; next } /^## / { on = 0 } on' CHA
 
 notes=$(mktemp)
 trap 'rm -f "$notes"' EXIT
-printf '%s\n\n> [!WARNING]\n> Pick the zip for your unit: `HNav_endgame_%s.zip` for the 3G High, `BNav_endgame_%s.zip` for the 3G Basic.\n>\n> The BNav zip has not been tested on a real unit.\n' "$changes" "$ver" "$ver" > "$notes"
+printf '%s\n\n> [!WARNING]\n> Pick the zip for your unit:\n> - HNav_endgame_%s.zip: 3G High\n> - BNav_endgame_%s.zip: 3G Basic\n>\n> The BNav zip has not been tested on a real unit.\n' "$changes" "$ver" "$ver" > "$notes"
 
 git tag "$tag"
 git push origin "$tag"
