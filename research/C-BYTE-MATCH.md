@@ -7838,3 +7838,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A `== C` test in the `if` is predicted; `int valid = f(x) == 1; if (!valid)` is not, and dbr fills the slot differently.
 - `x == -1 ? fallback : x` and `int v = x; if (v == -1) v = fallback;` differ in which base register is reused.
 - `clscheck` does not compare jump tables: swapped `case` bodies of equal shape still "match". Check the table order by hand.
+- **Stores of one constructor in an order no statement order gives** (a run of `this`-relative stores held back behind
+  other stores, or member zeroing early where the firmware has it late): sched2 orders stores by what may alias, and
+  that follows the member expressions, not the addresses. Two different fields of one class never alias; elements of
+  one array reached through two base registers (offsets below and above 60) do, and so does anything reached through
+  a reference, an inline member function of a sub-object or an integer cast. Model a table as one array instead of
+  two structs, and fields zeroed "by a sub-object's constructor" as plain members in the initialiser list
+  (`CSmsGenOAIfFSM`). Statement order then hardly matters.
