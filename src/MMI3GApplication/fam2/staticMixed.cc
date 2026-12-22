@@ -1739,7 +1739,7 @@ extern char x0858f42c_40[] __asm__("FUN_0858b178");
 extern char x0858f42c_41[] __asm__("s_095729e0");
 extern char x0858f42c_42[] __asm__("s_09572a1c");
 extern char x0858f42c_43[] __asm__("d_09ce0cc8");
-extern char x0858f42c_44[] __asm__("d_0858ab28");
+extern char x0858f42c_44[] __asm__("FUN_0858ab28");
 extern char x0858f42c_45[] __asm__("s_09572a28");
 extern char x0858f42c_46[] __asm__("s_09572a64");
 extern char x0858f42c_47[] __asm__("d_09ce0cac");

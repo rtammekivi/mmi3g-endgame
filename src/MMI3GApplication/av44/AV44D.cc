@@ -16,7 +16,7 @@ void put0bb788(char *, int *, int *) __asm__("FUN_089baad8");
 
 extern const CHBTraceInfo ti089bb788 __asm__("d_09d08a58");
 extern const char i_089bb788[] __asm__("s_0971ade0");
-extern const char d_089bb788[] __asm__("s_0971ae20");
+extern const char FUN_089bb788[] __asm__("s_0971ae20");
 
 void f089bb788(char *self, KbbL *src, int *p) __asm__("FUN_089bb788");
 void f089bb788(char *self, KbbL *src, int *p)
@@ -42,7 +42,7 @@ void f089bb788(char *self, KbbL *src, int *p)
                 flag = 1;
             if ((unsigned)l[i] > 0x118) {
                 if (t.isEnabled(64))
-                    t.debug(d_089bb788, l[i]);
+                    t.debug(FUN_089bb788, l[i]);
                 l.remove(i, i);
                 i--;
             }

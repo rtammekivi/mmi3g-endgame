@@ -57,7 +57,7 @@ void f08ef0568(char *self)
     g08ef0568(self + 1448);
 }
 
-void g08ef0594(char *) __asm__("d_0937e7ec");
+void g08ef0594(char *) __asm__("FUN_0937e7ec");
 void f08ef0594(char *self) __asm__("FUN_08ef0594");
 void f08ef0594(char *self)
 {

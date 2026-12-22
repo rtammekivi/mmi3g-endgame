@@ -21,7 +21,7 @@ void shift0bca(char *, int, int) __asm__("FUN_080b4860");
 K0bcaO *find0bca(char *, char *) __asm__("FUN_0902de64");
 
 extern const CHBTraceInfo ti089bbca0 __asm__("d_09d08a88");
-extern const char d_089bbca0[] __asm__("s_0971ae78");
+extern const char FUN_089bbca0[] __asm__("s_0971ae78");
 extern const char e1_089bbca0[] __asm__("s_0971af4c");
 extern const char e2_089bbca0[] __asm__("s_0971af94");
 
@@ -40,7 +40,7 @@ void f089bbca0(char *self, K0bca *key)
     top:
         if (eq0bca(at0bca(l, j), key)) {
             if (t.isEnabled(64))
-                t.debug(d_089bbca0, key->m_s + 17, i);
+                t.debug(FUN_089bbca0, key->m_s + 17, i);
             v = i;
             lst.add(&v);
             shift0bca(l, j, j);

@@ -25,7 +25,7 @@ public:
     double m_y;
 };
 
-short headingBetween(const CGMapWorldPoint &from, const CGMapWorldPoint &to) __asm__("d_0935db0c");
+short headingBetween(const CGMapWorldPoint &from, const CGMapWorldPoint &to) __asm__("FUN_0935db0c");
 
 class CGPathKey {
 public:
