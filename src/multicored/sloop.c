@@ -45,49 +45,6 @@ void sloop_dump_set(char c, fd_set *set) __asm__("FUN_08056c60");
 void *sloop_run(void *arg) __asm__("FUN_08056d40");
 int sloop_start(sloop_t *loop, int threaded) __asm__("FUN_08057580");
 
-int sloop_add(sloop_t *loop, conn_socket_t *sock)
-{
-    unsigned char i = 0;
-    char added = 0;
-    unsigned int slot = 0;
-    int found = 0;
-
-    if (loop == NULL || sock == NULL)
-        return -1;
-    pthread_mutex_lock(&loop->mutex);
-    if (loop->f141 >= loop->max - 1 || loop->count >= loop->max - 1) {
-        pthread_mutex_unlock(&loop->mutex);
-        return -1;
-    }
-    if (sock->flags & 1) {
-        fcntl(sock->fd, F_GETFL, 0);
-        if (fcntl(sock->fd, F_SETFL, O_NONBLOCK | O_RDWR) == -1) {
-            pthread_mutex_unlock(&loop->mutex);
-            return -1;
-        }
-    }
-    for (; i < loop->max; i++) {
-        if (loop->sockets[i] == sock) {
-            if (added) {
-                loop->pending[slot] = NULL;
-                added = 0;
-            }
-            found = 0x10;
-            break;
-        }
-        if (loop->pending[i] == NULL && !added) {
-            loop->pending[i] = sock;
-            slot = i;
-            loop->count++;
-            added = 1;
-        }
-    }
-    if (slot < loop->max && added && !found)
-        loop->flags |= 0x40;
-    pthread_mutex_unlock(&loop->mutex);
-    return 0;
-}
-
 int sloop_wr_check(sloop_t *loop, unsigned int fd, int mode)
 {
     if (loop == NULL)
@@ -145,4 +102,21 @@ void sloop_dump_set(char c, fd_set *set)
     }
     text[i] = '\0';
     MC_DEBUG(2, 4, "%c:%s flags 0x%08x\n", c, text, mc_signals);
+}
+
+int sloop_start(sloop_t *loop, int threaded)
+{
+    int ret;
+
+    if (loop == NULL)
+        return -1;
+    sloop_thread = pthread_self();
+    if (threaded) {
+        ret = pthread_create(&loop->thread, &loop->attr, sloop_run, loop);
+        if (ret != 0)
+            return -1;
+    } else {
+        sloop_run(loop);
+    }
+    return 0;
 }

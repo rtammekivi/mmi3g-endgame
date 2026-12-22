@@ -24,3 +24,4 @@ split src/multicored/sloop.c
 split src/multicored/udp.c
 split src/multicored/resmgr_init.c
 split src/multicored/console_cmd.c
+split src/multicored/notify.c
