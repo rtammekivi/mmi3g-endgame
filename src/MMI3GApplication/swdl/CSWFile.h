@@ -46,7 +46,7 @@ public:
     virtual void v7();
     virtual bool write(const CSWString &value) __asm__("FUN_086e53a4");
     virtual void v9();
-    virtual void v10();
+    virtual bool write(const void *data, int size) __asm__("FUN_086e4a60");
     virtual void v11();
     virtual void v12();
     virtual bool remove(const CSWString &path) __asm__("FUN_086e4b88");

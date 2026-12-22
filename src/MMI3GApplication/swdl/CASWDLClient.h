@@ -114,19 +114,13 @@ public:
     virtual void setDownloadFinished() = 0;
 };
 
-class CASWDLClientOptions {
-public:
-    int m_flags;
-    int m_blockTime;
-};
-
 class CASWDLClient : public CASWDLClientBase,
                      public CHBNetBlockInformationClientBase,
                      public CSGOnOffClientBase,
                      public CSGMostSubsystemClientBase,
                      public CASWDLTimerListener {
 public:
-    CASWDLClient(const CHBString &name, unsigned char number, int blockSize, CASWDLClientOptions options);
+    CASWDLClient(const CHBString &name, unsigned char number, int blockSize, int flags, int blockTime);
     virtual ~CASWDLClient();
     virtual void onConnected() __asm__("FUN_086b1b8c");
     virtual void onDisconnected() __asm__("FUN_086b1bd4");
@@ -175,7 +169,8 @@ protected:
     CHBString m_name;
     unsigned char m_number;
     int m_blockSize;
-    CASWDLClientOptions m_options;
+    int m_flags;
+    int m_blockTime;
     CSWStringList m_modules;
     CASWDLByteList m_types;
     CASWDLVersionList m_versions;

@@ -283,6 +283,8 @@ public:
     void processMetaInfo() __asm__("FUN_08682908");
     virtual void onDataRead(int handle, int bytes, int request) __asm__("FUN_08682b7c");
     CSWModuleList *dataBase() __asm__("FUN_08676c88");
+    void setGpsPresent(bool present) __asm__("FUN_0867c230");
+    void updateGpsState() __asm__("FUN_0867c1b4");
     bool isMediaPresent() __asm__("FUN_0867c7d0");
     bool isNetworkPresent() __asm__("FUN_0867c80c");
     CSWString mediaName() __asm__("FUN_08676234");

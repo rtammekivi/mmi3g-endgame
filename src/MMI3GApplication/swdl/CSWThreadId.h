@@ -7,7 +7,6 @@ class CSWThreadId {
 public:
     enum { None = 0x7fff };
 
-    CSWThreadId() { m_id = None; }
     int operator=(int id)
     {
         m_id = id;

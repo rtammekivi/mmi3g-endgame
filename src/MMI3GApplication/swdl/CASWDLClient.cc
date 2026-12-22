@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-defer-pop -fcheck-new -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZdlPv=0x0807e414 _ZN13CSWStringListC1Ev=0x080642b0 _ZN13CSWStringListD1Ev=0x0804d4b0 _ZN18CSGOnOffClientBaseC2EPv=0x08769b10 _ZN19CASWDLTimerListenerC2Ev=0x0808581c _ZN19CASWDLTimerListenerD2Ev=0x080857fc _ZN26CSGMostSubsystemClientBaseC2EPv=0x08dd3444 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN8CSWTimerC1EP19CASWDLTimerListenerRK9CHBString=0x086ed008 _ZN8CSWTimerD1Ev=0x086ed054 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN9CSWStringC1EPKc=0x08609af8 _ZN9CSWStringC1ERK9CHBString=0x08609b1c _ZN9CSWStringD1Ev=0x08609ae0 _Znwj=0x0807e738 _ZN32CHBNetBlockInformationClientBaseC2EPv=0x08de923c _ZN32CHBNetBlockInformationClientBaseD2Ev=0x08de92a8 _ZN18CSGOnOffClientBaseD2Ev=0x08769b7c _ZN26CSGMostSubsystemClientBaseD2Ev=0x08dd34b0 _ZN11CSWDataListC1Eii=0x0865ae90 _ZN11CSWDataListD1Ev=0x0865ae40 _ZN12CASWDLClientC2ERK9CHBStringhi19CASWDLClientOptions=0x086b2828 _ZN12CASWDLClientD2Ev=0x086b26f4 _ZN12CASWDLClientD1Ev=0x086b25c0 _ZN12CASWDLClientD0Ev=0x086b242c _ZTV12CASWDLClient=0x095c4974 _ZN16CASWDLClientBaseC2Ev=0x086c77e4 _ZN16CASWDLClientBaseD2Ev=0x086c77fc _ZN17CASWDLClientProxyC1EP12CASWDLClientii=0x086d0000 _ZN14CASWDLByteListC1Ev=0x08085636 _ZN14CASWDLByteListD1Ev=0x0808588c _ZN17CASWDLVersionListC1Ev=0x08073e7c _ZN17CASWDLVersionListD1Ev=0x0804d504 _ZN23CASWDLModuleDescriptionC1Ei=0x086e4058 _ZN23CASWDLModuleDescriptionD1Ev=0x086e40b8 _ZN23CASWDLModuleDescriptionC1Eii=0x086e4058 */
+/* asmtree-syms: _ZdlPv=0x0807e414 _ZN13CSWStringListC1Ev=0x080642b0 _ZN13CSWStringListD1Ev=0x0804d4b0 _ZN18CSGOnOffClientBaseC2EPv=0x08769b10 _ZN19CASWDLTimerListenerC2Ev=0x0808581c _ZN19CASWDLTimerListenerD2Ev=0x080857fc _ZN26CSGMostSubsystemClientBaseC2EPv=0x08dd3444 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN8CSWTimerC1EP19CASWDLTimerListenerRK9CHBString=0x086ed008 _ZN8CSWTimerD1Ev=0x086ed054 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN9CSWStringC1EPKc=0x08609af8 _ZN9CSWStringC1ERK9CHBString=0x08609b1c _ZN9CSWStringD1Ev=0x08609ae0 _Znwj=0x0807e738 _ZN32CHBNetBlockInformationClientBaseC2EPv=0x08de923c _ZN32CHBNetBlockInformationClientBaseD2Ev=0x08de92a8 _ZN18CSGOnOffClientBaseD2Ev=0x08769b7c _ZN26CSGMostSubsystemClientBaseD2Ev=0x08dd34b0 _ZN11CSWDataListC1Eii=0x0865ae90 _ZN11CSWDataListD1Ev=0x0865ae40 _ZN12CASWDLClientC2ERK9CHBStringhi19CASWDLClientOptions=0x086b2828 _ZN12CASWDLClientD2Ev=0x086b26f4 _ZN12CASWDLClientD1Ev=0x086b25c0 _ZN12CASWDLClientD0Ev=0x086b242c _ZTV12CASWDLClient=0x095c4974 _ZN16CASWDLClientBaseC2Ev=0x086c77e4 _ZN16CASWDLClientBaseD2Ev=0x086c77fc _ZN17CASWDLClientProxyC1EP12CASWDLClientii=0x086d0000 _ZN14CASWDLByteListC1Ev=0x08085636 _ZN14CASWDLByteListD1Ev=0x0808588c _ZN17CASWDLVersionListC1Ev=0x08073e7c _ZN17CASWDLVersionListD1Ev=0x0804d504 _ZN23CASWDLModuleDescriptionC1Ei=0x086e4058 _ZN23CASWDLModuleDescriptionD1Ev=0x086e40b8 _ZN23CASWDLModuleDescriptionC1Eii=0x086e4058 _ZN12CASWDLClientC2ERK9CHBStringhiii=0x086b2828 */
 #include "CASWDLClient.h"
 #include "CHBTrace.h"
 
@@ -26,6 +26,11 @@ private:
 };
 
 extern int s_mostStopDisabled __asm__("d_09a3848c");
+extern const CHBTraceInfo s_traceCtor __asm__("d_09ce4ec8");
+extern const char s_mostSubSystem[] __asm__("s_095c4ed8");
+extern const char s_onOffDevCtrl[] __asm__("s_095c4ee8");
+extern const char s_baseClass[] __asm__("s_095c4ef8");
+extern const char s_baseClassNoMost[] __asm__("s_095c4f04");
 extern const CHBTraceInfo s_traceSetErrorInfo __asm__("d_09ce4f10");
 extern const CHBTraceInfo s_traceSetRebooting __asm__("d_09ce4f88");
 extern const CHBTraceInfo s_traceSetUserInfo __asm__("d_09ce4f34");
@@ -71,6 +76,40 @@ extern const char s_descriptionBlocked[] __asm__("s_095c4f18");
 extern const char s_lameClient[] __asm__("s_095c4f4c");
 extern const char s_lameClientReady[] __asm__("s_095c4f5c");
 extern const char s_sendDescription[] __asm__("s_095c4f7c");
+
+CASWDLClient::CASWDLClient(const CHBString &name, unsigned char number, int blockSize, int flags, int blockTime)
+    : CHBNetBlockInformationClientBase((void *)s_mostSubSystem),
+      CSGOnOffClientBase((void *)s_onOffDevCtrl),
+      CSGMostSubsystemClientBase((void *)s_mostSubSystem),
+      m_proxy(new CASWDLClientProxy(this, 0, 0)),
+      m_name(name),
+      m_number(number),
+      m_blockSize(blockSize),
+      m_flags(flags),
+      m_blockTime(blockTime),
+      m_handle(0),
+      m_fileSize(0),
+      m_connected(0),
+      m_downloading(0),
+      m_confirmed(0),
+      m_active(0),
+      m_aborting(0),
+      m_aborted(0),
+      m_pendingError(0),
+      m_onOffState(0),
+      m_networkDown(1),
+      m_blocks(0),
+      m_lame(0),
+      m_connectTimer(this, name + CHBString(s_baseClass)),
+      m_mostTimer(this, name + CHBString(s_baseClassNoMost)),
+      m_retries(0),
+      m_keepAliveCount(0)
+{
+    CHBTrace trace(&s_traceCtor);
+    CHBNetBlockInformationClientBase::request(0xc0000001, true);
+    CSGOnOffClientBase::request(0xc0000008, true);
+    CSGMostSubsystemClientBase::request(0xc0000000, true);
+}
 
 CASWDLClient::~CASWDLClient()
 {
@@ -329,6 +368,6 @@ void CASWDLClient::sendDeviceDescription(int blocks)
     }
     CSWDataList list(1, 1);
     description.copyTo(list);
-    m_proxy->sendDeviceDescription(CSWString(m_name), m_number, m_options.m_flags, 0, m_options.m_blockTime,
+    m_proxy->sendDeviceDescription(CSWString(m_name), m_number, m_flags, 0, m_blockTime,
                                    m_modules.count(), &list);
 }
