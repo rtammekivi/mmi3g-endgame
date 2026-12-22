@@ -1,0 +1,37 @@
+#include "msg.h"
+
+int MsgQueue_SendMsg(void *queue, struct SPMMsg *msg, int flags);
+int StarRec_PAL_SemaWait(void *sema);
+int dynstring_reset(char **str);
+int dynstring_append(char **str, const char *fmt, ...);
+int GCFStruct_GetIdentifier(struct GCFStruct *gcf, const char *name, const char **value);
+int GCFStruct_GetInteger(struct GCFStruct *gcf, const char *name, int **value);
+int Tracer_DeleteElem(void *tracer, const char *group, const char *name);
+int Tracer_DeleteElemsOfTraceObject(void *tracer, const char *group);
+struct SPMMsg *SPMMsg_Create(int type) __asm__("FUN_08081160");
+int SPMMsg_Free(struct SPMMsg **msg) __asm__("FUN_080811d4");
+int SPMMsgAddIntParam(struct SPMMsg *msg, const char *name, int value) __asm__("FUN_08081544");
+int SPMMsgAddStringParam(struct SPMMsg *msg, const char *name, const char *str) __asm__("FUN_080812a0");
+int SPMMsgAddGCFParam(struct SPMMsg *msg, const char *name, struct GCFStruct *gcf) __asm__("FUN_080815ec");
+int SPMConvert_SetAbortFlag(void *converter, int flag) __asm__("FUN_080758a8");
+int SPMConvert_SetAbort(void *converter) __asm__("FUN_08077bb4");
+int SPMConvert_ResetAbort(void *converter) __asm__("FUN_08075bd0");
+int SPMConvert_SetStatus(void *converter, int status) __asm__("FUN_08077f1e");
+int SPMConvert_SetConfMatrix(void *converter, void *matrix) __asm__("FUN_08077f36");
+void *SPMConvert_GetQueue(void *converter) __asm__("FUN_08077c10");
+void *SPMConvert_GetDoneSema(void *converter) __asm__("FUN_08077f66");
+void *SPMConvert_GetAbortSema(void *converter) __asm__("FUN_08077f50");
+int SPMConvert_InitResponse(struct GCFStruct **resp, struct GCFStruct *msg) __asm__("FUN_08077fa8");
+int SPMConvert_FreeResponse(struct GCFStruct **resp) __asm__("FUN_08077f7c");
+int SPMMatch_SetAbortFlag(void *matcher, int flag) __asm__("FUN_08078e50");
+int SPMMatch_SetAbort(void *matcher) __asm__("FUN_0807d168");
+int SPMMatch_ResetAbort(void *matcher) __asm__("FUN_0807ba7c");
+int SPMMatch_SetStatus(void *matcher, int status) __asm__("FUN_080808e4");
+int SPMMatch_SetConfMatrix(void *matcher, void *matrix) __asm__("FUN_0808093e");
+int SPMMatch_SetCompareFunct(void *matcher, void *compare) __asm__("FUN_08080980");
+void *SPMMatch_GetQueue(void *matcher) __asm__("FUN_0807d1c4");
+void *SPMMatch_GetDoneSema(void *matcher) __asm__("FUN_08080912");
+void *SPMMatch_GetAbortSema(void *matcher) __asm__("FUN_08080928");
+int SPMInitResponse(struct GCFStruct **resp, struct GCFStruct *msg) __asm__("FUN_0807d208");
+int SPMFreeResponse(struct GCFStruct **resp) __asm__("FUN_0807d1dc");
+int SCLList_Clear(void *lists) __asm__("FUN_08084a8c");
