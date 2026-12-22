@@ -246,7 +246,8 @@ public:
 
     int m_0[5];
     unsigned long long m_maxTimestamp;
-    int m_1c[4];
+    int m_1c[2];
+    unsigned long long m_globalTimestamp;
     unsigned m_sizeFlags;
     int m_48[6];
 };
@@ -388,6 +389,7 @@ public:
     void vcGetFid(CMediaResultSet *result) __asm__("FUN_087b87cc");
     void vcGetSyncFlagForMsid(CMediaResultSet *result) __asm__("FUN_087ba5dc");
     void vcGetSyncFlagForFolder(CMediaResultSet *result) __asm__("FUN_087baaa8");
+    void onTimestamp(int id, CMediaResultSet *result) __asm__("FUN_087b8958");
     void requestPlaylistOffset(const long long &playlistID, const long long &trackID) __asm__("FUN_087bfe64");
     void skipFolder(const CFolderPath &path, const unsigned long long &trackID, int previous) __asm__("FUN_087bad34");
 

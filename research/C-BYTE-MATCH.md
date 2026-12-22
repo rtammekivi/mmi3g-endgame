@@ -7347,3 +7347,8 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   by pointer, is a temporary bound to a `const T &` parameter: a literal (`f(list, 0)` for `const int &`) or a member
   of another type (`long long` member to `const unsigned long long &`). A named local copies before the load
   (`CPMMEPlayerFolderCtrl::onExecuted` 0x87bc030).
+- **`this` kept in a frame slot and reloaded per use, member base recomputed each time**: the max/min of two 64-bit
+  members is a conditional expression on the members themselves, second operand read first
+  (`x = m_b < m_a ? m_a : m_b`). An `if` that overwrites a local, a by-value inline or a reference `max()` lets cse
+  share `this + K` across the calls, which gives it a register and takes it from `this`
+  (`CPMMEPlayerFolderCtrl::onTimestamp` 0x87b8958).
