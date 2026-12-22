@@ -85,6 +85,13 @@ void tmcSetEventFlags(TmcMessageStorage *storage, const TmcMessage *source, TmcS
     __asm__("FUN_0825d01c");
 int tmcSetMemory(TmcMessageStorage *storage, char *memory, unsigned size) __asm__("FUN_0825d2d8");
 
+int tmcClearLocationTables(TmcMessageStorage *storage) __asm__("FUN_0825a9f4");
+int tmcSendLocationTables(TmcMessageStorage *storage) __asm__("FUN_0825aa7c");
+void tmcUpdateLanguage(TmcMessageStorage *storage) __asm__("FUN_0825a8d0");
+void tmcUpdateLocationTables(TmcMessageStorage *storage) __asm__("FUN_0825ad24");
+void tmcUpdateRouteId(TmcMessageStorage *storage) __asm__("FUN_0825ad94");
+int tmcHandleJobs(TmcMessageStorage *storage, int state) __asm__("FUN_0825b1a8");
+
 TmcRouteCache *tmcRouteCache(void) __asm__("FUN_0825e4d8");
 TmcTmcContext *tmcContext(void) __asm__("FUN_0824fc64");
 int tmcRouteInformation(TmcTmcContext *context, int messageId, int *routeId, int *start, int *end, int *exit, int *delay,
@@ -103,7 +110,7 @@ static __inline__ int tmcHasFlag(const TmcMessageHeader *const header, const uns
 
 static __inline__ TmcHiddenKey *tmcKeyIn(TmcMessageStorage *const storage, TmcMessageHeader *const header)
 {
-    return storage->m_hasHidden ? &header->m_key : 0;
+    return storage->m_update.m_hasHidden ? &header->m_key : 0;
 }
 
 #endif

@@ -15,8 +15,8 @@ int compareKeys(const unsigned *priority, const TmcHiddenKey *key, const unsigne
 
 TmcHiddenKey *tmcKeyOf(TmcMessageStorage *const storage, TmcStoredMessage *const message)
 {
-    TmcMessageHeader *header; if (!storage->m_hasHidden) return 0; header = tmcHeaderOf(storage, message);
-    if (header) { if (storage->m_hasHidden) return &header->m_key; } return 0;
+    TmcMessageHeader *header; if (!storage->m_update.m_hasHidden) return 0; header = tmcHeaderOf(storage, message);
+    if (header) { if (storage->m_update.m_hasHidden) return &header->m_key; } return 0;
 }
 
 int tmcPurgeCopied(TmcMessageStorage *const storage)
@@ -72,12 +72,12 @@ unsigned tmcFindNextMessage(TmcMessageStorage *const storage, const unsigned sto
 
 unsigned tmcNextMessageId(TmcMessageStorage *const storage)
 {
-    storage->m_nextId++;
-    if (storage->m_nextId + 0x10000 < storage->m_nextId)
-        storage->m_idsWrapped = 1;
-    if (!storage->m_nextId)
-        storage->m_nextId = 1;
-    return storage->m_nextId;
+    storage->m_update.m_nextId++;
+    if (storage->m_update.m_nextId + 0x10000 < storage->m_update.m_nextId)
+        storage->m_update.m_idsWrapped = 1;
+    if (!storage->m_update.m_nextId)
+        storage->m_update.m_nextId = 1;
+    return storage->m_update.m_nextId;
 }
 
 unsigned tmcCopyHidden(TmcMessageStorage *const storage, const unsigned storageId)
@@ -193,7 +193,7 @@ int tmcReleaseMessage(TmcMessageStorage *const storage, const unsigned messageId
     storageId = tmcFindMessage(storage, TMC_LIST_ACTIVE, messageId);
     if (storageId) {
         if (tmcDeleteMessage(storage, storageId)) {
-            storage->m_changed = 1;
+            storage->m_update.m_changed = 1;
             if (unhide && !tmcUnhideMessage(storage, storageId))
                 tmcTrace(&tmcTraceDebug, s_didNotHide, storageId);
         }

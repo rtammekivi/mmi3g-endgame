@@ -96,7 +96,7 @@ void tmcRemoveActiveMessages(TmcMessageStorage *const storage)
     while (message) {
         const unsigned storageId = tmcStorageIdOf(storage, message);
         TmcStoredMessage *const next = tmcMessageAt(storage, message->m_next);
-        if (tmcAddEvent(storage->m_events, tmcStorageIdOf(storage, message)))
+        if (tmcAddEvent(&storage->m_events, tmcStorageIdOf(storage, message)))
             tmcTrace(&tmcTraceInfo, s_delete, storageId);
         else
             pending = 1;
@@ -106,7 +106,7 @@ void tmcRemoveActiveMessages(TmcMessageStorage *const storage)
         message = tmcFirstMessage(storage, TMC_LIST_ACTIVE);
         while (message) {
             TmcStoredMessage *const next = tmcMessageAt(storage, message->m_next);
-            tmcAddEvent(storage->m_events, tmcStorageIdOf(storage, message));
+            tmcAddEvent(&storage->m_events, tmcStorageIdOf(storage, message));
             message = next;
         }
     }

@@ -8053,3 +8053,12 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - No instruction differs but the bytes do: two branches go to a jump instead of its target. `if (f()) return 1;` instead of returning
   the result in the helper.
 - Incoming parameters stored to the stack in another order than ours: those that come first are not `const`.
+- `a != b || flag` stays two branches when `flag` has its address taken (`&flag` anywhere in the function); it then also lives in its stack slot.
+  With a plain `flag` GCC merges the tests (`negc`, `or`). An inline helper with one `return 1` per test is close, but moves the next constant.
+- `x = total; x -= a; x -= b;` in steps clobbers the first load and reloads it later; `x = total - a - b` keeps it in a second register.
+- A parameter reused for a later result (`reason = f(); reason |= g(); return reason;`) keeps both in one register and lowers its priority; a
+  separate `state` variable takes the first saved register.
+- `cmp/eq` with the operands in swapped registers: read the second operand into a variable first (`const int count = e->m_count; if (s->m_sent != count)`).
+- A value extended into `r5` instead of a scratch register before a call is a hidden second argument.
+- `shlr; and #1` and `xor #1; and #1` flags are inline `bool` helpers (`(x & p) != 0`, `(x & p) == 0`) joined with `&&` directly in the `if`.
+- Stack objects come first in the frame, in declaration order, when their class has a virtual function or an inline empty destructor.

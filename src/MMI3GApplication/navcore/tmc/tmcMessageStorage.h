@@ -66,6 +66,25 @@ typedef struct TmcMessageHeader {
     TmcHiddenKey m_key;
 } TmcMessageHeader;
 
+typedef struct TmcEventQueue {
+    int m_reserved0[2];
+    int m_pending;
+    int m_reserved12[2];
+    unsigned m_added;
+    unsigned m_deleted;
+    int m_count;
+    int m_reserved32[87];
+} TmcEventQueue;
+
+typedef struct TmcUpdateState {
+    unsigned m_nextId;
+    int m_idsWrapped;
+    int m_changed;
+    int m_hasHidden;
+    unsigned m_sendTime;
+    int m_sentCount;
+} TmcUpdateState;
+
 typedef struct TmcMessageStorage {
     int m_data;
     TmcStorageLists *m_lists;
@@ -85,15 +104,14 @@ typedef struct TmcMessageStorage {
     const char *m_memoryName;
     TmcJobQueue *m_queue;
     TmcSourceSelection m_sources;
-    int m_reserved176[2];
+    int m_tablesSent;
+    int m_tablesVersion;
     unsigned short m_language;
-    short m_reserved186[3];
-    int m_events[95];
-    unsigned m_nextId;
-    int m_idsWrapped;
-    int m_changed;
-    int m_hasHidden;
-    int m_reserved588[6];
+    int m_routeId;
+    TmcEventQueue m_events;
+    TmcUpdateState m_update;
+    int m_reserved596[3];
+    unsigned m_changedSources;
     int m_delayTime;
 } TmcMessageStorage;
 

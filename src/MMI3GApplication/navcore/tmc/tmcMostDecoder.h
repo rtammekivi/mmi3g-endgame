@@ -68,6 +68,8 @@ struct TmcReception {
 
 class CTmcEventDecoder {
 public:
+    CTmcEventDecoder();
+    ~CTmcEventDecoder() {}
     const char *copyText(char *text, unsigned size, const char *source) __asm__("FUN_0825bcb4");
     int sendEvent(const TmcEventRequest *request, const TmcMessageEvent *event, int language, int *count, int *flags,
                   int transmit) __asm__("FUN_0825bce8");
@@ -76,6 +78,7 @@ public:
     bool getEvent(const TmcMessage *message, int type, int request, int messageId) __asm__("FUN_0825bf34");
     int estimateDelay(TmcTmcContext *context, int messageId) __asm__("FUN_0825c048");
     int sendRouteInformation(TmcTmcContext *context, int type, int request, int messageId) __asm__("FUN_0825c0e4");
+    bool getRouteInformation(TmcTmcContext *context, int type, int request, int messageId) __asm__("FUN_0825c1f0");
     bool getReception(const TmcReception *reception, int type, int request, int messageId) __asm__("FUN_0825c254");
     bool getMessageSource(TmcTmcContext *context, int type, int request, int messageId) __asm__("FUN_0825c2f0");
 
