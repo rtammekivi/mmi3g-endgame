@@ -19,9 +19,17 @@ struct CGManeuverStreet {
     int m_c;
     unsigned char m_10[2];
     unsigned char m_type;
-    unsigned char m_13[5];
+    unsigned char m_13[3];
+    unsigned short m_angle;
     int m_isRepeated;
     int m_1c;
+    unsigned m_flags;
+};
+
+struct CGManeuverNode {
+    int m_x;
+    int m_y;
+    int m_8[2];
     unsigned m_flags;
 };
 
@@ -122,7 +130,25 @@ struct CGManeuverTile {
 
     void markRepeatedStreets() __asm__("FUN_08d57dd8");
 
-    int m_0[13];
+    CGManeuverNode &node(int index) const { return m_nodes[index]; }
+    int startNode(int street, int direction) const
+    {
+        return direction ? m_streets[street].m_firstNode : m_streets[street].m_lastNode;
+    }
+    int endNode(int street, int direction) const
+    {
+        return direction ? m_streets[street].m_lastNode : m_streets[street].m_firstNode;
+    }
+    int widestTurn(unsigned street, int *direction) const __asm__("FUN_08d5831c");
+    int narrowestTurn(unsigned street, int *direction) const __asm__("FUN_08d584a0");
+    void classifyNodes() __asm__("FUN_08d596c8");
+    void classifyNode(unsigned short street, int direction) __asm__("FUN_08d5939c");
+
+    int m_0[6];
+    int m_isClassified;
+    int m_1c[4];
+    CGManeuverNode *m_nodes;
+    int m_30;
     CGManeuverStreet *m_streets;
     int m_streetAmount;
     unsigned short m_streetCount;

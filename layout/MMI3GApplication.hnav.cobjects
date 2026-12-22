@@ -7962,3 +7962,7 @@ split src/MMI3GApplication/mapviewer/CGMapLayerManagerImpl.cc
 split src/MMI3GApplication/mapviewer/CGMapLayerManagerImpl_clear.cc
 split src/MMI3GApplication/mapviewer/CGMapLayerManagerImpl_displayables.cc
 split src/MMI3GApplication/mapviewer/CGMapLayerWindow.cc
+split src/MMI3GApplication/mapviewer/CGIZManeuverArray_load.cc
+split src/MMI3GApplication/mapviewer/CGManeuverTile_angles.cc
+split src/MMI3GApplication/mapviewer/CGMapRectOperations.cc
+split src/MMI3GApplication/mapviewer/dumpIZData.cc

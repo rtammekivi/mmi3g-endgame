@@ -8611,3 +8611,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A constant address is loaded again right after a loop that uses it too:** the loop is an inline function with `return` in the
   loop; written in place, the code after the loop shares the register.
 - **Field arguments are read into registers before a call in another argument:** they come from inline accessors, not from the fields.
+- **An index from an `unsigned short` field: `mulu.w` or `extu.w; mul.l`:** the second comes from an inline accessor that takes the index
+  as `int`. The first is the plain `m_nodes[m_streets[i].m_first]`.
+- **A loop that walks from element to element back to its start** reuses the parameter as the running index and keeps the start in a
+  copy: `while (street != start && --i >= 0)` gives the test at both ends with the counter loaded in the delay slot.
