@@ -353,7 +353,7 @@ public:
     virtual int close(int handle);
     virtual int cancel(int handle);
     virtual void slot9();
-    virtual void slot10();
+    virtual CSwdlString root() const;
     virtual void reset(unsigned id);
 };
 
@@ -509,7 +509,7 @@ public:
     int checkMissing(int isFinished, const CSwdlString &missing) __asm__("FUN_0867fb5c");
     void reportMissing() __asm__("FUN_08677660");
     int fileSize(unsigned id, int handle, int &size) const __asm__("FUN_08679014");
-    int readBlock(unsigned id, int handle, char *buffer, int size, int position, int blockSize) __asm__("FUN_08678810");
+    int readBlock(unsigned id, int handle, char *buffer, int maximumSize, unsigned position, unsigned size) __asm__("FUN_08678810");
     void setStartedApplications(const CSwdlString &names) __asm__("FUN_0867c9a8");
     void saveStartedApplications() __asm__("FUN_08677518");
     int isWaitRequired() const __asm__("FUN_08677f84");
