@@ -3666,3 +3666,6 @@ split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_processDAB.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_update.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_sendFilter.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_dtor.cc
+split src/MMI3GApplication/tuner/CTIMTunerPresCtrl_device.cc
+split src/MMI3GApplication/tuner/CTIMTunerPresCtrl_status.cc
+split src/MMI3GApplication/tuner/CTIMTunerPresCtrl_request.cc
