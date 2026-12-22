@@ -296,9 +296,9 @@ void CtemicphonemostdeviceCtrl::processTimer(const CHBTimerEvent &event)
     }
 }
 
-int CtemicphonemostdeviceCtrl::mapCallState(unsigned state)
+unsigned char CtemicphonemostdeviceCtrl::mapCallState(unsigned state)
 {
-    int value = 0;
+    unsigned char value = 0;
     switch (state) {
     case 0:
         value = 0;
@@ -325,9 +325,9 @@ int CtemicphonemostdeviceCtrl::mapCallState(unsigned state)
     return value;
 }
 
-int CtemicphonemostdeviceCtrl::mapCallMode(int mode)
+unsigned char CtemicphonemostdeviceCtrl::mapCallMode(int mode)
 {
-    int value = 0;
+    unsigned char value = 0;
     switch (mode) {
     case 0:
         value = 0;

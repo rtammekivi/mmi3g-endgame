@@ -2365,6 +2365,10 @@ split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_callResults.cc
 split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_statusResults.cc
 split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_sync.cc
 split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_callActions.cc
+split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_commands.cc
+split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_locks.cc
+split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_messages.cc
+split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_callInfo.cc
 split src/MMI3GApplication/most/staticInitEventPair.cc
 split src/MMI3GApplication/most/fblockInstances.cc
 split src/MMI3GApplication/most/CscpObjectPushMostDeviceCtrl.cc
