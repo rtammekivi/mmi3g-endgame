@@ -40,6 +40,16 @@ private:
     int m_56[22];
 };
 
+class CHBSqlJobExecuteBatch : public CHBSqlJob {
+public:
+    CHBSqlJobExecuteBatch(int client, int id, CHBSqlDatabase *database, const CHBString &query,
+                          const CHBDmsStringList &rows, int inserts, const CHBString &insert, int updates);
+    virtual ~CHBSqlJobExecuteBatch();
+
+private:
+    int m_56[9];
+};
+
 class CHBSqlJobCreateTable : public CHBSqlJob {
 public:
     CHBSqlJobCreateTable(int client, int id, CHBSqlDatabase *database, const CHBString &name, CDmsStatement queries);

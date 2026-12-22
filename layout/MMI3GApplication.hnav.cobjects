@@ -161,6 +161,10 @@ split src/MMI3GApplication/dms/CHBDmsSqlServiceFiles.cc
 split src/MMI3GApplication/dms/CHBDmsSqlServiceBatch.cc
 split src/MMI3GApplication/dms/CHBDmsSqlServiceAttach.cc
 split src/MMI3GApplication/dms/CHBDmsSqlServiceCreate.cc
+split src/MMI3GApplication/dms/CHBDmsSqlServiceTables.cc
+split src/MMI3GApplication/dms/CHBDmsSqlServiceRows.cc
+split src/MMI3GApplication/dms/CHBDmsSqlServiceChangeEvents.cc
+split src/MMI3GApplication/dms/CHBDmsSqlServiceSources.cc
 split src/MMI3GApplication/dms/CHBDmsSqlServiceCommands.cc
 split src/MMI3GApplication/dms/CHBDmsSqlServiceAdministration.cc
 split src/MMI3GApplication/dms/CHBDmsSqlServiceState.cc

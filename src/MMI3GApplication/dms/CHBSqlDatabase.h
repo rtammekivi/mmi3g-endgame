@@ -52,6 +52,7 @@ public:
         return *this;
     }
     bool isOk() const { return m_code == SQL_OK; }
+    int code() const { return m_code; }
     void set(int code) { m_code = code; }
     CHBDmsStatus status() const __asm__("FUN_0833260c");
 
@@ -82,8 +83,11 @@ struct CHBSqlSchemaTable {
     CHBSqlSchemaTable(const CHBSqlSchemaTable &table);
     ~CHBSqlSchemaTable();
     void append(const CHBSqlSchemaEntry &entry) __asm__("FUN_08326b7c");
+    int count() const { return m_count; }
+    const CHBSqlSchemaEntry &operator[](int index) const __asm__("FUN_0830a300");
 
-    int m_0[6];
+    int m_count;
+    int m_4[5];
 };
 
 struct CHBSqlSchema {

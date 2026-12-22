@@ -54,4 +54,85 @@ struct CHBSqlJobCreateTableEvent : public CHBSqlJobEvent {
     int m_version;
 };
 
+struct CHBSqlJobCloseDatabaseEvent : public CHBSqlJobEvent {
+    CHBSqlJobCloseDatabaseEvent(const CHBSqlJobCloseDatabaseEvent &event);
+    virtual ~CHBSqlJobCloseDatabaseEvent();
+};
+
+struct CHBSqlJobAttachDetachEvent : public CHBSqlJobEvent {
+    CHBSqlJobAttachDetachEvent(const CHBSqlJobAttachDetachEvent &event);
+    virtual ~CHBSqlJobAttachDetachEvent();
+
+    int m_version;
+};
+
+struct CHBSqlJobOpenDatabaseEvent : public CHBSqlJobEvent {
+    CHBSqlJobOpenDatabaseEvent(const CHBSqlJobOpenDatabaseEvent &event);
+    virtual ~CHBSqlJobOpenDatabaseEvent();
+
+    CHBSqlSchema m_schema;
+};
+
+struct CHBSqlJobGetSchemaEvent : public CHBSqlJobEvent {
+    CHBSqlJobGetSchemaEvent(const CHBSqlJobGetSchemaEvent &event);
+    virtual ~CHBSqlJobGetSchemaEvent();
+
+    CHBSqlSchema m_schema;
+};
+
+struct CHBSqlJobExecuteWithoutTransactionEvent : public CHBSqlJobEvent {
+    CHBSqlJobExecuteWithoutTransactionEvent(const CHBSqlJobExecuteWithoutTransactionEvent &event);
+    virtual ~CHBSqlJobExecuteWithoutTransactionEvent();
+    int lastId() const { return m_lastId; }
+    int changes() const { return m_changes; }
+
+    int m_executed;
+    int m_lastId;
+    int m_version;
+    int m_changes;
+    CHBString m_name;
+};
+
+struct CHBSqlJobExecuteExplicitEvent : public CHBSqlJobEvent {
+    CHBSqlJobExecuteExplicitEvent(const CHBSqlJobExecuteExplicitEvent &event);
+    virtual ~CHBSqlJobExecuteExplicitEvent();
+    int lastId() const { return m_lastId; }
+    int changes() const { return m_changes; }
+
+    int m_executed;
+    int m_lastId;
+    CHBList<int> m_ids;
+    int m_version;
+    int m_changes;
+    CHBString m_name;
+};
+
+struct CHBSqlJobExecuteMultiTransactionEvent : public CHBSqlJobEvent {
+    CHBSqlJobExecuteMultiTransactionEvent(const CHBSqlJobExecuteMultiTransactionEvent &event);
+    virtual ~CHBSqlJobExecuteMultiTransactionEvent();
+    int lastId() const { return m_lastId; }
+    int changes() const { return m_changes; }
+
+    int m_executed;
+    int m_lastId;
+    CHBList<int> m_ids;
+    int m_version;
+    int m_changes;
+    CHBString m_name;
+};
+
+struct CHBSqlJobExecuteTransactionEvent : public CHBSqlJobEvent {
+    CHBSqlJobExecuteTransactionEvent(const CHBSqlJobExecuteTransactionEvent &event);
+    virtual ~CHBSqlJobExecuteTransactionEvent();
+    int lastId() const { return m_lastId; }
+    int changes() const { return m_changes; }
+
+    int m_executed;
+    int m_lastId;
+    CHBList<int> m_ids;
+    int m_version;
+    int m_changes;
+    CHBString m_name;
+};
+
 #endif
