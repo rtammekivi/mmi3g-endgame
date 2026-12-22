@@ -3983,6 +3983,9 @@ split src/MMI3GApplication/xaclib/xacVectorTree.c
 split src/MMI3GApplication/xaclib/xacTmcPoints.c
 split src/MMI3GApplication/xaclib/xacFirstVector.c
 split src/MMI3GApplication/xaclib/xacVectorElement.cc
+split src/MMI3GApplication/xaclib/xacNameGroups.c
+split src/MMI3GApplication/xaclib/xacCoordinate.c
+split src/MMI3GApplication/xaclib/xacCachedVector.cc
 split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
