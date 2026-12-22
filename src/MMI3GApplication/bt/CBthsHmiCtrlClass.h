@@ -12,6 +12,8 @@ struct SApiOperator;
 struct SApiServiceState;
 struct SApiFacilityLock;
 struct SApiCallForward;
+struct SApiSmsStorage;
+class SSmsStatusList;
 
 struct SNetworkIdentifiers;
 
@@ -55,7 +57,7 @@ public:
     virtual int respMPYReplace(int result, int userData);
     virtual int respMPYConference(int result, int userData);
     virtual int respReadOperatorList(const SApiOperator *list, int count, int result, int userData);
-    virtual void v52(); virtual void v53(); virtual void v54(); virtual void v55();
+    virtual int respSmsReadStorages(int count, const SApiSmsStorage *storages, int result, int userData); virtual void v53(); virtual void v54(); virtual void v55();
     virtual int eventHandsFreeMode(int mode);
     virtual int eventMicMuteState(int state);
     virtual int eventRegisterState(int state);
@@ -68,9 +70,9 @@ public:
     virtual void v68(); virtual void v69(); virtual void v70(); virtual void v71();
     virtual int respSmsFolder(int result, int userData);
     virtual int respSmsRead(const void *data, int count, int index, int status, int result, int userData);
-    virtual void v74(); virtual void v75(); virtual void v76(); virtual void v77();
-    virtual void v78(); virtual void v79(); virtual void v80(); virtual void v81();
-    virtual void v82(); virtual void v83(); virtual void v84(); virtual void v85();
+    virtual void v74(); virtual int respSmsReadList(int storage, int count, const CBthsIntList &indices, const CBthsStringList &numbers, const CBthsStringList &texts, const SSmsStatusList &states, int result, int userData); virtual int eventSmsReceived(int index, int storage); virtual void v77();
+    virtual int eventSmsDeleted(int storage, int count, const CBthsIntList &indices); virtual void v79(); virtual int eventSmsChanged(int storage, int count, const CBthsIntList &indices, const CBthsStringList &numbers, const CBthsStringList &texts, const SSmsStatusList &states); virtual void v81();
+    virtual void v82(); virtual int respSmsSend(int index, int result, int userData); virtual void v84(); virtual void v85();
     virtual void v86(); virtual void v87();
     virtual int respSmsDelete(int result, int userData);
     virtual void v89(); virtual void v90();
@@ -145,8 +147,84 @@ public:
     int m_0;
 };
 
+struct SSmsStorage {
+    int m_location;
+    unsigned short m_used;
+    unsigned short m_total;
+};
+
+class SSmsStorageList {
+public:
+    SSmsStorageList(const SSmsStorageList &other);
+    ~SSmsStorageList();
+    int count() const { return m_count; }
+    const SSmsStorage &operator[](int i) const __asm__("FUN_0883446c");
+
+    int m_count;
+    int m_capacity;
+    SSmsStorage *m_data;
+    SSmsStorage m_default;
+};
+
+struct SApiSmsStorage {
+    int m_0;
+    int m_location;
+    int m_used;
+    int m_total;
+};
+
+class SSmsStatusList {
+public:
+    SSmsStatusList();
+    ~SSmsStatusList();
+    void append(const int &status) __asm__("FUN_08834ee8");
+
+    int m_count;
+    int m_capacity;
+    int *m_data;
+    int m_default;
+};
+
+struct SSmsPdu {
+    int m_0;
+    int m_index;
+    int m_status;
+    CHBString m_number;
+    CHBString m_text;
+};
+
+class SSmsPduList {
+public:
+    int count() const { return m_count; }
+    const SSmsPdu &operator[](int i) const __asm__("FUN_08834bd8");
+
+    int m_count;
+};
+
+struct CSmsData {
+    int storagesState() const { return m_storagesState; }
+
+    int m_0[29];
+    SSmsStorageList m_storages;
+    int m_88[17];
+    int m_storagesState;
+};
+
+class CSmsStub {
+public:
+    int setRead(int index) __asm__("FUN_08832168");
+
+    int m_0[5];
+    CSmsData *m_data;
+    int m_18[5];
+};
+
 class CBthsSms {
 public:
+    void informationChanged(const int &change, const int &storage, int index, const int &status,
+                            const CHBString &number, const CHBString &text) __asm__("FUN_08835118");
+    int readStorages() __asm__("FUN_08834930");
+    void responseGetList(const int &res, const SSmsPduList &messages) __asm__("FUN_08835348");
     void start() __asm__("FUN_088323f0");
     void stop() __asm__("FUN_08832478");
     void updateState() __asm__("FUN_08835050");
@@ -157,7 +235,19 @@ public:
     int remove(int a, int b) __asm__("FUN_08832e5c");
     int setStatus(int a, int b, int c) __asm__("FUN_088331c8");
 
-    int m_0;
+    int m_0[5];
+    CSmsStub m_stub;
+    int m_40[3];
+    CBthsHmiCtrl *m_ctrl;
+    int m_request;
+    int m_statusFilter;
+    int m_index;
+    int m_sentIndex;
+    int m_sending;
+    int m_markRead;
+    int m_68;
+    CBthsIntList m_unread;
+    int m_7c[5];
 };
 
 struct SRegisterState {
@@ -878,7 +968,6 @@ public:
     CBthsConverter m_converter;
     char m_49c[0x4ac - 0x49c];
     CBthsSms m_sms;
-    char m_4b0[0x53c - 0x4b0];
     CBthsUpdater *m_updater;
     CBthsPersistence m_persistence;
     CBthsRequest m_request;

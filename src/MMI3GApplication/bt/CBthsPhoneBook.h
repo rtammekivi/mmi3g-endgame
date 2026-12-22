@@ -13,6 +13,7 @@ public:
     void resize(int count, const int &fill) __asm__("FUN_0814b1e0");
     void remove(int first, int last) __asm__("FUN_080dda68");
     void append(const int &value) __asm__("FUN_0806bec8");
+    const int &last() const __asm__("FUN_08834b18");
     int indexOf(const int &value) const __asm__("FUN_08073e94");
     const int &operator[](int i) const __asm__("FUN_0806baf8");
 
