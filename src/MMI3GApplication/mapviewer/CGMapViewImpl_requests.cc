@@ -106,7 +106,7 @@ void CGMapViewImpl::requestCamera()
     CHBTrace trace(&cameraTrace);
     if (!m_server.isConnected())
         hbAssertFailed(1297, mapViewImplFile);
-    sendCamera(m_view->transition());
+    sendCamera(m_view->currentCamera());
 }
 
 void CGMapViewImpl::requestSetTheme(const int &theme)
@@ -130,7 +130,7 @@ void CGMapViewImpl::requestTransition()
     CHBTrace trace(&transitionTrace);
     if (!m_server.isConnected())
         hbAssertFailed(1534, mapViewImplFile);
-    sendTransition(m_view->transition());
+    sendTransition(m_view->currentCamera());
 }
 
 void CGMapViewImpl::requestSetStyle(const int &style)

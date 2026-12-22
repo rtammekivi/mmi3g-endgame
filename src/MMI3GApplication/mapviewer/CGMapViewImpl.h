@@ -19,35 +19,75 @@ struct CGMapViewServerState {
     int m_isConnected;
 };
 
+class CGMapAutoScroller {
+public:
+    virtual void reserved0(); virtual void reserved1(); virtual void reserved2();
+    virtual void start(const CGMapPosition &direction, const unsigned &interval);
+    virtual void stop();
+    virtual void reserved5();
+    virtual int isActive();
+
+    void start(const CGMapPoint &direction, const int &style) __asm__("FUN_08d21c44");
+};
+
+class CGMapCurveScroller {
+public:
+    virtual void reserved0(); virtual void reserved1(); virtual void reserved2(); virtual void reserved3();
+    virtual void reserved4(); virtual void reserved5();
+    virtual void stop();
+    virtual void reserved7();
+    virtual int isActive();
+};
+
+class CGMapAutoRotator {
+public:
+    virtual void reserved0(); virtual void reserved1(); virtual void reserved2();
+    virtual void start(const short &angle, const unsigned &interval);
+    virtual void stop();
+};
+
+class CGMapRouteDemo {
+public:
+    void start(const void *route, int start, int distance, int isPassingCar) __asm__("FUN_0935e25c");
+    void show(const void *route, int start, int distance, int speed, int isNorthUp) __asm__("FUN_0935e144");
+};
+
 class CGMapViewStub {
 public:
     virtual void reserved0(); virtual void reserved1(); virtual void reserved2(); virtual void reserved3();
-    virtual void reserved4(); virtual void reserved5(); virtual void reserved6();
+    virtual void scaleUpdated(float scale);
+    virtual void rotationUpdated(short rotation);
+    virtual void reserved6();
     virtual void updateServerState(int state);
-    virtual void reserved8(); virtual void reserved9(); virtual void reserved10(); virtual void reserved11();
-    virtual void reserved12(); virtual void reserved13(); virtual void reserved14(); virtual void reserved15();
-    virtual void reserved16(); virtual void reserved17(); virtual void reserved18(); virtual void reserved19();
-    virtual void reserved20(); virtual void reserved21(); virtual void reserved22(); virtual void reserved23();
-    virtual void reserved24(); virtual void reserved25(); virtual void reserved26(); virtual void reserved27();
-    virtual void reserved28(); virtual void reserved29(); virtual void reserved30(); virtual void reserved31();
-    virtual void reserved32(); virtual void reserved33(); virtual void reserved34(); virtual void reserved35();
-    virtual void reserved36(); virtual void reserved37(); virtual void reserved38(); virtual void reserved39();
-    virtual void reserved40(); virtual void reserved41(); virtual void reserved42(); virtual void reserved43();
-    virtual void reserved44(); virtual void reserved45(); virtual void reserved46(); virtual void reserved47();
-    virtual void reserved48(); virtual void reserved49(); virtual void reserved50(); virtual void reserved51();
-    virtual void reserved52(); virtual void reserved53(); virtual void reserved54(); virtual void reserved55();
-    virtual void reserved56(); virtual void reserved57(); virtual void reserved58(); virtual void reserved59();
-    virtual void reserved60(); virtual void reserved61(); virtual void reserved62(); virtual void reserved63();
-    virtual void reserved64(); virtual void reserved65(); virtual void reserved66(); virtual void reserved67();
-    virtual void reserved68(); virtual void reserved69(); virtual void reserved70(); virtual void reserved71();
-    virtual void reserved72(); virtual void reserved73(); virtual void reserved74(); virtual void reserved75();
-    virtual void reserved76(); virtual void reserved77(); virtual void reserved78(); virtual void reserved79();
-    virtual void reserved80(); virtual void reserved81(); virtual void reserved82(); virtual void reserved83();
-    virtual void reserved84(); virtual void reserved85(); virtual void reserved86(); virtual void reserved87();
-    virtual void reserved88(); virtual void reserved89(); virtual void reserved90(); virtual void reserved91();
-    virtual void reserved92(); virtual void reserved93(); virtual void reserved94();
-    virtual void sendTransition(const void *transition);
-    virtual void sendCamera(const void *transition);
+    virtual void orientationUpdated(const int &orientation);
+    virtual void enabledUpdated(int isEnabled);
+    virtual void positionUpdated(const CGMapPosition &position);
+    virtual void reserved11(); virtual void reserved12();
+    virtual void markerStyleUpdated(int id);
+    virtual void reserved14(); virtual void reserved15(); virtual void reserved16(); virtual void reserved17();
+    virtual void reserved18(); virtual void reserved19(); virtual void reserved20(); virtual void reserved21();
+    virtual void reserved22(); virtual void reserved23(); virtual void reserved24(); virtual void reserved25();
+    virtual void reserved26(); virtual void reserved27(); virtual void reserved28(); virtual void reserved29();
+    virtual void reserved30(); virtual void reserved31(); virtual void reserved32(); virtual void reserved33();
+    virtual void reserved34(); virtual void reserved35(); virtual void reserved36(); virtual void reserved37();
+    virtual void reserved38(); virtual void reserved39(); virtual void reserved40(); virtual void reserved41();
+    virtual void reserved42(); virtual void reserved43(); virtual void reserved44(); virtual void reserved45();
+    virtual void reserved46(); virtual void reserved47(); virtual void reserved48(); virtual void reserved49();
+    virtual void reserved50(); virtual void reserved51(); virtual void reserved52(); virtual void reserved53();
+    virtual void reserved54(); virtual void reserved55(); virtual void reserved56(); virtual void reserved57();
+    virtual void reserved58(); virtual void reserved59(); virtual void reserved60(); virtual void reserved61();
+    virtual void reserved62(); virtual void reserved63(); virtual void reserved64(); virtual void reserved65();
+    virtual void reserved66(); virtual void reserved67(); virtual void reserved68(); virtual void reserved69();
+    virtual void reserved70(); virtual void reserved71(); virtual void reserved72(); virtual void reserved73();
+    virtual void reserved74(); virtual void reserved75(); virtual void reserved76(); virtual void reserved77();
+    virtual void reserved78(); virtual void reserved79(); virtual void reserved80(); virtual void reserved81();
+    virtual void reserved82(); virtual void reserved83(); virtual void reserved84(); virtual void reserved85();
+    virtual void reserved86(); virtual void reserved87(); virtual void reserved88(); virtual void reserved89();
+    virtual void reserved90(); virtual void reserved91();
+    virtual void sendHidden(const CGMapViewCamera &camera);
+    virtual void reserved93(); virtual void reserved94();
+    virtual void sendTransition(const CGMapViewCamera &camera);
+    virtual void sendCamera(const CGMapViewCamera &camera);
     virtual void reserved97(); virtual void reserved98(); virtual void reserved99();
     virtual void sendTheme(const int &theme);
     virtual void sendMapMode(const int &isSuccessful);
@@ -65,6 +105,14 @@ private:
 protected:
     CGMapViewServerState m_server;
     char m_reservedAttributes[536];
+};
+
+struct CGMapShape {
+    int m_type;
+    int m_left;
+    int m_top;
+    int m_right;
+    int m_bottom;
 };
 
 class CGMapViewImpl : public CGMapViewStub {
@@ -99,11 +147,39 @@ public:
     void requestRemoveMarker() __asm__("FUN_08d3fefc");
     void requestSetInterval(const int &interval) __asm__("FUN_08d3ffe4");
 
+    void requestSetOrientation(const int &orientation) __asm__("FUN_08d3d23c");
+    void requestStartScrolling(const CGMapPoint &direction, const unsigned &interval) __asm__("FUN_08d3d2e4");
+    void requestStartStyledScrolling(const int &style, const CGMapPoint &direction) __asm__("FUN_08d3d3a8");
+    void requestStopScrolling() __asm__("FUN_08d3d450");
+    void requestSetAttributes(const int &count, const int &resetOthers, const int &isFromCar, const int &isAutomatic) __asm__("FUN_08d3d500");
+    void requestSetDescriptors(const int &count, const int &resetOthers, const int &isFromCar, const int &isAutomatic) __asm__("FUN_08d3d5ac");
+    void requestStartRouteDemo(const void *route, const int &start, const int &distance, const int &isPassingCar) __asm__("FUN_08d3d658");
+    void requestShowRouteDemo(const void *route, const int &start, const int &distance, const int &speed) __asm__("FUN_08d3d714");
+    void requestStopCurveScrolling() __asm__("FUN_08d3d9f8");
+    void requestStartRotation(const short &angle, const unsigned &interval) __asm__("FUN_08d3da98");
+    void requestStopRotation() __asm__("FUN_08d3db38");
+    void requestSetMarkerStyle(const CGMapShape &shape, const int &style) __asm__("FUN_08d3e338");
+    void requestShowRegion(const int &left, const int &top, const int &size, const int &isLarge, const int &isAnimated) __asm__("FUN_08d3e4c0");
+    void requestInsertText(const int &higherId, const int &lowerId, const CGMapPoint &position, const int &category, const int &width, const int &height, const int &style, const unsigned short &rotation) __asm__("FUN_08d3e708");
+    void requestMoveViewport(const CGMapArea &area) __asm__("FUN_08d3e8c4");
+    void requestSetVisibleArea(const CGMapPoint &origin, const CGMapPoint &corner) __asm__("FUN_08d3e970");
+    void requestHide() __asm__("FUN_08d3eaac");
+    void requestInsertCircle(const CGMapPoint &center, const int &y, const int &diameter, const int &color, const int &style) __asm__("FUN_08d3ee04");
+    void requestInsertArea(const CGMapArea &area, const int &color, const int &style) __asm__("FUN_08d3eed0");
+    void viewPropertyChanged(const unsigned &properties) __asm__("FUN_08d3f5c0");
+
 private:
     int m_marker;
     char m_reservedView[8];
     CGMapView *m_view;
-    char m_reservedController[36];
+    char m_reservedReady[8];
+    int m_isReady;
+    int m_reservedScroller;
+    CGMapAutoScroller *m_scroller;
+    CGMapCurveScroller *m_curveScroller;
+    CGMapAutoRotator *m_rotator;
+    int m_reservedDemo;
+    CGMapRouteDemo *m_routeDemo;
     int m_viewMode;
     char m_reservedState[64];
     int m_isMapAvailable;

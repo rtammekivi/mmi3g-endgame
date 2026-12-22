@@ -4183,3 +4183,6 @@ Parked functions, with the best attempt and what was ruled out:
   ours in the branch after it. Ruled out: shift and mask, mask and `!= 0`, bit-field read, `bool`, inline flag helpers.
 - `08d3b778` (`CGMapView::setOrientation`): the firmware has 8 more bytes of frame, copies the rotation through a second register
   and addresses the mode through `@(r0,r1)`; tried only with an `unsigned short` rotation local.
+- `08d3e4c0` (`CGMapViewImpl::requestShowRegion`): the firmware keeps a second, always taken branch on `isAnimated`
+  (`tst; bt.s; ...; bf.s`) and ors `#514`/`#512` in each arm. Ours merges the arms or drops the branch. Ruled out: one or two `if`s,
+  ternaries, a separate mode or flags local.

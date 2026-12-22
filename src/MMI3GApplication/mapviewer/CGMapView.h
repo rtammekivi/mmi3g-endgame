@@ -95,17 +95,18 @@ struct CGMapViewCamera {
     CGMapViewCamera(const CGMapViewCamera &other);
     CGMapViewCamera &operator=(const CGMapViewCamera &other) __asm__("FUN_08d30b2a");
     void setCenter(const CGMapPosition &center) __asm__("FUN_08d30bc0");
+    const CGMapPosition &center() const __asm__("FUN_08d30c80");
 };
 
 class CGMapCameraControl {
 public:
     void moveTo(const CGMapViewCamera &camera, int isAnimated, int isFinal) __asm__("FUN_0935c8a0");
     const CGMapViewCamera &camera() const { return m_camera; }
-    const void *transition() const { return m_transition; }
+    const CGMapViewCamera &current() const { return m_current; }
 
 private:
     char m_reserved[52];
-    char m_transition[32];
+    CGMapViewCamera m_current;
     CGMapViewCamera m_camera;
 };
 
@@ -207,6 +208,8 @@ public:
     virtual void selectionChanged(const CGMapSegmentList &selection);
 };
 
+struct CGMapShape;
+
 class CGMapScrollControl {
 public:
     CGMapScroll *active() const { return m_active; }
@@ -230,6 +233,16 @@ public:
 private:
     char m_reserved[2384];
     int m_hasTrafficStyles;
+};
+
+class CGMapAttributeFilter {
+public:
+    void setAttributes(const void *attributes, int resetOthers, int isFromCar, int isAutomatic) __asm__("FUN_09340cd8");
+    void setDescriptors(const void *descriptors, int resetOthers, int isFromCar, int isAutomatic) __asm__("FUN_09340c14");
+    void update() __asm__("FUN_09340490");
+
+private:
+    char m_data[16];
 };
 
 class CGMapLayer {
@@ -341,7 +354,7 @@ public:
     void showArea(int left, int top, int size, int margin) __asm__("FUN_08d3ae6c");
     int isUpdateEnabled() const { return m_drawing.isSet(CGMapDrawing::Visible); }
     const CGMapCameraControl &cameraControl() const { return m_camera; }
-    const void *transition() const { return m_camera.transition(); }
+    const CGMapViewCamera &currentCamera() const { return m_camera.current(); }
     void setTheme(const int &theme)
     {
         m_options.m_theme = theme;
@@ -362,6 +375,19 @@ public:
         }
     }
     void setScrollInterval(int interval) { m_carPosition->setInterval(interval); }
+    void setOrientationIfChanged(int orientation)
+    {
+        if (orientation != m_viewMode.m_orientation)
+            setOrientation(orientation);
+    }
+    int isNorthUp() const { return m_viewMode.m_orientation == 0; }
+    int isEnabled() const { return m_drawing.m_flags & CGMapDrawing::Enabled; }
+    CGMapAttributeFilter &filter() { return m_filter; }
+    int isMapDataMissing() const { return m_isMapDataMissing; }
+    int isWindowManagerMissing() const { return m_isWindowManagerMissing; }
+    void insertCircle(const int &id, int request, const CGMapPoint &center, const int &x, int diameter, int color, int style) __asm__("FUN_08d35a74");
+    void insertArea(const int &id, int request, const CGMapArea &area, int color, int style) __asm__("FUN_08d35878");
+    void insertText(int higherId, int lowerId, int category, CGMapPoint position, int width, int height, int style, unsigned short rotation) __asm__("FUN_08d3b3c0");
     int theme() const { return m_options.m_enabled; }
     CGMapLayerList &layers() { return m_drawing.m_layers; }
     void applyMode() __asm__("FUN_08d35344");
@@ -401,7 +427,7 @@ private:
     CGMapViewWindow m_window;
     CGMapProjection m_projection;
     CGMapViewMode m_viewMode;
-    char m_reservedOptions[0x9d3c - 0x9d2c];
+    CGMapAttributeFilter m_filter;
     CGMapViewOptions m_options;
     char m_reservedAnimation[0x9dc4 - 0x9d60];
     CGMapViewCamera m_startCamera;
@@ -416,7 +442,10 @@ private:
     int m_isUserMotion;
     int m_reservedPois[3];
     int m_isPoiChanged;
-    char m_reservedMode[0x9f10 - 0x9ec8];
+    char m_reservedMode[0x9ef0 - 0x9ec8];
+    int m_isWindowManagerMissing;
+    char m_reservedManager[0x9f0c - 0x9ef4];
+    int m_isMapDataMissing;
     int m_mode;
     int m_reservedTarget[2];
     int m_isTargetSet;
