@@ -34,7 +34,10 @@ typedef struct {
 
 typedef struct {
     unsigned nlayers;
-    LayerUpdate *layers;
+    union {
+        LayerUpdate *layers;
+        gf_layer_t *handles;
+    };
     int reorder;
     int reserved;
 } DisplayUpdate;
@@ -46,6 +49,8 @@ typedef struct {
 
 extern UpdateList updateList __asm__("d_080586a0");
 extern pthread_t updateThread __asm__("d_080586a8");
+
+void *runUpdateThread(void *arg) __asm__("FUN_0804cde8");
 
 static inline void waitForUpdates(void)
 {
