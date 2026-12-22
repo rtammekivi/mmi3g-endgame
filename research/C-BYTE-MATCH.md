@@ -7148,3 +7148,7 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **`mov; add #1; extu.b` at the top of a loop** is `(unsigned char)(i + 1)` in its body. `switch (i)` over the loop
   counter drops the jump table's bounds check.
 - **A method reached through a `_ZThn` thunk as the first function of a source crashes GCC 3.4**: put another one first.
+- `x = x && f()` on an `int` keeps the unthreaded `mov #0 ... mov #1; tst` form; two separate `if (..) break;` at a loop's end keep two tests.
+- `if (a || b)` with two plain values is merged into one `or`; an inline getter for the first (`if (isPending() || b)`) keeps two tests.
+- A stack parameter loaded only where it is stored, not at entry, is `const` in the definition (`const char fill`); the mangled name is the same.
+- Testing a byte as `(unsigned char)c == 0` and later `c >= 0` keeps one sign-extending load; `!c` adds an `exts.b`.
