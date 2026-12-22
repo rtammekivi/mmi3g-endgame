@@ -6,7 +6,7 @@
 #include "logfile.h"
 #include "mc_log.h"
 
-extern int log_wanted __asm__("d_08060030");
+extern char *log_wanted __asm__("d_08060030");
 extern int log_size __asm__("d_08060034");
 extern int log_running __asm__("d_0806003c");
 extern unsigned short mc_config_flags __asm__("d_08060294");
@@ -31,7 +31,7 @@ int log_thread_start(void)
     }
     if (log_size == 0)
         log_size = 0x7d000;
-    if (log_wanted != 0 && mc_config.log_thread == 0) {
+    if (log_wanted != NULL && mc_config.log_thread == 0) {
         if (pthread_create(&mc_config.log_thread, &attr, log_loop, &mc_config) != 0) {
             mc_print(0, "can't start LogfileLoop, %s\n", strerror(errno));
             return -1;

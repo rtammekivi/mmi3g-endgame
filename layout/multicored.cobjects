@@ -21,6 +21,7 @@ split src/multicored/sbuff.c
 split src/multicored/sysinfo.c
 split src/multicored/net_entity.c
 split src/multicored/sloop.c
+split src/multicored/options.c
 split src/multicored/udp.c
 split src/multicored/resmgr_init.c
 split src/multicored/console_cmd.c
