@@ -3886,6 +3886,11 @@ Parked functions, with the best attempt and what was ruled out:
   the application name, ours the other way round.
 - `08073264` (`CHBComponentMux`, install a component): the firmware keeps the found index in r12 and rebuilds the address of
   the temporary at sp+16; ours keeps that address in r12 and spills the index.
+  The slot at fp + 16 holds three temporaries in turn (the thread address before the loop, the one behind it, the
+  component link) and gcse makes one pseudo of its address: 8 references across 256 insns, which in ours outranks the
+  found index (6 across 158) and the registry (4 across 97); the address of `m_components.at` takes r13 the same way. In
+  the original both lose, the frame is 8 bytes smaller, and the address is rebuilt at each use (`mov #16,r4; add r14,r4`,
+  reload's form for a pseudo without a register). One reference less on the temporaries would turn the order.
 - `080754ac` (thread-local component id, set): the firmware does `extu.w r1,r1` in place for the current id and extends the
   new id into r2 in the branch slot. Tried `unsigned short` and `int` locals, casts and an inline comparison.
 - `08071350` (`CHBProxyMux` status text): ours keeps the address of the entry copy in r8 and reloads `operator=`; the
@@ -4109,7 +4114,8 @@ Parked functions, with the best attempt and what was ruled out:
   out of the loop gives the shared address and the block order but no zero (a result variable of another type keeps the
   zero in r12 over the calls; an index preset to zero does too). A list pointer or reference local with the flag leaves
   24 lines: the address is then set before the entry test. Also ruled out: the flag tested inside the loop (the loop pass
-  hoists the address, the removal computes its own), removal inside the loop with the flag set behind it.
+  hoists the address, the removal computes its own), removal inside the loop with the flag set behind it. A flag that is
+  never set with `goto found` out of the loop and `if (!isFound) { warning; return; }` behind it gives neither.
 - Parked: `08149938` (`CGNavAppLISM::processEvent`, 4630 bytes): written out completely, about 30 lines differ in two places.
   The state of `IsExtendableByTown` is loaded with the offset in r0 and the proxy in r2, ours the other way round; and the
   search for the first `.` of the house number range starts with a test of the length against zero, ours compares it with the
