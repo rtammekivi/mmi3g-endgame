@@ -3186,6 +3186,17 @@ split src/MMI3GApplication/car/CDomain.cc
 split src/MMI3GApplication/car/CDomain_request.cc
 split src/MMI3GApplication/car/CDomainHandler.cc
 split src/MMI3GApplication/car/CDomainHandler_constructDomains.cc
+split src/MMI3GApplication/car/CDomainPostStartup.cc
+split src/MMI3GApplication/car/CDomainSupportPackage.cc
+split src/MMI3GApplication/car/CDomainSwdl.cc
+split src/MMI3GApplication/car/CDomainSDS.cc
+split src/MMI3GApplication/car/CDomainCar.cc
+split src/MMI3GApplication/car/CDomainInfo.cc
+split src/MMI3GApplication/car/CDomainNav.cc
+split src/MMI3GApplication/car/CDomainPhone.cc
+split src/MMI3GApplication/car/CDomainAddressbook.cc
+split src/MMI3GApplication/car/CDomainMedia.cc
+split src/MMI3GApplication/car/CDomainTuner.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_flags.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_generateEvent.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_qMessage.cc
@@ -4190,7 +4201,6 @@ split src/MMI3GApplication/famr4/famr4_newadd.cc
 split src/MMI3GApplication/famr4/famr4_onoff.cc
 split src/MMI3GApplication/famr4/famr4_retry.cc
 split src/MMI3GApplication/famr4/famr4_strcall.cc
-split src/MMI3GApplication/famr4/famr4_tmr.cc
 split src/MMI3GApplication/famr4/oslift_nosib.c
 split src/MMI3GApplication/famr6/r6_ctorclr_08daf2c8.cc
 split src/MMI3GApplication/famr6/r6_ctorclr_08db0240.cc
