@@ -5339,6 +5339,10 @@ split src/MMI3GApplication/nav/CSNCSDTPStub_attributes.cc
 split src/MMI3GApplication/nav/CSNCTMCTunerProxy_events.cc
 split src/MMI3GApplication/nav/CSNavOnOffShutDownServiceProxy_events.cc
 split src/MMI3GApplication/most/CMostCommonFunctions.cc
+split src/MMI3GApplication/nav/CNavCoreRingSpeicher_access.cc
+split src/MMI3GApplication/nav/CNavOrderVector_search.cc
+split src/MMI3GApplication/nav/CNavRingDispatcher.cc
+split src/MMI3GApplication/nav/CNavRingNotification.cc
 split src/MMI3GApplication/nav/coordinateDistance.cc
 split src/MMI3GApplication/nav/integerSquareRoot.cc
 split src/MMI3GApplication/nav/CAtlasContainerJob.cc
