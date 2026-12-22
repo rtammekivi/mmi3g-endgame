@@ -551,6 +551,8 @@ split src/MMI3GApplication/mme/CGMmeZoneDevCtrl.cc
 split src/MMI3GApplication/media/CInternalDriveWorker.cc
 split src/MMI3GApplication/media/CGMediaDetectorWorker.cc
 split src/MMI3GApplication/media/CGMediaDetectorDevCtrl.cc
+split src/MMI3GApplication/media/CGMediaLauncherDevCtrl_dtor.cc
+split src/MMI3GApplication/media/CMediaLauncherConfig_ctor.cc
 split src/MMI3GApplication/mme/CGMmeRipImplSync.cc
 split src/MMI3GApplication/mme/CGMmeRipImplRequests.cc
 split src/MMI3GApplication/mme/CGMmeRipImplAbort.cc
@@ -3789,6 +3791,7 @@ split src/MMI3GApplication/dms/lastFunction.cc
 split src/MMI3GApplication/dms/CPDMSAddressbookStatements.cc
 split src/MMI3GApplication/dms/CPAddressbookQueryCatalog.cc
 split src/MMI3GApplication/dms/CPDMSDatabase_ctor.cc
+split src/MMI3GApplication/dms/CPDMSDevCtrl_ctor.cc
 split src/MMI3GApplication/dms/nameFunctions.cc
 split src/MMI3GApplication/display/CSGDisplayManagementStub.cc
 split src/MMI3GApplication/display/displayConsoleCommands_context.cc
@@ -3982,6 +3985,8 @@ split src/MMI3GApplication/bt/CSSSPresCtrlLanguages.cc
 split src/MMI3GApplication/bt/CTelephonyPresCtrlDebug_simData.cc
 split src/MMI3GApplication/media/CMediaPmfDelegate.cc
 split src/MMI3GApplication/media/CExtMedMultiCtor.cc
+split src/MMI3GApplication/media/CCDCDriveDevCtrl_dtor.cc
+split src/MMI3GApplication/media/CDefaultExternalMediaPlayerDevCtrl_dtor.cc
 split src/MMI3GApplication/media/CExtMedMultiDtorNosib.cc
 split src/MMI3GApplication/media/CMediaRawCtors.cc
 split src/MMI3GApplication/media/CMediaGroupSetup.cc
@@ -4201,6 +4206,7 @@ split src/MMI3GApplication/car/clampEnergyState.cc
 split src/MMI3GApplication/car/COnOffDevCtrl.cc
 split src/MMI3GApplication/car/COnOffDevCtrl_dtor.cc
 split src/MMI3GApplication/car/COnOffDevCtrl_processSpecialMode.cc
+split src/MMI3GApplication/car/COnOffDevCtrl_sendRequestMostOnOff.cc
 split src/MMI3GApplication/car/loggedSetters.cc
 split src/MMI3GApplication/car/traceSetters.cc
 split src/MMI3GApplication/car/levelSetters.cc

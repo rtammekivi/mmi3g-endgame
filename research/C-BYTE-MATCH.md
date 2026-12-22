@@ -7931,3 +7931,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   vtable's first two slots), so declare its virtual functions only.
 - **A diff in secondary vtable addresses only (`add`/literal off by a multiple of 4)**: count the slots of every base's vtable from the
   firmware and declare them all, the callbacks of an action interface included.
+- **`this + K` pointer in the first callee-saved register, the function addresses after it in reverse order**: the
+  original's pointer has one reference more than ours at allocation (log2 of 16 against 15 in the priority). An
+  inline member that forwards a reference parameter (`void addRule(const T &r) { m_rules.append(r); }`) gives it.
+- **A conversion of `this` to a secondary base that separates a null test of a member from its use**: `T *self =
+  this; Base *base = self; m_x->remove(base);` in the `else` arm ends the cse block before `m_x` is read again, so the
+  test and the use each load it.
