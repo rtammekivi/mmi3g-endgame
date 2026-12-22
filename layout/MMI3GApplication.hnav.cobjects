@@ -1049,6 +1049,9 @@ split src/MMI3GApplication/tuner/CSPHTVTunerProxyDispatch.cc
 split src/MMI3GApplication/tuner/CSPHTunerAnnouncementProxyDispatch.cc
 split src/MMI3GApplication/media/CSGMediaDetectorProxyDispatch.cc
 split src/MMI3GApplication/usb/CSPUSBSDCProxyDispatch.cc
+split src/MMI3GApplication/usb/CSPUSBSDCProxyMessage.cc
+split src/MMI3GApplication/usb/CSPUSBSDCData.cc
+split src/MMI3GApplication/usb/CSPUSBSDCStub_sendAttribute.cc
 split src/MMI3GApplication/dvd/CSGMmeDVDProxyDispatch.cc
 split src/MMI3GApplication/dvd/CSPDiagDVDTestProxyDispatch.cc
 split src/MMI3GApplication/video/CSGVideoManagementProxyDispatch.cc
@@ -3495,6 +3498,7 @@ split src/MMI3GApplication/most/CtemicbluetoothmostdeviceCtrl_queue.cc
 split src/MMI3GApplication/most/Ctemicbluetoothserviceimpl.cc
 split src/MMI3GApplication/most/CtemicbluetoothdiagnoseserviceImpl.cc
 split src/MMI3GApplication/most/CSGSpeechHMIDevice.cc
+split src/MMI3GApplication/most/CSPSpeechHMIProxyMessage.cc
 split src/MMI3GApplication/most/Ctemicphoneserviceimpl.cc
 split src/MMI3GApplication/most/Ctemicphonebookserviceimpl.cc
 split src/MMI3GApplication/most/CtemicphonebookmostdeviceCtrl.cc
