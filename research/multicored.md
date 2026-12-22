@@ -42,8 +42,7 @@ Halfwords that differ in brackets.
 - `log_first_buffer` `08042d60` (20): file pointer in `r2` against a copy in `r1`.
 - `log_check_open` `08043460` (21): `i` in `r8` is the shared zero in the first loop compare.
 - `log_index_open` `08048160` (67): the index words are read through a walking pointer. `log_toggle_open` `08048ce0`
-  (107): two zero registers, 12-byte frame. `log_write_block` `08049300` (5): `block->size` is loaded after the `0x1fc`
-  address add. `log_check_wrap` `08049ce0` (139): `last_offset` in `r5`, copied for the sum.
+  (107): two zero registers, 12-byte frame. `log_check_wrap` `08049ce0` (139): `last_offset` in `r5`, copied for the sum.
 - `console_parse` `08058020` (98): the firmware strength-reduces the command loop (pointers into `names` and
   `handlers`), ours recomputes `commands + i * 4`. Needed: the new length in a local, stored in each arm. Ruled out:
   `for`, `while` and `do` forms, a pointer to `commands`, a local handler pointer, plain `if` traces.
