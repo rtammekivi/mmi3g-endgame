@@ -20,8 +20,12 @@ enum {
     SDARS_NOTIFY_SUBSCRIPTION = 0xc000000a
 };
 
+class CFBlockInfoListener;
+class CAudioManagementListener;
+
 class CHBTimer {
 public:
+    ~CHBTimer();
     void start(int ms, int once) __asm__("FUN_08094afc");
     void stop() __asm__("FUN_08094a38");
     int isSame(const CHBTimer &other) const __asm__("FUN_080949b0");
@@ -36,6 +40,7 @@ private:
 
 class CPositionSet {
 public:
+    ~CPositionSet();
     void set(unsigned pos) __asm__("FUN_088adb40");
     void reset(unsigned pos) __asm__("FUN_088adb6e");
     void clear() __asm__("FUN_088adb9e");
@@ -81,6 +86,7 @@ public:
     void set(int type) __asm__("FUN_08c5ae20");
     int refresh() __asm__("FUN_08c5d65c");
     void notify(int on) __asm__("FUN_08c5b6ac");
+    void removeListener(CFBlockInfoListener *listener) __asm__("FUN_08c6e32c");
     int getNumber(const CMostColumn &column, unsigned pos) const __asm__("FUN_08c625b0");
     const CHBString &getText(const CMostColumn &column, unsigned pos) const __asm__("FUN_08c62308");
 
@@ -195,6 +201,7 @@ public:
 
 class CSDARSTunerFBlock {
 public:
+    void removeListener(CFBlockInfoListener *listener) __asm__("FUN_08c6f068");
     CServiceProviderProperty *serviceProvider() __asm__("FUN_0920a544");
     CTextProperty *electronicCode() __asm__("FUN_0920a556");
     CListProperty *categoryList() __asm__("FUN_0920a56a");
@@ -312,6 +319,7 @@ public:
 
 class CSDARSRadioText {
 public:
+    ~CSDARSRadioText();
     void set(unsigned char station, const CHBString &shortArtist, const CHBString &longArtist,
              const CHBString &artistId, const CHBString &shortTitle, const CHBString &longTitle,
              const CHBString &programId, const CHBString &composer) __asm__("FUN_0907a9d0");
@@ -426,6 +434,8 @@ struct CSDARSBitErrorRate {
 
 class CAudioManagementProxy {
 public:
+    static void releaseProxy(const char *roleName) __asm__("FUN_083907e4");
+    void removeListener(unsigned id, CAudioManagementListener *listener) __asm__("FUN_08390870");
     void registerSource(const int &type, unsigned char fblock, unsigned char instance,
                         unsigned char number) __asm__("FUN_08390948");
     void requestConnection(const int &source, const int &state) __asm__("FUN_08390ab4");
@@ -489,6 +499,12 @@ public:
     virtual void requestSelectStation(const int &mode, const unsigned char &station);
     virtual void vf8();
     virtual void requestSelectOperatingMode(const int &mode, const unsigned char &station);
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
 
 private:
     int m_4[4];
@@ -511,6 +527,11 @@ public:
     virtual void vf13();
     virtual void vf14();
     virtual void setDeviceState(const int &state);
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
     void notify(unsigned id) __asm__("FUN_091a1ee0");
     CHBString &electronicCode() { return m_electronicCode; }
     CHBString &electronicCodeDataModule() { return m_electronicCodeDataModule; }
@@ -537,6 +558,17 @@ public:
 class CSPHSDARSTunerEngineeringStub {
 public:
     virtual ~CSPHSDARSTunerEngineeringStub();
+    virtual void vf2();
+    virtual void vf3();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
     void notify(unsigned id) __asm__("FUN_091a2f48");
     int &operatingMode() { return m_operatingMode; }
     CSDARSFrequencies &frequencies() { return m_frequencies; }
@@ -558,6 +590,16 @@ public:
 class CSGPersistencyClient {
 public:
     virtual ~CSGPersistencyClient();
+    virtual void vf2();
+    virtual void vf3();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
     void requestStore(const CHBString &key) __asm__("FUN_08527458");
     void requestLoad(const CHBString &key) __asm__("FUN_085273bc");
 
@@ -568,6 +610,7 @@ private:
 class CTimerListener {
 public:
     virtual ~CTimerListener();
+    virtual void vf2();
 
 private:
     int m_4[3];
@@ -576,6 +619,7 @@ private:
 class CFBlockInfoListener {
 public:
     virtual ~CFBlockInfoListener();
+    virtual void vf2();
 
 private:
     int m_4[3];
@@ -584,6 +628,7 @@ private:
 class CAudioManagementListener {
 public:
     virtual ~CAudioManagementListener();
+    virtual void vf2();
 
 private:
     int m_4[3];
@@ -599,6 +644,8 @@ private:
 
 class CPersistencyProxy {
 public:
+    static void releaseProxy(const char *roleName) __asm__("FUN_085295a8");
+    void unregisterClient(const CHBString &key) __asm__("FUN_085296cc");
     int requestStore(CPersistencyListener *listener, const CHBString &key, int count, const CHBTime &time,
                      const CByteStream &data, const int &type, const int &priority) __asm__("FUN_08529710");
 };
@@ -612,6 +659,7 @@ class CSDARSTunerPresCtrl : public CSDARSTunerPresCtrlBase,
                             public CAudioManagementListener,
                             public CPersistencyListener {
 public:
+    virtual ~CSDARSTunerPresCtrl();
     void clearRadioTexts() __asm__("FUN_089560d2");
     void storeLists() __asm__("FUN_0895a264");
     void processLoadedData(const signed char &result, const CHBTime &time,
