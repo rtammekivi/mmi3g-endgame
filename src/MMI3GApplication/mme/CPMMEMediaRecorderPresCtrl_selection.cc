@@ -38,6 +38,6 @@ void CPMMEMediaRecorderPresCtrl::requestAddSelection(const int &add, const int &
         if (selected == SELECTED_FILE)
             m_delete.updateAfterFileSelection(&entryID, contentType);
         else if (selected == SELECTED_FOLDER)
-            m_delete.updateAfterFolderSelection(&entryID, model.selectionPath(), range == 1, add);
+            m_delete.updateAfterFolderSelection(&entryID, (const CPlaylistEntryList *)model.selectionPath(), range == 1, add);
     }
 }

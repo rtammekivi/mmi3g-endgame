@@ -160,6 +160,7 @@ public:
     CPMMEFolderSelectsFake(CMediaFolderListener *listener, int b, const CHBString &trackTable, const CHBString &folderTable);
     virtual ~CPMMEFolderSelectsFake();
     virtual void setMedia(int mediaId) __asm__("FUN_087da048");
+    virtual CPlaylistEntryList *selectFolders(const int &mediaId) __asm__("FUN_087d8f1a");
     virtual int setMediaId(const int &mediaId) __asm__("FUN_087d9ab8");
     virtual int onTableChanged(const CHBString &table) __asm__("FUN_087d9a48");
     virtual void syncState(const unsigned long long &state) __asm__("FUN_087d9ae0");

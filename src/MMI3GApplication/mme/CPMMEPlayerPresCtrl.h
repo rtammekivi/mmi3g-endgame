@@ -11,6 +11,7 @@ struct CPMMEPauseState {
     int pending() __asm__("FUN_087ae70c");
     void set(int value) __asm__("FUN_087ae884");
     void stopPlayback() __asm__("FUN_087aed78");
+    int mediaStoreOf(const long long &tracksession) __asm__("FUN_087afa60");
     char m_data[0x8dc - 0x7e0];
 };
 
@@ -121,9 +122,29 @@ struct CPMMETempRange {
     int m_value;
 };
 
-struct CPMMEEjectState {
+class CHBErrorData;
+
+struct CPMMEErrorMemory {
+    void setStatus(int code, const int &status, const CHBErrorData &data) __asm__("FUN_08589080");
+    char m_0[0x20];
+};
+
+struct SDriveErrorFlag {
+    int reported;
+    int active;
+};
+
+struct CPMMEDriveErrorMonitor {
     void onDriveEvent(const SDriveEvent &event, const CPMMEDevice *device) __asm__("FUN_087b1d70");
-    int m_0;
+    void onDriveStatus(const CPMMEDevice *device, const SDriveStatus &status) __asm__("FUN_087b1a18");
+    char m_0[0x24];
+    CPMMEErrorMemory m_errorMemory;
+    char m_44[0xb8 - 0x44];
+    SDriveErrorFlag m_overtemp;
+    SDriveErrorFlag m_undertemp;
+    SDriveErrorFlag m_loadEject;
+    SDriveErrorFlag m_initialization;
+    int m_unknownCount;
 };
 
 struct CPMMEFlags {
@@ -148,6 +169,17 @@ struct CPMMEBrowseView {
     char m_data[0x63c - 0x5c0];
 };
 
+struct CPMMEShutdownObserver {
+    virtual void o0();
+    virtual void o1();
+    virtual void o2();
+    virtual void o3();
+    virtual void o4();
+    virtual void o5();
+    virtual void o6();
+    virtual void readyToShutdown(const int &ready);
+};
+
 class CPMMEPlayerPresCtrl {
 public:
     virtual void s0();
@@ -164,7 +196,7 @@ public:
     virtual void s11();
     virtual void s12();
     virtual void s13();
-    virtual void s14();
+    virtual void s14(const CPlayPosition &position);
     virtual void s15(const int &a);
     virtual void s16();
     virtual void s17();
@@ -238,7 +270,7 @@ public:
     virtual void setFolderForPlayMode(const unsigned long long &entryID, const long long &folderID, int b, int c, const long long &contentType) __asm__("FUN_0877e080");
     virtual void setPlaybackFolderPath(CPFolderPath &path, const CHBString &name, const long long &unused, const long long &entryID, int flags) __asm__("FUN_0877e0fc");
     virtual void setDeviceIsReadyForPlayback(const unsigned long long &entryID, const long long &folderID, int b, int c, const long long &contentType) __asm__("FUN_0877e178");
-    virtual void s88();
+    virtual void s88(const long long &position, int a);
     virtual void s89();
     virtual void s90();
     virtual void s91() __asm__("FUN_0877c110");
@@ -277,6 +309,7 @@ public:
 
     C_095fb50c_0 &active() __asm__("FUN_0877c728");
     void onDriveEvent(const SDriveEvent &event, const int drive) __asm__("FUN_0877da5c");
+    void onPlaybackUpdate(const CMmePlaybackUpdate &update) __asm__("FUN_0877d10c");
     void applyState(int state) __asm__("FUN_0877d8ec");
     void sync() __asm__("FUN_0877de04");
     void handleEvent(const int *e) __asm__("FUN_0877de4c");
@@ -305,12 +338,15 @@ public:
     C_095fb50c_0 &sub19f8() { return *(C_095fb50c_0 *)((char *)this + 0x19f8); }
     C_095fb50c_0 &sub200c() { return *(C_095fb50c_0 *)((char *)this + 0x200c); }
     CPMMEListener *listener() { return &m_32c; }
+    CPMMEShutdownObserver &shutdownObserver() { return m_shutdownObserver; }
     const int &playbackState() const { return m_playbackState; }
 
     char m_4[116];
     int m_playbackState;
     CPMMEPosKey m_7c;
-    char m_88[0x290 - 0x88];
+    char m_88[0x19c - 0x88];
+    int m_19c;
+    char m_1a0[0x290 - 0x1a0];
     CPMMEDevice *m_290;
     CPMMEDevice *m_294;
     CPMMEDriveRegion *m_driveRegion;
@@ -322,7 +358,9 @@ public:
     char m_2d4[0x30c - 0x2d4];
     CPMMEQueue m_30c;
     CPMMEListener m_32c;
-    char m_3a8[0x480 - 0x3a8];
+    char m_3a8[0x3f8 - 0x3a8];
+    CPMMEShutdownObserver m_shutdownObserver;
+    char m_3fc[0x480 - 0x3fc];
     CPMMETempHolder m_480;
     char m_484[0x57c - 0x484];
     CPMMETempRange m_57c;
@@ -330,8 +368,8 @@ public:
     CPMMEBrowseView m_5c0;
     CPMMEFlags m_63c;
     char m_664[0x6c0 - 0x664];
-    CPMMEEjectState m_ejectState;
-    char m_6c4[0x7d8 - 0x6c4];
+    CPMMEDriveErrorMonitor m_driveErrors;
+    char m_79c[0x7d8 - 0x79c];
     CPMMEDevice *m_7d8;
     int m_7dc;
     CPMMEPauseState m_7e0;
@@ -352,9 +390,11 @@ public:
     int m_2e3c;
     int m_2e40;
     CHBString m_locale;
-    char m_2e48[0x2e80 - 0x2e48];
+    char m_2e48[0x2e78 - 0x2e48];
+    long long m_errorFid;
     int m_mainUnitVariant;
-    char m_2e84[0x2e8c - 0x2e84];
+    int m_shutdownPending;
+    int m_shutdownReady;
     int m_undervoltage;
     int m_2e90;
     int m_regionCode;

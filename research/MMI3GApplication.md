@@ -1436,15 +1436,21 @@ Parked:
 ## Media 0x87a0000-0x87b8000, round mmi-med27
 
 - Matched (`media/CMed27A-E.cc`, 5): `087a8d84` (child-pointer match chain, one `found` flag, trace warning after the chain), `087aa92c` (`__asm__ volatile("")` after the early `return` stops jump threading of the repeated field tests; `clear(); return;` keeps the second trace destructor; a callee reached by `jsr @r0` returns `int`), `087b3478` (`Lst *l = &m_32` hoisted before the empty test, one loop compares `e->m_0 == *k`, the other `*k == e->m_0`), `087a8bac` (row handler: `rs->row(0, row)` status temp plus 8-byte `Variant` temps give the `@16`/`@20` slots, `const unsigned long long &` parameter makes the stack copy of a `long long`, `int *q = (int *)m_64; q[10] = ...` keeps `this + 64` in a register), `087b51a0` (nested row loops; `if (!ok) {error call} else {...}` order, `ok` passed as the zero arguments, an `int`-returning callee for `jsr @r0`).
-- Read, not tried further: `087a50b4` (two near-identical 400-instruction bodies), `087a33fc`, `087a3d00`, `087b7d04`, `087b26d8`, `087b1a18`.
+- Parked: `087a3d00` (`CPMMEMediaRecorderDelete::updateAfterFolderSelection(entryID, path, selectAll, selected)`, fifth argument on the stack; the class now derives from `CPMMEBaseDBLCtrl`, whose `m_dms`, `m_listener`, `m_views`, `m_viewMode` it uses). Logic and most shapes are found: both `CHBString sql, where` declared after the two flag stores; `m_1d8 = 0; m_1d4 = selectAll != 0 && isSelected != 0;` with `const int &isSelected = selected;` at the top (the param must be addressable there or the `&&` folds to `and`); `bool updateAll = m_viewMode == 1 && selectAll != 0; if (updateAll)`; deepness `path->count`, minus one with `selectAll`; `for (i = 1; i <= m_views.count(); i++) if (m_viewMode == m_views.at(i).m_8) { m_1bc = m_views.at(i).viewId; break; }`; `switch (m_1bc)` cases 1 (inner `switch (*entryID)` 2, 8, 9, 10, default), 2, 3, 4, 6, 7, 11, 14, 15, 17, default (`updateFolderEmpty(0); return;`); tail `sql.format(update where)`, trace, `m_dms->execute(this, sql, 0, 0, 1)`, `getCounts()`. The 0/1 flags (`tst; subc; add #1`) come from an if/else, an inline `flagValue(int)` gives them inside the argument lists. Off: `&sql` (r14+4). The firmware rebuilds it at every use (`mov #4,r4; add r14,r4`), which is one pseudo for the whole function left without a hard register; ours has one pseudo per region and keeps it in `r9` (`mov r14,r9; add #4,r9`), about 25 lines. Ruled out: flag locals before the calls, the inline helper, ternaries (`negc`). Untried: getting gcse to hoist `r14+4` above the `updateAll` test (find the path that lacks a pseudo set of it), a `CHBString` constructed out of line.
+- Parked: `087b1a18` (`CPMMEDriveErrorMonitor::onDriveStatus(device, status)`, one instruction pair off). Shape that gives the rest: `switch (status.m_4)` with the cases in the order 0, 10, 6, 5, 1, default, each error as `if (flag.reported == 0 || flag.active == 0) { trace.info(...); m_errorMemory.setStatus(code, 1, CHBErrorData()); flag.active = 1; flag.reported = 1; }` (reset: `active == 1`, status 0, `active = 0`), `const SLoaderStatus &loader = device->m_loader;` in case 10 for the two `@(4,r8)` reads. Off: in case 10 the firmware builds the flag base as `mov r12,r11; mov.w K,r1; add r1,r11` (0xbc constant in its own register, `this` copied), ours `mov.w K,r11; add r12,r11` as in every other case. Ruled out: range test as `switch`, `>= 2 && <= 4`, unsigned subtract, a state local, one combined condition, `default: break`, an inlined helper taking the monitor, direct `device->m_loader.state` for either read (both turn r0-indexed), a `SDriveErrorFlag &` local (0xc8 base). `087b1930` (loader status) has the same blocks and is untried.
+  Retry: `mov r12,r11; mov.w K,r1; add r1,r11` is the order reload emits for an add whose constant operand has no
+  register (copy of `this`, constant into a scratch, add), so the 0xbc constant is probably a pseudo set ahead of the
+  loader trace calls and live across them; not reproduced. A `SDriveErrorFlag &` or pointer local for `m_loadEject`
+  moves the base to 0xc8 with offsets 0 and 4.
 - Left in asm and untried in 0x87a0000-0x87b8000: 15 functions of 235-600 instructions (the list above); everything shorter was already matched or parked.
 
 ## Round mmi-med28 (media 0x87b8000-0x87d4000, row family and untried)
 
 - Matched: `087c2fcc 087cdc5c` (constructors: `long long` members give the separate zero registers), `087b9b00` (forwarder; `int x = m_418; __asm__("" : "+r"(x))` loads it first), `087d0b0c` (`o` loaded before the call; `s = self + 124; __asm__("" : "+r"(s))` gives `mov r8,r1; add #124,r1`), `087ba5dc`, `087bbb6c` (row handlers in `media/CMed28B.cc`: `id == v.toUInt64()` with `id` a local gives the held zero register; `row.get(2).toUInt64()` on the temporary; `p[4] == rs && p[4] != 0` as two memory reads gives the branch form).
-- Parked: `087be04c` (`CPMMEPlayerFolderCtrl::vcCountTracks`: all but one register match with `unsigned count = 0` declared between `CMediaRow row` and `CHBVariant64 value`, `CMediaResultSet *folders = m_countFoldersQuery` read before the two `= count` stores, and each `A || (B && (C || lastEntry(m_path).type != 5)) || (D && lastEntry(m_path).type == 5)` condition kept in a `bool` local before its `if`; the firmware holds the `this + 0x43c` base of the two `m_countTracksQuery` loads in r10, ours in r8, so its pseudo must overlap the `0x33c` base of the `m_unknownCount` store, which the firmware sets up (`mov.w 0x33c,r8`) before the `row(0, row)` call. Ruled out: the row fetch inside the right-hand side (`(q->row(0, row), row.get(0)).toUInt()`, an inline `firstValue(q, row)` or `firstRow(q, row).get(0)`: 116-119 lines off), a reference to `m_unknownCount` taken before `row(0, row)` (gets r10 but addresses 0x360 directly and swaps r8/r9), dead reads of the counters, comma expressions, `count` as the row index, a `tracks` local, either order of the timestamp maximum).
+- Parked: `087be04c` (`CPMMEPlayerFolderCtrl::vcCountTracks`: all but one register match with `unsigned count = 0` declared between `CMediaRow row` and `CHBVariant64 value`, `CMediaResultSet *folders = m_countFoldersQuery` read before the two `= count` stores, and each `A || (B && (C || lastEntry(m_path).type != 5)) || (D && lastEntry(m_path).type == 5)` condition kept in a `bool` local before its `if`; the firmware holds the `this + 0x43c` base of the two `m_countTracksQuery` loads in r10, ours in r8, so its pseudo must overlap the `0x33c` base of the `m_unknownCount` store, which the firmware sets up (`mov.w 0x33c,r8`) before the `row(0, row)` call. Ruled out: the row fetch inside the right-hand side (`(q->row(0, row), row.get(0)).toUInt()`, an inline `firstValue(q, row)` or `firstRow(q, row).get(0)`: 116-119 lines off), a reference to `m_unknownCount` taken before `row(0, row)` (gets r10 but addresses 0x360 directly and swaps r8/r9), dead reads of the counters, comma expressions, `count` as the row index, a `tracks` local, either order of the timestamp maximum. From the dumps: the base is a global pseudo that dies at the `m_countTracksQuery` load for `row(0, row)`; it conflicts with r9 through the result temporary at `r14+24`, and r8 stays free because the `0x33c` base is born after the call, so the firmware either sets an r8 pseudo before that load or has a conflicting pseudo that prefers r8. `(m_countTracksQuery->row(0, row), row).get(0).toUInt()` does give r10, but then the `row` result and the `get` value take two stack slots where the firmware reuses `r14+24`).
 - Parked: `087b8e5c` (`CPMMEPlayerFolderCtrl::vcFolderList`, 64 lines off, all of one kind). Shape that gives the rest: `unsigned count = result->rowCount(); long long previousID = 0, nextID = 0; CHBString path(""); CMediaRow row; CHBVariant64 value;`, the search loop `for (i = 0; i < count; i++)` setting `bool found = true; break;` on `m_skipFolderID == folderID`, `if (found)` after it, `unsigned next = i + 1;` before `if (i != 0)`, `selectMode(previousID)` or `selectMode(nextID)` on `m_skipPrevious`. What differs: before each of the two tests (`i != 0`, `next < count`) the firmware loads `&row`, `&value` and the `~CHBVariant64` address into r9/r11/r12 and its row arm uses them; ours computes them inside the arm (`&value` in r10, the destructor in r1). The same three registers at both tests is one gcse hoisting pseudo per expression, so at gcse time each test had a second directly dominated block computing all three (they are what the row arm shares with the `value`/`row` cleanup), which the final code no longer shows; there is no sched1 at `-Os` on SH, and loop.c leaves the search loop's own addresses inside it. Ruled out: `if (i < count)` without the flag (the exit test stays), `i + 1` written twice (reloaded from the stack slot), the found code inside the loop before `break` (296 off), the `i == 0` arm first (243), `row`/`value` declared after the `looking for` trace (94), `i > 0` (no change).
-- Untried and left in asm in this range (viewed only, large): `087bc3ac` (row handler), `087be940 087c1210 087bb1f4 087c0670` (200-650 instruction class bodies).
+- Parked: `087bb1f4` (`CPMMEPlayerFolderCtrl::setPath`, about 160 lines off, all in the reset section between the trace loop and the observer selection). The loop matches with the trace arguments as ordered locals (`const char *file`, `title`, then one `const CPlaylistEntry &` per field). Found for the rest: the last int store is `m_syncState.m_sizeFlags = 0` (0x3ec), not a second `m_createTrackTemp`; `m_path.size()` for the first count read keeps `&m_path` in a pseudo shared with `lastEntry()` (firmware spills it at r14+112) and spills the `m_syncState` base at r14+100 as the firmware does. Still off: the firmware holds one 64-bit zero in `r10:r11` for all five `long long` stores (`m_trackTempStamp`, `m_requestID`, `m_folderCount`, `m_playlistCount`, `m_mediumID`), which puts the 0x3fc base in `r13`, the 0x2fc base in `r8` and makes the frame 116. A `long long noID = 0` local gives that pseudo, but with 6 refs across 156 insns it ranks below the 0x3fc base (9 refs across 140) and is rematerialised into `r2:r3`. Ruled out: literal `0`/`0LL`, chained assignments, inline setters taking the value (same pseudo, same rank), the local declared before the loop, before or after the `stopQuery` calls, `folderID == noID` (cse folds it back to a constant), an `int` zero local. Wanted: a shape with two more references to the 64-bit zero or two fewer to the 0x3fc base.
+- Untried and left in asm in this range (viewed only, large): `087c1210` (650 instruction constructor).
 
 ## Round mmi-med29 (media 0x8770000-0x87a0000, untried)
 
@@ -1453,9 +1459,36 @@ Parked:
 - Parked: `08778ab4` (set-active-media request: the firmware keeps the `CHBTrace::info` address in `r10` for the content filter, directed sync and CDDA traces, ours reloads it; macro traces, ternary/if forms, an inline volume check, `-fno-gcse` and `-O2` ruled out).
 - Parked: `08785260` (`CPIPodPlayerPresCtrl::onPositionUpdate`, matches except `this` and the played track position swap `r10`/`r9`; the playlist request takes the entry count as its argument; one more read of the played position gives the firmware's registers, but local references and pointers for its fields did not).
 - Parked: `08770adc` (`CPMediaListCtrl::onMediastores`, matches except the order around `readMedium(rows, device, slot, medium)`: the firmware loads `rows` before it stores the 64-bit temporary of `slot`, ours after; named locals, an inline conversion, pointer and reference arguments did not change it).
-- Parked: `0878097c` (`CPMMEPlayerPresCtrl::onFileNotFound`, matches except the search loop: the firmware tests the count against a separate zero before the loop and has the found block after it; a `goto` out of the loop gives the block but not the zero, a flag, an index helper and `break` give neither).
-- Left in asm and untried (about 70): `0878c764 08785260 08770adc 0878e408` and larger ones (iPod player-state bodies with `FUN_0878c498` guards and unknown callee structs, `CPMMEPlayerPresCtrl` handlers around 0x877c000-0x877f000).
-- Parked: `08783f14` (key event dispatcher: two event members at +28/+56 compared with `FUN_0836a740(&m, source, code)`, replaced by `m = Event(this)` (`087834c8`/`08783894`, `operator=` `08783664`/`08783d48`) when code and `info.m_state` are zero, then listener slots 2, 3, 6, 4 and 8). Draft `out/drafts/CMediaKeyEventDispatcher.cc` matches every instruction except the frame: the firmware reserves 168 bytes (six 28-byte slots, both temporaries at offset 0) where ours reserves 28. A temporary in the assignment, an inline by-value factory, an inline by-value setter, named locals in inline reset helpers and named-return factories (alone or fed to the by-value setter) all give 28.
+- Parked: `0878097c` (`CPMMEPlayerPresCtrl::onFileNotFound`, matches except the search loop: the firmware tests the count against a separate zero before the loop and has the found block after it; a `goto` out of the loop gives the block but not the zero, a flag, an index helper and `break` give neither). Retry: the zero is its own register (`mov #0,r1; cmp/ge r2,r1` with `mov #0,r12` for the counter in the slot), so the entry test does not read the counter; `if (media.size() > 0)` around the loop gives `cmp/pl`. Also ruled out: `do`/`while` with the pre-test, a search loop followed by `if (i < media.size())` or by `if (i >= media.size()) return;`, an early `return` inside the loop, an index local set at the match, a found flag in the loop condition.
+- Parked: `08770adc` (`CPMediaListCtrl::onMediastores`, 24 of 376 halfwords): everything matches with
+  `const CDeviceList &devices = m_devices;` as a local (keeps the list address in `r13` and spills the device counter)
+  except the argument setup of the `readMedium(rows, device, i, medium)` call. The firmware loads `rows` from its slot
+  into `r5` ahead of the `long long` temporary for `i` (so sched2 fills the waits with the `r5` and call address loads
+  and `mov r12,r6` lands in the delay slot); ours builds the temporary first, the load then depends on the two stores
+  and comes last, and the push lands in the slot. The dumps show no sched1 pass, so the order is the one expand emits.
+  Ruled out: a `long long` local or `const long long &` for the row, an inline `rowIndex(i)`, a pointer local or a
+  reference local for `rows`, inline helpers taking `rows` by const reference or by address, `self()->readMedium`, an
+  inline `int row` overload of `readMedium`.
+- `08775c34` retry (see the note with `0878097c` above; 17 of 290 halfwords): a member predicate
+  `inline bool isHddMediaStore()` with the state by value, the id through a reference local and two negative early
+  returns (`if (state != 2) return false; if (id != hddMediaID()) return false; return true;`) keeps the
+  `tst r1,r1; bt` test without a handle object, but sets the flag with `mov #0,r1` on the invalid path and `movt r1`
+  after the compare where the firmware branches to the end and loads `mov #1,r1`. The positive form
+  (`if (..) return true; return false;`) gives `bt.s; mov #1,r1; mov #0,r1`. A compare-only helper for the ids and a
+  `do`/`while (0)` or `while (..) { ..; break; }` around the flag fold the test away. An `int` predicate folds it away too;
+  a `bool` local for the predicate's result, `== true` and an inverted call test change nothing for the better.
+- Parked: `08785260` (`CPIPodPlayerPresCtrl::onPositionUpdate`, 32 of 354 halfwords): the body matches (status at
+  `m_player->m_118`, `m_entryCount = position.m_count` passed on to `requestPlaylistUpdate`, the file change trace as
+  `info(fmt, m_entryID, entryID)` under `entryID != m_entryID`, `playPosition.m_id` set before `m_time`) but `this`
+  and the `m_player->m_trackPosition` reference swap `r9`/`r10`. `r8` is taken by a block-local pseudo, so the first of
+  the two that global allocates gets `r9`. With `-Os` every reference weighs the same and the priorities are
+  3*13000/114 = 342 for `this` against 3*10000/88 = 340 for the reference: one pseudo instruction more where only
+  `this` is live (before the reference is set, or behind its last use), or one reference to `this` less, flips it.
+  Ruled out: no early return, a local for the event id, the player, the skip state, the time, the index or the
+  `getTitleInfo` result, the reference declared behind `entryID`, `m_player->m_trackPosition` spelled out in the
+  call or in the traces (reloads `m_player`), split conditions (duplicate the trace destructor), `isActive() == 0`.
+- Left in asm and untried (about 70): `0878c764 0878e408` and larger ones (iPod player-state bodies with `FUN_0878c498` guards and unknown callee structs, `CPMMEPlayerPresCtrl` handlers around 0x877c000-0x877f000).
+- Parked: `08783f14` (key event dispatcher: two event members at +28/+56 compared with `FUN_0836a740(&m, source, code)`, replaced by `m = Event(this)` (`087834c8`/`08783894`, `operator=` `08783664`/`08783d48`) when code and `info.m_state` are zero, then listener slots 2, 3, 6, 4 and 8). Draft `out/drafts/CMediaKeyEventDispatcher.cc` matches every instruction except the frame: the firmware reserves 168 bytes (six 28-byte slots, both temporaries at offset 0) where ours reserves 28. A temporary in the assignment, an inline by-value factory, an inline by-value setter, named locals in inline reset helpers and named-return factories (alone or fed to the by-value setter) all give 28. Retry, read only: both temporaries share offset 0, so the other 140 bytes are never referenced; 140 does not split into two equal aligned halves, so the unused space is not one set of slots per event but uneven or function-wide (locals that expand to no code).
 ## Round mmi-med30 (media 0x87a0000-0x87d4000, remaining untried list)
 
 ## Round mmi-med31 (external media 0x85d2000-0x85df000, USB)
@@ -1477,7 +1510,7 @@ Parked:
 ## Round mmi-med32 (media 0x8770000-0x8790000)
 
 - Matched (`media/CMed32A-F.cc`, `CMed32I.cc`, 12): `CPMMEPlayerPresCtrl::sync` (`switch (m_8dc) { case 7: ...; case 2: ...; default: return; }` puts the case 2 load out of line), `resetMaxDriveTemperature` (the zero of the out-of-range arm is `register int k __asm__("r2") = 0` in the `else`; `int *p = &d->m_ac.m_0` before the test), `processEmptyGeneralData` (`CPMMEFlags &f = m_63c;` after `m_5bc = 1` fixes the `mov.w` order), `requestSetEnable` (`int t = -(enable == 0); info(.., t + 1)` for the `subc`/`add #1` bool), `handleEvent` (locals `b` before `o` swap the r9/r10 roles), `enableDevices`/`disableDevices` (call chains over unknown helpers; no local for the second operand `this + 0x270`, no `-fno-optimize-sibling-calls`), `08777400`/`08780498` (`CHBList` ctor and copy ctor of a 28-byte element, `CMed32B/C.cc`), `08777a98` (four `at(i)` pointers evaluated first), `08775f34`, `08771a9c` (lower bound: `int v = h; if (cmp > 0) { v++; n -= v; lo += v; v = n; } n = v;`).
-- Parked: `08788a10` (`CHBList<12-byte>::remove`: `int m[3]` element gives the `__movstrSI12_i4` call; all but the order of the base load: firmware loads `m_data` into r4 and adds the source offset to r5 first, ours r5 then r4; `i`/`j` order, references, pointer locals did not change it).
+- Parked: `08788a10` (`CHBList<12-byte>::remove`: `int m[3]` element gives the `__movstrSI12_i4` call; all but the order of the base load: firmware loads `m_data` into r4 and adds the source offset to r5 first, ours r5 then r4; `i`/`j` order, references, pointer locals did not change it). Retry: the firmware is the mirror of the 16-byte instance `087b04ec`: source address first as `mov r3,r5; add r4,r5`, destination second in place in `r4`, and the destination offset multiplied first. Every element shape builds the destination first: three ints, a nested 12-byte struct, an inline `operator=` assigning the nested struct (directly, through a reference local, a getter or a setter), a base-class assign, `__builtin_memcpy` of the element or its array; a by-value parameter or a temporary adds a second block move.
 ## Round mmi-med33 (media 0x8789000-0x87a0000, iPod autoplay and player position)
 
 - Matched: `0878e674` and `0878d7a4` (`mme/CPIPodAutoplayStep.cc`: autoplay list handlers; the item is a `CPIPodAutoplayItem` copy at `r14+4` made by a user-declared copy constructor mapped through `asmtree-syms`; `register int idle __asm__("r12") = isIdle()` fixes the callee-saved order; item and `{a, b}` pair in one frame struct give `mov r14,r1; add #48,r1`; `jsr @r0` callee returns `int`; fields past displacement 60 of the mapper through a `char *mp = (char *)m_mapper` local per use block and `int k = 0x84` give `mov r1,r0; @(r0,r9)`; `register int k __asm__("r0")` alone (no empty asm) keeps the index in r0 and the scheduling), `0879b554` (`media/CMed33A.cc`: player position update; direct `m_5bc.field` accesses instead of a pointer local give the per-block `add r10,rN`).
@@ -1529,7 +1562,7 @@ Parked:
 
 - Matched (`mme/CPMediaPlayerPresCtrlFolder.cc`): `08791624` (`setPlaybackFolderPath` of a `C_095fb50c_0` subclass, same body as the DefaultImpl one without the DVD gate; the member struct is read as `position()`/`flagsRef()` helpers over `(char *)this + 0x77c`, no shared base pointer; a 64-bit store/load through `((long long *)((char *)this + 0x77c))[0]` gives the `@(0,rN)` form that `.m_id` does not) and `087918e8` (cached-folder handler: `getCachedFolder` member call at `this + 92`, then the DefaultImpl `case 0` body; the tail fields go through an inline accessor `T &tail() { return *(T *)((char *)this + 0x77c); }`, which shares one base inside the first block and recomputes `mov.w 0x77c,r1` in the else arm, where a `T *tail` local or an asm-opaque `this` did not).
 - Read, not tried: `0878adf4` (64-bit id from an int via `subc`, 8-argument call).
-- Left in asm and untried in this area: `0878e408 0877d10c 08770284 08781634` (190-700 instructions each).
+- Left in asm and untried in this area: `0878e408 08770284 08781634` (190-700 instructions each).
 ## Round mmi-fam5 (0x8700000-0x8770000, `fam5/`)
 
 - Method: asm tree from a base build, candidates = still-asm functions not parked, GEN_ONLY over the existing templates (`f40 f80 fam2_f/g/h/u fam3_a/r fam4_f/z3 g12`, `fam5_*.in`) and generators run with `GEN_ASM` pointing at a symlink farm of only the candidates. `famcluster.py` stars every address mentioned in any `.cc` (callee declarations in `leaf/calls*.cc`, `asmtree-syms` aliases): the starred ones are still asm and are candidates, so do not drop them.
@@ -1553,7 +1586,7 @@ Parked:
 
 - Matched: `0878adf4` (`mme/CPIPodCtrlFolder.cc`: switch with the case-2 and default blocks after the status-error block needs `if (status == 3) { switch } else { error }`; `CPFolderPath::last()` twice, `const unsigned long long &` params bound to temps), `0879c25c` (`media/CMed33B.cc`: event switch, cases in firmware block order 0x80000001, 0xc0000000, 0xc0000003, 0xc0000002, 0xc0000001; offsets above 60 pinned with `register int k __asm__("r0")` declared after `char *o = m_20;` so the pointer loads first; `add #120,r1` needs `__asm__("" : "+r"(q))` on `o8 + 120`; nested ifs instead of `&&`).
 - Parked: `0878e408` (autoplay fill loop; body, strings, helper signatures and trace order are right, 628 bytes against 620: `this` lands in r13 and the function pointers of `FUN_080796b0` are cached in r12 across the loop, so the loop `type` local spills to the frame; `debug(.., row->m_4, rows[i].m_8.c_str())` with `row = &rows[i]` reproduces the two-call order; `type` outside the loop and pinned r0 offsets for `0x184`/`0x80`/`0x88` did not change the allocation).
-- Left in asm and untried: `0878e408 0877d10c 08770284`, `08781634`, eng `089021d4 08905dfc 08908304 0890a024 0890f120 0890fd28 089157b4 08916d68 08918568 08920fa4 089256c8 0892d34c`, ext-media `085d67e0 085da7e8 085d939c 085d9f44 085d6c80 085d9a80 085dad1c 085d7e40 085dcd64`.
+- Left in asm and untried: `0878e408 08770284`, `08781634`, eng `089021d4 08905dfc 08908304 0890a024 0890f120 0890fd28 089157b4 08916d68 08918568 08920fa4 089256c8 0892d34c`, ext-media `085d54d8 085d67e0 085da7e8 085d939c 085d9f44 085d6c80 085d9a80 085dad1c 085d7e40 085dcd64`, USB `089c0e58 089c4a70`.
 
 ## Round mmi-fam6 (0x87a0000-0x8a00000, `fam6/`, `tools/famtpl/fam6_*.in`)
 
@@ -2873,8 +2906,15 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `start = 0` store on and again after the `index < 0` arm, with `start`, `count` and `flags` declared before the list;
   with the list first (as the original calls its constructor first) 85 differ. The original seems to pick the zero's
   register before the slot address. Ruled out: the other declaration orders, `?:` or `switch` for the flags, `count` as
-  `int`, forms of the index check.
-- Skipped in 0x87d0000-0x87effff, not functions of their own: `087d60a0 087d8f1a 087d9abc` start inside the previous
+  `int`, forms of the index check. Retried from the matched recorder twin `087a33fc` (same loop body, flags as
+  `flags | (v.toInt() == 0 ? 4 : 0)` and `entry.flags |= v.toInt() == 0 ? 0 : 2`): everything from `0x87d3b90` on
+  matches, the list declared first. What is left is the head: the original stores `flags = 0` through `r1` before it
+  loads `view` (ours loads `view` first and uses `r2`), loads 16 into `r3` (ours `r1`) and reloads `result` from its slot
+  for `r4` of the `rowCount()` call and of the first `row()` call (ours keeps it in `r2`/`r3`). The twin has the other
+  form in the firmware too, with `flags` in the slot below `count`; here `count` is below `flags`. Also ruled out:
+  `count` initialised to 0, `index = flags = 0` either way round, `flags = index`, `flags |= 16`, `flags += 16`,
+  unsigned `flags`, `first` and `i` declared at the top.
+- Skipped in 0x87d0000-0x87effff, not functions of their own: `087d60a0 087d9abc` start inside the previous
   function (they read its registers), `087ed1f8 087eedc8 087ef2a0` are static initialiser glue behind a 4-byte entry.
 
 ## Address book, profile manager and DTC collectors (0x08880000-0x0889ffff)
@@ -2965,9 +3005,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Skipped: `0847722a` (tail of the function before it). The 74-byte entries here are static-initialiser glue listed 4
   bytes late; `hb/staticInit*.cc` and `audio/staticInitMore.cc` define them.
 
-- `0879dcb8` (media list handler of `mme/CPMMEMediaBase_events.cc`; 2 differences): the firmware sets up the copied list's
-  constructor argument before the source list's address, so the `bt.s` slot is filled. Declaring the source list after the copy
-  (40), the loop counter, model locals and references, getters, a nested struct and an inverted test (19) do not give it.
 - `087cbe28` (list handling constructor, `mme/CPMMEDSyncListHandling.h` class; 18 differences): the firmware keeps the tracklist
   transaction's address (`this + 0x98`) in a frame slot and computes `this + 20` before the `setCreate` calls. An empty
   one-iteration loop before the last `setObserver` gives the rest; self pointers, an observer local and a cached
@@ -2997,6 +3034,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   locals and an inline wrapper do not keep the pseudo apart.
 - Skipped in 0x8770000-0x87cffff, not functions of their own: `0877b8ba 08797410 0878f524 0879d2ac 087a4ad8
   087be91c 087cfe34` start inside another function or are static initialiser glue.
+
+- Skipped in 0x8770000-0x87cffff, not functions of their own: `0877b8ba 08797410 0878f524 0879d2ac 087a4ad8 087ae380
+  087be91c 087c1a5c 087cfe34` start inside another function or are static initialiser glue. First instructions of
+  four of them, from the vtables and the bytes ahead of the entry: `0877b8ba` at `0877b8b8`, `087a4ad8` at `087a4ad4`,
+  `087be91c` at `087be918`, `087d9abc` at `087d9ab8` (`CPMMEFolderSelectsFake::setMediaId`, vtable slot 8).
 
 ## Diagnosis, display management and recorder controllers (0x088c0000-0x088dffff)
 
@@ -3098,6 +3140,18 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   the body, `long long zero` declared before the `-1` store, a `set(long long)` inline (spills `this + 0x468`),
   `*(long long *)` cast, an `int`/`unsigned` zero and `m_entryID = m_position = 0`. The firmware pair looks like a
   reload of a constant that had no register, not a local-alloc pseudo.
+  Retry on a flat draft: a pointer local for the `this + 52` listener set right behind the `08463170` call gives the
+  frame slot and its reload for `08787940`, which leaves only the zero pair. In `.lreg` the base (`this + 0x43c`, 6
+  references over the three stores) has priority 1.2 and the 64-bit zero 2.0 (2 references, 8 bytes, set and stored in
+  adjacent instructions: `update_equiv_regs` moves a once-used constant next to its use, so declaring it earlier
+  changes nothing), so the zero is allocated first and takes `r1`/`r2`. The firmware order needs the zero to have a
+  third reference or to be two word-sized pseudos. `long long noEntry = 0; m_entryID = noEntry; m_position = noEntry;`
+  gives the firmware registers (`r2`/`r3`, base `r1`), one instruction off: `m_position` is then stored from `r2`
+  where the firmware uses the shared zero in `r10`. Ruled out: an inline setter or reset helper taking the id by
+  value, `m_entryID = m_position = 0`, a comma expression, the three stores in every order, an inline `noEntry()`, a
+  two-word struct member assigned from `{ 0, 0 }`, from a default-constructed temporary or from a union, a 32-bit zero
+  (local or inline parameter, `int` or `unsigned`) widened into the member, a two-word struct or union
+  local built from a zero variable ahead of the `-1` store (the struct goes to the frame, the union folds).
 - Untried in 0x8770000-0x87cffff after this round: `08788a10`,
   and the others of the 103 listed that have no note above.
   Porting a matched sibling (`CPMediaPlayerPresCtrlDefaultImpl.cc`, `CPCDCPlayerPresCtrl_*.cc`,

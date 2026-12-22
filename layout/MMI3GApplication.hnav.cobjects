@@ -583,6 +583,7 @@ split src/MMI3GApplication/mme/CSGMmeRipPayload.cc
 split src/MMI3GApplication/mme/CSGMmePlaybackPayload.cc
 split src/MMI3GApplication/mme/CSGMmePayload.cc
 split src/MMI3GApplication/mme/CDvdStreamLists.cc
+split src/MMI3GApplication/mme/CDvdSlogMonitor.cc
 split src/MMI3GApplication/mme/CDvdStreamListCopy.cc
 split src/MMI3GApplication/mme/CMmeRipFileList.cc
 split src/MMI3GApplication/mme/CMmeTrackEntryList.cc
@@ -1380,6 +1381,7 @@ split src/MMI3GApplication/mme/CPMMEFolderSelectsPlaylistFakeListCopy.cc
 split src/MMI3GApplication/mme/CPMMEFolderSelects_queries.cc
 split src/MMI3GApplication/mme/CPMMEFolderSelectsPlaylistFake.cc
 split src/MMI3GApplication/mme/CPMMEFolderSelectsFake.cc
+split src/MMI3GApplication/mme/CPMMEFolderSelectsFake_folders.cc
 split src/MMI3GApplication/mme/CPMMEFolderSelects_trackTemp.cc
 split src/MMI3GApplication/mme/CPMMEPlayerWorker.cc
 split src/MMI3GApplication/mme/CPMMEDefaultSourceIds.cc
@@ -1451,6 +1453,7 @@ split src/MMI3GApplication/mme/CPCDCPlayerPresCtrl_deviceReady.cc
 split src/MMI3GApplication/mme/CPCDCPlayerPresCtrl_activeMedia.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrl_constructor.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderDelete_constructor.cc
+split src/MMI3GApplication/mme/CPMMEMediaRecorderDelete_selectResult.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_constructor.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_destructor.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrl_readInt.cc
@@ -1504,6 +1507,7 @@ split src/MMI3GApplication/mme/CPMMEPlayerPresCtrl_destructor.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrl_destructor.cc
 split src/MMI3GApplication/mme/CPMMEPlayerPresCtrl_driveEvent.cc
 split src/MMI3GApplication/mme/CPMMEPlayerPresCtrl_undervoltage.cc
+split src/MMI3GApplication/mme/CPMMEPlayerPresCtrl_playbackUpdate.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_playerModel.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_devices.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_playableFiles.cc
@@ -1524,6 +1528,10 @@ split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_parentTypeFlags.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_cachedFolder.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_playlistOffset.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_folderFromTrack.cc
+split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_mediaStoreUpdate.cc
+split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_folderRows.cc
+split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_detailInfo.cc
+split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_sourceInfo.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_fidQueries.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_maxTimestamp.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_firstTrackFilter.cc
@@ -1550,6 +1558,7 @@ split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_playlistOffsetResult.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_infoFromFolder.cc
 split src/MMI3GApplication/mme/CPMMEZoneFolderCtrl_constructor.cc
 split src/MMI3GApplication/mme/CPMMEZoneFolderCtrl_playlistInfo.cc
+split src/MMI3GApplication/mme/CPMMEMediaRecorderFolderCtrl_folderRows.cc
 split src/MMI3GApplication/mme/CPMMEDSyncTrackSessionManager.cc
 split src/MMI3GApplication/mme/CPMMEDirectedSyncCtrl_media.cc
 split src/MMI3GApplication/mme/CPDSyncTransactions.cc

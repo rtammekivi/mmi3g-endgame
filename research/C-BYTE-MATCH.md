@@ -8185,3 +8185,67 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A member read as `mov.w .L,r0; mov.l @(r0,rN),r0` where ours splits the offset (`add #124,r1; mov.l @(12,r1)`)**:
   the read went through an inline getter that returns a reference (`getNetworkType() == 2`, `const int &`). The same
   getter form keeps a sub-object's address in a saved register for a run of member copies (`getIdentity().m_imsi`).
+- **Firmware keeps a call address in a callee-saved register across two calls and loads a small constant twice (`mov #1,r2` ...
+  `mov #1,r0`), ours keeps the constant and loads the address twice:** at `-Os` every block counts the same, so two pseudos with
+  the same number of uses are ranked by live length alone (the `lreg` dump: `used 3 times across 44 insns`), shorter first. The
+  constant was a local declared at the top of the block (`unsigned reasonSpan = 1;` before the references), which makes it live
+  longer than the address. Either compare may then be written plainly, cse joins it to the local
+  (`mme/CPMMEPlayerPresCtrl_playbackUpdate.cc`).
+- **`mov.w K,r7; add r2,r7` once and then `@(36,r7)`, `@(40,r7)` beside r0-indexed loads from the same object:** a reference to a
+  member struct taken first (`const SFolderStoreStatus &status = store->status();`) with plain member reads through it; the
+  r0-indexed ones go through accessors returning `const T &`. A value loaded before the first test of an `&&` and copied to `r0`
+  after it (`bf.s L; mov.l @(40,r7),r3; mov r3,r0; cmp/eq #2,r0`) is a local read before the `if`, with the other operand read
+  inside the condition (`mme/CPMMEPlayerFolderCtrl_mediaStoreUpdate.cc`).
+- **A local's members addressed off a kept register (`mov r14,r11; add #56,r11` ... `mov.l r0,@(16,r11)`) where ours builds
+  `r14+64` for each store:** the stores go through a reference to the local (`CPlaylistEntry &track = entry;`). Inline setters
+  do not give it, the inliner folds `this` back into the local. Members within reach of `r14` (`@(56,r14)`) still come out direct.
+- **Loop entry test against a spilled variable that is only known to be zero (`mov.l @(r0,r14),r2; cmp/ge r1,r2`) and the index
+  start (`mov #0,r9`) in its delay slot:** no extra test in the source. cse names the loop's own `i < n` entry test after the
+  oldest register holding 0, here an earlier `count = 0` (`mme/CPMMEPlayerFolderCtrl_folderRows.cc`).
+- **A result built in `r0` right after `cmp/eq #1,r0` on the value it replaces (`bf.s L; cmp/eq #2,r0; bra M; mov #32,r0`):** one
+  variable holds both (`int flags = rowInt(row, 2); if (flags == 1) flags = 0x20; else flags = flags == 2 ? 0x40 : 0;`). With a
+  second variable the result lands in `r1` and the constant is preloaded before the branch.
+- **Varargs call whose arguments are loaded only as they are pushed (`mov r0,r11` kept, then `mov.l @(16,r11),r1` between the
+  pushes):** each argument comes from its own reference local declared in argument order before the call
+  (`const CPlaylistEntry &typeEntry = path[i];` ... `trace.debug(fmt, typeEntry.type, ...)`). `path[i].type` in the argument
+  list or an inline getter loads the value at once into a register.
+- **`mov.l @rN,r2` for a member container's count through the saved address that was passed to its own method:** the inline
+  `size()` of the member (`m_path.size()`), whose `this` cse shares with the earlier call. `m_path.count` reads through the
+  canonical far base of the outer object instead.
+- **One vtable load ahead of a branch, used by a virtual call in each arm (`bt.s L; mov.l @r11,r3` ... `add #64,r3`):** gcse
+  hoists the load only when the member stores in the arms provably miss it, and that needs the virtuals declared in the
+  class of `this` itself. Called through the base class's declaration alone, the vptr MEM carries no path from the derived
+  record, the store before each call kills it and every arm reloads. Redeclare the overrides in the derived class.
+- **`add #64,rV` on the vtable pointer scheduled before the load of an argument value:** the argument is a temporary built in
+  the call (`selectRoot((long long)(unsigned)m_medium.m_mediaID)`); the callee address is expanded before register
+  arguments. A named local for the value is computed first.
+- **`tst r0,r0; bf.s L; mov.l @(24,r12),r1; mov #4,r3; or r3,r1; L: mov.l r1,@(24,r12)` after a call (member read in the
+  delay slot, one store at the join):** the call result and the member each in a local, in that order
+  (`int synced = rowInt(row, 6); int flags = track.flags; if (synced == 0) flags |= 4; track.flags = flags;`).
+  `if (rowInt(row, 6) == 0) track.flags |= 4;` loads and stores inside the branch with `or #4,r0`.
+- **`a && b` stays a branch chain (`tst a; bt.s L; ...; tst b; bt L; mov #1,r3; L: store`) instead of `negc; negc; and`:** fold
+  turns `&&` of two simple compares into `&` only when the right operand is a non-addressable decl. A by-value
+  parameter whose address is taken earlier in the function (`const int &isSelected = selected;`) is not simple, so
+  `m_flag = selectAll != 0 && isSelected != 0;` keeps the jumps, with the member address computed first and the 0 preset.
+  Taking the address later in the function is too late: the flag is set while parsing.
+- **An inline function or statement expression among call arguments is expanded before argument 0:** its body lands ahead
+  of the `this` address of the call.
+- **Flag or-ed in on a condition, which arm is the default:** `x | (c ? 0 : K)` loads `x`, jumps on `c` and ors after
+  the jump; `x | (c ? K : 0)` computes `x | K` first, jumps on `c` and reloads `x` on the other path. With the test the
+  other way round (`bt.s` on a zero call result where ours has `bf.s`) the source compares with zero:
+  `flags | (v.toInt() == 0 ? 4 : 0)`, `entry.flags |= v.toInt() == 0 ? 0 : 2;`. `if (c) f |= K;` on a local copy keeps
+  one register for the value before and after instead.
+- **Two long-lived pointers in swapped callee-saved registers:** read the `.lreg` dump (`Register N used R times across
+  L insns`) before trying shapes. With `-Os` global orders by `floor_log2(R) * R * 1000 / L`, so two pseudos can be within
+  one instruction of each other; then only a change that adds or drops a pseudo instruction or a reference on one side
+  can flip them, and renaming or reordering locals cannot. The diff does not show the value of a pooled `mov.w` offset:
+  a wrong member offset only shows in `clscheck`.
+- **A 64-bit value loaded into scratch registers and then copied to two word arguments (`mov.l @(20,r8),r2;
+  mov.l @(24,r8),r3; mov r2,r5; mov r3,r6`):** the callee takes two words and the source copies an 8-byte struct of two
+  ints first (`SWorkerId id = event->m_id; notify(id.low, id.high);`). The copy is one DImode pseudo with two uses,
+  which combine cannot merge into the argument moves. A `long long` split with `id` and `id >> 32` gives the same
+  registers but leaves a `nop` from the dead upper half of the shift.
+- **Far conditional branch with a filled slot (`bt.s L; mov r14,r4; bra far; nop`) where ours has `bt L; bra far; nop`
+  and the `mov r14,r4` behind `L`:** the test is a `bool` local (`bool isValid = m_model->mediaState == 2;
+  if (isValid)`) or an inline predicate. A direct `if (x == 2)` leaves the slot unfilled with the same instructions
+  otherwise (probably the `==` branch prediction, 29% taken in the dump; not verified in the delay slot pass).

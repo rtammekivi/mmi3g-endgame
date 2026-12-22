@@ -26,7 +26,7 @@ void CPMMEPlayerFolderCtrl::onFidResult(int id, CMediaResultSet *result)
         switch (m_entryCache.m_state) {
         case 0:
             trace.error(sLastModeFidNotFound);
-            syncFile((m_entryCache.m_state = 3, m_rowCache.m_0[14]));
+            syncFile((m_entryCache.m_state = 3, m_rowCache.m_source.file));
             break;
         case 3:
             trace.error(sFidByPathNotFound);
