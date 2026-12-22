@@ -144,7 +144,7 @@ public:
     void continueUpdate() __asm__("FUN_086cc9fc");
     void setAborted(unsigned id) __asm__("FUN_086cccec");
 
-    void setStateOf(unsigned id, int state) __asm__("FUN_086cd1fc");
+    void setStateOf(int state, unsigned id) __asm__("FUN_086cd1fc");
     void setNormalMode(int state) __asm__("FUN_086cd044");
     CHBList<unsigned> idsInState(int state) const __asm__("FUN_086ccb78");
 
@@ -165,6 +165,27 @@ public:
     void clear() __asm__("FUN_086c818c");
 
 private:
+    int m_0[14];
+};
+
+struct CSwdlStartApplicationRequest {
+    CSwdlString m_name;
+    unsigned m_hwInstance;
+    int m_isSent;
+    int m_isPending;
+    int m_isSkipped;
+};
+
+class CSwdlStartApplicationList {
+public:
+    CSwdlStartApplicationRequest *next() __asm__("FUN_086ca1ec");
+    int hasPending() const __asm__("FUN_086ca308");
+    int hasFailed(const CSwdlString &name, unsigned hwInstance) const __asm__("FUN_086ca67c");
+    CSwdlString pendingNames(const CSwdlString &separator) const __asm__("FUN_086ca460");
+    void clear() __asm__("FUN_086caac0");
+    void init(int isStarted, const CSwdlString &names) __asm__("FUN_086cad5c");
+
+private:
     int m_0[17];
 };
 
@@ -182,6 +203,7 @@ public:
     CSwdlLog();
     virtual ~CSwdlLog();
     void close(const CSwdlString &device, unsigned char hwInstance) __asm__("FUN_086cb698");
+    void flush() __asm__("FUN_086cb408");
 
 private:
     int m_4[14];
@@ -226,7 +248,7 @@ public:
     virtual void slot35();
     virtual void slot36();
     virtual void logDevices(int isStarted) __asm__("FUN_08669e80");
-    virtual void slot38();
+    virtual void requestEndDownload() __asm__("FUN_0866d53c");
     virtual void stop() __asm__("FUN_0866c564");
     virtual void start() __asm__("FUN_0866cae0");
     virtual void keepAliveProcessing(unsigned id) __asm__("FUN_0866a27c");
@@ -236,7 +258,8 @@ public:
     virtual void processDeviceReadyStateSet(const CSwdlString &name, int hwInstance, int state, int id)
         __asm__("FUN_08668f9c");
     virtual void slot46();
-    virtual void processOpenFileStartResult(const CSwdlString &name, const CSwdlString &path, unsigned id) __asm__("FUN_0866bf34");
+    virtual void processOpenFileStartResult(const CSwdlString &device, const CSwdlString &name, int mode,
+                                            const CSwdlString &path, unsigned id) __asm__("FUN_0866bf34");
     virtual void processOpenSystemFileStartResult(const CSwdlString &device, const CSwdlString &file, int type,
                                                   int direction, unsigned id) __asm__("FUN_0866bb6c");
     virtual void processCloseFileStartResult(int handle, unsigned id) __asm__("FUN_0866f9fc");
@@ -269,6 +292,11 @@ public:
     void sendDownloadControlAborted(unsigned id) __asm__("FUN_0866a978");
     int sendDownloadControlAvailable(unsigned id, int isDelayAllowed) __asm__("FUN_0866aa70");
     void setFile(unsigned id, const CSwdlString &name, const CSwdlString &path) __asm__("FUN_0866af28");
+    int checkForSucceededStartApplication() __asm__("FUN_0866cd44");
+    void startApplicationForNextDevice() __asm__("FUN_0866cf70");
+    void prepareStartingApplications() __asm__("FUN_0866d258");
+    void finishDownload(int isStoppedByUser) __asm__("FUN_0866d3b0");
+    void continueNaviDownloadAfterUnexpectedUnlock(unsigned id) __asm__("FUN_0866d5fc");
     void initAfterStartDownload() __asm__("FUN_0866c0f0");
     void startNaviDownload() __asm__("FUN_0866c1b4");
     void setDownloadActiveState(int isFinished) __asm__("FUN_08669714");
@@ -282,7 +310,7 @@ private:
     int m_4[4];
     CSwdlStateManager m_states;
     int m_isRebootExpected;
-    int m_38;
+    int m_isWaitExtended;
     int m_isStartupPending;
     int m_unexpectedUnlocks;
     int m_44[14];
@@ -294,11 +322,13 @@ private:
     CSwdlString m_acknowledgedDevice;
     int m_acknowledgedInstance;
     int m_isErrorShown;
-    int m_a4[18];
+    CSwdlStartApplicationList m_applications;
+    CSwdlLog *m_e8;
     CSwdlDownloadMonitor m_monitor;
     CSwdlDownloadModeList m_downloadModes;
+    CSwdlString m_startedName;
     CSwdlString m_currentName;
-    int m_1a8;
+    unsigned m_startedInstance;
     unsigned m_currentInstance;
     int m_1b0;
     CSwdlString m_downloadPath;

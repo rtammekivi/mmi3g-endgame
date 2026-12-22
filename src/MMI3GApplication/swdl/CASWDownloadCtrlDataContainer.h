@@ -215,6 +215,7 @@ private:
 class CSwdlMetaInfo {
 public:
     int isSet(const CSwdlString &key) const __asm__("FUN_086e19e4");
+    bool hasKey(const CSwdlString &key) const __asm__("FUN_086e19e4");
     CSwdlString sectionName(const CSwdlString &section) const __asm__("FUN_086dfaa8");
     CSwdlString sectionName(int section) const __asm__("FUN_086dfb38");
     CSwdlString findApplicationVariant(const CSwdlString &device, const CSwdlModule &module, int flags) const __asm__("FUN_086e1760");
@@ -309,6 +310,8 @@ public:
     int isCancelled() const __asm__("FUN_0868a0fc");
     int isFinished() const __asm__("FUN_0868a084");
     int isSelected() const __asm__("FUN_08689f24");
+    void setSelected(int isSelected) __asm__("FUN_08689fc4");
+    void setCancelled(int isCancelled) __asm__("FUN_0868a1e4");
     void setFinished(int isFinished) __asm__("FUN_0868a04c");
     void setStarted(int isStarted) __asm__("FUN_08689fec");
 
@@ -401,6 +404,11 @@ public:
     void reportMissing() __asm__("FUN_08677660");
     int fileSize(unsigned id, int handle, int &size) const __asm__("FUN_08679014");
     int readBlock(unsigned id, int handle, char *buffer, int size, int position, int blockSize) __asm__("FUN_08678810");
+    void setStartedApplications(const CSwdlString &names) __asm__("FUN_0867c9a8");
+    void saveStartedApplications() __asm__("FUN_08677518");
+    int isWaitRequired() const __asm__("FUN_08677f84");
+    void discardUpdate() __asm__("FUN_08677474");
+    void setAborted(unsigned id) __asm__("FUN_0867732c");
     void closeFiles() __asm__("FUN_086798e8");
     void clearErrors() __asm__("FUN_08681790");
     void setErrorsLogged(int isLogged) __asm__("FUN_086764a8");

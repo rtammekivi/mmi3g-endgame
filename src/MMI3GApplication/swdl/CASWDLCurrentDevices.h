@@ -397,6 +397,8 @@ public:
     void setFilePath(unsigned id, const CSwdlString &path) __asm__("FUN_08663944");
     void setOpenMode(unsigned id, int mode) __asm__("FUN_086656c0");
     unsigned instanceOf(unsigned id) const __asm__("FUN_0866148c");
+    void setUnlocked(unsigned id, int isUnlocked) __asm__("FUN_08665118");
+    unsigned hwInstanceAt(int i) const __asm__("FUN_0865cb88");
     void clearTransfers() __asm__("FUN_08665ba8");
     void clearKeepAlives() __asm__("FUN_08663b20");
     void clearModes() __asm__("FUN_08664ffc");

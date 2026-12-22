@@ -4180,3 +4180,6 @@ split src/MMI3GApplication/swdl/CACtrlSoftwareDownload.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_devices.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_files.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_retry.cc
+split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_applications.cc
+split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_openFinished.cc
+split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_start.cc
