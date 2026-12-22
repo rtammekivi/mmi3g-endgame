@@ -2797,6 +2797,8 @@ split src/MMI3GApplication/gcf/CGcfApiBase.cc
 split src/MMI3GApplication/gcf/CGScpApi.cc
 split src/MMI3GApplication/gcf/CGScpApiDispatch.cc
 split src/MMI3GApplication/gcf/Ctemicscpapi.cc
+split src/MMI3GApplication/diag/CDiagParameters.cc
+split src/MMI3GApplication/diag/CDiagParameter.cc
 split src/MMI3GApplication/dtcp/CDTCPLogDev.cc
 split src/MMI3GApplication/dtcp/mmeFblock.cc
 split src/MMI3GApplication/dtcp/CGMmeMostDevConfig.cc
