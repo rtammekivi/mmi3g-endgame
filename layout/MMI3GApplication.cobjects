@@ -2687,6 +2687,10 @@ split src/MMI3GApplication/irc/proxyFactoryRemote.cc
 split src/MMI3GApplication/bt/proxyFactoryTel.cc
 split src/MMI3GApplication/eng/proxyFactoryLogDev.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlBase_send.cc
+split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_status.cc
+split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_hexDump.cc
+split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_radioText.cc
+split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_print.cc
 split src/MMI3GApplication/eng/CEngineeringReturnCallback.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlSystem_request.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlAmFmRadio_command.cc
