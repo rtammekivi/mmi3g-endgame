@@ -5610,3 +5610,4 @@ split src/MMI3GApplication/usb/CUsbSdcDeviceState_equal.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrl_programs.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrl_processEvent.cc
 split src/MMI3GApplication/usb/CSGUSBSDC_processMediaLauncher.cc
+split src/MMI3GApplication/timemanager/CSGTimeClock_adjust.cc
