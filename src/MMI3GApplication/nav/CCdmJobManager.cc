@@ -42,7 +42,7 @@ void CCdmJobManager::executeJobs()
             switch (job->getState()) {
             case ICdmJob::STATE_ACTIVE:
             case ICdmJob::STATE_CANCELING:
-                navTrace(cdmFileFatal, inactiveJobHasActiveStateText, -20, 216, user, job->getState());
+                CDM_TRACE(cdmFileFatal, inactiveJobHasActiveStateText, -20, 216, user, job->getState());
                 job->setResult(-20);
                 job->setState(ICdmJob::STATE_FAILED);
                 break;
@@ -74,12 +74,12 @@ void CCdmJobManager::refusePendingJobs()
     int count = m_queue.m_count;
     if (m_state != STATE_WAITING) {
         if (m_state != STATE_STOPPED) {
-            navTrace(cdmError, cdmRefusePendingCdmJobsText);
+            CDM_TRACE(cdmError, cdmRefusePendingCdmJobsText);
             return;
         }
     }
     if (count > 0) {
-        navTrace(cdmInfo, foundPendingJobsInQueueText, count);
+        CDM_TRACE(cdmInfo, foundPendingJobsInQueueText, count);
         lockCdm(m_queue.lock(), refusePendingJobsText);
         for (ECdmUser user = CDM_USER_FIRST; user < CDM_USERS; user = nextUser(user)) {
             ICdmJob *job = m_queue.getJob(user);
@@ -90,14 +90,14 @@ void CCdmJobManager::refusePendingJobs()
                 case ICdmJob::STATE_FAILED:
                     break;
                 case ICdmJob::STATE_PENDING:
-                    navTrace(cdmInfo, refusingJobForUserText, user);
+                    CDM_TRACE(cdmInfo, refusingJobForUserText, user);
                     job->setState(ICdmJob::STATE_FAILED);
                     job->setResult(-101);
                     m_queue.removeJob();
                     job->finish();
                     break;
                 default:
-                    navTrace(cdmFileFatal, inactiveJobHasActiveStateText, -20, 352, user, job->getState());
+                    CDM_TRACE(cdmFileFatal, inactiveJobHasActiveStateText, -20, 352, user, job->getState());
                     job->setState(ICdmJob::STATE_FAILED);
                     job->setResult(-20);
                     break;
@@ -143,22 +143,22 @@ void CCdmJobManager::cancelJob(ECdmUser user)
     case ICdmJob::STATE_FREE:
     case ICdmJob::STATE_DONE:
     case ICdmJob::STATE_FAILED:
-        navTrace(cdmFileError, cdmJobForUserCannotText, -1, 559, user, job->getState());
+        CDM_TRACE(cdmFileError, cdmJobForUserCannotText, -1, 559, user, job->getState());
         break;
     case ICdmJob::STATE_PENDING:
         m_queue.removeJob();
-        navTrace(cdmInfo, cancelJobImmediatelyText, user);
+        CDM_TRACE(cdmInfo, cancelJobImmediatelyText, user);
         job->setResult(-105);
         job->setState(ICdmJob::STATE_FAILED);
         break;
     case ICdmJob::STATE_ACTIVE:
-        navTrace(cdmInfo, cancelJobLaterText, user);
+        CDM_TRACE(cdmInfo, cancelJobLaterText, user);
         job->setResult(-105);
         job->setState(ICdmJob::STATE_CANCELING);
         job->cancel();
         break;
     case ICdmJob::STATE_CANCELING:
-        navTrace(cdmInfo, jobStateIsInCancelText, user);
+        CDM_TRACE(cdmInfo, jobStateIsInCancelText, user);
         job->cancel();
         break;
     }

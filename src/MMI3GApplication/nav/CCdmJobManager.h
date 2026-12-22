@@ -1,6 +1,8 @@
 #ifndef CCDMJOBMANAGER_H
 #define CCDMJOBMANAGER_H
 
+#include "cdmLock.h"
+
 enum ECdmUser {
     CDM_USER_FIRST,
     CDM_USERS = 10
@@ -42,11 +44,6 @@ typedef long long CdmSemaphore;
 
 void initCdmSemaphore(CdmSemaphore *semaphore) __asm__("FUN_08e85a30");
 void postCdmSemaphore(CdmSemaphore *semaphore) __asm__("FUN_08e85ad8");
-
-struct SCdmLock;
-
-int lockCdm(SCdmLock *lock, const char *user) __asm__("FUN_08e9a4c4");
-void unlockCdm(SCdmLock *lock, const char *user) __asm__("FUN_08e9a55c");
 
 class CCdmJobQueue {
 public:
