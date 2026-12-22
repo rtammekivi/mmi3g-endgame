@@ -246,10 +246,16 @@
 08063e48 src/SSSProcess/prompter/playerStartFile.c
 080641f4 src/SSSProcess/prompter/playerStartWait.c
 0806458c src/SSSProcess/prompter/playerStartVE.c
+08064be8 src/SSSProcess/prompter/playerStartPhone.c
 080650fc src/SSSProcess/prompter/playerSendMarkerEvent.c
 08065170 src/SSSProcess/prompter/playerAmxBufferCb.c
 080652c0 src/SSSProcess/prompter/playerSetMarkerEvent.c
 080654d0 src/SSSProcess/Prompt_723.c
+0806582c src/SSSProcess/dsrenroll/SSDsrEnroll_Destroy.c
+08065be0 src/SSSProcess/dsrenroll/DSR_GetFreePatternNr.c
+08065dd4 src/SSSProcess/dsrenroll/DSR_GetNrOfPatterns.c
+08065f90 src/SSSProcess/dsrenroll/GetPatternNrList.c
+0806604c src/SSSProcess/dsrenroll/DSR_GetPatternNrList.c
 0806d7a0 src/SSSProcess/Prompt_764.c
 0806e8b0 src/SSSProcess/Prompt_778.c
 0806fba8 src/SSSProcess/AmxSvcComp_RemoveExOutputChannel.c
