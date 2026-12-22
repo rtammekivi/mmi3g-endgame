@@ -5615,6 +5615,7 @@ split src/MMI3GApplication/telephony/CGTelephonyDevCtrl_dtor.cc
 split src/MMI3GApplication/telephony/CGTelephonyDevCtrl_dump.cc
 split src/MMI3GApplication/telephony/CGTelephonyDevCtrl_lifecycle.cc
 split src/MMI3GApplication/telephony/CGTelephonyDevCtrl_unregisterClient.cc
+split src/MMI3GApplication/telephony/CSGNADTelephonyStub_sendError.cc
 split src/MMI3GApplication/telephony/CGTelephonyTestProxy.cc
 split src/MMI3GApplication/telephony/CTelByteList_remove.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_updateSource.cc
