@@ -33,16 +33,12 @@ private:
     int m_0[277];
 };
 
-struct CMostTrailPosition {
-    int m_value;
-};
-
 class CMostTrailDevice {
 public:
     CMostTrailDevice(unsigned char instance);
     ~CMostTrailDevice();
     int latestTrackpoint(CMostTrackpoint &trackpoint) __asm__("FUN_08e27db8");
-    int trackpoints(CMostTrailPosition &position, CMostTrackpointData &data) __asm__("FUN_08e279a4");
+    int trackpoints(int &position, CMostTrackpointData &data) __asm__("FUN_08e279a4");
     void requestTrackpoints(int first, int count, int fields, CMostTrackpointList &list) __asm__("FUN_08e2755c");
 
 private:

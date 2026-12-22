@@ -32,16 +32,7 @@ public:
     void log(const char *format, ...) __asm__("FUN_080b5b28");
 
 private:
-    const CGTraceInfo *m_info;
-};
-
-class CGTraceMessage {
-public:
-    CGTraceMessage(const CGTraceInfo *const &info) : m_info(info) {}
-    void log(const char *format, ...) __asm__("FUN_080b5b28");
-
-private:
-    const CGTraceInfo *m_info;
+    const CGTraceInfo *const m_info;
 };
 
 class CGTraceCheck {
@@ -78,13 +69,6 @@ enum {
     do { \
         if (cgTraceLog && cgTraceLog->isEnabled(level)) { \
             CGTraceEntry(info).log arguments; \
-        } \
-    } while (0)
-
-#define CGPRINT(level, info, arguments) \
-    do { \
-        if (cgTraceLog && cgTraceLog->isEnabled(level)) { \
-            CGTraceMessage(info).log arguments; \
         } \
     } while (0)
 

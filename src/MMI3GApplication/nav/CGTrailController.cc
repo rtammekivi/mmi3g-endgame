@@ -129,9 +129,9 @@ void CGTrailController::printVersionInformation(int kind)
 {
     if (kind == 13) {
         CGTraceScope scope(&versionInfo);
-        CGPRINT(CGTRACE_START, &versionInfo, (versionText));
-        CGPRINT(CGTRACE_START, &versionInfo, (mainVersionText));
-        CGPRINT(CGTRACE_START, &versionInfo, (accessVersionText));
+        CGTRACE(CGTRACE_START, &versionInfo, (versionText));
+        CGTRACE(CGTRACE_START, &versionInfo, (mainVersionText));
+        CGTRACE(CGTRACE_START, &versionInfo, (accessVersionText));
     }
 }
 

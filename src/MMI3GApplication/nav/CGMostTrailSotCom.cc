@@ -174,9 +174,9 @@ void CGMostTrailSotCom::processTrackpointDataGet()
     CGTraceScope scope(&dataInfo);
     m_timer.stop();
     CMostTrackpointData data;
-    CMostTrailPosition position;
+    int position;
     int isValid = m_device.trackpoints(position, data);
-    int isFirst = position.m_value == 1;
+    int isFirst = position == 1;
     if (!isValid) {
         unsigned char code = m_client->error()->code();
         CGTRACE(CGTRACE_WARNING, &dataInfo, (dataErrorText, code));
