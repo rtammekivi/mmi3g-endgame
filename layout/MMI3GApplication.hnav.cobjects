@@ -5406,6 +5406,7 @@ split src/MMI3GApplication/nav/CAtlasSoarTerrainModule_load.cc
 split src/MMI3GApplication/nav/CGMostTrailSotCom_message.cc
 split src/MMI3GApplication/nav/CGdbRawRouteContent_moveAlong.cc
 split src/MMI3GApplication/nav/CGTerrainController_addResource.cc
+split src/MMI3GApplication/nav/CGTrailController_clearPoints.cc
 split src/MMI3GApplication/nav/coordinateDistance.cc
 split src/MMI3GApplication/nav/integerSquareRoot.cc
 split src/MMI3GApplication/nav/CAtlasContainerJob.cc
