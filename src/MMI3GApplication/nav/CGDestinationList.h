@@ -67,6 +67,7 @@ class CGDestinationList : public CGDestinationEntries {
 public:
     CGDestinationList(const CGLocation &location, const CGRouteOptionsValue &options);
     CGDestinationList(const CGDestination &destination);
+    CGDestinationList(const CGDestinationList &list);
     ~CGDestinationList();
     CHBString name() const __asm__("FUN_0833ea60");
     int size() const __asm__("FUN_08127124");

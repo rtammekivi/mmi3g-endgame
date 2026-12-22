@@ -3631,6 +3631,9 @@ split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
 split src/MMI3GApplication/nav/CPNavPersistenceStoragePersistency.cc
 split src/MMI3GApplication/nav/CGNavRouteInfo.cc
+split src/MMI3GApplication/nav/CGPoiIterator.cc
+split src/MMI3GApplication/nav/CGRouteInfo.cc
+split src/MMI3GApplication/nav/CGManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CGDestination.cc
 split src/MMI3GApplication/nav/CGDestinationList.cc
 split src/MMI3GApplication/nav/CGRouteSegmentDump.cc
