@@ -7254,3 +7254,6 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **A result or counter swapped with a saved parameter (`r8`/`r9`) in a function with a trace object**: declare the
   initialised local after the `CHBTrace trace(...)` line, not before it. The scheduler still moves the `mov #0` to the top, so the
   asm does not show the order. The same goes for `size++` on a parameter. Solved a counter, two flags and a resize.
+- **Vtable loaded before the call that computes an argument** (`mov.l @r9,r8; jsr f; mov.l @(12,r8),r0`) is the normal
+  order. An inline helper inside the argument (even one that only casts) makes GCC evaluate the argument first and load the
+  vtable after it: call the function directly.
