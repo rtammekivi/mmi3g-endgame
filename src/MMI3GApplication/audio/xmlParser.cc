@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fno-builtin */
-/* asmtree-syms: __movstrSI12_i4=0x0804d180 _ZN7XMLNodeC1EPNS_14XMLNodeDataTagEPcc=0x0907dec8 _ZN7XMLNodeC1ERKS_=0x0907d8b4 _ZN7XMLNodeD1Ev=0x0907e804 _ZN7XMLNodeC1Ev=0x0907d6c0 _ZN7XMLNodeaSERKS_=0x0907e7c8 _ZN7XMLNode12emptyXMLNodeE=0x09d7e3e8 _ZN7XMLNode13emptyXMLClearE=0x09a5ccf8 */
+/* asmtree-syms: memset=0x0804b7cc __movstrSI12_i4=0x0804d180 _ZN7XMLNodeC1EPNS_14XMLNodeDataTagEPcc=0x0907dec8 _ZN7XMLNodeC1ERKS_=0x0907d8b4 _ZN7XMLNodeD1Ev=0x0907e804 _ZN7XMLNodeC1Ev=0x0907d6c0 _ZN7XMLNodeaSERKS_=0x0907e7c8 _ZN7XMLNode12emptyXMLNodeE=0x09d7e3e8 _ZN7XMLNode13emptyXMLClearE=0x09a5ccf8 */
 typedef char *XMLSTR;
 typedef const char *XMLCSTR;
 typedef struct XMLClear {
@@ -69,8 +69,10 @@ typedef char XMLCHAR;
 typedef struct { XMLCSTR s; int l; XMLCHAR c; } XMLCharacterEntity;
 extern XMLCharacterEntity XMLEntities[] __asm__("d_09a5cd58");
 extern "C" int strncasecmp(const char *, const char *, unsigned) __asm__("FUN_0804a25c");
+extern "C" int strncmp(const char *, const char *, unsigned) __asm__("FUN_0804b0cc");
 extern "C" void *malloc(unsigned) __asm__("FUN_0805e5e0");
 extern "C" void *realloc(void *, unsigned) __asm__("FUN_0805e680");
+static inline int xstrncmp(XMLCSTR c1, XMLCSTR c2, int l) { return strncmp(c1, c2, l); }
 static inline int xstrnicmp(XMLCSTR c1, XMLCSTR c2, int l) { return strncasecmp(c1, c2, l); }
 extern const unsigned char base64DecodeTable[] __asm__("s_0998e38c");
 struct XMLParserBase64Tool {
@@ -468,6 +470,7 @@ unsigned char XMLParserBase64Tool::decode(XMLCSTR data, unsigned char *buf, int 
 
 extern "C" void __assert(const char *, const char *, unsigned, const char *) __asm__("FUN_0804cd20");
 extern const char xmlParserFile[] __asm__("s_0998e26c");
+extern const char assertLpXML[] __asm__("s_0998e2cc");
 extern const char assertPXML[] __asm__("s_0998e2c4");
 #define NULL 0
 #define FALSE 0
@@ -796,4 +799,209 @@ XMLNode XMLNode::parseFile(XMLCSTR filename, XMLCSTR tag, XMLResults *pResults)
     XMLNode x=parseString((XMLSTR)(buf+headerSz),tag,pResults);
     free(buf);
     return x;
+}
+
+static inline int isSpaceChar(XMLCHAR ch) { return (ch == '\n') || (ch == ' ') || (ch == '\t') || (ch == '\r'); }
+static inline int isTagChar(XMLCHAR ch) { return (ch == '<') || (ch == '>') || (ch == '='); }
+
+static inline XMLCHAR getNextChar(XML *pXML)
+{
+    XMLCHAR ch = pXML->lpXML[pXML->nIndex];
+    pXML->nIndex+=XML_ByteTable[(unsigned char)ch];
+    return ch;
+}
+
+NextToken GetNextToken(XML *pXML, int *pcbToken, enum XMLTokenTypeTag *pType)
+{
+    NextToken result;
+    XMLCHAR ch;
+    XMLCHAR chTemp;
+    int indexStart,nFoundMatch,nIsText=FALSE;
+    result.pClr=NULL;
+
+    do { indexStart=pXML->nIndex; ch=getNextChar(pXML); } while (isSpaceChar(ch));
+
+    if (ch)
+    {
+        result.pStr = &pXML->lpXML[indexStart];
+
+        ALLXMLClearTag *ctag=XMLClearTags;
+        do
+        {
+            if (xstrncmp(ctag->lpszOpen, result.pStr, ctag->openTagLen)==0)
+            {
+                result.pClr=ctag;
+                pXML->nIndex+=ctag->openTagLen-1;
+                *pType=eTokenClear;
+                return result;
+            }
+            ctag++;
+        } while(ctag->lpszOpen);
+
+        switch(ch)
+        {
+        case _X('\''):
+        case _X('\"'):
+            *pType = eTokenQuotedText;
+            chTemp = ch;
+            nFoundMatch = FALSE;
+            while((ch = getNextChar(pXML)))
+            {
+                if (ch==chTemp) { nFoundMatch = TRUE; break; }
+                if (ch==_X('<')) break;
+            }
+            if (nFoundMatch == FALSE)
+            {
+                pXML->nIndex=indexStart+1;
+                nIsText=TRUE;
+                break;
+            }
+            break;
+        case _X('='):
+            *pType = eTokenEquals;
+            break;
+        case _X('>'):
+            *pType = eTokenCloseTag;
+            break;
+        case _X('<'):
+            chTemp = pXML->lpXML[pXML->nIndex];
+            if (chTemp == _X('/'))
+            {
+                getNextChar(pXML);
+                *pType = eTokenTagEnd;
+            }
+            else if (chTemp == _X('?'))
+            {
+                getNextChar(pXML);
+                *pType = eTokenDeclaration;
+            }
+            else { *pType = eTokenTagStart; }
+            break;
+        case _X('/'):
+            chTemp = pXML->lpXML[pXML->nIndex];
+            if (chTemp == _X('>'))
+            {
+                getNextChar(pXML);
+                *pType = eTokenShortHandClose;
+                break;
+            }
+        default:
+            nIsText = TRUE;
+        }
+
+        if (nIsText)
+        {
+            *pType = eTokenText;
+            while((ch = getNextChar(pXML)))
+            {
+                if (isSpaceChar(ch))
+                {
+                    indexStart++; break;
+                } else if (ch==_X('/'))
+                {
+                    ch=pXML->lpXML[pXML->nIndex];
+                    if (ch==_X('>')) { pXML->nIndex--; break; }
+                } else if (isTagChar(ch))
+                {
+                    pXML->nIndex--; break;
+                }
+            }
+        }
+        *pcbToken=pXML->nIndex-indexStart;
+    } else
+    {
+        *pcbToken=0;
+        *pType=eTokenError;
+        result.pStr=NULL;
+    }
+    return result;
+}
+
+int XMLNode::nChildNode() const { if (!d) return 0; return d->nChild; }
+int XMLNode::nElement() const { if (!d) return 0; return d->nAttribute+d->nChild+d->nText+d->nClear; }
+XMLCSTR XMLNode::getName() const { if (!d) return NULL; return d->lpszName; }
+char XMLNode::isDeclaration() const { if (!d) return 0; return d->isDeclaration; }
+
+static inline void CountLinesAndColumns(XMLCSTR lpXML, int nUpto, XMLResults *pResults)
+{
+    XMLCHAR ch;
+    ((lpXML) ? (void)0 : __assert(assertLpXML, xmlParserFile, 1579, 0));
+
+    struct XML xml={ lpXML,lpXML, 0, 0, eXMLErrorNone, NULL, 0, NULL, 0, TRUE };
+
+    pResults->nLine = 1;
+    pResults->nColumn = 1;
+    while (xml.nIndex<nUpto)
+    {
+        ch = getNextChar(&xml);
+        if (ch != _X('\n')) pResults->nColumn++;
+        else
+        {
+            pResults->nLine++;
+            pResults->nColumn=1;
+        }
+    }
+}
+
+XMLNode XMLNode::parseString(XMLCSTR lpszXML, XMLCSTR tag, XMLResults *pResults)
+{
+    if (!lpszXML)
+    {
+        if (pResults)
+        {
+            pResults->error=eXMLErrorNoElements;
+            pResults->nLine=0;
+            pResults->nColumn=0;
+        }
+        return emptyXMLNode;
+    }
+
+    XMLNode xnode(NULL,NULL,FALSE);
+    struct XML xml={ lpszXML, lpszXML, 0, 0, eXMLErrorNone, NULL, 0, NULL, 0, TRUE };
+
+    xnode.ParseXMLElement(&xml);
+    enum XMLError error = xml.error;
+    if (!xnode.nChildNode()) error=eXMLErrorNoXMLTagFound;
+    if ((xnode.nChildNode()==1)&&(xnode.nElement()==1)) xnode=xnode.getChildNode();
+
+    if ((error==eXMLErrorNone)||(error==eXMLErrorMissingEndTag)||(error==eXMLErrorNoXMLTagFound))
+    {
+        XMLCSTR name=xnode.getName();
+        if (tag&&xstrlen(tag)&&((!name)||(xstricmp(xnode.getName(),tag))))
+        {
+            XMLNode nodeTmp;
+            int i=0;
+            while (i<xnode.nChildNode())
+            {
+                nodeTmp=xnode.getChildNode(i);
+                if (xstricmp(nodeTmp.getName(),tag)==0) break;
+                if (nodeTmp.isDeclaration()) { xnode=nodeTmp; i=0; } else i++;
+            }
+            if (i>=xnode.nChildNode())
+            {
+                if (pResults)
+                {
+                    pResults->error=eXMLErrorFirstTagNotFound;
+                    pResults->nLine=0;
+                    pResults->nColumn=0;
+                }
+                return emptyXMLNode;
+            }
+            xnode=nodeTmp;
+        }
+    } else
+    {
+        xnode=emptyXMLNode;
+    }
+
+    if (pResults)
+    {
+        pResults->error = error;
+        if (error!=eXMLErrorNone)
+        {
+            if (error==eXMLErrorMissingEndTag) xml.nIndex=xml.nIndexMissigEndTag;
+            CountLinesAndColumns(xml.lpXML, xml.nIndex, pResults);
+        }
+    }
+    return xnode;
 }
