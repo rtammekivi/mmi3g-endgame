@@ -1461,7 +1461,7 @@ Parked:
 - Parked: `08770adc` (`CPMediaListCtrl::onMediastores`, matches except the order around `readMedium(rows, device, slot, medium)`: the firmware loads `rows` before it stores the 64-bit temporary of `slot`, ours after; named locals, an inline conversion, pointer and reference arguments did not change it).
 - Parked: `0878097c` (`CPMMEPlayerPresCtrl::onFileNotFound`, matches except the search loop: the firmware tests the count against a separate zero before the loop and has the found block after it; a `goto` out of the loop gives the block but not the zero, a flag, an index helper and `break` give neither).
 - Parked: `0877f038` (`CPMMEPlayerPresCtrl::onUndervoltage`, matches except a register rotation: the firmware keeps the drive status offset `0xac` in `r8`, ours in `r12`; the status is read through a reference and an inline accessor; shared pointers, value accessors and nested conditions did not change it).
-- Left in asm and untried (about 70): `0878c764 08785260 0878f638 08770adc 08783f14 0878e408` and larger ones (iPod player-state bodies with `FUN_0878c498` guards and unknown callee structs, `CPMMEPlayerPresCtrl` handlers around 0x877c000-0x877f000).
+- Left in asm and untried (about 70): `0878c764 08785260 08770adc 08783f14 0878e408` and larger ones (iPod player-state bodies with `FUN_0878c498` guards and unknown callee structs, `CPMMEPlayerPresCtrl` handlers around 0x877c000-0x877f000).
 ## Round mmi-med30 (media 0x87a0000-0x87d4000, remaining untried list)
 
 - Read, not tried (unknown struct layouts, sret temporaries, 0x20-0x40 byte frames): `087bad34 087bdcb0 087bc030`; the rest of the list is unchanged (all 200-600 instructions).
@@ -1489,7 +1489,7 @@ Parked:
 
 - Matched: `0878e674` and `0878d7a4` (`mme/CPIPodAutoplayStep.cc`: autoplay list handlers; the item is a `CPIPodAutoplayItem` copy at `r14+4` made by a user-declared copy constructor mapped through `asmtree-syms`; `register int idle __asm__("r12") = isIdle()` fixes the callee-saved order; item and `{a, b}` pair in one frame struct give `mov r14,r1; add #48,r1`; `jsr @r0` callee returns `int`; fields past displacement 60 of the mapper through a `char *mp = (char *)m_mapper` local per use block and `int k = 0x84` give `mov r1,r0; @(r0,r9)`; `register int k __asm__("r0")` alone (no empty asm) keeps the index in r0 and the scheduling), `0879b554` (`media/CMed33A.cc`: player position update; direct `m_5bc.field` accesses instead of a pointer local give the per-block `add r10,rN`).
 - Read, not tried: `0878adf4`, `08791624`.
-- Left in asm and untried in 0x8789000-0x87a0000: about 30 functions of 190-670 instructions: `0878e408 0878f638`.
+- Left in asm and untried in 0x8789000-0x87a0000: about 30 functions of 190-670 instructions: `0878e408`.
 ## Round mmi-av46 (0x842-0x843a, 0x860, 0x89b leftovers)
 
 - Matched: `0842c118` (`av37/AV37H.cc`: stack parameters `char *const x, const int y` give the prologue loads into frame slots; the `x`-block return is an `else` arm, not an early `return`), `08435c04` (`av42/AV42F.cc`, twin of `08436094`), `084337d0` (`video/CVideoConnectionSet.cc`: the `const T &` arguments `0`/`4`/`5`/`8` are temporaries, not named locals; the `+4` payload setters are free functions returning `int`), `0842dd5c` (`av30/AV30L.cc`, seven-fold twin of `089b9960`; blocks 3-7 take a `char *m = self + K` for the byte at `m[16]`), `0842d708` (`av30/AV30M.cc`: seven `{ m = self + K; if (*a == m[16]) ... }` blocks, event locals in an inner scope, trailing `__asm__ volatile("" : : "r"(b))` keeps `b` live; event constructors are `C1` in `asmtree-syms`), `08438bf4` (`misc23/AddAV23A.cc`: `register int i __asm__("r11")` fixes the self/i swap, member `count()` accessors, `(C *)e` temporary for the `const &` list append), `089b4d6c` (`tuner/CTVTunerPresCtrlSync.cc`: state/data loaded before the list copy, `int t = at(i).m_4 + 17;` ahead of the `debug` call).
@@ -1535,7 +1535,6 @@ Parked:
 ## Round mmi-med34 (media 0x8770000-0x87a0000: iPod autoplay, player folder-path handlers)
 
 - Matched (`mme/CPMediaPlayerPresCtrlFolder.cc`): `08791624` (`setPlaybackFolderPath` of a `C_095fb50c_0` subclass, same body as the DefaultImpl one without the DVD gate; the member struct is read as `position()`/`flagsRef()` helpers over `(char *)this + 0x77c`, no shared base pointer; a 64-bit store/load through `((long long *)((char *)this + 0x77c))[0]` gives the `@(0,rN)` form that `.m_id` does not) and `087918e8` (cached-folder handler: `getCachedFolder` member call at `this + 92`, then the DefaultImpl `case 0` body; the tail fields go through an inline accessor `T &tail() { return *(T *)((char *)this + 0x77c); }`, which shares one base inside the first block and recomputes `mov.w 0x77c,r1` in the else arm, where a `T *tail` local or an asm-opaque `this` did not).
-- Parked (all near-misses, files not kept): `0878f638` (`sessionCtor` as flat calls on `self + K` plus `*(long long *)(self + K) = 0` pairs matches except the high word of the last 64-bit zero store comes first with plain `@r1`; `*(int *)(self + 0x7bc) = 0` gives the `@(0,r13)` store).
 - Read, not tried: `0878adf4` (64-bit id from an int via `subc`, 8-argument call).
 - Left in asm and untried in this area: `0878e408 0877d10c 08770284 08781634` (190-700 instructions each).
 ## Round mmi-fam5 (0x8700000-0x8770000, `fam5/`)
@@ -3111,7 +3110,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   the body, `long long zero` declared before the `-1` store, a `set(long long)` inline (spills `this + 0x468`),
   `*(long long *)` cast, an `int`/`unsigned` zero and `m_entryID = m_position = 0`. The firmware pair looks like a
   reload of a constant that had no register, not a local-alloc pseudo.
-- Untried in 0x8770000-0x87cffff after this round: `0878f638`, `08788a10`, `087a3270`,
+- Untried in 0x8770000-0x87cffff after this round: `08788a10`, `087a3270`,
   `087baca8`, `087974c0`, `087a869c`, `087a0318`, `087cde18` and the others of the 103 listed that have no note above.
   Porting a matched sibling (`CPMediaPlayerPresCtrlDefaultImpl.cc`, `CPCDCPlayerPresCtrl_*.cc`,
   `CPMMEPersistencyMapper_store.cc`) to the DVD or settings class matched four of them at once and is the first thing
