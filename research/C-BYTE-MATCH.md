@@ -6685,6 +6685,17 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   return value is unused but `mov.l r0,@(4,r15)` and `mov.l r13,@r15` are swapped (putting the wrong store in `jsr`'s
   delay slot), declaring the callee `extern int` instead of `extern void` attaches `r0` to `CALL_VALUE`, breaking the
   `sched2` tie so `mov.l r0,@(4,r15)` lands in `jsr`'s delay slot (MMI3GApplication `084320a4`).
+- **`bool found = false;` + `break` + `if (!found)` instead of `goto next_i` to prevent CSE from hoisting a large
+  array offset**: when an inner search loop over `m_arr[list[i]]` hoists the member offset (`0x11c`) into a
+  callee-saved register and spills a parameter, replacing `goto next_i` with `bool found = false; for (...) { if (...)
+  { ...; found = true; break; } } if (!found) m_arr[list[i]].add(s);` changes block domination enough that `0x11c`
+  stays rematerialized per use while `&list` and the parameter keep their callee-saved registers (MMI3GApplication
+  `089bd09c`).
+- **`if (bad) { ok = false; log(...); } if (ok) { for (...) }` instead of `else` to prevent CSE from carrying a global
+  byte load across an error check**: with `else`, GCC keeps the `mov.b` + `extu.b` of `extern const unsigned char N`
+  live from the `||` test into the loop entry; writing a separate `if (ok)` after the `if` lets `t.error(...)` break
+  CSE so the first test drops `extu.b`, the loop reloads `&N` into its own callee-saved register, and jump-threading
+  still routes the error arm straight to the epilogue (MMI3GApplication `08426bf0`).
 - **Inline byte getters steering `loop.c` Pass 1/Pass 2 hoisting and `extu.b + cmp/gt`**: in GCC 3.4.4 `-O3`
   (`-frerun-loop-opt`), each `loop_optimize` pass checks `(threshold * savings * lifetime) >= insn_count` with
   `threshold` starting at `33` (`1 + n_non_fixed_regs` on SH4A with a call) and decrementing by `3` per hoisted insn.
@@ -6923,3 +6934,45 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **Call through `r1` instead of `r0`** for a virtual call whose result is unused: the method returns `void`.
 - **`int flag = a && b; if (flag)`** where the operands are calls taking temporaries: a plain `if (a && b)` orders the
   temporaries' destructors differently.
+- `cmp/pl` on a 0/1 value (`movt rN; tst rN,rM; ...; cmp/pl rN`), or a loop index copied from such a value, is one
+  condition written twice: `if (a != 0 && b == 0) return ...; if (b != 0) for (int i = 0; ...)`. `tst rN,rM` without an
+  `extu.b` needs the `&&` inside an inline function returning `int`.
+- Bit-field stores through a byte address recomputed for every field (`mov r11,r1; bf.s; add #10,r1`) come from
+  an inline accessor returning the flag struct by reference (`getFlags().rds = 1`), not from `flags.rds` or a setter.
+- **`this + K` of a base or member shared across the whole function where the original computes it again**: cse follows
+  a path over `if (x) call();` blocks only while each skipped label has one use. A second test of the same value
+  (`if (m_timer) delete m_timer;`, where `delete` tests again) gives the label two uses and ends the path, so later
+  uses compute the address afresh (`CAMFMTunerPresCtrl_dtor.cc`: one explicit test among six deletes).
+- **A list of plain `new T(this)` without a null test in ours, `tst r0,r0; bt.s` in the original**: `-fcheck-new`.
+- **Stack slot of a `char` local whose address is passed**: a `char`/`short` variable (promoted by `PROMOTE_MODE`)
+  gets its slot at its declaration, before every `int` whose address is taken; a one-byte struct is not promoted and
+  gets its slot late, in order with the ints. A byte placed after ints declared before it is `struct S { unsigned
+  char n; } s; s.n = cond ? a : b;` (`CAMFMTunerPresCtrl_additionalInfoHD.cc`).
+- **`add #-N,r15` for the outgoing arguments only after all arguments are computed**: the arguments are locals. Calls
+  or `?:` written in the argument list make GCC reserve the area first and store through a copy of `r15`.
+- **A 64-bit field passed in registers is loaded before the stack arguments in ours, after them in the original**: the
+  original reads it through an inline getter returning a reference (`const long long &getMediumId() const`). The
+  address is then a plain pointer, so `expand_call` leaves the load until the registers are filled; a field access or
+  a getter by value is copied first (`CMMEDSyncAutoplay.cc`).
+- **A counter set to 6 before the first `get(0)`, live across all of them, and one register off in ours**: the original
+  counts from 0 (`row.get(column++)` for the fixed columns too). cse turns the uses into constants and flow drops the
+  dead sets, but the counter keeps the shorter life that wins it a register (`CPMMEBaseDBLCtrl_folderPath.cc`).
+- **`mov #0,r1; cmp/ge` on a loop entry whose index is set to 0 separately**: a `found = false` flag set before the
+  index. cse compares the older zero and jump threading then removes the flag (`CMMEDSyncAutoplay.cc`).
+- **The first member copied from a stack parameter is loaded too early in a constructor, before the last stores**: the
+  class parameters are passed by value. A reference parameter's slot is read-only to the scheduler, the invisible
+  reference of a by-value class is not, so its load stays after the stores (`CPMMEBaseDBLCtrl_views.cc`).
+- **A member re-read at a large offset where ours keeps its address in a callee-saved register**: read it plainly in
+  one place and through a `const int &` accessor in the next, so the two address forms do not cse; with
+  `-fno-cse-skip-blocks` a constant 0 is also loaded afresh after the join (MMI3GApplication `08893440`).
+- **A spill slot loaded above the store of a call's temporary**: the parameter is a reference (or `*const`), whose slot
+  is read-only to sched2; a plain pointer parameter keeps the store first. `-fstrict-aliasing` looks the same but
+  stops stack temporaries from sharing slots.
+- **Two loop or state locals taking each other's registers**: a zero-initialised local declared after a struct with a
+  constructor, or one `unsigned i;` shared by all loops, changes which gets the lower register (MMI3GApplication
+  `08890248`, `08886498`, `08883e58`).
+- **`mov.l @(d,rn)` against `add #d,rn; mov.l @rn`**: a getter by value gives the displacement load, a `const T &`
+  getter the split address. A devirtualised call through a secondary base becomes virtual again inside an inline
+  helper that takes the base by reference.
+- **`x = a.mid(m_len - old)` with the operands moved around**: put the new length in its own local before the member
+  store (MMI3GApplication `08885d04`).

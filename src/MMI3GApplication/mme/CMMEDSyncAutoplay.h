@@ -1,0 +1,111 @@
+#ifndef CMMEDSYNCAUTOPLAY_H
+#define CMMEDSYNCAUTOPLAY_H
+
+#include "CMediaQuery.h"
+
+class CMMEDSyncAutoplay;
+
+typedef void (CMMEDSyncAutoplay::*AutoplayHandler)(const int &error, CMediaResultSet *result);
+
+class CAutoplayQueries {
+public:
+    CMediaResultSet *select(AutoplayHandler handler, int priority, int group, const CHBString &sql, int start, int count,
+                            int a, int b, const CHBVariant64 *arguments, int c) __asm__("FUN_087d04e4");
+    void setMediaPresent(int present) { m_mediaPresent = present; }
+
+private:
+    int m_0[13];
+    int m_mediaPresent;
+};
+
+struct SAutoplayPosition {
+    const long long &getDeviceId() const { return deviceId; }
+    const long long &getMediumId() const { return mediumId; }
+    long long deviceId;
+    long long mediumId;
+    long long time;
+    long long entryId;
+    int m_32[4];
+    int contentFilter;
+    int m_52;
+    CHBString fileName;
+    int m_60;
+    CFolderPath folders;
+};
+
+class CAutoplayMedium {
+public:
+    void setState(int state) __asm__("FUN_08796fd8");
+
+    int m_0;
+    int m_state;
+    SAutoplayPosition position;
+};
+
+struct SSyncedMedium {
+    long long mediumId;
+    int flags;
+};
+
+class CSyncedMediumList {
+public:
+    const SSyncedMedium &operator[](int i) const __asm__("FUN_0876f000");
+    int size() const { return count; }
+
+    int count;
+    int m_4[11];
+};
+
+class CMediaSyncManager {
+public:
+    void requestSyncedMedia(long long deviceId, int a, long long mediumId, int b, const int &c) __asm__("FUN_0918d768");
+
+    const CSyncedMediumList &getMedia() const { return media; }
+
+    int m_0[54];
+    CSyncedMediumList media;
+    int status;
+};
+
+struct SSyncNotification {
+    int m_0[7];
+    unsigned id;
+};
+
+class CAutoplayListener {
+public:
+    virtual void onAutoplayFolder(int result, const CFolderPath &folders);
+};
+
+#define SYNC_NOTIFICATION_MEDIA_SYNCHRONIZED 0xc0000004
+
+enum EAutoplayState {
+    AUTOPLAY_IDLE,
+    AUTOPLAY_SELECT_ROOT_FOLDER,
+    AUTOPLAY_WAIT_FOR_SYNC
+};
+
+class CMMEDSyncAutoplay {
+public:
+    void selectRootFolder() __asm__("FUN_087d0620");
+    void continueAutoplay() __asm__("FUN_087d075c");
+    void onSyncNotification(const SSyncNotification &notification) __asm__("FUN_087d07a8");
+    void notifyFolder() __asm__("FUN_087d0b0c");
+    void notifyFailed() __asm__("FUN_087d0b78");
+    void vcRootFolder(const int &error, CMediaResultSet *result) __asm__("FUN_087d0bcc");
+    void cancel() __asm__("FUN_087d0dc8");
+    void vcMedium(const int &error, CMediaResultSet *result) __asm__("FUN_087d0e04");
+    void start(CAutoplayListener *listener) __asm__("FUN_087d0f68");
+
+private:
+    int m_0[4];
+    CMediaSyncManager *m_syncManager;
+    CAutoplayListener *m_listener;
+    CAutoplayMedium *m_medium;
+    CAutoplayQueries m_queries;
+    int m_state;
+    CFolderPath m_folders;
+    int m_trackCount;
+};
+
+#endif

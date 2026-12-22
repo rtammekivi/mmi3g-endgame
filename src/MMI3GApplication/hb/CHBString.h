@@ -26,6 +26,7 @@ public:
     unsigned char operator*() const __asm__("FUN_080778b4");
 #endif
     int operator-(const CHBStringIterator &it) const __asm__("FUN_08077994");
+    CHBStringIterator operator+(int n) const __asm__("FUN_083be230");
     CHBStringIterator operator++(int) __asm__("FUN_08146e94");
     void advance(const CHBStringIterator &from, int n) __asm__("FUN_08077670");
 
@@ -56,6 +57,8 @@ public:
     CHBString &append(const CHBString &s) __asm__("FUN_0806a1f4");
     CHBString &append(const char *s) __asm__("FUN_0806a21c");
     CHBString mid(int n) const __asm__("FUN_0807923c");
+    CHBString left(const CHBStringIterator &to) const __asm__("FUN_080792ec");
+    CHBString left(int n) const __asm__("FUN_080793a8");
     CHBString mid(const CHBStringIterator &from) const __asm__("FUN_0807918c");
     CHBString mid(const CHBStringIterator &from, int n) const __asm__("FUN_080790b8");
 #ifdef CHBSTRING_IMPL
