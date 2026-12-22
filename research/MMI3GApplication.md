@@ -2472,6 +2472,16 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     Ruled out: `const` parameters, struct assignment, an early return, locals.
   - `082d1e20` (fill the maneuver copy, structs in `nav/navManeuverCopy.cc`): 9 off, the data pointer and the kept
     `memcpy` address swap r9 and r10. Ruled out: each store through `self` or through the data reference.
+  - `082d2214` (maneuver distance, twin of the functions in `nav/navTargetDistance.cc`): 1 off, `tst r0,r0` of the
+    zero way test sits in the delay slot of the branch before it in the original. Ruled out: the test orders, `goto`
+    and nested forms, `-fno-gcse`, `-fno-thread-jumps`, `-fno-if-conversion`, `-fno-guess-branch-probability`.
+  - `082ea8b4` (junction symbols, `nav/CRGJunctionSymbols.cc`): 8 off, all in the loop that counts the lane nibbles;
+    the original counts in `r10` itself and shifts in `r0`. An inline count of a copy is closest. Ruled out: `for`,
+    `while` and `do` forms, signed types, reference parameters.
+  - `082d3214` (speech mode of a point, see `nav/navSpeedPointSearch.cc`): 24 off, the original keeps the result in
+    `r0` and the mode in `r2`. Ruled out: a result variable, direct returns, `const` and `char` locals.
+  - `082eee94` (looks for another way at the node, `nav/navLaneSearch.cc`): 6 off, the count and the kept address of
+    `082947d2` swap r9 and r10. Ruled out: declaration orders, `count++` under an `&&`, one return, `-fno-regmove`.
   - `0832c45c` family (3): the original keeps `p` in `r8` and `p + 8` in `r9` with a branchy return (6 variants).
   - `08106068` family (5): CHBTrace builder with a field at `m + 56 + 120`; a laundered `d = m + 56` and an `r8`
     pin give everything but the order of the two copies of `r0` (`mov r0,r8` comes first in the original; 9

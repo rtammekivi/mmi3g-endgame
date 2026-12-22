@@ -8304,3 +8304,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   (MMI3GApplication `nav/navTestPosition.cc`).
 - **A constructor tail-called with `mov r2,r4; jmp @r1` on one path of a function that returns a struct**, a 9-byte
   `memcpy` on the other: `if (i < n) return items[i]; return T();`, in that order (MMI3GApplication `nav/CRGArmLists.cc`).
+- **`mov #N,rX` at the top and `cmp/hs rX,rY` in later blocks** where ours loads the constant at each test: an ordinary
+  local set at the top (`unsigned int back = 8;`) is not propagated past the first block (MMI3GApplication
+  `nav/CRGJunctionCalcTurn.cc`).
+- **An extra `exts.w rN,rN` on an argument just loaded with `mov.w`**: the value is read through a reference
+  (`const short &angle = arm->m_angle;`) (MMI3GApplication `nav/CRGJunctionCalcTurn.cc`).
+- **`add #4,rP; mov.l @rP,r4` with the count bumped in the call's delay slot**: the index is the parameter itself,
+  incremented in the subscript (`while (n <= 7) f(slots[++n]);`) (MMI3GApplication `nav/CRGManeuverCalc_init.cc`).
