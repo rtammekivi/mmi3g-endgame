@@ -21,6 +21,7 @@ template <> CHBString &CHBList<CHBString>::operator[](int i);
 template <> const CHBString &CHBList<CHBString>::operator[](int i) const;
 template <> void CHBList<CHBString>::append(const CHBString &value);
 template <> void CHBList<CHBString>::clear();
+template <> CHBList<CHBString> &CHBList<CHBString>::operator=(const CHBList<CHBString> &other);
 template <> CSwdlMedium &CHBList<CSwdlMedium>::operator[](int i);
 #ifdef CHBLIST_CTOR_OUT_OF_LINE
 template <> CHBList<CHBString>::CHBList();
@@ -41,6 +42,9 @@ public:
     virtual ~CASWDLTestMD();
     virtual void updateMedia(const CHBList<CSwdlMedium> &media, const int &state) __asm__("FUN_086377f0");
     virtual void onTimer(int timer) __asm__("FUN_08638014");
+
+    void resume(const CHBList<CHBString> &info, int target, int scriptPending) __asm__("FUN_086387dc");
+    void start(int renameLog, const CHBString &path) __asm__("FUN_08638ab4");
 
 private:
     void setPhase(const int &phase, int restart) __asm__("FUN_08609f48");
@@ -72,6 +76,13 @@ private:
     void logLameClients(const CSwdlStringVector &clients) __asm__("FUN_08637958");
     CSwdlStringVector missingDevices() __asm__("FUN_08637b4c");
     void check() __asm__("FUN_08637c38");
+
+    void readIgnoredLameClients(const CHBString &path) __asm__("FUN_086380b4");
+    void readCheckDevices(const CHBString &path) __asm__("FUN_086381fc");
+    void readIgnoredLameClients() __asm__("FUN_086383ec");
+    void readCheckDevices() __asm__("FUN_086384fc");
+    void readCheckMedia(const CHBString &path) __asm__("FUN_08638694");
+    void readCheckMedia() __asm__("FUN_086389a4");
 
     int m_state;
     CSwdlTimer m_timer;

@@ -27,6 +27,7 @@ public:
     bool write(const CSwdlString &text) __asm__("FUN_086e45d0");
     bool close() __asm__("FUN_086e5ac0");
     bool remove(const CSwdlString &name) __asm__("FUN_086e4b88");
+    bool rename(const CSwdlString &from, const CSwdlString &to) __asm__("FUN_086e4ce4");
 
 private:
     char m_0[160];

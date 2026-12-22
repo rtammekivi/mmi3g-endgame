@@ -4084,5 +4084,6 @@ split src/MMI3GApplication/swdl/CSPHSwdlLoggingStubDebug.cc
 split src/MMI3GApplication/swdl/CSPHSwdlDeviceInfoStubDebug.cc
 split src/MMI3GApplication/swdl/CSPHSWDownloadStubDebug.cc
 split src/MMI3GApplication/swdl/CASWDLTestMD.cc
+split src/MMI3GApplication/swdl/CASWDLTestMD_start.cc
 split src/MMI3GApplication/swdl/CASWDLTestMD_ctor.cc
 split src/MMI3GApplication/swdl/CASWDLTestMD_dtor.cc
