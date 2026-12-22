@@ -3224,6 +3224,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `086031a8`, `08603330` (`CDiagnoseSpeechApi::onReadIntegrityVersion`, `onReadDialogVersion`, 10 lines each): delay slot
     filling (`tst r1,r1`) and the place of the `CHBString` constructor's address load. Ruled out: inline helpers, nested
     `if`s, `continue`, a by-value parameter, shared variables, loop forms.
+    Retry on `086031a8` from a fresh draft (21 lines): the original zeroes the three locals through `r0` and loads
+    the trace constructor's address first, ours zeroes through `r1` and loads the address last. `result` declared after
+    the zeroed locals keeps its zero apart from theirs (before them it shares the register, 30 lines); a separate
+    `next` variable for the second field is needed. Ruled out: every order and late assignment of the four locals,
+    `unsigned` counts, a cursor struct, a `bool` result, a named version string, a text local.
   - `08613164` (`CSWDLDevCtrlSelection::updatePhase`, 77 lines): register naming only.
   - `08613404` (`CSWDLDevCtrlSelection::onMetaInfo`, 52): the original's frame is 8 bytes bigger.
   - `08616bc8` (`CSWDLDevCtrlSelection::beginDownload`, 31): the frame and the slots of the two name temporaries. A named
