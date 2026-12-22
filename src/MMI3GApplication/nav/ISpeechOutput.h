@@ -14,8 +14,8 @@ public:
     virtual void setPhrase(int phrase) = 0;
     virtual void speakStreet(int street, int part) = 0;
     virtual int isIdle() = 0;
-    virtual void v44() = 0;
-    virtual void v48() = 0;
+    virtual void speakHour(signed char hour) = 0;
+    virtual void speakMinute(signed char minute) = 0;
     virtual void v52() = 0;
     virtual void v56() = 0;
     virtual void speakExit(int exit, int part) = 0;
