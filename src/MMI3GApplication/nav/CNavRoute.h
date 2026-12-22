@@ -160,7 +160,6 @@ public:
     void insertDestination(int index, const CNavLocationDetails &details) __asm__("FUN_0813d10c");
     unsigned getId() const __asm__("FUN_0833eaa4");
     CHBString getName() const __asm__("FUN_0833ea60");
-    bool operator==(const CNavRoute &other) const __asm__("FUN_0833f060");
     void setId(int id) __asm__("FUN_0833eab6");
     void setName(const CHBString &name) __asm__("FUN_0833ea88");
     int size() const __asm__("FUN_08127124");
