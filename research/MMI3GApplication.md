@@ -2997,3 +2997,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   ours steps one register (`@r8+`); ruled out: every order of the two id bytes, locals, inline getters, a pointer to the inner
   message. `08c6f830` (disconnect): firmware computes `&m_functions` at the loop head before the compare and saves an unused
   `r12`; ruled out: `for`/`while` shapes, a reference to the list inside and outside the loop.
+- Parked: `08c5df48` (CHBLogFuncPropDynamicArrayOfRecord, writes one element, one record or all): firmware starts both loop indices
+  with a copy of the zero position argument, ours loads or reuses a zero; ruled out: every width of the tag and position
+  arguments, `i = position`, `switch`, combined conditions.

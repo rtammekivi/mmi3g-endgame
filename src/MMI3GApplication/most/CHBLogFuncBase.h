@@ -152,13 +152,15 @@ public:
 
 struct CHBLogDevMessage;
 class CHBLogFuncNotificationCheck;
+class CHBLogFuncDynArrayIns;
+class CHBLogFuncDynArrayDel;
 
 class CHBLogDevBase {
 public:
     CHBLogDevBase(unsigned char fblockId, unsigned char instanceId, CHBEventHandler *handler);
     virtual ~CHBLogDevBase();
-    virtual void vf08();
-    virtual void vf0c();
+    virtual CHBLogFuncDynArrayIns *dynArrayIns();
+    virtual CHBLogFuncDynArrayDel *dynArrayDel();
     virtual void vf10();
     virtual void vf14();
     virtual void vf18();
@@ -384,6 +386,8 @@ public:
 
 class CHBLogFuncProperty : public CHBLogFuncBase {
 public:
+    CHBLogFuncProperty();
+    virtual ~CHBLogFuncProperty();
     virtual int canCreateSETMessage();
     virtual int canCreateSETGETMessage();
     virtual int canCreateGETMessage();
