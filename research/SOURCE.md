@@ -60,9 +60,12 @@ rar (version 1079; the older base in its disc dirs `1/` and `2/` is not used), c
 Each firmware is described by `layout/<fw>.fw` (`hnav` and `bnav`): its tree under `firmware/`, main
 unit, package, sums files and build parameters. `layout/<fw>.place` holds where mkifs placed each ifs-root ELF file
 (`tools/fw_place.py`), which the build scripts read through `tools/fw.sh` for `--paddr`/`--size`. Components a
-firmware does not ship, that still differ on it or that build on one of those (dsitracer on lsd) carry
-`<name>.fw := hnav` in their `build.mk`; `io-media-generic`, which only the Basic ships, carries `bnav`. On BNav the other
-87 firmware components and `io-media-generic` verify and `make fw-verify bnav` packs a card identical to the stock update.
+firmware does not ship, that still differ on it or that are not set up for it yet (dsitracer) carry `<name>.fw := hnav`
+in their `build.mk`; `io-media-generic`, which only the Basic ships, carries `bnav`. On BNav the other 87 firmware components and `io-media-generic` verify. The
+BNav's `lsd.jxe` is built too, every class equal to the image's (`LSD_FW=bnav tools/jxe_romcmp.py`): the Java outside the
+screen packages is the High's, `tools/lsd.py` leaves the other display's packages out (`basic`, `evolution`) and keeps
+the 119 basic screen classes without a source from the image. As on the High, only `ifs-root.ifs` (because of `lsd.jxe`)
+and `metainfo2.txt` differ from the stock update in `make fw-verify bnav`.
 
 MMI3GApplication is the same source on both, linked at other addresses. The sources and `layout/MMI3GApplication.hnav.*`
 name the High's addresses; `layout/MMI3GApplication.bnav.map` says where each address is on BNav, and the BNav build runs
