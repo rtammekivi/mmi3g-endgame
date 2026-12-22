@@ -77,6 +77,7 @@ public:
 
 class CChannelList {
 public:
+    CChannelList();
     CChannelList(int count);
     CChannelList(const CChannelList &other);
     ~CChannelList();
@@ -226,6 +227,9 @@ public:
     CMostPayload();
     CMostPayload(const CMostPayload &other);
     ~CMostPayload();
+    CMostPayload &operator=(const CMostPayload &other) __asm__("FUN_0807d6b4");
+    const unsigned char *data() const __asm__("FUN_0807d964");
+    unsigned size() const { return m_4.m_size; }
     void add(const unsigned char &value) { m_4.add(value); }
 
 private:
@@ -233,8 +237,9 @@ private:
     public:
         int add(const unsigned char &value) __asm__("FUN_0805e97e");
 
-    private:
-        int m_0[5];
+        int m_0[3];
+        unsigned m_size;
+        int m_16;
     };
 
     int m_0;

@@ -3476,3 +3476,6 @@ Parked:
   - `090284e4` (`logSmsError`): `r8`, `r9` and `r12` rotate and ours spills one more parameter; 36 forms of the text pointer.
   - `09028df8` (`CGIrcFileContents` constructor): only the registers of the descriptor, size and count rotate.
   - `0902909c` (`CGIrcFileIOStream::open`): the exits of the first `creat` retry loop.
+  - `0903b628` (`CGAllocLogDevCtrl::processExtAllocateResult`): `r8` and `r11` swap, the original takes the address of the
+    channel list before `allocateDone`; aliases of list and payload, inline values and 24 local types tried. Its siblings are
+    in `most/CGAllocLogDevCtrlResult.cc`.
