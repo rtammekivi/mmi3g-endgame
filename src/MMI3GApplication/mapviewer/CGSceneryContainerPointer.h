@@ -1,6 +1,8 @@
 #ifndef CGSCENERYCONTAINERPOINTER_H
 #define CGSCENERYCONTAINERPOINTER_H
 
+#pragma interface
+
 #include "CHBList.h"
 #include "CHBTrace.h"
 
@@ -27,6 +29,10 @@ public:
 class CGSceneryContainerBase {
 public:
     CGSceneryContainerBase(const CGHydraTileId &id) : m_references(0), m_accessor(0), m_id(id), m_owner(0) {}
+    CGSceneryContainerBase(const CGHydraTileId &id, void *accessor, CGSceneryContainerOwner *owner)
+        : m_references(0), m_accessor(accessor), m_id(id), m_owner(owner)
+    {
+    }
     ~CGSceneryContainerBase()
     {
         if (m_references)
@@ -70,11 +76,19 @@ private:
 class CGSceneryContainer : public CGSceneryContainerBase {
 public:
     CGSceneryContainer(const CGHydraTileId &id) : CGSceneryContainerBase(id) {}
+    CGSceneryContainer(const CGHydraTileId &id, void *accessor, CGSceneryContainerOwner *owner)
+        : CGSceneryContainerBase(id, accessor, owner)
+    {
+    }
 };
 
 class CGSceneryImageContainer : public CGSceneryContainerBase {
 public:
     CGSceneryImageContainer(const CGHydraTileId &id) : CGSceneryContainerBase(id) {}
+    CGSceneryImageContainer(const CGHydraTileId &id, void *accessor, CGSceneryContainerOwner *owner)
+        : CGSceneryContainerBase(id, accessor, owner)
+    {
+    }
 };
 
 template <class T> class CGSceneryContainerPointer {

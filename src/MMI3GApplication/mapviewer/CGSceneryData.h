@@ -26,23 +26,26 @@ private:
     CHBMutexPair *m_mutex;
 };
 
-class CGHydraListener;
+struct CGHydraEvent {
+    enum { TileResult = 512, RequestResult, AreaResult };
+
+    const int &type() const { return m_type; }
+    const unsigned &event() const { return m_event; }
+
+    int m_type;
+    unsigned m_event;
+};
 
 class CGHydraClient;
 
-class CGSceneryProvider {
+class CGHydraListener {
 public:
-    virtual void updateArea(int area) = 0;
+    virtual void processEvent(const CGHydraEvent &event) = 0;
 };
 
 class CGHydraClientListener {
 public:
     virtual void clientCreated(CGHydraClient *client) = 0;
-};
-
-class CGHydraResultListener {
-public:
-    virtual void handleResult(int result) = 0;
 };
 
 class CGSceneryReleaseListener {
@@ -73,6 +76,7 @@ struct CGPointerListBase {
     void *&at(int index) __asm__("FUN_0805f3e4");
     void remove(int first, int last) __asm__("FUN_080772e0");
     void resize(int count, void *const &value) __asm__("FUN_080774b0");
+    void insert(int index, int count, void *const *values) __asm__("FUN_0805f480");
     int count() const { return m_count; }
 
     int m_count;
@@ -85,6 +89,8 @@ template <class T> struct CGSceneryPointerList : CGPointerListBase {
     CGSceneryPointerList() { m_default = 0; }
     T *operator[](int index) { return static_cast<T *>(at(index)); }
     void clear() { resize(0, 0); }
+    void append(void *item) { insert(m_count, 1, &item); }
+    T *last() { return operator[](m_count - 1); }
 };
 
 typedef CGSceneryContainerPointer<CGSceneryContainer> CGSceneryContainerRef;
@@ -176,6 +182,48 @@ struct CGSceneryLayerTable : CGSceneryLayerMap {
 void registerReleaseListener(CGSceneryReleaseListener *listener) __asm__("FUN_08d129e0");
 void registerImageListener(CGSceneryImageListener *listener) __asm__("FUN_08d129fc");
 
+class CGSceneryImageSource;
+class CGSceneryLayerSource;
+
+class CGHydraAccessor {
+public:
+    virtual void unused0() = 0;
+    virtual void unused1() = 0;
+    virtual void unused2() = 0;
+    virtual void unused3() = 0;
+    virtual void unused4() = 0;
+    virtual void unused5() = 0;
+    virtual void unused6() = 0;
+    virtual void unused7() = 0;
+    virtual void unused8() = 0;
+    virtual void unused9() = 0;
+    virtual void unused10() = 0;
+    virtual CGSceneryLayerSource *scenery() = 0;
+    virtual void *image() = 0;
+};
+
+struct CGHydraTileBounds {
+    int m_left;
+    int m_top;
+    int m_right;
+    int m_bottom;
+};
+
+struct CGHydraTileInfo {
+    CGHydraTileId m_id;
+    CGHydraTileBounds m_bounds;
+    int m_reserved[2];
+};
+
+struct CGHydraTileInfoList {
+    const CGHydraTileInfo &operator[](int index) const __asm__("FUN_08c84368");
+    int count() const { return m_count; }
+
+    int m_count;
+    int m_capacity;
+    CGHydraTileInfo *m_data;
+};
+
 class CGHydraClient {
 public:
     void releaseAccessor(void *accessor) __asm__("FUN_08c83e8c");
@@ -187,8 +235,21 @@ public:
     int state() const { return m_state; }
     CGHydraLayerProviderList &providers() { return m_providers; }
 
+    CGHydraAccessor *takeAccessor()
+    {
+        CGHydraAccessor *accessor = m_accessor;
+        m_accessor = 0;
+        m_isAccessorTaken = 1;
+        return accessor;
+    }
+    const CGHydraTileInfoList *tiles() const { return m_tiles; }
+
 private:
-    char m_connection[4288];
+    char m_connection[4264];
+    CGHydraAccessor *m_accessor;
+    int m_isAccessorTaken;
+    CGHydraTileInfoList *m_tiles;
+    int m_reserved[3];
     CGHydraLayerProviderList m_providers;
     int m_state;
 };
@@ -211,6 +272,8 @@ inline int hbCheckFailed(int line, const char *file)
 }
 
 int isAreaIntersecting(const CScreenPoint *points, int count, const CScreenRect &bounds) __asm__("FUN_09256ad4");
+void postNewContainer(const CGSceneryContainerRef &container) __asm__("FUN_08d183dc");
+void postNewImage(const CGSceneryImageContainerRef &container) __asm__("FUN_08d184f8");
 void postStatus(const int &status) __asm__("FUN_08d17b34");
 
 float squareRoot(float value) __asm__("FUN_08049788");
@@ -301,19 +364,19 @@ public:
     virtual int image(unsigned group, unsigned index, int flags, CGSceneryImageSource **image) const = 0;
 };
 
-class CGSceneryData : public CGSceneryProvider,
+class CGSceneryData : public CGHydraListener,
                       public CGHydraClientListener,
-                      public CGHydraResultListener,
+                      public CGSceneryContainerOwner,
                       public CGSceneryReleaseListener,
                       public CGSceneryImageListener {
 public:
     CGSceneryData(int owner, unsigned containerLimit, unsigned imageLimit);
-    virtual void updateArea(int area);
+    virtual void processEvent(const CGHydraEvent &event);
     virtual ~CGSceneryData();
     virtual void clientCreated(CGHydraClient *client);
     virtual void containersReleased();
     virtual void imageNeeded(const CGSceneryImageNeededEvent &event);
-    virtual void handleResult(int result);
+    virtual void containerReleased();
 
     int hasNewContainers();
     int hasNewImages();
@@ -322,7 +385,7 @@ public:
     CGSceneryContainerRef takeContainer();
     CGSceneryImageContainerRef takeImage();
     void cancelRequests(unsigned layer);
-    CGHydraTileId takeCurrentRequest(CGSceneryRequest *taken);
+    CGHydraTileId takeCurrentRequest(CGSceneryTileImages *taken);
     void freeContainers();
     void collectTileIds(CGHydraTileIdList *tiles, CGHydraTileIdList *images);
     void discardImages();
@@ -343,6 +406,11 @@ public:
                              CHBList<CGSceneryRequest> *requests);
     const CGSceneryArea &layerArea(unsigned layer) const;
     void cancelInvisible(const CGHydraTileIdList *tiles);
+    int hasNoRequest() const __asm__("FUN_08d12b0c");
+    void postAreaStatus() __asm__("FUN_08d18290");
+    void processContainerUpdate();
+    void processContainersInArea();
+    void discardSceneryTiles();
 
 private:
     static int isIntersecting(const CGSceneryArea &area, const CScreenRect &bounds)

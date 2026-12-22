@@ -19,7 +19,7 @@ CGSceneryData::~CGSceneryData()
         for (int i = 0; i < m_imageContainers.count(); i++)
             releaseImageContainer(m_imageContainers[i]);
         m_imageContainers.clear();
-        m_client->removeListener(0xc0000000, (CGHydraListener *)this);
+        m_client->removeListener(0xc0000000, this);
         m_client = 0;
     }
 }

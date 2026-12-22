@@ -69,7 +69,7 @@ void CGSceneryData::requestNext()
             if (m_currentRequest >= 0) {
                 const CGSceneryRequest &request = m_requests[m_currentRequest];
                 trace.info(s_requestingTile, request.id().m_layer, request.id().m_tile, nearest);
-                m_client->requestTile((CGHydraListener *)this, request.id().m_layer, request.id().m_tile);
+                m_client->requestTile(this, request.id().m_layer, request.id().m_tile);
                 m_isRequesting = 1;
             } else {
                 trace.info(s_noTile);
@@ -105,7 +105,7 @@ void CGSceneryData::requestAreas()
                 }
                 if (points.count() != 0) {
                     trace.info(s_requestingArea, m_layerLods.at(i).key(), m_layerLods.at(i).m_value);
-                    m_client->requestArea((CGHydraListener *)this, m_layerLods.at(i).key(), points);
+                    m_client->requestArea(this, m_layerLods.at(i).key(), points);
                     isRequested = 1;
                     m_isUpdated = 1;
                     if (trace.isEnabled(8)) {
