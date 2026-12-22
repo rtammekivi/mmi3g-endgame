@@ -95,8 +95,102 @@ public:
 
 class CBthsHmiCtrl;
 
+struct SRegisterState {
+    int m_state;
+    CHBString m_longName;
+    CHBString m_shortName;
+    int m_mode;
+};
+
+struct SNetworkOperator {
+    SNetworkOperator();
+    SNetworkOperator(const SNetworkOperator &other);
+    ~SNetworkOperator();
+    CHBString m_shortName;
+    CHBString m_longName;
+    int m_mode;
+};
+
+struct STelStates {
+    int m_micMute;
+    int m_callList;
+    int m_8[2];
+    int m_signalQuality;
+};
+
+struct CTelData {
+    const int &activation() const { return m_activation; }
+    const int &pinCount() const { return m_pinCount; }
+    const int &signalQuality() const { return m_signalQuality; }
+    const SRegisterState &registerState() const { return m_registerState; }
+    const SNetworkOperator &networkOperator() const { return m_networkOperator; }
+    const CHBString &simId() const { return m_simId; }
+    const int &handsFree() const { return m_handsFree; }
+    const int &micMute() const { return m_micMute; }
+    const int &activationState() const { return m_activationState; }
+    const int &pinCountState() const { return m_pinCountState; }
+    const int &registerStateState() const { return m_registerStateState; }
+    const int &networkOperatorState() const { return m_networkOperatorState; }
+    const int &handsFreeState() const { return m_handsFreeState; }
+    const STelStates &states() const { return m_states; }
+    int micMuteState() const { return m_states.m_micMute; }
+    int callListState() const { return m_states.m_callList; }
+    int signalQualityState() const { return m_states.m_signalQuality; }
+    void getSignalQualityState(int &state) const { state = m_states.m_signalQuality; }
+    const int &simIdState() const { return m_simIdState; }
+
+    char m_0[100];
+    int m_activation;
+    char m_68[0x84 - 0x68];
+    int m_pinCount;
+    int m_signalQuality;
+    SRegisterState m_registerState;
+    SNetworkOperator m_networkOperator;
+    char m_a8[0xb0 - 0xa8];
+    CHBString m_simId;
+    char m_b4[0x118 - 0xb4];
+    int m_handsFree;
+    int m_micMute;
+    char m_120[0x1a4 - 0x120];
+    int m_activationState;
+    int m_pinCountState;
+    int m_registerStateState;
+    int m_1b0;
+    int m_networkOperatorState;
+    int m_handsFreeState;
+    STelStates m_states;
+    int m_1d0;
+    int m_simIdState;
+};
+
+struct CBtData {
+    const CHBString &deviceAddress() const { return m_deviceAddress; }
+    const int &deviceType() const { return m_deviceType; }
+    int deviceAddressState() const { return m_deviceAddressState; }
+    int deviceTypeState() const { return m_deviceTypeState; }
+
+    char m_0[0x68];
+    CHBString m_deviceAddress;
+    char m_6c[0x80 - 0x6c];
+    int m_deviceType;
+    int m_84;
+    int m_deviceAddressState;
+    int m_8c[2];
+    int m_deviceTypeState;
+};
+
+class CBtStub {
+public:
+    int m_0[5];
+    CBtData *m_data;
+    int m_18;
+
+    const CBtData &data() const { return *m_data; }
+};
+
 class CTelStub {
 public:
+    const CTelData &data() const { return *m_data; }
     int requestNetworkSearch() __asm__("FUN_08824cdc");
     int hold() __asm__("FUN_08824e44");
     int joinCalls() __asm__("FUN_08824e80");
@@ -106,8 +200,8 @@ public:
     int telPower(const int &on) __asm__("FUN_08825050");
 
     int m_0[5];
-    char *m_data;
-    char m_18[0x114 - 0xa4 - 24];
+    CTelData *m_data;
+    int m_18;
 };
 
 struct CBthsApiAccess {
@@ -121,14 +215,31 @@ struct CBthsApiAccess {
 };
 
 struct CBthsRequest {
-    int m_0[3];
+    int m_0[2];
+    unsigned char m_durationUpdates;
+    unsigned char m_bthsNumber;
     int m_userData;
     int m_state;
     int m_14;
     int m_maxOperators;
     int m_1c;
     CBthsTimer *m_timer;
+    CBthsTimer *m_serviceTimer;
+    int m_28;
+    int m_started;
+    int m_30;
 };
+
+struct CBthsPhoneState {
+    int m_0[2];
+    int m_localSimState;
+    int m_simState;
+    int m_inconsistent;
+    int m_lockState;
+    int m_callActive;
+};
+
+struct CBthsInfo;
 
 enum ClirMode { CLIR_DEFAULT, CLIR_ON, CLIR_OFF };
 
@@ -156,15 +267,70 @@ public:
     void responseServiceCode(const int &res) __asm__("FUN_0882acb4");
     void responseNetworkRegistration(const int &res) __asm__("FUN_0882ad8c");
     void responseTelPower(const int &res) __asm__("FUN_0882ae60");
+    int onReadSIMID(int userData) __asm__("FUN_08825a1c");
+    int onReadIMEI(int userData) __asm__("FUN_08825b40");
+    int onSignalQuality(int userData) __asm__("FUN_08827dbc");
+    int onRegisterState(int userData) __asm__("FUN_08827ee4");
+    int onGetHandsFree(int userData) __asm__("FUN_08828018");
+    int onGetPinCount(int userData) __asm__("FUN_088281a0");
+    int onGetNetworkOperator(int userData) __asm__("FUN_0882b098");
+    int onGetPowerState(int userData) __asm__("FUN_08829978");
+    int onGetCallList(int userData) __asm__("FUN_0882d210");
+    void onSignalQualityUpdate(const int &quality, const int &state) __asm__("FUN_08828478");
+    void onRegisterStateUpdate(const SRegisterState &reg, const int &state) __asm__("FUN_08828560");
+    void onHandsFreeModeUpdate(const int &mode, const int &state) __asm__("FUN_088286bc");
+    void onMICMuteStateUpdate(const int &mute, const int &state) __asm__("FUN_0882885c");
+    int isActive() __asm__("FUN_08828258");
+    int convertRegisterState(const int &in, int &out) __asm__("FUN_08827e88");
+    int convertHandsFree(const int &in, int &out) __asm__("FUN_08827fd4");
+    int convertLockState(const int &in, int &out) __asm__("FUN_08828288");
+    int convertOperatorMode(const int &mode) __asm__("FUN_0882af60");
     int convertResult(const int &res) __asm__("FUN_0882a42c");
     int releaseCalls(int type) __asm__("FUN_08825658");
     void setServiceRequest(int active) __asm__("FUN_08826b20");
 
-    char m_0[0xa4];
+    virtual void w0();
+    virtual void w1();
+    virtual void w2();
+    virtual void w3();
+    virtual void w4();
+    virtual void bthsInfoEvent(const CBthsInfo &info);
+    virtual void signalQualityEvent(int quality);
+    virtual void bthsInfoReceived(int result);
+    virtual void w8(); virtual void w9(); virtual void w10(); virtual void w11(); virtual void w12();
+    virtual void w13(); virtual void w14(); virtual void w15(); virtual void w16();
+    virtual void w17(); virtual void w18(); virtual void w19(); virtual void w20();
+    virtual void w21(); virtual void w22(); virtual void w23(); virtual void w24();
+    virtual void w25(); virtual void w26(); virtual void w27(); virtual void w28();
+    virtual void w29(); virtual void w30(); virtual void w31(); virtual void w32();
+    virtual void w33(); virtual void w34(); virtual void w35(); virtual void w36();
+    virtual void w37(); virtual void w38(); virtual void w39(); virtual void w40();
+    virtual void w41(); virtual void w42(); virtual void w43(); virtual void w44();
+    virtual void w45(); virtual void w46(); virtual void w47(); virtual void w48();
+    virtual void w49(); virtual void w50(); virtual void w51(); virtual void w52();
+    virtual void w53(); virtual void w54(); virtual void w55(); virtual void w56();
+    virtual void w57(); virtual void w58(); virtual void w59(); virtual void w60();
+    virtual void w61(); virtual void w62(); virtual void w63(); virtual void w64();
+    virtual void w65(); virtual void w66(); virtual void w67(); virtual void w68();
+    virtual void w69(); virtual void w70(); virtual void w71(); virtual void w72();
+    virtual void w73(); virtual void w74(); virtual void w75(); virtual void w76();
+    virtual void w77(); virtual void w78(); virtual void w79(); virtual void w80();
+    virtual void w81(); virtual void w82(); virtual void w83(); virtual void w84();
+    virtual void w85(); virtual void w86(); virtual void w87(); virtual void w88();
+    virtual void w89(); virtual void w90(); virtual void w91(); virtual void w92();
+    virtual void sendSignalQuality(const int &quality, const int &state);
+    virtual void w94();
+    virtual void sendRegisterState(const SRegisterState &state, const int &dataState);
+
+    char m_4[0xa4 - 4];
     CTelStub m_stub;
+    CBtStub m_btStub;
+    int m_dc[14];
     CBthsApiAccess m_access;
     char m_138[0x57c - 0x138];
     CBthsRequest m_request;
+    char m_5b0[0x5fc - 0x5b0];
+    CBthsPhoneState m_phoneState;
 };
 
 #endif
