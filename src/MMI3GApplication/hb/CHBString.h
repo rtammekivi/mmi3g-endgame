@@ -41,6 +41,9 @@ public:
     int operator-(const CHBStringIterator &it) const __asm__("FUN_08077994");
     CHBStringIterator operator+(int n) const __asm__("FUN_083be230");
     CHBStringIterator operator++(int) __asm__("FUN_08146e94");
+#ifdef CHBSTRING_ITERATOR_DECREMENT
+    CHBStringIterator operator--(int) __asm__("FUN_08305cf8");
+#endif
     void advance(const CHBStringIterator &from, int n) __asm__("FUN_08077670");
     CHBStringIterator &operator++()
     {

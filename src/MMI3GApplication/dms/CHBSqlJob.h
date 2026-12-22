@@ -12,7 +12,6 @@ public:
     CHBSqlJobEvent(const CHBSqlJobEvent &event);
     virtual ~CHBSqlJobEvent();
 
-private:
     int m_client;
     int m_id;
     CHBSqlResult m_result;

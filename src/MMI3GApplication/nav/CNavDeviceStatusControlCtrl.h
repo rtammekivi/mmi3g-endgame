@@ -101,6 +101,7 @@ public:
     CSNCNavStatusControlMessage *createMessage(int id) __asm__("FUN_081cc294");
     void registerUpdate(unsigned id, CSNCNavStatusControlClient *client) __asm__("FUN_081cc254");
     void unregister(CSNCNavStatusControlClient *client) __asm__("FUN_081cc27c");
+    void unregisterUpdate(unsigned id, CSNCNavStatusControlClient *client) __asm__("FUN_081cc268");
     void release() __asm__("FUN_081cc20c");
     void activateDatabase(const CMostHandle &handle, unsigned short region, unsigned short version, const CHBString &code) __asm__("FUN_081cc568");
     void startDiagnosis(const CMostHandle &handle, int request) __asm__("FUN_081cc47c");
@@ -111,7 +112,10 @@ public:
     char m_20[80];
     unsigned char m_selfTestResult;
     CNavVersionInfo m_version;
-    char m_132[284];
+    char m_132[148];
+    unsigned char m_diskStatus;
+    unsigned char m_diskInsertStatus;
+    char m_282[134];
     CMostHandle m_handle;
     int m_428;
     CNavSpeechLanguage m_language;

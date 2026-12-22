@@ -110,6 +110,18 @@ long long CHBSqlCell::toInt64() const
     return value;
 }
 
+const void *CHBSqlCell::toBlob(int *size) const
+{
+    const void *data = 0;
+    if (m_type == SQL_CELL_TEXT || m_type == SQL_CELL_BLOB) {
+        data = m_data;
+        *size = m_size;
+    } else {
+        *size = 0;
+    }
+    return data;
+}
+
 void CHBSqlSerializedRecordset::freeCells()
 {
     if (m_cells.m_cells) {

@@ -67,7 +67,10 @@ public:
     int count() const { return m_count; }
     const CHBLogDevKey &at(int index) const __asm__("FUN_08065c08");
     const CHBLogDevKey &constAt(int index) const __asm__("FUN_08065e0c");
+    const CHBLogDevKey &addressAt(int index) const __asm__("FUN_0808db44");
     int lowerBound(const CHBLogDevKey &key) const { return find(key, *this); }
+    void clear() __asm__("FUN_0808e420");
+    int insert(const CHBLogDevKey &key) __asm__("FUN_08066da8");
 
     int m_count;
     int m_capacity;

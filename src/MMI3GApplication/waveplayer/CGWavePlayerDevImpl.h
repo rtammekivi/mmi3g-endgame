@@ -200,6 +200,7 @@ public:
     void stop() __asm__("FUN_08c779f8");
     int join() __asm__("FUN_08c7795c");
     SWaveThreadId start(CWavePlayRunnable &job) __asm__("FUN_08305dac");
+    SWaveThreadId start(CWavePlayJob &job) __asm__("FUN_08305dac");
 
 private:
     int m_0[10];

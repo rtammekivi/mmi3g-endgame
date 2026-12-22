@@ -30,6 +30,16 @@ enum {
     SQL_REMOVE_FAILED = 75
 };
 
+class CHBDmsStatus {
+public:
+    CHBDmsStatus(int code) : m_code(code) {}
+    CHBDmsStatus(const CHBDmsStatus &status) : m_code(status.m_code) {}
+    bool isOk() const { return m_code == SQL_OK; }
+    void set(int code) { m_code = code; }
+
+    int m_code;
+};
+
 class CHBSqlResult {
 public:
     CHBSqlResult(int code);
@@ -42,7 +52,9 @@ public:
         return *this;
     }
     bool isOk() const { return m_code == SQL_OK; }
+    int code() const { return m_code; }
     void set(int code) { m_code = code; }
+    CHBDmsStatus status() const __asm__("FUN_0833260c");
 
     int m_code;
 };
@@ -71,8 +83,11 @@ struct CHBSqlSchemaTable {
     CHBSqlSchemaTable(const CHBSqlSchemaTable &table);
     ~CHBSqlSchemaTable();
     void append(const CHBSqlSchemaEntry &entry) __asm__("FUN_08326b7c");
+    int count() const { return m_count; }
+    const CHBSqlSchemaEntry &operator[](int index) const __asm__("FUN_0830a300");
 
-    int m_0[6];
+    int m_count;
+    int m_4[5];
 };
 
 struct CHBSqlSchema {
@@ -89,8 +104,8 @@ struct CHBSqlMetadata {
     CHBSqlMetadata();
     CHBSqlMetadata(int pageSize, int pageCount, int freePages);
 
-    int m_pageCount;
     int m_pageSize;
+    int m_pageCount;
     int m_freePages;
 };
 
@@ -105,6 +120,11 @@ class CHBSqlSettings {
 public:
     CHBSqlSettings();
     CHBSqlSettings(const CHBSqlSettings &settings);
+    void setAutoVacuum(int autoVacuum) __asm__("FUN_083244ae");
+    void setSynchronous(int synchronous) __asm__("FUN_083244ce");
+    void setPageSize(int pageSize) __asm__("FUN_083244f0");
+    void setCacheSize(int cacheSize) __asm__("FUN_08324564");
+    void setIgnoreCase(int ignoreCase) __asm__("FUN_083245ac");
     int autoVacuum() const __asm__("FUN_083244be");
     int synchronous() const __asm__("FUN_083244de");
     int pageSize() const __asm__("FUN_08324554");
@@ -198,6 +218,7 @@ public:
     bool createFunction(const char *name, void *context) __asm__("FUN_083249f8");
     long long lastInsertId() __asm__("FUN_08324b38");
     void setState(int state) __asm__("FUN_08324dcc");
+    int state() const __asm__("FUN_08324dde");
     int openError() const { return m_openError; }
     bool attach(const char *file, const char *name) __asm__("FUN_08326924");
     bool detach(const char *name) __asm__("FUN_083269a0");
@@ -254,7 +275,7 @@ protected:
 
 class CHBSqlMemoryDatabase : public CHBSqlDatabase {
 public:
-    CHBSqlMemoryDatabase(const char *file, const CHBSqlSettings &settings, CHBSqlFunctions *functions,
+    CHBSqlMemoryDatabase(const CHBString &file, const CHBSqlSettings &settings, CHBSqlFunctions *functions,
                          int useBusyHandler, int makeBackup);
 };
 

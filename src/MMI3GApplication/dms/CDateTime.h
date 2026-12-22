@@ -32,6 +32,7 @@ struct CTime {
 class CDateTime {
 public:
     CDateTime();
+    CDateTime(unsigned long long value);
     ~CDateTime();
     unsigned long long value() const __asm__("FUN_0832a8d0");
     void set(const CDate &date, const CTime &time) __asm__("FUN_0832ac84");

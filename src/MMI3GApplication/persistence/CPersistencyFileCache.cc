@@ -332,3 +332,27 @@ int CPersistencyFileCache::insert(const CPersistencyCacheIterator &it)
     }
     return inserted;
 }
+
+int CPersistencyFileCache::insert(const char *name, int size)
+{
+    CPersistencyCacheEntry entry(name, size);
+    CPersistencyCacheNode node;
+    node.m_entry = entry;
+    int result;
+    int index = indexOf(CPersistencyCacheIterator(&node));
+    if (index == -1) {
+        CPersistencyCacheIterator it = m_entries.find(entry);
+        if (it == m_entries.end())
+            it = m_entries.insert(entry);
+        insert(it);
+        result = size;
+        m_usedSize += result;
+    } else {
+        CPersistencyCacheEntry *cached = at(index).operator->();
+        int change = size - cached->m_size;
+        cached->m_size = size;
+        m_usedSize += change;
+        result = change;
+    }
+    return result;
+}
