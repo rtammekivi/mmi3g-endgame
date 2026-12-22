@@ -7,7 +7,6 @@
 #include "SdsAh.h"
 
 class CSGNavSdsNotificationEvent;
-class CSGNavLiPoiNotificationEvent;
 
 class CSGNavSdsEventListener {
 public:
@@ -73,6 +72,11 @@ public:
     virtual ~CSdsFSM();
     static void *operator new(unsigned size) throw() __asm__("FUN_0807e738");
     void start() __asm__("FUN_085a9718");
+    void setTransformResult(const CNavLocation &location) { m_transformResult = location; }
+    void responseDetails() __asm__("FUN_085a99c4");
+    void responseCurrentLD() __asm__("FUN_085a9c38");
+    void responseTransform() __asm__("FUN_085a9d54");
+    void responseLocation() __asm__("FUN_085aa078");
     void requestDestinationDataType() __asm__("FUN_085a9b1c");
     void requestReset() __asm__("FUN_085a9f5c");
 
@@ -82,9 +86,7 @@ private:
 public:
     int m_destinationPending;
     CNavLocation m_location;
-
-private:
-    char m_pad84[32];
+    CNavLocation m_transformResult;
 };
 
 class CSPHNavSDSCtrl : public CSGNavSdsEventListener, public CSGNavLiPoiEventListener, public CSGNavAppEventListener {

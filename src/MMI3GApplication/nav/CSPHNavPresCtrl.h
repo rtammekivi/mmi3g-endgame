@@ -84,6 +84,8 @@ public:
     virtual void responseRmRouteGetResult(const int &resultCode, const CNavRouteRecord &record);
     virtual void slot187();
     virtual void responseSdsNaviDestinationDataTypeGetResult(const int &type);
+    virtual void slot189(); virtual void slot190(); virtual void slot191(); virtual void slot192(); virtual void slot193();
+    virtual void responseSdsSpeakableContentResult(const int &result, const CHBString &fileName);
 
     CSGNavListener *navListener() { return (CSGNavListener *)m_navListener; }
     CSGNavLiPoiProxy *liPoiProxy() { return m_liPoiProxy; }

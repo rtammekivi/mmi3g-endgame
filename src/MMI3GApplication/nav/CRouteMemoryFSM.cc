@@ -3,7 +3,7 @@
 #include "CSPHNavRouteMemoryCtrl.h"
 
 CRouteMemoryFSM::CRouteMemoryFSM(RouteMemoryAh *handler)
-    : m_handler(handler), m_state(STATE_NONE), m_active(0), m_56(0), m_60(0), m_340(0), m_344(0), m_routeID(0)
+    : m_handler(handler), m_state(STATE_NONE), m_active(0), m_resultRouteID(0), m_currentRouteID(0), m_340(0), m_344(0), m_routeID(0)
 {
     m_history[0] = STATE_INIT;
     m_history[1] = STATE_IDLE;

@@ -139,6 +139,7 @@ public:
     const CHBString &getETC_CountryAbbreviation(int &state) const { state = m_countryAbbreviationState; return m_countryAbbreviation; }
     const CNavTrailMemoryUtilization &getWP_TrailMemoryUtilization(int &state) const { state = m_wpTrailMemoryUtilizationState; return m_wpTrailMemoryUtilization; }
     const int &getWP_TrailOperatingMode(int &state) const { state = m_wpTrailOperatingModeState; return m_wpTrailOperatingMode; }
+    const CHBString &getSpeakableContent(int &state) const { state = m_resultCodeState; return m_speakableContent; }
     const int &getResultCode(int &state) const { state = m_resultCodeState; return m_resultCode; }
     const int &getWP_Timestamp(int &state) const { state = m_wpTimestampState; return m_wpTimestamp; }
     const int &getWP_ErrorCode(int &state) const { state = m_wpErrorCodeState; return m_wpErrorCode; }
@@ -174,7 +175,9 @@ private:
     CHBString m_countryAbbreviation;
     char m_pad5296[144];
     CNavLocation m_liTransformResult;
-    char m_pad5472[1392];
+    char m_pad5472[1204];
+    CHBString m_speakableContent;
+    char m_pad6680[184];
     int m_wpTimestamp;
     int m_wpErrorCode;
 };

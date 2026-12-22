@@ -1,8 +1,10 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN10CNavGeoPosC1Ev=0x08340410 _ZN10CNavGeoPosD1Ev=0x0834043a _ZN12CNavPositionC1Ev=0x0833c870 _ZN17CNavLocationEntryC1Ev=0x08340884 _ZN17CNavLocationEntryD1Ev=0x08340920 _ZN12CNavLocationC1Ev=0x08343ed8 _ZN12CNavLocationC1ERKS_=0x08343194 _ZN12CNavLocationD1Ev=0x080ff20c _ZN13CNavValueListC1Ev=0x08141658 _ZN13CNavValueListD1Ev=0x08100ca8 _ZN9CNavRouteC1Ev=0x0833eed4 _ZN9CNavRouteC1ERK14CNavRoutePoint=0x0833ef78 _ZN9CNavRouteD1Ev=0x0833edd4 _ZN15CNavRouteRecordC1Ev=0x08569e24 _ZN15CNavRouteRecordD1Ev=0x08569dd8 _ZN19CNavLocationDetailsC1Ev=0x08345418 _ZN19CNavLocationDetailsC1ERKS_=0x083453cc _ZN19CNavLocationDetailsD1Ev=0x08112304 _ZN15CNavRouteOptionC1Ev=0x0833d098 _ZN15CNavRouteOptionD1Ev=0x0833d48c _ZN14CNavRoutePointC1Ev=0x0833f6c0 _ZN14CNavRoutePointD1Ev=0x0833f620 _ZTV14CSPHNavSDSCtrl=0x09574df4 _ZN14CSPHNavSDSCtrlC1EP15CSPHNavPresCtrl=0x08598b74 _ZN14CSPHNavSDSCtrlD1Ev=0x08598ad0 _ZN14CSPHNavSDSCtrlD0Ev=0x08598a0c _ZN22CSGNavSdsEventListenerC2Ev=0x08dd09b4 _ZN22CSGNavSdsEventListenerD2Ev=0x08dd09d8 _ZN24CSGNavLiPoiEventListenerC2Ev=0x08178e28 _ZN24CSGNavLiPoiEventListenerD2Ev=0x08178e4c _ZN22CSGNavAppEventListenerC2Ev=0x08108aec _ZN22CSGNavAppEventListenerD2Ev=0x08108b10 _ZN5SdsAhC1EP14CSPHNavSDSCtrlP15CSPHNavPresCtrl=0x0859e420 _ZN7CSdsFSMC1EP5SdsAh=0x085a9970 _ZdlPv=0x0807e414 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN10CNavGeoPosC1Ev=0x08340410 _ZN10CNavGeoPosD1Ev=0x0834043a _ZN12CNavPositionC1Ev=0x0833c870 _ZN17CNavLocationEntryC1Ev=0x08340884 _ZN17CNavLocationEntryD1Ev=0x08340920 _ZN12CNavLocationC1Ev=0x08343ed8 _ZN12CNavLocationC1ERKS_=0x08343194 _ZN12CNavLocationD1Ev=0x080ff20c _ZN13CNavValueListC1Ev=0x08141658 _ZN13CNavValueListD1Ev=0x08100ca8 _ZN9CNavRouteC1Ev=0x0833eed4 _ZN9CNavRouteC1ERK14CNavRoutePoint=0x0833ef78 _ZN9CNavRouteD1Ev=0x0833edd4 _ZN15CNavRouteRecordC1Ev=0x08569e24 _ZN15CNavRouteRecordD1Ev=0x08569dd8 _ZN19CNavLocationDetailsC1Ev=0x08345418 _ZN19CNavLocationDetailsC1ERKS_=0x083453cc _ZN19CNavLocationDetailsD1Ev=0x08112304 _ZN15CNavRouteOptionC1Ev=0x0833d098 _ZN15CNavRouteOptionD1Ev=0x0833d48c _ZN14CNavRoutePointC1Ev=0x0833f6c0 _ZN14CNavRoutePointD1Ev=0x0833f620 _ZTV14CSPHNavSDSCtrl=0x09574df4 _ZN14CSPHNavSDSCtrlC1EP15CSPHNavPresCtrl=0x08598b74 _ZN14CSPHNavSDSCtrlD1Ev=0x08598ad0 _ZN14CSPHNavSDSCtrlD0Ev=0x08598a0c _ZN22CSGNavSdsEventListenerC2Ev=0x08dd09b4 _ZN22CSGNavSdsEventListenerD2Ev=0x08dd09d8 _ZN24CSGNavLiPoiEventListenerC2Ev=0x08178e28 _ZN24CSGNavLiPoiEventListenerD2Ev=0x08178e4c _ZN22CSGNavAppEventListenerC2Ev=0x08108aec _ZN22CSGNavAppEventListenerD2Ev=0x08108b10 _ZN5SdsAhC1EP14CSPHNavSDSCtrlP15CSPHNavPresCtrl=0x0859e420 _ZN7CSdsFSMC1EP5SdsAh=0x085a9970 _ZdlPv=0x0807e414 _ZN14CSPHNavSDSCtrl12processEventERK28CSGNavLiPoiNotificationEvent=0x08597c1c _ZN14CSPHNavSDSCtrl12processEventERK26CSGNavAppNotificationEvent=0x085984f4 */
 #include "CSPHNavSDSCtrl.h"
 
 extern const CHBTraceInfo traceSdsCtrl __asm__("d_09ce13b4");
+extern const CHBTraceInfo traceSdsLiPoiEvents __asm__("d_09ce1390");
+extern const CHBTraceInfo traceSdsNavEvents __asm__("d_09ce139c");
 extern const char sSdsCtrlFile[] __asm__("s_09574e78");
 extern const char sOrtho[] __asm__("s_09574e8c");
 extern const char sOrthoPho[] __asm__("s_09574e94");
@@ -31,6 +33,25 @@ extern const char sNat[] __asm__("s_09575614");
 extern const char sEnterRoute[] __asm__("s_09576180");
 extern const char sInvalidIndex[] __asm__("s_095761cc");
 extern const char sEmptyRoute[] __asm__("s_0957622c");
+extern const char sResultOk[] __asm__("s_09575104");
+extern const char sResultInvalid[] __asm__("s_09575110");
+extern const char sResultDataOk[] __asm__("s_09575120");
+extern const char sResultDataInvalid[] __asm__("s_09575130");
+extern const char sResultRequestError[] __asm__("s_09575144");
+extern const char sResultRequestBusy[] __asm__("s_0957515c");
+extern const char sUnknownResult[] __asm__("s_095753f4");
+extern const char sUnknownLiPoiResult[] __asm__("s_09575170");
+extern const char sProcessLiPoiEvent[] __asm__("s_09575180");
+extern const char sLiPoiEventFailed[] __asm__("s_095751c0");
+extern const char sLiResult[] __asm__("s_09575208");
+extern const char sRiLocation[] __asm__("s_0957523c");
+extern const char sRiLocationError[] __asm__("s_09575268");
+extern const char sProcessNavEvent[] __asm__("s_09575404");
+extern const char sNavEventFailed[] __asm__("s_09575448");
+extern const char sTransformResult[] __asm__("s_0957548c");
+extern const char sDetailsError[] __asm__("s_095754d8");
+extern const char sDetails[] __asm__("s_09575514");
+extern const char sSpeakableError[] __asm__("s_09575550");
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 void normalizePoiAttribute(const CHBString &value, CHBString &result) __asm__("FUN_085ccf6c");
@@ -366,5 +387,110 @@ void CSPHNavSDSCtrl::requestEnterApplicationWithRmPersistentRoute(int index)
         m_proxy->requestSetCurrentLD(this, location, 1);
     } else if (trace.isEnabled(2)) {
         trace.critical(sEmptyRoute);
+    }
+}
+
+void CSPHNavSDSCtrl::processEvent(const CSGNavLiPoiNotificationEvent &event)
+{
+    int type = event.m_resultType;
+    CHBString text;
+    CHBTrace trace(&traceSdsLiPoiEvents);
+    switch (type) {
+    case NAV_RESULT_OK: text = CHBString(sResultOk); break;
+    case NAV_RESULT_INVALID: text = CHBString(sResultInvalid); break;
+    case NAV_RESULT_DATA_OK: text = CHBString(sResultDataOk); break;
+    case NAV_RESULT_DATA_INVALID: text = CHBString(sResultDataInvalid); break;
+    case NAV_RESULT_REQUEST_ERROR: text = CHBString(sResultRequestError); break;
+    case NAV_RESULT_REQUEST_BUSY: text = CHBString(sResultRequestBusy); break;
+    default: text.format(sUnknownLiPoiResult, type); break;
+    }
+    if (trace.isEnabled(64))
+        trace.debug(sProcessLiPoiEvent, text.c_str(), event.m_id);
+    if (isFailedResult(type)) {
+        if (trace.isEnabled(2))
+            trace.critical(sLiPoiEventFailed);
+        return;
+    }
+    switch (event.m_id) {
+    case 0x80000001:
+        if (trace.isEnabled(64))
+            trace.debug(sLiResult);
+        m_fsm->responseCurrentLD();
+        m_fsm->requestReset();
+        break;
+    case 0xc000003e: {
+        if (trace.isEnabled(64))
+            trace.debug(sRiLocation);
+        int state;
+        m_details = m_ctrl->m_liPoiProxy->getLI_LocationDetails(state);
+        m_fsm->responseLocation();
+        if (state != NAV_STATE_VALID) {
+            if (trace.isEnabled(2))
+                trace.critical(sRiLocationError);
+            return;
+        }
+        break;
+    }
+    }
+}
+
+void CSPHNavSDSCtrl::processEvent(const CSGNavAppNotificationEvent &event)
+{
+    int type = event.m_resultType;
+    CHBString text;
+    switch (type) {
+    case NAV_RESULT_OK: text = CHBString(sResultOk); break;
+    case NAV_RESULT_INVALID: text = CHBString(sResultInvalid); break;
+    case NAV_RESULT_DATA_OK: text = CHBString(sResultDataOk); break;
+    case NAV_RESULT_DATA_INVALID: text = CHBString(sResultDataInvalid); break;
+    case NAV_RESULT_REQUEST_ERROR: text = CHBString(sResultRequestError); break;
+    case NAV_RESULT_REQUEST_BUSY: text = CHBString(sResultRequestBusy); break;
+    default: text.format(sUnknownResult, type); break;
+    }
+    CHBTrace trace(&traceSdsNavEvents);
+    if (trace.isEnabled(64))
+        trace.debug(sProcessNavEvent, text.c_str(), event.m_id);
+    if (isFailedResult(type)) {
+        if (trace.isEnabled(2))
+            trace.critical(sNavEventFailed);
+        return;
+    }
+    switch (event.m_id) {
+    case 0x8000000a:
+        if (trace.isEnabled(64))
+            trace.debug(sTransformResult);
+        m_fsm->responseTransform();
+        break;
+    case 0x80000003: {
+        int resultState;
+        m_ctrl->m_navAppProxy->getResultCode(resultState);
+        int state;
+        CNavLocation location = m_ctrl->m_navAppProxy->getLI_TransformResult(state);
+        if (resultState != NAV_STATE_VALID || state != NAV_STATE_VALID) {
+            m_fsm->setTransformResult(CNavLocation());
+            m_fsm->responseDetails();
+            if (trace.isEnabled(2))
+                trace.critical(sDetailsError);
+            return;
+        }
+        if (trace.isEnabled(64))
+            trace.debug(sDetails);
+        m_fsm->setTransformResult(location);
+        m_fsm->responseDetails();
+        break;
+    }
+    case 0x80000006: {
+        CHBString fileName;
+        int state;
+        fileName = m_ctrl->m_navAppProxy->getSpeakableContent(state);
+        if (state != NAV_STATE_VALID) {
+            m_ctrl->responseSdsSpeakableContentResult(1, CHBString(sEmpty));
+            if (trace.isEnabled(2))
+                trace.critical(sSpeakableError);
+            return;
+        }
+        m_ctrl->responseSdsSpeakableContentResult(3, fileName);
+        break;
+    }
     }
 }
