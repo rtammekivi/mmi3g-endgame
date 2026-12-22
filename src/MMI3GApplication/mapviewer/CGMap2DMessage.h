@@ -120,6 +120,7 @@ struct CGMap2DAttributes {
 struct CGMap2DPayload : CGMap2DAttributes {
     CGMap2DPayload();
     CGMap2DPayload(CHBInputStream &stream);
+    CGMap2DPayload(const CGMap2DPayload &other);
 
     CGMap2DCameraState m_camera;
     CGMap2DSelection m_pressed;

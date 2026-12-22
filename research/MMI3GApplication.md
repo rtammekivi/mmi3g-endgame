@@ -4223,3 +4223,9 @@ Parked functions, with the best attempt and what was ruled out:
   first. Ruled out: accessors, references, a non-const parameter, direct fields, whole-point assignment.
 - `08d38090` (`CGMapRotatedRect::updateBounds`): only the register numbers differ (`r0`/`r4`/`r5`/`r6` permuted). Ruled out: centre by
   setters, halves as ints, a `square()` helper, `-=`.
+- `08d37b18` (`CGMapView::findObject`): the firmware keeps the result of the "tile, segment or position unknown" test as an int in `r3`
+  shared with the zero stores (`tst r3,r3`); ours makes it a `bool` with `extu.b` or jumps directly. Ruled out: an int local, a ternary,
+  an inline helper, named temporaries.
+- `08d30138` (`CGManeuverDescriptions::read` of a payload, with a hex dump): only registers differ, the firmware keeps the write pointer in
+  `r8` and the index in `r10`, ours swaps them. `unsigned i; line[0] = i = 0; int bytes = 0; char *end = line;` gives the rest. Ruled out:
+  the orders of the four initialisers, `while` and `do` loops, an `int` index, a separate length local.

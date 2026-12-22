@@ -49,6 +49,7 @@ class CGManeuverElement {
 public:
     CGManeuverElement(EManeuverEventType type, unsigned char direction, unsigned char angle);
     CGManeuverElement(const CGManeuverElement &element);
+    ~CGManeuverElement();
     const char *typeName(EManeuverEventType type) const __asm__("FUN_0833f7b0");
     bool operator==(const CGManeuverElement &element) const
     {
