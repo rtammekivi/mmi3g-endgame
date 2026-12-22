@@ -42,5 +42,7 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   loop headers, inline-function iterators.
 - `res_cb_on_recalc_dependencies` (08047e40): 7 halfwords, the control pointer's register (r8/r9) swapped between the
   two exits. Ruled out: nesting and duplicating the two exits.
-- `res_cb_on_object_create` (08047f60): the NULL for `recalc` reuses the zero of the pointer check (r9) instead of a new
-  `mov #0`. Ruled out: assignment order, initialiser, a conditional expression, separate and inline pointer checks.
+- `res_if_replicate_acios_db` (08059400): 137 halfwords, `&lvm_loglevel` and the constant 5 trade r13/r14 and the
+  address is loaded again after `rename`. Ruled out: both arm orders, the null tests and error codes in other places.
+- `res_delete_file_definition_by_name` (0805a360): 24 halfwords, all registers and the order of the arguments in the
+  storage device lookup. Ruled out: both arm orders, `goto` exits, where `dev` is declared, a separate result.

@@ -19,6 +19,37 @@ int res_cb_on_lookup(res_cb_lookup_t *arg)
     return ret;
 }
 
+int res_cb_on_object_create(int cmd, int flags, res_cb_create_t *arg)
+{
+    if (RES_BADOBJ(arg) || RES_BADOBJ(arg->obj))
+        return RES_E_INVALID;
+    LVM_TRACE(LVM_LOG_DEBUG, 125, "object %s has been created\n", arg->name);
+    if (arg->obj->type != LVM_TPE_STORAGE) {
+        res_callbacks_t callbacks = { 0 };
+
+        callbacks.create = res_cb_on_object_create;
+        callbacks.destroy = res_cb_on_object_destroy;
+        callbacks.changing = res_cb_on_object_changing;
+        callbacks.renamed = res_cb_on_object_renamed;
+        callbacks.changed = res_cb_on_object_changed;
+        callbacks.idle = res_cb_on_idle;
+        callbacks.lookup = res_cb_on_lookup;
+        if (arg->obj->type == LVM_TPE_PACKAGE)
+            callbacks.recalc = res_cb_on_recalc_dependencies;
+        arg->obj->ctl(arg->obj, RES_CTL_SET_CALLBACKS, &callbacks);
+    }
+    switch (arg->obj->type) {
+    case LVM_TPE_FILEDEF:
+    case LVM_TPE_FILEDB:
+    case LVM_TPE_PACKAGE:
+        break;
+    default:
+        res_add_resource(arg->obj);
+        break;
+    }
+    return RES_E_NONE;
+}
+
 int res_cb_on_object_destroy(int cmd, int flags, res_cb_create_t *arg)
 {
     if (RES_BADOBJ(arg))

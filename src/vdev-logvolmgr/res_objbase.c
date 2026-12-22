@@ -2,7 +2,7 @@
 #include "lvm.h"
 #include "res_object.h"
 
-res_object_t *res_objbase_create(res_mount_t mount, res_mount_t unmount, res_ctl_t ctl, int size)
+res_object_t *res_objbase_create(res_mount_t mount, res_unmount_t unmount, res_ctl_t ctl, int size)
 {
     res_object_t *obj;
 
