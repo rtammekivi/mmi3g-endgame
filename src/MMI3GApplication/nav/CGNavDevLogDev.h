@@ -62,6 +62,10 @@ public:
     virtual void unused3();
     virtual void unused4();
     virtual void getVicinityDescription(const CNavSelectionCriteria &criteria, int option);
+    virtual void unused6();
+    virtual void unused7();
+    virtual void unused8();
+    virtual int getVicinity(CNavSelectionCriteria &current, CNavSelectionCriteria &previous, CNavSelectionCriteria &next);
 
 private:
     int m_data[140];
