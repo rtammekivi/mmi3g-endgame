@@ -167,6 +167,13 @@ public:
     static CGdbLevel *create(CGdbDatabase *database, int clusterCount) __asm__("FUN_08cae4b4");
     void setSize(const int &index, short blockCount, short byteCount) __asm__("FUN_08cae414");
     void releaseClusters() __asm__("FUN_08cae4fc");
+    int clusterWidth() const { return m_clusterWidth; }
+    int clusterHeight() const { return m_clusterHeight; }
+    int width() const { return m_clusterWidth << m_xShift; }
+    int height() const { return m_clusterHeight << m_yShift; }
+    int columns() const { return m_columns; }
+    int rows() const { return m_rows; }
+    int hasLayers() const { return m_136[0]; }
     void formatName(char *text) __asm__("FUN_08cae580");
     CGdbClusterPointer getCluster(int index, int isLocked, CGdbDatabase *database, int *state) __asm__("FUN_08cae5a0");
     CGdbClusterPointer getCluster(int x, int y, int isLocked, CGdbDatabase *database, int *state) __asm__("FUN_08cae680");
@@ -184,7 +191,7 @@ private:
     short m_yShift;
     int m_48[19];
     int m_columns;
-    int m_128;
+    int m_rows;
     int m_clusterCount;
     int m_136[217];
     CGdbDatabase *m_database;
@@ -204,9 +211,11 @@ public:
     static int requestHeader(CGdbDatabase *database, const SGdbLevelEntry *entry, const CGdbLevel *level, int position, int *indexKind, int *tileCount, int *size) __asm__("FUN_08caef1c");
     SGdbClusterTile *tileHeader(int index) __asm__("FUN_08caee8c");
     int findTile(int x, int y, int isExact) __asm__("FUN_08caf7f8");
+    void tilePosition(const CGdbLevel *level, int index, int *x, int *y) __asm__("FUN_08cb0088");
+    int tileCount() const __asm__("FUN_08caee70");
     int tileAt(int x, int y, const CGdbLevel *level, int isExact) __asm__("FUN_08cafa8c");
     int findTile(int id, int isExact, CGdbDatabase *database) __asm__("FUN_08cafae0");
-    int tileId(int x, int y, int unused, const CGdbLevel *level) __asm__("FUN_08cafb88");
+    int tileId(int x, int y, CGdbDatabase *database, const CGdbLevel *level) __asm__("FUN_08cafb88");
     virtual void table11();
     virtual void table12();
 

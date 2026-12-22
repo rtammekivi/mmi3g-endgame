@@ -22,11 +22,14 @@ public:
     int addUserLock() __asm__("FUN_08cac0ec");
     int releaseUserLock() __asm__("FUN_08cac130");
     int stringSize() __asm__("FUN_08cac560");
+    int expandStrings(char *text, int size, CGHeapReference &reference) __asm__("FUN_08cac1e4");
     void setNext(CGdbTile *next) __asm__("FUN_08cace14");
 
 private:
     SGdbTileHeader m_header;
-    int m_40[9];
+    int m_40[6];
+    int m_64[2];
+    CGdbDatabase *m_database;
     int m_id;
     int m_80[2];
     int m_userLocks;

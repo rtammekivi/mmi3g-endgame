@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN10CGHeapLockC1EP11CGHeapMutex=0x080b8bb8 _ZN10CGHeapLockD1Ev=0x080b8b88 _ZN12CGHeapObject7object5EPS_=0x080b7390 */
+/* asmtree-syms: _ZN10CGHeapLockC1EP11CGHeapMutex=0x080b8bb8 _ZN10CGHeapLockD1Ev=0x080b8b88 _ZN12CGHeapObject7object5EPS_=0x080b7390 memcpy=0x08049910 memmove=0x0804929c strlen=0x0804cc08 */
 #include "../hb/CGHydraServer.h"
 #include "CGdbTile.h"
 #include "gdbCheck.h"
@@ -20,6 +20,11 @@ private:
     const char *m_data;
     int m_position;
 };
+
+extern "C" unsigned strlen(const char *text);
+extern "C" void *memmove(void *target, const void *source, unsigned size);
+extern "C" void *memcpy(void *target, const void *source, unsigned size);
+const char *expandedText(CGHeapSource *table, char character, CGdbDatabase *database, int *length) __asm__("FUN_08cb0264");
 
 int CGdbTile::get_id() const
 {
@@ -72,6 +77,34 @@ int CGdbTile::stringSize()
     if (size > 10000 && reinterpret_cast<const char *>(this)[15] == 10)
         return 0;
     return size;
+}
+
+int CGdbTile::expandStrings(char *text, int size, CGHeapReference &reference)
+{
+    CGHydraScope scope;
+    int isInvalid = !text | (size <= 0);
+    if (isInvalid)
+        return 0;
+    if (!reference.isUsed())
+        return 1;
+    if (!reinterpret_cast<const CGdbTile *>(reference.get())->m_userLocks)
+        return 1;
+    int length = strlen(text);
+    for (int i = length - 1; i >= 0; i--) {
+        int expandedLength;
+        const char *expanded = expandedText(reference.get(), text[i], m_database, &expandedLength);
+        if (expanded) {
+            if (length + expandedLength >= size) {
+                *text = 0;
+                return 1;
+            }
+            memmove(text + i + expandedLength, text + i + 1, length - i);
+            memcpy(text + i, expanded, expandedLength);
+            length += expandedLength - 1;
+            i += expandedLength;
+        }
+    }
+    return 1;
 }
 
 void CGdbTile::setNext(CGdbTile *next)
