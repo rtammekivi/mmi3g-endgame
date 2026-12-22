@@ -4178,3 +4178,9 @@ Parked functions, with the best attempt and what was ruled out:
   is the same with `operator+=`, `while ((index <= count) & (distance != 0))` forward, an inline int `isBoth(a, b)` backward and
   `__builtin_abs` for the slopes. Tried: int and bool helpers, nested tests, int variables (all give `tst r0,r2`), the operands
   swapped.
+- `CGLaneStyle::image` (08d05088), registers only: the lane type and the image swap r3/r7. The image id is an int that also counts
+  the type loop, the lane is a `* const` parameter, the types 128 and 129 give the two line images. Tried: the type as int, byte,
+  const, before the switch, read again from the lane, a `do` loop.
+- `CGLaneProjection::project` (08d05160), 7 lines, float registers: `x *= 1/65536; y *= 1/65536` in two steps, `y` as the sum and
+  `x -= centre` before the offset give the original order, but the sum belongs in the register of the converted distance.
+  Tried: the sum as its own variable, one expression, a conversion helper.
