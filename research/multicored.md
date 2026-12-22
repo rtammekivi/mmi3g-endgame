@@ -89,3 +89,8 @@ Halfwords that differ in brackets.
   loop, which rotates `r9`/`r10` and `r12`/`r13`/`r14`, and tests `loop->flags >> 6 & 1` through `movt`. Needed: `while
   (j < loop->max)` with `j++` last, `added = 0` after `pending[i] = NULL`. Ruled out: eight forms of the tail, a `for`
   loop, signed counters.
+- `io_write` `08050720` (2816 bytes, 983 halfwords at 2656 bytes): entry, dispatch and the main loop have the firmware's
+  code; the shared `nbytes` exit sits before the loop body in the firmware and at the end in ours, which shifts the rest,
+  and the `i + 1` of the session parse loop is spilled in the firmware. Needed: `data`, `conn`, `nbytes` first and the
+  parse pointer last in the declarations, a `goto` from the closed level to the last exit, `waited = 0` in both lock
+  arms, `total == 0` tested first. Ruled out: about 200 forms of the parse loop.
