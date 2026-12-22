@@ -11,6 +11,8 @@ behind the asm-first link (ld 2.16.1, `hashorder split`).
 - `qnx_info.py --usage` (a `#ifdef __USAGE` file), no `--data-paddr`, no `--fill-bss`.
 - C is GCC 3.4.4 `-m4a -O2 -fomit-frame-pointer -fno-regmove`, the build's default. `split <source>` lines in `layout/dev-ipc.cobjects`
   place each function of a file at the address in its `FUN_` name, so a module can be partly in C.
+- The channel code and the resource manager handlers (`FUN_08048500` to `FUN_0804ab40`) are one source, `channel.c`:
+  GCC marks `commIsOn` pure once it has compiled it, and the handlers after it are laid out with that knowledge.
 
 ## Parked
 
@@ -20,10 +22,6 @@ behind the asm-first link (ld 2.16.1, `hashorder split`).
   elsewhere (171 halfwords). The zero stored in `ret_val` stays in a register, so it is a variable set more than once
   (the `iofunc_devctl_default` status reused). Ruled out: if-chain for `0x503`/`0x504`, an error variable tested once
   after the switch, nested guards.
-- `clientDestroy` `FUN_0804a0a0`: remove from the client list, drop the reader, `flowUpdate`, `handlerWake(0)` for ids 2 to
-  0xfe while on, free. Block layout around `commIsOn`: a `switch (id)` with empty cases 0, 1 and 0xff gives their
-  layout but three compares instead of their `id - 2 > 0xfc`; the range test as an `if` gives the compare but moves the
-  call out of line.
 - `ipcSignal` `FUN_08047680`: looks the name up in `signals`, warns, `ipcExit(0)` unless `SIGBUS`/`SIGSEGV`, else `SIG_DFL` and
   `handlerExit`. 7 halfwords, only the scratch register of the first trace's shift count (theirs r0, ours r2; the second
   trace's is r2 in both). The count is a reload register, handed out round-robin over the function's spill registers:
