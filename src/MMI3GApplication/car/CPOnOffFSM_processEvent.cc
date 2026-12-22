@@ -37,7 +37,7 @@ void CPOnOffFSM::processEvent(const CFSMEvent &event)
         onEventBEM();
         break;
     case 5:
-        onEvent5();
+        onEventTimer();
         break;
     default:
         hbFatalError(4284, sFile, sInvalidEvent);

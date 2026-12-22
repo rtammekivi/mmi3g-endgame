@@ -14,7 +14,7 @@ CPOnOffFSM::CPOnOffFSM(COnOffActions *actions)
       m_specialModeEvent(0),
       m_interActionEvent(0),
       m_event3(0),
-      m_bemEvent(0),
+      m_systemEvent(0),
       m_resetMode(0),
       m_diagnoseFromTransport(0),
       m_transportFromDiagnose(0),

@@ -3201,6 +3201,11 @@ split src/MMI3GApplication/car/CDomain_staticInit.cc
 split src/MMI3GApplication/car/CSystemInfo.cc
 split src/MMI3GApplication/car/CPOnOffFSM.cc
 split src/MMI3GApplication/car/CPOnOffFSM_processEvent.cc
+split src/MMI3GApplication/car/CPOnOffFSM_persistenceTimeOut.cc
+split src/MMI3GApplication/car/CPOnOffFSM_timerEvent.cc
+split src/MMI3GApplication/car/CPOnOffFSM_bemEvent.cc
+split src/MMI3GApplication/car/CPOnOffFSM_interAction.cc
+split src/MMI3GApplication/car/CPOnOffFSM_specialMode.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_flags.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_generateEvent.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_qMessage.cc
