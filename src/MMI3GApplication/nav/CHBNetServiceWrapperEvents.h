@@ -30,6 +30,17 @@ struct CHBMostOutMessage {
     int deviceId() const { return address[1] | address[0] << 8; }
     int functionId() const { return function[1] | function[0] << 8; }
     int dataLength() const { return length[1] | length[0] << 8; }
+    const unsigned char &fblock() const { return fblockId; }
+    const unsigned char &instance() const { return instanceId; }
+    const unsigned char &operation() const { return opType; }
+    void setFBlock(unsigned char id) { fblockId = id; }
+    void setInstance(unsigned char id) { instanceId = id; }
+    void setOperation(unsigned char type) { opType = type; }
+    void setStatus(int handle, int code)
+    {
+        m_status = handle;
+        m_40 = code;
+    }
     void setDeviceId(unsigned short deviceId)
     {
         address[0] = deviceId >> 8;
@@ -44,6 +55,16 @@ struct CHBMostOutMessage {
     {
         length[0] = size >> 8;
         length[1] = size;
+    }
+
+    CHBMostOutMessage &copyHeader(const CHBMostOutMessage &other) __asm__("FUN_0808d22c");
+    CHBMostOutMessage &operator=(const CHBMostOutMessage &other)
+    {
+        copyHeader(other);
+        data = other.data;
+        m_status = other.m_status;
+        m_40 = other.m_40;
+        return *this;
     }
 
     unsigned char address[2];
@@ -157,10 +178,10 @@ public:
     void changeFBlockRequest(const CHBMOSTServiceAddress &address, int instanceId) __asm__("FUN_08ddeb00");
     void getAllocationTable(const unsigned char &start, const unsigned char &length) __asm__("FUN_08ddeb78");
     void setConfigurationState(unsigned char state) __asm__("FUN_08dded74");
-    int startSyncInput(int handle, const unsigned char *channels, int offset, unsigned short count,
-                       unsigned char width) __asm__("FUN_08ddefb4");
-    int startSyncOutput(int handle, const unsigned char *channels, int offset, unsigned short count,
-                       unsigned char width) __asm__("FUN_08ddefe8");
+    int connectPacketizer(unsigned short deviceId, unsigned char fblockId, unsigned char instanceId,
+                          unsigned short functionId, unsigned char opType) __asm__("FUN_08ddefb4");
+    int disconnectPacketizer(unsigned short deviceId, unsigned char fblockId, unsigned char instanceId,
+                             unsigned short functionId, unsigned char opType) __asm__("FUN_08ddefe8");
     void setExclusiveMessageTransmissionMode(const int &mode) __asm__("FUN_08ddf01c");
     int isOwnFBlock(const CHBFBlockId &id) __asm__("FUN_08ddea20");
     int isRemoteFBlock(const CHBFBlockId &id) __asm__("FUN_08ddea90");

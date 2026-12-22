@@ -15,10 +15,10 @@ int netServiceChangeFBlock(unsigned short deviceId, unsigned char fblockId, unsi
                            int newInstanceId) __asm__("FUN_09371384");
 int netServiceGetAllocationTable(unsigned char start, unsigned char length) __asm__("FUN_093715d0");
 int netServiceSetConfiguration(int state) __asm__("FUN_09371540");
-int netServiceSyncInput(int handle, const unsigned char *channels, int offset, unsigned short count,
-                        unsigned char width) __asm__("FUN_09371460");
-int netServiceSyncOutput(int handle, const unsigned char *channels, int offset, unsigned short count,
-                        unsigned char width) __asm__("FUN_093714d0");
+int openPacketizer(unsigned short deviceId, unsigned char fblockId, unsigned char instanceId, unsigned short functionId,
+                   unsigned char opType) __asm__("FUN_09371460");
+int closePacketizer(unsigned short deviceId, unsigned char fblockId, unsigned char instanceId, unsigned short functionId,
+                    unsigned char opType) __asm__("FUN_093714d0");
 
 extern CHBNetServiceWrapper *netServiceWrapper __asm__("d_09a5b09c");
 extern const CHBTraceInfo traceExclusiveMode __asm__("d_09d0fe30");
@@ -161,16 +161,17 @@ void CHBNetServiceWrapper::onNetOff()
     m_diagnostics->onNetOff();
 }
 
-int CHBNetServiceWrapper::startSyncInput(int handle, const unsigned char *channels, int offset, unsigned short count,
-                                         unsigned char width)
+int CHBNetServiceWrapper::connectPacketizer(unsigned short deviceId, unsigned char fblockId, unsigned char instanceId,
+                                            unsigned short functionId, unsigned char opType)
 {
-    return netServiceSyncInput(handle, channels, offset, count, width) == 0;
+    return openPacketizer(deviceId, fblockId, instanceId, functionId, opType) == 0;
 }
 
-int CHBNetServiceWrapper::startSyncOutput(int handle, const unsigned char *channels, int offset, unsigned short count,
-                                          unsigned char width)
+int CHBNetServiceWrapper::disconnectPacketizer(unsigned short deviceId, unsigned char fblockId,
+                                               unsigned char instanceId, unsigned short functionId,
+                                               unsigned char opType)
 {
-    return netServiceSyncOutput(handle, channels, offset, count, width) == 0;
+    return closePacketizer(deviceId, fblockId, instanceId, functionId, opType) == 0;
 }
 
 void CHBNetServiceWrapper::setExclusiveMessageTransmissionMode(const int &mode)
