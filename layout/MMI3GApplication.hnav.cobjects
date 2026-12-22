@@ -4083,6 +4083,10 @@ split src/MMI3GApplication/nav/CRouteManager_trails.cc
 split src/MMI3GApplication/nav/CRouteSegment.cc
 split src/MMI3GApplication/nav/navQueues.cc
 split src/MMI3GApplication/nav/navQueues_initialize.cc
+split src/MMI3GApplication/nav/CNavRouteDeviation_request.cc
+split src/MMI3GApplication/nav/CRouteManager_nonHri.cc
+split src/MMI3GApplication/nav/CRouteManager_requests.cc
+split src/MMI3GApplication/nav/CWPNavigationState.cc
 split src/MMI3GApplication/hb/notifySetterPlain.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_console.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_convert.cc
@@ -6658,6 +6662,7 @@ split src/MMI3GApplication/most/CSDARSTmcArrays.cc
 split src/MMI3GApplication/most/CSDARSTmcFblock.cc
 split src/MMI3GApplication/most/CSDARSTmcSequences.cc
 split src/MMI3GApplication/most/CSDARSTmcServiceList.cc
+split src/MMI3GApplication/most/CSDARSTmcEventProperty.cc
 split src/MMI3GApplication/usb/CUSBPowerMonitor.cc
 split src/MMI3GApplication/waveplayer/CWavePlayerPresCtrl.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrl_requests.cc

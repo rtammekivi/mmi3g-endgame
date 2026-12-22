@@ -3770,3 +3770,13 @@ calls of any other. Parked:
 - `CRouteManager::getNextDestination` (081fee40), about 25 words: the last-stop test loads 1 and 0 behind branches, GCC
   makes `movt` of it, and the state is allocated before `this`. Tried: `switch`, two tests, early returns, the offset
   added after the stop count.
+- `CRouteManager::getReorderTripdefinition` (081fe65c), two instructions swapped: the definition pointer is copied before the
+  order pointer is spilled. Tried: references and pointers, the result set later, the flags object at the top, the logs in
+  `do {} while (0)`.
+- `CRouteManager::checkRouteAfterInterDestination` (081fef64), registers: the address of the every-stop flag (0987496d) is loaded
+  again for the mode, GCC keeps it in r8 and rotates `this`, the part and the done flag. Inline helpers for the stop test and
+  for the scout job keep both flag tests as in the original. Tried: int and bool helpers, ternary and `||`, a loop with break.
+- `CSNCNavRoute_NewTrip::writeRoute_NewTrip` (081ea9d0), registers and about 10 words: the address of the order (r14 + 4) is
+  built again for each use, GCC keeps it in r9 and moves `this` to r10; the first type loop is tested against the status
+  register. A 1280-byte local follows the order. Tried: the order as reference and at function scope, a loop around it,
+  the failure path as `else`, the message size in one and two steps (`size = length; size += 156` is right).

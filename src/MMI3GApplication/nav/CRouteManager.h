@@ -37,7 +37,16 @@ public:
 class CRouteDescription {
 public:
     int isChecked() const __asm__("FUN_081fd09a");
-    int type() const __asm__("FUN_081fd05a");
+    int target() const __asm__("FUN_081fd05a");
+    int alternative() const __asm__("FUN_081fd04a");
+    int index() const __asm__("FUN_081fd06a");
+    int distance() const __asm__("FUN_081fd07a");
+    int isActive() const __asm__("FUN_081fd08a");
+    int destinationTime() const __asm__("FUN_08229134");
+    int destination(struct SRouteName *to, struct SRouteName *from, int *distance, int *time) const __asm__("FUN_08228fb8");
+
+private:
+    int m_0[52];
 };
 
 class CRoute {
@@ -85,6 +94,8 @@ private:
 class CRouteScoutJob {
 public:
     int prepare(int kind, int a, int b, unsigned char target, int mode) __asm__("FUN_08209d80");
+    int prepareRemaining(int kind, int mode, int handle, int reason, int index, int last, int time, const struct SRouteName *to,
+                         const struct SRouteName *from) __asm__("FUN_0820a9d0");
 
 private:
     int m_0[94];
@@ -98,7 +109,9 @@ public:
     void start() __asm__("FUN_0820afc4");
 
     virtual ~CRouteCalculation();
-    int m_4[6];
+    CRouteDatabaseJob *m_database;
+    class CRouteScoutJob *m_scout;
+    int m_12[4];
     CRouteDatabaseJob m_databaseJob;
     CRouteScoutJob m_scoutJob;
 };
@@ -296,6 +309,26 @@ inline SRouteEngine::SRouteEngine() : m_calculator(routeCalculator()), m_reporte
 
 extern "C" void *memset(void *target, int value, unsigned size);
 
+struct SReorderDefinition {
+    int m_0;
+    SNavOrderKey m_key;
+    int m_handle;
+    int m_count;
+    int m_criterion;
+    int m_mode;
+    int m_deviation;
+    int m_flags;
+    int m_jobId;
+};
+
+struct SVicinityInput {
+    CNavRequester *m_client;
+    const SNavOrderKey *m_order;
+    SNavOrderKey m_key;
+    int m_size;
+    char m_data[1];
+};
+
 struct SReorderRequest {
     int m_values[10];
     SReorderRequest() { memset(this, 0, sizeof(*this)); }
@@ -324,6 +357,13 @@ public:
     CNonHriState();
     int count() const __asm__("FUN_081fd274");
     int index() const __asm__("FUN_081fd284");
+    int lastTarget() const __asm__("FUN_081fd294");
+    int lastIndex() const __asm__("FUN_081fd2a4");
+    int isComplete() const __asm__("FUN_081fd2b4");
+    int hasCount() const __asm__("FUN_081fd2ca");
+    void setDistance(int distance) __asm__("FUN_081fd1e4");
+    void start(int count, const CRouteSegment *segment) __asm__("FUN_081fd23c");
+    void advance(const CRouteSegment *segment) __asm__("FUN_081fd258");
 
 private:
     int m_0[5];
@@ -350,6 +390,10 @@ public:
     int trailRename(SRouteSegmentId *id, const STrailName &name) __asm__("FUN_081fecb4");
     int getNextDestination(int offset, int *distance) __asm__("FUN_081fee40");
     void checkRouteAfterInterDestination() __asm__("FUN_081fef64");
+    int getReorderTripdefinition(CNavRequester *client, const SNavOrderKey *order, const SReorderDefinition &definition)
+        __asm__("FUN_081fe65c");
+    int getVicinityDescription(const SVicinityInput *input) __asm__("FUN_081fe950");
+    struct SRouteSectionList *acquireSectionList(int kind) __asm__("FUN_081ff2bc");
     int checkNonHri(CRoute *route, int *change) __asm__("FUN_081ff440");
     void checkRouteForChanges() __asm__("FUN_081ff740");
     void exchangeJobs() __asm__("FUN_081ffed4");

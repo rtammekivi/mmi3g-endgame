@@ -123,8 +123,26 @@ private:
     int m_4[275];
 };
 
+struct SNavTripStation {
+    const CNavLocationObject *location() const { return &m_location; }
+    int type(unsigned i) const
+    {
+        if (i > 255)
+            i = 0;
+        return m_types[i];
+    }
+
+    int m_0;
+    CNavLocationObject m_location;
+    int m_16[11];
+    int m_kind;
+    int m_typeCount;
+    int m_types[256];
+};
+
 class CNavTripStations {
 public:
+    const SNavTripStation &at(int i) const __asm__("FUN_08e32594");
     CNavTripStations(int capacity);
     ~CNavTripStations();
     CNavTripStations &operator=(const CNavTripStations &other) __asm__("FUN_081d3a68");
@@ -141,11 +159,14 @@ public:
     ~CNavTripDescription();
     CNavTripDescription &operator=(const CNavTripDescription &other) __asm__("FUN_08e3abb0");
     int length() const { return m_length; }
+    int write(CNavDataBuffer &buffer) const __asm__("FUN_08e3ad40");
+    int statFlag() const { return m_statFlag; }
 
 private:
     int m_0;
     int m_length;
-    int m_8[12];
+    int m_statFlag;
+    int m_12[11];
 };
 
 struct SRouteResult : public SNavCoreMessage {
@@ -344,10 +365,44 @@ private:
     CNavDataBuffer m_data;
 };
 
+class CNavDeviationPlace {
+public:
+    CNavDeviationPlace();
+    virtual ~CNavDeviationPlace();
+    unsigned short m_kind;
+    unsigned short m_type;
+    int m_longitude;
+    int m_latitude;
+    CHBString m_name;
+};
+
+class CNavDeviationParameter {
+public:
+    CNavDeviationParameter(const CNavPayload &data);
+    ~CNavDeviationParameter();
+    int readKind(int *kind) __asm__("FUN_08e3e50c");
+    int readDistance(int *distance) __asm__("FUN_08e3e56c");
+    int readPlace(CNavDeviationPlace *place) __asm__("FUN_08e3e610");
+    int readSegment(int *isForward, int *length, CNavTrailId *first) __asm__("FUN_08e3e678");
+    int readSection(int *isForward, int *length, CNavTrailId *first, CNavTrailId *last) __asm__("FUN_08e3e71c");
+    int readTrail(int *length, CNavTrailId *trail, int first, int last) __asm__("FUN_08e3e7d8");
+
+private:
+    int m_0[2];
+};
+
+class CNavDeviationList {
+public:
+    int count() const __asm__("FUN_08e3e0ac");
+    const CNavPayload &at(int i) const __asm__("FUN_08e3e1f0");
+};
+
 class CNavRouteDeviation {
 public:
     CNavRouteDeviation(CSNCNavRouteImpl *impl);
     void readRP_DeviationCalculate(const SRouteHandleResult *result, const CHBMessageAddress &client) __asm__("FUN_081ed908");
+    void requestRP_DeviationCalculate(const CHBMessageAddress &client, const unsigned short &handle,
+                                      const CNavDeviationList &parameters) __asm__("FUN_081ed9a8");
 
 private:
     int m_0;

@@ -9,6 +9,7 @@ struct SNavCoreTrailId {
 
 class CNavTrailId {
 public:
+    CNavTrailId();
     CNavTrailId(const CNavTrailId &other);
     ~CNavTrailId();
     void convert(SNavCoreTrailId *id) const __asm__("FUN_08e595e4");
