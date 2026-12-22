@@ -3864,6 +3864,8 @@ split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
+split src/MMI3GApplication/nav/scoutNodeImprove.cc
+split src/MMI3GApplication/nav/scoutNodeCreate.cc
 split src/MMI3GApplication/nav/CManeuverPair_ways.cc
 split src/MMI3GApplication/nav/CMRDCalcRgTrail_calculate.cc
 split src/MMI3GApplication/nav/CWayFlagReader_select.cc
