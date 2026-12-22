@@ -233,6 +233,8 @@ split src/MMI3GApplication/browser/CBrowserMed7L.cc
 split src/MMI3GApplication/browser/CHBEZWorkerThread_messages.cc
 split src/MMI3GApplication/browser/CHBEZUIObserver_errorCode.cc
 split src/MMI3GApplication/browser/CHBEZUIObserver.cc
+split src/MMI3GApplication/browser/CHBEZUIObserver_recoverMemory.cc
+split src/MMI3GApplication/browser/CHBEZUIObserver_events.cc
 split src/MMI3GApplication/browser/CHBBrowserDrawEventHandler.cc
 split src/MMI3GApplication/browser/CHBFontFusionProvider.cc
 split src/MMI3GApplication/browser/CHBFontManager.cc

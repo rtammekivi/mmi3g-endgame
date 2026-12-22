@@ -380,6 +380,7 @@ public:
     void mouse(int event, int x, int y, int button, int modifiers) __asm__("FUN_083ac18c");
     void reply(CBrowserRequest *request, CBrowserReply *reply) __asm__("FUN_083ac0e4");
     void *browser() __asm__("FUN_083ac07c");
+    void getInput(int element, char *text, int *size) __asm__("FUN_083ac0fc");
     void setInput(int panel, const char *text, int size) __asm__("FUN_083ac114");
     void commitInput() __asm__("FUN_083ac12c");
     void keyDown(int key, int character) __asm__("FUN_083ac1a4");
@@ -508,6 +509,33 @@ public:
     ~CBrowserMimeTypes();
 };
 
+struct CBrowserTextInput {
+    int m_element;
+};
+
+struct CBrowserTextEditEvent {
+    int m_0[2];
+    int m_maximumLength;
+    int m_12;
+    unsigned m_flags;
+    int m_20[5];
+    int m_x;
+    int m_y;
+    int m_width;
+    int m_height;
+    int m_56[2];
+    CBrowserTextInput m_input;
+};
+
+struct CBrowserButtonEvent {
+    int m_action;
+    int m_argument;
+    const char *m_label;
+    int m_labelSize;
+    int m_type;
+    int m_optional;
+};
+
 class CHBEZUIObserver {
 public:
     CHBEZUIObserver(CBrowserFront *front, CBrowserQueuePtr queue, CBrowserEventHandlers &handlers,
@@ -532,6 +560,10 @@ public:
     void processTimeout(unsigned duration) __asm__("FUN_083b3ee4");
     void checkFocus(int panel, int send) __asm__("FUN_083b4100");
     void updateLayout(void *window, int panel) __asm__("FUN_083b4260");
+    int openTextEditor(int window, const CBrowserTextEditEvent *event) __asm__("FUN_083b703c");
+    void recoverMemory(unsigned flags) __asm__("FUN_083b983c");
+    void handleWmlButtons(const CBrowserButtonEvent *event) __asm__("FUN_083b9bac");
+    void handleFocusInfo(unsigned panel) __asm__("FUN_083ba024");
     int panelHeight() const { return m_panelHeight; }
 
     CBrowserFront *m_front;
@@ -545,7 +577,7 @@ public:
     CBrowserQueuePtr m_queue;
     CBrowserEventHandlers *m_handlers;
     int m_280;
-    int m_historySize;
+    int m_buttonCount;
     int m_288;
     int m_292;
     int m_296;

@@ -116,7 +116,7 @@ void CHBEZUIObserver::postReply()
 CHBEZUIObserver::CHBEZUIObserver(CBrowserFront *front, CBrowserQueuePtr queue, CBrowserEventHandlers &handlers,
                                  CHBEZPlusWave *engine)
     : m_front(front), m_engine(engine), m_inputPanel(0), m_replyKind(-1), m_queue(queue), m_handlers(&handlers),
-      m_280(0), m_historySize(0), m_288(0), m_292(0), m_296(0), m_300(0), m_304(0), m_308(0), m_312(0),
+      m_280(0), m_buttonCount(0), m_288(0), m_292(0), m_296(0), m_300(0), m_304(0), m_308(0), m_312(0),
       m_mimeTypes(0), m_focusSent(0), m_focusEnabled(0), m_horizontalPosition(0), m_344(0),
       m_horizontalExtent(0), m_verticalPosition(0), m_356(0), m_verticalExtent(0), m_verticalBar(0), m_horizontalBar(0), m_scrollbars(2), m_scrollRange(0),
       m_horizontalHidden(1), m_verticalHidden(1), m_hideVertical(0), m_hideHorizontal(0), m_horizontalSize(0),
