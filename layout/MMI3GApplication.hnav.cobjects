@@ -4238,6 +4238,7 @@ split src/MMI3GApplication/nav/CGyroKalman_check.cc
 split src/MMI3GApplication/nav/CGyroKalman_scale.cc
 split src/MMI3GApplication/nav/CLimInterface_dispatch.cc
 split src/MMI3GApplication/nav/navSmallCalls.cc
+split src/MMI3GApplication/nav/zfCounterPlaces.cc
 split src/MMI3GApplication/nav/zfManeuverStep.cc
 split src/MMI3GApplication/nav/CRGMultipleManeuverRun.cc
 split src/MMI3GApplication/nav/navPvzText.cc

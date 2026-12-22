@@ -1,9 +1,13 @@
 #ifndef ZFCOUNTERWAYS_H
 #define ZFCOUNTERWAYS_H
 
+struct SWayPoint {
+    int m_0[3];
+};
+
 struct SCrossWay {
     int m_id;
-    char m_4[12];
+    SWayPoint m_point;
     unsigned int m_flags;
     int m_20;
     char m_24[4];
@@ -20,9 +24,11 @@ struct SCounterWay {
     short m_end;
     short m_start;
     short m_turn;
-    char m_6[14];
+    char m_6[2];
+    SWayPoint m_point;
     SCrossWay m_way;
-    char m_4c[4];
+    char m_4c[2];
+    short m_place;
     int m_flags;
 };
 
@@ -47,10 +53,15 @@ struct SCross {
     char m_54[2];
     short m_to;
     short m_from;
-    char m_5a[18];
+    char m_5a[6];
+    SWayPoint m_point;
     SCrossWay m_way;
     short m_start;
-    char m_a6[19];
+    short m_total;
+    short m_place;
+    char m_aa[2];
+    SWayPoint m_center;
+    char m_b8;
     char m_isMotorway;
     char m_isRamp;
     char m_isDouble;
