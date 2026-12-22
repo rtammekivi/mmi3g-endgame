@@ -2723,10 +2723,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   with two or three bases that delete two members (`dtor2`, `dtor3`).
 - `genfamily.py` exposes the instruction texts as `INS`, for templates whose shape varies with the member
   (argument counts, `ret == -1`/`ret != 0`/`ret == 0`, `D0`/`D1` by a trailing `jmp`).
-- Parked:
-  - `08888510` family (6, callback setter with a pointer-to-member call): the original tests the parameter with
-    `tst; movt; tst; bt` and the PMF's virtual bit with `and #1; tst; bt.s`; ours branches on the parameter directly
-    and tests the PMF with `xor #1; and #1; tst; bf` (`int`/`bool` copies and both arm orders tried).
 ## Round mmi-r7 (0x08f33a5c-0x0915a0cc, `famr7/`, `tools/famtpl/r7_*.in`, `tools/genlistdtor.py`)
 
 - `genfamily.py` templates over clusters of two or more: null-checked member resets, a dispatcher with error 73,
@@ -2894,3 +2890,16 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `int`, forms of the index check.
 - Skipped in 0x87d0000-0x87effff, not functions of their own: `087d60a0 087d8f1a 087d9abc` start inside the previous
   function (they read its registers), `087ed1f8 087eedc8 087ef2a0` are static initialiser glue behind a 4-byte entry.
+
+## Address book, profile manager and DTC collectors (0x08880000-0x0889ffff)
+
+- Parked:
+  - `08886d8c` (`CADBView` constructor): only the last seven of the eight middle `m_lastEntryQueries.insert` calls
+    differ, the original has `mov r8,r5` before the `jsr` and the map load in the slot, ours the reverse (33 lines).
+    Ruled out: other initialiser orders and sets, `int` keys, named strings, a map reference, inner blocks, strict
+    aliasing, `-fno-gcse`, `-fno-regmove`, `-frename-registers` and the cse flags.
+  - `0888edb0` (`CSPHNetworkMasterDtcCollector` constructor): the original keeps `this + 252` in `r13` throughout and
+    recomputes `this + 256` and `this + 272` for the attach calls; ours recomputes `this + 252` after the first join
+    (23 lines, first null check nested, the other two not). Ruled out: every nesting of the three asserts, ternary
+    and `||` asserts, value and reference accessors, a listener local, body assignments, gcse and cse flags.
+- Skipped: `08893f50` (tail of `08893f4c`), `088832e4`, `08884d58`, `0888a18c`, `08890630` (static-initialiser glue).

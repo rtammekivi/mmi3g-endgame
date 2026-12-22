@@ -6951,3 +6951,17 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **The first member copied from a stack parameter is loaded too early in a constructor, before the last stores**: the
   class parameters are passed by value. A reference parameter's slot is read-only to the scheduler, the invisible
   reference of a by-value class is not, so its load stays after the stores (`CPMMEBaseDBLCtrl_views.cc`).
+- **A member re-read at a large offset where ours keeps its address in a callee-saved register**: read it plainly in
+  one place and through a `const int &` accessor in the next, so the two address forms do not cse; with
+  `-fno-cse-skip-blocks` a constant 0 is also loaded afresh after the join (MMI3GApplication `08893440`).
+- **A spill slot loaded above the store of a call's temporary**: the parameter is a reference (or `*const`), whose slot
+  is read-only to sched2; a plain pointer parameter keeps the store first. `-fstrict-aliasing` looks the same but
+  stops stack temporaries from sharing slots.
+- **Two loop or state locals taking each other's registers**: a zero-initialised local declared after a struct with a
+  constructor, or one `unsigned i;` shared by all loops, changes which gets the lower register (MMI3GApplication
+  `08890248`, `08886498`, `08883e58`).
+- **`mov.l @(d,rn)` against `add #d,rn; mov.l @rn`**: a getter by value gives the displacement load, a `const T &`
+  getter the split address. A devirtualised call through a secondary base becomes virtual again inside an inline
+  helper that takes the base by reference.
+- **`x = a.mid(m_len - old)` with the operands moved around**: put the new length in its own local before the member
+  store (MMI3GApplication `08885d04`).
