@@ -7913,3 +7913,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - `extu.w` right before the use, with the call typed `int`: an inline getter returning `unsigned short` around it.
 - A `== 0` and a `== 1` test merged into one flag, where the original branches twice: read the first value through an inline
   getter.
+- **`tst r0,r0; subc r1,r1; add #1,r1` for a flag passed to a variadic call**: `isX() ? 1 : 0` with `isX()` declared `bool`; with an
+  `int` getter every spelling gives `negc`.
+- `mov.l @rN` for the count of a member list, and the list address kept in a register over the loop: an inline `count()` on the
+  list class instead of `m_list.m_count`.

@@ -56,11 +56,37 @@ public:
     CTmcIdList &operator=(const CTmcIdList &other) __asm__("FUN_080d6bd4");
     void append(const int &id) __asm__("FUN_0806bec8");
     const int &operator[](int index) const __asm__("FUN_080d3950");
+    int count() const { return m_count; }
 
     int m_count;
 
 private:
     int m_data[3];
+};
+
+class CTmcEventPart {
+public:
+    enum { GENERAL, BEGIN, END, OTHER };
+
+    unsigned char m_group;
+    signed char m_kind;
+    CHBString m_text;
+};
+
+class CTmcEventPartList {
+public:
+    CTmcEventPartList();
+    CTmcEventPartList(const CTmcEventPartList &other);
+    ~CTmcEventPartList();
+    const CTmcEventPart &operator[](int index) const __asm__("FUN_080f4a00");
+    int count() const { return m_count; }
+
+    int m_count;
+
+private:
+    int m_capacity;
+    CTmcEventPart *m_data;
+    CTmcEventPart m_default;
 };
 
 class CTmcEventPhrase {
@@ -71,13 +97,50 @@ public:
 
 class CTmcEventPhraseList {
 public:
+    CTmcEventPhraseList();
+    CTmcEventPhraseList(const CTmcEventPhraseList &other);
+    ~CTmcEventPhraseList();
     const CTmcEventPhrase &operator[](int index) const __asm__("FUN_080f471c");
+    int count() const { return m_count; }
 
     int m_count;
+
+private:
+    int m_capacity;
+    CTmcEventPhrase *m_data;
+    CTmcEventPhrase m_default;
+};
+
+class CTmcQuantifier {
+public:
+    CTmcQuantifier();
+
+    unsigned short m_code;
+    unsigned short m_value;
+};
+
+class CTmcQuantifierList {
+public:
+    CTmcQuantifierList();
+    CTmcQuantifierList(const CTmcQuantifierList &other);
+    ~CTmcQuantifierList();
+    const CTmcQuantifier &operator[](int index) const __asm__("FUN_080f4854");
+    void append(const CTmcQuantifier &quantifier) __asm__("FUN_080d6784");
+    int count() const { return m_count; }
+
+    int m_count;
+
+private:
+    int m_capacity;
+    CTmcQuantifier *m_data;
+    CTmcQuantifier m_default;
 };
 
 class CTmcStretch {
 public:
+    CTmcStretch();
+    CTmcStretch(int begin, int end, int code);
+
     int m_begin;
     int m_end;
     int m_8;
@@ -85,52 +148,119 @@ public:
 
 class CTmcStretchList {
 public:
+    CTmcStretchList();
+    CTmcStretchList(const CTmcStretchList &other);
+    ~CTmcStretchList();
     const CTmcStretch &operator[](int index) const __asm__("FUN_080f492c");
+    void append(const CTmcStretch &stretch) __asm__("FUN_080d68dc");
+    int count() const { return m_count; }
 
     int m_count;
+
+private:
+    int m_capacity;
+    CTmcStretch *m_data;
+    CTmcStretch m_default;
 };
 
-class CTmcQuantifierList {
+class CTmcReceptionInfo {
 public:
-    const unsigned short &operator[](int index) const __asm__("FUN_080f4854");
+    CTmcReceptionInfo();
 
-    int m_count;
+    int m_firstReceived;
+    int m_lastReceived;
+    int m_expires;
+    int m_localTimeOffset;
 };
 
-class CTmcProvider {
+class CTmcEventData {
 public:
-    int m_country;
+    CTmcEventData();
+    CTmcEventData(const CTmcEventData &other);
+    virtual ~CTmcEventData();
+
+protected:
     int m_id;
+    CTmcEventPartList m_parts;
+    CTmcEventPhraseList m_phrases;
+    CTmcQuantifierList m_quantifiers;
+    CTmcStretchList m_stretches;
+    CTmcReceptionInfo m_receptionInfo;
+    int m_routeId;
+    unsigned short m_length;
+    unsigned short m_averageSpeed;
+    int m_distance;
+    int m_distanceToEnd;
+    int m_lastExit;
+    CHBString m_providerName;
 };
 
-class CTmcEvent {
+class CTmcSharedMemory;
+class CTmcEventResolver;
+
+class CTmcEvent : public CTmcEventData {
 public:
+    CTmcEvent(const CTmcEventData &data, CTmcSharedMemory *memory, unsigned offset, CTmcEventResolver *resolver,
+              int context);
+    virtual ~CTmcEvent();
     int id() const __asm__("FUN_080f58ec");
-    int isOnRoute() const __asm__("FUN_080f4464");
-    int isOppositeDirection() const __asm__("FUN_080f4476");
-    int isUrgent() const __asm__("FUN_080f4488");
-    int hasLocationText() const __asm__("FUN_080f44f4");
+    int routeId() const __asm__("FUN_080f58fc");
+    bool isOnRoute() const __asm__("FUN_080f4464");
+    bool isOppositeDirection() const __asm__("FUN_080f4476");
+    bool isUrgent() const __asm__("FUN_080f4488");
+    bool isWarning() const __asm__("FUN_080f449a");
+    bool isExtremelyUrgent() const __asm__("FUN_080f44ac");
+    int areaDistance() const __asm__("FUN_080f44be");
+    int areaDirection() const __asm__("FUN_080f44d0");
+    bool isTmcDirection() const __asm__("FUN_080f44e2");
+    bool hasLocationText() const __asm__("FUN_080f44f4");
     unsigned roadClass() const __asm__("FUN_080f4a98");
     unsigned short countryCode() const __asm__("FUN_080d42a0");
     unsigned short length() const __asm__("FUN_080f590e");
     unsigned short averageSpeed() const __asm__("FUN_080f5922");
     int distance() const __asm__("FUN_080f5936");
     int distanceToEnd() const __asm__("FUN_080f5948");
+    int lastExit() const __asm__("FUN_080f595a");
+    CHBString roadCode() const __asm__("FUN_080f4a38");
     CHBString beginLocation() const __asm__("FUN_080f4c3c");
     CHBString endLocation() const __asm__("FUN_080f4bbc");
+    CHBString otherLocation() const __asm__("FUN_080f4b3c");
     CHBString firstDirection() const __asm__("FUN_080f4e1c");
     CHBString secondDirection() const __asm__("FUN_080f4d7c");
+    CHBString furtherDirections() const __asm__("FUN_080f4cbc");
     CHBString roadNumber() const __asm__("FUN_080f4ebc");
     CHBString roadName() const __asm__("FUN_080f4f44");
     CHBString areaName() const __asm__("FUN_080f5014");
     CHBString locationText() const __asm__("FUN_080f51f4");
     CHBString providerName() const __asm__("FUN_080f596c");
-    const CTmcProvider &provider() const __asm__("FUN_080f5990");
+    CHBString phraseTexts() const __asm__("FUN_080f47e8");
+    CHBString phraseCodes() const __asm__("FUN_080f4754");
+    CHBString stretchesToString() const __asm__("FUN_080f4964");
+    CHBString quantifiersToString() const __asm__("FUN_080f4888");
+    CHBString receptionInfoToString() const __asm__("FUN_080f4508");
+    CHBString unmappedCodesToString() const __asm__("FUN_080f4660");
+    const CTmcReceptionInfo &receptionInfo() const __asm__("FUN_080f5990");
     const CTmcQuantifierList &quantifiers() const __asm__("FUN_080f59c6");
     const CTmcStretchList &stretches() const __asm__("FUN_080f59d8");
     const CTmcEventPhraseList &phrases() const __asm__("FUN_080f59b4");
     void dump(CTmcStringList &lines) const __asm__("FUN_080f54c4");
     CHBString toString() const __asm__("FUN_080f50a0");
+
+private:
+    void readQuantifiers(CTmcSharedMemory *memory, unsigned offset) __asm__("FUN_080f62b0");
+    void readStretches(CTmcSharedMemory *memory, unsigned offset) __asm__("FUN_080f6354");
+
+    int m_isOnRoute;
+    int m_isWarning;
+    int m_hasLocationText;
+    int m_isUrgent;
+    int m_isExtremelyUrgent;
+    int m_isOppositeDirection;
+    int m_isTmcDirection;
+    unsigned short m_countryCode;
+    int m_areaDistance;
+    int m_areaDirection;
+    CTmcIdList m_unmappedCodes;
 };
 
 class CTmcEventList {
