@@ -3719,6 +3719,7 @@ split src/MMI3GApplication/nav/CGrmMostMsgVicinityDescription.cc
 split src/MMI3GApplication/nav/CNavEventStatistics.cc
 split src/MMI3GApplication/nav/CNavTreeReader_selectChild.cc
 split src/MMI3GApplication/nav/cdmConfigSingleDriver.cc
+split src/MMI3GApplication/nav/CNavAreaTileSearch.cc
 split src/MMI3GApplication/hb/notifySetterPlain.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_console.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_convert.cc
