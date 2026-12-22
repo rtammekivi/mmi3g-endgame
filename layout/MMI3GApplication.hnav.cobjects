@@ -3920,6 +3920,15 @@ split src/MMI3GApplication/audio/CAudioChannels.cc
 split src/MMI3GApplication/hb/stubNotifyRequestInst.cc
 split src/MMI3GApplication/hb/stubNotifyRequestNoFp.cc
 split src/MMI3GApplication/hb/stubNotifyRequestStructs.cc
+split src/MMI3GApplication/xaclib/xacRoute.c
+split src/MMI3GApplication/xaclib/xac_dbm.c
+split src/MMI3GApplication/xaclib/xac_glob.c
+split src/MMI3GApplication/xaclib/xac_korr.c
+split src/MMI3GApplication/xaclib/xac_name.c
+split src/MMI3GApplication/xaclib/xac_text.c
+split src/MMI3GApplication/xaclib/xac_vect.c
+split src/MMI3GApplication/xaclib/xac_vect_iter.c
+split src/MMI3GApplication/xaclib/xac_vtre.c
 split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
