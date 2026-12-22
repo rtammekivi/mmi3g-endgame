@@ -18,7 +18,7 @@ tools/aa-host.sh all test         # out/aa-host/{aa-host,aa_loop,adbfwd}, then r
 
 `aad` builds like `adblink`: GCC 3.4.4 `-std=gnu99`, binutils 2.16.1, the SDK crt and libgcc pieces, stubs of the
 firmware's `libusbdi`, `libsocket` and `libc`. mbedTLS compiles unchanged with it. `aad` is in efs-system (`/mnt/efs-system/bin/aad`) and `PSSBSSProcess.sh` keeps it running as
-`aad -v -C 2 -W 0 -n 6` (USB accessory mode, switched by `aad` once its startup hold is over; protocol 1.6 for the destination distance and ETA; auto-show, ChaCha20 only, uncropped 800x480 with the 800-wide DSP image that card 1124 ships as `/etc/NvDspCodecs.elf`, stock-width image as `/etc/NvDspCodecs720.elf`; the feed padding is 1 ms by default now, see "Latency: key to screen" for what to retest), log `/tmp/aad.log` (last run only). To run a test build instead, push it to `/fs/tmpfs`,
+`aad -v -C 2 -W 0 -n 6` (USB accessory mode, switched by `aad` once its startup hold is over; protocol 1.6 for the destination distance and ETA; auto-show, ChaCha20 only, uncropped 800x480 with the 800-wide DSP image that card 1124 ships as `/etc/NvDspCodecs.elf`; the feed padding is 1 ms by default now, see "Latency: key to screen" for what to retest), log `/tmp/aad.log` (last run only). To run a test build instead, push it to `/fs/tmpfs`,
 `touch /tmp/aad.hold; slay aad` (the loop pauses while the file exists) and start the copy by hand; `rm /tmp/aad.hold`
 and `slay aad` go back to the flashed one. The other tools are pushed with `mmi push` as needed. `aad` blocks SIGTERM,
 SIGINT and SIGHUP and takes them in one thread: it answers every pending and new read on both feeds with EOF, stops sends
@@ -881,7 +881,7 @@ and a4 is 1 from 0x807b0b68):
 807b0b74 00002000 020d0274 H.264 BP create params display delay (+32): nop 2 -> stw .D1T1 a4,*+a3(32)
 ```
 
-`NvDspCodecs.elf` 2993387037 2795545, `NvDspCodecs720.elf` 4201882022 2795545. Expected: push to capture 80 / 95-105 /
+`NvDspCodecs.elf` 2993387037 2795545. Expected: push to capture 80 / 95-105 /
 170 ms against 176 / 224 / 304, newest push minus the serial at a capture 2-3 against 6-7, `dropped` as before, and the
 last pictures of a burst on screen with the burst instead of with the next one or the flush.
 
