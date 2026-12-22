@@ -43,7 +43,7 @@ int readReference(int number, int *twid) __asm__("FUN_08ecb7bc");
 int setReference(int number, int index) __asm__("FUN_08ecb588");
 int addTwid(SScoutDestination *destination, int twid) __asm__("FUN_08ecb944");
 int addTwids(int number, int count, const int *twids) __asm__("FUN_08ed3c6c");
-int findTwids(const int *position, int radius, int option, int *twids, int count,
+int findTwids(const SNavPosition *position, int radius, int option, int *twids, int count,
               int (*filter)(int, int, int)) __asm__("FUN_08ed489c");
 int acceptTwid(int, int, int) __asm__("FUN_0821d8c4");
 int readSegment(int segment, int direction, SScoutSegment *info) __asm__("FUN_082731a4");
@@ -110,15 +110,15 @@ void CScoutInOut::dump(char *trace)
     SScoutDestination destination;
     int twid = 0;
     if (readDestination(m_parameters.m_start, &destination) == 0) {
-        navTrace(trace, s_start, m_parameters.m_start, destination.m_position[0], destination.m_position[1],
+        navTrace(trace, s_start, m_parameters.m_start, destination.m_position.m_longitude, destination.m_position.m_latitude,
                  destination.m_type);
         dumpTwids(trace, destination.m_twids, destination.m_twidCount);
     }
     if (readReference(m_parameters.m_start, &twid) == 0)
         navTrace(trace, s_reference, m_parameters.m_start, segmentOf(twid), directionOf(twid));
     if (readDestination(m_parameters.m_destination.m_destination, &destination) == 0) {
-        navTrace(trace, s_destination, m_parameters.m_destination.m_destination, destination.m_position[0],
-                 destination.m_position[1], destination.m_type);
+        navTrace(trace, s_destination, m_parameters.m_destination.m_destination, destination.m_position.m_longitude,
+                 destination.m_position.m_latitude, destination.m_type);
         dumpTwids(trace, destination.m_twids, destination.m_twidCount);
     }
     twid = 0;
@@ -147,7 +147,7 @@ void CScoutInOut::resolveDestination(int number)
 {
     SScoutDestination destination;
     if (readDestination(number, &destination) == 0 && destination.m_twidCount == 0) {
-        destination.m_twidCount = findTwids(destination.m_position, 4000, 0, destination.m_twids, 1, acceptTwid);
+        destination.m_twidCount = findTwids(&destination.m_position, 4000, 0, destination.m_twids, 1, acceptTwid);
         if (destination.m_twidCount == 1) {
             int twid = destination.m_twids[0];
             SScoutSegment segment;

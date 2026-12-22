@@ -11,6 +11,7 @@ class CTripVisitor;
 
 struct SScoutResult {
     int isFinished() const __asm__("FUN_0820a0b2");
+    int isFailed() const __asm__("FUN_0820a0c2");
     void setFinished() __asm__("FUN_0820a0a0");
 
     int m_way;

@@ -3,8 +3,22 @@
 
 #pragma interface
 
+struct SRouteDistance {
+    int m_length;
+    int m_time;
+};
+
 class CRouteHandle {
 public:
+    void init() __asm__("FUN_08eccc1c");
+    void open(int way) __asm__("FUN_08eccb5c");
+    void openCurrent() __asm__("FUN_08ecdb84");
+    int check() __asm__("FUN_08ecce40");
+    int checkWay() __asm__("FUN_08ecc628");
+    int time() __asm__("FUN_08ecf7fc");
+    int length() __asm__("FUN_08ecf8e8");
+    int timeAt(int index) __asm__("FUN_08ecf7c4");
+    int twid() __asm__("FUN_08ecd1f8");
     int number() const { return m_number; }
     int distance() __asm__("FUN_08ecf904");
     int index() __asm__("FUN_08eccd98");
@@ -15,7 +29,13 @@ public:
 
 private:
     int m_number;
-    int m_data[221];
+    int m_4[5];
+
+public:
+    SRouteDistance m_offset;
+
+private:
+    int m_32[214];
 };
 
 #endif

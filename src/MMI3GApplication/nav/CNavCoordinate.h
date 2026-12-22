@@ -8,6 +8,12 @@ struct SNavPoint {
     int m_latitude;
 };
 
+struct SNavPosition {
+    int m_longitude;
+    int m_latitude;
+    int m_height;
+};
+
 class CNavCoordinate {
 public:
     CNavCoordinate();

@@ -231,12 +231,6 @@ private:
     CHRITripSegment m_segments[eSegments];
 };
 
-struct SNavPosition {
-    int m_longitude;
-    int m_latitude;
-    int m_height;
-};
-
 struct SUnblockInfo {
     int hasTrip() const { return (m_mode == 1) | (m_mode == 3); }
 

@@ -3,7 +3,10 @@
 
 #pragma interface
 
+#include "CNavCoordinate.h"
 #include "STripInfo.h"
+
+struct SScoutResult;
 
 struct SScoutDestination {
     int m_type;
@@ -11,8 +14,8 @@ struct SScoutDestination {
     int m_twidCount;
     int m_20;
     int *m_twids;
-    int m_position[2];
-    int m_36[11];
+    SNavPosition m_position;
+    int m_40[10];
 };
 
 class CScoutInOut {
@@ -33,9 +36,13 @@ public:
     int initFromGivenPositionTo(int trip, int changeCount, int twid, int segment, int way) __asm__("FUN_0821d9c4");
     int initStartWithCurrentPosition() __asm__("FUN_0821da9c");
     int initFromCurrentPositionTo(int trip, int changeCount, int segment, int way) __asm__("FUN_0821db08");
+    SScoutResult *result() __asm__("FUN_0820a0f4");
+    int data() __asm__("FUN_0820a0d2");
+    void setRetry(int retry) __asm__("FUN_0821d484");
+    void discard() __asm__("FUN_0821dcd0");
     int initFromTo(int trip, int changeCount, int from, int to, int way) __asm__("FUN_0821dbd8");
 
-private:
+protected:
     struct SWay {
         SWay();
 
