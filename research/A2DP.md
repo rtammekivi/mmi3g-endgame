@@ -565,6 +565,10 @@ port), PCM in the `player10` ring, io-media-generic's `a2dp_player` graph (`wms_
 - `wms_control` asks for the phone's player settings (`0xc0080579`) at every open and metadata read, on the thread
   that also serves the audio reads. The stack answers 89 without asking the phone: nothing uses them, the call can
   wait 60 s, and a phone that has none gave a NULL read in `sMediaRm_BssAvrcpGetPlayerSetting_respDataDecompFunc`.
+- Open: SETUP has no "MMI 3G endgame" page here, its screens exist for the High only (`SettingsScreenEndgame`; the states in
+  `SettingsSMM` are shared). It needs the basic `SettingsScreenBag1` and `SettingsScreenFactory` in Java (CFR's output
+  compiles; the condition methods differ in layout only and take the High's shape: `if` blocks for `if (!c) break;`, an
+  empty `default:`), a 400x240 page with version and QR code, and `endgame-qr.png` on the card.
 - The text for a source without a title is 27199 (27193 on the High).
 - The car offers the phone every SBC rate and picks 44.1 kHz when it connects itself; the resampler takes the others.
 - Run in the emulator only, never in a car.
