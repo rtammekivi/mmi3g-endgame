@@ -3,6 +3,10 @@
 
 #pragma interface
 
+#ifdef CHBSTRING_INLINE_COMPARE_ASSIGN
+extern "C" int strcmp(const char *a, const char *b);
+#endif
+
 extern char hbEmptyString[] __asm__("d_09a31390");
 
 class CHBStringIterator {
@@ -56,7 +60,19 @@ public:
     int vformat(char *buf, int size, const char *fmt, __builtin_va_list ap) __asm__("FUN_08078504");
 #endif
     ~CHBString();
+#ifdef CHBSTRING_INLINE_COMPARE_ASSIGN
+    CHBString &operator=(const CHBString &s)
+    {
+        if (m_p != s.m_p) {
+            release();
+            m_p = s.m_p;
+            grow(0, *(unsigned *)(s.m_p + 4));
+        }
+        return *this;
+    }
+#else
     CHBString &operator=(const CHBString &s) __asm__("FUN_080641d0");
+#endif
     CHBString &operator=(const char *s) __asm__("FUN_0806a1b8");
     CHBString &operator+=(const CHBString &s) __asm__("FUN_08078a84");
     CHBString &operator+=(const char *s) __asm__("FUN_08078aec");
@@ -76,7 +92,16 @@ public:
     char at(int i) const __asm__("FUN_08077918");
 #endif
     int charAt(int i) const __asm__("FUN_08077918");
+#ifdef CHBSTRING_INLINE_COMPARE_ASSIGN
+    int operator==(const CHBString &s) const
+    {
+        const char *text = m_p;
+        const char *other = s.m_p;
+        return *(int *)(text + 12) == *(int *)(other + 12) && (text == other || strcmp(text + 17, other + 17) == 0);
+    }
+#else
     bool operator==(const CHBString &s) const __asm__("FUN_0806d7e8");
+#endif
     bool operator!=(const CHBString &s) const __asm__("FUN_0813706c");
     const char *c_str() const { return m_p + 17; }
     int length() const { return *(int *)(m_p + 12); }

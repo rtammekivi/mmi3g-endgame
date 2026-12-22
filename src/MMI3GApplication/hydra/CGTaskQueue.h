@@ -9,6 +9,47 @@
 class CGTask;
 class CGTaskWorkerThread;
 
+enum { InvalidThreadId = 0x7fff };
+
+class CGTaskEventReceiverBase {
+public:
+    CGTaskEventReceiverBase();
+    virtual ~CGTaskEventReceiverBase();
+    void start() __asm__("FUN_080b35c8");
+    void stop() __asm__("FUN_080b35dc");
+
+    int m_4[3];
+};
+
+class CGTaskEventReceiver : public CGTaskEventReceiverBase {
+public:
+    CGTaskEventReceiver();
+    virtual ~CGTaskEventReceiver();
+};
+
+template <class T> class CGSharedEventReceiver {
+public:
+    CGSharedEventReceiver()
+    {
+        if (m_users == 0) {
+            m_receiver = new T;
+            m_receiver->start();
+        }
+        m_users++;
+    }
+    ~CGSharedEventReceiver()
+    {
+        if (--m_users == 0) {
+            m_receiver->stop();
+            delete m_receiver;
+            m_receiver = 0;
+        }
+    }
+
+    static T *m_receiver;
+    static int m_users;
+};
+
 class CGTaskQueueBase {
 public:
     CGTaskQueueBase();

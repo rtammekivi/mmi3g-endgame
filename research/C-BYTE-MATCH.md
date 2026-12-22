@@ -7872,3 +7872,11 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   returns the converted pointer; its null test ends the cse block there (`CTelephonyPresCtrl::CTelephonyPresCtrl`).
 - **`add #K1; add #K2` for one member address**: nested inline getters that return references.
 - **A local in a register ahead of the others**: initialise it once, `T name = c ? a : b;`, not `name = b; if (c) name = a;`.
+
+- An `add #-4,r15` ... `add #4,r15` pair with nothing stored in between is an empty local object with an inline
+  constructor and destructor (a compiled-out trace scope); `add #-8,r15` is one whose member stores were dead.
+- A comparison that must not reuse its constant later in the function (`cmp/eq #2` followed by a fresh `mov #2`) is an inline
+  `bool` helper (`isReady()`); written out, cse keeps the compared register as that constant.
+- An inline helper returning `int` and one returning `bool` give different code when tested: a leftover
+  `mov #1,rN; tst rN,rN` means the original returned `int`.
+- A callee called through r0 (`jsr @r0`) returns a value even when the caller drops it; `void` callees go through r1.

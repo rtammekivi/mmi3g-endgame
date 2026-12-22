@@ -24,20 +24,20 @@ int unlockMutex(CHBMutexPair *mutex) __asm__("FUN_0804bd28");
 struct CGFileResourceDescription {
     int m_type;
     CHBString m_name;
-    long long m_size;
+    unsigned long long m_size;
     CHBString m_fileName;
     long long m_offset;
 };
 
 class CGResource {
 public:
-    CGResource(int type, const CHBString &name, long long size);
+    CGResource(const CHBString &name, unsigned long long size);
     virtual ~CGResource();
-    virtual bool read(long long offset, void *buffer, unsigned length) = 0;
-    virtual bool read(int jobIdentifier, long long offset, void *buffer, unsigned length) = 0;
+    virtual bool read(long long offset, unsigned length, void *buffer) = 0;
+    virtual bool read(int jobIdentifier, long long offset, unsigned length, void *buffer) = 0;
 
     CHBString m_name;
-    long long m_size;
+    unsigned long long m_size;
     char m_header[256];
 };
 
@@ -47,11 +47,11 @@ struct CGFileResourceState {
 
 class CGFileResource : public CGResource {
 public:
-    CGFileResource(CGFileResourceAdministrator *administrator, const CHBString &name, long long size,
+    CGFileResource(CGFileResourceAdministrator *administrator, const CHBString &name, unsigned long long size,
                    const CHBString &fileName, long long offset);
     virtual ~CGFileResource();
-    virtual bool read(long long offset, void *buffer, unsigned length) __asm__("FUN_080b2c04");
-    virtual bool read(int jobIdentifier, long long offset, void *buffer, unsigned length) __asm__("FUN_080b2b98");
+    virtual bool read(long long offset, unsigned length, void *buffer) __asm__("FUN_080b2c04");
+    virtual bool read(int jobIdentifier, long long offset, unsigned length, void *buffer) __asm__("FUN_080b2b98");
     virtual void destroy() __asm__("FUN_080b2464");
 
     static bool create(CGFileResourceAdministrator *administrator, const CGFileResourceDescription &description,
@@ -59,7 +59,7 @@ public:
     bool open() __asm__("FUN_080b24c8");
     void check() __asm__("FUN_080b2650");
     void pending() __asm__("FUN_080b27b8");
-    bool read(long long offset, void *buffer, unsigned length, bool noCheck) __asm__("FUN_080b28ec");
+    bool read(long long offset, unsigned length, void *buffer, int noCheck) __asm__("FUN_080b28ec");
     bool executeOpen(CGFileResourceTask *task) __asm__("FUN_080b2c30");
     void completeOpen(CGFileResourceTask *task) __asm__("FUN_080b2e30");
     bool executeCheck(CGFileResourceTask *task) __asm__("FUN_080b2e38");
@@ -68,13 +68,15 @@ public:
     void completeClose(CGFileResourceTask *task) __asm__("FUN_080b31c8");
     bool matches(const CGFileResourceDescription &description) __asm__("FUN_080b3278");
 
+    bool isReady() const { return m_state == CGFileResourceState::Ready; }
+
     CGFileResourceAdministrator *m_administrator;
     CHBString m_fileName;
     long long m_offset;
     CHBMutexPair m_mutex;
     int m_handle;
     int m_busy;
-    char m_state;
+    unsigned char m_state;
 };
 
 #endif
