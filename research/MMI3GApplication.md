@@ -2765,6 +2765,13 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     slot differs. `0922fc18`, the same getter with an early return, matches as written.
   - `09234a94`: `top_sctor` with two more stores and no `info`; GCC loads the trace argument above the zero stores
     (7 store orders).
+  - `0922d204` (`Ctemicbluetoothdiagnoseapi::onExecute`, class in `gcf/Ctemicbluetoothdiagnoseapi.h`): `onOpen` with a
+    string-list loop and the send after the append `if`/`else`. The list's zero is an `int rc = 0` that also takes
+    call results; all matches but `gcf` and `ok` swapped in r11/r12 (priorities 0.125 and 0.129). Ruled out: every
+    subset of calls through `rc`, declaration orders, `if (!gcf)` first, `i` and `count` spellings.
+  - `0922cfdc` (`respIntegrityVersionRead`, same class): 5 delay-slot lines; the original fills the `bt` of the
+    second entry's null test and leaves the one of its value open, ours the reverse. Ruled out: nested `if`s, `continue`,
+    an inverted condition, `fv` reused for the second entry.
   - `0923764c`, `092378b4` (`Ctemicphoneapi::respNetworkOperator`, `respVoiceMailNumber`): all matches but the
     scheduling of the trace constructor's `mov r10,r4` against the last zero store (4 lines). Ruled out: `char[1]`
     and `char[2]` empties, declaration orders, barriers, a pinned trace pointer, a second `r0` local. The other
