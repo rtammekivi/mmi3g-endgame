@@ -3520,7 +3520,3 @@ Parked:
   `while`/`do` loops, info and list references, inline predicates, enum and bool getters. With `-fno-gcse` the swap is gone
   and only the two `08509e6c` calls differ (through `r0`, the original's through `r1`); return types and accessors do not
   change that.
-- Layout starts that are wrong: `083fa330` begins at `083fa32c` (the thunk at `083fa320` jumps there); `083ff768` is
-  the last 46 bytes of the static initialiser `083febbc` (`083febbc`..`083ff796`). In the AM/FM tuner `083466e4` begins at
-  `083466e0` (`m_requestHandler.processRequests(...)` tail call), and `08349d0c` (`08349d0c`..`08349e30`) also holds the
-  separate function `08349cd0`..`08349cfe` (session list `clear()`).
