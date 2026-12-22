@@ -7856,3 +7856,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   one instruction of each other; then only a change that adds or drops a pseudo instruction or a reference on one side
   can flip them, and renaming or reordering locals cannot. The diff does not show the value of a pooled `mov.w` offset:
   a wrong member offset only shows in `clscheck`.
+- **A 64-bit value loaded into scratch registers and then copied to two word arguments (`mov.l @(20,r8),r2;
+  mov.l @(24,r8),r3; mov r2,r5; mov r3,r6`):** the callee takes two words and the source copies an 8-byte struct of two
+  ints first (`SWorkerId id = event->m_id; notify(id.low, id.high);`). The copy is one DImode pseudo with two uses,
+  which combine cannot merge into the argument moves. A `long long` split with `id` and `id >> 32` gives the same
+  registers but leaves a `nop` from the dead upper half of the shift.
