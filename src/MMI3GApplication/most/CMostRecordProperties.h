@@ -140,4 +140,12 @@ public:
     CMostFlagVector m_vector;
 };
 
+class CMostEmptyRecord107 : public CMostRecordProperty {
+public:
+    CMostEmptyRecord107();
+    virtual ~CMostEmptyRecord107();
+
+    CMostNumberVector m_vector;
+};
+
 #endif

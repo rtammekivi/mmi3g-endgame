@@ -3474,7 +3474,7 @@ Parked:
   - `09047dbc` (`CHBCentralResourceManager::handleWaitingJob`): only `r8` (the job table) and `r9` (the walked parent) swap, as
     in `0904454c`. Loop forms, locals for the state, the manager and the parent, inline lookups and an enum switch tried. Its
     siblings are in `most/CHBCentralResourceManager.cc`.
-- Skipped, static-init glue of the ranges before them: `09027294`, `09029ac8`, `0904149c`.
+- Skipped, static-init glue of the ranges before them: `09027294`, `09029ac8`, `0904149c`, `0904e31c`.
 
 ## Bluetooth handset, diagnosis and MOST device APIs (0x08fc0000-0x08feffff)
 
