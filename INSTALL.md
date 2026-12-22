@@ -12,10 +12,14 @@ The unit shows its variant in the red engineering menu (hold SETUP + RETURN): Ve
 column Variant. The update refuses a zip for the other unit. The 3G Basic zip has only run in the emulator, never in
 a car.
 
+> [!WARNING]
+> The update does not check which firmware the unit runs. Install a zip only over the firmware in its table row or
+> over an earlier mmi3g-endgame release on that firmware. The red engineering menu shows the installed firmware as
+> its train version. On any other firmware, K0257_5 included, flash the stock update first (see "Back to stock").
+
 ## What you need
 
-- The car, with the MMI on exactly the firmware in the table. On any other version, K0257_5 included, flash the stock
-  update first (see "Back to stock").
+- The car, with the MMI on the firmware in the table or an earlier mmi3g-endgame release on it.
 - An SD card and a way to format it FAT32.
 
 ## 1. SD card
