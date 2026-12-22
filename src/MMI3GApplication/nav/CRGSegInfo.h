@@ -17,14 +17,21 @@ struct SSegmentRecord {
 
     int m_0;
     unsigned short m_4;
-    char m_6[238];
+    char m_6;
+    char m_name[224];
+    char m_231[13];
 };
 
 struct SSegmentQuery {
     int m_id;
-    char m_4[24];
+    char m_4[12];
+    unsigned int m_16 : 10;
+    unsigned int m_type : 3;
+    unsigned int m_19 : 19;
+    char m_20[8];
     char m_mode;
-    char m_29[27];
+    unsigned int m_noPosition : 1;
+    char m_32[24];
 };
 
 class CRGSegInfo {
