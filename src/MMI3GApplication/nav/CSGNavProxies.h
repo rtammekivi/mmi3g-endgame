@@ -1,6 +1,8 @@
 #ifndef CSGNAVPROXIES_H
 #define CSGNAVPROXIES_H
 
+#include "CHBList.h"
+
 #pragma interface
 #include "CNavRoute.h"
 #include "CSPHNavPresCtrl.h"
@@ -11,10 +13,27 @@ class CSGNavLiPoiEventListener;
 
 class CNavValueListEntry {
 public:
-    char m_pad0[24];
+    const CHBString &getText() const { return *(const CHBString *)&m_text; }
+    const int &isNavigable() const { return m_isNavigable; }
+    const int &hasDetail() const { return m_hasDetail; }
+
+    char *m_text;
+    int m_isNavigable;
+    int m_hasDetail;
+    char m_pad12[12];
     int m_criterion;
     int m_28[2];
     CNavGeoPos m_position;
+};
+
+class CNavValueListPage {
+public:
+    const CNavValueListEntry &operator[](int index) const __asm__("FUN_08132350");
+    int count() const { return m_count; }
+
+private:
+    int m_count;
+    int m_data[19];
 };
 
 class CNavValueList {
@@ -23,9 +42,19 @@ public:
     ~CNavValueList();
     CNavValueList &operator=(const CNavValueList &other) __asm__("FUN_08140ab4");
     const CNavValueListEntry &operator[](int index) const __asm__("FUN_081400d0");
+    bool operator==(const CNavValueList &other) const __asm__("FUN_08141c04");
+    CNavValueList &operator=(const CNavValueListPage &page) __asm__("FUN_08101974");
+    void append(const CNavValueListEntry &entry) __asm__("FUN_08140a98");
+    void insert(int index, int count, const CNavValueListEntry *entries) __asm__("FUN_0814092c");
+    int count() const { return m_count; }
 
 private:
-    int m_data[22];
+    int m_count;
+    int m_data[19];
+
+public:
+    int m_hasNextPage;
+    int m_hasPrevPage;
 };
 
 class CNavPoiReference {
@@ -207,6 +236,11 @@ public:
     const CNavSegmentId &getWP_SegmentId() const { return *(const CNavSegmentId *)m_wpSegmentId; }
     void requestNotification(unsigned id, CSGNavAppEventListener *listener) __asm__("FUN_08105c50");
     int requestETC_CountryAbbreviation(CSGNavAppEventListener *listener, const CHBString &country) __asm__("FUN_08105e70");
+    int requestLI_ExpandZipCode(CSGNavAppEventListener *listener, const CNavLocation &location) __asm__("FUN_081060cc");
+    int requestLI_GetAvailableSelectionCriteria(CSGNavAppEventListener *listener, const CNavLocation &location) __asm__("FUN_08106134");
+    int requestLI_GetSpellerData(CSGNavAppEventListener *listener, const CNavLocation &location) __asm__("FUN_08106204");
+    int requestLI_GetValueCount(CSGNavAppEventListener *listener, const CNavLocation &location) __asm__("FUN_08106310");
+    int requestLI_GetValueList(CSGNavAppEventListener *listener, const CNavLocation &location, int direction, int offset, int isCountry, int flags, const CHBString &text, int count) __asm__("FUN_0810626c");
     int requestLI_GetDetails(CSGNavAppListener *listener, const CNavLocation &location) __asm__("FUN_0810619c");
     int requestLI_GetDetails(CSGNavAppEventListener *listener, const CNavLocation &location) __asm__("FUN_0810619c");
     int requestLI_GetLocationDescriptionTransform(CSGNavAppListener *listener, const CNavLocation &location) __asm__("FUN_08106378");
@@ -217,6 +251,17 @@ public:
     void requestRG_StartRouteGuidance(const CNavRoute &route) __asm__("FUN_081067c8");
     void requestRRD_StartCalculation(const CNavRoute &route) __asm__("FUN_08106920");
     const CNavLocation &getLI_TransformResult(int &state) const { state = m_liTransformResultState; return m_liTransformResult; }
+    const CNavValueListPage &getLI_Data(int &state) const { state = m_liDataState; return m_liData; }
+    const int &getLI_HasNextPage(int &state) const { state = m_liHasNextPageState; return m_liHasNextPage; }
+    const int &getLI_HasPrevPage(int &state) const { state = m_liHasPrevPageState; return m_liHasPrevPage; }
+    const CHBString &getLI_ValidCharacters(int &state) const { state = m_liValidCharactersState; return m_liValidCharacters; }
+    const CHBString &getLI_UniqueCharacters(int &state) const { state = m_liUniqueCharactersState; return m_liUniqueCharacters; }
+    const int &getLI_IsFullMatch(int &state) const { state = m_liIsFullMatchState; return m_liIsFullMatch; }
+    const CHBList<int> &getLI_SelectionCriteria(int &state) const { state = m_liSelectionCriteriaState; return m_liSelectionCriteria; }
+    const int &getLI_IsNavigable(int &state) const { state = m_liIsNavigableState; return m_liIsNavigable; }
+    const int &getLI_IsExtendableByStreet(int &state) const { state = m_liIsExtendableByStreetState; return m_liIsExtendableByStreet; }
+    const int &getLI_IsExtendableByTown(int &state) const { state = m_liIsExtendableByTownState; return m_liIsExtendableByTown; }
+    const unsigned &getLI_Count(int &state) const { state = m_liCountState; return m_liCount; }
     const CNavRrdInfo &getRRD_CalculatedInfo(int &state) const { state = m_rrdCalculatedInfoState; return m_rrdCalculatedInfo; }
     const CHBString &getETC_CountryAbbreviation(int &state) const { state = m_countryAbbreviationState; return m_countryAbbreviation; }
     const CNavTrailMemoryUtilization &getWP_TrailMemoryUtilization(int &state) const { state = m_wpTrailMemoryUtilizationState; return m_wpTrailMemoryUtilization; }
@@ -290,12 +335,25 @@ private:
     CNavAttributeState m_wpTrailVectorState;
     CNavAttributeState m_wpTrailMemoryUtilizationState;
     CNavAttributeState m_wpTrailOperatingModeState;
-    char m_pad4992[144];
+    char m_pad4992[88];
+    int m_liDataState;
+    int m_liHasNextPageState;
+    int m_liHasPrevPageState;
+    int m_liValidCharactersState;
+    int m_liUniqueCharactersState;
+    int m_liIsFullMatchState;
+    int m_liSelectionCriteriaState;
+    int m_liIsNavigableState;
+    int m_liIsExtendableByStreetState;
+    CNavAttributeState m_liIsExtendableByTownState;
+    int m_5120;
+    int m_liCountState;
+    int m_5128[2];
     CNavAttributeState m_liTransformResultState;
     char m_pad5140[44];
     int m_usedOvergivenRouteState;
     char m_pad5188[12];
-    CNavAttributeState m_countryAbbreviationState;
+    int m_countryAbbreviationState;
     char m_pad5204[4];
     int m_wpTimestampState;
     int m_resultCodeState;
@@ -307,7 +365,18 @@ private:
     CHBString m_countryAbbreviation;
     char m_pad5296[144];
     CNavLocation m_liTransformResult;
-    char m_pad5472[392];
+    int m_liIsNavigable;
+    int m_liIsExtendableByStreet;
+    int m_liIsExtendableByTown;
+    CHBList<int> m_liSelectionCriteria;
+    CHBString m_liValidCharacters;
+    CHBString m_liUniqueCharacters;
+    int m_liIsFullMatch;
+    CNavValueListPage m_liData;
+    int m_liHasNextPage;
+    int m_liHasPrevPage;
+    unsigned m_liCount;
+    int m_5604[65];
     int m_usedOvergivenRoute;
     char m_pad5868[808];
     CHBString m_speakableContent;

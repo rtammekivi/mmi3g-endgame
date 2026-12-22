@@ -35,6 +35,12 @@
         break; \
     }
 
+#define NAV_UPDATE(member, value, notify) \
+    if (!((member) == (value))) { \
+        (member) = (value); \
+        m_app->notify(value); \
+    }
+
 #define NAV_CHECK_STATE(state, text) \
     if ((state) != NAV_STATE_VALID) \
         trace.warning(text);
@@ -53,6 +59,8 @@ const char *navLanguageName(int language) __asm__("FUN_08339a64");
 const char *navMetricSystemName(int metricSystem) __asm__("FUN_083398b4");
 
 class IPNavPersistenceCtrl;
+class CNavHouseNumberRange;
+class CMostPayload;
 
 void logStartup(const CHBString &text) __asm__("FUN_081358f4");
 
@@ -216,7 +224,7 @@ public:
     virtual void onLanguageChanged(const int &language);
     virtual void onLanguageLoadStatus(const int &status);
     virtual void e46();
-    virtual void e47();
+    virtual void onStateSaved(CMostPayload &state);
     virtual void e48();
     virtual void e49();
     virtual void e50();
@@ -229,29 +237,29 @@ public:
     virtual void e57();
     virtual void e58();
     virtual void e59();
-    virtual void e60();
-    virtual void e61();
-    virtual void e62();
-    virtual void e63();
-    virtual void e64();
-    virtual void e65();
-    virtual void e66();
-    virtual void e67();
-    virtual void e68();
-    virtual void e69();
-    virtual void e70();
-    virtual void e71();
-    virtual void e72();
-    virtual void e73();
-    virtual void e74();
-    virtual void e75();
-    virtual void e76();
-    virtual void e77();
-    virtual void e78();
-    virtual void e79();
-    virtual void e80();
-    virtual void e81();
-    virtual void e82();
+    virtual void onInputResult(const int &operation, const int &result);
+    virtual void onSelectionCriteriaChanged(const CHBList<int> &criteria);
+    virtual void onInputBusyChanged(int isBusy);
+    virtual void onCurrentLDChanged(const CNavLocation &location);
+    virtual void onStreetInCountryChanged(int isAvailable);
+    virtual void onStreetInCityChanged(int isAvailable);
+    virtual void onNavigableChanged(int isNavigable);
+    virtual void onExtendableByStreetChanged(int isExtendable);
+    virtual void onExtendableByTownChanged(int isExtendable);
+    virtual void onDetailAvailableChanged(int isAvailable);
+    virtual void onSpellerActiveChanged(int isActive);
+    virtual void onInputChanged(const CHBString &input);
+    virtual void onSpellerCriterionChanged(const int &criterion);
+    virtual void onFullMatchChanged(int isFullMatch);
+    virtual void onHouseNumberRangeChanged(const CNavHouseNumberRange &range);
+    virtual void onFirstCriterionChanged(const int &criterion);
+    virtual void onSecondCriterionChanged(const int &criterion);
+    virtual void onMultiCriteriaChanged(int isMultiCriteria);
+    virtual void onAmbiguousChanged(int isAmbiguous);
+    virtual void onUndoAvailableChanged(int isAvailable);
+    virtual void onValueListChanged(const CNavValueList &values);
+    virtual void onValidCharactersChanged(const CHBString &characters);
+    virtual void onValueCountChanged(unsigned count);
     virtual void e83();
     virtual void e84();
     virtual void onGuidanceState(int state);

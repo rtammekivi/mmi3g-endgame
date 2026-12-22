@@ -39,6 +39,8 @@ public:
     ~CNavLocationEntry();
     int getCriterion() const __asm__("FUN_0811e4a8");
     CHBString getValue() const __asm__("FUN_0811e4c8");
+    int getSubtype() const __asm__("FUN_0811e4b8");
+    void setName(const CHBString &name) __asm__("FUN_0813ecc4");
 
 private:
     int m_data[5];
@@ -62,6 +64,7 @@ public:
     CNavLocation &operator=(const CNavLocation &other) __asm__("FUN_0834498c");
     bool operator==(const CNavLocation &other) const __asm__("FUN_0834483c");
     CHBString toString() const __asm__("FUN_083431e0");
+    void clear() __asm__("FUN_08343ec4");
     int size() const __asm__("FUN_083417e8");
     int isEmpty() const __asm__("FUN_0811e510");
     const CNavLocationEntry &at(int index) const __asm__("FUN_08343598");
@@ -82,6 +85,8 @@ public:
     bool getCrossing(CHBString &crossing) const __asm__("FUN_08343b28");
     bool getPostalCode(CHBString &postalCode) const __asm__("FUN_08343abc");
     bool getCountryAbbreviation(CHBString &country) const __asm__("FUN_08343838");
+    bool getCountrySetAbbreviation(CHBString &countrySet) const __asm__("FUN_083437a0");
+    int extract(int criterion, CNavLocation &location) __asm__("FUN_08344110");
     CNavLocation withoutPercent() const __asm__("FUN_08343bb8");
     bool getTown(CHBString &town) const __asm__("FUN_08343b40");
     bool getCountry(CHBString &country) const __asm__("FUN_08343b70");

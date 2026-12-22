@@ -3711,3 +3711,14 @@ calls of any other. Parked:
   zero in its own register and reuses `this + 16` of the loop for the removal behind it; ours tests `i` and computes the
   address again. Ruled out: `for` and `while` loops with `bool` and `int` found flags in both orders, an index variable, removal
   inside the loop with `return` or `break`, a list reference.
+- Parked: `08149938` (`CGNavAppLISM::processEvent`, 4630 bytes): written out completely, about 30 lines differ in two places.
+  The state of `IsExtendableByTown` is loaded with the offset in r0 and the proxy in r2, ours the other way round; and the
+  search for the first `.` of the house number range starts with a test of the length against zero, ours compares it with the
+  index. Ruled out: `for`, `while` and `do` loops, inline search functions, a length variable, the getter returning a value or
+  taking the address first, `int` and class types for the state.
+- Parked: `08147a8c` (`CGNavAppLISM::onMultiCriteriaData`, 1520 bytes): the original spills `this + 188` and keeps the address
+  of the second unique characters in r13, its frame is 4 bytes larger. The statements agree. Ruled out: an inline function for
+  the loop condition, `const` locals, the ways to combine the two full match flags.
+- Parked: `08148ae4` (`CGNavAppLISM::requestValues`, 430 bytes): the original copies r15 to a register before it stores the last
+  stack argument (`count ? count : 20`) and spills `count`; ours stores through r15. Ruled out: an inline function or a
+  reference for the count, `const int`, the criterion assigned per branch.
