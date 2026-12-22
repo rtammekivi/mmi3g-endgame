@@ -3692,3 +3692,8 @@ split src/MMI3GApplication/profilemanager/CProfileManagerPresCtrl_entries.cc
 split src/MMI3GApplication/profilemanager/CProfileManagerCommandHandler.cc
 split src/MMI3GApplication/profilemanager/CProfileManagerInsertPhoneData_ctor.cc
 split src/MMI3GApplication/profilemanager/CProfileManagerCommandHandler_answers.cc
+split src/MMI3GApplication/profilemanager/CProfileManagerPresCtrl_views.cc
+split src/MMI3GApplication/profilemanager/CProfileManagerPresCtrl_storage.cc
+split src/MMI3GApplication/profilemanager/CProfileManagerPresCtrl_locale.cc
+split src/MMI3GApplication/profilemanager/CProfileManagerPresCtrl_hashcode.cc
+split src/MMI3GApplication/profilemanager/CProfileManagerPresCtrl_columns.cc

@@ -18,6 +18,9 @@ public:
     const int &operator[](int index) const __asm__("FUN_080d3950");
     void removeAt(int index, int keep) __asm__("FUN_080dda68");
     int clear() __asm__("FUN_080d6bd4");
+    void append(const int &value) __asm__("FUN_0806bec8");
+    void resize(int count, const int &fill = 0) __asm__("FUN_0814b1e0");
+    int indexOf(const unsigned &value) const __asm__("FUN_08073e94");
 
 private:
     int m_count;
@@ -28,9 +31,10 @@ class CProfileManagerCommandHandler {
 public:
     CProfileManagerCommandHandler(CProfileManagerPresCtrl *presCtrl);
     virtual void cmdCreateLOCstorage();
-    virtual void cmdCreateMEstorage();
-    virtual void cmdCreateSIMstorage();
-    virtual void cmdCreateProfile();
+    virtual void cmdCreateMEstorage(const CHBString &ident);
+    virtual void cmdCreateSIMstorage(const CHBString &ident);
+    virtual void cmdCreateProfile(unsigned profileId, const CHBString &name, unsigned locStorageId,
+                                  unsigned meStorageId, unsigned simStorageId, unsigned newStorageId);
     virtual void cmdUpdateProfile(unsigned meStorageId, unsigned oldMeStorageId, unsigned simStorageId,
                                   unsigned oldSimStorageId);
     virtual void cmdDeleteProfile(const CProfileIntList *profiles, int homeProfile);

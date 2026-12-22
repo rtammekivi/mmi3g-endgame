@@ -5,6 +5,7 @@
 
 #pragma interface
 
+class CHBStringList;
 class CHBVariant;
 
 class CHBVariantList {
@@ -79,14 +80,10 @@ public:
     int m_code;
 };
 
-class CHBSqlColumns {
-public:
-    virtual int count() const;
-};
-
 class CHBSqlColumn {
 public:
     CHBSqlColumn();
+    const CHBString &name() const { return m_name; }
 
 private:
     CHBString m_name;
@@ -108,10 +105,16 @@ class CHBSqlRowIndex {
 public:
     CHBSqlRowIndex(int index) : m_index(index) {}
     CHBSqlRowIndex(const CHBSqlRowIndex &other) : m_index(other.m_index) {}
-    int operator!=(const CHBSqlRowIndex &other) const { return other.m_index != m_index; }
+    int operator!=(const CHBSqlRowIndex &other) const { return (m_index ^ other.m_index) != 0; }
 
 private:
     int m_index;
+};
+
+class CHBSqlColumns {
+public:
+    virtual int count() const;
+    virtual CHBSqlRowIndex column(unsigned index, CHBSqlColumn *column) const;
 };
 
 class CHBDmsSqlView {
@@ -181,7 +184,7 @@ public:
     virtual void c0();
     virtual void c1();
     virtual CHBDmsSqlView *createView(CHBDmsSqlClientListener *listener, const CHBString &query, int kind, int first,
-                                      int count, int notify, const CHBVariant *arguments, int limit);
+                                      const CHBStringList *tables, int notify, const CHBVariant *arguments, int limit);
     virtual int execute(CHBDmsSqlClientListener *listener, const CHBString &command, int a, int b, int c);
     virtual void c4();
     virtual void c5();

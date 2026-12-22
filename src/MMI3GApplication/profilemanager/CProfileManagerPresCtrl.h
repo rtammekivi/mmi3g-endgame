@@ -7,7 +7,6 @@
 
 class CHBTimer;
 struct CHBTimerEvent;
-class CPersistenceBuffer;
 class CProfileManagerPresCtrl;
 
 class CProfileManagerJob {
@@ -15,26 +14,88 @@ public:
     virtual void run();
 };
 
-class CProfileInfo {
+class CHBStringList {
 public:
-    int m_number;
-    CHBString m_name;
-};
-
-class CProfileInfoList {
-public:
-    CProfileInfo &operator[](int index) __asm__("FUN_08895a28");
+    CHBStringList(int capacity) __asm__("FUN_0806c468");
+    ~CHBStringList() __asm__("FUN_0804d4b0");
+    void append(const CHBString &text) __asm__("FUN_08064d54");
 
 private:
     int m_0[4];
 };
 
+class CProfileInfo {
+public:
+    CProfileInfo() __asm__("FUN_08894b38");
+    ~CProfileInfo() __asm__("FUN_08894b5c");
+
+    int m_number;
+    CHBString m_name;
+    CHBString m_pin;
+    CProfileIntList m_foreignProfiles;
+};
+
+class CProfileInfoList {
+public:
+    CProfileInfoList(int capacity);
+    ~CProfileInfoList();
+    CProfileInfo &operator[](int index) __asm__("FUN_08895a28");
+    void append(const CProfileInfo &info) __asm__("FUN_08896b28");
+    void clear() __asm__("FUN_08896240");
+    int count() const { return m_count; }
+
+private:
+    int m_count;
+    int m_4[2];
+    CProfileInfo m_default;
+};
+
+struct CProfileSize {
+    unsigned m_number;
+    unsigned m_count;
+};
+
 class CProfileSizeList {
-    int m_0[4];
+public:
+    CProfileSizeList();
+    ~CProfileSizeList();
+    void append(const CProfileSize &size) __asm__("FUN_08897034");
+
+private:
+    int m_0[3];
+    CProfileSize m_default;
+};
+
+class CProfileIdent {
+public:
+    CProfileIdent();
+    ~CProfileIdent();
+    void clear() __asm__("FUN_0907865c");
+
+    unsigned m_number;
+    CHBString m_address;
+    CHBString m_imsi;
 };
 
 class CProfileIdentList {
-    int m_0[4];
+public:
+    CProfileIdentList();
+    ~CProfileIdentList();
+    void append(const CProfileIdent &ident) __asm__("FUN_08897420");
+    void clear() __asm__("FUN_0883e5e4");
+
+private:
+    int m_0[3];
+    CProfileIdent m_default;
+};
+
+class CPersistenceBuffer {
+public:
+    int count() const { return m_count; }
+    const char &operator[](int index) const __asm__("FUN_0832be04");
+
+private:
+    int m_count;
 };
 
 class CProfileManagerJobQueue {
@@ -114,6 +175,8 @@ public:
     virtual void d4();
     virtual void d5();
     virtual void startupResult(const int &result);
+    virtual void d7();
+    virtual void setRegion(const int &region);
     void deleteDatabaseResult(const int &result) __asm__("FUN_091cf1c8");
     void dataLoaded() __asm__("FUN_091cf4a4");
     void setNewTopDestEntryAvailable(int available) __asm__("FUN_091cf774");
@@ -121,10 +184,12 @@ public:
     void profileSwitched(const unsigned &previousProfile, const unsigned &activeProfile, const int &external)
         __asm__("FUN_091cf3f8");
     void setActiveStorage(int storageId) __asm__("FUN_091cf82c");
+    int keyboard() const { return m_keyboard; }
     const int &listening() const { return m_listening; }
 
 private:
-    int m_4d[31];
+    int m_4d[30];
+    int m_keyboard;
     int m_listening;
     int m_132[6];
 };
@@ -141,9 +206,12 @@ private:
 class CProfMgrStateStub {
 public:
     virtual void s0();
+    int downloadState() const { return m_downloadState; }
 
 private:
-    int m_4t[28];
+    int m_4t[26];
+    int m_downloadState;
+    int m_112;
 };
 
 class CServiceState {
@@ -181,6 +249,7 @@ class CDatabaseStartupClient {
 public:
     virtual void c0();
     void start(const int &mode, const CHBString &path) __asm__("FUN_08890814");
+    int setLocale(const CHBString &language, const CHBString &country) __asm__("FUN_08890848");
     int startWatching() __asm__("FUN_0889088c");
     int restart() __asm__("FUN_088908c8");
 
@@ -216,7 +285,9 @@ inline unsigned minimum(unsigned a, unsigned b)
 unsigned toProfileNumber(unsigned profileId) __asm__("FUN_08890904");
 unsigned toProfileId(unsigned profileNumber) __asm__("FUN_0888f170");
 void assertionFailed(int line, const char *file) __asm__("FUN_08084cfc");
-unsigned columnNumber(CHBDmsSqlView *view, const CHBString &column) __asm__("FUN_08891800");
+unsigned columnNumber(CHBDmsSqlView *view, const CHBString &name) __asm__("FUN_08891800");
+const CHBString &columnText(CHBDmsSqlView *view, const CHBString &name) __asm__("FUN_08894174");
+void splitLocale(const CHBString &locale, CHBString &language, CHBString &country) __asm__("FUN_0889468c");
 
 class CProfileManagerPresCtrl : public CProfileManagerObject,
                                 public CProfMgrServiceStub,
@@ -274,7 +345,7 @@ public:
     void requestProfileSize() __asm__("FUN_0889292c");
     void finalizeProfileSizeResult(const int &result, const CProfileSizeList &sizes) __asm__("FUN_088929b8");
     void requestProfileIdent() __asm__("FUN_08892b00");
-    void finalizeProfileIdentResult(const int &result) __asm__("FUN_08892b6c");
+    void finalizeProfileIdentResult(const int &result, const CProfileIdentList &idents) __asm__("FUN_08892b6c");
     void requestSetMaximumEntries(const unsigned &localEntries, const unsigned &phoneEntries,
                                   const unsigned &topDestEntries) __asm__("FUN_08892c00");
     void finalizeSetMaximumEntries() __asm__("FUN_08892ca0");
@@ -322,10 +393,10 @@ public:
                                   const unsigned &totalPhoneEntries) __asm__("FUN_088943ec");
     void entryMeterViewChanged() __asm__("FUN_08894470");
     void orderRebuilt() __asm__("FUN_0889465c");
-    void startWithLocale(const CHBString &databasePath, Callback next) __asm__("FUN_08894730");
-    void setLocale(const CHBString &path) __asm__("FUN_088948b4");
+    void startWithLocale(const CHBString &locale, Callback next) __asm__("FUN_08894730");
+    void setLocale(const CHBString &locale) __asm__("FUN_088948b4");
     void returnStorageIDsToPhone() __asm__("FUN_08891b44");
-    void responseReadBuffer(int space, unsigned key, int result, const CPersistenceBuffer &buffer)
+    void responseReadBuffer(int result, long long key, const CPersistenceBuffer &buffer)
         __asm__("FUN_08895d78");
     void updateEntryCount(Callback next) __asm__("FUN_0889627c");
     void afterDeleteProfilesView() __asm__("FUN_08896394");
@@ -380,9 +451,7 @@ private:
     CHBDmsSqlView *m_topDestCountView;
     CHBDmsSqlView *m_entryMeterView;
     CProfileInfoList m_profileInfos;
-    int m_980[6];
     CProfileIdentList m_idents;
-    int m_1020[2];
     int m_pinIndex;
     unsigned m_profileId;
     unsigned m_previousProfileId;
@@ -400,7 +469,7 @@ private:
     CHBString m_name;
     CHBString m_1088[3];
     CProfileManagerCommandHandler *m_handler;
-    int m_1104;
+    int m_openProfileDeleted;
     CProfileIntList m_profilesToDelete;
     int m_attachRequest;
     int m_closeRequest;
@@ -413,12 +482,13 @@ private:
     int m_newDataLoaded;
     CHBString m_meHashcode;
     CHBString m_simHashcode;
-    CHBString m_1180[2];
+    CHBString m_oldMeHashcode;
+    CHBString m_oldSimHashcode;
     HashcodeCallback m_afterHashcode;
     Callback m_afterSetLocale;
     Callback m_afterDevicePidsDeleted;
     Callback m_afterSetName;
-    CHBString m_1220;
+    CHBString m_locale;
     CProfileManagerJobQueue m_jobs;
     int m_startAttempts;
     int m_newDevicePending;

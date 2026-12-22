@@ -171,7 +171,7 @@ void CProfileManagerPresCtrl::requestProfileIdent()
     m_profileIdentView = m_dms->createView(this, s_0968abc4, 0, -1, 0, 0, 0, -1);
 }
 
-void CProfileManagerPresCtrl::finalizeProfileIdentResult(const int &result)
+void CProfileManagerPresCtrl::finalizeProfileIdentResult(const int &result, const CProfileIdentList &idents)
 {
     CHBTrace trace(&traceFinalizeProfileIdentResult);
     trace.info(s_0968abd4, result == 0 ? s_0968a6c0 : s_0968a6c4);
