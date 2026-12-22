@@ -163,3 +163,58 @@ bool CTmcSource::operator==(const CTmcSource &other) const
 {
     return m_id == other.m_id && m_name == other.m_name && m_services == other.m_services;
 }
+
+extern const char s_messageFilterFormat[] __asm__("s_093e7034");
+
+class CTmcMessageFilter {
+public:
+    CHBString toString() const __asm__("FUN_080f64fc");
+
+private:
+    unsigned m_selectionMask;
+    unsigned m_sourceMask;
+    unsigned char m_isUnicode;
+    int : 0;
+    unsigned char m_sourceCountry;
+    unsigned char m_sourceTable;
+    unsigned char m_sourceProvider;
+    unsigned char m_decoderCountry;
+    unsigned char m_decoderTable;
+    unsigned char m_decoderProvider;
+    CHBString m_parameter;
+};
+
+CHBString CTmcMessageFilter::toString() const
+{
+    CHBString text;
+    text.format(s_messageFilterFormat, m_selectionMask, m_sourceMask, m_isUnicode, m_sourceCountry, m_sourceTable, m_sourceProvider,
+        m_decoderCountry, m_decoderTable, m_decoderProvider, m_parameter.c_str());
+    return text;
+}
+
+extern const char s_sourceFilterFormat[] __asm__("s_093e70c4");
+
+class CTmcSourceFilter {
+public:
+    CHBString toString() const __asm__("FUN_080f6804");
+
+private:
+    unsigned m_selectionMask;
+    unsigned m_sourceMask;
+    unsigned char m_isUnicode;
+    unsigned char m_sourceCountry;
+    unsigned char m_sourceTable;
+    unsigned char m_sourceProvider;
+    unsigned char m_decoderCountry;
+    unsigned char m_decoderTable;
+    unsigned char m_decoderProvider;
+    CHBString m_parameter;
+};
+
+CHBString CTmcSourceFilter::toString() const
+{
+    CHBString text;
+    text.format(s_sourceFilterFormat, m_selectionMask, m_sourceMask, m_isUnicode, m_sourceCountry, m_sourceTable, m_sourceProvider,
+        m_decoderCountry, m_decoderTable, m_decoderProvider, m_parameter.c_str());
+    return text;
+}

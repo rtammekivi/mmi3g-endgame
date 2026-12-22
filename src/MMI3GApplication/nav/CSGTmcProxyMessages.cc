@@ -226,3 +226,75 @@ void CSGTmcDataProxy::handleMessage(const CSGTmcDataResponse &message)
     }
     dispatch(attribute, id, type, message.m_sequence);
 }
+
+extern const CHBRequestAttributeMap mapWindowAttributes __asm__("d_09a6c740");
+
+class CSGMapWindow {
+public:
+    CSGMapWindow &operator=(const CSGMapWindow &other) __asm__("FUN_080d1930");
+
+private:
+    int m_0[8];
+};
+
+struct CSGMapWindowResponse : public CHBProxyMessage {
+    int m_windowId;
+    CSGMapWindow m_window;
+};
+
+class CSGMapWindowProxy : public CHBProxyBase {
+public:
+    void handleMessage(const CSGMapWindowResponse &message) __asm__("FUN_080d1de8");
+
+private:
+    int m_44[16];
+    int m_windowId;
+    CSGMapWindow m_window;
+};
+
+void CSGMapWindowProxy::handleMessage(const CSGMapWindowResponse &message)
+{
+    unsigned id = message.m_id;
+    unsigned type = message.m_type;
+    unsigned attribute = id;
+    int isValid = 0;
+    switch (type) {
+    case CHBStubMessage::Response:
+        isValid = 1;
+    case CHBStubMessage::RequestError:
+        setAttributeState(id, isValid ? 2 : 1);
+        if (isValid) {
+            switch (id) {
+            case REQUEST_FLAG:
+                m_windowId = message.m_windowId;
+                break;
+            case REQUEST_FLAG | 1:
+                m_windowId = message.m_windowId;
+                m_window = message.m_window;
+                break;
+            case REQUEST_FLAG | 2:
+                m_windowId = message.m_windowId;
+                break;
+            case REQUEST_FLAG | 3: {
+                int result = message.m_windowId;
+                break;
+            }
+            case REQUEST_FLAG | 4: {
+                int result = message.m_windowId;
+                break;
+            }
+            }
+        }
+        break;
+    case REQUEST_REJECTED:
+    case REQUEST_CANCELLED: {
+        unsigned requested = mapWindowAttributes.attributeOf(id);
+        if (requested < ATTRIBUTE_FLAG) {
+            setAttributeState(requested, 1);
+            attribute = requested;
+        }
+        break;
+    }
+    }
+    dispatch(attribute, id, type, message.m_sequence);
+}
