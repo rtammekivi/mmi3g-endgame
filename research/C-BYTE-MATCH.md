@@ -8529,3 +8529,5 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **Increment before a destructor**: `while (i < n) { T x(...); ...; i++; }` runs the increment before the destructor of `x`, a `for` after it.
 - **Point and size are two classes**: two members of the same class whose inline constructor or accessors run back to back can swap stores or hoist
   loads. A `Size` class next to `Point`, with the same two ints, matched both `CGMapRect` constructors after every initialiser order had failed.
+- **`-fstrict-aliasing` shows in the schedule**: a `float` loaded ahead of pending `int` stores through another pointer needs it; with
+  `-fno-strict-aliasing` the load stays behind them (`CGMapScaledArea`).

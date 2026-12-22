@@ -4189,10 +4189,12 @@ Parked functions, with the best attempt and what was ruled out:
 - `08d33d6c` (`CGMapView::startPendingJob`): the firmware keeps the ready flag in `r8` and moves it to `r6` for the trace. Passing
   `m_window.m_isReady` and the call straight to the trace keeps it in `r8`, but loads it before the call instead of after. Ruled out: locals in
   both orders, inline helpers by value and by reference, a reused variable.
-- `08d37244` (`CGMapAxisParallelRect::normalize`): the firmware copies `this` to a second register for the origin. Ruled out: shift by
-  point or by ints, reference locals, an inline shift member.
-- `08d3c54c` (`CGMapAxisParallelRect::intersects`): the firmware ends in `mov #1,r8; ...; xor #1,r0; neg r0,r0; and r0,r8`; ours has the same
-  with one more `mov` (`bool` flag, result preset to 1). Ruled out: `int` flag, early returns, inline helpers.
+- `08d37244` (`CGMapAxisParallelRect::normalize`): five lines left. Setters for the size, the shift in two `int` locals and `m_origin -= shift` give
+  everything but a second copy of `this` (`mov r4,r0`) that the firmware uses for the origin. Ruled out: `abs()` and `move()` members, separate
+  point and size classes, reference locals, the shift by value.
+- `08d3c54c` (`CGMapAxisParallelRect::intersects`): one pair is swapped, the firmware loads the height before `mov r15,r14`, ours after. What gives the
+  rest: a point class with copy constructor and empty destructor, `operator+` taking the size by value, `int isInside = 1;` first and
+  `if ((a || b || c || d) != 0) isInside = 0;`. Ruled out: forms of `end()` and `operator+`, accessors, the flag sweep.
 - `08d3c3a0` (`CGMapRotatedRect::contains`): the firmware ands `i <= 3` with the inside flag and keeps both index copies; ours branches
   or strength-reduces the corner pointer. `int isOutside = side > 0; isInside = isOutside == 0;` gives its `cmp/pl; movt; xor`.
 - `08d3e4c0` (`CGMapViewImpl::requestShowRegion`): the firmware keeps a second, always taken branch on `isAnimated`
@@ -4201,8 +4203,6 @@ Parked functions, with the best attempt and what was ruled out:
 - `08d33728` (`CSortedMap<int, int>::lowerBound`): the `rest` shape of `most/CHBLogDevSearch.cc` with the inlined three-way compare gives
   all but one branch: the firmware leaves the second `bf` without a delay slot, ours fills it with the `cmp/pl` of the loop test. Ruled
   out: other compare bodies, loop forms and flag sets.
-- `08d22690` (copy constructor of two points and a scale): the firmware loads the scale before it stores the second point, ours after.
-  Ruled out: body assignments, point and scale classes with their own copy constructors, an array of points.
 - `08d3fac8` (`CGMapViewImpl::navInfoChanged`): the firmware loads the source state into `r1` and copies it to `r0` for the compare, and
   keeps the item id in `r1` over the test of the name mode; ours loads into `r0` and reads the id twice. Ruled out: a `switch`, a
   state reference, an id local, an item reference, ternaries both ways.
