@@ -7979,3 +7979,4 @@ split src/MMI3GApplication/mapviewer/CGManeuverTile_angleBetween.cc
 split src/MMI3GApplication/mapviewer/CGManeuverTile_lanes.cc
 split src/MMI3GApplication/mapviewer/CGManeuverTile_classify.cc
 split src/MMI3GApplication/mapviewer/CGMapJVIntersections.cc
+split src/MMI3GApplication/mapviewer/CGMapRGSStyleDB_sign.cc
