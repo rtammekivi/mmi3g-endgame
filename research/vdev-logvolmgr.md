@@ -74,3 +74,8 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   `&res_recalc_blocked` in `r14`, ours keeps `line` there. Needed: `char line[0x201] = { 0 }` in the block, `flags = NULL`, `if
   (RES_BADOBJ(flags)) flags = NULL;`. Ruled out: loop forms, inline helpers, `memset`, condition orders.
 - `res_storagedev_if_ctl` (0805c780): 3264 bytes, drafted to about 0.91 similarity, registers and block order differ.
+- `loader_filedef_read` (08045400): 566 halfwords at the exact size; stack slots, block order and the calls match, the scratch
+  registers and the loop after `res_config_expand_newlines` differ. The firmware keeps a dead loop there that counts up to
+  `len` and tests its entry against a second zero register. Needed: `fopen` in both arms of the global flag test,
+  `struct stat` inside the `fd != -1` block, the `case 12` arrays declared without braces, no NULL test in the item
+  lookup. Ruled out for the loop: empty body, sum, xor and count accumulators, an inline counting helper, a test of the sum.

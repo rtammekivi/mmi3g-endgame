@@ -90,15 +90,28 @@ typedef struct res_filedb {
 } res_filedb_t;
 
 typedef struct res_filedef_config {
-    char name[0x2fd];
-    char target[0x303];
+    char name[0xff];
+    char type[0xff];
+    char description[0xff];
+    char target[0xff];
+    char reserved[0xff];
+    char check[0x105];
     unsigned long long size;
-    char reserved[0x10c];
+    char version[0x100];
+    char digest_type;
+    long digest_blocks;
+    int ndigests;
     char *digests[RES_DIGEST_MAX];
     char reserved1[0x34];
-    char authentication[0x34];
+    char authentication[0x21];
+    unsigned char md5[0x13];
     unsigned int auth_size;
-    char reserved2[0x18];
+    int lines;
+    int in_file;
+    int error;
+    int crc_expected;
+    int crc;
+    char has_crc;
 } res_filedef_config_t;
 
 typedef struct res_filedef {
