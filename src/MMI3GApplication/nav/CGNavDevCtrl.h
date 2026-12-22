@@ -56,6 +56,7 @@ public:
     virtual ~CGNavDevStub();
     void selectRequest(int requestHandle) __asm__("FUN_0806f7f0");
     int detachRequest() __asm__("FUN_0806fb00");
+    const CNavPosition &position() const { return m_position; }
     void responseETC_CountryAbbreviationResult(const int &result, const CHBString &abbreviation) __asm__("FUN_08100428");
     void responseETC_CountrySetAbbreviationResult(const int &result, const CHBString &abbreviation) __asm__("FUN_08100374");
     void responseGDT_VisibilityResult(const int &result, const CGNavDevSegmentId &segmentId) __asm__("FUN_081000c4");
@@ -95,7 +96,8 @@ public:
 private:
     int m_4[962];
     CGNavDevSegments m_ways;
-    int m_f08[214];
+    CNavPosition m_position;
+    int m_f1c[209];
 };
 
 class CGNavDevConfiguration;
@@ -104,6 +106,10 @@ class CGNavDevNotifications {
 public:
     int enable(unsigned short functionId) __asm__("FUN_08da070c");
     int disable(unsigned short functionId) __asm__("FUN_08da0798");
+    void releaseListFile(const CHBString &fileName) __asm__("FUN_08da098c");
+    void translateList(const CGNavDevTextList &texts, const CHBString &from, const CHBString &to, const CHBString &options) __asm__("FUN_08da0a9c");
+    void getListInfo(const CNavTripStart &location, const CHBString &infoId, const CHBString &options) __asm__("FUN_08da0c2c");
+    void prepareListFile(const CNavTripStart &location, const CHBString &path) __asm__("FUN_08da0cdc");
 
 private:
     int m_0[1];

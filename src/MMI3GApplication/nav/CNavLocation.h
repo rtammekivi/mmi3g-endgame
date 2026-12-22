@@ -9,7 +9,9 @@ void *hbMemset(void *data, int value, unsigned size) __asm__("FUN_0804b7cc");
 class CNavGeoPos {
 public:
     CNavGeoPos();
+    CNavGeoPos(const int &longitude, const int &latitude);
     ~CNavGeoPos();
+    bool operator==(const CNavGeoPos &other) const __asm__("FUN_08340448");
     int getLongitude() const __asm__("FUN_080c0766");
     int getLatitude() const __asm__("FUN_080c0776");
     void setLongitude(const int &longitude) __asm__("FUN_08560078");
@@ -30,6 +32,10 @@ public:
     CNavPosition &operator=(const CNavPosition &other) __asm__("FUN_0833c9e0");
     const CNavGeoPos &getCoordinates() const __asm__("FUN_080f905e");
     void getVehiclePosition(CNavVehiclePosition &position) const __asm__("FUN_085ccdbc");
+    void setHeading(int heading) __asm__("FUN_085cccc0");
+    void setSpeed(int speed) __asm__("FUN_085cccd0");
+    void setRadius(int radius) __asm__("FUN_085ccce0");
+    void setCoordinates(const CNavGeoPos &coordinates) __asm__("FUN_085cccac");
 
 private:
     CNavGeoPos m_coordinates;
@@ -98,6 +104,7 @@ public:
     bool getTown(CHBString &town) const __asm__("FUN_08343b40");
     bool getCountry(CHBString &country) const __asm__("FUN_08343b70");
     void setTown(const CHBString &town) __asm__("FUN_0834430c");
+    void setStreet(const CHBString &street) __asm__("FUN_083442f4");
     void setCountry(const CHBString &country) __asm__("FUN_08344324");
     void addValue(const CHBString &value) __asm__("FUN_0834428c");
     void addCriterion(const CHBString &criterion) __asm__("FUN_083442a8");

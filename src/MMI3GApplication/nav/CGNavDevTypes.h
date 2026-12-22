@@ -145,6 +145,8 @@ public:
     CGNavDevTextList(int capacity);
     ~CGNavDevTextList();
     const int &count() const { return m_count; }
+    int size() const { return m_count; }
+    void append(const CHBString &text) __asm__("FUN_08064d54");
     CHBString &at(int index) __asm__("FUN_080643b4");
     const CHBString &at(int index) const __asm__("FUN_0806c590");
 

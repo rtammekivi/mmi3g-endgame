@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "CGNavDevCommand.h"
 #include "CGNavDevStateMachines.h"
 
 class CGNavDevCommandListener {
@@ -12,23 +13,28 @@ public:
     virtual void onDetailGetDone() = 0;
 };
 
-class CGNavDevCommand {
-public:
-    virtual ~CGNavDevCommand();
-
-private:
-    int m_4[10];
-};
-
 class CGNavDevDetailGet : public CGNavDevCommand {
 public:
     explicit CGNavDevDetailGet(CGNavDevCommandListener *listener);
-    void setLocation(const CNavLocation &location) __asm__("FUN_08d8e354");
-    CNavLocation location() const __asm__("FUN_08d8e6d0");
+    virtual void execute(CGNavDevMachine *machine) __asm__("FUN_08d8e39c");
+    virtual int processMessage(const CGNavDevMessage &message) __asm__("FUN_08d8e484");
+    virtual int processError(const CGNavDevMessage &message);
+    virtual int requestHandle() const;
+    virtual void setRequestHandle(int requestHandle);
+    virtual void abort();
+    virtual CHBString toString() const;
+    virtual ~CGNavDevDetailGet();
+    virtual void setLocation(const CNavLocation &location) __asm__("FUN_08d8e354");
+    virtual CNavLocation location() const __asm__("FUN_08d8e6d0");
+    virtual void notify();
 
 private:
+    CGNavDevMachine *m_machine;
+    CGNavDevCommandListener *m_listener;
     CNavLocation m_location;
-    int m_76[2];
+    CNavLocation m_result;
+    int m_requestHandle;
+    int m_80;
 };
 
 class CGNavDevRGSM : public CGNavDevMachine, public CGNavDevCommandListener {

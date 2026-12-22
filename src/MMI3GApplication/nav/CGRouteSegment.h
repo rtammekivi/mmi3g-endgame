@@ -65,6 +65,7 @@ public:
     bool operator==(const CHBMemoryStream &other) const __asm__("FUN_0807d8e4");
     CHBMemoryStream &operator=(const CHBMemoryStream &other) __asm__("FUN_0807d6b4");
     const int &size() const { return m_size; }
+    void rewind() { m_20 = 0; }
 
 private:
     int m_0[4];

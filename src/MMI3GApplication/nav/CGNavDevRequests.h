@@ -45,6 +45,8 @@ const CNavTripStart &navTripStart(CNavTripStart &start, const CNavLocation &loca
 CGNavDevSegmentId &navDevSegmentId(CGNavDevSegmentId &segmentId, const CGSegmentId &source) __asm__("FUN_08d8af98");
 const CGSegmentId &navSegmentId(CGSegmentId &segmentId, const CGNavDevSegmentId &source) __asm__("FUN_08d8afe4");
 
+const CNavLocation &navLocation(CNavLocation &location, const CNavTripStart &source) __asm__("FUN_08d8a1c8");
+
 class CGNavDevFunction {
 public:
     int send() __asm__("FUN_08c6d43a");
@@ -211,6 +213,7 @@ private:
 class CGNavDevTextValue {
 public:
     int setValueString(const CHBString &text) __asm__("FUN_08c57c08");
+    const CHBString &get() const __asm__("FUN_08c57118");
 
 private:
     int m_0[8];
@@ -356,6 +359,44 @@ private:
     CGNavDevIntValue m_flags;
 };
 
+class CGNavDevStreamValue {
+public:
+    const CHBMemoryStream &get() const __asm__("FUN_0809baa4");
+
+private:
+    int m_0[8];
+};
+
+class CGNavDevPositionAttributesStatus : public CGNavDevFunction {
+public:
+    const CGNavDevIntValue &country() const { return m_country; }
+    const CGNavDevIntValue &roadClass() const { return m_roadClass; }
+    const CGNavDevIntValue &roadType() const { return m_roadType; }
+    const CGNavDevIntValue &speedLimit() const { return m_speedLimit; }
+    const CGNavDevIntValue &speedUnit() const { return m_speedUnit; }
+    const CGNavDevIntValue &drivingSide() const { return m_drivingSide; }
+    const CGNavDevStreamValue &extensions() const { return m_extensions; }
+
+private:
+    int m_0[106];
+    CGNavDevIntValue m_country;
+    CGNavDevIntValue m_roadClass;
+    CGNavDevIntValue m_roadType;
+    CGNavDevIntValue m_speedLimit;
+    CGNavDevIntValue m_speedUnit;
+    CGNavDevIntValue m_drivingSide;
+    CGNavDevStreamValue m_extensions;
+};
+
+class CGNavDevListFile : public CGNavDevFunction {
+public:
+    const CGNavDevTextValue &fileName() const { return m_fileName; }
+
+private:
+    int m_0[125];
+    CGNavDevTextValue m_fileName;
+};
+
 class CGNavDevVoiceAdvice : public CGNavDevFunction {
 public:
     int setAdvice(unsigned char advice) __asm__("FUN_08d79fa8");
@@ -410,6 +451,8 @@ public:
     CGNavDevFunction *trailMetaInfo() __asm__("FUN_081a9354");
     CGNavDevFunction *trailVisibility() __asm__("FUN_081a936c");
     CGNavDevFunction *trailDelete() __asm__("FUN_081a9384");
+    CGNavDevListFile *listFile() __asm__("FUN_081a945c");
+    CGNavDevPositionAttributesStatus *positionAttributes() __asm__("FUN_081a951c");
     CGNavDevVoiceAdvice *voiceAdvice() __asm__("FUN_081a8fdc");
     CGNavDevVoiceRequest *voiceRequest() __asm__("FUN_081a8ff4");
     CGNavDevGuidanceMode *guidanceMode() __asm__("FUN_081a8e44");
@@ -477,6 +520,84 @@ private:
     int m_0[16];
 };
 
+class CGNavDevPositionAttributes {
+public:
+    CGNavDevPositionAttributes();
+    CHBString toString() const __asm__("FUN_0833c764");
+    void setCountry(int country) __asm__("FUN_08d91a94");
+    void setRoadClass(int roadClass) __asm__("FUN_08d91aa4");
+    void setRoadType(int roadType) __asm__("FUN_08d91ab4");
+    void setSpeedLimit(int speedLimit) __asm__("FUN_08d91ac4");
+    void setSpeedUnit(int speedUnit) __asm__("FUN_08d91ad4");
+    void setDrivingSide(int drivingSide) __asm__("FUN_08d91ae4");
+    void setExtension(unsigned char extension) __asm__("FUN_08d91af4");
+
+private:
+    int m_0[7];
+};
+
+class CGNavDevPositionReport {
+public:
+    CGNavDevPositionReport();
+    ~CGNavDevPositionReport();
+
+    int m_0;
+    unsigned short m_radius;
+    int m_8;
+    int m_longitude;
+    int m_latitude;
+    unsigned char m_heading;
+    short m_speed;
+};
+
+class CGNavDevPositionRequests {
+public:
+    virtual void slot0();
+    virtual void slot1();
+    virtual void slot2();
+    virtual void requestDescription();
+    virtual void slot4();
+    virtual void slot5();
+    virtual void slot6();
+    virtual int position(CGNavDevPositionReport &report) const;
+    virtual int description(CNavTripStart &location) const;
+
+private:
+    int m_4[46];
+};
+
+class CGNavDevListRequests {
+public:
+    virtual void slot0();
+    virtual void slot1();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
+    virtual void slot6();
+    virtual void slot7();
+    virtual void slot8();
+    virtual void slot9();
+    virtual void slot10();
+    virtual void slot11();
+    virtual void slot12();
+    virtual void slot13();
+    virtual void slot14();
+    virtual void slot15();
+    virtual void slot16();
+    virtual void slot17();
+    virtual void slot18();
+    virtual void slot19();
+    virtual int detail(unsigned short handle, CNavTripStart &location, int isComplete) const;
+    virtual void slot21();
+    virtual void slot22();
+    virtual int listInfo(CGNavDevTextList &texts) const;
+    virtual int translatedList(CGNavDevTextList &texts) const;
+
+private:
+    int m_4[46];
+};
+
 class CGNavDevSpeechRequests {
 public:
     virtual void slot0();
@@ -490,7 +611,7 @@ public:
     virtual int speakers(CGNavDevAvailableLanguage &language, CGNavDevAvailableSpeakers &speakers) const;
 
 private:
-    int m_4[139];
+    int m_4[45];
 };
 
 class CGNavDevDatabaseRequests {
@@ -608,6 +729,8 @@ class CGNavDevDevice {
 public:
     CGNavDevFunctions *functions() const { return m_functions; }
     CGNavDevSpeechRequests &speech() { return m_speech; }
+    CGNavDevListRequests &lists() { return m_lists; }
+    CGNavDevPositionRequests &position() { return m_position; }
     CGNavDevRequests &requests() { return m_requests; }
     CGNavDevDatabaseRequests &database() { return m_database; }
     CGNavDevTrackpointRequests &trackpoints() { return m_trackpoints; }
@@ -616,6 +739,8 @@ public:
 private:
     CGNavDevFunctions *m_functions;
     CGNavDevSpeechRequests m_speech;
+    CGNavDevListRequests m_lists;
+    CGNavDevPositionRequests m_position;
     CGNavDevRequests m_requests;
     CGNavDevDatabaseRequests m_database;
     CGNavDevTrackpointRequests m_trackpoints;
