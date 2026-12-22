@@ -7,22 +7,46 @@
 
 class CASWDLCheckedSocketStream;
 
+class CCOMServer;
+
 class CCOMConnection {
 public:
+    CCOMConnection();
+    CCOMConnection(CCOMServer *server, int socket);
     virtual ~CCOMConnection();
+    virtual int isOpen();
+    virtual void c3();
     void setBlocking(int blocking) __asm__("FUN_086bda54");
+    int open() __asm__("FUN_08c77644");
+    void close() __asm__("FUN_08c776fc");
 
     int m_socket;
+    CCOMServer *m_server;
+
+private:
+    static int s_count __asm__("d_09a583b8");
+};
+
+class CCOMConnectionList {
+public:
+    void append(void *const &connection) __asm__("FUN_0805f580");
+
+private:
+    int m_0[4];
 };
 
 class CCOMServer {
 public:
     CCOMServer();
     virtual ~CCOMServer();
-    bool listen() __asm__("FUN_08c7718c");
+    int listen() __asm__("FUN_08c7718c");
     CCOMConnection *accept(int timeout) __asm__("FUN_08c773f4");
+    void remove(CCOMConnection *connection) __asm__("FUN_08c77518");
 
-    int m_4[7];
+    unsigned short m_port;
+    CCOMConnectionList m_connections;
+    int m_blocking;
+    CCOMConnection *m_listener;
     CCOMConnection *m_connection;
 };
 

@@ -2,6 +2,7 @@
 #define CHBLOGDEVFUNCTIONFACTORY_H
 
 #pragma interface
+#include "CHBLogFuncArrayWindow.h"
 #include "CHBLogFuncCreateDataChannel.h"
 #include "CHBLogFuncDataChannelList.h"
 #include "CHBLogFuncDynArray.h"
@@ -23,18 +24,6 @@ class CHBLogFunc91 : public CHBLogFuncBase {
 public:
     CHBLogFunc91();
     char m_data[0x1fc - sizeof(CHBLogFuncBase)];
-};
-
-class CHBLogFunc92 : public CHBLogFuncBase {
-public:
-    CHBLogFunc92();
-    char m_data[0x244 - sizeof(CHBLogFuncBase)];
-};
-
-class CHBLogFunc93 : public CHBLogFuncBase {
-public:
-    CHBLogFunc93();
-    char m_data[0x244 - sizeof(CHBLogFuncBase)];
 };
 
 class CHBLogFunc94 : public CHBLogFuncBase {

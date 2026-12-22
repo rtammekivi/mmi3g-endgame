@@ -50,6 +50,7 @@ public:
 
     int supports(int flags) const __asm__("FUN_08099b04");
     int isReplyPending() const { return m_replyPending; }
+    int isErrorPending() const { return m_errorPending; }
     CHBFunctionBlock *block() const __asm__("FUN_0809940c");
     int isCompletelyRead(CHBMessageStream *stream) __asm__("FUN_08099c9c");
     void storeError(unsigned char code, const unsigned char &opType, CHBMessageStream *info)
@@ -60,9 +61,19 @@ public:
         if (streamData(info) && info->m_size)
             m_errorInfo.write(streamData(info), info->m_size);
     }
+    void storeError(unsigned char code, const unsigned char &opType)
+    {
+        m_errorCode = code;
+        m_errorInfo.clear();
+        m_errorInfo.writeByte(opType);
+    }
     void sendStoredError(int opType, int receiver) __asm__("FUN_08099bec");
     void sendError(unsigned char code, CHBMessageStream info, int receiver) __asm__("FUN_08099f38");
     void sendLengthError(int receiver) __asm__("FUN_0809a0ec");
+    void sendOpTypeError(unsigned char code, unsigned char opType, int receiver, CHBMessageStream *stream) __asm__("FUN_0809a154");
+    void sendParameterError(int error, int position, unsigned char opType, int receiver, CHBMessageStream *stream, unsigned start,
+        unsigned end) __asm__("FUN_0809a298");
+    void sendOpTypeError(unsigned char code, unsigned char opType, int receiver) __asm__("FUN_0809a464");
 
     int m_4[2];
     int m_repliesToSender;
@@ -74,25 +85,28 @@ public:
     CHBMessageStream m_pendingErrorInfo;
     int m_80;
     int m_errorPending;
-    int m_88;
+    CHBFunctionBlock *m_block;
     int m_replyPending;
     int m_receiver;
-    int m_100[8];
+    int m_100[2];
+    int m_retries;
+    int m_priority;
+    int m_116[4];
     int m_132;
     int m_136;
 };
 
 class CHBFunctionProperty : public CHBFunctionBase {
 public:
-    virtual void vf44();
+    virtual int sendAutoStatus(int receiver, int single);
     virtual int canCreateSTATUSMessage();
     virtual void vf4c();
     virtual void writeParams(CHBMessageStream *stream, CHBParameterList *parameters);
     virtual void readSETMessage(CHBMessageStream *stream, int receiver);
-    virtual void vf58();
-    virtual void vf5c();
-    virtual void vf60();
-    virtual void vf64();
+    virtual void readSETGETMessage(CHBMessageStream *stream, int receiver);
+    virtual void readGETMessage(CHBMessageStream *stream, int receiver);
+    virtual void readINCMessage(CHBMessageStream *stream, int receiver);
+    virtual void readDECMessage(CHBMessageStream *stream, int receiver);
     virtual void statusSent();
     virtual void beforeStatus();
 
@@ -103,11 +117,10 @@ public:
     CHBParameterMask m_statusMask;
     int m_notifiable;
     int m_196;
-    int m_200[6];
+    int m_autoStatus;
+    int m_204[5];
     int m_224;
     int m_228;
-    int m_232;
-    int m_236;
 };
 
 class CHBFunctionPropSingle : public CHBFunctionProperty {
@@ -115,11 +128,19 @@ public:
     virtual int canCreateSTATUSMessage();
     virtual void writeParams(CHBMessageStream *stream, CHBParameterList *parameters);
     virtual void readSETMessage(CHBMessageStream *stream, int receiver);
+    virtual void readSETGETMessage(CHBMessageStream *stream, int receiver);
+    virtual void readGETMessage(CHBMessageStream *stream, int receiver);
+    virtual void readINCMessage(CHBMessageStream *stream, int receiver);
+    virtual void readDECMessage(CHBMessageStream *stream, int receiver);
 
     int areValid(CHBParameterList *parameters) __asm__("FUN_08c6fb50");
     int send(int opType) __asm__("FUN_08c6fba4");
 
+    int m_232;
+    CHBParameter *m_setGetParameter;
     CHBParameter *m_parameter;
+    CHBParameter *m_incParameter;
+    CHBParameter *m_decParameter;
 };
 
 #endif
