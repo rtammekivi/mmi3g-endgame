@@ -3915,6 +3915,11 @@ calls of any other. Parked:
 - `08332a0c` (`readRows` in `CHBSqlConvert.cc`): two reloads. The firmware stores the `offsets` parameter and reads it back before
   `count()`, and loads the zero for `left` before the pointer store. Ruled out: parameter as pointer, `const` or alias,
   every order of the pointer, `left` and the buffer, forms of the capacity, one-pass loops, asm uses.
+- SQL service (`dms/CHBDmsSqlServiceImpl.h`), registers only:
+  - `0830fa40` (`startQueries`, 10 lines): `kind` goes straight to `r0` and the job to `r3`, the firmware keeps `kind` in `r5` and the
+    job in `r1`. Ruled out: switch, nested `if`, inline creator, other pointer types and `const` copies.
+  - `0830eb04` (`openTable`) and `0830b098` (`appendQuery`): `tables` and `index` swap `r12`/`r13`, in opposite directions. Both have
+    the same reference count. Ruled out: loop forms, inline helper for the add branches, gcse/regmove/cse flags.
 
 ## Navigation MOST devices and proxies (0x81b0000-0x81dffff)
 
@@ -3940,8 +3945,3 @@ calls of any other. Parked:
   rows and columns are both 4. The best of about 40 statement orders and constant types is 8 lines (columns before functionId).
 - `081d044c` (`CHBList<char>` copy ctor, 3 lines; same code as `08085a24`): ours stores the data pointer before `add #12` of the
   default's address. Best: `char *data = allocate(..); m_data = data; *(&m_default) = other.m_default;`. The template gives 15.
-- SQL service (`dms/CHBDmsSqlServiceImpl.h`), registers only:
-  - `0830fa40` (`startQueries`, 10 lines): `kind` goes straight to `r0` and the job to `r3`, the firmware keeps `kind` in `r5` and the
-    job in `r1`. Ruled out: switch, nested `if`, inline creator, other pointer types and `const` copies.
-  - `0830eb04` (`openTable`) and `0830b098` (`appendQuery`): `tables` and `index` swap `r12`/`r13`, in opposite directions. Both have
-    the same reference count. Ruled out: loop forms, inline helper for the add branches, gcse/regmove/cse flags.
