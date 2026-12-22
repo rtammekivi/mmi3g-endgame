@@ -7,6 +7,7 @@
 class CHBFunctionPropArrayOfRecord : public CHBFunctionProperty {
 public:
     CHBFunctionPropArrayOfRecord();
+    virtual ~CHBFunctionPropArrayOfRecord();
     virtual int canCreateSTATUSMessage();
     virtual void writeParams(CHBMessageStream *stream, CHBParameterList *parameters);
     virtual void readSETMessage(CHBMessageStream *stream, int receiver);
