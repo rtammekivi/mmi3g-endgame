@@ -69,6 +69,7 @@ public:
     int indexOf(CHBParameter *parameter) __asm__("FUN_0809e060");
     int count() __asm__("FUN_0809e080");
     CHBParameter *at(int index) __asm__("FUN_0809e138");
+    void append(CHBParameter *parameter) __asm__("FUN_0809e178");
 
     int m_0;
     int m_count;
@@ -83,6 +84,7 @@ public:
     ~CHBParameterMask();
     int isSet(int index) __asm__("FUN_0809b520");
     void set(int index) __asm__("FUN_0809b566");
+    void resize(int size, int keep) __asm__("FUN_0809b69c");
     CHBParameter *first(CHBParameterList *parameters) __asm__("FUN_0809b5cc");
     void clear() __asm__("FUN_0809b7b8");
     int count() __asm__("FUN_0809b7f4");
@@ -302,7 +304,7 @@ public:
 
 class CHBLogFuncBase {
 public:
-    CHBLogFuncBase();
+    CHBLogFuncBase(CHBLogFuncConfig *config);
     virtual ~CHBLogFuncBase();
     virtual void onTimer(CHBTimerEvent *event);
     virtual void reset();
@@ -397,7 +399,7 @@ public:
 
 class CHBLogFuncProperty : public CHBLogFuncBase {
 public:
-    CHBLogFuncProperty();
+    CHBLogFuncProperty(CHBLogFuncConfig *config);
     virtual ~CHBLogFuncProperty();
     virtual int canCreateSETMessage();
     virtual int canCreateSETGETMessage();

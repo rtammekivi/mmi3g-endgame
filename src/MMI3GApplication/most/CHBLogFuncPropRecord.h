@@ -6,6 +6,7 @@
 
 class CHBLogFuncPropRecord : public CHBLogFuncProperty {
 public:
+    CHBLogFuncPropRecord(CHBLogFuncConfig *config);
     virtual int canCreateSETMessage();
     virtual int canCreateSETGETMessage();
     virtual int canCreateGETMessage();

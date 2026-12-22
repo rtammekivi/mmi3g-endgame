@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most -fno-omit-frame-pointer */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamC1ERKS_=0x0807d454 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN15CHBLogFuncEventC1Ei=0x0808e734 _ZN15CHBLogFuncEventD1Ev=0x0808e7ba _ZN18CHBLogFuncPropertyC2Ev=0x08c5cc74 _ZTV19CHBLogFuncPropArray=0x098032bc _ZN19CHBLogFuncPropArrayC2Ev=0x08c628a0 _ZN19CHBLogFuncPropArray19canCreateSETMessageEv=0x08c62948 _ZN19CHBLogFuncPropArray22canCreateSETGETMessageEv=0x08c62ab0 _ZN19CHBLogFuncPropArray19canCreateGETMessageEv=0x08c62c40 _ZN19CHBLogFuncPropArray11writeParamsEP16CHBMessageStreamP16CHBParameterList=0x08c62e80 _ZN19CHBLogFuncPropArray17readSTATUSMessageEP16CHBMessageStream=0x08c6300c */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamC1ERKS_=0x0807d454 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN15CHBLogFuncEventC1Ei=0x0808e734 _ZN15CHBLogFuncEventD1Ev=0x0808e7ba _ZN18CHBLogFuncPropertyC2EP16CHBLogFuncConfig=0x08c5cc74 _ZTV19CHBLogFuncPropArray=0x098032bc _ZN19CHBLogFuncPropArrayC2EP16CHBLogFuncConfig=0x08c628a0 _ZN19CHBLogFuncPropArray19canCreateSETMessageEv=0x08c62948 _ZN19CHBLogFuncPropArray22canCreateSETGETMessageEv=0x08c62ab0 _ZN19CHBLogFuncPropArray19canCreateGETMessageEv=0x08c62c40 _ZN19CHBLogFuncPropArray11writeParamsEP16CHBMessageStreamP16CHBParameterList=0x08c62e80 _ZN19CHBLogFuncPropArray17readSTATUSMessageEP16CHBMessageStream=0x08c6300c */
 #include "CHBLogFuncPropArray.h"
 #include "CHBValueParameter.h"
 
@@ -46,8 +46,8 @@ int CHBLogFuncPropArray::setElement40(CHBValueParameterList *parameters, int ele
     return result;
 }
 
-CHBLogFuncPropArray::CHBLogFuncPropArray()
-    : m_maxSize(0), m_size(0), m_emptySelected(0), m_posX(0), m_posY(0)
+CHBLogFuncPropArray::CHBLogFuncPropArray(CHBLogFuncConfig *config)
+    : CHBLogFuncProperty(config), m_maxSize(0), m_size(0), m_emptySelected(0), m_posX(0), m_posY(0)
 {
 }
 

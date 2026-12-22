@@ -3,6 +3,7 @@
 
 #pragma interface
 #include "CHBLogFuncBase.h"
+#include "CHBLogFuncConfigManager.h"
 
 void *hbMemset(void *data, int value, unsigned size) __asm__("FUN_0804b7cc");
 
@@ -51,14 +52,9 @@ public:
     int start(CHBLogFuncBase *mother, unsigned short functionId) __asm__("FUN_08c5a94c");
 };
 
-class CHBLogFuncConfigManager {
-public:
-    static CHBLogFuncConfigManager *instance() __asm__("FUN_08c59114");
-    void release(CHBLogFuncConfig *config) __asm__("FUN_08c59a58");
-};
-
 class CHBLogFuncMotherDataChannel : public CHBLogFuncProperty {
 public:
+    CHBLogFuncMotherDataChannel(CHBLogFuncConfig *config);
     virtual ~CHBLogFuncMotherDataChannel();
     virtual void reset();
     virtual void sendError(int opType, unsigned char code, CHBMessageStream info);

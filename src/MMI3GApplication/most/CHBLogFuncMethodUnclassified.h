@@ -6,6 +6,7 @@
 
 class CHBLogFuncMethodUnclassified : public CHBLogFuncMethod {
 public:
+    CHBLogFuncMethodUnclassified(CHBLogFuncConfig *config);
     virtual ~CHBLogFuncMethodUnclassified();
     virtual int canCreateSTARTMessage();
     virtual int canCreateSTARTACKMessage(unsigned short senderHandle);
@@ -18,6 +19,7 @@ public:
     virtual void readRESULTMessage(CHBMessageStream *stream);
     virtual void readRESULTACKMessage(CHBMessageStream *stream);
 
+    using CHBLogFuncMethod::sendAck;
     int areValid(CHBParameterList *parameters) __asm__("FUN_08c65720");
     int send(int opType) __asm__("FUN_08c65774");
     CHBParameter *parameter(unsigned short senderHandle, int index, int opType, CHBMethodSession **session)

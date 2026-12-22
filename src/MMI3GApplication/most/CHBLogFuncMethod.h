@@ -25,6 +25,7 @@ enum {
     SUPPORTS_STARTRESULTACK = 0x40,
     SUPPORTS_ABORTACK = 0x80,
     SUPPORTS_STARTACK = 0x100,
+    SUPPORTS_ERRORACK = 0x200,
     SUPPORTS_RESULT = 0x1000,
     SUPPORTS_RESULTACK = 0x2000
 };
@@ -96,7 +97,7 @@ public:
 
 class CHBLogFuncMethod : public CHBLogFuncBase {
 public:
-    CHBLogFuncMethod();
+    CHBLogFuncMethod(CHBLogFuncConfig *config);
     virtual ~CHBLogFuncMethod();
     virtual void onTimer(CHBTimerEvent *event);
     virtual int processEvent(CHBLogFuncMessage *message);

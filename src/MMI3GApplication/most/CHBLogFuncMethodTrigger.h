@@ -6,6 +6,7 @@
 
 class CHBLogFuncMethodTrigger : public CHBLogFuncMethod {
 public:
+    CHBLogFuncMethodTrigger(CHBLogFuncConfig *config);
     virtual ~CHBLogFuncMethodTrigger();
     virtual int canCreateSTARTMessage();
     virtual int canCreateSTARTACKMessage(unsigned short senderHandle);

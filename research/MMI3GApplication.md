@@ -3006,3 +3006,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked: `08c684bc` (CHBLogFuncMethod::processEvent): firmware gives each block-local `CHBParaTag`, event and stream its own stack slot
   (frame 156, loop flags spilled), ours shares them (frame 64, 84 with strict aliasing); ruled out: copy initialisation,
   `-fexceptions`, flag widths, a result flag for the early returns.
+- Parked: `08c6a570` (CHBLogFuncDynArrayIns::start, otherwise `CHBLogFuncDynArrayDel::start` plus a record stream): firmware copies the
+  stack argument `records` into its own slot at entry (frame 36), ours reads it from the argument area (frame 32); ruled out:
+  pointer, reference and by-value parameter, a local copy, reassigning the parameter.

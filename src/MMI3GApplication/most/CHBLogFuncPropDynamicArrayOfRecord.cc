@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most -fno-omit-frame-pointer */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamC1ERKS_=0x0807d454 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN15CHBLogFuncEventC1Ei=0x0808e734 _ZN15CHBLogFuncEventD1Ev=0x0808e7ba _Znaj=0x0807e760 _ZdaPv=0x0807e79c _ZdlPv=0x0807e414 _ZN14CHBLogFuncBase9sendErrorEih16CHBMessageStream=0x08c6df84 _ZN18CHBLogFuncPropertyC2Ev=0x08c5cc74 _ZN18CHBLogFuncPropertyD2Ev=0x08c5cd20 _ZN17CHBParameterArrayC1Ev=0x080a16f6 _ZN17CHBParameterArrayC1Ei=0x08099550 _ZN17CHBParameterArrayC1ERKS_=0x080994dc _ZN17CHBParameterArrayD1Ev=0x08099528 _ZN18CHBParameterRecordC1Ev=0x080a17bc _ZN18CHBParameterRecordC1ERKS_=0x08c5ddc0 _ZN18CHBParameterRecordC1ERKtRK17CHBParameterArray=0x080a18d0 _ZN18CHBParameterRecordD1Ev=0x080a17d8 _ZN19CHBParameterRecordsC1Ev=0x080a17f0 _ZN19CHBParameterRecordsD1Ev=0x080a1810 _ZN21CHBSelectedParametersC1Ev=0x080a4f7c _ZN21CHBSelectedParametersC1ERKS_=0x080a5574 _ZN21CHBSelectedParametersD1Ev=0x080a4c70 _ZN10CHBParaTagC1EiPKv=0x0809cc98 _ZN10CHBParaTagD1Ev=0x0809cfb4 _ZTV34CHBLogFuncPropDynamicArrayOfRecord=0x0980267c _ZN34CHBLogFuncPropDynamicArrayOfRecordD1Ev=0x08c5f324 _ZN34CHBLogFuncPropDynamicArrayOfRecordD0Ev=0x08c5f24c _ZN34CHBLogFuncPropDynamicArrayOfRecordD2Ev=0x08c5f3f4 _ZN34CHBLogFuncPropDynamicArrayOfRecordC2Ev=0x08c5f4c4 _ZN34CHBLogFuncPropDynamicArrayOfRecord13sendErrorByteEihh=0x08c5da9c _ZN34CHBLogFuncPropDynamicArrayOfRecord9sendErrorEih16CHBMessageStream=0x08c5db9c _ZN34CHBLogFuncPropDynamicArrayOfRecord16readERRORMessageEP16CHBMessageStream=0x08c5dbf8 _ZN34CHBLogFuncPropDynamicArrayOfRecord11beginInsertEit=0x08c5e168 _ZN34CHBLogFuncPropDynamicArrayOfRecord12readInsertedEtP16CHBMessageStream=0x08c5e288 _ZN34CHBLogFuncPropDynamicArrayOfRecord5clearEv=0x08c5e534 _ZN34CHBLogFuncPropDynamicArrayOfRecord12removeRecordEt=0x08c5e5d8 _ZN34CHBLogFuncPropDynamicArrayOfRecord12insertRecordE17CHBParameterArrayi=0x08c5f1c0 _ZN34CHBLogFuncPropDynamicArrayOfRecord19canCreateGETMessageEv=0x08c5f600 _ZN34CHBLogFuncPropDynamicArrayOfRecord22canCreateSETGETMessageEv=0x08c5f798 _ZN34CHBLogFuncPropDynamicArrayOfRecord19canCreateSETMessageEv=0x08c5fa68 _ZN34CHBLogFuncPropDynamicArrayOfRecord17readSTATUSMessageEP16CHBMessageStream=0x08c5e6d8 _ZN34CHBLogFuncPropDynamicArrayOfRecord20sendAvailableMessageEv=0x08c5fc64 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamC1ERKS_=0x0807d454 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN15CHBLogFuncEventC1Ei=0x0808e734 _ZN15CHBLogFuncEventD1Ev=0x0808e7ba _Znaj=0x0807e760 _ZdaPv=0x0807e79c _ZdlPv=0x0807e414 _ZN14CHBLogFuncBase9sendErrorEih16CHBMessageStream=0x08c6df84 _ZN18CHBLogFuncPropertyC2EP16CHBLogFuncConfig=0x08c5cc74 _ZN18CHBLogFuncPropertyD2Ev=0x08c5cd20 _ZN17CHBParameterArrayC1Ev=0x080a16f6 _ZN17CHBParameterArrayC1Ei=0x08099550 _ZN17CHBParameterArrayC1ERKS_=0x080994dc _ZN17CHBParameterArrayD1Ev=0x08099528 _ZN18CHBParameterRecordC1Ev=0x080a17bc _ZN18CHBParameterRecordC1ERKS_=0x08c5ddc0 _ZN18CHBParameterRecordC1ERKtRK17CHBParameterArray=0x080a18d0 _ZN18CHBParameterRecordD1Ev=0x080a17d8 _ZN19CHBParameterRecordsC1Ev=0x080a17f0 _ZN19CHBParameterRecordsD1Ev=0x080a1810 _ZN21CHBSelectedParametersC1Ev=0x080a4f7c _ZN21CHBSelectedParametersC1ERKS_=0x080a5574 _ZN21CHBSelectedParametersD1Ev=0x080a4c70 _ZN10CHBParaTagC1EiPKv=0x0809cc98 _ZN10CHBParaTagD1Ev=0x0809cfb4 _ZTV34CHBLogFuncPropDynamicArrayOfRecord=0x0980267c _ZN34CHBLogFuncPropDynamicArrayOfRecordD1Ev=0x08c5f324 _ZN34CHBLogFuncPropDynamicArrayOfRecordD0Ev=0x08c5f24c _ZN34CHBLogFuncPropDynamicArrayOfRecordD2Ev=0x08c5f3f4 _ZN34CHBLogFuncPropDynamicArrayOfRecordC2EP16CHBLogFuncConfig=0x08c5f4c4 _ZN34CHBLogFuncPropDynamicArrayOfRecord13sendErrorByteEihh=0x08c5da9c _ZN34CHBLogFuncPropDynamicArrayOfRecord9sendErrorEih16CHBMessageStream=0x08c5db9c _ZN34CHBLogFuncPropDynamicArrayOfRecord16readERRORMessageEP16CHBMessageStream=0x08c5dbf8 _ZN34CHBLogFuncPropDynamicArrayOfRecord11beginInsertEit=0x08c5e168 _ZN34CHBLogFuncPropDynamicArrayOfRecord12readInsertedEt16CHBMessageStream=0x08c5e288 _ZN34CHBLogFuncPropDynamicArrayOfRecord5clearEv=0x08c5e534 _ZN34CHBLogFuncPropDynamicArrayOfRecord12removeRecordEt=0x08c5e5d8 _ZN34CHBLogFuncPropDynamicArrayOfRecord12insertRecordE17CHBParameterArrayi=0x08c5f1c0 _ZN34CHBLogFuncPropDynamicArrayOfRecord19canCreateGETMessageEv=0x08c5f600 _ZN34CHBLogFuncPropDynamicArrayOfRecord22canCreateSETGETMessageEv=0x08c5f798 _ZN34CHBLogFuncPropDynamicArrayOfRecord19canCreateSETMessageEv=0x08c5fa68 _ZN34CHBLogFuncPropDynamicArrayOfRecord17readSTATUSMessageEP16CHBMessageStream=0x08c5e6d8 _ZN34CHBLogFuncPropDynamicArrayOfRecord20sendAvailableMessageEv=0x08c5fc64 */
 #include "CHBLogFuncPropDynamicArrayOfRecord.h"
 #include "CHBLogFuncDynArray.h"
 #include "CHBParaTag.h"
@@ -205,12 +205,12 @@ CHBParameter *CHBLogFuncPropDynamicArrayOfRecord::parameter(unsigned short tag, 
     return result;
 }
 
-void CHBLogFuncPropDynamicArrayOfRecord::readInserted(unsigned short previousTag, CHBMessageStream *stream)
+void CHBLogFuncPropDynamicArrayOfRecord::readInserted(unsigned short previousTag, CHBMessageStream stream)
 {
     CHBTrace trace(&traceReadInserted);
     CHBParameterArray parameters;
     CHBParaTag tagParameter(0, &tagRange);
-    if (!tagParameter.read(stream, 0))
+    if (!tagParameter.read(&stream, 0))
         trace.error(msgTagError);
     unsigned short tag = tagParameter.currentValue();
     parameters = createParameters(tag);
@@ -221,7 +221,7 @@ void CHBLogFuncPropDynamicArrayOfRecord::readInserted(unsigned short previousTag
     else
         insertRecord(parameters, -1);
     for (int i = 1; i < m_recordWidth; i++) {
-        if (!parameters[i]->readFromStream(stream, 0))
+        if (!parameters[i]->readFromStream(&stream, 0))
             trace.error(msgReadError, i);
     }
     CHBLogFuncEvent event(15);
@@ -513,8 +513,9 @@ CHBLogFuncPropDynamicArrayOfRecord::~CHBLogFuncPropDynamicArrayOfRecord()
     }
 }
 
-CHBLogFuncPropDynamicArrayOfRecord::CHBLogFuncPropDynamicArrayOfRecord()
-    : m_424(0), m_recordWidth(0), m_insertedTag(0), m_insertedIndex(0), m_inserting(0), m_deletedTag(0), m_526(0),
+CHBLogFuncPropDynamicArrayOfRecord::CHBLogFuncPropDynamicArrayOfRecord(CHBLogFuncConfig *config)
+    : CHBLogFuncProperty(config), m_424(0), m_recordWidth(0), m_insertedTag(0), m_insertedIndex(0), m_inserting(0),
+      m_deletedTag(0), m_526(0),
       m_deleting(0), m_532(0), m_tag(0), m_posY(0), m_537(0), m_emptySelected(0), m_544(0)
 {
 }

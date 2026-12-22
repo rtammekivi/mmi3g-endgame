@@ -8,7 +8,7 @@ class CHBValueParameterList;
 
 class CHBLogFuncPropArray : public CHBLogFuncProperty {
 public:
-    CHBLogFuncPropArray();
+    CHBLogFuncPropArray(CHBLogFuncConfig *config);
     virtual ~CHBLogFuncPropArray();
     virtual int canCreateSETMessage();
     virtual int canCreateSETGETMessage();

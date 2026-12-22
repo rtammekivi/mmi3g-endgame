@@ -72,7 +72,7 @@ public:
 
 class CHBLogFuncPropDynamicArrayOfRecord : public CHBLogFuncProperty {
 public:
-    CHBLogFuncPropDynamicArrayOfRecord();
+    CHBLogFuncPropDynamicArrayOfRecord(CHBLogFuncConfig *config);
     virtual ~CHBLogFuncPropDynamicArrayOfRecord();
     virtual void readERRORMessage(CHBMessageStream *stream);
     virtual int sendAvailableMessage();
@@ -85,7 +85,7 @@ public:
     virtual int recordCount();
     virtual int beginInsert(int index, unsigned short tag);
     virtual void writeSelection(CHBMessageStream *stream);
-    virtual void readInserted(unsigned short previousTag, CHBMessageStream *stream);
+    virtual void readInserted(unsigned short previousTag, CHBMessageStream stream);
     virtual void removeRecord(unsigned short tag);
     virtual CHBParameterArray createParameters(unsigned short tag) = 0;
     virtual void clear();

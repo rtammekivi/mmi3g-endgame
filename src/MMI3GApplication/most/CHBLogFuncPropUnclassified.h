@@ -5,6 +5,7 @@
 
 class CHBLogFuncPropUnclassified : public CHBLogFuncProperty {
 public:
+    CHBLogFuncPropUnclassified(CHBLogFuncConfig *config);
     virtual int canCreateSETMessage();
     virtual int canCreateSETGETMessage();
     virtual int canCreateGETMessage();
