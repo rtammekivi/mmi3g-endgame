@@ -8267,3 +8267,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   on the result still uses `r0`:** the global is `volatile`, and the result went through a local first:
   `int file = open(..); m_file = file; if (file == -1) ..; trace.info(fmt, m_file);`. Its other readers then need a
   local copy where the firmware reads it once.
+- **`tst r1,r1; mov r1,r8; subc r1,r8; add #1,r8` for "is not zero" where `!= 0` gives `mov #-1; negc`:** the value was
+  assigned in an `if`/`else` with two constants (`if (x == 0) mode = 0; else mode = 1;`), which if-conversion turns into
+  a store flag plus one. `x != 0`, a ternary or `!(x == 0)` are folded to the comparison by the front end and expand as
+  `sne`; `mode = 0; if (x) mode = 1;` keeps the branch.

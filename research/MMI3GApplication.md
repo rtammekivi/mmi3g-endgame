@@ -1555,7 +1555,7 @@ Parked:
 ## Round mmi-fam3 (0x8600000-0x8680000, `fam3/F*.cc` templates `tools/famtpl/fam3_*.in`, `fam3/H*.cc` hand batches)
 
 - Matched (about 130): templates `fam3_a..r` (struct-return `R(self+K)` and G/trace forwarders with an `R` return slot, `G` + sub-call, `lookup(s, &a)` getters with `i != -1` before the fetch, the `0x650` guard with an `R` or `int` return, the CHBTrace/G wrappers around `obj->vf(slot, 0xffff, R(str), 0)` as a real virtual call with a class of N dummy virtuals and a temporary `const R &` argument (this is what puts `add #-4,r15` before the object-returning call; the cast spelling gives it after), the 20/24-byte-element lower bound (`f78` with `mul.l`), the `remove(a, b)` shifting loop (`do while` with a pre-test `if`)), hand batches `H1-H11` (G/trace singletons, k-switch field accessors `if (k == 1) .. else if (k == 2) .. else if (k == 4)`, `self+496` wrappers, small forwarders).
-- Parked (near-misses): `08660e1c` (`tst; subc; add #1` for `!= 0`; ours is `negc` with the -1 of the lookup test, a ternary, `!(x == 0)`, `bool` and `-fno-gcse` do not change it), `0861cb7c` (`mov r5,r1; add #8,r1` byte load before the call).
+- Parked (near-misses): `0861cb7c` (`mov r5,r1; add #8,r1` byte load before the call).
 - Untried left in this range: about 750 functions, mostly 40-600 instruction bodies: `0862xxxx` class bodies on `self+0x1f0` (about 25 more), CHBTrace/G bodies calling `08078040`/`08077774`/`08084cfc` (about 130 at 0x8625-0x8641 and 0x8655-0x8678), event/query builders with a local 200-byte `086e6200` object, loops over `0865d038`/`0865c730`, the `0867cc24..0867ce94` k-switch members not done, and about 300 singletons above 100 instructions.
 ## Round mmi-fam4 (0x8680000-0x8700000 frame-pointer families, `fam4/`)
 

@@ -6746,6 +6746,7 @@ split src/MMI3GApplication/swdl/CASWDLDeviceDescription_selectModules.cc
 split src/MMI3GApplication/swdl/CASWDLCurrentDevices.cc
 split src/MMI3GApplication/swdl/CASWDLCurrentDevices_devices.cc
 split src/MMI3GApplication/swdl/CASWDLCurrentDevices_requests.cc
+split src/MMI3GApplication/swdl/CASWDLCurrentDevices_defaultMode.cc
 split src/MMI3GApplication/swdl/CASWDLCurrentDevices_clear.cc
 split src/MMI3GApplication/swdl/CASWDLCurrentDevices_destroy.cc
 split src/MMI3GApplication/swdl/CASWDLCurrentDevices_init.cc
