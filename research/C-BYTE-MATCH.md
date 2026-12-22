@@ -7276,3 +7276,9 @@ with an accessor; the caller shows it (it stores one short per argument into its
 `extu.b` or branches twice. A small copy of two words that is also compared high word first is a `long long` (a union
 with the struct when the parts are read alone). A `for` that only advances when an element is kept, with the element
 passed to `remove(const T &)` from its own slot, is a by-value `erase(T value)` wrapper.
+
+`add #n,r15` directly after a call, before stores that could go first, is a trace macro (`do { trace.error(...); }
+while (0)`): the loop end flushes the pending stack adjustment. `strncmp`, `strlen` and other builtins ignore an
+`__asm__` label on the declaration; bind them in `asmtree-syms`. `size > length ? length : size` as an `int size` with an
+`if` and the name pointer taken first avoids the `@r0+` load. An `&&` loop condition stays two branches when one side
+is an inline accessor call.
