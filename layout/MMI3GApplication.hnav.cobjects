@@ -5968,6 +5968,7 @@ split src/MMI3GApplication/audio/CAudioMixer_applyChannels.cc
 split src/MMI3GApplication/audio/CAudioMixer_changeSource.cc
 split src/MMI3GApplication/audio/CAudioMngPersistenceCtor.cc
 split src/MMI3GApplication/audio/CAudioMngPersistence_store.cc
+split src/MMI3GApplication/audio/CAudioMngPersistence_getAmpFeatureValues.cc
 split src/MMI3GApplication/audio/CAudioPersistencyMapper_read.cc
 split src/MMI3GApplication/audio/SProfileItem_version.cc
 split src/MMI3GApplication/audio/CAudioPersistencyMapper_store.cc
