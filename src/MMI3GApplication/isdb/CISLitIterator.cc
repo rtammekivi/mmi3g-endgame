@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: memcpy=0x08049910 strlen=0x0804cc08 */
+/* asmtree-syms: __sdivsi3_i4=0x08048e3c _ZN11CHeapObjectC2EhP22CHeapObjectBasePointer=0x080b6a3c _ZN11CHeapObjectD2Ev=0x080b6b00 _ZN18CHeapObjectPointerC2ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC1ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC2EP11CHeapObject=0x08cc48a0 _ZN18CHeapObjectPointerC2ER22CHeapObjectBasePointer=0x08cc48b4 _ZN18CHeapObjectPointerC2ER22CHeapObjectBasePointerP17CHeapObjectLoaderP13CHeapJobQueuei=0x08cc48cc _ZN18CHeapObjectPointerD2Ev=0x08cc48ec _ZN18CHeapObjectPointerD1Ev=0x08cc4900 _ZN11CDataBufferC1Ei=0x0924b5dc _ZN11CDataBufferD1Ev=0x0924b5ec _ZN14CBlockIteratorC1EPKvj=0x080b625e _ZN22CHeapObjectBasePointerC1Ev=0x080b8be0 _ZN22CHeapObjectBasePointerD1Ev=0x080b8bec _ZN17CGdbRefTableEntryC1Ev=0x08cb7080 _ZN17CGdbRefTableEntryD1Ev=0x08cb709c memset=0x0804b7cc memcpy=0x08049910 sprintf=0x0804bf58 strcpy=0x08048cd0 _ZN9CHeapLockC1ER6CMutex=0x080b8bb8 _ZN9CHeapLockD1Ev=0x080b8b88 strlen=0x0804cc08 _ZN14CISLitLocationC1Ev=0x0822c3c6 _ZN17CISLitReaderStateC1Ev=0x08cc73ac _ZN12CISLitReaderC1Ev=0x08cd0698 _ZN17CISLitBlockReaderC2Ev=0x08ccf6a4 _ZN17CISLitRangeReaderC1Ev=0x08cc73fc _ZN14CISLitIteratorC2Ev=0x08cc7440 _ZN10CISLitAreaC1Ev=0x08301d74 */
 #include "CISLitIterator.h"
 #include "CISLitHouseNumber.h"
 
@@ -9,15 +9,6 @@ extern "C" void *memcpy(void *target, const void *source, unsigned size);
 
 static inline int isPresent(const void *data) { return data != 0; }
 
-static inline int isPair(int type) { return type == CISLitIterator::RecordFirstRange || type == CISLitIterator::RecordLastRange; }
-static inline int isRangeRecord(int type)
-{
-    if (isPair(type))
-        return 1;
-    if (type == CISLitIterator::RecordRangeList)
-        return 1;
-    return type == CISLitIterator::RecordRange;
-}
 static inline int isPositive(unsigned size) { return size != 0; }
 
 void CISLitIterator::start()
@@ -146,7 +137,7 @@ CISLitLocation CISLitIterator::getTarget() const { return m_target; }
 
 int CISLitIterator::hasRanges() const
 {
-    return isRangeRecord(m_recordType) && m_ranges.hasRange();
+    return isRangeRecord() && m_ranges.hasRange();
 }
 
 int CISLitIterator::getLowestNumber()

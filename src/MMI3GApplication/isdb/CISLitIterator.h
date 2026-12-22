@@ -38,6 +38,7 @@ public:
     void rewind() __asm__("FUN_08cc7930");
     int parse() __asm__("FUN_08cc8800");
     int parseNext(int type, int isLast) __asm__("FUN_08cc7b3c");
+    int containsNumber(const CISLitLocationList *list, int number, const char *suffix) __asm__("FUN_08ccacb8");
     int containsLocation(const CISLitLocationList *list, int index) const __asm__("FUN_08ccad6c");
     int getRawText(unsigned size, char *text) __asm__("FUN_08ccae70");
     const char *getText() __asm__("FUN_08ccaefc");
@@ -53,6 +54,16 @@ public:
     int expandText(char *text, int *size, int maximum) const __asm__("FUN_08ccfcc0");
 
     int hasRawText() const { return m_rawText && m_rawTextSize; }
+    int hasIndex() const { return m_index.m_text >= 0; }
+    int isRange() const { return m_recordType == RecordFirstRange || m_recordType == RecordLastRange; }
+    int isRangeRecord() const
+    {
+        if (isRange())
+            return 1;
+        if (m_recordType == RecordRangeList)
+            return 1;
+        return m_recordType == RecordRange;
+    }
     int getRecordType() const { return m_recordType; }
 
     int m_isRestored;

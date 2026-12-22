@@ -56,6 +56,7 @@ public:
     CISLitLocation();
     CISLitLocation(int block, unsigned short index);
     void reset() __asm__("FUN_08cc734a");
+    bool isNull() const { return m_block < 0; }
     int getBlock() const { return m_block; }
 
     int m_block;
