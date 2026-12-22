@@ -4948,6 +4948,7 @@ split src/MMI3GApplication/nav/CRouteManager.cc
 split src/MMI3GApplication/nav/CRouteManager_deviation.cc
 split src/MMI3GApplication/nav/CRouteManager_getDeviationCalculation.cc
 split src/MMI3GApplication/nav/CRouteManager_getNewRouteSectionEntered.cc
+split src/MMI3GApplication/nav/CRouteManager_getNextDestination.cc
 split src/MMI3GApplication/nav/CRouteManager_nodes.cc
 split src/MMI3GApplication/nav/CRouteManager_trails.cc
 split src/MMI3GApplication/nav/CRouteSegment.cc

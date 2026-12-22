@@ -4124,10 +4124,6 @@ Parked functions, with the best attempt and what was ruled out:
 - `CRouteManager::getRoutes` (081fe1e4), about 8 words: the stack parameter is copied to a stack slot at the start and read
   from there for the last call, GCC reads the parameter's own slot. Tried: a local copy, reference, volatile, struct and
   narrow parameter types (a volatile local gives the copy with the wrong register).
-- `CRouteManager::getNextDestination` (081fee40), registers and the prologue order: with `-fno-cse-follow-jumps
-  -fno-if-conversion -fno-if-conversion2`, the distance stored before the -1 test and `state = 0; if (last) state = 1;` the code
-  is the same, but index/target/part sit in r8/r12/r9 (firmware r9/r8/r8) and the distance pointer is spilled before its first
-  store. Tried: declaration order, one variable for both routes, a result pointer, unsigned counts, the reporter as a local.
 - `CRouteManager::checkRouteAfterInterDestination` (081fef64), registers: `this` and the done flag swap r11/r13, and the stop test
   keeps `^ 1` in r0 behind the flag test where GCC makes `movt`. `-fno-cse-follow-jumps -fno-cse-skip-blocks -fcrossjumping` gives
   the accessor address its r8 before and inside the loop. Inline helpers for the stop test and for the scout job keep both flag
