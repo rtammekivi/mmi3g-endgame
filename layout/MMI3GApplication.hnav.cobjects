@@ -2394,6 +2394,11 @@ split src/MMI3GApplication/most/CDTCPMessageStream.cc
 split src/MMI3GApplication/most/CMostDeviceInfo.cc
 split src/MMI3GApplication/most/CRoutingController.cc
 split src/MMI3GApplication/most/CDeviceListClient.cc
+split src/MMI3GApplication/most/CDeviceEntryCopy.cc
+split src/MMI3GApplication/most/CDeviceStateCopy.cc
+split src/MMI3GApplication/most/CDirectoryEntryCopy.cc
+split src/MMI3GApplication/most/CDirectoryRequestCopy.cc
+split src/MMI3GApplication/most/CDirectoryStateCopy.cc
 split src/MMI3GApplication/dsi/CDSIVector.cc
 split src/MMI3GApplication/dsi/CDSIStream.cc
 split src/MMI3GApplication/dsi/CDSIStream_request_ctor.cc
