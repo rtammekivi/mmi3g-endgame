@@ -800,9 +800,8 @@ Parked:
 - Matched under `browser/CBrowserMed5*.cc`, `browser/CSGBrowserImplMsg5.cc`, `media/CExtMed5*.cc` (factories, trace forwarders, message posts, D0/D1 dtors).
 - Parked: 083af00c (global test loads `*d_09a37738` once in the firmware; pointer and int spellings both differ in pool order).
 - Round mmi-med7 (`browser/CBrowserMed7*.cc`, `media/CExtMed7*.cc`): trace-handler shapes as in Med5; `f(self, KeyA(key, KeyB()))` temporaries
-  sit higher in the frame than named locals, `unsigned short buf[c+1]` gives the `(2c+8)&~3` alloca. Parked: 083acf30, 083ae0a4, 085d3948,
-  085d453c, 085d4810, 085dd458, 085d8ef8, 083add30/083ade00 (sibling of 083adc84; `this+64`, the argument and the field
-  pointer take r8/r10/r9 in the firmware, r10/r9/r8 here).
+  sit higher in the frame than named locals, `unsigned short buf[c+1]` gives the `(2c+8)&~3` alloca. Parked: 085d3948,
+  085d453c, 085d4810, 085dd458, 085d8ef8.
 - Left untried: 0x839e000-0x83a3000 and 0x83a5000-0x83af000 large handlers and message families, 0x85d2000-0x85df000 error-name chain handlers, 0x87b8000-0x87c4000 DMS/CHBList functions.
 - Round mmi-usb7 (`eng/EngSmall.cc`, `EngDtor*.cc`, `EngMsgCtor.cc`, `EngEnumName.cc`, `liftCalls*.cc`, `hdd/CHddSmall2.cc`,
   `usb/CUsbRec.cc`, `CUsbStatic.cc`): `tools/liftauto.py <asm> <outdir> <names>` lifts branch-free functions like `liftstraight.py` with
@@ -930,7 +929,7 @@ Parked:
 
 - Matched under `browser/CBrowserMed10*.cc`, `media/CExtMed10*.cc`: enum-name switches (`CHBString` local assigned per case), trace-handler pairs, the `CHBList` `remove` and copy-ctor instances, and the player request switches (`switch` with a `trace.info(str)`/value arm per case, arms in table order).
 - Source shapes: an unused vararg value is live in `r6` when the firmware loads the field into `r6` (`trace.warning(text, v)` keeps `int v = o->m_284; if (v > 0)`); two asserts sharing one return are `if (!a) { assert; goto fail; } if (!b) { assert; fail: return; }`; `trace.error(text, *req)` in a switch default keeps the switch value in `r6`.
-- Untried (large or odd): 0839e4e8..0839f594 and 083a05a4/083a12f4 handlers, 083a2520/083a2c84, 083ab770 (jump table), 083ad690/083ad78c/083ad980/083ae360/083ae478 (trace plus helper calls), 085d3f40, 085d4d6c..085d54d8 (list indexing loops), 085d56fc, 085d5a80..085d9f44, 085dd458..085debc8.
+- Untried (large or odd): 0839f594 and 083a05a4/083a12f4 handlers, 083a2520/083a2c84, 083ab770 (jump table), 085d3f40, 085d4d6c..085d54d8 (list indexing loops), 085d56fc, 085d5a80..085d9f44, 085dd458..085debc8.
 ## Engineering access, HDD, USB round 12 (mmi-usb9)
 
 - Matched under `eng/Eng*12*.cc` (trace handlers with `find088fe720`, list/pair/remove/clear bodies, switch-return functions), `hdd/CHdd*12*.cc` (request builders, event handlers, destructor), `hdd/CHddReqAV12.cc` (`08531b44`, `08531c28`: `f06fb00(self)` precedes the state test and the trace is constructed before it) and `usb/CUsb12.cc`.
