@@ -2766,6 +2766,7 @@ split src/MMI3GApplication/swdl/CSWDLDevCtrl_selection.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_persistence.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_timer.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_event.cc
+split src/MMI3GApplication/swdl/CSWDLDevCtrlDeviceInfo.cc
 split src/MMI3GApplication/irc/proxyFactoryRemote.cc
 split src/MMI3GApplication/bt/proxyFactoryTel.cc
 split src/MMI3GApplication/eng/proxyFactoryLogDev.cc

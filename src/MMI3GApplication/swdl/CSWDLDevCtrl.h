@@ -3,6 +3,7 @@
 
 #include "CASWDownloadCtrlDataContainer.h"
 #include "CSPSwdlDevCtrlDebug.h"
+#include "CSWDLDevCtrlBase.h"
 
 class CSwdlTimer {
 public:
@@ -138,12 +139,6 @@ public:
 
 private:
     int m_0[4];
-};
-
-class CSWDLDevCtrlBase {
-public:
-    virtual void v0();
-    int m_4[4];
 };
 
 class CSPHSWDownloadStubDebug {

@@ -174,6 +174,7 @@ private:
 
 class CASWDownloadCtrlDataContainer : public CASWDownloadCtrlDataContainerBase, public CASWDLDownloadControl {
 public:
+    static CASWDownloadCtrlDataContainer *instance() __asm__("FUN_08681224");
     CASWDLDownloadQueue *downloadQueue() __asm__("FUN_08678118");
     const CSwdlIntList &waitingDevices() __asm__("FUN_08674aa8");
     const CSwdlIntList &invalidDevices() __asm__("FUN_08674ae4");
@@ -197,6 +198,8 @@ public:
     void setIocVersion(int version) __asm__("FUN_0867caac");
     int downloadMode() __asm__("FUN_08674a6c");
     int isUserSwdl() __asm__("FUN_0867bf0c");
+    int isDeviceInfoRequested() __asm__("FUN_0867c848");
+    void setDeviceInfoState(int state) __asm__("FUN_086808a0");
     CSwdlVariant *variant() __asm__("FUN_08677100");
     CSwdlString serverName() __asm__("FUN_08676234");
     CSwdlString bluetoothName() __asm__("FUN_086762cc");
