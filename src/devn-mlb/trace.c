@@ -94,8 +94,8 @@ char *traceGetDataStringExt(const unsigned char *data, unsigned short len, char 
 		return NULL;
 	p = buf;
 	col = 0;
-	n = 0;
 	pos = 4;
+	n = 0;
 	*buf = 0;
 	if (indent != NULL)
 		n = strlen(indent);

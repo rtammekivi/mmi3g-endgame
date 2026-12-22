@@ -41,6 +41,7 @@
 - `libthirdparty_qdb_icu_3_5.so`: QDB ICU collation and conversion
 - `libmldr.so`: Harman ATAPI/CAM media loader
 - `inic-flasher`: INIC firmware flash client
+- `dev-inic-flasher`: INIC flash resource manager
 - `dspwatch`: DSP debug area monitor
 - `mmelauncher`: MME launcher and supervisor
 - `devn-mlb.so`: MOST MediaLB io-net driver

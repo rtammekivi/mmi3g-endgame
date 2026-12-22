@@ -6850,3 +6850,34 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `if` condition live to the end of the whole `if`/`else`, so frame slots reused by the next test mean separate `if`
   statements (`CBrowserMedium::readMetaFile` `08820350`).
 - **A store in the delay slot of a constructor call** ran before that call: a member initialiser, not a body statement.
+- **`movua.l` or byte loads of a PCI structure's fields**: `hw/pci.h` included first loses its own `#pragma pack(1)`
+  (the nested `inttypes.h` resets it). Include `<inttypes.h>` before it for the packed layout. combine folds
+  `movua.l` on `a[i]` into a plain `mov.l @(r0,rN)`; a volatile cast on the read keeps it (dev-mlb `fpgaAttach`).
+- **Register bases and counters reloaded after every register write**: the access is a macro on an integer base,
+  `*(volatile unsigned *)(base + off)`, not a struct field, which GCC assumes can't alias them (dev-mlb `hal.c`).
+- **A member loaded for a call only after a store through a `void *` member**: the two have the same type. A
+  `void *mutex` stays behind `e->data = data;`, a `pthread_mutex_t *mutex` moves ahead (dev-mlb `queueGetWriteDataExt`).
+- **`cmp; movt; neg; and` for a wrap**: `next = x + 1; if (next >= n) next = 0; x = next;`; the ternary branches
+  (dev-mlb `queueReadDone`).
+- **Two copies of a long block that differ only before it** (GCC 3.4): not two calls in the source. `bb-reorder` copies
+  a shared block of up to about 96 bytes. Write the block once after the `if` chain; only the differing call goes in the
+  arms. The reference counts, and with them the callee-saved registers, then fit (dev-mlb `deviceRun`).
+- **A shared `printf` tail split just before its `jsr`**: another tail ends in a call through the same register with
+  the same argument and shares only the call. Check that callee's return type: a function pointer returning `int`
+  merges with `putchar`, one returning `void` does not (dev-mlb `ioDevctl`).
+- **Reload registers one step off through the end of a function** (GCC 3.4): they rotate `r0`, `r1`, `r2` in source
+  order. Swap the arms of the last `if` before the first difference, or reorder the `case`s (dev-mlb `ioDevctl`).
+- **A second loop's counter in another register**: it has its own variable (dev-mlb `deviceRun`).
+- **`.data` order** (GCC 3.4): statics come out as they are first needed, after every non-static object, whatever the
+  order in the source.
+- **`r9 = &free` loaded after the pointer it frees** (GCC 2.95): `if (p) free(p); free(q);` loads it first. With the
+  first statement in a `do { } while (0)` macro it comes after. An init macro moves registers the same way; an
+  `inline` function does neither (dev-inic-flasher `ocbFree`, `ocbCalloc`).
+- **Zero stores that later stores overwrite are still there** (GCC 2.95): the buffer pointer is `volatile`; `memset`
+  then keeps every store (dev-inic-flasher `pulseHandler`).
+- **`memset` called for a 4-byte local array** (GCC 2.95): the array has an initialiser, `= { 0 }`; `memset()` in the
+  source is inlined (dev-inic-flasher `clearCrc`).
+- **`tst; bt; mov #1` against `mov #-1; negc`** (GCC 2.95): `x = v ? 1 : 0` gives `negc`,
+  `if (v != 0) x = 1; else x = 0;` into memory gives the branch (dev-inic-flasher `optionsParse`).
+- **A loop test left at the top, entered by a jump past `i++`** (GCC 2.95): `if (c != EOF) a[i] = c; else break;` as
+  the body; with `if (c == EOF) break;` first the loop is rotated (dev-inic-flasher `readBytes`).

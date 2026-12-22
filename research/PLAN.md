@@ -151,11 +151,6 @@ file each (`research/vdev-medialaunch.md`).
 Harman's MV2 trace resource manager, C++ (libecpp-ne), 601 functions behind the asm-first link; functions go to C++
 one file each (`research/dev-mv2trace.md`).
 
-## dev-inic-flasher
-
-Harman's INIC flash resource manager, GCC 2.95.3 C, 58 functions behind the asm-first link; functions go to C one
-file each (`research/dev-inic-flasher.md`).
-
 ## dev-ipc
 
 Harman's IPC resource manager, GCC 3.4.4 `-m4a` C, 173 functions behind the asm-first link; functions go to C one
@@ -163,8 +158,8 @@ file each (`research/dev-ipc.md`).
 
 ## dev-mlb
 
-Harman's MLB resource manager, GCC 3.4.4 `-m4a` C, 133 functions behind the asm-first link; functions go to C one
-file each (`research/dev-mlb.md`).
+Harman's MLB resource manager, GCC 3.4.4 `-m4a` C behind the asm-first link, in C but for two functions: `fpgaAttach`
+and `rxThread` (`research/dev-mlb.md`).
 
 ## layermanager
 
