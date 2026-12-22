@@ -141,6 +141,7 @@ private:
 };
 
 class CGdbDatabase;
+class CGdbLevel;
 
 class CGdbClusterPointer : public CGHeapReference {
 public:
@@ -154,8 +155,8 @@ struct SGdbLevelEntry {
 
     int m_0;
     int m_4;
-    short m_x;
-    short m_y;
+    unsigned short m_blockCount;
+    unsigned short m_byteCount;
     CGHeapHandle m_handle;
 };
 
@@ -164,16 +165,18 @@ public:
     CGdbLevel(CGdbDatabase *database, int clusterCount);
     virtual ~CGdbLevel();
     static CGdbLevel *create(CGdbDatabase *database, int clusterCount) __asm__("FUN_08cae4b4");
-    void setPosition(const int &index, short x, short y) __asm__("FUN_08cae414");
+    void setSize(const int &index, short blockCount, short byteCount) __asm__("FUN_08cae414");
     void releaseClusters() __asm__("FUN_08cae4fc");
     void formatName(char *text) __asm__("FUN_08cae580");
-    CGdbClusterPointer getCluster(int index, int a, int b, int c) __asm__("FUN_08cae5a0");
-    CGdbClusterPointer getCluster(int x, int y, int a, int b, int c) __asm__("FUN_08cae680");
+    CGdbClusterPointer getCluster(int index, int isLocked, CGdbDatabase *database, int *state) __asm__("FUN_08cae5a0");
+    CGdbClusterPointer getCluster(int x, int y, int isLocked, CGdbDatabase *database, int *state) __asm__("FUN_08cae680");
     void getClusterBounds(int x, int y, CGdbDatabase *database, int &xMin, int &yMin, int &xMax, int &yMax) __asm__("FUN_08cae7a4");
     virtual void table11();
     virtual void table12();
 
 private:
+    friend class CGdbCluster;
+
     int m_number;
     int m_clusterWidth;
     int m_clusterHeight;
@@ -197,13 +200,25 @@ class CGdbCluster : public CGHeapObject, public CGHeapListener {
 public:
     virtual ~CGdbCluster();
     void releaseTiles() __asm__("FUN_08cb072c");
-    int requestTile(const void *header, const void *level, CGHeapHandle &handle) __asm__("FUN_08caefb8");
-    int requestTile(const void *header, const void *level, CGHeapHandle &handle, int *offsetSize, int *tableSize, int *headerSize) __asm__("FUN_08caef1c");
+    static int requestHeader(CGdbDatabase *database, const SGdbLevelEntry *entry, const CGdbLevel *level, int position) __asm__("FUN_08caefb8");
+    static int requestHeader(CGdbDatabase *database, const SGdbLevelEntry *entry, const CGdbLevel *level, int position, int *indexKind, int *tileCount, int *size) __asm__("FUN_08caef1c");
+    SGdbClusterTile *tileHeader(int index) __asm__("FUN_08caee8c");
+    int findTile(int x, int y, int isExact) __asm__("FUN_08caf7f8");
+    int tileAt(int x, int y, const CGdbLevel *level, int isExact) __asm__("FUN_08cafa8c");
+    int findTile(int id, int isExact, CGdbDatabase *database) __asm__("FUN_08cafae0");
+    int tileId(int x, int y, int unused, const CGdbLevel *level) __asm__("FUN_08cafb88");
     virtual void table11();
     virtual void table12();
 
 private:
-    int m_32[7];
+    CGdbLevel *m_parent;
+    int m_36;
+    int m_left;
+    int m_bottom;
+    int m_48[2];
+    unsigned char m_level;
+    unsigned char m_column;
+    unsigned char m_row;
     SGdbClusterTile *m_tiles;
     short m_64[9];
     unsigned short m_count;

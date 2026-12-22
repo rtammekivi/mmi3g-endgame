@@ -1,12 +1,18 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer */
-/* asmtree-syms: _ZN15CGHeapReferenceD2Ev=0x08cc48ec _ZN19CGdbTileSetIteratorC1EP12CGdbDatabaseji=0x08caa024 */
+/* asmtree-syms: _ZN15CGHeapReferenceD2Ev=0x08cc48ec _ZN19CGdbTileSetIteratorC1EP12CGdbDatabasejP21CGdbCoordinateRectSet=0x08caa024 */
 #include "atlasHeapObjects.h"
+#include "CGdbDatabase.h"
+
+class CGdbCoordinateRectSet {
+public:
+    void add(int xMin, int yMin, int xMax, int yMax) __asm__("FUN_08cae910");
+};
 
 class CGdbTileSetIterator {
 public:
-    CGdbTileSetIterator(CGdbDatabase *database, unsigned flags, int filter);
+    CGdbTileSetIterator(CGdbDatabase *database, unsigned flags, CGdbCoordinateRectSet *missing);
     int nextCluster() __asm__("FUN_08caa0ba");
-    CGdbClusterPointer currentCluster(int x, int y) __asm__("FUN_08caa0ec");
+    CGdbClusterPointer currentCluster(int isUnlocked, int isBoundsOnly) __asm__("FUN_08caa0ec");
     int nextClusterTile(int isRestart) __asm__("FUN_08caa41c");
     int initCluster(const CGdbClusterPointer &cluster, int isRestart) __asm__("FUN_08caa680");
     int openCluster(int isRestart) __asm__("FUN_08caa79c");
@@ -14,7 +20,7 @@ public:
 
 private:
     CGdbDatabase *m_database;
-    int m_level;
+    CGdbLevel *m_level;
     int m_left;
     int m_bottom;
     int m_right;
@@ -23,7 +29,7 @@ private:
     int m_hasReplacement;
     int m_hasStrings;
     int m_isStrict;
-    int m_filter;
+    CGdbCoordinateRectSet *m_missing;
     int m_isValid;
     int m_x;
     int m_y;
@@ -45,7 +51,7 @@ private:
     int m_128;
 };
 
-CGdbTileSetIterator::CGdbTileSetIterator(CGdbDatabase *database, unsigned flags, int filter)
+CGdbTileSetIterator::CGdbTileSetIterator(CGdbDatabase *database, unsigned flags, CGdbCoordinateRectSet *missing)
 {
     m_database = database;
     m_level = 0;
@@ -54,7 +60,7 @@ CGdbTileSetIterator::CGdbTileSetIterator(CGdbDatabase *database, unsigned flags,
     m_hasReplacement = flags >> 1 & 1;
     m_hasStrings = flags >> 2 & 1;
     m_isStrict = flags >> 3 & 1;
-    m_filter = filter;
+    m_missing = missing;
     m_isValid = 0;
     m_x = m_y = 0;
     m_xFirst = m_yFirst = 0;
@@ -75,6 +81,31 @@ int CGdbTileSetIterator::nextCluster()
         m_x = m_xFirst;
     }
     return m_x <= m_xLast && m_y <= m_yLast;
+}
+
+CGdbClusterPointer CGdbTileSetIterator::currentCluster(int isUnlocked, int isBoundsOnly)
+{
+    CGdbClusterPointer cluster;
+    if (m_level) {
+        if ((m_hasReplacement || m_isStrict || m_hasStrings) && !isBoundsOnly) {
+            int state;
+            int isLocked = 0;
+            if (m_hasBase) {
+                if (!isUnlocked)
+                    isLocked = 1;
+            }
+            cluster.assign(m_level->getCluster(m_x, m_y, isLocked, m_database, &state));
+        }
+        if (m_missing && !cluster.isUsed()) {
+            int xMin;
+            int yMin;
+            int xMax;
+            int yMax;
+            m_level->getClusterBounds(m_x, m_y, m_database, xMin, yMin, xMax, yMax);
+            m_missing->add(xMin, yMin, xMax, yMax);
+        }
+    }
+    return cluster;
 }
 
 int CGdbTileSetIterator::openCluster(int isRestart)

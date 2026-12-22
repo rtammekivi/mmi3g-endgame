@@ -1,22 +1,12 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer */
-/* asmtree-syms: _ZN12CGHeapHandleC1Ev=0x080b8be0 _ZN12CGHeapObjectC2Eii=0x080b6a3c _ZN14SGdbLevelEntryC1Ev=0x08cae3b0 _ZN15CGHeapReferenceD2Ev=0x08cc48ec _ZN18CGdbClusterPointerC1ER12CGHeapHandle=0x08caec0c _ZN9CGdbLevelC1EP12CGdbDatabasei=0x08cae434 _ZTV9CGdbLevel=0x0981e06c sprintf=0x0804bf58 */
+/* asmtree-syms: _ZN12CGHeapHandleC1Ev=0x080b8be0 _ZN12CGHeapObjectC2Eii=0x080b6a3c _ZN14SGdbLevelEntryC1Ev=0x08cae3b0 _ZN15CGHeapReferenceC2ERKS_=0x08cc4888 _ZN15CGHeapReferenceD2Ev=0x08cc48ec _ZN18CGdbClusterPointerC1ER12CGHeapHandle=0x08caec0c _ZN18CGdbClusterPointerC1ER12CGHeapHandleP14CGHeapListenerii=0x08caec18 _ZN9CGdbLevelC1EP12CGdbDatabasei=0x08cae434 _ZTV9CGdbLevel=0x0981e06c sprintf=0x0804bf58 */
 #include "atlasHeapObjects.h"
+#include "CGdbDatabase.h"
 
 inline void *operator new(unsigned, void *memory) throw()
 {
     return memory;
 }
-
-class CGdbDatabase {
-public:
-    int left() __asm__("FUN_08cb3a38");
-    int bottom() __asm__("FUN_08cb3a40");
-    int owner() const { return m_owner; }
-
-private:
-    int m_0[407];
-    int m_owner;
-};
 
 extern const char levelNameFormat[] __asm__("s_0981e0b8");
 extern "C" int sprintf(char *text, const char *format, ...);
@@ -24,13 +14,13 @@ extern "C" int sprintf(char *text, const char *format, ...);
 SGdbLevelEntry::SGdbLevelEntry()
 {
     m_0 = m_4 = 0;
-    m_x = m_y = 0;
+    m_blockCount = m_byteCount = 0;
 }
 
-void CGdbLevel::setPosition(const int &index, short x, short y)
+void CGdbLevel::setSize(const int &index, short blockCount, short byteCount)
 {
-    m_entries[index].m_x = x;
-    m_entries[index].m_y = y;
+    m_entries[index].m_blockCount = blockCount;
+    m_entries[index].m_byteCount = byteCount;
 }
 
 CGdbLevel::CGdbLevel(CGdbDatabase *database, int clusterCount)
@@ -66,9 +56,28 @@ void CGdbLevel::formatName(char *text)
         sprintf(text, levelNameFormat, m_number);
 }
 
-CGdbClusterPointer CGdbLevel::getCluster(int x, int y, int a, int b, int c)
+CGdbClusterPointer CGdbLevel::getCluster(int index, int isLocked, CGdbDatabase *database, int *state)
 {
-    return getCluster(x + m_columns * y, a, b, c);
+    if (state)
+        *state = 1;
+    if (index < 0 || index >= m_clusterCount)
+        return CGdbClusterPointer();
+    SGdbLevelEntry &entry = m_entries[index];
+    if (isLocked) {
+        CGdbClusterPointer cluster(entry.m_handle, this, database->owner(), index);
+        if (state && !cluster.isUsed())
+            *state = 0;
+        return cluster;
+    }
+    CGdbClusterPointer cluster(entry.m_handle);
+    if (state && !cluster.isUsed())
+        *state = CGdbCluster::requestHeader(database, &entry, this, entry.m_0);
+    return cluster;
+}
+
+CGdbClusterPointer CGdbLevel::getCluster(int x, int y, int isLocked, CGdbDatabase *database, int *state)
+{
+    return getCluster(x + m_columns * y, isLocked, database, state);
 }
 
 void CGdbLevel::getClusterBounds(int x, int y, CGdbDatabase *database, int &xMin, int &yMin, int &xMax, int &yMax)

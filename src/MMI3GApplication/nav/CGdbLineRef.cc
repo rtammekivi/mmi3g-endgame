@@ -7,6 +7,9 @@
 extern const CGTraceInfo lineReferenceInfo __asm__("d_0981e030");
 extern const CGTraceInfo rawReferenceInfo __asm__("d_0981e03c");
 extern const CGTraceInfo endOfLineInfo __asm__("d_0981e054");
+extern const CGTraceInfo compareInfo __asm__("d_0981e060");
+extern const char bothCondition[] __asm__("s_0981df7c");
+extern const char compareText[] __asm__("s_0981df84");
 extern const char lineCondition[] __asm__("s_0981df20");
 extern const char endOfLineText[] __asm__("s_0981df38");
 extern const char unusedCondition[] __asm__("s_0981dcdc");
@@ -61,6 +64,22 @@ void CGdbLineRef::setToEndOfLine(int isAtEnd)
         m_state |= WHOLE_LINE;
     else
         m_state &= 255 - WHOLE_LINE;
+}
+
+int CGdbLineRef::compare(const CGdbLineRef *first, const CGdbLineRef *second)
+{
+    int isMissing = !first | !second;
+    if (isMissing) {
+        GDB_CHECK(0, &compareInfo, 216, bothCondition, (compareText));
+        return 0;
+    }
+    if (first->m_tile != second->m_tile)
+        return first->m_tile - second->m_tile;
+    if (first->m_rawVector != second->m_rawVector)
+        return first->m_rawVector - second->m_rawVector;
+    if (first->m_vectorCount != second->m_vectorCount)
+        return first->m_vectorCount - second->m_vectorCount;
+    return 0;
 }
 
 void CGdbLineRef::reverse()

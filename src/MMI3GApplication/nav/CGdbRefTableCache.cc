@@ -42,7 +42,7 @@ void CGdbRefTableCache::repeatLastEntry()
         unsigned previous = count - 2;
         unsigned last = count - 1;
         m_entries[last].m_first = m_entries[previous].m_first;
-        m_entries[last].m_count = m_entries[previous].m_count;
+        m_entries[last].m_end = m_entries[previous].m_end;
     }
 }
 
@@ -80,4 +80,22 @@ void CGdbRefTableCache::finishTable()
         GDB_CHECK_LEVEL(4, m_tables[m_tableCount - 1].m_isSorted, &finishTableInfo, 162, sortedCondition, (unsortedText));
     }
     m_isEmpty = 1;
+}
+
+void CGdbRefTableCache::addEntry(unsigned id)
+{
+    if (!m_isEmpty) {
+        if (m_entryCount < ENTRIES) {
+            int index = m_entryCount;
+            m_entries[index].m_id = id;
+            m_entries[index].m_first = m_referenceCount;
+            m_entries[index].m_end = m_referenceCount;
+            if (index > 0 && m_entries[index - 1].m_id > id && m_tableCount > 0 && m_tableCount < TABLES
+                && m_entryCount > m_tables[m_tableCount - 1].m_firstEntry)
+                m_tables[m_tableCount - 1].m_isSorted = 0;
+            m_entryCount++;
+        } else {
+            m_isEmpty = 1;
+        }
+    }
 }

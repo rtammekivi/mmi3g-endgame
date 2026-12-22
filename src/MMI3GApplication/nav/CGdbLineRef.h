@@ -35,6 +35,7 @@ public:
     int isGdbLineReference() const { return !(m_state & RAW_ROUTE_BIT); }
     void setRawRouteReference(short vector, int tile, int isExact) __asm__("FUN_08caddf4");
     void setToEndOfLine(int isAtEnd) __asm__("FUN_08cae270");
+    static int compare(const CGdbLineRef *first, const CGdbLineRef *second) __asm__("FUN_08cae2fc");
     void reverse() __asm__("FUN_08cae234");
 
 private:
@@ -52,7 +53,7 @@ private:
     short m_line;
     short m_from;
     short m_to;
-    short m_rawVector;
+    unsigned short m_rawVector;
     short m_vectorCount;
     unsigned char m_state;
 };

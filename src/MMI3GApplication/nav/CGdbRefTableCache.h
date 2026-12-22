@@ -16,9 +16,9 @@ struct SGdbRefTable {
 };
 
 struct SGdbRefTableEntry {
-    short m_id;
-    short m_first;
-    short m_count;
+    unsigned short m_id;
+    unsigned short m_first;
+    unsigned short m_end;
 };
 
 class CGdbRefTableCache {
@@ -28,6 +28,8 @@ public:
     int findTable(int tile, int kind) __asm__("FUN_08cad348");
     int startTable(int tile, int kind, int isReset) __asm__("FUN_08cad388");
     void finishTable() __asm__("FUN_08cad614");
+    void addEntry(unsigned id) __asm__("FUN_08cad4ac");
+    void addReference(const CGdbLineRef &reference) __asm__("FUN_08cad594");
     void repeatLastEntry() __asm__("FUN_08cad548");
 
 private:
