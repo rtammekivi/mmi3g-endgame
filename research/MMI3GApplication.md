@@ -2205,9 +2205,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   virtual elements, struct returns through a copy or default constructor, string switches and constant getters.
   The older `tools/famtpl` templates gave 3 more (`fam19_fam17_n*.cc`).
 - Parked: the `08e8bb8c` family (40, `fam19_q` draft dropped): the function starts at `A-4`, whose two instructions
-  the asm tree reads as a pool word of the unit before, so a C body at `A-4` duplicates those bytes. The
-  `0807b500` static initializer family and 155 others that `genstaticany.py` lifts but that differ (delay-slot
-  filling around an argument loaded before the function address, more callee-saved registers for the guard).
+  the asm tree reads as a pool word of the unit before, so a C body at `A-4` duplicates those bytes.
 - Second pass (fam19 `ae`-`dn`): 287 more from templates over clusters of five or more: bit tests and
   setters (`(*self & m) != 0`, `|=`/`&=~` on char, short and int fields), float and `long long` stores, null-checked
   field reads, pair-array lookups, local statics through an extern guard, `char t[N]` temporaries, CHBList copy
@@ -2254,8 +2252,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - `twinblock.py` checks each half of a failing group alone, so members that redefine the same struct names pass
   alone and clash together: it re-checks the merged file and writes members one per file when it fails. Wrapping
   members in namespaces breaks their asmtree-syms (the mangled names change) and passes vacuously.
-- Static initialisers (`086c4b7c` family) load their pool words from a neighbour's pool, so a template per
-  function cannot reproduce them.
 - `reserve` of elements with a `shld` size (`rescs`); telephony FSM triggers in the `CTelFSMTriggersAll` layout
   with one owner-slot arm (`fsmtrig`) and with two `transition(p, f, t)` arms (`fsmtrig2t`; `fsmtrig2tb` when the
   illegal-call message names a string other than the trace's). The `genfsmtrigger*.py` generators need their
@@ -3016,8 +3012,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `volatile` field, a struct of two ints or of one `long long` by value (plain, with a constructor from the halves,
   from a `long long` or from another struct, or built by an inline function), `(hi << 32) | lo` (leaves the `or`s),
   locals and an inline wrapper do not keep the pseudo apart.
-- Skipped in 0x8770000-0x87cffff, not functions of their own: `0877b8ba 08797410 0878f524 0879d2ac 087a4ad8 087ae380
-  087be91c 087c1a5c 087cfe34` start inside another function or are static initialiser glue.
+- Skipped in 0x8770000-0x87cffff, not functions of their own: `0877b8ba 08797410 0878f524 0879d2ac 087a4ad8
+  087be91c 087cfe34` start inside another function or are static initialiser glue.
 
 ## Diagnosis, display management and recorder controllers (0x088c0000-0x088dffff)
 
@@ -3108,7 +3104,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked: `08c56588` (CHBMOSTControlClientBase::onMessage: kinds 0x202/0x203 attributes, 0x204/0x205 request results, 0x200/0x201
   results, then `vf11(id)`): firmware keeps the broker in `r5` and the message in `r1`, ours the broker in `r2`; the result is read
   through `broker + 64 + 56`; ruled out: a broker local, declaration order, inverted guard, accessors by value and by reference.
-- Skipped: `08c57d88 08c59afe 08c59b20` are static-initialiser glue; `08c59afe 08c59b20` start inside `08c59afc`.
+- Skipped: `08c59afe 08c59b20` start inside `08c59afc`.
 - Skipped: `08c53250`-`08c53e2c` (11 functions before the MOST framework) are browser text-style code.
 
 - `08784ef0` (`CPIPodPlayerPresCtrl` constructor: base `087ad560(this, config)`, `08463170(this + 32)`, four vptrs,
@@ -3171,8 +3167,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `do/while (0)`, unused results, inline wrappers, a scoped object; also mode types, locals, linkage, flags.
   - `08749d50` (`CPAudi3GDiagnostics` constructor): the null-checked upcast of `this` is computed in `r0` and moved to `r5`,
     ours computes it in `r5`. Ruled out: upcast helpers, casts, a listener local.
-- Skipped: `0874b364` and `087680fc` start inside the previous function; `0873c510 0874d004 0874d940 08751750 08755568
-  08758ad8 0875d2f0 08761a80 08766c08` are static initialiser glue (`priority == 0xffff && init == 1`).
+- Skipped: `0874b364` and `087680fc` start inside the previous function.
 
 ### Software download, 0x8630000-0x864ffff
 
@@ -3278,8 +3273,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   512/513 response); a response case loads each validity into an int, takes the value by reference, then folds
   `valid = isValid(valid, validity)` with `isValid` returning 1/0 from an `if`. Ruled out: every order of the three
   message loads, a second message pointer or reference, accessors, signed and const types, `switch (msg->m_type)`, flags.
-- Not functions of their own: `086a5bae` and `086a5c02` begin inside the previous function; `086aaf24` and `086c4b7c`
-  are static-init glue.
+- Not functions of their own: `086a5bae` and `086a5c02` begin inside the previous function.
 - `0869fd2c` (`CASWDLDigitalRight::log`): 532/530. The body matches; the firmware spills both `number` and
   `number + 1` before the first loop, ours spills `number` and recomputes the bound, which shifts the later slots.
   One `int i` shared by both loops and a `const char &` local for the appended byte were needed. Ruled out: a `last`
@@ -3307,7 +3301,6 @@ Parked:
   - `08fbeb2c` (`CtemicBthsApi::getCallid`): the zero for the `value` slot sits in `r0` and is stored right before the
     `CHBTrace` constructor call, ours uses `r1` and stores it earlier; the rest matches. Ruled out: declaration order,
     `result`/`value`/`callid` types, late initialisation, locals for the zero, `0xffff` and the trace info, `const` parameters.
-  - `08f9fd60 08fa4b70`: skipped, trace-info static initialisers of `CHBJobDU.cpp` and `CHBJobIOCBase.cpp`.
 
 ## MOST properties and connectivity (0x8500000-0x852ffff, `most/`)
 
@@ -3399,7 +3392,7 @@ Parked:
 - Not tried: `08557750` (deleting destructor of a map view class with eight vtables, `0955b730` with 124 virtual functions
   first; the class has to be declared in full).
 - No functions of their own (the first instructions belong to the function before, or static initialisation):
-  `0853d9cc 0853ede8 08552be4 08556f24 08557178 085571dc 08557690 085577c4 08558510`.
+  `08556f24 08557178 085571dc 08557690`.
 
 ## Browser and audio management clients (0x8f60000-0x8f8ffff)
 
@@ -3433,7 +3426,7 @@ Parked:
   `bool complete = true; if (decoded != size) complete = false;` with `result = SmsMalformed` set just before it gives the rest.
   Ruled out: types of storage, first octet and their parameters, a local for the message type, header flag forms.
 
-  087be91c 087c1a5c 087cfe34` start inside another function or are static initialiser glue. `087913cc 087a3270 087baca8`
+  087be91c 087cfe34` start inside another function or are static initialiser glue. `087913cc 087a3270 087baca8`
   read their caller's registers.
 
 ## Round mmi-hmi86d (0x86d0000-0x8700000: software download, diagnosis, DSI; `swdl/`, `dsi/`, `fileio/`)
@@ -3459,10 +3452,6 @@ Parked:
 - `086d2864` (`saveIgnoredImages`): a `const` member in both file classes gives all stack slots. Left: in the loop the
   original works out `&checksum` after the argument, ours keeps it in `r8` across it, which rotates `r8`, `r9` and `r10`.
   Ruled out: inline wrappers, references and pointers to the checksum, loop forms, pure string getters.
-- `086ef6b8` (static initializer of the video input and mode tables): one constant left. The `1` of the last two
-  `CVideoInput` constructor calls is loaded again for each call in the original (`mov #1,r1`), ours keeps it in
-  `r10`. Ruled out: `bool`/`char`/`short`/`long` parameters, value and reference wrappers, a shared local, `-fno-gcse`, the
-  condition written out for each object.
 - `086ede64`: a generated bison parser (`yyparse` with its tables and actions), not tried.
 
 ## Bluetooth handset, diagnosis and MOST device APIs (0x08fc0000-0x08feffff)
@@ -3495,7 +3484,6 @@ Parked:
     `this`, a reference to `m_config`, inverted condition, `-fno-gcse`, `-frerun-cse-after-loop`, the `-fno-cse-*` flags.
   - A sweep of 29 optimisation flags improved none of `08fc5b34`, `08fd1080`, `08fd837c`, `08fe3bf8`, `08fe3c98`, `08fe3d38`,
     `08fe75e4`; `08fd54ac` only went from 43 to 41 lines with `-fforce-addr`.
-- `08fe5bf8` is static-initialiser glue (four tables at `09d7ccb4`-`09d7cce4`), skipped.
 
 - `08c75524` (`CHBPOSIXDevice::find`): 10 instructions; `r11` and `r12` are swapped between the result and the index
   parameter. Ruled out: about 50 forms of the loop, result variable, parameter types and declaration order.
@@ -3512,4 +3500,21 @@ Parked:
 - `08c78038` (`CHBJob` constructor): 3 instructions, scheduling only; the firmware loads the vtable address and the 1
   before it saves `r14`, and stores `m_stopped` first. Best: assignments in the body with `m_stopped` first. Ruled out:
   initialiser lists, every position of `m_stoppable`, an empty or assigning `CHBJobId` constructor.
-- Not functions of their own: `08c74f84`, `08c77fd4` and `08c7d6e0` are static-init glue.
+- Not functions of their own: `08c74f84` and `08c77fd4` are static-init glue.
+
+## Static initialisers
+
+`tools/genstaticreg.py <address> <function> <trace prefix> <out.cc>` writes the registration kind; `-e <address>` lists the
+calls of any other. Parked:
+
+- `092a0284` (`CGMapName`, 200 name styles of 60 bytes at `09d85f8c`) and `0926ba98` (`CGMapStyleConfigurationHolder`, 100 at
+  `09d83cf8`): the firmware keeps a second pointer through the floats at +32/+36 and the byte at +54 in `r3`, ours computes
+  `style + 32` on each pass. The floats from an inline pair constructor and the byte in an object of its own give the store
+  order. Ruled out: loop forms, placement `new`, a real static array, nested constructors, `-fno-regmove`, `-fno-gcse`, `-O2`.
+- `08d21210` (distance rounding tables `09d0cf6c`, `09d0cef4`, `09d0ce90` and units `09d0ce60`): real static arrays with
+  `-fno-regmove` match except for the guard (`mov r12,r1; and r8,r1` for `and r12,r8`), and need their `.ctors` entry dropped.
+  An inline `set()` per element with a `--remaining` counter after each has the right guard; the registers of the stores
+  differ. Ruled out: all store orders, base pointers and references, placement `new`, a running element pointer, `-fno-gcse`.
+- Matched but without a `split` line, because the layout has a wrong start: `08237d24` (`08237cda` should be `08237cd8`),
+  `0829c3d0` (`082d2060`-`082d2072` needs its own `F`), `08d4869c` (`08d42f24` should be `08d42f20`).
+- `0931ea58` (`CGGRJob`) is filed at `0931ea5c`; its first two instructions are in a range of `0931ead0`.
