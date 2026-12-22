@@ -7291,6 +7291,8 @@ split src/MMI3GApplication/hb/CSettingValue_convert.cc
 split src/MMI3GApplication/hb/CBareFD_commit.cc
 split src/MMI3GApplication/fuf/fufRecordLists.cc
 split src/MMI3GApplication/fuf/fufCommands.cc
+split src/MMI3GApplication/fuf/typeClasses.cc
+split src/MMI3GApplication/fuf/fufTypeIntersection.cc
 split src/MMI3GApplication/fuf/CTypeHierarchy.cc
 split src/MMI3GApplication/fuf/CTraversorSet.cc
 split src/MMI3GApplication/fuf/CNormalType.cc
