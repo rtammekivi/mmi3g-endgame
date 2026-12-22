@@ -5,22 +5,54 @@
 
 #include "CHBString.h"
 
+struct CMmeDevice {
+    char m_0[12];
+};
+
+class CMmeDeviceList {
+public:
+    CMmeDeviceList();
+    int count() const { return m_count; }
+    const CMmeDevice &operator[](int index) const __asm__("FUN_083e78e4");
+
+private:
+    int m_count;
+    int m_capacity;
+    CMmeDevice *m_data;
+    CMmeDevice m_default;
+};
+
 class CMmeConfig {
 public:
+    CMmeConfig();
+    virtual ~CMmeConfig();
+
+    void setQdbSection(int index, const char *name) __asm__("FUN_083e7530");
     const CHBString &qdbSection(int index) __asm__("FUN_083e7648");
+    const CMmeDevice &device(int index) const __asm__("FUN_083e791c");
 
     int mmePriority() const { return m_mmePriority; }
 
-    char m_0[28];
+    CMmeDeviceList m_devices;
     CHBString m_mmeDevice;
     CHBString m_deviceName;
-    char m_36[8];
+    CHBString m_36;
+    CHBString m_40;
     CHBString m_qdbConfigFile;
-    char m_48[16];
+    CHBString m_librarySection;
+    CHBString m_mmeSection;
+    CHBString m_customSection;
+    CHBString m_temporarySection;
     CHBString m_icuDataFile;
-    char m_68[20];
+    int m_68;
+    int m_72;
+    int m_76;
+    CHBString m_implementationName;
+    signed char m_84;
+    signed char m_85;
     int m_mmePriority;
     int m_reportDeletedFiles;
+    int m_96;
 };
 
 struct CHBJobId {
