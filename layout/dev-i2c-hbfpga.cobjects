@@ -1,8 +1,7 @@
 080419e0 src/dev-i2c-hbfpga/devctl.c .rodata=080470b4 .data=08049b50 .bss=08049d00 -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=devctl_recv=FUN_08045fc0 -redefine-sym=devctl_send=FUN_08046340 -redefine-sym=devctl_sendrecv=FUN_080466e0
 080424a0 src/dev-i2c-hbfpga/bus_speed.c .rodata=08047220 -O2 -fomit-frame-pointer -fno-regmove -fno-unit-at-a-time
 08042760 src/dev-i2c-hbfpga/ctl.c .rodata=0804731c -O2 -fomit-frame-pointer -fno-regmove -fno-unit-at-a-time -redefine-sym=devctl_read_serial_cdrom=FUN_080425a0
-08042aa0 src/dev-i2c-hbfpga/hb_fpga.c .rodata=08047544 .bss=08049d04 -O2 -fomit-frame-pointer -fno-regmove -fno-unit-at-a-time -redefine-sym=hb_fpga_i2c_pci_attach=FUN_080428e0 -redefine-sym=hb_fpga_i2c_irq_thread=FUN_080436e0 -redefine-sym=versions=d_08047408
-08043500 src/dev-i2c-hbfpga/irq_send.c .rodata=08047894 -O2 -fomit-frame-pointer -fno-regmove -fno-unit-at-a-time -redefine-sym=hb_fpga_i2c_irq_trigger_write=FUN_08043360
+080428e0 src/dev-i2c-hbfpga/hb_fpga.c .rodata=08047370 .bss=08049d04 -O2 -fomit-frame-pointer -fno-regmove -fno-unit-at-a-time
 08043a60 src/dev-i2c-hbfpga/dump_fpga.c .rodata=08047afc -O2 -fomit-frame-pointer -fno-regmove -fno-unit-at-a-time
 08043d60 src/dev-i2c-hbfpga/recv.c .rodata=08047ebc -O2 -fomit-frame-pointer -fno-regmove -fno-unit-at-a-time
 08044380 src/dev-i2c-hbfpga/send.c .rodata=08048114 -O2 -fomit-frame-pointer -fno-regmove -fno-unit-at-a-time

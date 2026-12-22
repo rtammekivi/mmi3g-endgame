@@ -3,13 +3,83 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
+#include <hw/pci.h>
+#include <sys/mman.h>
 #include <sys/neutrino.h>
 #include <sys/trace.h>
 #include "hb_i2c.h"
 #include "hblog.h"
-#include "versions.h"
+
+#define VERSION_TYPE_NUMBER 15
+
+typedef struct {
+    unsigned char type;
+    unsigned char major;
+    unsigned char minor;
+    unsigned char change;
+    unsigned char year;
+    unsigned char month;
+    unsigned char day;
+    int status;
+    const char *text;
+} fpga_version_t;
+
+static const fpga_version_t versions[] = {
+    { 1, 0, 0, 0, 5, 12, 9, -1, "this is a fusty, really buggy and out-of-date version...contact FPGA-integrator" },
+    { 2, 0, 0, 0, 6, 1, 11, 1, "version is out of date and contains errors" },
+    { 2, 0, 0, 0, 6, 1, 27, 1, "version is out of date and contains errors" },
+    { 3, 0, 0, 0, 6, 2, 16, 0, " " },
+    { 15, 0, 0, 1, 0, 0, 0, 0, "version is out of date" },
+    { 15, 0, 1, 0, 0, 0, 0, 0, " " },
+    { 15, 0, 3, 2, 0, 0, 0, 0, " " }
+};
 
 static fpga_version_t fpga_version;
+
+int hb_fpga_i2c_pci_attach(hb_i2c_t *dev)
+{
+    struct pci_dev_info info;
+    void *handle;
+    void *addr;
+    int pci;
+    int err;
+    int ret = EIO;
+
+    errno = 0;
+    TraceEvent(_NTO_TRACE_INSERTUSRSTREVENT, 0, "hb_fpga_i2c_pci_attach start");
+    if (dev != NULL) {
+        if (dev->verbose > 3)
+            hb_info(__FUNCTION__);
+        pci = pci_attach(0);
+        if (pci == -1) {
+            hb_error("pci_attach failed");
+        } else {
+            memset(&info, 0, sizeof(info));
+            info.VendorId = dev->ven_id;
+            info.DeviceId = dev->dev_id;
+            handle = pci_attach_device(NULL, PCI_INIT_ALL | PCI_SEARCH_VENDEV | PCI_SHARE, 0, &info);
+            if (handle == NULL) {
+                err = errno;
+                printf("The error generated was %d\n", err);
+                printf("That means: %s\n", strerror(err));
+                hb_error("pci_attach_device failed");
+                pci_detach(pci);
+            } else {
+                addr = mmap_device_memory(NULL, 0x1000, PROT_READ | PROT_WRITE | PROT_NOCACHE, MAP_PHYS | MAP_SHARED,
+                                          info.CpuBaseAddress[0] + dev->offset);
+                if (addr == MAP_FAILED) {
+                    hb_error("mmap_device_memory failed");
+                    pci_detach(pci);
+                } else {
+                    dev->regs = addr;
+                    ret = 0;
+                }
+            }
+        }
+    }
+    TraceEvent(_NTO_TRACE_INSERTUSRSTREVENT, 0, "hb_fpga_i2c_pci_attach end");
+    return ret;
+}
 
 static inline const fpga_version_t *find_version(const fpga_version_t *v)
 {
@@ -272,4 +342,202 @@ i2c_status_t handle_cmode_recv(hb_i2c_t *dev)
         hb_error("handle_cmode_recv() dev is NULL");
     }
     return ret;
+}
+
+int hb_fpga_i2c_irq_trigger_write(hb_i2c_t *dev)
+{
+    unsigned int i;
+    int ret = -1;
+
+    if (dev != NULL) {
+        if (dev->verbose > 3)
+            hb_info(__FUNCTION__);
+        if (dev->verbose > 4) {
+            hb_info("dev->len = %d", dev->len);
+            hb_info("dev->bytecounter = %d", dev->bytecounter);
+        }
+        if (dev->len - dev->bytecounter <= dev->tx_fifo_size) {
+            dev->regs->rx_len = 0;
+            dev->regs->tx_len = dev->len - dev->bytecounter;
+            if (dev->verbose > 4) {
+                hb_info("FPGA_I2C_RX_LEN = %d", 0);
+                hb_info("FPGA_I2C_TX_LEN = %d", dev->len - dev->bytecounter);
+            }
+            if (dev->stop)
+                dev->regs->cmd_1 = FPGA_I2C_CMD_NO_START;
+            else
+                dev->regs->cmd_1 = FPGA_I2C_CMD_NO_START | FPGA_I2C_CMD_NO_STOP;
+            while (dev->bytecounter < dev->len) {
+                dev->regs->tx_buffer = dev->buf[dev->bytecounter];
+                dev->bytecounter++;
+            }
+        } else {
+            i = 0;
+            dev->regs->rx_len = 0;
+            dev->regs->tx_len = dev->tx_fifo_size;
+            dev->regs->cmd_1 = FPGA_I2C_CMD_NO_START | FPGA_I2C_CMD_NO_STOP;
+            for (i = 0; i < dev->tx_fifo_size; i++) {
+                dev->regs->tx_buffer = dev->buf[dev->bytecounter];
+                dev->bytecounter++;
+            }
+            if (dev->verbose > 4) {
+                hb_info("FPGA_I2C_TX_LEN = %d", dev->tx_fifo_size);
+                hb_info("FPGA_I2C_RX_LEN = %d", 0);
+            }
+        }
+        if (dev->verbose > 4) {
+            if (dev != NULL)
+                dump_fpga(dev);
+            hb_info("FPGA_I2C_CMD_0 |= FPGA_I2_CMD_RX_START ");
+        }
+        dev->regs->cmd_0 |= FPGA_I2C_CMD_TX_START;
+        ret = 0;
+    } else {
+        hb_error("hb_fpga_i2c_irq_trigger_write() dev is NULL");
+    }
+    return ret;
+}
+
+i2c_status_t handle_cmode_send(hb_i2c_t *dev)
+{
+    int ret = I2C_STATUS_ERROR;
+
+    if (dev != NULL) {
+        if (dev->verbose > 3)
+            hb_info(__FUNCTION__);
+        if (dev->nack) {
+            hb_error("i2c-write: got NACK!");
+            ret = I2C_STATUS_NACK;
+            return ret;
+        }
+        if (dev->len == dev->bytecounter) {
+            ret = I2C_STATUS_DONE;
+        } else {
+            ret = hb_fpga_i2c_irq_trigger_write(dev);
+            if (ret != 0) {
+                hb_error("hb_fpga_i2c_irq_trigger_write() failed");
+                ret = I2C_STATUS_ERROR;
+            }
+        }
+    }
+    return ret;
+}
+
+i2c_status_t handle_first_byte_len_mode(hb_i2c_t *dev)
+{
+    unsigned int len;
+    int ret = I2C_STATUS_ERROR;
+
+    if (dev != NULL) {
+        if (dev->verbose > 3)
+            hb_info(__FUNCTION__);
+        dev->mode = CMODE_RECV;
+        if (dev->nack) {
+            hb_error("handle_first_byte_len_mode: got NACK!");
+            ret = I2C_STATUS_NACK;
+        } else {
+            len = (dev->buf[dev->bytecounter] = dev->regs->rx_buffer);
+            dev->bytecounter++;
+            len++;
+            if (dev->len >= len)
+                dev->len = len;
+            if (dev->len == dev->bytecounter) {
+                hb_warning("got a zero-val for length");
+                ret = I2C_STATUS_DONE;
+            } else {
+                ret = hb_fpga_i2c_irq_trigger_read(dev);
+                if (ret != 0) {
+                    hb_error("handle_first_byte_len_mode: hb_fpga_i2c_irq_trigger_read() failed");
+                    ret = I2C_STATUS_ERROR;
+                }
+            }
+        }
+    } else {
+        hb_error("handle_first_byte_len_mode() dev is NULL");
+    }
+    return ret;
+}
+
+void *hb_fpga_i2c_irq_thread(void *arg)
+{
+    hb_i2c_t *dev = arg;
+    struct sigevent event;
+    int status;
+    int code;
+    int prio;
+
+    memset(&event, 0, sizeof(event));
+    event.sigev_notify = SIGEV_INTR;
+    if (dev == NULL)
+        return NULL;
+    if (dev->verbose > 3)
+        hb_info(__FUNCTION__);
+    dev->iid = InterruptAttachEvent(dev->intr, &event, _NTO_INTR_FLAGS_TRK_MSK);
+    prio = setprio(0, dev->intr_prio);
+    if (prio == -1)
+        hb_error("%s: Setting priority to %d failed <%s>, staying at prio %d", __FUNCTION__, dev->intr_prio,
+                 strerror(errno), prio);
+    for (;;) {
+        code = -1;
+        if (dev != NULL) {
+            if (dev->verbose > 3)
+                hb_info("InterruptWait...");
+            if (InterruptWait(0, NULL) == -1)
+                hb_error("InterruptWait: %s", strerror(errno));
+            if (dev->regs->int_stat != 0) {
+                if (dev->verbose > 3)
+                    hb_info("---> hb_fpga_i2c_irq_thread() ----->");
+                if (dev->regs->cmd_0 & FPGA_I2C_CMD_NACK)
+                    dev->nack = 1;
+                else
+                    dev->nack = 0;
+                dev->regs->int_stat = 0;
+                dev->regs->cmd_1 = 0;
+                if (dev->verbose > 4) {
+                    hb_info("FPGA_I2C_INT_CLEAR = 0");
+                    hb_info("FPGA_I2C_CMD_1 = 0 ");
+                }
+                switch (dev->mode) {
+                case CMODE_RECV | CMODE_FIRST_BYTE_LEN:
+                    status = handle_first_byte_len_mode(dev);
+                    break;
+                case CMODE_RECV:
+                    status = handle_cmode_recv(dev);
+                    break;
+                case CMODE_SEND:
+                    status = handle_cmode_send(dev);
+                    break;
+                default:
+                    hb_error("*unhandled device mode in irq context");
+                    status = 0x100;
+                    break;
+                }
+                switch (status) {
+                case 0:
+                    break;
+                case I2C_STATUS_DONE:
+                    code = PULSE_CODE_DONE;
+                    break;
+                case I2C_STATUS_ERROR:
+                    code = PULSE_CODE_ERROR;
+                    break;
+                case I2C_STATUS_NACK:
+                    code = PULSE_CODE_NACK;
+                    break;
+                default:
+                    code = PULSE_CODE_ERROR;
+                    break;
+                }
+                if (status != 0) {
+                    if (MsgSendPulse(dev->coid, dev->intr_prio, code, 0) == -1)
+                        hb_error("MsgSendPulse: %s", strerror(errno));
+                }
+            }
+            if (InterruptUnmask(dev->intr, dev->iid) == -1)
+                hb_error("InterruptUnmask: %s", strerror(errno));
+            if (dev != NULL && dev->verbose > 3)
+                hb_info("<--- hb_fpga_i2c_irq_thread() <----");
+        }
+    }
+    return NULL;
 }
