@@ -10,6 +10,7 @@ split src/vdev-logvolmgr/io_resmgr.c
 split src/vdev-logvolmgr/io_stat.c
 split src/vdev-logvolmgr/io_write.c
 split src/vdev-logvolmgr/lvm_slog.c
+split src/vdev-logvolmgr/lvm_term.c
 split src/vdev-logvolmgr/lvm_time.c
 split src/vdev-logvolmgr/lvm_util.c
 split src/vdev-logvolmgr/md5.c
@@ -20,3 +21,5 @@ split src/vdev-logvolmgr/res_env_thread.c
 split src/vdev-logvolmgr/res_if.c
 split src/vdev-logvolmgr/res_list.c
 split src/vdev-logvolmgr/res_objbase.c
+split src/vdev-logvolmgr/tool_assisted.c
+split src/vdev-logvolmgr/tool_link_test.c
