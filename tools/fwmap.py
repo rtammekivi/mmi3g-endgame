@@ -384,6 +384,7 @@ def load_map(path):
 def apply(args):
     m, asm, extra = load_map(args.map)
     root, name = os.path.abspath(args.root), args.name
+    low = min(int(p[1], 16) for p in map(str.split, open(args.map)) if p[:1] == ["run"])
 
     def to(h, find=m.at):
         a = find(int(h, 16))
@@ -392,7 +393,7 @@ def apply(args):
     def source(t):
         t = NAME.sub(lambda r: r.group(1) + "_" + to(r.group(2), m.at if r.group(1) == "FUN" else m.bound), t)
         t = DECLIT.sub(lambda r: str(m.at(int(r.group(1))) or r.group(1)), t)
-        return HEXLIT.sub(lambda r: "0x" + to(r.group(1).rjust(8, "0")), t)
+        return HEXLIT.sub(lambda r: "0x" + to(r.group(1).rjust(8, "0")) if int(r.group(1), 16) >= low else r.group(0), t)
 
     shutil.rmtree(args.tree, ignore_errors=True)
     os.makedirs(os.path.join(args.tree, "src"))

@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most */
-/* asmtree-syms: _Znwj=0x0807e738 _ZN17CMostRegistryLockD1Ev=0x08075598 _ZN17CObjectPushFblockC1EhjPvS0_S0_=0x09007e30 _ZN15CSpeechIOFblockC1EhjPvS0_S0_=0x089efcc4 _ZN17CMicrophoneFblockC1EhjPvS0_S0_=0x09003ba8 _ZN16CBluetoothFblockC1EhjPvS0_S0_=0x08ff1cb0 _ZN16CPhonebookFblockC1EhjPvS0_S0_=0x0900cacc _ZN16CTelephoneFblockC1EhjPvS0_S0_=0x0901e52c */
+/* asmtree-syms: _Znwj=0x0807e738 _ZN17CMostRegistryLockD1Ev=0x08075598 _ZN17CObjectPushFblockC1EhjPvS0_S0_=0x09007e30 _ZN15CSpeechIOFblockC1EhjPvS0_S0_=0x089efcc4 _ZN17CMicrophoneFblockC1EhjPvS0_S0_=0x09003ba8 _ZN16CBluetoothFblockC1EhjPvS0_S0_=0x08ff1cb0 _ZN16CPhonebookFblockC1EhjPvS0_S0_=0x0900cacc _ZN16CTelephoneFblockC1EhjPvS0_S0_=0x0901e52c _ZN17CWavePlayerFblockC1EhjPvS0_S0_=0x08552adc */
 #include "CMostFblockRegistry.h"
 
 class CBluetoothFblock : public CMostFblock {
@@ -175,6 +175,36 @@ CMostFblock *getTelephoneFblock(unsigned instance, void *device, int reserved)
         CMostRegistryLock lock;
         void *client = mostControlClient();
         fblock = new CTelephoneFblock(id, instance, device, client, 0);
+        registry->add(address, fblock);
+    } else {
+        fblock->addDevice(device);
+    }
+    return fblock;
+}
+
+class CWavePlayerFblock : public CMostFblock {
+public:
+    CWavePlayerFblock(unsigned char id, unsigned instance, void *device, void *client, void *reserved);
+
+private:
+    char m_0[7460];
+};
+
+extern const char fileOfWavePlayer[] __asm__("s_095557e8");
+CMostFblock *getWavePlayerFblock(unsigned instance, void *device, int reserved) __asm__("FUN_08548728");
+
+CMostFblock *getWavePlayerFblock(unsigned instance, void *device, int reserved)
+{
+    if (reserved)
+        hbAssertFailed(763, fileOfWavePlayer);
+    unsigned char id = configuredFblockId(mostConfiguration(), 240);
+    unsigned address = id << 8 | instance;
+    CMostFblockRegistry *registry = fblockRegistry();
+    CWavePlayerFblock *fblock = static_cast<CWavePlayerFblock *>(registry->find(address));
+    if (!fblock) {
+        CMostRegistryLock lock;
+        void *client = mostControlClient();
+        fblock = new CWavePlayerFblock(id, instance, device, client, 0);
         registry->add(address, fblock);
     } else {
         fblock->addDevice(device);
