@@ -1,6 +1,6 @@
 # MMI 3G endgame
 
-The Audi MMI 3G High (A4 B8, A5 B8, Q5 8R) was left behind while the 3G+ got the nice things. This is its comeback.
+Android Auto, Bluetooth audio and more for the Audi MMI 3G.
 
 > [!WARNING]
 > Tested on one car so far: an Audi A5 B8 Coupé with the MMI 3G High (head unit 8R0 906 961) on
@@ -26,9 +26,9 @@ The Audi MMI 3G High (A4 B8, A5 B8, Q5 8R) was left behind while the 3G+ got the
   <img src="docs/images/bluetooth-audio.jpg" width="32%" alt="Bluetooth audio with title, artist and progress on the MMI">
 </p>
 
-- **Bluetooth audio (A2DP)**: finally the MMI 3G is not getting mogged by the 3G+. Music from the phone in SBC or
-  AAC, track info on the screen, play/pause/next/previous, and volume synced both ways.
-- **Android Auto (wired)**: now the MMI 3G mogs the 3G+. Plug an Android phone into the AMI socket (with an
+- **Bluetooth audio (A2DP)**: music from the phone in SBC or AAC, track info on the screen,
+  play/pause/next/previous, and volume synced both ways.
+- **Android Auto (wired)**: plug an Android phone into the AMI socket (with an
   [AMI to USB-A cable](docs/images/ami-usb-cable.jpg)) and Android Auto just starts. Full 800x480 screen, driven
   with the MMI knob, joystick and keys.
   - Wireless works through a third-party wireless Android Auto adapter in the AMI socket, since the MMI 3G has no
