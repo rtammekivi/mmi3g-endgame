@@ -181,6 +181,7 @@
 08056500 src/SSSProcess/prompter/prompterDeInitPromptInst.c
 08056c64 src/SSSProcess/prompter/prompterDeInit.c
 08056e98 src/SSSProcess/prompter/prompterPlay_StartPrompterThread.c
+08057034 src/SSSProcess/prompter/prompterParsePromptParameter.c
 08057478 src/SSSProcess/prompter/prompterWcsCmp.c
 080574b0 src/SSSProcess/prompter/prompterStartPrompterThread.c
 08057708 src/SSSProcess/prompter/prompterDisplayText.c
