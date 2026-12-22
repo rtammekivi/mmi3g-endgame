@@ -24,7 +24,7 @@ public:
     virtual void getDescription(char *description);
     virtual void destroy();
     virtual CHeapManagement *getManagement();
-    virtual int lockBlock(int blockNumber, const char **data, int *size, CISGdbLitBlockUser **user) __asm__("FUN_08cc5f94");
+    virtual int lockBlock(int blockNumber, const char **data, int *size, CISLitCursorTable **cursors) __asm__("FUN_08cc5f94");
     virtual void unlockBlock(int lockId) __asm__("FUN_08cc60a4");
     virtual int getAttributes();
     virtual CHeapManagement *getLoaderManagement();
@@ -55,6 +55,11 @@ public:
     int m_lockedBlocks[LockedBlockAmount];
     int m_lockedBlockAmount;
     CHeapObjectBasePointer m_directories[1];
+};
+
+class CISGdbLitMainDirectoryPointer : public CHeapObjectPointer {
+public:
+    CISGdbLitMainDirectoryPointer(const CISGdbLitMainDirectoryPointer &other);
 };
 
 #endif

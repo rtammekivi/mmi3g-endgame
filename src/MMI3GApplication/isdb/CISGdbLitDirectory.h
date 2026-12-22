@@ -4,6 +4,7 @@
 #include "CHeapJobBase.h"
 #include "CHeapObject.h"
 #include "CHeapObjectPointer.h"
+#include "CISLitDatabaseIterator.h"
 
 #pragma interface
 
@@ -11,7 +12,7 @@ class CISGdbLitMainDirectory;
 
 class CISGdbLitBlockUser {
 public:
-    virtual int lockBlock(int blockNumber, const char **data, int *size, CISGdbLitBlockUser **user) = 0;
+    virtual int lockBlock(int blockNumber, const char **data, int *size, CISLitCursorTable **cursors) = 0;
     virtual void unlockBlock(int lockId) = 0;
     virtual CHeapManagement *getManagement() = 0;
     virtual int getAttributes() = 0;
@@ -20,20 +21,26 @@ public:
     virtual int stopAccess() = 0;
 };
 
-class CISGdbLitBlock : public CHeapObject, public CISGdbLitBlockUser {
+class CISLitDecompressor {
 public:
-    CISGdbLitBlock(CHeapObjectBasePointer *pointer);
+    virtual int decompress(char *target, int size, int offset, unsigned compression) = 0;
+};
+
+CISLitDecompressor *getLitDecompressor(unsigned compression) __asm__("FUN_08cc6224");
+
+class CISGdbLitBlock : public CHeapObject {
+public:
+    CISGdbLitBlock(CHeapObjectBasePointer *pointer, int dataSize, unsigned compressedSize, unsigned char compression);
     virtual ~CISGdbLitBlock();
+    virtual void onLoaded(CHeapJobBase *job) __asm__("FUN_08cc7274");
     int recover(int addressDifference) __asm__("FUN_08cc7328");
 
-    CISGdbLitBlockUser *getUser() { return this; }
+    CISLitCursorTable *getCursors() { return &m_cursors; }
 
-    char m_state[2332];
-    int m_2364;
-    int m_2368;
-    const char *m_data;
+    CISLitCursorTable m_cursors;
+    char *m_data;
     int m_dataSize;
-    int m_2380;
+    unsigned m_packing;
 };
 
 struct CISGdbLitBlockEntry {
