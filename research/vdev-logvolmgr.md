@@ -63,3 +63,5 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   Ruled out: early returns, separate locals for the directory and the length.
 - `main` (08064200): 157 halfwords, all registers and the entry of the third inlined label lookup loop. Needed: the
   lookup's `end` after its `strlen`, a separate index for the `W` option. The switch in flag order matches.
+- `res_filedef_alloc_filename` (08051840): 11 halfwords, scratch registers only. Needed: a separate `free` on each failure
+  path. Ruled out: nesting orders, `path` or `NULL` as the result.

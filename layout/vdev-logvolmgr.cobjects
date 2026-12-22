@@ -17,9 +17,13 @@ split src/vdev-logvolmgr/res_callback.c
 split src/vdev-logvolmgr/res_comm.c
 split src/vdev-logvolmgr/res_env.c
 split src/vdev-logvolmgr/res_env_thread.c
+split src/vdev-logvolmgr/res_filedb.c
+split src/vdev-logvolmgr/res_filedef.c
 split src/vdev-logvolmgr/res_if.c
 split src/vdev-logvolmgr/res_list.c
 split src/vdev-logvolmgr/res_objbase.c
+split src/vdev-logvolmgr/res_package.c
+split src/vdev-logvolmgr/res_storagedev.c
 split src/vdev-logvolmgr/tool_assisted.c
 split src/vdev-logvolmgr/tool_auth_dvd.c
 split src/vdev-logvolmgr/tool_auth_sd.c
