@@ -254,10 +254,10 @@ int CHBEZWorkerThread::applyPreferences(const CBrowserPreferences &preferences)
 {
     CHBTrace trace(&tracePreferences);
     int result = 2;
-    if ((!m_front && (hbAssertFailed(40, s_file), 1)) || (!m_timers && (hbAssertFailed(40, s_file), 1)) ||
+    if ((!m_front && (hbAssertFailed(40, s_file), 1)) || (!m_fonts && (hbAssertFailed(40, s_file), 1)) ||
         (!m_observer && (hbAssertFailed(40, s_file), 1)))
         return result;
-    if (m_204 == 1 && (preferences.m_hasDefaultStyleSheet || preferences.m_hasFrameSet)) {
+    if (m_initialized == 1 && (preferences.m_hasDefaultStyleSheet || preferences.m_hasFrameSet)) {
         result = 1;
     } else {
         int agentChanged = 0;
@@ -267,7 +267,7 @@ int CHBEZWorkerThread::applyPreferences(const CBrowserPreferences &preferences)
         readStyle(m_front, &style, 0);
         if (preferences.m_hasAntiAliasing) {
             trace.info(s_antiAliasing, preferences.m_antiAliasing ? s_on : s_off);
-            m_timers->setOption(0, preferences.m_antiAliasing);
+            m_fonts->setConfig(0, preferences.m_antiAliasing);
         }
         if (preferences.m_hasDefaultStyleSheet) {
             trace.info(s_defaultStyleSheet, preferences.m_defaultStyleSheet.c_str());
@@ -600,11 +600,11 @@ int CHBEZWorkerThread::applyPreferences(const CBrowserPreferences &preferences)
         }
         if (preferences.m_hasMinimumFontSize) {
             trace.info(s_minimumFontSize, preferences.m_minimumFontSize);
-            m_timers->setOption(5, preferences.m_minimumFontSize);
+            m_fonts->setConfig(5, preferences.m_minimumFontSize);
         }
         if (preferences.m_hasMaximumFontSize) {
             trace.info(s_maximumFontSize, preferences.m_maximumFontSize);
-            m_timers->setOption(4, preferences.m_maximumFontSize);
+            m_fonts->setConfig(4, preferences.m_maximumFontSize);
         }
         if (preferences.m_hasAutomaticFocusing) {
             trace.info(s_automaticFocusing, preferences.m_automaticFocusing ? s_on : s_off);

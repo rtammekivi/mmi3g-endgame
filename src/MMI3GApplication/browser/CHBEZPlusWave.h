@@ -9,7 +9,6 @@
 #include "gf.h"
 
 class CBrowserEventHandlers;
-class CBrowserTimerControl;
 class CHBFontManager;
 
 struct CBrowserRect {
@@ -103,8 +102,13 @@ public:
     virtual ~CHBEZPlusWave();
     virtual void redraw() __asm__("FUN_083c1e18");
     virtual void vf36();
-    virtual void vf37();
-    virtual void setTimers(CBrowserTimerControl *timers);
+    virtual void setContext(int context);
+    virtual void setFontManager(CHBFontManager *fonts);
+    void setPreferredSize(int width, int height)
+    {
+        m_preferredWidth = width;
+        m_preferredHeight = height;
+    }
     void setHorizontalBar(int bar) __asm__("FUN_083c20d4");
     void setVerticalBar(int bar) __asm__("FUN_083c20e6");
     void shutdown() __asm__("FUN_083c1204");

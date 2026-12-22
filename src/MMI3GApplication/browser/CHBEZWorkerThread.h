@@ -4,7 +4,9 @@
 #pragma interface
 
 #include "CBrowserScrollbar.h"
+#include "CBrowserScrollbarConfig.h"
 #include "CHBEZPlusWave.h"
+#include "CHBFontManager.h"
 #include "CHBString.h"
 #include "CHBTrace.h"
 
@@ -337,6 +339,38 @@ public:
     int m_456[3];
 };
 
+class CBrowserFontList {
+public:
+    ~CBrowserFontList();
+    int count() const __asm__("FUN_08f6f574");
+    CHBString family(int index) const __asm__("FUN_08f6f6ac");
+    CHBString fileName(int index) const __asm__("FUN_08f6f65c");
+    int style(int index) const __asm__("FUN_08f6f634");
+
+private:
+    int m_0[12];
+};
+
+class CBrowserInitMsg : public CBrowserMsg {
+public:
+    CBrowserPreferences preferences() const __asm__("FUN_083ad428");
+    CBrowserFontList fonts() const __asm__("FUN_083ad474");
+    CBrowserScrollbarConfig scrollbars() const __asm__("FUN_083ad44c");
+
+    int m_preferences[117];
+    int m_width;
+    int m_height;
+    int m_context;
+    int m_fonts[12];
+    int m_scrollbars[67];
+    int m_memorySize;
+    int m_showScrollbars;
+    int m_skinIndex;
+    int m_memoryHandling;
+    int m_screenWidth;
+    int m_screenHeight;
+};
+
 class CBrowserPreferencesMsg : public CBrowserMsg {
 public:
     CBrowserPreferences preferences() const __asm__("FUN_083ad49c");
@@ -463,6 +497,7 @@ public:
     void *allocate(int size) __asm__("FUN_083ac7cc");
     void release(void *address) __asm__("FUN_083ac978");
     int configure(int size, int handling) __asm__("FUN_083aca50");
+    void releaseAll() __asm__("FUN_083aca28");
 
     int getSize() const { return m_size; }
 
@@ -485,11 +520,24 @@ struct CBrowserPane {
 struct CBrowserRequest;
 struct CBrowserReply;
 
+struct CBrowserStartup {
+    int m_0;
+    int m_4[2];
+    int m_12;
+    void *(*m_allocate)(unsigned size);
+    void (*m_free)(void *address);
+    int m_24;
+    int m_memorySize;
+};
+
+class CHBEZUIObserver;
+
 class CBrowserFront {
 public:
     CBrowserFront();
     ~CBrowserFront();
     int currentPanel() const { return m_panel; }
+    void *start(CHBEZUIObserver *observer, CBrowserStartup startup) __asm__("FUN_083abe50");
     void close() __asm__("FUN_083ac0cc");
     void tick() __asm__("FUN_083ac09c");
     void selectPanel(int panel) __asm__("FUN_083abfd0");
@@ -551,17 +599,6 @@ public:
 
 private:
     int m_0[12];
-};
-
-class CBrowserTimerControl {
-public:
-    CBrowserTimerControl(int a);
-    virtual ~CBrowserTimerControl();
-    virtual void vf2();
-    virtual void setOption(int option, int value);
-
-private:
-    int m_4[23];
 };
 
 class CBrowserFileAccess {
@@ -796,6 +833,7 @@ class CBrowserMessagePool {
 public:
     CBrowserMessagePool(int count);
     virtual ~CBrowserMessagePool();
+    void initialize() __asm__("FUN_083c409c");
     void clear() __asm__("FUN_083c4100");
     void resolved(int id, const CHBString &host, int address) __asm__("FUN_083c42d4");
 
@@ -845,10 +883,11 @@ public:
     ~CHBEZWorkerThread();
     virtual int execute() __asm__("FUN_083a7ea4");
     int currentPanel() const { return m_front->m_panel; }
+    int isInitialized() const { return m_initialized; }
     void selectPanel(int panel) __asm__("FUN_083ae0a4");
 
 private:
-    void processMessage5(const CBrowserMsg *msg) __asm__("FUN_083b155c");
+    void processInit(const CBrowserInitMsg *msg) __asm__("FUN_083b155c");
     void processMessage7(const CBrowserMsg *msg) __asm__("FUN_083ad8c0");
     void processMessage10(const CBrowserMsg *msg) __asm__("FUN_083ae7b0");
     void processMessage17(const CBrowserMsg *msg) __asm__("FUN_083ae478");
@@ -859,6 +898,7 @@ private:
     void processHttpLogin(const CBrowserHttpLoginMsg *msg) __asm__("FUN_083ad78c");
     void processScriptPrompt(const CBrowserScriptPromptMsg *msg) __asm__("FUN_083ad980");
     void processKey(const CBrowserKeyMsg *msg) __asm__("FUN_083ae570");
+    int restartBrowser() __asm__("FUN_083af00c");
     void createBrowser() __asm__("FUN_083aee30");
     void deleteBrowser(bool status) __asm__("FUN_083aec7c");
     int applyPreferences(const CBrowserPreferences &preferences) __asm__("FUN_083bbde8");
@@ -897,20 +937,20 @@ private:
     CHBEZPlusWave *m_engine;
     CHBEZUIObserver *m_observer;
     CBrowserMessagePool *m_pool;
-    CBrowserTimerControl *m_timers;
+    CHBFontManager *m_fonts;
     CBrowserEventHandlers m_handlers;
     int m_redraw;
     int m_waitReady;
     int m_width;
     int m_height;
     int m_depth;
-    int m_204;
+    int m_initialized;
     int m_horizontalBar;
     int m_verticalBar;
     int m_panelCount;
     CBrowserMsgHistory m_history;
     int m_firstWindow;
-    int m_cookieMode;
+    int m_skinIndex;
     int m_certificateCount;
     CBrowserCallbacks m_callbacks;
     int m_closeConnections;

@@ -64,12 +64,12 @@ private:
     int m_0[2];
 };
 
-class CBrowserCookieStore {
+class CHBBrowserSkin {
 public:
-    static CBrowserCookieStore *instance() __asm__("FUN_083c7a3c");
-    virtual ~CBrowserCookieStore();
-    virtual void setMode(int mode);
-    virtual void attach(void *browser, int mode);
+    static CHBBrowserSkin *instance() __asm__("FUN_083c7a3c");
+    virtual ~CHBBrowserSkin();
+    virtual void setSkin(int index);
+    virtual void attach(void *browser, int index);
 };
 
 void postEvent(const CBrowserErrorData &data) __asm__("FUN_083af190");
@@ -117,7 +117,7 @@ void CHBEZWorkerThread::processNewWindow(const CBrowserNewWindowMsg *msg)
             m_panelCount++;
         if (m_panelCount == 1 && m_firstWindow) {
             void *browser = m_front->browser();
-            CBrowserCookieStore::instance()->attach(browser, m_cookieMode);
+            CHBBrowserSkin::instance()->attach(browser, m_skinIndex);
             m_firstWindow = 0;
         }
         applySettings(msg->settings());

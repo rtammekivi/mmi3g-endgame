@@ -27,7 +27,7 @@ int CHBEZWorkerThread::execute()
                 processMessage10(msg);
                 break;
             case 5:
-                processMessage5(msg);
+                processInit(static_cast<const CBrowserInitMsg *>(msg));
                 break;
             case 11:
                 processMouse((CBrowserMouseMsg *)msg);

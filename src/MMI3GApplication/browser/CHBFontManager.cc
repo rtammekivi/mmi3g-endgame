@@ -412,7 +412,7 @@ int CHBFontManager::createFont(CHBString families, unsigned size, int style)
     return id;
 }
 
-int CHBFontManager::registerFamily(CHBString &family, const CHBString &fileName, int style)
+int CHBFontManager::registerFamily(CHBString family, CHBString fileName, int style)
 {
     CHBTrace trace(&traceFamily);
     toLower(family);

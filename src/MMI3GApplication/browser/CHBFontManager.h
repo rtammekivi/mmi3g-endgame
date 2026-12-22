@@ -125,11 +125,12 @@ public:
 
 class CHBFontManager {
 public:
+    CHBFontManager(int a);
     virtual ~CHBFontManager();
     virtual int startProvider(int type) __asm__("FUN_083beafc");
     virtual void setConfig(int name, int value) __asm__("FUN_083be258");
     virtual int config(int name) __asm__("FUN_083be2d8");
-    virtual int registerFamily(CHBString &family, const CHBString &fileName, int style) __asm__("FUN_083bf5a4");
+    virtual int registerFamily(CHBString family, CHBString fileName, int style) __asm__("FUN_083bf5a4");
     virtual int unregisterFamily(CHBString &family) __asm__("FUN_083becc4");
     virtual int replaceStyle(CHBString family, CHBString fileName, int style) __asm__("FUN_083bf098");
     virtual int resetStyle(CHBString &family, int style) __asm__("FUN_083bed9c");

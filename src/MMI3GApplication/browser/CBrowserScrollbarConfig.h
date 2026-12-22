@@ -19,7 +19,9 @@ struct CBrowserBarConfig {
     CHBString m_headPicture;
     CHBString m_bodyPicture;
     CHBString m_tailPicture;
-    int m_52[20];
+    int m_location;
+    int m_56[18];
+    int m_hidden;
 };
 
 struct CBrowserScrollbarConfig {

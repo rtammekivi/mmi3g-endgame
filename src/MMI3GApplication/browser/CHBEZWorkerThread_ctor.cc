@@ -7,10 +7,11 @@ extern const char s_lmgrFailed[] __asm__("s_094eb5f0");
 int lmgrComponentConnect() __asm__("FUN_08513330");
 
 CHBEZWorkerThread::CHBEZWorkerThread(const CBrowserThreadSettings &settings)
-    : m_queue(settings.m_queue), m_panels(settings.m_panels), m_front(0), m_files(0), m_system(0), m_net(0), m_engine(0),
-      m_observer(0), m_pool(new CBrowserMessagePool(16)), m_timers(0), m_handlers(0), m_redraw(0), m_waitReady(0),
-      m_width(0), m_height(0), m_depth(0), m_204(0), m_horizontalBar(0), m_verticalBar(0), m_panelCount(0), m_history(20), m_firstWindow(0),
-      m_cookieMode(-1), m_certificateCount(0), m_closeConnections(0), m_settings(settings)
+    : m_queue(settings.m_queue), m_panels(settings.m_panels), m_front(0), m_files(0), m_system(0), m_net(0),
+      m_engine(0), m_observer(0), m_pool(new CBrowserMessagePool(16)), m_fonts(0), m_handlers(0), m_redraw(0),
+      m_waitReady(0), m_width(0), m_height(0), m_depth(0), m_initialized(0), m_horizontalBar(0), m_verticalBar(0),
+      m_panelCount(0), m_history(20), m_firstWindow(0), m_skinIndex(-1), m_certificateCount(0),
+      m_closeConnections(0), m_settings(settings)
 {
     CHBTrace trace(&traceWorker);
     if (lmgrComponentConnect())
