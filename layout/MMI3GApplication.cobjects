@@ -3721,3 +3721,4 @@ split src/MMI3GApplication/addressbook/CAddressbookTEFWriter.cc
 split src/MMI3GApplication/addressbook/CAddressbookCommandHandler_hashcode.cc
 split src/MMI3GApplication/addressbook/CAddressbookCommandHandler_getEntryResult.cc
 split src/MMI3GApplication/phonoconv/CPhonoConvPresCtrl.cc
+split src/MMI3GApplication/addressbook/CAddressbookPresCtrl_ctor.cc
