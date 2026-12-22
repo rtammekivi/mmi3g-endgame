@@ -3766,6 +3766,7 @@ split src/MMI3GApplication/bt/CTelFSMTriggerSub.cc
 split src/MMI3GApplication/bt/CTelFSMTransition.cc
 split src/MMI3GApplication/bt/CPhonebookDownloadCtrlFSMTrigger.cc
 split src/MMI3GApplication/bt/CTelFSMTriggersAll.cc
+split src/MMI3GApplication/bt/CCallListFSM.cc
 split src/MMI3GApplication/bt/CTelFSMHelpers.cc
 split src/MMI3GApplication/gcf/CtemicBthsApiGen.cc
 split src/MMI3GApplication/gcf/CtemicPhoneApiGen.cc
