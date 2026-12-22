@@ -8,14 +8,23 @@
 class CHBOutputStream {
 public:
     virtual ~CHBOutputStream();
+    virtual void w2();
+    virtual void w3();
+    virtual void w4();
+    virtual unsigned write(const char *data, unsigned size);
 };
 
-class CHBStreamBase {
+inline unsigned writeBytes(CHBOutputStream &stream, const char *data, unsigned size)
+{
+    return stream.write(data, size);
+}
+
+class CHBInputStream {
 public:
-    virtual ~CHBStreamBase();
+    virtual ~CHBInputStream();
 };
 
-class CHBMemoryStream : public CHBStreamBase, public CHBOutputStream {
+class CHBMemoryStream : public CHBInputStream, public CHBOutputStream {
 public:
     CHBMemoryStream();
     virtual ~CHBMemoryStream();
@@ -30,6 +39,7 @@ private:
 
 class CNaviContainer {
 public:
+    CNaviContainer();
     ~CNaviContainer();
     int isEmpty() const { return m_count == 0; }
 
@@ -40,11 +50,15 @@ private:
 };
 
 CHBOutputStream &operator<<(CHBOutputStream &stream, const CNaviContainer &container) __asm__("FUN_085d010c");
+CHBInputStream &operator>>(CHBInputStream &stream, CNaviContainer &container) __asm__("FUN_085d01d0");
 
 class CAddressbookPhone {
 public:
     CAddressbookPhone();
     ~CAddressbookPhone();
+    void clear() __asm__("FUN_085bd308");
+    void setNumber(const CHBString &number) __asm__("FUN_085bd338");
+    void setType(const unsigned &type) __asm__("FUN_085bd362");
     const CHBString &number() const __asm__("FUN_085bd350");
     unsigned type() const __asm__("FUN_085bd374");
 
@@ -56,6 +70,14 @@ class CAddressbookAddress {
 public:
     CAddressbookAddress();
     ~CAddressbookAddress();
+    void clear() __asm__("FUN_085bf6f4");
+    void setType(const unsigned &type) __asm__("FUN_085bf768");
+    void setStreet(const CHBString &street) __asm__("FUN_085bf78c");
+    void setCity(const CHBString &city) __asm__("FUN_085bf7b8");
+    void setCountry(const CHBString &country) __asm__("FUN_085bf7e4");
+    void setPostOfficeBox(const CHBString &postOfficeBox) __asm__("FUN_085bf810");
+    void setRegion(const CHBString &region) __asm__("FUN_085bf83c");
+    void setPostalCode(const CHBString &postalCode) __asm__("FUN_085bf868");
     unsigned type() const __asm__("FUN_085bf77a");
     const CHBString &street() const __asm__("FUN_085bf7a4");
     const CHBString &city() const __asm__("FUN_085bf7d0");
@@ -72,6 +94,10 @@ class CAddressbookNavi {
 public:
     CAddressbookNavi();
     ~CAddressbookNavi();
+    void clear() __asm__("FUN_085c005c");
+    void setType(const unsigned &type) __asm__("FUN_085bfcac");
+    void setTopDestination(const int &topDestination) __asm__("FUN_085bfcce");
+    void setContainer(const CNaviContainer &container) __asm__("FUN_085bfe50");
     bool isValid() const __asm__("FUN_085bfce0");
     CNaviContainer container() const __asm__("FUN_085bfde0");
 
@@ -83,6 +109,12 @@ class CAddressbookName {
 public:
     CAddressbookName();
     ~CAddressbookName();
+    void setLastName(const CHBString &lastName) __asm__("FUN_085bfb1c");
+    void setLastNameSound(const CHBString &lastNameSound) __asm__("FUN_085bfb34");
+    void setFirstName(const CHBString &firstName) __asm__("FUN_085bfb70");
+    void setFirstNameSound(const CHBString &firstNameSound) __asm__("FUN_085bfb88");
+    void setOrganization(const CHBString &organization) __asm__("FUN_085bfbc4");
+    void setTitle(const CHBString &title) __asm__("FUN_085bfbf0");
     const CHBString &lastName() const __asm__("FUN_085bfb4c");
     const CHBString &lastNameSound() const __asm__("FUN_085bfb5e");
     const CHBString &firstName() const __asm__("FUN_085bfba0");
@@ -98,6 +130,8 @@ class CAddressbookUrl {
 public:
     CAddressbookUrl();
     ~CAddressbookUrl();
+    void setUrl(const CHBString &url) __asm__("FUN_085c0278");
+    void setEmail(const CHBString &email) __asm__("FUN_085c02a4");
     const CHBString &url() const __asm__("FUN_085c0290");
     const CHBString &email() const __asm__("FUN_085c02bc");
 
@@ -110,6 +144,15 @@ public:
     long long id() const __asm__("FUN_085bd450");
     void setId(const long long &id) __asm__("FUN_085bd384");
     void clear() __asm__("FUN_085be108");
+    void setType(const int &type) __asm__("FUN_085bd39a");
+    void setDescription(const CHBString &description) __asm__("FUN_085bd3ac");
+    void setVoiceTag(const int &voiceTag) __asm__("FUN_085bd3d6");
+    void setPreferredNumber(const int &preferredNumber) __asm__("FUN_085bd3f8");
+    void setName(const CAddressbookName &name) __asm__("FUN_085bd41c");
+    bool setUrl(const CAddressbookUrl &url, const unsigned &index) __asm__("FUN_085bde14");
+    bool setNavi(const CAddressbookNavi &navi, const unsigned &index) __asm__("FUN_085bdf04");
+    bool setAddress(const CAddressbookAddress &address, const unsigned &index) __asm__("FUN_085bdfe8");
+    bool setPhone(const CAddressbookPhone &phone, const unsigned &index) __asm__("FUN_085be0cc");
     void name(CAddressbookName &name) const __asm__("FUN_085bd434");
     const CHBString &description() const __asm__("FUN_085bd3c4");
     int topDestination() const __asm__("FUN_085bd3e8");

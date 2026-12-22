@@ -29,7 +29,10 @@ private:
 
 class CHBBlob {
 public:
+    CHBBlob();
     ~CHBBlob();
+    unsigned size() const __asm__("FUN_0832c550");
+    const char *data(unsigned offset, unsigned size) const __asm__("FUN_0832c590");
 
 private:
     void *m_data;
@@ -92,6 +95,7 @@ public:
     int toInt() const __asm__("FUN_08329088");
     unsigned toUInt() const __asm__("FUN_083290aa");
     long long toInt64() const __asm__("FUN_083290cc");
+    bool toBlob(CHBBlob &blob) const __asm__("FUN_08329288");
     CHBString toPlainString() const __asm__("FUN_08329238");
 
 private:
