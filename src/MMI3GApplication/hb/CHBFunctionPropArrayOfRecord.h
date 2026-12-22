@@ -34,8 +34,8 @@ public:
     CHBParameterList m_276;
     CHBParameterList m_296;
     CHBParameterList m_316;
-    unsigned char m_336;
-    unsigned char m_337;
+    unsigned char m_posX;
+    unsigned char m_posY;
     unsigned char m_size;
     int m_sizeSet;
 };

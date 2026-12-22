@@ -1,8 +1,11 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most */
-/* asmtree-syms: _ZN28CHBFunctionPropArrayOfRecordC1Ev=0x080a8040 _ZTV28CHBFunctionPropArrayOfRecord=0x093da2cc _ZN19CHBFunctionPropertyC2Ev=0x080a0594 _ZN16CHBParameterListC1Ev=0x0809e100 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN28CHBFunctionPropArrayOfRecord11writeParamsEP16CHBMessageStreamP16CHBParameterList=0x080a8618 _ZN28CHBFunctionPropArrayOfRecordC1Ev=0x080a8040 _ZTV28CHBFunctionPropArrayOfRecord=0x093da2cc _ZN19CHBFunctionPropertyC2Ev=0x080a0594 _ZN16CHBParameterListC1Ev=0x0809e100 */
 #include "CHBFunctionPropArrayOfRecord.h"
 
-CHBFunctionPropArrayOfRecord::CHBFunctionPropArrayOfRecord() : m_maxSize(0), m_recordSize(1), m_234(0), m_336(0), m_337(0), m_size(0), m_sizeSet(0)
+extern const CHBTraceInfo traceWriteParams __asm__("d_09a6bb84");
+extern const char msgWriteError[] __asm__("s_093da464");
+
+CHBFunctionPropArrayOfRecord::CHBFunctionPropArrayOfRecord() : m_maxSize(0), m_recordSize(1), m_234(0), m_posX(0), m_posY(0), m_size(0), m_sizeSet(0)
 {
 }
 
@@ -91,5 +94,43 @@ void CHBFunctionPropArrayOfRecord::selectRecords(CHBParameterList *parameters, C
     } else if (record < m_234) {
         mask->clear();
         selectRecord(parameters, mask, record, column);
+    }
+}
+
+void CHBFunctionPropArrayOfRecord::writeParams(CHBMessageStream *stream, CHBParameterList *parameters)
+{
+    CHBTrace trace(&traceWriteParams);
+    stream->write(&m_posX, 1);
+    stream->write(&m_posY, 1);
+    if (parameters->count() > 0) {
+        if (m_posX == 0) {
+            if (m_posY == 0) {
+                for (int i = 0; i < parameters->count(); i++) {
+                    if (i < m_size) {
+                        for (int j = 0; j < m_recordSize; j++) {
+                            if (!parameters->at(m_recordSize * i + j)->writeToStream(stream))
+                                trace.error(msgWriteError, m_recordSize * i + j);
+                        }
+                    }
+                }
+            } else {
+                for (int i = 0; i < parameters->count(); i++) {
+                    if (i < m_size) {
+                        if (!parameters->at(m_recordSize * i + m_posY - 1)->writeToStream(stream))
+                            trace.error(msgWriteError, m_recordSize * i + m_posY - 1);
+                    }
+                }
+            }
+        } else if (m_posY == 0) {
+            for (int i = 0; i < m_recordSize; i++) {
+                if (!parameters->at(m_recordSize * (m_posX - 1) + i)->writeToStream(stream))
+                    trace.error(msgWriteError, m_recordSize * (m_posX - 1) + i);
+            }
+        } else {
+            if (parameters->count() > m_recordSize * (m_posX - 1) + m_posY - 1) {
+                if (!parameters->at(m_recordSize * (m_posX - 1) + m_posY - 1)->writeToStream(stream))
+                    trace.error(msgWriteError, m_recordSize * (m_posX - 1) + m_posY - 1);
+            }
+        }
     }
 }
