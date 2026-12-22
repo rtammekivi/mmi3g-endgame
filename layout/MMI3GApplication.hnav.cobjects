@@ -3905,6 +3905,7 @@ split src/MMI3GApplication/car/CCarLightCDEFHandler_innenLichtDaten.cc
 split src/MMI3GApplication/car/CCarLightCDEFHandler_fahrlicht.cc
 split src/MMI3GApplication/car/CCarLightBAPHandler_exteriorLight.cc
 split src/MMI3GApplication/car/CCarLightBAPHandler_interiorLight.cc
+split src/MMI3GApplication/car/sendSetIntLightActiveProfile.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_zeit.cc
 split src/MMI3GApplication/car/CCarParkingSystemBAPHandler_capabilities.cc
 split src/MMI3GApplication/car/CCarParkingSystemBAPHandler_parkingSystem.cc

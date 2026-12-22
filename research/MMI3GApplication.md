@@ -2456,9 +2456,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `int seatGroup(which, g) { return which == -1 || which == g; }` removes the `extu.b`, and `(unsigned)` gives the
   `shlr`. Left: the firmware recomputes `obj + 0x250` into r4 before each propByte, with obj in r10 and the flags
   base in r8. Ours keeps the address in r8, obj in r9 and the flags base in r10.
-- Parked: `08869308` (light mode set: six `setLightModeBit`, saved-restore, six zeroing calls, switch on `mode` 1..7,
-  `commitTarget(obj,0,-1)`): only allocation differs. The firmware calls 08868a4c via r1 (ours r0) and loads the
-  spilled `mode` ref into r0 (ours r1). A local copy of `mode` and merging cases 1 and 2 don't help.
 - Parked: `0887f664` and its 64-bit twin `0887f428` (`unsigned collectColumnValues(rs, const CHBString &name, list &out)`: rows = rs->count(),
   meta = rs->vfn36 (assert 1999 if null), `out.resize(0, 0)` (0814b1e0), per row `rs->row(i, row)` and per column
   `if (SColumnStatus(0) != meta->column(c, info))` assert 2015, `if (info.name == name) out.append(row.get(c).toUInt())`).
