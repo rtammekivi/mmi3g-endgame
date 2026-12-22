@@ -167,7 +167,7 @@ void CBthsPhoneBook::initialize()
     CHBTrace trace(&traceInitialize);
     if (trace.isEnabled(64))
         trace.debug(msgInitialize, m_ctrl->bthsId());
-    m_bc = 0;
+    m_identifier = 0;
     m_dialed.m_count = 0;
     m_dialed.m_state = 0;
     m_dialed.m_identifier = 0;
@@ -189,17 +189,17 @@ void CBthsPhoneBook::initialize()
     m_108[0] = 0;
     m_108[1] = 0;
     m_readState = 0;
-    m_114 = 0;
+    m_entryCount = 0;
     m_readCount = 0;
     m_total = 0;
     m_lastId = 0;
     m_pageSize = 50;
     m_activeFunction = 0;
     m_spellerReady = 0;
-    m_158 = 0;
+    m_searching = 0;
     m_firstChar = 0;
     m_lastChar = 0;
-    m_150 = 10;
+    m_searchCount = 10;
     m_pendingEntries.resize(0, 0);
     m_maxEntries = 99999;
     m_178 = 0;
