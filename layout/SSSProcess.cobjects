@@ -277,6 +277,7 @@
 0806a5ec src/SSSProcess/dsrenroll/DSR_DeletePrompt.c
 0806a83c src/SSSProcess/dsrenroll/DSR_EndEnroll.c
 0806aa50 src/SSSProcess/dsrenroll/DSR_AbortEnroll.c
+0806ac7c src/SSSProcess/dsrenroll/DSR_GetTEPPhonetic.c .rodata=0813b8d8
 0806b4e8 src/SSSProcess/dsrenroll/SSDsrEnroll_CtrlRsetCb.c
 0806b654 src/SSSProcess/dsrenroll/SSDsrEnroll_SetVERulePatternInListRespMsgCb.c
 0806b838 src/SSSProcess/dsrenroll/SSDsrEnroll_Init.c
