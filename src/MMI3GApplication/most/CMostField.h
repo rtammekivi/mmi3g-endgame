@@ -8,6 +8,7 @@
 void *operator new(unsigned size) __asm__("FUN_0807e738");
 
 struct SMostByteRange;
+struct SMostSignedByteRange;
 struct SMostWordRange;
 struct SMostLongRange;
 
@@ -26,6 +27,12 @@ public:
 class CMostByteField : public CMostField {
 public:
     CMostByteField(unsigned value, const SMostByteRange &range);
+    int m_10[2];
+};
+
+class CMostSignedByteField : public CMostField {
+public:
+    CMostSignedByteField(int value, const SMostSignedByteRange &range);
     int m_10[2];
 };
 

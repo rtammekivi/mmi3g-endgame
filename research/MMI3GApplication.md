@@ -3400,3 +3400,8 @@ Parked:
     puts one more station value on the stack. Ruled out: `bool`/`unsigned char` parameters of the station's `set`
     (`08360110`, a `bool` last parameter fixes only the first loop), getters by value and by reference, locals, an inline
     `set` wrapper.
+  - `08365a08` (`CAudioManagementInternalEvent::processEvent`): the code is equal, but the original has `this` in r8 and
+    the event in r9, and copies the event pointer before adding 24 for the byte value (`mov r9,r1; add #24,r1`). Ruled out:
+    the event data through a reference, pointer, getter or copied event pointer, a wrapped or `volatile` byte.
+  - `08378630` is the static initialisation of the `CSoundSettingTable` ranges and trace infos (priority 0xffff); `083760c4`
+    is the same kind of function. Both skipped.

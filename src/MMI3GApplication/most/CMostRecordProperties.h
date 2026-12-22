@@ -140,4 +140,34 @@ public:
     CMostFlagVector m_vector;
 };
 
+class CMostRecordd20 : public CMostRecordProperty {
+public:
+    CMostRecordd20();
+    virtual ~CMostRecordd20();
+
+    CMostByteField m_field0;
+    CMostByteField m_field1;
+    CMostByteField m_field2;
+    CMostByteField m_field3;
+    CMostByteField m_field4;
+    CMostByteField m_field5;
+    CMostByteField m_field6;
+    CMostNumberVector m_vector;
+};
+
+class CMostRecord450 : public CMostRecordProperty {
+public:
+    CMostRecord450();
+    virtual ~CMostRecord450();
+
+    CMostSignedByteField m_field0;
+    CMostSignedByteField m_field1;
+    CMostSignedByteField m_field2;
+    CMostSignedByteField m_field3;
+    CMostSignedByteField m_field4;
+    CMostSignedByteField m_field5;
+    CMostSignedByteField m_field6;
+    CMostNumberVector m_vector;
+};
+
 #endif
