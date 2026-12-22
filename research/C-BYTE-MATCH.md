@@ -8071,3 +8071,30 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - `bt.s` over the next test with the delay slot filled from the target: the test is an `if (x == any) ...; else if (...)`, not `x != any && ...`.
 - `memcmp` as a builtin is pure, so GCC keeps an array element's address over the call. When the firmware computes it again, add `-fno-builtin-memcmp`.
 - `mov.l r1,@r2` with `while (i-- && ...)` compares with -1; the same register for the loop after it means one shared `i`.
+- `mov.w @rN` straight from a stack parameter means C++; C loads the word and extends it (`mov.l`, `exts.w`).
+- `switch` on a `short`: C++ extends the index with `extu.w` into a register that later switches share, C compares the variable itself.
+- `if (((a == X) | (a == Y)) != 0)` gives `movt; movt; or; tst`; `||` in the argument for a `short` parameter gives `exts.w` of the 0/1 value.
+- `tst mask` for one bit is a C++ bitfield or an inline helper returning `bits & mask`; a C bitfield shifts first. `(bits >> n) & 1` compared
+  with `cmp/eq #1` is an inline helper returning `unsigned`.
+- `data && index >= 0 && index < N` gives `negc; and #1; tst`. `int h = 1; if (x == 2) h = 0;` gives `subc; not; and #1`.
+- `switch (kind) { case A: case B: return 1; default: return 0; }` gives `cmp/hi; subc; add #1`; a range `if` in a helper gives `cmp/hs`.
+- `bf.s end; mov #1,r0; bra end; mov #0,r0` instead of `subc` or `movt`: the `return 0` is shared with other tests. Nest the tests and put one
+  `return 0` at the end of the function.
+- `if (a ? x > n : x <= n)` compares in each branch without `movt`; `(a && x > n) || (!a && x <= n)` does not.
+- The last test before a shared `return 0` jumps over it (`bf.s next`) only if the tests are one condition: `if ((a && b) || (c && d)) return 0;`.
+- Two calls that differ in constant arguments and share the code after them assign one index variable (`index = f(7, 1, i)` or `index = f(n, 0, i)`).
+- A helper that ends in `if (x == y) return 1; return 0;` threads into the caller's branch; `return x == y;` leaves a `movt`.
+- `volatile` on a global stops merging with the sign extension and keeps its store out of the delay slot. A `volatile` lvalue does it for one store.
+- `T *const` or `extern const` globals let their loads move between the prologue's pushes.
+- A constant argument that is multiplied (`cost(time, length * 42)`) is computed before the inline helper's own test.
+- Division by a `short size = 148;` local keeps the call to `__sdivsi3_i4` and leaves `x + size - 1` unfolded.
+- Frame slots whose addresses stay in saved registers are output parameters of an inlined finder (`find(link, end, &from, &to)`).
+- `-fno-gcse` marks: `mov rN,r3; add #64,r3` again in every block, and loads both branches share that are not moved above the branch. It is a
+  setting of the source file, so its neighbours tell.
+- `longjmp` declared `noreturn` lets values survive in scratch registers over the call and lets the code after it move.
+- `*block++ = i++` with a `short` counter copies the counter and stores after the compare.
+- `while ((entry = *slot) != 0)` reads the slot once; a second variable for a later loop over the same type changes who gets the first saved
+  register.
+- `mov r1,rN` in the loop branch's delay slot is `do { next = b->m_next; b = next; } while (next);`.
+- An initialisation right before the loop raises a pointer's priority over one made at the top of the function.
+- Every path assigning one result variable puts `mov #0` in delay slots and keeps `add #N,r15` after calls; early returns drop both.
