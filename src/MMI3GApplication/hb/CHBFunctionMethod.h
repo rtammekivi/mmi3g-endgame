@@ -3,14 +3,33 @@
 
 #pragma interface
 #include "CHBFunctionPropSingle.h"
+#include "CHBParaTag.h"
+
+class CHBTimerListener {
+public:
+    CHBTimerListener();
+    virtual ~CHBTimerListener();
+    virtual void onTimer(CHBTimerEvent *event);
+
+private:
+    int m_4[3];
+};
 
 class CHBMethodSession {
 public:
-    int m_0[21];
+    CHBMethodSession(CHBTimerListener *listener);
+    virtual ~CHBMethodSession();
+
+    CHBParameterList m_parameters;
+    CHBParameterList m_startAckParams;
+    CHBParameterList m_startResultAckParams;
+    CHBParameterList m_abortAckParams;
     CHBParameterList m_resultParams;
-    int m_104[8];
+    CHBParameterList m_processingParams;
+    CHBParameterMask m_124;
     CHBParameterMask m_resultMask;
-    int m_148[4];
+    CHBParameterMask m_148;
+    int m_160;
     unsigned char m_errorCode;
     CHBMessageStream m_errorInfo;
     int m_errorPending;
@@ -24,15 +43,23 @@ struct CHBMethodSessionEntry {
 
 class CHBMethodSessions {
 public:
+    CHBMethodSessions();
+    ~CHBMethodSessions();
     int count() const { return m_count; }
     CHBMethodSessionEntry &at(int index) __asm__("FUN_080ad320");
+    int insert(const unsigned long long &id, CHBMethodSession *const &session) __asm__("FUN_080ae638");
+    int indexOf(const unsigned long long &id) const __asm__("FUN_080ac7ec");
+    int remove(const unsigned long long &id) __asm__("FUN_080ae7c0");
 
     int m_count;
     int m_4[7];
 };
 
-class CHBFunctionMethod : public CHBFunctionBase {
+class CHBFunctionMethod : public CHBFunctionBase, public CHBTimerListener {
 public:
+    CHBFunctionMethod();
+    virtual ~CHBFunctionMethod();
+    virtual void vf44();
     virtual int canCreateRESULTMessage() __asm__("FUN_080ab818");
     virtual int canCreateSessionRESULTMessage(unsigned long long session) __asm__("FUN_080ab8e4");
     virtual void writeResult(CHBMessageStream *stream) __asm__("FUN_080ab9e0");
@@ -41,11 +68,20 @@ public:
     virtual void vf5c();
     virtual void vf60();
     virtual void readABORTMessage(CHBMessageStream *stream, int receiver) __asm__("FUN_080ac110");
+    virtual void readSTARTACKMessage(CHBMessageStream *stream, int receiver) __asm__("FUN_080abecc");
+    virtual void readSTARTRESULTACKMessage(CHBMessageStream *stream, int receiver) __asm__("FUN_080ac30c");
+    virtual void sendSessionMessage(unsigned long long id, CHBMessageStream *stream, int opType);
+    virtual void initializeSession(CHBMethodSession *session);
 
     int validateParams(CHBMessageStream *stream, CHBParameterList *parameters, int receiver) __asm__("FUN_080abb7c");
     void readParams(CHBMessageStream *stream, CHBParameterList *parameters) __asm__("FUN_080abdb0");
     int areValid(CHBParameterList *parameters) __asm__("FUN_080ac19c");
     int sendResult() __asm__("FUN_080acf00");
+    int sendPending(int opType) __asm__("FUN_080ac1f0");
+    int sendAvailable() __asm__("FUN_080acf20");
+    int sessionOwning(CHBParameterList *parameters, unsigned long long *id) __asm__("FUN_080ad334");
+    int createSession(unsigned long long id) __asm__("FUN_080ae674");
+    void sendSessionError(unsigned long long id) __asm__("FUN_080aded8");
     void notifySession(int type, int receiver, unsigned long long session) __asm__("FUN_080ad074");
     unsigned long long sessionOf(int timerId) __asm__("FUN_080ad3dc");
     CHBMethodSession *sessionWithTimer(int timerId) __asm__("FUN_080ad450");
@@ -59,7 +95,6 @@ public:
     void removeSessions() __asm__("FUN_080ae8c8");
     int finishSession(unsigned long long id) __asm__("FUN_080ae940");
 
-    int m_140[4];
     CHBParameterList m_startParams;
     CHBParameterList m_176;
     CHBParameterList m_resultParams;
@@ -67,9 +102,11 @@ public:
     CHBParameterList m_abortParams;
     CHBParameterMask m_256;
     CHBParameterMask m_resultMask;
-    int m_280[4];
+    CHBParameterMask m_280;
+    int m_292;
     CHBFuncTimer m_timer;
-    int m_312[2];
+    int m_312;
+    int m_316;
     int m_keepsSessions;
     CHBMethodSessions m_sessions;
 };
