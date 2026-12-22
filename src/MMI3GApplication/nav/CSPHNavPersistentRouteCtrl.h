@@ -6,12 +6,24 @@
 
 class CLocation;
 class CRoute;
-class CNavDeviceEvent;
 class CSPHNavPersistentRouteCtrl;
 
 class CNavDeviceCtrl {
 public:
     static CNavDeviceCtrl *getInstance(const char *name) __asm__("FUN_08105b50");
+
+    char m_0[5136];
+    int m_detailsStatus;
+    char m_5140[300];
+    CLocation m_details;
+};
+
+class CNavDeviceEvent {
+    int m_0[6];
+
+public:
+    int m_result;
+    unsigned m_id;
 };
 
 class CNavDeviceListener {
@@ -56,10 +68,13 @@ public:
     CPersistentRouteData(class CPersistentRouteFSM *fsm);
     virtual ~CPersistentRouteData();
     void start() __asm__("FUN_085a335c");
-    void rmMakeRoutePersistentResultCalled() __asm__("FUN_085a3644");
+    void rmResultReceived() __asm__("FUN_085a3644");
     void rmMakeRoutePersistentCalledWithCountryInOtherLanguage() __asm__("FUN_085a3bfc");
     void rmMakeRoutePersistentCalledAllNavIDsAvailable() __asm__("FUN_085a3d18");
     void rmMakeRoutePersistentCalled() __asm__("FUN_085a3e34");
+    void liGetDetailsResultReceived() __asm__("FUN_085a37a8");
+    void leaveDummy() __asm__("FUN_085a3970");
+    void noNavIDReceived() __asm__("FUN_085a3aa8");
     void setRoute(const CRoute &route) { m_route = route; }
     void setLocationWithoutNavID(const CLocation &location) { m_locationWithoutNavID = location; }
     void setLocationWithForeignCountry(const CLocation &location) { m_locationWithForeignCountry = location; }
@@ -123,7 +138,7 @@ class CSPHNavPersistentRouteCtrl : public CNavDeviceListener, public CNavAppList
 public:
     CSPHNavPersistentRouteCtrl(CRoutePresenter *presenter);
     virtual ~CSPHNavPersistentRouteCtrl();
-    virtual void processEvent(const CNavDeviceEvent &event);
+    virtual void processEvent(const CNavDeviceEvent &event) __asm__("FUN_0858765c");
     virtual void processEvent(const CNavAppEvent &event) __asm__("FUN_08585ff0");
     virtual void processEvent(const CNavRouteMemoryEvent &event);
     void processEventRouteMemoryCtrl(const CNavRouteMemoryEvent &event) __asm__("FUN_08586db0");

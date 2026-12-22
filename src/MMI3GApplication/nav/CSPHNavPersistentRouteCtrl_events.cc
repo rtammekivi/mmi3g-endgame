@@ -104,7 +104,7 @@ void CSPHNavPersistentRouteCtrl::processEventRouteMemoryCtrl(const CNavRouteMemo
             if (trace.isEnabled(64))
                 trace.debug(sResponseRmMakeRoutePersistentResult, response, makeResult);
             m_data->m_makePersistentResult = makeResult;
-            m_data->rmMakeRoutePersistentResultCalled();
+            m_data->rmResultReceived();
         }
         break;
     }
