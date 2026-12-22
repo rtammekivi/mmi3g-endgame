@@ -67,6 +67,7 @@ public class SourceController
     private boolean covered;
     private boolean mediaAwaited;
     private boolean filled;
+    private static volatile boolean phoneAwaited;
     private int toggleMedia;
     private ModelListener modelListener;
     final ModelGroup sourceListGroup;
@@ -320,6 +321,21 @@ public class SourceController
         synchronized (sourceController.handoverLock) {
             return sourceController.handover >= AHEAD && sourceController.activeSource == 12;
         }
+    }
+
+    public static void phoneAwaited(boolean bl) {
+        if (phoneAwaited == bl) {
+            return;
+        }
+        phoneAwaited = bl;
+        SourceController sourceController = instance;
+        if (sourceController != null && sourceController.activeSource == 12) {
+            ((AbstractMediaSource)sourceController.sourceList[12]).updateActiveMediaModel();
+        }
+    }
+
+    public static boolean isPhoneAwaited() {
+        return phoneAwaited;
     }
 
     public static void playerPlays() {

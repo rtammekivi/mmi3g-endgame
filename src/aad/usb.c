@@ -589,6 +589,17 @@ static int held_wait_ms_locked(void)
 	return 0;
 }
 
+int usb_present(void)
+{
+	int i, n = 0;
+
+	pthread_mutex_lock(&dev_lock);
+	for (i = 0; i < 128; i++)
+		n += devs[i].present;
+	pthread_mutex_unlock(&dev_lock);
+	return n;
+}
+
 void usb_wait(int timeout_ms)
 {
 	struct timespec deadline;

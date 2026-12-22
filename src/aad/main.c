@@ -63,6 +63,7 @@ extern const char aa_hu_key[];
 #define SRC_LINGER_MS 1500
 #define HOLD_MS 180000
 #define HOLD_FRESH_MS 6000
+#define PHONE_WAIT_MS 20000
 #define HOLD_PACKAGE "START_RECLAIM"
 #define TRAIL_SWITCH "/HBpersistence/aa_trail"
 #define TRAIL_FILE "/HBpersistence/aad_trail.log"
@@ -125,6 +126,8 @@ static struct {
 	pthread_mutex_t hmi_lock;
 	int shown;
 	int autoshow;
+	int phone_wait;
+	uint64_t phone_wait_us;
 
 	const char *gps_dev;
 	int gps_open;
@@ -649,6 +652,28 @@ static void hmi_send(const char *line)
 	if (g.hmi_fd >= 0)
 		send(g.hmi_fd, line, strlen(line), 0);
 	pthread_mutex_unlock(&g.hmi_lock);
+}
+
+static void phone_wait_end(const char *why)
+{
+	if (!g.phone_wait)
+		return;
+	g.phone_wait = 0;
+	logmsg("hold: the MMI stops waiting for a phone, %s", why);
+	hmi_send("WAIT 0\n");
+}
+
+static int phone_wait_ms(void)
+{
+	uint64_t now = now_us(NULL);
+
+	if (!g.phone_wait)
+		return 0;
+	if (now >= g.phone_wait_us) {
+		phone_wait_end("none came");
+		return 0;
+	}
+	return (int)((g.phone_wait_us - now) / 1000) + 1;
 }
 
 static void nav_text(char *dst, size_t cap, const char *src)
@@ -1540,6 +1565,8 @@ static void *hmi_thread(void *arg)
 		logmsg("connected to the HMI");
 		pthread_mutex_lock(&g.hmi_lock);
 		g.hmi_fd = s;
+		if (g.phone_wait)
+			send(s, "WAIT 1\n", 7, 0);
 		pthread_mutex_unlock(&g.hmi_lock);
 		shown(0);
 		pthread_mutex_lock(&g.aa_lock);
@@ -1762,6 +1789,7 @@ static void run_session(void)
 			logmsg("video: the first picture is on the screen");
 			hmi_send("VIDEO 1\n");
 		}
+		phone_wait_ms();
 		release_acks();
 		meter();
 		key_tick();
@@ -2136,6 +2164,8 @@ int main(int argc, char **argv)
 	}
 	pthread_create(&t, NULL, signal_thread, &sigs);
 	pthread_create(&t, NULL, graph_thread, NULL);
+	g.phone_wait = 1;
+	g.phone_wait_us = UINT64_MAX;
 	pthread_create(&t, NULL, hmi_thread, NULL);
 	if (g.gps_dev)
 		pthread_create(&t, NULL, gps_thread, NULL);
@@ -2151,11 +2181,17 @@ int main(int argc, char **argv)
 			break;
 		stall_step(STALL_MAIN, "waiting for the phone", 0);
 		media_hold();
+		if (g.phone_wait && g.phone_wait_us == UINT64_MAX) {
+			g.phone_wait_us = now_us(NULL) + PHONE_WAIT_MS * 1000ULL;
+			if (!g.tcp && !usb_present())
+				phone_wait_end("none is connected");
+		}
 		if (transport_open() < 0) {
 			if (g.tcp) {
+				phone_wait_ms();
 				delay(RECONNECT_MS);
 			} else {
-				int wait_ms = 0;
+				int wait_ms = phone_wait_ms();
 
 				if (seconds) {
 					uint64_t el = now_us(NULL) - start;
@@ -2173,6 +2209,7 @@ int main(int argc, char **argv)
 		}
 		stall_step(STALL_MAIN, "session: start", 1);
 		run_session();
+		phone_wait_end("the session ended");
 		stall_step(STALL_MAIN, "end: transport_close", 1);
 		transport_close();
 		stall_step(STALL_MAIN, "end: SESSION 0", 1);

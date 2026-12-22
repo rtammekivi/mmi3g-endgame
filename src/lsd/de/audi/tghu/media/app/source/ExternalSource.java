@@ -101,6 +101,10 @@ implements MediaChanger {
         return super.audioIndependent() || this.source == 12 && SourceController.startsAhead();
     }
 
+    protected boolean awaitsDevice() {
+        return this.source == 12 && SourceController.isPhoneAwaited();
+    }
+
     protected boolean activateDevice() {
         if (!this.extDeviceInfoList.isEmpty() && this.isLoaded()) {
             if (this.activeExtDevice < 0) {

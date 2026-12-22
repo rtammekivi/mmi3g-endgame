@@ -276,6 +276,10 @@ implements MediaSource {
         this.updateActiveMediaModel();
     }
 
+    protected boolean awaitsDevice() {
+        return false;
+    }
+
     protected void updateActiveMediaModel() {
         if (this.active) {
             if (this.error != 0) {
@@ -343,7 +347,7 @@ implements MediaSource {
                 this.updateActiveMediaNumber();
             }
             else if (this.loadedMedia + this.unreadableMedia == 0) {
-                if (this.isEmpty() && !this.loadingMedia) {
+                if (this.isEmpty() && !this.loadingMedia && !this.awaitsDevice()) {
                     this.logger.hmi.log(10000000, 131091, this.srcName);
                     this.mediaPlayer.modelBank.activeMediaChoice.setValue(-1);
                     this.logger.hmi.log(10000000, "[MS %1] set active media status 'OK (1)'", this.srcName);
