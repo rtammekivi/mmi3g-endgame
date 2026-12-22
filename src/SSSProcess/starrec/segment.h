@@ -2,7 +2,7 @@
 #define STARREC_SEGMENT_H
 
 struct SegFrame {
-    int f0;
+    int *values;
     int energy;
     int f8;
     char speech;

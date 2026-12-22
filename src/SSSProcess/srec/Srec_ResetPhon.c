@@ -84,7 +84,7 @@ int Srec_ResetPhon(struct SrecPhon *phon, int nframes)
         for (i = 0; i <= phon->buffer->last; i++)
             bitarray_free(phon->buffer->blocks[i].bits);
         phon->buffer->last = -1;
-        phon->buffer->f16 = 0;
+        phon->buffer->count = 0;
         phon->buffer->f24 = 0;
         internStarRec_PAL_free(phon->buffer->blocks);
         phon->buffer->blocks = 0;

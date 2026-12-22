@@ -41,6 +41,13 @@ struct SrecCandidates {
 
 struct SrecVoices {
     int first;
+    int f4[38];
+    struct SrecCandidates candidates;
+};
+
+struct SrecTransform {
+    int f0[2];
+    int size;
 };
 
 struct SrecProgress {
@@ -188,7 +195,7 @@ struct Srec {
     int *f224;
     struct SrecMean *mean;
     int *f232;
-    int f236;
+    struct SrecTransform *transform;
     int *f240;
     struct SrecVoices *voices;
     struct SrecPhon *lex;
@@ -431,6 +438,10 @@ struct SrecModels {
     int f244;
     int f248;
     struct SrecModel *models;
+    int f256[12];
+    int firstWord;
+    int f308;
+    int *groups;
 };
 
 struct SrecState {
@@ -477,7 +488,9 @@ struct SrecHistory {
 };
 
 struct SrecBlock {
-    int f0[3];
+    int score;
+    int size;
+    int f8;
     struct bitarray *bits;
 };
 
@@ -486,12 +499,14 @@ struct SrecBuffer {
     int nsets;
     int f8;
     struct SrecBlock *blocks;
-    int f16;
+    int count;
     int size;
     int f24;
     int last;
-    int *f32;
-    int f36[8];
+    int *scores;
+    int maxScores;
+    int nscores;
+    int f44[6];
 };
 
 struct SrecPaths {
@@ -525,7 +540,7 @@ struct SrecPhon {
     int f0;
     int version;
     int f8;
-    const void *f12;
+    const int *beams;
     int f16[3];
     int *f28;
     int *f32;

@@ -15,7 +15,7 @@ struct SrecFeatures *SAIPDevCBData_2376(struct SrecSizes *sizes) __asm__("FUN_08
 struct SrecModels *Srec_LoadModels(void *data) __asm__("FUN_0810da0c");
 const char *StarRecNet_GetRuleName(struct SrecLexicon *net, int rule) __asm__("FUN_0810430a");
 void Srec_FreePhon(struct SrecPhon **phon) __asm__("FUN_080c5c78");
-extern const char srec_phonTag[] __asm__("d_0817f9b8");
+extern const int srec_beams[] __asm__("d_0817f9b8");
 struct SrecPhon *Srec_CreatePhon(int *version, struct SrecSizes *sizes, void *lexicon, void *models, int f52, int f56,
                                  int f60, int nstates, int f4576, int nframes, int *missing) __asm__("FUN_080c454c");
 
@@ -50,7 +50,7 @@ struct SrecPhon *Srec_CreatePhon(int *version, struct SrecSizes *sizes, void *le
     phon->nstates = nstates;
     phon->f4576 = f4576;
     phon->nframes = nframes;
-    phon->f12 = srec_phonTag;
+    phon->beams = srec_beams;
     phon->lexicon = Srec_LoadLexicon(lexicon);
     if (!phon->lexicon) {
         Srec_FreePhon(&phon);

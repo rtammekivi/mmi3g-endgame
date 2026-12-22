@@ -92,14 +92,14 @@ void Srec_FreePhon(struct SrecPhon **handle)
             for (i = 0; i <= phon->buffer->last; i++)
                 bitarray_free(phon->buffer->blocks[i].bits);
             phon->buffer->last = -1;
-            phon->buffer->f16 = 0;
+            phon->buffer->count = 0;
         }
         internStarRec_PAL_free(phon->buffer->blocks);
         phon->buffer->blocks = 0;
         internStarRec_PAL_free(phon->buffer->sets);
         phon->buffer->sets = 0;
-        internStarRec_PAL_free(phon->buffer->f32);
-        phon->buffer->f32 = 0;
+        internStarRec_PAL_free(phon->buffer->scores);
+        phon->buffer->scores = 0;
         internStarRec_PAL_free(phon->buffer);
         phon->buffer = 0;
     }

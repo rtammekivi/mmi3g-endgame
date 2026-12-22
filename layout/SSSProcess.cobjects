@@ -948,6 +948,8 @@
 080c0200 src/SSSProcess/srec/Srec_SetF1872.c
 080c02a0 src/SSSProcess/srec/Srec_SetSearchRange.c
 080c032c src/SSSProcess/srec/Srec_106.c
+080c0364 src/SSSProcess/srec/Srec_GetStage.c
+080c0790 src/SSSProcess/srec/Srec_SetStage.c
 080c0e80 src/SSSProcess/srec/Srec_SetWordOutput.c
 080c0eba src/SSSProcess/srec/Srec_SetPhoneOutput.c
 080c0ef4 src/SSSProcess/srec/Srec_111.c
@@ -961,6 +963,8 @@
 080c1610 src/SSSProcess/srec/Srec_130.c
 080c16c4 src/SSSProcess/srec/Srec_131.c
 080c18cc src/SSSProcess/srec/Srec_132.c
+080c1a8c src/SSSProcess/srec/Srec_EnterPhone.c
+080c3188 src/SSSProcess/srec/Srec_EnterSilence.c
 080c3b7c src/SSSProcess/srec/Srec_136.c
 080c3cb8 src/SSSProcess/srec/Srec_137.c
 080c3fa8 src/SSSProcess/srec/Srec_138.c

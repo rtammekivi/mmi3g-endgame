@@ -22,9 +22,9 @@ void *Block_Free(void **blocks) __asm__("FUN_0810ef78");
 void *Block_Create(int count, int first, int size, void *blocks) __asm__("FUN_0810efc0");
 void Triples_FreeAll(void **triples) __asm__("FUN_0810f264");
 void *Triples_Create(int count, int first, void *triples) __asm__("FUN_0810f1e4");
-int DsrPhase_GetF8(int phase) __asm__("FUN_0810d93c");
+int DsrPhase_GetF8(struct SrecTransform *transform) __asm__("FUN_0810d93c");
 int DsrPhase_2518(int phase) __asm__("FUN_0810b4ae");
-int DsrPhase_2558(int phase) __asm__("FUN_0810d674");
+int DsrPhase_2558(struct SrecTransform *transform) __asm__("FUN_0810d674");
 void GrammarList_Free(struct SrecTraining **training) __asm__("FUN_081102a8");
 struct SrecTraining *DsrPhase_2611(int count) __asm__("FUN_081100b4");
 int Grammar_Add(struct SrecTraining *training, int frames) __asm__("FUN_081100f8");
@@ -103,7 +103,7 @@ int Srec_Start(struct Srec *srec, int mode, const char *grammar, int wordPause, 
         srec->f620 |= srec->f632 & 176;
     if (!error && (srec->f620 & 16)) {
         Row_FreeAll(&srec->rows);
-        srec->rows = Row_Create(nframes, 0, DsrPhase_GetF8(srec->f236), srec->rows);
+        srec->rows = Row_Create(nframes, 0, DsrPhase_GetF8(srec->transform), srec->rows);
         if (!srec->rows)
             error = 16;
     }
@@ -144,7 +144,7 @@ int Srec_Start(struct Srec *srec, int mode, const char *grammar, int wordPause, 
     if (!error)
         error = DsrPhase_2518(srec->phase);
     if (!error)
-        error = DsrPhase_2558(srec->f236);
+        error = DsrPhase_2558(srec->transform);
     if (error)
         return error;
     if (srec->nstates != phon->nstates || srec->nframes != phon->nframes || srec->f1168 != phon->f4576) {
