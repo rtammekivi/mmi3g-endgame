@@ -7,12 +7,10 @@
 
 class CSGNavLiPoiProxy;
 class CSGNavAppProxy;
-class CNavDetailResult;
 class CHmiLocationDetails;
 class CHmiRouteInfos;
 class CHmiTraceInfo;
 class CHmiTrailMemoryUtilization;
-class CNavLocationResult;
 class CSGNavListener;
 class CSGNavAppListener;
 
@@ -72,11 +70,11 @@ public:
     virtual void slot152(); virtual void slot153(); virtual void slot154(); virtual void slot155(); virtual void slot156(); virtual void slot157();
     virtual void responseLiResult(const int &returnCode);
     virtual void slot159(); virtual void slot160(); virtual void slot161();
-    virtual void responsePoiGetDetailsResult(const CNavDetailResult &result);
+    virtual void responsePoiGetDetailsResult(const CHmiLocationDetails &result);
     virtual void slot163(); virtual void slot164(); virtual void slot165(); virtual void slot166(); virtual void slot167(); virtual void slot168();
     virtual void slot169();
     virtual void updateGpsSatellites(const int &visible, const int &used);
-    virtual void responseLiTransformResult(const CNavLocationResult &result);
+    virtual void responseLiTransformResult(const CHmiLocationDetails &result);
     virtual void responseRmMakeRoutePersistentResult(const int &result);
     virtual void slot173(); virtual void slot174(); virtual void slot175(); virtual void slot176(); virtual void slot177(); virtual void slot178();
     virtual void slot179(); virtual void slot180(); virtual void slot181(); virtual void slot182(); virtual void slot183(); virtual void slot184();

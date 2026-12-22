@@ -2,6 +2,7 @@
 #define LIPOIAH_H
 
 #pragma interface
+#include "CHmiLocationDetails.h"
 #include "CLiPoiFSM.h"
 #include "CSGNavProxies.h"
 #include "navLocationFilters.h"
@@ -40,12 +41,21 @@ public:
     void responseLIResultsAfterSetInputWithTown(const int &addNavID, const CNavLocationEntry &navID, const int &hasName,
                                                 const CHBString &name, const int &addGeoPos,
                                                 const CNavLocationEntry &geoPos) __asm__("FUN_0859f43c");
+    void responseLiCurrentStateWithOrigDetail(const CNavLocation &detail, const CNavLocation &origin,
+                                              const CNavLocation &additionalInfo) __asm__("FUN_0859f744");
+    void responseLiCurrentStateWithAdditionalInfoAndNavID(const CNavLocation &detail, const int &addNavID,
+                                                          const CNavLocationEntry &navID, const CNavLocation &origin,
+                                                          const int &addGeoPos, const CNavLocationEntry &geoPos) __asm__("FUN_0859fa24");
+    void responsePoiGetDetailsResult(const CNavLocation &location, const CNavLocation &details) __asm__("FUN_085a0b84");
+    void responseLiGetLocationDescriptionTransformResult(const CNavLocation &location, const int &hasPosition,
+                                                         const CNavGeoPos &position, const CNavLocation &details) __asm__("FUN_085a0cd4");
     void responseLiCurrentStateWithOrigDetailAndPOIValueList(const CNavLocation &detail) __asm__("FUN_0859f5c4");
     void requestLiSetCurrentLDWithReducedPOIDetail(const CNavLocation &location, const CNavLocation &detail) __asm__("FUN_0859fb7c");
     void requestPOI_EnterByCurrentLDWithUpdatedGeoPos() __asm__("FUN_0859fc30");
     void requestPOI_EnterByTopPoi(const CNavLocation &location) __asm__("FUN_0859fe54");
     void requestPOI_EnterByLDOrSurroundingStartedByCategory(const CNavLocation &location) __asm__("FUN_085a0050");
     void requestPOI_EnterByLDOrSurrounding(const CNavLocation &location) __asm__("FUN_085a01b0");
+    void requestPOI_EnterByLDForChildByStartCrit(const CHBString &startCriterion, const CNavLocation &location) __asm__("FUN_085a03a0");
     void requestLI_SetCurrentLDWithGetDetailsResult(const CNavLocation &location) __asm__("FUN_085a0800");
     void requestLI_GetLocationDescriptionTransform(const CNavLocation &location, const int &reduce) __asm__("FUN_085a08cc");
     void requestLI_GetDetailsForCurrentLD(const int &addGeoPos, const CNavLocation &source) __asm__("FUN_085a09e0");

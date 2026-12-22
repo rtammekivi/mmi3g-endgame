@@ -3,16 +3,9 @@
 
 #pragma interface
 #include "../profilemanager/CHBTimer.h"
+#include "CHmiLocationDetails.h"
 #include "CSGNavEvents.h"
 #include "CSPHNavSDSCtrl.h"
-
-class CHmiLocationDetails {
-public:
-    void operator=(const CNavLocationDetails &details) __asm__("FUN_085d0308");
-
-private:
-    int m_data[26];
-};
 
 class CSPHNavSOCtrl : public CSGNavLiPoiEventListener, public CSGNavAppEventListener {
 public:

@@ -12,6 +12,8 @@ public:
     ~CNavLocationDetails();
     CNavLocationDetails &operator=(const CNavLocationDetails &other) __asm__("FUN_08344ee0");
     void setLocation(const CNavLocation &location) __asm__("FUN_08344ad4");
+    void setDescription(const CNavLocation &description) __asm__("FUN_0810f570");
+    void setDetails(const CNavLocation &details) __asm__("FUN_0810f558");
     const CNavLocation &getLocation() const __asm__("FUN_0811e53c");
     const CNavLocation &getDescription() const __asm__("FUN_0811e52c");
     const CNavLocation &getDetails() const __asm__("FUN_081270ee");

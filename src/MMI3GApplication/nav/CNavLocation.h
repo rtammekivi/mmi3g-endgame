@@ -75,7 +75,9 @@ public:
     void set(int criterion, const CHBString &value) __asm__("FUN_08344208");
     void addSegment(const CHBString &segment) __asm__("FUN_08344270");
     bool getStreet(CHBString &street) const __asm__("FUN_08343b10");
+    bool getTown(CHBString &town) const __asm__("FUN_08343b40");
     bool getCountry(CHBString &country) const __asm__("FUN_08343b70");
+    void setTown(const CHBString &town) __asm__("FUN_0834430c");
     void setCountry(const CHBString &country) __asm__("FUN_08344324");
     void addValue(const CHBString &value) __asm__("FUN_0834428c");
     void addCriterion(const CHBString &criterion) __asm__("FUN_083442a8");
@@ -105,7 +107,9 @@ enum {
     NAV_LD_GEO_POS = 124,
     NAV_LD_DETAIL = 127,
     NAV_LD_POI_GEO_POS = 383,
-    NAV_LD_TOWN_CHARACTERS = 518
+    NAV_LD_TOWN_CHARACTERS = 518,
+    NAV_LD_CRITERION = 4096,
+    NAV_LD_VALUE = 4097
 };
 
 enum { NAV_STATE_VALID = 2 };
