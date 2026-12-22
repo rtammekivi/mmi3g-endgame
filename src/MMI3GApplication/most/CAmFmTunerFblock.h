@@ -5,6 +5,7 @@
 
 #include "CMostFblock.h"
 #include "CMostTunerArrays.h"
+#include "CMostTunerProperties.h"
 #include "CMostTunerSequences.h"
 
 class CMostTunerProperty101 : public CMostPropertyBase {
@@ -49,20 +50,6 @@ public:
     int m_data[118];
 };
 
-class CMostTunerProperty450 : public CMostPropertyBase {
-public:
-    CMostTunerProperty450();
-    ~CMostTunerProperty450();
-    int m_data[111];
-};
-
-class CMostTunerProperty451 : public CMostPropertyBase {
-public:
-    CMostTunerProperty451();
-    ~CMostTunerProperty451();
-    int m_data[111];
-};
-
 class CMostTunerProperty452 : public CMostPropertyBase {
 public:
     CMostTunerProperty452();
@@ -89,13 +76,6 @@ public:
     CMostTunerProperty455();
     ~CMostTunerProperty455();
     int m_data[118];
-};
-
-class CMostTunerProperty456 : public CMostPropertyBase {
-public:
-    CMostTunerProperty456();
-    ~CMostTunerProperty456();
-    int m_data[111];
 };
 
 class CMostTunerProperty459 : public CMostPropertyBase {
@@ -133,13 +113,6 @@ public:
     int m_data[112];
 };
 
-class CMostTunerPropertyc09 : public CMostPropertyBase {
-public:
-    CMostTunerPropertyc09();
-    ~CMostTunerPropertyc09();
-    int m_data[112];
-};
-
 class CMostTunerPropertyc16 : public CMostPropertyBase {
 public:
     CMostTunerPropertyc16();
@@ -159,13 +132,6 @@ public:
     CMostTunerPropertyc21();
     ~CMostTunerPropertyc21();
     int m_data[135];
-};
-
-class CMostTunerPropertyc35 : public CMostPropertyBase {
-public:
-    CMostTunerPropertyc35();
-    ~CMostTunerPropertyc35();
-    int m_data[111];
 };
 
 class CMostTunerPropertyc36 : public CMostPropertyBase {
@@ -259,13 +225,6 @@ public:
     int m_data[137];
 };
 
-class CMostTunerPropertycb4 : public CMostPropertyBase {
-public:
-    CMostTunerPropertycb4();
-    ~CMostTunerPropertycb4();
-    int m_data[111];
-};
-
 class CMostTunerPropertyccc : public CMostPropertyBase {
 public:
     CMostTunerPropertyccc();
@@ -299,13 +258,6 @@ public:
     CMostTunerPropertyf00();
     ~CMostTunerPropertyf00();
     int m_data[130];
-};
-
-class CMostTunerPropertyf01 : public CMostPropertyBase {
-public:
-    CMostTunerPropertyf01();
-    ~CMostTunerPropertyf01();
-    int m_data[111];
 };
 
 class CMostTunerPropertyf02 : public CMostPropertyBase {
@@ -364,13 +316,6 @@ public:
     int m_data[156];
 };
 
-class CMostTunerPropertyf0e : public CMostPropertyBase {
-public:
-    CMostTunerPropertyf0e();
-    ~CMostTunerPropertyf0e();
-    int m_data[196];
-};
-
 class CMostTunerPropertyf0f : public CMostPropertyBase {
 public:
     CMostTunerPropertyf0f();
@@ -383,13 +328,6 @@ public:
     CMostTunerPropertyf10();
     ~CMostTunerPropertyf10();
     int m_data[112];
-};
-
-class CMostTunerPropertyf11 : public CMostPropertyBase {
-public:
-    CMostTunerPropertyf11();
-    ~CMostTunerPropertyf11();
-    int m_data[111];
 };
 
 class CMostTunerPropertyf12 : public CMostPropertyBase {
@@ -425,20 +363,6 @@ public:
     CMostTunerPropertyfa0();
     ~CMostTunerPropertyfa0();
     int m_data[112];
-};
-
-class CMostTunerPropertyfa1 : public CMostPropertyBase {
-public:
-    CMostTunerPropertyfa1();
-    ~CMostTunerPropertyfa1();
-    int m_data[111];
-};
-
-class CMostTunerPropertyf1c : public CMostPropertyBase {
-public:
-    CMostTunerPropertyf1c();
-    ~CMostTunerPropertyf1c();
-    int m_data[111];
 };
 
 class CMostTunerPropertyf1d : public CMostPropertyBase {

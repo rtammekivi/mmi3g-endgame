@@ -19,6 +19,7 @@ public:
 
 class CMostStringItem {
 public:
+    CMostStringItem();
     CMostStringItem(int capacity);
     ~CMostStringItem();
 

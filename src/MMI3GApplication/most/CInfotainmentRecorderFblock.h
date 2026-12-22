@@ -3,11 +3,7 @@
 
 #pragma interface
 
-
-class CMostControlProperty {
-public:
-    int m_0;
-};
+#include "CRecorderProperties.h"
 
 class CMostControlFblock {
 public:
@@ -20,7 +16,7 @@ public:
         m_minorVersion = minor;
         m_buildVersion = build;
     }
-    void registerProperty(CMostControlProperty *property) __asm__("FUN_08091478");
+    void registerProperty(CMostPropertyBase *property) __asm__("FUN_08091478");
 
 protected:
     int m_4[42];
@@ -30,347 +26,291 @@ protected:
     int m_b0[2];
 };
 
-class CRecorderProperty200 : public CMostControlProperty {
+class CRecorderProperty200 : public CMostPropertyBase {
 public:
     CRecorderProperty200();
     ~CRecorderProperty200();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty300 : public CMostControlProperty {
-public:
-    CRecorderProperty300();
-    ~CRecorderProperty300();
-    int m_data[68];
-};
-
-class CRecorderProperty402 : public CMostControlProperty {
+class CRecorderProperty402 : public CMostPropertyBase {
 public:
     CRecorderProperty402();
     ~CRecorderProperty402();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty403 : public CMostControlProperty {
+class CRecorderProperty403 : public CMostPropertyBase {
 public:
     CRecorderProperty403();
     ~CRecorderProperty403();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty404 : public CMostControlProperty {
+class CRecorderProperty404 : public CMostPropertyBase {
 public:
     CRecorderProperty404();
     ~CRecorderProperty404();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty406 : public CMostControlProperty {
+class CRecorderProperty406 : public CMostPropertyBase {
 public:
     CRecorderProperty406();
     ~CRecorderProperty406();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty407 : public CMostControlProperty {
+class CRecorderProperty407 : public CMostPropertyBase {
 public:
     CRecorderProperty407();
     ~CRecorderProperty407();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty408 : public CMostControlProperty {
+class CRecorderProperty408 : public CMostPropertyBase {
 public:
     CRecorderProperty408();
     ~CRecorderProperty408();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty409 : public CMostControlProperty {
+class CRecorderProperty409 : public CMostPropertyBase {
 public:
     CRecorderProperty409();
     ~CRecorderProperty409();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty40a : public CMostControlProperty {
+class CRecorderProperty40a : public CMostPropertyBase {
 public:
     CRecorderProperty40a();
     ~CRecorderProperty40a();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty40b : public CMostControlProperty {
+class CRecorderProperty40b : public CMostPropertyBase {
 public:
     CRecorderProperty40b();
     ~CRecorderProperty40b();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty410 : public CMostControlProperty {
+class CRecorderProperty410 : public CMostPropertyBase {
 public:
     CRecorderProperty410();
     ~CRecorderProperty410();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty411 : public CMostControlProperty {
+class CRecorderProperty411 : public CMostPropertyBase {
 public:
     CRecorderProperty411();
     ~CRecorderProperty411();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty412 : public CMostControlProperty {
+class CRecorderProperty412 : public CMostPropertyBase {
 public:
     CRecorderProperty412();
     ~CRecorderProperty412();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty413 : public CMostControlProperty {
+class CRecorderProperty413 : public CMostPropertyBase {
 public:
     CRecorderProperty413();
     ~CRecorderProperty413();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty414 : public CMostControlProperty {
+class CRecorderProperty414 : public CMostPropertyBase {
 public:
     CRecorderProperty414();
     ~CRecorderProperty414();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty415 : public CMostControlProperty {
+class CRecorderProperty415 : public CMostPropertyBase {
 public:
     CRecorderProperty415();
     ~CRecorderProperty415();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty416 : public CMostControlProperty {
+class CRecorderProperty416 : public CMostPropertyBase {
 public:
     CRecorderProperty416();
     ~CRecorderProperty416();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty417 : public CMostControlProperty {
+class CRecorderProperty417 : public CMostPropertyBase {
 public:
     CRecorderProperty417();
     ~CRecorderProperty417();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty427 : public CMostControlProperty {
+class CRecorderProperty427 : public CMostPropertyBase {
 public:
     CRecorderProperty427();
     ~CRecorderProperty427();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty41b : public CMostControlProperty {
+class CRecorderProperty41b : public CMostPropertyBase {
 public:
     CRecorderProperty41b();
     ~CRecorderProperty41b();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty421 : public CMostControlProperty {
+class CRecorderProperty421 : public CMostPropertyBase {
 public:
     CRecorderProperty421();
     ~CRecorderProperty421();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty422 : public CMostControlProperty {
+class CRecorderProperty422 : public CMostPropertyBase {
 public:
     CRecorderProperty422();
     ~CRecorderProperty422();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty423 : public CMostControlProperty {
+class CRecorderProperty423 : public CMostPropertyBase {
 public:
     CRecorderProperty423();
     ~CRecorderProperty423();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty41e : public CMostControlProperty {
+class CRecorderProperty41e : public CMostPropertyBase {
 public:
     CRecorderProperty41e();
     ~CRecorderProperty41e();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty425 : public CMostControlProperty {
+class CRecorderProperty425 : public CMostPropertyBase {
 public:
     CRecorderProperty425();
     ~CRecorderProperty425();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty426 : public CMostControlProperty {
+class CRecorderProperty426 : public CMostPropertyBase {
 public:
     CRecorderProperty426();
     ~CRecorderProperty426();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty41c : public CMostControlProperty {
+class CRecorderProperty41c : public CMostPropertyBase {
 public:
     CRecorderProperty41c();
     ~CRecorderProperty41c();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty418 : public CMostControlProperty {
+class CRecorderProperty418 : public CMostPropertyBase {
 public:
     CRecorderProperty418();
     ~CRecorderProperty418();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty41a : public CMostControlProperty {
+class CRecorderProperty41a : public CMostPropertyBase {
 public:
     CRecorderProperty41a();
     ~CRecorderProperty41a();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty419 : public CMostControlProperty {
+class CRecorderProperty419 : public CMostPropertyBase {
 public:
     CRecorderProperty419();
     ~CRecorderProperty419();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty420 : public CMostControlProperty {
+class CRecorderProperty420 : public CMostPropertyBase {
 public:
     CRecorderProperty420();
     ~CRecorderProperty420();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty500 : public CMostControlProperty {
+class CRecorderProperty500 : public CMostPropertyBase {
 public:
     CRecorderProperty500();
     ~CRecorderProperty500();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty501 : public CMostControlProperty {
-public:
-    CRecorderProperty501();
-    ~CRecorderProperty501();
-    int m_data[123];
-};
-
-class CRecorderProperty502 : public CMostControlProperty {
-public:
-    CRecorderProperty502();
-    ~CRecorderProperty502();
-    int m_data[94];
-};
-
-class CRecorderProperty503 : public CMostControlProperty {
-public:
-    CRecorderProperty503();
-    ~CRecorderProperty503();
-    int m_data[94];
-};
-
-class CRecorderProperty504 : public CMostControlProperty {
-public:
-    CRecorderProperty504();
-    ~CRecorderProperty504();
-    int m_data[94];
-};
-
-class CRecorderProperty5ff : public CMostControlProperty {
-public:
-    CRecorderProperty5ff();
-    ~CRecorderProperty5ff();
-    int m_data[88];
-};
-
-class CRecorderProperty600 : public CMostControlProperty {
+class CRecorderProperty600 : public CMostPropertyBase {
 public:
     CRecorderProperty600();
     ~CRecorderProperty600();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty602 : public CMostControlProperty {
+class CRecorderProperty602 : public CMostPropertyBase {
 public:
     CRecorderProperty602();
     ~CRecorderProperty602();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty603 : public CMostControlProperty {
+class CRecorderProperty603 : public CMostPropertyBase {
 public:
     CRecorderProperty603();
     ~CRecorderProperty603();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty604 : public CMostControlProperty {
+class CRecorderProperty604 : public CMostPropertyBase {
 public:
     CRecorderProperty604();
     ~CRecorderProperty604();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty606 : public CMostControlProperty {
+class CRecorderProperty606 : public CMostPropertyBase {
 public:
     CRecorderProperty606();
     ~CRecorderProperty606();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty609 : public CMostControlProperty {
+class CRecorderProperty609 : public CMostPropertyBase {
 public:
     CRecorderProperty609();
     ~CRecorderProperty609();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty60a : public CMostControlProperty {
+class CRecorderProperty60a : public CMostPropertyBase {
 public:
     CRecorderProperty60a();
     ~CRecorderProperty60a();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderProperty60b : public CMostControlProperty {
+class CRecorderProperty60b : public CMostPropertyBase {
 public:
     CRecorderProperty60b();
     ~CRecorderProperty60b();
-    int m_data[99];
+    int m_data[65];
 };
 
-class CRecorderPropertycff : public CMostControlProperty {
+class CRecorderPropertycff : public CMostPropertyBase {
 public:
     CRecorderPropertycff();
     ~CRecorderPropertycff();
-    int m_data[100];
-};
-
-class CRecorderPropertye00 : public CMostControlProperty {
-public:
-    CRecorderPropertye00();
-    ~CRecorderPropertye00();
-    int m_data[100];
-};
-
-class CRecorderPropertyf00 : public CMostControlProperty {
-public:
-    CRecorderPropertyf00();
-    ~CRecorderPropertyf00();
-    int m_data[123];
+    int m_data[66];
 };
 
 class CInfotainmentRecorderFblock : public CMostControlFblock {

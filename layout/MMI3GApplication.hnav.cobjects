@@ -3194,6 +3194,8 @@ split src/MMI3GApplication/most/CTelephoneFblock.cc
 split src/MMI3GApplication/most/CMostTunerSequences.cc
 split src/MMI3GApplication/most/CMostTunerArrays.cc
 split src/MMI3GApplication/most/CAmFmTunerFblock.cc
+split src/MMI3GApplication/most/CMostTunerProperties.cc
+split src/MMI3GApplication/most/CRecorderProperties.cc
 split src/MMI3GApplication/most/CMostAudioSourceFblock.cc
 split src/MMI3GApplication/most/CInfotainmentRecorderFblock.cc
 split src/MMI3GApplication/most/telephoneRanges_staticInit.cc
