@@ -142,6 +142,8 @@ public:
     int reorganize(int kind) __asm__("FUN_08f3fb00");
     int notify(int kind) __asm__("FUN_08f3fc58");
     void notifyAll() __asm__("FUN_08f35bbc");
+    SotWayPoint *createPoint(int *isChanged, int *removedCount) __asm__("FUN_08f404c8");
+    void updateRange() __asm__("FUN_08f3fb58");
     void flushPending() __asm__("FUN_08f40cb0");
     void getRange(int *first, int *last) __asm__("FUN_08f40168");
     int publish(int first, int last) __asm__("FUN_08f3fd80");
