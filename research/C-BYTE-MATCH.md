@@ -7356,3 +7356,26 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   equals the target's. Declare `f` as returning `void *` (SSSProcess `RecogFile_OpenRead.c`).
 - A call result tested in its own register after the store (`tst r0,r0` with `mov.l r0,@(24,r8)` in the delay slot):
   `if ((a->p = f()) == 0)`. A test of `a->p` in the next statement reloads the field.
+- **C++ calls, what the load of the target tells** (GCC 3.4 `-Os`): `jsr @r0` with an unused result is a callee that returns a
+  value, `jsr @r1` one that returns `void`; `r4` not set before a call to a member is a static member function.
+- A member read through a getter that returns `const int &` is an indexed load `@(r0,rN)`; a plain `int` getter shares the
+  computed base. A getter that returns `T *const &` keeps the member's address in a register.
+- A literal passed to a `const int &` parameter takes a stack word per call. A stack word equal to a loop counter is a copy,
+  `int copy = i; f(copy);`. An `int` passed to `const unsigned &` makes a temporary as well.
+- `a && b` in an inline helper returning `int` is tested without `extu.b`; the order of the operands sets the order of the
+  `tst; negc` and sign shift parts. `const bool x = a && b; if (x)` and the direct `if` give the two other forms.
+- `length() == 0` written out against a `bool isEmpty()` helper decides whether the flag is kept over the destructor of the
+  temporary string.
+- `T *p = &m_x; clear(p); p->field |= v;` keeps the member's address in a call-saved register; `m_x` spelled out each time
+  goes through `this`. `unsigned n = strlen(s) + 1; write(m_file, s, n);` loads `m_file` after the `strlen`, the nested call before.
+- `if (m_x) delete m_x;` instead of `delete m_x;` stops the address of `m_x` from being hoisted.
+- A "zero" register set at function entry and used much later is a variable set to 0 in the very first declaration.
+- Two registers both loaded with 0 for adjacent words are one `long long m = 0;`.
+- `id == 21 || id == 22 || id == 23` becomes `add #-21; cmp/hi`, a written range gives two comparisons.
+- Constructor stores in an odd order: move one store of a group that shares a base register in front of the previous group. A
+  base without a visible constructor call or vptr store is built by its neighbour's constructor (multiple inheritance).
+- `T a = constantOfTypeT;` copies a named constant of the firmware and avoids the `.rodata` that `= {...}` emits.
+- `memset(&x, 0, 8)` is expanded inline; declared under another name with the same address it stays a call.
+- `new` of several classes keeps one address in a register only when they share one `operator new` (common empty base).
+- `errno` read twice in one argument list with one call: declare `__get_errno_ptr` with `__attribute__((const))`.
+- A loop index that is otherwise unused is reversed to `dt`; one variable used by two loops stays in one register.
