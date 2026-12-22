@@ -8020,3 +8020,5 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   assignment into `memcpy`; separate members do not.
 - A last logging call wrapped in `do { } while (0)` keeps the final `add #N,r15` ahead of the return value.
 - Zero in a register of its own next to literal zeros: a local declared at function scope (`int first = 0;` before the `switch`).
+- Stack locals zeroed from a fresh `mov #0,r0` where ours stores a callee-saved register that is already 0: initialise the register
+  variable after them. Reload reuses any register it finds holding the constant, and sched2 still moves the `mov #0` to the top.

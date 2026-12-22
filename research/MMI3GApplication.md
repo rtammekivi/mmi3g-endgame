@@ -3762,6 +3762,12 @@ calls of any other. Parked:
 - `CRouteManager::getReorderTripdefinition` (081fe65c), two instructions swapped: the definition pointer is copied before the
   order pointer is spilled. Tried: references and pointers, the result set later, the flags object at the top, the logs in
   `do {} while (0)`.
+- `CRouteManager::getDeviationCalculation` (081fddec), only the order of six instructions before the first call: the firmware loads
+  the mark log pointer, its value and the callee address before the text, ours the text first. The rest is the same with one
+  exit, `changed = 0` after the other locals, `if (clear(n))` as the positive test and `__builtin_expect(changed, 1)` in the tail.
+  A launder on the pointer's address puts the text last but still issues the pointer load two pushes late: sched2 gives it
+  priority 78, the firmware order needs about 80. Tried: a sweep of single flags, inline wrappers, a local or reference for the
+  log, `do {} while (0)`, launders on the value.
 - `CRouteManager::checkRouteAfterInterDestination` (081fef64), registers: `this` and the done flag swap r11/r13, and the stop test
   keeps `^ 1` in r0 behind the flag test where GCC makes `movt`. `-fno-cse-follow-jumps -fno-cse-skip-blocks -fcrossjumping` gives
   the accessor address its r8 before and inside the loop. Inline helpers for the stop test and for the scout job keep both flag
