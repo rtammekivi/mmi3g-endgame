@@ -730,6 +730,7 @@ private:
     void processNewWindow(const CBrowserNewWindowMsg *msg) __asm__("FUN_083b0700");
     void processAddCertificate(const CBrowserAddCertificateMsg *msg) __asm__("FUN_083af708");
     void restart() __asm__("FUN_083b09e8");
+    void setDefaultPreferences() __asm__("FUN_083bd4c8");
     void processIdle(const CBrowserMsg *msg) __asm__("FUN_083adad0");
     void processAcceptCookie(const CBrowserConfirmMsg *msg) __asm__("FUN_083add30");
     void processLeaveSecure(const CBrowserConfirmMsg *msg) __asm__("FUN_083ade00");

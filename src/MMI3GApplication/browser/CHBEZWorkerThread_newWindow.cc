@@ -4,6 +4,20 @@
 
 extern const char s_file[] __asm__("s_094ece74");
 extern const char s_newWindow[] __asm__("s_094edf10");
+extern const char s_clearHistory[] __asm__("s_094edf44");
+extern const char s_closeWindow[] __asm__("s_094edf64");
+extern const char s_deleteCache[] __asm__("s_094edf84");
+extern const char s_reload[] __asm__("s_094edfa4");
+extern const char s_restart[] __asm__("s_094edfbc");
+extern const char s_restarted[] __asm__("s_094edfdc");
+extern const char s_resume[] __asm__("s_094ee008");
+extern const char s_stopLoading[] __asm__("s_094ee020");
+extern const char s_closeConnections[] __asm__("s_094ee040");
+extern const char s_suspend[] __asm__("s_094ee078");
+extern const char s_activateWindow[] __asm__("s_094ee094");
+extern const char s_deleteAllCookies[] __asm__("s_094ee0b4");
+extern const char s_keyUpDown[] __asm__("s_094ee0d8");
+extern const char s_default[] __asm__("s_094ee0f4");
 
 class CBrowserErrorData {
 public:
@@ -23,6 +37,33 @@ private:
     int m_0[1];
 };
 
+class CBrowserHistoryClearedData {
+public:
+    CBrowserHistoryClearedData();
+    ~CBrowserHistoryClearedData();
+
+private:
+    int m_0;
+};
+
+class CBrowserCacheDeletedData {
+public:
+    CBrowserCacheDeletedData();
+    ~CBrowserCacheDeletedData();
+
+private:
+    int m_0;
+};
+
+class CBrowserLoadData {
+public:
+    CBrowserLoadData(const int &state, const int &duration);
+    ~CBrowserLoadData();
+
+private:
+    int m_0[2];
+};
+
 class CBrowserCookieStore {
 public:
     static CBrowserCookieStore *instance() __asm__("FUN_083c7a3c");
@@ -33,6 +74,12 @@ public:
 
 void postEvent(const CBrowserErrorData &data) __asm__("FUN_083af190");
 void postEvent(const CBrowserPanelData &data) __asm__("FUN_083b0520");
+void postEvent(const CBrowserHistoryClearedData &data) __asm__("FUN_083b0b10");
+void postEvent(const CBrowserCacheDeletedData &data) __asm__("FUN_083b0be0");
+void postEvent(const CBrowserLoadData &data) __asm__("FUN_083b0cc8");
+void deleteMemoryCache(void *browser) __asm__("FUN_08a40fd4");
+void deleteFileCache(void *browser) __asm__("FUN_08a40ff4");
+void closeKeepAlive(void *browser) __asm__("FUN_08a44500");
 
 void CHBEZWorkerThread::processNewWindow(const CBrowserNewWindowMsg *msg)
 {

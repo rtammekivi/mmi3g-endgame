@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 */
+/* asmtree-syms: _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 */
 #include "CHBString.h"
 
 extern const char s_unknown[] __asm__("s_094ec9e4");
@@ -19,6 +19,7 @@ private:
 class CBrowserHeaderText {
 public:
     void update() __asm__("FUN_083acda0");
+    CHBString text() __asm__("FUN_083bbdb4");
 
 private:
     int m_0;
@@ -43,4 +44,10 @@ void CBrowserHeaderText::update()
         }
         m_changed = 0;
     }
+}
+
+CHBString CBrowserHeaderText::text()
+{
+    update();
+    return m_text;
 }
