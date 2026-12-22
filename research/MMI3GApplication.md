@@ -3112,6 +3112,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     size - 1`, `int id = (char)data[0]`, a pointer-to-member call. Not tried: a store between the id load and
     the call, which stops combine folding the load into the `r5` copy (`use_crosses_set_p`), from a type that
     leaves no instruction behind.
+    A never-running loop (`while (false) { }`) before, between or after the id and length reads gives 8 lines, a block
+    around the three statements and a two-step `received` 4.
 - Not functions: `088f16f0` (static initialiser), `08926694` (tail of `08926644`).
   - `0890fd28` (`processResponseDataSetReadBuffer`, 1704 instructions) and `089157b4` (`processResponse`, 1642): read,
     not written. `0890fd28` has a function-static `CPersistenceData` (guard `d_09d03c1c`, object `d_09d03c4c`, `atexit`
@@ -3840,6 +3842,7 @@ Parked functions, with the best attempt and what was ruled out:
   Retry 881e: `r3` means the constant is alive while `this + 64` (r2) and the bar width (r1) are set, so its store came
   later before scheduling. Ruled out: all 5040 orders of the seven stores, 528 forms with `width`/`height` locals (types,
   orders, the trace reading locals or fields, the count stored last), a count local set before the test, a validity flag.
+  A never-running loop after any of the stores or before the first does not move the constant either.
 - Parked: `083c8180` (`CHBBrowserVScrollbarAudi::update`, only `this` and the left edge/minimum swapped between `r9` and `r10`, plus an
   unfilled delay slot after the picture test) and `083c8b58` (the horizontal twin, same cause and a spilled configuration pointer). `this` seems
   to need one more reference, which would lift its priority. Reusing the ends length for the body length helps the twin; `__builtin_expect`
@@ -3854,6 +3857,7 @@ Parked functions, with the best attempt and what was ruled out:
   an empty inline call before the test, flag helpers with a local, statement expressions, a block local, `true &&`.
   Strings: `traceDebug` d_09cd9e9c, slots s_094f6700, idle s_094f66e0, processing s_094f66e8, last s_094f6750, true
   s_094f6740, false s_094f6748.
+  A never-running loop before the test (6 lines), `do { } while (false)` around it and an `else return` form (4) too.
 - Parked: `083b7948` (`CHBEZUIObserver::preCallback(CBrowserRequest *, CBrowserReply *)`, 3059 instructions, only registers in cases 13 and 17,
   the script prompts: the zero stored into the copied request is in `r9` and the `CHBString` constructor in `r12`, ours the other way
   round, and case 13 passes a fresh zero to the prompt data. The other 16 cases match: named data objects in their own blocks, one
@@ -3895,6 +3899,8 @@ Parked functions, with the best attempt and what was ruled out:
   `(address == noThread) ^ 1` gives. 30 forms tried (temporaries, early return, inline report and lookup helpers).
 - `08072de0` (`CHBComponentMux`, load a component by index): equal instructions, but the addresses of `m_components` and
   `m_registry` get r12/r13 the other way round. Ruled out: references for either list, inline accessors, early returns.
+  Retry 881e: 216 more forms keep the swap (a count local, `!(index > 0 && index < count)`, the component tested
+  without a local or through a reference, name locals for the two error traces, `count() <= first`).
 - `08073024` (`CHBComponentMux::receive`): 37 lines off; the firmware keeps the event name in r13 across `load` and spills
   the application name, ours the other way round.
 - `08073264` (`CHBComponentMux`, install a component): the firmware keeps the found index in r12 and rebuilds the address of
