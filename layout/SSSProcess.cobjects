@@ -923,9 +923,11 @@
 080e6468 src/SSSProcess/SSDsr_GetF12.c
 080e6480 src/SSSProcess/dsr/SSDsr_SetErrorMsg.c
 080e6580 src/SSSProcess/dsrservice/FrameBuffer_SetParams.c
+080e65b4 src/SSSProcess/dsrservice/SSDsr_RegisterDSRCallbackEventChange.c
 080e6790 src/SSSProcess/dsrservice/SSDsr_CallWhenIdle.c
 080e6804 src/SSSProcess/dsrservice/SSDsr_FreeList.c
 080e699c src/SSSProcess/dsrservice/SSDsr_StopAudio.c
+080e6a1c src/SSSProcess/dsrservice/SSDSR_GetConfigMMAPDirectory.c
 080e8898 src/SSSProcess/dsrservice/SSDsr_IsRecogResultActive.c
 080e8a28 src/SSSProcess/dsrservice/SSDsr_SendClosed.c
 080e8ab4 src/SSSProcess/dsrservice/SSDsr_SendConfirmed.c

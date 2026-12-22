@@ -41,6 +41,10 @@ struct FrameBuffer {
     void *owner;
 };
 
+struct DsrComponent {
+    const char *name;
+};
+
 struct SSDsr {
     void *router;
     int f4;
@@ -73,9 +77,18 @@ struct SSDsr {
     int busy;
     int f188[2];
     int audioState;
+    int f200[3];
+    struct DsrComponent *params;
 };
 
 void internStarRec_PAL_free(void *p);
+void *internStarRec_PAL_malloc(unsigned int size);
+char *StarRec_PAL_strncpy(char *dst, const char *src, unsigned int n);
+int StarRec_PAL_TimerStart(void *timer, int ms, void *call, void *arg, int *id);
+int StarRec_PAL_TimerStop(void *timer, int id);
+int ConfigMgr_GetValueString(void *mgr, const char *section, const char *key, const char **value,
+    unsigned int *size);
+int DsrF_RegisterCallbackEx(int handle, int type, void *call, void *arg) __asm__("FUN_080b026c");
 int StarRec_PAL_MutexWait(void *mutex);
 int StarRec_PAL_MutexSignal(void *mutex);
 int dynstring_init(struct DynString **s);
@@ -106,5 +119,8 @@ void SSDsr_RecogCallback(int handle, int type, struct DsrFrame *frame, struct SS
 int SSDsr_ResultTimeout(void *timer, struct SSDsr *dsr) __asm__("FUN_080ea668");
 int SSDsr_IsRecogResultActive(struct SSDsr *dsr, int *active) __asm__("FUN_080e8898");
 int DSR_GetErrorMsg(struct SSDsr *dsr, struct DsrMessage *msg) __asm__("FUN_080ec914");
+int SSDsr_RegisterDSRCallbackEventChange(struct SSDsr *dsr, void *call, void *arg) __asm__("FUN_080e65b4");
+int SSDSR_GetConfigMMAPDirectory(struct SSDsr *dsr, void *mgr, const char *key, char **out) __asm__("FUN_080e6a1c");
+int SSDsr_SetTimer(struct SSDsr *dsr, void *call, void *arg) __asm__("FUN_080e6698");
 
 #define DSR_ERROR 3
