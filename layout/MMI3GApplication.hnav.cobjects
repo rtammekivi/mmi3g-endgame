@@ -7290,6 +7290,9 @@ split src/MMI3GApplication/hb/CIconBitmapStaticInit.cc
 split src/MMI3GApplication/hb/CSettingValue_convert.cc
 split src/MMI3GApplication/hb/CBareFD_commit.cc
 split src/MMI3GApplication/fuf/fufRecordLists.cc
+split src/MMI3GApplication/fuf/fufCommands.cc
+split src/MMI3GApplication/fuf/CPatBranchNode.cc
+split src/MMI3GApplication/fuf/CConstituentNode.cc
 split src/MMI3GApplication/fuf/fufPatternLists.cc
 split src/MMI3GApplication/hb/tmcFilterListInsert.cc
 split src/MMI3GApplication/hb/CHBDirectoryEntryStream.cc
