@@ -456,7 +456,7 @@ void CGNavAppOnOffSM::processEvent(IPNavPersistenceCtrl *ctrl, int event)
             logStartup(text);
         }
         m_isPersistenceRead = 1;
-        m_app->onGuidanceState(m_app->guidanceCtrl()->getState());
+        m_app->onGuidanceRoute(m_app->guidanceCtrl()->getRoute());
         m_app->setGuidancePending(m_app->guidanceCtrl()->isActive() || m_app->rrdCtrl()->isActive());
         int state;
         int navState = m_app->navDevCtrl()->getETC_NavState(state);

@@ -98,7 +98,7 @@ public:
     virtual void g9();
     virtual void restartAborted();
     virtual void discardRoute();
-    virtual int getState();
+    virtual const CNavRoute &getRoute();
     virtual void g13();
     virtual int getRouteHandle();
 };
@@ -262,7 +262,44 @@ public:
     virtual void onValueCountChanged(unsigned count);
     virtual void e83();
     virtual void e84();
-    virtual void onGuidanceState(int state);
+    virtual void onGuidanceRoute(const CNavRoute &route);
+    virtual void e86();
+    virtual void e87();
+    virtual void e88();
+    virtual void e89();
+    virtual void e90();
+    virtual void e91();
+    virtual void e92();
+    virtual void e93();
+    virtual void e94();
+    virtual void e95();
+    virtual void e96();
+    virtual void e97();
+    virtual void e98();
+    virtual void e99();
+    virtual void e100();
+    virtual void e101();
+    virtual void e102();
+    virtual void onPoiStateSaved(CMostPayload &state);
+    virtual void e104();
+    virtual void e105();
+    virtual void onPoiDetails(const int &result, const CNavLocationDetails &details);
+    virtual void onPoiResult(const int &operation, const int &result);
+    virtual void onPoiBusyChanged(int isBusy);
+    virtual void onPoiInputChanged(const CHBString &input);
+    virtual void onPoiCurrentLDChanged(const CNavLocation &location);
+    virtual void onPoiCriterionChanged(const int &criterion);
+    virtual void onPoiSelectedLDChanged(const CNavLocation &location);
+    virtual void onPoiActiveChanged(int isActive);
+    virtual void onPoiFullMatchChanged(int isFullMatch);
+    virtual void onPoiSpellableChanged(int isSpellable);
+    virtual void onPoiUndoAvailableChanged(int isAvailable);
+    virtual void onPoiValidDestinationChanged(int isValid);
+    virtual void onPoiSelectedDetailsChanged(const CNavLocationDetails &details);
+    virtual void onPoiModeChanged(const int &mode);
+    virtual void onPoiValidCharactersChanged(const CHBString &characters);
+    virtual void onPoiValueListChanged(const CNavValueList &values);
+    virtual void onPoiValueCountChanged(unsigned count);
 
     CSGNavAppProxy *navDevCtrl() const __asm__("FUN_08135edc");
     void setSpeaking(const int &isSpeaking) __asm__("FUN_08129674");
@@ -281,6 +318,7 @@ public:
     void setLanguageLoadProgress(const unsigned &progress) __asm__("FUN_0812a9e4");
     void setSpeakerId(const unsigned char &speakerId) __asm__("FUN_0812aacc");
     void setDatabaseAccess(const int &access) __asm__("FUN_081297d0");
+    void setPoiSortOrder(const int &sortOrder) __asm__("FUN_0812dae8");
     static CNavLocationDetails combineDetails(const CNavLocation &description, const CNavLocation &location, const CNavLocation &details, int isTransformed) __asm__("FUN_08135be4");
     const CNavRoute &currentRoute() const { return m_currentRoute; }
     const CNavRoute &remainingRoute() const { return m_remainingRoute; }

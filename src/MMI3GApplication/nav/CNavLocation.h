@@ -78,6 +78,7 @@ public:
     void set(const CNavLocationEntry &entry) __asm__("FUN_083440fc");
     void set(int criterion, const CNavGeoPos &position) __asm__("FUN_083441a0");
     void set(int criterion, const CHBString &value) __asm__("FUN_08344208");
+    int append(const CNavLocation &location) __asm__("FUN_083440b0");
     void addSegment(const CHBString &segment) __asm__("FUN_08344270");
     bool getStreet(CHBString &street) const __asm__("FUN_08343b10");
     bool getHouseNumber(CHBString &houseNumber) const __asm__("FUN_08343af8");

@@ -16,6 +16,7 @@ public:
     const CHBString &getText() const { return *(const CHBString *)&m_text; }
     const int &isNavigable() const { return m_isNavigable; }
     const int &hasDetail() const { return m_hasDetail; }
+    CHBString toString() const __asm__("FUN_0813faa0");
 
     char *m_text;
     int m_isNavigable;
@@ -39,6 +40,7 @@ private:
 class CNavValueList {
 public:
     CNavValueList();
+    CNavValueList(const CNavValueList &other);
     ~CNavValueList();
     CNavValueList &operator=(const CNavValueList &other) __asm__("FUN_08140ab4");
     const CNavValueListEntry &operator[](int index) const __asm__("FUN_081400d0");

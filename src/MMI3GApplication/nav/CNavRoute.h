@@ -11,8 +11,10 @@ public:
     CNavLocationDetails();
     CNavLocationDetails(const CNavLocationDetails &other);
     CNavLocationDetails(const CNavLocation &location, const CHBString &description);
+    CNavLocationDetails(const CNavLocation &description, const CNavLocation &location, const CNavLocation &details, const CHBString &title);
     ~CNavLocationDetails();
     CNavLocationDetails &operator=(const CNavLocationDetails &other) __asm__("FUN_08344ee0");
+    bool operator==(const CNavLocationDetails &other) const __asm__("FUN_08344e74");
     void setLocation(const CNavLocation &location) __asm__("FUN_08344ad4");
     void setDescription(const CNavLocation &description) __asm__("FUN_0810f570");
     void setDetails(const CNavLocation &details) __asm__("FUN_0810f558");
