@@ -2556,6 +2556,10 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   an outer `for`), where only `mov r9,r11` stands after the first `cmp/gt` instead of before it. With the reference
   before the test the loop matches but the member destructor reuses its register; without a reference `at` leaves
   the loop. Loop forms, inline helpers, `this` copies and single `-fno-*` flags don't combine the two.
+  Read of the firmware: `mov r9,r11` before the compare and `add #32,r11` in the branch's delay slot is a copy of
+  `this` made before the entry test and an in-place add after it (reorg takes the add from the fall-through), so
+  the map address is not computed before the test. A null-checked `self ? &self->listeners : 0` before the loop
+  gives the reference form again (6 lines: classic gcse hands its register to the member destructor).
 - `COnOffFSMHandler` (`car/COnOffFSMHandler.h`): the FSM data at `+56` (`m_data`, flag names from the
   `FUN_088e4368` attribute dump) is read and written through its inline `const int &` accessors where the firmware
   keeps the `+56` base, plainly where it folds; constant stores the firmware schedules into the destructor's delay
