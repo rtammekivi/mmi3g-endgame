@@ -83,6 +83,8 @@ public:
 };
 
 class CGdbPointer : public CHeapObjectPointer {
+public:
+    CGdb *operator->() const { return (CGdb *)m_object; }
 };
 
 #endif

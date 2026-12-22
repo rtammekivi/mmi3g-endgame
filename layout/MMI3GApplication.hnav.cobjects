@@ -4600,6 +4600,8 @@ split src/MMI3GApplication/isdb/CGdbLineRef.cc
 split src/MMI3GApplication/isdb/CGdbMrdObject.cc
 split src/MMI3GApplication/isdb/CGdbMrdRoot.cc
 split src/MMI3GApplication/isdb/CGdbMrdTrip.cc
+split src/MMI3GApplication/isdb/CGdbMrdWay.cc
+split src/MMI3GApplication/isdb/CGdbRouteAdministration.cc
 split src/MMI3GApplication/nav/CRGLaneInfoCalc_dtor.cc
 split src/MMI3GApplication/nav/CRGRPE_state_dtors.cc
 split src/MMI3GApplication/nav/CRGXacMap_dtor.cc

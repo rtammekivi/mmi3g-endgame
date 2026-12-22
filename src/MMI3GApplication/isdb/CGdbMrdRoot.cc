@@ -1,6 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
 /* asmtree-syms: _ZN18CHeapObjectPointerD2Ev=0x08cc48ec strcpy=0x08048cd0 _ZN13CGdbMrdObjectC2EhP22CHeapObjectBasePointer=0x08cbef74 _ZN13CGdbMrdObjectD2Ev=0x08cbefbc _ZN11CGdbMrdRootC1Ev=0x08cbe7cc _ZN11CGdbMrdRootD1Ev=0x08cbe780 _ZN11CGdbMrdRootD0Ev=0x08cbe72c _ZTV11CGdbMrdRoot=0x09823b74 */
 #include "CGdbMrdRoot.h"
+#include "CGdb.h"
 #include "CGnTrace.h"
 
 extern "C" char *strcpy(char *target, const char *source);
@@ -182,3 +183,23 @@ void CGdbMrdRoot::Dump()
         m_trips[index]->Dump();
     }
 }
+
+unsigned CGdbMrdRoot::DeleteObject(const CRouteIdentifier &identifier)
+{
+    CGnTraceNull trace;
+    unsigned index;
+    for (index = 0; index < m_tripAmount; index++) {
+        if (identifier == m_trips[index]->m_identifier) {
+            m_trips[index]->Destroy();
+            m_tripAmount--;
+            for (; index < m_tripAmount; index++)
+                m_trips[index] = m_trips[index + 1];
+            m_trips[m_tripAmount].clear();
+            return 0;
+        }
+    }
+    for (index = 0; index < m_tripAmount; index++)
+        m_trips[index]->DeleteObject(identifier);
+    return 0;
+}
+

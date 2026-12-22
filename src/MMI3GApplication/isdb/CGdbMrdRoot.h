@@ -26,6 +26,7 @@ public:
     virtual unsigned EndProcess(int &processed) __asm__("FUN_08cbe808");
     virtual void Dump() __asm__("FUN_08cbe668");
 
+    static void Create(CGdb *gdb, CGdbMrdObjectPointer &root, unsigned char navId) __asm__("FUN_08cbeb68");
     void Reset() __asm__("FUN_08cbea54");
 
     CGdbMrdObjectPointer m_trips[MaximumTripAmount];

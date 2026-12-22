@@ -1,6 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
 /* asmtree-syms: _ZN18CHeapObjectPointerD2Ev=0x08cc48ec strcpy=0x08048cd0 _ZN13CGdbMrdObjectC2EhP22CHeapObjectBasePointer=0x08cbef74 _ZN13CGdbMrdObjectD2Ev=0x08cbefbc _ZN11CGdbMrdTripC1Ev=0x08cc37f4 _ZN11CGdbMrdTripD1Ev=0x08cc37a0 _ZN11CGdbMrdTripD0Ev=0x08cc3744 _ZTV11CGdbMrdTrip=0x09826588 */
 #include "CGdbMrdTrip.h"
+#include "CGdb.h"
 #include "CGnTrace.h"
 
 extern "C" char *strcpy(char *target, const char *source);
@@ -10,6 +11,8 @@ extern const CGnTraceContext traceGetChangedObject __asm__("d_09826dbc");
 extern const CGnTraceContext traceBeginProcess __asm__("d_09826dc8");
 extern const CGnTraceContext traceDeleteObject __asm__("d_09826df8");
 extern const CGnTraceContext traceDump __asm__("d_09826de0");
+extern const CGnTraceContext traceAbortProcess __asm__("d_09826dd4");
+extern const CGnTraceContext traceCreate __asm__("d_09826e10");
 extern const char s_mrdTrip[] __asm__("s_098269c8");
 extern const char s_identifierGetNavIdMIdentifierGetNavId[] __asm__("s_098266b4");
 extern const char s_requestNavIdDoesNotMatchTo[] __asm__("s_098266e4");
@@ -21,6 +24,11 @@ extern const char s_defaultCaseInSwitch[] __asm__("s_098268bc");
 extern const char s_trMWayPointerNULL3[] __asm__("s_09826aa0");
 extern const char s_mrdTripIdentifierIndexChangeOffset[] __asm__("s_0982692c");
 extern const char s_trMWayPointerNULL[] __asm__("s_09826970");
+extern const char s_trMWayPointerNULL7[] __asm__("s_098268f8");
+extern const char s_rootPointerIsNotNull[] __asm__("s_09826b8c");
+extern const char s_rootNodeNotExistent[] __asm__("s_09826ba4");
+extern const char s_equalNavIds[] __asm__("s_09826bbc");
+extern const char s_creatingNodeSNavIdDoesNot[] __asm__("s_09826bc8");
 
 CGdbMrdTrip::CGdbMrdTrip() : CGdbMrdObject(30, 0), m_wayAmount(0), m_currentWay(-1)
 {
@@ -137,4 +145,62 @@ void CGdbMrdTrip::Dump()
         else
             m_ways[index]->Dump();
     }
+}
+
+unsigned CGdbMrdTrip::AbortProcess()
+{
+    CGnTraceScope trace(&traceAbortProcess);
+    switch (m_state) {
+    case StateIdle:
+    case StateBegin: {
+        TIsGdbMrdChange change;
+        change.m_flags = 8;
+        change.m_offset = 0;
+        m_root->AddChange(change);
+        m_change.m_flags |= 32;
+        m_state = StateReady;
+        return 0;
+    }
+    case StateSubtree:
+        for (unsigned index = 0; index < m_wayAmount; index++) {
+            if (!m_ways[index].m_object)
+                GN_TRACE(&traceAbortProcess, GnError, (s_trMWayPointerNULL7, index));
+            else
+                m_ways[index]->AbortProcess();
+        }
+        m_currentWay = -1;
+        m_change.m_offset = 0;
+        m_change.m_flags |= 40;
+        m_state = StateReady;
+        return 0;
+    default:
+        GN_ASSERT(&traceAbortProcess, GnWarning, 615, s_false, (s_defaultCaseInSwitch));
+        return 0x80000000;
+    }
+}
+
+void CGdbMrdTrip::Create(const CRouteIdentifier &identifier, const CGdbMrdObjectPointer &root, CGdb &gdb,
+                         CGdbMrdObjectPointer &tripPointer)
+{
+    CGnTraceScope trace(&traceCreate);
+    tripPointer.clear();
+    if (!root.m_object) {
+        GN_ASSERT(&traceCreate, GnError, 84, s_rootPointerIsNotNull, (s_rootNodeNotExistent));
+        return;
+    }
+    if (!identifier.equalNavIds(root->m_identifier)) {
+        GN_ASSERT(&traceCreate, GnError, 94, s_equalNavIds,
+                  (s_creatingNodeSNavIdDoesNot, identifier.getNavId(), root->m_identifier.getNavId()));
+        return;
+    }
+    CGdbMrdTrip *trip = new (gdb.getManagement(), 0) CGdbMrdTrip;
+    if (!trip)
+        return;
+    trip->initialise(&gdb, identifier);
+    trip->m_root = root;
+    for (unsigned index = 0; index < MaximumWayAmount; index++)
+        trip->m_ways[index] = CGdbMrdObjectPointer();
+    trip->m_wayAmount = 0;
+    trip->m_currentWay = -1;
+    tripPointer.set(trip);
 }

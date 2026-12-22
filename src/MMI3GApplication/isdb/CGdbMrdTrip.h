@@ -26,6 +26,9 @@ public:
     virtual unsigned EndProcess(int &processed) __asm__("FUN_08cc3840");
     virtual void Dump() __asm__("FUN_08cc3648");
 
+    static void Create(const CRouteIdentifier &identifier, const CGdbMrdObjectPointer &root, CGdb &gdb,
+                       CGdbMrdObjectPointer &trip) __asm__("FUN_08cc3c30");
+
     CGdbMrdObjectPointer m_root;
     CGdbMrdObjectPointer m_ways[MaximumWayAmount];
     unsigned char m_wayAmount;
