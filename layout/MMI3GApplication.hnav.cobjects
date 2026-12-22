@@ -4066,6 +4066,8 @@ split src/MMI3GApplication/nav/CTMCTunerDevController_ctor.cc
 split src/MMI3GApplication/nav/CTMCTunerDevController_dtor.cc
 split src/MMI3GApplication/nav/CTMCTunerDevController_events.cc
 split src/MMI3GApplication/nav/CTMCTunerDevController_send.cc
+split src/MMI3GApplication/nav/CTMCTunerEventBroker.cc
+split src/MMI3GApplication/nav/CTMCTunerEventBroker_ctor.cc
 split src/MMI3GApplication/nav/MapPresCtrl_requests.cc
 split src/MMI3GApplication/nav/MapPresCtrl_routes.cc
 split src/MMI3GApplication/nav/MapPresCtrl_info.cc
