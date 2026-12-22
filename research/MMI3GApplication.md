@@ -2791,6 +2791,12 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `0923fe4c` (array window abort acknowledge): only the stack slots differ: the original gives the two
     `CHBParaTag sender` objects separate slots (frame 80), ours shares one (frame 56). Ruled out: early return,
     inline functions for either or both arms, `switch`, inverted condition, reference temporaries, `?:`.
+  - `085669b8` (`MapPresCtrl::requestViewFreeze`, class in `nav/MapPresCtrl.h`): all matches but the slot of the
+    `view == m_viewIndices[0]` branch: the original fills it with the else arm's `mov #0,r6` (a needless last
+    argument of the warning), ours with `mov r14,r4` of the first arm. Ruled out: named and by-reference operands,
+    `__builtin_expect`, `switch`, argument types, eleven flags.
+  - `08560ca8` (`MapPresCtrl::responseShowLandmark(int objectId, float aspectRatio)`, virtual at 364): the original
+    saves `r10` without using it and keeps `this` in `r11`. Ruled out: copies of each parameter, a reference.
   - `09236508` (`Ctemicphoneapi::getCallList`): right size and registers with 16 `r0` zeroes, `calls = 0` just before
     the trace and a non-builtin `strcmp`; loops `fv = list->value, i = 0; fv && i < nameCount`. In every loop but the
     first the original loads `nameCount` into `r2` before the `fv` test and fills the `bt.s` slot with it. Ruled out:
