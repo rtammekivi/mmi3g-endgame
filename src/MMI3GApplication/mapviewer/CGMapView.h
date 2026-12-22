@@ -240,6 +240,18 @@ public:
     void updateLongitudeScale(int latitude) __asm__("FUN_09335ca0");
     double pixelSize() const __asm__("FUN_0933575c");
     const double *matrix() const __asm__("FUN_09334d38");
+    const double *translationMatrix() const __asm__("FUN_09334d26");
+    void setCenter(const CGMapPosition &center) __asm__("FUN_09335680");
+    void setScale(float scale) __asm__("FUN_09335698");
+    void setRotation(short rotation) __asm__("FUN_093356e0");
+    void update() __asm__("FUN_0933508c");
+    CGMapPosition translation() const
+    {
+        const double *matrix = translationMatrix();
+        return CGMapPosition(matrix[2], matrix[5]);
+    }
+    const CGMapPosition &carOffset() const { return m_carOffset; }
+    void setCarOffset(const CGMapPosition &offset) { m_carOffset = offset; }
     const CGMapArea &viewport() const { return m_viewport; }
     const CGMapViewCamera &camera() const { return m_camera; }
 
@@ -248,7 +260,9 @@ private:
     CGMapViewCamera m_camera;
     char m_reservedViewport[16];
     CGMapArea m_viewport;
-    char m_data[272 - 176];
+    char m_reservedMatrix[244 - 176];
+    CGMapPosition m_carOffset;
+    char m_data[272 - 260];
 };
 
 struct CGMapSurfaceSettings {
@@ -305,6 +319,11 @@ public:
     CGCarPosition m_carPosition;
 };
 
+struct CGMapCarShift {
+    float m_x;
+    float m_y;
+};
+
 struct CGMapViewOptions {
     int zoomState() const { return m_zoomState; }
     const int &stateReference() const { return m_zoomState; }
@@ -317,7 +336,7 @@ struct CGMapViewOptions {
     int m_theme;
     int m_reservedState;
     int m_isTrafficVisible;
-    int m_reservedVisible[2];
+    CGMapCarShift m_carShift;
     unsigned m_enabled;
 };
 
@@ -971,7 +990,8 @@ private:
     int m_isUserMotion;
     int m_reservedPois[3];
     int m_isPoiChanged;
-    char m_reservedMode[0x9ef0 - 0x9ec8];
+    CGMapPosition m_carOffset;
+    char m_reservedMode[0x9ef0 - 0x9ed8];
     int m_isWindowManagerMissing;
     char m_reservedManager[0x9f0c - 0x9ef4];
     int m_isMapDataMissing;

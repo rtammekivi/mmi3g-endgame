@@ -60,6 +60,8 @@ struct CGMapRouteRange {
     char p36[28];
 };
 
+struct CGPathSection;
+
 struct CGMapFeature {
     CGMapFeature();
     CGMapFeature(const CGMapRouteRange &range, int type, int dayColor, int nightColor, int isZoomable);
@@ -68,7 +70,16 @@ struct CGMapFeature {
     ~CGMapFeature();
     CGMapFeature &operator=(const CGMapFeature &other) __asm__("FUN_08d30880");
 
-    char p0[112];
+    const void *range() const __asm__("FUN_08d30710");
+    const CGPathSection *section() const __asm__("FUN_08d30722");
+
+    int m_hasRange;
+    int m_hasSection;
+    char m_reserved[88];
+    int m_kind;
+    int m_dayColor;
+    int m_nightColor;
+    int m_isZoomable;
 };
 
 template <> const CGMapFeatureInfo &CHBList<CGMapFeatureInfo>::operator[](int i) const;
