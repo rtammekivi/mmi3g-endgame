@@ -115,6 +115,7 @@ public:
     int indexOf(const int &listener) const __asm__("FUN_08080b28");
     void append(const int &listener) __asm__("FUN_0806dfe8");
     void remove(const int &listener) __asm__("FUN_08080bb8");
+    void remove(int first, int last) __asm__("FUN_08080b58");
     const int &first(int index) const __asm__("FUN_080a0610");
     const int &at(int index) const __asm__("FUN_08073230");
 
@@ -127,8 +128,9 @@ public:
 class CHBFunctionProperty : public CHBFunctionBase {
 public:
     CHBFunctionProperty();
+    virtual int vf0c(CHBLogFuncMessage *message, int receiver) __asm__("FUN_080a095c");
     virtual int vf30() __asm__("FUN_080a0cf4");
-    virtual int sendAutoStatus(int receiver, int single);
+    virtual int sendAutoStatus(int receiver, int single) __asm__("FUN_080a0e60");
     virtual int canCreateSTATUSMessage();
     virtual void vf4c();
     virtual void writeParams(CHBMessageStream *stream, CHBParameterList *parameters);
@@ -145,6 +147,10 @@ public:
     void removeNotificationListeners() __asm__("FUN_080a06a4");
     void addNotificationListener(int listener) __asm__("FUN_080a0760");
     void notifyReceivers(CHBMessageStream *stream, int opType) __asm__("FUN_080a0b98");
+    void sendMethodError(unsigned char opType, CHBMessageStream *stream, int receiver) __asm__("FUN_080a07ec");
+    int sendNotificationReply(int receiver) __asm__("FUN_080a1070");
+    void reportStatus(MessageStatus status, const int &receiver);
+    int readNotification(unsigned char control, int receiver) __asm__("FUN_080a1218");
 
     CHBParameterList m_statusParams;
     CHBParameterList m_160;

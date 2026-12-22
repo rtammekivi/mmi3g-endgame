@@ -935,6 +935,7 @@ split src/MMI3GApplication/hb/CHBKeySortedList.cc
 split src/MMI3GApplication/hb/CHBPointerListInst.cc
 split src/MMI3GApplication/hb/CHBLogFuncEvent.cc
 split src/MMI3GApplication/hb/CHBMOSTServiceEntry.cc
+split src/MMI3GApplication/hb/CHBFunctionPropUnclassified.cc
 split src/MMI3GApplication/hb/CHBCpuLoad.cc
 split src/MMI3GApplication/hb/CHBWDog.cc
 split src/MMI3GApplication/hb/CHBEvent.cc
