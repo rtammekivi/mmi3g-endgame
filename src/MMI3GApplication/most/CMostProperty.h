@@ -30,12 +30,17 @@ CMostStream &operator<<(CMostStream &s, const unsigned &v) __asm__("FUN_0806232e
 class CMostPayloadBase {
 public:
     virtual ~CMostPayloadBase();
+    virtual void b2();
+    virtual void b3();
+    virtual void b4();
+    virtual int read(void *data, unsigned size);
 };
 
 class CMostPayload : public CMostPayloadBase, public CMostStream {
 public:
     CMostPayload();
     CMostPayload(int capacity);
+    CMostPayload(const CMostPayload &p);
     ~CMostPayload();
     const unsigned char *data() const __asm__("FUN_0807d964");
     unsigned size() const { return m_size; }
@@ -43,6 +48,11 @@ public:
     {
         CMostStream &s = *this;
         s.write(data, size);
+    }
+    void copyTo(void *data, unsigned size)
+    {
+        CMostPayloadBase &b = *this;
+        b.read(data, size);
     }
     CMostPayload &operator=(const CMostPayload &p) __asm__("FUN_0807d6b4");
 
@@ -59,9 +69,11 @@ public:
     void setPayload(const CMostPayload &p) __asm__("FUN_08099bc4");
     void setReceiver(int receiver) __asm__("FUN_08099c64");
     int registerClient(void *client) __asm__("FUN_08099e90");
+    void unregisterClient(void *client) __asm__("FUN_0809a75c");
     int send() __asm__("FUN_08099b1a");
     void setOk() __asm__("FUN_08741d84");
     void setPending(int pending) { m_pending = pending; }
+    int &pending() { return m_pending; }
 
 private:
     char m_0[64];

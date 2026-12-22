@@ -20,7 +20,7 @@ int CTemicBTConnectionList::find(const CTemicBTConnectionListEntry &entry) const
 {
     CHBTrace trace(&connectionListTrace);
     for (int i = 0; i < m_entries.count(); i++) {
-        if (m_entries[i].m_address == entry.m_address && m_entries[i].m_profile == entry.m_profile)
+        if (m_entries[i].m_address == entry.m_address && m_entries[i].m_instance == entry.m_instance)
             return i;
     }
     return -1;

@@ -2374,6 +2374,12 @@ split src/MMI3GApplication/most/CscpObjectPushServiceImpl.cc
 split src/MMI3GApplication/most/CBluetoothAddress.cc
 split src/MMI3GApplication/most/CTemicBTConnectionList.cc
 split src/MMI3GApplication/most/CtemicbluetoothDeviceInfo.cc
+split src/MMI3GApplication/most/CtemicbluetoothmostdeviceCtrl.cc
+split src/MMI3GApplication/most/CtemicbluetoothmostdeviceCtrl_address.cc
+split src/MMI3GApplication/most/CtemicbluetoothmostdeviceCtrl_connections.cc
+split src/MMI3GApplication/most/CtemicbluetoothmostdeviceCtrl_events.cc
+split src/MMI3GApplication/most/CtemicbluetoothmostdeviceCtrl_responses.cc
+split src/MMI3GApplication/most/CtemicbluetoothmostdeviceCtrl_commands.cc
 split src/MMI3GApplication/most/Ctemicphoneserviceimpl.cc
 split src/MMI3GApplication/most/Ctemicphonebookserviceimpl.cc
 split src/MMI3GApplication/bt/CSGTelephonyDevice.cc

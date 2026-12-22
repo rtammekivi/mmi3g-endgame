@@ -9,13 +9,17 @@ extern const CHBTraceInfo connectionListTrace __asm__("d_09d08d68");
 
 class CTemicBTConnectionListEntry {
 public:
+    CTemicBTConnectionListEntry();
+    CTemicBTConnectionListEntry(const CBluetoothAddress &address, unsigned short instance, unsigned char state);
     virtual ~CTemicBTConnectionListEntry();
 
+    CTemicBTConnectionListEntry &operator=(const CTemicBTConnectionListEntry &other) __asm__("FUN_089d64b0");
+
     CBluetoothAddress m_address;
-    unsigned short m_profile;
-    char m_22;
-    char m_23;
-    char m_24;
+    unsigned short m_instance;
+    unsigned char m_state;
+    unsigned char m_connectReason;
+    unsigned char m_disconnectReason;
     CHBString m_name;
     CHBString m_service;
 };
@@ -28,13 +32,18 @@ public:
 
 private:
     int m_count;
+    int m_4[2];
+    char m_default[36];
 };
 
 class CTemicBTConnectionList {
 public:
+    CTemicBTConnectionList();
     virtual ~CTemicBTConnectionList();
     CTemicBTConnectionListEntry &at(int index) __asm__("FUN_089d6928");
     int find(const CTemicBTConnectionListEntry &entry) const __asm__("FUN_089d69e8");
+    int count() const __asm__("FUN_089cc248");
+    void add(const CTemicBTConnectionListEntry &entry) __asm__("FUN_089d6a80");
 
 private:
     CTemicBTConnectionListEntry m_invalid;

@@ -40,11 +40,22 @@ public:
 class CBluetoothDeviceClass {
 public:
     CBluetoothDeviceClass();
+    CBluetoothDeviceClass(int value);
+    ~CBluetoothDeviceClass();
+    unsigned value() const __asm__("FUN_089d5fba");
     CBluetoothDeviceClass &operator=(const CBluetoothDeviceClass &other) __asm__("FUN_089d5f90");
     CMostPayload payload() const __asm__("FUN_089d5fcc");
 
 private:
     unsigned m_value;
+};
+
+struct CBluetoothDeviceFlags {
+    unsigned a : 1;
+    unsigned b : 1;
+    unsigned c : 1;
+    unsigned d : 1;
+    unsigned e : 28;
 };
 
 #endif

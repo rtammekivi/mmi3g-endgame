@@ -21,19 +21,12 @@ private:
     void *m_message;
 };
 
-struct CBluetoothDeviceFlags {
-    unsigned a : 1;
-    unsigned b : 1;
-    unsigned c : 1;
-    unsigned d : 1;
-    unsigned e : 28;
-};
-
 class CtemicbluetoothDeviceInfo : public CtemicMostDeviceInfo {
 public:
     CtemicbluetoothDeviceInfo();
     CtemicbluetoothDeviceInfo(const CMostMessage *msg);
     virtual CtemicMostDeviceInfo *data();
+    virtual ~CtemicbluetoothDeviceInfo();
     virtual CtemicMostDeviceInfo *clone(CtemicMostDeviceInfo *info) __asm__("FUN_089d5d34");
 
 private:
