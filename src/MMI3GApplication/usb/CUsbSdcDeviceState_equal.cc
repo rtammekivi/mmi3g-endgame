@@ -3,11 +3,15 @@
 struct CUsbSdcDeviceState {
     int operator==(const CUsbSdcDeviceState &other) const __asm__("FUN_089c1926");
 
-    signed char m_type;
+    unsigned char m_type;
     int m_value;
 };
 
 int CUsbSdcDeviceState::operator==(const CUsbSdcDeviceState &other) const
 {
-    return this == &other || (m_type == other.m_type && m_value == other.m_value);
+    if (this == &other)
+        return 1;
+    if (m_type == other.m_type && m_value == other.m_value)
+        return 1;
+    return 0;
 }

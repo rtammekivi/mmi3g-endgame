@@ -6,11 +6,27 @@
 #include "CHBString.h"
 #include "CHBTrace.h"
 
+enum EMediaLauncherSync {
+    MEDIA_LAUNCHER_SYNC = 5
+};
+
+struct CMediaLauncherRequest {
+    char m_0[8];
+    unsigned char m_bus;
+    unsigned char m_device;
+    char m_a[218];
+    char m_name[148];
+};
+
 class CMediaLauncherInfo {
 public:
     CMediaLauncherInfo();
     CMediaLauncherInfo(const int &type);
+    CMediaLauncherInfo(const EMediaLauncherSync &sync);
+    CMediaLauncherInfo(const int &event, const int &slot, const int &type, const CMediaLauncherRequest &request);
+    CMediaLauncherInfo(const int &event, const int &slot, const int &type, const int &partition, const int &count, const unsigned char &readable, const unsigned char &writable, const unsigned char &ejected);
     ~CMediaLauncherInfo();
+    CMediaLauncherInfo &operator=(const CMediaLauncherInfo &other) __asm__("FUN_089c3db4");
     void setError(int error) { m_error = error; }
 
 private:
@@ -31,11 +47,6 @@ private:
     int m_0[20];
 };
 
-struct CMediaLauncherRequest {
-    char m_0[228];
-    char m_name[148];
-};
-
 class CMediaLauncherUnplugJob {
 public:
     int unplug() __asm__("FUN_089c40b0");
@@ -49,10 +60,39 @@ private:
     CHBString m_name;
 };
 
-class CMediaLauncherReader {
+class CHBWorkerThread {
 public:
+    CHBWorkerThread();
+    virtual ~CHBWorkerThread();
+    virtual void w2();
+    virtual void w3();
+    virtual void w4();
+    virtual int run() = 0;
+
+private:
+    int m_4[10];
+};
+
+struct CFileSet {
+    int m_bits[8];
+};
+
+class CMediaLauncherWorker : public CHBWorkerThread {
+public:
+    CMediaLauncherWorker();
+    virtual ~CMediaLauncherWorker();
+    virtual int run() __asm__("FUN_089c4e9c");
+
+private:
+    void requestNotifications() __asm__("FUN_089c48d0");
     void parse(const char *text) __asm__("FUN_089c4d70");
     int parseLine(const CHBString &line, CMediaLauncherInfo &info) __asm__("FUN_089c4a70");
+    static int splitLine(const CHBString &line, int &event, int &slot, int &type, CHBString &device, CHBString &path, int &partition, int &count, unsigned char &readable, unsigned char &writable, unsigned char &ejected, unsigned char &number, unsigned char &bus) __asm__("FUN_089c51ec");
+
+    int m_file;
+    CFileSet m_files;
+    int m_running;
+    int m_84;
 };
 
 #endif
