@@ -7297,3 +7297,17 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **`mov #0,rN` for later zero stores in the delay slot of an earlier branch than ours**: the register is a `bool` flag
   that jump threading removed; its declaration sits before that earlier test (`bool failed = false;` ahead of the abort
   check).
+- **A zero in a callee-saved register from the function top, stored to a field and to a later `const int &` temporary,
+  where ours stores the tested pointer's register** (`mov.l r8,@(40,r14)` with r8 the null `m_dmsFacade`): cse replaces a
+  flag that is set once by any other register known to be zero. The original flag is assigned again further down
+  (`int valid = 0; ... if (!p) { ...; update(int(valid)); return; } valid = 1;`); the dead store goes in flow, the flag
+  keeps its register (`CPMMEMediaRecorderDMS::executeCopyQueueEntry`).
+- **`mov #0,rN` in the delay slot of a branch between two trace calls, stored after them**: a block-local flag declared
+  without a value and assigned `0` in both arms. A flag declared with `= 0` before the test is propagated as a constant,
+  and one shared with an earlier zero variable loses the arm assignments in cse and lives across the whole function,
+  which rotates the callee-saved registers.
+- **Reload registers rotating (`r7` where the original has `r1`) after one 64-bit compare with swapped operand
+  registers**: reload hands out spill registers round-robin, so fix the first difference; here the compare was written
+  `entryID == folders[i].id`, and its left operand takes `r4`/`r3`.
+- **One counter register cleared in the delay slot of the test that selects between two loops**: one variable declared
+  before the `if`, the index of the first loop and the tally of the second.

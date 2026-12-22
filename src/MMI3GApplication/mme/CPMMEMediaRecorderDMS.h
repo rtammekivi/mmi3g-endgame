@@ -26,6 +26,11 @@ public:
     void updateFolderEmpty(const int &empty) __asm__("FUN_0877510c");
     long long mediumID() const __asm__("FUN_08775bf8");
     void requestCapacity(const long long &size, const long long &tracks) __asm__("FUN_08774e4c");
+    const CPlaylistEntryList &folderPath() const { return m_folderPath; }
+
+private:
+    char m_0[0xe0];
+    CPlaylistEntryList m_folderPath;
 };
 
 class CPMMEMediaRecorderDMS {
@@ -55,11 +60,12 @@ public:
     void onRequiredSpace() __asm__("FUN_087a5de8");
 
 private:
-    void updateSelection(const unsigned long long &entryID, const int &entryType, int isRecursive,
+    void executeCopyQueueEntry(const unsigned long long &entryID, const int &entryType, int isRecursive,
                          const unsigned &mediaType, int isSelected, const int &kind, int isContent)
         __asm__("FUN_087a869c");
     void getSelectionFlags(int &flags, const int &kind, const int &selected) __asm__("FUN_087a6520");
     int selectionKind(const int &kind) __asm__("FUN_087a5970");
+    int fileTypeOf(const int &kind) __asm__("FUN_087a59aa");
     static int toFlag(int value)
     {
         if (value)

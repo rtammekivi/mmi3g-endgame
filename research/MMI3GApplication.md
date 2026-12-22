@@ -1234,7 +1234,7 @@ Parked:
 
 - Matched under `media/CMed19B-G.cc` (8): `087b5c9c` (descriptor constructor, four `Dsc(self(this), flags, long long)` members as a mem-init list, `long long` member for the zero pair), `085de598`/`085de958`/`085debc8` (`CMed19C.cc`: `strncmp` chains with `-fno-builtin`, `char buf[20]` declared before the `mid()` temporary), `08792430` (`CMed19D.cc`: `int kind = 0` instead of a `default`, case 8 split from case 7), `087925b0` (`CMed19E.cc`: message dispatcher, case order follows the firmware blocks), `08790b70` (`CMed19F.cc`: two `long long` stores through typed sub-struct casts at `+0x77c`/`+0x7bc`, `Sink *k = m_8; k->v14(&t)`), `08791d20` (`CMed19G.cc`: nested `if (a == 3) { if (id == 0x140031) {` with a `long long id` parameter).
 - Parked: `087bed10`/`087bee7c` (`CHBVariantListBuilder(2, 1)` selects with `CHBVariantText(CHBString, int)`: the `&sql` register and the `r8`/`r9`/`r10` order of the builder add/`~CHBVariant` temporaries differ; five spellings of the two temporaries tried).
-- Left in asm and untried in 0x8770000-0x87d4000: about 195 functions of 90-1100 instructions (constructors `087974c0 0878c764`, `CHBVariantListBuilder` selects `087a4420 087a7cd8 087a869c 087bf85c`, trace handlers), 0x85d2000-0x85df000: 19 (200-675 instructions, error-name chains `085d9a80 085da7e8 085dad1c`), 0x9080000-0x9110000: about 180 SA writers with locals and `086fb7b4` enum switches.
+- Left in asm and untried in 0x8770000-0x87d4000: about 195 functions of 90-1100 instructions (constructors `087974c0 0878c764`, `CHBVariantListBuilder` selects `087a4420 087a7cd8 087bf85c`, trace handlers), 0x85d2000-0x85df000: 19 (200-675 instructions, error-name chains `085d9a80 085da7e8 085dad1c`), 0x9080000-0x9110000: about 180 SA writers with locals and `086fb7b4` enum switches.
 
 ## eng and USB, round 31 (mmi-bt31)
 
@@ -3111,7 +3111,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `*(long long *)` cast, an `int`/`unsigned` zero and `m_entryID = m_position = 0`. The firmware pair looks like a
   reload of a constant that had no register, not a local-alloc pseudo.
 - Untried in 0x8770000-0x87cffff after this round: `08788a10`, `087a3270`,
-  `087baca8`, `087974c0`, `087a869c`, `087a0318`, `087cde18` and the others of the 103 listed that have no note above.
+  `087baca8`, `087974c0`, `087a0318`, `087cde18` and the others of the 103 listed that have no note above.
   Porting a matched sibling (`CPMediaPlayerPresCtrlDefaultImpl.cc`, `CPCDCPlayerPresCtrl_*.cc`,
   `CPMMEPersistencyMapper_store.cc`) to the DVD or settings class matched four of them at once and is the first thing
   to try for the DVD rest.
