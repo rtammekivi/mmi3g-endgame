@@ -8873,3 +8873,16 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   helper that returns `short`, declared as `int` (MMI3GApplication `nav/zfCrossWays.cc`).
 - **`bt X; ...; bf OK; X: bra next`** where ours branches to the shared `bra` of an earlier `continue`: the test is a value
   compared once (`if ((wasRamp ? kind : 7) > 6) continue;`) (MMI3GApplication `nav/zfCrossWays.cc`).
+- **`mov #0,rN; tst rN,rN; bt` kept at a function's entry**: a retry flag tested at the `goto` target and cleared inside its own block
+  (`again: if (isRepeated) { isRepeated = 0; ... }`) (MMI3GApplication `nav/CRGManeuverTimeCalc_times.cc`).
+- **`cmp/ge` against a constant with a separate load of the result**: `x > 200 ? x : 200` folds to a maximum, `x < 200 ? 200 : x` does not
+  (MMI3GApplication `nav/CRGManeuverTimeCalc_times.cc`).
+- **A register loaded and never used before a call to a varargs function**: a missing argument; count the conversions in the format string
+  (MMI3GApplication `nav/CRGManeuverTimeCalc_times.cc`).
+- **Two registers swapped over a large function with everything else equal**: compare the priorities in the `.lreg` dump
+  (`floor_log2(refs) * refs / live length`). Keeping a constant such as -1 in a function-scope variable is enough to tip them
+  (MMI3GApplication `nav/CRGManeuverTimeCalc_times.cc`).
+- **A field of a large stack object addressed from the frame** where ours goes through the object's base register: read it through a cast
+  offset (`((const SPointKind *)((const char *)&maneuver + 3284))->m_exits`) (MMI3GApplication `nav/CRGManeuverTimeCalc_times.cc`).
+- **One `mov #0` per store when several `unsigned short` members are cleared**: the inline method stores the constant directly instead of
+  passing it through a parameter or local (MMI3GApplication `nav/CNavExDevice*.cc`).
