@@ -22,4 +22,7 @@ static inline unsigned xacSwap32(unsigned value)
 #define XAC_BE16(value) xacSwap16(value)
 #define XAC_BE32(value) xacSwap32(value)
 
+#define XAC_SHORT(p) ((short)((p)[0] << 8 | (unsigned char)(p)[1]))
+#define XAC_SIZE(p) ((unsigned char)(p)[0] << 8 | (unsigned char)(p)[1])
+
 #endif
