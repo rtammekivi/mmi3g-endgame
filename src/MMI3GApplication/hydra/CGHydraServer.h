@@ -9,6 +9,7 @@
 #include "CGPointerList.h"
 #include "CHeapManagement.h"
 #include "CHBStringList.h"
+#include "../profilemanager/CHBTimer.h"
 #include "CHBTimerListener.h"
 
 class CGFileResource;
@@ -99,10 +100,19 @@ public:
     int m_250[5];
 };
 
+struct SGHeapStatistic {
+    enum { TimeAmount = 5 };
+
+    CHBTimer m_timer;
+    int m_times[TimeAmount];
+    int m_count;
+};
+
 class CGHydraServer : public CHBObject, public CGHydraServerStub, public CHBTimerListener {
 public:
-    enum { LayerHandlerAmount = 14 };
+    enum { FirstBusyHandler = 3, LastBusyHandler = 3, LayerHandlerAmount = 14 };
 
+    void processTimerEvent(CHBTimerEvent *event) __asm__("FUN_080b0390");
     bool open(CGFileResource *resource) __asm__("FUN_080b10a4");
     void close(CGFileResource *resource) __asm__("FUN_080b1018");
     void startResourceCheckTimer() __asm__("FUN_080af90c");
@@ -121,6 +131,7 @@ public:
     void errorGetMultipleContainers(int token) __asm__("FUN_080af444");
     void registerController(CGController *controller, unsigned type) __asm__("FUN_080af7c0");
     bool isBusy(int type) __asm__("FUN_080af974");
+    void printThreads() __asm__("FUN_080aef60");
     void deregisterController(CGController *controller) __asm__("FUN_080af888");
 
     unsigned m_heapBaseHint;
@@ -133,6 +144,12 @@ public:
     int m_layerCounts[LayerHandlerAmount];
     CGPointerList<CGResourceAdministrator> m_resourceAdministrators;
     CHBStringList m_resourceNamePatterns;
+    CHBTimer m_resourceTimer;
+    int m_884[2];
+    SGHeapStatistic m_heapStatistic;
+    CHBTimer m_busyTimer;
+    unsigned m_busyEnd;
+    int m_isBusy;
 };
 
 #endif
