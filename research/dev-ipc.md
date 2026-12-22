@@ -26,8 +26,6 @@ behind the asm-first link (ld 2.16.1, `hashorder split`).
   0xfe while on, free. Block layout around `commIsOn`: a `switch (id)` with empty cases 0, 1 and 0xff gives their
   layout but three compares instead of their `id - 2 > 0xfc`; the range test as an `if` gives the compare but moves the
   call out of line.
-- `resmgrRun` `FUN_08049640`: theirs keeps `&stats` in r13 from the first time stamp on, ours reloads it, which shifts the
-  callee-saved registers (171 halfwords). Ruled out: a `stats_t *` local, inline helpers taking `&stats` or a field.
 - `pulseReceive` `FUN_0804ca40`: `TimerTimeout` when `ms` is not 0, `MsgReceivePulse`, `ETIMEDOUT` and `EINTR` returned
   silently as an if/else-if chain, else `EINTR` for a pulse of one of the thread's own events. 7 halfwords: theirs tests
   `ms` after the time-out and `sigev_notify` stores, ours before the multiply. Ruled out: other tests of `ms` or `timeout`,
