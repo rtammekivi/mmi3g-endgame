@@ -3104,3 +3104,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `0851dcd0` (`CPersistencyFileIO::processDeleteFiles`): clear and rescan both file lists, remove every file of the
     profile, rescan; the function pointers around the loops stay in `r10` and the first index starts as a copy of
     `result`, ours reloads them. Ruled out: shared or separate index, inline rescan helper, `^ 1` helper for the check.
+  - `08521f3e` (`dataSetChecksum(data, size)`): sum of the bytes, every second one times 13; the toggled flag and the next
+    pointer are computed at the top and copied at the bottom, with the sum in `r7`; ours updates them in place with the
+    sum in `r0`. Ruled out: old/new flag locals, `for` steps, `bool`/`int` flag, conditional expression, `switch`.

@@ -18,7 +18,6 @@ extern const char sProcessingFile[] __asm__("s_0954cd88");
 int close(int fd) __asm__("FUN_0804d12c");
 void hbSyslog(int code, int severity, const char *fmt, ...) __asm__("FUN_08082e60");
 CHBStream &operator<<(CHBStream &stream, const CPersistencyFileHeader &header) __asm__("FUN_08522038");
-CHBStream &operator<<(CHBStream &stream, const CPersistencyDataSetStreams &streams) __asm__("FUN_085225c0");
 
 int CPersistencyFileIO::storeData(const CHBString &path, const CPersistencyFileIOJob &job, int early)
 {

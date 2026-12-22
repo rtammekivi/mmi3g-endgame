@@ -1373,6 +1373,11 @@ split src/MMI3GApplication/persistence/CPersistencyFileIO_open.cc
 split src/MMI3GApplication/persistence/CPersistencyFileIO_rewrite.cc
 split src/MMI3GApplication/persistence/CPersistencyFileCache.cc
 split src/MMI3GApplication/persistence/CPersistencyDataSetStreams.cc
+split src/MMI3GApplication/persistence/CPersistencyDataSetStreams_stream.cc
+split src/MMI3GApplication/persistence/CPersistencyDataSetIndex.cc
+split src/MMI3GApplication/persistence/CPersistencyFileHeader_stream.cc
+split src/MMI3GApplication/persistence/CPersistencyFileIO_cleanUp.cc
+split src/MMI3GApplication/persistence/CPersistencyGlobals_staticInit.cc
 split src/MMI3GApplication/persistence/CPOSIXDevice.cc
 split src/MMI3GApplication/persistence/CPOSIXInterface.cc
 split src/MMI3GApplication/persistence/CPersistencyRegistration.cc

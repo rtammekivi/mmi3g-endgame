@@ -8,7 +8,6 @@ extern const char sHeaderFailed[] __asm__("s_0954c150");
 extern const char sDataSetsFailed[] __asm__("s_0954c184");
 
 CHBStream &operator<<(CHBStream &stream, const CPersistencyFileHeader &header) __asm__("FUN_08522038");
-CHBStream &operator<<(CHBStream &stream, const CPersistencyDataSetStreams &streams) __asm__("FUN_085225c0");
 
 CPersistencyDataSetStreams::CPersistencyDataSetStreams(const CPersistencyInterfaceId &interfaceId)
     : m_streams(CHBByteStream()), m_index(interfaceId), m_interfaceId(interfaceId)
@@ -19,7 +18,7 @@ CPersistencyDataSetIndex &CPersistencyDataSetIndex::operator=(const CPersistency
 {
     assignPositions(index);
     m_offset = index.m_offset;
-    m_84 = index.m_84;
+    m_dataSize = index.m_dataSize;
     m_interfaceId = index.m_interfaceId;
     return *this;
 }

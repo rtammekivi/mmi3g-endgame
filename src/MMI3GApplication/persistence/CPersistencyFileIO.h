@@ -20,11 +20,16 @@ public:
 class CHBInputStream {
 public:
     virtual ~CHBInputStream();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual int read(unsigned char *data, unsigned size);
 };
 
 class CHBByteStream : public CHBInputStream, public CHBStream {
 public:
     CHBByteStream();
+    CHBByteStream(int capacity);
     ~CHBByteStream();
     CHBByteStream &operator>>(CHBByteStream &part) __asm__("FUN_0807daf4");
     CHBByteStream &operator=(const CHBByteStream &stream) __asm__("FUN_0807d6b4");
@@ -34,13 +39,20 @@ public:
     const unsigned char *data() const __asm__("FUN_0807d964");
     void rewind() { m_position = 0; }
     unsigned size() const { return m_size; }
+    unsigned capacity() const { return m_capacity; }
     unsigned available() const { return m_size > m_position ? m_size - m_position : 0; }
 
 private:
-    int m_8[2];
+    int m_8;
+    unsigned m_capacity;
     unsigned m_size;
     unsigned m_position;
 };
+
+inline int writeText(CHBStream &stream, const char *text, unsigned size)
+{
+    return stream.write((const unsigned char *)text, size);
+}
 
 class CPersistencyVersion {
 public:
@@ -152,16 +164,25 @@ private:
 
 class CPersistencyInterfaceId {
 public:
+    CPersistencyInterfaceId(int majorVersion, int minorVersion);
     CPersistencyInterfaceId(const CPersistencyInterfaceId &id);
     ~CPersistencyInterfaceId();
     CPersistencyInterfaceId &operator=(const CPersistencyInterfaceId &id) __asm__("FUN_0806d09c");
+    int operator==(const CPersistencyInterfaceId &id) const __asm__("FUN_0836a704");
+    int isCompatible(const CPersistencyInterfaceId &id) const __asm__("FUN_0807a182");
 
 private:
     unsigned short m_0[3];
 };
 
+class CPersistencyFileHeader;
+
+CHBInputStream &operator>>(CHBInputStream &stream, CPersistencyFileHeader &header) __asm__("FUN_085220b0");
+
 class CPersistencyFileHeader {
 public:
+    friend CHBInputStream &operator>>(CHBInputStream &stream, CPersistencyFileHeader &header);
+
     CPersistencyFileHeader &operator=(const CPersistencyFileHeader &header) __asm__("FUN_08518df0");
     void setInterfaceId(const CPersistencyInterfaceId &interfaceId) { m_interfaceId = interfaceId; }
     CPersistencyFileHeader();
@@ -182,6 +203,9 @@ private:
 };
 
 struct CPersistencyDataSetPosition {
+    CPersistencyDataSetPosition(unsigned offset, unsigned size);
+    CPersistencyDataSetPosition &operator=(const CPersistencyDataSetPosition &position) __asm__("FUN_08521fbe");
+
     unsigned m_offset;
     unsigned m_size;
 };
@@ -193,16 +217,29 @@ public:
     CPersistencyDataSetIndex &operator=(const CPersistencyDataSetIndex &index) __asm__("FUN_0851ab7c");
     CPersistencyDataSetIndex &assignPositions(const CPersistencyDataSetIndex &index) __asm__("FUN_0851ab40");
     void setOffset(unsigned offset) __asm__("FUN_08518db4");
+    unsigned offset() const __asm__("FUN_08521f2c");
     int read(const char *data, unsigned size) __asm__("FUN_08522c44");
+    int readUnchecked(const char *data, unsigned size) __asm__("FUN_08522a60");
+    int readChecked(const char *data, unsigned size) __asm__("FUN_08522808");
+    CHBInputStream &read(CHBInputStream &stream) __asm__("FUN_08522780");
+    CHBStream &write(CHBStream &stream) const __asm__("FUN_08522528");
+    int set(const unsigned short &setId, const CPersistencyDataSetPosition &position) __asm__("FUN_085222b8");
+    int count() const __asm__("FUN_08c7bdf6");
+    void clear() __asm__("FUN_08c7bd04");
+    void *first() const __asm__("FUN_08c7bdbc");
+    void *next(void *entry) const __asm__("FUN_08c7bd84");
+    unsigned short setId(void *entry) const __asm__("FUN_0852230c");
+    CPersistencyDataSetPosition &position(void *entry) const __asm__("FUN_08522328");
     int size() const __asm__("FUN_08522340");
     void *find(unsigned short setId) const __asm__("FUN_08c7bd40");
     int contains(unsigned short setId) const { return find(setId) != 0; }
     CPersistencyDataSetPosition &operator[](const unsigned short &setId) __asm__("FUN_0851ae80");
 
 private:
-    int m_0[20];
-    int m_offset;
-    int m_84;
+    int m_0[18];
+    CPersistencyDataSetPosition m_default;
+    unsigned m_offset;
+    int m_dataSize;
     CPersistencyInterfaceId m_interfaceId;
 };
 
@@ -215,8 +252,14 @@ private:
     int m_0[24];
 };
 
+class CPersistencyDataSetStreams;
+
+CHBStream &operator<<(CHBStream &stream, const CPersistencyDataSetStreams &streams) __asm__("FUN_085225c0");
+
 class CPersistencyDataSetStreams {
 public:
+    friend CHBStream &operator<<(CHBStream &stream, const CPersistencyDataSetStreams &streams);
+
     CPersistencyDataSetStreams(const CPersistencyInterfaceId &interfaceId);
     ~CPersistencyDataSetStreams();
     CPersistencyDataSetStreams &operator=(const CPersistencyDataSetStreams &streams) __asm__("FUN_0851abd8");
