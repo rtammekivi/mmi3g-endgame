@@ -3767,9 +3767,6 @@ calls of any other. Parked:
 
 - These files need `-fno-cse-skip-blocks`: every function that takes `CNavSemaphore` recomputes its address after a join.
   `acquire()` returns `int` (compared with 1), `release()` returns `bool` and its result is stored, which stops the tail call.
-- Parked: `08208ae8` (`CGrmCommunication::getHierarchicalRouteSections`: the zero passed twice lives in r10 and is set right before the
-  section types constructor; a `volatile` types object is the closest, but the zero is then loaded after the call. A temporary, one or
-  two locals, literals, `const` parameters and flags ruled out).
 - Parked `0821f6ac` (`CManeuverListCalculator::updateSegment`): same length, only the scratch registers (r0/r1/r2) of reloads differ from the
   first `addLink` on; flag sets, order of link, index and distance, and forms of the reverse bit (flag evaluated before the link) tried.
 - Parked `08204798` (`CGrmMostMsgReorder::begin`): only `this` and the zero swap r11/r13; condition, helper and zero forms and every
