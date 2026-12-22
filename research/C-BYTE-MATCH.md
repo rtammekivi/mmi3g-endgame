@@ -9204,3 +9204,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `const unsigned char &`: `int state = propByte(..); check(21, bits, state, out, 1);`. Passing the call itself
   reserves the stack first; an `unsigned char` local gets its address hoisted into a saved register. An output
   pointer formed before the other arguments' calls (`&m_listener->m_x` from the listener just tested) is a local too.
+- **Two far members read as `mov.w X,r0; mov.l @(r0,r1),r4` each, where ours shares a base constant
+  (`add r11,r1; mov.l @(24,r1),r4`): they are read through `const int &` accessors.** A plain `p->m_d4` is
+  legitimised as (base + 0xbc) + 24 and the 0xbc is shared with the next far member, which costs a saved register
+  for the whole function and moves every other allocation (`this`, hoisted function addresses). An accessor
+  returning a reference forms `p + 0xd4` as arithmetic and combine folds it into the indexed load. Together with
+  the argument flags in locals (`int on = propValue(..) != 0; p->update(on);`) this fixed all registers of
+  MMI3GApplication `processStatusZeitLuecke`.
