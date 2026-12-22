@@ -3640,6 +3640,42 @@ calls of any other. Parked:
 - Skipped: `0874b364` and `087680fc` start inside the previous function; `0873c510 0874d004 0874d940 08751750 08755568
   08758ad8 0875d2f0 08761a80 08766c08` are static initialiser glue (`priority == 0xffff && init == 1`).
 
+## Navigation application, map viewer and HMI navigation (0x8110000-0x813ffff, 0x8560000-0x858ffff, `nav/`, `mapviewer/`)
+
+Parked functions, with the best attempt and what was ruled out:
+
+- `0858ef1c` CPNavUpdateCtrl constructor, 171 lines: the firmware recomputes `this+128`/`this+160` for the later requests, ours
+  keeps them from the base constructors. Not: `do {} while (0)` or `while` around the trace, casts, a base pointer or
+  reference, constant conditionals in member initialisers.
+- `08562fdc` MapPresCtrl constructor, 32 lines: `this+1296` is computed after the temporary thread name, ours before. Not: implicit
+  conversion, a thread object, a default argument, a wrapper class, `static_cast`.
+- `0857e754` CPNavDBChecker::initLvm, 97 lines: the timer's zero is reused for `fdMap[0]` only and a second zero register serves
+  the other stores; `sigaction`'s address is reloaded per call. Not: a named or `bool` timer state, `== 1`, a loop or counter
+  over `fdMap`, reordered stores.
+- `085710cc` sendLispState, 5 lines: `movt r1` stands before the next `mov.w` after both input getters, ours after it. The rest matches
+  with int getters `return status == 2;` and `if (get()) isOk &= true; else isOk = false;`. Not: bool/if/ternary getters, other
+  flag types, forms or declaration places, a device local, `if` for the `switch`.
+- `08131f68`, `081320e0`, 25 lines: the first `isEnabled` stays in `r8`. Not: counter placement, `while`, a shared or shadowed
+  index, line reference, count local, inline helper, swapped arms, `continue`.
+- `0813e7cc` calculateFirstRoute, 10 lines: constants 0 and 636 swap `r8`/`r9`. Not: an unnamed route, named constants or locals.
+- `0813dacc` CGNavAppRISM::processNavEvent, 66 lines, the RT2 ways loop. Not: `const &way`, shared index, `while`, pointer or state
+  local, call order.
+- `0813fbe4` requestValueListByDevCtrl, 45 lines: argument block in `r11` for `count ? count : 20`. Not: both conditionals, inline
+  helper, locals, `if (count == 0)`.
+- `081235c0` setVisibleArea, 3 lines, store order. `08124b04` and `081129bc` (list constructors), 5 and 15 lines.
+- `0812480c` showRestrictions, 42 lines, stack slots; untried: non-trivial copy constructors.
+- `08126308`, `08126404`, `08126500`, `081265fc`, `081266f8` createView, 58 lines, register order. Not: bool, swapped
+  operands, locals, an `&&` chain, early return, view first.
+- `081110d8` setViewportToPositions, 21 lines, `r0`-`r2` in the `type == 1` arm. Not: a copy, a named value, mode outside.
+- `0811a7e4`, `0811a8c4` CGMapCommandQueue run/processEvent, 52 lines: the member pointer test is GCC 3.3's.
+- `081176e4` appendRanges 91 lines, `08117870` appendCards 28, `08117df4` updateRouteZoomability 63, `08118418` requestRouteRange 20
+  (`r0` reused for the constant 1). Not: flag position, set order, helpers, named features, references.
+- `0811d850` processTimerEvent 30 lines, `0811ebc4` transformedList 103 (trace pointer in `r10`, `this` in `r12`).
+- `0811987c` updatePersonalDestList, 44 lines. Not: bool, `&&`, `<= 0`, `!= 1`, `index != -1`.
+- `0811d1c8` handleDCNavEvents, 41 lines, `r9`/`r10` swap in case 4. Not: `operator!=`, inline comparison, `switch`, a shared flag.
+- `08116ac4` handleEventViewInterface, 134 lines, only a `this`/temporary `r9`/`r10` swap. Not: reference or outer flags, char
+  count, view local, outer index, `switch`.
+
 ## Navigation and TMC controllers (0x8590000-0x85c0000, `nav/`)
 
 - Parked:

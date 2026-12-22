@@ -7954,3 +7954,12 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   into locals before the virtual call.
 - An 8-byte class returned through `r2` rather than `r0`/`r1` has a user-written copy constructor.
 - A segfault in GCC 3.4 on a virtual thunk goes away when the overriding function is the last one in the file.
+- **A register permutation over a whole function with several loops** (GCC 3.4): one function-scope `int i;` shared by the loops.
+- `mov #1,rA; bt.s; and rA,rB; mov #0,rB` after a status test: `if (get()) isOk &= true; else isOk = false;` with an int getter.
+- `add #off,rA; mov.l @(r0,...)` split in two for a member of a member object: the inline accessor of the inner object. One
+  offset for both is direct access, `m_checker.m_isEnabled`.
+- An assignment from a member of a call's result that computes the destination first: name the source,
+  `const CHBString &path = list.at(i).m_path; m_path = path;`.
+- GCC 3.4 crashes on a `_ZThn...` thunk when the virtual function is the first in the file; put a non-virtual one before it.
+- Struct locals of disjoint scopes get separate stack slots; one slot means one variable at function scope that is cleared.
+- `tst; negc` accumulating a bit field is `x = (x | bit) != 0`; `x = x || bit` branches.
