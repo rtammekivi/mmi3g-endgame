@@ -2826,3 +2826,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   base-class addresses, ours keeps them in registers (cse follows past the skipped block). A repeated
   `if (m_audioManagement)` around `releaseProxy` stops that and leaves only the extra test and the address of
   `m_carKombi`. Ruled out: `else {}`, `do/while (0)`, proxy and listener locals, `-fno-gcse`, `-fno-cse-skip-blocks`.
+- `0899244c` (`CTelephonyDevicePhoneClientBaseImpl::responsePINActivation`): three calls of `m_pinRequests.get(0)` as trace
+  arguments; the original loads the facility into `r7` first, ours in the `jsr` slot region. Ruled out: by-value,
+  by-reference and pointer getters for each field, a const list, a local for the result.

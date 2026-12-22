@@ -1,0 +1,353 @@
+#ifndef CTELEPHONYPHONE_H
+#define CTELEPHONYPHONE_H
+
+#include "CHBString.h"
+#include "CHBTrace.h"
+#include "CTelList.h"
+
+class CHBTimerListener {
+public:
+    CHBTimerListener();
+    virtual ~CHBTimerListener();
+    virtual void processTimerEvent(const void *event) = 0;
+
+private:
+    int m_4[3];
+};
+
+class CHBTimer {
+public:
+    CHBTimer(CHBTimerListener *listener);
+    ~CHBTimer();
+    void stop() __asm__("FUN_08094a38");
+
+private:
+    int m_0[4];
+};
+
+enum TelCallState {
+    CALL_ACTIVE = 0,
+    CALL_HOLD = 1,
+    CALL_REPLACE = 3,
+    CALL_HANGUP = 4,
+    CALL_HOLD_ACCEPT = 5
+};
+
+struct CTelCallRequest {
+    const int &getState() const { return m_state; }
+    int isDone() const { return m_done; }
+
+    int m_state;
+    int m_id;
+    int m_done;
+};
+
+class CTelephonyCallListFSM {
+public:
+    const CTelList<CTelCallRequest> &getRequests() const { return m_requests; }
+    int isHangupAllPending() const { return m_hangupAllPending; }
+    void processRequestResult(const int &state, const int &result) __asm__("FUN_0921c050");
+    void processCallListUpdate() __asm__("FUN_0921c5b4");
+    void processHangupAllResult() __asm__("FUN_0921bdc0");
+    void reset() __asm__("FUN_0921cf1c");
+
+private:
+    char m_0[0xb8];
+    CTelList<CTelCallRequest> m_requests;
+    int m_hangupAllPending;
+};
+
+struct CSuppServiceInfo {
+    CSuppServiceInfo();
+    ~CSuppServiceInfo();
+
+    int m_dialNumberType;
+    CHBString m_serviceCode;
+    int m_requestType;
+};
+
+class CSuppServiceState {
+public:
+    int isInProgress() __asm__("FUN_089838ac");
+
+private:
+    char m_0[4];
+};
+
+class CSwitchOffState {
+public:
+    const int &getState() const { return m_state; }
+
+private:
+    char m_0[100];
+    int m_state;
+};
+
+struct CPINRequest {
+    const int &getStatus() const { return m_status; }
+    const int &getFacility() const { return m_facility; }
+    const unsigned char &getClass() const { return m_class; }
+
+private:
+    int m_status;
+    int m_facility;
+    unsigned char m_class;
+};
+
+class CPINRequests {
+public:
+    void removeFailed() __asm__("FUN_08980c5c");
+    const CPINRequest &get(int i) const __asm__("FUN_0897ef3c");
+
+private:
+    char m_0[4];
+};
+
+struct CEmergencyNumber {
+    CHBString m_number;
+};
+
+class CEmergencyNumberList {
+public:
+    CEmergencyNumberList(int capacity);
+    ~CEmergencyNumberList();
+    const CEmergencyNumber &operator[](int i) const __asm__("FUN_0806c590");
+    void append(const CEmergencyNumber &number) __asm__("FUN_08064d54");
+
+private:
+    int m_0[4];
+};
+
+struct COperator {
+    CHBString m_code;
+    CHBString m_name;
+    int m_8;
+    unsigned m_state;
+};
+
+class COperatorList {
+public:
+    const COperator &operator[](int i) const __asm__("FUN_089909e0");
+};
+
+struct CNetworkProvider {
+    CNetworkProvider();
+    ~CNetworkProvider();
+
+    void setName(const CHBString &name) { m_name = name; }
+    void setCode(const CHBString &code) { m_code = code; }
+    void setState(int state) { m_state = state; }
+
+    CHBString m_name;
+    CHBString m_code;
+    int m_state;
+};
+
+class CNetworkProviderList {
+public:
+    CNetworkProviderList();
+    ~CNetworkProviderList();
+    void append(const CNetworkProvider &provider) __asm__("FUN_089921c8");
+
+private:
+    int m_0[6];
+};
+
+enum TelFeature {
+    FEATURE_INBAND = 1
+};
+
+enum TelDeviceType {
+    DEVICE_HFP = 3
+};
+
+class CTelDeviceInfo {
+public:
+    CTelDeviceInfo(const CTelDeviceInfo &info);
+    ~CTelDeviceInfo();
+
+    int m_state;
+    int m_type;
+    unsigned char m_features;
+    int m_12;
+};
+
+struct CTelPhoneIdentity {
+    int m_0[2];
+    CHBString m_imei;
+    int m_12[4];
+    int m_imeiValidity;
+};
+
+struct CTelLockInfo {
+    const int &getState() const { return m_state; }
+
+    int m_0;
+    int m_state;
+    char m_8[52];
+};
+
+class CTelephonyPhoneFSM {
+public:
+    void onPowerOn() __asm__("FUN_092278b0");
+    void onPowerOff() __asm__("FUN_092274f4");
+    void onPowerOnPending() __asm__("FUN_09228ba8");
+    void onPowerOffPending() __asm__("FUN_092267b0");
+    void onIdentityUpdate() __asm__("FUN_09223610");
+    void onDeviceConnected() __asm__("FUN_09225cfc");
+    void onLockStatusUpdate() __asm__("FUN_09228a20");
+    void disable() __asm__("FUN_09225aac");
+
+    const CTelLockInfo &getLock() const { return m_lock; }
+    const int &getPowerStatus() const { return m_powerStatus; }
+    void setPowerStatus(int status) { m_powerStatus = status; }
+
+    char m_0[0x1fc];
+    CTelLockInfo m_lock;
+    CHBString m_simId;
+    CHBString m_imsi;
+    CHBString m_nadImei;
+    CHBString m_meImei;
+    char m_248[8];
+    int m_powerStatus;
+};
+
+class CTelephonyDevice {
+public:
+    int requestCode(const int &type, const CTelLockInfo &current, const CTelLockInfo &next) __asm__("FUN_0897bbcc");
+};
+
+class CTelEngineeringData {
+public:
+    void write(int nameSpace, int key, int flags, const CHBString &value) __asm__("FUN_0860a070");
+
+private:
+    char m_0[36];
+};
+
+class CTelephonyDriverStub {
+public:
+    void notify(unsigned id) __asm__("FUN_09199e18");
+
+private:
+    char m_0[4];
+};
+
+class CTelephonyPhone {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void updateDeviceInfo(const CTelDeviceInfo &info);
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void updateSignalQuality(unsigned short quality);
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void updateHandsFreeStatus(const int &status);
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void updateSuppServiceInfo(const CSuppServiceInfo &info);
+    virtual void v21();
+    virtual void v22();
+    virtual void updateEmergencyNumbers(const CEmergencyNumberList &numbers);
+    virtual void v24();
+    virtual void v25();
+    virtual void v26();
+    virtual void v27();
+    virtual void v28();
+    virtual void v29();
+    virtual void v30();
+    virtual void v31();
+    virtual void v32();
+    virtual void v33();
+    virtual void v34();
+    virtual void v35();
+    virtual void v36();
+    virtual void v37();
+    virtual void v38();
+    virtual void v39();
+    virtual void v40();
+    virtual void v41();
+    virtual void v42();
+    virtual void v43();
+    virtual void v44();
+    virtual void v45();
+    virtual void v46();
+    virtual void v47();
+    virtual void v48();
+    virtual void v49();
+    virtual void v50();
+    virtual void v51();
+    virtual void v52();
+    virtual void responseNetworkSearch(const CNetworkProviderList &providers, const int &result);
+    virtual void responseAbortNetworkSearch(const int &result);
+    virtual void v55();
+    virtual void v56();
+    virtual void v57();
+    virtual void v58();
+    virtual void v59();
+    virtual void v60();
+    virtual void responsePhoneEnable(const int &result);
+    virtual void responseChangeCode(const int &codeType, const int &result);
+    virtual void responseRestoreFactorySettings(const int &result);
+    virtual void v64();
+    virtual void v65();
+    virtual void responsePINActivation(const CPINRequests &request, const int &result);
+    virtual void v67();
+    virtual void v68();
+    virtual void v69();
+    virtual void v70();
+    virtual void v71();
+    virtual void v72();
+    virtual void v73();
+    virtual void v74();
+    virtual void v75();
+    virtual void updateLockStatus();
+    void notify(unsigned id) __asm__("FUN_091b39c0");
+    CTelephonyPhoneFSM *const &getPhoneFSM() const { return m_phoneFSM; }
+    void setRequestId(int id) __asm__("FUN_0806f7f0");
+    int getSuppServiceCount() __asm__("FUN_08990a18");
+    const CTelDeviceInfo &getDeviceInfo() const { return m_deviceInfo; }
+    const int &getRegistration() const { return m_registration; }
+    CTelPhoneIdentity &getIdentity() { return m_identity; }
+
+    char m_4[104];
+    CTelDeviceInfo m_deviceInfo;
+    char m_7c[0x90 - 0x7c];
+    int m_90;
+    int m_registration;
+    char m_98[0xb4 - 0x98];
+    CTelPhoneIdentity m_identity;
+    char m_d4[0x25c - 0xd4];
+    CSuppServiceState m_suppService;
+    char m_260[0x3b8 - 0x260];
+    CSwitchOffState *m_switchOffState;
+    char m_3bc[0x420 - 0x3bc];
+    CTelephonyDevice *m_device;
+    char m_424[0x4f4 - 0x424];
+    CTelephonyPhoneFSM *m_phoneFSM;
+    char m_4f8[0x5d0 - 0x4f8];
+    CTelephonyCallListFSM *m_callListFSM;
+    char m_5d4[0xd84 - 0x5d4];
+    CTelEngineeringData m_engineering;
+    CTelephonyDriverStub m_driverStub;
+    char m_dac[0xf48 - 0xdac];
+    CPINRequests m_pinRequests;
+    char m_f4c[0xf6c - 0xf4c];
+    int m_ready;
+    int m_signalQualityAvailable;
+    char m_f74[0xff4 - 0xf74];
+    int m_busyCount;
+    CHBTimer m_driverTimer;
+};
+
+#endif

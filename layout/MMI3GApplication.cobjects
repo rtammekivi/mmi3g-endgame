@@ -3674,3 +3674,13 @@ split src/MMI3GApplication/tuner/CTIMTunerPresCtrl_ctor.cc
 split src/MMI3GApplication/tuner/CTIMTunerPresCtrl_debugCommand.cc
 split src/MMI3GApplication/tuner/CTIMTunerPresCtrl_messageList.cc
 split src/MMI3GApplication/tuner/CTIMTunerList_insert.cc
+split src/MMI3GApplication/telephony/CSGTelephonyClientBaseBTImpl.cc
+split src/MMI3GApplication/telephony/CSGTelephonyClientBaseImpl_convert.cc
+split src/MMI3GApplication/telephony/CSGTelephonyClientBaseImpl_response.cc
+split src/MMI3GApplication/telephony/CSGTelephonyClientBaseImpl_update.cc
+split src/MMI3GApplication/telephony/CSGTelephonyClientBaseNADImpl.cc
+split src/MMI3GApplication/telephony/CTelCallRequestList_copy.cc
+split src/MMI3GApplication/telephony/CTelephonyDevicePhoneClientBaseImpl_callActions.cc
+split src/MMI3GApplication/telephony/CTelephonyDevicePhoneClientBaseImpl_ctor.cc
+split src/MMI3GApplication/telephony/CTelephonyDevicePhoneClientBaseImpl_networkSearch.cc
+split src/MMI3GApplication/telephony/CTelephonyDevicePhoneClientBaseImpl_requests.cc
