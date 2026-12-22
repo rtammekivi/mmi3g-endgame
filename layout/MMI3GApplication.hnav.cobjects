@@ -2445,6 +2445,12 @@ split src/MMI3GApplication/most/CPDebugShellOpen.cc
 split src/MMI3GApplication/most/CRemoteAccessDevImpl.cc
 split src/MMI3GApplication/most/CRemoteAccessDevImplDeviceInfo.cc
 split src/MMI3GApplication/most/CRemoteAccessDevImplTTY.cc
+split src/MMI3GApplication/most/CMmeDevImpl.cc
+split src/MMI3GApplication/most/CMmeDevImplEvent.cc
+split src/MMI3GApplication/most/CMmeDevImplSinkName.cc
+split src/MMI3GApplication/most/CMmeDevImplStartResult.cc
+split src/MMI3GApplication/most/CMmeDevImplSyncInitResponse.cc
+split src/MMI3GApplication/most/CPMmeMostDevConfig.cc
 split src/MMI3GApplication/dsi/CDSIVector.cc
 split src/MMI3GApplication/dsi/CDSIStream.cc
 split src/MMI3GApplication/dsi/CDSIStream_request_ctor.cc
