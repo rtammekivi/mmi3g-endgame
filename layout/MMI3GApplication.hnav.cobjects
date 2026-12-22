@@ -4790,6 +4790,7 @@ split src/MMI3GApplication/hydra/CGGdbController.cc
 split src/MMI3GApplication/hydra/CGGdbRouteController.cc
 split src/MMI3GApplication/hydra/CGGdbRouteControllerConversions.cc
 split src/MMI3GApplication/hydra/CGGdbRouteConversionCompletion.cc
+split src/MMI3GApplication/hydra/CGGdbRouteCarPosition.cc
 split src/MMI3GApplication/hydra/CGGdbRouteControllerRequests.cc
 split src/MMI3GApplication/hydra/CGGdbRouteLists.cc
 split src/MMI3GApplication/hydra/GGdbServer.cc

@@ -36,6 +36,11 @@ struct SGRawRoutePoints {
     int m_offset;
 };
 
+struct SGRawRoutePosition {
+    int m_isValid;
+    int m_offset;
+};
+
 class CGGdbRawPath {
 public:
     void calculateArea() __asm__("FUN_08ca90ec");
@@ -54,6 +59,8 @@ public:
     SGRawRoutePoints m_points;
     int m_isAreaValid;
     SGArea m_area;
+    int m_168;
+    SGRawRoutePosition m_position;
 };
 
 class CGGdbRawRoute : public CHeapObject {

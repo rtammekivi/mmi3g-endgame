@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fomit-frame-pointer -fcheck-new -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/hydra */
-/* asmtree-syms: memcpy=0x08049910 _ZN14CHeapReferenceD1Ev=0x08cc48ec _ZN14CHeapReferenceaSERKS_=0x08cc4914 _ZN21CGGdbCarPosControllerD1Ev=0x08c962c0 */
+/* asmtree-syms: memcpy=0x08049910 _ZN14CHeapReferenceD1Ev=0x08cc48ec _ZN14CHeapReferenceaSERKS_=0x08cc4914 _ZN21CGGdbCarPosControllerD1Ev=0x08c962c0 _ZN14CHeapReferenceD2Ev=0x08cc48ec */
 #include "CGGdbCarPosController.h"
 
 extern const CGnTraceContext traceCompleteConversion __asm__("d_0980f938");
