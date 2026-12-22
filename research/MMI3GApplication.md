@@ -3830,8 +3830,6 @@ calls of any other. Parked:
   tests the size bit in r5, ours uses r0 and r6, and it walks to the market with a pointer. The coded size needs its own variable.
 - `0826b148` (`CTmcRdsDriver`, request switch): equal count; the firmware loads the 1 of the
   header before the flag test. The flag is an `int` tested with `<= 0`. Ruled out: order of the header stores, a local for the 1, `switch`.
-- `0826c5dc` (`CTmcRdsDriver`, pick a station for the CA peek): 537 of 537, first loop equal; in the second the firmware loads the
-  counter for the weight trace before the other arguments and reloads it for the loop test. Ruled out: `int` counter, station pointer.
 - `0826e56c` (`CTmcServiceTable`, verify the chains): 96 of 93; with `bool isBad` and three `for (...; !isBad && i <= n; i++)` loops only an
   `extu.b` follows each negated call result, an `int` flag merges the loop conditions. Ruled out: inline negation helpers, `^ 1`, do-while.
 - `0826ffe8` (`xacVectorTree`, build a vector tree under the lock): 104 of 106; the firmware tests the default access object twice after one
