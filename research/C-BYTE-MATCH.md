@@ -7861,3 +7861,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   (`mov.l @(4,r11),r10` just before the final `jsr`, `mov r10,r7` in its slot): the functions called for the other
   arguments are const (defined earlier in the same file, so GCC marked them), and sched2 moves the load past them.
   Declare the helpers `__asm__("FUN_x") __attribute__((const))` (`dumpServiceOil`, `typeName`/`unitName`).
+- **`this` in the `jsr` slot and the value argument loaded before it, where ours has them the other way round**
+  (`mov.l @r11,r5; jsr @r0; mov r10,r4`): the callee is a const function (a mapping `switch` defined earlier in the
+  file), whose arguments are computed into registers first. Declare it `__attribute__((const))`
+  (`sendSetAirSuspensionProfile`, `fromProfile`). Check for this before trying locals when only argument order or the
+  slot differs around a small helper call.

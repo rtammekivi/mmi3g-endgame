@@ -2427,9 +2427,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked: `088771b0` (`switch (mode)` mapping 4..7 to 1..4, 1..3 to 5..7, 8..10 to themselves, otherwise return; then
   `set(resolve(h), level); commit(resolve(h), 0, 1);`): the firmware's table starts at 0 with case 0 on the return;
   ours drops case 0 and subtracts 1. `case 0:` on the `default` and its own `case 0: return;` both get dropped.
-- Parked: `0887604c` (`log(this, 1, s, m28); if (m20 == 1 && m28 == 1) { set(resolve(m24), remap(this, *v)); set2(resolve(m24), 0); }`):
-  for the `remap` call the firmware loads `*v` into r5 before `jsr` and puts `mov r10,r4` in the delay slot; ours swaps
-  them. Locals for the target or the value and a nested call don't change it.
 - Parked: `0884a2e0` (`obj = resolve(m20); SRangeState st; st.kind = 0; st.level = (uchar)propByte(obj + 0x220);
   st.active = (uchar)propByte(obj + 0x298) != 0; trace.info(s, st.level, activeName(this, st.active)); m16->vt[4](m16, st);`,
   ctor `091443b8`, empty dtor `091443ee`): the firmware reloads `st.level` after `activeName` into r8 and copies it to r6;

@@ -3889,6 +3889,7 @@ split src/MMI3GApplication/car/CCarComfortCDEFHandler_processCarKombiEvent.cc
 split src/MMI3GApplication/car/CCarLightCDEFHandler_innenLichtConfig.cc
 split src/MMI3GApplication/car/CCarLightCDEFHandler_innenLichtProfil.cc
 split src/MMI3GApplication/car/CCarSuspensionControlCDEFHandler_vierCLProfil.cc
+split src/MMI3GApplication/car/CCarSuspensionControlCDEFHandler_sendProfile.cc
 split src/MMI3GApplication/car/CCarSuspensionControlCDEFHandler_vierCLConfig.cc
 split src/MMI3GApplication/car/CCarSuspensionControlCDEFHandler_vierCLSetup.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_datum.cc
