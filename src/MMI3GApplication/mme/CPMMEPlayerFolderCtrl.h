@@ -204,9 +204,15 @@ public:
     int m_108[2];
 };
 
+class CFolderContentFilters {
+public:
+    int find(const unsigned long long &filter) const __asm__("FUN_087b96b4");
+};
+
 class CFolderSyncState {
 public:
     ~CFolderSyncState();
+    const CFolderContentFilters &contentFilters() const __asm__("FUN_087dbd38");
 
     int m_0[5];
     unsigned long long m_maxTimestamp;
@@ -245,7 +251,8 @@ public:
     int m_0[14];
     CMediaResultSet *m_waitQuery;
     CMediaResultSet *m_fidQuery;
-    int m_40[2];
+    CMediaResultSet *m_firstAudioQuery;
+    CMediaResultSet *m_firstVideoQuery;
     CMediaResultSet *m_offsetQuery;
     int m_4c;
 };
@@ -320,6 +327,7 @@ public:
     void waitForFid(const long long &fid) __asm__("FUN_087c0064");
     void requestFidByPath(const CHBString &folder, const CHBString &file) __asm__("FUN_087bfaf4");
     int updateMaxTimestamp(const unsigned long long &timestamp) __asm__("FUN_087bdcb0");
+    void requestFirstTracks() __asm__("FUN_087bfc48");
     void requestPlaylistOffset(const long long &playlistID, const long long &trackID) __asm__("FUN_087bfe64");
     void skipFolder(const CFolderPath &path, const unsigned long long &trackID, int previous) __asm__("FUN_087bad34");
 
