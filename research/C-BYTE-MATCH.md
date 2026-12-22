@@ -7917,3 +7917,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `int` getter every spelling gives `negc`.
 - `mov.l @rN` for the count of a member list, and the list address kept in a register over the loop: an inline `count()` on the
   list class instead of `m_list.m_count`.
+- **Two arms of an `if` whose by-value `CHBString` copies sit in different stack slots**: one conditional expression,
+  `insert ? s->a(id, path) : s->b(id, path);`; two statements reuse one slot.
+- **A value stored twice after a call**: the firmware's `r0` store in a delay slot can belong to the previous
+  call (`first = f(id, 1); last = f(id, 3);`), read the slots before assuming one value stored twice.
+- **`tst; subc; add #1` for an `int` flag in a variadic argument**: `(m_x || false) ? 1 : 0`; the plain `m_x ? 1 : 0` and `1 - (m_x == 0)` differ.

@@ -64,6 +64,7 @@ public:
     int readTmcDirection(unsigned offset, int &value) const __asm__("FUN_080fb2bc");
     int readPosition(unsigned offset, int index, CTmcPosition &position) const __asm__("FUN_080fb320");
     int readCountryCode(unsigned offset, unsigned short &code) const __asm__("FUN_080fb36c");
+    int readKind(unsigned offset, unsigned short &kind) const __asm__("FUN_080fb49c");
     int readUnmappedCodes(unsigned offset, unsigned short *codes, int count) const __asm__("FUN_080fb41c");
     int readQuantifiers(unsigned offset, unsigned count, unsigned short *codes, unsigned char *details) const
         __asm__("FUN_080fb5b4");

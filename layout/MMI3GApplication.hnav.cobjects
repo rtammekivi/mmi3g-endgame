@@ -6029,6 +6029,12 @@ split src/MMI3GApplication/tmc/CTmcSharedMemory.cc
 split src/MMI3GApplication/tmc/CGTmcFilter.cc
 split src/MMI3GApplication/tmc/CTmcOrderedKey.cc
 split src/MMI3GApplication/tmc/CTmcEventCodeListFind.cc
+split src/MMI3GApplication/tmc/CTmcMessage.cc
+split src/MMI3GApplication/tmc/CGTmcStorageIdList.cc
+split src/MMI3GApplication/tmc/CTmcWindowItem.cc
+split src/MMI3GApplication/tmc/CGTmcNavDevCtrl.cc
+split src/MMI3GApplication/tmc/CTmcWindowConfiguration.cc
+split src/MMI3GApplication/tmc/tmcEventStreams.cc
 split src/MMI3GApplication/tmc/CTmcOrderedListIndex.cc
 split src/MMI3GApplication/tmc/CPTmcMMI3GEceConfig.cc
 split src/MMI3GApplication/tmc/CTmcRejectedEventCodes.cc

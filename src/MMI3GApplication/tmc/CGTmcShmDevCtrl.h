@@ -81,6 +81,12 @@ private:
 class CTmcWindowConfiguration {
 public:
     void toString(CHBString &text) const __asm__("FUN_080f4014");
+
+private:
+    int m_bitmask;
+    int m_halfSideLength;
+    int m_interval;
+    int m_enableDistanceFilter;
 };
 
 class CTmcMessageRequest {

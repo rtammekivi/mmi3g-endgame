@@ -62,7 +62,22 @@ private:
     int m_key;
 };
 
-class CTmcMessage {
+class CTmcMessageIds {
+public:
+    CTmcMessageIds(int messageId, int storageId, int details);
+    int isSame(const CTmcMessageIds &other) const __asm__("FUN_080f80d8");
+    int position() const __asm__("FUN_080f80fa");
+    int details() const __asm__("FUN_080f810a");
+
+protected:
+    int m_position;
+    int m_isChanged;
+    int m_storageId;
+    int m_messageId;
+    int m_details;
+};
+
+class CTmcMessage : public CTmcMessageIds {
 public:
     CTmcMessage(CTmcSource *source, int messageId, int storageId, int state);
     ~CTmcMessage();
@@ -72,7 +87,12 @@ public:
     int add(int count) __asm__("FUN_080f8278");
 
 private:
-    int m_data[10];
+    int m_areaCode;
+    int m_hasLocationText;
+    int m_firstReceived;
+    int m_lastReceived;
+    unsigned short m_country;
+    unsigned short m_kind;
 };
 
 class CTmcListEntry {
