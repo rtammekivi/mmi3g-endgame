@@ -1,11 +1,11 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/mapviewer -Isrc/MMI3GApplication/profilemanager -Isrc/MMI3GApplication/hydra */
-/* asmtree-syms: _ZN19CGPathStepperSplineD1Ev=0x08cffa58 _ZN19CGPathStepperSplineD0Ev=0x08cffa94 _ZN13CGPathStepperD2Ev=0x08d03d40 _ZTV19CGPathStepperSpline=0x0982e4ec _ZdlPv=0x0807e414 */
+/* asmtree-syms: _ZN19CGPathStepperSplineD1Ev=0x08cffa58 _ZN19CGPathStepperSplineD0Ev=0x08cffa94 _ZN13CGPathStepperD2Ev=0x08d03d40 _ZTV19CGPathStepperSpline=0x0982e4ec _ZdlPv=0x0807e414 atexit=0x0804bfac _ZZNK13CGPathStepper5pointEiE4none=0x09d0c850 _ZGVZNK13CGPathStepper5pointEiE4none=0x09a61784 __tcf_0=0x08cff570 */
 #define CHBSTRING_INLINE_COMPARE_ASSIGN
 #include "CGPathStepperSpline.h"
 
 CGPathStepperSpline::~CGPathStepperSpline()
 {
-    m_508 = 0;
+    m_weights = 0;
 }
 
 inline int absolute(int value)
@@ -57,5 +57,36 @@ void CGPathStepperSpline::setCurve(const CScreenPoint *points, int count, int wi
             CGPathStepper::setPath(0, 0, width, first, last, isForward);
     } else {
         CGPathStepper::setPath(0, count, width, first, last, isForward);
+    }
+}
+
+void CGPathStepperSpline::getPosition(int offset, int index, CGFixed &x, CGFixed &y) const
+{
+    if (index > m_count) {
+        x = CGFixed(point(m_count - 1).m_x) + CGFixed(offset) * m_endX;
+        y = CGFixed(point(m_count - 1).m_y) + CGFixed(offset) * m_endY;
+    } else if (index < 0) {
+        x = CGFixed(point(0).m_x) + CGFixed(offset) * m_startX;
+        y = CGFixed(point(0).m_y) + CGFixed(offset) * m_startY;
+    } else {
+        CGFixed sumX;
+        CGFixed sumY;
+        for (int i = index - 2, j = 0; j <= 3; i++, j++) {
+            CGFixed weight(m_weights[j][offset]);
+            if (i >= 0) {
+                if (i >= m_count) {
+                    sumX += weight * CGFixed(point(m_count - 1).m_x);
+                    sumY += weight * CGFixed(point(m_count - 1).m_y);
+                } else {
+                    sumX += weight * CGFixed(point(i).m_x);
+                    sumY += weight * CGFixed(point(i).m_y);
+                }
+            } else {
+                sumX += weight * CGFixed(point(0).m_x);
+                sumY += weight * CGFixed(point(0).m_y);
+            }
+        }
+        x = sumX;
+        y = sumY;
     }
 }
