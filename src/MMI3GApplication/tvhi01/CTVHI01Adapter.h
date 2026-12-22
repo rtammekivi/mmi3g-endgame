@@ -7,9 +7,58 @@
 #pragma interface
 
 class CHBMessageStream;
-struct CTVProgramList;
-struct CTVEpgList;
-struct CTVEwsList;
+
+struct CTVProgram {
+    CTVProgram();
+
+    unsigned m_id;
+    CHBString m_name;
+    int m_type;
+    unsigned char m_area;
+};
+
+struct CTVProgramList {
+    CTVProgramList();
+    ~CTVProgramList();
+    void append(const CTVProgram &program) __asm__("FUN_08faaa04");
+
+    int m_count;
+    int m_capacity;
+    CTVProgram *m_data;
+    CTVProgram m_default;
+};
+
+struct CTVEpgList {
+    CTVEpgList();
+    ~CTVEpgList();
+    void append(const CTVEventInfo &info) __asm__("FUN_08fa7fe0");
+
+    int m_count;
+    int m_capacity;
+    CTVEventInfo *m_data;
+    CTVEventInfo m_default;
+};
+
+struct CTVEwsList {
+    CTVEwsList();
+    ~CTVEwsList();
+    void append(const CTVTeletext &message) __asm__("FUN_08faad30");
+
+    int m_count;
+    int m_capacity;
+    CTVTeletext *m_data;
+    CTVTeletext m_default;
+};
+
+struct CTVTunerInfo {
+    CTVTunerInfo();
+    ~CTVTunerInfo();
+
+    CHBString m_name;
+    unsigned short m_address;
+    CHBString m_hardware;
+    CHBString m_software;
+};
 
 struct CTVTerminalMode {
     CTVTerminalMode();
@@ -54,7 +103,7 @@ public:
     virtual void updateKeyPress(const CTVKeyPress &key);
     virtual void updatePresetKeyPanel(const int &panel);
     virtual void updateDDATurn(const CTVKeyCommand &turn);
-    virtual void vf68();
+    virtual void updateTunerInfo(const CTVTunerInfo &info);
     virtual void updateEwsList(const CTVEwsList &list);
     virtual void vf70();
     virtual void vf74();
@@ -177,20 +226,40 @@ public:
     CTVStreamParameter m_value;
 };
 
-struct CTVFuncEvent {
-    enum { Status = 1, Error = 4, Processing = 6, Result = 7 };
+struct CTVArrayParameter {
+    int m_0[4];
+};
 
-    int m_0[5];
+class CTVRecordArrayProperty : public CTVProperty {
+public:
+    unsigned getId(const CTVArrayParameter &parameter, int index) const __asm__("FUN_08c6248c");
+    int getByte(const CTVArrayParameter &parameter, int index) const __asm__("FUN_08c625b0");
+    const CHBString &getString(const CTVArrayParameter &parameter, int index) const __asm__("FUN_08c62308");
+
+    char m_424[10];
+    unsigned char m_size;
+    char m_435[5];
+};
+
+struct CTVFuncInfo {
     int m_reason;
-    int m_24;
+    unsigned short m_device;
+    unsigned short m_functionId;
     int m_arrayPosition;
     int m_recordPosition;
 };
 
+struct CTVFuncEvent {
+    enum { Status = 1, Error = 4, Processing = 6, Result = 7 };
+
+    int m_0[5];
+    CTVFuncInfo m_info;
+};
+
 class CTVHI01Adapter {
 public:
+    CTVHI01Adapter(CTVHI01StubBase *stub);
     virtual ~CTVHI01Adapter();
-    virtual int processEvent(CTVFuncEvent *event);
 
 protected:
     CTVHI01StubBase *m_stub;

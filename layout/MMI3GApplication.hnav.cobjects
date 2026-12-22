@@ -415,12 +415,16 @@ split src/MMI3GApplication/tuner/CSGTVHI01Payload.cc
 split src/MMI3GApplication/tuner/CTunerByteList.cc
 split src/MMI3GApplication/tuner/CTVTeletextList.cc
 split src/MMI3GApplication/tuner/CTVHI01Types.cc
+split src/MMI3GApplication/tvhi01/CChannelAdapter.cc
+split src/MMI3GApplication/tvhi01/CEpgAdapter.cc
 split src/MMI3GApplication/tvhi01/CFixModeAdapter.cc
 split src/MMI3GApplication/tvhi01/CMemorylistAdapter.cc
+split src/MMI3GApplication/tvhi01/CProgramListAdapter.cc
 split src/MMI3GApplication/tvhi01/CSourceAdapter.cc
 split src/MMI3GApplication/tvhi01/CTVNormAreaAdapter.cc
 split src/MMI3GApplication/tvhi01/CTerminalAdapter.cc
 split src/MMI3GApplication/tvhi01/CTuneAdapter.cc
+split src/MMI3GApplication/tvhi01/CTunerInfoAdapter.cc
 split src/MMI3GApplication/tvhi01/NTVHI01Conversion.cc
 split src/MMI3GApplication/tuner/CSGTVHI01ProxyCtor.cc
 split src/MMI3GApplication/tuner/CTVHI01TypeStreams.cc
