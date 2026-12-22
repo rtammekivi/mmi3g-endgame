@@ -3637,7 +3637,8 @@ calls of any other. Parked:
   - `080d79e8` (TMC details setter of `CGTmcShm2SGTmcDevCtrl`): the same separate zero, the registers around the first trace call, and the
     address of the country name, taken after `countryCode()` in the firmware.
   - `080d7df8` (its `requestGetMessages`): only the `CTmcMessageData` construction differs: the firmware loads the addresses of the
-    event part and reception temporaries after the third and fourth `directory[i]` call, ours before.
+    event part and reception temporaries after the third and fourth `directory[i]` call, ours before. Ruled out: references to
+    the entries, local or inline-made temporaries, casts, copy initialisation, appending the temporary directly, single flags.
   - `080f54c4` (`CTmcEvent::dump`), `080f7314` and `080f78a4` (`CTmcMessageData::toString` and `dump`): only the order of
     `mov rN,r4` and the load of the last `c_str()` in front of the first getter call of one long `format` line. Ruled out:
     `int`/`bool`/unsigned getters, `? 1 : 0`, casts of the string argument, single flags.
