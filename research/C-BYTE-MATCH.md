@@ -8881,3 +8881,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   each call's result to a named reference and read the members in the call (`const T &current = list.at(i); const T
   &last = list.at(i); trace.debug(fmt, i, current.m_set.m_index, last.m_set.m_count);`) instead of chaining accessors
   on the calls inside the argument list (`CPNavDBChecker::waitForActivation`).
+- **The firmware keeps a member loaded for a zero test in its register through a following chain of bit tests and
+  loads it again only at the ninth test; ours loads it again right after the zero test (through `@(r0,rN)` instead of
+  the split `@(disp,rM)` address)**: the bit tests were written on the member (`m_errors.m_bits & (1 << bit)`), not
+  through an inline accessor of the sub-object. The accessor's `this` makes the address a pointer value that cse
+  does not equate with the direct member address, so the jump into the chain carries nothing over. The reload after
+  eight more followed jumps is cse's path length limit of ten and confirms the block structure
+  (`CPNavUpdateCtrl::calculateStateOfOperation`).

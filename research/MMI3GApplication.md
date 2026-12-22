@@ -2818,9 +2818,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     Retry: the result's register is the zero stored to the error bits. Ruled out: the call inside the `if`, `bool`,
     `const` and `unsigned` results, the result written as the stored bits or the list index, both store orders,
     `count()`/`count() > 0` tests and `__builtin_expect` on the three conditions.
-  - `08589958` (`CPNavUpdateCtrl::calculateStateOfOperation`): the original keeps the error bits in `r2` from the
-    `== 0` test through the `isSet` chain and reloads them only before `eFscFailed`; ours reloads them after the test.
-    A bit copy, a reference and an `else if` chain do not keep the register.
   - `09236508` (`Ctemicphoneapi::getCallList`): right size and registers with 16 `r0` zeroes, `calls = 0` just before
     the trace and a non-builtin `strcmp`; loops `fv = list->value, i = 0; fv && i < nameCount`. In every loop but the
     first the original loads `nameCount` into `r2` before the `fv` test and fills the `bt.s` slot with it. Ruled out:
