@@ -4,8 +4,9 @@
 #pragma interface
 
 #include "CMostField.h"
+#include "CMostPropertyBase.h"
 
-class CMostArrayProperty {
+class CMostArrayProperty : public CMostPropertyBase {
 public:
     enum { MAX_ROWS, COLUMNS };
 

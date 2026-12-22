@@ -4,8 +4,9 @@
 #pragma interface
 
 #include "CMostField.h"
+#include "CMostPropertyBase.h"
 
-class CMostRecordProperty {
+class CMostRecordProperty : public CMostPropertyBase {
 public:
     CMostRecordProperty(CMostConnection *connection);
     virtual ~CMostRecordProperty();
