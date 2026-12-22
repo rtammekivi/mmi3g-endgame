@@ -10,7 +10,7 @@ struct CMostMessage {
     int m_opType;
     char m_4[2];
     unsigned short m_functionId;
-    int m_8;
+    int m_position;
     int m_c;
     int m_sender;
 };
@@ -45,7 +45,7 @@ private:
 class CMostProperty {
 public:
     void setOpType(int opType) __asm__("FUN_08099b74");
-    void setData(const int &v) __asm__("FUN_08099b90");
+    void setData(int v) __asm__("FUN_08099b90");
     void setPayload(const CMostPayload &p) __asm__("FUN_08099bc4");
     void setReceiver(int receiver) __asm__("FUN_08099c64");
     int send() __asm__("FUN_08099b1a");
