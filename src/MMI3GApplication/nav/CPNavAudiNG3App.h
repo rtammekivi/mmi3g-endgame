@@ -108,6 +108,12 @@ private:
     int m_4[16];
 };
 
+class CNavigationAppConfig {
+public:
+    CSubsystemInterface *createNavigationSubsystem(void *config) __asm__("FUN_08126e4c");
+    CSubsystemInterface *createRouteSubsystem(void *config) __asm__("FUN_08126ff8");
+};
+
 class CPNavAudiNG3AppConfig {
 public:
     CSubsystemInterface *createTrafficSubsystem(void *config) __asm__("FUN_0856ef60");

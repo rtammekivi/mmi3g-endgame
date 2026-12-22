@@ -32,9 +32,17 @@ struct CHBMethodSession {
     CHBParameterList m_statusParameters;
 };
 
+class CHBMessageStream;
+
 class CHBFunctionDynArrayDel {
 public:
     void createParameters(CHBMethodSession *session) __asm__("FUN_0923f440");
+    void sendErrorAck(long long handle, int code, const CHBMessageStream &info) __asm__("FUN_092415b0");
+
+private:
+    void setError(long long handle, int error) __asm__("FUN_080ad630");
+    void setErrorInfo(long long handle, const CHBMessageStream &info) __asm__("FUN_080ad5a8");
+    void endSession(long long handle) __asm__("FUN_080ae940");
 };
 
 extern const char ushortRange[] __asm__("d_09a6b9f8");
@@ -60,4 +68,11 @@ void CHBFunctionDynArrayDel::createParameters(CHBMethodSession *session)
         session->m_resultParameters.append(function);
         session->m_resultParameters.append(sender);
     }
+}
+
+void CHBFunctionDynArrayDel::sendErrorAck(long long handle, int code, const CHBMessageStream &info)
+{
+    setError(handle, code);
+    setErrorInfo(handle, info);
+    endSession(handle);
 }

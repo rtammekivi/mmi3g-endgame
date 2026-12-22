@@ -2,6 +2,9 @@
 /* asmtree-syms: _ZN12CNavPositionC1Ev=0x08340410 _ZN12CNavPositionD1Ev=0x0834043a _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN9CLocationC1Ev=0x08343ed8 _ZN9CLocationD1Ev=0x080ff20c */
 #include "CSPHNavAudiNG3Impl.h"
 
+CLocation reduceToAddress(const CLocation &location) __asm__("FUN_085a17fc");
+CLocation reduceToPosition(const CLocation &location) __asm__("FUN_085a1764");
+int mergeLocationDetails(CLocation &location, const CLocation &details) __asm__("FUN_085a13b4");
 void convertCriterion(const int &selectionCriterion, int &criterion) __asm__("FUN_085ccea2");
 
 extern const CHBTraceInfo traceLanguage __asm__("d_09ce0a14");
@@ -12,6 +15,7 @@ extern const char sLocS[] __asm__("s_09565748");
 extern const char sDetS[] __asm__("s_09565750");
 extern const char sGuidableS[] __asm__("s_09565758");
 extern const char sCSPHNavAudiNG3ImplRequestGetDetailsForLDLocationInTheNextLines[] __asm__("s_09565768");
+extern const char s_requestLiSetCurrentLD[] __asm__("s_0956653c");
 extern const char sPrimaryLDS[] __asm__("s_095657b0");
 extern const char sDetailLDS[] __asm__("s_095657c0");
 extern const char sGuidableLDS[] __asm__("s_095657d0");
@@ -169,4 +173,47 @@ void CSPHNavAudiNG3Impl::requestLiStartMultiCriteriaSpeller(const int &criterion
     m_speller->m_removeStreet = isStreetRemoved;
     m_speller->reset();
     m_speller->startCriteria();
+}
+
+void CSPHNavAudiNG3Impl::requestLiSetCurrentLD(const CTransformDescriptions &descriptions)
+{
+    CHBTrace trace(&traceLanguage);
+    if (trace.isEnabled(64))
+        trace.debug(s_requestLiSetCurrentLD);
+    m_currentDescription = descriptions;
+    CLocation location;
+    CLocation address;
+    CLocation detail;
+    CLocation guidable;
+    CLocation position;
+    CHBString name;
+    descriptions.m_location.read(location);
+    descriptions.m_detail.read(detail);
+    descriptions.m_guidable.read(guidable);
+    if (trace.isEnabled(64))
+        trace.debug(sLocS, location.toString().c_str());
+    if (trace.isEnabled(64))
+        trace.debug(sDetS, detail.toString().c_str());
+    if (trace.isEnabled(64))
+        trace.debug(sGuidableS, guidable.toString().c_str());
+    address = reduceToAddress(location);
+    if (address.name(name) == CHBString(noText))
+        address.remove(5);
+    m_speller->m_language = address;
+    position = reduceToPosition(location);
+    m_speller->setLocation(position);
+    m_speller->m_guidable = guidable;
+    mergeLocationDetails(location, detail);
+    location.remove(121);
+    m_sds->requestSetCurrentLD(&m_spellerTask, location, 1);
+    if (detail.has(121)) {
+        m_speller->setQueryState(0);
+        m_speller->setCurrentDetail(detail);
+    } else {
+        m_speller->setQueryState(1);
+        m_speller->setCurrentDetail(CLocation());
+    }
+    setUpdateLiCurrentState(1);
+    m_speller->reset();
+    m_speller->trigger();
 }
