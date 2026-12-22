@@ -31,11 +31,63 @@ private:
 
 class CHBClient_0871a370;
 
+struct CPersistenceMessage {
+    int m_0[6];
+    int m_result;
+    int m_id;
+};
+
+class CDisplayableList {
+public:
+    ~CDisplayableList();
+    const int &at(int index) const __asm__("FUN_080a0610");
+    void append(const int &displayable) __asm__("FUN_085e7904");
+
+    int m_count;
+    int m_4[3];
+};
+
+struct SContext {
+    SContext();
+
+    int m_id;
+    CDisplayableList m_displayables;
+};
+
+class CContextList {
+public:
+    const SContext &at(int index) const __asm__("FUN_088cf6f0");
+
+    int m_count;
+    int m_4[7];
+};
+
+class CServiceContextList {
+public:
+    CServiceContextList();
+    ~CServiceContextList();
+    void append(const SContext &context) __asm__("FUN_085ec7b0");
+
+    int m_0[8];
+};
+
 class CSPHPersistenceClientBaseBroker {
 public:
     static CSPHPersistenceClientBaseBroker *attach(const char *name) __asm__("FUN_0871951c");
     void request(int id, CHBClient_0871a370 *client) __asm__("FUN_087195f0");
+    void cancel(int id, CHBClient_0871a370 *client) __asm__("FUN_08719604");
     void requestReadInt(int nameSpace, long long key) __asm__("FUN_087196d0");
+
+    const int &nameSpace() const { return m_nameSpace; }
+    const long long &key() const { return m_key; }
+    const int &intValue() const { return m_int; }
+
+private:
+    int m_0[37];
+    int m_nameSpace;
+    long long m_key;
+    int m_result;
+    int m_int;
 };
 
 class CHBDebugClient {
@@ -65,7 +117,7 @@ public:
     virtual void a22();
     virtual void a23();
     virtual void a24();
-    virtual void a25();
+    virtual void responseSplashscreenSet() __asm__("FUN_088ce2c0");
     virtual void a26();
     virtual void a27();
     virtual void a28();
@@ -144,6 +196,7 @@ public:
     CSPHSplashscreenStub();
     virtual ~CSPHSplashscreenStub();
     void responseCheckSetSplashscreen() __asm__("FUN_088d3904");
+    void requestCheckSetSplashscreenFailed(int error) __asm__("FUN_088d3864");
     virtual void c2();
     virtual void c3();
     virtual void c4();
@@ -219,6 +272,7 @@ public:
     CDisplayManagementDevCtrlClient(const char *name);
     virtual ~CDisplayManagementDevCtrlClient();
     void request(int id, int on) __asm__("FUN_090814ac");
+    void requestDeclareContexts(const CServiceContextList &contexts) __asm__("FUN_088cc914");
     void requestFadeToOpacity(const int &displayable, int display, int opacity, int time) __asm__("FUN_088cc9b0");
     void requestSetPosition(const int &displayable, int display, int x, int y) __asm__("FUN_088cc9e8");
     void requestSetOpacity(const int &displayable, int opacity, int display) __asm__("FUN_088cc97c");
@@ -281,9 +335,13 @@ public:
     void requestShowDisplayable(const int &displayable, const int &display) __asm__("FUN_088ce0b0");
     void requestRestoreContext(const int &display) __asm__("FUN_088ce184");
     void requestCheckSetSplashscreen() __asm__("FUN_088ce1dc");
-    void responseCheckSetSplashscreen() __asm__("FUN_088ce2c0");
+    virtual void responseSplashscreenSet() __asm__("FUN_088ce2c0");
+    void setSplashscreen() __asm__("FUN_088cefc0");
+    void processPersistenceEvent(const CPersistenceMessage *msg) __asm__("FUN_088cf2a0");
+    void requestDeclareContexts(const CContextList &contexts) __asm__("FUN_088cf734");
 
     void requestNotification(int id, CHBClient_0871a370 *client) { m_persistence->request(id, client); }
+    void cancelNotification(int id, CHBClient_0871a370 *client) { m_persistence->cancel(id, client); }
 
     CSPHPersistenceClientBaseBroker *m_persistence;
     int m_lineCoding;

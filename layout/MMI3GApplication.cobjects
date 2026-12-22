@@ -2474,6 +2474,8 @@ split src/MMI3GApplication/displaymanagement/CDisplayManagementPresCtrl_picture.
 split src/MMI3GApplication/displaymanagement/CDisplayManagementPresCtrl_position.cc
 split src/MMI3GApplication/displaymanagement/CSGDisplayManagementClient_map.cc
 split src/MMI3GApplication/displaymanagement/CDisplayManagementPresCtrl_splashscreen.cc
+split src/MMI3GApplication/displaymanagement/CDisplayManagementPresCtrl_setSplashscreen.cc
+split src/MMI3GApplication/displaymanagement/CDisplayManagementPresCtrl_declareContexts.cc
 split src/MMI3GApplication/bt/CTelMEListReset.cc
 split src/MMI3GApplication/bt/CTelMicMuteState.cc
 split src/MMI3GApplication/media/CMediaPmfDelegate.cc

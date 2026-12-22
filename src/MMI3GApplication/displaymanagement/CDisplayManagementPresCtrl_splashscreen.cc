@@ -28,7 +28,7 @@ void CDisplayManagementPresCtrl::requestCheckSetSplashscreen()
     m_pendingReads++;
 }
 
-void CDisplayManagementPresCtrl::responseCheckSetSplashscreen()
+void CDisplayManagementPresCtrl::responseSplashscreenSet()
 {
     CHBTrace trace(&traceResponseCheckSet);
     CSPHSplashscreenStub::responseCheckSetSplashscreen();
