@@ -5064,6 +5064,7 @@ split src/MMI3GApplication/nav/CPNavAudiNG3AppOnOffSM.cc
 split src/MMI3GApplication/nav/MapPresCtrl_info.cc
 split src/MMI3GApplication/nav/MapPresCtrl_locations.cc
 split src/MMI3GApplication/nav/MapPresCtrl_lists.cc
+split src/MMI3GApplication/nav/SGMapViewPort_toString.cc
 split src/MMI3GApplication/nav/MapPresCtrl_Nav.cc
 split src/MMI3GApplication/nav/MapPresCtrl_RT.cc
 split src/MMI3GApplication/nav/MapPresCtrl_rounding.cc
