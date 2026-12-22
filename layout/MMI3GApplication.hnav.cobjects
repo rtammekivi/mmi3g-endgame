@@ -5694,5 +5694,10 @@ split src/MMI3GApplication/mapviewer/CGPRFEngineStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGRegularMeshStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGVBOManagerStaticInit.cc
 split src/MMI3GApplication/mapviewer/HBNalSysStaticInit.cc
+split src/MMI3GApplication/mapviewer/CG3DRendererStaticInit.cc
+split src/MMI3GApplication/mapviewer/CGGMemTrackerStaticInit.cc
+split src/MMI3GApplication/mapviewer/CGGlobeRendererStaticInit.cc
+split src/MMI3GApplication/mapviewer/CGMapSignTypeCalculatorStaticInit.cc
+split src/MMI3GApplication/mapviewer/CGTileStaticInit.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererDevice.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererImpl.cc
