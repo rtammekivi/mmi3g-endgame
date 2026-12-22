@@ -2304,6 +2304,16 @@ split src/MMI3GApplication/fam8/fam8_t.cc
 split src/MMI3GApplication/swdl/swdlHelpers.cc
 split src/MMI3GApplication/swdl/swdlJobs.cc
 split src/MMI3GApplication/swdl/swdlTargets.cc
+split src/MMI3GApplication/swdl/swdlForwards.cc
+split src/MMI3GApplication/swdl/swdlVersions.cc
+split src/MMI3GApplication/swdl/swdlUpdate.cc
+split src/MMI3GApplication/swdl/swdlDevice.cc
+split src/MMI3GApplication/swdl/swdlFlashObjects.cc
+split src/MMI3GApplication/dsi/dsiHelpers.cc
+split src/MMI3GApplication/dsi/dsiChannels.cc
+split src/MMI3GApplication/dsi/DSIExceptions.cc
+split src/MMI3GApplication/fileio/CFileIO.cc
+split src/MMI3GApplication/fileio/CFileIO_ctor.cc
 split src/MMI3GApplication/fam10/fam10_a.cc
 split src/MMI3GApplication/fam10/fam10_b.cc
 split src/MMI3GApplication/fam10/fam10_c.cc

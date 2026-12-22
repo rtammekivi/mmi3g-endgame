@@ -8,6 +8,9 @@ public:
     CASWDLString();
     CASWDLString(const char *s);
     CASWDLString(const CASWDLString &s);
+#ifdef CASWDLSTRING_FROM_TEXT
+    CASWDLString(const CHBString &s);
+#endif
     ~CASWDLString();
     const char *c_str() const __asm__("FUN_08609c86");
     int length() const __asm__("FUN_08609b70");

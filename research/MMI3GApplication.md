@@ -3019,3 +3019,13 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Skipped in 0x8770000-0x87cffff, not functions of their own: `0877b8ba 08797410 0878f524 0879d2ac 087a4ad8 087ae380
   087be91c 087c1a5c 087cfe34` start inside another function or are static initialiser glue. `087913cc 087a3270 087baca8`
   read their caller's registers.
+
+## Round mmi-hmi86d (0x86d0000-0x8700000: software download, diagnosis, DSI; `swdl/`, `dsi/`, `fileio/`)
+
+- Parked:
+  - `086ddb28` (four field stores of a key struct, one from a stack `short`): the original keeps `r7`'s store ahead
+    of the stack load; 24 store orders, a constructor and an `int` parameter tried.
+  - `086fcf88` (two `short` compares with getters, `&&`): one swap left, `mov r10,r4` before `add #30,r9` (17 shapes).
+  - `086f5220` (`CFileIO::isDirectory`): the result is `r8` and the name `r9` in the original, swapped in ours
+    (5 mode tests, a bitfield, `return result` tried).
+  - `086df45c`: the original computes `this + 64` twice (`r3` for the tests, `r9` for the calls), ours once.
