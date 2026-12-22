@@ -161,6 +161,8 @@ public:
     void set138(const int &v) { m_138 = v; }
     void setBookmarkId(const unsigned long long &id) { m_resume.m_id = id; }
     void setResumeMsid(const unsigned long long &msid) { m_resume.m_msid = msid; }
+    const unsigned long long &getResumeMsid() const { return m_resume.m_msid; }
+    const unsigned long long &getBookmarkId() const { return m_resume.m_id; }
     void prepareResume() __asm__("FUN_08406fa0");
     void set134(const int &v) { m_134 = v; }
     void set160(const int &v) { m_160 = v; }

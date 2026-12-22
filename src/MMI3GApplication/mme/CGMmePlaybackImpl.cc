@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZdaPv=0x0807e79c _Znaj=0x0807e760 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN20CGMmeZoneNotifyEventC1Eij=0x083ffbc0 _ZN20CGMmeZoneNotifyEventC1EiRKy=0x083ffba0 _ZN20CGMmeZoneNotifyEventD1Ev=0x083ffdf0 d_09503188=0x09503188 _ZN15CHBFormatStringC1EPKcz=0x0806dd60 _ZN15CHBFormatStringD1Ev=0x0806da00 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN10CAudioInfoC1Ev=0x083f652c _ZN10CVideoInfoC1Ev=0x083f6544 d_09a31390=0x09a31390 memcpy=0x08049910 __sdivsi3_i4=0x08048e3c __udivsi3_i4=0x0804a33c _ZN14CDmsStringListC1Ev=0x080642b0 _ZN14CDmsStringListD1Ev=0x0804d4b0 _ZNK7CHBListIyEixEi=0x083fe92c _ZN7CHBListIyEixEi=0x08407628 _ZN7CHBListIyE6resizeEiRKy=0x084075ac _ZN7CHBListIyE7reserveEi=0x083faa1c _ZN7CHBListIyE6appendERKy=0x083fb8d8 _ZN10CHBVariantD1Ev=0x08305d40 _ZN7CHBListIyE7squeezeEv=0x08407544 _Z10hbListCopyIyEvPT_PKS0_i=0x080aff20 _ZN18CGMmeZoneNotifyMsgnwEj=0x0807e738 _ZN18CGMmeZoneNotifyMsgC1ERK20CGMmeZoneNotifyEvent=0x083fab8c _ZN23CGMmePlaybackSkipFSMMsgnwEj=0x0807e738 _ZN23CGMmePlaybackSkipFSMMsgC1ERKi=0x08401384 _ZN23CGMmePlaybackMainFSMMsgnwEj=0x0807e738 _ZN23CGMmePlaybackMainFSMMsgC1ERKi=0x0840441c _ZN13CAutoPlayInfoC1Ev=0x0845fcb0 _ZN13CAutoPlayInfoD1Ev=0x0845fcfc _ZN16CPlaybackStubMsgnwEj=0x0807e738 _ZN16CPlaybackStubMsgC1ERKiij=0x084637b0 _ZN20CGMmeZoneNotifyEventC1ERK13CMmePlayState=0x083ffbe0 _ZN13CPlayPositionC1Ev=0x0845fbe8 _ZN13CPlayPositionD1Ev=0x0845fc40 _ZN12CSkipPreviewC1Ev=0x0845fd56 _ZN12CSkipPreviewD1Ev=0x0845fd96 */
+/* asmtree-syms: _ZdaPv=0x0807e79c _Znaj=0x0807e760 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN20CGMmeZoneNotifyEventC1Eij=0x083ffbc0 _ZN20CGMmeZoneNotifyEventC1EiRKy=0x083ffba0 _ZN20CGMmeZoneNotifyEventD1Ev=0x083ffdf0 d_09503188=0x09503188 _ZN15CHBFormatStringC1EPKcz=0x0806dd60 _ZN15CHBFormatStringD1Ev=0x0806da00 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN10CAudioInfoC1Ev=0x083f652c _ZN10CVideoInfoC1Ev=0x083f6544 d_09a31390=0x09a31390 memcpy=0x08049910 __sdivsi3_i4=0x08048e3c __udivsi3_i4=0x0804a33c _ZN14CDmsStringListC1Ev=0x080642b0 _ZN14CDmsStringListD1Ev=0x0804d4b0 _ZNK7CHBListIyEixEi=0x083fe92c _ZN7CHBListIyEixEi=0x08407628 _ZN7CHBListIyE6resizeEiRKy=0x084075ac _ZN7CHBListIyE7reserveEi=0x083faa1c _ZN7CHBListIyE6appendERKy=0x083fb8d8 _ZN10CHBVariantD1Ev=0x08305d40 _ZN7CHBListIyE7squeezeEv=0x08407544 _Z10hbListCopyIyEvPT_PKS0_i=0x080aff20 _ZN18CGMmeZoneNotifyMsgnwEj=0x0807e738 _ZN18CGMmeZoneNotifyMsgC1ERK20CGMmeZoneNotifyEvent=0x083fab8c _ZN23CGMmePlaybackSkipFSMMsgnwEj=0x0807e738 _ZN23CGMmePlaybackSkipFSMMsgC1ERKi=0x08401384 _ZN23CGMmePlaybackMainFSMMsgnwEj=0x0807e738 _ZN23CGMmePlaybackMainFSMMsgC1ERKi=0x0840441c _ZN13CAutoPlayInfoC1Ev=0x0845fcb0 _ZN13CAutoPlayInfoD1Ev=0x0845fcfc _ZN16CPlaybackStubMsgnwEj=0x0807e738 _ZN16CPlaybackStubMsgC1ERKiij=0x084637b0 _ZN20CGMmeZoneNotifyEventC1ERK13CMmePlayState=0x083ffbe0 _ZN13CPlayPositionC1Ev=0x0845fbe8 _ZN13CPlayPositionD1Ev=0x0845fc40 _ZN12CSkipPreviewC1Ev=0x0845fd56 _ZN12CSkipPreviewD1Ev=0x0845fd96 _ZN20CGMmeZoneNotifyEventC1ERK8CMmeTime=0x083ffc28 _ZN20CGMmeZoneNotifyEventC1ERKS_=0x083ffdc8 _ZN11CFileIdListC1Ev=0x083f97a4 _ZN11CFileIdListD1Ev=0x080afab8 _ZN13CMetadataListC1Ev=0x083faaa8 _ZN13CMetadataListD1Ev=0x083faac8 _ZN14CMetadataEntryC1Ev=0x083faa90 _ZN18CMetadataValueListD1Ev=0x083f079c */
 #include "CHBTrace.h"
 #include "CHBString.h"
 #include "CHBList.h"
@@ -63,6 +63,10 @@ int mmeSeekToTime(int handle, int time) __asm__("FUN_08f9af80");
 int mmePlaySetSpeed(int handle, int speed) __asm__("FUN_08f9b238");
 int mmeSetAutoPause(int handle, int enable) __asm__("FUN_08f9a308");
 int mmePlayGetStatus(int handle, void *status) __asm__("FUN_08f9acc0");
+int mmeTrksessionResumeState(int handle) __asm__("FUN_08f9b9e4");
+int mmePlayResumeMsid(int handle, unsigned long long msid) __asm__("FUN_08f9693c");
+int mmeTrksessionviewMetadataGet(int handle, int pos, int offset, int count, const CHBString &columns, void *&metadata) __asm__("FUN_08f99158");
+int mmeMsMetadataGet(int handle, unsigned long long msid, const CHBString &path, const CHBString &columns, void *&metadata) __asm__("FUN_08f99284");
 int mmeTrksessionSaveState(int handle) __asm__("FUN_08f9bac4");
 int mmeTrksessionviewUpdate(int handle) __asm__("FUN_08f9b904");
 int mmeTrksessionviewWriteDb(int handle) __asm__("FUN_08f9b824");
@@ -108,12 +112,80 @@ extern const char msgFinishedStoredFile[] __asm__("s_09503760");
 extern const char msgFinishedResetSkipCounter[] __asm__("s_095037b4");
 extern const char msgViewBefore[] __asm__("s_095037dc");
 extern const char msgViewAfter[] __asm__("s_09503850");
+extern const CHBTraceInfo tracePlayControl __asm__("d_09cdaedc");
+extern const CHBTraceInfo traceSkipOnExecute __asm__("d_09cdaeb8");
+extern const char msgPauseDelayed[] __asm__("s_095038d8");
+extern const char msgPauseNotPossible[] __asm__("s_09503910");
+extern const char msgPauseFromFid[] __asm__("s_09503950");
+extern const char msgPauseFromIndex[] __asm__("s_09503990");
+extern const char msgPauseFromPath[] __asm__("s_095039e0");
+extern const char msgPauseFromDefault[] __asm__("s_09503a30");
+extern const char msgPausePlayDefault[] __asm__("s_09503a60");
+extern const char msgPauseAfterPlay[] __asm__("s_09503a9c");
+extern const char msgPlayDelayed[] __asm__("s_09503ac8");
+extern const char msgPlayFromStop[] __asm__("s_09503b00");
+extern const char msgPlayFromSession[] __asm__("s_09503b24");
+extern const char msgPlaySessionFallback[] __asm__("s_09503b58");
+extern const char msgPlayFromDevice[] __asm__("s_09503b9c");
+extern const char msgPlayFromBookmark[] __asm__("s_09503bd0");
+extern const char msgPlayBookmarkFallback[] __asm__("s_09503bfc");
+extern const char msgPlayFromFid[] __asm__("s_09503c38");
+extern const char msgPlayFromIndex[] __asm__("s_09503c70");
+extern const char msgPlayFromPath[] __asm__("s_09503cb8");
+extern const char msgPlayFromDefault[] __asm__("s_09503d00");
+extern const char msgPlayDefault[] __asm__("s_09503d28");
+extern const char msgPlayAfterPause[] __asm__("s_09503d60");
+extern const char msgSkipOnExecute[] __asm__("s_09503d8c");
 extern const unsigned s_noNextViewMask __asm__("d_09932ec4");
 
 struct CMmePlayState {
     int m_state;
     int m_speed;
 };
+
+struct CMmeTime {
+    int m_time;
+    int m_duration;
+};
+
+class CFileIdList {
+public:
+    CFileIdList();
+    ~CFileIdList();
+    void reserve(int n) __asm__("FUN_083faa1c");
+    void append(const unsigned long long &fid) __asm__("FUN_083fb8d8");
+
+private:
+    CHBList<unsigned long long> m_files;
+};
+
+class CMetadataValueList {
+public:
+    ~CMetadataValueList();
+
+private:
+    int m_0[8];
+};
+
+struct CMetadataEntry {
+    CMetadataEntry();
+    int m_track;
+    CMetadataValueList m_values;
+};
+
+class CMetadataList {
+public:
+    CMetadataList();
+    ~CMetadataList();
+    void append(const CMetadataEntry &entry) __asm__("FUN_083fbc20");
+
+private:
+    int m_0[12];
+};
+
+CHBString metaColList(unsigned mask) __asm__("FUN_08f94188");
+void fillMetaList(CMetadataValueList *list, void *&metadata, unsigned mask) __asm__("FUN_08f944b0");
+void freeMetadata(void *&metadata) __asm__("FUN_08f95d80");
 
 class CPlayPosition {
 public:
@@ -128,6 +200,8 @@ public:
 };
 
 inline int isStoppedState(const int &state) { return state == 7 || state == 1; }
+
+inline int isSet(const int &flag) { return flag; }
 
 inline int isClear(const int &flag) { return !flag; }
 
@@ -210,6 +284,8 @@ public:
     CGMmeZoneNotifyEvent(int type, unsigned int value);
     CGMmeZoneNotifyEvent(int type, const unsigned long long &data);
     CGMmeZoneNotifyEvent(const CMmePlayState &state);
+    CGMmeZoneNotifyEvent(const CMmeTime &time);
+    CGMmeZoneNotifyEvent(const CGMmeZoneNotifyEvent &ev);
     ~CGMmeZoneNotifyEvent();
 
     struct CErrorData {
@@ -295,6 +371,11 @@ struct CPlayStatus {
     char m_pad0[16];
     int m_info[4];
     char m_pad20[56 - 32];
+};
+
+struct CTrkSessionInfo {
+    unsigned long long m_id;
+    int m_8[12];
 };
 
 struct CPlayStatusInfo {
@@ -383,6 +464,7 @@ public:
         m_88 = -1;
     }
     void setFileId(const unsigned long long &fid) { m_70 = fid; }
+    void setFid(const unsigned long long &fid) { m_fid = fid; }
     void setIndex(const int &idx) { m_78 = idx; }
     void setMsid(const unsigned long long &msid) { m_7c = msid; }
     void setPath(const CHBString &path) { m_84 = path; }
@@ -571,6 +653,10 @@ public:
     void setSkipPreview(const CSkipPreview &preview) __asm__("FUN_083fd7b4");
     void setZoneId(const unsigned long long &id) __asm__("FUN_083fd558");
     void resetPlayState() __asm__("FUN_083fd838");
+    int newRequest() __asm__("FUN_0806fb00");
+    void resumeRequest(int request) __asm__("FUN_0806f7f0");
+    void responseTrackSessionData(const CFileIdList &files) __asm__("FUN_083fe964");
+    void responseMetadataList(const CMetadataList &list, const int &result) __asm__("FUN_083fea80");
     void resetTrackSession() __asm__("FUN_083fd8f0");
     void resetSkipPreview() __asm__("FUN_083fda04");
     void trackSessionCreated(const unsigned long long &id) __asm__("FUN_08460cac");
@@ -799,6 +885,12 @@ public:
     void skipRequested(const int &direction) __asm__("FUN_083f877c");
     void posRequested(const unsigned long long &fid, const int &idx, const CHBString &path, const int &time) __asm__("FUN_083f8a6c");
     void skipExecute() __asm__("FUN_083f8bb4");
+    void skipOnExecute() __asm__("FUN_083fb564");
+    void triggerPause() __asm__("FUN_083faed8");
+    void triggerPlay() __asm__("FUN_083fb188");
+    void trackSessionData(const int &track, const int &length) __asm__("FUN_083fb8f4");
+    void metadataList(const int &track, const int &length, const int &metadata) __asm__("FUN_083fbc3c");
+    void metadata(const unsigned long long &msid, const CHBString &path, const int &metadata) __asm__("FUN_083fbe08");
     void skipFinished() __asm__("FUN_083f8c80");
     void updateSkipOffset() __asm__("FUN_083f8cf4");
     void trackSessionViewChanged() __asm__("FUN_083f8d3c");
@@ -4120,4 +4212,473 @@ void CGMmePlaybackImpl::triggerFastSlow(const int &direction, const int &speed)
         notifyPlayState(mMainFSM.getDevicePlayState());
         handleError(err);
     }
+}
+
+int CGMmePlaybackImpl::restore(const unsigned long long &id)
+{
+    int result = 1;
+    int playing = 0;
+    if ((mMainFSM.getRequestedPlayState() == 0 && mMainFSM.getDevicePlayState() == 2)
+        || mMainFSM.getRequestedPlayState() == 2)
+        playing = 1;
+    if (mTrackSessionId == 0) {
+        CTrkSessionInfo info;
+        int err = mmeTrksessionviewGetInfo(mHandle, 0, 0, &info);
+        checkError(err);
+        mTrackSessionId = info.m_id;
+        if (mTrackSessionId != 0 && mTrackSessionId == id)
+            mPlaybackIf.updateTrackSession(mTrackSessionId);
+    }
+    int err = mmeSetTrackSession(mHandle, id);
+    if (err == 0) {
+        if (id != mTrackSessionId)
+            m_400 = 1;
+        mTrackSessionId = id;
+        if (mMainFSM.getPlayMode() == 0) {
+            mSkipFSM.setA0(0);
+            mDms.updTrkSessionView(mTrackSessionId, &m_trkSessionView);
+        }
+    } else if (err == 12 && isSet(playing)) {
+        mMainFSM.prepareResume();
+        mmeStop(mHandle);
+        mmeSetTrackSession(mHandle, id);
+        mTrackSessionId = id;
+        if (mMainFSM.getPlayMode() == 0) {
+            mSkipFSM.setA0(0);
+            mDms.updTrkSessionView(mTrackSessionId, &m_trkSessionView);
+        }
+    } else {
+        checkError(err);
+        result = 0;
+    }
+    return result;
+}
+
+void CGMmePlaybackImpl::skipRequested(const int &direction)
+{
+    int offset = mSkipFSM.getOffset();
+    if (offset == (int)0x80000000)
+        offset = 0;
+    if (direction == 0) {
+        if (mSkipFSM.getA0()) {
+            if (offset < mDms.getNumSuccessors()) {
+                mSkipFSM.setError(0);
+                offset++;
+                mSkipFSM.setTime(mDevCtrl->getConfig().m_skipToStart ? 0 : -1);
+            } else if (mDevCtrl->getConfig().m_wrapAround || m_trkSessionView.m_repeat == 1) {
+                offset = offset - mDms.getTracksessionSize() + 1;
+                mSkipFSM.setError(0);
+                mSkipFSM.setTime(mDevCtrl->getConfig().m_skipToStart ? 0 : -1);
+            } else {
+                mSkipFSM.setError(2);
+            }
+        } else {
+            offset++;
+            mSkipFSM.setTime(mDevCtrl->getConfig().m_skipToStart ? 0 : -1);
+        }
+    } else {
+        if (mSkipFSM.get98() && mDevCtrl->getConfig().m_restartTime > 0
+            && mMainFSM.getTime() >= mDevCtrl->getConfig().m_restartTime) {
+            offset = 0;
+            mSkipFSM.setTime(0);
+        } else if (mSkipFSM.getA0()) {
+            if (offset > -mDms.getNumPredecessors()) {
+                mSkipFSM.setError(0);
+                offset--;
+                mSkipFSM.setTime(mDevCtrl->getConfig().m_skipToStart ? 0 : -1);
+            } else if (mDevCtrl->getConfig().m_wrapAround || m_trkSessionView.m_repeat == 1) {
+                offset = offset + mDms.getTracksessionSize() - 1;
+                mSkipFSM.setError(0);
+                mSkipFSM.setTime(mDevCtrl->getConfig().m_skipToStart ? 0 : -1);
+            } else {
+                mSkipFSM.setError(1);
+            }
+        } else {
+            offset--;
+            mSkipFSM.setTime(mDevCtrl->getConfig().m_skipToStart ? 0 : -1);
+        }
+    }
+    mSkipFSM.set98(0);
+    mSkipFSM.setOffset(offset);
+    unsigned long long fid = 0;
+    if (mSkipFSM.getA0())
+        fid = mDms.getRelativeTracksessionFileId(offset);
+    mSkipFSM.setFileId(fid);
+    mSkipFSM.setIndex(-1);
+    mSkipFSM.setMsid(s_noRequestFileId);
+    mSkipFSM.setPath(s_noRequestPath);
+    int pos = mMainFSM.getDevicePlaylistPos() + offset;
+    if (mMainFSM.getDevicePlaylistPos() == -1)
+        pos = mDms.getPos() + offset;
+    if ((pos > mMainFSM.getDevicePlaylistLen() || pos <= 0) && mSkipFSM.getError() == 0)
+        mSkipFSM.setError(5);
+    if (mConsecutiveNonplayableFiles == 0) {
+        CSkipPreview preview;
+        preview.m_fileId = fid;
+        preview.m_index = pos;
+        preview.m_state = mSkipFSM.getError();
+        mPlaybackIf.setSkipPreview(preview);
+    }
+}
+
+void CGMmePlaybackImpl::posRequested(const unsigned long long &fid, const int &idx, const CHBString &path, const int &time)
+{
+    int offset;
+    unsigned long long file = 0;
+    unsigned long long msid = 0;
+    if (idx == -1) {
+        if (isEmptyString(path)) {
+            offset = mDms.getRelativeTracksessionPos(fid);
+            file = fid;
+        } else {
+            offset = 0;
+            msid = fid;
+        }
+    } else {
+        offset = 0;
+        file = 0;
+        if (mMainFSM.getDevicePlaylistPos() != -1) {
+            offset = idx - mMainFSM.getDevicePlaylistPos();
+            file = mDms.getRelativeTracksessionFileId(offset);
+        }
+    }
+    mSkipFSM.set98(0);
+    mSkipFSM.setOffset(offset);
+    mSkipFSM.setFileId(file);
+    mSkipFSM.setIndex(idx);
+    mSkipFSM.setMsid(msid);
+    mSkipFSM.setPath(path);
+    mSkipFSM.setTime(time);
+    mSkipFSM.setError(0);
+    if (mConsecutiveNonplayableFiles == 0) {
+        CSkipPreview preview;
+        preview.m_fileId = file;
+        if (offset != (int)0x80000000) {
+            preview.m_index = mMainFSM.getDevicePlaylistPos() + offset;
+            if (mMainFSM.getDevicePlaylistPos() == -1)
+                preview.m_index = mDms.getPos() + offset;
+        } else {
+            preview.m_index = 0;
+        }
+        preview.m_state = mSkipFSM.getError();
+        mPlaybackIf.setSkipPreview(preview);
+    }
+}
+
+CFileIdList::CFileIdList()
+{
+    m_files.m_default = 0;
+}
+
+CGMmeZoneNotifyEvent::CGMmeZoneNotifyEvent(const CGMmeZoneNotifyEvent &ev)
+{
+    m_vptr = vtblZoneNotifyEvent;
+    m_type = ev.m_type;
+    memcpy(m_raw, ev.m_raw, sizeof m_raw);
+}
+
+void CGMmePlaybackImpl::triggerPause()
+{
+    CHBTrace trace(&tracePlayControl);
+    int notified = 0;
+    mSkipFSM.abort();
+    if (mMainFSM.getRequestedPlayState() == 7 && mMainFSM.getDevicePlayState() != 7) {
+        trace.info(msgPauseDelayed);
+        mMainFSM.postEvent(1);
+    } else if ((mMainFSM.getDevicePlayState() == 7 && mMainFSM.getRequestedPlayState() != 2)
+        || mMainFSM.getRequestedPlayState() == 7) {
+        int err;
+        switch (mMainFSM.get138()) {
+        case 4:
+        case 5:
+        case 6:
+            trace.info(msgPauseNotPossible);
+            err = 0;
+            break;
+        case 1:
+            trace.info(msgPauseFromFid);
+            err = doSetPlayPos(mSkipFSM.getFileId(), -1, s_noRequestPath, mSkipFSM.getTime(), 1, 1);
+            break;
+        case 2:
+            trace.info(msgPauseFromIndex);
+            err = doSetPlayPos(s_noFileId, mSkipFSM.getIndex(), s_noRequestPath, mSkipFSM.getTime(), 1, 1);
+            break;
+        case 3:
+            trace.info(msgPauseFromPath);
+            err = 0;
+            if (mMainFSM.getPlayMode() != 3)
+                err = doSetPlayPos(mSkipFSM.getMsid(), -1, mSkipFSM.getPath(), mSkipFSM.getTime(), 1, 1);
+            break;
+        default:
+            trace.info(msgPauseFromDefault);
+            doSetAutoPause(1);
+            trace.info(msgPausePlayDefault);
+            err = mmePlay(mHandle, 0);
+            if (err == 6) {
+                mPlaybackIf.notifyError(1, 11, 0ULL);
+                notified = 1;
+            }
+            mMainFSM.setDeviceFileId(s_noFileId);
+            mMainFSM.setDevicePlaylistPos(-1);
+            doSetAutoPause(mMainFSM.getAutoPause() ^ 1);
+            break;
+        }
+        if (err == 0) {
+            mMainFSM.setRequestedPlayState(3);
+            m_410 = 0;
+            m_3f4 = 1;
+        } else {
+            m_410 = 1;
+            mMainFSM.setRequestedPlayState(0);
+            notifyPlayState(7);
+            if (!notified)
+                handleError(err);
+        }
+    } else {
+        trace.info(msgPauseAfterPlay);
+        int err = mmePlaySetSpeed(mHandle, 0);
+        if (err == 0) {
+            mMainFSM.setRequestedPlayState(3);
+            m_410 = 0;
+        } else {
+            notifyPlayState(mMainFSM.getDevicePlayState());
+            handleError(err);
+        }
+    }
+}
+
+void CGMmePlaybackImpl::triggerPlay()
+{
+    CHBTrace trace(&tracePlayControl);
+    int notified = 0;
+    if (mMainFSM.getRequestedPlayState() == 7 && (mMainFSM.getDevicePlayState() != 7 || m_3f8)) {
+        trace.info(msgPlayDelayed);
+        mMainFSM.postEvent(1);
+    } else if (mMainFSM.getDevicePlayState() == 7 || mMainFSM.getRequestedPlayState() == 7
+        || mMainFSM.get160() || m_404) {
+        trace.info(msgPlayFromStop);
+        int err;
+        switch (mMainFSM.get138()) {
+        case 4:
+            trace.info(msgPlayFromSession);
+            err = mmeTrksessionResumeState(mHandle);
+            if (err == 6 || err == 7) {
+                checkError(mmeStop(mHandle));
+                trace.info(msgPlaySessionFallback);
+                err = mmePlay(mHandle, 0);
+                mMainFSM.setDeviceFileId(s_noFileId);
+                mMainFSM.setDevicePlaylistPos(-1);
+            }
+            break;
+        case 5:
+            trace.info(msgPlayFromDevice);
+            err = mmePlayResumeMsid(mHandle, mMainFSM.getResumeMsid());
+            if (err != 0) {
+                mTrackSessionId = 0;
+                mPlaybackIf.updateTrackSession(mTrackSessionId);
+            }
+            m_400 = 1;
+            break;
+        case 6:
+            trace.info(msgPlayFromBookmark);
+            err = mmeResumeBookmark(mHandle, mMainFSM.getBookmarkId());
+            if (err == 6) {
+                checkError(mmeStop(mHandle));
+                trace.info(msgPlayBookmarkFallback);
+                err = mmePlay(mHandle, 0);
+                mMainFSM.setDeviceFileId(s_noFileId);
+                mMainFSM.setDevicePlaylistPos(-1);
+            }
+            break;
+        case 1:
+            trace.info(msgPlayFromFid);
+            err = doSetPlayPos(mSkipFSM.getFileId(), -1, s_noRequestPath, mSkipFSM.getTime(), 0, 1);
+            break;
+        case 2:
+            trace.info(msgPlayFromIndex);
+            err = doSetPlayPos(s_noFileId, mSkipFSM.getIndex(), s_noRequestPath, mSkipFSM.getTime(), 0, 1);
+            break;
+        case 3:
+            trace.info(msgPlayFromPath);
+            err = doSetPlayPos(mSkipFSM.getMsid(), -1, mSkipFSM.getPath(), mSkipFSM.getTime(), 0, 1);
+            break;
+        default:
+            trace.info(msgPlayFromDefault);
+            trace.info(msgPlayDefault);
+            err = mmePlay(mHandle, 0);
+            if (err == 6) {
+                mPlaybackIf.notifyError(1, 11, 0ULL);
+                notified = 1;
+            }
+            mMainFSM.setDeviceFileId(s_noFileId);
+            mMainFSM.setDevicePlaylistPos(-1);
+            break;
+        }
+        if (err == 0) {
+            mMainFSM.setRequestedPlayState(2);
+            mConsecutiveNonplayableFiles = 0;
+            mSkipFSM.setSkipCounter(0);
+            m_410 = 0;
+            m_3f4 = 1;
+        } else {
+            m_410 = 1;
+            mMainFSM.setRequestedPlayState(0);
+            notifyPlayState(7);
+            if (!notified)
+                handleError(err);
+        }
+        m_404 = 0;
+    } else {
+        trace.info(msgPlayAfterPause);
+        mSkipFSM.trigger();
+        int err = mmePlaySetSpeed(mHandle, 1000);
+        if (err == 0) {
+            mMainFSM.setRequestedPlayState(2);
+            m_410 = 0;
+        } else {
+            notifyPlayState(mMainFSM.getDevicePlayState());
+            handleError(err);
+        }
+    }
+}
+
+void CGMmePlaybackImpl::skipOnExecute()
+{
+    CHBTrace trace(&traceSkipOnExecute);
+    if (mSkipFSM.getA0()) {
+        int pause = 0;
+        if ((mMainFSM.getRequestedPlayState() == 0 && mMainFSM.getDevicePlayState() == 3)
+            || mMainFSM.getRequestedPlayState() == 3)
+            pause = 1;
+        int idx = mSkipFSM.getIndex();
+        int time = mSkipFSM.getTime();
+        mSkipFSM.setFid(mSkipFSM.getFileId());
+        unsigned long long fid = mSkipFSM.getFileId();
+        if (!isEmptyString(mSkipFSM.getPath()))
+            fid = mSkipFSM.getMsid();
+        trace.info(msgSkipOnExecute, (int)fid, idx);
+        int err = doSetPlayPos(fid, idx, mSkipFSM.getPath(), time, pause, 0);
+        if (err != 0) {
+            mSkipFSM.postEvent(0);
+            checkError(err);
+        }
+        if (((mMainFSM.getDeviceFileId() == mSkipFSM.getFileId() && mMainFSM.getDeviceFileId() != 0)
+                || (mMainFSM.getDevicePlaylistPos() == idx && mMainFSM.getDevicePlaylistPos() != -1))
+            && !mNeedToInvalidatePos) {
+            mSkipFSM.postEvent(0);
+            if (pause) {
+                CMmeTime position;
+                position.m_time = time < 0 ? mMainFSM.getTime() : time;
+                position.m_duration = mMainFSM.getDuration();
+                CGMmeZoneNotifyEvent ev(position);
+                CGMmeZoneNotifyMsg *msg = CGMmeZoneNotifyMsg::create(ev);
+                msg->m_target = &mDevCtrl->m_queue;
+                msg->post();
+            }
+        }
+    } else {
+        mSkipFSM.postEvent(1);
+    }
+}
+
+void CGMmePlaybackImpl::trackSessionData(const int &track, const int &length)
+{
+    CFileIdList files;
+    if (isConnected() != 0) {
+        if (length > 0 && track > 0) {
+            int count = length;
+            if (count > 1000)
+                count = 1000;
+            int delivered = 0;
+            unsigned long long *fids = new unsigned long long[count];
+            int err = mmeGetTrackSessionFiles(mHandle, (long long *)fids, track - 1, count, &delivered);
+            if (err == 0) {
+                files.reserve(delivered);
+                for (int i = 0; i < delivered; i++)
+                    files.append(fids[i]);
+            } else {
+                handleError(err);
+            }
+            delete[] fids;
+        }
+    } else {
+        mPlaybackIf.notifyError(1, 1, 0ULL);
+    }
+    mPlaybackIf.responseTrackSessionData(files);
+}
+
+void CGMmePlaybackImpl::metadataList(const int &track, const int &length, const int &metadata)
+{
+    CMetadataList list;
+    int result = 0;
+    int request = mPlaybackIf.newRequest();
+    if (isConnected() != 0) {
+        CHBString columns = metaColList(metadata);
+        void *data = 0;
+        for (int i = track; i < track + length; i++) {
+            int err;
+            int pos;
+            int offset = 1;
+            if (mMainFSM.getPlayMode() == 0) {
+                pos = i;
+            } else if (mMainFSM.getPlayMode() == 2 || mMainFSM.getPlayMode() == 3) {
+                pos = mMainFSM.getDevicePlaylistPos();
+                offset = i;
+            } else if (mMainFSM.getViewLen() <= 1) {
+                pos = i;
+                if (i > mMainFSM.getDevicePlaylistLen()) {
+                    err = 5;
+                    goto failed;
+                }
+            } else {
+                pos = mMainFSM.getDevicePlaylistPos();
+                offset = i;
+            }
+            err = mmeTrksessionviewMetadataGet(mHandle, pos, offset, 1, columns, data);
+            if (err != 0) {
+            failed:
+                if (i == track)
+                    result = 3;
+                else
+                    result = 1;
+                checkError(err);
+                break;
+            }
+            CMetadataEntry entry;
+            entry.m_track = i;
+            fillMetaList(&entry.m_values, data, metadata);
+            list.append(entry);
+            freeMetadata(data);
+        }
+    } else {
+        result = 2;
+    }
+    mPlaybackIf.resumeRequest(request);
+    mPlaybackIf.responseMetadataList(list, result);
+}
+
+void CGMmePlaybackImpl::metadata(const unsigned long long &msid, const CHBString &path, const int &metadata)
+{
+    CMetadataList list;
+    int result = 0;
+    int request = mPlaybackIf.newRequest();
+    if (isConnected() != 0) {
+        CHBString columns = metaColList(metadata);
+        void *data = 0;
+        int err = mmeMsMetadataGet(mHandle, msid, path, columns, data);
+        if (err == 0) {
+            CMetadataEntry entry;
+            entry.m_track = 0;
+            fillMetaList(&entry.m_values, data, metadata);
+            list.append(entry);
+            freeMetadata(data);
+        } else {
+            result = 3;
+            checkError(err);
+        }
+    } else {
+        result = 2;
+    }
+    mPlaybackIf.resumeRequest(request);
+    mPlaybackIf.responseMetadataList(list, result);
 }
