@@ -3336,12 +3336,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   (`m_80 = 0x7fff`) schedules differently. The firmware stores the handler and loads the `CSWString()` address before
   it loads `32767`; ours loads `32767` first. Ruled out: a plain `short` or a class with every constructor form, handler
   or device set in the body, and all single flag changes.
-- `086b2a78` (`CASWDLClient::openSystemFile`, 12 lines): with `const CSWString &name = CSWString(...)` and a local
-  `type` everything matches but the `partial` argument: fw saves `r13` without using it and keeps `partial` in a spill
-  slot allocated last (`@(28,r14)`, stored at entry, reloaded for `tst`/`movt`); ours keeps it in `r12` and `this` in
-  `r13`. So fw's allocator gave `partial` no register, or took it back. Ruled out: named locals against temporaries,
-  the flag sweep, an inline `isZero(const int &)`, a reference local, `volatile` (slot allocated first, wrong
-  offsets), a `bool complete` local in either scope, `partial == 0`, `partial ? false : true`, the type inline.
 - `086b1158` (`CSwdlDvd` constructor): after the inlined `new CSwdlDvdClient` fw recomputes the drive control base
   (`this + 128`) but keeps the timer address; ours keeps both, one more saved register and two instructions fewer.
   cse1 shares both through its skip of the `new` block (`cse_skip_blocks`); `-fno-cse-skip-blocks` recomputes the

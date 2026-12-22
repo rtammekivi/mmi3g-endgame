@@ -116,7 +116,7 @@ void CSWDLITClient::requestDownload()
     CHBTrace trace(&s_traceRequestDownload);
     trace.info(s_gotDescription, s_prefix, m_active, m_state);
     if (!m_active || m_state <= 3) {
-        openSystemFile(0, 1);
+        openSystemFile(0, true);
         m_isOpening = 1;
     } else {
         switch (m_state) {

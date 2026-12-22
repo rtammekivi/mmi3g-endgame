@@ -8807,3 +8807,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **Compare operand order of a promoted local**: a `char`/`short` local is a promoted `SUBREG` at expansion, which
   `swap_commutative_operands_p` always puts second, whichever way the source writes `==`. `cmp/eq` with that local
   first needs the value not to be a narrow local: compare the member or `*ref` itself, or keep it in an `int`.
+- **A flag parameter in a late stack slot, one callee-saved register saved but never used**: the parameter is a
+  `bool` and its only use is `flag ? false : true` as a call argument (`mov.l r6,@(28,r14)` at entry, `mov.l
+  @(28,r14),r1; tst r1,r1; movt r1` at the call). Global-alloc gives the flag the last callee-saved register and reload
+  takes it back, which leaves the save. An `int` flag with `!flag` stays in its register; `!flag` on the `bool` is an
+  `xor`. The callers pass a constant, so they do not show the type (`CASWDLClient::openSystemFile`).
