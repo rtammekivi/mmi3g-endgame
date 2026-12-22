@@ -11,3 +11,11 @@ behind the asm-first link (ld 2.16.1, `hashorder split`).
 - `qnx_info.py --usage` (a `#ifdef __USAGE` file), no `--data-paddr`, no `--fill-bss`.
 - C is GCC 3.4.4 `-m4a -O2 -fomit-frame-pointer -fno-regmove`, the build's default. `split <source>` lines in `layout/dev-ipc.cobjects`
   place each function of a file at the address in its `FUN_` name, so a module can be partly in C.
+
+## Parked
+
+- `fpgaAttach` `FUN_08042c60`: `ThreadCtl`, `pci_attach`, `pci_attach_device`, `mmap_device_memory`, one trace per error (4, 1, 2, 3; 6 for a
+  NULL base). `BaseAddressSize[bar]` needs a read through a `volatile struct pci_dev_info *`: combine otherwise folds the
+  address into the `movua.l` and leaves a plain `mov.l @(r0,r1)`. What differs is the place of the first trace's printf
+  block (ours sits behind the attach trace, theirs before it), 141 halfwords. Ruled out: nested if/else, one error
+  variable, integer compares, an inverted map or attach test.

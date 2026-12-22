@@ -1,6 +1,7 @@
+#include <sys/neutrino.h>
 #include <sys/syspage.h>
 
-#define CYCLES() (SYSPAGE_ENTRY(qtime)->cycles_per_sec >> 32)
+#define CYCLES() (SYSPAGE_ENTRY(qtime)->cycles_per_sec >> CLOCKCYCLES_INCR_BIT)
 
 unsigned cyclesToMs(unsigned cycles) __asm__("FUN_0804dc20");
 unsigned cyclesToMs(unsigned cycles)
