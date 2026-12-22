@@ -1414,15 +1414,28 @@ template <> CHBList<unsigned char>::CHBList();
 template <> CHBList<unsigned char>::~CHBList();
 template <> const unsigned char &CHBList<unsigned char>::operator[](int index) const __asm__("FUN_0832be04");
 
+class CClockTime {
+public:
+    CClockTime();
+    void get(CClockTime &time, int zone) const __asm__("FUN_08c7c7c4");
+
+    struct {
+        unsigned char m_hours;
+        unsigned char m_minutes;
+        unsigned char m_seconds;
+    } m_clock;
+    int m_milliseconds;
+};
+
 class CSystemUptime {
 public:
     CSystemUptime(const CSystemUptime &uptime);
     ~CSystemUptime();
+    void get(CClockTime &time) const __asm__("FUN_0876d158");
 
     int m_0;
     int m_minutes;
-    int m_8;
-    int m_12;
+    CClockTime m_time;
 };
 
 class CSPHOnOffProxy {
@@ -1438,15 +1451,18 @@ public:
     const CHBList<unsigned char> &getWlanAddress(int &state) const { state = m_wlanAddressState; return m_wlanAddress; }
     const int &getPersistent(int &state) const { state = m_persistentState; return m_persistent; }
     const CSystemUptime &getUptime(int &state) const { state = m_uptimeState; return m_uptime; }
+    const CSystemUptime &getStartTime(int &state) const { state = m_startTimeState; return m_startTime; }
 
 private:
     char m_pad0[100];
     CSystemUptime m_uptime;
-    char m_pad116[20];
+    CSystemUptime m_startTime;
+    char m_pad132[4];
     CHBList<unsigned char> m_bluetoothAddress;
     CHBList<unsigned char> m_wlanAddress;
     int m_persistent;
-    char m_pad172[8];
+    char m_pad172[4];
+    int m_startTimeState;
     int m_uptimeState;
     char m_pad184[4];
     int m_bluetoothAddressState;
@@ -1984,7 +2000,22 @@ public:
     const CHBList<int> &getImageVersions(int &state) const { state = m_imageVersionsState; return m_imageVersions; }
     const CHBString &getMainUnitVersion(int &state) const { state = m_mainUnitVersionState; return m_mainUnitVersion; }
 
-    char m_pad0[244];
+    const int &getDownloadState(int &state) const { state = m_downloadStateState; return m_downloadState; }
+    const CHBList<int> &getWaitingDevices(int &state) const { state = m_waitingDevicesState; return m_waitingDevices; }
+    const CHBList<int> &getFailedDevices(int &state) const { state = m_failedDevicesState; return m_failedDevices; }
+
+    char m_pad0[104];
+    int m_downloadState;
+    char m_pad108[8];
+    CHBList<int> m_waitingDevices;
+    CHBList<int> m_failedDevices;
+    char m_pad148[24];
+    int m_waitingDevicesState;
+    char m_pad176[4];
+    int m_downloadStateState;
+    char m_pad184[4];
+    int m_failedDevicesState;
+    char m_pad192[52];
     int m_mainUnitVersionState;
     int m_248;
     char m_pad252[12];
