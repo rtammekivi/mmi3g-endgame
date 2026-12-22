@@ -2953,3 +2953,30 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   Ruled out: named temporaries, references, inline helpers around `advance` and `replace`.
 - Skipped: `08955030` and `089545e4` (their first
   instructions belong to the function before).
+
+## MOST telephony devices, 0x89d0000-0x89effff
+
+- `most/` holds the MOST device controllers (`CtemicbluetoothmostdeviceCtrl`, `CtemicphonemostdeviceCtrl`,
+  `CtemicphonebookmostdeviceCtrl`, `CtemicmicrophonemostdeviceCtrl`, `CscpObjectPushMostDeviceCtrl`), their services, the
+  SAC proxy and `CGSpeechIOImpl`. No browser or other third-party code in the range.
+- Skipped: 22 entries that start 4 bytes into a static-initialiser wrapper matched in `hb/staticInit*All.cc` (`089d5b44`,
+  `089d6afc`, `089d6ec8`, `089d8360`, `089d8ecc`, `089da0b8`, `089da484`, `089db29c`, `089dd1c8`, `089dd594`, `089de3d4`,
+  `089df220`, `089ea25c`, `089ea628`, `089ec7e0`, `089ecf38`, `089ed434`, `089ed9e8`, `089edb60`, `089ee3bc`, `089eea74`,
+  `089eedc0`).
+- Parked:
+  - `089dbb80` (`RespGetTelephonebookEntries`): structure known (error arm first, cases 1, 2, 3, 4, 0, 5/6, default;
+    `CMostRange` returned in r0/r1 and kept in r12/r13), about 560 lines of register allocation. The firmware gives each
+    case's property its own register (r11, r8, r10) or slot and reloads the string address and constructor/destructor
+    addresses at every use, ours keeps those in r8/r9. Ruled out: named strings, temporaries, entry
+    reference/pointer, range per case, loop counter per case, download reference.
+  - `089dcc30` (`RespGetProperties`): one register: the firmware loads a new 0 for `setPending`, ours stores the known-zero
+    error in r0. With `pending` assigned in two places the store is right, but the loop's entry compare then uses it
+    instead of the index. Ruled out: 1100 combinations of doubly assigned `pending` and index.
+  - `089de264`, `089de194` (`CGSpeechIOImpl` destructors): ours keeps `this + 20` in r11 from the vtable store to the base
+    destructor, the firmware computes it again. Ruled out: client pointer/reference/cast forms, empty loops, flags.
+  - `089e0544` (`onChangeCode`): prologue only: the firmware spills `msg`, `this`, `api` and sets r5 and r4 late, ours
+    `api`, `msg`, `this`. Ruled out: declaration order (2600 random ones), aliases of the parameters, types.
+  - `089e66b4` (`RespLineState`): the loop index and the shared vtable offset 508 swap r13 and r12. Ruled out: index types,
+    declaration orders, second assignments, error-arm and loop forms.
+  - `089ecb0c`, `089ecb98` (`Ctemicscpsacimpl::requestSend`, `requestClose`): the vtable load belongs in the delay slot of
+    the `mapResult` call, ours puts `mov r9,r4` there. Ruled out: result types and copies, base reference, `this` copies.
