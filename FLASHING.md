@@ -8,9 +8,8 @@ How a card built here gets onto the 3G High (K0257). Installing a release is in 
   `ifs-root` and `efs-system` only.
 - The update only offers a module whose version is higher than the installed one (a 2000 card over 2001 selects
   nothing), so `version.txt` gets a higher `ifs-root`/`efs-system` number for every card.
-- `make release hnav` (with `xdelta3` on the path) writes `out/build/mmi3g-endgame-<ifs-root version>.zip`: xdelta3
-  patches of the changed files against the stock update, `apply.sh`, `apply.bat`, and the hashes of the stock files
-  and the card.
+- `make release hnav` writes `out/build/mmi3g-endgame-<ifs-root version>.zip`: the whole card, to be extracted to
+  the SD card's root.
   `tools/publish.sh` tags `v<version>` on the pushed `main` and publishes the zip as a GitHub release, with the
   version's `CHANGELOG.md` section and a link to `INSTALL.md` as its description.
 - Start from an empty FAT32 SD card. Copy the contents of the card directory to its root and compare every file

@@ -10,8 +10,8 @@ usage="usage: publish.sh [zip] (default out/build/mmi3g-endgame-$ver.zip from ma
 
 [ -f "$zip" ] || { echo "$zip: missing; run make release first. $usage" >&2; exit 1; }
 [ "$(sed -n 's/^efs-system=//p' version.txt)" = "$ver" ] || { echo "version.txt: ifs-root and efs-system differ" >&2; exit 1; }
-python3 -I -c 'import sys, zipfile; sys.stdout.buffer.write(zipfile.ZipFile(sys.argv[1]).read(sys.argv[2]))' \
-    "$zip" "$(basename "$zip" .zip)/version.txt" | cmp -s - version.txt || { echo "$zip: built from another version.txt" >&2; exit 1; }
+python3 -I -c 'import sys, zipfile; sys.stdout.buffer.write(zipfile.ZipFile(sys.argv[1]).read("metainfo2.txt"))' "$zip" |
+    grep -x "Version = \"$ver\"" > /dev/null || { echo "$zip: built from another version.txt" >&2; exit 1; }
 git diff --quiet HEAD -- || { echo "uncommitted changes" >&2; exit 1; }
 git fetch -q origin main
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "HEAD is not origin/main; push first" >&2; exit 1; }
