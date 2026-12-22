@@ -2760,6 +2760,7 @@ split src/MMI3GApplication/view/CSrmViewManager.cc
 split src/MMI3GApplication/most/CMostElementSelect.cc
 split src/MMI3GApplication/most/CMostDeviceFactory.cc
 split src/MMI3GApplication/most/CPDeviceAudiNetworkMasterImpl.cc
+split src/MMI3GApplication/most/CNetworkMasterDevice.cc
 split src/MMI3GApplication/most/CPAudi3GDiagnosticsReport.cc
 split src/MMI3GApplication/most/CRemoteAccessVersion.cc
 split src/MMI3GApplication/most/CPEnhancedTestabilityMhp.cc

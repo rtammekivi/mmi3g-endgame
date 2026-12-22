@@ -9,6 +9,11 @@
 
 class CNetworkMasterDtcCollector;
 
+struct CNetworkMasterEvent {
+    char m_0[26];
+    unsigned short m_functionId;
+};
+
 struct CFBlockKey {
     unsigned short m_instance;
     unsigned short m_key;
@@ -93,7 +98,7 @@ class CPDeviceAudiNetworkMasterImpl : public CPDeviceAudiNetworkMaster,
 public:
     CPDeviceAudiNetworkMasterImpl(CNetworkMasterConfig *config);
     virtual ~CPDeviceAudiNetworkMasterImpl();
-    virtual int updateProperty(void *event) __asm__("FUN_09211cd0");
+    virtual int updateProperty(CNetworkMasterEvent *event) __asm__("FUN_09211cd0");
     virtual void onSystemState(const int &state, const int &dataState) __asm__("FUN_09211430");
     virtual void onMMIState(const int &state, const int &dataState) __asm__("FUN_092112c4");
     virtual void onShutDownState(const int &state, const int &dataState) __asm__("FUN_09211538");
@@ -101,6 +106,10 @@ public:
     virtual void onFBlockKeys(int id, int state) __asm__("FUN_09211a04");
     virtual void onFBlockUpdate(const int &id, const int &state) __asm__("FUN_0921167c");
     virtual void onFBlockRegistry(const int &id, const int &state) __asm__("FUN_092116a0");
+    int updateMMIState(CNetworkMasterEvent *event) __asm__("FUN_09211ca4");
+    int updateSystemState(CNetworkMasterEvent *event) __asm__("FUN_09211c64");
+    int updateShutDownState(CNetworkMasterEvent *event) __asm__("FUN_09211c24");
+    int updateDiagnosis(CNetworkMasterEvent *event) __asm__("FUN_09211be4");
     void broadcastMMIState(int state) __asm__("FUN_09211200");
     void broadcastSystemState(int state) __asm__("FUN_0921136c");
     void broadcastShutDownState(int state) __asm__("FUN_09211488");

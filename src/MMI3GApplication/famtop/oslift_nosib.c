@@ -1,6 +1,5 @@
 /* asmtree-cflags: -gcc=3.4 -Os -fno-strict-aliasing -fdelayed-branch -fno-optimize-sibling-calls */
 #define F(p, o, t) (*(t *)((char *)(p) + (o)))
-extern char d_099e26a8[];
 extern char d_09a0d844[];
 extern char d_09a249ec[];
 extern char d_09a249fc[];
@@ -59,13 +58,7 @@ void FUN_0807dd08_v() __asm__("FUN_0807dd08");
 void FUN_0807e414_v() __asm__("FUN_0807e414");
 void FUN_08099b5c_v() __asm__("FUN_08099b5c");
 void FUN_081231d0_v() __asm__("FUN_081231d0");
-void FUN_08de690c_v() __asm__("FUN_08de690c");
 void FUN_08e7d984_v() __asm__("FUN_08e7d984");
-void FUN_0921078c_v() __asm__("FUN_0921078c");
-void FUN_0921091c_v() __asm__("FUN_0921091c");
-void FUN_09210aac_v() __asm__("FUN_09210aac");
-void FUN_09210c3c_v() __asm__("FUN_09210c3c");
-void FUN_09210f30_v() __asm__("FUN_09210f30");
 void FUN_09299200_v() __asm__("FUN_09299200");
 void FUN_092a0e3c_v() __asm__("FUN_092a0e3c");
 void FUN_092a0ec0_v() __asm__("FUN_092a0ec0");
@@ -105,18 +98,6 @@ void FUN_093c5544_v() __asm__("FUN_093c5544");
 void FUN_093c5a48_v() __asm__("FUN_093c5a48");
 void FUN_093c5ca8_v() __asm__("FUN_093c5ca8");
 void FUN_093c6244_v() __asm__("FUN_093c6244");
-
-void f_09210fbc(void *a0, void *a1, void *a2, void *a3, void *a4, void *a5) __asm__("FUN_09210fbc");
-void f_09210fbc(void *a0, void *a1, void *a2, void *a3, void *a4, void *a5)
-{
-    FUN_08de690c_v(a0, a1, a2, a3, a4, 1);
-    F(a0, 0, int) = (int)d_099e26a8;
-    FUN_0921078c_v((a0 + 1708));
-    FUN_0921091c_v((a0 + 1984));
-    FUN_09210aac_v((a0 + 2260));
-    FUN_09210c3c_v((a0 + 2536));
-    FUN_09210f30_v(a0, a1, a5);
-}
 
 int f_0923ec44(void *a0, void *a1) __asm__("FUN_0923ec44");
 int f_0923ec44(void *a0, void *a1)
