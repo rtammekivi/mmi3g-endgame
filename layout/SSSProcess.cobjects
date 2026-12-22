@@ -275,6 +275,7 @@
 08070c50 src/SSSProcess/verulelist/SSVERulePatternList_RemoveVEPrompt.c
 08070ce8 src/SSSProcess/verulelist/VERulePatternList_SetVERulePatternInList.c
 08070e2c src/SSSProcess/verulelist/SSVERulePatternList_Clear.c
+08071190 src/SSSProcess/spm/BuildAndSendSimpleResp.c
 080722e4 src/SSSProcess/spm/SPM_ConvertListGetStatusCB.c
 08072524 src/SSSProcess/SPM_AbortConvertListWaitCB.c
 08072fb4 src/SSSProcess/spm/SPM_MatchGetStatusCB.c
@@ -282,6 +283,9 @@
 08073964 src/SSSProcess/spm/SPM_ConvertListAvailableCB.c
 08073a6c src/SSSProcess/spm/SPM_ConvertListDeleteCB.c
 080758a8 src/SSSProcess/SPM_SetF28.c
+080758d8 src/SSSProcess/spm/SPMConvert_BiCompressEntryError.c
+080759f4 src/SSSProcess/spm/SPMConvert_CheckNextLineError.c
+08075ac8 src/SSSProcess/spm/SetLanguage2SCL.c
 08075bd0 src/SSSProcess/SPM_LockedOp.c
 08075c2c src/SSSProcess/spm/SPMTrace_DeleteElem.c
 08075cb8 src/SSSProcess/spm/SPMTrace_AddElem.c
