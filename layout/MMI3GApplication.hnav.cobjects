@@ -4462,6 +4462,7 @@ split src/MMI3GApplication/nav/CSpeechTopicDtors.cc
 split src/MMI3GApplication/nav/CdmBlockAllocator.cc
 split src/MMI3GApplication/nav/cdmDatabaseIniSwitches.cc
 split src/MMI3GApplication/nav/heapJobs_dtor.cc
+split src/MMI3GApplication/nav/atlasHeapObjects.cc
 split src/MMI3GApplication/nav/CAtlasRecord.cc
 split src/MMI3GApplication/nav/hydraEventStaticInits.cc
 split src/MMI3GApplication/nav/hydraForwarders.cc
