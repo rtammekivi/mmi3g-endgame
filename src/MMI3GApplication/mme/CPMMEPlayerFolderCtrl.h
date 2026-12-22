@@ -133,9 +133,9 @@ public:
     virtual void vf30();
     virtual void vf31();
     virtual void vf32();
-    virtual void vf33();
+    virtual void requestFolders(const int &offset, const int &count);
     virtual void vf34();
-    virtual void vf35();
+    virtual void foldersComplete(CMediaResultSet *result, int state);
     virtual void vf36();
 };
 
@@ -262,6 +262,7 @@ public:
 class CFolderQueryQueue {
 public:
     ~CFolderQueryQueue();
+    int state() __asm__("FUN_087a4f10");
 
 private:
     int m_0[5];
@@ -342,7 +343,8 @@ public:
     int m_0[14];
     int m_trackCount;
     int m_unknownCount;
-    int m_64[2];
+    int m_folderOffset;
+    unsigned m_folderCount;
 };
 
 class CPMMEPlayerFolderCtrl : public CFolderSubCtrl,
