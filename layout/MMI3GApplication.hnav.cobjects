@@ -137,6 +137,9 @@ split src/MMI3GApplication/browser/CBrowserPresCtrlDebug2.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlDebug3.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlState.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlFileExists.cc
+split src/MMI3GApplication/browser/CBrowserPresCtrlCtor.cc
+split src/MMI3GApplication/browser/CBrowserPresCtrlLoadNextUrl.cc
+split src/MMI3GApplication/browser/CBrowserActivation.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlFwd.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlTrace.cc
 split src/MMI3GApplication/browser/CSGBrowserImplCall.cc
@@ -446,6 +449,7 @@ split src/MMI3GApplication/tuner/CSGTVHI01ProxyRequests.cc
 split src/MMI3GApplication/telephony/CSGTelephonyProxy.cc
 split src/MMI3GApplication/telephony/CSGTelephonyProxyCtor.cc
 split src/MMI3GApplication/telephony/CTelephonyNetworkInfo.cc
+split src/MMI3GApplication/telephony/CGTelAudioSourceList.cc
 split src/MMI3GApplication/telephony/CSGTelephonyPayload.cc
 split src/MMI3GApplication/telephony/CSGTelephonyProxyRequests.cc
 split src/MMI3GApplication/media/CSGMediaDetectorProxy.cc
@@ -3369,9 +3373,11 @@ split src/MMI3GApplication/displaymanagement/CDisplayManagementPresCtrl_declareC
 split src/MMI3GApplication/bt/CTelMEListReset.cc
 split src/MMI3GApplication/bt/CTelMicMuteState.cc
 split src/MMI3GApplication/bt/CTelephonyPresCtrlDebug.cc
+split src/MMI3GApplication/bt/CTelephonyPresCtrlTracer_callLists.cc
 split src/MMI3GApplication/bt/CTelephonyPresCtrl_state.cc
 split src/MMI3GApplication/bt/CTelephonyRequestQueue.cc
 split src/MMI3GApplication/bt/CSSSPresCtrlCtor.cc
+split src/MMI3GApplication/bt/CSSSPresCtrlLanguages.cc
 split src/MMI3GApplication/bt/CTelephonyPresCtrlDebug_simData.cc
 split src/MMI3GApplication/media/CMediaPmfDelegate.cc
 split src/MMI3GApplication/media/CExtMedMultiCtor.cc
