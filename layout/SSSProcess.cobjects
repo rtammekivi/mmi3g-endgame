@@ -912,6 +912,16 @@
 080e6418 src/SSSProcess/dsr/SSDsr_MapLevel.c
 080e6468 src/SSSProcess/SSDsr_GetF12.c
 080e6480 src/SSSProcess/dsr/SSDsr_SetErrorMsg.c
+080e6580 src/SSSProcess/dsrservice/FrameBuffer_SetParams.c
+080e6790 src/SSSProcess/dsrservice/SSDsr_CallWhenIdle.c
+080e6804 src/SSSProcess/dsrservice/SSDsr_FreeList.c
+080e699c src/SSSProcess/dsrservice/SSDsr_StopAudio.c
+080e8898 src/SSSProcess/dsrservice/SSDsr_IsRecogResultActive.c
+080e8a28 src/SSSProcess/dsrservice/SSDsr_SendClosed.c
+080e8ab4 src/SSSProcess/dsrservice/SSDsr_SendConfirmed.c
+080e8b68 src/SSSProcess/dsrservice/SSDsr_SendDetected.c
+080e95bc src/SSSProcess/dsrservice/SSDsr_RecogCallback.c
+080ea668 src/SSSProcess/dsrservice/SSDsr_ResultTimeout.c
 080eee18 src/SSSProcess/recogresult/RecogResult_AddUtteranceScore.c
 080eeec8 src/SSSProcess/recogresult/RecogResult_SendUtteranceScore.c
 080eefec src/SSSProcess/recogresult/RecogResult_AddWordCount.c

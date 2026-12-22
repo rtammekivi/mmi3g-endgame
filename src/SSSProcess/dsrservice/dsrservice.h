@@ -1,0 +1,110 @@
+typedef unsigned short u16;
+
+struct DynString {
+    const char *text;
+};
+
+struct DsrMessage {
+    int type;
+    int f4[2];
+    struct DynString *id;
+    int f16;
+};
+
+struct AudioStream {
+    int f0[8];
+    int (*control)(struct AudioStream *stream, int command, int arg);
+};
+
+struct DsrFrame {
+    u16 type;
+    u16 f2;
+    void *data;
+};
+
+struct FrameParams {
+    short type;
+    short f2;
+    int f4[2];
+    int size;
+    int rate;
+};
+
+struct FrameBuffer {
+    int f0[4];
+    int size;
+    int rate;
+    int f24[3];
+    short f36;
+    short type;
+    int f40[38];
+    void *owner;
+};
+
+struct SSDsr {
+    void *router;
+    int f4;
+    int f8;
+    int handle;
+    int f16[7];
+    int started;
+    int resultState;
+    struct AudioStream *audio;
+    int f56[2];
+    void *sema;
+    int f68;
+    void *lock;
+    void *audioLock;
+    void *eventLock;
+    int f84[5];
+    void *timerLock;
+    void *response;
+    struct DynString *errorMsg;
+    struct DynString *id;
+    int f120[7];
+    void *vqv;
+    int f152;
+    void *timer;
+    int timerStarted;
+    int f164[2];
+    int detected;
+    int confirmed;
+    int closed;
+    int busy;
+    int f188[2];
+    int audioState;
+};
+
+void internStarRec_PAL_free(void *p);
+int StarRec_PAL_MutexWait(void *mutex);
+int StarRec_PAL_MutexSignal(void *mutex);
+int dynstring_init(struct DynString **s);
+int dynstring_deInit(struct DynString **s);
+int dynstring_reset(struct DynString *s);
+int dynstring_append(struct DynString *s, const char *fmt, ...);
+int CDispatcher_SendInfo2Router(void *router, const char *text);
+int CDispatcher_SendError2Router(void *router, const char *text);
+int CDispatcher_SendMsg2Router(void *router, const char *text);
+int CDispatcher_SendGCFStruct2Router(void *router, void *msg);
+int GCFStruct_CreateRespHeader(struct DsrMessage *msg, void **response);
+int GCFStruct_AppendStringFV(void *msg, const char *name, const char *value);
+int GCFStruct_FreeGCFStruct(void *msg);
+int SSDsr_SetErrorMsg(struct SSDsr *dsr, const char *prefix, const char *msg) __asm__("FUN_080e6480");
+int SSDsr_WriteFrame(void *vqv, int type, void *data) __asm__("FUN_080f2750");
+int SSDsr_HandleTimeout(struct SSDsr *dsr) __asm__("FUN_080e963c");
+int SSDsr_SendEvent2Router(struct SSDsr *dsr, const char *name) __asm__("FUN_080e8954");
+int SSDsr_SendClosed(struct SSDsr *dsr) __asm__("FUN_080e8a28");
+int SSDsr_SendDetected(struct SSDsr *dsr) __asm__("FUN_080e8b68");
+int SSDsr_SendConfirmed(struct SSDsr *dsr) __asm__("FUN_080e8ab4");
+int SSDsr_SetId(struct SSDsr *dsr, struct DsrMessage *msg) __asm__("FUN_080e650c");
+int FrameBuffer_SetParams(struct FrameBuffer *buffer, void *owner, struct FrameParams *params)
+    __asm__("FUN_080e6580");
+void SSDsr_FreeList(void ***list) __asm__("FUN_080e6804");
+int SSDsr_StopAudio(struct SSDsr *dsr) __asm__("FUN_080e699c");
+int SSDsr_CallWhenIdle(struct SSDsr *dsr, int (*call)(struct SSDsr *dsr), struct SSDsr *arg) __asm__("FUN_080e6790");
+void SSDsr_RecogCallback(int handle, int type, struct DsrFrame *frame, struct SSDsr *dsr) __asm__("FUN_080e95bc");
+int SSDsr_ResultTimeout(void *timer, struct SSDsr *dsr) __asm__("FUN_080ea668");
+int SSDsr_IsRecogResultActive(struct SSDsr *dsr, int *active) __asm__("FUN_080e8898");
+int DSR_GetErrorMsg(struct SSDsr *dsr, struct DsrMessage *msg) __asm__("FUN_080ec914");
+
+#define DSR_ERROR 3

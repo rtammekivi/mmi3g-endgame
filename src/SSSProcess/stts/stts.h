@@ -62,14 +62,18 @@ struct SttsItem {
 };
 
 struct SttsJob {
-    int f0;
+    void *owner;
     void *queue;
-    int f8[3];
+    void *output;
+    void *callback;
+    void *arg;
     int kind;
     int f24[3];
     void *mutex;
-    int f40[8];
-    int state;
+    int f40[6];
+    void *sema;
+    int f68;
+    unsigned int state;
 };
 
 struct SttsEvent {
@@ -218,6 +222,8 @@ int SVOX_PutSynthModifInt(void *engine, void *channel, int id, int value);
 int SVOX_SynthFinish(void *engine, void *channel);
 int SVOX_SynthString(void *engine, void *channel, const char *text, int size);
 int SVOX_CloseChannel(void *engine, void **channel);
+int MsgQueue_TrySendMsg(void *queue, void *msg, int size);
+int StarRec_PAL_SemaSignal(void *sema);
 int MsgQueue_SendMsg(void *queue, void *msg, int size);
 int STTS_Trace(const char *fmt, ...) __asm__("FUN_080dced0");
 void STTS_Clamp(int *value, int min, int max) __asm__("FUN_080dd134");
@@ -313,5 +319,8 @@ int SttsConfig_GetLicenseDir(struct SttsConfig *config, struct DynString *dir) _
 int SttsConfig_Translate(struct SttsConfig *config, const char *key, char *out) __asm__("FUN_080dfe1c");
 int Svox_Abort(struct Svox *svox, int *aborted) __asm__("FUN_080e2d18");
 int ExportChannel_SendMsg2Router(struct Chan *chan, const char *text) __asm__("FUN_080e3b30");
+int SttsJob_Start(struct SttsJob *job, void *output, void *callback, void *arg) __asm__("FUN_080dc018");
+int SttsJob_Send(struct SttsJob *job, void *msg) __asm__("FUN_080dc0ac");
+int SttsJob_SetOutput(struct SttsJob *job, void *output) __asm__("FUN_080dc180");
 
 #define STTS_TYPE_SVOX 2
