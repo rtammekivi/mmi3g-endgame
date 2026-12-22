@@ -4549,3 +4549,6 @@ split src/MMI3GApplication/timemanager/CSGTimeImpl.cc
 split src/MMI3GApplication/timemanager/CSGTimeStub_notify.cc
 split src/MMI3GApplication/timemanager/hbSystemTime.cc
 split src/MMI3GApplication/timemanager/hbSystemTime.c
+split src/MMI3GApplication/timemanager/CGeneralTimeSettings.cc
+split src/MMI3GApplication/systemconfig/CTracePersistence.cc
+split src/MMI3GApplication/systemconfig/CWatchdogObserver.cc

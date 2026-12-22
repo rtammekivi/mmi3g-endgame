@@ -5,6 +5,7 @@
 
 #include "CHBString.h"
 #include "CHBStub.h"
+#include "CGeneralTimeSettings.h"
 
 typedef unsigned STime;
 
@@ -144,19 +145,6 @@ protected:
     int m_state[12];
 };
 
-class CGeneralTimeSettingsListener {
-public:
-    CGeneralTimeSettingsListener();
-    virtual ~CGeneralTimeSettingsListener();
-    virtual void onDataSetGeneralTimeSettings_3_0Changed();
-    virtual void onConnected();
-    virtual void onDisconnected();
-    virtual void onVersion();
-    virtual void onDataInvalid();
-    virtual void onError();
-    virtual void onRestored();
-};
-
 class CHBObject {
 public:
     CHBObject();
@@ -186,24 +174,6 @@ public:
 
 private:
     int m_0[4];
-};
-
-struct SGeneralTimeSettings {
-    void setUserOffset(short minutes) __asm__("FUN_08555d8a");
-
-    int m_0[10];
-    int m_daylightsaving;
-    short m_userOffset;
-};
-
-class CGeneralTimeSettings {
-public:
-    CGeneralTimeSettings(const CHBString &name, CGeneralTimeSettingsListener *listener);
-    ~CGeneralTimeSettings();
-    SGeneralTimeSettings &data() __asm__("FUN_08552ec4");
-
-private:
-    int m_0[19];
 };
 
 class CGeneralTimeSettingsClient {

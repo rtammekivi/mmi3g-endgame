@@ -3098,6 +3098,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `timemanager/hbSystemTime.c`. The first keeps its 0 and its result in own registers from the start, the second places
     the success path last. Ruled out: single and split returns, an inline body with a wrapper, `-fno-regmove`,
     `-fno-cse-skip-blocks` and the other `-O3` passes one by one.
+  - `085564c8` (`CTracePersistence::load`, 2 lines): the original saves and restores `r11` without using it; all other code
+    is equal. Ruled out: loop forms, a running total, flags, constant and pointer locals.
   - `08534540` (`CHddMgrJob::getStrategy`): all code is equal but the three replies (two early returns, the end) have their own
     stack slot in the original (frame 372) and share one in ours (340). Ruled out: named locals, temporaries, reference and
     by-value senders, a copy constructor.

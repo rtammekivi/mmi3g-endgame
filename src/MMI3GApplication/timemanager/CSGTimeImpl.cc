@@ -85,8 +85,8 @@ CSGTimeImpl::~CSGTimeImpl()
 void CSGTimeImpl::onDataSetGeneralTimeSettings_3_0Changed()
 {
     CHBTrace trace(&traceSettingsChanged);
-    short userOffset = m_settings.data().m_userOffset;
-    int daylightsaving = m_settings.data().m_daylightsaving;
+    short userOffset = m_settings.data().userOffset();
+    int daylightsaving = m_settings.data().daylightsaving();
     if (m_timeSet) {
         trace.info(s_timeValid);
         requestSetDaylightsaving(daylightsaving);
