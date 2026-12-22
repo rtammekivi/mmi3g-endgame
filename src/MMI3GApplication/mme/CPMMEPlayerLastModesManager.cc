@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN9SLastModeC1ERKS_=0x087b3290 _ZN9SLastModeD1Ev=0x087b2b70 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN9SLastModeC1Ev=0x087b2ba4 _ZN9SLastModeC1ERKS_=0x087b3290 _ZN9SLastModeD1Ev=0x087b2b70 */
 #include "CMediaQuery.h"
 
 class CPMMEPlayerLastModesManager;
@@ -16,7 +16,11 @@ private:
 };
 
 struct SLastMode {
+    SLastMode();
     SLastMode(const SLastMode &mode);
+    SLastMode &operator=(const SLastMode &mode) __asm__("FUN_087b330c");
+    void set(const unsigned long long &device, const unsigned long long &medium, const CHBString &serial)
+        __asm__("FUN_087b3af0");
     ~SLastMode();
     const unsigned long long &getDeviceID() const { return deviceID; }
     const unsigned long long &getMediumID() const { return mediumID; }
@@ -63,6 +67,8 @@ public:
     void setTracksession(unsigned mediumID, const unsigned long long &deviceID, const CHBString &serialNumber,
                          const long long &tracksessionID) __asm__("FUN_087b2ca0");
     void dump() const __asm__("FUN_087b2e2c");
+    SLastMode getLastMode(const unsigned long long &deviceID, const unsigned long long &mediumID,
+                          const CHBString &serialNumber, const int &disabled) __asm__("FUN_087b3bbc");
     void loadLastModes() __asm__("FUN_087b4f84");
     void queryTracksessions() __asm__("FUN_087b4ecc");
 
@@ -78,6 +84,10 @@ private:
 
 extern const LastModesQueryHandler onTracksessions __asm__("d_0960cda8");
 extern const CHBTraceInfo traceSetTracksession __asm__("d_09cf9c48");
+extern const CHBTraceInfo traceGetLastMode __asm__("d_09cf9cd8");
+extern const char sFoundNoSerial[] __asm__("s_0960c9cc");
+extern const char sFoundBySerial[] __asm__("s_0960ca2c");
+extern const char sNoLastMode[] __asm__("s_0960ca8c");
 extern const CHBTraceInfo traceDump __asm__("d_09cf9cc0");
 extern const CHBTraceInfo traceLoadLastModes __asm__("d_09cf9ca8");
 extern const CHBTraceInfo traceQueryTracksessions __asm__("d_09cf9c6c");
@@ -119,6 +129,44 @@ void CPMMEPlayerLastModesManager::setTracksession(unsigned mediumID, const unsig
             }
         }
     }
+}
+
+SLastMode CPMMEPlayerLastModesManager::getLastMode(const unsigned long long &deviceID,
+                                                   const unsigned long long &mediumID,
+                                                   const CHBString &serialNumber, const int &disabled)
+{
+    CHBTrace trace(&traceGetLastMode);
+    SLastMode result;
+    result.set(deviceID, mediumID, serialNumber);
+    bool found = false;
+    if (disabled == 0) {
+        if (serialNumber.isEmpty()) {
+            for (int i = 0; i < m_modes.size(); i++) {
+                if (m_modes.at(i).deviceID == deviceID && m_modes.at(i).mediumID == mediumID) {
+                    trace.info(sFoundNoSerial, mediumID, deviceID, m_modes.at(i).tracksessionID);
+                    result = m_modes.at(i);
+                    found = true;
+                    break;
+                }
+            }
+        } else {
+            for (int i = 0; i < m_modes.size(); i++) {
+                if (m_modes.at(i).serialNumber == serialNumber && deviceID == m_modes.at(i).deviceID) {
+                    trace.info(sFoundBySerial, serialNumber.c_str(), m_modes.at(i).mediumID, deviceID,
+                               m_modes.at(i).tracksessionID);
+                    result = m_modes.at(i);
+                    result.deviceID = deviceID;
+                    result.mediumID = mediumID;
+                    found = true;
+                    break;
+                }
+            }
+        }
+    }
+    if (!found) {
+        trace.info(sNoLastMode, mediumID, deviceID, serialNumber.c_str());
+    }
+    return result;
 }
 
 void CPMMEPlayerLastModesManager::dump() const

@@ -388,7 +388,79 @@ private:
     char m_4[1696];
 };
 
-class CPMMEMediaRecorderDelete : public CRecorderFolderCtrl {
+class CRecorderListCtrl : public CRecorderFolderCtrl {
+public:
+    virtual void listCtrlSlot9();
+    virtual void listCtrlSlot10();
+    virtual void listCtrlSlot11();
+    virtual void listCtrlSlot12();
+    virtual void listCtrlSlot13();
+    virtual void listCtrlSlot14();
+    virtual void listCtrlSlot15();
+    virtual void listCtrlSlot16();
+    virtual void listCtrlSlot17();
+    virtual void listCtrlSlot18();
+    virtual void listCtrlSlot19();
+    virtual void listCtrlSlot20();
+    virtual void listCtrlSlot21();
+    virtual void listCtrlSlot22();
+    virtual void listCtrlSlot23();
+    virtual void listCtrlSlot24();
+    virtual void listCtrlSlot25();
+    virtual void listCtrlSlot26();
+};
+
+class CRecorderListResponses {
+public:
+    virtual void responseSlot0();
+    virtual void responseSlot1();
+    virtual void responseSlot2();
+
+    int m_4[3];
+};
+
+class CRecorderListDMSListener {
+public:
+    virtual void dmsSlot0();
+    virtual void dmsSlot1();
+    virtual void dmsSlot2();
+    virtual void dmsSlot3();
+    virtual void dmsSlot4();
+    virtual void dmsSlot5();
+    virtual void dmsSlot6();
+    virtual void dmsSlot7();
+    virtual void dmsSlot8();
+    virtual void dmsSlot9();
+    virtual void dmsSlot10();
+    virtual void dmsSlot11();
+    virtual void dmsSlot12();
+    virtual void dmsSlot13();
+};
+
+class CRecorderListObserver {
+public:
+    virtual void observerSlot0();
+};
+
+class CPMMERecorderFolderList : public CRecorderListCtrl,
+                                public CRecorderListResponses,
+                                public CRecorderListDMSListener,
+                                public CRecorderListObserver {
+public:
+    CPMMERecorderFolderList(CPMMEMediaBase *media, int browseMode);
+    ~CPMMERecorderFolderList() {}
+
+    int m_1c[91];
+};
+
+class CRecorderDeleteSelection {
+public:
+    CRecorderDeleteSelection();
+
+    int m_0[5];
+};
+
+class CPMMEMediaRecorderDelete : public CPMMERecorderFolderList {
 public:
     CPMMEMediaRecorderDelete(CPMMEMediaBase *media, int browseMode);
     ~CPMMEMediaRecorderDelete();
@@ -396,7 +468,20 @@ public:
     void updateAfterFolderSelection(const unsigned long long *entryID, const int *path, int isRange, int add) __asm__("FUN_087a3d00");
 
 private:
-    char m_4[516];
+    int m_selectedCount;
+    int m_totalCount;
+    long long m_selectedFiles;
+    long long m_selectedFolders;
+    long long m_selectedTracks;
+    long long m_totalFiles;
+    long long m_totalTracks;
+    int m_1b8;
+    int m_1bc;
+    CRecorderDeleteSelection m_selection;
+    int m_1d4;
+    int m_1d8;
+    int m_1dc;
+    CPlaylistEntryList m_path;
 };
 
 class CPMMESyncClient : public CRecorderFolderCtrl {
@@ -567,6 +652,7 @@ public:
     void continueDeleting() __asm__("FUN_0877527c");
     void onMediaStoreEvent(const SMediaStoreEvent &event) __asm__("FUN_08775c34");
     void clearImportQueue(int isShuttingDown) __asm__("FUN_08775e24");
+    void setPowerState(int isOn) __asm__("FUN_08775dac");
     void requestAddSelection(const int &add, const int &range, const int &mode, const unsigned long long &entryID,
                              const int &contentType) __asm__("FUN_087745fc");
     void onEntryInfo(const SRecorderEntryInfo &info) __asm__("FUN_087786b4");

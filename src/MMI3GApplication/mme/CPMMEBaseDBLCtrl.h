@@ -131,6 +131,9 @@ struct SDetailInfo {
     int m_88;
 };
 
+class CPlaybackModeList;
+struct SMediastoreModel;
+
 class CPMMEDBLListener {
 public:
     virtual ~CPMMEDBLListener();
@@ -159,16 +162,38 @@ public:
                                        const long long &entryId, int a);
     virtual void setDeviceIsReadyForPlayback(const long long &entryId, const long long &rootMode, const CHBString &filename,
                                              const CFolderPath &folderPath, const long long &position);
+    virtual void onSyncForced(const uint64 &mediaId, int forced);
+    virtual void listenerSlot25();
+    virtual void listenerSlot26();
+    virtual void listenerSlot27();
+    virtual void listenerSlot28();
+    virtual void listenerSlot29();
+    virtual void listenerSlot30();
+    virtual void listenerSlot31();
+    virtual const CPlaybackModeList &playbackModes();
 };
 
 class CPMMEPlayer {
 public:
     void playFile(int mediaId, int position, const CHBString &filename) __asm__("FUN_0918d7c0");
+    void setActiveMedia(uint64 deviceId, int enabled, uint64 mediaId, int a, const int &b) __asm__("FUN_0918d768");
 };
 
 class CMediaDMSListener {
 public:
     virtual ~CMediaDMSListener();
+    virtual void dmsListenerSlot2();
+    virtual void dmsListenerSlot3();
+    virtual void dmsListenerSlot4();
+    virtual void dmsListenerSlot5();
+    virtual void dmsListenerSlot6();
+    virtual void dmsListenerSlot7();
+    virtual void dmsListenerSlot8();
+    virtual void dmsListenerSlot9();
+    virtual void dmsListenerSlot10();
+    virtual void dmsListenerSlot11();
+    virtual void dmsListenerSlot12();
+    virtual void dmsListenerSlot13();
 };
 
 class CPMMEDBLCtrlInterface {
@@ -204,6 +229,7 @@ public:
 class CPMMEDBLCtrlTimer {
 public:
     virtual ~CPMMEDBLCtrlTimer();
+    virtual void onTimer();
 
 private:
     int m_4[3];
@@ -212,6 +238,7 @@ private:
 class CPMMEDBLCtrlObserver {
 public:
     virtual ~CPMMEDBLCtrlObserver();
+    virtual void onUpdate();
 
 private:
     int m_4[3];
@@ -234,6 +261,8 @@ public:
     virtual void valuesChanged(CMediaResultSet *result) __asm__("FUN_087d4790");
 
     int requestDBLCtrl(const CFolderPath &folderPath) __asm__("FUN_087d4db8");
+    void requestViewList(const uint64 &entryId, const int &contentType, const int &index, const int &count)
+        __asm__("FUN_087a4420");
     void vcSelectFirstFid(CMediaResultSet *result) __asm__("FUN_087d457c");
     void getFolderPathFromEntryId(uint64 entryId, CMediaResultSet *&query, int rootView) __asm__("FUN_087d43f0");
     void vcSelectFullPathLib() __asm__("FUN_087d24d8");
@@ -245,9 +274,9 @@ public:
     void updateCurrentDB() __asm__("FUN_087d3f64");
     void releaseQuery(CMediaResultSet *&query) __asm__("FUN_0879cea0");
 
-private:
+protected:
     CMediaDMSFacade *m_dms;
-    int m_44;
+    SMediastoreModel *m_mediastore;
     CPMMEPlayer *m_player;
     CPMMEDBLListener *m_listener;
     CDmsClientViews m_views;

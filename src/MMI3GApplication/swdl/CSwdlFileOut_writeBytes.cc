@@ -1,0 +1,33 @@
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/swdl -fno-optimize-sibling-calls */
+/* asmtree-syms: _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN12CASWDLStringC1Ev=0x08609ac0 _ZN12CASWDLStringC1EPKc=0x08609af8 _ZN12CASWDLStringC1ERKS_=0x08609b84 _ZN12CASWDLStringD1Ev=0x08609ae0 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZdlPv=0x0807e414 _ZdaPv=0x0807e79c _Znwj=0x0807e738 _Znaj=0x0807e760 __udivsi3_i4=0x0804a33c  */
+#include "CASWDLString.h"
+#pragma interface
+
+class CSwdlFileOut {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual int writeByte(unsigned char byte);
+    int writeBytes(const char *data, int size) __asm__("FUN_086e4a60");
+    int m_4[10];
+    CASWDLString m_name;
+};
+
+inline int isZero(int value)
+{
+    return value == 0;
+}
+
+int CSwdlFileOut::writeBytes(const char *data, int size)
+{
+    int written = 0;
+    if (data && !m_name.isEmpty()) {
+        for (int i = 0; i < size; i++) {
+            written = writeByte(data[i]);
+            if (!written)
+                break;
+        }
+    }
+    return written || isZero(size);
+}

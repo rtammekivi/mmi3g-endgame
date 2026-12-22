@@ -21,11 +21,29 @@ private:
     int m_count;
 };
 
-class CRecorderPresCtrl {
+class CRecorderPresCtrlBase {
+private:
+    char m_0[0xd0];
+};
+
+class CRecorderCopyState {
+public:
+    int isCopying() const { return m_copying; }
+
+private:
+    int m_copying;
+    char m_4[0xe0 - 0xd4];
+};
+
+class CRecorderPresCtrl : public CRecorderPresCtrlBase, public CRecorderCopyState {
 public:
     void updateFolderEmpty(const int &empty) __asm__("FUN_0877510c");
     long long mediumID() const __asm__("FUN_08775bf8");
     void requestCapacity(const long long &size, const long long &tracks) __asm__("FUN_08774e4c");
+    const CPlaylistEntryList &folderPath() const { return m_folderPath; }
+
+private:
+    CPlaylistEntryList m_folderPath;
 };
 
 class CPMMEMediaRecorderDMS {
@@ -53,13 +71,15 @@ public:
                      const unsigned long long &entryID, const int &entryType, int isRecursive,
                      const unsigned &mediaType, int isSelected) __asm__("FUN_087a8ee8");
     void onRequiredSpace() __asm__("FUN_087a5de8");
+    void updateSelectionState(const CPlaylistEntryList &levels) __asm__("FUN_087a6870");
 
 private:
-    void updateSelection(const unsigned long long &entryID, const int &entryType, int isRecursive,
+    void executeCopyQueueEntry(const unsigned long long &entryID, const int &entryType, int isRecursive,
                          const unsigned &mediaType, int isSelected, const int &kind, int isContent)
         __asm__("FUN_087a869c");
     void getSelectionFlags(int &flags, const int &kind, const int &selected) __asm__("FUN_087a6520");
     int selectionKind(const int &kind) __asm__("FUN_087a5970");
+    int fileTypeOf(const int &kind) __asm__("FUN_087a59aa");
     static int toFlag(int value)
     {
         if (value)
