@@ -5,18 +5,7 @@
 
 #include "CHBTrace.h"
 #include "CHBString.h"
-
-class CMmeConfig {
-public:
-    const CHBString &qdbSection(int index) __asm__("FUN_083e7648");
-
-    char m_0[32];
-    CHBString m_deviceName;
-    char m_36[8];
-    CHBString m_qdbConfigFile;
-    char m_48[16];
-    CHBString m_icuDataFile;
-};
+#include "CHBJob.h"
 
 class CGQdbApi {
 public:
@@ -57,21 +46,6 @@ enum EDatabase {
     DATABASE_MME = 0,
     DATABASE_LIBRARY = 1,
     DATABASE_ALL = 4
-};
-
-class CHBJob {
-public:
-    CHBJob();
-    virtual ~CHBJob();
-    virtual void onCancel() __asm__("FUN_08c780e2");
-    virtual int execute() = 0;
-    virtual void vf4();
-    void *operator new(unsigned size) throw() __asm__("FUN_0807e738");
-
-protected:
-    char m_4[16];
-    int m_cancelled;
-    char m_24[12];
 };
 
 class CQdbJob : public CHBJob {
