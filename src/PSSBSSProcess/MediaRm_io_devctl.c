@@ -82,6 +82,7 @@ int MediaRm_MediaPlayerSendCommand_Call(struct MediaRm *m, int command) __asm__(
 int MediaRm_BssAvrcpGetMediaInfo_Call(struct MediaRm *m) __asm__("FUN_08230664");
 int MediaRm_BssAvrcpSetPlayerSetting_Call(struct MediaRm *m, int attr, int value) __asm__("FUN_08230d6c");
 
+int a2dp_streamRate(void);
 int a2dp_dbg_cmd(int dcmd, int pid, int tid, int start, int status, char *line);
 void a2dp_absvol_car(void *mgr, unsigned int dcmd);
 void a2dp_dbg_conn(const char *tag, int a, int b, int c);
@@ -547,9 +548,9 @@ int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct Media
                 else if (m->usePcm == 0) {
                     if (MediaRm_RingGetInfo(m->ring, &playing, &rate) != 0)
                         status = 14;
-                    else if (playing == 0 && m->state == 1 && m->f23c == 1) {
-                        playing = 1;
-                        rate = 44100;
+                    else if (playing == 0 && m->state == 1) {
+                        rate = m->f23c == 1 ? 44100 : a2dp_streamRate();
+                        playing = rate != 0;
                     }
                 } else if (MediaRm_PcmGetInfo(m->pcm, &playing, &started, &rate) != 0)
                     status = 14;

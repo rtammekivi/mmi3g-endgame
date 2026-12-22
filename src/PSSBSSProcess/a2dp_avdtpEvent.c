@@ -524,6 +524,39 @@ static inline void a2dp_evMediaDone(struct a2dp_conn *c, struct a2dp_avdtpEv *ev
     a2dp_q2Put(c, a2dp_q3Get(c, 1));
 }
 
+int a2dp_codecParams(struct a2dp_avdtpCfg *info, int *channels, int *rate) __asm__("FUN_08204fd8");
+
+static int stream_rate;
+
+int a2dp_streamRate(void)
+{
+    return stream_rate;
+}
+
+static void a2dp_agreeFormat(struct a2dp_conn *c, struct a2dp_avdtpEv *ev)
+{
+    int channels;
+    int rate;
+
+    switch (ev->type) {
+    case 1:
+        if (a2dp_codecParams(ev->u.p, &channels, &rate) != 0)
+            stream_rate = rate;
+        break;
+    case 2:
+    case 10:
+        if (ev->status == 0 && a2dp_codecParams(btp_info(c), &channels, &rate) != 0)
+            stream_rate = rate;
+        break;
+    case 6:
+    case 7:
+    case 8:
+    case 16:
+        stream_rate = 0;
+        break;
+    }
+}
+
 void a2dp_avdtpEvent(struct a2dp_conn *c, struct a2dp_avdtpEv *ev) __asm__("FUN_08208ce0");
 
 void a2dp_avdtpEvent(struct a2dp_conn *conn, struct a2dp_avdtpEv *ev)
@@ -535,6 +568,7 @@ void a2dp_avdtpEvent(struct a2dp_conn *conn, struct a2dp_avdtpEv *ev)
     c = conn;
     if (ev->type < 17)
         a2dp_dbg_ev(ev->type, ev->status);
+    a2dp_agreeFormat(c, ev);
     switch (ev->type) {
     case 1:
         a2dp_evConfigured(c, ev);

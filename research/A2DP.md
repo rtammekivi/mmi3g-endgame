@@ -152,7 +152,12 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
   condvar (`wms_rate_wait`, 15 s safety limit; `iom_dbg.txt` `prepare rate=<r> after <ms>ms (<w> wakes)`) instead of
   polling with `sleep(1)`: `PSSBSSProcess` emits a MediaRm stream status change (event 4) when
   `a2dp_ringOutOpen`/`a2dp_streamOutOpen` open the ring, and `wms_poller` wakes the condvar on connection, media and
-  stream events (bits 1, 2, 4) and on exit. `aad`'s `/dev/aad/player` (`src/aad/player.c`) implements the same `0x5fc`/`0x5fd`
+  stream events (bits 1, 2, 4) and on exit. The stack answers the format as soon as the link is up, from the
+  codec configuration agreed over AVDTP (`a2dp_streamRate`; the Basic's internal decoder always answers 44100),
+  so a phone that is connected but not streaming does not hold up MME: the reader's read just waits for data. Until
+  then the format came with the first audio, and on the car (card 2002, DSP image 128940110) MME, restoring
+  Bluetooth at the start while the phone already played over Android Auto, sat 15.3 s in `iom_play` (`prepare
+  rate=0 after 15259ms`) and the switch to Android Auto waited behind it. `aad`'s `/dev/aad/player` (`src/aad/player.c`) implements the same `0x5fc`/`0x5fd`
   per-OCB stop/start and keeps `d.ended` across unrelated `open()` calls.
 - The HMI gets the stock media list updates for it and has no link state of its own. Without the mediastore
   `ExternalSource` keeps one empty slot: the Bluetooth row in Media > Source is the grey no-device row and cannot be
