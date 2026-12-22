@@ -121,9 +121,8 @@ between `libsocket.so.2` and `libc.so.2` (`@SOCKET`, `@LIBC`); the slog object b
 ## devb-sdc-hbfpga
 
 Harman's SD card block driver on io-blk/CAM (`usr/bin/devb-sdc-hbfpga`), GCC 3.4.4 `-m4a`, 174 functions behind the
-asm-first link (ld 2.16.1, `hashorder split`, `linkasm.py --pic`). Its PCI DMA code (`pciDma_alloc_opts`,
-`_pcidma_conf`) is PIC with `.data.rel.ro` tables, likely deva-ctrl-hbfab's `pcidma*.c`; the PIC code from
-`0x08056280` (the `getenv` user) is linked between `libcam.so.2` and `libc.so.2` (`@CAM`, `@LIBC`).
+asm-first link (ld 2.16.1, `hashorder split`, `linkasm.py --pic`). The card, CAM and driver thread code and `main` are left, with
+the parked functions in `research/devb-sdc-hbfpga.md`.
 
 ## srv_drivehandler
 

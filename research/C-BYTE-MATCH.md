@@ -6910,3 +6910,16 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `-fno-unit-at-a-time`, with everything between the first and last string in one object (dev-nvram).
 - **Literals behind a `""` of the same function are in `.rodata`**, the ones before it in `.rodata.str1.4`:
   `tools/mergestr.py --empty` (dev-nvram `main`).
+- **Whole epilogues and log calls repeated at every return** (GCC 3.4): `-fno-crossjumping`. Test it on a binary where
+  many functions are off by merged tails before touching the source (devb-sdc-hbfpga).
+- **Two registers swapped around a global read in a macro** (GCC 3.4): declare the global `extern const`. Its load is
+  then an equivalence, which lengthens the copy's live range and changes its priority (devb-sdc-hbfpga's log macro).
+- **A store kept before a load of a `const` global, with a branch delay slot filled otherwise** (GCC 3.4): the stored
+  field is `volatile` (devb-sdc-hbfpga `dx->cur`).
+- **One out-of-line block in the wrong place, all else identical** (GCC 3.4): `==` on pointers is predicted false, on
+  integers it is not. Keep addresses `uint32_t` from the struct field to the comparison; a cast there is too late
+  (devb-sdc-hbfpga `dx_from_CCB`).
+- **`r0` against `r1` for an indirect call's address** (GCC 3.4): the function pointer returns `void`; with `int` the
+  result register is preferred (devb-sdc-hbfpga `dx_cache_flush`).
+- **A constant -1 of a test left in a callee-saved register** (GCC 3.4): the result variable starts as `int r = -1`
+  (devb-sdc-hbfpga `dx_from_CCB`).
