@@ -16,6 +16,9 @@ struct CASWDLModuleInfo {
     CSwdlString m_name;
     int m_c;
     unsigned char m_instance;
+    int m_14[10];
+    int m_isUnchanged;
+    int m_type;
 };
 
 class CASWDLModuleInfoList {
@@ -40,6 +43,7 @@ public:
     void setSelected(int selected) __asm__("FUN_0865b250");
     CASWDLModuleInfoList &modules() { return m_modules; }
     unsigned instance() const { return m_instance; }
+    int state() const { return m_state; }
     int taskId() const { return m_taskId; }
     int language() const { return m_language; }
     void setRelease(int release)
@@ -58,7 +62,8 @@ private:
     int m_release;
     int m_2c[8];
     CASWDLModuleInfoList m_modules;
-    int m_84[11];
+    int m_84[10];
+    int m_state;
     int m_releaseValid;
 };
 
@@ -76,8 +81,13 @@ struct CASWDLModuleEntry {
     CHBString m_device;
     CHBString m_module;
     unsigned char m_instance;
-    char m_10[308];
+    int m_10[2];
+    CHBString m_target;
+    CHBString m_current;
+    int m_20[73];
     int m_version;
+    int m_148[25];
+    int m_state;
 };
 
 class CASWDLModuleTable {
@@ -91,12 +101,17 @@ struct CASWDLMetaInfoData {
     CASWDLModuleTable *m_modules;
 };
 
+class CSwdlDomainList;
+
 class CASWDLMetaInfo {
 public:
-    void start() __asm__("FUN_08649384");
+    int start() __asm__("FUN_08649384");
     void setPrepared(int prepared) __asm__("FUN_0864a6a8");
     void setChecked(const CHBString &domain, const CSwdlStringList &packets, const CSwdlIntList &results, int valid)
         __asm__("FUN_086465b4");
+    int isPrepareNecessary(const CHBString &packet) __asm__("FUN_08644160");
+    void setUnavailable(const CHBString &domain, int reason) __asm__("FUN_08644b18");
+    const CSwdlDomainList &domains(int) __asm__("FUN_0864a828");
     int isPacketUsed(const CHBString &packet) __asm__("FUN_086440d4");
     CASWDLModuleTable *modules() { return m_data.m_modules; }
 
@@ -223,6 +238,9 @@ public:
     void writeLog() __asm__("FUN_08688e38");
     void closeLog() __asm__("FUN_08686fc4");
     void removeOldLogs() __asm__("FUN_08687904");
+    unsigned insertedMediumId() __asm__("FUN_0867b8d0");
+    int insertedMediumNumber() __asm__("FUN_0867b9a8");
+    CSwdlString mediumPath() __asm__("FUN_086750d8");
     CASWDLDirectory *directory() __asm__("FUN_08677e98");
     bool startReadMetaInfo() __asm__("FUN_08679fa4");
     CASWDLIniFile *metaInfoFile() __asm__("FUN_08677a48");

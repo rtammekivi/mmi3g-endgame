@@ -5,23 +5,37 @@
 
 #include "CASWDLMetaInfoReader.h"
 #include "CASWDLVersion.h"
+#include "CASWDownloadCtrlDataContainer.h"
 #include "CSWDLDevCtrlBase.h"
 #include "CSwdlTimer.h"
 
+extern const char noText[] __asm__("s_095a5a54");
+
 struct CSwdlDomain {
-    int m_0;
+    CSwdlDomain(const CHBString &id = noText, const CHBString &name = noText, const CHBString &packet = noText,
+                const CHBString &component = noText, const CHBString &path = noText, const CHBString &version = noText,
+                const CHBString &target = noText, int service = -1, int instance = -1);
+    CSwdlDomain(const CSwdlDomain &domain);
+    ~CSwdlDomain();
+
+    CHBString m_id;
     CHBString m_name;
     CHBString m_packet;
     CHBString m_component;
-    int m_10;
+    CHBString m_path;
     CHBString m_version;
-    int m_versionNumber;
+    CHBString m_target;
     int m_service;
     int m_instance;
 };
 
+void copyDomains(CSwdlDomain *to, const CSwdlDomain *from, int count) __asm__("FUN_086155b8");
+
 class CSwdlDomainList {
 public:
+    CSwdlDomainList(const CSwdlDomainList &list);
+    ~CSwdlDomainList();
+    CSwdlDomainList &operator=(const CSwdlDomainList &list) __asm__("FUN_08615768");
     int count() const { return m_count; }
     CSwdlDomain &operator[](int i) __asm__("FUN_0860ebac");
 
@@ -78,6 +92,12 @@ private:
 };
 
 class CSwdlDiagnosisExport;
+
+class CSwdlErrorMemory {
+public:
+    void subscribe(const CSwdlIntList &errors, const CHBString &name) __asm__("FUN_0902a8ac");
+    void unsubscribe(const CHBString &name) __asm__("FUN_0902a4d0");
+};
 
 class CSPSwdlFlag {
 public:
@@ -151,17 +171,21 @@ public:
                              const CSwdlIntList &patches) __asm__("FUN_086bee24");
     const CHBString &checkedDomain() const { return m_checkedDomain; }
     const CHBString &finalizedDomain() const { return m_finalizedDomain; }
+    void requestCheck(const CSwdlDomainVersions &versions) __asm__("FUN_086bf0f8");
+    const CHBString &preparedDomain() const { return m_preparedDomain; }
+    int prepareState() const { return m_prepareState; }
     int checkState() const { return m_checkState; }
     int finalizeState() const { return m_finalizeState; }
 
 private:
     int m_0[27];
     CHBString m_checkedDomain;
-    int m_70[9];
+    int m_70[8];
+    CHBString m_preparedDomain;
     CHBString m_finalizedDomain;
     int m_98[8];
     int m_checkState;
-    int m_bc;
+    int m_prepareState;
     int m_finalizeState;
     int m_c4[7];
 };
@@ -187,6 +211,9 @@ public:
     void requestReset() __asm__("FUN_08613a74");
     void requestChecked(const CHBString &domain, const CSwdlStringList &packets, const CSwdlIntList &results)
         __asm__("FUN_0861c008");
+    void requestPrepared(const CHBString &domain, const int &result) __asm__("FUN_08617260");
+    void setErrorNotification(int enabled) __asm__("FUN_08611884");
+    int useHighestSubdirectory() __asm__("FUN_086136a0");
     void requestFinalized(const CHBString &domain, const int &result) __asm__("FUN_08614f20");
     void onPopupTimer() __asm__("FUN_08615998");
     void onMetaInfoLines() __asm__("FUN_08615c38");
@@ -202,11 +229,15 @@ private:
     {
         m_domainMap.insert(domain, version);
     }
+    int isPrepareNecessary(CASWDLMetaInfo *metaInfo, int i)
+    {
+        return metaInfo->isPrepareNecessary(m_domains[i].m_packet);
+    }
     void setMediumPath(const CSwdlString &path) { m_reader.setPath(path); }
     CSwdlStringList changedFiles() __asm__("FUN_08610838");
     void collectComponents(CSwdlDomainVersions &versions) __asm__("FUN_08610e7c");
     void collectUsedComponents(CSwdlDomainVersions &versions) __asm__("FUN_08610d98");
-    CHBString versionText(const int &version) __asm__("FUN_0860b9e4");
+    CHBString versionText(const CHBString &version) __asm__("FUN_0860b9e4");
     CHBString deviceText(const CSwdlUnsignedList &devices) __asm__("FUN_0860d848");
     void reportWrongMedium() __asm__("FUN_08612ed4");
     void showPopup(int popup, int argument, const CHBString &text) __asm__("FUN_08613020");
@@ -229,7 +260,7 @@ private:
     int selectUserSwdl() __asm__("FUN_08615dd8");
     int isUpdateNecessary() __asm__("FUN_08610bc0");
     int checkRetry() __asm__("FUN_0861365c");
-    int updatePhase(int) __asm__("FUN_08613164");
+    int updatePhase(int checkLanguage) __asm__("FUN_08613164");
     void readStartMedium() __asm__("FUN_0860cfd8");
     void markDevicesDone() __asm__("FUN_086110ac");
     int savePersistentInfo(const CSwdlString &file, int userSwdl) __asm__("FUN_0861637c");
@@ -237,6 +268,11 @@ private:
     void backupUpdateFile(const CSwdlString &suffix) __asm__("FUN_0860c298");
     CSwdlString updateFile() __asm__("FUN_0860a170");
     CSwdlString userUpdateFile() __asm__("FUN_0860a1c0");
+    CSwdlString languageFile() __asm__("FUN_0860a198");
+    int isSecondPhase() __asm__("FUN_0860dbf8");
+    int isThirdPhase() __asm__("FUN_0860dae0");
+    int isConfigFinalizeNecessary() __asm__("FUN_08610f14");
+    int isRepairAllowed() __asm__("FUN_0860d210");
     int isDvdSpecialMode() __asm__("FUN_0860b998");
     int findMedium(CHBString &name) __asm__("FUN_0860fbac");
     int startConfigCheck() __asm__("FUN_086141d4");
@@ -287,7 +323,8 @@ private:
     int m_domainIndex;
     CSwdlStringList m_domainNames;
     CSwdlDomainList m_domains;
-    int m_720[5];
+    int m_720[4];
+    CSwdlErrorMemory *m_errorMemory;
     int m_734;
     int m_skipReset;
     int m_73c;
@@ -299,11 +336,11 @@ private:
     int m_resumePending;
     int m_75c;
     int m_760;
-    int m_userSwdlMedium;
+    unsigned m_userSwdlMedium;
     int m_768[9];
     int m_boloRequested;
     int m_790;
-    int m_isConfigChecked;
+    unsigned m_checkTime;
 };
 
 #endif

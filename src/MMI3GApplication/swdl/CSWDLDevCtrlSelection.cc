@@ -318,7 +318,7 @@ void CSWDLDevCtrlSelection::collectUsedComponents(CSwdlDomainVersions &versions)
         if (m_domains[i].m_name == versions.m_domain && metaInfo->isPacketUsed(m_domains[i].m_packet)
             && m_domains[i].m_component.length()) {
             versions.m_components.append(m_domains[i].m_component);
-            versions.m_versions.append(versionText(m_domains[i].m_versionNumber));
+            versions.m_versions.append(versionText(m_domains[i].m_target));
         }
     }
 }

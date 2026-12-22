@@ -110,7 +110,7 @@ void CSWDLDevCtrlSelection::requestChecked(const CHBString &domain, const CSwdlS
     trace.info(sRequestCheckedEnd);
     if (!ignored) {
         m_checkTimer.stop();
-        m_isConfigChecked = 0;
+        m_checkTime = 0;
         m_domainPackets.insert(domain, packets);
         m_domainResults.insert(domain, results);
         CASWDownloadCtrlDataContainer *container = CASWDownloadCtrlDataContainer::instance();

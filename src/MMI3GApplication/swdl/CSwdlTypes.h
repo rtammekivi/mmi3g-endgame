@@ -114,12 +114,9 @@ private:
     int m_8;
 };
 
-class CSwdlDeviceName {
+class CSwdlDeviceName : public CSwdlString {
 public:
     CHBString toString() const __asm__("FUN_086237c8");
-
-private:
-    CHBString m_name;
 };
 
 static inline CSwdlString toSwdlString(const CHBString &s)
