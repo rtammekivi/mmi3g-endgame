@@ -7165,3 +7165,5 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **`mov.l @(r0,r14),r0` reloading a dividend after the division helper**: the division is unsigned (`__udivsi3_i4`
   clobbers `r4`, `__sdivsi3_i4` does not).
 - **`a && b && c` where ours computes two of the tests without a branch (`negc; movt; tst`)**: bracket a pair, `a && (b && c)`.
+- **A member store or its address `add` one slot off between other stores**: a one-field wrapper class with inline methods was
+  used; a plain member assigned in the initialiser list or directly gives the original order.

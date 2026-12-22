@@ -12,6 +12,7 @@ public:
 
 class CASWDLFileCopy {
 public:
+    virtual ~CASWDLFileCopy();
     void stop(int failed) __asm__("FUN_0864c50c");
     int checkpointCrc(const CSwdlString &source, const CSwdlString &target, int blocksWritten, long long bytesCopied,
                       long long position, int m30, int m84, long long m48, int m118, int metaCrc)
@@ -20,7 +21,7 @@ public:
     void copyBlocks() __asm__("FUN_0864eb10");
     void startPostCheck() __asm__("FUN_0864ebb8");
 
-    char m_0[16];
+    char m_4[12];
     int m_restart;
     int m_14;
     int m_18;

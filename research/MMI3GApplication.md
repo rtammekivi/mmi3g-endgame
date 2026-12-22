@@ -2986,7 +2986,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 ### Software download, 0x8630000-0x864ffff
 
 - `swdl/` holds the software download classes: the debug stubs (`CSPHSwdl*StubDebug`), the endurance test (`CASWDLTestMD`),
-  the pre/post script runner (`CASWDLScriptManager`), the file copy thread (`CASWDLFileCopyThread`) and the shared string, vector, timer and data target headers.
+  the pre/post script runner (`CASWDLScriptManager`), the file copy thread and manager
+  (`CASWDLFileCopyThread`, `CASWDLFileCopyManager`) and the shared string, vector, timer and data target headers.
 - Parked:
   - `08639918` (`CASWDLScriptManager::startNext`): `while (m_index < list->count()) { if (startScript(...)) return m_index <
     list->count(); m_index++; } return 0;` with the list chosen by `list = &pre; if (!m_pre) list = &post;`. The firmware
@@ -3001,7 +3002,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     temporaries, ours at 20). Ruled out: named creators, inner blocks, `do { } while (0)`, named strings.
   - `0863e870` (`fillTodoFilesForResume`): `r10`/`r11` swapped between `parent` and `&m_source`. Ruled out: a reference or
     pointer to `m_source`, declaration orders, inline accessors, `do { } while (0)` traces.
-  - `08641dd0` (`CASWDLFileCopyManager`, stops three threads: `m_stopping = 1; hbSleep(1000);`, `hbCancelThread(id); id =
-    0x7fff;` for each, `m_stopping = 0;` and a tail call to `0861cad0`): the firmware stores the last id after `m_stopping`,
-    just before the epilogue. Written in that order, `r9`/`r10` (constant and callee) swap. Ruled out: member and inline
-    `cancel`, a loop, references, a shared constant.
+  - `08644e1c` (`CASWDLFileCopyManager::remountNext`): skips the infos whose target directory is in `m_remounted`, else starts
+    one remount and returns 1. The firmware recomputes the stack slot addresses and `this + 0x27c` in the remount branch and
+    keeps `this` in `r11`; ours keeps the slot address in `r12` and spills `this`. Ruled out: loop and branch shapes, the
+    remount as an inline member, no gcse, no loop optimizer.

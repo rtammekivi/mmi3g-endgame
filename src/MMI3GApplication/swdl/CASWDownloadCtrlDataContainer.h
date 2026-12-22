@@ -55,6 +55,17 @@ public:
 
 class CASWDLFileCopyInfoContainer;
 
+class CASWDLDependencyContainer {
+public:
+    void addInstalled(const CHBString &module, const CHBString &version) __asm__("FUN_0868b2f4");
+    void addAvailable(const CHBString &module, const CHBString &version) __asm__("FUN_0868b3e0");
+    void addInstalledRequirement(const CHBString &module, const CHBString &component, const CHBString &version)
+        __asm__("FUN_0868be30");
+    void addAvailableRequirement(const CHBString &module, const CHBString &component, const CHBString &version)
+        __asm__("FUN_0868bf50");
+    void clear() __asm__("FUN_0868bac4");
+};
+
 class CASWDownloadCtrlDataContainer {
 public:
     static CASWDownloadCtrlDataContainer *instance() __asm__("FUN_08681224");
@@ -63,6 +74,9 @@ public:
     CSwdlMmiControl *mmiControl() const __asm__("FUN_08677100");
     const CSwdlMetaInfo *metaInfo() const __asm__("FUN_08677a48");
     CASWDLFileCopyInfoContainer *fileCopyInfos() const __asm__("FUN_08676dbc");
+    CASWDLDependencyContainer *dependencies() const __asm__("FUN_08676e40");
+    void updateDependencies() __asm__("FUN_0867f168");
+    int bootDevice() const __asm__("FUN_0867b77c");
     int metaInfoCrc() const __asm__("FUN_08676a8c");
     void setError(const CSwdlString &device, int error, const CSwdlString &detail, int extra) __asm__("FUN_08688f70");
     CSwdlString finalizePath() const __asm__("FUN_0867516c");

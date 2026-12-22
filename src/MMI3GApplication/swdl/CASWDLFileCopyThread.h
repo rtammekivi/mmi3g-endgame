@@ -29,9 +29,9 @@ public:
     CASWDLFileCopyThread(CASWDLFileCopy *copy, const CASWDLFileCopyInfoVector &infos, int *stopped, int *failed);
     virtual ~CASWDLFileCopyThread();
     virtual int execute() __asm__("FUN_08640464");
+    static CSwdlString parentDirectory(const CSwdlString &path) __asm__("FUN_0863ba08");
 
 private:
-    static CSwdlString parentDirectory(const CSwdlString &path) __asm__("FUN_0863ba08");
     CSwdlString withoutTrailingSlash(const CSwdlString &path) __asm__("FUN_0863ba78");
     int isInDirectory(const CSwdlString &directory) __asm__("FUN_0863bb24");
     int isLaterDirectory(const CSwdlString &directory) __asm__("FUN_0863bbb8");

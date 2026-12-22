@@ -33,8 +33,8 @@ struct CASWDLFileCopyInfo {
     unsigned m_version;
     CHBString m_18;
     CHBString m_1c;
-    CHBList<CHBString> m_20;
-    CHBList<CHBString> m_30;
+    CHBList<CHBString> m_dependsDevices;
+    CHBList<CHBString> m_dependsVersions;
     CHBList<CHBString> m_40;
     CHBList<CHBString> m_50;
     CHBList<CHBString> m_60;
@@ -100,6 +100,7 @@ public:
 
 class CASWDLFileCopyInfoVector {
 public:
+    CASWDLFileCopyInfoVector();
     virtual ~CASWDLFileCopyInfoVector();
     int count() const __asm__("FUN_0860ebe4");
     CASWDLFileCopyInfo &operator[](int i) __asm__("FUN_0863d768");
