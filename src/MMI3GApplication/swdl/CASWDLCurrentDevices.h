@@ -11,6 +11,8 @@ public:
     CSwdlIdVector(const CSwdlIdVector &other);
     ~CSwdlIdVector();
     void append(const unsigned &id) __asm__("FUN_08661bc0");
+    int count() const __asm__("FUN_0866c948");
+    const unsigned &operator[](int i) const __asm__("FUN_0866c9f0");
 
 private:
     void *m_vtable;
@@ -382,6 +384,36 @@ public:
     void removeOpenRequest(unsigned id) __asm__("FUN_08662798");
     void notifyChanged() __asm__("FUN_0865bb54");
     int count() const __asm__("FUN_0865c664");
+    int fileType(unsigned id) const __asm__("FUN_08660620");
+    int isKeepAliveRunning(unsigned id) const __asm__("FUN_086616e0");
+    int isKeepAliveRequested(unsigned id) const __asm__("FUN_08661694");
+    void clearKeepAlive(unsigned id) __asm__("FUN_08662600");
+    int transferState(unsigned id) const __asm__("FUN_0866110c");
+    void setTransferState(unsigned id, int state) __asm__("FUN_086659cc");
+    int isReadRetried(unsigned id) const __asm__("FUN_0866023c");
+    void setReadRetried(unsigned id, int isRetried) __asm__("FUN_086653b4");
+    int openMode(unsigned id) const __asm__("FUN_08660f94");
+    void setRequestedFile(unsigned id, const CSwdlString &device, const CSwdlString &file, int type) __asm__("FUN_08663fd4");
+    void setFilePath(unsigned id, const CSwdlString &path) __asm__("FUN_08663944");
+    void setOpenMode(unsigned id, int mode) __asm__("FUN_086656c0");
+    unsigned instanceOf(unsigned id) const __asm__("FUN_0866148c");
+    void clearTransfers() __asm__("FUN_08665ba8");
+    void clearKeepAlives() __asm__("FUN_08663b20");
+    void clearModes() __asm__("FUN_08664ffc");
+    void clearErrors() __asm__("FUN_08663544");
+    void stop() __asm__("FUN_08665bec");
+    void clearTransfer(unsigned id) __asm__("FUN_086629b0");
+    void checkReconnected() __asm__("FUN_08668c14");
+    CSwdlString missingDevices(int isAll) const __asm__("FUN_0865cbd8");
+    unsigned idOfHandle(int handle) const __asm__("FUN_0865f5a0");
+    void setFileSize(unsigned id, int size) __asm__("FUN_08663f84");
+    int blockSize(unsigned id) const __asm__("FUN_0865f5fc");
+    int maxBlockSize() const __asm__("FUN_0865bc3c");
+    CSwdlString filePath(unsigned id) const __asm__("FUN_0865fb78");
+    void setHandle(int handle, unsigned id) __asm__("FUN_08663e78");
+    CSwdlString name(unsigned id) const __asm__("FUN_086614e4");
+    void removeAvailable(unsigned id) __asm__("FUN_08662a9c");
+    void setFile(unsigned id, const CSwdlString &name, const CSwdlString &path) __asm__("FUN_086641ec");
     unsigned idAt(int i) const __asm__("FUN_0865ce18");
     CSwdlString variantOf(unsigned id) const __asm__("FUN_0865fc6c");
     CSwdlString versionOf(unsigned id) const __asm__("FUN_0865fbe4");

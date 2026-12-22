@@ -302,6 +302,20 @@ public:
     int stateOf(const CSwdlDevice &device, int state) const __asm__("FUN_0868abb8");
 };
 
+class CASWDLDownloadState {
+public:
+    void notify(int event, const CSwdlString &device) __asm__("FUN_0868a0b8");
+    int isStarted() const __asm__("FUN_08689f58");
+    int isCancelled() const __asm__("FUN_0868a0fc");
+    int isFinished() const __asm__("FUN_0868a084");
+    int isSelected() const __asm__("FUN_08689f24");
+    void setFinished(int isFinished) __asm__("FUN_0868a04c");
+    void setStarted(int isStarted) __asm__("FUN_08689fec");
+
+private:
+    int m_0[8];
+};
+
 class CASWDownloadCtrlDataContainer {
 public:
     virtual void slot0();
@@ -369,10 +383,43 @@ public:
     CSwdlString conditionFile(const CSwdlString &name) const __asm__("FUN_0868685c");
     int updateMode() const __asm__("FUN_08676878");
     int addExpectedDevice(const CSwdlString &name) __asm__("FUN_0868076c");
+    CASWDLDownloadState &downloadState() { return m_downloadState; }
+    void logEvent(const CSwdlString &device, int event, const CSwdlString &detail, int extra) __asm__("FUN_08688ea0");
+    void setDevicesLogged(int isLogged) __asm__("FUN_08676374");
+    int areDevicesLogged() const __asm__("FUN_086763d4");
+    unsigned newMmiId(int isLast) __asm__("FUN_0867f928");
+    void setDeviceReady(const CSwdlString &device) __asm__("FUN_086804a8");
+    void setDeviceNotReady(const CSwdlString &device) __asm__("FUN_08680c08");
+    void resetDevicesWithRestingError() __asm__("FUN_0867fe0c");
+    void restartKeepAlive(unsigned id) __asm__("FUN_086777a8");
+    void closeFile(unsigned id) __asm__("FUN_086796fc");
+    int openFile(unsigned id, const CSwdlString &path, int isRetry) __asm__("FUN_086792fc");
+    int openSystemFile(unsigned id, const CSwdlString &name, const CSwdlString &path, int type, int isUpload)
+        __asm__("FUN_0867dbf0");
+    int isDelayRequired(const CSwdlString &device) const __asm__("FUN_08677ac0");
+    int checkMissing(int isFinished, const CSwdlString &missing) __asm__("FUN_0867fb5c");
+    void reportMissing() __asm__("FUN_08677660");
+    int fileSize(unsigned id, int handle, int &size) const __asm__("FUN_08679014");
+    int readBlock(unsigned id, int handle, char *buffer, int size, int position, int blockSize) __asm__("FUN_08678810");
+    void closeFiles() __asm__("FUN_086798e8");
+    void clearErrors() __asm__("FUN_08681790");
+    void setErrorsLogged(int isLogged) __asm__("FUN_086764a8");
+    class CASWDLSummaryContainer *summary() const __asm__("FUN_08677e98");
+    void setPhase(int phase, int isNotified) __asm__("FUN_0867784c");
+    int isMmiRebootRequired() const __asm__("FUN_08677c24");
+    void prepareMmiReboot() __asm__("FUN_08674518");
+    void resetDevices() __asm__("FUN_0867f7d0");
+    void notifyFinished() __asm__("FUN_086779a4");
+    void clearResults() __asm__("FUN_0867d184");
+    void stop() __asm__("FUN_0867f4dc");
+    void saveState() __asm__("FUN_086773d0");
+    int isMonitorDisabled() const __asm__("FUN_08674b20");
+    void setBlockProcessing(unsigned id, unsigned instance) __asm__("FUN_08678788");
     const CSwdlStringVector &lameClients() const { return m_lameClients; }
 
 private:
-    char m_4[0xc4];
+    char m_4[0xa4];
+    CASWDLDownloadState m_downloadState;
     CSwdlDeviceAccess m_deviceAccess;
     char m_cc[0x2ac];
     CSwdlStringVector m_lameClients;

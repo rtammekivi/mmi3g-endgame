@@ -4176,3 +4176,7 @@ split src/MMI3GApplication/swdl/CASWDLCurrentDevices_set.cc
 split src/MMI3GApplication/swdl/CASWDLCurrentDevices_setHardware.cc
 split src/MMI3GApplication/swdl/CASWDLCurrentDevices_unlocks.cc
 split src/MMI3GApplication/swdl/CASWDLCurrentDevices_userInfo.cc
+split src/MMI3GApplication/swdl/CACtrlSoftwareDownload.cc
+split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_devices.cc
+split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_files.cc
+split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_retry.cc

@@ -8,14 +8,6 @@
 #include "CSwdlLock.h"
 #include "CHBTrace.h"
 
-class CASWDLDownloadState {
-public:
-    void notify(int event, const CSwdlString &device) __asm__("FUN_0868a0b8");
-    int isStarted() const __asm__("FUN_08689f58");
-    int isCancelled() const __asm__("FUN_0868a0fc");
-    int isFinished() const __asm__("FUN_0868a084");
-};
-
 class CASWDLSummaryContainer {
 public:
     void checkDevices(CASWDLDownloadState *state, const CSwdlDeviceVector &devices) __asm__("FUN_08656258");
