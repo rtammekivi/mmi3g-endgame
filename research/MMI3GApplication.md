@@ -3554,6 +3554,14 @@ Parked:
 - `086d2864` (`saveIgnoredImages`): a `const` member in both file classes gives all stack slots. Left: in the loop the
   original works out `&checksum` after the argument, ours keeps it in `r8` across it, which rotates `r8`, `r9` and `r10`.
   Ruled out: inline wrappers, references and pointers to the checksum, loop forms, pure string getters.
+  Retry: the original's `&checksum` has no register at all (reload rebuilds it at the call, `mov.w; mov r14,r4; add r1,r4`),
+  the first `operator[]` result has `r8` and the `~CHBString` address is loaded before the conversion. Ours gives the
+  address `r8` (4 references over 60 insns, all in the loop block) and the `operator[]` result `r12`. A named
+  `CASWDLString text(...)` or a `const` reference to it in a block gives the original's registers (23 lines) but
+  destroys the two `CHBString` temporaries before `add`; the original destroys them after `~CASWDLString`. Named locals
+  for the entry, the newline and the line move the slots (105 to 246). An inline `addText`, a by-value parameter,
+  `self().add` and `operator<<` change nothing. The draft depends on `-fno-cse-skip-blocks` (216 lines without it: ours
+  then shares the slot addresses the original rebuilds), so the real source has cse cuts the draft lacks.
 - `086ede64`: a generated bison parser (`yyparse` with its tables and actions), not tried.
 
 ## Round mmi-hmi902 (0x9020000-0x904ffff: infotainment recorder client, resource manager, sync sources; `irc/`, `most/`)
