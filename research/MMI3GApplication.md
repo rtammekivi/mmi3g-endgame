@@ -2397,8 +2397,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked:
   - `082d43b8` family (8): range-checked table lookup; the original keeps `k` in `r3` across both arms and loads
     `mov #0,r0` outside the `bra` slot (8 variants: `short`/`int` `k`, nested `if`s, a ternary, a local table).
-  - `0839556c` family (4): the original assigns the first argument `r9` among the callee-saved registers (store
-    orders, references and a local base tried).
   - `0832c45c` family (3): the original keeps `p` in `r8` and `p + 8` in `r9` with a branchy return (6 variants).
   - `08106068` family (5): CHBTrace builder with a field at `m + 56 + 120`; a laundered `d = m + 56` and an `r8`
     pin give everything but the order of the two copies of `r0` (`mov r0,r8` comes first in the original; 9
@@ -2789,7 +2787,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     (`093c750c`, `093c7390`, `093c746c`, `093c75f8`): the original loads the right operand first; 3 to 7 lines
     apart after about 12 forms.
   - `09240cc0` family (4): three forwarding calls; the original gives `a`, `b`, `self` `r8`, `r9`, `r10`, ours
-    `self`, `a`, `b` (local copies, a member function, a reference), like `0923b1c8` and famlo's `0839556c`.
+    `self`, `a`, `b` (local copies, a member function, a reference), like `0923b1c8`.
   - `09242448`, `092426b0` (widget constructors over `09244718`, members through `self + 4`): `09242448` differs
     only in where the byte store's `add #12,r8` lands, `092426b0` in `self`/`parent` taking `r9`/`r8`.
   - Skipped: mid-function entries (`0925641a` family of 12, `09256232` family of 6, `092e0e02`, `09375fc8`,

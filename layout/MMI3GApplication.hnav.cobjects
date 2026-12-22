@@ -1030,6 +1030,13 @@ split src/MMI3GApplication/usb/CSPUSBSDCStubObjSet.cc
 split src/MMI3GApplication/usb/CSPUSBSDCStaticInit.cc
 split src/MMI3GApplication/leaf/usbav.cc
 split src/MMI3GApplication/audio/CSGAudioManagementProxyDispatch.cc
+split src/MMI3GApplication/audio/CSGSoundProxy.cc
+split src/MMI3GApplication/audio/CSGSoundStub.cc
+split src/MMI3GApplication/audio/CSGSoundProxyMessage.cc
+split src/MMI3GApplication/audio/CSGSoundProxy_ctor.cc
+split src/MMI3GApplication/audio/CSGSoundPayload.cc
+split src/MMI3GApplication/audio/CSGAudioManagementProxyMessage.cc
+split src/MMI3GApplication/audio/CSGAudioManagementPayload.cc
 split src/MMI3GApplication/audio/CSPAudioManagementProxyDispatch.cc
 split src/MMI3GApplication/audio/CSPHAudioManagementProxyDispatch.cc
 split src/MMI3GApplication/tuner/CSGAMFMTunerEngineeringProxyDispatch.cc
