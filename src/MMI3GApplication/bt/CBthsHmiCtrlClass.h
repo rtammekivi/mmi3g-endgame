@@ -14,26 +14,28 @@ struct SApiCallForward;
 class SEntryIndexList;
 class SPhoneBookEntry;
 
+struct SNetworkIdentifiers;
+
 class CBthsApi {
 public:
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
     virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
     virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
-    virtual void v14();
+    virtual int respGetStates(int result, int userData);
     virtual int respPhoneEnable(int result, int userData);
     virtual int respSwitchOn(int result, int userData);
     virtual int respSwitchOff(int result, int userData);
     virtual void v18();
     virtual int respReadIMEI(const char *imei, int result, int userData);
-    virtual void v20(); virtual void v21(); virtual void v22();
+    virtual int eventIMEI(const char *imei); virtual void v21(); virtual void v22();
     virtual int respReadSIMID(const char *simId, int result, int userData);
-    virtual void v24();
+    virtual int eventSIMID(const char *simId);
     virtual int respSelectNetworkOperator(int result, int userData);
     virtual int respDialNumber(int callId, int result, int userData); virtual void v27();
     virtual int respHangupCall(int result, int userData);
     virtual void v29();
     virtual int respGetPinCount(int count, int result, int userData);
-    virtual void v31();
+    virtual int respSetSimState(int result, int userData);
     virtual int respAcceptCall(int result, int userData);
     virtual int respSignalQuality(int quality, int ber, int result, int userData);
     virtual int respRegisterState(int state, int result, int userData);
@@ -96,6 +98,14 @@ public:
     virtual void v132(); virtual void v133(); virtual void v134(); virtual void v135();
     virtual void v136(); virtual void v137();
     virtual int eventSwitchAudio(int on, int reason);
+    virtual void v139(); virtual void v140(); virtual void v141(); virtual void v142(); virtual void v143();
+    virtual void v144(); virtual void v145(); virtual void v146(); virtual void v147(); virtual void v148();
+    virtual void v149(); virtual void v150(); virtual void v151(); virtual void v152(); virtual void v153();
+    virtual void v154(); virtual void v155(); virtual void v156(); virtual void v157(); virtual void v158();
+    virtual void v159(); virtual void v160(); virtual void v161(); virtual void v162(); virtual void v163();
+    virtual void v164(); virtual void v165(); virtual void v166(); virtual void v167(); virtual void v168();
+    virtual void v169();
+    virtual int eventInterfaceVersion(const CHBString &version);
 };
 
 class CBthsTimer {
@@ -129,6 +139,13 @@ public:
     int removeEntries(SEntryIndexList indices) __asm__("FUN_0883d3e8");
     int writeEntry(SPhoneBookEntry entry) __asm__("FUN_0883d4a8");
     int insertEntry(SPhoneBookEntry entry) __asm__("FUN_0883c0c0");
+    void updatePhoneBookState() __asm__("FUN_08836990");
+    void updateDialedState() __asm__("FUN_08836a70");
+    void updateReceivedState() __asm__("FUN_08836afc");
+    void updateMissedState() __asm__("FUN_08836b88");
+    void updateServiceState() __asm__("FUN_08836c14");
+    void updateOwnNumberState() __asm__("FUN_08836ca0");
+    void updateCombinedState() __asm__("FUN_08836d2c");
     int lastDialedNumber(CHBString &number) __asm__("FUN_0883b800");
 
     int m_0;
@@ -146,6 +163,7 @@ public:
 
 class CBthsSms {
 public:
+    void updateState() __asm__("FUN_08835050");
     int readFolder(int a, int b) __asm__("FUN_08832500");
     int readNextFolder(int a, int b) __asm__("FUN_088327d8");
     int read(int a, int b, int c) __asm__("FUN_08832a34");
@@ -329,16 +347,52 @@ struct SApiCall {
     int m_20;
 };
 
+struct SActivation {
+    SActivation();
+    SActivation(const SActivation &other);
+    ~SActivation();
+    SActivation &operator=(const SActivation &other) __asm__("FUN_087366bc");
+    int m_state;
+    CHBString m_text4;
+    CHBString m_text8;
+    CHBString m_textC;
+};
+
+struct SNetworkIdentifiers {
+    SNetworkIdentifiers(const SNetworkIdentifiers &other);
+    ~SNetworkIdentifiers();
+    int m_0;
+    CHBString m_simId;
+    int m_8[8];
+};
+
+struct SLockState {
+    SLockState(const SLockState &other);
+    ~SLockState();
+    int m_state;
+    int m_count;
+};
+
 struct CTelData {
-    const int &activation() const { return m_activation; }
-    const int &pinCount() const { return m_pinCount; }
+    const int &activation() const { return m_activation.m_state; }
+    const SActivation &activationData() const { return m_activation; }
+    const SLockState &lock() const { return m_lock; }
+    const SNetworkIdentifiers &identifiers() const { return m_identifiers; }
+    void getActivationState(int &state) const { state = m_activationState; }
+    void getLockState(int &state) const { state = m_pinCountState; }
+    void getRegisterStateState(int &state) const { state = m_registerStateState; }
+    void getIdentifiersState(int &state) const { state = m_simIdState; }
+    const int &pinCount() const { return m_lock.m_count; }
     const int &signalQuality() const { return m_signalQuality; }
     const SRegisterState &registerState() const { return m_registerState; }
     const SNetworkOperator &networkOperator() const { return m_networkOperator; }
-    const CHBString &simId() const { return m_simId; }
+    const CHBString &simId() const { return m_identifiers.m_simId; }
     const SCallList &calls() const { return m_calls; }
     const int &handsFree() const { return m_handsFree; }
     const int &micMute() const { return m_micMute; }
+    int activationDataState() const { return m_activationState; }
+    int lockDataState() const { return m_pinCountState; }
+    int registerDataState() const { return m_registerStateState; }
     const int &activationState() const { return m_activationState; }
     const int &pinCountState() const { return m_pinCountState; }
     const int &registerStateState() const { return m_registerStateState; }
@@ -356,15 +410,14 @@ struct CTelData {
     const int &simIdState() const { return m_simIdState; }
 
     char m_0[100];
-    int m_activation;
-    char m_68[0x84 - 0x68];
-    int m_pinCount;
+    SActivation m_activation;
+    int m_74[3];
+    SLockState m_lock;
     int m_signalQuality;
     SRegisterState m_registerState;
     SNetworkOperator m_networkOperator;
-    char m_a8[0xb0 - 0xa8];
-    CHBString m_simId;
-    char m_b4[0xd4 - 0xb4];
+    int m_a8;
+    SNetworkIdentifiers m_identifiers;
     SCallList m_calls;
     SDurationList m_durations;
     int m_disconnectReason;
@@ -535,6 +588,13 @@ public:
     void init() __asm__("FUN_0882fd60");
 };
 
+class CBthsPersistence {
+public:
+    void updateState() __asm__("FUN_0882f804");
+
+    int m_0[15];
+};
+
 class CBthsUpdater {
 public:
     CBthsUpdater(int index, const SVersionInfo &version);
@@ -563,11 +623,6 @@ struct CBthsInfo {
     CHBString m_softwareVersion;
     CHBString m_systemName;
     CHBString m_name;
-};
-
-struct SLockState {
-    int m_state;
-    int m_count;
 };
 
 struct SNetworkProvider {
@@ -648,6 +703,11 @@ public:
     int onPbkRemoveEntries(SEntryIndexList &indices, int userData) __asm__("FUN_0882b2c4");
     int onPbkWriteEntry(const SPhoneBookEntry &entry, int userData) __asm__("FUN_0882e0d4");
     int onPbkInsertEntry(const SPhoneBookEntry &entry, int userData) __asm__("FUN_0882e134");
+    void onNetworkIdentifiersUpdate(const SNetworkIdentifiers &identifiers, const int &state) __asm__("FUN_08825c64");
+    int onGetStates(int userData) __asm__("FUN_08829750");
+    void onActiveConnectionEvaluatedUpdate(const int &device, const int &state) __asm__("FUN_08829b28");
+    int onSetSimState(int inserted, int userData) __asm__("FUN_08829dd4");
+    void onEventBthsAvailable(int available) __asm__("FUN_0882a0a4");
     void startup(const unsigned char &bthsId) __asm__("FUN_088251ec");
     void onEventVersion(const SVersionInfo &version) __asm__("FUN_0882c788");
     void responseGetCradleCount(int count) __asm__("FUN_0882b44c");
@@ -693,6 +753,7 @@ public:
     virtual void sendSignalQuality(const int &quality, const int &state);
     virtual void w94();
     virtual void sendRegisterState(const SRegistration &registration, const int &dataState);
+    virtual void sendNetworkIdentifiers(const SNetworkIdentifiers &identifiers, const int &dataState);
 
     char m_4[0x6c - 4];
     int m_audioConnected;
@@ -713,7 +774,7 @@ public:
     CBthsSms m_sms;
     char m_4b0[0x53c - 0x4b0];
     CBthsUpdater *m_updater;
-    char m_540[0x57c - 0x540];
+    CBthsPersistence m_persistence;
     CBthsRequest m_request;
     SVersionInfo m_version;
     CBthsPhoneState m_phoneState;
