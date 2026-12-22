@@ -11,6 +11,7 @@ void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 void hbBufferResize(CHBList<char> *buffer, int n, const char &fill) __asm__("FUN_0837d72c");
 void hbBufferAppend(CHBList<char> *buffer, const char *text) __asm__("FUN_090790dc");
 void hbBufferAppend(CHBList<char> *buffer, const char &c) __asm__("FUN_09079034");
+void hbBufferAppend(CHBList<char> *buffer, const signed char &value) __asm__("FUN_0907909c");
 void hbBufferAppend(CHBList<char> *buffer, const int &value) __asm__("FUN_09078fa0");
 void hbBufferAppend(CHBList<char> *buffer, const CHBString &text) __asm__("FUN_09079160");
 void hbBufferTerminate(CHBList<char> *buffer) __asm__("FUN_09078e58");

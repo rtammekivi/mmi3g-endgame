@@ -24,7 +24,9 @@ public:
 
 template <> CHBList<int>::CHBList();
 template <> CHBList<int>::~CHBList();
+template <> CHBList<int>::CHBList(const CHBList<int> &list);
 template <> void CHBList<int>::append(const int &value) __asm__("FUN_0806bec8");
+template <> int &CHBList<int>::operator[](int index) __asm__("FUN_0806baf8");
 
 class CDiagnoseSpeechNotificationEvent;
 
@@ -48,7 +50,13 @@ public:
     int requestStartMonitoring(CDiagnoseSpeechListener *listener, const CHBList<int> &channels, const CHBString &name) __asm__("FUN_0908543c");
     int requestStopMonitoring(CDiagnoseSpeechListener *listener, const CHBList<int> &channels, const CHBString &name) __asm__("FUN_090853c4");
 
-    char m_pad0[252];
+    const CHBString &getDialogVersion(int &state) const { state = m_dialogVersionState; return m_dialogVersion; }
+
+    char m_pad0[132];
+    CHBString m_dialogVersion;
+    char m_pad136[64];
+    int m_dialogVersionState;
+    char m_pad204[48];
     int m_monitoringError;
 };
 
@@ -393,6 +401,16 @@ private:
     int m_data[3];
 };
 
+class CDriveInformation {
+public:
+    CDriveInformation(const CDriveInformation &information);
+    virtual ~CDriveInformation();
+
+    char m_pad4[32];
+    CHBString m_version;
+    int m_40;
+};
+
 class CSGDriveControlProxy {
 public:
     static CSGDriveControlProxy *createProxy(const char *name) __asm__("FUN_0844cbe8");
@@ -400,6 +418,14 @@ public:
     void requestNotification(unsigned id, CSGDriveControlListener *listener) __asm__("FUN_0844cc74");
     void removeNotification(CSGDriveControlListener *listener) __asm__("FUN_0844cc9c");
     void removeNotification(unsigned id, CSGDriveControlListener *listener) __asm__("FUN_0844cc88");
+
+    const CDriveInformation &getDriveInformation(int &state) const { state = m_driveInformationState; return m_driveInformation; }
+
+private:
+    char m_pad0[100];
+    CDriveInformation m_driveInformation;
+    char m_pad144[84];
+    int m_driveInformationState;
 };
 
 class CSGNavNotificationEvent;
@@ -542,6 +568,16 @@ private:
     int m_data[3];
 };
 
+struct CPhoneVersion {
+    int m_id;
+    CHBString m_version;
+    int m_type;
+};
+
+template <> CHBList<CPhoneVersion>::CHBList(const CHBList<CPhoneVersion> &list);
+template <> CHBList<CPhoneVersion>::~CHBList();
+template <> CPhoneVersion &CHBList<CPhoneVersion>::operator[](int index) __asm__("FUN_089403f0");
+
 class CSGVersionInfoClientProxy {
 public:
     static CSGVersionInfoClientProxy *createProxy(const char *name) __asm__("FUN_08fb9e30");
@@ -549,6 +585,13 @@ public:
     void requestNotification(unsigned id, CSGVersionInfoClientListener *listener) __asm__("FUN_08fb9f04");
     void removeNotification(CSGVersionInfoClientListener *listener) __asm__("FUN_08fb9f2c");
     void removeNotification(unsigned id, CSGVersionInfoClientListener *listener) __asm__("FUN_08fb9f18");
+
+    const CHBList<CPhoneVersion> &getPhoneVersions(int &state) const { state = m_phoneVersionsState; return m_phoneVersions; }
+
+private:
+    char m_pad0[100];
+    int m_phoneVersionsState;
+    CHBList<CPhoneVersion> m_phoneVersions;
 };
 
 class CSNCTMCTunerNotificationEvent;
@@ -598,6 +641,11 @@ public:
         short value;
     };
 
+    const CHBString &getTableVersion(int &state) const { state = m_tableVersionState; return m_tableVersion; }
+    const CHBString &getTableDate(int &state) const { state = m_tableDateState; return m_tableDate; }
+    const CHBString &getTableState(int &state) const { state = m_tableStateState; return m_tableState; }
+    const CHBString &getTableAuthor(int &state) const { state = m_tableAuthorState; return m_tableAuthor; }
+    const CHBString &getTableImportDate(int &state) const { state = m_tableImportDateState; return m_tableImportDate; }
     int volumeSettingState() const { return m_volumeSettingState; }
     const VolumeSetting &getVolumeSetting(int &state) const { state = m_volumeSettingState; return m_volumeSetting; }
 
@@ -606,6 +654,18 @@ private:
     VolumeSetting m_volumeSetting;
     char m_pad116[192];
     int m_volumeSettingState;
+    char m_pad312[84];
+    int m_tableVersionState;
+    int m_tableDateState;
+    int m_tableStateState;
+    int m_tableAuthorState;
+    int m_tableImportDateState;
+    char m_pad416[24];
+    CHBString m_tableVersion;
+    CHBString m_tableDate;
+    CHBString m_tableState;
+    CHBString m_tableAuthor;
+    CHBString m_tableImportDate;
 };
 
 class CSPDiagHddNotificationEvent;
@@ -845,6 +905,16 @@ private:
     int m_data[3];
 };
 
+struct CBthsInfo {
+    CHBString m_serialNumber;
+    CHBString m_systemName;
+    CHBString m_hardwareVersion;
+    CHBString m_hardwareNumber;
+    CHBString m_softwareVersion;
+    CHBString m_sparePartNumber;
+    CHBString m_handsetName;
+};
+
 class CSPHBthsHmiCtrlProxy {
 public:
     static CSPHBthsHmiCtrlProxy *createProxy(const char *name) __asm__("FUN_09140684");
@@ -852,6 +922,14 @@ public:
     void requestNotification(unsigned id, CSPHBthsHmiCtrlListener *listener) __asm__("FUN_09140710");
     void removeNotification(CSPHBthsHmiCtrlListener *listener) __asm__("FUN_09140738");
     void removeNotification(unsigned id, CSPHBthsHmiCtrlListener *listener) __asm__("FUN_09140724");
+
+    const CBthsInfo &getBthsInfo(int &state) const { state = m_bthsInfoState; return m_bthsInfo; }
+
+private:
+    char m_pad0[104];
+    CBthsInfo m_bthsInfo;
+    char m_pad132[12];
+    int m_bthsInfoState;
 };
 
 class CSPHDataDisplayNotificationEvent;
@@ -866,6 +944,25 @@ private:
     int m_data[3];
 };
 
+class CCombiVersion {
+public:
+    CCombiVersion(const CCombiVersion &version);
+    ~CCombiVersion();
+
+    int m_manufacturer;
+    signed char m_year;
+    signed char m_week;
+    CHBString m_partNumber;
+    int m_country;
+    int m_variant;
+    int m_language;
+    signed char m_softwareMinor;
+    signed char m_softwareMajor;
+    signed char m_hardwareMajor;
+    signed char m_hardwareMinor;
+    int m_memory;
+};
+
 class CSPHDataDisplayProxy {
 public:
     static CSPHDataDisplayProxy *createProxy(const char *name) __asm__("FUN_09172044");
@@ -873,6 +970,14 @@ public:
     void requestNotification(unsigned id, CSPHDataDisplayListener *listener) __asm__("FUN_091720d0");
     void removeNotification(CSPHDataDisplayListener *listener) __asm__("FUN_091720f8");
     void removeNotification(unsigned id, CSPHDataDisplayListener *listener) __asm__("FUN_091720e4");
+
+    const CCombiVersion &getCombiVersion(int &state) const { state = m_combiVersionState; return m_combiVersion; }
+
+private:
+    char m_pad0[104];
+    CCombiVersion m_combiVersion;
+    char m_pad136[32];
+    int m_combiVersionState;
 };
 
 class CSPHDtcCollectorProxy {
@@ -1361,6 +1466,18 @@ private:
     int m_data[3];
 };
 
+class CDmsStringList {
+public:
+    CDmsStringList(const CDmsStringList &list);
+    ~CDmsStringList();
+    int count() const { return m_count; }
+    CHBString &operator[](int index) __asm__("FUN_080643b4");
+
+private:
+    int m_count;
+    int m_data[3];
+};
+
 class CSPSwdlDevCtrlProxy {
 public:
     static CSPSwdlDevCtrlProxy *createProxy(const char *name) __asm__("FUN_086c2c58");
@@ -1371,8 +1488,27 @@ public:
 
     int requestDownload(CSPSwdlDevCtrlListener *listener, unsigned short device) __asm__("FUN_086c304c");
 
-    char m_pad0[248];
+    int getDeviceVersions(int &state) const { state = m_deviceVersionsState; return m_deviceVersions; }
+    const CDmsStringList &getImageNames(int &state) const { state = m_imageNamesState; return m_imageNames; }
+    const CHBList<int> &getImageVersions(int &state) const { state = m_imageVersionsState; return m_imageVersions; }
+    const CHBString &getMainUnitVersion(int &state) const { state = m_mainUnitVersionState; return m_mainUnitVersion; }
+
+    char m_pad0[244];
+    int m_mainUnitVersionState;
     int m_248;
+    char m_pad252[12];
+    int m_imageNamesState;
+    int m_268;
+    int m_imageVersionsState;
+    int m_deviceVersionsState;
+    char m_pad280[16];
+    CDmsStringList m_imageNames;
+    char m_pad312[68];
+    CHBString m_mainUnitVersion;
+    char m_pad384[12];
+    int m_deviceVersions;
+    char m_pad400[16];
+    CHBList<int> m_imageVersions;
 };
 
 #endif

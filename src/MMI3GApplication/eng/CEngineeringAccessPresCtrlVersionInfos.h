@@ -32,6 +32,15 @@ public:
     virtual void processEvent(const CSGVersionInfoClientNotificationEvent &event) __asm__("FUN_08952e14");
 
 private:
+    CHBString manufacturerName(const CCombiVersion &version) __asm__("FUN_08950194");
+    CHBString countryName(const CCombiVersion &version) __asm__("FUN_08950244");
+    CHBString variantName(const CCombiVersion &version) __asm__("FUN_08950304");
+    CHBString languageName(const CCombiVersion &version) __asm__("FUN_08950398");
+    CHBString memorySize(const CCombiVersion &version) __asm__("FUN_08950448");
+    CHBString softwareVersion(const CCombiVersion &version) __asm__("FUN_089504e8");
+    CHBString productionWeek(const CCombiVersion &version) __asm__("FUN_08950564");
+    CHBString productionYear(const CCombiVersion &version) __asm__("FUN_089505d8");
+
     CSPHDataDisplayProxy *mSPHDataDisplayProxyPtr;
     CSPSwdlDevCtrlProxy *mSPSwdlDevCtrlProxyPtr;
     CSPAudioManagementProxy *mSPAudioManagementProxyPtr;
