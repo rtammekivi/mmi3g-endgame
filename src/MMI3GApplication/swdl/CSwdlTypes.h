@@ -14,6 +14,8 @@ public:
     CHBString &operator[](int i) __asm__("FUN_080643b4");
     void append(const CHBString &value) __asm__("FUN_08064d54");
     int indexOf(const CHBString &value) const __asm__("FUN_080af8b8");
+    void clear() __asm__("FUN_0806e1c4");
+    void squeeze() __asm__("FUN_0807b074");
 
 private:
     int m_count;
@@ -54,12 +56,19 @@ private:
 
 class CSwdlString {
 public:
+    CSwdlString();
     CSwdlString(const char *s);
     CSwdlString(const CHBString &s);
     CSwdlString(const CSwdlString &s);
     ~CSwdlString();
     int isEmpty() const __asm__("FUN_08609c70");
     bool operator==(const CSwdlString &s) const __asm__("FUN_08609cf4");
+    bool operator==(const char *s) const __asm__("FUN_08609d2c");
+    CSwdlString &operator=(const CSwdlString &s) __asm__("FUN_08609dd0");
+    CSwdlString mid(int pos) const __asm__("FUN_08609c34");
+    CSwdlString trimmed() const __asm__("FUN_08609e5c");
+    int contains(const CSwdlString &s, int from) const __asm__("FUN_086e35b0");
+    int indexOf(const CSwdlString &s, int from) const __asm__("FUN_086e37c4");
     const CHBString &string() const __asm__("FUN_08609d1c");
     const char *c_str() const __asm__("FUN_08609c86");
 

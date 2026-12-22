@@ -151,7 +151,7 @@ void CSWDLDevCtrl::requestSetDlServer(const CHBString &server)
     CSwdlRequestGuard guard(sRequestSetDlServer);
     CSPHSWDownloadStubDebug::requestSetDlServer(server);
     m_useServer = 1;
-    m_serverActive = 1;
+    m_importedFile = 1;
     m_reader.setSource(1);
     setDownloadState(2, false);
     m_stub.setDownloadMode(1);
@@ -213,7 +213,7 @@ void CSWDLDevCtrl::onMostNetworkState(const int &state, const int &validity)
             trace.info(sMostNetworkStateNOTREADY, state);
             m_mostTimer.stop();
             dataContainer->setMostState(0);
-            m_receivedInfo |= 16;
+            m_received |= 1 << RECEIVED_MOST_STATE;
             m_most.notify(0xc0000000, 0);
         } else {
             trace.info(sMostNetworkState, state);
@@ -229,13 +229,13 @@ void CSWDLDevCtrl::onBoloMode(const int &mode, const int &validity)
             trace.info(sBolomodeIsActive);
             m_mostTimer.stop();
             dataContainer->setMostState(0);
-            m_receivedInfo |= 16;
+            m_received |= 1 << RECEIVED_MOST_STATE;
             m_most.notify(0xc0000000, 0);
         } else {
             trace.info(sBolomodeIsNOTActive);
         }
         dataContainer->setBoloMode(mode);
-        m_receivedInfo |= 8;
+        m_received |= 1 << RECEIVED_BOLO_MODE;
         m_onOff.notify(0xc0000008, 0);
         notifyPersistence(true);
         m_startupTimer.start(2000, -1);

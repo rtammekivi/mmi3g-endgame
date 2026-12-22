@@ -44,6 +44,12 @@ private:
     CASWDLMetaInfoData m_data;
 };
 
+class CASWDLIniFile {
+public:
+    CSwdlString value(const CSwdlString &section, const CSwdlString &key) __asm__("FUN_086e149c");
+    int hasKey(const CSwdlString &key) __asm__("FUN_086e19e4");
+};
+
 class CASWDLDownloadControl {
 public:
     void reset(int mode) __asm__("FUN_0868a1e4");
@@ -69,6 +75,10 @@ public:
 class CASWDownloadCtrlDataContainer {
 public:
     bool startReadMetaInfo() __asm__("FUN_08679fa4");
+    CASWDLIniFile *metaInfoFile() __asm__("FUN_08677a48");
+    void setLastError(const CSwdlString &text) __asm__("FUN_08674668");
+    int saveCurrentConfiguration(const int &medium) __asm__("FUN_0867603c");
+    int connectedDisplayUnits() __asm__("FUN_0867cbe8");
     int downloadMode() __asm__("FUN_08674a6c");
     int isUserSwdl() __asm__("FUN_0867bf0c");
     CSwdlVariant *variant() __asm__("FUN_08677100");

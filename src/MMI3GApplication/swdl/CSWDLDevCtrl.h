@@ -8,6 +8,7 @@ class CSwdlTimer {
 public:
     void start(int interval, int count) __asm__("FUN_086ed104");
     void stop() __asm__("FUN_086ed11a");
+    int isRunning() __asm__("FUN_086ed15c");
 
 private:
     int m_0[4];
@@ -26,7 +27,9 @@ private:
 class CSPHPersistenceClient {
 public:
     void notify(unsigned attribute, bool enable) __asm__("FUN_08718b30");
-    void requestRead(int instance, int key, int tag) __asm__("FUN_08623808");
+    void requestReadInt(int instance, long long key) __asm__("FUN_08589018");
+    void requestReadString(int instance, long long key) __asm__("FUN_0858904c");
+    void requestReadBuffer(int instance, long long key) __asm__("FUN_08623808");
 
 private:
     int m_0[7];
@@ -43,13 +46,55 @@ private:
 class CASWDLMetaInfoReader {
 public:
     void setPath(const CSwdlString &path) __asm__("FUN_086a584c");
+    int import(const CSwdlStringList &lines) __asm__("FUN_086a77a4");
+    void start(const CSwdlString &path, int phase) __asm__("FUN_086a86b0");
     void setServer(const CHBString &server) __asm__("FUN_086a8c08");
     void setSource(int source) { m_source = source; }
 
+    const CSwdlString &path() const { return m_path; }
+
 private:
-    int m_0[38];
+    int m_0[22];
+    CSwdlString m_path;
+    int m_64[13];
     int m_source;
     int m_9c;
+};
+
+enum {
+    RECEIVED_DISPLAY_UNITS = 0,
+    RECEIVED_HARDWARE_INFO = 1,
+    RECEIVED_CONNECTIONS = 2,
+    RECEIVED_BOLO_MODE = 3,
+    RECEIVED_MOST_STATE = 4,
+    RECEIVED_REGION = 5,
+};
+
+struct CSwdlDisplayUnitFlags {
+    bool m_frontVersion : 1;
+    bool m_1 : 1;
+    bool m_frontIndex : 1;
+    bool m_leftVersion : 1;
+    bool m_4 : 1;
+    bool m_leftIndex : 1;
+    bool m_rightVersion : 1;
+    bool m_7 : 1;
+    bool m_rightIndex : 1;
+    bool m_frontConnected : 1;
+    bool m_leftConnected : 1;
+    bool m_rightConnected : 1;
+};
+
+struct CSwdlDisplayUnitPresence {
+    bool m_front : 1;
+    bool m_left : 1;
+    bool m_right : 1;
+};
+
+union CSwdlDisplayUnitMask {
+    unsigned m_value;
+    CSwdlDisplayUnitFlags m_flags;
+    CSwdlDisplayUnitPresence m_present;
 };
 
 struct CSwdlDeviceInfo {
@@ -143,6 +188,20 @@ public:
     void finishDownload() __asm__("FUN_0862bfbc");
     void connectToDisplayUnits() __asm__("FUN_08624510");
 
+    void onRegionCode(int instance, long long key, int region, const int &error) __asm__("FUN_08624820");
+    int checkLoadClient(const CSwdlString &file, unsigned client, const CSwdlString &name) __asm__("FUN_08624b20");
+    int isClientSupported(const CSwdlString &name) __asm__("FUN_08624ac0");
+    int needsBoloMode(const CHBString &device) __asm__("FUN_086243e0");
+    int isDevicePending() __asm__("FUN_08627f4c");
+    int isBoloDevicePending() __asm__("FUN_08628060");
+    int isApplicationMissing(const CHBString &line) __asm__("FUN_08625400");
+    void requestSaveCurrentConfiguration(const int &medium) __asm__("FUN_0862c820");
+    void reportError(const CHBString &text) __asm__("FUN_08625548");
+    int areDevicesConnected() __asm__("FUN_0862907c");
+    void waitForDevices() __asm__("FUN_08629364");
+    void readUpdateFile() __asm__("FUN_08629d74");
+    int determinePhase() __asm__("FUN_08629fe0");
+    void createPresentationControls() __asm__("FUN_08626394");
     CHBString deviceName(int device) __asm__("FUN_08626168");
     void collectVersions(CHBString &name, int device, int &state, CSwdlStringList &modules, CSwdlIntList &current,
                          CSwdlIntList &target) __asm__("FUN_0862ad40");
@@ -170,16 +229,20 @@ private:
     CSwdlTimer m_downloadTimer;
     int m_eraseResult;
     unsigned char m_phase;
+    unsigned char m_reconnects;
     CSwdlStringList m_lines;
     unsigned char m_retries;
     int m_useServer;
     CSwdlStringList m_releasePaths;
     CSwdlStringList m_releaseNames;
-    int m_54c;
-    int m_receivedInfo;
-    int m_hwIndex;
+    int m_loadedClients;
+    unsigned m_received;
+    CSwdlDisplayUnitMask m_displayUnits;
     int m_558[49];
-    int m_serverActive;
+    int m_importedFile;
+    CHBString m_errorText;
+    int m_624;
+    int m_importStarted;
 };
 
 CSwdlStringList collectDevices() __asm__("FUN_0862abcc");
