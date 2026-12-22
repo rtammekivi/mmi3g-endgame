@@ -408,6 +408,8 @@ split src/MMI3GApplication/tuner/CSGTVHI01ProxyRequests.cc
 split src/MMI3GApplication/telephony/CSGTelephonyProxy.cc
 split src/MMI3GApplication/telephony/CSGTelephonyProxyRequests.cc
 split src/MMI3GApplication/media/CSGMediaDetectorProxy.cc
+split src/MMI3GApplication/media/CMediaMountpoint.cc
+split src/MMI3GApplication/media/CSGMediaDetectorStub.cc
 split src/MMI3GApplication/media/CDetectedMediaRefList.cc
 split src/MMI3GApplication/dtcp/CGDTCPProxy.cc
 split src/MMI3GApplication/dtcp/CGDTCPProxyRequests.cc

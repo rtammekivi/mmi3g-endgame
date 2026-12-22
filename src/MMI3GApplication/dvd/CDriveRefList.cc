@@ -6,8 +6,30 @@ struct CDriveRef {
     CDriveRef();
     CDriveRef(const CDriveRef &drive);
     ~CDriveRef();
+    int equals(const CDriveRef &drive) const __asm__("FUN_08f703c4");
 
     void *m_drive;
 };
 
+int equalDrives(const CDriveRef *a, const CDriveRef *b, int n) __asm__("FUN_0844bbac");
+
 template CHBList<CDriveRef>::CHBList(const CHBList &other);
+
+int equalDrives(const CDriveRef *a, const CDriveRef *b, int n)
+{
+    int equal = a == b;
+    if (!equal) {
+        int valid = (a != 0) & (b != 0);
+        if (valid) {
+            if (n >= 0) {
+                equal = 1;
+                if (n-- > 0) {
+                    do {
+                        equal &= -(a[n].equals(b[n]) != 0);
+                    } while (n-- > 0 && equal);
+                }
+            }
+        }
+    }
+    return equal;
+}

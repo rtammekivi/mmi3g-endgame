@@ -16,6 +16,7 @@ struct CVideoClient {
 
 CValueStream &operator>>(CValueStream &s, CVideoClient &v) __asm__("FUN_0847a7bc");
 CValueStream &readClients(CHBList<CVideoClient> &v, CValueStream &s) __asm__("FUN_0847ef48");
+int equalClients(const CVideoClient *a, const CVideoClient *b, int n) __asm__("FUN_0847d2e0");
 
 template void CHBList<CVideoClient>::reserve(int n);
 
@@ -37,4 +38,23 @@ CValueStream &readClients(CHBList<CVideoClient> &v, CValueStream &s)
         s >> v.m_data[i];
     v.m_count = n;
     return s;
+}
+
+int equalClients(const CVideoClient *a, const CVideoClient *b, int n)
+{
+    int equal = a == b;
+    if (!equal) {
+        int valid = (a != 0) & (b != 0);
+        if (valid) {
+            if (n >= 0) {
+                equal = 1;
+                if (n-- > 0) {
+                    do {
+                        equal &= -(a[n].equals(b[n]) != 0);
+                    } while (n-- > 0 && equal);
+                }
+            }
+        }
+    }
+    return equal;
 }
