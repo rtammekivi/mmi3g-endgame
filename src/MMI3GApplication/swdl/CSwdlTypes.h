@@ -39,9 +39,24 @@ private:
     int m_default;
 };
 
+class CSwdlUnsignedList {
+public:
+    CSwdlUnsignedList();
+    ~CSwdlUnsignedList();
+    int count() const { return m_count; }
+    void append(const unsigned &value) __asm__("FUN_0806dfe8");
+
+private:
+    int m_count;
+    int m_capacity;
+    unsigned *m_data;
+    unsigned m_default;
+};
+
 class CSwdlByteList {
 public:
     CSwdlByteList();
+    CSwdlByteList(const CSwdlByteList &list);
     ~CSwdlByteList();
     int count() const { return m_count; }
     const unsigned char &operator[](int i) const __asm__("FUN_08085ec0");
@@ -72,10 +87,14 @@ public:
     bool operator==(const char *s) const __asm__("FUN_08609d2c");
     CSwdlString &operator=(const CSwdlString &s) __asm__("FUN_08609dd0");
     CSwdlString &append(const CSwdlString &s) __asm__("FUN_08609df0");
-    CSwdlString &append(int value) __asm__("FUN_086e3a00");
-    CSwdlString &append(unsigned char value) __asm__("FUN_086e3d10");
+    CSwdlString &append(unsigned value) __asm__("FUN_086e3a00");
+    CSwdlString &append(int value) __asm__("FUN_086e3d10");
     bool operator!=(const char *s) const __asm__("FUN_08609d74");
     CSwdlString mid(int pos) const __asm__("FUN_08609c34");
+    CSwdlString mid(int pos, int count) const __asm__("FUN_08609bb0");
+    int length() const __asm__("FUN_08609b70");
+    int startsWith(const CSwdlString &s) const __asm__("FUN_086e3630");
+    int compare(const CSwdlString &s, int ignoreCase) const __asm__("FUN_086e36d8");
     CSwdlString trimmed() const __asm__("FUN_08609e5c");
     int contains(const CSwdlString &s, int from) const __asm__("FUN_086e35b0");
     int indexOf(const CSwdlString &s, int from) const __asm__("FUN_086e37c4");

@@ -17,6 +17,8 @@ public:
     int readLine(CSwdlString &line) __asm__("FUN_086e7ab4");
     int get(unsigned char &value) __asm__("FUN_086e6920");
     int close() __asm__("FUN_086e63c4");
+    void openDirectory(const CSwdlString &path) __asm__("FUN_086e6fa0");
+    int readDirectory(CSwdlString &name, CSwdlString &type) __asm__("FUN_086e7100");
 
 private:
     int *const m_file;

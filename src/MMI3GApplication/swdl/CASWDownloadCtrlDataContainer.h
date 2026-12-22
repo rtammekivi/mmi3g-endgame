@@ -200,6 +200,13 @@ public:
     int isUserSwdl() __asm__("FUN_0867bf0c");
     int isDeviceInfoRequested() __asm__("FUN_0867c848");
     void setDeviceInfoState(int state) __asm__("FUN_086808a0");
+    const CSwdlString &logPath() __asm__("FUN_0868659c");
+    void setLogPath(const CSwdlString &path) __asm__("FUN_086865d4");
+    void setLogEntry(unsigned entry) __asm__("FUN_0868661c");
+    void selectLog(const CSwdlString &number, int user) __asm__("FUN_08687f6c");
+    void readLogInfo(const CSwdlString &number, CSwdlString &name, int &type, CSwdlString &date, int service)
+        __asm__("FUN_08687cc8");
+    CSwdlString logFile() __asm__("FUN_08686a60");
     CSwdlVariant *variant() __asm__("FUN_08677100");
     CSwdlString serverName() __asm__("FUN_08676234");
     CSwdlString bluetoothName() __asm__("FUN_086762cc");

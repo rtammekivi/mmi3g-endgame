@@ -4,6 +4,7 @@
 #include "CASWDownloadCtrlDataContainer.h"
 #include "CSPSwdlDevCtrlDebug.h"
 #include "CSWDLDevCtrlBase.h"
+#include "CSwdlFileLineList.h"
 
 class CSwdlTimer {
 public:
@@ -43,17 +44,6 @@ public:
 
 private:
     int m_0[14];
-};
-
-class CSwdlFileLineList {
-public:
-    CSwdlFileLineList(int, int);
-    ~CSwdlFileLineList();
-    int count() const __asm__("FUN_0860cfc8");
-    CSwdlString &at(int i) __asm__("FUN_0860fb94");
-
-private:
-    int m_0[3];
 };
 
 class CASWDLMetaInfoReader {

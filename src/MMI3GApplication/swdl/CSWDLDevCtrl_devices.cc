@@ -33,7 +33,7 @@ void CSWDLDevCtrl::readReleases()
     CSwdlString release = file->value(CSwdlString(sCommon), CSwdlString(sRelease));
     if (release.isEmpty()) {
         CSwdlString section;
-        int index = 1;
+        unsigned index = 1;
         CSwdlString name;
         do {
             section = sOpen;
