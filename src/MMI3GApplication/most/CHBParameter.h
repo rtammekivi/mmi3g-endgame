@@ -9,6 +9,7 @@ void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 class CHBOutputStream {
 public:
     int write(const void *data, int size) { return writeBytes(data, size); }
+    int writeByte(const unsigned char &value) __asm__("FUN_0805e97e");
 
     virtual ~CHBOutputStream();
     virtual int capacity();
@@ -20,6 +21,7 @@ public:
 class CHBInputStream {
 public:
     int read(void *data, int size) { return readBytes(data, size); }
+    int readByte(unsigned char &value) __asm__("FUN_0805e960");
 
     virtual ~CHBInputStream();
     virtual int size();

@@ -38,10 +38,16 @@ public:
     CHBMessageStream(const CHBMessageStream &other);
     ~CHBMessageStream();
     CHBMessageStream &operator=(const CHBMessageStream &other) __asm__("FUN_0807d6b4");
+    void clear()
+    {
+        m_size = 0;
+        m_position = 0;
+    }
 };
 
 class CHBFuncTimer {
 public:
+    static int matches(int timerId, CHBFuncTimer *timer) __asm__("FUN_080949b0");
     void start(int ms, int once) __asm__("FUN_08094afc");
     void stop() __asm__("FUN_08094a38");
     int isActive() const { return m_id != 0; }
@@ -91,10 +97,13 @@ public:
     int m_16;
 };
 
+class CHBLogFuncBase;
+
 class CHBLogDevBase {
 public:
     unsigned short address() const { return m_fblockId << 8 | m_instanceId; }
     int isConnected() const { return m_queueId != 0x7fff; }
+    int renameFunction(unsigned short oldId, CHBLogFuncBase *function) __asm__("FUN_08c6f8f4");
 
     int m_0;
     unsigned char m_fblockId;
@@ -105,22 +114,44 @@ public:
 
 class CHBLogFuncConfig {
 public:
-    int m_0;
-    int m_notificationTimeout;
-    int m_8;
-    int m_timeout;
-    char m_pad16[44];
-    int m_busyTimeout;
+    CHBLogFuncConfig(unsigned notificationTimeout, int maxNotifications, unsigned timeout, unsigned methodTimeout,
+        unsigned timeout40, int retries40, unsigned timeout41, int retries41, unsigned timeout42, int retries42,
+        unsigned timeout7, int retries7, unsigned timeout6, int retries6, unsigned busyTimeout, int maxBusyRetries,
+        unsigned p68, unsigned p72, unsigned retryTimeout, int maxRetries);
+    CHBLogFuncConfig(const CHBLogFuncConfig &other);
+    virtual ~CHBLogFuncConfig();
+
+    int isGreater(const CHBLogFuncConfig &other) const __asm__("FUN_08c6d308");
+
+    unsigned m_notificationTimeout;
+    int m_maxNotifications;
+    unsigned m_timeout;
+    unsigned m_methodTimeout;
+    unsigned m_timeout40;
+    int m_retries40;
+    unsigned m_timeout41;
+    int m_retries41;
+    unsigned m_timeout42;
+    int m_retries42;
+    unsigned m_timeout7;
+    int m_retries7;
+    unsigned m_timeout6;
+    int m_retries6;
+    unsigned m_busyTimeout;
     int m_maxBusyRetries;
-    int m_68;
-    int m_72;
-    int m_retryTimeout;
+    unsigned m_68;
+    unsigned m_72;
+    unsigned m_retryTimeout;
     int m_maxRetries;
     int m_references;
 };
 
 enum MessageStatus {
     MESSAGE_STATUS_0 = 0,
+    MESSAGE_STATUS_2 = 2,
+    MESSAGE_STATUS_3 = 3,
+    MESSAGE_STATUS_4 = 4,
+    MESSAGE_STATUS_17 = 17,
     MESSAGE_STATUS_41 = 41
 };
 
@@ -134,29 +165,66 @@ struct CHBLogFuncMessage {
     MessageStatus m_status;
 };
 
+class CHBTimerEvent {
+public:
+    int m_0[5];
+    int m_timerId;
+};
+
+class CHBEventHandler;
+
+class CHBHandlerList {
+public:
+    int indexOf(CHBEventHandler *const &handler) __asm__("FUN_0807be4c");
+    void append(CHBEventHandler *const &handler) __asm__("FUN_0805f580");
+    void remove(CHBEventHandler *const &handler) __asm__("FUN_0807bf28");
+    CHBEventHandler *&at(int index) __asm__("FUN_0805f3e4");
+
+    int m_count;
+    int m_capacity;
+    CHBEventHandler **m_data;
+    CHBEventHandler *m_default;
+};
+
+class CHBLogFuncIndication {
+public:
+    static CHBLogFuncIndication *create(const CHBLogFuncEvent &event) __asm__("FUN_080671e8");
+    virtual ~CHBLogFuncIndication();
+    virtual void vf08();
+    virtual void send();
+
+    CHBEventHandler *m_receiver;
+};
+
 class CHBLogFuncBase {
 public:
     virtual ~CHBLogFuncBase();
-    virtual void onTimer(int timer);
+    virtual void onTimer(CHBTimerEvent *event);
     virtual void vf0c();
     virtual int processEvent(CHBLogFuncMessage *message);
-    virtual void vf14();
-    virtual void vf18();
+    virtual int notificationsEnabled();
+    virtual void retryNotification();
     virtual void readERRORMessage(CHBMessageStream *stream);
     virtual int sendMessage(CHBMessageStream *stream, int opType);
     virtual void vf24();
     virtual void vf28();
     virtual int sendAvailableMessage();
-    virtual void sendError(int opType, int code, CHBMessageStream info);
-    virtual void sendErrorByte(int opType, int code, unsigned char info);
-    virtual void vf38();
-    virtual void vf3c();
-    virtual void vf40();
-    virtual void vf44();
-    virtual void vf48();
+    virtual void sendError(int opType, unsigned char code, CHBMessageStream info);
+    virtual void sendErrorByte(int opType, unsigned char code, unsigned char info);
+    virtual void onError();
+    virtual void onHandleEvent(unsigned short handle);
+    virtual void onHandleRemoved(unsigned short handle);
+    virtual void stopProcessingTimer();
+    virtual void stopBusyTimer();
 
     int supports(int flags) const __asm__("FUN_08c6d424");
     CHBLogDevBase *device() const __asm__("FUN_08c5a9e0");
+    int isErrorPending() const __asm__("FUN_0843cf3c");
+    void addHandler(CHBEventHandler *handler) __asm__("FUN_08c6dc20");
+    void removeHandler(CHBEventHandler *handler) __asm__("FUN_08c6e32c");
+    int setFunctionId(unsigned short functionId) __asm__("FUN_08c6d950");
+    void stopRetryTimer() __asm__("FUN_08c6d47c");
+    void abortRetries() __asm__("FUN_08c6d534");
     void startRetryTimer() __asm__("FUN_08c6d4a8");
     void notify(CHBLogFuncEvent *event) __asm__("FUN_08c6dc64");
     void stopNotificationTimer() __asm__("FUN_08c6d8f8");
@@ -168,25 +236,51 @@ public:
             m_responseTimer.start(m_config->m_timeout, 1);
     }
 
+    void resetRetries()
+    {
+        if (m_retryTimer.isActive()) {
+            m_retryTimer.stop();
+            m_retries = 0;
+            m_confirmed = 1;
+        }
+    }
+    void resetBusyRetries()
+    {
+        if (m_busyRetryLimit) {
+            m_busyTimer.stop();
+            m_busyRetries = 0;
+        }
+    }
+    void stopResponseTimer()
+    {
+        if (m_responseTimer.isActive() && m_config->m_timeout)
+            m_responseTimer.stop();
+    }
+
     char m_pad4[20];
     unsigned short m_functionId;
     int m_flags;
-    char m_pad32[32];
+    unsigned char m_errorCode;
+    CHBMessageStream m_errorInfo;
+    int m_errorReceived;
     CHBFuncTimer m_responseTimer;
-    char m_pad80[32];
+    CHBFuncTimer m_resultTimer;
+    CHBFuncTimer m_processingTimer;
     CHBFuncTimer m_busyTimer;
     int m_busyRetries;
     int m_busyRetryLimit;
     CHBLogFuncConfig *m_config;
-    int m_140;
+    int m_confirmed;
     CHBMessageStream m_lastMessage;
     unsigned char m_lastOpType;
     CHBLogDevBase *m_device;
     MessageStatus m_lastStatus;
     int m_180;
-    char m_pad184[24];
+    int m_priority;
+    int m_messageRetries;
+    CHBHandlerList m_handlers;
     CHBFuncTimer m_retryTimer;
-    int m_retryActive;
+    int m_retries;
     int m_timesNotification;
     int m_notifiable;
 };

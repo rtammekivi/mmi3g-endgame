@@ -148,7 +148,7 @@ int CHBLogFuncProperty::clearNotification()
             MOSTHeader header(0, fblock, instance, 1, 0, length);
             CHBMessageEvent *event = CHBMessageEvent::create(MOSTMessage(header, stream, 0, 255));
             event->post(currentThread(), queueAddress(m_device->m_queueId));
-            m_140 = 0;
+            m_confirmed = 0;
             stopNotificationTimer();
             result = 1;
         }
