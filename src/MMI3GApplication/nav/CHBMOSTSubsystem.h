@@ -25,6 +25,7 @@ public:
     void start(int ms, int count) __asm__("FUN_08094afc");
     void stop() __asm__("FUN_08094a38");
     static int matches(int timerId, CHBTimer *timer) __asm__("FUN_080949b0");
+    int matches(int timerId) const __asm__("FUN_080949b0");
     int isActive() const { return m_id != 0; }
     void cancel()
     {
