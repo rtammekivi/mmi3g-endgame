@@ -24,7 +24,8 @@
 extern const char aa_hu_cert[];
 extern const char aa_hu_key[];
 
-enum { CH_CONTROL = 0, CH_MEDIA = 4, CH_SPEECH = 5, CH_SYSTEM = 6, CH_MIC = 7, NCH = 12 };
+enum { CH_CONTROL = 0, CH_INPUT = 1, CH_MEDIA = 4, CH_SPEECH = 5, CH_SYSTEM = 6, CH_MIC = 7, CH_STATUS = 10, NCH = 12 };
+enum { KEY_TOGGLE = 0x55, KEY_NEXT = 0x57, KEY_PREV = 0x58, KEY_PLAY = 0x7e, KEY_PAUSE = 0x7f };
 enum { LEAD_MS = 300, CHUNK_MS = 20, AMP = 8192 };
 
 struct q {
@@ -62,7 +63,19 @@ static struct {
 	unsigned acks[NCH];
 	const char *mic_path;
 	int verbose;
+	int track, resume, told;
+	double pos;
 } P;
+
+static const struct {
+	const char *title, *artist, *album;
+	int seconds;
+} tracks[] = {
+	{ "Projected Song", "Car Phone", "Emulator Drive", 185 },
+	{ "Second Projection", "Other Phone", "Emulator Drive", 240 },
+};
+
+enum { TRACKS = sizeof(tracks) / sizeof(tracks[0]) };
 
 static double host_s(void)
 {
@@ -314,13 +327,54 @@ static void stream_start(int ch, double dur, double hz)
 	say("channel %d start, %g Hz for %g s", ch, hz, dur);
 }
 
+static double track_pos(void)
+{
+	return P.pos + (P.st[CH_MEDIA].on ? gt() - P.st[CH_MEDIA].start : 0);
+}
+
+static void send_status(void)
+{
+	uint8_t b[64];
+	pbw w;
+
+	if (!P.opened[CH_STATUS])
+		return;
+	P.told = (int)track_pos();
+	pbw_init(&w, b, sizeof(b));
+	pbw_uint(&w, 1, P.st[CH_MEDIA].on ? 2 : 3);
+	pbw_str(&w, 2, "Emulator Player");
+	pbw_uint(&w, 3, P.told);
+	send_pbw(CH_STATUS, 0, 0x8001, &w);
+}
+
+static void send_track(void)
+{
+	uint8_t b[256];
+	pbw w;
+
+	if (!P.opened[CH_STATUS])
+		return;
+	pbw_init(&w, b, sizeof(b));
+	pbw_str(&w, 1, tracks[P.track].title);
+	pbw_str(&w, 2, tracks[P.track].artist);
+	pbw_str(&w, 3, tracks[P.track].album);
+	pbw_uint(&w, 6, tracks[P.track].seconds);
+	send_pbw(CH_STATUS, 0, 0x8003, &w);
+	say("track '%s'", tracks[P.track].title);
+	send_status();
+}
+
 static void stream_stop(int ch)
 {
 	struct stream *s = &P.st[ch];
 
 	if (!s->on)
 		return;
+	if (ch == CH_MEDIA)
+		P.pos = track_pos();
 	s->on = 0;
+	if (ch == CH_MEDIA)
+		send_status();
 	send_msg(ch, 0, 0x8002, "", 0);
 	say("channel %d stop after %.2f s, %u acks", ch, (double)s->sent / s->rate, P.acks[ch]);
 }
@@ -359,6 +413,60 @@ static void stream_pump(int ch)
 	}
 	if (s->sent >= total)
 		stream_stop(ch);
+}
+
+static void play(int on)
+{
+	if (on == P.st[CH_MEDIA].on)
+		return;
+	if (on) {
+		focus(1);
+		stream_start(CH_MEDIA, 0, 600);
+		send_status();
+	} else {
+		stream_stop(CH_MEDIA);
+	}
+}
+
+static void skip(int by)
+{
+	P.track = (P.track + by + TRACKS) % TRACKS;
+	P.pos = 0;
+	P.st[CH_MEDIA].start = gt();
+	P.st[CH_MEDIA].sent = 0;
+	send_track();
+}
+
+static void key(int code)
+{
+	say("key 0x%02x", code);
+	if (code == KEY_NEXT || code == KEY_PREV)
+		skip(code == KEY_NEXT ? 1 : -1);
+	else if (code == KEY_PLAY || code == KEY_PAUSE)
+		play(code == KEY_PLAY);
+	else if (code == KEY_TOGGLE)
+		play(!P.st[CH_MEDIA].on);
+}
+
+static void input(const uint8_t *m, size_t n)
+{
+	pbr r, k;
+	pbf f, e;
+	uint64_t code, down;
+
+	pbr_init(&r, m, n);
+	while (pbr_next(&r, &f) > 0) {
+		if (f.field != 4 || f.type != PB_LEN)
+			continue;
+		pbr_init(&k, f.data, f.len);
+		while (pbr_next(&k, &e) > 0) {
+			code = down = 0;
+			pb_find_uint(e.data, e.len, 1, &code);
+			pb_find_uint(e.data, e.len, 2, &down);
+			if (down)
+				key((int)code);
+		}
+	}
 }
 
 static void mic_data(const uint8_t *p, size_t n)
@@ -437,6 +545,8 @@ static void message(int ch, const uint8_t *m, size_t n)
 		open_channel(CH_SPEECH);
 		open_channel(CH_SYSTEM);
 		open_channel(CH_MIC);
+		open_channel(CH_INPUT);
+		open_channel(CH_STATUS);
 	} else if (ch == CH_CONTROL && id == 0x0b) {
 		double h = host_s();
 
@@ -456,15 +566,26 @@ static void message(int ch, const uint8_t *m, size_t n)
 	} else if (ch == CH_CONTROL && id == 0x13) {
 		pb_find_uint(m, n, 1, &v);
 		say("audio focus state %u", (unsigned)v);
+		if (v == 3 || v == 5) {
+			P.resume = v == 5 && P.st[CH_MEDIA].on;
+			play(0);
+		} else if (P.resume && (v == 1 || v == 2)) {
+			P.resume = 0;
+			play(1);
+		}
 	} else if (ch == CH_CONTROL) {
 		say("control 0x%04x, %zu bytes", id, n);
 	} else if (id == 8) {
 		P.opened[ch] = 1;
 		say("channel %d open", ch);
-		if (ch != CH_MIC)
+		if (ch == CH_STATUS)
+			send_track();
+		else if (ch != CH_MIC && ch != CH_INPUT)
 			av_setup(ch);
 		if (P.opened[CH_MEDIA] && P.opened[CH_SPEECH] && P.opened[CH_SYSTEM] && P.opened[CH_MIC])
 			P.running = 1;
+	} else if (ch == CH_INPUT && id == 0x8001) {
+		input(m, n);
 	} else if (id == 0x8003) {
 		P.st[ch].setup = 1;
 	} else if (id == 0x8004) {
@@ -537,6 +658,10 @@ static int step(const char *cmd, double *until)
 		ch = channel_of(cmd + 5);
 		if (ch >= 0)
 			stream_stop(ch);
+	} else if (!strcmp(name, "play") || !strcmp(name, "pause")) {
+		play(name[1] == 'l');
+	} else if (!strcmp(name, "next") || !strcmp(name, "prev")) {
+		skip(name[0] == 'n' ? 1 : -1);
 	} else if (!strcmp(name, "quit")) {
 		return 1;
 	} else if ((ch = channel_of(name)) >= 0) {
@@ -609,7 +734,7 @@ int main(int argc, char **argv)
 				"usage: aa-phone [-v] [-p port] [-o mic.wav] step...\n"
 				"steps (seconds of the head unit's clock): wait:S, media:S[:HZ], guide:S[:HZ], "
 				"system:S[:HZ] (S 0: until stop:<name>), stop:media|guide|system, focus:N (1 gain, "
-				"2 transient, 3 may duck, 4 release), voice:1|0, mic:S, quit\n");
+				"2 transient, 3 may duck, 4 release), voice:1|0, mic:S, play, pause, next, prev, quit\n");
 			return 2;
 		}
 		i++;
@@ -634,6 +759,8 @@ int main(int argc, char **argv)
 			continue;
 		for (ch = 0; ch < NCH; ch++)
 			stream_pump(ch);
+		if (P.st[CH_MEDIA].on && (int)track_pos() != P.told)
+			send_status();
 		if (P.mic_open && P.mic_close_at > 0 && gt() >= P.mic_close_at)
 			mic(0);
 		while (!done && gt() >= until) {
