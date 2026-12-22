@@ -3818,14 +3818,10 @@ calls of any other. Parked:
   both share the zero, the other way round the flag and the address of `rewind` swap r8 and r9.
 - `08267d30` (TMC car position, read link, heading and position): 160 of 166; the firmware keeps the "is matched" flag on the stack and
   tests the shared-state bit as a `short` (`negc; exts.w; tst`). Ruled out: inline helpers by pointer, `bool`/`?:` for the bit.
-- `08268160` (`CTmcTextDecoder`, length of a message's extent): 80 of 82; the firmware loads the message word again for the country after
-  the direction test, ours reuses it. Ruled out: `?:`, `if`, inline helper for the direction.
 - `0826866c` (`CTmcTextDecoder`, take over a changed language): the address of the local text is loaded one instruction earlier
   in the firmware. Ruled out: a pointer local.
 - `08268764` (`CTmcTextDecoder`, write a location name): 149 of 151; the firmware copies the request argument to a local stack slot.
   Ruled out: a second pointer local, single and early returns.
-- `082688ac` (`CTmcTextDecoder`, write a text by number): 70 of 71; the firmware sets the result to the buffer again in the last branch.
-  Ruled out: order of result and terminator, result set at the top.
 - `08269450` (`CTmcSiriusDriver`, decode an SDTP stream): 259 of 257, the logic is known; the firmware keeps the header bytes in r3 and
   tests the size bit in r5, ours uses r0 and r6, and it walks to the market with a pointer. The coded size needs its own variable.
 - `0826b148` (`CTmcRdsDriver`, request switch): equal count; the firmware loads the 1 of the

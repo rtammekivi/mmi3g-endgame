@@ -37,6 +37,17 @@ struct STmcCommand {
     int m_12[68];
 };
 
+struct STmcLocation {
+    int m_0;
+    short m_4;
+    unsigned short m_negative;
+    unsigned short m_positive;
+    short m_10;
+    int m_12[5];
+    int m_positiveLength;
+    int m_negativeLength;
+};
+
 extern const char textNoLanguage[] __asm__("s_0943007c");
 extern const char textInitLanguage[] __asm__("s_0943009c");
 extern const char textSendFailed[] __asm__("s_094300e0");
@@ -47,6 +58,8 @@ extern const char textDelete[] __asm__("s_0943020c");
 extern const char textNoAction[] __asm__("d_09430210");
 extern const char textLocationType[] __asm__("s_09430220");
 
+int tmcCopyText(int id, char *text, int size, int language) __asm__("FUN_082640e8");
+int tmcFindLocation(int country, int table, unsigned short location, STmcLocation *result) __asm__("FUN_08277910");
 extern "C" void *memset(void *destination, int value, unsigned size);
 extern "C" unsigned strlen(const char *text);
 extern "C" char *strncpy(char *destination, const char *source, unsigned size);
@@ -199,4 +212,65 @@ int CTmcTextDecoder::writeLocationType(STmcTextOutput *output, STmcTextRequest *
     char text[20];
     navPrint(text, sizeof(text), textLocationType, type, code >> 7, code & 127);
     return writeString(output, request, remaining, text, kind);
+}
+
+static inline unsigned short nextLocation(const STmcMessageData *message, const STmcLocation &location)
+{
+    if (!message->m_negative)
+        return location.m_positive;
+    return location.m_negative;
+}
+
+int CTmcTextDecoder::extentLength(const STmcMessageData *message)
+{
+    int length = 0;
+    int result;
+    signed char step;
+    STmcLocation location;
+    location.m_positive = location.m_negative = message->m_location;
+    result = 0;
+    for (step = -1; (step < (int)message->m_extent) & !result; step++) {
+        result = tmcFindLocation(message->m_country, message->m_table, nextLocation(message, location), &location);
+        if (!result) {
+            if (!message->m_negative)
+                length += location.m_positiveLength;
+            else
+                length += location.m_negativeLength;
+        }
+    }
+    return length;
+}
+
+static inline int isMark(char value)
+{
+    if (value == 1)
+        return 1;
+    if (value == 2)
+        return 1;
+    return 0;
+}
+
+int CTmcTextDecoder::writeText(STmcTextOutput *output, STmcTextRequest *request, int *remaining, unsigned short id, int kind)
+{
+    char text[256];
+    if (!output->m_sink)
+        return -1;
+    char *result;
+    int length = tmcCopyText(id, text + 1, sizeof(text) - 1, 0);
+    if (length < 0) {
+        request->m_status = -1;
+        result = text;
+        text[0] = 0;
+    } else if (length == 0) {
+        result = text;
+        text[0] = 0;
+    } else {
+        if (isMark(text[1])) {
+            result = text + 1;
+        } else {
+            text[0] = 1;
+            result = text;
+        }
+    }
+    return output->m_sink->write(request, remaining, output->m_size, result, kind);
 }
