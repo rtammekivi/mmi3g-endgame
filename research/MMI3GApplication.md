@@ -3147,7 +3147,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   gives the firmware registers (`r2`/`r3`, base `r1`), one instruction off: `m_position` is then stored from `r2`
   where the firmware uses the shared zero in `r10`. Ruled out: an inline setter or reset helper taking the id by
   value, `m_entryID = m_position = 0`, a comma expression, the three stores in every order, an inline `noEntry()`, a
-  two-word struct member assigned from `{ 0, 0 }`, from a default-constructed temporary or from a union.
+  two-word struct member assigned from `{ 0, 0 }`, from a default-constructed temporary or from a union, a 32-bit zero
+  (local or inline parameter, `int` or `unsigned`) widened into the member.
 - Untried in 0x8770000-0x87cffff after this round: `08788a10`,
   and the others of the 103 listed that have no note above.
   Porting a matched sibling (`CPMediaPlayerPresCtrlDefaultImpl.cc`, `CPCDCPlayerPresCtrl_*.cc`,
