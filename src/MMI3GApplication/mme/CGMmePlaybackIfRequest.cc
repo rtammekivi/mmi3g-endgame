@@ -18,6 +18,7 @@ extern const CHBString emptyPath __asm__("d_09a6b4c0");
 extern const CHBTraceInfo traceUpdatePlayback __asm__("d_09cdb398");
 extern const CHBTraceInfo tracePlayPosition __asm__("d_09cdb38c");
 extern const CHBTraceInfo traceSkipPreview __asm__("d_09cdb380");
+extern const char msgSkip[] __asm__("s_095041c8");
 extern const char msgSlow[] __asm__("s_09504a90");
 extern const char msgSeek[] __asm__("s_09504ac0");
 extern const char msgPlayPosition[] __asm__("s_09504794");
@@ -65,6 +66,7 @@ class CGMmePlaybackPos {
 public:
     void slow(const int &dir, const int &speed) __asm__("FUN_08406438");
     void seek(const int &dir, const unsigned &speed) __asm__("FUN_08406758");
+    void skip(const int &dir, const int &force) __asm__("FUN_08404140");
     void setPos(const unsigned long long &fileId, const int &track, const CHBString &path, const int &time) __asm__("FUN_08403df0");
 };
 
@@ -132,6 +134,7 @@ private:
 
 class CGMmePlaybackIf {
 public:
+    void requestSkip(const int &dir, const int &force) __asm__("FUN_083fc450");
     void requestSlow(const int &dir, const int &speed) __asm__("FUN_083fdb00");
     void requestSeek(const int &dir, const unsigned &speed) __asm__("FUN_083fdbb8");
     void notifyError(const int &type, const int &reason, const unsigned long long &data) __asm__("FUN_083fda60");
@@ -336,6 +339,13 @@ void CGMmePlaybackIf::requestSetFilePos(const unsigned long long &msid, const CH
     CHBTrace trace(&traceRequestPos);
     trace.info(msgSetFilePos, m_name.c_str(), msid, path.c_str(), time, useTime);
     m_pos->setPos(msid, -1, path, useTime ? time : -1);
+}
+
+void CGMmePlaybackIf::requestSkip(const int &dir, const int &force)
+{
+    CHBTrace trace(&traceRequestPos);
+    trace.info(msgSkip, m_name.c_str(), skipDirectionName(dir), force ? (const int &)1 : (const int &)0);
+    m_pos->skip(dir, force);
 }
 
 void CGMmePlaybackIf::requestSlow(const int &dir, const int &speed)

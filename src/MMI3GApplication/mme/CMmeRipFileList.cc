@@ -5,6 +5,7 @@
 
 struct CMmeRipFile {
     CMmeRipFile();
+    CMmeRipFile &operator=(const CMmeRipFile &other) __asm__("FUN_083e0b04");
 
     int m_index;
     CHBString m_name;
@@ -12,3 +13,11 @@ struct CMmeRipFile {
 };
 
 template CHBList<CMmeRipFile>::CHBList(const CHBList &other);
+
+CMmeRipFile &CMmeRipFile::operator=(const CMmeRipFile &other)
+{
+    m_index = other.m_index;
+    m_name = other.m_name;
+    m_medium = other.m_medium;
+    return *this;
+}

@@ -7,7 +7,6 @@ extern char d_0994a534[];
 extern char d_0994a538[];
 extern char d_099501b8[];
 extern char d_09976a9c[];
-extern char d_09978834[];
 extern char d_099793a8[];
 extern char d_0997951c[];
 extern char d_09979594[];
@@ -22,7 +21,6 @@ extern char d_09d78330[];
 extern char d_09d7d3c8[];
 extern char d_09d7d3d8[];
 extern char d_09d7d418[];
-extern char d_09d7d538[];
 extern char s_09925ff4[];
 extern char s_099286e4[];
 extern char s_09928710[];
@@ -724,26 +722,6 @@ void f_09003ba8(void *a0, void *a1, void *a2, void *a3, void *a4, void *a5)
     FUN_090034fc_v((a0 + 560));
     FUN_09003794_v((a0 + 940));
     FUN_09003b54_v(a0, a1, a5);
-}
-
-void f_0900e614(void *a0) __asm__("FUN_0900e614");
-void f_0900e614(void *a0)
-{
-    FUN_084f4cc0_v(a0);
-    F(a0, 0, int) = (int)d_09978834;
-    FUN_0809ca50_v((a0 + 252), 0, (int)d_09d7d538);
-    F(a0, 4, int) = 1;
-    F(a0, 192, int) = 1;
-    F(a0, 8, int) = 0;
-    F(a0, 200, int) = 1;
-    F(a0, 12, int) = 1;
-    F(a0, 196, int) = 0;
-    F(a0, 204, int) = 0;
-    F(a0, 16, short) = 514;
-    F(a0, 224, int) = 1;
-    F(a0, 20, int) = 36866;
-    FUN_0809e178_v((a0 + 140), (a0 + 252));
-    FUN_0809b69c_v((a0 + 180), 1, 0);
 }
 
 void f_09010930(void *a0) __asm__("FUN_09010930");

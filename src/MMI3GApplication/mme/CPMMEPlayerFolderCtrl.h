@@ -290,10 +290,16 @@ public:
 
 class CFolderMediumKey {
 public:
+    CFolderMediumKey();
     ~CFolderMediumKey();
     CFolderMediumKey &operator=(const CFolderMediumKey &key) __asm__("FUN_091825cc");
-
-    int m_0[3];
+    union {
+        int m_0[3];
+        struct {
+            long long m_deviceID;
+            int m_mediaID;
+        };
+    };
 };
 
 class CFolderQueryQueue {
@@ -458,6 +464,7 @@ public:
     void onFidResult(int id, CMediaResultSet *result) __asm__("FUN_087bd700");
     void vcGetOffsetFromPlaylistTrack(int id, CMediaResultSet *result) __asm__("FUN_087bbd64");
     void selectInfoFromFolder(const long long &folderID) __asm__("FUN_087b91a8");
+    void selectMode(const long long &folderID) __asm__("FUN_087b8d54");
     void requestPlaylistOffset(const long long &playlistID, const long long &trackID) __asm__("FUN_087bfe64");
     unsigned long long parentTypeFlags() __asm__("FUN_087baca8");
     void skipFolder(const CFolderPath &path, const unsigned long long &trackID, int previous) __asm__("FUN_087bad34");
