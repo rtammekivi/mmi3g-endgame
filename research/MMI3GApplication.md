@@ -3732,9 +3732,6 @@ calls of any other. Parked:
 - `CNavSpeakerListRingSp::readNavCoreMessage` (081f1a10), about 12 words: speaker id built in r1 (GCC r2) and the spilled
   loop counter starts in r11 (GCC r1). The language word is read before the name is copied and split with
   `code >>= 16`, `code >>= 8`. Tried: all statement and declaration orders of the loop body, three loop forms.
-- `CNavStatusControlFromICB::readDateTime` (081f35d8), about 80 words: a plain field copy that rebuilds every source
-  address from the message pointer, GCC walks it with `@r8+`. Tried: volatile source, inline getter and setter, a cast
-  per field, the year at every position.
 - `CSNCNavMapRouteDisplayImpl::requestGetSegments` (081e6434), one instruction: the first loop test compares the count
   with a zero set in r12 at the start of the function, GCC starts the loop counter there. Tried: the zero as start value,
   as error detail and as loop guard, the counter at function scope and per loop. The payload is filled through a reference.
@@ -3753,8 +3750,6 @@ calls of any other. Parked:
 - `CSNCNavLocationInputImpl::requestSDS_TranslateList` (081e291c), about 20 words: a 1 is stored in the slot of the result
   flag before the text loop and never read, and each entry's offset from the texts is added back. Tried: the flag set in
   the count check, the offset as a local.
-- `navQueue_findSpace` (081fb6fa), about 10 words: the return codes 1, 2 and 0 are loaded behind branches, GCC
-  makes `movt` of them. Tried: returns, a result variable of several types, ternaries, an enum result.
 - `CObjectPool::acquire` for more than one slot (081fd7fc, 081fe7a8, 081fe810, 081ff1ec, 081ff254), two words: the branch
   over the loop has `i = 0` in its delay slot, GCC puts the return value there. With `i` set before the branch the slot is
   right and the loads of the slot offset and the count swap. The pools with 32-byte slots and with one slot match.
