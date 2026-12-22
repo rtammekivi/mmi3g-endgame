@@ -4141,8 +4141,6 @@ Parked functions, with the best attempt and what was ruled out:
 - Parked: `08148ae4` (`CGNavAppLISM::requestValues`, 430 bytes): the original copies r15 to a register before it stores the last
   stack argument (`count ? count : 20`) and spills `count`; ours stores through r15. Ruled out: an inline function or a
   reference for the count, `const int`, the criterion assigned per branch.
-- Parked: `0815fbbc` (`CGNavRTX::adjustPosition`, 388 bytes): the loop counter and the address of the segment id swap r11 and
-  r12. Ruled out: other declaration orders, `for` loops, the position by reference or in an inline function.
 - Parked: `08140b38` (`CGNavAppPoiInputSM::processEvent`, 2334 bytes): written out completely, 12 lines differ. Where the
   details of the selected location are put together, the original keeps the new `CNavLocationDetails` in r10 and the empty title
   in r11, ours the other way round. Ruled out: named locals, temporaries in a direct assignment, inline setters in the state,
