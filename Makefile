@@ -86,7 +86,7 @@ fw: $(foreach f,$(FW_FILES) $(FW_INFO),$(lastword $(subst =, ,$f))) $(FW_VERSION
 	tools/pack_fw.sh "$(FW_PKG)" $(CURDIR)/$O/fw $(FW) $(FW_FILES) $(FW_INFO)
 
 release: fw
-	tools/release.sh "$(FW_PKG)" $(FW) $O/fw/card $O/$$(tools/release_name.sh $(FW)).zip
+	tools/release.sh "$(FW_PKG)" $(FW) $O/fw/card $O/$$(tools/release_name.sh $(FW)).zip $O/endgame/endgame.txt
 
 firmware $(FIRMWARE):
 	tools/unpack_fw.sh "$(FW_PKG)" $(CURDIR)/firmware $(FW)
