@@ -2869,7 +2869,14 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `start = 0` store on and again after the `index < 0` arm, with `start`, `count` and `flags` declared before the list;
   with the list first (as the original calls its constructor first) 85 differ. The original seems to pick the zero's
   register before the slot address. Ruled out: the other declaration orders, `?:` or `switch` for the flags, `count` as
-  `int`, forms of the index check.
+  `int`, forms of the index check. Retried from the matched recorder twin `087a33fc` (same loop body, flags as
+  `flags | (v.toInt() == 0 ? 4 : 0)` and `entry.flags |= v.toInt() == 0 ? 0 : 2`): everything from `0x87d3b90` on
+  matches, the list declared first. What is left is the head: the original stores `flags = 0` through `r1` before it
+  loads `view` (ours loads `view` first and uses `r2`), loads 16 into `r3` (ours `r1`) and reloads `result` from its slot
+  for `r4` of the `rowCount()` call and of the first `row()` call (ours keeps it in `r2`/`r3`). The twin has the other
+  form in the firmware too, with `flags` in the slot below `count`; here `count` is below `flags`. Also ruled out:
+  `count` initialised to 0, `index = flags = 0` either way round, `flags = index`, `flags |= 16`, `flags += 16`,
+  unsigned `flags`, `first` and `i` declared at the top.
 - Skipped in 0x87d0000-0x87effff, not functions of their own: `087d60a0 087d9abc` start inside the previous
   function (they read its registers), `087ed1f8 087eedc8 087ef2a0` are static initialiser glue behind a 4-byte entry.
 
