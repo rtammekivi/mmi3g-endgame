@@ -106,7 +106,7 @@ typedef CHeapObjectPointer<CSoarTerrain> CSoarTerrainPointer;
 
 class CSoarTerrain : public CHeapObject, public CHeapObjectLoader {
 public:
-    enum { Type = 36, EntryAmount = 256 };
+    enum { Type = 36, EntryAmount = 256, SampleAmount = 0x2000 };
 
     CSoarTerrain(CHeapManagement &heap, IHeapSingleFileLoader &loader, const CSoarTerrainHeader &header);
     virtual ~CSoarTerrain();
@@ -118,6 +118,7 @@ public:
     virtual bool load(CHeapObjectBasePointer *pointer, void *context);
     virtual CHeapManagement *getManagement();
     Bool loadObject(CHeapObjectBasePointer *pointer, void *context) __asm__("FUN_08cf06b8");
+    Bool initialize() __asm__("FUN_08cf092c");
     CSoarTerrainContainerPointer getContainer(UInt64 index) __asm__("FUN_08cf093c");
 
     CHeapManagement *m_heap;

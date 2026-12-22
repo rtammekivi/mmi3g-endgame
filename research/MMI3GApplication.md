@@ -3726,9 +3726,6 @@ Parked functions, with the best attempt and what was ruled out:
 - `0857e754` CPNavDBChecker::initLvm, 97 lines: the timer's zero is reused for `fdMap[0]` only and a second zero register serves
   the other stores; `sigaction`'s address is reloaded per call. Not: a named or `bool` timer state, `== 1`, a loop or counter
   over `fdMap`, reordered stores.
-- `085710cc` sendLispState, 5 lines: `movt r1` stands before the next `mov.w` after both input getters, ours after it. The rest matches
-  with int getters `return status == 2;` and `if (get()) isOk &= true; else isOk = false;`. Not: bool/if/ternary getters, other
-  flag types, forms or declaration places, a device local, `if` for the `switch`.
 - `08131f68`, `081320e0`, 25 lines: the first `isEnabled` stays in `r8`. Not: counter placement, `while`, a shared or shadowed
   index, line reference, count local, inline helper, swapped arms, `continue`.
 - `0813e7cc` calculateFirstRoute, 10 lines: constants 0 and 636 swap `r8`/`r9`. Not: an unnamed route, named constants or locals.

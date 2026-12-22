@@ -7538,6 +7538,7 @@ split src/MMI3GApplication/trail/CTrailTile.cc
 split src/MMI3GApplication/terrain/CSoarTerrain.cc
 split src/MMI3GApplication/terrain/CSoarTerrain_loading.cc
 split src/MMI3GApplication/terrain/CSoarTerrainContainer.cc
+split src/MMI3GApplication/terrain/CSoarTerrain_initialize.cc
 split src/MMI3GApplication/orion/CBitBitDecompression.cc
 split src/MMI3GApplication/orion/CBitPlainDecompression.cc
 split src/MMI3GApplication/orion/CByteBitDecompression.cc
