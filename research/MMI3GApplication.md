@@ -2775,21 +2775,16 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   reached as `m_ctrl->m_access.api()`; data stubs hand out a value by reference and its state (2 is valid) through an
   `int &`.
 - Parked:
-  - `08825b40` (`CBthsHmiCtrl::onReadIMEI`): written like `onNetworkIdentifiersUpdate` (a `known` flag, `if (!known) imei =
-    invalid`), with `const unsigned char &id = m_access.m_bthsId` for the first three traces and `CHBString &out = imei`
-    for the two assignments, three spots are left: the firmware computes `data + 124` again for the address state
-    (`bt.s; mov r5,r1; add #124,r1`), ours keeps it in r3; the last `trace.info` goes through r10 where ours reloads the
-    address; the string destructor gets `r14 + 4` afresh where ours passes r11. Fetching `m_btStub.data()` again for the
-    second test recomputes the base but also reloads the pointer. Ruled out: accessors, state through `int &`, inline type
-    helpers (one- and two-arm), ternary, `switch`, nested `if`, a state sub-struct at `+0x7c` with getters, `-fno-gcse`,
-    `-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`. Retry: with `m_btStub.data()` spelled at each of the four uses
-    the `data + 124` base is recomputed as in the firmware, but the pointer is then loaded twice (r3 and, before the
-    address state, r5); one `const CBtData &data` gives the single r5 load and shares the base in r3. The firmware has
-    both: one load and two bases. `&imei` in r11 for the two assignments needs `CHBString &out = imei`, which also
-    hands r11 to the destructor.
-    The three spots do not depend on the control structure: a `known` or `invalid` flag, `do while (0)` or
-    `for (;;)` with `break`, `goto`, a `switch` on the type, inline helpers for the type and the whole read, and
-    `-fno-gcse` with either cse flag (26 or more lines) all leave them.
+  - `08825b40` (`CBthsHmiCtrl::onReadIMEI`): one spot left. With `const unsigned char &id = m_access.m_bthsId` for the
+    first three traces, `int type = 0; if (m_btStub.data().deviceTypeState() == 2) type = m_btStub.data().deviceType();`
+    (not a ternary: the skipped block lets cse reach the later traces, which gives `trace.info` in r10 at the last one
+    and the single load of the data pointer), a `known` flag with `if (!known) imei = invalidImei`, and `imei` assigned
+    directly (a `CHBString &out` local hands r11 to the destructor), only the second `data + 124` differs: the firmware
+    computes it again in r1 for the address state, ours keeps the first in r3. Ruled out for that: a `const int &`
+    getter for either state (the load becomes r0-indexed), one `const CBtData &data` or a pointer assigned twice, a
+    state local reused or read early, inline helpers for the type and the address test, nested `if`s, `goto`,
+    `2 == x`, the string declared after the data or the type, `do while (0)`/`for (;;)`/`switch` wrappers,
+    `-fno-gcse` and the cse block flags.
   - `0882d2f4` (`CBthsHmiCtrl::processTimerEvent`): 6 lines; the last stacked 0 of `requestDial(0, 0, "test", 25, 0)`
     goes through r0 and is loaded together with the 25 before either store, ours stores the 25 and reuses r1. The test
     branch comes first (`if (m_testState != 0)`), the cases follow the code order `10 11 14 15 16 22 13 2 4 0 5 1 7 3 8
