@@ -4153,3 +4153,5 @@ split src/MMI3GApplication/swdl/CASWDLDeviceInfoSummary_versions.cc
 split src/MMI3GApplication/swdl/CASWDLDeviceInfoPostCondition.cc
 split src/MMI3GApplication/swdl/CASWDLDeviceInfoPreCondition.cc
 split src/MMI3GApplication/swdl/CASWDLUpdateResult.cc
+split src/MMI3GApplication/swdl/CASWDLSummaryContainer.cc
+split src/MMI3GApplication/swdl/CASWDLSummaryContainer_init.cc

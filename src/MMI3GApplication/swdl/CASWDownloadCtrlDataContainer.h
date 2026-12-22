@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "CASWDLUpdateResult.h"
 #include "CSwdlStringVector.h"
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
@@ -33,10 +34,20 @@ int combinedState(int a, int b) __asm__("FUN_086c4ff0");
 class CSwdlModule {
 public:
     CSwdlString name() const __asm__("FUN_08609e88");
+    unsigned char hardware() const { return m_hardware; }
+
+    int m_0;
+    CSwdlString m_name;
+    unsigned char m_hardware;
+    unsigned m_bootloader;
+    unsigned m_application;
+    unsigned m_targetBootloader;
+    unsigned m_targetApplication;
 };
 
 class CSwdlModuleVector {
 public:
+    int count() const __asm__("FUN_0860eae8");
     const CSwdlModule &operator[](int i) const __asm__("FUN_08610208");
     CSwdlModule &operator[](int i) __asm__("FUN_08644e04");
 
@@ -48,15 +59,21 @@ class CSwdlDevice {
 public:
     CSwdlString name() const __asm__("FUN_08609eac");
     CSwdlString displayName() const __asm__("FUN_08659c30");
-    unsigned char hardware() const { return m_hardware; }
+    unsigned char hardware() const { return m_index; }
+    unsigned char index() const { return m_index; }
+    int language() const { return m_language; }
+    int targetLanguage() const { return m_targetLanguage; }
     const CSwdlModuleVector &modules() const { return m_modules; }
     int state() const { return m_state; }
 
 private:
     int m_0;
     CSwdlString m_name;
-    unsigned char m_hardware;
-    int m_14[14];
+    unsigned char m_index;
+    int m_14[4];
+    int m_language;
+    int m_targetLanguage;
+    int m_2c[8];
     CSwdlModuleVector m_modules;
     int m_state;
 };
@@ -65,6 +82,8 @@ class CSwdlDeviceVector {
 public:
     int count() const __asm__("FUN_0860ead8");
     const CSwdlDevice &operator[](int i) const __asm__("FUN_0860fea4");
+    const CSwdlDevice &at(int i) const __asm__("FUN_08610820");
+    int isIncomplete(int i, int isSelectedOnly, int isTarget) const __asm__("FUN_08658214");
 };
 
 class CSwdlMetaInfo {
@@ -106,37 +125,8 @@ public:
     virtual void setSelectedFile(int file);
 };
 
-class CASWDLUpdateResult {
-public:
-    int state(unsigned &installed, unsigned &target, unsigned &available, int *detail) const __asm__("FUN_08655b7c");
-
-    CSwdlString m_device;
-    CSwdlString m_module;
-    int m_deviceIndex;
-    unsigned char m_hardware;
-    int m_isApplication;
-    unsigned m_installed;
-    unsigned m_target;
-    unsigned m_available;
-    int m_30[10];
-    int m_updated;
-    int m_expectedLanguage;
-    int m_60[3];
-    int m_language;
-    int m_70[3];
-    int m_isCancelled;
-    int m_isSkipped;
-};
-
 int copyResult(const CASWDLFileCopyInfo &info) __asm__("FUN_0865143e");
 int combinedResult(int a, int b) __asm__("FUN_08655e38");
-
-class CASWDLUpdateResultVector {
-public:
-    unsigned count() const __asm__("FUN_08651870");
-    CASWDLUpdateResult &operator[](int i) __asm__("FUN_086519cc");
-    const CASWDLUpdateResult &operator[](int i) const __asm__("FUN_086519e4");
-};
 
 struct CASWDLErrorInfo {
     int m_0[3];

@@ -23,10 +23,10 @@ void CASWDLDeviceInfoSummary::requestGetModules()
             return;
         CSwdlString module;
         CSwdlString otherModule;
-        CASWDLUpdateResultVector &results = CASWDownloadCtrlDataContainer::instance()->updateResults();
+        const CASWDLUpdateResultVector &results = CASWDownloadCtrlDataContainer::instance()->updateResults();
         unsigned count = results.count();
         for (unsigned i = 0; i < count; i++) {
-            const CASWDLUpdateResult &result = results[i];
+            const CASWDLUpdateResult &result = results.at(i);
             module = result.m_module;
             if (!(device != result.m_device) && number == result.m_deviceIndex && (module.isEmpty() || !hasModule(module))) {
                 unsigned installed;
@@ -34,7 +34,7 @@ void CASWDLDeviceInfoSummary::requestGetModules()
                 unsigned available;
                 int state = result.state(installed, target, available, 0);
                 for (unsigned j = i + 1; j < count; j++) {
-                    const CASWDLUpdateResult &other = results[j];
+                    const CASWDLUpdateResult &other = results.at(j);
                     otherDevice = other.m_device;
                     otherModule = other.m_module;
                     if (!otherDevice.isEmpty() && otherDevice.compare(device, 1) == 0 && other.m_deviceIndex == number && otherModule.compare(module, 1) == 0)

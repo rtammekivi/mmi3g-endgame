@@ -3015,3 +3015,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked `0865093c` (`CASWDLDeviceInfoSelection::requestGetLanguages`): 332 of 332 instructions, 3 differ. The metaInfo cursor
   reset loads a fresh `mov #0,r1`; ours reuses the spilled zero of `isTargetFound`. Ruled out: `-fno-cse-follow-jumps`,
   `-fno-gcse`, other flag types and declaration orders, `rewind()` with an argument.
+- Parked `08656d1c` (`CASWDLSummaryContainer::updateSummary`): 664 of 664 instructions, one scheduling tie at entry. The
+  firmware sets `r4` for the trace constructor before it loads the address and stores `name` (`r7`) in the delay slot; ours
+  does it the other way round. Ruled out: `const` parameters, `name` and `this` through locals, declaration order,
+  `-fno-schedule-insns`, `-fno-cse-follow-jumps`, `-fno-gcse`, `-O2`.

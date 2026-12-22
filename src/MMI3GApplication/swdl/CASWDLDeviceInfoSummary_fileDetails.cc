@@ -23,7 +23,7 @@ void CASWDLDeviceInfoSummary::requestGetFileDetails(const unsigned short &file)
         else if (file == 0)
             container->setFileType(CSwdlString(bootloaderFile));
         container->setFileIndex(file);
-        CASWDLUpdateResultVector &results = CASWDownloadCtrlDataContainer::instance()->updateResults();
+        const CASWDLUpdateResultVector &results = CASWDownloadCtrlDataContainer::instance()->updateResults();
         CSwdlString device = container->summaryDevice();
         int number = container->summaryDeviceNumber();
         CSwdlString text;
@@ -34,7 +34,7 @@ void CASWDLDeviceInfoSummary::requestGetFileDetails(const unsigned short &file)
         CSwdlString module = m_modules[container->selectedModule()];
         unsigned count = results.count();
         for (unsigned i = 0; i < count; i++) {
-            const CASWDLUpdateResult &entry = results[i];
+            const CASWDLUpdateResult &entry = results.at(i);
             if (!(device != entry.m_device) && number == entry.m_deviceIndex && !(module != entry.m_module) && isApplication == entry.m_isApplication) {
                 int detail = 255;
                 entry.state(installed, target, available, &detail);
