@@ -4502,6 +4502,7 @@ split src/MMI3GApplication/nav/CTMCTunerLogDevRangesStaticInit.cc
 split src/MMI3GApplication/nav/CRGDataPoolStaticInit.cc
 split src/MMI3GApplication/nav/CRGMultipleManeuverCalcStaticInit.cc
 split src/MMI3GApplication/nav/CGNavRouteInfo.cc
+split src/MMI3GApplication/nav/CGNavGeoPositionListCopy.cc
 split src/MMI3GApplication/nav/CGPoiIterator.cc
 split src/MMI3GApplication/nav/CGPersistenceHelper.cc
 split src/MMI3GApplication/nav/CGRouteInfo.cc
@@ -4541,6 +4542,7 @@ split src/MMI3GApplication/nav/CGSNavCtrl_requests.cc
 split src/MMI3GApplication/nav/CGSNavHMI.cc
 split src/MMI3GApplication/nav/CGSNavCtrl_options.cc
 split src/MMI3GApplication/nav/CGSNavSpellFilters.cc
+split src/MMI3GApplication/nav/CGSNavServer.cc
 split src/MMI3GApplication/nav/CGSNavValueFilters.cc
 split src/MMI3GApplication/nav/CGSNavCurrentLD.cc
 split src/MMI3GApplication/nav/CGSNavCurrentLD_responses.cc
@@ -4553,6 +4555,7 @@ split src/MMI3GApplication/nav/CGSNavFile.cc
 split src/MMI3GApplication/nav/CGSNavFilteredLocation.cc
 split src/MMI3GApplication/nav/CGSNavFile_requests.cc
 split src/MMI3GApplication/nav/CGSNavDBID.cc
+split src/MMI3GApplication/nav/CGSNavDialogue.cc
 split src/MMI3GApplication/nav/CGSNavPOI.cc
 split src/MMI3GApplication/nav/CGSNavAppAccess.cc
 split src/MMI3GApplication/nav/CGSNavAppAccess_locations.cc
@@ -5159,6 +5162,7 @@ split src/MMI3GApplication/nav/routeValueHelpers.cc
 split src/MMI3GApplication/nav/sensorPhalanxAccessors.cc
 split src/MMI3GApplication/nav/terrainMeshSize.cc
 split src/MMI3GApplication/nav/CGNavDevRouteSM_reset.cc
+split src/MMI3GApplication/nav/CGNavDevExternalDevices.cc
 split src/MMI3GApplication/nav/CGNavDCHelperRT2.cc
 split src/MMI3GApplication/nav/CGNavDCHelper.cc
 split src/MMI3GApplication/nav/CGNavDCHelperRT2_routes.cc
@@ -5172,6 +5176,7 @@ split src/MMI3GApplication/nav/CGNavDevValueListGetCommand.cc
 split src/MMI3GApplication/nav/CGNavDevValueSpellGetCommand.cc
 split src/MMI3GApplication/nav/CGNavDevSelectionCriteriaGetCommand.cc
 split src/MMI3GApplication/nav/CGNavDevLogDevOut.cc
+split src/MMI3GApplication/nav/CGNavDevLogDevListener.cc
 split src/MMI3GApplication/nav/CHBSpellerClient_request.cc
 split src/MMI3GApplication/nav/CLibResMgr_getStatus.cc
 split src/MMI3GApplication/nav/CLwtManager_init.cc
@@ -8094,6 +8099,7 @@ split src/MMI3GApplication/mapviewer/CGMapNameManagerStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapRedrawerStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapRotatorStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapRouteScrollerStaticInit.cc
+split src/MMI3GApplication/mapviewer/CGMapRouteVisibilityList.cc
 split src/MMI3GApplication/mapviewer/CGMapSoftScrollingCurveControllerStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapStatisticsStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleAreaStaticInit.cc

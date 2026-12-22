@@ -27,6 +27,7 @@ class CLISelectionCriteria;
 
 class CGNavDevLocationInputDevice {
 public:
+    explicit CGNavDevLocationInputDevice(unsigned char instance);
     virtual void unused0();
     virtual void unused1();
     virtual void unused2();
@@ -56,6 +57,7 @@ private:
 
 class CGNavDevPositioningDevice {
 public:
+    explicit CGNavDevPositioningDevice(unsigned char instance);
     virtual void unused0();
     virtual void unused1();
     virtual void unused2();
@@ -68,11 +70,12 @@ public:
     virtual int getVicinity(CNavSelectionCriteria &current, CNavSelectionCriteria &previous, CNavSelectionCriteria &next);
 
 private:
-    int m_data[140];
+    int m_data[46];
 };
 
 class CGNavDevStatusControlDevice {
 public:
+    explicit CGNavDevStatusControlDevice(unsigned char instance);
     virtual void unused0();
     virtual void unused1();
     virtual void unused2();
@@ -88,8 +91,50 @@ public:
     virtual int requestACLine(int id, const CHBString &command);
 
 private:
-    int m_data[138];
+    int m_data[45];
 };
+
+class CGNavDevSystemDevice {
+public:
+    explicit CGNavDevSystemDevice(unsigned char instance);
+
+private:
+    int m_data[46];
+};
+
+class CGNavDevRouteGuidanceDevice {
+public:
+    explicit CGNavDevRouteGuidanceDevice(unsigned char instance);
+
+private:
+    int m_data[47];
+};
+
+class CGNavDevRouteMemoryDevice {
+public:
+    explicit CGNavDevRouteMemoryDevice(unsigned char instance);
+
+private:
+    int m_data[47];
+};
+
+class CGNavDevTrafficDevice {
+public:
+    explicit CGNavDevTrafficDevice(unsigned char instance);
+
+private:
+    int m_data[47];
+};
+
+class CGNavDevMapDevice {
+public:
+    explicit CGNavDevMapDevice(unsigned char instance);
+
+private:
+    int m_data[46];
+};
+
+class CGNavDevProxyClient;
 
 class CGNavMostMetricSystem {
 public:
@@ -117,27 +162,79 @@ public:
     void abort(unsigned short handle) __asm__("FUN_08c68c40");
 };
 
+class CGNavDevLogDevListener;
+
 class CGNavMostDevice {
 public:
+    static CGNavMostDevice *create(unsigned char instance, CGNavDevProxyClient *client, int failed) __asm__("FUN_080b45e8");
+    void connect() __asm__("FUN_08c6e434");
+    void attach(CGNavDevLogDevListener *listener) __asm__("FUN_08c6f1bc");
     CGNavMostMetricSystem *metricSystem() __asm__("FUN_081a8aec");
     CGNavMostStateOfOperation *stateOfOperation() __asm__("FUN_081a8b64");
     CGNavMostListFile *listFile() __asm__("FUN_081a9474");
     CGNavMostLocationInput *selectionCriteria() __asm__("FUN_081a8c68");
 };
 
-class CGNavDevExternalDevices {
+class CGNavDevConfiguration {
 public:
-    CGNavMostDevice *most() { return m_most; }
-    CGNavDevLocationInputDevice &locationInput() { return m_locationInput; }
-    CGNavDevPositioningDevice &positioning() { return m_positioning; }
-    CGNavDevStatusControlDevice &statusControl() { return m_statusControl; }
+    static CGNavDevConfiguration *instance() __asm__("FUN_0818228c");
+    virtual void unused0();
+    virtual void unused1();
+    virtual int internalInstance();
+    virtual int externalInstance();
+    CHBString name() __asm__("FUN_08182320");
+};
+
+inline int navInstanceId(int isExternal)
+{
+    CGNavDevConfiguration *configuration;
+    if (isExternal) {
+        configuration = CGNavDevConfiguration::instance();
+        return configuration->externalInstance();
+    }
+    configuration = CGNavDevConfiguration::instance();
+    return configuration->internalInstance();
+}
+
+template <class Device> class CGNavDevSelected {
+public:
+    explicit CGNavDevSelected(int isExternal) : m_device((int)navInstanceId(isExternal)) {}
+    Device &device() { return m_device; }
 
 private:
-    CGNavMostDevice *m_most;
-    char m_pad4[184];
-    CGNavDevLocationInputDevice m_locationInput;
-    CGNavDevPositioningDevice m_positioning;
-    CGNavDevStatusControlDevice m_statusControl;
+    Device m_device;
+};
+
+class CGNavDevSelectedMost {
+public:
+    CGNavDevSelectedMost(CGNavDevProxyClient *client, int isExternal)
+        : m_device(CGNavMostDevice::create(navInstanceId(isExternal), client, 0))
+    {
+    }
+    CGNavMostDevice *device() { return m_device; }
+
+private:
+    CGNavMostDevice *m_device;
+};
+
+class CGNavDevExternalDevices {
+public:
+    CGNavDevExternalDevices(CGNavDevProxyClient *client, int isExternal);
+    CGNavMostDevice *most() { return m_most.device(); }
+    CGNavDevLocationInputDevice &locationInput() { return m_locationInput.device(); }
+    CGNavDevPositioningDevice &positioning() { return m_positioning.device(); }
+    CGNavDevStatusControlDevice &statusControl() { return m_statusControl.device(); }
+
+private:
+    CGNavDevSelectedMost m_most;
+    CGNavDevSystemDevice m_system;
+    CGNavDevSelected<CGNavDevLocationInputDevice> m_locationInput;
+    CGNavDevSelected<CGNavDevPositioningDevice> m_positioning;
+    CGNavDevSelected<CGNavDevRouteGuidanceDevice> m_routeGuidance;
+    CGNavDevSelected<CGNavDevRouteMemoryDevice> m_routeMemory;
+    CGNavDevSelected<CGNavDevStatusControlDevice> m_statusControl;
+    CGNavDevSelected<CGNavDevTrafficDevice> m_traffic;
+    CGNavDevSelected<CGNavDevMapDevice> m_map;
 };
 
 class CGNavDevLogDev;
@@ -166,15 +263,40 @@ private:
     CGNavDevLogDev *m_logDev;
 };
 
+class CGNavDevConnection {
+public:
+    void setKind(int kind) __asm__("FUN_08d7b97c");
+    void setConnected(int isConnected) __asm__("FUN_08d7b9a2");
+
+private:
+    int m_kind;
+    int m_isConnected;
+    int m_8;
+};
+
+class CGNavDevMostEvent;
+
+class CGNavDevEventRouter {
+public:
+    virtual void unused0();
+    virtual void unused1();
+    virtual void processEvent(const CGNavDevMostEvent &event);
+    virtual void unused3();
+    virtual void processConnection(const CGNavDevConnection &connection);
+    void restart() __asm__("FUN_08d7ae78");
+};
+
 class CGNavDevLogDev {
 public:
     CGNavDevExternalDevices &devices() { return m_devices; }
     CGNavDevLogDevOut &out() { return m_out; }
+    CGNavDevEventRouter &router() { return m_router; }
 
 private:
     char m_pad0[5196];
     CGNavDevExternalDevices m_devices;
     CGNavDevLogDevOut m_out;
+    CGNavDevEventRouter m_router;
 };
 
 #endif
