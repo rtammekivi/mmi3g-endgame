@@ -2358,6 +2358,11 @@ split src/MMI3GApplication/gcf/CGcfApiBase.cc
 split src/MMI3GApplication/gcf/CGScpApi.cc
 split src/MMI3GApplication/gcf/CGScpApiDispatch.cc
 split src/MMI3GApplication/gcf/Ctemicscpapi.cc
+split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_calls.cc
+split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_status.cc
+split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_sms.cc
+split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_callResults.cc
+split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_statusResults.cc
 split src/MMI3GApplication/bt/CSGTelephonyDevice.cc
 split src/MMI3GApplication/bt/CSGTelephonyDeviceFactory.cc
 split src/MMI3GApplication/gcf/CGcfMaps.cc

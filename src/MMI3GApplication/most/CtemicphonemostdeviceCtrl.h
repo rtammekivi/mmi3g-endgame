@@ -1,0 +1,546 @@
+#ifndef CTEMICPHONEMOSTDEVICECTRL_H
+#define CTEMICPHONEMOSTDEVICECTRL_H
+
+#pragma interface
+
+#include "CMostProperty.h"
+
+class Ctemicphoneapi {
+public:
+    virtual ~Ctemicphoneapi();
+    virtual void processEvent();
+    virtual void getRegistrationMsg();
+    virtual void getUnknownName();
+    virtual void mapGCFMessageToApi();
+    virtual void executeSSSCall();
+    virtual void ctrlRegister();
+    virtual void ctrlUnregister();
+    virtual void ctrlReset();
+    virtual void a10();
+    virtual const char * getVersion();
+    virtual int onUnlock(CtemicMostHandle &h, int type, const CHBString &code, const CHBString &newCode);
+    virtual int onGetLockState(CtemicMostHandle &h);
+    virtual int onDial(CtemicMostHandle &h, const CHBString &number);
+    virtual int onRedial(CtemicMostHandle &h);
+    virtual int onHangup(CtemicMostHandle &h, int callId);
+    virtual int onHangupAll(CtemicMostHandle &h);
+    virtual int onAccept(CtemicMostHandle &h);
+    virtual int onGetSignalQuality(CtemicMostHandle &h);
+    virtual int onGetRegisterState(CtemicMostHandle &h);
+    virtual int onSendDTMF(CtemicMostHandle &h, const CHBString &sequence);
+    virtual int onGetCallList(CtemicMostHandle &h);
+    virtual int onSetHandsfree(CtemicMostHandle &h, bool on);
+    virtual int onGetHandsfree(CtemicMostHandle &h);
+    virtual int onGetPowerState(CtemicMostHandle &h);
+    virtual int onGetCradleState(CtemicMostHandle &h);
+    virtual int onMPYReplace(CtemicMostHandle &h);
+    virtual int onMPYReject(CtemicMostHandle &h);
+    virtual int onGetNetworkOperator(CtemicMostHandle &h);
+    virtual int onMemoryDial(CtemicMostHandle &h, int index);
+    virtual int onResume(CtemicMostHandle &h);
+    virtual int onHold(CtemicMostHandle &h);
+    virtual int onMPYSwap(CtemicMostHandle &h);
+    virtual int onMPYConference(CtemicMostHandle &h);
+    virtual int onSMSPeekDetail(CtemicMostHandle &h, int index);
+    virtual int onSMSReadProperty(CtemicMostHandle &h);
+    virtual int onSMSDelete(CtemicMostHandle &h, int index);
+    virtual int onSMSReadDetail(CtemicMostHandle &h, int index);
+    virtual int onSMSSendPDU(CtemicMostHandle &h, const CHBString &pdu);
+    virtual int onReadIMEI(CtemicMostHandle &h);
+    virtual int onReadIMSI(CtemicMostHandle &h);
+    virtual int onReadSIMID(CtemicMostHandle &h);
+    virtual int onReadAll(CtemicMostHandle &h);
+    virtual int onGetInbandRinging(CtemicMostHandle &h);
+    virtual int onGetEchoCancellation(CtemicMostHandle &h);
+    virtual int onGetVoiceMailNumber(CtemicMostHandle &h);
+    virtual int onMPYSelect(CtemicMostHandle &h, int callId);
+    virtual int onMPYCallTransfer(CtemicMostHandle &h);
+    virtual int onCLIR(CtemicMostHandle &h, int action, int mode);
+    virtual int onCallWaiting(CtemicMostHandle &h, int action, int serviceClass);
+    virtual int onSwitchOn(CtemicMostHandle &h);
+    virtual int onSwitchOff(CtemicMostHandle &h);
+    virtual int onGetBatteryCharge(CtemicMostHandle &h);
+};
+
+class CPhoneLockStateProperty : public CMostProperty {
+public:
+    int state() __asm__("FUN_0900e7a8");
+    int setState(unsigned char v) __asm__("FUN_0900e74c");
+};
+
+class CPhoneDialNumberProperty : public CMostProperty {
+public:
+    const CHBString &number() __asm__("FUN_0900ea5c");
+    int setCallId(unsigned char id) __asm__("FUN_0900ea78");
+};
+
+class CPhoneHangupProperty : public CMostProperty {
+public:
+    int callId() __asm__("FUN_0900ecf0");
+};
+
+class CPhoneCallDurationProperty : public CMostProperty {
+public:
+    int duration(unsigned i) __asm__("FUN_09019440");
+    int setDuration(unsigned i, unsigned short seconds) __asm__("FUN_09019c64");
+    
+    char m_58[144];
+    unsigned m_count;
+};
+
+class CPhoneCLIRProperty : public CMostProperty {
+public:
+    int mode() __asm__("FUN_090100e0");
+    int setMode(unsigned char v) __asm__("FUN_090100fc");
+    int setStatus(unsigned char v) __asm__("FUN_09010158");
+};
+
+class CPhoneSignalQualityProperty : public CMostProperty {
+public:
+    int setPercent(unsigned char v) __asm__("FUN_09010a68");
+};
+
+class CPhoneSerialNumberProperty : public CMostProperty {
+public:
+    int setNumber(const CHBString &s) __asm__("FUN_09010cac");
+    int setType(unsigned char v) __asm__("FUN_09010d04");
+};
+
+class CPhoneRegisterStateProperty : public CMostProperty {
+public:
+    int setState(unsigned char v) __asm__("FUN_0901102c");
+};
+
+class CPhoneVoiceMailNumberProperty : public CMostProperty {
+public:
+    const CHBString &number() __asm__("FUN_09011424");
+    int setNumber(const CHBString &s) __asm__("FUN_09011440");
+    int setType(unsigned char v) __asm__("FUN_09011498");
+};
+
+class CPhoneVoiceMailDialProperty : public CMostProperty {
+public:
+    int setCallId(unsigned char id) __asm__("FUN_090116cc");
+};
+
+class CPhoneSendDTMFProperty : public CMostProperty {
+public:
+    const CHBString &sequence() __asm__("FUN_09011964");
+};
+
+class CPhoneHandsfreeProperty : public CMostProperty {
+public:
+    int muted() __asm__("FUN_09011ab8");
+    int setMuted(unsigned char v) __asm__("FUN_09011ad4");
+};
+
+class CPhoneBatteryChargeProperty : public CMostProperty {
+public:
+    int setLevel(unsigned char v) __asm__("FUN_09011cec");
+    int setCharging(unsigned char v) __asm__("FUN_09011d44");
+};
+
+class CPhoneSMSShowDetailsProperty : public CMostProperty {
+public:
+    int index() __asm__("FUN_0901266c");
+    int setIndex(int v) __asm__("FUN_09012688");
+};
+
+class CPhoneSMSReadDetailProperty : public CMostProperty {
+public:
+    unsigned short index() __asm__("FUN_09013820");
+    int storage() __asm__("FUN_0901383c");
+};
+
+class CPhoneSMSDeleteProperty : public CMostProperty {
+public:
+    unsigned short index() __asm__("FUN_09013a78");
+};
+
+class CPhoneMPYSelectProperty : public CMostProperty {
+public:
+    unsigned char callId() __asm__("FUN_090150c4");
+};
+
+class CPhonePowerStateProperty : public CMostProperty {
+public:
+    int setState(unsigned char v) __asm__("FUN_09016360");
+};
+
+class CPhoneCradleStateProperty : public CMostProperty {
+public:
+    int setState(unsigned char v) __asm__("FUN_0901652c");
+};
+
+class CPhoneSwitchOnOffProperty : public CMostProperty {
+public:
+    int on() __asm__("FUN_09016798");
+};
+
+class CPhoneMemoryDialProperty : public CMostProperty {
+public:
+    int index() __asm__("FUN_09016a20");
+    int setCallId(unsigned char id) __asm__("FUN_09016a3c");
+};
+
+class CPhoneSMSNotificationProperty : public CMostProperty {
+public:
+    int setIndex(unsigned short v) __asm__("FUN_09016c54");
+    int setKind(unsigned char v) __asm__("FUN_09016cac");
+};
+
+class CPhoneAudioPropertiesProperty : public CMostProperty {
+public:
+    int setInbandRinging(unsigned char v) __asm__("FUN_09016e70");
+    int setSignalAvailable(unsigned char v) __asm__("FUN_09016eb4");
+    int setEchoCancellation(unsigned char v) __asm__("FUN_09016ef8");
+};
+
+class CPhoneCallWaitingStatusProperty : public CMostProperty {
+public:
+    int setVoice(unsigned char v) __asm__("FUN_09017418");
+    int setData(unsigned char v) __asm__("FUN_09017474");
+    int setFax(unsigned char v) __asm__("FUN_090174d0");
+};
+
+class CPhoneCallWaitingProperty : public CMostProperty {
+public:
+    int action() __asm__("FUN_09017794");
+    int serviceClass() __asm__("FUN_090177b0");
+};
+
+class CPhoneCLIRStatusProperty : public CMostProperty {
+public:
+    int setMode(unsigned char v) __asm__("FUN_09017bcc");
+    int setStatus(unsigned char v) __asm__("FUN_09017c28");
+};
+
+class CPhoneVersionProperty : public CMostProperty {
+public:
+    int setVersion(const CHBString &s) __asm__("FUN_09017fc4");
+};
+
+struct CTelephoneFblock {
+    char m_0[10752];
+    CPhoneLockStateProperty lockState;
+    char m_2a58[188];
+    CPhoneDialNumberProperty dialNumber;
+    char m_2b6c[340];
+    CPhoneHangupProperty hangup;
+    char m_2d18[592];
+    CMostProperty callState;
+    char m_2fc0[288];
+    CPhoneCallDurationProperty callDuration;
+    char m_31cc[320];
+    CMostProperty accept;
+    char m_3364[292];
+    CMostProperty callInfo;
+    char m_34e0[288];
+    CMostProperty hold;
+    char m_3658[268];
+    CMostProperty resume;
+    char m_37bc[2320];
+    CPhoneCLIRProperty clir;
+    char m_4124[1396];
+    CMostProperty networkOperators;
+    char m_46f0[620];
+    CPhoneSignalQualityProperty signalQuality;
+    char m_49b4[188];
+    CPhoneSerialNumberProperty serialNumber;
+    char m_4ac8[700];
+    CMostProperty lineState;
+    char m_4ddc[188];
+    CPhoneRegisterStateProperty registerState;
+    char m_4ef0[592];
+    CPhoneVoiceMailNumberProperty voiceMailNumber;
+    char m_5198[212];
+    CPhoneVoiceMailDialProperty voiceMailDial;
+    char m_52c4[292];
+    CPhoneSendDTMFProperty sendDTMF;
+    char m_5440[316];
+    CPhoneHandsfreeProperty handsfree;
+    char m_55d4[184];
+    CMostProperty simCardReader;
+    char m_56e4[356];
+    CPhoneBatteryChargeProperty batteryCharge;
+    char m_58a0[1148];
+    CMostProperty smsList;
+    char m_5d74[336];
+    CPhoneSMSShowDetailsProperty smsShowDetails;
+    char m_5f1c[604];
+    CMostProperty smsSend;
+    char m_61d0[1936];
+    CPhoneSMSReadDetailProperty smsReadDetail;
+    char m_69b8[312];
+    CPhoneSMSDeleteProperty smsDelete;
+    char m_6b48[1596];
+    CMostProperty smsStorages;
+    char m_71dc[2556];
+    CMostProperty mpyReplace;
+    char m_7c30[268];
+    CMostProperty mpyReleaseReplace;
+    char m_7d94[268];
+    CMostProperty mpySwap;
+    char m_7ef8[268];
+    CMostProperty mpyCallHoldAccept;
+    char m_805c[980];
+    CMostProperty mpyCallTransfer;
+    char m_8488[268];
+    CMostProperty conferenceCall;
+    char m_85ec[436];
+    CPhoneMPYSelectProperty mpySelect;
+    char m_87f8[292];
+    CMostProperty mpyConference;
+    char m_8974[3520];
+    CPhonePowerStateProperty powerState;
+    char m_978c[268];
+    CPhoneCradleStateProperty cradleState;
+    char m_98f0[268];
+    CPhoneSwitchOnOffProperty switchOnOff;
+    char m_9a54[288];
+    CPhoneMemoryDialProperty memoryDial;
+    char m_9bcc[316];
+    CPhoneSMSNotificationProperty smsNotification;
+    char m_9d60[292];
+    CPhoneAudioPropertiesProperty audioProperties;
+    char m_9edc[804];
+    CPhoneCallWaitingStatusProperty callWaitingStatus;
+    char m_a258[324];
+    CPhoneCallWaitingProperty callWaiting;
+    char m_a3f4[748];
+    CPhoneCLIRStatusProperty clirStatus;
+    char m_a738[300];
+    CMostProperty mpyReject;
+    char m_a8bc[660];
+    CPhoneVersionProperty version;
+};
+
+class CHBTimer {
+public:
+    void start(int interval, int count) __asm__("FUN_08094afc");
+    void stop() __asm__("FUN_08094a38");
+    int isRunning() const { return m_handle != 0; }
+
+private:
+    int m_0[3];
+    int m_handle;
+};
+
+struct CHBTimerEvent {
+    int m_0[5];
+    int m_id;
+};
+
+struct CPhoneCall {
+    int m_0;
+    int m_state;
+    int m_8[6];
+};
+
+class CMostSubSystem {
+public:
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual int setPhoneActive(int active);
+    virtual int setPinRequired(int required);
+    virtual int setPukRequired(int required);
+};
+
+class CtemicphonemostdeviceCtrl {
+public:
+    virtual ~CtemicphonemostdeviceCtrl();
+    virtual void processEvent(void *event) __asm__("FUN_089ed7d4");
+    virtual int onCommand(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089df2b8");
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void onPhoneEnable(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089dffc8");
+    virtual void onChangeCode(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e0544");
+    virtual void onLockState(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e0d84");
+    virtual void onDialNumber(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e1820");
+    virtual void onHangup(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e1b94");
+    virtual void onCurrentNumber(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e1df0");
+    virtual void onCallState(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e1e64");
+    virtual void onCallDuration(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e1fac");
+    virtual void onAccept(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e20b4");
+    virtual void onCallInfo(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e28a8");
+    virtual void onHold(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e29f0");
+    virtual void onResume(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e2c34");
+    virtual void v30();
+    virtual void v31();
+    virtual void v32();
+    virtual void onCLIR(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e22f4");
+    virtual void v34();
+    virtual void v35();
+    virtual void v36();
+    virtual void onNetworkOperators(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e2ecc");
+    virtual void v38();
+    virtual void onSignalQuality(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e3554");
+    virtual void v40();
+    virtual void v41();
+    virtual void onLineState(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e3ac0");
+    virtual void onRegisterState(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e3c1c");
+    virtual void v44();
+    virtual void onVoiceMailNumber(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e32cc");
+    virtual void onVoiceMailDial(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e3ef4");
+    virtual void onSendDTMF(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e40ac");
+    virtual void onHandsfree(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e431c");
+    virtual void onSIMCardReader(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e45c0");
+    virtual void onBatteryCharge(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e4648");
+    virtual void v51();
+    virtual void v52();
+    virtual void onSMSList(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e4930");
+    virtual void onSMSShowDetails(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e49e4");
+    virtual void onSMSSend(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e86c0");
+    virtual void v56();
+    virtual void v57();
+    virtual void v58();
+    virtual void onSMSReadDetail(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e4e98");
+    virtual void onSMSDelete(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e51c0");
+    virtual void v61();
+    virtual void v62();
+    virtual void v63();
+    virtual void onSMSStorages(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e5494");
+    virtual void v65();
+    virtual void v66();
+    virtual void v67();
+    virtual void v68();
+    virtual void v69();
+    virtual void onMPYReplace(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e5518");
+    virtual void onMPYReleaseReplace(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e0888");
+    virtual void onMPYSwap(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e563c");
+    virtual void onMPYCallHoldAccept(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e5930");
+    virtual void v74();
+    virtual void v75();
+    virtual void onMPYCallTransfer(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e5a74");
+    virtual void onMPYReject(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e0b44");
+    virtual void onConferenceCall(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e5cb4");
+    virtual void onMPYSelect(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e5dfc");
+    virtual void onMPYConference(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e6030");
+    virtual void v81();
+    virtual void v82();
+    virtual void v83();
+    virtual void v84();
+    virtual void v85();
+    virtual void v86();
+    virtual void v87();
+    virtual int RespPhoneEnable(int result, CHBDeviceInfoData *info) __asm__("FUN_089e02d8");
+    virtual int RespDialNumber(int callId, int result, CHBDeviceInfoData *info) __asm__("FUN_089e19e0");
+    virtual int RespHangup(int result, CHBDeviceInfoData *info) __asm__("FUN_089e1ce4");
+    virtual int RespLockState(int state, int result, CHBDeviceInfoData *info) __asm__("FUN_089e0ed4");
+    virtual int RespSIMState(int state) __asm__("FUN_089e10c0");
+    virtual int RespAccept(int result, CHBDeviceInfoData *info) __asm__("FUN_089e21e8");
+    virtual int RespSignalQuality(int rssi, int ber, int result, CHBDeviceInfoData *info) __asm__("FUN_089e36a8");
+    virtual int RespRegisterState(int state, int result, CHBDeviceInfoData *info) __asm__("FUN_089e3d70");
+    virtual int RespSendDTMF(int result, CHBDeviceInfoData *info) __asm__("FUN_089e4210");
+    virtual int RespGetCallList(void *list, int result, CHBDeviceInfoData *info) __asm__("FUN_089e62c4");
+    virtual int RespHandsfree(int mode, int result, CHBDeviceInfoData *info) __asm__("FUN_089e4488");
+    virtual int RespCradleState(int state, int result, CHBDeviceInfoData *info) __asm__("FUN_089e7800");
+    virtual int RespPowerState(int state, int result, CHBDeviceInfoData *info) __asm__("FUN_089e753c");
+    virtual int RespMPYReplace(int result, CHBDeviceInfoData *info) __asm__("FUN_089e09b8");
+    virtual int RespMPYReject(int result, CHBDeviceInfoData *info) __asm__("FUN_089e0c78");
+    virtual int RespMemoryDial(int callId, int result, CHBDeviceInfoData *info) __asm__("FUN_089e7d14");
+    virtual int RespResume(int result, CHBDeviceInfoData *info) __asm__("FUN_089e2d6c");
+    virtual int RespHold(int result, CHBDeviceInfoData *info) __asm__("FUN_089e2b28");
+    virtual int RespMPYSwap(int result, CHBDeviceInfoData *info) __asm__("FUN_089e576c");
+    virtual int RespMPYConference(int result, CHBDeviceInfoData *info) __asm__("FUN_089e6164");
+    virtual int RespNetworkOperator(const char *code, const char *name, int result, CHBDeviceInfoData *info) __asm__("FUN_089e2ff0");
+    virtual int RespNewSMS(int index) __asm__("FUN_089e7f2c");
+    virtual int RespSMSShowDetails(void *details, int result, CHBDeviceInfoData *info) __asm__("FUN_089e4b38");
+    virtual int RespSMSStorages(unsigned count, int result, CHBDeviceInfoData *info) __asm__("FUN_089e1610");
+    virtual int RespSMSDelete(int result, CHBDeviceInfoData *info) __asm__("FUN_089e5318");
+    virtual int RespSMSReadDetail(const char *address, const char *date, const char *text, int type, int result, CHBDeviceInfoData *info) __asm__("FUN_089e5000");
+    virtual int RespSerialNumberIMEI(const char *number, int result) __asm__("FUN_089e3810");
+    virtual int RespSerialNumberIMSI(const char *number, int result) __asm__("FUN_089e38f4");
+    virtual int RespSerialNumberSIMID(const char *number, int result) __asm__("FUN_089e39d8");
+    virtual int RespInbandRinging(int mode, int result, CHBDeviceInfoData *info) __asm__("FUN_089e8198");
+    virtual int RespEchoCancellation(int mode, int result, CHBDeviceInfoData *info) __asm__("FUN_089e82a4");
+    virtual int RespVoiceMailNumber(const char *number, int type, int result, CHBDeviceInfoData *info) __asm__("FUN_089e3420");
+    virtual int RespMPYSelect(int result, CHBDeviceInfoData *info) __asm__("FUN_089e5f40");
+    virtual int RespMPYCallTransfer(int result, CHBDeviceInfoData *info) __asm__("FUN_089e5ba8");
+    virtual int RespCLIR(int result, CHBDeviceInfoData *info) __asm__("FUN_089e2488");
+    virtual int RespCallWaiting(int result, CHBDeviceInfoData *info) __asm__("FUN_089e279c");
+    virtual int RespCLIRStatus(int mode, int status, int result, CHBDeviceInfoData *info) __asm__("FUN_089e83a0");
+    virtual int RespCallWaitingStatus(int status, int serviceClass, int result, CHBDeviceInfoData *info) __asm__("FUN_089e8530");
+    virtual int RespSwitchOnOff(int result, CHBDeviceInfoData *info) __asm__("FUN_089e7ad0");
+    virtual int RespBatteryCharge(int level, int result, CHBDeviceInfoData *info) __asm__("FUN_089e47a0");
+    virtual int RespSMSSend(int reference, int result, CHBDeviceInfoData *info) __asm__("FUN_089e8df0");
+    virtual void onPowerState(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e73e8");
+    virtual void onCradleState(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e76ac");
+    virtual void onSwitchOnOff(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e795c");
+    virtual void onMemoryDial(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e7bdc");
+    virtual void onSMSNotification(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e7e30");
+    virtual void onAudioProperties(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e7ffc");
+    virtual void onVersion(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e8f10");
+    virtual void onCallWaitingService(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089e25ac");
+    virtual int getErrorCode(int result) __asm__("FUN_089dfa4c");
+    virtual CMostPayload getErrorInfo(int result) __asm__("FUN_089dfaa8");
+    int mapCallState(unsigned state) __asm__("FUN_089e6c1c");
+    int mapCallMode(int mode) __asm__("FUN_089e6c60");
+    void processTimer(const CHBTimerEvent &event) __asm__("FUN_089e95a4");
+    int updateCallDuration(const CPhoneCall *calls, unsigned count) __asm__("FUN_089e65b8");
+    CMostSubSystem *mostSubSystem() __asm__("FUN_089ed8d0");
+
+private:
+    char m_4[436];
+    CTelephoneFblock *m_fblock;
+    char m_1bc[8];
+    unsigned short m_smsDeleteIndex;
+    unsigned short m_smsReadIndex;
+    char m_1c8[8];
+    CHBTimer *m_callTimer;
+    int m_phoneType;
+};
+
+extern const CHBTraceInfo phoneTrace __asm__("d_09d08e40");
+
+#endif
