@@ -3008,9 +3008,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Skipped: `0847722a` (tail of the function before it). The 74-byte entries here are static-initialiser glue listed 4
   bytes late; `hb/staticInit*.cc` and `audio/staticInitMore.cc` define them.
 
-- `0879dcb8` (media list handler of `mme/CPMMEMediaBase_events.cc`; 2 differences): the firmware sets up the copied list's
-  constructor argument before the source list's address, so the `bt.s` slot is filled. Declaring the source list after the copy
-  (40), the loop counter, model locals and references, getters, a nested struct and an inverted test (19) do not give it.
 - `087cbe28` (list handling constructor, `mme/CPMMEDSyncListHandling.h` class; 18 differences): the firmware keeps the tracklist
   transaction's address (`this + 0x98`) in a frame slot and computes `this + 20` before the `setCreate` calls. An empty
   one-iteration loop before the last `setObserver` gives the rest; self pointers, an observer local and a cached

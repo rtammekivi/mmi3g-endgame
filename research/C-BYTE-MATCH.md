@@ -7861,3 +7861,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   ints first (`SWorkerId id = event->m_id; notify(id.low, id.high);`). The copy is one DImode pseudo with two uses,
   which combine cannot merge into the argument moves. A `long long` split with `id` and `id >> 32` gives the same
   registers but leaves a `nop` from the dead upper half of the shift.
+- **Far conditional branch with a filled slot (`bt.s L; mov r14,r4; bra far; nop`) where ours has `bt L; bra far; nop`
+  and the `mov r14,r4` behind `L`:** the test is a `bool` local (`bool isValid = m_model->mediaState == 2;
+  if (isValid)`) or an inline predicate. The branch then carries no `==` prediction, counts as likely, and the delay
+  slot pass fills it from the target thread; a direct `if (x == 2)` is predicted not taken and stays unfilled.
