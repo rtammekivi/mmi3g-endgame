@@ -1,10 +1,11 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: .rodata=0x09684edc _ZN10CHBVariantC1ERK14CHBVariantList=0x08328f10 _ZN10CHBVariantC1Ev=0x08328cc4 _ZN10CHBVariantD1Ev=0x08305d40 _ZN14CHBVariantListD1Ev=0x083288a0 _ZN17CADBSpellerResultC1Ev=0x08889ec8 _ZN21CHBVariantListBuilderC1Eii=0x08334270 _ZN21CHBVariantListBuilderD1Ev=0x083341c8 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZTV17CADBSpellerResult=0x09684ee4 */
+/* asmtree-syms: _ZN10CHBVariantC1ERK14CHBVariantList=0x08328f10 _ZN10CHBVariantC1Ev=0x08328cc4 _ZN10CHBVariantD1Ev=0x08305d40 _ZN14CHBVariantListD1Ev=0x083288a0 _ZN17CADBSpellerResultC1Ev=0x08889ec8 _ZN21CHBVariantListBuilderC1Eii=0x08334270 _ZN21CHBVariantListBuilderD1Ev=0x083341c8 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZTV17CADBSpellerResult=0x09684ee4 */
 #include "CADBSpellerBase.h"
 
 extern const char s_09684ed0[];
 extern const char s_09684ed4[];
 extern const char s_09684ed8[];
+extern const char s_09684edc[] __asm__("d_09684edc");
 extern const char s_09684ee0[];
 extern const char s_09684ef4[];
 
@@ -39,7 +40,7 @@ CHBVariantListBuilder CADBSpellerBase::likeArguments()
     value = pattern;
     arguments.add(value);
     pattern = m_input.left(1);
-    if (CHBString("S") == pattern)
+    if (CHBString(s_09684edc) == pattern)
         pattern = s_09684ee0;
     value = pattern;
     arguments.add(value);
