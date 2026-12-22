@@ -3814,10 +3814,14 @@ calls of any other. Parked:
 - Parked: `082498e8` (moves a label to another parent, 54 of 127, C++): the firmware keeps the parent in `r3` and reloads `label->m_parent` for the
   priority test. An inline function for the traffic entry, C and `-fno-gcse` ruled out.
 - Parked: `08249178` (joins the two trees, 56 of 98): the block for a common link stands in front of the outer loop. `do ... while` with `return` or
-  `break`, `for (;;)`, assignment in the condition and an inline search ruled out.
+  `break`, `for (;;)`, assignment in the condition, an inline search, a found flag and `while (findTarget()) { ...; break; }` ruled out.
 - Parked: `082475bc` (skips the way between two crossings, 95 of 207): the frame is 0x2f8 bytes with 12 way ends. The link is masked with
   0xffff7ffe in both branches; the option bit 31 is compared as `unsigned short`, bit 15 as `unsigned`. Open: the spilled end count (`@0x2f4`)
   and the word at `@0x2f0`, which ours keeps in registers.
 - Parked: `08245ee0` (rebuilds the queue for a road class, 9 of 190): after `label->m_next = 0` the firmware loads the previous link, then the
   options, then the priority in the delay slot of the first branch; ours loads the link and priority earlier. `volatile` loads get to 6. Ruled out:
   C++, `do ... while (0)`, the loads in each branch, an inline function for the link, a local for the options.
+- Parked: `08242074` (passes a label's better costs to its branches, 59 of 374): structure and calls are right (`switch` on the kind; state and
+  flags with inline helpers; `isNoted` as a bitfield copy at bit 8). Open: the firmware computes `branch + 64` again after a call but keeps it over the
+  queue calls (`-fno-gcse` gets 72), the region mode and the cost are tested with one `negc; movt; tst`, and the search for the next branch
+  leaves a 0/1 value before the choice.

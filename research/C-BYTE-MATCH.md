@@ -8098,3 +8098,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - `mov r1,rN` in the loop branch's delay slot is `do { next = b->m_next; b = next; } while (next);`.
 - An initialisation right before the loop raises a pointer's priority over one made at the top of the function.
 - Every path assigning one result variable puts `mov #0` in delay slots and keeps `add #N,r15` after calls; early returns drop both.
+- A search loop inside an outer loop whose exits skip the tests after it: a flag set at every hit (`isHit = 1; break;`), cleared at the top of the
+  outer loop, with `if (!isHit) break;` after the inner loop. The constant is known on every edge, so no test of it is left.
+- Error results placed behind the success block: `if (f() >= 0) { ...; result = 1; break; } else { result = -1; break; }`.
