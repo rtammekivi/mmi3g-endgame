@@ -4623,6 +4623,7 @@ split src/MMI3GApplication/mme/CPMMEFolderSelectsFake_setMediaId.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_publish.cc
 split src/MMI3GApplication/mme/CRecorderRequests_ctor.cc
 split src/MMI3GApplication/mme/CHBLogDevMmePlayer.cc
+split src/MMI3GApplication/mme/CMmePlayerArrayFunctions.cc
 split src/MMI3GApplication/audio/CSingletonListDtor.cc
 split src/MMI3GApplication/audio/audioParkedRetries.cc
 split src/MMI3GApplication/audio/AV32B.cc
@@ -5448,6 +5449,7 @@ split src/MMI3GApplication/bt/CBluetoothLogDevRangesStaticInit.cc
 split src/MMI3GApplication/bt/jobQueueForwarders.cc
 split src/MMI3GApplication/bt/CBluetoothArrayFunctions.cc
 split src/MMI3GApplication/bt/CHBLogDevBluetoothRegister.cc
+split src/MMI3GApplication/bt/CBluetoothSessionMethods.cc
 split src/MMI3GApplication/eng/CEngParkedA.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_request.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_processFM.cc
@@ -5573,6 +5575,8 @@ split src/MMI3GApplication/tuner/CTIMTunerRecordFunctions.cc
 split src/MMI3GApplication/tuner/CHBLogDevDABTuner.cc
 split src/MMI3GApplication/tuner/CHBLogDevSDARSTuner.cc
 split src/MMI3GApplication/tuner/CHBLogDevTIMTuner.cc
+split src/MMI3GApplication/tuner/CSDARSTunerMethodFunctions.cc
+split src/MMI3GApplication/tuner/CSDARSTunerTextFunctions.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAll.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAllProfileVoiceTags.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAllVoiceTags.cc

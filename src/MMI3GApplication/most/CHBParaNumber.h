@@ -26,6 +26,7 @@ public:
 class CHBParaUInt8 : public CHBParameter {
 public:
     CHBParaUInt8(int value, const CHBUInt8Range &range);
+    virtual ~CHBParaUInt8();
 
     int m_12[3];
 };
@@ -61,6 +62,7 @@ public:
 class CHBParaShortStream : public CHBParameter {
 public:
     CHBParaShortStream(unsigned maxLength);
+    virtual ~CHBParaShortStream();
     virtual void vf24();
     virtual int setValue(const CHBMessageStream &stream);
 
