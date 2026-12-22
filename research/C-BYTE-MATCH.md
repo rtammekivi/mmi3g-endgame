@@ -7718,3 +7718,86 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A static initialiser that tests the same flag before every object** (`tst r8,r8; bt.s` with the slot filled from the next
   call): write the whole condition for each object, `if (int isActive = priority == 0xffff && initialize == 1)`. One shared
   flag gives the same tests with the slots filled from the branch target.
+- **`strlen`, `strcmp` or a pointer reloaded between two such calls** where ours keeps the first result: the string functions
+  were not builtins (`-fno-builtin` for the file), so nothing treats them as pure.
+- **`cmp/eq #17; movt; cmp/eq #18; movt; or; tst` for neighbouring constants**, which `a == 17 || a == 18` folds into a range
+  test: an inline helper taking the two values, `isEither(type, 17, 18)`.
+- **The end of an `if` branch placed far below, right before the block that tests a flag**: one `int isUnknown` set in every
+  failing branch and one `if (isUnknown)` at the end. The other branches are threaded past the test and their stores vanish;
+  `goto` or early returns keep the branch in place.
+- **A second copy of a destructor call and epilogue**: an early `return` in that branch, not an `else`.
+- A constructor's zero and one stores to the fields of a base and of its member interleave in source order: try the orders that
+  the registers suggest (`m_valid = 1; m_c0 = 1; m_instance = 0;`) before calling the schedule unreachable.
+- `quotient = a / b; rest = a % b;` as two named values, `range` computed after the product, gives the libcall once with the
+  remainder by `mul.l`/`sub`.
+- An overriding virtual of an `unsigned char` parameter passes it on without `extu.b`; an `int` parameter handed to one adds it.
+- **A small clamp (`if/else`) breaking `06.cse` across the join**: `if (v > 1) *p = 0; else *p = v;` is a two-arm
+  diamond that `cse_skip_blocks` cannot cross, so earlier `&global` and zero registers are lost after it (and `08.gcse`
+  then merges `&global` across unrelated switch arms); writing `*p = v; if (v > 1) *p = 0;` gives a single-arm `if`
+  that `cse_skip_blocks` skips while still emitting the same `bt/bra` pair afterwards (`dev-adjmanager` `ioDevctl`,
+  1807 to 152 halfwords).
+- **`shlr16; shlr8; xor #1,r0; and #1,r0; tst r0,r0`** where `!(flags & 0x01000000)` omits `xor #1`: the test is
+  `(flags & 0x01000000) != 0x01000000` (`dev-adjmanager` `ioDevctl`).
+- **A `shld` shift count taking `r0` instead of `r2` with identical control flow**: a dead `if (x == CONST) f(0); else
+  f(0);` whose arms merge only after `25.greg` still forces an `R0_REGS` reload (`cmp/eq #CONST, rN`) that places `r0`
+  in `spill_regs[]` ahead of `shld`, then vanishes after reload (`dev-ipc` `ipcSignal`).
+- **A 2-use libcall address (`__udivdi3_i4`) kept inside a timeout block instead of hoisted out of a polling loop**:
+  wrapping the post-poll body inside `for (;;) { p = poll(); if (p != NULL) { ... break; } if (timeout) ...; sleep(); }`
+  lengthens the loop so `09.loop` marks the libcall address not desirable to hoist (`dev-mlb` `rxThread`).
+- **Branch layout flipped on a NULL return check**: `void *h = f(); if (h == NULL)` sets `REG_POINTER` on `h` and
+  triggers `PRED_POINTER` (81%/19%) in `12.bp`, whereas `if (f() == NULL)` does not (`dev-ipc`/`dev-mlb` `fpgaAttach`).
+- **A trace initializer that also builds a static object and a string array** (`bt/CBthsHmiCtrlStaticInit.cc`): the constructor
+  calls are further guarded blocks of the same group (the object one block, the array one block with all its strings). The array
+  destructor loop is top-tested (`for (;;) { if (p == array) break; --p; destroy(p); }`) and ends the group: after it `k = 0xffff;`
+  again and a fresh `first`/`stopping` pair, with the object destructor as block 0 of the finalizer tens.
+- **Scratch scripts named like a standard module** (`out/dis.py`) shadow it for every script started from the same directory.
+- **The stack-argument area is reserved (`add #-4,r15`) before a temporary's constructor call, ours after it**: the temporary is
+  built inside the argument list of a plain call (`table[i].construct(name, a, b, c)` with `const CHBString &`). A placement
+  `new (p) T(name, ...)` or a named local evaluates the constructor arguments first (`car/CCarKombiBaseHandlerStaticInit.cc`).
+- **Static initializers of a presentation controller unit** (trace, request and parameter infos, in any number):
+  `tools/genstaticreg.py` writes the source from the firmware's calls and recompute points. About 190 functions still in asm start
+  like one (`cmp/eq #1,r0` in the prologue and a `0xffff` literal); a string array, an object table or inline stores in the middle
+  are added by hand (`bt/CBthsHmiCtrlStaticInit.cc`, `car/CCarKombiBaseHandlerStaticInit.cc`, `waveplayer/CWavePlayerPresCtrlStaticInit.cc`).
+- A store sitting in the delay slot of a loop's entry branch runs on both paths: it is an unconditional statement before
+  the loop, not the first one inside an `if`. If ours keeps it ahead of the branch, the field is `volatile`; drop the
+  qualifier and pass the plain field to the atomic call.
+- `cmp/eq #1; mov #-1; negc; tst` after an atomic decrement: `atomic_sub_value(..) != 1` in an inline int helper.
+- An inline validator returning int with several `return 0` lets each failure jump straight to the caller's exit; `bool`
+  or `unsigned char` adds a test.
+- `jsr @r0` instead of `jsr @r1` on an unused result: the callee returns a value. The reverse means it is void.
+- A field loaded and `extu.w`-ed before the vtable pointer of a virtual call: the argument comes from an inline accessor.
+- A pointer kept in a register and also stored to its own stack slot for a `T *const &` argument: the variable has a
+  derived type, so the conversion makes the temporary.
+- A one-character buffer whose address is rebuilt at each use, `mov r14,r5; add #28,r5`: `char c[1]`, not `char c`.
+- `min(a, b)` with `cmp/hs` and `bf.s`: an inline function with `if (a < b) return a; return b;`, not `?:`.
+- `delete[] p; p = 0;` or one result variable at the exit stops a tail call.
+- A temporary's destructor rebuilding the object's address (`mov r14,r4; add #76,r4`) and the field read through the frame
+  (`mov r14,r1; add #64,r1; mov.l @(28,r1),r1`), where ours keeps the address in a callee-saved register from the call to the
+  destructor: the object is a temporary inside `a && (b == f(x).type || c)`. Its cleanup is guarded by a flag at gcse time, so
+  the address is not available there and is not shared; jump bypassing removes the flag afterwards. A named local in an
+  `if` block shares it (`CPMMEPlayerFolderCtrl::vcGetFolderFromTrack`).
+- `extu.b rN,r1; tst r1,r1` on a condition that holds temporaries, the firmware `tst rN,rN`: `bool ok = cond; if (ok)`, not
+  `if (cond)`. `bool ok = false; if (cond) ok = true;` runs the destructors before the store.
+- A far member's base (`mov.w 0x33c,r1; add r10,r1`) set up before the call that produces the stored value's argument, and
+  spilled where ours gets a register: `m_x = f(value.toInt64());` with the result passed as the `const long long &` temporary.
+  A named `long long` local for it computes the base after the call, shortens its life and raises its priority.
+- The displacement base of a far member tells how it was reached: `0x3fc` with `@(20..28)` for members at `0x410..0x418` is
+  `this->m_key.m_id` written in the function; `0x410` with `@(0..8)` is an inline member function of the sub-object.
+- **A second field read as `add #-4,r1; mov.l @r1,r1` off the base the first read made (`add #124,r1; mov.l @(20,r1),r0`)**, where
+  ours rebases (`add #-60`, `@(56)`) or keeps a second pointer: the second field is a member object read through its inline getter,
+  both values go to locals first and the test is a nested `if` setting a `bool` (`addressbook/CAddressbookPresCtrl_serviceReady.cc`).
+  The same getter on a base subobject taken as a local pointer (`Stub *stub = this; stub->m_mode.get()`) keeps `this + 20` in its own
+  register with the field loaded unfolded through it (`usb/CSGMicrophone_errors.cc`).
+- **A constructor whose zero register and store order no lifted C form gives** (`F(a, 8, int) = 0` stores around item
+  constructors): write the class with the items as members and the base constructor as a real base; the member initialisers change
+  the pseudo order (`most/CMostTelephoneFunctions.cc`).
+- **Two words read as `@rN` and `@(4,rN)` into `r6`/`r7` (or tested high word first, `tst r2,r2; bf.s L; mov.l @rN,r1; tst r1,r1;
+  L: bf.s`)** are one `long long` behind a `const long long &`, not a pair of ints: check the trace format for `%lld`. As a pair the
+  registers of `this`, the reference and the queue permute and the zero test comes out as two plain tests
+  (`addressbook/CAddressbookPresCtrl_entryRequests.cc`).
+- **A stack argument copied to a new frame slot at entry (`mov.l @(48,r14),r1; mov.l r1,@(4,r14)`) and reloaded from there**, where
+  ours reads the incoming slot each time: the parameter is `const` (a `const int`, or a reference, which is const by nature). A
+  forwarder whose callee dereferences its arguments takes references (`addressbook/CAddressbookPresCtrl_spellerResult.cc`).
+- **`mov.b @r4,r2; mov.b @r5,r1; cmp/eq r2,r1` (first operand loaded first, compared second)** in an equality of two records: the
+  bytes go to `char` locals in load order and the test names the second one first (`if (otherFlag == flag && a.value == b.value)
+  return true; return false;`, `audio/flaggedValueEquals.cc`).

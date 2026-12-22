@@ -81,3 +81,25 @@ int main(int argc, char **argv)
     return 0;
 }
 
+void ipcSignal(int id)
+{
+    const char *name = "?";
+    unsigned i;
+
+    for (i = 0; signals[i].id != 0; i++) {
+        if (signals[i].id == id)
+            name = signals[i].name;
+    }
+    TRACE_WARNING("dev-ipc: Got hit with signal %d (%s)", id, name);
+    if (id == SIGBUS || id == SIGSEGV) {
+        if (signal(id, SIG_DFL) == SIG_ERR)
+            TRACE_ERROR("dev-ipc: Can't disable signal handler %s to get a dump", name);
+        handlerExit();
+    } else {
+        if (id == SIGALRM)
+            ipcExit(0);
+        else
+            ipcExit(0);
+    }
+}
+

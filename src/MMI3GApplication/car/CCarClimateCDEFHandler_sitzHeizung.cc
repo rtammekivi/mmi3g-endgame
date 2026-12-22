@@ -3,6 +3,7 @@
 #include "CHBTrace.h"
 
 extern const CHBTraceInfo traceSeatHeating __asm__("d_09cfda14");
+extern const CHBTraceInfo traceSeatHeat __asm__("d_09cfda38");
 extern const char sCurrentData[] __asm__("s_09667b84");
 extern const char sCancelBoth[] __asm__("s_09667bd4");
 extern const char sActivateLeft[] __asm__("s_09667c20");
@@ -143,6 +144,7 @@ public:
 class CCarClimateCDEFHandler {
 public:
     void processStatusSitzHeizung(int error) __asm__("FUN_0884444c");
+    void processStatusSeatHeat(int error) __asm__("FUN_0884423c");
 
     char m_pad0[16];
     DSICarClimateListener *m_listener;
@@ -150,7 +152,9 @@ public:
     int m_handle;
     char m_pad56[4];
     int m_sitzHeizungReceived;
-    char m_pad64[56];
+    char m_pad64[24];
+    int m_seatHeatReceived;
+    char m_pad92[28];
     int m_popupChanged;
 };
 
@@ -250,4 +254,11 @@ void CCarClimateCDEFHandler::processStatusSitzHeizung(int error)
             m_listener->updateSeatHeatingZones(zones);
         }
     }
+}
+
+void CCarClimateCDEFHandler::processStatusSeatHeat(int error)
+{
+    CHBTrace trace(&traceSeatHeat);
+    if (!error)
+        m_seatHeatReceived = 1;
 }

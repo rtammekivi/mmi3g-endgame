@@ -156,11 +156,6 @@ file each (`research/vdev-medialaunch.md`).
 Harman's MV2 trace resource manager, C++ (libecpp-ne), 601 functions behind the asm-first link; functions go to C++
 one file each (`research/dev-mv2trace.md`).
 
-## dev-ipc
-
-Harman's IPC resource manager, GCC 3.4.4 `-m4a` C, 173 functions behind the asm-first link. Open: the parked
-functions in `research/dev-ipc.md`; the libgcc functions stay asm.
-
 ## layermanager
 
 Harman's display layer manager, 139 functions behind the asm-first link; functions go to C one file each
@@ -174,8 +169,7 @@ pattern in the compiler patch that cse and combine leave alone (`research/dev-i2
 ## dev-adjmanager
 
 Harman's adjust data resource manager, GCC 3.4.4 `-m4` C, 24 functions behind the asm-first link (dev-ipc's
-layout). Open: the devctl handler and the parked functions in `research/dev-adjmanager.md`; the libgcc functions stay
-asm.
+layout). Open: `flashRawIo` (`research/dev-adjmanager.md`); the libgcc functions stay asm.
 
 ## dev-sysregs
 
