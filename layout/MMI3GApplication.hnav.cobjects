@@ -4134,6 +4134,7 @@ split src/MMI3GApplication/nav/CRGManeuverCalc_turns.cc
 split src/MMI3GApplication/nav/CRGManeuverCalc_description.cc
 split src/MMI3GApplication/nav/CRGManeuverCalc_directionChange.cc
 split src/MMI3GApplication/xaclib/xacGroups.c
+split src/MMI3GApplication/xaclib/xacGetName.c
 split src/MMI3GApplication/xaclib/xacTextStore.c
 split src/MMI3GApplication/xaclib/xacCountries.c
 split src/MMI3GApplication/xaclib/xacNames.c
