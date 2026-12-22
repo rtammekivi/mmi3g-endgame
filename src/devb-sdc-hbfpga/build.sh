@@ -40,6 +40,23 @@ sdk_obj crtn - note "${pic[@]}" "${variant[@]}" --defsym SHARED=1
 sdk_obj crtbegin abs note "${pic[@]}" "${variant[@]}" --defsym SHARED=1
 sdk_obj crtend abs note "${pic[@]}" "${variant[@]}" --defsym SHARED=1
 
+libgcc=(_set_fpscr.o)
+"${as[@]}" --isa=sh4a --defsym L_set_fpscr=1 -o _set_fpscr.o "$sdk/lib1funcs-3.4.s"
+sh4-unknown-linux-gnu-objcopy --strip-symbol L_set_fpscr _set_fpscr.o
+g34=$GCC_3_4_4/gcc
+lgflags=(-m4 -ml -fno-leading-underscore -nostdinc -I"$root/src/ndr/libgcc" -I"$GCC_3_4_4_SRC/gcc"
+         -I"$GCC_3_4_4_SRC/gcc/config" -I"$GCC_3_4_4_SRC/include" -isystem "$g34/ginclude" -I"$QNX_INCLUDE"
+         -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__
+         -DIN_GCC -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -Dinhibit_libc -O2 -fno-delayed-branch -fno-regmove -w)
+"$g34/xgcc" -B"$g34/" "${lgflags[@]}" -S -o divdi.s "$GCC_3_3_QNX_SRC/gcc/config/sh/divdi.c"
+for f in ashldi3 udivmoddi4 clz; do
+    "$g34/xgcc" -B"$g34/" "${lgflags[@]}" -DL_$f -S -o _$f.s "$GCC_3_4_4_SRC/gcc/libgcc2.c"
+done
+for f in _ashldi3 divdi _udivmoddi4 _clz; do
+    "${as[@]}" --isa=sh4a -o $f.o $f.s
+    libgcc+=($f.o)
+done
+
 : > members.txt
 : > cobjects.txt
 : > extern.txt
@@ -64,8 +81,10 @@ while read -r addr src rest; do
     cc=$GCC_3_4_4/gcc
     cflags=()
     asflags=()
+    redef=()
     for f in $flags; do
         case $f in
+            -redefine-sym=*) redef+=("--redefine-sym=${f#-redefine-sym=}") ;;
             -gcc=2.95) cc=$GCC_2_95_3/gcc ;;
             -nopad) asflags=(--no-pad-sections) ;;
             *) cflags+=("$f") ;;
@@ -75,14 +94,15 @@ while read -r addr src rest; do
         *.cc) cflags=(-nostdinc -nostdinc++ -I"$inc/cpp/c" -I"$inc/cpp" -I"$inc" "${cflags[@]}") ;;
         *) cflags=(-nostdinc -I"$inc" -D__LANGUAGE_C -D_LANGUAGE_C "${cflags[@]}") ;;
     esac
-    "$cc/xgcc" -B"$cc/" -m4a -ml -fno-leading-underscore "${qnxdefs[@]}" -I"$(dirname "$path")" "${cflags[@]}" \
+    "$cc/xgcc" -B"$cc/" -m4a -ml -fno-leading-underscore "${qnxdefs[@]}" -I"$(dirname "$path")" -I"$root/src/deva-ctrl-hbfab" "${cflags[@]}" \
         -S -o "c/$name.s" "$path"
     "${as[@]}" --isa=sh4a "${asflags[@]}" -o "c/$name.o" "c/$name.s"
-    sh4-unknown-linux-gnu-objcopy -R .comment -R .ident "c/$name.o"
+    sh4-unknown-linux-gnu-objcopy -R .comment -R .ident "${redef[@]}" "c/$name.o"
     echo "$name c/$name.o $addr$sections" >> cplace.txt
 done < <(cat "$cobjects" 2>/dev/null || true)
 if [ -s cplace.txt ]; then
-    python3 -I "$root/tools/cplace.py" "$link" cplace.txt c
+    sh4-unknown-linux-gnu-nm -g --defined-only "${libgcc[@]}" | awk 'NF==3 {print $3}' > real.txt
+    python3 -I "$root/tools/cplace.py" --real real.txt "$link" cplace.txt c
     while read -r name obj rest; do
         grep '^object ' "c/$name.place" >> cobjects.txt
         awk '$1=="place" {print $2, $3, $4}' "c/$name.place" >> placement.txt
@@ -119,7 +139,7 @@ inputs=()
 for x in $order; do
     case $x in
         @CAM) inputs+=(libcam.so.2) ;;
-        @LIBC) inputs+=(libc.so.2) ;;
+        @LIBC) inputs+=("${libgcc[@]}" libc.so.2) ;;
         *) inputs+=("$x") ;;
     esac
 done

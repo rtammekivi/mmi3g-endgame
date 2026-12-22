@@ -25,13 +25,31 @@ public:
     virtual void syncUpdated(int reason);
 };
 
+class CSyncProgress {
+public:
+    void clear() __asm__("FUN_0879fec8");
+
+private:
+    int m_0;
+};
+
+class CSyncEventSource {
+public:
+    void addListener(unsigned event, void *listener) __asm__("FUN_08465b40");
+    void removeListener(void *listener) __asm__("FUN_08465b68");
+};
+
 class CPMMESyncMachine {
 public:
     void requestSync(const long long &msid, int flags, const long long &time) __asm__("FUN_087a01d8");
     void update(int reason, const CSyncRequest *request) __asm__("FUN_087a008c");
 
+    void setEnabled(int enabled) __asm__("FUN_087a07d4");
+
 private:
-    char m_0[24];
+    int m_0[4];
+    int m_16;
+    int m_enabled;
     int m_state;
     char m_28[4];
     long long m_msid;
@@ -41,7 +59,9 @@ private:
     int m_52;
     char m_56[12];
     long long m_time;
-    char m_76[140 - 76];
+    CSyncProgress m_progress;
+    char m_80[136 - 80];
+    CSyncEventSource *m_events;
     CHBList<CSyncRequest> m_pending;
     CSyncListener *m_notify;
 };
@@ -50,6 +70,9 @@ CSyncRequest::CSyncRequest() : m_msid(0), m_passes(0), m_time(0)
 {
 }
 
+void clearRequests(CHBList<CSyncRequest> &requests) __asm__("FUN_0876fbb8");
+
+extern const CHBTraceInfo traceSetEnabled __asm__("d_09cf9494");
 extern const CHBTraceInfo traceRequestSync __asm__("d_09cf9410");
 extern const char msgUpdatingPasses[] __asm__("s_0960159c");
 
@@ -118,4 +141,22 @@ void CPMMESyncMachine::update(int reason, const CSyncRequest *request)
     }
     if (m_notify)
         m_notify->syncUpdated(reason);
+}
+
+void CPMMESyncMachine::setEnabled(int enabled)
+{
+    CHBTrace trace(&traceSetEnabled);
+    if (m_enabled != enabled) {
+        m_enabled = enabled;
+        if (enabled) {
+            m_events->addListener(0x80000001, this);
+            m_events->addListener(0x80000000, this);
+        } else {
+            m_events->removeListener(this);
+            m_16 = 0;
+            m_state = 0;
+            m_progress.clear();
+            clearRequests(m_pending);
+        }
+    }
 }

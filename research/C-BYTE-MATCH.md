@@ -7168,3 +7168,57 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **Payload copy constructors that default-construct every member first**: the members are assigned one by one in the
   body, not in the initialiser list (`CSGMmePayload.cc`).
 - **A 6-byte `memcpy` for a class of 8**: a class with a constructor is copied without its tail padding.
+- **A function's own name ahead of its other strings in `.rodata`** (GCC 3.4): `log(__FUNCTION__)`, not a literal. The
+  other strings follow the final block layout, so their order shows which block comes first (dev-i2c-hbfpga).
+- **Functions in source order although an earlier one calls a later one** (GCC 3.4): `-fno-unit-at-a-time`; unit-at-a-time
+  puts callees first. It can differ between the files of one binary (dev-i2c-hbfpga `init.c`, `master_funcs.c`).
+- **Error blocks in another order after the main path** (GCC 3.4): `-da`'s `.bp` dump lists the predictions, `.bbro`
+  the traces. A call result tested directly gets no pointer heuristic; assign it to a pointer variable first
+  (dev-i2c-hbfpga `hb_fpga_i2c_pci_attach`). `if (...) { n++; continue; }` and `if`/`else` get different frequencies.
+- **A jump table for a `switch` with few cases** (GCC 3.4): cases that share a body with `default` are not counted, a case
+  with its own copy of that body is (dev-i2c-hbfpga `hb_fpga_i2c_irq_thread`).
+- **A zero store that uses the loop counter's register**: `i = 0;` stands before the store (dev-i2c-hbfpga
+  `hb_fpga_i2c_irq_trigger_write`).
+- **Stack slots swapped with everything else identical**: shuffle the declarations of all locals at random; a compile
+  takes a moment and several orders match (dev-i2c-hbfpga `devctl_recv`).
+- **An error block inline instead of behind the main path** (GCC 3.4): `return CONST;` predicts the block as unlikely;
+  `ret = CONST;` with one `return ret;` at the end does not. The two mix within a function (dev-nvram `io_devctl`).
+- **A message loop's error block too late**: set `ret` in both branches and test it once, `do { } while (ret == 0)`
+  (dev-nvram `main`). Error exits that each repeat `free(p); return -1;` also lay out unlike a shared `goto`.
+- **Several calls that differ only in the format string, sharing one `jsr`**: a `format` variable and one call.
+- **`x / p * p` compared with `x`** for a 64-bit `x`: the source is `x % p` (dev-nvram `map_nvram`).
+- **A global's address loaded ahead of the branch around its use**: it is a pointer argument of an inlined function
+  (dev-nvram `check_guard`).
+- **64-bit sum in fresh registers**: one 64-bit local, `off = o->offset + 1; o->offset = off;`, not `+=`.
+- **A store moved ahead of one through another pointer**: the two structs need different types, for their alias sets.
+  Registers accessed through a struct pointer keep the base loaded, `in8`/`out32` on an integer base reload it.
+- **No filled delay slot in a whole binary**: `-fno-delayed-branch` (dev-nvram, GCC 3.4).
+- **`.data` in source order, `.comm` last, and the strings of an initialiser right at its definition** (GCC 3.4):
+  `-fno-unit-at-a-time`, with everything between the first and last string in one object (dev-nvram).
+- **Literals behind a `""` of the same function are in `.rodata`**, the ones before it in `.rodata.str1.4`:
+  `tools/mergestr.py --empty` (dev-nvram `main`).
+- **Whole epilogues and log calls repeated at every return** (GCC 3.4): `-fno-crossjumping`. Test it on a binary where
+  many functions are off by merged tails before touching the source (devb-sdc-hbfpga).
+- **Two registers swapped around a global read in a macro** (GCC 3.4): declare the global `extern const`. Its load is
+  then an equivalence, which lengthens the copy's live range and changes its priority (devb-sdc-hbfpga's log macro).
+- **A store kept before a load of a `const` global, with a branch delay slot filled otherwise** (GCC 3.4): the stored
+  field is `volatile` (devb-sdc-hbfpga `dx->cur`).
+- **One out-of-line block in the wrong place, all else identical** (GCC 3.4): `==` on pointers is predicted false, on
+  integers it is not. Keep addresses `uint32_t` from the struct field to the comparison; a cast there is too late
+  (devb-sdc-hbfpga `dx_from_CCB`).
+- **`r0` against `r1` for an indirect call's address** (GCC 3.4): the function pointer returns `void`; with `int` the
+  result register is preferred (devb-sdc-hbfpga `dx_cache_flush`).
+- **A constant -1 of a test left in a callee-saved register** (GCC 3.4): the result variable starts as `int r = -1`
+  (devb-sdc-hbfpga `dx_from_CCB`).
+- **Identical code except that reload registers are rotated** (GCC 3.4): reload takes r0, r1, r2, r7 in turn, in source
+  order, not in layout order. Write down the original's sequence: a register out of turn shows that its statement comes
+  earlier in the source, as in `if (r != 0 || x > y) { if (r != 0) A; else B; return e; }` (`sdc_await_state`).
+- **`extu.b` after `movt; movt; or` of `a == 4 || a == 7`, absent in the original**: compare the whole condition,
+  `if ((a == 4 || a == 7) != 0)` (`CPMMEMediaRecorderDMS_deleteQueue.cc`).
+- **Order of loads and calls in an argument list**: arguments that are inline calls are evaluated before plain fields. If
+  the original evaluates a plain field first and loads it late, read it through an inline accessor returning
+  `const T &`, a free function if the class is shared (`CPMMEMediaRecorderDMS_folders.cc`).
+- **A stack temporary for a `const long long &` argument that should bind to the member**: the member is
+  `unsigned long long`, or the accessor returns by value.
+- **The address of a member list kept in a callee-saved register, but used once**: a reference local declared before
+  the object that follows it (`CPMMEMediaRecorderDMS_enable.cc`).

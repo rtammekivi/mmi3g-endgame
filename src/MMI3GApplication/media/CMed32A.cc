@@ -18,7 +18,7 @@ void CPMMEPlayerPresCtrl::sync()
         return;
     }
     if (d) {
-        int *p = &d->m_b8;
+        int *p = &d->m_loader.m_0;
         if (d->m_d8 == 2)
             applyState(p[1]);
     }

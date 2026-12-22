@@ -40,6 +40,8 @@ sdk_obj crtn - note "${pic[@]}" "${variant[@]}" --defsym SHARED=1
 sdk_obj crtbegin abs note "${pic[@]}" "${variant[@]}" --defsym SHARED=1
 sdk_obj crtend abs note "${pic[@]}" "${variant[@]}" --defsym SHARED=1
 "${as[@]}" --isa=sh4a -o slog.o "$sdk/slog-1.17-nopic.s"
+"${as[@]}" --isa=sh4a --defsym L_set_fpscr=1 -o _set_fpscr.o "$sdk/lib1funcs-3.4.s"
+sh4-unknown-linux-gnu-objcopy --strip-symbol L_set_fpscr _set_fpscr.o
 
 : > members.txt
 : > cobjects.txt
@@ -48,6 +50,11 @@ sdk_obj crtend abs note "${pic[@]}" "${variant[@]}" --defsym SHARED=1
 : > cplace.txt
 qnxdefs=(-D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__)
 inc=$QNX_INCLUDE
+"$GCC_3_4_4/gcc/xgcc" -B"$GCC_3_4_4/gcc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$root/src/ndr/libgcc" \
+    -I"$GCC_3_4_4_SRC/gcc" -I"$GCC_3_4_4_SRC/gcc/config" -I"$GCC_3_4_4_SRC/include" \
+    -isystem "$GCC_3_4_4/gcc/ginclude" -I"$inc" "${qnxdefs[@]}" -DIN_GCC -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED \
+    -Dinhibit_libc -O2 -fno-delayed-branch -w -DL_ashldi3 -S -o _ashldi3.s "$GCC_3_4_4_SRC/gcc/libgcc2.c"
+"${as[@]}" --isa=sh4a -o _ashldi3.o _ashldi3.s
 while read -r addr src rest; do
     case $addr in ''|'#'*) continue ;; esac
     name=c_$addr
@@ -78,14 +85,14 @@ while read -r addr src rest; do
         *.cc) cflags=(-nostdinc -nostdinc++ -I"$inc/cpp/c" -I"$inc/cpp" -I"$inc" "${cflags[@]}") ;;
         *) cflags=(-nostdinc -I"$inc" -D__LANGUAGE_C -D_LANGUAGE_C "${cflags[@]}") ;;
     esac
-    "$cc/xgcc" -B"$cc/" -m4a -ml -fno-leading-underscore "${qnxdefs[@]}" -I"$(dirname "$path")" "${cflags[@]}" \
+    "$cc/xgcc" -B"$cc/" -m4a -ml -fno-leading-underscore "${qnxdefs[@]}" -I"$(dirname "$path")" -I"$root/src/deva-ctrl-hbfab" "${cflags[@]}" \
         -S -o "c/$name.s" "$path"
     "${as[@]}" --isa=sh4a "${asflags[@]}" -o "c/$name.o" "c/$name.s"
     sh4-unknown-linux-gnu-objcopy -R .comment -R .ident "${redef[@]}" "c/$name.o"
     echo "$name c/$name.o $addr$sections" >> cplace.txt
 done < <(cat "$cobjects" 2>/dev/null || true)
 if [ -s cplace.txt ]; then
-    sh4-unknown-linux-gnu-nm -g --defined-only slog.o | awk 'NF==3 {print $3}' > real.txt
+    sh4-unknown-linux-gnu-nm -g --defined-only slog.o _set_fpscr.o _ashldi3.o | awk 'NF==3 {print $3}' > real.txt
     python3 -I "$root/tools/cplace.py" --real real.txt "$link" cplace.txt c
     while read -r name obj rest; do
         grep '^object ' "c/$name.place" >> cobjects.txt
@@ -121,7 +128,7 @@ python3 "$root/tools/soshdr.py" --sizes-from "$original" "$ifs/proc/boot/libc.so
 inputs=()
 for x in $order; do
     case $x in
-        @LIBS) inputs+=(libc.so.2) ;;
+        @LIBS) inputs+=(_set_fpscr.o _ashldi3.o libc.so.2) ;;
         *) inputs+=("$x") ;;
     esac
 done

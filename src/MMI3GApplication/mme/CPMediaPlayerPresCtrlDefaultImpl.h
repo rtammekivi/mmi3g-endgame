@@ -24,6 +24,7 @@ public:
 };
 
 struct CPFolderPathEntry {
+    CPFolderPathEntry &operator=(const CPFolderPathEntry &entry) __asm__("FUN_087740e0");
     const int &contentType() const { return m_contentType; }
     const int &length() const { return m_length; }
     const int &flags() const { return m_flags; }
@@ -40,10 +41,13 @@ class CPFolderPath {
 public:
     CPFolderPath();
     ~CPFolderPath();
+    CPFolderPath &operator=(const CPFolderPath &path) __asm__("FUN_08780c34");
     CPFolderPathEntry &operator[](int i) __asm__("FUN_0877793c");
     CPFolderPathEntry &last() __asm__("FUN_087851a8");
     const CPFolderPathEntry &last() const __asm__("FUN_08784ff8");
     int count() const { return m_count; }
+    void append(const CPFolderPathEntry &entry) __asm__("FUN_08778968");
+    void clear() __asm__("FUN_087781e0");
 
     int m_count;
     int m_capacity;
@@ -76,6 +80,18 @@ struct CPlaybackMode {
 
 template <> CPlaybackMode &CHBList<CPlaybackMode>::operator[](int i);
 
+class CPMediaCodeList {
+public:
+    void resize(int count, const unsigned &fill) __asm__("FUN_0814b1e0");
+    void append(const unsigned &code) __asm__("FUN_0806bec8");
+
+private:
+    int m_count;
+    int m_capacity;
+    unsigned *m_data;
+    unsigned m_default;
+};
+
 class CPMediaPlayerModel {
 public:
     virtual void vf0();
@@ -106,12 +122,24 @@ public:
     virtual void vf25();
     virtual void vf26();
     virtual void setVideoFormat(int format);
+    void notifyChanged(unsigned event) __asm__("FUN_091832a8");
+    void setValid(unsigned event) __asm__("FUN_09183c24");
+    CPMediaCodeList &subtitleCodes() { return m_subtitleCodes; }
+    CPFolderPath &playbackFolder() { return m_folderPath; }
     const CPlayPosition &playPosition() const { return m_170; }
     const int &browseMode() const { return m_6c; }
     const int &contentFilter() const { return m_70; }
     const int &playbackState() const { return m_78; }
     CHBList<CPlaybackMode> &modes() { return m_modes; }
     int videoFormat() const { return m_1ec; }
+    const CPFolderPath &folderPath() const { return m_folderPath; }
+    const CPFolderPath &browsePath() const { return m_browsePath; }
+    const int &folderState() const { return m_20c; }
+    const int &browseState() const { return m_210; }
+    bool isBrowseFolderValid() const { return m_210 == 2; }
+    int playmode() const { return m_playmode; }
+    const int &currentPlaymode() const { return m_playmode; }
+    unsigned long long mediumID() const { return m_mediumID; }
     const int &m204() const { return m_204; }
 
     char m_4[0x6c - 4];
@@ -119,9 +147,11 @@ public:
     int m_70;
     int m_74;
     int m_78;
-    char m_7c[0x88 - 0x7c];
+    char m_7c[0x84 - 0x7c];
+    unsigned m_mediumID;
     CPFolderPath m_folderPath;
-    char m_b0[0x170 - 0xb0];
+    CPFolderPath m_browsePath;
+    char m_d8[0x170 - 0xd8];
     CPlayPosition m_170;
     CHBList<CPlaybackMode> m_modes;
     int m_playmode;
@@ -129,14 +159,18 @@ public:
     char m_1a0[0x1a8 - 0x1a0];
     int m_audioStreamCount;
     char m_1ac[0x1cc - 0x1ac];
-    int m_subtitleCount;
-    char m_1d0[0x1ec - 0x1d0];
+    union {
+        int m_subtitleCount;
+        CPMediaCodeList m_subtitleCodes;
+    };
+    char m_1dc[0x1ec - 0x1dc];
     int m_1ec;
     char m_1f0[0x204 - 0x1f0];
     int m_204;
     int m_208;
     int m_20c;
-    char m_210[0x220 - 0x210];
+    int m_210;
+    char m_214[0x220 - 0x214];
     int m_220;
     int m_224;
     int m_228;
@@ -147,16 +181,47 @@ struct CPDvdStatus {
     int m_position;
 };
 
+struct SDvdSubtitle {
+    bool operator==(const SDvdSubtitle &subtitle) const __asm__("FUN_08f73fd4");
+
+    CDvdLanguage m_language;
+    int m_extension;
+    int m_index;
+};
+
+class CDvdSubtitleList {
+public:
+    CDvdSubtitleList(const CDvdSubtitleList &list);
+    ~CDvdSubtitleList();
+    const SDvdSubtitle &operator[](int i) const __asm__("FUN_083f3858");
+    int count() const { return m_count; }
+
+private:
+    int m_count;
+    int m_data[5];
+};
+
 class CPDvdPlayer {
 public:
+    const int &subtitleState() const { return m_subtitleState; }
+    const int &subtitleListState() const { return m_subtitleListState; }
+    const SDvdSubtitle &subtitle() const { return m_subtitle; }
+    const CDvdSubtitleList &subtitles() const { return m_subtitles; }
     const CPDvdStatus &status() const { return m_status; }
     const int &videoDomain() const { return m_videoDomain; }
 
     char m_0[104];
     CPDvdStatus m_status;
-    char m_78[0xfc - 0x78];
+    char m_78[0xbc - 0x78];
+    SDvdSubtitle m_subtitle;
+    CDvdSubtitleList m_subtitles;
+    char m_e0[0xfc - 0xe0];
     int m_videoDomain;
-    char m_100[0x12c - 0x100];
+    int m_100;
+    int m_subtitleState;
+    char m_108[0x118 - 0x108];
+    int m_subtitleListState;
+    char m_11c[0x12c - 0x11c];
     int m_12c;
     char m_130[0x138 - 0x130];
     int m_state;
@@ -170,6 +235,11 @@ public:
     struct CDvdRequest *newRequest(int code) __asm__("FUN_08458f7c");
     void post(struct CDvdRequest *request) __asm__("FUN_08093164");
     CHBAddress address() const __asm__("FUN_0809313c");
+};
+
+struct CPMediaSeekState {
+    int m_0[5];
+    int isSeeking;
 };
 
 class C_095fb50c_0 {
@@ -222,7 +292,7 @@ public:
     virtual void fillLastMode(CLastMode &lastMode) = 0;
 
 protected:
-    int m_4;
+    CPMediaSeekState *m_seekState;
     CPMediaPlayerModel *m_model;
     CPMMETracksessionManager *m_tracksessions;
     CPDvdPlayer *m_dvd;

@@ -59,14 +59,19 @@ while read -r addr src rest; do
         esac
     done
     src=${src//\$OPENQNX/$OPENQNX}
+    src=${src//\$QNX_SLOG/$QNX_SLOG}
     case $src in /*) path=$src ;; *) path=$root/$src ;; esac
     [ -n "$flags" ] || flags=$(sed -n 's|^/\* cflags: \(.*\) \*/$|\1|p' "$path" | head -1)
     cc=$GCC_3_4_4/gcc
+    cpu=(-m4a)
+    isa=sh4a
     cflags=()
     asflags=()
+    redef=()
     for f in $flags; do
         case $f in
-            -gcc=2.95) cc=$GCC_2_95_3/gcc ;;
+            -gcc=2.95) cc=$GCC_2_95_3/gcc cpu=(-m4) isa=sh3e ;;
+            -redefine-sym=*) redef+=("--redefine-sym=${f#-redefine-sym=}") ;;
             -nopad) asflags=(--no-pad-sections) ;;
             *) cflags+=("$f") ;;
         esac
@@ -75,10 +80,10 @@ while read -r addr src rest; do
         *.cc) cflags=(-nostdinc -nostdinc++ -I"$inc/cpp/c" -I"$inc/cpp" -I"$inc" "${cflags[@]}") ;;
         *) cflags=(-nostdinc -I"$inc" -D__LANGUAGE_C -D_LANGUAGE_C "${cflags[@]}") ;;
     esac
-    "$cc/xgcc" -B"$cc/" -m4a -ml -fno-leading-underscore "${qnxdefs[@]}" -I"$(dirname "$path")" "${cflags[@]}" \
+    "$cc/xgcc" -B"$cc/" "${cpu[@]}" -ml -fno-leading-underscore "${qnxdefs[@]}" -I"$(dirname "$path")" "${cflags[@]}" \
         -S -o "c/$name.s" "$path"
-    "${as[@]}" --isa=sh4a "${asflags[@]}" -o "c/$name.o" "c/$name.s"
-    sh4-unknown-linux-gnu-objcopy -R .comment -R .ident "c/$name.o"
+    "${as[@]}" --isa=$isa "${asflags[@]}" -o "c/$name.o" "c/$name.s"
+    sh4-unknown-linux-gnu-objcopy -R .comment -R .ident "${redef[@]}" "c/$name.o"
     echo "$name c/$name.o $addr$sections" >> cplace.txt
 done < <(cat "$cobjects" 2>/dev/null || true)
 if [ -s cplace.txt ]; then

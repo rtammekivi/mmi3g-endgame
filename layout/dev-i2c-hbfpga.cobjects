@@ -1,0 +1,16 @@
+080419e0 src/dev-i2c-hbfpga/devctl.c .rodata=080470b4 .data=08049b50 .bss=08049d00 -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=devctl_recv=FUN_08045fc0 -redefine-sym=devctl_send=FUN_08046340 -redefine-sym=devctl_sendrecv=FUN_080466e0
+080424a0 src/dev-i2c-hbfpga/bus_speed.c .rodata=08047220 -O2 -fomit-frame-pointer -fno-regmove -fno-unit-at-a-time
+08042760 src/dev-i2c-hbfpga/ctl.c .rodata=0804731c -O2 -fomit-frame-pointer -fno-regmove -fno-unit-at-a-time -redefine-sym=devctl_read_serial_cdrom=FUN_080425a0
+080428e0 src/dev-i2c-hbfpga/hb_fpga.c .rodata=08047370 .bss=08049d04 -O2 -fomit-frame-pointer -fno-regmove -fno-unit-at-a-time
+08043a60 src/dev-i2c-hbfpga/dump_fpga.c .rodata=08047afc -O2 -fomit-frame-pointer -fno-regmove -fno-unit-at-a-time
+08043d60 src/dev-i2c-hbfpga/recv.c .rodata=08047ebc -O2 -fomit-frame-pointer -fno-regmove -fno-unit-at-a-time
+08044380 src/dev-i2c-hbfpga/send.c .rodata=08048114 -O2 -fomit-frame-pointer -fno-regmove -fno-unit-at-a-time
+080449e0 src/dev-i2c-hbfpga/hblog.c .rodata=08048330 .data=08049b58 -O2 -fomit-frame-pointer -fno-regmove
+08044fe0 src/dev-i2c-hbfpga/init.c .rodata=08048494 -O2 -fomit-frame-pointer -fno-regmove -fno-unit-at-a-time
+08045780 src/dev-i2c-hbfpga/master_funcs.c .rodata=08048664 -O2 -fomit-frame-pointer -fno-regmove
+080459a0 src/dev-i2c-hbfpga/attach.c .rodata=080486b8 .bss=08049d14 -O2 -fomit-frame-pointer -fno-regmove
+08045c00 src/dev-i2c-hbfpga/main.c .rodata=08048718 -O2 -fomit-frame-pointer -fno-regmove
+08045d20 src/dev-i2c-hbfpga/ocb.c -O2 -fomit-frame-pointer -fno-regmove
+08045da0 src/dev-i2c-hbfpga/options.c .rodata=08048730 -O2 -fomit-frame-pointer -fno-regmove
+08046b80 src/dev-i2c-hbfpga/i2c_error.c -O2 -fomit-frame-pointer -fno-regmove
+08046c20 $QNX_SLOG/slog.c .rodata=08048a70 .data=08049b64 .bss=08049d18 -gcc=2.95 -O2 -msmallpools -nopad

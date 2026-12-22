@@ -142,7 +142,6 @@ static int check(pcidma_chan_t *ch, int flags, int set)
     return 0;
 }
 
-static const uint32_t ts_bits[] = { 0, 0, 0x10, 0, 0x18, 0x100000 };
 static const char chcr_bits[] = "\177\020b\036LCKN\0f\031\003RPT\0b\027DO\0b\026RL\0b\024TS2\0b\023HE\0"
                                 "b\022HIE\0b\021AM\0b\020AL\0f\016\002DM\0f\014\002SM\0f\010\004RS\0"
                                 "b\007DL\0b\006DS\0b\005TB\0f\003\002TS\0b\002IE\0b\001TE\0b\000DE\0";
@@ -151,6 +150,7 @@ static const char dmaor_bits[] = "\177\020f\014\002CMS\0f\010\002PR\0b\002AE\0b\
 static int start(pcidma_chan_t *c, int flags, uint32_t src, uint32_t dst, uint32_t len, pcidma_next_t next,
                  void *arg, const struct sigevent *event)
 {
+    static const uint32_t ts_bits[] = { 0, 0, 0x10, 0, 0x18, 0x100000 };
     chan_t *ch = (chan_t *)c;
     int swap = flags & 1;
     int ts = (flags >> 8) & 7;

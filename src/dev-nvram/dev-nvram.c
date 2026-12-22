@@ -1,0 +1,7 @@
+#include "config.c"
+#include "hblog.c"
+#include "guard.c"
+#include "terminate.c"
+#include "map.c"
+#include "main.c"
+#include "io.c"
