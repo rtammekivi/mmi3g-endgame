@@ -7548,3 +7548,12 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A popped stack argument kept as `add #4,r15` before the epilogue**: `int result = X; if (...) { result = f(...); } return result;`
   and not `return f(...)`.
 - **A big-endian short read low byte first**: `unsigned char low = *++p; unsigned char high = *--p; (high << 8) | low`.
+- **`cmp/eq` of two loaded values with the loads in the other order**, whichever way round `==` is written: `(a ^ b) != 0`
+  (MMI3GApplication address book readers).
+- **A `bt` delay slot filled from the target where ours fills from the fall-through, arms equal**: branch prediction. If
+  `-fno-guess-branch-probability` matches, test through a value: an inline `bool isValid() const { return m_state == OK; }`
+  (`CTelephonyPresCtrlDebug::traceActivationState`).
+- **`this` plus an offset recomputed after the first timer of a large constructor**: pass the listener through an inline that
+  returns the converted pointer; its null test ends the cse block there (`CTelephonyPresCtrl::CTelephonyPresCtrl`).
+- **`add #K1; add #K2` for one member address**: nested inline getters that return references.
+- **A local in a register ahead of the others**: initialise it once, `T name = c ? a : b;`, not `name = b; if (c) name = a;`.

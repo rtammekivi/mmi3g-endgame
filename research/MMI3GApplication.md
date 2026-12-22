@@ -3420,3 +3420,16 @@ Parked:
   swapped (firmware: storage, then the first octet in the delay slot). The octet count compared through
   `bool complete = true; if (decoded != size) complete = false;` with `result = SmsMalformed` set just before it gives the rest.
   Ruled out: types of storage, first octet and their parameters, a local for the message type, header flag forms.
+
+## Device data and recorder events (0x08480000-0x084fffff)
+
+- `084c4aa4` (`DDNotificationConsumer::processEvent`, device data notifications): 229 instructions on both sides; only in the
+  arms `0x8000000c` and `0x8000000b` the proxy pointer (firmware `r1`) and the state (`r2`) are swapped. Ruled out: statement
+  order, state type, state as value or reference getter, the same for service, user id and result, tests through a `bool`,
+  an inline helper or `^`, a local proxy pointer, 20 flags.
+- `084dc144` (`CInfotainmentRecorderDevImpl` worker event handler, IRC-MOST): 1152 instructions against 1150. The firmware has
+  the length in `r13`, the message in `r12`, `this` in `r11` and reloads the `CMostPayload` constructor address; ours keeps
+  that address in `r10`, which rotates the others. The last block info field (offset 18) is computed again from
+  `offset + message`. Ruled out: data pointer, array references, offset types, a struct with the header, 30 flags.
+- Entries that start late: `0848f49c` (real start `0848f498`), `0849e7f0` (real start `0849e7ec`), `084c54fc` (continues
+  `084c54f8`, one deleting destructor).
