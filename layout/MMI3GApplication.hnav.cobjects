@@ -2376,6 +2376,8 @@ split src/MMI3GApplication/view/CPanelTextView.cc
 split src/MMI3GApplication/view/CNavigationViewManagerRegister.cc
 split src/MMI3GApplication/view/CPhoneViewManagerRegister.cc
 split src/MMI3GApplication/view/CSetupViewManagerRegister.cc
+split src/MMI3GApplication/view/CNavigationMenuManagerAttach.cc
+split src/MMI3GApplication/view/CPhoneMenuManagerAttach.cc
 split src/MMI3GApplication/most/CMostElementSelect.cc
 split src/MMI3GApplication/most/CMostDeviceFactory.cc
 split src/MMI3GApplication/most/CPAudi3GDiagnosticsReport.cc
