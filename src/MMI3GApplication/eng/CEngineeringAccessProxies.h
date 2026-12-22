@@ -736,6 +736,7 @@ public:
     void removeNotification(unsigned id, CSPAudioManagementListener *listener) __asm__("FUN_083953c4");
     int requestTableVersion(CSPAudioManagementListener *listener) __asm__("FUN_0839584c");
     void requestSetVolume(const int &source, const int &sink, const int &type, short value) __asm__("FUN_08395440");
+    void requestVolume(const int &source, const int &sink, const int &type) __asm__("FUN_08395498");
     struct VolumeSetting {
         int source;
         int sink;
@@ -809,6 +810,22 @@ public:
     void removeNotification(CSPHAMEngineeringListener *listener) __asm__("FUN_09129440");
     void requestSetTheftProtection(int on) __asm__("FUN_09129578");
     void requestSetMuteBehaviour(const int &mode) __asm__("FUN_091294a8");
+    const unsigned char &getLoweringReason(int &state) const { state = m_loweringReasonState; return m_loweringReason; }
+    const int &getMuteBehaviour(int &state) const { state = m_muteBehaviourState; return m_muteBehaviour; }
+    const int &getProcessControl(int &state) const { state = m_processControlState; return m_processControl; }
+    const unsigned short &getAudioChannel(int &state) const { state = m_audioChannelState; return m_audioChannel; }
+
+private:
+    char m_pad0[100];
+    unsigned char m_loweringReason;
+    int m_muteBehaviour;
+    int m_processControl;
+    unsigned short m_audioChannel;
+    char m_pad114[22];
+    int m_loweringReasonState;
+    int m_muteBehaviourState;
+    int m_processControlState;
+    int m_audioChannelState;
 };
 
 class CSPHAMFMTunerNotificationEvent;
@@ -1035,6 +1052,7 @@ public:
     void removeNotification(CSPHAudioManagementListener *listener) __asm__("FUN_09131df0");
     void fadeToConnection(const int &source) __asm__("FUN_09131ec0");
     void requestActiveEntertainmentConnection(const int &source) __asm__("FUN_09131e58");
+    void requestResponseActiveEntertainmentConnection(const int &sink) __asm__("FUN_09131f28");
     const int &getActiveEntertainmentConnection(int &state) const { state = m_connectionState; return m_connection; }
 
 private:
@@ -1297,6 +1315,16 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_0919370c");
     void requestNotification(unsigned id, CSPHMediaRecorderDiagnosisListener *listener) __asm__("FUN_09193754");
     void removeNotification(CSPHMediaRecorderDiagnosisListener *listener) __asm__("FUN_09193768");
+    const int &getRecorder(int &state) const { state = m_recorderState; return m_recorder; }
+    const int &getStereoRecording(int &state) const { state = m_stereoRecordingState; return m_stereoRecording; }
+
+private:
+    char m_pad0[100];
+    int m_recorder;
+    int m_stereoRecording;
+    char m_pad108[4];
+    int m_recorderState;
+    int m_stereoRecordingState;
 };
 
 class CSPHNavDiagInfoNotificationEvent;
@@ -1637,6 +1665,15 @@ public:
     short m_value;
 };
 
+class CSoundVolumeLimit {
+public:
+    CSoundVolumeLimit(const CSoundVolumeLimit &other) __asm__("FUN_091aa2a8");
+    ~CSoundVolumeLimit() __asm__("FUN_091aa2bc");
+
+    short m_minimum;
+    short m_maximum;
+};
+
 class CSPHSoundProxy {
 public:
     static CSPHSoundProxy *createProxy(const char *name) __asm__("FUN_091ace38");
@@ -1647,6 +1684,10 @@ public:
     void requestSetFader(const int &kind, short value) __asm__("FUN_091ad254");
     void requestSetBalance(const int &kind, short value) __asm__("FUN_091ad354");
     void requestSetGainOffset(const int &source, short value) __asm__("FUN_091ad6a8");
+    void requestGainOffset(const int &source) __asm__("FUN_091ad6ec");
+    void requestVolume(const int &kind) __asm__("FUN_091acf98");
+    const CSoundVolumeLimit &getVolumeLimit(int &state) const { state = m_volumeLimitState; return m_volumeLimit; }
+    const int &getMutePin(int &state) const { state = m_mutePinState; return m_mutePin; }
     void requestSoundPosition(const int &kind) __asm__("FUN_091ad7b0");
     const CSoundPosition &getSoundPosition(int &state) const { state = m_soundPositionState; return m_soundPosition; }
     struct GainOffset {
@@ -1662,10 +1703,17 @@ private:
     CSoundPosition m_soundPosition;
     char m_pad120[72];
     GainOffset m_gainOffset;
-    char m_pad200[116];
+    CSoundVolumeLimit m_volumeLimit;
+    char m_pad204[28];
+    int m_mutePin;
+    char m_pad236[80];
     int m_soundPositionState;
     char m_pad320[40];
     int m_gainOffsetState;
+    char m_pad364[8];
+    int m_volumeLimitState;
+    char m_pad376[20];
+    int m_mutePinState;
 };
 
 class CSPHSplashscreenCtrlNotificationEvent;
