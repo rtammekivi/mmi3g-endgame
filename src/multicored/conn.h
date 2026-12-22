@@ -64,7 +64,7 @@ typedef struct multicons {
 } multicons_t;
 
 typedef struct multifile {
-    int state;
+    unsigned int state;
     int channel;
     int length;
     int offset;
