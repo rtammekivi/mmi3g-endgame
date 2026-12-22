@@ -152,6 +152,7 @@ split src/MMI3GApplication/browser/CBrowserPresCtrlMappedUrl.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlWindow.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlMediaList.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlCtor.cc
+split src/MMI3GApplication/browser/CBrowserPresCtrlDtor.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlConfig.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlLoadNextUrl.cc
 split src/MMI3GApplication/browser/CBrowserActivation.cc
