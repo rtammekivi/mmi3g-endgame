@@ -11,7 +11,7 @@ int CtemicphonemostdeviceCtrl::RespLockState(int state, int result, CHBDeviceInf
 {
     CPhoneLockStateProperty &prop = m_fblock->lockState;
     unsigned char newState = prop.state();
-    CMostSubSystem *subSystem = mostSubSystem();
+    CTelephoneSubSystem *subSystem = mostSubSystem();
     const CMostMessage *msg = 0;
     CMostPayload payload;
     if (info) {
@@ -93,7 +93,7 @@ int CtemicphonemostdeviceCtrl::RespSIMState(int state, int result, CHBDeviceInfo
     CPhoneLockStateProperty &lockState = m_fblock->lockState;
     CPhoneSerialNumberProperty &serialNumber = m_fblock->serialNumber;
     CPhoneVoiceMailNumberProperty &voiceMail = m_fblock->voiceMailNumber;
-    CMostSubSystem *subSystem = mostSubSystem();
+    CTelephoneSubSystem *subSystem = mostSubSystem();
     CHBTrace trace(&phoneTrace);
     int opType = getErrorCode(result);
     if (opType) {

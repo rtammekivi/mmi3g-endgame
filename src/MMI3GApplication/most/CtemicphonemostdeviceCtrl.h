@@ -3,7 +3,7 @@
 
 #pragma interface
 
-#include "CMostProperty.h"
+#include "CMostSubSystem.h"
 
 class Ctemicphoneapi {
 public:
@@ -112,12 +112,14 @@ public:
     void resize(unsigned count) __asm__("FUN_080a905e");
     int startSending(int interval, int a, int b) __asm__("FUN_080ab100");
     
-    char m_58[145];
+    char m_58[144];
+    unsigned char m_capacity;
     unsigned char m_count;
 };
 
 class CPhoneCallDurationProperty : public CMostProperty {
 public:
+    void resize(unsigned count) __asm__("FUN_08c736dc");
     int duration(unsigned i) __asm__("FUN_09019440");
     int setDuration(unsigned i, unsigned short seconds) __asm__("FUN_09019c64");
     
@@ -132,7 +134,8 @@ public:
     void resize(unsigned count) __asm__("FUN_080a905e");
     int startSending(int interval, int a, int b) __asm__("FUN_080ab100");
     
-    char m_58[145];
+    char m_58[144];
+    unsigned char m_capacity;
     unsigned char m_count;
 };
 
@@ -146,6 +149,8 @@ public:
 class CPhoneNetworkOperatorsProperty : public CMostProperty {
 public:
     unsigned char count() const { return m_count; }
+    void resize(unsigned count) __asm__("FUN_080a905e");
+    int startSending(int interval, int a, int b) __asm__("FUN_080ab100");
     struct Entry { char *m_code; };
     const Entry &entry(unsigned i) __asm__("FUN_09019474");
     int setName(unsigned i, const CHBString &s) __asm__("FUN_0901a7b0");
@@ -205,7 +210,12 @@ public:
 
 class CPhoneSIMCardReaderProperty : public CMostProperty {
 public:
+    void resize(unsigned count) __asm__("FUN_08c736dc");
+    int startSending(int interval, int count) __asm__("FUN_08c73800");
     int setInserted(unsigned i, unsigned char v) __asm__("FUN_0901a07c");
+
+    char m_58[144];
+    unsigned m_count;
 };
 
 class CPhoneBatteryChargeProperty : public CMostProperty {
@@ -224,7 +234,7 @@ public:
     int setDateCoding(unsigned i, unsigned char v) __asm__("FUN_0901a458");
     int setText(unsigned i, const CHBString &s) __asm__("FUN_0901a3b8");
     int setTextCoding(unsigned i, unsigned char v) __asm__("FUN_0901a35c");
-    int resize(unsigned count) __asm__("FUN_080a905e");
+    void resize(unsigned count) __asm__("FUN_080a905e");
     
     char m_58[144];
     unsigned char m_count;
@@ -339,11 +349,27 @@ public:
 };
 
 struct CTelephoneFblock {
-    char m_0[6660];
+    void registerClient(void *client) __asm__("FUN_0808eec8");
+    void unregisterClient(void *client) __asm__("FUN_0808fecc");
+    void unregisterNotification(void *client) __asm__("FUN_0808ee78");
+
+    char m_0[5464];
+    CMostProperty property1;
+    char m_15b0[660];
+    CMostProperty property2;
+    char m_189c[360];
     CPhoneConnectSyncProperty connectSync;
     char m_1a5c[384];
     CPhoneDisconnectSyncProperty disconnectSync;
-    char m_1c34[2628];
+    char m_1c34[292];
+    CMostProperty property3;
+    char m_1db0[288];
+    CMostProperty property4;
+    char m_1f28[744];
+    CMostProperty property5;
+    char m_2268[292];
+    CMostProperty property6;
+    char m_23e4[660];
     CPhonePhoneEnableProperty phoneEnable;
     char m_26d0[340];
     CPhoneChangeCodeProperty changeCode;
@@ -353,7 +379,9 @@ struct CTelephoneFblock {
     CPhoneDialNumberProperty dialNumber;
     char m_2b6c[340];
     CPhoneHangupProperty hangup;
-    char m_2d18[592];
+    char m_2d18[292];
+    CMostProperty property7;
+    char m_2e94[212];
     CPhoneCallStateProperty callState;
     char m_3054[140];
     CPhoneCallDurationProperty callDuration;
@@ -387,7 +415,7 @@ struct CTelephoneFblock {
     CPhoneHandsfreeProperty handsfree;
     char m_55d4[184];
     CPhoneSIMCardReaderProperty simCardReader;
-    char m_56e4[356];
+    char m_5778[208];
     CPhoneBatteryChargeProperty batteryCharge;
     char m_58a0[1148];
     CPhoneSMSListProperty smsList;
@@ -441,8 +469,20 @@ struct CTelephoneFblock {
     CPhoneVersionProperty version;
 };
 
+class CHBTimerListener {
+public:
+    CHBTimerListener();
+    virtual ~CHBTimerListener();
+    virtual void onTimeout() = 0;
+
+private:
+    int m_4[3];
+};
+
 class CHBTimer {
 public:
+    CHBTimer(CHBTimerListener *listener);
+    ~CHBTimer();
     void start(int interval, int count) __asm__("FUN_08094afc");
     void stop() __asm__("FUN_08094a38");
     int isRunning() const { return m_handle != 0; }
@@ -478,10 +518,21 @@ struct CHBSyncEvent {
     int m_type;
 };
 
+class CHBSyncClient {
+public:
+    CHBSyncClient();
+    virtual ~CHBSyncClient();
+    virtual void onSyncEvent();
+
+private:
+    char m_4[12];
+};
+
 class CSyncConnection {
 public:
-    int connect(const char *client, const CHBString &source, const char *sink, const CMostPayload &payload) __asm__("FUN_08de7cac");
-    int disconnect(const char *client, const CHBString &source) __asm__("FUN_08de7d2c");
+    static CSyncConnection *find(const char *name) __asm__("FUN_08de7b48");
+    int connect(CHBSyncClient *client, const CHBString &source, const char *sink, const CMostPayload &payload) __asm__("FUN_08de7cac");
+    int disconnect(CHBSyncClient *client, const CHBString &source) __asm__("FUN_08de7d2c");
     char m_0[112];
     int m_status;
     int m_state;
@@ -491,15 +542,66 @@ public:
     int m_request;
 };
 
+class CPhoneSyncSource {
+public:
+    CPhoneSyncSource(const CHBString &source, int kind, const CHBString &sink, int a, int b, int c);
+    ~CPhoneSyncSource();
+
+private:
+    int m_0[5];
+};
+
+class CSyncSourceMap {
+public:
+    CSyncSourceMap();
+    CSyncSourceMap(const CSyncSourceMap &other);
+    ~CSyncSourceMap();
+    int insert(const unsigned char &id, const CPhoneSyncSource &source) __asm__("FUN_081c4668");
+
+private:
+    int m_0[11];
+};
+
+class CPhoneSyncSources : public CSyncSourceMap {
+public:
+    CPhoneSyncSources();
+    CSyncSourceMap sources() const __asm__("FUN_089e98ac");
+};
+
+class CSyncClientConfig {
+public:
+    CSyncClientConfig(int id, const char *connection, int flags, const CSyncSourceMap &sources);
+    virtual ~CSyncClientConfig();
+    virtual void c0();
+
+private:
+    int m_4[14];
+};
+
+class CPhoneSyncClientConfig : public CSyncClientConfig {
+public:
+    CPhoneSyncClientConfig(int id, const char *connection, int flags, CSyncSourceMap sources);
+    virtual ~CPhoneSyncClientConfig();
+    virtual void c0();
+};
+
 class CSyncClient {
 public:
+    CSyncClient(const CPhoneSyncClientConfig &config);
+    ~CSyncClient();
+    CTelephoneFblock *fblock() const { return m_fblock; }
     void processEvent(const CHBSyncEvent &event) __asm__("FUN_081c8470");
+
+private:
+    char m_0[20];
+    CTelephoneFblock *m_fblock;
+    char m_18[200];
 };
 
 const char *mostSubSystemName() __asm__("FUN_0897a788");
 int compareText(const char *a, const char *b) __asm__("FUN_0804bcd4");
 
-class CMostSubSystem {
+class CTelephoneSubSystem {
 public:
     virtual void s0();
     virtual void s1();
@@ -550,15 +652,63 @@ public:
     virtual int setVoiceMail(int available);
 };
 
-class CtemicphonemostdeviceCtrl {
+class CtemicphoneListener {
 public:
+    CtemicphoneListener();
+    virtual void l0();
+    virtual void l1();
+    virtual void l2();
+    virtual void l3();
+    virtual void l4();
+    virtual void l5();
+    virtual void l6();
+    virtual void l7();
+    virtual void l8();
+    virtual void l9();
+    virtual void l10();
+    virtual void l11();
+    virtual void l12();
+    virtual void l13();
+    virtual void l14();
+    virtual void l15();
+    virtual void l16();
+    virtual void l17();
+    virtual void l18();
+    virtual void l19();
+    virtual void l20();
+    virtual void l21();
+    virtual void l22();
+    virtual void l23();
+    virtual void l24();
+    virtual void l25();
+    virtual void l26();
+    virtual void l27();
+    virtual void l28();
+    virtual void l29();
+    virtual void l30();
+    virtual void l31();
+    virtual void l32();
+    virtual void l33();
+    virtual void l34();
+    virtual void l35();
+    virtual void l36();
+    virtual void l37();
+    virtual void l38();
+    virtual void l39();
+    virtual void l40();
+    virtual void l41();
+    virtual void l42();
+    virtual void l43();
+};
+
+class CtemicphonemostdeviceCtrl : public CMostSubSystem,
+                                  public CtemicphoneListener,
+                                  public CHBSyncClient,
+                                  public CHBTimerListener {
+public:
+    CtemicphonemostdeviceCtrl(const char *name, int id, void *service, const char *version);
     virtual ~CtemicphonemostdeviceCtrl();
-    virtual void processEvent(void *event) __asm__("FUN_089ed7d4");
-    virtual int onCommand(Ctemicphoneapi *api, const CMostMessage &msg) __asm__("FUN_089df2b8");
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
+    virtual int onCommand(void *client, const CMostMessage &msg) __asm__("FUN_089df2b8");
     virtual void v8(Ctemicphoneapi *api, const CMostMessage &msg);
     virtual void v9(Ctemicphoneapi *api, const CMostMessage &msg);
     virtual void v10(Ctemicphoneapi *api, const CMostMessage &msg);
@@ -708,25 +858,24 @@ public:
     virtual unsigned char mapCallMode(int mode) __asm__("FUN_089e6c60");
     virtual void processDisconnectSyncDeinitResource(const int &status, const int &request) __asm__("FUN_089e92f0");
     virtual void processConnectSyncInitResource(const int &status, const int &request) __asm__("FUN_089e91a4");
-    CMostSubSystem *mostSubSystem() __asm__("FUN_089ed8d0");
+    CTelephoneSubSystem *mostSubSystem() __asm__("FUN_089ed8d0");
 
 private:
-    char m_4[32];
-    char m_client[36];
+    void *m_service;
     CSyncConnection *m_connection;
-    char m_4c[28];
+    CHBString m_output;
+    CMostPayload m_syncPayload;
     int m_connectReceiver;
     int m_disconnectReceiver;
-    char m_70[104];
+    CPhoneSyncSources m_sources;
+    CPhoneSyncClientConfig m_config;
     CSyncClient m_syncClient;
-    char m_d9[223];
     CTelephoneFblock *m_fblock;
     int m_1bc;
     int m_syncState;
     unsigned short m_smsDeleteIndex;
     unsigned short m_smsReadIndex;
     unsigned char m_callCount;
-    char m_1c9[3];
     CHBString m_code;
     CHBTimer *m_callTimer;
     int m_phoneType;

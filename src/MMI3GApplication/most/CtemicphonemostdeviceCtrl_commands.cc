@@ -88,8 +88,9 @@ void CtemicphonemostdeviceCtrl::onPhoneEnable(Ctemicphoneapi *api, const CMostMe
     }
 }
 
-int CtemicphonemostdeviceCtrl::onCommand(Ctemicphoneapi *api, const CMostMessage &msg)
+int CtemicphonemostdeviceCtrl::onCommand(void *client, const CMostMessage &msg)
 {
+    Ctemicphoneapi *api = static_cast<Ctemicphoneapi *>(client);
     CHBTrace trace(&phoneTrace);
     trace.info(commandCalled, msg.m_functionId);
     switch (msg.m_functionId) {

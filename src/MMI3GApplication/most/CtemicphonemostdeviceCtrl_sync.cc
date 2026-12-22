@@ -22,7 +22,7 @@ void CtemicphonemostdeviceCtrl::onConnectSync(Ctemicphoneapi *api, const CMostMe
             m_syncState = 3;
             prop.setReceiver(msg.m_sender);
             m_connectReceiver = msg.m_sender;
-            m_connection->connect(m_client, CHBString(mostSubSystemName()), prop.sink(), CMostPayload());
+            m_connection->connect(this, CHBString(mostSubSystemName()), prop.sink(), CMostPayload());
         } else {
             opType = 64;
         }
@@ -54,7 +54,7 @@ void CtemicphonemostdeviceCtrl::onDisconnectSync(Ctemicphoneapi *api, const CMos
         if (m_syncState == 0) {
             m_syncState = 4;
             m_disconnectReceiver = msg.m_sender;
-            m_connection->disconnect(m_client, CHBString(mostSubSystemName()));
+            m_connection->disconnect(this, CHBString(mostSubSystemName()));
         } else {
             opType = 64;
         }

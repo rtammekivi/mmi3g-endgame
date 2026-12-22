@@ -162,7 +162,7 @@ int CtemicphonemostdeviceCtrl::RespPowerState(int state, int result, CHBDeviceIn
 {
     CPhonePowerStateProperty &prop = m_fblock->powerState;
     int power;
-    CMostSubSystem *subSystem = mostSubSystem();
+    CTelephoneSubSystem *subSystem = mostSubSystem();
     const CMostMessage *msg = 0;
     CMostPayload payload;
     CHBTrace trace(&phoneTrace);
