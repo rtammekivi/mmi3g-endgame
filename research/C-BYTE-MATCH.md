@@ -8824,3 +8824,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   errorId = -1; int notFound = -1; ... if (index > notFound)`), not a literal. The constant's set sits in another basic
   block than the compare, so combine cannot fold `x > -1` into `x >= 0`; cprop cannot put a constant into `cmp/gt`, and
   reload loads it at the use. A local declared right before the test, or initialised from another variable, folds.
+- **Stack space of a call reserved before an argument's branches** (`add #-8,r15` ahead of the `tst`/`bf` of a `p ? p
+  : &m.root` argument, ours after them): the argument holds no call. An argument with an inline getter in it (`p ? p :
+  m.root()`) still counts as calling a function when `expand_call` decides what to precompute, and is evaluated before
+  the stack is adjusted; the member address written out is evaluated after it (`CPOSIXDevice::createDirectory`).
