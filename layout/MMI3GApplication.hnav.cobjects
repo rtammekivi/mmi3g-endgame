@@ -4589,6 +4589,10 @@ split src/MMI3GApplication/nav/MapPresCtrl_rounding.cc
 split src/MMI3GApplication/nav/CGGdbGetSingleContainerTask_dtor.cc
 split src/MMI3GApplication/nav/CGLayer_dtors.cc
 split src/MMI3GApplication/nav/CGdbRefTable_dtor.cc
+split src/MMI3GApplication/isdb/CGdbBlobDirectory.cc
+split src/MMI3GApplication/isdb/CGdbRefTable.cc
+split src/MMI3GApplication/isdb/CGdbRefTableDirectory.cc
+split src/MMI3GApplication/isdb/CGdbRefTableMainDirectory.cc
 split src/MMI3GApplication/nav/CRGLaneInfoCalc_dtor.cc
 split src/MMI3GApplication/nav/CRGRPE_state_dtors.cc
 split src/MMI3GApplication/nav/CRGXacMap_dtor.cc

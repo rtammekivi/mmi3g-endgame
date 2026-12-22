@@ -11,12 +11,15 @@ class CHeapObjectBasePointer;
 
 class CHeapObjectLoader {
 public:
-    virtual bool load(CHeapObjectBasePointer *pointer, void *context) = 0;
+    virtual int load(CHeapObjectBasePointer *pointer, void *context) = 0;
     virtual CHeapManagement *getManagement() = 0;
 };
 
 class CHeapObjectBasePointer {
 public:
+    CHeapObjectBasePointer();
+    ~CHeapObjectBasePointer();
+
     void checkPointer(CHeapObject *object) __asm__("FUN_080b8c00");
     void checkPointerOr(CHeapObject *object, CHeapObject *other) __asm__("FUN_080b8c60");
     void lock() __asm__("FUN_080b8ccc");
