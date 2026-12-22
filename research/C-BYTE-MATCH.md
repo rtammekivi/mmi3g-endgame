@@ -7266,3 +7266,6 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   (`return a || isZero(b)`). GCC merges the operands of `||` only when both are plain variables.
 - **`if (it == s.end()) return -1; else { int count = 0; ... return count; }`**: the `else` keeps the iterator's slot
   taken in the loop, and the counter declared inside the `else` keeps the block order. Either one alone does not match.
+- **A static initialiser that tests the same flag before every object** (`tst r8,r8; bt.s` with the slot filled from the next
+  call): write the whole condition for each object, `if (int isActive = priority == 0xffff && initialize == 1)`. One shared
+  flag gives the same tests with the slots filled from the branch target.

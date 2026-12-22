@@ -2320,6 +2320,7 @@ split src/MMI3GApplication/swdl/swdlVersionFiles.cc
 split src/MMI3GApplication/swdl/diagDispatch.cc
 split src/MMI3GApplication/swdl/dtcpNames.cc
 split src/MMI3GApplication/swdl/swdlImages.cc
+split src/MMI3GApplication/swdl/initSwdlMutexes.cc
 split src/MMI3GApplication/swdl/CSwdlFileOut_writeBytes.cc
 split src/MMI3GApplication/swdl/positionIn.cc
 split src/MMI3GApplication/dsi/CDSIProxy_createAccessProxy.cc

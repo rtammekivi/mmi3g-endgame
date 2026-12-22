@@ -3025,7 +3025,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked:
   - `086e79b0` (read a counted text): the `break` of both loops has `mov #1,r0` in its slot in ours, the first
     instruction of the append in the original; 11 loop shapes.
-  - `086e3188` (three mutexes, static initialiser): ours fills the slots of the guards from the branch target; 6 shapes.
   - `086f6f48` (parse address ranges): the original loads the first byte to `r3` through `r2`, ours to `r0` through
     `r3`; 19 shapes.
   - `086e4944` (write a long with masks): the 64-bit masks need a `.rodata` pool in C.
