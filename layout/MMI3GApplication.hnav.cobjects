@@ -4176,6 +4176,7 @@ split src/MMI3GApplication/xaclib/xacVectorNames.c
 split src/MMI3GApplication/xaclib/xacNeighbours.c
 split src/MMI3GApplication/xaclib/xacPois.c
 split src/MMI3GApplication/xaclib/xacStructureChunk.c
+split src/MMI3GApplication/xaclib/xacScanFarTree.c
 split src/MMI3GApplication/xaclib/xacSameVector.cc
 split src/MMI3GApplication/xaclib/xacNextName.c
 split src/MMI3GApplication/xaclib/xacNextScanBlock.cc
