@@ -4957,6 +4957,16 @@ split src/MMI3GApplication/tuner/CTVTunerPresCtrl_version.cc
 split src/MMI3GApplication/tuner/tunerAnnouncementName.cc
 split src/MMI3GApplication/telephony/CPdcDmsClient_storageId.cc
 split src/MMI3GApplication/telephony/CVCardCtrl_dtor.cc
+split src/MMI3GApplication/telephony/CGTelCallHandler_callInfoList.cc
+split src/MMI3GApplication/telephony/CGTelCallHandler_callNumbers.cc
+split src/MMI3GApplication/telephony/CGTelCallHandler_callState.cc
+split src/MMI3GApplication/telephony/CGTelCallHandler_callStates.cc
+split src/MMI3GApplication/telephony/CGTelCallHandler_dial.cc
+split src/MMI3GApplication/telephony/CGTelCallHandler_dialResult.cc
+split src/MMI3GApplication/telephony/CGTelCallHandler_durations.cc
+split src/MMI3GApplication/telephony/CGTelCallHandler_hangUp.cc
+split src/MMI3GApplication/telephony/CGTelCallHandler_reset.cc
+split src/MMI3GApplication/telephony/CGTelCallHandler_resolve.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_updateSource.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAll.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAllProfileVoiceTags.cc

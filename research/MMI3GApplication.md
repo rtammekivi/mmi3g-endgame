@@ -3405,3 +3405,8 @@ Parked:
     the event data through a reference, pointer, getter or copied event pointer, a wrapped or `volatile` byte.
   - `08378630` is the static initialisation of the `CSoundSettingTable` ranges and trace infos (priority 0xffff); `083760c4`
     is the same kind of function. Both skipped.
+- Telephony devctrl, 0x841:
+  - `084100dc` (`CGTelCallHandler::handleResolveEvent`): 37 lines differ. The original keeps the event in r10 and uses the
+    register of `result` (r13, known to be 0) as the loop counter; ours loads a new 0 and shifts event and `result` by
+    one register. Ruled out: `result` and `strategy` by value, by reference and through getters, the resolver in a local
+    or as a structure at 64, `int i = result`, loop variable declared before the count.
