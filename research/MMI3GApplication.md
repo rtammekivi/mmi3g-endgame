@@ -3762,3 +3762,19 @@ calls of any other. Parked:
   register swap; `do/while(0)`, chained and struct assignment, `memset` and inline setters for the two stores ruled out).
 - `083c79d6` starts 2 bytes earlier (`083c79d4`: the load of the vtable address belongs to it).
 - `083ad57a` and `083ad596` start 2 bytes earlier (`083ad578`, `083ad594`: the `mov.w #352,r1` belongs to them).
+
+## Navigation 0x822-0x823 (nav822)
+
+Parked:
+
+- `0x082324b8`, `0x082324ec` (`CGtmDirectory::getGTImportPath`/`getGTFixedPath`): the original loads the config address
+  into `r1` before the prologue saves; ours after. Pointer, reference, array, inline getter and `volatile` forms tried.
+- `0x08227a08` (job list pop front): only the last `setPrevious(0)` call schedules `add #8,r4` before `jsr`; the original
+  leaves it in the delay slot.
+- `0x08227b98` (`CACAsyncExecRequestPolicy` run): lock helper has to be inline (`lock() == 1`), `case 3`/`case 4` come
+  first; left is the second mutex pointer in `r10` instead of `r9` and `&m_jobs` shared with the later insert.
+- `0x08227c94` (`CACAsyncExecRequestPolicy::request`): `action = 1` precedes `((cur != 0) & (job != 0)) != 0`; ours fills
+  the `bf` delay slot with the later `tst` of the job.
+- `0x08224894`, `0x08224918` (combine left/right): the fifth argument is loaded after the first call in the original,
+  before it in ours. Struct, reference, `volatile` and local copies tried.
+- `0x082373b8` (init cdmloader): the original keeps `add #8,r15` after the last call.
