@@ -993,6 +993,7 @@ split src/MMI3GApplication/persistence/CDBXmlImport.cc
 split src/MMI3GApplication/persistence/CDatabaseAccessPresCtrl_checkTable.cc
 split src/MMI3GApplication/persistence/CDatabaseAccessPresCtrl_integrity.cc
 split src/MMI3GApplication/persistence/CDatabaseAccessPresCtrl_medium.cc
+split src/MMI3GApplication/persistence/CDatabaseAccessPresCtrl_handleDefaultIntValue.cc
 split src/MMI3GApplication/persistence/CDatabaseAccessPresCtrl_execSqlCommand.cc
 split src/MMI3GApplication/persistence/CDatabaseAccessPresCtrl_prepare.cc
 split src/MMI3GApplication/persistence/CDatabaseAccessPresCtrl_select.cc
