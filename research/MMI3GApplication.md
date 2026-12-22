@@ -3807,8 +3807,6 @@ calls of any other. Parked:
 - `0826431c` (TMC: compare two messages by weight and event set): 1 instruction too many; after the second `isLess` call the
   firmware reuses the r0 that the test proved zero as the result. Ruled out: result taken from the call, ternaries,
   the zero set before or inside the branch.
-- `08265bd4` (`CTmcRouteList::setUsed`): 2 instructions swapped before the loop over the changed messages; the firmware pops the
-  arguments of the first `nextMessage` before it copies the index. Ruled out: `for`, `while` and `do` loops, a separate first index.
 - `082664bc` (`CTmcRouteList::copyMessages`): equal instructions; the lost messages and the bit of the first loop get each
   other's register pair. Ruled out: shared and separate locals, order of declaration, `continue`.
 - `08266d38` (TMC road expansion, close one road as a route segment): equal instructions; the open road gets r10 and its key r11,

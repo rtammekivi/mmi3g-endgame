@@ -155,6 +155,27 @@ int CTmcRouteList::allocate(const char *name, int message, int isDelayed, unsign
     return -1;
 }
 
+static inline int routePosition(int position)
+{
+    return position;
+}
+
+int CTmcRouteList::setUsed(unsigned long long used, const char *name, int kind)
+{
+    traceUsed(name, m_used, used, 0, 0, 0);
+    unsigned long long changes = m_used ^ used;
+    if (changes) {
+        int message;
+        unsigned long long mask;
+        for (int index = routePosition(nextMessage(&message, &mask, -1, changes)); message > 0;
+             index = nextMessage(&message, &mask, index, changes))
+            notify(kind, index, message);
+    }
+    m_used = used;
+    m_known |= used;
+    return changes != 0;
+}
+
 int CTmcRouteList::adjust(int position)
 {
     int result = m_table->dropPassed(position);
