@@ -2210,8 +2210,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   constructors and destructors with non-virtual elements, `g(a, 2147483647.0)`-style double literal calls (`-fno-delayed-branch`).
 - Parked from that pass: `08baf69c` (base register order), `080bbd00` (registers for the zero stores),
   `08a56368` (add operand order), `08e46ea8` (scheduling), `080b0304`/`080b3c9c`/`08cbde4c` (unmatched
-  `add #-4,r15`), `08daf050`/`08182ac0` (constructor zero registers), `08e7901e` (one-instruction schedule),
-  `080d6c14` (CHBList insert, not tried).
+  `add #-4,r15`), `08daf050`/`08182ac0` (constructor zero registers), `08e7901e` (one-instruction schedule).
 
 ## Round mmi-fam20 (non-leaf functions below 0x8de1a7c, `fam20/`, `tools/famtpl/fam20_*.in`)
 
