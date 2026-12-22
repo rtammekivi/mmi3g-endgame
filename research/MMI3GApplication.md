@@ -2312,8 +2312,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   variable per register and `goto` control flow), 64-bit `dmulu.l`/`dmuls.l`/`addc`/`subc` arithmetic, double
   precision (`fcnvsd`), frameless functions with stack locals (`add #-N,r15`), and fixed shapes below.
 - Parked:
-  - `08065a30` family (2-short field copies, `mov.w @r5+`): the original loads between the `r14` and `pr` pushes;
-    `int`, pointer and struct parameters, post-increment pointers and GCC 3.3 all load above both pushes.
   - `08258cc0` (global struct fields): the original keeps the global's base in `r1` with `@(52,r1)` and loads above
     both pushes; a struct global gives the base and displacement but still loads after the pushes.
   - `0807e9c0` (CRC-32 over a table): `if (p) { if (n) { do ... while (--n); } } return ~c;` matches the control

@@ -111,6 +111,7 @@ split src/MMI3GApplication/hb/CDmsStatement.cc
 split src/MMI3GApplication/hb/CDmsSelect.cc
 split src/MMI3GApplication/hb/CDmsUpdate.cc
 split src/MMI3GApplication/hb/CHBStringListMembers.cc
+split src/MMI3GApplication/hb/hbListCopyPlain.cc
 split src/MMI3GApplication/hb/CHBComponentAddress.cc
 split src/MMI3GApplication/hb/CHBStubBase.cc
 split src/MMI3GApplication/hb/CHBMOSTControlClientBase.cc
@@ -5393,6 +5394,7 @@ split src/MMI3GApplication/most/CHBLogFuncPropArray.cc
 split src/MMI3GApplication/most/CHBLogFuncPropDynamicArrayOfRecord.cc
 split src/MMI3GApplication/most/CHBLogDevHandlers.cc
 split src/MMI3GApplication/most/CHBLogDevBase.cc
+split src/MMI3GApplication/most/CHBMOSTDeviceList.cc
 split src/MMI3GApplication/most/CHBLogFuncConfig.cc
 split src/MMI3GApplication/most/CHBLogFuncBase.cc
 split src/MMI3GApplication/most/CHBLogFuncProperty.cc
