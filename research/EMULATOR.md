@@ -1311,8 +1311,9 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   as the only source of its `intc_desc`.
 - SH7785 DMAC (`sh7785_dmac.c`): DMAC0 at 0xfc808000 (ch 0-5, INTEVT 0x620-0x6c0), DMAC1 at 0xfcc08000 (ch 6-11,
   0x880-0x920), channel n's SAR/DAR/TCR/CHCR at 0x20 + 0x10 * n (+0x10 for n >= 4), DMAOR at +0x60, DMARS at
-  +0x1000. Auto-request (CHCR RS 4) transfers run at once from a bottom half; TCR counts units of the TS2:TS size
-  (byte, word, long, 16, 32 bytes), SM/DM step the addresses, the end sets TE and raises the channel's interrupt
+  +0x1000. Auto-request (CHCR RS 4) transfers run inside the CHCR write: deva-ctrl-hbfab waits about 2 ms for one, and
+  a late one leaves the port enabled but never started, with io-audio's writer blocked. TCR counts units of the TS2:TS
+  size (byte, word, long, 16, 32 bytes), SM/DM step the addresses, the end sets TE and raises the channel's interrupt
   when IE is set. Other request sources log under `-d unimp`. libpcidma's `pciDma_init` (the audio drivers' DMA)
   picks this DMAC by PVR/PRR and writes CHCR 0x40000400 | size | SM/DM | IE.
 - Everything else reads 0 and shows under `-d unimp`: area 4-7 and the rest of P4 (CPG, WDT, DBSC).
