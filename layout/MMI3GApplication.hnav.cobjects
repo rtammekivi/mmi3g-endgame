@@ -237,6 +237,7 @@ split src/MMI3GApplication/browser/CBrowserMed5Leaf.cc
 split src/MMI3GApplication/media/CMediaOpenUseA.cc
 split src/MMI3GApplication/media/CMediaRecA.cc
 split src/MMI3GApplication/media/CMediaRecANosib.cc
+split src/MMI3GApplication/media/CPMediaSettingsMapper_store.cc
 split src/MMI3GApplication/media/CMediaRecB.cc
 split src/MMI3GApplication/media/CMediaRecBNosib.cc
 split src/MMI3GApplication/media/CMediaOpenUseB.cc
