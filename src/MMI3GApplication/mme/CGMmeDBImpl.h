@@ -5,6 +5,7 @@
 
 #include "CHBTrace.h"
 #include "CHBString.h"
+#include "CQdbJob.h"
 
 class CGMmeDBImpl;
 class CHBDmsAdministrationProxy;
@@ -93,16 +94,6 @@ public:
 
 CHBDmsAdministrationProxy *lookupDmsAdministration(const char *name) __asm__("FUN_08f5a2d8");
 
-class CMmeConfig {
-public:
-    const CHBString &qdbSection(int index) __asm__("FUN_083e7648");
-
-    char m_0[32];
-    CHBString m_deviceName;
-    char m_36[8];
-    CHBString m_qdbConfigFile;
-};
-
 struct CJobId {
     CJobId() {}
     CJobId(const CJobId &other) : m_index(other.m_index), m_serial(other.m_serial) {}
@@ -122,56 +113,9 @@ struct CJobId {
 
 extern const CJobId invalidJobId __asm__("d_09d0ad54");
 
-class CGMmeJob {
-public:
-    CGMmeJob(CMmeConfig *config, int session) __asm__("FUN_083eb0dc");
-    virtual ~CGMmeJob();
-    void *operator new(unsigned size) throw() __asm__("FUN_0807e738");
-
-private:
-    char m_4[60];
-};
-
-class CGMmeDBJobReindex : public CGMmeJob {
-public:
-    CGMmeDBJobReindex(CMmeConfig *config, int session, const CHBString &locale, const CHBString &charset,
-                      int collationLevel, int useICU);
-    CGMmeDBJobReindex(CMmeConfig *config, int session, int abort);
-
-private:
-    int m_instance;
-    int m_abort;
-    int m_result;
-    CHBString m_locale;
-    CHBString m_charset;
-    int m_collationLevel;
-    int m_useICU;
-};
-
-class CGMmeDBJobBackup : public CGMmeJob {
-public:
-    CGMmeDBJobBackup(CMmeConfig *config, int session, int database);
-    CGMmeDBJobBackup(CMmeConfig *config, int session, bool abort);
-
-private:
-    int m_instance;
-    int m_abort;
-    int m_database;
-    int m_result;
-};
-
-class CGMmeDBJobGetVersion : public CGMmeJob {
-public:
-    CGMmeDBJobGetVersion(CMmeConfig *config, int session, int database);
-
-private:
-    int m_database;
-    CHBString m_version;
-};
-
 class CHBJobQueue {
 public:
-    CJobId add(CGMmeJob *job) __asm__("FUN_08305dac");
+    CJobId add(CHBJob *job) __asm__("FUN_08305dac");
     int isFinished(const CJobId &id) __asm__("FUN_08c77a40");
     int cancel(const CJobId &id) __asm__("FUN_08c77aac");
 

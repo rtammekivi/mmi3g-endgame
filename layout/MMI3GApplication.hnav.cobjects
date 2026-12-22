@@ -482,6 +482,7 @@ split src/MMI3GApplication/mme/CGMmeDevCtrl.cc
 split src/MMI3GApplication/mme/CGMmeExploreImpl.cc
 split src/MMI3GApplication/mme/CGMmeDvdImpl.cc
 split src/MMI3GApplication/mme/CGMmeDvdStub.cc
+split src/MMI3GApplication/mme/CQdbJobSetLocale.cc
 split src/MMI3GApplication/mme/CGMmeDBImplLife.cc
 split src/MMI3GApplication/mme/CGMmeDBImpl.cc
 split src/MMI3GApplication/mme/CGMmeDBIf.cc

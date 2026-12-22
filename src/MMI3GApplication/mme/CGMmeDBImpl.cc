@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN17CGMmeDBJobReindexC1EP10CMmeConfigii=0x083e9bf8 _ZN17CGMmeDBJobReindexC1EP10CMmeConfigiRK9CHBStringS4_ii=0x083e9b3c _ZN16CGMmeDBJobBackupC1EP10CMmeConfigii=0x083ea7e0 _ZN16CGMmeDBJobBackupC1EP10CMmeConfigib=0x083ea87c _ZN20CGMmeDBJobGetVersionC1EP10CMmeConfigii=0x083e86dc */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN16CQdbJobSetLocaleC1EP10CMmeConfigii=0x083e9bf8 _ZN16CQdbJobSetLocaleC1EP10CMmeConfigiRK9CHBStringS4_ii=0x083e9b3c _ZN13CQdbJobBackupC1EP10CMmeConfigii=0x083ea7e0 _ZN13CQdbJobBackupC1EP10CMmeConfigib=0x083ea87c _ZN16CQdbJobDbVersionC1EP10CMmeConfigii=0x083e86dc */
 #include "CGMmeDBImpl.h"
 
 extern const CHBTraceInfo traceRequest __asm__("d_09cda148");
@@ -38,7 +38,7 @@ static inline int dmsCollationLevel(int level)
 void CGMmeDBImpl::abortReindex()
 {
     CHBTrace trace(&traceRequest);
-    CGMmeJob *job = new CGMmeDBJobReindex(m_devCtrl->config(), -1, 1);
+    CHBJob *job = new CQdbJobSetLocale(m_devCtrl->config(), -1, 1);
     CJobId id = m_devCtrl->abortJobs().add(job);
     if (invalidJobId == id)
         trace.error(sAbortReindexFailed);
@@ -48,7 +48,7 @@ void CGMmeDBImpl::backup(const int &database)
 {
     CHBTrace trace(&traceRequest);
     int session = m_if.stub().deferRequest();
-    CGMmeJob *job = new CGMmeDBJobBackup(m_devCtrl->config(), session, database);
+    CHBJob *job = new CQdbJobBackup(m_devCtrl->config(), session, database);
     CJobId id = m_devCtrl->jobs().add(job);
     if (invalidJobId == id) {
         m_if.stub().resumeRequest(session);
@@ -60,7 +60,7 @@ void CGMmeDBImpl::backup(const int &database)
 void CGMmeDBImpl::abortBackup()
 {
     CHBTrace trace(&traceRequest);
-    CGMmeJob *job = new CGMmeDBJobBackup(m_devCtrl->config(), -1, true);
+    CHBJob *job = new CQdbJobBackup(m_devCtrl->config(), -1, true);
     CJobId id = m_devCtrl->abortJobs().add(job);
     if (invalidJobId == id)
         trace.error(sAbortBackupFailed);
@@ -70,7 +70,7 @@ void CGMmeDBImpl::getVersion(const int &database)
 {
     CHBTrace trace(&traceRequest);
     int session = m_if.stub().deferRequest();
-    CGMmeJob *job = new CGMmeDBJobGetVersion(m_devCtrl->config(), session, database);
+    CHBJob *job = new CQdbJobDbVersion(m_devCtrl->config(), session, database);
     CJobId id = m_devCtrl->jobs().add(job);
     if (invalidJobId == id)
         trace.error(sGetVersionFailed, databaseName(database));
@@ -123,7 +123,7 @@ void CGMmeDBImpl::onDmsAdministrationEvent(const CDmsAdministrationMessage &mess
                 if (state != 2)
                     break;
                 if (error == 0) {
-                    CGMmeJob *job = new CGMmeDBJobReindex(m_devCtrl->config(), -1, m_locale, m_charset,
+                    CHBJob *job = new CQdbJobSetLocale(m_devCtrl->config(), -1, m_locale, m_charset,
                                                           m_collationLevel, m_useICU);
                     m_job = m_devCtrl->jobs().add(job);
                     if (invalidJobId == m_job) {
