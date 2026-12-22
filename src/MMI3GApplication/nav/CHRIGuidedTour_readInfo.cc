@@ -48,7 +48,7 @@ void CHRIGuidedTour::readInfo(const void *selection, CGrmNodeInfo *info)
     }
     if (isSelected(selection, 45)) {
         int hasSeveral = summary.m_destinationCount > 1;
-        info->m_4124[8] = 129 + hasSeveral;
+        info->m_tourKind = 129 + hasSeveral;
         info->m_options.set(45);
     }
     if (isSelected(selection, 6)) {
