@@ -6,6 +6,7 @@
 
 #define AUDIO_CFG_SAVED "/HBpersistence/aa_audio"
 #define AUDIO_CFG "/fs/tmpfs/aa_audio"
+#define AUDIO_PRIO 16
 
 enum { AUDIO_MEDIA, AUDIO_SPEECH, AUDIO_SYSTEM, AUDIO_STREAMS };
 
@@ -54,5 +55,6 @@ void audio_flush_all(void);
 void audio_mic(int on);
 void audio_voice(int stream, int on);
 void audio_stats(void);
+void audio_prio(void);
 
 #endif

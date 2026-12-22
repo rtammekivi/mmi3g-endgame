@@ -9,6 +9,7 @@
 #include <unistd.h>
 
 #include "../adblink/aoa.h"
+#include "audio.h"
 #include "usb.h"
 
 #define CHUNK 16384
@@ -161,6 +162,7 @@ int usb_start(void)
 	parm.ident = &ident;
 	parm.funcs = &funcs;
 	parm.connect_wait = USBD_CONNECT_WAIT;
+	parm.evtprio = AUDIO_PRIO;
 	rc = usbd_connect(&parm, &u.conn);
 	logmsg("usbd_connect: %d %s", rc, strerror(rc));
 	return rc == EOK ? 0 : -1;

@@ -196,7 +196,10 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   DM642 DSP ring buffer in `dsp_ring_write`) is raised to 17 in `nv_file_audio_configure.cc` (for all `CFileAudio`
   audio sources; video `CMediaVideoBase` is untouched); `CDemuxBts` (`BT@` live source reader for A2DP and Android
   Auto) is set to 16 in `nv_bt_src_parse.cc`, and `PSSBSSProcess`'s and `aad`'s read-serving threads inherit 16
-  through QNX message passing. Every audio stage is above all video, including the stock 15 display/VIP/IPC threads
+  through QNX message passing. The producers run at 16 too: libpal_core's `StarRec_PAL_ThreadCreate` gives
+  `eventThreadExecute` (libpal_bt's UART reader; devc-ser8250hb works at its priority) and `BSS_GAP_WorkerThread`
+  (the stack) base + 5, so a busy thread at 12 to 15 no longer drains the ring; with either one left at 11 a loop at
+  13 silenced the stream in the emulator. Every audio stage is above all video, including the stock 15 display/VIP/IPC threads
   (`NEDLDisplayThread`, `NvVideoIpcThread`, `VipCaptureThread`), and above the HMI's working threads, with downstream
   DSP feeding (17) above upstream reading (16).
 - Stack: the play and passthrough threads put back a buffer they hold when the other get fails, `a2dp_audioClose` keeps

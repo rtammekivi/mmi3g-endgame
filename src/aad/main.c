@@ -2174,6 +2174,7 @@ int main(int argc, char **argv)
 	stall_start();
 	if (!g.tcp && usb_start() < 0)
 		return 1;
+	audio_prio();
 
 	start = now_us(NULL);
 	for (;;) {

@@ -5,6 +5,7 @@
 
 #include <errno.h>
 #include <pthread.h>
+#include <sched.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -205,6 +206,17 @@ static int out_write(struct out *o, snd_pcm_t *h, const uint8_t *p, int n)
 	return done;
 }
 
+void audio_prio(void)
+{
+	struct sched_param sp;
+	int policy;
+
+	if (pthread_getschedparam(pthread_self(), &policy, &sp) == EOK && sp.sched_priority < AUDIO_PRIO) {
+		sp.sched_priority = AUDIO_PRIO;
+		pthread_setschedparam(pthread_self(), SCHED_RR, &sp);
+	}
+}
+
 static void *out_thread(void *arg)
 {
 	struct out *o = arg;
@@ -213,6 +225,7 @@ static void *out_thread(void *arg)
 	int frag = 0, prebuf = 1;
 	uint64_t last = 0;
 
+	audio_prio();
 	pthread_mutex_lock(&o->lock);
 	for (;;) {
 		size_t want, n, first;
@@ -463,6 +476,7 @@ static void *mic_thread(void *arg)
 	unsigned long reads = 0, errs = 0;
 
 	(void)arg;
+	audio_prio();
 	for (;;) {
 		int n, frames, i, stride;
 

@@ -2204,6 +2204,11 @@ int StarRec_PAL_ThreadCreate(Thread *t, void *(*fn)(void *), void *arg)
         threadParam->sched_priority = threadBasePrio + 12;
         if (pthread_attr_setschedpolicy(threadAttr, SCHED_FIFO) != 0)
             return 8;
+    } else if (StarRec_PAL_strcmp("eventThreadExecute", t->name) == 0
+               || StarRec_PAL_strcmp("BSS_GAP_WorkerThread", t->name) == 0) {
+        threadParam->sched_priority = threadBasePrio + 5;
+        if (pthread_attr_setschedpolicy(threadAttr, SCHED_RR) != 0)
+            return 8;
     } else if (StarRec_PAL_strcmp("SpeechService", t->name) == 0) {
         threadParam->sched_priority = threadBasePrio + 2;
     } else if (StarRec_PAL_strcmp("DecoderTTS_DecoderThread", t->name) == 0) {

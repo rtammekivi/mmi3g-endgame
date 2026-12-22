@@ -66,6 +66,10 @@ QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
   `MicINRefBTNad` the 8-voice capture), and btphone writes `phone-uplink-NNN.wav`, what the far end hears.
   `audio-in` is raw 16-bit 8-voice 11025 Hz (microphones on voices 5 and 6, 1-based); `--voice` an 8 kHz mono
   WAV, otherwise the phone sends a 1 kHz sine.
+- CPU load: `nice -n -3 ksh -c 'while [ $SECONDS -lt 20 ]; do :; done' &` on the console spins at priority 13 for 20
+  guest seconds (`on` is not on the unit; `slay -P <prio> -T <tid> <name>` changes one thread). A2DP and Android Auto
+  media keep playing through it (2026-12-22; before, 19 s of silence in `amp-sink6`); `aad`'s stall recorder, which
+  fires after 4 s, costs gaps of 30 to 230 ms with it.
 - QEMU's device log (`most:` and `audio:` lines) needs `-d unimp,guest_errors -D unimp.log`.
 - The guest runs with `-icount shift=2,sleep=on`: the same guest timeline in every boot (Timing). `ICOUNT=0` runs it
   in real time, which boots on devbox but not on a slower host (the HMI's 5 s DSIStartup wait fails on a laptop

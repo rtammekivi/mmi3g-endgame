@@ -1928,9 +1928,10 @@ The pieces:
   end, `recv_cb`, the player and video feed resource managers, command thread, audio output
   and microphone threads, DSP meter, ch5, HMI link, focus, mixer route), io-media (player poller, status
   thread, flush, player filter), the HMI (`AndroidAutoLink` threads, `SESSION 0`, cluster lines and screens,
-  `navEnd`, `ClusterService.setExternalGuidance`, `showScreen` hook, `leaveSource`, the audio handover). `aad` sets
-  no priorities; its resource manager threads work at their client's (16 when serving io-media's `CDemuxBts` live
-  audio reader, while io-media's `CMediaAudioBase` DSP audio feeder runs at 17, above all video including stock 15
+  `navEnd`, `ClusterService.setExternalGuidance`, `showScreen` hook, `leaveSource`, the audio handover). `aad` runs its
+  session thread (receive, TLS, demux), audio output and mic threads at 16 (`AUDIO_PRIO`), and libusbdi's callback
+  thread too (`evtprio`); the rest stays at its start priority. Its resource manager threads work at their client's
+  (16 when serving io-media's `CDemuxBts` live audio reader, while io-media's `CMediaAudioBase` DSP audio feeder runs at 17, above all video including stock 15
   display/VIP/IPC and the HMI; logged in `iom_dbg.txt` as `audio dec tid <n> prio <old>->17` and `bt src tid <n>
   prio <old>->16`).
 - Guards and event-driven waits. io-media's player poller (`wms_poller.c`, priority 12) now arms `ionotify`
