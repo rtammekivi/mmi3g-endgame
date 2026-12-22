@@ -1093,6 +1093,7 @@ split src/MMI3GApplication/mme/CPIPodPlayerPresCtrl_offset.cc
 split src/MMI3GApplication/mme/CPIPodPlayerPresCtrl_playState.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrl_entryInfo.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrl_hdd.cc
+split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrl_updateMediaFlags.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrl_selection.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrl_enable.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrl_shutdown.cc
