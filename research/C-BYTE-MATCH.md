@@ -8828,3 +8828,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   : &m.root` argument, ours after them): the argument holds no call. An argument with an inline getter in it (`p ? p :
   m.root()`) still counts as calling a function when `expand_call` decides what to precompute, and is evaluated before
   the stack is adjusted; the member address written out is evaluated after it (`CPOSIXDevice::createDirectory`).
+- **Entry store of an address-taken parameter ahead of the load of a stack parameter** (`mov.l r5,@(48,r14)` before
+  `add r14,r11; mov.l @r11+,r1`, ours after): the register parameter is top-level `const` (`const int id`). A reference
+  or `const` stack parameter is loaded from unchanging memory, which depends on no ordinary store, so sched2 is free to
+  move a plain `int` parameter's store behind it; a `const` parameter's store is unchanging too and keeps its place. A
+  pointer in place of the reference also restores the order but spills to the incoming slot (frame 4 bytes smaller).
