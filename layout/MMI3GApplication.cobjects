@@ -3721,3 +3721,4 @@ split src/MMI3GApplication/tts/CTTSAudioHandler_event.cc
 split src/MMI3GApplication/tts/CTTSNotificationConsumer_error.cc
 split src/MMI3GApplication/tts/CTTSNotificationConsumer_event.cc
 split src/MMI3GApplication/tts/CTTSNotificationConsumer_result.cc
+split src/MMI3GApplication/tts/CTTSPersistenceData_event.cc
