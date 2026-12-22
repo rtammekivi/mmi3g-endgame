@@ -4,7 +4,7 @@
 #include "navLists.h"
 #include "xacDatabase.h"
 
-enum { MAX_RESOURCES = 16 };
+enum { MAX_RESOURCES = 16, NAV_JOB_SIZE = 224 };
 
 struct SNavResource {
     const char *m_data;
@@ -29,7 +29,14 @@ struct SNavDatabase {
     SChunkList m_visited;
     int m_96;
     unsigned int m_flags;
-    char m_104[14528];
+    char m_104[14176];
+    SMemoryBlock m_restart;
+    SMemoryBlock m_37e8;
+    SMemoryBlock m_3808;
+    SMemoryBlock m_3828;
+    SMemoryBlock m_transfer;
+    SMemoryBlock m_3868;
+    char m_3888[160];
     SNavResource m_resources[16];
     char m_poiFile[84];
     SNavExternalData m_poiData;
@@ -37,11 +44,21 @@ struct SNavDatabase {
 
 struct SNavJob {
     int m_kind;
-    char m_4[220];
+    char m_4[6];
+    SChunkList m_request;
+    char m_48[20];
+    unsigned int m_sections;
+    unsigned int m_options;
+    char m_76[148];
     unsigned int m_status;
-    char m_228[16];
+    int m_error;
+    char m_232[4];
+    short m_hasListener;
+    void *m_listener;
     short m_chunk;
     SChunkList m_chunks;
+    char m_284[88];
+    void *m_result;
 };
 
 #define NAV_BIT(value, bit) (((unsigned int)(value) >> (bit)) & 1)

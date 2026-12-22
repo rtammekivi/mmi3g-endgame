@@ -15,6 +15,20 @@ struct SXacRecord {
     short m_30;
 };
 
+struct SMemoryBlock {
+    char *m_data;
+    char *m_memory;
+    int m_size;
+    SMemoryBlock *m_previous;
+    SMemoryBlock *m_next;
+    int m_checksum;
+    unsigned char m_state;
+    unsigned char m_kind;
+    short m_id;
+    short m_part;
+    short m_30;
+};
+
 enum EXacRecord {
     XAC_STREET,
     XAC_NAME,
@@ -75,6 +89,8 @@ struct SXacHeader {
     SXacPlaces m_places[1];
     char m_1300[12706];
     short m_corridorCount;
+    short m_firstLibrary;
+    short m_secondLibrary;
 };
 
 struct SXacBlock {

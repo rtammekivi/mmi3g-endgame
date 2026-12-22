@@ -10,10 +10,7 @@ struct SMemoryRelease {
 };
 
 int isAreaBlock(const SMemoryBlock *block) __asm__("FUN_08eae3e4");
-void calcBlockChecksum(SMemoryBlock *block) __asm__("FUN_08eae6cc");
-int releaseBlock(SMemoryBlock *block) __asm__("FUN_08eae890");
 char *shrinkBlock(SMemoryBlock *block, int size) __asm__("FUN_08eae910");
-int unlinkBlock(SMemoryBlock *block) __asm__("FUN_08eae978");
 int clearPoolBlock(SMemoryBlock *block) __asm__("FUN_08eba620");
 int releasePoolBlock(SMemoryBlock *block, int size, short id) __asm__("FUN_08eadd70");
 
