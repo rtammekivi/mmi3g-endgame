@@ -7730,6 +7730,10 @@ split src/MMI3GApplication/mapviewer/CGMapViewportHandlerStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapViewportTransitionStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapViewStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapViewTestWrapperStaticInit.cc
+split src/MMI3GApplication/mapviewer/CGMapViewCommands_view.cc
+split src/MMI3GApplication/mapviewer/CGMapViewCommands_scroll.cc
+split src/MMI3GApplication/mapviewer/CGMapViewCommands_select.cc
+split src/MMI3GApplication/mapviewer/CGMapViewCommands_test.cc
 split src/MMI3GApplication/mapviewer/CGMapWindowManagerResponseEventStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGProviderStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGRendererStaticInit.cc
