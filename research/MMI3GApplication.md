@@ -2816,6 +2816,9 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   pointers and `operator[]` in `r12`, ours swaps them; in the auto-connect arm `this + 124` is in `r9` and the index in
   `r10`. Ruled out: state values as references, `value` before or after the first trace, index and flag declarations,
   loop condition order, `if` chain instead of the last `switch`.
+- Parked: `08950664` (version information `requestReadString`, 2968 bytes): only case `0x100d` differs, by registers. The
+  original has `line` in `r8`, `position` in `r9` and `file` in `r10` and stores `file` as the zero status of the open error; ours
+  rotates the three. Ruled out: order and place of `found`, `position` and `file`, `continue`, `found` in the loop condition.
 - Parked: `089385f8`, `08938520` (address book `requestReadInt`, `processEvent`): 17 and 46 lines apart. The original
   converts `getCancelling(state)` with `tst; subc; add #1` in the middle of the `responseReadInt` argument temporaries.
   `int set; if (x) set = 1; else set = 0;` before the call gives the `subc` but before all temporaries; `!= 0`, `?:`,
