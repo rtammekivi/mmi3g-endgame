@@ -120,6 +120,8 @@ public:
     void requestGetMountMode(const CHBString &path) __asm__("FUN_08531d70");
     void requestGetPartitions(const CHBString &path) __asm__("FUN_085328f8");
     void requestGetPartitionDetails(const CHBString &path) __asm__("FUN_08532a20");
+    int isIdentityValid() const { return m_identityValid; }
+    const CHddDriveIdentity &identity() const { return m_identity; }
 
 private:
     void adjustError(int &error) __asm__("FUN_08530ab4");

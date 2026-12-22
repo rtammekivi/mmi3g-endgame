@@ -43,8 +43,10 @@ public:
 #ifdef CHBSTRING_SIZED_CTOR
     CHBString(const char *s, unsigned size);
 #endif
-#ifdef CHBSTRING_IMPL
+#if defined(CHBSTRING_IMPL) || defined(CHBSTRING_CAPACITY_CTOR)
     explicit CHBString(unsigned size);
+#endif
+#ifdef CHBSTRING_IMPL
     CHBStringIterator find(CHBStringIterator from, const CHBString &s, int dir) const __asm__("FUN_08077788");
     int vformat(char *buf, int size, const char *fmt, __builtin_va_list ap) __asm__("FUN_08078504");
 #endif

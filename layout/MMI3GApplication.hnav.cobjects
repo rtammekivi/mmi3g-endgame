@@ -1565,6 +1565,9 @@ split src/MMI3GApplication/hdd/CHddMgrDebugStub.cc
 split src/MMI3GApplication/hdd/CHddMgrHeightSensor.cc
 split src/MMI3GApplication/hdd/CHddMgrStub.cc
 split src/MMI3GApplication/hdd/CHddMgrInt.cc
+split src/MMI3GApplication/hdd/CHddInfoSource.cc
+split src/MMI3GApplication/hdd/CHddMgrInt_Access.cc
+split src/MMI3GApplication/hdd/CHddMgrJob.cc
 split src/MMI3GApplication/eng/EngTrace13B.cc
 split src/MMI3GApplication/eng/EngTrace13C.cc
 split src/MMI3GApplication/eng/EngTrace13D.cc
