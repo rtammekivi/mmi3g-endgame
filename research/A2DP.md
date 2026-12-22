@@ -490,6 +490,12 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   flush`, then the first `send` lines show `len=32` blocks before the new track's ~400-byte ones (no ~450-byte run
   before them as in car-1040-1). A `backstop, no silence ...` line with its `smallest block` dump means that phone's
   silence is not recognised: keep the dump.
+- Open: a short piece of the old audio is heard after a skip or seek on the phone. The phone sends 6-7 more AAC frames
+  (about 150 ms) from before a seek, then 1-4 silent ones, and a seek only flushes (card `d1428d5`). Discarding to
+  that silence as for a skip (`e7734794e4`, reverted; card `e773479`, `out/mmi/car-2001-seek`) sent none of them to
+  the DSP at the two seeks that had a silence, but a piece was still heard. The third had no silence, and the 600 ms
+  backstop threw away the start of the new position. What is left is probably what plays before the phone reports
+  the new position; not measured.
 - Not yet on the car: the parked read without the attribute lock (Transport and flush). Bluetooth playing, change
   to the radio and back after 2, 3 and 4 s, ten times each: the music resumes every time. `a2dp_dbg.txt`: every
   `cmd=50a start` has its `end ... status=0` in the same second, and an `avdtp ev=11` is followed by `connev 52`
