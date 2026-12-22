@@ -94,6 +94,15 @@ struct SGRouteKey {
         m_8 = 0;
         m_c = 0;
     }
+    SGRouteKey(unsigned char index)
+    {
+        unsigned *words = &m_0;
+        words[0] = 0;
+        words[1] = 0;
+        words[2] = 0;
+        words[3] = 0;
+        m_index = index;
+    }
     SGRouteKey(const SGRouteKey &other) : m_index(other.m_index)
     {
         m_0 = other.m_0;
@@ -116,6 +125,8 @@ struct SGRouteKey {
         return m_index == other.m_index && m_0 == other.m_0 && m_4 == other.m_4 && m_8 == other.m_8
             && m_c == other.m_c;
     }
+
+    const char *format(char *text) const __asm__("FUN_08ca8c88");
 
     unsigned m_0;
     unsigned m_4;

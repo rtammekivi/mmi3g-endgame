@@ -11,6 +11,7 @@
 
 class CGFileResourceAdministrator;
 class CGMostFileResourceLocator;
+class CMostEventReceiver;
 
 struct CGMostStream {
     CGMostStream(const CGMostStream &stream);
@@ -111,16 +112,16 @@ public:
 
 class CGMostNavigationProxy {
 public:
-    CGMostNavigationProxy(int channel, int instance, CGMostFileResourceLocator *handler);
+    CGMostNavigationProxy(int channel, int instance, CMostEventReceiver *handler);
     void connect() __asm__("FUN_08c6e434");
-    void addHandler(CGMostFileResourceLocator *handler) __asm__("FUN_08c6ecd0");
+    void addHandler(CMostEventReceiver *handler) __asm__("FUN_08c6ecd0");
     CGMostNavigationState *state() __asm__("FUN_081a8b50");
     CGMostDatabaseUpdate *databaseUpdate() __asm__("FUN_081a9564");
     CGMostDatabaseLocation *databaseLocation() __asm__("FUN_081a957c");
     static int device() __asm__("FUN_081a9684");
-    static CGMostNavigationProxy *find(void *key, CGMostFileResourceLocator *handler, int failed)
+    static CGMostNavigationProxy *find(void *key, CMostEventReceiver *handler, int failed)
         __asm__("FUN_080b4500");
-    static CGMostNavigationProxy *create(int instance, CGMostFileResourceLocator *handler, int failed)
+    static CGMostNavigationProxy *create(int instance, CMostEventReceiver *handler, int failed)
         __asm__("FUN_080b45e8");
 
     char m_data[95664];

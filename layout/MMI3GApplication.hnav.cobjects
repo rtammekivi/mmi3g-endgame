@@ -4246,6 +4246,9 @@ split src/MMI3GApplication/hydra/CGGdbGetContainersInAreaTask.cc
 split src/MMI3GApplication/hydra/CGGdbGetSingleContainerTask.cc
 split src/MMI3GApplication/hydra/CGGdbRouteSingleContainerTask.cc
 split src/MMI3GApplication/hydra/CGGdbRouteContainersInAreaTask.cc
+split src/MMI3GApplication/hydra/CGGdbMostRouteProvider.cc
+split src/MMI3GApplication/hydra/CGGdbMostRouteProviderLists.cc
+split src/MMI3GApplication/hydra/CGGdbMostRouteProviderRequests.cc
 split src/MMI3GApplication/hydra/CGAtlasGetSurfaceContainersInAreaTask.cc
 split src/MMI3GApplication/hydra/CGAtlasGetContainersInAreaTask.cc
 split src/MMI3GApplication/hydra/CAtlasBaseContainer.cc

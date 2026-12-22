@@ -1,7 +1,7 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fomit-frame-pointer -fcheck-new -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/hydra */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fomit-frame-pointer -fcheck-new -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager -Isrc/MMI3GApplication/hydra */
 /* asmtree-syms: memcpy=0x08049910 _ZN12CGControllerC2EP13CGHydraServer=0x0924669c _ZN12CGControllerD2Ev=0x092466b0 _ZN14CHeapReferenceD1Ev=0x08cc48ec _ZN14CHeapReferenceD2Ev=0x08cc48ec _ZN14CHeapReferenceaSERKS_=0x08cc4914 _Znwj=0x0807e738 _ZdlPv=0x0807e414 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZTV20CGGdbRouteController=0x0980cbe8 _ZN20CGGdbRouteControllerC1EP13CGHydraServerP15CGGdbController=0x08c90bbc _ZN20CGGdbRouteControllerD1Ev=0x08c90b04 _ZN20CGGdbRouteControllerD0Ev=0x08c90a48 _ZN21CGGdbCarPosControllerD1Ev=0x08c962c0 _ZN21CGGdbRouteTileBuilderD1Ev=0x08cb8ba8 _ZN22CGGdbRawRouteReferenceC1Ev=0x08c90248 _ZN28CGGdbConvertedRouteReferenceC1Ev=0x08c901b4 _ZN20SGGdbRouteConversionC1Ev=0x08c907cc _ZN7CHBListI15SGGdbRouteLayerEC1Ev=0x08c90564 _ZN7CHBListI15SGGdbRouteLayerEC2Ev=0x08c90564 _ZN7CHBListI20SGGdbRouteConversionEC1Ev=0x08c90828 _ZN7CHBListI20SGGdbRouteConversionEC2Ev=0x08c90828 _ZN7CHBListI15SGGdbRouteLayerED2Ev=0x08c90990 _ZN7CHBListI20SGGdbRouteConversionED2Ev=0x08c909e4 _ZN7CHBListI15SGGdbRouteLayerE6resizeEiRKS0_=0x08c910f4 _ZN7CHBListI15SGGdbRouteLayerEixEi=0x08c91274 _ZN7CHBListI20SGGdbRouteConversionEixEi=0x08c9216c _ZN9CGGdbListI20SGGdbRouteConversionE10removeLastEv=0x08c905bc */
 #define CHBLIST_CTOR_OUT_OF_LINE
-#include "CGGdbRouteController.h"
+#include "CGGdbMostRouteProvider.h"
 
 extern const CGnTraceContext traceDestroy __asm__("d_0980e268");
 extern const CGnTraceContext traceAddProvider __asm__("d_0980e274");
@@ -149,7 +149,7 @@ bool CGGdbRouteController::requestSetPositionUpdateFrequency(unsigned interval)
         result = true;
     }
     if (m_positionProvider)
-        result = m_positionProvider->setPositionUpdateFrequency(interval);
+        result = m_positionProvider->requestSetPositionUpdateFrequency(interval);
     return result;
 }
 
@@ -172,7 +172,7 @@ void CGGdbRouteController::checkProviders()
 {
     for (unsigned char i = 0; i < m_providerAmount; i++) {
         if (m_providers[i])
-            m_providers[i]->checkBusy();
+            m_providers[i]->updateGdbState();
     }
 }
 

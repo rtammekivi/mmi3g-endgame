@@ -106,20 +106,6 @@ public:
     virtual bool onRouteChanged(const SGRouteKey &key, int state) = 0;
 };
 
-class CGGdbMostRouteProvider {
-public:
-    static bool create(CGGdbMostRouteProvider *&provider, CGGdbRouteController *controller, unsigned char navId)
-        __asm__("FUN_08c9943c");
-    static void destroy(CGGdbMostRouteProvider *&provider) __asm__("FUN_08c983c4");
-    CGGdbRouteAdministratorReference getRouteAdministrator(int type) __asm__("FUN_08c9a610");
-    void checkBusy() __asm__("FUN_08c9a48c");
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual bool setPositionUpdateFrequency(unsigned interval);
-};
-
 class CGGdbRoutePosition {
 public:
     virtual ~CGGdbRoutePosition();
@@ -172,6 +158,8 @@ public:
     void checkProviders() __asm__("FUN_08c90944");
     void removeConversionTask(int index) __asm__("FUN_08c9219c");
     void handleConversionTasks() __asm__("FUN_08c922e8");
+
+    CGGdbRouteReceiver *getRouteReceiver() { return this; }
 
     CGTaskQueue *m_convertTaskQueue;
     CGTaskQueue *m_matchTaskQueue;
