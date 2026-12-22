@@ -12,28 +12,28 @@ void CSSDevImpl::sendErrWithInfo(int function, int sender, unsigned char code, c
     CSyncMostProperty *property;
     switch (function) {
     case SYNC_ALLOCATE:
-        property = (CSyncMostProperty *)m_fblock->m_allocate;
+        property = &m_fblock->m_allocate;
         break;
     case SYNC_DEALLOCATE:
-        property = (CSyncMostProperty *)m_fblock->m_deAllocate;
+        property = &m_fblock->m_deAllocate;
         break;
     case SYNC_CONNECT:
-        property = (CSyncMostProperty *)m_fblock->m_connect;
+        property = &m_fblock->m_connect;
         break;
     case SYNC_DISCONNECT:
-        property = (CSyncMostProperty *)m_fblock->m_disConnect;
+        property = &m_fblock->m_disConnect;
         break;
     case SYNC_EXT_ALLOCATE:
-        property = (CSyncMostProperty *)m_fblock->m_extAllocate;
+        property = &m_fblock->m_extAllocate;
         break;
     case SYNC_EXT_DEALLOCATE:
-        property = (CSyncMostProperty *)m_fblock->m_extDeAllocate;
+        property = &m_fblock->m_extDeAllocate;
         break;
     case SYNC_EXT_CONNECT:
-        property = (CSyncMostProperty *)m_fblock->m_extConnect;
+        property = &m_fblock->m_extConnect;
         break;
     case SYNC_EXT_DISCONNECT:
-        property = (CSyncMostProperty *)m_fblock->m_extDisConnect;
+        property = &m_fblock->m_extDisConnect;
         break;
     default:
         property = 0;

@@ -6291,9 +6291,12 @@ split src/MMI3GApplication/tuner/CTVTunerPresCtrl_sendEpgData.cc
 split src/MMI3GApplication/diag/CErrorMemoryDevice_notify.cc
 split src/MMI3GApplication/diag/CErrorMemoryDevice_processEvent.cc
 split src/MMI3GApplication/most/CSGSpeechIO_dtor.cc
+split src/MMI3GApplication/most/CSSDevImplBase_event.cc
 split src/MMI3GApplication/most/CSSDevImpl_allocation.cc
 split src/MMI3GApplication/most/CSSDevImpl_error.cc
 split src/MMI3GApplication/most/CSSDevImpl_requests.cc
+split src/MMI3GApplication/most/CSSDevImpl_responses.cc
+split src/MMI3GApplication/most/CSSDevImpl_sourceInfo.cc
 split src/MMI3GApplication/most/CSSDevImpl_startResult.cc
 split src/MMI3GApplication/most/CSyncLogDevRangesStaticInit.cc
 split src/MMI3GApplication/most/CSyncSourceRequest.cc
