@@ -7746,3 +7746,15 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   lengthens the loop so `09.loop` marks the libcall address not desirable to hoist (`dev-mlb` `rxThread`).
 - **Branch layout flipped on a NULL return check**: `void *h = f(); if (h == NULL)` sets `REG_POINTER` on `h` and
   triggers `PRED_POINTER` (81%/19%) in `12.bp`, whereas `if (f() == NULL)` does not (`dev-ipc`/`dev-mlb` `fpgaAttach`).
+- **A trace initializer that also builds a static object and a string array** (`bt/CBthsHmiCtrlStaticInit.cc`): the constructor
+  calls are further guarded blocks of the same group (the object one block, the array one block with all its strings). The array
+  destructor loop is top-tested (`for (;;) { if (p == array) break; --p; destroy(p); }`) and ends the group: after it `k = 0xffff;`
+  again and a fresh `first`/`stopping` pair, with the object destructor as block 0 of the finalizer tens.
+- **Scratch scripts named like a standard module** (`out/dis.py`) shadow it for every script started from the same directory.
+- **The stack-argument area is reserved (`add #-4,r15`) before a temporary's constructor call, ours after it**: the temporary is
+  built inside the argument list of a plain call (`table[i].construct(name, a, b, c)` with `const CHBString &`). A placement
+  `new (p) T(name, ...)` or a named local evaluates the constructor arguments first (`car/CCarKombiBaseHandlerStaticInit.cc`).
+- **Static initializers of a presentation controller unit** (trace, request and parameter infos, in any number):
+  `tools/genstaticreg.py` writes the source from the firmware's calls and recompute points. About 190 functions still in asm start
+  like one (`cmp/eq #1,r0` in the prologue and a `0xffff` literal); a string array, an object table or inline stores in the middle
+  are added by hand (`bt/CBthsHmiCtrlStaticInit.cc`, `car/CCarKombiBaseHandlerStaticInit.cc`, `waveplayer/CWavePlayerPresCtrlStaticInit.cc`).
