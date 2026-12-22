@@ -35,11 +35,17 @@ extern const char memoryError[] __asm__("s_09488fc8");
 extern const char notOpenedText[] __asm__("s_09488ff4");
 extern const char closeError[] __asm__("s_09489020");
 extern const char integrityError[] __asm__("s_09489048");
+extern const char integrityCheck[] __asm__("s_09488f0c");
+extern const char checkOpenText[] __asm__("s_094890b8");
+extern const char noAccessText[] __asm__("s_094890d8");
+extern const char stillExistsText[] __asm__("s_09489108");
 extern const CHBTraceInfo copyTrace __asm__("d_09cd8c1c");
 extern const CHBTraceInfo backupTrace __asm__("d_09cd8c34");
+extern const CHBTraceInfo openTrace __asm__("d_09cd8c40");
 extern "C" void *fopen(const char *path, const char *mode);
 extern "C" int fclose(void *file);
 extern "C" int open(const char *path, int flags, ...);
+void registerFunctions(sqlite3 *handle) __asm__("FUN_0833331c");
 
 static inline int isUnavailable(int code)
 {
@@ -123,6 +129,64 @@ void CHBSqlDatabase::copyFile(const CHBString &target)
         }
         hbClose(out);
     }
+}
+
+static inline int isPositive(int value)
+{
+    if (value > 0)
+        return 1;
+    return 0;
+}
+
+bool CHBSqlDatabase::recover()
+{
+    close();
+    CHBString journal = journalPath();
+    CHBString backup = backupPath();
+    unlink(journal.c_str());
+    int state = fileState(backup);
+    if (isPositive(state))
+        state = 0;
+    if (state == 0) {
+        removeDatabase();
+        copyFile(backup);
+        sqlite3 *handle = 0;
+        int code = sqlite3_open(m_file.c_str(), &handle);
+        if (code != SQLITE_OK) {
+            sqlite3_close(handle);
+            handle = 0;
+            m_handle = handle;
+            close();
+            m_openError = SQL_REMOVE_FAILED;
+            removeDatabase();
+            unlink(backup.c_str());
+        } else {
+            m_handle = handle;
+            writeCheckFile(CHECK_FILE_RESTORE_CHECK, 0);
+            sqlite3_stmt *prepared = 0;
+            const char *tail = 0;
+            if (sqlite3_prepare_v2(m_handle, integrityCheck, -1, &prepared, &tail) == SQLITE_OK) {
+                if (prepared) {
+                    if (!tail || *tail)
+                        hbAssertFailed(1233, sourceFile);
+                    CHBSqlStatement statement(prepared, this);
+                    statement.finalize();
+                }
+                writeCheckFile(CHECK_FILE_RESTORED, 0);
+                close();
+                m_openError = SQL_RESTORED;
+            } else {
+                close();
+                m_openError = SQL_REMOVED;
+                removeDatabase();
+                unlink(backup.c_str());
+            }
+        }
+    } else {
+        removeDatabase();
+        m_openError = SQL_REMOVED;
+    }
+    return false;
 }
 
 bool CHBSqlDatabase::prepare(const char *sql, CHBSqlStatement &statement, int *empty)

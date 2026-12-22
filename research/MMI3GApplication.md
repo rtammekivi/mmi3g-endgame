@@ -3535,9 +3535,6 @@ Parked:
   (2 for `0831ed86`): the first instruction sits in an extra range before the start.
 - `08313944` (`requestExecuteMulti`): registers only. Ours keeps the first result code in `r13` and uses it as zero, the firmware
   uses the register of `next` (`r12`). Ruled out: order and places of `next` and `position`, `else` nesting, inverted tests.
-- `08325488` (`CHBSqlDatabase::recover`): `state > 0 ? 0 : state` is `subc; add #1; neg; and` in the firmware, `subc; not;
-  and` in ours, and the firmware keeps the backup path's address in `r10` where ours recomputes it. Ruled out: every
-  spelling of the minimum (`<?`, templates, helpers, constants in locals), a reference to the path.
 - `08324df0`, `08325fd4` (`CHBSqlDatabase::checkIntegrity`, `checkFile`): the firmware places the error branch of the
   `prepare` test between the row read and `finalize`, ours after the whole success branch; the rest is equal. Ruled out:
   the inverted test, nested tests, `do`/`while`/`for` with `break`, a wider scope for the recordset.
