@@ -63,6 +63,7 @@ struct CTVEpgDetails {
 
 struct CTVEventInfo {
     CTVEventInfo();
+    ~CTVEventInfo();
     bool operator==(const CTVEventInfo &info) const __asm__("FUN_08474264");
 
     int m_index;
@@ -74,6 +75,7 @@ struct CTVEventInfo {
 
 struct CTVEpgInfo {
     CTVEpgInfo();
+    ~CTVEpgInfo();
 
     int m_index;
     int m_status;
@@ -98,6 +100,7 @@ struct CTVServiceIds {
 
 struct CTVStation {
     CTVStation();
+    ~CTVStation();
     CTVStation &operator=(const CTVStation &station) __asm__("FUN_08474bb8");
 
     int m_index;
@@ -116,7 +119,9 @@ struct CTVPageList {
     CTVPageList() __asm__("FUN_0806244c");
     ~CTVPageList();
     int equals(const CTVPageList &list) const __asm__("FUN_08474554");
+    int count() const { return m_count; }
     void resize(int count, const unsigned short &value) __asm__("FUN_0806b6c8");
+    void append(const unsigned short &value) __asm__("FUN_08064768");
 
     int m_count;
     int m_capacity;

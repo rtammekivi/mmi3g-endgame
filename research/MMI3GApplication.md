@@ -2377,7 +2377,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `08892704` family (4): the global's address is loaded above the `r14` push.
   - Skipped: `08daf0b8` constructor family (13) and `08dc0ce4`, `08daffdc`, `08dc0d4c` families (zero kept in
     several registers, like the parked `08daf050`), `08c86d78` family (unframed `add #-4,r15`), `09242488`,
-    `08eb8e58` and `08c8e240` families (start mid-function), `08fbc2d2` (2-aligned).
+    `08eb8e58` and `08c8e240` families (start mid-function).
 
 ## Round mmi-famlo (non-leaf below 0x85f7448, `famlo/`, `tools/famtpl/famlo_*.in`)
 
@@ -2737,9 +2737,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     families of two; `08f53370` (zero register `r2` against `r1`); `08f582ec`, `08f573e8` (duplicated epilogue
     tails); `0904cd4c` (pool load scheduled into the prologue); `08f46648` (`-1` path layout); `09051354` (`s` and
     `p` registers swapped); `08f5c7d4` (`s + 72` kept in `r8`).
-  - `08fb2cf4` family (2): CHBTrace builder; laundered field pointers leave only the order of the `*b` load and the
-    two field adds. `09019fb0` family (2): one stack byte reload and store the original does not have.
-  - `08fab5c0` (switch, not tried), `09149030` (switch misdecoded in the asm tree, skipped).
+  - `09019fb0` family (2): one stack byte reload and store the original does not have.
+  - `09149030` (switch misdecoded in the asm tree, skipped).
 ## Round mmi-r8 (0x915a0cc and up, `famtop/`, `tools/famtpl/top_*.in`)
 
 - Matched 182: the 0x9229000-0x923c000 query/record module by hand (query calls and response handlers, record
@@ -3279,3 +3278,22 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   comparison in `r8` as the null fourth argument of `result`; ours keeps the count in `r0`. The listed test is
   `application.empty() || !isListed(application)`, and the record writes `event.m_application`. Ruled out: order of the
   eight totals, `int` and `short` counters, index declared outside, flags.
+
+## TV tuner, software download jobs and Bluetooth services (0x8f90000-0x8fbffff, `tvhi01/`, `swdl/CHB*`)
+
+Parked:
+
+  - `08fa60cc` (`CGSwdlIpcWorker::init`): ours hoists the `CHBTrace` destructor address of the last two exits into `r12`, the
+    firmware loads it at each exit. Ruled out: `else if`, no early returns, inverted tests, a scoped block, event and result
+    locals, `-fno-gcse`, `-fno-gcse-lm`, `-fno-cse-follow-jumps`, with and without the aliasing and rerun-cse flags.
+  - `08fa524c` (`CHBIpcBase::diagParser`): two instructions in the null exit are swapped (`*code = 0` against `mov r14,r4`).
+    Ruled out: `code` as reference and as other byte types, the result type, `return *code = 0`, a zero local.
+  - `08f91080` (`CSGExternalMediaPlayerDevCtrl::devctl`, a switch over the client request codes): all but one pair matches: the
+    code argument of `eventName(command->m_code)` loads before `mov r8,r4`, ours after. Ruled out: locals, `const` and
+    reference parameters, `volatile`, enum/struct arguments, free function, inline getters.
+  - `08f90cb4` (`CSGExternalMediaPlayerDevCtrl` constructor): `r8`/`r9` swapped between the configuration and the notification
+    pointer of the `createConsumer` call. Ruled out: locals for either argument, inline casts, a consumer local or reference.
+  - `08fbeb2c` (`CtemicBthsApi::getCallid`): the zero for the `value` slot sits in `r0` and is stored right before the
+    `CHBTrace` constructor call, ours uses `r1` and stores it earlier; the rest matches. Ruled out: declaration order,
+    `result`/`value`/`callid` types, late initialisation, locals for the zero, `0xffff` and the trace info, `const` parameters.
+  - `08f9fd60 08fa4b70`: skipped, trace-info static initialisers of `CHBJobDU.cpp` and `CHBJobIOCBase.cpp`.

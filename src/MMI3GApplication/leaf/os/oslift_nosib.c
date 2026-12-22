@@ -41031,23 +41031,6 @@ void f_08fa1cec(int a0)
     FUN_08f9e1b8_v(a0);
 }
 
-void f_08fa1d80(int a0) __asm__("FUN_08fa1d80");
-void f_08fa1d80(int a0)
-{
-    int fr[1];
-    F(a0, 0, int) = (int)d_0994aa44;
-    FUN_08079758_v((int)fr, (int)d_09d77c4c);
-    FUN_08fa1c84_v(a0);
-    FUN_0806a1b8_v((a0 + 208), (int)s_0994aaa4);
-    FUN_0806a1b8_v((a0 + 40), (int)d_0994aab0);
-    F(a0, 36, int) = 0;
-    F(a0, 44, int) = 0;
-    FUN_0807970c_v((int)fr);
-    FUN_08077774_v((a0 + 208));
-    FUN_08077774_v((a0 + 40));
-    FUN_08f9e1b8_v(a0);
-}
-
 void f_08fa5f40(int a0) __asm__("FUN_08fa5f40");
 void f_08fa5f40(int a0)
 {
