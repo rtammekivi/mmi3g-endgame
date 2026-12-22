@@ -7845,4 +7845,4 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `m_flag = selectAll != 0 && isSelected != 0;` keeps the jumps, with the member address computed first and the 0 preset.
   Taking the address later in the function is too late: the flag is set while parsing.
 - **An inline function or statement expression among call arguments is expanded before argument 0:** its body lands ahead
-  of the `this` address of the call. A `?:` or compare in the argument list is expanded in argument order.
+  of the `this` address of the call.
