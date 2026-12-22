@@ -369,12 +369,12 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   skip kept the old length). Replies to the phone shared the response buffer with the phone's replies the same
   way. `avctp_cmd` and `avctp_vendor` copy the payload into a buffer the connection keeps for that packet
   (`avctp_txbuf.c`).
-- io-media (High): the stack's track event becomes event 14; the stack raises it for the AVRCP track change and again
-  when its fetch of the new track's info is done. The player reads no tags itself.
-- MME: `bt_player_metadata` (`bt_player.c`) reads title, artist, album, genre and track number from the player device,
-  the same on both firmwares: on event 14, from the player clock (Track progress) until the row is filled, and with
-  every clock tick when io-media sends no event 14. A change rewrites `nowplaying` and sends 0x29. The title devctl's
-  return value is 0 while the stack still fetches, so a song without a title clears the old one.
+- io-media, both firmwares: the stack's track event becomes event 14 (`MmEventSubscribe` on the `wms_control` filter's
+  event 4; `a2dp_set_device.c` on the High, `src/io-media-generic/a2dp_player.c` on the Basic). The stack raises it for the
+  AVRCP track change and again when its fetch of the new track's info is done. The player reads no tags itself.
+- MME: `bt_player_metadata` (`bt_player.c`) reads title, artist, album, genre and track number from the player device on
+  event 14 and when the Bluetooth track starts playing (`bt_state` in `cc.c`). A change rewrites `nowplaying` and sends
+  0x29. The title devctl's return value is 0 while the stack still fetches, so a song without a title clears the old one.
 - Stack: a failed fetch is not repeated before the next track change or connection; a track change during a fetch
   fetches again.
 - MMI3GApplication: `CPMediaPlayerDefaultCtrl::requestTrackInfo`, for device type 9, runs the `nowplaying` detail query
@@ -408,12 +408,12 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   `avct_chEvent` sent the next packet with the frame of the one just finished. The packet now carries its direction
   (`avct_pkt.rsp`).
 - When the devctl fails (stream closed, status 89) the length is 0 and the time event keeps the clock.
-- MME player clock (`bt_player.c`, `bt_clock` in `cc.c`): a 500 ms timer while the Bluetooth track plays. Where
-  io-media sends time events (High) it leaves the position alone; io-media-generic's `a2dp_player` takes the
-  notification interval and ignores it, so there it reads position, length, number of position reports and whether the
-  phone plays with devctl `0x4010057c` (ours, in PSSBSSProcess and `aad`) and handles them as a time event. The
-  position runs on the monotonic clock while the phone plays and starts at the reported one with each new report or
-  title.
+- io-media-generic (Basic): the stock `a2dp_player` ignores the notification interval. Its status thread now reads position,
+  length, number of position reports and whether the phone plays with devctl `0x4010057c` (ours, in PSSBSSProcess) every
+  100 ms and sends a time event every interval and at each new report. The position runs on the monotonic clock while
+  the phone plays. A track change starts it at 0 and counts as a report.
+- The same thread follows the phone's pause like the High's `wms_poller`: once it has lasted 1.5 s the player reports
+  paused, speed 0, and playing again when the phone plays or the car starts it.
 - MME `handle_iom_ev_time`: for the Bluetooth track the duration follows io-media on every event (stock kept the
   first one).
 - MMI3GApplication `onPositionUpdate`: for the Bluetooth controller the position goes straight to the model
@@ -564,10 +564,8 @@ port), PCM in the `player10` ring, io-media-generic's `a2dp_player` graph (`wms_
 - `wms_control` asks for the phone's player settings (`0xc0080579`) at every open and metadata read, on the thread
   that also serves the audio reads. The stack answers 89 without asking the phone: nothing uses them, the call can
   wait 60 s, and a phone that has none gave a NULL read in `sMediaRm_BssAvrcpGetPlayerSetting_respDataDecompFunc`.
-- `io-media-generic` sends neither time nor metadata events for this player; the player clock in MME stands in
-  ("Track progress").
 - The text for a source without a title is 27199 (27193 on the High).
-- A pause on the phone holds the progress bar, but io-media-generic keeps reporting playback until the stream stops.
+- The car offers the phone every SBC rate and picks 44.1 kHz when it connects itself; the resampler takes the others.
 - Run in the emulator only, never in a car.
 
 ## Trace

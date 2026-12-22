@@ -27,5 +27,5 @@ Working notes for the io-media-generic whole link (`PLAN.md`): QNX's io-media wi
   nothing here and is only taken over from the MME code of the same build.
 - Names of the graph, output and device tables follow the `DCMD_IOM_*` order in `src/iomedia-client/iomedia.h`; the slots
   the module leaves empty, `struct settings`, and the `reserved` and `spare` fields are guesses.
-- Stock behaviour kept as it is: `set_time_notification` ignores the interval, no track change events are sent and a pause on
-  the phone is not followed.
+- The stock `set_time_notification` ignores the interval, sends no track change events and does not follow a pause on the
+  phone. On `main` it does all three (`A2DP.md`, "Track info" and "Track progress"); `source` keeps the stock module.
