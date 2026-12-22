@@ -4033,6 +4033,7 @@ split src/MMI3GApplication/nav/CPNavUpdateCtrl_worker.cc
 split src/MMI3GApplication/nav/CSPHNavLanguage.cc
 split src/MMI3GApplication/nav/CSPHNavImportExportCtrl.cc
 split src/MMI3GApplication/nav/CPersistentNavItem.cc
+split src/MMI3GApplication/nav/CSDARSTmcDevLogDevCtrl.cc
 split src/MMI3GApplication/nav/CSDARSTmcEventBroker_ctor.cc
 split src/MMI3GApplication/nav/CSDARSTmcEventBroker_events.cc
 split src/MMI3GApplication/nav/CSDARSTmcEventBroker_requests.cc
@@ -4069,8 +4070,12 @@ split src/MMI3GApplication/nav/CTMCTunerDevController_ctor.cc
 split src/MMI3GApplication/nav/CTMCTunerDevController_dtor.cc
 split src/MMI3GApplication/nav/CTMCTunerDevController_events.cc
 split src/MMI3GApplication/nav/CTMCTunerDevController_send.cc
+split src/MMI3GApplication/nav/CTMCTunerDevLogDevCtrl.cc
+split src/MMI3GApplication/nav/CTMCTunerDevLogDevCtrl_ctor.cc
 split src/MMI3GApplication/nav/CTMCTunerEventBroker.cc
 split src/MMI3GApplication/nav/CTMCTunerEventBroker_ctor.cc
+split src/MMI3GApplication/nav/CTMCTunerEventBroker_events.cc
+split src/MMI3GApplication/nav/CTMCTunerEventBroker_lists.cc
 split src/MMI3GApplication/nav/MapPresCtrl_requests.cc
 split src/MMI3GApplication/nav/MapPresCtrl_routes.cc
 split src/MMI3GApplication/nav/MapPresCtrl_info.cc
@@ -5396,6 +5401,7 @@ split src/MMI3GApplication/hb/CMoipAddressStaticInit.cc
 split src/MMI3GApplication/hb/CThreadInfoStaticInit.cc
 split src/MMI3GApplication/hb/CTimeAccessStaticInit.cc
 split src/MMI3GApplication/hb/CHBSystemConfigStaticInit.cc
+split src/MMI3GApplication/hb/tmcFilterListInsert.cc
 split src/MMI3GApplication/fam19/fam19_a.cc
 split src/MMI3GApplication/fam19/fam19_b.cc
 split src/MMI3GApplication/fam19/fam19_c.cc

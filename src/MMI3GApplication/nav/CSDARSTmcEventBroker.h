@@ -21,20 +21,6 @@ private:
 
 const unsigned char *streamData(const CHBMessageStream &stream) __asm__("FUN_0807d964");
 
-struct CSdarsNotification {
-    unsigned m_reason;
-    unsigned short m_address;
-    unsigned short m_functionId;
-    int m_8[2];
-    int m_handle;
-};
-
-class CSdarsEvent {
-public:
-    int m_0[5];
-    CSdarsNotification m_notification;
-};
-
 class CSdarsNumberParameter {
 public:
     int value() const __asm__("FUN_0809d03c");
@@ -218,6 +204,8 @@ private:
     void processServiceMapping(unsigned short session, int error) __asm__("FUN_081b8080");
     void processErrorEvent(unsigned short functionId, unsigned short session) __asm__("FUN_081b8150");
     void processResultEvent(unsigned short functionId, unsigned short session) __asm__("FUN_081b825c");
+
+    friend class CSDARSTmcDevLogDevCtrl;
 
     CHBLogger m_logger;
     CSDARSTunerFblock *m_tuner;

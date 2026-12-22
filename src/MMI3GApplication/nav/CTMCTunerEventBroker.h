@@ -9,6 +9,7 @@ class CHBString {
 public:
     CHBString(const char *text);
     ~CHBString();
+    CHBString &operator=(const CHBString &other) __asm__("FUN_080641d0");
 
 private:
     char *m_0;
@@ -59,6 +60,56 @@ public:
 void copyTmcSelectionFilters(CTmcSelectionFilter *destination, const CTmcSelectionFilter *source, int count)
     __asm__("FUN_081b1cc4");
 
+struct CSdarsNotification {
+    unsigned m_reason;
+    unsigned short m_address;
+    unsigned short m_functionId;
+    int m_8[2];
+    int m_handle;
+};
+
+class CSdarsEvent {
+public:
+    int m_0[5];
+    CSdarsNotification m_notification;
+};
+
+int readFilterData(const CHBMessageStream &stream, CTmcFilterData &data) __asm__("FUN_08e4a2fc");
+
+class CTmcFilterList {
+public:
+    CTmcFilterList(int capacity);
+    ~CTmcFilterList();
+    void append(const CTmcSelectionFilter &filter) __asm__("FUN_081b1f08");
+
+private:
+    int m_0[10];
+};
+
+class CTmcStation {
+public:
+    CTmcStation();
+    ~CTmcStation();
+
+    int m_0;
+    int m_selection;
+    unsigned short m_identification;
+    CHBString m_name;
+    int m_16;
+    CHBMessageStream m_data;
+    int m_quality;
+};
+
+class CTmcStationList {
+public:
+    CTmcStationList(int capacity);
+    ~CTmcStationList();
+    void append(const CTmcStation &station) __asm__("FUN_081b2260");
+
+private:
+    int m_0[15];
+};
+
 class CTmcNumberParameter {
 public:
     int value() const __asm__("FUN_0809d03c");
@@ -93,10 +144,46 @@ public:
     int setIdentification(int record, int identification) __asm__("FUN_081b1388");
     int setData(int record, const CHBMessageStream &data) __asm__("FUN_081b1404");
     int setQuality(int record, int quality) __asm__("FUN_081b1480");
+    int count() const { return m_size; }
+    int mode(int record) { return getShort(m_modes, record); }
+    int identification(int record) { return getShort(m_identifications, record); }
+    const CHBMessageStream &data(int record) { return getStream(m_datas, record); }
+    int quality(int record) { return getByte(m_qualities, record); }
 
 private:
+    int getShort(const CTmcParameterRecords &records, int record) __asm__("FUN_08c624e0");
+    int getByte(const CTmcParameterRecords &records, int record) __asm__("FUN_08c625b0");
+    const CHBMessageStream &getStream(const CTmcParameterRecords &records, int record) __asm__("FUN_08c6222c");
+
     CTmcParameterRecords m_modes;
     CTmcParameterRecords m_identifications;
+    CTmcParameterRecords m_datas;
+    CTmcParameterRecords m_qualities;
+};
+
+class CTmcStationsFunction : public CHBLogFuncPropArrayOfRecord {
+public:
+    CTmcStationsFunction(CHBLogFuncConfig *config);
+    int capacity() const { return m_maxRecords; }
+    int count() const { return m_size; }
+    int selection(int record) { return getInt(m_selections, record); }
+    unsigned short identification(int record) { return getShort(m_identifications, record); }
+    const CHBString &name(int record) { return getString(m_names, record); }
+    int number(int record) { return getByte(m_numbers, record); }
+    const CHBMessageStream &data(int record) { return getStream(m_datas, record); }
+    int quality(int record) { return getByte(m_qualities, record); }
+
+private:
+    int getInt(const CTmcParameterRecords &records, int record) __asm__("FUN_08c626d8");
+    int getShort(const CTmcParameterRecords &records, int record) __asm__("FUN_08c624e0");
+    int getByte(const CTmcParameterRecords &records, int record) __asm__("FUN_08c625b0");
+    const CHBString &getString(const CTmcParameterRecords &records, int record) __asm__("FUN_08c62308");
+    const CHBMessageStream &getStream(const CTmcParameterRecords &records, int record) __asm__("FUN_08c6222c");
+
+    CTmcParameterRecords m_selections;
+    CTmcParameterRecords m_identifications;
+    CTmcParameterRecords m_names;
+    CTmcParameterRecords m_numbers;
     CTmcParameterRecords m_datas;
     CTmcParameterRecords m_qualities;
 };
@@ -106,6 +193,7 @@ public:
     CTMCTunerFblock(unsigned char instanceId, CHBEventHandler *handler);
     CTmcSwitchFunction *switchFunction() __asm__("FUN_081b8f80");
     CTmcFilterFunction *filterFunction() __asm__("FUN_081b8f94");
+    CTmcStationsFunction *stationsFunction() __asm__("FUN_081b8fa8");
     CTmcDataFunction *dataFunction() __asm__("FUN_081b8fbc");
     CTmcStatusFunction *statusFunction() __asm__("FUN_081b8fd0");
 };
@@ -117,8 +205,8 @@ public:
     virtual void v2();
     virtual void v3();
     virtual void updateSwitch(int on);
-    virtual void updateFilters(const void *filters);
-    virtual void updateStations(const void *stations);
+    virtual void updateFilters(const CTmcFilterList &filters);
+    virtual void updateStations(const CTmcStationList &stations);
     virtual void updateData(const CHBMessageStream &data);
     virtual void updateStatus(const int &status);
     virtual void updateSettings(unsigned short settings);
@@ -145,8 +233,17 @@ public:
     void deleteNotifications(CTMCTunerFblock *tuner) __asm__("FUN_081b16cc");
     void activate(CTMCTunerFblock *tuner) __asm__("FUN_081b17ac");
     void onData() __asm__("FUN_081b1834");
+    void setNotifications() __asm__("FUN_081b169c");
+    void processEvent(const CSdarsEvent &event) __asm__("FUN_081b2578");
 
 private:
+    friend class CTMCTunerDevLogDevCtrl;
+
+    void processSwitch() __asm__("FUN_081b17f0");
+    void processSelectionFilter() __asm__("FUN_081b1f24");
+    void processStations() __asm__("FUN_081b227c");
+    void processStatus() __asm__("FUN_081b1764");
+    void processStatusEvent(unsigned short functionId) __asm__("FUN_081b2434");
     void activateRequests() __asm__("FUN_081b1878");
 
     CHBLogger m_logger;
