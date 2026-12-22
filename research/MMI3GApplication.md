@@ -2827,3 +2827,45 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     CASWDLBthsUpdate` into a local before the member. Ruled out: member initialiser order, sub-structs, trace pointer,
     copies of `version`, `-fcheck-new`.
 - Skipped: `0882e184`, `0883f550` (static-initialiser glue that registers the trace names).
+
+## Tuner presentation controllers and telephony (0x8990000-0x89affff)
+
+- `089ad774` (`CTunerAnnouncementPresCtrl::updateStationName`): in the first debug call the original loads `m_ircStatus` into
+  `r4` before the `m_stationName` pointer load, which sits in the `jsr` slot; ours has them reversed. Ruled out: `const`,
+  reference and `int` locals, name/text locals, inline static helpers, the member used directly.
+- `089ae87c` (`CTunerAnnouncementPresCtrl` constructor): only the reload register of the role name in the FM-engineering error
+  branch differs (`r1` in the original, ours `r2`). Ruled out: proxy, listener, role, text and component locals, the
+  inverted `if`, a `const` or `volatile` role pointer.
+- `089a446c` (`CTIMTunerPresCtrl::updateDateTime`): the original forms `&time.m_minute` in `r5` before it loads `m_minute`
+  and keeps `timeChanged` in `r4`; ours swaps `r4`/`r5`. The last call needs `int sent = 1; sent &= attribute.send(0, -1);`,
+  the two validity tests separate `if`s. Ruled out: operand order, by-value, by-reference and pointer getters, `== 1`/`> 0`
+  tests, `bool`/`unsigned` flags, all declaration orders.
+- `089a4c40`, `089a4e80` (`CTIMTunerPresCtrl` destructors): after the `m_audioManagement` block the original recomputes the
+  base-class addresses, ours keeps them in registers (cse follows past the skipped block). A repeated
+  `if (m_audioManagement)` around `releaseProxy` stops that and leaves only the extra test and the address of
+  `m_carKombi`. Ruled out: `else {}`, `do/while (0)`, proxy and listener locals, `-fno-gcse`, `-fno-cse-skip-blocks`.
+- `0899244c` (`CTelephonyDevicePhoneClientBaseImpl::responsePINActivation`): three calls of `m_pinRequests.get(0)` as trace
+  arguments; the original loads the facility into `r7` first, ours in the `jsr` slot region. Ruled out: by-value,
+  by-reference and pointer getters for each field, a const list, a local for the result.
+- `0899636c` (`CTelephonyCallListActionHandlerImpl::sendDisconnectResonUpdate`): the inner search of `m_callDurations` keeps
+  `m_phone` in `r4` and adds the list offset in place, ours loads it into `r2` and copies it; the rest is identical. Ruled out:
+  the `&& !seconds` loop condition (the `break` form is right), list and element references, `while` and swapped comparisons.
+- `089995fc` (`CTelephonyActionHandlerImpl::check_lockState`): in the `else` path the original reloads the device's status
+  pointer from `m_device`, ours keeps it from the first test. A `volatile` read of the pointer in both blocks leaves only the
+  schedule of the validity load. Ruled out: device and status locals and references, getters, reassigned status pointer.
+- `0899bcec`: the layout entry starts two instructions into `CSuppServicesActionHandlerImpl`'s reset method at `0899bce8`
+  (`m_services` load and the zero belong to it), so it has no source of its own.
+- `089aa1d4` (`CTTSPresCtrl::initTTS`): the original keeps a zero in a saved register from before the device check and uses it for
+  the `funcJobAdd` value and `m_currentParameter = 0`; ours loads `mov #0,r1` at both. The rest of the function is identical.
+  Ruled out: a zero local (int, pointer, declared at three places), an int connected flag in six shapes, an inline helper.
+- `089abde8`: static-initialiser glue of the audio handler source, skipped.
+- `0899f268` (`CPhonebookDownloadCtrlActionHandlerImpl::errorStateTimedOut`): the names "Bluetooth"/"undefined" go through `r1`
+  into `r6` in the original, ours load `r6` directly; the rest is identical. The nested ternary on real string literals
+  gives the original's code, `extern` arrays (unsized, sized, cast, `&x[0]`, inline helper, if/else) do not.
+- **`089a1680`** (`CPhonebookDeviceClient::responseSwitch`): the firmware keeps the address of `CHBTrace::info` in r8
+  across the four `m_storages[i] ==` tests and calls through it again, ours reloads it; `j` is compared and
+  `replaced = 1` is set through r2. Ruled out: `||`, inverted `&&` with swapped blocks, `continue`, a stored flag,
+  split `if`s, both orders of the loop locals.
+- **`089a291c`** (`CPhonebookDownloadCtrl` constructor): the temporary names for the two device clients share one stack
+  slot in the firmware (frame 8), ours get one each (frame 12). Ruled out: implicit conversion, explicit
+  `CHBString(...)`, by-value and `const &` name parameter.
