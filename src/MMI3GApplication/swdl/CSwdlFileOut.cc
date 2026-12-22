@@ -179,12 +179,12 @@ int CSwdlFileOut::copy(const CASWDLString &from, const CASWDLString &to)
     return m_file.copy(sourcePath, target.c_str()) != -1;
 }
 
-int deflateInit(CSwdlStream *stream, int level, const char *version, int size) __asm__("FUN_08f4ea1c");
-int deflate(CSwdlStream *stream, int flush) __asm__("FUN_08f4e064");
-int deflateEnd(CSwdlStream *stream) __asm__("FUN_08f4df34");
-int inflateInit(CSwdlStream *stream, const char *version, int size) __asm__("FUN_08f4c908");
-int inflateEnd(CSwdlStream *stream) __asm__("FUN_08f4db28");
-int inflate(CSwdlStream *stream, int flush) __asm__("FUN_08f4c9e8");
+int deflateInit(CSwdlStream *stream, int level, const char *version, int size) __asm__("deflateInit_");
+int deflate(CSwdlStream *stream, int flush) __asm__("deflate");
+int deflateEnd(CSwdlStream *stream) __asm__("deflateEnd");
+int inflateInit(CSwdlStream *stream, const char *version, int size) __asm__("inflateInit_");
+int inflateEnd(CSwdlStream *stream) __asm__("inflateEnd");
+int inflate(CSwdlStream *stream, int flush) __asm__("inflate");
 
 class CSwdlFileOutZip : public CSwdlFileOutputZip {
 public:

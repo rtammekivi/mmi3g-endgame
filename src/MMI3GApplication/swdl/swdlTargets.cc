@@ -13,7 +13,7 @@ struct CSwdlStream {
     int m_opaque;
 };
 
-int deflateInit(void *stream, int level, const char *version, int size) __asm__("FUN_08f4ea1c");
+int deflateInit(void *stream, int level, const char *version, int size) __asm__("deflateInit_");
 extern const char s_zlibVersion[] __asm__("s_095ce894");
 
 class CADeflateTarget {

@@ -2738,7 +2738,6 @@ split src/MMI3GApplication/swdl/CSwdlFileOutZip_open.cc
 split src/MMI3GApplication/swdl/CSwdlImageList_read.cc
 split src/MMI3GApplication/dsi/CDSIReader.cc
 split src/MMI3GApplication/dsi/CDSIThreadErrors_current.cc
-split src/MMI3GApplication/video/initVideoTables.cc
 split src/MMI3GApplication/dsi/CDSIChannel_receive.cc
 split src/MMI3GApplication/config/CPConfig.cc
 split src/MMI3GApplication/swdl/CSwdlImageList_update.cc
@@ -2850,6 +2849,7 @@ split src/MMI3GApplication/dsi/CDSIProxy.cc
 split src/MMI3GApplication/dsi/CDSIQueue_append.cc
 split src/MMI3GApplication/dsi/dsiRecords.cc
 split src/MMI3GApplication/swdl/CSwdlFileOut.cc
+086e4944 src/MMI3GApplication/swdl/CSwdlFileOut_writeLong.cc .rodata=095ce858
 split src/MMI3GApplication/swdl/CSwdlFileReader.cc
 split src/MMI3GApplication/swdl/CSwdlIniFile.cc
 split src/MMI3GApplication/swdl/CSwdlInicTarget.cc

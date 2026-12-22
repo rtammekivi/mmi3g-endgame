@@ -12,8 +12,8 @@ struct CZlibStream {
     int m_18[8];
 };
 
-int zlibRun(CZlibStream *stream, int flush) __asm__("FUN_08f4e064");
-int zlibEnd(CZlibStream *stream) __asm__("FUN_08f4df34");
+int zlibRun(CZlibStream *stream, int flush) __asm__("deflate");
+int zlibEnd(CZlibStream *stream) __asm__("deflateEnd");
 
 struct CSwdlFile {
     int write(const char *name, const char *data, int size) __asm__("FUN_086ec9b4");
