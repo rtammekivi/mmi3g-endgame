@@ -34,6 +34,9 @@ public:
     virtual void setNotification();
     virtual void processEvent();
     void respondReadInt(const long long &key) __asm__("FUN_089535f0");
+    void respondError(long long token) __asm__("FUN_08953fe0");
+    void respondDisconnected(long long token) __asm__("FUN_08954068");
+    void respondTimeout(long long token) __asm__("FUN_0895407c");
     void respondReadString(const long long &key) __asm__("FUN_089536f4");
 
     CSPHPersistenceStub *m_stub;
@@ -140,6 +143,18 @@ public:
     unsigned char m_number;
 };
 
+struct SEngineeringEvent {
+    int m_0[5];
+    int m_proxy;
+    int m_type;
+    unsigned m_code;
+};
+
+static inline long long eventToken(int proxy, const unsigned &code)
+{
+    return ((long long)proxy << 32) + code;
+}
+
 class CUsbDeviceInfo {
 public:
     static CUsbDeviceInfo *getProxy(const char *name) __asm__("FUN_090826d4");
@@ -163,6 +178,8 @@ public:
 class CEngineeringAccessUsb : public CEngineeringAccess, public CUsbDeviceListener, public CUsbControlListener {
 public:
     CEngineeringAccessUsb();
+    void processEvent(const SEngineeringEvent &event) __asm__("FUN_089260bc");
+    void processDeviceInfo(const SEngineeringEvent &event) __asm__("FUN_089256c8");
     virtual ~CEngineeringAccessUsb();
     virtual void requestReadInt(const long long &key) __asm__("FUN_0892555c");
     virtual void requestReadString(const long long &key) __asm__("FUN_089252d4");
@@ -200,8 +217,14 @@ public:
     CClusterDisplay *m_cluster;
 };
 
+class CDabClient {
+public:
+    static CDabClient *getProxy(const char *name) __asm__("FUN_0916a458");
+};
+
 class CDabTuner {
 public:
+    static CDabTuner *getProxy(const char *name) __asm__("FUN_0916ebcc");
     void requestSeek(const int &direction) __asm__("FUN_0916ecbc");
     void setMonitoring(int on) __asm__("FUN_0916ed38");
     void setServiceMask(unsigned short mask) __asm__("FUN_0916ef88");
@@ -214,17 +237,36 @@ public:
     int m_maskStatus;
 };
 
-class CEngineeringAccessDab : public CEngineeringAccess, public CEngineeringListener {
+class CDabListener : public CEngineeringListener {
 public:
+    CDabListener();
+    virtual ~CDabListener();
+};
+
+class CDabTunerListener {
+public:
+    CDabTunerListener();
+    virtual ~CDabTunerListener();
+    virtual void onMessage();
+
+    int m_4[3];
+};
+
+class CEngineeringAccessDab : public CEngineeringAccess, public CDabListener, public CDabTunerListener {
+public:
+    CEngineeringAccessDab();
+    virtual void setNotification() __asm__("FUN_0892bb04");
+    virtual void processMessage();
     virtual ~CEngineeringAccessDab();
     virtual void requestWriteString(const long long &key, const CHBString &text) __asm__("FUN_0892c03c");
 
     int serviceEnabled(int key) __asm__("FUN_0892bf80");
     int setServiceEnabled(int key, int on) __asm__("FUN_0892c728");
 
-    int m_74[5];
+    CDabClient *m_client;
     CDabTuner *m_tuner;
-    int m_8c[2];
+    int m_8c;
+    int m_90;
     short m_service;
     unsigned short m_serviceMask;
 };
@@ -309,6 +351,28 @@ public:
 
     int m_74[4];
     CSdarsTuner *m_tuner;
+};
+
+class CDvdClient {
+public:
+    void resetPassword() __asm__("FUN_09177ebc");
+    void deleteParentalLevel() __asm__("FUN_09177ee4");
+};
+
+class CEngineeringDvdListener {
+public:
+    virtual ~CEngineeringDvdListener();
+
+    int m_4[4];
+};
+
+class CEngineeringAccessDvd : public CEngineeringDvdListener, public CEngineeringAccess {
+public:
+    virtual ~CEngineeringAccessDvd();
+    void writeString(const long long &key, const CHBString &text) __asm__("FUN_08927c90");
+
+    int m_78[44];
+    CDvdClient *m_client;
 };
 
 #endif

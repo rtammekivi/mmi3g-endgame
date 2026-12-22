@@ -1004,6 +1004,9 @@ split src/MMI3GApplication/persistence/CEngineeringAccessMme_writeString.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessSerialIfTest_readBuffer.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessSerialIfTest_readInt.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessSerialIfTest_writeInt.cc
+split src/MMI3GApplication/persistence/CEngineeringAccessUsb_processEvent.cc
+split src/MMI3GApplication/persistence/CEngineeringAccessDvd_writeString.cc
+split src/MMI3GApplication/persistence/CEngineeringAccessDab.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessUsb_readInt.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessDab_serviceEnabled.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessDab_setServiceEnabled.cc
