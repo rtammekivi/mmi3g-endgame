@@ -7510,3 +7510,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   preceding call (`Stub *stub = &m_stub; stub->m_x = 0;`), not through `m_stub.` or a setter.
 - **Constant stores that no statement order puts in place** (all permutations tried): one or two of them go through an inline
   helper `assign(int &field, const int &value)`; a member setter is not the same (MMI3GApplication `most/CMostMethod501.cc`).
+- **A chain of request steps that keeps its flag across every test** (`mov #0,rN; jsr; tst; bt; mov #1,rN; tst rN,rN; bt err`):
+  `int ok = 1; ok = ok && a(); ok = ok && b(); if (ok) ok = send(); if (!ok) error();`. `if (!(ok && send()))` and a `bool`
+  flag are jump-threaded away.
