@@ -4322,6 +4322,8 @@ split src/MMI3GApplication/nav/CSecDriver_module.cc
 split src/MMI3GApplication/nav/CSecDriver_worker.cc
 split src/MMI3GApplication/nav/CSecDriver_actions.cc
 split src/MMI3GApplication/nav/CSecDriver_builders.cc
+split src/MMI3GApplication/nav/CSecDriver_announcements.cc
+split src/MMI3GApplication/nav/CSecDriver_status.cc
 split src/MMI3GApplication/nav/CSecDriver_combinations.cc
 split src/MMI3GApplication/nav/CMoipSpeechClient.cc
 split src/MMI3GApplication/nav/CStreetNameSearch.cc

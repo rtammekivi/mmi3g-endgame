@@ -58,6 +58,7 @@ public:
     int isEmpty() const __asm__("FUN_082f3fb2");
     int count() const __asm__("FUN_082f3f8c");
     int isFull() const __asm__("FUN_082f3f9c");
+    CSpeechAnnouncement *first() const __asm__("FUN_082f3fc8");
     int add(const CSpeechAnnouncement &announcement) __asm__("FUN_082f4d34");
     void removeFirst() __asm__("FUN_082f4eb0");
 

@@ -204,6 +204,7 @@ public:
     static void reportStatus(int unused, int status) __asm__("FUN_08302c28");
     void checkJobs() __asm__("FUN_082f25b4");
     void checkAnnouncements() __asm__("FUN_082f4f04");
+    void announceStatus(const CSpeechAnnouncement *announcement) __asm__("FUN_082f3fec");
     void waitForWork() __asm__("FUN_082f2d0c");
     const char *status() __asm__("FUN_082f2da4");
     void run() __asm__("FUN_082f326c");
