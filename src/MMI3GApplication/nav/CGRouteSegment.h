@@ -114,6 +114,10 @@ private:
 };
 
 class CGRouteSegment {
+    friend class CGRouteTreeNode;
+    friend class CGNavDevRTSM;
+    friend class CGNavDevRTv2SM;
+
 public:
     CGRouteSegment();
     CGRouteSegment(const CGRouteSegment &segment);
@@ -126,11 +130,22 @@ public:
     CHBList<CHBString> &dump(CHBList<CHBString> &lines) const __asm__("FUN_0833c074");
     bool isSameContent(const CGRouteSegment &segment) const __asm__("FUN_0833b53c");
     bool operator==(const CGRouteSegment &segment) const __asm__("FUN_0833b7dc");
-    const CGSegmentId &segmentId() const { return m_id; }
     const int &routeHandle() const { return m_routeHandle; }
     int distance() const { return m_distance; }
     int remainingDistance() const { return m_remainingDistance; }
+    int nodeType() const { return m_nodeType; }
+    int routeType() const { return m_routeType; }
+    int isExpandable() const { return m_isExpandable; }
+    int isCalculatedRoute() const { return m_routeType == 1 || m_routeType == 3; }
+    const CGSegmentId &segmentId() const { return m_id; }
+    void setNodeType(int nodeType) { m_nodeType = nodeType; }
+    void setRouteType(int routeType) { m_routeType = routeType; }
+    void setExpandable(int isExpandable) { m_isExpandable = isExpandable; }
+    void setId(const CGSegmentId &id) { m_id = id; }
+    const CGSegmentId &parentSegmentId() const { return m_parentId; }
     void setParentId(const CGSegmentId &parentId) { m_parentId = parentId; }
+    int &nodeType() { return m_nodeType; }
+    int &routeHandle() { return m_routeHandle; }
 
     int m_nodeType;
     int m_routeType;

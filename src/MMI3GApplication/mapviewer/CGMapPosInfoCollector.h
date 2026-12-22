@@ -83,9 +83,9 @@ struct CGMapTransformedObject {
     CHBString m_name;
     CNavLocationDetails m_details;
     CNavSignpost m_signpost;
-    char p144[16];
+    CGMapArea m_area;
     int m_distance;
-    char p164[4];
+    int m_isSelected;
 };
 
 template <> CGMapTransformedObject &CHBList<CGMapTransformedObject>::operator[](int index);

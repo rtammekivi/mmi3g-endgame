@@ -2410,8 +2410,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   defaults, browser record lookups and constructions through the 16-bit offset at `self + 16`, list copy
   constructors and pops, `new` plus constructor and register.
 - Parked:
-  - `08d62d74` family (6, `CHBList<E20>::remove` with `memcpy`): an element `operator=` fixes the add order, but
-    the loop keeps the induction variable in `r8` where ours uses `r9` (nine loop forms tried).
   - `08ad0d58` family (6): the looked-up value stays in `r0` and doubles as the zero return; ours loads it into
     `r2` and returns `mov #0,r0`, and indexes the table through `@(r0,r8)` (four return shapes tried).
   - `08acfab4` family (3): record construction plus a call with `0x80000000`; the original sets `r7` after the
@@ -4392,6 +4390,10 @@ Parked functions, with the best attempt and what was ruled out:
 - Parked `082028e8` (`CGrmRouteGuidance::check`): with `-fno-gcse` and "start requested and already running" as an `if` before the
   `switch`, only a second `request == 1` test is left over; the firmware jumps past it. With gcse `this + 24` is shared and the
   registers change. The plain `switch` has the right length and the arms in the wrong order.
+- `CRouteManager::getHRSectionsLevel1FromLevel0` (08200dac), only the order of argument moves at five calls: the firmware sets
+  `r4` first and the constant in the delay slot, ours the other way round (`setOption(0)`, the two list getters, `execute`). The
+  message, options and map display parameters are `const`. Tried: every mix of `const`, 26 single flags, the visitor through a
+  pointer; without the job destructor it gets worse.
 
 ## NavCore TMC decoder and scout (0x08240000-0x0825ffff, `navcore/`)
 
@@ -4971,3 +4973,52 @@ Differences are the number of instructions of the best draft that differ.
   address and the client argument before the three zero stores at `0x9af0`, ours stores first. The changed flags followed by the overlay
   with the client as a flat initialiser list gives the rest. Ruled out: nested structs over 1, 3, 5 or all of the drawing members, an
   overlay wrapper or subclass, body assignments, a `const &` client, the flag sweep.
+
+## Map viewer and TMC classes, 0x8d40000-0x8d6ffff
+
+- `08d65468` (`CTmcMessageStore::collect`) needs `-fno-loop-optimize`: its loop exits stay inside the loops. The other
+  functions of the class need the loop pass, so it has its own file.
+- Parked `08d655f8` (`CTmcMessageStore::setLocations`, 75 lines): the original keeps `codes` in `r13` and `count` on the
+  stack, ours the reverse; `-fno-if-conversion` gets the registers right (29 lines) but not the returns. Ten ways of
+  writing the three location bytes, and `const` parameters, change nothing.
+- Parked `08d60774` (`CGTmcVehicleDistanceFilter::insert`, 80 to 100 lines): the original keeps the result flag in `r13` and loads the
+  address of `readPosition` again for each call; ours keeps that address in `r11` and spills the flag. Order of the flag and the
+  reason list, one combined condition, `if (!isInserted)` tests, a loop over both ends and `-fno-gcse` ruled out.
+- Parked `08d6ccd8` (`CGNavDevRTSM::onError`): one instruction off, the vtable load of `setState(m_specialReturnState)`
+  comes before the store to `m_specialRequest`, in the firmware after it. The function id has to be read again into a
+  local before `stateText()`. Ruled out: `int` and `short` parameters, casts, locals and references for the state.
+- Parked `08d6ded8` (`CGNavDevRTSM::updateNextNode`): only the order of two stack arguments of `requestSections` differs
+  (the found flag is stored after the zeros). Ruled out: literal 1, a local flag, `isRequested` for the zeros.
+- Parked `08d5d734` (`CGXvpParser::parsePaths`, the path decoder of the vector pictures): the frame is 80 bytes, ours 100. The
+  firmware keeps the position in `r13`/`r11` and both fixed y values in `r12`/`r8`, and spills the entry pointer and both bit
+  widths. Operations 0 to 6: end, move, line, quad, cubic, smooth quad, smooth cubic. Ruled out: temporary points, named
+  points, coordinates per case or per function, `-fno-web`.
+- Parked `08d578c8`, `08d57b40` (`CGIZPagedArray::at` and `set`, 13 lines): the firmware shifts the index by 5 and then extends it
+  to 16 bits, ours merges both into one bit field. Ruled out: `/` and `>>`, a local, an accessor taking or returning
+  `unsigned short`, C, other optimisation flags.
+- Parked `08d57ee8` (start position of a maneuver: node of the start street, 7 lines): only registers of the node index and `m_nodes`
+  differ. Parked `08d57330` (constructor of `CGIZTextBuffer`, reads the whole file): one inverted branch around the read loop.
+- Parked `08d5b4d0` (`CGMapLayerManagerImpl::requestSaveScreenshot`, 19 lines): the seconds are an `unsigned long long` multiplied in full by
+  1000000, and the firmware loads them a second time into an unused register pair. Ruled out: local, helper function, constant as variable.
+- Parked `08d58624`, `08d5870c` (`CGManeuverTile`: next restricted street, number of restricted streets at a node, 24 and 6 lines): only
+  registers differ, in the loop. The test is `m_restriction` 1 with the last node or 2 with the first node, read once and compared in
+  inline functions; `m_streets[street]` written out and references to the street ruled out.
+- Parked `08d59110` (`CGManeuverTile`: symbol for a fork, one insn): the delay slot of the first ramp test holds the next comparison, ours
+  a copy of the branch target. Needs the bit fields of `CGManeuverStreet`; five bodies for `isRamp` ruled out.
+- Parked `08d51ac0` (`CGMapRect::operator&=`, 5 lines): the store of `left` comes before the subtraction of the width. Setting the position
+  as one point and the order of the locals ruled out.
+- Parked `08d58b0c` (`CGManeuverTile::classifyFork`, 21 lines): only registers differ (`street` in `r12`, step counter in `r13`, ours swapped).
+  The class is an `int` cast to `unsigned short` in each comparison, the angle a `short`, and offset 12 of the node two `unsigned short` streets.
+  Ruled out: separate variables per loop, order of the initial values, accessor and parameter types, casts.
+- Parked `08d551ac`, `08d55240`, `08d552d4` (destructors of `CGMapRGSStyleDB`): only the place of the store to field 64 differs. About 700 orders
+  of the stores and a helper of the member ruled out.
+- Parked `08d51f64` (draws a label text glyph run by glyph run, 9 lines): the second bit of the flags is tested with `tst #1`, ours `and` and
+  `tst`, and the width is sign-extended once more. The clip area and size are references and the engine's draw returns a value. Ruled out: bit
+  fields, helpers and locals for both.
+- Parked `08d52a30` (adds a text part to a line of a sign, about 45 lines): the address of the zero position at frame offset 56 is kept in `r9`
+  for the later rectangle, ours computes it again. The empty rectangle comes from an inline function; 144 bytes of the frame are unused.
+- Parked `08d5999c` (`CGMapTransform`: transforms a point, 8 lines): only registers differ, x in `dr8` and y in `dr0`, ours swapped. Needs an unused
+  16-byte point. Ruled out: the order of the operands and of the two locals.
+- Parked `08d53724` (draws the texts of a sign line by line, 50 lines): the two loops that shorten the text test the width at the bottom without a
+  copy at the top, and read it from the frame. A helper with two returns gives the loops, but then the address of the area stays in a register.
+  Ruled out: a size by value (adds a `memcpy`), members and helpers for the comparison.

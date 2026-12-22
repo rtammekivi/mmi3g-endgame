@@ -4,19 +4,58 @@
 #pragma interface
 
 struct CGManeuverStreet {
-    enum { Link = 2, Ramp = 3 };
+    enum { Link = 2, Ramp = 3, SlipRoad = 5 };
 
-    unsigned kind() const { return (m_flags >> 12) & 3; }
+    unsigned kind() const { return m_kind; }
     int isLink() const { return kind() == Link; }
     int isRamp() const { return kind() == Ramp; }
-    int isTunnel() const { return (m_flags >> 21) & 1; }
-    int roadClass() const { return (m_flags >> 8) & 7; }
+    unsigned restriction() const { return m_restriction; }
+    int isTunnel() const { return m_isTunnel; }
+    unsigned type() const { return m_type; }
+    unsigned roadClass() const { return m_roadClass; }
 
-    int m_0[4];
+    unsigned short m_firstNode;
+    unsigned short m_lastNode;
+    int m_segment;
+    int m_segmentTile;
+    int m_c;
     unsigned char m_10[2];
-    unsigned char m_type;
-    unsigned char m_13[13];
-    unsigned m_flags;
+    unsigned char m_streetType;
+    unsigned char m_13[3];
+    unsigned short m_angle;
+    int m_isRepeated;
+    int m_1c;
+    unsigned m_state : 2;
+    unsigned m_restriction : 2;
+    unsigned m_type : 4;
+    unsigned m_roadClass : 3;
+    unsigned m_b : 1;
+    unsigned m_kind : 2;
+    unsigned m_e : 7;
+    unsigned m_isTunnel : 1;
+    unsigned m_16 : 2;
+    unsigned m_isDivided : 1;
+    unsigned m_19 : 7;
+};
+
+struct CGManeuverNode {
+    int m_x;
+    int m_y;
+    int m_8[2];
+    unsigned m_kind : 5;
+    unsigned m_5 : 27;
+};
+
+struct CGManeuverConnections {
+    CGManeuverConnections() : m_amount(0), m_20(0)
+    {
+        for (unsigned i = 0; i < 7; i++)
+            m_amounts[i] = 0;
+    }
+
+    unsigned m_amounts[7];
+    int m_amount;
+    int m_20;
 };
 
 extern const CGManeuverStreet noStreet __asm__("d_09d0f364");
@@ -39,12 +78,21 @@ public:
 class CGTileData;
 struct CGManeuver;
 
+struct CGManeuverLanes {
+    int m_0;
+    int m_before;
+    int m_after;
+    int m_removed;
+};
+
 struct CGManeuverTile {
     enum { ManeuverAmount = 2, NoManeuver = 255 };
 
     CGManeuverTile();
     ~CGManeuverTile();
-    int hasManeuver(unsigned short id) const
+    void clear() __asm__("FUN_08d57b80");
+    int isLoaded() const { return m_0[0]; }
+    int hasManeuver(int id) const
     {
         for (int i = m_maneuverAmount - 1; i >= 0; i--) {
             if ((unsigned char)m_maneuvers[i] == (unsigned char)id)
@@ -106,18 +154,46 @@ struct CGManeuverTile {
         return isRamp;
     }
 
-    int streetType(int index) const { return m_streets ? m_streets[index].m_type : 1; }
+    int streetType(int index) const { return m_streets ? m_streets[index].m_streetType : 1; }
     const CGManeuverSymbol *symbol(unsigned short maneuver) const __asm__("FUN_08d58e00");
     int nextStreet(int street, int *direction) const __asm__("FUN_08d57e54");
-    int laneAmount(int street, int direction) const __asm__("FUN_08d58e48");
-    unsigned connectionAmount(int street, int direction, int *streets, int *directions) const __asm__("FUN_08d587d0");
+    unsigned laneAmount(int street, int direction) const __asm__("FUN_08d58e48");
+    unsigned connectionAmount(int street, int direction, CGManeuverConnections *connections, int *streets) const __asm__("FUN_08d587d0");
 
     int load(const CGTileData &data, const CGManeuver &maneuver, int combination, int unused) __asm__("FUN_08d59a00");
 
-    int m_0[13];
-    const CGManeuverStreet *m_streets;
+    void markRepeatedStreets() __asm__("FUN_08d57dd8");
+
+    CGManeuverNode &node(int index) const { return m_nodes[index]; }
+    int startNode(int street, int direction) const
+    {
+        return direction ? m_streets[street].m_firstNode : m_streets[street].m_lastNode;
+    }
+    int endNode(int street, int direction) const
+    {
+        return direction ? m_streets[street].m_lastNode : m_streets[street].m_firstNode;
+    }
+    void getLanes(unsigned short maneuver, CGManeuverLanes *lanes) const __asm__("FUN_08d58f98");
+    short angleBetween(unsigned street, int direction, unsigned nextStreet, int nextDirection) const __asm__("FUN_08d58990");
+    void updateAngle(unsigned street) const;
+    unsigned short restrictedStreet(unsigned street, int *direction) const __asm__("FUN_08d58624");
+    unsigned char restrictionAmount(unsigned street, int direction, int node) const __asm__("FUN_08d5870c");
+    int forkSymbol(unsigned street, int direction, const CGManeuverConnections *connections) const __asm__("FUN_08d59110");
+    void classifyFork(int node, int street, int direction) __asm__("FUN_08d58b0c");
+    int widestTurn(unsigned street, int *direction) const __asm__("FUN_08d5831c");
+    int narrowestTurn(unsigned street, int *direction) const __asm__("FUN_08d584a0");
+    void classifyNodes() __asm__("FUN_08d596c8");
+    void classifyNode(unsigned short street, int direction) __asm__("FUN_08d5939c");
+
+    int m_0[6];
+    int m_isClassified;
+    int m_1c[4];
+    CGManeuverNode *m_nodes;
+    unsigned m_nodeAmount;
+    CGManeuverStreet *m_streets;
     int m_streetAmount;
-    int m_3c[5];
+    unsigned short m_streetCount;
+    int m_40[4];
     unsigned char m_maneuverAmount;
     unsigned short m_maneuvers[ManeuverAmount];
     int m_58[2];

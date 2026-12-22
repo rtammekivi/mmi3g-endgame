@@ -9160,3 +9160,31 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   loads. A `Size` class next to `Point`, with the same two ints, matched both `CGMapRect` constructors after every initialiser order had failed.
 - **`-fstrict-aliasing` shows in the schedule**: a `float` loaded ahead of pending `int` stores through another pointer needs it; with
   `-fno-strict-aliasing` the load stays behind them (`CGMapScaledArea`).
+- A by-value class argument that contains an inline accessor call (`addJob(segment.id(), 8)`) is built before the vtable is read; a plain
+  member (`addJob(segment.m_id, 8)`) after it. The same holds for the left side of an assignment: bind the call result to a reference first.
+- A value read again before another argument's call sits in a local: `int id = event.m_function; trace.warning(f, name, id, text().c_str());`.
+- `x == 1 || x == 3` behind an inline accessor gives `movt`/`or`, written out in the condition it gives two branches.
+- An override of a secondary base's virtual needs a thunk, which crashes this compiler; give the base's virtual another name.
+- A branch whose delay slot comes from the target instead of the fall-through side has the other prediction: `x > 0 || x == 0` gives the same
+  `cmp/pz` as `x >= 0` but predicts the skip.
+- `list[i]` as the argument of a virtual call: with the out-of-line `operator[]` called directly the vtable is read first, behind an inline
+  accessor (`T *child(int i) { return m_children[i]; }`) the list call comes first. Use the accessor everywhere in the function.
+- **`a && b` of two cheap comparisons gives `and; extu.b; tst`, the target only `tst`:** put the condition in a
+  `static inline int` function. If the target has two branches instead, put only the second comparison in such a function.
+- **A comparison leaves 0 or 1 in a register (`mov #0,r7 ... mov #1,r7; tst r7,r7` or `cmp/pl r7`):** an inline `bool operator==`;
+  with `int` the compiler jumps straight. `cmp/pl` is `(a == b) > 0`.
+- **A constant address is loaded again right after a loop that uses it too:** the loop is an inline function with `return` in the
+  loop; written in place, the code after the loop shares the register.
+- **Field arguments are read into registers before a call in another argument:** they come from inline accessors, not from the fields.
+- **An index from an `unsigned short` field: `mulu.w` or `extu.w; mul.l`:** the second comes from an inline accessor that takes the index
+  as `int`. The first is the plain `m_nodes[m_streets[i].m_first]`.
+- **A loop that walks from element to element back to its start** reuses the parameter as the running index and keeps the start in a
+  copy: `while (street != start && --i >= 0)` gives the test at both ends with the counter loaded in the delay slot.
+- Two zero registers stored to a stack pair before a call are one 64-bit zero (`unsigned long long now = 0`): QNX `ClockTime` takes
+  `unsigned long long *`, not a time structure.
+- A callee kept in r0 rather than r1 returns a value, also when the caller drops it.
+- An increment stored in the delay slot of the test (`bf.s; mov.l r5,@(28,r10)`) is `if (count >= ++m_index + 1)`.
+- **A flag word read by shift and mask that matches except for registers** may be bit fields: the extraction then keeps its own copy.
+- `const int hasAll = a && b; if (hasAll)` gives `negc`/`negc`/`tst r1,r2`; `if (a && b)` on the same operands adds `and` and `extu.b`.
+- When only the order in which the prologue stores parameters differs, declare the by-value parameters `const`. Reference parameters on the stack are
+  copied into the frame at entry, pointer parameters are read from their slot: a frame that is too small by 4 per parameter means references.

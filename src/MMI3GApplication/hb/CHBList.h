@@ -173,7 +173,7 @@ template <class T> void CHBList<T>::remove(int first, int last)
     int j = first;
     while (i < m_count)
         m_data[j++] = m_data[i++];
-    m_count = count() - (last - first + 1);
+    m_count += first - last - 1;
 }
 
 #endif
