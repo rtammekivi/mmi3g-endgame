@@ -2903,7 +2903,10 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
 - Parked: `0895a8a8` (data loaded from persistency): one instruction apart. The `CHBTime(1, 0)` limit is a block local and
   its destructor gets a fresh `r14 + 4` in the original, ours reuses `r8`. Ruled out: a temporary, a bound reference, `const`,
-  nested tests, `break`, inline helpers, `switch`, `-fno-gcse`.
+  nested tests, `break`, inline helpers, `switch`. `-fno-gcse` gives the fresh address but loses the shared `isEnabled`
+  address, so gcse ran and did not see the constructor's `r14 + 4` as available at the destructor. Also ruled out: inline
+  wrappers around the `CHBTime` constructor and destructor, `while`/`for (;;)`/`do while (0)` with breaks,
+  `valid = a && b`, a pointer local, an else arm, the inverted `||`, a ternary.
 
 ## Messages (`sms/`, 0x895c000-0x8970000)
 
@@ -2920,7 +2923,10 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 ## Spare part number (`diag/CMUSparePartNumber*`, 0x8954000-0x8956000)
 
 - Parked: `089544b0` (number received): the string iterator is in `r8` and the "000" temporary in `r9`, ours swaps them.
-  Ruled out: named temporaries, references, inline helpers around `advance` and `replace`.
+  Ruled out: named temporaries, references, inline helpers around `advance` and `replace`, the iterator as an unnamed
+  temporary stepped by an inline helper, `CHBStringIterator position(...)`, an explicit `CHBString("000")`, a
+  `CHBString &` local for the member. Both address pseudos have 4-5 references, so the shorter-lived string temporary is
+  allocated first and takes r8; the firmware's order needs the temporary's address to have one reference fewer.
 - Skipped: `08955030` and `089545e4` (their first
   instructions belong to the function before).
 
