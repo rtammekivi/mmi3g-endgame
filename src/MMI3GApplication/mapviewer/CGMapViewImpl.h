@@ -200,6 +200,8 @@ public:
     void viewPropertyChanged(const unsigned &properties) __asm__("FUN_08d3f5c0");
 
 private:
+    CGMapShapeListener &shapeListener() { return reinterpret_cast<CGMapShapeListener &>(m_marker); }
+
     int m_marker;
     char m_reservedView[8];
     CGMapView *m_view;

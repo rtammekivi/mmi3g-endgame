@@ -15,6 +15,8 @@ void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 extern const char mapViewFile[] __asm__("s_09833bcc");
 
 class CGMapViewSurface;
+class CGMapShapeListener;
+class CGMapDrawContext;
 
 struct CGMapNameItem {
     int m_x;
@@ -89,6 +91,8 @@ public:
         m_isAnyKindVisible = m_isKindVisible[2] || m_isKindVisible[3] || m_isKindVisible[4] || m_isKindVisible[5] || m_isKindVisible[7];
     }
     int insertText(int surface, int higherId, int lowerId, CGMapPoint position, unsigned short category, int width, int height, int style, unsigned short rotation, int isVisible) __asm__("FUN_0928d3dc");
+    void insertArea(void *texts, CGMapShapeListener &listener, const CGMapDrawContext &context, int request, const CGMapRectPoint &position, const CGMapPoint &size, CGMapViewSurface *surface, int color, int style) __asm__("FUN_0928f8dc");
+    void insertCircle(void *texts, CGMapShapeListener &listener, const CGMapDrawContext &context, int request, const CGMapRectPoint &position, const CGMapRectPoint &center, int diameter, CGMapViewSurface *surface, int color, int style) __asm__("FUN_0928ec50");
     int showArea(void *texts, CGMapViewSurface *surface, const CGMapPoint &position, int size, int flags) __asm__("FUN_0928ce90");
 
     struct CGMapMarkerDensity {
@@ -157,6 +161,8 @@ public:
         m_markers.setMode(mode);
         unlockScene();
     }
+    void insertCircle(CGMapShapeListener &listener, const CGMapDrawContext &context, int request, const CGMapRectPoint &position, const CGMapRectPoint &center, int diameter, CGMapViewSurface *surface, int color, int style);
+    void insertArea(CGMapShapeListener &listener, const CGMapDrawContext &context, int request, const CGMapRectPoint &position, const CGMapPoint &size, CGMapViewSurface *surface, int color, int style);
     int setMarkerVisible(int id, int isVisible)
     {
         lockScene();
@@ -298,6 +304,10 @@ struct CGMapSurfaceSettings {
     int m_scale;
 };
 
+class CGMapRenderDevice;
+class CGMapShapeListener;
+class CGMapDrawContext;
+
 class CGMapObjectHandle {
 public:
     CGMapObjectHandle();
@@ -321,6 +331,7 @@ public:
     int scale() const { return m_settings->m_scale; }
 
     int id() const { return m_id; }
+    const CGMapRenderDevice &device() const { return *reinterpret_cast<const CGMapRenderDevice *>(m_id); }
     CGMapScene *scene() const { return m_scene; }
     void setCarObject(const CGMapObjectHandle &object) { m_carObject.m_object = object; }
     void setCarObjectIndex(short index) { m_carObject.m_index = index; }
@@ -917,8 +928,8 @@ public:
     CGMapAttributeFilter &filter() { return m_filter; }
     int isMapDataMissing() const { return m_isMapDataMissing; }
     int isWindowManagerMissing() const { return m_isWindowManagerMissing; }
-    void insertCircle(const int &id, int request, const CGMapPoint &center, const int &x, int diameter, int color, int style) __asm__("FUN_08d35a74");
-    void insertArea(const int &id, int request, const CGMapArea &area, int color, int style) __asm__("FUN_08d35878");
+    void insertCircle(CGMapShapeListener &listener, int request, const int &x, const int &y, int diameter, int color, int style) __asm__("FUN_08d35a74");
+    void insertArea(CGMapShapeListener &listener, int request, const CGMapArea &area, int color, int style) __asm__("FUN_08d35878");
     void insertText(int higherId, int lowerId, int category, CGMapPoint position, int width, int height, int style, unsigned short rotation) __asm__("FUN_08d3b3c0");
     int theme() const { return m_options.m_enabled; }
     CGMapLayerList &layers() { return m_drawing.m_layers; }

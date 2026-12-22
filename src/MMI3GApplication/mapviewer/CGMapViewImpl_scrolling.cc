@@ -253,7 +253,7 @@ void CGMapViewImpl::requestInsertCircle(const CGMapPoint &center, const int &y, 
     if (!m_server.isConnected())
         hbAssertFailed(1336, mapViewImplFile);
     int request = newRequest();
-    m_view->insertCircle(m_marker, request, center, y, diameter, color, style);
+    m_view->insertCircle(shapeListener(), request, center.m_x, y, diameter, color, style);
 }
 
 void CGMapViewImpl::requestInsertArea(const CGMapArea &area, const int &color, const int &style)
@@ -267,7 +267,7 @@ void CGMapViewImpl::requestInsertArea(const CGMapArea &area, const int &color, c
     if (!m_server.isConnected())
         hbAssertFailed(1358, mapViewImplFile);
     int request = newRequest();
-    m_view->insertArea(m_marker, request, area, color, style);
+    m_view->insertArea(shapeListener(), request, area, color, style);
 }
 
 int CGMapViewImpl::serverState() const
