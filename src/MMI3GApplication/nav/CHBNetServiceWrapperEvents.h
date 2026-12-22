@@ -140,6 +140,7 @@ public:
         int token;
     };
 
+    int insert(const CHBString &handle, const int &token) __asm__("FUN_08ddfdec");
     int find(const CHBString &handle) const __asm__("FUN_0861eab8");
     Entry &at(int index) __asm__("FUN_08ddf380");
     void removeAt(int index) __asm__("FUN_086a2c88");
@@ -184,18 +185,22 @@ public:
                           unsigned short functionId, unsigned char opType) __asm__("FUN_08ddefb4");
     int disconnectPacketizer(unsigned short deviceId, unsigned char fblockId, unsigned char instanceId,
                              unsigned short functionId, unsigned char opType) __asm__("FUN_08ddefe8");
+    void requestNetBlock(unsigned short deviceId, int position) __asm__("FUN_08ddef00");
     void setExclusiveMessageTransmissionMode(const int &mode) __asm__("FUN_08ddf01c");
     int isOwnFBlock(const CHBFBlockId &id) __asm__("FUN_08ddea20");
     int isRemoteFBlock(const CHBFBlockId &id) __asm__("FUN_08ddea90");
+
+    void syncDeinitResource(const CHBString &handle) __asm__("FUN_08ddfe28");
+    void syncInitResource(const CHBString &handle, int channelCount, int blockWidth) __asm__("FUN_08ddff64");
 
 private:
     void onAllocTableResult(unsigned char start, const CHBMessageStream &table) __asm__("FUN_08dde464");
     void onInitialized(int isInitialized) __asm__("FUN_08dde4d0");
     void onNetOn(unsigned mpr, unsigned sbc) __asm__("FUN_08dde784");
     void onNetOff() __asm__("FUN_08ddee08");
-    void onSyncDeinitResourceCompleted(const CHBString &handle, int result, int reason) __asm__("FUN_08ddf7c4");
-    void onSyncInitResourceCompleted(const CHBString &handle, const int &delay, int result, int blockWidth,
-                                     const CHBMessageStream &channels) __asm__("FUN_08ddf898");
+    void onSyncDeinitResourceCompleted(const CHBString &handle, int result, const CHBMessageStream &details) __asm__("FUN_08ddf7c4");
+    void onSyncInitResourceCompleted(const CHBString &handle, const CHBString &connection, int result,
+                                     const CHBMessageStream &channels, const CHBMessageStream &details) __asm__("FUN_08ddf898");
 
     unsigned short m_deviceId;
     int m_isSlave;

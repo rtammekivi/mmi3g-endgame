@@ -169,11 +169,14 @@ public:
     virtual void vf1c();
     virtual void vf20();
     virtual void vf24();
-    virtual void responseInitResource(const CHBString &handle, const int &result, const int &delay,
-                                      const CHBMessageStream &channels, int blockWidth);
-    virtual void responseDeinitResource(const CHBString &handle, const int &result, int reason);
+    virtual void responseInitResource(const CHBString &handle, const CHBString &connection, const int &result,
+                                      const CHBMessageStream &channels,
+                                      const CHBMessageStream &details = CHBMessageStream());
+    virtual void responseDeinitResource(const CHBString &handle, const int &result,
+                                        const CHBMessageStream &details = CHBMessageStream());
     virtual void updateAllocationTable(const unsigned char &start, const CHBMessageStream &table);
     void selectToken(int token) __asm__("FUN_0806f7f0");
+    int createToken() __asm__("FUN_0806fb00");
 
 private:
     int m_4[99];

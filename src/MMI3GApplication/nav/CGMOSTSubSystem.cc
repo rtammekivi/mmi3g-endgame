@@ -180,3 +180,8 @@ void CGMOSTSubSystem::processEvent(const CHBServiceStatusEvent &event)
         m_deviceScanner->processEvent(event);
     m_dispatcher.processEvent(event);
 }
+
+void CGMOSTSubSystem::requestNetBlock(const unsigned short &deviceId, const int &position)
+{
+    m_netService.requestNetBlock(deviceId, position);
+}

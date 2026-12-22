@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most */
-/* asmtree-syms: _ZN17CHBMostOutMessageC1Ev=0x0808cd14 _ZN17CHBMostOutMessageD1Ev=0x0808cdc0 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZdlPv=0x0807e414 _ZTV20CHBNetServiceWrapper=0x09855b10 _ZN20CHBNetServiceWrapperD0Ev=0x08ddf160 _ZN20CHBNetServiceWrapperD1Ev=0x08ddf270 _ZN20CHBNetServiceWrapperC1EP18CHBMOSTInformationP18CHBMOSTDiagnostics=0x08ddf450 _ZN28CHBMOSTServiceBrokerListenerC2Ev=0x08dd59b4 _ZN28CHBMOSTServiceBrokerListenerD2Ev=0x08dd5180 _ZN24CHBServiceStatusListenerC2Ev=0x0808adb8 _ZN24CHBServiceStatusListenerD2Ev=0x0808addc _ZN20CHBMostEventListenerC2Ev=0x08dd5990 _ZN20CHBMostEventListenerD2Ev=0x08dd5160 _ZN26CHBNetServiceErrorListenerC2Ev=0x08dd59d8 _ZN26CHBNetServiceErrorListenerD2Ev=0x08dd51a0 _ZN28CHBNetServiceTimeoutListenerC2Ev=0x08dd59fc _ZN28CHBNetServiceTimeoutListenerD2Ev=0x08dd51c0 _ZN13CHBSyncJobMapC1Ei=0x08ddf438 _ZN13CHBSyncJobMapD1Ev=0x0861dc2c _ZN18CHBMOSTServiceListC1Ei=0x080631a4 _ZN18CHBMOSTServiceListD1Ev=0x08063174 _ZN16CHBMessageStreamC1Ei=0x0807dc60 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN25CHBMOSTServiceAddressListC1Ev=0x080631c8 _ZN25CHBMOSTServiceAddressListD1Ev=0x0806318c _ZN21CHBMOSTServiceAddressC1Ev=0x08063a9c _ZN21CHBMOSTServiceAddressD1Ev=0x08063ade */
+/* asmtree-syms: _ZN17CHBMostOutMessageC1Ev=0x0808cd14 _ZN17CHBMostOutMessageD1Ev=0x0808cdc0 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN9CHBStringD1Ev=0x08077774 _ZdlPv=0x0807e414 _ZTV20CHBNetServiceWrapper=0x09855b10 _ZN20CHBNetServiceWrapperD0Ev=0x08ddf160 _ZN20CHBNetServiceWrapperD1Ev=0x08ddf270 _ZN20CHBNetServiceWrapperC1EP18CHBMOSTInformationP18CHBMOSTDiagnostics=0x08ddf450 _ZN28CHBMOSTServiceBrokerListenerC2Ev=0x08dd59b4 _ZN28CHBMOSTServiceBrokerListenerD2Ev=0x08dd5180 _ZN24CHBServiceStatusListenerC2Ev=0x0808adb8 _ZN24CHBServiceStatusListenerD2Ev=0x0808addc _ZN20CHBMostEventListenerC2Ev=0x08dd5990 _ZN20CHBMostEventListenerD2Ev=0x08dd5160 _ZN26CHBNetServiceErrorListenerC2Ev=0x08dd59d8 _ZN26CHBNetServiceErrorListenerD2Ev=0x08dd51a0 _ZN28CHBNetServiceTimeoutListenerC2Ev=0x08dd59fc _ZN28CHBNetServiceTimeoutListenerD2Ev=0x08dd51c0 _ZN13CHBSyncJobMapC1Ei=0x08ddf438 _ZN13CHBSyncJobMapD1Ev=0x0861dc2c _ZN18CHBMOSTServiceListC1Ei=0x080631a4 _ZN18CHBMOSTServiceListD1Ev=0x08063174 _ZN16CHBMessageStreamC1Ei=0x0807dc60 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN25CHBMOSTServiceAddressListC1Ev=0x080631c8 _ZN25CHBMOSTServiceAddressListD1Ev=0x0806318c _ZN21CHBMOSTServiceAddressC1Ev=0x08063a9c _ZN21CHBMOSTServiceAddressD1Ev=0x08063ade */
 #include "CHBNetServiceWrapperEvents.h"
 
 int hbThreadId() __asm__("FUN_08083014");
@@ -234,7 +234,7 @@ void CHBNetServiceWrapper::processEvent(const CHBMOSTServiceEvent &event)
     }
 }
 
-void CHBNetServiceWrapper::onSyncDeinitResourceCompleted(const CHBString &handle, int result, int reason)
+void CHBNetServiceWrapper::onSyncDeinitResourceCompleted(const CHBString &handle, int result, const CHBMessageStream &details)
 {
     CHBTrace trace(&traceSync);
     trace.info(s_deinitCompleted, handle.c_str(), result);
@@ -242,7 +242,7 @@ void CHBNetServiceWrapper::onSyncDeinitResourceCompleted(const CHBString &handle
     if (index != -1) {
         m_information->selectSyncToken(m_syncJobs.at(index).token);
         m_syncJobs.removeAt(index);
-        m_information->sync().responseDeinitResource(handle, result, reason);
+        m_information->sync().responseDeinitResource(handle, result, details);
     } else {
         trace.error(s_deinitNoJob, handle.c_str());
     }
@@ -284,4 +284,56 @@ int CHBNetServiceWrapper::transmit(const CHBMostOutMessage &message)
     if (result == 0)
         return 1;
     return 0;
+}
+
+extern const char s_deinitStarted[] __asm__("s_09856514");
+extern const char s_deinitFailed[] __asm__("s_0985655c");
+extern const char s_deinitPending[] __asm__("s_098565ac");
+extern const char s_initStarted[] __asm__("s_098565fc");
+extern const char s_initFailed[] __asm__("s_09856640");
+extern const char s_initPending[] __asm__("s_0985668c");
+int netServiceSyncDeinit(const char *handle) __asm__("FUN_09372050");
+int netServiceSyncInit(const char *handle, int channelCount, int blockWidth) __asm__("FUN_09371fe8");
+
+enum { SYNC_RESULT_BUSY = 2 };
+
+void CHBNetServiceWrapper::syncDeinitResource(const CHBString &handle)
+{
+    CHBTrace trace(&traceSync);
+    trace.info(s_deinitStarted, handle.c_str());
+    int token = m_information->sync().createToken();
+    if (m_syncJobs.insert(handle, token) == 1) {
+        if (netServiceSyncDeinit(handle.c_str()) != 0) {
+            trace.error(s_deinitFailed);
+            m_syncJobs.removeAt(token);
+            m_information->selectSyncToken(token);
+            m_information->sync().responseDeinitResource(handle, SYNC_RESULT_BUSY);
+        }
+    } else {
+        trace.info(s_deinitPending, handle.c_str());
+        m_information->selectSyncToken(token);
+        m_information->sync().responseDeinitResource(handle, SYNC_RESULT_BUSY);
+    }
+}
+
+void CHBNetServiceWrapper::syncInitResource(const CHBString &handle, int channelCount, int blockWidth)
+{
+    CHBTrace trace(&traceSync);
+    trace.info(s_initStarted, handle.c_str());
+    int token = m_information->sync().createToken();
+    if (m_syncJobs.insert(handle, token) == 1) {
+        if (netServiceSyncInit(handle.c_str(), channelCount, blockWidth) != 0) {
+            trace.error(s_initFailed);
+            CHBString connection;
+            CHBMessageStream channels;
+            m_information->selectSyncToken(token);
+            m_information->sync().responseInitResource(handle, connection, SYNC_RESULT_BUSY, channels);
+        }
+    } else {
+        trace.info(s_initPending, handle.c_str());
+        CHBString connection;
+        CHBMessageStream channels;
+        m_information->selectSyncToken(token);
+        m_information->sync().responseInitResource(handle, connection, SYNC_RESULT_BUSY, channels);
+    }
 }

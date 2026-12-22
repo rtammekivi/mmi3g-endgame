@@ -91,7 +91,7 @@ public:
     virtual void requestDeviceInfo();
     virtual void requestSetNetBlock(const unsigned short &deviceId, const unsigned char &instanceId,
                                     const CHBMessageStream &data);
-    virtual void requestNetBlock();
+    virtual void requestNetBlock(const unsigned short &deviceId, const int &position);
     virtual void vf30();
     virtual void vf34();
     virtual void vf38();
@@ -178,7 +178,7 @@ public:
     virtual void requestDeviceInfo();
     virtual void requestSetNetBlock(const unsigned short &deviceId, const unsigned char &instanceId,
                                     const CHBMessageStream &data) __asm__("FUN_08dd4c54");
-    virtual void requestNetBlock();
+    virtual void requestNetBlock(const unsigned short &deviceId, const int &position) __asm__("FUN_08dd4dd4");
     virtual void processEvent(const CHBServiceStatusEvent &event) __asm__("FUN_08dd6010");
     virtual void processEvent(const CHBMostChipEvent &event) __asm__("FUN_08dd4e04");
     virtual void processEvent(const CHBMOSTServiceEvent &event);
