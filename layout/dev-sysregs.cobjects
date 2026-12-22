@@ -1,0 +1,6 @@
+08047580 src/dev-sysregs/pcidma.c .rodata=0804cff4 .data=0804ed34 .data.rel.ro=0804eb38 .bss=0804f924 -O2 -fpic
+080480c0 src/deva-ctrl-hbfacb/pcidma_7751.c .rodata=0804d2d8 .data.rel.ro.local=0804ea78 .data.rel.local=0804ed50 -O2 -fpic
+080485c0 src/deva-ctrl-hbfacb/pcidma_7780.c .rodata=0804d35c .data.rel.ro.local=0804eaac .data.rel.local=0804ee00 .bss=0804f92c -O2 -fpic
+08048de0 src/deva-ctrl-hbfacb/pcidma_7785.c .rodata=0804d4c4 .data.rel.ro.local=0804eae0 .data.rel.local=0804f0d0 .bss=0804f930 -O2 -fpic
+08049600 src/deva-ctrl-hbfab/pcidma_bitfield.c .rodata=0804d62c -O2 -fpic
+08049980 src/dev-sysregs/pcidma_fpga.c .rodata=0804d638 .data.rel.ro.local=0804eb14 .data=0804f3a0 .data.rel.local=0804f3a4 .bss=0804f934 -O2 -fpic
