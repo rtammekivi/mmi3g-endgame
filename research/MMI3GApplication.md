@@ -3090,6 +3090,10 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `085490b4` (`CGWavePlayerDevImpl::buildMOSTStopMsg`, 30 lines): the original keeps the data length and the request's
     timeout 0 in `r2` and builds the fblock address in `r3`; ours has them the other way round and loads the 0 late. Ruled
     out: locals for length, timeout and address, their types, inline wrappers and derived request/header classes.
+  - `0854d1f8` (`CHBGWavePlayer::initDevice`, 217 lines, needs `-Iqnx/include -D__QNX__ -D__QNXNTO__ -D__SH__
+    -D__LITTLEENDIAN__` for `sys/asound.h`): the logic is complete, but the original recomputes `&info` at each use and
+    keeps the samplerate argument in `r13`; ours keeps `&info` in `r9` and spills the argument. Ruled out: declaration
+    order, separate error locals, references, inline clear and range helpers, gcse, `bool` or `int` result.
   - `08534540` (`CHddMgrJob::getStrategy`): all code is equal but the three replies (two early returns, the end) have their own
     stack slot in the original (frame 372) and share one in ours (340). Ruled out: named locals, temporaries, reference and
     by-value senders, a copy constructor.
