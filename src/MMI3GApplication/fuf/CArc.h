@@ -44,6 +44,8 @@ public:
     int isFree() __asm__("FUN_08e71080");
     void mark() __asm__("FUN_08e710f4");
     void refreshMark() __asm__("FUN_08e7113c");
+    void clearMark() __asm__("FUN_08e71190");
+    const CHBString *getKey() const { return m_key; }
 
 private:
     unsigned short m_mark;

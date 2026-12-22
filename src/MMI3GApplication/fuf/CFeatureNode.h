@@ -21,6 +21,7 @@ private:
 class CTypeInfo;
 class CFeatureNode;
 class CConstituentNode;
+struct CFeatureEntry;
 
 struct CFeatureRef {
     CFeatureRef(CFeatureNode *node);
@@ -28,6 +29,7 @@ struct CFeatureRef {
     ~CFeatureRef();
     CFeatureRef &operator=(CFeatureNode *node) __asm__("FUN_08e62ff0");
     CFeatureNode *operator->() const { return m_node; }
+    CFeatureNode *get() const { return m_node; }
     CFeatureNode &operator*() const { return *m_node; }
 
     CFeatureNode *m_node;
@@ -94,7 +96,7 @@ public:
     virtual int slot13();
     virtual int slot14();
     virtual int slot15();
-    virtual int slot16();
+    virtual CFeatureRef unifyAt(const CFeatureRef &other, CFeatureEntry *entry, CFeatureEntry *otherEntry);
     virtual CFeatureRef unify(const CFeatureRef &other, CConstituentNode *left, CConstituentNode *right);
     virtual int slot18();
     virtual CFeatureRef combine(const CFeatureResult &other);
