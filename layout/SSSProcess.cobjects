@@ -220,6 +220,7 @@
 0806055c src/SSSProcess/prompter/prompt_CheckOTD.c
 08060b8c src/SSSProcess/prompter/prompt_GetVersion.c
 08060de0 src/SSSProcess/prompter/cbprompter_PreAMXModeSwitch.c
+080615f0 src/SSSProcess/prompter/prompter_GetDisplayText.c
 08061880 src/SSSProcess/prompter/playerSendErrorMsg2Router.c
 08061940 src/SSSProcess/prompter/playerPlayerDecoderInit.c
 08061a4c src/SSSProcess/Prompt_693.c
