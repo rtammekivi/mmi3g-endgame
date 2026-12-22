@@ -64,7 +64,7 @@ void CPIPodAutoplayStrategy::onGetPlaybackEntryTitleInfo()
         if (trace.isEnabled(64))
             trace.debug(msgEnterFolder, path.c_str());
         int session = m_data->m_session;
-        m_explorer->enterFolder(m_lastModeFolderListener, session, CHBString(path.c_str()), 0);
+        m_explorer->enterFolder(&m_lastModeFolderListener, session, CHBString(path.c_str()), 0);
     } else {
         trace.error(msgFailed);
         startFirstTrack();

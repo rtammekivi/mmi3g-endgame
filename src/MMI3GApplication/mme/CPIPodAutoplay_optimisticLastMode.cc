@@ -18,7 +18,7 @@ void CPIPodAutoplayStrategy::onStartOptimisticLastMode()
         if (!m_explorer->result()) {
             if (trace.isEnabled(64))
                 trace.debug(msgAborted, m_explorer->session());
-            m_explorer->closeSession(m_sessionListener, m_explorer->session());
+            m_explorer->closeSession(&m_sessionListener, m_explorer->session());
         }
         return;
     }

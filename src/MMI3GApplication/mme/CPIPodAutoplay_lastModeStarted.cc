@@ -21,7 +21,7 @@ void CPIPodAutoplayStrategy::onLastModeStrategyStarted()
         if (!m_explorer->result()) {
             if (trace.isEnabled(64))
                 trace.debug(msgAborted, m_explorer->session());
-            m_explorer->closeSession(m_sessionListener, m_explorer->session());
+            m_explorer->closeSession(&m_sessionListener, m_explorer->session());
         }
         return;
     }
@@ -38,7 +38,7 @@ void CPIPodAutoplayStrategy::onLastModeStrategyStarted()
             enterFirstFolder();
         } else {
             trace.info(msgGetEntry, offset);
-            m_explorer->requestEntries(m_lastModeListener, m_session, offset + 1, 1, listFilter);
+            m_explorer->requestEntries(&m_lastModeListener, m_session, offset + 1, 1, listFilter);
         }
     } else {
         trace.error(msgBrowseFailed);

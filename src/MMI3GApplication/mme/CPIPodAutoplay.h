@@ -22,6 +22,7 @@ struct SAutoplayLevel {
 
 class CAutoplayLevels {
 public:
+    CAutoplayLevels();
     SAutoplayLevel &operator[](int i) __asm__("FUN_0878c9b8");
     SAutoplayLevel &last() __asm__("FUN_0878c9f0");
     void clear() __asm__("FUN_0878d2dc");
@@ -60,8 +61,22 @@ public:
                                      const CPlaylist &folders, int entryCount);
 };
 
+class CPIPodAutoplayStrategy;
+
+typedef void (CPIPodAutoplayStrategy::*AutoplayHandler)();
+
+class CAutoplayListener {
+public:
+    CAutoplayListener(CPIPodAutoplayStrategy *strategy, unsigned event, AutoplayHandler handler);
+
+private:
+    int m_0[8];
+};
+
 class CPIPodAutoplayStrategy {
 public:
+    CPIPodAutoplayStrategy(SAutoplayData *data, CIPodExplorer *explorer);
+    virtual ~CPIPodAutoplayStrategy();
     int startAutoplay(CPIPodAutoplayObserver *observer, int isConsistencyChecked) __asm__("FUN_0878db00");
     void onStartOptimisticLastMode() __asm__("FUN_0878cdb4");
     void onGetPlaybackEntryTitleInfo() __asm__("FUN_0878ebe8");
@@ -86,14 +101,18 @@ private:
     void completedAutoplay(const CHBString &title) __asm__("FUN_0878cb54");
     void getPath(CHBString &path) __asm__("FUN_0878c954");
 
-    char m_0[0x24];
-    char m_entriesListener[0x20];
-    char m_childListener[0x20];
-    char m_parentListener[0xc4 - 0x64];
-    char m_lastModeFolderListener[0x20];
-    char m_lastModeListener[0x144 - 0xe4];
-    char m_optimisticListener[0x20];
-    char m_sessionListener[0x184 - 0x164];
+    CAutoplayListener m_folderEntriesListener;
+    CAutoplayListener m_entriesListener;
+    CAutoplayListener m_childListener;
+    CAutoplayListener m_parentListener;
+    CAutoplayListener m_firstTrackListener;
+    CAutoplayListener m_lastModeSessionListener;
+    CAutoplayListener m_lastModeFolderListener;
+    CAutoplayListener m_lastModeListener;
+    CAutoplayListener m_musicRootListener;
+    CAutoplayListener m_lastModeTitleListener;
+    CAutoplayListener m_optimisticListener;
+    CAutoplayListener m_sessionListener;
     CIPodExplorer *m_explorer;
     CPIPodAutoplayObserver *m_observer;
     SAutoplayData *m_data;

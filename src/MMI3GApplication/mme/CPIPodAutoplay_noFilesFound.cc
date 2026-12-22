@@ -37,11 +37,11 @@ void CPIPodAutoplayStrategy::noFilesFoundInFolder()
         getPath(path);
         if (trace.isEnabled(64))
             trace.debug(msgReturnToParent, m_levels.count(), level.m_childCount, path.c_str());
-        m_explorer->enterFolder(m_parentListener, m_session, path, 0);
+        m_explorer->enterFolder(&m_parentListener, m_session, path, 0);
     } else {
         if (trace.isEnabled(64))
             trace.debug(msgRequestChild, level.m_offset - 1, m_levels.count(), level.m_childCount,
                         level.m_entry.m_title.c_str());
-        m_explorer->requestEntries(m_entriesListener, m_session, level.m_offset, 1, listFilter);
+        m_explorer->requestEntries(&m_entriesListener, m_session, level.m_offset, 1, listFilter);
     }
 }

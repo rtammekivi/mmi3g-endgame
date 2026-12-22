@@ -43,5 +43,5 @@ void CPIPodAutoplayStrategy::onFolderInfo()
     if (trace.isEnabled(64))
         trace.debug(msgGotFolder, entries[0].m_name.c_str(), m_levels.count(), named ? textWithName : textNameRemains,
                     level.m_entry.m_title.c_str());
-    m_explorer->enterFolder(m_childListener, m_session, path, 1);
+    m_explorer->enterFolder(&m_childListener, m_session, path, 1);
 }

@@ -24,5 +24,5 @@ void CPIPodAutoplayStrategy::onParentFolderEntered()
     }
     if (trace.isEnabled(64))
         trace.debug(msgReturned, m_levels.count(), m_levels.last().m_entry.m_title.c_str(), m_levels.last().m_offset - 1);
-    m_explorer->requestEntries(m_entriesListener, m_session, m_levels.last().m_offset, 1, listFilter);
+    m_explorer->requestEntries(&m_entriesListener, m_session, m_levels.last().m_offset, 1, listFilter);
 }

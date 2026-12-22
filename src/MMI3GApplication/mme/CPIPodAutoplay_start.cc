@@ -66,7 +66,7 @@ int CPIPodAutoplayStrategy::startAutoplay(CPIPodAutoplayObserver *observer, int 
         getFolderPathName(lastMode.m_playlist, name);
         trace.info(msgOptimisticLastMode, name.c_str());
         CIPodExplorer *explorer = m_explorer;
-        explorer->startSession(m_optimisticListener, lastMode.mediumID(), name, 0);
+        explorer->startSession(&m_optimisticListener, lastMode.mediumID(), name, 0);
     } else {
         switch (m_state) {
         case 1:
