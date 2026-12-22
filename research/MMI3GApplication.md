@@ -3533,5 +3533,3 @@ calls of any other. Parked:
   the length in `r13`, the message in `r12`, `this` in `r11` and reloads the `CMostPayload` constructor address; ours keeps
   that address in `r10`, which rotates the others. The last block info field (offset 18) is computed again from
   `offset + message`. Ruled out: data pointer, array references, offset types, a struct with the header, 30 flags.
-- Entries that start late: `0848f49c` (real start `0848f498`), `0849e7f0` (real start `0849e7ec`), `084c54fc` (continues
-  `084c54f8`, one deleting destructor).
