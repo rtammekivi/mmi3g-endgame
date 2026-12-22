@@ -3398,6 +3398,9 @@ split src/MMI3GApplication/hb/CPContactProxyMessage.cc
 split src/MMI3GApplication/hb/CPStatusProxyMessage.cc
 split src/MMI3GApplication/hb/CPNetworkProxyMessage.cc
 split src/MMI3GApplication/hb/CPMessagingProxyMessage.cc
+split src/MMI3GApplication/hb/CPCatalogProxyMessage.cc
+split src/MMI3GApplication/hb/CPServiceProxyMessage.cc
+split src/MMI3GApplication/hb/CPDownloadProxyMessage.cc
 split src/MMI3GApplication/fam19/fam19_a.cc
 split src/MMI3GApplication/fam19/fam19_b.cc
 split src/MMI3GApplication/fam19/fam19_c.cc
