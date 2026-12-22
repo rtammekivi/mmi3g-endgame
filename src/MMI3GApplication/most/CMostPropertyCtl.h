@@ -19,6 +19,7 @@ public:
 
 class CMostStringItem {
 public:
+    CMostStringItem();
     CMostStringItem(int capacity);
     ~CMostStringItem();
 
@@ -40,7 +41,7 @@ public:
     void set(int code, int info) __asm__("FUN_0809b69c");
 
 private:
-    int m_0[3];
+    int m_0[6];
 };
 
 class CMostPropertyBase {
@@ -110,7 +111,6 @@ protected:
     CMostItemList m_result;
     int m_100[3];
     CMostErrorData m_error;
-    int m_118[3];
     int m_124;
     int m_128[4];
     int m_138;

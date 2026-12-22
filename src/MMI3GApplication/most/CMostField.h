@@ -10,11 +10,13 @@ void *operator new(unsigned size) __asm__("FUN_0807e738");
 struct SMostByteRange;
 struct SMostWordRange;
 struct SMostLongRange;
+struct SMostShortRange;
 
 class CMostField {
 public:
     CMostField();
-    int m_0[4];
+    virtual ~CMostField();
+    int m_4[3];
 };
 
 class CMostFlagField : public CMostField {
@@ -47,10 +49,36 @@ public:
     int m_10[8];
 };
 
+class CMostShortField : public CMostField {
+public:
+    CMostShortField(int value, const SMostShortRange &range);
+    int m_10[2];
+};
+
+class CMostDataField : public CMostField {
+public:
+    CMostDataField(int maxLength);
+    int m_10[5];
+};
+
+class CMostTextField : public CMostField {
+public:
+    CMostTextField(int maxLength);
+    int m_10[13];
+};
+
 class CMostFieldVector {
 public:
     void push(CMostField *const &field) __asm__("FUN_0805f580");
     CMostField *&operator[](int index) __asm__("FUN_0807193c");
+    CMostField *&at(int index) __asm__("FUN_0805f3e4");
+    void remove(int first, int last) __asm__("FUN_080772e0");
+    CMostField *take(int index)
+    {
+        CMostField *field = at(index);
+        remove(index, index);
+        return field;
+    }
     int m_0[4];
 };
 
@@ -69,8 +97,14 @@ public:
     CMostStringVector();
 };
 
+class CMostDataVector : public CMostFieldVector {
+public:
+    CMostDataVector();
+};
+
 class CMostFieldList {
 public:
+    void clear() __asm__("FUN_0809e154");
     void reserve(int count) __asm__("FUN_0809e120");
     void add(CMostField *field) __asm__("FUN_0809e178");
     int m_0[10];
