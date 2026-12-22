@@ -1,7 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fno-builtin */
-/* asmtree-syms: strlen=0x0804cc08 strncasecmp=0x0804c2bc strtol=0x0804a400 atoi=0x0804c9d8 */
+/* asmtree-syms: strlen=0x0804cc08 strnicmp=0x0804c2bc strtol=0x0804a400 atoi=0x0804c9d8 */
 extern "C" unsigned int strlen(const char *text);
-extern "C" int strncasecmp(const char *left, const char *right, unsigned int size);
+extern "C" int strnicmp(const char *left, const char *right, unsigned int size);
 extern "C" long strtol(const char *text, char **end, int base);
 extern "C" int atoi(const char *text);
 
@@ -39,7 +39,7 @@ static inline int hasType(int c, int mask)
 const char *runParameterCommand(const char *text)
 {
     if (text) {
-        if (strlen(text) > 2 && strncasecmp(text + 2, par, 4) == 0) {
+        if (strlen(text) > 2 && strnicmp(text + 2, par, 4) == 0) {
             const char *second = 0;
             text += 6;
             const char *first = text;
