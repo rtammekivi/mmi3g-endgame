@@ -3864,6 +3864,11 @@ split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
+split src/MMI3GApplication/nav/CNdlContext.cc
+split src/MMI3GApplication/nav/waitForNdl.cc
+split src/MMI3GApplication/nav/CNdlLoaderEvent.cc
+split src/MMI3GApplication/nav/CNdlHandleTable.cc
+split src/MMI3GApplication/nav/CNdlFileKey.cc
 split src/MMI3GApplication/nav/openGtmDirectory.cc
 split src/MMI3GApplication/nav/CGtmTourFile.cc
 split src/MMI3GApplication/nav/CGtmFileReader.cc
