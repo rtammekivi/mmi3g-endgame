@@ -329,6 +329,16 @@ split src/MMI3GApplication/hb/CSPHSMSNames.cc
 split src/MMI3GApplication/hb/CSPHSoundIdConversion.cc
 split src/MMI3GApplication/hb/CSPHSoundIdKinds.cc
 split src/MMI3GApplication/hb/CSPHSoundNames.cc
+split src/MMI3GApplication/hb/CSPHIconrendererIdConversion.cc
+split src/MMI3GApplication/hb/CSPHIconrendererIdKinds.cc
+split src/MMI3GApplication/hb/CSPHIconrendererNames.cc
+split src/MMI3GApplication/hb/CSPHIconrendererSAEvent.cc
+split src/MMI3GApplication/hb/CSPHMapViewerIdConversion.cc
+split src/MMI3GApplication/hb/CSPHMapViewerIdKinds.cc
+split src/MMI3GApplication/hb/CSPHMapViewerNames.cc
+split src/MMI3GApplication/hb/CSPHSDARSTunerSAEvent.cc
+split src/MMI3GApplication/hb/CSPHTmcOnRouteSAEvent.cc
+split src/MMI3GApplication/hb/CSPHTmcSAEvent.cc
 split src/MMI3GApplication/hb/CSPHSwdlDeviceInfoIdConversion.cc
 split src/MMI3GApplication/hb/CSPHSwdlDeviceInfoNames.cc
 split src/MMI3GApplication/hb/CSPHSwdlSelectionIdConversion.cc
