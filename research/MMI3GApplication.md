@@ -923,9 +923,8 @@ Parked:
 
 - Matched under `media/CMed9*.cc` (33): trace forwarders and trace-plus-vcall handlers (`Trace*.cc`, `Sel.cc`), destructors and list scans (`Dtor*.cc`, `Nosib.cc`, `NoPop.cc`), `liftauto.py` calls (`Lift*.cc`), null-checked base-pointer forwarders (`Misc.cc`), the proxy sender `08f64898` (`Proxy.cc`), a string-builder constructor (`Str.cc`) and a three-vtable constructor (`Ctor3.cc`).
 - Shapes: a base-class pointer argument (`self ? self + 4 : 0`) goes through an inline helper taking the object pointer, with the converted pointers in the argument list (`Misc.cc`); a trace-guarded handler that destructs the `CHBTrace` in every arm is early `return`s after each arm, not `if`/`else` (`0x87ac810`: the `else` form merges the destructor calls); a loop result reloaded after an early arm is `goto done` (`0x8791580`); a constructor whose `self + K` sub-object address is only needed after the base call declares it after that call (`0x879a53c`: declared first, the `add` reads r4 where the firmware copied `self` to r9); `-fno-defer-pop` for a constructor that pops its stack arguments before the vptr stores (`0x87a4de8`); a destructor's `self + K` sub-object pointers are locals declared in the firmware's register order (`0x87b1f80`).
-- Untried: the `CHBVariant64` DMS statement builders `087bfaf4 087bdcb0 087bfc48 087a16f8 087aaad8`, the pointer-to-member dispatch family (`087d17d8 087b58b8 087c2a68`) and the other 100-600 instruction class bodies of 0x8790000-0x87d4000 (about 270 left in asm, about 70 of them reading a caller register such as r2/r1 and not expressible in C).
+- Untried: the `CHBVariant64` DMS statement builders `087a16f8 087aaad8`, the pointer-to-member dispatch family (`087d17d8 087b58b8 087c2a68`) and the other 100-600 instruction class bodies of 0x8790000-0x87d4000 (about 270 left in asm, about 70 of them reading a caller register such as r2/r1 and not expressible in C).
 
-- Parked: `08f6a410` (stack arguments loaded in another order than the `mov.l ..,r0` call address).
 - Untried: the `CHBVariant64` DMS statement builders `087a16f8 087aaad8`, the pointer-to-member dispatch family (`087d17d8 087b58b8 087c2a68`) and the other 100-600 instruction class bodies of 0x8790000-0x87d4000 (about 270 left in asm, about 70 of them reading a caller register such as r2/r1 and not expressible in C), `08f663c4 08f66750 08f670f0 08f673e0 08f69118` in 0x8f63000-0x8f6b000 (proxy payload list classes, ctors/dtors).
 ## Browser and external media round 10 (mmi-med10)
 
@@ -941,11 +940,11 @@ Parked:
 
 - Matched under `media/CMed11*.cc`, `mme/CMed11Dvd*.cc` (13): trace handlers (`A`, `C`, `G`, `H`), a string find/erase/insert (`D`), a 37-slot dummy-virtual class (`I`), an array equality of 28-byte elements (`J`), `CPMediaPlayerPresCtrlDefaultImpl` default-language and mask setters (`DvdLang`, `DvdMask`), a reset (`L`) and the proxy payload assignments `08f662be` (`M`) and `08f6656c` (`N`).
 - Shapes: pointer locals declared early create the early address registers (`L`); an `int`-returning virtual calls through `jsr @r0`, a `void` one through `@r1`; `ok &= -(x != 0)` gives subc/not/and; `if (n-- > 0)` puts the decrement in the delay slot; `setMask(int(mask))` stores after the vtable load; struct copies call memcpy, so a 60/64-byte block is word-by-word member assignment with the last two words in temporaries (`ta = o.w[14]; tb = o.w[15]`); `if (&o != this)`, not `this != &o`; a real default `CHBString` member (inline ctor storing `hbEmptyString`) gives the `mov.l r11,@(r0,r9)` stores.
-- Parked: the DMS builders `087bfaf4`, `087a3270`, `087baca8`, `083ad57a`, `087be91c`, `0877b8ba`, `087a4ad8`.
-- Untried: about 378 functions, mostly 60-600 instruction class bodies of 0x8770000-0x87d4000 (including `087bdcb0 087bfc48 087a16f8 087aaad8` and the pointer-to-member family `087d17d8 087b58b8 087c2a68`), and large handlers in 0x85d2000-0x85df000 and 0x839e000-0x83af000.
+- Parked: the DMS builders `087bfaf4`, `083ad57a`, `087be91c`, `0877b8ba`, `087a4ad8`.
+- Untried: about 378 functions, mostly 60-600 instruction class bodies of 0x8770000-0x87d4000 (including `087a16f8 087aaad8` and the pointer-to-member family `087d17d8 087b58b8 087c2a68`), and large handlers in 0x85d2000-0x85df000 and 0x839e000-0x83af000.
 
 - Constructors cannot be matched as functions: the `__asm__` label is dropped from a constructor and GCC 3.4 emits separate C2 and C1 bodies, so `08f663c4` (matches byte for byte as C2, with the base as a first member) is parked.
-- Parked: `08f663c4` (above), and the DMS builders `083ad57a`, `087be91c`, `0877b8ba`, `087a4ad8`.
+- Parked: and the DMS builders `083ad57a`, `087be91c`, `0877b8ba`, `087a4ad8`.
 - Untried: about 378 functions, mostly 60-600 instruction class bodies of 0x8770000-0x87d4000 (including `087a16f8 087aaad8` and the pointer-to-member family `087d17d8 087b58b8 087c2a68`), the payload classes `08f66750 08f670f0 08f673e0 08f69118`, and large handlers in 0x85d2000-0x85df000 and 0x839e000-0x83af000.
 ## Bluetooth Api requests, ctors and handlers (mmi-bt17)
 
@@ -996,7 +995,7 @@ Parked:
 
 - Matched under `media/CMed13A.cc`, `CMed13B.cc`, `CMed13C.cc` (11): a config reader with a `short` temporary (`08776cfc`), an event-id `switch` that maps to a local then `h(self + 20, v)` (`0877589c`: the value goes through a second local), trace handlers with a sub-object field read through a `const int &` inline getter (`08790c54`), a vcall-slot 37 handler with a state flag (`0879d344`), a list pop with a 48-byte element copied through its out-of-line copy constructor (`0879fa2c`), the 40-int/CHBString/16-byte-element payload assignment `08f669a4`, the `08f69ce8` event switch (callees through `r0` are `int`), and the DMS selects `087a4fe0`/`087ba8dc` (`CHBTrace`, `CHBString sql`, `CHBVariant64(m_46c.get(), 0)` or `CHBVariant64S(entry.m_id)` from an out-of-line sret `lastEntry`, `dms->selectQuery(this + 4, sql, 0, -1, cookie, cookie, &key, -1)`).
 - A wrong mangled name in `asmtree-syms` (`_ZN14X` for a 13-letter class) leaves the callee unrenamed and shows up only as a differing literal-pool word, not as a code difference: check the relocation names first.
-- Parked: `083ab770` (jump table with shared tail), `08f670f0`/`08f673e0` (302-insn payload copy constructors).
+- Parked: `083ab770` (jump table with shared tail).
 - Left untried: about 45 functions of 40-100 instructions in 0x8770000-0x87d4000 (`08784ef0 087cbe28`), the other 100-600 instruction DMS builders (`087a16f8 087aaad8` and the `CHBVariantListBuilder` family), the browser handlers `0839e4e8 0839f594 083a05a4 083a2520 083a2c84`.
 ## Audio/tuner/speech round 14 (mmi-av13)
 
@@ -1205,7 +1204,7 @@ Parked:
 - The `trace.info` + stack message writers of 71/77/79 instructions in 0x9080000-0x9120000: see `gensarequest.py` above (the 71-instruction ones match with `-fno-gcse`; the 77/79 ones with a message constructor stay parked).
 - Parked chunks that are not functions (start in the middle of a body or leave `r1`/`r2` undefined): `087cfe34` and the 37-instruction `08084d62`/`08084e20` pool tails at 0x9080810-0x90a0000, `08368b20`, `083661c4`.
 - `genenumint.py`/`genenumname.py` take the address file in `GEN_CANDS` (`GEN_ONLY` is a literal list): on the 0x9080000-0x9120000 leftovers all 37 int and 19 name candidates still fail (compare-tree tails).
-- Untried: about 200 functions stay in asm in 0x9080000-0x9120000 over 70 instructions (SA writers with locals, `086fb7b4` enum switches, 1000+ instruction handlers), 31 FSM bodies of 70-1100 instructions in 0x835e000-0x836fff (`083603a4 083640fc 083644c0 08365484 08365778 08366330 083666b8 08368ce0 08368de4 0836fc58` are the smallest), and about 215 in 0x8770000-0x87d4000 (constructors with `CHBString`/`CHBList` member runs such as `087974c0 0878c764`, `CHBVariantListBuilder` selects).
+- Untried: about 200 functions stay in asm in 0x9080000-0x9120000 over 70 instructions (SA writers with locals, `086fb7b4` enum switches, 1000+ instruction handlers), 31 FSM bodies of 70-1100 instructions in 0x835e000-0x836fff (`083603a4 083640fc 083644c0 08365484 08365778 08366330 083666b8 08368ce0 08368de4 0836fc58` are the smallest), and about 215 in 0x8770000-0x87d4000 (constructors with `CHBString`/`CHBList` member runs such as `0878c764`, `CHBVariantListBuilder` selects).
 
 ## Bluetooth, USB, browser and media, round 29 (mmi-bt29)
 
