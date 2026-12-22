@@ -41,6 +41,38 @@ public:
     int m_isActive;
 };
 
+class CGNavDevLaneDirections {
+public:
+    int count() const { return m_count; }
+    const signed char &at(int index) const __asm__("FUN_08085ec0");
+
+private:
+    int m_count;
+    int m_4[3];
+};
+
+struct CGNavDevLaneInfo {
+    int m_0;
+    int m_type;
+    int m_8;
+    CGNavDevLaneDirections m_directions;
+    unsigned m_flags;
+};
+
+class CGNavDevLaneInfoList {
+public:
+    int count() const { return m_count; }
+    const CGNavDevLaneInfo &at(int index) const __asm__("FUN_08d76488");
+
+private:
+    int m_count;
+};
+
+struct CGNavDevLaneInfos {
+    int m_0;
+    CGNavDevLaneInfoList m_lanes;
+};
+
 class CGNavDevRGSM : public CGNavDevMachine, public CGNavDevCommandListener {
 public:
     enum State {
@@ -107,7 +139,7 @@ public:
     virtual void requestBlock(int length) __asm__("FUN_08d73758");
     virtual void requestBlock(const CGSegmentId &from, const CGSegmentId &to, const int &flags) __asm__("FUN_08d7386c");
     virtual void requestUnblock(const CGSegmentId &segmentId, const int &flags) __asm__("FUN_08d73998");
-    virtual void updateLanes(const CGNavDevMessage &message) __asm__("FUN_08d76664");
+    virtual void updateLanes(const CGNavDevLaneInfos &infos) __asm__("FUN_08d76664");
     virtual void setRoadDistanceActive(int isActive);
     virtual void continueStartGuidance() __asm__("FUN_08d73394");
     virtual void setGuidanceState(int state) __asm__("FUN_08d73b4c");

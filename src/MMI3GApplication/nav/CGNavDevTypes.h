@@ -185,7 +185,24 @@ private:
 
 class CGNavDevLane {
 public:
+    CGNavDevLane();
     CHBString toString() const __asm__("FUN_0833aaa0");
+
+    unsigned char m_type;
+    unsigned char m_direction1;
+    int m_isRecommended1;
+    unsigned char m_direction2;
+    int m_isRecommended2;
+    unsigned char m_direction3;
+    int m_isRecommended3;
+    unsigned char m_direction4;
+    int m_isRecommended4;
+    unsigned char m_direction5;
+    int m_isRecommended5;
+    unsigned char m_direction6;
+    int m_isRecommended6;
+    unsigned char m_status;
+    unsigned char m_shape;
 };
 
 class CGNavDevLanes {
@@ -194,6 +211,7 @@ public:
     ~CGNavDevLanes();
     const int &count() const { return m_count; }
     const CGNavDevLane &at(int index) const __asm__("FUN_080c1678");
+    void append(const CGNavDevLane &lane) __asm__("FUN_085cdd14");
 
 private:
     int m_count;
