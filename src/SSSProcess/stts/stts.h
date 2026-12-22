@@ -176,13 +176,16 @@ struct Chan {
     int f20;
     int closed;
     void *mgr;
-    int f32[2];
+    int f32;
+    char *connect;
     struct ConfigSet config[1];
     int f56;
     void *control;
     int f64;
     void *info;
-    int f72[6];
+    int f72[3];
+    void *connection;
+    int f88[2];
     void *queue;
 };
 
@@ -236,6 +239,11 @@ int GCFStruct_AppendFV(struct GcfMessage *msg, void *fv);
 int GCFStruct_FreeGCFStruct(struct GcfMessage *msg);
 int GCFCreator_Create(struct GcfMessage *msg, char **text);
 int GCFCreator_FreeGCFMsg(char *text);
+void *sss_open(const char *name, int flags);
+void StarRec_PAL_msleep(int ms);
+int StarRec_DecoderMgr_DeInit(void *mgr) __asm__("FUN_0809ea68");
+int SttsText_Free(void *text) __asm__("FUN_080dd264");
+int Svox_Close(void *engine, struct Svox **svox) __asm__("FUN_080e2374");
 int StarRec_PAL_sscanf(const char *s, const char *fmt, ...);
 int SttsJob_Finish(struct SttsJob *job) __asm__("FUN_080db31c");
 int STTS_CheckName(const char *name) __asm__("FUN_080dd154");
@@ -287,7 +295,7 @@ int StarRec_PAL_SemaDeInit(void **sema);
 int SVOX_Abort(void *engine, void *channel);
 int STTS_ConvertText(struct Stts *stts, const char *text, struct DynString *out) __asm__("FUN_080e1040");
 int Svox_SynthToBuffer(struct Svox *svox, const char *text, void *buffer, int size) __asm__("FUN_080e2e3c");
-int Svox_SynthToFile(struct Svox *svox, const char *text, const char *file, int format) __asm__("FUN_080e2fe0");
+int Svox_SynthToFile(struct Svox *svox, const char *text, const char *file) __asm__("FUN_080e2fe0");
 int Svox_Finish(struct Svox *svox) __asm__("FUN_080e2db0");
 int STTS_FireCallback(void *callback, struct SttsEvent *event, int type) __asm__("FUN_080db2e4");
 int SttsConfig_FindVoice(struct SttsConfig *config, void *voice, int size, const char *lang, const char *gender)
@@ -423,5 +431,9 @@ int STTS_CreateEngine(const char *name, int type, struct SttsEngine **out) __asm
 int STTS_ReadInt(const char *name, int *value, const char **pos) __asm__("FUN_080dd988");
 int STTS_StartOutput(struct Stts *stts) __asm__("FUN_080e16ec");
 int ExportConfig_Expand(struct Chan *chan, const char *section, const char *key, char **out) __asm__("FUN_080e3f5c");
+int STTS_SynthToFile(const char *text, const char *file, void *handle, struct Stts *stts, void *callback, void *arg)
+    __asm__("FUN_080df348");
+int STTS_Reset(struct SttsEngine *engine, struct Stts *stts) __asm__("FUN_080dd2a4");
+int ExportChannel_Connect(struct Chan *chan, unsigned int retries, int delay) __asm__("FUN_080e4348");
 
 #define STTS_TYPE_SVOX 2

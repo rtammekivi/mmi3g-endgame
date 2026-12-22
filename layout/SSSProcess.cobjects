@@ -820,6 +820,7 @@
 080dd188 src/SSSProcess/STTS_Nop.c
 080dd196 src/SSSProcess/STTS_1906.c
 080dd264 src/SSSProcess/STTS_1908.c
+080dd2a4 src/SSSProcess/stts/STTS_Reset.c
 080dd594 src/SSSProcess/STTS_1911.c
 080dd5cc src/SSSProcess/stts/STTS_FreeEngine.c
 080dd6ac src/SSSProcess/stts/STTS_CreateEngine.c
@@ -841,6 +842,7 @@
 080de394 src/SSSProcess/stts/STTS_PutSamples.c
 080def78 src/SSSProcess/stts/STTS_Abort.c
 080df200 src/SSSProcess/stts/STTS_SynthesizeFile.c
+080df348 src/SSSProcess/stts/STTS_SynthToFile.c
 080df3e8 src/SSSProcess/stts/STTS_SetBuffer.c
 080df440 src/SSSProcess/stts/STTS_AppendSlash.c
 080df49c src/SSSProcess/stts/SttsItem_Free.c
@@ -904,6 +906,7 @@
 080e3f5c src/SSSProcess/stts/ExportConfig_Expand.c
 080e408c src/SSSProcess/stts/ExportConfig_GetString.c
 080e4250 src/SSSProcess/stts/ExportChannel_RegisterLocal.c
+080e4348 src/SSSProcess/stts/ExportChannel_Connect.c
 080e4dc4 src/SSSProcess/gdmdb/GdmDb_HexDigit.c
 080e4df8 src/SSSProcess/ExportChannel_2045.c
 080e4e6c src/SSSProcess/gdmdb/GdmDb_Reserve.c
