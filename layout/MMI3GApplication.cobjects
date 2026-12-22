@@ -3656,3 +3656,7 @@ split src/MMI3GApplication/bt/CBthsPhoneBookReadLists.cc
 split src/MMI3GApplication/bt/CSmsParkedJ.cc
 split src/MMI3GApplication/bt/CBrowserParkedA.cc
 split src/MMI3GApplication/usb/CUsbParkedA.cc
+split src/MMI3GApplication/usb/CUsbParkedB.cc
+split src/MMI3GApplication/usb/CUsbParkedC.cc
+split src/MMI3GApplication/bt/CBrowserParkedB.cc
+split src/MMI3GApplication/eng/CEngParkedA.cc
