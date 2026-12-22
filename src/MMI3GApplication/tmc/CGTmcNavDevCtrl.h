@@ -50,6 +50,7 @@ public:
 class CGTmcNavDevCtrl : public CSGNavClientBase {
 public:
     CGTmcNavDevCtrl(int minimumDistance);
+    virtual ~CGTmcNavDevCtrl();
     void onRouteDistanceUpdate(const int &distance, const int &state) __asm__("FUN_080f9234");
     void onPositionUpdate(const CNavPositionState &position, const int &state) __asm__("FUN_080f9160");
     virtual void onReferenceChanged(const CTmcReferencePosition &position);
