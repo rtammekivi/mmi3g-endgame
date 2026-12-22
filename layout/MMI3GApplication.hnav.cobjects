@@ -4236,6 +4236,10 @@ split src/MMI3GApplication/hydra/CGAtlasController.cc
 split src/MMI3GApplication/hydra/CGAtlasGetSurfaceContainerTask.cc
 split src/MMI3GApplication/hydra/CGAtlasGetContainerTask.cc
 split src/MMI3GApplication/hydra/CGHydraContainerLists.cc
+split src/MMI3GApplication/hydra/CGAtlasGetSurfaceContainersInAreaTask.cc
+split src/MMI3GApplication/hydra/CGAtlasGetContainersInAreaTask.cc
+split src/MMI3GApplication/hydra/CAtlasBaseContainer.cc
+split src/MMI3GApplication/hydra/CAtlasSurfaceContainer.cc
 split src/MMI3GApplication/hydra/CGHydraServer.cc
 split src/MMI3GApplication/hydra/CGLayerInfoList.cc
 split src/MMI3GApplication/hydra/CGLayerEventReceiver.cc

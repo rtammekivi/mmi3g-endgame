@@ -22,6 +22,11 @@ public:
 
 struct SGPoint {
     int operator==(const SGPoint &other) const { return m_x == other.m_x && m_y == other.m_y; }
+    void clear()
+    {
+        m_x = 0;
+        m_y = 0;
+    }
 
     int m_x;
     int m_y;
@@ -29,6 +34,16 @@ struct SGPoint {
 
 struct SGArea {
     int operator==(const SGArea &other) const { return m_from == other.m_from && m_to == other.m_to; }
+    void clear()
+    {
+        m_from.clear();
+        m_to.clear();
+    }
+    bool intersects(const SGArea &other) const
+    {
+        return other.m_from.m_x <= m_to.m_x && other.m_from.m_y <= m_to.m_y && other.m_to.m_x >= m_from.m_x
+            && other.m_to.m_y >= m_from.m_y;
+    }
 
     SGPoint m_from;
     SGPoint m_to;

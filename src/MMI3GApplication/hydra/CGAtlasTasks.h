@@ -78,6 +78,7 @@ public:
     unsigned long long getContainerId(unsigned x, unsigned y, unsigned char level) const __asm__("FUN_08c8eefc");
     void getContainerPosition(unsigned long long container, unsigned &x, unsigned &y, unsigned char &level) const
         __asm__("FUN_08c8efdc");
+    void getWgsCoordinates(unsigned x, unsigned y, unsigned char level, int &longitude, int &latitude) const;
     SGArea getBoundingRectangle() const __asm__("FUN_08c8f424");
 
     int getToken() const { return m_token; }
