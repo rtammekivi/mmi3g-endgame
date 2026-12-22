@@ -4054,10 +4054,15 @@ split src/MMI3GApplication/audio/CSingletonListDtor.cc
 split src/MMI3GApplication/audio/audioParkedRetries.cc
 split src/MMI3GApplication/audio/AV32B.cc
 split src/MMI3GApplication/audio/AudioManagerCtor.cc
+split src/MMI3GApplication/audio/CAmpLC_setSoundSetRanges.cc
 split src/MMI3GApplication/audio/CAmpLevelRecords.cc
 split src/MMI3GApplication/audio/CAmpResolver_resolveAmpInstID.cc
+split src/MMI3GApplication/audio/CAudioMixer_applyChannels.cc
 split src/MMI3GApplication/audio/CAudioMixer_changeSource.cc
 split src/MMI3GApplication/audio/CAudioMngPersistenceCtor.cc
+split src/MMI3GApplication/audio/CAudioMngPersistence_store.cc
+split src/MMI3GApplication/audio/CAudioPersistencyMapper_read.cc
+split src/MMI3GApplication/audio/CAudioPersistencyMapper_store.cc
 split src/MMI3GApplication/audio/CAudioTable_configuration.cc
 split src/MMI3GApplication/audio/CAudioVector_demute.cc
 split src/MMI3GApplication/audio/audioParkedXmlList.cc
@@ -5044,6 +5049,7 @@ split src/MMI3GApplication/most/CHBLogFuncPropRecord.cc
 split src/MMI3GApplication/most/CHBLogFuncPropSingle.cc
 split src/MMI3GApplication/most/CHBLogFuncPropUnclassified.cc
 split src/MMI3GApplication/most/CMostAmpLevelProperties.cc
+split src/MMI3GApplication/most/CMostSequenceLevels.cc
 split src/MMI3GApplication/swdl/CSPHSwdlSelectionStubDebugRequests.cc
 split src/MMI3GApplication/swdl/CSPHSwdlLoggingStubDebug.cc
 split src/MMI3GApplication/swdl/CSPHSwdlDeviceInfoStubDebug.cc
@@ -5184,6 +5190,7 @@ split src/MMI3GApplication/swdl/CASWDLProgressComponentEvent.cc
 split src/MMI3GApplication/swdl/CASWDLDownloadObjects.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_dtor.cc
 split src/MMI3GApplication/most/CResourcePrioManagerFblock.cc
+split src/MMI3GApplication/most/CAmplifierFblock.cc
 split src/MMI3GApplication/ndr/CNdrServiceImpl.cc
 split src/MMI3GApplication/ndr/CNdrServiceStub.cc
 split src/MMI3GApplication/ndr/CNdrInfoEvent.cc

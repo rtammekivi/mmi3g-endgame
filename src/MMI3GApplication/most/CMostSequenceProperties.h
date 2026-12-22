@@ -166,4 +166,39 @@ private:
     CMostByteField m_field1;
 };
 
+class CMostSequenced19 : public CMostSequenceProperty {
+public:
+    CMostSequenced19();
+    virtual ~CMostSequenced19();
+
+private:
+    CMostSignedWordField m_field0;
+    CMostSignedWordField m_field1;
+    CMostSignedWordField m_field2;
+    CMostSignedByteField m_field3;
+    CMostSignedByteField m_field4;
+    CMostSignedByteField m_field5;
+    CMostSignedByteField m_field6;
+    CMostSignedByteField m_field7;
+    CMostSignedByteField m_field8;
+    CMostSignedByteField m_field9;
+    CMostSignedByteField m_field10;
+    CMostSignedByteField m_field11;
+    CMostSignedByteField m_field12;
+    CMostSignedByteField m_field13;
+    CMostSignedByteField m_field14;
+    CMostSignedByteField m_field15;
+    CMostSignedByteField m_field16;
+    CMostSignedByteField m_field17;
+    CMostSignedByteField m_field18;
+    CMostSignedByteField m_field19;
+    CMostSignedByteField m_field20;
+    CMostSignedByteField m_field21;
+    CMostSignedByteField m_field22;
+    CMostSignedByteField m_field23;
+    CMostSignedByteField m_field24;
+    CMostSignedByteField m_field25;
+    CMostSignedByteField m_field26;
+};
+
 #endif
