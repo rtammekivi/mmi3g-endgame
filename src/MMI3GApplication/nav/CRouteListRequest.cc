@@ -5,6 +5,7 @@
 class CRouteListRange {
 public:
     void reset() __asm__("FUN_08227364");
+    void clear() __asm__("FUN_08227304");
     void set(const CWayPosition &start, const CWayPosition &current, const CWayPosition &end, int level, int count,
              int direction) __asm__("FUN_082272d0");
 
@@ -33,4 +34,9 @@ void CRouteListRange::set(const CWayPosition &start, const CWayPosition &current
     m_level = level;
     m_count = count;
     m_direction = direction;
+}
+
+void CRouteListRange::clear()
+{
+    set(CWayPosition(), CWayPosition(), CWayPosition(), 0x3ffff, 0, 0);
 }

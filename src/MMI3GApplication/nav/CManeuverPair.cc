@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: _ZN8CWayTimeC1Ev=0x08213d3c */
+/* asmtree-syms: _ZN13CManeuverTurnC1Ev=0x08213d3c */
 #pragma interface
 #include "CNavTrace.h"
 #include "CManeuver.h"
@@ -32,7 +32,7 @@ private:
 void CManeuver::setTurn(int turn, int angle, int exit, int roundabout)
 {
     m_turn = turn;
-    m_angle = angle;
+    m_info.m_angle = angle;
     if (exit < 0)
         m_exit = -1;
     else
@@ -42,8 +42,8 @@ void CManeuver::setTurn(int turn, int angle, int exit, int roundabout)
 
 void CManeuverPair::clearTimes()
 {
-    getCurrent()->setTime(CWayTime());
-    getFollowing()->setTime(CWayTime());
+    getCurrent()->setTime(CManeuverTurn());
+    getFollowing()->setTime(CManeuverTurn());
 }
 
 bool CManeuverPair::replaceCurrent(CManeuver *next)

@@ -3864,6 +3864,10 @@ split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
+split src/MMI3GApplication/nav/CScoutWayEntries.cc
+split src/MMI3GApplication/nav/CWayIterator.cc
+split src/MMI3GApplication/nav/CACAsyncJobIterator.cc
+split src/MMI3GApplication/nav/CManeuver_init.cc
 split src/MMI3GApplication/nav/scoutTraceSetup.cc
 split src/MMI3GApplication/nav/CNavConstructors.cc
 split src/MMI3GApplication/nav/CNavContainers.cc
