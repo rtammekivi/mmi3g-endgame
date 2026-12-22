@@ -22,6 +22,7 @@ public:
     CGFloatValue operator-() const { return CGFloatValue(-m_value); }
     int operator!=(const CGFloatValue &other) const { return m_value != other.m_value; }
     int operator>(const CGFloatValue &other) const { return m_value > other.m_value; }
+    int operator<(const CGFloatValue &other) const { return m_value < other.m_value; }
     float value() const { return m_value; }
     int truncated() const { return (int)m_value; }
     int rounded() const { return m_value < 0 ? (int)(m_value - 0.5) : (int)(m_value + 0.5); }

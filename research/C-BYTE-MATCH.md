@@ -8495,3 +8495,5 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A counter reversed to `dt` where the original counts up: `do { ... i++; } while (i < n)` with the increment last.
 - A function-local static in an inline accessor: a `static inline` function at file scope that takes the object keeps the static and
   its guard out of the other units. Two separate `return`s in place of `?:` then give the registers of the member version.
+- Two class-typed variables cleared together: `x = y = T(0)` makes one temporary stored before both, two assignments share a slot but
+  store in another order.
