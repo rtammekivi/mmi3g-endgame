@@ -6294,6 +6294,7 @@ split src/MMI3GApplication/car/CCarKombiCDEFHandlerTraceInit.cc
 split src/MMI3GApplication/car/CCarKombiBaseHandlerStaticInit.cc
 split src/MMI3GApplication/car/CCarKombiBaseHandler_processLogDevInfoEvent.cc
 split src/MMI3GApplication/car/CCarDriverAssistanceBaseHandler_processLogDevInfoEvent.cc
+split src/MMI3GApplication/car/CCarDriverAssistanceBAPHandler_statusMKE.cc
 split src/MMI3GApplication/car/CCarComfortBaseHandler_processLogDevInfoEvent.cc
 split src/MMI3GApplication/car/identEvent.cc
 split src/MMI3GApplication/car/CCarKombiBAPHandler_ctor.cc

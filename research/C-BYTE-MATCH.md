@@ -9199,3 +9199,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   which puts the reads in separate blocks for cse (`& 2`/`& 4` forms give the same code; `!= 0` does not). A
   never-running loop between the statements of one block does not stop that sharing, only the reuse of a test
   across `if`s (MMI3GApplication `updateRvcStatus`).
+- **A call's argument computed before the stack for the call is reserved, then stored into a temporary after it**
+  (`jsr propByte` ... `add #-8,r15; mov.b r0,@r7`): the value sits in an `int` local and the callee takes
+  `const unsigned char &`: `int state = propByte(..); check(21, bits, state, out, 1);`. Passing the call itself
+  reserves the stack first; an `unsigned char` local gets its address hoisted into a saved register. An output
+  pointer formed before the other arguments' calls (`&m_listener->m_x` from the listener just tested) is a local too.
