@@ -156,11 +156,6 @@ one file each (`research/dev-mv2trace.md`).
 Harman's IPC resource manager, GCC 3.4.4 `-m4a` C, 173 functions behind the asm-first link. Open: the parked
 functions in `research/dev-ipc.md`; the libgcc functions stay asm.
 
-## dev-mlb
-
-Harman's MLB resource manager, GCC 3.4.4 `-m4a` C behind the asm-first link, in C but for two functions: `fpgaAttach`
-and `rxThread` (`research/dev-mlb.md`).
-
 ## layermanager
 
 Harman's display layer manager, 139 functions behind the asm-first link; functions go to C one file each
