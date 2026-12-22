@@ -138,6 +138,7 @@ public:
     bool checkTargetSize(const CHBString &path, unsigned long long &needed, unsigned long long &available,
                          unsigned long long &total) __asm__("FUN_086438a8");
     int contains(const CASWDLFileCopyInfo &info) __asm__("FUN_08643e14");
+    void startCopying() __asm__("FUN_08640f68");
     void exportDependencies() __asm__("FUN_08643ea8");
     int hasImported(const CHBString &device) __asm__("FUN_086440d4");
     int hasUpdates(const CHBString &device) __asm__("FUN_08644160");

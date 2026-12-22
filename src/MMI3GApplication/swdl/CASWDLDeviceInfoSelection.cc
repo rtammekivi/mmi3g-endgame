@@ -69,7 +69,7 @@ void CASWDLDeviceInfoSelection::requestToggleSelection(const unsigned char &mode
         }
     }
     dataContainer->dependencies()->clear();
-    dataContainer->updateDependencies();
+    dataContainer->updateCompatibilityInfo();
     requestGetAdditionalInfo();
 }
 

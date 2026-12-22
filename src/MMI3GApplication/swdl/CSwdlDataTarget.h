@@ -52,6 +52,7 @@ public:
     bool makeDirectories(const CSwdlString &name) __asm__("FUN_086e4618");
     bool write(const CSwdlString &text) __asm__("FUN_086e45d0");
     bool writeValue(const CSwdlString &value) __asm__("FUN_086e53a4");
+    bool writeLine(const CSwdlString &text) __asm__("FUN_086e5958");
     bool writeValue(int value) __asm__("FUN_086e48cc");
     bool writeValue(long long value) __asm__("FUN_086e4944");
     bool writeBlock(const char *data, unsigned size) __asm__("FUN_086e4a60");

@@ -149,14 +149,14 @@ void CACtrlSoftwareDownload::startDownload()
     currentDevices()->clearErrors();
     if (prepareDownload()) {
         m_timers->startWaitForDevices();
-        m_container->clearResults();
+        m_container->initRepeatCounter();
         if (m_log) {
             delete m_log;
             m_log = 0;
         }
         m_log = new CSwdlLog;
     } else {
-        m_container->resetDevices();
+        m_container->dumpDeviceTable();
         trace.info(sFinishDLNothingTodo, sPrefix);
         setDownloadActiveState(1);
         currentDevices()->setEvent(m_ids->mmiId(), 12, 1);
@@ -173,7 +173,7 @@ void CACtrlSoftwareDownload::stop()
     trace.info(sExternalEventStopDeviceDriver, sPrefix);
     m_states.continueUpdate();
     currentDevices()->stop();
-    m_container->stop();
+    m_container->resetDeviceId();
     m_container->downloadState().setStarted(0);
     m_container->saveState();
     if (!m_states.allReached(6) || currentDevices()->hasCriticalUnlockDuringFlashTimeout()) {

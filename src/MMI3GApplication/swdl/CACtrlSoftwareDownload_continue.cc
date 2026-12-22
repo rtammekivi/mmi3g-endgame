@@ -119,7 +119,7 @@ void CACtrlSoftwareDownload::processTimerDeviceAborted(unsigned id)
         if (device)
             device->m_deviceType = 7;
         else
-            m_container->resetAbortedDevice();
+            m_container->setOneDisconnectedDeviceToError();
         removeDevice(id);
         if (m_container->checkNecessaryDevices(0, sEmpty, 0)) {
             trace.info(sAllNecessaryDevicesAreInDownloadMode, sPrefix);

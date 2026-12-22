@@ -156,7 +156,7 @@ void CASWDLFileCopyManager::selectVersion(int index, const CHBString &version)
     }
     CASWDownloadCtrlDataContainer *container = CASWDownloadCtrlDataContainer::instance();
     container->dependencies()->clear();
-    container->updateDependencies();
+    container->updateCompatibilityInfo();
 }
 
 void CASWDLFileCopyManager::toggle(int index)

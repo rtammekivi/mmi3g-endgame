@@ -406,6 +406,9 @@ public:
     void removeInstance(unsigned instance) __asm__("FUN_0866222c");
     void removePrevious(unsigned id) __asm__("FUN_0866236c");
     void clearTransfers() __asm__("FUN_08665ba8");
+    void setFlashTimeout(unsigned id, int timeout) __asm__("FUN_08663c48");
+    char *cache(unsigned id) const __asm__("FUN_0865fe60");
+    void removeCache(unsigned id) __asm__("FUN_086628c4");
     void clearKeepAlives() __asm__("FUN_08663b20");
     void clearModes() __asm__("FUN_08664ffc");
     void clearErrors() __asm__("FUN_08663544");
