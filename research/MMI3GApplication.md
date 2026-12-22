@@ -3312,12 +3312,17 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   (`m_80 = 0x7fff`) schedules differently. The firmware stores the handler and loads the `CSWString()` address before
   it loads `32767`; ours loads `32767` first. Ruled out: a plain `short` or a class with every constructor form, handler
   or device set in the body, and all single flag changes.
-- `086b2a78` (`CASWDLClient::openSystemFile`): fw spills the `partial` argument to the stack and recomputes the address
-  of the module name at each use; ours keeps both in registers. Ruled out: named locals against temporaries, references,
-  the flag sweep.
+- `086b2a78` (`CASWDLClient::openSystemFile`, 12 lines): with `const CSWString &name = CSWString(...)` and a local
+  `type` everything matches but the `partial` argument: fw saves `r13` without using it and keeps `partial` in a spill
+  slot allocated last (`@(28,r14)`, stored at entry, reloaded for `tst`/`movt`); ours keeps it in `r12` and `this` in
+  `r13`. So fw's allocator gave `partial` no register, or took it back. Ruled out: named locals against temporaries,
+  the flag sweep, an inline `isZero(const int &)`, a reference local, `volatile` (slot allocated first, wrong
+  offsets), a `bool complete` local in either scope, `partial == 0`, `partial ? false : true`, the type inline.
 - `086b1158` (`CSwdlDvd` constructor): after the inlined `new CSwdlDvdClient` fw recomputes the drive control base
   (`this + 128`) but keeps the timer address; ours keeps both, one more saved register and two instructions fewer.
-  `-fno-cse-skip-blocks` recomputes both. Ruled out: inline helpers, locals, member order, the flag sweep.
+  cse1 shares both through its skip of the `new` block (`cse_skip_blocks`); `-fno-cse-skip-blocks` recomputes the
+  base as fw does, but the timer address too (41 lines). Ruled out: qualified and cast forms of `request`, a local
+  for the new client, `new CSwdlDvdClient()`, each with and without that flag.
 - `086b69d8` (`CSPHSwdlLoggingCOMProxy`, request 4): only the spill of `id` moves; fw loads the first stack argument with
   a post-increment before it, ours after. Ruled out: `char`, `short` and `unsigned char` for the flag, the flag sweep.
 - `086bde0c` (`CCOMReceiver::removeIncomplete`): one delay slot; after `isMarker` fw fills it from the branch target
