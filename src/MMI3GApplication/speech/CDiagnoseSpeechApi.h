@@ -48,11 +48,11 @@ public:
     virtual void v2();
     virtual int storeClippingCounter(CSpeechStringList counters);
     virtual void v4();
-    virtual void v5();
-    virtual void v6();
+    virtual int storeUtterance(const CHBString &text);
+    virtual int storeUtteranceScore(int score);
     virtual int storeIntegrityVersion(const CHBString &version);
     virtual int storeDialogVersion(const CHBString &version);
-    virtual void v9();
+    virtual int storeG2pError(const CHBString &text);
     virtual int storeCommandCount(unsigned short count);
     virtual int storeTunerCount(unsigned short count);
     virtual int storeAddressCount(unsigned short count);
@@ -97,6 +97,9 @@ public:
     int syncVoiceEnrollments(CSssField *event, CDiagnoseSpeechListener *listener) __asm__("FUN_08602da4");
     int onReadIntegrityVersion(CDiagnoseSpeechListener *listener, CSssField *event) __asm__("FUN_086031a8");
     int onReadDialogVersion(CDiagnoseSpeechListener *listener, CSssField *event) __asm__("FUN_08603330");
+    void registerEvents() __asm__("FUN_08603834");
+    int registerSaipEvent() __asm__("FUN_086036d4");
+    int parseStartRecognition(CSssField *event, CDiagnoseSpeechListener *listener) __asm__("FUN_08603dc4");
     int errorCode(CSssField *event) __asm__("FUN_08603554");
     void stopAudioRecord(const CSpeechIntList &modes, const CHBString &path) __asm__("FUN_086048b0");
 
