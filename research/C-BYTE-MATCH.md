@@ -1012,6 +1012,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the parameter is `const int x` in the definition. A plain stack parameter is read from its incoming slot.
 - **Result pointer stored through before it is spilled** (`mov.l r10,@r6; mov.l r6,@r14`, ours the other way round):
   the parameter is `int *const result`. Its spill slot is unchanging, so the store through it need not wait.
+- **First loop test against a zero of its own** (`mov #0,r12` at the function start or `mov #0,r2` right before
+  `cmp/ge count,r12`, and the counter starts from another `mov #0`): an older variable holds 0 there and is used again
+  after the loop, typically a result preset to zero (`int isStored = 0; ... for (i = 0; i < count; ++i) ...;
+  isStored = store(...); if (!isStored)`). cse puts `i` in the class of that variable and keeps as canonical register
+  the one whose last use comes later, so the copied entry test `i >= count` reads the old variable; `0 >= count` is not a
+  valid compare, so the constant never replaces it. A zero used only as the start value or passed on the stack later
+  does not do it: the first loses the canonical place to `i`, the second stays live to the end and gets no register.
 - **Virtual call on a local object**: GCC 3.4 calls a virtual on a local object (or a reference bound to it)
   directly. When the firmware goes through the vptr of a stack object, call it through a pointer:
   `T obj = f(); T *p = &obj; p->method();`.
