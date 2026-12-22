@@ -12,6 +12,8 @@ struct CGMapManeuverInfo {
     ~CGMapManeuverInfo();
     CGMapManeuverInfo &operator=(const CGMapManeuverInfo &other) __asm__("FUN_08340234");
     int number() const __asm__("FUN_080cf574");
+    int operator==(const CGMapManeuverInfo &other) const __asm__("FUN_0833fcec");
+    CHBString toString() const __asm__("FUN_0833fc08");
 
     char p0[24];
 };
@@ -35,10 +37,12 @@ public:
     int showManeuver(CGISZoomClient *client, unsigned short maneuver, unsigned char scale) __asm__("FUN_08d26f28");
 };
 
+struct CGMapWindowInfo;
+
 class CGISZoomWindow {
 public:
     CGISZoomWindow(CGISZoomProxy *proxy);
-    virtual void setSize(const CGMapPoint &size);
+    virtual CGMapWindowInfo info() const;
     virtual ~CGISZoomWindow();
 
     CGMapViewport m_viewport;

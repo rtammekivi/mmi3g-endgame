@@ -183,6 +183,7 @@ struct CGMapWindowInfo {
     ~CGMapWindowInfo();
     CGMapArea area() const { return m_viewport.m_window; }
     CGMapWindowInfo &operator=(const CGMapWindowInfo &other) __asm__("FUN_08d678c4");
+    CGMapWindowInfo &operator=(const CGMapWindowState &state) __asm__("FUN_08d67f04");
 };
 
 class CGMap2DWindow {
@@ -222,6 +223,8 @@ public:
 };
 
 struct CGMapCameraSettings {
+    const CGMapPoint &center() const { return *(const CGMapPoint *)&m_position; }
+
     CGMapPoint m_hotPoint;
     int m_reserved[2];
     CGMapGeoPosition m_position;
@@ -230,6 +233,8 @@ struct CGMapCameraSettings {
 };
 
 struct CGMapCameraState {
+    const CHBList<int> &routes() const { return *(const CHBList<int> *)&m_status; }
+
     CGMapCameraSettings m_settings;
     CGMapCamera m_camera;
     int m_viewMode;
@@ -331,9 +336,15 @@ struct CGMap2DSettings {
     CGMapViewport m_viewport;
     char p32[4];
     int m_isActive;
-    char p40[8];
+    char p40[4];
+    int m_isDayView;
     CGMapCameraSettings m_camera;
-    char p72[80];
+    CGMapPosition m_center;
+    char p88[16];
+    int m_viewMode;
+    char p108[8];
+    int m_language;
+    char p120[32];
     int m_scaleIndex;
     char p156[56];
     CGMapScrollSize m_scrollSize;

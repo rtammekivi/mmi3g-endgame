@@ -6201,6 +6201,14 @@ split src/MMI3GApplication/mapviewer/CGMapViewerApp_queued.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_locations.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_views.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_routeCards.cc
+split src/MMI3GApplication/mapviewer/CGMapViewerApp_personalDestinations.cc
+split src/MMI3GApplication/mapviewer/CGMapViewerApp_pois.cc
+split src/MMI3GApplication/mapviewer/CGMapViewerApp_maneuverViews.cc
+split src/MMI3GApplication/mapviewer/CGMapViewerApp_mapEvents.cc
+split src/MMI3GApplication/mapviewer/CGMapPoiInfo.cc
+split src/MMI3GApplication/mapviewer/CGMap2DCtrl_layers.cc
+split src/MMI3GApplication/mapviewer/CGMapRouteRangeList.cc
+split src/MMI3GApplication/mapviewer/CGMapTransformedObjectList.cc
 split src/MMI3GApplication/mapviewer/CGMapPosInfoCollector.cc
 split src/MMI3GApplication/mapviewer/CGMapPosInfoCollector_events.cc
 split src/MMI3GApplication/mapviewer/CGMapUpdateEvent.cc
@@ -6212,6 +6220,7 @@ split src/MMI3GApplication/mapviewer/CGMapViewerApp_controllers.cc
 split src/MMI3GApplication/mapviewer/CGMapScaleSource_listener.cc
 split src/MMI3GApplication/mapviewer/CGMapScaleSource.cc
 split src/MMI3GApplication/nav/CNavigationAppConfig.cc
+split src/MMI3GApplication/nav/CGNavAppRouteList_remove.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_viewStates.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_objectFlags.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_routes.cc

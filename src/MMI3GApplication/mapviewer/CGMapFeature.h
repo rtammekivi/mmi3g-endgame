@@ -43,14 +43,14 @@ struct CGMapRouteCard : CGMapFeatureInfo {
 struct CGMapRouteRange {
     CGMapRouteRange();
     CGMapRouteRange(const CGMapRouteRange &other, int state, int isZoomable, int dayColor, int nightColor);
-    ~CGMapRouteRange();
+    virtual ~CGMapRouteRange();
     CGMapRouteRange &operator=(const CGMapRouteRange &other) __asm__("FUN_08d65f90");
     int type() const __asm__("FUN_08d65f40");
     int color() const __asm__("FUN_08d65f50");
     int state() const __asm__("FUN_08d65f70");
     int isZoomable() const __asm__("FUN_08d65f80");
 
-    char p0[24];
+    char p4[20];
     int first() const { return m_first; }
     int last() const { return m_last; }
 
@@ -86,7 +86,7 @@ template <> const CGMapRouteRange &CHBList<CGMapRouteRange>::operator[](int i) c
 template <> CGMapRouteRange &CHBList<CGMapRouteRange>::operator[](int i);
 template <> CHBList<CGMapRouteRange>::CHBList();
 template <> CHBList<CGMapRouteRange>::~CHBList();
-template <> void CHBList<CGMapRouteRange>::reserve(int count);
+extern template void CHBList<CGMapRouteRange>::reserve(int n);
 template <> void CHBList<CGMapRouteRange>::append(const CGMapRouteRange &value);
 template <> CGMapRouteCard &CHBList<CGMapRouteCard>::operator[](int i);
 template <> const CGMapRouteCard &CHBList<CGMapRouteCard>::operator[](int i) const;

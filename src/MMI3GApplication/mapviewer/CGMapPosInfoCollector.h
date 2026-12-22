@@ -21,10 +21,10 @@ struct CGMapPoiInfo {
     CHBString m_description;
     int m_category;
     short m_iconId;
-    int m_objectId;
-    int m_40;
+    long long m_objectId;
     int m_44;
-    CGMapPoint m_position;
+    int m_longitude;
+    int m_latitude;
     int m_56;
     int m_60;
     int m_routeIndex;
@@ -35,9 +35,11 @@ struct CGMapPoiInfo {
 template <> CGMapPoiInfo &CHBList<CGMapPoiInfo>::operator[](int index);
 template <> const CGMapPoiInfo &CHBList<CGMapPoiInfo>::operator[](int index) const;
 template <> void CHBList<CGMapPoiInfo>::append(const CGMapPoiInfo &value);
+template <> CHBList<CGMapPoiInfo>::~CHBList();
 int indexOf(const CHBList<CGMapPoiInfo> &list, const CGMapPoiInfo &value) __asm__("FUN_0811e90c");
 
 struct CGMapObjectSelection {
+    CGMapObjectSelection();
     CGMapObjectSelection &operator=(const CGMapObjectSelection &other) __asm__("FUN_08d32858");
     CHBString toString() const __asm__("FUN_08d675d4");
 
@@ -46,6 +48,16 @@ struct CGMapObjectSelection {
     CHBList<CGMapPoiInfo> m_objects;
     int m_112[4];
 };
+
+inline const CGMapObjectSelection &selectedObjects(const CGMapPickedObjects &picked)
+{
+    return *(const CGMapObjectSelection *)picked.m_selected;
+}
+
+inline const CGMapObjectSelection &listedObjects(const CGMapPickedObjects &picked)
+{
+    return *(const CGMapObjectSelection *)(picked.m_nearby + 128);
+}
 
 struct CNavSignpost {
     CNavSignpost();
@@ -62,6 +74,8 @@ struct CGMapTransformedObject {
     CGMapTransformedObject &operator=(const CGMapTransformedObject &other) __asm__("FUN_08d67c24");
     CGMapTransformedObject &operator=(const CGMapPoiInfo &info) __asm__("FUN_08d6790c");
 
+    unsigned long long &id() { return *(unsigned long long *)&m_idLow; }
+
     int m_type;
     int m_4;
     unsigned m_idLow;
@@ -69,13 +83,15 @@ struct CGMapTransformedObject {
     CHBString m_name;
     CNavLocationDetails m_details;
     CNavSignpost m_signpost;
-    char p144[24];
+    char p144[16];
+    int m_distance;
+    char p164[4];
 };
 
 template <> CGMapTransformedObject &CHBList<CGMapTransformedObject>::operator[](int index);
 template <> void CHBList<CGMapTransformedObject>::append(const CGMapTransformedObject &value);
 template <> void CHBList<CGMapTransformedObject>::insert(int index, int count, const CGMapTransformedObject *values);
-template <> void CHBList<CGMapTransformedObject>::remove(int first, int last);
+extern template void CHBList<CGMapTransformedObject>::remove(int first, int last);
 template <> void CHBList<CGMapTransformedObject>::reserve(int count);
 template <> void CHBList<CGMapTransformedObject>::clear();
 CGMapTransformedObject &lastOf(CHBList<CGMapTransformedObject> &list) __asm__("FUN_0811e780");

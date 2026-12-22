@@ -80,6 +80,7 @@ class CGNavAppRoute {
 public:
     explicit CGNavAppRoute(const CNavRoute &route);
     ~CGNavAppRoute();
+    CGNavAppRoute &operator=(const CGNavAppRoute &other) __asm__("FUN_0813d7d8");
     const int &handle() const { return m_routeHandle; }
     int isCalculated(int leg) const __asm__("FUN_08335df0");
     int hasFailed() const __asm__("FUN_08335e7c");

@@ -29,7 +29,7 @@ public:
     virtual void setEnabled(const int &isEnabled);
     virtual void setZoomState(const int &state);
     virtual void setDayView(const int &isDayView);
-    virtual CGMapPoint size() const;
+    virtual CGMapWindowState state() const;
     virtual ~CGMapRgsWindow();
 
     CGMapWindowState m_window;

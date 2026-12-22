@@ -130,10 +130,10 @@ struct CGMapManeuverInfo;
 class CGNavPosition {
 public:
     virtual void slot0();
-    virtual void slot4();
-    virtual void slot8();
+    virtual void requestLocation(const CNavLocation &location);
+    virtual void requestPosition(const CNavGeoPosition &position, int isPoi, const CHBString &name);
     virtual void slot12();
-    virtual void slot16();
+    virtual int guidanceState();
     virtual int roadType();
     virtual CGNavDistance distanceToManeuver();
     virtual int dayMode();
@@ -148,6 +148,8 @@ public:
     virtual void slot64();
     virtual CGMapFeatureInfo route(int type);
     virtual CHBList<CGMapFeature> features(CGMapRouteDescriptor descriptor);
+    virtual void slot76();
+    virtual int setAvailableRoutes(const CHBList<int> &routes);
 };
 
 class CGManoeuverZoomCtrl : public CGMapViewCtrl {

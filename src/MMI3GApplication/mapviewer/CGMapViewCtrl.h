@@ -36,6 +36,7 @@ struct CGMapArea {
 
     CGMapArea() __asm__("FUN_08d663f4");
     CGMapArea(const CGMapArea &other) __asm__("FUN_08d6642a");
+    CGMapArea(const CGMapPoint &first, const CGMapPoint &second);
     int operator!=(const CGMapArea &other) const __asm__("FUN_08d664a0");
     CGMapArea &operator=(const CGMapArea &other) __asm__("FUN_080bbd40");
     const CGMapPoint &origin() const { return m_origin; }

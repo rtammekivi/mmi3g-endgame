@@ -2,11 +2,28 @@
 #define CGMAPRESTRICTION_H
 
 #include "CHBList.h"
+#include "CHBString.h"
 
 struct CNavPosition {
     int m_longitude;
     int m_latitude;
 
+    int longitude() const __asm__("FUN_080c0766");
+    int latitude() const __asm__("FUN_080c0776");
+};
+
+struct CGMapPosition;
+
+struct CNavGeoPosition : CNavPosition {
+    CNavGeoPosition();
+    CNavGeoPosition(const CGMapPosition &position);
+    CNavGeoPosition(const int &longitude, const int &latitude);
+    CNavGeoPosition(const CNavGeoPosition &other);
+    ~CNavGeoPosition();
+    CNavGeoPosition &operator=(const CNavGeoPosition &other) __asm__("FUN_08340678");
+    int operator==(const CNavGeoPosition &other) const __asm__("FUN_08340448");
+    CGMapPosition toPosition() const __asm__("FUN_08d67040");
+    CHBString toString() const __asm__("FUN_08340560");
     int longitude() const __asm__("FUN_080c0766");
     int latitude() const __asm__("FUN_080c0776");
 };
@@ -29,11 +46,17 @@ struct CGMapObjectState {
 };
 
 struct CGMapRestrictionInfo {
+    CGMapRestrictionInfo();
+    CGMapRestrictionInfo &operator=(const CGMapRestrictionInfo &other) __asm__("FUN_08d66d00");
+    int isStored() const { return m_type != 5; }
+
     int m_type;
-    CNavPosition m_position;
-    int m_state;
-    int m_id;
+    CNavGeoPosition m_position;
+    unsigned m_state;
+    unsigned m_id;
 };
+
+int indexOf(const CHBList<CGMapRestrictionInfo> &list, const CGMapRestrictionInfo &value) __asm__("FUN_081142c0");
 
 struct CGMapRestriction {
     int m_x;
@@ -65,5 +88,9 @@ template <> CHBList<CGMapRestriction>::CHBList();
 template <> CHBList<CGMapRestriction>::~CHBList();
 template <> void CHBList<CGMapRestriction>::append(const CGMapRestriction &value);
 template <> const CGMapRestrictionInfo &CHBList<CGMapRestrictionInfo>::operator[](int i) const;
+template <> CGMapRestrictionInfo &CHBList<CGMapRestrictionInfo>::operator[](int i);
+template <> void CHBList<CGMapRestrictionInfo>::clear();
+template <> void CHBList<CGMapRestrictionInfo>::append(const CGMapRestrictionInfo &value);
+template <> void CHBList<CGMapRestrictionInfo>::remove(int first, int last);
 
 #endif
