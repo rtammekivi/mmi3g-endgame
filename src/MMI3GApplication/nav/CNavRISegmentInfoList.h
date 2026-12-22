@@ -1,0 +1,140 @@
+#ifndef CNAVRISEGMENTINFOLIST_H
+#define CNAVRISEGMENTINFOLIST_H
+
+#include "CHBList.h"
+#include "CHBTrace.h"
+#include "navStreamObject.h"
+
+#pragma interface
+
+inline int succeeded(int result)
+{
+    return result;
+}
+
+class CNavContainer {
+public:
+    CNavContainer();
+    virtual ~CNavContainer();
+    virtual bool v2();
+    virtual bool read(CNavDataBuffer &buffer);
+    virtual bool write(CNavDataBuffer &buffer) const;
+    bool readFromStream(const CMostPayload &payload) __asm__("FUN_08e3efec");
+    CNavContainer &operator=(const CNavContainer &other) __asm__("FUN_08e3f0fc");
+    void clear() __asm__("FUN_08e3ed14");
+    int size() const __asm__("FUN_08e3edd4");
+    void get(unsigned short &size, CNavDataBuffer &buffer) const __asm__("FUN_08e3edec");
+    CNavDataBuffer &buffer(int capacity = 2048) const __asm__("FUN_08e3ee64");
+    CNavDataBuffer &resize(int capacity) __asm__("FUN_08e3102c");
+
+private:
+    CNavDataBuffer *m_buffer;
+};
+
+class CNavRGManeuverElementList;
+
+class CNavLocationDescription {
+public:
+    CNavLocationDescription();
+    virtual ~CNavLocationDescription();
+    virtual bool read(CNavDataBuffer &buffer);
+    virtual bool write(CNavDataBuffer &buffer) const;
+    bool readFromStream(const CMostPayload &payload) __asm__("FUN_08e3b020");
+    CNavLocationDescription &operator=(const CNavLocationDescription &other) __asm__("FUN_08e3abb0");
+    void clear() __asm__("FUN_08e3a9d8");
+
+private:
+    int m_4[13];
+};
+
+class CNavRISegmentInfo {
+public:
+    CNavRISegmentInfo();
+    virtual ~CNavRISegmentInfo();
+    virtual bool v2();
+    virtual int type() const;
+    virtual bool getValue(int &value) const;
+    virtual bool getSecondValue(int &value) const;
+    virtual bool getPosition(int &longitude, int &latitude) const;
+    virtual bool getText(CHBString &text) const;
+    virtual bool v8();
+    virtual bool getContainer(CNavContainer &container) const __asm__("FUN_08e362a8");
+    virtual bool getLocation(CNavLocationDescription &location) const __asm__("FUN_08e362e8");
+    virtual bool getInfo13(int &value) const;
+    virtual bool getInfo14(int &value) const;
+    virtual bool read(CNavDataBuffer &buffer);
+    virtual int readFromStream(const CMostPayload &payload) __asm__("FUN_08e3694c");
+    virtual int write2Stream(CNavDataBuffer &buffer) const __asm__("FUN_08e36d4c");
+    static CNavRISegmentInfo *create() __asm__("FUN_08e37054");
+    static void destroy(CNavRISegmentInfo *info) __asm__("FUN_08e37084");
+    void clear() __asm__("FUN_08e3605c");
+    CNavRISegmentInfo &operator=(const CNavRISegmentInfo &other) __asm__("FUN_08e36368");
+    int readNumberPair(const CMostPayload &payload) __asm__("FUN_08e36454");
+    int readColors(const CMostPayload &payload) __asm__("FUN_08e36508");
+    int writeColors(CNavDataBuffer &buffer) const __asm__("FUN_08e365f4");
+    int writeNumberPair(CNavDataBuffer &buffer) const __asm__("FUN_08e366c8");
+    bool readRoadSegment(const CMostPayload &payload) __asm__("FUN_08e3677c");
+    bool writeRoadSegment(CNavDataBuffer &buffer) const __asm__("FUN_08e36830");
+    bool writeLinkNumbers(CNavDataBuffer &buffer) const __asm__("FUN_08e36ce8");
+    bool readLinkNumbers(const CMostPayload &payload) __asm__("FUN_08e36894");
+
+private:
+    void createContainer();
+    void createLocation();
+
+    int m_type;
+    int m_value;
+    int m_second;
+    CHBString m_text;
+    CNavLocationDescription *m_location;
+    CNavContainer *m_container;
+};
+
+class CNavRISegmentInfoList {
+public:
+    enum { MAXIMUM = 4096 };
+
+    CNavRISegmentInfoList(int capacity);
+    virtual ~CNavRISegmentInfoList();
+    virtual bool isListInfo(int type) const __asm__("FUN_08e34cc4");
+    virtual int storeStandardInfoId(const CNavRISegmentInfo &info) __asm__("FUN_08e34e58");
+    virtual bool read(CNavDataBuffer &buffer);
+    virtual int write2Stream(CNavDataBuffer &buffer) const __asm__("FUN_08e35058");
+    int readFromStream(const CMostPayload &payload) __asm__("FUN_08e35cf0");
+    void removeAll() __asm__("FUN_08e351a0");
+    void copy(const CNavRISegmentInfoList &other) __asm__("FUN_08e35c28");
+    int count() const __asm__("FUN_08e34e00");
+    int count(int type) const __asm__("FUN_08e35364");
+    const CNavRISegmentInfo *find(int type, int index) const __asm__("FUN_08e35530");
+    bool getContainer(int type, CNavContainer &container) const __asm__("FUN_08e355bc");
+    bool getPosition(int type, int &longitude, int &latitude) const __asm__("FUN_08e3572c");
+    bool getSecondValue(int type, int &value) const __asm__("FUN_08e35770");
+    bool getValue(int type, int &value) const __asm__("FUN_08e357d4");
+    bool getText(int type, CHBString &text) const __asm__("FUN_08e35870");
+    bool getManeuverPosition(int type, int &longitude, int &latitude, int &first, int &second) const __asm__("FUN_08e35920");
+    bool getLevels(int &first, int &second) const __asm__("FUN_08e35abc");
+    int getManeuverElements(unsigned char &value, unsigned char &count, CNavRGManeuverElementList &elements) const __asm__("FUN_08e35984");
+    bool getInfo14(int &value) const __asm__("FUN_08e35b2c");
+    bool getInfo13(int &value) const __asm__("FUN_08e35b68");
+    bool getLocation(CNavLocationDescription &location) const __asm__("FUN_08e35ba4");
+    bool getName(CHBString &name, int index) const __asm__("FUN_08e35bf0");
+
+private:
+    CNavRISegmentInfo *infoAt(int index) const __asm__("FUN_08e35028");
+    CNavRISegmentInfo *copyInfo(const CNavRISegmentInfo *info) __asm__("FUN_08e34f40");
+    bool readManeuverPosition(const CNavRISegmentInfo *info, int &longitude, int &latitude, int &first, int &second) const __asm__("FUN_08e34d3c");
+    unsigned isSet(int type) const { return (m_flags >> type) & 1; }
+
+    CHBString m_text;
+    int m_first;
+    int m_second;
+    int m_speedLimit;
+    int m_isUrban;
+    int m_roadClass;
+    int m_hasExtended;
+    unsigned m_flags;
+    CHBList<CNavRISegmentInfo *> m_infos;
+    CNavRISegmentInfo m_default;
+};
+
+#endif
