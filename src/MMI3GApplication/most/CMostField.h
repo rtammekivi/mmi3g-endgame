@@ -61,18 +61,6 @@ public:
     int m_10[2];
 };
 
-class CMostSignedByteField : public CMostField {
-public:
-    CMostSignedByteField(int value, const SMostSignedByteRange &range);
-    int m_10[2];
-};
-
-class CMostSignedWordField : public CMostField {
-public:
-    CMostSignedWordField(int value, const SMostSignedWordRange &range);
-    int m_10[2];
-};
-
 class CMostSignedLongField : public CMostField {
 public:
     CMostSignedLongField(int value, const SMostSignedLongRange &range);
