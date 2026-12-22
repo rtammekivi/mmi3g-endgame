@@ -1,5 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: __sdivsi3_i4=0x08048e3c _ZN18CHeapObjectPointerC2ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC1ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC2ER22CHeapObjectBasePointer=0x08cc48b4 _ZN18CHeapObjectPointerC2ER22CHeapObjectBasePointerP17CHeapObjectLoaderP13CHeapJobQueuei=0x08cc48cc _ZN18CHeapObjectPointerD2Ev=0x08cc48ec sprintf=0x0804bf58 */
+/* asmtree-syms: __sdivsi3_i4=0x08048e3c _ZN18CHeapObjectPointerC2ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC1ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC2ER22CHeapObjectBasePointer=0x08cc48b4 _ZN18CHeapObjectPointerC2ER22CHeapObjectBasePointerP17CHeapObjectLoaderP13CHeapJobQueuei=0x08cc48cc _ZN18CHeapObjectPointerD2Ev=0x08cc48ec _ZN14CBlockIteratorC1EPKvj=0x080b625e sprintf=0x0804bf58 */
+#include "CBlockIterator.h"
 #include "CGdbCluster.h"
 #include "CGdb.h"
 #include "CGnTrace.h"
@@ -93,4 +94,48 @@ void CGdbCluster::freeAll()
             m_tiles[index].m_tile.reset();
         }
     }
+}
+
+inline const void *CGdbExtraBlocks::find(char type, const CGdb *gdb, int *size) const
+{
+    if (!m_data)
+        return 0;
+    if (gdb->m_904 > 22) {
+        CBlockIterator iterator(m_data, 0);
+        const unsigned char *data = iterator.m_data + 510;
+        unsigned index = (unsigned char)type;
+        if (index > 1) {
+            iterator += index * 2 - 4;
+            unsigned start = iterator.readUInt16();
+            unsigned end = iterator.readUInt16();
+            if (end <= start)
+                return 0;
+            *size = end - start;
+            return data + start;
+        }
+        if (type != 1)
+            return 0;
+        int amount = iterator.readUInt16();
+        if (!amount)
+            return 0;
+        *size = amount;
+        return data;
+    }
+    CBlockIterator iterator(m_data, 0);
+    for (int amount = iterator.readUInt8(); amount > 0; amount--) {
+        unsigned char blockType = iterator.readUInt8();
+        int blockSize = iterator.readUInt8();
+        if ((char)blockType == type) {
+            *size = blockSize;
+            return iterator.m_data;
+        }
+        iterator += blockSize;
+    }
+    return 0;
+}
+
+const void *CGdbCluster::getExtraBlock(char type, const CGdb *gdb, int *size) const
+{
+    *size = 0;
+    return m_extraBlocks.find(type, gdb, size);
 }

@@ -82,6 +82,14 @@ struct CGdbTileRequest {
     CGdbLevel *m_level;
 };
 
+struct CGdbExtraBlocks {
+    const void *find(char type, const CGdb *gdb, int *size) const;
+
+    int m_reserved[6];
+    const char *m_data;
+    int m_size;
+};
+
 class CGdbCluster : public CHeapObject, public CHeapObjectLoader {
 public:
     CGdbCluster(int tileAmount);
@@ -99,6 +107,7 @@ public:
         __asm__("FUN_08cb0648");
     CGdbTilePointer getTileAtPosition(int x, int y, CGdb *gdb, CGdbLevel *level, int loadAndWait)
         __asm__("FUN_08cb06cc");
+    const void *getExtraBlock(char type, const CGdb *gdb, int *size) const __asm__("FUN_08cb0264");
     void freeAll() __asm__("FUN_08cb072c");
     int findTileAtPosition(int x, int y, const CGdbLevel *level, int isRelative) const __asm__("FUN_08cafa8c");
     int findTileIndex(int tile, int isExternal, CGdb *gdb) const __asm__("FUN_08cafae0");
@@ -116,15 +125,20 @@ private:
     unsigned char m_x;
     unsigned char m_y;
     CGdbTileEntry *m_tiles;
-    int m_firstLoaded;
-    char *m_68;
-    char *m_72;
-    int m_76;
-    short m_80;
-    unsigned short m_tileAmount;
-    int m_84;
-    char *m_88;
-    int m_92;
+    union {
+        struct {
+            int m_firstLoaded;
+            char *m_68;
+            char *m_72;
+            int m_76;
+            short m_80;
+            unsigned short m_tileAmount;
+            int m_84;
+            char *m_88;
+            int m_92;
+        };
+        CGdbExtraBlocks m_extraBlocks;
+    };
 };
 
 class CGdbTileData {
