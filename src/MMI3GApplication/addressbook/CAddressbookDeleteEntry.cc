@@ -19,7 +19,7 @@ private:
 void CAddressbookDeleteEntry::transactionResult(const CHBDmsResult &result, const CHBVariant &)
 {
     CHBTrace trace(&traceTransactionResult);
-    bool ok = result.isOk();
+    int ok = result.isOk();
     if (ok) {
         trace.info(s_09685238);
         commit();

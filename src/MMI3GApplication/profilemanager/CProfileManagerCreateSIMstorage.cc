@@ -48,7 +48,7 @@ void CProfileManagerCreateSIMstorage::performCommand()
 void CProfileManagerCreateSIMstorage::transactionResult(const CHBDmsResult &result, const CHBVariant &insertId)
 {
     CHBTrace trace(&traceTransactionResult);
-    bool ok = result.isOk();
+    int ok = result.isOk();
     if (ok) {
         trace.info(s_0968fe34);
         commit();

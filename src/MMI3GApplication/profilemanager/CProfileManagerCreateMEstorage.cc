@@ -48,7 +48,7 @@ void CProfileManagerCreateMEstorage::performCommand()
 void CProfileManagerCreateMEstorage::transactionResult(const CHBDmsResult &result, const CHBVariant &insertId)
 {
     CHBTrace trace(&traceTransactionResult);
-    bool ok = result.isOk();
+    int ok = result.isOk();
     if (ok) {
         trace.info(s_0968ff9c);
         commit();

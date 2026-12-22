@@ -38,7 +38,7 @@ void CAddressbookDeleteAllVoiceTags::performCommand()
 void CAddressbookDeleteAllVoiceTags::transactionResult(const CHBDmsResult &result, const CHBVariant &)
 {
     CHBTrace trace(&traceTransactionResult);
-    bool ok = result.isOk();
+    int ok = result.isOk();
     if (ok) {
         trace.info(s_09684aa8);
         commit();

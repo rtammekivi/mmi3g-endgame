@@ -73,9 +73,44 @@ class CHBDmsSqlView;
 
 class CHBDmsResult {
 public:
-    bool isOk() const { return m_code == 0; }
+    int isOk() const { return m_code == 0; }
 
     int m_code;
+};
+
+class CHBSqlColumns {
+public:
+    virtual int count() const;
+};
+
+class CHBSqlColumn {
+public:
+    CHBSqlColumn();
+
+private:
+    CHBString m_name;
+    int m_4[3];
+};
+
+class CHBSqlRow {
+public:
+    CHBSqlRow();
+    ~CHBSqlRow();
+    CHBVariant value(int column) const __asm__("FUN_08f5b5a8");
+
+private:
+    int m_0;
+    void *m_values[2];
+};
+
+class CHBSqlRowIndex {
+public:
+    CHBSqlRowIndex(int index) : m_index(index) {}
+    CHBSqlRowIndex(const CHBSqlRowIndex &other) : m_index(other.m_index) {}
+    int operator!=(const CHBSqlRowIndex &other) const { return other.m_index != m_index; }
+
+private:
+    int m_index;
 };
 
 class CHBDmsSqlView {
@@ -88,6 +123,11 @@ public:
     virtual void v5();
     virtual void v6();
     virtual int state();
+    virtual int status();
+    virtual const CHBSqlColumns *columns();
+    virtual void v10();
+    virtual void v11();
+    virtual CHBSqlRowIndex fetchRow(int index, CHBSqlRow *row);
 };
 
 class CHBDmsSqlTransaction {
