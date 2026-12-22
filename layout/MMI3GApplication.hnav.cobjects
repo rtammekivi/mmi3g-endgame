@@ -8724,6 +8724,7 @@ split src/MMI3GApplication/navcore/acbs/acbsTime.c
 split src/MMI3GApplication/navcore/acbs/acline.c
 split src/MMI3GApplication/navcore/acbs/acsyscfg.c
 split src/MMI3GApplication/navcore/acbs/ascii85.c
+split src/MMI3GApplication/navcore/acbs/configStore.c
 split src/MMI3GApplication/navcore/acbs/countryCode.c
 split src/MMI3GApplication/navcore/acbs/debprotAscii85.cc
 split src/MMI3GApplication/navcore/acbs/debprotChannel.cc
@@ -8733,6 +8734,8 @@ split src/MMI3GApplication/navcore/acbs/debprotPrint.cc
 split src/MMI3GApplication/navcore/acbs/debprotStream.cc
 split src/MMI3GApplication/navcore/acbs/debprotThreshold.c
 split src/MMI3GApplication/navcore/acbs/environmentEntries.c
+split src/MMI3GApplication/navcore/acbs/fatalErrors.c
+split src/MMI3GApplication/navcore/acbs/fileSegments.c
 split src/MMI3GApplication/navcore/acbs/formatText.c
 split src/MMI3GApplication/navcore/acbs/kernelTrace.c
 split src/MMI3GApplication/navcore/acbs/messageBaskets.c
@@ -8743,5 +8746,9 @@ split src/MMI3GApplication/navcore/acbs/nobssSections.c
 split src/MMI3GApplication/navcore/acbs/nobssSwap.c
 split src/MMI3GApplication/navcore/acbs/numberDigits.c
 split src/MMI3GApplication/navcore/acbs/scanNumbers.c
+split src/MMI3GApplication/navcore/acbs/systemClock.c
 split src/MMI3GApplication/navcore/acbs/taskTimer.c
 split src/MMI3GApplication/navcore/acbs/textCompare.c
+split src/MMI3GApplication/navcore/cdm/cdmDirectoryIterator.cc
+split src/MMI3GApplication/navcore/cdm/cdmDiscs.c
+split src/MMI3GApplication/navcore/cdm/cdmFileHandle.c
