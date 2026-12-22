@@ -1342,6 +1342,7 @@ split src/MMI3GApplication/tuner/CGAMFMTunerStub.cc
 split src/MMI3GApplication/tuner/CGAMFMTunerStub_updateStations.cc
 split src/MMI3GApplication/tuner/CGInformationActionHandler_updateStationName.cc
 split src/MMI3GApplication/tuner/CGInformationActionHandler_updateStationListAM.cc
+split src/MMI3GApplication/tuner/CGInformationActionHandler_updateStationListFM.cc
 split src/MMI3GApplication/tuner/CTunerProperties_requestFrequency.cc
 split src/MMI3GApplication/tuner/CTunerProperties_updateLastFrequencies.cc
 split src/MMI3GApplication/tuner/CTunerCallbacks_selectHDProgram.cc

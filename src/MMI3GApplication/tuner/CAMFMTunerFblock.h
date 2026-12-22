@@ -402,6 +402,9 @@ public:
     unsigned char quality(int index) const { return getByte(m_quality, index); }
     unsigned char programType(int index) const { return getByte(m_programType, index); }
     int flag(int index, int item) const { return getMode(m_flags, index, item); }
+    int trafficProgram(int index) const { return getMode(m_flags, index, 0); }
+    int trafficAnnouncement(int index) const { return getMode(m_flags, index, 1); }
+    int dynamic(int index) const { return getMode(m_flags, index, 2); }
     int hd(int index) const { return getByte(m_hd, index); }
 
     CFblockColumn m_1b8;
