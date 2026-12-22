@@ -3070,3 +3070,13 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     pass in the original; right length with `(data != 0) & (size > 0)`.
   - `086d8bfc` (remove version data): the strings of the last `else` branch do not reuse the stack slot of the file
     object declared in the first branch; 11 shapes reuse it.
+  - `086ed3e8` (`CASWDLMountWorker` run): only the stack differs. The original gives the three packed-file objects their
+    own slots (8, 220, 420) while the strings of blocks 2 and 3 reuse offset 8; ours share one slot. `do { ... } while (0)`
+    with `continue`, a local `CSwdlMount &` and `int isStartable` flags give the rest; class sizes, member types and
+    `-fstrict-aliasing` don't change the slots.
+  - `086f8224` (read files into the writable ranges): the matched sibling `CDiagHandler_readFiles.cc` with two fallback
+    directories. The original keeps `position` in `r12` and reloads the third directory's address, ours gives that address
+    `r13` and spills `position`; declaration, array and flag variants keep it.
+  - `086e264c`: the generated scanner (flex `yylex` with its tables), not tried.
+  - `086f31d0` (engineering persistence event): one instruction left. The second `index > -1` is `mov #-1` and `cmp/gt` in
+    the original, ours `cmp/pz`; about 40 forms of the comparison and of the `-1` before it.

@@ -2320,6 +2320,10 @@ split src/MMI3GApplication/swdl/swdlVersionFiles.cc
 split src/MMI3GApplication/swdl/diagDispatch.cc
 split src/MMI3GApplication/swdl/dtcpNames.cc
 split src/MMI3GApplication/swdl/swdlImages.cc
+split src/MMI3GApplication/diag/CMemoryRequest_read.cc
+split src/MMI3GApplication/diag/CPDiagnosis_persistenceEvent.cc
+split src/MMI3GApplication/swdl/CSwdlFileOut_removeMatching.cc
+split src/MMI3GApplication/swdl/CSwdlIniFile_pathOf.cc
 split src/MMI3GApplication/diag/CMemoryRequest_remove.cc
 split src/MMI3GApplication/diag/convertSatellites.cc
 split src/MMI3GApplication/fileio/CFileIO_open.cc
