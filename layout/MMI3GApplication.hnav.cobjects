@@ -5585,3 +5585,9 @@ split src/MMI3GApplication/moip/CHBMOSTOverIPManager_events.cc
 split src/MMI3GApplication/moip/CHBMOSTOverIPManager_devices.cc
 split src/MMI3GApplication/moip/CHBMOSTOverIPManager_routing.cc
 split src/MMI3GApplication/moip/CHBMostOverIPDaemonInterfaceImplEx.cc
+split src/MMI3GApplication/most/CMostRowMethods.cc
+split src/MMI3GApplication/most/CMostRowMethods_init.cc
+split src/MMI3GApplication/most/CMostStructProperties.cc
+split src/MMI3GApplication/most/CMostFlagArrayProperties.cc
+split src/MMI3GApplication/most/CMostSequencef46.cc
+split src/MMI3GApplication/moip/CMoipServerThread_shutdown.cc
