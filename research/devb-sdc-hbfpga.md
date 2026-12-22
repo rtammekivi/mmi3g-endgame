@@ -12,10 +12,22 @@ parked `sdc_enumerate`. It sees `options` writable (`OPTIONS_OWNER`), every othe
 ## Parked: `sdc_enumerate` (`0x08050340`)
 
 `sdc_enumerate.c`, 634 of 768 halfwords by position; the instructions are mostly the same, the blocks are placed
-differently. The original treats the card-changed branch (`if (async)`) as unlikely and puts the removal code far away
-at `0x08050520`; ours takes it as even and falls into it, which also swaps the registers of `ext` and `slot`. Ruled
-out: all orders and nestings of the `changed` and `present` tests, `continue` against `else`, one inline helper for
-the slot, for creation and for removal with every return value, `__builtin_expect`.
+differently. The cause is the slot loop, not the `async` test: the firmware has the loop rotated by block reordering
+(entry, the `changed` test, the latch, then the loop header at `0x08050398`, with a second copy of the latch behind the
+identification error path), and GCC rotates only a loop it expects to run four times or more. Ours is counted as one
+iteration (`loop iterations heuristics: 0.0%` in the `-db` dump), so the back edge gets no weight and the trace runs
+entry, header, `async` test, `changed` test and stops. The original compiler therefore did not know the iteration
+count when it predicted branches, although the final code tests the counter against zero like ours.
+
+Rotation and the firmware's first trace come out with any of: a second assignment to the counter inside the loop
+(`while` with `slot++` before each `continue`), a bound read from a `const` array or struct, a test that is not on the
+counter itself (`slot + 1 <= 1`, a `next` variable), or a branch between `slot = 0` and the loop. All of them leave
+extra code (16 to 48 halfwords): a `cmp/hs` against 1 for the `tst`, or more latch copies. No rotation: `do`/`while`,
+`slot == 0`, `!slot`, `slot <= 0`, a signed or narrower counter, a `static const` scalar bound or start, `sizeof` as
+bound, a start value from an inline function, the counter preset at its declaration.
+
+Ruled out before: all orders and nestings of the `changed` and `present` tests, `continue` against `else`, one inline
+helper for the slot, for creation and for removal with every return value, `__builtin_expect`.
 
 ## Parked: `sdc_init` (`0x08046ce0`)
 
