@@ -1442,6 +1442,11 @@ Parked:
   register (copy of `this`, constant into a scratch, add), so the 0xbc constant is probably a pseudo set ahead of the
   loader trace calls and live across them; not reproduced. A `SDriveErrorFlag &` or pointer local for `m_loadEject`
   moves the base to 0xc8 with offsets 0 and 4.
+  Retry 2: regmove ties the base to the constant (`mov.w K,r11; add r12,r11`) unless the constant's pseudo is set in an
+  earlier basic block of the same cse path (`reg_is_remote_constant_p`) or the base pseudo is unchanging (a `const`
+  pointer or an inlined `this`). Case 10 is a direct jump table target, so the earlier use of 188 sits between the
+  case label and the range test's `bt`; `device->m_loader.state` is at device offset 188 too, but a direct read of it
+  legitimizes to `device + 188` in a register and the firmware reads `@(4,r8)` off `device + 184` both times.
 - Left in asm and untried in 0x87a0000-0x87b8000: 15 functions of 235-600 instructions (the list above); everything shorter was already matched or parked.
 
 ## Round mmi-med28 (media 0x87b8000-0x87d4000, row family and untried)
@@ -3140,6 +3145,13 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   the body, `long long zero` declared before the `-1` store, a `set(long long)` inline (spills `this + 0x468`),
   `*(long long *)` cast, an `int`/`unsigned` zero and `m_entryID = m_position = 0`. The firmware pair looks like a
   reload of a constant that had no register, not a local-alloc pseudo.
+  Retry: `long long noEntry = 0; m_entryID = noEntry; m_position = noEntry;` gives the firmware's registers and leaves
+  one instruction, the position stored from `r2` (low word of the zero) where the firmware stores `r10`. With one use
+  `update_equiv_regs` moves the zero's set next to the store (its declaration position changes nothing), the pseudo
+  then lives two instructions, is allocated first and takes `r1:r2`. The firmware's zero has a third reference that
+  keeps it where it was set, overlapping the `-1` in `r1`. Ruled out for that reference: a two-int struct for the id
+  (`{0, 0}`, `SEntryID()`, member-wise), the id stored as `(int)noEntry` and `(int)(noEntry >> 32)` (zero in `r3:r4`),
+  a packed member, the declaration before each earlier call.
   Retry on a flat draft: a pointer local for the `this + 52` listener set right behind the `08463170` call gives the
   frame slot and its reload for `08787940`, which leaves only the zero pair. In `.lreg` the base (`this + 0x43c`, 6
   references over the three stores) has priority 1.2 and the 64-bit zero 2.0 (2 references, 8 bytes, set and stored in
@@ -3195,6 +3207,14 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     every nesting of the accept test, an accept flag, operand orders, `-fno-gcse` and the cse flags.
   - `08739e6c`, `08739ecc` (a trace, then `return 0`): `mov #0,r0` comes before the frame `add`, ours after it. Ruled out:
     return types, inline bodies, result variables, dead loops and branches, buffer kinds and the scheduling flags.
+    Retry: `char buf[8]` (`buffer[532]`) gives the frames, and the order is then the only difference. sched2 ranks
+    `mov #0,r0` (type `move`, latency 0) below the epilogue `add` (latency 1) whenever both are in one block, as in
+    the matched `open()` at `08739e9c`, so the firmware had the return value at the end of one basic block and the
+    epilogue in the next: the return label had a second predecessor that is gone from the final code. `-m3` (no SH4
+    pipeline model) matches `08739e6c` by accident and not `08739ecc`. Ruled out: a destructor that stores into a local
+    declared before the trace, dead stores of the arguments into a local struct, an empty `for`, `switch`, `goto`
+    to a label before the `return`, a nested scope with the result outside, `volatile` locals, a result read back
+    from a local array or struct.
   - `08767fb8` (`CMediaClient` constructor): the offset 620 is loaded into `r0` after the vtable pointer, ours before it.
     Ruled out: parameter types and flags.
   - `08718e44` (`CSPHPersistenceClientBase::onMessage`): only the case 0x80000001 differs, in the registers of the valid
