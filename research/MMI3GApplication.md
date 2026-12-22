@@ -3465,3 +3465,14 @@ Parked:
   `r10`. Ruled out: `bool`/`char`/`short`/`long` parameters, value and reference wrappers, a shared local, `-fno-gcse`, the
   condition written out for each object.
 - `086ede64`: a generated bison parser (`yyparse` with its tables and actions), not tried.
+
+## Round mmi-hmi902 (0x9020000-0x904ffff: infotainment recorder client, resource manager, sync sources; `irc/`, `most/`)
+
+- Parked:
+  - `09027a74` (`errorMemoryUpdate`): the original evaluates `connected == 0` first and the zero extension of the first
+    parameter between the zone store and the sign extension; 25 forms of the block and of the parameter types.
+  - `09027d74` (`logTelHfpCallDrop`): one instruction left, the first `data[0] = 0` has its own `mov #0,r1`, ours shares the
+    zero of the later terminators; pointers, `unsigned char` and locals for it tried.
+  - `090284e4` (`logSmsError`): `r8`, `r9` and `r12` rotate and ours spills one more parameter; 36 forms of the text pointer.
+  - `09028df8` (`CGIrcFileContents` constructor): only the registers of the descriptor, size and count rotate.
+  - `0902909c` (`CGIrcFileIOStream::open`): the exits of the first `creat` retry loop.
