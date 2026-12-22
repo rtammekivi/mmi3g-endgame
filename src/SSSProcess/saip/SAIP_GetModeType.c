@@ -1,7 +1,7 @@
 /* asmtree-cflags: -gcc=3.4 -Os -fno-gcse -fno-omit-frame-pointer */
 #include "saipmodule.h"
 
-int SAIP_GetModeType(struct Saip *saip, const char *mode, int *type)
+int SAIP_GetModeType(struct Saip *saip, const char *mode, unsigned int *type)
 {
     int ret = 1;
 

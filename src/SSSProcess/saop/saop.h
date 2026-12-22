@@ -14,7 +14,10 @@ struct SaopMessage {
 
 struct SaopAmxChannel {
     int (*stateChanged)(struct SaopAmxChannel *ch, int a, int b, int c, int d);
-    char f4[20];
+    char f4[8];
+    int (*releaseMsg)(struct SaopAmxChannel *ch, void *msg);
+    void *f16;
+    int (*receiveMsg)(struct SaopAmxChannel *ch, unsigned int *type, void **msg, unsigned int *size);
     int (*getMsg)(struct SaopAmxChannel *ch, int type, void **msg, int arg);
     int (*sendMsg)(struct SaopAmxChannel *ch, void *msg, int prio);
 };
@@ -159,23 +162,35 @@ struct SaopCore {
     struct SaopChain *next;
 };
 
+struct SaopModule {
+    const char *name;
+    const char *amxName;
+    void *modes;
+    void *trace;
+};
+
 struct SaopSvcComp {
     void *resetSema;
     void *cdispatcher;
-    void *configMgr;
+    struct SaopModule *module;
     struct SaopDbgInfo *dbg;
-    int f16;
+    int instId;
     dynstring_t *name;
     dynstring_t *id;
     void *thread;
     struct SaopCore *core;
     void *matrix;
     struct SaopAmxChannel *channel;
+    int queueLength;
 };
 
 int CDispatcher_SendInfo2Router(void *cdispatcher, const char *msg);
 int CDispatcher_SendError2Router(void *cdispatcher, const char *msg);
 int CDispatcher_SendGCFStruct2Router(void *cdispatcher, struct GCFStruct *gcf);
+int CDispatcher_GetInstId(void *cdispatcher, int *instId);
+int CDispatcher_GetSvcCompHandle(void *cdispatcher, const char *name, void **handle);
+int CDispatcher_AddCallMsgListener(void *cdispatcher, const char *svc, const char *name, const char *params, const char *resp, void *fn, void *arg);
+int CDispatcher_AddCtrlMsgListener(void *cdispatcher, const char *svc, int type, void *fn, void *arg);
 int GCFStruct_CreateRespHeader(struct GCFStruct *gcf, struct GCFStruct **resp);
 int GCFStruct_AppendIdentFV(struct GCFStruct *gcf, const char *name, const char *value);
 int GCFStruct_InitListFV(void **list, const char *name);
@@ -191,6 +206,9 @@ int StarRec_PAL_MutexInit(void **mutex);
 int StarRec_PAL_MutexDeInit(void **mutex);
 int StarRec_PAL_MutexWait(void *mutex);
 int StarRec_PAL_MutexSignal(void *mutex);
+int StarRec_PAL_SemaInit(void **sema, int count);
+int StarRec_PAL_ThreadInit(void **thread, const char *name, int prio);
+int StarRec_PAL_ThreadCreate(void *thread, void *(*fn)(void *arg), void *arg);
 int StarRec_PAL_SemaDeInit(void **sema);
 int StarRec_PAL_SemaWait(void *sema);
 int StarRec_PAL_SemaSignal(void *sema);
@@ -213,6 +231,7 @@ int StarRec_CC_Reset(void *cc);
 int ConfigMgr_GetValueStringDef(void *mgr, const char *section, const char *key, const char *def, const char **value, unsigned int *len);
 int ConfigMgr_GetValueString(void *mgr, const char *section, const char *key, const char **value, unsigned int *len);
 void *StarRec_PAL_memcpy(void *d, const void *s, unsigned int n);
+int AmxSvcComp_AddOutputChannel(void *comp, const char *name, int depth, struct SaopAmxChannel **channel) __asm__("FUN_0806fa5c");
 int AmxSvcComp_RemoveOutputChannel(void *comp, void *channel) __asm__("FUN_0806fad0");
 
 int SaopDataCb_Create(struct SaopCb **out, void *owner) __asm__("FUN_080f7a14");
@@ -229,6 +248,8 @@ int Saop_GetVersion_Handler(void *data, struct GCFStruct *msg) __asm__("FUN_0808
 int Saop_Reset_Handler(void *data, void *msg) __asm__("FUN_0808e518");
 int SaopSvcComp_Destroy(struct SaopSvcComp **pcomp) __asm__("FUN_0808e5ac");
 
+int Saop_SvcComp_Init(struct SaopSvcComp **out, void *cdispatcher, void *configMgr, struct SaopModule *module) __asm__("FUN_0808e6a8");
+void *SaopWorkerThread(void *arg) __asm__("FUN_0808ea34");
 int Saop_ReleaseAmxBufferCallBack(void *buffer, struct SaopSampleSource *source) __asm__("FUN_0808eec4");
 int Saop_ReleaseSamplesCallBack(void *buffer, void *channel, void *paco) __asm__("FUN_0808eeec");
 
