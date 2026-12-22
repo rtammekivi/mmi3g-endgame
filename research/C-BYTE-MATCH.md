@@ -9211,3 +9211,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   returning a reference forms `p + 0xd4` as arithmetic and combine folds it into the indexed load. Together with
   the argument flags in locals (`int on = propValue(..) != 0; p->update(on);`) this fixed all registers of
   MMI3GApplication `processStatusZeitLuecke`.
+- **One reset block reached from the failed tests and from behind a loop, with `mov #0,r1` in each branch's delay
+  slot and a `bra; nop` past it:** the function returns early on every good path and ends in the reset:
+  `if (a && b) { if (type != 9) return; do { .. } while (got != 0 && length > size); if (!(length > size)) return; }
+  reset();`. An `else reset()` arm, a flag tested at the end and an early `reset(); return;` each lay it out
+  differently. A byte and a word cleared from one register (`mov #0,r1; mov.b r1,@r8; mov.l r1,@(4,r8)`) are assigned
+  from one `int` local; two literal zeros get a register each (MMI3GApplication `CHBTraceRequest`).

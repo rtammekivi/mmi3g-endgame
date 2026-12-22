@@ -8292,6 +8292,7 @@ split src/MMI3GApplication/hb/hbMessageHook.cc
 split src/MMI3GApplication/hb/CHBStubMessageHeader.cc
 split src/MMI3GApplication/hb/CHBStubBaseSetup.cc
 split src/MMI3GApplication/hb/CHBTraceChannel.cc
+split src/MMI3GApplication/hb/CHBTraceRequest.cc
 split src/MMI3GApplication/hb/CHBErrorHandlerThread.cc
 split src/MMI3GApplication/hb/CHBComponentRegistry.cc
 split src/MMI3GApplication/hb/CHBTimerServer.cc
