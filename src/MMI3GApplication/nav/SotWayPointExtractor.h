@@ -15,7 +15,7 @@ public:
     int extractGeometric() __asm__("FUN_08f39f04");
     int extractRange(int first, int last) __asm__("FUN_08f39c44");
     void mergePinned() __asm__("FUN_08f3a20c");
-    int findCorner(int first, int *corner, short angle) __asm__("FUN_08f398d8");
+    int findCorner(int first, int *corner, int angle) __asm__("FUN_08f398d8");
     void setOrigin(int index) __asm__("FUN_08f3a3c8");
     void fitLine(int first, int last) __asm__("FUN_08f3a46c");
     int deviation(int first, int last) __asm__("FUN_08f3a734");

@@ -4338,6 +4338,9 @@ split src/MMI3GApplication/nav/mainLoopDynaps.cc
 split src/MMI3GApplication/nav/maneuverScreen.cc
 split src/MMI3GApplication/nav/mostStreetSend.cc
 split src/MMI3GApplication/nav/rerouteInfo.cc
+split src/MMI3GApplication/nav/SotWayPointExtractor_extract.cc
+split src/MMI3GApplication/nav/SotWayPointExtractor_corner.cc
+split src/MMI3GApplication/nav/SotWayPointExtractor_line.cc
 split src/MMI3GApplication/nav/SotWayPointExtractor.cc
 split src/MMI3GApplication/nav/SotMostCommand_get.cc
 split src/MMI3GApplication/nav/SotMostCommand_record.cc
