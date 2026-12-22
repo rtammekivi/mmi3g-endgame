@@ -94,6 +94,7 @@ public:
     virtual ~CSWLogging();
     void notify(int id, const CSWString &text) __asm__("FUN_0868a0b8");
     void setMode(int mode) __asm__("FUN_0868a1e4");
+    int isLogging() __asm__("FUN_08689f24");
     void setChanged(bool changed) __asm__("FUN_08689fec");
     void updateProgress() __asm__("FUN_0868a024");
 
