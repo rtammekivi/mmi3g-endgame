@@ -2,7 +2,6 @@
 
 #include "qemu/osdep.h"
 #include "qemu/log.h"
-#include "qemu/main-loop.h"
 #include "hw/core/irq.h"
 #include "system/address-spaces.h"
 #include "system/memory.h"
@@ -35,7 +34,6 @@ struct SH7785DMAC {
     uint16_t dmaor;
     uint16_t dmars[3];
     uint32_t other[0x200 / 4];
-    QEMUBH *bh;
     int first;
 };
 
@@ -97,10 +95,8 @@ static bool ch_ready(SH7785DMAC *s, DMACChannel *c)
            (c->chcr & (CHCR_DE | CHCR_TE)) == CHCR_DE;
 }
 
-static void dmac_bh(void *opaque)
+static void dmac_run(SH7785DMAC *s)
 {
-    SH7785DMAC *s = opaque;
-
     for (int i = 0; i < NR_CH; i++) {
         if (ch_ready(s, &s->ch[i])) {
             ch_run(s, i);
@@ -176,7 +172,7 @@ static void dmac_write(void *opaque, hwaddr addr, uint64_t val, unsigned size)
             c->chcr = (val & ~CHCR_TE) | (c->chcr & val & CHCR_TE);
             ch_update(c);
             if (ch_ready(s, c)) {
-                qemu_bh_schedule(s->bh);
+                ch_run(s, i);
             }
             return;
         }
@@ -184,7 +180,7 @@ static void dmac_write(void *opaque, hwaddr addr, uint64_t val, unsigned size)
     if (addr == 0x60) {
         s->dmaor = (val & ~(DMAOR_NMIF | DMAOR_AE)) |
                    (s->dmaor & val & (DMAOR_NMIF | DMAOR_AE));
-        qemu_bh_schedule(s->bh);
+        dmac_run(s);
         return;
     }
     if (addr >= 0x1000 && addr < 0x1006) {
@@ -215,7 +211,6 @@ SH7785DMAC *sh7785_dmac_init(MemoryRegion *sysmem, hwaddr base, int first,
     for (int i = 0; i < NR_CH; i++) {
         s->ch[i].irq = irqs[i];
     }
-    s->bh = qemu_bh_new(dmac_bh, s);
     memory_region_init_io(&s->iomem, NULL, &dmac_ops, s, "sh7785-dmac",
                           0x2000);
     memory_region_add_subregion(sysmem, base, &s->iomem);
