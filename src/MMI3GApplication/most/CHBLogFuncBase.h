@@ -154,6 +154,7 @@ struct CHBLogDevMessage;
 class CHBLogFuncNotificationCheck;
 class CHBLogFuncDynArrayIns;
 class CHBLogFuncDynArrayDel;
+class CHBLogFuncRemoveDataChannel;
 
 class CHBLogDevBase {
 public:
@@ -166,7 +167,7 @@ public:
     virtual void vf18();
     virtual void vf1c();
     virtual void vf20();
-    virtual void vf24();
+    virtual CHBLogFuncRemoveDataChannel *removeDataChannel();
     virtual void connect(unsigned short queueId, unsigned short nodeId);
     virtual void disconnect();
     virtual void processMessage(CHBLogDevMessage *message);
