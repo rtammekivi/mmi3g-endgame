@@ -34,3 +34,13 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   `return 0` of the inner exit. Needed: the `sem_wait` loop and the read loop inside an outer loop whose condition can
   never hold (`do { while (sem_wait...) ; do {...} while (c >= 0); } while (c >= 0)`), which hoists both buffer
   addresses to the entry. Ruled out: no outer loop, `do {} while (0)`, a local pointer to the input buffer.
+- `res_get_objects_by_specification` (08056180), `res_find_resource_by_name` (08056540): the inlined `res_get_name`
+  puts its valid-name arm before the loop's main path in the firmware, after it in the draft (195 halfwords in the
+  second). Ruled out: `continue` against nested tests for the empty slot and the lock, five shapes of the name compare.
+- `res_recalculate_dependencies` (08056f80): same instructions, but the two `RES_CTL_..._RECALC` arms sit after the
+  second loop in the firmware and inline in the draft. Ruled out: `switch`, `continue` and inverted type tests, three
+  loop headers, inline-function iterators.
+- `res_cb_on_recalc_dependencies` (08047e40): 7 halfwords, the control pointer's register (r8/r9) swapped between the
+  two exits. Ruled out: nesting and duplicating the two exits.
+- `res_cb_on_object_create` (08047f60): the NULL for `recalc` reuses the zero of the pointer check (r9) instead of a new
+  `mov #0`. Ruled out: assignment order, initialiser, a conditional expression, separate and inline pointer checks.

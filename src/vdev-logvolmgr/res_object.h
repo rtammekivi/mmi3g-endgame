@@ -1,0 +1,53 @@
+#ifndef RES_OBJECT_H
+#define RES_OBJECT_H
+
+enum res_object_type {
+    LVM_TPE_FILEDEF = 1,
+    LVM_TPE_FILEDB = 2,
+    LVM_TPE_STORAGE = 3,
+    LVM_TPE_PACKAGE = 4
+};
+
+enum res_object_ctl {
+    RES_CTL_DESTROY = 1,
+    RES_CTL_GET_NAME = 3,
+    RES_CTL_GET_STATE = 5,
+    RES_CTL_GET_OWNER = 9,
+    RES_CTL_GET_TYPE = 10,
+    RES_CTL_FILEDEF_RECALC = 0x1004,
+    RES_CTL_PACKAGE_RECALC = 0x4203,
+    RES_CTL_LOCK = 0x5111,
+    RES_CTL_UNLOCK = 0x5112,
+    RES_CTL_FREE = 0x6001,
+    RES_CTL_SET_CALLBACKS = 0x9000,
+    RES_CTL_QUICK_CHECK = 0x9542
+};
+
+#define RES_ANY 0xffff
+
+typedef struct res_object res_object_t;
+
+struct res_object {
+    int magic;
+    int type;
+    int (*mount)(res_object_t *obj, int arg);
+    int (*unmount)(res_object_t *obj, int arg);
+    int (*ctl)(res_object_t *obj, int cmd, void *arg);
+};
+
+#define RES_BADOBJ(p) (((p) == NULL) || ((p) == (void *)-1))
+
+static inline int res_ptr_valid(const void *p)
+{
+    return p != NULL && p != (void *)-1;
+}
+
+typedef int (*res_mount_t)(res_object_t *obj, int arg);
+typedef int (*res_ctl_t)(res_object_t *obj, int cmd, void *arg);
+
+res_object_t *res_objbase_create(res_mount_t mount, res_mount_t unmount, res_ctl_t ctl, int size) __asm__("FUN_080482a0");
+int res_objbase_set_magic(res_object_t *obj, int magic) __asm__("FUN_08048380");
+int res_objbase_check_magic(res_object_t *obj, int magic) __asm__("FUN_080483a0");
+const char *res_objbase_type_name(int type) __asm__("FUN_080483c0");
+
+#endif
