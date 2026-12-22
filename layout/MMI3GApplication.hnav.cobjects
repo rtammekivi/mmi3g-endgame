@@ -3970,9 +3970,6 @@ split src/MMI3GApplication/med25/ExtMediaAV25E.cc
 split src/MMI3GApplication/med25/ExtMediaAV25G.cc
 split src/MMI3GApplication/tuner/proxyFactoryTuner.cc
 split src/MMI3GApplication/car/proxyFactoryCar.cc
-split src/MMI3GApplication/car/CCarKombiCDEFHandler_staticInit.cc
-split src/MMI3GApplication/car/CCarLightCDEFHandler_staticInit.cc
-split src/MMI3GApplication/car/CCarKombiBaseHandler_staticInit.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_processStatus.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_processStatus.cc
 split src/MMI3GApplication/car/CCarLightCDEFHandler_processStatus.cc
