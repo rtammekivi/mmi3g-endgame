@@ -4181,16 +4181,12 @@ Parked functions, with the best attempt and what was ruled out:
   default value is stored, ours before. Ruled out: `double`, a struct of a `double` or two `float`s, `CHBLIST_CTOR_OUT_OF_LINE`.
 - `08d3af80` (`CGMapView::setAppearance`): the firmware masks the traffic bit before the style compare (`and #1,r0; cmp/eq`),
   ours in the branch after it. Ruled out: shift and mask, mask and `!= 0`, bit-field read, `bool`, inline flag helpers.
-- `08d3b778` (`CGMapView::setOrientation`): the firmware has 8 more bytes of frame, copies the rotation through a second register
-  and addresses the mode through `@(r0,r1)`; tried only with an `unsigned short` rotation local.
 - `08d344e4` (`CGMapView::setTarget`): only `r9`/`r10` (tile and `this`) are swapped, which makes the byte copy of the tile's layer one
   `mov` longer. Ruled out: inline setters, a tile reference, `const` locals.
 - `08d345b4` (`CGMapView::dragCenter`): the firmware stores the scaled position in the member before the stack copy and keeps the
   centre's y in `fr8`. Tried one form only.
 - `08d33d6c` (`CGMapView::startPendingJob`): the firmware keeps the ready flag in `r8` and moves it to `r6` for the trace. Ruled out: locals
   in both orders, an inline getter, a reused variable.
-- `08d3bce4` (`CGMapView::frameComplete`): the firmware uses `this` and the event's view as separate registers after the compare, ours
-  merges them. Ruled out: swapped compare, `int`/`bool` result, early return, no local for the view.
 - `08d36ed8` (`CGMapAxisParallelRect` default constructor): the firmware zeroes the origin's x before its y, ours the other way round.
   Ruled out: member initialisers, assignment in the body, setters.
 - `08d37244` (`CGMapAxisParallelRect::normalize`): the firmware copies `this` to a second register for the origin. Ruled out: shift by
@@ -4210,9 +4206,6 @@ Parked functions, with the best attempt and what was ruled out:
 - `08d3fac8` (`CGMapViewImpl::navInfoChanged`): the firmware loads the source state into `r1` and copies it to `r0` for the compare, and
   keeps the item id in `r1` over the test of the name mode; ours loads into `r0` and reads the id twice. Ruled out: a `switch`, a
   state reference, an id local, an item reference, ternaries both ways.
-- `08d2006c`, `08d2012c` (`CGNameImageTable` lookups): the slot address is the index plus the page in the firmware
-  (`mov r11,r6; add r1,r6`), the page plus the index in ours. Ruled out: `index + page`, `index[page]`, a slot reference, an inline
-  slot getter, an `int` index, integer arithmetic.
 - `08d38944` (`CHBList<CGMapSelectedSegment>::remove`): the firmware computes `first - last` in a fresh register, ours writes it back
   to the spilled `first`. Ruled out: seven forms of the count update, `int` temporaries, the copy loop with `j++` and `i++` inside.
 - `08d203e4` (`CGCarPosition` constructor): the firmware writes the tile's x before the two ints ahead of it and reaches 44/48 through

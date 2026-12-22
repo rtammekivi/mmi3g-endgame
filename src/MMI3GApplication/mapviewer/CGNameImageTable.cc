@@ -1,4 +1,4 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-optimize-sibling-calls */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-force-mem -fno-optimize-sibling-calls */
 /* asmtree-syms: _ZN16CGNameImageMutexC1Eii=0x080847d8 _ZN16CGNameImageTableC1Ei=0x08d2002c pthread_mutex_lock=0x0804c770 pthread_mutex_unlock=0x0804bd28 */
 
 class CGNameImage;
@@ -47,4 +47,44 @@ private:
 CGNameImageTable::CGNameImageTable(int size) : m_pages(0), m_pageCount(0), m_mutex(1, 0)
 {
     reserve(size);
+}
+
+CGNameImage *CGNameImageTable::findName(unsigned id, int context, CGNameImageLoader *loader)
+{
+    CGNameImage *image = 0;
+    if (id > 0 && id < MaximumId + 1) {
+        m_mutex.lock();
+        unsigned page = id >> PageBits;
+        if (!m_pages || page >= m_pageCount)
+            reserve(id + 1);
+        if (m_pages && page < m_pageCount && m_pages[page]) {
+            unsigned index = id & (PageSize - 1);
+            CGNameImage **slot = &m_pages[page]->m_images[index];
+            if (!*slot)
+                loader->loadName(id, slot, context);
+            image = m_pages[page]->m_images[index];
+        }
+        m_mutex.unlock();
+    }
+    return image;
+}
+
+CGNameImage *CGNameImageTable::findSymbol(unsigned id, int context, CGNameImageLoader *loader)
+{
+    CGNameImage *image = 0;
+    if (id) {
+        m_mutex.lock();
+        unsigned page = id >> PageBits;
+        if (!m_pages || page >= m_pageCount)
+            reserve(id + 1);
+        if (m_pages && page < m_pageCount && m_pages[page]) {
+            unsigned index = id & (PageSize - 1);
+            CGNameImage **slot = &m_pages[page]->m_images[index];
+            if (!*slot)
+                loader->loadSymbol(id, slot, context);
+            image = m_pages[page]->m_images[index];
+        }
+        m_mutex.unlock();
+    }
+    return image;
 }

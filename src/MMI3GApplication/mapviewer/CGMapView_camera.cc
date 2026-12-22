@@ -5,6 +5,10 @@
 
 extern const CHBTraceInfo setScaleTrace __asm__("d_09d0d27c");
 extern const CHBTraceInfo setCameraTrace __asm__("d_09d0d2dc");
+extern const CHBTraceInfo frameCompleteTrace __asm__("d_09d0d234");
+extern const char frameCompleteFormat[] __asm__("s_09834038");
+int traceEvent(int kind, int code, int value, int state) __asm__("FUN_0804b9c4");
+const char *jobName(int job) __asm__("FUN_09336948");
 
 void CGMapView::setRotation(const short &rotation)
 {
@@ -58,4 +62,40 @@ void CGMapView::notifySelection()
     CGMapSelectionListener *listener = m_scrolling.listener();
     if (listener)
         listener->selectionChanged(*(const CGMapSegmentList *)&m_selected);
+}
+
+void CGMapView::setOrientation(int orientation)
+{
+    m_viewMode.m_orientation = orientation;
+    applyMode();
+    carPositionChanged();
+    if (m_mode == 1)
+        m_isUserMotion = 1;
+    if (m_viewMode.m_mode != 1) {
+        CGMapViewCamera camera(m_camera.camera());
+        camera.m_rotation = isNorthUp() ? 180 - m_window.m_carPosition.m_direction : 0;
+        m_camera.moveTo(camera, isEnabled() ^ 1, 1);
+    } else {
+        update();
+    }
+}
+
+void CGMapView::frameComplete(const CGMapFrameEvent &event)
+{
+    CHBTrace trace(&frameCompleteTrace);
+    const CGMapFrameResult &result = event.m_result;
+    if (result.isFor(this)) {
+        CGMapView *view = result.m_view;
+        if (result.m_isCancelled)
+            view->m_isInterrupted = 1;
+        if (!result.m_isIncomplete)
+            m_frameCount++;
+        traceEvent(0x4000001e, 207, result.m_job, 0);
+        trace.info(frameCompleteFormat, jobName(result.m_job));
+        if (m_scrolling.listener()) {
+            m_scrolling.listener()->visibleRouteChanged(m_changedRoute);
+            updateVisibleRoute();
+        }
+        view->jobFinished(result.m_isIncomplete);
+    }
 }
