@@ -29,6 +29,8 @@ public:
     CSWString &operator<<(const CSWString &other) __asm__("FUN_08609df0");
     CSWString &operator<<(unsigned value) __asm__("FUN_086e3a00");
     CSWString &operator<<(int value) __asm__("FUN_086e3d10");
+    CSWString &operator<<(long long value) __asm__("FUN_086e3b84");
+    CSWString &setWidth(int width) __asm__("FUN_08609dbc");
 
 private:
     CHBString m_string;

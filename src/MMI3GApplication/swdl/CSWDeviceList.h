@@ -13,6 +13,7 @@ public:
     CSWDeviceList(int size, int grow);
     CSWDeviceList(const CSWDeviceList &other);
     ~CSWDeviceList();
+    CSWDeviceList &operator=(const CSWDeviceList &other) __asm__("FUN_086c603c");
     int count() const __asm__("FUN_0860cfc8");
     CSWDevice &at(int index) __asm__("FUN_0860f880");
     CSWString &item(int index) __asm__("FUN_0860fb94");
@@ -145,6 +146,7 @@ class CSWModule {
 public:
     CSWString name() const __asm__("FUN_08609eac");
     unsigned char number() const { return m_number; }
+    int id() const { return m_id; }
     int state() const { return m_state; }
     int versionCount() const { return m_versions.count(); }
     CSWString displayName() const __asm__("FUN_08659c30");
@@ -174,6 +176,7 @@ public:
     int count() const __asm__("FUN_0860ead8");
     CSWModule &at(int index) __asm__("FUN_0860fea4");
     CSWModule *findModule(const CSWString &name, int number) __asm__("FUN_08658474");
+    CSWModule *findModule(const CSWString &id, const CSWString &name) __asm__("FUN_086583b0");
     const CSWModule &at(int index) const __asm__("FUN_08610820");
 
 private:

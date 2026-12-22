@@ -2225,6 +2225,17 @@ split src/MMI3GApplication/swdl/CSPHSwdlLoggingCOMProxy.cc
 split src/MMI3GApplication/swdl/CSPHSwdlSelectionCOMProxy.cc
 split src/MMI3GApplication/swdl/CSPHSwdlProgressCOMProxy.cc
 split src/MMI3GApplication/swdl/CSPHSwdlDeviceInfoCOMProxy.cc
+split src/MMI3GApplication/swdl/CASWDLSvmDtcInfo.cc
+split src/MMI3GApplication/swdl/CASWDLSvmManager_ackValue.cc
+split src/MMI3GApplication/swdl/CASWDLSvmManager.cc
+split src/MMI3GApplication/swdl/CASWDLSendDlModeList.cc
+split src/MMI3GApplication/swdl/CASWDLStartAppList.cc
+split src/MMI3GApplication/swdl/CASWDLStartAppListUnfinishedDL.cc
+split src/MMI3GApplication/swdl/CASWDLCrc.cc
+split src/MMI3GApplication/swdl/IASWDLDeviceInfo.cc
+split src/MMI3GApplication/swdl/CASWDLFileCopyThreadCheck.cc
+split src/MMI3GApplication/swdl/CASWDLFileCopyThreadWrite.cc
+split src/MMI3GApplication/swdl/CRBLogDevSoftwareDownload.cc
 split src/MMI3GApplication/fam6/fam6_f13.cc
 split src/MMI3GApplication/fam6/fam6_f16.cc
 split src/MMI3GApplication/fam6/fam6_f17.cc

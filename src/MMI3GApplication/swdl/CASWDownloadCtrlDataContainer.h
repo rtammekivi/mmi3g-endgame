@@ -85,7 +85,7 @@ public:
     virtual void v15();
     virtual void v16();
     virtual void v17();
-    virtual void v18();
+    virtual long long time();
     virtual int updateMode();
     virtual void notify(int id, int device, const CSWString &text, int flags);
 };
@@ -97,6 +97,7 @@ public:
     void notify(int id, const CSWString &text) __asm__("FUN_0868a0b8");
     void setMode(int mode) __asm__("FUN_0868a1e4");
     int isLogging() __asm__("FUN_08689f24");
+    int isIdle() __asm__("FUN_08689f58");
     void setChanged(bool changed) __asm__("FUN_08689fec");
     void updateProgress() __asm__("FUN_0868a024");
 
@@ -248,6 +249,8 @@ public:
     void initialize() __asm__("FUN_08680d98");
     void cleanup(bool shutdown) __asm__("FUN_0868312c");
     int updateError() __asm__("FUN_0867532c");
+    void setStartAppPending(bool pending) __asm__("FUN_08676680");
+    bool isDeviceIgnored(const CSWString &name, int number) __asm__("FUN_0867d88c");
     int metaInfoCrc() __asm__("FUN_08676a8c");
     int sourceDevice() __asm__("FUN_08676878");
     bool isUserDefined() __asm__("FUN_0867bfc4");
@@ -255,6 +258,7 @@ public:
     CSWNotifier *notifier() __asm__("FUN_08677100");
     CSWString trainName() __asm__("FUN_08676ae8");
     bool isUserUpdate() __asm__("FUN_0867bf0c");
+    bool isLogDisabled() __asm__("FUN_086752b0");
     CSWController *controller() __asm__("FUN_08678118");
     CSWDeviceInfo *deviceInfo() __asm__("FUN_0867706c");
     CSWIniFile *iniFile() __asm__("FUN_08677a48");

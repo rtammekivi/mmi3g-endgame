@@ -61,6 +61,10 @@ public:
     virtual void v22();
     virtual ~CSWFileWriter();
 
+    bool create(const CSWString &path) __asm__("FUN_086e4618");
+    bool writeLine(const CSWString &line) __asm__("FUN_086e45d0");
+    bool writeShort(short value) __asm__("FUN_086e44bc");
+
 private:
     int m_4[39];
 };
