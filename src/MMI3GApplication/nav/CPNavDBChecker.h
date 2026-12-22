@@ -229,6 +229,9 @@ private:
 };
 
 struct CPacketSelection {
+    CPacketSelection();
+    ~CPacketSelection();
+
     CPacketSelection &operator=(const CPacketSelection &other) __asm__("FUN_08607d54");
 
     CHBString m_component;
@@ -326,6 +329,7 @@ public:
     int checkFsc() __asm__("FUN_08582acc");
     int checkCrc(int isCrcValid) __asm__("FUN_08582d3c");
     int checkSignature() __asm__("FUN_08582ee0");
+    void setInstalledRegion(const CHBString &region) { m_installedRegion = region; }
     const CHBString &installedPath() const { return m_installedDB.m_path; }
 
 private:
@@ -360,7 +364,7 @@ private:
     int m_isInstalledDBKnown;
     int m_isLvmRunning;
     CPNavPacketDescriptor m_firstPacket;
-    int m_584;
+    int m_isCheckEnabled;
 };
 
 #endif

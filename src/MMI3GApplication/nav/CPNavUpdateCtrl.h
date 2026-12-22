@@ -44,13 +44,17 @@ struct CMediaEntry {
 
 class CMediaList {
 public:
+    CMediaList();
+    CMediaList(const CMediaList &other);
+    ~CMediaList();
+
     CMediaList &operator=(const CMediaList &other) __asm__("FUN_08468290");
     const CMediaEntry &at(int index) const __asm__("FUN_0858af1c");
     int count() const { return m_count; }
 
 private:
     int m_count;
-    int m_4[3];
+    int m_4[5];
 };
 
 class CNavJob {
@@ -199,6 +203,8 @@ private:
 class CNavPersistenceStore {
 public:
     void requestReadArray(int device, long long key) __asm__("FUN_0858904c");
+    void requestReadInt(int device, long long key) __asm__("FUN_08589018");
+    void requestWriteInt(int device, long long key, int value) __asm__("FUN_08588fe0");
 
 private:
     int m_0[14];
@@ -261,8 +267,14 @@ public:
     virtual void vf288(); virtual void vf28c(); virtual void vf290(); virtual void vf294();
     virtual void vf298(); virtual void vf29c(); virtual void vf2a0(); virtual void vf2a4();
     virtual void vf2a8(); virtual void vf2ac(); virtual void vf2b0(); virtual void vf2b4();
-    virtual void vf2b8(); virtual void vf2bc(); virtual void vf2c0(); virtual void vf2c4();
+    virtual void vf2b8(); virtual void vf2bc(); virtual void vf2c0();
+    virtual void onCheckUpdate(const CPacketSelection &selection, const int &status);
     virtual void onPrepareUpdate(const CHBString &component, const int &status);
+    virtual void onFinalizeUpdate(const CPacketSelection &selection, const int &status);
+    virtual void vf2d0(); virtual void vf2d4(); virtual void vf2d8(); virtual void vf2dc();
+    virtual void onAllMediaUpdate(const CMediaList &media, const int &status);
+    virtual void vf2e4();
+    virtual void onCriticalVoltageModeUpdate(const int &isCritical, const int &status);
 
     void startSwdlNotifications() __asm__("FUN_085890cc");
     void prepareWithoutResponseIfRegionChanged() __asm__("FUN_08589198");
@@ -283,6 +295,7 @@ public:
     static void reportResult(const CWorkerThreadResult &result) __asm__("FUN_08588ac0");
     static int calculateAciosDbIniCrc(CHBString &crc) __asm__("FUN_08589f20");
     static int simulateDiskError(int isError) __asm__("FUN_0858ab68");
+    static int simulateCriticalVoltage(int isNormal) __asm__("FUN_0858c000");
     static int simulateInsertState(int isError) __asm__("FUN_0858abb8");
     void setOption(const CHBString &option, int target) __asm__("FUN_08588fac");
     void startWorkerThreadFromQueue() __asm__("FUN_0858b500");
@@ -290,6 +303,7 @@ public:
     void setWorkerThreadResults(const CWorkerThreadResult &result) __asm__("FUN_0858e6d4");
     void updateNavState(const int &state, const int &status) __asm__("FUN_0858eae4");
     void processEvent(const CNavTimerEvent &event) __asm__("FUN_0858ec0c");
+    void responseReadInt(int device, long long key, int value, const int &status) __asm__("FUN_0858d43c");
     void responseReadBuffer(int device, long long key, const CNavBuffer &data, const int &status)
         __asm__("FUN_0858ad8c");
     void setDtcStatus(int isAvailable, int isDamaged) __asm__("FUN_08589638");
