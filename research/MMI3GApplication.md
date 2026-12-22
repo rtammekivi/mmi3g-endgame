@@ -3321,8 +3321,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - `086b1158` (`CSwdlDvd` constructor): after the inlined `new CSwdlDvdClient` fw recomputes the drive control base
   (`this + 128`) but keeps the timer address; ours keeps both, one more saved register and two instructions fewer.
   cse1 shares both through its skip of the `new` block (`cse_skip_blocks`); `-fno-cse-skip-blocks` recomputes the
-  base as fw does, but the timer address too (41 lines). Ruled out: qualified and cast forms of `request`, a local
-  for the new client, `new CSwdlDvdClient()`, each with and without that flag.
+  base as fw does, but the timer address too (41 lines). Ruled out: inline helpers, locals, member order, the flag
+  sweep, qualified and cast forms of `request`, `new CSwdlDvdClient()`, each with and without that flag.
 - `086b69d8` (`CSPHSwdlLoggingCOMProxy`, request 4): only the spill of `id` moves; fw loads the first stack argument with
   a post-increment before it, ours after. Ruled out: `char`, `short` and `unsigned char` for the flag, the flag sweep.
 - `086bde0c` (`CCOMReceiver::removeIncomplete`): one delay slot; after `isMarker` fw fills it from the branch target
