@@ -44,6 +44,8 @@ struct CFolderEntryNames {
     int m_0;
 };
 
+class CFolderDetailInfo;
+
 class CFolderResponses {
 public:
     virtual void responseSlot0();
@@ -61,7 +63,7 @@ public:
     virtual void responseSlot12();
     virtual void updateFirstTrack(const unsigned long long &trackID, const int &error);
     virtual void updateEntries(const CPlaylistEntryList &entries, const int &start);
-    virtual void responseSlot15();
+    virtual void updateDetailInfo(const CFolderDetailInfo &info);
     virtual void responseSlot16();
     virtual void updateRating(const unsigned long long &entryID, const int &rating);
     virtual void requestMetadata(unsigned event);
@@ -429,12 +431,27 @@ public:
     int m_84;
 };
 
-class CFolderPendingRequest {
+class CFolderDetailInfo {
 public:
-    ~CFolderPendingRequest();
+    ~CFolderDetailInfo();
 
-private:
-    int m_0[4];
+    unsigned long long entryId;
+    CHBString name;
+    int type;
+    CHBString displayName;
+    unsigned long long m_20;
+    unsigned long long m_28;
+    CHBString m_36;
+    CHBString m_40;
+    CHBString m_44;
+    CHBString m_48;
+    CHBString m_52;
+    CHBString m_56;
+    CHBString m_60;
+    unsigned long long m_64;
+    unsigned long long m_72;
+    unsigned long long m_80;
+    int m_88;
 };
 
 class CFolderTrackCounters {
@@ -547,7 +564,8 @@ protected:
     int m_syncPending;
     int m_lastSyncPending;
     unsigned long long m_syncOptions;
-    int m_398[3];
+    long long m_detailEntryID;
+    int m_3a0;
     int m_skipPrevious;
     int m_playlistMode;
     unsigned long long m_playlistID;
@@ -587,7 +605,7 @@ protected:
     CFolderEntryCache m_entryCache;
     CFolderRowCache m_rowCache;
     CFolderPendingState m_pendingState;
-    CFolderPendingRequest m_pendingRequest;
+    CFolderDetailInfo m_detailInfo;
 };
 
 #endif

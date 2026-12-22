@@ -1249,6 +1249,7 @@ split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_playlistOffset.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_folderFromTrack.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_mediaStoreUpdate.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_folderRows.cc
+split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_detailInfo.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_fidQueries.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_maxTimestamp.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_firstTrackFilter.cc
