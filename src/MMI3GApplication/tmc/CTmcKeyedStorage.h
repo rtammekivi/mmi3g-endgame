@@ -5,26 +5,39 @@
 
 #include "CTmcStorage.h"
 
+class CTmcSharedMemory;
+
 class CTmcOrderedKey {
 public:
+    CTmcOrderedKey(CTmcSource *source, int storageId);
     virtual ~CTmcOrderedKey();
-    virtual int state(int context);
-    virtual void v12();
+    virtual int state(int context) __asm__("FUN_080faef8");
+    virtual int isOnRoute() __asm__("FUN_080faddc");
     virtual int update(int context, int mode);
     virtual int position();
     virtual int priority();
     virtual int index();
     virtual int key();
+    virtual CHBString name();
+    virtual CHBString values();
     const int &storageId() const __asm__("FUN_080d465c");
     const int &messageId() const __asm__("FUN_080d466e");
     void setIndex(int index) __asm__("FUN_080d4680");
-    CHBString toString() const __asm__("FUN_080fae7c");
+    CHBString toString() __asm__("FUN_080fae7c");
 
-private:
+protected:
     int m_storageId;
-    int m_messageId;
+    unsigned m_messageId;
+    const CTmcSharedMemory *m_memory;
     int m_index;
-    int m_state;
+};
+
+class CTmcReferencePoint {
+public:
+    int m_x;
+    int m_y;
+    short m_8;
+    unsigned short m_code;
 };
 
 class CTmcRouteKey : public CTmcOrderedKey {
@@ -44,11 +57,17 @@ public:
     CTmcRadiusKey(CTmcSource *source, int storageId);
     CTmcRadiusKey(int key, int messageId);
     virtual ~CTmcRadiusKey();
+    virtual int update(int context, int mode) __asm__("FUN_080faa98");
     int operator>(const CTmcRadiusKey &other) const { return other < *this; }
     int operator<(const CTmcRadiusKey &other) const __asm__("FUN_080fac04");
 
 private:
-    int m_data[8];
+    int m_distance;
+    int m_direction;
+    int m_isOnRoute;
+    int m_32;
+    CTmcReferencePoint m_reference;
+    int m_routePosition;
 };
 
 class CTmcAreaKey : public CTmcOrderedKey {
@@ -105,7 +124,7 @@ public:
     virtual int insert(const int &storageId, int context);
     virtual void items(int first, int count, CTmcEntryList &result, int context);
     virtual void collect(CTmcMessage &current, CTmcEntryList &result, int context);
-    virtual int filterCount();
+    virtual int retainAll(CTmcIdList &storageIds);
     virtual int eraseAll(const CTmcIdList &storageIds);
     virtual int eraseId(const int &storageId);
     virtual int storageIdAt(int position);

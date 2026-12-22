@@ -85,8 +85,12 @@ private:
 
 class CTmcEntryList {
 public:
+    int count() const { return m_count; }
     void append(const CTmcMessage &message) __asm__("FUN_080d3dd0");
     void append(const CTmcListEntry &entry) __asm__("FUN_080d3dd0");
+
+private:
+    int m_count;
 };
 
 class CTmcEventInfo {
@@ -198,7 +202,7 @@ public:
     virtual int insert(const int &storageId, int context);
     virtual void items(int first, int count, CTmcEntryList &result, int context);
     virtual void collect(CTmcMessage &current, CTmcEntryList &result, int context);
-    virtual int filterCount();
+    virtual int retainAll(CTmcIdList &storageIds);
     virtual int eraseAll(const CTmcIdList &storageIds);
     virtual int eraseId(const int &storageId);
     virtual int storageIdAt(int position);
@@ -227,7 +231,7 @@ public:
     virtual int insert(const int &storageId, int context);
     virtual void items(int first, int count, CTmcEntryList &result, int context);
     virtual void collect(CTmcMessage &current, CTmcEntryList &result, int context);
-    virtual int filterCount();
+    virtual int retainAll(CTmcIdList &storageIds);
     virtual int eraseAll(const CTmcIdList &storageIds);
     virtual int eraseId(const int &storageId);
     virtual int storageIdAt(int position);

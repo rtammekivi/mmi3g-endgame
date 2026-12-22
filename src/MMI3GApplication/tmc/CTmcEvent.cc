@@ -1,33 +1,11 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
 /* asmtree-syms: _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN17CTmcEventPartListC1Ev=0x080d5ba4 _ZN17CTmcEventPartListC1ERKS_=0x080d69a4 _ZN19CTmcEventPhraseListC1Ev=0x080d47f4 _ZN19CTmcEventPhraseListC1ERKS_=0x080d737c _ZN18CTmcQuantifierListC1Ev=0x080d47b4 _ZN18CTmcQuantifierListC1ERKS_=0x080d64d0 _ZN15CTmcStretchListC1Ev=0x080d47d4 _ZN15CTmcStretchListC1ERKS_=0x080d65cc _ZN17CTmcReceptionInfoC1Ev=0x080f7ec0 memcpy=0x08049910 _ZTV13CTmcEventData=0x093e2cac _ZTV9CTmcEvent=0x093e2c9c _ZN13CTmcEventDataC1Ev=0x080f59ec _ZN13CTmcEventDataC2Ev=0x080f5a6c _ZN13CTmcEventDataC2ERKS_=0x080ec07c _ZN13CTmcEventDataC1ERKS_=0x080e30cc _ZN10CTmcIdListC1Ev=0x08073e7c _ZN9CTmcEventC1ERK13CTmcEventDataP16CTmcSharedMemoryjP17CTmcEventResolveri=0x080f534c _ZN12CTmcPositionC1Ev=0x080d4288 _ZN14CTmcQuantifierC1Ev=0x080f7dac _ZN11CTmcStretchC1Eiii=0x080f7e3a _Znaj=0x0807e760 _ZdaPv=0x0807e79c */
+#include "CTmcSharedMemory.h"
 #include "tmcEvents.h"
 
 void *hbMemset(void *destination, int value, unsigned size) __asm__("FUN_0804b7cc");
 
-class CTmcPosition {
-public:
-    CTmcPosition();
-
-    unsigned short m_code;
-    int m_x;
-    int m_y;
-};
-
 int convertPosition(int from, int x, int y, int to, int *longitude, int *latitude) __asm__("FUN_08ca85c4");
-
-class CTmcSharedMemory {
-public:
-    int readOnRoute(unsigned offset, int &value) __asm__("FUN_080fb0ec");
-    int readLocationText(unsigned offset, int &value) __asm__("FUN_080fb128");
-    int readExtremelyUrgent(unsigned offset, int &value) __asm__("FUN_080fb164");
-    int readUrgent(unsigned offset, int &value) __asm__("FUN_080fb1a0");
-    int readOppositeDirection(unsigned offset, int &value) __asm__("FUN_080fb1dc");
-    int readTmcDirection(unsigned offset, int &value) __asm__("FUN_080fb2bc");
-    int readPosition(unsigned offset, int index, CTmcPosition &position) __asm__("FUN_080fb320");
-    int readCountryCode(unsigned offset, unsigned short &code) __asm__("FUN_080fb36c");
-    int readUnmappedCodes(unsigned offset, unsigned short *codes, int count) __asm__("FUN_080fb41c");
-    int readQuantifiers(unsigned offset, int count, unsigned short *codes, unsigned char *details) __asm__("FUN_080fb5b4");
-};
 
 extern const char s_receptionInfo[] __asm__("s_093e6de0");
 extern const char s_listSeparator[] __asm__("s_093e6e28");

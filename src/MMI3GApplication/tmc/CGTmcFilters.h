@@ -30,17 +30,36 @@ private:
     int m_data[13];
 };
 
+class CTmcSharedMemory;
+
 class CGTmcFilter : public CTmcStorageBase {
+public:
+    virtual int insert(const int &storageId, int context) __asm__("FUN_080f9da0");
+    virtual void items(int first, int count, CTmcEntryList &result, int context) __asm__("FUN_080f9f10");
+    virtual int retainAll(CTmcIdList &storageIds) __asm__("FUN_080fa38c");
+    virtual int eraseId(const int &storageId) __asm__("FUN_080f9ff8");
+    virtual int storageIdAt(int position) __asm__("FUN_080fa0e0");
+    virtual bool erase(int position) __asm__("FUN_080fa1c4");
+    virtual int update(int context) __asm__("FUN_080f9e7c");
+    virtual int stateAt(int position) __asm__("FUN_080fa150");
+    virtual int v21();
+    virtual int v22();
+    virtual int v23();
+    virtual int v24();
+    virtual int matches(const int &storageId);
+    virtual CHBString describe(const int &storageId);
+
 protected:
     CTmcStorageBase *m_accepted;
     CTmcStorageBase *m_refused;
-    CTmcSource *m_source;
+    CTmcSharedMemory *m_memory;
     int m_position;
 };
 
 class CGTmcRouteFilter : public CGTmcFilter {
 public:
     CGTmcRouteFilter(CTmcStorageBase *accepted, CTmcStorageBase *refused);
+    virtual CHBString describe(const int &storageId) __asm__("FUN_080f9a84");
 };
 
 class CGTmcSdarsNoFreeFlowingFilter : public CGTmcFilter {
@@ -56,6 +75,8 @@ public:
 class CGTmcHasCoordFilter : public CGTmcFilter {
 public:
     CGTmcHasCoordFilter(CTmcStorageBase *accepted, CTmcStorageBase *refused);
+    virtual int matches(const int &storageId) __asm__("FUN_080f9b50");
+    virtual CHBString describe(const int &storageId) __asm__("FUN_080f9bc0");
 };
 
 class CGTmcSdarsIncidentFilter : public CGTmcFilter {
