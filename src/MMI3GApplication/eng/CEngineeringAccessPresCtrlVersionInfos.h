@@ -20,8 +20,8 @@ public:
     void removeAllNotifications() __asm__("FUN_089511fc");
     virtual void requestReadBuffer(const EngKey &key) __asm__("FUN_0895223c");
     virtual void requestReadString(const EngKey &key) __asm__("FUN_08950664");
-    virtual void registerNotifications() __asm__("FUN_0894facc");
-    virtual void v12() __asm__("FUN_0894fed0");
+    virtual void requestAddNotification(const EngKey &key) __asm__("FUN_0894facc");
+    virtual void requestRemoveNotification(const EngKey &key) __asm__("FUN_0894fed0");
     virtual void v13() __asm__("FUN_08951364");
     virtual void processEvent(const CSPHDataDisplayNotificationEvent &event) __asm__("FUN_08951f98");
     virtual void processEvent(const CSPSwdlDevCtrlNotificationEvent &event) __asm__("FUN_08952a78");
