@@ -917,9 +917,13 @@
 080bb2fc src/SSSProcess/srec/Srec_061.c
 080bb49c src/SSSProcess/srec/Srec_AddWord.c .rodata=08161584
 080bc34c src/SSSProcess/srec/Srec_066.c
+080bc3bc src/SSSProcess/srec/Srec_CheckWord.c .rodata=081615f0
+080bc83c src/SSSProcess/srec/Srec_CleanPhones.c
 080bca54 src/SSSProcess/srec/StarRec_MapToolError.c
 080bcca8 src/SSSProcess/srec/Srec_070.c
 080bcdcc src/SSSProcess/srec/Srec_071.c
+080bce0c src/SSSProcess/srec/Srec_AddWords.c
+080bd30c src/SSSProcess/srec/Srec_LoadWords.c
 080be3bc src/SSSProcess/srec/Srec_LoadNet.c
 080beca8 src/SSSProcess/srec/Srec_076.c
 080bee24 src/SSSProcess/srec/Srec_AddUtterance.c

@@ -140,11 +140,6 @@ struct SrecResult {
     struct SrecResult *next;
 };
 
-struct SrecWordList {
-    char *text;
-    struct SrecWordList *next;
-};
-
 struct SrecUtterance {
     int f0[4];
     int empty;
@@ -198,7 +193,9 @@ struct Srec {
     struct SrecVoices *voices;
     struct SrecPhon *lex;
     struct SrecText *parser;
-    int f256[3];
+    int f256;
+    int f260;
+    int f264;
     int flags;
     char grammar[256];
     struct SrecTraining *training;
@@ -256,7 +253,9 @@ struct Srec {
     int f1104;
     int f1108;
     int textSize;
-    int f1116[3];
+    int f1116;
+    int f1120;
+    int f1124;
     int maxPhones;
     int *phones;
     short *codes;
@@ -271,6 +270,9 @@ struct Srec {
     int energy;
     int f1188[2];
     int f1196;
+    int f1200[3];
+    int f1212;
+    int f1216;
 };
 
 struct SrecPcmFile {
@@ -349,13 +351,24 @@ struct SrecRuleSize {
     int flags;
 };
 
+struct SrecWordList {
+    char *text;
+    struct SrecWordList *next;
+};
+
+struct SrecSlot {
+    char count;
+    struct SrecWordList *list;
+};
+
 struct SrecRule {
     struct SrecRuleTree *tree;
     int used;
     int size;
     int *offsets;
     char *names;
-    int f20[2];
+    struct SrecSlot *slots;
+    int nslots;
 };
 
 struct SrecRuleNode {
