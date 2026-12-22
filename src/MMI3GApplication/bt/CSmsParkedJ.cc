@@ -1,11 +1,12 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN7SList16C1Ev=0x084a85ac _ZN7SList16D1Ev=0x084aae90 _ZN6S20ObjC1Ev=0x087323f0 _ZN6S20ObjD1Ev=0x087322e0 _ZN9SDialRespC1Ev=0x087370b8 _ZN9SDialRespD1Ev=0x08737078 _ZN7SFBListC1Ev=0x08732720 _ZN7SFBListD1Ev=0x08732308 _ZN6SFItemC1Ev=0x0907c17c */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN7SList16C1Ev=0x084a85ac _ZN7SList16D1Ev=0x084aae90 _ZN6S20ObjC1Ev=0x087323f0 _ZN6S20ObjD1Ev=0x087322e0 _ZN9SDialRespC1Ev=0x087370b8 _ZN9SDialRespD1Ev=0x08737078 _ZN7SFBListC1Ev=0x08732720 _ZN7SFBListD1Ev=0x08732308 _ZN6SFItemC1Ev=0x0907c17c _ZN7SCWItemC1Ev=0x0907bcd8 */
 #include "CHBTrace.h"
 #include "CHBString.h"
 
 extern const CHBTraceInfo tr_09d06260 __asm__("d_09d06260");
 extern const CHBTraceInfo tr_09d06230 __asm__("d_09d06230");
 extern const CHBTraceInfo tr_09d060ec __asm__("d_09d060ec");
+extern const CHBTraceInfo tr_09d060f8 __asm__("d_09d060f8");
 extern const char str_096f6b0c[] __asm__("s_096f6b0c");
 extern const char str_096f4c28[] __asm__("s_096f4c28");
 extern const char str_096f4c40[] __asm__("s_096f4c40");
@@ -37,6 +38,11 @@ extern const char str_096f6ee4[] __asm__("s_096f6ee4");
 extern const char str_096f6814[] __asm__("s_096f6814");
 extern const char str_096f6f18[] __asm__("s_096f6f18");
 extern const char str_096f6f60[] __asm__("s_096f6f60");
+extern const char str_096f73f4[] __asm__("s_096f73f4");
+extern const char str_096f7414[] __asm__("s_096f7414");
+extern const char str_096f7440[] __asm__("s_096f7440");
+extern const char str_096f7470[] __asm__("s_096f7470");
+extern const char str_096f74b8[] __asm__("s_096f74b8");
 extern const CHBString g_empty_09a6b4c0 __asm__("d_09a6b4c0");
 extern const CHBString g_str_09d06054 __asm__("d_09d06054");
 
@@ -47,10 +53,18 @@ struct SList16 {
     void append(const int &) __asm__("FUN_084c39d0");
 };
 
+struct SCWItem {
+    int m_0;
+    unsigned char m_4;
+    unsigned char pad[3];
+    SCWItem();
+};
+
 struct S20Obj {
     int m[5];
     S20Obj();
     ~S20Obj();
+    void append(const SCWItem &) __asm__("FUN_089827e4");
 };
 
 struct SFItem {
@@ -130,6 +144,7 @@ struct CPhone804 {
     void requestCallWaiting(const int &mode, const unsigned char &cls) __asm__("FUN_089804b4");
     void requestCLIR(const int &state) __asm__("FUN_0897d4a4");
     void callBarringResult(int err, int sub, int unused, const SIntListA *lA, const SIntListB *lB, const SIntListC *lC, const CHBString *tag) __asm__("FUN_08980860");
+    void callWaitingResult(int err, int sub, int unused, const SIntListA *lA, const SIntListC *lC, const CHBString *tag) __asm__("FUN_08982810");
 };
 
 extern "C" int F089838ac(void *) __asm__("FUN_089838ac");
@@ -141,6 +156,7 @@ extern "C" int F089839b0(void *, const int &, const int &, const CHBString &) __
 extern "C" int F0897be90(void *, const int &, const int &) __asm__("FUN_0897be90");
 extern "C" int F0806d7e8(const CHBString &, const CHBString &) __asm__("FUN_0806d7e8");
 extern "C" int F087335b0(SFBList *, const SFBList &) __asm__("FUN_087335b0");
+extern "C" int F08733318(SDialResp *, const S20Obj &) __asm__("FUN_08733318");
 extern "C" int F0898fa7c(void *, const int &, const int &) __asm__("FUN_0898fa7c");
 extern "C" int F0897de48(CPhone804 *, int) __asm__("FUN_0897de48");
 
@@ -272,5 +288,46 @@ void CPhone804::callBarringResult(int err, int sub, int unused, const SIntListA 
     } else {
         v66(fbList, F0897de48(this, err));
         trace.info(str_096f6f60);
+    }
+}
+
+void CPhone804::callWaitingResult(int err, int sub, int unused, const SIntListA *lA, const SIntListC *lC, const CHBString *tag) {
+    CHBTrace trace(&tr_09d060f8);
+    SDialResp dialResp;
+    S20Obj cwList;
+    trace.info(str_096f73f4);
+    for (int i = 0; i < lA->count; ++i) {
+        SCWItem item;
+        trace.info(str_096f6b5c);
+        trace.info(str_096f6b7c, i);
+        trace.info(str_096f6b5c);
+        if (lA->at(i) == 1) {
+            item.m_0 = 1;
+            trace.info(str_096f7414);
+        } else {
+            item.m_0 = 0;
+            trace.info(str_096f7440);
+        }
+        switch (lC->at(i)) {
+        case 0: item.m_4 = 1; trace.info(str_096f6d9c); break;
+        case 1: item.m_4 = 2; trace.info(str_096f6dc8); break;
+        case 2: item.m_4 = 4; trace.info(str_096f6df0); break;
+        case 3: item.m_4 = 8; trace.info(str_096f6e18); break;
+        case 4: item.m_4 = 16; trace.info(str_096f6e40); break;
+        case 5: item.m_4 = 32; trace.info(str_096f6e68); break;
+        case 6: item.m_4 = 64; trace.info(str_096f6e90); break;
+        case 7: item.m_4 = 128; trace.info(str_096f6eb8); break;
+        case 8: item.m_4 = 255; trace.info(str_096f6ee4); break;
+        }
+        cwList.append(item);
+    }
+    trace.info(str_096f6814);
+    if (F0806d7e8(*tag, g_str_09d06054)) {
+        F08733318(&dialResp, cwList);
+        v55(F0898fa7c(m_4e4, err, sub), dialResp);
+        trace.info(str_096f7470);
+    } else {
+        v64(cwList, F0897de48(this, err));
+        trace.info(str_096f74b8);
     }
 }
