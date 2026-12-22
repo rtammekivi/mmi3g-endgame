@@ -11,9 +11,9 @@ unsigned int StarRec_PAL_strlen(const char *s);
 char *StarRec_PAL_strcpy(char *d, const char *s);
 void internStarRec_PAL_free(void *p);
 
-int AudioMatrix_AddExOutputChannel(struct AmxMatrix *m, const char *name, int fn, int arg, void **pc) __asm__("FUN_080f69f0");
+int AudioMatrix_AddExOutputChannel(struct AmxMatrix *m, const char *name, AmxExOutFn fn, void *arg, void **pc) __asm__("FUN_080f69f0");
 
-int AudioMatrix_AddExOutputChannel(struct AmxMatrix *m, const char *name, int fn, int arg, void **pc)
+int AudioMatrix_AddExOutputChannel(struct AmxMatrix *m, const char *name, AmxExOutFn fn, void *arg, void **pc)
 {
     int ret = 0;
     struct AmxOutChan *found = 0;
@@ -53,8 +53,8 @@ int AudioMatrix_AddExOutputChannel(struct AmxMatrix *m, const char *name, int fn
                 c->f0[3] = (int)AmxExOutChan_SetMode;
                 c->mode = ret;
                 c->cbpending = ret;
-                c->f28[0] = fn;
-                c->f28[1] = arg;
+                c->fn = fn;
+                c->arg = arg;
                 c->name = internStarRec_PAL_calloc(StarRec_PAL_strlen(name) + 1, 1);
                 if (c->name == 0)
                     ret = 6;

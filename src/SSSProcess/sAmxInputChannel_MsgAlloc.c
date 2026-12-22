@@ -30,8 +30,8 @@ int sAmxInputChannel_MsgAlloc(struct AmxInChan *c, int type, AmxReleaseFn releas
             m->owner = c;
             m->prefix = c->prefix;
             m->type = type;
-            m->release = (unsigned int)release;
-            m->arg = (unsigned int)arg;
+            m->release = release;
+            m->arg = arg;
             *body = (char *)(m + 1);
         }
     }

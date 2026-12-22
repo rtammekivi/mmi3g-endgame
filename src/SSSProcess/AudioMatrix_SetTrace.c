@@ -17,9 +17,9 @@ int AudioMatrix_FindInput(struct AmxMatrix *m, const char *name, struct AmxInCha
 int AudioMatrix_FindOutput(struct AmxMatrix *m, const char *name, struct AmxOutChan **out) __asm__("FUN_080f2bb0");
 int AudioMatrix_FindExOutput(struct AmxMatrix *m, const char *name, struct AmxExOutChan **out) __asm__("FUN_080f2c24");
 
-int AudioMatrix_SetTrace(struct AmxMatrix *m, struct AmxTraceCfg *cfg, unsigned int period, unsigned int trace) __asm__("FUN_080f77ac");
+int AudioMatrix_SetTrace(struct AmxMatrix *m, struct AmxTraceCfg *cfg, unsigned int period, AmxTraceFn trace) __asm__("FUN_080f77ac");
 
-int AudioMatrix_SetTrace(struct AmxMatrix *m, struct AmxTraceCfg *cfg, unsigned int period, unsigned int trace)
+int AudioMatrix_SetTrace(struct AmxMatrix *m, struct AmxTraceCfg *cfg, unsigned int period, AmxTraceFn trace)
 {
     int ret = 0;
     void *ch = 0;

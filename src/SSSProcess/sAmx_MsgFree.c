@@ -29,7 +29,7 @@ int sAmx_MsgFree(struct AmxMatrix *m, char *body)
                 switch (ret) {
                 case 0:
                     if (h->owner->mode == 0 && h->release != 0)
-                        ((AmxReleaseFn)h->release)((void *)h->arg);
+                        h->release(h->arg);
                     if (h->stathdr != 0 && h->stathdr->refs == 0 && h->owner->stathdr != h->stathdr)
                         unused = 1;
                     break;

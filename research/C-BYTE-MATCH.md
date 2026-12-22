@@ -7009,3 +7009,64 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   which their address is first used in the code, not in declaration order. A gap in the frame is a variable whose
   code was removed later.
 - **`a | b` in a condition** (`if (forceUpdate | init)`) is one `or` and one test; `||` always gives two.
+- **`mov #0,r4` missing ahead of an error call for a null handle, and `@(4,rN)` loads scheduled later than in the
+  original**: the `void *param` is passed on itself and the typed pointer is assigned only in the `else`
+  (`struct uar *uar; if (param == 0) log(param, ...); else { uar = param; ...`). `struct uar *uar = param;` at the top
+  gives the pointer a known base, which drops its alias conflicts with the pushed arguments
+  (SSSProcess `uar_syscall_thread.c`).
+- **Every error arm one reload register off**: look for one insn that needs an extra reload far away before steering
+  the rotation. A field stored through a reloaded pointer before the other stores of its block added r1 and r3 to the
+  spill registers and fixed 100 halfwords all over the function (SSSProcess `uar_init.c`).
+- **An `int` out-parameter in a frame slot read with `mov.w @rN`** is `*(unsigned short *)&value`; declaring it
+  `unsigned short` moves the slots.
+- **Folded checks still count**: in an inlined function a null check of a local's address, or of something the caller
+  already tested, leaves neither code nor its string, but its jump counts for cse's path limit (10). Constants or
+  loads that ours reuses and the original reloads are the sign; gaps in the `__LINE__` arguments of the neighbouring
+  error calls show where such a check stood (SSSProcess `recorder_encode.c`).
+- **Callbacks with a `void *param`**: `struct x *rec = param;` as the first declaration decides where the first load
+  through `rec` and the parameter copies go (SSSProcess `recorder_callbacks.c`).
+- **Tail merging or threading that differs after an error arm**: test `if (ret == 0 && ...)` again instead of `else`
+  (SSSProcess `recorder_encode.c`).
+- **An extra register copy before a `switch` table (`mov r10,r2`)**: the result variable was initialised
+  (`int result = 0; ... result = f(); switch (result)`); without the initialiser the copy is coalesced (SSSProcess
+  `recorder_start.c`).
+- Struct field types steer the scheduler through alias sets: each enum, each pointer type and `int` is its own set.
+  When only the order of field loads and stores is off, try the real type (enum, function pointer, `struct X *`
+  instead of `void *`) in the shared header before reordering statements.
+- `*(const unsigned char *)s` comparisons share one zero-extended load and one `movt` flag across `== 0`, `== '*'` and
+  a later `!= '*'`; plain `char` sign-extends again for each constant.
+- Two switch cases with the same body written out twice give the `cmp/eq #2`, `cmp/hi`, `cmp/eq #1` tree; sharing one
+  body gives the range test.
+- **Registers of an inlined "add an entry" helper**: when an index or result copy sits in another register, give the
+  helper the `const char *name` parameter its out-of-line twin has and pass 0. The folded `if (name != 0)` leaves no
+  code, but its jump changes which copy cse keeps (SSSProcess `GdmDb_ReadCallTable.c`).
+- **Loop with the field address computed again at the bottom only** (`mov r9,r8; add #64,r8` before the `bra` to a top
+  test): a plain `for` nested in the `if (p->table != 0)` check instead of after an early return (SSSProcess
+  `GdmDb_GetEnumValue.c`).
+- **Out-parameter zeroes stored from r0 while the first local uses r1**: another local of the same block starts at 0
+  in between (`int r = 0;`), and later zeroes reuse its register (SSSProcess `GdmDb_LoadTimeouts.c`).
+- Two callee-saved registers swapped everywhere (`ret` in r11, the pointer in r10): the allocator ranks by reference
+  count over live length, so change the number of assignments, not the declaration order. Split `if (a == 0 || b == 0)
+  ret = 6;` into `if`/`else if` with the same body: cross-jumping merges the copies and only the ranking changes.
+- Two error calls that stay separate although they look alike: put `ret = 9;` after the call in one of them and before it
+  in the other. The same order in both gets them cross-jumped.
+- A zero stored from the register of another variable: cse uses the equal variable whose last use comes latest, so
+  declare the locals that are stored first before the long-lived `ret = 0`.
+- A pointer reloaded after a store in ours only (`p->h[i].state = 0` then `p->h[i].data`): make the state an `enum`, whose
+  alias set differs from the `int` index.
+- `r = ""; if (cmp == 0) r = value;` in the original comes from `if (cmp != 0) r = ""; else r = value;`, not from `?:`.
+- `a->x = b->y = 0` expands the outer address (`a`) before the inner store: use it when the load of `a` precedes the
+  store to `b->y` while the store to `a->x` comes last and no order of two statements gives that.
+- `not`/`and #1` of a carry mask (`ret &= -(len != 0)`) comes from `ret = 1; if (len == 0) ret = 0;`, not from
+  `ret = len != 0`.
+- Zero stores that reuse the register of a pointer just tested against 0, while `ret` is 0 too: `ret = 0` is set in each
+  failing branch (`if (a == 0) ret = 0; else if ...`), not once at the top.
+- When the order of independent stores ignores the source order, change the field types: the scheduler ranks a store by the
+  later loads it may alias, so `void *`, `char *` and `int` fields sort differently.
+- A call through r1 instead of r0: the callee is declared `void`; with an `int` result it goes through r0.
+- `mov r4,r8` after `mov r5,r9` at entry: the parameter is `void *data`, copied by `struct X *x = data;`.
+- A pointer reloaded after a store to an `unsigned short` field: the parameter is a union, which shares its alias set.
+- A tail call the original leaves as `jsr`: the function returns `int` but has no `return` on that path.
+- `x &= p != 0` as `mov #-1; negc; and`: `valid = p != 0; if (x & valid)` with `valid` a variable of its own; the test
+  written inside the `&` gives a branch.
+- `1 - (r == -1)` as `subc; add #1` comes from `if (r == -1) return 0; return 1;`, not from `return r != -1`.
