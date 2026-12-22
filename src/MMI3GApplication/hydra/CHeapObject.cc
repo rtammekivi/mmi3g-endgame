@@ -34,6 +34,10 @@ extern const char s_softLocksZero[] __asm__("s_093def74");
 extern const char s_sizeSmaller[] __asm__("s_093defd0");
 extern const char s_canNotShrink[] __asm__("s_093defe4");
 
+inline void CHeapObject::operator delete(void *)
+{
+}
+
 CHeapObject::CHeapObject(unsigned char type, CHeapObjectBasePointer *selfReference) : m_management(0)
 {
     CHeapLock lock(heapObjectMutex);

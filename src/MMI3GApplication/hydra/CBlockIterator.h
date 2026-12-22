@@ -16,6 +16,31 @@ public:
     void readSafe(void *data, unsigned size, unsigned maximumSize) __asm__("FUN_080b62a8");
     void readString(char &type, const char *&text, unsigned &length) __asm__("FUN_080b6370");
 
+    CBlockIterator &operator>>(int &value)
+    {
+        value = readUInt32();
+        return *this;
+    }
+
+    CBlockIterator &operator>>(unsigned &value)
+    {
+        value = readUInt32();
+        return *this;
+    }
+
+    CBlockIterator &operator>>(unsigned short &value)
+    {
+        value = readUInt16();
+        return *this;
+    }
+
+    CBlockIterator &operator+=(unsigned size)
+    {
+        m_data += size;
+        m_size -= size;
+        return *this;
+    }
+
     unsigned char readUInt8()
     {
         unsigned char value = *m_data++;

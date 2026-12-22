@@ -8900,3 +8900,16 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A store that stays in front of a call and out of its delay slot, with the zero loaded right before it: write the store in the caller, not in
   an inline setter that takes the value.
 - All values read before the first store: read them into named locals (`float x = values[2] * unit;`), then store.
+- **A flag set in nested tests and tested again (`mov #0,r9; ...; mov #1,r9; tst r9,r9`)**: an inline function that returns a `bool`
+  local. An `int` return is threaded to the final branch and the flag disappears.
+- **Two range or equality tests that the firmware keeps apart**: read the value through an inline getter in each test. The compiler
+  joins `m_type == 48 || m_type == 49` on a member into one range check, not on two getter results.
+- **`a | b` or `a & b` tested without `extu.b`**: both operands come from `static inline int` helpers. One helper that takes all the
+  values loads them before the first compare; separate helpers load each value at its own compare.
+- **A loop condition that comes out as `movt; or`**: move it to an inline function of nested `if (...) return 0;`.
+- **A member address as base plus two constants (`#off1; add; #off2; add`)**: the member of the member object is read through an
+  inline getter of that object. Direct access folds both offsets.
+- **`p ? a[1] : a[0]` with the whole index computed twice and one load**: write `a[p ? 1 : 0]`.
+- **A light assert whose expression builds a temporary**: test it in an outer `if` and assert `false` inside.
+- **A field read again after a call although nothing changed it**: the parameter is a non-const reference. Through `const T &` it
+  stays in a register.

@@ -40,7 +40,9 @@ extern CGnTraceAdministration *gnTrace __asm__("d_09a318d4");
 
 inline int isTraceEnabled(int level)
 {
-    return gnTrace && gnTrace->isEnabled(level);
+    if (gnTrace)
+        return gnTrace->isEnabled(level);
+    return 0;
 }
 
 enum CGnTraceLevel { GnFatal = 1, GnError = 2, GnWarning = 4, GnStatus = 16, GnInfo = 32 };
