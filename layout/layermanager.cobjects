@@ -27,7 +27,7 @@
 0804e470 src/layermanager/list.c
 0804e4f8 src/layermanager/intmap.c
 0804f794 src/layermanager/snapshot.c .rodata=08052f14
-08050098 src/layermanager/displayablesnapshot.c .rodata=08052f8c
+0804f834 src/layermanager/displaysnapshot.c .rodata=08052f70
 08050268 src/layermanager/imageformat.c .rodata=08053004
 080502c8 src/layermanager/synchronizer.c
 0805052c src/layermanager/surfacecache.c .rodata=080530e4
