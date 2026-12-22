@@ -4972,6 +4972,13 @@ split src/MMI3GApplication/hb/CSPHPersistenceStubError.cc
 split src/MMI3GApplication/hb/CSPHSSSStubError.cc
 split src/MMI3GApplication/hb/CSPHTelephonyStubError.cc
 split src/MMI3GApplication/hb/CSPHDiagHMIMethodsStubError.cc
+split src/MMI3GApplication/hb/CSPHAddressbookStubResponse.cc
+split src/MMI3GApplication/hb/CSPHBluetoothStubResponse.cc
+split src/MMI3GApplication/hb/CSPHIOControllerStubResponse.cc
+split src/MMI3GApplication/hb/CSPHMediaPlayerStubResponse.cc
+split src/MMI3GApplication/hb/CSPHMediaRecorderStubResponse.cc
+split src/MMI3GApplication/hb/CSPHObexAuthenticationStubResponse.cc
+split src/MMI3GApplication/hb/CSPHSMSStubResponse.cc
 split src/MMI3GApplication/fam19/fam19_a.cc
 split src/MMI3GApplication/fam19/fam19_b.cc
 split src/MMI3GApplication/fam19/fam19_c.cc
