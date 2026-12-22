@@ -84,6 +84,30 @@ private:
     void *m_value;
 };
 
+class CGSNavFileAttribute : public CGSNavTrigger {
+public:
+    void set(CHBString query, int id) __asm__("FUN_08db9068");
+
+private:
+    void *m_value;
+};
+
+class CGSNavDestinationAttribute : public CGSNavTrigger {
+public:
+    void set(unsigned short type, CHBString query, int id, CHBString name, int flags) __asm__("FUN_08db94cc");
+
+private:
+    void *m_value;
+};
+
+class CGSNavLocationAttribute : public CGSNavTrigger {
+public:
+    void set(CNavLocation *location) __asm__("FUN_08dba390");
+
+private:
+    CNavLocation **m_value;
+};
+
 class CGSNavFlagAttribute : public CGSNavTrigger {
 public:
     void set(int value) __asm__("FUN_08db9e74");
@@ -139,6 +163,7 @@ public:
     void enterGetDestination(int type) __asm__("FUN_08db9778");
     void enterGetFileInfo(int request, CHBString name) __asm__("FUN_08db9ac4");
     void enterGetFileStatus(CNavCommand *command) __asm__("FUN_08db9898");
+    void enterApplication(const CNavLocation &location, int application) __asm__("FUN_08db8d28");
     void setRequest(int request) __asm__("FUN_08daee0c");
 };
 
@@ -149,6 +174,9 @@ public:
     virtual void start();
 };
 
+class CGSNavStubBase;
+typedef void (CGSNavStubBase::*GSNavCallback)();
+
 class CGSNavStubBase {
 public:
     int createToken() __asm__("FUN_0806fb00");
@@ -158,17 +186,17 @@ public:
     virtual void stubSlot1();
     virtual void stubSlot2();
     virtual void stubSlot3();
-    virtual void stubSlot4();
+    virtual void updateBusy(int isBusy);
     virtual void updateDestinationState(const int &state);
     virtual void updateFileState(const int &state);
-    virtual void stubSlot7();
+    virtual void updateCallback(const GSNavCallback &callback);
     virtual void stubSlot8();
     virtual void updateLocation(CNavLocation *location);
     virtual void stubSlot10();
     virtual void stubSlot11();
     virtual void stubSlot12();
     virtual void stubSlot13();
-    virtual void stubSlot14();
+    virtual void createApplicationName(const CHBString &name);
     virtual void stubSlot15();
     virtual void stubSlot16();
     virtual void stubSlot17();
@@ -199,7 +227,7 @@ public:
     virtual void sendGetDestinationResult(const int &result, const CHBString &name, const CHBString &text);
     virtual void sendGetFileStatusResult(const CHBString &name, const int &status, const CHBString &text, const int &type);
     virtual void sendGetFileInfoResult(const CHBString &name, const int &result);
-    virtual void stubSlot45();
+    virtual void sendGetDestinationAreaResult(const CHBString &area);
     virtual void sendSetPoiAttributeResult(const int &result);
     virtual void sendPoiModeInfoResult(const int &result);
 
@@ -218,15 +246,13 @@ class CGSNavData {
 public:
     CGSNavLocationModeAttribute m_locationMode;
     CGSNavTrigger m_clearLocation;
-    CGSNavTrigger m_200;
-    CGSNavTrigger m_204;
+    CGSNavLocationAttribute m_checkLocation;
     CGSNavTrigger m_clearDestination;
     CGSNavFileTypeAttribute m_fileInfoType;
     CGSNavTrigger m_lastDestinationsFileInfo;
-    int m_224[2];
+    CGSNavFileAttribute m_file;
     CGSNavFileNameAttribute m_lastDestinationsFile;
-    CGSNavTrigger m_setDestination;
-    int m_244;
+    CGSNavDestinationAttribute m_setDestination;
     CGSNavDestinationIdAttribute m_destinationId;
     CGSNavTrigger m_fileInfo;
     int m_260;
@@ -236,10 +262,12 @@ public:
     CGSNavTextAttribute m_context;
     int m_292[3];
     CGSNavFlagAttribute m_isLocationSet;
-    int m_312;
+    CGSNavLastDestinationsTrigger m_preparedFileStatus;
     CGSNavLastDestinationsTrigger m_fileStatus;
     CGSNavMuteAttribute m_mute;
-    int m_328[6];
+    int m_328[4];
+    CGSNavTrigger m_applicationName;
+    int m_348;
     CGSNavPoiStrategyAttribute m_poiStrategy;
     CGSNavStrategyAttribute m_strategy;
     int m_368[2];
@@ -254,7 +282,8 @@ public:
     CHBString m_destinationName;
     int m_destinationResult;
     int m_destinationReason;
-    int m_496[3];
+    CNavLocation *m_destinationLocation;
+    int m_500[2];
     CHBString m_infoName;
     int m_infoResult;
     int m_516[2];
@@ -262,9 +291,14 @@ public:
     int m_528[3];
     CGSNavResultReference m_navigableResult;
     int m_poiAttributeResult;
-    int m_548[7];
+    CNavLocation *m_poiAttributeLocation;
+    int m_552[2];
+    CHBString m_destinationOptions;
+    int m_564[3];
     CNavLocation *m_defaultLocation;
-    int m_580[11];
+    int m_580[3];
+    CGSNavTrigger m_clearPoiAttribute;
+    int m_596[7];
 };
 
 class CGSNavCtrl : public CGSNavStubBase, public CGSNavData {
@@ -291,20 +325,34 @@ public:
     void responsePOI_ModeInfoResult() __asm__("FUN_08dbaa14");
     void responseSP_setDestinationInvalid() __asm__("FUN_08dbaac4");
     void responseSP_DestinationNaviableResult() __asm__("FUN_08dbaebc");
+    void requestSP_getFile(const CHBString &type, const int &id, const CHBString &spell, const CHBString &language, const CHBString &name, const CHBString &order) __asm__("FUN_08db90b8");
+    void requestSP_setDestination(const int &id, const CHBString &name, const unsigned short &type, const CHBString &fileName, const CHBString &language, const int &flags) __asm__("FUN_08db951c");
+    void requestSP_enterApplication(const CNavLocation &location, const int &application) __asm__("FUN_08dbb038");
+    void requestSP_getApplicationName(const CHBString &name) __asm__("FUN_08dba1ac");
+    void reset(const char *lastDestinationsName) __asm__("FUN_08db8c1c");
+    void onTimer(int state) __asm__("FUN_08db8c80");
+    void onDestinationSet() __asm__("FUN_08dba3b0");
+    void onPoiAttributeSet(int token) __asm__("FUN_08dba75c");
+    void responseSP_getDestinationResult(const int &criterion) __asm__("FUN_08dbabd0");
+    void responseSP_getDestinationAreaResult() __asm__("FUN_08dbacf4");
     void onGetPoiInfo() __asm__("FUN_08dbaf5c");
     void requestPOI_setStrategy(const int &strategy) __asm__("FUN_08dbca2c");
 
 private:
     CGSNavTimer *m_poiInfoTimer;
-    int m_628;
+    CHBString m_query;
     CHBString m_lastDestinationsName;
-    int m_636;
+    CHBString m_language;
     int m_statusType;
     CNavLocation m_poiLocation;
     int m_676[5];
     CNavCommand *m_statusCommand;
     int m_poiStrategies[12];
-    int m_strategies[30];
+    int m_strategies[12];
+    CGSNavState m_setDestinationState;
+    int m_812[5];
+    CGSNavState m_checkLocationState;
+    int m_848[5];
     CGSNavState m_destinationIdState;
     int m_884[32];
     CGSNavState m_1012;
@@ -318,10 +366,18 @@ private:
     CGSNavState m_lastDestinationsState;
     int m_1216[16];
     CGSNavState m_poiAttributeState;
-    int m_1296[56];
+    int m_1296[16];
+    CGSNavState m_checkPoiAttributeState;
+    int m_1376[16];
+    CGSNavState m_clearPoiAttributeState;
+    int m_1456[16];
     CGSNavState m_fileInfoState;
     int m_1536[16];
     CGSNavState m_fileStatusState;
+    int m_1616[16];
+    CGSNavState m_applicationState;
+    int m_1696[30];
+    GSNavCallback m_applicationCallback;
 };
 
 #endif
