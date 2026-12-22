@@ -4077,6 +4077,7 @@ split src/MMI3GApplication/nav/CSPHTmcShmPresCtl_window.cc
 split src/MMI3GApplication/nav/CPNavStreetIconFrame.cc
 split src/MMI3GApplication/nav/CSPHNavSDSCtrl_event.cc
 split src/MMI3GApplication/nav/CSPHNavSDSCtrl_poi.cc
+split src/MMI3GApplication/nav/CSPHNavSDSCtrl_fileFromDBID.cc
 split src/MMI3GApplication/nav/CNavPoiFilter.cc
 split src/MMI3GApplication/nav/CSPHNavSOCtrl.cc
 split src/MMI3GApplication/nav/CPNavStreetIconTest.cc

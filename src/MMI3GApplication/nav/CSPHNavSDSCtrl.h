@@ -55,6 +55,8 @@ public:
     int requestSetPoiAttribute(CSGNavSdsEventListener *listener, const int &criterion, const CHBString &value, unsigned char level) __asm__("FUN_08dcff08");
     void requestSelectCriterion(const int &criterion, const CHBString &value) __asm__("FUN_08dcff90");
     void requestValueList(const int &criterion, const CHBString &prefix) __asm__("FUN_08dcffe8");
+    int requestFileFromDBIDGet(CSGNavSdsEventListener *listener, const CHBString &fileType, const CHBList<long> &dbid,
+                               const CHBString &language, const CHBString &fileName, const CHBString &columns) __asm__("FUN_08dd06c4");
     void requestPoiFilter(const CNavPoiFilter &filter) __asm__("FUN_08dd07bc");
     const int &getCallResult(int &state) const { state = m_callResultState; return m_callResult; }
     const CNavStopoverStatus &getStopoverStatus(int &state) const { state = m_stopoverStatusState; return m_stopoverStatus; }
@@ -160,6 +162,8 @@ public:
     virtual void processEvent(const CSGNavLiPoiNotificationEvent &event);
     virtual void processEvent(const CSGNavAppNotificationEvent &event);
     void convertColumns(const int &columns, CHBString &text) __asm__("FUN_08597570");
+    void requestSdsFileFromDBIDGet(const int &coding, const CHBList<long> &dbid, const CHBString &language, const CHBString &fileName,
+                                   const int &columns) __asm__("FUN_085975b4");
     void convertDestinationTypeToSelectionCriterionType(const int &from, int &to) __asm__("FUN_085977b8");
     void requestSdsSetPoiAttribute(const int &type, const CHBString &value, const unsigned char &inputLevel) __asm__("FUN_0859796c");
     void requestSdsFileGet(const int &fileType, const int &destinationType, const int &inputType, const CHBString &language,
