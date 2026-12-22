@@ -4183,6 +4183,14 @@ Parked functions, with the best attempt and what was ruled out:
   ours in the branch after it. Ruled out: shift and mask, mask and `!= 0`, bit-field read, `bool`, inline flag helpers.
 - `08d3b778` (`CGMapView::setOrientation`): the firmware has 8 more bytes of frame, copies the rotation through a second register
   and addresses the mode through `@(r0,r1)`; tried only with an `unsigned short` rotation local.
+- `08d36ed8` (`CGMapAxisParallelRect` default constructor): the firmware zeroes the origin's x before its y, ours the other way round.
+  Ruled out: member initialisers, assignment in the body, setters.
+- `08d37244` (`CGMapAxisParallelRect::normalize`): the firmware copies `this` to a second register for the origin. Ruled out: shift by
+  point or by ints, reference locals, an inline shift member.
+- `08d3c54c` (`CGMapAxisParallelRect::intersects`): the firmware ends in `mov #1,r8; ...; xor #1,r0; neg r0,r0; and r0,r8`; ours has the same
+  with one more `mov` (`bool` flag, result preset to 1). Ruled out: `int` flag, early returns, inline helpers.
+- `08d3c3a0` (`CGMapRotatedRect::contains`): the firmware ands `i <= 3` with the inside flag and keeps both index copies; ours branches
+  or strength-reduces the corner pointer. `int isOutside = side > 0; isInside = isOutside == 0;` gives its `cmp/pl; movt; xor`.
 - `08d3e4c0` (`CGMapViewImpl::requestShowRegion`): the firmware keeps a second, always taken branch on `isAnimated`
   (`tst; bt.s; ...; bf.s`) and ors `#514`/`#512` in each arm. Ours merges the arms or drops the branch. Ruled out: one or two `if`s,
   ternaries, a separate mode or flags local.
