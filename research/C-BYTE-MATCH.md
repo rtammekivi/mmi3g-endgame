@@ -7916,3 +7916,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `for` gets two registers and pops first.
 - A destructor parked as C with pinned registers is worth writing as the real class: bases with the right vtable slot
   counts and the body as plain member calls gave both `D1` and `D0` at once (`usb/CSGMicrophone_dtor.cc`).
+- **`if (a->x && flag)` with an `int` local as the last operand** folds to `negc; negc; and; extu.b; tst` (no short
+  circuit, the local is a simple operand). When the firmware branches on it (`tst r10,r10; bt`), the flag went through
+  an inline function that returns it (`static inline int hasNetwork(int mode) { return mode; }`); a helper returning
+  `mode != 0` leaves `negc; tst`.

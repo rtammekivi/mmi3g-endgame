@@ -166,6 +166,7 @@ public:
     void responseReadOperatorList(const int &result, int count, const COperatorList &operators, const int &reason)
         __asm__("FUN_089921e4");
     void responsePINActivation(const int &result) __asm__("FUN_0899244c");
+    void onSupportedFeaturesUpdate(const CTelSupportedFeatures &supported, const int &validity) __asm__("FUN_0898e934");
 
 private:
     int convertError(const int &error) __asm__("FUN_0898fc60");

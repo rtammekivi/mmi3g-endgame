@@ -965,7 +965,7 @@ Parked:
 
 - Matched under `bt/CBTBt20*.cc` (A-O, 49 functions): SMS FSM triggers (`C`, `D`, `E`, run-once do/while), a 13-case switch table (`0897a694`), the `CHBList` ctor specialisations and element copy (`B`), `CBrowserDtor` D1/D0 (`I`), browser handlers with `CHBTrace` (`O`, `L`, `M`, `N`), CBths put/find helpers (`A`, `F`).
 - Shapes: a callee whose result is used through `jsr @r0` is declared `int`; an explicit `return;` duplicates the cleanup tail; `self->v(1)` needs a temporary; sub-object pointer locals give the firmware address arithmetic; a D1/D0 pair needs a base class with a non-dtor virtual.
-- Untried: `088179d4`, `0898e0a0`, `0898e628`, `0898e858`, `0898e934`, `0897e548`, `0897e908`, `0897e3ec`, `0897f1f4`, `0897e83c`, `089851ac`, `08834154` and the remaining browser handlers of 0x8812000-0x8819000.
+- Untried: `088179d4`, `0898e0a0`, `0898e628`, `0898e858`, `0897e548`, `0897e908`, `0897e3ec`, `0897f1f4`, `0897e83c`, `089851ac`, `08834154` and the remaining browser handlers of 0x8812000-0x8819000.
 ## Audio/tuner/speech round 13 (mmi-av12)
 
 - Matched under `audio/*AV12.cc`, `hb/*AV12.cc`, `tuner/CTVTunerPresCtrlAV12.cc`: FSM/converter bodies (`smallAV12.cc`: switch converters with `default` last, `int` vs `char` returns of virtual calls, `char *vt = *(char **)o;` read before the value store), CDiagnoseSpeech and CTVTunerPresCtrl trace handlers (`CDiagnoseSpeechAV12.cc`), local-static singleton initialisers, stream list readers/writers, three-call attribute setters, `genfactaddr`/`genfsm835`/`genfsmtransition` instances, `liftauto.py` calls, `gencopyfields.py` (field-by-field copy functions), `gencfgread.py` (config readers: `getv(a, b, &v)` with `v = -1`, `look(str)`, `set(o, v > 0 | (unsigned char)v | v)`, `fin(o)`).

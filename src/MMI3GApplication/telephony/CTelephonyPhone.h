@@ -181,7 +181,25 @@ private:
 
 enum TelFeature {
     FEATURE_INBAND = 1,
-    FEATURE_RESPONSE_HOLD = 4
+    FEATURE_REJECT_CALL = 2,
+    FEATURE_RESPONSE_HOLD = 4,
+    FEATURE_THREE_WAY = 8,
+    FEATURE_ENHANCED_CALL = 16,
+    FEATURE_ENHANCED_STATUS = 32,
+    FEATURE_ADD_TO_CONFERENCE = 64,
+    FEATURE_ENHANCED_CONFERENCE = 128
+};
+
+struct CTelSupportedFeatures {
+    int m_rejectCall;
+    int m_threeWay;
+    int m_threeWayActive;
+    int m_enhancedCall;
+    int m_enhancedCallActive;
+    int m_addToConference;
+    int m_enhancedConference;
+    int m_enhancedStatus;
+    int m_responseHold;
 };
 
 enum TelDeviceType {
@@ -578,6 +596,8 @@ public:
     CTelephonyCallListFSM *const &getCallListFSM() const { return m_callListFSM; }
     CTelATHandler *const &getATHandler() const { return m_atHandler; }
     const int &getNadType() const { return m_nadType; }
+    int getNetworkMode() const { return m_networkMode; }
+    int isResponseHoldEnabled() const { return m_responseHoldEnabled; }
     const int &getNetworkType() const { return m_88; }
     const CTelDeviceInfo &getDeviceInfo() const { return m_deviceInfo; }
     const int &getRegistration() const { return m_registration; }
@@ -637,7 +657,8 @@ public:
     char m_f4c[0xf6c - 0xf4c];
     int m_ready;
     int m_signalQualityAvailable;
-    char m_f74[0xff4 - 0xf74];
+    int m_responseHoldEnabled;
+    char m_f78[0xff4 - 0xf78];
     int m_busyCount;
     CHBTimer m_driverTimer;
     int m_lockCodeMode;
