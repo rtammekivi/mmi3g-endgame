@@ -8078,3 +8078,5 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `error || (error = result)` keeps the short circuit where `error || result` becomes an `or` (`HBTimerServerCreate.cc`).
 - **`this` computed after a nested call**: put the call's result in a local first. A local for a call result before a
   varargs call keeps the stack adjustment after it.
+- **Stack arguments not popped before an unrelated call** (`add #-8,r15` once for several calls, `add #8` at the end): the call in
+  between is `const` or `pure`. GCC found that from its body, so define it earlier in the same file (`tmc/tmcData.cc`).

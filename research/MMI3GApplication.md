@@ -3795,3 +3795,7 @@ calls of any other. Parked:
   p = end + 1;` in the function body with a second local for the loop step is closest (17 lines). Inline helpers are worse.
 - `08069248` (`CHBDeviceAdmin::setInstance`): 2 instructions swapped; with `(address & 0xff00U) | instanceId` as the key ours
   loads the address of the insert function before it sets `r4`. Ruled out: 16 forms of the key and of its local.
+- `08261064` (TMC trace levels, seven `08e833b0` calls with five stack arguments): the firmware sets r4-r7 before the stack
+  stores of every call, ours stores first. Ruled out: member function, default arguments, variadic, inline wrappers, locals.
+- `082613e8` (TMC main loop): everything but the allocation matches; the firmware keeps the round counter in r13 and spills the
+  idle counter, ours the other way round. Ruled out: scopes and declaration order, `volatile`, sharing the zero.
