@@ -91,7 +91,7 @@ public:
     virtual int execute() __asm__("FUN_085e2e80");
 
     int startTest() __asm__("FUN_085e2b80");
-    int readBlocks() __asm__("FUN_085e2578");
+    int readBlocks(unsigned long long position) __asm__("FUN_085e2578");
     int finishTest() __asm__("FUN_085e227c");
     void reportResult() __asm__("FUN_085e20d4");
     void abortTest(const CHBString &text, const int &error, unsigned short status) __asm__("FUN_085e21dc");

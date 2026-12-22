@@ -3318,6 +3318,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   out: locals for either argument, `unsigned` and `void *` parameters, an inline wrapper.
 - `086c4ca8` (`CASWDLCrc::update(unsigned char)`): 55/55, scheduling only; fw saves `r14` first and stores the value
   before it loads the bit count. Ruled out: mask and value locals, the flag sweep.
+  Retry: the firmware order (`push r14; load m_type; push pr; pool; mov; shll2; load m_value; load table`) is what sched2
+  gives when the pushes rank as high as the `m_type` load and `m_value` is loaded before the table entry, i.e. when the
+  first scheduling block ends right after the `shll2` of the index and `mov r15,r14` reaches the `bt.s` slot from there.
+  In ours the whole head is one block up to the branch, so the pushes rank last (issued at cycles 5 and 7). No source
+  shape with a block boundary after the index was found; the operand order of the first `^` does not matter.
 - `086ca308` (`CASWDLStartAppList::checkAllDevicesStarted`): 96/96; `r12` and `r13` swapped between the result and
   `this`. Ruled out: declaration order, `bool`, `const`, an `else` after the `break`.
 - `086cbbf8` (`CASWDLDeviceDescriptionMost::update` with a previous description): 632/627, same block order. Ours
@@ -3700,8 +3705,6 @@ calls of any other. Parked:
 - Parked:
   - `085d7388` (audio management constructor): the firmware has a dead `mov r9,r4` in front of the stores of `m_284` and `m_288`,
     everything else matches with the `memset` of the features declared under another name. Ruled out: nested structs.
-  - `085e2e80` (`CDiagDVDTestExecuteJob::execute`): the 64-bit position is in `r3`/`r4`, ours in `r5`/`r6`. Ruled out: an unsigned
-    type, a reference, a local copy, the swapped comparison.
   - `085eb11c` (`requestFadeToOpacity`): the reload registers rotate from the "already has opacity" block on. Needs a cse cut
     before the opacity comparison and the display name helper by reference. Ruled out: `bool`, `int` and helper forms of the
     comparison and of `contains() != 1`, a do-while around the lock block.

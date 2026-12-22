@@ -8288,3 +8288,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   arm a first block without a call: `if (result != 0) { result = -1; } else if (open() == 0) { ..; goto done; }` before
   the shared `*errorNumber() = 5; result = -1;` adds no code (the store is dead) but leaves only the `open()` arm
   predicted not taken (hbClockGetTime).
+- **A 64-bit value loaded for a comparison sits in `r5`/`r6` where ours picks `r3`/`r4`, with only `r4` set before the
+  call that follows:** the value is the callee's second argument (`readBlocks(m_position)`), global alloc prefers the
+  argument registers for it and the copy disappears. Check the callee's entry for `mov.l r5,@..; mov.l r6,@(4,..)`.

@@ -7,6 +7,7 @@ enum { STATUS_FINISHED = 1 };
 extern const CHBTraceInfo traceReportResult __asm__("d_09ce1df8");
 extern const CHBTraceInfo traceAbort __asm__("d_09ce1e04");
 extern const CHBTraceInfo traceFinish __asm__("d_09ce1e10");
+extern const CHBTraceInfo traceExecute __asm__("d_09ce1e40");
 extern const char sStatus[] __asm__("s_095939d4");
 extern const char sMinRate[] __asm__("s_095939f4");
 extern const char sMaxRate[] __asm__("s_09593a14");
@@ -15,6 +16,7 @@ extern const char sDefectBlocks[] __asm__("s_09593a58");
 extern const char sCountBlocks[] __asm__("s_09593a7c");
 extern const char sError[] __asm__("s_09593aa0");
 extern const char sFinished[] __asm__("s_09593aa8");
+extern const char sExecute[] __asm__("s_09593c10");
 
 CDVDTestResult::CDVDTestResult(unsigned short status, int minRate, int maxRate, int averageRate, unsigned short defectBlocks, unsigned short countBlocks)
     : m_status(status),
@@ -89,4 +91,18 @@ int CDiagDVDTestExecuteJob::finishTest()
     reportResult();
     m_position = -1;
     return 1;
+}
+
+int CDiagDVDTestExecuteJob::execute()
+{
+    CHBTrace trace(&traceExecute);
+    trace.info(sExecute);
+    int result;
+    if (m_position == (unsigned long long)-1)
+        result = startTest();
+    else if (m_position < m_endPosition)
+        result = readBlocks(m_position);
+    else
+        result = finishTest();
+    return result;
 }
