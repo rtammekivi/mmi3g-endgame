@@ -72,10 +72,10 @@ public:
 class CHBMOSTMessage {
 public:
     char m_0[24];
-    unsigned short m_receiver;
+    unsigned short m_contextId;
     char m_26[6];
-    unsigned short m_sender;
-    unsigned m_queue;
+    unsigned short m_receiverId;
+    unsigned m_sender;
     CHBMOSTEventData m_data;
 };
 
