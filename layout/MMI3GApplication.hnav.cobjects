@@ -6075,6 +6075,7 @@ split src/MMI3GApplication/tmc/CTmcMessage.cc
 split src/MMI3GApplication/tmc/CGTmcStorageIdList.cc
 split src/MMI3GApplication/tmc/CTmcWindowItem.cc
 split src/MMI3GApplication/tmc/CGTmcNavDevCtrl.cc
+split src/MMI3GApplication/tmc/CTmcDataFSM.cc
 split src/MMI3GApplication/tmc/CTmcValues.cc
 split src/MMI3GApplication/tmc/CTmcWindowConfiguration.cc
 split src/MMI3GApplication/tmc/tmcEventStreams.cc

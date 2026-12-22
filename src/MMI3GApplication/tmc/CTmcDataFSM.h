@@ -56,11 +56,22 @@ private:
     CTmcDataFSM *m_fsm;
 };
 
-class CTmcDataFSM {
+class CTmcDataFSMBase {
+public:
+    CTmcDataFSMBase();
+    virtual ~CTmcDataFSMBase();
+    virtual void processEvent(const CTmcDataFSMEvent &event) = 0;
+
+private:
+    int m_4[3];
+};
+
+class CTmcDataFSM : public CTmcDataFSMBase {
 public:
     enum { NEW_CLIENT = 0, INITIALIZED = 1, REFRESH_CLIENT = 2, REGISTER_CLIENT = 3 };
 
     static void *operator new(unsigned size) throw();
+    enum { NO_STATE = 12, STATE_COUNT = 13 };
     CTmcDataFSM(ITmcDataActionHandler *handler);
     virtual ~CTmcDataFSM();
     virtual void processEvent(const CTmcDataFSMEvent &event) __asm__("FUN_080e60e0");
@@ -105,9 +116,16 @@ public:
     void setMemoryValid(int isValid) { m_isMemoryValid = isValid; }
 
 private:
-    int m_4[3];
+    void enterInitialState() __asm__("FUN_080e5748");
+    void processNewClient() __asm__("FUN_080e5fb4");
+    void processInitialized() __asm__("FUN_080e5e5c");
+    void processRefreshClient() __asm__("FUN_080e5d30");
+    void processRegisterClient() __asm__("FUN_080e5bec");
+
     ITmcDataActionHandler *m_handler;
-    int m_20[15];
+    int m_parentStates[STATE_COUNT];
+    int m_state;
+    int m_isProcessing;
     int m_isMemoryValid;
 };
 
