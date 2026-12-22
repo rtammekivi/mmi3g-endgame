@@ -523,8 +523,8 @@ void CtemicBthsApi::onAddressBookView(BTHSAPI_CB_IF *callback, GCFStruct *gcf)
     }
 }
 
-int CtemicBthsApi::respAddressBookView(int entryId, int hash, int book, const CHBString &firstName,
-                                       const CHBString &lastName, int result, CtemicGcfRef *ref)
+int CtemicBthsApi::respAddressBookView(int entryId, int hash, int book, CHBString firstName,
+                                       CHBString lastName, int result, CtemicGcfRef *ref)
 {
     CHBTrace trace(&traceRespAddressBookView);
     GCFStruct *gcf = 0;
