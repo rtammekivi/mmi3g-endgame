@@ -3098,3 +3098,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `08519730` (`CPersistencyFileIO::writeData`, class in `persistence/CPersistencyFileIO.h`): write loop with retries,
     `EINTR`/`EAGAIN` switch and `fstatvfs` report; all code matches except that `error` and `data` swap `r10`/`r11`.
     Ruled out: declaration orders, helper or named flags, `do/while (0)` around the traces, local copy of `data`.
+  - `0851d9a8` (`CPersistencyFileCache::insert(const char *name, int size)`): entry and node locals, `indexOf`, list
+    `find`/`insert`, else the size change as in `setSize`; all code matches except that `this` and `size` swap
+    `r9`/`r10`. Ruled out: separate result variable, inline helper or open code for the change, inverted branches.

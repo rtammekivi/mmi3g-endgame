@@ -33,6 +33,7 @@ public:
     CPersistencyCacheEntry &operator*() const __asm__("FUN_08519018");
     CPersistencyCacheEntry *operator->() const __asm__("FUN_0851902c");
     int operator!=(const CPersistencyCacheIterator &it) const { return m_node != it.m_node; }
+    int operator==(const CPersistencyCacheIterator &it) const { return m_node == it.m_node; }
     CPersistencyCacheIterator &operator++();
     CPersistencyCacheIterator &operator--();
 
@@ -100,22 +101,38 @@ public:
     int compare(CPersistencyCacheIterator a, CPersistencyCacheIterator b) __asm__("FUN_08519140");
 };
 
-class CPersistencyCacheArray {
+class CPersistencyArray {
 public:
-    void remove(int first, int last) __asm__("FUN_0851c6cc");
-    CPersistencyCacheIterator &operator[](int index) __asm__("FUN_0851b13c");
+    CPersistencyArray(int capacity);
+    int count() const { return m_count; }
+    int checkInsert(int index, const void *items, int line) const __asm__("FUN_080848b8");
     int checkRange(int first, int last, int line) const __asm__("FUN_08084924");
+    int grownCapacity(int count) const __asm__("FUN_08084a3c");
 
 protected:
     int m_count;
     int m_capacity;
+};
+
+class CPersistencyCacheArray : public CPersistencyArray {
+public:
+    CPersistencyCacheArray(int capacity);
+    void reserve(int capacity) __asm__("FUN_0851d370");
+    void insert(int index, int count, const CPersistencyCacheIterator *items) __asm__("FUN_0851d810");
+    const CPersistencyCacheIterator &constAt(int index) const __asm__("FUN_0851b648");
+    void remove(int first, int last) __asm__("FUN_0851c6cc");
+    CPersistencyCacheIterator &operator[](int index) __asm__("FUN_0851b13c");
+
+protected:
     CPersistencyCacheIterator *m_items;
     CPersistencyCacheIterator m_default;
-    int m_16;
+    int m_allowsDuplicates;
 };
 
 class CPersistencyFileCache : public CPersistencyCacheArray {
 public:
+    CPersistencyFileCache();
+    ~CPersistencyFileCache();
     int usedSize() const { return m_usedSize; }
     const char *nextOversized() __asm__("FUN_0851b034");
     int setSize(int index, int size) __asm__("FUN_0851b4a0");
@@ -128,6 +145,9 @@ public:
     int indexOf(const char *name) __asm__("FUN_0851bb04");
     int sizeOf(const char *name) __asm__("FUN_0851c278");
     void remove(const char *name) __asm__("FUN_0851c72c");
+    int insert(const CPersistencyCacheIterator &it) __asm__("FUN_0851d934");
+    int insert(const char *name, int size) __asm__("FUN_0851d9a8");
+    void clear() __asm__("FUN_0851d4ac");
 
 private:
     CPersistencyCacheIndexOrder m_order;

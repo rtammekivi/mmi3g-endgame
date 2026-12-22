@@ -132,7 +132,7 @@ int CPersistencyFileIO::readFile(CHBByteStream &data, const CHBString &roleName,
     CHBString path(m_normalPath);
     if (early)
         path = m_earlyPath;
-    int fd = openAndRead(path, fileName, 0, 1);
+    int fd = openForReading(path, fileName, 0, 1);
     CPersistencyDataSetStreams streams(m_interfaceId);
     if (fd != -1) {
         if (!header.read(m_readBuffer.m_data, m_readBuffer.m_size)) {

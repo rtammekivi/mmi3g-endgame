@@ -1365,6 +1365,8 @@ split src/MMI3GApplication/persistence/CPersistencyFileIO_write.cc
 split src/MMI3GApplication/persistence/CPersistencyFileIO_files.cc
 split src/MMI3GApplication/persistence/CPersistencyFileIO_jobs.cc
 split src/MMI3GApplication/persistence/CPersistencyFileIO_read.cc
+split src/MMI3GApplication/persistence/CPersistencyFileIO_open.cc
+split src/MMI3GApplication/persistence/CPersistencyFileIO_rewrite.cc
 split src/MMI3GApplication/persistence/CPersistencyFileCache.cc
 split src/MMI3GApplication/persistence/CPersistencyDataSetStreams.cc
 split src/MMI3GApplication/persistence/CPOSIXDevice.cc

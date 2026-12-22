@@ -348,11 +348,16 @@ public:
     virtual int readFile(CHBByteStream &data, const CHBString &roleName, const CHBString &fileName, int early)
         __asm__("FUN_0851c91c");
     virtual int processTransactionExport(const CPersistencyFileIOJob &job) __asm__("FUN_0851b1a8");
-    virtual int openFile(const CHBString &path, const CHBString &name, int write, int create) __asm__("FUN_0851cfbc");
-    virtual int openAndRead(const CHBString &path, const CHBString &name, int write, int create) __asm__("FUN_0851cd68");
+    virtual int openForWriting(const CHBString &path, const CHBString &name, int thread, int skipSmall) __asm__("FUN_0851cfbc");
+    virtual int openForReading(const CHBString &path, const CHBString &name, int thread, int skipSmall) __asm__("FUN_0851cd68");
     virtual void processEvent(const CHBTimerEvent *event) __asm__("FUN_0851a91c");
 
     CHBByteStream getStreamFromFile(const CPersistencyDataSetStreams *changes) __asm__("FUN_0851b7d8");
+    int makeRoom(const CHBString &path, int early) __asm__("FUN_0851beec");
+    int rewriteFile(const CHBString &path, const CHBString &name, int early,
+                    const CPersistencyDataSetStreams *changes) __asm__("FUN_0851bb7c");
+    void scanDirectory(CPersistencyFileCache &files, int early) __asm__("FUN_0851da98");
+    void processDeleteFiles(CPersistencyFileIOJob &job) __asm__("FUN_0851dcd0");
     int waitForPath(const char *path, int mode) __asm__("FUN_08519284");
     int waitForMedium(const CPersistencyFileIOJob &job) __asm__("FUN_085193a4");
     int writeJournal(const CPersistencyFileIOJob &job) __asm__("FUN_08519488");

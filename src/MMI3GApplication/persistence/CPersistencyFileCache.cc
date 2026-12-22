@@ -1,9 +1,13 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZdlPv=0x0807e414 _ZN21CPersistencyCacheNodeC1Ev=0x08518f7c _ZN22CPersistencyCacheEntryC1EPKci=0x08518f10 _ZN22CPersistencyCacheEntryD1Ev=0x08518f3c _ZN25CPersistencyCacheIteratorC1Ev=0x08519000 _ZN25CPersistencyCacheIteratorC1EP21CPersistencyCacheNode=0x08518f94 strcmp=0x0804bcd4 */
+/* asmtree-syms: _ZdlPv=0x0807e414 _ZN21CPersistencyCacheNodeC1Ev=0x08518f7c _ZN22CPersistencyCacheEntryC1EPKci=0x08518f10 _ZN22CPersistencyCacheEntryD1Ev=0x08518f3c _ZN25CPersistencyCacheIteratorC1Ev=0x08519000 _ZN25CPersistencyCacheIteratorC1EP21CPersistencyCacheNode=0x08518f94 _ZN17CPersistencyArrayC2Ei=0x0808489c _ZN22CPersistencyCacheArrayC1Ei=0x0851c60c _Znaj=0x0807e760 _ZdaPv=0x0807e79c strcmp=0x0804bcd4 */
 #include "CPersistencyFileCache.h"
 
 extern "C" int strcmp(const char *a, const char *b);
+void *operator new[](unsigned) throw();
 void operator delete(void *);
+void operator delete[](void *);
+void copyIterators(CPersistencyCacheIterator *to, const CPersistencyCacheIterator *from, int count)
+    __asm__("FUN_0851d320");
 int findLowerBound(const CPersistencyCacheIterator *items, int count, const CPersistencyCacheIterator &key,
                    CPersistencyCacheIndexOrder order) __asm__("FUN_0851ba04");
 
@@ -201,6 +205,54 @@ CPersistencyCacheIterator CPersistencyCacheList::insert(const CPersistencyCacheE
     return CPersistencyCacheIterator(it.m_node->m_previous);
 }
 
+CPersistencyCacheArray::CPersistencyCacheArray(int capacity)
+    : CPersistencyArray(capacity), m_items(new CPersistencyCacheIterator[m_capacity])
+{
+    int isAllocated = m_items != 0;
+}
+
+void CPersistencyCacheArray::reserve(int capacity)
+{
+    if (m_capacity < capacity) {
+        CPersistencyCacheIterator *old = m_items;
+        CPersistencyCacheIterator *items = new CPersistencyCacheIterator[capacity];
+        if (m_count > 0 && m_items)
+            copyIterators(items, m_items, m_count);
+        m_items = items;
+        m_capacity = capacity;
+        if (old)
+            delete[] old;
+    }
+}
+
+void CPersistencyCacheArray::insert(int index, int count, const CPersistencyCacheIterator *items)
+{
+    if (checkInsert(index, items, 716)) {
+        int total = m_count + count;
+        CPersistencyCacheIterator *old = 0;
+        if (m_capacity < total) {
+            old = m_items;
+            int capacity = grownCapacity(total);
+            CPersistencyCacheIterator *grown = new CPersistencyCacheIterator[capacity];
+            if (m_count > 0) {
+                copyIterators(grown, m_items, index);
+                int rest = m_count - index;
+                copyIterators(grown + index + count, m_items + index, rest);
+            }
+            m_items = grown;
+            m_capacity = capacity;
+        } else {
+            int i = m_count;
+            while (i-- > index)
+                m_items[count + i] = m_items[i];
+        }
+        copyIterators(m_items + index, items, count);
+        m_count = total;
+        if (old)
+            delete[] old;
+    }
+}
+
 void CPersistencyCacheArray::remove(int first, int last)
 {
     if (checkRange(first, last, 779)) {
@@ -268,4 +320,15 @@ void CPersistencyFileCache::remove(const char *name)
         m_entries.erase(at(index).m_node);
         CPersistencyCacheArray::remove(index, index);
     }
+}
+
+int CPersistencyFileCache::insert(const CPersistencyCacheIterator &it)
+{
+    int inserted = 0;
+    int index = lowerBound(it);
+    if (m_allowsDuplicates || index >= m_count || m_order.compare(constAt(index), it) != 0) {
+        CPersistencyCacheArray::insert(index, 1, &it);
+        inserted = 1;
+    }
+    return inserted;
 }

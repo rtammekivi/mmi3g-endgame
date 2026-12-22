@@ -50,7 +50,7 @@ int CPersistencyFileIO::writeJournal(const CPersistencyFileIOJob &job)
     CHBTrace trace(&tiFileIO);
     trace.info(sJournal);
     CHBByteStream stream;
-    int fd = openFile(m_journalPath, m_journalName, 1, 0);
+    int fd = openForWriting(m_journalPath, m_journalName, 1, 0);
     if (fd != -1) {
         stream << job.m_journalId;
         if (!writeData(fd, stream.size(), stream.data()))
