@@ -6,6 +6,9 @@
 
 #pragma interface
 
+class CNavLocationDescription;
+class CNavLocationDescriptor;
+
 class CNavTrackpoint : public CNavStreamObject {
 public:
     CNavTrackpoint();
@@ -13,17 +16,21 @@ public:
     virtual bool read(CNavDataBuffer &buffer) __asm__("FUN_08e31470");
     virtual bool write(CNavDataBuffer &buffer) const __asm__("FUN_08e31484");
     void clear() __asm__("FUN_08e31074");
-    void set(int id, int kind, int altitude, int longitude, int latitude, unsigned short flags, int time) __asm__("FUN_08e31048");
+    void set(int longitude, int latitude, int altitude, int timeHigh, int timeLow, unsigned short flags, int speed) __asm__("FUN_08e31048");
     bool readFromStream(const CMostPayload &payload) __asm__("FUN_08e313d4");
+    bool setLocation(const CNavLocationDescription &location) __asm__("FUN_08e311fc");
+    void getLocation(CNavLocationDescription &location) const __asm__("FUN_08e312c4");
 
 private:
-    int m_id;
-    int m_kind;
-    int m_altitude;
+    bool setDetails(int longitude, int latitude, const CNavLocationDescriptor &descriptor) __asm__("FUN_08e31110");
+
     int m_longitude;
     int m_latitude;
+    int m_altitude;
+    int m_timeHigh;
+    int m_timeLow;
     unsigned short m_flags;
-    int m_time;
+    int m_speed;
 };
 
 class CNavTrackpointList {

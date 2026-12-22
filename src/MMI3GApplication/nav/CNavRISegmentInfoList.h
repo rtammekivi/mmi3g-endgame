@@ -15,6 +15,7 @@ inline int succeeded(int result)
 class CNavContainer {
 public:
     CNavContainer();
+    CNavContainer(const CNavContainer &other);
     virtual ~CNavContainer();
     virtual bool v2();
     virtual bool read(CNavDataBuffer &buffer);
@@ -33,18 +34,43 @@ private:
 
 class CNavRGManeuverElementList;
 
+class CNavLocationDescriptor {
+public:
+    CNavLocationDescriptor();
+    virtual ~CNavLocationDescriptor();
+    virtual void clear();
+    virtual void setValue(int type, int kind, int value);
+    virtual void setValues(int type, int first, int second);
+    virtual void setPosition(int type, int kind, int longitude, int latitude);
+    virtual void setText(int type, int kind, const CHBString &text);
+    virtual void setContainer(int type, const CNavContainer &container);
+    virtual int type() const;
+    virtual int kind() const;
+    virtual int value() const;
+    virtual void getPosition(int &longitude, int &latitude) const;
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual const CNavContainer &container() const;
+    virtual CNavContainer &container();
+};
+
 class CNavLocationDescription {
 public:
     CNavLocationDescription();
     virtual ~CNavLocationDescription();
     virtual bool read(CNavDataBuffer &buffer);
-    virtual bool write(CNavDataBuffer &buffer) const;
+    virtual bool write(CNavDataBuffer &buffer) const __asm__("FUN_08e3ad40");
+    int count() const { return m_count; }
+    const CNavLocationDescriptor &at(int index) const __asm__("FUN_08e3ac84");
+    CNavLocationDescriptor &operator[](int index) __asm__("FUN_08e3af94");
     bool readFromStream(const CMostPayload &payload) __asm__("FUN_08e3b020");
     CNavLocationDescription &operator=(const CNavLocationDescription &other) __asm__("FUN_08e3abb0");
     void clear() __asm__("FUN_08e3a9d8");
 
 private:
-    int m_4[13];
+    int m_count;
+    int m_8[12];
 };
 
 class CNavRISegmentInfo {

@@ -117,29 +117,29 @@ bool CNavTrackpointList::readFromStream(const CMostPayload &payload)
     return ok;
 }
 
-void CNavTrackpoint::set(int id, int kind, int altitude, int longitude, int latitude, unsigned short flags, int time)
+void CNavTrackpoint::set(int longitude, int latitude, int altitude, int timeHigh, int timeLow, unsigned short flags, int speed)
 {
-    m_id = id;
-    m_kind = kind;
-    m_altitude = altitude;
     m_longitude = longitude;
     m_latitude = latitude;
+    m_altitude = altitude;
+    m_timeHigh = timeHigh;
+    m_timeLow = timeLow;
     m_flags = flags;
-    m_time = time;
+    m_speed = speed;
 }
 
 bool CNavTrackpoint::readFromStream(const CMostPayload &payload)
 {
     CHBByteReader reader(payload);
-    reader.readCount(m_id);
-    reader.readCount(m_kind);
+    reader.readCount(m_longitude);
+    reader.readCount(m_latitude);
     unsigned short value = 0;
     reader.read(value);
     m_altitude = value;
-    reader.readInt(m_longitude);
-    reader.readInt(m_latitude);
+    reader.readInt(m_timeHigh);
+    reader.readInt(m_timeLow);
     reader.read(m_flags);
     reader.read(value);
-    m_time = value;
+    m_speed = value;
     return !reader.isReadErr();
 }
