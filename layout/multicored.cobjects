@@ -9,3 +9,7 @@ split src/multicored/multicons.c
 split src/multicored/logfile.c
 split src/multicored/source.c
 split src/multicored/conf_parser.c
+split src/multicored/conn_poll.c
+split src/multicored/buffer_ocb.c
+split src/multicored/console_tty.c
+split src/multicored/signals.c
