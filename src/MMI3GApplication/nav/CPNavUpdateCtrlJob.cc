@@ -1,6 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-optimize-sibling-calls -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Znwj=0x0807e738 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN14CNavStringListC1ERKS_=0x0806c508 _ZN19CWorkerThreadResultC1Ev=0x085888f0 _ZN19CWorkerThreadResultD1Ev=0x085741c4 _ZN7CNavJobC2Ev=0x08c78038 _ZTV18CPNavUpdateCtrlJob=0x0956df68 _ZN18CPNavUpdateCtrlJobC1EiRK9CHBStringRK14CNavStringList=0x08588924 */
 #include "CPNavUpdateCtrl.h"
+#include "CNavFileName.h"
 
 extern const CHBTraceInfo traceJob __asm__("d_09ce0be0");
 extern const CHBTraceInfo traceExecute __asm__("d_09ce0bd4");
@@ -29,17 +30,17 @@ int CPNavUpdateCtrlJob::execute()
     if (trace.isEnabled(64))
         trace.debug(sCPNavUpdateCtrlJobExecuteJobOfTypeSCalled, workerJobName(m_type));
     if (m_type == 0) {
-        CPNavUpdateCtrl::setLinkMapstylesDb(m_parameter);
+        CPNavUpdateCtrl::setLinkMapstylesDb(static_cast<const CNavFileName &>(m_parameter));
     } else if (m_type == 1) {
         CPNavUpdateCtrl::changeDatabaseLink();
     } else if (m_type == 2) {
         CPNavUpdateCtrl::linkLvmTempFile();
     } else if (m_type == 3) {
-        CPNavUpdateCtrl::mountSDSImage(m_parameter);
+        CPNavUpdateCtrl::changeSDSImage(m_parameter);
     } else if (m_type == 7) {
         CPNavUpdateCtrl::readSignatureFile(m_parameter, result.m_signature);
     } else if (m_type == 4) {
-        result.m_isSuccessful = CPNavUpdateCtrl::copyAciosDbIni(m_parameter);
+        result.m_isSuccessful = CPNavUpdateCtrl::rewriteAciosFile(m_parameter);
     } else if (m_type == 5) {
         result.m_isSuccessful = CPNavUpdateCtrl::restoreAciosDbIni();
     } else if (m_type == 6) {

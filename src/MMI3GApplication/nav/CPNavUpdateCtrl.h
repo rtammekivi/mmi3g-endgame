@@ -3,6 +3,9 @@
 
 #pragma interface
 #include "CPNavDBChecker.h"
+#include "CSGErrorMemoryAppClientBase.h"
+
+class CNavFileName;
 
 class CNavMediaDiagnosis {
 public:
@@ -112,14 +115,39 @@ public:
     virtual void vf0e0(); virtual void vf0e4(); virtual void vf0e8(); virtual void vf0ec();
     virtual void vf0f0();
     virtual void setEtcConfigBase(const CHBString &path);
+    virtual void vf0f8(); virtual void vf0fc(); virtual void vf100(); virtual void vf104();
+    virtual void vf108(); virtual void vf10c(); virtual void vf110(); virtual void vf114();
+    virtual void vf118(); virtual void vf11c(); virtual void vf120(); virtual void vf124();
+    virtual void vf128(); virtual void vf12c(); virtual void vf130(); virtual void vf134();
+    virtual void vf138(); virtual void vf13c(); virtual void vf140(); virtual void vf144();
+    virtual void vf148(); virtual void vf14c(); virtual void vf150(); virtual void vf154();
+    virtual void vf158(); virtual void vf15c(); virtual void vf160(); virtual void vf164();
+    virtual void vf168(); virtual void vf16c(); virtual void vf170(); virtual void vf174();
+    virtual void vf178(); virtual void vf17c(); virtual void vf180(); virtual void vf184();
+    virtual void vf188(); virtual void vf18c(); virtual void vf190(); virtual void vf194();
+    virtual void vf198(); virtual void vf19c(); virtual void vf1a0(); virtual void vf1a4();
+    virtual void vf1a8(); virtual void vf1ac(); virtual void vf1b0(); virtual void vf1b4();
+    virtual void vf1b8(); virtual void vf1bc(); virtual void vf1c0(); virtual void vf1c4();
+    virtual void vf1c8(); virtual void vf1cc(); virtual void vf1d0(); virtual void vf1d4();
+    virtual void vf1d8(); virtual void vf1dc(); virtual void vf1e0(); virtual void vf1e4();
+    virtual void vf1e8(); virtual void vf1ec(); virtual void vf1f0(); virtual void vf1f4();
+    virtual void vf1f8(); virtual void vf1fc(); virtual void vf200(); virtual void vf204();
+    virtual void vf208(); virtual void vf20c(); virtual void vf210(); virtual void vf214();
+    virtual void vf218(); virtual void vf21c(); virtual void vf220(); virtual void vf224();
+    virtual void vf228(); virtual void vf22c(); virtual void vf230(); virtual void vf234();
+    virtual void vf238(); virtual void vf23c();
+    virtual void setLanguage(const CHBString &language);
     bool addJob(int job, const CHBString &parameter, const CNavStringList &parameters) __asm__("FUN_0856f980");
 
     CNavMediaDiagnosis *diagnosis() { return &m_diagnosis; }
+    CSGErrorMemoryAppClientBase *errorMemory() { return &m_errorMemory; }
 
 private:
     int m_4[509];
     CNavMediaDiagnosis m_diagnosis;
-    int m_2044[718];
+    int m_2044[36];
+    CSGErrorMemoryAppClientBase m_errorMemory;
+    char m_2192[4916 - 2188 - sizeof(CSGErrorMemoryAppClientBase)];
     CNavJobQueue *m_jobs;
 };
 
@@ -169,7 +197,20 @@ private:
 };
 
 class CNavPersistenceStore {
+public:
+    void requestReadArray(int device, long long key) __asm__("FUN_0858904c");
+
+private:
     int m_0[14];
+};
+
+class CNavBuffer {
+public:
+    const char &at(int index) const __asm__("FUN_0832be04");
+    int count() const { return m_count; }
+
+private:
+    int m_count;
 };
 
 class CPNavUpdateCtrl {
@@ -232,11 +273,12 @@ public:
     const char *operationStateName(int state) __asm__("FUN_085898d4");
     int calculateStateOfOperation() __asm__("FUN_08589958");
     void prepareUpdate(const CHBString &component, const int &status) __asm__("FUN_08589d30");
-    static void setLinkMapstylesDb(const CHBString &path) __asm__("FUN_0858a05c");
+    static void setLinkMapstylesDb(const CNavFileName &path) __asm__("FUN_0858a05c");
     static void changeDatabaseLink() __asm__("FUN_0858a25c");
     static void linkLvmTempFile() __asm__("FUN_0858a388");
-    static void mountSDSImage(const CHBString &path) __asm__("FUN_0858a4bc");
-    static int copyAciosDbIni(const CHBString &path) __asm__("FUN_0858a7c4");
+    static void changeSDSImage(const CHBString &command) __asm__("FUN_0858a4bc");
+    static int readLine(CHBString &line, int file) __asm__("FUN_0858a690");
+    static int rewriteAciosFile(const CHBString &path) __asm__("FUN_0858a7c4");
     static int restoreAciosDbIni() __asm__("FUN_08589e7c");
     static void reportResult(const CWorkerThreadResult &result) __asm__("FUN_08588ac0");
     static int calculateAciosDbIniCrc(CHBString &crc) __asm__("FUN_08589f20");
@@ -248,6 +290,8 @@ public:
     void setWorkerThreadResults(const CWorkerThreadResult &result) __asm__("FUN_0858e6d4");
     void updateNavState(const int &state, const int &status) __asm__("FUN_0858eae4");
     void processEvent(const CNavTimerEvent &event) __asm__("FUN_0858ec0c");
+    void responseReadBuffer(int device, long long key, const CNavBuffer &data, const int &status)
+        __asm__("FUN_0858ad8c");
     void setDtcStatus(int isAvailable, int isDamaged) __asm__("FUN_08589638");
     int hasAciosDbIni() __asm__("FUN_0858ab0c");
     void sendMediaInfoToHmi() __asm__("FUN_0858b8c0");

@@ -326,6 +326,7 @@ public:
     int checkFsc() __asm__("FUN_08582acc");
     int checkCrc(int isCrcValid) __asm__("FUN_08582d3c");
     int checkSignature() __asm__("FUN_08582ee0");
+    const CHBString &installedPath() const { return m_installedDB.m_path; }
 
 private:
     char m_0[28];
