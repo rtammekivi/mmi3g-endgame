@@ -1,100 +1,77 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/mapviewer -Isrc/MMI3GApplication/profilemanager -Isrc/MMI3GApplication/hydra */
-/* asmtree-syms: _ZN19CGPathStepperSplineD1Ev=0x08cffa58 _ZN19CGPathStepperSplineD0Ev=0x08cffa94 _ZN13CGPathStepperD2Ev=0x08d03d40 _ZTV19CGPathStepperSpline=0x0982e4ec _ZdlPv=0x0807e414 atexit=0x0804bfac _ZZ8getPointPK13CGPathStepperiE4none=0x09d0c850 _ZGVZ8getPointPK13CGPathStepperiE4none=0x09a61784 __tcf_0=0x08cff570 */
-#define CHBSTRING_INLINE_COMPARE_ASSIGN
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
+/* asmtree-syms: _ZN19CGPathStepperSpline4saveEv=0x08d008c8 _ZN19CGPathStepperSpline7restoreEv=0x08d00906 _ZN19CGPathStepperSpline7advanceE12CGFixedValue=0x08d00d14 _ZNK19CGPathStepperSpline6scaledEii=0x08d00e18 _ZN19CGPathStepperSpline5visitEPFviiPvES0_=0x08d011b8 */
 #include "CGPathStepperSpline.h"
 
-CGPathStepperSpline::~CGPathStepperSpline()
+extern const char s_0982e534[] __asm__("s_0982e534");
+void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+
+void CGPathStepperSpline::save()
 {
-    m_weights = 0;
+    m_savedPosition = m_position;
 }
 
-inline int absolute(int value)
+void CGPathStepperSpline::restore()
 {
-    return value < 0 ? -value : value;
+    m_position = m_savedPosition;
 }
 
-void CGPathStepperSpline::setCurve(const CScreenPoint *points, int count, int width, int first, int last, int isForward)
+void CGPathStepperSpline::advance(CGFixedValue remaining)
 {
-    if (points) {
-        int index = isForward ? 0 : count - 1;
-        int step = isForward ? 1 : -1;
-        int amount = 0;
-        CScreenPoint previous(0, 0);
-        int isMore;
-        while ((isMore = amount < MaxPointAmount && index >= 0) && index < count) {
-            const CScreenPoint &point = points[index];
-            int x = point.m_x;
-            if (x < CoordinateLimit) if (x > -CoordinateLimit) {
-                int y = point.m_y;
-                if (y < CoordinateLimit) if (y > -CoordinateLimit) {
-                    if (amount == 0) {
-                        amount = 1;
-                        previous.m_x = x;
-                        previous.m_y = y;
-                        m_curve[0] = previous;
-                    } else {
-                        int dx = absolute(x - previous.m_x);
-                        int dy = absolute(y - previous.m_y);
-                        if (dx >= m_minDistance || dy >= m_minDistance) {
-                            if (int isFar = dx < -MaxDistance || dx > MaxDistance || dy > MaxDistance)
-                                break;
-                            if (dy < -MaxDistance)
-                                break;
-                            previous.m_x = x;
-                            previous.m_y = y;
-                            m_curve[amount].m_x = x;
-                            m_curve[amount].m_y = y;
-                            amount++;
-                        }
-                    }
-                }
-            }
-            index += step;
-        }
-        if (amount > 1)
-            CGPathStepper::setPath(m_curve, amount, width, first, last, 1);
-        else
-            CGPathStepper::setPath(0, 0, width, first, last, isForward);
-    } else {
-        CGPathStepper::setPath(0, count, width, first, last, isForward);
-    }
-}
-
-static inline const CScreenPoint &getPoint(const CGPathStepper *path, int index)
-{
-    static const CScreenPoint none(0, 0);
-    if (path->points() && index < path->count())
-        return path->isForward() ? path->points()[index] : path->points()[path->count() - index - 1];
-    return none;
-}
-
-void CGPathStepperSpline::getPosition(int offset, int index, CGFixed &x, CGFixed &y) const
-{
-    if (index > m_count) {
-        x = CGFixed(getPoint(this, m_count - 1).m_x) + CGFixed(offset) * m_endX;
-        y = CGFixed(getPoint(this, m_count - 1).m_y) + CGFixed(offset) * m_endY;
-    } else if (index < 0) {
-        x = CGFixed(getPoint(this, 0).m_x) + CGFixed(offset) * m_startX;
-        y = CGFixed(getPoint(this, 0).m_y) + CGFixed(offset) * m_startY;
-    } else {
-        CGFixed sumX;
-        CGFixed sumY;
-        for (int i = index - 2, j = 0; j <= 3; i++, j++) {
-            CGFixed weight(m_weights[j][offset]);
-            if (i >= 0) {
-                if (i >= m_count) {
-                    sumX += weight * CGFixed(getPoint(this, m_count - 1).m_x);
-                    sumY += weight * CGFixed(getPoint(this, m_count - 1).m_y);
-                } else {
-                    sumX += weight * CGFixed(getPoint(this, i).m_x);
-                    sumY += weight * CGFixed(getPoint(this, i).m_y);
-                }
+    if (!(remaining >= CGFixedValue(0)))
+        hbAssertFailed(490, s_0982e534);
+    while (remaining > CGFixedValue(0)) {
+        m_position.m_offset = m_position.m_offset + remaining;
+        if (m_position.m_index < 0) {
+            if (m_position.m_offset > CGFixedValue(0)) {
+                remaining = m_position.m_offset;
+                m_position.m_index = 0;
             } else {
-                sumX += weight * CGFixed(getPoint(this, 0).m_x);
-                sumY += weight * CGFixed(getPoint(this, 0).m_y);
+                remaining = CGFixedValue(0);
             }
+        } else if (m_position.m_index <= m_pointCount) {
+            if (m_position.m_offset > CGFixedValue(SectionResolution)) {
+                m_position.m_index++;
+                remaining = m_position.m_offset - CGFixedValue(SectionResolution);
+                m_position.m_offset = CGFixedValue(0);
+                if (m_position.m_index > m_pointCount)
+                    remaining = remaining / m_sections[m_position.m_index - 1].m_factor;
+            } else {
+                remaining = CGFixedValue(0);
+            }
+        } else {
+            remaining = CGFixedValue(0);
         }
-        x = sumX;
-        y = sumY;
     }
+}
+
+CGFixedValue CGPathStepperSpline::scaled(int index, int distance) const
+{
+    if (int isInside = index <= m_pointCount && index >= 0)
+        return m_sections[index].m_factor * CGFixedValue(distance);
+    return CGFixedValue(distance);
+}
+
+void CGPathStepperSpline::visit(void (*visitor)(int x, int y, void *context), void *context)
+{
+    if (!visitor)
+        return;
+    save();
+    m_position.m_index = 0;
+    m_position.m_offset = CGFixedValue(0);
+    update();
+    do {
+        move(0);
+        visitor(pixelX(), pixelY(), context);
+    } while (m_position.m_index <= m_pointCount);
+    m_position.m_index = 0;
+    m_position.m_offset = CGFixedValue(0);
+    do {
+        update();
+        visitor(pixelX() - 1, pixelY(), context);
+        visitor(pixelX() + 1, pixelY(), context);
+        visitor(pixelX(), pixelY() - 1, context);
+        visitor(pixelX(), pixelY() + 1, context);
+        m_position.m_index++;
+    } while (m_position.m_index <= m_pointCount);
+    restore();
 }

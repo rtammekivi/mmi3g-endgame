@@ -8963,3 +8963,13 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   offset (`((const SPointKind *)((const char *)&maneuver + 3284))->m_exits`) (MMI3GApplication `nav/CRGManeuverTimeCalc_times.cc`).
 - **One `mov #0` per store when several `unsigned short` members are cleared**: the inline method stores the constant directly instead of
   passing it through a parameter or local (MMI3GApplication `nav/CNavExDevice*.cc`).
+- `extu.b` and a flag register around an `&&`/`||` with temporaries in it: `if ((a && b) + 0)` or `while ((a || b) != 0)` keeps the
+  test an int, which turns into direct branches. `if (int isX = a | b)` does the same for `|`. The temporaries of such a condition
+  keep their stack slots for the whole body.
+- An operand loaded before a call that computes the other one (`a - f()` with `a` in a callee-saved register): the difference is an
+  inline helper with by-value parameters, `separation(from, to)`.
+- A counter reversed to `dt` where the original counts up: `do { ... i++; } while (i < n)` with the increment last.
+- A function-local static in an inline accessor: a `static inline` function at file scope that takes the object keeps the static and
+  its guard out of the other units. Two separate `return`s in place of `?:` then give the registers of the member version.
+- Two class-typed variables cleared together: `x = y = T(0)` makes one temporary stored before both, two assignments share a slot but
+  store in another order.

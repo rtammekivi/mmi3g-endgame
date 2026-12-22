@@ -1,100 +1,85 @@
 #ifndef CGPATHSTEPPERSPLINE_H
 #define CGPATHSTEPPERSPLINE_H
 
+#include "CGPathStepperLinear.h"
+
 #pragma interface
 
-#include "CGMapJVRenderer.h"
+struct CGSplineSection {
+    int m_length;
+    int m_deltaX;
+    int m_deltaY;
+    int m_angle;
+    CGFixedValue m_factor;
+};
 
-class CGFixed {
-public:
-    CGFixed() : m_value(0) {}
-    explicit CGFixed(int value) : m_value(value << 16) {}
-    CGFixed(const CGFixed &other) : m_value(other.m_value) {}
-    CGFixed &operator=(const CGFixed &other)
+struct CGPathLabel {
+    int m_0[7];
+    unsigned short m_width;
+    unsigned short m_height;
+};
+
+struct CGSplinePosition {
+    int x() const { return m_point[0].rounded(); }
+    int y() const { return m_point[1].rounded(); }
+    void setPoint(const CGPathPoint &point)
     {
-        m_value = other.m_value;
-        return *this;
+        m_point[0] = CGFixedValue(point.m_x);
+        m_point[1] = CGFixedValue(point.m_y);
     }
-    CGFixed &operator+=(const CGFixed &other) { return *this = *this + other; }
-    CGFixed operator+(const CGFixed &other) const __asm__("FUN_09244f4c");
-    CGFixed operator/(const CGFixed &other) const __asm__("FUN_09245038");
-    CGFixed operator*(const CGFixed &other) const __asm__("FUN_09245064");
-    CGFixed operator-(const CGFixed &other) const __asm__("FUN_092450d8");
-    CGFixed operator-() const __asm__("FUN_09245090");
 
-private:
-    int m_value;
+    CGFixedValue m_offset;
+    CGFixedValue m_point[2];
+    int m_index;
+    int m_angle;
+    int m_turn;
 };
 
-class CGPathStepper {
+class CGPathStepperSpline : public CGPathStepperBase {
 public:
-    CGPathStepper();
-    virtual ~CGPathStepper();
-    virtual int setPath(const CScreenPoint *points, int count, int width, int, int, int isForward) __asm__("FUN_08d03dac");
-    const CScreenPoint *points() const { return m_points; }
-    int count() const { return m_count; }
-    int isForward() const { return m_isForward; }
-
-protected:
-    int m_count;
-    int m_8;
-    int m_12;
-    int m_16;
-    const CScreenPoint *m_points;
-    int m_isForward;
-};
-
-class CGPathStepperSpline : public CGPathStepper {
-public:
-    enum { MaxPointAmount = 60, WeightAmount = 257, CoordinateLimit = 5000, MaxDistance = 1000 };
-
     CGPathStepperSpline();
     virtual ~CGPathStepperSpline();
-    void getPosition(int offset, int index, CGFixed &x, CGFixed &y) const __asm__("FUN_08cffc54");
-    void setCurve(const CScreenPoint *points, int count, int width, int, int, int isForward) __asm__("FUN_08cffae0");
+    virtual int start(const CGPathPoint *points, int count, CGPathBuffer &buffer, const CGFixedValue &offset,
+                      CGPathAngleCorrection *correction, int isForward);
+    virtual CGFloatValue step(const CGFloatValue &length);
+    virtual void moveSideways(int distance, int *result);
+    virtual int move(int *result);
+    virtual unsigned short angle() const;
+    virtual int pixelX() const;
+    virtual int pixelY() const;
+    virtual int x() const;
+    virtual int y() const;
+    virtual void save();
+    virtual void restore();
+    virtual int length() const;
+    virtual void visit(void (*visitor)(int x, int y, void *context), void *context);
 
 private:
-    struct CurvePoint : CScreenPoint {
-        CurvePoint() : CScreenPoint(0, 0) {}
-        CurvePoint &operator=(const CScreenPoint &other)
-        {
-            CScreenPoint::operator=(other);
-            return *this;
-        }
-    };
+    enum { MaximumPoints = 60, SectionResolution = 256, WeightAmount = 257, CoordinateLimit = 5000, MaxDistance = 1000 };
 
-    struct Segment {
-        Segment() : m_16(0) {}
+    void evaluate(int offset, int index, CGFixedValue &x, CGFixedValue &y) const __asm__("FUN_08cffc54");
+    void setControlPoints(const CGPathPoint *points, int count, CGPathBuffer &buffer, const CGFixedValue &offset,
+                          CGPathAngleCorrection *correction, int isForward) __asm__("FUN_08cffae0");
+    void advance(CGFixedValue remaining);
+    CGFixedValue scaled(int index, int distance) const;
+    int moveLabel(const CGPathLabel &label, int distance, CGPathPoint *point, unsigned short *angle);
+    void update()
+    {
+        evaluate(m_position.m_offset.rounded(), m_position.m_index, m_position.m_point[0], m_position.m_point[1]);
+    }
 
-        int m_0[4];
-        int m_16;
-    };
-
-    struct Offset {
-        int m_x;
-        int m_y;
-    };
-
-    struct Vertex {
-        Vertex() : m_x(0), m_offset() {}
-
-        int m_x;
-        Offset m_offset;
-        int m_12[3];
-    };
-
-    CurvePoint m_curve[MaxPointAmount];
-    const CGFixed (*m_weights)[WeightAmount];
-    CGFixed m_endX;
-    CGFixed m_endY;
-    CGFixed m_startX;
-    CGFixed m_startY;
-    unsigned short m_528;
-    unsigned short m_530;
-    Segment m_segments[MaxPointAmount + 1];
-    Vertex m_1752;
-    Vertex m_1776;
-    int m_1800;
+    CGPathPoint m_controlPoints[MaximumPoints];
+    const CGFixedValue (*m_weights)[WeightAmount];
+    CGFixedValue m_endSlopeX;
+    CGFixedValue m_endSlopeY;
+    CGFixedValue m_startSlopeX;
+    CGFixedValue m_startSlopeY;
+    unsigned short m_startAngle;
+    unsigned short m_endAngle;
+    CGSplineSection m_sections[MaximumPoints + 1];
+    CGSplinePosition m_position;
+    CGSplinePosition m_savedPosition;
+    int m_length;
     int m_1804;
     int m_minDistance;
 };
