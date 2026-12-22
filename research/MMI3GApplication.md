@@ -2501,6 +2501,9 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `which == -1` once into r13 and reuses it in every test. The firmware recomputes it per block and shares it only
   between the last two tests, so its register use differs throughout. Ruled out: `-fno-gcse` in a separate unit (same
   output), and bool `||` spelled inline (adds `extu.b`).
+  Retry 881e, not tried yet: a test recomputed per block is what a loop note between the blocks gives (cse does not
+  carry the value across it, see "a loop that never runs" in `research/C-BYTE-MATCH.md`); no source is kept for this
+  function, so it has to be rewritten from the dump first.
 - Parked: `08872fd4` (DrivingState signal, `SSubOwner` in `forwarders.cc`: on no error, `switch` on the byte at
   `091f7a4e(state.handle) + 0x1d8` (1 and 2 call listener vt[13] with 0 and 1), an `isEnabled(64)` debug of
   +0x1a8 (word), +0x1d8, +0x1c0, (uchar)+0x1f0 and (uchar)+0x208, then listener vt[19]/vt[20] with
@@ -3496,6 +3499,9 @@ Parked:
   Retry 881e: a search over 4992 sources (both declaration orders, `int`/`unsigned` for each, `while`/`for`/`do`, the
   length as member, `unsigned char` or `unsigned` local, both element forms, `count++`/`++count`, five forms of the
   advance, both operand orders of the test) gives the same six lines every time: the swap is not in these shapes.
+  A second search (1920 sources: the six orders of count, position and a length local, the length as `unsigned`, `int`,
+  `unsigned char` or the member, four forms of the advance, `for`, a reversed test, a result variable with `break`)
+  ends at the same six lines.
 
 - `08f8a608` (`dumpAttributes(int role)`, Bluetooth DevCtrl test): two pairs differ, both before a call to `08f8893c`: for the
   connections count and the passkey device the firmware sets `r4` (state) first and loads `r8` in the delay slot, ours
