@@ -1510,6 +1510,7 @@ split src/MMI3GApplication/eng/CEngBt28K.cc
 split src/MMI3GApplication/eng/CEngBt31A.cc
 split src/MMI3GApplication/eng/CEngBt31B.cc
 split src/MMI3GApplication/eng/CEngBt31C.cc
+split src/MMI3GApplication/eng/mediaInfoList.cc
 split src/MMI3GApplication/eng/CEngBt31D.cc
 split src/MMI3GApplication/eng/CEngBt31E.cc
 split src/MMI3GApplication/eng/CEngBt34A.cc
