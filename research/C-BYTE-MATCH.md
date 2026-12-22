@@ -8286,3 +8286,55 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   expanded after the allocation. Values the other arguments need ahead of that call (`mov.l @r8,r9` in its delay
   slot) are locals or references bound before the statement (MMI3GApplication
   `CBTelephonyNotificationConsumer::processEvent`).
+- **A later block's temporaries in new stack slots although an earlier block's are free** (frame 8 bytes larger than
+  ours, only the last `else` addressing the top): a class in the freed block has a `const` or reference member. GCC never
+  reuses a slot whose type has a readonly field, and combined slots keep that type (`CHBSqlStatement` with
+  `CHBSqlDatabase &m_database`).
+- `if ((a < 0) & (b < 0))` as `shld #-31` on both and `tst` without `extu.b`: the two comparisons sit in `int` locals.
+- `f(i + 1, list[i])` against `const T &value = list[i]; f(i + 1, value);`: the named reference moves the stack push after the
+  function address load and the loop increment into the call's delay slot.
+- **A loop count or index spilled to the frame while a callee's address sits in a call-saved register**: the index is
+  declared before the count (`unsigned i = 0; unsigned size = count(list); for (; i < size && ok; i++)`). Swap the
+  declaration order of index, count and flags before trying anything else: it alone decides which of them get registers.
+- A zero kept in a register from the top of the function and stored into several locals is an error or result variable
+  declared early (`int code = 0;`) and assigned much later.
+- `movt; tst` with both arms' common work ahead of the branch: a `bool` local for the test (`bool isUnsigned = type == 4;`).
+- **`tst; subc rN,rN; add #1` for a 1/0 argument** where `x ? 1 : 0` gives `mov #-1; negc`: the two values were
+  locals (`int on = 1; int off = 0; f(x ? on : off)`), so the branch is only converted after constant propagation
+  (MMI3GApplication `CHBSqlDatabase::configure`).
+- **`memcpy(dst + n, src + n, 8)` that computes `index + base` where an `operator=` calling `memcpy` gives `base + index`**: the
+  element has no copy assignment of its own; GCC's implicit one for a small struct with an anonymous union is that call.
+  The same holds for a one-word element copied by `mov.l`: drop the hand-written `operator=`.
+- **`mov r14,rN; add #off,rN` once and `rN` reused for a stack object passed twice**, ours recomputes the address: the class
+  has an empty inline destructor.
+- **`(x >> 7) & 0xffff` folded into `shld #9; shlr16`** although the firmware keeps `shld #-7`: quotient and remainder come
+  from `x / 400u` and `x %= 400`, not from a stored count multiplied back.
+- A stack argument copied to a local slot at entry, or an argument's register copy that comes later than expected, can be a
+  by-value parameter declared `const` (`const int size`, `const char delimiter`). The mangled name does not show it, so only
+  the definition has to change. Try `const` on every by-value parameter before parking a registers-only difference.
+- The reverse, a stack argument that is only copied in our build, went away with `const T *` in place of `const T &`.
+- `movt; xor #1` stored without `extu.b` is `!isEmpty(x)` with an inline predicate returning `int`; a `bool` one adds `extu.b`.
+- `char last = *end; text = ++end;` keeps the post-increment load; `*end++ != 0; text = end;` folds to `text = end + 1`.
+- Two pointers advanced together (`from++; i++;` against `i++; from++;`) decide which scratch registers the loop gets.
+- A callee loaded into `r0` returns a value; `r1` means `void`.
+- **Early addresses kept in the frame and passed to later calls in our build, recomputed as `this + offset` in the firmware**
+  (long constructors): cse1 lost its table in between. It does so after 1000 insns and at a loop's end. To find the
+  place, put a one-pass loop, `({ for (int i = 0; i < 1; ++i) { } 0; })`, in each member initialiser in turn; then give the
+  matching one a source form, such as an inline helper that computes the initial value in a one-pass loop. An empty asm
+  is no substitute: it empties the table in cse2 as well. A loop inside a member's own constructor moves the member's
+  address ahead of the loop and gives other registers.
+- A loop written out twice forms an argument address as `mov r14,r4; add #24,r4`; the same loop from an inline helper called
+  twice gives `mov #24,r4; add r14,r4`.
+- **Before searching registers, check which object each call gets** (`r4` against the stack layout): a `query.find()` written as
+  `text.find()` or a temporary that dies before the next call looks like a register difference in a long diff.
+- A register that holds 0 early and another variable's value later is that variable with an initial value (`int code = 0;`).
+- **A constant used where ours uses an equal copy**: the original reads the variable again later (`if (j == next)` for
+  `if (j == 0)`), which keeps it alive.
+- An error block placed between the parts of the success branch: a flag set to a constant in both branches and tested
+  afterwards. Jump threading removes the test, and the block before it moves down.
+- A branch on a flag that is always false (`if (begun && ...) ... else if`) ends cse's block like a loop does and leaves no code.
+- `subc; add #1; neg; and` for a clamp is an inline predicate with two `return`s; a plain `if` gives `subc; not; and`.
+- A delay slot filled from the fall-through where ours takes the target's instruction: `__builtin_expect` on the condition.
+- An empty asm counts as two bytes when GCC places a constant pool. If the pool moves by one instruction, put the asm
+  after the pool, for instance in the loop's increment.
+- A constructor or wrapper with a plain last call where ours has a tail call: `-fno-optimize-sibling-calls` for that file.
