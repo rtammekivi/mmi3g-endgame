@@ -2892,3 +2892,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `int`, forms of the index check.
 - Skipped in 0x87d0000-0x87effff, not functions of their own: `087d60a0 087d8f1a 087d9abc` start inside the previous
   function (they read its registers), `087ed1f8 087eedc8 087ef2a0` are static initialiser glue behind a 4-byte entry.
+- `087a6870` (recorder folder selection state, `mme/CPMMEMediaRecorderDMS.cc` class; 2 instructions swapped): the copying test
+  loads `m_presCtrl` into `r1` and the offset 0xd0 into `r0`, the firmware the other way round. Getters by value, by
+  reference and by pointer, a nested struct, a named `m_presCtrl` and an indexed access do not change it. The size-2 branch
+  ends in `if (depth == 2) return;`, a plain `return;` drops the pop after the trace.
+- `087cbe28` (list handling constructor, `mme/CPMMEDSyncListHandling.h` class; 18 differences): the firmware keeps the tracklist
+  transaction's address (`this + 0x98`) in a frame slot and computes `this + 20` before the `setCreate` calls. An empty
+  one-iteration loop before the last `setObserver` gives the rest; self pointers, an observer local and a cached
+  array element do not.
