@@ -4102,7 +4102,6 @@ Parked functions, with the best attempt and what was ruled out:
 - `CSNCNavTrailMgtImpl::requestTrailStore` (081f4bc8), about 30 words: `this`, the data object and one shared zero hold
   r12/r13/r11, GCC keeps the length address in a register and rotates the rest. Tried: every order of the three locals,
   the buffer handling as an inline helper (pointer and reference), a named zero.
-- `CSNCNavSpeechOutputImpl::requestVoiceAdvice` (081f07a0), one register: the last branch stores its zero from r1, GCC from r10.
   The local that starts at 0 is stored in both repeat branches and then takes the results of the other two `sendOrder` calls;
   `state = 0; m_audioMode = state;` at the end gives everything but that register. A literal 0 there leaves the local with 7
   references, one short of the priority that puts it in r10 before the member addresses. Tried: `do {} while (0)` weights, the
