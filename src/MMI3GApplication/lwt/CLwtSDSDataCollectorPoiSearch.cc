@@ -1,9 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -fno-delete-null-pointer-checks -Isrc/MMI3GApplication/isdb */
 /* asmtree-syms: _ZN24CLwtSDSDataCollectorBaseC2Ev=0x08f20780 _ZTV29CLwtSDSDataCollectorPoiSearch=0x09921e68 _ZN29CLwtSDSDataCollectorPoiSearchC1EP19CLwtPoiSearchResultisii=0x08f2214c __movstrSI12_i4=0x0804d180 strlen=0x0804cc08 strstr=0x0804ae2c */
-#pragma interface
-
-#include "CLwtPoiSearchResult.h"
-#include "CLwtSDSDataCollector.h"
+#include "CLwtSDSDataCollectorPoiSearch.h"
 #include "lwtTracing.h"
 
 extern "C" {
@@ -29,30 +26,6 @@ static inline int isDifferent(int first, int second)
 {
     return first != second;
 }
-
-class CLwtSDSDataCollectorPoiSearch : public CLwtSDSDataCollectorBase {
-public:
-    enum Kind { KindCategories = 2, KindSearch = 3 };
-    enum { BufferSize = 480 };
-
-    CLwtSDSDataCollectorPoiSearch(CLwtPoiSearchResult *result, int kind, short first, int mode, int isLatin1);
-    virtual ~CLwtSDSDataCollectorPoiSearch();
-    virtual int getData(int type, char *buffer, int size) __asm__("FUN_08f21d98");
-    virtual int moveToFirst() __asm__("FUN_08f22078");
-    virtual int moveToNext() __asm__("FUN_08f220c0");
-
-private:
-    CLwtPoiSearchResult *m_result;
-    int m_kind;
-    short m_index;
-    short m_amount;
-    int m_isLatin1;
-    const CLwtPoiItem *m_item;
-    int m_isValid;
-    SLwtPosition m_position;
-    int m_distance;
-    short m_direction;
-};
 
 int CLwtPoiSearchResult::select(const char *text, short first, int mode)
 {

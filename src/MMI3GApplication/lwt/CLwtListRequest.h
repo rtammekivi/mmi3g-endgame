@@ -18,7 +18,7 @@ public:
 
     CLwtListRequest();
     virtual ~CLwtListRequest();
-    virtual void handleRequest();
+    virtual int handleRequest(CNavDataQueue *queue);
 
     int request(CISLitColumns *columns, int isFirst, int mode) __asm__("FUN_08f1f168");
     const char *getText(unsigned short index) const __asm__("FUN_08f221dc");
@@ -27,6 +27,7 @@ public:
     CLwtListItem m_items[ItemAmount];
     short m_first;
     short m_amount;
+    int m_3740[2];
 };
 
 #endif

@@ -3,26 +3,13 @@
 
 #pragma interface
 
-#include "CISLitSearchPool.h"
-
-class CLwtJobBase {
-public:
-    CLwtJobBase();
-    virtual ~CLwtJobBase();
-    virtual void handleRequest() = 0;
-
-    int openDatabase() __asm__("FUN_08f0d9d8");
-
-    int m_4;
-    CISLitSearchPool *m_pool;
-    CISLitDatabaseIterator *m_iterator;
-};
+#include "CLwtJobBase.h"
 
 class CLwtSpellChars : public CLwtJobBase {
 public:
     CLwtSpellChars();
     virtual ~CLwtSpellChars();
-    virtual void handleRequest();
+    virtual int handleRequest(CNavDataQueue *queue);
 
     int openTexts() __asm__("FUN_08f1a254");
     int isUtf8() const __asm__("FUN_08f20770");

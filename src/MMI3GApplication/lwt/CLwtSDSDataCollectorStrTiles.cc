@@ -1,11 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -Isrc/MMI3GApplication/isdb */
 /* asmtree-syms: _ZN20ILwtSDSDataCollectorC2Ev=0x08f2070c _ZTV28CLwtSDSDataCollectorStrTiles=0x09921a64 _ZN28CLwtSDSDataCollectorStrTilesC1ERK12SLwtPositionPKcii=0x08f20be0 _ZN13CLwtSDSFileIOC1Ev=0x08f238a4 _ZN19CLwtSDSOptionStringC1EPKccci=0x08f204fc _ZN19CLwtSDSOptionStringD1Ev=0x08f2056c __movstrSI12_i4=0x0804d180 __sdivsi3_i4=0x08048e3c memset=0x0804b7cc strlen=0x0804cc08 */
-#pragma interface
-
-#include "CLwtSDSDataCollector.h"
-#include "CLwtSDSFileIO.h"
+#include "CLwtSDSDataCollectorStrTiles.h"
 #include "CLwtSDSOptionString.h"
-#include "lwtPosition.h"
 #include "lwtTracing.h"
 
 extern "C" unsigned strlen(const char *text);
@@ -22,72 +18,6 @@ extern const char tileNotFound[] __asm__("s_09921ab0");
 extern const char typeNotSupported[] __asm__("s_09921b00");
 extern const char tileIndexName[] __asm__("s_09921c38");
 extern const char tileAdded[] __asm__("s_09921c44");
-
-struct SLwtTileHeader {
-    enum { Magic = 0x6032007 };
-
-    int m_magic;
-    int m_format;
-    int m_tileWidth;
-    int m_tileHeight;
-    int m_firstColumn;
-    int m_columnAmount;
-    int m_firstRow;
-    int m_rowAmount;
-    int m_offset;
-    int m_criteria;
-};
-
-struct SLwtTileSpiral {
-    int m_isTurning;
-    int m_corner;
-    int m_step;
-    int m_x;
-    int m_y;
-};
-
-class CLwtSDSDataCollectorStrTiles : public ILwtSDSDataCollector {
-public:
-    enum { DefaultRadius = 10000, DefaultSize = 50000 };
-
-    CLwtSDSDataCollectorStrTiles(const SLwtPosition &position, const char *language, int radius, int maximumSize);
-    virtual ~CLwtSDSDataCollectorStrTiles();
-    virtual int getData(int type, char *buffer, int size) __asm__("FUN_08f20f80");
-    virtual int moveToFirst() __asm__("FUN_08f21204");
-    virtual int moveToNext() __asm__("FUN_08f21598");
-
-    int isAvailable() __asm__("FUN_08f20d68");
-    int getTotalSize() __asm__("FUN_08f20da0");
-    unsigned getEstimatedSize() const __asm__("FUN_08f21664");
-
-private:
-    int createSCLFileName(char *name, unsigned size, int isPhoneme) __asm__("FUN_08f20ddc");
-    int readTileSize(int column, int row) __asm__("FUN_08f20fe0");
-    int readTileHeaderFromBinary() __asm__("FUN_08f21044");
-    int openTileIndex() __asm__("FUN_08f2115c");
-    void turn() __asm__("FUN_08f21308");
-    int moveToNextTile() __asm__("FUN_08f214b0");
-
-    unsigned m_index;
-    const char *m_language;
-    char m_name[1024];
-    SLwtPosition m_position;
-    unsigned m_radius;
-    int m_tileExtent;
-    unsigned m_maximumSize;
-    unsigned m_distance;
-    unsigned m_size;
-    SLwtTileHeader m_header;
-    CLwtSDSFileIO m_file;
-    int m_column;
-    int m_row;
-    int m_firstRing;
-    int m_ring;
-    unsigned m_direction;
-    int m_x;
-    int m_y;
-    SLwtTileSpiral m_spiral;
-};
 
 CLwtSDSDataCollectorStrTiles::CLwtSDSDataCollectorStrTiles(const SLwtPosition &position, const char *language, int radius, int maximumSize)
     : m_index(0), m_language(language), m_name(), m_position(position), m_radius(radius ? radius : DefaultRadius), m_tileExtent(0),

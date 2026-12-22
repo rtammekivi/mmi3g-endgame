@@ -194,9 +194,9 @@ const char *CLwtSDSFileIO::findFile(const char *name)
     return isReadable(m_fileName) ? m_fileName : 0;
 }
 
-int CLwtSDSFileIO::buildFileName()
+void CLwtSDSFileIO::buildFileName()
 {
-    return buildPath(m_fileName, NameSize, 1);
+    buildPath(m_fileName, NameSize, 1);
 }
 
 inline void CLwtSDSFileIO::closeDirectory()

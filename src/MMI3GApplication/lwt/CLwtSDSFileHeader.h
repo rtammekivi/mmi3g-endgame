@@ -3,6 +3,8 @@
 
 #pragma interface
 
+class CISLitColumns;
+
 struct SLwtSDSName {
     const char *m_name;
     const char *m_title;
@@ -12,6 +14,12 @@ struct SLwtSDSColumnName {
     enum { Name, Title, TextAmount };
 
     const char *m_texts[TextAmount];
+};
+
+class CLwtSDSFileText {
+public:
+    CLwtSDSFileText();
+    virtual ~CLwtSDSFileText();
 };
 
 class CLwtSDSFilePart {
@@ -55,6 +63,13 @@ public:
     char getSeparator() const __asm__("FUN_08f232b2");
     int findFormat(const char *name) __asm__("FUN_08f232c8");
     void setFormat(const char *name) __asm__("FUN_08f23314");
+    int setLanguage(const char *language) __asm__("FUN_08f23640");
+    int setLanguage(int country) __asm__("FUN_08f23664");
+    int setLanguage(const CISLitColumns *columns) __asm__("FUN_08f236a4");
+    const char *getLanguage() const __asm__("FUN_08f2374c");
+    int getCountry() const __asm__("FUN_08f237a4");
+    static const char *getLanguageName(int country) __asm__("FUN_08f23768");
+    void setUtf8(int isUtf8) __asm__("FUN_08f16fa8");
     int convertToUtf8(char *text, int size, char *buffer, int bufferSize) __asm__("FUN_08f23338");
 
     char m_text[TextSize];

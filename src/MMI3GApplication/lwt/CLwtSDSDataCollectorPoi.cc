@@ -1,12 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -Isrc/MMI3GApplication/isdb */
 /* asmtree-syms: _ZN24CLwtSDSDataCollectorBaseC2Ev=0x08f20780 _ZN24CLwtSDSDataCollectorBaseD2Ev=0x08f207a4 _ZTV23CLwtSDSDataCollectorPoi=0x09921f10 _ZN23CLwtSDSDataCollectorPoiC1EP13CISLitColumnsP16CISLitSearchPoolP22CISLitDatabaseIteratorP23CLwtPoiCategorieSpelleriiii=0x08f22224 _ZN23CLwtSDSDataCollectorPoiD1Ev=0x08f22318 _ZN14CISLitLocationC1Ev=0x0822c3c6 _ZN15CLwtListRequestC1Ev=0x08f1ed6c _ZN15CLwtListRequestD1Ev=0x08f1edbc __movstrSI12_i4=0x0804d180 strlen=0x0804cc08 */
-#pragma interface
-
-#include "CISLitSearchPool.h"
-#include "CLwtListRequest.h"
-#include "CLwtPoiCategorieSpeller.h"
-#include "CLwtSDSDataCollector.h"
-#include "lwtPosition.h"
+#include "CLwtSDSDataCollectorPoi.h"
 #include "lwtTracing.h"
 
 struct SLwtConfiguration {
@@ -33,50 +27,6 @@ static inline int isSet(const void *pointer)
 {
     return pointer != 0;
 }
-
-class CLwtSDSDataCollectorPoi : public CLwtSDSDataCollectorBase {
-public:
-    enum Kind { KindList = 1, KindCategories = 2, KindSearch = 3, KindSubcategories = 4 };
-    enum { PrefixSize = 256, BufferSize = 1024, CountingMode = 2, NoCategory = -1, IconSourceRecord = 1, IconSourceCategory = 2 };
-
-    CLwtSDSDataCollectorPoi(CISLitColumns *columns, CISLitSearchPool *pool, CISLitDatabaseIterator *iterator, CLwtPoiCategorieSpeller *speller,
-                            int kind, int mode, int isComplete, int isLatin1);
-    virtual ~CLwtSDSDataCollectorPoi();
-    virtual int getData(int type, char *buffer, int size) __asm__("FUN_08f2275c");
-    virtual int moveToFirst() __asm__("FUN_08f22560");
-    virtual int moveToNext() __asm__("FUN_08f224e8");
-
-private:
-    void readRecord() __asm__("FUN_08f22390");
-    int printText(const char *text, int number, char *buffer, int size) __asm__("FUN_08f226bc");
-
-    CISLitColumns *m_columns;
-    CISLitSearchPool *m_pool;
-    CISLitDatabaseIterator *m_iterator;
-    CLwtPoiCategorieSpeller *m_speller;
-    CISLitSearch *m_search;
-    unsigned m_index;
-    int m_isValid;
-    unsigned m_amount;
-    CLwtPoiCategorie *m_categories;
-    CLwtPoiCategorie **m_list;
-    CISLitLocation m_last;
-    CISLitLocation m_location;
-    const char *m_text;
-    int m_distance;
-    short m_direction;
-    SLwtPosition m_position;
-    SLwtPosition m_currentPosition;
-    int m_icon;
-    int m_category;
-    int m_isComplete;
-    int m_isLatin1;
-    int m_kind;
-    int m_isList;
-    int m_isSubcategory;
-    char m_prefix[PrefixSize];
-    CLwtListRequest m_request;
-};
 
 CLwtSDSDataCollectorPoi::CLwtSDSDataCollectorPoi(CISLitColumns *columns, CISLitSearchPool *pool, CISLitDatabaseIterator *iterator,
                                                  CLwtPoiCategorieSpeller *speller, int kind, int mode, int isComplete, int isLatin1)

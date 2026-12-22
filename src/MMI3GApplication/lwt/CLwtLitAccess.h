@@ -9,8 +9,12 @@ class CLwtLitAccess {
 public:
     int search(CISLitColumns *columns, int mode) __asm__("FUN_08f09684");
     int getNextCharacters(CISLitColumns *columns, char *statistics, unsigned short *characters, int amount, int isUnique) __asm__("FUN_08f09798");
+    int find(int first, int last, int isExact, const char *text, void *results, int *isMore, void *query, void *context) __asm__("FUN_08f09868");
     CISLitSearchPool *getPool() __asm__("FUN_08f070f0");
     CISLitDatabaseIterator *getIterator() __asm__("FUN_08f07100");
+    void *getSource() __asm__("FUN_08f09668");
+
+    CISLitDecodeTree *getTree() const __asm__("FUN_08f1aac0");
 
     CISLitDatabase *m_database;
     CISLitSearchPool *m_pool;

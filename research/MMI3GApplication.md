@@ -4782,3 +4782,13 @@ Differences are the number of instructions of the best draft that differ.
   the firmware stores the last member first.
 - `08f23f70` (`CLwtSDSFileIO::convertLocationName`): the firmware loads and tests the first character again at the loop entry and compares the
   lower case range unsigned. Ruled out: `int` range helpers, an assignment in the loop condition, an early return.
+- `08f18210` (`CLwtSDSPrepareList::handleResult`): the firmware frame is 200 bytes larger, because the search and collector objects of the
+  four result blocks have their own stack slots; ours share them. Ruled out: a request reference, an inline helper for the blocks.
+- `08f19240` (`CLwtSDSGetListInfo::getPoiInfo`): only the address of the country differs, the firmware copies the request pointer before it
+  adds the offset. Ruled out: a local country, a reference to the columns or to the country, an `int` access.
+- `08f19cb8` (`CLwtSDSGetListInfo::handleRequest`): the firmware reads the search type once for the index and the comparison but loads a new 1
+  for the size flag; a local type matches the former and then shares the 1 of the option strings.
+- `08f168ac` (`CLwtSDSTranslateList::setFileOptions`): the firmware keeps the second test of the valid flag, ours is threaded away. Nested
+  `else` blocks give the shared zero register.
+- `08f16a1c` (`handleRequest` of the same class): 458 against 448. The firmware spills `this` and the request and keeps 1024 in `r11`.
+- `08f1ae5c` (`CLwtPoiCategorieSpeller::isSameSearch`): the loop condition is joined with `and` in ours, two branches in the firmware.

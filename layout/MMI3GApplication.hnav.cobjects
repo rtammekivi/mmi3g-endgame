@@ -5558,6 +5558,12 @@ split src/MMI3GApplication/lwt/CLwtSDSDataCollectorStrList.cc
 split src/MMI3GApplication/lwt/CLwtSDSDataCollectorStrListML.cc
 split src/MMI3GApplication/lwt/CLwtSDSDataCollectorStrTiles.cc
 split src/MMI3GApplication/lwt/CLwtSDSRowData.cc
+split src/MMI3GApplication/lwt/CLwtSDSReleaseList.cc
+split src/MMI3GApplication/lwt/CLwtSDSPrepareList.cc
+split src/MMI3GApplication/lwt/CLwtSDSTranslateList.cc
+split src/MMI3GApplication/lwt/CLwtSDSGetListInfo.cc
+split src/MMI3GApplication/lwt/CLwtPoiSearchResult_iterate.cc
+split src/MMI3GApplication/lwt/CLwtPoiCategorieSpeller.cc
 split src/MMI3GApplication/nav/CLwtGeoIndexSearch_dtor.cc
 split src/MMI3GApplication/nav/CNavRISegmentInfo_getters.cc
 split src/MMI3GApplication/nav/CRGOptionAccess_dtor.cc

@@ -1,9 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -Isrc/MMI3GApplication/isdb */
 /* asmtree-syms: strlen=0x0804cc08 */
-#pragma interface
-
-#include "CISLitSearch.h"
-#include "CLwtSDSDataCollector.h"
+#include "CLwtSDSDataCollectorSearch.h"
 #include "lwtTracing.h"
 
 extern "C" unsigned strlen(const char *text);
@@ -11,24 +8,6 @@ extern "C" unsigned strlen(const char *text);
 extern const char identifierNotEncoded[] __asm__("s_09921fc8");
 extern const char textFormat[] __asm__("s_09922014");
 extern const char typeNotSupported[] __asm__("s_0992201c");
-
-class CLwtSDSDataCollectorSearch : public CLwtSDSDataCollectorBase {
-public:
-    enum { PhonemeSize = 256, PhonemeFlags = 373, BufferSize = 1024 };
-
-    virtual int getData(int type, char *buffer, int size) __asm__("FUN_08f22b4c");
-    virtual int moveToFirst() __asm__("FUN_08f22a48");
-    virtual int moveToNext() __asm__("FUN_08f22a98");
-
-private:
-    CISLitSearch *m_search;
-    const char *m_text;
-    char m_phoneme[PhonemeSize];
-    CISLitLocation m_location;
-    int m_276[2];
-    int m_isLatin1;
-    const char *m_separator;
-};
 
 int CLwtSDSDataCollectorSearch::moveToFirst()
 {
