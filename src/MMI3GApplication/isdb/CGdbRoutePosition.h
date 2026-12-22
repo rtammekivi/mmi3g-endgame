@@ -11,8 +11,8 @@ public:
     CGdbRoutePosition();
 
     void set(int rawPos, int rawRouteId, int x, int y) __asm__("FUN_08cc2880");
-    int isOnRoute(const CGdbConvRoutePointer &route) const __asm__("FUN_08cc2894");
-    int findOnRoute(const CGdbConvRoutePointer &route) __asm__("FUN_08cc28c8");
+    bool isOnRoute(const CGdbConvRoutePointer &route) const __asm__("FUN_08cc2894");
+    bool findOnRoute(const CGdbConvRoutePointer &route) __asm__("FUN_08cc28c8");
     int checkRoutePart(CGdbRoutePartDescription &part, CGdb *const &gdb, const CGdbConvRoutePointer &route, int position,
                        int rawPos, int nextPosition, const CGdbLineRef *references, int referenceAmount,
                        int currentReference, int direction) __asm__("FUN_08cc2aa8");
@@ -34,7 +34,7 @@ public:
     int m_lastReference;
     int m_36;
     int m_isRawRoute;
-    int m_44;
+    int m_referenceIndex;
     int m_nodeIndex;
 };
 

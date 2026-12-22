@@ -19,6 +19,7 @@ public:
     void createIndex() __asm__("FUN_08cc20f0");
     void copyFrom(const CGdbConvRoute &other) __asm__("FUN_08cc12c4");
 
+    const CGdbLineRef *getUnsorted(int position) const __asm__("FUN_08cc1474");
     const CGdbLineRef *getSorted(int index) const __asm__("FUN_08cc21fc");
     CGdbLineRef *getWritableSorted(int index) __asm__("FUN_08cc2274");
     int getUnsortedPosition(const CGdbLineRef *reference) const __asm__("FUN_08cc22ec");

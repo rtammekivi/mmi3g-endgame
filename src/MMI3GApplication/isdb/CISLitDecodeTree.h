@@ -49,8 +49,10 @@ public:
     enum { TreeAmount = 2, EntryAmount = 20, VariantAmount = 2 };
 
     void clear() __asm__("FUN_08cdcff8");
+    void destroy() __asm__("FUN_08cdd034");
+    CISLitDecodeTree *getTree(unsigned encoding, unsigned type, int size, int isCreated) __asm__("FUN_08cdd304");
 
-    void *m_entries[TreeAmount][EntryAmount][VariantAmount];
+    CISLitDecodeTree *m_entries[TreeAmount][EntryAmount][VariantAmount];
 };
 
 void deleteTree(CISLitTreeNode *nodes) __asm__("FUN_08cd15bc");

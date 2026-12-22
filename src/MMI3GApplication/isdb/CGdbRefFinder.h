@@ -4,7 +4,6 @@
 #pragma interface
 
 #include "CGdbLineRef.h"
-#include "CGdbRawRoute.h"
 
 class CGdb;
 
@@ -18,23 +17,6 @@ public:
 };
 
 struct TGdbRefFinderLine {
-    TGdbRefFinderLine() {}
-    TGdbRefFinderLine(unsigned twid, int x1, int y1, int x2, int y2)
-        : m_twid(twid & ~1), m_x1(x1), m_y1(y1), m_x2(x2), m_y2(y2), m_isOdd(twid & 1)
-    {
-    }
-
-    TGdbRefFinderLine(const TGdbRawRouteVector &first, const TGdbRawRouteVector &second)
-        : m_twid(first.m_twid & ~1), m_x1(first.m_x), m_y1(first.m_y), m_x2(second.m_x), m_y2(second.m_y),
-          m_isOdd(first.m_twid & 1)
-    {
-    }
-
-    TGdbRefFinderLine(unsigned twid, const TGdbRawRouteVector &first, const TGdbRawRouteVector &second)
-        : m_twid(twid & ~1), m_x1(first.m_x), m_y1(first.m_y), m_x2(second.m_x), m_y2(second.m_y), m_isOdd(twid & 1)
-    {
-    }
-
     unsigned m_twid;
     int m_x1;
     int m_y1;
