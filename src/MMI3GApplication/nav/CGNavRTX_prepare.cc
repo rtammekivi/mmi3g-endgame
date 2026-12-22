@@ -72,7 +72,7 @@ int CGNavRTX::prepareIntersections(CHBInputStream &)
     return isRequested;
 }
 
-int CGNavRTX::startSelection(CHBInputStream &)
+int CGNavRTX::startSelection(CMostPayload &)
 {
     int index = m_ways.find(m_proxy->getRG_DistanceToDestination());
     if (m_isSelecting == 1 && !countSelected()) {

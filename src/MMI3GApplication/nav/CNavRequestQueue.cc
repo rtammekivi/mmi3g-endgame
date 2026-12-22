@@ -1,19 +1,14 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/most -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN11CNavRequestC1Eiij18SNavRequestHandlerRK12CMostPayload=0x0815d384 _ZN11CNavRequestD1Ev=0x0815d3ac _ZN12CMostPayloadC1ERKS_=0x0807d454 _ZN12CMostPayloadD1Ev=0x0807d524 */
-#include "CGNavRTX.h"
-#include "CMostProperty.h"
+#include "CNavRequest.h"
 
-class CNavRequest {
+class CHBEvent {
 public:
-    CNavRequest(int type, int id, unsigned mask, SNavRequestHandler handler, const CMostPayload &payload);
-    ~CNavRequest();
-
-    int m_type;
-    int m_id;
-    unsigned m_mask;
-    SNavRequestHandler m_handler;
-    CMostPayload m_payload;
+    int m_0[5];
+    int m_timerId;
 };
+
+int isTimer(int timerId, const CNavRequestTimer &timer) __asm__("FUN_080949b0");
 
 typedef int (*Handler)(char *object, const CMostPayload &payload);
 
@@ -71,5 +66,14 @@ void CNavRequestQueue::onReply(int type, int id, int mask)
                 break;
             m_requests.remove(0, 0);
         }
+    }
+}
+
+void CNavRequestQueue::onTimer(const CHBEvent &event)
+{
+    if (isTimer(event.m_timerId, m_timer)) {
+        if (m_requests.count() > 0)
+            m_requests.remove(0, 0);
+        process();
     }
 }

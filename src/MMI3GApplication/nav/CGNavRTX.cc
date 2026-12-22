@@ -191,7 +191,7 @@ void CGNavRTX::selectRouteMode(const int &mode, const int &isActive)
     setRouteMode(m_mode);
 }
 
-void CGNavRTX::requestSegmentationLevel(int level, int type)
+void CGNavRTX::requestSegmentationLevel(const int &level, const int &type)
 {
     CHBTrace trace(&s_browse);
     if (getStatus() == 1) {

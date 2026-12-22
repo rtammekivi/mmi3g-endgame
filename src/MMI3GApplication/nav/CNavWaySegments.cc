@@ -180,3 +180,29 @@ CNavSegmentCards CNavWaySegments::toCards() const
     }
     return cards;
 }
+
+int CNavWaySegments::add(const CNavWaySegment &segment, int index)
+{
+    int count = m_segments.count();
+    int isKnown = 0;
+    CNavWaySegment current;
+    while (index < count) {
+        current = m_segments.at(index);
+        if (current == segment) {
+            isKnown = 1;
+            break;
+        }
+        if (current.m_remaining < segment.m_remaining)
+            break;
+        index++;
+    }
+    if (!isKnown) {
+        if (count <= index) {
+            m_segments.append(segment);
+            index = 0;
+        } else {
+            m_segments.insert(index, 1, segment);
+        }
+    }
+    return index;
+}
