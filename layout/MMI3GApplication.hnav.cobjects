@@ -460,6 +460,7 @@ split src/MMI3GApplication/media/CDetectedMediaRefList.cc
 split src/MMI3GApplication/dtcp/CGDTCPProxy.cc
 split src/MMI3GApplication/dtcp/CGDTCPProxyRequests.cc
 split src/MMI3GApplication/dtcp/CSGDTCPSetupProxyMessage.cc
+split src/MMI3GApplication/dtcp/SDTCPSetupFlagsCtor.cc
 split src/MMI3GApplication/dtcp/CSGDTCPSetupProxyRequests.cc
 split src/MMI3GApplication/dtcp/CSGDTCPSetupClientBaseMessage.cc
 split src/MMI3GApplication/dtcp/CGDTCPDebugProxy.cc
@@ -745,6 +746,7 @@ split src/MMI3GApplication/bt/CSGTelephonyDeviceSMSStub.cc
 split src/MMI3GApplication/bt/CSGDeviceDataStub.cc
 split src/MMI3GApplication/bt/CSGTelephonyDevicePhoneStub.cc
 split src/MMI3GApplication/bt/CSGTelephonyDevicePhoneStream.cc
+split src/MMI3GApplication/bt/CSGTelephonyDevicePayloadCtor.cc
 split src/MMI3GApplication/bt/CSGObjectAccessDeviceListStream.cc
 split src/MMI3GApplication/bt/CSGObjectAccessDeviceStub.cc
 split src/MMI3GApplication/bt/CSGObjectAccessDeviceProxyMessage.cc
