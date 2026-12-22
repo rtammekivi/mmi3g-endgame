@@ -4552,3 +4552,4 @@ split src/MMI3GApplication/timemanager/hbSystemTime.c
 split src/MMI3GApplication/timemanager/CGeneralTimeSettings.cc
 split src/MMI3GApplication/systemconfig/CTracePersistence.cc
 split src/MMI3GApplication/systemconfig/CWatchdogObserver.cc
+split src/MMI3GApplication/tmc/CTmcStorage.cc
