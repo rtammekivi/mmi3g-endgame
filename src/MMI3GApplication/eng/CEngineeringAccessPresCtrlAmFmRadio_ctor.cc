@@ -16,8 +16,8 @@ CEngineeringAccessPresCtrlAmFmRadio::CEngineeringAccessPresCtrlAmFmRadio(CEngine
       mSPHAMFMTunerEngineeringProxyPtr(CSPHAMFMTunerEngineeringProxy::createProxy(sAmFmPresCtrl)),
       m_pendingKey(0),
       m_pendingValue(0),
-      m_152(0),
-      m_156(true)
+      m_frequency(0),
+      m_stationSlot(true)
 {
     CHBTrace trace(&traceCtor);
     if (mSPHAMFMTunerProxyPtr == 0)

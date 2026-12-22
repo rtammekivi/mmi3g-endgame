@@ -834,19 +834,55 @@ template <> CHBList<CAmFmTunerInfo>::CHBList();
 template <> CHBList<CAmFmTunerInfo>::~CHBList();
 template <> const CAmFmTunerInfo &CHBList<CAmFmTunerInfo>::operator[](int index) const __asm__("FUN_087dfa9c");
 
+struct CAmFmStation {
+    int m_trafficProgramme;
+    int m_trafficAnnouncement;
+    int m_8;
+    CHBString m_name;
+    CHBString m_longName;
+    CHBString m_radioText;
+    CHBString m_programmeType;
+};
+
+struct CAmFmHdStation {
+    CHBString m_name;
+    CHBString m_slogan;
+    CHBString m_message;
+    CHBString m_title;
+    CHBString m_artist;
+    CHBString m_album;
+    CHBString m_genre;
+    CHBString m_comment;
+    CHBString m_commercial;
+};
+
 class CSPHAMFMTunerProxy {
 public:
     static CSPHAMFMTunerProxy *createProxy(const char *name) __asm__("FUN_0912bc3c");
     static void releaseProxy(const char *name) __asm__("FUN_0912bc68");
     void requestNotification(unsigned id, CSPHAMFMTunerListener *listener) __asm__("FUN_0912bcc8");
     void removeNotification(CSPHAMFMTunerListener *listener) __asm__("FUN_0912bcf0");
+    void selectBand(const int &band) __asm__("FUN_0912bd58");
+    void setFrequency(unsigned frequency, int mode) __asm__("FUN_0912bdc0");
+    void seek(const int &direction) __asm__("FUN_0912be04");
+    void requestStationType(int frequency, const int &type, int mode) __asm__("FUN_0912bf54");
+    void requestStation(const int &station) __asm__("FUN_0912bfa0");
     const CHBList<CAmFmTunerInfo> &getTuners(int &state) const { state = m_tunersState; return m_tuners; }
+    const CAmFmStation &getStation(int &state) const { state = m_stationState; return m_station; }
+    const CAmFmHdStation &getHdStation(int &state) const { state = m_hdStationState; return m_hdStation; }
 
 private:
     char m_pad0[176];
     CHBList<CAmFmTunerInfo> m_tuners;
-    char m_pad204[144];
+    char m_pad204[32];
+    CAmFmStation m_station;
+    char m_pad264[8];
+    CAmFmHdStation m_hdStation;
+    char m_pad308[40];
     int m_tunersState;
+    char m_pad352[16];
+    int m_stationState;
+    int m_hdStationState;
 };
 
 class CSPHAMFMTunerEngineeringNotificationEvent;
@@ -861,6 +897,16 @@ private:
     int m_data[3];
 };
 
+class CAmFmStationIds;
+
+struct CAmFmHdStatus {
+    int m_0;
+    int m_acquired;
+    int m_digitalAudio;
+    int m_sisAcquired;
+    int m_blending;
+};
+
 class CSPHAMFMTunerEngineeringProxy {
 public:
     static CSPHAMFMTunerEngineeringProxy *createProxy(const char *name) __asm__("FUN_0912f3c4");
@@ -870,6 +916,31 @@ public:
     void requestCommand(const int &command) __asm__("FUN_0912f4b4");
     void requestScan(const int &direction) __asm__("FUN_0912f59c");
     void requestReset() __asm__("FUN_0912f708");
+    void requestSetMode(unsigned char mode) __asm__("FUN_0912f4e8");
+    void requestSetDiversity(const int &diversity) __asm__("FUN_0912f520");
+    void requestSetFrequency(int frequency, int tuner) __asm__("FUN_0912f558");
+    void requestSelectStation(const CAmFmStationIds &station) __asm__("FUN_0912f68c");
+    void requestSetLinking(bool on) __asm__("FUN_0912f6d0");
+    void requestSetHdRadio(bool on) __asm__("FUN_0912f730");
+    const int &getAntennaMode(int &state) const { state = m_states[3]; return m_antennaMode; }
+    const int &getTunerMode(int &state) const { state = m_states[4]; return m_tunerMode; }
+    const CHBString &getAlternativeName(int &state) const { state = m_states[2]; return m_alternativeName; }
+    const int &getProgrammeType(int &state) const { state = m_states[6]; return m_programmeType; }
+    const CAmFmHdStatus &getHdStatus(int &state) const { state = m_states[9]; return m_hdStatus; }
+
+private:
+    char m_pad0[100];
+    int m_antennaMode;
+    char m_pad104[136];
+    CHBString m_alternativeName;
+    char m_pad244[12];
+    int m_tunerMode;
+    char m_pad260[16];
+    int m_programmeType;
+    char m_pad280[40];
+    CAmFmHdStatus m_hdStatus;
+    char m_pad340[104];
+    int m_states[10];
 };
 
 class CSPHAudioManagementNotificationEvent;

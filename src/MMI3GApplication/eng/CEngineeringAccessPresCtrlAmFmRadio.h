@@ -30,6 +30,7 @@ public:
     virtual void processEvent(const CSPHAMFMTunerEngineeringNotificationEvent &event) __asm__("FUN_0894d820");
 
     int minimumFrequency(int band) __asm__("FUN_0894d84c");
+    int currentBand() __asm__("FUN_0894cee0");
     int hasBand(int band) __asm__("FUN_0894e188");
     int frequencyFactor(unsigned frequency, int band) __asm__("FUN_0894e1f8");
 
@@ -38,8 +39,8 @@ private:
     CSPHAMFMTunerEngineeringProxy *mSPHAMFMTunerEngineeringProxyPtr;
     EngKey m_pendingKey;
     int m_pendingValue;
-    int m_152;
-    bool m_156;
+    int m_frequency;
+    unsigned char m_stationSlot;
     CAmFmStationIds m_station;
 };
 
