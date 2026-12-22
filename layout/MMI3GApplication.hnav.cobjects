@@ -4639,6 +4639,12 @@ split src/MMI3GApplication/nav/CGNavAppCtrl_lists.cc
 split src/MMI3GApplication/nav/CGNavAppCtrl_poiRoute.cc
 split src/MMI3GApplication/nav/CGNavAppCtrl_recentRoutes.cc
 split src/MMI3GApplication/nav/CGNavAppCtrl_events.cc
+split src/MMI3GApplication/nav/CGNavDevRGSM_state.cc
+split src/MMI3GApplication/nav/CGNavDevRGSM_requests.cc
+split src/MMI3GApplication/nav/CGNavDevRGSM_commands.cc
+split src/MMI3GApplication/nav/CGNavDevRGAlternativSM_requests.cc
+split src/MMI3GApplication/nav/CGNavDevRGAlternativSM_events.cc
+split src/MMI3GApplication/nav/CGNavDevRGAlternativSM_commands.cc
 split src/MMI3GApplication/nav/CGNavDevCtrl_segmentLists.cc
 split src/MMI3GApplication/nav/CGNavDevCtrl_guidanceResults.cc
 split src/MMI3GApplication/nav/CGNavDevCtrl_locationResults.cc

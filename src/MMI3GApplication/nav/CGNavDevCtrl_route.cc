@@ -26,7 +26,7 @@ extern const char s_requestRGGetXACIntersectionDescriptionCalled[] __asm__("s_09
 extern const char s_paramMidComTypeFlags0xCorners[] __asm__("s_09843654");
 extern const CHBTraceInfo traceInterfaceSGNavRGIn __asm__("d_09d0f680");
 
-void CGNavDevCtrl::requestRG_Calculate(const CNavRoute &route, const int &isExclusive, const int &options)
+void CGNavDevCtrl::requestRG_Calculate(const CNavRoute &route, const int &isExclusive, const unsigned short &options)
 {
     CHBTrace trace(&traceInterfaceSGNavRGIn);
     if (trace.isEnabled(64))

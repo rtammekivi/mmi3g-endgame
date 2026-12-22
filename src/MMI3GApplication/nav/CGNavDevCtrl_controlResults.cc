@@ -95,24 +95,24 @@ void CGNavDevCtrl::responseETC_getCriteriaTranslation(const int &result, const C
     CGNavDevStub::responseETC_getCriteriaTranslation(result, values, isComplete);
 }
 
-void CGNavDevCtrl::onQueueStateChanged(int state, int queue)
+void CGNavDevCtrl::enqueueCommand(CGNavDevCommand &command, int queue)
 {
     switch (queue) {
     case 0:
         if (m_commandQueue)
-            m_commandQueue->processNext();
+            m_commandQueue->addCommand(command);
         break;
     case 3:
         if (m_slowCommandQueue)
-            m_slowCommandQueue->processNext();
+            m_slowCommandQueue->addCommand(command);
         break;
     case 1:
         if (m_spellerQueue)
-            m_spellerQueue->processNext();
+            m_spellerQueue->addCommand(command);
         break;
     case 2:
         if (m_routeTreeQueue)
-            m_routeTreeQueue->processNext();
+            m_routeTreeQueue->addCommand(command);
         break;
     }
 }

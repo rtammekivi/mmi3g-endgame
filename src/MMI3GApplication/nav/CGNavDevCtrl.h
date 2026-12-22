@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "CGNavDevRequests.h"
 #include "CGNavDevStateMachines.h"
 #include "CGNavDevTypes.h"
 
@@ -66,9 +67,12 @@ public:
     void setRT2_Blocks(const CGNavDevSegments &segments) __asm__("FUN_0810499c");
     void setRT2_Ways(const CGNavDevSegments &segments) __asm__("FUN_0810493c");
     void setRT2_Route(const CGNavDevSegments &segments) __asm__("FUN_08104abc");
+    CGNavDevSegments &ways() { return m_ways; }
 
 private:
-    int m_4[1271];
+    int m_4[962];
+    CGNavDevSegments m_ways;
+    int m_f08[214];
 };
 
 class CGNavDevConfiguration;
@@ -106,7 +110,7 @@ public:
     virtual void requestLI_GetPrepareRoute(const CNavRoute &route) __asm__("FUN_08d81d38");
     virtual void requestLI_TryBestMatch(const CNavLocation &location, const unsigned char &id) __asm__("FUN_08d82434");
     virtual void requestLI_TryBestMatchPlus(const int &maximumHits, const int &startIndex, const int &count, const unsigned char &options, const unsigned char &method, const int &resultOptions, const CNavLocation &location) __asm__("FUN_08d822b4");
-    virtual void requestRG_Calculate(const CNavRoute &route, const int &isExclusive, const int &options) __asm__("FUN_08d80d24");
+    virtual void requestRG_Calculate(const CNavRoute &route, const int &isExclusive, const unsigned short &options) __asm__("FUN_08d80d24");
     virtual void requestRG_ChangeRouteOptions(const int &routeHandle, const unsigned char &destination, const CHBString &node, const CNavRouteOption &options) __asm__("FUN_08d80c30");
     virtual void requestRG_StartRouteGuidance(const CNavRoute &route) __asm__("FUN_08d809a0");
     virtual void requestRG_StartGuidance(const int &routeHandle) __asm__("FUN_08d80b94");
@@ -142,7 +146,7 @@ public:
     virtual void requestWP_CreateWaypoint() __asm__("FUN_08d7f76c");
     virtual void requestWP_ClearRecordingMemory() __asm__("FUN_08d7f6d8");
     virtual void requestWP_TrackpointSetOperatingMode(const int &mode, const int &parameter1, const int &parameter2) __asm__("FUN_08d7f618");
-    virtual void onQueueStateChanged(int state, int queue) __asm__("FUN_08d7f4c0");
+    virtual void enqueueCommand(CGNavDevCommand &command, int queue) __asm__("FUN_08d7f4c0");
     virtual void clearCommandQueues() __asm__("FUN_08d7f53c");
     virtual void setLI_GetValueListStatus(const int &status) __asm__("FUN_08d7c0d4");
     virtual void setRG_RouteGuidanceState(const int &state) __asm__("FUN_08d7c168");
@@ -231,6 +235,7 @@ public:
     virtual void setWP_DistanceToBaseline(const CGNavDevDistanceToBaseline &distance) __asm__("FUN_08d7f310");
     virtual void setWP_DirectionToWaypoint(const CGNavDevDirectionToWaypoint &direction) __asm__("FUN_08d7f3a4");
     virtual void setWP_TrackpointMode(const CGNavDevTrackpointMode &mode) __asm__("FUN_08d7f438");
+    CGNavDevDevice &device() { return m_device; }
     int isReady() const __asm__("FUN_08d7f5dc");
     void responseETC_CountryAbbreviationResult(const int &result, const CHBString &abbreviation, int requestHandle) __asm__("FUN_08d7e3b8");
     void responseETC_CountrySetAbbreviationResult(const int &result, const CHBString &abbreviation, int requestHandle) __asm__("FUN_08d7e458");
@@ -238,6 +243,7 @@ public:
     void responseLI_GetSpellerDataResult(const int &result, const CHBString &validCharacters, const CHBString &uniqueCharacters, const int &isFullMatch, int requestHandle) __asm__("FUN_08d7e848");
     void responseLI_GetDetailsResult(const int &result, const CNavLocation &location, int requestHandle) __asm__("FUN_08d7e90c");
     void responseLI_GetLocationDescriptionTransformResult(const int &result, const CNavLocation &location, int requestHandle) __asm__("FUN_08d7e9c4");
+    void setRG_CurrentRouteHandle(const int &routeHandle) __asm__("FUN_08d7c244");
     void responseRG_BlockRouteAccepted(int isAccepted) __asm__("FUN_08d7ebe4");
     void responseRG_RestartRouteGuidanceAfterRebootResult(const int &result, int useRoute) __asm__("FUN_08d7ec4c");
     void responseSO_GetVicinityDescriptionResult(const int &result, const CNavLocation &current, const CGNavDevSignpost &currentSignpost, const CNavLocation &next, const CGNavDevSignpost &nextSignpost, const CNavLocation &previous, const CGNavDevSignpost &previousSignpost, const int &requestHandle) __asm__("FUN_08d7ee5c");
@@ -246,7 +252,9 @@ public:
 
 private:
     CGNavDevVersionIds m_versionIds;
-    int m_1434[396];
+    int m_1434[6];
+    CGNavDevDevice m_device;
+    int m_1a24[16];
     CGNavDevConfiguration *m_configuration;
     CGNavDevOnOff *m_onOff;
     CGNavDevRG *m_routeGuidance;

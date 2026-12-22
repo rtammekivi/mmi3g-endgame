@@ -41,6 +41,7 @@ public:
     CGNavDevSegments();
     ~CGNavDevSegments();
     const int &count() const { return m_count; }
+    CGRouteSegment &at(int index) __asm__("FUN_08162d44");
     const CGRouteSegment &at(int index) const __asm__("FUN_08132548");
 
 private:

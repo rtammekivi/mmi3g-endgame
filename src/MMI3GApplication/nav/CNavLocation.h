@@ -15,6 +15,7 @@ public:
     void setLongitude(const int &longitude) __asm__("FUN_08560078");
     CHBString toString() const __asm__("FUN_08340560");
     void setLatitude(const int &latitude) __asm__("FUN_0856008a");
+    int isValid() const __asm__("FUN_08340494");
 
 private:
     int m_longitude;

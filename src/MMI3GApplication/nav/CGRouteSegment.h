@@ -112,6 +112,7 @@ public:
     bool isSameContent(const CGRouteSegment &segment) const __asm__("FUN_0833b53c");
     bool operator==(const CGRouteSegment &segment) const __asm__("FUN_0833b7dc");
     const CGSegmentId &segmentId() const { return m_id; }
+    const int &routeHandle() const { return m_routeHandle; }
 
 private:
     int m_nodeType;

@@ -139,6 +139,7 @@ public:
     ~CNavRoute();
     CNavRoute &operator=(const CNavRoute &other) __asm__("FUN_0833f170");
     bool operator!=(const CNavRoute &other) const __asm__("FUN_0833f0ec");
+    bool operator==(const CNavRoute &other) const __asm__("FUN_0833f060");
     int isWaypointRoute() const __asm__("FUN_0833eac8");
     CNavStringList &describe(CNavStringList &lines) const __asm__("FUN_0833f304");
     CHBString toString() const __asm__("FUN_0833eb14");
