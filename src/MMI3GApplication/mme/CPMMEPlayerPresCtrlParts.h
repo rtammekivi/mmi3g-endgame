@@ -1,0 +1,434 @@
+#ifndef CPMMEPLAYERPRESCTRLPARTS_H
+#define CPMMEPLAYERPRESCTRLPARTS_H
+
+#pragma interface
+
+#include "CPMMEPresCtrlParts.h"
+
+class COnOffProxy {
+public:
+    void release() __asm__("FUN_0876b6c8");
+};
+
+class CSwdlProxy {
+public:
+    void release() __asm__("FUN_08768860");
+};
+
+class CMmeDvdZone {
+public:
+    void release() __asm__("FUN_08458f08");
+};
+
+class CMmeZone {
+public:
+    void release() __asm__("FUN_08461f9c");
+};
+
+class CPMediaPlayerModelBase {
+public:
+    virtual ~CPMediaPlayerModelBase();
+    virtual void modelSlot0();
+    virtual void modelSlot1();
+    virtual void modelSlot2();
+    virtual void modelSlot3();
+    virtual void modelSlot4();
+    virtual void modelSlot5();
+    virtual void modelSlot6();
+    virtual void modelSlot7();
+    virtual void modelSlot8();
+    virtual void modelSlot9();
+    virtual void modelSlot10();
+    virtual void modelSlot11();
+    virtual void modelSlot12();
+    virtual void modelSlot13();
+    virtual void modelSlot14();
+    virtual void modelSlot15();
+    virtual void modelSlot16();
+    virtual void modelSlot17();
+    virtual void modelSlot18();
+    virtual void modelSlot19();
+    virtual void modelSlot20();
+    virtual void modelSlot21();
+    virtual void modelSlot22();
+    virtual void modelSlot23();
+    virtual void modelSlot24();
+    virtual void modelSlot25();
+    virtual void modelSlot26();
+    virtual void modelSlot27();
+    virtual void modelSlot28();
+    virtual void modelSlot29();
+    virtual void modelSlot30();
+    virtual void modelSlot31();
+    virtual void modelSlot32();
+    virtual void modelSlot33();
+    virtual void modelSlot34();
+    virtual void modelSlot35();
+    virtual void modelSlot36();
+    virtual void modelSlot37();
+    virtual void modelSlot38();
+    virtual void modelSlot39();
+    virtual void modelSlot40();
+    virtual void modelSlot41();
+    virtual void modelSlot42();
+    virtual void modelSlot43();
+    virtual void modelSlot44();
+    virtual void modelSlot45();
+    virtual void modelSlot46();
+    virtual void modelSlot47();
+    virtual void modelSlot48();
+    virtual void modelSlot49();
+    virtual void modelSlot50();
+    virtual void modelSlot51();
+    virtual void modelSlot52();
+    virtual void modelSlot53();
+    virtual void modelSlot54();
+    virtual void modelSlot55();
+    virtual void modelSlot56();
+    virtual void modelSlot57();
+    virtual void modelSlot58();
+    virtual void modelSlot59();
+    virtual void modelSlot60();
+    virtual void modelSlot61();
+    virtual void modelSlot62();
+    virtual void modelSlot63();
+    virtual void modelSlot64();
+    virtual void modelSlot65();
+    virtual void modelSlot66();
+    virtual void modelSlot67();
+    virtual void modelSlot68();
+    virtual void modelSlot69();
+    virtual void modelSlot70();
+    virtual void modelSlot71();
+    virtual void modelSlot72();
+    virtual void modelSlot73();
+    virtual void modelSlot74();
+    virtual void modelSlot75();
+    virtual void modelSlot76();
+    virtual void modelSlot77();
+    virtual void modelSlot78();
+    virtual void modelSlot79();
+    virtual void modelSlot80();
+    virtual void modelSlot81();
+    virtual void modelSlot82();
+    virtual void modelSlot83();
+    virtual void modelSlot84();
+    virtual void modelSlot85();
+    virtual void modelSlot86();
+    virtual void modelSlot87();
+    virtual void modelSlot88();
+    virtual void modelSlot89();
+    virtual void modelSlot90();
+    virtual void modelSlot91();
+    virtual void modelSlot92();
+    virtual void modelSlot93();
+    virtual void modelSlot94();
+    virtual void modelSlot95();
+    virtual void modelSlot96();
+    virtual void modelSlot97();
+    virtual void modelSlot98();
+    virtual void modelSlot99();
+    virtual void modelSlot100();
+    virtual void modelSlot101();
+    virtual void modelSlot102();
+    virtual void modelSlot103();
+    virtual void modelSlot104();
+    virtual void modelSlot105();
+    virtual void modelSlot106();
+    virtual void modelSlot107();
+    virtual void modelSlot108();
+    virtual void modelSlot109();
+    virtual void modelSlot110();
+    virtual void modelSlot111();
+    virtual void modelSlot112();
+    virtual void modelSlot113();
+    virtual void modelSlot114();
+    virtual void modelSlot115();
+    virtual void modelSlot116();
+    virtual void modelSlot117();
+    virtual void modelSlot118();
+    virtual void modelSlot119();
+    virtual void modelSlot120();
+    virtual void modelSlot121();
+
+private:
+    char m_4[604];
+};
+
+class CHBComponentBase {
+public:
+    virtual ~CHBComponentBase();
+
+private:
+    char m_4[16];
+};
+
+class CAudioManagementListener {
+public:
+    virtual ~CAudioManagementListener();
+    virtual void audioSlot0();
+
+private:
+    char m_4[12];
+};
+
+class CTIMDeviceListener {
+public:
+    virtual ~CTIMDeviceListener();
+    virtual void timSlot0();
+
+private:
+    char m_4[12];
+};
+
+class CTemperatureListener {
+public:
+    virtual ~CTemperatureListener();
+    virtual void temperatureSlot0();
+    virtual void temperatureSlot1();
+    virtual void temperatureSlot2();
+    virtual void temperatureSlot3();
+    virtual void temperatureSlot4();
+    virtual void temperatureSlot5();
+    virtual void temperatureSlot6();
+    virtual void temperatureSlot7();
+};
+
+class CPMMEVideoListener {
+public:
+    virtual ~CPMMEVideoListener();
+    virtual void videoSlot0();
+    virtual void videoSlot1();
+    virtual void videoSlot2();
+    virtual void videoSlot3();
+    virtual void videoSlot4();
+    virtual void videoSlot5();
+    virtual void videoSlot6();
+    virtual void videoSlot7();
+    virtual void videoSlot8();
+    virtual void videoSlot9();
+
+private:
+    char m_4[128];
+};
+
+class CSGOnOffListener {
+public:
+    virtual ~CSGOnOffListener();
+    virtual void onOffSlot0();
+
+private:
+    char m_4[12];
+};
+
+class CDisplayListener {
+public:
+    virtual ~CDisplayListener();
+    virtual void displaySlot0();
+};
+
+class CTimerListener {
+public:
+    virtual void timerSlot0();
+};
+
+class CMmePlaybackListener {
+public:
+    virtual ~CMmePlaybackListener();
+    virtual void playbackSlot0();
+
+private:
+    char m_4[12];
+};
+
+class CMmeDvdListener {
+public:
+    virtual ~CMmeDvdListener();
+    virtual void dvdSlot0();
+
+private:
+    char m_4[12];
+};
+
+class CPlayerErrorObserver {
+public:
+    virtual ~CPlayerErrorObserver();
+    virtual void errorSlot0();
+    virtual void errorSlot1();
+    virtual void errorSlot2();
+    virtual void errorSlot3();
+    virtual void errorSlot4();
+    virtual void errorSlot5();
+    virtual void errorSlot6();
+    virtual void errorSlot7();
+
+private:
+    char m_4[104];
+};
+
+class CSwdlClientBase {
+public:
+    virtual ~CSwdlClientBase();
+    virtual void swdlSlot0();
+
+private:
+    char m_4[20];
+};
+
+class CPMMETemperature {
+public:
+    ~CPMMETemperature();
+
+private:
+    char m_0[196];
+};
+
+class CDisplayable {
+public:
+    ~CDisplayable();
+
+private:
+    char m_0[124];
+};
+
+class CPMMEPlayerLastModesManager {
+public:
+    ~CPMMEPlayerLastModesManager();
+
+private:
+    char m_0[256];
+};
+
+class CPMMEEjectHandler {
+public:
+    ~CPMMEEjectHandler();
+
+private:
+    char m_0[220];
+};
+
+class CPMMEMediaModel {
+public:
+    ~CPMMEMediaModel();
+
+private:
+    char m_0[28];
+};
+
+class CPMMEPauseState {
+public:
+    ~CPMMEPauseState();
+    void set(int value) __asm__("FUN_087ae884");
+
+private:
+    char m_0[252];
+};
+
+class CPMMERetryState {
+public:
+    ~CPMMERetryState();
+
+private:
+    char m_0[24];
+};
+
+class CCDCPlayerPresCtrl {
+public:
+    ~CCDCPlayerPresCtrl();
+
+private:
+    char m_0[4324];
+};
+
+class CPIPodCtrl {
+public:
+    ~CPIPodCtrl();
+
+private:
+    char m_0[1556];
+};
+
+class CPMMEPlayerDBLCtrl {
+public:
+    ~CPMMEPlayerDBLCtrl();
+
+private:
+    char m_0[1548];
+};
+
+class CPDVDPlayerPresCtrl {
+public:
+    ~CPDVDPlayerPresCtrl();
+
+private:
+    char m_0[2088];
+};
+
+class CIODevice {
+public:
+    ~CIODevice();
+
+private:
+    char m_0[12];
+};
+
+class CHBTimer {
+public:
+    ~CHBTimer();
+
+private:
+    char m_0[16];
+};
+
+class CPMMEPlayerPresCtrl : public CPMediaPlayerModelBase,
+                            public CPMMEMediaBase,
+                            public CHBComponentBase,
+                            public CAudioManagementListener,
+                            public CTIMDeviceListener,
+                            public CSPHPersistenceClientBase,
+                            public CTemperatureListener,
+                            public CPMMEVideoListener,
+                            public CSGOnOffListener,
+                            public CDisplayListener,
+                            public CDriveControlListener,
+                            public CTimerListener,
+                            public CMmePlaybackListener,
+                            public CMmeDvdListener,
+                            public CPlayerErrorObserver,
+                            public CSwdlClientBase {
+public:
+    virtual ~CPMMEPlayerPresCtrl();
+
+private:
+    CHBString m_name;
+    CPMMETemperature m_temperature;
+    CDisplayable m_displayable;
+    CPMMEPlayerLastModesManager m_lastModes;
+    CPMMEEjectHandler m_ejectHandler;
+    CPMMEMediaModel m_internalMedia;
+    CPMMEMediaModel m_externalMedia;
+    COnOffProxy *m_onOff;
+    CSwdlProxy *m_swdl;
+    int m_2012;
+    CPMMEPauseState m_pauseState;
+    int m_mode;
+    int m_2272;
+    int m_2276;
+    CMmeDvdZone *m_dvdZone;
+    CMmeZone *m_zone;
+    int m_2288;
+    int m_2292;
+    int m_2296;
+    CPMMERetryState m_retry;
+    CCDCPlayerPresCtrl m_cdc;
+    CPIPodCtrl m_iPod;
+    CPMMEPlayerDBLCtrl m_database;
+    CPDVDPlayerPresCtrl m_dvd;
+    CHBString m_folderName;
+    CHBString m_fileName;
+    CIODevice m_device;
+    CHBTimer m_loaderTimer;
+    CHBTimer m_driveTimer;
+};
+
+#endif

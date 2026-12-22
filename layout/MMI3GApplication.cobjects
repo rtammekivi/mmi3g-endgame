@@ -916,6 +916,9 @@ split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl_folderPath.cc
 split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl_views.cc
 split src/MMI3GApplication/mme/CMMEDSyncAutoplay.cc
 split src/MMI3GApplication/mme/CMMEDAutoplayQueryMap.cc
+split src/MMI3GApplication/mme/CPMMEPlayerPresCtrl_destructor.cc
+split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrl_destructor.cc
+split src/MMI3GApplication/mme/CPMMEPlayerPresCtrl_driveEvent.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_playerModel.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_devices.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_playableFiles.cc

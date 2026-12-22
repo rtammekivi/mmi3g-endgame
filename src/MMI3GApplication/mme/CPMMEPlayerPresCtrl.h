@@ -8,11 +8,17 @@
 struct CPMMEPauseState {
     int pending() __asm__("FUN_087ae70c");
     void set(int value) __asm__("FUN_087ae884");
+    void stopPlayback() __asm__("FUN_087aed78");
     char m_data[0x8dc - 0x7e0];
 };
 
 struct CPMMESessionStore {
     int save(const void *key, int *result) __asm__("FUN_084560d8");
+};
+
+struct SDriveEvent {
+    int m_0[7];
+    unsigned id;
 };
 
 struct CPMMETimer {
@@ -21,14 +27,45 @@ struct CPMMETimer {
     int m_data[4];
 };
 
+struct SDriveIdentity {
+    int m_0[2];
+    CHBString vendorID;
+    CHBString productID;
+    CHBString productVersion;
+    CHBString serial;
+    int m_24;
+    CHBString softwareDate;
+    CHBString softwareTime;
+};
+
+struct SDriveStatus {
+    SDriveStatus(const SDriveStatus &status);
+    ~SDriveStatus();
+    int m_0;
+    int m_4;
+    int m_8;
+};
+
+struct SLoaderStatus {
+    int m_0;
+    int state;
+};
+
 struct CPMMEDevice {
-    char m_0[0xac];
-    struct { int m_0; int m_4; int m_8; } m_ac;
-    int m_b8;
-    int m_bc;
+    char m_0[0x64];
+    SDriveIdentity m_identity;
+    char m_88[0xac - 0x88];
+    SDriveStatus m_ac;
+    SLoaderStatus m_loader;
     char m_c0[0xd8 - 0xc0];
     int m_d8;
     int m_dc;
+    int m_e0;
+    int m_e4;
+    char m_e8[0xf8 - 0xe8];
+    int m_f8;
+    char m_fc[0x104 - 0xfc];
+    int m_104;
 };
 
 struct CPMMEQueue {
@@ -66,6 +103,11 @@ struct CPMMETempHolder {
 struct CPMMETempRange {
     char m_0[60];
     int m_value;
+};
+
+struct CPMMEEjectState {
+    void onDriveEvent(const SDriveEvent &event, const CPMMEDevice *device) __asm__("FUN_087b1d70");
+    int m_0;
 };
 
 struct CPMMEFlags {
@@ -218,6 +260,7 @@ public:
     virtual void s123() __asm__("FUN_0877ef40");
 
     C_095fb50c_0 &active() __asm__("FUN_0877c728");
+    void onDriveEvent(const SDriveEvent &event, const int drive) __asm__("FUN_0877da5c");
     void applyState(int state) __asm__("FUN_0877d8ec");
     void sync() __asm__("FUN_0877de04");
     void handleEvent(const int *e) __asm__("FUN_0877de4c");
@@ -251,7 +294,8 @@ public:
     CPMMEDevice *m_294;
     char m_298[0x29c - 0x298];
     void *m_29c;
-    char m_2a0[0x2b4 - 0x2a0];
+    int m_retryInterval;
+    CPMMETimer m_retryTimer;
     CPMMETimer m_2b4;
     CPMMETimer m_2c4;
     char m_2d4[0x30c - 0x2d4];
@@ -264,7 +308,9 @@ public:
     int m_5bc;
     CPMMEBrowseView m_5c0;
     CPMMEFlags m_63c;
-    char m_664[0x7e0 - 0x664];
+    char m_664[0x6c0 - 0x664];
+    CPMMEEjectState m_ejectState;
+    char m_6c4[0x7e0 - 0x6c4];
     CPMMEPauseState m_7e0;
     int m_8dc;
     int m_8e0;
@@ -280,6 +326,8 @@ public:
     int m_2e28;
     char m_2e2c[0x2e38 - 0x2e2c];
     int m_2e38;
+    char m_2e3c[0x2e8c - 0x2e3c];
+    int m_undervoltage;
 };
 
 #endif
