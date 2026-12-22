@@ -3864,6 +3864,8 @@ split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
+split src/MMI3GApplication/nav/CHRINodeWithWay_assign.cc
+split src/MMI3GApplication/nav/CGrmConsole.cc
 split src/MMI3GApplication/nav/CHRIGuidedTour_readInfo.cc
 split src/MMI3GApplication/nav/CHRIGuidedTourSet_changeStatus.cc
 split src/MMI3GApplication/nav/CHRISegmentId_assignWay.cc

@@ -67,6 +67,7 @@ public:
     virtual void update();
     virtual void changed();
     virtual void printName(const char *name);
+    CHRINode &operator=(const CHRINode &other) __asm__("FUN_08203fe0");
 
     int isValid() const __asm__("FUN_08217baa");
     void setParent(const CHRISegmentId &parent) __asm__("FUN_08217b68");
@@ -132,6 +133,7 @@ class CHRINodeWithWay : public CHRINode {
 public:
     CHRINodeWithWay();
     virtual ~CHRINodeWithWay();
+    CHRINodeWithWay &operator=(const CHRINodeWithWay &other) __asm__("FUN_08204020");
 
     void setIndex(const CHRISegmentId &parent, int index, int isVisible) __asm__("FUN_082147c0");
     CHRIWay *way() __asm__("FUN_08214880");
