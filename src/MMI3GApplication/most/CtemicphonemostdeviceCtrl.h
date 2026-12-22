@@ -145,6 +145,7 @@ public:
 
 class CPhoneNetworkOperatorsProperty : public CMostProperty {
 public:
+    unsigned char count() const { return m_count; }
     struct Entry { char *m_code; };
     const Entry &entry(unsigned i) __asm__("FUN_09019474");
     int setName(unsigned i, const CHBString &s) __asm__("FUN_0901a7b0");
