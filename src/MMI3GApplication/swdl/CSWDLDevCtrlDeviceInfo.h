@@ -79,15 +79,6 @@ public:
     int m_mode;
 };
 
-class CSWDLDevCtrlDeviceInfoClient {
-public:
-    virtual ~CSWDLDevCtrlDeviceInfoClient();
-    virtual void onDownloadEvent(const CSwdlVersionEvent &event);
-    void detach() __asm__("FUN_0860a250");
-
-    int m_4[3];
-};
-
 class CSwdlHmiEventData {
 public:
     CSwdlHmiEventData(int id, int, int, const CHBString &from, const CHBString &to, int, int);
@@ -108,7 +99,7 @@ CHBString eventText(const CSwdlDownloadState &event) __asm__("FUN_08609ed0");
 
 class CSWDLDevCtrlDeviceInfo : public CSWDLDevCtrlBase,
                                public CSPHSwdlDeviceInfoStub,
-                               public CSWDLDevCtrlDeviceInfoClient {
+                               public CSwdlVersionEventClient {
 public:
     virtual ~CSWDLDevCtrlDeviceInfo();
     virtual void requestGetMode();
@@ -128,7 +119,7 @@ public:
     virtual void v18();
     virtual void v19();
     virtual void v20();
-    virtual void onDownloadEvent(const CSwdlVersionEvent &event);
+    virtual void onVersionEvent(const CSwdlVersionEvent &event);
 
 private:
     CSwdlDeviceInfoStateBase *m_state;

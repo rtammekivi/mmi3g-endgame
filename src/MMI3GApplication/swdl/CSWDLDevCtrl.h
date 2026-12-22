@@ -5,17 +5,8 @@
 #include "CSPSwdlDevCtrlDebug.h"
 #include "CSWDLDevCtrlBase.h"
 #include "CSwdlFileLineList.h"
-
-class CSwdlTimer {
-public:
-    void start(int interval, int count) __asm__("FUN_086ed104");
-    void stop() __asm__("FUN_086ed11a");
-    int isRunning() __asm__("FUN_086ed15c");
-    int isExpired(int timer) __asm__("FUN_086ed146");
-
-private:
-    int m_0[4];
-};
+#include "CSwdlEventClients.h"
+#include "CSwdlTimer.h"
 
 class CSPHOnOffClient {
 public:
@@ -183,22 +174,6 @@ public:
 
 private:
     CHBString m_name;
-};
-
-class CSwdlDownloadState {
-public:
-    int state() const { return m_state; }
-    int value() const { return m_value; }
-
-private:
-    int m_0;
-    int m_state;
-    int m_value;
-};
-
-struct CSwdlVersionEvent {
-    int m_0[5];
-    CSwdlDownloadState m_event;
 };
 
 class CSWDLDevCtrl : public CSWDLDevCtrlBase, public CSPHSWDownloadStubDebug {

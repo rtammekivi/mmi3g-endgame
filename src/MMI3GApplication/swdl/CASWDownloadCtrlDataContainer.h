@@ -39,6 +39,7 @@ public:
     void setSelected(int selected) __asm__("FUN_0865b250");
     CASWDLModuleInfoList &modules() { return m_modules; }
     unsigned instance() const { return m_instance; }
+    int taskId() const { return m_taskId; }
     int language() const { return m_language; }
     void setRelease(int release)
     {
@@ -50,7 +51,8 @@ private:
     CSwdlString m_name;
     int m_c;
     unsigned char m_instance;
-    int m_14[4];
+    int m_taskId;
+    int m_18[3];
     int m_language;
     int m_release;
     int m_2c[8];
@@ -124,6 +126,26 @@ public:
     virtual void setVariant(const CSwdlString &variant);
     virtual const CSwdlDeviceName &deviceName();
     virtual void setDeviceName(const CSwdlString &name);
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void setUserSwdlActive(int active);
+    virtual void v18();
+    virtual void v19();
+    virtual void reportProgress(int id, int address, const CSwdlString &text, int);
+};
+
+class CASWDLTaskTable {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual int invalidTask();
 };
 
 class CASWDLDirectoryEntry {
@@ -152,6 +174,7 @@ public:
     CSwdlString fileName(int file) __asm__("FUN_0865fbe4");
     int progress(int file) __asm__("FUN_0866182c");
     int remainingTime(int file) __asm__("FUN_0865f358");
+    CSwdlString targetName(int address) __asm__("FUN_08661298");
 };
 
 class CASWDownloadCtrlDataContainerBase {
@@ -207,6 +230,14 @@ public:
     void readLogInfo(const CSwdlString &number, CSwdlString &name, int &type, CSwdlString &date, int service)
         __asm__("FUN_08687cc8");
     CSwdlString logFile() __asm__("FUN_08686a60");
+    CASWDLTaskTable *tasks() __asm__("FUN_0867706c");
+    unsigned char connectionState() __asm__("FUN_08676fd4");
+    unsigned char networkState() __asm__("FUN_08676318");
+    void diagnosisState(unsigned char *active, unsigned char *session, unsigned char *locked) __asm__("FUN_086812ac");
+    void confirmReboot() __asm__("FUN_0867c884");
+    CSwdlString updatePath() __asm__("FUN_0867516c");
+    int currentMedium() __asm__("FUN_086751f8");
+    int updateMedium() __asm__("FUN_08675274");
     CSwdlVariant *variant() __asm__("FUN_08677100");
     CSwdlString serverName() __asm__("FUN_08676234");
     CSwdlString bluetoothName() __asm__("FUN_086762cc");

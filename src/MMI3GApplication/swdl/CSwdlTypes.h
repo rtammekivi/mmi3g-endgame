@@ -8,6 +8,7 @@ void hbAssert(int line, const char *file) __asm__("FUN_08084cfc");
 class CSwdlStringList {
 public:
     CSwdlStringList();
+    CSwdlStringList(const CSwdlStringList &list);
     ~CSwdlStringList();
     int count() const { return m_count; }
     const CHBString &operator[](int i) const __asm__("FUN_0806c590");
@@ -27,6 +28,7 @@ private:
 class CSwdlIntList {
 public:
     CSwdlIntList();
+    CSwdlIntList(const CSwdlIntList &list);
     ~CSwdlIntList();
     int count() const { return m_count; }
     const int &operator[](int i) const __asm__("FUN_080d3950");
