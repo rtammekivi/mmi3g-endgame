@@ -347,7 +347,7 @@ int sRecorder_RecordingAbort(struct sRecorder *rec)
                     ret = 7;
                 }
             }
-            if (ret == 0 && rec->callbackPaused != 0) {
+            if (ret == 0 && rec->memoMemHandle != 0) {
                 if (StarRec_PAL_SemaWait(rec->semaCallback) != 0) {
                     CDC_ThrowMsg(rec->cdispatcher, s_0814df80, s_0814acec, 9349, 1, 1);
                     ret = 7;
@@ -397,7 +397,7 @@ int sRecorder_RecordingTryToFinish(struct sRecorder *rec)
     if (rec == 0) {
         CDC_ThrowMsg(0, s_0814e0d0, s_0814acec, 10023, 1, 1);
         ret = 1;
-    } else if (rec->audio.bufferActive == 0 && rec->callbackPaused == 0) {
+    } else if (rec->audio.bufferActive == 0 && rec->memoMemHandle == 0) {
         ret = sRecorder_GCFSendEvent(rec, s_0814e114);
         if (ret != 0) {
             CDC_ThrowMsg(rec->cdispatcher, s_0814e128, s_0814acec, 10043, 1, 1);

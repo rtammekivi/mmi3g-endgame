@@ -7,7 +7,9 @@ struct GCFStruct {
 struct sRecorder;
 
 struct sRecorderAmx {
-    int (*f0[3])();
+    int (*setModeSwitchCb)(struct sRecorderAmx *amx, void *pre, void *post, void *data, int enable);
+    int (*setModeNotification)(struct sRecorderAmx *amx, const char *mode, int enable);
+    int (*f8)();
     int (*releaseMsgBuffer)(struct sRecorderAmx *amx, void *buffer);
     int (*f16[2])();
     int (*requestCtrlMsgBuffer)(struct sRecorderAmx *amx, int type, void **buffer, int size);
@@ -64,11 +66,12 @@ struct sRecorder {
     void *semaIdle;
     void *semaEncoder;
     void *semaCallback;
-    int f52[2];
+    void *semaThread;
+    void *thread;
     char *resPersDataFile;
     int f64[3];
     unsigned int fillLevelStep;
-    int f80;
+    unsigned int maxListMemos;
     unsigned int maxTimeMemos;
     unsigned int warnTimeMemos;
     unsigned int blockTime;
@@ -107,8 +110,9 @@ struct sRecorder {
     int warnTimeMemoSent;
     int warnTimeMemosSent;
     char *memoInUse;
-    int f272[2];
-    int callbackPaused;
+    char *memoDec;
+    void *memoFileHandle;
+    void *memoMemHandle;
     struct GCFStruct *response;
 };
 
@@ -157,15 +161,23 @@ int sRecorder_CBStop(void *param, struct GCFStruct *call) __asm__("FUN_0808a884"
 int sRecorder_CBAbort(void *param, struct GCFStruct *call) __asm__("FUN_0808aa2c");
 int sRecorder_CBWait(void *param, struct GCFStruct *call) __asm__("FUN_0808ac04");
 int sRecorder_CBGetState(void *param, struct GCFStruct *call) __asm__("FUN_0808ad80");
+int sRecorder_CBDeleteMemo(void *param, struct GCFStruct *call) __asm__("FUN_0808af30");
+int sRecorder_CBGetMemos(void *param, struct GCFStruct *call) __asm__("FUN_0808b6c8");
+int sRecorder_CBGetVersion(void *param, struct GCFStruct *call) __asm__("FUN_0808bdf8");
+int Recorder_MemoAccessRequest(void *param, const char *name, const char **dec, void **file) __asm__("FUN_0808c0b4");
+int Recorder_MemoAccessRelease(void *param) __asm__("FUN_0808c7f0");
+int Recorder_DeInit(struct sRecorder **handle) __asm__("FUN_0808c988");
 
 int SS_GetMemoPath(void *cdispatcher, const char *key, const char *def, char **path) __asm__("FUN_0806d624");
 int AmxSvcComp_SetMatrixNodeByName(void *matrix, const char *input, const char *output,
                                    int off) __asm__("FUN_0806fbf4");
+int AmxSvcComp_RemoveOutputChannel(void *matrix, struct sRecorderAmx *amx) __asm__("FUN_0806fad0");
 int seg_GrobFein(struct sSeg *seg, void *result, void *audio) __asm__("FUN_080b2e38");
 int seg_DeInit(struct sSeg **seg) __asm__("FUN_080b24dc");
 void **seg_RingNext(void **pos, struct sSeg *seg, int count) __asm__("FUN_080b2478");
 void seg_ItemEvaluate(struct sSegItem *item, struct sSeg *seg) __asm__("FUN_080b2a00");
 int StarRec_Pdb_GetPartOfPDBlock(void *block, int type, void *part, unsigned short *size) __asm__("FUN_080a4d40");
+int StarRec_EncoderMgr_DeInit(void **mgr) __asm__("FUN_0809ef04");
 int StarRec_EncoderMgr_SetParam(void *mgr, const char *encoder, const char *name,
                                 const char *value) __asm__("FUN_0809eea4");
 int StarRec_EncoderMgr_Prepare(void *mgr, const char *name, void *file, void (*callback)(void *param, void *src,
@@ -176,6 +188,7 @@ int StarRec_EncoderMgr_Abort(void *mgr, const char *name) __asm__("FUN_0809ee24"
 
 int ConfigMgr_GetValueString(void *mgr, const char *prefix, const char *key, const char **value, unsigned int *len);
 int ConfigMgr_SetValueString(void *mgr, const char *prefix, const char *key, const char *value);
+int ConfigMgr_DeInit(void **mgr);
 int ConfigMgr_StoreFile(void *mgr, const char *file, const char *prefix, int flags);
 int ConfigMgr_DeleteKey(void *mgr, const char *prefix, const char *key);
 int ConfigMgr_GetKeyElem(void *mgr, const char *prefix, int elem, const char **key, unsigned int *len);
@@ -189,6 +202,12 @@ int CDispatcher_SendGCFStruct2Router(void *cdispatcher, struct GCFStruct *gcf);
 int GCFStruct_CreateRespHeader(struct GCFStruct *call, struct GCFStruct **resp);
 int GCFStruct_GetIdentifier(struct GCFStruct *gcf, const char *name, const char **value);
 int GCFStruct_AppendIdentFV(struct GCFStruct *gcf, const char *name, const char *value);
+int GCFStruct_InitListFV(void **list, const char *name);
+int GCFStruct_AppendStringListFV(void *list, const char *value);
+int GCFStruct_AppendListFV(void *list, void *item);
+int GCFStruct_AppendFV(struct GCFStruct *gcf, void *fv);
+int GCFStruct_FreeFV(void *fv);
+int GCFStruct_GetInteger(struct GCFStruct *gcf, const char *name, int **value);
 int GCFStruct_GetString(struct GCFStruct *gcf, const char *name, const char **value);
 int GCFStruct_CreateEvnt(const char *addr, const char *name, struct GCFStruct **evnt);
 int GCFStruct_FreeGCFStruct(struct GCFStruct *gcf);
@@ -201,6 +220,10 @@ int StarRec_IoSeek(void *file, int offset, int whence);
 int StarRec_IoPtrGet(void *file, void **ptr);
 int StarRec_IoMemInit(void **file, void *buf, unsigned int size, unsigned int used, int flags, int mode);
 int StarRec_IoMemClose(void **file);
+int StarRec_PAL_ThreadWait(void *thread, void **status);
+int StarRec_PAL_ThreadDeInit(void **thread);
+int StarRec_PAL_MutexDeInit(void **mutex);
+int StarRec_PAL_SemaDeInit(void **sema);
 int StarRec_PAL_MutexWait(void *mutex);
 int StarRec_PAL_MutexSignal(void *mutex);
 int StarRec_PAL_SemaWait(void *sema);
