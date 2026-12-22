@@ -206,12 +206,16 @@ public:
     void processConnected() __asm__("FUN_08915580");
     void processAnyError(const CHBLogDevInfoEvent *event) __asm__("FUN_08916864");
     void processResponse(const CHBLogDevInfoEvent *event, int error) __asm__("FUN_089157b4");
+    void processWriteInt(const long long &key, const int &value, int queued) __asm__("FUN_08910d9c");
+    void processReadInt(const long long &key, int queued) __asm__("FUN_089148d4");
+    void processWriteBuffer(const long long &key, const CPersistenceData &data, int queued) __asm__("FUN_089133e4");
+    void processReadBuffer(const long long &key, int queued) __asm__("FUN_089140e0");
     void processReadString(const long long &key, int queued) __asm__("FUN_08912b78");
     void processWriteString(const long long &key, const CHBString &text, int queued) __asm__("FUN_08912f30");
     void processNextQueueElem() __asm__("FUN_08911f70");
 
 private:
-    enum { RESPONSE_TIMER = 2, CONNECT_TIMER = 3 };
+    enum { QUEUE_TIMER = 1, RESPONSE_TIMER = 2, CONNECT_TIMER = 3 };
     enum { BUILD_IN, REQUESTED, CONFIRMED, MASK_COUNT };
     enum { DEVICE_LIST, EXT_DEVICE_LIST, FUNCTION_LIST, PROTOCOL_SWITCH, TEL_SETTINGS, READ_COUNT };
 
@@ -242,8 +246,15 @@ private:
     CIOCRequestQueue m_queue;
     int m_busy;
     int m_connected;
-    int m_e4[17];
+    int m_e4[12];
+    unsigned char m_telSettings[5];
+    unsigned char m_amiAux[3];
+    int m_11c[3];
     CIOCStartupCtrl *m_startup;
+    short m_12c;
+    unsigned char m_engineeringData[6];
+    unsigned short m_engineeringStatus;
+    int m_retries;
 };
 
 #endif

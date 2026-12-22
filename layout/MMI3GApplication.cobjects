@@ -1013,6 +1013,7 @@ split src/MMI3GApplication/persistence/CIOCPresCtrlLin_queue.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlLin_read.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlLin_write.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_error.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_queue.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_readString.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_writeString.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlSWVersionInfoIOC_response.cc
