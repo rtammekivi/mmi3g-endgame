@@ -4,6 +4,10 @@
 #include "res_object.h"
 
 int res_if_quick_check(const char *name, const char *owner) __asm__("FUN_08057180");
+int res_if_replace_package_on_storage_dev_with_package_by_name(const char *owner, const char *name, const char *target, const char *old,
+    void *options) __asm__("FUN_08057240");
+int res_if_install_package_to_storage_dev_by_name(const char *owner, const char *name, const char *target, void *options)
+    __asm__("FUN_08057880");
 int res_if_initialize_storagedev(const char *name) __asm__("FUN_08057c00");
 int res_if_create_storage_device(const char *name, const char *path) __asm__("FUN_08057d20");
 int res_if_mount_storage_device(const char *name) __asm__("FUN_08057e60");

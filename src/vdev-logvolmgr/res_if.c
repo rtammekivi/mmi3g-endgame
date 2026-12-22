@@ -1,9 +1,11 @@
 #include <errno.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include "lvm.h"
 #include "lvm_util.h"
+#include "res_base.h"
 #include "res_callback.h"
 #include "res_env.h"
 #include "res_error.h"
@@ -19,6 +21,7 @@ int tool_unlink(const char *path) __asm__("FUN_08061040");
 int tool_symlink(const char *target, const char *path) __asm__("FUN_08060f40");
 res_object_t *res_storagedev_create(const char *name, const char *path) __asm__("FUN_0805de00");
 extern int res_list_depth __asm__("d_08070924");
+extern int res_recalc_blocked __asm__("d_08070114");
 
 int tool_copy_file(const char *from, const char *to, int f2, int f3, int f4) __asm__("FUN_080603a0");
 
@@ -33,6 +36,152 @@ int res_if_quick_check(const char *name, const char *owner)
         ret = obj->ctl(obj, RES_CTL_QUICK_CHECK, NULL);
         obj->ctl(obj, RES_CTL_UNLOCK, (void *)__FUNCTION__);
     }
+    res_recalculate_dependencies();
+    res_list_unlock();
+    return ret;
+}
+
+int res_if_replace_package_on_storage_dev_with_package_by_name(const char *owner, const char *name, const char *target, const char *old,
+    void *options)
+{
+    int ret = 0;
+    char filedb[0x100] = { 0 };
+    res_process_t process;
+    res_info_t info;
+    res_object_t *db = NULL;
+    res_object_t *package = NULL;
+    res_object_t *replaced = NULL;
+    res_object_t *device;
+
+    if (owner == NULL || name == NULL || target == NULL || old == NULL)
+        return -26;
+    res_env_process_init(&process, "REPLACE", 5);
+    res_env_process_start(&process, name);
+    res_list_lock_keyword(__FUNCTION__);
+    if (strcmp(target, owner) == 0)
+        ret = -22;
+    if (strcmp(old, name) == 0)
+        ret = -22;
+    if (ret == 0) {
+        ret = res_find_resource_by_name(name, owner, LVM_TPE_PACKAGE, RES_ANY, 1, &package);
+        if (ret == 0 && res_ptr_valid(package) && res_env_test_global(0x200000)) {
+            if (package->ctl(package, RES_CTL_GET_INFO, &info) == 0 && info.authentic == 0)
+                ret = -10;
+        }
+    }
+    if (ret != 0)
+        package = NULL;
+    if (ret == 0) {
+        snprintf(filedb, sizeof(filedb) - 1, "filedb.%s", target);
+        ret = res_find_resource_by_name(filedb, target, LVM_TPE_FILEDB, RES_ANY, 1, &db);
+        if (ret != 0) {
+            LVM_TRACE(LVM_LOG_ERROR, 138, "Could not find filedb on target device\n");
+            db = NULL;
+        }
+    }
+    if (ret == 0) {
+        ret = res_find_resource_by_name(old, target, LVM_TPE_PACKAGE, RES_ANY, 1, &replaced);
+        if (ret != 0) {
+            LVM_TRACE(LVM_LOG_ERROR, 154, "Couldn't find package to be replaced\n");
+            replaced = NULL;
+        }
+    }
+    if (ret == 0 && res_ptr_valid(db)) {
+        if (db->ctl(db, RES_CTL_WRITE_ENABLE, NULL) > 0) {
+            ret = db->ctl(db, 0x1000, package);
+            if (res_env_test_global(0x10000) && ret == 0) {
+                LVM_TRACE(LVM_LOG_ERROR, 172, "transfer OK, performing quick coherency check\n");
+                ret = res_if_quick_check(target, name);
+                if (ret != 0)
+                    LVM_TRACE(LVM_LOG_ERROR, 177, "Check failed with error %d\n", ret);
+            }
+        } else {
+            ret = -20;
+        }
+    }
+    if (ret == 0 && res_ptr_valid(db)) {
+        res_recalculate_dependencies();
+        if (ret == 0 && res_ptr_valid(replaced)) {
+            if (res_env_test_global(0x4000)) {
+                ret = res_find_resource_by_name(target, target, LVM_TPE_STORAGE, RES_ANY, 1, &device);
+                if (ret == 0 && res_ptr_valid(device)) {
+                    device->ctl(device, RES_CTL_ZAP, NULL);
+                    device->ctl(device, RES_CTL_UNLOCK, (void *)__FUNCTION__);
+                }
+            }
+            ret = replaced->ctl(replaced, RES_CTL_DESTROY, NULL);
+            if (ret == 0) {
+                replaced->ctl(replaced, RES_CTL_FREE, NULL);
+                replaced = NULL;
+            }
+            res_recalculate_dependencies();
+        }
+        if (ret == 0 && res_ptr_valid(package)) {
+            package->ctl(package, 0x8056, options);
+            ret = package->ctl(package, RES_CTL_INSTALL, db);
+        }
+        db->ctl(db, RES_CTL_WRITE_DISABLE, NULL);
+    }
+    if (package != NULL)
+        package->ctl(package, RES_CTL_UNLOCK, (void *)__FUNCTION__);
+    if (replaced != NULL)
+        replaced->ctl(replaced, RES_CTL_UNLOCK, (void *)__FUNCTION__);
+    if (db != NULL)
+        db->ctl(db, RES_CTL_UNLOCK, (void *)__FUNCTION__);
+    res_recalculate_dependencies();
+    res_env_process_stop(&process, ret);
+    res_list_unlock();
+    return ret;
+}
+
+int res_if_install_package_to_storage_dev_by_name(const char *owner, const char *name, const char *target,
+    void *options)
+{
+    char filedb[0x100] = { 0 };
+    res_info_t info;
+    res_object_t *from;
+    res_object_t *package;
+    res_object_t *to;
+    int ret;
+
+    res_list_lock_keyword(__FUNCTION__);
+    res_recalc_blocked = 1;
+    snprintf(filedb, sizeof(filedb) - 1, "filedb.%s", owner);
+    ret = res_find_resource_by_name(filedb, owner, LVM_TPE_FILEDB, RES_ANY, 1, &from);
+    if (ret == 0) {
+        ret = res_find_resource_by_name(name, owner, LVM_TPE_PACKAGE, RES_ANY, 1, &package);
+        if (ret == 0) {
+            if (res_env_test_global(0x200000)) {
+                if (package->ctl(package, RES_CTL_GET_INFO, &info) == 0 && info.authentic == 0)
+                    ret = -10;
+            }
+            if (ret == 0) {
+                snprintf(filedb, sizeof(filedb) - 1, "filedb.%s", target);
+                ret = res_find_resource_by_name(filedb, target, LVM_TPE_FILEDB, RES_ANY, 1, &to);
+                if (ret == 0) {
+                    if (to->ctl(to, RES_CTL_WRITE_ENABLE, NULL) == 0) {
+                        ret = -20;
+                    } else {
+                        package->ctl(package, 0x8056, options);
+                        ret = package->ctl(package, RES_CTL_INSTALL, to);
+                        to->ctl(to, RES_CTL_WRITE_DISABLE, NULL);
+                        if (res_env_test_global(0x10000) && ret == 0) {
+                            LVM_TRACE(LVM_LOG_ERROR, 347, "transfer OK, performing quick coherency check\n");
+                            ret = res_if_quick_check(target, name);
+                            if (ret != 0)
+                                LVM_TRACE(LVM_LOG_ERROR, 352, "Check failed with error %d\n", ret);
+                        }
+                    }
+                    to->ctl(to, RES_CTL_UNLOCK, (void *)__FUNCTION__);
+                }
+                package->ctl(package, RES_CTL_UNLOCK, (void *)__FUNCTION__);
+            } else {
+                package->ctl(package, RES_CTL_UNLOCK, (void *)__FUNCTION__);
+            }
+        }
+        from->ctl(from, RES_CTL_UNLOCK, (void *)__FUNCTION__);
+    }
+    res_recalc_blocked = 0;
     res_recalculate_dependencies();
     res_list_unlock();
     return ret;
