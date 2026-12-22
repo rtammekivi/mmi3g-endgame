@@ -8812,3 +8812,11 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   @(28,r14),r1; tst r1,r1; movt r1` at the call). Global-alloc gives the flag the last callee-saved register and reload
   takes it back, which leaves the save. An `int` flag with `!flag` stays in its register; `!flag` on the `bool` is an
   `xor`. The callers pass a constant, so they do not show the type (`CASWDLClient::openSystemFile`).
+- **Three branches where fold merges the last two tests of `a && b && c`** (`movt`/`negc`/`and` in ours): fold only
+  merges two comparisons of simple operands, and an `int` flag in `&&` is the comparison `c != 0`. A flag that went
+  through an inline function returning `int` (`&& isTrue(c)`), a comma expression or `*&c` is not a plain variable there
+  and keeps its own `tst`/`bt`, at no cost in code. A `bool` flag also keeps the branch but has to be made first
+  (`extu.b`, `cmp/eq #1`).
+- **`mov r0,r3; mov #1,r1; xor r1,r3` against ours `mov #1,r8; xor r0,r8`**: the flag is assigned twice, `int atEnd =
+  reader.read(next); atEnd ^= 1;`. The second set gives the pseudo five references instead of three, global-alloc
+  takes it before the address temporaries of the following store, and it gets the scratch register (`read`).

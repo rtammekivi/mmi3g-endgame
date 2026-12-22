@@ -3321,15 +3321,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   Untried: a null-checked base conversion in the body (`subSystemOf` in `most/CGSpeechIOImpl.cc`). Ruled out: casts, local base pointers, twelve cse/gcse/scheduling flags.
 - Parked: `0869c670` (`reportStatusOfSwIds`): the firmware extends `bytes[4]` once more (`extu.b`) for the trace call,
   which also swaps r10 and r11 (`id`, `this`). Ruled out: about 60 byte/word split forms, inline helpers, local order.
-- Parked: `0869f13c` (`CASWDLDigitalRight::read`, about 20 lines left): the order is `int count = 0;` before the fill
-  of the 202 byte buffer and `unsigned char next = 0;` after it (the firmware shares one zero in `r10`), which fixes
-  the first half. The firmware tests `complete && count == 202 && atEnd` with three branches, and `atEnd` is an `int`
-  made with `xor` (`reader.read(next) ^ 1`, kept in `r3` and passed to the format call as it is). With an `int atEnd`
-  `fold_truthop` merges the last two tests into `movt`/`negc`/`and`; a `bool atEnd` keeps the three branches but costs
-  an `extu.b` (`!read()`) or a `cmp/eq #1` (`read() ^ 1`). Missing: a form where the third operand is an int value
-  that `simple_operand_p` rejects. The byte swap registers follow from `atEnd`'s. Ruled out: ternaries, nested ifs
-  (they store through `@(r0,r12)` and thread the following test), inline helpers, `(bool)atEnd`, five forms of the
-  swap.
 - Parked: `086a09b0` (`CSWSecureSilicon::map`): the firmware keeps the flash width product in r7 up to the call of
   `089f7020`, ours in r1. Ruled out: about 80 orders and types of the four geometry stores.
 - `086a6608` (`CASWDLSource` constructor, 194 of 194 instructions): only the block that initialises the mount thread id
