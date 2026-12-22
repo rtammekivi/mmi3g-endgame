@@ -502,6 +502,9 @@ split src/MMI3GApplication/mme/CGMmeDevCtrlConsole.cc
 split src/MMI3GApplication/mme/CGMmeExploreIf.cc
 split src/MMI3GApplication/mme/CGMmeExploreSessions.cc
 split src/MMI3GApplication/mme/CExploreEntryList.cc
+split src/MMI3GApplication/mme/CGMmeDvdRequests.cc
+split src/MMI3GApplication/mme/CGMmeBrowseRequests.cc
+split src/MMI3GApplication/mme/CGMmeZoneController_ctor.cc
 split src/MMI3GApplication/mme/CGMmeDvdIf.cc
 split src/MMI3GApplication/mme/CGMmeBrowseIf.cc
 split src/MMI3GApplication/mme/CMmeApi.cc
