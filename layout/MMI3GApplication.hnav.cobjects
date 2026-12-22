@@ -4316,6 +4316,12 @@ split src/MMI3GApplication/nav/CNavDeviceStatusControlCtrl_ctor.cc
 split src/MMI3GApplication/nav/CNavSubSysImpl_start.cc
 split src/MMI3GApplication/nav/CNavSubSysImpl_shutdown.cc
 split src/MMI3GApplication/nav/CNavSubSysImpl.cc
+split src/MMI3GApplication/nav/CSecDriver_language.cc
+split src/MMI3GApplication/nav/CSecDriver_phonemes.cc
+split src/MMI3GApplication/nav/CSecDriver_options.cc
+split src/MMI3GApplication/nav/CSecDriver_reader.cc
+split src/MMI3GApplication/nav/CSecDriver.cc
+split src/MMI3GApplication/nav/CPhonemeTable.cc
 split src/MMI3GApplication/nav/CNavDeviceStatusControlCtrl_dispatch.cc
 split src/MMI3GApplication/nav/CNavDeviceStatusControlCtrl_dtor.cc
 split src/MMI3GApplication/nav/CNavDeviceStatusControlCtrl_updates.cc

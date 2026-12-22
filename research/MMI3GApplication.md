@@ -3945,3 +3945,9 @@ calls of any other. Parked:
   rows and columns are both 4. The best of about 40 statement orders and constant types is 8 lines (columns before functionId).
 - `081d044c` (`CHBList<char>` copy ctor, 3 lines; same code as `08085a24`): ours stores the data pointer before `add #12` of the
   default's address. Best: `char *data = allocate(..); m_data = data; *(&m_default) = other.m_default;`. The template gives 15.
+
+## Speech driver for the navigation (`nav/CSecDriver*`, 0x82f0000-0x830ffff)
+
+- `083013f4` `CSecDriver::retrievePhoneme(name, phoneme)` (-4 +3): the firmware sets a zero register before `phoneme.clear()`,
+  tests the loop entry with it and reuses it for the entry name; ours tests `count` with `cmp/pl`. Ruled out: locals initialised
+  early, do-while, a second index, a const table reference, nested ifs.
