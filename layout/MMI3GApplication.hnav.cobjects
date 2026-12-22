@@ -3864,6 +3864,10 @@ split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
+split src/MMI3GApplication/nav/CScoutWayOptions.cc
+split src/MMI3GApplication/nav/scoutProtocol.cc
+split src/MMI3GApplication/nav/CRouteStreetName.cc
+split src/MMI3GApplication/nav/CGtmTourVisibility.cc
 split src/MMI3GApplication/nav/scoutQueue.cc
 split src/MMI3GApplication/nav/CGtmDirectory_delete.cc
 split src/MMI3GApplication/nav/CRouteSectionList.cc
