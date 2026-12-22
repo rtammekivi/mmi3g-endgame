@@ -31,6 +31,7 @@ class CDestinationFlagList {
 public:
     CDestinationFlagList();
     ~CDestinationFlagList();
+    CDestinationFlagList &operator=(const CDestinationFlagList &other) __asm__("FUN_0855d10c");
     int count() const { return m_count; }
     const CDestinationFlag &at(int i) const __asm__("FUN_08114288");
     CDestinationFlag &item(int i) __asm__("FUN_08112060");
