@@ -9,6 +9,10 @@
 class CHBStream {
 public:
     virtual ~CHBStream();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual int write(const unsigned char *data, unsigned size);
 };
 
 class CHBInputStream {
@@ -21,6 +25,11 @@ public:
     CHBByteStream();
     ~CHBByteStream();
     CHBByteStream &operator>>(CHBByteStream &part) __asm__("FUN_0807daf4");
+    void clear() __asm__("FUN_0807a1cc");
+    void append(const CHBByteStream &stream, unsigned size) __asm__("FUN_0807db64");
+    bool operator==(const CHBByteStream &stream) const __asm__("FUN_0807d8e4");
+    const unsigned char *data() const __asm__("FUN_0807d964");
+    void rewind() { m_position = 0; }
     unsigned size() const { return m_size; }
     unsigned available() const { return m_size > m_position ? m_size - m_position : 0; }
 
@@ -34,8 +43,8 @@ class CPersistencyVersion {
 public:
     CPersistencyVersion(int majorVersion, int minorVersion);
     ~CPersistencyVersion();
-    unsigned short majorVersion() const { return m_major; }
-    unsigned short minorVersion() const { return m_minor; }
+    int majorVersion() const { return m_major; }
+    int minorVersion() const { return m_minor; }
 
 private:
     unsigned short m_major;
@@ -61,6 +70,10 @@ private:
     int m_4[3];
 };
 
+class CPersistencyDataSet;
+
+CHBStream &operator<<(CHBStream &stream, const CPersistencyDataSet &dataSet) __asm__("FUN_0852359c");
+
 class CPersistencyDataSet {
 public:
     CPersistencyDataSet(CHBByteStream &stream);
@@ -73,17 +86,23 @@ public:
     int minorVersion() const __asm__("FUN_0851fc90");
     const CHBByteStream &data() const __asm__("FUN_0851fca4");
     int isModified() const __asm__("FUN_0851fcb6");
-    int isNormal() const __asm__("FUN_0851fcd8");
-    int storage() const __asm__("FUN_0851fce8");
+    int storage() const __asm__("FUN_0851fcd8");
+    int storeMode() const __asm__("FUN_0851fce8");
     void clearModified() __asm__("FUN_0851fcc6");
     void setData(const CPersistencyVersion &version, const CPersistencyVersion &interfaceVersion,
                  const CHBByteStream &data, const int &storage, const int &mode) __asm__("FUN_0852347c");
 
 private:
-    int m_4[11];
-};
+    friend CHBStream &operator<<(CHBStream &stream, const CPersistencyDataSet &dataSet);
 
-CHBStream &operator<<(CHBStream &stream, const CPersistencyDataSet &dataSet) __asm__("FUN_0852359c");
+    unsigned char m_setId;
+    unsigned short m_majorVersion;
+    unsigned short m_interfaceMajorVersion;
+    CHBByteStream m_data;
+    int m_modified;
+    int m_storeMode;
+    int m_storage;
+};
 
 typedef CHBList<CPersistencyDataSet *> CPersistencyDataSetList;
 

@@ -46,7 +46,7 @@ void CPersistencyClientEntry::storeProfileDataToFile(const CPersistencyResponse 
                 if (dataSet->isModified()) {
                     CHBByteStream stream;
                     stream << *dataSet;
-                    if (!dataSet->isNormal()) {
+                    if (!dataSet->storage()) {
                         early.add(dataSet->setId(), stream);
                         trace.info(sProfileEarlyAdded);
                     } else {
@@ -102,7 +102,7 @@ void CPersistencyClientEntry::storeGeneralDataToFile(const CPersistencyResponse 
                 if (dataSet->isModified()) {
                     CHBByteStream stream;
                     stream << *dataSet;
-                    if (!dataSet->isNormal()) {
+                    if (!dataSet->storage()) {
                         early.add(dataSet->setId(), stream);
                         trace.info(sGeneralEarlyAdded);
                     } else {

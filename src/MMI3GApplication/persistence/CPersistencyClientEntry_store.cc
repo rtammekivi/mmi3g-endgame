@@ -23,11 +23,11 @@ void CPersistencyClientEntry::storeProfileData(const CPersistencyResponse &respo
     CPersistencyDataSet *dataSet = findDataSet(m_profileDataSets, response.m_setId);
     if (dataSet) {
         dataSet->setData(version, interfaceVersion, data, storage, mode);
-        target = dataSet->storage();
+        target = dataSet->storeMode();
     } else {
         trace.info(sStoreProfileNewDataSet, response.m_roleName.c_str(), response.m_setId);
         dataSet = addProfileDataSet(new CPersistencyDataSet(response.m_setId, version, interfaceVersion, data, storage, mode));
-        target = dataSet->storage();
+        target = dataSet->storeMode();
     }
     if (response.m_requestType == 1)
         target = 4;
@@ -69,12 +69,12 @@ void CPersistencyClientEntry::storeGeneralData(const CPersistencyResponse &respo
     CPersistencyDataSet *dataSet = findDataSet(m_generalDataSets, response.m_setId);
     if (dataSet) {
         dataSet->setData(version, interfaceVersion, data, storage, mode);
-        target = dataSet->storage();
+        target = dataSet->storeMode();
     } else {
         trace.info(sStoreGeneralNewDataSet, response.m_roleName.c_str(), response.m_setId);
         trace.info(sStoreGeneralSize, data.size());
         dataSet = addGeneralDataSet(new CPersistencyDataSet(response.m_setId, version, interfaceVersion, data, storage, mode));
-        target = dataSet->storage();
+        target = dataSet->storeMode();
     }
     if (response.m_requestType == 1)
         target = 4;
