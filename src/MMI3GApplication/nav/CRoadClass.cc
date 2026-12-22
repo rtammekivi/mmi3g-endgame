@@ -1,0 +1,76 @@
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
+/* asmtree-syms: memcmp=0x0804b0cc */
+extern "C" int memcmp(const void *first, const void *second, unsigned int size);
+
+struct CRoadState {
+    int m_values[6];
+    int m_direction;
+};
+
+struct CRoadPoint {
+    char m_header[54];
+    char m_isOpen;
+};
+
+class CRoadClass {
+public:
+    bool isRamp(unsigned int type) __asm__("FUN_0822dc18");
+    bool isClosed(const CRoadPoint &point, const CRoadState &state, int isReverse) __asm__("FUN_0823a5c4");
+};
+
+bool CRoadClass::isRamp(unsigned int type)
+{
+    switch (type) {
+    case 2:
+    case 4:
+    case 5:
+        return true;
+    }
+    return false;
+}
+
+bool CRoadClass::isClosed(const CRoadPoint &point, const CRoadState &state, int isReverse)
+{
+    switch (state.m_direction & 3) {
+    case 1:
+        return true;
+    case 2:
+        if (isReverse)
+            return point.m_isOpen == 0;
+        else
+            return point.m_isOpen == 1;
+    case 3:
+        if (isReverse)
+            return point.m_isOpen == 1;
+        else
+            return point.m_isOpen == 0;
+    default:
+        return false;
+    }
+}
+
+struct CWayDetails {
+    int m_values[56];
+};
+
+int readWayDetails(int way, CWayDetails *details, int size) __asm__("FUN_08279acc");
+bool isSameWay(int first, int second) __asm__("FUN_082235cc");
+
+inline bool isNoWay(int way)
+{
+    return way == 0x3ffff;
+}
+
+bool isSameWay(int first, int second)
+{
+    if (isNoWay(first) | isNoWay(second))
+        return false;
+    CWayDetails firstDetails;
+    CWayDetails secondDetails;
+    if (readWayDetails(first, &firstDetails, sizeof(firstDetails)))
+        return false;
+    if (!readWayDetails(second, &secondDetails, sizeof(secondDetails)) &&
+        !memcmp(&firstDetails, &secondDetails, sizeof(firstDetails)))
+        return true;
+    return false;
+}

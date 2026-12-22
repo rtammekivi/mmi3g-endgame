@@ -10,6 +10,7 @@ class CGtmManager {
 public:
     CGtmChunk *getEntry() __asm__("FUN_08230f32");
     CGtmChunk *findEntry(char *path, int size) __asm__("FUN_08232bd0");
+    CGtmChunk *findByName(int name) __asm__("FUN_08232760");
 };
 
 class CGtmTourFile {
@@ -18,6 +19,7 @@ public:
     bool find() __asm__("FUN_08231018");
     bool isCurrent() __asm__("FUN_08231130");
     void close() __asm__("FUN_0822fbc8");
+    void open(CGtmChunk *entry, int mode) __asm__("FUN_08231170");
 
 private:
     CGtmManager *m_manager;
@@ -59,4 +61,26 @@ void CGtmTourFile::close()
     m_entry = 0;
     if (m_reader.isOpen())
         m_reader.close();
+}
+
+inline void *operator new(unsigned int, void *place) { return place; }
+
+struct CGtmTourOpener {
+    void openCurrent() __asm__("FUN_08234098");
+
+    CGtmManager *m_manager;
+    CGtmTourFile m_file;
+    int m_name;
+};
+
+void CGtmTourOpener::openCurrent()
+{
+    if (m_manager) {
+        new (&m_file) CGtmTourFile(m_manager);
+        CGtmChunk *entry;
+        do {
+            entry = m_manager->findByName(m_name);
+            m_file.open(entry, 0);
+        } while (entry && !m_file.isCurrent());
+    }
 }
