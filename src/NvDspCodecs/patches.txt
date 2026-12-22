@@ -65,3 +65,13 @@
 807adc60 01c03ee8 01c03de8 mvkh .S1 0x807b0000,a3
 807ade64 01cc8028 019de428 submit, link the active channel: EDMA_link -> 0x807b3bc8
 807ade68 01c03ee8 01c03de8 mvkh .S1 0x807b0000,a3
+80891db0 00f002d0 00f00320 NTSC VP display params, field 1 image 720x240 -> 800x240 (yPitch and cPitch follow)
+80891db8 00f002d0 00f00320 field 2 image 720x240 -> 800x240
+80891dbc 035802d0 03580320 horizontal blanking from 720 to 856 -> from 800 (EAV after 800 active samples of the 858)
+80891dc0 000102d0 00010320 field 1 vertical blanking start x 720 -> 800
+80891dc4 001502d0 00150320 field 1 vertical blanking end x 720 -> 800
+80891dd0 000102d0 00010320 field 1 start x 720 -> 800
+80891dfc 0000005a 00000064 FIFO threshold 90 -> 100 doublewords, one 800-byte luma line
+807b37c0 0201682a 0201902a display frame pool clear, luma line: mvk .S2 720,b4 -> 800
+807b37cc 0200b42a 0200c82a chroma line: mvk .S2 360,b4 -> 400
+8085c990 000002d0 00000320 H264BP dynamic params displayWidth (output pitch) 720 -> 800

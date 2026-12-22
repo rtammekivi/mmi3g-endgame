@@ -806,7 +806,7 @@ the candidates below are images in `out/dsp-cand`, not lines of `patches.txt`.
   0x80927dc8), read here as reference and waiting for display. If that reading holds, a picture put out early
   keeps its store while it is a reference.
 
-Candidates, most useful first. All are the current image (`patches.txt` and `patches-800.txt`, cksum 2884282415,
+Candidates, most useful first. All are the current image (today's `patches.txt`, then two lists; cksum 2884282415,
 `NvDspCodecs-base.elf`) plus the words shown:
 
 | Image in `out/dsp-cand` | cksum | Words | Delay, stores | Expected | Risk |
@@ -827,7 +827,7 @@ Candidates, most useful first. All are the current image (`patches.txt` and `pat
 `delay1s4` is the first two lines, `delay1` the first four, `ref2` the last (`ref1`: `0204a358`). Not prepared: a
 flush after every picture (new code in the wrapper for what the delay byte does from inside) and a smaller wrapper
 frame pool (the six display frames are not where the pictures wait). To rebuild: `out/dsp-cand/build.sh <stock NvDspCodecs.elf>`
-(`tools/dsp_patch.py` over `patches.txt`, `patches-800.txt` and one candidate file).
+(`tools/dsp_patch.py` over `patches.txt` and one candidate file).
 
 Car test, one image per boot:
 
@@ -1500,7 +1500,7 @@ aad: `-Y <ms>` (default 0, off; two car runs with 150 lost the phone's USB link 
 `-Q <ms>` (default 0, off) stops forwarding video for that long once, `-q` s (default 10) after the session starts, and on every
 `touch /fs/tmpfs/aa_pause`, then asks for an IDR and drops pictures until it arrives (a drain test for the DSP's
 queues), `-K <s>` restarts the graph once that many seconds after it first starts, and `touch /fs/tmpfs/aa_restart` does it
-any time; the DSP keeps whatever delay the pictures of a graph pick up (see "DSP latency"), and a new reader that
+any time; the DSP keeps whatever delay the pictures of a graph pick up (see "DSP latency" in `research/NvDspCodecs.md`), and a new reader that
 would start behind the live edge gets SPS/PPS only and waits for a fresh IDR (`-J`, focus cycle), so the first
 picture io-media sends is current. `-U` appends an access unit delimiter to every picture, so io-media's splitter closes the access unit at once
 instead of waiting for the next start code or the `-P` filler, `-V` logs every video message (`vau <size> B ts <phone ms> delay <ms over the session minimum>`; key and knob events
@@ -1585,165 +1585,10 @@ behind the clock, it is not a delay). aad asks for an IDR at most every `-I` ms
   displayables. There is no `requestSetVideoFormat`; `CVideoManager` has `requestSetVideoViewport`/`Standard`.
 - Stock 3G High plays only DVD video: video extensions are commented out in `etc/mme.conf`; 3G+ K0942 enables mp4/avi/mpg/mov/wmv.
 
-### DSP width limit
+### DSP firmware
 
-`etc/NvDspCodecs.elf` (efs-system) is an SH ELF wrapper around `.nvidia.dspcode` (file offset 0x34): `{u32 addr, u32
-size, data}` load records with no checksum, written over PCI by `NvElfLoader` at boot. The H.264 Baseline wrapper
-creates the Ittiam decoder with maxHeight 480 / maxWidth 720 (`mvk` at DSP 0x807b0b2c / 0x807b0b40, file 0x22c628 /
-0x22c63c; 800 is `0201902a`), its dynamic params template `{0x18, 0, 0, 720, 0, 0}` (0x8085c984, file 0x178dd5;
-word 3 is most likely the output pitch) and decodes straight into the video port's display frames: pitch 720 (Y) /
-360 (C), 480 lines in NTSC mode (30 or 24 fps) and 576 in PAL mode (25 fps). The port sends BT.656 with 720 active
-pixels to VCAP input 1. The `width < 720` assert (`NvMixer_Video.c`, 0x807b3b54) is in a function nothing calls.
-Android Auto never sends less than 800 wide.
-
-The Ittiam Baseline core (record at 0x8091c9a0, `IS_H264_BP_Dec_C64x` 1.41.2.15) checks the SPS at 0x80928f40:
-`pic_width_in_mbs` below 46 (`mvk 46` at 0x80928f60, file 0x9ec1a), height at least 3 MBs and at most 1620 MBs per
-frame, else error 11 (`extendedError` 0x80B, after `process()` returns -1). Its buffers are sized from the create
-params (0x80925644 uses 720x576 only without params), so maxWidth 800 plus the check at 51 decodes 800x480. It
-honours SPS frame cropping on output: an 800-wide stream whose SPS crops 40 px left and right is written as 720
-columns at pitch 720 into the stock frames. aad adds that crop (`-W`). The generic video task (0x80786ec4)
-decodes only while the codec's bitstream buffer holds more than a low-water mark, which H264BP's create sets to 131072
-bytes (0x807b0ee8), so a quiet Android Auto screen (~23 KB/s) sat ~6 s behind. `patches.txt` hooks the
-data-available path (0x8078719c, cave 0x807b3b80): for codec type 0x1000 the mark is 0 whenever the buffer ends on a
-packet boundary (io-media sends one access unit per packet), else the stock 131072. An earlier version waited
-(0x7fff0000) mid-packet and froze the picture after a few minutes on the car with 155 KB queued.
-Car test 2026-12-13: backlog 140 KB → ~5 KB. Capping the video port's display pool (VPORTDIS `numFrmBufs`, 6) at 3
-made H264BP wait for free frames and the bitstream backlog grow to ~490 KB: much more delay, not less. `src/NvDspCodecs` (`patches.txt`, applied by
-`tools/dsp_patch.py`, which checks every old word) ships maxWidth 800, the check at 51 and a hook that stores a failed
-`process()`'s return value and `extendedError` in the H264BP entry of the debug area (dspwatch: Fatal / MD5 Error
-Count). Whether an uncropped stream wider than 720 is clipped to the 720 pitch or overruns the 480-line NTSC frames
-by its last row is not known, so only cropped streams may be wider than 720: io-media refuses MP4 H.264 wider than 720
-(the demuxers report the coded size, crop or not), and raw `.264` wider than 720 must carry the crop (aad adds it). Car test 2026-12-13 (DSP image swapped in
-`/etc`, see `DEBUGGING.md`): cropped 800x480 at 25 and 30 fps decodes and shows the middle 720 columns. Forcing the
-video port to PAL for 30 fps content glitches at the top of the picture; NTSC does not.
-
-### Audio DMA: a buffer the channel never reaches
-
-The mixer (`NvMixer`, task 0x8079b920 captures and runs the queued commands, 0x8079b1e4 plays) streams over McBSP1:
-capture on EDMA channel 15 (PaRAM 0x168), playback on channel 14 (0x150). Each has two buffer parameter sets and an
-idle set that links to itself and moves 8 words at a time (about 80 us at 48 kHz stereo). Submit (0x807adca8) links the active channel to
-the new buffer; when both buffers finished before the interrupt ran, the interrupt handlers (0x807adad0, 0x807adbbc)
-link the idle channel back to the oldest one. `EDMA_link` (0x807d9900) writes the link word of the active set, which
-the EDMA rewrites at every reload, so a write that meets the idle set's reload is lost and the channel idles for good.
-
-Car, card 2002, 2026-12-22 (Android Auto's H.264 decoder started while Bluetooth AAC played): channel 15 looped on the
-idle set 0x678 with two buffers outstanding (driver count 0x8081c47c = 2) and no interrupt left to come. The capture
-task slept, its 10-slot command queue filled, the DSP's dispatcher blocked on it, and io-media waited in
-`nvdsp_block` holding `stop_mutex`: no Bluetooth or Android Auto audio until a reboot, while the radio, which does not
-pass the DSP, played. That state was read from the DSP; the lost write itself is inferred from it, not observed.
-
-`patches.txt` sends the three writes to the active channel through 0x807b3bbc (interrupts) and 0x807b3bc8 (submit):
-while the channel idles they wait for a count of 2 to 7, when no reload is under way or due (at most about 30 us,
-bounded at 2000 polls), then call `EDMA_link`. An interrupt that finds the channel already in a buffer links nothing.
-
-### 800 columns
-
-Every stage after the decoder is 720 wide for NTSC: the H264BP output pitch (dynamic params displayWidth), the
-video port's frame pool and BT.656 active line (`NvMixer_VideoPortDriver.c`, TI VPORTDIS: halfword params at
-0x8081b708, cinit 0x80891d80: frame 858x525 at +40, field image size at +48/+56, horizontal blanking 720..856 at
-+60, vertical blanking and field x at +64..+84, FIFO threshold in doublewords at +124, `numFrmBufs` at +128;
-`yPitch = (imgHSize + 7) & ~7`, `cPitch` half, a frame is `(yPitch + 2 cPitch) * lines`) and io-media's VIP, which
-`nvma_vip_create` sets to 720x488 (NTSC) or 720x576 whatever the source.
-
-io-media sizes the rest from the decoder's video mode (`nedl_cmd_set_video_mode` 0x809c0e0, nedl cmd 12): for
-source 1 it copies the mode's width and height into `cfgs[1]` (native size: mixer, the 5 NV12 surfaces, the rect
-read from them at 0x498) and reconfigures the capture when they change. The camera's config stays 720x480, and a
-source switch always reconfigures (`force`), so the camera gets its own VIP back.
-
-Switches for an 800-wide picture (car test pending):
-
-- `NvDspCodecs800.elf` in `/etc` (`src/NvDspCodecs/patches-800.txt` on top of `patches.txt`): NTSC video port
-  with 800 active samples of the 858 (blanking 800..856), frame pool pitch 800/400 and H264BP output pitch 800.
-  It applies to every NTSC picture the DSP shows, so 720-wide NTSC video (DVD) is wrong with it. Takes effect at
-  the next boot.
-- `/fs/tmpfs/aa_vcrop` 0: aad does not crop and asks for no margin, so the phone sends its 800x480 UI.
-- `/fs/tmpfs/aa_vcap800` 1: the VIP takes the native width when it is 721-800 (otherwise 720); 2 also raises a
-  720-799 mode width to 800. `iom_dbg.txt` logs each mode (`vmode WxH -> W`) and capture setup (`vcap WxH vip W`).
-
-Car, card 1123 (`NvDspCodecs800.elf` loaded, `aa_vcrop` 0, `aa_vcap800` 1, aad restarted): aad logged `video crop 0
-wide`, `iom_dbg.txt` `vid H264 800x480` and `vmode 800x480 -> 800` but no `vcap` line, and the right side of the
-picture was cut off or black. The demuxer reports the coded size, so the cropped stream of the session before was
-800x480 too: the mode did not change, nothing reconfigured the capture, and the VIP kept the 720 chosen when source 1
-was first set up (at boot, before `/fs/tmpfs` exists). Hiding and showing Android Auto does not set it up again. Each
-video mode now also reconfigures the capture when source 1 is shown in NTSC and the VIP width differs from what
-`aa_vcap800` asks for, so writing the switch and restarting aad takes effect (`vcap 800x480 vip 800`). With weave and
-800 the capture once showed `minfree 1`: an 800-wide VIP buffer is 11% larger, watch for drops.
-
-### DSP latency
-
-Where the delay between a picture reaching io-media and the screen comes from (`NvDspCodecs.elf`, addresses in main
-`.text`; car logs of 2026-12-13 on card 1121 with the low-water hook):
-
-- Input. The video task (0x80786ec4) asks for bitstream only while its buffer is at or below the low-water mark (0
-  with the hook), through `request(stream, min 65536, timeout 100)` (0x8078e860): DATA_AVAILABLE at once when the
-  DSP cache ring already holds 64 KB, else when it does or after 100 ms with data in it. A lone picture waits up to
-  100 ms. At 30 fps every batch is followed by a 100 ms wait and settles at `100 / (33.4 - decode ms)` pictures;
-  once the display paces the decoder the batch grows to 64 KB (0.7 s of video at 90 KB/s, 1.8 s at 36 KB/s). The
-  backlog sits in the cache ring, which `inBufRemaining` (and so `aa_vbuf`) does not see: dspwatch `ds` showed
-  `dataAvailableCache` 102 KB next to `inBufRemaining` 3.5 KB, and `vid stat ... inbuf` saw-toothed 0-30 KB about
-  once a second at 36 KB/s. The PCI transfer in front of it is gated at 8 ms at most (0x8078ce34).
-- Output. A frame's pts is the Ittiam decoder's `outputID` (0x807b16b4), and on the car it is always 0: dspwatch's
-  `last video PTS` stays 0 and `frames dropped` 0 during a session (the first timed frame would set both the clock
-  and that field, 0x807a0230). Frames without a time are shown in order, one per 33.37 ms, and never dropped
-  (0x807a042c), from a pool of 6 buffers of which four can wait. The stamps io-media sends, and with them `aa_vlat`,
-  `aa_vpull`, `aa_vleadmax`, `aa_vlatemax` and `aa_vnots`, do not reach the screen. The AVSync clock starts at 0 when
-  the first frame of a graph is queued (it is evaluated lazily, 0x8079f758) and free-runs, hence its constant offset
-  to io-media's `Time()`.
-- Both ends run at 29.97 fps and nothing is dropped, so every transport stall, large picture and 100 ms wait adds
-  delay that stays until the phone sends fewer than 30 pictures a second (a static screen). That is why the delay
-  differed between screens and sessions while `vid stat` looked the same, why a pause in the feed helped for a
-  while, and why a 3-frame pool made it worse.
-- After the decision the video port needs 17 ms to the first line and 50 ms to the last (the frame taken at the end
-  of field 1 is linked in when field 2 ends: EDMA ring set up at 0x80781468, written at 0x807834f8), after 0-33 ms
-  until the next field-1 interrupt.
-- Capture and compositing in io-media, devg-nv and libned take 52-97 ms (typically 72) from the first line of the
-  top field to the start of scanout: both fields go into one of 5 VIP frame buffers (33 ms), the capture thread
-  waits 22 ms for a command and then up to 10 ms in the VIP read per loop (`nedl_worker_loop`, 0x809f660, `nedl_worker_idle`; for source 1 it now re-enters the read after 1 ms, see "Latency: key to screen"), a GPU blit copies the frame to one of 5 NV12
-  surfaces, the mixer renders it into one of 4 RGB layer buffers, and libned's compositor in io-display blits the
-  layers once per refresh and flips at vblank. It is not an overlay. The reverse camera takes the same path and
-  shows no visible lag. Deinterlacing is fixed bob: each captured frame is rendered twice, top field then bottom
-  field, 240 lines scaled to 480 (`nv_capture_frame` 0x809d0a0, `nv_frame_done` 0x809d4c0); the dev-videoctrl
-  deinterlace mode is dropped in devg-nv. Both fields of an Android Auto frame come from one progressive picture, so
-  `aa_vweave` 1 weaves source 1: both renders of a frame read it as a whole frame (surface type 0), all 480 lines.
-  The camera (source 0) keeps bob. The VIP captures into 5 buffers and hands a frame on only if another buffer is
-  still free (`nedl_worker_idle`, else it drops the frame); a captured frame stays pinned until its render slot
-  comes round again (4 layer buffers, `nv_frame_done`). Bob renders each frame twice and pins 2 of them; one render
-  per frame (card 1122) pinned 4, so after four frames every capture was dropped and the screen stayed black, and
-  `aa_weave` re-reads its file only per rendered frame, so weave then stayed latched until enough restarts.
-  The VIP writes field F0 into even rows and F1 into odd rows (RM control 13, subcommand 5).
-  Every ~5 s while source 1 renders, `iom_dbg.txt` logs `cap <s>s sent <n> drop <n> renders <n> minfree <n>
-  maxpend <n> late <n> poll <0|1>`: frames the worker handed on and dropped for want of a second free buffer (worker +0x124, +0xf0),
-  renders (two per frame), the fewest free capture buffers seen at a render (cap +0x360) and the most captured
-  frames waiting to render (cap +0x330), `late` the frames that were already complete when the worker came to read them, `poll` 1 for the quick re-read loop. The first line counts from the start of the capture.
-- The PAL that dev-videoctrl logs for VP1 does not matter: for source 1 io-media ignores the standard, rectangle
-  and size of the `nMSDKIPC` VideoSelect message (`NvIpcCap::SwitchSource` 0x8111f20) and takes the capture standard
-  from the decoder's own video mode, PAL for 25 fps or more than 480 lines, else NTSC. The PAL value is
-  MMI3GApplication's video-management persistency for the DVD connection, re-sent on every switch to context 6.
-- `aa_vbuf` 40000 turns a burst into a freeze when a backlog is there: a knob click is one 8-20 KB picture and a
-  screen change 85-135 KB within 300 ms; behind a backlog they keep `inBufRemaining` above 40 KB until the backlog
-  has played out, io-media stops pushing for up to 2 s and `aad` cycles video focus (car: four clicks at 738.9 s, no
-  picture pushed until 741.6 s).
-- The display driver writes the pts, the frame's serial number and a tag as ASCII hex into the first 20 luma bytes
-  of every frame it shows (0x80783244).
-- Car, card 1123: after hiding and showing Android Auto, aad's `dsp: ... oldest N ms` went from 0.3-0.5 s to
-  0.8-0.9 s and stayed there. That is the same mechanism: pictures without a time are shown one per frame period and
-  never dropped, so the backlog the phone's resume burst leaves in the DSP stays until the screen goes quiet. The
-  "newest frame" word below is the fix to try.
-
-In `patches.txt` since card 1124: car 2026-12-14 (`pfND`) took `oldest` from ~1.7 s to ~65 ms, at ~6 of 30 fps skipped. Built as DSP images and modelled on an arrival trace from the car. The model's
-decoder buffer has the distribution of the car's `inbuf` samples for a decode time of about 10 ms + 3 ms per KB of
-picture (12 ms for the typical 670 B picture, 67 ms for a 19 KB knob-click picture); with that the delay from aad
-to the display decision is about 1.2 s now on the traced 30 fps screen, 75 ms with both words, 50 ms with
-`aad -P 1` as well:
-
-```
-807b3bb4 00000000 323ca2f4 H264BP hook, spare slot: [!b0] stw .D2T1 a4,*+b15(20): request threshold 36 bytes for H264BP
-807a04f0 006b8120 00508120 presentation decision, no time: bnop 0x807a068c (show) -> bnop 0x807a0620 (late: shown if alone, dropped if a newer frame is queued)
-```
-
-The first wakes the task for any data (H264BP only; `80786ef0 018000e8 01801028` does it for every codec of that
-task, MPEG-2 included). The second makes the display take the newest decoded frame; it skips a frame whenever two
-arrive within one frame period.
+The changes to `NvDspCodecs.elf`, with the reasons, the 800-wide picture and the DSP's part of the picture delay, are in
+`research/NvDspCodecs.md`.
 
 ### Display
 
