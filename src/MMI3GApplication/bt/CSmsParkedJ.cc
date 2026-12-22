@@ -1,11 +1,12 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN7SList16C1Ev=0x084a85ac _ZN7SList16D1Ev=0x084aae90 _ZN6S20ObjC1Ev=0x087323f0 _ZN6S20ObjD1Ev=0x087322e0 _ZN9SDialRespC1Ev=0x087370b8 _ZN9SDialRespD1Ev=0x08737078 _ZN7SFBListC1Ev=0x08732720 _ZN7SFBListD1Ev=0x08732308 _ZN6SFItemC1Ev=0x0907c17c _ZN7SCWItemC1Ev=0x0907bcd8 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN7SList16C1Ev=0x084a85ac _ZN7SList16D1Ev=0x084aae90 _ZN6S20ObjC1Ev=0x087323f0 _ZN6S20ObjD1Ev=0x087322e0 _ZN9SDialRespC1Ev=0x087370b8 _ZN9SDialRespD1Ev=0x08737078 _ZN7SFBListC1Ev=0x08732720 _ZN7SFBListD1Ev=0x08732308 _ZN6SFItemC1Ev=0x0907c17c _ZN7SCWItemC1Ev=0x0907bcd8 _ZN7SCFItemC1Ev=0x0907bef4 _ZN7SCFListC1Ev=0x08732700 _ZN7SCFListD1Ev=0x08732410 */
 #include "CHBTrace.h"
 #include "CHBString.h"
 
 extern const CHBTraceInfo tr_09d06260 __asm__("d_09d06260");
 extern const CHBTraceInfo tr_09d06230 __asm__("d_09d06230");
 extern const CHBTraceInfo tr_09d060ec __asm__("d_09d060ec");
+extern const CHBTraceInfo tr_09d06104 __asm__("d_09d06104");
 extern const CHBTraceInfo tr_09d060f8 __asm__("d_09d060f8");
 extern const char str_096f6b0c[] __asm__("s_096f6b0c");
 extern const char str_096f4c28[] __asm__("s_096f4c28");
@@ -43,6 +44,18 @@ extern const char str_096f7414[] __asm__("s_096f7414");
 extern const char str_096f7440[] __asm__("s_096f7440");
 extern const char str_096f7470[] __asm__("s_096f7470");
 extern const char str_096f74b8[] __asm__("s_096f74b8");
+extern const char str_096f71ac[] __asm__("s_096f71ac");
+extern const char str_096f71cc[] __asm__("s_096f71cc");
+extern const char str_096f71f8[] __asm__("s_096f71f8");
+extern const char str_096f7228[] __asm__("s_096f7228");
+extern const char str_096f7260[] __asm__("s_096f7260");
+extern const char str_096f7298[] __asm__("s_096f7298");
+extern const char str_096f72cc[] __asm__("s_096f72cc");
+extern const char str_096f7304[] __asm__("s_096f7304");
+extern const char str_096f7338[] __asm__("s_096f7338");
+extern const char str_096f734c[] __asm__("s_096f734c");
+extern const char str_096f7360[] __asm__("s_096f7360");
+extern const char str_096f73a8[] __asm__("s_096f73a8");
 extern const CHBString g_empty_09a6b4c0 __asm__("d_09a6b4c0");
 extern const CHBString g_str_09d06054 __asm__("d_09d06054");
 
@@ -82,8 +95,26 @@ struct SFBList {
     void append(const SFItem &) __asm__("FUN_08980834");
 };
 
+struct SCFItem {
+    int m_0;
+    int m_4;
+    CHBString m_8;
+    unsigned char m_c;
+    unsigned char m_d;
+    unsigned char m_e;
+    SCFItem();
+};
+
+struct SCFList {
+    int m[7];
+    SCFList();
+    ~SCFList();
+    void append(const SCFItem &) __asm__("FUN_089822c8");
+};
+
 struct SDialResp {
-    char pad0[48];
+    char pad0[20];
+    SCFList m_14;
     SFBList m_30;
     char pad1[88 - 48 - 24];
     SDialResp();
@@ -98,6 +129,21 @@ struct SIntListA {
 struct SIntListB {
     int count;
     const int &at(int) const __asm__("FUN_0897fc34");
+};
+
+struct SIntListD {
+    int count;
+    const int &at(int) const __asm__("FUN_0897f9d8");
+};
+
+struct SIntListE {
+    int count;
+    const int &at(int) const __asm__("FUN_08073230");
+};
+
+struct SStringList {
+    int count;
+    const CHBString &at(int) const __asm__("FUN_080643b4");
 };
 
 struct SIntListC {
@@ -130,7 +176,7 @@ struct CPhone804 {
     virtual void v56(); virtual void v57(); virtual void v58(); virtual void v59();
     virtual void v60(); virtual void v61(); virtual void v62(); virtual void v63();
     virtual void v64(const S20Obj &, const int &);
-    virtual void v65();
+    virtual void v65(const SCFList &, const int &);
     virtual void v66(const SFBList &, const int &);
     virtual void v67(const int &, const int &, const int &);
     char pad0[0x6c - 4];
@@ -144,6 +190,7 @@ struct CPhone804 {
     void requestCallWaiting(const int &mode, const unsigned char &cls) __asm__("FUN_089804b4");
     void requestCLIR(const int &state) __asm__("FUN_0897d4a4");
     void callBarringResult(int err, int sub, int unused, const SIntListA *lA, const SIntListB *lB, const SIntListC *lC, const CHBString *tag) __asm__("FUN_08980860");
+    void callForwardResult(int err, int sub, int unused, const SIntListA *lA, const SIntListD *lD, const SStringList *numbers, const SIntListE *types, const SIntListC *lC, const SIntListE *times, const CHBString *tag) __asm__("FUN_089822f4");
     void callWaitingResult(int err, int sub, int unused, const SIntListA *lA, const SIntListC *lC, const CHBString *tag) __asm__("FUN_08982810");
 };
 
@@ -156,6 +203,7 @@ extern "C" int F089839b0(void *, const int &, const int &, const CHBString &) __
 extern "C" int F0897be90(void *, const int &, const int &) __asm__("FUN_0897be90");
 extern "C" int F0806d7e8(const CHBString &, const CHBString &) __asm__("FUN_0806d7e8");
 extern "C" int F087335b0(SFBList *, const SFBList &) __asm__("FUN_087335b0");
+extern "C" int F08733468(SCFList *, const SCFList &) __asm__("FUN_08733468");
 extern "C" int F08733318(SDialResp *, const S20Obj &) __asm__("FUN_08733318");
 extern "C" int F0898fa7c(void *, const int &, const int &) __asm__("FUN_0898fa7c");
 extern "C" int F0897de48(CPhone804 *, int) __asm__("FUN_0897de48");
@@ -329,5 +377,60 @@ void CPhone804::callWaitingResult(int err, int sub, int unused, const SIntListA 
     } else {
         v64(cwList, F0897de48(this, err));
         trace.info(str_096f74b8);
+    }
+}
+
+void CPhone804::callForwardResult(int err, int sub, int unused, const SIntListA *lA, const SIntListD *lD, const SStringList *numbers, const SIntListE *types, const SIntListC *lC, const SIntListE *times, const CHBString *tag) {
+    CHBTrace trace(&tr_09d06104);
+    SDialResp dialResp;
+    SCFList cfList;
+    trace.info(str_096f71ac);
+    for (int i = 0; i < lA->count; ++i) {
+        SCFItem item;
+        trace.info(str_096f6b5c);
+        trace.info(str_096f6b7c, i);
+        trace.info(str_096f6b5c);
+        if (lA->at(i) == 1) {
+            item.m_0 = 1;
+            trace.info(str_096f71cc);
+        } else {
+            item.m_0 = 0;
+            trace.info(str_096f71f8);
+        }
+        switch (lD->at(i)) {
+        case 0: item.m_4 = 0; trace.info(str_096f7228); break;
+        case 1: item.m_4 = 1; trace.info(str_096f7260); break;
+        case 2: item.m_4 = 2; trace.info(str_096f7298); break;
+        case 3: item.m_4 = 3; trace.info(str_096f72cc); break;
+        case 4: item.m_4 = 4; trace.info(str_096f7304); break;
+        case 5: item.m_4 = 5; trace.info(str_096f7228); break;
+        }
+        const CHBString &number = numbers->at(i);
+        item.m_8 = number;
+        switch (lC->at(i)) {
+        case 0: item.m_c = 1; trace.info(str_096f6d9c); break;
+        case 1: item.m_c = 2; trace.info(str_096f6dc8); break;
+        case 2: item.m_c = 4; trace.info(str_096f6df0); break;
+        case 3: item.m_c = 8; trace.info(str_096f6e18); break;
+        case 4: item.m_c = 16; trace.info(str_096f6e40); break;
+        case 5: item.m_c = 32; trace.info(str_096f6e68); break;
+        case 6: item.m_c = 64; trace.info(str_096f6e90); break;
+        case 7: item.m_c = 128; trace.info(str_096f6eb8); break;
+        case 8: item.m_c = 255; trace.info(str_096f6ee4); break;
+        }
+        item.m_d = types->at(i);
+        trace.info(str_096f7338, item.m_d);
+        item.m_e = times->at(i);
+        trace.info(str_096f734c, item.m_e);
+        cfList.append(item);
+    }
+    trace.info(str_096f6814);
+    if (F0806d7e8(*tag, g_str_09d06054)) {
+        F08733468(&dialResp.m_14, cfList);
+        v55(F0898fa7c(m_4e4, err, sub), dialResp);
+        trace.info(str_096f7360);
+    } else {
+        v65(cfList, F0897de48(this, err));
+        trace.info(str_096f73a8);
     }
 }
