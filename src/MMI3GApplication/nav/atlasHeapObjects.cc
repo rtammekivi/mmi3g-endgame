@@ -17,7 +17,7 @@ CAtlasSoarTerrainModule::CAtlasSoarTerrainModule(int owner, const CGHeapReferenc
     : CGHeapObject(44, 0), m_owner(owner), m_source(source)
 {
     CGHydraScope scope;
-    m_isLoaded = 0;
+    m_indexMode = 0;
     m_height = 0;
     m_44 = 0;
     m_48 = 0;

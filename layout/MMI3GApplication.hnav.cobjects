@@ -5402,6 +5402,7 @@ split src/MMI3GApplication/nav/CGdbTile_indexStrings.cc
 split src/MMI3GApplication/nav/CGdbTile_elementBag.cc
 split src/MMI3GApplication/nav/CGdbTileElementBag_elements.cc
 split src/MMI3GApplication/nav/CAtlasSurfaceModule_load.cc
+split src/MMI3GApplication/nav/CAtlasSoarTerrainModule_load.cc
 split src/MMI3GApplication/nav/coordinateDistance.cc
 split src/MMI3GApplication/nav/integerSquareRoot.cc
 split src/MMI3GApplication/nav/CAtlasContainerJob.cc

@@ -47,7 +47,7 @@ public:
 private:
     int m_owner;
     CGHeapReference m_source;
-    char m_isLoaded;
+    char m_indexMode;
     float m_height;
     int m_44;
     int m_48;
