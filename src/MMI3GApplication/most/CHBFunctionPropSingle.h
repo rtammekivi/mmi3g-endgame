@@ -1,0 +1,125 @@
+#ifndef CHBFUNCTIONPROPSINGLE_H
+#define CHBFUNCTIONPROPSINGLE_H
+
+#pragma interface
+#include "CHBLogFuncBase.h"
+
+const void *streamData(const CHBMessageStream *stream) __asm__("FUN_0807d964");
+
+class CHBFunctionEvent {
+public:
+    CHBFunctionEvent(int type);
+    ~CHBFunctionEvent();
+
+    int m_type;
+    unsigned short m_device;
+    unsigned short m_functionId;
+    int m_8;
+    int m_12;
+    int m_receiver;
+    int m_20[4];
+};
+
+class CHBFunctionBlock {
+public:
+    unsigned short address() const { return m_fblockId << 8 | m_instanceId; }
+
+    int m_0;
+    unsigned char m_fblockId;
+    unsigned char m_instanceId;
+};
+
+class CHBFunctionBase {
+public:
+    virtual ~CHBFunctionBase();
+    virtual void vf08();
+    virtual void vf0c();
+    virtual void vf10();
+    virtual void vf14();
+    virtual void vf18();
+    virtual void vf1c();
+    virtual void vf20();
+    virtual void vf24();
+    virtual void sendMessage(CHBMessageStream *stream, int opType);
+    virtual void vf2c();
+    virtual void vf30();
+    virtual void vf34();
+    virtual void notify(CHBFunctionEvent *event);
+    virtual void vf3c();
+    virtual void vf40();
+
+    int supports(int flags) const __asm__("FUN_08099b04");
+    int isReplyPending() const { return m_replyPending; }
+    CHBFunctionBlock *block() const __asm__("FUN_0809940c");
+    int isCompletelyRead(CHBMessageStream *stream) __asm__("FUN_08099c9c");
+    void storeError(unsigned char code, const unsigned char &opType, CHBMessageStream *info)
+    {
+        m_errorCode = code;
+        m_errorInfo.clear();
+        m_errorInfo.writeByte(opType);
+        if (streamData(info) && info->m_size)
+            m_errorInfo.write(streamData(info), info->m_size);
+    }
+    void sendStoredError(int opType, int receiver) __asm__("FUN_08099bec");
+    void sendError(unsigned char code, CHBMessageStream info, int receiver) __asm__("FUN_08099f38");
+    void sendLengthError(int receiver) __asm__("FUN_0809a0ec");
+
+    int m_4[2];
+    int m_repliesToSender;
+    unsigned short m_functionId;
+    int m_20;
+    unsigned char m_errorCode;
+    CHBMessageStream m_errorInfo;
+    unsigned char m_pendingErrorCode;
+    CHBMessageStream m_pendingErrorInfo;
+    int m_80;
+    int m_errorPending;
+    int m_88;
+    int m_replyPending;
+    int m_receiver;
+    int m_100[8];
+    int m_132;
+    int m_136;
+};
+
+class CHBFunctionProperty : public CHBFunctionBase {
+public:
+    virtual void vf44();
+    virtual int canCreateSTATUSMessage();
+    virtual void vf4c();
+    virtual void writeParams(CHBMessageStream *stream, CHBParameterList *parameters);
+    virtual void readSETMessage(CHBMessageStream *stream, int receiver);
+    virtual void vf58();
+    virtual void vf5c();
+    virtual void vf60();
+    virtual void vf64();
+    virtual void statusSent();
+    virtual void beforeStatus();
+
+    void notifyReceivers(CHBMessageStream *stream, int opType) __asm__("FUN_080a0b98");
+
+    CHBParameterList m_statusParams;
+    CHBParameterList m_160;
+    CHBParameterMask m_statusMask;
+    int m_notifiable;
+    int m_196;
+    int m_200[6];
+    int m_224;
+    int m_228;
+    int m_232;
+    int m_236;
+};
+
+class CHBFunctionPropSingle : public CHBFunctionProperty {
+public:
+    virtual int canCreateSTATUSMessage();
+    virtual void writeParams(CHBMessageStream *stream, CHBParameterList *parameters);
+    virtual void readSETMessage(CHBMessageStream *stream, int receiver);
+
+    int areValid(CHBParameterList *parameters) __asm__("FUN_08c6fb50");
+    int send(int opType) __asm__("FUN_08c6fba4");
+
+    CHBParameter *m_parameter;
+};
+
+#endif

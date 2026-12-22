@@ -29,7 +29,8 @@ enum {
     SUPPORTS_SETGET = 4,
     SUPPORTS_INC = 8,
     SUPPORTS_DEC = 16,
-    SUPPORTS_STATUS = 0x1000
+    SUPPORTS_STATUS = 0x1000,
+    SUPPORTS_ERROR = 0x8000
 };
 
 class CHBMessageStream : public CHBStream {
@@ -86,6 +87,7 @@ public:
     void set(int index) __asm__("FUN_0809b566");
     void resize(int size, int keep) __asm__("FUN_0809b69c");
     CHBParameter *first(CHBParameterList *parameters) __asm__("FUN_0809b5cc");
+    int contains(CHBParameter *parameter, CHBParameterList *parameters) __asm__("FUN_0809b640");
     void clear() __asm__("FUN_0809b7b8");
     int count() __asm__("FUN_0809b7f4");
 
