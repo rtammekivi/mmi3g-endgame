@@ -5,26 +5,8 @@
 
 #include "CGMmeJobEvent.h"
 #include "CGMmeRipDmsAccess.h"
+#include "CMmeApi.h"
 #include "CReMoveHelper.h"
-
-class CMmeApi {
-public:
-    CMmeApi(const CHBString &path, const CHBString &name, int checkTimeouts, unsigned timeout, unsigned b);
-    virtual ~CMmeApi();
-    int open(int flags) __asm__("FUN_08f9c418");
-    int syncFile(unsigned long long mediaId, const CHBString &path, unsigned long long fileId, int &syncId)
-        __asm__("FUN_08f97970");
-    int isConnected() const { return m_connected; }
-
-private:
-    CHBString m_path;
-    CHBString m_name;
-    void *m_handle;
-    int m_connected;
-    char m_20[56];
-};
-
-const char *apiResultName(int result) __asm__("FUN_08f95eec");
 
 class CGMmeRipJobDeleteMultiple : public CHBJob {
 public:

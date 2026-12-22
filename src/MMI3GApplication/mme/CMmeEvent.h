@@ -1,0 +1,87 @@
+#ifndef CMMEEVENT_H
+#define CMMEEVENT_H
+
+#pragma interface
+
+#include "CGMmeIf.h"
+#include "CMmeApi.h"
+
+struct CMmeStoreData {
+    unsigned long long m_mediaId;
+    int m_syncId;
+    CMediaStoreChange m_change;
+};
+
+struct CMmeFolderData {
+    unsigned long long m_mediaId;
+    unsigned long long m_folderId;
+    int m_pass;
+    int m_files;
+    int m_folders;
+    char m_28[12];
+};
+
+struct CMmeStateData {
+    unsigned long long m_mediaId;
+    int m_oldState;
+    int m_newState;
+    int m_slotType;
+    int m_storageType;
+};
+
+struct CMmeSyncErrorData {
+    int m_type;
+    unsigned long long m_mediaId;
+    int m_syncId;
+    int m_param;
+};
+
+struct CMmeSyncStatusList {
+    CMmeSyncStatus m_entries[8];
+};
+
+class CMmeEvent {
+public:
+    CMmeEvent(int type, unsigned long long data);
+    CMmeEvent(const CMmeEvent &other);
+    virtual ~CMmeEvent();
+
+    int type() const { return m_type; }
+    CMmeSyncStatusList states() const { return m_states; }
+    unsigned stateCount() const { return m_stateCount; }
+
+    int m_type;
+    union {
+        unsigned long long m_data;
+        CMmeStoreData m_store;
+        CMmeFolderData m_folder;
+        CMmeStateData m_state;
+        CMmeSyncErrorData m_syncError;
+        char m_raw[48];
+    };
+    CMmeSyncStatusList m_states;
+    unsigned m_stateCount;
+    char m_252[4];
+};
+
+struct CHBEventReceiver;
+
+class CMmeEventMessage {
+public:
+    CMmeEventMessage(const CMmeEvent &event);
+    virtual ~CMmeEventMessage();
+    virtual void vf2();
+    virtual void post();
+    void setReceiver(CHBEventReceiver *receiver) { m_receiver = receiver; }
+    const CMmeEvent &event() const { return m_event; }
+    void *operator new(unsigned size) throw() __asm__("FUN_0807e738");
+
+private:
+    CHBEventReceiver *m_receiver;
+    char m_8[16];
+    CMmeEvent m_event;
+};
+
+CMmeEventMessage *createMmeEventMessage(const CMmeEvent &event) __asm__("FUN_083d4420");
+
+#endif

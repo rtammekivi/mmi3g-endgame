@@ -31,6 +31,12 @@ public:
     const CHBString &qdbSection(int index) __asm__("FUN_083e7648");
     const CMmeDevice &device(int index) const __asm__("FUN_083e791c");
 
+    int alwaysUseIcu() const
+    {
+        if (m_alwaysUseIcu)
+            return 1;
+        return 0;
+    }
     int mmePriority() const { return m_mmePriority; }
 
     CMmeDeviceList m_devices;
@@ -44,7 +50,7 @@ public:
     CHBString m_customSection;
     CHBString m_temporarySection;
     CHBString m_icuDataFile;
-    int m_68;
+    int m_alwaysUseIcu;
     int m_72;
     int m_76;
     CHBString m_implementationName;

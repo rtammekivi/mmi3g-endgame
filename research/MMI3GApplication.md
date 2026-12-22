@@ -3279,3 +3279,12 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   comparison in `r8` as the null fourth argument of `result`; ours keeps the count in `r0`. The listed test is
   `application.empty() || !isListed(application)`, and the record writes `event.m_application`. Ruled out: order of the
   eight totals, `int` and `short` counters, index declared outside, flags.
+
+## MME ripper and folder jobs (`mme/`), 0x83d0000-0x83effff
+
+- `083ef244` (`CGMmeFolder::searchForSubDir`): size and block order match, two places differ. The opened, skipped-folder
+  and no-more-files traces load `m_state` before the path string, which goes in the call's delay slot; ours swaps
+  the two. After `readDirectory` the firmware clears the flag and tests `entry` from its stack slot; ours tests `r0`.
+  The condition is `if ((isEntry = entry && name != dot && name != dotDot))` with `int isEntry`. Ruled out: volatile
+  `m_state` (breaks `deleteMySelf`), state local or getter, `stateName` wrappers, enum/static/const forms, `c_str`,
+  assignment in the condition, `entry != 0`, ternary, eleven optimiser flags.

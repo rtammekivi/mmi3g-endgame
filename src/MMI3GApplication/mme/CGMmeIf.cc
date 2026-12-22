@@ -1,6 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
-#include "CGMmeIf.h"
+#include "CGMmeGlobalImpl.h"
 
 extern const CHBTraceInfo traceRequest __asm__("d_09cdaaac");
 extern const CHBTraceInfo traceSyncState __asm__("d_09cdaa94");
@@ -56,7 +56,7 @@ void CGMmeIf::syncFile(const unsigned long long &oldFileId, const unsigned long 
     m_impl->syncFile(oldFileId, mediaId, filename);
 }
 
-void CGMmeIf::notifyError(const int &type, const int &reason, const unsigned long long &data)
+void CGMmeIf::notifyError(const int &type, const int &reason, const long long &data)
 {
     CHBTrace trace(&traceError);
     trace.warning(sError, errorTypeName(type), errorReasonName(reason), data);

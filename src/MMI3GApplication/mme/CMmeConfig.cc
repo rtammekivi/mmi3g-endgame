@@ -16,7 +16,7 @@ void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 
 CMmeConfig::CMmeConfig()
     : m_deviceName(sDeviceName), m_qdbConfigFile(sQdbConfigFile), m_librarySection(sLibrarySection),
-      m_mmeSection(sMmeSection), m_customSection(sCustomSection), m_icuDataFile(sIcuDataFile), m_68(1),
+      m_mmeSection(sMmeSection), m_customSection(sCustomSection), m_icuDataFile(sIcuDataFile), m_alwaysUseIcu(1),
       m_72(0), m_76(1), m_implementationName(sImplementationName), m_84(-57), m_85(1),
       m_mmePriority(1), m_reportDeletedFiles(0), m_96(0)
 {

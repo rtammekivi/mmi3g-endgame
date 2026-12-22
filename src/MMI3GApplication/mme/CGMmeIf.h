@@ -24,27 +24,24 @@ struct CSyncStateEntry {
 
 class CSyncStateList {
 public:
+    CSyncStateList();
+    ~CSyncStateList();
+    void append(const CSyncStateEntry &state) __asm__("FUN_083e48c0");
     int count() const { return m_count; }
     const CSyncStateEntry &operator[](int i) const __asm__("FUN_083e6acc");
 
 private:
     int m_count;
+    int m_capacity;
+    CSyncStateEntry *m_data;
+    CSyncStateEntry m_default;
 };
 
-class CGMmeGlobalImpl {
-public:
-    void shutdown(int restart) __asm__("FUN_083e4518");
-    void syncFile(const unsigned long long &oldFileId, const unsigned long long &mediaId, const CHBString &filename)
-        __asm__("FUN_083e4cb0");
-    void syncDirected(const unsigned long long &mediaId, const CHBString &path, const int &options)
-        __asm__("FUN_083e4f50");
-    void createUserPlayList(const CHBString &name, const unsigned long long &mediaId) __asm__("FUN_083e51f8");
-    void resyncMediaStore(const unsigned long long &mediaId, const int &options, const unsigned long long &folderId)
-        __asm__("FUN_083e5750");
-};
+class CGMmeGlobalImpl;
 
 class CGMmeIf {
 public:
+    CGMmeIf(CGMmeGlobalImpl *impl);
     virtual ~CGMmeIf();
     virtual void vf2();
     virtual void vf3();
@@ -70,7 +67,7 @@ public:
     virtual void vf23();
     virtual void onMediaStoreEvent(const int &event, const unsigned long long &mediaId, const int &syncId,
                                    const int &slotType, const int &storageType, const CMediaStoreChange &change);
-    virtual void onError(const int &type, const int &reason, const unsigned long long &data);
+    virtual void onError(const int &type, const int &reason, const long long &data);
     virtual void vf26();
     virtual void vf27();
     virtual void onSyncFolderData(const int &event, const unsigned long long &mediaId,
@@ -85,7 +82,14 @@ public:
     void shutdown(const int &restart) __asm__("FUN_083e5eb4");
     void syncFile(const unsigned long long &oldFileId, const unsigned long long &mediaId, const CHBString &filename)
         __asm__("FUN_083e5f70");
-    void notifyError(const int &type, const int &reason, const unsigned long long &data) __asm__("FUN_083e6208");
+    void sendError(unsigned id) __asm__("FUN_08464df0");
+    void responseCreateUserPlayList(const unsigned long long &playListId) __asm__("FUN_08465168");
+    void responseSyncDirected(const int &syncId) __asm__("FUN_083e5fec");
+    void responseSyncFile(const int &syncId) __asm__("FUN_083e6044");
+    void setReadyState(const int &state) __asm__("FUN_083e609c");
+    void setLocale(const CHBString &locale) __asm__("FUN_083e615c");
+    void setRegionCode(int region) __asm__("FUN_083e61b4");
+    void notifyError(const int &type, const int &reason, const long long &data) __asm__("FUN_083e6208");
     void notifyMediaStoreEvent(const int &event, const unsigned long long &mediaId, const int &syncId,
                                const int &slotType, const int &storageType, const CMediaStoreChange &change)
         __asm__("FUN_083e6298");
