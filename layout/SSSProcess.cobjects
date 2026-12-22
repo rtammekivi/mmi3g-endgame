@@ -1158,6 +1158,7 @@
 080e2d18 src/SSSProcess/stts/Svox_Abort.c
 080e2db0 src/SSSProcess/STTS_2014.c
 080e2de0 src/SSSProcess/stts/Svox_SynthString.c
+080e2fe0 src/SSSProcess/stts/Svox_SynthToFile.c
 080e30f4 src/SSSProcess/stts/Svox_AddDecoder.c
 080e3208 src/SSSProcess/stts/Svox_OutputCallback.c
 080e3754 src/SSSProcess/ExportChannel_ReadF24.c

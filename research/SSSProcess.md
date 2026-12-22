@@ -221,8 +221,6 @@ live length` from a `-dl -dg` dump.
 - `prompterRegisterCallbacks` (`08054ee0`, `prompterCheckSystemcallConfiguration` inlined): 52; `err` r13, `ret` r12, the
   helper's result r11, configuration manager and name r10, component copy r9. Tried: declaration orders, `do while`, a
   permuter run.
-- `Svox_SynthToFile` (`080e2fe0`): 4. For a null text the original tests the saved flag again and falls into `ret = 1`; ours
-  tests `cmp/pl` and drops the arm. Tried: helpers returning the type or the error, one or several returns, the type set first.
 - `prompterInit` (`0805963c`): 112 with the right length (1191 instructions). It inlines `prompterCheckDecoderConfiguration`
   (two `switch (err)` with cases 0, 9, default) and `prompterPrepareDecoding` (unsigned `err = 0` declared first, then `section`).
   Left: the three guards at the top share one `return 0` (separate returns set r0 early; empty arms or `goto` shift the cse path of the
