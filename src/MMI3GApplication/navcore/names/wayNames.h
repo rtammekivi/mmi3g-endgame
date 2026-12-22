@@ -5,10 +5,18 @@ struct SWayNames {
     int m_first;
     unsigned m_unknown4 : 16;
     unsigned m_heading : 3;
-    unsigned m_unused : 5;
+    unsigned m_isMain : 1;
+    unsigned m_isGeneric : 1;
+    unsigned m_hasLetter : 1;
+    unsigned m_unused : 2;
     char m_text[225];
     int m_id;
-    int m_unknown236[2];
+    char m_isShield;
+    char m_prefixLength;
+    char m_numberStart;
+    char m_numberLength;
+    char m_isRoman;
+    char m_numberEnd;
 };
 
 struct SNameLanguages {
