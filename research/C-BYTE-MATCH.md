@@ -8295,3 +8295,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `char`; the cast also changes which instruction fills the delay slot of the test before it.
 - Compare branch targets before chasing a scheduling difference: a guard that jumps to the call after the block, not
   past it, means that call is outside the `if`, and the smaller block schedules the argument loads the original way.
+- A result that sits in a call-saved register in the original and in a stack slot in ours may just live too long:
+  `mov #0,rN` in the prologue does not show where `int result = 0;` stood, sched2 hoists it. Declared right before the
+  `if` that sets it, the shorter life raises its allocation priority over the parameters.

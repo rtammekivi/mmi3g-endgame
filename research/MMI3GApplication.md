@@ -3229,7 +3229,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `08718e44` (`CSPHPersistenceClientBase::onMessage`): only the case 0x80000001 differs, in the registers of the valid
     flag and of the fourth reference. Ruled out: value types, declaration orders, local copies.
   - `08749d50` (`CPAudi3GDiagnostics` constructor): the null-checked upcast of `this` is computed in `r0` and moved to `r5`,
-    ours computes it in `r5`. Ruled out: upcast helpers, casts, a listener local.
+    ours computes it in `r5`. Ruled out: upcast helpers, casts, a listener local. Retry: the implicit conversion and
+    `-fno-cse-follow-jumps`, `-fno-if-conversion(2)`, `-fno-thread-jumps`, `-fno-delete-null-pointer-checks` give the same code.
 - Skipped: `0874b364` and `087680fc` start inside the previous function.
 
 ### Software download, 0x8630000-0x864ffff
@@ -3369,10 +3370,6 @@ Parked:
   - `0850ab34` (`CMostArrayc5d` constructor, class in `most/CMostArrayProperties.h`; 9 differences): the only array property
     with one row. The firmware loads the member offset 0x1a8 after the function id and the operation types, ours before.
     Same body as the ten matched constructors; 1600 orders of the eight member stores ruled out.
-  - `08523a8c 08523b5c` (`CPersistencySysCtrlClientDataMapper` store requests to the proxy; 30 differences): the result
-    variable gets `r9` in the firmware and a stack slot in ours, everything else follows. It needs one more reference that
-    leaves no instruction (`if (result) return result; return 0;` gives the right registers but keeps the test). Ruled out:
-    result types, declaration order, struct and enum results, scoped trace.
   - `08520c4c` (`CPersistencyClientEntry` constructor, class in `persistence/CPersistencyClientEntry.h`; 10 differences):
     all code matches but the first block, where the firmware puts the store of the profile argument into the delay slot of
     the role name copy and ours stores it before the vtable. Ruled out: base classes with inline constructors, `bool` flag.
@@ -3382,7 +3379,9 @@ Parked:
     against our `cmp/eq r1,r7`. Ruled out: declaration order, local copies and swapped sides of the compared profiles.
   - `08515608` (`CPersistencySysCtrl` constructor, class in `persistence/CPersistencySysCtrl.h`): everything matches but
     `&m_transactionConsumer`, which gcse shares between its constructor and the final `subscribe()` call (a spilled slot)
-    and the firmware computes twice. Ruled out: `-fno-gcse`, inline and free-function `subscribe`, copies of `this`.
+    and the firmware computes twice. Ruled out: `-fno-gcse`, inline and free-function `subscribe`, copies of `this`. Retry: it is cse1 that
+    merges the two `this + 300` (one left in the `.cse` dump); `-fno-cse-skip-blocks` and `-fno-cse-follow-jumps` cost
+    more elsewhere, and ternary, `||`, `&&`, `do/while (0)` and empty-then forms of the second-instance check change nothing.
   - `08518430` (`CPOSIXDevice::createDirectory`, class in `persistence/CPOSIXDevice.h`): `CHBString path(parent ?
     parent->m_path : "")`, `/` and the name appended, then `createNode(...)`; only the place of `add #17` (`c_str()`) in
     the call block differs. Ruled out: local for the path, inline wrappers, `const` parameters.
@@ -3502,6 +3501,8 @@ Parked:
   - `086f6f48` (parse address ranges): the original loads the first byte to `r3` through `r2`, ours to `r0` through
     `r3`; about 100 shapes. Combining the first two bytes inside the constructor call, not before it, is closer.
   - `086e08e8` (find the image layout section): only `add r14,r1` and `mov #0,r12` swap before the two flags; 9 shapes.
+    Retry: also not the condition without the stored flag, a `bool` flag, `== 0`, De Morgan, or
+    `-fno-cse-skip-blocks`, `-fno-force-mem`, `-fno-peephole2`, `-fno-thread-jumps` (others make it worse).
   - `086fe934` (send a stream in parts): right length and frame; the original keeps the stream in `r10`, the packet in
     `r9` and the part size in `r11`, ours rotates the three. Size expressions, `delete`, inline setters and pure getters
     do not change it.
@@ -3696,8 +3697,14 @@ calls of any other. Parked:
 ## Display, key panel, audio and diagnosis device controllers (0x85d0000-0x85fffff)
 
 - Parked:
+  - `085d8ef8` (`requestAttributes`): the original keeps the entry in `r7` and reloads the folder from its stack slot for
+    the folder trace, ours loads it to `r6` and passes that; the `memset` size lands in the delay slot in the original.
+    Follow-jumps is on in the original (the zero type store reuses the tested `r1`). Ruled out: inverted test, test on
+    the folder or the stored attribute, an inline constructor for the `memset`, declaration order,
+    `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`.
   - `085d7388` (audio management constructor): the firmware has a dead `mov r9,r4` in front of the stores of `m_284` and `m_288`,
-    everything else matches with the `memset` of the features declared under another name. Ruled out: nested structs.
+    everything else matches with the `memset` of the features declared under another name. Ruled out: nested structs. Retry: a `pure` member
+    called for an unused value in the initialiser of `m_284` leaves nothing behind either.
   - `085eb11c` (`requestFadeToOpacity`): the reload registers rotate from the "already has opacity" block on. Needs a cse cut
     before the opacity comparison and the display name helper by reference. Ruled out: `bool`, `int` and helper forms of the
     comparison and of `contains() != 1`, a do-while around the lock block.
