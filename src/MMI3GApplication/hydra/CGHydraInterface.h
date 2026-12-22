@@ -37,11 +37,21 @@ struct SGArea {
 struct SGContainerElement {
     SGContainerElement() {}
 
-    int m_0[9];
+    unsigned m_layer;
+    unsigned long long m_container;
+    SGArea m_area;
+    int m_28;
+    int m_32;
 };
 
 struct SGSingleContainer {
-    int m_0[5];
+    int m_type;
+    unsigned m_offset;
+    union {
+        unsigned m_layer;
+        unsigned long long m_position;
+    };
+    unsigned m_size;
 };
 
 struct SGElementHandle {

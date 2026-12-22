@@ -14,6 +14,10 @@ class CGFileResource;
 class CGResourceAdministrator;
 class CGTaskQueue;
 
+class CGController;
+struct SGContainerElement;
+struct SGSingleContainer;
+
 class CGLayerHandler {
 public:
     virtual ~CGLayerHandler();
@@ -102,6 +106,16 @@ public:
     void sendResourceEvent() __asm__("FUN_080b0ef4");
     void sendLayerEvent() __asm__("FUN_080b0fe4");
     void requestTestOpenFromFile(const int &request, const CHBString &fileName) __asm__("FUN_080b1a8c");
+    void responseContainersInArea(int token, int client, const CHBList<SGContainerElement> &containers)
+        __asm__("FUN_080af298");
+    void errorGetContainersInArea(int token) __asm__("FUN_080af2cc");
+    void responseSingleContainer(int token, int client, const SGSingleContainer &container) __asm__("FUN_080af3a4");
+    void errorGetSingleContainer(int token) __asm__("FUN_080af3d8");
+    void responseMultipleContainers(int token, int client, const CHBList<SGSingleContainer> &containers)
+        __asm__("FUN_080af410");
+    void errorGetMultipleContainers(int token) __asm__("FUN_080af444");
+    void registerController(CGController *controller, unsigned type) __asm__("FUN_080af7c0");
+    void deregisterController(CGController *controller) __asm__("FUN_080af888");
 
     unsigned m_heapBaseHint;
     void *m_sharedMemory;
