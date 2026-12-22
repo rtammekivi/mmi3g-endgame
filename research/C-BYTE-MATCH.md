@@ -1004,6 +1004,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`const` on an extern global moves its load**: a `const int` global's load can be scheduled differently from a
   plain `int` one, around neighbouring `sts mach`/`sts macl` and stores. When only that load sits in the wrong slot,
   declare the global without `const` (a second name for the same symbol is fine).
+  The same goes for a pointer global and the delay slot of the first call: when the firmware has a parameter's spill
+  store in the slot (`jsr @r1; mov.l r6,@(4,r14)`) and ours pulls a register copy from the prologue instead, the
+  global loaded between the store and the call is `T *const g`. The delay slot pass moves a store back over an
+  unchanging load only (three `CRouteManager` functions with `navMarkLog->mark(...)` as their first statement).
 - **Virtual call on a local object**: GCC 3.4 calls a virtual on a local object (or a reference bound to it)
   directly. When the firmware goes through the vptr of a stack object, call it through a pointer:
   `T obj = f(); T *p = &obj; p->method();`.
