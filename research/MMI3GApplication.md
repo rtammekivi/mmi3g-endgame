@@ -2694,8 +2694,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `086927d4`, `086955ac`: GCC if-converts the 1/2 result into `subc; add #2`, the original branches (`if`,
     ternary, local, `char` return, pointer field tried).
   - `086d556c`: the original keeps `this` in `r10` and the string in `r9`, ours `r9`/`r8` (3 shapes).
-  - `085e84c0` family (3, CHBTrace-wrapped hash lookup with `afail`): callee-saved assignment differs (`this` `r8`,
-    key `r10`, list `r9`, default `r11` in the original); four shapes and `r8`/`r10` pins tried, the pins diff more.
   - `086cf8b0`: the `z8` variant did not match, not diffed.
   - Skipped: `085f5834` family (4), the shape of the parked `08106068`.
 ## Round mmi-r4 (0x86dab70-0x89b3218, `famr4/`, `tools/famtpl/famr4_*.in`)

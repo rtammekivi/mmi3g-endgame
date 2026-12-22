@@ -2970,6 +2970,9 @@ split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
+split src/MMI3GApplication/display/CDisplayManagementDevCtrl_viewport.cc
+split src/MMI3GApplication/display/CDisplayManagementDevCtrl_picture.cc
+split src/MMI3GApplication/display/CDisplayManagementDevCtrl_lookup.cc
 split src/MMI3GApplication/nav/CLiPoiFSM_enterState.cc
 split src/MMI3GApplication/nav/CLiPoiFSM_poiResult.cc
 split src/MMI3GApplication/nav/CLiPoiFSM_liResult.cc

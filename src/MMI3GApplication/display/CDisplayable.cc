@@ -1,16 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
+#include "CDisplayable.h"
 #include "CHBTrace.h"
-
-class CDisplayable {
-public:
-    int getID() const __asm__("FUN_085ee25c");
-    bool isExternalVideo() const __asm__("FUN_085ee210");
-    static bool isExternalVideoID(const int &id) __asm__("FUN_085f0198");
-
-private:
-    int m_id;
-};
 
 extern const CHBTraceInfo traceDisplayableGetID __asm__("d_09ce2550");
 extern const CHBTraceInfo traceDisplayableIsExternalVideo __asm__("d_09ce2640");
