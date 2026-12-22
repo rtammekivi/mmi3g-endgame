@@ -19,6 +19,8 @@ public:
     int isReadOk() __asm__("FUN_08e460b8");
     int storeData(const void *data, unsigned size) __asm__("FUN_08e461f8");
     const SNavCoreMessage *peekData(int *size, int *source) __asm__("FUN_08e463a0");
+    int peek(void *data, unsigned size, int *length) __asm__("FUN_08e462e8");
+    int readDone() __asm__("FUN_08e462fc");
     int nextAuftragsnummer() __asm__("FUN_08e46434");
     int freeSize() __asm__("FUN_08e46de4");
 

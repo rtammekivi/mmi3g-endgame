@@ -4015,7 +4015,16 @@ split src/MMI3GApplication/nav/CSNCWPNavigationImpl_forward.cc
 split src/MMI3GApplication/nav/CSNCWPNavigationImpl_readRing.cc
 split src/MMI3GApplication/nav/CSNCWPNavigationImpl_requests.cc
 split src/MMI3GApplication/nav/CSNCWPNavigationImpl_results.cc
+split src/MMI3GApplication/nav/CNavTrailMgtFromGRM_readRing.cc
+split src/MMI3GApplication/nav/CNavTrailMgtFromGRM_requests.cc
+split src/MMI3GApplication/nav/CSNCNavTrailMgtImpl_constructor.cc
+split src/MMI3GApplication/nav/CSNCNavTrailMgtImpl_readRing.cc
+split src/MMI3GApplication/nav/CSNCNavTrailMgtImpl_requests.cc
 split src/MMI3GApplication/nav/CNavTrailMgtFromGRM_storeMetaInfo.cc
+split src/MMI3GApplication/nav/CWPNavigationFromMMI_readRing.cc
+split src/MMI3GApplication/nav/CWPNavigationFromMMI_requests.cc
+split src/MMI3GApplication/nav/CWPNavigationFromRGWP.cc
+split src/MMI3GApplication/nav/CWPNavigationFromRGWP_readRing.cc
 split src/MMI3GApplication/hb/notifySetterPlain.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_console.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_convert.cc

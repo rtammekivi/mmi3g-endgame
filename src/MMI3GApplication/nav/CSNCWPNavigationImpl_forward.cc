@@ -24,14 +24,14 @@ enum {
     ERROR_NOT_IMPLEMENTED = 65
 };
 
-void CSNCWPNavigationImpl::requestDistance(const unsigned short &distance)
+void CSNCWPNavigationImpl::requestNextDistance(const unsigned short &distance)
 {
     updateDistance(distance);
 }
 
-void CSNCWPNavigationImpl::requestMode(const unsigned short &mode)
+void CSNCWPNavigationImpl::requestFinalDistance(const unsigned short &distance)
 {
-    updateMode(mode);
+    updateFinalDistance(distance);
 }
 
 void CSNCWPNavigationImpl::requestAddWaypoint(const CHBMessageAddress &client)
