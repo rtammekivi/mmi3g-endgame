@@ -300,6 +300,7 @@
 0806e550 src/SSSProcess/audiomatrix/sAmxSvcComp_CbSetMonitoring.c
 0806e65c src/SSSProcess/audiomatrix/sAmxSvcComp_CbGetVersion.c
 0806e8b0 src/SSSProcess/Prompt_778.c
+0806e908 src/SSSProcess/audiomatrix/AmxSvcComp_Init.c
 0806f9a0 src/SSSProcess/audiomatrix/AmxSvcComp_AddInputChannel.c
 0806fa08 src/SSSProcess/audiomatrix/AmxSvcComp_RemoveInputChannel.c
 0806fa5c src/SSSProcess/audiomatrix/AmxSvcComp_AddOutputChannel.c

@@ -7886,3 +7886,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A block of zero stores from one reload register whose own spill store is missing**: the first local set to 0 is a spilled one that is
   overwritten before it is read (`enroll = 0; resp = 0; ... ret = 0;`). An equal zero in a second register marks the next such
   local, there a loop counter with `= 0` in its declaration.
+- **`movt rN` stored as a zero right after a null check**: an inlined helper tests the same pointer again as `p == 0 || q == 0`. The
+  test folds, but its flag register stays behind as a known 0 and later zero stores use it.
+- **`xor #1` with `movt; and` for `ret == 0 && !done`, ours `or`**: the source compares `done != 1`; `done == 0` and `!done` merge
+  into `(ret | done) == 0` (SSSProcess `audiomatrix/AmxSvcComp_Init.c`, both).
