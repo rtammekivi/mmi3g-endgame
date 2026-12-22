@@ -1510,6 +1510,11 @@ split src/MMI3GApplication/waveplayer/CGWavePlayerDevImpl_sendSetUp.cc
 split src/MMI3GApplication/waveplayer/CGWavePlayerDevImpl_sendSynthesizer.cc
 split src/MMI3GApplication/waveplayer/CGWavePlayerDevImpl_synthesizer.cc
 split src/MMI3GApplication/waveplayer/CWaveSetUp.cc
+split src/MMI3GApplication/waveplayer/CGWavePlayerPlayStates.cc
+split src/MMI3GApplication/waveplayer/CGWavePlayerPlaying.cc
+split src/MMI3GApplication/waveplayer/CGWavePlayerRequestPlay.cc
+split src/MMI3GApplication/waveplayer/CGWavePlayerRequestStop.cc
+split src/MMI3GApplication/waveplayer/CGWavePlayerStopped.cc
 split src/MMI3GApplication/hdd/CHddReqAV12.cc
 split src/MMI3GApplication/hdd/CHddMisc12.cc
 split src/MMI3GApplication/hdd/CHddEv12.cc

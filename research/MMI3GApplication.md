@@ -1470,7 +1470,7 @@ Parked:
 
 - Nothing matched. `085d5d8c` (struct-return path builder; the 0x10000 loop of `outer(0xec list, i)`/`inner`/`at(j)` over a `CHBString name + format` prefix) differs only in loop tests: the firmware compares `i < count` with the zero held in the register shared with `found` (`cmp/ge r1,r9`, short-circuit branches), ours folds to `cmp/pl` and an and-form; `for`/`while`/`i = found = 0` variants gave the same code.
 - Parked near misses: `085d52d8` (all but one schedule: the firmware has `tst r8,r8` before `add #124,r1` ahead of the `self[128] = cf` store; `cf = *(int*)(self+0x130)` is the dead stack store, nested `if (state != 3) { int a = state != 0, b = mode != 1; if (a & b)` gives the `tst r1,r2` form, `h(...)` returns `int` with `(unsigned short)` casts, `index ? (cnt ? list[index-1].m_10 : 0) : 0` as if/else), `085d903c` (sibling of `CExtMed7F` `f085d8600` with the `085d5d8c` path name; all but `*ev` in r7 instead of r2 in the prologue; the size is `(unsigned)(s.size() + 1) > 0x257 ? 0x258 : s.size() + 1`).
-- Parked later: `086e7fc8 086e80f8` (retry loops), `0854fc24 0854fcf0`, `0868e46c`.
+- Parked later: `086e7fc8 086e80f8` (retry loops), `0868e46c`.
 - Read, not tried: `085d50e0` (struct local at r14+4 built by `08f6fb84`), `085d54d8` (twin of `085d52d8` with a 0x270-byte frame), `085db7f0 085db51c 085db234 085d67e0 085da7e8 085d939c 085d9f44 085d6c80 085d9a80 085dad1c 085d7e40 085dcd64`, `089c4a70`, `089c0e58` (large struct locals, 290-900 instructions).
 ## Round mmi-av45 (0x842, 0x860, 0x89b, 0x881 leftovers)
 

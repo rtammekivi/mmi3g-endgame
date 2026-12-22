@@ -20,6 +20,8 @@ struct SMOSTMessage {
     SMOSTHeader header;
 
     const int &opType() const { return header.opType; }
+    const unsigned short &funcId() const { return header.funcId; }
+    const int &sender() const { return header.sender; }
 };
 
 class CMOSTProperty {
@@ -73,34 +75,48 @@ public:
     int setFrequency(unsigned short frequency) __asm__("FUN_085527e8");
 };
 
+class CGWavePlayerDevImpl;
+
 class CGWavePlayerState {
 public:
     int id() __asm__("FUN_0904ea10");
+    virtual void entry(CGWavePlayerState *previous);
+    virtual CGWavePlayerState *transitTo(int state);
+    virtual void exit();
+
+protected:
+    int m_id;
+    CGWavePlayerDevImpl *m_player;
 };
 
-class CGWavePlayerPlayStates {
+class CGWavePlayerPlayStates : public CGWavePlayerState {
 public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
     virtual void v3();
     virtual void v4();
-    virtual void v5();
+    virtual void processWavePlayFinish(int reason);
     virtual void v6();
     virtual void processWavePlay(SMOSTMessage *msg);
     virtual void v8();
     virtual void v9();
     virtual void processWaveSetUp(SMOSTMessage *msg);
     virtual void processWaveSynthesizer(SMOSTMessage *msg);
+    virtual void sendMOSTState();
+
+protected:
+    CMOSTWavePlay *wavePlay() __asm__("FUN_08551490");
+    CMOSTSrcActivity *srcActivity() __asm__("FUN_085515cc");
 };
 
 class CGWavePlayerStateMachine {
 public:
     CGWavePlayerState *current() __asm__("FUN_0904e9ac");
     CGWavePlayerPlayStates *playState() __asm__("FUN_08551764");
+    int transitTo(int state) __asm__("FUN_08551700");
+    virtual CGWavePlayerState *state();
 
 private:
-    char m_pad0[16];
+    CGWavePlayerState *m_current;
+    char m_pad8[8];
 };
 
 class CWaveSetUp {
@@ -213,8 +229,16 @@ public:
     void sendMOSTSetUp(const CWaveSetUp &setUp) __asm__("FUN_0854775c");
     void sendMOSTWaveSynthSetUp(const CWaveSynthesizer &synthesizer) __asm__("FUN_08547dbc");
 
-private:
     int transitTo(int state) __asm__("FUN_085475a4");
+    CGWavePlayerState *getState(int state) __asm__("FUN_08549320");
+    const char *stateName(int state) __asm__("FUN_08547648");
+    void addReceiver(int receiver) __asm__("FUN_08548a60");
+    void processWavePlayFinish(int reason) __asm__("FUN_0854a178");
+    bool triggerSendPlayToHW() __asm__("FUN_0854a4e4");
+    int savePlayState() __asm__("FUN_085475c0");
+    void restorePlayState() __asm__("FUN_085475dc");
+
+private:
     void stopPlay() __asm__("FUN_08548078");
     CWaveSynthesizer requestedSynthesizer() __asm__("FUN_085481b0");
     void setNextState(int state)
