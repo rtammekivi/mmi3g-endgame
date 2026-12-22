@@ -2441,6 +2441,10 @@ split src/MMI3GApplication/most/CPDTCPNvidiaDSPControl.cc
 split src/MMI3GApplication/most/CPDTCPNvidiaDSPInfo.cc
 split src/MMI3GApplication/most/CPDTCPNvidiaDSPStartProcess.cc
 split src/MMI3GApplication/most/CPDTCPNvidiaDSPStatus.cc
+split src/MMI3GApplication/most/CPDebugShellOpen.cc
+split src/MMI3GApplication/most/CRemoteAccessDevImpl.cc
+split src/MMI3GApplication/most/CRemoteAccessDevImplDeviceInfo.cc
+split src/MMI3GApplication/most/CRemoteAccessDevImplTTY.cc
 split src/MMI3GApplication/dsi/CDSIVector.cc
 split src/MMI3GApplication/dsi/CDSIStream.cc
 split src/MMI3GApplication/dsi/CDSIStream_request_ctor.cc
