@@ -38,10 +38,10 @@ enum {
 #define NEXT_BUFFER(layer) (((layer)->current + 1) % 3)
 
 #define LAYER_SURFACE(layer, index) \
-    ((index) == 0 ? (layer)->surfaces[0] : (index) == 1 ? (layer)->surfaces[1] : (layer)->surfaces[2])
+    ((index) == 0 ? (layer)->surface0 : (index) == 1 ? (layer)->surface1 : (layer)->surface2)
 
 #define LAYER_ALPHA_SURFACE(layer, index) \
-    ((index) == 0 ? (layer)->alphaSurfaces[0] : (index) == 1 ? (layer)->alphaSurfaces[1] : (layer)->alphaSurfaces[2])
+    ((index) == 0 ? (layer)->alphaSurface0 : (index) == 1 ? (layer)->alphaSurface1 : (layer)->alphaSurface2)
 
 typedef struct ListNode {
     void *data;
@@ -77,10 +77,14 @@ struct Layer {
     int index;
     gf_layer_t layer;
     Display *display;
-    gf_surface_t surfaces[3];
+    gf_surface_t surface0;
+    gf_surface_t surface1;
+    gf_surface_t surface2;
     int current;
     int states[3];
-    gf_surface_t alphaSurfaces[3];
+    gf_surface_t alphaSurface0;
+    gf_surface_t alphaSurface1;
+    gf_surface_t alphaSurface2;
     int enabled;
     int attached;
     ListNode *displayables;
@@ -112,9 +116,11 @@ typedef struct {
     int w;
     int h;
     int flags;
-    gf_surface_t surfaces[2];
+    gf_surface_t surface0;
+    gf_surface_t surface1;
     int current;
-    gf_surface_t alphaSurfaces[2];
+    gf_surface_t alphaSurface0;
+    gf_surface_t alphaSurface1;
     int valid;
     ListNode *layers;
     int videoSource;
@@ -123,7 +129,7 @@ typedef struct {
     int uids[3];
     ListNode *settings;
     Region source;
-    int *shown;
+    char *shown;
     char *updated;
     Region damage[3];
     gf_surface_t lastSurface;
@@ -183,6 +189,8 @@ void makeLayerAlphaSurface(Layer *layer) __asm__("FUN_08045f64");
 void makeLayerSurface(Layer *layer, int w, int h) __asm__("FUN_08046150");
 int isNextBufferFree(Layer *layer) __asm__("FUN_080465d8");
 int calculateBounds(Layer *layer, int *x1, int *y1, int *x2, int *y2) __asm__("FUN_0804636c");
+void insertDisplayable(int index, int position, Displayable *displayable) __asm__("FUN_08046cf4");
+void assignSurfaces(int index) __asm__("FUN_08046da0");
 void flipBackground(int terminated, int index) __asm__("FUN_080466ec");
 void assignLayers(int *cids, int count, int index) __asm__("FUN_080478c8");
 void freeDummySurface(void) __asm__("FUN_080482ec");

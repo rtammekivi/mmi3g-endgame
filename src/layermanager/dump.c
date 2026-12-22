@@ -127,10 +127,10 @@ void dumpAll(char *buffer, int size)
                 displayable->currentBuffer);
         if (!appendString(buffer, line, size))
             return;
-        if (displayable->surfaces[0] != NULL && displayable->surfaces[1] != NULL) {
-            gf_surface_get_info(displayable->surfaces[0], &info);
+        if (displayable->surface0 != NULL && displayable->surface1 != NULL) {
+            gf_surface_get_info(displayable->surface0, &info);
             sids[0] = info.sid;
-            gf_surface_get_info(displayable->surfaces[1], &info);
+            gf_surface_get_info(displayable->surface1, &info);
             sids[1] = info.sid;
             sprintf(line, "   SID %d %d ?\n", sids[0], sids[1]);
             if (!appendString(buffer, line, size))
@@ -183,7 +183,7 @@ void dumpAll(char *buffer, int size)
                         if (displays[i].layers[displays[i].order[j]].video == 0) {
                             gf_surface_info_t visible;
 
-                            gf_surface_get_info(displays[i].layers[displays[i].order[j]].current == 1 ? displays[i].layers[displays[i].order[j]].surfaces[0] : displays[i].layers[displays[i].order[j]].current == 2 ? displays[i].layers[displays[i].order[j]].surfaces[1] : displays[i].layers[displays[i].order[j]].surfaces[2], &visible);
+                            gf_surface_get_info(displays[i].layers[displays[i].order[j]].current == 1 ? displays[i].layers[displays[i].order[j]].surface0 : displays[i].layers[displays[i].order[j]].current == 2 ? displays[i].layers[displays[i].order[j]].surface1 : displays[i].layers[displays[i].order[j]].surface2, &visible);
                             sprintf(line, "      State [%d][%d][%d] Visible Surface SID=%d\n", displays[i].layers[displays[i].order[j]].states[0], displays[i].layers[displays[i].order[j]].states[1], displays[i].layers[displays[i].order[j]].states[2], visible.sid);
                             if (!appendString(buffer, line, size))
                                 return;

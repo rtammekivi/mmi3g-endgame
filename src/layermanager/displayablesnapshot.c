@@ -18,7 +18,7 @@ void saveDisplayable(Displayable *displayable, const char *filename, gf_dev_t de
         return;
     if (filename == NULL)
         return;
-    surface = displayable->current != 0 ? displayable->surfaces[1] : displayable->surfaces[0];
+    surface = displayable->current != 0 ? displayable->surface1 : displayable->surface0;
     if (chip == CHIP_CARMINE || chip == CHIP_CARMINE24 || chip == CHIP_CARMINE16) {
         gf_surface_get_info(surface, &info);
         if (surfaceCreate(&copy, device, displayable->w, displayable->h, info.format, NULL, 1) != 0) {
@@ -65,7 +65,7 @@ void saveDisplayableAlpha(Displayable *displayable, const char *filename)
         return;
     if (filename == NULL)
         return;
-    surface = displayable->current != 0 ? displayable->alphaSurfaces[1] : displayable->alphaSurfaces[0];
+    surface = displayable->current != 0 ? displayable->alphaSurface1 : displayable->alphaSurface0;
     if (surface != NULL)
         saveSurface(filename, surface);
 }

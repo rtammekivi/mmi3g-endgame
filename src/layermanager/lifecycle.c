@@ -8,11 +8,11 @@
 #include "updatethread.h"
 
 #define FREE_REPLACED_SURFACE(index, noCache)                                                        \
-    if (displayable->surfaces[0] != layer->surfaces[index] &&                                        \
-        displayable->surfaces[1] != layer->surfaces[index] && layer->surfaces[index] != NULL) {      \
-        freeLayerSurface(layer->surfaces[index], noCache);                                           \
-        if (layer->alphaSurfaces[index] != NULL)                                                     \
-            surfaceFree(layer->alphaSurfaces[index], 1, noCache);                                    \
+    if (displayable->surface0 != layer->surface##index &&                                        \
+        displayable->surface1 != layer->surface##index && layer->surface##index != NULL) {      \
+        freeLayerSurface(layer->surface##index, noCache);                                           \
+        if (layer->alphaSurface##index != NULL)                                                     \
+            surfaceFree(layer->alphaSurface##index, 1, noCache);                                    \
     }
 
 void updateDisplay(int index)
@@ -121,16 +121,16 @@ int addDisplayable(int cid, int w, int h, int flags)
     displayable->w = w;
     displayable->h = h;
     displayable->layers = NULL;
-    displayable->surfaces[0] = NULL;
-    displayable->surfaces[1] = NULL;
+    displayable->surface0 = NULL;
+    displayable->surface1 = NULL;
     displayable->flags = flags;
     displayable->current = 1;
     displayable->buffers = 2;
     displayable->uids[0] = -1;
     displayable->uids[1] = -1;
     displayable->valid = 0;
-    displayable->alphaSurfaces[0] = NULL;
-    displayable->alphaSurfaces[1] = NULL;
+    displayable->alphaSurface0 = NULL;
+    displayable->alphaSurface1 = NULL;
     displayable->currentBuffer = 0;
     displayable->uids[2] = -1;
     displayable->settings = NULL;
@@ -165,14 +165,14 @@ int addDisplayable(int cid, int w, int h, int flags)
     memset(displayable->updated, 0, deviceInfo.ndisplays);
     if (!(displayable->flags & DISPLAYABLE_VIDEO)) {
         if (!initDisplayable(displayable)) {
-            if (displayable->surfaces[0] != NULL)
-                freeLayerSurface(displayable->surfaces[0], 1);
-            if (displayable->surfaces[1] != NULL)
-                freeLayerSurface(displayable->surfaces[1], 1);
-            if (displayable->alphaSurfaces[0] != NULL)
-                surfaceFree(displayable->alphaSurfaces[0], 1, 1);
-            if (displayable->alphaSurfaces[1] != NULL)
-                surfaceFree(displayable->alphaSurfaces[1], 1, 1);
+            if (displayable->surface0 != NULL)
+                freeLayerSurface(displayable->surface0, 1);
+            if (displayable->surface1 != NULL)
+                freeLayerSurface(displayable->surface1, 1);
+            if (displayable->alphaSurface0 != NULL)
+                surfaceFree(displayable->alphaSurface0, 1, 1);
+            if (displayable->alphaSurface1 != NULL)
+                surfaceFree(displayable->alphaSurface1, 1, 1);
             free(displayable);
             free(node);
             hb_error("addDisplayable: initDisplayable failed");
@@ -218,12 +218,12 @@ void removeDisplayable(int cid, int noCache)
             FREE_REPLACED_SURFACE(0, noCache)
             FREE_REPLACED_SURFACE(1, noCache)
             FREE_REPLACED_SURFACE(2, noCache)
-            layer->surfaces[0] = NULL;
-            layer->alphaSurfaces[0] = NULL;
-            layer->surfaces[1] = NULL;
-            layer->alphaSurfaces[1] = NULL;
-            layer->surfaces[2] = NULL;
-            layer->alphaSurfaces[2] = NULL;
+            layer->surface0 = NULL;
+            layer->alphaSurface0 = NULL;
+            layer->surface1 = NULL;
+            layer->alphaSurface1 = NULL;
+            layer->surface2 = NULL;
+            layer->alphaSurface2 = NULL;
         }
         if (alwaysCache == 0) {
             listRemove(&layer->displayables, displayable);
@@ -248,32 +248,32 @@ void removeDisplayable(int cid, int noCache)
         free(node);
     }
     waitForUpdates();
-    if (displayable->surfaces[0] != NULL) {
+    if (displayable->surface0 != NULL) {
         if (chip == CHIP_FPGA16 && differs)
-            surfaceFree(displayable->surfaces[0], 0, noCache);
+            surfaceFree(displayable->surface0, 0, noCache);
         else
-            surfaceFree(displayable->surfaces[0], 1, noCache);
+            surfaceFree(displayable->surface0, 1, noCache);
     }
-    if (displayable->surfaces[1] != NULL && displayable->surfaces[1] != displayable->surfaces[0]) {
+    if (displayable->surface1 != NULL && displayable->surface1 != displayable->surface0) {
         if (chip == CHIP_FPGA16 && differs)
-            surfaceFree(displayable->surfaces[1], 0, noCache);
+            surfaceFree(displayable->surface1, 0, noCache);
         else
-            surfaceFree(displayable->surfaces[1], 1, noCache);
+            surfaceFree(displayable->surface1, 1, noCache);
     }
     if (displayable->flags & DISPLAYABLE_TRANSPARENT) {
         if (chip == CHIP_CORAL || chip == CHIP_CARMINE16 || chip == CHIP_CARMINE24 || chip == CHIP_FPGA16) {
             if (chip == CHIP_FPGA16 && differs) {
-                if (displayable->alphaSurfaces[0] != NULL)
-                    surfaceFree(displayable->alphaSurfaces[0], 0, noCache);
-                if (displayable->alphaSurfaces[1] != NULL &&
-                    displayable->alphaSurfaces[1] != displayable->alphaSurfaces[0])
-                    surfaceFree(displayable->alphaSurfaces[1], 0, noCache);
+                if (displayable->alphaSurface0 != NULL)
+                    surfaceFree(displayable->alphaSurface0, 0, noCache);
+                if (displayable->alphaSurface1 != NULL &&
+                    displayable->alphaSurface1 != displayable->alphaSurface0)
+                    surfaceFree(displayable->alphaSurface1, 0, noCache);
             } else {
-                if (displayable->alphaSurfaces[0] != NULL)
-                    surfaceFree(displayable->alphaSurfaces[0], 1, noCache);
-                if (displayable->alphaSurfaces[1] != NULL &&
-                    displayable->alphaSurfaces[1] != displayable->alphaSurfaces[0])
-                    surfaceFree(displayable->alphaSurfaces[1], 1, noCache);
+                if (displayable->alphaSurface0 != NULL)
+                    surfaceFree(displayable->alphaSurface0, 1, noCache);
+                if (displayable->alphaSurface1 != NULL &&
+                    displayable->alphaSurface1 != displayable->alphaSurface0)
+                    surfaceFree(displayable->alphaSurface1, 1, noCache);
             }
         }
     }
@@ -313,18 +313,18 @@ void terminateGF(void)
                 ListNode *node;
 
                 if (layer->attached) {
-                    if (layer->surfaces[0] != NULL)
-                        freeLayerSurface(layer->surfaces[0], 1);
-                    if (layer->surfaces[1] != NULL)
-                        freeLayerSurface(layer->surfaces[1], 1);
-                    if (layer->surfaces[2] != NULL)
-                        freeLayerSurface(layer->surfaces[2], 1);
-                    if (layer->alphaSurfaces[0] != NULL)
-                        surfaceFree(layer->alphaSurfaces[0], 1, 1);
-                    if (layer->alphaSurfaces[1] != NULL)
-                        surfaceFree(layer->alphaSurfaces[1], 1, 1);
-                    if (layer->alphaSurfaces[2] != NULL)
-                        surfaceFree(layer->alphaSurfaces[2], 1, 1);
+                    if (layer->surface0 != NULL)
+                        freeLayerSurface(layer->surface0, 1);
+                    if (layer->surface1 != NULL)
+                        freeLayerSurface(layer->surface1, 1);
+                    if (layer->surface2 != NULL)
+                        freeLayerSurface(layer->surface2, 1);
+                    if (layer->alphaSurface0 != NULL)
+                        surfaceFree(layer->alphaSurface0, 1, 1);
+                    if (layer->alphaSurface1 != NULL)
+                        surfaceFree(layer->alphaSurface1, 1, 1);
+                    if (layer->alphaSurface2 != NULL)
+                        surfaceFree(layer->alphaSurface2, 1, 1);
                     gf_layer_detach(layer->layer);
                 }
                 node = layer->displayables;
@@ -373,45 +373,45 @@ void resizeDisplayable(int cid, int w, int h)
         Layer *layer = node->data;
 
         if (layer->displayableCount == 1) {
-            if (displayable->surfaces[0] != layer->surfaces[0] && displayable->surfaces[1] != layer->surfaces[0] &&
-                layer->surfaces[0] != NULL && !freed) {
-                freeLayerSurface(layer->surfaces[0], 0);
-                if (layer->alphaSurfaces[0] != NULL)
-                    surfaceFree(layer->alphaSurfaces[0], 1, 0);
+            if (displayable->surface0 != layer->surface0 && displayable->surface1 != layer->surface0 &&
+                layer->surface0 != NULL && !freed) {
+                freeLayerSurface(layer->surface0, 0);
+                if (layer->alphaSurface0 != NULL)
+                    surfaceFree(layer->alphaSurface0, 1, 0);
             }
-            if (displayable->surfaces[0] != layer->surfaces[1] && displayable->surfaces[1] != layer->surfaces[1] &&
-                layer->surfaces[1] != NULL && !freed) {
-                freeLayerSurface(layer->surfaces[1], 0);
-                if (layer->alphaSurfaces[1] != NULL)
-                    surfaceFree(layer->alphaSurfaces[1], 1, 0);
+            if (displayable->surface0 != layer->surface1 && displayable->surface1 != layer->surface1 &&
+                layer->surface1 != NULL && !freed) {
+                freeLayerSurface(layer->surface1, 0);
+                if (layer->alphaSurface1 != NULL)
+                    surfaceFree(layer->alphaSurface1, 1, 0);
             }
-            if (displayable->surfaces[0] != layer->surfaces[2] && displayable->surfaces[1] != layer->surfaces[2] &&
-                layer->surfaces[2] != NULL && !freed) {
-                freeLayerSurface(layer->surfaces[2], 0);
-                if (layer->alphaSurfaces[2] != NULL)
-                    surfaceFree(layer->alphaSurfaces[2], 1, 0);
+            if (displayable->surface0 != layer->surface2 && displayable->surface1 != layer->surface2 &&
+                layer->surface2 != NULL && !freed) {
+                freeLayerSurface(layer->surface2, 0);
+                if (layer->alphaSurface2 != NULL)
+                    surfaceFree(layer->alphaSurface2, 1, 0);
             }
-            layer->surfaces[0] = NULL;
-            layer->alphaSurfaces[0] = NULL;
-            layer->surfaces[1] = NULL;
-            layer->alphaSurfaces[1] = NULL;
-            layer->surfaces[2] = NULL;
-            layer->alphaSurfaces[2] = NULL;
+            layer->surface0 = NULL;
+            layer->alphaSurface0 = NULL;
+            layer->surface1 = NULL;
+            layer->alphaSurface1 = NULL;
+            layer->surface2 = NULL;
+            layer->alphaSurface2 = NULL;
             freed = 1;
         }
     }
     if (!(displayable->flags & DISPLAYABLE_VIDEO))
         displayable->valid = 0;
-    oldSurface0 = displayable->surfaces[0];
-    oldSurface1 = displayable->surfaces[1];
-    displayable->surfaces[0] = NULL;
-    displayable->surfaces[1] = NULL;
+    oldSurface0 = displayable->surface0;
+    oldSurface1 = displayable->surface1;
+    displayable->surface0 = NULL;
+    displayable->surface1 = NULL;
     if (displayable->flags & DISPLAYABLE_TRANSPARENT) {
         if (chip == CHIP_CORAL || chip == CHIP_CARMINE16 || chip == CHIP_CARMINE24 || chip == CHIP_FPGA16) {
-            oldAlpha0 = displayable->alphaSurfaces[0];
-            oldAlpha1 = displayable->alphaSurfaces[1];
-            displayable->alphaSurfaces[0] = NULL;
-            displayable->alphaSurfaces[1] = NULL;
+            oldAlpha0 = displayable->alphaSurface0;
+            oldAlpha1 = displayable->alphaSurface1;
+            displayable->alphaSurface0 = NULL;
+            displayable->alphaSurface1 = NULL;
         }
     }
     displayable->w = w;

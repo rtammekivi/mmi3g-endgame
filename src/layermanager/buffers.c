@@ -41,17 +41,17 @@ void freeAlphaSurface(Layer *layer)
         return;
     if (chip == CHIP_CORAL || chip == CHIP_CARMINE16 || chip == CHIP_CARMINE24 || chip == CHIP_FPGA16) {
         if (layer->current == 2) {
-            if (layer->alphaSurfaces[2] != NULL)
-                surfaceFree(layer->alphaSurfaces[2], 1, 0);
-            layer->alphaSurfaces[2] = NULL;
+            if (layer->alphaSurface2 != NULL)
+                surfaceFree(layer->alphaSurface2, 1, 0);
+            layer->alphaSurface2 = NULL;
         } else if (layer->current == 1) {
-            if (layer->alphaSurfaces[1] != NULL)
-                surfaceFree(layer->alphaSurfaces[1], 1, 0);
-            layer->alphaSurfaces[1] = NULL;
+            if (layer->alphaSurface1 != NULL)
+                surfaceFree(layer->alphaSurface1, 1, 0);
+            layer->alphaSurface1 = NULL;
         } else {
-            if (layer->alphaSurfaces[0] != NULL)
-                surfaceFree(layer->alphaSurfaces[0], 1, 0);
-            layer->alphaSurfaces[0] = NULL;
+            if (layer->alphaSurface0 != NULL)
+                surfaceFree(layer->alphaSurface0, 1, 0);
+            layer->alphaSurface0 = NULL;
         }
     }
 }
@@ -83,13 +83,13 @@ int prepareNextBuffer(Layer *layer)
 
                 switch (i) {
                 case 0:
-                    used = other->surfaces[0];
+                    used = other->surface0;
                     break;
                 case 1:
-                    used = other->surfaces[1];
+                    used = other->surface1;
                     break;
                 case 2:
-                    used = other->surfaces[2];
+                    used = other->surface2;
                     break;
                 }
                 if (used == surface && (other->states[i] == 1 || other->states[i] == 2 || other->states[i] == 3)) {
@@ -109,8 +109,8 @@ void clearDisplayableAlphaSurface(Displayable *displayable)
     if (displayable->flags & DISPLAYABLE_TRANSPARENT)
         return;
     if (chip == CHIP_CORAL || chip == CHIP_CARMINE16 || chip == CHIP_CARMINE24 || chip == CHIP_FPGA16) {
-        if (gf_context_set_surface(gfContext, displayable->current != 0 ? displayable->alphaSurfaces[1]
-                                                                       : displayable->alphaSurfaces[0]) != GF_ERR_OK) {
+        if (gf_context_set_surface(gfContext, displayable->current != 0 ? displayable->alphaSurface1
+                                                                       : displayable->alphaSurface0) != GF_ERR_OK) {
             hb_error("clearDisplayableAlphaSurface: gf_context_set_surface() failed");
             return;
         }

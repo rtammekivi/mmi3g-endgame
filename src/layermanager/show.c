@@ -90,7 +90,7 @@ void showDisplayables(int *cids, unsigned count, int index)
                 total = count + 1;
                 if (!backgroundCleared) {
                     backgroundCleared = 1;
-                    if (gf_context_set_surface(gfContext, background->surfaces[1]) != GF_ERR_OK) {
+                    if (gf_context_set_surface(gfContext, background->surface1) != GF_ERR_OK) {
                         hb_error("showDisplayables: gf_context_set_surface() failed");
                         return;
                     }

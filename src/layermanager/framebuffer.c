@@ -15,10 +15,10 @@
 
 
 #define AFTER_CURRENT(layer, array) \
-    ((layer)->current == 0 ? (layer)->array[1] : (layer)->current == 1 ? (layer)->array[2] : (layer)->array[0])
+    ((layer)->current == 0 ? (layer)->array##1 : (layer)->current == 1 ? (layer)->array##2 : (layer)->array##0)
 
 #define BEFORE_CURRENT(layer, array) \
-    ((layer)->current == 0 ? (layer)->array[2] : (layer)->current == 1 ? (layer)->array[0] : (layer)->array[1])
+    ((layer)->current == 0 ? (layer)->array##2 : (layer)->current == 1 ? (layer)->array##0 : (layer)->array##1)
 
 int getVirtualFrameBufferId(int cid, int *alphaSid, int *uid)
 {
@@ -29,9 +29,9 @@ int getVirtualFrameBufferId(int cid, int *alphaSid, int *uid)
         Displayable *displayable = node->data;
         if (displayable->cid == cid) {
             gf_surface_info_t info;
-            gf_surface_t surface = displayable->current == 0 ? displayable->surfaces[1] : displayable->surfaces[0];
+            gf_surface_t surface = displayable->current == 0 ? displayable->surface1 : displayable->surface0;
             gf_surface_t alphaSurface =
-                displayable->current == 0 ? displayable->alphaSurfaces[1] : displayable->alphaSurfaces[0];
+                displayable->current == 0 ? displayable->alphaSurface1 : displayable->alphaSurface0;
             int sid = -1;
             ListNode *entry;
 
@@ -81,8 +81,8 @@ int getVirtualFrameBufferId(int cid, int *alphaSid, int *uid)
                             return -1;
                         }
                         gf_draw_blit2(gfContext,
-                                      displayable->current != 0 ? displayable->alphaSurfaces[1]
-                                                                : displayable->alphaSurfaces[0],
+                                      displayable->current != 0 ? displayable->alphaSurface1
+                                                                : displayable->alphaSurface0,
                                       NULL, x1, y1, x2, y2, x1, y1);
                         gf_draw_flush(gfContext);
                         gf_draw_end(gfContext);
@@ -122,8 +122,8 @@ int getVirtualFrameBufferId(int cid, int *alphaSid, int *uid)
                                 displayable->damage[next].y = -1;
                                 displayable->damage[next].w = -1;
                                 displayable->damage[next].h = -1;
-                                source = AFTER_CURRENT(layer, surfaces);
-                                alphaSource = AFTER_CURRENT(layer, alphaSurfaces);
+                                source = AFTER_CURRENT(layer, surface);
+                                alphaSource = AFTER_CURRENT(layer, alphaSurface);
                                 break;
                             case 1:
                                 x1 = displayable->damage[previous].x == -1 ? 0 : displayable->damage[previous].x;
@@ -134,8 +134,8 @@ int getVirtualFrameBufferId(int cid, int *alphaSid, int *uid)
                                 y2 = displayable->damage[previous].h == -1
                                          ? displayable->h - 1
                                          : y1 + displayable->damage[previous].h - 1;
-                                source = BEFORE_CURRENT(layer, surfaces);
-                                alphaSource = BEFORE_CURRENT(layer, alphaSurfaces);
+                                source = BEFORE_CURRENT(layer, surface);
+                                alphaSource = BEFORE_CURRENT(layer, alphaSurface);
                                 break;
                             }
                             gf_context_set_surface(gfContext, surface);
@@ -166,14 +166,14 @@ int getVirtualFrameBufferId(int cid, int *alphaSid, int *uid)
             }
             displayable->lastSurface = surface;
             if (displayable->current == 0) {
-                if (displayable->surfaces[1] != NULL) {
-                    gf_surface_get_info(displayable->surfaces[1], &info);
+                if (displayable->surface1 != NULL) {
+                    gf_surface_get_info(displayable->surface1, &info);
                     sid = info.sid;
                     if (uid != NULL)
                         *uid = displayable->uids[displayable->currentBuffer];
                 }
-                if (displayable->alphaSurfaces[1] != NULL) {
-                    gf_surface_get_info(displayable->alphaSurfaces[1], &info);
+                if (displayable->alphaSurface1 != NULL) {
+                    gf_surface_get_info(displayable->alphaSurface1, &info);
                     if (info.sid == -1) {
                         hb_error("getVirtualFrameBufferId: Alpha SID is invalid");
                         setInvalid();
@@ -184,14 +184,14 @@ int getVirtualFrameBufferId(int cid, int *alphaSid, int *uid)
                         *alphaSid = info.sid;
                 }
             } else {
-                if (displayable->surfaces[0] != NULL) {
-                    gf_surface_get_info(displayable->surfaces[0], &info);
+                if (displayable->surface0 != NULL) {
+                    gf_surface_get_info(displayable->surface0, &info);
                     sid = info.sid;
                     if (uid != NULL)
                         *uid = displayable->uids[displayable->currentBuffer];
                 }
-                if (displayable->alphaSurfaces[0] != NULL) {
-                    gf_surface_get_info(displayable->alphaSurfaces[0], &info);
+                if (displayable->alphaSurface0 != NULL) {
+                    gf_surface_get_info(displayable->alphaSurface0, &info);
                     if (info.sid == -1) {
                         hb_error("getVirtualFrameBufferId: Alpha SID is invalid");
                         setInvalid();

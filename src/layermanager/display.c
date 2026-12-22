@@ -73,9 +73,9 @@ Display *getDisplay(unsigned index)
         for (i = 0; i < displays[index].info.nlayers; i++) {
             displays[index].layers[i].index = i;
             displays[index].layers[i].layer = NULL;
-            displays[index].layers[i].surfaces[0] = NULL;
-            displays[index].layers[i].surfaces[1] = NULL;
-            displays[index].layers[i].surfaces[2] = NULL;
+            displays[index].layers[i].surface0 = NULL;
+            displays[index].layers[i].surface1 = NULL;
+            displays[index].layers[i].surface2 = NULL;
             displays[index].layers[i].states[0] = 0;
             displays[index].layers[i].states[1] = 0;
             displays[index].layers[i].states[2] = 0;
@@ -83,9 +83,9 @@ Display *getDisplay(unsigned index)
             displays[index].layers[i].enabled = 0;
             displays[index].layers[i].attached = 0;
             displays[index].layers[i].displayables = NULL;
-            displays[index].layers[i].alphaSurfaces[0] = NULL;
-            displays[index].layers[i].alphaSurfaces[1] = NULL;
-            displays[index].layers[i].alphaSurfaces[2] = NULL;
+            displays[index].layers[i].alphaSurface0 = NULL;
+            displays[index].layers[i].alphaSurface1 = NULL;
+            displays[index].layers[i].alphaSurface2 = NULL;
             displays[index].layers[i].display = NULL;
             displays[index].layers[i].displayableCount = 0;
             displays[index].layers[i].merged = 0;
@@ -203,45 +203,45 @@ void clearDisplay(int index)
             single = layer->displayableCount == 1;
             unused &= single;
             if (unused) {
-                if (displayable->surfaces[0] != layer->surfaces[0] && displayable->surfaces[1] != layer->surfaces[0] &&
-                    layer->surfaces[0] != NULL) {
-                    freeLayerSurface(layer->surfaces[0], 0);
-                    if (layer->alphaSurfaces[0] != NULL)
-                        surfaceFree(layer->alphaSurfaces[0], 1, 0);
+                if (displayable->surface0 != layer->surface0 && displayable->surface1 != layer->surface0 &&
+                    layer->surface0 != NULL) {
+                    freeLayerSurface(layer->surface0, 0);
+                    if (layer->alphaSurface0 != NULL)
+                        surfaceFree(layer->alphaSurface0, 1, 0);
                 }
-                if (displayable->surfaces[0] != layer->surfaces[1] && displayable->surfaces[1] != layer->surfaces[1] &&
-                    layer->surfaces[1] != NULL) {
-                    freeLayerSurface(layer->surfaces[1], 0);
-                    if (layer->alphaSurfaces[1] != NULL)
-                        surfaceFree(layer->alphaSurfaces[1], 1, 0);
+                if (displayable->surface0 != layer->surface1 && displayable->surface1 != layer->surface1 &&
+                    layer->surface1 != NULL) {
+                    freeLayerSurface(layer->surface1, 0);
+                    if (layer->alphaSurface1 != NULL)
+                        surfaceFree(layer->alphaSurface1, 1, 0);
                 }
-                if (displayable->surfaces[0] != layer->surfaces[2] && displayable->surfaces[1] != layer->surfaces[2] &&
-                    layer->surfaces[2] != NULL) {
-                    freeLayerSurface(layer->surfaces[2], 0);
-                    if (layer->alphaSurfaces[2] != NULL)
-                        surfaceFree(layer->alphaSurfaces[2], 1, 0);
+                if (displayable->surface0 != layer->surface2 && displayable->surface1 != layer->surface2 &&
+                    layer->surface2 != NULL) {
+                    freeLayerSurface(layer->surface2, 0);
+                    if (layer->alphaSurface2 != NULL)
+                        surfaceFree(layer->alphaSurface2, 1, 0);
                 }
             } else if (single <= 0) {
-                if (layer->surfaces[0] != NULL)
-                    layer->oldSurfaces[0] = layer->surfaces[0];
-                if (layer->surfaces[1] != NULL)
-                    layer->oldSurfaces[1] = layer->surfaces[1];
-                if (layer->surfaces[2] != NULL)
-                    layer->oldSurfaces[2] = layer->surfaces[2];
-                if (layer->alphaSurfaces[0] != NULL)
-                    layer->oldAlphaSurfaces[0] = layer->alphaSurfaces[0];
-                if (layer->alphaSurfaces[1] != NULL)
-                    layer->oldAlphaSurfaces[1] = layer->alphaSurfaces[1];
-                if (layer->alphaSurfaces[2] != NULL)
-                    layer->oldAlphaSurfaces[2] = layer->alphaSurfaces[2];
+                if (layer->surface0 != NULL)
+                    layer->oldSurfaces[0] = layer->surface0;
+                if (layer->surface1 != NULL)
+                    layer->oldSurfaces[1] = layer->surface1;
+                if (layer->surface2 != NULL)
+                    layer->oldSurfaces[2] = layer->surface2;
+                if (layer->alphaSurface0 != NULL)
+                    layer->oldAlphaSurfaces[0] = layer->alphaSurface0;
+                if (layer->alphaSurface1 != NULL)
+                    layer->oldAlphaSurfaces[1] = layer->alphaSurface1;
+                if (layer->alphaSurface2 != NULL)
+                    layer->oldAlphaSurfaces[2] = layer->alphaSurface2;
                 layer->hasOldSurfaces = 1;
             }
-            layer->surfaces[0] = NULL;
-            layer->alphaSurfaces[0] = NULL;
-            layer->surfaces[1] = NULL;
-            layer->alphaSurfaces[1] = NULL;
-            layer->surfaces[2] = NULL;
-            layer->alphaSurfaces[2] = NULL;
+            layer->surface0 = NULL;
+            layer->alphaSurface0 = NULL;
+            layer->surface1 = NULL;
+            layer->alphaSurface1 = NULL;
+            layer->surface2 = NULL;
+            layer->alphaSurface2 = NULL;
         }
         layer->displayableCount = 0;
         layer->format = -1;
