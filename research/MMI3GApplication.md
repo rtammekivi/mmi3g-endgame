@@ -3773,17 +3773,10 @@ calls of any other. Parked:
   firmware, `mov r9,r4` in ours; the order of the priority arms is settled).
 - Parked: `08208ae8` (`CGrmCommunication::getHierarchicalRouteSections`: the zero passed twice lives in r10 and is set in the delay area of
   the section types constructor; ours gives it r8 or loads it after the call; one or two locals, a literal and scheduling flags ruled out).
-- Parked: `0820ce24` (`CNTMTrail::writeMetaInfo`: the firmware clears r0 in the prologue and shares it for both early returns; a result
-  variable, separate returns and `int`/`bool` locals ruled out) and `0820d4cc` (`CNTMTrail::retrieveMetaInfo`: the buffer size 1024 is loaded
-  twice, ours keeps it in a register across the read; an inner scope, a named text object and cse flags ruled out).
-- Parked: `0820fc4c` (`CWhereAmI::addCriterionWithNid`: same cause as `0820d4cc`, the buffer size 224 is also the frame offset of the next
-  object and ours shares the register).
 - Parked: `08210ac4` (`CWhereAmI::findNid`: same shape as the matched `CWhereAmI::findVid`; the radius count gets r13 and the position the
   stack slot in the firmware, ours the other way round. Reference parameters, declaration orders, loop forms and flags did not move it).
 - Parked: `0820ba8c` (`CGrmJobPool::acquire`: ours fills the slot of the branch after `acquire()` with the result move from the shared
   return, one instruction more than the firmware; early returns, loop forms and cse flags ruled out).
-- Parked: `0820ee80` (`CWhereAmICandidates::isTurnAllowed`: the zero passed to `readConnections` stays in a saved register and is compared
-  with the count before the loop; ours loads a new one; loop forms and cse flags ruled out).
 - Parked: `082196ec`, `082198b8`, `08219a6c` (`CHRIBlockedRoute::blockByLen`, `blockByDistToDest`, `blockByIndex`): same instructions, 2 to 12
   of them scheduled differently around the spilled `this`. A free function with a non-const first parameter gets the entry right, so the
   original `this` was not a read-only pseudo; the constant 1 and the frame address before the tail call still come one place too late.
