@@ -3566,6 +3566,5 @@ calls of any other. Parked:
 - Parked in the 3D segments: `080c5704` (`CG3dPolyline::draw`: the original walks `this` with `@r1+` over the vertices and the
   amount and passes a second copy of it), `080c3c08` (`CG3dJVSymbolicTurn::calculate`: only the prologue is scheduled
   differently), `080c6aa0` (`CG3dJVSymbolicDoubleExit` constructor: the base address of the members behind `m_tunnel` is in r2,
-  ours in r1), `080cf5b2` (`CGManeuverSymbol::side`: the entry test of the loop compares with a zero loaded at the start) and
   `080cbd7c` (`CG3dJVSymbolicFork::drawBorder`: colour and amount addresses swap r9 and r10). Ruled out:
   argument and member orders, local copies, helpers.

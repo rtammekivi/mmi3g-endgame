@@ -39,6 +39,12 @@ public:
     void draw(CG3dJVScene *scene, const void *style, const void *options) __asm__("FUN_080bef04");
     void add(CG3dJVSegmentBase *object) __asm__("FUN_080bef68");
 
+    int hasManeuver(unsigned short id) const
+    {
+        return m_isValid
+            && ((unsigned char)id == (unsigned char)m_maneuver || (unsigned char)id == (unsigned char)m_nextManeuver);
+    }
+
     CG3dJVDrawList m_drawList;
     CG3dJVSegmentBase *m_objects;
     unsigned short m_maneuver;
@@ -46,7 +52,7 @@ public:
     int m_isTunnel;
     int m_isNextTunnel;
     unsigned m_type;
-    int m_364;
+    int m_isValid;
 };
 
 #endif

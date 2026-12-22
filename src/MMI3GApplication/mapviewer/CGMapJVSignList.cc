@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _Znaj=0x0807e760 _ZdaPv=0x0807e79c _ZN13CGMapJVSymbolC1Ev=0x0833fb94 _ZN13CGMapJVSymbolD1Ev=0x0833fb48 _ZN20CGManeuverAppearanceC1Ev=0x08340e70 _ZN20CGManeuverAppearanceD1Ev=0x08052a70 _Z10hbListCopyI11CGMapJVSignEvPT_PKS1_i=0x080c24c0 _ZN7CHBListI11CGMapJVSignE7reserveEi=0x080c256c _ZN7CHBListI11CGMapJVSignE6resizeEiRKS0_=0x080c2658 _ZN7CHBListI11CGMapJVSignED1Ev=0x080c0930 */
+/* asmtree-syms: _ZN7CHBListI11CGMapJVSignE6insertEiiPKS0_=0x080c2700 _Znaj=0x0807e760 _ZdaPv=0x0807e79c _ZN13CGMapJVSymbolC1Ev=0x0833fb94 _ZN13CGMapJVSymbolD1Ev=0x0833fb48 _ZN20CGManeuverAppearanceC1Ev=0x08340e70 _ZN20CGManeuverAppearanceD1Ev=0x08052a70 _Z10hbListCopyI11CGMapJVSignEvPT_PKS1_i=0x080c24c0 _ZN7CHBListI11CGMapJVSignE7reserveEi=0x080c256c _ZN7CHBListI11CGMapJVSignE6resizeEiRKS0_=0x080c2658 _ZN7CHBListI11CGMapJVSignED1Ev=0x080c0930 */
 #include "CHBList.h"
 
 class CGMapJVSymbol {
@@ -58,3 +58,4 @@ template void hbListCopy<CGMapJVSign>(CGMapJVSign *dst, const CGMapJVSign *src, 
 template void CHBList<CGMapJVSign>::reserve(int n);
 template void CHBList<CGMapJVSign>::resize(int n, const CGMapJVSign &fill);
 template CHBList<CGMapJVSign>::~CHBList();
+template void CHBList<CGMapJVSign>::insert(int index, int n, const CGMapJVSign *values);

@@ -5,7 +5,7 @@
 CG3dJVScene::CG3dJVScene() : m_objects(0), m_maneuver(0), m_nextManeuver(0)
 {
     m_type = 0;
-    m_364 = 0;
+    m_isValid = 0;
     m_isTunnel = 0;
     m_isNextTunnel = 0;
 }
@@ -23,7 +23,7 @@ void CG3dJVScene::clear()
     m_isNextTunnel = 0;
     m_objects = 0;
     m_drawList.clear();
-    m_364 = 0;
+    m_isValid = 0;
 }
 
 void CG3dJVScene::draw(CG3dJVScene *scene, const void *style, const void *options)

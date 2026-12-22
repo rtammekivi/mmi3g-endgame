@@ -538,7 +538,7 @@ public:
     virtual void setMetricSystem(int metricSystem);
     virtual void setWindowClient(CGMapWindowClient *client);
     virtual void setText(const CHBString &text) __asm__("FUN_080bdea4");
-    virtual void setTile(const CGManeuverTile *tile, const void *tileSet, unsigned short id) __asm__("FUN_080be39c");
+    virtual void setTile(CG3dJVScene *scene, const CGManeuverTile *tile, unsigned short id) __asm__("FUN_080be39c");
     virtual void setCamera();
     virtual void setRotation(int axis, float angle) __asm__("FUN_080bdd78");
     virtual void setScale(float scale) __asm__("FUN_080bdd30");

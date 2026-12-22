@@ -21,6 +21,9 @@ public:
     virtual void responseUnfreezeConfirmed();
 };
 
+class CG3dJVScene;
+struct CGManeuverTile;
+
 class CGMapJVRendererBase {
 public:
     virtual void setStyleName(const CHBString &name) = 0;
@@ -31,7 +34,7 @@ public:
     virtual void setMetricSystem(int metricSystem) = 0;
     virtual void setWindowClient(CGMapWindowClient *client) = 0;
     virtual void setText(const CHBString &text) = 0;
-    virtual void setTile(const CGManeuverTile *tile, const void *tileSet, unsigned short id) = 0;
+    virtual void setTile(CG3dJVScene *scene, const CGManeuverTile *tile, unsigned short id) = 0;
     virtual void setCamera() = 0;
     virtual void setRotation(int axis, float angle) = 0;
     virtual void setScale(float scale) = 0;

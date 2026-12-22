@@ -8,21 +8,44 @@
 #include "CGMapJVRenderer.h"
 #include "CHBList.h"
 
-class CGMapJVConfigurator;
-class CSGNavClientBaseBroker;
+class CHBClient;
+class CGeoPosition;
+
+class CSGNavClientBaseBroker {
+public:
+    void request(int id, CHBClient *client) __asm__("FUN_08105c50");
+    int requestIntersection(CHBClient *client, unsigned short maneuver, unsigned char combination, int first, int second,
+                            const CGeoPosition *position0, const CGeoPosition *position1,
+                            const CGeoPosition *position2, const CGeoPosition *position3) __asm__("FUN_08106870");
+    void cancel(int id, CHBClient *client) __asm__("FUN_08105c64");
+};
 
 class CGMapJVStatusListener {
 public:
     virtual void setActualManeuverID() = 0;
-    virtual void setAvailableManeuver() = 0;
+    virtual void setAvailableManeuver(unsigned short maneuver) = 0;
     virtual void setReadyState() = 0;
     virtual void setDemoState();
 };
+
+class CGMapJVPanelBase;
+class CGMapJVConfigurator {
+public:
+    virtual void slot0() = 0;
+    virtual void slot1() = 0;
+    virtual CGMapJVRendererBase *createRenderer(CGMapJVStatusListener *listener) = 0;
+    virtual CGMapJVPanelBase *createPanel() = 0;
+    virtual CGMapStyleProvider *getStyleProvider() = 0;
+    virtual const char *getStyleName() = 0;
+};
+
+class CHBMessage;
 
 class CHBClient {
 public:
     CHBClient();
     virtual ~CHBClient();
+    virtual void onMessage(CHBMessage *message) = 0;
 
 private:
     int m_4[3];
@@ -57,21 +80,65 @@ struct CGMapJVSign {
     unsigned short m_maneuver;
 };
 
+template <> CHBList<CGMapJVSign>::CHBList();
+template <> CHBList<CGMapJVSign>::~CHBList();
+
 class CGeoPosition {
 public:
     CGeoPosition();
+    CGeoPosition(const int &longitude, const int &latitude);
     ~CGeoPosition();
+    CGeoPosition &operator=(const CGeoPosition &other) __asm__("FUN_08340678");
+    int longitude() const __asm__("FUN_080c0766");
+    int latitude() const __asm__("FUN_080c0776");
 
 private:
-    int m_0[2];
+    int m_longitude;
+    int m_latitude;
+};
+
+struct CGManeuverRequests {
+    int m_0[152];
+};
+
+class CGManeuverPath {
+public:
+    CGManeuverPath();
+
+private:
+    int m_0[45];
+};
+
+struct CGIntersectionId {
+    unsigned short m_maneuver;
+    int m_4[2];
+};
+
+struct CGManeuver {
+    CGManeuver();
+
+    unsigned short m_id;
+    int m_4[11];
+    unsigned m_type : 3;
+    int m_34[2];
+};
+
+class CGTileData {
+public:
+    CGTileData(const void *data, int size) __asm__("FUN_08d2f8f0");
+
+private:
+    int m_0[3];
 };
 
 struct CGMapJVIntersections {
     CGMapJVIntersections();
-    ~CGMapJVIntersections();
 
-    CGManeuverTile m_tiles[4];
-    int m_992[153];
+    enum { TileAmount = 4 };
+
+    CGManeuverTile m_tiles[TileAmount];
+    CGManeuverRequests m_requests;
+    unsigned char m_combination;
     CGeoPosition m_positions[4];
 };
 
@@ -93,7 +160,7 @@ private:
     CGMapJVFlag m_pending;
 };
 
-class CGMapJVView : public CHBClient, public CGMapJVIntersections, public CHBTimerListener {
+class CGMapJVView : public CGMapJVIntersections, public CHBClient, public CHBTimerListener {
 public:
     CGMapJVView(CGMapJVConfigurator *configurator, CGMapJVStatusListener *listener);
     ~CGMapJVView();
@@ -138,17 +205,22 @@ public:
             m_renderer->setMetricSystem(metricSystem);
     }
 
+    void setDemoIndex(int index) __asm__("FUN_080c2e4c");
+    virtual void onMessage(CHBMessage *message) __asm__("FUN_080c1f04");
     void processEvent(CHBTimerEvent *event) __asm__("FUN_080c0cd0");
     void selectSign(unsigned short maneuver) __asm__("FUN_080c0db4");
 
 private:
-    enum { SceneAmount = 10 };
+    enum { SceneAmount = 10, RightTurn = 0xfffe, FollowManeuver = 0xffff };
+
+    CGMapJVView *view() __asm__("FUN_080c07e0");
+    void loadDemo(const CHBString &name) __asm__("FUN_080c28bc");
 
     void requestNextIntersection(CHBTimer *timer) __asm__("FUN_080c0a7c");
 
     CSGNavClientBaseBroker *m_navigation;
     CGMapJVRendererBase *m_renderer;
-    int m_1676;
+    CGMapJVPanelBase *m_panel;
     CGMapSymbolicJVStyleDB m_styles;
     CGMapJVStatusListener *m_listener;
     int m_2188;

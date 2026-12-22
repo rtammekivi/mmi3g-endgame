@@ -16,6 +16,13 @@ int CBlockIterator::readUInt16()
     return value;
 }
 
+int CBlockIterator::readUInt24()
+{
+    int value = m_data[0] << 16 | m_data[1] << 8 | m_data[2];
+    skip(3);
+    return value;
+}
+
 unsigned CBlockIterator::readUInt32()
 {
     unsigned value = 0;

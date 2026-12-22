@@ -22,7 +22,7 @@ extern const CGManeuverStreet noStreet __asm__("d_09d0f364");
 
 class CGManeuverSymbol {
 public:
-    enum { Exit = 11, FirstFork = 15, FirstSplit = 17, Fork2 = 19, FirstTripleExit = 34, FirstDoubleExit = 40, Size = 38 };
+    enum { Exit = 11, Turn = 12, FirstFork = 15, FirstSplit = 17, Fork2 = 19, FirstTripleExit = 34, FirstDoubleExit = 40, Size = 38 };
 
     CGManeuverSymbol();
     int side() const __asm__("FUN_080cf5b2");
@@ -35,11 +35,22 @@ public:
     unsigned short m_24;
 };
 
+class CGTileData;
+struct CGManeuver;
+
 struct CGManeuverTile {
     enum { ManeuverAmount = 11, NoManeuver = 255 };
 
     CGManeuverTile();
     ~CGManeuverTile();
+    int hasManeuver(unsigned short id) const
+    {
+        for (int i = m_maneuverAmount - 1; i >= 0; i--) {
+            if ((unsigned char)m_maneuvers[i] == (unsigned char)id)
+                return 1;
+        }
+        return 0;
+    }
     unsigned char findManeuver(unsigned short id) const
     {
         unsigned char index = NoManeuver;
@@ -80,6 +91,8 @@ struct CGManeuverTile {
     int nextStreet(int street, int *direction) const __asm__("FUN_08d57e54");
     int laneAmount(int street, int direction) const __asm__("FUN_08d58e48");
     unsigned connectionAmount(int street, int direction, int *streets, int *directions) const __asm__("FUN_08d587d0");
+
+    int load(const CGTileData &data, const CGManeuver &maneuver, int combination, int unused) __asm__("FUN_08d59a00");
 
     int m_0[13];
     const CGManeuverStreet *m_streets;
