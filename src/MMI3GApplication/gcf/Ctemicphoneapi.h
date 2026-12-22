@@ -214,7 +214,7 @@ public:
     virtual void eventCLIR(CtemicphoneapiListener *listener, GCFStruct *gcf) __asm__("FUN_0923a4c4");
     virtual void eventCallWaiting(CtemicphoneapiListener *listener, GCFStruct *gcf) __asm__("FUN_0923a660");
     virtual void setEventDestination() __asm__("FUN_09236ce8");
-    virtual int hasConnection() __asm__("FUN_09236ca0");
+    virtual void respSetEventDestination(GCFStruct *gcf) __asm__("FUN_09236ca0");
     virtual int getErrorCode(GCFStruct *gcf) __asm__("FUN_09234da4");
     virtual int getCallid(int *callId, GCFStruct *gcf) __asm__("FUN_09234d04");
     virtual CtemicphoneCall *getCallList(GCFStruct *gcf, int *count) __asm__("FUN_09236508");

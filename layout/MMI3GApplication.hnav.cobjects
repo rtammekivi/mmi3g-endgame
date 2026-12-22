@@ -3770,6 +3770,7 @@ split src/MMI3GApplication/gcf/CtemicPhoneApiGen.cc
 split src/MMI3GApplication/gcf/CscpObjectPushCtrlApi.cc
 split src/MMI3GApplication/gcf/CscpObjectPushApi.cc
 split src/MMI3GApplication/gcf/Ctemicphoneapi_requests.cc
+split src/MMI3GApplication/gcf/Ctemicphoneapi.cc
 split src/MMI3GApplication/gcf/Ctemicphoneapi_responses.cc
 split src/MMI3GApplication/gcf/Ctemicphonebookapi_requests.cc
 split src/MMI3GApplication/gcf/Ctemicphonebookapi_responses.cc
