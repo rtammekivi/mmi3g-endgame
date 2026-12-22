@@ -5,6 +5,7 @@
 #include "CHBJobThread.h"
 #include "CGCarPosition.h"
 #include "CGMapRect.h"
+#include "CGMapRestriction.h"
 #include "CGMap2DCtrl.h"
 
 int pthread_mutex_lock(int *mutex);
@@ -28,6 +29,8 @@ class CGMapPoiLayer {
 public:
     int select(int id) __asm__("FUN_09285c8c");
     int hide(const int &id, int count) __asm__("FUN_09285854");
+    int setObjectStates(const CHBList<CGMapObjectState> &states) __asm__("FUN_09284414");
+    void setVisible(int kind, int isVisible) { m_isVisible[kind] = isVisible; }
     int setFlagsVisible(int isVisible) 
     {
         int categories = m_filter.m_categories;
@@ -53,7 +56,8 @@ private:
         int m_categories;
     };
 
-    char m_reserved[15740];
+    char m_reserved[15700];
+    int m_isVisible[10];
     CGMapPoiFilter m_filter;
     int m_tail;
 };
@@ -79,6 +83,11 @@ public:
         m_areFlagsVisible = isVisible;
         return isChanged;
     }
+    void setKindVisible(int kind, int isVisible)
+    {
+        m_isKindVisible[kind] = isVisible;
+        m_isAnyKindVisible = m_isKindVisible[2] || m_isKindVisible[3] || m_isKindVisible[4] || m_isKindVisible[5] || m_isKindVisible[7];
+    }
     int insertText(int surface, int higherId, int lowerId, CGMapPoint position, unsigned short category, int width, int height, int style, unsigned short rotation, int isVisible) __asm__("FUN_0928d3dc");
     int showArea(void *texts, CGMapViewSurface *surface, const CGMapPoint &position, int size, int flags) __asm__("FUN_0928ce90");
 
@@ -99,7 +108,10 @@ public:
 
     char m_reserved[1276];
     CGMapMarkerDensity m_density;
-    char m_reservedTexts[1588 - 1292];
+    char m_reservedVisible[1460 - 1292];
+    int m_isKindVisible[8];
+    int m_isAnyKindVisible;
+    char m_reservedTexts[1588 - 1496];
     int m_areFlagsVisible;
     char m_reservedFlags[1616 - 1592];
     void *m_texts;
@@ -108,6 +120,8 @@ public:
 
 class CGMapScene {
 public:
+    enum { TownKind, CityKind, StreetKind, AreaKind, BorderKind, RiverKind, SymbolKind = 7 };
+
     int setFlagsVisible(int isVisible)
     {
         int isChanged = m_markers.setFlagsVisible(isVisible);
@@ -149,6 +163,19 @@ public:
         int isChanged = m_markers.setVisible(id, isVisible);
         unlockScene();
         return isChanged;
+    }
+    void setObjectStates(const CHBList<CGMapObjectState> &states)
+    {
+        lockScene();
+        m_pois.setObjectStates(states);
+        unlockScene();
+    }
+    void setKindVisible(int kind, int isVisible)
+    {
+        lockScene();
+        m_markers.setKindVisible(kind, isVisible);
+        m_pois.setVisible(kind, isVisible);
+        unlockScene();
     }
     void setPosition(const int &id, int position, int scale)
     {
@@ -293,6 +320,7 @@ public:
     int scale() const { return m_settings->m_scale; }
 
     int id() const { return m_id; }
+    CGMapScene *scene() const { return m_scene; }
     void setCarObject(const CGMapObjectHandle &object) { m_carObject.m_object = object; }
     void setCarObjectIndex(short index) { m_carObject.m_index = index; }
     void setCarObjectPosition(const CGMapRectPoint &position)  { m_carObject.m_position = position; }
@@ -302,7 +330,8 @@ private:
     int m_id;
     int m_reservedSettings[2];
     const CGMapSurfaceSettings *m_settings;
-    char m_reservedObject[692 - 428];
+    CGMapScene *m_scene;
+    char m_reservedObject[692 - 432];
     CGMapNearbyObject m_carObject;
 };
 
@@ -570,6 +599,7 @@ private:
 
 class CGMapStyleSet {
 public:
+    int setKindState(int kind, unsigned id, int state) __asm__("FUN_0926dffc");
     float density() const { return m_density; }
     const CGMapScrollSpeeds &scrollSpeeds() const { return m_scrollSpeeds; }
     int hasTrafficStyles() const { return m_hasTrafficStyles; }
@@ -802,6 +832,7 @@ public:
     void update() __asm__("FUN_08d3a118");
     void contentChanged(int isCurrent) __asm__("FUN_08d3a3e4");
     void setOption(int option, int isEnabled) __asm__("FUN_08d3a47c");
+    void setKindVisible(int kind, unsigned id, int state) __asm__("FUN_08d3a808");
     void selectPoi(int id) __asm__("FUN_08d3a4c8");
     void clearFlags() __asm__("FUN_08d3a540");
     void clearRoutes() __asm__("FUN_08d3a5b0");
