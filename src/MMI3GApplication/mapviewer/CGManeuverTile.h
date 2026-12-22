@@ -3,6 +3,8 @@
 
 #pragma interface
 
+#include "CGIZPagedArray.h"
+
 struct CGManeuverStreet {
     enum { Link = 2, Ramp = 3, SlipRoad = 5 };
 
@@ -11,6 +13,7 @@ struct CGManeuverStreet {
     int isRamp() const { return kind() == Ramp; }
     unsigned restriction() const { return m_restriction; }
     int isTunnel() const { return m_isTunnel; }
+    int isOneWay() const { return m_restriction == 1 || m_restriction == 2; }
     unsigned type() const { return m_type; }
     unsigned roadClass() const { return m_roadClass; }
 
@@ -18,14 +21,19 @@ struct CGManeuverStreet {
     unsigned short m_lastNode;
     int m_segment;
     int m_segmentTile;
-    int m_c;
-    unsigned char m_10[2];
+    unsigned short m_nextAtFirst;
+    unsigned short m_nextAtLast;
+    unsigned short m_10;
     unsigned char m_streetType;
-    unsigned char m_13[3];
+    unsigned short m_firstLane;
     unsigned short m_angle;
     int m_isRepeated;
-    int m_1c;
-    unsigned m_state : 2;
+    short m_1c;
+    unsigned m_1e_0 : 4;
+    unsigned m_isUsable : 1;
+    unsigned m_1e_5 : 11;
+    unsigned m_directionAtLast : 1;
+    unsigned m_directionAtFirst : 1;
     unsigned m_restriction : 2;
     unsigned m_type : 4;
     unsigned m_roadClass : 3;
@@ -91,7 +99,7 @@ struct CGManeuverTile {
     CGManeuverTile();
     ~CGManeuverTile();
     void clear() __asm__("FUN_08d57b80");
-    int isLoaded() const { return m_0[0]; }
+    int isLoaded() const { return m_isLoaded; }
     int hasManeuver(int id) const
     {
         for (int i = m_maneuverAmount - 1; i >= 0; i--) {
@@ -157,8 +165,22 @@ struct CGManeuverTile {
     int streetType(int index) const { return m_streets ? m_streets[index].m_streetType : 1; }
     const CGManeuverSymbol *symbol(unsigned short maneuver) const __asm__("FUN_08d58e00");
     int nextStreet(int street, int *direction) const __asm__("FUN_08d57e54");
+    const CGIZIndex *lane(unsigned short index) const
+    {
+        const CGIZIndex *lane = 0;
+        if (index != 0xffff)
+            lane = m_lanes.at(index);
+        return lane;
+    }
+    const CGIZIndex *laneAt(int street, unsigned char lane) const
+    {
+        const CGIZIndex *index = 0;
+        if (m_streets && m_streets[street].m_firstLane != 0xffff)
+            index = m_lanes.at((unsigned short)(lane + m_streets[street].m_firstLane));
+        return index;
+    }
     unsigned laneAmount(int street, int direction) const __asm__("FUN_08d58e48");
-    unsigned connectionAmount(int street, int direction, CGManeuverConnections *connections, int *streets) const __asm__("FUN_08d587d0");
+    unsigned char connectionAmount(int street, int direction, CGManeuverConnections *connections, int isStrict) const __asm__("FUN_08d587d0");
 
     int load(const CGTileData &data, const CGManeuver &maneuver, int combination, int unused) __asm__("FUN_08d59a00");
 
@@ -185,24 +207,41 @@ struct CGManeuverTile {
     void classifyNodes() __asm__("FUN_08d596c8");
     void classifyNode(unsigned short street, int direction) __asm__("FUN_08d5939c");
 
-    int m_0[6];
+    int m_isLoaded;
+    int m_4;
+    int m_id;
+    int m_c;
+    int m_10[ManeuverAmount];
     int m_isClassified;
-    int m_1c[4];
+    int m_1c;
+    unsigned short m_20;
+    unsigned short m_22;
+    unsigned short m_24;
+    unsigned short m_26;
+    unsigned short m_28;
     CGManeuverNode *m_nodes;
     unsigned m_nodeAmount;
     CGManeuverStreet *m_streets;
     int m_streetAmount;
     unsigned short m_streetCount;
-    int m_40[4];
+    int *m_40;
+    unsigned short m_44;
+    int m_48;
+    int m_4c;
     unsigned char m_maneuverAmount;
     unsigned short m_maneuvers[ManeuverAmount];
     int m_58[2];
     int m_isHighway[2];
     unsigned m_kinds[2];
-    int m_70[21];
-    int m_startStreets[4];
-    int m_endStreets[4];
-    int m_e4[5];
+    CGManeuverSymbol m_symbols[ManeuverAmount];
+    unsigned char m_c0;
+    int m_startStreets[ManeuverAmount];
+    int m_startDirections[ManeuverAmount];
+    int m_endStreets[ManeuverAmount];
+    int *m_paths[ManeuverAmount];
+    int m_pathSizes[ManeuverAmount];
+    unsigned char m_ec;
+    CGIZPagedArray m_lanes;
 };
 
 #endif

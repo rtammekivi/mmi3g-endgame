@@ -84,7 +84,7 @@ int CGIZManeuverArray::findNextIntersection(const CGManeuverTile *tiles, int amo
             right = 0x80000000;
             top = 0x80000000;
             short remaining = combination = maneuver->m_state;
-            unsigned radius = maneuver->m_2c;
+            unsigned radius = maneuver->m_radius;
             if (path.m_lineWidth != 0) {
                 double width = path.center().m_x - path.m_scale.m_position.m_x;
                 const double height = path.m_scale.m_position.m_x + path.m_scale.m_size.m_x - path.center().m_x;
@@ -104,8 +104,8 @@ int CGIZManeuverArray::findNextIntersection(const CGManeuverTile *tiles, int amo
                     CGMercatorPosition first;
                     CGMercatorPosition last;
                     const unsigned short sizes[2] = { radius, radius };
-                    const int longitudes[2] = { maneuver->m_positions[3].m_x, maneuver->m_positions[0].m_x };
-                    const int latitudes[2] = { maneuver->m_positions[3].m_y, maneuver->m_positions[0].m_y };
+                    const int longitudes[2] = { maneuver->m_centreX, maneuver->m_pointX };
+                    const int latitudes[2] = { maneuver->m_centreY, maneuver->m_pointY };
                     for (signed char k = 1; k >= 0; k--) {
                         convertPosition(COORDINATES_WGS84, longitudes[k], latitudes[k], COORDINATES_MERCATOR, &position.m_x,
                                         &position.m_y);
