@@ -6853,3 +6853,6 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   calls the out-of-line function (`T() { init(); }`); calling the out-of-line constructor directly recomputes the address.
 - **`movt; movt; and; tst` before a branch**: both values are locals and the test goes through a flag
   (`int both = a == 2 && b == 1; if (both)`).
+- **`T copy(getter())` and `T copy = getter()` differ in GCC 3.4** when `T` has a copy constructor and the getter returns a const
+  reference: the stack address of the copy gets another allocation priority (`add #16,r4; add r14,r4` against a saved register).
+  Try both, together with one or two levels of inline getters (`m_a->getX()` against `m_a->getX()` calling `m_b.getX()`).

@@ -3699,3 +3699,6 @@ split src/MMI3GApplication/telephony/CTelephonyActionHandlerImpl_identity.cc
 split src/MMI3GApplication/telephony/CTelephonyActionHandlerImpl_lock.cc
 split src/MMI3GApplication/telephony/CTelephonyActionHandlerImpl_nadPower.cc
 split src/MMI3GApplication/telephony/CTelephonyActionHandlerImpl_power.cc
+split src/MMI3GApplication/telephony/CSuppServicesActionHandlerImpl_save.cc
+split src/MMI3GApplication/telephony/CSuppServicesActionHandlerImpl_send.cc
+split src/MMI3GApplication/telephony/CSuppServicesActionHandlerImpl_service.cc
