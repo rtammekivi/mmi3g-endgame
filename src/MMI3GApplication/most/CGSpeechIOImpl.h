@@ -61,9 +61,11 @@ public:
     CSpeechSourceMap(const CSpeechSourceMap &other);
     ~CSpeechSourceMap();
     int insert(const unsigned char &id, const CSpeechSource &source) __asm__("FUN_081c4668");
+    int size() const { return m_count; }
 
 private:
-    int m_0[11];
+    int m_count;
+    int m_4[10];
 };
 
 class CMostSubSystemConfig {

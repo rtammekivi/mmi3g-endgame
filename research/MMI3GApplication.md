@@ -2737,9 +2737,9 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked:
   - `08f56e24` family (4): forwards a 20-byte stack argument; the original keeps the callee address in `r9`.
     `08f56c54` family (4): `va_start` wrapper calling through `*(fn *)0x09a5c460`.
-  - `0900e614` (4), `0900ead0` (4) families, `08feaa80`, `090034fc`, `08feac90`, `0900fe6c`: view constructors of
+  - `0900e614` (4), `0900ead0` (4) families, `090034fc`, `0900fe6c`: view constructors of
     the `080ab738`/`084f4cc0` shape; the zero register (`r2` against `r3`) and the order of the `@8` stores differ
-    (a search over all 720 store orders found none).
+    (a search over all 720 store orders found none). `most/CMostBluetoothFunctions.cc` has the same shape and matches.
   - `08f43f28` family (3): parameter register assignment (4 variants).
   - `08f71310` family (3): `(p != 0) & (name != 0)` gives `and` plus `extu.b` where the original has `tst r1,r2`
     (6 variants).
@@ -3465,3 +3465,35 @@ Parked:
   `r10`. Ruled out: `bool`/`char`/`short`/`long` parameters, value and reference wrappers, a shared local, `-fno-gcse`, the
   condition written out for each object.
 - `086ede64`: a generated bison parser (`yyparse` with its tables and actions), not tried.
+
+## Bluetooth handset, diagnosis and MOST device APIs (0x08fc0000-0x08feffff)
+
+- Parked:
+  - `08fc2a24`, `08fc2e80` (`CtemicBthsApi::respSmsRead`, `eventSmsPush`, 30 lines each): the original reloads `indexList`
+    and indexes it with `shll2`, ours makes an auto-increment pointer of it. Ruled out: `int i`, pointer arithmetic, `while`,
+    `goto` out of the loop, a const or reference parameter, a named message or index, the address of the parameter.
+  - `08fc4b68` (`CtemicBthsApi::onCallForward`, 2 lines): the original loads the address of the enum lookup again for the
+    query of a mode, ours keeps it in r12. Ruled out: inverted and split conditions, `switch`, a named reason, early return.
+  - `08fc5b34` (`CtemicBthsApi::respPbkIndentification`, 8 lines): scheduling of `mov r13,r5` before the first enum lookup and
+    of the load of `this` before the final release. Ruled out: declaration order, combined conditions, early release, `goto`.
+  - `08fd1080` (`CtemicBthsCtrlApi::sendStringArray`, 29 lines): a zero register set before the command string is stored to the
+    list pointer after the trace; ours has the same instructions with r8, r9 and r10 swapped. Ruled out: an error flag, an index
+    variable, `break` and flag loops, flag before or after the messages.
+  - `08fd837c` (`CDiagWrapperImpl::receive`, 14 lines): the original keeps the client of the delivery loop in r2 and addresses
+    the data argument over r1, ours takes r0 for both. Ruled out: other loop shapes, `goto`, an inline helper, a copied client.
+  - `08fd54ac` (the performance table of `diag/diagLog.cc`, 43 lines): the original reloads with r3 as well as r1 and r2, ours
+    only with r1 and r2, and loads the record index before the table. Ruled out: counter types, a record copy, named quotients
+    and times, `%` against a subtraction.
+  - `08fcced8` (`CtemicBthsApi::onAddressBookResolve`, 5 lines): the zero of the list and the count is in r0 before the load of
+    the parser's address, ours takes r1 after it. Ruled out: declaration orders, a shared zero, chained assignments.
+  - `08fe3bf8`, `08fe3c98` (`Ctemicmicrophoneapi::onSendMuteSwitch`, `onModeMicPreProcessing`, 2 lines each) and `08fe3d38`
+    (`onMicClippingStatistic`): the zero stored to the error pointer is in r0, ours in r1 or shared with the flag. Ruled out:
+    declaration orders, `bool` flag, array, struct and volatile pointers, chained assignment.
+  - `08fe75e4` (`CGDSPSinkDTCPExchange::processMessage`, 8 lines): the event pointer and the zero of the text buffer have r8 and
+    r9 swapped. Ruled out: declaration orders of the buffers and index, message before the trace, an early index.
+  - `08fe84c8` (`CGDSPSinkDTCPExchange` constructor, 16 lines): after the open check the original computes `this + 64` again for
+    `m_config` and `m_source`, ours keeps the register of the timer listener base. Ruled out: inline helpers, a local copy of
+    `this`, a reference to `m_config`, inverted condition, `-fno-gcse`, `-frerun-cse-after-loop`, the `-fno-cse-*` flags.
+  - A sweep of 29 optimisation flags improved none of `08fc5b34`, `08fd1080`, `08fd837c`, `08fe3bf8`, `08fe3c98`, `08fe3d38`,
+    `08fe75e4`; `08fd54ac` only went from 43 to 41 lines with `-fforce-addr`.
+- `08fe5bf8` is static-initialiser glue (four tables at `09d7ccb4`-`09d7cce4`), skipped.

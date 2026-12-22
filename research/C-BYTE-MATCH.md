@@ -7718,3 +7718,16 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A static initialiser that tests the same flag before every object** (`tst r8,r8; bt.s` with the slot filled from the next
   call): write the whole condition for each object, `if (int isActive = priority == 0xffff && initialize == 1)`. One shared
   flag gives the same tests with the slots filled from the branch target.
+- **`strlen`, `strcmp` or a pointer reloaded between two such calls** where ours keeps the first result: the string functions
+  were not builtins (`-fno-builtin` for the file), so nothing treats them as pure.
+- **`cmp/eq #17; movt; cmp/eq #18; movt; or; tst` for neighbouring constants**, which `a == 17 || a == 18` folds into a range
+  test: an inline helper taking the two values, `isEither(type, 17, 18)`.
+- **The end of an `if` branch placed far below, right before the block that tests a flag**: one `int isUnknown` set in every
+  failing branch and one `if (isUnknown)` at the end. The other branches are threaded past the test and their stores vanish;
+  `goto` or early returns keep the branch in place.
+- **A second copy of a destructor call and epilogue**: an early `return` in that branch, not an `else`.
+- A constructor's zero and one stores to the fields of a base and of its member interleave in source order: try the orders that
+  the registers suggest (`m_valid = 1; m_c0 = 1; m_instance = 0;`) before calling the schedule unreachable.
+- `quotient = a / b; rest = a % b;` as two named values, `range` computed after the product, gives the libcall once with the
+  remainder by `mul.l`/`sub`.
+- An overriding virtual of an `unsigned char` parameter passes it on without `extu.b`; an `int` parameter handed to one adds it.
