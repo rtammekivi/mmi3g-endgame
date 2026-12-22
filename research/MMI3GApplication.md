@@ -3466,9 +3466,6 @@ Parked:
     skip the null test. A plain zero local is single-set and its load moves to the first use. Ruled out for the swap:
     `number` declared at the top, explicit `result` in the three zero places, store order, swapped arms, `goto done` and
     early `return` forms (all worse).
-  - `08534540` (`CHddMgrJob::getStrategy`): all code is equal but the three replies (two early returns, the end) have their own
-    stack slot in the original (frame 372) and share one in ours (340). Ruled out: named locals, temporaries, reference and
-    by-value senders, a copy constructor.
   - `08534b90` (`CHddMgrJob::setDebugMode`, 18 lines): the original loads 0 again for the `info` argument of the first
     `hddMgrDeviceControl` call, ours reuses the 0 of the debug state local. Ruled out: `bool`, `int` and `unsigned` locals,
     a struct, reference setters, declaration orders.
