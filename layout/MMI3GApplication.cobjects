@@ -3702,3 +3702,7 @@ split src/MMI3GApplication/telephony/CTelephonyActionHandlerImpl_power.cc
 split src/MMI3GApplication/telephony/CSuppServicesActionHandlerImpl_save.cc
 split src/MMI3GApplication/telephony/CSuppServicesActionHandlerImpl_send.cc
 split src/MMI3GApplication/telephony/CSuppServicesActionHandlerImpl_service.cc
+split src/MMI3GApplication/telephony/CPBVCTraceCBServer_commands.cc
+split src/MMI3GApplication/telephony/CVCardCtrl_ctor.cc
+split src/MMI3GApplication/telephony/CVCardCtrl_service.cc
+split src/MMI3GApplication/telephony/CVCardCtrl_vcard.cc
