@@ -329,6 +329,7 @@ split src/MMI3GApplication/hb/CSPHSMSNames.cc
 split src/MMI3GApplication/hb/CSPHSoundIdConversion.cc
 split src/MMI3GApplication/hb/CSPHSoundIdKinds.cc
 split src/MMI3GApplication/hb/CSPHSoundNames.cc
+split src/MMI3GApplication/hb/CSPHMOSTInfoSANotificationSet.cc
 split src/MMI3GApplication/hb/CSPHMediaSARequest.cc
 split src/MMI3GApplication/hb/CSPHSoundSARequest.cc
 split src/MMI3GApplication/hb/CSPHSwdlSelectionSARequest.cc
