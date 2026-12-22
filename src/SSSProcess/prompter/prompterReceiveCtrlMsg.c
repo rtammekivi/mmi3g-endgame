@@ -210,12 +210,12 @@ int prompterReceiveCtrlMsg(void *arg, struct GCFStruct *gcf)
                     CDispatcher_SendError2Router(comp->cdispatcher, s_08123238);
                     ret = 1;
                 } else {
-                    if (StarRec_LL_isEmpty(comp->f16, &empty) != 0) {
+                    if (StarRec_LL_isEmpty(comp->systemcalls, &empty) != 0) {
                         empty = 1;
                         CDispatcher_SendError2Router(comp->cdispatcher, s_08123264);
                     }
                     if (empty != 1) {
-                        if (StarRec_LL_seek(comp->f16, s_0817f5d4) == 0)
+                        if (StarRec_LL_seek(comp->systemcalls, s_0817f5d4) == 0)
                             found = 1;
                     }
                     found |= empty == 1;

@@ -1314,6 +1314,7 @@
 080fc944 src/SSSProcess/gdmres/GdmRes_OpConcat.c
 080fcb0c src/SSSProcess/gdmres/GdmRes_OpCompare.c
 080fcbf0 src/SSSProcess/gdmres/GdmRes_OpToNumber.c
+080fcc90 src/SSSProcess/gdmres/GdmRes_OpSplit.c
 080fce20 src/SSSProcess/gdmres/GdmRes_OpJoin.c
 080fce90 src/SSSProcess/gdmres/GdmRes_OpAppendList.c
 080fd06c src/SSSProcess/gdmres/GdmRes_OpInsert.c
@@ -1323,14 +1324,17 @@
 080fd2e4 src/SSSProcess/gdmres/GdmResStream_ReadByte.c
 080fd300 src/SSSProcess/gdmres/GdmResStream_ReadInt.c
 080fd338 src/SSSProcess/gdmres/GdmResStream_ReadShort.c
+080fd360 src/SSSProcess/gdmres/GdmResStream_Open.c
 080fd4ec src/SSSProcess/gdmres/GdmResStream_FindBlock.c
 080fd544 src/SSSProcess/SAIPDevCBData_2335.c
 080fd570 src/SSSProcess/gdmres/GdmRes_ReadNumbers.c
-080fd6d4 src/SSSProcess/SAIPDevCBData_2338.c
+080fd6d4 src/SSSProcess/gdmres/GdmRes_FreeNumbers.c
+080fd6fc src/SSSProcess/gdmres/GdmRes_FreeCode.c
 080fd860 src/SSSProcess/gdmres/GdmRes_ReadHeader.c
 080fdfb4 src/SSSProcess/gdmres/GdmRes_ReadInfo.c
 080fdff4 src/SSSProcess/gdmres/GdmResHeap_Create.c
 080fe038 src/SSSProcess/gdmres/GdmResHeap_Destroy.c
+080fe238 src/SSSProcess/gdmres/GdmResHeap_Free.c
 080fe2e0 src/SSSProcess/starrec/IntTable_InitOnce.c
 080fe5e8 src/SSSProcess/starrec/StarRec_GetParam.c
 080fe680 src/SSSProcess/starrec/StarRec_IsConv.c .rodata=0817957c

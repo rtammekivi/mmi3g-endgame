@@ -13,7 +13,8 @@ struct PrompterParams {
     const char *svcName;
     int f4;
     const char *f8;
-    int f12[2];
+    const char *recorderName;
+    int f16;
     struct DecoderName *decoders;
 };
 
@@ -82,7 +83,7 @@ struct PromptInst {
     void *markerDelayMutex;
     void *amxModeMutex;
     void *veRules;
-    int f68;
+    void *recorder;
     void *f72;
     struct PromptChannel *channel;
     struct GCFStruct *gcf;
@@ -144,7 +145,7 @@ struct PromptComp {
     void *f4;
     int f8;
     void *f12;
-    void *f16;
+    void *systemcalls;
     void *decoders;
     void *instances;
     void *f28;
