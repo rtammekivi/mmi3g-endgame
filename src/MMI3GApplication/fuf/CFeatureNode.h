@@ -1,0 +1,127 @@
+#ifndef CFEATURENODE_H
+#define CFEATURENODE_H
+
+#pragma interface
+
+void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+
+extern const char emptyStringData[] __asm__("d_09a31390");
+
+class CHBString {
+public:
+    CHBString() : m_data(emptyStringData) {}
+    CHBString(const CHBString &other);
+    ~CHBString();
+
+private:
+    const char *m_data;
+    int m_length;
+};
+
+class CTypeInfo;
+class CFeatureNode;
+class CConstituentNode;
+
+struct CFeatureRef {
+    CFeatureRef(CFeatureNode *node);
+    CFeatureRef(const CFeatureRef &other);
+    ~CFeatureRef();
+    CFeatureNode *operator->() const { return m_node; }
+    CFeatureNode &operator*() const { return *m_node; }
+
+    CFeatureNode *m_node;
+};
+
+struct CFeatureResult {
+    CFeatureResult(const CFeatureResult &other);
+    ~CFeatureResult();
+
+    CFeatureNode *m_node;
+};
+
+struct SNodeRange {
+    int m_first;
+    int m_last;
+};
+
+CFeatureResult makeResult(const CFeatureRef &other) __asm__("FUN_08e739fc");
+
+class CFufObject {
+public:
+    virtual ~CFufObject();
+
+private:
+    int m_references;
+};
+
+class CFufCastable {
+public:
+    virtual ~CFufCastable();
+    virtual void *castTo(const CTypeInfo *type);
+};
+
+class CFufNode : public CFufObject, public CFufCastable {
+public:
+    CFufNode();
+    virtual ~CFufNode();
+    virtual CHBString describe() const;
+    virtual void *castTo(const CTypeInfo *type);
+};
+
+class CKeyNode : public CFufNode {
+public:
+    CKeyNode(const CHBString *key);
+    virtual ~CKeyNode();
+
+protected:
+    const CHBString *m_key;
+};
+
+class CFeatureNode : public CKeyNode {
+public:
+    CFeatureNode(const CHBString *key);
+    virtual ~CFeatureNode();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
+    virtual int slot6();
+    virtual void slot7();
+    virtual void slot8();
+    virtual void slot9();
+    virtual void slot10();
+    virtual void slot11();
+    virtual void slot12();
+    virtual void slot13();
+    virtual void slot14();
+    virtual void slot15();
+    virtual CFeatureRef unify(const CFeatureRef &other, CConstituentNode *left, CConstituentNode *right);
+    virtual void slot17();
+    virtual CFeatureRef combine(const CFeatureResult &other);
+    const CHBString *getKey() const { return m_key; }
+};
+
+class CFufEnvironment {
+public:
+    static CFufEnvironment *instance() __asm__("FUN_08e72610");
+    const CFeatureRef &getTopType() const __asm__("FUN_08e5b976");
+    const CFeatureRef &getBasicType(int index) const __asm__("FUN_08e6f200");
+    unsigned isMarkUsed(unsigned short mark) const { return m_marks.isUsed(mark); }
+
+    int m_0[6];
+    unsigned short m_mark;
+
+    unsigned short getMark() const { return m_mark; }
+
+    struct CNodeMarkSet {
+        unsigned isUsed(unsigned short mark) const __asm__("FUN_08e7234c");
+
+        int m_0[4];
+    } m_marks;
+};
+
+extern CConstituentNode *unificationLeft __asm__("d_09a5b240");
+extern CConstituentNode *unificationRight __asm__("d_09a5b244");
+extern const CHBString *bottomTypeName __asm__("d_09d115d8");
+extern const CHBString *anyTypeName __asm__("d_09d11594");
+
+#endif
