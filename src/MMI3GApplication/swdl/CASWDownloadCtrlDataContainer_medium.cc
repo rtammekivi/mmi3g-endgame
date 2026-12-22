@@ -32,7 +32,7 @@ extern const char sAutoStartSWDLIsActiveAfterStartup[] __asm__("s_095b8410");
 extern const char sFileSize[] __asm__("s_095b7d20");
 
 int scanValue(const char *text, const char *format, int *value) __asm__("FUN_0804b4d8");
-int endInflate(CSwdlInflateData *data) __asm__("FUN_08f4db28");
+int endInflate(CSwdlInflateData *data) __asm__("inflateEnd");
 
 static inline void resetInflate(CSwdlInflateData &data)
 {

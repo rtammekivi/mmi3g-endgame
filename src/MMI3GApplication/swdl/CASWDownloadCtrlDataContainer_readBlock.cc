@@ -26,8 +26,8 @@ extern const char sWeDonTHaveToRepositionU[] __asm__("s_095b7e60");
 int scanValue(const char *text, const char *format, unsigned *value) __asm__("FUN_0804b4d8");
 void *copyMemory(void *to, const void *from, unsigned size) __asm__("FUN_08049910");
 int *errorNumber() __asm__("FUN_0804acc0");
-int startInflate(CSwdlInflateData *data, const char *version, int size) __asm__("FUN_08f4c908");
-int inflate(CSwdlInflateData *data, int flush) __asm__("FUN_08f4c9e8");
+int startInflate(CSwdlInflateData *data, const char *version, int size) __asm__("inflateInit_");
+int inflate(CSwdlInflateData *data, int flush) __asm__("inflate");
 
 int CASWDownloadCtrlDataContainer::readBlock(unsigned id, int handle, char *buffer, int, unsigned position, unsigned size)
 {
