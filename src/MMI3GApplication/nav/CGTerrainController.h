@@ -96,12 +96,28 @@ private:
     void *m_object;
 };
 
+struct SSoarBounds {
+    int m_left;
+    int m_right;
+    int m_top;
+    int m_bottom;
+};
+
 class CSoarTerrainHeader {
 public:
     CSoarTerrainHeader();
+    SSoarBounds bounds() const { return m_bounds; }
+    double scale() const { return m_scale; }
+    int depth() const { return m_depth; }
+    int version() const { return m_version; }
 
 private:
-    int m_0[21];
+    int m_0[11];
+    double m_scale;
+    int m_52[2];
+    int m_depth;
+    int m_version;
+    SSoarBounds m_bounds;
 };
 
 struct STerrainResource {
@@ -141,6 +157,7 @@ public:
     void requestGetMultipleContainers(int session, int context, int layer, CHydraContainerList containers) __asm__("FUN_08ca0830");
     void requestFreeContainer(const CHydraAccessor &accessor) __asm__("FUN_08ca08b0");
     void completeGetContainer(CGTerrainGetContainerTask &task) __asm__("FUN_08ca0aa8");
+    void requestGetLayerInfo(int layer, CHBList<CGLayerInfo> &layers) __asm__("FUN_08ca102c");
     int executeGetContainer(CGTerrainGetContainerTask &task) __asm__("FUN_08ca0eb4");
 
 private:

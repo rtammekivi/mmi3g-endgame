@@ -229,6 +229,7 @@ public:
     int findTile(int x, int y, int isExact) __asm__("FUN_08caf7f8");
     void tilePosition(const CGdbLevel *level, int index, int *x, int *y) __asm__("FUN_08cb0088");
     void tileBounds(const CGdbLevel *level, int index, int *left, int *bottom, int *right, int *top) __asm__("FUN_08cafc18");
+    CGHeapReference getTile(int index, CGdbDatabase *database, const CGdbLevel *level, int isLocked, int *state) __asm__("FUN_08cb04d8");
     int tileCount() const __asm__("FUN_08caee70");
     int tileAt(int x, int y, const CGdbLevel *level, int isExact) __asm__("FUN_08cafa8c");
     int findTile(int id, int isExact, CGdbDatabase *database) __asm__("FUN_08cafae0");

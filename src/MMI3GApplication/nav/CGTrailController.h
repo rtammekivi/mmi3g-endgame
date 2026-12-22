@@ -10,9 +10,26 @@ class CMostTrackpoint {
 public:
     CMostTrackpoint();
     ~CMostTrackpoint();
+    CMostTrackpoint &operator=(const CMostTrackpoint &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        m_distance = other.m_distance;
+        m_stamp = other.m_stamp;
+        m_20 = other.m_20;
+        m_course = other.m_course;
+        m_28 = other.m_28;
+        return *this;
+    }
 
-private:
-    int m_0[8];
+    int m_0;
+    int m_x;
+    int m_y;
+    unsigned m_distance;
+    unsigned m_stamp;
+    int m_20;
+    unsigned short m_course;
+    int m_28;
 };
 
 class CMostTrackpointList {
@@ -28,6 +45,8 @@ class CMostTrackpointData {
 public:
     CMostTrackpointData();
     ~CMostTrackpointData();
+    int count() const __asm__("FUN_08e300c8");
+    const CMostTrackpoint &at(int index) const __asm__("FUN_08e30304");
 
 private:
     int m_0[277];
@@ -301,7 +320,11 @@ public:
 struct STrailPoint {
     int m_x;
     int m_y;
-    int m_8[4];
+    unsigned short m_course;
+    unsigned short m_distance;
+    unsigned m_stamp;
+    int m_16;
+    unsigned short m_20;
 };
 
 class CTrailTile {
@@ -312,6 +335,7 @@ public:
     CTrailBounds &bounds() __asm__("FUN_08ca15bc");
     void setBounds(const CTrailBounds &bounds) __asm__("FUN_08ca15c4");
     char *points() __asm__("FUN_08ca15d0");
+    STrailPoint *list() __asm__("FUN_08ca15d0");
     STrailPoint &point(int index) { return reinterpret_cast<STrailPoint *>(points())[index]; }
     int isUsed() const __asm__("FUN_08ca15d6");
     int size() const __asm__("FUN_08ca15b0");
@@ -352,13 +376,13 @@ struct CGLayerInfo;
 class CTrailCoordinateList;
 
 struct STrackpointUpdate {
-    int m_first;
-    int m_last;
+    unsigned m_first;
+    unsigned m_last;
     int m_firstIndex;
     int m_lastIndex;
     int m_kind;
     int m_isSync;
-    short m_isRequested;
+    unsigned short m_added;
 };
 
 class CGTrailController : public CGHydraController {
@@ -374,6 +398,8 @@ public:
     void clearTrackpoints() __asm__("FUN_08ca1a18");
     void extendBounds(int x, int y) __asm__("FUN_08ca1b88");
     void requestGetSingleContainer(int session, int context, int layer, long long container) __asm__("FUN_08ca16d4");
+    int findStamp(unsigned stamp, int &index, int &isBefore, int &isAfter) __asm__("FUN_08ca232c");
+    void findRange(unsigned first, unsigned last, int &firstIndex, int &lastIndex) __asm__("FUN_08ca2634");
     void cloneTrackpointBuffer() __asm__("FUN_08ca21b0");
     void notifyBounds(long long position, long long destination) __asm__("FUN_08ca283c");
     void addLayers(CHydraTypeList &types, CHydraLayerList &layers) __asm__("FUN_08ca4530");
@@ -383,6 +409,10 @@ public:
     void allocTrackpointBuffer() __asm__("FUN_08ca1aec");
     void releaseTrackpoints() __asm__("FUN_08ca1ac4");
     int pushTrackpointUpdate(int first, int last, int kind, int isSync) __asm__("FUN_08ca1bf8");
+    void addUpdateBounds(int isReset, int first, int last) __asm__("FUN_08ca1870");
+    int clearPoints(int first, int last) __asm__("FUN_08ca1d68");
+    void invalidateBounds() __asm__("FUN_08ca2180");
+    void requestBufferCheck() __asm__("FUN_08ca2b3c");
     void doTrackpointUpdates(int count) __asm__("FUN_08ca2bdc");
     void completeSyncWithNavi() __asm__("FUN_08ca2f14");
     void notifyTrackInfo(unsigned first, unsigned size) __asm__("FUN_08ca1d64");
@@ -406,9 +436,9 @@ private:
     int m_isOperable;
     int m_isConnected;
     unsigned m_bufferSize;
-    int m_startIndex;
-    int m_56;
-    int m_60;
+    unsigned m_startIndex;
+    unsigned m_56;
+    unsigned m_60;
     unsigned m_maximumDifference;
     unsigned m_minimumStart;
     unsigned m_capacity;
@@ -418,8 +448,8 @@ private:
     CMostTrackpoint m_first;
     CMostTrackpoint m_latest;
     CMostTrackpoint m_current;
-    int m_184;
-    int m_188;
+    unsigned m_184;
+    unsigned m_188;
     int m_192;
     int m_isUpdating;
     int m_200;
