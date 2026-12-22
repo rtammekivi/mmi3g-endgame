@@ -73,6 +73,21 @@ extern const char msgExecuteSend[] __asm__("s_0994b2b4");
 extern const char msgExecuteProgress[] __asm__("s_0994b2e8");
 extern const char msgExecuteError[] __asm__("s_0994b314");
 extern const char msgExecuteClose[] __asm__("s_0994b348");
+extern const char msgStatus[] __asm__("s_0994b378");
+extern const char msgStatusBefore[] __asm__("s_0994b398");
+extern const char msgStatusAfter[] __asm__("s_0994b3dc");
+extern const char msgStatusBeforeResult[] __asm__("s_0994b420");
+extern const char msgStatusAfterResult[] __asm__("s_0994b464");
+extern const char textTrue[] __asm__("s_0994b4a8");
+extern const char textFalse[] __asm__("s_0994b4b0");
+extern const char msgStatusReturned[] __asm__("s_0994b4b8");
+extern const char msgStatusError[] __asm__("s_0994b4d0");
+
+struct CGpsStatusRequest {
+    int m_index;
+    int m_status;
+    int m_value;
+};
 
 enum { ErrorParameter = 0x1000, ErrorNotOpened = 0x2200 };
 
@@ -428,4 +443,54 @@ void CHBJobGPSBase::execute()
         finish(jobError);
         hbSleep(100);
     }
+}
+
+int CHBJobGPSBase::getStatus(char *status, int size)
+{
+    CHBTrace trace(&traceGetStatus);
+    int opened = isOpened();
+    int result = 0;
+    if (opened && ((size != 0) & (status != 0)) != 0) {
+        trace.info(msgStatus);
+        swdlDebugLog(msgStatus);
+        hbMemset(status, 0, size);
+        if (isControlOnly()) {
+            CGpsStatusRequest request;
+            CGpsStatusRequest *data = &request;
+            int command = m_driver->controlCode(CGSwdlIODeviceQNX::ControlFinish);
+            int info = 0;
+            for (int i = 0; i < size; i++) {
+                int success;
+                request.m_status = 0;
+                request.m_value = 0;
+                info = 0;
+                request.m_index = i;
+                hbSleep(50);
+                if (request.m_index != 3) {
+                    trace.info(msgStatusBefore, command, request.m_index, request.m_value, data->m_status, sizeof(request), info);
+                    swdlDebugLog(msgStatusBefore, command, request.m_index, request.m_value, data->m_status, sizeof(request), info);
+                    success = devctl(command, data, sizeof(request), &info);
+                    trace.info(msgStatusAfter, command, request.m_index, request.m_value, data->m_status, sizeof(request), info);
+                    swdlDebugLog(msgStatusAfter, command, request.m_index, request.m_value, data->m_status, sizeof(request), info);
+                } else {
+                    trace.info(msgStatusBeforeResult, command, request.m_index, request.m_value, data->m_status, sizeof(request), info);
+                    swdlDebugLog(msgStatusBeforeResult, command, request.m_index, request.m_value, data->m_status, sizeof(request), info);
+                    success = devctl(command, data, sizeof(request), &info);
+                    trace.info(msgStatusAfterResult, command, request.m_index, request.m_value, data->m_status, sizeof(request), info);
+                    swdlDebugLog(msgStatusAfterResult, command, request.m_index, request.m_value, data->m_status, sizeof(request), info);
+                }
+                trace.info(msgStatusReturned, success == 1 ? textTrue : textFalse);
+                swdlDebugLog(msgStatusReturned, success == 1 ? textTrue : textFalse);
+                status[i] = request.m_value;
+                result++;
+            }
+            hbSleep(50);
+        } else {
+            result = read(status, size);
+        }
+    } else {
+        trace.info(msgStatusError, status, size, opened ? textYes : textNo);
+        swdlDebugLog(msgStatusError, status, size, opened ? textYes : textNo);
+    }
+    return result;
 }

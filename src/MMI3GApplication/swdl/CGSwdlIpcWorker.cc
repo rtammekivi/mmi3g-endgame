@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZTV15CGSwdlIpcWorker=0x0994d84c _ZN11CWorkerBaseC2Ev=0x08c781e8 _ZN15CGSwdlIpcWorkerC1EPiS0_RK9CHBStringh=0x08fa626c _ZN15CGSwdlIpcWorkerD1Ev=0x08fa5f40 _ZN13CHBIpcMessageC1Ev=0x08fa6760 _ZN13CHBIpcMessageC1ERKS_=0x08fa6788 _ZN13CHBIpcMessageD1Ev=0x08fa67a0 _ZN31CGSwdlIpcWorkerNotificationDataC1E13CHBIpcMessage=0x08fa5e64 _ZN31CGSwdlIpcWorkerNotificationDataD1Ev=0x08fa5e8c memset=0x0804b7cc _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 */
+/* asmtree-syms: _ZN15CGSwdlIpcWorkerD1Ev=0x08fa5f40 _ZTV15CGSwdlIpcWorker=0x0994d84c _ZN11CWorkerBaseC2Ev=0x08c781e8 _ZN15CGSwdlIpcWorkerC1EPiS0_RK9CHBStringh=0x08fa626c _ZN13CHBIpcMessageC1Ev=0x08fa6760 _ZN13CHBIpcMessageC1ERKS_=0x08fa6788 _ZN13CHBIpcMessageD1Ev=0x08fa67a0 _ZN31CGSwdlIpcWorkerNotificationDataC1E13CHBIpcMessage=0x08fa5e64 _ZN31CGSwdlIpcWorkerNotificationDataD1Ev=0x08fa5e8c memset=0x0804b7cc _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 */
 #include "CGSwdlIpcWorker.h"
 #include "CHBSWDLDebugLog.h"
 #include "CHBTrace.h"
@@ -89,4 +89,10 @@ int CGSwdlIpcWorker::execute()
         swdlDebugLog(msgAvailable, *m_available);
     }
     return WorkerContinue;
+}
+
+void runIpcWorker(const CGSwdlIpcWorkerArguments &arguments, CHBThread *thread)
+{
+    CGSwdlIpcWorker worker(arguments.m_handle, arguments.m_available, *arguments.m_channel, *arguments.m_headerLength);
+    thread->run(&worker);
 }

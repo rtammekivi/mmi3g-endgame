@@ -7337,3 +7337,6 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `sloop_run`).
 - A buffer address that wrongly gets a callee-saved register: use one success body, `if (ok) {...} unlock; return ret;`,
   instead of an early return (vdev-logvolmgr `res_if_show_package`).
+- **`bf L; mov rA,rB` (annulled slot from the fall-through) where ours has `bf.s L` with the first insn of `L`**: the
+  branch prediction differs, not the schedule: reorg fills from the side it expects to run. `__builtin_expect(!x, 1)` on
+  the condition checks this in one try and matches (MMI3GApplication `CHBJobDU::handleMessage`).

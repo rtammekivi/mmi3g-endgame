@@ -35,4 +35,18 @@ private:
     unsigned char m_headerLength;
 };
 
+class CHBThread {
+public:
+    void run(CWorkerBase *worker) __asm__("FUN_08083618");
+};
+
+struct CGSwdlIpcWorkerArguments {
+    int *m_handle;
+    int *m_available;
+    const CHBString *m_channel;
+    const unsigned char *m_headerLength;
+};
+
+void runIpcWorker(const CGSwdlIpcWorkerArguments &arguments, CHBThread *thread) __asm__("FUN_08fa580c");
+
 #endif

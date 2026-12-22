@@ -24,8 +24,11 @@ public:
     ~CHBTimer();
     void start(int interval, int count) __asm__("FUN_08094afc");
 
+    int isRunning() const { return m_running != 0; }
+
 private:
-    int m_0[4];
+    int m_0[3];
+    int m_running;
 };
 
 class CHBMutex {

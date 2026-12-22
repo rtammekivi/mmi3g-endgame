@@ -51,6 +51,7 @@ public:
     virtual void handleMessage(CHBIpcMessage &message);
 
     unsigned char diagParser(const CHBIpcCommand *commands, const void *message, unsigned char *code) __asm__("FUN_08fa524c");
+    int readShort(const unsigned char *data) __asm__("FUN_08f9ea78");
     void writeData() __asm__("FUN_08fa52d4");
     void sendKWPString(int command) __asm__("FUN_08fa53a4");
     void openChannel() __asm__("FUN_08fa5768");

@@ -7,6 +7,31 @@
 void *hbMemset(void *destination, int value, unsigned size) __asm__("FUN_0804b7cc");
 extern "C" void *memcpy(void *destination, const void *source, unsigned size);
 
+extern const CHBTraceInfo traceHandleMessage __asm__("d_09d77a28");
+extern const char msgReceiverReady[] __asm__("s_09948e38");
+extern const char msgStartDiagnosisSession[] __asm__("s_09948e4c");
+extern const char msgDownloadOk[] __asm__("s_09948e78");
+extern const char msgPaused[] __asm__("s_09948eb8");
+extern const char msgDownloadFailed[] __asm__("s_09948ecc");
+extern const char msgTransferOk[] __asm__("s_09948f14");
+extern const char msgPaused2[] __asm__("s_09948f50");
+extern const char msgTransferFailed[] __asm__("s_09948f68");
+extern const char msgTransferExit[] __asm__("s_09948fac");
+extern const char msgTransferExitOk[] __asm__("s_09948fd4");
+extern const char msgTransferExitFailed[] __asm__("s_0994900c");
+extern const char msgDeviceName[] __asm__("s_09949054");
+extern const char msgHardwareIdentifier[] __asm__("s_09949084");
+extern const char msgSignatureOk[] __asm__("s_099490a0");
+extern const char msgChecksumOk[] __asm__("s_099490b4");
+extern const char msgModuleActivated[] __asm__("s_099490c0");
+extern const char msgSignatureFailed[] __asm__("s_099490d8");
+extern const char msgChecksumFailed[] __asm__("s_099490f0");
+extern const char msgECUReset[] __asm__("s_09949104");
+extern const char msgUnknownRoutine[] __asm__("s_09949124");
+extern const char msgTransferRejected[] __asm__("s_09949154");
+extern const char msgNegativeResponse[] __asm__("s_09949174");
+extern const char msgRejected[] __asm__("s_099491b4");
+extern const char msgUnknownCommand[] __asm__("s_099491c8");
 extern const CHBTraceInfo tracePauseJob __asm__("d_09d778b4");
 extern const CHBTraceInfo traceContinueJob __asm__("d_09d778c0");
 extern const CHBTraceInfo traceExecute __asm__("d_09d778cc");
@@ -36,6 +61,14 @@ enum {
     ErrorNotAvailable = 0x2200,
     ErrorReadFailed = 0x3001,
     HeaderSize = 15
+};
+
+enum {
+    MaximumRetries = 20,
+    ErrorErase = 0x2201,
+    ErrorProgram = 0x2202,
+    ErrorRejected = 0x2300,
+    ErrorVerify = 0x2302
 };
 
 CHBJobDU::CHBJobDU(CHBSWDLDataObject *dataObject, unsigned short blockId)
@@ -191,4 +224,183 @@ void CHBJobDU::sendTransferData(int next)
     swdlDebugLog(msgSendData, m_buffer[0], m_buffer[1], m_buffer[2], m_buffer[3], m_buffer[4], m_buffer[5],
         m_buffer[6], m_buffer[7], m_buffer[8], m_buffer[9], m_buffer[10], m_buffer[11]);
     writeData();
+}
+
+static inline int isEqual(const unsigned short &expected, int value)
+{
+    return expected == value;
+}
+
+void CHBJobDU::handleMessage(CHBIpcMessage &message)
+{
+    CHBTrace trace(&traceHandleMessage);
+    CHBMutexLock lock(&m_mutex);
+    unsigned char code = 0;
+    const unsigned char *data = message.m_data;
+    if (diagParser(ipcCommands, data, &code)) {
+        switch (code) {
+        case ReceiverReady:
+            trace.info(msgReceiverReady);
+            swdlDebugLog(msgReceiverReady);
+            if (!ipcConnected) {
+                ipcConnected = 1;
+                execute();
+            }
+            break;
+        case StartDiagnosisSession:
+            trace.info(msgStartDiagnosisSession);
+            swdlDebugLog(msgStartDiagnosisSession);
+            break;
+        case RequestDownload:
+            if (!data[3]) {
+                m_360 = readShort(data + 8);
+                m_blockCounter = m_360;
+                m_362 = readShort(data + 10);
+                m_364 = readShort(data + 6);
+                m_maxBlockSize = readShort(data + 4);
+                memcpy(m_368, data + 12, 4);
+                trace.info(msgDownloadOk, m_360, m_362, m_364, m_maxBlockSize, m_368);
+                swdlDebugLog(msgDownloadOk, m_360, m_362, m_364, m_maxBlockSize, m_368);
+                m_retries = 0;
+                m_size = m_dataObject->length();
+                if (!m_paused) {
+                    sendTransferData(1);
+                } else {
+                    trace.info(msgPaused);
+                    swdlDebugLog(msgPaused);
+                    m_transferPending = 1;
+                }
+            } else {
+                trace.info(msgDownloadFailed, data[0], data[1], data[2], data[3]);
+                swdlDebugLog(msgDownloadFailed, data[0], data[1], data[2], data[3]);
+                if (m_retries < MaximumRetries) {
+                    if (m_timer.isRunning()) {
+                        m_392 = 1;
+                    } else {
+                        m_retries++;
+                        sendRequestDownload();
+                    }
+                } else {
+                    handleError(ErrorErase);
+                }
+            }
+            break;
+        case TransferData:
+            if (!data[3]) {
+                if (!isEqual(m_blockCounter, readShort(data + 1)))
+                    hbAssertFailed(225, fileName);
+                m_position += m_blockSize;
+                trace.info(msgTransferOk, m_blockSize, m_position, m_size);
+                swdlDebugLog(msgTransferOk, m_blockSize, m_position, m_size);
+                m_retries = 0;
+                progress(m_blockSize);
+                if ((int)m_position >= (int)m_size - HeaderSize) {
+                    sendTransferExit();
+                } else {
+                    m_blockCounter++;
+                    if (!m_paused) {
+                        sendTransferData(1);
+                    } else {
+                        trace.info(msgPaused2);
+                        swdlDebugLog(msgPaused2);
+                        m_transferPending = 1;
+                    }
+                }
+            } else {
+                trace.info(msgTransferFailed, data[0], data[1], data[2], data[3]);
+                swdlDebugLog(msgTransferFailed, data[0], data[1], data[2], data[3]);
+                if (m_retries < MaximumRetries) {
+                    m_retries++;
+                    sendTransferData(0);
+                } else {
+                    handleError(ErrorProgram);
+                }
+            }
+            break;
+        case TransferExit:
+            trace.info(msgTransferExit);
+            swdlDebugLog(msgTransferExit);
+            if (__builtin_expect(!data[3], 1)) {
+                if (!isEqual(m_blockId, readShort(data + 1)))
+                    hbAssertFailed(274, fileName);
+                memcpy(m_373, data + 4, 4);
+                trace.info(msgTransferExitOk, m_373);
+                swdlDebugLog(msgTransferExitOk, m_373);
+                finishJob(0, 0);
+            } else {
+                trace.info(msgTransferExitFailed, data[0], data[1], data[2], data[3]);
+                swdlDebugLog(msgTransferExitFailed, data[0], data[1], data[2], data[3]);
+                handleError(ErrorVerify);
+                return;
+            }
+            break;
+        case DeviceName: {
+            char name[250];
+            memcpy(name, data + 2, message.m_length - 2);
+            name[message.m_length - 2] = 0;
+            trace.info(msgDeviceName, name);
+            swdlDebugLog(msgDeviceName, name);
+            m_300 = name;
+            trace.info(msgHardwareIdentifier, m_300.c_str());
+            swdlDebugLog(msgHardwareIdentifier, m_300.c_str());
+            finishJob(0, 0);
+            return;
+        }
+        case SignatureOk:
+            trace.info(msgSignatureOk);
+            swdlDebugLog(msgSignatureOk);
+            finishJob(0, 0);
+            break;
+        case ChecksumOk:
+            trace.info(msgChecksumOk);
+            swdlDebugLog(msgChecksumOk);
+            finishJob(0, 0);
+            break;
+        case ModuleActivated:
+            trace.info(msgModuleActivated);
+            swdlDebugLog(msgModuleActivated);
+            finishJob(0, 0);
+            break;
+        case SignatureFailed:
+            trace.error(msgSignatureFailed);
+            handleError(ErrorVerify);
+            break;
+        case ChecksumFailed:
+            trace.error(msgChecksumFailed);
+            handleError(ErrorVerify);
+            return;
+        case ECUReset:
+            trace.info(msgECUReset);
+            swdlDebugLog(msgECUReset);
+            break;
+        case UnknownRoutine:
+            trace.warning(msgUnknownRoutine);
+            break;
+        case TransferDataRejected:
+            trace.info(msgTransferRejected);
+            swdlDebugLog(msgTransferRejected);
+            trace.error(msgNegativeResponse, data[0], data[1], data[2]);
+            if (m_retries < MaximumRetries) {
+                m_retries++;
+                sendTransferData(0);
+                return;
+            } else {
+                handleError(ErrorProgram);
+            }
+            return;
+        case Rejected:
+            trace.info(msgRejected);
+            swdlDebugLog(msgRejected);
+            trace.error(msgNegativeResponse, data[0], data[1], data[2]);
+            handleError(ErrorRejected);
+            return;
+        default:
+            trace.info(msgUnknownCommand, data[0]);
+            swdlDebugLog(msgUnknownCommand, data[0]);
+            break;
+        }
+    } else {
+        trace.info(msgUnknownCommand, data[0]);
+        swdlDebugLog(msgUnknownCommand, data[0]);
+    }
 }
