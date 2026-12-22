@@ -1,15 +1,71 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN10MOSTHeaderC1Eiiiiit=0x0808d18c _ZN10MOSTHeaderD1Ev=0x0808d21c _ZN11MOSTMessageC1ERK10MOSTHeaderRK16CHBMessageStreamii=0x0808cd48 _ZN11MOSTMessageD1Ev=0x0808cdc0 _ZN15CHBQueueAddressC1Eti=0x08073d1c _ZN16CHBThreadAddressC1Eii=0x08072668 _ZN16CHBFunctionEventC1Ei=0x0809a864 _ZN16CHBFunctionEventC1Eittix=0x0809a89c _ZN16CHBFunctionEventD1Ev=0x0809a928 _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamC1ERKS_=0x0807d454 _ZN16CHBMessageStreamD1Ev=0x0807d524 */
+/* asmtree-syms: _ZN15CHBFunctionBase11sendMessageEP16CHBMessageStreami=0x0809a4dc _ZN15CHBReceiverListC1Ev=0x08099b5c _ZN15CHBReceiverListD1Ev=0x080728e0 _ZN15CHBInstanceListC1Ev=0x08085636 _ZN15CHBInstanceListD1Ev=0x0808588c _ZN21CHBMOSTServiceKeyListD1Ev=0x08063688 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN10MOSTHeaderC1Eiiiiit=0x0808d18c _ZN10MOSTHeaderD1Ev=0x0808d21c _ZN11MOSTMessageC1ERK10MOSTHeaderRK16CHBMessageStreamii=0x0808cd48 _ZN11MOSTMessageD1Ev=0x0808cdc0 _ZN15CHBQueueAddressC1Eti=0x08073d1c _ZN16CHBThreadAddressC1Eii=0x08072668 _ZN16CHBFunctionEventC1Ei=0x0809a864 _ZN16CHBFunctionEventC1Eittix=0x0809a89c _ZN16CHBFunctionEventD1Ev=0x0809a928 _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamC1ERKS_=0x0807d454 _ZN16CHBMessageStreamD1Ev=0x0807d524 */
 #include "CHBFunctionPropSingle.h"
 
 CHBLogFuncIndication *createIndication(const CHBFunctionEvent &event) __asm__("FUN_0808f764");
 CHBOutputStream &operator<<(CHBOutputStream &stream, const int &value) __asm__("FUN_0805e9f6");
 
 extern const CHBTraceInfo traceSendError __asm__("d_09a6b93c");
+extern const CHBTraceInfo traceSendMessage __asm__("d_09a6b930");
 extern const char fileFunctionBase[] __asm__("s_093d83e0");
 extern const char msgWriteError[] __asm__("s_093d83f4");
+extern const char msgTooLarge[] __asm__("s_093d840c");
 
+unsigned short hbFunctionId(const CHBFunctionBase *function) __asm__("FUN_0808e864");
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+
+class CHBReceiverList {
+public:
+    CHBReceiverList();
+    ~CHBReceiverList();
+    int count() const { return m_count; }
+    void append(const int &receiver) __asm__("FUN_0806dfe8");
+    const int &at(int index) const __asm__("FUN_08073230");
+
+private:
+    int m_count;
+    int m_capacity;
+    int *m_data;
+    int m_default;
+};
+
+class CHBInstanceList {
+public:
+    CHBInstanceList();
+    ~CHBInstanceList();
+    void append(const unsigned char &instance) __asm__("FUN_08066ae0");
+    const unsigned char &at(int index) const __asm__("FUN_08085ef4");
+
+private:
+    int m_count;
+    int m_capacity;
+    unsigned char *m_data;
+    unsigned char m_default;
+};
+
+struct CHBMOSTServiceKey {
+    unsigned short m_deviceId;
+    unsigned short m_instance;
+};
+
+class CHBMOSTServiceKeyList {
+public:
+    ~CHBMOSTServiceKeyList();
+    int count() const { return m_count; }
+    const CHBMOSTServiceKey &at(int index) const __asm__("FUN_08085df0");
+
+private:
+    int m_count;
+    int m_capacity;
+    CHBMOSTServiceKey *m_data;
+    CHBMOSTServiceKey m_default;
+};
+
+class CHBMOSTEventHandler {
+public:
+    static CHBMOSTEventHandler *instance() __asm__("FUN_08063e00");
+    CHBMOSTServiceKeyList devicesOf(unsigned char fblock) __asm__("FUN_08064060");
+};
 
 int CHBFunctionBase::send()
 {
@@ -189,5 +245,60 @@ void CHBFunctionBase::sendParameterError(
                 trace.error(msgWriteError);
         }
         sendStoredError(OPTYPE_ERROR, receiver);
+    }
+}
+
+static inline unsigned char instanceIdOf(const CHBFunctionBlock *block)
+{
+    return block->m_instanceId;
+}
+
+static inline int instanceOf(const CHBMOSTServiceKey &key)
+{
+    return key.m_instance;
+}
+
+static inline CHBMOSTServiceKeyList devicesOf(unsigned char f)
+{
+    return CHBMOSTEventHandler::instance()->devicesOf(f);
+}
+
+void CHBFunctionBase::sendMessage(CHBMessageStream *stream, const int opType)
+{
+    int i = 0;
+    CHBTrace trace(&traceSendMessage);
+    CHBReceiverList receivers;
+    CHBInstanceList instances;
+    if (!m_block) {
+        hbAssertFailed(93, fileFunctionBase);
+    } else {
+        if (m_132) {
+            CHBMOSTServiceKeyList devices = devicesOf(m_block->m_fblockId);
+            for (i = 0; i < devices.count(); i++) {
+                const CHBMOSTServiceKey &key = devices.at(i);
+                receivers.append(key.m_deviceId << 16 | 968);
+                unsigned char instance = instanceOf(key);
+                if (instance == 255)
+                    instance = m_block->m_instanceId;
+                instances.append(instance);
+            }
+            m_132 = 0;
+        } else {
+            receivers.append(m_receiver);
+            instances.append(instanceIdOf(m_block));
+        }
+        for (i = 0; i < receivers.count(); i++) {
+            int receiver = receivers.at(i);
+            int fblock = m_block->m_fblockId;
+            int instance = instances.at(i);
+            if (static_cast<unsigned>(stream->m_size) <= 0x7fff || m_priority) {
+                unsigned short length = stream->m_size;
+                MOSTHeader header(static_cast<unsigned short>(receiver), fblock, instance, m_functionId, opType, length);
+                CHBMessageEvent *event = CHBMessageEvent::create(MOSTMessage(header, *stream, m_priority, m_retries));
+                event->post(currentThread(), queueAddress(static_cast<unsigned>(receiver) >> 16));
+            } else {
+                trace.warning(msgTooLarge, hbFunctionId(this));
+            }
+        }
     }
 }
