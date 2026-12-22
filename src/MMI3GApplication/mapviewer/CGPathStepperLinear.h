@@ -63,7 +63,7 @@ public:
     virtual ~CGPathStepperBase();
     virtual int start(const CGPathPoint *points, int count, int tolerance, int *context,
                       CGPathAngleCorrection *correction, int isForward) = 0;
-    virtual int step(const CGFloatValue *length) = 0;
+    virtual CGFloatValue step(const CGFloatValue &length) = 0;
     virtual void moveSideways(int distance, int *result) = 0;
     virtual int move(int *result) = 0;
     virtual unsigned short angle() const = 0;
@@ -103,7 +103,7 @@ public:
     virtual ~CGPathStepperLinear();
     virtual int start(const CGPathPoint *points, int count, int tolerance, int *context,
                       CGPathAngleCorrection *correction, int isForward);
-    virtual int step(const CGFloatValue *length);
+    virtual CGFloatValue step(const CGFloatValue &length);
     virtual void moveSideways(int distance, int *result);
     virtual int move(int *result);
     virtual unsigned short angle() const;
