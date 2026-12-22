@@ -1234,7 +1234,7 @@ Parked:
 
 - Matched (6): `eng/CEngBt31A.cc` (`0891826c` trace + stack-argument vcall, `register char *s __asm__("r10") = self` swaps the `self`/`a` registers), `CEngBt31B.cc` (`0892a24c` byte counter, `int a = c != 112; int b = c != 0xf0; if (a & b)` gives the `negc`/`tst` pair), `CEngBt31C.cc` (`08928188` search over `CHBList<E32>` with a 32-byte local element: ctor/dtor/`operator=` as `089280f8`/`08928110`/`08928138`, `at()` is `08777728`), `CEngBt31D.cc` (`0892824c` loop `i <= n` with a 24-byte `memcpy` element copy, needs `memcpy=0x08049910` in asmtree-syms), `CEngBt31E.cc` (`0891fa9c`: `((int *)self)[16]` for the `@(0,r8)` store), `usb/CUsbBt31A.cc` (`089c48d0`: `write(self->fd, itoa(N, buf, 10), strlen(buf) + 1)` nine times).
 - Parked: `0891849c` (constructor: `p + 16` copy kept in r12 and three separate zero registers in the firmware).
-- Not functions: the 37-instruction USB leftovers (`089c2eb0 089c3268 089c347c 089c3910 089c42dc 089c4838 089c626c 089c63a4 089c75e0 089c7e30`) start inside another body; `089c5e4c` has an unnamed function at `089c5e68` in the same asm file.
+- Not functions: the 37-instruction USB leftovers (`089c2eb0 089c3268 089c347c 089c3910 089c42dc 089c4838 089c626c 089c63a4 089c75e0 089c7e30`) start inside another body.
 - Left in asm and untried: about 110 in eng `088fe000-08930000` and USB `089c0000-089c8000`, all over 100 instructions apart from the pool leftovers above; no instruction-signature twins remain.
 ## eng and USB, round 34 (mmi-bt34)
 
@@ -1783,7 +1783,6 @@ Parked:
 - `0905d484` (`sa/handler1000.cc`): `short code = *(short *)(p + 22); __asm__ volatile("" : : "r"(p)); if (code ==
   1000)` copies `p` in the `bt.s` delay slot instead of adding in place.
 - Parked:
-  - Wrong starts in the bodies layout: `0912eb4c` starts at `0912eb48`, `09129e80` at `09129e7c`, `091a23f6` at `091a23f0` (moves scheduled above the prologue); `091c9cf4` and `091c9cfe` are one constructor, `091c9cf4`-`091c9d0e`.
   - Left for the stub-handler round: about 70 `08093a20` dispatchers, 50 `080604ec` request handlers and 70
     `0806ee48`/`0806ed8c` notification setters (`09068f0c 09180f90 0913b57c`).
 
@@ -4097,3 +4096,59 @@ Parked functions, with the best attempt and what was ruled out:
   details of the selected location are put together, the original keeps the new `CNavLocationDetails` in r10 and the empty title
   in r11, ours the other way round. Ruled out: named locals, temporaries in a direct assignment, inline setters in the state,
   the state machine and as functions, implicit conversion of the title.
+
+## Navigation core services (0x81e0000-0x81fffff, `nav/CSNC*Impl*`, `nav/CNav*From*`)
+
+- `CSNCNavTrailMgtImpl::requestTrailStore` (081f4bc8), about 30 words: `this`, the data object and one shared zero hold
+  r12/r13/r11, GCC keeps the length address in a register and rotates the rest. Tried: every order of the three locals,
+  the buffer handling as an inline helper (pointer and reference), a named zero.
+- `CSNCNavSpeechOutputImpl::requestVoiceAdvice` (081f07a0), one register: the last branch stores its zero from r1, GCC from r10.
+  The local that starts at 0 is stored in both repeat branches and then takes the results of the other two `sendOrder` calls;
+  `state = 0; m_audioMode = state;` at the end gives everything but that register. A literal 0 there leaves the local with 7
+  references, one short of the priority that puts it in r10 before the member addresses. Tried: `do {} while (0)` weights, the
+  result through a second local, more zero assignments, single flags.
+- `CNavSpeakerListRingSp::readNavCoreMessage` (081f1a10), about 12 words: speaker id built in r1 (GCC r2) and the spilled
+  loop counter starts in r11 (GCC r1). The language word is read before the name is copied and split with
+  `code >>= 16`, `code >>= 8`. Tried: all statement and declaration orders of the loop body, three loop forms.
+- `CSNCNavMapRouteDisplayImpl::requestGetSegments` (081e6434), one instruction: the first loop test compares the count
+  with a zero set in r12 at the start of the function, GCC starts the loop counter there. Tried: the zero as start value,
+  as error detail and as loop guard, the counter at function scope and per loop. The payload is filled through a reference.
+- `CSNCNavPositioningImpl::readGpsRawdata` (081e6f44), order of six loads at the first field: the latitude is loaded
+  before `this` is set up for the first range check. Tried: array and struct raw data, latitude from the message before and
+  after the raw pointer, the counter increment moved. The year is masked in a second statement, the accuracy locals are
+  declared before the satellites.
+- `readLR_LaneDescription` (081efa18), one instruction: the lane list is addressed as lanes + 4 where the lanes are at
+  r14 + 4, GCC adds the two offsets. Tried: list as member and base class, reference, pointer, inline `append`.
+- `CSNCNavLocationInputImpl::readLI_Error` (081e1b54), branch lengths only: with an "unhandled" flag set in the default
+  case the code is the same, but GCC takes the branch to case 51 as too far. A flag that starts at 1 has the right
+  lengths and shares the 1 with the range checks. Tried: flag types, an inline lookup function, a zero request,
+  `return` and `continue` in the default case.
+- `CSNCNavLocationInputImpl::requestSDS_TranslateList` (081e291c), about 20 words: a 1 is stored in the slot of the result
+  flag before the text loop and never read, and each entry's offset from the texts is added back. Tried: the flag set in
+  the count check, the offset as a local.
+- `CRouteManager::getRoutes` (081fe1e4), about 8 words: the stack parameter is copied to a stack slot at the start and read
+  from there for the last call, GCC reads the parameter's own slot. Tried: a local copy, reference, volatile, struct and
+  narrow parameter types (a volatile local gives the copy with the wrong register).
+- `CRouteManager::getNewRouteSectionEntered` (081fe44c), order of four loads: the first mark log loads its function before the
+  text. Tried: free function and member, the log as local and reference, `do {} while (0)` around the logs.
+- `CRouteManager::getNextDestination` (081fee40), registers and the prologue order: with `-fno-cse-follow-jumps
+  -fno-if-conversion -fno-if-conversion2`, the distance stored before the -1 test and `state = 0; if (last) state = 1;` the code
+  is the same, but index/target/part sit in r8/r12/r9 (firmware r9/r8/r8) and the distance pointer is spilled before its first
+  store. Tried: declaration order, one variable for both routes, a result pointer, unsigned counts, the reporter as a local.
+- `CRouteManager::getReorderTripdefinition` (081fe65c), two instructions swapped: the definition pointer is copied before the
+  order pointer is spilled. Tried: references and pointers, the result set later, the flags object at the top, the logs in
+  `do {} while (0)`.
+- `CRouteManager::getDeviationCalculation` (081fddec), only the order of six instructions before the first call: the firmware loads
+  the mark log pointer, its value and the callee address before the text, ours the text first. The rest is the same with one
+  exit, `changed = 0` after the other locals, `if (clear(n))` as the positive test and `__builtin_expect(changed, 1)` in the tail.
+  A launder on the pointer's address puts the text last but still issues the pointer load two pushes late: sched2 gives it
+  priority 78, the firmware order needs about 80. Tried: a sweep of single flags, inline wrappers, a local or reference for the
+  log, `do {} while (0)`, launders on the value.
+- `CRouteManager::checkRouteAfterInterDestination` (081fef64), registers: `this` and the done flag swap r11/r13, and the stop test
+  keeps `^ 1` in r0 behind the flag test where GCC makes `movt`. `-fno-cse-follow-jumps -fno-cse-skip-blocks -fcrossjumping` gives
+  the accessor address its r8 before and inside the loop. Inline helpers for the stop test and for the scout job keep both flag
+  tests as in the original. Tried: int and bool helpers, ternary and `||`, loops with break, a settings struct.
+- `CSNCNavRoute_NewTrip::writeRoute_NewTrip` (081ea9d0), registers and about 10 words: the address of the order (r14 + 4) is
+  built again for each use, GCC keeps it in r9 and moves `this` to r10; the first type loop is tested against the status
+  register. A 1280-byte local follows the order. Tried: the order as reference and at function scope, a loop around it,
+  the failure path as `else`, the message size in one and two steps (`size = length; size += 156` is right).
