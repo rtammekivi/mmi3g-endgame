@@ -4619,3 +4619,7 @@ Parked functions, each complete in logic; the differences are what is left after
   - `08cafa8c` `CGdbCluster::tileAt` (6 lines): `sts fpul` of the first quotient belongs in the second call's delay slot.
   - `08cafb88` `CGdbCluster::tileId` (-24 +23, registers): level in `r3`, id in `r8`. Ruled out: shift locals, combined conditions,
     a split id expression.
+- Raw route (`CGdbRawRouteContent*.cc`):
+  - `08ca9820` find vector by id or nearest position (-68 +65): the first `return start` has its own jump and the two returns of the
+    neighbour loop keep `mov r7,r0` out of the branch's slot; the count is in `r2`. The nearest search counts in `start` itself.
+    Ruled out: inline predicates, an index variable, nested ifs, eight flags (`-fno-cse-follow-jumps` gives -53 +52).
