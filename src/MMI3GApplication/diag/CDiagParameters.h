@@ -62,11 +62,13 @@ public:
     CDiagParameter(int value);
     CDiagParameter(unsigned value);
     CDiagParameter(int value, int size);
+    CDiagParameter(const CDiagParameter &other);
     CDiagParameter(size_t size, const unsigned char *data, EDiagOwnership ownership);
     ~CDiagParameter();
     CDiagParameter &operator=(const CDiagParameter &other) __asm__("FUN_08fd5ca4");
     EDiagParameterType type() const __asm__("FUN_08fd3b7c");
     unsigned length() const __asm__("FUN_08fd3b8c");
+    const unsigned char *data() const __asm__("FUN_08fd3b9c");
     const unsigned char *shared() const __asm__("FUN_08fd59e8");
     signed char int8() const __asm__("FUN_08fd5980");
     unsigned char uint8() const __asm__("FUN_08fd5992");
@@ -129,6 +131,7 @@ public:
     CDiagParameters(int override, const CDiagDataBlocks *blocks);
     CDiagParameters(const CDiagParameters &other);
     virtual ~CDiagParameters();
+    CDiagParameters &operator=(const CDiagParameters &other) __asm__("FUN_08fd48cc");
     virtual int size() const;
     virtual const char *toString() const;
     void serialize(unsigned char *to, const CDiagByteOrder &order) const __asm__("FUN_08fd648c");

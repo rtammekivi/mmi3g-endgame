@@ -9,7 +9,8 @@
 
 class CDiagBlockSource {
 public:
-    virtual void b0();
+    static CDiagBlockSource *instance() __asm__("FUN_08fd3bac");
+    virtual int unpack(const CDiagParameter &from, CDiagParameters *to, unsigned type);
 };
 
 class CDiagOwnerBase {
