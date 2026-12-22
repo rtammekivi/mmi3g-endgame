@@ -3556,5 +3556,8 @@ Parked:
   `080aded8` (session error): the flags sit in `r9` and `r8` the other way round.
 - `080a1a9c` (`CHBFunctionPropDynamicArrayOfRecord::writeRecords`): the original starts the record loop and the parameter loop from the
   `position` register, known to be 0 there. A loop starting at `position` gives that in the first loop, with `cmp/pl` instead of `cmp/ge`.
+- `080964d4` (`CHBWDog::check`): 8 lines, all in the member-pointer call at the end, where the target sits in `r3` instead of `r1`. It takes the
+  action as one `unsigned long long` local (shares its zero with the clock value), the call written out with the action read in place
+  each time, and `g_systemPage` read through a `volatile` pointer.
 - `080a6864` (its `vf30`, sending after insertions and deletions): code and branches agree, the registers do not: the original spills
   `this + 64` and keeps the session object in `r9`, ours the reverse.
