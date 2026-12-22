@@ -3864,6 +3864,11 @@ split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
+split src/MMI3GApplication/nav/CWayPositionRange.cc
+split src/MMI3GApplication/nav/CWay_road.cc
+split src/MMI3GApplication/nav/CWay_set.cc
+split src/MMI3GApplication/nav/CWay_position.cc
+split src/MMI3GApplication/nav/CWay_segment.cc
 split src/MMI3GApplication/nav/CPNavPersistenceStoragePersistency.cc
 split src/MMI3GApplication/nav/CCdmNullRangeStaticInit.cc
 split src/MMI3GApplication/nav/CHBIStreamMOSTReadStaticInit.cc
