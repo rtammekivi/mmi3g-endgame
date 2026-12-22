@@ -7773,3 +7773,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A stack argument copied to a new frame slot at entry (`mov.l @(48,r14),r1; mov.l r1,@(4,r14)`) and reloaded from there**, where
   ours reads the incoming slot each time: the parameter is `const` (a `const int`, or a reference, which is const by nature). A
   forwarder whose callee dereferences its arguments takes references (`addressbook/CAddressbookPresCtrl_spellerResult.cc`).
+- **`mov.b @r4,r2; mov.b @r5,r1; cmp/eq r2,r1` (first operand loaded first, compared second)** in an equality of two records: the
+  bytes go to `char` locals in load order and the test names the second one first (`if (otherFlag == flag && a.value == b.value)
+  return true; return false;`, `audio/flaggedValueEquals.cc`).
