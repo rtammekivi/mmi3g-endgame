@@ -48,6 +48,9 @@ struct SRouteLane {
         ALTERNATIVE = 2,
         RECOMMENDED = 3
     };
+    enum Flag { CLOSED = 0x8000 };
+
+    int hasFlag(int flag) const { return m_flags & flag; }
 
     int m_flags;
     int m_state;
@@ -68,6 +71,7 @@ int isConnectedLane(const SRouteLane &lane) __asm__("FUN_0828705c");
 class CRouteCorridor {
 public:
     void start() __asm__("FUN_08286c84");
+    void clearStates() __asm__("FUN_08286bf4");
     void reset() __asm__("FUN_08286abc");
     int isComplete() __asm__("FUN_08286d08");
     int isActive() const __asm__("FUN_08286cf0");
@@ -83,6 +87,26 @@ private:
 class CRouteMatcher : public CRouteCorridor {
 public:
     int match(CRouteCorridor &corridor) __asm__("FUN_0829dac0");
+};
+
+struct SLaneConnection {
+    unsigned vector() const __asm__("FUN_082bc1dc");
+
+    int m_vector;
+    char m_isReverse;
+    unsigned char m_lane;
+};
+
+class CLaneConnections {
+public:
+    unsigned size() const __asm__("FUN_082bc3f0");
+    SLaneConnection &at(unsigned index) __asm__("FUN_082bc3c4");
+};
+
+class CDatabaseLane {
+public:
+    CLaneConnections &connections() __asm__("FUN_082e72cc");
+    int isBlocked() const __asm__("FUN_082e8b74");
 };
 
 struct SRouteSpan {
@@ -107,6 +131,8 @@ public:
     ~CRoutePlan();
     int nextStep(int event) __asm__("FUN_082e93ec");
     void advance() __asm__("FUN_082e9504");
+    unsigned laneCount() const __asm__("FUN_082e74f8");
+    CDatabaseLane &lane(unsigned index) __asm__("FUN_082e8878");
     int isInterrupted() __asm__("FUN_082e74dc");
     int link(CRouteCorridor &corridor, unsigned vector, CRouteCorridor &next) __asm__("FUN_082e91a0");
 

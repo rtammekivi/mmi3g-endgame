@@ -57,6 +57,7 @@ public:
     CSecText(const CSecText &text);
     CSecText(const char *text);
     void reset() __asm__("FUN_0822c3a8");
+    int set(const char *text) __asm__("FUN_08e7cb70");
     int isEmpty() const __asm__("FUN_082f8b68");
     int print(char character) __asm__("FUN_08e7cbf0");
     int appendBytes(const char *bytes, int count) __asm__("FUN_08e7cdec");
@@ -235,6 +236,10 @@ public:
     void buildRouteCalculation(const CSpeechAnnouncement *announcement) __asm__("FUN_082f8d5c");
     int destinationStreet() const __asm__("FUN_0830422c");
     int parseManeuverAction(const char *command) __asm__("FUN_083017a4");
+    void clearJobs() __asm__("FUN_082f2fd0");
+    void setTraced(int isTraced) __asm__("FUN_082f6adc");
+    void abortCurrentSpeech() __asm__("FUN_082f6aec");
+    void reloadPhonemeTable() __asm__("FUN_082f6b00");
     void retrieveCurrentLanguage() __asm__("FUN_083025d8");
 
 private:

@@ -4322,6 +4322,8 @@ split src/MMI3GApplication/nav/CSecDriver_module.cc
 split src/MMI3GApplication/nav/CSecDriver_worker.cc
 split src/MMI3GApplication/nav/CSecDriver_actions.cc
 split src/MMI3GApplication/nav/CSecDriver_builders.cc
+split src/MMI3GApplication/nav/secWords.cc
+split src/MMI3GApplication/nav/secCommand.cc
 split src/MMI3GApplication/nav/CSecDriver_announcements.cc
 split src/MMI3GApplication/nav/CSecDriver_status.cc
 split src/MMI3GApplication/nav/CSecDriver_combinations.cc
@@ -4524,6 +4526,7 @@ split src/MMI3GApplication/nav/cdmConfigSingleDriver.cc
 split src/MMI3GApplication/nav/CNavAreaTileSearch.cc
 split src/MMI3GApplication/nav/CGdbMrdObject_dtor.cc
 split src/MMI3GApplication/nav/CRoutePlanDriver_drive.cc
+split src/MMI3GApplication/nav/CRoutePlanDriver_evaluate.cc
 split src/MMI3GApplication/nav/CRouteCalcState.cc
 split src/MMI3GApplication/nav/CRouteLaneOrder.cc
 split src/MMI3GApplication/nav/CRoutePlanDriver_lanes.cc
