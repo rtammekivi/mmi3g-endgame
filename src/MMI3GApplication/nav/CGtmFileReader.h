@@ -5,6 +5,7 @@ class CGtmFileReader {
 public:
     CGtmFileReader(const char *path) __asm__("FUN_08232d52");
     CGtmFileReader &operator=(const CGtmFileReader &other) __asm__("FUN_08232d88");
+    const char *getPath() const __asm__("FUN_08230f20");
     bool isOpen() __asm__("FUN_08232dd4");
     bool open() __asm__("FUN_08232dec");
     bool close() __asm__("FUN_08232ea8");

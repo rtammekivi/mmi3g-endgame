@@ -22,10 +22,13 @@ public:
     virtual void v3();
     virtual void v4();
     virtual int getPosition(CPlotWay *way);
+    virtual void v6();
+    virtual int getNextPosition(CPlotWay *way);
 };
 
 void unlockNdl(const char *file, int line) __asm__("FUN_08235cfc");
 int initPlotWay(CPlotSource *source, CPlotWay *way) __asm__("FUN_0822889c");
+int getWayCount(CPlotSource *source) __asm__("FUN_08229328");
 int isForward(CPlotSource *source) __asm__("FUN_08228d38");
 IPlotReader *getForwardReader() __asm__("FUN_0822a6f8");
 IPlotReader *getBackwardReader() __asm__("FUN_0822a744");
@@ -38,7 +41,8 @@ public:
     virtual ~CWayPlotter();
 
     void restart() __asm__("FUN_0822a950");
-    void moveTo(int position) __asm__("FUN_0822a800");
+    int getCount() __asm__("FUN_0822a9c0");
+    int moveTo(int position) __asm__("FUN_0822a800");
 
 private:
     CPlotSource *m_source;
@@ -85,4 +89,23 @@ void CWayPlotter::restart()
     m_limit = 0;
     m_position = m_start = m_reader->getPosition(&m_way);
     moveTo(0);
+}
+
+int CWayPlotter::getCount()
+{
+    int count = 0;
+    if (m_mode) {
+        for (m_start = m_reader->getPosition(&m_way); m_start; m_start = m_reader->getNextPosition(&m_way)) {
+            m_position = m_start;
+            int moved = moveTo(0);
+            if (moved > 0)
+                count += moved;
+            else
+                count += 1;
+        }
+    } else {
+        count = getWayCount(m_source);
+    }
+    restart();
+    return count;
 }

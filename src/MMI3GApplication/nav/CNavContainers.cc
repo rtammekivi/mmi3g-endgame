@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: _ZN10CNavStringC1EPKc=0x080b63fc _ZN11CNdlManagerC1Ev=0x0823484c _ZN12CNdlFileListC1Ev=0x08234634 _ZN13CRouteSectionC1Ev=0x0822da18 _ZN14CRouteSectionsC1Ev=0x0822c504 _ZN15CNdlManagerBaseC2Ev=0x08234292 _ZN6CWayIdC1Ev=0x0820827c _ZN9CNdlTableC1Ev=0x082342ec _ZN9CWayTableC1Ev=0x08209a08 _ZTV11CNdlManager=0x0942595c _ZTV14CRouteSections=0x09423e78 __movstrSI12_i4=0x0804d180 */
+/* asmtree-syms: _ZN10CNavStringC1EPKc=0x080b63fc _ZN11CNdlManagerC1Ev=0x0823484c _ZN12CNdlFileListC1Ev=0x08234634 _ZN13CRouteSectionC1Ev=0x0822da18 _ZN14CRouteSectionsC1Ev=0x0822c504 _ZN15CNdlManagerBaseC2Ev=0x08234292 _ZN6CWayIdC1Eii=0x082083a0 _ZN6CWayIdC1Ev=0x0820827c _ZN9CNdlTableC1Ev=0x082342ec _ZN9CWayTableC1Ev=0x08209a08 _ZTV11CNdlManager=0x0942595c _ZTV14CRouteSections=0x09423e78 __movstrSI12_i4=0x0804d180 */
 #pragma interface
 
 extern "C" void *memset(void *data, int value, unsigned int size);
@@ -62,6 +62,7 @@ CNdlManager::CNdlManager()
 class CWayId {
 public:
     CWayId();
+    CWayId(int way, int segment);
 
     int m_wayId;
     int m_segment;
@@ -71,6 +72,7 @@ public:
 class CWayTable {
 public:
     CWayTable();
+    int contains(const CWayId &way) __asm__("FUN_08209b60");
 
 private:
     int m_values[6];
@@ -117,6 +119,7 @@ public:
     virtual ~CRouteSections();
 
     int find(const CWayId &way) __asm__("FUN_0822c6b4");
+    bool add(const CSectionTime *time, int way, int segment, short length, short level, int maximum) __asm__("FUN_0822c6e8");
 
 private:
     int m_length;
@@ -132,7 +135,7 @@ private:
     int m_last;
     CWayTable m_table;
     CWayId m_ids[120];
-    int m_sectionCount;
+    unsigned int m_sectionCount;
     CRouteSection m_sections[20];
     int m_totalLength;
     int m_totalTime;
@@ -158,4 +161,22 @@ int CRouteSections::find(const CWayId &way)
             return i;
     }
     return -1;
+}
+
+bool CRouteSections::add(const CSectionTime *time, int way, int segment, short length, short level, int maximum)
+{
+    m_ferryTime++;
+    CWayId id(way, segment);
+    if (m_table.contains(id)) {
+        int index = find(id);
+        if (index >= 0) {
+            m_ferryLength++;
+            m_totalDelay++;
+            if (m_sectionCount <= 19) {
+                m_sections[m_sectionCount].init(id, time, length, level, index);
+                m_sectionCount++;
+            }
+        }
+    }
+    return m_totalLength > maximum;
 }

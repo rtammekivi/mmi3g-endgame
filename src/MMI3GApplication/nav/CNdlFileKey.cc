@@ -69,3 +69,29 @@ int findNdlFile(int unused, const char *path)
         return -1;
     return position;
 }
+
+class CNdlKeyLoader {
+public:
+    int load(const struct CNdlKeyRequest *request) __asm__("FUN_08237b38");
+    int loadKey(const CNdlFileKey *key, int position, int time, void *callback, unsigned short type, long long size)
+        __asm__("FUN_08237a40");
+};
+
+struct CNdlKeyRequest {
+    int m_value;
+    unsigned short m_type;
+    int m_values[45];
+    int m_state;
+    int m_values2[6];
+    int m_position;
+    int m_value2;
+    int m_time;
+    CNdlFileKey m_key;
+};
+
+extern char keyCallback[] __asm__("d_09bdeb60");
+
+int CNdlKeyLoader::load(const CNdlKeyRequest *request)
+{
+    return loadKey(&request->m_key, request->m_position, request->m_time, keyCallback, request->m_type, 0);
+}

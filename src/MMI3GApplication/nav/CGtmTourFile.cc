@@ -1,13 +1,16 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: _ZN12CGtmTourFileC1EP11CGtmManager=0x08230fa0 _ZN14CGtmFileReaderC1EPKc=0x08232d52 memset=0x0804b7cc */
+/* asmtree-syms: _ZN12CGtmTourFileC1EP11CGtmManager=0x08230fa0 _ZN14CGtmFileReaderC1EPKc=0x08232d52 memset=0x0804b7cc strncpy=0x0804b1ac */
 #include "CGtmFileReader.h"
 
+extern "C" char *strncpy(char *to, const char *from, unsigned int size);
 extern "C" void *memset(void *data, int value, unsigned int size);
 
 class CGtmChunk;
 
 class CGtmManager {
 public:
+    int select(CGtmChunk *entry, int mode) __asm__("FUN_082325e4");
+    const CGtmFileReader *getReader() __asm__("FUN_08232d40");
     CGtmChunk *getEntry() __asm__("FUN_08230f32");
     CGtmChunk *findEntry(char *path, int size) __asm__("FUN_08232bd0");
     CGtmChunk *findByName(int name) __asm__("FUN_08232760");
@@ -82,5 +85,14 @@ void CGtmTourOpener::openCurrent()
             entry = m_manager->findByName(m_name);
             m_file.open(entry, 0);
         } while (entry && !m_file.isCurrent());
+    }
+}
+
+void CGtmTourFile::open(CGtmChunk *entry, int mode)
+{
+    if (entry && m_manager && (m_manager->getEntry() == entry || m_manager->select(entry, mode))) {
+        m_entry = entry;
+        m_reader = *m_manager->getReader();
+        strncpy(m_path, m_manager->getReader()->getPath(), sizeof(m_path));
     }
 }
