@@ -29,7 +29,7 @@ private:
 
 struct STmcRoadKey {
     unsigned location() const { return m_location; }
-    unsigned direction() const { return m_direction; }
+    unsigned char direction() const { return m_direction; }
     unsigned country() const { return m_country; }
     unsigned table() const { return m_table; }
 
@@ -126,6 +126,7 @@ public:
     int update(int message, const STmcMessageData *data) __asm__("FUN_082662ac");
     int remove(int message) __asm__("FUN_082666d4");
     int first() __asm__("FUN_08266724");
+    int previous(int segment) __asm__("FUN_08266744");
     int next(int segment) __asm__("FUN_08266768");
     unsigned long long messagesAt(unsigned long long seen, int segment) __asm__("FUN_082659c4");
     int nextMessage(int *message, unsigned long long *mask, int position, unsigned long long wanted) __asm__("FUN_082656e4");

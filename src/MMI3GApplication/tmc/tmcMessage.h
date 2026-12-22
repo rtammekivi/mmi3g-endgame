@@ -9,8 +9,8 @@ struct STmcEvent {
 };
 
 struct STmcMessageData {
-    unsigned country() const { return m_country; }
-    unsigned table() const { return m_table; }
+    unsigned char country() const { return m_country; }
+    unsigned char table() const { return m_table; }
 
     int m_0[4];
     unsigned short m_location;
