@@ -3023,3 +3023,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   before it loads the bit count. Ruled out: mask and value locals, the flag sweep.
 - `086ca308` (`CASWDLStartAppList::checkAllDevicesStarted`): 96/96; `r12` and `r13` swapped between the result and
   `this`. Ruled out: declaration order, `bool`, `const`, an `else` after the `break`.
+- `086cbbf8` (`CASWDLDeviceDescriptionMost::update` with a previous description): 632/627, same block order. Ours
+  addresses spilled locals as `r14 + 380` plus an offset where the firmware indexes each with `r0`. Shared `i`/`j`,
+  inline setters, `isSame(a, b)` returning `b == a` and an int `state() == 0 || state() == 4` argument each removed
+  differences; count accessors, loop forms and flags did not change the rest.
