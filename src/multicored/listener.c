@@ -1,5 +1,12 @@
+#include <errno.h>
+#include <fcntl.h>
+#include <netdb.h>
+#include <netinet/in.h>
 #include <stdlib.h>
+#include <string.h>
+#include <sys/socket.h>
 #include "conn.h"
+#include "mc_log.h"
 
 typedef struct listener {
     int type;
@@ -31,4 +38,44 @@ conn_socket_t *listener_create(int port, int (*accepted)(mc_config_t *, conn_soc
     sock->priv = l;
     sock->activate = listener_activate;
     return sock;
+}
+
+int listener_activate(mc_config_t *config, conn_socket_t *sock)
+{
+    struct sockaddr_in addr;
+    int on = 1;
+    struct protoent *proto;
+
+    if (mc_signals & 1) {
+        proto = getprotobyname("tcp");
+        if (proto == NULL) {
+            MC_DEBUG(0, 4, "unable to get protocol entry\n");
+            return -1;
+        }
+        sock->fd = socket(AF_INET, SOCK_STREAM, proto->p_proto);
+        if (sock->fd < 0) {
+            mc_print(0, "creating socket : %s\n", strerror(errno));
+            return -1;
+        }
+        if (fcntl(sock->fd, F_SETFL, O_NONBLOCK | O_RDWR) == -1)
+            mc_print(0, "fcntl failed\n");
+        sock->flags |= 1;
+        memset(&addr, 0, sizeof(addr));
+        addr.sin_family = AF_INET;
+        addr.sin_port = htons((unsigned short)((listener_t *)sock->priv)->port);
+        addr.sin_addr.s_addr = htonl(INADDR_ANY);
+        if (setsockopt(sock->fd, SOL_SOCKET, SO_REUSEADDR, &on, sizeof(on)) != 0)
+            MC_DEBUG(0, 4, "SO_REUSEADDR %d : %s\n", sock->fd, strerror(errno));
+        if (bind(sock->fd, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
+            MC_DEBUG(0, 4, "bind %d : %s\n", sock->fd, strerror(errno));
+            return -1;
+        }
+        if (listen(sock->fd, 0) == -1) {
+            MC_DEBUG(0, 4, "listen %d : %s\n", sock->fd, strerror(errno));
+            return -1;
+        }
+        sock->flags |= 2;
+        mc_print(0, "listener on port %d active, fd=%d\n", ((listener_t *)sock->priv)->port, sock->fd);
+    }
+    return 0;
 }

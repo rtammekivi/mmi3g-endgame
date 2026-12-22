@@ -140,6 +140,15 @@ int resmgr_thread(void)
     return 0;
 }
 
+int resmgr_start(pthread_t *thread, pthread_attr_t *attr)
+{
+    if (pthread_attr_init(attr) == 0 && pthread_attr_setdetachstate(attr, PTHREAD_CREATE_DETACHED) == 0) {
+        if (pthread_create(thread, attr, (void *(*)(void *))resmgr_thread, NULL) == 0)
+            return 0;
+    }
+    return -1;
+}
+
 void resmgr_shutdown(void)
 {
     int i = 0;

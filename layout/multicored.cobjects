@@ -25,3 +25,6 @@ split src/multicored/udp.c
 split src/multicored/resmgr_init.c
 split src/multicored/console_cmd.c
 split src/multicored/notify.c
+split src/multicored/slog_write.c
+split src/multicored/device_socket.c
+split src/multicored/addr_trace.c

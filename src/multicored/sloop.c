@@ -19,12 +19,13 @@ typedef struct sloop {
     fd_set wanted;
     char f100[32];
     char f120[28];
-    int (*timeout)(void);
+    int f13c;
     unsigned char max;
     unsigned char f141;
     unsigned char count;
     unsigned char flags;
-    int f144[2];
+    int f144;
+    int (*timeout)(void);
     conn_socket_t **sockets;
     conn_socket_t **pending;
     pthread_mutexattr_t mutexattr;
@@ -44,6 +45,49 @@ void sloop_cleanup(sloop_t *loop) __asm__("FUN_08056b20");
 void sloop_dump_set(char c, fd_set *set) __asm__("FUN_08056c60");
 void *sloop_run(void *arg) __asm__("FUN_08056d40");
 int sloop_start(sloop_t *loop, int threaded) __asm__("FUN_08057580");
+
+int sloop_add(sloop_t *loop, conn_socket_t *sock)
+{
+    unsigned char i = 0;
+    char added = 0;
+    unsigned int slot = 0;
+    int found = 0;
+
+    if (loop == NULL || sock == NULL)
+        return -1;
+    pthread_mutex_lock(&loop->mutex);
+    if (loop->f141 >= loop->max - 1 || loop->count >= loop->max - 1) {
+        pthread_mutex_unlock(&loop->mutex);
+        return -1;
+    }
+    if (sock->flags & 1) {
+        fcntl(sock->fd, F_GETFL, 0);
+        if (fcntl(sock->fd, F_SETFL, O_NONBLOCK | O_RDWR) == -1) {
+            pthread_mutex_unlock(&loop->mutex);
+            return -1;
+        }
+    }
+    for (; i < loop->max; i++) {
+        if (loop->sockets[i] == sock) {
+            if (added) {
+                loop->pending[slot] = NULL;
+                added = 0;
+            }
+            found = 0x10;
+            break;
+        }
+        if (loop->pending[i] == NULL && !added) {
+            loop->pending[i] = sock;
+            slot = i;
+            loop->count++;
+            added = 1;
+        }
+    }
+    if (slot < loop->max && added && !found)
+        loop->flags |= 0x40;
+    pthread_mutex_unlock(&loop->mutex);
+    return 0;
+}
 
 int sloop_wr_check(sloop_t *loop, unsigned int fd, int mode)
 {
@@ -120,3 +164,8 @@ int sloop_start(sloop_t *loop, int threaded)
     }
     return 0;
 }
+
+sloop_t *sloop_init(sloop_t *loop, unsigned char max) __asm__("FUN_080560e0");
+void *net_entities_init(void) __asm__("FUN_08058880");
+int conn_socket_expire(void) __asm__("FUN_08056040");
+extern int sloop_signals __asm__("d_080606c0");
