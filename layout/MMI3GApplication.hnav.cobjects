@@ -2970,6 +2970,12 @@ split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
+split src/MMI3GApplication/nav/unescapeText.cc
+split src/MMI3GApplication/hdd/CPDiagHdd_ctor.cc
+split src/MMI3GApplication/dvd/CDiagDVDTestExecuteJob_ctor.cc
+split src/MMI3GApplication/diag/CPDiagSer_ctor.cc
+split src/MMI3GApplication/dvd/CSPDiagDVDTest_ctor.cc
+split src/MMI3GApplication/hb/deviceListInserts.cc
 split src/MMI3GApplication/mme/CMlDeviceInfo_ctor.cc
 split src/MMI3GApplication/keypanel/CKeyPanelDevCtrl_ctor.cc
 split src/MMI3GApplication/usb/CSPHUsbDeviceInfo_ctor.cc
