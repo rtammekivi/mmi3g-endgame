@@ -477,6 +477,8 @@
 0808e380 src/SSSProcess/saop/Saop_DbgInf_Handler.c
 0808e3fc src/SSSProcess/saop/Saop_GetVersion_Handler.c
 0808e5ac src/SSSProcess/saop/SaopSvcComp_Destroy.c
+0808e6a8 src/SSSProcess/saop/Saop_SvcComp_Init.c
+0808ea34 src/SSSProcess/saop/SaopWorkerThread.c
 0808eec4 src/SSSProcess/saop/Saop_ReleaseAmxBufferCallBack.c
 0808eeec src/SSSProcess/saop/Saop_ReleaseSamplesCallBack.c
 0808ef1c src/SSSProcess/saop/SaopFieldCount.c
@@ -495,7 +497,7 @@
 08090dec src/SSSProcess/saop/SaopCore_Create.c
 08090ecc src/SSSProcess/saop/SaopCore_PrepareModeSwitch.c
 08091028 src/SSSProcess/saop/SaopCore_ModeSwitch.c
-080910b0 src/SSSProcess/SCLList_1108.c
+080910b0 src/SSSProcess/saop/SaopCore_GetActiveCore.c
 08091110 src/SSSProcess/saop/SaopCore_Shutdown.c
 08091194 src/SSSProcess/saop/SaopConfig_FreeData.c
 08091294 src/SSSProcess/saop/SaopConfig_FieldGet.c

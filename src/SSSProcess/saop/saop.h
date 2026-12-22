@@ -273,6 +273,7 @@ int SaopCore_Destroy(struct SaopCore **core) __asm__("FUN_08090d2c");
 int SaopCore_Create(struct SaopCore **out, void *configMgr, void *cdispatcher, void *dbg, void *matrix, int instId) __asm__("FUN_08090dec");
 int SaopCore_PrepareModeSwitch(struct SaopCore *core, const char *mode, struct SaopAmxChannel *channel) __asm__("FUN_08090ecc");
 int SaopCore_ModeSwitch(struct SaopCore *core) __asm__("FUN_08091028");
+int SaopCore_GetActiveCore(struct SaopCore *core, struct SaopChain **chain) __asm__("FUN_080910b0");
 int SaopCore_Shutdown(struct SaopCore *core) __asm__("FUN_08091110");
 
 int SaopConfig_FreeData(struct SaopConfig *config) __asm__("FUN_08091194");
