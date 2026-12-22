@@ -21,7 +21,7 @@ void CSecDriver::loadPhonemeTable()
                 table->setState(CPhonemeTable::HEADER_READ);
             } else {
                 table->setState(CPhonemeTable::FAILED);
-                m_settings.m_isLoadingFailed = isRead;
+                m_settings.m_isTablePending = isRead;
             }
         }
         break;
@@ -55,12 +55,12 @@ void CSecDriver::loadPhonemeTable()
         table->setState(CPhonemeTable::ENTRIES_READ);
         break;
     case CPhonemeTable::ENTRIES_READ:
-        m_settings.m_isLoadingFailed = 0;
+        m_settings.m_isTablePending = 0;
         table->setLoaded(1);
         break;
     case CPhonemeTable::NOT_FOUND:
     case CPhonemeTable::FAILED:
-        m_settings.m_isLoadingFailed = 0;
+        m_settings.m_isTablePending = 0;
         break;
     }
 }

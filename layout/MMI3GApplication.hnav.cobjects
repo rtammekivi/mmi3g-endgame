@@ -4319,6 +4319,8 @@ split src/MMI3GApplication/nav/CNavSubSysImpl.cc
 split src/MMI3GApplication/nav/CNaviComponentTest.cc
 split src/MMI3GApplication/nav/CSecDriver_language.cc
 split src/MMI3GApplication/nav/CSecDriver_module.cc
+split src/MMI3GApplication/nav/CSecDriver_worker.cc
+split src/MMI3GApplication/nav/CSecDriver_jobs.cc
 split src/MMI3GApplication/nav/speechPhraseCodes.cc
 split src/MMI3GApplication/nav/CSpeechQueue.cc
 split src/MMI3GApplication/nav/CSpeechAnnouncement_names.cc

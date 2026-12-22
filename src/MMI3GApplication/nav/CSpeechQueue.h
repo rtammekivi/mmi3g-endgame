@@ -9,8 +9,20 @@ extern "C" void *memmove(void *target, const void *source, unsigned size);
 
 struct CSecJob {
     enum { TEXT_SIZE = 384 };
+    enum State {
+        IDLE = 0,
+        READY = 1,
+        WAIT_FOR_BEGIN = 2,
+        SPEAKING_START = 3,
+        WAIT_FOR_END = 4,
+        ENDING = 5
+    };
 
     CSecJob();
+    int state() const __asm__("FUN_082f1ed4");
+    const char *text() const __asm__("FUN_082f1ef4");
+    int priority() const __asm__("FUN_082f1f16");
+    const char *stateName() const __asm__("FUN_082f3618");
     void setState(int state) __asm__("FUN_082f1ee4");
     void setPriority(int priority) __asm__("FUN_082f1f06");
     void setText(const char *text, int length) __asm__("FUN_082f35d4");
@@ -26,6 +38,8 @@ public:
     int isEmpty() const __asm__("FUN_082f1fcc");
     int count() const __asm__("FUN_082f1fe0");
     int isFull() const __asm__("FUN_082f1ff0");
+    CSecJob *first() const __asm__("FUN_082f2008");
+    CSecJob *at(int index) const __asm__("FUN_082f202c");
     int add(const CSecJob &job) __asm__("FUN_082f20c8");
     int remove(int index) __asm__("FUN_082f210c");
     void removeFirst() __asm__("FUN_082f2170");

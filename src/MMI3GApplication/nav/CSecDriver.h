@@ -37,9 +37,9 @@ static __inline__ unsigned _smp_xchg(volatile unsigned *dst, unsigned src)
 
 class CSecText {
 public:
-    virtual int assign(const char *text);
+    virtual const char *text() const;
     virtual int append(const char *text);
-    virtual int vf2();
+    virtual int append(char character);
     virtual int vf3();
     virtual int vf4();
     virtual int vf5();
@@ -61,6 +61,8 @@ private:
     int m_4[65];
 };
 
+extern const char *(*const secTextContent)(const CSecText *text) __asm__("d_0986f5d4");
+
 class CSecLanguage {
 public:
     const char *name() const __asm__("FUN_082f29c0");
@@ -71,6 +73,7 @@ public:
     int isSet() const __asm__("FUN_082f2980");
     int isConsistent() const __asm__("FUN_082f29a8");
     int setName(const char *name) __asm__("FUN_082f29d4");
+    int isRequested() const __asm__("FUN_082f2992");
     void invalidate() __asm__("FUN_082f7dfc");
     void prepareChange() __asm__("FUN_082f7ef0");
     void acceptRequest() __asm__("FUN_082f7f0c");
@@ -94,10 +97,13 @@ private:
 };
 
 struct CSecSettings {
+    CSecSettings();
+
     CSecTimer m_languageTimer;
     unsigned m_isLanguageChanged;
     unsigned m_isChangingLanguage;
-    int m_328[2];
+    int m_328;
+    int m_332;
     int m_option336;
     int m_option340;
     int m_option344;
@@ -107,28 +113,34 @@ struct CSecSettings {
     int m_360;
     int m_optionCount;
     int m_368;
-    int m_isLoadingFailed;
+    int m_isTablePending;
     const char *m_registerSpeech;
     const char *m_registerLanguage;
     const char *m_registerState;
-    int m_388;
+    const char *m_address;
     const char *m_deviceName;
     const char *m_request;
-    int m_400;
+    const char *m_audioMatrix;
     const char *m_commandEnd;
     const char *m_answerStart;
     const char *m_abortAll;
     const char *m_speak;
-    int m_420[4];
+    const char *m_speakState;
+    const char *m_phonemeStart;
+    const char *m_phonemeMode;
+    const char *m_phonemeEnd;
     const char *m_setLanguage;
     const char *m_abort;
-    int m_444;
+    const char *m_setAlive;
     const char *m_wait;
-    int m_452;
+    const char *m_event;
     const char *m_getLanguage;
+    const char *m_classFormat;
+    const char *m_classTextFormat;
 };
 
 class CSpeechAnnouncement;
+struct CSecLanguageCode;
 
 class CAnnouncementSource {
 public:
@@ -154,7 +166,7 @@ public:
     int abortAll() __asm__("FUN_08300af0");
     int speakImmediately(const char *words) __asm__("FUN_08300b58");
     int setLanguage(const char *language) __asm__("FUN_08300c2c");
-    int abortSpeech() __asm__("FUN_08300ce8");
+    void abortSpeech() __asm__("FUN_08300ce8");
     void readState() __asm__("FUN_08300d54");
     void readerThread() __asm__("FUN_08301060");
     void loadPhonemeTable() __asm__("FUN_083011fc");
@@ -171,6 +183,16 @@ public:
     int setNavigationLanguage() __asm__("FUN_083028dc");
     void checkLanguageRequest() __asm__("FUN_08302a10");
     static void reportStatus(int unused, int status) __asm__("FUN_08302c28");
+    void checkJobs() __asm__("FUN_082f25b4");
+    void checkAnnouncements() __asm__("FUN_082f4f04");
+    void waitForWork() __asm__("FUN_082f2d0c");
+    const char *status() __asm__("FUN_082f2da4");
+    void run() __asm__("FUN_082f326c");
+    int request() const __asm__("FUN_082f2a44");
+    int acknowledge() const __asm__("FUN_082f2a5c");
+    void announceText(const char *text, int priority) __asm__("FUN_082f66c4");
+    int retrieveLanguages(CSecLanguageCode *languages, int size) __asm__("FUN_083026ac");
+    short dialect(const char *code) const __asm__("FUN_083025a0");
     void changeModuleLanguage(const char *command) __asm__("FUN_08302ad4");
     void acknowledgeAudio(int state) __asm__("FUN_082f1f28");
     void initialize() __asm__("FUN_082f3034");

@@ -142,11 +142,11 @@ int CSecDriver::setLanguage(const char *language)
     return 1;
 }
 
-int CSecDriver::abortSpeech()
+void CSecDriver::abortSpeech()
 {
     char command[1024];
     m_sequence++;
     hbFormat(command, sizeof(command) - 1, shortCommand, m_settings.m_request, m_sequence, m_settings.m_abort);
     secInfo.print(abortText);
-    return sendSystemCall(command);
+    sendSystemCall(command);
 }
