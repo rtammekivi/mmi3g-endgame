@@ -4229,3 +4229,7 @@ Parked functions, with the best attempt and what was ruled out:
 - `08d30138` (`CGManeuverDescriptions::read` of a payload, with a hex dump): only registers differ, the firmware keeps the write pointer in
   `r8` and the index in `r10`, ours swaps them. `unsigned i; line[0] = i = 0; int bytes = 0; char *end = line;` gives the rest. Ruled out:
   the orders of the four initialisers, `while` and `do` loops, an `int` index, a separate length local.
+- `08d3cdc8` (`CGMapViewImpl::requestShowLimits`): two spots are left. The firmware compares the from and to positions through one saved
+  pointer to `m_to`, ours computes the address of `m_to.m_y` anew; and it loads the rect's width before the middle and the lower edge.
+  `scale` rounded up by an inline function returning `float`, and the differences taken by an inline function of two `const double &`, give
+  the rest. Ruled out: 15 forms of the compare and 25 of the middle.
