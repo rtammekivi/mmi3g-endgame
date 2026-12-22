@@ -8573,3 +8573,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   one label that cse skips around. An inline function or a statement expression in the argument is computed before the
   block. The copy is one more call-saved pseudo, so it also shifts the registers of what lives across the call
   (MMI3GApplication `requestValueListByDevCtrl`).
+- **Narrow arguments loaded and extended into registers of their own before the other arguments are set up** (`mov.l
+  @(56,r14),r2; extu.b r2,r2` early, stored to the stack slot much later; GCC 3.4): each goes through an inline conversion
+  function (`static inline unsigned char toByte(int value) { return value; }`), which is computed before the argument
+  block. A plain narrowing argument is loaded, extended and stored in one go through `r1`. When some arguments of a call
+  show this, try it on all the narrowing ones: the extra pseudos also decide which addresses get the call-saved
+  registers (MMI3GApplication `requestRouteSegments`: four of eight).

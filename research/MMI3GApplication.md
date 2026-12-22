@@ -4016,9 +4016,6 @@ Parked functions, with the best attempt and what was ruled out:
     strict aliasing, a `const` stream class for the write (other address code). The test file needs
     `_ZN9CTurnListC1ERKS_=0x081cfe88 _ZN9CTurnListD1Ev=0x081cfe44` and the function ahead of the others in
     `CNavDeviceRouteGuidanceCtrl_updates.cc`.
-  - `081bfa94` (`CNavDeviceRouteCtrl::requestRouteSegments`): the address of the count local and the second segment list swap
-    `r10`/`r11`, and the proxy and the two bytes load after the handle. Ruled out: inline forwarding wrappers with every mix of
-    reference, int and narrow parameters, local bytes, a wrapped device call, count declared before the handle.
 - `081b08b4` (UTF-8 to Latin text encoder behind `copyDBString`, 1 instruction): the original loads the string header into `r0` and
   copies it to the text pointer (`mov r0,r6; add #17,r6`), ours loads it straight into `r6`. Ruled out: header by reference,
   copy, `const` pointer, second load from the source, pointer set before the length clamp, iterator class, gcse/cse flags.
