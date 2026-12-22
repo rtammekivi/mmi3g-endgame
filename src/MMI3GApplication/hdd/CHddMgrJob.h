@@ -16,18 +16,27 @@ enum EHddMgrClient {
 };
 
 enum EHddMgrCommand {
-    HDDMGR_GET_STRATEGY = 0,
-    HDDMGR_CHECK_DISK = 6,
+    HDDMGR_GET_PARTITIONS = 0,
+    HDDMGR_GET_STRATEGY = 1,
+    HDDMGR_SET_STRATEGY = 2,
+    HDDMGR_SET_STATE = 3,
+    HDDMGR_GET_PATH_IN_SCOPE = 4,
+    HDDMGR_GET_DRIVE_STATUS = 5,
+    HDDMGR_START_SELF_TEST = 6,
     HDDMGR_READ_SMART_THRESHOLDS = 7,
     HDDMGR_READ_SMART_DATA = 8,
     HDDMGR_READ_SMART_LOG = 9,
+    HDDMGR_GET_DRIVE_READY = 10,
     HDDMGR_DEBUG_MODE = 11,
     HDDMGR_SWITCH_TO_STATE = 12,
+    HDDMGR_ENTER_DEBUG_MODE = 13,
     HDDMGR_SET_HEIGHT = 14,
+    HDDMGR_SET_DRIVE_STATUS = 15,
     HDDMGR_SET_TEMPERATURE = 16,
     HDDMGR_REMOUNT_PARTITION = 17,
     HDDMGR_GET_MOUNT_MODE = 18,
-    HDDMGR_GET_PARTITION_INFO = 20
+    HDDMGR_TRIGGER_DISK_CHECK = 19,
+    HDDMGR_GET_PARTITION_DETAILS = 20
 };
 
 class CHddMgrRequester {
@@ -53,6 +62,7 @@ CConnectionHandler *hddMgrConnection() __asm__("FUN_0853d284");
 class CTimeoutHandler {
 public:
     CTimeoutHandler();
+    void setTimeout(int milliseconds) __asm__("FUN_0853cec4");
 
 private:
     int m_data[5];
@@ -61,6 +71,7 @@ private:
 class CHddMgrJob : public CHBJob {
 public:
     CHddMgrJob(const CHddMgrRequester &requester, int command, const CHBString *path, int option, int data);
+    bool execute() __asm__("FUN_08535d2c");
 
 private:
     void setHeight() __asm__("FUN_08533c8c");
@@ -75,6 +86,12 @@ private:
     void startSelfTest() __asm__("FUN_085350c8");
     void getDriveStatus() __asm__("FUN_085351fc");
     void getPathInScope() __asm__("FUN_085352b0");
+    void setState() __asm__("FUN_08535404");
+    void setStrategy() __asm__("FUN_08535550");
+    void getPartitions() __asm__("FUN_08535864");
+    void getPartitionDetails() __asm__("FUN_08535b4c");
+    void setDriveStatus() __asm__("FUN_08533d40");
+    void setTemperature() __asm__("FUN_08533dbc");
 
     CHddMgrRequester m_requester;
     int m_command;

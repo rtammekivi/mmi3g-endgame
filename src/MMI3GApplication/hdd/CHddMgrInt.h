@@ -16,19 +16,19 @@ private:
     int m_data[7];
 };
 
-class CHddPathStrategy {
+class CHddPartitionList {
 public:
-    CHddPathStrategy(int);
-    ~CHddPathStrategy();
+    CHddPartitionList(int);
+    ~CHddPartitionList();
 
 private:
     int m_data[13];
 };
 
-class CHddPartitionInfo {
+class CHddPartitionDetails {
 public:
-    CHddPartitionInfo(int);
-    ~CHddPartitionInfo();
+    CHddPartitionDetails(int);
+    ~CHddPartitionDetails();
 
 private:
     int m_data[17];
@@ -68,33 +68,33 @@ public:
     virtual void vf29();
     virtual void vf30();
     virtual void vf31();
-    virtual void responseGetStrategy(const CHddPathStrategy &strategy, const int &error);
+    virtual void responseGetPartitions(const CHddPartitionList &partitions, const int &error);
     virtual void vf33();
     virtual void vf34();
     virtual void vf35();
     virtual void vf36();
     virtual void vf37();
     virtual void vf38();
-    virtual void responseCheckDisk(const int &result, const int &error);
+    virtual void responseStartSelfTest(const int &result, const int &error);
     virtual void responseSmartThresholds(const CHddSmartLog &log, const int &error);
     virtual void responseSmartData(const CHddSmartLog &log, const int &error);
     virtual void responseSmartLog(const CHddSmartLog &log, const int &error);
     virtual void vf43();
     virtual void vf44();
     virtual void vf45();
-    virtual void updateDiskCheck(const int &state, const int &error);
+    virtual void updateSelfTest(const int &state, const int &error);
     virtual void responseRemountPartition(const int &mode, const CHBString &partition, const int &error);
     virtual void responseGetMountMode(const int &result, const int &mode, const int &error);
-    virtual void responseGetPartitionInfo(const CHddPartitionInfo &info, const int &error);
+    virtual void responseGetPartitionDetails(const CHddPartitionDetails &info, const int &error);
 
-    void requestCheckDisk(const int &mode) __asm__("FUN_085317d0");
+    void requestStartSelfTest(const int &mode) __asm__("FUN_085317d0");
     void requestSmartThresholds() __asm__("FUN_08531890");
     void requestSmartData() __asm__("FUN_08531940");
     void requestSmartLog(const int &sector) __asm__("FUN_085319f0");
     void requestRemountPartition(const int &mode, const CHBString &path, const CHBString &partition) __asm__("FUN_08531cc8");
     void requestGetMountMode(const CHBString &path) __asm__("FUN_08531d70");
-    void requestGetStrategy(const CHBString &path) __asm__("FUN_085328f8");
-    void requestGetPartitionInfo(const CHBString &path) __asm__("FUN_08532a20");
+    void requestGetPartitions(const CHBString &path) __asm__("FUN_085328f8");
+    void requestGetPartitionDetails(const CHBString &path) __asm__("FUN_08532a20");
 
 private:
     int getJob() __asm__("FUN_0806fb00");

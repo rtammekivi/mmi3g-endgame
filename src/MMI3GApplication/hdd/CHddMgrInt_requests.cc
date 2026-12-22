@@ -1,16 +1,16 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN16CHddMgrRequesterC1ERKii=0x08533930 _ZN10CHddMgrJobC1ERK16CHddMgrRequesteriPK9CHBStringii=0x08533ad4 _ZN12CHddSmartLogC1Ev=0x08539984 _ZN12CHddSmartLogD1Ev=0x085399a8 _ZN16CHddPathStrategyC1Ei=0x08532888 _ZN16CHddPathStrategyD1Ev=0x0852c198 _ZN17CHddPartitionInfoC1Ei=0x085329b0 _ZN17CHddPartitionInfoD1Ev=0x0852c1f0 */
+/* asmtree-syms: _ZN16CHddMgrRequesterC1ERKii=0x08533930 _ZN10CHddMgrJobC1ERK16CHddMgrRequesteriPK9CHBStringii=0x08533ad4 _ZN12CHddSmartLogC1Ev=0x08539984 _ZN12CHddSmartLogD1Ev=0x085399a8 _ZN17CHddPartitionListC1Ei=0x08532888 _ZN17CHddPartitionListD1Ev=0x0852c198 _ZN20CHddPartitionDetailsC1Ei=0x085329b0 _ZN20CHddPartitionDetailsD1Ev=0x0852c1f0 */
 #include "CHddMgrInt.h"
 
-void CHddMgrInt::requestCheckDisk(const int &mode)
+void CHddMgrInt::requestStartSelfTest(const int &type)
 {
     if (m_connected == 0) {
-        responseCheckDisk(HDDMGR_FAILED, HDDMGR_NOT_READY);
-        updateDiskCheck(0, HDDMGR_NOT_READY);
+        responseStartSelfTest(HDDMGR_FAILED, HDDMGR_NOT_READY);
+        updateSelfTest(0, HDDMGR_NOT_READY);
     } else {
         int id = getJob();
         CHddMgrRequester requester(HDDMGR_CLIENT_PROXY, id);
-        CHddMgrJob *job = new CHddMgrJob(requester, HDDMGR_CHECK_DISK, 0, mode, 0);
+        CHddMgrJob *job = new CHddMgrJob(requester, HDDMGR_START_SELF_TEST, 0, type, 0);
         m_access->addJob(job);
     }
 }
@@ -75,28 +75,28 @@ void CHddMgrInt::requestGetMountMode(const CHBString &path)
     }
 }
 
-void CHddMgrInt::requestGetStrategy(const CHBString &path)
+void CHddMgrInt::requestGetPartitions(const CHBString &path)
 {
     if (m_connected == 0) {
-        CHddPathStrategy strategy(0);
-        responseGetStrategy(strategy, HDDMGR_NOT_READY);
+        CHddPartitionList partitions(0);
+        responseGetPartitions(partitions, HDDMGR_NOT_READY);
     } else {
         int id = getJob();
         CHddMgrRequester requester(HDDMGR_CLIENT_PROXY, id);
-        CHddMgrJob *job = new CHddMgrJob(requester, HDDMGR_GET_STRATEGY, &path, 0, 0);
+        CHddMgrJob *job = new CHddMgrJob(requester, HDDMGR_GET_PARTITIONS, &path, 0, 0);
         m_access->addJob(job);
     }
 }
 
-void CHddMgrInt::requestGetPartitionInfo(const CHBString &path)
+void CHddMgrInt::requestGetPartitionDetails(const CHBString &path)
 {
     if (m_connected == 0) {
-        CHddPartitionInfo info(0);
-        responseGetPartitionInfo(info, HDDMGR_NOT_READY);
+        CHddPartitionDetails info(0);
+        responseGetPartitionDetails(info, HDDMGR_NOT_READY);
     } else {
         int id = getJob();
         CHddMgrRequester requester(HDDMGR_CLIENT_PROXY, id);
-        CHddMgrJob *job = new CHddMgrJob(requester, HDDMGR_GET_PARTITION_INFO, &path, 0, 0);
+        CHddMgrJob *job = new CHddMgrJob(requester, HDDMGR_GET_PARTITION_DETAILS, &path, 0, 0);
         m_access->addJob(job);
     }
 }

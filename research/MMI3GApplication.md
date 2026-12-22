@@ -970,7 +970,7 @@ Parked:
 
 - Matched under `eng/EngTrace13B.cc`-`13E.cc` and `hdd/CHdd13A.cc`: trace handlers with a message-type test or `switch (*a)` (`h(self, a, 0)` arm, else a `vt + K` virtual call with `int v1, v2; v2 = 3; v1 = 2;` assigned in that order, `X13E x;` temporaries with the 0x835cd10/0x835cd58 pair), the `-fno-defer-pop` variants, `(unsigned long long)(*a - K) <= N` range tests, `switch (*a)` on a `long long` with one helper call per case (the `addc` range test and the `braf` byte table), `&(v = 2)` as the last argument, and the `0x8531588` `const int &` stack code.
 - Shapes: a mask test `(1u << d) & M` becomes `shld`/`tst` only through a `switch` with the set bits as cases; `f(a)` with a `const int &` parameter takes a literal (`5`) where the `int *` parameter takes `&b`.
-- Parked: `08533c8c` `08534e9c` `08531290` `08531890` (HDD ioctl wrappers with a 36-byte frame struct: the command constant is loaded into r5 before the `@(60,r8)` argument in the firmware, ours loads it late; `08531890` matches in code but its literal pool pad is `0000` in the firmware and `nop` in ours).
+- Parked: `08531290` (HDD drive info setter of the family above).
 - Left in asm in the area: about 280 functions (eng 0x88fe000-0x8930000 about 200: constructors with 20+ external calls at 0x892ad7c-0x892bee8, the 0x8905000-0x8911000 class bodies, 0x8911000-0x8930000 about 125; HDD 0x852e000-0x8539000 about 53; USB 0x89bd000-0x89c4000 about 19; SGX 5), 66 of them over 200 instructions.
 ## Media/browser leftovers, round 13 (mmi-med12)
 
@@ -3065,7 +3065,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Untried: `088fe720 089021d4 08905dfc 08908304 0890a024 0890f120 0890f9c8 0890fd28 089157b4 08916d68 0891849c 08918568
   089256c8 0892875c 0892d34c 0892e87c`.
 
-## HDD manager, wave player, time and map view (0x08530000-0x0855ffff, `waveplayer/`)
+## HDD manager, wave player, time and map view (0x08530000-0x0855ffff, `hdd/CHddMgr*`, `waveplayer/`)
 
 - Parked:
   - `08547b44`, `085478a0` (`CGWavePlayerDevImpl::processWaveSetUpCurrent`, `processWaveSetUpNext`): four values read from the
@@ -3088,3 +3088,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     reference, and forms of the halving.
   - `0854a4e4` (`CGWavePlayerDevImpl::triggerSendPlayToHW`, 4 lines): the original computes `job + 4` for both calls, ours
     keeps it in `r8`. Ruled out: base class, member, pointer and accessor forms, cse and gcse flags.
+  - `08534540` (`CHddMgrJob::getStrategy`): all code is equal but the three replies (two early returns, the end) have their own
+    stack slot in the original (frame 372) and share one in ours (340). Ruled out: named locals, temporaries, reference and
+    by-value senders, a copy constructor.
+  - `08534b90` (`CHddMgrJob::setDebugMode`, 18 lines): the original loads 0 again for the `info` argument of the first
+    `hddMgrDeviceControl` call, ours reuses the 0 of the debug state local. Ruled out: `bool`, `int` and `unsigned` locals,
+    a struct, reference setters, declaration orders.
+  - `08533efc` (`readPartitionInfo`): only `r8` (the mounted state) and `r9` (the result) are swapped. Ruled out: a local for
+    the state, `switch`, inverted branches, a name reference, cse, gcse and regmove flags.
