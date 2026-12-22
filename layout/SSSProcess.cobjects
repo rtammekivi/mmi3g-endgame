@@ -279,6 +279,7 @@
 0806b4e8 src/SSSProcess/dsrenroll/SSDsrEnroll_CtrlRsetCb.c
 0806b654 src/SSSProcess/dsrenroll/SSDsrEnroll_SetVERulePatternInListRespMsgCb.c
 0806b838 src/SSSProcess/dsrenroll/SSDsrEnroll_Init.c
+0806c51c src/SSSProcess/dsrenroll/DSR_GetPrompt.c
 0806d0e4 src/SSSProcess/dsrenroll/SSDsrEnroll_SendRespMsgOfBlockingGetPrompt.c
 0806d184 src/SSSProcess/dsrenroll/SSDsrEnroll_VEPromptEncodedCb.c
 0806d7a0 src/SSSProcess/Prompt_764.c
