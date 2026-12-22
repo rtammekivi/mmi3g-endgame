@@ -14,11 +14,6 @@ behind the asm-first link (ld 2.16.1, `hashorder split`).
 
 ## Parked
 
-- `fpgaAttach` `FUN_08042c60`: `ThreadCtl`, `pci_attach`, `pci_attach_device`, `mmap_device_memory`, one trace per error (4, 1, 2, 3; 6 for a
-  NULL base). `BaseAddressSize[bar]` needs a read through a `volatile struct pci_dev_info *`: combine otherwise folds the
-  address into the `movua.l` and leaves a plain `mov.l @(r0,r1)`. What differs is the place of the first trace's printf
-  block (ours sits behind the attach trace, theirs before it), 141 halfwords. Ruled out: nested if/else, one error
-  variable, integer compares, an inverted map or attach test.
 - `ioDevctl` `FUN_0804a920`: `iofunc_devctl_default`, then on/off (`0x503`, `0x504`) on channel 0, nothing on 1 and 0xff,
   `0x40010501`, `0x80010502`, `0x40040505`, `0x40040506`, `0x80010507` on the rest. Code is the same, the blocks are laid
   out differently: theirs falls from the channel 0 compares into the shared `return ENOSYS`, ours starts that trace
