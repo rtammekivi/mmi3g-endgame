@@ -4,3 +4,8 @@ split src/multicored/mc_log.c
 split src/multicored/line_buffer.c
 split src/multicored/file_watch.c
 split src/multicored/inode_pool.c
+split src/multicored/mc_time.c
+split src/multicored/multicons.c
+split src/multicored/logfile.c
+split src/multicored/source.c
+split src/multicored/conf_parser.c
