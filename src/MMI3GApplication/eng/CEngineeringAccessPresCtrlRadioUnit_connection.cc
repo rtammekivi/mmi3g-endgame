@@ -11,12 +11,6 @@ extern const char sSendSet[] __asm__("s_096e3b70");
 extern const char sRequestWriteIntInvalidKey[] __asm__("s_096e3b7c");
 extern const char sConnectedRu[] __asm__("s_096e3bd0");
 
-class CHBLogDevRemoteAccessNotificationEvent {
-public:
-    char m_pad0[20];
-    int m_state;
-};
-
 void CEngineeringAccessPresCtrlRadioUnit::unregisterNotifications()
 {
     mHBMOSTServiceBrokerProxyPtr->removeNotification(this);
