@@ -205,6 +205,13 @@ public:
     CFblockParameter m_artist;
 };
 
+class CWavebandFunction : public CFblockFunction {
+public:
+    int setBand(int band) __asm__("FUN_0835e8bc");
+    int setRange(int range) __asm__("FUN_0835e96c");
+    int setTuner(int tuner) __asm__("FUN_0835e914");
+};
+
 class CSwitchFunction : public CFblockFunction {
 public:
     CFblockParameter m_on;
@@ -420,7 +427,7 @@ public:
 class CAMFMTunerFblock {
 public:
     CFrequencyRequestFunction *frequencyRequest() __asm__("FUN_084ec218");
-    CFblockFunction *function1() __asm__("FUN_084ec22c");
+    CWavebandFunction *waveband() __asm__("FUN_084ec22c");
     CStationInfoFunction *stationInfo() __asm__("FUN_084ec240");
     CFblockFunction *function3() __asm__("FUN_084ec254");
     CFblockFunction *function4() __asm__("FUN_084ec268");

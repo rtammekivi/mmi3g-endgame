@@ -52,7 +52,7 @@ void CGMasterActionHandler::reset()
     m_fblock->autostoreList()->clear();
     m_fblock->function44()->clear();
     m_fblock->antennaTest()->clear();
-    m_fblock->function1()->clear();
+    m_fblock->waveband()->clear();
     m_fblock->function10()->clear();
     m_fblock->function55()->clear();
     m_fblock->function58()->clear();
@@ -142,7 +142,7 @@ void CGMasterActionHandler::registerSources()
 
 void CGMasterActionHandler::setNotifications()
 {
-    m_fblock->function1()->setNotification();
+    m_fblock->waveband()->setNotification();
     m_fblock->stationInfo()->setNotification();
     m_fblock->function3()->setNotification();
     m_fblock->function6()->setNotification();

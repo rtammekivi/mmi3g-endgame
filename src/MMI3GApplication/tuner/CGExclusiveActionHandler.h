@@ -12,7 +12,7 @@ public:
     virtual void vf0c();
     virtual void vf10();
     virtual void vf14();
-    virtual void vf18();
+    virtual void startWavebandSwitch(const int &waveband, const STuneStation &station) __asm__("FUN_08361e40");
     virtual void finishWavebandSwitch(const int &restart) __asm__("FUN_08361fc0");
     virtual void tuneFM(const STuneStation &station);
     virtual void vf28();

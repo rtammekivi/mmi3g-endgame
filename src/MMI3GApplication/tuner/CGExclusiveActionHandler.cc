@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN17CAMFMTunerStationC1Ev=0x08f6ca2c _ZN17CAMFMTunerStationD1Ev=0x08f6cb98 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN17CAMFMTunerStationC1Ev=0x08f6ca2c _ZN17CAMFMTunerStationD1Ev=0x08f6cb98 memcpy=0x08049910 */
 #include "CGExclusiveActionHandler.h"
 
 extern const CHBTraceInfo traceFinishWavebandSwitch __asm__("d_09cd9098");
@@ -17,6 +17,9 @@ extern const char msgNotAudible[] __asm__("s_09493bb0");
 extern const char msgSetWaveband[] __asm__("s_09493bdc");
 extern const char msgKeepFM[] __asm__("s_09493bf4");
 extern const char msgAutostore[] __asm__("s_09493c80");
+extern const CHBTraceInfo traceStartWavebandSwitch __asm__("d_09cd9080");
+extern const char msgSwitchTo[] __asm__("s_09493aac");
+extern const char msgStartUnknownWaveband[] __asm__("s_09493abc");
 
 void hbCheckFailed(int line, const char *file, const char *msg) __asm__("FUN_0807eea8");
 
@@ -139,4 +142,42 @@ void CGExclusiveActionHandler::finishAutostore()
     m_stub->updateActiveStation();
     m_stub->notifyAttribute(0xc0000003);
     m_stub->responseAutostore(0);
+}
+
+void CGExclusiveActionHandler::startWavebandSwitch(const int &waveband, const STuneStation &station)
+{
+    CHBTrace trace(&traceStartWavebandSwitch);
+    trace.info(msgSwitchTo, waveband);
+    switch (waveband) {
+    case 0:
+        m_fblock->waveband()->setBand(1);
+        break;
+    case 1:
+        m_fblock->waveband()->setBand(2);
+        m_fblock->waveband()->setRange(5);
+        m_fblock->waveband()->setTuner(1);
+        break;
+    case 2:
+        m_fblock->waveband()->setBand(2);
+        m_fblock->waveband()->setRange(3);
+        m_fblock->waveband()->setTuner(1);
+        break;
+    case 3:
+        m_fblock->waveband()->setBand(2);
+        m_fblock->waveband()->setRange(1);
+        m_fblock->waveband()->setTuner(1);
+        break;
+    case 4:
+        m_fblock->waveband()->setBand(4);
+        break;
+    default:
+        hbCheckFailed(164, fileExclusiveActionHandler, msgStartUnknownWaveband);
+        break;
+    }
+    m_fblock->waveband()->send();
+    m_device->exclusive().setWaveband(waveband);
+    m_device->exclusive().setSwitchStation(station);
+    SExclusiveRequest request;
+    request.m_type = 5;
+    m_device->setExclusiveRequest(request);
 }
