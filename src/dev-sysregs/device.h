@@ -44,6 +44,11 @@ typedef struct device {
     struct device *next;
 } device_t;
 
+typedef struct {
+    iofunc_attr_t attr;
+    device_t *dev;
+} device_attr_t;
+
 uint32_t device_get(device_t *dev, int *len, int shadow);
 uint32_t device_set(device_t *dev, uint32_t value, int *len, int shadow);
 void device_preset(device_t *dev);
