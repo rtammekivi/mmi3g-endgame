@@ -1,9 +1,12 @@
 #include <errno.h>
+#include <signal.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include "dev-nvram.h"
 #include "hblog.h"
+
+int signals[] = { SIGTERM, SIGINT, SIGHUP, SIGALRM, SIGQUIT, SIGABRT, 0 };
 
 void terminate(int status)
 {

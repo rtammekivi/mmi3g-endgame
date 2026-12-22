@@ -31,11 +31,9 @@ int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
         return EIO;
     case NVRAM_DEVCTL_SRSTAT:
         TRACE_DEBUG("io_devctl received dcmd=NVRAM_DEVCTL_SRSTAT");
-        if (config.verbose > 5)
-            slogf(NVRAM_SLOG_CODE, config.severity | _SLOG_DEBUG1, selfrefresh_format, progname,
-                  selfrefresh_status ? selfrefresh_active : selfrefresh_inactive);
-        nbytes = min(msg->i.nbytes, (int)sizeof(selfrefresh_status));
-        memcpy(_DEVCTL_DATA(msg->o), &selfrefresh_status, nbytes);
+        TRACE_DEBUG("SelfRefresh was %s", selfrefresh_state ? "probably active" : "inactive");
+        nbytes = min(msg->i.nbytes, (int)sizeof(selfrefresh_state));
+        memcpy(_DEVCTL_DATA(msg->o), &selfrefresh_state, nbytes);
         msg->o.nbytes = nbytes;
         SETIOV(ctp->iov, &msg->o, sizeof(msg->o) + nbytes);
         return _RESMGR_NPARTS(1);

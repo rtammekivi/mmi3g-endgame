@@ -2,8 +2,10 @@
 """Move GCC 3.4 string literals from `.rodata` into `.rodata.str1.4,"aMS",@progbits,1`, as a cc1 configured with
 assembler section-merge support emits them at -O1 and above, so ld drops a literal another object already has.
 
-mergestr.py <file.s>: rewrites in place every `.LC` label in a `.section .rodata` block whose body is one `.string`;
-other pool constants (an 8-byte constant aligned to 4 is not mergeable) and named objects stay in `.rodata`."""
+mergestr.py [--empty] <file.s>: rewrites in place every `.LC` label in a `.section .rodata` block whose body is one
+`.string`; other pool constants (an 8-byte constant aligned to 4 is not mergeable) and named objects stay in `.rodata`.
+--empty: an empty string and the literals behind it in the same block stay in `.rodata` too, ahead of the string
+section."""
 import re
 import sys
 
@@ -22,9 +24,10 @@ def entries(block):
 
 
 def main():
-    path = sys.argv[1]
+    keep_empty = sys.argv[1] == "--empty"
+    path = sys.argv[-1]
     lines = open(path).read().split("\n")
-    res = []
+    res = [RO] if keep_empty else []
     i = 0
     while i < len(lines):
         if lines[i] != RO:
@@ -42,9 +45,11 @@ def main():
             res += block
         else:
             cur = None
+            empty = False
             for e in ents:
                 body = [l for l in e if not l.startswith(("\t.global", "\t.local", "\t.weak", "\t.hidden"))]
-                kind = STR if len(body) == 3 and re.fullmatch(r"\t\.string\t\".*\"", body[2]) else RO
+                empty = empty or keep_empty and body[-1:] == ['\t.string\t""']
+                kind = STR if not empty and len(body) == 3 and re.fullmatch(r"\t\.string\t\".*\"", body[2]) else RO
                 if kind != cur:
                     res.append(kind)
                     cur = kind

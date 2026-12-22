@@ -6894,3 +6894,19 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `hb_fpga_i2c_irq_trigger_write`).
 - **Stack slots swapped with everything else identical**: shuffle the declarations of all locals at random; a compile
   takes a moment and several orders match (dev-i2c-hbfpga `devctl_recv`).
+- **An error block inline instead of behind the main path** (GCC 3.4): `return CONST;` predicts the block as unlikely;
+  `ret = CONST;` with one `return ret;` at the end does not. The two mix within a function (dev-nvram `io_devctl`).
+- **A message loop's error block too late**: set `ret` in both branches and test it once, `do { } while (ret == 0)`
+  (dev-nvram `main`). Error exits that each repeat `free(p); return -1;` also lay out unlike a shared `goto`.
+- **Several calls that differ only in the format string, sharing one `jsr`**: a `format` variable and one call.
+- **`x / p * p` compared with `x`** for a 64-bit `x`: the source is `x % p` (dev-nvram `map_nvram`).
+- **A global's address loaded ahead of the branch around its use**: it is a pointer argument of an inlined function
+  (dev-nvram `check_guard`).
+- **64-bit sum in fresh registers**: one 64-bit local, `off = o->offset + 1; o->offset = off;`, not `+=`.
+- **A store moved ahead of one through another pointer**: the two structs need different types, for their alias sets.
+  Registers accessed through a struct pointer keep the base loaded, `in8`/`out32` on an integer base reload it.
+- **No filled delay slot in a whole binary**: `-fno-delayed-branch` (dev-nvram, GCC 3.4).
+- **`.data` in source order, `.comm` last, and the strings of an initialiser right at its definition** (GCC 3.4):
+  `-fno-unit-at-a-time`, with everything between the first and last string in one object (dev-nvram).
+- **Literals behind a `""` of the same function are in `.rodata`**, the ones before it in `.rodata.str1.4`:
+  `tools/mergestr.py --empty` (dev-nvram `main`).

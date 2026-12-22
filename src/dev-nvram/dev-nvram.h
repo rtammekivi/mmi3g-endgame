@@ -20,22 +20,24 @@ typedef struct nvram {
 typedef struct config {
     int verbose;
     int severity;
-    int vid;
-    int did;
-    int bar;
-    int offset;
+    uint32_t vid;
+    uint32_t did;
+    uint32_t bar;
+    uint32_t offset;
     uint32_t mask;
 } config_t;
 
 extern config_t config;
+extern iofunc_mount_t nvram_mount;
+extern char *control_name;
+extern char *device_dir;
 extern char *progname;
 extern nvram_t *nvram_list;
 extern size_t guard_size;
-extern int selfrefresh_status;
-extern const char selfrefresh_format[];
-extern const char selfrefresh_active[];
-extern const char selfrefresh_inactive[];
+extern int selfrefresh_state;
 extern volatile uint32_t *signal_reg;
+extern int signals[];
+extern char *area_tokens[];
 
 #define TRACE(level, sev, fmt, args...)                                                                              \
     do {                                                                                                             \
@@ -43,13 +45,15 @@ extern volatile uint32_t *signal_reg;
             slogf(NVRAM_SLOG_CODE, config.severity | (sev), "%s: " fmt, progname, ##args);                           \
     } while (0)
 #define TRACE_ERROR(fmt, args...) TRACE(1, _SLOG_ERROR, fmt, ##args)
+#define TRACE_WARNING(fmt, args...) TRACE(2, _SLOG_WARNING, fmt, ##args)
+#define TRACE_NOTICE(fmt, args...) TRACE(3, _SLOG_NOTICE, fmt, ##args)
 #define TRACE_INFO(fmt, args...) TRACE(4, _SLOG_INFO, fmt, ##args)
 #define TRACE_DEBUG(fmt, args...) TRACE(5, _SLOG_DEBUG1, fmt, ##args)
 
 int fill_guard(void);
 void terminate(int status);
 void signal_handler(int signo);
-uint64_t map_nvram(char *name, uint64_t size, int global);
+int map_nvram(char *name, uint64_t size, int global);
 int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb);
 int io_open(resmgr_context_t *ctp, io_open_t *msg, RESMGR_HANDLE_T *handle, void *extra);
 int io_close_ocb(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *ocb);

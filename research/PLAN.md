@@ -166,11 +166,6 @@ and `rxThread` (`research/dev-mlb.md`).
 Harman's display layer manager, 139 functions behind the asm-first link; functions go to C one file each
 (`research/layermanager.md`).
 
-## dev-nvram
-
-Harman's NVRAM resource manager, GCC 3.4.4 `-m4a` C, 30 functions behind the asm-first link (ld 2.15, old
-layout); functions go to C one file each (`research/dev-nvram.md`).
-
 ## dev-i2c-hbfpga
 
 Harman's FPGA I2C resource manager, GCC 3.4.4 `-m4a` C. Four functions with unaligned loads wait for a `movua.l`
