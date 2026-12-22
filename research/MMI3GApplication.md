@@ -3279,3 +3279,21 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   comparison in `r8` as the null fourth argument of `result`; ours keeps the count in `r0`. The listed test is
   `application.empty() || !isListed(application)`, and the record writes `event.m_application`. Ruled out: order of the
   eight totals, `int` and `short` counters, index declared outside, flags.
+- `08c75524` (`CHBPOSIXDevice::find`): 10 instructions; `r11` and `r12` are swapped between the result and the index
+  parameter. Ruled out: about 50 forms of the loop, result variable, parameter types and declaration order.
+- `08c7c6b8` (time of day with a zone from microseconds): 28 instructions. Needs the literal `zone * 3600000000ULL`
+  (a constant at `09808108`, so its own file with `.rodata=09808108`), a separate u64 `local`, and
+  `remainder(local, 1000000)` before `seconds = local / 1000000`. The firmware keeps a second copy of `zone` in `r6`.
+  Ruled out: about 80 forms of the divisions, helpers and locals.
+- `08c7c970` (`CHBDateAndTime::set(date, time, zone)`): 11 instructions, register names only (8 with a u64 day count).
+  The body is `daysOfDate(date) * microsecondsPerDay + time.toMicroseconds(zone)`. Ruled out: inline and reference
+  multiply helpers, locals, operand order.
+- `08c7cdf4` (`CHBCrc::update(unsigned char)`): scheduling only, the same difference as its twin `086c4ca8`; the
+  firmware saves `r14` and `pr` first and stores the value before it loads the width. Ruled out: order of the final
+  xor, an unsigned char index, mask and value locals.
+- `08c78038` (`CHBJob` constructor): 3 instructions, scheduling only; the firmware loads the vtable address and the 1
+  before it saves `r14`, and stores `m_stopped` first. Best: assignments in the body with `m_stopped` first. Ruled out:
+  initialiser lists, every position of `m_stoppable`, an empty or assigning `CHBJobId` constructor.
+- Not functions of their own: `08c74f84`, `08c77fd4` and `08c7d6e0` are static-init glue. The bodies layout starts three
+  character comparers four bytes late: `08c7a19c`, `08c7a1b2` and `08c7a1de` should be `08c7a198`, `08c7a1ae` and
+  `08c7a1da`.
