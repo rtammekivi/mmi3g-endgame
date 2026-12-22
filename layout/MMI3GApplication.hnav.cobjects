@@ -2218,6 +2218,13 @@ split src/MMI3GApplication/swdl/CSWDLInic.cc
 split src/MMI3GApplication/swdl/CSWDLMainU.cc
 split src/MMI3GApplication/swdl/CSWDLIoc.cc
 split src/MMI3GApplication/swdl/CSWDLDisplay.cc
+split src/MMI3GApplication/swdl/CASWDLCheckedSocketStream.cc
+split src/MMI3GApplication/swdl/CCOMReceiver.cc
+split src/MMI3GApplication/swdl/CSPSwdlDevCtrlCOMProxy.cc
+split src/MMI3GApplication/swdl/CSPHSwdlLoggingCOMProxy.cc
+split src/MMI3GApplication/swdl/CSPHSwdlSelectionCOMProxy.cc
+split src/MMI3GApplication/swdl/CSPHSwdlProgressCOMProxy.cc
+split src/MMI3GApplication/swdl/CSPHSwdlDeviceInfoCOMProxy.cc
 split src/MMI3GApplication/fam6/fam6_f13.cc
 split src/MMI3GApplication/fam6/fam6_f16.cc
 split src/MMI3GApplication/fam6/fam6_f17.cc
