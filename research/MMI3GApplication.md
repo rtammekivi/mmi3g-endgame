@@ -3824,7 +3824,11 @@ Parked functions, with the best attempt and what was ruled out:
     setter for the filter, bitfields, all flags.
   - `085cbd70` (`CVoiceNameWriter::write`): only `r1`/`r2` are rotated in the reloads from the first `buildLine` call on. Needs
     `isWritten = true` at the start and `int result = written; if (!isWritten) result = -1;`. Ruled out: const pointers, a
-    static or `bool` `buildLine`, the declaration order of the voice tag ID, pointer parameters.
+    static or `bool` `buildLine`, the declaration order of the voice tag ID, pointer parameters. Retry: at the first
+    `buildLine` call the original has the callee address in `r1` and the reload of `secondReading` for the stack argument in
+    `r2`, ours the other way round, and the same swap at `written++` and the final `info`. In ours the callee address is one
+    pseudo for both calls (3 uses over 104 insns, no register, reloaded per call) and the argument store is reloaded first.
+    Branch weights on all conditions change nothing.
 - Skipped: `085c0540 085d1acc` start inside the previous function; `085cb1d0 085e4e34` are static initialiser glue.
 
 ## Display, key panel, audio and diagnosis device controllers (0x85d0000-0x85fffff)
