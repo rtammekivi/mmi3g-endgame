@@ -2427,15 +2427,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked: `088771b0` (`switch (mode)` mapping 4..7 to 1..4, 1..3 to 5..7, 8..10 to themselves, otherwise return; then
   `set(resolve(h), level); commit(resolve(h), 0, 1);`): the firmware's table starts at 0 with case 0 on the return;
   ours drops case 0 and subtracts 1. `case 0:` on the `default` and its own `case 0: return;` both get dropped.
-- Parked: `0884a2e0` (`obj = resolve(m20); SRangeState st; st.kind = 0; st.level = (uchar)propByte(obj + 0x220);
-  st.active = (uchar)propByte(obj + 0x298) != 0; trace.info(s, st.level, activeName(this, st.active)); m16->vt[4](m16, st);`,
-  ctor `091443b8`, empty dtor `091443ee`): the firmware reloads `st.level` after `activeName` into r8 and copies it to r6;
-  ours loads it straight into r6 (name in a local, a level local) or before the call into r8 (inline).
-- Parked: `0884b16c`, `0884b234` (`SLightState st` (ctor `091444fc`, empty dtor `09144532`): `level`, `mode` =
-  `(uchar)propByte`, `active = ((unsigned)propByte(..) >> 1) & 1`; `m16->vt[16 or 15](m16, st);
-  trace.info(s, st.level, st.mode, activeName(this, st.active))`): the firmware allocates the stack slot before
-  `activeName` and loads `level`/`mode` after it. Inline, ours loads `mode` into r8 before the call; with the name in a
-  local the `add #-4,r15` lands after the call.
 - Parked: `0884c67c` (`obj = resolve(m20); SAuxState st(m16->state)` (copy ctor `09144720`); `handleSeatBit(this,
   &m36, propByte(obj + 0x1f0))`; `st.front = dispatchSeatBit(this, &m36, 39, propBits(obj + 0x1ac), (uchar)propByte(..))`,
   `st.rear = 0`, `st.left` the same with 40, `st.right = 0`; `trace.info(s, name(front), name(rear), name(left),
