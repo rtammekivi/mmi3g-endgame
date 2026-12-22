@@ -24,3 +24,14 @@ recipe with `-m4` and `--isa=sh4` (`e_flags` 0x9).
   (`mov.l @(44,r11),r0`), gcse forwards the stored value here, which also moves the status constants between r0 and r1.
   Storing the unformatted block's `addrAct` through the global instead of the pointer is the nearest. Ruled out: every
   single pointer/global swap, a tail helper of its own, ternaries for the status, result variables.
+- `flashRawIo` `08042ca0`: 1956 of 3008 halfwords (815 with registers masked), the block structure mostly agrees. It
+  is one function, `(int dev, int function, unsigned arg0, unsigned arg1, unsigned arg2)` (`arg2` is an integer: its
+  error blocks sit inline after the `== 0` tests; `flash.h` still declares `void *`). `switch` on the function code everywhere,
+  `if`/`else if` on the data width in write and erase. The firmware's frame is 96 bytes, ours 92: it saves
+  `&flashDst` on the stack across the `delay(50)` calls of the write loops, ours loads it again, and the
+  displacements and many registers follow from that. Ruled out: wait loop forms, sharing of the counters, timeout and
+  source pointers, types of `flashBase`/`flashDst`, store orders, `switch` for the width.
+
+## Untried
+
+- `08045700`, the devctl handler (about 2400 halfwords): it inlines the `DevAdj_*` functions.

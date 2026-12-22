@@ -140,7 +140,8 @@ int main(int argc, char **argv)
     slogf(SLOG_TRACE, TRACE_INFO, "%s mounted ( %llu ms) ", progname, ms);
     ctp = dispatch_context_alloc(dpp);
     if (cacheEnabled == 1 && adjustCacheRead(0) != 0) {
-        slogf(SLOG_ERROR, TRACE_ERROR, "%s: error: start of dev-adjmanager canceled [%s:%d] ", progname, FILE_NAME, 234);
+        slogf(SLOG_ERROR, TRACE_ERROR, "%s: error: start of dev-adjmanager canceled [%s:%d] ", progname,
+              FILE_NAME, 234);
         return 1;
     }
     ms = uptimeMs();

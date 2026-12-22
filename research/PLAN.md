@@ -158,8 +158,8 @@ file each (`research/dev-inic-flasher.md`).
 
 ## dev-ipc
 
-Harman's IPC resource manager, GCC 3.4.4 `-m4a` C, 173 functions behind the asm-first link; functions go to C one
-file each (`research/dev-ipc.md`).
+Harman's IPC resource manager, GCC 3.4.4 `-m4a` C, 173 functions behind the asm-first link. Open: the parked
+functions in `research/dev-ipc.md`; the libgcc functions stay asm.
 
 ## dev-mlb
 
@@ -184,7 +184,8 @@ layout); functions go to C one file each (`research/dev-i2c-hbfpga.md`).
 ## dev-adjmanager
 
 Harman's adjust data resource manager, GCC 3.4.4 `-m4` C, 24 functions behind the asm-first link (dev-ipc's
-layout); functions go to C one file each (`research/dev-adjmanager.md`).
+layout). Open: the devctl handler and the parked functions in `research/dev-adjmanager.md`; the libgcc functions stay
+asm.
 
 ## dev-sysregs
 
