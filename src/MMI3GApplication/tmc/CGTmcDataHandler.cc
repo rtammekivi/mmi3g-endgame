@@ -1,4 +1,4 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZdlPv=0x0807e414 _ZN19CTmcDataServiceBaseC2Ev=0x080ef744 _ZN19CTmcDataServiceBaseD2Ev=0x080ef778 _ZN16CTmcDataRequestsC1Ev=0x080dd2b4 _ZN16CTmcDataRequestsD1Ev=0x080dd1d8 _ZN17CTmcEventCodeListC1Ei=0x080dd584 _ZN17CTmcEventCodeListD1Ev=0x080dd418 _ZN15CTmcDataRequestC1ERK19CTmcMessageRequestsP16CTmcDataListenerii=0x080dd364 _ZN15CTmcDataRequestD1Ev=0x080dd1bc _ZN16CGTmcDataHandlerC1EP19CGTmcCentralBuilder=0x080dd5a8 _ZN16CGTmcDataHandlerD1Ev=0x080dd4e0 _ZN16CGTmcDataHandlerD0Ev=0x080dd430 _ZTV16CGTmcDataHandler=0x093e3720 memcpy=0x08049910 */
 #include "CGTmcDataHandler.h"
 #include "CHBTrace.h"

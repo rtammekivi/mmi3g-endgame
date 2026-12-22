@@ -80,7 +80,7 @@ public:
     virtual ~CSGTmcWndCmdStub();
     virtual void dispatch();
     virtual void getInterfaceVersion();
-    virtual void setState(int state);
+    virtual void setState(const int &state);
     virtual void setCurrentCountry(unsigned short country) __asm__("FUN_080edee4");
     virtual void setMessageDirectory();
     virtual void setChangeCount(int count);

@@ -22,13 +22,16 @@ public:
     virtual void setState(int state);
     virtual void refresh();
     virtual void forceUpdate();
-    virtual void v28();
+    virtual void insert(int hierarchy, CTmcTask *task);
     virtual void add(CTmcTask *task);
     virtual void v36();
     virtual void setBitmask(int bitmask);
     virtual void setRegion(int halfSideLength, int interval, int enableDistanceFilter);
     virtual void v48();
-    virtual void memInit(const int &address, const int &length, const int &pid, const CHBString &path, const int &offset);
+    virtual void memInit(const int &address, const int &length, const int &pid, const CHBString &path, const int &offset)
+        __asm__("FUN_080f96cc");
+    virtual void v56();
+    virtual CTmcSharedMemory *memory();
 
 private:
     CTmcSharedMemory *m_memory;

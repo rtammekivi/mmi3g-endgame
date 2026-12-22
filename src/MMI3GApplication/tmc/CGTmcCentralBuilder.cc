@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav -fcheck-new */
-/* asmtree-syms: _ZN18CGTmcWindowHandlernwEj=0x0807e738 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZdlPv=0x0807e414 _ZN13CTmcAllocatednwEj=0x0807e738 _ZN16CGTmcDataHandlernwEj=0x0807e738 _ZN16CGTmcDataHandlerC1EP19CGTmcCentralBuilder=0x080dd5a8 _ZN23CGTmcCentralBuilderBaseC2Ev=0x080dee40 _ZN23CGTmcCentralBuilderBaseD2Ev=0x080deedc _ZTV23CGTmcCentralBuilderBase=0x093e3c54 _ZN19CGTmcCentralBuilderC1EP16CTmcDataListenerP16CSGTmcWndCmdStubP11CPTmcConfig=0x080df690 _ZTV19CGTmcCentralBuilder=0x093e3cfc _ZN11CTmcWindowsC1Ev=0x080df284 _ZN11CTmcWindowsD1Ev=0x080df50c _ZN23CTmcWindowConfigurationC1Ev=0x080f3fc4 _ZN23CTmcWindowConfigurationD1Ev=0x080f3fde _ZN13CGTmcDataCtrlC1EP16CSGTmcWndCmdStubP19CGTmcCentralBuilder=0x080e1be0 _ZN18CGTmcWindowHandlerC1ERK9CHBStringP8CTmcTaskiiP16CGTmcDataHandleriP11CPTmcConfig=0x080e08a8 */
+/* asmtree-syms: _ZN28CGTmcShmDevCtrlCmdCtrlClientnwEj=0x0807e738 _ZN18CGTmcWindowHandlernwEj=0x0807e738 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZdlPv=0x0807e414 _ZN13CTmcAllocatednwEj=0x0807e738 _ZN16CGTmcDataHandlernwEj=0x0807e738 _ZN16CGTmcDataHandlerC1EP19CGTmcCentralBuilder=0x080dd5a8 _ZN23CGTmcCentralBuilderBaseC2Ev=0x080dee40 _ZN23CGTmcCentralBuilderBaseD2Ev=0x080deedc _ZTV23CGTmcCentralBuilderBase=0x093e3c54 _ZN19CGTmcCentralBuilderC1EP16CTmcDataListenerP16CSGTmcWndCmdStubP11CPTmcConfig=0x080df690 _ZTV19CGTmcCentralBuilder=0x093e3cfc _ZN11CTmcWindowsC1Ev=0x080df284 _ZN11CTmcWindowsD1Ev=0x080df50c _ZN23CTmcWindowConfigurationC1Ev=0x080f3fc4 _ZN23CTmcWindowConfigurationD1Ev=0x080f3fde _ZN28CGTmcShmDevCtrlCmdCtrlClientC1EP16CSGTmcWndCmdStubP19CGTmcCentralBuilder=0x080e1be0 _ZN18CGTmcWindowHandlerC1ERK9CHBStringP8CTmcTaskiiP16CGTmcDataHandleriP11CPTmcConfig=0x080e08a8 */
 #include "CGTmcWindowHandler.h"
 #include "CHBTrace.h"
 
@@ -40,7 +40,7 @@ CGTmcCentralBuilder::CGTmcCentralBuilder(CTmcDataListener *listener, CSGTmcWndCm
         listener->setDataHandler(m_dataHandler);
     if (m_dataHandler)
         m_dataHandler->setConfig(m_config);
-    m_client = new CGTmcDataCtrl(stub, this);
+    m_client = new CGTmcShmDevCtrlCmdCtrlClient(stub, this);
 }
 
 int CGTmcCentralBuilder::createWindowHandler(const CHBString &name, int id, int size)

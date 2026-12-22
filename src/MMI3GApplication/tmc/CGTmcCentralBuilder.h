@@ -5,6 +5,7 @@
 
 #include "CGTmcDataHandler.h"
 #include "CHBString.h"
+#include "CSGTmcCmdCtrlClientBase.h"
 
 class CSGTmcWndCmdStub;
 class CTmcEventList;
@@ -38,6 +39,8 @@ public:
     virtual void setDataHandler(CGTmcDataHandler *dataHandler);
 };
 
+class CGTmcShmDevCtrlCmdCtrl;
+
 struct CTmcCmdCtrlAttributes {
     const int &state() const { return m_state; }
     int m_0[36];
@@ -46,18 +49,20 @@ struct CTmcCmdCtrlAttributes {
     int m_stateStatus;
 };
 
-class CGTmcDataCtrl : public CTmcAllocated {
+class CGTmcShmDevCtrlCmdCtrlClient : public CSGTmcCmdCtrlClientBase {
 public:
-    CGTmcDataCtrl(CSGTmcWndCmdStub *stub, CGTmcCentralBuilder *builder);
-    virtual ~CGTmcDataCtrl();
+    static void *operator new(unsigned size) throw();
+    CGTmcShmDevCtrlCmdCtrlClient(CSGTmcWndCmdStub *stub, CGTmcCentralBuilder *builder);
+    virtual ~CGTmcShmDevCtrlCmdCtrlClient();
+    void onStateUpdate(const signed char &state, const int &status) __asm__("FUN_080e1e86");
+    void onReceptionUpdate(const signed char &reception, const int &status) __asm__("FUN_080e1ef6");
     void setTask(CTmcTask *task) __asm__("FUN_080e200c");
     int requestSetTmcSourceTable(const CTmcSourceTable &table) __asm__("FUN_080d2fc0");
-    const CTmcCmdCtrlAttributes *attributes() const { return m_attributes; }
 
 private:
-    int m_4[4];
-    CTmcCmdCtrlAttributes *m_attributes;
-    int m_24[4];
+    CSGTmcWndCmdStub *m_stub;
+    CGTmcCentralBuilder *m_builder;
+    CGTmcShmDevCtrlCmdCtrl *m_cmdCtrl;
 };
 
 class CTmcWindow {
@@ -88,6 +93,8 @@ private:
 
 class CGTmcCentralBuilderBase : public CTmcAllocated {
 public:
+    CTmcTask *task() const __asm__("FUN_080e2074");
+    CGTmcDataHandler *dataHandler() const __asm__("FUN_080e2084");
     CGTmcCentralBuilderBase();
     virtual ~CGTmcCentralBuilderBase();
     virtual void addWindow(const CHBString &name, int id, int size);
@@ -95,7 +102,7 @@ public:
     virtual void setState(int state);
     virtual void refresh();
     virtual void v24();
-    virtual CGTmcDataCtrl *client();
+    virtual CGTmcShmDevCtrlCmdCtrlClient *client();
     virtual void setConfiguration(const CTmcWindowConfiguration &configuration);
     virtual void createTask(int refresh);
     void attach(const int &address, const int &length, const int &pid, const CHBString &path, const int &offset)
@@ -123,7 +130,7 @@ public:
     virtual void setCountry(unsigned short country) __asm__("FUN_080df3a4");
     virtual void setState(int state);
     virtual void refresh();
-    virtual CGTmcDataCtrl *client();
+    virtual CGTmcShmDevCtrlCmdCtrlClient *client();
     virtual void setConfiguration(const CTmcWindowConfiguration &configuration);
     virtual void createTask(int refresh) __asm__("FUN_080df7a8");
 
@@ -135,7 +142,7 @@ private:
     int m_state;
     int m_windowCount;
     CTmcWindows m_windows;
-    CGTmcDataCtrl *m_client;
+    CGTmcShmDevCtrlCmdCtrlClient *m_client;
     CTmcWindowConfiguration m_configuration;
 };
 
