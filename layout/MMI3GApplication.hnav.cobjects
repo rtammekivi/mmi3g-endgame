@@ -3647,6 +3647,7 @@ split src/MMI3GApplication/most/CInfotainmentRecorderFblock.cc
 split src/MMI3GApplication/most/telephoneRanges_staticInit.cc
 split src/MMI3GApplication/most/tunerRanges_staticInit.cc
 split src/MMI3GApplication/most/recorderRanges_staticInit.cc
+split src/MMI3GApplication/most/byteRangeTriple_staticInit.cc
 split src/MMI3GApplication/most/audioSourceRanges_staticInit.cc
 split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_callInfo.cc
 split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_callList.cc
