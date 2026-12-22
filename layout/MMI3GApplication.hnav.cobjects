@@ -2992,6 +2992,7 @@ split src/MMI3GApplication/nav/MapPresCtrl_info.cc
 split src/MMI3GApplication/nav/MapPresCtrl_locations.cc
 split src/MMI3GApplication/nav/MapPresCtrl_lists.cc
 split src/MMI3GApplication/nav/MapPresCtrl_Nav.cc
+split src/MMI3GApplication/nav/MapPresCtrl_RT.cc
 split src/MMI3GApplication/hb/notifySetterPlain.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_console.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_convert.cc
