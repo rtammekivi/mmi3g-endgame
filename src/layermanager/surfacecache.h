@@ -49,4 +49,12 @@ int surfaceCreateLayer(gf_surface_t *surface, gf_layer_t *layer, int layers, uns
                        gf_format_t format, const gf_palette_t *palette, unsigned flags) __asm__("FUN_08050be4");
 void surfaceFree(gf_surface_t surface, int layers, int noCache) __asm__("FUN_08050c04");
 
+#define freeLayerSurface(surface, noCache)                                                          \
+    do {                                                                                            \
+        if (chip == CHIP_VMWARE || chip == CHIP_ATLAS || chip == CHIP_FPGA || chip == CHIP_FPGA16) \
+            surfaceFree(surface, 1, noCache);                                                       \
+        else                                                                                        \
+            surfaceFree(surface, 1, noCache);                                                       \
+    } while (0)
+
 #endif

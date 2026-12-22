@@ -1,3 +1,8 @@
+08043798 src/layermanager/display.c .rodata=080518e4
+0804419c src/layermanager/displayable.c
+080443ec src/layermanager/layerposition.c
+0804c9cc src/layermanager/options.c .rodata=08052a6c
+0804e470 src/layermanager/list.c
 0804e4f8 src/layermanager/intmap.c
 08050268 src/layermanager/imageformat.c .rodata=08053004
 080502c8 src/layermanager/synchronizer.c

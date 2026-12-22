@@ -26,10 +26,10 @@ typedef struct {
     unsigned reserved0;
     const char *description;
     unsigned reserved[6];
-} gf_dev_info_t;
+} __attribute__((packed)) gf_dev_info_t;
 
 typedef struct {
-    int nlayers;
+    unsigned nlayers;
     int main_layer_index;
     unsigned short xres;
     unsigned short yres;
