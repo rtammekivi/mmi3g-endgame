@@ -8621,3 +8621,5 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - An increment stored in the delay slot of the test (`bf.s; mov.l r5,@(28,r10)`) is `if (count >= ++m_index + 1)`.
 - **A flag word read by shift and mask that matches except for registers** may be bit fields: the extraction then keeps its own copy.
 - `const int hasAll = a && b; if (hasAll)` gives `negc`/`negc`/`tst r1,r2`; `if (a && b)` on the same operands adds `and` and `extu.b`.
+- When only the order in which the prologue stores parameters differs, declare the by-value parameters `const`. Reference parameters on the stack are
+  copied into the frame at entry, pointer parameters are read from their slot: a frame that is too small by 4 per parameter means references.
