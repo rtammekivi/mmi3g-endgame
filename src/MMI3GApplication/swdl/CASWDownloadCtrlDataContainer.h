@@ -338,6 +338,8 @@ public:
     virtual void stop();
     virtual void stopChecksum(int handle);
     virtual void startAfterRestart();
+    virtual void slot9();
+    virtual void startSvmFinished();
 };
 
 class CSwdlFileModes;
@@ -399,6 +401,9 @@ public:
     int set(const CSwdlString &version) __asm__("FUN_086c6820");
     void save() __asm__("FUN_086c64e4");
     int state() const __asm__("FUN_086c579c");
+    int isUpdating() const __asm__("FUN_086c5c70");
+    void setUpdated(const CSwdlString &device) __asm__("FUN_086c6cf0");
+    int finish() __asm__("FUN_086c6eb8");
 
 private:
     int m_0[31];
@@ -436,8 +441,8 @@ public:
     virtual unsigned char moduleCount(signed char device) __asm__("FUN_0867f0e0");
     virtual void selectModule(unsigned char module);
     virtual int selectedModule();
-    virtual CSwdlString moduleName(signed char module, int device);
-    virtual unsigned char moduleHardware(signed char module, int device);
+    virtual CSwdlString moduleName(signed char module, int device) __asm__("FUN_0867f030");
+    virtual unsigned char moduleHardware(signed char module, int device) __asm__("FUN_0867ef8c");
     virtual void slot11();
     virtual void slot12();
     virtual void slot13();
@@ -445,12 +450,12 @@ public:
     virtual void slot15();
     virtual int moduleState(signed char module, int device);
     virtual unsigned installedVersion();
-    virtual unsigned installedTargetVersion();
+    virtual unsigned installedTargetVersion() __asm__("FUN_0867eeb8");
     virtual int installedState();
     virtual unsigned availableVersion();
-    virtual unsigned availableTargetVersion();
-    virtual int availableState();
-    virtual int isNoExclusiveBoloUpdate(const CSwdlString &module);
+    virtual unsigned availableTargetVersion() __asm__("FUN_0867ede4");
+    virtual int availableState() __asm__("FUN_0867e6b4");
+    virtual int isNoExclusiveBoloUpdate(const CSwdlString &module) __asm__("FUN_0867e788");
     static CASWDownloadCtrlDataContainer *instance() __asm__("FUN_08681224");
     int phase() const __asm__("FUN_08674a6c");
     int updatePhase(int device) const __asm__("FUN_0867e054");
@@ -583,6 +588,8 @@ public:
     void checkChecksum(int handle) __asm__("FUN_0867a974");
     void processFileError(int error, int handle, int code, const CSwdlString &text) __asm__("FUN_0867b180");
     void readFile(int size, int handle) __asm__("FUN_0867b4dc");
+    unsigned char mediumDirectoryNumber() const __asm__("FUN_08676fd4");
+    void updateSvmHistory(const CSwdlString &device) __asm__("FUN_08675fb4");
     int checkMetaInfoChecksum() __asm__("FUN_08679a80");
     void readFromStream(unsigned id, int handle) __asm__("FUN_08678260");
     int readMuInfo(int address, CSwdlMuInfo &info) const __asm__("FUN_0867bc3c");

@@ -1527,7 +1527,7 @@ Parked:
 ## Round mmi-fam3 (0x8600000-0x8680000, `fam3/F*.cc` templates `tools/famtpl/fam3_*.in`, `fam3/H*.cc` hand batches)
 
 - Matched (about 130): templates `fam3_a..r` (struct-return `R(self+K)` and G/trace forwarders with an `R` return slot, `G` + sub-call, `lookup(s, &a)` getters with `i != -1` before the fetch, the `0x650` guard with an `R` or `int` return, the CHBTrace/G wrappers around `obj->vf(slot, 0xffff, R(str), 0)` as a real virtual call with a class of N dummy virtuals and a temporary `const R &` argument (this is what puts `add #-4,r15` before the object-returning call; the cast spelling gives it after), the 20/24-byte-element lower bound (`f78` with `mul.l`), the `remove(a, b)` shifting loop (`do while` with a pre-test `if`)), hand batches `H1-H11` (G/trace singletons, k-switch field accessors `if (k == 1) .. else if (k == 2) .. else if (k == 4)`, `self+496` wrappers, small forwarders).
-- Parked (near-misses): `08660e1c` (`tst; subc; add #1` for `!= 0`; ours is `negc` with the -1 of the lookup test, a ternary, `!(x == 0)`, `bool` and `-fno-gcse` do not change it), `08675fb4` (r8/r9/r10 order of self, the sub-object pointer and the index), `08676fd4` (`mov #1,r5` fills the `bt.s` slot, ours puts the `x` store there), `0867ef8c 0867f030` (`k == -1` lookup: fw loads the byte straight into the `k` register; the struct-return form duplicates the dtor tail), `0861cb7c` (`mov r5,r1; add #8,r1` byte load before the call).
+- Parked (near-misses): `08660e1c` (`tst; subc; add #1` for `!= 0`; ours is `negc` with the -1 of the lookup test, a ternary, `!(x == 0)`, `bool` and `-fno-gcse` do not change it), `0861cb7c` (`mov r5,r1; add #8,r1` byte load before the call).
 - Untried left in this range: about 750 functions, mostly 40-600 instruction bodies: `0862xxxx` class bodies on `self+0x1f0` (about 25 more), CHBTrace/G bodies calling `08078040`/`08077774`/`08084cfc` (about 130 at 0x8625-0x8641 and 0x8655-0x8678), event/query builders with a local 200-byte `086e6200` object, loops over `0865d038`/`0865c730`, the `0867cc24..0867ce94` k-switch members not done, and about 300 singletons above 100 instructions.
 ## Round mmi-fam4 (0x8680000-0x8700000 frame-pointer families, `fam4/`)
 
@@ -1589,7 +1589,7 @@ Parked:
 ## Round mmi-fam11 (0x8600000-0x8680000, `fam11/`, `tools/fam11*.py`, `tools/famtpl/fam11_*.in`)
 
 - Matched: about 146 functions: CHBList destructors and `remove(int,int)` families, static initializers with many trace infos (including the CHBString statics `0862c988 08673508`), trace + G wrappers, copy ctors, assigns, getters, string format helpers, vcall stubs.
-- Parked: `0867e6b4 0867ede4 0867eeb8`, `0861cbe4`, `0861c974`, `0860e960`, template `fam11_d.in`.
+- Parked: `0861cbe4`, `0861c974`, `0860e960`, template `fam11_d.in`.
 - Untried: `0861e2e4 0861e374 0861e404`, other trace + G wrappers (`0867f0e0 08669760 0867f2e0`) and singletons.
 ## Round mmi-fam13 (0x8700000-0x8770000, `fam13/`)
 
