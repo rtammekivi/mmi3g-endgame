@@ -24,14 +24,14 @@ void openWayPos(SKdvWayPos *pos, SKdvWay *way)
     } else
         pos->m_id = 0;
     pos->m_error = 0;
-    pos->m_unknown20 = 0;
+    pos->m_offset = 0;
     pos->m_isValid = 0;
     pos->m_remaining = 0;
-    pos->m_remainingCentimeters = 0;
+    pos->m_remainingDuration = 0;
     pos->m_start = 0;
-    pos->m_startCentimeters = 0;
+    pos->m_startDuration = 0;
     clearWayInfo(&pos->m_infos[3]);
-    pos->m_unknown52 = -2;
+    pos->m_cachedOffset = -2;
 }
 
 int isWayAtEnd(SKdvWayPos *pos)
@@ -62,7 +62,7 @@ void setStart(SKdvWayPos *pos, int start)
 {
     if (!checkWayPos(pos) || (pos && pos->m_isValid)) {
         pos->m_start = start;
-        pos->m_startCentimeters = start * 100;
+        pos->m_startDuration = start * 100;
     }
 }
 
@@ -70,7 +70,7 @@ void setRemaining(SKdvWayPos *pos, int remaining)
 {
     if (!checkWayPos(pos) || (pos && pos->m_isValid)) {
         pos->m_remaining = remaining;
-        pos->m_remainingCentimeters = remaining * 100;
+        pos->m_remainingDuration = remaining * 100;
     }
 }
 

@@ -26,9 +26,9 @@ void setPosition(CKdvMetaArrayPos *position, SKdvWayPos *pos, int index)
         index = pos->m_way->m_info.m_count;
     position->moveTo(index);
     pos->m_error = 0;
-    pos->m_unknown20 = 0;
+    pos->m_offset = 0;
     pos->m_remaining = 0;
-    pos->m_remainingCentimeters = 0;
+    pos->m_remainingDuration = 0;
 }
 
 void initWay(SKdvWay *way, int state)
