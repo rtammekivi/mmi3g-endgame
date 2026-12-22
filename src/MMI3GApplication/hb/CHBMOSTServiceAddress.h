@@ -29,6 +29,7 @@ public:
     int count() const { return m_count; }
     CHBMOSTServiceAddress &at(int index) __asm__("FUN_08085cd4");
     int find(const CHBMOSTServiceAddress &address) const __asm__("FUN_08066430");
+    CHBMOSTServiceAddressList &operator=(const CHBMOSTServiceAddressList &other) __asm__("FUN_08063528");
     int insert(const CHBMOSTServiceAddress &address) __asm__("FUN_080648f0");
     void remove(const CHBMOSTServiceAddress &address) __asm__("FUN_08086d88");
     void clear() __asm__("FUN_0808690c");

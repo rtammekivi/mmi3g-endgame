@@ -892,6 +892,13 @@ split src/MMI3GApplication/hb/CHBThreadControl.cc
 split src/MMI3GApplication/hb/CHBThreadManager.cc
 split src/MMI3GApplication/hb/CHBMOSTServiceLists.cc
 split src/MMI3GApplication/hb/CHBMOSTServiceRegistry.cc
+split src/MMI3GApplication/hb/CHBMOSTHeader.cc
+split src/MMI3GApplication/hb/CHBEventHandler.cc
+split src/MMI3GApplication/hb/CHBMOSTMessageRouter.cc
+split src/MMI3GApplication/hb/CHBMOSTServiceBrokerProxy.cc
+split src/MMI3GApplication/hb/CHBMOSTControlProxy.cc
+split src/MMI3GApplication/hb/CHBLogDevRegistry.cc
+split src/MMI3GApplication/hb/CHBOwnerList.cc
 split src/MMI3GApplication/hb/CHBCpuLoad.cc
 split src/MMI3GApplication/hb/CHBWDog.cc
 split src/MMI3GApplication/hb/CHBEvent.cc
