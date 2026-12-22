@@ -13,7 +13,16 @@ typedef void *EGLConfig;
 typedef void *EGLContext;
 typedef void *EGLSurface;
 
-enum { EGL_BACK_BUFFER = 0x3084 };
+enum { EGL_BACK_BUFFER = 0x3084, EGL_DEPTH_SIZE = 0x3025, EGL_STENCIL_SIZE = 0x3026 };
+
+struct gf_surface_info_t {
+    unsigned sid;
+    unsigned w;
+    unsigned h;
+    unsigned format;
+    unsigned stride;
+    unsigned reserved[12];
+};
 
 extern "C" {
 int printf(const char *format, ...);
@@ -23,6 +32,10 @@ int eglDestroySurface(EGLDisplay display, EGLSurface surface);
 int eglBindTexImage(EGLDisplay display, EGLSurface surface, int buffer);
 int eglDestroyContext(EGLDisplay display, EGLContext context);
 int eglMakeCurrent(EGLDisplay display, EGLSurface draw, EGLSurface read, EGLContext context);
+EGLSurface eglCreatePixmapSurface(EGLDisplay display, EGLConfig config, gf_surface_t pixmap, const int *attributes);
+int eglGetConfigAttrib(EGLDisplay display, EGLConfig config, int attribute, int *value);
+int gf_surface_get_info(gf_surface_t surface, gf_surface_info_t *info);
+EGLContext eglCreateContext(EGLDisplay display, EGLConfig config, EGLContext shared, const int *attributes);
 EGLSurface eglCreatePbufferSurface(EGLDisplay display, EGLConfig config, const int *attributes);
 }
 
@@ -36,6 +49,8 @@ extern const char s_0982eb4c[] __asm__("s_0982eb4c");
 extern const char s_0982eb70[] __asm__("s_0982eb70");
 extern const char s_0982eb80[] __asm__("d_0982eb80");
 extern const char s_0982ebc8[] __asm__("s_0982ebc8");
+extern const char s_0982ec94[] __asm__("s_0982ec94");
+extern const char s_0982ecd8[] __asm__("s_0982ecd8");
 
 #define CHECK_GF(line, call, text)                                                                       \
     if (int error = call) {                                                                              \
@@ -62,6 +77,7 @@ public:
     void freeEglSurface(EGLSurface surface) __asm__("FUN_08cf7a18");
     void freeSurface(gf_surface_t surface) __asm__("FUN_08cf7b2c");
     void addContext(EGLContext context, int depth) __asm__("FUN_08cf657c");
+    void addSurface(gf_surface_t surface, int width, int height) __asm__("FUN_08cf7fdc");
     void addEglSurface(EGLSurface surface, int width, int height) __asm__("FUN_08cf7e5c");
 };
 
@@ -145,7 +161,7 @@ public:
     CGSurfaceSize m_visibleSize;
     CGSurfaceSize m_bufferSize;
     int m_hasAlphaChannel;
-    int m_44;
+    int m_hasAlphaSurface;
 };
 
 class CGSurfaceColor {
@@ -188,36 +204,58 @@ public:
     int m_surfaceId;
     int m_140;
     int m_144;
-    int m_148;
+    int m_hasZBuffer;
 };
 
-class CGGlobalGFInitialization {
-public:
-    static EGLConfig getZBufferConfig() __asm__("FUN_08d06bcc");
-    static EGLConfig getConfig() __asm__("FUN_08d06c38");
-    static void free() __asm__("FUN_08d082b0");
-};
+struct gf_display;
+class CHBMutex;
 
-class CGAGLBase {
-public:
-    CGAGLBase() __asm__("FUN_08d0e4c8");
-    virtual ~CGAGLBase();
-
-    void setClipping(CGSurface *surface, const CScreenRect &area) __asm__("FUN_08d0e254");
-    void disableClipping(CGSurface *surface) __asm__("FUN_08d0e2e0");
-
-protected:
-    unsigned m_clearColor;
-    int m_8[2];
-    int m_isOpenGL;
-    int m_20[7];
-};
+struct CGDisplayInfo {
+    unsigned m_layerCount;
+    int m_mainLayer;
+    unsigned short m_width;
+    unsigned short m_height;
+    int m_format;
+    int m_refresh;
+    unsigned m_reserved[6];
+} __attribute__((packed));
 
 struct CGDisplayFormat {
     CGDisplayFormat() __asm__("FUN_08d06758");
 
     int m_format;
     int m_flags;
+};
+
+class CGGlobalGFInitialization {
+public:
+    static void get(gf_dev_t &device, CHBMutex *&mutex, EGLDisplay &display, EGLConfig &config,
+                    CGDisplayFormat &format, CGDisplayInfo &info, gf_display *&gfDisplay);
+    static void addThread() __asm__("FUN_08d0a04c");
+    static EGLConfig getZBufferConfig() __asm__("FUN_08d06bcc");
+    static EGLConfig getConfig() __asm__("FUN_08d06c38");
+    static void free() __asm__("FUN_08d082b0");
+};
+
+extern CGSurfaceQnx *sharedSurface __asm__("d_09a5aeb0");
+
+class CGAGLBase {
+public:
+    enum { PbufferMode = 3 };
+
+    CGAGLBase() __asm__("FUN_08d0e4c8");
+    virtual ~CGAGLBase();
+
+    void setClipping(CGSurface *surface, const CScreenRect &area) __asm__("FUN_08d0e254");
+    void disableClipping(CGSurface *surface) __asm__("FUN_08d0e2e0");
+    void initState() __asm__("FUN_08d0e188");
+
+protected:
+    unsigned m_clearColor;
+    void *m_buffer;
+    int m_mode;
+    int m_isOpenGL;
+    int m_20[7];
 };
 
 class CGAGLQnx : public CGAGLBase {
@@ -230,6 +268,9 @@ public:
     void blit(CGSurfaceQnx *surface, const CScreenRect &area, const CScreenPoint &position);
     void blit(CGSurfaceQnx *source, const CScreenRect &area, CGSurfaceQnx *target, const CScreenPoint &position);
     void makeUncurrent() __asm__("FUN_08d07e38");
+    CGImage *createImage(int width, int height, int format, const void *data);
+    void initSurface(CGSurfaceQnx *surface);
+    void recreateSurface(CGSurfaceQnx *surface, int isGrowing);
     int colorFormat(const CGSurfaceQnx *surface) const;
     int colorDepth(const CGSurfaceQnx *surface) const;
     void makeCurrent(CGSurfaceQnx *surface);

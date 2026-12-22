@@ -35,7 +35,6 @@ extern gf_display *globalGFDisplay __asm__("d_09d0c8b4");
 extern gf_dev_t globalDevice __asm__("d_09d0c904");
 extern int graphicsMutex __asm__("d_09d0c908");
 extern int graphicsCount __asm__("d_09a5aeac");
-extern CGSurfaceQnx *sharedSurface __asm__("d_09a5aeb0");
 
 void CGGlobalGFInitialization::free()
 {

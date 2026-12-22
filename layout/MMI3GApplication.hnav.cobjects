@@ -7651,6 +7651,9 @@ split src/MMI3GApplication/mapviewer/CGAGLQnx_makeCurrent.cc
 split src/MMI3GApplication/mapviewer/CGAGLQnx_renderImage.cc
 split src/MMI3GApplication/mapviewer/CGAGLQnx_shapes.cc
 split src/MMI3GApplication/mapviewer/CGAGLQnx_shutdown.cc
+split src/MMI3GApplication/mapviewer/CGAGLQnx_createImage.cc
+split src/MMI3GApplication/mapviewer/CGAGLQnx_initSurface.cc
+split src/MMI3GApplication/mapviewer/CGGlobalGFInitialization_get.cc
 split src/MMI3GApplication/mapviewer/CMapPerspective.cc
 split src/MMI3GApplication/mapviewer/mapPositionCopies.cc
 split src/MMI3GApplication/mapviewer/mapViewForwarders.cc

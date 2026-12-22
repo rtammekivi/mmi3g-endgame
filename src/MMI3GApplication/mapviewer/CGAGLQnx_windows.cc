@@ -12,7 +12,7 @@ extern const CHBTraceInfo traceDetachWindowSurface __asm__("d_09d0c910");
 
 CGSurfaceQnx::CGSurfaceQnx()
     : m_window(0), m_gfSurface(0), m_gfAlphaSurface(0), m_gfContext(0), m_gfAlphaContext(0), m_eglSurface(0),
-      m_eglContext(0), m_surfaceId(-1), m_140(0), m_144(0), m_148(0)
+      m_eglContext(0), m_surfaceId(-1), m_140(0), m_144(0), m_hasZBuffer(0)
 {
 }
 

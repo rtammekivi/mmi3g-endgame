@@ -2,25 +2,6 @@
 /* asmtree-syms: printf=0x08048fc4 __get_errno_ptr=0x0804acc0 eglGetError=0x0804b644 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 eglDestroySurface=0x0804c0c4 eglCreatePixmapSurface=0x0804984c eglGetConfigAttrib=0x0804ce54 gf_surface_free=0x0804a390 gf_surface_get_info=0x08049d38 gf_context_set_surface=0x0804c818 _ZN12CGSurfaceQnx13windowSurfaceEi=0x08d06890 _ZN12CGSurfaceQnx15createGFSurfaceERK10CGWindowIdP7_gf_dev=0x08d06a08 _ZN12CGSurfaceQnx16createEGLSurfaceEPvP15CGWindowSurfaceRK10CGWindowId=0x08d06ca4 _ZN12CGSurfaceQnx19attachWindowSurfaceEPvP7_gf_devRK10CGWindowId=0x08d06f38 _ZN12CGSurfaceQnx19releaseOldestWindowEPv=0x08d068d0 */
 #include "CGAGLQnx.h"
 
-enum { EGL_DEPTH_SIZE = 0x3025, EGL_STENCIL_SIZE = 0x3026 };
-
-struct gf_surface_info_t {
-    unsigned sid;
-    unsigned w;
-    unsigned h;
-    unsigned stride;
-    unsigned format;
-    unsigned reserved[12];
-};
-
-extern "C" {
-EGLSurface eglCreatePixmapSurface(EGLDisplay display, EGLConfig config, gf_surface_t pixmap, const int *attributes);
-int eglGetConfigAttrib(EGLDisplay display, EGLConfig config, int attribute, int *value);
-int gf_surface_get_info(gf_surface_t surface, gf_surface_info_t *info);
-}
-
-extern const char s_0982ec94[] __asm__("s_0982ec94");
-extern const char s_0982ecd8[] __asm__("s_0982ecd8");
 extern const char s_0982ecfc[] __asm__("s_0982ecfc");
 extern const char s_0982ed38[] __asm__("s_0982ed38");
 extern const char s_0982ed48[] __asm__("s_0982ed48");
@@ -31,7 +12,7 @@ extern const CHBTraceInfo traceAttachWindowSurface __asm__("d_09d0c9dc");
 void CGSurfaceQnx::createEGLSurface(EGLDisplay display, CGWindowSurface *window, const CGWindowId &id)
 {
     CHBTrace trace(&traceCreateEGLSurface);
-    EGLConfig config = m_148 ? CGGlobalGFInitialization::getZBufferConfig() : CGGlobalGFInitialization::getConfig();
+    EGLConfig config = m_hasZBuffer ? CGGlobalGFInitialization::getZBufferConfig() : CGGlobalGFInitialization::getConfig();
     EGLSurface surface = 0;
     if (gf_surface_t pixmap = window->surface())
         surface = eglCreatePixmapSurface(display, config, pixmap, 0);
@@ -39,7 +20,7 @@ void CGSurfaceQnx::createEGLSurface(EGLDisplay display, CGWindowSurface *window,
         gf_surface_info_t info;
         gf_surface_get_info(window->surface(), &info);
         trace.error(s_0982ec94, display, config, m_gfSurface);
-        trace.error(s_0982ecd8, info.w, info.h, info.stride);
+        trace.error(s_0982ecd8, info.w, info.h, info.format);
         REPORT_EGL_ERROR(275)
     }
     int depthSize;
