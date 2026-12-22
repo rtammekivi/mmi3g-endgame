@@ -4,7 +4,7 @@
 #pragma interface
 
 #define CHBSTRING_INLINE_COMPARE_ASSIGN
-#include "../hb/CGHydraServer.h"
+#include "../hb/CGHydraContainerServer.h"
 #include "CGTrailController.h"
 
 class CHydraAccessorList {

@@ -3,7 +3,7 @@
 
 #pragma interface
 
-#include "../hb/CGHydraServer.h"
+#include "../hb/CGHydraContainerServer.h"
 #include "CGHeapObject.h"
 
 class CMostTrackpoint {

@@ -1,6 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN15CGHeapReferenceD2Ev=0x08cc48ec _ZN19CGdbTileSetIteratorC1EP12CGdbDatabasejP21CGdbCoordinateRectSet=0x08caa024 __sdivsi3_i4=0x08048e3c */
-#include "../hb/CGHydraServer.h"
+#include "../hb/CGHydraContainerServer.h"
 #include "atlasHeapObjects.h"
 #include "CGdbDatabase.h"
 

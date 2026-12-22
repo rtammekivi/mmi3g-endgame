@@ -1,6 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN12CGHeapObjectD2Ev=0x080b6b00 _ZN15CGHeapReferenceD1Ev=0x08cc48ec _ZN19CAtlasSurfaceModuleC1EiRK15CGHeapReference=0x08ca708c _ZN19CAtlasSurfaceModuleD0Ev=0x08ca6f18 _ZN19CAtlasSurfaceModuleD1Ev=0x08ca6fd8 _ZN23CAtlasSoarTerrainModuleC1EiRK15CGHeapReference=0x08ca6930 _ZTV19CAtlasSurfaceModule=0x09815c28 */
-#include "../hb/CGHydraServer.h"
+#include "../hb/CGHydraContainerServer.h"
 #include "atlasHeapObjects.h"
 
 extern const CGTraceInfo destroyLevelsInfo __asm__("d_0981612c");

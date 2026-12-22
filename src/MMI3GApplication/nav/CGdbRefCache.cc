@@ -1,6 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN11CGdbLineRefC1Ev=0x08cadd54 _ZN12CGdbRefCacheC1Ei=0x08cad804 _Znaj=0x0807e760 memcpy=0x08049910 */
-#include "../hb/CGHydraServer.h"
+#include "../hb/CGHydraContainerServer.h"
 #include "CGdbLineRef.h"
 #include "gdbCheck.h"
 
