@@ -1,6 +1,8 @@
 #ifndef CPMEDIALISTCTRL_H
 #define CPMEDIALISTCTRL_H
 
+#pragma interface
+
 #include "CMediaQuery.h"
 
 struct SMedium {
@@ -61,16 +63,59 @@ private:
     int m_4[9];
 };
 
+class CHardwareListener {
+public:
+    virtual ~CHardwareListener();
+    virtual void onModelChanged();
+
+private:
+    int m_4[3];
+};
+
+class CMediastoreListener {
+public:
+    virtual ~CMediastoreListener();
+    virtual void onModelChanged();
+
+private:
+    int m_4[3];
+};
+
+class CRipListener {
+public:
+    virtual ~CRipListener();
+    virtual void onModelChanged();
+
+private:
+    int m_4[3];
+};
+
+class CPlayerListener {
+public:
+    virtual ~CPlayerListener();
+    virtual void onModelChanged();
+
+private:
+    int m_4[3];
+};
+
+class CZoneListener {
+public:
+    virtual ~CZoneListener();
+    virtual void onModelChanged();
+
+private:
+    int m_4[3];
+};
+
 struct SPlayerError {
     int id;
     long long data;
 };
 
-class CModelListener;
-
 struct SPlayerModel {
-    void attach(unsigned id, CModelListener *listener) __asm__("FUN_08461fe4");
-    void detach(CModelListener *listener) __asm__("FUN_0846200c");
+    void attach(unsigned id, CPlayerListener *listener) __asm__("FUN_08461fe4");
+    void detach(CPlayerListener *listener) __asm__("FUN_0846200c");
 
     char m_0[0x158];
     int playEventState;
@@ -87,14 +132,9 @@ struct SPlayerModelEvent {
     unsigned id;
 };
 
-class CModelListener {
-private:
-    int m_0[4];
-};
-
 struct SMediastoreModel {
-    void attach(unsigned id, CModelListener *listener) __asm__("FUN_08465b40");
-    void detach(CModelListener *listener) __asm__("FUN_08465b68");
+    void attach(unsigned id, CMediastoreListener *listener) __asm__("FUN_08465b40");
+    void detach(CMediastoreListener *listener) __asm__("FUN_08465b68");
     const int &getEvent() const { return event; }
     const long long &getEventMsid() const { return eventMsid; }
     const int &getEventSyncId() const { return eventSyncId; }
@@ -113,16 +153,16 @@ struct SMediastoreModel {
 };
 
 struct SRipModel {
-    void attach(unsigned id, CModelListener *listener) __asm__("FUN_0845be10");
-    void detach(CModelListener *listener) __asm__("FUN_0845be24");
+    void attach(unsigned id, CRipListener *listener) __asm__("FUN_0845be10");
+    void detach(CRipListener *listener) __asm__("FUN_0845be24");
 
     char m_0[0xf8];
     unsigned event;
 };
 
 struct SHardwareModel {
-    void attach(unsigned id, CModelListener *listener) __asm__("FUN_087195f0");
-    void detach(CModelListener *listener) __asm__("FUN_08719618");
+    void attach(unsigned id, CHardwareListener *listener) __asm__("FUN_087195f0");
+    void detach(CHardwareListener *listener) __asm__("FUN_08719618");
     void request(int nameSpace, long long key) __asm__("FUN_087196d0");
     const int &getNameSpace() const { return nameSpace; }
     const long long &getKey() const { return key; }
@@ -143,16 +183,32 @@ struct SHardwareModel {
 };
 
 struct SZoneModel {
-    void attach(unsigned id, CModelListener *listener) __asm__("FUN_08458f50");
-    void detach(CModelListener *listener) __asm__("FUN_08458f64");
+    void attach(unsigned id, CZoneListener *listener) __asm__("FUN_08458f50");
+    void detach(CZoneListener *listener) __asm__("FUN_08458f64");
 };
 
 class CPMediaListNotifier {
 public:
+    virtual ~CPMediaListNotifier();
+    virtual void notifierSlot0();
+    virtual void notifierSlot1();
+    virtual void notifierSlot2();
+    virtual void notifierSlot3();
+    virtual void notifierSlot4();
+    virtual void notifierSlot5();
+    virtual void notifierSlot6();
+    virtual void notifierSlot7();
+    virtual void notifierSlot8();
+    virtual void notifierSlot9();
+    virtual void notifierSlot10();
+    virtual void notifierSlot11();
+    virtual void notifierSlot12();
+    virtual void notifierSlot13();
+    virtual void notifierSlot14();
     void setNotification(unsigned id, int enable) __asm__("FUN_089bd714");
 
 private:
-    int m_0[7];
+    int m_4[3];
 };
 
 class CPMediaListQueryMap {
@@ -165,11 +221,13 @@ private:
 
 class CPMediaListSyncs {
 public:
+    ~CPMediaListSyncs();
     void setEnabled(int enabled) __asm__("FUN_087a07d4");
 };
 
 class CPMediaListTimer {
 public:
+    ~CPMediaListTimer();
     void enable(unsigned id) __asm__("FUN_0879d1c4");
     void disable() __asm__("FUN_0879d20c");
 
@@ -183,6 +241,7 @@ typedef void (CPMediaListCtrl::*MediaQueryHandler)(const int &result, CMediaResu
 
 class CPMediaListQuery {
 public:
+    ~CPMediaListQuery();
     int select(MediaQueryHandler handler, int medium, int priority, const CHBString &sql, int a, int b, int c, int d,
                const CHBVariant64 *arguments, int e) __asm__("FUN_08771e3c");
 
@@ -201,14 +260,105 @@ public:
     int isEnabled;
 };
 
-class CPMediaListCtrl {
+class CPMediaListModel {
 public:
-    virtual ~CPMediaListCtrl();
+    virtual ~CPMediaListModel();
     virtual void mediaListSlot0();
     virtual void mediaListSlot1();
     virtual void onMediaList(const CMediumList &media);
     virtual void mediaListSlot3();
     virtual void onEnabled(int enabled);
+    virtual void mediaListSlot5();
+    virtual void mediaListSlot6();
+    virtual void mediaListSlot7();
+    virtual void mediaListSlot8();
+    virtual void mediaListSlot9();
+    virtual void mediaListSlot10();
+    virtual void mediaListSlot11();
+    virtual void mediaListSlot12();
+    virtual void mediaListSlot13();
+    virtual void mediaListSlot14();
+    virtual void mediaListSlot15();
+    virtual void mediaListSlot16();
+    virtual void mediaListSlot17();
+    virtual void mediaListSlot18();
+    virtual void mediaListSlot19();
+    virtual void mediaListSlot20();
+    virtual void mediaListSlot21();
+    virtual void mediaListSlot22();
+    virtual void mediaListSlot23();
+    void notify(unsigned id) __asm__("FUN_0918cf44");
+
+protected:
+    char m_4[0x6c - 4];
+    CMediumList m_media;
+    CDeviceList m_devices;
+    int m_enabled;
+    int m_220;
+    CPMediaListQueryMap m_queries;
+    char m_240[0x114 - 0xf0];
+};
+
+class CHBComponentBase {
+public:
+    virtual ~CHBComponentBase();
+
+private:
+    int m_4[4];
+};
+
+class CPMediaListActivation {
+public:
+    virtual void onActivated();
+};
+
+class CPMediaListRequests {
+public:
+    virtual void requestSlot0();
+    virtual void requestSlot1();
+    virtual void requestSlot2();
+    virtual void requestSlot3();
+
+private:
+    int m_4[2];
+};
+
+class CHBTimerListener {
+public:
+    virtual ~CHBTimerListener();
+    virtual void onTimer();
+
+private:
+    int m_4[3];
+};
+
+class CPlayerErrorListener {
+public:
+    virtual void onPlayerError();
+};
+
+class CHBTimer {
+public:
+    ~CHBTimer();
+
+private:
+    int m_0[5];
+};
+
+class CPMediaListCtrl : public CPMediaListModel,
+                        public CHBComponentBase,
+                        public CPMediaListActivation,
+                        public CPMediaListNotifier,
+                        public CPMediaListRequests,
+                        public CHardwareListener,
+                        public CHBTimerListener,
+                        public CMediastoreListener,
+                        public CRipListener,
+                        public CPlayerErrorListener,
+                        public CPlayerListener,
+                        public CZoneListener {
+public:
+    virtual ~CPMediaListCtrl();
     void requestSetEnabled(const int &enabled) __asm__("FUN_08772978");
     void onMediastores(const int &result, CMediaResultSet *rows) __asm__("FUN_08770adc");
     void onHardwareModel(const SPlayerModelEvent &event) __asm__("FUN_08771088");
@@ -221,7 +371,6 @@ public:
 private:
     void publish(CMediumList &media) __asm__("FUN_08770900");
     void updateDevices(int force) __asm__("FUN_0876ebb4");
-    void notify(unsigned id) __asm__("FUN_0918cf44");
     void traceFlags(unsigned flags, unsigned previous, const char *drive) __asm__("FUN_0876d9ac");
     void applyFlags(SMedium &medium, unsigned flags) __asm__("FUN_0876d644");
 
@@ -237,21 +386,6 @@ private:
     void updateAudio(int isFailed) __asm__("FUN_0876ecf4");
     const char *cableCodeText(int code) __asm__("FUN_0876d568");
 
-    char m_4[0x6c - 4];
-    CMediumList m_media;
-    CDeviceList m_devices;
-    int m_enabled;
-    int m_220;
-    CPMediaListQueryMap m_queries;
-    char m_240[0x12c - 0xf0];
-    CPMediaListNotifier m_notifier;
-    CModelListener m_hardwareListener;
-    char m_344[0x168 - 0x158];
-    CModelListener m_mediastoreListener;
-    CModelListener m_ripListener;
-    char m_392[0x18c - 0x188];
-    CModelListener m_playerListener;
-    CModelListener m_zoneListener;
     CPMediaListQuery m_query;
     char m_484[0x1ec - 0x1e4];
     SMediastoreModel *m_mediastore;
@@ -264,9 +398,10 @@ private:
     CPMediaListTimer m_mediastoreTimer;
     CPMediaListTimer m_syncTimer;
     unsigned m_driveFlags;
-    char m_580[0x280 - 0x244];
+    char m_580[0x268 - 0x244];
+    CHBString m_names[6];
     int m_auxAvailable;
-    char m_644[0x298 - 0x284];
+    CHBTimer m_timer;
     CPMediaListSyncs m_syncs;
     char m_668[0x34c - 0x29c];
     int m_isAudioFailed;
