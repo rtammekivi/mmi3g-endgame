@@ -24,7 +24,10 @@ public:
 };
 
 class CSubsystemHandle {
-    int m_0;
+public:
+    virtual ~CSubsystemHandle();
+
+private:
     int m_4;
 };
 
@@ -55,7 +58,11 @@ private:
 };
 
 class CDeviceHandle {
-    int m_0[6];
+public:
+    virtual ~CDeviceHandle();
+
+private:
+    int m_4[5];
 };
 
 class CNavMainDevice : public CDeviceHandle, public CDeviceInterface {
@@ -84,7 +91,7 @@ private:
 
 class CNavAppPersistence {
 public:
-    CNavAppPersistence(const CHBString &ctrlName, const CHBString &name, const int &version);
+    CNavAppPersistence(const CHBString &ctrlName, const int &version);
 
 private:
     int m_0[43];
@@ -115,12 +122,18 @@ class CNavSpeakingState {
 
 public:
     int m_isSpeaking;
+    const int &isSpeaking() const { return m_isSpeaking; }
 
 private:
     int m_112[1180];
 
 public:
     int m_status;
+    int isSpeaking(int &value) const
+    {
+        value = m_isSpeaking;
+        return m_status;
+    }
 };
 
 class CNavSpeakingListener {

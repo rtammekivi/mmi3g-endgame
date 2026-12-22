@@ -1,0 +1,202 @@
+#ifndef CPNAVUPDATECTRL_H
+#define CPNAVUPDATECTRL_H
+
+#pragma interface
+#include "CPNavDBChecker.h"
+
+class CNavUpdateListener {
+public:
+    virtual void vf000(); virtual void vf004(); virtual void vf008(); virtual void vf00c();
+    virtual void vf010(); virtual void vf014(); virtual void vf018(); virtual void vf01c();
+    virtual void vf020(); virtual void vf024(); virtual void vf028(); virtual void vf02c();
+    virtual void vf030(); virtual void vf034(); virtual void vf038(); virtual void vf03c();
+    virtual void vf040(); virtual void vf044(); virtual void vf048(); virtual void vf04c();
+    virtual void vf050(); virtual void vf054(); virtual void vf058(); virtual void vf05c();
+    virtual void vf060(); virtual void vf064(); virtual void vf068(); virtual void vf06c();
+    virtual void vf070(); virtual void vf074(); virtual void vf078(); virtual void vf07c();
+    virtual void vf080(); virtual void vf084(); virtual void vf088(); virtual void vf08c();
+    virtual void vf090(); virtual void vf094(); virtual void vf098(); virtual void vf09c();
+    virtual void vf0a0(); virtual void vf0a4(); virtual void vf0a8(); virtual void vf0ac();
+    virtual void vf0b0(); virtual void vf0b4(); virtual void vf0b8(); virtual void vf0bc();
+    virtual void vf0c0(); virtual void vf0c4(); virtual void vf0c8(); virtual void vf0cc();
+    virtual void vf0d0(); virtual void vf0d4();
+    virtual void updateOperationState(const int &state);
+    bool addJob(int job, const CHBString &parameter, const CNavStringList &parameters) __asm__("FUN_0856f980");
+};
+
+class CNavJobTypeList {
+public:
+    const int &at(int index) const __asm__("FUN_0858b3bc");
+    void append(const int &job) __asm__("FUN_0858ca34");
+    void remove(int first, int last) __asm__("FUN_0858b428");
+    int count() const { return m_count; }
+
+private:
+    int m_count;
+    int m_4[3];
+};
+
+class CNavParameterList {
+public:
+    const CNavStringList &at(int index) const __asm__("FUN_0858b3f0");
+    void append(const CNavStringList &parameters) __asm__("FUN_0858cbb8");
+    void remove(int first, int last) __asm__("FUN_0858b488");
+
+private:
+    int m_0[4];
+};
+
+struct CWorkerThreadResult {
+    int m_job;
+    CSignatureData m_signature;
+    CHBString m_crc;
+    CNavStringList m_paths;
+    int m_pathIndex;
+    int m_isSuccessful;
+};
+
+class CSoftwareDownloadClient {
+public:
+    void request(unsigned id, int isEnabled) __asm__("FUN_08607fc4");
+    void registerComponent(const CHBString &component, int isActive, int a, int b) __asm__("FUN_08588ed8");
+    void responsePrepared(const CHBString &component, int continueWithoutReset) __asm__("FUN_08588f44");
+    void responseFinalized(const CHBString &component, int result) __asm__("FUN_08588f78");
+
+private:
+    int m_0[33];
+};
+
+class CPNavUpdateCtrl {
+public:
+    virtual void vf000(); virtual void vf004(); virtual void vf008(); virtual void vf00c();
+    virtual void vf010(); virtual void vf014(); virtual void vf018();
+    virtual void onDISK_ErrorUpdate(const int &error, const int &status);
+    virtual void vf020();
+    virtual void onDISK_InsertStateUpdate(const int &insertState, const int &status);
+    virtual void vf028(); virtual void vf02c(); virtual void vf030(); virtual void vf034();
+    virtual void vf038(); virtual void vf03c(); virtual void vf040(); virtual void vf044();
+    virtual void vf048(); virtual void vf04c(); virtual void vf050(); virtual void vf054();
+    virtual void vf058(); virtual void vf05c(); virtual void vf060(); virtual void vf064();
+    virtual void vf068(); virtual void vf06c(); virtual void vf070(); virtual void vf074();
+    virtual void vf078(); virtual void vf07c(); virtual void vf080(); virtual void vf084();
+    virtual void vf088(); virtual void vf08c(); virtual void vf090(); virtual void vf094();
+    virtual void vf098(); virtual void vf09c(); virtual void vf0a0(); virtual void vf0a4();
+    virtual void vf0a8(); virtual void vf0ac(); virtual void vf0b0(); virtual void vf0b4();
+    virtual void vf0b8(); virtual void vf0bc(); virtual void vf0c0(); virtual void vf0c4();
+    virtual void vf0c8(); virtual void vf0cc(); virtual void vf0d0(); virtual void vf0d4();
+    virtual void vf0d8(); virtual void vf0dc(); virtual void vf0e0(); virtual void vf0e4();
+    virtual void vf0e8(); virtual void vf0ec(); virtual void vf0f0(); virtual void vf0f4();
+    virtual void vf0f8(); virtual void vf0fc(); virtual void vf100(); virtual void vf104();
+    virtual void vf108(); virtual void vf10c(); virtual void vf110(); virtual void vf114();
+    virtual void vf118(); virtual void vf11c(); virtual void vf120(); virtual void vf124();
+    virtual void vf128(); virtual void vf12c(); virtual void vf130(); virtual void vf134();
+    virtual void vf138(); virtual void vf13c(); virtual void vf140(); virtual void vf144();
+    virtual void vf148(); virtual void vf14c(); virtual void vf150(); virtual void vf154();
+    virtual void vf158(); virtual void vf15c(); virtual void vf160(); virtual void vf164();
+    virtual void vf168(); virtual void vf16c(); virtual void vf170(); virtual void vf174();
+    virtual void vf178(); virtual void vf17c(); virtual void vf180(); virtual void vf184();
+    virtual void vf188(); virtual void vf18c(); virtual void vf190(); virtual void vf194();
+    virtual void vf198(); virtual void vf19c(); virtual void vf1a0(); virtual void vf1a4();
+    virtual void vf1a8(); virtual void vf1ac(); virtual void vf1b0(); virtual void vf1b4();
+    virtual void vf1b8(); virtual void vf1bc(); virtual void vf1c0(); virtual void vf1c4();
+    virtual void vf1c8(); virtual void vf1cc(); virtual void vf1d0(); virtual void vf1d4();
+    virtual void vf1d8(); virtual void vf1dc(); virtual void vf1e0(); virtual void vf1e4();
+    virtual void vf1e8(); virtual void vf1ec(); virtual void vf1f0(); virtual void vf1f4();
+    virtual void vf1f8(); virtual void vf1fc(); virtual void vf200(); virtual void vf204();
+    virtual void vf208(); virtual void vf20c(); virtual void vf210(); virtual void vf214();
+    virtual void vf218(); virtual void vf21c(); virtual void vf220(); virtual void vf224();
+    virtual void vf228(); virtual void vf22c(); virtual void vf230(); virtual void vf234();
+    virtual void vf238(); virtual void vf23c(); virtual void vf240(); virtual void vf244();
+    virtual void vf248(); virtual void vf24c(); virtual void vf250(); virtual void vf254();
+    virtual void vf258(); virtual void vf25c(); virtual void vf260(); virtual void vf264();
+    virtual void vf268(); virtual void vf26c(); virtual void vf270(); virtual void vf274();
+    virtual void vf278(); virtual void vf27c(); virtual void vf280(); virtual void vf284();
+    virtual void vf288(); virtual void vf28c(); virtual void vf290(); virtual void vf294();
+    virtual void vf298(); virtual void vf29c(); virtual void vf2a0(); virtual void vf2a4();
+    virtual void vf2a8(); virtual void vf2ac(); virtual void vf2b0(); virtual void vf2b4();
+    virtual void vf2b8(); virtual void vf2bc(); virtual void vf2c0(); virtual void vf2c4();
+    virtual void onPrepareUpdate(const CHBString &component, const int &status);
+
+    void startSwdlNotifications() __asm__("FUN_085890cc");
+    void prepareWithoutResponseIfRegionChanged() __asm__("FUN_08589198");
+    void sendFinalizeResult(int result) __asm__("FUN_085892f4");
+    void finalizeUpdate(const CPacketSelection &selection, const int &status) __asm__("FUN_08589384");
+    void updateCriticalVoltageMode(const int &isCritical, const int &status) __asm__("FUN_08589460");
+    static int readLine(int file, char *line, int size) __asm__("FUN_08589554");
+    const char *operationStateName(int state) __asm__("FUN_085898d4");
+    int calculateStateOfOperation() __asm__("FUN_08589958");
+    void prepareUpdate(const CHBString &component, const int &status) __asm__("FUN_08589d30");
+    static int calculateAciosDbIniCrc(CHBString &crc) __asm__("FUN_08589f20");
+    static int simulateDiskError(int isError) __asm__("FUN_0858ab68");
+    static int simulateInsertState(int isError) __asm__("FUN_0858abb8");
+    void setOption(const CHBString &option, int target) __asm__("FUN_08588fac");
+    void startWorkerThreadFromQueue() __asm__("FUN_0858b500");
+    void checkAccessResult(int pathIndex) __asm__("FUN_0858dc58");
+    void setWorkerThreadResults(const CWorkerThreadResult &result) __asm__("FUN_0858e6d4");
+    void updateNavState(const int &state, const int &status) __asm__("FUN_0858eae4");
+    void processEvent(const CNavTimerEvent &event) __asm__("FUN_0858ec0c");
+    void checkMapStylesLink() __asm__("FUN_0858ac30");
+    static void readSignatureFile(const CHBString &path, CSignatureData &data) __asm__("FUN_0858bf2c");
+    void finishCheck(const CDBErrorList &errors) __asm__("FUN_0858c310");
+    void checkUpdate(const CPacketSelection &selection, const int &status) __asm__("FUN_0858c7e0");
+    void startWorkerThread(int job, const CHBString &parameter, const CNavStringList &parameters) __asm__("FUN_0858cbd4");
+    void handleMediaChange() __asm__("FUN_0858ccf8");
+    void checkMedia() __asm__("FUN_0858d874");
+    void updateStateOfOperation() __asm__("FUN_0858d9e0");
+    void readSignature(const CHBString &path) __asm__("FUN_0858d3ec");
+    void reportCheckResults(const CDBErrorList &errors) __asm__("FUN_0858e064");
+    void resultAutomaticCheck(CDBErrorBits errors, int state) __asm__("FUN_0858e088");
+    void reportActivationResult(CDBErrorBits errors, int state) __asm__("FUN_0858e390");
+    void reportAbort() __asm__("FUN_0858e418");
+    void reportInstalledDB() __asm__("FUN_0858e474");
+    void updateInsertState(const unsigned &insertState, const int &status) __asm__("FUN_0858e878");
+    void updateDiskError(const int &error, const int &status) __asm__("FUN_0858e970");
+    void reportInstallationResult(CDBErrorBits errors, int state) __asm__("FUN_0858f2f8");
+
+    int isProductionMode() const { return m_productionMode != 0; }
+
+private:
+    int m_4[13];
+    CSoftwareDownloadClient m_download;
+    int m_navState;
+    CNavUpdateListener *m_listener;
+    int m_196;
+    CHBTimer m_delayTimer;
+    CHBTimer m_diskErrorTimer;
+    CHBTimer m_hydraErrorTimer;
+    CHBTimer m_insertStateTimer;
+    CHBTimer m_ejectTimer;
+    CHBTimer m_lowVoltageTimer;
+    int m_296[2];
+    CHBString m_mapStyle;
+    int m_model;
+    int m_checkRetries;
+    int m_316;
+    int m_isWorkerRunning;
+    int m_isMapStyleChanged;
+    int m_isDiskMissing;
+    int m_isRegionChanged;
+    int m_336;
+    int m_productionMode;
+    int m_344;
+    CNavStringList m_foundPaths;
+    CNavStringList m_mediaPaths;
+    int m_380;
+    CNavJobTypeList m_jobs;
+    CNavStringList m_jobParameters;
+    CNavParameterList m_jobPaths;
+    int m_432[3];
+    int m_hasDiskError;
+    int m_hasInsertError;
+    int m_452;
+    int m_hasHydraError;
+    int m_isSwdlStarted;
+    CPNavDBChecker m_checker;
+    CHBString m_mediaPath;
+    int m_isMediaPresent;
+    int m_1060[2];
+    CHBString m_aciosCrc;
+    int m_isCrcPending;
+};
+
+#endif

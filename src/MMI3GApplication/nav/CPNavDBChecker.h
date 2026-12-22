@@ -53,6 +53,8 @@ class CSignatureData {
 public:
     CSignatureData();
     ~CSignatureData();
+    void resize(int size, const unsigned char &value) __asm__("FUN_08066840");
+    void append(const unsigned char &value) __asm__("FUN_08066ae0");
 
     int size() const { return m_size; }
 
@@ -158,29 +160,14 @@ public:
 
 class CSignatureChecker {
 public:
+    void request(unsigned id, int isEnabled) __asm__("FUN_08728488");
     int requestCheck(const CHBString &path, const CSignatureData &data, int a, int b) __asm__("FUN_0857e6e4");
 
 private:
     int m_0;
 };
 
-class CPNavUpdateCtrl {
-public:
-    void reportCheckResults(const CDBErrorList &errors) __asm__("FUN_0858e064");
-    void reportInstallationResult(CDBErrorBits errors, int state) __asm__("FUN_0858f2f8");
-    void reportActivationResult(CDBErrorBits errors, int state) __asm__("FUN_0858e390");
-    void reportInstalledDB() __asm__("FUN_0858e474");
-    void reportAbort() __asm__("FUN_0858e418");
-    void readSignature(const CHBString &path) __asm__("FUN_0858d3ec");
-
-    int isProductionMode() const { return m_productionMode != 0; }
-
-private:
-    char m_0[308];
-    int m_model;
-    char m_312[28];
-    int m_productionMode;
-};
+class CPNavUpdateCtrl;
 
 struct CPacketSetInfo {
     CPacketSetInfo();
@@ -243,7 +230,7 @@ private:
 struct CPacketSelection {
     CPacketSelection &operator=(const CPacketSelection &other) __asm__("FUN_08607d54");
 
-    int m_0;
+    CHBString m_component;
     CNavStringList m_names;
     CNavStringList m_paths;
 };
@@ -264,7 +251,18 @@ private:
     int m_0[8];
 };
 
+struct CInstalledDB {
+    CHBString m_version;
+    CHBString m_name;
+    CHBString m_description;
+    CHBString m_device;
+    CHBString m_path;
+    CHBString m_crc;
+};
+
 class CPNavDBChecker {
+    friend class CPNavUpdateCtrl;
+
 public:
     enum Mode { eCheck = 1, eAutomatic, eActivation, eAborted };
     enum Compatibility { eUpgrade, eDowngrade, eUnchanged, eUnknown };
@@ -317,6 +315,10 @@ public:
     void reportSisStatus(CNdrResponse &response) __asm__("FUN_08583a1c");
     void responseCheckSignature(int isValid, const CHBString &path) __asm__("FUN_08583e50");
     void processEvent(const CNavTimerEvent &event) __asm__("FUN_08584170");
+    void startAutomaticCheck(const CHBString &path, const CHBString &component) __asm__("FUN_0858372c");
+    int updateState() const { return m_progress.m_state; }
+    const CInstalledDB &installedDB() const { return m_installedDB; }
+    CSignatureChecker &signatureChecker() { return m_signatureChecker; }
     void setupRegionListForDtc() __asm__("FUN_085821c8");
     int automaticActivate() __asm__("FUN_08582338");
     int checkVersions() __asm__("FUN_08582794");
@@ -352,15 +354,11 @@ private:
     CNavStringList m_availableRegions;
     CNavStringList m_damagedRegions;
     int m_installationState;
-    CHBString m_version;
-    CHBString m_name;
-    CHBString m_description;
-    CHBString m_device;
-    CHBString m_path;
-    CHBString m_crc;
+    CInstalledDB m_installedDB;
     int m_isInstalledDBKnown;
     int m_isLvmRunning;
     CPNavPacketDescriptor m_firstPacket;
+    int m_584;
 };
 
 #endif

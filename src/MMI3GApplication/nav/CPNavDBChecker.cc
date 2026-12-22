@@ -1,6 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-optimize-sibling-calls -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN14CPacketSetInfoC1Ev=0x0857fac8 _ZN21CPNavPacketDescriptorC1Ev=0x0857fae0 */
-#include "CPNavDBChecker.h"
+#include "CPNavUpdateCtrl.h"
 
 int scanText(const char *text, const char *format, ...) __asm__("FUN_0804b4d8");
 
@@ -147,16 +147,16 @@ void CPNavDBChecker::parseInfoOfInstalledDB(const CHBString &info)
 {
     CHBTrace trace(&traceChecker);
     CHBString text(info);
-    nextToken(text, m_version, tabulator);
-    nextToken(text, m_name, tabulator);
-    nextToken(text, m_description, tabulator);
-    nextToken(text, m_device, tabulator);
-    nextToken(text, m_path, tabulator);
-    nextToken(text, m_crc, tabulator);
+    nextToken(text, m_installedDB.m_version, tabulator);
+    nextToken(text, m_installedDB.m_name, tabulator);
+    nextToken(text, m_installedDB.m_description, tabulator);
+    nextToken(text, m_installedDB.m_device, tabulator);
+    nextToken(text, m_installedDB.m_path, tabulator);
+    nextToken(text, m_installedDB.m_crc, tabulator);
     if (trace.isEnabled(64))
         trace.debug(sCPNavDBCheckerParseInfoOfInstalledDBVerSNameSDescSDevice,
-                    m_version.c_str(), m_name.c_str(), m_description.c_str(), m_device.c_str(), m_path.c_str(),
-                    m_crc.c_str());
+                    m_installedDB.m_version.c_str(), m_installedDB.m_name.c_str(), m_installedDB.m_description.c_str(), m_installedDB.m_device.c_str(), m_installedDB.m_path.c_str(),
+                    m_installedDB.m_crc.c_str());
     m_isInstalledDBKnown = 1;
 }
 
@@ -215,7 +215,7 @@ int CPNavDBChecker::isDownOrUpgrade(const CHBString &version)
 {
     CHBTrace trace(&traceChecker);
     if (trace.isEnabled(64))
-        trace.debug(sCPNavDBCheckerIsDownOrUpgradeNewSOldS, version.c_str(), m_version.c_str());
+        trace.debug(sCPNavDBCheckerIsDownOrUpgradeNewSOldS, version.c_str(), m_installedDB.m_version.c_str());
     CHBString token(version);
     CHBString text(version);
     int major;
@@ -236,7 +236,7 @@ int CPNavDBChecker::isDownOrUpgrade(const CHBString &version)
     nextToken(text, token, s);
     if (scanText(token.c_str(), sD, &patch) < 1)
         patch = 0;
-    text = m_version;
+    text = m_installedDB.m_version;
     nextToken(text, token, s);
     if (scanText(token.c_str(), sD, &installedMajor) < 1) {
         if (trace.isEnabled(64))
@@ -329,10 +329,10 @@ void CPNavDBChecker::decodeProgress(const char *progress)
 void CPNavDBChecker::setSisVersion(const CHBString &crc)
 {
     CHBTrace trace(&traceChecker);
-    m_crc = crc;
+    m_installedDB.m_crc = crc;
     CHBString version;
-    version.format(sisVersionFormat, m_version.c_str(), m_name.c_str(), m_description.c_str(), m_device.c_str(),
-                   m_path.c_str(), m_crc.c_str());
+    version.format(sisVersionFormat, m_installedDB.m_version.c_str(), m_installedDB.m_name.c_str(), m_installedDB.m_description.c_str(), m_installedDB.m_device.c_str(),
+                   m_installedDB.m_path.c_str(), m_installedDB.m_crc.c_str());
     if (trace.isEnabled(64))
         trace.debug(sCPNavDBCheckerSetSisVersionS, version.c_str());
     writePersistence(0x20224, version, 0);

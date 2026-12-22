@@ -1,6 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-optimize-sibling-calls -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN21CPNavPacketDescriptorC1Ev=0x0857fae0 _ZN21CPNavPacketDescriptorD1Ev=0x0856f8f4 _ZN12CDBErrorListC1Ev=0x08073e7c _ZN12CDBErrorListD1Ev=0x0804d504 _ZN14CSignatureDataC1Ev=0x08085636 _ZN14CSignatureDataD1Ev=0x0808588c */
-#include "CPNavDBChecker.h"
+#include "CPNavUpdateCtrl.h"
 
 int scanText(const char *text, const char *format, ...) __asm__("FUN_0804b4d8");
 
