@@ -21,7 +21,7 @@ void CIOCPresCtrlPersistence::processNextQueueElem()
     if (m_queue.size() == 0) {
         trace.warning(textEmpty);
         m_busy = 0;
-        m_retries = 3;
+        m_engineeringState = 3;
     } else {
         if (trace.isEnabled(8)) {
             for (unsigned char i = 0; i < m_queue.size(); ++i) {

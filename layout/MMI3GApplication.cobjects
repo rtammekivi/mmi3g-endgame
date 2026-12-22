@@ -1016,6 +1016,7 @@ split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_error.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_queue.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_readString.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_writeString.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_writeInt.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlSWVersionInfoIOC_response.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlSWApplication_response.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlBootloaderIOC_response.cc

@@ -192,6 +192,14 @@ private:
     int m_connected;
 };
 
+class CMediaRecorderPresCtrl {
+public:
+    static CMediaRecorderPresCtrl *attach(const char *name) __asm__("FUN_091936e0");
+    void requestImportLock(unsigned char lock) __asm__("FUN_091937d0");
+};
+
+unsigned short getCRC16(unsigned short crc, const unsigned char *bytes, unsigned size) __asm__("FUN_09078b24");
+
 class CIOCStartupCtrl {
 public:
     int isConnected() const { return m_connected != 0; }
@@ -206,7 +214,7 @@ public:
     void processConnected() __asm__("FUN_08915580");
     void processAnyError(const CHBLogDevInfoEvent *event) __asm__("FUN_08916864");
     void processResponse(const CHBLogDevInfoEvent *event, int error) __asm__("FUN_089157b4");
-    void processWriteInt(const long long &key, const int &value, int queued) __asm__("FUN_08910d9c");
+    void processWriteInt(const long long &key, const int &value, const int queued) __asm__("FUN_08910d9c");
     void processReadInt(const long long &key, int queued) __asm__("FUN_089148d4");
     void processWriteBuffer(const long long &key, const CPersistenceData &data, int queued) __asm__("FUN_089133e4");
     void processReadBuffer(const long long &key, int queued) __asm__("FUN_089140e0");
@@ -225,22 +233,34 @@ private:
     void stopTimer(int timer) __asm__("FUN_0890e3e0");
     void enqueue(const SIOCRequest &request) __asm__("FUN_0890fca8");
     void finishRequest(int queued) __asm__("FUN_08912b44");
+    void updateDeviceList(const long long &key, const int &value) __asm__("FUN_0890c350");
+    void updateExtDeviceList(const long long &key, const int &value) __asm__("FUN_0890c9d0");
+    void updateFunctionList(const long long &key, const int &value) __asm__("FUN_0890cba8");
+    void updateProtocolSwitch(const long long &key, const int &value) __asm__("FUN_0890cd78");
+    int carMenuDataset(int key) __asm__("FUN_0890d154");
 
     int m_24[4];
     CSPHPersistenceStub *m_stub;
     CPersistenceDevice *m_device;
-    int m_3c;
+    CMediaRecorderPresCtrl *m_mediaRecorder;
     long long m_key;
     short m_id;
     int m_value;
     CHBString m_text;
     CPersistenceData m_data;
     int m_operation;
-    char m_68[8];
-    int m_deviceListMask[MASK_COUNT];
-    char m_extDeviceListMask[MASK_COUNT];
-    char m_functionListMask[MASK_COUNT];
-    short m_protocolSwitchMask[MASK_COUNT];
+    char m_countryVariant;
+    char m_steeringWheel;
+    char m_configurationLine;
+    char m_modelLine;
+    char m_vehicleDerivat;
+    char m_6d;
+    char m_displayCount;
+    char m_microphone;
+    unsigned m_deviceListMask[MASK_COUNT];
+    unsigned char m_extDeviceListMask[MASK_COUNT];
+    unsigned char m_functionListMask[MASK_COUNT];
+    unsigned short m_protocolSwitchMask[MASK_COUNT];
     int m_88[3];
     int m_pendingReads[READ_COUNT];
     CIOCRequestQueue m_queue;
@@ -253,8 +273,8 @@ private:
     CIOCStartupCtrl *m_startup;
     short m_12c;
     unsigned char m_engineeringData[6];
-    unsigned short m_engineeringStatus;
-    int m_retries;
+    unsigned short m_engineeringCount;
+    int m_engineeringState;
 };
 
 #endif
