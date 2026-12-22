@@ -7,6 +7,7 @@ extern const CHBTraceInfo tr_09d06260 __asm__("d_09d06260");
 extern const CHBTraceInfo tr_09d06230 __asm__("d_09d06230");
 extern const CHBTraceInfo tr_09d06248 __asm__("d_09d06248");
 extern const CHBTraceInfo tr_09d062e4 __asm__("d_09d062e4");
+extern const CHBTraceInfo tr_09d06170 __asm__("d_09d06170");
 extern const CHBTraceInfo tr_09d060ec __asm__("d_09d060ec");
 extern const CHBTraceInfo tr_09d06104 __asm__("d_09d06104");
 extern const CHBTraceInfo tr_09d060f8 __asm__("d_09d060f8");
@@ -83,6 +84,28 @@ extern const char str_096f6514[] __asm__("s_096f6514");
 extern const char str_096f6544[] __asm__("s_096f6544");
 extern const char str_096f6598[] __asm__("s_096f6598");
 extern const char str_096f65c4[] __asm__("s_096f65c4");
+extern const char str_096f5dd8[] __asm__("s_096f5dd8");
+extern const char str_096f5e08[] __asm__("s_096f5e08");
+extern const char str_096f5e28[] __asm__("s_096f5e28");
+extern const char str_096f5e3c[] __asm__("s_096f5e3c");
+extern const char str_096f5e50[] __asm__("s_096f5e50");
+extern const char str_096f5e60[] __asm__("s_096f5e60");
+extern const char str_096f5e78[] __asm__("s_096f5e78");
+extern const char str_096f5e8c[] __asm__("s_096f5e8c");
+extern const char str_096f5ea4[] __asm__("s_096f5ea4");
+extern const char str_096f5eb4[] __asm__("s_096f5eb4");
+extern const char str_096f5ec8[] __asm__("s_096f5ec8");
+extern const char str_096f5eec[] __asm__("s_096f5eec");
+extern const char str_096f5efc[] __asm__("s_096f5efc");
+extern const char str_096f5f0c[] __asm__("s_096f5f0c");
+extern const char str_096f5f1c[] __asm__("s_096f5f1c");
+extern const char str_096f5f2c[] __asm__("s_096f5f2c");
+extern const char str_096f5f3c[] __asm__("s_096f5f3c");
+extern const char str_096f5f4c[] __asm__("s_096f5f4c");
+extern const char str_096f5f5c[] __asm__("s_096f5f5c");
+extern const char str_096f5f70[] __asm__("s_096f5f70");
+extern const char str_096f5f8c[] __asm__("s_096f5f8c");
+extern const char str_096f5fa0[] __asm__("s_096f5fa0");
 extern const CHBString g_empty_09a6b4c0 __asm__("d_09a6b4c0");
 extern const CHBString g_str_09d06054 __asm__("d_09d06054");
 
@@ -206,6 +229,11 @@ struct SPhoneDevice {
     SPhoneInfo *m_14;
 };
 
+struct SMessageList {
+    int count;
+    const char &at(int) const __asm__("FUN_0832be04");
+};
+
 struct SSub6c {
     int m_0;
     int m_4;
@@ -218,7 +246,7 @@ struct CPhone804 {
     virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
     virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
     virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v20(); virtual void v21(const int &); virtual void v22(); virtual void v23();
     virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
     virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
     virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35();
@@ -245,7 +273,8 @@ struct CPhone804 {
     char pad2[0x5d0 - 0x4e8];
     void *m_5d0;
     char pad5[0xd84 - 0x5d4];
-    char m_d84[0xf40 - 0xd84];
+    char m_d84[0xda8 - 0xd84];
+    char m_da8[0xf40 - 0xda8];
     int m_f40;
     char pad3[0x1008 - 0xf44];
     int m_1008;
@@ -262,6 +291,7 @@ struct CPhone804 {
     int isHeldByResponse(const int &id) __asm__("FUN_0897f1f4");
     int canHangupEnhanced(const int &id) __asm__("FUN_0897e548");
     void requestHangupCall(const int &callId) __asm__("FUN_0897f268");
+    void responseIoctrl(int domain, int opType, int id, const int *error, const SMessageList *messages) __asm__("FUN_0897eb70");
     void callWaitingResult(int err, int sub, int unused, const SIntListA *lA, const SIntListC *lC, const CHBString *tag) __asm__("FUN_08982810");
 };
 
@@ -275,6 +305,10 @@ extern "C" int F0897c020(void *) __asm__("FUN_0897c020");
 extern "C" int F0897c23c(void *) __asm__("FUN_0897c23c");
 extern "C" int F0897bfe0(void *, int) __asm__("FUN_0897bfe0");
 extern "C" void F0897bc14(void *) __asm__("FUN_0897bc14");
+extern "C" void F0919a178(void *, int) __asm__("FUN_0919a178");
+extern "C" void F0919a1b4(void *, int) __asm__("FUN_0919a1b4");
+extern "C" void F0919a138(void *, const int &) __asm__("FUN_0919a138");
+extern "C" void F0919a0f8(void *, const int &) __asm__("FUN_0919a0f8");
 extern "C" int F0897be4c(void *, const int &, const SList16 &) __asm__("FUN_0897be4c");
 extern "C" void F08588fe0(void *, int, int, int, int) __asm__("FUN_08588fe0");
 extern "C" void F0897baf8(void *) __asm__("FUN_0897baf8");
@@ -745,6 +779,97 @@ void CPhone804::requestHangupCall(const int &callId) {
                 v57(0);
                 break;
             }
+        }
+    }
+}
+
+void CPhone804::responseIoctrl(int domain, int opType, int id, const int *error, const SMessageList *messages) {
+    CHBTrace trace(&tr_09d06170);
+    int i = 0;
+    trace.info(str_096f5dd8);
+    if (domain != 2) {
+        trace.info(str_096f5e08);
+        return;
+    }
+    if (*error != 0) {
+        switch (*error) {
+        case 1: trace.info(str_096f5e28); break;
+        case 2: trace.info(str_096f5e3c); break;
+        case 3: trace.info(str_096f5e50); break;
+        case 4: trace.info(str_096f5e60); break;
+        case 5: trace.info(str_096f5e78); break;
+        case 6: trace.info(str_096f5e8c); break;
+        default: trace.info(str_096f5ea4); break;
+        }
+        return;
+    }
+    for (; messages->count > i; ++i) {
+        switch (messages->at(i)) {
+        case 0:
+            trace.info(str_096f5eb4);
+            break;
+        case 1:
+            trace.info(str_096f5ec8);
+            v21(0);
+            F0919a178(m_da8, 1);
+            F0919a1b4(m_da8, 0);
+            F0919a138(m_da8, 3);
+            F0919a0f8(m_da8, 0);
+            break;
+        case 2:
+            trace.info(str_096f5eec);
+            v21(1);
+            F0919a178(m_da8, 1);
+            F0919a1b4(m_da8, 1);
+            F0919a138(m_da8, 3);
+            F0919a0f8(m_da8, 0);
+            break;
+        case 3:
+            trace.info(str_096f5efc);
+            F0919a0f8(m_da8, 1);
+            break;
+        case 4:
+            trace.info(str_096f5f0c);
+            F0919a0f8(m_da8, 2);
+            break;
+        case 5:
+            trace.info(str_096f5f1c);
+            F0919a0f8(m_da8, 3);
+            break;
+        case 6:
+            trace.info(str_096f5f2c);
+            F0919a178(m_da8, 1);
+            F0919a138(m_da8, 1);
+            break;
+        case 7:
+            trace.info(str_096f5f3c);
+            F0919a178(m_da8, 1);
+            F0919a138(m_da8, 2);
+            break;
+        case 16:
+            trace.info(str_096f5f4c);
+            F0919a178(m_da8, 1);
+            v21(0);
+            F0919a138(m_da8, 3);
+            F0919a0f8(m_da8, 0);
+            break;
+        case 17:
+            trace.info(str_096f5f5c);
+            F0919a178(m_da8, 1);
+            F0919a138(m_da8, 4);
+            break;
+        case 20:
+            trace.info(str_096f5f70);
+            v21(0);
+            F0919a178(m_da8, 0);
+            F0919a138(m_da8, 3);
+            break;
+        case 24:
+            trace.info(str_096f5f8c);
+            break;
+        case 25:
+            trace.info(str_096f5fa0);
+            break;
         }
     }
 }
