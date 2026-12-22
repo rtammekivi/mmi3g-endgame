@@ -2380,6 +2380,8 @@ split src/MMI3GApplication/view/CNavigationMenuManagerAttach.cc
 split src/MMI3GApplication/view/CPhoneMenuManagerAttach.cc
 split src/MMI3GApplication/view/CNavigationViewManager.cc
 split src/MMI3GApplication/view/CPhoneViewManager.cc
+split src/MMI3GApplication/view/CPlayer1043.cc
+split src/MMI3GApplication/view/CPlayer1056.cc
 split src/MMI3GApplication/most/CMostElementSelect.cc
 split src/MMI3GApplication/most/CMostDeviceFactory.cc
 split src/MMI3GApplication/most/CPAudi3GDiagnosticsReport.cc
@@ -2457,6 +2459,12 @@ split src/MMI3GApplication/most/CPAudi3GDiagnosticsAllocateError.cc
 split src/MMI3GApplication/most/CPAudi3GDiagnosticsConnectError.cc
 split src/MMI3GApplication/most/CPAudi3GDiagnosticsDeallocateError.cc
 split src/MMI3GApplication/most/CPDTCPNvidiaDSPDtor.cc
+split src/MMI3GApplication/most/CGSyncSourceSRMDeallocate.cc
+split src/MMI3GApplication/most/CPAudi3GAllocateLogDevCtrlData.cc
+split src/MMI3GApplication/most/CPAudi3GRPMController.cc
+split src/MMI3GApplication/most/CPDTCPNvidiaDSPWorkerExecute.cc
+split src/MMI3GApplication/most/CPResourcePrioManagerDevImplDtor.cc
+split src/MMI3GApplication/most/CPSyncChannelSRMDeallocate.cc
 split src/MMI3GApplication/dsi/CDSIVector.cc
 split src/MMI3GApplication/dsi/CDSIStream.cc
 split src/MMI3GApplication/dsi/CDSIStream_request_ctor.cc
