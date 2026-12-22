@@ -9219,3 +9219,26 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   step instead of one moving pointer.
 - **A copied small class saved with `pr`**: its copy constructor calls an inline copy constructor of the base.
 - "same text" with N-1 of N matching means a different pool entry, branch target or symbol, not a code difference.
+- Pointer-to-member call that tests the virtual bit with `and #1; tst`: a hand-decoded call in one expression that reads the members again each
+  time, `(cb.m_entry & 1 ? *(Function *)(*(char **)((char *)target + cb.m_delta) + cb.m_entry - 1) : (Function)cb.m_entry)(...)`.
+- `if ((a || b) != 0)` keeps the condition in `int`: no `extu.b`, and temporaries in it keep their own frame slots. An `int` inline predicate
+  (`isEither`, `isEmpty`) does the same where `bool` adds `extu.b`.
+- Temporaries of small classes (two `int`s, two `double`s) reuse one frame slot only when the class has a declared copy constructor. Without
+  one they start in a register and every use gets a new slot (frame too large).
+- `memset` of a local table, then a constructor call for each entry with all temporaries destroyed at the end: the array is the member of a
+  struct (`Table table = {{ Entry(...), ... }};`).
+- A member address computed before a branch in an argument, and a constructor address shared between two members: the first member is a class
+  that holds the object and has an inline constructor. A null check on the address of a member is an upcast inside such an inline function.
+- One register holds 0 for a whole constructor and is stored in pairs on the stack: two `int` arguments, not a null member pointer, which is
+  a register pair.
+- `mov.b` without `extu.b` before `tst rM,rN`: the flags are `char`, not `unsigned char`.
+- `base + 1636`, then `+ 188`, only for the first member of a part: that part is a base class at 188 and its first member is at offset 0.
+- A second vtable pointer loaded from its own constant, not by `add`: more than 127 bytes between them, so declare all virtual functions.
+- A `return` value or default that stands last: wrap the body in the positive test and return the default after it.
+- **`mov rA,r5` before an indirect call where ours computes straight into r5**: when rA is r6 or r7 the value is probably passed twice,
+  as a further argument (`filter(context, branch, branch)`, `xacScanFarTree`: 22 to 0, a callee-saved swap elsewhere went with it).
+- **Swaps of two loaded words interleaved** (`swap.b r8; mov.l @r3+,r4; swap.w r8`): one asm statement per instruction, not one asm
+  with three (`xacReadTmcPoints`).
+- **Post-increment reads folded onto a base that stays live** (`@(8,r4)` for `@r3+`): cse knows the copy; an empty
+  `__asm__("" : "+r"(position))` right after it keeps the walk.
+- **A spilled local whose slot lies above that of an inlined helper's result**: declare it after the helper call (`xacGetName`, `mark`).

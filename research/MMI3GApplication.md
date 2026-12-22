@@ -2179,9 +2179,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   pair (`n4`-`n6`), `08c57c08` flag setters (`n15`), struct returns through a constructor (`n8`: a class with a
   declared copy constructor, constructor mapped by `msyms`), the two-vptr destructors with one or two member
   destructors (`n9`-`n14`; the complete ones with `-fno-optimize-sibling-calls`), and getter + vcall (`n17`).
-- Parked: the `08db2200` family (15: `if (m_20) m_20->v4(m_12);` then a pointer-to-member call on `m_24`; the
-  native `(o->*pmf)()` tests the virtual bit inverted (`xor #1`), the hand-decoded call matches except that the
-  firmware keeps the object in `r7` and copies it to `r4`, ours loads it into `r4` directly).
+- The `08db2200` family (15: `if (m_20) m_20->v4(m_12);` then a pointer-to-member call on `m_24`) matches as one hand-decoded call expression
+  that reads the members again in every place (`research/C-BYTE-MATCH.md`, last section).
 - Left by `n17`: `0923b148 0923b188 0923f5ac 0923f5ec 0923f62c 0923f66c`; by `n8`: `08da1ad4 08e741d4 08e741f8
   08e744dc 08fa516c` (other constructor arguments).
 
@@ -5050,3 +5049,31 @@ Differences are the number of instructions of the best draft that differ.
     `mov #-1`; tried nested ifs, `goto`, a result variable, inline helpers, inverted conditions.
   - `08e5fa80` `CConstituentTraversor::resume` (-15 +15): the pending flag is in `r9` and `this + 64` in `r10`, ours swapped; tried a list
     reference and pointer, the flag as counter, late assignment, the depth declared first or counted in the state.
+
+- `0828c878` (38, `CRGManeuverCalc::setDestination`): the two checker objects need their own frame slots and the branch for the 200 limit
+  stands before `/ 10`. Wrapper struct, inline helpers, temporaries and limit forms ruled out.
+- `0828e488` (18, `countExits`): where 0 is stored to sharpness and exits, and the reload of the inner loop's limit. Declaration and
+  assignment orders, an inline inner search and reference forms ruled out.
+- `08277110` (41, location names of traffic messages): the swaps as three separate asm statements, one block pointer walked forward
+  and `prefix = 0` right before its loop took it from 156. Left: the first 16-bit swap into the count's own register and an index
+  loop that jumps to its bottom test (`for`, `while`, `break`, `continue` and an inline skip helper ruled out).
+- `0828a114` (57, `addRoadIcon`; 35 with `-fno-cse-skip-blocks`): macros against inline ctype helpers, parameter types, skip helpers, loop
+  forms and the cse, gcse and regmove flags ruled out.
+- `0828d4dc` (8, `setStreetTurn`): `mov.w` then `exts.w r1,r2`. Integer types of the count, direct field use, casts and inline helpers ruled out.
+- `082748e0` (90, `get_names_of_vector`): register choice only. Declaration and assignment orders ruled out.
+
+## Speech dialogue and map viewer 08da0000..08dcffff (`nav/CGSNav*`, `mapviewer/`)
+
+- `CGSNavDialogue` (6864 bytes) holds all parts and commands of the speech dialogue; `nav/CGSNavService_connect.cc` shows which command
+  runs which handler of which part and with which timeout.
+- `08dc4ca0`, `08dc4d38` (16 to 22, position inserters): the insert block stands right after the loop and is not a tail call, the last `set`
+  is one. `for`, `while`, `continue`, a found flag and an index test after `break` ruled out.
+- `08dc1294` (23, `CGSNavFile::responseGetListInfo`): `this` and the `sscanf` pointer swapped, order of three address computations. Result
+  inversion, local references, an inline parse helper and declaration places ruled out.
+- `08db997c` (9, `CGSNavCtrl::requestSP_getFileStatus`): register choice; the original calls `08db98b0` without setting `r5`. An overload
+  without argument, references to the state, `switch` and local copies ruled out; best with the status command in a local before the test.
+- `08da6fa4` (228, default views of the map): the frame matches once the point, area and position types have copy constructors. The
+  schedule of the settings block that is written twice differs; setters, a shared inline function, assignment orders and `-fno-gcse` tried.
+- The bodies layout is wrong for `08da15dc` (event handler of the navigation device listener): the `case` blocks `08da168c..08da1748` are in
+  no range. Under `08da90c8` it lists ten more functions that
+  start at `08da8824 08da8864 08da887c 08da8894 08da88ec 08da8924 08da89e0 08da8a44 08da8b58 08da9028`.
