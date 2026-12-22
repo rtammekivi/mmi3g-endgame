@@ -49,17 +49,18 @@ public:
         CMostStream &s = *this;
         s.write(data, size);
     }
-    void copyTo(void *data, unsigned size)
+    int copyTo(void *data, unsigned size)
     {
         CMostPayloadBase &b = *this;
-        b.read(data, size);
+        return b.read(data, size);
     }
+    unsigned available() const { return m_size > m_position ? m_size - m_position : 0; }
     CMostPayload &operator=(const CMostPayload &p) __asm__("FUN_0807d6b4");
 
 private:
     int m_8[2];
     unsigned m_size;
-    int m_14;
+    unsigned m_position;
 };
 
 inline int anyMissing(int a, int b)
