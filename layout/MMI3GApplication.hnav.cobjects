@@ -3386,6 +3386,12 @@ split src/MMI3GApplication/hb/CHBPhonebookStubError.cc
 split src/MMI3GApplication/hb/CPPhonebookProxy.cc
 split src/MMI3GApplication/hb/CPBrowseProxy.cc
 split src/MMI3GApplication/hb/CPDeviceProxy.cc
+split src/MMI3GApplication/hb/CPClientProxyMessage.cc
+split src/MMI3GApplication/hb/CPPlayerProxyMessage.cc
+split src/MMI3GApplication/hb/CPRequestProxyMessage.cc
+split src/MMI3GApplication/hb/CPSettingsProxyMessage.cc
+split src/MMI3GApplication/hb/CPStreamProxyMessage.cc
+split src/MMI3GApplication/hb/CPSwitchProxyMessage.cc
 split src/MMI3GApplication/fam19/fam19_a.cc
 split src/MMI3GApplication/fam19/fam19_b.cc
 split src/MMI3GApplication/fam19/fam19_c.cc
