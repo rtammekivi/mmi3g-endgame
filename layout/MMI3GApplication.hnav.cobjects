@@ -454,6 +454,7 @@ split src/MMI3GApplication/media/CSGMediaDetectorStub.cc
 split src/MMI3GApplication/media/CDetectedMediaRefList.cc
 split src/MMI3GApplication/dtcp/CGDTCPProxy.cc
 split src/MMI3GApplication/dtcp/CGDTCPProxyRequests.cc
+split src/MMI3GApplication/dtcp/CSGDTCPSetupProxyMessage.cc
 split src/MMI3GApplication/dtcp/CGDTCPDebugProxy.cc
 split src/MMI3GApplication/dtcp/CGDTCPClientMessages.cc
 split src/MMI3GApplication/dvd/CSGMmeDVDProxyRequests.cc
@@ -722,6 +723,10 @@ split src/MMI3GApplication/bt/CSGBluetoothProxyMessage.cc
 split src/MMI3GApplication/bt/CSGBluetoothProxy.cc
 split src/MMI3GApplication/bt/CSGBluetoothDeviceStubSend.cc
 split src/MMI3GApplication/bt/CSGBluetoothDeviceProxyMessage.cc
+split src/MMI3GApplication/bt/CSGBluetoothDeviceProxyResponse.cc
+split src/MMI3GApplication/bt/CSGObjectAccessDeviceProxyMessage.cc
+split src/MMI3GApplication/bt/CSGDeviceDataProxyMessage.cc
+split src/MMI3GApplication/bt/CSGTelephonyDevicePhoneProxyMessage.cc
 split src/MMI3GApplication/bt/CSGBTTelephonyProxyMessage.cc
 split src/MMI3GApplication/bt/CSGVersionInfoClientProxyMessage.cc
 split src/MMI3GApplication/bt/CSGVersionInfoStubError.cc
