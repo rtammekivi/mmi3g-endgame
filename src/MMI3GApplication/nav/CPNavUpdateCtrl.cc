@@ -1,6 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-optimize-sibling-calls -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN12CDBErrorListC1Ev=0x08073e7c _ZN12CDBErrorListD1Ev=0x0804d504 */
 #include "CPNavUpdateCtrl.h"
+#include "CNavFileName.h"
 
 int openFile(const char *path, const char *mode) __asm__("FUN_0804b778");
 int readFile(void *data, int size, int count, int file) __asm__("FUN_0804b5d4");
@@ -10,11 +11,6 @@ int removeFile(const char *path) __asm__("FUN_0804b1e4");
 int *errorNumber() __asm__("FUN_0804acc0");
 int synchronize(const char *path) __asm__("FUN_085d0a90");
 void updateEtcState(signed char navState, signed char operationState, int a, int b) __asm__("FUN_09028bb0");
-
-class CNavFileName : public CHBString {
-public:
-    int exists() const __asm__("FUN_08589d00");
-};
 
 extern const CHBTraceInfo traceUpdate __asm__("d_09ce0e14");
 extern const CHBTraceInfo traceWorker __asm__("d_09ce0e08");
