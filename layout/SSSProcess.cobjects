@@ -838,6 +838,8 @@
 080aba54 src/SSSProcess/starrec/DsrF_GetAdaptiveParams.c
 080abad8 src/SSSProcess/starrec/DsrTree_Free.c
 080ad894 src/SSSProcess/starrec/DsrF_AbortRecog.c
+080ad950 src/SSSProcess/starrec/DsrF_SetData.c
+080ada44 src/SSSProcess/starrec/IdNames_Get.c
 080ae968 src/SSSProcess/starrec/DsrF_ProcessData.c
 080aed48 src/SSSProcess/starrec/DsrResult_GetWordText.c
 080aee18 src/SSSProcess/EncoderWbe11_1549.c
@@ -852,6 +854,7 @@
 080b1824 src/SSSProcess/starrec/DsrF_SetTrainingWord.c
 080b18c4 src/SSSProcess/starrec/DsrF_StartTraining.c
 080b19a0 src/SSSProcess/starrec/DsrF_LoadSpeaker.c
+080b1a50 src/SSSProcess/starrec/DsrF_SetSpeaker.c
 080b2090 src/SSSProcess/starrec/SearchTask_Free.c
 080b20f8 src/SSSProcess/EncoderWbe11_1577.c
 080b21b0 src/SSSProcess/starrec/SearchTask_Clear.c
@@ -999,6 +1002,7 @@
 080cbbf8 src/SSSProcess/starrec/WordScores_Create.c
 080cbc64 src/SSSProcess/TtsUtil_1770.c
 080cbca8 src/SSSProcess/starrec/TtsData_Free.c
+080cbf34 src/SSSProcess/starrec/TtsData_Load.c
 080cc048 src/SSSProcess/starrec/Voice_Create.c
 080cc0cc src/SSSProcess/starrec/TtsData_FindVoice.c
 080cc0ee src/SSSProcess/starrec/TtsData_AddVoice.c
@@ -1036,6 +1040,7 @@
 080d2e18 src/SSSProcess/TtsUtil_1827.c
 080d3110 src/SSSProcess/starrec/WideText_Compare.c
 080d3140 src/SSSProcess/starrec/WideText_CompareLength.c
+080d3198 src/SSSProcess/starrec/WideText_CompareMapped.c
 080d328c src/SSSProcess/TtsUtil_1833.c
 080d3300 src/SSSProcess/spellm/Spellm_GrowUnits.c
 080d3404 src/SSSProcess/starrec/TtsBuffers_Free.c
@@ -1141,6 +1146,7 @@
 080e1a20 src/SSSProcess/stts/Player_FreeItem.c
 080e1af0 src/SSSProcess/stts/SttsWave_SkipToEnd.c
 080e22e0 src/SSSProcess/stts/Player_Release.c
+080e2a38 src/SSSProcess/stts/Svox_Init.c
 080e2b20 src/SSSProcess/stts/Svox_SetSpeed.c
 080e2b8c src/SSSProcess/stts/Svox_SetVolume.c
 080e2bf8 src/SSSProcess/stts/Svox_SetPitch.c
