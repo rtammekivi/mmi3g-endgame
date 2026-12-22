@@ -4267,3 +4267,8 @@ Parked functions, with the best attempt and what was ruled out:
   a copy of the branch target. Needs the bit fields of `CGManeuverStreet`; five bodies for `isRamp` ruled out.
 - Parked `08d51ac0` (`CGMapRect::operator&=`, 5 lines): the store of `left` comes before the subtraction of the width. Setting the position
   as one point and the order of the locals ruled out.
+- Parked `08d58b0c` (`CGManeuverTile::classifyFork`, 21 lines): only registers differ (`street` in `r12`, step counter in `r13`, ours swapped).
+  The class is an `int` cast to `unsigned short` in each comparison, the angle a `short`, and offset 12 of the node two `unsigned short` streets.
+  Ruled out: separate variables per loop, order of the initial values, accessor and parameter types, casts.
+- Parked `08d551ac`, `08d55240`, `08d552d4` (destructors of `CGMapRGSStyleDB`): only the place of the store to field 64 differs. About 700 orders
+  of the stores and a helper of the member ruled out.

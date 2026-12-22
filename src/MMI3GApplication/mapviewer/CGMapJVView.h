@@ -127,6 +127,8 @@ private:
 };
 
 struct CGManeuverRequests {
+    CGManeuverRequests();
+
     int m_0[152];
 };
 

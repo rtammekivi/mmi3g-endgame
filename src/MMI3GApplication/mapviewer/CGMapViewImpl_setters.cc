@@ -72,17 +72,141 @@ private:
     int m_4[4];
 };
 
+class CGMapZoomLevels {
+public:
+    CGMapZoomLevels &operator=(const CGMapZoomLevels &other) __asm__("FUN_08d2c62c");
+    int count() const { return m_count; }
+    const double &operator[](int index) const __asm__("FUN_08d35678");
+    double first() const { return count() ? operator[](0) : -1.0; }
+    double last() const { return count() ? operator[](count() - 1) : -1.0; }
+
+private:
+    int m_count;
+    int m_4[4];
+};
+
+class CGMapReadyListener {
+    int m_0[2];
+};
+
+class CGMapReadyNotifier {
+public:
+    void add(CGMapReadyListener *listener) __asm__("FUN_09349420");
+
+private:
+    int m_0[8];
+};
+
+struct CGMapObjectBase {
+    int m_0;
+};
+
+struct CGMapObject : CGMapObjectBase, CGMapReadyListener {
+};
+
+class CGMapDataLoader : public CGMapReadyListener {
+public:
+    void setZoomLevels(const CGMapZoomLevels &levels) __asm__("FUN_09262738");
+    CGMapObject *object() { return &m_object; }
+
+private:
+    char m_8[0x304];
+    CGMapObject m_object;
+};
+
+struct CGMapLayerBase {
+    int m_0[12];
+};
+
+struct CGMapLayer : CGMapLayerBase, CGMapReadyListener {
+};
+
+class CGMapObjectFactory {
+public:
+    virtual void slot0();
+    virtual void slot1();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
+    virtual void slot6();
+    virtual void slot7();
+    virtual void slot8();
+    virtual void slot9();
+    virtual void slot10();
+    virtual void slot11();
+    virtual void slot12();
+    virtual void slot13();
+    virtual void slot14();
+    virtual void slot15();
+    virtual void slot16();
+    virtual void slot17();
+    virtual void slot18();
+    virtual void slot19();
+    virtual void slot20();
+    virtual void slot21();
+    virtual void slot22();
+    virtual void slot23();
+    virtual void slot24();
+    virtual void slot25();
+    virtual void slot26();
+    virtual void slot27();
+    virtual void slot28();
+    virtual void slot29();
+    virtual void slot30();
+    virtual void slot31();
+    virtual void slot32();
+    virtual void slot33();
+    virtual void slot34();
+    virtual void slot35();
+    virtual void slot36();
+    virtual void slot37();
+    virtual void slot38();
+    virtual void slot39();
+    virtual void slot40();
+    virtual void slot41();
+    virtual void slot42();
+    virtual void slot43();
+    virtual void slot44();
+    virtual void slot45();
+    virtual void slot46();
+    virtual void slot47();
+    virtual void slot48();
+    virtual void slot49();
+    virtual void slot50();
+    virtual void slot51();
+    virtual void slot52();
+    virtual void slot53();
+    virtual void slot54();
+    virtual void slot55();
+    virtual void slot56();
+    virtual void slot57();
+    virtual void slot58();
+    virtual void slot59();
+    virtual void slot60();
+    virtual void slot61();
+    virtual void slot62();
+    virtual void slot63();
+    virtual CGMapObject *createObject();
+};
+
 class CGMapView {
 public:
+    void setZoomLevels(const CGMapZoomLevels &levels) { m_zoomLevels = levels; }
+    CGMapObjectFactory *factory() const { return m_factory; }
     void setRegion(const CGMapRegion &region, int isAnimated) __asm__("FUN_08d34bbc");
     void setVisible(int isVisible, int isUpdated) __asm__("FUN_08d3b97c");
     const CGMapViewport &viewport() const { return m_viewport; }
     const CGMapViewSettings &settings() const { return m_settings; }
 
 private:
-    char m_0[0x99b8];
+    int m_0[77];
+    CGMapObjectFactory *m_factory;
+    char m_138[0x9880];
     CGMapViewport m_viewport;
     CGMapViewSettings m_settings;
+    char m_9c60[0x88];
+    CGMapZoomLevels m_zoomLevels;
 };
 
 class CGMapViewImpl {
@@ -122,6 +246,7 @@ public:
                        const unsigned &minimumScale) __asm__("FUN_08d46714");
     void setMessageIds(const CGMapMessageIds &ids) __asm__("FUN_08d46850");
     void setVisible(const int &isVisible) __asm__("FUN_08d46fd8");
+    void setZoomLevels(const CGMapZoomLevels &levels) __asm__("FUN_08d47190");
 
 private:
     enum { StateReady = 2, StateActive = 3, DefaultWidth = 800, DefaultHeight = 480 };
@@ -131,12 +256,18 @@ private:
 
     int m_4[29];
     CGMapLayers m_layers;
-    int m_8c[133];
+    int m_8c[131];
+    CGMapReadyListener m_listener;
     CGMapView *m_view;
     CGMapMessageLayer *m_messages;
-    int m_2a8[8];
+    CGMapLayer *m_layer;
+    CGMapDataLoader *m_dataLoader;
+    CGMapObject *m_object;
+    int m_2b4[5];
     unsigned m_state;
-    int m_2cc[14];
+    CGMapZoomLevels m_zoomLevels;
+    int m_2e0;
+    CGMapReadyNotifier m_readyNotifier;
     int m_isVisible;
 };
 
@@ -144,11 +275,14 @@ extern const CHBTraceInfo traceShowDestination __asm__("d_09d0ef44");
 extern const CHBTraceInfo traceShowPositions __asm__("d_09d0ee84");
 extern const CHBTraceInfo traceSetMessageIds __asm__("d_09d0ee48");
 extern const CHBTraceInfo traceSetVisible __asm__("d_09d0f004");
+extern const CHBTraceInfo traceSetZoomLevels __asm__("d_09d0ef98");
 extern const char s_destinationPosition[] __asm__("s_09835564");
 extern const char s_positions[] __asm__("s_098355a8");
 extern const char s_messageIds[] __asm__("s_09835604");
 extern const char s_messageId[] __asm__("s_09835610");
 extern const char s_visible[] __asm__("s_09834e4c");
+extern const char s_zoomLevels[] __asm__("s_098357f0");
+extern const char s_mapReady[] __asm__("s_09835844");
 
 enum { TRACE_INFO = 8 };
 
@@ -203,4 +337,30 @@ void CGMapViewImpl::setVisible(const int &isVisible)
     if (m_view->settings().area().isEmpty())
         setArea(CGMapRect(CGMapRectPoint(0, 0), CGMapRectPoint(DefaultWidth, DefaultHeight)));
     m_view->setVisible(isVisible, 1);
+}
+
+void CGMapViewImpl::setZoomLevels(const CGMapZoomLevels &levels)
+{
+    CHBTrace trace(&traceSetZoomLevels);
+    trace.info(s_zoomLevels, levels.count(), levels.first(), levels.last());
+    if (!m_dataLoader) {
+        hbAssertFailed(1471, s_file);
+    } else {
+        trace.info(s_mapReady, m_layers.count());
+        m_dataLoader->setZoomLevels(levels);
+    }
+    m_zoomLevels = levels;
+    m_view->setZoomLevels(m_zoomLevels);
+    m_readyNotifier.add(&m_listener);
+    if (m_layer)
+        m_readyNotifier.add(m_layer);
+    if (m_object)
+        m_readyNotifier.add(m_object);
+    CGMapObject *object = m_view->factory()->createObject();
+    if (object)
+        m_readyNotifier.add(object);
+    if (m_dataLoader) {
+        m_readyNotifier.add(m_dataLoader->object());
+        m_readyNotifier.add(m_dataLoader);
+    }
 }
