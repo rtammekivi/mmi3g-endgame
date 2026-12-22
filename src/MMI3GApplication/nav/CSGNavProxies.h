@@ -274,6 +274,7 @@ public:
     const int &getDISK_DatabaseAccess(int &state) const { state = m_diskDatabaseAccessState; return m_diskDatabaseAccess; }
     const int &getETC_DemoModeState(int &state) const { state = m_etcDemoModeState; return m_etcDemoMode; }
     const int &getETC_MetricSystem(int &state) const { state = m_etcMetricSystemState; return m_etcMetricSystem; }
+    const int &getRG_DistanceToDestination() const { return m_rgDistanceToDestination; }
     const int &getETC_NavState(int &state) const { state = m_etcNavStateState; return m_etcNavState; }
     const int &getUsedOvergivenRoute(int &state) const { state = m_usedOvergivenRouteState; return m_usedOvergivenRoute; }
     const int &getLANG_CurrentLanguage(int &state) const { state = m_langCurrentLanguageState; return m_langCurrentLanguage; }
@@ -304,7 +305,9 @@ private:
     unsigned char m_langCurrentSpeakerId;
     int m_langLoadStatus;
     int m_langLoadProgress;
-    int m_372[95];
+    int m_372[13];
+    int m_rgDistanceToDestination;
+    int m_428[81];
 
 public:
     int m_rrdBusy;

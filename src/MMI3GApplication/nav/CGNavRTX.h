@@ -60,6 +60,10 @@ public:
     CNavSegmentCard &operator=(const CNavSegmentCard &other) __asm__("FUN_0815d168");
     virtual ~CNavSegmentCard();
     int getLastIndex() const { return m_lastIndex; }
+    int getType() const { return m_type; }
+    int getFirstIndex() const { return m_firstIndex; }
+    int getLength() const { return m_length; }
+    const SNavSegmentRange &getRange() const { return m_range; }
 
     SNavSegmentRange m_range;
     bool m_isToll;
@@ -69,9 +73,14 @@ public:
     int m_type;
 };
 
+class CNavWayDetails;
+
 class CNavSegmentCards {
 public:
     CNavSegmentCards();
+    CNavSegmentCards &operator=(const CNavSegmentCards &other) __asm__("FUN_08164038");
+    void resize(int count) __asm__("FUN_081632f0");
+    void append(const CNavWayDetails &details) __asm__("FUN_0816431c");
     ~CNavSegmentCards();
 
 private:
@@ -145,6 +154,8 @@ public:
 
 class CNavWaySegment {
 public:
+    CNavWaySegment();
+    CNavWaySegment &operator=(const CNavWaySegment &other) __asm__("FUN_08162998");
     CNavWaySegment(const CNavWaySegment &other);
     virtual ~CNavWaySegment();
     bool operator==(const CNavWaySegment &other) const __asm__("FUN_08162a84");
@@ -184,13 +195,14 @@ public:
     int m_isUnnamed;
     int m_8;
     CNavRoadSegmentId m_id;
+    CNavRoadSegmentId m_nextId;
 
     CNavIntersection();
     ~CNavIntersection();
     CNavIntersection &operator=(const CNavIntersection &other) __asm__("FUN_0833be90");
 
 private:
-    int m_data[84];
+    int m_data[79];
 };
 
 class CNavIntersections {
@@ -229,6 +241,7 @@ private:
 
 class CNavRoadRanges {
 public:
+    void clear() __asm__("FUN_0811562c");
     CNavRoadRanges(const CNavRoadRanges &other);
     ~CNavRoadRanges();
 
@@ -290,6 +303,8 @@ public:
 
 class CNavSelectionRanges {
 public:
+    CNavSelectionRanges(int capacity);
+    void clear() __asm__("FUN_081156ec");
     CNavSelectionRanges(const CNavSelectionRanges &other);
     ~CNavSelectionRanges();
     CNavSelectionRange &operator[](int index) __asm__("FUN_08112224");
@@ -480,6 +495,11 @@ public:
     void updateSelection() __asm__("FUN_0815d5e4");
     int sendSegmentCards() __asm__("FUN_0815d7f4");
     int prepareRoads(CHBInputStream &stream) __asm__("FUN_0815de0c");
+    int prepareSiblings(CHBInputStream &stream) __asm__("FUN_0815dab4");
+    int prepareIntersections(CHBInputStream &stream) __asm__("FUN_0815dca4");
+    int adjustPosition(CHBInputStream &stream) __asm__("FUN_0815fbbc");
+    int startSelection(CHBInputStream &stream) __asm__("FUN_0815f04c");
+    void requestBoltToIndex(const int &index, const int &isSkipping) __asm__("FUN_08160cfc");
     void skipToSegment(int &index) __asm__("FUN_0815e3d8");
     int updateRanges(const CNavSelectionRange &range) __asm__("FUN_0815f238");
     int onSelectSegment(CHBInputStream &stream) __asm__("FUN_0815f848");
