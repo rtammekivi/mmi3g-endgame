@@ -315,7 +315,9 @@
 080818a0 src/SSSProcess/SCLList_936.c
 080818c4 src/SSSProcess/SCLList_937.c
 08081c2c src/SSSProcess/spm/SPMTable_Free.c
+08081e50 src/SSSProcess/spm/SPMResult_SetIndex.c
 08081ec0 src/SSSProcess/SCLList_947.c
+08081f58 src/SSSProcess/spm/SPMResult_AllocEntries.c
 08082190 src/SSSProcess/SCLList_ReadF28.c
 080821b8 src/SSSProcess/SCLList_954.c
 080821f8 src/SSSProcess/SCLList_ReadF8.c
@@ -329,6 +331,7 @@
 080826ac src/SSSProcess/SCLList_SetF4.c
 080826e0 src/SSSProcess/SCLList_970.c
 0808273a src/SSSProcess/SCLList_972.c
+08082adc src/SSSProcess/spm/SCLFile_ReadInt32.c
 08082c38 src/SSSProcess/SCLList_980.c
 08083030 src/SSSProcess/SCLList_ReadF8_2.c
 08083054 src/SSSProcess/SCLList_GetF12.c
