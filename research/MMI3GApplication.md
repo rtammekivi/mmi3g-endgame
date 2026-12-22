@@ -1079,7 +1079,7 @@ Parked:
   (`mov r4,r1; add #2,r1; mov.w @r1,r2; mov r5,r1; ...`) are read through inline accessors returning `unsigned
   short`; a plain `short` member compares as `cmp/eq r1,r2`.
 - Untried: about 590 functions stay in asm in 0x9060000-0x9120000 (about 270 over 140 instructions, the SA request families of 71/77/79/93/222 instructions, about 115 SA writers with a local `CHBString` or list), none of the `tools/gen*.py` generators matched any of them with `GEN_ONLY` set to the candidates.
-- Round 15 (bt23): `08f8f1b0 08f8f23c 08f8f2c8 08f8f354 08f8f44c 08f8f4d8` (sink calls with a 0x268-byte `CSinkBig` temp, `memset`, flag byte, `memset` of the text: ours puts the flag store in the `jsr` delay slot, the firmware `add #17,r4`; ctor-style struct, local pointer, `volatile` flag tried), `08973e24` (constructor with 30 field stores, `this + 64` in r10 and `this + 124` in r9), `0890eb1c` (32-bit mask variant of `0890e7c4`: mask lands in r12 and `isEnabled` in r13, firmware swapped).
+- Round 15 (bt23): `08f8f1b0 08f8f23c 08f8f2c8 08f8f354 08f8f44c 08f8f4d8` (sink calls with a 0x268-byte `CSinkBig` temp, `memset`, flag byte, `memset` of the text: ours puts the flag store in the `jsr` delay slot, the firmware `add #17,r4`; ctor-style struct, local pointer, `volatile` flag tried), `08973e24` (constructor with 30 field stores, `this + 64` in r10 and `this + 124` in r9).
 
 ## Audio/tuner/speech round 15 (mmi-av14)
 
@@ -1240,7 +1240,7 @@ Parked:
 ## eng and USB, round 31 (mmi-bt31)
 
 - Matched (6): `eng/CEngBt31A.cc` (`0891826c` trace + stack-argument vcall, `register char *s __asm__("r10") = self` swaps the `self`/`a` registers), `CEngBt31B.cc` (`0892a24c` byte counter, `int a = c != 112; int b = c != 0xf0; if (a & b)` gives the `negc`/`tst` pair), `CEngBt31C.cc` (`08928188` search over `CHBList<E32>` with a 32-byte local element: ctor/dtor/`operator=` as `089280f8`/`08928110`/`08928138`, `at()` is `08777728`), `CEngBt31D.cc` (`0892824c` loop `i <= n` with a 24-byte `memcpy` element copy, needs `memcpy=0x08049910` in asmtree-syms), `CEngBt31E.cc` (`0891fa9c`: `((int *)self)[16]` for the `@(0,r8)` store), `usb/CUsbBt31A.cc` (`089c48d0`: `write(self->fd, itoa(N, buf, 10), strlen(buf) + 1)` nine times).
-- Parked: `0891849c` (constructor: `p + 16` copy kept in r12 and three separate zero registers in the firmware), `08912e2c`, `0890ec50`, `089c357c`, `089c3098`, `089c2740`.
+- Parked: `0891849c` (constructor: `p + 16` copy kept in r12 and three separate zero registers in the firmware), `08912e2c`, `089c357c`, `089c3098`, `089c2740`.
 - Not functions: the 37-instruction USB leftovers (`089c2eb0 089c3268 089c347c 089c3910 089c42dc 089c4838 089c626c 089c63a4 089c75e0 089c7e30`) start inside another body; `089c5e4c` has an unnamed function at `089c5e68` in the same asm file.
 - Left in asm and untried: about 110 in eng `088fe000-08930000` and USB `089c0000-089c8000`, all over 100 instructions apart from the pool leftovers above; no instruction-signature twins remain.
 ## eng and USB, round 34 (mmi-bt34)
@@ -1248,7 +1248,7 @@ Parked:
 - Matched (12): `eng/CEngBt34A.cc` `08927fcc`, `CEngBt34B.cc` `08913fac 089132b4`, `CEngBt34C.cc` `0891e3b8`, `CEngBt34D.cc` `0892c5a0`, `CEngBt34E.cc` `0890dae0`, `CEngBt34F-I.cc` `08914768 0891541c 08915640 0892038c`, `usb/CUsbBt34A.cc` `089c7898`, `CUsbBt34B.cc` `089c677c`.
 - Shapes: keyed `requestRead/Write*` handlers are `switch (*a)` over `long long` with the case list from the range tree (`key - 0x140020 <= 3` is four cases) and a default `t.warning(.., *a)` + slot call; `0891541c`/`08915640` are `int x = (u64)(*a - 0x100000) <= 0xffff | (u64)(*a - 0x120000) <= 0xffff; if (x || ... || *a == K)` and the warning arm passes a copy `int l12 = x;`; a local whose value the firmware spills after its siblings is a second variable (`int l28 = x;`, not `&x`); a constant-return jump-table (`0890dae0`) is a `switch` with cases in firmware block order and `default: return -1`; the `@(r0,rN)` field pair is `register int k __asm__("r0") = 252; ..(o + k); k += 28; ..(o + k)`; `int *q = (int *)(o + 108); v = *q;` keeps `add #108,r1; mov.l @r1,r1` unfolded; `int *c = (int *)(self + 64)` declared inside each arm keeps `self` in the low register; `char **c = (char **)(self + 124)` with `c[3]` reloads per arm; `char *vt = *(char **)p + 64;` before the local stores gives `add #64,r3` first; a switch tail that only the `0xc0000005` arm reaches must put the call inside that case (do not guess a shared break).
 - Parked: `089c7694` (two loops: the firmware keeps `self` in r11 and recomputes `self + 124`).
-- Looked at, too tangled: `0890e070`, `0892a884`, `0891c394`, `089c3798`.
+- Looked at, too tangled: `0892a884`, `0891c394`, `089c3798`.
 - Left in asm and untried: about 75 in eng `088fe000-08930000` and USB `089c0000-089c8000` (130-1700 instructions): the other `requestReadInt/ReadString/ReadBuffer/WriteInt` handlers (`0892aecc 0892fe98 0891da64 0892f1a4 089244e0 0892a488 08924744 08920c9c 08927834 0892f914 0892875c`, state-chain tails like ), `089c40b0 089c4e9c 089c4d70 089c5f1c` (float math), `0892e87c` and the four-digit-size bodies.
 
 ## eng and USB, round 35 (mmi-bt35)
@@ -1402,7 +1402,7 @@ Parked:
 
 - Matched (`eng/CEngBt41C.cc D E G`): `0892074c` (message-struct arms with `(l = v, &l)` call arguments, the flag as `(l20 = -(y == 0), l20 += 1, &l20)` inside the argument list, `default: return;` gives the separate epilogue), `08925398` (64-bit `((long long)x << 32) + g` store, three `switch (*m)` arms), `0892a6b8` (`switch` over a `short` code into `|=` bits), `08926738` (`char tmp[16]` with ctor/dtor calls at every exit, one `case` range, `char *lp = &loc0` keeps the address in r10, `const char &` argument for the temp).
 - Parked: .
-- Not tried beyond reading: `0892fc38` (takes a pointer in r2), `0890de20 08919550 0891fb68 08924080 089269bc` (many unknown callees, a function-local static guard in ).
+- Not tried beyond reading: `0890de20 08919550 0891fb68 08924080 089269bc` (many unknown callees, a function-local static guard in ).
 - Left in asm and untried in the area: about 30 (the rest of the 200-1700 instruction functions of 0x8900000-0x8930000).
 ## Round mmi-med23 (media 0x8770000-0x87d4000, external media 0x85d2000-0x85df000)
 

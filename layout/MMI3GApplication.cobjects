@@ -1030,6 +1030,9 @@ split src/MMI3GApplication/persistence/CEngineeringAccessSdars_readString.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessSdars_readBuffer.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessFscs_readInt.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessCradle_readInt.cc
+split src/MMI3GApplication/persistence/CEngineeringAccessBluetooth_profileName.cc
+split src/MMI3GApplication/persistence/CEngineeringAccessBluetooth_readString.cc
+split src/MMI3GApplication/persistence/CEngineeringAccessBluetooth_writeInt.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessMost_readBuffer.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessPresCtrl_clearAllNotification.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessPresCtrl_readInt.cc
@@ -1075,6 +1078,9 @@ split src/MMI3GApplication/persistence/CIOCPresCtrlLin_queue.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlLin_read.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlLin_write.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_error.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_responseDeviceList.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_responseWriteInt.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_sendResponseError.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_queue.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_readString.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_writeString.cc

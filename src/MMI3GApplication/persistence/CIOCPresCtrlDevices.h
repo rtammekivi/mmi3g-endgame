@@ -221,8 +221,13 @@ public:
     void processReadString(const long long &key, int queued) __asm__("FUN_08912b78");
     void processWriteString(const long long &key, const CHBString &text, int queued) __asm__("FUN_08912f30");
     void processNextQueueElem() __asm__("FUN_08911f70");
+    void processResponseWriteInt(const unsigned char *data) __asm__("FUN_0890ec50");
+    void processResponseDeviceList(const unsigned char *data) __asm__("FUN_0890eb1c");
+    void sendResponseError(int result) __asm__("FUN_0890e070");
 
 private:
+    int persistenceKey(char id) __asm__("FUN_0890dae0");
+    void finishResponse() __asm__("FUN_0890e76c");
     enum { QUEUE_TIMER = 1, RESPONSE_TIMER = 2, CONNECT_TIMER = 3 };
     enum { BUILD_IN, REQUESTED, CONFIRMED, MASK_COUNT };
     enum { DEVICE_LIST, EXT_DEVICE_LIST, FUNCTION_LIST, PROTOCOL_SWITCH, TEL_SETTINGS, READ_COUNT };

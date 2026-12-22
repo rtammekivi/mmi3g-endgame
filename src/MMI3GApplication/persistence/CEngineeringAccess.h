@@ -285,6 +285,61 @@ public:
     CVideoInputTest *m_inputTest;
 };
 
+class CBluetoothSettingsListener : public CEngineeringListener {
+public:
+    CBluetoothSettingsListener();
+    virtual ~CBluetoothSettingsListener();
+};
+
+class CBluetoothClientListener : public CEngineeringListener {
+public:
+    CBluetoothClientListener();
+    virtual ~CBluetoothClientListener();
+};
+
+class CBluetoothSettings {
+public:
+    int storeActive(CBluetoothSettingsListener *listener, int active) __asm__("FUN_09139a5c");
+    void deleteLinkKeys(const int &devices) __asm__("FUN_091399d0");
+    int activateHandsfree(CBluetoothSettingsListener *listener, bool inactive) __asm__("FUN_09139980");
+    int connectHandset(CBluetoothSettingsListener *listener) __asm__("FUN_091398a8");
+};
+
+struct SBluetoothPassKey {
+    SBluetoothPassKey(const SBluetoothPassKey &other);
+    ~SBluetoothPassKey();
+
+    int m_0[3];
+    CHBString m_passKey;
+};
+
+class CBluetoothClient {
+public:
+    int setMode(CBluetoothClientListener *listener, const int &mode) __asm__("FUN_09136290");
+    const SBluetoothPassKey &passKey() const { return m_passKey; }
+
+    int m_0[51];
+    SBluetoothPassKey m_passKey;
+    int m_dc[19];
+    int m_passKeyStatus;
+};
+
+class CEngineeringAccessBluetooth : public CEngineeringAccess,
+                                    public CBluetoothSettingsListener,
+                                    public CBluetoothClientListener {
+public:
+    virtual ~CEngineeringAccessBluetooth();
+    virtual void requestWriteInt(const long long &key, const int &value) __asm__("FUN_0892f914");
+    virtual void requestReadString(const long long &key) __asm__("FUN_0892fe98");
+    CHBString profileName(const int &profile) __asm__("FUN_0892fc38");
+
+    int m_84[4];
+    CBluetoothSettings *m_settings;
+    CBluetoothClient *m_client;
+    int m_9c[2];
+    int m_pending;
+};
+
 class CClusterDisplay {
 public:
     void activateAmFm(int on) __asm__("FUN_091294dc");
