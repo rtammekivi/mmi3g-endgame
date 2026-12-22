@@ -3,7 +3,7 @@ section .text 080419dc 08047040
 section .rodata 080470b4 08048a7a
 section .data 08049b50 08049b68
 section .bss 08049d00 08049d20
-object @LIBC .text 08046c40 08046c40 .rodata 08048a70 08048a70 .data 08049b64 08049b64 .bss 08049d20 08049d20
+object @LIBC .text 08046c20 08046c20 .rodata 08048a70 08048a70 .data 08049b64 08049b64 .bss 08049d18 08049d18
 hashorder split
 import free 08041928
 import InterruptAttachEvent 0804190c
