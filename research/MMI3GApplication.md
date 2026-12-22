@@ -1394,7 +1394,7 @@ Parked:
 
 - Matched (`av42/AV42A.cc`, `C`, `D`, `E`, 4): `084362f4` (`ret = f() ? 0 : 5;` instead of `ret = 0; if (!f()) ret = 5;` moves the `mov #0` into the `bf.s` slot; the `unsigned char` trace arguments are written in the firmware's load order), `08436094` (`switch (*key)` on a braf byte table, case order follows firmware blocks; table words are little-endian pairs so read the byte dump pairwise; the rect arm passes `self->m_4->getVideoRect()` as a `const CVMRect &` temporary so `nm(key)` is evaluated before it and `~CVMRect` runs after the trace call; a `void` callee gives `jsr @r1`), `08423870` (loop over a request list: `int i = 0; int n = ..; char *d = ..; for (; i < n; i++)`; `char *o = obj(m); get(o, o + K, i)` reuses one call; a two-case `switch` whose arms both store `v` keeps the two compares, an `if` chain merges them), `08433ee0` (`switch (*key)` with arm 8 `if (cnt) {loop} else info; break;` and an explicit `default: break;`; `unsigned char e = *at2(..)` as a separate statement keeps the stack push after the call).
 - Near misses parked: none (`08434a54` matched in `audio/audioParkedRetries5.cc`; `08439034` matched in `audio/audioParkedRetries6.cc`; `08434618` and `0898e4f8` matched in `audio/audioParkedRetries7.cc`).
-- Left in asm and untried in 0x8420000-0x843a000: 13: `0842c118` (by-value struct, callee `08435b44` parked) `084393e0 08431dc0`; in 0x8970000-0x8990000: 37 (118-557 insns), most with unknown callee types or by-value struct parameters.
+- Left in asm and untried in 0x8420000-0x843a000: 13: `0842c118` (by-value struct, callee `08435b44` parked) `08431dc0`; in 0x8970000-0x8990000: 37 (118-557 insns), most with unknown callee types or by-value struct parameters.
 ## Round mmi-av43 (0x9080000-0x9110000 untried, CBths, browser, SMS)
 
 - Matched: `audio/enumNameAV43.cc` (`0908a724`, `tools/genenumname.py`: the generator now orders the flag-0 cases by unsigned key, so tail copies of negative keys such as `0x8000000d` come after the small ones; the parked enum name/int maps with `0x8000....`/`0xc000....` keys may match with this order).
@@ -1436,7 +1436,7 @@ Parked:
 - Not attempted (all 280-460 insns with several struct locals or class bodies): `08982810 08980c8c 0897eb70 0898a1c0` (128-byte frames, `new`, loops), `089814b0 089810f4` (class destructors).
 - Untried in asm: external media `085d50e0 085d903c` (`085d50e0` skimmed: sixteen CHBString fields built in a 64-byte frame), usb `089c0e58 089c4a70` (`089c4a70`: 0x244-byte frame of locals).
 
-- Untried in asm: external media `085d50e0 085d5d8c 085d903c 085d6c80 085d67e0 085d939c 085d9a80 085d9f44 085da7e8 085dad1c 085db7f0 085dcd64 085d7e40` (`085d50e0` skimmed: sixteen CHBString fields built in a 64-byte frame), usb `089c0e58 089c4a70` (`089c4a70`: 0x244-byte frame of locals).
+- Untried in asm: external media `085d50e0 085d903c` (`085d50e0` skimmed: sixteen CHBString fields built in a 64-byte frame), usb `089c0e58 089c4a70` (`089c4a70`: 0x244-byte frame of locals).
 ## Round mmi-med26 (media 0x8770000-0x87a0000, untried)
 
 - Matched (`media/CMed26A.cc`, `CMed26B.cc`, `CMed26C.cc`, 14): `08774d3c 087805bc 08777974 08777848 08789f10` (handlers; reference locals defer the loads past the `at()` calls, an extra variadic `n` explains an `r7` load, `goto end` instead of `return`), `0878c264` (static initializer with `0878bc60`/`0878c23c` items), and `08792728 08796a70 08799eec 08786f7c 08773534 08781ee8 0877a434 08793508` (`tools/genstaticmixed.py`).
@@ -1593,7 +1593,7 @@ Parked:
 
 - Matched: `0878adf4` (`mme/CPIPodCtrlFolder.cc`: switch with the case-2 and default blocks after the status-error block needs `if (status == 3) { switch } else { error }`; `CPFolderPath::last()` twice, `const unsigned long long &` params bound to temps), `0879c25c` (`media/CMed33B.cc`: event switch, cases in firmware block order 0x80000001, 0xc0000000, 0xc0000003, 0xc0000002, 0xc0000001; offsets above 60 pinned with `register int k __asm__("r0")` declared after `char *o = m_20;` so the pointer loads first; `add #120,r1` needs `__asm__("" : "+r"(q))` on `o8 + 120`; nested ifs instead of `&&`).
 - Parked: `0878e408` (autoplay fill loop; body, strings, helper signatures and trace order are right, 628 bytes against 620: `this` lands in r13 and the function pointers of `FUN_080796b0` are cached in r12 across the loop, so the loop `type` local spills to the frame; `debug(.., row->m_4, rows[i].m_8.c_str())` with `row = &rows[i]` reproduces the two-call order; `type` outside the loop and pinned r0 offsets for `0x184`/`0x80`/`0x88` did not change the allocation).
-- Left in asm and untried: `0878e408 0877d10c 08770284`, `08781634`, eng `089021d4 0890fd28 089157b4 08920fa4 089256c8 0892d34c`, ext-media `085d67e0 085da7e8 085d939c 085d9f44 085d6c80 085d9a80 085dad1c 085d7e40 085dcd64`.
+- Left in asm and untried: `0878e408 08770284`, `08781634`, eng `089021d4 0890fd28 089157b4 08920fa4 089256c8 0892d34c`, ext-media `085d67e0 085da7e8 085d939c 085d9f44 085d6c80 085d9a80 085dad1c 085d7e40 085dcd64`.
 
 ## Round mmi-fam6 (0x87a0000-0x8a00000, `fam6/`, `tools/famtpl/fam6_*.in`)
 
