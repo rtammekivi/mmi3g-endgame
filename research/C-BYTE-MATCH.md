@@ -7866,3 +7866,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   file), whose arguments are computed into registers first. Declare it `__attribute__((const))`
   (`sendSetAirSuspensionProfile`, `fromProfile`). Check for this before trying locals when only argument order or the
   slot differs around a small helper call.
+- **A helper with a stack argument whose `add #4,r15` pop follows each call at once, with `name()` helpers around
+  it**: the dispatch helper is `__attribute__((pure))` and the name helper `const`; a pure or const call pops right
+  away, a plain one defers the pop and reuses the slot (`processAuxCapabilities`). `const` on a callee with stack
+  arguments adds a dead `mov r15,rN`, so prefer `pure` there. Sweep const/pure over the helpers of a handler when
+  only call set-up or register numbers differ; a function address that is reloaded at every call only shows register
+  pressure, not the attribute.
