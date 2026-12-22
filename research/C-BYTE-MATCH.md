@@ -7771,3 +7771,12 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A one-character buffer whose address is rebuilt at each use, `mov r14,r5; add #28,r5`: `char c[1]`, not `char c`.
 - `min(a, b)` with `cmp/hs` and `bf.s`: an inline function with `if (a < b) return a; return b;`, not `?:`.
 - `delete[] p; p = 0;` or one result variable at the exit stops a tail call.
+- **`bt.s; add #N,r14` followed by `add #-N,r14`** (or any target instruction pulled into the slot of a branch over a
+  report call): the report function is declared `__attribute__((noreturn))`, although the code after the call is the
+  normal epilogue. reorg treats the branch as very likely taken and fills its slot from the target (`CHBHeap.cc`).
+- **CRC loop that loads the byte into `r0`** (`mov.b @r4+,r0; xor r2,r0; extu.b r0,r0`): the data pointer is plain
+  (signed) `char`, with `(*data++ ^ crc) & 0xff` as the index; `unsigned char` data loads into `r1`.
+- **Copy constructor load between the pushes** (`mov.w @r5+,r1` first): member initialisers from the other object
+  (`: m_a(o.m_a), m_b(o.m_b)`), not assignments.
+- **A global list whose data pointer has its own literal** (`count` at A, `data` at A+4, two pool entries) is two
+  separate `static` objects, not a struct.

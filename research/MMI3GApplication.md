@@ -2314,8 +2314,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked:
   - `08258cc0` (global struct fields): the original keeps the global's base in `r1` with `@(52,r1)` and loads above
     both pushes; a struct global gives the base and displacement but still loads after the pushes.
-  - `0807e9c0` (CRC-32 over a table): `if (p) { if (n) { do ... while (--n); } } return ~c;` matches the control
-    flow; the loop loads the byte into `r1` where the original uses `r0` (four operand orders tried).
   - `081cfdb2` (zero stores to two ints and two shorts): the original computes `p + 8` in `r1` and `p + 10` in place
     and keeps zero in `r2` (struct fields and a shared `short` zero tried).
 
@@ -3520,3 +3518,8 @@ Parked:
 - `08068134` (`CHBLogDevAdmin::registerListener`): register choice; the original keeps `this` in `r8` and the block id in
   `r11`, ours is the other way round. An address computed before `findListener` gives the registers but shifts too early.
   Ruled out: inline notify and send helpers, const, int and short copies of the id, a named event, reversed branches.
+- `0807e0fc` (heap check thread): scheduling of 4 instructions; the first end tag byte is loaded before the argument area is
+  reserved. Ruled out: locals, `|=` chains, unsigned casts, an inline reader, reversed operands.
+- `0807e4a8` (`startHeapCheck`): the three `failed = failed || pthread_attr_...() != 0` results sit in r10, r11, r10 and the
+  first is cleared before `pthread_attr_getschedparam`; ours clears it after the first test (r8, r10, r12). Ruled out:
+  about 40 forms with one or several `bool`/`int` results, early declarations and an inline error test.
