@@ -3776,6 +3776,8 @@ calls of any other. Parked:
 - Parked: `0820ce24` (`CNTMTrail::writeMetaInfo`: the firmware clears r0 in the prologue and shares it for both early returns; a result
   variable, separate returns and `int`/`bool` locals ruled out) and `0820d4cc` (`CNTMTrail::retrieveMetaInfo`: the buffer size 1024 is loaded
   twice, ours keeps it in a register across the read; an inner scope, a named text object and cse flags ruled out).
+- Parked: `0820fc4c` (`CWhereAmI::addCriterionWithNid`: same cause as `0820d4cc`, the buffer size 224 is also the frame offset of the next
+  object and ours shares the register).
 - Parked: `0820ba8c` (`CGrmJobPool::acquire`: ours fills the slot of the branch after `acquire()` with the result move from the shared
   return, one instruction more than the firmware; early returns, loop forms and cse flags ruled out).
 - Parked: `0820ee80` (`CWhereAmICandidates::isTurnAllowed`: the zero passed to `readConnections` stays in a saved register and is compared
