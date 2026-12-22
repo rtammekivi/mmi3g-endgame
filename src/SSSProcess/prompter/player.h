@@ -31,6 +31,12 @@ int StarRec_IoMemInit(void **io, void *buf, unsigned int size, unsigned int cap,
 int StarRec_IoMemClose(void **io);
 int StarRec_IoTell(void *io, unsigned int *pos);
 int StarRec_IoSeek(void *io, int off, int whence);
+int playerSetNumPacketDecodedMarkerLL(struct PromptInst *inst) __asm__("FUN_0806235c");
+int playerRemoveLastSetMarkerLL(struct PromptInst *inst) __asm__("FUN_08062640");
+int playerStartDecode(void *in, void *amx, struct PlayDec *dec) __asm__("FUN_0806275c");
+int playerPlayTTS(char *text, struct PromptInst *inst) __asm__("FUN_0806314c");
+int playerSendMarkerEvent(struct PromptInst *inst, struct GCFStruct **event) __asm__("FUN_080650fc");
+int convertPRSTRING2GCFString(const unsigned short *in, char **out) __asm__("FUN_08061a94");
 int playerPlayerDecoderInit(struct PlayDec **dec, struct PromptInst *inst) __asm__("FUN_08061940");
 int playerPlayerDecoderDeInit(struct PlayDec **dec) __asm__("FUN_08061a4c");
 int playerSendAmxBuffer2Play(void **io, struct PlayDec *dec) __asm__("FUN_08061c40");

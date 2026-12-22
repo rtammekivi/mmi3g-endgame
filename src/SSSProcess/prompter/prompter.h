@@ -3,10 +3,18 @@ typedef struct {
     unsigned int len;
 } dynstring_t;
 
+struct DecoderName {
+    const char *name;
+    int f4;
+    int f8;
+};
+
 struct PrompterParams {
     const char *svcName;
     int f4;
     const char *f8;
+    int f12[2];
+    struct DecoderName *decoders;
 };
 
 struct GCFFv {

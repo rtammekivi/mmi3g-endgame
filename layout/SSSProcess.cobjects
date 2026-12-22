@@ -223,7 +223,7 @@
 08061880 src/SSSProcess/prompter/playerSendErrorMsg2Router.c
 08061940 src/SSSProcess/prompter/playerPlayerDecoderInit.c
 08061a4c src/SSSProcess/Prompt_693.c
-08061a94 src/SSSProcess/prompter/playerUCS2ToUTF8.c
+08061a94 src/SSSProcess/prompter/convertPRSTRING2GCFString.c
 08061b24 src/SSSProcess/prompter/playerOpenFile.c
 08061bfc src/SSSProcess/Prompt_696.c
 08061c40 src/SSSProcess/prompter/playerSendAmxBuffer2Play.c
@@ -235,6 +235,15 @@
 08062164 src/SSSProcess/prompter/playerStartEndAudioOut.c
 08062234 src/SSSProcess/prompter/playerStartAudioOut.c
 0806235c src/SSSProcess/prompter/playerSetNumPacketDecodedMarkerLL.c
+08062438 src/SSSProcess/prompter/playerDecoderCb.c
+08062640 src/SSSProcess/prompter/playerRemoveLastSetMarkerLL.c
+0806275c src/SSSProcess/prompter/playerStartDecode.c
+0806314c src/SSSProcess/prompter/playerPlayTTS.c
+08063464 src/SSSProcess/prompter/playerStartDirectTTS.c
+0806353c src/SSSProcess/prompter/playerStartTTS.c
+080650fc src/SSSProcess/prompter/playerSendMarkerEvent.c
+08065170 src/SSSProcess/prompter/playerAmxBufferCb.c
+080652c0 src/SSSProcess/prompter/playerSetMarkerEvent.c
 080654d0 src/SSSProcess/Prompt_723.c
 0806d7a0 src/SSSProcess/Prompt_764.c
 0806e8b0 src/SSSProcess/Prompt_778.c
