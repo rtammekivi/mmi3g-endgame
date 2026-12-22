@@ -6892,3 +6892,10 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   failing branch (`if (a == 0) ret = 0; else if ...`), not once at the top.
 - When the order of independent stores ignores the source order, change the field types: the scheduler ranks a store by the
   later loads it may alias, so `void *`, `char *` and `int` fields sort differently.
+- A call through r1 instead of r0: the callee is declared `void`; with an `int` result it goes through r0.
+- `mov r4,r8` after `mov r5,r9` at entry: the parameter is `void *data`, copied by `struct X *x = data;`.
+- A pointer reloaded after a store to an `unsigned short` field: the parameter is a union, which shares its alias set.
+- A tail call the original leaves as `jsr`: the function returns `int` but has no `return` on that path.
+- `x &= p != 0` as `mov #-1; negc; and`: `valid = p != 0; if (x & valid)` with `valid` a variable of its own; the test
+  written inside the `&` gives a branch.
+- `1 - (r == -1)` as `subc; add #1` comes from `if (r == -1) return 0; return 1;`, not from `return r != -1`.

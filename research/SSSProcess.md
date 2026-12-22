@@ -134,4 +134,29 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
 - `Recorder_MemoAccessRequest` (0808c0b4): 2 halfwords. In the inlined `sRecorder_PersDataGetMemoAttributes` cleanup
   the original stores `*group = 0` from a fresh `mov #0,r1`, ours reuses r8, known 0 from the loop condition
   (`while (ret == 3 && end != 1)`). Ruled out: more folded parameter checks, a split `if (ret != 0)`, `do/while (0)`,
-  declaration order. Only an extra store after it moves it.
+  declaration order. Only an extra store after it moves it.- `0805a150` (76 bytes, reads a BStr int32 into a type and value pair): 4 of 40 halfwords, type and value registers (r9,
+  r8) swapped. Not moved by: store order, temporaries, bitfields, split returns, casts.
+- `playerStartPlayPreProcTTS` (`08062d7c`, with `playerPlayPreProcTTS` inlined, `{data, len}` by value): 36 lines; the
+  outer `ret` takes r10 instead of r9 and the instance r11 instead of r10. Not moved by: split conditions, `rc`
+  temporaries, `ret = 0` in the else.
+- `playerStartVoiceMemo` (`080628f4`): 424 of 588 halfwords; the instance takes r9 instead of r10 and the decoder name
+  is not kept in r9. Tried argument orders and a struct by value.
+- `DSR_StartEnroll` (`08067bc4`): 134 of 448 halfwords, only the tail: the original keeps two copies of the "DSR " error
+  report (51 gives DSR_ALREADY_ENROLLED through the `SSDsr_GetF12` pointer in r12, the rest DSR_ERROR reloading it), ours
+  merges them. Needs the redundant `enroll == 0` test in the inlined helper. Ruled out: `switch`, else-if, early
+  returns, more null checks.
+- `SSVERulePatternList_GetFileName4Rule` (`080703f0`): 283 of 356 halfwords; the original spills the rule name, file name
+  and dot index, ours keeps them in registers. Probably an inlined helper builds the "@voice:" name. `080706d4`
+  (`LookUp4IncompleteEncodedVEPrompt`) has the same shape and is untried.
+- `0806fee4` (free list of the rule patterns, 15 lines), `08070994` (`SetIncompleteEncodedVEPrompt`, 31 lines, r8/r9
+  swapped) and `08070e54` (`ReadFileToBuffer`, 17 lines, the read result and `ret` swapped): declaration orders,
+  early returns and nested ifs tried.
+- `08078a0c` (`SPMGetPath`): one delay slot: the original fills the `bra` of the wrong type arm with `*path = file`, ours
+  stores before the `bra`. The rest matches with an else-if chain that sets `ret = 0` per arm.
+- `08083898` and `0808373c` (count and id of a list file, tag, value, CRC): 3 lines. `int bad = file == 0 || value == 0;`
+  ahead of `int crc = 0;` gets the order; the zero takes r2 instead of r0 and `ret` is `movt` instead of 1.
+- `08083f14`, `080840c0` (free and lock of the pattern list, 10 and 12 lines): only registers, `ret` and the pointer
+  swapped. `08084174` (unlock, 9 lines): the original computes the loop condition as `(found ^ 1) & (ret == 1)`.
+- `08082b74` (string of a list file, 11 lines): `mov #0` for `ret` sits in the delay slot of `BStrStrLen`.
+- `0807806c` (`spm_error` attribute, 13 lines): the original does not subtract 1 from the switch value although 0
+  goes to the default arm.
