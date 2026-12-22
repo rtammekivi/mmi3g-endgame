@@ -3773,8 +3773,6 @@ calls of any other. Parked:
   firmware, `mov r9,r4` in ours; the order of the priority arms is settled).
 - Parked: `08208ae8` (`CGrmCommunication::getHierarchicalRouteSections`: the zero passed twice lives in r10 and is set in the delay area of
   the section types constructor; ours gives it r8 or loads it after the call; one or two locals, a literal and scheduling flags ruled out).
-- Parked: `08210ac4` (`CWhereAmI::findNid`: same shape as the matched `CWhereAmI::findVid`; the radius count gets r13 and the position the
-  stack slot in the firmware, ours the other way round. Reference parameters, declaration orders, loop forms and flags did not move it).
 - Parked: `0820ba8c` (`CGrmJobPool::acquire`: ours fills the slot of the branch after `acquire()` with the result move from the shared
   return, one instruction more than the firmware; early returns, loop forms and cse flags ruled out).
 - Parked: `082196ec`, `082198b8`, `08219a6c` (`CHRIBlockedRoute::blockByLen`, `blockByDistToDest`, `blockByIndex`): same instructions, 2 to 12
