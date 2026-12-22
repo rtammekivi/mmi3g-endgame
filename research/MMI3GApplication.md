@@ -4034,3 +4034,38 @@ calls of any other. Parked:
 - `080d0024` (`CGRGSParser::createCrossing`, class in `nav/CGRGSParser.h`): the code matches in shape with one `short` for the end of
   the road loop and the loop back over the roads before; the original spills `symbol` and the end as `int` and keeps `elements` and
   `count` in registers, ours spills `count`. Directions are looked up from the last range at `093e2128` when there are 8 segments.
+
+## IsDb library: route objects and lit search (0x8cb0000-0x8cdffff, `isdb/`)
+
+Differences are the number of instructions of the best draft that differ.
+
+- Order or scheduling only: `08cb03a4` 2, `08cb8a7c` route matcher constructor (one store) 1, `08cb9370` getElementFromReference
+  (`extu.w` one instruction early) 2, `08cb1600` read 3, `08cbead4` 3, `08cb54d8` init_nach_laden 4, `08cd1eac` setValue (copy of
+  `this` later) 4, `08cc7830` restart 4, `08cba5f0` getFirstUnconvertedRoutePart (stores around the visible block) 5, `08cd060c`
+  getDistance 5, `08cdc518` storeCode 8, `08cc4b38` reAlloc 9, `08cc11d4` converted route constructor 12. Statement orders were searched.
+- One instruction more or fewer: `08cdf848`, `08cdf968` loadObject 2 each; `08cd15bc`, `08cdc7a0`, `08cbe318`, `08cc3250`: an
+  `extu.b` that only one side has, with `int`, `bool` and `|` forms of the test tried.
+- Same code, registers swapped: `08cb993c` getEndRoutePart (r8/r10, saved position and clip result) 6, `08cba110`
+  skipRawRouteElementsByCoordBoundings (r11/r12, `this` and the raw route) 23, `08cd50e0` getRangeTexts (r1/r3) 7, `08ccbf38` countTexts
+  (result in r2) 9, `08cd9434` restoreAddress (r8/r9, `this` and the second text) 48, `08cce738` findText (r10-r12) 14. Declaration
+  order, extra locals and `*const` were tried.
+- `08cbef74`, `08cbf0d0` (7 each), `08cbf1c8` 10, `08cc3b1c` 13: MRD object constructor, Destroy and GetObjects; the empty pointer
+  temporaries land in other stack slots. `08cbefbc`, `08cbf06c` are the destructors of the same class.
+- `08cce1a4` getCodes 7: the flag that ends the loop is tested again after `next()`; a `bool` helper gives the second test but not
+  the filled delay slots.
+- `08cceb48` iterator seek 40: only the place of the two failure blocks, which the firmware has between the two ways the cursor is null.
+- `08cd72e0` enter 80: `index` is spilled in the firmware and stays in a register in ours.
+- `08cdc7d8` findCode 10: the 64-bit node is loaded in r3/r4 and copied to the result; ours loads r0/r1.
+- `08cc141c` tile id of a route conversion 15: every member address is rebuilt from a second copy of the pointer.
+- `08cd162c` search constructor 28: the members after the sub-objects are stored in another order; local search over it stopped there.
+- `08cb3e70` tile element iterator 14: the zero of the `short` at 12 is a separate constant.
+- `08cdb82c` 12: loop over array constructors tested at the bottom. `08cdbf04` 6: zero kept in r8. `08cdc3d8` 37: the text pointer is
+  read again after `strlen`. `08ccb53c` 6: `not; and #1` where ours gives `xor`. `08ccded8` 37: column address before the increment.
+- `08cd1d74` loadTree 51 and `08cd3750` collectTexts 11: the flags word is loaded again for each bit. `08cd2ce8` findCrossing 14:
+  result variable folded in ours. `08cd2e80` readNames 94: `last` kept in r14.
+- Further away, structure right: `08ccf6a4` 8, `08ccda44` 12, `08cd524c` 7, `08cd324c` 7, `08cc4e78` 16, `08ccc38c` 21, `08ccd97c` 23,
+  `08cc7440` 26, `08cd14a0` 28, `08cb27dc` 8, `08cb0964` loadDirectory 19, `08cb16a8` read_prelude 20, `08cb56dc` 41,
+  `08cb4fd4` 102, `08cbbc40` Reset 15, `08cbeb68` 10, `08cbdf60` 25, `08cbc0a0` copyFrom 39, `08cbb404` addCallback 56,
+  `08cbc5c8` 110.
+- `08cbca2c` getConvRoute has a function-static pointer (0x9d0aff8, guard 0x9d0b000) registered with `atexit`: needs its own file
+  with an explicit data line in the layout. Untried.
