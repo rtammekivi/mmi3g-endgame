@@ -3669,3 +3669,8 @@ split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_dtor.cc
 split src/MMI3GApplication/tuner/CTIMTunerPresCtrl_device.cc
 split src/MMI3GApplication/tuner/CTIMTunerPresCtrl_status.cc
 split src/MMI3GApplication/tuner/CTIMTunerPresCtrl_request.cc
+split src/MMI3GApplication/tuner/CTIMTunerAttribute_set.cc
+split src/MMI3GApplication/tuner/CTIMTunerPresCtrl_ctor.cc
+split src/MMI3GApplication/tuner/CTIMTunerPresCtrl_debugCommand.cc
+split src/MMI3GApplication/tuner/CTIMTunerPresCtrl_messageList.cc
+split src/MMI3GApplication/tuner/CTIMTunerList_insert.cc

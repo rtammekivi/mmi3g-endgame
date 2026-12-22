@@ -101,6 +101,23 @@ private:
     char m_0[24];
 };
 
+class CTIMValidBits {
+public:
+    int isSet(int bit) const __asm__("FUN_0809b520");
+    void set(int bit) __asm__("FUN_0809b566");
+
+private:
+    char m_0[48];
+};
+
+class CTIMByteField {
+public:
+    int set(unsigned char value) __asm__("FUN_0809d088");
+
+private:
+    unsigned char m_0;
+};
+
 class CTIMAttribute {
 public:
     virtual ~CTIMAttribute();
@@ -110,9 +127,79 @@ public:
     void removeListener(CTIMDeviceListener *listener) __asm__("FUN_08c6e32c");
     int enableNotification() __asm__("FUN_08c5d65c");
     int disableNotification() __asm__("FUN_08c5d4d0");
+    int sendAll(int opType) __asm__("FUN_08c5b6ac");
+    int send(int opType, int field) __asm__("FUN_08c5c738");
+
+protected:
+    char m_4[0x178 - 4];
+    CTIMValidBits m_valid;
+    CTIMByteField m_value;
+    unsigned char m_columns;
+    char m_426[2];
+};
+
+class CTIMLoggingAttribute : public CTIMAttribute {
+public:
+    int setLevel(int level) __asm__("FUN_089a3b28");
+};
+
+class CTIMDateTimeAttribute : public CTIMAttribute {
+public:
+    int setSecond(unsigned char second) __asm__("FUN_089a37a8");
+    int setMinute(unsigned char minute) __asm__("FUN_089a3800");
+    int setHour(unsigned char hour) __asm__("FUN_089a3858");
+    int setDay(unsigned char day) __asm__("FUN_089a38b0");
+    int setMonth(unsigned char month) __asm__("FUN_089a3908");
+    int setYear(unsigned short year) __asm__("FUN_089a3960");
+};
+
+class CTIMListAttribute : public CTIMAttribute {
+public:
+    int count() const { return m_count; }
+
+protected:
+    unsigned char getByte(const char *column, int id) __asm__("FUN_08c625b0");
+    unsigned short getShort(const char *column, int id) __asm__("FUN_08c624e0");
+    int getInt(const char *column, int id) __asm__("FUN_08c6248c");
+    const CHBString &getString(const char *column, int id) __asm__("FUN_08c62308");
+
+    char m_428[6];
+    unsigned char m_count;
+    char m_435[5];
+};
+
+class CTIMMessageListAttribute : public CTIMListAttribute {
+public:
+    unsigned char getId(int i) { return getByte(m_ids, i); }
+    unsigned short getLength(int i) { return getShort(m_lengths, i); }
+    unsigned char getHour(int i) { return getByte(m_hours, i); }
+    unsigned char getMinute(int i) { return getByte(m_minutes, i); }
+    unsigned char getDay(int i) { return getByte(m_days, i); }
+    unsigned char getMonth(int i) { return getByte(m_months, i); }
+    unsigned char getYear(int i) { return getByte(m_years, i); }
+    unsigned short getPi(int i) { return getShort(m_pis, i); }
+    const CHBString &getStation(int i) { return getString(m_stations, i); }
 
 private:
-    char m_4[0x1ac - 4];
+    char m_ids[16];
+    char m_lengths[16];
+    char m_hours[16];
+    char m_minutes[16];
+    char m_days[16];
+    char m_months[16];
+    char m_years[16];
+    char m_pis[16];
+    char m_stations[16];
+};
+
+class CTIMMessageFrequencyListAttribute : public CTIMListAttribute {
+public:
+    unsigned char getId(int i) { return getByte(m_ids, i); }
+    int getFrequency(int i) { return getInt(m_frequencies, i); }
+
+private:
+    char m_ids[16];
+    char m_frequencies[16];
 };
 
 class CTIMStatusAttribute : public CTIMAttribute {
@@ -135,7 +222,7 @@ public:
 
 class CTIMRecordTimerAttribute : public CTIMAttribute {
 public:
-    int setHour(int id, unsigned char hour) __asm__("FUN_089a39b8");
+    int setHour(int id, int hour) __asm__("FUN_089a39b8");
     int setMinute(int id, unsigned char minute) __asm__("FUN_089a3a30");
     int setActive(int id, int active) __asm__("FUN_089a3aac");
     int send(int opType, int id, int field) __asm__("FUN_08c61de4");
@@ -145,6 +232,7 @@ public:
 
 private:
     int getByte(const char *column, int id) __asm__("FUN_08c625b0");
+    int setByte(char *column, int id, int value) __asm__("FUN_08c62604");
 
     char m_1ac[12];
     char m_hours[16];
@@ -157,13 +245,13 @@ public:
     static CTIMDevice *create(int instance, CTIMDeviceListener *listener, int flags) __asm__("FUN_089a58d0");
     void removeListener(CTIMDeviceListener *listener) __asm__("FUN_08c6f068");
     CTIMStatusAttribute &getStatus() __asm__("FUN_0920cd24");
-    CTIMAttribute &getMessageList() __asm__("FUN_0920cd36");
+    CTIMMessageListAttribute &getMessageList() __asm__("FUN_0920cd36");
     CTIMAttribute &getPlayback() __asm__("FUN_0920cd4a");
-    CTIMAttribute &getDateTime() __asm__("FUN_0920cd5e");
+    CTIMDateTimeAttribute &getDateTime() __asm__("FUN_0920cd5e");
     CTIMRecordTimerAttribute &getRecordTimer() __asm__("FUN_0920cd72");
     CTIMMemoUsageAttribute &getMemoUsage() __asm__("FUN_0920cd86");
-    CTIMAttribute &getMessageFrequencyList() __asm__("FUN_0920cd9a");
-    CTIMAttribute &getLogging() __asm__("FUN_0920cdae");
+    CTIMMessageFrequencyListAttribute &getMessageFrequencyList() __asm__("FUN_0920cd9a");
+    CTIMLoggingAttribute &getLogging() __asm__("FUN_0920cdae");
     CTIMRecordingSettingsAttribute &getRecordingSettings() __asm__("FUN_0920cdc2");
     static unsigned char getFBlockId() __asm__("FUN_0920cdd6");
     int isConnected() const { return m_instance != 0x7fff; }
@@ -196,10 +284,18 @@ private:
     int m_availableValidity;
 };
 
+struct CCarKombiDate {
+    unsigned char m_year;
+    unsigned char m_month;
+    unsigned char m_day;
+};
+
 struct CCarKombiTime {
-    unsigned char m_second;
-    unsigned char m_minute;
     unsigned char m_hour;
+    unsigned char m_minute;
+    unsigned char m_second;
+    const unsigned char &getHour() const { return m_hour; }
+    const unsigned char &getMinute() const { return m_minute; }
 };
 
 class CCarKombiProxy {
@@ -208,13 +304,31 @@ public:
     static void releaseProxy(const char *roleName) __asm__("FUN_09157944");
     void addListener(unsigned id, CCarKombiListener *listener) __asm__("FUN_091579a4");
     void removeListener(CCarKombiListener *listener) __asm__("FUN_091579cc");
+    const CCarKombiDate &getDate() const { return m_date; }
+    const CCarKombiTime &getTime() const { return m_time; }
+    int getDateValidity() const { return m_dateValidity; }
+    int getTimeValidity() const { return m_timeValidity; }
+
+private:
+    char m_0[0x8c];
+    CCarKombiDate m_date;
+    char m_143;
+    CCarKombiTime m_time;
+    char m_147[0x1d0 - 0x93];
+    int m_dateValidity;
+    int m_timeValidity;
 };
 
 struct CTIMMessage {
+    CTIMMessage();
+    ~CTIMMessage();
+    CTIMMessage &operator=(const CTIMMessage &message) __asm__("FUN_0907c310");
+    int compare(const CTIMMessage &message) const __asm__("FUN_0907c398");
+
     CHBString m_station;
     unsigned char m_id;
-    unsigned char m_lengthMinutes;
     unsigned char m_lengthSeconds;
+    unsigned char m_lengthMinutes;
     unsigned char m_hour;
     unsigned char m_minute;
     unsigned char m_day;
@@ -222,6 +336,16 @@ struct CTIMMessage {
     unsigned char m_year;
     unsigned short m_pi;
 
+    void setId(unsigned char id) { m_id = id; }
+    void setLengthSeconds(unsigned char lengthSeconds) { m_lengthSeconds = lengthSeconds; }
+    void setLengthMinutes(unsigned char lengthMinutes) { m_lengthMinutes = lengthMinutes; }
+    void setHour(unsigned char hour) { m_hour = hour; }
+    void setMinute(unsigned char minute) { m_minute = minute; }
+    void setDay(unsigned char day) { m_day = day; }
+    void setMonth(unsigned char month) { m_month = month; }
+    void setYear(unsigned char year) { m_year = year; }
+    void setPi(unsigned short pi) { m_pi = pi; }
+    void setStation(const CHBString & station) { m_station = station; }
     const CHBString &getStation() const { return m_station; }
     unsigned char getId() const { return m_id; }
     const unsigned char &getLengthMinutes() const { return m_lengthMinutes; }
@@ -251,6 +375,14 @@ struct CTIMRecordTimer {
 };
 
 struct CTIMMessageFrequency {
+    CTIMMessageFrequency();
+    void setId(unsigned char id) { m_id = id; }
+    void setFrequency(int frequency) { m_frequency = frequency; }
+    int compare(const CTIMMessageFrequency &frequency) const
+    {
+        return m_id > frequency.m_id ? 1 : m_id < frequency.m_id ? -1 : 0;
+    }
+
     unsigned char m_id;
     int m_frequency;
 };
@@ -281,11 +413,27 @@ class CTIMMessageList {
 public:
     int count() const { return m_count; }
     const CTIMMessage &operator[](int i) const __asm__("FUN_0893dcd4");
+    CTIMMessage &operator[](int i) __asm__("FUN_089a57c0");
+    void clear() __asm__("FUN_089a5e44");
+    void add(const CTIMMessage &message) __asm__("FUN_089a5fe8");
 
 private:
     int m_count;
     int m_capacity;
     CTIMMessage *m_items;
+};
+
+class CTIMMessageFrequencyList {
+public:
+    int count() const { return m_count; }
+    CTIMMessageFrequency &operator[](int i) __asm__("FUN_089a5788");
+    void clear() __asm__("FUN_089a69f4");
+    void add(const CTIMMessageFrequency &frequency) __asm__("FUN_089a6b5c");
+
+private:
+    int m_count;
+    int m_capacity;
+    CTIMMessageFrequency *m_items;
 };
 
 class CTIMRecordTimerList {
@@ -331,6 +479,7 @@ public:
     virtual void onClientDetached();
     void notify(unsigned id) __asm__("FUN_091b858c");
     const CTIMMessageList &getMessageList() const { return m_messages; }
+    CTIMMessageList &getMessageList() { return m_messages; }
     CTIMTimeStatus &getTimeStatus() { return m_timeStatus; }
     CTIMMemoUsage &getMemoUsage() { return m_memoUsage; }
     CTIMRecordTimerList &getTimers() { return m_timers; }
@@ -361,9 +510,13 @@ public:
     virtual void requestTriggerDebugCommand(const int &command, const int &param1, const int &param2) = 0;
     virtual void onClientAttached();
     virtual void onClientDetached();
+    void notify(unsigned id) __asm__("FUN_091ba704");
+    CTIMMessageFrequencyList &getMessageFrequencies() { return m_frequencies; }
 
 protected:
-    int m_4[34];
+    int m_4[26];
+    CTIMMessageFrequencyList m_frequencies;
+    int m_120[5];
 };
 
 class CTIMDeviceListener {

@@ -6838,3 +6838,11 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `#2` in a callee-saved register instead of two local `mov #2,r1`). Factoring `a(2) || b()` into an `inline int`
   helper puts a return-value join ahead of `c()` during `06.cse` that stops `cse_skip_blocks` from propagating `#2`,
   while later passes collapse the join cleanly (`MMI3GApplication` `sendShowPopup`).
+- **Both bytes zero-extended before a `cmp/eq`** (`mov.b; mov.b; extu.b; extu.b; cmp/eq`) where ours compares the
+  sign-extended loads: one side comes from an inline getter returning `unsigned char` by value, not `const unsigned char &`.
+- **All arguments loaded before `add #-N,r15`, through one stepped pointer**: the fields are read by inline getters; plain
+  member accesses are loaded one by one between the pushes.
+- **`base + off` formed before a branch and loaded in its delay slot** (`v = p->validity(); a = p->value(); if (v == 2)
+  m = a;`): both values are locals read before the test, validity first; a reference or a late read moves the load down.
+- **`&obj.f` kept in a callee-saved register between a call that computes `f` and a later read**: the store goes through an
+  inline setter (`obj.setF(call())`).

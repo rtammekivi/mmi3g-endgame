@@ -39,7 +39,7 @@ void CTIMTunerPresCtrl::printMessageList()
     for (int i = 0; i < messages.count(); i++) {
         const CTIMMessage &message = messages[i];
         if (trace.isEnabled(64))
-            trace.debug(s_0970eb6c, message.getId(), message.getLengthMinutes(), message.getLengthSeconds(), message.getHour(),
+            trace.debug(s_0970eb6c, message.getId(), message.getLengthSeconds(), message.getLengthMinutes(), message.getHour(),
                         message.getMinute(), message.getDay(), message.getMonth(), message.getYear(), message.getPi(),
                         message.getStation().c_str());
     }
@@ -220,5 +220,26 @@ void CTIMTunerPresCtrl::requestTriggerDebugCommand(const int &command, const int
     case 200:
         requestRecordAfterShutdown(2);
         break;
+    }
+}
+
+void CTIMTunerPresCtrl::requestRecordAfterShutdown(const int &mode)
+{
+    if (!m_settingsReceived) {
+        m_pendingRecordAfterShutdown = mode;
+    } else if (mode) {
+        CTIMRecordTimer timer;
+        unsigned char count = m_settings.m_numberOfTimers;
+        for (unsigned char i = 0; i < count; i++) {
+            timer.setId(i);
+            timer.setHour(0);
+            timer.setMinute(0);
+            timer.setActive(0);
+            requestSetTimer(timer);
+        }
+        if (mode == 2) {
+            m_device->getLogging().setLevel(3);
+            m_device->getLogging().sendAll(0);
+        }
     }
 }

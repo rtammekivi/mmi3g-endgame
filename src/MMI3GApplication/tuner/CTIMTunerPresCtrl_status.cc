@@ -105,7 +105,7 @@ void CTIMTunerPresCtrl::processStatusTIMMemoUsage()
     usage.setFreeMessages(m_device->getMemoUsage().m_freeMessages.get());
     if (trace.isEnabled(64))
         trace.debug(s_0970e9ac, usage.getMemory(), usage.getFreeMessages());
-    notify(0xc0000003);
+    CSPHTIMTunerStub::notify(0xc0000003);
 }
 
 void CTIMTunerPresCtrl::processStatusTIMRecordTimer()

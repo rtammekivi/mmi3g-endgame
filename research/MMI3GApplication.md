@@ -2809,3 +2809,20 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - Skipped: mid-function entries (`0925641a` family of 12, `09256232` family of 6, `092e0e02`, `09375fc8`,
     `093c6994`, `093c76b0`), unmatched `add #-4,r15` (`0924726c`, `0924a338`, `0924672c` families, `0922cae4`),
     calls to odd addresses (`092e0f74`, `092f4ee4`).
+
+## Tuner presentation controllers and telephony (0x8990000-0x89affff)
+
+- `089ad774` (`CTunerAnnouncementPresCtrl::updateStationName`): in the first debug call the original loads `m_ircStatus` into
+  `r4` before the `m_stationName` pointer load, which sits in the `jsr` slot; ours has them reversed. Ruled out: `const`,
+  reference and `int` locals, name/text locals, inline static helpers, the member used directly.
+- `089ae87c` (`CTunerAnnouncementPresCtrl` constructor): only the reload register of the role name in the FM-engineering error
+  branch differs (`r1` in the original, ours `r2`). Ruled out: proxy, listener, role, text and component locals, the
+  inverted `if`, a `const` or `volatile` role pointer.
+- `089a446c` (`CTIMTunerPresCtrl::updateDateTime`): the original forms `&time.m_minute` in `r5` before it loads `m_minute`
+  and keeps `timeChanged` in `r4`; ours swaps `r4`/`r5`. The last call needs `int sent = 1; sent &= attribute.send(0, -1);`,
+  the two validity tests separate `if`s. Ruled out: operand order, by-value, by-reference and pointer getters, `== 1`/`> 0`
+  tests, `bool`/`unsigned` flags, all declaration orders.
+- `089a4c40`, `089a4e80` (`CTIMTunerPresCtrl` destructors): after the `m_audioManagement` block the original recomputes the
+  base-class addresses, ours keeps them in registers (cse follows past the skipped block). A repeated
+  `if (m_audioManagement)` around `releaseProxy` stops that and leaves only the extra test and the address of
+  `m_carKombi`. Ruled out: `else {}`, `do/while (0)`, proxy and listener locals, `-fno-gcse`, `-fno-cse-skip-blocks`.
