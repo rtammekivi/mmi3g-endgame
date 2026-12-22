@@ -145,7 +145,7 @@ void CSmsPresentationController::clear()
     updateBusy(0);
 }
 
-CHBString CSmsPresentationController::nameOf(int folder, int index)
+CHBString CSmsPresentationController::nameOf(int storage, int index)
 {
     CHBTrace trace(&traceNameOf);
     CHBString name;
@@ -153,7 +153,7 @@ CHBString CSmsPresentationController::nameOf(int folder, int index)
     int found = 0;
     int i = 0;
     do {
-        if (entries[i].m_folder == folder && entries[i].m_index == index) {
+        if (entries[i].m_storage == storage && entries[i].m_index == index) {
             name = entries[i].m_name;
             found = 1;
         }
@@ -162,22 +162,22 @@ CHBString CSmsPresentationController::nameOf(int folder, int index)
     return name;
 }
 
-void CSmsPresentationController::notifyEntryChanged(int change, int folder, const CSmsEntry &entry)
+void CSmsPresentationController::notifyEntryChanged(int change, int device, const CSmsObject &object)
 {
-    int folderType;
+    int storage;
     int status;
-    switch (folder) {
+    switch (device) {
     case 0:
-        folderType = 1;
+        storage = 1;
         break;
     case 1:
-        folderType = 0;
+        storage = 0;
         break;
     default:
-        folderType = 4;
+        storage = 4;
         break;
     }
-    switch (entry.m_status) {
+    switch (object.m_status) {
     case 1:
         status = 2;
         break;
@@ -194,6 +194,6 @@ void CSmsPresentationController::notifyEntryChanged(int change, int folder, cons
         status = 0;
         break;
     }
-    entryChanged(change, folderType, entry.m_folder, status, entry.m_name,
-                              nameOf(folderType, entry.m_folder));
+    entryChanged(change, storage, object.m_index, status, object.m_number,
+                              nameOf(storage, object.m_index));
 }
