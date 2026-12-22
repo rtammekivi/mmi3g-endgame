@@ -7240,3 +7240,10 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **Constant arguments passed as `const int &`** are plain literals in the source, also where the firmware stores a register that
   held the tested field (`if (m_x == 2 && ...) f(19, 2)`, `if (m_y == 0 && ...) f(4, 0)`): cse finds the known value itself.
   Writing the field there instead changes the register allocation of the whole function (`car/CPOnOffFSM_*.cc`).
+
+Two loops in one function that index with the same counter: declare `int i;` once instead of `for (int i ...)` twice. When
+the first loop is reversed into a count-down, the shared pseudo keeps the call-argument preference of the second loop, so
+the start value lands in r5 and the incoming parameter is compared from its saved register.
+
+Neighbouring byte members read through `add this,rN; mov.b @rN` around a store to the next byte: the members that are
+loaded early are an array (`unsigned char m_size[2]`), the stored one is a separate member.
