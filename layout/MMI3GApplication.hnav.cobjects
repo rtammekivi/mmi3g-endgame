@@ -3426,6 +3426,10 @@ split src/MMI3GApplication/diag/diagNames.cc
 split src/MMI3GApplication/most/CMostBluetoothFunctions.cc
 split src/MMI3GApplication/most/CMostTelephoneFunctions.cc
 split src/MMI3GApplication/most/CMostMicrophoneFunctions.cc
+split src/MMI3GApplication/most/CMostMmeFunctions.cc
+split src/MMI3GApplication/most/CMostMmeFunction121.cc
+split src/MMI3GApplication/most/CMostObjectPushFunctions.cc
+split src/MMI3GApplication/most/CMostPhonebookFunctions.cc
 split src/MMI3GApplication/diag/CDiagWrapper.cc
 split src/MMI3GApplication/diag/CDiagDataBlocks.cc
 split src/MMI3GApplication/diag/CDiagParameters_access.cc

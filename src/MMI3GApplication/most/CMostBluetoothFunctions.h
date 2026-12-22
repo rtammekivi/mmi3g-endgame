@@ -5,41 +5,9 @@
 
 #include "CMostValueProperty.h"
 
-extern const CMostRange tagRange __asm__("d_09a6b9f8");
-extern const CMostRange shortRange __asm__("d_09a6b9e8");
 extern const CMostRange bluetoothStatusRange __asm__("d_09d7ce78");
 extern const CMostRange inquiryDurationRange __asm__("d_09d7ce68");
 extern const CMostRange antennaStatusRange __asm__("d_09d7ce18");
-
-class CHBParaTag : public CMostItem {
-public:
-    CHBParaTag(int value, const CMostRange &range);
-    ~CHBParaTag();
-};
-
-class CMostShortItem : public CMostItem {
-public:
-    CMostShortItem(int value, const CMostRange &range);
-    ~CMostShortItem();
-};
-
-class CHBParaBool {
-public:
-    CHBParaBool(int value);
-    ~CHBParaBool();
-
-private:
-    int m_0[5];
-};
-
-class CMostBitItem {
-public:
-    CMostBitItem(int size, int value);
-    ~CMostBitItem();
-
-private:
-    int m_0[14];
-};
 
 class CMostBluetoothStatusFunction : public CMostValueProperty {
 public:

@@ -2721,9 +2721,12 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked:
   - `08f56e24` family (4): forwards a 20-byte stack argument; the original keeps the callee address in `r9`.
     `08f56c54` family (4): `va_start` wrapper calling through `*(fn *)0x09a5c460`.
-  - The MOST function constructors calling `080ab738`/`084f4cc0`/`08098884` (`0900ead0`, `090034fc`, `0900fe6c` and
-    their siblings) do not match as lifted C (zero register, order of the `@8` stores) but do as real classes with the
-    items as members: `most/CMostTelephoneFunctions.cc`, `most/CMostMicrophoneFunctions.cc`.
+  - The MOST function constructors calling `080ab738`/`084f4cc0`/`08098884` do not match as lifted C (zero register,
+    order of the `@8` stores) but do as real classes with the items as members (`most/CMost{Telephone,Microphone,Mme,
+    ObjectPush,Phonebook}Functions.cc`, 58 constructors).
+  - `0900ed0c`, `090112c0` (telephone text properties storing `&m_item` at both `+0xf0` and `+0xec`): the original
+    computes `this + 0xbc` into `r8` before the item constructor call, ours into `r1` after it. Ruled out: two plain
+    stores, a chained assignment, a copy from `m_parameter`, a pointer local.
   - `08f43f28` family (3): parameter register assignment (4 variants).
   - `08f71310` family (3): `(p != 0) & (name != 0)` gives `and` plus `extu.b` where the original has `tst r1,r2`
     (6 variants).
