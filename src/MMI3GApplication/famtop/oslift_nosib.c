@@ -4,14 +4,12 @@ extern char d_09a0d844[];
 extern char d_09a249ec[];
 extern char d_09a249fc[];
 extern char d_09a60624[];
-extern char d_09d835f0[];
 extern char d_09d83734[];
 extern char d_09d858d8[];
 extern char d_09d8a790[];
 extern char d_09d8a7a8[];
 extern char d_09d8c4cc[];
 extern char d_09d8c4d8[];
-extern char s_099ef51c[];
 extern char s_099f6e8c[];
 extern char s_09a18d00[];
 extern char s_09a18db4[];
@@ -30,7 +28,6 @@ int FUN_08e7dd4c();
 int FUN_08e8bd60();
 int FUN_08e8bdc0();
 int FUN_08ea9b94();
-int FUN_0923ead0();
 int FUN_09268db4();
 int FUN_092710a8();
 int FUN_0929c214();
@@ -52,9 +49,6 @@ void FUN_0805f374_v() __asm__("FUN_0805f374");
 void FUN_0807970c_v() __asm__("FUN_0807970c");
 void FUN_08079758_v() __asm__("FUN_08079758");
 void FUN_08079c54_v() __asm__("FUN_08079c54");
-void FUN_08079ddc_v() __asm__("FUN_08079ddc");
-void FUN_0807d524_v() __asm__("FUN_0807d524");
-void FUN_0807dd08_v() __asm__("FUN_0807dd08");
 void FUN_0807e414_v() __asm__("FUN_0807e414");
 void FUN_08099b5c_v() __asm__("FUN_08099b5c");
 void FUN_081231d0_v() __asm__("FUN_081231d0");
@@ -98,27 +92,6 @@ void FUN_093c5544_v() __asm__("FUN_093c5544");
 void FUN_093c5a48_v() __asm__("FUN_093c5a48");
 void FUN_093c5ca8_v() __asm__("FUN_093c5ca8");
 void FUN_093c6244_v() __asm__("FUN_093c6244");
-
-int f_0923ec44(void *a0, void *a1) __asm__("FUN_0923ec44");
-int f_0923ec44(void *a0, void *a1)
-{
-    int fr[7];
-    int t1, t8;
-    FUN_08079758_v((int)fr, (int)d_09d835f0);
-    t1 = FUN_0923ead0(a0, a1);
-    if ((t1 == 0)) {
-        t8 = 0;
-        goto L2;
-    }
-    FUN_0807dd08_v(((int)fr + 4));
-    FUN_08079ddc_v((int)fr, (int)s_099ef51c, (unsigned short)F(a0, 480, short), (unsigned char)F(a0, 482, char));
-    ((void (*)())F((192 + F(a0, 0, int)), 0, int))(a0, a1, (unsigned short)F(a0, 480, short), (unsigned char)F(a0, 482, char));
-    FUN_0807d524_v(((int)fr + 4));
-    t8 = 1;
-L2:
-    FUN_0807970c_v((int)fr);
-    return t8;
-}
 
 int f_09259ad8(void *a0, void *a1, void *a2, void *a3, void *a4, void *a5, void *a6) __asm__("FUN_09259ad8");
 int f_09259ad8(void *a0, void *a1, void *a2, void *a3, void *a4, void *a5, void *a6)
