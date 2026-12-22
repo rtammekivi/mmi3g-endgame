@@ -7,8 +7,8 @@ int DsrPhase_2549(struct SrecPcm *pcm) __asm__("FUN_0810cf84");
 int DataBuf_Skip(struct SrecPcm *pcm, int count) __asm__("FUN_0810cf58");
 int DataBuf_Write(struct SrecPcm *pcm, const short *samples, int count) __asm__("FUN_0810ce2e");
 void Srec_004(int f716, const short *samples, int count) __asm__("FUN_080b3560");
-void Srec_ComputeFeatures(int f196, const short *samples, int features) __asm__("FUN_0810d29c");
-int Srec_ProcessFeatures(struct Srec *srec, int features, int last) __asm__("FUN_080b76e4");
+void Srec_ComputeFeatures(int f196, const short *samples, struct SrecFeature *features) __asm__("FUN_0810d29c");
+int Srec_ProcessFeatures(struct Srec *srec, struct SrecFeature *features, int last) __asm__("FUN_080b76e4");
 int Srec_ProcessData(struct Srec *srec, int last) __asm__("FUN_080b7474");
 
 int Srec_ProcessData(struct Srec *srec, int last)
@@ -52,8 +52,8 @@ int Srec_ProcessData(struct Srec *srec, int last)
             record.data = srec->f720;
             sink.write(sink.context, 10, &record, sink.user);
         }
-        Srec_ComputeFeatures(srec->f196, srec->frame, srec->f200);
-        if (Srec_ProcessFeatures(srec, srec->f200, last))
+        Srec_ComputeFeatures(srec->f196, srec->frame, srec->features);
+        if (Srec_ProcessFeatures(srec, srec->features, last))
             error = 3;
     }
     return error;

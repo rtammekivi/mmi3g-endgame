@@ -8,13 +8,11 @@ void internStarRec_PAL_free(void *data);
 void StarRecNet_SetActive(struct SrecLexicon *lexicon, int active) __asm__("FUN_08102262");
 int Srec_143(const char *grammar, struct SrecPhon *phon) __asm__("FUN_080c6284");
 int Srec_156(struct SrecPhon *phon, int value) __asm__("FUN_080cbb2c");
-void seg_ResetUtterance(struct SrecSearch *search) __asm__("FUN_080b2742");
-void seg_SetWordPause(struct SrecSearch *search, int pause) __asm__("FUN_080b2684");
-void TtsTab_1598(struct SrecSearch *search, int value) __asm__("FUN_080b272a");
-void TtsTab_SetF52(struct SrecSearch *search, int value) __asm__("FUN_080b26d8");
-void TtsTab_1595(struct SrecSearch *search, int value) __asm__("FUN_080b26e8");
-void TtsTab_1596(struct SrecSearch *search, int value) __asm__("FUN_080b26fc");
-void TtsTab_SetF48(struct SrecSearch *search, int value) __asm__("FUN_080b26c8");
+void TtsTab_1598(struct Segmenter *search, int value) __asm__("FUN_080b272a");
+void TtsTab_SetF52(struct Segmenter *search, int value) __asm__("FUN_080b26d8");
+void TtsTab_1595(struct Segmenter *search, int value) __asm__("FUN_080b26e8");
+void TtsTab_1596(struct Segmenter *search, int value) __asm__("FUN_080b26fc");
+void TtsTab_SetF48(struct Segmenter *search, int value) __asm__("FUN_080b26c8");
 int DsrPhase_2549(struct SrecPcm *pcm) __asm__("FUN_0810cf84");
 int DataBuf_Skip(struct SrecPcm *pcm, int count) __asm__("FUN_0810cf58");
 void Row_FreeAll(void **rows) __asm__("FUN_0810eeb4");
@@ -40,7 +38,7 @@ int Srec_Start(struct Srec *srec, int mode, const char *grammar, int wordPause, 
 {
     int error = 0;
     struct SrecSession *session = &srec->session;
-    struct SrecSearch *search = srec->search;
+    struct Segmenter *search = srec->search;
     int level;
     struct SrecPhon *phon = srec->lex;
     int training = mode == 3;

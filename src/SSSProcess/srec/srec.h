@@ -1,14 +1,81 @@
+#include "../starrec/segment.h"
+
 struct SrecOutput {
     int context;
     int user;
     void (*print)(int context, int user, const char *text, int code, int level);
 };
 
-struct SrecSearch {
-    int f0[16];
-    int f64;
-    int f68[10];
-    int f108;
+struct SrecSamplesOutput {
+    int context;
+    int user;
+    void (*print)(int context, int user, const short *samples, int count, int level);
+};
+
+struct SrecValuesOutput {
+    int context;
+    int user;
+    void (*print)(int context, int user, const int *values, int count, int level);
+};
+
+struct SrecPair {
+    int id;
+    int score;
+};
+
+struct SrecPairsOutput {
+    int context;
+    int user;
+    void (*print)(int context, int user, const struct SrecPair *pairs, int count, int level);
+};
+
+struct SrecCandidates {
+    int count;
+    short *ids;
+    int *scores;
+    int f12;
+    int nbest;
+    short *bestIds;
+    int *bestScores;
+};
+
+struct SrecVoices {
+    int first;
+};
+
+struct SrecProgress {
+    int last;
+    int energy;
+    int f8[5];
+};
+
+struct SrecPeak {
+    int f0;
+    int f4;
+    int f8;
+};
+
+struct SrecSignal {
+    int f0[2];
+    short **samples;
+    int f12;
+    struct SrecPeak *peak;
+};
+
+struct SrecFrame {
+    int data;
+    int size;
+};
+
+struct SrecFeature {
+    void *data;
+    int size;
+};
+
+struct SrecSegment {
+    int f0[2];
+    int f8;
+    int f12;
 };
 
 struct SrecGraph {
@@ -34,13 +101,24 @@ struct SrecSession {
     int f4;
     int f8;
     int skip;
-    int f16[12];
+    int count;
+    const short *input;
+    int rest;
+    short *buffer;
+    int count2;
+    const short *input2;
+    int rest2;
+    short *buffer2;
+    int maxDelay;
+    int delay;
+    short *delayed;
+    short *delayBuffer;
     struct SrecPcm *pcm;
-    struct SrecOutput samples;
-    struct SrecOutput f80;
-    struct SrecOutput f92;
-    struct SrecOutput f104;
-    struct SrecOutput f116;
+    struct SrecSamplesOutput samples;
+    struct SrecValuesOutput f80;
+    struct SrecValuesOutput f92;
+    struct SrecValuesOutput f104;
+    struct SrecPairsOutput f116;
     struct SrecOutput words;
     struct SrecOutput phones;
 };
@@ -62,10 +140,21 @@ struct SrecResult {
     struct SrecResult *next;
 };
 
+struct SrecWordList {
+    char *text;
+    struct SrecWordList *next;
+};
+
 struct SrecUtterance {
-    int f0[9];
+    int f0[4];
+    int empty;
+    int f20;
+    int nwords;
+    int f28[2];
     int f36;
-    int f40[36];
+    int f40[34];
+    struct SrecWordList *words;
+    int f180;
     struct SrecUtterance *next;
 };
 
@@ -86,23 +175,26 @@ struct SrecScores {
 
 struct Srec {
     int f0[2];
-    int level;
+    unsigned int level;
     int frameSize;
     int f16;
     struct SrecSession session;
-    int f172[4];
-    int f188;
+    int f172[3];
+    void *sse;
+    struct SrecSignal *signal;
     short *frame;
     int f196;
-    int f200;
-    int f204[3];
-    struct SrecSearch *search;
+    struct SrecFeature *features;
+    void *f204;
+    void *f208;
+    struct SrecFrame *f212;
+    struct Segmenter *search;
     int phase;
-    int f224;
+    int *f224;
     struct SrecMean *mean;
-    int f232;
+    int *f232;
     int f236;
-    int f240;
+    int *f240;
     struct SrecVoices *voices;
     struct SrecPhon *lex;
     struct SrecText *parser;
@@ -119,9 +211,10 @@ struct Srec {
     int f556[2];
     int f564;
     int f568;
-    int f572;
+    void *f572;
     int pending;
-    int f580[3];
+    int f580[2];
+    void *f588;
     struct SrecScores *phase2;
     void *speaker;
     void *ident;
@@ -138,7 +231,7 @@ struct Srec {
     int nsamples;
     int f648;
     void *rows;
-    void *f656;
+    int *f656;
     struct SrecResult *results;
     void *triples;
     int f668;
@@ -146,26 +239,37 @@ struct Srec {
     int f676;
     int f680[3];
     int f692;
-    int f696[5];
+    int f696[3];
+    int files[2];
     int f716;
     char *f720;
     int f724;
     struct SrecSink sink;
-    int f740[21];
-    char message[276];
+    struct SrecSink sinks[6];
+    struct SrecSink progress;
+    char message[260];
+    void *find;
+    void *normalization;
+    int *f1092;
+    void *f1096;
     char *text;
-    int f1104[2];
+    int f1104;
+    int f1108;
     int textSize;
     int f1116[3];
     int maxPhones;
     int *phones;
     short *codes;
-    int f1140[6];
+    int f1140;
+    int profile;
+    int f1148[4];
     int nstates;
     int f1168;
     int f1172;
     int nframes;
-    int f1180[4];
+    int f1180;
+    int energy;
+    int f1188[2];
     int f1196;
 };
 
@@ -245,14 +349,48 @@ struct SrecRuleSize {
     int flags;
 };
 
+struct SrecRule {
+    struct SrecRuleTree *tree;
+    int used;
+    int size;
+    int *offsets;
+    char *names;
+    int f20[2];
+};
+
+struct SrecRuleNode {
+    int phone;
+    int next;
+};
+
+struct SrecRuleTree {
+    int f0[13];
+    int f52;
+    int count;
+    struct SrecRuleNode *nodes;
+    int f64;
+};
+
+struct SrecGroup {
+    int f0[2];
+    int first;
+    int f12;
+};
+
 struct SrecLexicon {
     struct SrecNet *net;
     struct SrecTree *tree;
     int f8[8];
     unsigned char *classes;
-    int f44[2];
+    unsigned char *flags;
+    int f48;
     int nrules;
-    int f56[6];
+    int f56;
+    int f60;
+    struct SrecGroup *groups;
+    int f68;
+    struct SrecRule *rules;
+    int f76;
     struct SrecRuleSize *sizes;
 };
 
@@ -366,6 +504,8 @@ struct SrecFeatures {
     int f0[11];
     int f44;
     int f48;
+    int f52;
+    int f56;
 };
 
 struct SrecPhon {

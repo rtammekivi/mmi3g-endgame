@@ -6,7 +6,7 @@ int *DsrPhase_GetF12(struct SrecMean *mean) __asm__("FUN_0810c8d4");
 int DsrPhase_2524(struct SrecScores *scores) __asm__("FUN_0810b924");
 int *DsrPhase_GetF16(struct SrecScores *scores) __asm__("FUN_0810b914");
 int DsrPhase_GetF24(struct SrecScores *scores) __asm__("FUN_0810b93e");
-void EncoderWbe11_1589(struct SrecSearch *search, int *f4, int *f8, int *f12) __asm__("FUN_080b266c");
+void EncoderWbe11_1589(struct Segmenter *search, int *f4, int *f8, int *f12) __asm__("FUN_080b266c");
 int ident_get(void *ident, const char *name, int *value, int *size);
 char *StarRec_PAL_strcpy(char *to, const char *from);
 int Srec_IsTrainingReady(struct Srec *srec) __asm__("FUN_080b8d28");

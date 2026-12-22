@@ -1,46 +1,6 @@
 /* asmtree-cflags: -gcc=3.4 -O0 */
 #include "srec.h"
 
-struct SrecRule {
-    struct SrecRuleTree *tree;
-    int used;
-    int size;
-    int *offsets;
-    char *names;
-    int f20[2];
-};
-
-struct SrecRuleNode {
-    int phone;
-    int next;
-};
-
-struct SrecRuleTree {
-    int f0[14];
-    int count;
-    struct SrecRuleNode *nodes;
-};
-
-struct SrecGroup {
-    int f0[2];
-    int first;
-    int f12;
-};
-
-struct SrecWords {
-    int f0[11];
-    unsigned char *flags;
-    int f48;
-    int f52;
-    int f56;
-    int f60;
-    struct SrecGroup *groups;
-    int f68;
-    struct SrecRule *rules;
-    int f76;
-    struct SrecRuleSize *sizes;
-};
-
 char *StarRec_PAL_strcpy(char *to, const char *from);
 char *StarRec_PAL_strncpy(char *to, const char *from, int size);
 unsigned int StarRec_PAL_strlen(const char *text);
@@ -58,7 +18,7 @@ struct SrecRuleTree *StarRecTree_Create(int size) __asm__("FUN_08100e88");
 void Srec_062(struct Srec *srec, const char *text, int *phones, int count) __asm__("FUN_080bb49c");
 void Srec_PrintGraPho(struct Srec *srec, const char *graphemes, const char *phonemes,
                       int level) __asm__("FUN_080bc1f4");
-int StarRecNet_GrowRule(struct SrecWords *net, int rule, int size) __asm__("FUN_081034c0");
+int StarRecNet_GrowRule(struct SrecLexicon *net, int rule, int size) __asm__("FUN_081034c0");
 int StarRecPhone_Convert(char *to, const char *text, unsigned char charset) __asm__("FUN_0810063c");
 int StarRecPhone_ToModels(struct SrecText *parser, short *from, short *to, int count, int *max,
                           int mode) __asm__("FUN_081056d4");
@@ -67,9 +27,7 @@ int StarRecTree_Find(struct SrecRuleTree *tree, int count, int *phones) __asm__(
 int Srec_AddWord(struct Srec *srec, int rule, int index, const char *name, char *text, int converted, int compact,
                  int mode, int *exists, int coding) __asm__("FUN_080bb6ac");
 
-extern char s_08161138[], s_08161124[][];
-
-extern char s_0816159c[];
+extern char s_08161138[], s_08161124[];
 
 void Srec_062(struct Srec *srec, const char *text, int *phones, int count)
 {
@@ -121,7 +79,7 @@ int Srec_AddWord(struct Srec *srec, int rule, int index, const char *name, char 
 {
     int result;
     int total;
-    struct SrecWords *net;
+    struct SrecLexicon *net;
     struct SrecGroup *groups;
     struct SrecRule *rules;
     struct SrecRuleSize *sizes;
@@ -133,11 +91,11 @@ int Srec_AddWord(struct Srec *srec, int rule, int index, const char *name, char 
     int error;
     int grown = 0;
 
-    net = (struct SrecWords *)srec->lex->lexicon;
+    net = srec->lex->lexicon;
     groups = net->groups;
     rules = net->rules;
     sizes = net->sizes;
-    total = net->f52 + net->f56 + net->f60;
+    total = net->nrules + net->f56 + net->f60;
     if (rule >= total)
         return -1;
     if (groups[rule].first > index)
@@ -145,7 +103,7 @@ int Srec_AddWord(struct Srec *srec, int rule, int index, const char *name, char 
     if (sizes[rule].count <= index) {
         if (!sizes[rule].growing)
             return -1;
-        grown = StarRecNet_GrowRule((struct SrecWords *)srec->lex->lexicon, rule, index + 1);
+        grown = StarRecNet_GrowRule(srec->lex->lexicon, rule, index + 1);
         if (!grown)
             srec->pending = index + 1;
     }

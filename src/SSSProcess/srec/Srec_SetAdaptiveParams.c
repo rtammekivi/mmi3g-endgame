@@ -4,7 +4,7 @@
 int StarRec_PAL_strcmp(const char *a, const char *b);
 char *StarRec_PAL_strcpy(char *to, const char *from);
 int ident_get(void *ident, const char *name, int *value, int *size);
-void EncoderWbe11_1588(struct SrecSearch *search, int f4, int f8, int f12) __asm__("FUN_080b265c");
+void EncoderWbe11_1588(struct Segmenter *search, int f4, int f8, int f12) __asm__("FUN_080b265c");
 void NoiseModel_SetMean(struct SrecMean *mean, const int *values) __asm__("FUN_0810c8e4");
 int DsrPhase_GetF4(int phase) __asm__("FUN_0810b4cc");
 int DsrPhase_2524(struct SrecScores *scores) __asm__("FUN_0810b924");

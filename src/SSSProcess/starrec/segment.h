@@ -8,7 +8,8 @@ struct SegFrame {
     char speech;
     short f14;
     short state;
-    short f18;
+    char f18;
+    char f19;
     short level;
     short minLevel;
     int f24;
