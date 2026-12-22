@@ -81,6 +81,11 @@ private:
 class CRouteDestination {
 public:
     const CLocation &location() const __asm__("FUN_0811e52c");
+    const CLocation &detail() const __asm__("FUN_0811e53c");
+    const CLocation &guidable() const __asm__("FUN_081270ee");
+    void setLocation(const CLocation &location) __asm__("FUN_08344ad4");
+    void setDetail(const CLocation &detail) __asm__("FUN_0810f558");
+    void setGuidable(const CLocation &guidable) __asm__("FUN_0810f570");
     CHBString toString() const __asm__("FUN_0833f418");
 };
 
@@ -90,6 +95,7 @@ public:
     ~CRoute();
     int count() const __asm__("FUN_08127124");
     const CRouteDestination &at(int index) const __asm__("FUN_08135994");
+    CRouteDestination &at(int index) __asm__("FUN_08135994");
     const CRouteDestination &location(int index) const __asm__("FUN_0812fcb0");
 
     CRoute &operator=(const CRoute &other) __asm__("FUN_0833f170");
@@ -180,6 +186,7 @@ struct CRouteStation {
 
 class CRouteDescription {
 public:
+    CRouteDescription();
     CRouteDescription(const CRouteDescription &other);
     ~CRouteDescription();
     CRouteDescription &operator=(const CRouteDescription &other) __asm__("FUN_0856acd0");
@@ -189,6 +196,7 @@ public:
     int size() const { return m_count; }
     void remove(int index, int isKept) __asm__("FUN_08577a74");
     void read(CRoute &route) const __asm__("FUN_085cf08c");
+    void write(const CRoute &route) __asm__("FUN_085cf6d4");
 
     int m_count;
     int m_4[33];

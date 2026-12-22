@@ -17,6 +17,7 @@ public:
     int count() const __asm__("FUN_083417e8");
     int indexOf(int element) const __asm__("FUN_083434e8");
     int contains(int element) const __asm__("FUN_08343500");
+    void setText(int field, const CHBString &text) __asm__("FUN_08343cbc");
     void setZipCode(const CHBString &zipCode) __asm__("FUN_083442c4");
     void setStreet(const CHBString &street) __asm__("FUN_083442f4");
     void setTown(const CHBString &town) __asm__("FUN_0834430c");
