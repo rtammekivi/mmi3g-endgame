@@ -2911,7 +2911,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `08613164` (`CSWDLDevCtrlSelection::updatePhase`, 77 lines): register naming only.
   - `08613404` (`CSWDLDevCtrlSelection::onMetaInfo`, 52): the original's frame is 8 bytes bigger.
   - `08616bc8` (`CSWDLDevCtrlSelection::beginDownload`, 31): the frame and the slots of the two name temporaries. A named
-    `int` result fixes both but swaps r9/r10 (65). Ruled out: `bool`, ternary, statement and `return` forms.
+    `int` result fixes both but swaps r9/r10 (65). Ruled out: `bool`, ternary, statement and `return` forms, inline
+    helpers returning the file, loops as cse breaks.
   - `0861a634` (`CSWDLDevCtrlSelection::checkConsistency`, 19): the original loads a new 0 for `number`, ours stores the zero
     of `isExpected` (cse). Ruled out: flag types, declaration order and scope, inline zeros, a cse break before it.
   - `0861d0e0` (`CSWDLDevCtrlProgress::requestUserInput`, 18): the original copies the stack parameter to its own slot.
