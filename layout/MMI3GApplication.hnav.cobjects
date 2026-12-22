@@ -4008,7 +4008,7 @@ split src/MMI3GApplication/nav/cdmLoaderError.cc
 split src/MMI3GApplication/nav/CGtmChunkTable.cc
 split src/MMI3GApplication/nav/CScoutWayStack.cc
 split src/MMI3GApplication/nav/CScoutWayList.cc
-split src/MMI3GApplication/nav/CScoutOption.cc
+split src/MMI3GApplication/nav/CScoutOption_init.cc
 split src/MMI3GApplication/nav/scoutTroubleAdd.cc
 split src/MMI3GApplication/nav/scoutStatistics.cc
 split src/MMI3GApplication/nav/scoutOptionAdd.cc
