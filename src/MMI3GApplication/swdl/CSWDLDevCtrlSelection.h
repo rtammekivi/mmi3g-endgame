@@ -5,7 +5,7 @@
 
 #include "CASWDLMetaInfoReader.h"
 #include "CASWDLVersion.h"
-#include "CASWDownloadCtrlDataContainer.h"
+#include "CASWDownloadCtrlDataContainerClient.h"
 #include "CSWDLDevCtrlBase.h"
 #include "CSwdlFileLineList.h"
 #include "CSwdlEventClients.h"

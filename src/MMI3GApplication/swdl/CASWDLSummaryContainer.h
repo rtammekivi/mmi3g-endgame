@@ -1,0 +1,34 @@
+#ifndef CASWDLSUMMARYCONTAINER_H
+#define CASWDLSUMMARYCONTAINER_H
+
+#pragma interface
+
+#include "CASWDLUpdateResult.h"
+#include "CASWDownloadCtrlDataContainer.h"
+#include "CSwdlLock.h"
+#include "CHBTrace.h"
+
+class CASWDLSummaryContainer {
+public:
+    void checkDevices(CASWDLDownloadState *state, const CSwdlDeviceVector &devices) __asm__("FUN_08656258");
+    int isVersionForOneDeviceNOK() __asm__("FUN_08656500");
+    CASWDLUpdateResult *find(const CSwdlString &device, const CSwdlString &module, int deviceIndex, int isApplication)
+        __asm__("FUN_08656670");
+    void setModuleToError(CASWDLDownloadState *state, const CSwdlString &device, const CSwdlString &module, int deviceIndex,
+                          unsigned char hardware, int isApplication, int error, int detail) __asm__("FUN_08656b44");
+    void updateSummary(CASWDLDownloadState *state, const CSwdlDeviceVector &devices, const CSwdlString &name, int isForced)
+        __asm__("FUN_08656d1c");
+    void addSkipped(CASWDLDownloadState *state, const CSwdlString &device, const CSwdlString &module, int deviceIndex,
+                    unsigned char hardware, int isApplication) __asm__("FUN_0865729c");
+    void clear() __asm__("FUN_08657620");
+    void initSummary(const CHBList<CHBString> &entries) __asm__("FUN_08657668");
+    void skipModule(CASWDLDownloadState *state, const CSwdlString &device, const CSwdlString &module, int deviceIndex,
+                    unsigned char hardware) __asm__("FUN_08657aa4");
+
+private:
+    int m_0;
+    CASWDLUpdateResultVector m_results;
+    CSwdlMutex *m_mutex;
+};
+
+#endif

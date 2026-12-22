@@ -1,7 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN11CSwdlStringC1EPKc=0x08609af8 _ZN11CSwdlStringD1Ev=0x08609ae0 sscanf=0x0804b4d8 _ZN11CSwdlStringC1Ev=0x08609ac0 _ZN14CSwdlInputFileC1Ev=0x086e6200 _ZN14CSwdlInputFileD1Ev=0x086e6554 _ZN17CSwdlFileLineListC1Eii=0x0860f394 _ZN17CSwdlFileLineListD1Ev=0x0860caa4 _ZN18CSwdlErrorFlagListC1Eii=0x0860f3b4 _ZN18CSwdlErrorFlagListD1Ev=0x0860cac4 _ZN16CSwdlFileContentC1Ei=0x086c4c4c _ZN16CSwdlFileContentD1Ev=0x086c4c74 */
 #include "CHBTrace.h"
-#include "CASWDownloadCtrlDataContainer.h"
+#include "CASWDownloadCtrlDataContainerClient.h"
 #include "CSWDLDevCtrlSelection.h"
 #include "CSwdlFile.h"
 

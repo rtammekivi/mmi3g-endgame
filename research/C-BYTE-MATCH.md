@@ -7356,3 +7356,44 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   equals the target's. Declare `f` as returning `void *` (SSSProcess `RecogFile_OpenRead.c`).
 - A call result tested in its own register after the store (`tst r0,r0` with `mov.l r0,@(24,r8)` in the delay slot):
   `if ((a->p = f()) == 0)`. A test of `a->p` in the next statement reloads the field.
+- **`mov #1,r1; xor r1,rX; tst rX,rX` on a `bool` call result, across a temporary's destructor** (GCC 3.4 C++): `int failed =
+  file.open(Name(x)) ^ 1; if (failed)`, one such variable per check. `!call()`, `!= 1` and `== false` give `extu.b` or test
+  `r0` directly.
+- **`if (a(Temp()) && b)` tested without `extu.b` while the temporary dies before the branch**: `int found; if ((found = (a(Temp())
+  && b)))`. When later temporaries do not reuse its stack slot, their code is in the `else` of that `if`: slots of a
+  condition's temporaries stay taken until the whole `if` ends.
+- **A stack pop (`add #4,r15`) kept after the last varargs call where ours drops it at the function end**: that call sits in an
+  inner block (`int r; { ...; trace(...); } return r;`).
+- **Spilled loop counters sharing one slot over several loops**: one function-level `int i` for all of them.
+- **The same pop kept in front of destructors and `return`**: the trace is a macro, `do { trace.error(...); } while (0)`.
+- **Two failure messages sharing one cleanup and `return`, while each test branches straight to its message**: the first
+  result is kept, `bool exists = f(); if (!exists || g() < n) { if (!exists) a(); else b(); return 0; }`.
+- **A payload address computed ahead of a call that already gets `event + 28`**: an inline setter on the payload member.
+- **`mov.l @(28,r8),r2` between the copies of plain members in an assignment**: one of them is a `long long`.
+- **`mov.l @(r0,r14),r0` reloading a dividend after the division helper**: the division is unsigned (`__udivsi3_i4`
+  clobbers `r4`, `__sdivsi3_i4` does not).
+- **`a && b && c` where ours computes two of the tests without a branch (`negc; movt; tst`)**: bracket a pair, `a && (b && c)`.
+- **A member store or its address `add` one slot off between other stores**: a one-field wrapper class with inline methods was
+  used; a plain member assigned in the initialiser list or directly gives the original order.
+- **Local addresses and callees recomputed after a loop or join where ours keeps them in a register**: try the function in its
+  own file with `-fno-gcse`.
+- **A large unused gap in the frame**: a temporary in a branch that is dead because its condition is a local set to 0
+  (`int isReported = 0; if (isReported) Creator(kind).event()->send();`). A literal `if (0)` allocates nothing.
+- **`CHBList<int>` calls bound to a twin copy of `operator[]`**: the element is an enum, which gets its own instance.
+- **A stack object in its own slot where ours reuses a dead temporary's**: its class has a `const` (or `volatile`) field. GCC
+  3.4 never shares a slot between two different types when one has such a field, so give the class a `const int` member.
+- **A temporary at frame offset 0, over smaller dead temporaries, where ours puts it behind them**: an earlier temporary of the
+  same type sat in a dead branch (`isReported` above); the freed slots are then merged into one before the next use.
+- **`cmp/eq; movt; cmp/eq; movt; or; tst` without `extu.b` for pairs in an `||` chain**: each pair is an inline helper returning
+  `int` (`isEither(error, 0x8d, 0x88) || isEither(error, 0x9b, 0x9c)`).
+- **`add #-4,r15` for a stacked argument only after the call that gets the object**: the object is a local
+  (`T *t = instance(); t->f(...)`), not a chained call.
+- **A condition tested without `extu.b`, or an `xor #1` flag kept that ours folds**: write `(a && b) != 0`, or move part of the
+  condition into an inline helper returning `int` (`inverted(int v) { return v ^ 1; }`).
+- **`jsr @r0` where ours has `jsr @r1`, or the reverse**: the callee's return type (`void` or a value) decides.
+- **`dt` loops**: `for (int i = 56; i != 0; i--)`; a reversed loop with `add #0` is `for (unsigned i = 0; i < (unsigned)n; i++)`.
+- **Missing `add #4,r15` after a call with stacked arguments**: `-fno-defer-pop`, in a file of its own.
+- **Addresses recomputed after a null-checked `new` in a straight function**: the `new` sits in the live arm of a dead
+  `if` (`int isReported = 0; if (isReported) ...; else p = new T;`), which ends the common-subexpression scope.
+- **A callee whose class is unknown takes `this + n` and has its own vtable store in the constructor**: it is a base class. The
+  gaps between the vtables give the number of virtual functions of each base.

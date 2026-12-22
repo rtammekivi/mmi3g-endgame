@@ -1,384 +1,676 @@
 #ifndef CASWDOWNLOADCTRLDATACONTAINER_H
 #define CASWDOWNLOADCTRLDATACONTAINER_H
 
-#include "CASWDLVersion.h"
-#include "CSwdlFileLineList.h"
-#include "CSwdlTypes.h"
+#pragma interface
 
-struct CSwdlDeviceInfo;
-class CSwdlDeviceNameList;
-class CASWDLDownloadControl;
-class CASWDLDeviceTable;
+#include "CASWDLUpdateResult.h"
+#include "CSwdlLock.h"
+#include "CSwdlStringVector.h"
 
-class CSwdlVersionList {
+void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+
+class CSwdlMmiControl {
 public:
-    ~CSwdlVersionList();
-    int indexOf(const unsigned &version) const __asm__("FUN_0860ec34");
+    virtual void slot0();
+    virtual void slot1();
+    virtual int region();
+    virtual void slot3();
+    virtual void slot4();
+    virtual const CSwdlString &hardwareVersion() const;
+    virtual void slot6();
+    virtual const CSwdlString &variant() const;
+    virtual int isBootloaderUpdateNeeded(const CSwdlString &device);
+    virtual void slot9();
+    virtual void slot10();
+    virtual void slot11();
+    virtual void slot12();
+    virtual int isRegionIgnored() const;
+    virtual void slot14();
+    virtual void setBoloMode(int bolo, int restart);
+    virtual void slot16();
+    virtual void slot17();
+    virtual long long time();
+    virtual unsigned notificationInterval();
+    virtual void notify(int event, unsigned device, const CSwdlString &text, int value);
+};
+
+int toDeviceInfoState(int state) __asm__("FUN_086c4ea0");
+int combinedState(int a, int b) __asm__("FUN_086c4ff0");
+
+struct CSwdlModuleStatus;
+
+class CSwdlModule {
+public:
+    CSwdlString name() const __asm__("FUN_08609e88");
+    CSwdlString bootloaderPath() const __asm__("FUN_086744d0");
+    CSwdlString applicationPath() const __asm__("FUN_086744f4");
+    CSwdlModuleStatus status() const __asm__("FUN_086df4dc");
+    void setStatus(const CSwdlModuleStatus &status) __asm__("FUN_086df45c");
+    void refreshState() __asm__("FUN_086df3f0");
+    unsigned char hardware() const { return m_hardware; }
+    void setBootloaderPath(const CSwdlString &path) { m_bootloaderPath = path; }
+    void setApplicationPath(const CSwdlString &path) { m_applicationPath = path; }
+
+    int m_0;
+    CSwdlString m_name;
+    unsigned char m_hardware;
+    unsigned m_bootloader;
+    unsigned m_application;
+    unsigned m_targetBootloader;
+    unsigned m_targetApplication;
+    CSwdlString m_bootloaderPath;
+    CSwdlString m_applicationPath;
+    int m_isApplicationCurrent;
+    int m_isBootloaderCurrent;
+    int m_state;
+    int m_isTargetKnown;
+    int m_4c;
+};
+
+class CSwdlModuleVector {
+public:
+    CSwdlModuleVector(int capacity, int increment);
+    ~CSwdlModuleVector();
+    int count() const __asm__("FUN_0860eae8");
+    const CSwdlModule &operator[](int i) const __asm__("FUN_08610208");
+    CSwdlModule &operator[](int i) __asm__("FUN_08644e04");
+
+private:
+    int m_0[24];
+};
+
+struct CSwdlDeviceStatus;
+
+class CSwdlStateSummary {
+public:
+    CSwdlStateSummary();
+    ~CSwdlStateSummary();
+    void add(int state) __asm__("FUN_086e32d8");
+    int state() const __asm__("FUN_086e3330");
+
+private:
+    int m_0[3];
+};
+
+class CSwdlCodeVector {
+public:
+    CSwdlCodeVector(int capacity, int increment);
+    ~CSwdlCodeVector();
+    int count() const __asm__("FUN_0866c7fc");
+    void append(const unsigned char &value) __asm__("FUN_0866e008");
 
 private:
     int m_0[5];
 };
 
-struct CASWDLModuleInfo {
-    CASWDLModuleInfo(const CASWDLModuleInfo &info);
-    ~CASWDLModuleInfo();
-    CSwdlString name() const __asm__("FUN_08609e88");
-    int instance() const { return m_instance; }
-    int bootloaderVersion() const { return m_bootloaderVersion; }
-    int applicationVersion() const { return m_applicationVersion; }
-
-    CSwdlString m_name;
-    int m_c;
-    unsigned char m_instance;
-    int m_bootloaderVersion;
-    int m_applicationVersion;
-    int m_1c[8];
-    int m_isUnchanged;
-    int m_type;
-    int m_44[3];
-};
-
-class CASWDLModuleInfoList {
+class CSwdlDevice {
 public:
-    int count() const __asm__("FUN_0860eae8");
-    CASWDLModuleInfo &at(int i) __asm__("FUN_08610208");
-
-private:
-    int m_0[14];
-};
-
-const char *languageName(int language) __asm__("FUN_086df084");
-
-class CASWDLDeviceEntry {
-public:
-    CSwdlString displayName() const __asm__("FUN_08659c30");
+    CSwdlDevice();
+    CSwdlDevice(const CSwdlString &name, const CSwdlString &serialNumber, const CSwdlString &partNumber, int state,
+                unsigned char type);
+    CSwdlDevice(const CSwdlString &name, unsigned char index, int busId, int language, int a, int b,
+                unsigned char type);
+    virtual ~CSwdlDevice();
     CSwdlString name() const __asm__("FUN_08609eac");
-    void setInfo(const CSwdlDeviceInfo &info) __asm__("FUN_0865b61c");
-    CSwdlDeviceInfo info() const __asm__("FUN_0865b8f4");
-    void selectApplication(unsigned char module, int selection) __asm__("FUN_0865b230");
-    void selectBootloader(unsigned char module, int selection) __asm__("FUN_0865b20c");
-    void setSelected(int selected) __asm__("FUN_0865b250");
-    CASWDLModuleInfoList &modules() { return m_modules; }
-    const unsigned char &moduleCount() const { return m_moduleCount; }
-    unsigned instance() const { return m_instance; }
-    int state() const { return m_state; }
-    int taskId() const { return m_taskId; }
+    CSwdlString displayName() const __asm__("FUN_08659c30");
+    unsigned char hardware() const { return m_index; }
+    unsigned char index() const { return m_index; }
     int language() const { return m_language; }
-    void setRelease(int release)
-    {
-        m_release = release;
-        m_releaseValid = 1;
-    }
+    int targetLanguage() const { return m_targetLanguage; }
+    int busId() const { return m_busId; }
+    void setFlashing(int isFlashing) { m_c4 = isFlashing; }
+    int deviceType() const { return m_deviceType; }
+    int updateStatus() const { return m_updateState; }
+    int isExcluded() const { return m_isExcluded; }
+    int isFlagSet() const { return m_2c == 1; }
+    const CSwdlModuleVector &modules() const { return m_modules; }
+    int state() const { return m_state; }
+    CSwdlDeviceStatus status() const __asm__("FUN_0865b8f4");
+    int readApplicationVersion(CSwdlModule &module, int isInstalled, unsigned installed) __asm__("FUN_08659238");
+    int readBootloaderVersion(CSwdlModule &module, int isInstalled, unsigned installed) __asm__("FUN_086595d8");
+    void readVersions(CSwdlModule &module, int isInstalled, unsigned bootloader, unsigned application) __asm__("FUN_08659958");
+    int isBootloaderCheckForced(const CSwdlModule &module) const __asm__("FUN_08659e5c");
+    int isApplicationCheckForced(const CSwdlModule &module) const __asm__("FUN_0865a304");
+    CSwdlString indexedKey(const CSwdlString &key, int i) const __asm__("FUN_0865a7ac");
+    void updateCompatibilityInfoInternal(const CSwdlString &device, const CSwdlModule &module, int isApplication)
+        __asm__("FUN_0865a7e4");
+    void updateCompatibilityInfo(const CSwdlString &device, const CSwdlModule &module) __asm__("FUN_0865adf0");
+    void updateState(int isRefreshed) __asm__("FUN_0865b250");
+    void selectBootloader(CSwdlModule &module, int isApplicationSelected) __asm__("FUN_086599c8");
+    int isInMetaInfo(const CSwdlModule &module, int isApplication) __asm__("FUN_08659a18");
+    void retryFailed(CSwdlModule &module, int isApplication) __asm__("FUN_08659b18");
+    void reset(const CSwdlStringVector &failed) __asm__("FUN_0865b2e8");
+    void selectModules() __asm__("FUN_0865b43c");
+    void readVersions() __asm__("FUN_0865b5b8");
+    void setStatus(const CSwdlDeviceStatus &status) __asm__("FUN_0865b61c");
+    int setInfo(unsigned id, int busId, int language, int blockSize, int moduleCount, const CSwdlCodeVector &data)
+        __asm__("FUN_086cc1d0");
+    int isDowngradeSelected() const __asm__("FUN_08659ca0");
 
-private:
     CSwdlString m_name;
-    int m_c;
-    unsigned char m_instance;
-    int m_taskId;
-    int m_18[3];
+    unsigned char m_index;
+    int m_busId;
+    int m_18;
+    int m_updateState;
+    int m_deviceType;
     int m_language;
-    int m_release;
-    int m_2c[2];
-    unsigned char m_moduleCount;
-    int m_38[5];
-    CASWDLModuleInfoList m_modules;
-    int m_84[10];
+    int m_targetLanguage;
+    int m_2c;
+    int m_30;
+    unsigned char m_type;
+    CSwdlCodeVector m_codes;
+    CSwdlModuleVector m_modules;
     int m_state;
-    int m_releaseValid;
+    int m_b0;
+    int m_isExcluded;
+    int m_isLanguageOutdated;
+    int m_bc;
+    unsigned short m_c0;
+    int m_c4;
+    CSwdlString m_serialNumber;
+    CSwdlString m_partNumber;
 };
 
-class CASWDLDeviceTable {
+struct CSwdlModuleStatus {
+    CSwdlModuleStatus() __asm__("FUN_08657e50");
+
+    CHBString m_name;
+    int m_4;
+    int m_8;
+    int m_c;
+    int m_10;
+    int m_14;
+};
+
+struct CSwdlDeviceStatus {
+    ~CSwdlDeviceStatus();
+
+    CHBString m_name;
+    CHBString m_displayName;
+    int m_8;
+    CHBList<CSwdlModuleStatus> m_modules;
+    int m_state;
+    int m_34;
+};
+
+template <> CHBList<CSwdlModuleStatus>::CHBList();
+template <> CHBList<CSwdlModuleStatus>::~CHBList();
+template <> const CSwdlModuleStatus &CHBList<CSwdlModuleStatus>::operator[](int i) const;
+template <> void CHBList<CSwdlModuleStatus>::append(const CSwdlModuleStatus &value);
+template <> CHBList<CSwdlDeviceStatus>::CHBList();
+template <> CHBList<CSwdlDeviceStatus>::~CHBList();
+template <> void CHBList<CSwdlDeviceStatus>::append(const CSwdlDeviceStatus &value);
+
+class CSwdlDeviceVector {
 public:
-    CASWDLDeviceEntry *find(const CSwdlString &name, int instance) __asm__("FUN_08658474");
     int count() const __asm__("FUN_0860ead8");
-    CSwdlDeviceNameList deviceNames() const __asm__("FUN_086591a4");
-    void exportLines(CSwdlFileLineList &lines, const CSwdlStringList &update) __asm__("FUN_086585f8");
-    CASWDLDeviceEntry &at(int i) __asm__("FUN_0860fea4");
-    CASWDLDeviceEntry &operator[](int i) const __asm__("FUN_08610820");
-};
-
-struct CASWDLModuleEntry {
-    int m_0;
-    CHBString m_device;
-    CHBString m_module;
-    unsigned char m_instance;
-    int m_10[2];
-    CHBString m_target;
-    CHBString m_current;
-    int m_20[73];
-    int m_version;
-    int m_148[25];
-    int m_state;
-};
-
-class CASWDLModuleTable {
-public:
-    int count() const __asm__("FUN_0860ebe4");
-    const CASWDLModuleEntry &at(int i) const __asm__("FUN_086107b4");
-};
-
-struct CASWDLMetaInfoData {
-    int m_0[6];
-    CASWDLModuleTable *m_modules;
-    int m_1c[5];
-    int m_isStarted;
-};
-
-class CSwdlDomainList;
-
-class CASWDLMetaInfo {
-public:
-    void setSelectedDevices(const CSwdlStringList &lines) __asm__("FUN_08644590");
-    void exportLines(CSwdlFileLineList &lines, const CSwdlStringList &update) __asm__("FUN_086479b0");
-    int start() __asm__("FUN_08649384");
-    void setPrepared(int prepared) __asm__("FUN_0864a6a8");
-    int checkFreeSpace(const CHBString &path, unsigned long long &needed, unsigned long long &available,
-                       unsigned long long &size) __asm__("FUN_086438a8");
-    unsigned fileVersion(const CHBString &file, int persistent, const CHBString &path) __asm__("FUN_0864103c");
-    void clearCopyState() __asm__("FUN_08646c9c");
-    void setChecked(const CHBString &domain, const CSwdlStringList &packets, const CSwdlIntList &results, int valid)
-        __asm__("FUN_086465b4");
-    int isPrepareNecessary(const CHBString &packet) __asm__("FUN_08644160");
-    void setUnavailable(const CHBString &domain, int reason) __asm__("FUN_08644b18");
-    const CSwdlDomainList &domains(int) __asm__("FUN_0864a828");
-    int isPacketUsed(const CHBString &packet) __asm__("FUN_086440d4");
-    CASWDLModuleTable *modules() { return m_data.m_modules; }
-    int isStarted() const { return m_data.m_isStarted; }
+    const CSwdlDevice &operator[](int i) const __asm__("FUN_0860fea4");
+    CSwdlDevice &operator[](int i) __asm__("FUN_0860fea4");
+    const CSwdlDevice &at(int i) const __asm__("FUN_08610820");
+    int isIncomplete(int i, int isSelectedOnly, int isTarget) const __asm__("FUN_08658214");
+    const CSwdlDevice &device(int i) const __asm__("FUN_086581fc");
+    CSwdlDevice &device(int i) __asm__("FUN_08658398");
+    void append(const CSwdlDevice &device) __asm__("FUN_0864883c");
+    CSwdlDevice *findByBusId(int busId, const CSwdlString &name) __asm__("FUN_086583b0");
+    CSwdlDevice *findByName(const CSwdlString &name, int index) __asm__("FUN_08658474");
+    void appendVersion(CSwdlStringVector &lines, const CSwdlString &line, const CSwdlDevice &device) const __asm__("FUN_08658534");
+    CSwdlString languageText(const CSwdlDevice &device) const __asm__("FUN_08657dcc");
+    void writeVersions(CSwdlStringVector &lines) const __asm__("FUN_086585f8");
+    CHBList<CSwdlDeviceStatus> status() const __asm__("FUN_086591a4");
 
 private:
-    int m_0[16];
-    CASWDLMetaInfoData m_data;
+    void *m_vtable;
+    CHBList<CSwdlDevice> m_devices;
+    CSwdlMutex *m_mutex;
 };
 
-class CASWDLIniFile {
+class CSwdlMetaInfo {
 public:
-    CSwdlString value(const CSwdlString &section, const CSwdlString &key) __asm__("FUN_086e149c");
-    int hasKey(const CSwdlString &key) __asm__("FUN_086e19e4");
+    int isSet(const CSwdlString &key) const __asm__("FUN_086e19e4");
+    bool hasKey(const CSwdlString &key) const __asm__("FUN_086e19e4");
+    CSwdlString sectionName(const CSwdlString &section) const __asm__("FUN_086dfaa8");
+    CSwdlString sectionName(int section) const __asm__("FUN_086dfb38");
+    CSwdlString findApplicationVariant(const CSwdlString &device, const CSwdlModule &module, int flags) const __asm__("FUN_086e1760");
+    CSwdlString findBootloaderVariant(const CSwdlString &device, const CSwdlModule &module, int flags) const __asm__("FUN_086e17e0");
+    int hasVariant(const CSwdlString &device, const CSwdlString &module, int hardware, int language, const CSwdlString &variant) const
+        __asm__("FUN_086dfcac");
+    int findValue(const CSwdlString &device, const CSwdlString &module, int hardware, int language, const CSwdlString &variant,
+                  const CSwdlString &key, CSwdlString &value) const __asm__("FUN_086e1a94");
+    void sectionName(CSwdlString &section, const CSwdlString &device, const CSwdlString &module, int hardware, int language,
+                     const CSwdlString &type) const __asm__("FUN_086df554");
+    CSwdlString filePath(const CSwdlDevice &device, const CSwdlModule &module, int language, int isApplication, const CSwdlString &file) const
+        __asm__("FUN_086e1860");
+    int find(const CSwdlString &section) const __asm__("FUN_086dfdd0");
+    int hasDigitalRight(const CSwdlString &right) const __asm__("FUN_086e0168");
+    CSwdlString value(const CSwdlString &section, const CSwdlString &key) const __asm__("FUN_086e149c");
+    CSwdlString value(int section, const CSwdlString &key) const __asm__("FUN_086e12cc");
+    int findNext(const CSwdlString &device, const CSwdlString &module, int hardware, const CSwdlString &variant,
+                 const CSwdlString &type) const __asm__("FUN_086dfe60");
+    void rewind() const { m_cursor = 0; }
+    void clear() const __asm__("FUN_086e056c");
+
+private:
+    int m_0[7];
+    mutable int m_cursor;
 };
 
-class CASWDLVersionTable {
+struct CASWDLFileCopyInfo;
+
+class CSwdlDeviceAccess {
 public:
-    void setVersion(const CHBString &name, const CASWDLVersion &version) __asm__("FUN_0868b498");
+    virtual void slot0();
+    virtual void slot1();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
+    virtual void slot6();
+    virtual void slot7();
+    virtual void slot8();
+    virtual void slot9();
+    virtual void slot10();
+    virtual void slot11();
+    virtual void slot12();
+    virtual void slot13();
+    virtual void setSelectedFile(int file);
+};
+
+int copyResult(const CASWDLFileCopyInfo &info) __asm__("FUN_0865143e");
+int combinedResult(int a, int b) __asm__("FUN_08655e38");
+
+struct CASWDLErrorInfo {
+    int m_0[3];
+    CSwdlString m_device;
+    int m_18[4];
+    int m_error;
+};
+
+class CASWDLErrorInfoPtr {
+public:
+    int isValid() const __asm__("FUN_0865142e");
+    CASWDLErrorInfo *operator->() const __asm__("FUN_08651548");
+};
+
+class CASWDLErrorInfoVector {
+public:
+    int count() const __asm__("FUN_08651880");
+    const CASWDLErrorInfoPtr &operator[](int i) const __asm__("FUN_08652548");
+};
+
+class CASWDLFileCopyInfoContainer;
+class CASWDLFileCopyManager;
+struct CASWDLFileCopyInfo;
+
+class CASWDLDependencyContainer {
+public:
+    void addInstalled(const CHBString &module, const CHBString &version) __asm__("FUN_0868b2f4");
+    void addAvailable(const CHBString &module, const CHBString &version) __asm__("FUN_0868b3e0");
+    void addInstalledRequirement(const CHBString &module, const CHBString &component, const CHBString &version)
+        __asm__("FUN_0868be30");
+    void addAvailableRequirement(const CHBString &module, const CHBString &component, const CHBString &version)
+        __asm__("FUN_0868bf50");
     void clear() __asm__("FUN_0868bac4");
+    void update() __asm__("FUN_0868c52c");
+    int stateOf(const CASWDLFileCopyInfo &info, int state) const __asm__("FUN_0868a8e0");
+    int stateOf(const CSwdlDevice &device, const CSwdlModule &module, int isTarget, int state) const __asm__("FUN_0868a9e8");
+    int stateOf(const CSwdlDevice &device, const CSwdlModule &module, int state) const __asm__("FUN_0868ab04");
+    int stateOf(const CSwdlDevice &device, int state) const __asm__("FUN_0868abb8");
 };
 
-class CASWDLDownloadControl {
+class CASWDLDownloadState {
 public:
-    void reset(int mode) __asm__("FUN_0868a1e4");
-    void cancel(int mode) __asm__("FUN_08689f8c");
-    void setState(int state, const CSwdlString &text) __asm__("FUN_0868a0b8");
+    void notify(int event, const CSwdlString &device) __asm__("FUN_0868a0b8");
+    int isStarted() const __asm__("FUN_08689f58");
+    int isCancelled() const __asm__("FUN_0868a0fc");
+    int isFinished() const __asm__("FUN_0868a084");
+    int isSelected() const __asm__("FUN_08689f24");
+    void setSelected(int isSelected) __asm__("FUN_08689fc4");
+    void setCancelled(int isCancelled) __asm__("FUN_0868a1e4");
+    void setFinished(int isFinished) __asm__("FUN_0868a04c");
+    void setStarted(int isStarted) __asm__("FUN_08689fec");
 
 private:
     int m_0[8];
 };
 
-class CSwdlVariant {
+class CSwdlContainerTimers {
 public:
-    virtual void v0();
-    virtual void v1();
-    virtual unsigned region();
-    virtual void setRegion(int region);
-    virtual void v4();
-    virtual const CSwdlString &name();
-    virtual void setHardwareIndex(const CSwdlString &index);
-    virtual void v7();
-    virtual void setVariant(const CSwdlString &variant);
-    virtual const CSwdlDeviceName &deviceName();
-    virtual void setDeviceName(const CSwdlString &name);
-    virtual void v11();
-    virtual void v12();
-    virtual int isUnrestricted();
-    virtual void v14();
-    virtual void reboot(int, int);
-    virtual void v16();
-    virtual void setUserSwdlActive(int active);
-    virtual void v18();
-    virtual void v19();
-    virtual void reportProgress(int id, int address, const CSwdlString &text, int);
+    virtual void slot0();
+    virtual void slot1();
+    virtual void slot2();
+    virtual void startMetaInfoRetry();
+    virtual void slot4();
+    virtual void startChecksum(int handle);
+    virtual void stop();
+    virtual void stopChecksum(int handle);
+    virtual void startAfterRestart();
+    virtual void slot9();
+    virtual void startSvmFinished();
 };
 
-class CASWDLTaskTable {
+class CSwdlFileModes;
+
+class CSwdlFileSystem {
 public:
-    virtual void v0();
-    virtual void v1();
-    virtual void setTimeoutFactor(int factor);
-    virtual void resume();
-    virtual void v4();
-    virtual int invalidTask();
+    virtual ~CSwdlFileSystem();
+    virtual void slot2();
+    virtual void slot3();
+    virtual int open(int *handle, const char *path, const char *mode, unsigned id);
+    virtual int read(char *buffer, int size, int count, int handle, unsigned id);
+    virtual int seek(int handle, unsigned position, int whence);
+    virtual int close(int handle);
+    virtual int cancel(int handle);
+    virtual void slot9();
+    virtual CSwdlString root() const;
+    virtual void reset(unsigned id);
 };
 
-class CASWDLDirectoryEntry {
+class CSwdlLocalFileSystem : public CSwdlFileSystem {
 public:
-    int versions(int &hardware, int &current, int &target, int flags) __asm__("FUN_08655b7c");
-};
-
-class CASWDLDirectory {
-public:
-    CASWDLDirectoryEntry *find(const CSwdlString &device, const CSwdlString &module, int instance,
-                               bool application) __asm__("FUN_08656670");
-    int isAnyVersionWrong() __asm__("FUN_08656500");
-    void setLines(const CSwdlStringList &lines) __asm__("FUN_08657668");
-    void prepareDevice(CASWDLDownloadControl *control, CASWDLDeviceTable *devices, const CSwdlString &name, int flags)
-        __asm__("FUN_08656d1c");
-};
-
-class CASWDLDownloadQueue {
-public:
-    int count() __asm__("FUN_0865c664");
-    int current(int i) __asm__("FUN_0865ce18");
-    CSwdlString deviceName(int i) __asm__("FUN_0865cbd8");
-    int deviceInstance(int i) __asm__("FUN_0865cb88");
-    int state(int file) __asm__("FUN_08661998");
-    CSwdlString moduleName(int file) __asm__("FUN_0865fc6c");
-    CSwdlString fileName(int file) __asm__("FUN_0865fbe4");
-    int progress(int file) __asm__("FUN_0866182c");
-    void position(int file, int &device, int &module) __asm__("FUN_0865f740");
-    unsigned char deviceProgress(int file) __asm__("FUN_0866148c");
-    int errorText(int file, CSwdlString &text) __asm__("FUN_08661afc");
-    CSwdlString displayName(int file) __asm__("FUN_08661548");
-    int errorOfTarget(int address) __asm__("FUN_08660620");
-    int retryCount(int address) __asm__("FUN_0865f2fc");
-    CSwdlString retryText(int address) __asm__("FUN_0865f978");
-    int remainingTime(int file) __asm__("FUN_0865f358");
-    CSwdlString targetName(int address) __asm__("FUN_08661298");
-};
-
-class CASWDownloadCtrlDataContainerBase {
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual int moduleCount(signed char device);
-    virtual void v7();
-    virtual void v8();
-    virtual CSwdlString moduleName(signed char module, signed char device);
-    virtual unsigned char moduleInstance(signed char module, signed char device);
+    void *operator new(unsigned size) throw() __asm__("FUN_0807e738");
+    CSwdlLocalFileSystem(CSwdlFileModes *modes, int value);
 
 private:
-    int m_4[41];
+    int m_4[23];
 };
 
-class CASWDownloadCtrlDataContainer : public CASWDownloadCtrlDataContainerBase, public CASWDLDownloadControl {
+struct CSwdlMuInfo {
+    CSwdlMuInfo() __asm__("FUN_0867bbd8");
+
+    char m_magic[11];
+    char m_variant[5];
+    char m_hwIndex[3];
+    char m_region[20];
+    unsigned char m_subDirIndex;
+    int m_hwNumber;
+    int m_isRegionIgnored;
+    int m_isRestartRequired;
+    unsigned char m_repeatCounter;
+    unsigned m_checksum;
+};
+
+class CSwdlFlash {
 public:
+    CSwdlFlash();
+    ~CSwdlFlash();
+    int rawIo(int operation, int address, int size, void *data) __asm__("FUN_086ded08");
+
+private:
+    int m_0[2];
+};
+
+class CASWDLSvmHistory {
+public:
+    void *operator new(unsigned size) throw() __asm__("FUN_0807e738");
+    CASWDLSvmHistory();
+    void add(const CSwdlString &version) __asm__("FUN_086c6530");
+    int set(const CSwdlString &version) __asm__("FUN_086c6820");
+    void save() __asm__("FUN_086c64e4");
+    int state() const __asm__("FUN_086c579c");
+    int isUpdating() const __asm__("FUN_086c5c70");
+    void setUpdated(unsigned id) __asm__("FUN_086c6cf0");
+    int finish() __asm__("FUN_086c6eb8");
+
+private:
+    int m_0[31];
+};
+
+class CSwdlFileModes {
+public:
+    void setMode(int mode, unsigned id) __asm__("FUN_086cd6b4");
+    unsigned idOf(int handle) const __asm__("FUN_086cd604");
+    int clientHandleOf(int handle) const __asm__("FUN_086cd664");
+    void setClientHandle(int handle, int clientHandle) __asm__("FUN_086cd6fc");
+    void removeHandle(int handle) __asm__("FUN_086cd7cc");
+    void remove(unsigned id) __asm__("FUN_086cd744");
+
+private:
+    int m_0[18];
+};
+
+class CSwdlContainerBase {
+public:
+    virtual void slot0();
+
+private:
+    char m_4[0xa4];
+};
+
+class CASWDownloadCtrlDataContainer : public CSwdlContainerBase, public CASWDLDownloadState {
+public:
+    virtual void slot0();
+    virtual void slot1();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
+    virtual unsigned char moduleCount(signed char device) __asm__("FUN_0867f0e0");
+    virtual void selectModule(unsigned char module);
+    virtual int selectedModule();
+    virtual CSwdlString moduleName(signed char module, int device) __asm__("FUN_0867f030");
+    virtual unsigned char moduleHardware(signed char module, int device) __asm__("FUN_0867ef8c");
+    virtual void slot11();
+    virtual void slot12();
+    virtual void slot13();
+    virtual void slot14();
+    virtual void slot15();
+    virtual int moduleState(signed char module, int device);
+    virtual unsigned installedVersion();
+    virtual unsigned installedTargetVersion() __asm__("FUN_0867eeb8");
+    virtual int installedState();
+    virtual unsigned availableVersion();
+    virtual unsigned availableTargetVersion() __asm__("FUN_0867ede4");
+    virtual int availableState() __asm__("FUN_0867e6b4");
+    virtual int isNoExclusiveBoloUpdate(const CSwdlString &module) __asm__("FUN_0867e788");
     static CASWDownloadCtrlDataContainer *instance() __asm__("FUN_08681224");
-    CASWDLDownloadQueue *downloadQueue() __asm__("FUN_08678118");
-    const CSwdlIntList &waitingDevices() __asm__("FUN_08674aa8");
-    const CSwdlIntList &invalidDevices() __asm__("FUN_08674ae4");
-    void setPhase(int phase) __asm__("FUN_0867bb98");
-    void selectRelease(int selected) __asm__("FUN_0867f464");
-    int selectedRelease() __asm__("FUN_0867532c");
-    void continueDownload() __asm__("FUN_08681544");
-    CSwdlFileLineList boloDevices() __asm__("FUN_086807d4");
-    CSwdlString abortReason(int) __asm__("FUN_086893d4");
-    void logAbort(int userSwdl, int id, int isMissing) __asm__("FUN_086880a0");
-    void writeLog() __asm__("FUN_08688e38");
-    void closeLog() __asm__("FUN_08686fc4");
-    void removeOldLogs() __asm__("FUN_08687904");
-    unsigned insertedMediumId() __asm__("FUN_0867b8d0");
-    int insertedMediumNumber() __asm__("FUN_0867b9a8");
-    CSwdlString mediumPath() __asm__("FUN_086750d8");
-    void setAssemblyId(unsigned id) __asm__("FUN_0867ba84");
-    void setReleaseName(const CSwdlString &name) __asm__("FUN_0867bb4c");
-    void setUserSwdlRunning(int running) __asm__("FUN_0867becc");
-    int isDownloadStarted() __asm__("FUN_086752b0");
-    CASWDLDirectory *directory() __asm__("FUN_08677e98");
-    bool startReadMetaInfo() __asm__("FUN_08679fa4");
-    CASWDLIniFile *metaInfoFile() __asm__("FUN_08677a48");
-    void setLastError(const CSwdlString &text) __asm__("FUN_08674668");
-    int saveCurrentConfiguration(const int &medium) __asm__("FUN_0867603c");
-    int connectedDisplayUnits() __asm__("FUN_0867cbe8");
-    int setWaitingDevice(const CSwdlString &name) __asm__("FUN_0868076c");
-    int releaseIndex(const CSwdlString &name) __asm__("FUN_08675b0c");
-    int isBoloModeActive() __asm__("FUN_0867c7d0");
-    int hasDvdDriver() __asm__("FUN_0867c0b4");
-    void setDisplayUnitVersion(int version, int unit) __asm__("FUN_0867cf24");
-    void setDisplayUnitIndex(const CSwdlString &index, int unit) __asm__("FUN_0867cc88");
-    void setDisplayUnitHardware(unsigned char hardware, int unit) __asm__("FUN_0867cc24");
-    void setDisplayUnitSize(int large, int unit) __asm__("FUN_0867ce30");
-    void setIocBoloVersion(int version) __asm__("FUN_0867ca30");
-    void setIocVersion(int version) __asm__("FUN_0867caac");
-    int downloadMode() __asm__("FUN_08674a6c");
-    int isUserSwdl() __asm__("FUN_0867bf0c");
-    int isDeviceInfoRequested() __asm__("FUN_0867c848");
-    void setDeviceInfoState(int state) __asm__("FUN_086808a0");
-    const CSwdlString &logPath() __asm__("FUN_0868659c");
-    void setLogPath(const CSwdlString &path) __asm__("FUN_086865d4");
-    void setLogEntry(unsigned entry) __asm__("FUN_0868661c");
-    void selectLog(const CSwdlString &number, int user) __asm__("FUN_08687f6c");
-    void readLogInfo(const CSwdlString &number, CSwdlString &name, int &type, CSwdlString &date, int service)
-        __asm__("FUN_08687cc8");
-    CSwdlString logFile() __asm__("FUN_08686a60");
-    CASWDLTaskTable *tasks() __asm__("FUN_0867706c");
-    unsigned char connectionState() __asm__("FUN_08676fd4");
-    unsigned char networkState() __asm__("FUN_08676318");
-    void diagnosisState(unsigned char *active, unsigned char *session, unsigned char *locked) __asm__("FUN_086812ac");
-    void confirmReboot() __asm__("FUN_0867c884");
-    CSwdlString sourcePath() __asm__("FUN_08675120");
-    CSwdlString updatePath() __asm__("FUN_0867516c");
-    int currentMedium() __asm__("FUN_086751f8");
-    int isRadioDatabaseMissing() __asm__("FUN_0867c000");
-    int isSpeechDatabaseMissing() __asm__("FUN_0867c03c");
-    int hasRadioDatabase() __asm__("FUN_0867c078");
-    int hasSpeechDatabase() __asm__("FUN_0867c13c");
-    int hasFailedDevices() __asm__("FUN_086765fc");
-    int isCriticalEventPending() __asm__("FUN_086763d4");
-    void confirmCriticalEvent() __asm__("FUN_08676430");
-    int defaultButton() __asm__("FUN_08676994");
-    CSwdlString missingMedium() __asm__("FUN_0867f684");
-    const CSwdlString &errorMessage() __asm__("FUN_0867c9f4");
-    void logPhase() __asm__("FUN_0868788c");
-    CSwdlFileLineList &versionLines() { return m_versionLines; }
-    void updateStarted() __asm__("FUN_08688c94");
-    void ignoreDevice(const CSwdlString &name, int instance) __asm__("FUN_08680988");
-    int maxParallelDownloads() __asm__("FUN_086780dc");
-    CSwdlString releaseName() __asm__("FUN_08677de4");
-    int hasCriticalEvent() __asm__("FUN_0867646c");
-    void restoreLog() __asm__("FUN_08689184");
-    void restoreSettings() __asm__("FUN_0867d400");
-    void storeSettings() __asm__("FUN_0867d768");
-    void openLog(int isFirst) __asm__("FUN_08689bac");
-    void logStart() __asm__("FUN_0868704c");
-    void logDevices() __asm__("FUN_086870d4");
-    int updateMedium() __asm__("FUN_08675274");
-    CASWDLVersionTable *versions() __asm__("FUN_08676e40");
-    CSwdlString mediumName() __asm__("FUN_0867bb00");
-    unsigned mediumId() __asm__("FUN_0867bac4");
-    int mediumNumber() __asm__("FUN_0867b77c");
-    int mediumCount() __asm__("FUN_0867b7f8");
-    CSwdlString regionName() __asm__("FUN_086771ac");
-    CSwdlString variantName() __asm__("FUN_08677150");
-    void setUpdatePath(const CSwdlString &path) __asm__("FUN_0867508c");
-    void setUpdateMedium(int medium) __asm__("FUN_08675234");
-    void setUserSwdl(int active) __asm__("FUN_0867bf48");
-    void startDownload() __asm__("FUN_08675f08");
-    CSwdlVariant *variant() __asm__("FUN_08677100");
-    CSwdlString serverName() __asm__("FUN_08676234");
-    CSwdlString bluetoothName() __asm__("FUN_086762cc");
-    CSwdlString displayUnitIndex(int unit) __asm__("FUN_0867cd88");
-    void setDisplayUnits(int mask) __asm__("FUN_0867cba8");
-    void setMostState(int state) __asm__("FUN_0867cb28");
-    void setBoloMode(int mode) __asm__("FUN_0867cb68");
-    CASWDLDeviceTable *deviceTable() __asm__("FUN_08676c88");
+    int phase() const __asm__("FUN_08674a6c");
+    int updatePhase(int device) const __asm__("FUN_0867e054");
+    int isBoloMode() const __asm__("FUN_0867c7d0");
+    CSwdlMmiControl *mmiControl() const __asm__("FUN_08677100");
+    const CSwdlMetaInfo *metaInfo() const __asm__("FUN_08677a48");
+    CASWDLFileCopyInfoContainer *fileCopyInfos() const __asm__("FUN_08676dbc");
+    CASWDLDependencyContainer *dependencies() const __asm__("FUN_08676e40");
     void updateCompatibilityInfo() __asm__("FUN_0867f168");
-    void ignoreLameClients() __asm__("FUN_08680a44");
-    void onErrorMemory(CSwdlIntList errors, const int &status) __asm__("FUN_08676638");
-    int failedDevices() __asm__("FUN_08676564");
-    CSwdlFileLineList missingRegions() __asm__("FUN_0867da98");
-    CSwdlFileLineList missingVariants() __asm__("FUN_0867da28");
-    CSwdlVersionList activationCodes() __asm__("FUN_0867b730");
-    void setStartMedium(int medium) __asm__("FUN_0867b7b8");
-    CASWDLMetaInfo *metaInfo() __asm__("FUN_08676d34");
-    int installedVersion(signed char device, signed char module) __asm__("FUN_0867eca8");
-    int availableVersion(signed char device, signed char module) __asm__("FUN_0867eb7c");
+    int bootDevice() const __asm__("FUN_0867b77c");
+    int metaInfoCrc() const __asm__("FUN_08676a8c");
+    void setError(const CSwdlString &device, int error, const CSwdlString &detail, int extra) __asm__("FUN_08688f70");
+    CSwdlStringVector failedDevices() const __asm__("FUN_086807d4");
+    CSwdlString finalizePath() const __asm__("FUN_0867516c");
+    int isDowngradeAllowed() const __asm__("FUN_0867bf0c");
+    CSwdlString mediumPath() const __asm__("FUN_086750d8");
+    CSwdlString timeString() const __asm__("FUN_08676ae8");
+    const CSwdlDeviceVector &devices() const __asm__("FUN_08676c88");
+    CSwdlDeviceVector &deviceTable() const __asm__("FUN_08676c88");
+    int continueOpen(unsigned device, int value) __asm__("FUN_0867919c");
+    CASWDLFileCopyManager *fileCopyManager() const __asm__("FUN_08676d34");
+    int selectedDevice() const __asm__("FUN_08675604");
+    void selectDevice(unsigned char device) __asm__("FUN_086755a4");
+    int isStarted() const __asm__("FUN_0867bf88");
+    int toggleSelection(int mode) __asm__("FUN_0867e494");
+    void setSummaryDeviceIndex(unsigned char index) __asm__("FUN_086768d4");
+    void setSummaryDevice(const CSwdlString &device) __asm__("FUN_086766e0");
+    void setSummaryDeviceNumber(int number) __asm__("FUN_0867674c");
+    CSwdlString summaryDevice() const __asm__("FUN_08676808");
+    int summaryDeviceNumber() const __asm__("FUN_086767ac");
+    void setFileType(const CSwdlString &type) __asm__("FUN_086754c8");
+    void setFileIndex(int index) __asm__("FUN_08675468");
+    CSwdlString fileType() const __asm__("FUN_08675534");
+    int isSkipped(const CSwdlString &device, int number) const __asm__("FUN_0867d88c");
+    const CASWDLErrorInfoVector &errors() const __asm__("FUN_08688164");
+    CASWDLUpdateResultVector &updateResults() const __asm__("FUN_08677f14");
+    CSwdlDeviceAccess &deviceAccess() { return m_deviceAccess; }
+    CSwdlString preConditionFile() const __asm__("FUN_08686b78");
+    CSwdlString conditionFile(const CSwdlString &name) const __asm__("FUN_0868685c");
+    int updateMode() const __asm__("FUN_08676878");
+    int addExpectedDevice(const CSwdlString &name) __asm__("FUN_0868076c");
+    CASWDLDownloadState &downloadState() { return *this; }
+    void logEvent(const CSwdlString &device, int event, const CSwdlString &detail, int extra) __asm__("FUN_08688ea0");
+    void setDevicesLogged(int isLogged) __asm__("FUN_08676374");
+    int maximumDevices() const __asm__("FUN_086780dc");
+    void clearDevicesLogged() __asm__("FUN_08676430");
+    int areDevicesLogged() const __asm__("FUN_086763d4");
+    unsigned newMmiId(int isLast) __asm__("FUN_0867f928");
+    void setDeviceReady(const CSwdlString &device) __asm__("FUN_086804a8");
+    void setDeviceNotReady(const CSwdlString &device) __asm__("FUN_08680c08");
+    void resetDevicesWithRestingError() __asm__("FUN_0867fe0c");
+    void restartKeepAlive(unsigned id) __asm__("FUN_086777a8");
+    void closeFile(unsigned id) __asm__("FUN_086796fc");
+    int openFile(unsigned id, const CSwdlString &path, int isRetry) __asm__("FUN_086792fc");
+    int openSystemFile(unsigned id, const CSwdlString &name, const CSwdlString &path, int type, int isUpload)
+        __asm__("FUN_0867dbf0");
+    int isDelayRequired(const CSwdlString &device) __asm__("FUN_08677ac0");
+    int checkMissing(int isFinished, const CSwdlString &missing) __asm__("FUN_0867fb5c");
+    void reportMissing() __asm__("FUN_08677660");
+    int fileSize(unsigned id, int handle, int &size) const __asm__("FUN_08679014");
+    int readBlock(unsigned id, int handle, char *buffer, int maximumSize, unsigned position, unsigned size) __asm__("FUN_08678810");
+    void setStartedApplications(const CSwdlString &names) __asm__("FUN_0867c9a8");
+    void saveStartedApplications() __asm__("FUN_08677518");
+    int isWaitRequired() const __asm__("FUN_08677f84");
+    void discardUpdate() __asm__("FUN_08677474");
+    void setAborted(unsigned id) __asm__("FUN_0867732c");
+    void setFlashTimeout(int timeout, unsigned id) __asm__("FUN_0867c8c0");
+    void setDeviceLost(unsigned id) __asm__("FUN_08677704");
+    void setLastError(int error) __asm__("FUN_08676934");
+    int updateDevice(int isFinished, CSwdlDevice *device) __asm__("FUN_08682680");
+    int checkNecessaryDevices(int isUnlocked, const CSwdlString &name, unsigned instance) __asm__("FUN_0867fee8");
+    void setDeviceFinished(unsigned id) __asm__("FUN_08677900");
+    int isEndRequested() const __asm__("FUN_08676508");
+    void setOneDisconnectedDeviceToError() __asm__("FUN_0867f5a0");
+    void setAllDevicesReady() __asm__("FUN_086775bc");
+    void closeFiles() __asm__("FUN_086798e8");
+    void clearErrors() __asm__("FUN_08681790");
+    void setErrorsLogged(int isLogged) __asm__("FUN_086764a8");
+    class CASWDLSummaryContainer *summary() const __asm__("FUN_08677e98");
+    void setPhase(int phase, int isNotified) __asm__("FUN_0867784c");
+    bool isMmiRebootRequired() const __asm__("FUN_08677c24");
+    void prepareMmiReboot() __asm__("FUN_08674518");
+    void dumpDeviceTable() __asm__("FUN_0867f7d0");
+    void notifyFinished() __asm__("FUN_086779a4");
+    void initRepeatCounter() __asm__("FUN_0867d184");
+    void resetDeviceId() __asm__("FUN_0867f4dc");
+    void saveState() __asm__("FUN_086773d0");
+    int isMonitorDisabled() const __asm__("FUN_08674b20");
+    void setBlockProcessing(unsigned id, unsigned instance) __asm__("FUN_08678788");
+    CSwdlString errorDevices() const __asm__("FUN_0867f684");
+    void updateDeviceTable(int isLanguageSelected) __asm__("FUN_0867f388");
+    void adjustUpdateInfo() __asm__("FUN_0867f2e0");
+    unsigned bootloaderVersion(signed char device, signed char module) __asm__("FUN_0867eca8");
+    unsigned applicationVersion(signed char device, signed char module) __asm__("FUN_0867eb7c");
+    int moduleResult(int module, int device) const __asm__("FUN_0867e244");
+    void shortSummary(char &complete, char &failed, char &incomplete) const __asm__("FUN_0867e170");
+    int moduleIndex(const CSwdlDevice &device, const CSwdlString &name) const __asm__("FUN_0867db28");
+    void prepareVirtualCd() __asm__("FUN_0867d768");
+    void setRestartVirtualCd() __asm__("FUN_08676ec8");
+    void deleteVirtualCdFlag() __asm__("FUN_0867d6cc");
+    int saveCounter(const CSwdlString &path, int value) __asm__("FUN_0867d040");
+    CSwdlString repeatCounterPath() const __asm__("FUN_08674864");
+    CSwdlString restartPath() const __asm__("FUN_086747fc");
+    void unmountMedium() __asm__("FUN_08687b50");
+    CSwdlString path(int type) const __asm__("FUN_0867cd88");
+    int saveValue(int value, const CSwdlString &name, int isRaw) __asm__("FUN_0867c4c4");
+    int saveValue(unsigned char value, const CSwdlString &name, int isRaw) __asm__("FUN_0867c3a4");
+    signed char maxMediumNumber() const __asm__("FUN_0867b7f8");
+    int assemblyId() const __asm__("FUN_0867b8d0");
+    signed char mediumNumber() const __asm__("FUN_0867b9a8");
+    int isRepeatedUpdate() const __asm__("FUN_08674ce0");
+    void removeFile(const CSwdlString &path) __asm__("FUN_08674d88");
+    CSwdlString virtualCdPath() const __asm__("FUN_08674794");
+    CSwdlString serverPath() const __asm__("FUN_086748cc");
+    CSwdlString autoStartPath() const __asm__("FUN_08674b94");
+    void startAfterRestart() __asm__("FUN_0867d400");
+    void incrementRepeatCounter() __asm__("FUN_0867d2c4");
+    int hasFpgaDriver() const __asm__("FUN_0867c0b4");
+    int saveString(const char *text, const CSwdlString &name) __asm__("FUN_0867c270");
+    int saveMuInfo() __asm__("FUN_0867c5e4");
+    int retryStoppedUpdate(int isRetryAllowed) __asm__("FUN_0867af20");
+    int openFileSystem() __asm__("FUN_08679930");
+    int isVersionInRange(const CSwdlString &range) __asm__("FUN_08675664");
+    CSwdlString region() const __asm__("FUN_086771ac");
+    int languageOf(const CSwdlString &name) const __asm__("FUN_08675b0c");
+    void selectApplication(int selection) __asm__("FUN_0867e40c");
+    void selectBootloader(int selection) __asm__("FUN_0867e384");
+    void refreshSelection() __asm__("FUN_0867e30c");
+    void notifyFile(int event, int handle) __asm__("FUN_086746ec");
+    int startChecksum(int handle) __asm__("FUN_0867a2c8");
+    int continueChecksum(int handle) __asm__("FUN_0867a4f4");
+    void checkChecksum(int handle) __asm__("FUN_0867a974");
+    void processFileError(int error, int handle, int code, const CSwdlString &text) __asm__("FUN_0867b180");
+    void readFile(int size, int handle) __asm__("FUN_0867b4dc");
+    unsigned char mediumDirectoryNumber() const __asm__("FUN_08676fd4");
+    void updateSvmHistory(unsigned id) __asm__("FUN_08675fb4");
+    int checkMetaInfoChecksum() __asm__("FUN_08679a80");
+    void readFromStream(unsigned id, int handle) __asm__("FUN_08678260");
+    int readMuInfo(int address, CSwdlMuInfo &info) const __asm__("FUN_0867bc3c");
+    int writeMuInfo(int address) __asm__("FUN_0867bcb8");
+    void retryMedium() __asm__("FUN_0867b074");
+    int hasRestartFile() const __asm__("FUN_08674bfc");
+    int readMetaInfo() __asm__("FUN_08679fa4");
+    void rejectMedium() __asm__("FUN_0867ad98");
+    CSwdlString release() const __asm__("FUN_08677de4");
+    void notifyStarted(int isCopying) __asm__("FUN_08677ff4");
+    void deleteCache() __asm__("FUN_086781a4");
+    int isTransparentDecompression() const __asm__("FUN_08677d04");
+    class CSwdlDeviceIds *deviceIds() const __asm__("FUN_0867706c");
+    class CASWDLCurrentDevices *currentDevices() const __asm__("FUN_08678118");
+    void saveSvmVersion(const CSwdlString &version) __asm__("FUN_08674668");
+    int setSvmVersion(const CSwdlString &version) __asm__("FUN_0867603c");
+    int svmState() __asm__("FUN_08676158");
+    CSwdlString withoutLeadingZeros(const CSwdlString &number) const __asm__("FUN_08674934");
+    static int isEqualIgnoringCase(const char *a, const char *b, unsigned size) __asm__("FUN_08674e08");
+    void skipLine(unsigned &position, unsigned size, const char *text) const __asm__("FUN_08674e60");
+    CSwdlString endTimeString() const __asm__("FUN_08676bb8");
+    const CSwdlStringVector &lameClients() const { return m_lameClients; }
 
 private:
-    int m_c8[172];
-    CSwdlFileLineList m_versionLines;
+    CSwdlDeviceAccess m_deviceAccess;
+    signed char m_currentModule;
+    int m_d0[2];
+    CSwdlFileModes m_fileModes;
+    int m_hasMoreMedia;
+    int m_124;
+    int m_128;
+    int m_12c[2];
+    CSwdlFileSystem *m_fileSystem;
+    int m_138[7];
+    int m_fileSystemType;
+    int m_158;
+    unsigned m_metaInfoCrc;
+    int m_160[9];
+    signed char m_currentDevice;
+    int m_188[30];
+    CSwdlString m_metaInfoPath;
+    unsigned short m_signatureStart;
+    unsigned m_signatureSize;
+    int m_214[25];
+    CSwdlString m_mediumDirectory;
+    unsigned char m_mediumRetries;
+    int m_288[3];
+    int m_isVirtualCdActive;
+    CSwdlString m_repeatCount;
+    int m_2a4[2];
+    CSwdlDeviceVector *m_deviceTable;
+    int m_2b0[5];
+    CASWDLSvmHistory *m_svmHistory;
+    int m_2c8[5];
+    CSwdlString m_path1;
+    CSwdlString m_path2;
+    CSwdlString m_path4;
+    int m_300[13];
+    CSwdlContainerTimers *m_timers;
+    int m_338[16];
+    CSwdlStringVector m_lameClients;
+    CSwdlStringVector m_skippedDevices;
+    int m_3b0[5];
+    CSwdlMuInfo m_muInfo;
+    int m_400[3];
+    int m_isReadStopped;
+    int m_410[13];
+    int m_isShuttingDown;
 };
 
-extern CASWDownloadCtrlDataContainer *dataContainer __asm__("d_09a3843c");
+extern CSwdlMutex containerMutex __asm__("d_09ce3c30");
+extern CSwdlMmiControl *mmiControl __asm__("d_09a38460");
+extern const CSwdlMetaInfo *metaInfo __asm__("d_09a38468");
+extern CASWDownloadCtrlDataContainer *dataContainer __asm__("d_09a394e4");
 
 #endif

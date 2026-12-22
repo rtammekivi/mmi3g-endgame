@@ -1,7 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN15CSwdlStringListC1Ev=0x080642b0 _ZN15CSwdlStringListD1Ev=0x0804d4b0 _ZN11CSwdlStringC1EPKc=0x08609af8 _ZN11CSwdlStringD1Ev=0x08609ae0 _ZN11CSwdlStringC1Ev=0x08609ac0 _Znwj=0x0807e738 _ZN15CSwdlMessageKeyC1Eiii=0x086b3764 _ZN15CSwdlMessageKeyD1Ev=0x086b37a8 _ZN16CSwdlModuleStateC1Ev=0x0907b3f8 _ZN20CSwdlModuleStateListC1Ev=0x0861cb5c _ZN20CSwdlModuleStateListD1Ev=0x0861d890 _ZN21CSwdlDownloadProgressC1Ev=0x0861ca34 _ZN15CSwdlFlashStateC1Ev=0x0861ca58 _ZN10CSwdlTimerC1EP18CSwdlTimerListenerRK9CHBString=0x086ed008 _ZN22CSwdlFlashNotificationC1Ei=0x0864c374 _ZN22CSwdlFlashNotificationD1Ev=0x0864c33c _ZN20CSWDLDevCtrlProgress14onVersionEventERK17CSwdlVersionEvent=0x08620bfc _ZThn296_N20CSWDLDevCtrlProgress14onVersionEventERK17CSwdlVersionEvent=0x08620bec */
 #include "CHBTrace.h"
-#include "CASWDownloadCtrlDataContainer.h"
+#include "CASWDownloadCtrlDataContainerClient.h"
 #include "CSWDLDevCtrlProgress.h"
 
 extern const CHBTraceInfo tiProgress __asm__("d_09ce3150");
