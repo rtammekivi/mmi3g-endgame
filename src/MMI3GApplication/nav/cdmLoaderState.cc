@@ -8,50 +8,8 @@ extern "C" int strcmp(const char *first, const char *second);
 void assertFailed(int level, const char *file, int line) __asm__("FUN_08e8ba78");
 
 extern const char s_loaderFile[] __asm__("s_09426138");
-extern const char s_enterState[] __asm__("s_094263d8");
 extern const char s_xahPattern[] __asm__("s_094261cc");
 extern const char s_noHeader[] __asm__("s_094261d4");
-
-int mapLoaderError(int error) __asm__("FUN_082375a8");
-
-int mapLoaderError(int error)
-{
-    int state;
-    switch (error) {
-    case 0:
-        state = 0;
-        break;
-    case -21:
-    case -22:
-        state = 1;
-        break;
-    case -101:
-        state = 3;
-        break;
-    default:
-        state = 5;
-        break;
-    }
-    return state;
-}
-
-class CNdlStateMachine {
-public:
-    int getState() __asm__("FUN_08237f74");
-    void setState(int state) __asm__("FUN_08237fa8");
-
-private:
-    int m_value;
-    int m_state;
-};
-
-void CNdlStateMachine::setState(int state)
-{
-    if (state != getState()) {
-        navTrace(ndlTrace, s_enterState, state, getState());
-        m_state = state;
-    }
-}
 
 class CFileFinder {
 public:

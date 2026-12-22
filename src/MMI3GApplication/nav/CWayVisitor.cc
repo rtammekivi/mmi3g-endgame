@@ -1,26 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
 /* asmtree-syms: memcpy=0x08049910 */
-class CWayList {
-public:
-    bool append(const int &way) __asm__("FUN_08226a82");
-
-private:
-    int m_value;
-    int *m_ways;
-    int m_count;
-    int m_capacity;
-};
-
-bool CWayList::append(const int &way)
-{
-    bool isAppended = false;
-    if (m_count != m_capacity) {
-        m_ways[m_count++] = way;
-        isAppended = true;
-    }
-    return isAppended;
-}
-
 class CManeuverWayPart {
 public:
     int m_values[12];
@@ -38,15 +17,6 @@ private:
 CManeuverWayPart CManeuverParts::getNextWay() const
 {
     return m_nextWay;
-}
-
-extern short searchCounts[][8] __asm__("d_09c425e8");
-
-void countSearch(int isSecond, int type) __asm__("FUN_0823f488");
-
-void countSearch(int isSecond, int type)
-{
-    searchCounts[isSecond ? 1 : 0][type]++;
 }
 
 class CWayVisitor {

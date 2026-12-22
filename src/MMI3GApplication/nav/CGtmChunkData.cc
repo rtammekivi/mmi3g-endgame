@@ -6,8 +6,6 @@ extern "C" void *memcpy(void *to, const void *from, unsigned int size);
 
 class CGtmChunkData {
 public:
-    int getFirst(int type) __asm__("FUN_08231fd0");
-    int getSecond(int type) __asm__("FUN_0823200c");
     bool read(int offset) __asm__("FUN_08231e1c");
 
 private:
@@ -26,40 +24,6 @@ private:
     int m_values[2];
     void *m_data;
 };
-
-int CGtmChunkData::getFirst(int type)
-{
-    int offset = 0;
-    switch (type) {
-    case 0:
-        offset = m_headerOffset;
-        break;
-    case 1:
-        offset = m_trackOffset;
-        break;
-    case 2:
-        offset = m_pointOffset;
-        break;
-    }
-    return offset;
-}
-
-int CGtmChunkData::getSecond(int type)
-{
-    int offset = 0;
-    switch (type) {
-    case 0:
-        offset = m_trackOffset;
-        break;
-    case 1:
-        offset = m_trackEnd;
-        break;
-    case 2:
-        offset = m_pointEnd;
-        break;
-    }
-    return offset;
-}
 
 bool CGtmChunkData::read(int offset)
 {

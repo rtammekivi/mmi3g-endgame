@@ -2,7 +2,6 @@
 class CDestinationState {
 public:
     bool isActive() __asm__("FUN_082274a0");
-    bool isRoute() __asm__("FUN_082275fc");
     bool isIntermediate() __asm__("FUN_08227630");
     bool isFinal() __asm__("FUN_08227664");
     bool isStart() __asm__("FUN_08227698");
@@ -18,22 +17,6 @@ int comparePriority(CDestinationState *first, CDestinationState *second) __asm__
 inline int areBoth(const void *first, const void *second)
 {
     return (first != 0) & (second != 0);
-}
-
-bool CDestinationState::isRoute()
-{
-    bool isMatch = false;
-    if (isActive() && m_type == 0)
-        isMatch = true;
-    return isMatch;
-}
-
-bool CDestinationState::isIntermediate()
-{
-    bool isMatch = false;
-    if (isActive() && m_type == 3)
-        isMatch = true;
-    return isMatch;
 }
 
 bool CDestinationState::isFinal()

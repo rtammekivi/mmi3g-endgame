@@ -3869,7 +3869,7 @@ split src/MMI3GApplication/nav/CJobScheduler.cc
 split src/MMI3GApplication/nav/CRouteCalculation.cc
 split src/MMI3GApplication/nav/CGuidanceUpdate.cc
 split src/MMI3GApplication/nav/CRouteListEngine.cc
-split src/MMI3GApplication/nav/CWayList.cc
+split src/MMI3GApplication/nav/CWayVisitor.cc
 split src/MMI3GApplication/nav/CRoadClass.cc
 split src/MMI3GApplication/nav/CGtmChunkData.cc
 split src/MMI3GApplication/nav/CScoutLinks.cc
