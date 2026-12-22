@@ -161,6 +161,7 @@ public:
     CHBByteReader(const CMostPayload &payload);
     ~CHBByteReader();
     void read(int &value) __asm__("FUN_08df0f34");
+    void read(unsigned short &value) __asm__("FUN_08df0dec");
     void read(unsigned char &value) __asm__("FUN_08df0d28");
 
 private:

@@ -7995,3 +7995,5 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - Several narrow by-value parameters passed on by reference, the first reloaded from its slot and the others kept in a
   register across a call: declare the parameters `const` (the slot is then unchanging, so cse keeps the value).
 - cc1plus 3.4 crashing on a `_ZThn...` thunk: reorder the functions (the thunk's target after a plain method).
+- A destructor that unregisters `this` several times and recomputes `this + n` instead of keeping it in a slot: give each call its
+  own block with a `self` copy (`{ C *self = this; proxy->remove(id, self); }`), as a macro would. One `self` for all is not enough.

@@ -3739,3 +3739,6 @@ calls of any other. Parked:
 - `081b5e60` (`CSDTPDevController::requestSetFilterPSI`, 28 lines): ours reuses `request + 8` for the data address
   (`add #8` twice), the original adds 16 to `request`. Its twin `081b5dec` matches. Ruled out: accessors, references,
   a named size, a dead use of `request`, an inline helper around the insert.
+- `081b3ed0` (`CTMCTunerDevController::requestSelectionFilter`, ~55 lines): ours walks `request` with post-increment loads, the original
+  adds each field's offset afresh. Ruled out: a reference to the filter data, by-reference accessors, volatile, character indexing,
+  `-fno-regmove` (27 lines, but breaks the digit loop).

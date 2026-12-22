@@ -91,6 +91,8 @@ public:
     int hasData() __asm__("FUN_08e460b8");
     int storeData(const void *data, int size) __asm__("FUN_08e461f8");
     int peekData(void *data, int size, int &offset) __asm__("FUN_08e462e8");
+    int store(const void *data, int size) __asm__("FUN_08e46124");
+    int peek(void *data, int size, int &offset) __asm__("FUN_08e4620c");
     const void *readData(int &offset, int wait) __asm__("FUN_08e463a0");
     int releaseData() __asm__("FUN_08e462fc");
     int nextSequence() __asm__("FUN_08e46434");
