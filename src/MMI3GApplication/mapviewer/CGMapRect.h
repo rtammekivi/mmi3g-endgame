@@ -62,6 +62,7 @@ private:
 class CGMapRotatedRect : public CGMapRectBase {
 public:
     CGMapRotatedRect();
+    CGMapRotatedRect(const CGMapAxisParallelRect &rect);
     virtual ~CGMapRotatedRect();
     CGMapRotatedRect &operator=(const CGMapRotatedRect &other) __asm__("FUN_08d36f2c");
     int contains(const CGMapRectPoint &point) const __asm__("FUN_08d3c3a0");

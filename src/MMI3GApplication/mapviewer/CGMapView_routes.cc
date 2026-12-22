@@ -123,7 +123,7 @@ void CGMapView::updateVisibleTiles()
 {
     CHBTrace trace(&visibleTilesTrace);
     updateMatrix();
-    m_client->visibleTilesChanged(m_visibleTiles, m_visibleArea, m_projection, m_styles.density(), m_drawing.m_changes);
+    m_client->visibleTilesChanged(m_visibleTiles, &m_visibleArea, m_projection, m_styles.density(), m_drawing.m_changes);
     if (trace.isEnabled(8)) {
         trace.info(visibleAreaText);
         for (int i = 0; i < m_visibleTiles.count(); i++) {

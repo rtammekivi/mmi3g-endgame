@@ -4219,3 +4219,7 @@ Parked functions, with the best attempt and what was ruled out:
   the register of 72/76. Ruled out: 200 orders of the initialisers and body assignments, `clear()` members, nested structs.
 - `08d20960` (`CGCarPositionData` constructor): the upcast of the timer's listener stays in `r0` in the firmware and moves to `r5`
   first in ours. Ruled out: a derived timer class, casts, a separate getter.
+- `08d38188` (`CGMapRotatedRect` from an axis-parallel rect): the firmware stores a corner before it loads the next size, ours loads
+  first. Ruled out: accessors, references, a non-const parameter, direct fields, whole-point assignment.
+- `08d38090` (`CGMapRotatedRect::updateBounds`): only the register numbers differ (`r0`/`r4`/`r5`/`r6` permuted). Ruled out: centre by
+  setters, halves as ints, a `square()` helper, `-=`.

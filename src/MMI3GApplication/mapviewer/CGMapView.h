@@ -4,6 +4,7 @@
 
 #include "CHBJobThread.h"
 #include "CGCarPosition.h"
+#include "CGMapRect.h"
 #include "CGMap2DCtrl.h"
 
 int pthread_mutex_lock(int *mutex);
@@ -172,6 +173,7 @@ struct CGMapViewCamera {
     CGMapViewCamera &operator=(const CGMapViewCamera &other) __asm__("FUN_08d30b2a");
     void setCenter(const CGMapPosition &center) __asm__("FUN_08d30bc0");
     const CGMapPosition &center() const __asm__("FUN_08d30c80");
+    const CGMapRectPoint &offset() const __asm__("FUN_08d30c90");
 };
 
 class CGMapTimer {
@@ -381,6 +383,7 @@ public:
     void showWindow(const CGMapViewWindow &window) __asm__("FUN_080d1b8c");
     void setViewport(const CGMapViewWindow &window, const CGMapArea &viewport) __asm__("FUN_080d1ae4");
     int requestDraw(CGMapScrollControl *client, const CGMapViewWindow &window, int isVisible) __asm__("FUN_080d1bc4");
+    int requestDraw(CGMapScrollControl *client, const int &window, int isVisible) __asm__("FUN_080d1bc4");
 };
 
 struct CGMapFrameResult {
@@ -416,6 +419,7 @@ public:
         else
             m_proxy->setViewport(window, viewport);
     }
+    void updateWindow(int window, int isVisible, void *context, int stackSize) __asm__("FUN_08d216a8");
     void requestDraw(const CGMapViewWindow &window)
     {
         if (!m_proxy)
@@ -692,6 +696,7 @@ struct CGMapViewTargetState {
 class CGMapViewDiagonal {
 public:
     void set(int length) { m_length = length; }
+    int length() const { return m_length; }
 
 private:
     int m_length;
@@ -715,9 +720,22 @@ private:
     CGCarPosition m_position;
 };
 
+class CGMapSelectionNames {
+public:
+    const CHBList<CHBString> &areas() const __asm__("FUN_0925c710");
+    const CHBList<CHBString> &lines() const __asm__("FUN_0925c6d8");
+    const CHBList<CHBString> &pois() const __asm__("FUN_0925c6a0");
+    const CHBList<CHBString> &signs() const __asm__("FUN_0925c668");
+};
+
 class CGMapCarTracker {
 public:
+    const CGMapSelectionNames &names() const { return m_names; }
     const CGMapViewCamera &camera() const __asm__("FUN_0933f820");
+
+private:
+    char m_reserved[988];
+    CGMapSelectionNames m_names;
 };
 
 class CGMapView {
@@ -857,6 +875,9 @@ public:
     void updateVisibleTiles() __asm__("FUN_08d356e8");
     void followCar() __asm__("FUN_08d37d64");
     void updateMatrix() __asm__("FUN_08d34d48");
+    void updateVisibleRect() __asm__("FUN_08d38224");
+    CGMapAxisParallelRect square(int size, const CGMapRectPoint &center) const __asm__("FUN_08d37318");
+    void traceSelection() __asm__("FUN_08d370c4");
     void frameComplete(const CGMapFrameEvent &event) __asm__("FUN_08d3bce4");
     void notifyZoomState() { m_client->zoomStateChanged(m_options.m_zoomState); }
     void showWindow()
@@ -891,7 +912,8 @@ private:
     CGMapCameraControl m_camera;
     char m_reservedTargets[0x9a38 - 0x9a14];
     CGMapVisibleTileList m_visibleTiles;
-    char m_visibleArea[0x9aa0 - 0x9a50];
+    int m_visibleArea;
+    CGMapRotatedRect m_visibleRect;
     CGMapPosition m_draggedCenter;
     CGMapJobQueue m_jobs;
     CGMapDrawing m_drawing;
