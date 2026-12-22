@@ -3843,14 +3843,13 @@ calls of any other. Parked:
   `mov #0,r1`. `bool` or `int` flags, an inline that returns 0, a `switch`, a `const` size and another place for the first store do not help.
 - `080ac830` (`CHBFunctionMethod::readABORTACKMessage`): the second `CHBParaTag` local has its own slot in the original (frame 116), ours
   shares the first one's (68), the reverse of `080abecc`. `switch`, `do ... while (0)`, early returns and a cleanup `goto` ruled out.
-- `0809521c` (4 lines), `080af6bc` (6), `08091ec4` (30), `080aef60` (46), `080976a0` (137): drafted, only registers and schedule differ in
-  the first two. `08090970` (`CHBDeviceBase` read notification) is the base twin of `CHBDeviceSWDownloadExReadNotification.cc` with a second
+- `0809521c` (4 lines), `080af6bc` (6), `08091ec4` (30), `080aef60` (46), `080976a0` (137): drafted, cause not found. `08090970` (`CHBDeviceBase` read notification) is the base twin of `CHBDeviceSWDownloadExReadNotification.cc` with a second
   reply path for wrong functions.
 - `080ab7ac` has no `F` entry in `layout/MMI3GApplication.hnav.bodies`.
 
 ## Navigation library 08270000..0828ffff (`xaclib/`)
 
-Lines that differ are in brackets. All are drafted and have the original's control flow unless noted.
+Lines that differ in the best draft are in brackets.
 
 - Schedule or operand order only: `08282770` (2, `shld` for `shad`), `0828b9c8` and `0828bb38` (2 each, constructor twins), `0828f7dc` (2),
   `0827d5cc` (2, order of two constant loads), `08280c98` (2, `exts.w` one place early), `0828bca8` (3), `0827c470` (3, `volatile` reads),
@@ -3869,7 +3868,7 @@ Lines that differ are in brackets. All are drafted and have the original's contr
   float registers unmerged. `va_start` first, an inner scope and `-fno-optimize-sibling-calls` tried.
 - `0827735c` (189): decoder of coded names, an inline `short` function with the reader (20 bytes) and count of the caller; the original
   keeps the data pointer in `r4` and reads the number from `r5` throughout.
-- Registers in short functions: `082723a8` (6), `08270f7c`, `08281754` (7), `082798e8`, `0828b128`, `0828f8d4`, `082855e8` (8), `0828e04c` (8),
+- Drafted without finding the cause: `082723a8` (6), `08270f7c`, `08281754` (7), `082798e8`, `0828b128`, `0828f8d4`, `082855e8` (8), `0828e04c` (8),
   `0827e678`, `0827e810` (9), `08286622` (10), `082754d0`, `08289db8` (11), `08274558` (14), `08279ec8`, `0828f034` (15), `082724a0` (17),
   `082721cc` (19), `08278cd0` (23), `08272548` (24), `0827fe84` (25), `08280a5c`, `08285f40` (26).
 - Further off: `082760bc` (32), `08278004` (36), `0828837c`, `082743e8` (37), `0827e98c` (41), `082864f2` (43), `08271034` (55), `082725ec` (56),
