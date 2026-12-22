@@ -8448,3 +8448,27 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - GCC 3.4 crashes on a `_ZThn...` thunk when the virtual function is the first in the file; put a non-virtual one before it.
 - Struct locals of disjoint scopes get separate stack slots; one slot means one variable at function scope that is cleared.
 - `tst; negc` accumulating a bit field is `x = (x | bit) != 0`; `x = x || bit` branches.
+- Two callee-saved registers swapped in a large function are a near tie in allocation priority (references over live
+  length), and the cause can be far away: a clamp written out in place where the original called an inline helper has
+  fewer pre-allocation insns, which shortens one range more than the other. Pad the ranges with `asm volatile("")` to
+  find which stretch is too short, then look for helpers there.
+- `return -1` marks its branch as a predicted-cold negative return and moves the block to the end of the function;
+  `r = -1; break; ... return r;` leaves it in place.
+- A constant loaded in the prologue and stored blocks later is a variable that starts with it and is assigned again
+  further down (`int rc = 0; ... ccb->scsi_status = 0; ... rc = transfer();`): cse stores the variable's register. With
+  a single assignment GCC moves the load next to its use.
+- Stores through a hardware or protocol struct are scheduled and allocated differently from the same bytes through a
+  `uint8_t *`: use the struct, with `__attribute__((packed))` when a word is written byte by byte.
+- Error exits that share one block, with the conditional branch to it chosen as the likely one, can be `return -1` in
+  an inline helper whose result the caller tests (`if (parse_args(argc, argv) < 0) usage`); a `goto` there is even.
+  Two `if (...) return -1;` in a row also reload a global's address that one `||` chain would keep in a register.
+- **The address of a member computed after an argument temporary** (`m_queue.append(CNavRequest(...))` loads the queue's
+  address last): the call goes through an inline member helper, `void appendRequest(const CNavRequest &r) { m_queue.append(r); }`
+  (`nav/CGNavRTX_requests.cc`).
+- **Large member offsets taken from `this` instead of a sub-object's base**: attributes that a message keeps in a nested struct
+  can be direct members of the stub class; nesting them adds a second base register to its constructor and destructor
+  (`nav/CGNavAppStub_ctor.cc`).
+- **The same constructor address in one register for two sub-objects**: both are members. A base and a member of one class call
+  the C2 and C1 symbols, which GCC loads separately.
+- **A redundant outer test around a counted loop** (`if (cond && list.count() > 0) { ... while (list.count() > 0) ...`) gives the
+  list a second pointer register (`nav/CNavRequestQueue.cc`).

@@ -2278,7 +2278,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `if (!y) assert(...); else if (y->test(c)) { ... res = run(); } return res;` keeps `mov r13,r0` on the assert
   path where an early `return res` becomes `mov #0,r0`. `if (a != X || b != Y) { if (err) {...} return def; }
   return g(self + 8);` puts the error arm first and the sibling call last.
-- Left by the templates: `08d6997c 08d92084` (`ldtorw`), `08d98eb8` (`ldtor`), `08152e78` (`sdtor`), not looked at.
+- Left by the templates: `08d6997c 08d92084` (`ldtorw`), `08d98eb8` (`ldtor`), not looked at.
 - Later templates: list destructors of elements with a CHBString member (`sdtor`), `reserve` of `-fcheck-new`
   elements (`resc`), array compare (`eqarr`), list stream writer and reader (`lio`, `lio2`), `lastIndexOf`
   (`flast`), copy-and-swap `operator=` in four frame encodings (`swapeq`: two adds, `swapeqw`: `mov.w`+`sub`,
@@ -2452,8 +2452,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `08106068` family (5): CHBTrace builder with a field at `m + 56 + 120`; a laundered `d = m + 56` and an `r8`
     pin give everything but the order of the two copies of `r0` (`mov r0,r8` comes first in the original; 9
     variants).
-  - `08175f90` family: the original loads the stack argument before the first of two field stores (store order,
-    a struct copy, an indexed pointer and a temporary tried).
   - `082d0890`, `082d0d84` (`famlo_n` shape with six cases over four blocks), `082207b8` (`famlo_y`), `08082cb8`
     (`famlo_zm`): not diffed.
   - Skipped: functions starting at `A-4` (`0805f8d4` family of 40, `0820dd66`), static initializers (`080b3b40`,
@@ -4072,3 +4070,30 @@ Parked functions, with the best attempt and what was ruled out:
 - `080d0024` (`CGRGSParser::createCrossing`, class in `nav/CGRGSParser.h`): the code matches in shape with one `short` for the end of
   the road loop and the loop back over the roads before; the original spills `symbol` and the end as `int` and keeps `elements` and
   `count` in registers, ours spills `count`. Directions are looked up from the last range at `093e2128` when there are 8 segments.
+
+## Navigation application state machines (0x814-0x817)
+
+- Parked: `0814e088` (`CGNavAppLDSM::deleteDestination`, 276 bytes): the original tests `0 >= count` before the loop with the
+  zero in its own register and reuses `this + 16` of the loop for the removal behind it; ours tests `i` and computes the
+  address again. Ruled out: `for` and `while` loops with `bool` and `int` found flags in both orders, an index variable, removal
+  inside the loop with `return` or `break`, a list reference.
+- Parked: `08149938` (`CGNavAppLISM::processEvent`, 4630 bytes): written out completely, about 30 lines differ in two places.
+  The state of `IsExtendableByTown` is loaded with the offset in r0 and the proxy in r2, ours the other way round; and the
+  search for the first `.` of the house number range starts with a test of the length against zero, ours compares it with the
+  index. Ruled out: `for`, `while` and `do` loops, inline search functions, a length variable, the getter returning a value or
+  taking the address first, `int` and class types for the state.
+- Parked: `08147a8c` (`CGNavAppLISM::onMultiCriteriaData`, 1520 bytes): the original spills `this + 188` and keeps the address
+  of the second unique characters in r13, its frame is 4 bytes larger. The statements agree. Ruled out: an inline function for
+  the loop condition, `const` locals, the ways to combine the two full match flags.
+- Parked: `08148ae4` (`CGNavAppLISM::requestValues`, 430 bytes): the original copies r15 to a register before it stores the last
+  stack argument (`count ? count : 20`) and spills `count`; ours stores through r15. Ruled out: an inline function or a
+  reference for the count, `const int`, the criterion assigned per branch.
+- Parked: `0815de0c` (`CGNavRTX::prepareRoads`, 380 bytes): two moves are scheduled differently after the test `level == 64 ||
+  level > 64`, which the original keeps as two comparisons. An `int` that takes first the one, then the other comes closest.
+  Ruled out: the test in one expression, in an inline function, as a `switch`, nested `if`s.
+- Parked: `0815fbbc` (`CGNavRTX::adjustPosition`, 388 bytes): the loop counter and the address of the segment id swap r11 and
+  r12. Ruled out: other declaration orders, `for` loops, the position by reference or in an inline function.
+- Parked: `08140b38` (`CGNavAppPoiInputSM::processEvent`, 2334 bytes): written out completely, 12 lines differ. Where the
+  details of the selected location are put together, the original keeps the new `CNavLocationDetails` in r10 and the empty title
+  in r11, ours the other way round. Ruled out: named locals, temporaries in a direct assignment, inline setters in the state,
+  the state machine and as functions, implicit conversion of the title.

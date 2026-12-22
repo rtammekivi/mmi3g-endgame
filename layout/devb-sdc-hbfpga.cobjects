@@ -1,10 +1,13 @@
 080423e0 src/pci-sh7785/bitmask.c .rodata=08056e8c -O2 -fno-regmove -fno-crossjumping
-08042780 src/devb-sdc-hbfpga/dx.c .rodata=08056e98 .bss=0805cad8 -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time -redefine-sym=options=d_0805beac
+08042780 src/devb-sdc-hbfpga/dx.c .rodata=08056e98 .bss=0805cad8 -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time
 08044020 src/devb-sdc-hbfpga/module.c .rodata=08057150 .bss=0805cb20 -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time
 08044260 src/devb-sdc-hbfpga/info.c .rodata=080571e8 -O2 -fno-regmove
-08044480 src/devb-sdc-hbfpga/sdc_hw.c .rodata=08057340 -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time -redefine-sym=options=d_0805beac -redefine-sym=sdc_event=d_0805cd0c
-08047860 src/devb-sdc-hbfpga/sdc_card.c .rodata=08057d3c .data=0805b958 .bss=0805cb74 -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time -redefine-sym=options=d_0805beac
-08048480 src/devb-sdc-hbfpga/sdc_ident.c .rodata=08057f24 .data=0805b998 -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time -redefine-sym=options=d_0805beac
+08044480 src/devb-sdc-hbfpga/sdc_hw.c .rodata=08057340 -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time -redefine-sym=sdc_event=d_0805cd0c
+08047860 src/devb-sdc-hbfpga/sdc_card.c .rodata=08057d3c .data=0805b958 .bss=0805cb74 -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time
+08048480 src/devb-sdc-hbfpga/sdc_ident.c .rodata=08057f24 .data=0805b998 -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time -fno-trapping-math
+0804ed60 src/devb-sdc-hbfpga/main.c .rodata=080590f0 .data=0805bea4 .bss=0805cb7c -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time -redefine-sym=sdc_ext=d_0805cccc -redefine-sym=sdc_init=FUN_08046ce0
+08050a00 src/devb-sdc-hbfpga/attach.c .rodata=08059548 .bss=0805cc20 -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time -redefine-sym=sdc_ext=d_0805cccc -redefine-sym=sdc_enumerate=FUN_08050340
+08051860 src/devb-sdc-hbfpga/sim.c .rodata=08059810 .bss=0805cc34 -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time -redefine-sym=sdc_ext=d_0805cccc
 08052e00 src/devb-sdc-hbfpga/pcidma.c .rodata=08059a18 .data=0805bef4 .bss=0805cc38 -O2 -fpic -redefine-sym=_pcidma_setup_fpga=FUN_080540c0
 080537e0 src/devb-sdc-hbfpga/pcidma_fpga.c .rodata=08059be8 .data.rel.ro.local=0805b6c0 .data.rel.local=0805bf24 .bss=0805cc40 -O2 -fpic
 08054620 src/devb-sdc-hbfpga/pcidma_cpu.c .rodata=08059f00 .data.rel.ro=0805b780 -O2 -fpic

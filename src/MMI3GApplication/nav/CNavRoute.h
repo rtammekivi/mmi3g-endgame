@@ -26,6 +26,11 @@ public:
     CHBString toString() const __asm__("FUN_08344cbc");
     CHBString getName() const __asm__("FUN_08344b70");
 
+    CNavStringList &dump(CNavStringList &lines) const __asm__("FUN_08345450");
+    int isSamePlace(const CNavLocationDetails &other) const __asm__("FUN_083450f0");
+    int hasDisplayText() const __asm__("FUN_08344b08");
+    int isFromMemory() const __asm__("FUN_08344bb4");
+
     int m_0;
     CNavLocation m_location;
 
@@ -104,6 +109,7 @@ public:
     void setShort(int isOn) __asm__("FUN_0833df00");
     void setEconomic(int isOn) __asm__("FUN_0833df4c");
     void setDynamic(int isOn) __asm__("FUN_0833df9c");
+    bool operator!=(const CNavRouteOption &other) const __asm__("FUN_0833e9d8");
 
 private:
     int m_data[3];
@@ -143,6 +149,9 @@ public:
     void setOption(const CNavRouteOption &option) __asm__("FUN_0833ed14");
     void setType(int type) __asm__("FUN_0833ecd4");
     void appendPoint(const CNavRoutePoint &point) __asm__("FUN_0813d140");
+    void prepareRestart() __asm__("FUN_081359a8");
+    void removePoints() __asm__("FUN_08153734");
+    void insertDestination(int index, const CNavLocationDetails &details) __asm__("FUN_0813d10c");
     void setId(int id) __asm__("FUN_0833eab6");
     void setName(const CHBString &name) __asm__("FUN_0833ea88");
     int size() const __asm__("FUN_08127124");

@@ -1,6 +1,8 @@
 #ifndef CSGNAVPROXIES_H
 #define CSGNAVPROXIES_H
 
+#include "CHBList.h"
+
 #pragma interface
 #include "CNavRoute.h"
 #include "CSPHNavPresCtrl.h"
@@ -18,23 +20,51 @@ class CNavNumberedRoutes;
 
 class CNavValueListEntry {
 public:
+    const CHBString &getText() const { return m_name; }
+    const int &isNavigable() const { return m_isNavigable; }
+    const int &hasDetail() const { return m_hasDetail; }
+    CHBString toString() const __asm__("FUN_0813faa0");
+
     CHBString m_name;
-    int m_4[5];
+    int m_isNavigable;
+    int m_hasDetail;
+    int m_12[3];
     int m_criterion;
     int m_hasId;
     int m_id;
     CNavGeoPos m_position;
 };
 
+class CNavValueListPage {
+public:
+    const CNavValueListEntry &operator[](int index) const __asm__("FUN_08132350");
+    int count() const { return m_count; }
+
+private:
+    int m_count;
+    int m_data[19];
+};
+
 class CNavValueList {
 public:
     CNavValueList();
+    CNavValueList(const CNavValueList &other);
     ~CNavValueList();
     CNavValueList &operator=(const CNavValueList &other) __asm__("FUN_08140ab4");
     const CNavValueListEntry &operator[](int index) const __asm__("FUN_081400d0");
+    bool operator==(const CNavValueList &other) const __asm__("FUN_08141c04");
+    CNavValueList &operator=(const CNavValueListPage &page) __asm__("FUN_08101974");
+    void append(const CNavValueListEntry &entry) __asm__("FUN_08140a98");
+    void insert(int index, int count, const CNavValueListEntry *entries) __asm__("FUN_0814092c");
+    int count() const { return m_count; }
 
 private:
-    int m_data[22];
+    int m_count;
+    int m_data[19];
+
+public:
+    int m_hasNextPage;
+    int m_hasPrevPage;
 };
 
 class CNavPoiStates {
@@ -60,6 +90,24 @@ public:
 private:
     int m_0[6];
 };
+
+class CNavPoiReference {
+public:
+    CNavPoiReference &operator=(const CNavPoiReference &other) __asm__("FUN_08340678");
+
+private:
+    int m_data[2];
+};
+
+class CNavSpeakableList {
+public:
+    CNavSpeakableList &operator=(const CNavSpeakableList &other) __asm__("FUN_0816fe3c");
+
+private:
+    int m_data[29];
+};
+
+class CSGNavLiPoiRequest;
 
 class CSGNavLiPoiProxy {
 public:
@@ -109,6 +157,20 @@ public:
     int requestPOI_GetDetails(CSGNavListener *listener, int index) __asm__("FUN_081767c0");
     int requestRIC_StartGuidance(CSGNavListener *listener, int index) __asm__("FUN_08177218");
     int requestRIC_CalculateStopover(CSGNavListener *listener, int index) __asm__("FUN_08177170");
+    int requestPOI_EnterByFilter(CSGNavListener *listener, const CNavLocation &location, const CNavLocation &filter) __asm__("FUN_081765b8");
+    int requestPOI_EnterByReference(CSGNavListener *listener, const int &type, const CNavPoiReference &reference, const CNavLocation &location, const CNavLocation &filter) __asm__("FUN_08176494");
+    int requestPOI_EnterByRadius(CSGNavListener *listener, int minimum, int maximum, const CNavLocation &location, int flags) __asm__("FUN_081766a8");
+    int requestPOI_EnterByRoute(CSGNavListener *listener, const int &type, const CNavPoiReference &reference, int distance, const CNavLocation &filter) __asm__("FUN_0817672c");
+    int requestPOI_RequestListRange(CSGNavListener *listener, int index, int count, int flags) __asm__("FUN_081768ec");
+    int requestLI_SetInputMode(CSGNavListener *listener, const int &mode, const int &type, const CHBString &input, int criterion, int count, int offset, int flags) __asm__("FUN_081761f8");
+    int requestLI_SetInputRange(CSGNavListener *listener, const int &range, const CHBString &input, int criterion, int count, int offset, int flags) __asm__("FUN_0817628c");
+    int requestLD_Add(CSGNavListener *listener, const CNavLocationDetails &details, const CHBString &title) __asm__("FUN_08175714");
+    int requestLD_Replace(CSGNavListener *listener, int id, const CNavLocationDetails &details, const CHBString &title) __asm__("FUN_081758cc");
+    int requestLR_Add(CSGNavListener *listener, const CNavRoute &route, const CHBString &title) __asm__("FUN_08175954");
+    int requestLR_Replace(CSGNavListener *listener, int id, const CNavRoute &route, const CHBString &title) __asm__("FUN_08175b10");
+    int requestSO_Speak(CSGNavListener *listener, const CNavSpeakableList &texts) __asm__("FUN_08177cd4");
+    void setMapSettings(const int &mode, const int &type, bool isActive) __asm__("FUN_08175cec");
+    void setMapView(const int &mode, int x, int y, int width, int height, int scale, int flags) __asm__("FUN_08175d48");
 
     const CNavLocation &getLI_CurrentLD(int &state) const { state = m_liCurrentLDState; return m_liCurrentLD; }
     const CNavLocation &getPOI_CurrentLD(int &state) const { state = m_poiStates.m_currentLD; return m_poiCurrentLD; }
@@ -130,7 +192,15 @@ public:
     void requestSO_UpdateVicinityDescription(int active, int cycle, int distance, const int &flags) __asm__("FUN_0817726c");
 
 private:
-    char m_pad0[176];
+    CSGNavLiPoiRequest *createRequest(int kind) __asm__("FUN_081755c0");
+    void track(unsigned attribute, int id, CSGNavListener *listener) __asm__("FUN_08094130");
+    void send(CSGNavLiPoiRequest *request) __asm__("FUN_08093164");
+    void begin(unsigned attribute, CSGNavListener *listener) { track(attribute, ++m_requestId, listener); }
+    int finish(CSGNavLiPoiRequest *request);
+
+    char m_pad0[16];
+    int m_requestId;
+    char m_pad20[156];
     int m_etcIsOperable;
     char m_pad180[36];
     CNavLocation m_liCurrentLD;
@@ -249,6 +319,39 @@ private:
     int m_count;
 };
 
+class CNavSegmentId;
+
+class CNavTrailSegmentId {
+public:
+    CNavTrailSegmentId();
+    CNavTrailSegmentId(const CNavTrailSegmentId &other);
+    ~CNavTrailSegmentId();
+    CNavTrailSegmentId &operator=(const CNavTrailSegmentId &other) __asm__("FUN_081b03bc");
+    bool operator==(const CNavTrailSegmentId &other) const __asm__("FUN_081b029c");
+    CHBString &toString(CHBString &text) const __asm__("FUN_081b060c");
+
+private:
+    int m_data[5];
+};
+
+class CNavTrail {
+public:
+    int m_0[3];
+    CNavTrailSegmentId m_segmentId;
+    int m_32[25];
+    CNavGeoPos m_start;
+    CNavGeoPos m_end;
+};
+
+class CNavTrailVector {
+public:
+    const CNavTrail &operator[](int index) const __asm__("FUN_08132548");
+    int count() const { return m_count; }
+
+private:
+    int m_count;
+};
+
 class CNavPositionAttributes {
     int m_0[7];
 };
@@ -262,18 +365,33 @@ private:
     int m_0[6];
 };
 
+class CNavRoadSegmentInfos;
+class CNavIntersections;
+
 class CSGNavAppProxy {
 public:
+    void cancelNotification(unsigned id, CSGNavAppEventListener *listener) __asm__("FUN_08105c64");
+    int requestWP_StoreTrail(CSGNavAppEventListener *listener, const CNavSegmentId &segmentId, int start, int end, int flags) __asm__("FUN_08106c64");
+    int requestWP_RemoveTrail(CSGNavAppEventListener *listener, const CNavSegmentId &segmentId) __asm__("FUN_08106d00");
+    int requestWP_TrailVisibility(CSGNavAppEventListener *listener, const CNavSegmentId &segmentId, const int &visibility) __asm__("FUN_08106d68");
+    const CNavTrailVector &getWP_TrailVector(int &state) const { state = m_wpTrailVectorState; return m_wpTrailVector; }
+    const CNavSegmentId &getWP_SegmentId() const { return *(const CNavSegmentId *)m_wpSegmentId; }
     void requestNotification(unsigned id, CSGNavAppEventListener *listener) __asm__("FUN_08105c50");
     int requestETC_CountryAbbreviation(CSGNavAppEventListener *listener, const CHBString &country) __asm__("FUN_08105e70");
     int requestETC_SendACLineCommand(void *listener, const CHBString &command) __asm__("FUN_08105fb0");
     int requestLI_GetValueList(CSGNavAppEventListener *listener, const CNavLocation &location, int nextPage, int sortOrder, int isCountRequested, int flags, const CHBString &anchor, int count) __asm__("FUN_0810626c");
     void requestLI_SetStartPosition(const CNavLocation &location) __asm__("FUN_08106780");
     int requestLI_GetDetails(CSGNavAppEventListener *listener, const CNavLocation &location) __asm__("FUN_0810619c");
+    int requestLI_ExpandZipCode(CSGNavAppEventListener *listener, const CNavLocation &location) __asm__("FUN_081060cc");
+    int requestLI_GetAvailableSelectionCriteria(CSGNavAppEventListener *listener, const CNavLocation &location) __asm__("FUN_08106134");
+    int requestLI_GetSpellerData(CSGNavAppEventListener *listener, const CNavLocation &location) __asm__("FUN_08106204");
+    int requestLI_GetValueCount(CSGNavAppEventListener *listener, const CNavLocation &location) __asm__("FUN_08106310");
     int requestLI_GetDetails(CSGNavAppListener *listener, const CNavLocation &location) __asm__("FUN_0810619c");
     int requestLI_GetLocationDescriptionTransform(CSGNavAppListener *listener, const CNavLocation &location) __asm__("FUN_08106378");
+    int requestLI_GetLocationDescriptionTransform(CSGNavAppEventListener *listener, const CNavLocation &location) __asm__("FUN_08106378");
     int requestLI_GetSpeakableContent(CSGNavAppEventListener *listener, const CNavLocation &location, const CHBString &request) __asm__("FUN_08106ab8");
     int requestRG_RestartRouteGuidance(CSPHNavTraceCtrl *listener, const CNavRoute &route, int resume) __asm__("FUN_08106704");
+    int requestRG_RestartRouteGuidance(CSGNavAppEventListener *listener, const CNavRoute &route, int resume) __asm__("FUN_08106704");
     void requestRG_StartRouteGuidance(const CNavRoute &route) __asm__("FUN_081067c8");
     void requestRRD_StartCalculation(const CNavRoute &route) __asm__("FUN_08106920");
     int requestCodeText(CSGNavAppEventListener *listener, short subCode, unsigned short code, const CHBString &text) __asm__("FUN_08105df0");
@@ -290,7 +408,6 @@ public:
     int requestSegment(CSGNavAppEventListener *listener, const CNavAppSegment &segment, int first, int last, unsigned short count) __asm__("FUN_08106c64");
     int requestSegmentMode(CSGNavAppEventListener *listener, const CNavAppSegment &segment, const int &mode) __asm__("FUN_08106d68");
     int requestNames(CSGNavAppEventListener *listener, const CNavAppStringList &names, const CHBString &first, const CHBString &second, const CHBString &third) __asm__("FUN_08106f10");
-    void cancelNotification(unsigned id, CSGNavAppEventListener *listener) __asm__("FUN_08105c64");
     int requestLI_GetVicinityDescription(CSGNavAppEventListener *listener, const CNavLocation &location, int requestSignpost, const int &optionFlags) __asm__("FUN_08106b40");
     void requestRG_StopRouteCalculation(int routeHandle) __asm__("FUN_0810665c");
     void requestRG_DeleteRoute(int routeHandle) __asm__("FUN_08106694");
@@ -332,11 +449,47 @@ public:
     const int &getRG_RouteHandle(int &state) const { state = m_rgRouteHandleState; return m_rgRouteHandle; }
     const int &getRG_RouteCalculateState(int &state) const { state = m_rgRouteCalculateStateState; return m_rgRouteCalculateState; }
     const CNavLocation &getLI_TransformResult(int &state) const { state = m_liTransformResultState; return m_liTransformResult; }
+    const CNavValueListPage &getLI_Data(int &state) const { state = m_liDataState; return m_liData; }
+    const int &getLI_HasNextPage(int &state) const { state = m_liHasNextPageState; return m_liHasNextPage; }
+    const int &getLI_HasPrevPage(int &state) const { state = m_liHasPrevPageState; return m_liHasPrevPage; }
+    const CHBString &getLI_ValidCharacters(int &state) const { state = m_liValidCharactersState; return m_liValidCharacters; }
+    const CHBString &getLI_UniqueCharacters(int &state) const { state = m_liUniqueCharactersState; return m_liUniqueCharacters; }
+    const int &getLI_IsFullMatch(int &state) const { state = m_liIsFullMatchState; return m_liIsFullMatch; }
+    const CHBList<int> &getLI_SelectionCriteria(int &state) const { state = m_liSelectionCriteriaState; return m_liSelectionCriteria; }
+    const int &getLI_IsNavigable(int &state) const { state = m_liIsNavigableState; return m_liIsNavigable; }
+    const int &getLI_IsExtendableByStreet(int &state) const { state = m_liIsExtendableByStreetState; return m_liIsExtendableByStreet; }
+    const int &getLI_IsExtendableByTown(int &state) const { state = m_liIsExtendableByTownState; return m_liIsExtendableByTown; }
+    const unsigned &getLI_Count(int &state) const { state = m_liCountState; return m_liCount; }
     const CNavRrdInfo &getRRD_CalculatedInfo(int &state) const { state = m_rrdCalculatedInfoState; return m_rrdCalculatedInfo; }
     const CHBString &getETC_CountryAbbreviation(int &state) const { state = m_countryAbbreviationState; return m_countryAbbreviation; }
     const CNavTrailMemoryUtilization &getWP_TrailMemoryUtilization(int &state) const { state = m_wpTrailMemoryUtilizationState; return m_wpTrailMemoryUtilization; }
     const int &getWP_TrailOperatingMode(int &state) const { state = m_wpTrailOperatingModeState; return m_wpTrailOperatingMode; }
     const CHBString &getSpeakableContent(int &state) const { state = m_resultCodeState; return m_speakableContent; }
+    const int &getAFA_RequestAudio(int &state) const { state = m_afaRequestAudioState; return m_afaRequestAudio; }
+    const int &getAFA_Speaking(int &state) const { state = m_afaSpeakingState; return m_afaSpeaking; }
+    const int &getDISK_DatabaseAccess(int &state) const { state = m_diskDatabaseAccessState; return m_diskDatabaseAccess; }
+    const int &getETC_DemoModeState(int &state) const { state = m_etcDemoModeState; return m_etcDemoMode; }
+    const int &getETC_MetricSystem(int &state) const { state = m_etcMetricSystemState; return m_etcMetricSystem; }
+    const CNavRoadSegmentInfos &getRRD_JunctionSegments() const { return *(const CNavRoadSegmentInfos *)(m_pad792 + 1532); }
+    const CNavRoadSegmentInfos &getRRD_CountrySegments() const { return *(const CNavRoadSegmentInfos *)(m_pad792 + 2672); }
+    const CNavRoadSegmentInfos &getRRD_RoadSegments() const { return *(const CNavRoadSegmentInfos *)(m_pad792 + 3052); }
+    const CNavIntersections &getRRD_Intersections() const { return *(const CNavIntersections *)(m_pad5868 + 408); }
+    const int &getRRD_IsMoreAvailable() const { return *(const int *)(m_pad5868 + 788); }
+    const int &getRG_RouteState() const { return m_428[67]; }
+    const int &getETC_NavState() const { return m_etcNavState; }
+    const int &getRG_DistanceToDestination() const { return m_rgDistanceToNextDestination; }
+    const int &getETC_NavState(int &state) const { state = m_etcNavStateState; return m_etcNavState; }
+    const int &getUsedOvergivenRoute(int &state) const { state = m_usedOvergivenRouteState; return m_usedOvergivenRoute; }
+    const int &getLANG_CurrentLanguage(int &state) const { state = m_langCurrentLanguageState; return m_langCurrentLanguage; }
+    const unsigned char &getLANG_CurrentSpeakerId(int &state) const { state = m_langCurrentSpeakerIdState; return m_langCurrentSpeakerId; }
+    const int &getLANG_LoadStatus(int &state) const { state = m_langLoadStatusState; return m_langLoadStatus; }
+    const int &getLANG_LoadProgress(int &state) const { state = m_langLoadProgressState; return m_langLoadProgress; }
+    void setDemoMode(int isOn, int speed) __asm__("FUN_08105f38");
+    void setMetricSystem(const int &metricSystem) __asm__("FUN_08105f78");
+    void setSpeaker(const int &language, const int &type, unsigned char speakerId) __asm__("FUN_08106014");
+    void muteADR(int isMuted) __asm__("FUN_08105d40");
+    void requestAFA_Demute() __asm__("FUN_08105ce4");
+    void requestAFA_Repeat() __asm__("FUN_08105d74");
     const int &getResultCode(int &state) const { state = m_resultCodeState; return m_resultCode; }
     const int &getWP_Timestamp(int &state) const { state = m_wpTimestampState; return m_wpTimestamp; }
     const int &getWP_ErrorCode(int &state) const { state = m_wpErrorCodeState; return m_wpErrorCode; }
@@ -348,7 +501,20 @@ private:
 
     char m_pad0[16];
     int m_lastId;
-    char m_pad20[388];
+    char m_pad20[84];
+    int m_afaRequestAudio;
+    int m_afaSpeaking;
+    int m_diskDatabaseAccess;
+    int m_116[3];
+    int m_etcDemoMode;
+    int m_etcMetricSystem;
+    int m_etcNavState;
+    int m_140[54];
+    int m_langCurrentLanguage;
+    unsigned char m_langCurrentSpeakerId;
+    int m_langLoadStatus;
+    int m_langLoadProgress;
+    int m_372[9];
     int m_rgAirDistanceToNextDestination;
     char m_pad412[4];
     CHBString m_rgCurrentStreet;
@@ -392,32 +558,44 @@ private:
     char m_pad4312[24];
     CNavTrailMemoryUtilization m_wpTrailMemoryUtilization;
     int m_wpTrailOperatingMode;
-    char m_pad4356[444];
+    CNavTrailVector m_wpTrailVector;
+    char m_pad4360[440];
     int m_rgRouteGuidanceStateState;
     int m_rgCurrentStreetState;
     int m_rgTurnToStreetState;
     int m_rgDistanceToNextManeuverState;
     int m_rgNextManeuverDescriptorState;
     int m_rgDistanceToNextDestinationState;
-    char m_pad4824[16];
+    int m_etcNavStateState;
+    int m_4828;
+    int m_afaSpeakingState;
+    int m_afaRequestAudioState;
     int m_soPosPositionState;
     int m_soPosPositionDescriptionState;
     int m_rgTimeToNextDestinationState;
     int m_rgDirectionToNextDestinationState;
-    char m_pad4856[8];
+    int m_4856;
+    int m_diskDatabaseAccessState;
     int m_rgUnfulfilledRouteOptionsState;
-    char m_pad4868[12];
+    int m_etcMetricSystemState;
+    int m_etcDemoModeState;
+    int m_4876;
     int m_rgLaneRecommendationState;
-    char m_pad4884[44];
+    int m_4884[8];
+    int m_langCurrentLanguageState;
+    int m_langLoadProgressState;
+    int m_langLoadStatusState;
     int m_rgAirDistanceToNextDestinationState;
     int m_rtCurrentDestinationAttributeIndexL1State;
     char m_pad4936[4];
     CNavAttributeState m_rrdCalculatedInfoState;
     char m_pad4944[8];
     int m_rgSignpostDescriptionState;
-    char m_pad4956[16];
+    int m_4956[3];
+    int m_langCurrentSpeakerIdState;
     int m_soPosPositionAttributesState;
-    char m_pad4976[8];
+    int m_4976;
+    CNavAttributeState m_wpTrailVectorState;
     CNavAttributeState m_wpTrailMemoryUtilizationState;
     CNavAttributeState m_wpTrailOperatingModeState;
     char m_pad4992[8];
@@ -433,7 +611,19 @@ private:
     int m_rgEstimatedTravelTimeOfNextAnnouncementState;
     char m_pad5056[12];
     int m_rgTimeToNextDestinationExState;
-    char m_pad5072[56];
+    int m_5072[2];
+    int m_liDataState;
+    int m_liHasNextPageState;
+    int m_liHasPrevPageState;
+    int m_liValidCharactersState;
+    int m_liUniqueCharactersState;
+    int m_liIsFullMatchState;
+    int m_liSelectionCriteriaState;
+    int m_liIsNavigableState;
+    int m_liIsExtendableByStreetState;
+    CNavAttributeState m_liIsExtendableByTownState;
+    int m_5120;
+    int m_liCountState;
     int m_soCurrentLDState;
     int m_soNextLDState;
     CNavAttributeState m_liTransformResultState;
@@ -442,7 +632,8 @@ private:
     int m_preparedRouteState;
     char m_pad5156[12];
     int m_acAnswerState;
-    char m_pad5172[16];
+    char m_pad5172[12];
+    int m_usedOvergivenRouteState;
     int m_soCurrentSignPostState;
     int m_soNextSignPostState;
     int m_soPreviousSignPostState;
@@ -460,9 +651,21 @@ private:
     CHBString m_acAnswer;
     char m_pad5388[52];
     CNavLocation m_liTransformResult;
-    char m_pad5472[132];
+    int m_liIsNavigable;
+    int m_liIsExtendableByStreet;
+    int m_liIsExtendableByTown;
+    CHBList<int> m_liSelectionCriteria;
+    CHBString m_liValidCharacters;
+    CHBString m_liUniqueCharacters;
+    int m_liIsFullMatch;
+    CNavValueListPage m_liData;
+    int m_liHasNextPage;
+    int m_liHasPrevPage;
+    unsigned m_liCount;
     CNavRoute m_preparedRoute;
-    char m_pad5740[936];
+    int m_5740[31];
+    int m_usedOvergivenRoute;
+    char m_pad5868[808];
     CHBString m_speakableContent;
     char m_pad6680[16];
     CNavLocation m_soCurrentLD;
@@ -473,6 +676,7 @@ private:
     CNavSignpost m_soPreviousSignPost;
     int m_wpTimestamp;
     int m_wpErrorCode;
+    int m_wpSegmentId[4];
 };
 
 #endif
