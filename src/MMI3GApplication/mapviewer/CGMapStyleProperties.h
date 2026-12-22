@@ -69,6 +69,11 @@ private:
     void *m_root;
 };
 
+struct CGHighwaySign;
+struct CGHighwayBigSign;
+struct CGHighwayExitSign;
+class CScreenRect;
+
 class CGMapStyleProperties {
 public:
     virtual void properties0();
@@ -91,6 +96,13 @@ public:
     int signs(const CGMapStylePath &path, const SGMapStyleSign **signs) const;
     int blob(const CGMapStylePath &path, CGMapStyleBlob *blob) const;
     int font(const CGMapStylePath &path, CGMapStyleFont *font) const;
+    unsigned bigSigns(const CGMapStylePath &path, const CGHighwayBigSign **signs) const __asm__("FUN_08d1c7bc");
+    unsigned exitSigns(const CGMapStylePath &path, const CGHighwayExitSign **signs) const __asm__("FUN_08d1c6d8");
+    unsigned streetSigns(const CGMapStylePath &path, const CGHighwayBigSign **signs) const __asm__("FUN_08d1cef4");
+    unsigned signVariants(const CGMapStylePath &path, const CGHighwaySign **signs) const __asm__("FUN_08d1d018");
+    unsigned screenArea(const CGMapStylePath &path, const CScreenRect **area) const __asm__("FUN_08d1cf90");
+    int number(const CGMapStylePath &path, int *value) const __asm__("FUN_08d1dab4");
+    int width(const CGMapStylePath &path, int *value) const __asm__("FUN_08d1dae0");
 
 private:
     CGMapStylePropertyTree m_tree;

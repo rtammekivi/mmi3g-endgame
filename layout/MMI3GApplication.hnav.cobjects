@@ -7639,6 +7639,9 @@ split src/MMI3GApplication/mapviewer/CGMapViewTimes_print.cc
 split src/MMI3GApplication/mapviewer/CGPathStepper_isReversed.cc
 split src/MMI3GApplication/mapviewer/CGPathStepperLinear.cc
 split src/MMI3GApplication/mapviewer/CGPathStepperSpline.cc
+split src/MMI3GApplication/mapviewer/CGPathStepper_countLabels.cc
+split src/MMI3GApplication/mapviewer/CGHighwaySignStyleDB_signs.cc
+split src/MMI3GApplication/mapviewer/CGHighwaySignStyleDB_smallSigns.cc
 split src/MMI3GApplication/mapviewer/CMapPerspective.cc
 split src/MMI3GApplication/mapviewer/mapPositionCopies.cc
 split src/MMI3GApplication/mapviewer/mapViewForwarders.cc
