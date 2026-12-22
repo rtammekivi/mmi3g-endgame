@@ -272,9 +272,15 @@
 0806d810 src/SSSProcess/audiomatrix/sAmxSvcComp_FreeModeData.c
 0806d864 src/SSSProcess/audiomatrix/sAmxSvcComp_FreeModeNameList.c
 0806d8f4 src/SSSProcess/audiomatrix/sAmxSvcComp_GetMultiMode.c
+0806d9b8 src/SSSProcess/audiomatrix/sAmxSvcComp_SetMode.c
 0806dd0c src/SSSProcess/audiomatrix/sAmxSvcComp_FreeMultiModeList.c
 0806ddc8 src/SSSProcess/audiomatrix/sAmxSvcComp_GetModeData.c
 0806de60 src/SSSProcess/audiomatrix/sAmxSvcComp_SendResponse.c
+0806df34 src/SSSProcess/audiomatrix/sAmxSvcComp_CbSetModeLayer.c
+0806e0d0 src/SSSProcess/audiomatrix/sAmxSvcComp_CbSetMode.c
+0806e2c4 src/SSSProcess/audiomatrix/sAmxSvcComp_CbGetNodes.c
+0806e550 src/SSSProcess/audiomatrix/sAmxSvcComp_CbSetMonitoring.c
+0806e65c src/SSSProcess/audiomatrix/sAmxSvcComp_CbGetVersion.c
 0806e8b0 src/SSSProcess/Prompt_778.c
 0806f9a0 src/SSSProcess/audiomatrix/AmxSvcComp_AddInputChannel.c
 0806fa08 src/SSSProcess/audiomatrix/AmxSvcComp_RemoveInputChannel.c
@@ -283,6 +289,7 @@
 0806fb24 src/SSSProcess/audiomatrix/AmxSvcComp_AddExOutputChannel.c
 0806fba8 src/SSSProcess/AmxSvcComp_RemoveExOutputChannel.c
 0806fc34 src/SSSProcess/audiomatrix/AmxSvcComp_DeInit.c
+0806fd08 src/SSSProcess/verulelist/SSVERulePatternList_Init.c
 0806ff4c src/SSSProcess/verulelist/SSVERulePatternList_GetPatternfile4VERule.c
 08070048 src/SSSProcess/verulelist/CreateVERulePatternListElement.c
 0807015c src/SSSProcess/verulelist/SSVERulePatternList_SetVERulePatternInList.c
