@@ -116,9 +116,9 @@ typedef struct TmcEventInfo {
 
 typedef struct TmcDataListener {
     int m_reserved0;
-    int m_reserved4;
+    int (*m_added)(int isSelected, unsigned handle, const TmcMessageData *message, int validity);
     int (*m_removed)(unsigned selection, unsigned handle, const TmcMessageData *message, int notify);
-    int m_reserved12;
+    int (*m_changed)(unsigned selection, unsigned handle, const TmcMessageData *message, int validity);
     int m_reserved16;
     void (*m_selectionChanged)(unsigned channel);
 } TmcDataListener;
@@ -242,6 +242,28 @@ int tmcChannelIdOf(TmcData *data, int kind, int country, int service, int table,
 int tmcChannelId(int kind, int country, int service, int table, const TmcChannelKey *source) __asm__("FUN_08252fac");
 unsigned tmcExpireList(TmcData *data, unsigned channel, int age, unsigned list) __asm__("FUN_082532a0");
 unsigned tmcExpireLists(TmcData *data, int exceptChannel, int age, unsigned list) __asm__("FUN_08253364");
+unsigned tmcExpireStale(TmcData *data, int channel, int age) __asm__("FUN_082533d4");
+unsigned tmcExpireChannel(TmcData *data, int channel) __asm__("FUN_082533ec");
+unsigned tmcReviewMessages(TmcData *data, int channel, int list) __asm__("FUN_0825389c");
+unsigned tmcRemoveOldest(TmcData *data, int channel) __asm__("FUN_08253d9c");
+int tmcResetData(int keep) __asm__("FUN_08252ff8");
+unsigned tmcCollectGarbage(TmcData *data, int needed, int channel) __asm__("FUN_08253dd8");
+int tmcAppendMessage(TmcData *data, unsigned channel, unsigned list, int time, unsigned kind, unsigned event,
+                     unsigned location) __asm__("FUN_08253f00");
+int tmcStoreMessage(TmcData *data, int id, unsigned list, int time, unsigned kind, unsigned event, unsigned location)
+    __asm__("FUN_08253fe4");
+int tmcStoreTermination(int id) __asm__("FUN_08254120");
+int tmcStoreReceived(TmcData *data, int id, int time, unsigned kind, unsigned event, unsigned location)
+    __asm__("FUN_08254174");
+int tmcNextDataMessage(int id, int handle, TmcMessageData *message, const unsigned char *filters, unsigned count)
+    __asm__("FUN_0825421c");
+int tmcNextInterroadMessage(int id, int handle, TmcMessageData *message) __asm__("FUN_08254488");
+int tmcRepeatMessage(TmcData *data, int handle, int time, unsigned kind, unsigned event, unsigned location)
+    __asm__("FUN_082545fc");
+void tmcReceiveMessage(int id, int time, unsigned kind, unsigned event, unsigned location) __asm__("FUN_08254780");
+int tmcMessageAdded(TmcData *data, unsigned handle, TmcMessageData *message) __asm__("FUN_0825487c");
+int tmcDecodeChannel(TmcData *data, unsigned channel, int isUpdate) __asm__("FUN_08254940");
+int tmcReceiveData(const unsigned char *bytes, int count, int time, int id) __asm__("FUN_0825530c");
 
 unsigned tmcBaseEvent(unsigned event) __asm__("FUN_08255c58");
 int tmcEventQuantifier(unsigned event, short *value, int kind, int number) __asm__("FUN_08255d24");
