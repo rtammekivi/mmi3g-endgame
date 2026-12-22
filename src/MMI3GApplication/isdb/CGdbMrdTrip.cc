@@ -1,0 +1,140 @@
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
+/* asmtree-syms: _ZN18CHeapObjectPointerD2Ev=0x08cc48ec strcpy=0x08048cd0 _ZN13CGdbMrdObjectC2EhP22CHeapObjectBasePointer=0x08cbef74 _ZN13CGdbMrdObjectD2Ev=0x08cbefbc _ZN11CGdbMrdTripC1Ev=0x08cc37f4 _ZN11CGdbMrdTripD1Ev=0x08cc37a0 _ZN11CGdbMrdTripD0Ev=0x08cc3744 _ZTV11CGdbMrdTrip=0x09826588 */
+#include "CGdbMrdTrip.h"
+#include "CGnTrace.h"
+
+extern "C" char *strcpy(char *target, const char *source);
+
+extern const CGnTraceContext traceGetObject __asm__("d_09826da4");
+extern const CGnTraceContext traceGetChangedObject __asm__("d_09826dbc");
+extern const CGnTraceContext traceBeginProcess __asm__("d_09826dc8");
+extern const CGnTraceContext traceDeleteObject __asm__("d_09826df8");
+extern const CGnTraceContext traceDump __asm__("d_09826de0");
+extern const char s_mrdTrip[] __asm__("s_098269c8");
+extern const char s_identifierGetNavIdMIdentifierGetNavId[] __asm__("s_098266b4");
+extern const char s_requestNavIdDoesNotMatchTo[] __asm__("s_098266e4");
+extern const char s_trMWayPointerNULL1[] __asm__("s_0982671c");
+extern const char s_trMWayPointerNULL2[] __asm__("s_09826830");
+extern const char s_trMWayPointerNULL4[] __asm__("s_09826894");
+extern const char s_false[] __asm__("s_098268b4");
+extern const char s_defaultCaseInSwitch[] __asm__("s_098268bc");
+extern const char s_trMWayPointerNULL3[] __asm__("s_09826aa0");
+extern const char s_mrdTripIdentifierIndexChangeOffset[] __asm__("s_0982692c");
+extern const char s_trMWayPointerNULL[] __asm__("s_09826970");
+
+CGdbMrdTrip::CGdbMrdTrip() : CGdbMrdObject(30, 0), m_wayAmount(0), m_currentWay(-1)
+{
+    CGnTraceNull trace;
+}
+
+CGdbMrdTrip::~CGdbMrdTrip()
+{
+    CGnTraceNull trace;
+}
+
+void CGdbMrdTrip::getDescription(char *description)
+{
+    CGnTraceNull trace;
+    if (description)
+        strcpy(description, s_mrdTrip);
+}
+
+unsigned CGdbMrdTrip::GetObject(const CRouteIdentifier &identifier, CGdbMrdObjectPointer &object)
+{
+    CGnTraceScope trace(&traceGetObject);
+    if (!(identifier.getNavId() == m_identifier.getNavId())) {
+        GN_ASSERT(&traceGetObject, GnWarning, 185, s_identifierGetNavIdMIdentifierGetNavId, (s_requestNavIdDoesNotMatchTo, identifier.getNavId(), m_identifier.getNavId()));
+        object.clear();
+        return 0;
+    }
+    if (m_identifier == identifier) {
+        object.set(this);
+        return 0;
+    }
+    for (unsigned index = 0; index < m_wayAmount; index++) {
+        if (!m_ways[index].m_object) {
+            GN_TRACE(&traceGetObject, GnError, (s_trMWayPointerNULL1, index));
+        } else {
+            m_ways[index]->GetObject(identifier, object);
+            if (object.isValid())
+                return 0;
+        }
+    }
+    object.clear();
+    return 0;
+}
+
+unsigned CGdbMrdTrip::GetChangedObject(CGdbMrdObjectPointer &object)
+{
+    CGnTraceScope trace(&traceGetChangedObject);
+    if (m_change.m_flags) {
+        object.set(this);
+        return 0;
+    }
+    for (unsigned index = 0; index < m_wayAmount; index++) {
+        if (!m_ways[index].m_object) {
+            GN_TRACE(&traceGetChangedObject, GnError, (s_trMWayPointerNULL2, index));
+        } else {
+            m_ways[index]->GetChangedObject(object);
+            if (object.isValid())
+                return 0;
+        }
+    }
+    object.clear();
+    return 0;
+}
+
+unsigned CGdbMrdTrip::BeginProcess(int subtree, unsigned)
+{
+    CGnTraceScope trace(&traceBeginProcess);
+    switch (m_state) {
+    case StateReady:
+        if (!subtree) {
+            m_state = StateBegin;
+        } else {
+            m_state = StateSubtree;
+            m_currentWay = -1;
+            for (unsigned index = 0; index < m_wayAmount; index++) {
+                if (!m_ways[index].m_object)
+                    GN_TRACE(&traceBeginProcess, GnError, (s_trMWayPointerNULL4, index));
+                else
+                    m_ways[index]->BeginProcess(false, 0);
+            }
+        }
+        return 0;
+    default:
+        GN_ASSERT(&traceBeginProcess, GnWarning, 408, s_false, (s_defaultCaseInSwitch));
+        return 0x80000000;
+    }
+}
+
+unsigned CGdbMrdTrip::DeleteObject(const CRouteIdentifier &identifier)
+{
+    CGnTraceScope trace(&traceDeleteObject);
+    for (unsigned index = 0; index < m_wayAmount; index++) {
+        if (!m_ways[index].m_object) {
+            GN_TRACE(&traceDeleteObject, GnError, (s_trMWayPointerNULL3, index));
+        } else if (identifier == m_ways[index]->m_identifier) {
+            m_ways[index]->Destroy();
+            m_wayAmount--;
+            for (; index < m_wayAmount; index++)
+                m_ways[index] = m_ways[index + 1];
+            m_ways[m_wayAmount].clear();
+            return 0;
+        }
+    }
+    return 0;
+}
+
+void CGdbMrdTrip::Dump()
+{
+    CGnTraceScope trace(&traceDump);
+    char text[48];
+    GN_TRACE(&traceDump, GnInfo, (s_mrdTripIdentifierIndexChangeOffset, m_identifier.toString(text), m_index, m_change.m_flags, m_change.m_offset));
+    for (unsigned index = 0; index < m_wayAmount; index++) {
+        if (!m_ways[index].m_object)
+            GN_TRACE(&traceDump, GnInfo, (s_trMWayPointerNULL, index));
+        else
+            m_ways[index]->Dump();
+    }
+}

@@ -4597,6 +4597,9 @@ split src/MMI3GApplication/isdb/CGdb.cc
 split src/MMI3GApplication/isdb/CGdbCluster.cc
 split src/MMI3GApplication/isdb/CGdbBlobDescription.cc
 split src/MMI3GApplication/isdb/CGdbLineRef.cc
+split src/MMI3GApplication/isdb/CGdbMrdObject.cc
+split src/MMI3GApplication/isdb/CGdbMrdRoot.cc
+split src/MMI3GApplication/isdb/CGdbMrdTrip.cc
 split src/MMI3GApplication/nav/CRGLaneInfoCalc_dtor.cc
 split src/MMI3GApplication/nav/CRGRPE_state_dtors.cc
 split src/MMI3GApplication/nav/CRGXacMap_dtor.cc
