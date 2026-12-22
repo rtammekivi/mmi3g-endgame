@@ -3744,8 +3744,6 @@ Parked functions, with the best attempt and what was ruled out:
   `this + 36` has the y store through the area pointer behind it. Ruled out: `setOrigin(x, y)`, a named point (copy,
   two-int constructor, field by field), assignment to `m_origin` directly (23 lines), `origin()` accessors, a `const`
   reference to the temporary, `int` locals, an area reference or pointer.
-- `08126308`, `08126404`, `08126500`, `081265fc`, `081266f8` createView, 58 lines, register order. Not: bool, swapped
-  operands, locals, an `&&` chain, early return, view first.
 - `081110d8` setViewportToPositions, 21 lines, `r0`-`r2` in the `type == 1` arm. Not: a copy, a named value, mode outside.
   The registers are reload's: the call addresses and frame addresses have no hard register of their own, and the first
   difference is the address of the first `readPosition` call (`r1`, ours `r0`), which shifts the turn of every reload up to the

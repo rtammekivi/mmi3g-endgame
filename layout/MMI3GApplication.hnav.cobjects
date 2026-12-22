@@ -7748,6 +7748,7 @@ split src/MMI3GApplication/mapviewer/updateLongitudeScale.cc
 split src/MMI3GApplication/mapviewer/CGMapRegionJob_ctor.cc
 split src/MMI3GApplication/mapviewer/CGMapNamingTileCollection_append.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleStreet_drawNames.cc
+split src/MMI3GApplication/mapviewer/CGMapViewConfiguration_createView.cc
 split src/MMI3GApplication/mapviewer/CGMapViewConfiguration_dtor.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_commands.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_requests.cc

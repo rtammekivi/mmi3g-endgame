@@ -8559,3 +8559,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   run on a first draft of a large function with inlined helpers: SSSProcess `SaopChain_Create` went from 493 to 363 and
   `prompterThread` from 184 to 148 in a few minutes. It does not move a pseudo into another register class, so it stalls where
   the left-over is a spill decision.
+- **Two pointer tests as `negc` pairs joined by `tst r1,r2`, then a plain test of a third** (GCC 3.4 `-Os`): `bool isValid =
+  a != 0 & b != 0; if (isValid && c)`. Written in the `if` itself the `&` gets `and`, `extu.b`, `tst`; `a && b && c` with a
+  `bool` for the third makes three `negc`. A `tst rN,rN` of an argument that the callee takes as `unsigned char` where ours
+  has `extu.b` means the caller's own parameter is the narrow type already (MMI3GApplication `createView`).
+- **A second `||` operand that is itself guarded** (`cmp/eq #64; bt body; cmp/gt; bf out; call; cmp/pl; bf out`): `a == 64 ||
+  (a > 64 && count() > 0)`, not `(a == 64 || a > 64) && count() > 0` (MMI3GApplication `prepareRoads`).
