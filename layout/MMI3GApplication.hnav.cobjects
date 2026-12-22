@@ -4550,6 +4550,7 @@ split src/MMI3GApplication/nav/CGSNavLIFilter.cc
 split src/MMI3GApplication/nav/CGSNavLocationFilters.cc
 split src/MMI3GApplication/nav/CGSNavLI_results.cc
 split src/MMI3GApplication/nav/CGSNavFile.cc
+split src/MMI3GApplication/nav/CGSNavFilteredLocation.cc
 split src/MMI3GApplication/nav/CGSNavFile_requests.cc
 split src/MMI3GApplication/nav/CGSNavDBID.cc
 split src/MMI3GApplication/nav/CGSNavPOI.cc

@@ -24,6 +24,7 @@ public:
     CGSNavFilteredLocation &operator=(const CNavLocation &location) __asm__("FUN_08dc5fa4");
     CGSNavFilteredLocation &operator=(const CGSNavFilteredLocation &location) __asm__("FUN_08dc63e8");
     CGSNavFilteredLocation &operator+=(const CNavLocation &location) __asm__("FUN_08dc6230");
+    void removeUnsupportedEntries(CNavLocation &location) __asm__("FUN_08db83cc");
 };
 
 class CGSNavSatellitePosition : public CNavGeoPos {
