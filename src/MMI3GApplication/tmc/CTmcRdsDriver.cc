@@ -24,6 +24,8 @@ extern const char textStationKey[] __asm__("s_0943109c");
 extern const char textStation[] __asm__("s_094310f0");
 extern const char textStationsDone[] __asm__("s_09431134");
 extern const char textList[] __asm__("s_09431148");
+extern const char textSelect[] __asm__("s_09431164");
+extern const char textSelectValid[] __asm__("s_094311ac");
 extern const char textOn[] __asm__("s_094311f4");
 extern const char textOff[] __asm__("s_094311f8");
 extern const char textSwitch[] __asm__("s_094311fc");
@@ -37,6 +39,7 @@ void *navRdsChannel() __asm__("FUN_081fc9b4");
 char tmcVariantFlags(int variant) __asm__("FUN_0826b0b0");
 const char *tmcModeName(int mode) __asm__("FUN_0826acfc");
 void tmcRdsReceived() __asm__("FUN_0826b124");
+CTmcServiceName *tmcServiceName() __asm__("FUN_0826f1ec");
 int tmcSendReport(const STmcRdsReport *report) __asm__("FUN_08258f18");
 
 CTmcRdsDriver::CTmcRdsDriver()
@@ -331,5 +334,61 @@ int CTmcRdsDriver::init(int restarted)
         m_resolver->restore();
     clearRequests();
     sendRequests(1);
+    return result;
+}
+
+int CTmcRdsDriver::sendRequest(unsigned index)
+{
+    if (index > 3)
+        return -1;
+    CTmcRdsQueue *queue = output();
+    if (!queue)
+        return -1;
+    STmcRdsRequest request;
+    memset(&request, 0, sizeof(request));
+    request.m_0 = 1;
+    request.m_id = 5006;
+    request.m_x = index;
+    request.m_y = 0;
+    switch (m_entries[index].m_mode) {
+    case 1:
+        request.m_mask = 1;
+        break;
+    case 3:
+    case 5:
+        request.m_mask = 48;
+        break;
+    case 4:
+        request.m_mask = 52;
+        break;
+    default:
+        request.m_mask = 1;
+        break;
+    }
+    request.m_code = m_entries[index].m_code;
+    request.m_country = tmcCodeCountry(m_entries[index].m_code);
+    request.m_service = m_entries[index].m_service;
+    request.m_table = m_entries[index].m_table;
+    request.m_variant = m_entries[index].m_variant;
+    if (index == 0) {
+        STmcRdsStation station;
+            station.m_code = m_entries[index].m_code;
+            station.m_table = m_entries[index].m_table;
+            station.m_service = m_entries[index].m_service;
+            station.m_variant = m_entries[index].m_variant;
+        completeStation(&station);
+        tmcServiceName()->station(&station);
+    }
+    int result = 0;
+    if (m_entries[index].m_isChanged) {
+        navTrace(&tmcInfo, textSelect, request.m_x, request.m_y, request.m_mask, request.m_code, request.m_service,
+                 request.m_table, request.m_variant);
+        result = queue->send(&request, sizeof(request), 10);
+        if (result >= 0)
+            m_entries[index].m_isChanged = 0;
+    } else if ((int)index <= m_level) {
+        navTrace(&tmcInfo, textSelectValid, request.m_x, request.m_y, request.m_mask, request.m_code, request.m_service,
+                 request.m_table, request.m_variant);
+    }
     return result;
 }
