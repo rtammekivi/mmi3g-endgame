@@ -983,6 +983,9 @@ split src/MMI3GApplication/persistence/CPersistencePresCtrl_read.cc
 split src/MMI3GApplication/persistence/CDTCPresCtrl.cc
 split src/MMI3GApplication/persistence/CDTCPresCtrl_ctor.cc
 split src/MMI3GApplication/persistence/CDTCPresCtrl_format.cc
+split src/MMI3GApplication/persistence/CSISAccessPresCtrl_dtor.cc
+split src/MMI3GApplication/persistence/CSISAccessPresCtrl_array.cc
+split src/MMI3GApplication/persistence/CSISAccessPresCtrl_response.cc
 split src/MMI3GApplication/persistence/CDTCPresCtrl_response.cc
 split src/MMI3GApplication/persistence/CDTCPresCtrl_session.cc
 split src/MMI3GApplication/persistence/CDTCPresCtrl_readBuffer.cc

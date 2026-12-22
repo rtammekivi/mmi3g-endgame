@@ -734,18 +734,7 @@ private:
     unsigned short m_deviceId;
 };
 
-class CSISAccessPresCtrl {
-public:
-    CSISAccessPresCtrl(CSPHPersistenceStub *stub);
-    virtual ~CSISAccessPresCtrl();
-    virtual void requestReadInt(const long long &key);
-    virtual void requestReadBuffer(const long long &key);
-    virtual void requestReadString(const long long &key);
-    virtual void requestReadArray(const long long &key);
-
-private:
-    int m_4[39];
-};
+class CSISAccessPresCtrl;
 
 class CIntAttribute {
 public:

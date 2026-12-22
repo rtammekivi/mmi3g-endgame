@@ -1513,23 +1513,6 @@ L2:
     FUN_088de804_v(a0);
 }
 
-void f_088fbfa0(void *a0) __asm__("FUN_088fbfa0");
-void f_088fbfa0(void *a0)
-{
-    int t1, t2, t3;
-    t1 = (a0 + 108);
-    t2 = (a0 + 124);
-    F(a0, 0, int) = (int)d_096b5a0c;
-    t3 = ((int)d_096b5a0c + 88);
-    F(t1, 0, int) = t3;
-    F(t2, 0, int) = (int)d_096b5ac4;
-    FUN_088fbe5c_v(a0);
-    FUN_088fbbe0_v((a0 + 176));
-    FUN_0835cd58_v((a0 + 160));
-    FUN_0902b518_v(t1);
-    FUN_0902eb08_v(a0);
-}
-
 void f_08957d10(void *a0, void *a1) __asm__("FUN_08957d10");
 void f_08957d10(void *a0, void *a1)
 {
