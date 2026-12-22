@@ -265,8 +265,17 @@
 0806670c src/SSSProcess/dsrenroll/DSR_SetPatterns.c
 08066e38 src/SSSProcess/dsrenroll/DeletePatterns.c
 08066fd8 src/SSSProcess/dsrenroll/DSR_DeletePatterns.c
+08069868 src/SSSProcess/dsrenroll/DSR_Finish.c
 080699e8 src/SSSProcess/dsrenroll/SSDSR_VoiceEnrollTimeout_cb.c
+0806a234 src/SSSProcess/dsrenroll/DSR_GetPromptGetStatus.c
+0806a45c src/SSSProcess/dsrenroll/DSR_GetPromptWait.c
+0806a5ec src/SSSProcess/dsrenroll/DSR_DeletePrompt.c
+0806a83c src/SSSProcess/dsrenroll/DSR_EndEnroll.c
+0806aa50 src/SSSProcess/dsrenroll/DSR_AbortEnroll.c
+0806b4e8 src/SSSProcess/dsrenroll/SSDsrEnroll_CtrlRsetCb.c
+0806b654 src/SSSProcess/dsrenroll/SSDsrEnroll_SetVERulePatternInListRespMsgCb.c
 0806d0e4 src/SSSProcess/dsrenroll/SSDsrEnroll_SendRespMsgOfBlockingGetPrompt.c
+0806d184 src/SSSProcess/dsrenroll/SSDsrEnroll_VEPromptEncodedCb.c
 0806d7a0 src/SSSProcess/Prompt_764.c
 0806d7c0 src/SSSProcess/audiomatrix/sAmxSvcComp_FreeLinks.c
 0806d810 src/SSSProcess/audiomatrix/sAmxSvcComp_FreeModeData.c
@@ -299,6 +308,7 @@
 08070c50 src/SSSProcess/verulelist/SSVERulePatternList_RemoveVEPrompt.c
 08070ce8 src/SSSProcess/verulelist/VERulePatternList_SetVERulePatternInList.c
 08070e2c src/SSSProcess/verulelist/SSVERulePatternList_Clear.c
+08070f58 src/SSSProcess/spm/BuildAndSendGetRecResultResp.c
 08071190 src/SSSProcess/spm/BuildAndSendSimpleResp.c
 0807134c src/SSSProcess/spm/CreateConfigMessage.c
 0807180c src/SSSProcess/spm/SPM_CtrlResetCB.c
