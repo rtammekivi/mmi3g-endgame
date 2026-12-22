@@ -40,7 +40,7 @@ void CGMapView::stopScrolling(int reason)
         hbAssertFailed(1893, mapViewFile);
         return;
     }
-    CGMapScroll *scroll = m_drawing.m_isDrawing ? m_scrolling.active() : m_scrolling.idle();
+    CGMapResponseContainer *scroll = m_drawing.m_isDrawing ? m_scrolling.active() : m_scrolling.idle();
     scroll->stop(reason);
 }
 

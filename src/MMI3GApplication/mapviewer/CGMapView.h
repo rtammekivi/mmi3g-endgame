@@ -281,9 +281,36 @@ class CGMapSegmentList;
 class CGMapView;
 class CGMapScrollControl;
 
-class CGMapScroll {
+struct CGMapResponse {
+    CGMapResponse();
+    CGMapResponse(int client, int type);
+
+    int m_client;
+    int m_type;
+};
+
+class CGMapResponseReceiver {
 public:
-    void stop(int reason) __asm__("FUN_08d21be8");
+    virtual void reserved0();
+    virtual void reserved1();
+    virtual int client();
+    virtual void select(int client);
+    virtual void drawn();
+    virtual void cancelled();
+    virtual void dragged();
+    virtual void failed();
+};
+
+class CGMapResponseContainer {
+public:
+    void stop(int type) __asm__("FUN_08d21be8");
+    void flush() __asm__("FUN_08d21a4c");
+
+private:
+    static void deliver(const CGMapResponse &response, CGMapResponseReceiver *receiver) __asm__("FUN_08d2178c");
+
+    CGMapResponseReceiver *m_receiver;
+    CHBList<CGMapResponse> m_responses;
 };
 
 class CGMapSelectionListener {
@@ -318,8 +345,8 @@ struct CGMapFrameEvent {
 
 class CGMapScrollControl {
 public:
-    CGMapScroll *active() const { return m_active; }
-    CGMapScroll *idle() const { return m_idle; }
+    CGMapResponseContainer *active() const { return m_active; }
+    CGMapResponseContainer *idle() const { return m_idle; }
     void drawingFinished() __asm__("FUN_08d2167c");
     CGMapSelectionListener *listener() const { return m_listener; }
     void showWindow(const CGMapViewWindow &window)
@@ -349,8 +376,8 @@ private:
     CGMapWindowProxy *m_proxy;
     int m_reservedState;
     CGMapSelectionListener *m_listener;
-    CGMapScroll *m_idle;
-    CGMapScroll *m_active;
+    CGMapResponseContainer *m_idle;
+    CGMapResponseContainer *m_active;
 };
 
 class CNavRoadSegmentId {
@@ -427,9 +454,19 @@ struct CGMapSegmentAddress {
     int m_offset;
 };
 
+class CGMapScrollSpeeds {
+public:
+    unsigned length(unsigned speed) const __asm__("FUN_09268a5c");
+    int interval(unsigned speed) const __asm__("FUN_092689dc");
+
+private:
+    int m_table[4];
+};
+
 class CGMapStyleSet {
 public:
     float density() const { return m_density; }
+    const CGMapScrollSpeeds &scrollSpeeds() const { return m_scrollSpeeds; }
     int hasTrafficStyles() const { return m_hasTrafficStyles; }
 
     int findPerspective(unsigned scale, CMapPerspective &perspective) const __asm__("FUN_0926e828");
@@ -441,6 +478,8 @@ private:
     char m_reservedStyles[2384 - 2336];
     int m_hasTrafficStyles;
     float m_density;
+    char m_reservedScrolling[2408 - 2392];
+    CGMapScrollSpeeds m_scrollSpeeds;
 };
 
 class CGMapAttributeFilter {
@@ -623,6 +662,14 @@ public:
         ChangedWindow = 0x2000
     };
 
+    const CGMapStyleSet &styles() const { return m_styles; }
+    void requestJob()
+    {
+        if (m_isJobPending == 1)
+            return;
+        m_isJobPending = 1;
+        m_drawing.m_changes |= 512;
+    }
     void update() __asm__("FUN_08d3a118");
     void contentChanged(int isCurrent) __asm__("FUN_08d3a3e4");
     void setOption(int option, int isEnabled) __asm__("FUN_08d3a47c");
@@ -744,7 +791,7 @@ private:
     CGCarPositionData *m_carPosition;
     char m_reservedStyles[8];
     CGMapStyleSet m_styles;
-    char m_reservedScene[3208 - 752 - 2392];
+    char m_reservedScene[3208 - 752 - 2424];
     CGMapScene m_scene;
     CGMapDrawJob *m_job;
     int m_isJobPending;

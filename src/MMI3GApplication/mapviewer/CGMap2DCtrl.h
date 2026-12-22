@@ -11,6 +11,14 @@ struct CGMapPosition {
     double m_y;
 
     CGMapPosition() {}
+    CGMapPosition &operator*=(double factor)
+    {
+        m_x *= factor;
+        m_y *= factor;
+        return *this;
+    }
+    void setX(double x) { m_x = x; }
+    void setY(double y) { m_y = y; }
     CGMapPosition(double x, double y) : m_x(x), m_y(y) {}
     CGMapPosition &operator=(const CGMapPosition &other)
     {
