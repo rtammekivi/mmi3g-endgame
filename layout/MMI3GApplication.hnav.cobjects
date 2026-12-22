@@ -237,6 +237,9 @@ split src/MMI3GApplication/browser/CHBBrowserDrawEventHandler.cc
 split src/MMI3GApplication/browser/CHBFontFusionProvider.cc
 split src/MMI3GApplication/browser/CHBFontManager.cc
 split src/MMI3GApplication/browser/CBrowserGfErrors.cc
+split src/MMI3GApplication/browser/CHBEZPlusNet.cc
+split src/MMI3GApplication/browser/CHBEZPlusSlim.cc
+split src/MMI3GApplication/browser/CHBEZPlusDNS.cc
 split src/MMI3GApplication/browser/CGfPointList.cc
 split src/MMI3GApplication/browser/CHBEZPlusWave_shapes.cc
 split src/MMI3GApplication/browser/CHBEZPlusWave_blit.cc
