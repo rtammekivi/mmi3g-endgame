@@ -38,6 +38,7 @@ class CSwdlModule {
 public:
     CSwdlString name() const __asm__("FUN_08609e88");
     CSwdlModuleStatus status() const __asm__("FUN_086df4dc");
+    void setStatus(const CSwdlModuleStatus &status) __asm__("FUN_086df45c");
     void refreshState() __asm__("FUN_086df3f0");
     unsigned char hardware() const { return m_hardware; }
     void setBootloaderPath(const CSwdlString &path) { m_bootloaderPath = path; }
@@ -61,6 +62,8 @@ public:
 
 class CSwdlModuleVector {
 public:
+    CSwdlModuleVector(int capacity, int increment);
+    ~CSwdlModuleVector();
     int count() const __asm__("FUN_0860eae8");
     const CSwdlModule &operator[](int i) const __asm__("FUN_08610208");
     CSwdlModule &operator[](int i) __asm__("FUN_08644e04");
@@ -82,11 +85,22 @@ private:
     int m_0[3];
 };
 
+class CSwdlCodeVector {
+public:
+    CSwdlCodeVector(int capacity, int increment);
+    ~CSwdlCodeVector();
+
+private:
+    int m_0[5];
+};
+
 class CSwdlDevice {
 public:
     CSwdlDevice();
-    CSwdlDevice(const CSwdlString &name, const CSwdlString &a, const CSwdlString &b, int state, unsigned char c);
-    CSwdlDevice(const CSwdlString &name, unsigned char index, int busId, int language, int c, int d, unsigned char e);
+    CSwdlDevice(const CSwdlString &name, const CSwdlString &serialNumber, const CSwdlString &partNumber, int state,
+                unsigned char type);
+    CSwdlDevice(const CSwdlString &name, unsigned char index, int busId, int language, int a, int b,
+                unsigned char type);
     virtual ~CSwdlDevice();
     CSwdlString name() const __asm__("FUN_08609eac");
     CSwdlString displayName() const __asm__("FUN_08659c30");
@@ -109,6 +123,10 @@ public:
     void selectBootloader(CSwdlModule &module, int isApplicationSelected) __asm__("FUN_086599c8");
     int isInMetaInfo(const CSwdlModule &module, int isApplication) __asm__("FUN_08659a18");
     void retryFailed(CSwdlModule &module, int isApplication) __asm__("FUN_08659b18");
+    void reset(const CSwdlStringVector &failed) __asm__("FUN_0865b2e8");
+    void selectModules() __asm__("FUN_0865b43c");
+    void readVersions() __asm__("FUN_0865b5b8");
+    void setStatus(const CSwdlDeviceStatus &status) __asm__("FUN_0865b61c");
     int isDowngradeSelected() const __asm__("FUN_08659ca0");
 
     CSwdlString m_name;
@@ -119,13 +137,20 @@ public:
     int m_deviceType;
     int m_language;
     int m_targetLanguage;
-    int m_2c[8];
+    int m_2c;
+    int m_30;
+    unsigned char m_type;
+    CSwdlCodeVector m_codes;
     CSwdlModuleVector m_modules;
     int m_state;
     int m_b0;
     int m_isExcluded;
     int m_isLanguageOutdated;
-    int m_bc[9];
+    int m_bc;
+    short m_c0;
+    int m_c4;
+    CSwdlString m_serialNumber;
+    CSwdlString m_partNumber;
 };
 
 struct CSwdlModuleStatus {
@@ -152,6 +177,7 @@ struct CSwdlDeviceStatus {
 
 template <> CHBList<CSwdlModuleStatus>::CHBList();
 template <> CHBList<CSwdlModuleStatus>::~CHBList();
+template <> const CSwdlModuleStatus &CHBList<CSwdlModuleStatus>::operator[](int i) const;
 template <> void CHBList<CSwdlModuleStatus>::append(const CSwdlModuleStatus &value);
 template <> CHBList<CSwdlDeviceStatus>::CHBList();
 template <> CHBList<CSwdlDeviceStatus>::~CHBList();
