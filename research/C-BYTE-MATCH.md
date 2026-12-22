@@ -8885,3 +8885,28 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   tests, `if (!p) CHECK(...); if (!p) return;` (MMI3GApplication `nav/CGdbCoordinateRectSet.cc`).
 - **A `double` difference computed in the register of the minuend's call result**: the start variable is reused,
   `start = now() - start;` (MMI3GApplication `nav/CGTerrainGetContainerTask.cc`).
+- **The trace info address reloaded in every early check** where ours keeps it in a saved register: `const T *info = &x;` (not `const` itself)
+  at the top, used by the scope, the early checks and the first loop. Later checks name the global again (`nav/CGTrailController_clearPoints.cc`).
+- **A loop's start values computed from the argument register** (`mul r1,r7` against `r9`): copy the parameter into a local at the top
+  (`int index = first;`) (`nav/CGdbRawRouteContent_moveAlong.cc`).
+- **`bra X; mov #0,r0` once for several early returns**: one `if` with all conditions. An operand behind an inline `int` predicate keeps its own
+  branch; plain comparisons joined by `&&`/`||` are folded into `movt; and`.
+- **An unused `mov #0,rN` in a delay slot before a flag's test**: the flag is cleared again inside the outer `if`
+  (`if (hasRight) { flag = 0; if (...) flag = 1; }`). This also shifts the register priority of the neighbouring flags.
+- **`last - count + 1` kept in the loop condition** is not hoisted like `last -= count; ... <= last + 1` is.
+- **`mov #1; cmp; bf.s; and; mov #0`**: `ok = isGood & x <= limit;` in one expression, with a separate variable for each stage of the check.
+- **`(a | b) != 0 ? x : y`** drops the `extu.b` of a condition written in place, without an inline helper and its different frame.
+- **A pointer passed as `p ? p + 28 : 0`** is a cast to the second base. The first base needs a virtual function to stay at offset 0.
+- **A value reloaded after `strcmp`** although nothing changed it: `-fno-builtin-strcmp`, since the builtin is pure.
+- **Arguments of a call evaluated after the stack is adjusted**: they are direct calls of declared functions. An inline call in an argument is
+  computed before; to get that order for a real call, put it in a local.
+- **Stack parameters copied to their own frame slots at entry**: they are declared `T *const p` or `const int n`.
+- **A 4-byte gap at the frame's start**: an empty scope object with a destructor. A class with a user-declared destructor or copy constructor takes
+  its slot where it is declared; an 8-byte class without one gets it late.
+- **`jsr @r0` or `jsr @r1`** with no other pressure: through `r0` the callee returns a value, through `r1` it is `void`.
+- **`movt; neg; and`**: `if (err) ok = false; return ok;`. **`mov #0; ...; mov #1; tst`**: `int ok = a() && b(); ok = ok && c();`.
+- **Count and counter in two registers**: the loop variable is a copy (`for (int i = count; more(i); i--)`).
+- **`names[n] = p; n++;` or `names[n++] = p`** decides which of the two gets the better register; so does a separate variable for each address
+  step instead of one moving pointer.
+- **A copied small class saved with `pr`**: its copy constructor calls an inline copy constructor of the base.
+- "same text" with N-1 of N matching means a different pool entry, branch target or symbol, not a code difference.
