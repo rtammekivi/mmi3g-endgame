@@ -1,6 +1,7 @@
 08042060 src/dev-sysregs/hblog.c .rodata=0804b1b8 .data=0804ed10 -O2 -fomit-frame-pointer -fno-regmove
 08042f00 src/dev-sysregs/area.c -O2 -fomit-frame-pointer -fno-regmove
 08042f60 src/dev-sysregs/open.c .rodata=0804b730 -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=verbose=d_0804f900 -redefine-sym=devices=d_0804f908
+080435e0 src/dev-sysregs/write.c .rodata=0804b9f8 -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=verbose=d_0804f900
 080439a0 src/dev-sysregs/devctl.c .rodata=0804bb48 -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=verbose=d_0804f900
 08044060 src/dev-sysregs/shutdown.c .rodata=0804bd38 -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=fpga_handle=d_0804f8ec -redefine-sym=pci_server=d_0804ed08 -redefine-sym=status_buffer=d_0804f910
 08044dc0 src/dev-sysregs/dma_channels.c -O2 -fomit-frame-pointer -fno-regmove
