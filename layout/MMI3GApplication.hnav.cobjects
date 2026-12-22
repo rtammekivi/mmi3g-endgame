@@ -916,6 +916,10 @@ split src/MMI3GApplication/hb/CHBFunctionPropDynamicArrayOfRecord.cc
 split src/MMI3GApplication/hb/CHBFunctionMethod.cc
 split src/MMI3GApplication/hb/CHBFunctionPropArrayOfRecord.cc
 split src/MMI3GApplication/hb/CGHydraServer.cc
+split src/MMI3GApplication/hb/CHBEventQueue.cc
+split src/MMI3GApplication/hb/HBMutexAccessQNX.cc
+split src/MMI3GApplication/hb/CHBTimerCount.cc
+split src/MMI3GApplication/hb/CHBTraceScopeManager.cc
 split src/MMI3GApplication/hb/CHBCpuLoad.cc
 split src/MMI3GApplication/hb/CHBWDog.cc
 split src/MMI3GApplication/hb/CHBEvent.cc
