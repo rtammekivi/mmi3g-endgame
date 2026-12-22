@@ -72,11 +72,11 @@ public:
     virtual int region();
     virtual void setRegion(int region);
     virtual void v4();
-    virtual void v5();
+    virtual const CSWString &train();
     virtual void v6();
     virtual void v7();
     virtual void v8();
-    virtual void v9();
+    virtual const CSWString &mainUnit();
     virtual void v10();
     virtual void v11();
     virtual void v12();

@@ -96,7 +96,7 @@ public:
     virtual ~CASWDLProcessFileAccessEvent();
     virtual void onEvent(CASWDLFileAccessEvent *event) __asm__("FUN_086a95d8");
     virtual void onTimeout(const CSWTimer *timer) __asm__("FUN_086a98d8");
-    void onBooked(unsigned short thread, const CASWDLFileAccessRequest &request) __asm__("FUN_086a97ec");
+    void setWaitForThread(unsigned short thread, const CASWDLFileAccessRequest &request) __asm__("FUN_086a97ec");
     bool cancel(int handle) __asm__("FUN_086a9a40");
 
 private:

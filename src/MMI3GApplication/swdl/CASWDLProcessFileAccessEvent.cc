@@ -182,7 +182,7 @@ void CASWDLProcessFileAccessEvent::onEvent(CASWDLFileAccessEvent *event)
     }
 }
 
-void CASWDLProcessFileAccessEvent::onBooked(unsigned short thread, const CASWDLFileAccessRequest &request)
+void CASWDLProcessFileAccessEvent::setWaitForThread(unsigned short thread, const CASWDLFileAccessRequest &request)
 {
     CHBTrace trace(&s_traceBook);
     if (!m_finished) {

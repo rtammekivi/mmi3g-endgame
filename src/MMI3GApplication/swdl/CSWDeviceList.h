@@ -133,6 +133,7 @@ class CSWModuleVersionList {
 public:
     int count() const __asm__("FUN_0860eae8");
     CSWModuleVersion &at(int index) __asm__("FUN_08610208");
+    CSWModuleVersion &version(int index) __asm__("FUN_08644e04");
     const CSWModuleVersion &at(int index) const __asm__("FUN_08610208");
 
 private:
@@ -172,6 +173,7 @@ public:
     virtual ~CSWModuleList();
     int count() const __asm__("FUN_0860ead8");
     CSWModule &at(int index) __asm__("FUN_0860fea4");
+    CSWModule *findModule(const CSWString &name, int number) __asm__("FUN_08658474");
     const CSWModule &at(int index) const __asm__("FUN_08610820");
 
 private:
