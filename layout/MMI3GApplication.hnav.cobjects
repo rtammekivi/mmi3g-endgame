@@ -4527,3 +4527,10 @@ split src/MMI3GApplication/phonoconv/CPhonoConvPresCtrl.cc
 split src/MMI3GApplication/addressbook/CAddressbookPresCtrl_ctor.cc
 split src/MMI3GApplication/profilemanager/CProfileManagerPresCtrl_downloadFinished.cc
 split src/MMI3GApplication/most/CSpeechFblock.cc
+split src/MMI3GApplication/most/CResourcePrioManagerFblock.cc
+split src/MMI3GApplication/ndr/CNdrServiceImpl.cc
+split src/MMI3GApplication/ndr/CNdrServiceStub.cc
+split src/MMI3GApplication/ndr/CNdrInfoEvent.cc
+split src/MMI3GApplication/ndr/CNdrPresCtrl.cc
+split src/MMI3GApplication/ndr/CNdrServiceClientBase_onMessage.cc
+split src/MMI3GApplication/ndr/CNdrServiceProxy.cc
