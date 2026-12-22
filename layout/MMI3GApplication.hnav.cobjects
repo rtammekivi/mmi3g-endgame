@@ -5394,6 +5394,17 @@ split src/MMI3GApplication/most/CHBLogFuncPropArray.cc
 split src/MMI3GApplication/most/CHBLogFuncPropDynamicArrayOfRecord.cc
 split src/MMI3GApplication/most/CHBLogDevHandlers.cc
 split src/MMI3GApplication/most/CHBLogDevAdmin.cc
+split src/MMI3GApplication/hb/CHBTraceThread.cc
+split src/MMI3GApplication/hb/CHBThreadStatus.cc
+split src/MMI3GApplication/hb/CHBQueueIds.cc
+split src/MMI3GApplication/hb/CHBThreadContextArray.cc
+split src/MMI3GApplication/hb/CHBMemoryStream.cc
+split src/MMI3GApplication/hb/CHBObjectDispatch.cc
+split src/MMI3GApplication/hb/CHBComponentAddressOps.cc
+split src/MMI3GApplication/hb/THBPtrVector.cc
+split src/MMI3GApplication/hb/CHBIODeviceStream.cc
+split src/MMI3GApplication/hb/CHBPointerCopy.cc
+split src/MMI3GApplication/most/CHBDeviceAdmin.cc
 split src/MMI3GApplication/hb/CHBAbort.cc
 split src/MMI3GApplication/hb/CHBHeapCheck.cc
 split src/MMI3GApplication/hb/CHBHeap.cc

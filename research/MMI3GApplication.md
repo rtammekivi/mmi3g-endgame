@@ -3523,3 +3523,5 @@ Parked:
 - `0807e4a8` (`startHeapCheck`): the three `failed = failed || pthread_attr_...() != 0` results sit in r10, r11, r10 and the
   first is cleared before `pthread_attr_getschedparam`; ours clears it after the first test (r8, r10, r12). Ruled out:
   about 40 forms with one or several `bool`/`int` results, early declarations and an inline error test.
+- `08069248` (`CHBDeviceAdmin::setInstance`): 2 instructions swapped; with `(address & 0xff00U) | instanceId` as the key ours
+  loads the address of the insert function before it sets `r4`. Ruled out: 16 forms of the key and of its local.
