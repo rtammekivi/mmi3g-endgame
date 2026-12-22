@@ -398,8 +398,26 @@ struct CBtData {
     int m_deviceTypeState;
 };
 
+class CCradleStub {
+public:
+    int requestVersion() __asm__("FUN_088250c4");
+    int setBthsNumber(unsigned char number) __asm__("FUN_08825100");
+
+    int m_0[7];
+};
+
+class CPrioStub {
+public:
+    void notify(unsigned id, int on) __asm__("FUN_0919cb6c");
+
+    int m_0[7];
+};
+
 class CBtStub {
 public:
+    void notify(unsigned id, int on) __asm__("FUN_0913af84");
+    void setSimState(const int &device, const int &state) __asm__("FUN_08825090");
+
     int m_0[5];
     CBtData *m_data;
     int m_18;
@@ -410,6 +428,7 @@ public:
 class CTelStub {
 public:
     const CTelData &data() const { return *m_data; }
+    void notify(unsigned id, int on) __asm__("FUN_087309c8");
     int requestNetworkSearch() __asm__("FUN_08824cdc");
     int selectOperator(const CHBString &name, const int &mode) __asm__("FUN_08824c98");
     int dial(const CHBString &number, const int &callType) __asm__("FUN_08824d18");
@@ -434,7 +453,8 @@ struct CBthsApiAccess {
     CBthsApi *api() const { return m_api; }
 
     void processEvent(const CBthsTimerEvent &event) __asm__("FUN_08fbb8d4");
-    void startUpdate(CBthsUpdate *update) __asm__("FUN_08fbd140");
+    int open(unsigned char bthsId, const CHBString &name) __asm__("FUN_08fbb990");
+    int startUpdate(CBthsUpdate *update) __asm__("FUN_08fbd140");
 
     int m_0[5];
     unsigned char m_bthsId;
@@ -535,7 +555,13 @@ struct CBthsPhoneState {
 struct CBthsInfo {
     CBthsInfo(const CBthsInfo &other);
     ~CBthsInfo();
-    int m_0[6];
+    CBthsInfo();
+    CHBString m_serialNumber;
+    CHBString m_partNumber;
+    CHBString m_versionNumber;
+    CHBString m_hardwareNumber;
+    CHBString m_softwareVersion;
+    CHBString m_systemName;
     CHBString m_name;
 };
 
@@ -622,6 +648,9 @@ public:
     int onPbkRemoveEntries(SEntryIndexList &indices, int userData) __asm__("FUN_0882b2c4");
     int onPbkWriteEntry(const SPhoneBookEntry &entry, int userData) __asm__("FUN_0882e0d4");
     int onPbkInsertEntry(const SPhoneBookEntry &entry, int userData) __asm__("FUN_0882e134");
+    void startup(const unsigned char &bthsId) __asm__("FUN_088251ec");
+    void onEventVersion(const SVersionInfo &version) __asm__("FUN_0882c788");
+    void responseGetCradleCount(int count) __asm__("FUN_0882b44c");
     int isActive() __asm__("FUN_08828258");
     int convertRegisterState(const int &in, int &out) __asm__("FUN_08827e88");
     int convertHandsFree(const int &in, int &out) __asm__("FUN_08827fd4");
@@ -673,7 +702,8 @@ public:
     char m_98[0xa4 - 0x98];
     CTelStub m_stub;
     CBtStub m_btStub;
-    int m_dc[14];
+    CCradleStub m_cradle;
+    CPrioStub m_prio;
     CBthsApiAccess m_access;
     char m_138[0x18c - 0x138];
     CBthsPhoneBook m_phoneBook;
