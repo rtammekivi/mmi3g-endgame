@@ -7381,3 +7381,9 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **A zero stored through a base (`add #188,r1; mov #0,r2; mov.l r2,@(48,r1)`) where ours uses `@(r0,rN)`** (GCC 3.4):
   the zero goes through a local, `int state = 0; p->m_state = state;`. A literal zero takes the indexed address. The
   reverse (`@(r0,rN)` where ours splits the offset) is a read through a `const T &` accessor.
+- `foo(int(x))` for a `const int &` parameter (an unnamed temporary) can match where a named local swaps registers.
+- `or; tst; negc` accumulating a flag is `flag = (flag | f()) ? 1 : 0;`. `shlr; and #1; tst` for one bit where ours has `and #N`
+  is an inline `int isSet(int bit) const { return (m_bits >> bit) & 1; }`.
+- `add #64,r0; mov.l @(4,r0),r1` for a member at 68 is a direct member access; an inline method or a reference to the member
+  gives `add #68,r0; mov.l @r0,r1`.
+- `__asm__` labels on constructors and destructors are ignored (GCC 3.4): bind them with `asmtree-syms` (`_ZN…C1Ev=0x…`).
