@@ -2790,6 +2790,7 @@ split src/MMI3GApplication/swdl/CSWDLDevCtrlSelection_encryption.cc
 split src/MMI3GApplication/swdl/CSwdlIntList.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrlSelection_lifecycle.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_lifecycle.cc
+split src/MMI3GApplication/swdl/CSWDLDevCtrlSelection_installation.cc
 split src/MMI3GApplication/hb/CSPSwdlConfigProxy.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechApi_parse.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechApi_register.cc
