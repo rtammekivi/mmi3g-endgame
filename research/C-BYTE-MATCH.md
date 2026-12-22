@@ -6854,3 +6854,7 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   char n; } s; s.n = cond ? a : b;` (`CAMFMTunerPresCtrl_additionalInfoHD.cc`).
 - **`add #-N,r15` for the outgoing arguments only after all arguments are computed**: the arguments are locals. Calls
   or `?:` written in the argument list make GCC reserve the area first and store through a copy of `r15`.
+- **A 64-bit field passed in registers is loaded before the stack arguments in ours, after them in the original**: the
+  original reads it through an inline getter returning a reference (`const long long &getMediumId() const`). The
+  address is then a plain pointer, so `expand_call` leaves the load until the registers are filled; a field access or
+  a getter by value is copied first (`CMMEDSyncAutoplay.cc`).

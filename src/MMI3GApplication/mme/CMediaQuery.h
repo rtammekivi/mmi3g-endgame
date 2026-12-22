@@ -87,6 +87,8 @@ struct CPlaylistEntry {
     CPlaylistEntry();
     ~CPlaylistEntry();
     void setPlaylists() __asm__("FUN_087d7a60");
+    unsigned long long getId() const { return id; }
+    const char *getName() const { return name.c_str(); }
     unsigned long long id;
     CHBString name;
     CHBString displayName;
