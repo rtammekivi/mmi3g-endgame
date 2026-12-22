@@ -2771,6 +2771,9 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `09210f30` (`CNetworkMasterDevice::init`, class in `most/CNetworkMasterDevice.cc`): all matches but the registers
     of the constants in the last seven stores (`+175 = 2, +168 = 1, +176 = 4, +177 = 0, +172 = 2, +173 = 4, +174 = 0`;
     the original has 2, 1, 4, 0 in r7, r1, r2, r3). Ruled out: 330 store orders, inline setters, named constants.
+  - `0922b34c` (BSS_GAP history reply: "data" list of name, hex byte, hex byte): matches up to the virtual call with
+    `rc ? 0 : entries, rc ? 0 : count` as arguments. There our jump bypass pass joins the two `rc` tests; the original
+    keeps both. Ruled out: declaration orders, mixed ternary directions, casts, `do/while (0)`, a reference temporary, `if/else` calls.
   - `0922d204` (`Ctemicbluetoothdiagnoseapi::onExecute`, class in `gcf/Ctemicbluetoothdiagnoseapi.h`): `onOpen` with a
     string-list loop and the send after the append `if`/`else`. The list's zero is an `int rc = 0` that also takes
     call results; all matches but `gcf` and `ok` swapped in r11/r12 (priorities 0.125 and 0.129). Ruled out: every
