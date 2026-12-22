@@ -1,6 +1,7 @@
 #ifndef CADDRESSBOOKENTRY_H
 #define CADDRESSBOOKENTRY_H
 
+#include "CHBList.h"
 #include "CHBString.h"
 
 #pragma interface
@@ -40,6 +41,7 @@ private:
 class CNaviContainer {
 public:
     CNaviContainer();
+    CNaviContainer(const CNaviContainer &other);
     ~CNaviContainer();
     int isEmpty() const { return m_count == 0; }
 
@@ -55,7 +57,7 @@ CHBInputStream &operator>>(CHBInputStream &stream, CNaviContainer &container) __
 class CAddressbookPhone {
 public:
     CAddressbookPhone();
-    ~CAddressbookPhone();
+    virtual ~CAddressbookPhone();
     void clear() __asm__("FUN_085bd308");
     void setNumber(const CHBString &number) __asm__("FUN_085bd338");
     void setType(const unsigned &type) __asm__("FUN_085bd362");
@@ -63,13 +65,17 @@ public:
     unsigned type() const __asm__("FUN_085bd374");
 
 private:
-    int m_0[5];
+    long long m_id;
+    CHBString m_number;
+    unsigned m_type;
 };
 
 class CAddressbookAddress {
 public:
     CAddressbookAddress();
-    ~CAddressbookAddress();
+    CAddressbookAddress(const CAddressbookAddress &other);
+    virtual ~CAddressbookAddress();
+    CAddressbookAddress &operator=(const CAddressbookAddress &other) __asm__("FUN_085bf580");
     void clear() __asm__("FUN_085bf6f4");
     void setType(const unsigned &type) __asm__("FUN_085bf768");
     void setStreet(const CHBString &street) __asm__("FUN_085bf78c");
@@ -88,13 +94,23 @@ public:
     const CHBString &postalCode() const __asm__("FUN_085bf880");
 
 private:
-    int m_0[12];
+    long long m_id;
+    unsigned m_type;
+    CHBString m_street;
+    CHBString m_city;
+    CHBString m_country;
+    CHBString m_postOfficeBox;
+    CHBString m_32;
+    CHBString m_region;
+    CHBString m_postalCode;
+    CHBString m_houseNumber;
 };
 
 class CAddressbookNavi {
 public:
     CAddressbookNavi();
-    ~CAddressbookNavi();
+    CAddressbookNavi(const CAddressbookNavi &other);
+    virtual ~CAddressbookNavi();
     void clear() __asm__("FUN_085c005c");
     void setType(const unsigned &type) __asm__("FUN_085bfcac");
     void setTopDestination(const int &topDestination) __asm__("FUN_085bfcce");
@@ -104,13 +120,22 @@ public:
     CNaviContainer container() const __asm__("FUN_085bfde0");
 
 private:
-    int m_0[35];
+    long long m_id;
+    unsigned m_type;
+    int m_topDestination;
+    CNaviContainer m_container;
+    int m_124;
+    CHBString m_128;
+    CHBString m_132;
+    CHBString m_136;
 };
 
 class CAddressbookName {
 public:
     CAddressbookName();
     ~CAddressbookName();
+    CAddressbookName &operator=(const CAddressbookName &other) __asm__("FUN_085bf9c8");
+    void clear() __asm__("FUN_085bfac4");
     void setLastName(const CHBString &lastName) __asm__("FUN_085bfb1c");
     void setLastNameSound(const CHBString &lastNameSound) __asm__("FUN_085bfb34");
     void setFirstName(const CHBString &firstName) __asm__("FUN_085bfb70");
@@ -132,6 +157,7 @@ class CAddressbookUrl {
 public:
     CAddressbookUrl();
     ~CAddressbookUrl();
+    void clear() __asm__("FUN_085c0234");
     void setUrl(const CHBString &url) __asm__("FUN_085c0278");
     void setEmail(const CHBString &email) __asm__("FUN_085c02a4");
     const CHBString &url() const __asm__("FUN_085c0290");
@@ -141,10 +167,34 @@ private:
     int m_0[6];
 };
 
+template <> CHBList<CAddressbookPhone>::CHBList(int capacity);
+template <> CHBList<CAddressbookPhone>::~CHBList();
+template <> CHBList<CAddressbookPhone> &CHBList<CAddressbookPhone>::operator=(const CHBList &other) __asm__("FUN_085be258");
+template <> CAddressbookPhone &CHBList<CAddressbookPhone>::operator[](int i) __asm__("FUN_085be094");
+template <> void CHBList<CAddressbookPhone>::append(const CAddressbookPhone &value) __asm__("FUN_085bedfc");
+template <> CHBList<CAddressbookAddress>::CHBList(int capacity);
+template <> CHBList<CAddressbookAddress>::~CHBList();
+template <> CHBList<CAddressbookAddress> &CHBList<CAddressbookAddress>::operator=(const CHBList &other) __asm__("FUN_085be2c4");
+template <> CAddressbookAddress &CHBList<CAddressbookAddress>::operator[](int i) __asm__("FUN_085bdfb0");
+template <> void CHBList<CAddressbookAddress>::append(const CAddressbookAddress &value) __asm__("FUN_085bef84");
+template <> CHBList<CAddressbookNavi>::CHBList(int capacity);
+template <> CHBList<CAddressbookNavi>::~CHBList();
+template <> CHBList<CAddressbookNavi> &CHBList<CAddressbookNavi>::operator=(const CHBList &other) __asm__("FUN_085be330");
+template <> CAddressbookNavi &CHBList<CAddressbookNavi>::operator[](int i) __asm__("FUN_085bdec8");
+template <> void CHBList<CAddressbookNavi>::append(const CAddressbookNavi &value) __asm__("FUN_085bf10c");
+template <> void CHBList<CAddressbookNavi>::reserve(int n) __asm__("FUN_085be958");
+template <> CHBList<CAddressbookUrl>::CHBList(int capacity);
+template <> CHBList<CAddressbookUrl>::~CHBList();
+template <> CHBList<CAddressbookUrl> &CHBList<CAddressbookUrl>::operator=(const CHBList &other) __asm__("FUN_085be3a0");
+template <> CAddressbookUrl &CHBList<CAddressbookUrl>::operator[](int i) __asm__("FUN_085bdddc");
+template <> void CHBList<CAddressbookUrl>::append(const CAddressbookUrl &value) __asm__("FUN_085bf294");
+
 class CAddressbookEntry {
 public:
     CAddressbookEntry();
     virtual ~CAddressbookEntry();
+    CAddressbookEntry &operator=(const CAddressbookEntry &other) __asm__("FUN_085be3e0");
+    int type() const __asm__("FUN_085bd462");
     long long id() const __asm__("FUN_085bd450");
     void setId(const long long &id) __asm__("FUN_085bd384");
     void clear() __asm__("FUN_085be108");
@@ -167,7 +217,16 @@ public:
     bool phone(CAddressbookPhone &phone, const unsigned &index) const __asm__("FUN_085be058");
 
 private:
-    int m_4[83];
+    long long m_id;
+    int m_type;
+    CHBString m_description;
+    int m_voiceTag;
+    int m_preferredNumber;
+    CAddressbookName m_name;
+    CHBList<CAddressbookPhone> m_phones;
+    CHBList<CAddressbookAddress> m_addresses;
+    CHBList<CAddressbookNavi> m_navis;
+    CHBList<CAddressbookUrl> m_urls;
 };
 
 #endif
