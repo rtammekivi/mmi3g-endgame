@@ -43,7 +43,7 @@ template <class Client> int CNavCommandQueue<Client>::start()
         return 0;
     m_isRunning = 1;
     if (!m_commands[0]->m_isPending) {
-        m_commands[0]->start();
+        m_commands[0]->execute();
         m_commands.remove(0, 0);
         m_isRunning = 0;
         if (m_commands.count() > 0) {
@@ -58,7 +58,7 @@ template <class Client> int CNavCommandQueue<Client>::start()
     } else {
         if (m_commands[0]->timeout())
             m_timer.start(m_commands[0]->timeout(), 1);
-        m_commands[0]->start();
+        m_commands[0]->execute();
     }
     return m_isRunning;
 }
@@ -67,7 +67,7 @@ template <class Client> void CNavCommandQueue<Client>::add(CNavCommand *command)
 {
     command->m_isPending = 0;
     if (m_isActive && !m_isRunning) {
-        command->start();
+        command->execute();
         m_isRunning = 0;
         return;
     }
@@ -93,7 +93,7 @@ template <class Client> void CNavCommandQueue<Client>::addPending(CNavCommand *c
             m_isRunning = 1;
             if (command->timeout())
                 m_timer.start(command->timeout(), 1);
-            command->start();
+            command->execute();
         }
     }
 }

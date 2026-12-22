@@ -4284,6 +4284,7 @@ split src/MMI3GApplication/nav/CWhereAmISignPost.cc
 split src/MMI3GApplication/nav/CWhereAmISearch.cc
 split src/MMI3GApplication/nav/CWhereAmICandidates.cc
 split src/MMI3GApplication/nav/CNavRectangle.cc
+split src/MMI3GApplication/nav/CNavResultCommand.cc
 split src/MMI3GApplication/nav/CGrmTask.cc
 split src/MMI3GApplication/nav/CGrmRouteCalculate.cc
 split src/MMI3GApplication/nav/CGrmJobPool.cc

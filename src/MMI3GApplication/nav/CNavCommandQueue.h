@@ -3,17 +3,7 @@
 
 #pragma interface
 #include "CHBList.h"
-
-class CNavCommand {
-public:
-    CNavCommand();
-    virtual ~CNavCommand();
-    virtual void start();
-    int id() const __asm__("FUN_08dad354");
-    int timeout() const __asm__("FUN_08dad364");
-
-    int m_isPending;
-};
+#include "CNavCommand.h"
 
 template <> CNavCommand *&CHBList<CNavCommand *>::operator[](int index);
 template <> void CHBList<CNavCommand *>::append(CNavCommand *const &value);
