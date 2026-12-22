@@ -329,6 +329,14 @@ split src/MMI3GApplication/hb/CSPHSMSNames.cc
 split src/MMI3GApplication/hb/CSPHSoundIdConversion.cc
 split src/MMI3GApplication/hb/CSPHSoundIdKinds.cc
 split src/MMI3GApplication/hb/CSPHSoundNames.cc
+split src/MMI3GApplication/hb/CSPHIconrendererSANotification.cc
+split src/MMI3GApplication/hb/CSPHIconrendererSARequest.cc
+split src/MMI3GApplication/hb/CSPHMapViewerSAEvent.cc
+split src/MMI3GApplication/hb/CSPHMapViewerSANotification.cc
+split src/MMI3GApplication/hb/CSPHMapViewerSARequest.cc
+split src/MMI3GApplication/hb/CSPHMapViewerSARequestHandler.cc
+split src/MMI3GApplication/hb/CSPHTmcOnRouteSANotification.cc
+split src/MMI3GApplication/hb/CSPHTmcSARequest.cc
 split src/MMI3GApplication/hb/CSPHIconrendererSARequestHandler.cc
 split src/MMI3GApplication/hb/CSPHIconrendererSAStream.cc
 split src/MMI3GApplication/hb/CSPHMapViewerSAStream.cc
