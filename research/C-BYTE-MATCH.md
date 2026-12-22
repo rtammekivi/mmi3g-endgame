@@ -7845,3 +7845,5 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   a reference, an inline member function of a sub-object or an integer cast. Model a table as one array instead of
   two structs, and fields zeroed "by a sub-object's constructor" as plain members in the initialiser list
   (`CSmsGenOAIfFSM`). Statement order then hardly matters.
+- **A member far from the object start loaded indexed** (`mov.w .L,r10; mov.l @(r0,r10),r1` where ours adds a base and
+  uses a displacement): the member is read through an inline accessor that returns a reference (`CSmsJob *&job()`).

@@ -125,9 +125,11 @@ public:
     CSmsJobScheduler(CSmsDeviceController *controller);
     ~CSmsJobScheduler();
     void addJob(CSmsJob *const &job) __asm__("FUN_089706a4");
+    CSmsJob *sendJob() __asm__("FUN_089701f8");
 
 private:
-    int m_0[3];
+    int m_0[2];
+    CSmsDeviceController *m_controller;
 };
 
 class CSmsPcGenFSM {
@@ -136,6 +138,8 @@ public:
     ~CSmsPcGenFSM();
     void start() __asm__("FUN_08979c10");
     void addJob(CSmsJob *const &job) __asm__("FUN_089799e8");
+    void abort(int reason) __asm__("FUN_08976c64");
+    CSmsJob *&job() { return m_job; }
     void reset()
     {
         m_job = 0;
@@ -168,6 +172,7 @@ public:
     CSmsDeviceListener *listener() __asm__("FUN_08967a14");
     CDeviceSmsClient *device() __asm__("FUN_08967930");
     void addJob(CSmsJob *job) __asm__("FUN_08967994");
+    CSmsPcGenFSM *fsm() __asm__("FUN_08968034");
 
 private:
     CDeviceSmsClient **m_clients;
