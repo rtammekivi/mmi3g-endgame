@@ -52,7 +52,7 @@ void tmcRouteCountMessages(unsigned long long messages, int *all, int *ahead)
                     ++*all;
                     all = 0;
                 }
-                if (ahead && tmcRouteList->isAhead(i)) {
+                if (ahead && tmcRouteList->isDelayed(i)) {
                     ++*ahead;
                     ahead = 0;
                 }
@@ -83,7 +83,7 @@ int tmcRouteHasChanges()
     if (tmcRouteList) {
         CTmcRouteReadLock lock(10);
         if (lock.isLocked())
-            changes = tmcRouteList->hasChanges();
+            changes = tmcRouteList->hasDelays();
     }
     return changes;
 }
@@ -117,7 +117,7 @@ int tmcRouteChangeMessage(int event, int message, int change)
             navTrace(&tmcInfo, textChangeBusy);
             tmcRouteRecalculate = true;
         } else if (tmcRouteList->find(message, 1) >= 0) {
-            result = tmcRouteList->update(message, change);
+            result = tmcRouteList->update(message, (const STmcMessageData *)change);
             result = result >= 0 ? 0 : -1;
         }
     }
@@ -148,14 +148,14 @@ static inline int isWanted(int event, int valid)
 int tmcRouteNewMessage(int event, int message, int change, int valid)
 {
     int result = 0;
-    if (isWanted(event, valid) && tmcRouteIsActive() && tmcRouteList && !tmcRouteList->isFull()) {
+    if (isWanted(event, valid) && tmcRouteIsActive() && tmcRouteList && !tmcRouteList->isEmpty()) {
         CTmcRouteWriteLock lock(10);
         if (!lock.isLocked()) {
             navTrace(&tmcInfo, textNewBusy);
             tmcRouteRecalculate = true;
             result = -1;
         } else {
-            result = tmcRouteList->update(message, change);
+            result = tmcRouteList->update(message, (const STmcMessageData *)change);
             result = result >= 0 ? 0 : -1;
         }
     }

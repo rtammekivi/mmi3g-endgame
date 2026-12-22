@@ -5,11 +5,6 @@
 
 class CTmcMessageStore;
 
-class CTmcRouteObserver {
-public:
-    virtual void onMessage(unsigned change, int index, int message) __asm__("FUN_08263cbc");
-};
-
 CTmcMessageStore *tmcMessageStore() __asm__("FUN_0824fc64");
 int tmcLockMessages(int timeout) __asm__("FUN_0824fb24");
 void tmcUnlockMessages() __asm__("FUN_0824fb40");
@@ -46,7 +41,7 @@ int tmcRouteGetMessages(CTmcMessageStore *store, int filter, unsigned flags, STm
     return count;
 }
 
-void CTmcRouteObserver::onMessage(unsigned change, int index, int message)
+void CTmcRouteObserver::changed(unsigned change, int index, int message)
 {
     switch (change) {
     case 0:
