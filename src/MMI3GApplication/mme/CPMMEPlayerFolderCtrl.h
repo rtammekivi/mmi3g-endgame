@@ -338,6 +338,7 @@ public:
     void requestFirstTracks() __asm__("FUN_087bfc48");
     void requestTrackPosition(const long long &trackID) __asm__("FUN_087bed10");
     void requestFolderPosition(const long long &folderID) __asm__("FUN_087bee7c");
+    void requestPlaylistFidByPath(const CHBString &path) __asm__("FUN_087bf85c");
     void requestPlaylistOffset(const long long &playlistID, const long long &trackID) __asm__("FUN_087bfe64");
     void skipFolder(const CFolderPath &path, const unsigned long long &trackID, int previous) __asm__("FUN_087bad34");
 

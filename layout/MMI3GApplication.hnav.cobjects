@@ -1144,6 +1144,7 @@ split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_fidQueries.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_maxTimestamp.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_firstTrackFilter.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_tempPosition.cc
+split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_playlistFid.cc
 split src/MMI3GApplication/mme/CPMMEDSyncTrackSessionManager.cc
 split src/MMI3GApplication/mme/CPMMEDirectedSyncCtrl_media.cc
 split src/MMI3GApplication/mme/CPDSyncTransactions.cc
