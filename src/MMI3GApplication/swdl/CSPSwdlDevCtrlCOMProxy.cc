@@ -5,6 +5,8 @@
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 CCOMStream &operator<<(CCOMStream &stream, const CSPSwdlDevCtrlCOMProxy::EMessage &id) __asm__("FUN_086b3a46");
+CCOMStream &operator<<(CCOMStream &stream, const CSPSwdlDevCtrlCOMProxy::EReply &id) __asm__("FUN_086b3a46");
+CCOMStream &operator<<(CCOMStream &stream, const ESwdlDevCtrlResult &result) __asm__("FUN_0852d0ea");
 CCOMInput &readMessage(CCOMInput &stream, int &id) __asm__("FUN_086b3a28");
 CCOMStream &operator<<(CCOMStream &stream, const CSwdlDevCtrlKind &value) __asm__("FUN_086b3adc");
 CCOMStream &operator<<(CCOMStream &stream, const CSwdlDevCtrlState &value) __asm__("FUN_086b3afa");
@@ -17,6 +19,18 @@ extern const char s_file[] __asm__("s_095c58f8");
 extern const char s_processNotify[] __asm__("s_095c5914");
 extern const char s_processRequest[] __asm__("s_095c5948");
 extern const char s_unknownRequest[] __asm__("s_095c5978");
+
+void CSPSwdlDevCtrlCOMProxy::sendReply5(ESwdlDevCtrlResult result)
+{
+    CCOMConnection *connection = this->connection();
+    if (connection) {
+        CASWDLCheckedSocketStream message(connection, CASWDLCheckedSocketStream::Reply);
+        CCOMStream &stream = message;
+        stream << m_name;
+        stream << Reply5 << result;
+        message.send(0);
+    }
+}
 
 void CSPSwdlDevCtrlCOMProxy::request2(unsigned device, unsigned char type, unsigned char state)
 {
