@@ -2960,7 +2960,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
 - Parked: `084442e8` (`CHBList<signed char>` copy constructor): the original loads the default byte before it stores
   `m_data` and keeps `m_data` in `r0`, ours computes the addresses first. Ruled out as element type: `signed char`,
-  `char`, `unsigned char`, `bool`, a one-char struct, an 8-bit bitfield struct and an enum.
+  `char`, `unsigned char`, `bool`, a one-char struct, an 8-bit bitfield struct and an enum. It needs `-fno-optimize-sibling-calls` (the firmware does not tail-call the list copy); then one difference is left: ours loads `m_count` before the default byte store, the firmware after it. Also ruled out: the count through an inline getter or a copied `this`, the default assigned in the body, an element struct with its own `operator=` (the data pointer is then reloaded), strict aliasing on and off.
 - Skipped: `0847722a` (tail of the function before it). The 74-byte entries here are static-initialiser glue listed 4
   bytes late; `hb/staticInit*.cc` and `audio/staticInitMore.cc` define them.
 
@@ -3540,6 +3540,7 @@ calls of any other. Parked:
     puts one more station value on the stack. Ruled out: `bool`/`unsigned char` parameters of the station's `set`
     (`08360110`, a `bool` last parameter fixes only the first loop), getters by value and by reference, locals, an inline
     `set` wrapper.
+  - `083644c0` (`CTunerProperties::statusLastSituation`, stores the ten last-situation values into the devctrl and reports the profile state to the master FSM): 141 instructions on both sides; only r10 and r11 (`trafficSwitch`, `regionMode`, the parameters from r7 and r5) are swapped. Without `-fno-optimize-sibling-calls`. Ruled out: the three first stores through inline setters by value or by reference, in locals or reference locals, 20 flags.
   - `08365a08` (`CAudioManagementInternalEvent::processEvent`): the code is equal, but the original has `this` in r8 and
     the event in r9, and copies the event pointer before adding 24 for the byte value (`mov r9,r1; add #24,r1`). Ruled out:
     the event data through a reference, pointer, getter or copied event pointer, a wrapped or `volatile` byte.
