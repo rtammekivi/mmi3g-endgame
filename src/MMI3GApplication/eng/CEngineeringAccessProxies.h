@@ -1071,6 +1071,12 @@ public:
     static CSPHMapEngineeringProxy *createProxy(const char *name) __asm__("FUN_090606f4");
     static void releaseProxy(const char *name) __asm__("FUN_09060720");
     void removeNotification(CSPHMapEngineeringListener *listener) __asm__("FUN_0906077c");
+    void requestSetFrameRate(unsigned short frameRate) __asm__("FUN_090607e4");
+    void requestSetFrameTime(unsigned short frameTime) __asm__("FUN_0906081c");
+    void requestSetZoomLevel(unsigned short level) __asm__("FUN_09060854");
+    void requestSetTileCount(unsigned short count) __asm__("FUN_0906088c");
+    void requestSetDetailLevel(unsigned short level) __asm__("FUN_090608c4");
+    void requestSetOverlay(bool visible) __asm__("FUN_090608fc");
 };
 
 class CSPHMediaRecorderDiagnosisNotificationEvent;
@@ -1105,11 +1111,27 @@ private:
     int m_data[3];
 };
 
+template <> CHBList<signed char>::CHBList(const CHBList<signed char> &other);
+template <> CHBList<signed char>::~CHBList();
+template <> signed char &CHBList<signed char>::operator[](int index) __asm__("FUN_08085ef4");
+
+struct CDatabaseInfo {
+    int m_mediaSlot;
+    CHBList<signed char> m_information;
+};
+
 class CSPHNavDiagInfoProxy {
 public:
     static CSPHNavDiagInfoProxy *createProxy(const char *name) __asm__("FUN_090692e0");
     static void releaseProxy(const char *name) __asm__("FUN_0906930c");
     void removeNotification(CSPHNavDiagInfoListener *listener) __asm__("FUN_09069368");
+    const CDatabaseInfo &getDatabaseInfo() const { return m_databaseInfo; }
+    const int &getResult() const { return m_result; }
+
+private:
+    char m_pad0[120];
+    CDatabaseInfo m_databaseInfo;
+    int m_result;
 };
 
 class CSPHNavigationNotificationEvent;
@@ -1124,11 +1146,58 @@ private:
     int m_data[3];
 };
 
+struct CNaviDestination {
+    int m_longitude;
+    int m_latitude;
+    CHBString m_name;
+};
+
+struct CNaviManeuver {
+    int m_distance;
+    unsigned char m_direction;
+    unsigned char m_type;
+};
+
+struct CNaviPosition {
+    int m_longitude;
+    int m_latitude;
+    int m_heading;
+    int m_speed;
+    int m_reliability;
+};
+
+template <> CHBList<CNaviDestination>::CHBList();
+template <> CHBList<CNaviDestination>::~CHBList();
+template <> const CNaviDestination &CHBList<CNaviDestination>::operator[](int index) const __asm__("FUN_081311ac");
+template <> CHBList<CNaviManeuver>::CHBList();
+template <> CHBList<CNaviManeuver>::~CHBList();
+template <> const CNaviManeuver &CHBList<CNaviManeuver>::operator[](int index) const __asm__("FUN_085cd428");
+
 class CSPHNavigationProxy {
 public:
     static CSPHNavigationProxy *createProxy(const char *name) __asm__("FUN_08711068");
     static void releaseProxy(const char *name) __asm__("FUN_08711094");
     void removeNotification(CSPHNavigationListener *listener) __asm__("FUN_0871111c");
+    void requestNotification(unsigned id, CSPHNavigationListener *listener) __asm__("FUN_087110f4");
+    const CHBList<CNaviDestination> &getLastDestinations(int &state) const { state = m_lastDestinationsState; return m_lastDestinations; }
+    const CHBList<CNaviDestination> &getRecentRoutes(int &state) const { state = m_recentRoutesState; return m_recentRoutes; }
+    const CHBList<CNaviManeuver> &getManeuvers(int &state) const { state = m_maneuversState; return m_maneuvers; }
+    const CNaviPosition &getPosition(int &state) const { state = m_positionState; return m_position; }
+
+private:
+    char m_pad0[128];
+    CHBList<CNaviDestination> m_lastDestinations;
+    CHBList<CNaviDestination> m_recentRoutes;
+    char m_pad176[456];
+    CHBList<CNaviManeuver> m_maneuvers;
+    char m_pad652[4];
+    CNaviPosition m_position;
+    char m_pad676[976];
+    int m_recentRoutesState;
+    char m_pad1656[68];
+    int m_lastDestinationsState;
+    int m_positionState;
+    int m_maneuversState;
 };
 
 class CSPHOnOffNotificationEvent;
@@ -1606,6 +1675,8 @@ public:
     static CSPHTmcEngineeringProxy *createProxy(const char *name) __asm__("FUN_0906d624");
     static void releaseProxy(const char *name) __asm__("FUN_0906d680");
     void removeNotification(CSPHTmcEngineeringListener *listener) __asm__("FUN_0906d6f4");
+    void requestNotification(unsigned id, CSPHTmcEngineeringListener *listener) __asm__("FUN_0906d6e0");
+    void requestSetTmcDisabled(int disabled, int stored) __asm__("FUN_0906d790");
     const int &getSetResult() const { return m_setResult; }
     const int &getDisabled() const { return m_disabled; }
 
