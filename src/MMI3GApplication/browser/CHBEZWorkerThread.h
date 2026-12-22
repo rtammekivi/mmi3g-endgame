@@ -213,12 +213,128 @@ public:
     int m_height;
 };
 
+class CBrowserHeaderList {
+public:
+    int count() const __asm__("FUN_08f6f30c");
+    CHBString name(int index) const __asm__("FUN_08f6f3c4");
+    CHBString value(int index) const __asm__("FUN_08f6f374");
+
+private:
+    int m_0[8];
+};
+
 class CBrowserPreferences {
 public:
     ~CBrowserPreferences();
 
-private:
-    int m_0[117];
+    int m_hasAntiAliasing;
+    int m_hasAskLeaveSecure;
+    int m_hasAuthDataPath;
+    int m_hasAutomaticFocusing;
+    int m_hasPopupBlockMode;
+    int m_hasBookmarkPath;
+    int m_hasCacheMode;
+    int m_hasCloseConnections;
+    int m_hasCookieDataPath;
+    int m_hasCookieMode;
+    int m_hasDefaultStyleSheet;
+    int m_hasFrameSet;
+    int m_hasFileAccess;
+    int m_hasFocusOutlineWidth;
+    int m_hasFrameBorder;
+    int m_hasHttpAccess;
+    int m_64;
+    int m_hasConnectTimeout;
+    int m_hasHeaders;
+    int m_hasAccept;
+    int m_hasRequestTimeout;
+    int m_hasResponseTimeout;
+    int m_hasL1ContentSize;
+    int m_hasL1Entries;
+    int m_hasL1TotalSize;
+    int m_hasL2CacheDirectory;
+    int m_hasL2ContentSize;
+    int m_hasL2Entries;
+    int m_hasL2TotalSize;
+    int m_hasHistories;
+    int m_hasMaximumFontSize;
+    int m_hasStreams;
+    int m_hasMinimumFontSize;
+    int m_132;
+    int m_hasProgressiveRendering;
+    int m_hasProxyHttpPort;
+    int m_hasProxyHttpsPort;
+    int m_hasProxyHost;
+    int m_hasProxyKeepAlive;
+    int m_hasRunJavaScript;
+    int m_hasScriptDisables;
+    int m_hasScrollbarMode;
+    int m_hasScrollbarSize;
+    int m_hasScrollRange;
+    int m_hasStartPage;
+    int m_hasUseDefaultCss;
+    int m_184;
+    int m_hasUseIdn;
+    int m_hasUseProxy;
+    int m_hasUserAgent;
+    int m_hasVisitDataPath;
+    int m_hasWebDataPath;
+    int m_hasWhitePageSuppression;
+    int m_212;
+    int m_antiAliasing;
+    int m_askLeaveSecure;
+    CHBString m_authDataPath;
+    int m_automaticFocusing;
+    int m_popupBlockMode;
+    CHBString m_bookmarkPath;
+    int m_cacheMode;
+    int m_closeConnections;
+    CHBString m_cookieDataPath;
+    int m_cookieMode;
+    CHBString m_defaultStyleSheet;
+    int m_frameSet;
+    int m_fileAccess;
+    int m_focusOutlineWidth;
+    int m_frameBorder;
+    int m_httpAccess;
+    int m_280;
+    int m_connectTimeout;
+    CHBString m_accept;
+    CBrowserHeaderList m_headers;
+    int m_requestTimeout;
+    int m_responseTimeout;
+    int m_l1ContentSize;
+    int m_l1Entries;
+    int m_l1TotalSize;
+    CHBString m_l2CacheDirectory;
+    int m_l2ContentSize;
+    int m_l2Entries;
+    int m_l2TotalSize;
+    int m_histories;
+    int m_maximumFontSize;
+    int m_streams;
+    int m_minimumFontSize;
+    int m_376;
+    int m_progressiveRendering;
+    int m_proxyHttpPort;
+    int m_proxyHttpsPort;
+    CHBString m_proxyHost;
+    int m_proxyKeepAlive;
+    int m_runJavaScript;
+    int m_scriptDisables;
+    int m_scrollbarMode;
+    int m_scrollbarSize;
+    int m_scrollRange;
+    CHBString m_startPage;
+    int m_useDefaultCss;
+    int m_428;
+    int m_useIdn;
+    int m_useProxy;
+    CHBString m_userAgent;
+    CHBString m_visitDataPath;
+    CHBString m_webDataPath;
+    int m_whitePageSuppression;
+    int m_456[3];
 };
 
 class CBrowserPreferencesMsg : public CBrowserMsg {
@@ -307,6 +423,9 @@ class CBrowserHomePage {
 public:
     CBrowserHomePage();
     ~CBrowserHomePage();
+    void setAgent(const CHBString &agent) __asm__("FUN_083acd7c");
+    void addHeader(const CHBString &name, const CHBString &value) __asm__("FUN_083accf0");
+    CHBString text() __asm__("FUN_083bbdb4");
 
 private:
     int m_0[12];
@@ -438,6 +557,8 @@ class CBrowserTimerControl {
 public:
     CBrowserTimerControl(int a);
     virtual ~CBrowserTimerControl();
+    virtual void vf2();
+    virtual void setOption(int option, int value);
 
 private:
     int m_4[23];
@@ -462,8 +583,8 @@ public:
     virtual void vf13();
     virtual ~CBrowserFileAccess();
 
-private:
-    int m_4[6];
+    int m_4[5];
+    int m_timeout;
 };
 
 class CBrowserSystemAccess {
