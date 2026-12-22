@@ -13,3 +13,4 @@ split src/multicored/conn_poll.c
 split src/multicored/buffer_ocb.c
 split src/multicored/console_tty.c
 split src/multicored/signals.c
+split src/multicored/starter.c
