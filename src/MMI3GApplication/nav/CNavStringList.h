@@ -6,6 +6,7 @@
 class CNavStringList {
 public:
     CNavStringList();
+    CNavStringList(const CNavStringList &other);
     ~CNavStringList();
 
     CNavStringList &operator=(const CNavStringList &other) __asm__("FUN_080b1208");

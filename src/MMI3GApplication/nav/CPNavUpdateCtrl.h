@@ -50,6 +50,45 @@ private:
     int m_4[3];
 };
 
+class CNavJob {
+public:
+    CNavJob();
+    virtual ~CNavJob();
+
+private:
+    int m_4[8];
+};
+
+class CPNavUpdateCtrlJob : public CNavJob {
+public:
+    CPNavUpdateCtrlJob(int type, const CHBString &parameter, const CNavStringList &parameters);
+    virtual ~CPNavUpdateCtrlJob();
+    int execute() __asm__("FUN_08588ae0");
+
+private:
+    int m_type;
+    CHBString m_parameter;
+    CNavStringList m_parameters;
+};
+
+struct CNavJobId {
+    CNavJobId() : m_queue(0), m_number(0) {}
+    CNavJobId(const CNavJobId &other) : m_queue(other.m_queue), m_number(other.m_number) {}
+
+    bool operator==(const CNavJobId &other) const
+    {
+        return m_queue == other.m_queue && m_number == other.m_number;
+    }
+
+    int m_queue;
+    int m_number;
+};
+
+class CNavJobQueue {
+public:
+    CNavJobId add(CNavJob *job) __asm__("FUN_08305dac");
+};
+
 class CNavUpdateListener {
 public:
     virtual void vf000(); virtual void vf004(); virtual void vf008(); virtual void vf00c();
@@ -80,6 +119,8 @@ public:
 private:
     int m_4[509];
     CNavMediaDiagnosis m_diagnosis;
+    int m_2044[718];
+    CNavJobQueue *m_jobs;
 };
 
 class CNavJobTypeList {
@@ -105,6 +146,9 @@ private:
 };
 
 struct CWorkerThreadResult {
+    CWorkerThreadResult();
+    ~CWorkerThreadResult();
+
     int m_job;
     CSignatureData m_signature;
     CHBString m_crc;
@@ -188,6 +232,13 @@ public:
     const char *operationStateName(int state) __asm__("FUN_085898d4");
     int calculateStateOfOperation() __asm__("FUN_08589958");
     void prepareUpdate(const CHBString &component, const int &status) __asm__("FUN_08589d30");
+    static void setLinkMapstylesDb(const CHBString &path) __asm__("FUN_0858a05c");
+    static void changeDatabaseLink() __asm__("FUN_0858a25c");
+    static void linkLvmTempFile() __asm__("FUN_0858a388");
+    static void mountSDSImage(const CHBString &path) __asm__("FUN_0858a4bc");
+    static int copyAciosDbIni(const CHBString &path) __asm__("FUN_0858a7c4");
+    static int restoreAciosDbIni() __asm__("FUN_08589e7c");
+    static void reportResult(const CWorkerThreadResult &result) __asm__("FUN_08588ac0");
     static int calculateAciosDbIniCrc(CHBString &crc) __asm__("FUN_08589f20");
     static int simulateDiskError(int isError) __asm__("FUN_0858ab68");
     static int simulateInsertState(int isError) __asm__("FUN_0858abb8");
