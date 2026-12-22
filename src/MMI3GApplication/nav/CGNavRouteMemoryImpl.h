@@ -2,6 +2,7 @@
 #define CGNAVROUTEMEMORYIMPL_H
 
 #pragma interface
+#include "CHBStub.h"
 #include "CGNavRouteMemory.h"
 #include "CSGNavEvents.h"
 #include "CSPHNavTraceCtrl.h"
@@ -75,6 +76,7 @@ class CGNavMetaDataVector {
 public:
     CGNavMetaDataVector();
     ~CGNavMetaDataVector();
+    CGNavMetaDataVector &operator=(const CGNavMetaDataVector &other) __asm__("FUN_0817d718");
     const CGNavMetaDataEntry &operator[](int index) const __asm__("FUN_08152fac");
     void append(const CGNavMetaDataEntry &entry) __asm__("FUN_08154df4");
     int count() const { return m_count; }
@@ -145,6 +147,64 @@ private:
     int m_data[4];
 };
 
+enum { NAV_STATE_ERROR = 1 };
+
+class CGNavRouteMemoryAttributes {
+public:
+    CGNavRouteMemoryAttributes();
+    CGNavRouteMemoryAttributes(const CGNavRouteMemoryAttributes &other);
+    void setCapacity(const int &capacity) { m_capacity = capacity; }
+    void setIsOperable(const int &isOperable) { m_isOperable = isOperable; }
+    void setIsPersistent(const int &isPersistent) { m_isPersistent = isPersistent; }
+    void setRouteInfos(const CGNavRouteInfoVector &routeInfos) { m_routeInfos = routeInfos; }
+    void setSize(const int &size) { m_size = size; }
+    void setId(const unsigned &id) { m_id = id; }
+    void setKey(const unsigned &key) { m_key = key; }
+    void setValue(const CGNavMetaDataStream &value) { m_value = value; }
+    void setResult(const int &result) { m_result = result; }
+    void setEntries(const CGNavMetaDataVector &entries) { m_entries = entries; }
+    void setSegmentId(const CNavSegmentId &segmentId) { m_segmentId = segmentId; }
+    void setRoute(const CNavRoute &route) { m_route = route; }
+    void setIcon(const int &icon) { m_icon = icon; }
+    void setTitle(const CHBString &title) { m_title = title; }
+    void setCreationTime(const long long &creationTime) { m_creationTime = creationTime; }
+    void setLastChangeTime(const long long &lastChangeTime) { m_lastChangeTime = lastChangeTime; }
+    void setLastAccessTime(const long long &lastAccessTime) { m_lastAccessTime = lastAccessTime; }
+    void setChangeCount(const int &changeCount) { m_changeCount = changeCount; }
+    void setAccessCount(const int &accessCount) { m_accessCount = accessCount; }
+    void setRoutes(const CGNavRouteDataVector &routes) { m_routes = routes; }
+
+private:
+    int m_capacity;
+    int m_isOperable;
+    int m_isPersistent;
+    CGNavRouteInfoVector m_routeInfos;
+    int m_size;
+    unsigned m_id;
+    unsigned m_key;
+    CGNavMetaDataStream m_value;
+    int m_result;
+    CGNavMetaDataVector m_entries;
+    CNavSegmentId m_segmentId;
+    CNavRoute m_route;
+    int m_icon;
+    CHBString m_title;
+    long long m_creationTime;
+    long long m_lastChangeTime;
+    long long m_lastAccessTime;
+    int m_changeCount;
+    int m_accessCount;
+    CGNavRouteDataVector m_routes;
+};
+
+class CGNavRouteMemoryMessage : public CHBStubMessage {
+public:
+    CGNavRouteMemoryMessage(const CHBProcess &process, int kind, unsigned id);
+    void *operator new(unsigned size) throw();
+
+    CGNavRouteMemoryAttributes m_data;
+};
+
 class CGNavRouteMemoryStub {
 public:
     virtual void onAttribute0();
@@ -181,7 +241,7 @@ public:
     virtual void onAttribute31();
     virtual void RM_GetRouteStatisticsResult(const long long &creationTime, const long long &lastChangeTime,
                                              const long long &lastAccessTime, const int &changeCount,
-                                             const int &accessCount, const int &result);
+                                             const int &accessCount, const int &result) __asm__("FUN_0817cfa0");
     void sendError(unsigned id) __asm__("FUN_0817cbf4");
     void sendReplaceRoutesResult(const int &result) __asm__("FUN_0817ce4c");
     void sendResult(const unsigned &id, const CNavSegmentId &segmentId, const int &result) __asm__("FUN_0817cee4");
@@ -199,16 +259,28 @@ public:
     const int &getSize() const { return m_size; }
     CGNavRouteInfoVector &getRouteInfoVector() { return m_routeInfos; }
 
+    void notify(unsigned id) __asm__("FUN_0817d3b8");
+
 private:
-    int m_data[26];
+    int findClient(unsigned id) __asm__("FUN_0806ee48");
+    void sendAttribute(int client, CGNavRouteMemoryMessage *msg) __asm__("FUN_0806ed8c");
+    void sendResponse(int client, CGNavRouteMemoryMessage *msg) __asm__("FUN_0806f404");
+    void sendErrorMessage(int client, CGNavRouteMemoryMessage *msg) __asm__("FUN_0806f2a0");
+    CGNavRouteMemoryMessage *createMessage(CHBStubClient &client) __asm__("FUN_0817ca7c");
+
+    int m_4[3];
+    CHBStubClientList m_clients;
+    char m_52[56];
     int m_capacity;
-    int m_112[2];
+    int m_isOperable;
+    int m_isPersistent;
     CGNavRouteInfoVector m_routeInfos;
     int m_size;
     int m_capacityState;
-    int m_188[2];
-    CNavAttributeState m_routeInfosState;
-    CNavAttributeState m_sizeState;
+    int m_isOperableState;
+    int m_isPersistentState;
+    int m_routeInfosState;
+    int m_sizeState;
 };
 
 class CGNavPersistenceClient {

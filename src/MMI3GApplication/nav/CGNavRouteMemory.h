@@ -98,6 +98,7 @@ class CGNavRouteInfoVector {
 public:
     CGNavRouteInfoVector();
     ~CGNavRouteInfoVector();
+    CGNavRouteInfoVector &operator=(const CGNavRouteInfoVector &other) __asm__("FUN_0817d378");
     const CGNavRouteInfo &operator[](int index) const __asm__("FUN_08153114");
     CGNavRouteInfo &operator[](int index) __asm__("FUN_081532c4");
     int count() const { return m_count; }
@@ -217,6 +218,7 @@ class CGNavRouteDataVector {
 public:
     CGNavRouteDataVector();
     ~CGNavRouteDataVector();
+    CGNavRouteDataVector &operator=(const CGNavRouteDataVector &other) __asm__("FUN_0817dc8c");
     const CGNavRouteData &operator[](int index) const __asm__("FUN_08152f70");
     void append(const CGNavRouteData &route) __asm__("FUN_081578ec");
     int count() const { return m_count; }
