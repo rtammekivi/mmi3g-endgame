@@ -2428,10 +2428,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   Also ruled out: the third argument as a real member by reference, through a reference or pointer local, an inline
   getter, a base class at `+0x4fc` passed as `*this`, a static callee taking `this`, a `const int` local for the 3, an
   early `return`. The callees are `ViewResult2nd`/`ViewResult(const int &, const T &)`.
-- Parked: `08873b10` (find the service, then add or remove the stage listener). After `svc.service = find()` and the null
-  test on r0, firmware reloads the pointer: the add branch via `@(0x24c,self)`, the remove branch through a fresh
-  `self+0x23c` base. Plain fields CSE the return value. A `const &` accessor or a `volatile` field reload through a
-  computed `r4` address. An asm offset barrier reshuffles r9/r10.
 - Parked: `0886f908` (seat status push: `which == -1 || which == 3/4/5` groups, listener `vt[14]`/`vt[15]` with
   0/1, three bits of propByte(obj+0x250) into listener+0xcc, notify `0915d290` `0xc000000c`). An inline
   `int seatGroup(which, g) { return which == -1 || which == g; }` removes the `extu.b`, and `(unsigned)` gives the

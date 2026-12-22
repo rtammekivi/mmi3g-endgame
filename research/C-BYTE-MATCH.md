@@ -7896,3 +7896,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   flag, `mov.l @(r0,r3),r1` for the trace after the store): store through the data object's setter and read through
   its `const int &` getter (`m_data.setPhoneActivity(a || b); trace.info(.., m_data.getPhoneActivity())`). A getter
   returning by value or a direct member read forwards the stored register instead.
+- **A member just stored from a call's result is loaded again from memory, one arm through `@(r0,rS)` and the other
+  through a fresh `this + K` base**: both arms convert the object to a listener base with a null check (`tst rS,rS;
+  bf.s; add; mov #0`), and that check's label ends the cse path, so nothing is forwarded. Convert through a static
+  inline helper taking the derived pointer (`m_proxy->addListener(id, listenerOf(this))`); a `self` local gets the
+  check but keeps the forwarding (`setTelephonyNotification`).
