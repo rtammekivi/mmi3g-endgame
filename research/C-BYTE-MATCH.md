@@ -8263,3 +8263,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `x / 2` never expands to (`expand_divmod` emits `x + sign`, and regmove then ties the sum to `x`). Written out as
   `(isNegative(x) + x) >> 1` with `isNegative` returning `(unsigned)(x >> 31) >> 31` it matches; no flag or type of the
   operand changes the order of the division's own add.
+- **A global stored from a call result and loaded back right after (`mov.l r0,@r1; ..; mov.l @r1,r6`), while the test
+  on the result still uses `r0`:** the global is `volatile`, and the result went through a local first:
+  `int file = open(..); m_file = file; if (file == -1) ..; trace.info(fmt, m_file);`. Its other readers then need a
+  local copy where the firmware reads it once.

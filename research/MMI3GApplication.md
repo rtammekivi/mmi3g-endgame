@@ -2775,6 +2775,13 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     by reference, `goto`, a loop with the index tested after it.
   - `08560ca8` (`MapPresCtrl::responseShowLandmark(int objectId, float aspectRatio)`, virtual at 364): the original
     saves `r10` without using it and keeps `this` in `r11`. Ruled out: copies of each parameter, a reference.
+    Retry: `register int keep __asm__("r10"); __asm__ ("" : "+r" (objectId) : "r" (keep));` as the first statement gives
+    every register and leaves one pair: the firmware has `mov r14,r4` in the delay slot of the trace constructor call and
+    the parameter store `fmov fr5,@r8` before it, ours the other way round (sched2 issues `r4 = r14` together with
+    `add #4,r8`, so the store is the nearest candidate for the slot). `float ratio = aspectRatio;` before the trace gives
+    that order but keeps the copy in `fr12`. Ruled out: the closing-use and `"=r"` forms of the dummy (they also swap the
+    `fmov @r8,fr1` and `mov r9,r6` pair), a volatile barrier, the dummy after the constructor or tied to `this`,
+    `-fno-omit-frame-pointer`, `-fcheck-new`, a reference or pointer to the ratio declared first, a trace reference.
   - `0856f3e8` (`CPNavAudiNG3AppADRSM::processEvent`, class in `nav/CPNavAudiNG3App.h`): only the string load and
     `mov r14,r4` after the second `status == 2` test are swapped, which also turns its `bf.s` into a `bf`.
   - `0858d218` (`CPNavUpdateCtrl`, class in `nav/CPNavUpdateCtrl.h`): only `r8` and `r10` are swapped between the
@@ -3212,8 +3219,13 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     declared before the trace, dead stores of the arguments into a local struct, an empty `for`, `switch`, `goto`
     to a label before the `return`, a nested scope with the result outside, `volatile` locals, a result read back
     from a local array or struct.
-  - `08767fb8` (`CMediaClient` constructor): the offset 620 is loaded into `r0` after the vtable pointer, ours before it.
-    Ruled out: parameter types and flags.
+  - `08767fb8` (`CMediaClient` constructor): `CMediaClient::CMediaClient() {}` added to `mme/CMediaClient.cc` (C1 at the
+    address) matches except one pair: the offset 620 is loaded into `r0` after the vtable pointer, ours before it. Both
+    loads are moved next to the store by local-alloc (`update_equiv_regs`) in the order of the store's `REG_DEAD` notes,
+    ours index first: combine merges `this + 620` into the address and puts the index note in front. The firmware order
+    needs the value's note first, as when the address is already `(plus this index)` at the first life pass. Ruled out:
+    `-fforce-addr`, `-fforce-mem`, `-fno-gcse`, `-fno-regmove`, `-fno-expensive-optimizations`, cse rerun after loop,
+    `-O1`/`-O2`, explicit stores through an `r0` offset (same order, and more differences).
   - `08718e44` (`CSPHPersistenceClientBase::onMessage`): only the case 0x80000001 differs, in the registers of the valid
     flag and of the fourth reference. Ruled out: value types, declaration orders, local copies.
   - `087423d8` (`processActivate`): the second `mkfifo` loads 384 after the path pointer, ours before it. An empty `asm`
