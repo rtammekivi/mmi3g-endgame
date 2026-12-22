@@ -68,6 +68,8 @@ public:
     void writeByte(unsigned char value) __asm__("FUN_08df01a0");
     void writeShort(unsigned short value) __asm__("FUN_08df04ac");
     void writeInt(int value) __asm__("FUN_08df0500");
+    void writeMode(int mode) __asm__("FUN_08df0498");
+    int isOk() const __asm__("FUN_08df0438");
     void writeLong(int high, int low)
     {
         writeInt(high);

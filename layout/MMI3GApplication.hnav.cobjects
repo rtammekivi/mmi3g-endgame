@@ -5025,6 +5025,15 @@ split src/MMI3GApplication/nav/CNavDeviceStatusControlCtrl_dispatch.cc
 split src/MMI3GApplication/nav/CNavDeviceStatusControlCtrl_dtor.cc
 split src/MMI3GApplication/nav/CNavDeviceStatusControlCtrl_updates.cc
 split src/MMI3GApplication/nav/CNavDeviceWPNavigationCtrl_ctor.cc
+split src/MMI3GApplication/nav/CNavExDeviceLocationInput.cc
+split src/MMI3GApplication/nav/CNavExDeviceMapRouteDisplay.cc
+split src/MMI3GApplication/nav/CNavExDevicePositioning.cc
+split src/MMI3GApplication/nav/CNavExDeviceRoute.cc
+split src/MMI3GApplication/nav/CNavExDeviceRouteGuidance.cc
+split src/MMI3GApplication/nav/CNavExDeviceSpeechOutput.cc
+split src/MMI3GApplication/nav/CNavExDeviceStatusControl.cc
+split src/MMI3GApplication/nav/CNavExDeviceTrailManagement.cc
+split src/MMI3GApplication/nav/CNavExDeviceWPNavigation.cc
 split src/MMI3GApplication/nav/CNavDeviceWPNavigationCtrl_dispatch.cc
 split src/MMI3GApplication/nav/CNavDeviceWPNavigationCtrl_dtor.cc
 split src/MMI3GApplication/nav/CNavDeviceWPNavigationCtrl_handlers.cc
