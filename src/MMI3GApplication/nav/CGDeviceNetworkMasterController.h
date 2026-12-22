@@ -14,6 +14,7 @@ public:
     virtual void vf04();
     virtual void invalidate();
     void setPendingError(unsigned char code) __asm__("FUN_08099b74");
+    void setErrorData(const CHBMessageStream &data) __asm__("FUN_08099bc4");
     void setTarget(int target) __asm__("FUN_08099c64");
     int send() __asm__("FUN_08099b1a");
     void registerClient(CHBMOSTPropertyListener *client) __asm__("FUN_08099e90");
@@ -29,6 +30,11 @@ private:
 };
 
 class CHBCentralRegistryProperty : public CHBNetworkMasterProperty {
+public:
+    int hasFilter() const __asm__("FUN_08de64f8");
+    const CHBMessageStream &filter() const __asm__("FUN_08de64dc");
+    int setEntries(const CHBMessageStream &entries) __asm__("FUN_08de6514");
+
 private:
     int m_4[116];
 };
@@ -68,6 +74,14 @@ class CHBMOSTServiceBroker {
 public:
     void request(int id, CGNetworkMasterBrokerListener *listener) __asm__("FUN_0808a094");
     void release() __asm__("FUN_0808a034");
+    const CHBMOSTServiceAddressList &services() const { return m_services; }
+    int servicesState() const { return m_servicesState; }
+
+private:
+    int m_0[83];
+    CHBMOSTServiceAddressList m_services;
+    int m_364[24];
+    int m_servicesState;
 };
 
 class CHBMOSTControl {
@@ -172,6 +186,7 @@ public:
     virtual ~CGDeviceNetworkMasterController();
 
     CGDeviceNetworkMaster *device() const { return m_device; }
+    CHBMOSTServiceBroker *broker() const { return m_broker; }
     CHBMOSTControl *control() const { return m_control; }
     void setConnected(int isConnected) { m_isConnected = isConnected; }
     void updateMaxNode() __asm__("FUN_08dd99fc");

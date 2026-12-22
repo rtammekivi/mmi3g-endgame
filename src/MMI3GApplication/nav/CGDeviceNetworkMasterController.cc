@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most */
-/* asmtree-syms: _ZN31CGDeviceNetworkMasterControllerC1EP20CHBMOSTDeviceFactoryPvPKcS4_=0x08dda1f8 _ZN31CGNetworkMasterPropertyListenerC1EP31CGDeviceNetworkMasterController=0x08dda1cc _ZN29CGNetworkMasterBrokerListenerC1EP31CGDeviceNetworkMasterController=0x08dd9eb8 _ZN30CGNetworkMasterControlListenerC1EP31CGDeviceNetworkMasterController=0x08dd9f88 _ZTV31CGDeviceNetworkMasterController=0x09854844 _ZN31CGDeviceNetworkMasterControllerD0Ev=0x08dda0b4 _ZN31CGDeviceNetworkMasterControllerD1Ev=0x08dda144 _ZN31CGNetworkMasterPropertyListenerD1Ev=0x08dda094 _ZN29CGNetworkMasterBrokerListenerD1Ev=0x08dd9e98 _ZN30CGNetworkMasterControlListenerD1Ev=0x08dd9f68 _ZdlPv=0x0807e414 _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamD1Ev=0x0807d524 */
+/* asmtree-syms: _ZN31CGDeviceNetworkMasterControllerC1EP20CHBMOSTDeviceFactoryPvPKcS4_=0x08dda1f8 _ZN31CGNetworkMasterPropertyListenerC1EP31CGDeviceNetworkMasterController=0x08dda1cc _ZN29CGNetworkMasterBrokerListenerC1EP31CGDeviceNetworkMasterController=0x08dd9eb8 _ZN30CGNetworkMasterControlListenerC1EP31CGDeviceNetworkMasterController=0x08dd9f88 _ZTV31CGDeviceNetworkMasterController=0x09854844 _ZN31CGDeviceNetworkMasterControllerD0Ev=0x08dda0b4 _ZN31CGDeviceNetworkMasterControllerD1Ev=0x08dda144 _ZN31CGNetworkMasterPropertyListenerD1Ev=0x08dda094 _ZN29CGNetworkMasterBrokerListenerD1Ev=0x08dd9e98 _ZN30CGNetworkMasterControlListenerD1Ev=0x08dd9f68 _ZdlPv=0x0807e414 _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN16CHBMessageStreamC1ERKS_=0x0807d454 _ZN25CHBMOSTServiceAddressCopyC1ERK25CHBMOSTServiceAddressList=0x08063318 _ZN25CHBMOSTServiceAddressCopyD1Ev=0x0806318c _ZN21CHBMOSTServiceAddressC1Eiiii=0x08063ac0 _ZN21CHBMOSTServiceAddressD1Ev=0x08063ade */
 #include "CGDeviceNetworkMasterController.h"
 
 void hbAssertFailed(int line, const char *file, const char *text) __asm__("FUN_0807eea8");
@@ -304,4 +304,140 @@ CGDeviceNetworkMasterController::CGDeviceNetworkMasterController(CHBMOSTDeviceFa
         m_control->request(CONTROL_MAX_NODE, &m_controlListener);
         m_control->request(CONTROL_CONFIGURATION, &m_controlListener);
     }
+}
+
+int hbKeepsFixedInstance() __asm__("FUN_08556770");
+
+enum {
+    ANY_ID = 0xff,
+    FIRST_SYSTEM_FBLOCK = 0xf0,
+    ERROR_WRONG_PARAMETER_VALUE = 6,
+    ERROR_WRONG_VALUE = 7,
+    FILTER_POSITION = 1,
+    SCOPE_ENTRY = 1
+};
+
+static inline int isReadRequest(int opType)
+{
+    if (opType == OP_GET)
+        return 1;
+    if (opType == OP_NOTIFY)
+        return 1;
+    if (opType == OP_ERROR)
+        return 1;
+    return 0;
+}
+
+void CGNetworkMasterPropertyListener::processCentralRegistry(const CHBPropertyEvent &event)
+{
+    if (!isReadRequest(event.opType))
+        hbAssertFailed(302, s_file);
+    CHBCentralRegistryProperty &registry = m_controller->device()->centralRegistry();
+    unsigned char fblockId = ANY_ID;
+    unsigned char instanceId = ANY_ID;
+    if (registry.hasFilter() && event.opType != OP_ERROR) {
+        CHBMessageStream filter(registry.filter());
+        int length = filter.m_size;
+        if (length > 0)
+            filter.read(&fblockId, 1);
+        if (length > 1)
+            filter.read(&instanceId, 1);
+    }
+    CHBMOSTServiceBroker *broker = m_controller->broker();
+    if (broker) {
+        int state = broker->servicesState();
+        CHBMOSTServiceAddressCopy copy(broker->services());
+        CHBMOSTServiceAddressList &services = copy;
+        if (state == ATTRIBUTE_VALID) {
+            int count = services.count();
+            if (count > 0) {
+                CHBMessageStream entries;
+                if (fblockId == ANY_ID) {
+                    if (instanceId == ANY_ID) {
+                        int i = 0;
+                        while (i < count)
+                            appendRegistryEntry(services.at(i++), entries, SCOPE_ENTRY);
+                        registry.setEntries(entries);
+                    } else {
+                        registry.setPendingError(ERROR_WRONG_PARAMETER_VALUE);
+                    }
+                } else if (fblockId == 0) {
+                    registry.setPendingError(ERROR_WRONG_PARAMETER_VALUE);
+                    CHBMessageStream info;
+                    info.writeByte(static_cast<unsigned char>(FILTER_POSITION));
+                    info.writeByte(static_cast<unsigned char>(fblockId));
+                    registry.setErrorData(info);
+                } else if (instanceId == ANY_ID) {
+                    int isFound = 0;
+                    for (int i = 0; i < count; i++) {
+                        const CHBMOSTServiceAddress &service = services.at(i);
+                        if (service.fblockKey() >> 8 == fblockId) {
+                            appendRegistryEntry(service, entries, SCOPE_ENTRY);
+                            isFound = 1;
+                        }
+                    }
+                    if (!isFound || fblockId >= FIRST_SYSTEM_FBLOCK) {
+                        registry.setPendingError(ERROR_WRONG_VALUE);
+                        CHBMessageStream info;
+                        info.writeByte(static_cast<unsigned char>(FILTER_POSITION));
+                        info.writeByte(static_cast<unsigned char>(fblockId));
+                        registry.setErrorData(info);
+                    } else {
+                        registry.setEntries(entries);
+                    }
+                } else if (instanceId == 0 && hbKeepsFixedInstance() == 0) {
+                    int isFound = 0;
+                    int i = 0;
+                    while (i < count) {
+                        const CHBMOSTServiceAddress &service = services.at(i);
+                        if (service.fblockKey() >> 8 == fblockId) {
+                            isFound = 1;
+                            appendRegistryEntry(service, entries, SCOPE_ENTRY);
+                        }
+                        i++;
+                        if (i >= count)
+                            break;
+                        if (isFound)
+                            break;
+                    }
+                    if (!isFound) {
+                        registry.setPendingError(ERROR_WRONG_VALUE);
+                        CHBMessageStream info;
+                        info.writeByte(static_cast<unsigned char>(FILTER_POSITION));
+                        info.writeByte(static_cast<unsigned char>(fblockId));
+                        registry.setErrorData(info);
+                    } else {
+                        registry.setEntries(entries);
+                    }
+                } else {
+                    int index = services.find(CHBMOSTServiceAddress(0, instanceId | fblockId << 8, 0, 1));
+                    if (index != -1 && fblockId < FIRST_SYSTEM_FBLOCK) {
+                        const CHBMOSTServiceAddress &service =
+                            static_cast<const CHBMOSTServiceAddressList &>(services).at(index);
+                        if (service.fblockKey() >> 8 != fblockId)
+                            hbAssertFailed(462, s_file);
+                        if ((service.fblockKey() & 0xff) != instanceId)
+                            hbAssertFailed(463, s_file);
+                        appendRegistryEntry(service, entries, SCOPE_ENTRY);
+                        registry.setEntries(entries);
+                    } else {
+                        registry.setPendingError(ERROR_WRONG_VALUE);
+                        CHBMessageStream info;
+                        info.writeByte(static_cast<unsigned char>(FILTER_POSITION));
+                        info.writeByte(static_cast<unsigned char>(fblockId));
+                        info.writeByte(static_cast<unsigned char>(instanceId));
+                        registry.setErrorData(info);
+                    }
+                }
+            } else {
+                registry.setPendingError(ERROR_NOT_AVAILABLE);
+            }
+        } else {
+            registry.setPendingError(ERROR_NOT_AVAILABLE);
+        }
+    } else {
+        registry.setPendingError(ERROR_NOT_AVAILABLE);
+    }
+    registry.setTarget(event.source);
+    registry.send();
 }
