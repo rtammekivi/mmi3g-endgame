@@ -396,8 +396,12 @@ split src/MMI3GApplication/mme/CSGMmeRipProxy.cc
 split src/MMI3GApplication/mme/CSGMmeRipProxyRequests.cc
 split src/MMI3GApplication/irc/CSGNameResolveClientProxy.cc
 split src/MMI3GApplication/video/CSGVideoManagementProxy.cc
+split src/MMI3GApplication/video/CSGVideoManagementProxyRequests.cc
+split src/MMI3GApplication/video/CSGVideoManagementClientProxyRequests.cc
 split src/MMI3GApplication/tuner/CSGTVHI01Proxy.cc
+split src/MMI3GApplication/tuner/CSGTVHI01ProxyRequests.cc
 split src/MMI3GApplication/telephony/CSGTelephonyProxy.cc
+split src/MMI3GApplication/telephony/CSGTelephonyProxyRequests.cc
 split src/MMI3GApplication/media/CSGMediaDetectorProxy.cc
 split src/MMI3GApplication/dtcp/CGDTCPProxy.cc
 split src/MMI3GApplication/dtcp/CGDTCPProxyRequests.cc
