@@ -22,6 +22,7 @@ public:
     int peek(void *data, unsigned size, int *length) __asm__("FUN_08e462e8");
     int readDone() __asm__("FUN_08e462fc");
     int nextAuftragsnummer() __asm__("FUN_08e46434");
+    int navCoreFreeSize() __asm__("FUN_08e48d6c");
     int freeSize() __asm__("FUN_08e46de4");
 
 private:

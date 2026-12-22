@@ -4025,6 +4025,10 @@ split src/MMI3GApplication/nav/CWPNavigationFromMMI_readRing.cc
 split src/MMI3GApplication/nav/CWPNavigationFromMMI_requests.cc
 split src/MMI3GApplication/nav/CWPNavigationFromRGWP.cc
 split src/MMI3GApplication/nav/CWPNavigationFromRGWP_readRing.cc
+split src/MMI3GApplication/nav/CNavSpeechOutputFromMMI_readRing.cc
+split src/MMI3GApplication/nav/CNavSpeechOutputFromMMI_requests.cc
+split src/MMI3GApplication/nav/CSNCNavSpeechOutputImpl_constructor.cc
+split src/MMI3GApplication/nav/CSNCNavSpeechOutputImpl_voiceAdvice.cc
 split src/MMI3GApplication/hb/notifySetterPlain.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_console.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_convert.cc

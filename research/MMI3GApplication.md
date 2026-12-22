@@ -3720,3 +3720,15 @@ calls of any other. Parked:
 - `CTVTunerPresCtrl` processVMAvailable (089b21d8), 2-3 words: the second field (info + 100) is addressed as a pointer built
   in place from info + 64, GCC folds it to one displacement or to info + 100. Tried: references, pointers and accessors for
   the inner struct and either field, a base class upcast.
+
+## Navigation core services (0x81e0000-0x81fffff, `nav/CSNC*Impl*`, `nav/CNav*From*`)
+
+- `CSNCNavTrailMgtImpl::requestTrailStore` (081f4bc8), about 30 words: `this`, the data object and one shared zero hold
+  r12/r13/r11, GCC keeps the length address in a register and rotates the rest. Tried: every order of the three locals,
+  the buffer handling as an inline helper (pointer and reference), a named zero.
+- `CSNCNavSpeechOutputImpl::requestVoiceAdvice` (081f07a0), about 15 words: both repeat branches store a zero kept in r10
+  since before the trace, GCC stores the call result it knows to be zero. Tried: the zero as a local of several types,
+  the result as `int` and `bool`, early return, the branches swapped.
+- `CNavSpeakerListRingSp::readNavCoreMessage` (081f1a10), about 12 words: speaker id built in r1 (GCC r2) and the spilled
+  loop counter starts in r11 (GCC r1). The language word is read before the name is copied and split with
+  `code >>= 16`, `code >>= 8`. Tried: all statement and declaration orders of the loop body, three loop forms.
