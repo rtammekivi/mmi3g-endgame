@@ -284,23 +284,23 @@ void CHBMOSTDiagnostics::processEvent(CHBTimerEvent &event)
 {
     CHBTrace trace(&traceDiagnostics);
     trace.info(s_timerEvent);
-    if (CHBFuncTimer::matches(event.m_timerId, &m_netOnTimer)) {
+    if (CHBTimer::matches(event.m_timerId, &m_netOnTimer)) {
         trace.info(s_timerShortUnlock);
         if (m_unlockState == UNLOCK_CONFIGURED)
             m_unlockState = UNLOCK_READY;
         else if (m_unlockState == UNLOCK_NET_ON)
             m_unlockState = UNLOCK_NET_ON_STABLE;
-    } else if (CHBFuncTimer::matches(event.m_timerId, &m_lightOffTimer)) {
+    } else if (CHBTimer::matches(event.m_timerId, &m_lightOffTimer)) {
         trace.info(s_timerLightNotOff);
         m_lightNotOff++;
         updateLightNotOff(m_lightNotOff);
         dumpAll();
-    } else if (CHBFuncTimer::matches(event.m_timerId, &m_configStatusTimer)) {
+    } else if (CHBTimer::matches(event.m_timerId, &m_configStatusTimer)) {
         trace.info(s_timerConfigStatus);
         m_configStatusTimeouts++;
         updateConfigStatusTimeout(m_configStatusTimeouts);
         dumpAll();
-    } else if (CHBFuncTimer::matches(event.m_timerId, &m_shortUnlockTimer)) {
+    } else if (CHBTimer::matches(event.m_timerId, &m_shortUnlockTimer)) {
         if (m_unlockState == UNLOCK_DETECTED) {
             if (!m_isShutdown) {
                 m_shortUnlocks++;

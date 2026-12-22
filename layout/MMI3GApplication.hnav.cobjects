@@ -5295,6 +5295,7 @@ split src/MMI3GApplication/nav/CStdCLibWrapper.cc
 split src/MMI3GApplication/nav/CMostHandle_error.cc
 split src/MMI3GApplication/nav/CHBMOSTDiagnostics.cc
 split src/MMI3GApplication/nav/CGNetworkMasterDiagnostics.cc
+split src/MMI3GApplication/nav/CHBNetBlockInformationHandler.cc
 split src/MMI3GApplication/nav/navStringListEqual.cc
 split src/MMI3GApplication/nav/routeFlagsKind.cc
 split src/MMI3GApplication/nav/CSNCWPNavigationImpl_constructor.cc

@@ -3,8 +3,7 @@
 
 #pragma interface
 
-#include "CHBLogFuncBase.h"
-#include "CHBString.h"
+#include "CHBMOSTSubsystem.h"
 
 struct CHBUnacknowledgedMessage {
     CHBUnacknowledgedMessage();
@@ -50,8 +49,17 @@ public:
     void setExclusiveMessageTransmissionMode(const int &mode) __asm__("FUN_08ddf01c");
 };
 
+class CHBMostClientList {
+public:
+    CHBMostClientList();
+
+private:
+    int m_0[4];
+};
+
 class CHBMOSTDiagnosticsStub {
 public:
+    CHBMOSTDiagnosticsStub();
     virtual ~CHBMOSTDiagnosticsStub();
     virtual void vf08();
     virtual void vf0c();
@@ -65,22 +73,26 @@ public:
     virtual void updateNetOff(int isOff);
     virtual void vf30();
     virtual void updateUnansweredMessage(const CHBUnansweredMessage &message);
-    virtual void vf38();
-    virtual void vf3c();
-    virtual void vf40();
+    virtual void requestSetTxGain(const int &gain);
+    virtual void requestResetErrorCounters();
+    virtual void requestSetExclusiveMode(const int &mode);
     virtual void vf44();
-    virtual void vf48();
+    virtual void requestErrorCounters();
     virtual void responseErrorCounters(const CHBMostErrorCounters &counters);
+    virtual void vf50();
+    virtual void vf54();
+
+    const int &isNetOff() const { return m_isNetOff; }
 
 protected:
-    const int &isNetOff() const { return m_isNetOff; }
     int m_4[37];
     int m_isNetOff;
-    int m_156[18];
+    int m_156[14];
 };
 
-class CHBMOSTDiagnostics : public CHBMOSTDiagnosticsStub {
+class CHBMOSTDiagnostics : public CHBMOSTDiagnosticsStub, public CHBTimerListener {
 public:
+    CHBMOSTDiagnostics *instance() __asm__("FUN_08dd6948");
     void reportShortUnlockEvent() __asm__("FUN_08dd6958");
     void dumpAll() __asm__("FUN_08dd69cc");
     void reportMPRChangedDelayedEvent(int oldPosition, int newPosition) __asm__("FUN_08dd6ac4");
@@ -116,15 +128,15 @@ private:
     CHBUnacknowledgedMessage m_unacknowledged;
     CHBUnansweredMessage m_unanswered;
     int m_unlockState;
-    CHBFuncTimer m_netOnTimer;
-    CHBFuncTimer m_shortUnlockTimer;
-    CHBFuncTimer m_lightOffTimer;
+    CHBTimer m_netOnTimer;
+    CHBTimer m_shortUnlockTimer;
+    CHBTimer m_lightOffTimer;
     int m_isShutdown;
     int m_hasCriticalUnlock;
-    CHBFuncTimer m_configStatusTimer;
+    CHBTimer m_configStatusTimer;
     CHBNetServiceWrapper *m_netService;
     int m_exclusiveMode;
-    int m_364[4];
+    CHBMostClientList m_clients;
     int m_configStatus;
 };
 
