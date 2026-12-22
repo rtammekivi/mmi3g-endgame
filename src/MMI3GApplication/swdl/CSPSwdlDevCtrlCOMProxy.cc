@@ -8,10 +8,15 @@ CCOMStream &operator<<(CCOMStream &stream, const CSPSwdlDevCtrlCOMProxy::EMessag
 CCOMInput &readMessage(CCOMInput &stream, int &id) __asm__("FUN_086b3a28");
 CCOMStream &operator<<(CCOMStream &stream, const CSwdlDevCtrlKind &value) __asm__("FUN_086b3adc");
 CCOMStream &operator<<(CCOMStream &stream, const CSwdlDevCtrlState &value) __asm__("FUN_086b3afa");
+CCOMInput &readKind(CCOMInput &stream, int &value) __asm__("FUN_086b3a64");
+CCOMInput &readState(CCOMInput &stream, int &value) __asm__("FUN_086b3abe");
 
+extern const CHBTraceInfo s_traceProcessRequest __asm__("d_09ce508c");
 extern const CHBTraceInfo s_traceProcessNotify __asm__("d_09ce5098");
 extern const char s_file[] __asm__("s_095c58f8");
 extern const char s_processNotify[] __asm__("s_095c5914");
+extern const char s_processRequest[] __asm__("s_095c5948");
+extern const char s_unknownRequest[] __asm__("s_095c5978");
 
 void CSPSwdlDevCtrlCOMProxy::request2(unsigned device, unsigned char type, unsigned char state)
 {
@@ -82,4 +87,132 @@ void CSPSwdlDevCtrlCOMProxy::processNotify(CCOMInput &input)
         notify(id, valid);
     else
         hbAssertFailed(75, s_file);
+}
+
+void CSPSwdlDevCtrlCOMProxy::processRequest(CCOMInput &input)
+{
+    CHBTrace trace(&s_traceProcessRequest);
+    int id = -1;
+    readMessage(input, id);
+    trace.info(s_processRequest, id);
+    switch (id) {
+    case 5: {
+        int kind;
+        readKind(input, kind);
+        unsigned char flag;
+        input >> flag;
+        reply5(kind, flag != 0);
+        break;
+    }
+    case 6: {
+        unsigned char flag;
+        input >> flag;
+        reply6(flag != 0);
+        break;
+    }
+    case 7: {
+        unsigned char flag;
+        input >> flag;
+        reply7(flag != 0);
+        break;
+    }
+    case 4:
+        reply4();
+        break;
+    case 0: {
+        unsigned char value;
+        input >> value;
+        reply0(value);
+        break;
+    }
+    case 1: {
+        unsigned char first;
+        input >> first;
+        unsigned char second;
+        input >> second;
+        reply1(first, second);
+        break;
+    }
+    case 2: {
+        unsigned char first;
+        input >> first;
+        unsigned char second;
+        input >> second;
+        reply2(first, second);
+        break;
+    }
+    case 3: {
+        unsigned char first;
+        input >> first;
+        unsigned char second;
+        input >> second;
+        reply3(first, second);
+        break;
+    }
+    case 8: {
+        unsigned short value;
+        input >> value;
+        reply8(value);
+        break;
+    }
+    case 9:
+        reply9();
+        break;
+    case 10:
+        reply10();
+        break;
+    case 11:
+        reply11();
+        break;
+    case 15:
+        reply15();
+        break;
+    case 12: {
+        unsigned char flag;
+        input >> flag;
+        reply12(flag != 0);
+        break;
+    }
+    case 13: {
+        unsigned char flag;
+        input >> flag;
+        reply13(flag != 0);
+        break;
+    }
+    case 14:
+        reply14();
+        break;
+    case 16:
+        reply16();
+        break;
+    case 17:
+        reply17();
+        break;
+    case 18: {
+        int state;
+        readState(input, state);
+        reply18(state);
+        break;
+    }
+    case 19: {
+        int state;
+        readState(input, state);
+        reply19(state);
+        break;
+    }
+    case 20: {
+        unsigned char flag;
+        input >> flag;
+        reply20(flag != 0);
+        break;
+    }
+    case 21: {
+        unsigned char flag;
+        input >> flag;
+        reply21(flag != 0);
+        break;
+    }
+    default:
+        trace.error(s_unknownRequest, id);
+    }
 }

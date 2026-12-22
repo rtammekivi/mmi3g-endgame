@@ -25,6 +25,9 @@ CCOMStream &operator<<(CCOMStream &stream, const long &value) __asm__("FUN_0805e
 CCOMStream &operator<<(CCOMStream &stream, const unsigned long &value) __asm__("FUN_0805e9ba");
 CCOMStream &operator<<(CCOMStream &stream, const long long &value) __asm__("FUN_08158a72");
 CCOMInput &operator>>(CCOMInput &stream, unsigned char &value) __asm__("FUN_0805e960");
+CCOMInput &operator>>(CCOMInput &stream, unsigned short &value) __asm__("FUN_0805e99c");
+CCOMInput &operator>>(CCOMInput &stream, long &value) __asm__("FUN_0805e9d8");
+CCOMInput &operator>>(CCOMInput &stream, int &value) __asm__("FUN_08062310");
 CCOMInput &operator>>(CCOMInput &stream, CHBString &value) __asm__("FUN_0807809c");
 
 class CHBSocketStream {
@@ -79,8 +82,20 @@ private:
     int m_0[4];
 };
 
+class CCOMNameList {
+public:
+    CCOMNameList();
+    ~CCOMNameList();
+    CCOMInput &read(CCOMInput &stream) __asm__("FUN_084454b8");
+
+private:
+    int m_0[4];
+};
+
 class CCOMByteList {
 public:
+    CCOMByteList();
+    CCOMInput &read(CCOMInput &stream) __asm__("FUN_0808c5b4");
     CCOMByteList(const CCOMByteList &other);
     ~CCOMByteList();
     CCOMStream &write(CCOMStream &stream) const __asm__("FUN_0808c4d8");
