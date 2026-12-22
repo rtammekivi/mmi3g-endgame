@@ -7970,3 +7970,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `const volatile &` (`CMostEmptyRecord107` in `most/CMostRecordProperties.cc`).
 - **An internal compiler error in the thunk of a class with several bases**: GCC 3.4 crashes on a file whose first function is a virtual with
   destructible locals and an adjusting thunk; put a non-virtual function first.
+- Two callee-saved registers swapped in a large function are a near tie in allocation priority (references over live
+  length), and the cause can be far away: a clamp written out in place where the original called an inline helper has
+  fewer pre-allocation insns, which shortens one range more than the other. Pad the ranges with `asm volatile("")` to
+  find which stretch is too short, then look for helpers there.
+- `return -1` marks its branch as a predicted-cold negative return and moves the block to the end of the function;
+  `r = -1; break; ... return r;` leaves it in place.

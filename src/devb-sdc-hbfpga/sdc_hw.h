@@ -140,7 +140,7 @@ typedef volatile struct {
     uint32_t reserved34[2];
     uint32_t version;
     uint32_t reserved40[5];
-    uint32_t blklen;
+    uint32_t timeout;
     uint32_t dma_window;
 } sdc_regs_t;
 
@@ -183,8 +183,8 @@ typedef struct {
     uint32_t max_wait;
     uint32_t waits;
     uint32_t wait_total;
-    uint32_t rd_blklen;
-    uint32_t wr_blklen;
+    uint32_t rd_timeout;
+    uint32_t wr_timeout;
 } sdc_hw_t;
 
 typedef enum {
@@ -218,11 +218,11 @@ typedef struct {
     uint32_t blk_count;
     uint32_t speed;
     int write_protect;
-    uint16_t mid;
+    uint8_t mid;
     uint16_t oemid;
     char name[10];
     uint8_t rev;
-    uint8_t reserved2f[5];
+    uint32_t serial;
 } sdc_info_t;
 
 typedef struct {

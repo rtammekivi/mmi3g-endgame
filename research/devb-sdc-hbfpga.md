@@ -4,10 +4,9 @@ Harman's code is built with `-O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-t
 library and the FPGA version code are `-O2 -fpic`. `-fno-crossjumping` shows as repeated epilogues and log calls,
 `-fno-unit-at-a-time` as tables and strings in definition order.
 
-In C: `bitmask.c`, `dx.c`, `module.c`, `info.c`, `sdc_hw.c`, `sdc_card.c`, the start of the identification object
-(`sdc_ident.c`, through `sdcCheckOcr`) and the PCI DMA library. Left: that object from `0x08048920` on (geometry,
-speed, identification), `sdc_sense`, `sdc_read_write`, `sdc_io`, the driver thread, the trace code and `main`. A
-second `"%s: assert"` in `.rodata` marks where the next object starts.
+In C: `bitmask.c`, `dx.c`, `module.c`, `info.c`, `sdc_hw.c`, `sdc_card.c`, the identification object (`sdc_ident.c`,
+also `-fno-trapping-math`) and the PCI DMA library. Left: the object from `0x0804ed60` on (`main`, `sdc_enumerate`,
+`sdc_sense`, `sdc_read`, `sdc_io`, the driver threads and the trace code). A second `"%s: assert"` in `.rodata` marks where the next object starts.
 
 ## Parked: `sdc_init` (`0x08046ce0`)
 
