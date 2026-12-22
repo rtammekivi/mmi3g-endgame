@@ -13,7 +13,9 @@ struct CDmsStringList {
     ~CDmsStringList();
     void append(const CHBString &s) __asm__("FUN_08064d54");
     int count() const { return m_count; }
+    CHBString &operator[](int i) __asm__("FUN_080643b4");
     const CHBString &operator[](int i) const __asm__("FUN_0806c590");
+    void clear() __asm__("FUN_0806e1c4");
 };
 
 class CDMSFacade {
@@ -47,9 +49,12 @@ public:
     virtual void vf9();
     virtual void vf10();
     virtual void vf11();
-    virtual void vf12();
+    virtual int attach(void *listener, const CHBString &name, const CHBString &source);
     virtual void vf13();
     virtual void updateTables(const CDmsStringList &tables, const int &kind, const CHBString &filter, int a, int b);
+    virtual void connect(void *listener, const CHBString &service, const CHBString &database,
+                         const CHBString &device);
+    virtual void disconnect(void *listener);
 };
 
 struct CDmsNotifier {

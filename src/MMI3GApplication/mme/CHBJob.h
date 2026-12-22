@@ -6,7 +6,10 @@
 #include "CHBString.h"
 
 struct CMmeDevice {
-    char m_0[12];
+    unsigned char m_fblockId;
+    unsigned char m_instanceId;
+    int m_source;
+    unsigned char m_sourceId;
 };
 
 class CMmeDeviceList {
@@ -47,15 +50,15 @@ public:
     CHBString m_qdbConfigFile;
     CHBString m_librarySection;
     CHBString m_mmeSection;
-    CHBString m_customSection;
     CHBString m_temporarySection;
+    CHBString m_customSection;
     CHBString m_icuDataFile;
     int m_alwaysUseIcu;
     int m_72;
     int m_76;
     CHBString m_implementationName;
-    signed char m_84;
-    signed char m_85;
+    unsigned char m_logDevType;
+    unsigned char m_logDevInstance;
     int m_mmePriority;
     int m_reportDeletedFiles;
     int m_96;

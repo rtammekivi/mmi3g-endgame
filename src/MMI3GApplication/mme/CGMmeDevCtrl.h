@@ -52,6 +52,9 @@ public:
     int state() const { return m_state; }
     CGMmeDmsNotifier &notifier() { return m_notifier; }
     CHBEventReceiver &receiver() { return m_receiver; }
+    void onDatabaseState(int isConnected, int isRestart) __asm__("FUN_083d2f10");
+    void onHddState() __asm__("FUN_083d2f4c");
+    void setAudioState(int state) __asm__("FUN_083d2fcc");
     void restartDeviceDetection() __asm__("FUN_083d310c");
     CHBJobQueue &jobs() { return m_jobs; }
     CHBJobQueue &abortJobs() { return m_abortJobs; }
