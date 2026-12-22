@@ -3720,6 +3720,8 @@ calls of any other. Parked:
     (priorities 3F/244 against 2f/72, they flip at about 241). Ruled out: `isTrue()`, `? 1 : 0`, `!!`, `== true`, a
     declared flag, swapped arms, `!= 0`/`== 0`/`== 1` on `isSingle`, a `type` local, a `switch`, `-fno-gcse`,
     `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`, `-fno-if-conversion(2)`.
+    Earlier rounds: comparison helpers by value and by reference, nested conditionals, a drive name reference, a second
+    name for the comparison.
   - `085d7388` (audio management constructor): the firmware has a dead `mov r9,r4` in front of the stores of `m_284` and `m_288`,
     everything else matches with the `memset` of the features declared under another name. Ruled out: nested structs. Retry: a `pure` member
     called for an unused value in the initialiser of `m_284` leaves nothing behind either.
@@ -3736,10 +3738,10 @@ calls of any other. Parked:
     wins. Ruled out: `const`, `unsigned`, `long`, `short` and enum parameters, c by reference, reference and accessor forms
     of the two structs.
   - `085facac` (`requestKeyInputAvailable`): only the call-saved registers of the code, `this` and the key differ. Ruled out: key
-    types and order, a reference helper, a 16-bit mask.
-  - `085d50e0` (drive information request): everything matches except which function address keeps `r13`: the firmware the
-    string assignment, ours the string comparison. Ruled out: comparison helpers by value and by reference, `int` and `bool`
-    flags for "is a changer", nested conditionals, a drive name reference, a second name for the comparison.
+    types and order, a reference helper, a 16-bit mask. Retry: global alloc takes `code` first
+    (ours shifts it in place for the key source, which gives it a second set and five references), then the key, then
+    `this`; the original shifts a copy in `r1` and ranks key, `this`, `code`. Ruled out for the copy: eight forms of
+    the inline source helper (`int`, reference, `unsigned short`, own local, `>>=`), open code with one reused variable.
   - `085d8ef8` (file attributes request): the reload of the entry is in `r7`, ours in `r6`, and the last argument of the
     `memset` is set later. Ruled out: an inline clear, the real `memset`, `-fno-builtin`, by-reference mask helpers.
 
