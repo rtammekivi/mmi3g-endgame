@@ -66,4 +66,13 @@ private:
     int m_56[30];
 };
 
+class CHBSqlJobAttachDetach : public CHBSqlJob {
+public:
+    CHBSqlJobAttachDetach(int client, int id, CHBSqlDatabase *database, const CHBString &file, const CHBString &name);
+    virtual ~CHBSqlJobAttachDetach();
+
+private:
+    int m_56[3];
+};
+
 #endif
