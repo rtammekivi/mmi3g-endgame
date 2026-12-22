@@ -8950,3 +8950,16 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A null check after `new` without `-fcheck-new`: redeclare `operator new(unsigned) throw()`.
 - `mov #1,rA` missing before a status accumulation: the first getter is `if (!(get(x) && isValid)) isValid = 0;`.
 - A compile error scores 0 differing lines in a script that counts diff markers: confirm every 0 with `clscheck.py`.
+- **`mov #0,rN; tst rN,rN; bt` kept at a function's entry**: a retry flag tested at the `goto` target and cleared inside its own block
+  (`again: if (isRepeated) { isRepeated = 0; ... }`) (MMI3GApplication `nav/CRGManeuverTimeCalc_times.cc`).
+- **`cmp/ge` against a constant with a separate load of the result**: `x > 200 ? x : 200` folds to a maximum, `x < 200 ? 200 : x` does not
+  (MMI3GApplication `nav/CRGManeuverTimeCalc_times.cc`).
+- **A register loaded and never used before a call to a varargs function**: a missing argument; count the conversions in the format string
+  (MMI3GApplication `nav/CRGManeuverTimeCalc_times.cc`).
+- **Two registers swapped over a large function with everything else equal**: compare the priorities in the `.lreg` dump
+  (`floor_log2(refs) * refs / live length`). Keeping a constant such as -1 in a function-scope variable is enough to tip them
+  (MMI3GApplication `nav/CRGManeuverTimeCalc_times.cc`).
+- **A field of a large stack object addressed from the frame** where ours goes through the object's base register: read it through a cast
+  offset (`((const SPointKind *)((const char *)&maneuver + 3284))->m_exits`) (MMI3GApplication `nav/CRGManeuverTimeCalc_times.cc`).
+- **One `mov #0` per store when several `unsigned short` members are cleared**: the inline method stores the constant directly instead of
+  passing it through a parameter or local (MMI3GApplication `nav/CNavExDevice*.cc`).

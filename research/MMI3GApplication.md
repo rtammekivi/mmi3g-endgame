@@ -4752,3 +4752,14 @@ Differences are the number of instructions of the best draft that differ.
     `CGFixed` expressions without locals (`w1 = (3vvv - 6vv + 4) / 6` and so on, `v = CGFixed(i) / CGFixed(256)`). What differs is how
     the two groups of three words at 1752 and 1776 are cleared: the firmware steps a pointer. Ruled out: `CGFixed` members and
     arrays, a value initialised struct of two or three words, nested structs.
+
+## Navigation MOST devices 0x8e0-0x8e2 (`nav/CNavExDevice*`, `nav/CNavExLogdev*`)
+
+- `08e21afc` (`responseNav_DiskInfo`): 122 instructions against 123, 23 lines. The original computes the text buffer's address again before
+  `setText` and before the destructor, and stores the state through its own address. The found flag before or after the trace, the state
+  and the buffer, `int` and `bool`, a separate state assignment and a struct around both were tried.
+- `08e22f70` (`requestRouteNewTrip`): 90 lines. The original gives the two readers separate stack slots (28 and 40, frame 56), ours share one
+  (frame 44). Copy-initialised payloads, inline helpers by value and by reference, a split helper, a ternary and reference-bound temporaries
+  were tried.
+- `08e2676c` (`responseLI_ValueListGet`): right size (211), 41 lines. The handle, `this` and the start index sit in other registers. Best with
+  the size read before the option count and the option set outside the loop.
