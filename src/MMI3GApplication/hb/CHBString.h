@@ -80,7 +80,19 @@ public:
     CHBString &replaceAll(const CHBString &from, const CHBString &to) __asm__("FUN_08078e7c");
 #endif
     ~CHBString();
+#ifdef CHBSTRING_INLINE_ASSIGN
+    CHBString &operator=(const CHBString &s)
+    {
+        if (m_p != s.m_p) {
+            release();
+            m_p = s.m_p;
+            grow(0, *(unsigned *)(s.m_p + 4));
+        }
+        return *this;
+    }
+#else
     CHBString &operator=(const CHBString &s) __asm__("FUN_080641d0");
+#endif
     CHBString &operator=(const char *s) __asm__("FUN_0806a1b8");
     CHBString &operator+=(const CHBString &s) __asm__("FUN_08078a84");
     CHBString &operator+=(const char *s) __asm__("FUN_08078aec");

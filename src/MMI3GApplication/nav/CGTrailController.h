@@ -230,17 +230,26 @@ protected:
     int m_8;
 };
 
+class CGContainerObject {
+public:
+    void addReference() __asm__("FUN_080b6ef0");
+
+private:
+    int m_0[7];
+};
+
 class CGTrailTile {
 public:
-    CGTrailTile();
+    CGTrailTile() : m_object(0) {}
     CGTrailTile(const CGTrailTile &other);
     ~CGTrailTile();
     void clear() __asm__("FUN_08cc4954");
     CGTrailTile &operator=(const CGTrailTile &other) __asm__("FUN_08cf0c30");
     static CGTrailTile create(int size, int heap) __asm__("FUN_08cf0cc4");
+    CGContainerObject *object() const { return m_object; }
 
 private:
-    int m_object;
+    CGContainerObject *m_object;
 };
 
 class CGTrailController : public CGHydraController {

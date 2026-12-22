@@ -4490,6 +4490,8 @@ split src/MMI3GApplication/nav/xacCountryRules.cc
 split src/MMI3GApplication/nav/CGTmcShmDevCtrl_state.cc
 split src/MMI3GApplication/nav/CGTrailController_message.cc
 split src/MMI3GApplication/nav/CGMostTrailSotCom.cc
+split src/MMI3GApplication/nav/CGTerrainGetContainerTask.cc
+split src/MMI3GApplication/nav/CGTerrainController.cc
 split src/MMI3GApplication/nav/CGTrailController.cc
 split src/MMI3GApplication/nav/CGWorkerThread_wait.cc
 split src/MMI3GApplication/nav/CGnLogTrace_enabled.cc

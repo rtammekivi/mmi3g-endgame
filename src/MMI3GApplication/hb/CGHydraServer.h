@@ -239,6 +239,19 @@ struct CHydraMemory {
     int m_handle;
 };
 
+class CHydraPool {
+public:
+    static void release(int address) __asm__("FUN_080b6ffc");
+    unsigned size() const { return m_size; }
+    int base() const { return m_base; }
+
+private:
+    int m_0[3];
+    unsigned m_size;
+    CHydraMemory *m_memory;
+    int m_base;
+};
+
 struct CHydraServerEvent {
     int m_0[2];
     int m_size;
@@ -272,6 +285,7 @@ public:
     void deregisterController(CHydraController *controller) __asm__("FUN_080af888");
     void startResourceCheckTimer() __asm__("FUN_080af90c");
     int containerHeap() const { return m_656[1]; }
+    const CHydraPool &pool() const { return *reinterpret_cast<const CHydraPool *>(m_636); }
 
 private:
     int m_636[4];
