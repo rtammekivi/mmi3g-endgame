@@ -508,6 +508,7 @@ split src/MMI3GApplication/mme/CMmeApiHelpers.cc
 split src/MMI3GApplication/mme/CMmeApiWrappers.cc
 split src/MMI3GApplication/mme/CMmeWorker.cc
 split src/MMI3GApplication/mme/CMmeMetadataXml.cc
+split src/MMI3GApplication/mme/CMmeTrackInfo_equals.cc
 split src/MMI3GApplication/mme/CMetaItem_assign.cc
 split src/MMI3GApplication/mme/CMetaItem_insert.cc
 split src/MMI3GApplication/media/CMedParkedA.cc
@@ -708,6 +709,7 @@ split src/MMI3GApplication/bt/CBthsBaseLifecycle.cc
 split src/MMI3GApplication/bt/CBthsBaseSetup.cc
 split src/MMI3GApplication/media/CSGMediaDetectorClientBaseMessage.cc
 split src/MMI3GApplication/bt/CSGBTTelephonyClientBaseMessage.cc
+split src/MMI3GApplication/bt/CSGTelephonyClientBaseMessage.cc
 split src/MMI3GApplication/bt/CSPHBluetoothStubResp.cc
 split src/MMI3GApplication/bt/CSPHBluetoothStubResp2.cc
 split src/MMI3GApplication/bt/CSPHBtPresCtrlStubResp.cc

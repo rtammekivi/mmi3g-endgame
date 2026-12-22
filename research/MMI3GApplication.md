@@ -2738,7 +2738,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     tails); `0904cd4c` (pool load scheduled into the prologue); `08f46648` (`-1` path layout); `09051354` (`s` and
     `p` registers swapped); `08f5c7d4` (`s + 72` kept in `r8`).
   - `09019fb0` family (2): one stack byte reload and store the original does not have.
-  - `08fab5c0` (switch, not tried), `09149030` (switch misdecoded in the asm tree, skipped).
+  - `09149030` (switch misdecoded in the asm tree, skipped).
 ## Round mmi-r8 (0x915a0cc and up, `famtop/`, `tools/famtpl/top_*.in`)
 
 - Matched 182: the 0x9229000-0x923c000 query/record module by hand (query calls and response handlers, record
