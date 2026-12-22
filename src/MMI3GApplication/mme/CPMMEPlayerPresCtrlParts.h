@@ -51,6 +51,17 @@ public:
     void release() __asm__("FUN_08461f9c");
 };
 
+struct SMediaPosition {
+    unsigned long long deviceID;
+    unsigned mediumID;
+    CPlaylistEntryList folderPath;
+};
+
+struct SPlayedEntry {
+    unsigned long long entryID;
+    int time;
+};
+
 class CPMediaPlayerModelBase {
 public:
     virtual ~CPMediaPlayerModelBase();
@@ -91,7 +102,7 @@ public:
     virtual void modelSlot34();
     virtual void modelSlot35();
     virtual void modelSlot36();
-    virtual void modelSlot37();
+    virtual void requestChangeActiveMedia(const unsigned long long &deviceID, const unsigned &mediumID);
     virtual void modelSlot38();
     virtual void modelSlot39();
     virtual void modelSlot40();
@@ -177,11 +188,30 @@ public:
     virtual void modelSlot120();
     virtual void modelSlot121();
     void notify(unsigned id) __asm__("FUN_091832a8");
+    const int &browseMode() const { return m_modelBrowseMode; }
+    const int &contentFilter() const { return m_modelContentFilter; }
+    const SMediaPosition &position() const { return m_position; }
+    const SPlayedEntry &playedEntry() const { return m_playedEntry; }
 
 protected:
-    char m_4[0xd8 - 4];
+    char m_4[0x6c - 4];
+    int m_modelBrowseMode;
+    int m_modelContentFilter;
+    char m_116[0x7c - 0x74];
+    SMediaPosition m_position;
+    char m_176[0xd8 - 0xb0];
     CMediaEntryList m_media;
-    char m_260[608 - 260];
+    char m_260[0x170 - 0x104];
+    SPlayedEntry m_playedEntry;
+    char m_380[0x1f8 - 0x17c];
+    int m_browseModeState;
+    int m_contentFilterState;
+    char m_512[0x208 - 0x200];
+    int m_mediumState;
+    int m_folderPathState;
+    char m_528[0x220 - 0x210];
+    int m_playedEntryState;
+    char m_548[608 - 0x224];
 };
 
 class CHBComponentBase {
@@ -321,6 +351,7 @@ private:
 };
 
 struct SLastMode {
+    SLastMode() {}
     ~SLastMode();
 
     unsigned long long deviceID;
@@ -334,7 +365,7 @@ struct SLastMode {
     int startup;
     CHBString fileName;
     CHBString serialNumber;
-    int folderPath[10];
+    CPlaylistEntryList folderPath;
 };
 
 class CPMMEPlayerLastModesManager {
@@ -342,6 +373,10 @@ public:
     ~CPMMEPlayerLastModesManager();
     void dump() const __asm__("FUN_087b2e2c");
     void clear() __asm__("FUN_087b48a8");
+    void remove(const unsigned long long &deviceID, const unsigned long long &mediumID, const CHBString &serialNumber,
+                int slotType) __asm__("FUN_087b3478");
+    void store(const SLastMode &lastMode) __asm__("FUN_087b399c");
+    void save() __asm__("FUN_087b338c");
     SLastMode getLastMode(const unsigned long long &deviceID, const unsigned long long &mediumID,
                           const CHBString &serialNumber, const int &disabled) __asm__("FUN_087b3bbc");
 
@@ -370,6 +405,9 @@ public:
     ~CPMMEPauseState();
     void set(int value) __asm__("FUN_087ae884");
     void reset() __asm__("FUN_087b086c");
+    int isEstablished(const unsigned &mediumID) __asm__("FUN_087ae740");
+    void pause() __asm__("FUN_087ae6d4");
+    long long tracksessionID() __asm__("FUN_087ae6ac");
 
 private:
     char m_0[252];
@@ -415,7 +453,7 @@ public:
     virtual void subCtrlSlot28();
     virtual void subCtrlSlot29();
     virtual void subCtrlSlot30();
-    virtual void subCtrlSlot31();
+    virtual void requestSetMenuLanguage(const CHBString &language);
     virtual void subCtrlSlot32();
     virtual void subCtrlSlot33();
     virtual void requestSetLanguage(const int &kind);
@@ -426,6 +464,7 @@ public:
     virtual void subCtrlSlot39();
     virtual void subCtrlSlot40();
     virtual void resetPlaybackMode(const int &controller);
+    virtual void fillLastMode(SLastMode &lastMode);
 };
 
 class CCDCPlayerPresCtrl {
@@ -513,6 +552,8 @@ private:
     void restartMme() __asm__("FUN_0877e50c");
     void onRipNotification(const SMmeNotification &event) __asm__("FUN_0877ce94");
     void onMmeNotification(const SMmeNotification &event) __asm__("FUN_0877e800");
+    void onFileNotFound(const unsigned long long &mediumID, int changeMedia) __asm__("FUN_0878097c");
+    void selectLocale(const CHBString &locale) __asm__("FUN_08781cb8");
     void dumpMedia() __asm__("FUN_087806a8");
     void savePauseState() __asm__("FUN_08780c74");
     const char *errorText(short error) __asm__("FUN_0877ca90");

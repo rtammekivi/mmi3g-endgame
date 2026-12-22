@@ -131,13 +131,25 @@ public:
     virtual void mediaBaseObserverSlot2();
 };
 
+class CEncodingList {
+public:
+    CEncodingList();
+    ~CEncodingList();
+    void append(const CHBString &encoding) __asm__("FUN_08064d54");
+
+private:
+    int m_0[4];
+};
+
 class CMediaStore {
 public:
+    void setEncodings(const CEncodingList &encodings, const CHBString &fallback) __asm__("FUN_084661ac");
     void addListener(unsigned event, CMediaBaseClient *listener) __asm__("FUN_08465b40");
 
     void restart(int enableDrive) __asm__("FUN_08465ec4");
 
     const int &currentReadyState() const { return readyState; }
+    bool isReadyStateValid() const { return readyStateValid == 2; }
     const int &currentRegionCode() const { return regionCode; }
 
     char m_0[0x64];
