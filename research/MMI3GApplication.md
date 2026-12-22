@@ -1469,15 +1469,13 @@ Parked:
   Ruled out: a `long long` local or `const long long &` for the row, an inline `rowIndex(i)`, a pointer local or a
   reference local for `rows`, inline helpers taking `rows` by const reference or by address, `self()->readMedium`, an
   inline `int row` overload of `readMedium`.
-- Parked: `08775c34` (`CPMMEMediaRecorderPresCtrl::onMediaStoreEvent`, 17 of 290 halfwords): the body matches. What
-  is left is the HDD store check: the firmware branches straight to the end when the media state is not valid or the
-  64-bit ids differ, and on the equal path still sets a flag and tests it (`bf.s end; mov #1,r1; tst r1,r1; bt end`).
-  Best: an inline `bool isHddMediaStore()` with the state by value, the id through a reference local and early
-  returns; it keeps the test but gets there with `mov #0,r1` on the invalid path and `movt r1` after the compare.
-  `if (..) return true; return false;` gives `mov #1`/`mov #0` on both compare exits instead. Ruled out: the same
-  check written in the handler (flag local set true or false first, nested or `&&`, `do`/`while` shapes: the flag folds
-  away), `int same = a == b`, `?:`, `== true`, a compare-only helper by value or by reference, a result local in the
-  helper.
+- `08775c34` retry (see the note with `0878097c` above; 17 of 290 halfwords): a member predicate
+  `inline bool isHddMediaStore()` with the state by value, the id through a reference local and two negative early
+  returns (`if (state != 2) return false; if (id != hddMediaID()) return false; return true;`) keeps the
+  `tst r1,r1; bt` test without a handle object, but sets the flag with `mov #0,r1` on the invalid path and `movt r1`
+  after the compare where the firmware branches to the end and loads `mov #1,r1`. The positive form
+  (`if (..) return true; return false;`) gives `bt.s; mov #1,r1; mov #0,r1`. A compare-only helper for the ids and a
+  `do`/`while (0)` or `while (..) { ..; break; }` around the flag fold the test away.
 - Parked: `08785260` (`CPIPodPlayerPresCtrl::onPositionUpdate`, 32 of 354 halfwords): the body matches (status at
   `m_player->m_118`, `m_entryCount = position.m_count` passed on to `requestPlaylistUpdate`, the file change trace as
   `info(fmt, m_entryID, entryID)` under `entryID != m_entryID`, `playPosition.m_id` set before `m_time`) but `this`
