@@ -14,7 +14,7 @@ public:
     CGMapWindowClient();
     virtual ~CGMapWindowClient();
     virtual void unblockRequest(int window);
-    virtual void prepareResponse();
+    virtual void formatDistance(int distance, int metricSystem, CHBString &text);
     virtual void responseSetVisible();
     virtual void responseSetScreenViewport();
     virtual void responseSetMapViewportConfirmed();

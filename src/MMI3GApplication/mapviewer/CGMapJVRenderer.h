@@ -13,7 +13,15 @@ class CGMapJVRenderer;
 struct CScreenPoint {
     CScreenPoint() {}
     CScreenPoint(int x, int y) : m_x(x), m_y(y) {}
+    CScreenPoint(const CScreenPoint &other) : m_x(other.m_x), m_y(other.m_y) {}
 
+    CScreenPoint &operator=(const CScreenPoint &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        return *this;
+    }
+    CScreenPoint operator+(const CScreenPoint &other) const { return CScreenPoint(m_x + other.m_x, m_y + other.m_y); }
     bool operator==(const CScreenPoint &other) const { return m_x == other.m_x && m_y == other.m_y; }
 
     int m_x;
@@ -23,6 +31,7 @@ struct CScreenPoint {
 struct CScreenSize {
     CScreenSize() {}
     CScreenSize(int width, int height) : m_width(width), m_height(height) {}
+    CScreenSize(const CScreenSize &other) : m_width(other.m_width), m_height(other.m_height) {}
     CScreenSize &operator=(const CScreenSize &other)
     {
         m_width = other.m_width;
@@ -118,21 +127,62 @@ struct CGMapJVViewport {
     CScreenRect m_rect;
     int m_10[4];
     const char *m_image;
-    CScreenSize m_imageSize;
+    CScreenPoint m_imagePosition;
     int m_2c[3];
     unsigned m_state;
     unsigned m_stateMask;
 };
 
 struct CGMapJVOverlay {
-    int m_0[4];
+    CGMapJVOverlay()
+        : m_configuration(0), m_color(0), m_isColorSet(0), m_fontSize(0), m_image(0), m_imagePosition(0, 0), m_2c(0),
+          m_30(0), m_34(0, 0), m_3c(0), m_40(0), m_44(0)
+    {
+    }
+
+    CScreenRect m_rect;
     int m_configuration;
-    int m_14[13];
+    int m_color;
+    int m_isColorSet;
+    int m_fontSize;
+    const char *m_image;
+    CScreenPoint m_imagePosition;
+    int m_2c;
+    int m_30;
+    CScreenPoint m_34;
+    int m_3c;
+    int m_40;
+    int m_44;
+};
+
+struct CGMapJVLabelStyle {
+    int m_0[3];
+    CScreenPoint m_offset;
+    CScreenSize m_size;
+    int m_configuration;
+    int m_color;
+};
+
+class CGColor {
+public:
+    CGColor(int color);
+    CGColor(float red, float green, float blue, float alpha);
+
+private:
+    unsigned m_value;
+};
+
+class CGMapFont;
+
+class CGImage {
+public:
+    int width() const __asm__("FUN_08d0f238");
+    int height() const __asm__("FUN_08d0f248");
 };
 
 struct CGMapJVOverlayImage {
     const char *m_name;
-    CScreenSize m_size;
+    CScreenPoint m_position;
 };
 
 struct CGMapJVArrowColors {
@@ -199,7 +249,7 @@ struct CGMapJVAnimationRange {
     unsigned m_duration;
 };
 
-const void *loadStyleImage(CGMapStyleImages *const *images, const char *name, void *context,
+const CGImage *loadStyleImage(CGMapStyleImages *const *images, const char *name, void *context,
                            const CGMapStylePath *path) __asm__("FUN_08d2012c");
 
 class CGMapStyleDB {
@@ -207,12 +257,13 @@ public:
     CGMapStyleDB(CGMapStyleProvider *provider, const char *name);
     virtual int hasImage(int image) const;
     unsigned selectConfiguration() __asm__("FUN_08d55370");
+    const CGMapFont *font(unsigned char configuration) const __asm__("FUN_08d55468");
 
     CGMapStyleProvider *m_provider;
     int m_8[2];
     CGMapStyleKey m_key;
-    int m_hasStyle;
-    int m_showDistance;
+    const CGMapJVOverlay *m_titleOverlay;
+    const CGMapJVOverlay *m_distanceOverlay;
     int m_24[2];
     const CGMapJVOverlay *m_overlays;
     const int *m_overlayOrder;
@@ -234,17 +285,17 @@ public:
     CGMapSymbolicJVStyleDB(CGMapStyleProvider *provider, const char *name, int client);
     ~CGMapSymbolicJVStyleDB();
     int update(unsigned state) __asm__("FUN_080bfd70");
-    const void *loadOverlayImage(CScreenSize *size, void *context, unsigned index = 0) const
+    const CGImage *loadOverlayImage(CScreenPoint *position, void *context, unsigned index = 0) const
     {
-        const void *image = 0;
+        const CGImage *image = 0;
         if (m_image && index < m_imageAmount) {
             image = loadStyleImage(&m_provider->m_images, m_image[index].m_name, context,
                                    &m_provider->m_path);
-            *size = m_image[index].m_size;
+            *position = m_image[index].m_position;
         }
         return image;
     }
-    const void *loadImage(CScreenSize *size, void *context) const __asm__("FUN_080bf6ec");
+    const CGImage *loadImage(CScreenPoint *position, void *context) const __asm__("FUN_080bf6ec");
     void getViewport(CScreenRect *viewport) const
     {
         if (m_viewports)
@@ -270,8 +321,9 @@ public:
             m_viewport = configuration;
         return 1;
     }
-    int hasStyle() const { return m_hasStyle; }
-    int showsDistance() const { return m_showDistance; }
+    const CGMapJVOverlay *titleOverlay() const { return m_titleOverlay; }
+    const CGMapJVOverlay *distanceOverlay() const { return m_distanceOverlay; }
+    const CGImage *loadNamedImage(const char *name, void *context) const __asm__("FUN_080bf7c4");
     int showsManeuver() const { return m_maneuver.isShown(); }
     unsigned short animationInterval() const { return m_animationInterval; }
     float laneWidth() const { return m_laneWidth; }
@@ -317,6 +369,8 @@ public:
     int m_1f4;
 };
 
+class CGLContext;
+
 class CGMapBasicInfoDrawer {
 public:
     virtual ~CGMapBasicInfoDrawer();
@@ -326,6 +380,10 @@ public:
     virtual void slot5();
     virtual void slot6();
     void setAppearance(const CGManeuverAppearance &appearance, int hasIcon, int hasIconText) __asm__("FUN_08d50800");
+    void drawManeuver(const CGMapStyleDB &styles, CGLContext &context, const CScreenSize &size, unsigned short maneuver,
+                      const CScreenPoint &position, const CScreenRect &rect) __asm__("FUN_08d521c4");
+    void drawOverlay(const CGMapStyleDB &styles, CGLContext &context, const CScreenSize &size, int flags)
+        __asm__("FUN_08d53724");
 
 protected:
     CHBString m_styleName;
@@ -351,6 +409,11 @@ public:
     void prepare(const CScreenSize &size) __asm__("FUN_08d08be4");
     void swap(const CScreenSize &size) __asm__("FUN_08d07f60");
     void deactivate() __asm__("FUN_08d07e38");
+    void setViewport(const CScreenSize &size, const CScreenRect &viewport) __asm__("FUN_08d0e1b4");
+    void fill(const CScreenSize &size, const CScreenRect &rect, const CGColor &color) __asm__("FUN_08d099e8");
+    void clear(const CScreenRect &rect, int alpha, const CScreenSize &size) __asm__("FUN_08d096ec");
+    void drawImage(const CScreenSize &size, const CGImage *image, const CScreenRect &target, const CScreenPoint &origin,
+                   const CGColor &color, int isBlended) __asm__("FUN_08d09450");
 
 private:
     int m_0[28];
@@ -435,6 +498,10 @@ public:
 };
 
 struct CGMapImageQueue {
+    void getBounds(CScreenRect *bounds) const __asm__("FUN_08d05210");
+    int hasImages() const __asm__("FUN_08d05704");
+    void draw(CGMapImageDrawer *drawer) __asm__("FUN_08d05fc0");
+
     int m_0[3];
 };
 
@@ -472,7 +539,7 @@ public:
     ~CIconImageCache();
 
 private:
-    int m_0[5];
+    int m_0[4];
 };
 
 class CGMapIconContext {
@@ -558,6 +625,26 @@ public:
     virtual void drawOverlapPlusRest() __asm__("FUN_080bc650");
 
 private:
+    void selectConfiguration(int index)
+    {
+        const int &configuration = m_configurations.at(index);
+        m_context.setConfiguration(configuration);
+    }
+    void drawImageAt(const CGImage *image, const CScreenPoint &position)
+    {
+        m_context.drawImage(m_size, image, CScreenRect(position, CScreenSize(image->width(), image->height())),
+                            CScreenPoint(0, 0), CGColor(0), 1);
+    }
+    void drawLabel(const CScreenPoint &position, const CGImage *image, const CGMapJVLabelStyle &style, const CHBString &text)
+        __asm__("FUN_080bd5a0");
+    void drawImageAt(const CGImage *image, int x, int y)
+    {
+        m_context.drawImage(m_size, image,
+                            CScreenRect(CScreenPoint(x, y), CScreenSize(image->width(), image->height())),
+                            CScreenPoint(0, 0), CGColor(0), 1);
+    }
+    void drawLabelText(const CScreenPoint &position, const CGMapJVLabelStyle &style, const CHBString &text);
+    void drawDistance() __asm__("FUN_080bc500");
     void redraw(int finished) __asm__("FUN_080bda74");
     void updateViewport() __asm__("FUN_080bd944");
     void finishUpdate() __asm__("FUN_080be0e8");
@@ -586,6 +673,7 @@ private:
     CGMapIconTable m_icons;
     CGMapSymbolicJVStyleDB m_styles;
     CGMapIconContext m_iconContext;
+    int m_metricSystem;
     CGLContext m_context;
     CScreenSize m_size;
     CGFrameBuffer m_frameBuffer;

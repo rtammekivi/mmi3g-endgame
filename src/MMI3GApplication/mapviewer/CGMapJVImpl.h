@@ -46,7 +46,7 @@ public:
     virtual void setAvailableManeuver();
     virtual void setReadyState();
     virtual unsigned unblockRequest();
-    virtual void prepareResponse();
+    virtual void formatDistance(int distance, int metricSystem, CHBString &text);
     virtual void responseSetVisible();
     virtual void responseSetScreenViewport();
     virtual void responseSetMapViewportConfirmed();

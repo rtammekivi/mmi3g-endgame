@@ -44,16 +44,16 @@ unsigned short CGMapSymbolicJVStyleDB::animationDuration(unsigned from, unsigned
     return duration;
 }
 
-const void *CGMapSymbolicJVStyleDB::loadImage(CScreenSize *size, void *context) const
+const CGImage *CGMapSymbolicJVStyleDB::loadImage(CScreenPoint *position, void *context) const
 {
-    const void *image = loadOverlayImage(size, context);
+    const CGImage *image = loadOverlayImage(position, context);
     if (image) {
         if (m_viewports && m_viewports[m_viewport].m_image)
             hbAssertFailed(497, s_styleFile);
     } else if (m_viewports &&
                m_viewports[m_viewport].m_image &&
                m_viewportAmount) {
-        *size = m_viewports[m_viewport].m_imageSize;
+        *position = m_viewports[m_viewport].m_imagePosition;
         image = loadStyleImage(&m_provider->m_images,
                                m_viewports[m_viewport].m_image, context,
                                &m_provider->m_path);

@@ -158,7 +158,7 @@ void CGMapJVRenderer::setStyleName(const CHBString &name)
 {
     if (!isSameText(name, m_styleName)) {
         m_styleName = name;
-        if (m_styles.hasStyle())
+        if (m_styles.titleOverlay())
             redrawIfVisible();
     }
 }
