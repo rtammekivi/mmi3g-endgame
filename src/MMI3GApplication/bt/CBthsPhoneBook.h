@@ -7,10 +7,40 @@ class CBthsHmiCtrl;
 
 class CBthsIntList {
 public:
+    CBthsIntList();
+    ~CBthsIntList();
     int count() const { return m_count; }
     void resize(int count, const int &fill) __asm__("FUN_0814b1e0");
     void remove(int first, int last) __asm__("FUN_080dda68");
+    void append(const int &value) __asm__("FUN_0806bec8");
+    int indexOf(const int &value) const __asm__("FUN_08073e94");
     const int &operator[](int i) const __asm__("FUN_0806baf8");
+
+    int m_count;
+    int m_capacity;
+    int *m_data;
+    int m_default;
+};
+
+class CBthsEntryIdList {
+public:
+    int count() const { return m_count; }
+    void resize(int count, const unsigned &fill) __asm__("FUN_0814b1e0");
+    void remove(int first, int last) __asm__("FUN_080dda68");
+    void append(const unsigned &id) __asm__("FUN_0806bec8");
+    const unsigned &operator[](int i) const __asm__("FUN_0806baf8");
+
+    int m_count;
+    int m_capacity;
+    unsigned *m_data;
+    unsigned m_default;
+};
+
+class CBthsProfileIdList {
+public:
+    int count() const { return m_count; }
+    int indexOf(const int &value) const __asm__("FUN_08073e94");
+    const int &operator[](int i) const __asm__("FUN_080d3950");
 
     int m_count;
     int m_capacity;
@@ -22,6 +52,7 @@ class CBthsStringList {
 public:
     CBthsStringList();
     ~CBthsStringList();
+    void clear() __asm__("FUN_0806e1c4");
     int count() const { return m_count; }
     void append(const CHBString &text) __asm__("FUN_08064d54");
     const CHBString &operator[](int i) const __asm__("FUN_080643b4");
@@ -48,6 +79,10 @@ public:
 
 class SCategoryLists {
 public:
+    SCategoryLists();
+    ~SCategoryLists();
+    void clear() __asm__("FUN_0883ef00");
+    void append(const SCategoryList &categories) __asm__("FUN_0883f0a4");
     const SCategoryList &operator[](int i) const __asm__("FUN_0883c088");
 
     int m_count;
@@ -69,7 +104,9 @@ public:
     SPhoneBookEntry(const SPhoneBookEntry &other);
     ~SPhoneBookEntry();
 
-    int m_0[3];
+    unsigned m_id;
+    int m_crc;
+    int m_storage;
     CHBString m_lastName;
     CHBString m_firstName;
     int m_14;
@@ -90,7 +127,9 @@ struct SABNumber {
 class SABNumberList {
 public:
     int count() const { return m_count; }
-    const SABNumber &operator[](int i) const __asm__("FUN_085be094");
+    void insert(int index, int count, const SABNumber *numbers) __asm__("FUN_085bec90");
+    SABNumber &operator[](int i) __asm__("FUN_085be094");
+    const SABNumber &operator[](int i) const __asm__("FUN_085be020");
 
     int m_count;
     int m_capacity;
@@ -114,7 +153,8 @@ public:
     SABEntry();
     SABEntry(const SABEntry &other);
     ~SABEntry();
-    int storageType() const __asm__("FUN_085bd462");
+    void clear() __asm__("FUN_085be108");
+    unsigned storageType() const __asm__("FUN_085bd462");
     int preferredNumber() const __asm__("FUN_085bd40a");
     void setPreferredNumber(const int &index) __asm__("FUN_085bd3f8");
     int setNumber(const SABNumber &number, const int &index) __asm__("FUN_085be0cc");
@@ -184,7 +224,16 @@ class CAddressbookStub {
 public:
     int createEntry(const SABEntry &entry) __asm__("FUN_08836374");
     int updateEntry(const SABEntry &entry, int copy) __asm__("FUN_088363f4");
-    int readEntry(int id, int flags) __asm__("FUN_088363b4");
+    int readEntry(unsigned long long id) __asm__("FUN_088363b4");
+    int startView(const int &view, int count) __asm__("FUN_088364b4");
+    int startViewShared(const int &view, int count) __asm__("FUN_08836640");
+    int requestWindow(long long id, const int &direction) __asm__("FUN_088364f8");
+    int spellerAdd(const CHBString &text) __asm__("FUN_08836584");
+    int spellerAddShared(const CHBString &text) __asm__("FUN_08836710");
+    int spellerRemove() __asm__("FUN_088365c4");
+    int spellerRemoveShared() __asm__("FUN_08836750");
+    int spellerFlush(const int &view, int count) __asm__("FUN_08836540");
+    int spellerFlushShared(const int &view, int count) __asm__("FUN_088366cc");
     int writeAllowedState() const { return m_data->m_writeAllowedState; }
     const int &writeAllowed() const { return m_data->m_writeAllowed; }
 
@@ -197,13 +246,72 @@ struct SAddressbookProfile {
     int m_id;
     int m_4;
     CHBString m_pin;
-    CBthsIntList m_c;
+    CBthsProfileIdList m_trusted;
 };
 
-struct CProfileData;
+class CAddressbookProfileList {
+public:
+    int count() const { return m_count; }
+    const SAddressbookProfile &operator[](int i) const __asm__("FUN_0883bc3c");
+
+    int m_count;
+    int m_capacity;
+    SAddressbookProfile *m_data;
+    int m_default[7];
+};
+
+struct CProfileData {
+    int m_0[25];
+    int m_active;
+    int m_68;
+    CAddressbookProfileList m_profiles;
+    int m_94[7];
+    int m_activeState;
+    int m_b4;
+    int m_profilesState;
+};
+
+struct SABViewEntry {
+    SABViewEntry(const SABViewEntry &other);
+    int firstCharacter() const __asm__("FUN_09073316");
+    unsigned storageType() const __asm__("FUN_0907335c");
+
+    long long m_id;
+    int m_8[2];
+    CHBString m_name;
+    int m_14[4];
+};
+
+class SABViewEntryList {
+public:
+    int count() const { return m_count; }
+    const SABViewEntry &operator[](int i) const __asm__("FUN_0883bbec");
+    const SABViewEntry &last() const __asm__("FUN_0883bc24");
+
+    int m_count;
+};
+
+struct SBookEntry {
+    SBookEntry();
+    ~SBookEntry();
+
+    int m_0[7];
+};
+
+struct SNewBookEntry {
+    int m_book;
+    int m_identifier;
+    int m_8;
+    const char *m_number;
+    const char *m_name;
+    int m_category;
+};
 
 class CProfileStub {
 public:
+    const CProfileData &data() const { return *m_data; }
+    int profilesState() const { return m_data->m_profilesState; }
+    int activeState() const { return m_data->m_activeState; }
     int activateProfile(int id) __asm__("FUN_0883678c");
 
     int m_0[5];
@@ -240,7 +348,7 @@ public:
 
 class CBthsPhoneBook {
 public:
-    int readEntry(int book, int first, int count) __asm__("FUN_0883b428");
+    int readEntry(unsigned book, int first, int count) __asm__("FUN_0883b428");
     int removeEntries(SEntryIndexList indices) __asm__("FUN_0883d3e8");
     int writeEntry(SPhoneBookEntry entry) __asm__("FUN_0883d4a8");
     int insertEntry(SPhoneBookEntry entry) __asm__("FUN_0883c0c0");
@@ -263,12 +371,31 @@ public:
     void initialize() __asm__("FUN_0883e620");
     void responseResolvePhoneNumbers(const SResolvedNumberList &entries, const int &res) __asm__("FUN_0883d254");
 
+    int setProfile(int profile, const CHBString &pin) __asm__("FUN_0883bc74");
+    void responseSpellerResult(const int &res, const SABViewEntryList &entries, int more, int total,
+                               const CHBString &match)
+        __asm__("FUN_0883ca9c");
+    void responseViewResult(const int &res, const SABViewEntryList &entries) __asm__("FUN_0883cdc4");
+    void responseGetEntryResult(const int &res, const SABEntry &entry) __asm__("FUN_0883f0cc");
+    void sendList(unsigned mode, const SABViewEntryList &entries, int found) __asm__("FUN_0883c4a0");
+    void explore() __asm__("FUN_088377e0");
+    int searchSpeller(int mode, const CHBString &text) __asm__("FUN_08837bb8");
+    int createEntry(const SNewBookEntry &entry) __asm__("FUN_0883baa0");
+    int entryCrc(const SABEntry &entry) __asm__("FUN_08839ee4");
+    int readDialed(int first, int count) __asm__("FUN_0883b0e4");
+    int readReceived(int first, int count) __asm__("FUN_0883ad44");
+    int readMissed(int first, int count) __asm__("FUN_0883aa98");
+    int readService(int first, int count) __asm__("FUN_0883a6f8");
+    int readOwnNumber(int first, int count) __asm__("FUN_0883a44c");
+    int readCombined(int first, int count) __asm__("FUN_0883a0ac");
+    int readPhoneBook(int first, int count) __asm__("FUN_08837ab8");
+
     CTelephonyBookStub m_telephony;
     int m_1c[7];
     CAddressbookStub m_addressbook;
     CProfileStub m_profiles;
     int m_70[19];
-    int m_bc;
+    int m_identifier;
     SBookInfo m_dialed;
     SBookInfo m_received;
     SBookInfo m_ownNumber;
@@ -276,11 +403,11 @@ public:
     SBookInfo m_missed;
     SBookInfo m_service;
     int m_108[2];
-    int m_readState;
-    int m_114;
-    int m_pageSize;
-    int m_readCount;
-    int m_total;
+    unsigned m_readState;
+    int m_entryCount;
+    unsigned m_pageSize;
+    unsigned m_readCount;
+    unsigned m_total;
     long long m_lastId;
     long long *m_ids;
     int m_idCount;
@@ -288,23 +415,24 @@ public:
     int m_138[4];
     int m_148;
     int m_listMode;
-    int m_150;
+    int m_searchCount;
     int m_spellerReady;
-    int m_158;
+    int m_searching;
     int m_firstChar;
     int m_lastChar;
     int m_activeFunction;
-    CBthsIntList m_pendingEntries;
+    CBthsEntryIdList m_pendingEntries;
     int m_178;
     SABEntry m_entry;
-    int m_entryId;
+    int m_updateCrc;
     int m_entryCrc;
     CBthsStringList m_numbersToResolve;
     CHBString m_spellerMatch;
     SEntryIdList m_entryIds;
     int m_2fc;
     CBthsHmiCtrl *m_ctrl;
-    int m_304[2];
+    SBookEntry *m_entries;
+    int m_308;
 };
 
 #endif

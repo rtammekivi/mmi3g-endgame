@@ -89,7 +89,7 @@ public:
     virtual int eventCLIR(int state, int networkState); virtual void v105(); virtual void v106(); virtual void v107();
     virtual void v108(); virtual void v109(); virtual void v110(); virtual void v111();
     virtual void v112(); virtual void v113(); virtual void v114();
-    virtual int respPbkReadEntry(int book, const void *entries, int count, int more, int result, int userData);
+    virtual int respPbkReadEntry(int book, int identifier, const void *entries, int count, int result, int userData);
     virtual void v116(); virtual void v117(); virtual void v118(); virtual void v119();
     virtual void v120(); virtual void v121(); virtual void v122(); virtual void v123();
     virtual void v124(); virtual void v125(); virtual void v126(); virtual void v127();
@@ -100,8 +100,8 @@ public:
     virtual void v139(); virtual int respAddressBookRead(int result, int userData); virtual void v141(); virtual void v142(); virtual int respAddressBookReadNext(int result, int userData);
     virtual int respAddressBookRemove(int result, int userData); virtual void v145(); virtual int respAddressBookSpeller(const char *text, int result, int userData); virtual void v147(); virtual int respAddressBookCreateEntry(int entry, int result, int userData);
     virtual int respAddressBookUpdateEntry(int result, int userData); virtual void v150(); virtual void v151(); virtual void v152(); virtual int respAddressBookSetProfile(int result, int userData);
-    virtual void v154(); virtual int respAddressBookResolve(int count, const CBthsStringList &numbers, const CBthsStringList &names, int result, int userData); virtual void v156(); virtual void v157(); virtual void v158();
-    virtual void v159(); virtual void v160(); virtual void v161(); virtual void v162(); virtual void v163();
+    virtual void v154(); virtual int respAddressBookResolve(int count, const CBthsStringList &numbers, const CBthsStringList &names, int result, int userData); virtual int eventAddressBookEntryId(int id, int crc); virtual int eventAddressBookName(int id, int crc, int storage, const CHBString &firstName, const CHBString &lastName); virtual int eventAddressBookOverview(int id, int storage, const CHBString &name);
+    virtual int eventAddressBookEntry(int id, int crc, int storage, const CHBString &firstName, const CHBString &lastName, int count, const CBthsStringList &numbers, const CBthsIntList &types, const SCategoryLists &categories); virtual void v160(); virtual void v161(); virtual void v162(); virtual int eventAddressBookAccess(int state);
     virtual void v164(); virtual int eventSWDLFileReady(int file, int ready, int userData); virtual int respSWDLReadFile(const void *data, int count, int result, int userData); virtual void v167(); virtual void v168();
     virtual int eventLanguage(const CHBString &language);
     virtual int eventInterfaceVersion(const CHBString &version);
