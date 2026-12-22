@@ -3521,11 +3521,12 @@ Parked:
 - `080936c8` (`CHBProxyBase` constructor, class in `hb/CHBProxyBase.h`): one swap left. The original loads `responseStates` before it
   stores 0 to the last member, ours after it. All orders of the five last assignments were tried, in the body and as initializers.
 - `08093098` (`CHBProxyBase::setAttributeState`): the original keeps the response index times 4 in `r8` and the `m_responses` pointer in `r0`
-  (`mov.l @(r0,r8)`), ours has them in `r0` and `r3`. Indexing forms, `index *= 4` on a byte pointer and helpers give the same code.
+  (`mov.l @(r0,r8)`), ours has them in `r0` and `r3`. Indexing forms, `index *= 4` on a byte pointer and helpers give the same code;
+  `const int id` brings it from 32 to 18 differing lines.
 - Parked `080831cc` (`CHBThread` constructor, class in `hb/CHBThread.h`): with every member in the initializer list only the frame
   differs. The firmware copies the stack parameter `channel` to its own slot before the first call and keeps `&m_creatorId` in a
-  second one (12-byte frame), ours reads `channel` from its incoming slot (8 bytes). A pulse/channel member class, reference and const parameters,
-  and casts of the parameter do not change it.
+  second one (12-byte frame), ours reads `channel` from its incoming slot (8 bytes). A pulse/channel member class, reference parameters
+  and casts of the parameter do not change it. `const int channel` makes that copy in other functions and is still to be tried here.
 - Parked `08080380` (`CHBSemaphore::create`): the firmware tests `created` again after the successful `pthread_cond_init`, ours threads
   the jump. An inline helper that returns the flag keeps the test, but then the flag gets r9 instead of r11.
 - Parked `08080908` (signal mask change with the previous mask as a list): one `tst` of the `ok` flag after the `sigismember` switch is
@@ -3536,5 +3537,24 @@ Parked:
 - `08087940` (`addServices`): the original loads the constant 1 into `r11` at the top of the loop and again in the
   `state() != Reassigning` branch, and stores it as the argument of `setPower(1)`. A flag set to 1 there, as `int` or
   `bool`, with three forms of the branch, gives no second load.
-- `08087bc4` (`replaceServices`): matches except the stack parameter `state`, which the original copies to its own slot
-  as in `080831cc`; `const`, narrower types and a local copy do not do this.
+- `08087bc4` (`replaceServices`): `const int state` gives the original's slot copy; 9 lines are left: where `add #-4,r15` is scheduled,
+  and `&services`, which the original computes only right before `addServices`.
+- `0808d530` (event forwarded to a handler): `r7` and `r3` and the order of two loads. Helper, reference, pointer and `volatile` forms do not
+  change it.
+- `08085a24`, `0808aadc` (list copy constructors): only the schedule of `mov.l @r8,r6` against its `tst`.
+- `080ab8e4` (`canCreateSessionRESULTMessage`) has `this` and the parameter set in swapped registers, `080ae940` its result in `r11` instead
+  of `r9`, `080aba70` (`writeSessionResult`) one `extu.w r9,r8` where ours has `extu.w r5,r8`. `const` parameters do not help.
+- `080a82e4` (array of records): the branch for size 0 reuses the loaded size as the constant 0.
+- `080af128`: the 4-byte trace shares its slot with a string (16-byte frame, ours 20). `080af5bc`: the original keeps the address of
+  `m_language` in a register. `080af7c0`: the trace info literal is loaded twice, 8 lines left.
+- `0808de88` (`CHBLogDevRegistry` destructor): the original copies the loop index to `r10`. `080969e4`: compare of two 16-bit addresses, 22 lines.
+- `080abecc`, `080ac30c` (START ACK and STARTRESULT ACK readers): the second `CHBParaTag` local, in another branch, takes the first
+  one's stack slot in the original; ours gives it a new one (frame 84 against 60 and 64).
+- `080ad7cc` (method message dispatcher): the same slot problem, and the result in `r13`; 48 lines. The conditions need the `isEither` and
+  `isNeither` helpers of `CHBFunctionProperty.cc`. Its `reportStatus(status, const int &)` member is still to be tried here.
+- `080adb30` (session processing reply): the original keeps `mov #1,r9; tst r9,r9` for the `written` flag, ours threads the test away.
+  `080aded8` (session error): the flags sit in `r9` and `r8` the other way round.
+- `080a1a9c` (`CHBFunctionPropDynamicArrayOfRecord::writeRecords`): the original starts the record loop and the parameter loop from the
+  `position` register, known to be 0 there. A loop starting at `position` gives that in the first loop, with `cmp/pl` instead of `cmp/ge`.
+- `080a6864` (its `vf30`, sending after insertions and deletions): code and branches agree, the registers do not: the original spills
+  `this + 64` and keeps the session object in `r9`, ours the reverse.

@@ -7771,3 +7771,13 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A one-character buffer whose address is rebuilt at each use, `mov r14,r5; add #28,r5`: `char c[1]`, not `char c`.
 - `min(a, b)` with `cmp/hs` and `bf.s`: an inline function with `if (a < b) return a; return b;`, not `?:`.
 - `delete[] p; p = 0;` or one result variable at the exit stops a tail call.
+- A parameter whose address is taken in one place but which sits in a register elsewhere: hand it to an inline member as `const int &`
+  and copy it to a local there, or copy it to a local right before the use (`hb/CHBFunctionProperty.cc`).
+- `movt; movt; or; tst` and `negc; negc; tst` over two compares of an enum: inline helpers returning `int`
+  (`isEither(status, a, b)`, `isNeither(status, a, b)`), not `||` in the `if`.
+- `if (c == 0 || c == 1) ... else if (c == 2 || c == 3)` gives other compares than a `switch` with the same cases; try both.
+- An `and` of a stored flag with the last result (`subc r1,r1; not r1,r1; and r1,r2`): `if (!valid) allValid = false;` with
+  `bool allValid` and `int valid`; with an `int` flag the test becomes a branch.
+- The guard of a later loop jumps straight to the function's end, or an earlier loop's guard skips the later ones: the loops
+  share one `int i` declared before them. With an `i` in each `for` header every guard only skips its own loop.
+- `mov #0,r1; cmp/ge r11,r1` before a countdown `dt` loop: `int first = 0; if (first < count) do { ... } while (--count);`.
