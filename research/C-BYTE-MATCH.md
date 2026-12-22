@@ -7915,3 +7915,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   vtable literal offsets give) and member objects in the initialiser list. A null-checked `p ? p + N : 0` argument is
   the implicit upcast of a returned derived pointer to a non-first base (MMI3GApplication
   `CVideoManagementDevCtrl::CVideoManagementDevCtrl`, equal on the first build after a parked raw form).
+- **Outgoing stack space allocated before a call nested in the argument list** (`add #-4,r15` at the top, then the
+  nested `jsr`, where ours calls first and adjusts after): the argument holding the nested call contains no inlined
+  function. An inline getter inside it (`name(proxy->state(24))`) is a language tree code, which makes GCC evaluate
+  that argument ahead of the argument block; plain member access (`name(proxy->m_states[24])`) leaves the call to be
+  expanded after the allocation. Values the other arguments need ahead of that call (`mov.l @r8,r9` in its delay
+  slot) are locals or references bound before the statement (MMI3GApplication
+  `CBTelephonyNotificationConsumer::processEvent`).
