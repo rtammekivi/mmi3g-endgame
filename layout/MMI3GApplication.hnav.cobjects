@@ -4637,6 +4637,7 @@ split src/MMI3GApplication/hb/CSGPersistencyAdminClientBaseMessage.cc
 split src/MMI3GApplication/hb/CPErrorMemoryAppProxyMessage.cc
 split src/MMI3GApplication/hb/CPErrorMemoryCtrlProxyMessage.cc
 split src/MMI3GApplication/hb/CPPersistencyAdminProxyMessage.cc
+split src/MMI3GApplication/hb/CHddMgrIntClientBaseMessage.cc
 split src/MMI3GApplication/hb/CPBluetoothVariantCodingProxyMessage.cc
 split src/MMI3GApplication/hb/CSGErrorMemoryProxy.cc
 split src/MMI3GApplication/hb/CSGErrorMemoryAppClientNotify.cc
