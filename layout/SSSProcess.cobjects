@@ -880,13 +880,17 @@
 080b3358 src/SSSProcess/srec/Srec_002.c
 080b33a8 src/SSSProcess/srec/Srec_003.c
 080b3560 src/SSSProcess/srec/Srec_004.c
+080b35a4 src/SSSProcess/srec/Srec_FlushPcmFile.c
 080b3718 src/SSSProcess/srec/Srec_006.c
 080b3a30 src/SSSProcess/srec/Srec_009.c
 080b5230 src/SSSProcess/srec/Srec_013.c
+080b5564 src/SSSProcess/srec/Srec_MakeHeader.c .rodata=081614c4
+080b56a4 src/SSSProcess/srec/Srec_GetSaveSize.c
 080b5cc4 src/SSSProcess/srec/Srec_019.c
 080b5d18 src/SSSProcess/srec/Srec_020.c
 080b688c src/SSSProcess/srec/Srec_022.c
 080b6b00 src/SSSProcess/srec/Srec_026.c
+080b7414 src/SSSProcess/srec/Srec_SetFrame.c
 080b7958 src/SSSProcess/srec/Srec_031.c
 080b7a50 src/SSSProcess/srec/Srec_032.c
 080b8854 src/SSSProcess/srec/Srec_034.c
@@ -898,6 +902,7 @@
 080b98fc src/SSSProcess/srec/Srec_052.c
 080ba434 src/SSSProcess/srec/Srec_054.c
 080bac78 src/SSSProcess/srec/Srec_056.c
+080baf20 src/SSSProcess/srec/Srec_CheckAlternatives.c
 080bb1f4 src/SSSProcess/srec/Srec_059.c
 080bb2fc src/SSSProcess/srec/Srec_061.c
 080bb49c src/SSSProcess/srec/Srec_062.c .rodata=08161584
@@ -910,6 +915,7 @@
 080bf4ac src/SSSProcess/srec/Srec_080.c
 080bf508 src/SSSProcess/srec/init_string_lists.c .rodata=08161698
 080bf570 src/SSSProcess/srec/Srec_083.c
+080bf600 src/SSSProcess/srec/create_char_array.c .rodata=081616ac
 080bf6dc src/SSSProcess/srec/Srec_085.c
 080bf708 src/SSSProcess/srec/Srec_086.c
 080bf914 src/SSSProcess/srec/Srec_089.c
@@ -921,12 +927,21 @@
 080bfd88 src/SSSProcess/srec/Srec_097.c
 080bfe90 src/SSSProcess/srec/Srec_GetEnrolledPatternList.c .rodata=08161714
 080bffb8 src/SSSProcess/srec/Srec_099.c
+080c0068 src/SSSProcess/srec/Srec_GetMelParams.c
+080c01b8 src/SSSProcess/srec/Srec_SetF1060.c
+080c0200 src/SSSProcess/srec/Srec_SetF1872.c
+080c02a0 src/SSSProcess/srec/Srec_SetSearchRange.c
 080c032c src/SSSProcess/srec/Srec_106.c
+080c0e80 src/SSSProcess/srec/Srec_SetF128.c
+080c0eba src/SSSProcess/srec/Srec_SetF140.c
 080c0ef4 src/SSSProcess/srec/Srec_111.c
+080c0f34 src/SSSProcess/srec/Srec_GetUtterance.c
 080c1064 src/SSSProcess/srec/Srec_114.c
 080c10bc src/SSSProcess/srec/Srec_115.c
 080c114c src/SSSProcess/srec/Srec_119.c
 080c11ac src/SSSProcess/srec/Srec_121.c
+080c13a0 src/SSSProcess/srec/Srec_ScaleToInt.c
+080c1528 src/SSSProcess/srec/Srec_ScaleToFloat.c
 080c1610 src/SSSProcess/srec/Srec_130.c
 080c16c4 src/SSSProcess/srec/Srec_131.c
 080c18cc src/SSSProcess/srec/Srec_132.c
@@ -936,7 +951,9 @@
 080c61a0 src/SSSProcess/srec/Srec_142.c
 080c6284 src/SSSProcess/srec/Srec_143.c
 080c738c src/SSSProcess/srec/Srec_147.c
+080c7768 src/SSSProcess/srec/Srec_GetBestScore.c
 080ca884 src/SSSProcess/srec/Srec_151.c
+080cb2a0 src/SSSProcess/srec/Srec_CollectTriples.c
 080cbb2c src/SSSProcess/srec/Srec_156.c
 080cbb78 src/SSSProcess/starrec/Voice_Free.c
 080cbbc4 src/SSSProcess/starrec/Voice_FreeData.c
