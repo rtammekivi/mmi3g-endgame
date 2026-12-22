@@ -2184,8 +2184,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   header (`leaf/padded/<kind>_<flags>.cc`, callee names suffixed with the caller's address so `liftauto.py`'s
   pointer-typed variants can share a file).
 - Dropped after a match: `088a1638 08b8cfe8 08a7fce8 08a7f718 08d1d2e0 08da94b4 08dd4dd4 08ea2ba4 08f3f010
-  088d127c` call an address inside another unit (`08bc4f08 08beca8c 08bf0388 08d66b98
-  08f3f05c 09027cfc`, second entry points), which the link rejects ("is not in a unit").
+  088d127c` call an address inside another unit (`08bc4f08 08beca8c 08bf0388 08f3f05c 09027cfc`, second entry points), which the link rejects ("is not in a unit").
 
 ## Round mmi-liftauto (`lift/`, `hb/sortedListFind.cc`)
 
@@ -3388,6 +3387,15 @@ Parked:
   ruled out: types of all three variables, `else if`, early return, `>= 11`, ternary.
 - `08f6be34` (`CSGBrowserPayload(CValueStream &)`) runs to `08f6bebc`; its `R` range in `layout/MMI3GApplication.hnav.bodies` stops at
   `08f6be7c`. The source covers the whole function.
+- `08f35778` (navigation attribute to int, switch over 2-28 with an inline byte table): the firmware computes the address of the short and
+  char values into r1 (`mov r4,r1; add #4,r1`), ours adds 4 to r4. Ruled out: a union, casts, inline accessors by value and
+  reference, a result variable, `-fno-regmove`, `-O2`, `-O3`.
+- `0935fc08` (clamp a point to a radius with sine and cosine): the firmware reads the clamped point back from memory for the copy, ours keeps
+  it in registers. Ruled out: struct assignment, inverted test, early return, setters by value and reference.
+- `08cf03b0` ("SoarTerrain" header check): the firmware keeps an `and #1` on the first comparison, ours drops it. The rest is
+  `valid &= condition`. Ruled out: a start value of true, int, `&&`, an inline helper.
+- `082f0a38` (route planning step loop): the firmware tests the option bit as `(byte ^ 1) & 1` and puts the final 1 or 2 straight into the result
+  register. Ruled out: `bool` and `unsigned` bit fields, accessors, if chain and switch, a result variable.
 - `08f7898c` (`CSmsPdu::findElement`): only the registers of `count` (r7) and `position` (r6) are swapped. Ruled out: signed
   and unsigned types of both, declaration order, `for` and `while`, one or two additions, element pointer reused or stepped.
 

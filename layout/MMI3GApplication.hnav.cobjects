@@ -3711,6 +3711,10 @@ split src/MMI3GApplication/nav/CCISSotGpsMost_changeRearGear.cc
 split src/MMI3GApplication/nav/CHBNavRSPDispatcher.cc
 split src/MMI3GApplication/nav/CLim_init.cc
 split src/MMI3GApplication/nav/speechStaticInitForward.cc
+split src/MMI3GApplication/nav/CGyroKalman_check.cc
+split src/MMI3GApplication/nav/CGyroKalman_scale.cc
+split src/MMI3GApplication/nav/CLimInterface_dispatch.cc
+split src/MMI3GApplication/nav/navSmallCalls.cc
 split src/MMI3GApplication/hb/notifySetterPlain.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_console.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_convert.cc
@@ -5923,5 +5927,10 @@ split src/MMI3GApplication/mapviewer/mapviewClientVersionStaticInit.cc
 split src/MMI3GApplication/mapviewer/mapviewerVersionStaticInit.cc
 split src/MMI3GApplication/mapviewer/nullScreenPointStaticInit.cc
 split src/MMI3GApplication/mapviewer/mapObjectAssign.cc
+split src/MMI3GApplication/mapviewer/CGLoader_dtor.cc
+split src/MMI3GApplication/mapviewer/CGMapPoseState_ctor.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleAreaHandler_texture.cc
+split src/MMI3GApplication/mapviewer/CGMapViewTransition_steps.cc
+split src/MMI3GApplication/mapviewer/updateLongitudeScale.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererDevice.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererImpl.cc
