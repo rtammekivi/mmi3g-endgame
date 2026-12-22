@@ -897,6 +897,16 @@ public:
     int getTarget(CISPosGeo *target) __asm__("FUN_08ee783c");
     void turn(short heading) __asm__("FUN_08ee7d20");
     void update() __asm__("FUN_08ee7d6c");
+    int setPeriod(UInt32 period) __asm__("FUN_08ee8908");
+    int setFactor(float factor)
+    {
+        if (factor < 0.0f || factor > 5.0f)
+            return 0;
+        m_factor = factor;
+        return 1;
+    }
+    void setActive(int isActive) { m_isActive = isActive; }
+    void connect() { m_isConnected = 1; }
     int isActive() const { return m_isActive; }
 
     SPosResult m_result;
@@ -913,7 +923,7 @@ public:
     int m_isConnected;
     float m_factor;
     int m_isLeavingCountry;
-    char m_696[2];
+    UInt16 m_period;
     short m_direction;
     int m_isStarted;
 };
@@ -976,7 +986,8 @@ public:
     int m_meterSinceOnRoad;
     int m_meterSinceOffRoad;
     int m_lastVid;
-    char m_44[16];
+    char m_44[12];
+    int m_delay;
     CISPosPoint m_xStart;
     int m_68;
     int m_lostWay;
@@ -997,6 +1008,8 @@ public:
     void getStorage(char **data, UInt32 *size) __asm__("FUN_08ee0e08");
     int hasFix() const __asm__("FUN_08ee24bc");
     IPathMap *getMap() __asm__("FUN_08ee24a8");
+    CISPosDemo *getDemo() { return &m_demo; }
+    CISPosCar *getCar() { return &m_car; }
 
     char m_0[12];
     int m_isOldStorage;
