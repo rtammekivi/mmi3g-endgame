@@ -9,10 +9,52 @@
 
 class CErrorMemoryFblockListener;
 
+struct CErrorMemoryEvent {
+    char m_0[20];
+    int m_reason;
+    unsigned short m_18;
+    unsigned short m_functionId;
+};
+
+class CErrorMemoryByteField {
+public:
+    unsigned value() const __asm__("FUN_0809d03c");
+};
+
+class CErrorMemoryShortField {
+public:
+    unsigned short value() const __asm__("FUN_0809d2a8");
+};
+
+class CErrorMemoryFlagField {
+public:
+    int value() const __asm__("FUN_0809e6ec");
+};
+
+class CErrorMemoryStreamField {
+public:
+    const CMostPayload &value() const __asm__("FUN_0809baa4");
+};
+
 class CErrorMemoryProperty {
 public:
     void addListener(CErrorMemoryFblockListener *listener) __asm__("FUN_08c6dc20");
     void removeListener(CErrorMemoryFblockListener *listener) __asm__("FUN_08c6e32c");
+    int errorCode() __asm__("FUN_080b40c0");
+    CMostPayload errorInfo() __asm__("FUN_08409f6c");
+    int notify() __asm__("FUN_08c5d65c");
+
+protected:
+    char m_0[424];
+};
+
+class CDtcDataProperty : public CErrorMemoryProperty {
+public:
+    const CErrorMemoryStreamField &data() const { return m_data; }
+
+private:
+    char m_1a8[48];
+    CErrorMemoryStreamField m_data;
 };
 
 class CDtcStatusProperty : public CErrorMemoryProperty {
@@ -23,14 +65,38 @@ public:
     int setEnvironment(const CMostPayload &environment) __asm__("FUN_089ba594");
     int send(int operation) __asm__("FUN_08c5ae20");
     int abort() __asm__("FUN_08c5d4d0");
+    unsigned state() const { return m_state.value(); }
+    int passed() const { return m_passed.value(); }
+    unsigned char environmentSize() const { return m_environmentSize.value(); }
+    unsigned short dtc() const { return m_dtc.value(); }
+
+private:
+    CErrorMemoryByteField m_state;
+    char m_1a9[23];
+    CErrorMemoryFlagField m_passed;
+    char m_1c1[19];
+    CErrorMemoryByteField m_environmentSize;
+    char m_1d5[91];
+    CErrorMemoryShortField m_dtc;
 };
 
 class CErrorMemoryFblock {
 public:
     static CErrorMemoryFblock *create(int instance, CErrorMemoryFblockListener *listener, int flags) __asm__("FUN_084dff14");
     void release(CErrorMemoryFblockListener *listener) __asm__("FUN_08c6f068");
-    CErrorMemoryProperty *errorMemory() __asm__("FUN_08754eb8");
+    CDtcDataProperty *errorMemory() __asm__("FUN_08754eb8");
     CDtcStatusProperty *dtcStatus() __asm__("FUN_08754ecc");
+};
+
+class CDtcBuffer {
+public:
+    CDtcBuffer();
+    CDtcBuffer(int size);
+    ~CDtcBuffer();
+    int write(const void *data, int size, int offset) __asm__("FUN_08c7ab14");
+
+private:
+    void *m_0;
 };
 
 class CErrorMemoryObject {
@@ -48,7 +114,7 @@ public:
     virtual ~CErrorMemoryStub();
     virtual void s2();
     virtual void s3();
-    virtual void s4();
+    virtual void serviceStateChanged(const int &state);
     virtual void s5();
     virtual void s6();
     virtual void s7();
@@ -77,7 +143,7 @@ public:
     virtual void c11();
     virtual void c12();
     virtual void c13();
-    virtual void c14();
+    virtual void notifyResponse(const unsigned &event, const CDtcBuffer &data);
     virtual void c15();
     virtual void c16();
     virtual void c17();
@@ -149,17 +215,6 @@ private:
     int m_4[3];
 };
 
-class CDtcBuffer {
-public:
-    CDtcBuffer();
-    CDtcBuffer(int size);
-    ~CDtcBuffer();
-    void write(const void *data, int size, int offset) __asm__("FUN_08c7ab14");
-
-private:
-    void *m_0;
-};
-
 class CErrorMemoryCtrlClient {
 public:
     static CErrorMemoryCtrlClient *create(const char *role, CErrorMemoryApplication *application) __asm__("FUN_0902ef30");
@@ -211,12 +266,13 @@ public:
     virtual void v14();
     virtual void v15();
     virtual void v16();
-    virtual void v17();
+    virtual void processEvent(const CErrorMemoryEvent &event);
     virtual void v18();
     virtual void v19();
     void sendTestStatus(const int &dtc, const int &status, CMostPayload &environment) __asm__("FUN_089bac04");
 
 private:
+    void processRequests() __asm__("FUN_089bad70");
     void notifyApplication(const int &dtc, const int &result) __asm__("FUN_089baad8");
 
     CErrorMemoryFblock *m_fblock;
