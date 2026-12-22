@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer */
-/* asmtree-syms: _ZN13CGHeapRequestC2Ev=0x08ca7748 _ZN15CGHeapReferenceC1ERKS_=0x08cc4888 _ZN15CGHeapReferenceD1Ev=0x08cc48ec _ZN17CAtlasSurfaceTileC1Ei=0x08ca7a5c _ZN18CAtlasContainerJob7destroyEv=0x08ca775c _ZN18CAtlasContainerJobC1E15CGHeapReferencey=0x08ca796c _ZTV18CAtlasContainerJob=0x098163ac _Znwj=0x0807e738 */
+/* asmtree-syms: _ZN13CGHeapRequestC2Ev=0x08ca7748 _ZN15CGHeapReferenceC1ERKS_=0x08cc4888 _ZN15CGHeapReferenceD1Ev=0x08cc48ec _ZN17CAtlasSurfaceTileC1EP12CGHeapHandle=0x08ca7a5c _ZN18CAtlasContainerJob7destroyEv=0x08ca775c _ZN18CAtlasContainerJobC1E15CGHeapReferencey=0x08ca796c _ZTV18CAtlasContainerJob=0x098163ac _Znwj=0x0807e738 */
 #include "atlasHeapObjects.h"
 #include "CAtlasContainerJob.h"
 
@@ -29,13 +29,13 @@ int CAtlasContainerJob::create(unsigned long long key, CGHeapReference source, C
     return isCreated;
 }
 
-int CAtlasSurfaceTile::create(SAtlasSurfaceData *data, unsigned long long key, int limit, int owner, int source, CAtlasSurfaceTile *&tile)
+int CAtlasSurfaceTile::create(SAtlasSurfaceData *data, unsigned long long key, int limit, int owner, CGHeapHandle *handle, CAtlasSurfaceTile *&tile)
 {
     CGHydraScope scope;
     int size = surfaceDataSize(data, limit);
     int isCreated = size != 0;
     if (isCreated) {
-        CAtlasSurfaceTile *created = new (owner, size) CAtlasSurfaceTile(source);
+        CAtlasSurfaceTile *created = new (owner, size) CAtlasSurfaceTile(handle);
         tile = created;
         isCreated = created != 0;
         if (isCreated)

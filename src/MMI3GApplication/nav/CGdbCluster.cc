@@ -1,11 +1,14 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN15CGHeapReferenceC2ER12CGHeapHandle=0x08cc48b4 _ZN15CGHeapReferenceC2ER12CGHeapHandleP14CGHeapListenerii=0x08cc48cc _ZN18CGdbClusterPointerC1ER12CGHeapHandle=0x08caec0c _ZN18CGdbClusterPointerC1ER12CGHeapHandleP14CGHeapListenerii=0x08caec18 */
+/* asmtree-syms: _ZN11CGdbClusterC1EP12CGdbDatabaseP14SGdbLevelEntryPK9CGdbLeveliiii=0x08caec3c _ZN15CGHeapReferenceC2ER12CGHeapHandle=0x08cc48b4 _ZN15CGHeapReferenceC2ER12CGHeapHandleP14CGHeapListenerii=0x08cc48cc _ZN18CGdbClusterPointerC1ER12CGHeapHandle=0x08caec0c _ZN18CGdbClusterPointerC1ER12CGHeapHandleP14CGHeapListenerii=0x08caec18 */
 #include "../hb/CGHydraServer.h"
 #include "atlasHeapObjects.h"
 #include "CGdbDatabase.h"
 #include "gdbCheck.h"
 
 extern const CGTraceInfo headerInfo __asm__("d_0981ed4c");
+extern const CGTraceInfo createInfo __asm__("d_0981ed58");
+extern const char jobText[] __asm__("s_0981e578");
+extern const char jobCondition[] __asm__("s_0981e584");
 extern const char indexCondition[] __asm__("s_0981e504");
 extern const char indexText[] __asm__("s_0981e540");
 
@@ -61,4 +64,34 @@ int CGdbCluster::findTile(int id, int isExact, CGdbDatabase *database)
     if (level)
         index = findTile(x - (m_column << level->m_xShift), y - (m_row << level->m_yShift), isExact);
     return index;
+}
+
+CGdbCluster *CGdbCluster::create(CGdbDatabase *database, SGdbLevelEntry *entry, const CGdbLevel *level, int position, int column, int row)
+{
+    CGTraceScope scope(&createInfo);
+    CGTraceMark mark;
+    int blockCount = entry->m_blockCount;
+    int indexKind;
+    int indexSize;
+    int size;
+    if (!requestHeader(database, entry, level, position, &indexKind, &indexSize, &size))
+        return 0;
+    int allocationSize = indexSize + blockCount * sizeof(SGdbClusterTile) + entry->m_byteCount;
+    CGdbCluster *cluster = new (database->owner(), allocationSize) CGdbCluster(database, entry, level, column, row, indexKind, 0);
+    if (!cluster)
+        return 0;
+    char *data = cluster->data() + blockCount * sizeof(SGdbClusterTile) + entry->m_byteCount;
+    cluster->setLoaded();
+    CGHeapRequest *job = database->readerPool()->createJob(position, 0, size, data - size);
+    if (job) {
+        if (!entry->m_handle.startRequest(job, database->owner(), cluster)) {
+            cluster->unlock();
+            cluster = 0;
+        }
+    } else {
+        CGCHECK(2, &createInfo, 188, jobCondition, (jobText));
+        cluster->unlock();
+        cluster = 0;
+    }
+    return cluster;
 }

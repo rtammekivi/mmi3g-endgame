@@ -13,8 +13,8 @@ extern CGHeapMutex gdbHeapMutex __asm__("d_09a6c110");
 
 class CAtlasSurfaceTile : public CGHeapObject {
 public:
-    CAtlasSurfaceTile(int source);
-    static int create(SAtlasSurfaceData *data, unsigned long long key, int limit, int owner, int source, CAtlasSurfaceTile *&tile) __asm__("FUN_08ca7a80");
+    CAtlasSurfaceTile(CGHeapHandle *handle);
+    static int create(SAtlasSurfaceData *data, unsigned long long key, int limit, int owner, CGHeapHandle *handle, CAtlasSurfaceTile *&tile) __asm__("FUN_08ca7a80");
     virtual ~CAtlasSurfaceTile();
 };
 
@@ -177,8 +177,8 @@ public:
     void formatName(char *text) __asm__("FUN_08cae580");
     CGdbClusterPointer getCluster(int index, int isLocked, CGdbDatabase *database, int *state) __asm__("FUN_08cae5a0");
     CGdbClusterPointer getCluster(int x, int y, int isLocked, CGdbDatabase *database, int *state) __asm__("FUN_08cae680");
-    void getClusterBounds(int x, int y, CGdbDatabase *database, int &xMin, int &yMin, int &xMax, int &yMax) __asm__("FUN_08cae7a4");
-    virtual void table11();
+    void getClusterBounds(int x, int y, CGdbDatabase *database, int &xMin, int &yMin, int &xMax, int &yMax) const __asm__("FUN_08cae7a4");
+    virtual int loadObject(CGHeapHandle &handle, unsigned index);
     virtual void table12();
 
 private:
@@ -199,13 +199,17 @@ private:
 };
 
 struct SGdbClusterTile {
+    SGdbClusterTile();
+
     int m_0[4];
     CGHeapHandle m_handle;
 };
 
 class CGdbCluster : public CGHeapObject, public CGHeapListener {
 public:
+    CGdbCluster(CGdbDatabase *database, SGdbLevelEntry *entry, const CGdbLevel *level, int column, int row, int indexKind, int isComplete);
     virtual ~CGdbCluster();
+    static CGdbCluster *create(CGdbDatabase *database, SGdbLevelEntry *entry, const CGdbLevel *level, int position, int column, int row) __asm__("FUN_08caefdc");
     void releaseTiles() __asm__("FUN_08cb072c");
     static int requestHeader(CGdbDatabase *database, const SGdbLevelEntry *entry, const CGdbLevel *level, int position) __asm__("FUN_08caefb8");
     static int requestHeader(CGdbDatabase *database, const SGdbLevelEntry *entry, const CGdbLevel *level, int position, int *indexKind, int *tileCount, int *size) __asm__("FUN_08caef1c");
@@ -220,17 +224,49 @@ public:
     virtual void table12();
 
 private:
-    CGdbLevel *m_parent;
-    int m_36;
+    char *data() const { return reinterpret_cast<char *>(m_tiles); }
+
+    CGdbDatabase *m_database;
+    SGdbLevelEntry *m_entry;
     int m_left;
     int m_bottom;
-    int m_48[2];
+    int m_right;
+    int m_top;
     unsigned char m_level;
     unsigned char m_column;
     unsigned char m_row;
     SGdbClusterTile *m_tiles;
-    short m_64[9];
+    int m_loadedCount;
+    char *m_index;
+    char *m_layers;
+    unsigned char m_xShift;
+    unsigned char m_yShift;
+    short m_indexKind;
+    unsigned short m_capacity;
     unsigned short m_count;
+    short m_84;
+    char *m_extra;
+    short m_extraSize;
+};
+
+class CGdbBagContent {
+public:
+    int hasIndex() const { return m_indexOffset != 0; }
+    char *text() { return m_textOffset ? reinterpret_cast<char *>(this) + m_textOffset : 0; }
+    char **index() { return m_indexOffset ? reinterpret_cast<char **>(reinterpret_cast<char *>(this) + m_indexOffset) : 0; }
+    void setText(char *text) __asm__("FUN_0925027c");
+
+private:
+    friend class CGdbTileElementBag;
+
+    int m_0[11];
+    int m_isLoaded;
+    int m_isIncomplete;
+    int m_isBroken;
+    int m_56[12];
+    int m_textOffset;
+    int m_indexOffset;
+    int m_112[20];
 };
 
 class CGdbTileElementBag : public CGHeapObject {
@@ -238,14 +274,11 @@ public:
     virtual ~CGdbTileElementBag();
     int state() const __asm__("FUN_08caab24");
     void addUserLock() __asm__("FUN_08caaf74");
+    void expandStrings(const CGHeapReference &reference) __asm__("FUN_08cab1b4");
     void releaseUserLock() __asm__("FUN_08caafb4");
 
 private:
-    int m_28[11];
-    int m_isLoaded;
-    int m_isIncomplete;
-    int m_isBroken;
-    int m_84[34];
+    CGdbBagContent m_content;
     int m_userLockCounter;
 };
 

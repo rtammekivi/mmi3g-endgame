@@ -11,7 +11,7 @@ class CGHeapRequest;
 class CGHeapObject {
 public:
     CGHeapObject();
-    CGHeapObject(int kind, int size);
+    CGHeapObject(int kind, CGHeapHandle *handle);
     virtual ~CGHeapObject();
     virtual int isReleasable();
     virtual int lastAccess();
@@ -27,9 +27,12 @@ public:
     void unlock() __asm__("FUN_080b6ffc");
     void setLoaded() __asm__("FUN_080b6ef0");
     void moveTo(CGHeapHandle &handle) __asm__("FUN_080b7354");
+    char *end() { return reinterpret_cast<char *>(this) + m_objectSize; }
 
 private:
-    char m_object[24];
+    int m_4[3];
+    int m_objectSize;
+    int m_20[2];
 };
 
 class CGHeapListener {
@@ -75,7 +78,7 @@ public:
     ~CGHeapHandle();
     void clear() __asm__("FUN_080b8e50");
     void release() __asm__("FUN_080b8e10");
-    int startRequest(CGHeapRequest *request, int owner, int flags) __asm__("FUN_080b8f90");
+    int startRequest(CGHeapRequest *request, int owner, CGHeapObject *object) __asm__("FUN_080b8f90");
     int waitForRequest(int owner) __asm__("FUN_080b91d4");
     void finishRequest() __asm__("FUN_080b8ccc");
     CGHeapObject *object() const { return m_object; }

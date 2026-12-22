@@ -5,8 +5,11 @@
 
 class CGdbLevel;
 
+class CGHeapRequest;
+
 class CGdbReaderPool {
 public:
+    CGHeapRequest *createJob(int position, int flags, int size, char *data) __asm__("FUN_08cc4630");
     virtual void pool0();
     virtual void pool1();
     virtual void pool2();
