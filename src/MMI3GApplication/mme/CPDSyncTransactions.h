@@ -46,6 +46,10 @@ public:
     virtual void vf19();
     virtual void finished(int result);
 
+    void abort() __asm__("FUN_087cd02e");
+    void disconnect() __asm__("FUN_087cd068");
+    int isPending() const __asm__("FUN_087937b0");
+
     CMediaDMSListener *listener() { return (CMediaDMSListener *)this; }
 
 protected:
@@ -56,6 +60,7 @@ protected:
 class CPDSyncFullNameTr : public CPDSyncTransaction {
 public:
     CPDSyncFullNameTr(int a);
+    virtual ~CPDSyncFullNameTr();
     void start(CMediaDMSFacade *facade) __asm__("FUN_087cd1b0");
 
 private:
@@ -66,6 +71,7 @@ private:
 class CPDSyncMetaInfoTr : public CPDSyncTransaction {
 public:
     CPDSyncMetaInfoTr(int a);
+    virtual ~CPDSyncMetaInfoTr();
     void start(CMediaDMSFacade *facade) __asm__("FUN_087ce610");
 
 private:
@@ -76,6 +82,7 @@ private:
 class CPDSyncRatingTr : public CPDSyncTransaction {
 public:
     CPDSyncRatingTr(int a);
+    virtual ~CPDSyncRatingTr();
     void start(CMediaDMSFacade *facade) __asm__("FUN_087cebac");
 
 private:
@@ -114,6 +121,9 @@ private:
 class CPDSyncPlaybackFolderTr : public CPDSyncTransaction {
 public:
     CPDSyncPlaybackFolderTr(int a);
+    virtual ~CPDSyncPlaybackFolderTr();
+    void setRequest(const unsigned long long &entryID, const long long &mediumID) __asm__("FUN_08793a68");
+    const unsigned long long &getEntryID() const __asm__("FUN_08793ab4");
     void start(CMediaDMSFacade *facade) __asm__("FUN_087cf104");
     void vcSelectFolderPath(CMediaResultSet *result) __asm__("FUN_087ce24c");
     void vcSelectTrackParentFolder(CMediaResultSet *result) __asm__("FUN_087cecd8");

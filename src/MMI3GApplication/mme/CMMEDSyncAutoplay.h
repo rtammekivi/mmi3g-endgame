@@ -18,9 +18,22 @@ private:
     int m_mediaPresent;
 };
 
+struct CDSyncSourceKey {
+    ~CDSyncSourceKey();
+
+    int m_0[3];
+};
+
 struct SAutoplayPosition {
+    SAutoplayPosition(const SAutoplayPosition &position);
+    ~SAutoplayPosition();
     const long long &getDeviceId() const { return deviceId; }
     const long long &getMediumId() const { return mediumId; }
+    int isSameMedium(const SAutoplayPosition &position) const
+    {
+        return mediumId == position.mediumId && deviceId == position.deviceId;
+    }
+    int getContentFilter() const { return contentFilter; }
     long long deviceId;
     long long mediumId;
     long long time;
@@ -37,9 +50,25 @@ class CPMMEDirectedSyncData {
 public:
     void setControlStatus(int state) __asm__("FUN_08796fd8");
 
+    ~CPMMEDirectedSyncData();
+    void setEnabled(int enabled) __asm__("FUN_0879705c");
+    void setPosition(const SAutoplayPosition &position, int mediumSet) __asm__("FUN_0879733c");
+    CDSyncSourceKey getSource() const __asm__("FUN_0879366c");
+    const SAutoplayPosition &getPosition() const { return position; }
+    const long long &getDeviceID() const { return position.deviceId; }
+    const long long &getMediumID() const { return position.mediumId; }
+    int getControlStatus() const { return m_state; }
+    int getDeviceType() const { return deviceType; }
+    int isEnabled() const { return enabled; }
+    int isMediumSet() const { return m_116; }
+
     int m_0;
     int m_state;
     SAutoplayPosition position;
+    int deviceType;
+    int m_116;
+    int enabled;
+    int m_124;
 };
 
 struct SSyncedMedium {
@@ -58,6 +87,7 @@ public:
 
 class CMediaSyncManager {
 public:
+    void disconnect() __asm__("FUN_0918d65c");
     void requestSyncedMedia(long long deviceId, int a, long long mediumId, int b, const int &c) __asm__("FUN_0918d768");
 
     const CSyncedMediumList &getMedia() const { return media; }
@@ -87,6 +117,7 @@ enum EAutoplayState {
 
 class CMMEDSyncAutoplay {
 public:
+    ~CMMEDSyncAutoplay();
     void selectRootFolder() __asm__("FUN_087d0620");
     void continueAutoplay() __asm__("FUN_087d075c");
     void onSyncNotification(const SSyncNotification &notification) __asm__("FUN_087d07a8");

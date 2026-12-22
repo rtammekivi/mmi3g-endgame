@@ -1,0 +1,320 @@
+#ifndef CPMMEDIRECTEDSYNCCTRL_H
+#define CPMMEDIRECTEDSYNCCTRL_H
+
+#pragma interface
+
+#include "CMMEDSyncAutoplay.h"
+#include "CMediumInfo.h"
+#include "CPDSyncTransactions.h"
+
+#define DEVICE_TYPE_CDC 2
+#define PROPERTY_VALID 2
+
+enum EControlStatus {
+    CONTROL_STATUS_IDLE,
+    CONTROL_STATUS_RESTORING = 2,
+    CONTROL_STATUS_SWITCHING_SLOT = 3,
+    CONTROL_STATUS_SETTING_MEDIUM = 4,
+    CONTROL_STATUS_AUTOPLAY = 5
+};
+
+enum EAutoplayResult {
+    AUTOPLAY_SUCCEEDED = 1,
+    AUTOPLAY_NO_TRACKS = 2
+};
+
+enum EMediumLookup {
+    MEDIUM_UNKNOWN,
+    MEDIUM_ON_ACTIVE_DEVICE,
+    MEDIUM_ON_OTHER_DEVICE
+};
+
+class CMediumLookup {
+public:
+    CMediumLookup(EMediumLookup lookup) : m_lookup(lookup) {}
+    operator EMediumLookup() const { return m_lookup; }
+
+private:
+    EMediumLookup m_lookup;
+};
+
+class CDSyncBrowseState {
+public:
+    CDSyncBrowseState();
+    ~CDSyncBrowseState();
+
+private:
+    int m_0[7];
+};
+
+class CDSyncMediumList {
+public:
+    CMediumInfo &operator[](int i) __asm__("FUN_0876eeec");
+    int size() const { return m_count; }
+
+private:
+    int m_count;
+};
+
+struct CDSyncMediaService {
+    int m_0[25];
+    CDSyncMediumList media;
+};
+
+class CDSyncResponses {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual void vf3();
+    virtual void vf4();
+    virtual void responseSource(const CDSyncSourceKey &key);
+    virtual void responseFolderPath(const CFolderPath &path);
+    virtual void responseEntriesCount(int count);
+    virtual void responseContentFilter(int filter);
+    virtual void responseBrowseState(const CDSyncBrowseState &state);
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void responseFolderForSetTrack(const long long &entryID, const long long &folderID, const CHBString &title,
+                                           const CFolderPath &path, const long long &offset);
+    virtual void responseFolderForPlayMode(const long long &entryID, const long long &folderID, const CHBString &title,
+                                           const CFolderPath &path, const long long &offset);
+    virtual void responsePlaybackFolderPath(const CFolderPath &path, const CHBString &title, const long long &offset,
+                                            const long long &entryID, int error);
+    virtual void responseAutoplay(const long long &entryID, const long long &folderID, const CHBString &title,
+                                  const CFolderPath &path, const long long &offset);
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual const CMediumInfo &getMedium(const long long &mediumID);
+
+    CDSyncMediumList &getMedia() const { return m_mediaService->media; }
+
+private:
+    int m_4[14];
+    CDSyncMediaService *m_mediaService;
+};
+
+struct SPickupInfo {
+    int m_0[2];
+    int slot;
+    int m_12[5];
+};
+
+class CDSyncDriveControl {
+public:
+    void disconnect() __asm__("FUN_0844cc2c");
+    void moveToSlot(int slot) __asm__("FUN_0844cd88");
+    const SPickupInfo &getPickupInfo() const { return m_pickupInfo; }
+    int getPickupInfoStatus() const { return m_pickupInfoStatus; }
+
+private:
+    int m_0[46];
+    SPickupInfo m_pickupInfo;
+    int m_pickupInfoStatus;
+};
+
+class CDSyncMmeControl {
+public:
+    void disconnect() __asm__("FUN_08465af8");
+};
+
+class CDSyncPendingMedium {
+public:
+    ~CDSyncPendingMedium();
+    int isSet() const __asm__("FUN_0879365c");
+    void clear() __asm__("FUN_0879364a");
+    const unsigned long long &getMediumID() const __asm__("FUN_08793626");
+    const long long &getDeviceID() const __asm__("FUN_08793638");
+
+private:
+    int m_0[6];
+};
+
+class CDSyncTracklistCache {
+public:
+    int find(const unsigned long long &entryID, CPlaylistEntry &entry, int folder) const __asm__("FUN_087954a8");
+    const CFolderPath &getFolderPath() const __asm__("FUN_08793afc");
+
+private:
+    int m_0[20];
+};
+
+class CDSyncListHandling {
+public:
+    ~CDSyncListHandling();
+    void changeFolder(const CFolderPath &path) __asm__("FUN_087cc784");
+    void setEnabled(int enabled) __asm__("FUN_087cc974");
+    const CDSyncTracklistCache &getCache() const { return m_cache; }
+
+private:
+    int m_0[78];
+    CDSyncTracklistCache m_cache;
+};
+
+class CDSyncTracksessions {
+public:
+    ~CDSyncTracksessions();
+    void getBrowseState(CDSyncBrowseState &state) __asm__("FUN_087cfda8");
+
+private:
+    int m_0;
+};
+
+class CDSyncDetailTr : public CPDSyncTransaction {
+public:
+    CDSyncDetailTr(int a);
+    virtual ~CDSyncDetailTr();
+
+private:
+    int m_20[26];
+};
+
+struct SPlayModeFolder {
+    ~SPlayModeFolder();
+
+    long long entryID;
+    unsigned long long folderID;
+    CHBString title;
+    CFolderPath path;
+};
+
+class CDSyncSlotList {
+public:
+    ~CDSyncSlotList();
+
+private:
+    int m_0[4];
+};
+
+class CDSyncSubCtrl {
+public:
+    virtual ~CDSyncSubCtrl();
+    virtual void vf2();
+    virtual void vf3();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+};
+
+class CDSyncMmeListener {
+public:
+    virtual ~CDSyncMmeListener();
+    virtual void onMmeEvent(int event);
+
+private:
+    int m_4[3];
+};
+
+class CDSyncDriveListener {
+public:
+    virtual ~CDSyncDriveListener();
+    virtual void onDriveEvent(int event);
+
+private:
+    int m_4[3];
+};
+
+class CDSyncPickupListener {
+public:
+    virtual void onPickupInfo(int status);
+};
+
+class CDSyncSlotListener {
+public:
+    virtual void onSlotInfo(int status);
+};
+
+class CDSyncSyncListener {
+public:
+    virtual ~CDSyncSyncListener();
+    virtual void onSyncEvent(int event);
+
+private:
+    int m_4[3];
+};
+
+CMediaDMSFacade *getDmsFacade(const CHBString &name) __asm__("FUN_08f5b488");
+const char *controlStatusName(int status) __asm__("FUN_08796f74");
+void getFolderTitle(const CFolderPath &path, CHBString &title) __asm__("FUN_087972b8");
+
+class CPMMEDirectedSyncCtrl : public CDSyncSubCtrl,
+                              public CDSyncMmeListener,
+                              public CAutoplayListener,
+                              public CDSyncDriveListener,
+                              public CDSyncPickupListener,
+                              public CDSyncSlotListener,
+                              public CDSyncSyncListener {
+public:
+    virtual ~CPMMEDirectedSyncCtrl();
+    virtual void onAutoplayFolder(int result, const CFolderPath &folders) __asm__("FUN_0879533c");
+    void setEnabled(const int &enabled) __asm__("FUN_08794380");
+    void getFolderForPlayMode(const long long &entryID) __asm__("FUN_08793d5c");
+    void getFolderForSetTrack(const long long &entryID) __asm__("FUN_08795548");
+    void getPlaybackFolderPath(const long long &entryID) __asm__("FUN_087956f8");
+    int getCachedFolder(const long long &entryID, CFolderPath &path, CHBString &title, CHBString &file, int &flags)
+        __asm__("FUN_08795910");
+    CMediumLookup findDevice(const unsigned long long &mediumID, long long &deviceID) __asm__("FUN_08794190");
+    int findMediumInSlot(int slot, long long &mediumID, long long &deviceID) __asm__("FUN_087959dc");
+    void onMediaListChanged() __asm__("FUN_08795aec");
+    void requestSetActiveMedia(const SAutoplayPosition &position) __asm__("FUN_08796388");
+
+private:
+    void connect() __asm__("FUN_087942ac");
+    void disconnect() __asm__("FUN_08794328");
+    void setMedium(const long long &mediumID, const long long &deviceID) __asm__("FUN_08793b60");
+    void reset() __asm__("FUN_08793b84");
+    void activateMedium() __asm__("FUN_087945ec");
+    int switchSlot() __asm__("FUN_08796220");
+
+    CDSyncResponses *m_responses;
+    CMediaDMSFacade *m_facade;
+    CDSyncMmeControl *m_mme;
+    CMediaSyncManager *m_syncManager;
+    CDSyncDriveControl *m_drive;
+    CPMMEDirectedSyncData m_data;
+    CMMEDSyncAutoplay m_autoplay;
+    CDSyncTracksessions m_tracksessions;
+    CDSyncListHandling m_listHandling;
+    CDSyncPendingMedium m_pendingMedium;
+    CPDSyncFullNameTr m_fullName;
+    CPDSyncMetaInfoTr m_metaInfo;
+    CDSyncDetailTr m_detail;
+    CPDSyncPlaybackFolderTr m_playbackFolder;
+    CPDSyncPlaybackFolderTr m_setTrackFolder;
+    CPDSyncPlaybackFolderTr m_playModeFolder;
+    CPDSyncRatingTr m_rating;
+    SPlayModeFolder m_cachedPlayMode;
+    int m_pendingSlot;
+    int m_cdcMediumCount;
+    int m_53c[6];
+    CDSyncSlotList m_slots;
+};
+
+#endif

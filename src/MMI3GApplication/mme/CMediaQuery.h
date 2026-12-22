@@ -82,7 +82,7 @@ public:
     virtual void facadeSlot8();
     virtual void facadeSlot9();
     virtual void facadeSlot10();
-    virtual void facadeSlot11();
+    virtual void disconnect(int a, int b);
     virtual void facadeSlot12();
     virtual int affectedRows();
 };
