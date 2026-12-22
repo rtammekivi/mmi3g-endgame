@@ -838,6 +838,9 @@ split src/MMI3GApplication/bt/CBSSFactory.cc
 split src/MMI3GApplication/bt/CBTStreamList.cc
 split src/MMI3GApplication/bt/CSGBluetoothDeviceDtor.cc
 split src/MMI3GApplication/bt/CSGBluetoothDeviceCtor.cc
+split src/MMI3GApplication/bt/CSGTextToSpeechDeviceCtor.cc
+split src/MMI3GApplication/bt/CSGObjectAccessDeviceCtor.cc
+split src/MMI3GApplication/bt/CSGObjectAccessDeviceProxyCtor.cc
 split src/MMI3GApplication/bt/CSGBluetoothApiBase.cc
 split src/MMI3GApplication/bt/CGBluetoothDevCtrlTestSinks.cc
 split src/MMI3GApplication/media/externalMediaPlayerTraceInit.cc
