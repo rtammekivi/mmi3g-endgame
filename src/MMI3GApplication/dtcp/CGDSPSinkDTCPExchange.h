@@ -6,6 +6,7 @@
 #include "CHBTrace.h"
 #include "CGMmeDSPMessage.h"
 #include "CGMmeDSPCommunicationIPC.h"
+#include "CGMmeMostDevConfig.h"
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 
@@ -72,8 +73,7 @@ public:
     int sendError() __asm__("FUN_08099b1a");
     int sendMessage(int opType) __asm__("FUN_080ac1f0");
 
-private:
-    char m_4[516];
+    void registerClient(void *client) __asm__("FUN_0809a75c");
 };
 
 class CDTCPSourceControlPacket : public CDTCPSourceProperty {
@@ -105,8 +105,17 @@ public:
     int sendStatus(int opType) __asm__("FUN_0809eb84");
 };
 
+class CDTCPSourceSyncDataInfo : public CDTCPSourceProperty {
+public:
+    int setSourceCount(unsigned char count) __asm__("FUN_09004ac4");
+    int setSinkCount(unsigned char count) __asm__("FUN_09004b1c");
+};
+
 class CDTCPSourceFblock {
 public:
+    void registerClient(void *client) __asm__("FUN_0808eec8");
+    void unregisterClient(void *client) __asm__("FUN_0808fecc");
+    void unregisterNotification(void *client) __asm__("FUN_0808ee78");
     unsigned short key() const { return (m_fblockId << 8) | m_instanceId; }
     unsigned char fblockId() const { return m_fblockId; }
     unsigned char instanceId() const { return m_instanceId; }
@@ -114,10 +123,21 @@ public:
     char m_0[4];
     unsigned char m_fblockId;
     unsigned char m_instanceId;
-    char m_6[5838];
+    char m_6[178];
+    CDTCPSourceProperty m_notification;
+    char m_188[444];
+    CDTCPSourceProperty m_sourceInfo;
+    char m_636[468];
+    CDTCPSourceProperty m_allocate;
+    char m_1108[3952];
+    CDTCPSourceSyncDataInfo m_syncDataInfo;
+    char m_5064[780];
     CDTCPSourceControlPacket m_controlPacket;
+    char m_5848[516];
     CDTCPSourceStatus m_status;
+    char m_6368[516];
     CDTCPSourceCipherStatus m_cipherStatus;
+    char m_6888[516];
 };
 
 class CDTCPSinkByte {
@@ -199,8 +219,12 @@ public:
     unsigned char m_instanceId;
 };
 
+class CDTCPTimerListener;
+
 class CDTCPTimer {
 public:
+    CDTCPTimer(CDTCPTimerListener *listener);
+    ~CDTCPTimer();
     void start(int interval, int count) __asm__("FUN_08094afc");
     void stop() __asm__("FUN_08094a38");
     int operator==(int id) const __asm__("FUN_080949b0");
@@ -234,10 +258,13 @@ struct CDSPMessageNotification {
     CGMmeDSPMessage m_message;
 };
 
+struct CDSPWorkerReady;
+
 class CDSPMessageHandler {
 public:
     CDSPMessageHandler();
     virtual ~CDSPMessageHandler();
+    virtual void processMessage(const CDSPMessageNotification &event);
 
 private:
     int m_4[3];
@@ -247,15 +274,17 @@ class CDSPWorkerStateHandler {
 public:
     CDSPWorkerStateHandler();
     virtual ~CDSPWorkerStateHandler();
+    virtual void processWorkerReady(const CDSPWorkerReady &event);
 
 private:
     int m_4[3];
 };
 
-class CtemicscpEventHandler {
+class CDTCPDeviceInfoHandler {
 public:
-    CtemicscpEventHandler(const char *name);
-    virtual ~CtemicscpEventHandler();
+    CDTCPDeviceInfoHandler();
+    virtual ~CDTCPDeviceInfoHandler();
+    virtual void processDeviceInfoEvent(const CDTCPSinkEvent &event);
 
 private:
     int m_4[3];
@@ -265,15 +294,17 @@ class CHBLogDevHandler {
 public:
     CHBLogDevHandler();
     virtual ~CHBLogDevHandler();
+    virtual void processLogDevInfoEvent(const CDTCPSinkEvent &event);
 
 private:
     int m_4[3];
 };
 
-class CHBTimerListener {
+class CDTCPTimerListener {
 public:
-    CHBTimerListener();
-    virtual ~CHBTimerListener();
+    CDTCPTimerListener();
+    virtual ~CDTCPTimerListener();
+    virtual void processTimerEvent(const CDTCPTimerEvent &event);
 
 private:
     int m_4[3];
@@ -281,15 +312,17 @@ private:
 
 class CGDSPSinkDTCPExchange : public CDSPMessageHandler,
                               public CDSPWorkerStateHandler,
-                              public CtemicscpEventHandler,
+                              public CDTCPDeviceInfoHandler,
                               public CHBLogDevHandler,
-                              public CHBTimerListener {
+                              public CDTCPTimerListener {
 public:
-    CGDSPSinkDTCPExchange(void *owner, CDTCPSourceFblock *source, void *config);
-    void processTimerEvent(const CDTCPTimerEvent &event) __asm__("FUN_08fe7fd4");
-    void processDeviceInfoEvent(const CDTCPSinkEvent &event) __asm__("FUN_08fe8b44");
-    void processLogDevInfoEvent(const CDTCPSinkEvent &event) __asm__("FUN_08fe8c68");
-    void processMessage(const CDSPMessageNotification &event) __asm__("FUN_08fe75e4");
+    CGDSPSinkDTCPExchange(void *owner, CDTCPSourceFblock *source, const CGMmeMostDevConfig *config);
+    virtual ~CGDSPSinkDTCPExchange();
+    virtual void processMessage(const CDSPMessageNotification &event) __asm__("FUN_08fe75e4");
+    virtual void processWorkerReady(const CDSPWorkerReady &event) __asm__("FUN_08fe6740");
+    virtual void processDeviceInfoEvent(const CDTCPSinkEvent &event) __asm__("FUN_08fe8b44");
+    virtual void processLogDevInfoEvent(const CDTCPSinkEvent &event) __asm__("FUN_08fe8c68");
+    virtual void processTimerEvent(const CDTCPTimerEvent &event) __asm__("FUN_08fe7fd4");
     void sendMessage(const CGMmeDSPMessage &message) __asm__("FUN_08fe7c9c");
 
 private:
@@ -314,6 +347,7 @@ private:
     void processSinkRequest(const SDTCPSinkNotification &notification) __asm__("FUN_08fe870c");
     CDTCPSinkLogDev *attachSink(unsigned short address) __asm__("FUN_08fe8678");
     static void setPayload(CGMmeDSPMessage &message, const CDTCPBuffer &data) __asm__("FUN_08fe664c");
+    static void unsubscribe(CGDSPSinkDTCPExchange *exchange) __asm__("FUN_08fe6718");
     static CDTCPBuffer payload(const CGMmeDSPMessage &message) __asm__("FUN_08fe667c");
     static const char *packetType(unsigned char type) __asm__("FUN_08fe6790");
     static const char *subFunction(unsigned char function) __asm__("FUN_08fe67c8");
@@ -321,7 +355,7 @@ private:
     void *m_owner;
     CDTCPSourceFblock *m_source;
     CDTCPSinkLogDev *m_sink;
-    void *m_config;
+    const CGMmeMostDevConfig *m_config;
     CGMmeDSPCommunicationIPC m_ipc;
     int m_isOpen;
     unsigned short m_thread;

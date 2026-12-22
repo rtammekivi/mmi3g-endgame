@@ -2797,6 +2797,11 @@ split src/MMI3GApplication/gcf/CGcfApiBase.cc
 split src/MMI3GApplication/gcf/CGScpApi.cc
 split src/MMI3GApplication/gcf/CGScpApiDispatch.cc
 split src/MMI3GApplication/gcf/Ctemicscpapi.cc
+split src/MMI3GApplication/dtcp/CDTCPLogDev.cc
+split src/MMI3GApplication/dtcp/mmeFblock.cc
+split src/MMI3GApplication/dtcp/CGMmeMostDevConfig.cc
+split src/MMI3GApplication/dtcp/CGMmeMostDev.cc
+split src/MMI3GApplication/dtcp/CGDSPSinkDTCPExchange_lifecycle.cc
 split src/MMI3GApplication/dtcp/CGDSPSinkDTCPExchange.cc
 split src/MMI3GApplication/dtcp/CGDSPSinkDTCPExchange_sink.cc
 split src/MMI3GApplication/telephony/CSGTelephonyDevicePhoneClientMessages.cc
