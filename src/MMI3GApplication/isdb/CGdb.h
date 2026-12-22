@@ -48,6 +48,7 @@ public:
     CGdbLoader *getLoader() const { return m_loader; }
     int isExternal() const { return m_flags >> 4 & 1; }
     int hasLoader() const { return m_loader != 0; }
+    unsigned short getLevelAmount() const { return m_levelAmount; }
     CHeapManagement *getManagement() const { return m_management; }
 
     int m_levelZeroClusters;

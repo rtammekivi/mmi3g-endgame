@@ -4602,6 +4602,13 @@ split src/MMI3GApplication/isdb/CGdbMrdRoot.cc
 split src/MMI3GApplication/isdb/CGdbMrdTrip.cc
 split src/MMI3GApplication/isdb/CGdbMrdWay.cc
 split src/MMI3GApplication/isdb/CGdbRouteAdministration.cc
+split src/MMI3GApplication/isdb/CGdbRawRoute.cc
+split src/MMI3GApplication/isdb/CGdbRouteTile.cc
+split src/MMI3GApplication/isdb/CGdbRouteTileList.cc
+split src/MMI3GApplication/isdb/CGdbRouteTileCreator.cc
+split src/MMI3GApplication/isdb/CGdbConvRoute.cc
+split src/MMI3GApplication/isdb/CGdbConvRouteRefIterator.cc
+split src/MMI3GApplication/isdb/CGdbRoutePartDescription.cc
 split src/MMI3GApplication/nav/CRGLaneInfoCalc_dtor.cc
 split src/MMI3GApplication/nav/CRGRPE_state_dtors.cc
 split src/MMI3GApplication/nav/CRGXacMap_dtor.cc

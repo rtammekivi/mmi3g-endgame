@@ -1,0 +1,48 @@
+#ifndef CGDBROUTEPARTDESCRIPTION_H
+#define CGDBROUTEPARTDESCRIPTION_H
+
+#include "CHeapObjectPointer.h"
+
+#pragma interface
+
+struct TGdbBagElement;
+
+class CGdbElementBagPointer : public CHeapObjectPointer {
+public:
+    CGdbElementBagPointer() {}
+};
+
+class CGdbRoutePartDescription {
+public:
+    enum { DirectionBackward = 0, DirectionForward = 1 };
+
+    void clear() __asm__("FUN_08cb89c4");
+    int clipStartPoint(int nodeIndex, int posX, int posY) __asm__("FUN_08cb8748");
+    int clipEndPoint(int nodeIndex, int posX, int posY) __asm__("FUN_08cb8884");
+
+    short m_firstRawRouteIndex;
+    short m_lastRawRouteIndex;
+    const TGdbBagElement *m_bagElement;
+    CGdbElementBagPointer m_bag;
+    CGdbElementBagPointer m_parentBag;
+    int m_nodeStart;
+    int m_nodeEnd;
+    int m_x1;
+    int m_y1;
+    int m_x2;
+    int m_y2;
+    int m_40;
+    int m_isStartClipped;
+    int m_isEndClipped;
+    short m_direction;
+    int m_56;
+    int m_60;
+    int m_64;
+    int m_68;
+    int m_72;
+    int m_76[38];
+    int m_228;
+    int m_232;
+};
+
+#endif

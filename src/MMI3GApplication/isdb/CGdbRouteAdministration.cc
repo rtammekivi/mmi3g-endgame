@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: _ZN11CHeapObjectC2EhP22CHeapObjectBasePointer=0x080b6a3c _ZN11CHeapObjectD2Ev=0x080b6b00 _ZN18CHeapObjectPointerC2ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC1ERKS_=0x08cc4888 _ZN18CHeapObjectPointerD2Ev=0x08cc48ec memset=0x0804b7cc _ZN23CGdbRouteAdministrationC1ER11CGdbPointer=0x08cbb884 _ZN23CGdbRouteAdministrationD1Ev=0x08cbbd84 _ZN23CGdbRouteAdministrationD0Ev=0x08cbbcf4 _ZTV23CGdbRouteAdministration=0x09822650 _ZN6CMutexC1EPKc=0x080b63fc _ZN6CMutexD1Ev=0x080b6618 */
+/* asmtree-syms: _ZN11CHeapObjectC2EhP22CHeapObjectBasePointer=0x080b6a3c _ZN11CHeapObjectD2Ev=0x080b6b00 _ZN18CHeapObjectPointerC2ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC1ERKS_=0x08cc4888 _ZN18CHeapObjectPointerD2Ev=0x08cc48ec memset=0x0804b7cc _ZN19CGdbRawRoutePointerC1Ev=0x08c90248 _ZN23CGdbRouteAdministrationC1ER11CGdbPointer=0x08cbb884 _ZN23CGdbRouteAdministrationD1Ev=0x08cbbd84 _ZN23CGdbRouteAdministrationD0Ev=0x08cbbcf4 _ZTV23CGdbRouteAdministration=0x09822650 _ZN6CMutexC1EPKc=0x080b63fc _ZN6CMutexD1Ev=0x080b6618 */
 #include "CGdbRouteAdministration.h"
 #include "CGdbMrdWay.h"
 #include "CGnTrace.h"
@@ -17,6 +17,8 @@ extern const CGnTraceContext traceProcess __asm__("d_09822fb8");
 extern const CGnTraceContext traceAbortProcess __asm__("d_0982300c");
 extern const CGnTraceContext traceEndProcess __asm__("d_09823000");
 extern const CGnTraceContext traceGetRawRoute __asm__("d_09822fc4");
+extern const CGnTraceContext traceRemoveCallback __asm__("d_09822fdc");
+extern const CGnTraceContext traceProcessRoute __asm__("d_09822fe8");
 extern const char s_cGdbRouteAdministrationMLock[] __asm__("s_09822d0c");
 extern const char s_routeAdministrationNull[] __asm__("s_09822d9c");
 extern const char s_canNotInstantiateCGdbRouteAdministration[] __asm__("s_09822db8");
@@ -26,6 +28,7 @@ extern const char s_false[] __asm__("s_098229d0");
 extern const char s_processPreconditionsFailed[] __asm__("s_098229d8");
 extern const char s_noActiveProcessToAbort[] __asm__("s_09822ef4");
 extern const char s_noActiveProcessToFinalize[] __asm__("s_09822e80");
+extern const char s_raRemoveCallbackCallback[] __asm__("s_09822c0c");
 
 CGdbRouteAdministration::CGdbRouteAdministration(CGdbPointer &gdb)
     : CHeapObject(25, 0), m_gdb(gdb), m_navId((unsigned char)CRouteIdentifier::Undefined), m_lock(s_cGdbRouteAdministrationMLock), m_callbackAmount(0)
@@ -193,3 +196,35 @@ void CGdbRouteAdministration::Dump()
     m_lock.unlock();
 }
 
+
+bool CGdbRouteAdministration::removeCallback(IGdbRouteAdministrationCallback *callback)
+{
+    CGnTraceScope trace(&traceRemoveCallback);
+    GN_TRACE(&traceRemoveCallback, GnInfo, (s_raRemoveCallbackCallback, callback));
+    for (unsigned index = 0; index < (unsigned char)m_callbackAmount; index++) {
+        if (m_callbacks[index] == callback) {
+            m_callbackAmount--;
+            if (index != (unsigned char)m_callbackAmount)
+                m_callbacks[index] = m_callbacks[(unsigned char)m_callbackAmount];
+            m_callbacks[(unsigned char)m_callbackAmount] = 0;
+            return true;
+        }
+    }
+    return false;
+}
+
+unsigned CGdbRouteAdministration::ProcessRoute(const CRouteIdentifier &identifier, int action)
+{
+    CGnTraceScope trace(&traceProcessRoute);
+    CGdbRawRoutePointer rawRoute;
+    if (m_mrd.m_identifier == identifier)
+        m_mrd.m_identifier = CRouteIdentifier(m_navId);
+    GetRawRoute(identifier, rawRoute);
+    if (rawRoute.isValid() && rawRoute->m_data.m_state == 1 && action == 0)
+        m_mrd.m_identifier = identifier;
+    if (m_callbacks) {
+        for (unsigned index = 0; index < (unsigned char)m_callbackAmount; index++)
+            m_callbacks[index]->processRoute(identifier, action);
+    }
+    return 0;
+}

@@ -9,7 +9,10 @@
 
 #pragma interface
 
-class IGdbRouteAdministrationCallback;
+class IGdbRouteAdministrationCallback {
+public:
+    virtual int processRoute(const CRouteIdentifier &identifier, int action) = 0;
+};
 
 struct CGdbMrdAdministration {
     CGdbMrdObjectPointer m_root;
@@ -43,6 +46,8 @@ public:
     unsigned EndProcess(const CRouteIdentifier &identifier, int &processed) __asm__("FUN_08cbba38");
     unsigned GetRawRoute(const CRouteIdentifier &identifier, CGdbRawRoutePointer &rawRoute) const
         __asm__("FUN_08cbb368");
+    bool addCallback(IGdbRouteAdministrationCallback *callback) __asm__("FUN_08cbb404");
+    bool removeCallback(IGdbRouteAdministrationCallback *callback) __asm__("FUN_08cbb684");
     unsigned ProcessRoute(const CRouteIdentifier &identifier, int action) __asm__("FUN_08cbb730");
     void Dump() __asm__("FUN_08cbb848");
 
