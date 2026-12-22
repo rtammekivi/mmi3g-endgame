@@ -33,3 +33,10 @@ behind the asm-first link (ld 2.16.1, `hashorder split`).
   call out of line.
 - `resmgrRun` `FUN_08049640`: theirs keeps `&stats` in r13 from the first time stamp on, ours reloads it, which shifts the
   callee-saved registers (171 halfwords). Ruled out: a `stats_t *` local, inline helpers taking `&stats` or a field.
+- `scriptRun` `FUN_0804b0a0`: `fopen`, a `do` loop over `fgets` and `scriptExecute` while `state` is 1, `fclose`, `file = NULL`,
+  `state = 3`, a trace at each end. 5 halfwords: theirs loads `trace` before the zero for `file`, ours after. Ruled out:
+  other loop forms, an inline close helper, the two stores swapped.
+- `pulseReceive` `FUN_0804ca40`: `TimerTimeout` when `ms` is not 0, `MsgReceivePulse`, `ETIMEDOUT` and `EINTR` returned
+  silently as an if/else-if chain, else `EINTR` for a pulse of one of the thread's own events. 7 halfwords: theirs tests
+  `ms` after the time-out and `sigev_notify` stores, ours before the multiply. Ruled out: other tests of `ms` or `timeout`,
+  store order, `SIGEV_UNBLOCK_INIT`, a `do {} while (0)` around the stores.
