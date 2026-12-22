@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -fno-omit-frame-pointer -fno-optimize-sibling-calls */
-/* asmtree-syms: _ZN11CSwdlStringC1EPKc=0x08609af8 _ZN11CSwdlStringD1Ev=0x08609ae0 _ZN13CSwdlIdVectorD1Ev=0865bc1c _ZN7CHBListIjED1Ev=080728e0 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN8CSwdlLogC1Ev=086cb308 _ZdaPv=0x0807e79c _Znwj=0x0807e738 */
+/* asmtree-syms: _ZN11CSwdlStringC1EPKc=0x08609af8 _ZN11CSwdlStringD1Ev=0x08609ae0 _ZN13CSwdlIdVectorD1Ev=0x0865bc1c _ZN7CHBListIjED1Ev=0x080728e0 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN8CSwdlLogC1Ev=0x086cb308 _ZdaPv=0x0807e79c _Znwj=0x0807e738 */
 #include "CACtrlSoftwareDownload.h"
 
 extern const CHBTraceInfo traceUserInfo __asm__("d_09ce3b04");

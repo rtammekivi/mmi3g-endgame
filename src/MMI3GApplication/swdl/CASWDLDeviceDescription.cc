@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -fno-omit-frame-pointer -fno-optimize-sibling-calls */
-/* asmtree-syms: _ZN11CSwdlStringC1EPKc=0x08609af8 _ZN11CSwdlStringC1Ev=0x08609ac0 _ZN11CSwdlStringD1Ev=0x08609ae0 _ZN17CSwdlStateSummaryC1Ev=086e3288 _ZN17CSwdlStateSummaryD1Ev=086e32a4 _ZN7CHBListI17CSwdlModuleStatusE6appendERKS0_=0865b8d8 _ZN7CHBListI17CSwdlModuleStatusEC1Ev=08657e68 _ZN9CHBStringD1Ev=0x08077774 */
+/* asmtree-syms: _ZN11CSwdlStringC1EPKc=0x08609af8 _ZN11CSwdlStringC1Ev=0x08609ac0 _ZN11CSwdlStringD1Ev=0x08609ae0 _ZN17CSwdlStateSummaryC1Ev=0x086e3288 _ZN17CSwdlStateSummaryD1Ev=0x086e32a4 _ZN7CHBListI17CSwdlModuleStatusE6appendERKS0_=0x0865b8d8 _ZN7CHBListI17CSwdlModuleStatusEC1Ev=0x08657e68 _ZN9CHBStringD1Ev=0x08077774 */
 #include "CASWDLSummaryContainer.h"
 
 extern CASWDLSummaryContainer *summaryContainer __asm__("d_09a38464");

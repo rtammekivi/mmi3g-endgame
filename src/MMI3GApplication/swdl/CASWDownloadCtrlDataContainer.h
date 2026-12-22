@@ -96,6 +96,8 @@ class CSwdlCodeVector {
 public:
     CSwdlCodeVector(int capacity, int increment);
     ~CSwdlCodeVector();
+    int count() const __asm__("FUN_0866c7fc");
+    void append(const unsigned char &value) __asm__("FUN_0866e008");
 
 private:
     int m_0[5];
@@ -141,6 +143,8 @@ public:
     void selectModules() __asm__("FUN_0865b43c");
     void readVersions() __asm__("FUN_0865b5b8");
     void setStatus(const CSwdlDeviceStatus &status) __asm__("FUN_0865b61c");
+    int setInfo(unsigned id, int busId, int language, int blockSize, int moduleCount, const CSwdlCodeVector &data)
+        __asm__("FUN_086cc1d0");
     int isDowngradeSelected() const __asm__("FUN_08659ca0");
 
     CSwdlString m_name;
@@ -206,6 +210,7 @@ public:
     int isIncomplete(int i, int isSelectedOnly, int isTarget) const __asm__("FUN_08658214");
     const CSwdlDevice &device(int i) const __asm__("FUN_086581fc");
     CSwdlDevice &device(int i) __asm__("FUN_08658398");
+    void append(const CSwdlDevice &device) __asm__("FUN_0864883c");
     CSwdlDevice *findByBusId(int busId, const CSwdlString &name) __asm__("FUN_086583b0");
     CSwdlDevice *findByName(const CSwdlString &name, int index) __asm__("FUN_08658474");
     void appendVersion(CSwdlStringVector &lines, const CSwdlString &line, const CSwdlDevice &device) const __asm__("FUN_08658534");

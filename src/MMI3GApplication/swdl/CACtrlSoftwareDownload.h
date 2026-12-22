@@ -6,14 +6,16 @@
 #include "CASWDLCurrentDevices.h"
 #include "CHBTrace.h"
 
+class CSwdlStream;
+
 class CSwdlDownloadStub {
 public:
     virtual void slot0();
     virtual void slot1();
     virtual void slot2();
     virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
+    virtual int setDeviceDescription(const CSwdlStream &description, unsigned id);
+    virtual void sendDeviceDescription(unsigned id);
     virtual int setDownloadControlError(unsigned id, int device, int error);
     virtual int setDownloadControl(const CSwdlString &name, unsigned id, int control, unsigned target);
     virtual void sendDownloadControl(unsigned id);
@@ -205,6 +207,8 @@ class CSwdlStartApplicationList {
 public:
     CSwdlStartApplicationRequest *next() __asm__("FUN_086ca1ec");
     int hasPending() const __asm__("FUN_086ca308");
+    int areAllStarted() const __asm__("FUN_086ca24c");
+    CSwdlStartApplicationRequest *current() __asm__("FUN_086ca3f4");
     int hasFailed(const CSwdlString &name, unsigned hwInstance) const __asm__("FUN_086ca67c");
     CSwdlString pendingNames(const CSwdlString &separator) const __asm__("FUN_086ca460");
     void clear() __asm__("FUN_086caac0");
@@ -219,6 +223,7 @@ public:
     void start() __asm__("FUN_086c872c");
     void stop() __asm__("FUN_086c8790");
     void update(CSwdlDevice *device, int isForced) __asm__("FUN_086c97b0");
+    void remove(CSwdlDevice *device) __asm__("FUN_086c960c");
 
 private:
     int m_0[27];
@@ -235,23 +240,31 @@ private:
     int m_4[14];
 };
 
-class CSwdlByteVector {
+class CSwdlStream {
 public:
-    int count() const __asm__("FUN_0866c7fc");
-};
-
-class CSwdlReadStream {
-public:
-    CSwdlReadStream(int mode, int size);
-    ~CSwdlReadStream();
-    int write(const CSwdlByteVector &data) __asm__("FUN_086e438c");
+    CSwdlStream(int mode, int size);
+    ~CSwdlStream();
+    int write(const CSwdlCodeVector &data) __asm__("FUN_086e438c");
     void rewind() __asm__("FUN_086e413a");
     int read(unsigned char &value) __asm__("FUN_086e414c");
     int read(int &value) __asm__("FUN_086e41a4");
     int read(int maximumSize, CSwdlString &value) __asm__("FUN_086e41f8");
+    void startWriting() __asm__("FUN_086e4280");
+    void write(const CSwdlString &value) __asm__("FUN_086e4294");
+    void write(unsigned char value) __asm__("FUN_086e42fc");
+    void write(unsigned value) __asm__("FUN_086e4338");
+    int size() const __asm__("FUN_086e4118");
 
 private:
     int m_0[6];
+};
+
+class CSwdlDownloadDevice : public CSwdlDevice {
+public:
+    CSwdlDownloadDevice(const CSwdlString &name, unsigned char index, int id, int busId, int language, int blockSize,
+                        unsigned char moduleCount);
+    ~CSwdlDownloadDevice();
+    int readModules(const CSwdlCodeVector &data) __asm__("FUN_086cbae0");
 };
 
 class CACtrlSoftwareDownload {
@@ -297,8 +310,10 @@ public:
     virtual void stop() __asm__("FUN_0866c564");
     virtual void start() __asm__("FUN_0866cae0");
     virtual void keepAliveProcessing(unsigned id) __asm__("FUN_0866a27c");
-    virtual void processDeviceDescriptionGet(unsigned id) __asm__("FUN_0867059c");
-    virtual void processDeviceDescriptionSet() __asm__("FUN_086731b0");
+    virtual void processDeviceDescriptionGet(const CSwdlString &name, unsigned id) __asm__("FUN_0867059c");
+    virtual void processDeviceDescriptionSet(const CSwdlString &name, int hwInstance, int busId, int language, int blockSize,
+                                             int moduleCount, const CSwdlCodeVector &data, unsigned id)
+        __asm__("FUN_086731b0");
     virtual void processDownloadStatusSetGet() __asm__("FUN_08671f44");
     virtual void processDeviceReadyStateSet(const CSwdlString &name, int hwInstance, int state, int id)
         __asm__("FUN_08668f9c");
@@ -321,7 +336,7 @@ public:
     virtual void processErrorInfoGet();
     virtual void processOpenFinished(int handle) __asm__("FUN_0866b4f0");
     virtual void processOpenError(int handle) __asm__("FUN_0866f2bc");
-    virtual void processGetBlockFinished() __asm__("FUN_0866eecc");
+    virtual void processGetBlockFinished(int handle) __asm__("FUN_0866eecc");
     virtual void processGetBlockError(int handle) __asm__("FUN_0866b418");
 
     CASWDLCurrentDevices *currentDevices() const __asm__("FUN_08669dac");
@@ -341,10 +356,12 @@ public:
     void setFile(unsigned id, const CSwdlString &name, const CSwdlString &path) __asm__("FUN_0866af28");
     CSwdlStringVector exclusiveUpdateDevices() const __asm__("FUN_0866e0b0");
     int isBlockedByExclusiveUpdate(unsigned id) const __asm__("FUN_0866e1f8");
-    int isDescriptionValid(const CSwdlByteVector &data, int count) const __asm__("FUN_0866c80c");
+    int isDescriptionValid(const CSwdlCodeVector &data, int count) const __asm__("FUN_0866c80c");
     void processGetBlockStartResultCommon(int handle, int position, unsigned id) __asm__("FUN_0866fd20");
     CASWDLCurrentDevices *connectedDevices() const __asm__("FUN_0866c540");
     void setDescription(unsigned id, CSwdlDevice *device) __asm__("FUN_08670568");
+    int setDeviceInfo(unsigned id, const CSwdlString &name, int hwInstance, int busId, int language, int blockSize,
+                      int moduleCount, const CSwdlCodeVector &data) __asm__("FUN_08672f18");
     void removeDevice(unsigned id) __asm__("FUN_086701d0");
     void processNextDevice(unsigned id) __asm__("FUN_08670a98");
     void continueDownloadAfterUnexpectedUnlock(unsigned id) __asm__("FUN_08671050");

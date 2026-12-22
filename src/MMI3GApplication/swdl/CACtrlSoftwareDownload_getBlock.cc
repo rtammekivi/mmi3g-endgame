@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -fno-omit-frame-pointer -fno-optimize-sibling-calls */
-/* asmtree-syms: _ZN15CSwdlCodeVectorC1Eii=0865ae90 _ZN15CSwdlCodeVectorD1Ev=0865ae40 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
+/* asmtree-syms: _ZN15CSwdlCodeVectorC1Eii=0x0865ae90 _ZN15CSwdlCodeVectorD1Ev=0x0865ae40 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
 #include "CACtrlSoftwareDownload.h"
 
 extern const CHBTraceInfo traceDescription __asm__("d_09ce38d0");

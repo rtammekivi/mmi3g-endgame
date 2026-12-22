@@ -379,6 +379,7 @@ public:
     CSwdlString dumpHwInstances() const __asm__("FUN_0865c978");
     CSwdlString dumpNames() const __asm__("FUN_0865ca48");
     CSwdlString dumpIds() const __asm__("FUN_0865cd40");
+    int containsName(const CSwdlString &name) const __asm__("FUN_0865cc34");
     int contains(const CSwdlString &name, int hwInstance) const __asm__("FUN_0865ccac");
     int hasCriticalUnlockDuringFlashTimeout() const __asm__("FUN_0865d050");
     void getProgress(unsigned id, int &current, int &total) const __asm__("FUN_0865f658");

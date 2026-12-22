@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -fno-omit-frame-pointer -fno-optimize-sibling-calls */
-/* asmtree-syms: _ZN11CSwdlStringC1EPKc=0x08609af8 _ZN11CSwdlStringC1Ev=0x08609ac0 _ZN11CSwdlStringD1Ev=0x08609ae0 _ZN15CSwdlReadStreamC1Eii=086e4058 _ZN15CSwdlReadStreamD1Ev=086e40b8 _ZN17CSwdlStringVectorC1Eii=0860f394 _ZN17CSwdlStringVectorD1Ev=0860caa4 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
+/* asmtree-syms: _ZN11CSwdlStringC1EPKc=0x08609af8 _ZN11CSwdlStringC1Ev=0x08609ac0 _ZN11CSwdlStringD1Ev=0x08609ae0 _ZN11CSwdlStreamC1Eii=0x086e4058 _ZN11CSwdlStreamD1Ev=0x086e40b8 _ZN17CSwdlStringVectorC1Eii=0x0860f394 _ZN17CSwdlStringVectorD1Ev=0x0860caa4 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
 #include "CACtrlSoftwareDownload.h"
 
 extern const CHBTraceInfo traceDescription __asm__("d_09ce38d0");
@@ -11,10 +11,10 @@ extern const char sText[] __asm__("s_095b4958");
 extern const char sText2[] __asm__("s_095b3bfc");
 extern const char sCACtrlSoftwareDownloadCpp[] __asm__("s_095b3bd4");
 
-int CACtrlSoftwareDownload::isDescriptionValid(const CSwdlByteVector &data, int count) const
+int CACtrlSoftwareDownload::isDescriptionValid(const CSwdlCodeVector &data, int count) const
 {
     CHBTrace trace(&traceDescription);
-    CSwdlReadStream stream(0, data.count());
+    CSwdlStream stream(0, data.count());
     if (!stream.write(data))
         return 0;
     stream.rewind();
