@@ -3,6 +3,7 @@
 08042840 src/dev-mlb/fpga.c -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=pci_handle=d_0805077c -redefine-sym=pci_info=d_08050780
 08042880 src/dev-mlb/hal.c .rodata=0804d708 .data=0805053c .bss=08050850 -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=fpgaAttach=FUN_080423e0
 08044a20 src/dev-mlb/handler.c .rodata=0804de5c .bss=08050860 -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=rxThread=FUN_08043d60 -redefine-sym=deviceNotify=FUN_08048000 -redefine-sym=deviceReply=FUN_08048120
+080457c0 src/dev-mlb/main.c .rodata=0804e0e8 .data=08050544 -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=deviceInit=FUN_080477c0 -redefine-sym=deviceDestroy=FUN_08047d20 -redefine-sym=deviceRun=FUN_080484a0
 08046040 src/devn-mlb/mutex.c .rodata=0804e2f4 -O2 -fomit-frame-pointer -fno-regmove
 08046480 src/dev-mlb/info.c .rodata=0804e3a8 -O2 -fomit-frame-pointer -fno-regmove
 08046540 src/dev-mlb/options.c .rodata=0804e4ac -O2 -fomit-frame-pointer -fno-regmove

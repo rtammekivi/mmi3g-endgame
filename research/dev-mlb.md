@@ -12,8 +12,7 @@ behind the asm-first link (ld 2.16.1, `hashorder split`). `src/devn-mlb` is the 
 - C is `-m4a -O2 -fomit-frame-pointer -fno-regmove`. The binary is whole translation units, each with its own strings
   and with its uncalled functions, so a file goes in as one `layout/dev-mlb.cobjects` line. `mutex.c`, `thread.c` and
   `trace.c` are `src/devn-mlb`'s, as are the headers.
-- Units not in C yet: main `0x080457c0`-`0x08046040`, resource manager `0x08047780`-`0x0804a880`. libgcc is from
-  `0x0804c9a0`.
+- Unit not in C yet: resource manager `0x08047780`-`0x0804a880`. libgcc is from `0x0804c9a0`.
 - `handler.c` starts at `txThread` while `rxThread`, the unit's first function, is asm: the two literals they share
   are pointed at the asm copy with `tools/extstr.py` in `build.sh`. Drop that when `rxThread` is in C.
 - `fpga.c` has only the functions after `fpgaAttach`; its two statics are in the asm.
