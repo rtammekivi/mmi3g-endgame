@@ -790,6 +790,7 @@ split src/MMI3GApplication/hb/CHBTimer.cc
 split src/MMI3GApplication/hb/CHBPOSIXInterface.cc
 split src/MMI3GApplication/hb/CHBJobThread.cc
 split src/MMI3GApplication/hb/CHBSharedMemoryQNX.cc
+split src/MMI3GApplication/hb/CHBIcuCollator.cc
 split src/MMI3GApplication/hb/CHBSharedMemory.cc
 split src/MMI3GApplication/hb/CHBPOSIXDevice.cc
 split src/MMI3GApplication/hb/CHBBitArray.cc
