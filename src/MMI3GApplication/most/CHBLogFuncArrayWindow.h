@@ -154,10 +154,10 @@ struct CHBCreateArrayWindowRequestEntry {
     CHBCreateArrayWindowRequest *m_request;
 };
 
-class CHBCreateRequests {
+class CHBCreateArrayWindowRequests {
 public:
-    CHBCreateRequests();
-    ~CHBCreateRequests();
+    CHBCreateArrayWindowRequests();
+    ~CHBCreateArrayWindowRequests();
     int count() const { return m_count; }
     int find(const unsigned short &senderHandle) __asm__("FUN_08c82c14");
     CHBCreateArrayWindowRequestEntry &at(int index) __asm__("FUN_08c827bc");
@@ -205,7 +205,7 @@ public:
     CHBParaTag m_480;
     CHBParaTag m_504;
     CHBParaByte m_position;
-    CHBCreateRequests m_requests;
+    CHBCreateArrayWindowRequests m_requests;
 };
 
 class CHBLogFuncDestroyArrayWindow : public CHBLogFuncMethodUnclassified {
