@@ -3468,6 +3468,10 @@ Parked:
   - `09024710` (`CTVProgramListFunction` constructor, function 0xc04): the body of its siblings in
     `tvhi01/CTVHI01ArrayFunctions.cc` with `setPartial(1)` after the row count; only the store of `m_opTypes` and the load of
     the address of `set` change places. All orders of the four statements, 24 other forms and ten flags tried.
+  - `0904454c` (`CJobTable::checkForRevoc`): the instructions agree but `r8` (`this`) and `r9` (the quantity total, later the job
+    index) swap. Shared and separate indices, the order of the locals, 9 forms of the increment by `isWaitable` and the loop
+    conditions of the first loop tried. Its siblings are in `most/CJobTableCheck.cc`.
+- Skipped, static-init glue of the ranges before them: `09027294`, `09029ac8`, `0904149c`.
 
 ## Bluetooth handset, diagnosis and MOST device APIs (0x08fc0000-0x08feffff)
 

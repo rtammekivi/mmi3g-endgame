@@ -3354,6 +3354,10 @@ split src/MMI3GApplication/most/CPDTCPNvidiaDSPDtor.cc
 split src/MMI3GApplication/most/CGSyncSourceSRMDeallocate.cc
 split src/MMI3GApplication/most/CPAudi3GAllocateLogDevCtrlData.cc
 split src/MMI3GApplication/most/CPAudi3GRPMController.cc
+split src/MMI3GApplication/most/CJobTable.cc
+split src/MMI3GApplication/most/CJobTableState.cc
+split src/MMI3GApplication/most/CJobTableCheck.cc
+split src/MMI3GApplication/most/CJobTableJobs.cc
 split src/MMI3GApplication/most/CGRPMCtrl.cc
 split src/MMI3GApplication/most/CGRPMCtrlQuery.cc
 split src/MMI3GApplication/most/CPDTCPNvidiaDSPWorkerExecute.cc
