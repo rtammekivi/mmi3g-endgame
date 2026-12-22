@@ -4042,7 +4042,7 @@ Differences are the number of instructions of the best draft that differ.
 - Order or scheduling only: `08cb03a4` 2, `08cb8a7c` route matcher constructor (one store) 1, `08cb9370` getElementFromReference
   (`extu.w` one instruction early) 2, `08cb1600` read 3, `08cbead4` 3, `08cb54d8` init_nach_laden 4, `08cd1eac` setValue (copy of
   `this` later) 4, `08cc7830` restart 4, `08cba5f0` getFirstUnconvertedRoutePart (stores around the visible block) 5, `08cd060c`
-  getDistance 5, `08cdc518` storeCode 8, `08cc4b38` reAlloc 9, `08cc11d4` converted route constructor 12. Statement orders were searched.
+  getDistance 5, `08cc4b38` reAlloc 9, `08cc11d4` converted route constructor 12. Statement orders were searched.
 - One instruction more or fewer: `08cdf848`, `08cdf968` loadObject 2 each; `08cd15bc`, `08cdc7a0`, `08cbe318`, `08cc3250`: an
   `extu.b` that only one side has, with `int`, `bool` and `|` forms of the test tried.
 - Same code, registers swapped: `08cb993c` getEndRoutePart (r8/r10, saved position and clip result) 6, `08cba110`

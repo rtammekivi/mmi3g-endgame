@@ -1,8 +1,21 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: atoi=0x0804c9d8 */
+/* asmtree-syms: sprintf=0x0804bf58 atoi=0x0804c9d8 */
 #include "CISLitCodeTable.h"
 
 extern "C" int atoi(const char *text);
+extern "C" int sprintf(char *text, const char *format, ...);
+extern const short *const g_characterTypes __asm__("d_09a610f0");
+extern const char s_hexByte[] __asm__("s_09827aa8");
+extern const char s_number[] __asm__("s_09827ab0");
+extern const char s_hexShort[] __asm__("s_09827ab4");
+extern const char s_hexLong[] __asm__("s_09827abc");
+extern const char s_noValue[] __asm__("s_09827ac4");
+
+static inline int isMissing(const void *data) { return data == 0; }
+
+static inline int isNone(int size) { return size <= 0; }
+
+static inline int isDigit(char character) { return g_characterTypes[character] & 32; }
 
 static inline int isBefore(const char *data, const char *end) { return data < end; }
 
@@ -140,4 +153,56 @@ int CISLitCodeTable::getText(int country, int table, int code, int size, char *t
             break;
     }
     return 0;
+}
+
+void CISLitCodeTable::format(const char *data, int size, char *text) const
+{
+    if (isMissing(text) | isNone(size))
+        return;
+    if (!data) {
+        *text = 0;
+        return;
+    }
+    int position = 0;
+    int length = 0;
+    while (m_format[position] && length + 1 < size) {
+        char character = m_format[position];
+        if (character == '%' && isDigit(m_format[position + 1])) {
+            position++;
+            int offset = 0;
+            while (isDigit(m_format[position])) {
+                offset = offset * 10 + m_format[position] - '0';
+                position++;
+            }
+            int isHex = m_format[position] == 'x';
+            position += isHex;
+            char buffer[20];
+            const char *source = buffer;
+            switch (m_format[position]) {
+            case 's':
+                source = data + offset;
+                break;
+            case 'b':
+                sprintf(buffer, isHex ? s_hexByte : s_number, (unsigned char)data[offset]);
+                break;
+            case 'w':
+                sprintf(buffer, isHex ? s_hexShort : s_number, ((unsigned char)data[offset] << 8) + (unsigned char)data[offset + 1]);
+                break;
+            case 'l':
+                sprintf(buffer, isHex ? s_hexLong : s_number,
+                        ((unsigned char)data[offset] << 24) + ((unsigned char)data[offset + 1] << 16) +
+                            ((unsigned char)data[offset + 2] << 8) + (unsigned char)data[offset + 3]);
+                break;
+            default:
+                source = s_noValue;
+                break;
+            }
+            while (length + 1 < size && *source && source != data + m_iterator.m_poiAmount)
+                text[length++] = *source++;
+        } else {
+            text[length++] = character;
+        }
+        position++;
+    }
+    text[length] = 0;
 }

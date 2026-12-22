@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: __lshrdi3=0x093caae0 _ZN15CISLitTreeTableC1Ev=0x08cdc534 _ZN16CISLitDecodeTreeC1Eiii=0x08cdc54c _ZN12CISLitBufferD1Ev=0x08cdb820 _ZN17CISLitIndexBufferD1Ev=0x08cdbef8 _ZdaPv=0x0807e79c _ZdlPv=0x0807e414 */
+/* asmtree-syms: _ZN15CISLitTreeTableC1Ev=0x08cdc534 _ZN16CISLitDecodeTreeC1Eiii=0x08cdc54c _ZN12CISLitBufferD1Ev=0x08cdb820 _ZN17CISLitIndexBufferD1Ev=0x08cdbef8 _ZdaPv=0x0807e79c _ZdlPv=0x0807e414 */
 #include "CISLitDecodeTree.h"
 
 static inline int isTerminalCode(unsigned long long code) { return (code & CISLitDecodeTree::CodeMask) == CISLitDecodeTree::CodeMask; }
@@ -107,6 +107,8 @@ static inline int hasNext(unsigned long long code) { return !(code & 1); }
 
 static inline int isMissing(const void *data) { return data == 0; }
 
+static inline int isNone(int size) { return size <= 0; }
+
 static inline int isLast(int shift) { return shift <= 31; }
 
 static inline int isAbove(unsigned index, unsigned last) { return index > last; }
@@ -127,3 +129,64 @@ CISLitDecodeTree *CISLitTreeCache::getTree(unsigned encoding, unsigned type, int
     return tree;
 }
 
+
+static inline int hasMask(unsigned long long code, unsigned mask) { return (code & mask) == mask; }
+
+void CISLitDecodeTree::storeCode(unsigned long long code, unsigned char *target)
+{
+    unsigned value = code >> 32;
+    target[3] = value;
+    value >>= 8;
+    target[2] = value;
+    value >>= 8;
+    target[1] = value;
+    value >>= 8;
+    target[0] = value;
+}
+
+int CISLitDecodeTree::decode(const unsigned char *text, int maximum, short *characters, int isStart) const
+{
+    if (isMissing(text) | isNone(maximum) || !characters)
+        return 0;
+    int amount = 0;
+    int hasMore;
+    do {
+        hasMore = 0;
+        const unsigned char *start = text;
+        int character = m_encoding == EncodingUtf8 ? decodeUtf8(&text) : *text++;
+        if (amount < maximum)
+            characters[amount++] = character;
+        if (!character)
+            break;
+        unsigned long long code = findNode(&start);
+        while ((code & 3) == 3) {
+            int next;
+            if (m_encoding == EncodingUtf8) {
+                unsigned char buffer[4];
+                storeCode(code, buffer);
+                const unsigned char *position = buffer;
+                next = decodeUtf8(&position);
+            } else {
+                next = (unsigned char)(code >> 56);
+            }
+            if (next) {
+                if (amount == 1) {
+                    if (isStart) {
+                        if (hasMask(code, CodeMask))
+                            amount = 0;
+                    }
+                }
+                if (amount < maximum)
+                    characters[amount++] = next;
+                if ((code & 7) == 7)
+                    code = findCode(code);
+                else
+                    code = 0;
+            } else {
+                hasMore = 1;
+                code = 0;
+            }
+        }
+    } while (hasMore);
+    return amount;
+}

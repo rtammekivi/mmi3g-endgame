@@ -31,7 +31,8 @@ public:
     ~CISLitDecodeTree();
     void load(int type, const char *text, unsigned size) __asm__("FUN_08cdc68c");
 
-    void storeCode(unsigned code, unsigned char *target) __asm__("FUN_08cdc518");
+    static void storeCode(unsigned long long code, unsigned char *target) __asm__("FUN_08cdc518");
+    int decode(const unsigned char *text, int maximum, short *characters, int isStart) const __asm__("FUN_08cdce54");
     unsigned long long findNode(const unsigned char **text) const __asm__("FUN_08cdc7a0");
     unsigned long long findCode(unsigned long long key) const __asm__("FUN_08cdc7d8");
     int isTerminal(const unsigned char *text) const __asm__("FUN_08cdcf90");
