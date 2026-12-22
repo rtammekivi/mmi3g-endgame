@@ -8258,3 +8258,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   jump over it could not be inverted; flow deleted the statement later as dead. `if (!a || !b || !c) { failed = true; }
   else { while (..) ..; if (!failed) ..; }` with the flag never read after the `if`. An empty arm, `goto`, an early
   `return` or the `&&` form with the work in the then-arm all get the inverted pair.
+- **Signed `/ 2` with the value copied away and the sign computed in its register (`mov r0,r2; shll r0; subc r0,r0;
+  shld; add r2,r0; shar r0`, ours `mov r0,r1; shll r1; ..; add r1,r0`):** the add has the sign term first, which
+  `x / 2` never expands to (`expand_divmod` emits `x + sign`, and regmove then ties the sum to `x`). Written out as
+  `(isNegative(x) + x) >> 1` with `isNegative` returning `(unsigned)(x >> 31) >> 31` it matches; no flag or type of the
+  operand changes the order of the division's own add.

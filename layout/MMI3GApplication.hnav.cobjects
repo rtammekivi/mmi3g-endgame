@@ -3024,6 +3024,7 @@ split src/MMI3GApplication/fam8/fam8_b.cc
 split src/MMI3GApplication/fam8/fam8_c.cc
 split src/MMI3GApplication/fam8/fam8_d.cc
 split src/MMI3GApplication/fam8/copyWordPair.cc
+split src/MMI3GApplication/fam8/halfPeriod.cc
 split src/MMI3GApplication/fam8/fam8_e.cc
 split src/MMI3GApplication/fam8/fam8_f.cc
 split src/MMI3GApplication/fam8/fam8_g.cc
