@@ -2769,6 +2769,13 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     scheduling of the trace constructor's `mov r10,r4` against the last zero store (4 lines). Ruled out: `char[1]`
     and `char[2]` empties, declaration orders, barriers, a pinned trace pointer, a second `r0` local. The other
     replies of `gcf/Ctemicphoneapi_responses.cc` match with the zero in an `r0` local.
+  - `09239ce4` (`Ctemicphoneapi::onCallWaiting`): `onCLIR` with a list value. With both zeroes from an `r0` local,
+    declared before `cmd` and an empty `asm` on it between them, only the trace argument's load lands one line late.
+    `actionName` needs a live length over 153 insns to lose `r13` to the string destructor's address.
+  - `09236508` (`Ctemicphoneapi::getCallList`): right size and registers with 16 `r0` zeroes, `calls = 0` just before
+    the trace and a non-builtin `strcmp`; loops `fv = list->value, i = 0; fv && i < nameCount`. In every loop but the
+    first the original loads `nameCount` into `r2` before the `fv` test and fills the `bt.s` slot with it. Ruled out:
+    `while`, `do`, scoped counters, swapped tests, 30 flags.
   - `0923b1c8`: `CHBString` returned from `item(p + 44, 2)->name()`; the original allocates `a`, `b`, `self` to
     `r8`, `r9`, `r10`, ours `self` to `r8` (pins and a member function give the same code).
   - `092ad074`, `092ad08c`, `09255f98`: float member copies; GCC moves the first load above the `r14`/`pr` pushes.
