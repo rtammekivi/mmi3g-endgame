@@ -8271,3 +8271,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   assigned in an `if`/`else` with two constants (`if (x == 0) mode = 0; else mode = 1;`), which if-conversion turns into
   a store flag plus one. `x != 0`, a ternary or `!(x == 0)` are folded to the comparison by the front end and expand as
   `sne`; `mode = 0; if (x) mode = 1;` keeps the branch.
+- **A comparison kept as `bf.s end; mov #1,r0; mov #0,r0` where ours is `subc`/`movt`, with the loop exits carrying
+  `mov #0,r0` in their delay slots:** the `return 0` is one statement shared by the loop exit and the failed comparison
+  (`while (..) { if (start()) goto started; index++; } goto done; started: if (index < count) return 1; done: return
+  0;`), so its block has several predecessors and is not if-converted. When the arms then differ only in which register
+  holds a value both load, gcse hoisted the load above the branch (a pseudo "dies in 2 places" in `.lreg`) after cse
+  had followed the jump; `-fno-cse-follow-jumps` keeps one load per arm and the delay slot pass merges them.

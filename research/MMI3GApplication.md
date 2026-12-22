@@ -3241,10 +3241,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   the pre/post script runner (`CASWDLScriptManager`), the file copy thread and manager
   (`CASWDLFileCopyThread`, `CASWDLFileCopyManager`), the block copier with direct I/O and checkpoints (`CASWDLFileCopy`) and the shared string, vector, timer and data target headers.
 - Parked:
-  - `08639918` (`CASWDLScriptManager::startNext`): `while (m_index < list->count()) { if (startScript(...)) return m_index <
-    list->count(); m_index++; } return 0;` with the list chosen by `list = &pre; if (!m_pre) list = &post;`. The firmware
-    keeps the second compare as `bf.s; mov #1,r0; mov #0,r0`, ours if-converts it to `subc; add #1` (or `movt`) and swaps
-    the block order. Ruled out: 60 loop and return shapes, narrower return types, no if-conversion, gcse, jump threading.
   - `0863cb50` (`CASWDLFileCopyThread::writeCompatibilityFile`): writes the `Installed=`/`InstalledVersion=` and
     `RequiredComponent=`/`RequiredVersion=` pairs with `writeLine`, then the CRC line. The value temporary is built before
     the key one (an inline helper taking value, key gives that order). The firmware keeps the first loop's cleanup flag in
