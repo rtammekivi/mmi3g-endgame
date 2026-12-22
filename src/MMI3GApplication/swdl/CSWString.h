@@ -1,0 +1,39 @@
+#ifndef CSWSTRING_H
+#define CSWSTRING_H
+
+#pragma interface
+
+class CHBString {
+public:
+    CHBString(const CHBString &other);
+    ~CHBString();
+
+private:
+    char *m_text;
+};
+
+class CSWString {
+public:
+    CSWString();
+    CSWString(const char *text);
+    CSWString(const CHBString &other);
+    CSWString(const CSWString &other);
+    ~CSWString();
+    int length() const __asm__("FUN_08609b70");
+    bool empty() const __asm__("FUN_08609c70");
+    const char *c_str() const __asm__("FUN_08609c86");
+    const CHBString &str() const __asm__("FUN_08609d1c");
+    bool operator==(const char *text) const __asm__("FUN_08609d2c");
+    CSWString &operator=(const CSWString &other) __asm__("FUN_08609dd0");
+    CSWString &operator+=(const CSWString &other) __asm__("FUN_08609df0");
+    CSWString &operator<<(int value) __asm__("FUN_086e3d10");
+
+private:
+    CHBString m_string;
+    int m_width;
+    int m_precision;
+};
+
+CSWString operator+(const CSWString &left, const CSWString &right) __asm__("FUN_08609c98");
+
+#endif
