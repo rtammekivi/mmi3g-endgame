@@ -904,6 +904,8 @@ split src/MMI3GApplication/tuner/CAMFMTunerPresCtrl_hdRequests.cc
 split src/MMI3GApplication/tuner/CAMFMTunerPresCtrl_status.cc
 split src/MMI3GApplication/tuner/CAMFMTunerPresCtrl_seek.cc
 split src/MMI3GApplication/tuner/CAMFMTunerPresCtrl_engineering.cc
+split src/MMI3GApplication/tuner/CGRequestActionHandler.cc
+split src/MMI3GApplication/tuner/CGEngineeringActionHandler.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlConv.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlTriple.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlPair.cc
