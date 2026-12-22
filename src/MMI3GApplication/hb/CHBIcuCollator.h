@@ -56,6 +56,16 @@ public:
 
 }
 
+class CHBCollatorReference {
+public:
+    ~CHBCollatorReference();
+    void release() __asm__("FUN_08c7911c");
+
+private:
+    unsigned m_count;
+    icu_3_5::Collator *m_collator;
+};
+
 class CHBSharedCollator {
 public:
     CHBSharedCollator(icu_3_5::Collator *collator) __asm__("FUN_08c78c10");
@@ -64,7 +74,7 @@ public:
     icu_3_5::Collator *get() const __asm__("FUN_08c78c64");
 
 private:
-    void *m_reference;
+    CHBCollatorReference *m_reference;
 };
 
 class CHBCollator {

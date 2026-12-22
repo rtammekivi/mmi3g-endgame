@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb -fno-omit-frame-pointer */
-/* asmtree-syms: _Znwj=0x0807e738 _Znaj=0x0807e760 _ZdaPv=0x0807e79c _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 u_strFromUTF8_3_5=0x08049ad0 _ZN7icu_3_56LocaleC1EPKcS2_S2_S2_=0x0804adbc _ZN7icu_3_56LocaleD1Ev=0x0804ba50 _ZN7icu_3_58Collator14createInstanceERKNS_6LocaleERi=0x0804a2b0 stricmp=0x0804a764 getenv=0x08049494 _ZN11CHBCollatorC2ERK9CHBStringS2_S2_i=0x08c79860 _ZN17CHBSharedCollatorC1EPN7icu_3_58CollatorE=0x08c78c10 _ZTV14CHBIcuCollator=0x098063f8 _ZN14CHBIcuCollatorC1ERK9CHBStringS2_S2_i=0x08c79710 _ZN14CHBIcuCollatorC2ERK9CHBStringS2_S2_i=0x08c796cc */
+/* asmtree-syms: _Znwj=0x0807e738 _Znaj=0x0807e760 _ZdaPv=0x0807e79c _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 u_strFromUTF8_3_5=0x08049ad0 _ZN7icu_3_56LocaleC1EPKcS2_S2_S2_=0x0804adbc _ZN7icu_3_56LocaleD1Ev=0x0804ba50 _ZN7icu_3_58Collator14createInstanceERKNS_6LocaleERi=0x0804a2b0 stricmp=0x0804a764 getenv=0x08049494 _ZN11CHBCollatorC2ERK9CHBStringS2_S2_i=0x08c79860 _ZN17CHBSharedCollatorC1EPN7icu_3_58CollatorE=0x08c78c10 _ZTV14CHBIcuCollator=0x098063f8 _ZN14CHBIcuCollatorC1ERK9CHBStringS2_S2_i=0x08c79710 _ZN14CHBIcuCollatorC2ERK9CHBStringS2_S2_i=0x08c796cc _ZN20CHBCollatorReferenceD1Ev=0x08c790f0 _ZdlPv=0x0807e414 atomic_sub_value=0x0804aac8 */
 #include "CHBIcuCollator.h"
 #include "CHBTrace.h"
 
@@ -7,6 +7,7 @@ using namespace icu_3_5;
 
 extern "C" int stricmp(const char *a, const char *b);
 extern "C" char *getenv(const char *name);
+extern "C" unsigned atomic_sub_value(volatile unsigned *location, unsigned value);
 
 extern const CHBTraceInfo traceCompare __asm__("d_09d0ad90");
 extern const CHBTraceInfo traceCreate __asm__("d_09d0ad78");
@@ -358,4 +359,30 @@ CHBIcuCollator::CHBIcuCollator(const CHBString &dataFile, const CHBString &langu
     : CHBCollator(dataFile, language, country, strength), m_collator(0)
 {
     initialize();
+}
+
+inline int isShared(volatile unsigned &count)
+{
+    return atomic_sub_value(&count, 1) != 1;
+}
+
+void CHBCollatorReference::release()
+{
+    if (!isShared(m_count)) {
+        delete m_collator;
+        delete this;
+    }
+}
+
+void CHBIcuCollator::applyStrength(int strength, Collator *collator)
+{
+    int value = 3;
+    if (strength == 0)
+        value = 0;
+    else if (strength == 1)
+        value = 1;
+    else if (strength == 2)
+        value = 2;
+    if (collator)
+        collator->setStrength(value);
 }
