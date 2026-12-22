@@ -1543,6 +1543,7 @@ split src/MMI3GApplication/waveplayer/CWaveJobIndex.cc
 split src/MMI3GApplication/waveplayer/CWavePlayerFblock.cc
 split src/MMI3GApplication/waveplayer/CWavePlayerMethods.cc
 split src/MMI3GApplication/waveplayer/CGWavePlayerDevImpl_construct.cc
+split src/MMI3GApplication/waveplayer/CWavePlayerSortedList.cc
 split src/MMI3GApplication/hdd/CHddReqAV12.cc
 split src/MMI3GApplication/hdd/CHddMisc12.cc
 split src/MMI3GApplication/hdd/CHddEv12.cc
