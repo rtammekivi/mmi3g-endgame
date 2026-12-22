@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most -fno-omit-frame-pointer */
-/* asmtree-syms: _ZN9CHBStringC1Ej=0x08079034 _ZN9CHBStringD1Ev=0x08077774 comparePair=0x08c7a198 compareRange=0x08c7a1ae compareExpansion=0x08c7a1da */
+/* asmtree-syms: _ZN9CHBStringC1Ej=0x08079034 _ZN9CHBStringD1Ev=0x08077774 */
 #define CHBSTRING_IMPL
 #include "CHBString.h"
 #include "CHBCaseMapping.h"
@@ -7,9 +7,9 @@
 void assign(CHBString &string, const unsigned short *text, unsigned length) __asm__("FUN_08077de8");
 void assign(CHBString &string, const unsigned *text, unsigned length) __asm__("FUN_08077b00");
 
-int compare(const CHBCharacterPair &entry, unsigned character) __asm__("comparePair");
-int compare(const CHBCharacterRange &entry, unsigned character) __asm__("compareRange");
-int compare(const CHBCharacterExpansion &entry, unsigned character) __asm__("compareExpansion");
+int compare(const CHBCharacterPair &entry, unsigned character) __asm__("FUN_08c7a198");
+int compare(const CHBCharacterRange &entry, unsigned character) __asm__("FUN_08c7a1ae");
+int compare(const CHBCharacterExpansion &entry, unsigned character) __asm__("FUN_08c7a1da");
 int compare(const CHBWidePair &entry, unsigned character) __asm__("FUN_08c7a1f0");
 int compare(const CHBWideRange &entry, unsigned character) __asm__("FUN_08c7a204");
 int compare(const CHBWideExpansion &entry, unsigned character) __asm__("FUN_08c7a228");
@@ -22,6 +22,46 @@ int lowerBound(const CHBWideRange *entries, int count, const unsigned &character
 int lowerBound(const CHBWideExpansion *entries, int count, const unsigned &character, int (*compare)(const CHBWideExpansion &, unsigned)) __asm__("FUN_08c7a45a");
 
 void convertCase(CHBString &string, const CHBCaseMapping &mapping) __asm__("FUN_08c7a4c8");
+
+int compare(const CHBCharacterPair &entry, unsigned character)
+{
+    return character - entry.m_from;
+}
+
+int compare(const CHBCharacterRange &entry, unsigned character)
+{
+    int order = 0;
+    if (character < entry.m_first)
+        order = -1;
+    else if (character >= entry.m_first + entry.m_count)
+        order = 1;
+    return order;
+}
+
+int compare(const CHBCharacterExpansion &entry, unsigned character)
+{
+    return character - entry.m_from;
+}
+
+int compare(const CHBWidePair &entry, unsigned character)
+{
+    return character - entry.m_from;
+}
+
+int compare(const CHBWideRange &entry, unsigned character)
+{
+    int order = 0;
+    if (character < entry.m_first)
+        order = -1;
+    else if (character >= entry.m_first + entry.m_count)
+        order = 1;
+    return order;
+}
+
+int compare(const CHBWideExpansion &entry, unsigned character)
+{
+    return character - entry.m_from;
+}
 
 template <class T> inline int findLowerBound(const T *entries, int count, const unsigned &character, int (*compare)(const T &, unsigned))
 {

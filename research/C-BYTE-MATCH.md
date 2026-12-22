@@ -7755,8 +7755,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   built inside the argument list of a plain call (`table[i].construct(name, a, b, c)` with `const CHBString &`). A placement
   `new (p) T(name, ...)` or a named local evaluates the constructor arguments first (`car/CCarKombiBaseHandlerStaticInit.cc`).
 - **Static initializers of a presentation controller unit** (trace, request and parameter infos, in any number):
-  `tools/genstaticreg.py` writes the source from the firmware's calls and recompute points. About 190 functions still in asm start
-  like one (`cmp/eq #1,r0` in the prologue and a `0xffff` literal); a string array, an object table or inline stores in the middle
+  `tools/genstaticreg.py` writes the source from the firmware's calls and recompute points; a string array, an object table or inline stores in the middle
   are added by hand (`bt/CBthsHmiCtrlStaticInit.cc`, `car/CCarKombiBaseHandlerStaticInit.cc`, `waveplayer/CWavePlayerPresCtrlStaticInit.cc`).
 - A store sitting in the delay slot of a loop's entry branch runs on both paths: it is an unconditional statement before
   the loop, not the first one inside an `if`. If ours keeps it ahead of the branch, the field is `volatile`; drop the
@@ -7847,3 +7846,20 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - `shld #-31` on two values and an `or` is `a < 0 || b < 0` on locals; on struct fields the same test gives two branches.
 - A function address loaded into r0 for a call without a used result: the callee returns `int`. A `void` callee is loaded into r1.
 - `va_start` stores the `va_list` at its own place in the source. Called first it mixes with the prologue's register saves.
+- **Static initialiser source**: `if (int now = priority == 0xffff && initialize == 1) f(...);` for every object; GCC's cse limits
+  place the recompute points. If only the spill slots of the first comparison and `now` are swapped, write that guard as
+  `int first = priority == 0xffff; int starting = initialize == 1; if (int now = first & starting)`.
+- **A constant reloaded for each element of an object table** (`mov #1,r1` per call, ours keeps it in `r10`): GCC's own array
+  initialiser counts down. `int remaining = <last index>;` with `--remaining;` after every element gives the same code
+  (`video/CVideoInputStaticInit.cc`).
+- **`mov r2,r3; add #16,r3` for a field of a global, ours loads its address from the pool**: gcse was off or skipped, which GCC does
+  for very large functions. `-fno-gcse` matches (`mapviewer/CGMapViewImplStaticInit.cc`).
+- **Two equal stores to neighbouring globals with `r1` and `r2` swapped**: pass one local to both (`int none = -1;`).
+- **Temporaries of a call list**: an inline empty destructor makes the statements share one stack slot. Arguments built left to right
+  come from an inline method that forwards to the real function; a direct call builds them right to left.
+- **Object array loops**: `for (int i = N - 1;; --i) { if (i == -1) break; ... }` constructs, `for (;;) { if (p == array) break; --p;
+  ... }` destroys. Two doubles loaded before either is stored come from an inline setter.
+- **A class template with virtuals**: `extern template class T<1>;` before `template T<1>::T(...);` emits the constructor without
+  the vtable (`nav/CPNavAudiNG3RMRPConfigItem.cc`).
+- **HB I/O system library** (about 0x08f56000-0x08f5a000): `-O3 -fno-regmove -fdelayed-branch -fno-strict-aliasing
+  -falign-functions=2 -falign-jumps=1 -falign-loops=1 -falign-labels=1`.
