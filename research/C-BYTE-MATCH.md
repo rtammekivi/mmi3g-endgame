@@ -7168,3 +7168,25 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **Payload copy constructors that default-construct every member first**: the members are assigned one by one in the
   body, not in the initialiser list (`CSGMmePayload.cc`).
 - **A 6-byte `memcpy` for a class of 8**: a class with a constructor is copied without its tail padding.
+- **A compare scheduled after stores that follow it in the source**: a loop note is a scheduling barrier. The statement
+  is the first one inside a one-pass `for (;;) { ...; break; }` (dev-ipc `pulseReceive`).
+- **Two parameters swapped between their callee-saved registers**: global alloc ranks by `floor_log2(refs) * freq /
+  live length`. A branch written out twice in the source gives one of them the extra refs, and the copies are merged
+  again later (dev-ipc `ioRead`).
+- **A guarded call laid out as likely in ours, unlikely in the firmware**: GCC marks a function pure once it has
+  compiled it, and a later call in the same file loses the "guarded call is unlikely" prediction. The callee is defined
+  earlier in the same source, so the two sources are one (dev-ipc `clientDestroy` after `commIsOn`).
+- **A stored field forwarded in a register where the firmware reloads it at a join**: the paths reach the join through
+  a loop latch. `int found;` is set in every arm (`found = 1` on a hit, `found = 0` to step on) and the loop is `do {
+  } while (!found);`. gcse cannot forward across the latch and jump bypass threads the flag away afterwards
+  (dev-adjmanager `bcGetAdjustInfo`).
+- **One error return shared by several loop paths, each of the others its own copy**: the paths set the flag to a third
+  value (`found = 2`) and `if (found == 2) return ERR;` follows the loop. A `return` in each path gives every path its
+  own block, and bbro copies a block of `status |= X; return ERR;` whole where the firmware copies only the store.
+- **A load moved above a store by sched2 only in the firmware**: `unsigned long` and `unsigned` fields have different
+  alias sets. Try the other type for the struct fields and globals involved.
+- **A zero register that stays live to the end of a devctl handler**: the variable that took the default handler's
+  result is reused (`status = iofunc_devctl_default(...); ...; status = EOK;`). A second variable has too few refs to
+  get a register and its zero is loaded again at the use.
+- **A parked draft may simply be wrong**: check its semantics against the firmware (a missing `break`) before looking
+  for codegen causes (dev-ipc `ioDevctl`).

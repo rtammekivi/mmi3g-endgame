@@ -22,7 +22,14 @@ recipe with `-m4` and `--isa=sh4` (`e_flags` 0x9).
   `&flashDst` on the stack across the `delay(50)` calls of the write loops, ours loads it again, and the
   displacements and many registers follow from that. Ruled out: wait loop forms, sharing of the counters, timeout and
   source pointers, types of `flashBase`/`flashDst`, store orders, `switch` for the width.
+- `ioDevctl` `08045700`, the devctl handler: 1770 of 2400 halfwords, the block structure agrees. It inlines
+  `DevAdj_Restore`, `DevAdj_Restore_File`, `DevAdj_GetFile`, `DevAdj_bcSetStart` and `DevAdj_GetPacketInfo` (static) and calls `devAdjGetInfo`. Settled: `status` takes `iofunc_devctl_default`'s result and is
+  reused for `ret_val` (`nbytes = 0; status = 0; data = _DEVCTL_DATA(msg->i);`), which gives the firmware's two zero
+  registers `r9`/`r12`; the tail is `SETIOV(ctp->iov, &msg->o, sizeof(msg->o) + nbytes); return _RESMGR_NPARTS(1);`;
+  `default: return ENOSYS`. Open: the firmware's frame is 24 bytes, ours 20. In `DevAdj_Restore_File` it keeps
+  `&verbose` in `r13` and `info->param` (the length) and the buffer on the stack, ours keeps the length in `r14` and
+  loads `&verbose` at every test: gcse makes one pseudo for `&verbose` over three arms (12 refs across 744 insns), too
+  long-lived to get a register. The firmware loads it into `r13` twice and into `r9` three times, so its arms share
+  that pseudo differently. Ruled out: a separate `ret` variable, `ret` set at the top or twice, `_RESMGR_PTR`, other
+  orders of the three initialisations, `total += n` before or after the `ferror` test.
 
-## Untried
-
-- `08045700`, the devctl handler (about 2400 halfwords): it inlines the `DevAdj_*` functions.
