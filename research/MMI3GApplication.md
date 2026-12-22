@@ -3762,3 +3762,11 @@ calls of any other. Parked:
 - `CObjectPool::acquire` for more than one slot (081fd7fc, 081fe7a8, 081fe810, 081ff1ec, 081ff254), two words: the branch
   over the loop has `i = 0` in its delay slot, GCC puts the return value there. With `i` set before the branch the slot is
   right and the loads of the slot offset and the count swap. The pools with 32-byte slots and with one slot match.
+- `CRouteManager::getRoutes` (081fe1e4), about 8 words: the stack parameter is copied to a stack slot at the start and read
+  from there for the last call, GCC reads the parameter's own slot. Tried: a local copy, reference, volatile, struct and
+  narrow parameter types (a volatile local gives the copy with the wrong register).
+- `CRouteManager::getNewRouteSectionEntered` (081fe44c), order of four loads: the first mark log loads its function before the
+  text. Tried: free function and member, the log as local and reference, `do {} while (0)` around the logs.
+- `CRouteManager::getNextDestination` (081fee40), about 25 words: the last-stop test loads 1 and 0 behind branches, GCC
+  makes `movt` of it, and the state is allocated before `this`. Tried: `switch`, two tests, early returns, the offset
+  added after the stop count.
