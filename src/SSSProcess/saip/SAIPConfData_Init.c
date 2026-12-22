@@ -1,7 +1,7 @@
 /* asmtree-cflags: -gcc=3.4 -Os -fno-gcse -fno-omit-frame-pointer */
 #include "saipmodule.h"
 
-int SAIPConfData_Init(struct SAIPConfData **out, void *configMgr, struct SaipModeList *modeList, const char *instName)
+int SAIPConfData_Init(struct SAIPConfData **out, void *configMgr, struct SaipModule *modeList, const char *instName)
 {
     int ret = 1;
     struct SAIPConfData *conf = 0;

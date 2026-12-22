@@ -7838,3 +7838,12 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A `== C` test in the `if` is predicted; `int valid = f(x) == 1; if (!valid)` is not, and dbr fills the slot differently.
 - `x == -1 ? fallback : x` and `int v = x; if (v == -1) v = fallback;` differ in which base register is reused.
 - `clscheck` does not compare jump tables: swapped `case` bodies of equal shape still "match". Check the table order by hand.
+- cse follows at most 10 taken branches. A long `else if` chain or a redundant null check makes the code after it forget a known
+  zero or a loaded address, so a value that the original loads again hints at more branches before it.
+- Two failure arms that end in the same call stay separate in the original: write `strcpy(...); ret = 63;` with the assignment after
+  the call. sched moves the constant above the `jsr`, and the different tails keep crossjumping off (SSSProcess `DsrF_StartTraining.c`).
+- Two callee-saved registers swapped with `ret` too low: assign the constant first and pass the variable, `ret = -21; ret = f(ret);`.
+  The constant is folded into the argument, but the references count (SSSProcess `DsrF_SetModel.c`).
+- `shld #-31` on two values and an `or` is `a < 0 || b < 0` on locals; on struct fields the same test gives two branches.
+- A function address loaded into r0 for a call without a used result: the callee returns `int`. A `void` callee is loaded into r1.
+- `va_start` stores the `va_list` at its own place in the source. Called first it mixes with the prologue's register saves.

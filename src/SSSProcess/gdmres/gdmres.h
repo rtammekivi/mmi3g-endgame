@@ -47,15 +47,15 @@ struct GdmResCode {
     int nfuncs;
     void *funcs;
     int nevents;
-    int *events;
+    const unsigned char **events;
     int f20[3];
     unichar *strings;
     int nnumbers;
     struct GdmResNumber *numbers;
-    int f44;
-    char *texts;
+    unsigned int size;
+    unsigned char *texts;
     int nexterns;
-    void *externs;
+    struct GdmResExtern *externs;
 };
 
 struct GdmResItem {
@@ -103,26 +103,52 @@ struct GdmResStream {
     int left;
 };
 
+struct GdmResExtern {
+    int f0;
+    int nparams;
+    int f8;
+    const char *types;
+    int f16;
+};
+
+struct GdmResInfo {
+    char name[6];
+    unsigned char version[7];
+    unsigned char minVersion[3];
+    unsigned char f16[2];
+    unsigned char f18[6];
+};
+
+struct GdmResBreak {
+    unsigned int pos;
+    int old;
+    struct GdmResBreak *next;
+};
+
 struct GdmRes {
     int magic;
     int ready;
-    int f8[6];
+    struct GdmResInfo info;
     int stackSize;
-    int f36[6];
+    int f36[3];
+    int startEvent;
+    int f52[2];
     int nevents;
     int f64;
     struct GdmResCode *code;
     int error;
     union GdmResSlot *stack;
     int sp;
-    int f84[4];
+    union GdmResSlot *banks[4];
     union GdmResSlot *frame;
-    int f104[2];
-    int pc;
-    int entry;
+    int f104;
+    union GdmResSlot *unwindTo;
+    const unsigned char *pc;
+    const unsigned char *entry;
     int f120[2];
     int state;
-    int f132[4];
+    int f132[3];
+    int target;
     int call;
     struct GdmResCall *calls;
     struct GdmResPool *callPool;
@@ -134,6 +160,15 @@ struct GdmRes {
     struct GdmResHeap *heap;
     struct GdmResValue *empty;
     int result;
+    int f192[7];
+    int numArgs;
+    struct GdmResPool *breakPool;
+    int runState;
+    int f232;
+    int f236;
+    struct GdmResBreak *breaks;
+    struct GdmResValue *temp;
+    struct GdmResValue *args;
 };
 
 int GdmResBits_Get(struct GdmResBits *bits, unsigned int bit) __asm__("FUN_080fc034");
@@ -198,6 +233,45 @@ int GdmResPool_Grow(struct GdmRes *res, struct GdmResPool *pool) __asm__("FUN_08
 struct GdmResPool *GdmResPool_Create(struct GdmRes *res, int size, int count, int blocks) __asm__("FUN_080a7910");
 void GdmResPool_Destroy(struct GdmRes *res, struct GdmResPool **pool) __asm__("FUN_080a7988");
 void GdmResPool_Put(struct GdmResPool *pool, void *item) __asm__("FUN_080a7a4c");
+void GdmRes_FillArgs(struct GdmRes *res) __asm__("FUN_080a4dd4");
+int GdmRes_StartDebug(struct GdmRes *res) __asm__("FUN_080a4ff0");
+int GdmRes_SetBreaks(struct GdmRes *res, unsigned int count, const unsigned int *positions) __asm__("FUN_080a50c8");
+int GdmRes_ClearBreaks(struct GdmRes *res, unsigned int count, const unsigned int *positions) __asm__("FUN_080a51b4");
+int GdmRes_GetVar(struct GdmRes *res, unsigned int bank, int no, struct GdmResValue **value) __asm__("FUN_080a52b0");
+void GdmRes_OpSetRefElement(struct GdmRes *res, unsigned int op) __asm__("FUN_080a54a4");
+void GdmRes_OpSetIntElement(struct GdmRes *res, unsigned int op) __asm__("FUN_080a5564");
+struct GdmResValue *GdmRes_IntToString(struct GdmRes *res, int value) __asm__("FUN_080a5af0");
+void *GdmResPool_Get(struct GdmRes *res, struct GdmResPool *pool) __asm__("FUN_080a79d8");
+int GdmRes_GetInfo(const void *data, struct GdmResInfo *info) __asm__("FUN_080a7fb4");
+void GdmRes_OpFieldNumbers(struct GdmRes *res) __asm__("FUN_080fc5b0");
+int GdmResStream_Open(struct GdmResStream *stream, const void *data, int tag, int f3) __asm__("FUN_080fd360");
+int GdmResStream_ReadInfo(struct GdmResStream *stream, struct GdmResInfo *info) __asm__("FUN_080fd600");
+int GdmRes_ReadHeader(struct GdmRes *res, const void *data) __asm__("FUN_080fd860");
+int GdmRes_ReadInfo(const void *data, struct GdmResInfo *info) __asm__("FUN_080fdfb4");
+int GdmRes_TopInt(struct GdmRes *res, int no) __asm__("FUN_080a7ab2");
+int GdmRes_GetInt(struct GdmRes *res, int bank, int no) __asm__("FUN_080a7ca4");
+void GdmRes_SetInt(struct GdmRes *res, int bank, int no, int value) __asm__("FUN_080a7cc0");
+struct GdmResValue *GdmRes_GetRef(struct GdmRes *res, int bank, int no) __asm__("FUN_080a7cdc");
+void GdmRes_SetRef(struct GdmRes *res, int bank, int no, struct GdmResValue *value) __asm__("FUN_080a7cf8");
+int GdmRes_ReadUInt8(struct GdmRes *res) __asm__("FUN_080a5350");
+int GdmRes_ReadUInt16(struct GdmRes *res) __asm__("FUN_080a5368");
+int GdmRes_ReadUInt32(struct GdmRes *res) __asm__("FUN_080a538c");
+int GdmRes_ReadInt8(struct GdmRes *res) __asm__("FUN_080a53c0");
+int GdmRes_ReadInt16(struct GdmRes *res) __asm__("FUN_080a53d6");
+int GdmRes_ReadInt32(struct GdmRes *res) __asm__("FUN_080a53f8");
+int GdmRes_ReadInt(struct GdmRes *res, unsigned int size) __asm__("FUN_080a542c");
+void GdmRes_AbortCalls(struct GdmRes *res, int func) __asm__("FUN_080a5474");
+void GdmRes_OpPushInt(struct GdmRes *res, unsigned int op) __asm__("FUN_080a5620");
+void GdmRes_OpPopInt(struct GdmRes *res, unsigned int op) __asm__("FUN_080a5668");
+void GdmRes_OpPopRef(struct GdmRes *res, unsigned int op) __asm__("FUN_080a56b4");
+void GdmRes_OpPushRef(struct GdmRes *res, unsigned int op) __asm__("FUN_080a5734");
+void GdmRes_OpPushIntElement(struct GdmRes *res, unsigned int op) __asm__("FUN_080a57a8");
+void GdmRes_OpPushRefElement(struct GdmRes *res, unsigned int op) __asm__("FUN_080a584c");
+void GdmRes_OpLoopEnd(struct GdmRes *res, int offset) __asm__("FUN_080a58f4");
+void GdmRes_OpJumpNotEqual(struct GdmRes *res, unsigned int op) __asm__("FUN_080a5954");
+int GdmRes_OpCase(struct GdmRes *res, unsigned int op) __asm__("FUN_080a59b0");
+void GdmRes_OpPushString(struct GdmRes *res, int no) __asm__("FUN_080a5a38");
+void GdmRes_Unwind(struct GdmRes *res, unsigned int sp) __asm__("FUN_080a5bb4");
 int GdmRes_PopInt(struct GdmRes *res) __asm__("FUN_080a7a66");
 struct GdmResValue *GdmRes_PopRef(struct GdmRes *res) __asm__("FUN_080a7a8c");
 void GdmRes_PushInt(struct GdmRes *res, int value) __asm__("FUN_080a7aec");

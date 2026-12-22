@@ -16,8 +16,9 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
 - Five imports without a PLT slot (`read_nr4`, `write_ni[124]`, `write_nr4`) had their only references in sections
   `--gc-sections` dropped: `gcname` lines place them.
 - `layout/SSSProcess.bodies` is Ghidra's function bodies (FindFunctions, FuncBodies) cut by `tools/bodies_pools.py`,
-  with the entries of `FUN_0807a78c`, `FUN_0807a7f4`, `FUN_0808287c`, `FUN_080828b0`, `FUN_080828e4`, `FUN_0808eec8`,
-  `FUN_08091fb4` and `FUN_08093e28` put back (the cut took their first halfword as a pool word).
+  with the entries of `FUN_0807a78c`, `FUN_0807a7f4`, `FUN_0808287c`, `FUN_080828b0`, `FUN_080828e4`,
+  `FUN_08091fb4` and `FUN_08093e28` put back (the cut took their first halfword as a pool word) and `FUN_0808eec4` and
+  `FUN_0808eeec` moved back from 0808eec8 and 0808eef0.
   `tools/ghidra.sh` refuses a project under a path with a `.` component (`.t3` worktrees): run
   `ghidra-analyzeHeadless` with a project directory elsewhere.
 - `main` (`0804b2ac`, 1072 bytes) and the `.rodata` that starts with the `#-- HOSTAGENT` text have the shape of
@@ -138,20 +139,17 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
 - `Recorder_MemoAccessRequest` (0808c0b4): 2 halfwords. In the inlined `sRecorder_PersDataGetMemoAttributes` cleanup
   the original stores `*group = 0` from a fresh `mov #0,r1`, ours reuses r8, known 0 from the loop condition
   (`while (ret == 3 && end != 1)`). Ruled out: more folded parameter checks, a split `if (ret != 0)`, `do/while (0)`,
-  declaration order. Only an extra store after it moves it.- `0805a150` (76 bytes, reads a BStr int32 into a type and value pair): 4 of 40 halfwords, type and value registers (r9,
+  declaration order. Only an extra store after it moves it.
+- `0805a150` (76 bytes, reads a BStr int32 into a type and value pair): 4 of 40 halfwords, type and value registers (r9,
   r8) swapped. Not moved by: store order, temporaries, bitfields, split returns, casts.
 - `playerStartPlayPreProcTTS` (`08062d7c`, with `playerPlayPreProcTTS` inlined, `{data, len}` by value): 36 lines; the
   outer `ret` takes r10 instead of r9 and the instance r11 instead of r10. Not moved by: split conditions, `rc`
   temporaries, `ret = 0` in the else.
 - `playerStartVoiceMemo` (`080628f4`): 424 of 588 halfwords; the instance takes r9 instead of r10 and the decoder name
   is not kept in r9. Tried argument orders and a struct by value.
-- `DSR_StartEnroll` (`08067bc4`): 134 of 448 halfwords, only the tail: the original keeps two copies of the "DSR " error
-  report (51 gives DSR_ALREADY_ENROLLED through the `SSDsr_GetF12` pointer in r12, the rest DSR_ERROR reloading it), ours
-  merges them. Needs the redundant `enroll == 0` test in the inlined helper. Ruled out: `switch`, else-if, early
-  returns, more null checks.
 - `SSVERulePatternList_GetFileName4Rule` (`080703f0`): 283 of 356 halfwords; the original spills the rule name, file name
   and dot index, ours keeps them in registers. Probably an inlined helper builds the "@voice:" name. `080706d4`
-  (`LookUp4IncompleteEncodedVEPrompt`) has the same shape and is untried.
+  (`LookUp4IncompleteEncodedVEPrompt`): 3 of 352 halfwords, the "@voice:" text is in r8 instead of r11.
 - `0806fee4` (free list of the rule patterns, 15 lines), `08070994` (`SetIncompleteEncodedVEPrompt`, 31 lines, r8/r9
   swapped) and `08070e54` (`ReadFileToBuffer`, 17 lines, the read result and `ret` swapped): declaration orders,
   early returns and nested ifs tried.
@@ -164,6 +162,22 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
   computation reads `f184` and `f188` in the other order. The calls and blocks match. Only one draft was tried.
 - `SSDsrEnroll_StorePattern` (`080655f4`): the original spills `path` to `@(12,r14)` and has `ret` in r10; the draft keeps
   `path` in r10 and `ret` in r11, and moves `enroll + 64` to r12 one block early. Only one draft was tried.
+- `prompter_GetAction` (`08061094`): 2 halfwords at +0x34e: the original has `bt.s` with `mov #1,r7` in the slot, ours a plain
+  `bt`. Ruled out: default arms, a done flag per arm, the order of value and `ret`, case order.
+- `prompter_StartPrompt` (`08060ef4`): 27 lines, registers only.
+- SAIP and SAOP: `08097f58` (26 of 256: cases 6 and 7 share `options` and `options->elem` in r1, ours in r2), `080998f4` (77: the
+  original spills `type` and has two copies of the configuration), `08093890` (95).
+- `0806d624` and `0806d3c0` (file path builders): two registers swap and the third `strcat` block is not crossjumped.
+- StarRec lists and scores (`starrec/`): `0810c9e0` (48: address of the second table copy kept in r10; struct copies, `memcpy` and a
+  ternary tried), `0810d4e0` (10: `table` and `code` swap r4 and r9), `0810d5ac` (44), `081021c4` (8: the loop variable is copied
+  once more), `08110470` (56, one shape tried), `080b2224` (9: `data` in r2 instead of r3), `080b239c` (86, one shape tried),
+  `080fd600` (2), `080b2742` (34: HI and SI zero share r2), `081108a8` (6), `081130cc` (20), `08113438` (4).
+- StarRec session (`DsrF_*`, `0809fde4`): `080a8f5c` `DsrF_CheckState` (3: the zero of the counter is loaded two instructions late),
+  `080af980` (12: `srec` loaded in the slot of the mode 5 branch), `0809fde4` (15: value, `ret` and the `strcmp` address rotate).
+- Dialog interpreter: `080a9ad8` (8, case order), `080a4c74` (1), `080a4d40` (jump table against bit test), `080a4a5c`, `080a72fc`
+  (60), `080a4dd4` (36), `080a7fb4` (11).
+- Spell matcher: `080cc228` (31), `080d23d4` (10), `080d2484` (26), `080d2670` (7), `080d309c` (6), `080d451c` (12), `080d987c`
+  (15: r9 and r10 swap between the pivot and `last`).
 
 ### Near misses
 
@@ -188,7 +202,9 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
 - SAIP: `0809ae5c` (10), `0809af90` (29), `0809b258` (12), `0809a570` (12), `0809a98c` (6), `080981b8` (8), `08098a3c` (2),
   `08099f0c` (30), `08098dbc` (22), `08099e88` (3).
 - SAOP: `0808e518` (5), `08091990` (7), `08091d44` (35), `08092658` (6), `0809283c` (15), `08092db4` (6), `08092cf0` (6),
-  `08092f20` (3), `08093080` (18).
+  `08092f20` (3), `08093080` (18), `0808f500` (18: the loop guard of the output conversion compares its own zero counter,
+  ours the caller's cse'd zero, and two parameter registers swap; counter placement, `||` against `else if` tests and a
+  40 s permuter run tried).
 - SPM and DSR: `08072758` (2), `08072c70` (3), `08071dd4` (61), `08073b50` (56), `080743ec` (64), `080793c4` (44),
   `0808306c` (70), `08082918` (28), `0806a3c4` (9), `08078c64` (6), `080812a0` (5), `08077d68` (14), `08082768` (34),
   `0807d830` (52), `08083934` (10).
