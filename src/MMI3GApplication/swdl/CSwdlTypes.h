@@ -54,6 +54,12 @@ private:
     unsigned char m_default;
 };
 
+class CSwdlBuffer {
+public:
+    signed char operator[](int i) const { return at(i); }
+    signed char &at(int i) const __asm__("FUN_0832be04");
+};
+
 class CSwdlString {
 public:
     CSwdlString();
@@ -67,6 +73,7 @@ public:
     CSwdlString &operator=(const CSwdlString &s) __asm__("FUN_08609dd0");
     CSwdlString &append(const CSwdlString &s) __asm__("FUN_08609df0");
     CSwdlString &append(int value) __asm__("FUN_086e3a00");
+    CSwdlString &append(unsigned char value) __asm__("FUN_086e3d10");
     bool operator!=(const char *s) const __asm__("FUN_08609d74");
     CSwdlString mid(int pos) const __asm__("FUN_08609c34");
     CSwdlString trimmed() const __asm__("FUN_08609e5c");

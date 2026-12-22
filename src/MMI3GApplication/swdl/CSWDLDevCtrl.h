@@ -111,6 +111,14 @@ class CSoftwareDownloadDeviceInfo;
 class CSoftwareDownloadLogging;
 class CSoftwareDownloadPresCtrl;
 
+class CSwdlClient {
+public:
+    void load() __asm__("FUN_08655154");
+
+private:
+    int m_0[7];
+};
+
 class CSWDLDevCtrlBase {
 public:
     virtual void v0();
@@ -219,6 +227,13 @@ public:
     void markBoloDevicesDone(int, int) __asm__("FUN_086278c4");
     int isDeviceConnected(const CHBString &device) __asm__("FUN_08628c40");
     void downloadFinished() __asm__("FUN_0862a120");
+    void loadBluetoothClient() __asm__("FUN_08624c6c");
+    void loadClients() __asm__("FUN_08624ca8");
+    int parseVersion(const CHBString &text, int &version) __asm__("FUN_08625854");
+    void onPersistenceString(int instance, long long key, const CHBString &value, const int &error)
+        __asm__("FUN_08625970");
+    void onPersistenceBuffer(int instance, long long key, const CSwdlBuffer &data, const int &error)
+        __asm__("FUN_08628188");
     int isChecksumValid() __asm__("FUN_08627d70");
     void requestSetDeviceInfo(const CSwdlDeviceInfo &info) __asm__("FUN_08627004");
     void createPresentationControls() __asm__("FUN_08626394");
@@ -264,7 +279,13 @@ private:
     int m_loadedClients;
     unsigned m_received;
     CSwdlDisplayUnitMask m_displayUnits;
-    int m_558[49];
+    CSwdlClient m_telephoneClient;
+    CSwdlClient m_inicClient;
+    CSwdlClient m_gpsClient;
+    CSwdlClient m_displayUnitClient;
+    CSwdlClient m_mainUnitClient;
+    CSwdlClient m_iocClient;
+    CSwdlClient m_dvdClient;
     int m_importedFile;
     CHBString m_errorText;
     int m_624;

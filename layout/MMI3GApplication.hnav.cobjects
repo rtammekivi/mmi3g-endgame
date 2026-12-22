@@ -2763,6 +2763,7 @@ split src/MMI3GApplication/swdl/CSWDLDevCtrl_phase.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_error.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_devices.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_selection.cc
+split src/MMI3GApplication/swdl/CSWDLDevCtrl_persistence.cc
 split src/MMI3GApplication/irc/proxyFactoryRemote.cc
 split src/MMI3GApplication/bt/proxyFactoryTel.cc
 split src/MMI3GApplication/eng/proxyFactoryLogDev.cc

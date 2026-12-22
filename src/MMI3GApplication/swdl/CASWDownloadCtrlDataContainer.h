@@ -109,14 +109,15 @@ class CSwdlVariant {
 public:
     virtual void v0();
     virtual void v1();
-    virtual void v2();
+    virtual int region();
     virtual void setRegion(int region);
     virtual void v4();
     virtual void v5();
-    virtual void v6();
+    virtual void setHardwareIndex(const CSwdlString &index);
     virtual void v7();
-    virtual void v8();
+    virtual void setVariant(const CSwdlString &variant);
     virtual const CSwdlDeviceName &deviceName();
+    virtual void setDeviceName(const CSwdlString &name);
 };
 
 class CASWDLDirectoryEntry {
@@ -141,6 +142,14 @@ public:
     int connectedDisplayUnits() __asm__("FUN_0867cbe8");
     int setWaitingDevice(const CSwdlString &name) __asm__("FUN_0868076c");
     int releaseIndex(const CSwdlString &name) __asm__("FUN_08675b0c");
+    int isBoloModeActive() __asm__("FUN_0867c7d0");
+    int hasDvdDriver() __asm__("FUN_0867c0b4");
+    void setDisplayUnitVersion(int version, int unit) __asm__("FUN_0867cf24");
+    void setDisplayUnitIndex(const CSwdlString &index, int unit) __asm__("FUN_0867cc88");
+    void setDisplayUnitHardware(unsigned char hardware, int unit) __asm__("FUN_0867cc24");
+    void setDisplayUnitSize(int large, int unit) __asm__("FUN_0867ce30");
+    void setIocBoloVersion(int version) __asm__("FUN_0867ca30");
+    void setIocVersion(int version) __asm__("FUN_0867caac");
     int downloadMode() __asm__("FUN_08674a6c");
     int isUserSwdl() __asm__("FUN_0867bf0c");
     CSwdlVariant *variant() __asm__("FUN_08677100");
