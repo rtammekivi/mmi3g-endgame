@@ -404,6 +404,8 @@ class CPMMEPlayerFolderCtrl : public CFolderSubCtrl,
                               public CFolderMmeListener,
                               public CFolderMediaSyncListener {
 public:
+    CPMMEPlayerFolderCtrl(CFolderResponses *responses, const CFolderTempTables &tempTables, int a, int b,
+                          const char *name);
     virtual ~CPMMEPlayerFolderCtrl();
     void setActive(const int &active) __asm__("FUN_087c0a64");
     void updatePlaybackModes() __asm__("FUN_087bd01c");
