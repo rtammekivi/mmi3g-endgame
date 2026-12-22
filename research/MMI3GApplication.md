@@ -2784,6 +2784,10 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `trace.info`, leaves the slot as it is; 38 flags and 30 branch weights too.
   - `08577e4c` (`CSPHNavAudiNG3Impl::checkRouteData`): only r8/r9 swapped (`this` and `this + 2492`). Ruled out: loop forms,
     local order, a zero local, 14 flag variants.
+    Retry from a fresh draft: needs `unsigned char i = 0` before the trace (its zero is stored as the reset index), a
+    local for the copy's current index and `critical` for the wrong index. Ruled out too: a `const` local, `count()`,
+    a reference to the index, a chained assignment, a `this` alias, the inverted compare, a `while` loop and
+    `__builtin_expect` on the three conditions (18 combinations).
   - `08580bf4` (`CPNavDBChecker::waitForActivation`): only `mov r14,r4` and `mov.l @(48,r9),r7` swapped in the "activate next
     packet" trace. Ruled out: value and reference accessors for the index, the set index and the count in every combination.
   - `08582794` (`CPNavDBChecker::checkVersions`): only the packet model in the two model traces is `mov.l @r8,r1` instead of
