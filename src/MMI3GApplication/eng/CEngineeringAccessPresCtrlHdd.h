@@ -91,7 +91,7 @@ private:
     short readShort(const char *data) __asm__("FUN_08933f0c");
     long long readRawValue(const char *data) __asm__("FUN_08933f2c");
     void appendSmartAttributes(const CHddSmartAttributes &attributes, CHBList<char> &buffer) __asm__("FUN_08933488");
-    void parseSmartData(const CHddSmartData &smartData) __asm__("FUN_08933fbc");
+    void parseSmartData(const CHBByteBuffer &smartData) __asm__("FUN_08933fbc");
 
     CSPDiagHddProxy *mSPDiagHddProxyPtr;
     CHddMgrIntProxy *mHddMgrIntProxyPtr;

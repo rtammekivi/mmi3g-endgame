@@ -37,7 +37,7 @@ CEngineeringAccessPresCtrlSystem::CEngineeringAccessPresCtrlSystem(CEngineeringA
       m_returnObject(0),
       m_268(10),
       m_272(0),
-      m_276(0),
+      m_uptimeRequests(0),
       m_280(0),
       m_284(0)
 {

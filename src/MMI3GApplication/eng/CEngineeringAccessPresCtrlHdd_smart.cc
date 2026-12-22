@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1EPKc=0x08078040 _ZN7CHBListIcEC1Ev=0x0835cd10 _ZN7CHBListIcED1Ev=0x0835cd58 strcat=0x0804a8ec strcpy=0x08048cd0 _ZN18CHddIdentificationC1ERKS_=0x085398c8 _ZN18CHddIdentificationD1Ev=0x085398ec _ZN13CHddSmartDataC1ERKS_=0x085399f0 _ZN13CHddSmartDataD1Ev=0x085399a8 _ZThn116_N29CEngineeringAccessPresCtrlHdd12processEventERK27CHddMgrIntNotificationEvent=0x0893450c _ZN9CHBStringC1ERKS_=0x08078b38 fputs=0x0804ce38 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1EPKc=0x08078040 _ZN7CHBListIcEC1Ev=0x0835cd10 _ZN7CHBListIcED1Ev=0x0835cd58 strcat=0x0804a8ec strcpy=0x08048cd0 _ZN18CHddIdentificationC1ERKS_=0x085398c8 _ZN18CHddIdentificationD1Ev=0x085398ec _ZN13CHBByteBufferC1ERKS_=0x085399f0 _ZN13CHBByteBufferD1Ev=0x085399a8 _ZThn116_N29CEngineeringAccessPresCtrlHdd12processEventERK27CHddMgrIntNotificationEvent=0x0893450c _ZN9CHBStringC1ERKS_=0x08078b38 fputs=0x0804ce38 */
 #include "CEngineeringAccessPresCtrlHdd.h"
 
 extern const CHBTraceInfo traceAppendSmartAttributes __asm__("d_09d0467c");
@@ -362,7 +362,7 @@ long long CEngineeringAccessPresCtrlHdd::readRawValue(const char *data)
          + ((long long)(unsigned char)data[5] << 40);
 }
 
-void CEngineeringAccessPresCtrlHdd::parseSmartData(const CHddSmartData &smartData)
+void CEngineeringAccessPresCtrlHdd::parseSmartData(const CHBByteBuffer &smartData)
 {
     char data[512];
     smartData.copyTo(data, smartData.count());
@@ -501,7 +501,7 @@ void CEngineeringAccessPresCtrlHdd::processEvent(const CHddMgrIntNotificationEve
     case 0x80000009: {
         int failed = 0;
         CHBList<char> buffer;
-        CHddSmartData smartData(mHddMgrIntProxyPtr->getSmartValues(m_60));
+        CHBByteBuffer smartData(mHddMgrIntProxyPtr->getSmartValues(m_60));
         int requestState;
         unsigned status = mHddMgrIntProxyPtr->getRequestStatus(requestState);
         if (m_60 != HDD_DATA_OK || requestState != HDD_DATA_OK) {
@@ -553,7 +553,7 @@ void CEngineeringAccessPresCtrlHdd::processEvent(const CHddMgrIntNotificationEve
     }
     case 0x8000000a: {
         CHBList<char> buffer;
-        CHddSmartData smartData(mHddMgrIntProxyPtr->getSmartThresholds(m_60));
+        CHBByteBuffer smartData(mHddMgrIntProxyPtr->getSmartThresholds(m_60));
         int requestState;
         unsigned status = mHddMgrIntProxyPtr->getRequestStatus(requestState);
         if (m_60 == HDD_DATA_OK && requestState == HDD_DATA_OK) {
@@ -575,7 +575,7 @@ void CEngineeringAccessPresCtrlHdd::processEvent(const CHddMgrIntNotificationEve
     }
     case 0x8000000b: {
         CHBList<char> buffer;
-        CHddSmartData smartData(mHddMgrIntProxyPtr->getSmartLogSector(m_60));
+        CHBByteBuffer smartData(mHddMgrIntProxyPtr->getSmartLogSector(m_60));
         int requestState;
         unsigned status = mHddMgrIntProxyPtr->getRequestStatus(requestState);
         if (m_60 == HDD_DATA_OK && requestState == HDD_DATA_OK) {

@@ -7,6 +7,11 @@
 #include "CEngineeringAccessProxies.h"
 #include "CMUSparePartNumber.h"
 
+enum {
+    UPTIME_HOURS,
+    UPTIME_MINUTES
+};
+
 class CEngineeringAccessPresCtrlSystem : public CEngineeringAccessPresCtrlBase,
     public CSGOnOffListener,
     public CSPHOnOffListener,
@@ -49,7 +54,7 @@ private:
     CMUSparePartNumber *m_returnObject;
     unsigned char m_268;
     int m_272;
-    char m_276;
+    unsigned char m_uptimeRequests;
     int m_280;
     int m_284;
 };

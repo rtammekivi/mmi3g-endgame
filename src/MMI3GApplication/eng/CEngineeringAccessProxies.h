@@ -146,10 +146,10 @@ public:
     CHBString m_firmwareRevision;
 };
 
-class CHddSmartData {
+class CHBByteBuffer {
 public:
-    CHddSmartData(const CHddSmartData &other);
-    virtual ~CHddSmartData();
+    CHBByteBuffer(const CHBByteBuffer &other);
+    virtual ~CHBByteBuffer();
     virtual void v2();
     virtual void v3();
     virtual void v4();
@@ -199,9 +199,9 @@ public:
     const int &getAtaCommandState(int &state) const { state = m_states[5]; return m_ataCommandState; }
     const CHddIdentification &getIdentification(int &state) const { state = m_states[12]; return m_identification; }
     const int &getSmartStatus(int &state) const { state = m_responses.m_smartStatus; return m_smartStatus; }
-    const CHddSmartData &getSmartValues(int &state) const { state = m_responses.m_smartValues; return m_smartValues; }
-    const CHddSmartData &getSmartThresholds(int &state) const { state = m_responses.m_smartThresholds; return m_smartThresholds; }
-    const CHddSmartData &getSmartLogSector(int &state) const { state = m_responses.m_smartLogSector; return m_smartLogSector; }
+    const CHBByteBuffer &getSmartValues(int &state) const { state = m_responses.m_smartValues; return m_smartValues; }
+    const CHBByteBuffer &getSmartThresholds(int &state) const { state = m_responses.m_smartThresholds; return m_smartThresholds; }
+    const CHBByteBuffer &getSmartLogSector(int &state) const { state = m_responses.m_smartLogSector; return m_smartLogSector; }
     const int &getDeviceErrorCode(int &state) const { state = m_responses.m_deviceErrorCode; return m_deviceErrorCode; }
     const int &getRequestStatus(int &state) const { state = m_responses.m_requestStatus; return m_requestStatus; }
 
@@ -232,9 +232,9 @@ private:
     int m_556[13];
     CHddIdentification m_identification;
     int m_620[11];
-    CHddSmartData m_smartValues;
-    CHddSmartData m_smartThresholds;
-    CHddSmartData m_smartLogSector;
+    CHBByteBuffer m_smartValues;
+    CHBByteBuffer m_smartThresholds;
+    CHBByteBuffer m_smartLogSector;
     int m_smartStatus;
     int m_deviceErrorCode;
 };
@@ -607,12 +607,31 @@ private:
     int m_data[3];
 };
 
+struct CTmcTunerStation {
+    int m_0[2];
+    unsigned short m_identification;
+    CHBString m_name;
+    int m_16;
+    CHBByteBuffer m_data;
+};
+
+template <> CHBList<CTmcTunerStation>::CHBList();
+template <> CHBList<CTmcTunerStation>::~CHBList();
+template <> CTmcTunerStation &CHBList<CTmcTunerStation>::operator[](int index) __asm__("FUN_081b4a40");
+
 class CSNCTMCTunerProxy {
 public:
     static CSNCTMCTunerProxy *createProxy(const char *name) __asm__("FUN_08e4a550");
     static void releaseProxy(const char *name) __asm__("FUN_08e4a57c");
     void requestNotification(unsigned id, CSNCTMCTunerListener *listener) __asm__("FUN_08e4a5dc");
     void removeNotification(CSNCTMCTunerListener *listener) __asm__("FUN_08e4a604");
+    CHBList<CTmcTunerStation> &getStations(int &state) { state = m_stationsState; return m_stations; }
+
+private:
+    char m_pad0[144];
+    CHBList<CTmcTunerStation> m_stations;
+    char m_pad204[40];
+    int m_stationsState;
 };
 
 class CSPAudioManagementNotificationEvent;
@@ -1082,6 +1101,17 @@ template <> CHBList<unsigned char>::CHBList();
 template <> CHBList<unsigned char>::~CHBList();
 template <> const unsigned char &CHBList<unsigned char>::operator[](int index) const __asm__("FUN_0832be04");
 
+class CSystemUptime {
+public:
+    CSystemUptime(const CSystemUptime &uptime);
+    ~CSystemUptime();
+
+    int m_0;
+    int m_minutes;
+    int m_8;
+    int m_12;
+};
+
 class CSPHOnOffProxy {
 public:
     static CSPHOnOffProxy *createProxy(const char *name) __asm__("FUN_087687ec");
@@ -1094,13 +1124,18 @@ public:
     const CHBList<unsigned char> &getBluetoothAddress(int &state) const { state = m_bluetoothAddressState; return m_bluetoothAddress; }
     const CHBList<unsigned char> &getWlanAddress(int &state) const { state = m_wlanAddressState; return m_wlanAddress; }
     const int &getPersistent(int &state) const { state = m_persistentState; return m_persistent; }
+    const CSystemUptime &getUptime(int &state) const { state = m_uptimeState; return m_uptime; }
 
 private:
-    char m_pad0[136];
+    char m_pad0[100];
+    CSystemUptime m_uptime;
+    char m_pad116[20];
     CHBList<unsigned char> m_bluetoothAddress;
     CHBList<unsigned char> m_wlanAddress;
     int m_persistent;
-    char m_pad172[16];
+    char m_pad172[8];
+    int m_uptimeState;
+    char m_pad184[4];
     int m_bluetoothAddressState;
     int m_wlanAddressState;
     int m_persistentState;
@@ -1240,6 +1275,35 @@ private:
     int m_data[3];
 };
 
+struct CTimMessage {
+    CHBString m_name;
+    unsigned char m_programme;
+    unsigned char m_month;
+    unsigned char m_day;
+    unsigned char m_startSecond;
+    unsigned char m_startMinute;
+    unsigned char m_startHour;
+    unsigned char m_durationHours;
+    unsigned char m_durationMinutes;
+    unsigned short m_durationSeconds;
+};
+
+struct CTimProgramme {
+    unsigned char m_programme;
+    unsigned char m_minute;
+    unsigned char m_hour;
+    int m_active;
+};
+
+struct CTimFrequency {
+    int m_0;
+    unsigned m_frequency;
+};
+
+template <> CTimMessage &CHBList<CTimMessage>::operator[](int index) __asm__("FUN_0893dcd4");
+template <> CTimFrequency &CHBList<CTimFrequency>::operator[](int index) __asm__("FUN_0893dd0c");
+template <> CTimProgramme &CHBList<CTimProgramme>::operator[](int index) __asm__("FUN_0893dd44");
+
 class CSPHTIMTunerProxy {
 public:
     static CSPHTIMTunerProxy *createProxy(const char *name) __asm__("FUN_091b8d8c");
@@ -1259,19 +1323,23 @@ public:
         int full;
     };
 
+    CHBList<CTimMessage> &getMessages(int &state) { state = m_messagesState; return m_messages; }
+    CHBList<CTimProgramme> &getProgrammes(int &state) { state = m_programmesState; return m_programmes; }
     const Play &getPlay(int &state) const { state = m_playState; return m_play; }
     const Signal &getSignal(int &state) const { state = m_signalState; return m_signal; }
     const Memory &getMemory(int &state) const { state = m_memoryState; return m_memory; }
 
 private:
-    char m_pad0[148];
+    char m_pad0[100];
+    CHBList<CTimMessage> m_messages;
+    CHBList<CTimProgramme> m_programmes;
     Play m_play;
     Signal m_signal;
     char m_pad158[6];
     Memory m_memory;
-    char m_pad172[4];
+    int m_messagesState;
     int m_playState;
-    char m_pad180[4];
+    int m_programmesState;
     int m_signalState;
     char m_pad188[4];
     int m_memoryState;
@@ -1297,12 +1365,14 @@ public:
     void removeNotification(CSPHTIMTunerEngineeringListener *listener) __asm__("FUN_091bac5c");
     void requestCommand(int command, int a, int b) __asm__("FUN_091bacf8");
     void requestSetMode(int mode) __asm__("FUN_091bacc4");
+    CHBList<CTimFrequency> &getFrequencies(int &state) { state = m_frequenciesState; return m_frequencies; }
     const int &getActive(int &state) const { state = m_activeState; return m_active; }
 
 private:
-    char m_pad0[120];
+    char m_pad0[100];
+    CHBList<CTimFrequency> m_frequencies;
     int m_active;
-    char m_pad124[4];
+    int m_frequenciesState;
     int m_activeState;
 };
 
