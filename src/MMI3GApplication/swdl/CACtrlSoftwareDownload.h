@@ -292,7 +292,7 @@ public:
     virtual void waitForDevicesNotReconnected() __asm__("FUN_0866a1d4");
     virtual void waitForDeadDevice(unsigned id) __asm__("FUN_0866a120");
     virtual void abortDownload(int reason, unsigned id) __asm__("FUN_0866e518");
-    virtual void continueAfterErrorInfo() __asm__("FUN_08672b70");
+    virtual void continueAfterErrorInfo(int isRetry, unsigned id) __asm__("FUN_08672b70");
     virtual void continueAfterCDError(int isRetry, unsigned id) __asm__("FUN_0866b09c");
     virtual void setErrorShown();
     virtual void sendUserAcknowledge(int isAcknowledged) __asm__("FUN_086697dc");
