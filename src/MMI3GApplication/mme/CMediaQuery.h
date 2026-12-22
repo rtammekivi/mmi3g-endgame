@@ -89,7 +89,7 @@ public:
 
 struct CMediaSourceKey {
     CMediaSourceKey();
-    int m_0[2];
+    long long m_id;
     int mediaId;
 };
 
