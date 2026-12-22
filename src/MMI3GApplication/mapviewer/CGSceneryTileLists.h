@@ -1,0 +1,147 @@
+#ifndef CGSCENERYTILELISTS_H
+#define CGSCENERYTILELISTS_H
+
+#pragma interface
+
+#include "CGSceneryContainerPointer.h"
+#include "CHBSortedList.h"
+
+struct CGCompareTileIds {
+    ~CGCompareTileIds() {}
+    int operator()(const CGHydraTileId &a, const CGHydraTileId &b) const
+    {
+        if (a.m_layer > b.m_layer || (a.m_layer == b.m_layer && a.m_tile > b.m_tile))
+            return -1;
+        return isGreater(b, a) ? 1 : 0;
+    }
+
+private:
+    bool isGreater(const CGHydraTileId &a, const CGHydraTileId &b) const
+    {
+        if (a.m_layer > b.m_layer || (a.m_layer == b.m_layer && a.m_tile > b.m_tile))
+            return true;
+        return false;
+    }
+};
+
+struct CGCompareContainerPointers {
+    int operator()(const CGSceneryContainerPointer<CGSceneryImageContainer> &a,
+                   const CGSceneryContainerPointer<CGSceneryImageContainer> &b) const
+    {
+        CGSceneryImageContainer *first = a.m_container;
+        CGSceneryImageContainer *second = b.m_container;
+        int isInvalid = first == 0 || second == 0;
+        if (!isInvalid) {
+            if (second > first)
+                return 1;
+            if (first > second)
+                return -1;
+            return 0;
+        }
+        hbAssertFailed(475, s_CGSceneryData_cpp);
+        return 0;
+    }
+};
+
+bool isTileIdGreater(const CGSceneryContainerBase &a, const CGSceneryContainerBase &b) __asm__("FUN_08d129a8");
+
+struct CGCompareContainerIds {
+    int operator()(CGSceneryImageContainer *const &a, CGSceneryImageContainer *const &b) const
+    {
+        CGSceneryImageContainer *first = a;
+        CGSceneryImageContainer *second = b;
+        int isInvalid = first == 0 || second == 0;
+        if (!isInvalid) {
+            if (isTileIdGreater(*second, *first))
+                return 1;
+            if (isTileIdGreater(*first, *second))
+                return -1;
+            return 0;
+        }
+        hbAssertFailed(487, s_CGSceneryData_cpp);
+        return 0;
+    }
+};
+
+struct CScreenPoint {
+    CScreenPoint() : m_x(0), m_y(0) {}
+    CScreenPoint(const CScreenPoint &other) : m_x(other.m_x), m_y(other.m_y) {}
+    ~CScreenPoint() {}
+    CScreenPoint &operator=(const CScreenPoint &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        return *this;
+    }
+
+    int m_x;
+    int m_y;
+};
+
+struct CScreenRect {
+    CScreenRect() __asm__("FUN_080bbd60");
+    CScreenRect(const CScreenRect &other) __asm__("FUN_08121ba0");
+    CScreenRect &operator=(const CScreenRect &other) __asm__("FUN_080bbd40");
+
+    int m_x;
+    int m_y;
+    int m_width;
+    int m_height;
+};
+
+struct CGSceneryRequest {
+    CGSceneryRequest() : m_type(0) {}
+    ~CGSceneryRequest() {}
+
+    CGHydraTileId m_id;
+    int m_type;
+    CScreenPoint m_centre;
+    CScreenRect m_bounds;
+};
+
+struct CGSceneryRequestList : CHBList<CGSceneryRequest> {
+    int find(const CGSceneryRequest &request) const;
+};
+
+struct CGSceneryStyleMask {
+    CGSceneryStyleMask() {}
+
+    unsigned m_styles;
+    unsigned m_mask;
+};
+
+typedef CHBSortedList<CGHydraTileId, CGCompareTileIds> CGHydraTileIdList;
+typedef CHBSortedList<CGSceneryContainerPointer<CGSceneryImageContainer>, CGCompareContainerPointers>
+    CGSceneryImageContainerSet;
+typedef CHBSortedList<CGSceneryImageContainer *, CGCompareContainerIds> CGSceneryImageContainerIndex;
+
+struct CGSceneryTileCoverage {
+    CGSceneryTileCoverage(int priority = 0);
+    CGSceneryTileCoverage(const CGSceneryTileCoverage &other) : m_bounds(other.m_bounds), m_priority(other.m_priority)
+    {
+    }
+
+    CScreenRect m_bounds;
+    int m_priority;
+};
+
+struct CGSceneryTileImages {
+    CGSceneryTileImages();
+    CGSceneryTileImages(const CGSceneryTileImages &other)
+        : m_images(other.m_images), m_bounds(other.m_bounds), m_priority(other.m_priority)
+    {
+    }
+
+    CGSceneryImageContainerSet m_images;
+    CScreenRect m_bounds;
+    int m_priority;
+};
+
+typedef CHBMapEntry<CGHydraTileId, CGSceneryTileCoverage> CGSceneryCoverageEntry;
+typedef CHBSortedList<CGSceneryCoverageEntry, CHBCompareEntries<CGSceneryCoverageEntry, CGCompareTileIds> >
+    CGSceneryCoverageMap;
+typedef CHBMapEntry<CGHydraTileId, CGSceneryTileImages> CGSceneryImagesEntry;
+typedef CHBSortedList<CGSceneryImagesEntry, CHBCompareEntries<CGSceneryImagesEntry, CGCompareTileIds> >
+    CGSceneryImagesMap;
+
+#endif

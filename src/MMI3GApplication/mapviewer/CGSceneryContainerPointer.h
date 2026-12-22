@@ -12,8 +12,10 @@ void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 extern const char s_CGSceneryData_cpp[] __asm__("s_09830bb0");
 
 struct CGHydraTileId {
+    CGHydraTileId() : m_layer(0), m_tile(0) {}
+
     unsigned m_layer;
-    unsigned long long m_container;
+    unsigned long long m_tile;
 };
 
 class CGSceneryContainerOwner {

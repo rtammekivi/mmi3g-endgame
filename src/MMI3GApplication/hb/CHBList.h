@@ -52,11 +52,9 @@ template <class T> CHBList<T>::CHBList() : m_count(0), m_capacity(0), m_data(0)
 }
 #endif
 
-template <class T> CHBList<T>::CHBList(int capacity)
+template <class T>
+CHBList<T>::CHBList(int capacity) : m_data((hbListInit(this, capacity), new T[m_capacity])), m_default()
 {
-    hbListInit(this, capacity);
-    m_data = new T[m_capacity];
-    m_default = T();
 }
 
 template <class T> T &CHBList<T>::operator[](int i)
