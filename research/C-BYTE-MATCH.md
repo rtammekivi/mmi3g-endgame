@@ -6848,3 +6848,11 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   spill registers and fixed 100 halfwords all over the function (SSSProcess `uar_init.c`).
 - **An `int` out-parameter in a frame slot read with `mov.w @rN`** is `*(unsigned short *)&value`; declaring it
   `unsigned short` moves the slots.
+- **Folded checks still count**: in an inlined function a null check of a local's address, or of something the caller
+  already tested, leaves neither code nor its string, but its jump counts for cse's path limit (10). Constants or
+  loads that ours reuses and the original reloads are the sign; gaps in the `__LINE__` arguments of the neighbouring
+  error calls show where such a check stood (SSSProcess `recorder_encode.c`).
+- **Callbacks with a `void *param`**: `struct x *rec = param;` as the first declaration decides where the first load
+  through `rec` and the parameter copies go (SSSProcess `recorder_callbacks.c`).
+- **Tail merging or threading that differs after an error arm**: test `if (ret == 0 && ...)` again instead of `else`
+  (SSSProcess `recorder_encode.c`).
