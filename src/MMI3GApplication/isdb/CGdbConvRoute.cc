@@ -1,10 +1,13 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: memset=0x0804b7cc memcpy=0x08049910 _ZN13CGdbConvRouteC1Ei=0x08cc11d4 _ZN20CGdbConvRoutePointerC1EP11CHeapObject=0x08cc4248 */
+/* asmtree-syms: memset=0x0804b7cc memcpy=0x08049910 qsort=0x08049718 _ZN13CGdbConvRouteC1Ei=0x08cc11d4 _ZN20CGdbConvRoutePointerC1EP11CHeapObject=0x08cc4248 */
 #include "CGdbConvRoute.h"
 #include "CGdb.h"
 #include "CGnTrace.h"
 
 extern "C" void *memset(void *target, int value, unsigned size);
+
+extern "C" void qsort(void *base, unsigned amount, unsigned size, int (*compare)(const void *first, const void *second));
+int compareReferences(const void *first, const void *second) __asm__("FUN_08cae3a4");
 
 extern const CGnTraceContext traceGetSorted __asm__("d_09825ffc");
 extern const CGnTraceContext traceGetWritableSorted __asm__("d_09826008");
@@ -14,6 +17,7 @@ extern const CGnTraceContext traceGetUnsortedPredecessor __asm__("d_0982602c");
 extern const CGnTraceContext traceGetUnsortedSuccessor __asm__("d_09826038");
 extern const CGnTraceContext traceCopy_from __asm__("d_09825fcc");
 extern const CGnTraceContext traceFindRoutePos __asm__("d_09825fd8");
+extern const CGnTraceContext traceIndex_erstellen __asm__("d_09825ff0");
 extern const char s_indexindex0IndexindexMNumberOfLineRefs[] __asm__("s_09825d48");
 extern const char s_invalidArrayAccess[] __asm__("s_09825910");
 extern const char s_vMVerweise[] __asm__("s_09825de0");
@@ -26,6 +30,7 @@ extern const char s_anzMVecSize[] __asm__("s_098251b8");
 extern const char s_numberOutOfRange[] __asm__("s_098251cc");
 extern const char s_startAt0[] __asm__("s_09825234");
 extern const char s_invalidStart[] __asm__("s_09825244");
+extern const char s_mNumberOfLineRefs0MNumberOfLineRefsM[] __asm__("s_098258d4");
 
 const CGdbLineRef *CGdbConvRoute::getSorted(int index) const
 {
@@ -154,4 +159,21 @@ int CGdbConvRoute::findRoutePosForRawPos(int rawPos, int startAt) const
     while (position < m_numberOfLineRefs && m_references[position].getNextRawRoutePos() <= rawPos)
         position++;
     return position;
+}
+
+void CGdbConvRoute::createIndex()
+{
+    CGnTraceScope trace(&traceIndex_erstellen);
+    if (!(m_numberOfLineRefs >= 0 && m_numberOfLineRefs <= m_vectorSize))
+        GN_ASSERT(&traceIndex_erstellen, GnError, 978, s_mNumberOfLineRefs0MNumberOfLineRefsM, (s_invalidArrayAccess));
+    if (!(m_numberOfLineRefs >= 0 && m_numberOfLineRefs <= m_vectorSize))
+        return;
+    if (m_numberOfLineRefs > 0 && m_numberOfLineRefs <= m_vectorSize) {
+        int index;
+        for (index = 0; index < m_numberOfLineRefs; index++)
+            m_sorted[index] = &m_references[index];
+        for (; index < m_vectorSize && m_sorted[index]; index++)
+            m_sorted[index] = 0;
+        qsort(m_sorted, m_numberOfLineRefs, sizeof(CGdbLineRef *), compareReferences);
+    }
 }

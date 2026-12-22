@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: __sdivsi3_i4=0x08048e3c _ZN11CHeapObjectC2EhP22CHeapObjectBasePointer=0x080b6a3c _ZN11CHeapObjectD2Ev=0x080b6b00 _ZN18CHeapObjectPointerC2ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC1ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC2EP11CHeapObject=0x08cc48a0 _ZN18CHeapObjectPointerC2ER22CHeapObjectBasePointer=0x08cc48b4 _ZN18CHeapObjectPointerC2ER22CHeapObjectBasePointerP17CHeapObjectLoaderP13CHeapJobQueuei=0x08cc48cc _ZN18CHeapObjectPointerD2Ev=0x08cc48ec _ZN18CHeapObjectPointerD1Ev=0x08cc4900 _ZN11CDataBufferC1Ei=0x0924b5dc _ZN11CDataBufferD1Ev=0x0924b5ec _ZN14CBlockIteratorC1EPKvj=0x080b625e _ZN22CHeapObjectBasePointerC1Ev=0x080b8be0 _ZN22CHeapObjectBasePointerD1Ev=0x080b8bec _ZN17CGdbRefTableEntryC1Ev=0x08cb7080 _ZN17CGdbRefTableEntryD1Ev=0x08cb709c memset=0x0804b7cc memcpy=0x08049910 sprintf=0x0804bf58 strcpy=0x08048cd0 _ZN9CHeapLockC1ER6CMutex=0x080b8bb8 _ZN9CHeapLockD1Ev=0x080b8b88 _ZN13CGdbMrdObjectC2EhP22CHeapObjectBasePointer=0x08cbef74 _ZN13CGdbMrdObjectD2Ev=0x08cbefbc _ZN11CGdbMrdTripC1Ev=0x08cc37f4 _ZN11CGdbMrdTripD1Ev=0x08cc37a0 _ZN11CGdbMrdTripD0Ev=0x08cc3744 _ZTV11CGdbMrdTrip=0x09826588 */
+/* asmtree-syms: _ZN18CHeapObjectPointerD2Ev=0x08cc48ec strcpy=0x08048cd0 _ZN13CGdbMrdObjectC2EhP22CHeapObjectBasePointer=0x08cbef74 _ZN13CGdbMrdObjectD2Ev=0x08cbefbc _ZN11CGdbMrdTripC1Ev=0x08cc37f4 _ZN11CGdbMrdTripD1Ev=0x08cc37a0 _ZN11CGdbMrdTripD0Ev=0x08cc3744 _ZTV11CGdbMrdTrip=0x09826588 */
 #include "CGdbMrdTrip.h"
 #include "CGdb.h"
 #include "CGnTrace.h"
@@ -13,6 +13,7 @@ extern const CGnTraceContext traceDeleteObject __asm__("d_09826df8");
 extern const CGnTraceContext traceDump __asm__("d_09826de0");
 extern const CGnTraceContext traceAbortProcess __asm__("d_09826dd4");
 extern const CGnTraceContext traceCreate __asm__("d_09826e10");
+extern const CGnTraceContext traceEndProcess __asm__("d_09826dec");
 extern const char s_mrdTrip[] __asm__("s_098269c8");
 extern const char s_identifierGetNavIdMIdentifierGetNavId[] __asm__("s_098266b4");
 extern const char s_requestNavIdDoesNotMatchTo[] __asm__("s_098266e4");
@@ -29,6 +30,7 @@ extern const char s_rootPointerIsNotNull[] __asm__("s_09826b8c");
 extern const char s_rootNodeNotExistent[] __asm__("s_09826ba4");
 extern const char s_equalNavIds[] __asm__("s_09826bbc");
 extern const char s_creatingNodeSNavIdDoesNot[] __asm__("s_09826bc8");
+extern const char s_mWayLimit1MWayAmount[] __asm__("s_09826a38");
 
 CGdbMrdTrip::CGdbMrdTrip() : CGdbMrdObject(30, 0), m_wayAmount(0), m_currentWay(-1)
 {
@@ -203,4 +205,48 @@ void CGdbMrdTrip::Create(const CRouteIdentifier &identifier, const CGdbMrdObject
     trip->m_wayAmount = 0;
     trip->m_currentWay = -1;
     tripPointer.set(trip);
+}
+
+unsigned CGdbMrdTrip::EndProcess(int &processed)
+{
+    CGnTraceScope trace(&traceEndProcess);
+    CGnTraceNull nullTrace;
+    switch (m_state) {
+    case StateBegin:
+        m_state = StateReady;
+        processed = 0;
+        return 0;
+    case StateProcessed:
+        m_change.m_flags &= ~48;
+        m_state = StateReady;
+        processed = 1;
+        return 0;
+    case StateSubtree: {
+        unsigned index = 0;
+        while (index < m_wayAmount) {
+            if (m_ways[index].m_object) {
+                int isWayProcessed;
+                m_ways[index]->EndProcess(isWayProcessed);
+                if (!isWayProcessed) {
+                    m_ways[index]->Destroy();
+                    m_wayAmount--;
+                    for (unsigned next = index; next < m_wayAmount; next++)
+                        m_ways[next] = m_ways[next + 1];
+                    m_ways[m_wayAmount].clear();
+                } else {
+                    index++;
+                }
+            }
+        }
+        if ((unsigned char)m_currentWay + 1 != m_wayAmount)
+            GN_ASSERT(&traceEndProcess, GnError, 699, s_false, (s_mWayLimit1MWayAmount));
+        m_change.m_flags &= ~72;
+        m_state = StateReady;
+        processed = 1;
+        return 0;
+    }
+    default:
+        GN_ASSERT(&traceEndProcess, GnWarning, 716, s_false, (s_defaultCaseInSwitch));
+        return 0x80000000;
+    }
 }

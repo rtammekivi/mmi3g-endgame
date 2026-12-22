@@ -15,6 +15,7 @@ public:
 
     static CGdbConvRoutePointer create(int size, CGdb *gdb) __asm__("FUN_08cc1278");
     void clear() __asm__("FUN_08cc11a0");
+    void createIndex() __asm__("FUN_08cc20f0");
     void copyFrom(const CGdbConvRoute &other) __asm__("FUN_08cc12c4");
 
     const CGdbLineRef *getSorted(int index) const __asm__("FUN_08cc21fc");
