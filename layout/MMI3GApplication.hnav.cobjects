@@ -329,6 +329,13 @@ split src/MMI3GApplication/hb/CSPHSMSNames.cc
 split src/MMI3GApplication/hb/CSPHSoundIdConversion.cc
 split src/MMI3GApplication/hb/CSPHSoundIdKinds.cc
 split src/MMI3GApplication/hb/CSPHSoundNames.cc
+split src/MMI3GApplication/hb/CSPHIconrendererSA.cc
+split src/MMI3GApplication/hb/CSPHMapEngineeringStubAttributes.cc
+split src/MMI3GApplication/hb/CSPHMapViewerSA.cc
+split src/MMI3GApplication/hb/CSPHMapViewerSARequestCopy.cc
+split src/MMI3GApplication/hb/MapViewerLocationCopy.cc
+split src/MMI3GApplication/hb/MapViewerRequestLists.cc
+split src/MMI3GApplication/hb/TunerAttributeStubNotify.cc
 split src/MMI3GApplication/hb/CSPHIconrendererClientBaseMessage.cc
 split src/MMI3GApplication/hb/CSPHIconrendererProxyMessage.cc
 split src/MMI3GApplication/hb/CTimeServiceProxy.cc
