@@ -8302,3 +8302,5 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A global's load in the first call's delay slot while a zero is set up in the prologue**: the global is `T *const`.
 - **`base + 252` with a displacement of 24 and up, or a second literal for `&table[1] - 24`**, where ours loads `&table[1]`: the table is an
   array inside a struct and the members are named directly in the condition; an inline method takes `this` and gives the plain address.
+- **`m_member()` in the initialiser list**: a plain struct member that is cleared among the other initialisers, and again in the body, is
+  value-initialised (`m_position()`); it needs no clearing constructor, which would disturb copies of the struct elsewhere.
