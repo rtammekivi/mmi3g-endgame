@@ -115,6 +115,7 @@ public:
     CHBString m_roleName;
     unsigned char m_profile;
     unsigned char m_setId;
+    signed char m_deletedFiles;
     int m_requestType;
 };
 
@@ -130,9 +131,12 @@ public:
     CPersistencyTransactionEvent(int type, const CPersistencyResponse &response) __asm__("FUN_085164c8");
     ~CPersistencyTransactionEvent();
     CPersistencyEventConsumer *consumer() __asm__("FUN_085179c8");
+    CPersistencyResponse response() const __asm__("FUN_08513e34");
+    int type() const { return m_type; }
 
 private:
-    int m_0[6];
+    int m_type;
+    CPersistencyResponse m_response;
 };
 
 class CPersistencyClientProxy {
@@ -145,6 +149,7 @@ public:
 };
 
 class CPersistencyInterfaceId;
+class CPersistencyClientConsumer;
 
 class CPersistencyFileHeader {
 public:
@@ -226,7 +231,7 @@ public:
 class CPersistencyClientEntry {
 public:
     CPersistencyClientEntry(const CHBString &roleName, CPersistencyFileIO *fileIO, unsigned char profile,
-                            void *connection, int createProxy);
+                            CPersistencyClientConsumer *consumer, int createProxy);
     virtual ~CPersistencyClientEntry();
 
     CHBString roleName() const __asm__("FUN_08516648");
@@ -234,8 +239,8 @@ public:
     void printEntry(int index) __asm__("FUN_0851ff34");
     CPersistencyDataSet *findDataSet(CPersistencyDataSetList &list, const unsigned char &setId)
         __asm__("FUN_0851ffbc");
-    void requestStoreGeneralPersistency(int request, const CPersistencyResponse &response) __asm__("FUN_0851fd64");
-    void requestStoreProfilePersistency(int request, const CPersistencyResponse &response) __asm__("FUN_0851fdd8");
+    void requestStoreGeneralPersistency(CPersistencyClientConsumer *consumer, const CPersistencyResponse &response) __asm__("FUN_0851fd64");
+    void requestStoreProfilePersistency(CPersistencyClientConsumer *consumer, const CPersistencyResponse &response) __asm__("FUN_0851fdd8");
     void readProfileData(unsigned short &majorVersion, unsigned short &minorVersion,
                          const unsigned char &setId, CHBByteStream &data) __asm__("FUN_08520340");
     void readGeneralData(unsigned short &majorVersion, unsigned short &minorVersion,
@@ -265,7 +270,7 @@ public:
 private:
     CHBString m_roleName;
     CPersistencyClientProxy *m_proxy;
-    void *m_connection;
+    CPersistencyClientConsumer *m_consumer;
     CPersistencyFileIO *m_fileIO;
     unsigned char m_profile;
     CPersistencyDataSetList m_generalDataSets;

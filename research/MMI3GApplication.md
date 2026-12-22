@@ -3089,3 +3089,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     swaps the registers of `this` and `&m_profile`; `08517028` (`getProfileDataOfProfile`) matches with
     `const unsigned char current = m_profile` but for `cmp/eq r7,r1`
     against our `cmp/eq r1,r7`. Ruled out: declaration order, local copies and swapped sides of the compared profiles.
+  - `08515608` (`CPersistencySysCtrl` constructor, class in `persistence/CPersistencySysCtrl.h`): everything matches but
+    `&m_transactionConsumer`, which gcse shares between its constructor and the final `subscribe()` call (a spilled slot)
+    and the firmware computes twice. Ruled out: `-fno-gcse`, inline and free-function `subscribe`, copies of `this`.
