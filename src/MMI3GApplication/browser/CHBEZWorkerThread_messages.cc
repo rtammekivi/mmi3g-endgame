@@ -81,7 +81,7 @@ void CHBEZWorkerThread::processHtmlSpeller(const CBrowserHtmlSpellerMsg *msg)
         m_front->setInput(m_observer->m_inputPanel, text.c_str(), text.size());
     else {
         trace.info(s_spellerDefault, m_observer->m_inputDefault.c_str(), m_observer->m_inputDefault.size() + 1);
-        CBrowserObserver *observer = m_observer;
+        CHBEZUIObserver *observer = m_observer;
         m_front->setInput(observer->m_inputPanel, observer->m_inputDefault.c_str(), observer->m_inputDefault.size());
     }
     m_front->commitInput();
@@ -141,7 +141,7 @@ void CHBEZWorkerThread::processScriptPrompt(const CBrowserScriptPromptMsg *msg)
 
 void CHBEZWorkerThread::processIdle(const CBrowserMsg *msg)
 {
-    if (m_engine && m_front && m_pendingTicks > 0)
+    if (m_engine && m_front && m_panelCount > 0)
         m_front->tick();
     while (m_observer && m_front && m_observer->m_resizePanel) {
         CHBTrace trace(&traceMessage);

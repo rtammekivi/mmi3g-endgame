@@ -82,8 +82,145 @@ public:
     int m_vertical;
 };
 
+class CBrowserScrollMsg : public CBrowserMsg {
+public:
+    int m_command;
+};
+
+class CBrowserWindowSettings {
+public:
+    ~CBrowserWindowSettings();
+
+private:
+    int m_0[18];
+};
+
+class CBrowserCommandMsg : public CBrowserScrollMsg {
+public:
+    int panel() const { return m_panel; }
+
+    int m_panel;
+};
+
+class CBrowserNewWindowMsg : public CBrowserMsg {
+public:
+    CBrowserWindowSettings settings() const __asm__("FUN_083ad4e8");
+
+    int m_width;
+    int m_height;
+};
+
+class CBrowserMouseMsg : public CBrowserMsg {
+public:
+    int m_event;
+};
+
+class CBrowserCertificateFile {
+public:
+    ~CBrowserCertificateFile();
+    int size() const __asm__("FUN_08c7aa4c");
+    int read(char *buffer, int size, int offset) const __asm__("FUN_08c7ab6c");
+
+private:
+    int m_0[2];
+};
+
+class CBrowserAddCertificateMsg : public CBrowserMsg {
+public:
+    CBrowserCertificateFile file() const __asm__("FUN_083ad50c");
+    CHBString password() const __asm__("FUN_083ad530");
+
+    int m_12;
+    int m_16;
+    int m_type;
+    int m_authMode;
+};
+
+class CBrowserDnsMsg : public CBrowserMsg {
+public:
+    int id() const { return m_id; }
+    CHBString host() const __asm__("FUN_083ad254");
+    int address() const { return m_address; }
+
+    int m_id;
+    int m_16;
+    int m_address;
+};
+
+class CBrowserSearchMsg : public CBrowserMsg {
+public:
+    CHBString text() const __asm__("FUN_083ad554");
+
+    int m_panel;
+    int m_16;
+    int m_options;
+};
+
+class CBrowserModifyCookieMsg : public CBrowserMsg {
+public:
+    CHBString oldParameter() const __asm__("FUN_083ad308");
+    CHBString oldPath() const __asm__("FUN_083ad350");
+    CHBString oldDomain() const __asm__("FUN_083ad32c");
+    CHBString newParameter() const __asm__("FUN_083ad374");
+    CHBString newPath() const __asm__("FUN_083ad3e0");
+    CHBString newDomain() const __asm__("FUN_083ad398");
+    CHBString newValue() const __asm__("FUN_083ad3bc");
+};
+
+class CBrowserDeleteCookieMsg : public CBrowserMsg {
+public:
+    CHBString parameter() const __asm__("FUN_083ad1e8");
+    CHBString path() const __asm__("FUN_083ad230");
+    CHBString domain() const __asm__("FUN_083ad20c");
+};
+
+class CBrowserAddCookieMsg : public CBrowserMsg {
+public:
+    CHBString cookie() const __asm__("FUN_083ad1a0");
+    CHBString url() const __asm__("FUN_083ad17c");
+};
+
+class CBrowserConfigureEfiMsg : public CBrowserMsg {
+public:
+    CHBString name() const __asm__("FUN_083ad1c4");
+
+    int m_12;
+    int m_command;
+};
+
+class CBrowserCanOpenMsg : public CBrowserMsg {
+public:
+    int m_open;
+    int m_width;
+    int m_height;
+};
+
+class CBrowserPreferences {
+public:
+    ~CBrowserPreferences();
+
+private:
+    int m_0[117];
+};
+
+class CBrowserPreferencesMsg : public CBrowserMsg {
+public:
+    CBrowserPreferences preferences() const __asm__("FUN_083ad49c");
+    CBrowserWindowSettings settings() const __asm__("FUN_083ad4c0");
+};
+
+class CBrowserTimerMsg : public CBrowserMsg {
+public:
+    CBrowserTimerMsg(int kind, int a, int b);
+
+private:
+    int m_12[2];
+};
+
 class CBrowserQueue {
 public:
+    int hasTimerMsg() __asm__("FUN_083a8774");
+    void post(int priority, CBrowserMsg *msg) __asm__("FUN_083a8860");
     int waitEmpty(int timeout) __asm__("FUN_083a8838");
     void take(CBrowserMsg **msg) __asm__("FUN_083a88f0");
 };
@@ -93,6 +230,7 @@ public:
     CBrowserQueuePtr(const CBrowserQueuePtr &other);
     ~CBrowserQueuePtr();
     CBrowserQueue *operator->() const __asm__("FUN_0839b3e4");
+    CBrowserQueue *get() const __asm__("FUN_0839b3e4");
 
 private:
     int m_0;
@@ -101,6 +239,8 @@ private:
 class CBrowserPanels {
 public:
     int hasPanel(int panel) __asm__("FUN_083aa308");
+    int height(const int &panel) __asm__("FUN_083aa268");
+    int width(const int &panel) __asm__("FUN_083aa218");
 };
 
 class CBrowserPanelsPtr {
@@ -108,6 +248,38 @@ public:
     CBrowserPanelsPtr(const CBrowserPanelsPtr &other);
     ~CBrowserPanelsPtr();
     CBrowserPanels *operator->() const __asm__("FUN_0839c0b0");
+    CBrowserPanels *get() const __asm__("FUN_0839c0b0");
+
+private:
+    int m_0;
+};
+
+class CBrowserProgress {
+public:
+    void takeScrollBy(int *panel, int *x, int *y) __asm__("FUN_083a7960");
+    void takeKeys(int *panel, int *count) __asm__("FUN_083a7b00");
+    void takeScrollTo(int *panel, int *x, int *y) __asm__("FUN_083a79e0");
+};
+
+class CBrowserMouse {
+public:
+    void takeMove(int *panel, int *x, int *y) __asm__("FUN_083a7d3c");
+    void takeUp(int *panel, int *x, int *y) __asm__("FUN_083a7d64");
+    void takeDown(int *panel, int *x, int *y) __asm__("FUN_083a7d8c");
+    void takeClick(int *panel, int *x, int *y) __asm__("FUN_083a7db4");
+};
+
+class CBrowserMousePtr {
+public:
+    CBrowserMouse *operator->() const __asm__("FUN_0839d734");
+
+private:
+    int m_0;
+};
+
+class CBrowserProgressPtr {
+public:
+    CBrowserProgress *operator->() const __asm__("FUN_0839db7c");
 
 private:
     int m_0;
@@ -164,13 +336,47 @@ private:
     int m_handling;
 };
 
+struct CBrowserPane {
+    int m_0[38];
+    int m_document;
+    int m_156;
+    int m_window;
+    int m_164[20];
+    int m_focused;
+};
+
+struct CBrowserRequest;
+struct CBrowserReply;
+
 class CBrowserFront {
 public:
+    CBrowserFront();
+    ~CBrowserFront();
     void close() __asm__("FUN_083ac0cc");
     void tick() __asm__("FUN_083ac09c");
     void selectPanel(int panel) __asm__("FUN_083abfd0");
     void goHistory(int steps) __asm__("FUN_083abfe8");
-    void *pane(int panel) __asm__("FUN_083ac034");
+    CBrowserPane *pane(int panel) __asm__("FUN_083ac034");
+    void scrollTo(int x, int y) __asm__("FUN_083ac064");
+    void setSize(int width, int height) __asm__("FUN_083ac264");
+    int createPanel() __asm__("FUN_083ac144");
+    void setVisible(int visible) __asm__("FUN_083ac04c");
+    int search(const char *text, int size, int options) __asm__("FUN_083ac24c");
+    int deleteCookies(const char *parameter, const char *value, const char *domain, const char *path)
+        __asm__("FUN_083ac2dc");
+    int addEfi(CBrowserFront *owner, void (*handler)(), const char *name) __asm__("FUN_083ac294");
+    void removeEfi(const char *name) __asm__("FUN_083ac2ac");
+    void shutdown() __asm__("FUN_083abf38");
+    void clearHistory() __asm__("FUN_083ac000");
+    void closePanel(int panel) __asm__("FUN_083ac15c");
+    void reload(int force) __asm__("FUN_083abf7c");
+    void stopLoading() __asm__("FUN_083abfb8");
+    void suspend() __asm__("FUN_083ac0b4");
+    void deleteAllCookies() __asm__("FUN_083ac2f4");
+    void saveCookies(int force) __asm__("FUN_083ac2c4");
+    void *window() __asm__("FUN_083abf6a");
+    void mouse(int event, int x, int y, int button, int modifiers) __asm__("FUN_083ac18c");
+    void reply(CBrowserRequest *request, CBrowserReply *reply) __asm__("FUN_083ac0e4");
     void *browser() __asm__("FUN_083ac07c");
     void setInput(int panel, const char *text, int size) __asm__("FUN_083ac114");
     void commitInput() __asm__("FUN_083ac12c");
@@ -179,10 +385,90 @@ public:
 
     int m_0;
     int m_panel;
+    int m_8[2];
+};
+
+struct CBrowserHandler {
+    virtual ~CBrowserHandler();
+};
+
+class CBrowserEventHandlers {
+public:
+    CBrowserEventHandlers(CBrowserHandler *const &none);
+    ~CBrowserEventHandlers();
+    void *first() const __asm__("FUN_08c7c3fc");
+    void *next(void *node) const __asm__("FUN_08c7c3a0");
+    const int &key(void *node) const __asm__("FUN_083ae08c");
+    CBrowserHandler *&operator[](const int &key) __asm__("FUN_083aec10");
+    int remove(const int &key) __asm__("FUN_083aebd8");
+
+private:
+    int m_0[12];
+};
+
+class CBrowserTimerControl {
+public:
+    CBrowserTimerControl(int a);
+    virtual ~CBrowserTimerControl();
+
+private:
+    int m_4[23];
+};
+
+class CBrowserFileAccess {
+public:
+    CBrowserFileAccess(int a, int b, int c, int d);
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual void vf3();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual ~CBrowserFileAccess();
+
+private:
+    int m_4[6];
+};
+
+class CBrowserSystemAccess {
+public:
+    CBrowserSystemAccess();
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual void vf3();
+    virtual void vf4();
+    virtual void vf5();
+    virtual ~CBrowserSystemAccess();
+};
+
+class CBrowserNetAccess {
+public:
+    CBrowserNetAccess();
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual void vf3();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual ~CBrowserNetAccess();
 };
 
 class CBrowserEngine {
 public:
+    CBrowserEngine(int *redraw, int width, int height, int depth, CBrowserEventHandlers &handlers);
     virtual void vf0();
     virtual void vf1();
     virtual void vf2();
@@ -216,22 +502,39 @@ public:
     virtual void vf30();
     virtual void vf31();
     virtual void vf32();
-    virtual void vf33();
-    virtual void vf34();
+    virtual ~CBrowserEngine();
     virtual void redraw();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void setTimers(CBrowserTimerControl *timers);
+    void setHorizontalBar(int bar) __asm__("FUN_083c20d4");
+    void setVerticalBar(int bar) __asm__("FUN_083c20e6");
 
-    int m_4[25];
+    int m_4[22];
+    int m_barWidth;
+    int m_barHeight;
+    int m_100;
     int m_ready;
+    int m_108[6];
 };
 
 class CBrowserScrollbar {
 public:
-    virtual void v0();
-    virtual void v1();
+    virtual ~CBrowserScrollbar();
     virtual void update(int position, int size, int range, int highlight, int hidden);
 };
 
+void *clearMemory(void *target, int value, unsigned size) __asm__("FUN_0804b7cc");
+
+struct CBrowserRequest {
+    CBrowserRequest() { clearMemory(this, 0, sizeof(CBrowserRequest)); }
+
+    int m_0[49];
+};
+
 struct CBrowserReply {
+    CBrowserReply() { clearMemory(this, 0, sizeof(CBrowserReply)); }
+
     int m_confirm;
     const char *m_text;
     const char *m_password;
@@ -240,7 +543,6 @@ struct CBrowserReply {
 };
 
 struct CBrowserFocusInfo {
-    int m_0[2];
     int m_direction;
     int m_pending;
     int m_element;
@@ -253,18 +555,64 @@ struct CBrowserScrollState {
     int m_size;
 };
 
-class CBrowserObserver {
+class CBrowserHeaders {
 public:
-    void postReply() __asm__("FUN_083b3a04");
+    CBrowserHeaders();
+    ~CBrowserHeaders();
 
-    int m_0[3];
+private:
+    int m_0[8];
+};
+
+class CBrowserMimeTypes {
+public:
+    ~CBrowserMimeTypes();
+};
+
+class CHBEZUIObserver {
+public:
+    CHBEZUIObserver(CBrowserFront *front, CBrowserQueuePtr queue, CBrowserEventHandlers &handlers,
+                    CBrowserEngine *engine);
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual void vf3();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual ~CHBEZUIObserver();
+    void postReply() __asm__("FUN_083b3a04");
+    void processTimeout(unsigned duration) __asm__("FUN_083b3ee4");
+    void checkFocus(int panel, int send) __asm__("FUN_083b4100");
+    void updateLayout(void *window, int panel) __asm__("FUN_083b4260");
+    int panelHeight() const { return m_panelHeight; }
+
+    CBrowserFront *m_front;
+    CBrowserEngine *m_engine;
     int m_inputPanel;
-    int m_16[57];
+    CBrowserHeaders m_headers;
+    CBrowserRequest m_request;
     CBrowserReply m_reply;
     int m_replyKind;
-    int m_268[4];
+    CHBString m_url;
+    CBrowserQueuePtr m_queue;
+    CBrowserEventHandlers *m_handlers;
+    int m_280;
     int m_historySize;
-    int m_288[7];
+    int m_288;
+    int m_292;
+    int m_296;
+    int m_300;
+    int m_304;
+    int m_308;
+    int m_312;
+    CBrowserMimeTypes *m_mimeTypes;
+    int m_focusSent;
     CBrowserFocusInfo m_focus;
     CBrowserScrollState m_horizontal;
     CBrowserScrollState m_vertical;
@@ -274,10 +622,16 @@ public:
     int m_scrollRange;
     int m_horizontalHidden;
     int m_verticalHidden;
-    int m_388[6];
+    int m_hideVertical;
+    int m_hideHorizontal;
+    int m_horizontalSize;
+    int m_verticalSize;
+    int m_horizontalLocation;
+    int m_verticalLocation;
     int m_horizontalHighlight;
     int m_verticalHighlight;
-    int m_420[2];
+    int m_panelHeight;
+    int m_panelWidth;
     int m_left;
     int m_top;
     int m_width;
@@ -285,22 +639,18 @@ public:
     int m_resizePanel;
     int m_focusPanel;
     CHBString m_inputDefault;
+    unsigned m_minimumTimer;
 };
 
 class CBrowserMessagePool {
 public:
     CBrowserMessagePool(int count);
     virtual ~CBrowserMessagePool();
+    void clear() __asm__("FUN_083c4100");
+    void resolved(int id, const CHBString &host, int address) __asm__("FUN_083c42d4");
 
 private:
     int m_4[2];
-};
-
-struct CBrowserTimes {
-    CBrowserTimes(const int &start);
-    ~CBrowserTimes();
-
-    int m_0[12];
 };
 
 class CBrowserThreadSettings {
@@ -310,7 +660,9 @@ public:
 
     CBrowserQueuePtr m_queue;
     CBrowserPanelsPtr m_panels;
-    int m_8[6];
+    int m_files[4];
+    CBrowserMousePtr m_mouse;
+    CBrowserProgressPtr m_progress;
 };
 
 class CHBWorkerThread {
@@ -323,18 +675,17 @@ private:
 };
 
 struct CBrowserCallbacks {
-    CBrowserCallbacks() { clear(this, 0, sizeof(CBrowserCallbacks)); }
-    static void *clear(void *target, int value, unsigned size) __asm__("FUN_0804b7cc");
+    CBrowserCallbacks() { clearMemory(this, 0, sizeof(CBrowserCallbacks)); }
 
     int m_0[13];
 };
 
-struct CBrowserStartup {
-    CBrowserStartup();
-    ~CBrowserStartup();
+struct CBrowserLastElement {
+    CBrowserLastElement();
+    ~CBrowserLastElement();
 
-    int m_0;
-    int m_4;
+    int m_type;
+    int m_flags;
     CHBString m_url;
 };
 
@@ -343,33 +694,40 @@ public:
     CHBEZWorkerThread(const CBrowserThreadSettings &settings);
     ~CHBEZWorkerThread();
     virtual int execute() __asm__("FUN_083a7ea4");
+    int currentPanel() const { return m_front->m_panel; }
     void selectPanel(int panel) __asm__("FUN_083ae0a4");
 
 private:
-    void processMessage1(const CBrowserMsg *msg) __asm__("FUN_083b0540");
-    void processMessage2(const CBrowserMsg *msg) __asm__("FUN_083b0ce8");
     void processMessage5(const CBrowserMsg *msg) __asm__("FUN_083b155c");
     void processMessage7(const CBrowserMsg *msg) __asm__("FUN_083ad8c0");
     void processMessage10(const CBrowserMsg *msg) __asm__("FUN_083ae7b0");
-    void processMessage11(const CBrowserMsg *msg) __asm__("FUN_083b1f9c");
-    void processMessage12(const CBrowserMsg *msg) __asm__("FUN_083b0700");
-    void processMessage14(const CBrowserMsg *msg) __asm__("FUN_083b1388");
-    void processMessage16(const CBrowserMsg *msg) __asm__("FUN_083b0354");
     void processMessage17(const CBrowserMsg *msg) __asm__("FUN_083ae478");
-    void processMessage18(const CBrowserMsg *msg) __asm__("FUN_083b00ec");
-    void processMessage19(const CBrowserMsg *msg) __asm__("FUN_083afec8");
-    void processMessage20(const CBrowserMsg *msg) __asm__("FUN_083afbfc");
     void processMessage21(const CBrowserMsg *msg) __asm__("FUN_083adc84");
-    void processMessage23(const CBrowserMsg *msg) __asm__("FUN_083af708");
-    void processMessage24(const CBrowserMsg *msg) __asm__("FUN_083af490");
-    void processMessage25(const CBrowserMsg *msg) __asm__("FUN_083aea9c");
     void processMessage26(const CBrowserMsg *msg) __asm__("FUN_083ae360");
     void processMessage28(const CBrowserMsg *msg) __asm__("FUN_083ae14c");
-    void processMessage30(const CBrowserMsg *msg) __asm__("FUN_083af28c");
     void processHtmlSpeller(const CBrowserHtmlSpellerMsg *msg) __asm__("FUN_083ad690");
     void processHttpLogin(const CBrowserHttpLoginMsg *msg) __asm__("FUN_083ad78c");
     void processScriptPrompt(const CBrowserScriptPromptMsg *msg) __asm__("FUN_083ad980");
     void processKey(const CBrowserKeyMsg *msg) __asm__("FUN_083ae570");
+    void createBrowser() __asm__("FUN_083aee30");
+    void deleteBrowser(bool status) __asm__("FUN_083aec7c");
+    int applyPreferences(const CBrowserPreferences &preferences) __asm__("FUN_083bbde8");
+    void applySettings(const CBrowserWindowSettings &settings) __asm__("FUN_083bd090");
+    void processCanOpen(const CBrowserCanOpenMsg *msg) __asm__("FUN_083b0540");
+    void processPreferences(const CBrowserPreferencesMsg *msg) __asm__("FUN_083b1388");
+    void processConfigureEfi(const CBrowserConfigureEfiMsg *msg) __asm__("FUN_083b0354");
+    void processAddCookie(const CBrowserAddCookieMsg *msg) __asm__("FUN_083b00ec");
+    void processDeleteCookie(const CBrowserDeleteCookieMsg *msg) __asm__("FUN_083afec8");
+    void processModifyCookie(const CBrowserModifyCookieMsg *msg) __asm__("FUN_083afbfc");
+    void processRemoveCertificates(const CBrowserMsg *msg) __asm__("FUN_083af490");
+    void processDns(const CBrowserDnsMsg *msg) __asm__("FUN_083aea9c");
+    void processSearch(const CBrowserSearchMsg *msg) __asm__("FUN_083af28c");
+    void processScroll(const CBrowserScrollMsg *msg) __asm__("FUN_083ae868");
+    void processCommand(const CBrowserCommandMsg *msg) __asm__("FUN_083b0ce8");
+    void processMouse(const CBrowserMouseMsg *msg) __asm__("FUN_083b1f9c");
+    void processNewWindow(const CBrowserNewWindowMsg *msg) __asm__("FUN_083b0700");
+    void processAddCertificate(const CBrowserAddCertificateMsg *msg) __asm__("FUN_083af708");
+    void restart() __asm__("FUN_083b09e8");
     void processIdle(const CBrowserMsg *msg) __asm__("FUN_083adad0");
     void processAcceptCookie(const CBrowserConfirmMsg *msg) __asm__("FUN_083add30");
     void processLeaveSecure(const CBrowserConfirmMsg *msg) __asm__("FUN_083ade00");
@@ -381,31 +739,31 @@ private:
     CBrowserPanelsPtr m_panels;
     CBrowserHomePage m_homePage;
     CBrowserFront *m_front;
-    int m_108;
-    int m_112;
-    int m_116;
+    CBrowserFileAccess *m_files;
+    CBrowserSystemAccess *m_system;
+    CBrowserNetAccess *m_net;
     CBrowserEngine *m_engine;
-    CBrowserObserver *m_observer;
+    CHBEZUIObserver *m_observer;
     CBrowserMessagePool *m_pool;
-    int m_132;
-    CBrowserTimes m_times;
+    CBrowserTimerControl *m_timers;
+    CBrowserEventHandlers m_handlers;
     int m_redraw;
     int m_waitReady;
-    int m_192;
-    int m_196;
-    int m_200;
+    int m_width;
+    int m_height;
+    int m_depth;
     int m_204;
-    int m_208;
-    int m_212;
-    int m_pendingTicks;
+    int m_horizontalBar;
+    int m_verticalBar;
+    int m_panelCount;
     CBrowserMsgHistory m_history;
-    int m_240;
-    int m_244;
-    int m_248;
+    int m_firstWindow;
+    int m_cookieMode;
+    int m_certificateCount;
     CBrowserCallbacks m_callbacks;
-    int m_304;
+    int m_closeConnections;
     CBrowserThreadSettings m_settings;
-    CBrowserStartup m_startup;
+    CBrowserLastElement m_lastElement;
     CBrowserMemory m_memory;
 };
 

@@ -21,7 +21,7 @@ int CHBEZWorkerThread::execute()
                 m_history.dump();
             switch (msg->m_kind) {
             case 2:
-                processMessage2(msg);
+                processCommand((CBrowserCommandMsg *)msg);
                 break;
             case 10:
                 processMessage10(msg);
@@ -30,13 +30,13 @@ int CHBEZWorkerThread::execute()
                 processMessage5(msg);
                 break;
             case 11:
-                processMessage11(msg);
+                processMouse((CBrowserMouseMsg *)msg);
                 break;
             case 14:
-                processMessage14(msg);
+                processPreferences((CBrowserPreferencesMsg *)msg);
                 break;
             case 12:
-                processMessage12(msg);
+                processNewWindow((CBrowserNewWindowMsg *)msg);
                 break;
             case 9:
                 processKey((CBrowserKeyMsg *)msg);
@@ -60,25 +60,25 @@ int CHBEZWorkerThread::execute()
                 processScriptPrompt((CBrowserScriptPromptMsg *)msg);
                 break;
             case 1:
-                processMessage1(msg);
+                processCanOpen((CBrowserCanOpenMsg *)msg);
                 break;
             case 15:
                 processIdle(msg);
                 break;
             case 16:
-                processMessage16(msg);
+                processConfigureEfi((CBrowserConfigureEfiMsg *)msg);
                 break;
             case 17:
                 processMessage17(msg);
                 break;
             case 18:
-                processMessage18(msg);
+                processAddCookie((CBrowserAddCookieMsg *)msg);
                 break;
             case 19:
-                processMessage19(msg);
+                processDeleteCookie((CBrowserDeleteCookieMsg *)msg);
                 break;
             case 20:
-                processMessage20(msg);
+                processModifyCookie((CBrowserModifyCookieMsg *)msg);
                 break;
             case 21:
                 processMessage21(msg);
@@ -87,13 +87,13 @@ int CHBEZWorkerThread::execute()
                 processAcceptCookie((CBrowserConfirmMsg *)msg);
                 break;
             case 23:
-                processMessage23(msg);
+                processAddCertificate((CBrowserAddCertificateMsg *)msg);
                 break;
             case 24:
-                processMessage24(msg);
+                processRemoveCertificates(msg);
                 break;
             case 25:
-                processMessage25(msg);
+                processDns((CBrowserDnsMsg *)msg);
                 break;
             case 26:
                 processMessage26(msg);
@@ -108,7 +108,7 @@ int CHBEZWorkerThread::execute()
                 processLeaveSecure((CBrowserConfirmMsg *)msg);
                 break;
             case 30:
-                processMessage30(msg);
+                processSearch((CBrowserSearchMsg *)msg);
                 break;
             case 31:
                 processHighlight((CBrowserHighlightMsg *)msg);
