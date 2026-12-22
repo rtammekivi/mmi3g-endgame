@@ -1,7 +1,8 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN12CTelCallInfoC1Ev=0x08f7de78 _ZN12CTelCallInfoD1Ev=0x08f7dea8 */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/bt */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZTV16CGTelCallHandler=0x09508f88 _ZN16CGTelCallHandlerD1Ev=0x0840ebd4 _ZN16CGTelCallHandlerD0Ev=0x0840ea7c _ZN16CGTelCallHandlerD2Ev=0x0840ed24 _ZN18CTelCallHandlerFsmD2Ev=0x08472f04 _ZdlPv=0x0807e414 _ZN14CTelCallIdListD1Ev=0x0808588c _ZN16CTelCallInfoListD1Ev=0x08f7e2a8 _ZN20CTelResolveStateListD1Ev=0x0840ea54 _ZN15CTelPendingListD1Ev=0x0804d504 _ZN12CTelTextListD1Ev=0x0804d4b0 _ZN12CTelModeListD1Ev=0x0840ea2c _ZN12CTelTimeListD1Ev=0x0840ea04 _ZN12CTelCallInfoC1Ev=0x08f7de78 _ZN12CTelCallInfoD1Ev=0x08f7dea8 */
 #include "CHBTrace.h"
 #include "CHBString.h"
+#include "CGTelCallHandler.h"
 
 void hbErrorMsg(int line, const char *file, const char *text) __asm__("FUN_0807eea8");
 
@@ -102,369 +103,11 @@ extern const char msgDumpDTMFString[] __asm__("s_09509968");
 extern const unsigned char unknownCallId __asm__("d_099366fc");
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+extern const char textPlus[] __asm__("d_09509638");
+extern const char textPause[] __asm__("d_0950963c");
+extern const char textWait[] __asm__("d_09509640");
+
 CHBString &eraseText(CHBString &text, CHBStringIterator &from, unsigned count) __asm__("FUN_08078860");
-
-struct CTelBoolProperty {
-    int getValue() const __asm__("FUN_0809e6ec");
-
-    int m_0[6];
-};
-
-struct CTelTextProperty {
-    const CHBString &getText() const __asm__("FUN_08c57118");
-
-    int m_0[6];
-};
-
-struct CTelFunction {
-    int send() __asm__("FUN_08c6d43a");
-
-    char m_0[424];
-};
-
-struct CTelMutingFunction : public CTelFunction {
-    int setMute(int on) __asm__("FUN_0840d108");
-    int setSource(int source) __asm__("FUN_0840d0bc");
-    int requestSet() __asm__("FUN_084fe1c8");
-
-    CTelBoolProperty m_source;
-    CTelBoolProperty m_mute;
-};
-
-struct CTelDialNumberFunction : public CTelFunction {
-    int requestAbort() __asm__("FUN_084ff660");
-    int setNumber(const CHBString &number) __asm__("FUN_0840d148");
-    int requestStart() __asm__("FUN_084ff678");
-};
-
-struct CTelHangupCallFunction : public CTelFunction {
-    int setCallId(int callId) __asm__("FUN_0840d1a0");
-    int requestStart() __asm__("FUN_084ff934");
-};
-
-struct CTelAcceptCallFunction : public CTelFunction {
-    int setCallId(int callId) __asm__("FUN_0840d1f8");
-    int requestStart() __asm__("FUN_084ffda0");
-};
-
-struct CTelCallHoldFunction : public CTelFunction {
-    int requestStart() __asm__("FUN_08c66730");
-};
-
-struct CTelResumeCallFunction : public CTelFunction {
-    int requestStart() __asm__("FUN_08c66730");
-};
-
-struct CTelCallDeflectionFunction : public CTelFunction {
-    int setNumber(const CHBString &number) __asm__("FUN_0840d250");
-    int requestStart() __asm__("FUN_085007d4");
-};
-
-struct CTelVoiceMailboxFunction : public CTelFunction {
-    int setNumber(const CHBString &number) __asm__("FUN_0840d2a8");
-    int requestSet() __asm__("FUN_08502710");
-
-    CTelTextProperty m_number;
-};
-
-struct CTelSendDTMFFunction : public CTelFunction {
-    int setTones(const CHBString &tones) __asm__("FUN_0840d300");
-    int requestStart() __asm__("FUN_08502d88");
-};
-
-struct CTelHandsFreeFunction : public CTelFunction {
-    int setOn(int on) __asm__("FUN_0840d358");
-
-    CTelBoolProperty m_on;
-};
-
-struct CTelAcceptHeldFunction : public CTelFunction {
-    int requestStart() __asm__("FUN_08c66730");
-};
-
-struct CTelAcceptWaitingFunction : public CTelFunction {
-    int requestStart() __asm__("FUN_08c66730");
-};
-
-struct CTelSwapFunction : public CTelFunction {
-    int requestStart() __asm__("FUN_08c66730");
-};
-
-struct CTelHoldAcceptWaitingFunction : public CTelFunction {
-    int requestStart() __asm__("FUN_08c66730");
-};
-
-struct CTelReleaseAllAcceptWaitingFunction : public CTelFunction {
-    int requestStart() __asm__("FUN_08c66730");
-};
-
-struct CTelSplitFunction : public CTelFunction {
-    int setCallId(int callId) __asm__("FUN_0840d3b0");
-    int requestStart() __asm__("FUN_085069e0");
-};
-
-struct CTelJoinFunction : public CTelFunction {
-    int requestStart() __asm__("FUN_08c66730");
-};
-
-class CTelDevice {
-public:
-    CTelMutingFunction *getMuting() __asm__("FUN_08509db8");
-    CTelDialNumberFunction *getDialNumber() __asm__("FUN_08509e08");
-    CTelHangupCallFunction *getHangupCall() __asm__("FUN_08509e1c");
-    CTelAcceptCallFunction *getAcceptCall() __asm__("FUN_08509e58");
-    CTelCallHoldFunction *getCallHold() __asm__("FUN_08509e80");
-    CTelResumeCallFunction *getResumeCall() __asm__("FUN_08509e94");
-    CTelCallDeflectionFunction *getCallDeflection() __asm__("FUN_08509ebc");
-    CTelVoiceMailboxFunction *getVoiceMailbox() __asm__("FUN_08509f5c");
-    CTelSendDTMFFunction *getSendDTMF() __asm__("FUN_08509f84");
-    CTelHandsFreeFunction *getHandsFree() __asm__("FUN_08509f98");
-    CTelAcceptHeldFunction *getAcceptHeld() __asm__("FUN_08509fd4");
-    CTelAcceptWaitingFunction *getAcceptWaiting() __asm__("FUN_08509fec");
-    CTelSwapFunction *getSwap() __asm__("FUN_0850a004");
-    CTelHoldAcceptWaitingFunction *getHoldAcceptWaiting() __asm__("FUN_0850a01c");
-    CTelReleaseAllAcceptWaitingFunction *getReleaseAllAcceptWaiting() __asm__("FUN_0850a04c");
-    CTelSplitFunction *getSplit() __asm__("FUN_0850a07c");
-    CTelJoinFunction *getJoin() __asm__("FUN_0850a094");
-};
-
-struct CTelCallInfo {
-    CTelCallInfo();
-    ~CTelCallInfo();
-    CTelCallInfo &operator=(const CTelCallInfo &other) __asm__("FUN_08f7df60");
-    int operator!=(const CTelCallInfo &other) const __asm__("FUN_08f7e020");
-    void clear() __asm__("FUN_08f7e088");
-    const unsigned char &getCallId() const { return m_callId; }
-
-    int m_0;
-    CHBString m_number;
-    CHBString m_name;
-    int m_mode;
-    int m_resolved;
-    int m_type;
-    unsigned char m_callId;
-};
-
-class CTelCallInfoList {
-public:
-    int count() const { return m_count; }
-    CTelCallInfo &operator[](int index) __asm__("FUN_08409614");
-    int find(const CHBString &number) const __asm__("FUN_08f7e58c");
-
-private:
-    int m_0;
-    int m_count;
-    int m_8[2];
-};
-
-class CTelCallIdList {
-public:
-    int count() const { return m_count; }
-    unsigned char &operator[](int index) __asm__("FUN_08085ef4");
-
-private:
-    int m_count;
-    int m_4[3];
-};
-
-class CTelTextList {
-public:
-    const CHBString &operator[](int index) const __asm__("FUN_080643b4");
-
-private:
-    int m_0[4];
-};
-
-class CTelValueList {
-public:
-    int count() const { return m_count; }
-    int &operator[](int index) __asm__("FUN_0806baf8");
-
-private:
-    int m_count;
-    int m_4[3];
-};
-
-class CTelModeList {
-public:
-    int &operator[](int index) __asm__("FUN_0840fd5c");
-
-private:
-    int m_0[4];
-};
-
-class CTelResolveStateList {
-public:
-    int &operator[](int index) __asm__("FUN_084095a8");
-
-private:
-    int m_0[4];
-};
-
-CHBString multiPartyStateText(int state) __asm__("FUN_08f7dab4");
-
-class CTelNameResolver {
-public:
-    static CTelNameResolver *find(const char *name) __asm__("FUN_08472838");
-    void registerClient(unsigned id, void *client) __asm__("FUN_084728ac");
-    void unregisterClient(void *client) __asm__("FUN_084728c0");
-    void release() __asm__("FUN_08472864");
-};
-
-class CTelephonyService {
-public:
-    virtual void vf0();
-    virtual void vf1();
-    virtual void vf2();
-    virtual void vf3();
-    virtual void vf4();
-    virtual void vf5();
-    virtual void vf6();
-    virtual void vf7();
-    virtual void vf8();
-    virtual void vf9();
-    virtual void vf10();
-    virtual void vf11();
-    virtual void vf12();
-    virtual void vf13();
-    virtual void onHandsFreeMode(const int &mode);
-    virtual void onMuteStatus(const int &status);
-    virtual void vf16();
-    virtual void vf17();
-    virtual void vf18();
-    virtual void vf19();
-    virtual void vf20();
-    virtual void vf21();
-    virtual void vf22();
-    virtual void vf23();
-    virtual void vf24();
-    virtual void vf25();
-    virtual void vf26();
-    virtual void vf27();
-    virtual void vf28();
-    virtual void vf29();
-    virtual void onDTMFActive(int active);
-    virtual void onMailboxNumber(const CHBString &number);
-    virtual void vf32();
-    virtual void vf33();
-    virtual void vf34();
-    virtual void vf35();
-    virtual void vf36();
-    virtual void vf37();
-    virtual void vf38();
-    virtual void vf39();
-    virtual void vf40();
-    virtual void vf41();
-    virtual void vf42();
-    virtual void vf43();
-    virtual void vf44();
-    virtual void vf45();
-    virtual void vf46();
-    virtual void vf47();
-    virtual void vf48();
-    virtual void vf49();
-    virtual void vf50();
-    virtual void vf51();
-    virtual void vf52();
-    virtual void vf53();
-    virtual void vf54();
-    virtual void vf55();
-    virtual void vf56();
-    virtual void vf57();
-    virtual void vf58();
-    virtual void vf59();
-    virtual void vf60();
-    virtual void vf61();
-    virtual void vf62();
-    virtual void vf63();
-    virtual void vf64();
-    virtual void vf65();
-    virtual void vf66();
-    virtual void vf67();
-    virtual void vf68();
-    virtual void vf69();
-    virtual void vf70();
-    virtual void vf71();
-    virtual void vf72();
-    virtual void vf73();
-    virtual void onAcceptCallFailed(const int &reason);
-    virtual void vf75();
-    virtual void vf76();
-    virtual void vf77();
-    virtual void vf78();
-    virtual void vf79();
-    virtual void vf80();
-    virtual void vf81();
-    virtual void onDTMFResult(const int &result);
-    void notifyAttribute(unsigned id) __asm__("FUN_0846d8a0");
-    void sendError(unsigned id) __asm__("FUN_0846c660");
-};
-
-class CGTelCallHandler {
-public:
-    void setNameResolver(const CHBString &name) __asm__("FUN_0840d408");
-    void dialAbort() __asm__("FUN_0840db50");
-    void setMailboxNumber(const CHBString &number) __asm__("FUN_0840dc74");
-    void onMailboxNumber() __asm__("FUN_0840dd94");
-    void deflectCall(const CHBString &number) __asm__("FUN_0840de34");
-    void holdCall() __asm__("FUN_0840df40");
-    void resumeCall() __asm__("FUN_0840dff8");
-    void swapCalls() __asm__("FUN_0840e0b0");
-    void joinCalls() __asm__("FUN_0840e168");
-    void splitCall(int callId) __asm__("FUN_0840e220");
-    void dialEmergencyNumber() __asm__("FUN_0840e318");
-    void acceptHeldCall() __asm__("FUN_0840e4c8");
-    void switchHandsFree(const int &mode) __asm__("FUN_0840e588");
-    void switchMute(const int &mode) __asm__("FUN_0840e64c");
-    void onHandsFreeMode() __asm__("FUN_0840e780");
-    void onMuteStatus() __asm__("FUN_0840e810");
-
-    void onSendDTMFResult(const int &result) __asm__("FUN_0840f438");
-    void sendDTMF(const CHBString &tones) __asm__("FUN_0840f694");
-    void hangupEmergencyCall() __asm__("FUN_0840f898");
-    void acceptCall(const unsigned &mode) __asm__("FUN_0840f98c");
-    int isResolveNeeded(unsigned callId) __asm__("FUN_0840fc9c");
-    void updateCallLists() __asm__("FUN_0840fd90");
-    void dump() __asm__("FUN_0840ef04");
-    static int dumpInstance(unsigned instance) __asm__("FUN_0840f388");
-
-private:
-    char m_0[16];
-    CTelephonyService *m_service;
-    CTelDevice *m_device;
-    CTelNameResolver *m_resolver;
-    int *m_multiPartyState;
-    CTelCallInfoList *m_callLists[5];
-    CTelCallInfoList *m_establishingCalls;
-    int m_38[2];
-    CTelCallInfoList *m_activeCalls;
-    int m_44[2];
-    CTelValueList *m_onHoldDurations;
-    CTelValueList *m_activeDurations;
-    int m_54[4];
-    CTelModeList m_modes;
-    CTelTextList m_names;
-    CTelTextList m_numbers;
-    int m_94[4];
-    int m_resolveOnce;
-    CTelResolveStateList m_resolveStates;
-    CTelCallInfoList m_resolvedCalls;
-    int m_c8[7];
-    int m_resolveInProgress;
-    int m_resolvePending;
-    int m_ec[5];
-    CTelCallIdList m_emergencyCalls;
-    CTelCallIdList m_110;
-    CTelCallIdList m_incomingCalls;
-    int m_130[16];
-    CHBString m_emergencyNumber;
-    CHBString m_mailboxNumber;
-    unsigned m_maxDTMFLength;
-    unsigned m_dtmfBlockSize;
-    CHBString m_dtmfString;
-    CTelCallInfo m_dtmfCall;
-    unsigned char m_muteSource;
-};
 
 void CGTelCallHandler::setNameResolver(const CHBString &name)
 {
@@ -476,7 +119,7 @@ void CGTelCallHandler::setNameResolver(const CHBString &name)
     }
     if (name.length()) {
         trace.info(msgRegisterResolver, name.c_str());
-        m_resolver = CTelNameResolver::find(name.c_str());
+        m_resolver = CTelNameResolveClient::find(name.c_str());
         m_resolver->registerClient(0xc0000000, this);
     }
 }
@@ -882,6 +525,788 @@ int CGTelCallHandler::isResolveNeeded(unsigned callId)
 }
 
 extern CGTelCallHandler *callHandlers[4] __asm__("d_09a3777c");
+
+CGTelCallHandler::~CGTelCallHandler()
+{
+    int count = 4;
+    for (int i = 0; i < count; i++) {
+        if (callHandlers[i] == this) {
+            callHandlers[i] = 0;
+            break;
+        }
+    }
+    if (m_resolver)
+        m_resolver->release();
+    m_resolver = 0;
+}
+
+int CGTelCallHandler::addMultiPartyEvent(int event)
+{
+    int accepted = 1;
+    switch (*m_multiPartyState) {
+    case 0:
+        switch (event) {
+        case 0:
+            break;
+        case 1:
+            *m_multiPartyState = 1;
+            break;
+        case 2:
+            *m_multiPartyState = 2;
+            break;
+        case 3:
+            *m_multiPartyState = 3;
+            break;
+        case 4:
+            *m_multiPartyState = 4;
+            break;
+        case 5:
+            *m_multiPartyState = 5;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 1:
+        switch (event) {
+        case 0:
+            break;
+        case 1:
+            accepted = 0;
+            break;
+        case 2:
+            *m_multiPartyState = 6;
+            break;
+        case 3:
+            accepted = 0;
+            break;
+        case 4:
+            accepted = 0;
+            break;
+        case 5:
+            *m_multiPartyState = 7;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 2:
+        switch (event) {
+        case 0:
+            break;
+        case 1:
+            *m_multiPartyState = 6;
+            break;
+        case 2:
+            *m_multiPartyState = 14;
+            break;
+        case 3:
+            accepted = 0;
+            break;
+        case 4:
+            *m_multiPartyState = 13;
+            break;
+        case 5:
+            *m_multiPartyState = 8;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 3:
+        switch (event) {
+        case 0:
+            break;
+        case 1:
+            accepted = 0;
+            break;
+        case 2:
+            accepted = 0;
+            break;
+        case 3:
+            accepted = 0;
+            break;
+        case 4:
+            accepted = 0;
+            break;
+        case 5:
+            *m_multiPartyState = 9;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 4:
+        switch (event) {
+        case 0:
+            break;
+        case 1:
+            accepted = 0;
+            break;
+        case 2:
+            *m_multiPartyState = 13;
+            break;
+        case 3:
+            accepted = 0;
+            break;
+        case 4:
+            accepted = 0;
+            break;
+        case 5:
+            *m_multiPartyState = 12;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 5:
+        switch (event) {
+        case 0:
+            break;
+        case 1:
+            *m_multiPartyState = 7;
+            break;
+        case 2:
+            *m_multiPartyState = 8;
+            break;
+        case 3:
+            *m_multiPartyState = 9;
+            break;
+        case 4:
+            *m_multiPartyState = 12;
+            break;
+        case 5:
+            *m_multiPartyState = 20;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 6:
+        switch (event) {
+        case 0:
+            break;
+        case 1:
+            accepted = 0;
+            break;
+        case 2:
+            *m_multiPartyState = 15;
+            break;
+        case 3:
+            accepted = 0;
+            break;
+        case 4:
+            accepted = 0;
+            break;
+        case 5:
+            *m_multiPartyState = 10;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 7:
+        switch (event) {
+        case 0:
+            break;
+        case 1:
+            accepted = 0;
+            break;
+        case 2:
+            *m_multiPartyState = 10;
+            break;
+        case 3:
+            accepted = 0;
+            break;
+        case 4:
+            accepted = 0;
+            break;
+        case 5:
+            *m_multiPartyState = 21;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 8:
+        switch (event) {
+        case 0:
+            break;
+        case 1:
+            *m_multiPartyState = 10;
+            break;
+        case 2:
+            *m_multiPartyState = 17;
+            break;
+        case 3:
+            accepted = 0;
+            break;
+        case 4:
+            *m_multiPartyState = 11;
+            break;
+        case 5:
+            *m_multiPartyState = 22;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 9:
+        switch (event) {
+        case 0:
+            break;
+        case 1:
+            accepted = 0;
+            break;
+        case 2:
+            accepted = 0;
+            break;
+        case 3:
+            accepted = 0;
+            break;
+        case 4:
+            accepted = 0;
+            break;
+        case 5:
+            *m_multiPartyState = 23;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 10:
+        switch (event) {
+        case 0:
+            break;
+        case 1:
+            accepted = 0;
+            break;
+        case 2:
+            *m_multiPartyState = 18;
+            break;
+        case 3:
+            accepted = 0;
+            break;
+        case 4:
+            accepted = 0;
+            break;
+        case 5:
+            *m_multiPartyState = 24;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 11:
+        switch (event) {
+        case 0:
+            break;
+        case 1:
+            accepted = 0;
+            break;
+        case 2:
+            *m_multiPartyState = 19;
+            break;
+        case 3:
+            accepted = 0;
+            break;
+        case 4:
+            accepted = 0;
+            break;
+        case 5:
+            *m_multiPartyState = 25;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 12:
+        switch (event) {
+        case 0:
+            break;
+        case 1:
+            accepted = 0;
+            break;
+        case 2:
+            *m_multiPartyState = 11;
+            break;
+        case 3:
+            accepted = 0;
+            break;
+        case 4:
+            accepted = 0;
+            break;
+        case 5:
+            *m_multiPartyState = 26;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 13:
+        switch (event) {
+        case 0:
+            break;
+        case 1:
+            accepted = 0;
+            break;
+        case 2:
+            *m_multiPartyState = 16;
+            break;
+        case 3:
+            accepted = 0;
+            break;
+        case 4:
+            accepted = 0;
+            break;
+        case 5:
+            *m_multiPartyState = 11;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 14:
+        switch (event) {
+        case 0:
+        case 2:
+            break;
+        case 1:
+            *m_multiPartyState = 15;
+            break;
+        case 3:
+            accepted = 0;
+            break;
+        case 4:
+            *m_multiPartyState = 16;
+            break;
+        case 5:
+            *m_multiPartyState = 17;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 15:
+        switch (event) {
+        case 0:
+        case 2:
+            break;
+        case 1:
+            accepted = 0;
+            break;
+        case 3:
+            accepted = 0;
+            break;
+        case 4:
+            accepted = 0;
+            break;
+        case 5:
+            *m_multiPartyState = 18;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 16:
+        switch (event) {
+        case 0:
+        case 2:
+            break;
+        case 1:
+            accepted = 0;
+            break;
+        case 3:
+            accepted = 0;
+            break;
+        case 4:
+            accepted = 0;
+            break;
+        case 5:
+            *m_multiPartyState = 19;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 17:
+        switch (event) {
+        case 0:
+        case 2:
+            break;
+        case 1:
+            *m_multiPartyState = 18;
+            break;
+        case 3:
+            accepted = 0;
+            break;
+        case 4:
+            *m_multiPartyState = 19;
+            break;
+        case 5:
+            accepted = 0;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 18:
+        switch (event) {
+        case 0:
+        case 2:
+            break;
+        case 1:
+            accepted = 0;
+            break;
+        case 3:
+            accepted = 0;
+            break;
+        case 4:
+            accepted = 0;
+            break;
+        case 5:
+            accepted = 0;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 19:
+        switch (event) {
+        case 0:
+        case 2:
+            break;
+        case 1:
+            accepted = 0;
+            break;
+        case 3:
+            accepted = 0;
+            break;
+        case 4:
+            accepted = 0;
+            break;
+        case 5:
+            accepted = 0;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 20:
+        switch (event) {
+        case 0:
+        case 5:
+            break;
+        case 1:
+            *m_multiPartyState = 21;
+            break;
+        case 2:
+            *m_multiPartyState = 22;
+            break;
+        case 3:
+            *m_multiPartyState = 23;
+            break;
+        case 4:
+            *m_multiPartyState = 26;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 21:
+        switch (event) {
+        case 0:
+        case 5:
+            break;
+        case 1:
+            accepted = 0;
+            break;
+        case 2:
+            *m_multiPartyState = 24;
+            break;
+        case 3:
+            accepted = 0;
+            break;
+        case 4:
+            accepted = 0;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 22:
+        switch (event) {
+        case 0:
+        case 5:
+            break;
+        case 1:
+            *m_multiPartyState = 24;
+            break;
+        case 2:
+            accepted = 0;
+            break;
+        case 3:
+            accepted = 0;
+            break;
+        case 4:
+            *m_multiPartyState = 25;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 23:
+        switch (event) {
+        case 0:
+        case 5:
+            break;
+        case 1:
+            accepted = 0;
+            break;
+        case 2:
+            accepted = 0;
+            break;
+        case 3:
+            accepted = 0;
+            break;
+        case 4:
+            accepted = 0;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 26:
+        switch (event) {
+        case 0:
+        case 5:
+            break;
+        case 1:
+            accepted = 0;
+            break;
+        case 2:
+            *m_multiPartyState = 25;
+            break;
+        case 3:
+            accepted = 0;
+            break;
+        case 4:
+            accepted = 0;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 24:
+        switch (event) {
+        case 0:
+        case 5:
+            break;
+        case 1:
+            accepted = 0;
+            break;
+        case 2:
+            accepted = 0;
+            break;
+        case 3:
+            accepted = 0;
+            break;
+        case 4:
+            accepted = 0;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    case 25:
+        switch (event) {
+        case 0:
+        case 5:
+            break;
+        case 1:
+            accepted = 0;
+            break;
+        case 2:
+            accepted = 0;
+            break;
+        case 3:
+            accepted = 0;
+            break;
+        case 4:
+            accepted = 0;
+            break;
+        default:
+            accepted = 0;
+        }
+        break;
+    default:
+        accepted = 0;
+        break;
+    }
+    return accepted;
+}
+
+void CGTelCallHandler::normaliseNumber(CHBString &number)
+{
+    CHBStringIterator found;
+    number = number.trim();
+    CHBStringIterator begin = number.begin();
+    CHBStringIterator end = number.end();
+    CHBStringIterator second = begin + 1;
+    if ((unsigned)number.length() <= 1)
+        return;
+    found = number.find(textPlus, second);
+    if (found == end) {
+        found = number.find(textPause, second);
+        if (found == end)
+            found = number.find(textWait, second);
+    }
+    if (found != end)
+        number = number.left(found);
+}
+
+void CGTelCallHandler::updateCallLists()
+{
+    CHBTrace trace(&traceCallHandler);
+    int changed = 0;
+    int listChanged;
+    for (int list = 0; list < 5; list++) {
+        CTelCallInfoList *calls = m_callLists[list];
+        if (calls == 0) {
+            hbAssertFailed(522, fileNameCallHandler);
+        } else {
+            listChanged = 0;
+            int count = calls->count();
+            for (int i = 0; i < count; i++) {
+                int state = m_resolveStates[(*calls)[i].m_callId];
+                if (state == 0) {
+                    CTelCallInfo info;
+                    info.setCallId((*calls)[i].m_callId);
+                    info.setNumber(m_numbers[(*calls)[i].m_callId]);
+                    info.setName(m_names[(*calls)[i].m_callId]);
+                    info.setMode(unknownCallMode);
+                    info.setResolved(state);
+                    const int &mode = m_modes[(*calls)[i].m_callId];
+                    info.setType(callType(mode));
+                    if (info != (*calls)[i]) {
+                        listChanged = 1;
+                        (*calls)[i] = info;
+                    }
+                } else if (m_resolvedCalls[(*calls)[i].m_callId] != (*calls)[i]) {
+                    listChanged = 1;
+                    (*calls)[i] = m_resolvedCalls[(*calls)[i].m_callId];
+                }
+            }
+            if (listChanged) {
+                changed = 1;
+                switch (list) {
+                case 0:
+                    m_service->notifyAttribute(0xc000000b);
+                    break;
+                case 1:
+                    m_service->notifyAttribute(0xc000000a);
+                    break;
+                case 2:
+                    m_service->notifyAttribute(0xc000000c);
+                    break;
+                case 3:
+                    m_service->notifyAttribute(0xc000000d);
+                    break;
+                case 4:
+                    m_service->notifyAttribute(0xc000000e);
+                    break;
+                default:
+                    hbErrorMsg(589, fileNameCallHandler, msgUnhandledCallList);
+                    break;
+                }
+            }
+        }
+    }
+    if (changed) {
+        trace.info(msgMultiPartyState, multiPartyStateText(*m_multiPartyState).c_str());
+        m_service->notifyAttribute(0xc0000004);
+    }
+}
+
+void CGTelCallHandler::dump()
+{
+    CHBTrace trace(&traceCallHandler);
+    trace.info(msgDumpInstance, m_device->instanceId());
+    trace.info(msgDumpLine);
+    trace.info(msgDumpResolver, m_resolver ? textEmpty : textNot);
+    trace.info(msgDumpMultiParty, multiPartyStateText(*m_multiPartyState).c_str());
+    trace.info(msgDumpEstablishing, m_establishingCalls->count());
+    int count = m_establishingCalls->count();
+    for (int i = 0; i < count; i++)
+        trace.info(msgDumpCall, (*m_establishingCalls)[i].m_callId, (*m_establishingCalls)[i].m_number.c_str(), (*m_establishingCalls)[i].m_name.c_str(), (*m_establishingCalls)[i].m_mode);
+    int listCount = 5;
+    for (int list = 0; list < listCount; list++) {
+        CTelCallInfoList *calls = m_callLists[list];
+        if (calls) {
+            switch (list) {
+            case 0:
+                trace.info(msgDumpDialling, calls->count());
+                break;
+            case 1:
+                trace.info(msgDumpRinging, calls->count());
+                break;
+            case 2:
+                trace.info(msgDumpActive, calls->count());
+                break;
+            case 3:
+                trace.info(msgDumpOnHold, calls->count());
+                break;
+            case 4:
+                trace.info(msgDumpDisconnecting, calls->count());
+                break;
+            }
+            int count = calls->count();
+            CHBString duration;
+            for (int i = 0; i < count; i++) {
+                duration.truncate(0);
+                switch (list) {
+                case 2:
+                    if (m_activeDurations->count() > (*calls)[i].m_callId)
+                        duration.format(msgDumpDuration, (*m_activeDurations)[(*calls)[i].m_callId]);
+                    break;
+                case 3:
+                    if (m_onHoldDurations->count() > (*calls)[i].m_callId)
+                        duration.format(msgDumpDuration, (*m_onHoldDurations)[(*calls)[i].m_callId]);
+                    break;
+                }
+                trace.info(msgDumpCallDuration, (*calls)[i].m_callId, (*calls)[i].m_number.c_str(), (*calls)[i].m_name.c_str(), (*calls)[i].m_mode, duration.c_str());
+            }
+        }
+    }
+    trace.info(msgDumpResolved);
+    int resolvedCount = m_resolvedCalls.count();
+    for (int i = 0; i < resolvedCount; i++) {
+        CHBString state;
+        switch (m_resolveStates[i]) {
+        case 0:
+            state = textNotResolved;
+            break;
+        case 1:
+            state = textResolveInProgress;
+            break;
+        case 2:
+            state = textResolved;
+            break;
+        default:
+            state = textUnknownState;
+            break;
+        }
+        trace.info(msgDumpCallState, m_resolvedCalls[i].m_callId, m_resolvedCalls[i].m_number.c_str(), m_resolvedCalls[i].m_name.c_str(), m_resolvedCalls[i].m_mode, state.c_str());
+    }
+    trace.info(msgDumpResolveInProgress, m_resolveInProgress ? textYes : textNo);
+    trace.info(msgDumpResolvePending, m_resolvePending ? textYes : textNo);
+    trace.info(msgDumpEmergencyNumber, m_emergencyNumber.c_str());
+    trace.info(msgDumpMailboxNumber, m_mailboxNumber.c_str());
+    trace.info(msgDumpMaxDTMF, m_maxDTMFLength);
+    trace.info(msgDumpDTMFBlock, m_dtmfBlockSize);
+    trace.info(msgDumpDTMFInProgress, m_service->isSendDTMFInProgress() ? textYes : textNo);
+    trace.info(msgDumpDTMFString, m_dtmfString.c_str());
+}
 
 int CGTelCallHandler::dumpInstance(unsigned instance)
 {
