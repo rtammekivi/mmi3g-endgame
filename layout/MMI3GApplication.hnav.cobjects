@@ -4317,6 +4317,10 @@ split src/MMI3GApplication/nav/CNavSubSysImpl_start.cc
 split src/MMI3GApplication/nav/CNavSubSysImpl_shutdown.cc
 split src/MMI3GApplication/nav/CNavSubSysImpl.cc
 split src/MMI3GApplication/nav/CSecDriver_language.cc
+split src/MMI3GApplication/nav/speechPhraseCodes.cc
+split src/MMI3GApplication/nav/CSpeechQueue.cc
+split src/MMI3GApplication/nav/CSpeechAnnouncement_names.cc
+split src/MMI3GApplication/nav/CSpeechAnnouncement.cc
 split src/MMI3GApplication/nav/CSecDriver_phonemes.cc
 split src/MMI3GApplication/nav/CSecDriver_options.cc
 split src/MMI3GApplication/nav/CSecDriver_reader.cc
