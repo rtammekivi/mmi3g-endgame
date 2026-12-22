@@ -1,3 +1,6 @@
+#ifndef SPM_H
+#define SPM_H
+
 struct GCFStruct {
     int type;
     int f4;
@@ -6,14 +9,24 @@ struct GCFStruct {
     void *to;
 };
 
+struct SPMCallbacks {
+    void *f0;
+    void **compare;
+};
+
 struct SPM {
     void *cdispatcher;
-    void *f4;
+    struct SPMCallbacks *callbacks;
     void *matcher;
     void *converter;
-    void *f16;
-    void *f20;
+    void *confMatrix;
+    char *confMatrixPath;
     void *lists;
+    int tracing;
+    void *traceMutex;
+    void *tracer;
+    int maxRecogResults;
+    char **text;
 };
 
 int CDispatcher_SendError2Router(void *cdispatcher, const char *msg);
@@ -37,3 +50,5 @@ int SPMConvert_GetState(void *converter) __asm__("FUN_080758c0");
 int SPMConvert_GetError(void *converter) __asm__("FUN_08077f08");
 int SPMCheck_GetState(void *matcher) __asm__("FUN_08078e68");
 int SPMCheck_GetError(void *matcher) __asm__("FUN_080808fc");
+
+#endif

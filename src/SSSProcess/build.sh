@@ -48,16 +48,15 @@ qnxdefs=(-D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix
 : > cobjects.txt
 : > extern.txt
 : > cplace.txt
-while read -r addr src sections; do
-    case $addr in ''|'#'*) continue ;; esac
+compile_unit() {
+    local addr=$1 src=$2 name flags cc asflags redef
     name=c_$addr
     if [ "${src##*.}" = s ]; then
         flags=$(sed -n 's|^/\* asflags: \(.*\) \*/$|\1|p' "$root/$src" | head -1)
         "${as[@]}" -I "$sdk" $flags -o "c/$name.o" "$root/$src"
         sh4-unknown-linux-gnu-nm "c/$name.o" | awk 'toupper($2)=="A" {print "--strip-symbol=" $3}' |
             xargs -r sh4-unknown-linux-gnu-objcopy "c/$name.o"
-        echo "$name c/$name.o $addr $sections" >> cplace.txt
-        continue
+        return
     fi
     flags=$(sed -n 's|^/\* \(asmtree-\)\{0,1\}cflags: \(.*\) \*/$|\2|p' "$root/$src" | head -1)
     cc=$gcc33
@@ -77,8 +76,22 @@ while read -r addr src sections; do
         awk 'NR==FNR {if ($1=="import") imp[$3]=$2; next} /^(FUN|d)_[0-9a-f]{8}$/ {a=substr($1,length($1)-7); if (a in imp) print "--redefine-sym=" $1 "=" imp[a]}' \
         "$root/layout/SSSProcess.link" -)
     [ -z "$redef" ] || sh4-unknown-linux-gnu-objcopy $redef "c/$name.o"
-    echo "$name c/$name.o $addr $sections" >> cplace.txt
+}
+jobs=0
+while read -r addr src sections; do
+    case $addr in ''|'#'*) continue ;; esac
+    echo "c_$addr c/c_$addr.o $addr $sections" >> cplace.txt
+    if [ "$jobs" -ge "${BUILD_JOBS:-4}" ]; then
+        wait -n
+        jobs=$((jobs - 1))
+    fi
+    compile_unit "$addr" "$src" < /dev/null &
+    jobs=$((jobs + 1))
 done < "$cobjects"
+while [ "$jobs" -gt 0 ]; do
+    wait -n
+    jobs=$((jobs - 1))
+done
 if [ -f "$pinned" ]; then
     python3 -I "$root/tools/pinned.py" --link "$root/layout/SSSProcess.link" --pinned "$pinned" --objects cplace.txt \
         --ld "$ld" "$original" SSSProcess
@@ -86,12 +99,11 @@ if [ -f "$pinned" ]; then
 fi
 touch real.txt
 python3 -I "$root/tools/cplace.py" --real real.txt "$root/layout/SSSProcess.link" cplace.txt c
-while read -r name obj rest; do
-    grep '^object ' "c/$name.place" >> cobjects.txt
-    awk '$1=="place" {print $2, $3, $4}' "c/$name.place" >> placement.txt
-    echo "$name $obj" >> members.txt
-    awk '$1=="extern" {print $2, $3}' "c/$name.place" >> extern.txt
-done < cplace.txt
+awk '{print $1, $2}' cplace.txt > members.txt
+awk '{print "c/" $1 ".place"}' cplace.txt | xargs -r awk '
+    /^object / {print >> "cobjects.txt"}
+    $1=="place" {print $2, $3, $4 >> "placement.txt"}
+    $1=="extern" {print $2, $3 >> "extern.txt"}'
 order=$(python3 -I "$root/tools/link_order.py" "$root/layout/SSSProcess.link" cobjects.txt members.txt link.txt)
 "$root/tools/fwasm.sh" "$original" SSSProcess link.txt "$out"
 mkdir -p objs
@@ -103,8 +115,8 @@ if ls c/*.o >/dev/null 2>&1; then
         sh4-unknown-linux-gnu-objcopy $args "$o"
     done
 fi
-for o in c/*.o; do [ ! -e "$o" ] || sh4-unknown-linux-gnu-nm --defined-only "$o"; done | awk '{print $3}' | sort -u > defined.txt
-for o in c/*.o; do [ ! -e "$o" ] || sh4-unknown-linux-gnu-nm -u "$o"; done | awk '{print $2}' | sort -u > undefined.txt
+printf '%s\n' c/*.o | xargs sh4-unknown-linux-gnu-nm --defined-only | awk 'NF==3 {print $3}' | sort -u > defined.txt
+printf '%s\n' c/*.o | xargs sh4-unknown-linux-gnu-nm -u | awk 'NF==2 {print $2}' | sort -u > undefined.txt
 sort -u extern.txt | awk 'NR==FNR {def[$1]=1; next} FILENAME=="undefined.txt" {und[$1]=1; next} ($1 in und) && !($1 in def)' \
     defined.txt undefined.txt - > need.txt
 python3 "$root/tools/linkasm.py" --objects objs --placement placement.txt --need-file need.txt \
