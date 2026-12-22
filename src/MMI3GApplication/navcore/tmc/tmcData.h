@@ -1,0 +1,166 @@
+#ifndef TMCDATA_H
+#define TMCDATA_H
+
+#include "tmcSourceDriver.h"
+#include "tmcSourceList.h"
+
+enum {
+    TMC_DATA_MAGIC = 0x544d4331,
+    TMC_MAX_CHANNELS = 64,
+    TMC_MAX_LISTS = 13,
+    TMC_DATA_MAX_MESSAGES = 0x4000,
+    TMC_NAME_SIZE = 16
+};
+
+typedef struct TmcDataMessage {
+    unsigned short m_next;
+    unsigned char m_kind;
+    unsigned char m_reserved3;
+    unsigned short m_event;
+    unsigned short m_location;
+    int m_time;
+} TmcDataMessage;
+
+typedef struct TmcChannelKey {
+    unsigned char m_country;
+    unsigned char m_table;
+    unsigned char m_service;
+    unsigned char m_reserved3;
+    unsigned short m_programme;
+} TmcChannelKey;
+
+typedef struct TmcChannel {
+    short m_id;
+    unsigned short m_lists[TMC_MAX_LISTS];
+    char m_reserved28[6];
+    char m_directional;
+    char m_known;
+    unsigned char m_changes[4];
+    unsigned m_selection;
+    TmcChannelKey m_decoder;
+    TmcChannelKey m_source;
+    char m_name[TMC_NAME_SIZE];
+    int m_firstTime;
+    int m_lastTime;
+    int m_messageTime;
+    int m_updateTime;
+    int m_kind;
+    int m_counts[4];
+    int m_totals[4];
+} TmcChannel;
+
+typedef struct TmcData {
+    int m_magic;
+    int m_reserved4;
+    int m_maxChannels;
+    unsigned m_maxMessages;
+    int m_reserved16;
+    unsigned m_free;
+    unsigned m_lastFree;
+    unsigned m_used;
+    int m_reserved32;
+    int m_reserved36;
+    TmcChannel m_channels[TMC_MAX_CHANNELS];
+    TmcDataMessage m_messages[1];
+} TmcData;
+
+typedef struct TmcDataEvent {
+    int m_duration;
+    unsigned short m_speed;
+    unsigned short m_event;
+    unsigned short m_quantifier;
+    unsigned short m_reserved10;
+} TmcDataEvent;
+
+typedef struct TmcDataFlags {
+    unsigned m_predefined : 1;
+    unsigned m_direction : 1;
+    unsigned m_bothDirections : 1;
+    unsigned m_spoken : 1;
+    unsigned m_country : 4;
+    unsigned m_urgency : 2;
+    unsigned m_table : 6;
+    unsigned m_diversion : 1;
+    unsigned m_counted : 1;
+    unsigned m_cancel : 1;
+    unsigned m_extent : 5;
+    unsigned m_directional : 1;
+    unsigned m_known : 1;
+    unsigned m_eventIndex : 2;
+    unsigned m_reserved28 : 4;
+    unsigned m_classes : 31;
+    unsigned m_reserved63 : 1;
+} TmcDataFlags;
+
+typedef struct TmcMessageData {
+    int m_time;
+    int m_endTime;
+    int m_startTime;
+    int m_stopTime;
+    unsigned short m_location;
+    unsigned short m_reserved18;
+    TmcDataFlags m_flags;
+    TmcDataEvent m_events[4];
+} TmcMessageData;
+
+typedef struct TmcEventInfo {
+    unsigned m_nature : 3;
+    unsigned m_spoken : 2;
+    unsigned m_diversion : 1;
+    unsigned m_urgency : 2;
+    unsigned m_class : 5;
+    unsigned m_group : 5;
+    unsigned m_reserved18 : 14;
+} TmcEventInfo;
+
+typedef struct TmcDataListener {
+    char m_reserved0[20];
+    void (*m_selectionChanged)(unsigned channel);
+} TmcDataListener;
+
+extern TmcData *s_data __asm__("d_09c8e0e8");
+extern volatile signed char s_dataState __asm__("d_09a32bbf");
+
+TmcChannel *tmcChannelOf(TmcData *data, int handle) __asm__("FUN_0824fc00");
+int tmcDataLocked(void) __asm__("FUN_0824fc38");
+unsigned tmcMaxMessages(void) __asm__("FUN_0824fcd0");
+void tmcInitialiseData(TmcData *data) __asm__("FUN_0824fd08");
+int tmcCheckData(TmcData *data) __asm__("FUN_0824fd84");
+int tmcInitialiseDataMemory(char *memory, unsigned used, unsigned size, int unused, int clear, unsigned *dataSize)
+    __asm__("FUN_08250080");
+int tmcDataSize(void) __asm__("FUN_0825005c");
+void tmcStopData(void) __asm__("FUN_0825013c");
+void tmcTraceChannel(int index, const TmcChannel *channel, const char *text) __asm__("FUN_08250170");
+const char *tmcChannelKindName(const TmcChannel *channel) __asm__("FUN_08250240");
+void tmcCountUrgency(TmcData *data, unsigned handle, const TmcMessageData *message) __asm__("FUN_082502d8");
+int tmcIsMessageKind(unsigned kind) __asm__("FUN_0825037c");
+unsigned tmcFindDataMessage(TmcData *data, unsigned channel, unsigned kind, unsigned event, unsigned location)
+    __asm__("FUN_08250394");
+void tmcDataSelectionChanged(unsigned oldSelection, unsigned newSelection) __asm__("FUN_082504b0");
+unsigned tmcSkipContinuations(TmcData *data, unsigned index) __asm__("FUN_08250570");
+int tmcChannelSelection(TmcData *data, const TmcChannel *channel) __asm__("FUN_082505c8");
+int tmcSelectionOfChannel(int id) __asm__("FUN_082506cc");
+int tmcFirstChannel(void) __asm__("FUN_08250710");
+int tmcNextChannel(int id) __asm__("FUN_0825075c");
+int tmcSetChannelName(int id, const char *name) __asm__("FUN_082507c0");
+int tmcGetChannelName(int id, char *name, unsigned size) __asm__("FUN_0825084c");
+int tmcCountMessages(void *context, int *third, int *second, int *first, int *fourth, int total) __asm__("FUN_082508b0");
+void tmcAddEventClass(unsigned event, unsigned *classes) __asm__("FUN_08250970");
+int tmcIsUnknownEvent(unsigned event) __asm__("FUN_082509a8");
+void tmcSetEventClass(unsigned event, TmcDataFlags *flags) __asm__("FUN_082509f0");
+int tmcTakeChannelChanges(int id, int mask, int kind) __asm__("FUN_08250a34");
+int tmcNewChanges(int id) __asm__("FUN_08250a80");
+int tmcRemovedChanges(int id) __asm__("FUN_08250ab0");
+void tmcClearChanges(int id, int mask) __asm__("FUN_08250ae0");
+void tmcClearRemovedChanges(int id, int mask) __asm__("FUN_08250b2c");
+void tmcClearNewChanges(int mask) __asm__("FUN_08250b58");
+int tmcMatchesFilter(int country, int table, const unsigned char *filters, unsigned count) __asm__("FUN_08250bac");
+int tmcTraceMessage(const char *source, const TmcMessageData *message, const char *text) __asm__("FUN_08250bdc");
+void tmcTraceTrack(const char *action, unsigned id, const TmcChannel *channel, const TmcMessageData *message)
+    __asm__("FUN_08250cdc");
+
+const TmcEventInfo *tmcEventInfo(unsigned event) __asm__("FUN_08255cac");
+unsigned tmcEventClass(unsigned event) __asm__("FUN_08255d08");
+unsigned tmcDataSelection(void) __asm__("FUN_0825f94c");
+
+#endif
