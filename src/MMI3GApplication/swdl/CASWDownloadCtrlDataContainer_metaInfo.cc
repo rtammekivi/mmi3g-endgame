@@ -2,24 +2,14 @@
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CSWStringC1Ev=0x08609ac0 _ZN9CSWStringC1EPKc=0x08609af8 _ZN9CSWStringD1Ev=0x08609ae0 _ZN7CSWLockC1EPv=0x086eb0e4 _ZN7CSWLockD1Ev=0x086eb108 _ZN13CSWFileReaderC1Ev=0x086e6200 _ZN13CSWFileReaderD1Ev=0x086e6554 */
 #include "CHBTrace.h"
 #include "CASWDownloadCtrlDataContainer.h"
+#include "CSWFile.h"
 #include "CSWLock.h"
-
-class CSWFileReader {
-public:
-    CSWFileReader();
-    ~CSWFileReader();
-    bool open(const CSWString &path, int mode, bool binary) __asm__("FUN_086e6970");
-    bool read(unsigned char &value) __asm__("FUN_086e6920");
-
-private:
-    int m_0[50];
-};
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 int scanText(const char *text, const char *format, ...) __asm__("FUN_0804b4d8");
 CSWString upperCase(const CSWString &text) __asm__("FUN_086e353c");
 CSWString middle(const CSWString &text, int start, int end) __asm__("FUN_08609bb0");
-int appendNumber(CSWString &text, unsigned number) __asm__("FUN_086e3a00");
+CSWString &appendNumber(CSWString &text, unsigned number) __asm__("FUN_086e3a00");
 bool checkSignature(const CHBString &data, CSWKeyList *signature, unsigned short crc, int size, int *error) __asm__("FUN_0869f570");
 
 extern const CHBTraceInfo s_traceRegion __asm__("d_09ce4640");

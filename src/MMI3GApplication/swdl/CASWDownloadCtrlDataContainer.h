@@ -3,15 +3,11 @@
 
 #pragma interface
 
+#include "CASWDLLoggingDataContainer.h"
 #include "CSWDeviceList.h"
 #include "CSWString.h"
 
 class CSWDeviceInfo;
-
-class CSWObject {
-public:
-    virtual ~CSWObject();
-};
 
 class CSWDeviceInfo {
 public:
@@ -44,6 +40,9 @@ public:
     unsigned blockSize(int device) __asm__("FUN_086607d8");
     int phase(int device) __asm__("FUN_08660cb0");
     int mode(int device) __asm__("FUN_08660e1c");
+    CSWString moduleVersion(int index) __asm__("FUN_08661298");
+    int findModule(const CSWString &name) __asm__("FUN_086615ec");
+    signed char moduleState(int index) __asm__("FUN_0866182c");
     void stopAll() __asm__("FUN_08660aec");
     void startDevice(int device) __asm__("FUN_086621d0");
     void prepareDevice(int device) __asm__("FUN_08662798");
@@ -87,42 +86,6 @@ public:
     virtual void v18();
     virtual int updateMode();
     virtual void notify(int id, int device, const CSWString &text, int flags);
-};
-
-class CSWDeviceControl {
-public:
-    CSWDeviceControl(void *section);
-    virtual ~CSWDeviceControl();
-    virtual void v2();
-    virtual void v3();
-    virtual void onDataRead(int handle, int bytes, int request);
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual void v11();
-    virtual void v12();
-    virtual void v13();
-    virtual void v14();
-    virtual void v15();
-    virtual void v16();
-    virtual void v17();
-    virtual void v18();
-    virtual void v19();
-    virtual void v20();
-    virtual void v21();
-    virtual void v22();
-    virtual void v23();
-    virtual void v24();
-    virtual void requestNextBlock(int size);
-    virtual void v26();
-    virtual void v27();
-    virtual void v28();
-
-private:
-    char m_4[164];
 };
 
 class CSWLogging {
@@ -247,7 +210,7 @@ private:
     char m_0[60];
 };
 
-class CASWDownloadCtrlDataContainer : public CSWDeviceControl,
+class CASWDownloadCtrlDataContainer : public CASWDLLoggingDataContainer,
                                       public CSWLogging,
                                       public CSWProgress,
                                       public CSWSelection,
@@ -259,6 +222,8 @@ public:
     void initialize() __asm__("FUN_08680d98");
     void cleanup(bool shutdown) __asm__("FUN_0868312c");
     CSWNotifier *notifier() __asm__("FUN_08677100");
+    CSWString trainName() __asm__("FUN_08676ae8");
+    bool isUserUpdate() __asm__("FUN_0867bf0c");
     CSWController *controller() __asm__("FUN_08678118");
     CSWDeviceInfo *deviceInfo() __asm__("FUN_0867706c");
     CSWIniFile *iniFile() __asm__("FUN_08677a48");
@@ -400,5 +365,7 @@ private:
     CSWString m_1108;
     CSWObject *m_1120;
 };
+
+CASWDownloadCtrlDataContainer *swdlContainer() __asm__("FUN_08681224");
 
 #endif
