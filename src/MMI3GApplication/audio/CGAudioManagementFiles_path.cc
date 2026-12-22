@@ -8,7 +8,7 @@ extern const char sSeparator[] __asm__("s_0958e1d4");
 extern const char sFolderAdded[] __asm__("s_0958e1d8");
 extern const char sCompletePath[] __asm__("s_0958e230");
 
-CHBString CMediaFileSystem::getPath(int id)
+CHBString CGAudioManagementDevCtrl::getPath(int id)
 {
     CHBTrace trace(&traceGetPath);
     int parent = id;

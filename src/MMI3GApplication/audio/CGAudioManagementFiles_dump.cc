@@ -17,7 +17,7 @@ extern const char sFolder[] __asm__("s_0958e570");
 extern const char sTrackListSize[] __asm__("s_0958e5b8");
 extern const char sFile[] __asm__("s_0958e5cc");
 
-void CMediaFileSystem::dumpStatus()
+void CGAudioManagementDevCtrl::dumpStatus()
 {
     CHBTrace trace(&traceDumpStatus);
     if (m_player != 0) {

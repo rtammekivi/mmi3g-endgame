@@ -107,7 +107,36 @@ enum { ROOT_FOLDER = 0x10000, REPLY_OK = 0, REPLY_NOT_FOUND = 2 };
 
 enum { DISCONNECTED = 0x7fff };
 
+class CAudioChangerInfo {
+public:
+    int getByte(const void *parameter, int index) const __asm__("FUN_08c625b0");
+    const CHBString &getString(const void *parameter, int index) const __asm__("FUN_08c62308");
+    int status(int index) const { return getByte(m_status, index); }
+    const CHBString &title(int index) const { return getString(m_titles, index); }
+    int type(int index) const { return getByte(m_types, index); }
+
+    char m_0[434];
+    unsigned char m_countMedia;
+    char m_435[5];
+    char m_titles[16];
+    char m_status[16];
+    char m_types[16];
+};
+
+class CAudioContentsInfo {
+public:
+    int getContents(const void *parameter, int index) const __asm__("FUN_08c63968");
+    int contents(int index) const { return getContents(m_contents, index); }
+
+    char m_0[428];
+    int m_count;
+    char m_432[152];
+    char m_contents[16];
+};
+
 struct CMediaPlayerInfo {
+    CAudioChangerInfo *changer() __asm__("FUN_0874fe3a");
+    CAudioContentsInfo *contents() __asm__("FUN_0874feda");
     int isConnected() const { return m_connection != DISCONNECTED; }
 
     int m_0;
@@ -115,18 +144,164 @@ struct CMediaPlayerInfo {
     unsigned short m_connection;
 };
 
-class CMediaFileSystem {
+struct CAudioMedium {
+    CAudioMedium();
+
+    int m_number;
+    int m_state;
+    int m_contents;
+    CHBString m_name;
+    int m_type;
+};
+
+class CAudioMediumList {
 public:
+    CAudioMediumList(const CAudioMediumList &other);
+    ~CAudioMediumList();
+    int count() const { return m_count; }
+    CAudioMedium &operator[](int index) __asm__("FUN_085d4a44");
+    void append(const CAudioMedium &medium) __asm__("FUN_085d67c4");
+    void removeAll() __asm__("FUN_085d6420");
+
+private:
+    int m_count;
+    int m_4[7];
+};
+
+struct CMediaPathChange {
+    int m_medium;
+    int m_4;
+    char m_path[601];
+};
+
+class CSlotStatusList {
+public:
+    CSlotStatusList();
+    ~CSlotStatusList();
+    CSlotStatusList &operator=(const CSlotStatusList &other) __asm__("FUN_0844bb40");
+    int count() const { return m_count; }
+    const int &operator[](int index) const __asm__("FUN_083c9e78");
+    int append(const int &status) __asm__("FUN_083cf2c4");
+    void add(const int &status) __asm__("FUN_083cf2c4");
+
+private:
+    int m_count;
+    int m_4[3];
+};
+
+struct CSlotName {
+    CSlotName();
+    ~CSlotName();
+    CSlotName &operator=(const CHBString &name) __asm__("FUN_080641d0");
+
+    int m_text;
+};
+
+class CSlotNameList {
+public:
+    CSlotNameList();
+    ~CSlotNameList();
+    CSlotNameList &operator=(const CSlotNameList &other) __asm__("FUN_0844c22c");
+    void append(const CSlotName &name) __asm__("FUN_085d6c64");
+
+private:
+    int m_0[4];
+};
+
+struct CLoaderSlots {
+    CLoaderSlots();
+    ~CLoaderSlots();
+    int activeSlot() const { return m_activeSlot; }
+    const CSlotStatusList &statuses() const { return m_statuses; }
+    void setStatuses(const CSlotStatusList &statuses) { m_statuses = statuses; }
+    void setNames(const CSlotNameList &names) { m_names = names; }
+
+    int m_0;
+    int m_activeSlot;
+    CSlotStatusList m_statuses;
+    CSlotNameList m_names;
+};
+
+class CLoaderInfoListener {
+public:
+    virtual void slot0();
+    virtual void slot1();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
+    virtual void slot6();
+    virtual void slot7();
+    virtual void slot8();
+    virtual void slot9();
+    virtual void slot10();
+    virtual void slot11();
+    virtual void slot12();
+    virtual void slot13();
+    virtual void slot14();
+    virtual void slot15();
+    virtual void slot16();
+    virtual void mediaReady();
+    virtual void loaderInfo(const int &mechanicalStatus, const int &discStatus, const int &doorStatus, const CLoaderSlots &slots);
+};
+
+class CGAudioManagementDevCtrl {
+public:
+    virtual void slot0();
+    virtual void slot1();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
+    virtual void slot6();
+    virtual void slot7();
+    virtual void slot8();
+    virtual void slot9();
+    virtual void requestDeviceState();
+    virtual void slot11();
+    virtual void slot12();
+    virtual void updateMedium();
+    virtual void slot14();
+    virtual void slot15();
+    virtual void slot16();
+    virtual void slot17();
+    virtual void slot18();
+    virtual void slot19();
+    virtual void slot20();
+    virtual void slot21();
+    virtual void slot22();
+    virtual void slot23();
+    virtual void slot24();
+    virtual void slot25();
+    virtual void slot26();
+    virtual void slot27();
+    virtual void requestLoaderInfo();
+    virtual void slot29();
+    virtual void slot30();
+    virtual void slot31();
+    virtual void mediaCountChanged();
+    virtual void slot33();
+    virtual void mediumPathChanged(const CMediaPathChange &change);
+    void updateMediaList() __asm__("FUN_085d67e0");
+    void sendLoaderInfo() __asm__("FUN_085d6c80");
     void dumpStatus() __asm__("FUN_085d7638");
     CHBString getPath(int id) __asm__("FUN_085d5d8c");
     void handlePOSIXGetPath(const int &id) __asm__("FUN_085d903c");
 
+
 private:
-    int m_0[2];
+    CLoaderInfoListener *m_loaderListener;
     CMediaFileReplies *m_replies;
     int m_12[8];
     CMediaPlayerInfo *m_player;
-    int m_48[18];
+    int m_48[2];
+    CAudioMediumList m_media;
+    unsigned char m_activeMedium;
+    int m_92;
+    int m_loaderState;
+    int m_100[3];
+    int m_mediaState;
+    int m_116;
     unsigned m_playedId;
     unsigned m_timePosition;
     int m_128[5];
@@ -138,6 +313,7 @@ private:
     CHBString m_sourceName;
     int m_status;
     int m_error;
+    int m_isInitDelivered;
 };
 
 #endif
