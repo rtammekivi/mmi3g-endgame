@@ -14,8 +14,6 @@ extern char s_08128744[], s_081287bc[], s_08128964[], s_0812b8c0[], s_0812bb68[]
     s_0812bd08[], s_0812bd48[], s_0812bd7c[], s_0812bdc0[], s_0812be04[], s_0812be44[], s_0812be78[], s_0812bebc[],
     s_0812bf20[], s_0812bf80[], s_0812bf98[], s_0812c000[];
 
-extern cha;
-
 static inline int prompterSendTTSSetParamDomainResp(void *cdispatcher, struct GCFStruct *gcf, const char *status)
 {
     int ret = 1;

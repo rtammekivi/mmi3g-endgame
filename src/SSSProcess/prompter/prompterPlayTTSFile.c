@@ -18,8 +18,6 @@ extern char s_08128744[], s_08129a10[], s_08129ba4[], s_08129bd8[], s_08129c04[]
 
 extern char s_0811e534[];
 
-extern cha;
-
 int prompterPlayTTSFile(void *arg, struct GCFStruct *gcf)
 {
     struct PromptComp *comp = 0;

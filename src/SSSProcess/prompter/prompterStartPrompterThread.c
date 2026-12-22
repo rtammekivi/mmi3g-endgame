@@ -12,8 +12,6 @@ int prompterSetResetAMXMode(struct PromptInst *inst, int option) __asm__("FUN_08
 extern char s_0812209c[], s_081220ac[], s_08122108[], s_08122158[], s_081221a0[], s_081221f0[], s_08122230[],
     s_08122274[], s_081222bc[], s_081222f4[], s_0812233c[], s_08122380[], s_081223c8[], s_08122408[], s_0812244c[];
 
-extern cha;
-
 static inline int prompterGetPromptID(struct PromptInst *inst, const unsigned short *name)
 {
     struct PromptText *entry;

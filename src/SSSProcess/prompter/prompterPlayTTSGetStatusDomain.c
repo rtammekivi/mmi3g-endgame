@@ -13,8 +13,6 @@ extern char s_08128744[], s_081287bc[], s_081288ac[], s_08128964[], s_08129a10[]
     s_0812b4f8[], s_0812b53c[], s_0812b578[], s_0812b5c0[], s_0812b5f8[], s_0812b63c[], s_0812b6a8[], s_0812b714[],
     s_0812b734[], s_0812b7a4[];
 
-extern cha;
-
 static inline int prompterSendPlayTTSGetStatusDomainResp(void *cdispatcher, struct GCFStruct *gcf, const char *status)
 {
     int ret = 1;

@@ -11,8 +11,6 @@ int prompterSendPromptResp(struct GCFStruct *gcf, void *cdispatcher, const char 
 extern char s_0811cacc[], s_0812ddf4[], s_0812de3c[], s_0812de80[], s_0812decc[], s_0812ded8[], s_0812df2c[],
     s_0812df3c[], s_0812df94[];
 
-extern cha;
-
 int prompterSendPromptResp(struct GCFStruct *gcf, void *cdispatcher, const char *status, int selected, const char *text)
 {
     int ret = 1;

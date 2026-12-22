@@ -6884,3 +6884,5 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - A pointer reloaded after a store in ours only (`p->h[i].state = 0` then `p->h[i].data`): make the state an `enum`, whose
   alias set differs from the `int` index.
 - `r = ""; if (cmp == 0) r = value;` in the original comes from `if (cmp != 0) r = ""; else r = value;`, not from `?:`.
+- `a->x = b->y = 0` expands the outer address (`a`) before the inner store: use it when the load of `a` precedes the
+  store to `b->y` while the store to `a->x` comes last and no order of two statements gives that.

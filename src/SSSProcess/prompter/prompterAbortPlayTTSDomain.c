@@ -15,8 +15,6 @@ extern char s_08128744[], s_081287bc[], s_08128964[], s_081293ac[], s_081293e8[]
     s_0812948c[], s_081294c4[], s_081294d0[], s_08129518[], s_0812955c[], s_08129590[], s_081295cc[], s_08129600[],
     s_08129644[], s_08129684[];
 
-extern cha;
-
 int prompterAbortPlayTTSDomain(void *arg, struct GCFStruct *gcf)
 {
     struct PromptComp *comp = 0;

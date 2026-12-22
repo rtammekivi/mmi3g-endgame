@@ -16,8 +16,6 @@ extern char s_08128744[], s_081287bc[], s_08128964[], s_08129a10[], s_0812aa1c[]
     s_0812ac64[], s_0812aca8[], s_0812ace8[], s_0812ad38[], s_0812ad70[], s_0812adac[], s_0812ae08[], s_0812ae64[],
     s_0812ae7c[], s_0812aedc[];
 
-extern cha;
-
 static inline int prompterSendTTSDomainFlushResp(void *cdispatcher, struct GCFStruct *gcf, const char *status)
 {
     int ret = 1;

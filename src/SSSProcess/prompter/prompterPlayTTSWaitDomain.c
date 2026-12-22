@@ -13,8 +13,6 @@ int prompterPlayTTSWaitDomain(void *arg, struct GCFStruct *gcf) __asm__("FUN_080
 extern char s_08128744[], s_08128754[], s_0812878c[], s_081287bc[], s_081287c4[], s_08128804[], s_08128838[],
     s_08128878[], s_081288ac[], s_081288ec[], s_08128920[], s_08128964[], s_08128970[], s_081289ac[];
 
-extern cha;
-
 int prompterPlayTTSWaitDomain(void *arg, struct GCFStruct *gcf)
 {
     struct PromptComp *comp = 0;
