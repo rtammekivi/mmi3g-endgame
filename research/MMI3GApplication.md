@@ -3978,6 +3978,14 @@ Parked functions, with the best attempt and what was ruled out:
   - `081bd544` (`CNavDeviceRouteGuidanceCtrl::updateTurnList`): copies the turn list at proxy + 376 and writes a 4-byte zero to an
     empty payload before `setTurns`. With a zero local the vptr load of the write comes one insn late; with the size variable passed
     itself only `bf` against `bf.s` is left. Ruled out: inline, reference and base class writes, const, unsigned and struct zeros.
+    The zero local is right (the store is in the fall-through block). In sched2 our vptr load has a memory dependence on
+    that store (cost 1, so `mov r9,r4` goes between); in the original the load follows the store in the same cycle, which
+    is the cost of the anti dependence on r1 alone, and the rest is then the order the size variable form gives. Ruled out:
+    stream references and pointers declared before and after the zero, a payload reference, the zero at function scope, a
+    data pointer local, an empty `while (0)` between store and write (3 lines, the function pointer load comes early),
+    strict aliasing, a `const` stream class for the write (other address code). The test file needs
+    `_ZN9CTurnListC1ERKS_=0x081cfe88 _ZN9CTurnListD1Ev=0x081cfe44` and the function ahead of the others in
+    `CNavDeviceRouteGuidanceCtrl_updates.cc`.
   - `081bfa94` (`CNavDeviceRouteCtrl::requestRouteSegments`): the address of the count local and the second segment list swap
     `r10`/`r11`, and the proxy and the two bytes load after the handle. Ruled out: inline forwarding wrappers with every mix of
     reference, int and narrow parameters, local bytes, a wrapped device call, count declared before the handle.
