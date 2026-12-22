@@ -37,7 +37,7 @@ int addSpeechText(CSpeechJob *job, const char *text, SSpeechOptions *options, in
     if (isEither(!job, !text))
         return 0;
     if (options)
-        options->m_flags &= 0x807ffff;
+        options->m_flags &= ~0xf7f80000;
     int length = textLength(text);
     if (!length)
         return 1;

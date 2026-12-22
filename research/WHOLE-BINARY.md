@@ -5839,5 +5839,7 @@ addresses to the other's, so one set of sources and layouts builds both (`resear
   has a pair that contradicts the map (another constant, a merged duplicate) stays asm.
 - Compare the 16-bit constants `mov.w` loads too: a changed frame size or field offset sits there, outside the code.
 - Sources may write addresses as decimal constants (`leaf/fields.cc`); translate those as well as `0x` and `FUN_`/`d_`.
+- That translation also hits a plain constant in the address range: the mask `0x807ffff` became `0x807febf` in the second
+  firmware. Write such a constant another way (`~0xf7f80000`).
 - Map PLT entries by import name: their order follows the first reference, which moves.
 - `.ctors` and `.dtors` gain or lose single words where a file is only in one of the builds.

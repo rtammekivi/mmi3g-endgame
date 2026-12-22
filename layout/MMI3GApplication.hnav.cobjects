@@ -4847,8 +4847,6 @@ split src/MMI3GApplication/dms/CPDMSDevCtrl_ctor.cc
 split src/MMI3GApplication/dms/nameFunctions.cc
 split src/MMI3GApplication/dms/CHBDmsStatus_update.cc
 split src/MMI3GApplication/dms/CHBDmsTransactionLocal.cc
-split src/MMI3GApplication/dms/CHBVariantRange.cc
-split src/MMI3GApplication/dms/CHBVariant_toTime.cc
 split src/MMI3GApplication/dms/listStaticInit.cc
 split src/MMI3GApplication/display/CSGDisplayManagementStub.cc
 split src/MMI3GApplication/display/displayConsoleCommands_context.cc
@@ -5505,7 +5503,6 @@ split src/MMI3GApplication/nav/CSoarTerrainHeader_isValid.cc
 split src/MMI3GApplication/nav/navAttributeToInt.cc
 split src/MMI3GApplication/nav/createNavigationDevice.cc
 split src/MMI3GApplication/nav/navStringListEqual.cc
-split src/MMI3GApplication/nav/routeFlagsKind.cc
 split src/MMI3GApplication/nav/CSNCWPNavigationImpl_constructor.cc
 split src/MMI3GApplication/nav/CSNCWPNavigationImpl_forward.cc
 split src/MMI3GApplication/nav/CSNCWPNavigationImpl_readRing.cc
