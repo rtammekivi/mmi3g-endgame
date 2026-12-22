@@ -18,7 +18,16 @@ public:
         m_p = it.m_p;
         return *this;
     }
+#ifdef CHBSTRING_ITERATOR_BRANCH_COMPARE
+    int operator!=(const CHBStringIterator &it) const
+    {
+        if (m_p == it.m_p)
+            return 0;
+        return 1;
+    }
+#else
     int operator!=(const CHBStringIterator &it) const { return m_p != it.m_p; }
+#endif
     int operator==(const CHBStringIterator &it) const { return m_p == it.m_p; }
 #ifdef CHBSTRING_IMPL
     int operator*() const __asm__("FUN_080778b4");

@@ -10,7 +10,7 @@ CGTrafficDelay::CGTrafficDelay()
 {
 }
 
-CGTrafficDelay::CGTrafficDelay(const CHBString &text)
+CGTrafficDelay::CGTrafficDelay(CHBString &text)
     : m_id(0), m_oldDistance(0), m_newDistance(0), m_oldEta(0), m_newEta(0), m_number(0), m_location(0),
       m_messageId(0)
 {

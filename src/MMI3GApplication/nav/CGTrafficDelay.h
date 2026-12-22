@@ -8,11 +8,11 @@
 class CGTrafficDelay {
 public:
     CGTrafficDelay();
-    CGTrafficDelay(const CHBString &text);
+    CGTrafficDelay(CHBString &text);
     int distanceDelta() const __asm__("FUN_08338c4c");
     int etaDelta() const __asm__("FUN_08338c60");
     CHBString toString() const __asm__("FUN_08338c9c");
-    void parse(const CHBString &text) __asm__("FUN_08338d20");
+    void parse(CHBString &text) __asm__("FUN_08338d20");
     int operator==(const CGTrafficDelay &delay) const __asm__("FUN_083390e4");
 
 private:
