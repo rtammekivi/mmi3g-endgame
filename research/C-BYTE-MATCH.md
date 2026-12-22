@@ -7812,3 +7812,12 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   r0-indexed ones go through accessors returning `const T &`. A value loaded before the first test of an `&&` and copied to `r0`
   after it (`bf.s L; mov.l @(40,r7),r3; mov r3,r0; cmp/eq #2,r0`) is a local read before the `if`, with the other operand read
   inside the condition (`mme/CPMMEPlayerFolderCtrl_mediaStoreUpdate.cc`).
+- **A local's members addressed off a kept register (`mov r14,r11; add #56,r11` ... `mov.l r0,@(16,r11)`) where ours builds
+  `r14+64` for each store:** the stores go through a reference to the local (`CPlaylistEntry &track = entry;`). Inline setters
+  do not give it, the inliner folds `this` back into the local. Members within reach of `r14` (`@(56,r14)`) still come out direct.
+- **Loop entry test against a spilled variable that is only known to be zero (`mov.l @(r0,r14),r2; cmp/ge r1,r2`) and the index
+  start (`mov #0,r9`) in its delay slot:** no extra test in the source. cse names the loop's own `i < n` entry test after the
+  oldest register holding 0, here an earlier `count = 0` (`mme/CPMMEPlayerFolderCtrl_folderRows.cc`).
+- **A result built in `r0` right after `cmp/eq #1,r0` on the value it replaces (`bf.s L; cmp/eq #2,r0; bra M; mov #32,r0`):** one
+  variable holds both (`int flags = rowInt(row, 2); if (flags == 1) flags = 0x20; else flags = flags == 2 ? 0x40 : 0;`). With a
+  second variable the result lands in `r1` and the constant is preloaded before the branch.

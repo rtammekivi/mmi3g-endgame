@@ -401,12 +401,12 @@ class CFolderEntryCache {
 public:
     ~CFolderEntryCache();
 
-    CFolderEntryRange m_range;
+    union {
+        CFolderEntryRange m_range;
+        long long m_parentID;
+    };
     CFolderEntryNames m_names;
-    long long m_entryID;
-    int m_14[2];
-    int m_position;
-    int m_20[2];
+    CPlaylistEntry m_entry;
     int m_state;
 };
 
@@ -476,6 +476,7 @@ public:
     void requestPlaylistFidByPath(const CHBString &path) __asm__("FUN_087bf85c");
     void onExecuted(int id, const int &error) __asm__("FUN_087bc030");
     void onEntries(CPlaylistEntryList &entries, const int &start, int valid) __asm__("FUN_087bc1ec");
+    void onFolderRows(CMediaResultSet *folders, CMediaResultSet *tracks) __asm__("FUN_087bc3ac");
     void valuesChanged(const int &error, CMediaResultSet *result) __asm__("FUN_087be3dc");
     void vcDetailInfo(CMediaResultSet *result) __asm__("FUN_087b7d04");
     void vcCountTracks(CMediaResultSet *result) __asm__("FUN_087be04c");
@@ -520,6 +521,11 @@ public:
 protected:
     const char *playlistName() const __asm__("FUN_087b7964");
     void traceEntry(const CPlaylistEntry &entry) __asm__("FUN_087b7c44");
+    void traceTrack(const CPlaylistEntry &entry) __asm__("FUN_087b9880");
+    CHBString rowString(const CMediaRow &row, int column) __asm__("FUN_087a4ce4");
+    int rowInt(const CMediaRow &row, int column) __asm__("FUN_087a4d24");
+    long long rowInt64(const CMediaRow &row, int column) __asm__("FUN_087a4d60");
+    unsigned long long rowUInt64(const CMediaRow &row, int column) __asm__("FUN_087a4da4");
     CPlaylistEntry entryFromEnd(const CFolderPath &path, const int &index) const __asm__("FUN_087bac60");
     CPlaylistEntry lastEntry(const CFolderPath &path) const __asm__("FUN_087ba894");
     void setPlaylist(const CPlaylistEntry &entry) __asm__("FUN_087b78e8");
