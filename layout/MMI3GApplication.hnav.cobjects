@@ -5648,7 +5648,13 @@ split src/MMI3GApplication/nav/CRGRoundabout.cc
 split src/MMI3GApplication/nav/navExternalSpeech.cc
 split src/MMI3GApplication/nav/navManeuverCopy.cc
 split src/MMI3GApplication/nav/navRouteMessage.cc
-split src/MMI3GApplication/nav/CISPosTracker.cc
+split src/MMI3GApplication/nav/CISPosMatchValue.cc
+split src/MMI3GApplication/nav/CISPosFlash_search.cc
+split src/MMI3GApplication/nav/CISPosFalt.cc
+split src/MMI3GApplication/nav/CISPosHits.cc
+split src/MMI3GApplication/nav/CISPosBasket.cc
+split src/MMI3GApplication/nav/CISPosIo.cc
+split src/MMI3GApplication/nav/CISPosKernel_match.cc
 split src/MMI3GApplication/nav/CISPosRestart.cc
 split src/MMI3GApplication/nav/CISPosCalibration.cc
 split src/MMI3GApplication/nav/navDestinationSide.cc

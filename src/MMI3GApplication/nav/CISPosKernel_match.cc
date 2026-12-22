@@ -7,7 +7,7 @@ extern const char s_restart[] __asm__("s_0991731c");
 int absolute(int value) __asm__("FUN_0804cdac");
 void updateFalt(void *observation, CISPosFalt *falt) __asm__("FUN_08eed808");
 
-void CISPosTracker::updateFalts()
+void CISPosKernel::updateFalts()
 {
     if (m_falts->m_amount) {
         for (CISPosFalt *falt = m_falts->m_used; falt; falt = falt->m_next)
@@ -15,7 +15,7 @@ void CISPosTracker::updateFalts()
     }
 }
 
-void CISPosTracker::resetIfLost()
+void CISPosKernel::resetIfLost()
 {
     if (!m_falts->m_amount)
         return;
@@ -30,7 +30,7 @@ void CISPosTracker::resetIfLost()
         m_falts->reset();
 }
 
-void CISPosTracker::updateRoadState()
+void CISPosKernel::updateRoadState()
 {
     int state;
     if (m_falts->m_amount && m_falts->m_order[0])
@@ -44,7 +44,7 @@ void CISPosTracker::updateRoadState()
     }
 }
 
-void CISPosTracker::match()
+void CISPosKernel::match()
 {
     CISPosMainObj *position = getPosition();
     int isFirst = 1;
@@ -59,7 +59,7 @@ void CISPosTracker::match()
         isFirst = 0;
         CISPosFalt *best = m_falts->best();
         int isForced = 1;
-        if ((m_way < 200 && getPosition()->m_car.isTurning()) || (best && best->getPath()->getAttributes()->getState()) || m_isLost || hasTunnel())
+        if ((m_way < 200 && getPosition()->m_car.isTurning()) || (best && best->getPath()->getAttributes()->getState()) || m_carparkMode || hasTunnel())
             isForced = 0;
         if (m_roadState == Road_Unknown) {
             if (position->m_flash.search(isForced, 0, 0) > 0) {
@@ -68,15 +68,15 @@ void CISPosTracker::match()
             }
             break;
         }
-        if (m_isLost) {
-            if (best && best->m_state == CISPosFalt::State_56 && (m_lostWay > 20 || getVehicle()->m_offset > 25.0f)) {
+        if (m_carparkMode) {
+            if (best && best->m_state == CISPosFalt::State_56 && (m_lostWay > 20 || getVehicle()->m_carSpeed > 25.0f)) {
                 position->m_flash.search(isForced, 0, 0);
                 break;
             }
         }
-        if (!m_isLost) {
-            int isReady = (m_falts->m_1 == 1) & (best != 0);
-            if (isReady && best->m_geometry.getMatchValue() > 75 && m_falts->m_15fc <= 0 && m_falts->m_state != 61) {
+        if (!m_carparkMode) {
+            int isReady = (m_falts->m_active == 1) & (best != 0);
+            if (isReady && best->m_match.getMatchValue() > 75 && m_falts->m_15fc <= 0 && m_falts->m_state != 61) {
                 if (position->m_flash.search(isForced, best->getPath()->getAttributes()->getState() == 0, best) > 0)
                     getPosition()->m_car.setFound(1);
                 else
@@ -87,11 +87,11 @@ void CISPosTracker::match()
     }
     CISPosFalt *best = m_falts->best();
     m_isReliable = 0;
-    if (best && (best->m_geometry.m_quality <= 15 || best->m_geometry.m_quality <= getVehicle()->m_accuracy))
+    if (best && (best->m_distance.m_heading <= 15 || best->m_distance.m_heading <= getVehicle()->m_accuracy))
         m_isReliable = 1;
 }
 
-void CISPosTracker::update()
+void CISPosKernel::update()
 {
     if (getPosition()->m_car.isRestarting() && !m_restartState)
         m_restartState = 1;
@@ -115,7 +115,7 @@ void CISPosTracker::update()
         publish();
     }
     trace();
-    if (m_roadState == Road_Unknown || m_isLost)
+    if (m_roadState == Road_Unknown || m_carparkMode)
         getPosition()->m_car.setOffRoad(1);
     else
         getPosition()->m_car.setOffRoad(0);

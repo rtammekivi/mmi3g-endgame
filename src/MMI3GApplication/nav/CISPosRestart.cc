@@ -4,15 +4,6 @@
 
 extern "C" void *memset(void *target, int value, unsigned size);
 
-enum { StartPositionMagic = 0x1fbc39 };
-
-struct SStartPosition {
-    int m_magic;
-    CISPosGeo m_position;
-    short m_direction;
-    char m_kind;
-};
-
 extern SStartPosition startPosition __asm__("d_09d2aaac");
 extern int isStartPositionNew __asm__("d_09d2aac0");
 extern const char s_newStart[] __asm__("s_099174ec");
@@ -28,7 +19,7 @@ int setStartPosition(const CISPosGeo *position, short direction)
     if (!isStartPositionNew) {
         if (position) {
             memset(&startPosition, 0, sizeof(startPosition));
-            startPosition.m_magic = StartPositionMagic;
+            startPosition.m_magic = SStartPosition::Magic;
             startPosition.m_position = *position;
             startPosition.m_direction = direction;
             startPosition.m_kind = 'O';
