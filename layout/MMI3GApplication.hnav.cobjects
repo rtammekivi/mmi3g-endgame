@@ -53,6 +53,7 @@ split src/MMI3GApplication/leaf/ns2/g34d_goto.c
 split src/MMI3GApplication/leaf/ns2/g34d_goto_nosib.c
 split src/MMI3GApplication/leaf/ns2/g34n_goto.c
 split src/MMI3GApplication/leaf/ns2/s295_calls.c
+split src/MMI3GApplication/malloc/malloc_trace.c
 split src/MMI3GApplication/leaf/ns2/s33_calls.c
 split src/MMI3GApplication/leaf/ns2/s33_calls_nosib.c
 split src/MMI3GApplication/leaf/ns2/s34_calls.c
