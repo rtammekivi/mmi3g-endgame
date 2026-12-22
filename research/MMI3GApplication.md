@@ -3573,3 +3573,6 @@ calls of any other. Parked:
   - `0843a49c` (`CGDTCPDevCtrl::triggerAuthentication`): only r10 and r11 (`key`, `&m_contentKeys`) are swapped in the
     first loop. Ruled out: `const` key, key from two locals, map pointer or reference in a local, `while`, helpers
     taking the key by reference, one or two loop variables.
+    Also ruled out: the loop variable declared or zeroed before the trace object or before the first trace call,
+    the `find` result in a local, `< 0`, a `const` key, copy-initialised key, a reference to the key, the key's halves
+    in locals, `highByte`/`lowByte` on the key, the reversed loop test, an `unsigned` counter.
