@@ -7846,3 +7846,11 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   has an empty inline destructor.
 - **`(x >> 7) & 0xffff` folded into `shld #9; shlr16`** although the firmware keeps `shld #-7`: quotient and remainder come
   from `x / 400u` and `x %= 400`, not from a stored count multiplied back.
+- A stack argument copied to a local slot at entry, or an argument's register copy that comes later than expected, can be a
+  by-value parameter declared `const` (`const int size`, `const char delimiter`). The mangled name does not show it, so only
+  the definition has to change. Try `const` on every by-value parameter before parking a registers-only difference.
+- The reverse, a stack argument that is only copied in our build, went away with `const T *` in place of `const T &`.
+- `movt; xor #1` stored without `extu.b` is `!isEmpty(x)` with an inline predicate returning `int`; a `bool` one adds `extu.b`.
+- `char last = *end; text = ++end;` keeps the post-increment load; `*end++ != 0; text = end;` folds to `text = end + 1`.
+- Two pointers advanced together (`from++; i++;` against `i++; from++;`) decide which scratch registers the loop gets.
+- A callee loaded into `r0` returns a value; `r1` means `void`.

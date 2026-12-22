@@ -62,6 +62,20 @@ bool CHBSqlStatement::bind(int index, long long value)
     return sqlite3_bind_int64(m_statement, index, value) == SQLITE_OK;
 }
 
+bool CHBSqlStatement::bind(int index, const char *text, int copy, const int size)
+{
+    if (!index)
+        hbAssertFailed(289, sourceFile);
+    if (text) {
+        int length = size;
+        if (length < 0)
+            length = strlen(text);
+        return sqlite3_bind_text(m_statement, index, text, length, copy ? SQLITE_TRANSIENT : 0) == SQLITE_OK;
+    }
+    hbAssertFailed(290, sourceFile);
+    return false;
+}
+
 bool CHBSqlStatement::bindBlob(int index, const void *data, int size, int copy)
 {
     return sqlite3_bind_blob(m_statement, index, data, size, copy ? SQLITE_TRANSIENT : 0) == SQLITE_OK;

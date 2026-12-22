@@ -3532,12 +3532,6 @@ Parked:
   ours the other way round; in `0831e76c` the iterator's address stays in `r11`, ours keeps the text's. Closest for the loop:
   `bound = bindValue(...); ok = bound ? statement.execute(changes) : false;`. Ruled out: every order of index, count,
   flags and list, `int` and `bool` flags, inline helpers for the inserted ids, iterator construction forms.
-- `08323dc0` (`CHBSqlStatement::bind` for text): the firmware copies the stack argument `size` to a local slot at entry and
-  tests it there; ours reads the argument's own slot (15 lines). `length = size >= 0 ? size : strlen(text)` gives the
-  rest. Ruled out: assigning to `size`, a local copy, a reference, `volatile`, an array, an inline helper.
-- `08322302` and `08322322` (`CHBSqlSerializedRecordset::valueType`, `isNull`): ours copies the column to `r0` before the
-  null test, the firmware after the branch (`toInt64` with the same source shape matches). Ruled out: ternary, early
-  return, result variable, inline accessors, pointer arithmetic, an unsigned index.
 - `083228d4` (`CHBSqlSerializedRecordset::next`): one delay slot. The skip over `p += length` after the text copy takes
   the loop's `i` load from its target, the firmware takes `length` from the fall-through. Ruled out: order of the
   cases, `continue`, the copy written out, a later or earlier `length`.
@@ -3552,6 +3546,13 @@ Parked:
   that). Ruled out: operand orders, inline helpers, compound assignments, signed operands.
 - The starts of `083224ec`, `083276fc`, `08327e9c`, `083289f4`, `083291f4`, `0831ed86` and `0831eda8` are 4 bytes late
   (2 for `0831ed86`): the first instruction sits in an extra range before the start.
+- `083134a8` (`CHBDmsSqlServiceImpl::requestQuery`): one register. After `isAttach(...)` the firmware reads `isHandled` back from
+  its stack slot, ours tests the register of `isClosed`. Ruled out: flag types, one nested `||`, ternary, `continue`.
+- `08313944` (`requestExecuteMulti`): registers only. Ours keeps the first result code in `r13` and uses it as zero, the firmware
+  uses the register of `next` (`r12`). Ruled out: order and places of `next` and `position`, `else` nesting, inverted tests.
+- `08314538`, `08314aa8` (the two `CHBDmsSqlServiceImpl` constructors): registers only. The firmware keeps the addresses of the
+  members at 552, 568, 604, 620 and 636 in registers, ours those at 120, 240, 356 and 584. Ruled out: handlers without a
+  template, the state machine taking a pointer.
 - `08325488` (`CHBSqlDatabase::recover`): `state > 0 ? 0 : state` is `subc; add #1; neg; and` in the firmware, `subc; not;
   and` in ours, and the firmware keeps the backup path's address in `r10` where ours recomputes it. Ruled out: every
   spelling of the minimum (`<?`, templates, helpers, constants in locals), a reference to the path.

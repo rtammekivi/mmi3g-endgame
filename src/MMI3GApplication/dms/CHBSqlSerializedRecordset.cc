@@ -139,6 +139,18 @@ CHBSqlSerializedRecordset::CHBSqlSerializedRecordset(CHBSqlRecordset &recordset,
     serialize(recordset, first, last);
 }
 
+int CHBSqlSerializedRecordset::valueType(const int column) const
+{
+    if (m_cells.m_cells)
+        return m_cells.m_cells[column]->type();
+    return SQL_CELL_NULL;
+}
+
+bool CHBSqlSerializedRecordset::isNull(const int column) const
+{
+    return !m_cells.m_cells || m_cells.m_cells[column]->type() == SQL_CELL_NULL;
+}
+
 long long CHBSqlSerializedRecordset::toInt64(int column) const
 {
     if (m_cells.m_cells)
