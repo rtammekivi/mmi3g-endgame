@@ -7389,3 +7389,8 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `mov r1,r0; cmp/eq #2,r0`): `int state = m->state; int value = m->getValue(); if (state != 2) { ...; return; }`,
   once per value. Several arms of two switches that jump to one shared call are a `bool update` set in the arms and
   tested after both switches (MMI3GApplication `mme/CPMMEPlayerDBLCtrl_processEvent.cc`).
+- **A member object's address formed after the call that computes its argument** (`jsr list[1]`, then
+  `r4 = this + 56`): take the argument into a local first (`int viewMode = (int)path[1].id; m_views.at(viewMode)`);
+  written as one expression the object address is evaluated before the call and kept in a saved register. A
+  `memcpy(.., 16)` call for a 16-byte struct of ints is an explicit byte copy, not a struct assignment
+  (MMI3GApplication `mme/CPMMEPlayerDBLCtrl_tracksessionSql.cc`).

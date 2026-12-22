@@ -131,6 +131,8 @@ struct SDetailInfo {
     int m_88;
 };
 
+class CPlaybackModeList;
+
 class CPMMEDBLListener {
 public:
     virtual ~CPMMEDBLListener();
@@ -160,6 +162,14 @@ public:
     virtual void setDeviceIsReadyForPlayback(const long long &entryId, const long long &rootMode, const CHBString &filename,
                                              const CFolderPath &folderPath, const long long &position);
     virtual void onSyncForced(const uint64 &mediaId, int forced);
+    virtual void listenerSlot25();
+    virtual void listenerSlot26();
+    virtual void listenerSlot27();
+    virtual void listenerSlot28();
+    virtual void listenerSlot29();
+    virtual void listenerSlot30();
+    virtual void listenerSlot31();
+    virtual const CPlaybackModeList &playbackModes();
 };
 
 class CPMMEPlayer {
