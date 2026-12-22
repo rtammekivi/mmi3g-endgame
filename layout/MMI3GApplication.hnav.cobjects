@@ -7983,3 +7983,9 @@ split src/MMI3GApplication/mapviewer/CGMapRGSStyleDB_sign.cc
 split src/MMI3GApplication/mapviewer/CGMapJVIntersections_write.cc
 split src/MMI3GApplication/mapviewer/CGMapViewCommands_addRoute.cc
 split src/MMI3GApplication/mapviewer/CGMapViewCommands_lists.cc
+split src/MMI3GApplication/mapviewer/CGIZPagedArray_clear.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleDB_configuration.cc
+split src/MMI3GApplication/mapviewer/CGMapTransform_reset.cc
+split src/MMI3GApplication/mapviewer/CGMapViewImpl_traceInfos.cc
+split src/MMI3GApplication/mapviewer/floatListEquals.cc
+split src/MMI3GApplication/nav/CGNavDevRTv2SM_ctor.cc

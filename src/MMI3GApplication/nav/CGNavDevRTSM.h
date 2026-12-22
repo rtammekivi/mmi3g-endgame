@@ -38,6 +38,7 @@ public:
 
 class CGRouteTreeNode {
 public:
+    CGRouteTreeNode(int level);
     CGRouteTreeNode(const CGRouteSegment &segment, int level);
     virtual ~CGRouteTreeNode();
     virtual void v8();
@@ -453,6 +454,7 @@ private:
 
 class CGNavDevRTSM {
 public:
+    CGNavDevRTSM(const CHBString &name, CGNavDevApplication *application);
     virtual void v0();
     virtual void v4();
     virtual void onStatus(const CGNavDevEvent &event);

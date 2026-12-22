@@ -75,6 +75,8 @@ template <> void CHBList<CGRouteJob>::remove(int first, int last);
 class CGNavDevUpdateNodeListener {
 public:
     virtual void onUpdateNode(CGNavDevCommand &command);
+    virtual void v4();
+    virtual void v8();
 };
 
 class CGNavDevDetailGetListener {
@@ -88,7 +90,8 @@ class CGNavDevRTv2SM : public CGNavDevRTSM,
                        public CGNavDevUpdateNodeListener,
                        public CGNavDevDetailGetListener {
 public:
-    CGNavDevRTv2SM(CGNavDevApplication *application, int priority);
+    CGNavDevRTv2SM(CGNavDevApplication *application, int options);
+    virtual ~CGNavDevRTv2SM();
     virtual void onStatus(const CGNavDevEvent &event) __asm__("FUN_08d689fc");
     virtual void getSpecialSegments() __asm__("FUN_08d698e8");
     virtual void requestSegmentation(const CGRouteSegment &segment, int detail, const int &maximumSize, const int &maximumDistance,

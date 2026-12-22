@@ -4277,3 +4277,5 @@ Parked functions, with the best attempt and what was ruled out:
   fields, helpers and locals for both.
 - Parked `08d52a30` (adds a text part to a line of a sign, about 45 lines): the address of the zero position at frame offset 56 is kept in `r9`
   for the later rectangle, ours computes it again. The empty rectangle comes from an inline function; 144 bytes of the frame are unused.
+- Parked `08d5999c` (`CGMapTransform`: transforms a point, 8 lines): only registers differ, x in `dr8` and y in `dr0`, ours swapped. Needs an unused
+  16-byte point. Ruled out: the order of the operands and of the two locals.

@@ -14,6 +14,7 @@ public:
     CGIZIndex *at(unsigned int index) const __asm__("FUN_08d578c8");
     int set(unsigned int index, const CGIZIndex &value) __asm__("FUN_08d57b40");
     void resize(unsigned int size) __asm__("FUN_08d57a00");
+    void clear() __asm__("FUN_08d57990");
 
 private:
     enum { PageSize = 32 };
