@@ -5394,6 +5394,12 @@ split src/MMI3GApplication/most/CHBLogFuncPropArray.cc
 split src/MMI3GApplication/most/CHBLogFuncPropDynamicArrayOfRecord.cc
 split src/MMI3GApplication/most/CHBLogDevHandlers.cc
 split src/MMI3GApplication/most/CHBLogDevAdmin.cc
+split src/MMI3GApplication/hb/CHBListStream.cc
+split src/MMI3GApplication/most/CHBMOSTManager.cc
+split src/MMI3GApplication/most/CHBMOSTDeviceRegistry.cc
+split src/MMI3GApplication/most/CHBMMIStorage.cc
+split src/MMI3GApplication/most/CHBTextData.cc
+split src/MMI3GApplication/most/CHBLogDevSearch.cc
 split src/MMI3GApplication/most/CHBLogDevBase.cc
 split src/MMI3GApplication/most/CHBMOSTDeviceList.cc
 split src/MMI3GApplication/most/CHBLogFuncConfig.cc

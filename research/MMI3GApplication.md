@@ -3514,8 +3514,9 @@ Parked:
   character comparers four bytes late: `08c7a19c`, `08c7a1b2` and `08c7a1de` should be `08c7a198`, `08c7a1ae` and
   `08c7a1da`.
 
-- `08066110` (`CHBLogDevAdmin::processMessage(CHBLogDevMessage *)`): one instruction, `or r2,r1` for `or r1,r2` in
-  `instanceId | fblockId << 8` (with the function block id read first). Ruled out: about 20 forms of the composition.
+- `08066110` (`CHBLogDevAdmin::processMessage(CHBLogDevMessage *)`): scheduling only (4 instructions); with an `instanceId`
+  local the `or` is right, but the firmware loads and extends the function block id two instructions earlier. Ruled out:
+  about 100 forms of the composition and load order.
 - `08068134` (`CHBLogDevAdmin::registerListener`): register choice; the original keeps `this` in `r8` and the block id in
   `r11`, ours is the other way round. An address computed before `findListener` gives the registers but shifts too early.
   Ruled out: inline notify and send helpers, const, int and short copies of the id, a named event, reversed branches.
