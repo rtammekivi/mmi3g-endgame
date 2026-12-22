@@ -3942,7 +3942,8 @@ split src/MMI3GApplication/nav/MapPresCtrl_events.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrlObject.cc
 split src/MMI3GApplication/nav/MapPresCtrlObject.cc
 split src/MMI3GApplication/nav/MapPresLocations.cc
-split src/MMI3GApplication/nav/MapPresTimeSettings.cc
+split src/MMI3GApplication/nav/MapPresScrollSettings.cc
+split src/MMI3GApplication/nav/CMapScrollSettings.cc
 split src/MMI3GApplication/nav/CSPHNavLanguageObject.cc
 split src/MMI3GApplication/nav/CSPHNavPresCtrlObject.cc
 split src/MMI3GApplication/nav/CGNavAppCtrlObject.cc
