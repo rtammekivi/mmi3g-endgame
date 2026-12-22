@@ -6951,3 +6951,12 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **The first member copied from a stack parameter is loaded too early in a constructor, before the last stores**: the
   class parameters are passed by value. A reference parameter's slot is read-only to the scheduler, the invisible
   reference of a by-value class is not, so its load stays after the stores (`CPMMEBaseDBLCtrl_views.cc`).
+- **`extu.b` after `movt; movt; or` of `a == 4 || a == 7`, absent in the original**: compare the whole condition,
+  `if ((a == 4 || a == 7) != 0)` (`CPMMEMediaRecorderDMS_deleteQueue.cc`).
+- **Order of loads and calls in an argument list**: arguments that are inline calls are evaluated before plain fields. If
+  the original evaluates a plain field first and loads it late, read it through an inline accessor returning
+  `const T &`, a free function if the class is shared (`CPMMEMediaRecorderDMS_folders.cc`).
+- **A stack temporary for a `const long long &` argument that should bind to the member**: the member is
+  `unsigned long long`, or the accessor returns by value.
+- **The address of a member list kept in a callee-saved register, but used once**: a reference local declared before
+  the object that follows it (`CPMMEMediaRecorderDMS_enable.cc`).
