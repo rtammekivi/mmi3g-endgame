@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZThn100_N41CEngineeringAccessPresCtrlAudioManagement12processEventERK35CSPAudioManagementNotificationEvent=0x0893980c _ZThn148_N41CEngineeringAccessPresCtrlAudioManagement12processEventERK36CSPHAudioManagementNotificationEvent=0x0893a198 _ZN14CSoundPositionC1ERKS_=0x091a9fac _ZN14CSoundPositionD1Ev=0x091a9fc0 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZThn100_N41CEngineeringAccessPresCtrlAudioManagement12processEventERK35CSPAudioManagementNotificationEvent=0x0893980c _ZThn148_N41CEngineeringAccessPresCtrlAudioManagement12processEventERK36CSPHAudioManagementNotificationEvent=0x0893a198 _ZThn116_N41CEngineeringAccessPresCtrlAudioManagement12processEventERK26CSPHSoundNotificationEvent=0x08939b18 _ZN14CSoundPositionC1ERKS_=0x091a9fac _ZN14CSoundPositionD1Ev=0x091a9fc0 */
 #include "CEngineeringAccessPresCtrlAudioManagement.h"
 
 extern const CHBTraceInfo traceSetSoundPosition __asm__("d_09d048d0");
@@ -66,6 +66,25 @@ extern const char sWrongSource[] __asm__("s_096db9a8");
 extern const char sWrongUpdateOrSinkIdSink[] __asm__("s_096db9b8");
 extern const char sSettingValueNotValid[] __asm__("s_096db9e0");
 extern const char sProcessEventWrongEvent[] __asm__("s_096db9f8");
+extern const CHBTraceInfo traceProcessSoundEvent __asm__("d_09d048dc");
+extern const char sProccessEventGotSPHSoundEventWithUpdId[] __asm__("s_096dba44");
+extern const char sProccessEventReadVolumeInfoSuccesfully[] __asm__("s_096dbaa4");
+extern const char sProccessEventFailedToReadVolumeInfo[] __asm__("s_096dbb00");
+extern const char sTunerFmValue[] __asm__("s_096dbb54");
+extern const char sTunerMwValue[] __asm__("s_096dbb6c");
+extern const char sCdaValue[] __asm__("s_096dbb84");
+extern const char sCdcValue[] __asm__("s_096dbb94");
+extern const char sTunerDabValue[] __asm__("s_096dbba4");
+extern const char sDvbtValue[] __asm__("s_096dbbbc");
+extern const char sTvValue[] __asm__("s_096dbbd0");
+extern const char sTunerSdarsValue[] __asm__("s_096dbbe0");
+extern const char sTunerFmTimValue[] __asm__("s_096dbbf8");
+extern const char sMuauxValue[] __asm__("s_096dbc14");
+extern const char sMuauxadaptValue[] __asm__("s_096dbc28");
+extern const char sMudvdValue[] __asm__("s_096dbc40");
+extern const char sMumfpValue[] __asm__("s_096dbc54");
+extern const char sMubtdeviceValue[] __asm__("s_096dbc68");
+extern const char sProcessEventWrongSource[] __asm__("s_096dbc80");
 
 class CSPHAudioManagementNotificationEvent : public CEngineeringNotificationEvent {
 };
@@ -464,6 +483,99 @@ void CEngineeringAccessPresCtrlAudioManagement::processEvent(const CSPAudioManag
             }
         } else {
             trace.info(sSettingValueNotValid);
+        }
+        break;
+    default:
+        trace.warning(sProcessEventWrongEvent);
+        break;
+    }
+}
+
+class CSPHSoundNotificationEvent : public CEngineeringNotificationEvent {
+};
+
+void CEngineeringAccessPresCtrlAudioManagement::processEvent(const CSPHSoundNotificationEvent &event)
+{
+    CHBTrace trace(&traceProcessSoundEvent);
+    switch (event.m_id) {
+    case 0xc0000000:
+        trace.info(sProccessEventGotSPHSoundEventWithUpdId);
+        if (m_208 == 1) {
+            m_208 = 0;
+            CSoundPosition volume = mSPHSoundProxyPtr->getSoundPosition(m_60);
+            if (m_60 == 2) {
+                trace.info(sProccessEventReadVolumeInfoSuccesfully, volume.m_value);
+                m_listener->responseReadInt(1, 0xb0014, volume.m_value, ENG_OK);
+            } else {
+                trace.info(sProccessEventFailedToReadVolumeInfo);
+                m_listener->responseReadInt(1, 0xb0014, 0, 4);
+            }
+        }
+        break;
+    case 0xc000000b:
+        if (mSPHSoundProxyPtr->gainOffsetState() == 2) {
+            const CSPHSoundProxy::GainOffset &offset = mSPHSoundProxyPtr->getGainOffset(m_60);
+            switch (offset.source) {
+            case 12:
+                trace.info(sTunerFmValue, offset.value);
+                m_listener->responseReadInt(1, 0xb0011, offset.value, ENG_OK);
+                break;
+            case 14:
+                trace.info(sTunerMwValue, offset.value);
+                m_listener->responseReadInt(1, 0xb0010, offset.value, ENG_OK);
+                break;
+            case 18:
+                trace.info(sCdaValue, offset.value);
+                m_listener->responseReadInt(1, 0xb0012, offset.value, ENG_OK);
+                break;
+            case 22:
+                trace.info(sCdcValue, offset.value);
+                m_listener->responseReadInt(1, 0xb0020, offset.value, ENG_OK);
+                break;
+            case 26:
+                trace.info(sTunerDabValue, offset.value);
+                m_listener->responseReadInt(1, 0xb0021, offset.value, ENG_OK);
+                break;
+            case 27:
+                trace.info(sDvbtValue, offset.value);
+                m_listener->responseReadInt(1, 0xb0022, offset.value, ENG_OK);
+                break;
+            case 29:
+                trace.info(sTvValue, offset.value);
+                m_listener->responseReadInt(1, 0xb0023, offset.value, ENG_OK);
+                break;
+            case 28:
+                trace.info(sTunerSdarsValue, offset.value);
+                m_listener->responseReadInt(1, 0xb0024, offset.value, ENG_OK);
+                break;
+            case 30:
+                trace.info(sTunerFmTimValue, offset.value);
+                m_listener->responseReadInt(1, 0xb0025, offset.value, ENG_OK);
+                break;
+            case 16:
+                trace.info(sMuauxValue, offset.value);
+                m_listener->responseReadInt(1, 0xb0026, offset.value, ENG_OK);
+                break;
+            case 17:
+                trace.info(sMuauxadaptValue, offset.value);
+                m_listener->responseReadInt(1, 0xb0027, offset.value, ENG_OK);
+                break;
+            case 19:
+                trace.info(sMudvdValue, offset.value);
+                m_listener->responseReadInt(1, 0xb0028, offset.value, ENG_OK);
+                break;
+            case 20:
+                trace.info(sMumfpValue, offset.value);
+                m_listener->responseReadInt(1, 0xb0029, offset.value, ENG_OK);
+                break;
+            case 21:
+                trace.info(sMubtdeviceValue, offset.value);
+                m_listener->responseReadInt(1, 0xb002a, offset.value, ENG_OK);
+                break;
+            default:
+                trace.warning(sProcessEventWrongSource, offset.source);
+                break;
+            }
         }
         break;
     default:

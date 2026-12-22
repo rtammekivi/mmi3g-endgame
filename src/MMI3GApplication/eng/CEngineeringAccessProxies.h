@@ -1561,12 +1561,23 @@ public:
     void requestSetGainOffset(const int &source, short value) __asm__("FUN_091ad6a8");
     void requestSoundPosition(const int &kind) __asm__("FUN_091ad7b0");
     const CSoundPosition &getSoundPosition(int &state) const { state = m_soundPositionState; return m_soundPosition; }
+    struct GainOffset {
+        int source;
+        short value;
+    };
+
+    int gainOffsetState() const { return m_gainOffsetState; }
+    const GainOffset &getGainOffset(int &state) const { state = m_gainOffsetState; return m_gainOffset; }
 
 private:
     char m_pad0[112];
     CSoundPosition m_soundPosition;
-    char m_pad120[196];
+    char m_pad120[72];
+    GainOffset m_gainOffset;
+    char m_pad200[116];
     int m_soundPositionState;
+    char m_pad320[40];
+    int m_gainOffsetState;
 };
 
 class CSPHSplashscreenCtrlNotificationEvent;
