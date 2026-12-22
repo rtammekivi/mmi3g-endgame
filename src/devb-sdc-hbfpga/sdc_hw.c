@@ -1,8 +1,11 @@
+#include <errno.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <pthread.h>
 #include <string.h>
 #include <sys/neutrino.h>
+#include <time.h>
 #include <unistd.h>
 #include "log.h"
 #include "bitmask.h"
@@ -107,12 +110,12 @@ int sdcInitHw(sdc_regs_t *regs)
     return 0;
 }
 
-uint32_t sdcGetDmaWindowSize(sdc_t *sdc)
+uint32_t sdcGetDmaWindowSize(sdc_hw_t *hw)
 {
     uint32_t size;
 
-    ASSERT(sdc != NULL);
-    size = 1 << sdc->dma_window;
+    ASSERT(hw != NULL);
+    size = 1 << hw->dma_window;
     return size == 1 ? 0 : size;
 }
 
@@ -125,14 +128,14 @@ int sdcWriteProtect(sdc_regs_t *regs)
     return ifcs.b.locked;
 }
 
-void sdcClockEna(sdc_t *sdc, int ena)
+void sdcClockEna(sdc_hw_t *hw, int ena)
 {
     sdc_regs_t *regs;
 
-    ASSERT(sdc != NULL);
-    regs = sdc->regs;
+    ASSERT(hw != NULL);
+    regs = hw->regs;
     if (ena) {
-        if (sdc->clk_direct)
+        if (hw->clk_direct)
             regs->ctrl.b.clk_direct = 1;
         regs->ctrl.b.clk_ena = 1;
     } else {
@@ -141,14 +144,14 @@ void sdcClockEna(sdc_t *sdc, int ena)
     }
 }
 
-int sdcCardPresent(sdc_t *sdc, int slot, uint32_t *changed)
+int sdcCardPresent(sdc_hw_t *hw, int slot, uint32_t *changed)
 {
     sdc_regs_t *regs;
     volatile sdc_ifcs_t ifcs;
     int present;
 
-    ASSERT(sdc != NULL);
-    regs = sdc->regs;
+    ASSERT(hw != NULL);
+    regs = hw->regs;
     if (slot != 0)
         return 0;
     ifcs.v = regs->ifcs.v;
@@ -157,7 +160,7 @@ int sdcCardPresent(sdc_t *sdc, int slot, uint32_t *changed)
         *changed = ifcs.b.ins_flag;
     present = !ifcs.b.ins;
     if (!present)
-        sdcClockEna(sdc, 0);
+        sdcClockEna(hw, 0);
     return present;
 }
 
@@ -277,24 +280,24 @@ void sdcLevelHigh_Enable(sdc_regs_t *regs)
     regs->ien.b.level_high = 1;
 }
 
-int sdcSetFreq(sdc_t *sdc, unsigned freq, unsigned clock, int flags, unsigned *actual)
+int sdcSetFreq(sdc_hw_t *hw, unsigned freq, unsigned clock, int flags, unsigned *actual)
 {
     sdc_regs_t *regs;
     unsigned div;
     int ena;
 
-    ASSERT(sdc != NULL);
-    regs = sdc->regs;
+    ASSERT(hw != NULL);
+    regs = hw->regs;
     ena = regs->ctrl.b.clk_ena;
-    sdcClockEna(sdc, 0);
+    sdcClockEna(hw, 0);
     freq = min(freq, options.max_freq);
     div = clock / freq;
     div += clock % freq != 0;
     if (div <= 3) {
         if (flags & 1) {
             regs->ctrl.b.clk_direct = 1;
-            sdc->clk_direct = 1;
-            sdcClockEna(sdc, ena);
+            hw->clk_direct = 1;
+            sdcClockEna(hw, ena);
             sdcDelay(100);
             LOG(0, _SLOG_NOTICE, "%s: SDC clock: %dHz", __FUNCTION__, clock / 3);
             if (actual != NULL)
@@ -307,9 +310,9 @@ int sdcSetFreq(sdc_t *sdc, unsigned freq, unsigned clock, int flags, unsigned *a
     if (div > 255)
         div = 255;
     regs->ctrl.b.clk_direct = 0;
-    sdc->clk_direct = 0;
+    hw->clk_direct = 0;
     regs->clkdiv = div;
-    sdcClockEna(sdc, ena);
+    sdcClockEna(hw, ena);
     sdcDelay(100);
     LOG(0, _SLOG_NOTICE, "%s: SDC clock: %dHz", __FUNCTION__, (clock >> 1) / div);
     if (actual != NULL)
@@ -337,16 +340,16 @@ typedef struct {
 } line_t;
 
 static const name_t cmd_types[] = {
-    { 0, "eNoResp" },
-    { 2, "eShortRespWoCrc" },
-    { 3, "eLongResp" },
-    { 6, "eShortResp" },
-    { 0x0e, "eShortRespWBusy" },
-    { 0x4e, "eShortRespWBusy12" },
-    { 0x26, "eWithDataRead" },
-    { 0x36, "eWithDataWrite" },
-    { 0xa6, "eWithMultDataRead" },
-    { 0xb6, "eWithMultDataWrite" },
+    { eNoResp, "eNoResp" },
+    { eShortRespWoCrc, "eShortRespWoCrc" },
+    { eLongResp, "eLongResp" },
+    { eShortResp, "eShortResp" },
+    { eShortRespWBusy, "eShortRespWBusy" },
+    { eShortRespWBusy12, "eShortRespWBusy12" },
+    { eWithDataRead, "eWithDataRead" },
+    { eWithDataWrite, "eWithDataWrite" },
+    { eWithMultDataRead, "eWithMultDataRead" },
+    { eWithMultDataWrite, "eWithMultDataWrite" },
     { -1, "--unknown--" },
 };
 
@@ -386,4 +389,181 @@ void sdcReinitCard(sdc_t *sdc)
     LOG(0, _SLOG_INFO, "%s: ==> start card reinitialization", __FUNCTION__);
     ext->reinit = 1;
     MsgSendPulse(event->sigev_coid, event->sigev_priority, event->sigev_code, event->sigev_value.sival_int);
+}
+
+int sdcSendCmdHw(sdc_t *sdc, sdc_cmd_t *cmd, int quiet)
+{
+    uint32_t resp[5];
+    char flags[80];
+    sdc_regs_t *regs;
+    int r, i;
+
+    ASSERT(sdc != NULL && cmd != NULL);
+    regs = sdc->hw.regs;
+    if (options.level > 4)
+        sdcDumpCmd(cmd);
+    regs->ctrl.b.fifo_rst = 1;
+    regs->ctrl.b.crc_en = 1;
+    regs->flag.v = 0xffff;
+    regs->timeout_busy = 0xff;
+    regs->timeout_nac = 0xff;
+    regs->timeout_ncr = 0xff;
+    switch (cmd->type) {
+    case eNoResp:
+    case eShortRespWoCrc:
+    case eLongResp:
+    case eShortResp:
+    case eShortRespWBusy:
+    case eShortRespWBusy12:
+        break;
+    case eWithDataRead:
+    case eWithMultDataRead:
+        regs->blklen = sdc->hw.rd_blklen;
+        regs->ctrl.b.dt_read = 1;
+        break;
+    case eWithDataWrite:
+    case eWithMultDataWrite:
+        regs->blklen = sdc->hw.wr_blklen;
+        regs->ctrl.b.dt_read = 0;
+        break;
+    default:
+        LOG_ERROR("%s: Command type %4x not (not yet) supported", __FUNCTION__, cmd->type);
+        sdcDumpCmd(cmd);
+        return -1;
+    }
+    regs->cmd = ((cmd->index | 0x40) & 0xff) | (cmd->arg.v >> 16 & 0xff00) | (cmd->arg.v & 0xff0000) |
+                (cmd->arg.v >> 8 & 0xff) << 24;
+    regs->cmd = cmd->arg.v & 0xff;
+    regs->cmd_type = cmd->type;
+    switch (cmd->type) {
+    case eWithDataRead:
+        regs->ctrl.b.dt_read = 1;
+        regs->dlen = 0;
+        break;
+    case eWithDataWrite:
+        regs->ctrl.b.dt_read = 0;
+        regs->dlen = 0;
+        break;
+    case eWithMultDataRead:
+        regs->ctrl.b.dt_read = 1;
+        regs->dlen = cmd->dlen;
+        break;
+    case eWithMultDataWrite:
+        regs->ctrl.b.dt_read = 0;
+        regs->dlen = cmd->dlen;
+        break;
+    }
+    regs->ctrl.b.dt_run = 1;
+    struct timespec ts = { 0, 0 };
+    ts.tv_sec = time(NULL) + 2;
+    while ((r = pthread_mutex_lock(&sdc_event.mutex)) == EAGAIN)
+        ;
+    if (r != 0) {
+        LOG_ERROR("%s: pthread_mutex_lock(): %s", __FUNCTION__, strerror(errno));
+        sdcDumpCmd(cmd);
+        return -1;
+    }
+    sdcCmdRdy_Enable(regs);
+    sdc_event.state = 0;
+    regs->ctrl.b.cmd_start = 1;
+    while (sdc_event.state == 0) {
+        while ((r = pthread_cond_timedwait(&sdc_event.cond, &sdc_event.mutex, &ts)) == EAGAIN)
+            ;
+        if (r != 0) {
+            if (r == ETIMEDOUT) {
+                LOG_ERROR("%s: Timeout while waiting for CmdRdy", __FUNCTION__);
+                sdcDumpCmd(cmd);
+                pthread_mutex_unlock(&sdc_event.mutex);
+                LOG_ERROR("%s: !!! fatal error SDCard interrupt timed out !!!", __FUNCTION__);
+                sdcReinitCard(sdc);
+                return -1;
+            } else {
+                LOG_ERROR("%s: pthread_mutex_unlock(): %s", __FUNCTION__, strerror(errno));
+                sdcDumpCmd(cmd);
+                pthread_mutex_unlock(&sdc_event.mutex);
+                return -1;
+            }
+        }
+    }
+    if (pthread_mutex_unlock(&sdc_event.mutex) != 0) {
+        LOG_ERROR("%s: pthread_mutex_unlock(): %s", __FUNCTION__, strerror(errno));
+        sdcDumpCmd(cmd);
+        return -1;
+    }
+    if (sdc_event.state < 0) {
+        LOG_ERROR("%s:command aborted due to card removal", __FUNCTION__);
+        return -1;
+    }
+    if (sdcFlagErr(regs)) {
+        if (!quiet)
+            LOG_ERROR("%s: Flag register indicates an error: %s", __FUNCTION__,
+                      sdcFlagStr(regs, flags, sizeof(flags)));
+        sdcDumpCmd(cmd);
+        return -1;
+    }
+    if (cmd->type != eNoResp) {
+        if (cmd->type == eLongResp) {
+            for (i = 0; i < 4; i++)
+                resp[i] = sdcSwap32(regs->resp);
+            cmd->resp[0] = resp[0] >> 24;
+            cmd->resp[1] = resp[0] << 8 | resp[1] >> 24;
+            cmd->resp[2] = resp[1] << 8 | resp[2] >> 24;
+            cmd->resp[3] = resp[2] << 8 | resp[3] >> 24;
+            cmd->resp[4] = resp[3] << 8;
+        } else {
+            for (i = 0; i < 2; i++)
+                resp[i] = sdcSwap32(regs->resp);
+            cmd->resp[0] = resp[0] >> 24;
+            cmd->resp[1] = resp[0] << 8 | resp[1] >> 24;
+            cmd->resp[2] = resp[1] >> 16 & 0xff;
+        }
+    }
+    regs->ctrl.b.resp_rst = 1;
+    if (options.level > 4) {
+        static const name_t resp_types[] = {
+            { eRno, "eRno" }, { eR1, "eR1" }, { eR2, "eR2" }, { eR3, "eR3" }, { eR6, "eR6" }, { -1, "--unknown--" },
+        };
+        line_t line;
+        int i;
+
+        line.s = line.buf;
+        line.size = sizeof(line.buf);
+        line.len = 0;
+        line.len += snprintf(line.s + line.len, line.size - line.len, "Resp: ");
+        switch (cmd->resp_type) {
+        case eRno:
+            break;
+        case eR1:
+        case eR3:
+        case eR6:
+            line.len += snprintf(line.s + line.len, line.size - line.len, "%02d:%08X ", cmd->resp[0], cmd->resp[1]);
+            break;
+        default:
+            line.len += snprintf(line.s + line.len, line.size - line.len, "%02d:%08X%08X%08X%08X ", cmd->resp[0],
+                                 cmd->resp[1], cmd->resp[2], cmd->resp[3], cmd->resp[4]);
+            break;
+        }
+        for (i = 0; resp_types[i].value != -1; i++)
+            if (resp_types[i].value == cmd->resp_type)
+                break;
+        line.len += snprintf(line.s + line.len, line.size - line.len, resp_types[i].name);
+        LOG(5, _SLOG_DEBUG2, line.s);
+    }
+    return 0;
+}
+
+int sdcSendACmdHw(sdc_t *sdc, uint16_t rca, sdc_cmd_t *cmd)
+{
+    int r;
+
+    ASSERT(sdc != NULL && cmd != NULL);
+    sdc_cmd_t acmd;
+    memset(&acmd, 0, sizeof(acmd));
+    acmd.type = eShortResp;
+    acmd.resp_type = eR1;
+    acmd.index = 55;
+    acmd.arg.s.rca = rca;
+    if ((r = sdcSendCmdHw(sdc, &acmd, 0)) != 0)
+        return r;
+    return sdcSendCmdHw(sdc, cmd, 0);
 }

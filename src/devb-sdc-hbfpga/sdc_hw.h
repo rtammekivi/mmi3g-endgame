@@ -1,8 +1,22 @@
 #ifndef SDC_HW_H
 #define SDC_HW_H
 
+#include <pthread.h>
 #include <stdint.h>
 #include <sys/siginfo.h>
+
+typedef enum {
+    eNoResp = 0x00,
+    eShortRespWoCrc = 0x02,
+    eLongResp = 0x03,
+    eShortResp = 0x06,
+    eShortRespWBusy = 0x0e,
+    eShortRespWBusy12 = 0x4e,
+    eWithDataRead = 0x26,
+    eWithDataWrite = 0x36,
+    eWithMultDataRead = 0xa6,
+    eWithMultDataWrite = 0xb6
+} sdc_cmd_type_t;
 
 typedef union {
     uint32_t v;
@@ -107,7 +121,7 @@ typedef volatile struct {
     uint32_t fifo;
     uint32_t cmd;
     uint32_t resp;
-    uint32_t cmd_type;
+    sdc_cmd_type_t cmd_type;
     sdc_ctrl_t ctrl;
     sdc_stat_t stat;
     sdc_ien_t ien;
@@ -134,6 +148,8 @@ typedef struct {
     int reinit;
 } sdc_ext_t;
 
+typedef enum { eRno = 0, eR1 = 1, eR2 = 2, eR3 = 3, eR6 = 6 } sdc_resp_type_t;
+
 typedef struct {
     int index;
     union {
@@ -144,20 +160,35 @@ typedef struct {
         } s;
     } arg;
     uint32_t resp[5];
-    int type;
-    int resp_type;
+    sdc_cmd_type_t type;
+    sdc_resp_type_t resp_type;
     uint32_t dlen;
 } sdc_cmd_t;
 
 typedef struct {
     sdc_regs_t *regs;
-    uint32_t reserved04[2];
-    sdc_ext_t *ext;
-    uint32_t reserved10[18];
+    uint32_t reserved04[9];
+    uint32_t rd_blklen;
+    uint32_t wr_blklen;
+    uint32_t reserved30[10];
     int dma_window;
     uint32_t reserved5c[3];
     int clk_direct;
+} sdc_hw_t;
+
+typedef struct {
+    uint32_t reserved00[3];
+    sdc_ext_t *ext;
+    sdc_hw_t hw;
 } sdc_t;
+
+typedef struct {
+    pthread_mutex_t mutex;
+    pthread_cond_t cond;
+    int state;
+} sdc_event_t;
+
+extern sdc_event_t sdc_event;
 
 void sdcDumpRegs(const char *name, sdc_regs_t *regs);
 void sdcDelay(int ms);
@@ -170,10 +201,10 @@ uint32_t sdcSwap32(uint32_t v);
 int sdcRegsSize(void);
 const char *sdcVersion(sdc_regs_t *regs);
 int sdcInitHw(sdc_regs_t *regs);
-uint32_t sdcGetDmaWindowSize(sdc_t *sdc);
+uint32_t sdcGetDmaWindowSize(sdc_hw_t *hw);
 int sdcWriteProtect(sdc_regs_t *regs);
-void sdcClockEna(sdc_t *sdc, int ena);
-int sdcCardPresent(sdc_t *sdc, int slot, uint32_t *changed);
+void sdcClockEna(sdc_hw_t *hw, int ena);
+int sdcCardPresent(sdc_hw_t *hw, int slot, uint32_t *changed);
 int sdcCardDetect(sdc_regs_t *regs);
 void sdcCardDetect_Disable(sdc_regs_t *regs);
 void sdcCardDetect_Enable(sdc_regs_t *regs);
@@ -187,7 +218,7 @@ int sdcLevelHigh(sdc_regs_t *regs);
 void sdcLevelHigh_Disable(sdc_regs_t *regs);
 void sdcLevelHigh_Enable(sdc_regs_t *regs);
 int sdcSetPower(sdc_regs_t *regs, int on);
-int sdcSetFreq(sdc_t *sdc, unsigned freq, unsigned clock, int flags, unsigned *actual);
+int sdcSetFreq(sdc_hw_t *hw, unsigned freq, unsigned clock, int flags, unsigned *actual);
 void sdcDumpCmd(const sdc_cmd_t *cmd);
 int sdcFlagErr(sdc_regs_t *regs);
 void sdcReinitCard(sdc_t *sdc);
