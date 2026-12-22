@@ -8,6 +8,12 @@ extern const char s_noCurrent[] __asm__("s_09422f24");
 class CManeuver {
 public:
     int isValid() __asm__("FUN_082229b0");
+    int getRoad() __asm__("FUN_0821e95c");
+    void setPreviousRoad(int road) __asm__("FUN_0821f4d4");
+    void setValid(int isValid) __asm__("FUN_0821bf68");
+    void setFollowing(int hasFollowing) __asm__("FUN_0821bf8c");
+    void append(CManeuver *next) __asm__("FUN_08224050");
+    void clearLinks() __asm__("FUN_082226e0");
 };
 
 struct CGuidanceResult;
@@ -26,8 +32,15 @@ public:
     virtual int send(CGuidanceResult *result);
 };
 
+struct CManeuverRequest {
+    int m_values[1040];
+    int m_event;
+};
+
 class CManeuverSender {
 public:
+    void sendTurns(const CManeuverRequest *request, IGuidanceReceiver *receiver, int way, CManeuver *next)
+        __asm__("FUN_0822430c");
     int send(IGuidanceReceiver *receiver, int way, int event, int isPrevious) __asm__("FUN_082241e8");
     CManeuver *getCurrent() __asm__("FUN_082240b4");
     CManeuver *getFollowing() __asm__("FUN_082240cc");
@@ -73,4 +86,28 @@ int CManeuverSender::send(IGuidanceReceiver *receiver, int way, int event, int i
         break;
     }
     return 1;
+}
+
+void CManeuverSender::sendTurns(const CManeuverRequest *request, IGuidanceReceiver *receiver, int way, CManeuver *next)
+{
+    if (getFollowing()->isValid()) {
+        if (getCurrent()->isValid()) {
+            getFollowing()->setPreviousRoad(getCurrent()->getRoad());
+            getFollowing()->setValid(0);
+            getFollowing()->setFollowing(1);
+        } else {
+            getFollowing()->setValid(1);
+            getFollowing()->setFollowing(0);
+        }
+        send(receiver, way, request->m_event, 1);
+        getFollowing()->clearLinks();
+    }
+    if (getCurrent()->isValid()) {
+        getCurrent()->append(next);
+        getCurrent()->setValid(1);
+        getCurrent()->setFollowing(0);
+        if (m_maximum > m_sentCount)
+            send(receiver, way, request->m_event, 0);
+        getCurrent()->clearLinks();
+    }
 }

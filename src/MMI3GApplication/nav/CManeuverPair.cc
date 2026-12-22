@@ -40,7 +40,7 @@ struct CTurnInfo {
 
 class CManeuverRoad {
 public:
-    int isEmpty() __asm__("FUN_082274a0");
+    int isValid() __asm__("FUN_082274a0");
 };
 
 class CManeuverSource {
@@ -149,7 +149,7 @@ bool CManeuverPair::combineSameRoad(const CManeuverRoad &road, CManeuver *next, 
 void CManeuverPair::startTurn(int type, int event, CManeuverSource *source, int distance, CManeuver *next,
                               const CTurnRoad *road, const CTurnInfo *info)
 {
-    if (!getCurrent()->getRoad().isEmpty())
+    if (!getCurrent()->getRoad().isValid())
         getCurrent()->append(next);
     if (info->m_isRoundabout) {
         CManeuver *current = getCurrent();
