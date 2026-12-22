@@ -18,6 +18,7 @@ public:
     void remove(int first, int last) __asm__("FUN_080b4860");
     void resize(int count, const CHBString &fill) __asm__("FUN_0806e14c");
     void clear() { resize(0, CHBString()); }
+    void append(const CHBString &value) { insert(count(), 1, &value); }
     int count() const { return m_count; }
 
     int m_count;

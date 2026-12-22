@@ -3,14 +3,17 @@
 
 #pragma interface
 
+#include "CGController.h"
 #include "CGHydraInterface.h"
 #include "CGHydraServer.h"
 #include "CGFileResource.h"
+#include "CGLoader.h"
 #include "CGnSystem.h"
 #include "CGnTrace.h"
 #include "CGTask.h"
 #include "CGTaskQueue.h"
 #include "CHeapObject.h"
+#include "CHeapReference.h"
 
 enum { GnChange = 64 };
 
@@ -19,62 +22,6 @@ class CGAtlasGetContainerTask;
 class CGAtlasGetContainersInAreaTask;
 class CGAtlasGetSurfaceContainerTask;
 class CGAtlasGetSurfaceContainersInAreaTask;
-
-class CGController {
-public:
-    CGController(CGHydraServer *server);
-    virtual ~CGController();
-    virtual void destroy();
-    virtual void printVersionInformation(int type);
-    virtual bool openDirect(const CHBString &fileName);
-    virtual bool open(CGFileResource *resource);
-    virtual bool close(CGFileResource *resource);
-    virtual void slot7();
-    virtual void slot8();
-    virtual void slot9();
-    virtual void requestGetContainersInArea(int token, int client, unsigned layer, const CHBList<SGPoint> &area);
-    virtual void requestGetSingleContainer(int token, int client, unsigned layer, unsigned long long container);
-    virtual void requestGetMultipleContainers(int token, int client, unsigned layer,
-                                              CHBList<unsigned long long> containers);
-    virtual void requestFreeContainer(const SGSingleContainer &container);
-    virtual void slot14();
-    virtual void slot15();
-    virtual void getLayers(unsigned type, CHBList<CGLayerInfo> &layers);
-    virtual void slot17();
-    virtual void slot18();
-    virtual void slot19();
-    virtual void slot20();
-
-    CGHydraServer *m_server;
-    int m_changed;
-};
-
-class CHeapReference {
-public:
-    CHeapReference() : m_object(0) {}
-    ~CHeapReference();
-    void release() __asm__("FUN_08cc4954");
-    CHeapObject *operator->() const { return m_object; }
-
-    CHeapObject *m_object;
-};
-
-class COrionLoader {
-public:
-    virtual void load();
-};
-
-class CGLoader : public CHeapObject, public COrionLoader {
-public:
-    CGLoader();
-    static bool create(CHeapManagement *heap, CHeapReference &loader) __asm__("FUN_09246200");
-    void addResource(CGResource *resource, unsigned index) __asm__("FUN_092462a0");
-    bool hasResource(CGResource *resource) __asm__("FUN_09246318");
-    CGResource *getResource(unsigned index) __asm__("FUN_092463cc");
-    void removeResources() __asm__("FUN_092463de");
-    unsigned long long getSize() __asm__("FUN_092463fa");
-    void setValid() __asm__("FUN_09246648");
-};
 
 bool createDatabase(CHeapManagement *heap, COrionLoader *loader, CHeapReference &database) __asm__("FUN_08cdff5c");
 bool createSurfaceModule(CHeapManagement *heap, CHeapReference &database, CHeapReference &surface)

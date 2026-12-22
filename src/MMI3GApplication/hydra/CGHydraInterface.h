@@ -21,6 +21,7 @@ public:
 };
 
 struct SGPoint {
+    int isEmpty() const { return m_x == 0 && m_y == 0; }
     int operator==(const SGPoint &other) const { return m_x == other.m_x && m_y == other.m_y; }
     void clear()
     {
@@ -39,6 +40,7 @@ struct SGArea {
         m_from.clear();
         m_to.clear();
     }
+    int isEmpty() const { return m_from.isEmpty() && m_to.isEmpty(); }
     bool intersects(const SGArea &other) const
     {
         return other.m_from.m_x <= m_to.m_x && other.m_from.m_y <= m_to.m_y && other.m_to.m_x >= m_from.m_x
@@ -95,6 +97,12 @@ struct SGRouteKey {
         m_c = other.m_c;
         m_index = other.m_index;
         return *this;
+    }
+
+    int operator==(const SGRouteKey &other) const
+    {
+        return m_index == other.m_index && m_0 == other.m_0 && m_4 == other.m_4 && m_8 == other.m_8
+            && m_c == other.m_c;
     }
 
     unsigned m_0;

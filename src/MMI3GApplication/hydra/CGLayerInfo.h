@@ -26,7 +26,10 @@ struct CGTileLayer {
 };
 
 struct CGRouteKey {
-    unsigned m_values[4];
+    unsigned m_0;
+    unsigned m_4;
+    unsigned m_8;
+    unsigned m_c;
 };
 
 struct CGRouteTileLayer : CGTileLayer {

@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "CHBString.h"
+#include "CGHydraInterface.h"
 #include "CGLayerInfo.h"
 #include "CGPointerList.h"
 #include "CHeapManagement.h"
@@ -15,8 +16,6 @@ class CGResourceAdministrator;
 class CGTaskQueue;
 
 class CGController;
-struct SGContainerElement;
-struct SGSingleContainer;
 
 class CGLayerHandler {
 public:
@@ -89,7 +88,8 @@ public:
 
     int m_4[26];
     CHBList<CGLayerInfo> m_layers;
-    int m_1c0[35];
+    int m_1c0[31];
+    SGArea m_navigableArea;
     int m_resourceVersion;
     int m_250[5];
 };
@@ -115,6 +115,7 @@ public:
         __asm__("FUN_080af410");
     void errorGetMultipleContainers(int token) __asm__("FUN_080af444");
     void registerController(CGController *controller, unsigned type) __asm__("FUN_080af7c0");
+    bool isBusy(int type) __asm__("FUN_080af974");
     void deregisterController(CGController *controller) __asm__("FUN_080af888");
 
     unsigned m_heapBaseHint;
