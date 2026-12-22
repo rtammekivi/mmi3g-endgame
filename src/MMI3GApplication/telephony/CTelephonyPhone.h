@@ -114,11 +114,6 @@ private:
 };
 
 struct CPINRequest {
-    const int &getStatus() const { return m_status; }
-    const int &getFacility() const { return m_facility; }
-    const unsigned char &getClass() const { return m_class; }
-
-private:
     int m_status;
     int m_facility;
     unsigned char m_class;
@@ -128,6 +123,7 @@ class CPINRequests {
 public:
     void removeFailed() __asm__("FUN_08980c5c");
     const CPINRequest &get(int i) const __asm__("FUN_0897ef3c");
+    const CPINRequest &first() const { return get(0); }
 
 private:
     char m_0[4];

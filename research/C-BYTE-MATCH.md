@@ -7851,3 +7851,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   ours with the pairs swapped): gcse hoists in the order the expressions first occur, and a call computes its last
   argument first. An object reached through an inline accessor is evaluated before the arguments:
   `objects().append(send->object())` for `m_objects.append(...)`. Declaration order of locals does not change it.
+- **One register argument of a call loaded before the stack arguments** (`mov.l @(4,r9),r7` ahead of the pushes, the
+  first argument still in the `jsr` slot): the argument is a member at a non-zero offset read directly from a
+  reference (`first().m_facility`), which costs more than one instruction and is copied to a register early; a member
+  at offset 0 is not. A getter returning `const int &` hides the offset and loads late, a getter returning by value
+  loads before the next call. Calls made before the stack adjustment come from inline accessors
+  (`const CPINRequest &first() const { return get(0); }`), not from `get(0)` written in the argument.
