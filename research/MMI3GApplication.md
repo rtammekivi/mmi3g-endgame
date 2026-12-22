@@ -2844,3 +2844,10 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - `0899f268` (`CPhonebookDownloadCtrlActionHandlerImpl::errorStateTimedOut`): the names "Bluetooth"/"undefined" go through `r1`
   into `r6` in the original, ours load `r6` directly; the rest is identical. The nested ternary on real string literals
   gives the original's code, `extern` arrays (unsized, sized, cast, `&x[0]`, inline helper, if/else) do not.
+- **`089a1680`** (`CPhonebookDeviceClient::responseSwitch`): the firmware keeps the address of `CHBTrace::info` in r8
+  across the four `m_storages[i] ==` tests and calls through it again, ours reloads it; `j` is compared and
+  `replaced = 1` is set through r2. Ruled out: `||`, inverted `&&` with swapped blocks, `continue`, a stored flag,
+  split `if`s, both orders of the loop locals.
+- **`089a291c`** (`CPhonebookDownloadCtrl` constructor): the temporary names for the two device clients share one stack
+  slot in the firmware (frame 8), ours get one each (frame 12). Ruled out: implicit conversion, explicit
+  `CHBString(...)`, by-value and `const &` name parameter.

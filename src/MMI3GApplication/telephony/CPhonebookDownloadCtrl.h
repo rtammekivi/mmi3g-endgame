@@ -14,6 +14,24 @@ enum TelPhonebookResult {
     PBRES_AUTH_FAILED = 7
 };
 
+enum TelPhonebookStorageResult {
+    PBSTORAGE_OK = 0,
+    PBSTORAGE_AUTH_FAILED = 4
+};
+
+enum TelPhonebookProtocol {
+    PBPROTOCOL_UNKNOWN = 0,
+    PBPROTOCOL_1 = 1,
+    PBPROTOCOL_2 = 2,
+    PBPROTOCOL_3 = 3,
+    PBPROTOCOL_4 = 4,
+    PBPROTOCOL_5 = 5,
+    PBPROTOCOL_6 = 6,
+    PBPROTOCOL_7 = 7
+};
+
+void reportPhonebookDownload(int kind, const char *text, int arg1, int arg2) __asm__("FUN_090281c8");
+
 enum TelPhonebookResponse {
     PBRESPONSE_OK = 0,
     PBRESPONSE_ERROR = 3,
@@ -43,6 +61,9 @@ enum PhonebookDownloadEvent {
 };
 
 struct CPhonebookConnectionInfo {
+    CPhonebookConnectionInfo();
+    ~CPhonebookConnectionInfo();
+
     CHBString m_bdAddr;
     CHBString m_simId;
     CHBString m_name;
@@ -65,8 +86,12 @@ struct CPhonebookDeleteRequest {
     int m_pending;
 };
 
+class CPhonebookDownloadCtrlActionHandler;
+
 class CPhonebookDownloadCtrlFSM {
 public:
+    CPhonebookDownloadCtrlFSM(CPhonebookDownloadCtrlActionHandler *actionHandler);
+    void start() __asm__("FUN_092211ac");
     void processEvent(int event) __asm__("FUN_0921e364");
     const char *getStateName() __asm__("FUN_0921d59c");
     void connect() __asm__("FUN_0921f6b4");
@@ -82,6 +107,7 @@ public:
     void downloadFinished() __asm__("FUN_09220a38");
     void reportDownloadAborted() __asm__("FUN_09220bf0");
 
+    void setDownloadState(int state) { m_downloadState = state; }
     CPhonebookDeleteRequest &getDeleteRequest() { return m_deleteRequest; }
 
     char m_0[0xc4];
@@ -107,7 +133,7 @@ struct CPhonebookDeviceData {
 
 class CPhonebookDeviceClient {
 public:
-    CPhonebookDeviceClient(CPhonebookDownloadCtrl *ctrl, const CHBString &name);
+    CPhonebookDeviceClient(CPhonebookDownloadCtrl *ctrl, CHBString name);
     virtual ~CPhonebookDeviceClient();
     virtual void onAvailabilityUpdate(const int &availability, const int &validity) __asm__("FUN_089a0cf0");
     virtual void responseAuthenticate(const TelPhonebookStorage &storage, const int &result) __asm__("FUN_089a0eb0");
@@ -116,7 +142,8 @@ public:
         __asm__("FUN_089a1598");
     virtual void responseSwitch(const int &result, const THBVector<int> &deviceIds) __asm__("FUN_089a1680");
     virtual void responseStorageUpdate(const TelPhonebookStorage &storage, int deviceId) __asm__("FUN_089a18d8");
-    virtual void responseDownload(const int &result, const THBVector<TelPhonebookResult> &results, const THBVector<int> &protocols)
+    virtual void responseDownload(const int &result, const THBVector<TelPhonebookStorageResult> &results,
+        const THBVector<TelPhonebookProtocol> &protocols)
         __asm__("FUN_089a1bf8");
     int requestAvailableStorages() __asm__("FUN_0899e160");
     int requestSupportedStorages() __asm__("FUN_0899e19c");
@@ -212,7 +239,7 @@ public:
     CProfileManagerClient(CPhonebookDownloadCtrl *ctrl);
     virtual ~CProfileManagerClient();
     virtual void responseLockDatabaseResult(const int &result) __asm__("FUN_0899de80");
-    virtual void responseDeviceConnectedResult(const int &result, int simNew, int simOld, int meNew, int meOld) __asm__("FUN_0899df2c");
+    virtual void responseDeviceConnectedResult(const int &result, int simNew, int meNew, int simOld, int meOld) __asm__("FUN_0899df2c");
     int requestDeviceConnected(const CHBString &bdAddr, const CHBString &simId, const CHBString &name) __asm__("FUN_0899e2e4");
     int requestDownloadFinished(int me, int sim) __asm__("FUN_0899e368");
     int requestDeviceDisconnected() __asm__("FUN_0899e3ac");
@@ -249,8 +276,8 @@ public:
     int m_4[4];
     CPhonebookBluetoothDevice *m_device;
     int m_24[9];
-    THBVector<CPhonebookBluetoothEntry> *m_60;
-    char m_64[100 - 64];
+    THBVector<CPhonebookBluetoothEntry> m_devices;
+    CHBString m_address;
 };
 
 class CPhonebookDatabaseClient {
@@ -264,7 +291,7 @@ private:
 class CPhonebookStorageProtocols {
 public:
     CPhonebookStorageProtocols();
-    int &set(const TelPhonebookStorage &storage, const int &protocol) __asm__("FUN_089a1bbc");
+    int &set(const TelPhonebookStorage &storage, const TelPhonebookProtocol &protocol) __asm__("FUN_089a1bbc");
     void clear() __asm__("FUN_089a0374");
 
 private:
@@ -282,7 +309,7 @@ public:
     virtual void v6();
     virtual void v7();
     virtual void v8();
-    virtual void v9();
+    virtual void requestStorageState(const int &state);
     virtual void v10();
     virtual void v11();
     virtual void v12();
