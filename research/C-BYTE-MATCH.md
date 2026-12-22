@@ -6881,3 +6881,21 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `if (v != 0) x = 1; else x = 0;` into memory gives the branch (dev-inic-flasher `optionsParse`).
 - **A loop test left at the top, entered by a jump past `i++`** (GCC 2.95): `if (c != EOF) a[i] = c; else break;` as
   the body; with `if (c == EOF) break;` first the loop is rotated (dev-inic-flasher `readBytes`).
+- **A value tested twice in a row (`tst rN,rN; bt L; ...; L: tst rN,rN`)**: a dead store before the second `if`
+  (`i = 0;` or `err = 0;`, overwritten later) stops jump threading from joining the tests; flow deletes it afterwards.
+  A dead store between two copies likewise keeps a register copy (`mov r8,r11 ... mov r11,r8`) that cse would drop
+  (dev-adjmanager `bcRestoreAdjustData`).
+- **A register handed out against the global allocation priorities**: the variable is copied from a block-local
+  temporary, whose local-alloc register it then prefers: `bios = biosFlash; ...; start = bios;` (dev-adjmanager
+  `bcRestoreAdjustData`).
+- **Every error path with its own epilogue**: `-fno-crossjumping` in the binary's flags (dev-adjmanager); check it on
+  the small functions with several error returns first.
+- **`clrt; movt rN` as the zero for some stores, `mov #0` for others**: an inlined helper's `if (p == NULL)` on a known
+  address folds to that zero; stores before the check use the plain constant, stores after it the `movt` one
+  (dev-adjmanager `main`).
+- **Error block inline after `tst rN,rN` instead of moved to the end**: `== 0` on an integer; on a pointer the
+  heuristic predicts it not taken and moves the block out of line. It tells an integer argument from a pointer one.
+- **Loads scheduled around a call whose 64-bit result is a varargs argument**: store the result in a local first
+  (`ms = uptimeMs(); slogf(..., ms);`) (dev-adjmanager `main`).
+- **The allocation pointer's initialiser**: `p = NULL` at the declaration before `p = calloc(...)` loses the no-alias
+  information of the result and so changes scheduling after it; try the declaration with and without it (dev-ipc).
