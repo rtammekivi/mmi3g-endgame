@@ -5,11 +5,18 @@
 
 #include "CGLoader.h"
 
+extern "C" void *memcpy(void *to, const void *from, unsigned size);
 int compareBytes(const char *a, const char *b, unsigned size) __asm__("memcmp");
 
 struct COrionName {
     enum { MaximumLength = 15 };
 
+    COrionName() {}
+    COrionName(const COrionName &other) : m_length(other.m_length)
+    {
+        if (other.m_length)
+            memcpy(m_text, other.m_text, other.m_length);
+    }
     int operator==(const char *text) const
     {
         if (compareBytes(text, m_text, m_length) != 0)
