@@ -7,7 +7,9 @@
 #define LOG_DEBUG1 6
 #define LOG_DEBUG2 7
 
+#define IOM_EVENT_TIME 2
 #define IOM_EVENT_STATUS 4
+#define IOM_EVENT_TRACK_INFO 14
 
 #define IOM_STOPPED 1
 #define IOM_PAUSED 2

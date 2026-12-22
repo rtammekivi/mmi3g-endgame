@@ -11,6 +11,8 @@ gen=$out/gen
 image=$out/image
 link=$root/layout/io-media-generic.link
 cobjects=$root/layout/io-media-generic.cobjects
+pinned=$root/layout/io-media-generic.pinned
+[ ! -f "$pinned" ] || cobjects=$pinned
 bu=$BINUTILS_2_16_1
 as=("$bu/gas/as-new" -little)
 ld=$BINUTILS_2_15/ld/ld-new
@@ -52,6 +54,7 @@ awk '$1=="export" {print $2}' "$link" | sort -u > exports.txt
 while read -r addr src rest; do
     case $addr in ''|'#'*) continue ;; esac
     name=c_$addr
+    [ "$addr" != 00000000 ] || { name=${src##*/}; name=c_new_${name%.*}; }
     path=$root/$src
     "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$(dirname "$path")" -I"$QNX_INCLUDE" \
         "${qnxdefs[@]}" -O1 -fno-function-cse -fno-delayed-branch -S -o "c/$name.s" "$path"
@@ -62,6 +65,11 @@ while read -r addr src rest; do
     "${as[@]}" --isa=sh4 -o "c/$name.o" "c/$name.s"
     echo "$name c/$name.o $addr $rest" >> cplace.txt
 done < <(cat "$cobjects" 2>/dev/null || true)
+if [ -f "$pinned" ]; then
+    python3 -I "$root/tools/pinned.py" --link "$link" --pinned "$pinned" --objects cplace.txt --ld "$ld" \
+        "$original" io-media-generic
+    exit
+fi
 if [ -s cplace.txt ]; then
     python3 -I "$root/tools/cplace.py" "$link" cplace.txt c
     while read -r name obj rest; do

@@ -1,14 +1,26 @@
+#include <devctl.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <unistd.h>
 #include "iom.h"
 #include "mmedia.h"
 
 #define NAME "a2dp_player"
 #define NSEC 1000000000ULL
 #define POLL_NSEC 100000000
+#define PAUSE_MSEC 1500
+#define DCMD_WMS_PLAYER_TIME 0x4010057c
+
+struct player_time {
+    int position;
+    int duration;
+    int reports;
+    int playing;
+};
 
 struct a2dp_class {
     int last_id;
@@ -38,6 +50,17 @@ struct a2dp {
     iom_status_t status;
     char reserved[16];
     iom_audio_info_t audio;
+    int fd;
+    unsigned interval;
+    unsigned told;
+    unsigned read_at;
+    unsigned paused_at;
+    int position;
+    int reports;
+    char playing;
+    char pausing;
+    char paused;
+    volatile char new_track;
 };
 
 static const char *setting(const struct options *global, const struct settings *s, const char *name)
@@ -104,6 +127,8 @@ static void *a2dp_create(struct a2dp_class *gc, struct iom *iom, struct options 
     g->iom = iom;
     g->gc = gc;
     g->options = options;
+    g->fd = -1;
+    g->reports = -1;
     if (pthread_mutex_init(&g->mutex, 0) == 0) {
         if (pthread_cond_init(&g->cond, 0) == 0) {
             pthread_mutex_lock(&gc->mutex);
@@ -134,6 +159,8 @@ static void a2dp_destroy(struct a2dp *g)
         if (g->stream)
             g->stream->streamer->Close(g->stream);
     }
+    if (g->fd != -1)
+        close(g->fd);
     free(g->output);
     pthread_cond_destroy(&g->cond);
     pthread_mutex_destroy(&g->mutex);
@@ -258,18 +285,84 @@ static int build(struct a2dp *g, AOIStream_t *stream, const char *url)
     return 0;
 }
 
+static void track_changed(void *mm, int32_t event, void *data, uint32_t size, void *arg)
+{
+    struct a2dp *g = arg;
+
+    g->new_track = 1;
+    pthread_cond_signal(&g->cond);
+}
+
+static unsigned mono_ms(void)
+{
+    struct timespec ts;
+
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
+
+static void car_plays(struct a2dp *g)
+{
+    g->pausing = 0;
+    g->paused = 0;
+}
+
+static void follow_player(struct a2dp *g, const struct player_time *t)
+{
+    unsigned now = mono_ms();
+
+    if (t->playing)
+        car_plays(g);
+    else if (g->playing) {
+        g->pausing = 1;
+        g->paused_at = now;
+    }
+    if (g->pausing && now - g->paused_at >= PAUSE_MSEC) {
+        g->pausing = 0;
+        g->paused = 1;
+    }
+    if (t->reports != g->reports) {
+        g->position = t->position > 0 ? t->position : 0;
+        g->told = now - g->interval;
+    } else if (g->playing && t->playing)
+        g->position += now - g->read_at;
+    if (g->position > t->duration)
+        g->position = t->duration > 0 ? t->duration : 0;
+    g->time.cur = g->position;
+    g->time.total = t->duration > 0 ? t->duration : 0;
+    g->playing = t->playing;
+    g->reports = t->reports;
+    g->read_at = now;
+    if (g->interval && g->status.state > IOM_STOPPED && now - g->told >= g->interval) {
+        g->told = now;
+        iom_event_send(g->iom, IOM_EVENT_TIME, &g->time, sizeof(g->time));
+    }
+}
+
 static void *status_thread(void *arg)
 {
     struct a2dp *g = arg;
     struct timespec ts;
     uint64_t nsec;
     uint32_t status;
-    int state, speed;
+    int state, speed, known;
+    struct player_time t;
 
     pthread_mutex_lock(&g->mutex);
     while (g->iom && !g->output)
         pthread_cond_wait(&g->cond, &g->mutex);
     while (g->iom) {
+        pthread_mutex_unlock(&g->mutex);
+        known = g->fd != -1 && devctl(g->fd, DCMD_WMS_PLAYER_TIME, &t, sizeof(t), 0) == 0;
+        pthread_mutex_lock(&g->mutex);
+        if (!g->iom)
+            break;
+        if (known)
+            follow_player(g, &t);
+        if (g->new_track) {
+            g->new_track = 0;
+            iom_event_send(g->iom, IOM_EVENT_TRACK_INFO, &g->time, sizeof(g->time));
+        }
         state = IOM_PLAYING;
         status = MmStatus(g->wms);
         speed = g->status.speed;
@@ -301,6 +394,10 @@ static void *status_thread(void *arg)
         default:
             io_log(NAME, LOG_ERROR, "Strange filter status (%d)", status);
             break;
+        }
+        if (state == IOM_PLAYING && g->paused) {
+            state = IOM_PAUSED;
+            speed = 0;
         }
         if (state != g->status.state || speed != g->status.speed) {
             g->status.speed = speed;
@@ -348,8 +445,11 @@ static int a2dp_set_device(struct a2dp *g, const char *device)
     strcpy(url, device);
     if ((err = build(g, s, url)))
         goto close;
+    if ((err = MmEventSubscribe(g->mm, MM_EVENT_TRACK, track_changed, g)))
+        io_log(NAME, LOG_ERROR, "No track events from the player (%d)", err);
     if (g->output && (err = finalize(g, g->output)))
         goto close;
+    g->fd = open(device, O_RDONLY);
     pthread_mutex_lock(&g->mutex);
     if ((err = pthread_create(&g->thread, 0, status_thread, g))) {
         pthread_mutex_unlock(&g->mutex);
@@ -388,6 +488,7 @@ static int a2dp_play(struct a2dp *g)
     int err;
 
     if ((err = pthread_mutex_lock(&g->mutex)) == 0) {
+        car_plays(g);
         if (g->status.state == IOM_STOPPED) {
             if (!g->output)
                 err = EINVAL;
@@ -425,6 +526,8 @@ static int a2dp_set_play_speed(struct a2dp *g, int speed)
 {
     pthread_mutex_lock(&g->mutex);
     if (speed != g->status.speed) {
+        if (speed)
+            car_plays(g);
         if (g->status.state > IOM_STOPPED) {
             if (set_speed(g->mm, speed)) {
                 pthread_mutex_unlock(&g->mutex);
@@ -542,32 +645,22 @@ static int a2dp_get_volume(struct a2dp *g, int id, iom_volume_t *v)
 
 static int a2dp_set_time_notification(struct a2dp *g, unsigned interval)
 {
+    pthread_mutex_lock(&g->mutex);
+    g->interval = interval;
+    pthread_mutex_unlock(&g->mutex);
     return 0;
 }
 
 static int a2dp_get_time_notification(struct a2dp *g, unsigned *interval)
 {
-    *interval = 0;
+    *interval = g->interval;
     return 0;
 }
 
 static int a2dp_get_time(struct a2dp *g, iom_time_t *t)
 {
-    int64_t *cur;
-    uint64_t *total;
-
     pthread_mutex_lock(&g->mutex);
     if (g->mm) {
-        if ((cur = MmGetResourceValue(g->mm, "Position")))
-            g->time.cur = *cur;
-        else
-            g->time.cur = 0;
-        if ((total = MmGetResourceValue(g->mm, "Duration")))
-            g->time.total = *total;
-        else
-            g->time.total = 0;
-        g->time.cur /= 1000;
-        g->time.total /= 1000;
         *t = g->time;
     }
     pthread_mutex_unlock(&g->mutex);
