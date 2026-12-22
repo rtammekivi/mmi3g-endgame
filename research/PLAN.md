@@ -34,6 +34,12 @@ QNX's io-media with Harman's nVidia graph and filter code, C++.
 Links with ld 2.15. Graph code (`nv-audio.cc`) is GCC 3.3.5 `-O0 -fomit-frame-pointer`, `wms_control` 3.3.5 `-O2`
 (`research/WHOLE-BINARY.md` section 3).
 
+## io-media-generic
+
+QNX's io-media with its stock graph modules, on the 3G Basic only (`make bnav io-media-generic-verify`). The Bluetooth module
+(`a2dp_player`) is C; the rest stays asm and is not planned. Links with ld 2.15, GCC 2.95 `-O1 -fno-function-cse
+-fno-delayed-branch` as mme-becker (`research/io-media-generic.md`).
+
 ## PSSBSSProcess
 
 The Harman code in C; SQLite 3.3.7 is built from its source. The Harman code is GCC 3.4.4 `-Os -fno-gcse`.
@@ -107,16 +113,16 @@ asm-first link (ld 2.16.1, `hashorder split`, `.data` 8-aligned by `units/align.
 
 ## vdev-logvolmgr
 
-Harman's logical volume manager (`usr/bin/vdev-logvolmgr`), GCC 3.4.4 `-m4`, 297 functions behind the asm-first
-link (ld 2.16.1, `hashorder split`). libgcc's objects sit between `libsocket.so.2` and `libc.so.2` on the link line
-(`@SOCKET`, `@LIBC`), QNX's static slog behind `libc.so.2`.
+Harman's logical volume manager (`usr/bin/vdev-logvolmgr`), GCC 3.4.4 `-m4` C behind the asm-first link; its
+functions go to C one original source file each, as `split` lines (`research/vdev-logvolmgr.md`).
 
 ## multicored
 
 Harman's multicore logging daemon (`usr/bin/multicored`, QNX 6.3.0 SP2 PSP10 runtime: crt objects without
 `SHARED`), GCC 3.4.4 `-m4a`, 225 functions behind the asm-first link (ld 2.16.1, `hashorder split`). libgcc sits
 between `libsocket.so.2` and `libc.so.2` (`@SOCKET`, `@LIBC`); the slog object behind `libc.so.2` builds from
-`$QNX_SLOG/slog.c` (2.95 `-O2 -msmallpools`, no `-fPIC`, no delay slots).
+`$QNX_SLOG/slog.c` (2.95 `-O2 -msmallpools`, no `-fPIC`, no delay slots). Functions go to C one source per topic, as
+`split` lines (`research/multicored.md`).
 
 ## devb-sdc-hbfpga
 
@@ -155,11 +161,6 @@ one file each (`research/dev-mv2trace.md`).
 
 Harman's IPC resource manager, GCC 3.4.4 `-m4a` C, 173 functions behind the asm-first link. Open: the parked
 functions in `research/dev-ipc.md`; the libgcc functions stay asm.
-
-## dev-mlb
-
-Harman's MLB resource manager, GCC 3.4.4 `-m4a` C behind the asm-first link, in C but for two functions: `fpgaAttach`
-and `rxThread` (`research/dev-mlb.md`).
 
 ## layermanager
 

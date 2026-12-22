@@ -542,3 +542,28 @@ void handlerStop(void)
 {
 }
 
+void handlerWake(unsigned char data)
+{
+    int wake;
+
+    if (data == 0) {
+        if ((flags & FLAG_FLOW) == 0) {
+            atomic_set(&flags, FLAG_FLOW);
+            wake = 1;
+        } else {
+            wake = 0;
+        }
+    } else {
+        wake = 0;
+        mutexLock(pendingMutex);
+        if (pending == 0 || idle == 1) {
+            wake = 1;
+            idle = 0;
+        }
+        pending++;
+        mutexUnlock(pendingMutex);
+    }
+    if (wake == 1)
+        pulseSend(handler, sendEvent, 0);
+}
+

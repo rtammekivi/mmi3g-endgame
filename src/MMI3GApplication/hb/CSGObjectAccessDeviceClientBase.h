@@ -3,6 +3,10 @@
 #include "CHBClientBase.h"
 
 class CHBClient_084c99a4;
+class CHBString;
+class CIdList;
+class CStringList;
+class CRecordList;
 
 class CSGObjectAccessDeviceClientBaseBroker {
 public:
@@ -11,6 +15,8 @@ public:
     void removeListener(CHBListener_093d4d2c *listener) __asm__("FUN_084c87f8");
     void request(int id, CHBClient_084c99a4 *client) __asm__("FUN_084c8840");
     void cancel(int id, CHBClient_084c99a4 *client) __asm__("FUN_084c8854");
+    int requestCreate(void *client, const int &device, const int &type, const CHBString &name,
+                      const int &flags) __asm__("FUN_084c8afc");
 };
 
 class CHBClient_084c99a4 {
@@ -30,7 +36,7 @@ public:
     CSGObjectAccessDeviceClientBase(void *context);
     virtual ~CSGObjectAccessDeviceClientBase();
     virtual void onMessage(CHBMessage *msg) __asm__("FUN_08fdbc64");
-    virtual int vf3() __asm__("FUN_08fdb36c");
+    virtual void objectAccessReady() __asm__("FUN_08fdb36c");
     virtual int vf4() __asm__("FUN_08fdb380");
     virtual int vf5() __asm__("FUN_08fdb394");
     virtual int vf6() __asm__("FUN_08fdb3a8");
@@ -80,9 +86,9 @@ public:
     virtual int vf50() __asm__("FUN_08fdb718");
     virtual int vf51() __asm__("FUN_08fdb72c");
     virtual int vf52() __asm__("FUN_08fdb740");
-    virtual int vf53() __asm__("FUN_08fdb754");
+    virtual void responseObjectTypes(const int &error, const CIdList &types) __asm__("FUN_08fdb754");
     virtual int vf54() __asm__("FUN_08fdb768");
-    virtual int vf55() __asm__("FUN_08fdb77c");
+    virtual void responseObjectType(const int &error, const CHBString &name) __asm__("FUN_08fdb77c");
     virtual int vf56() __asm__("FUN_08fdb790");
     virtual int vf57() __asm__("FUN_08fdb7a4");
     virtual int vf58() __asm__("FUN_08fdb7b8");
@@ -94,13 +100,13 @@ public:
     virtual int vf64() __asm__("FUN_08fdb830");
     virtual int vf65() __asm__("FUN_08fdb844");
     virtual int vf66() __asm__("FUN_08fdb858");
-    virtual int vf67() __asm__("FUN_08fdb86c");
+    virtual void responseObjects(const int &error, const CIdList &objects) __asm__("FUN_08fdb86c");
     virtual int vf68() __asm__("FUN_08fdb880");
-    virtual int vf69() __asm__("FUN_08fdb894");
+    virtual void responseGet(const int &error, const CIdList &types, const CRecordList &records) __asm__("FUN_08fdb894");
     virtual int vf70() __asm__("FUN_08fdb8a8");
     virtual int vf71() __asm__("FUN_08fdb8bc");
     virtual int vf72() __asm__("FUN_08fdb8d0");
-    virtual int vf73() __asm__("FUN_08fdb8e4");
+    virtual void responseModify(const int &error, const int &object) __asm__("FUN_08fdb8e4");
     virtual int vf74() __asm__("FUN_08fdb8f8");
     virtual int vf75() __asm__("FUN_08fdb90c");
     virtual int vf76() __asm__("FUN_08fdb920");
@@ -112,7 +118,7 @@ public:
     virtual int vf82() __asm__("FUN_08fdb998");
     virtual int vf83() __asm__("FUN_08fdb9ac");
     virtual int vf84() __asm__("FUN_08fdb9c0");
-    virtual int vf85() __asm__("FUN_08fdb9d4");
+    virtual void responseComplexTypes(const int &error, const CIdList &types, const CStringList &names) __asm__("FUN_08fdb9d4");
     virtual int vf86() __asm__("FUN_08fdb9e8");
     virtual int vf87() __asm__("FUN_08fdb9fc");
     virtual int vf88() __asm__("FUN_08fdba10");
@@ -126,7 +132,7 @@ public:
     virtual int vf96() __asm__("FUN_08fdbab0");
     virtual int vf97() __asm__("FUN_08fdbac4");
     virtual int vf98() __asm__("FUN_08fdbad8");
-    virtual int vf99() __asm__("FUN_08fdbaec");
+    virtual void responseDelete(const int &error, const int &object) __asm__("FUN_08fdbaec");
     virtual int vf100() __asm__("FUN_08fdbb00");
     virtual int vf101() __asm__("FUN_08fdbb14");
     virtual int vf102() __asm__("FUN_08fdbb28");
@@ -134,7 +140,7 @@ public:
     virtual int vf104() __asm__("FUN_08fdbb50");
     virtual int vf105() __asm__("FUN_08fdbb64");
     virtual int vf106() __asm__("FUN_08fdbb78");
-    virtual int vf107() __asm__("FUN_08fdbb8c");
+    virtual void responseGetAll(const int &error, const CIdList &types, const CRecordList &records) __asm__("FUN_08fdbb8c");
     virtual int vf108() __asm__("FUN_08fdbba0");
     virtual int vf109() __asm__("FUN_08fdbbb4");
     virtual int vf110() __asm__("FUN_08fdbbc8");
@@ -146,6 +152,12 @@ public:
     virtual void notify2() __asm__("FUN_08fdbc54");
 
     void request(int id, bool start) __asm__("FUN_08fdb324");
+    int requestObjectType(const int &type) __asm__("FUN_0896a454");
+    int requestObjects(const int &device, const int &type) __asm__("FUN_0896a494");
+    int requestDelete(const int &object) __asm__("FUN_0896a4d8");
+    int requestCreate(const int &device, const int &type, const CHBString &name, const int &flags) __asm__("FUN_0896a518");
+    int requestModify(const int &object, const int &type, const CStringList &values) __asm__("FUN_0896a5a0");
+    int requestComplexTypes(const int &object) __asm__("FUN_0896a5e8");
 
 private:
     CSGObjectAccessDeviceClientBaseBroker *m_broker;

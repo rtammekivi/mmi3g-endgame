@@ -100,3 +100,80 @@ void CPMMEPlayer::setVideoFormat(const int &mode, const CVideoLayout &layout)
     params.setLayout(layout);
     post(request);
 }
+
+void CPMMEPlayer::setTrackPosition(int track, const int &position, int seamless)
+{
+    CPlayerRequest *request = newRequest(28);
+    CPlayerParams &params = request->m_params;
+    params.setTrackNumber(track);
+    params.setPosition(position);
+    params.set28(seamless);
+    post(request);
+}
+
+void CPMMEPlayer::setWindow(long long id, const CVideoWindow &window)
+{
+    CPlayerRequest *request = newRequest(21);
+    CPlayerParams &params = request->m_params;
+    params.setWindowId(id);
+    params.setWindow(window);
+    post(request);
+}
+
+void CPMMEPlayer::selectFile(const unsigned long long &id)
+{
+    CPlayerRequest *request = newRequest(24);
+    CPlayerParams &params = request->m_params;
+    params.setFile(id);
+    post(request);
+}
+
+int CPMMEPlayer::range(const void *owner, int start, int length)
+{
+    attach(0x80000006, ++m_tracksession, owner);
+    CPlayerRequest *request = newRequest(35);
+    CPlayerParams &params = request->m_params;
+    params.setTrackNumber(start);
+    params.setLength(length);
+    request->m_tracksession = m_tracksession;
+    post(request);
+    return m_tracksession;
+}
+
+int CPMMEPlayer::listPath(const void *owner, const long long &medium, const CHBString &path, const unsigned &meta)
+{
+    attach(0x80000005, ++m_tracksession, owner);
+    CPlayerRequest *request = newRequest(32);
+    CPlayerParams &params = request->m_params;
+    params.setMedium(medium);
+    params.setName(path);
+    params.setMeta(meta);
+    request->m_tracksession = m_tracksession;
+    post(request);
+    return m_tracksession;
+}
+
+int CPMMEPlayer::listTrack(const void *owner, int start, const unsigned &meta)
+{
+    attach(0x80000005, ++m_tracksession, owner);
+    CPlayerRequest *request = newRequest(30);
+    CPlayerParams &params = request->m_params;
+    params.setTrackNumber(start);
+    params.setMeta(meta);
+    request->m_tracksession = m_tracksession;
+    post(request);
+    return m_tracksession;
+}
+
+int CPMMEPlayer::list(const void *owner, int start, int length, const unsigned &meta)
+{
+    attach(0x80000005, ++m_tracksession, owner);
+    CPlayerRequest *request = newRequest(31);
+    CPlayerParams &params = request->m_params;
+    params.setTrackNumber(start);
+    params.setLength(length);
+    params.setMeta(meta);
+    request->m_tracksession = m_tracksession;
+    post(request);
+    return m_tracksession;
+}

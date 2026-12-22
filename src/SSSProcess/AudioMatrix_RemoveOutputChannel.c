@@ -5,7 +5,7 @@ extern const char amx_allmodes[] __asm__("d_081754ec");
 int sAmxOutputChannel_SetModeNotification(struct AmxMatrix *m, struct AmxOutChan *c, const char *mode, unsigned int on) __asm__("FUN_080f54ac");
 int sAmx_SetOutputLink(struct AmxMatrix *m, struct AmxInChan *c, void *out, unsigned int reset) __asm__("FUN_080f3ad8");
 int sAmx_FlushQueue(struct AmxMatrix *m, void *q) __asm__("FUN_080f330c");
-int MsgQueue_DeInit(void **q);
+int MsgQueue_DeInit(struct MsgQueue **q);
 void internStarRec_PAL_free(void *p);
 
 static int sAmx_UnlinkOutput(struct AmxMatrix *m, struct AmxOutChan *c)

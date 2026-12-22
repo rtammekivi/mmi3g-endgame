@@ -38,6 +38,19 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
 
 ## Parked
 
+- `uarSysCallPlayCallback` (`0809dcf8`, `uniaudioreader/`, between `uar_syscalls.c` and `uar_syscalls_wait.c`): 17 of
+  496 halfwords. The original stores the zeroed locals from two zero registers in another order, and has the list
+  element in r9 and `&msg->u.play.count` in r10 where the draft swaps them. Not moved by: all 60 declaration orders,
+  `for` against `while`, the order of the `count` and `virtualChannels` stores, `elem = 0` in both arms.
+- `uniAudioReaderStop` (`0809b9c0`): the original keeps the constant 1 in r11 (range test and `stopRequest = 1`) and
+  shares r10 between `ret` and the message; 148 of 190 halfwords. Not moved by: `switch` on the status, a `stop = 1`
+  local, `switch (mode)`, `1 == mode`.
+- `uarLocal` (`080f9b18`, with inlined `uarLocalExistFiles`, `uarLocalInit`, `uarLocalPlay`, `uarLocalDeInit`; `play`
+  is `struct uarPlay *const` in all of them): about 40 instructions of 840 once aligned, all from the counter of
+  `uarLocalExistFiles`. The original compares it in r0 and stores it to its slot in the delay slot of the exit branch,
+  which looks like a rotated `for` whose two tests were cross-jumped; `cse` replaces the counter of our entry test by
+  the zero in r11. A second variable for the body (`idx = i; ... i = idx + 1`) gets the layout with the counter in r2.
+  Also open there: `size = 0` in `uarLocalPlay` takes r10 instead of r11.
 - `Srec_058` (`080bb054`, `-O0`): `tools/o0lift.py`'s draft plus a `case 0: break;` arm ahead of `case 0xcc10`
   in the result switch has every instruction right; only the first literal pool sits one barrier early (after the
   `bra` at `080bb13e` where the original waits for the one at `080bb17a`), so `find_barrier`'s `count_hi` runs out
@@ -61,6 +74,9 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
   give `scope` r13 and spill `out` instead, 244 of 312 halfwords. Ruled out: declaration orders, `volatile` (reloads
   `pool` for the null test), a struct of the three (memset or slot 0), `(void)&x` and an inlined helper taking
   `&scope` (both leave the code unchanged), and `-fno-strict-aliasing`, `-O2` or gcse on.
+- `GdmDict_GetEntry` (`08053b08`, the entry of a type 8 variable, -1 otherwise): 4 of 28 halfwords, the variable
+  pointer in r1 instead of r4, and only with `-fno-cse-follow-jumps -fno-cse-skip-blocks`; without them the -1 is kept
+  in r1 or r2. Tried early returns, nested ifs, `?:`, a `ret` variable, a local for the pointer and a `switch`.
 - `GDM_BuildRequest` (`08051f5c`, `GCFStruct_Init`, an inlined fill of id, to/from addresses and type 3,
   `GCFCreator_Create`, `FreeGCFStruct`): all but the registers of the fill's error code and `target` (r10 and r9 in
   the original, swapped in the draft), 12 of 118 halfwords. That needs a launder on the error code before its
@@ -103,3 +119,44 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
   r12/r10/r11 where the original has r10/r11/r12 (24 of 438 halfwords). Not moved by: declaration order of `ret`
   and `c`, setting `ret = 1` before `c = 0`, a local copy of `size`, `return ret` in the null tests (an `||` of the
   null tests breaks the structure).
+- `sRecorder_AmxMsgGetAudio` (08085ad0): 3 of 254 halfwords. The original divides twice (`size % channels != 0`, then a
+  second `__udivsi3`). `size /= channels; *audio = msg + header + (channel - 1) * size; *audioSize = size;` gives that
+  code, but keeps the quotient in the register of `size` (r7) where the original has r2. Any separate local for the
+  quotient is folded into the first division. Ruled out: other spellings of the remainder check, an inline helper,
+  `if (ret == 0)` after the check, dividing in place in a copy or in `*audioSize`.
+- `sRecorder_Thread` (08087ccc): the code shape matches, register allocation does not. The original keeps the main
+  `rec` in a stack slot (`@(28,r14)`) and gives r12/r13 to `pause`/`blocks` of the inlined `sRecorder_SegInit`; ours
+  gives r12 to `rec` (65 refs, live over the whole function) and spills `blocks`. Settled: `if (param == 0)` passes
+  `param` to the error call, `rec = param` after it, `type`/`msg`/`size`/`start`/`stop` with `ret` before `msg`,
+  the maximum of `count` and `pause` as an `if`/`else`, `rec->segBlockSize * 500` for `blockMs`, states 0, 3, 5 and 7
+  as an explicit empty case. Ruled out: `rec` as the parameter, `const`/`register`, `for (;;)`, other types or
+  splits of `blocks` and `pause`.
+- `Recorder_MemoAccessRequest` (0808c0b4): 2 halfwords. In the inlined `sRecorder_PersDataGetMemoAttributes` cleanup
+  the original stores `*group = 0` from a fresh `mov #0,r1`, ours reuses r8, known 0 from the loop condition
+  (`while (ret == 3 && end != 1)`). Ruled out: more folded parameter checks, a split `if (ret != 0)`, `do/while (0)`,
+  declaration order. Only an extra store after it moves it.- `0805a150` (76 bytes, reads a BStr int32 into a type and value pair): 4 of 40 halfwords, type and value registers (r9,
+  r8) swapped. Not moved by: store order, temporaries, bitfields, split returns, casts.
+- `playerStartPlayPreProcTTS` (`08062d7c`, with `playerPlayPreProcTTS` inlined, `{data, len}` by value): 36 lines; the
+  outer `ret` takes r10 instead of r9 and the instance r11 instead of r10. Not moved by: split conditions, `rc`
+  temporaries, `ret = 0` in the else.
+- `playerStartVoiceMemo` (`080628f4`): 424 of 588 halfwords; the instance takes r9 instead of r10 and the decoder name
+  is not kept in r9. Tried argument orders and a struct by value.
+- `DSR_StartEnroll` (`08067bc4`): 134 of 448 halfwords, only the tail: the original keeps two copies of the "DSR " error
+  report (51 gives DSR_ALREADY_ENROLLED through the `SSDsr_GetF12` pointer in r12, the rest DSR_ERROR reloading it), ours
+  merges them. Needs the redundant `enroll == 0` test in the inlined helper. Ruled out: `switch`, else-if, early
+  returns, more null checks.
+- `SSVERulePatternList_GetFileName4Rule` (`080703f0`): 283 of 356 halfwords; the original spills the rule name, file name
+  and dot index, ours keeps them in registers. Probably an inlined helper builds the "@voice:" name. `080706d4`
+  (`LookUp4IncompleteEncodedVEPrompt`) has the same shape and is untried.
+- `0806fee4` (free list of the rule patterns, 15 lines), `08070994` (`SetIncompleteEncodedVEPrompt`, 31 lines, r8/r9
+  swapped) and `08070e54` (`ReadFileToBuffer`, 17 lines, the read result and `ret` swapped): declaration orders,
+  early returns and nested ifs tried.
+- `08078a0c` (`SPMGetPath`): one delay slot: the original fills the `bra` of the wrong type arm with `*path = file`, ours
+  stores before the `bra`. The rest matches with an else-if chain that sets `ret = 0` per arm.
+- `08083898` and `0808373c` (count and id of a list file, tag, value, CRC): 3 lines. `int bad = file == 0 || value == 0;`
+  ahead of `int crc = 0;` gets the order; the zero takes r2 instead of r0 and `ret` is `movt` instead of 1.
+- `08083f14`, `080840c0` (free and lock of the pattern list, 10 and 12 lines): only registers, `ret` and the pointer
+  swapped. `08084174` (unlock, 9 lines): the original computes the loop condition as `(found ^ 1) & (ret == 1)`.
+- `08082b74` (string of a list file, 11 lines): `mov #0` for `ret` sits in the delay slot of `BStrStrLen`.
+- `0807806c` (`spm_error` attribute, 13 lines): the original does not subtract 1 from the switch value although 0
+  goes to the default arm.

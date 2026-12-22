@@ -1,8 +1,27 @@
 #pragma interface
 
 #include "CHBClientBase.h"
+#include "CHBString.h"
 
 class CHBClient_091a0db4;
+
+struct CProfileName {
+    int m_id;
+    CHBString m_name;
+};
+
+class CProfileNames {
+public:
+    CProfileNames();
+    CProfileNames(const CProfileNames &other);
+    ~CProfileNames();
+    int count() const { return m_count; }
+    const CProfileName &operator[](int index) const __asm__("FUN_08895a28");
+
+private:
+    int m_count;
+    int m_4[9];
+};
 
 class CSPHProfileManagerClientBaseBroker {
 public:
@@ -11,6 +30,19 @@ public:
     void removeListener(CHBListener_093d4d2c *listener) __asm__("FUN_091a01f0");
     void request(int id, CHBClient_091a0db4 *client) __asm__("FUN_091a0238");
     void cancel(int id, CHBClient_091a0db4 *client) __asm__("FUN_091a024c");
+
+    int m_0[25];
+    int m_activeProfile;
+    int m_104;
+    CProfileNames m_profileNames;
+    int m_148[3];
+    int m_maxLocalEntries;
+    int m_164[3];
+    int m_activeProfileValidity;
+    int m_180;
+    int m_profileNamesValidity;
+    int m_188[3];
+    int m_maxLocalEntriesValidity;
 };
 
 class CHBClient_091a0db4 {
@@ -69,6 +101,21 @@ public:
     virtual void notify2() __asm__("FUN_0919e5a4");
 
     void request(int id, bool start) __asm__("FUN_0919e278");
+    const int &getActiveProfile(int &validity) const
+    {
+        validity = m_broker->m_activeProfileValidity;
+        return m_broker->m_activeProfile;
+    }
+    const CProfileNames &getProfileNames(int &validity) const
+    {
+        validity = m_broker->m_profileNamesValidity;
+        return m_broker->m_profileNames;
+    }
+    const int &getMaxLocalEntries(int &validity) const
+    {
+        validity = m_broker->m_maxLocalEntriesValidity;
+        return m_broker->m_maxLocalEntries;
+    }
 
 private:
     CSPHProfileManagerClientBaseBroker *m_broker;

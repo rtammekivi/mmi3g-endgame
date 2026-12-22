@@ -15,10 +15,6 @@ recipe with `-m4` and `--isa=sh4` (`e_flags` 0x9).
 
 ## Parked
 
-- `devAdjGetInfo` `08044ca0`: 4 halfwords, the zero stored to `start`/`length` after the access mode is r1 before
-  `verbose` is loaded, the firmware loads `&verbose` into r1 first and has the zero in r0. The access mode store goes
-  through a pointer (an inlined setter taking `&accessMode`). Ruled out: arm orders, initialisers, struct/array/long
-  locals, inlined zeroing.
 - `bcGetAdjustInfo` `08042220`: 45 of 928 halfwords. The block search and the crc check are inlined helpers taking
   `&adjVars`, each with its own null check. The firmware reloads `status` from memory where the found-block paths join
   (`mov.l @(44,r11),r0`), gcse forwards the stored value here, which also moves the status constants between r0 and r1.

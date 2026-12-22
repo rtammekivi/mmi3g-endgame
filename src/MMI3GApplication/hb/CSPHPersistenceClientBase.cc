@@ -44,11 +44,11 @@ void CSPHPersistenceClientBase::responseReadInt(int, long long, int, const int &
 int CSPHPersistenceClientBase::vf8() { return hbNotSupported(); }
 int CSPHPersistenceClientBase::vf9() { return hbNotSupported(); }
 int CSPHPersistenceClientBase::vf10() { return hbNotSupported(); }
-int CSPHPersistenceClientBase::vf11() { return hbNotSupported(); }
+void CSPHPersistenceClientBase::responseReadArray(int device, long long key, const CByteList &value, const int &error) { hbNotSupported(); }
 int CSPHPersistenceClientBase::vf12() { return hbNotSupported(); }
 int CSPHPersistenceClientBase::vf13() { return hbNotSupported(); }
 int CSPHPersistenceClientBase::vf14() { return hbNotSupported(); }
-int CSPHPersistenceClientBase::vf15() { return hbNotSupported(); }
+void CSPHPersistenceClientBase::responseReadString(int device, long long key, const CHBString &value, const int &error) { hbNotSupported(); }
 int CSPHPersistenceClientBase::vf16() { return hbNotSupported(); }
 int CSPHPersistenceClientBase::vf17() { return hbNotSupported(); }
 int CSPHPersistenceClientBase::vf18() { return hbNotSupported(); }

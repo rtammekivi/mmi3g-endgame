@@ -1,0 +1,35 @@
+#ifndef RES_ERROR_H
+#define RES_ERROR_H
+
+enum res_error {
+    RES_E_SYNTAX = 2,
+    RES_E_NONE = 0,
+    RES_E_UNKNOWN = -1,
+    RES_E_IN_USE = -2,
+    RES_E_NOT_FOUND = -3,
+    RES_E_CONDITION = -4,
+    RES_E_REFERENCED = -5,
+    RES_E_OBJECT = -6,
+    RES_E_EXISTS = -7,
+    RES_E_NO_MEMORY = -8,
+    RES_E_INVALID_CONFIG = -9,
+    RES_E_INTRUSION = -10,
+    RES_E_NO_CONFIG = -11,
+    RES_E_CONFIG = -12,
+    RES_E_NO_PACKAGE_DIR = -13,
+    RES_E_NO_DEFINITION_DIR = -14,
+    RES_E_LIMIT = -15,
+    RES_E_DATA = -16,
+    RES_E_CONFIG_DAMAGED = -17,
+    RES_E_IO = -18,
+    RES_E_NO_FILE = -19,
+    RES_E_WRITE_PROTECT = -20,
+    RES_E_ABORTED = -21,
+    RES_E_INVALID = -22,
+    RES_E_UTILITY = -23,
+    RES_E_NOT_IMPLEMENTED = -24,
+    RES_E_PARAMETER = -26,
+    RES_E_NO_DEVICE = -28
+};
+
+#endif

@@ -32,7 +32,139 @@ typedef struct {
 
 static HANDLER *handlers;
 
-void rxThread(THREAD *t, void *arg);
+static void rxThread(THREAD *t, void *arg)
+{
+	HANDLER *h = arg;
+	DEVICE *dev;
+	EVENT *event;
+	int active, chid, coid, ret;
+	struct _pulse pulse;
+	MESSAGE *msg;
+	unsigned tag, start, size;
+
+	if (t != NULL && h != NULL) {
+		dev = h->dev;
+		active = 0;
+		TRACE_LOG(_SLOG_INFO, "dev-mlb: [rx mod %u] Thread started", dev->mod);
+		chid = threadCreateChannel(0);
+		coid = threadConnectToChannel(chid);
+		event = threadCreateEvent(coid, options.priority);
+		if (event == NULL) {
+			TRACE_LOG(_SLOG_ERROR, "dev-mlb: [rx mod %u] Can't create rx interrupt event", dev->mod);
+		} else {
+			threadCreateTerminationEvent(t, coid, 30);
+			threadSetState(t, THREAD_STATE_RUNNING);
+			halSetEvent(dev->mod, &event->ev, dev);
+			for (;;) {
+				start = TIMER_NOW();
+				halEnableInterrupt(dev->mod);
+				ret = threadWaitForEvents(t, chid, &pulse, 0);
+				if (ret == 0) {
+					TraceEvent(_NTO_TRACE_INSERTUSRSTREVENT, 20, "Read message start");
+					dev->trigger_count++;
+					for (;;) {
+						msg = queueGetWriteData(dev->queue);
+						if (msg != NULL) {
+							tag = halGetTag(dev->mod);
+							if (tag & TAG_ERROR) {
+								switch ((tag >> 16) & 7) {
+								case 0:
+									TRACE_LOG(_SLOG_INFO, "dev-mlb: [rx mod %u] Message discarded", dev->mod);
+									break;
+								case 1:
+									TRACE_LOG(_SLOG_ERROR, "dev-mlb: [rx mod %u] Protocol error (tag: 0x%08X)", dev->mod, tag);
+									dev->error_count++;
+									break;
+								default:
+									TRACE_LOG(_SLOG_ERROR, "dev-mlb: [rx mod %u] Unknown error (tag: 0x%08X)", dev->mod, tag);
+									dev->error_count++;
+									break;
+								}
+								active = 0;
+							} else if ((tag & TAG_FLAGS) == 0 || (tag & TAG_COUNT) == 0) {
+								TRACE_LOG(_SLOG_ERROR, "dev-mlb: [rx mod %u] Invalid tag received (tag: 0x%08X)", dev->mod, tag);
+								dev->error_count++;
+								active = 0;
+							} else {
+								if (active == 1) {
+									if (tag & TAG_FIRST) {
+										TRACE_LOG(_SLOG_ERROR, "dev-mlb: [rx mod %u] Start without end (tag: 0x%08X)", dev->mod, tag);
+										dev->error_count++;
+										active = 0;
+									}
+								} else {
+									if (tag & TAG_FIRST) {
+										msg->len = 0;
+										active = 1;
+									} else {
+										TRACE_LOG(_SLOG_ERROR, "dev-mlb: [rx mod %u] Incomplete buffer read (tag: 0x%08X)", dev->mod, tag);
+										dev->error_count++;
+									}
+								}
+								if (active == 1) {
+									size = msg->len + (tag & TAG_COUNT) * 4;
+									if (queueGetWriteSize(dev->queue) - sizeof(MESSAGE) < size) {
+										if (size < dev->max_size) {
+											size = dev->max_size;
+										} else {
+											size += 100;
+											TRACE_LOG(_SLOG_WARNING,
+												"dev-mlb: [rx mod %u] Queue element enlarged to unexpected size (max: %u bytes)",
+												dev->mod, dev->max_size);
+										}
+										msg = queueGetWriteDataExt(dev->queue, size + sizeof(MESSAGE));
+										TRACE_LOG(_SLOG_INFO, "dev-mlb: [rx mod %u] Queue element enlarged to %u bytes", dev->mod, size);
+									}
+									if (msg != NULL) {
+										TraceEvent(_NTO_TRACE_INSERTUSRSTREVENT, 20, "Read data");
+										halReadData(dev->mod, tag & TAG_COUNT, (unsigned *)(msg->data + msg->len));
+										TraceEvent(_NTO_TRACE_INSERTUSRSTREVENT, 20, "Read data end");
+										msg->len += (tag & TAG_COUNT) * 4;
+										if (tag & TAG_LAST) {
+											active = 0;
+											if (dev->trace == 1)
+												TRACE_LOG(_SLOG_DEBUG2, "dev-mlb: [rx mod %u] Msg received: %s", dev->mod,
+													traceGetDataString(msg->data, msg->len, dev->trace_buf, sizeof(dev->trace_buf)));
+											dev->msg_count++;
+											dev->max_len = msg->len >= dev->max_len ? msg->len : dev->max_len;
+											queueWriteDone(dev->queue);
+											deviceNotify(dev);
+											TraceEvent(_NTO_TRACE_INSERTUSRSTREVENT, 21, "Read message end");
+										}
+									} else {
+										TRACE_LOG(_SLOG_ERROR, "dev-mlb: [rx mod: %u] Not enough queue memory", dev->mod);
+										dev->error_count++;
+										active = 0;
+									}
+								}
+							}
+							break;
+						}
+						if ((unsigned)((unsigned long long)(TIMER_NOW() - start) / (TIMER_RATE() / 1000)) >= 5000) {
+							TRACE_LOG(_SLOG_ERROR, "dev-mlb: [rx mod %u] Unfinished message over %u ms", dev->mod, 5000);
+							active = 0;
+							break;
+						}
+						threadSleepUs(500);
+					}
+				} else {
+					if (ret != EINTR)
+						TRACE_LOG(_SLOG_ERROR, "dev-mlb: [rx mod %u] Error waiting for pulse", dev->mod);
+					break;
+				}
+			}
+			threadSetState(t, THREAD_STATE_TERMINATING);
+			halDisableInterrupt(dev->mod);
+			halClearEvent(dev->mod);
+			threadDisconnectFromChannel(coid);
+			threadDestroyChannel(chid);
+			threadDestroyEvent(event);
+			TRACE_LOG(_SLOG_INFO, "dev-mlb: [rx mod %u] Thread terminated", dev->mod);
+		}
+	} else {
+		TRACE_LOG(_SLOG_ERROR, "dev-mlb: Invalid arguments to start receiver thread");
+	}
+}
 
 static void txThread(THREAD *t, void *arg)
 {
