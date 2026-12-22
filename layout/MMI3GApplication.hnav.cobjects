@@ -4238,6 +4238,11 @@ split src/MMI3GApplication/nav/CGyroKalman_check.cc
 split src/MMI3GApplication/nav/CGyroKalman_scale.cc
 split src/MMI3GApplication/nav/CLimInterface_dispatch.cc
 split src/MMI3GApplication/nav/navSmallCalls.cc
+split src/MMI3GApplication/nav/navTestCommands.cc
+split src/MMI3GApplication/nav/CRGLaneSignMessage.cc
+split src/MMI3GApplication/nav/CRGLaneSigns.cc
+split src/MMI3GApplication/nav/CRGMotorwayLanes.cc
+split src/MMI3GApplication/nav/CRGMotorwayMarks.cc
 split src/MMI3GApplication/nav/FrenchNumberJoined.cc
 split src/MMI3GApplication/nav/CRussianLanguage_speech.cc
 split src/MMI3GApplication/nav/CRussianLanguage_forms.cc
