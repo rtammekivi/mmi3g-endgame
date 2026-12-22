@@ -8749,6 +8749,8 @@ split src/MMI3GApplication/navcore/acbs/scanNumbers.c
 split src/MMI3GApplication/navcore/acbs/systemClock.c
 split src/MMI3GApplication/navcore/acbs/taskTimer.c
 split src/MMI3GApplication/navcore/acbs/textCompare.c
+split src/MMI3GApplication/navcore/cdm/CCdmMountJob.cc
+split src/MMI3GApplication/navcore/cdm/CCdmNobssManagement.cc
 split src/MMI3GApplication/navcore/cdm/cdmDirectoryIterator.cc
 split src/MMI3GApplication/navcore/cdm/cdmDiscs.c
 split src/MMI3GApplication/navcore/cdm/cdmFileHandle.c
