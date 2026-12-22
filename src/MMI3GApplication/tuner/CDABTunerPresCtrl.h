@@ -786,6 +786,21 @@ public:
     int setOccupied(int occupied) __asm__("FUN_088ad7d0");
 };
 
+class CDABStreamValue {
+public:
+    const CHBByteStream &get() const __asm__("FUN_0809baa4");
+
+private:
+    char m_0[36];
+};
+
+class CDABBackgroundScan : public CDABAttribute {
+public:
+    char m_424[28];
+    CDABIntByteValue m_count;
+    CDABStreamValue m_data;
+};
+
 class CDABDevice {
 public:
     static CDABDevice *create(int instance, CDABDeviceListener *listener, int blocking) __asm__("FUN_088b44c8");
@@ -817,20 +832,25 @@ public:
     CDABSelectUserApp &getSelectUserApp() __asm__("FUN_091fd08a");
     CDABTunerOccupiedState &getTunerOccupiedState() __asm__("FUN_091fd09e");
     CDABTunerOccupied &getTunerOccupied() __asm__("FUN_091fd0b2");
+    CDABBackgroundScan &getBackgroundScanData() { return m_backgroundScan; }
     CDABAttribute &getBackgroundScan() __asm__("FUN_091fd0c6");
     static unsigned char getFBlockId() __asm__("FUN_091fd0da");
     unsigned short getInstance() const { return m_instanceHigh << 8 | m_instanceId; }
     unsigned char getInstanceHigh() const { return m_instanceHigh; }
     unsigned char getInstanceId() const { return m_instanceId; }
+    unsigned short getQueueId() const { return m_queueId; }
     int getSelectUserAppError(unsigned short handle) { return m_selectUserApp.getError(handle); }
 
 private:
     char m_0[4];
     unsigned char m_instanceHigh;
-    char m_5[64 - 5];
+    unsigned short m_queueId;
+    char m_8[64 - 8];
     unsigned char m_instanceId;
     char m_65[13032 - 65];
     CDABSelectUserApp m_selectUserApp;
+    char m_13456[14524 - 13032 - sizeof(CDABSelectUserApp)];
+    CDABBackgroundScan m_backgroundScan;
 };
 
 class CFollowingMasterControl : public CDABAttribute {
@@ -1121,6 +1141,7 @@ public:
     CDABList<CDABMOTInfo> &getMOTList() { return m_motList; }
     CDABList<CDABFMQuality> &getFMQualityList() { return m_fmQualityList; }
     CDABList<CDABDABQuality> &getDABQualityList() { return m_dabQualityList; }
+    CDABList<unsigned short> &getBackgroundScanList() { return m_backgroundScanList; }
     CDABLinkingDelayInfo &getLinkingDelayInfo() { return m_linkingDelayInfo; }
     CDABLinkingTunerInfo &getLinkingTunerInfo() { return m_linkingTunerInfo; }
     CDABFollowingMasterSettings &getFollowingMasterSettings() { return m_followingMasterSettings; }
@@ -1139,7 +1160,9 @@ protected:
     CDABList<CDABFMQuality> m_fmQualityList;
     CDABList<CDABDABQuality> m_dabQualityList;
     CDABList<CDABMOTInfo> m_motList;
-    int m_324[35];
+    int m_324[5];
+    CDABList<unsigned short> m_backgroundScanList;
+    int m_360[26];
 };
 
 class CPersistence {
@@ -1213,8 +1236,16 @@ private:
 
 class CDABTunerIPCheckThread {
 public:
+    virtual ~CDABTunerIPCheckThread();
+    virtual int execute() __asm__("FUN_088bbda8");
+    static void notifyAvailable(const int &available) __asm__("FUN_088bbd88");
     static void addListener(CDABTunerIPCheckListener *listener) __asm__("FUN_088aec84");
     static int create(const char *name) __asm__("FUN_088b3d54");
+
+private:
+    int m_4[10];
+    int m_initialized;
+    int m_socket;
 };
 
 class CDABTunerPresCtrl : public CHBComponentBase,
@@ -1356,7 +1387,7 @@ private:
     void updateFrequencyTable(int table) __asm__("FUN_088b99cc");
     void processStatusRadioText() __asm__("FUN_088af654");
     void processStatusDRC() __asm__("FUN_088aef18");
-    void processStatusProgramTypes() __asm__("FUN_088b4b1c");
+    void processStatusBackgroundScan() __asm__("FUN_088b4b1c");
     void sendAbort(unsigned short functionId, unsigned short handle, int hasData) __asm__("FUN_088ba120");
     bool abortTuneEnsemble() __asm__("FUN_088ba250");
     bool abortSeekService() __asm__("FUN_088ba2f8");

@@ -258,7 +258,7 @@ void CDABTunerPresCtrl::processStatus(const CHBNotificationEvent &event)
             processStatusMOTDecoder(id, 0);
             break;
         case 0xc02:
-            processStatusProgramTypes();
+            processStatusBackgroundScan();
             break;
         case 0xf13:
             processStatusUserAppListRU(id, data.m_field, 0);
