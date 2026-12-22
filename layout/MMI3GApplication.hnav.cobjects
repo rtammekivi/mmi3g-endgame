@@ -3763,6 +3763,7 @@ split src/MMI3GApplication/datadisplay/SPHDataDisplay_request.cc
 split src/MMI3GApplication/datadisplay/SPHDataDisplay_stub.cc
 split src/MMI3GApplication/datadisplay/SPHDataDisplay_values.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayLogDevRangesStaticInit.cc
+split src/MMI3GApplication/datadisplay/CHBLogDevDataDisplay.cc
 split src/MMI3GApplication/diaghmi/CDiagHMIImpl.cc
 split src/MMI3GApplication/diaghmi/CDiagHMIMethodImpl.cc
 split src/MMI3GApplication/diaghmi/CDiagHMIMethodImpl_attributes.cc
@@ -4147,6 +4148,9 @@ split src/MMI3GApplication/car/codeCheck.cc
 split src/MMI3GApplication/car/codeReject.cc
 split src/MMI3GApplication/car/CCarBAPRecordFunctions.cc
 split src/MMI3GApplication/car/CCarCDEFRecordFunctions.cc
+split src/MMI3GApplication/car/CHBLogDevCarBAP.cc
+split src/MMI3GApplication/car/CHBLogDevCarCDEF.cc
+split src/MMI3GApplication/car/CHBLogDevCarService.cc
 split src/MMI3GApplication/swdl/CSPSwdlDevCtrlDebug.cc
 split src/MMI3GApplication/swdl/CSPHSwdlProgressStubDebug.cc
 split src/MMI3GApplication/swdl/CSPHSwdlSelectionStubDebug.cc
@@ -4618,6 +4622,7 @@ split src/MMI3GApplication/mme/CPSyncSourceSRM_dtor.cc
 split src/MMI3GApplication/mme/CPMMEFolderSelectsFake_setMediaId.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_publish.cc
 split src/MMI3GApplication/mme/CRecorderRequests_ctor.cc
+split src/MMI3GApplication/mme/CHBLogDevMmePlayer.cc
 split src/MMI3GApplication/audio/CSingletonListDtor.cc
 split src/MMI3GApplication/audio/audioParkedRetries.cc
 split src/MMI3GApplication/audio/AV32B.cc
@@ -5442,6 +5447,7 @@ split src/MMI3GApplication/bt/CBrowserParkedB.cc
 split src/MMI3GApplication/bt/CBluetoothLogDevRangesStaticInit.cc
 split src/MMI3GApplication/bt/jobQueueForwarders.cc
 split src/MMI3GApplication/bt/CBluetoothArrayFunctions.cc
+split src/MMI3GApplication/bt/CHBLogDevBluetoothRegister.cc
 split src/MMI3GApplication/eng/CEngParkedA.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_request.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_processFM.cc
@@ -5564,6 +5570,9 @@ split src/MMI3GApplication/tuner/CDABTunerRecordFunctions.cc
 split src/MMI3GApplication/tuner/CFollowingTunerRecordFunctions.cc
 split src/MMI3GApplication/tuner/CSDARSTunerRecordFunctions.cc
 split src/MMI3GApplication/tuner/CTIMTunerRecordFunctions.cc
+split src/MMI3GApplication/tuner/CHBLogDevDABTuner.cc
+split src/MMI3GApplication/tuner/CHBLogDevSDARSTuner.cc
+split src/MMI3GApplication/tuner/CHBLogDevTIMTuner.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAll.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAllProfileVoiceTags.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAllVoiceTags.cc
