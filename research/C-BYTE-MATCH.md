@@ -6838,3 +6838,13 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `#2` in a callee-saved register instead of two local `mov #2,r1`). Factoring `a(2) || b()` into an `inline int`
   helper puts a return-value join ahead of `c()` during `06.cse` that stops `cse_skip_blocks` from propagating `#2`,
   while later passes collapse the join cleanly (`MMI3GApplication` `sendShowPopup`).
+- **`mov #0,r4` missing ahead of an error call for a null handle, and `@(4,rN)` loads scheduled later than in the
+  original**: the `void *param` is passed on itself and the typed pointer is assigned only in the `else`
+  (`struct uar *uar; if (param == 0) log(param, ...); else { uar = param; ...`). `struct uar *uar = param;` at the top
+  gives the pointer a known base, which drops its alias conflicts with the pushed arguments
+  (SSSProcess `uar_syscall_thread.c`).
+- **Every error arm one reload register off**: look for one insn that needs an extra reload far away before steering
+  the rotation. A field stored through a reloaded pointer before the other stores of its block added r1 and r3 to the
+  spill registers and fixed 100 halfwords all over the function (SSSProcess `uar_init.c`).
+- **An `int` out-parameter in a frame slot read with `mov.w @rN`** is `*(unsigned short *)&value`; declaring it
+  `unsigned short` moves the slots.

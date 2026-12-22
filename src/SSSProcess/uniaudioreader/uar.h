@@ -9,6 +9,9 @@ struct uarSync {
 struct uarCompParams {
     char *prefix;
     int instId;
+    int amxSvcCompId;
+    int *amxChannelId;
+    void *decoderParams;
 };
 
 struct uarAmxChannel {
@@ -39,15 +42,20 @@ struct uarComConfig {
 struct uar {
     struct uarCompParams *compParams;
     void *cdispatcher;
-    int f8;
+    void *configMgr;
     void *amxSvcComp;
     struct uarAmxChannel *amx;
     void *memoryMgr;
     int mode;
     struct uarComConfig *comConfig;
-    int f32[2];
+    int windowingSize;
+    unsigned int preBufferSize;
     char *path;
-    int f44[4];
+    int msgQueueSize;
+    int memoryBufferSize;
+    unsigned short blockSize;
+    unsigned short bundleSize;
+    unsigned char sampleAlignment;
     void *threadSysCall;
     void *threadAmx;
     void *mutexFlags;
@@ -77,14 +85,16 @@ struct uarAmxMsg {
     unsigned int type;
 };
 
+struct uarPlay {
+    char **files;
+    unsigned short count;
+    unsigned char virtualChannels;
+};
+
 struct uarSysCallMsg {
     unsigned int type;
     union {
-        struct {
-            char **files;
-            unsigned short count;
-            unsigned char virtualChannels;
-        } play;
+        struct uarPlay play;
         struct GCFStruct *resp;
     } u;
 };

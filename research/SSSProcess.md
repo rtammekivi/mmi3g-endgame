@@ -38,6 +38,19 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
 
 ## Parked
 
+- `uarSysCallPlayCallback` (`0809dcf8`, `uniaudioreader/`, between `uar_syscalls.c` and `uar_syscalls_wait.c`): 17 of
+  496 halfwords. The original stores the zeroed locals from two zero registers in another order, and has the list
+  element in r9 and `&msg->u.play.count` in r10 where the draft swaps them. Not moved by: all 60 declaration orders,
+  `for` against `while`, the order of the `count` and `virtualChannels` stores, `elem = 0` in both arms.
+- `uniAudioReaderStop` (`0809b9c0`): the original keeps the constant 1 in r11 (range test and `stopRequest = 1`) and
+  shares r10 between `ret` and the message; 148 of 190 halfwords. Not moved by: `switch` on the status, a `stop = 1`
+  local, `switch (mode)`, `1 == mode`.
+- `uarLocal` (`080f9b18`, with inlined `uarLocalExistFiles`, `uarLocalInit`, `uarLocalPlay`, `uarLocalDeInit`; `play`
+  is `struct uarPlay *const` in all of them): about 40 instructions of 840 once aligned, all from the counter of
+  `uarLocalExistFiles`. The original compares it in r0 and stores it to its slot in the delay slot of the exit branch,
+  which looks like a rotated `for` whose two tests were cross-jumped; `cse` replaces the counter of our entry test by
+  the zero in r11. A second variable for the body (`idx = i; ... i = idx + 1`) gets the layout with the counter in r2.
+  Also open there: `size = 0` in `uarLocalPlay` takes r10 instead of r11.
 - `Srec_058` (`080bb054`, `-O0`): `tools/o0lift.py`'s draft plus a `case 0: break;` arm ahead of `case 0xcc10`
   in the result switch has every instruction right; only the first literal pool sits one barrier early (after the
   `bra` at `080bb13e` where the original waits for the one at `080bb17a`), so `find_barrier`'s `count_hi` runs out

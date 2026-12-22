@@ -42,7 +42,8 @@ void *uarAmxProcessingThread(void *param)
                     discard = 0;
                     if (uarSyncAction(uar->syncStartPlaying, 0) == 0) {
                         end = 1;
-                        uarError(uar->cdispatcher, 1, "uarAmxProcessingThread(), uarSyncAction() failed", UAR_FILE, 149);
+                        uarError(uar->cdispatcher, 1, "uarAmxProcessingThread(), uarSyncAction() failed", UAR_FILE,
+                                 149);
                     }
                 }
                 if (uarSyncAction(uar->syncWindowing, 0) == 0) {

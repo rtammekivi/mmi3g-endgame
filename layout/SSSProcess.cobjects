@@ -250,6 +250,7 @@
 0809b424 src/SSSProcess/uniaudioreader/uar_svccomp.c
 0809bb40 src/SSSProcess/uniaudioreader/uar_syscall_thread.c
 0809be3c src/SSSProcess/uniaudioreader/uar_deinit.c
+0809c4bc src/SSSProcess/uniaudioreader/uar_init.c
 0809d034 src/SSSProcess/uniaudioreader/uar_sync.c .rodata=0815ce34
 0809d3d4 src/SSSProcess/uniaudioreader/uar_syscalls.c
 0809e0d8 src/SSSProcess/uniaudioreader/uar_syscalls_wait.c

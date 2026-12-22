@@ -102,7 +102,8 @@ void uarRemoteDisconnect(struct uar *uar)
     else if (uar->comConfig->com == 0)
         uarInfo(uar->cdispatcher, "uarRemoteDisconnect(), invalid parameter \"uar->comConfig->comHandle\"");
     else if (StarRec_PAL_MutexWait(uar->mutexCommConnect) != 0)
-        uarError(uar->cdispatcher, 1, "uarGetIndicator(), function call StarRec_PAL_MutexWait() failed", UAR_FILE, 1644);
+        uarError(uar->cdispatcher, 1, "uarGetIndicator(), function call StarRec_PAL_MutexWait() failed", UAR_FILE,
+                 1644);
     else {
         if (uar->connected == 1) {
             if (uar->comConfig->com->close(uar->comConfig->com) != 0)
@@ -140,7 +141,8 @@ int uarRemoteConnect(struct uar *uar)
         }
         if (StarRec_PAL_MutexSignal(uar->mutexCommConnect) != 0) {
             ret = 0;
-            uarError(uar->cdispatcher, 1, "uarRemoteConnect(), function call StarRec_PAL_MutexSignal() failed", UAR_FILE,
+            uarError(uar->cdispatcher, 1, "uarRemoteConnect(), function call StarRec_PAL_MutexSignal() failed",
+                     UAR_FILE,
                      1595);
         }
     }
