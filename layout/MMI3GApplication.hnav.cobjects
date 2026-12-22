@@ -3353,6 +3353,12 @@ split src/MMI3GApplication/hb/dsiStubPairPost.cc
 split src/MMI3GApplication/hb/sortedListFindMost.cc
 split src/MMI3GApplication/hb/listCopyCtorMost.cc
 split src/MMI3GApplication/hb/dsiStubPost.cc
+split src/MMI3GApplication/hb/CHBSessionStubAttributes.cc
+split src/MMI3GApplication/hb/CHBBrowseStubAttributes.cc
+split src/MMI3GApplication/hb/CHBAccountStubAttributes.cc
+split src/MMI3GApplication/hb/CHBPlayerStubAttributes.cc
+split src/MMI3GApplication/hb/CHBDirectoryStubAttributes.cc
+split src/MMI3GApplication/hb/CHBSettingsStubAttributes.cc
 split src/MMI3GApplication/fam19/fam19_a.cc
 split src/MMI3GApplication/fam19/fam19_b.cc
 split src/MMI3GApplication/fam19/fam19_c.cc
