@@ -1763,6 +1763,7 @@ split src/MMI3GApplication/bt/CBTLeft14.cc
 split src/MMI3GApplication/bt/CBTLeft14Str.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlPost14.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrl_responseInitBrowser.cc
+split src/MMI3GApplication/browser/CBrowserJobRunner_mountJobExe.cc
 split src/MMI3GApplication/bt/CSmsFSMPost14.cc
 split src/MMI3GApplication/bt/CSmsFSMTrace14.cc
 split src/MMI3GApplication/bt/CSmsFSMRec14.cc

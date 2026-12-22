@@ -7875,3 +7875,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A callee's address in r0 where ours loads r1 (or the reverse), nothing else off**: the callee's declared return
   type. A call whose (unused) result is an `int`/`bool` takes its address through r0, a `void` one through r1
   (`responseInitBrowser`: the settings setter returns a value nobody reads). Change the one declaration, not the flags.
+- **A discarded struct result that still needs its frame slot and the callee through r1**: give the returned struct a
+  declared copy constructor (`CHBJobId`), so the call returns into a temporary, and drop the result
+  (`thread->add(job);`). A member loaded after `new` means the new object went into a local first (`mountJobExe`).
