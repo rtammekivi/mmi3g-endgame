@@ -77,6 +77,70 @@ private:
     int m_4[3];
 };
 
+class CTVEwsText {
+public:
+    CTVEwsText &operator=(const CTVEwsText &other) __asm__("FUN_0808ab5c");
+
+private:
+    int m_0[4];
+};
+
+struct CTVEwsTime {
+    CTVEwsTime &operator=(const CTVEwsTime &other)
+    {
+        if (&other != this) {
+            m_hour = other.m_hour;
+            m_minute = other.m_minute;
+            m_second = other.m_second;
+        }
+        return *this;
+    }
+
+    unsigned char m_hour;
+    unsigned char m_minute;
+    unsigned char m_second;
+};
+
+struct CTVEwsEntry {
+    CTVEwsEntry();
+    ~CTVEwsEntry();
+    void setTime(const CTVEwsTime &time) { m_time = time; }
+
+    int m_id;
+    CTVEwsTime m_time;
+    int m_severity;
+    int m_category;
+    CTVEwsText m_text;
+};
+
+class CTVEwsList {
+public:
+    CTVEwsList();
+    ~CTVEwsList();
+    void add(const CTVEwsEntry &entry) __asm__("FUN_089b50cc");
+
+private:
+    int m_0[11];
+};
+
+struct CTVEwsData {
+    int m_id;
+    int m_time;
+    int m_severity;
+    int m_category;
+    CTVEwsText m_text;
+};
+
+class CTVEwsDataVector {
+public:
+    int count() const { return m_count; }
+    CTVEwsData &at(int index) __asm__("FUN_089b43c0");
+
+private:
+    int m_count;
+    int m_4[23];
+};
+
 class CTVTunerProxy {
 public:
     CTVTunerProxy();
@@ -106,7 +170,7 @@ public:
     virtual void v24();
     virtual void v25();
     virtual void v26();
-    virtual void v27();
+    virtual void sendEwsList(const CTVEwsList &list);
     virtual void v28();
     virtual void v29();
     virtual void v30();
@@ -335,6 +399,11 @@ public:
     void selectNextService(const int &direction, const int &mode) __asm__("FUN_089b6664");
     void setNormAreas(const CTVNormAreaList &areas) __asm__("FUN_089b7178");
     void processNormAreas() __asm__("FUN_089b4684");
+    void processEwsData() __asm__("FUN_089b50e8");
+    CTVEwsTime convertEwsTime(const int &time) __asm__("FUN_089b622c");
+    int convertSeverity(const int &severity) __asm__("FUN_089b61f4");
+    int convertCategory(const int &category) __asm__("FUN_089b62b4");
+    void traceEwsEntry(const CTVEwsEntry &entry) __asm__("FUN_089b43f8");
     int toResult(const int &status) __asm__("FUN_089b5ddc");
     void stopVideo() __asm__("FUN_089b22c4");
 
