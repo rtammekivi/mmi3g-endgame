@@ -5604,3 +5604,4 @@ split src/MMI3GApplication/usb/CUSBPowerMonitor.cc
 split src/MMI3GApplication/waveplayer/CWavePlayerPresCtrl.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrl_requests.cc
 split src/MMI3GApplication/timemanager/SGTimeClockShm_setTime.cc
+split src/MMI3GApplication/waveplayer/CWavePlayerPresCtrl_audioManagement.cc

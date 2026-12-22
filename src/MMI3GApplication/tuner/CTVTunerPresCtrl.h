@@ -64,6 +64,19 @@ private:
     int m_0[7];
 };
 
+class CTVNormAreaList {
+public:
+    CTVNormAreaList();
+    ~CTVNormAreaList();
+    int count() const { return m_count; }
+    const int &at(int index) const __asm__("FUN_080a0610");
+    void add(const int &area) __asm__("FUN_0806dfe8");
+
+private:
+    int m_count;
+    int m_4[3];
+};
+
 class CTVTunerProxy {
 public:
     CTVTunerProxy();
@@ -82,7 +95,7 @@ public:
     virtual void v13();
     virtual void v14();
     virtual void v15();
-    virtual void v16();
+    virtual void updateNormAreas(const CTVNormAreaList &areas);
     virtual void v17();
     virtual void v18();
     virtual void v19();
@@ -309,16 +322,6 @@ private:
     int m_4[2];
 };
 
-class CTVNormAreaList {
-public:
-    int count() const { return m_count; }
-    const int &at(int index) const __asm__("FUN_080a0610");
-
-private:
-    int m_count;
-    int m_4[2];
-};
-
 class CTVTunerPresCtrl : public CTVTunerProxy, public CTVTunerListener, public CVideoManagementListener,
                          public CTVTunerSubSystem, public CPersistence, public CPersistenceClient, public CPresCtrlBase {
 public:
@@ -331,6 +334,7 @@ public:
     int findService(CTVEpgEntry &entry, const CTVServiceList &services) __asm__("FUN_089b45b4");
     void selectNextService(const int &direction, const int &mode) __asm__("FUN_089b6664");
     void setNormAreas(const CTVNormAreaList &areas) __asm__("FUN_089b7178");
+    void processNormAreas() __asm__("FUN_089b4684");
     int toResult(const int &status) __asm__("FUN_089b5ddc");
     void stopVideo() __asm__("FUN_089b22c4");
 

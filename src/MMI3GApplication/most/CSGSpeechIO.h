@@ -33,7 +33,7 @@ public:
     void request(unsigned id, CAudioManagementClient *client) __asm__("FUN_0839085c");
     void registerSource(const int &source, unsigned char block, unsigned char instance, int number) __asm__("FUN_08390948");
     void registerSink(const int &sink, unsigned char block, unsigned char instance, int number) __asm__("FUN_083909fc");
-    const int &state() const { return m_state; }
+    int state() const { return m_state; }
     const int &registered() const { return m_registered; }
     int isReady() const
     {
