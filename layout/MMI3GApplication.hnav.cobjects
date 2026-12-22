@@ -2366,6 +2366,10 @@ split src/MMI3GApplication/fam13/fam13_g.cc
 split src/MMI3GApplication/fam13/fam13_h17.cc
 split src/MMI3GApplication/fam13/fam13_h18.cc
 split src/MMI3GApplication/fam13/fam13_h19.cc
+split src/MMI3GApplication/view/dialogViews.cc
+split src/MMI3GApplication/view/menuViews.cc
+split src/MMI3GApplication/view/panelViews.cc
+split src/MMI3GApplication/view/selectionViews.cc
 split src/MMI3GApplication/most/CMostElementSelect.cc
 split src/MMI3GApplication/most/CMostDeviceFactory.cc
 split src/MMI3GApplication/most/CPAudi3GDiagnosticsReport.cc
