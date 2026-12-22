@@ -21,8 +21,6 @@ enum { MaxConfigCount = 40, SurfaceFlags = 3 };
 
 extern "C" {
 void *memcpy(void *to, const void *from, unsigned size);
-int pthread_mutex_lock(CHBMutex *mutex);
-int pthread_mutex_unlock(CHBMutex *mutex);
 int gf_display_attach(gf_display **display, gf_dev_t device, int index, CGDisplayInfo *info);
 EGLDisplay eglGetDisplay(gf_dev_t device);
 int eglInitialize(EGLDisplay display, int *major, int *minor);

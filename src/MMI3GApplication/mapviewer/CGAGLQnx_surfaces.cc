@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZTV8CGAGLQnx=0x0982eb3c memset=0x0804b7cc printf=0x08048fc4 eglGetError=0x0804b644 eglDestroySurface=0x0804c0c4 eglDestroyContext=0x0804a438 eglBindTexImage=0x0804ce70 eglCreatePbufferSurface=0x0804a828 gf_surface_free=0x0804a390 gf_context_free=0x0804c7fc _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN8CGAGLQnxC1Ev=0x08d0753c _ZN8CGAGLQnx11bindSurfaceEP12CGSurfaceQnx=0x08d075e0 _ZN8CGAGLQnx18initPBufferSurfaceEP12CGSurfaceQnxPKS0_=0x08d07798 _ZN8CGAGLQnx7cleanupEP12CGSurfaceQnx=0x08d078dc _ZN15CGDisplayFormatC1Ev=0x08d06758 _ZN9CGAGLBaseC2Ev=0x08d0e4c8 */
+/* asmtree-syms: _ZTV8CGAGLQnx=0x0982eb3c memset=0x0804b7cc printf=0x08048fc4 eglGetError=0x0804b644 eglDestroySurface=0x0804c0c4 eglDestroyContext=0x0804a438 eglBindTexImage=0x0804ce70 eglCreatePbufferSurface=0x0804a828 gf_surface_free=0x0804a390 gf_context_free=0x0804c7fc _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN8CGAGLQnxC1EPv=0x08d0753c _ZN8CGAGLQnx11bindSurfaceEP12CGSurfaceQnx=0x08d075e0 _ZN8CGAGLQnx18initPBufferSurfaceEP12CGSurfaceQnxPKS0_=0x08d07798 _ZN8CGAGLQnx7cleanupEP12CGSurfaceQnx=0x08d078dc _ZN15CGDisplayFormatC1Ev=0x08d06758 _ZN9CGAGLBaseC2EPv=0x08d0e4c8 */
 #include "CGAGLQnx.h"
 
 extern "C" void *memset(void *data, int value, unsigned size);
@@ -10,7 +10,8 @@ extern const CHBTraceInfo traceCleanup __asm__("d_09d0ca48");
 extern bool hasPbufferSize __asm__("d_09d0ca5c");
 extern int pbufferAttributes[5] __asm__("d_09a5aeb4");
 
-CGAGLQnx::CGAGLQnx() : m_device(0), m_52(0), m_56(0), m_display(0), m_config(0), m_76(0)
+CGAGLQnx::CGAGLQnx(void *buffer)
+    : CGAGLBase(buffer), m_device(0), m_mutex(0), m_56(0), m_display(0), m_config(0), m_gfDisplay(0)
 {
     memset(m_80, 0, sizeof(m_80));
     CHBTrace trace(&traceCGAGLQnx);

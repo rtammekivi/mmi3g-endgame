@@ -3,10 +3,13 @@
 
 #include "../browser/gf.h"
 #include "CGSceneryTileLists.h"
+#include "CGGRImage.h"
 #include "CHBString.h"
 #include "CHBTrace.h"
 
 #pragma interface
+
+class CHBMutex;
 
 typedef void *EGLDisplay;
 typedef void *EGLConfig;
@@ -28,6 +31,8 @@ extern "C" {
 int printf(const char *format, ...);
 int *__get_errno_ptr();
 int eglGetError();
+int pthread_mutex_lock(CHBMutex *mutex);
+int pthread_mutex_unlock(CHBMutex *mutex);
 int eglDestroySurface(EGLDisplay display, EGLSurface surface);
 int eglBindTexImage(EGLDisplay display, EGLSurface surface, int buffer);
 int eglDestroyContext(EGLDisplay display, EGLContext context);
@@ -141,42 +146,30 @@ private:
 
 class CGRenderTarget {
 public:
+    CGRenderTarget() __asm__("FUN_08d0f59c");
     void set(EGLDisplay display, EGLSurface surface, EGLContext context) __asm__("FUN_08d0f5b4");
-    void lock() __asm__("FUN_08d0f5f0");
+    void lock();
     void unlock() __asm__("FUN_08d0f6b0");
 
 private:
     EGLDisplay m_display;
-    EGLSurface m_surface;
     EGLContext m_context;
+    EGLSurface m_surface;
 };
 
 class CGSurface {
 public:
-    CGSurface() __asm__("FUN_08d0ddf4");
+    CGSurface();
 
     CGSurfaceSize m_size;
     CGRenderTarget m_target;
     int m_colorDepth;
     CGSurfaceSize m_visibleSize;
-    CGSurfaceSize m_bufferSize;
+    int m_bufferWidth;
+    int m_bufferHeight;
     int m_hasAlphaChannel;
     int m_hasAlphaSurface;
 };
-
-class CGSurfaceColor {
-public:
-    unsigned value() const { return m_value; }
-    unsigned char alpha() const { return m_channels[3]; }
-
-private:
-    union {
-        unsigned m_value;
-        unsigned char m_channels[4];
-    };
-};
-
-class CGImage;
 
 class CGSurfaceQnx : public CGSurface {
 public:
@@ -208,7 +201,6 @@ public:
 };
 
 struct gf_display;
-class CHBMutex;
 
 struct CGDisplayInfo {
     unsigned m_layerCount;
@@ -227,6 +219,15 @@ struct CGDisplayFormat {
     int m_flags;
 };
 
+class CGMutexLock {
+public:
+    CGMutexLock(CHBMutex *mutex) : m_mutex(mutex) { pthread_mutex_lock(m_mutex); }
+    ~CGMutexLock() { pthread_mutex_unlock(m_mutex); }
+
+private:
+    CHBMutex *m_mutex;
+};
+
 class CGGlobalGFInitialization {
 public:
     static void get(gf_dev_t &device, CHBMutex *&mutex, EGLDisplay &display, EGLConfig &config,
@@ -238,29 +239,52 @@ public:
 };
 
 extern CGSurfaceQnx *sharedSurface __asm__("d_09a5aeb0");
+extern int graphicsCount __asm__("d_09a5aeac");
+extern CHBMutex graphicsMutex __asm__("d_09d0c908");
+
+struct CGClearColor {
+    CGClearColor(float red, float green, float blue, float alpha) __asm__("FUN_08cf9324");
+
+    unsigned char m_channels[4];
+};
+
+class CGShadowImageMap {
+public:
+    CGShadowImageMap() __asm__("FUN_08d0e4b0");
+
+private:
+    int m_0[7];
+};
 
 class CGAGLBase {
 public:
-    enum { PbufferMode = 3 };
+    enum { CoralMode = 1, CarmineMode, PbufferMode, FpgaMode };
 
-    CGAGLBase() __asm__("FUN_08d0e4c8");
+    CGAGLBase(void *buffer);
     virtual ~CGAGLBase();
 
+    void detectMode();
+    void clear();
+    void deleteImage(CGImage *image);
+    void setOpenGL(int isOpenGL);
+    void setViewport(CGSurface *surface, const CScreenRect &area);
+    void loadExtensions();
     void setClipping(CGSurface *surface, const CScreenRect &area) __asm__("FUN_08d0e254");
     void disableClipping(CGSurface *surface) __asm__("FUN_08d0e2e0");
     void initState() __asm__("FUN_08d0e188");
 
 protected:
-    unsigned m_clearColor;
+    CGClearColor m_clearColor;
     void *m_buffer;
     int m_mode;
     int m_isOpenGL;
-    int m_20[7];
+    CGShadowImageMap m_shadowImages;
 };
 
 class CGAGLQnx : public CGAGLBase {
 public:
-    CGAGLQnx();
+    CGAGLQnx(void *buffer);
+    void init();
     virtual ~CGAGLQnx();
     void bindSurface(CGSurfaceQnx *surface);
     int initPBufferSurface(CGSurfaceQnx *surface, const CGSurfaceQnx *const shared);
@@ -268,13 +292,13 @@ public:
     void blit(CGSurfaceQnx *surface, const CScreenRect &area, const CScreenPoint &position);
     void blit(CGSurfaceQnx *source, const CScreenRect &area, CGSurfaceQnx *target, const CScreenPoint &position);
     void makeUncurrent() __asm__("FUN_08d07e38");
-    CGImage *createImage(int width, int height, int format, const void *data);
+    CGImage *createImage(int width, int height, int id, CGImageSource *source);
     void initSurface(CGSurfaceQnx *surface);
     void recreateSurface(CGSurfaceQnx *surface, int isGrowing);
     int colorFormat(const CGSurfaceQnx *surface) const;
     int colorDepth(const CGSurfaceQnx *surface) const;
     void makeCurrent(CGSurfaceQnx *surface);
-    void renderImage(CGSurfaceQnx *surface, const CGImage *image, const CScreenRect &area,
+    void renderImage(CGSurfaceQnx *surface, CGImage *image, const CScreenRect &area,
                      const CScreenPoint &origin, const CGSurfaceColor &color, int isBlended);
     void renderRectangle(CGSurfaceQnx *surface, const CScreenRect &area, const CGSurfaceColor &color);
     void renderSolidRectangle(CGSurfaceQnx *surface, const CScreenRect &area, const CGSurfaceColor &color);
@@ -287,12 +311,12 @@ private:
     static EGLConfig pbufferConfig() __asm__("FUN_08d07718");
 
     gf_dev_t m_device;
-    int m_52;
+    CHBMutex *m_mutex;
     int m_56;
     EGLDisplay m_display;
     EGLConfig m_config;
     CGDisplayFormat m_displayFormat;
-    int m_76;
+    gf_display *m_gfDisplay;
     int m_80[8];
 };
 
