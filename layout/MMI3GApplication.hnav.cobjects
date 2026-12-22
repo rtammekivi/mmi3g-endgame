@@ -2999,6 +2999,7 @@ split src/MMI3GApplication/nav/CPNavDBChecker_packets.cc
 split src/MMI3GApplication/nav/CPNavDBChecker_checks.cc
 split src/MMI3GApplication/nav/CPNavDBChecker_states.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl.cc
+split src/MMI3GApplication/nav/CPNavAudiNG3App.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl_dtc.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl_files.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl_hydra.cc
