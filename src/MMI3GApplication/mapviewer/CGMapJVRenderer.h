@@ -106,6 +106,7 @@ public:
     CGManeuverAppearance();
     ~CGManeuverAppearance();
     CGManeuverAppearance &operator=(const CGManeuverAppearance &other) __asm__("FUN_08341458");
+    int count() const __asm__("FUN_08340e40");
 
     int m_0[5];
     unsigned short m_maneuver;
