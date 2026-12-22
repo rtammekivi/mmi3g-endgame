@@ -2786,7 +2786,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `fmov @r8,fr1` and `mov r9,r6` pair), a volatile barrier, the dummy after the constructor or tied to `this`,
     `-fno-omit-frame-pointer`, `-fcheck-new`, a reference or pointer to the ratio declared first, a trace reference.
   - `0856f3e8` (`CPNavAudiNG3AppADRSM::processEvent`, class in `nav/CPNavAudiNG3App.h`): only the string load and
-    `mov r14,r4` after the second `status == 2` test are swapped, which also turns its `bf.s` into a `bf`.
+    `mov r14,r4` after the second `status == 2` test are swapped, which also turns its `bf.s` into a `bf`. Ruled out on retry: the test as nested `if`, as early `return` and through a
+    local, and `-fno-regmove`, `-fno-cse-follow-jumps`, `-fno-if-conversion`, `-fno-thread-jumps`.
   - `0858d218` (`CPNavUpdateCtrl`, class in `nav/CPNavUpdateCtrl.h`): only `r8` and `r10` are swapped between the
     `hasAciosDbIni` result and `&m_foundPaths`. Reference locals, declaration order and the usual flags do not move them.
   - `0858c310` (`CPNavUpdateCtrl::sendCheckResultsToSwdl`): only the loop optimiser's choice differs: ours moves the
@@ -3291,11 +3292,20 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   Untried: a null-checked base conversion in the body (`subSystemOf` in `most/CGSpeechIOImpl.cc`). Ruled out: casts, local base pointers, twelve cse/gcse/scheduling flags.
 - Parked: `0869c670` (`reportStatusOfSwIds`): the firmware extends `bytes[4]` once more (`extu.b`) for the trace call,
   which also swaps r10 and r11 (`id`, `this`). Ruled out: about 60 byte/word split forms, inline helpers, local order.
-- Parked: `0869f13c` (`CASWDLDigitalRight::read`): the firmware computes the address of `m_valid` first and then tests
-  `complete && count == 202 && atEnd` with three branches into an int register, ours stores a flag (`movt`/`negc`) for
-  the last test. Ruled out: ternaries, nested ifs, inline helpers, int/bool operands.
+- Parked: `0869f13c` (`CASWDLDigitalRight::read`, about 20 lines left): the order is `int count = 0;` before the fill
+  of the 202 byte buffer and `unsigned char next = 0;` after it (the firmware shares one zero in `r10`), which fixes
+  the first half. The firmware tests `complete && count == 202 && atEnd` with three branches, and `atEnd` is an `int`
+  made with `xor` (`reader.read(next) ^ 1`, kept in `r3` and passed to the format call as it is). With an `int atEnd`
+  `fold_truthop` merges the last two tests into `movt`/`negc`/`and`; a `bool atEnd` keeps the three branches but costs
+  an `extu.b` (`!read()`) or a `cmp/eq #1` (`read() ^ 1`). Missing: a form where the third operand is an int value
+  that `simple_operand_p` rejects. The byte swap registers follow from `atEnd`'s. Ruled out: ternaries, nested ifs
+  (they store through `@(r0,r12)` and thread the following test), inline helpers, `(bool)atEnd`, five forms of the
+  swap.
 - Parked: `0869147c` (`CASWDLLogPostConditionWriter::writeRemaining`): one instruction: the loop's entry test compares
-  the count with a fresh zero, ours with the loop index. Ruled out: loop forms, index and count types, declaration order.
+  the count with a fresh zero (`mov #0,r1`), ours with the loop index in `r9`. Ruled out: loop forms, index and count
+  types, declaration order, a second counter (becomes a `dt` loop), an inline compare, an earlier zero `result` or
+  `first` variable (cse folds it into the index), `-fno-gcse`, `-fno-loop-optimize`, `-fno-strength-reduce`,
+  `-fno-regmove`, `-fno-cprop-registers`.
 - Parked: `086a09b0` (`CSWSecureSilicon::map`): the firmware keeps the flash width product in r7 up to the call of
   `089f7020`, ours in r1. Ruled out: about 80 orders and types of the four geometry stores.
 - `086a6608` (`CASWDLSource` constructor, 194 of 194 instructions): only the block that initialises the mount thread id
@@ -3425,7 +3435,8 @@ Parked:
     keeps it in `r8`. Ruled out: base class, member, pointer and accessor forms, cse and gcse flags.
   - `085490b4` (`CGWavePlayerDevImpl::buildMOSTStopMsg`, 30 lines): the original keeps the data length and the request's
     timeout 0 in `r2` and builds the fblock address in `r3`; ours has them the other way round and loads the 0 late. Ruled
-    out: locals for length, timeout and address, their types, inline wrappers and derived request/header classes.
+    out: locals for length, timeout and address, their types, inline wrappers and derived request/header classes, and on
+    retry seven more places and shapes for the length and the address (declared first or last, `int result` style).
   - `0854d1f8` (`CHBGWavePlayer::initDevice`, 217 lines, needs `-Iqnx/include -D__QNX__ -D__QNXNTO__ -D__SH__
     -D__LITTLEENDIAN__` for `sys/asound.h`): the logic is complete, but the original recomputes `&info` at each use and
     keeps the samplerate argument in `r13`; ours keeps `&info` in `r9` and spills the argument. Ruled out: declaration
@@ -3458,7 +3469,8 @@ Parked:
     `splitfuncs.py` and `clscheck.py` to map them. `extern` strings copied with `memcpy` or as structs leave 8 lines. The
     archive is a function-local static (object `09ce0198`, guard `09ce0190`, `__tcf_0` `08557238`).
   - `0855fde4` (creates the "map2D" and "mapJV" views): only `r10` (the `MapRect` constructor's address) and `r12` (the
-    0) are swapped. Ruled out: separate zeros of every type and place, statement orders, setters, default constructors.
+    0) are swapped. Ruled out: separate zeros of every type and place, statement orders, setters, default constructors,
+    and on retry the zero and the heading declared later (worse) and the six cse/regmove/jump flags.
 - No functions of their own (the first instructions belong to the function before, or static initialisation):
   `08557178 08557690`.
 
@@ -3711,6 +3723,7 @@ calls of any other. Parked:
     Follow-jumps is on in the original (the zero type store reuses the tested `r1`). Ruled out: inverted test, test on
     the folder or the stored attribute, an inline constructor for the `memset`, declaration order,
     `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`.
+    Earlier rounds: the real `memset`, `-fno-builtin`, by-reference mask helpers.
   - `085d50e0` (`requestDriveInfo`): the changer test is an `int` value (`if ((isEqual(CHBString("..."), m_drive) ||
     isEqual(CHBString("..."), m_drive)) != 0)` with an `int` `isEqual`; plain `||` stores the flag as a byte), the single
     test `const int isSingle = isEqual(...)`. With `info.m_type = isSingle ? 1 : 0` only the store differs (`negc`, the
@@ -3742,8 +3755,6 @@ calls of any other. Parked:
     (ours shifts it in place for the key source, which gives it a second set and five references), then the key, then
     `this`; the original shifts a copy in `r1` and ranks key, `this`, `code`. Ruled out for the copy: eight forms of
     the inline source helper (`int`, reference, `unsigned short`, own local, `>>=`), open code with one reused variable.
-  - `085d8ef8` (file attributes request): the reload of the entry is in `r7`, ours in `r6`, and the last argument of the
-    `memset` is set later. Ruled out: an inline clear, the real `memset`, `-fno-builtin`, by-reference mask helpers.
 
 ## Bluetooth controller and media services (0x89b0000-0x89cffff)
 
