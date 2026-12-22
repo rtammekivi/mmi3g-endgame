@@ -99,10 +99,10 @@ int CASWDLFileCopyThread::readCheckpoint()
         m_copy->m_offset = offset;
         m_copy->m_bytesCopied = bytesCopied;
         m_copy->m_position = position;
-        m_copy->m_84 = m84;
-        m_copy->m_48 = m48;
-        m_copy->m_118 = m118;
-        m_copy->m_30 = blocks;
+        m_copy->m_checkedBytes = m84;
+        m_copy->m_remaining = m48;
+        m_copy->m_checksumIndex = m118;
+        m_copy->m_crc.setValue(blocks);
         if (trace.isEnabled(64))
             trace.debug(sReadCheckpoint, name.c_str(), source.c_str(), target.c_str(), offset, bytesCopied, position, m84, m48, m118,
                         blocks, metaInfoCrc, fileCrc);

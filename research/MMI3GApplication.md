@@ -1589,7 +1589,7 @@ Parked:
 ## Round mmi-fam11 (0x8600000-0x8680000, `fam11/`, `tools/fam11*.py`, `tools/famtpl/fam11_*.in`)
 
 - Matched: about 146 functions: CHBList destructors and `remove(int,int)` families, static initializers with many trace infos (including the CHBString statics `0862c988 08673508`), trace + G wrappers, copy ctors, assigns, getters, string format helpers, vcall stubs.
-- Parked: `0867e6b4 0867ede4 0867eeb8`, `0861cbe4`, `0861c974`, `0860e960`, `0864c48c`, template `fam11_d.in`.
+- Parked: `0867e6b4 0867ede4 0867eeb8`, `0861cbe4`, `0861c974`, `0860e960`, template `fam11_d.in`.
 - Untried: `0861e2e4 0861e374 0861e404`, other trace + G wrappers (`0867f0e0 08669760 0867f2e0`) and singletons.
 ## Round mmi-fam13 (0x8700000-0x8770000, `fam13/`)
 
@@ -2987,7 +2987,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
 - `swdl/` holds the software download classes: the debug stubs (`CSPHSwdl*StubDebug`), the endurance test (`CASWDLTestMD`),
   the pre/post script runner (`CASWDLScriptManager`), the file copy thread and manager
-  (`CASWDLFileCopyThread`, `CASWDLFileCopyManager`) and the shared string, vector, timer and data target headers.
+  (`CASWDLFileCopyThread`, `CASWDLFileCopyManager`), the block copier with direct I/O and checkpoints (`CASWDLFileCopy`) and the shared string, vector, timer and data target headers.
 - Parked:
   - `08639918` (`CASWDLScriptManager::startNext`): `while (m_index < list->count()) { if (startScript(...)) return m_index <
     list->count(); m_index++; } return 0;` with the list chosen by `list = &pre; if (!m_pre) list = &post;`. The firmware
@@ -2998,8 +2998,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     the key one (an inline helper taking value, key gives that order). The firmware keeps the first loop's cleanup flag in
     `r13` and recomputes the file address, ours keeps the file address in `r13` and spills the flag. Ruled out: shared or
     separate loop counters, `int`/`bool` results, helper parameter orders, pointers for the file and CRC, `continue`.
-  - `0863dcd4` (`reportError`): only the stack slot of the first event creator differs (firmware at 0, over the string
-    temporaries, ours at 20). Ruled out: named creators, inner blocks, `do { } while (0)`, named strings.
   - `0863e870` (`fillTodoFilesForResume`): `r10`/`r11` swapped between `parent` and `&m_source`. Ruled out: a reference or
     pointer to `m_source`, declaration orders, inline accessors, `do { } while (0)` traces.
   - `08644e1c` (`CASWDLFileCopyManager::remountNext`): skips the infos whose target directory is in `m_remounted`, else starts

@@ -7172,3 +7172,11 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **A large unused gap in the frame**: a temporary in a branch that is dead because its condition is a local set to 0
   (`int isReported = 0; if (isReported) Creator(kind).event()->send();`). A literal `if (0)` allocates nothing.
 - **`CHBList<int>` calls bound to a twin copy of `operator[]`**: the element is an enum, which gets its own instance.
+- **A stack object in its own slot where ours reuses a dead temporary's**: its class has a `const` (or `volatile`) field. GCC
+  3.4 never shares a slot between two different types when one has such a field, so give the class a `const int` member.
+- **A temporary at frame offset 0, over smaller dead temporaries, where ours puts it behind them**: an earlier temporary of the
+  same type sat in a dead branch (`isReported` above); the freed slots are then merged into one before the next use.
+- **`cmp/eq; movt; cmp/eq; movt; or; tst` without `extu.b` for pairs in an `||` chain**: each pair is an inline helper returning
+  `int` (`isEither(error, 0x8d, 0x88) || isEither(error, 0x9b, 0x9c)`).
+- **`add #-4,r15` for a stacked argument only after the call that gets the object**: the object is a local
+  (`T *t = instance(); t->f(...)`), not a chained call.

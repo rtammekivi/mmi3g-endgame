@@ -17,6 +17,10 @@ template <> CHBList<int>::~CHBList();
 template <> CHBList<unsigned char>::CHBList();
 template <> CHBList<unsigned char> &CHBList<unsigned char>::operator=(const CHBList<unsigned char> &other);
 template <> CHBList<unsigned char>::~CHBList();
+template <> CHBList<unsigned long>::CHBList();
+template <> CHBList<unsigned long> &CHBList<unsigned long>::operator=(const CHBList<unsigned long> &other);
+template <> unsigned long &CHBList<unsigned long>::operator[](int i);
+template <> CHBList<unsigned long>::~CHBList();
 
 struct CASWDLFileCopyInfo {
     CASWDLFileCopyInfo();
@@ -69,8 +73,8 @@ struct CASWDLFileCopyInfo {
     int m_188;
     int m_18c;
     int m_190;
-    int m_194;
-    CHBList<unsigned char> m_198;
+    int m_checksumSize;
+    CHBList<unsigned long> m_checksums;
     int m_checkMode;
     int m_1ac;
     int m_1b0;

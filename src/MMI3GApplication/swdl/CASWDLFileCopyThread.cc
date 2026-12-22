@@ -197,19 +197,19 @@ int CASWDLFileCopyThread::nextFile()
 {
     CHBTrace trace(&traceFileCopyThread);
     if (m_copy->m_restart) {
-        m_copy->m_88 = 0;
+        m_copy->m_checkedTotal = 0;
         m_copy->m_bytesCopied = 0;
-        m_copy->m_118 = 0;
-        m_copy->m_84 = 0;
+        m_copy->m_checksumIndex = 0;
+        m_copy->m_checkedBytes = 0;
         m_copy->m_progress = 200;
-        m_copy->m_18 = 0;
+        m_copy->m_sourceClosed = 0;
         m_copy->m_fileFinished = 0;
-        m_copy->m_20 = 0;
+        m_copy->m_isPostCheck = 0;
         m_copy->m_finished = 0;
         m_copy->m_doneRaised = 0;
         m_copy->m_position = 0;
-        m_copy->m_50 = 0;
-        m_copy->m_64 = 0;
+        m_copy->m_checkCrc = 0;
+        m_copy->m_checkpointDue = 0;
         m_todoFiles.clear();
         m_todoDirectories.clear();
     }
@@ -220,7 +220,7 @@ int CASWDLFileCopyThread::nextFile()
     }
     if (m_copy->m_restart)
         hbAssertFailed(349, sSourceFile);
-    m_copy->m_88 = 0;
+    m_copy->m_checkedTotal = 0;
     CSwdlString source = withoutDoubleSlashes(m_todoFiles[0]);
     m_source = source;
     return 1;

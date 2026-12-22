@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -fno-omit-frame-pointer -fno-optimize-sibling-calls */
-/* asmtree-syms: _ZN7CHBListI9CHBStringEaSERKS1_=0x080b1208 _ZN7CHBListIhEaSERKS0_=0x080d6bd4 _ZN7CHBListIiEaSERKS0_=0x0832d5f8 */
+/* asmtree-syms: _ZN7CHBListI9CHBStringEaSERKS1_=0x080b1208 _ZN7CHBListImEaSERKS0_=0x080d6bd4 _ZN7CHBListIiEaSERKS0_=0x0832d5f8 */
 #include "CASWDLFileCopyInfo.h"
 
 CASWDLFileCopyInfo &CASWDLFileCopyInfo::operator=(const CASWDLFileCopyInfo &other)
@@ -47,8 +47,8 @@ CASWDLFileCopyInfo &CASWDLFileCopyInfo::operator=(const CASWDLFileCopyInfo &othe
     m_188 = other.m_188;
     m_18c = other.m_18c;
     m_190 = other.m_190;
-    m_194 = other.m_194;
-    m_198 = other.m_198;
+    m_checksumSize = other.m_checksumSize;
+    m_checksums = other.m_checksums;
     m_checkMode = other.m_checkMode;
     m_1ac = other.m_1ac;
     m_1b0 = other.m_1b0;

@@ -25,7 +25,8 @@ public:
     bool read(char &value) __asm__("FUN_086e6920");
 
 private:
-    char m_0[200];
+    const int m_0;
+    char m_4[196];
 };
 
 class CADataTarget {
@@ -50,6 +51,9 @@ public:
     bool openAppend(const CSwdlString &name) __asm__("FUN_086e48ac");
     bool makeDirectories(const CSwdlString &name) __asm__("FUN_086e4618");
     bool write(const CSwdlString &text) __asm__("FUN_086e45d0");
+    bool writeValue(const CSwdlString &value) __asm__("FUN_086e53a4");
+    bool writeValue(int value) __asm__("FUN_086e48cc");
+    bool writeValue(long long value) __asm__("FUN_086e4944");
     bool writeBlock(const char *data, unsigned size) __asm__("FUN_086e4a60");
     bool close() __asm__("FUN_086e5ac0");
     bool remove(const CSwdlString &name) __asm__("FUN_086e4b88");
@@ -60,7 +64,8 @@ public:
     bool rename(const CSwdlString &from, const CSwdlString &to) __asm__("FUN_086e4ce4");
 
 private:
-    char m_4[156];
+    const int m_4;
+    char m_8[152];
 };
 
 #endif
