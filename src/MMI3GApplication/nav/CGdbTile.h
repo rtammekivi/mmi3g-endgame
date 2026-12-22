@@ -62,6 +62,8 @@ public:
     int layerNumber() const __asm__("FUN_08cac020");
     int addUserLock() __asm__("FUN_08cac0ec");
     int releaseUserLock() __asm__("FUN_08cac130");
+    const CGdbTileContent *content() const { return &m_content; }
+    void stringSizes(int *count, int *size) __asm__("FUN_08cac5bc");
     int stringSize() __asm__("FUN_08cac560");
     int expandStrings(char *text, int size, CGHeapReference &reference) __asm__("FUN_08cac1e4");
     void setNext(CGdbTile *next) __asm__("FUN_08cace14");

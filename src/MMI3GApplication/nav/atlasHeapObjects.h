@@ -202,7 +202,8 @@ struct SGdbClusterTile {
     SGdbClusterTile();
 
     int m_id;
-    unsigned m_4 : 16;
+    unsigned char m_widthShift;
+    unsigned char m_heightShift;
     unsigned char m_column;
     unsigned char m_row : 7;
     unsigned char m_isLocal : 1;
@@ -222,6 +223,7 @@ public:
     SGdbClusterTile *tileHeader(int index) __asm__("FUN_08caee8c");
     int findTile(int x, int y, int isExact) __asm__("FUN_08caf7f8");
     void tilePosition(const CGdbLevel *level, int index, int *x, int *y) __asm__("FUN_08cb0088");
+    void tileBounds(const CGdbLevel *level, int index, int *left, int *bottom, int *right, int *top) __asm__("FUN_08cafc18");
     int tileCount() const __asm__("FUN_08caee70");
     int tileAt(int x, int y, const CGdbLevel *level, int isExact) __asm__("FUN_08cafa8c");
     int findTile(int id, int isExact, CGdbDatabase *database) __asm__("FUN_08cafae0");
