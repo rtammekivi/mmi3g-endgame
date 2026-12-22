@@ -54,7 +54,7 @@ void CISPosConnector::connect(CISPosFalt *falt)
     int isConnected = 0;
     if (!falt)
         return;
-    if (m_man->m_15fc > 0 || m_man->m_state == CISPosFalt::State_61) {
+    if (m_man->m_serpentine > 0 || m_man->m_state == CISPosFalt::State_61) {
         int maximum = falt->getPath()->getAttributes()->getClass();
         if (maximum <= 3)
             maximum = 4;
@@ -73,7 +73,7 @@ void CISPosConnector::connect(CISPosFalt *falt)
             isFollowing = 1;
         else if (falt->getPath()->getAttributes()->get48() && path->getAttributes()->get48())
             isFollowing = 1;
-        else if (m_man->m_15fc > 0)
+        else if (m_man->m_serpentine > 0)
             isFollowing = 1;
         else if (m_man->m_state == CISPosFalt::State_61)
             isFollowing = 1;

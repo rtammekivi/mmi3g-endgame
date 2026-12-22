@@ -5648,6 +5648,8 @@ split src/MMI3GApplication/nav/CRGRoundabout.cc
 split src/MMI3GApplication/nav/navExternalSpeech.cc
 split src/MMI3GApplication/nav/navManeuverCopy.cc
 split src/MMI3GApplication/nav/navRouteMessage.cc
+split src/MMI3GApplication/nav/CISPosSerpentine.cc
+split src/MMI3GApplication/nav/CISPosDemo.cc
 split src/MMI3GApplication/nav/CISPosStream.cc
 split src/MMI3GApplication/nav/CISPosPossibility.cc
 split src/MMI3GApplication/nav/CISPosPHGeometry.cc

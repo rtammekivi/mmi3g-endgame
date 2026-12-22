@@ -94,11 +94,11 @@ void CISPosIo::writeSummary()
             m_summary.m_state = SPosSummary::State_Search;
         } else {
             m_summary.m_position = m_result.m_position;
-            if (m_result.m_quality > 0) {
+            if (m_result.m_amount > 0) {
                 m_summary.m_state = SPosSummary::State_OnRoad;
-                m_summary.m_flags = m_result.getFlags();
-                m_summary.m_vid = m_result.m_vid;
-                m_summary.m_offset = m_result.m_offset;
+                m_summary.m_link = m_result.getLink();
+                m_summary.m_offset = m_result.m_candidates[0].m_offset;
+                m_summary.m_match = m_result.m_candidates[0].m_match;
             } else {
                 m_summary.m_state = SPosSummary::State_OffRoad;
             }
@@ -110,7 +110,7 @@ void CISPosIo::writeSummary()
         break;
     }
     m_summary.m_heading = getVehicle()->m_direction;
-    m_summary.m_direction = m_result.m_direction;
+    m_summary.m_time = m_result.m_time;
     m_summary.m_speed = static_cast<short>(getVehicle()->m_carSpeed);
     writeSatellites(&m_summary.m_satellites);
     m_summary.m_86 = 0;

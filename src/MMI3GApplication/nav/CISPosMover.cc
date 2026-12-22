@@ -24,7 +24,7 @@ void CISPosMover::adjust(CISPosFalt *falt)
     if (delta == 0.0f)
         return;
     float step;
-    if (delta < 0.0f && m_falts->m_15fc > 0) {
+    if (delta < 0.0f && m_falts->m_serpentine > 0) {
         step = 0.0f;
     } else {
         step = delta / weight;
@@ -114,7 +114,7 @@ void CISPosMover::move(CISPosFalt *falt)
     if (!falt)
         return;
     int speed = getVehicle()->m_speed;
-    if (!falt->getPath()->getAttributes()->get48() && m_falts->m_15fc <= 0 && m_falts->m_state != CISPosFalt::State_61) {
+    if (!falt->getPath()->getAttributes()->get48() && m_falts->m_serpentine <= 0 && m_falts->m_state != CISPosFalt::State_61) {
         int difference = headingDifference(getVehicle()->m_direction, falt->m_heading);
         checkRoad(falt, difference);
         if ((falt->m_state == CISPosFalt::State_54 || falt->isInside()) && difference > 59) {
@@ -206,7 +206,7 @@ void CISPosMover::update(CISPosFalt *falt)
         break;
     case CISPosFalt::State_52:
     case CISPosFalt::State_53:
-        if (falt->m_distance.m_heading > 70 && m_falts->m_15fc <= 0 && m_falts->m_state != CISPosFalt::State_61)
+        if (falt->m_distance.m_heading > 70 && m_falts->m_serpentine <= 0 && m_falts->m_state != CISPosFalt::State_61)
             checkTurn(falt);
         move(falt);
         break;

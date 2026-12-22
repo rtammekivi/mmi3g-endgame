@@ -4758,6 +4758,10 @@ Differences are the number of instructions of the best draft that differ.
   - `08eeec74` (`CISPosFaltDoubleCleanup::cleanup`): the first pair of comparisons gives `and; tst r1,r1` instead of `tst r1,r7`. Ruled out: `&` and
     `&&` in `int`, `bool`, `short` and unsigned locals, one variable for both pairs.
   - `08eeeed4` (`CISPosFaltLimitCleanup::cleanup`): `mov r8,r1` belongs in the delay slot of the first loop's `bt.s`.
+  - `08ee7364` (`CISPosDemoRoute::read`): the firmware forms the address of the stack twid again in every round of the link loop. With
+    `m_links[i] & 1 ? 0 : 1` 18 lines differ, with `~m_links[i] & 1` only registers. Ruled out: helper functions, declaration orders.
+  - `08ee78e0` (`CISPosDemo::match`): the firmware forms `this + 89` and `this + 90` after the branch and uses 8 bytes less stack; the weight
+    test is `(weight < 0) & (path != 0)`. Ruled out: orders of the stores, a candidate pointer or reference.
   - `08cff580` (`CGPathStepperSpline` constructor, declared in `CGPathStepperSpline.h`): the four B-spline weight tables match when written as
     `CGFixed` expressions without locals (`w1 = (3vvv - 6vv + 4) / 6` and so on, `v = CGFixed(i) / CGFixed(256)`). What differs is how
     the two groups of three words at 1752 and 1776 are cleared: the firmware steps a pointer. Ruled out: `CGFixed` members and

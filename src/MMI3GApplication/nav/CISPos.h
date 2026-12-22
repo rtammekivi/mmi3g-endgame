@@ -398,6 +398,8 @@ public:
     int isTunnelPossible() __asm__("FUN_08ee3eb4");
     int getCarrier() __asm__("FUN_08ee405c");
     void decreaseMatch(int value, const char *reason) __asm__("FUN_08ee3fd0");
+    int getIndex() const __asm__("FUN_08ee39d8");
+    int isDeadEnd() { return getSuccessorAmount() <= 1; }
     void reduceMatch(int value, const char *reason) __asm__("FUN_08ee3fe8");
 
     CISPosFalt *m_next;
@@ -534,6 +536,9 @@ public:
     void loadFalt(CISPosReader &stream) __asm__("FUN_08ee5b58");
     void clearFlags() __asm__("FUN_08ee5d26");
     void clearFixes() __asm__("FUN_08ee5fd4");
+    void updateSerpentine() __asm__("FUN_08ee5d7c");
+    void stopSerpentine() __asm__("FUN_08ee5d0c");
+    void delaySerpentine(int way) __asm__("FUN_08ee5d50");
     void sortFalts(CISPosFalt **falts, int amount, int size, int (*compare)(CISPosFalt *const *left, CISPosFalt *const *right)) __asm__("FUN_08ee52f8");
 
     int getState() const { return m_state; }
@@ -560,9 +565,11 @@ public:
     CISPosFaltZombieCleanup m_zombie;
     CISPosFaltStartupCleanup m_startup;
     CISPosPathList m_paths;
-    int m_15fc;
+    enum { Serpentine_Off, Serpentine_Starting, Serpentine_On, Serpentine_Leaving };
+
+    int m_serpentine;
     char m_marks;
-    short m_1602;
+    short m_delay;
     int m_tunnelWay;
 };
 
@@ -720,8 +727,106 @@ struct SStartPosition {
     char m_kind;
 };
 
-struct SPosResult;
-struct SPosSummary;
+struct SPosSatellites {
+    char m_0[8];
+    int m_fix;
+    char m_12[16];
+    short m_time[6];
+    char m_40[8];
+    int m_latitude;
+    int m_longitude;
+    int m_dilution;
+};
+
+struct SPosSatelliteMessage {
+    short m_isValid;
+    short m_fix;
+    short m_isNorth;
+    short m_latitudeDegrees;
+    short m_latitudeMinutes;
+    short m_latitudeSeconds;
+    short m_isEast;
+    short m_longitudeDegrees;
+    short m_longitudeMinutes;
+    short m_longitudeSeconds;
+    short m_time[6];
+    short m_dilution;
+};
+
+struct SPosNext {
+    int m_vid;
+    int m_offset;
+    char m_isForward;
+};
+
+struct SPosCandidate {
+    enum { Kind_51, Kind_Road, Kind_Search, Kind_Zombie };
+
+    int m_vid;
+    char m_isForward;
+    char m_kind;
+    short m_heading;
+    int m_offset;
+    int m_way;
+    int m_match;
+    int m_mean;
+    SPosNext m_next;
+};
+
+struct SPosResult {
+    enum { MaximumAmount = 10 };
+
+    int getLink() const { return m_candidates[0].m_vid | (m_candidates[0].m_isForward == 1); }
+
+    char m_state;
+    char m_kind;
+    char m_source;
+    int m_vid;
+    int m_restingArea;
+    short m_amount;
+    short m_time;
+    int m_way;
+    short m_roadAmount;
+    int m_lastVid;
+    CISPosGeo m_lastPosition;
+    int m_40;
+    CISPosGeo m_position;
+    CISPosGeo m_parking;
+    short m_accuracy;
+    short m_direction;
+    short m_isUturn;
+    short m_isLost;
+    UInt16 m_isBackward;
+    char m_letter;
+    short m_80;
+    SPosCandidate m_candidates[MaximumAmount];
+    CISPosGeo m_carPosition;
+    CISPosGeo m_nextPosition;
+    int m_468;
+    int m_startWay;
+    short m_isTurning;
+    short m_isRestarting;
+    short m_480;
+    short m_482;
+};
+
+struct SPosSummary {
+    enum { State_None, State_Search, State_Fix, State_OffRoad, State_OnRoad };
+
+    int m_state;
+    CISPosGeo m_position;
+    int m_link;
+    int m_match;
+    int m_offset;
+    short m_time;
+    short m_heading;
+    short m_speed;
+    char m_34[18];
+    SPosSatelliteMessage m_satellites;
+    short m_86;
+    short m_fixState;
+    short m_version;
+};
 
 class CISPosBasket {
 public:
@@ -734,16 +839,52 @@ public:
     short m_counter;
 };
 
-class CISPosDemo {
+class CISPosDemoRoute {
 public:
-    void setPosition(const CISPosGeo &position, int direction) __asm__("FUN_08ee7a70");
-    int isActive() const { return m_isActive; }
+    enum { MaximumAmount = 16 };
 
-    char m_0[576];
-    int m_isActive;
+    void reset() __asm__("FUN_08ee7268");
+    int getLink() __asm__("FUN_08ee72de");
+    int getNextLink() __asm__("FUN_08ee7306");
+    int isEmpty() __asm__("FUN_08ee7334");
+    int read(int isConnected) __asm__("FUN_08ee7364");
+
+    int m_offset;
+    int m_links[MaximumAmount];
+    int m_last;
+    UInt32 m_index;
+    int m_isLeaving;
 };
 
-struct SPosSatellites;
+class CISPosDemo {
+public:
+    void setPosition(const CISPosGeo *position, int direction) __asm__("FUN_08ee7a70");
+    void start() __asm__("FUN_08ee7bdc");
+    void match(const CISPosGeo *position, int direction) __asm__("FUN_08ee78e0");
+    int readGuidance(int *isGuiding) __asm__("FUN_08ee76d4");
+    int getTarget(CISPosGeo *target) __asm__("FUN_08ee783c");
+    void turn(short heading) __asm__("FUN_08ee7d20");
+    void update() __asm__("FUN_08ee7d6c");
+    int isActive() const { return m_isActive; }
+
+    SPosResult m_result;
+    SPosSummary m_summary;
+    int m_isActive;
+    int m_mark;
+    short m_wait;
+    short m_counter;
+    UInt16 m_guidanceTime;
+    float m_speed;
+    char m_596[4];
+    int m_targetSpeed;
+    CISPosDemoRoute m_route;
+    int m_isConnected;
+    float m_factor;
+    int m_isLeavingCountry;
+    char m_696[2];
+    short m_direction;
+    int m_isStarted;
+};
 
 class CISPosCar {
 public:
@@ -754,6 +895,7 @@ public:
     int isRestarting() __asm__("FUN_08edf35c");
     void setTunnelPosition(const CISPosGeo &position) __asm__("FUN_08ee3bdc");
     void setTunnelExit(const CISPosGeo &position, int isSafe, int heading) __asm__("FUN_08ef045c");
+    int getSteering() const __asm__("FUN_08ee3bc8");
     void setFound(int isFound) __asm__("FUN_08edf3b4");
     const SPosSatellites *getSatellites() __asm__("FUN_08ee0cb0");
     int getSatelliteState() __asm__("FUN_08ee0cc4");
@@ -832,7 +974,6 @@ public:
     CISPosHistory m_history;
     CISPosBasket m_basket;
     CISPosDemo m_demo;
-    char m_1bb4[124];
     CISPosCar m_car;
 };
 

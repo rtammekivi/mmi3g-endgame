@@ -71,13 +71,13 @@ void CISPosFaltMan::reset()
     m_amount = 0;
     m_state = CISPosFalt::State_51;
     m_flags = 0;
-    m_15fc = 0;
-    m_1602 = 0;
+    m_serpentine = 0;
+    m_delay = 0;
     m_tunnelWay = 0;
 }
 
 CISPosFaltMan::CISPosFaltMan()
-    : m_amount(0), m_active(0), m_state(0), m_flags(0), m_age(0), m_maximumAmount(0), m_free(0), m_used(0), m_maximumRank(0), m_15fc(0), m_marks(0), m_1602(0),
+    : m_amount(0), m_active(0), m_state(0), m_flags(0), m_age(0), m_maximumAmount(0), m_free(0), m_used(0), m_maximumRank(0), m_serpentine(0), m_marks(0), m_delay(0),
       m_tunnelWay(0)
 {
     m_klmnRange.m_man = this;

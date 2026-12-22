@@ -194,7 +194,7 @@ void CISPosHistory::rate(CISPosFalt *falt)
     int value;
     if (m_falts->m_state == CISPosFalt::State_58 && (falt->getState() == CISPosFalt::State_52 || falt->getState() == CISPosFalt::State_53))
         value = rateRoundabout(falt);
-    else if (m_falts->m_15fc > 0)
+    else if (m_falts->m_serpentine > 0)
         value = rateOffRoad(falt);
     else if (m_falts->m_state == CISPosFalt::State_61)
         value = rateTunnel(falt);

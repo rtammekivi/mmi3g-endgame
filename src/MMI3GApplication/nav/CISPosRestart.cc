@@ -47,6 +47,6 @@ void takeStartPosition()
         navTrace(&posStartTrace, s_restartDemo);
         getPosition()->restart();
     }
-    getPosition()->m_demo.setPosition(startPosition.m_position, startPosition.m_direction);
+    getPosition()->m_demo.setPosition(&startPosition.m_position, startPosition.m_direction);
     isStartPositionNew = 0;
 }

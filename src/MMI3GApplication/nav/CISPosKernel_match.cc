@@ -76,7 +76,7 @@ void CISPosKernel::match()
         }
         if (!m_carparkMode) {
             int isReady = (m_falts->m_active == 1) & (best != 0);
-            if (isReady && best->m_match.getMatchValue() > 75 && m_falts->m_15fc <= 0 && m_falts->m_state != 61) {
+            if (isReady && best->m_match.getMatchValue() > 75 && m_falts->m_serpentine <= 0 && m_falts->m_state != 61) {
                 if (position->m_flash.search(isForced, best->getPath()->getAttributes()->getState() == 0, best) > 0)
                     getPosition()->m_car.setFound(1);
                 else
