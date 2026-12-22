@@ -277,7 +277,32 @@ struct CRouteSegmentKey {
     int m_0[4];
 };
 
+class CRoadInfoData;
+
+class CRoadInfo {
+public:
+    int kind() const __asm__("FUN_08337270");
+    int junctionType() const __asm__("FUN_08337308");
+    int hasAttribute(int attribute) const __asm__("FUN_08336f4c");
+    const CHBString &name(int type) const __asm__("FUN_08336fa8");
+    const CHBString &number() const __asm__("FUN_08337080");
+};
+
+class CRoadInfoList {
+public:
+    CRoadInfoList(const CRoadInfoData &data);
+    ~CRoadInfoList();
+    void sort() __asm__("FUN_08337d54");
+    int count() const __asm__("FUN_08336c18");
+    const CRoadInfo &at(int index) const __asm__("FUN_08336ec4");
+
+private:
+    int m_0[13];
+};
+
 struct CRouteCostSection {
+    const CRoadInfoData &roads() const { return reinterpret_cast<const CRoadInfoData &>(m_roads); }
+
     CHBString toString() const __asm__("FUN_0833af28");
     int segmentationStatus() const __asm__("FUN_0833ac5c");
 
@@ -301,7 +326,10 @@ struct CRouteCostSection {
     char m_80[84];
     CNavPosition m_start;
     CNavPosition m_end;
-    char m_180[84];
+    char m_180[8];
+    CHBString m_intersection;
+    char m_192[48];
+    char m_roads[24];
     int m_motorway;
     int m_toll;
 };
@@ -326,9 +354,11 @@ struct CRouteCostEntry : public CRouteCostSection {
 struct CRouteListElement {
     CRouteListElement();
 
-    int m_0[3];
+    int m_startDistance;
+    int m_endDistance;
+    int m_startEta;
     CHBString m_name;
-    int m_16;
+    int m_hasInterchange;
 };
 
 class CRouteListElements {
@@ -882,7 +912,7 @@ public:
     void sendCalculatedCosts(const CCalculatedCostsList &costs) __asm__("FUN_08574e28");
     void resetCosts(CCalculatedRouteCosts &costs) __asm__("FUN_08576ba0");
     void onRouteUpdate(const CRouteCostList &route) __asm__("FUN_08578578");
-    void buildRouteListElement(CRouteListElement &element, const CRouteCostSection &section, int isDestination)
+    void buildRouteListElement(CRouteListElement &element, const CRouteCostSection &section, int hasIntersection)
         __asm__("FUN_08571790");
     void checkRCCI() __asm__("FUN_08576ec4");
     void sendAclineCommand(const CHBString &command) __asm__("FUN_08576f58");
