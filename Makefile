@@ -100,7 +100,8 @@ verify: $(VERIFIED:%=%-verify)
 
 FW_IMAGES := ifs=$(FW_MU)/ifs-root/41/default/ifs-root.ifs efs=$(FW_MU)/efs-system/41/default/efs-system.efs
 fw_image = $(patsubst $(firstword $(subst :, ,$1))=%,%,$(filter $(firstword $(subst :, ,$1))=%,$(FW_IMAGES)))
-FW_DIFFERS = $(sort $(foreach c,$(VERIFIED),$(if $($c.differs),$(if $(call fw_of,$($c.orig)),$(call fw_image,$(call fw_of,$($c.orig)))=$c))))
+FW_DIFFERS = $(sort $(foreach c,$(VERIFIED),$(if $($c.differs),$(if $(call fw_of,$($c.orig)),$(call fw_image,$(call fw_of,$($c.orig)))=$c)))\
+                    $(foreach e,$(FW_CHANGED),$(call fw_image,$e)=config))
 
 fw-verify: fw verify
 	tools/fw_verify.sh $O/fw/card $(FW) $(FW_DIFFERS)

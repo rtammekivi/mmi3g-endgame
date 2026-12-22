@@ -17,3 +17,4 @@ FW_EXTRA += efs+:etc/pss_aac.cfg=$O/config/pss_aac.cfg \
 endif
 config.deps := $(FW_VERSION)
 $(addprefix $O/config/,PSSBSSProcess.sh mme_data.sql pss.cfg pss_aac.cfg pss_mon.cfg pss_aac_mon.cfg endgame-qr.png vdev-logvolmgr vdev-logvolmgr.sh ifs-root-version.txt efs-system-version.txt MainUnit-version.txt): $O/config/lsd.sh ;
+FW_CHANGED := ifs: efs:
