@@ -192,6 +192,13 @@ private:
     int m_0[10];
 };
 
+struct SWaveJobIndex {
+    SWaveJobIndex &operator=(const SWaveJobIndex &other) __asm__("FUN_0854a054");
+
+    SWaveThreadId m_threadId;
+    unsigned char m_index;
+};
+
 class CWaveJobIndexMap {
 public:
     ~CWaveJobIndexMap();
@@ -215,12 +222,43 @@ private:
     int m_4[6];
 };
 
-class CGWavePlayerService {
+class CMOSTEventHandler {
 public:
-    ~CGWavePlayerService();
+    CMOSTEventHandler();
+    virtual void onEvent();
 
 private:
-    int m_0[66];
+    int m_4[3];
+};
+
+class CMOSTEventQueue {
+public:
+    CMOSTEventQueue(int size);
+    void setOwner(CGWavePlayerDevImpl *owner) __asm__("FUN_0854b2a8");
+
+private:
+    int m_0[57];
+};
+
+class CFunctionIdList {
+public:
+    CFunctionIdList(int capacity);
+    void append(const unsigned short &functionId) __asm__("FUN_08064768");
+
+private:
+    int m_0[4];
+};
+
+class CGWavePlayerService : public CMOSTEventHandler {
+public:
+    CGWavePlayerService(CGWavePlayerDevImpl *owner, int queueSize);
+    ~CGWavePlayerService();
+    virtual void onEvent();
+
+private:
+    CGWavePlayerDevImpl *m_owner;
+    CMOSTEventQueue m_queue;
+    CFunctionIdList m_functionIds;
 };
 
 class CGWavePlayerFBlock {

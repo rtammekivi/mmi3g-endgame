@@ -134,12 +134,19 @@ private:
     int m_data[11];
 };
 
-class CMOSTWaveDevice {
+class CMOSTSubDevice {
 public:
-    CMOSTWaveDevice(int instanceId, const char *subsystem, int mode, const CMOSTChannelConfig &channels);
+    CMOSTSubDevice(int instanceId, const char *subsystem, int mode, CMOSTChannelConfig channels);
+    virtual void v0();
 
 private:
-    int m_data[15];
+    int m_data[14];
+};
+
+class CMOSTWaveDevice : public CMOSTSubDevice {
+public:
+    CMOSTWaveDevice(int instanceId, const char *subsystem, int mode, CMOSTChannelConfig channels);
+    virtual void v0();
 };
 
 class CWaveHWConfig {
