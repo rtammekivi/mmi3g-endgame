@@ -40,6 +40,18 @@ private:
     int m_4[11];
 };
 
+struct CHBInstanceChange {
+    CHBMOSTServiceAddress address;
+    unsigned char instanceId;
+};
+
+struct CHBRegistryChange {
+    int isValid;
+    int m_4[6];
+    CHBMOSTServiceAddressList added;
+    CHBMOSTServiceAddressList removed;
+};
+
 class CHBMOSTServiceBrokerProxy {
 public:
     int requestAddressMap(const CHBMOSTAddressMap &addresses) __asm__("FUN_0808a1d0");
@@ -62,6 +74,8 @@ public:
     CHBMOSTServiceAddressList &announced() { return m_announced; }
     CHBLogDeviceRegistry &logDevices() { return m_logDevices; }
     int announcedState() const { return m_announcedState; }
+    const CHBInstanceChange &instanceChange() const { return m_instanceChange; }
+    const CHBRegistryChange &registryChange() const { return m_registryChange; }
     const CHBMOSTServiceAddressList &services(int &state) const
     {
         state = m_pendingState;
@@ -76,7 +90,9 @@ public:
 private:
     int m_0[25];
     CHBMOSTServiceAddressList m_registry;
-    int m_132[50];
+    CHBInstanceChange m_instanceChange;
+    int m_148[23];
+    CHBRegistryChange m_registryChange;
     CHBMOSTServiceAddressList m_pending;
     CHBMOSTServiceAddressList m_announced;
     CHBLogDeviceRegistry m_logDevices;
@@ -311,7 +327,7 @@ public:
     CHBMOSTSyncStub &sync() { return m_sync; }
     CHBMOSTNetBlockStub &netBlock() { return m_netBlock; }
     void selectSyncToken(int token) { m_sync.selectToken(token); }
-    void setFallbackMode(unsigned char isFallback) __asm__("FUN_08dd4ca8");
+    void setFallbackMode(int isFallback) __asm__("FUN_08dd4ca8");
     CHBMOSTTransceiver *transceiver() const { return m_transceiver; }
     CHBMOSTMsgDispatcher *dispatcher() { return &m_dispatcher; }
     const CHBMOSTAddressMap &addresses() const { return *reinterpret_cast<const CHBMOSTAddressMap *>(m_addresses); }

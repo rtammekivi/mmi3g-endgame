@@ -78,6 +78,14 @@ void CGMOSTSubSystem::initialize()
     m_broker->registerThread(s_threadName, hbThreadId());
 }
 
+void CGMOSTSubSystem::setFallbackMode(int isFallback)
+{
+    m_isMonitored = isFallback;
+    CHBNetBlockInformationStub::updateFallbackMode(isFallback);
+    CHBNetServiceStub::updateFallbackMode(isFallback);
+    m_netBlockInformation.setFallbackMode(isFallback);
+}
+
 void CGMOSTSubSystem::requestInitialize(const int &mode, const int &configuration)
 {
     if (mode == MODE_NETWORK_MASTER) {

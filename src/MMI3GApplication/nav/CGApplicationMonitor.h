@@ -58,6 +58,7 @@ public:
 
     int count() const { return m_count; }
     CGAppMonSlave &at(int index) __asm__("FUN_08de1d00");
+    void reset() __asm__("FUN_08de27d8");
 
 private:
     int m_count;

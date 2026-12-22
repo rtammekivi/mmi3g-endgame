@@ -36,6 +36,7 @@ public:
     virtual void responseInitialized(const int &result);
     virtual void vf30();
     virtual void vf34();
+    void updateFallbackMode(const int &isFallback) __asm__("FUN_08c56be4");
 
 private:
     int m_4[30];
@@ -95,6 +96,7 @@ public:
     virtual void vf30();
     virtual void vf34();
     virtual void vf38();
+    void updateFallbackMode(const int &isFallback) __asm__("FUN_08de9d18");
 
 private:
     int m_4[37];
@@ -133,6 +135,7 @@ class CHBNetBlockInformationHandler {
 public:
     CHBNetBlockInformationHandler(CHBMOSTInformation *information, CHBNetServiceWrapper *netService);
     ~CHBNetBlockInformationHandler();
+    void setFallbackMode(int isFallback) __asm__("FUN_08dd8560");
 
 private:
     int m_0[16];
@@ -178,7 +181,7 @@ public:
 
 private:
     void initialize() __asm__("FUN_08dd4cf8");
-    void setFallbackMode(unsigned char isFallback) __asm__("FUN_08dd4ca8");
+    void setFallbackMode(int isFallback) __asm__("FUN_08dd4ca8");
     void dumpPublicRegistry() __asm__("FUN_08dd5dc4");
     void dumpRegistry() __asm__("FUN_08dd5e88");
     void dumpLogDevRegistry() __asm__("FUN_08dd5f48");

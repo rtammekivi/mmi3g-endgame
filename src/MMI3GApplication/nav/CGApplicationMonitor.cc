@@ -6,6 +6,7 @@ extern const CHBTraceInfo traceErrorStorage __asm__("d_09d0fef0");
 extern const CHBTraceInfo traceTrigger __asm__("d_09d0fefc");
 extern const CHBTraceInfo traceRequest __asm__("d_09d0ff20");
 extern const CHBTraceInfo traceTimer __asm__("d_09d0ff2c");
+extern const CHBTraceInfo traceRestart __asm__("d_09d0ff08");
 extern const char s_file[] __asm__("s_098576a4");
 extern const char s_monitorNode[] __asm__("s_098576c0");
 extern const char s_errorCandidate[] __asm__("s_09857718");
@@ -21,6 +22,9 @@ extern const char s_startDelay[] __asm__("s_09857a74");
 extern const char s_waitTimeout[] __asm__("s_09857ab8");
 extern const char s_propertyTimeout[] __asm__("s_09857af8");
 extern const char s_cycleTime[] __asm__("s_09857b38");
+extern const char s_toStartDelay[] __asm__("s_09857b78");
+extern const char s_stillWaiting[] __asm__("s_09857bdc");
+extern const char s_restartLater[] __asm__("s_09857c40");
 
 enum {
     FBLOCK_NET_BLOCK = 0,
@@ -33,6 +37,7 @@ enum {
     MAX_REQUESTS = 2,
     INVALID_DEVICE_ID = 0xffff,
     INVALID_DIAG_ADDRESS = 0xff,
+    START_DELAY = 10000,
     CYCLE_TIME = 10000,
     WAIT_TIME = 1000,
     PROPERTY_TIMEOUT = 250
@@ -176,5 +181,22 @@ void CGApplicationMonitor::processEvent(CHBTimerEvent &event)
     } else if (m_cycle.matches(timerId)) {
         trace.info(s_cycleTime);
         triggerMonitoring();
+    }
+}
+
+void CGApplicationMonitor::restart(const CHBContextIdList &devices)
+{
+    CHBTrace trace(&traceRestart);
+    m_slaves.reset();
+    update(devices);
+    m_node = 0;
+    if (m_state == STATE_OFF) {
+        m_startDelay.start(START_DELAY, 1);
+        m_state = STATE_START_DELAY;
+        trace.info(s_toStartDelay);
+    } else if (m_state == STATE_START_DELAY) {
+        trace.info(s_stillWaiting);
+    } else {
+        trace.info(s_restartLater);
     }
 }

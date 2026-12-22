@@ -15,6 +15,7 @@ extern const CHBTraceInfo traceScanFinished __asm__("d_09d0fdd0");
 extern const CHBTraceInfo traceConflict __asm__("d_09d0fdf4");
 extern const CHBTraceInfo traceScanner __asm__("d_09d0fe00");
 extern const CHBTraceInfo traceStartScan __asm__("d_09d0fe0c");
+extern const CHBTraceInfo traceStatus __asm__("d_09d0fddc");
 extern const char s_file[] __asm__("s_09854d74");
 extern const char s_rescanTimeout[] __asm__("s_09854eb4");
 extern const char s_registryChanged[] __asm__("s_09854f18");
@@ -39,6 +40,9 @@ extern const char s_unexpectedMpr[] __asm__("s_09855440");
 extern const char s_netOn[] __asm__("s_098554cc");
 extern const char s_boundary[] __asm__("s_098554dc");
 extern const char s_stateOn[] __asm__("s_098554fc");
+extern const char s_restartMonitoring[] __asm__("s_09855514");
+extern const char s_updateMonitoring[] __asm__("s_0985553c");
+extern const char s_deferredResolved[] __asm__("s_09855570");
 extern const char s_registerDevice[] __asm__("s_098555bc");
 extern const char s_statusIgnored[] __asm__("s_09855620");
 extern const char s_fblockIdStatus[] __asm__("s_0985567c");
@@ -57,6 +61,14 @@ enum {
     FIRST_FBLOCK_KEY = 0x300,
     INVALID_DEVICE_ID = 0xffff,
     ALLOCATION_FREE = 'p'
+};
+
+enum { EVENT_SERVICE_BROKER = 0x202 };
+
+enum {
+    STATUS_DEFERRED_RESOLVED = 0x80000002,
+    STATUS_INSTANCE_CHANGED = 0xc0000001,
+    STATUS_REGISTRY_CHANGED = 0xc0000003
 };
 
 enum {
@@ -441,6 +453,39 @@ void CGDeviceScanner::collectDevices(CHBContextIdList &devices)
             if (deviceId == m_devices[j].deviceId)
                 devices.insert(POSITION_BASE + j);
         }
+    }
+}
+
+void CGDeviceScanner::processEvent(const CHBServiceStatusEvent &event)
+{
+    CHBTrace trace(&traceStatus);
+    const int &status = event.status;
+    if (event.type == EVENT_SERVICE_BROKER) {
+        if (status == STATUS_REGISTRY_CHANGED) {
+            const CHBRegistryChange &change = m_broker->registryChange();
+            registryChanged(change.isValid, change.added, change.removed);
+            if (m_monitor && m_information->isMonitored() == 1) {
+                CHBContextIdList devices(0);
+                if (m_isMonitorRestart == 1) {
+                    trace.info(s_restartMonitoring);
+                    collectDevices(devices);
+                    m_monitor->restart(devices);
+                    m_isMonitorRestart = 0;
+                } else {
+                    trace.info(s_updateMonitoring);
+                    collectDevices(devices);
+                    m_monitor->update(devices);
+                }
+            }
+        } else if (status == STATUS_INSTANCE_CHANGED) {
+            const CHBInstanceChange &change = m_broker->instanceChange();
+            if (hbThreadId() == change.address.contextId())
+                m_netService->changeFBlockRequest(change.address, change.instanceId);
+        }
+    }
+    if (status == STATUS_DEFERRED_RESOLVED && m_state == STATE_VALIDATING) {
+        trace.info(s_deferredResolved);
+        m_state = STATE_COMPLETE;
     }
 }
 

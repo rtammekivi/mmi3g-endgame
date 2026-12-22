@@ -26,12 +26,6 @@ template <> CHBScannedDevice &CHBList<CHBScannedDevice>::operator[](int index) _
 template <> const CHBScannedDevice &CHBList<CHBScannedDevice>::operator[](int index) const __asm__("FUN_08ddc214");
 template <> void CHBList<CHBScannedDevice>::append(const CHBScannedDevice &device) __asm__("FUN_08dde010");
 
-struct CHBRegistryResponse {
-    int m_0[6];
-    int functionId;
-    unsigned id;
-};
-
 class CGDeviceScanner : public CHBTimerListener, public CHBMostEventListener {
 public:
     CGDeviceScanner(CHBMOSTInformation *information, CHBNetworkMasterDiagStub *diagnostics,
@@ -108,7 +102,6 @@ private:
     void onNetworkNotReady() __asm__("FUN_08ddd588");
     void onNetOn(const unsigned char *data) __asm__("FUN_08ddd614");
     void collectDevices(CHBContextIdList &devices) __asm__("FUN_08ddd79c");
-    void processResponse(const CHBRegistryResponse &response) __asm__("FUN_08ddd884");
     void registerDevice(unsigned short deviceId, unsigned char instanceId, const CHBList<unsigned short> &fblockKeys,
                         unsigned short error) __asm__("FUN_08ddd9e8");
     void onFBlockIDStatus(const CHBMostChipMessage &message, const CHBMessageStream &data) __asm__("FUN_08dddb10");
