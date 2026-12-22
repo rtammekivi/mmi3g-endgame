@@ -4219,6 +4219,7 @@ split src/MMI3GApplication/hydra/CGnTraceAdministration.cc
 split src/MMI3GApplication/hydra/CHeapObject.cc
 split src/MMI3GApplication/hydra/CMutex.cc
 split src/MMI3GApplication/hb/CHBBitmapImplementation.cc
+split src/MMI3GApplication/hydra/CGGdbMostRouteProviderChanges.cc
 split src/MMI3GApplication/hydra/CGClient.cc
 split src/MMI3GApplication/hydra/CGClientLayers.cc
 split src/MMI3GApplication/hydra/CGClientNotifications.cc

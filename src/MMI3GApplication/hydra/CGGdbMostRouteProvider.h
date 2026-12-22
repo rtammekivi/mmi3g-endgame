@@ -143,12 +143,17 @@ CGMostFunction *getDebug(CGMostNavigationProxy *proxy) __asm__("FUN_081a93fc");
 CMostRouteData *getRouteData(CGMostNavigationProxy *proxy) __asm__("FUN_081a94bc");
 
 struct SGRouteChangeState {
+    int isDeleted() const { return m_change >> 4 & 1; }
+    int isChanged() const { return m_change >> 5 & 1; }
+    int hasChangedElements() const { return m_change & 0x48; }
+
     unsigned char m_change;
     int m_offset;
 };
 
 struct SGRouteChange {
     ~SGRouteChange() {}
+    const char *format(char *text) const { return m_key.format(text); }
 
     SGRouteKey m_key;
     SGRouteChangeState m_state;
@@ -205,11 +210,17 @@ public:
     CGGdbRouteElement();
     virtual void slot11() = 0;
     virtual unsigned getType() = 0;
+
+    int m_28;
+    SGRouteKey m_key;
+    int m_52;
+    SGRouteChangeState m_change;
 };
 
 class CGGdbRouteElementReference : public CHeapReference {
 public:
     CGGdbRouteElementReference() { m_object = 0; }
+    int isValid() const { return m_object != 0; }
     CGGdbRouteElement *operator->() const { return static_cast<CGGdbRouteElement *>(m_object); }
 };
 
@@ -224,6 +235,10 @@ public:
     bool getElement(const SGRouteKey &key, CGGdbRouteElementReference &element) __asm__("FUN_08cbaffc");
     int finish(const SGRouteKey &key, int &changed) __asm__("FUN_08cbba38");
     void reset() __asm__("FUN_08cbbc40");
+    int setChanged(const SGRouteKey &key, const SGRouteChangeState &change) __asm__("FUN_08cbb164");
+    bool getChanged(CGGdbRouteElementReference &element) __asm__("FUN_08cbb0c4");
+    bool remove(const SGRouteKey &key) __asm__("FUN_08cbb114");
+    bool start(const SGRouteKey &key, int isMultiple, int offset) __asm__("FUN_08cbb1f4");
     static bool create(const CGGdbDatabaseReference &gdb, unsigned char navId, CHeapReference &administration)
         __asm__("FUN_08cbb908");
 };
