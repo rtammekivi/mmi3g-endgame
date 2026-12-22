@@ -7,10 +7,22 @@
 
 class CNavFileName;
 
+class CDatabaseInformation {
+public:
+    CDatabaseInformation();
+    ~CDatabaseInformation();
+    void append(const unsigned char &value) __asm__("FUN_08066ae0");
+
+private:
+    int m_0[4];
+};
+
 class CNavMediaDiagnosis {
 public:
     virtual void vf000(); virtual void vf004(); virtual void vf008(); virtual void vf00c();
     virtual void setMediaSlot(const int &slot);
+    virtual void vf014(); virtual void vf018();
+    virtual void responseGetDatabaseInformation(const int &medium, const CDatabaseInformation &information);
 };
 
 class CHydraListener {
@@ -327,6 +339,7 @@ public:
     void adjustPathToCheck(int pathIndex) __asm__("FUN_0858d218");
     void processEvent(const CHydraEvent &event) __asm__("FUN_0858da94");
     static void checkAccessToFile(const CHBString &name, const CNavStringList &paths, int &index) __asm__("FUN_0858b1a0");
+    void requestGetDatabaseInformation(const int &medium) __asm__("FUN_0858bacc");
     void updateAllMedia(const CMediaList &media, const int &status) __asm__("FUN_0858cd9c");
     void setDtcForNewRegion() __asm__("FUN_0858af54");
     void checkMapStylesLink() __asm__("FUN_0858ac30");
