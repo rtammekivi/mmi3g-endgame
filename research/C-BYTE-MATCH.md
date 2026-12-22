@@ -7122,3 +7122,6 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - `done = a(); if (done) done = b(); if (!done)` threads its jumps completely; `if (!(a() && b()))` with temporaries
   keeps a flag and an `extu.b`.
 - Several failure exits sharing one tail in front of a success exit: `do { ...; if (ok) break; tail } while (0)`.
+- A constant argument held in a call-saved register across an earlier call: its variable is assigned again later, mostly
+  from the call itself (`int status = 0; status = f(..., status);`). A variable set once is moved down to its use.
+- The last use of a parameter copies it to a scratch register where ours works on it in place: the parameter is `const`.

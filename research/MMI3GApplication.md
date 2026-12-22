@@ -2921,18 +2921,15 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     read on and recomputes `&flags` (frame + 34) after the branches join; ours does it the other way round, which also
     swaps `this` between `r12` and `r13` (64 lines). Ruled out: conversion by value or by reference, a compare helper,
     every nesting of the accept test, an accept flag, operand orders, `-fno-gcse` and the cse flags.
-  - `0876d8c8` (`CMediaList::flagNames`): the last test shifts the flags register in place, the original copies it to `r0`
-    (8 lines). Ruled out: signedness, a reference, a bitfield, a class wrapper, `bool` or `int` locals.
-  - `08739e6c`, `08739ecc`: `mov #0,r0` comes before the frame `add`, ours after it. Ruled out: return types, inline
-    bodies, result variables, buffer kinds and the scheduling flags.
+  - `08739e6c`, `08739ecc` (a trace, then `return 0`): `mov #0,r0` comes before the frame `add`, ours after it. Ruled out:
+    return types, inline bodies, result variables, dead loops and branches, buffer kinds and the scheduling flags.
   - `08767fb8` (`CMediaClient` constructor): the offset 620 is loaded into `r0` after the vtable pointer, ours before it.
     Ruled out: parameter types and flags.
   - `08718e44` (`CSPHPersistenceClientBase::onMessage`): only the case 0x80000001 differs, in the registers of the valid
     flag and of the fourth reference. Ruled out: value types, declaration orders, local copies.
-  - `087423d8` (`processActivate`): the second `mkfifo` loads 384 before the path pointer, ours after it. Ruled out: mode
-    types, an inline wrapper, locals, linkage, flags.
-  - `0876e4e0` (`CMediaTextConverter::convert`): the zero fifth argument is set in `r9` before the `strlen` call, ours after
-    it. Ruled out: an initialised local.
+  - `087423d8` (`processActivate`): the second `mkfifo` loads 384 after the path pointer, ours before it. An empty `asm`
+    in front of `system` gives a match, so the original has a scheduling barrier there. Ruled out as the barrier: loops,
+    `do/while (0)`, unused results, inline wrappers, a scoped object; also mode types, locals, linkage, flags.
   - `08749d50` (`CPAudi3GDiagnostics` constructor): the null-checked upcast of `this` is computed in `r0` and moved to `r5`,
     ours computes it in `r5`. Ruled out: upcast helpers, casts, a listener local.
   - `0873c2a8` (`CPMmeMostDevConfig` constructor) matches, but is not in the source: its base constructor `08fe5f54` has its
