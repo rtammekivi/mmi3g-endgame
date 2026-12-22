@@ -1,5 +1,10 @@
 # Changelog
 
+## 2002
+
+- Original train name kept
+- Audio dropout fixes
+
 ## 2001
 
 - 3G Basic support (emulator only)

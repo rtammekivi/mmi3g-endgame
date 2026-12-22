@@ -33,4 +33,4 @@ printf '%s\n\n> [!WARNING]\n> The update does not check which firmware the unit 
 
 git tag "$tag"
 git push origin "$tag"
-gh release create "$tag" "${zips[@]}" --title "mmi3g-endgame $ver" --notes-file "$notes"
+gh release create "$tag" "${zips[@]}" --prerelease --title "mmi3g-endgame $ver" --notes-file "$notes"
