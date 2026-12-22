@@ -5,6 +5,7 @@
 #include "CGMapViewCtrl.h"
 
 class CGMapRgsClient;
+struct CGMapManeuverInfo;
 
 class CGMapRgsProxy {
 public:
@@ -70,6 +71,8 @@ class CGMapRgsCtrl : public CGMapViewCtrl, public CGMapRgsWindow, public CGMapRg
 public:
     CGMapRgsCtrl(CGMapRgsProxy *proxy, unsigned char role, const CGMapWindowSettings &settings);
     virtual ~CGMapRgsCtrl();
+    void applySettings(int isDeferred) __asm__("FUN_081224c0");
+    void requestShowManeuver(const CGMapManeuverInfo &maneuver) __asm__("FUN_08122114");
     void setMetricSystem(const int &metricSystem) __asm__("FUN_0812212c");
     virtual void processEvent(const CHBEventBase &event);
 

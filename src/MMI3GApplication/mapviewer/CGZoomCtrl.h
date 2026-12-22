@@ -72,6 +72,7 @@ public:
     CHBString toString() const __asm__("FUN_083431e0");
     int contains(int criterion) const __asm__("FUN_0834351c");
     int position(int criterion, CNavGeoPosition &position) const __asm__("FUN_0834393c");
+    void setPosition(int criterion, const CNavGeoPosition &position) __asm__("FUN_083441a0");
     int text(int criterion, CHBString &text) const __asm__("FUN_08343a40");
 
 private:
@@ -85,6 +86,11 @@ struct CGNavDistance {
 
     ~CGNavDistance();
 };
+
+struct CGMapFeature;
+struct CGMapFeatureInfo;
+struct CGMapRouteDescriptor;
+struct CGMapManeuverInfo;
 
 class CGNavPosition {
 public:
@@ -100,6 +106,13 @@ public:
     virtual CGMapPosition position();
     virtual CNavLocation location();
     virtual CNavLocation destination();
+    virtual CGMapManeuverInfo maneuver();
+    virtual void slot52();
+    virtual void slot56();
+    virtual void slot60();
+    virtual void slot64();
+    virtual CGMapFeatureInfo route(int type);
+    virtual CHBList<CGMapFeature> features(CGMapRouteDescriptor descriptor);
 };
 
 class CGManoeuverZoomCtrl : public CGMapViewCtrl {

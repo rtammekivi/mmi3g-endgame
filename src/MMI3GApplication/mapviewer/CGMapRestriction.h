@@ -9,6 +9,11 @@ struct CNavPosition {
 };
 
 struct CGMapObjectFlag {
+    CGMapObjectFlag();
+    CGMapObjectFlag(const int &id, const int &state);
+    ~CGMapObjectFlag();
+    CGMapObjectFlag &operator=(const CGMapObjectFlag &other) __asm__("FUN_08110c44");
+
     int m_id;
     int m_state;
 };
@@ -44,7 +49,15 @@ template <> void hbListCopy(CGMapRestriction *dst, const CGMapRestriction *src, 
 template <> CHBList<CGMapObjectState>::CHBList();
 template <> CHBList<CGMapObjectState>::~CHBList();
 template <> void CHBList<CGMapObjectState>::append(const CGMapObjectState &value);
+template <> CHBList<CGMapObjectFlag>::CHBList();
+template <> CHBList<CGMapObjectFlag>::~CHBList();
+template <> CHBList<CGMapObjectFlag> &CHBList<CGMapObjectFlag>::operator=(const CHBList<CGMapObjectFlag> &other);
 template <> const CGMapObjectFlag &CHBList<CGMapObjectFlag>::operator[](int i) const;
+template <> CGMapObjectFlag &CHBList<CGMapObjectFlag>::operator[](int i);
+template <> void CHBList<CGMapObjectFlag>::reserve(int count);
+template <> void CHBList<CGMapObjectFlag>::append(const CGMapObjectFlag &value);
+template <> void CHBList<CGMapObjectFlag>::remove(int first, int last);
+template <> void CHBList<CGMapObjectFlag>::insert(int index, int count, const CGMapObjectFlag *values);
 template <> CHBList<CGMapRestriction>::CHBList();
 template <> CHBList<CGMapRestriction>::~CHBList();
 template <> void CHBList<CGMapRestriction>::append(const CGMapRestriction &value);

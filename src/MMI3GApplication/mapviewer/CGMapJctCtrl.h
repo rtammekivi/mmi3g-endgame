@@ -6,6 +6,7 @@
 #include "CGMapViewCtrl.h"
 
 class CGMapJctClient;
+struct CGMapManeuverInfo;
 
 class CGMapJctProxy {
 public:
@@ -62,6 +63,8 @@ class CGMapJctCtrl : public CGMapViewCtrl, public CGMapJctWindow, public CGMapJc
 public:
     CGMapJctCtrl(CGMapJctProxy *proxy, unsigned char role, const CGMapWindowState &window);
     virtual ~CGMapJctCtrl();
+    void applySettings(int isDeferred) __asm__("FUN_08125488");
+    void requestShowManeuver(const CGMapManeuverInfo &maneuver) __asm__("FUN_0812511c");
     void setMetricSystem(const int &metricSystem) __asm__("FUN_08125160");
     virtual void processEvent(const CHBEventBase &event);
 

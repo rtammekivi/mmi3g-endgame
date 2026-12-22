@@ -50,6 +50,7 @@ class CGMapCompassCtrl : public CGMapViewCtrl, public CGMapCompassWindow, public
 public:
     CGMapCompassCtrl(CGMapCompassProxy *proxy, unsigned char role);
     virtual ~CGMapCompassCtrl();
+    void applySettings(int isDeferred) __asm__("FUN_08121ecc");
     virtual void processEvent(const CHBEventBase &event);
 
     CGMapCompassProxy *m_proxy;

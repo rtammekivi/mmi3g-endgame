@@ -20,6 +20,8 @@ struct CGMapPosition {
     }
 };
 
+struct CNavGeoPosition;
+
 struct CGMapGeoPosition {
     int m_longitude;
     int m_latitude;
@@ -34,6 +36,7 @@ struct CGMapGeoPosition {
         m_latitude = latitude;
     }
     CGMapPosition toPosition() const __asm__("FUN_08d665e4");
+    CNavGeoPosition toNavPosition() const __asm__("FUN_08d665bc");
     CGMapGeoPosition &operator=(const CGMapGeoPosition &other) __asm__("FUN_08d66378");
 };
 
@@ -159,8 +162,8 @@ public:
     void setTilt(unsigned short tilt) __asm__("FUN_08d2bbd8");
     void setInsets(const CGMapPoint &first, const CGMapPoint &last) __asm__("FUN_08d2bc94");
     int moveCamera(CGMap2DClient *client, const CGMapCamera &camera) __asm__("FUN_08d2bda0");
-    void addArea(const void *first, const void *last, int type, int state) __asm__("FUN_08d2b920");
-    void removeArea(const void *first, const void *last, int type, int state) __asm__("FUN_08d2b98c");
+    void scrollByDistance(const void *route, const void *start, int distance, int speed) __asm__("FUN_08d2b920");
+    void scrollByDirection(const void *route, const void *start, int distance, int speed) __asm__("FUN_08d2b98c");
     void drag(int x, int y, int type, int state) __asm__("FUN_08d2be04");
     void showFeatures(const CHBList<CGMapFeature> &features, int id, int group, int priority) __asm__("FUN_08d2c924");
     void addFeatures(const CHBList<CGMapFeature> &features, int id, int group, int priority) __asm__("FUN_08d2c990");
@@ -177,6 +180,7 @@ struct CGMapWindowInfo {
 
     CGMapWindowInfo();
     ~CGMapWindowInfo();
+    CGMapArea area() const { return m_viewport.m_window; }
     CGMapWindowInfo &operator=(const CGMapWindowInfo &other) __asm__("FUN_08d678c4");
 };
 
@@ -242,21 +246,26 @@ struct CGMapCameraState {
 };
 
 struct CGMapPickedObjects {
-    int m_reserved[5];
+    CGMapGeoPosition m_position;
+    int m_reserved[2];
+    int m_isSelected;
     int m_routeId;
     char m_selected[128];
     char m_nearby[140];
     int m_count;
     char p296[112];
 
+    CGMapPickedObjects();
+    CGMapGeoPosition position() const { return m_position; }
     ~CGMapPickedObjects();
+    CGMapPickedObjects &operator=(const CGMapPickedObjects &other) __asm__("FUN_08d6723c");
 };
 
 class CGMap2DCamera {
 public:
     CGMap2DCamera(CGMap2DProxy *proxy);
     virtual void setScaleTable(const CHBList<float> &scales);
-    virtual void updatePosition(const CGMapGeoPosition &position) = 0;
+    virtual void setCamera(const CGMapCamera &camera) = 0;
     virtual void transform(const CGMapPosition &from, const CGMapPosition &to, const int &mode, const int &scaleIndex);
     virtual void setCenter(const CGMapPosition &center) __asm__("FUN_0812324c");
     virtual void zoomIn();
@@ -320,7 +329,9 @@ struct CGMap2DSettings {
     ~CGMap2DSettings();
 
     CGMapViewport m_viewport;
-    char p32[16];
+    char p32[4];
+    int m_isActive;
+    char p40[8];
     CGMapCameraSettings m_camera;
     char p72[80];
     int m_scaleIndex;
@@ -334,8 +345,9 @@ public:
     CGMap2DCtrl(CGMap2DProxy *proxy, unsigned char role, const CGMap2DSettings &settings);
     virtual ~CGMap2DCtrl();
     virtual void processEvent(const CHBEventBase &event);
-    virtual void updatePosition(const CGMapGeoPosition &position);
+    virtual void setCamera(const CGMapCamera &camera);
 
+    CGMap2DZoom &zoomView() { return *this; }
     CGMap2DCtrl *self() __asm__("FUN_08122644");
     void setMaximumScale(const float &scale);
     using CGMap2DCamera::setCenter;
@@ -343,8 +355,8 @@ public:
     void showLayers(int isShown);
     void setEnabled(int isEnabled);
     void setLanguage(const int &language);
-    void addArea(const void *first, const void *last, const int &type, const int &state);
-    void removeArea(const void *first, const void *last, const int &type, const int &state);
+    void scrollByDistance(const void *route, const void *start, const int &distance, const int &speed);
+    void scrollByDirection(const void *route, const void *start, const int &distance, const int &speed);
     void showObjectStates(const CHBList<CGMapObjectFlag> &flags);
     void showRestrictions(const CHBList<CGMapRestrictionInfo> &infos);
     void drag(const CGMapPoint &position, const int &type, const int &state);

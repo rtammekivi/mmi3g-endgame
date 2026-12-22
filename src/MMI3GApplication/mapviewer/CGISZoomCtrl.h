@@ -8,7 +8,12 @@
 class CGISZoomClient;
 
 struct CGMapManeuverInfo {
+    CGMapManeuverInfo();
+    ~CGMapManeuverInfo();
+    CGMapManeuverInfo &operator=(const CGMapManeuverInfo &other) __asm__("FUN_08340234");
     int number() const __asm__("FUN_080cf574");
+
+    char p0[24];
 };
 
 class CGISZoomProxy {
