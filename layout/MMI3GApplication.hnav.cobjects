@@ -329,6 +329,12 @@ split src/MMI3GApplication/hb/CSPHSMSNames.cc
 split src/MMI3GApplication/hb/CSPHSoundIdConversion.cc
 split src/MMI3GApplication/hb/CSPHSoundIdKinds.cc
 split src/MMI3GApplication/hb/CSPHSoundNames.cc
+split src/MMI3GApplication/hb/CSPHMOSTInfoSAEvent.cc
+split src/MMI3GApplication/hb/CSPHMediaRecorderSAEvent.cc
+split src/MMI3GApplication/hb/CSPHProfileManagerSAEvent.cc
+split src/MMI3GApplication/hb/CSPHSwdlDeviceInfoSAEvent.cc
+split src/MMI3GApplication/hb/CSPHSwdlLoggingSAEvent.cc
+split src/MMI3GApplication/hb/CSPHTelephonySAEvent.cc
 split src/MMI3GApplication/hb/CSPHIconrendererSA.cc
 split src/MMI3GApplication/hb/CSPHMapEngineeringStubAttributes.cc
 split src/MMI3GApplication/hb/CSPHMapViewerSA.cc
