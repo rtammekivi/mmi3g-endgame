@@ -5931,9 +5931,9 @@ split src/MMI3GApplication/mapviewer/CGGRLineRendererStaticInit.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer2StaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapViewImplStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapTransitionProfileLinear_dtor.cc
+split src/MMI3GApplication/mapviewer/CGMapRouteScroller.cc
 split src/MMI3GApplication/mapviewer/CGMapNameIcon_dtor.cc
 split src/MMI3GApplication/mapviewer/CGMapNameLandmarkPOI_dtor.cc
-split src/MMI3GApplication/mapviewer/CGMapRouteScroller_dtor.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleTMC_dtor.cc
 split src/MMI3GApplication/mapviewer/CGSceneryTile_dtor.cc
 split src/MMI3GApplication/mapviewer/CWatchdogViews_dtor.cc
@@ -5968,5 +5968,6 @@ split src/MMI3GApplication/mapviewer/CGMapStyleAreaHandler_texture.cc
 split src/MMI3GApplication/mapviewer/CGMapViewTransition_steps.cc
 split src/MMI3GApplication/mapviewer/updateLongitudeScale.cc
 split src/MMI3GApplication/mapviewer/CGMapRegionJob_ctor.cc
+split src/MMI3GApplication/mapviewer/CGMapNamingTileCollection_append.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererDevice.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererImpl.cc
