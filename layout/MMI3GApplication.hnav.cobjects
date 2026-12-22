@@ -7520,6 +7520,8 @@ split src/MMI3GApplication/orion/CBitDecompression_create.cc
 split src/MMI3GApplication/orion/CDecompression_create.cc
 split src/MMI3GApplication/orion/CHuffmanDecompression.cc
 split src/MMI3GApplication/orion/CPlainDecompression_create.cc
+split src/MMI3GApplication/orion/initializeArrayMemberDescription.cc
+split src/MMI3GApplication/orion/initializeMemberDescription.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_viewStates.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_objectFlags.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_routes.cc
