@@ -9,7 +9,6 @@ extern const char sFormat2[] __asm__("s_096e7db0");
 extern const char sFormat3[] __asm__("s_096e7db4");
 
 const CHBString &hexText(const char *text) __asm__("FUN_08957854");
-void printStream(const CByteStream &stream) __asm__("FUN_089576f0");
 
 void printStream(const CByteStream &stream)
 {

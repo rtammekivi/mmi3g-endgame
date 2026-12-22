@@ -188,7 +188,7 @@ void CSDARSTunerPresCtrl::printSelection(const char *text, int mode, unsigned ch
                station);
 }
 
-bool CSDARSSelection::operator==(const CSDARSSelection &other) const
+int CSDARSSelection::operator==(const CSDARSSelection &other) const
 {
     return m_mode == other.m_mode && m_station == other.m_station;
 }
