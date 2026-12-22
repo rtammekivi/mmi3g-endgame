@@ -1358,6 +1358,7 @@ split src/MMI3GApplication/persistence/CPersistencePresCtrl_writeInt.cc
 split src/MMI3GApplication/persistence/CPersistencyClientEntry.cc
 split src/MMI3GApplication/persistence/CPersistencyClientEntry_store.cc
 split src/MMI3GApplication/persistence/CPersistencyClientEntry_storeToFile.cc
+split src/MMI3GApplication/persistence/CPersistencyRegistration.cc
 split src/MMI3GApplication/persistence/CPersistencySysCtrlClient.cc
 split src/MMI3GApplication/persistence/CPersistencySysCtrlClientDataMapper.cc
 split src/MMI3GApplication/persistence/CPersistencePresCtrl_sets.cc

@@ -47,7 +47,10 @@ template <class T>
 class CHBList {
 public:
     CHBList();
+    ~CHBList();
     T &operator[](int index);
+    const T &operator[](int index) const;
+    void append(const T &value);
     void insert(int index, int count, const T &value);
     void resize(int count, const T &fill = 0);
     void prepend(T value) { insert(0, 1, value); }
@@ -163,6 +166,12 @@ private:
     CPersistencyDataSetStreams m_earlyData;
 };
 
+class CPersistencyFileIOObserver {
+public:
+    CPersistencyFileIOObserver();
+    virtual ~CPersistencyFileIOObserver();
+};
+
 class CPersistencyFileIO {
 public:
     virtual ~CPersistencyFileIO();
@@ -170,8 +179,8 @@ public:
     virtual void v3();
     virtual void v4();
     virtual void v5();
-    virtual void v6();
-    virtual void v7();
+    virtual void setThreadId(unsigned short *threadId);
+    virtual void setObserver(CPersistencyFileIOObserver *observer);
     virtual void v8();
     virtual void v9();
     virtual void v10();
@@ -185,8 +194,14 @@ public:
     virtual int readProfileData(CHBByteStream &normal, CHBByteStream &early, const CHBString &roleName,
                                 const unsigned char &profile);
     virtual void v19();
-    virtual void v20();
+    virtual int pendingJobs();
     virtual int isFullyOperable();
+    virtual void v22();
+    virtual void v23();
+    virtual void v24();
+    virtual void v25();
+    virtual void deleteFiles(int files, signed char profile);
+    virtual void stop();
 };
 
 class CPersistencyClientEntry {
@@ -195,9 +210,17 @@ public:
                             void *connection, int createProxy);
     virtual ~CPersistencyClientEntry();
 
+    CHBString roleName() const __asm__("FUN_08516648");
+    int isStorePending() const __asm__("FUN_08516628");
     void printEntry(int index) __asm__("FUN_0851ff34");
     CPersistencyDataSet *findDataSet(CPersistencyDataSetList &list, const unsigned char &setId)
         __asm__("FUN_0851ffbc");
+    void requestStoreGeneralPersistency(int request, const CPersistencyResponse &response) __asm__("FUN_0851fd64");
+    void requestStoreProfilePersistency(int request, const CPersistencyResponse &response) __asm__("FUN_0851fdd8");
+    void readProfileData(CPersistencyVersion &version, CPersistencyVersion &interfaceVersion,
+                         const unsigned char &setId, CHBByteStream &data) __asm__("FUN_08520340");
+    void readGeneralData(CPersistencyVersion &version, CPersistencyVersion &interfaceVersion,
+                         const unsigned char &setId, CHBByteStream &data) __asm__("FUN_085203a4");
     void sendProfileData(const unsigned char &setId) __asm__("FUN_08520078");
     void sendGeneralData(const unsigned char &setId) __asm__("FUN_085201dc");
     void sendAllProfileData() __asm__("FUN_08520408");

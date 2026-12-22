@@ -7263,3 +7263,7 @@ into `negc`/`or` when both sides are plain locals.
 
 A swap of the two reload registers in a long trace argument list: take the value that is loaded first into a local
 (`int size = data.size();`) before the call.
+
+A result variable that gets a lower register than the parameters: declare it after the lookup call that decides it
+(`int temporary = 0;` behind `client = findClient(...)`), the constant still moves up into the prologue. `mov #1,r1;
+mov r0,r10; xor r1,r10` is `finished = f(); finished ^= 1;`, not `!f()`.

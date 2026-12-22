@@ -3085,3 +3085,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `08520c4c` (`CPersistencyClientEntry` constructor, class in `persistence/CPersistencyClientEntry.h`; 10 differences):
     all code matches but the first block, where the firmware puts the store of the profile argument into the delay slot of
     the role name copy and ours stores it before the vtable. Ruled out: base classes with inline constructors, `bool` flag.
+  - `CPersistencyRegistration` (class in `persistence/CPersistencyRegistration.h`): `08516d28` (`setProfileDataOfProfile`)
+    swaps the registers of `this` and `&m_profile`; `08517028` (`getProfileDataOfProfile`) matches with
+    `const unsigned char current = m_profile` but for `cmp/eq r7,r1` against our `cmp/eq r1,r7`; `08517a00`
+    (`storeProfileData`) reloads `mode` through `r2` where ours uses `r3`. Ruled out: declaration order, local copies of the
+    compared profiles, `setId` reference (which matches its sibling `08517b30`).
