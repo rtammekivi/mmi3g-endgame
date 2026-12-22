@@ -124,6 +124,16 @@ private:
     int m_0[14];
 };
 
+class CWaypointFilter {
+public:
+    CWaypointFilter();
+    ~CWaypointFilter();
+    int parse(const CMostPayload &filter) __asm__("FUN_08e30dcc");
+
+private:
+    int m_0[42];
+};
+
 class CHBLogger {
 public:
     CHBLogger(const CHBString &name, int console);
@@ -493,8 +503,160 @@ public:
     int setList(const int &list) __asm__("FUN_08e14864");
 };
 
+class CTrailRecordingProperty : public CNavFblockProperty {
+public:
+    int setState(int state) __asm__("FUN_08e1132c");
+};
+
+class CWaypointListProperty : public CNavFblockProperty {
+public:
+    int position() __asm__("FUN_08e0bc20");
+    int count() __asm__("FUN_08e0bc3c");
+    int fields() __asm__("FUN_08e0bc58");
+    const CMostPayload &filter() __asm__("FUN_08e0bc74");
+};
+
+class CWaypointSearchProperty : public CNavFblockProperty {
+public:
+    int position() __asm__("FUN_08e0c2d4");
+    int count() __asm__("FUN_08e0c2f0");
+    int fields() __asm__("FUN_08e0c30c");
+    const CMostPayload &filter() __asm__("FUN_08e0c328");
+    int setResult(int result) __asm__("FUN_08e0c344");
+};
+
+class CWaypointDetailProperty : public CNavFblockProperty {
+public:
+    int setIndex(int index) __asm__("FUN_08e0cac8");
+    int setId(int id) __asm__("FUN_08e0cb20");
+    int setType(unsigned char type) __asm__("FUN_08e0cb78");
+    int setDistance(unsigned short distance) __asm__("FUN_08e0cbd0");
+    int setDirection(unsigned short direction) __asm__("FUN_08e0cc28");
+    int setTime(unsigned short time) __asm__("FUN_08e0cc80");
+};
+
+class CWaypointImportProperty : public CNavFblockProperty {
+public:
+    int setSession(unsigned short session) __asm__("FUN_08e100f0");
+    int setImported(short count) __asm__("FUN_08e10148");
+    int setRejected(short count) __asm__("FUN_08e101a0");
+    int setTotal(short count) __asm__("FUN_08e101f8");
+    int setState(unsigned char state) __asm__("FUN_08e10250");
+    int setText(const CMostPayload &text) __asm__("FUN_08e102a8");
+};
+
+class CWaypointExportProperty : public CNavFblockProperty {
+public:
+    int setSession(unsigned short session) __asm__("FUN_08e10db0");
+};
+
+class CWaypointGuidanceProperty : public CNavFblockProperty {
+public:
+    int setActive(int active) __asm__("FUN_08e0da7c");
+    int setMode(int mode) __asm__("FUN_08e0dad4");
+    int setRouteId(int id) __asm__("FUN_08e0db2c");
+};
+
+class CWaypointStatusProperty : public CNavFblockProperty {
+public:
+    int setState(int state) __asm__("FUN_08e0dd3c");
+    int setCount(int count) __asm__("FUN_08e0dd94");
+};
+
+class CNextWaypointProperty : public CNavFblockProperty {
+public:
+    int setIndex(int index) __asm__("FUN_08e0e1d8");
+    int setDistance(int distance) __asm__("FUN_08e0e230");
+    int setDirection(int direction) __asm__("FUN_08e0e288");
+    int setTime(int time) __asm__("FUN_08e0e2e0");
+};
+
+class CWaypointCompassProperty : public CNavFblockProperty {
+public:
+    int setHeading(int heading) __asm__("FUN_08e0e564");
+    int setBearing(int bearing) __asm__("FUN_08e0e5c0");
+    int setDistance(int distance) __asm__("FUN_08e0e618");
+    int setState(int state) __asm__("FUN_08e0e670");
+};
+
+class CWaypointArrivalProperty : public CNavFblockProperty {
+public:
+    int setDistance(int distance) __asm__("FUN_08e0e8d4");
+    int setTime(int time) __asm__("FUN_08e0e92c");
+    int setState(int state) __asm__("FUN_08e0e984");
+};
+
+class CWaypointSpeedProperty : public CNavFblockProperty {
+public:
+    int setSpeed(int speed) __asm__("FUN_08e0ebe8");
+    int setAverage(int average) __asm__("FUN_08e0ec40");
+    int setState(int state) __asm__("FUN_08e0ec98");
+};
+
+class CWaypointAltitudeProperty : public CNavFblockProperty {
+public:
+    int setAltitude(int altitude) __asm__("FUN_08e0eea8");
+    int setState(int state) __asm__("FUN_08e0ef00");
+};
+
+class CWaypointPositionProperty : public CNavFblockProperty {
+public:
+    int setLongitude(int longitude) __asm__("FUN_08e0f710");
+    int setLatitude(int latitude) __asm__("FUN_08e0f768");
+    int setAltitude(int altitude) __asm__("FUN_08e0f7c0");
+    int setHeading(int heading) __asm__("FUN_08e0f818");
+    int setState(int state) __asm__("FUN_08e0f870");
+};
+
+class CWaypointTrackProperty : public CNavFblockProperty {
+public:
+    int setIndex(int index) __asm__("FUN_08e0fb58");
+    int setCount(int count) __asm__("FUN_08e0fbb0");
+    int setLength(int length) __asm__("FUN_08e0fc08");
+    int setTime(int time) __asm__("FUN_08e0fc60");
+    int setState(int state) __asm__("FUN_08e0fcb8");
+};
+
+class CZoomStateProperty : public CNavFblockProperty {
+public:
+    int setState(const CHBLogdevStream &state) __asm__("FUN_08e09b78");
+};
+
+class CZoomImageProperty : public CNavFblockProperty {
+public:
+    int setSession(unsigned short session) __asm__("FUN_08e0ad9c");
+    int setImage(const int &image) __asm__("FUN_08e0adf4");
+};
+
 class CNavigationMostFblock {
 public:
+    CTrailRecordingProperty &trailRecording() { return *(CTrailRecordingProperty *)(m_0 + 0xef6c); }
+    CNavFblockProperty &trailList() { return *(CNavFblockProperty *)(m_0 + 0xf100); }
+    CNavFblockProperty &trailDelete() { return *(CNavFblockProperty *)(m_0 + 0xf334); }
+    CNavFblockProperty &trailRename() { return *(CNavFblockProperty *)(m_0 + 0xf520); }
+    CNavFblockProperty &trailExport() { return *(CNavFblockProperty *)(m_0 + 0xf6e0); }
+    CWaypointListProperty &waypointList() { return *(CWaypointListProperty *)(m_0 + 0xc27c); }
+    CNavFblockProperty &waypointCount() { return *(CNavFblockProperty *)(m_0 + 0xc4c8); }
+    CWaypointSearchProperty &waypointSearch() { return *(CWaypointSearchProperty *)(m_0 + 0xc670); }
+    CNavFblockProperty &waypointStore() { return *(CNavFblockProperty *)(m_0 + 0xc878); }
+    CWaypointDetailProperty &waypointDetail() { return *(CWaypointDetailProperty *)(m_0 + 0xca3c); }
+    CNavFblockProperty &waypointDelete() { return *(CNavFblockProperty *)(m_0 + 0xcc48); }
+    CNavFblockProperty &waypointRename() { return *(CNavFblockProperty *)(m_0 + 0xcdf4); }
+    CWaypointGuidanceProperty &waypointGuidance() { return *(CWaypointGuidanceProperty *)(m_0 + 0xd260); }
+    CWaypointStatusProperty &waypointStatus() { return *(CWaypointStatusProperty *)(m_0 + 0xd3f4); }
+    CNextWaypointProperty &nextWaypoint() { return *(CNextWaypointProperty *)(m_0 + 0xd700); }
+    CWaypointCompassProperty &waypointCompass() { return *(CWaypointCompassProperty *)(m_0 + 0xd8ac); }
+    CWaypointArrivalProperty &waypointArrival() { return *(CWaypointArrivalProperty *)(m_0 + 0xda58); }
+    CWaypointSpeedProperty &waypointSpeed() { return *(CWaypointSpeedProperty *)(m_0 + 0xdbe8); }
+    CWaypointAltitudeProperty &waypointAltitude() { return *(CWaypointAltitudeProperty *)(m_0 + 0xdd78); }
+    CWaypointPositionProperty &waypointPosition() { return *(CWaypointPositionProperty *)(m_0 + 0xe274); }
+    CWaypointTrackProperty &waypointTrack() { return *(CWaypointTrackProperty *)(m_0 + 0xe438); }
+    CWaypointImportProperty &waypointImport() { return *(CWaypointImportProperty *)(m_0 + 0xe5fc); }
+    CNavFblockProperty &waypointImportCancel() { return *(CNavFblockProperty *)(m_0 + 0xe834); }
+    CWaypointExportProperty &waypointExport() { return *(CWaypointExportProperty *)(m_0 + 0xec00); }
+    CNavFblockProperty &waypointExportCancel() { return *(CNavFblockProperty *)(m_0 + 0xedd8); }
+    CZoomStateProperty &zoomState() { return *(CZoomStateProperty *)(m_0 + 0xb14c); }
+    CZoomImageProperty &zoomImage() { return *(CZoomImageProperty *)(m_0 + 0xb780); }
     CNavFblockProperty &selectionCriteriaDescription() { return *(CNavFblockProperty *)(m_0 + 17496); }
     CNavFblockProperty &selectionCriteria() { return *(CNavFblockProperty *)(m_0 + 17948); }
     CNavFblockProperty &locationDescriptionTransform() { return *(CNavFblockProperty *)(m_0 + 18464); }

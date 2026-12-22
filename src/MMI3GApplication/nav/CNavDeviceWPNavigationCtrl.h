@@ -1,0 +1,155 @@
+#ifndef CNAVDEVICEWPNAVIGATIONCTRL_H
+#define CNAVDEVICEWPNAVIGATIONCTRL_H
+
+#pragma interface
+
+#include "CNavDeviceCtrl.h"
+
+class CSNCNavWPNavigationClient {
+public:
+    CSNCNavWPNavigationClient();
+    virtual ~CSNCNavWPNavigationClient();
+    virtual void onUpdate(const SNCUpdateEvent &event);
+
+private:
+    int m_4[3];
+};
+
+class CWaypointImport {
+public:
+    CWaypointImport(const CWaypointImport &import);
+    ~CWaypointImport();
+
+    unsigned short m_session;
+    short m_imported;
+    short m_rejected;
+    short m_total;
+    unsigned char m_state;
+};
+
+class CWaypointDescription {
+public:
+    CWaypointDescription();
+    ~CWaypointDescription();
+
+private:
+    int m_0[13];
+};
+
+class CSNCNavWPNavigationProxy {
+public:
+    void registerUpdate(unsigned id, CSNCNavWPNavigationClient *client) __asm__("FUN_081decfc");
+    void unregister(CSNCNavWPNavigationClient *client) __asm__("FUN_081ded10");
+    void release() __asm__("FUN_081decb4");
+    void waypointList(const CMostHandle &handle, int position, int count, int fields, const CWaypointFilter &filter) __asm__("FUN_081ded7c");
+    void waypointSearch(const CMostHandle &handle, int position, int count, int fields, const CWaypointFilter &filter) __asm__("FUN_081dee28");
+    void waypointStore(const CMostHandle &handle, int position, int id, unsigned short fields, const unsigned &type, const CWaypointFilter &filter) __asm__("FUN_081defa4");
+    void destination(const CMostHandle &handle, unsigned short session, const CSelectionCriteria &criteria) __asm__("FUN_081df13c");
+    const int &searchResult() const { return m_searchResult; }
+    const int &detailIndex() const { return m_detailIndex; }
+    const int &detailId() const { return m_detailId; }
+    const unsigned char &detailType() const { return m_detailType; }
+    const unsigned short &detailDistance() const { return m_detailDistance; }
+    const unsigned short &detailDirection() const { return m_detailDirection; }
+    const unsigned short &detailTime() const { return m_detailTime; }
+    const unsigned short &exportSession() const { return m_exportSession; }
+    const unsigned &errorId() const { return m_errorId; }
+    const int &errorCode() const { return m_errorCode; }
+    const int &errorInfo() const { return m_errorInfo; }
+
+    int m_0[119];
+    CMostHandle m_handle;
+    unsigned char m_listState;
+    int m_list[291];
+    int m_searchResult;
+    int m_1660;
+    int m_detailIndex;
+    int m_detailId;
+    unsigned char m_detailType;
+    unsigned short m_detailDistance;
+    unsigned short m_detailDirection;
+    unsigned short m_detailTime;
+    int m_1680[287];
+    CWaypointImport m_import;
+    int m_2840;
+    unsigned short m_2844;
+    unsigned short m_exportSession;
+    unsigned m_errorId;
+    int m_errorCode;
+    int m_errorInfo;
+};
+
+CSNCNavWPNavigationProxy *getCSNCNavWPNavigationProxy(const char *name) __asm__("FUN_081dec88");
+
+class CNavExDeviceWPNavigation {
+public:
+    CNavExDeviceWPNavigation(int instance);
+    ~CNavExDeviceWPNavigation();
+    int requestWaypointStore(const CMostHandle &handle, int &position, int &id, unsigned short &fields, int &type, CWaypointFilter &filter) __asm__("FUN_08e1fb10");
+    int requestDestination(const CMostHandle &handle, unsigned short &session, CSelectionCriteria &criteria) __asm__("FUN_08e1fdc8");
+    void responseWaypointList(const CMostHandle &handle, unsigned char state, const int &list) __asm__("FUN_08e1fe94");
+    void updateDestination(const CMostHandle &handle, const CSelectionCriteria &destination) __asm__("FUN_08e20218");
+    void updateDescription(const CMostHandle &handle, const CHBString &name, const CWaypointDescription &description) __asm__("FUN_08e2037c");
+
+private:
+    int m_0;
+};
+
+class CNavDeviceWPNavigationCtrl : public CHBObject, public CMostNotificationClient, public CMostEventClient, public CSNCNavWPNavigationClient {
+public:
+    CNavDeviceWPNavigationCtrl(int instance);
+    virtual ~CNavDeviceWPNavigationCtrl();
+    virtual void onUpdate(const SNCUpdateEvent &event);
+    virtual void processEvent(const CMostEvent &event);
+    void onCommand(const CMostEvent &event) __asm__("FUN_081c71f0");
+    void onConnected() __asm__("FUN_081c5d98");
+    void onDisconnected() __asm__("FUN_081c5dbc");
+    void sendResponse(CNavFblockProperty &property, const CMostHandle &handle) __asm__("FUN_081c663c");
+    void sendMOSTError(const CMostHandle &handle, unsigned id, int code, int info) __asm__("FUN_081c69f4");
+    void sendMOSTParamError(const CMostHandle &handle, unsigned id) __asm__("FUN_081c6e9c");
+    void requestWaypointCount(const CMostHandle &handle) __asm__("FUN_081c5de0");
+    void requestWaypointImportCancel(const CMostHandle &handle) __asm__("FUN_081c5df8");
+    void requestWaypointExport(const CMostHandle &handle) __asm__("FUN_081c5e60");
+    void requestWaypointExportCancel(const CMostHandle &handle) __asm__("FUN_081c5e9c");
+    void requestWaypointGuidance(const CMostHandle &handle) __asm__("FUN_081c5f04");
+    void requestWaypointImport(const CMostHandle &handle) __asm__("FUN_081c5f58");
+    void requestWaypointRename(const CMostHandle &handle) __asm__("FUN_081c5f94");
+    void setWaypointTrack(const CMostHandle &handle) __asm__("FUN_081c5fe8");
+    void setWaypointPosition(const CMostHandle &handle) __asm__("FUN_081c601c");
+    void requestDestination(const CMostHandle &handle) __asm__("FUN_081c6f0c");
+    void requestWaypointStore(const CMostHandle &handle) __asm__("FUN_081c6f90");
+    void requestWaypointSearch(const CMostHandle &handle) __asm__("FUN_081c7060");
+    void requestWaypointList(const CMostHandle &handle) __asm__("FUN_081c7128");
+    void updateDestination(const SNCUpdate &update) __asm__("FUN_081c5be0");
+    void updateWaypointPosition(const SNCUpdate &update) __asm__("FUN_081c6050");
+    void updateWaypointTrack(const SNCUpdate &update) __asm__("FUN_081c60f0");
+    void handleWaypointList(const SNCUpdate &update) __asm__("FUN_081c6190");
+    void handleWaypointRename(const SNCUpdate &update) __asm__("FUN_081c61c8");
+    void handleWaypointCount(const SNCUpdate &update) __asm__("FUN_081c6200");
+    void updateWaypointGuidance(const SNCUpdate &update) __asm__("FUN_081c6230");
+    void updateWaypointStatus(const SNCUpdate &update) __asm__("FUN_081c62a0");
+    void updateNextWaypoint(const SNCUpdate &update) __asm__("FUN_081c6304");
+    void updateWaypointCompass(const SNCUpdate &update) __asm__("FUN_081c6384");
+    void updateWaypointArrival(const SNCUpdate &update) __asm__("FUN_081c6404");
+    void updateWaypointSpeed(const SNCUpdate &update) __asm__("FUN_081c647c");
+    void updateWaypointAltitude(const SNCUpdate &update) __asm__("FUN_081c64f4");
+    void updateWaypointDescription(const SNCUpdate &update) __asm__("FUN_081c6564");
+    void updateWaypointFlags(const SNCUpdate &update) __asm__("FUN_081c65d0");
+    void handleWaypointDelete(const SNCUpdate &update) __asm__("FUN_081c6678");
+    void handleWaypointStore(const SNCUpdate &update) __asm__("FUN_081c66a4");
+    void handleWaypointDetail(const SNCUpdate &update) __asm__("FUN_081c66f8");
+    void handleWaypointSearch(const SNCUpdate &update) __asm__("FUN_081c67b4");
+    void handleWaypointExportCancel(const SNCUpdate &update) __asm__("FUN_081c6808");
+    void handleWaypointImportCancel(const SNCUpdate &update) __asm__("FUN_081c6834");
+    void handleWaypointImport(const SNCUpdate &update) __asm__("FUN_081c68c4");
+    void handleWaypointExport(const SNCUpdate &update) __asm__("FUN_081c699c");
+    void handleSendMOSTError(const SNCUpdate &update) __asm__("FUN_081c6b0c");
+
+private:
+    int m_160;
+    CNavigationMostFblock *m_fblock;
+    CSNCNavWPNavigationProxy *m_proxy;
+    CNavExDeviceWPNavigation m_device;
+};
+
+#endif

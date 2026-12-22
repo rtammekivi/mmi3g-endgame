@@ -3980,6 +3980,8 @@ split src/MMI3GApplication/nav/CPNavUpdateCtrl_trouble.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl_links.cc
 split src/MMI3GApplication/nav/CMapMotion.cc
 split src/MMI3GApplication/nav/CNavCallbackCommandCtor.cc
+split src/MMI3GApplication/nav/CNavDeviceIntersectionZoomCtrl_dtor.cc
+split src/MMI3GApplication/nav/CNavDeviceIntersectionZoomCtrl_handlers.cc
 split src/MMI3GApplication/nav/CNavDeviceLocationInputCtrl_ctor.cc
 split src/MMI3GApplication/nav/CNavDeviceLocationInputCtrl_dispatch.cc
 split src/MMI3GApplication/nav/CNavDeviceLocationInputCtrl_dtor.cc
@@ -3988,6 +3990,9 @@ split src/MMI3GApplication/nav/CNavDeviceLocationInputCtrl_responses.cc
 split src/MMI3GApplication/nav/CNavDeviceMapRouteDisplayCtrl_ctor.cc
 split src/MMI3GApplication/nav/CNavDeviceMapRouteDisplayCtrl_dtor.cc
 split src/MMI3GApplication/nav/CNavDeviceMapRouteDisplayCtrl_handlers.cc
+split src/MMI3GApplication/nav/CNavDeviceNavTrailMgtCtrl_ctor.cc
+split src/MMI3GApplication/nav/CNavDeviceNavTrailMgtCtrl_dtor.cc
+split src/MMI3GApplication/nav/CNavDeviceNavTrailMgtCtrl_handlers.cc
 split src/MMI3GApplication/nav/CNavDevicePositioningCtrl_ctor.cc
 split src/MMI3GApplication/nav/CNavDevicePositioningCtrl_dispatch.cc
 split src/MMI3GApplication/nav/CNavDevicePositioningCtrl_dtor.cc
@@ -4009,6 +4014,10 @@ split src/MMI3GApplication/nav/CNavDeviceStatusControlCtrl_ctor.cc
 split src/MMI3GApplication/nav/CNavDeviceStatusControlCtrl_dispatch.cc
 split src/MMI3GApplication/nav/CNavDeviceStatusControlCtrl_dtor.cc
 split src/MMI3GApplication/nav/CNavDeviceStatusControlCtrl_updates.cc
+split src/MMI3GApplication/nav/CNavDeviceWPNavigationCtrl_ctor.cc
+split src/MMI3GApplication/nav/CNavDeviceWPNavigationCtrl_dispatch.cc
+split src/MMI3GApplication/nav/CNavDeviceWPNavigationCtrl_dtor.cc
+split src/MMI3GApplication/nav/CNavDeviceWPNavigationCtrl_handlers.cc
 split src/MMI3GApplication/nav/CNavFileName.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrlJob.cc
 split src/MMI3GApplication/nav/CPNavAudiNG3App.cc

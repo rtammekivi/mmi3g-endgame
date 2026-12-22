@@ -3733,3 +3733,6 @@ calls of any other. Parked:
   - `081bfa94` (`CNavDeviceRouteCtrl::requestRouteSegments`): the address of the count local and the second segment list swap
     `r10`/`r11`, and the proxy and the two bytes load after the handle. Ruled out: inline forwarding wrappers with every mix of
     reference, int and narrow parameters, local bytes, a wrapped device call, count declared before the handle.
+  - `081c397c` (`CNavDeviceIntersectionZoomCtrl` ctor): the target computes `this + 144` again for the five literal
+    `registerUpdate` calls after the two zoom state blocks; ours keeps the base constructor's value in a fourth saved register.
+    Ruled out: a client local, a derived `self` local, inline helpers for the registration and for the zoom state.
