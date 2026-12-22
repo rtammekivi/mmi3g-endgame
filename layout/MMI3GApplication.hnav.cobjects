@@ -1050,6 +1050,7 @@ split src/MMI3GApplication/video/CVideoManagementDevCtrlConfig.cc
 split src/MMI3GApplication/video/CVideoManagementDevCtrlConfig_getInOutMappingTableRow.cc
 split src/MMI3GApplication/video/CVideoEventCtor.cc
 split src/MMI3GApplication/video/CVideoManagementDevCtrl.cc
+split src/MMI3GApplication/video/CVideoManagementDevCtrlCtor.cc
 split src/MMI3GApplication/audio/CAudioMngPersistence.cc
 split src/MMI3GApplication/audio/AudioManager.cc
 split src/MMI3GApplication/audio/CGAudioManagementDevCtrl.cc

@@ -7910,3 +7910,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   predicted cold. The original sets a `bool found` and tests it first in the condition, `do { ... if (hit) { found =
   true; out = i; } } while (!found && i != 0); if (!found) trace(...)`; jump threading then removes both flag tests.
   An `int` flag or `i != 0 && !found` leaves a test behind (MMI3GApplication `findLastActiveViewport`).
+- **A constructor written with raw `this + N` pointers that keeps its sub-object pointers in the wrong registers**:
+  write the class instead, with its base classes (one per base constructor call, each with the virtual count the
+  vtable literal offsets give) and member objects in the initialiser list. A null-checked `p ? p + N : 0` argument is
+  the implicit upcast of a returned derived pointer to a non-first base (MMI3GApplication
+  `CVideoManagementDevCtrl::CVideoManagementDevCtrl`, equal on the first build after a parked raw form).
