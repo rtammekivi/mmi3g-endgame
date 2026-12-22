@@ -7252,3 +7252,6 @@ Static initialiser over many objects (`static_initialization_and_destruction`): 
 `if (int now = priority == 0xffff && initialize == 1) init(&x, ...);`. The `cmp/eq; movt; and` recompute that shows up every
 ten or so objects is CSE's path limit and comes out by itself; no shared `run` variable has to be placed by hand
 (`most/telephoneRanges_staticInit.cc`, 156 calls).
+
+A `switch (msg->id)` whose default arm reloads the member for a trace argument: the accessor returns a reference,
+`const unsigned &updateId() const`. A plain member or by-value accessor is reused from the switch register.

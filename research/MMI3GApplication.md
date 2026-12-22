@@ -3078,3 +3078,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `0850ab34` (`CMostArrayc5d` constructor, class in `most/CMostArrayProperties.h`; 9 differences): the only array property
     with one row. The firmware loads the member offset 0x1a8 after the function id and the operation types, ours before.
     Same body as the ten matched constructors; 1600 orders of the eight member stores ruled out.
+  - `08523a8c 08523b5c` (`CPersistencySysCtrlClientDataMapper` store requests to the proxy; 30 differences): the result
+    variable gets `r9` in the firmware and a stack slot in ours, everything else follows. It needs one more reference that
+    leaves no instruction (`if (result) return result; return 0;` gives the right registers but keeps the test). Ruled out:
+    result types, declaration order, struct and enum results, scoped trace.

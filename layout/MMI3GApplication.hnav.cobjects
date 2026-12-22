@@ -1355,6 +1355,8 @@ split src/MMI3GApplication/persistence/debugWriteBuffer.cc
 split src/MMI3GApplication/persistence/debugWriteStringSet.cc
 split src/MMI3GApplication/persistence/CPersistencePresCtrl_write.cc
 split src/MMI3GApplication/persistence/CPersistencePresCtrl_writeInt.cc
+split src/MMI3GApplication/persistence/CPersistencySysCtrlClient.cc
+split src/MMI3GApplication/persistence/CPersistencySysCtrlClientDataMapper.cc
 split src/MMI3GApplication/persistence/CPersistencePresCtrl_sets.cc
 split src/MMI3GApplication/persistence/CPersistencePresCtrl_languages.cc
 split src/MMI3GApplication/dsi/CDSICtrl_initServiceAdapters.cc
@@ -4204,7 +4206,6 @@ split src/MMI3GApplication/famr3/guardedPairSet.cc
 split src/MMI3GApplication/famr3/sortedLowerFind.cc
 split src/MMI3GApplication/famr3/recordAssign.cc
 split src/MMI3GApplication/famr3/famr3_tn.cc
-split src/MMI3GApplication/famr3/traceDropDtor.cc
 split src/MMI3GApplication/famr3/traceApplyAll.cc
 split src/MMI3GApplication/famr3/emptyStringRecordCtor.cc
 split src/MMI3GApplication/famr3/famr3_rm.cc
