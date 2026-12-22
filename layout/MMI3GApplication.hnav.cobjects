@@ -126,6 +126,10 @@ split src/MMI3GApplication/bt/CSGBluetoothDeviceProxy.cc
 split src/MMI3GApplication/hb/CSGBrowserClientBase.cc
 split src/MMI3GApplication/browser/CBrowserFSMMisc.cc
 split src/MMI3GApplication/browser/CSGBrowserImplMsg1.cc
+split src/MMI3GApplication/browser/CSGBrowserImpl_network.cc
+split src/MMI3GApplication/browser/CSGBrowserImpl_windows.cc
+split src/MMI3GApplication/browser/CSGBrowserImpl_events.cc
+split src/MMI3GApplication/browser/CSGBrowserImpl_errorName.cc
 split src/MMI3GApplication/browser/CSGBrowserListenerStubPost.cc
 split src/MMI3GApplication/browser/CSPHBrowserSAMisc.cc
 split src/MMI3GApplication/browser/CSPHBrowserSASet.cc
