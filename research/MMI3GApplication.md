@@ -3523,5 +3523,8 @@ Parked:
 - `0807e4a8` (`startHeapCheck`): the three `failed = failed || pthread_attr_...() != 0` results sit in r10, r11, r10 and the
   first is cleared before `pthread_attr_getschedparam`; ours clears it after the first test (r8, r10, r12). Ruled out:
   about 40 forms with one or several `bool`/`int` results, early declarations and an inline error test.
+- `08077994` (`CHBStringIterator::operator-`): the character length table value must be extended in its own register
+  (`extu.b r1,r1; cmp/hi r2,r1`) and the next position copied before the length test; `p += length; if (length > 6)
+  p = end + 1;` in the function body with a second local for the loop step is closest (17 lines). Inline helpers are worse.
 - `08069248` (`CHBDeviceAdmin::setInstance`): 2 instructions swapped; with `(address & 0xff00U) | instanceId` as the key ours
   loads the address of the insert function before it sets `r4`. Ruled out: 16 forms of the key and of its local.
