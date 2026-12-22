@@ -4081,6 +4081,7 @@ split src/MMI3GApplication/profilemanager/CProfileManagerPresCtrl_downloadFinish
 split src/MMI3GApplication/most/CSpeechFblock.cc
 split src/MMI3GApplication/most/CHBParaBoolField.cc
 split src/MMI3GApplication/most/CHBParaBitField.cc
+split src/MMI3GApplication/most/CHBMOSTConfigManager.cc
 split src/MMI3GApplication/most/CHBLogFuncRemoveDataChannel.cc
 split src/MMI3GApplication/most/CHBLogFuncCreateDataChannel.cc
 split src/MMI3GApplication/most/CHBLogFuncDataChannel.cc

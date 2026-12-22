@@ -104,7 +104,7 @@ void CHBLogFuncMotherDataChannel::removeChannel(unsigned short functionId)
 CHBLogFuncMotherDataChannel::~CHBLogFuncMotherDataChannel()
 {
     deleteChannels();
-    CHBLogFuncConfigManager::instance()->release(m_config);
+    CHBMOSTConfigManager::instance()->release(m_config);
 }
 
 void CHBLogFuncMotherDataChannel::addChannel(unsigned short id, unsigned short functionId)

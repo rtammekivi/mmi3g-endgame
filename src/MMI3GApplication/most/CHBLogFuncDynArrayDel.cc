@@ -1,7 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most -fno-omit-frame-pointer */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamC1ERKS_=0x0807d454 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN15CHBLogFuncEventC1Ei=0x0808e734 _ZN15CHBLogFuncEventD1Ev=0x0808e7ba _Znaj=0x0807e760 _ZdaPv=0x0807e79c _Znwj=0x0807e738 _ZdlPv=0x0807e414 _ZN10CHBParaTagC1Ei=0x0809cbd0 _ZN10CHBParaTagD1Ev=0x0809cfb4 _ZN10CHBParaTagC1EiPKv=0x0809cc98 _ZN13CHBParaStreamC1Ev=0x0809b87c _ZN13CHBParaStreamD1Ev=0x0809b908 _ZN28CHBLogFuncMethodUnclassifiedC2EP16CHBLogFuncConfig=0x08c64c20 _ZN28CHBLogFuncMethodUnclassifiedD2Ev=0x08c64c44 _ZN17CHBDeleteRequestsC1Ev=0x08c6ac8c _ZN17CHBDeleteRequestsD1Ev=0x08c6ac34 _ZTV21CHBLogFuncDynArrayDel=0x098047f4 _ZN21CHBLogFuncDynArrayDel12createParamsEP16CHBMethodSession=0x08c6a7b4 _ZN21CHBLogFuncDynArrayDel10initParamsEP16CHBMethodSession=0x08c6a888 _ZN21CHBLogFuncDynArrayDelC1Ev=0x08c6aca4 _ZN21CHBLogFuncDynArrayDel19readERRORACKMessageEP16CHBMessageStream=0x08c6b0d0 _ZN21CHBLogFuncDynArrayDel20readRESULTACKMessageEP16CHBMessageStream=0x08c6b390 _ZN21CHBLogFuncDynArrayDelD0Ev=0x08c6b4b4 _ZN21CHBLogFuncDynArrayDelD1Ev=0x08c6b58c _ZN21CHBLogFuncDynArrayDel5startEP34CHBLogFuncPropDynamicArrayOfRecordttt=0x08c6b8f4 */
 #include "CHBLogFuncDynArray.h"
-#include "CHBLogFuncConfigManager.h"
+#include "CHBMOSTConfigManager.h"
 #include "CHBLogFuncPropDynamicArrayOfRecord.h"
 
 extern const CHBTraceInfo traceReadErrorAck __asm__("d_09d0ab4c");
@@ -42,7 +42,7 @@ void CHBLogFuncDynArrayDel::initParams(CHBMethodSession *session)
 }
 
 CHBLogFuncDynArrayDel::CHBLogFuncDynArrayDel()
-    : CHBLogFuncMethodUnclassified(CHBLogFuncConfigManager::instance()->config(
+    : CHBLogFuncMethodUnclassified(CHBMOSTConfigManager::instance()->config(
           mostConfiguration()->notificationTimeout(), mostConfiguration()->maxNotifications(),
           mostConfiguration()->timeout(), mostConfiguration()->methodTimeout(), mostConfiguration()->timeout40(),
           mostConfiguration()->retries40(), mostConfiguration()->timeout41(), mostConfiguration()->retries41(),
@@ -159,7 +159,7 @@ CHBLogFuncDynArrayDel::~CHBLogFuncDynArrayDel()
         if (request)
             delete request;
     }
-    CHBLogFuncConfigManager::instance()->release(m_config);
+    CHBMOSTConfigManager::instance()->release(m_config);
 }
 
 int CHBLogFuncDynArrayDel::start(CHBLogFuncPropDynamicArrayOfRecord *array, unsigned short functionId,

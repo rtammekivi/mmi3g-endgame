@@ -3,7 +3,7 @@
 
 #pragma interface
 #include "CHBLogFuncBase.h"
-#include "CHBLogFuncConfigManager.h"
+#include "CHBMOSTConfigManager.h"
 
 void *hbMemset(void *data, int value, unsigned size) __asm__("FUN_0804b7cc");
 
