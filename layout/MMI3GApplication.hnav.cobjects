@@ -7992,3 +7992,6 @@ split src/MMI3GApplication/nav/CGNavDevRTv2SM_ctor.cc
 split src/MMI3GApplication/mapviewer/CGManeuverPath_ctor.cc
 split src/MMI3GApplication/mapviewer/CGMapSignLabel_setAppearance.cc
 split src/MMI3GApplication/nav/CGNavDevDetailGetCommandList_insert.cc
+split src/MMI3GApplication/hb/CSGTmcWndCmdClientBaseMessage.cc
+split src/MMI3GApplication/tmc/CSGTmcWndCmdProxy_requests.cc
+split src/MMI3GApplication/tmc/CSGTmcWndCmdProxy_showMessages.cc
