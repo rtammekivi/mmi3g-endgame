@@ -49,10 +49,14 @@ uint32_t device_set(device_t *dev, uint32_t value, int *len, int shadow);
 void device_preset(device_t *dev);
 int fpga_attach(void **handle, uint16_t vendor, uint16_t device, area_t *area);
 uintptr_t cpu_map(uint32_t base, uint32_t size);
+int add_area(area_t *area, uint32_t base, uint32_t size);
+int register_dma_channels(int opcode, unsigned flags, int vendor, int device, uint32_t offset);
 uint32_t *find_shadow(device_t *dev, uint32_t offset);
 device_t *parse_line(void **handle, char *text, int *state, area_t *areas, int line, int *errors);
 int read_config(void **handle, int fd, device_t **devices, int *num, area_t *areas);
 int status_devctl();
 void status_device_add(device_t **devices, int *num);
+
+extern device_t *devices;
 
 #endif
