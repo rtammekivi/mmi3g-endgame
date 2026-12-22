@@ -78,7 +78,7 @@ void CACtrlSoftwareDownload::processWaitForDevicesTimeout()
     currentDevices()->checkReconnected();
     CSwdlString missing;
     if (m_container->downloadState().isFinished())
-        missing = currentDevices()->missingDevices(0);
+        missing = currentDevices()->nameAt(0);
     CASWDownloadCtrlDataContainer *container = m_container;
     int isMissing = container->checkMissing(container->downloadState().isFinished(), missing);
     if (m_states.state() != 2 && m_states.allReached(4) && m_states.allReached(3) && m_states.allReached(9) &&

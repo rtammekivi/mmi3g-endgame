@@ -74,7 +74,7 @@ private:
     int readMetaInfo(const CHBString &path) __asm__("FUN_08637624");
     CSwdlStringVector missingMedia() __asm__("FUN_086378a8");
     void logLameClients(const CSwdlStringVector &clients) __asm__("FUN_08637958");
-    CSwdlStringVector missingDevices() __asm__("FUN_08637b4c");
+    CSwdlStringVector nameAt() __asm__("FUN_08637b4c");
     void check() __asm__("FUN_08637c38");
 
     void readIgnoredLameClients(const CHBString &path) __asm__("FUN_086380b4");

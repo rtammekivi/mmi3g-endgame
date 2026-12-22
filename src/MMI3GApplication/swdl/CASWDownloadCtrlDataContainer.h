@@ -501,6 +501,8 @@ public:
     CASWDLDownloadState &downloadState() { return *this; }
     void logEvent(const CSwdlString &device, int event, const CSwdlString &detail, int extra) __asm__("FUN_08688ea0");
     void setDevicesLogged(int isLogged) __asm__("FUN_08676374");
+    int maximumDevices() const __asm__("FUN_086780dc");
+    void clearDevicesLogged() __asm__("FUN_08676430");
     int areDevicesLogged() const __asm__("FUN_086763d4");
     unsigned newMmiId(int isLast) __asm__("FUN_0867f928");
     void setDeviceReady(const CSwdlString &device) __asm__("FUN_086804a8");

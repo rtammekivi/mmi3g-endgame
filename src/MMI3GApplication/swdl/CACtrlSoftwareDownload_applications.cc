@@ -178,7 +178,7 @@ void CACtrlSoftwareDownload::continueNaviDownloadAfterUnexpectedUnlock(unsigned 
     CHBTrace trace(&traceContinueNavi);
     currentDevices()->setUnlocked(id, 0);
     unsigned device = currentDevices()->idAt(0);
-    CSwdlString name = currentDevices()->missingDevices(0);
+    CSwdlString name = currentDevices()->nameAt(0);
     unsigned hwInstance = currentDevices()->hwInstanceAt(0);
     trace.info(sContinueNaviDownloadAfterUnexpectedUnlockCurrentDeviceIDCurrentDeviceNameCurrentHwInstance, sPrefix, device, name.c_str(), hwInstance);
     CSwdlDevice *entry = m_container->deviceTable().findByName(name, hwInstance);

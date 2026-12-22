@@ -516,7 +516,7 @@ void CASWDLTestMD::logLameClients(const CSwdlStringVector &clients)
     logList(file, CSwdlString(sERRORLameClient), lame);
 }
 
-CSwdlStringVector CASWDLTestMD::missingDevices()
+CSwdlStringVector CASWDLTestMD::nameAt()
 {
     CSwdlStringVector missing(m_checkDevices);
     for (int i = missing.count() - 1; i >= 0; i--) {
@@ -562,7 +562,7 @@ void CASWDLTestMD::check()
             trace.debug(sTestMDWaitForLame, text.c_str());
         return;
     }
-    CSwdlStringVector missing = missingDevices();
+    CSwdlStringVector missing = nameAt();
     if (missing.count() > 0 && waiting > 0) {
         CHBString text;
         for (int i = 0; i < missing.count(); i++)

@@ -185,6 +185,7 @@ public:
     int count() const { return m_count; }
     int find(const unsigned &id) const __asm__("FUN_0866e474");
     CSwdlDevice *const &valueAt(int i) const __asm__("FUN_0866d8b8");
+    void clear() __asm__("FUN_08670a5c");
     void remove(int first, int last) __asm__("FUN_08670158");
 
 private:
@@ -343,6 +344,7 @@ public:
     int isDescriptionValid(const CSwdlByteVector &data, int count) const __asm__("FUN_0866c80c");
     void processGetBlockStartResultCommon(int handle, int position, unsigned id) __asm__("FUN_0866fd20");
     CASWDLCurrentDevices *connectedDevices() const __asm__("FUN_0866c540");
+    void setDescription(unsigned id, CSwdlDevice *device) __asm__("FUN_08670568");
     void removeDevice(unsigned id) __asm__("FUN_086701d0");
     void processNextDevice(unsigned id) __asm__("FUN_08670a98");
     void continueDownloadAfterUnexpectedUnlock(unsigned id) __asm__("FUN_08671050");

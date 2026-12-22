@@ -466,7 +466,7 @@ public:
     void stop() __asm__("FUN_08665bec");
     void clearTransfer(unsigned id) __asm__("FUN_086629b0");
     void checkReconnected() __asm__("FUN_08668c14");
-    CSwdlString missingDevices(int isAll) const __asm__("FUN_0865cbd8");
+    CSwdlString nameAt(int i) const __asm__("FUN_0865cbd8");
     unsigned idOfHandle(int handle) const __asm__("FUN_0865f5a0");
     void setFileSize(unsigned id, int size) __asm__("FUN_08663f84");
     int blockSize(unsigned id) const __asm__("FUN_0865f5fc");

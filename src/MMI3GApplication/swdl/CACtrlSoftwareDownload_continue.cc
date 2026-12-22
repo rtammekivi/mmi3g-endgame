@@ -74,7 +74,7 @@ void CACtrlSoftwareDownload::continueDownload(unsigned id)
             if (isUnlocked) {
                 continueNaviDownloadAfterUnexpectedUnlock(id);
             } else {
-                CSwdlDevice *entry = m_container->deviceTable().findByName(currentDevices()->missingDevices(0),
+                CSwdlDevice *entry = m_container->deviceTable().findByName(currentDevices()->nameAt(0),
                                                                            currentDevices()->hwInstanceAt(0));
                 if (entry)
                     currentDevices()->add(device, entry->name(), entry->hardware(), isUnlocked);
@@ -130,7 +130,7 @@ void CACtrlSoftwareDownload::processTimerDeviceAborted(unsigned id)
             currentDevices()->removeAvailable(id);
             CSwdlString missing;
             if (m_container->downloadState().isFinished())
-                missing = currentDevices()->missingDevices(0);
+                missing = currentDevices()->nameAt(0);
             CASWDownloadCtrlDataContainer *container = m_container;
             container->checkMissing(container->downloadState().isFinished(), missing);
             m_container->reportMissing();
