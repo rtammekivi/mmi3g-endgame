@@ -1,5 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 d_09a31390=0x09a31390 _ZN8CGQdbApiC1ERK9CHBString=0x08f94574 _ZN8CGQdbApiD1Ev=0x08f94788 _ZN11CConfigFileC1EPKc=0x083eb6c4 _ZN11CConfigFileD1Ev=0x083eb680 _Znaj=0x0807e760 _ZdaPv=0x0807e79c strcmp=0x0804bcd4 strdup=0x0804b698 dirname=0x080497dc realpath=0x0804a0f0 free=0x0805e7a0 */
+#include "CGMmeDevCtrl.h"
 #include "CGMmeDBImpl.h"
 #include "CConfigFile.h"
 

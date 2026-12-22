@@ -482,6 +482,11 @@ split src/MMI3GApplication/mme/CGMmeDevCtrl.cc
 split src/MMI3GApplication/mme/CGMmeExploreImpl.cc
 split src/MMI3GApplication/mme/CGMmeDvdImpl.cc
 split src/MMI3GApplication/mme/CGMmeDvdStub.cc
+split src/MMI3GApplication/mme/CGMmeOnOffIf.cc
+split src/MMI3GApplication/mme/CGMmeGlobalOnOffFSM.cc
+split src/MMI3GApplication/mme/CGMmeDevCtrlStates.cc
+split src/MMI3GApplication/mme/CGMmeDevCtrlLife.cc
+split src/MMI3GApplication/mme/CGMmeDevCtrlEvents.cc
 split src/MMI3GApplication/mme/CMmeHddClient.cc
 split src/MMI3GApplication/mme/CMmeDatabaseConnectionTables.cc
 split src/MMI3GApplication/mme/CMmeDatabaseConnection.cc

@@ -1,5 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 d_09a31390=0x09a31390 _ZN9CMmeEventC1Eiy=0x083e31bc _ZN9CMmeEventD1Ev=0x083e33e8 _ZN14CSyncStateListC1Ev=0x083e4530 _ZN14CSyncStateListD1Ev=0x083e4554 */
+#include "CGMmeDevCtrl.h"
 #include "CGMmeGlobalImpl.h"
 
 enum { ERROR_MME = 5, ERROR_SYNC = 6 };

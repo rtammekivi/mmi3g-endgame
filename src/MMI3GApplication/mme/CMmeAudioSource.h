@@ -3,7 +3,7 @@
 
 #pragma interface
 
-#include "CGMmeDevCtrl.h"
+class CGMmeDevCtrl;
 
 struct CLogicalDeviceEvent {
     int m_0[5];
@@ -51,8 +51,11 @@ struct CAudioRegistry {
 class CMmeAudioSource : public CHBMediaBrokerClient, public CAudioManagementClient {
 public:
     CMmeAudioSource(CGMmeDevCtrl *devCtrl);
+    void *operator new(unsigned size) throw() __asm__("FUN_0807e738");
     virtual ~CMmeAudioSource();
     virtual void onDeviceEvent(const CLogicalDeviceEvent &event) __asm__("FUN_083e1f68");
+    void initialize() __asm__("FUN_083e1d28");
+    void deinitialize() __asm__("FUN_083e1d6c");
     int onAvailable() __asm__("FUN_083e1f08");
 
 private:
@@ -83,6 +86,10 @@ struct CHddEvent {
 
 class CMmeHddClient {
 public:
+    CMmeHddClient(CGMmeDevCtrl *devCtrl);
+    void initialize() __asm__("FUN_083e1c34");
+    void deinitialize() __asm__("FUN_083e1c60");
+    int state() const { return m_state; }
     virtual ~CMmeHddClient();
     virtual void onAttribute(const CHddEvent &event) __asm__("FUN_083e1bbc");
 

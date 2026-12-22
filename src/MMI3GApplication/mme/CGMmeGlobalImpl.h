@@ -3,7 +3,6 @@
 
 #pragma interface
 
-#include "CGMmeDevCtrl.h"
 #include "CGMmeIf.h"
 #include "CMmeApi.h"
 #include "CMmeEvent.h"
@@ -58,11 +57,16 @@ private:
     CHBByteBuffer *m_buffer;
 };
 
+class CGMmeDevCtrl;
+
 class CGMmeGlobalImpl {
 public:
     CGMmeGlobalImpl(CGMmeDevCtrl *devCtrl, CMmeApi *api);
     virtual ~CGMmeGlobalImpl();
 
+    void initialize() __asm__("FUN_083e4268");
+    void deinitialize() __asm__("FUN_083e4276");
+    void setReadyState(const int &state) __asm__("FUN_083e4284");
     void onEvent(const CMmeEventMessage &message) __asm__("FUN_083e4984");
     void onConnected(int connected) __asm__("FUN_083e55a8");
 

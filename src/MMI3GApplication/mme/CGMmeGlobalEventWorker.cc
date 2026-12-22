@@ -1,6 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 memcpy=0x08049910 _ZN16CGMmeEventThreadC2ERK9CHBStringS2_ii=0x08f95000 _ZN22CGMmeGlobalEventWorkerC1EP12CGMmeDevCtrlRK9CHBString=0x083e34b8 _ZTV22CGMmeGlobalEventWorker=0x094fdb94 _ZN9CMmeEventC1Eiy=0x083e31bc _ZN9CMmeEventC1EiRK13CMmeStoreDataRK18CMmeSyncStatusListj=0x083e31f0 _ZN9CMmeEventC1EiRK14CMmeFolderData=0x083e3350 _ZN9CMmeEventC1ERK13CMmeStateData=0x083e3240 _ZN9CMmeEventC1ERK17CMmeSyncErrorData=0x083e32c8 _ZN9CMmeEventD1Ev=0x083e33e8 */
 #include "CHBTrace.h"
+#include "CGMmeDevCtrl.h"
 #include "CGMmeGlobalEventWorker.h"
 
 extern const CHBTraceInfo traceWorker __asm__("d_09cda78c");

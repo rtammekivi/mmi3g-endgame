@@ -1,5 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN15CGMmeRipRequestnwEj=0x0807e738 _ZN15CGMmeRipRequestC1EiRK9CHBStringyy=0x083e81a4 _ZN15CGMmeRipRequestC1Eyi=0x083e81ec _ZN15CGMmeRipRequestC1EiRK9CHBStringS2_yy=0x083e821c _ZN15CGMmeRipRequestC1ERK9CHBStringyi=0x083e8270 _ZN15CGMmeRipRequestC1EiRK9CHBStringiyy=0x083e8304 _ZN15CGMmeRipRequestC1Eyii=0x083e8388 */
+#include "CGMmeRipImpl.h"
 #include "CGMmeRipIf.h"
 
 extern const CHBTraceInfo traceRequest __asm__("d_09cda754");

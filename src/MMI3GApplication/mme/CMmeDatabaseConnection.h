@@ -4,7 +4,6 @@
 #pragma interface
 
 #include "CDMSFacade.h"
-#include "CGMmeDevCtrl.h"
 #include "CMmeEvent.h"
 
 class CMmeConnectTimer {
@@ -22,8 +21,25 @@ struct CDmsResult {
     int m_error;
 };
 
-class CMmeDatabaseConnection {
+class CGMmeDmsNotifier {
 public:
+    CGMmeDmsNotifier();
+    virtual ~CGMmeDmsNotifier();
+    void tableChanged(const CHBString &table) __asm__("FUN_08f95918");
+
+protected:
+    void notifyTablesChanged(const CDmsStringList &tables) __asm__("FUN_08f95828");
+
+    CDmsAdminService *m_service;
+};
+
+class CGMmeDevCtrl;
+
+class CMmeDatabaseConnection : public CGMmeDmsNotifier {
+public:
+    CMmeDatabaseConnection(CGMmeDevCtrl *devCtrl);
+    void initialize() __asm__("FUN_083e2404");
+    void deinitialize() __asm__("FUN_083e24b4");
     virtual ~CMmeDatabaseConnection();
     virtual void onResult(int request, const CDmsResult &result) __asm__("FUN_083e2a2c");
     void setConnected(int isConnected) __asm__("FUN_083e2e8c");
@@ -36,9 +52,6 @@ private:
 
     void attach() __asm__("FUN_083e26d4");
     void activateTables() __asm__("FUN_083e27a4");
-    void notifyTablesChanged(const CDmsStringList &tables) __asm__("FUN_08f95828");
-
-    CDmsAdminService *m_service;
     int m_8[4];
     CGMmeDevCtrl *m_devCtrl;
     CDmsStringList m_sources;

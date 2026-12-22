@@ -31,6 +31,7 @@ public:
     CMmeApi(const CHBString &path, const CHBString &name, int checkTimeouts, unsigned timeout, unsigned b);
     virtual ~CMmeApi();
     int open(int flags) __asm__("FUN_08f9c418");
+    int shutdown() __asm__("FUN_08f9c18c");
     int close() __asm__("FUN_08f95b50");
     int isConnected() const { return m_connected; }
 

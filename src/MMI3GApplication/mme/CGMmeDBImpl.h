@@ -5,10 +5,11 @@
 
 #include "CHBTrace.h"
 #include "CHBString.h"
-#include "CGMmeDevCtrl.h"
+#include "CHBJobQueue.h"
 #include "CQdbJob.h"
 
 class CGMmeDBImpl;
+class CGMmeDevCtrl;
 class CHBDmsAdministrationProxy;
 
 struct CDmsAdministrationMessage {
@@ -131,6 +132,8 @@ public:
     virtual void onVersionRead(const CDBVersionMessage &message) __asm__("FUN_083d6494");
     virtual void onDmsAdministrationEvent(const CDmsAdministrationMessage &message) __asm__("FUN_083d6528");
 
+    void initialize() __asm__("FUN_083d7410");
+    void deinitialize() __asm__("FUN_083d6024");
     void setLocale(const CHBString &locale, const CHBString &charset, const int &collationLevel, const int &useICU)
         __asm__("FUN_083d603c");
     void abortReindex() __asm__("FUN_083d60f4");

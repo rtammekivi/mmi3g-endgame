@@ -3,8 +3,9 @@
 
 #pragma interface
 
-#include "CGMmeDevCtrl.h"
 #include "CMmeEvent.h"
+
+class CGMmeDevCtrl;
 
 class CGMmeEventThread {
 public:
@@ -102,6 +103,7 @@ private:
 
 class CMediaCopyStatusEvent {
 public:
+    CMediaCopyStatus status() const { return m_status; }
     CMediaCopyStatusEvent(const CMediaCopyStatus &status);
     virtual ~CMediaCopyStatusEvent();
     void post() __asm__("FUN_083e3eac");
@@ -110,6 +112,29 @@ private:
     int m_4;
     CMediaCopyStatus m_status;
 };
+
+class CMediaCopyStatusMessage {
+public:
+    virtual ~CMediaCopyStatusMessage();
+    const CMediaCopyStatusEvent &event() const { return m_event; }
+
+private:
+    int m_4[5];
+    CMediaCopyStatusEvent m_event;
+};
+
+class CMediaCopyStatusReceiver {
+public:
+    CMediaCopyStatusReceiver();
+    virtual ~CMediaCopyStatusReceiver();
+    virtual void onCopyStatus(const CMediaCopyStatusMessage &message);
+
+private:
+    int m_4[3];
+};
+
+void subscribeCopyStatus(CMediaCopyStatusReceiver *receiver) __asm__("FUN_083d3448");
+void unsubscribeCopyStatus(CMediaCopyStatusReceiver *receiver) __asm__("FUN_083d3464");
 
 class CGMmeGlobalPollWorker : public CGMmeEventThread {
 public:

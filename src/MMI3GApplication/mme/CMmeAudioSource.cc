@@ -1,6 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN20CHBMediaBrokerClientC2Ev=0x080b44a4 _ZN22CAudioManagementClientC2Ev=0x08391a80 _ZN15CMmeAudioSourceC1EP12CGMmeDevCtrl=0x083e2218 _ZTV15CMmeAudioSource=0x094fd6e0 */
 #include "CHBTrace.h"
+#include "CGMmeDevCtrl.h"
 #include "CMmeAudioSource.h"
 
 extern const CHBTraceInfo traceAudioSource __asm__("d_09cda76c");

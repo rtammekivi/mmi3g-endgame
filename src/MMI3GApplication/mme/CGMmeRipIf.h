@@ -37,11 +37,7 @@ struct CRipEvent {
 
 class CRipMetadataList;
 
-class CGMmeRipImpl {
-public:
-    void setMetadata(const unsigned long long &fileId, const CRipMetadataList &metadata) __asm__("FUN_083d99e0");
-    void addRequest(CGMmeRipRequest *request) __asm__("FUN_083dd82c");
-};
+class CGMmeRipImpl;
 
 class CGMmeRipIf {
 public:

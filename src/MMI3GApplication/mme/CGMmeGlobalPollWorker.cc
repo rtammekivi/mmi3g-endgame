@@ -1,6 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 memcpy=0x08049910 memset=0x0804b7cc _ZN16CGMmeEventThreadC2ERK9CHBStringS2_ii=0x08f95000 _ZN21CGMmeGlobalPollWorkerC1EP12CGMmeDevCtrlRK9CHBString=0x083e3d24 _ZTV21CGMmeGlobalPollWorker=0x094fddfc _ZN21CMediaCopyStatusEventC1ERK16CMediaCopyStatus=0x083e30a8 _ZN21CMediaCopyStatusEventD1Ev=0x083e30ec */
 #include "CHBTrace.h"
+#include "CGMmeDevCtrl.h"
 #include "CGMmeGlobalEventWorker.h"
 
 extern const CHBTraceInfo tracePolling __asm__("d_09cda798");

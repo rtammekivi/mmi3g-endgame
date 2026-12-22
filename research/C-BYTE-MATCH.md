@@ -7441,3 +7441,8 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `error` variable is reused for every call in the chain (`error = begin(); ... error = send(); ... if ((error =
   commit()))`), so its known-zero value ends at the next assignment. A later zero still comes from that register
   (`CQdbJobSetLocale::setCollation`).
+- A last call left as `jsr` in a file whose other functions end in `jmp` can come from an inline setter called earlier in the
+  function that takes a constant by reference (`void setMode(const int &mode)`): the temporary disables the tail call and
+  leaves no other trace. A struct member read through a `const int &` getter keeps its address in a register across calls.
+- `f(this)` converts to a non-primary base without a null check; `tst; bf; mov #0` before the call means the object went
+  through a pointer parameter of an inline function first.

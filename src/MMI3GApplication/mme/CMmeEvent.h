@@ -55,6 +55,7 @@ public:
     virtual ~CMmeEvent();
 
     int type() const { return m_type; }
+    unsigned long long data() const { return m_data; }
     CMmeSyncStatusList states() const { return m_states; }
     unsigned stateCount() const { return m_stateCount; }
 
@@ -72,7 +73,17 @@ public:
     char m_252[4];
 };
 
-struct CHBEventReceiver;
+class CMmeEventMessage;
+
+class CMmeEventReceiver {
+public:
+    CMmeEventReceiver();
+    virtual ~CMmeEventReceiver();
+    virtual void onEvent(const CMmeEventMessage &message);
+
+private:
+    int m_4[3];
+};
 
 class CMmeEventMessage {
 public:
@@ -80,12 +91,12 @@ public:
     virtual ~CMmeEventMessage();
     virtual void vf2();
     virtual void post();
-    void setReceiver(CHBEventReceiver *receiver) { m_receiver = receiver; }
+    void setReceiver(CMmeEventReceiver *receiver) { m_receiver = receiver; }
     const CMmeEvent &event() const { return m_event; }
     void *operator new(unsigned size) throw() __asm__("FUN_0807e738");
 
 private:
-    CHBEventReceiver *m_receiver;
+    CMmeEventReceiver *m_receiver;
     char m_8[16];
     CMmeEvent m_event;
 };

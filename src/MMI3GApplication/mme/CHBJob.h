@@ -55,7 +55,7 @@ public:
     CHBString m_icuDataFile;
     int m_alwaysUseIcu;
     int m_72;
-    int m_76;
+    int m_useAudioManagement;
     CHBString m_implementationName;
     unsigned char m_logDevType;
     unsigned char m_logDevInstance;

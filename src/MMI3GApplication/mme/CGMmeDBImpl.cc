@@ -1,5 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN16CQdbJobSetLocaleC1EP10CMmeConfigii=0x083e9bf8 _ZN16CQdbJobSetLocaleC1EP10CMmeConfigiRK9CHBStringS4_ii=0x083e9b3c _ZN13CQdbJobBackupC1EP10CMmeConfigii=0x083ea7e0 _ZN13CQdbJobBackupC1EP10CMmeConfigib=0x083ea87c _ZN16CQdbJobDbVersionC1EP10CMmeConfigii=0x083e86dc */
+#include "CGMmeDevCtrl.h"
 #include "CGMmeDBImpl.h"
 
 extern const CHBTraceInfo traceRequest __asm__("d_09cda148");
