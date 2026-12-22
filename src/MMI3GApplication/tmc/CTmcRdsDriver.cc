@@ -36,6 +36,7 @@ int navTraceEnabled(CTmcTraceLevel *level) __asm__("FUN_08e8319c");
 void *navRdsChannel() __asm__("FUN_081fc9b4");
 char tmcVariantFlags(int variant) __asm__("FUN_0826b0b0");
 const char *tmcModeName(int mode) __asm__("FUN_0826acfc");
+int tmcSendReport(const STmcRdsReport *report) __asm__("FUN_08258f18");
 
 CTmcRdsDriver::CTmcRdsDriver()
     : m_hasTime(0), m_resolver(0), m_store(0), m_input(0), m_maximum(0), m_fieldTime(0), m_tunerTime(0), m_isTunerOn(0), m_hasField(0),
@@ -58,6 +59,30 @@ CTmcRdsDriver::CTmcRdsDriver()
     memset(m_stations, 0, sizeof(m_stations));
     memset(m_recent, 0, sizeof(m_recent));
     memset(m_entries, 0, sizeof(m_entries));
+}
+
+static inline int isSent(int result)
+{
+    bool isOk = result >= 0;
+    return isOk & 1;
+}
+
+void CTmcRdsDriver::report()
+{
+    int time = navTime();
+    STmcRdsReport report;
+    memset(&report, 0, sizeof(report));
+    report.m_0 = 1;
+    report.m_id = 1;
+    if (!m_isTunerOn && time - m_tunerTime > 18000)
+        report.m_tuner = 0;
+    else
+        report.m_tuner = m_mode;
+    report.m_hasField = m_hasField && time - m_fieldTime < 18000 ? 1 : 0;
+    if ((memcmp(&m_report, &report, sizeof(report)) || !m_reportTime || time - m_reportTime > 3000) && isSent(tmcSendReport(&report))) {
+        memcpy(&m_report, &report, sizeof(report));
+        m_reportTime = time | 1;
+    }
 }
 
 void CTmcRdsDriver::note(int event)

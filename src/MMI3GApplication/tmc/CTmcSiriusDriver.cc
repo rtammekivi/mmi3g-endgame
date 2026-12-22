@@ -23,6 +23,8 @@ public:
 
 extern CTmcSiriusDriver *tmcSiriusDriver __asm__("d_09c9a27c");
 extern int tmcSiriusMaximum __asm__("d_09a32c10");
+extern const char textSameFid[] __asm__("s_09430da0");
+extern const char textNewFid[] __asm__("s_09430d8c");
 extern const char textConfigState[] __asm__("s_094302c4");
 extern const char textNoMask[] __asm__("s_09430300");
 extern const char nameReception[] __asm__("s_09430324");
@@ -427,6 +429,26 @@ int CTmcSiriusDriver::select(int command, void *parameter)
     }
     poll();
     return result;
+}
+
+void CTmcSiriusDriver::dataChannel(const STmcSdtpMessage *message)
+{
+    unsigned fid = message->m_rate.m_fid;
+    if (fid == 0) {
+        m_fid = fid;
+        handle(9, 0);
+        return;
+    }
+    unsigned before = m_fid;
+    if (before != fid) {
+        m_fid = message->m_rate.m_fid;
+        navTrace(&tmcInfo, textNewFid, fid);
+        handle(1, 0);
+    } else {
+        navTrace(&tmcInfo, textSameFid, before);
+        if (m_state == 2)
+            handle(1, 0);
+    }
 }
 
 void CTmcSiriusDriver::serviceMapping(const STmcSdtpMessage *message)

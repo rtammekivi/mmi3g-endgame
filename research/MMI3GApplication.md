@@ -3828,10 +3828,6 @@ calls of any other. Parked:
   Ruled out: order of result and terminator, result set at the top.
 - `08269450` (`CTmcSiriusDriver`, decode an SDTP stream): 259 of 257, the logic is known; the firmware keeps the header bytes in r3 and
   tests the size bit in r5, ours uses r0 and r6, and it walks to the market with a pointer. The coded size needs its own variable.
-- `0826a694` (`CTmcSiriusDriver`, new data channel): equal instructions; the firmware passes the stored identifier to the trace, ours the
-  equal one of the message. Ruled out: a local for the stored one, the test turned round.
-- `0826ad60` (`CTmcRdsDriver`, send a report): 96 of 99; the firmware tests the send result as `not; shld #-31; and #1; tst`, a `bool`
-  helper gives `extu.b` for the `and`, an `int` one `cmp/pz`. Ruled out: `!failed()`, `& 1`, `~x >> 31`, locals.
 - `0826b148` (`CTmcRdsDriver`, request switch): equal count; the firmware reuses the "is off" flag with `cmp/pl; bt.s`, ours with `tst; bf.s`.
 - `0826b684` (`CTmcRdsDriver`, send requests): 233 of 235; the firmware addresses the first entry through a pointer to its code.
 - `0826b8f0` (`CTmcRdsDriver`, init): 123 of 122; the firmware keeps the zero in r9 and the store base in r2, ours swaps them.
