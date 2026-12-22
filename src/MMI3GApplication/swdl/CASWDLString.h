@@ -8,6 +8,9 @@ public:
     CASWDLString();
     CASWDLString(const char *s);
     CASWDLString(const CASWDLString &s);
+#ifdef CASWDLSTRING_FROM_CHARACTER
+    explicit CASWDLString(char c);
+#endif
 #ifdef CASWDLSTRING_FROM_TEXT
     CASWDLString(const CHBString &s);
 #endif

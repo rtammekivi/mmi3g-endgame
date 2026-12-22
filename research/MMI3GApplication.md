@@ -3034,3 +3034,12 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     destructor's address, one `add #8,r15` more than ours (5 shapes).
   - `086f6240 086f7288 086f731c` (address range lookup): count and address registers (`r11`/`r12`) swapped in ours;
     15 loop and test shapes tried.
+  - `086e1a94` (INI value read): the original copies two stack ints one at a time through `r2 = r14 + 64`; separate ints,
+    a struct by value and 16 layouts tried.
+  - `086e4a60` (write all bytes): only the loop exit differs, the return is `written || !size`; about 25 shapes.
+  - `086f68d8` (describe the ranges): the original stores `*node = array` before it loads two literals; 6 shapes.
+  - `086e3444` (iterator position): the first compare is inverted (`bt.s`) and a third iterator temporary has its own
+    slot; 8 shapes, the `if`/`else` form gives the right length.
+  - `086fd12c` (`CDSIProxy::createAccessProxy`): two instructions swapped around the `interfaceName()` call; 6 shapes.
+  - `086fd088` (`CDSIProxy::isAvailable`): `state() == 3` is materialised with `movt` and tested; 15 shapes.
+  - `086ffd14` (`CDSIVector::resize`): `this` and the size swap `r8` and `r9`; 8 shapes.
