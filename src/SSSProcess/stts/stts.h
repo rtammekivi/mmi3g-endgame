@@ -51,6 +51,54 @@ struct DynString {
     char *text;
 };
 
+struct SttsItem {
+    void *owner;
+    struct DynString *name;
+    struct DynString *value;
+    int id;
+};
+
+struct SttsJob {
+    int f0;
+    void *queue;
+    int f8[3];
+    int kind;
+    int f24[3];
+    void *mutex;
+    int f40[8];
+    int state;
+};
+
+struct SttsEvent {
+    void *io;
+    void *copy;
+};
+
+struct ConfigSet {
+    char *name;
+    char *section;
+    char *value;
+    char *key;
+};
+
+struct Player {
+    void *pool;
+    int f4;
+    void *mutex;
+    void *list;
+};
+
+struct PlayItem {
+    int f0[260];
+    int refs;
+};
+
+struct Input {
+    int f0[16];
+    int stopped;
+    void *mutex;
+};
+
 struct Chan;
 
 struct ChanOps {
@@ -58,6 +106,7 @@ struct ChanOps {
     int (*close)(struct ChanOps *ops, void *handle);
     int f8[2];
     int (*send)(struct ChanOps *ops, void *owner, void *port, void *msg);
+    int (*sendInfo)(struct ChanOps *ops, void *owner, void *port, const char *msg);
 };
 
 struct ChanPort {
@@ -88,6 +137,33 @@ struct ChanCallback {
     void (*call)(void *data, int size, void *arg);
 };
 
+void internStarRec_PAL_free(void *p);
+void *internStarRec_PAL_calloc(unsigned int n, unsigned int size);
+void *StarRec_PAL_memset(void *dst, int value, unsigned int n);
+char *StarRec_PAL_strncpy(char *dst, const char *src, unsigned int n);
+char *StarRec_PAL_strstr(const char *s, const char *sub);
+int StarRec_IoMemInit(void **io, void *buf, unsigned int size, unsigned int cap, int mode, int flags);
+int StarRec_IoMemClose(void **io);
+int StarRec_IoSeek(void *io, int off, int whence);
+int StarRec_IoPtrGet(void *io, void **buf);
+int StarRec_LL_remove(void *list, void *elem);
+int dynstring_init(struct DynString **s);
+int dynstring_deInit(struct DynString **s);
+int dynstring_reset(struct DynString *s);
+int dynstring_nappend(struct DynString *s, const char *text, unsigned int size);
+int ConfigMgr_GetValueString(void *mgr, const char *section, const char *key, const char **value,
+    unsigned int *size);
+int ConfigMgr_GetValueStringElem(void *mgr, const char *section, const char *key, int elem, const char **value,
+    unsigned int *size);
+int ConfigMgr_GetValueStringDef(void *mgr, const char *section, const char *key, const char *def,
+    const char **value, unsigned int *size);
+int Input_Start(void *src, void *arg) __asm__("FUN_0809e920");
+int Player_FreeItem(void *pool, struct PlayItem **item) __asm__("FUN_080e1a20");
+void STTS_FireCallback(void *callback, struct SttsEvent *event, int type) __asm__("FUN_080db2e4");
+int SttsConfig_FindVoice(struct SttsConfig *config, void *voice, int size, const char *lang, const char *gender)
+    __asm__("FUN_080e0328");
+int STTS_ReadOption(const char *name, char *value, const char *text) __asm__("FUN_080dda18");
+int Tag_ReadValue(char *value, const char **pos) __asm__("FUN_080e09e8");
 void *StarRec_PAL_memcpy(void *dst, const void *src, unsigned int n);
 int StarRec_PAL_strlen(const char *s);
 int StarRec_PAL_strcmp(const char *a, const char *b);
@@ -98,7 +174,7 @@ int ConfigMgr_GetValueIntegerElemDef(void *mgr, const char *section, const char 
 int ConfigMgr_GetNumValueElems(void *mgr, const char *section, const char *key, int *count);
 int ConfigMgr_Init(void *mgr);
 int ConfigMgr_LoadFile(void *mgr, const char *path, const char *mode);
-int dynstring_append(struct DynString *s, const char *text);
+int dynstring_append(struct DynString *s, const char *text, ...);
 int SVOX_PutSynthModifInt(void *engine, void *channel, int id, int value);
 int SVOX_SynthFinish(void *engine, void *channel);
 int SVOX_SynthString(void *engine, void *channel, const char *text, int size);
@@ -160,5 +236,29 @@ int STTS_LoadConfig(void **mgr, const char *path) __asm__("FUN_080dcd10");
 int STTS_CheckEngine(struct SttsEngine *engine) __asm__("FUN_080dcce8");
 int STTS_LoadDecoders(struct Stts *stts, int a, int b) __asm__("FUN_080ddf08");
 int STTS_PutSamples(struct Stts *stts, void *a, void *data, void *size) __asm__("FUN_080de394");
+int SttsJob_Stop(struct SttsJob *job) __asm__("FUN_080dc30c");
+void STTS_FireText(char *text, void *callback) __asm__("FUN_080dcc70");
+int STTS_FindVoice(struct Stts *stts, const char *text, char *voice, int size) __asm__("FUN_080dde8c");
+int SttsItem_Free(struct SttsItem **item) __asm__("FUN_080df49c");
+int SttsItem_Create(struct SttsItem **item, void *owner, int id) __asm__("FUN_080df504");
+int SttsConfig_GetBinFile(struct SttsConfig *config, struct DynString *name, int elem) __asm__("FUN_080df71c");
+int SttsConfig_GetDll(struct SttsConfig *config, struct DynString *name) __asm__("FUN_080df97c");
+int SttsConfig_GetVoiceDir(struct SttsConfig *config, struct DynString *dir) __asm__("FUN_080dfa0c");
+int SttsConfig_GetVoiceFile(struct SttsConfig *config, struct DynString *name) __asm__("FUN_080dfa9c");
+int SttsConfig_GetPhonemeMapFile(struct SttsConfig *config, struct DynString *name) __asm__("FUN_080dfd9c");
+int SttsConfig_GetLang(struct SttsConfig *config, char *lang) __asm__("FUN_080dfed0");
+int Tag_FindSpace(const char *text, int *size) __asm__("FUN_080e0874");
+int Tag_FindNameEnd(const char *text, int *size) __asm__("FUN_080e08e2");
+int Tag_CopyUntil(const char *end, char *value, const char **pos) __asm__("FUN_080e0940");
+int Tag_ReadAttribute(const char *name, char *value, const char **pos) __asm__("FUN_080e0acc");
+int Tag_ReadIdAttribute(const char *name, char *value, const char **pos) __asm__("FUN_080e0b5c");
+int SttsIo_Free(void *io) __asm__("FUN_080e144c");
+int SttsIo_Create(void **buf, void **io, unsigned int size, unsigned int cap) __asm__("FUN_080e165c");
+int Player_Release(struct Player *player, struct PlayItem **item) __asm__("FUN_080e22e0");
+int Tag_AppendPhoneme(struct DynString *s, const char *alphabet, const char *phonemes, const char *text)
+    __asm__("FUN_080e377c");
+int ExportChannel_SendInfo2Router(struct Chan *chan, const char *msg) __asm__("FUN_080e3878");
+int ExportConfig_Free(struct Chan *chan, struct ConfigSet *config) __asm__("FUN_080e394c");
+int ExportConfig_GetString(void *mgr, const char *section, const char *key, char **out) __asm__("FUN_080e408c");
 
 #define STTS_TYPE_SVOX 2
