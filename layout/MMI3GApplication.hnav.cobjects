@@ -5289,6 +5289,10 @@ split src/MMI3GApplication/nav/navAttributeToInt.cc
 split src/MMI3GApplication/nav/createNavigationDevice.cc
 split src/MMI3GApplication/nav/CNavigationProperties.cc
 split src/MMI3GApplication/nav/CNavigationMethods.cc
+split src/MMI3GApplication/nav/CHBLogdevStream.cc
+split src/MMI3GApplication/nav/CHBIStreamMOSTRead.cc
+split src/MMI3GApplication/nav/CStdCLibWrapper.cc
+split src/MMI3GApplication/nav/CMostHandle_error.cc
 split src/MMI3GApplication/nav/navStringListEqual.cc
 split src/MMI3GApplication/nav/routeFlagsKind.cc
 split src/MMI3GApplication/nav/CSNCWPNavigationImpl_constructor.cc
