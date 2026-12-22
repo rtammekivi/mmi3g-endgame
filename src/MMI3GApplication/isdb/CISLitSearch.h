@@ -14,8 +14,6 @@ struct CISLitSearchList {
     short m_indices[81];
 };
 
-void resetLitList(CISLitSearchList *list) __asm__("FUN_08cc742c");
-
 class CISLitSearchEntry {
 public:
     enum { TextSize = 120, ChildAmount = 8, KindRoot = 1, TypeLocation = 99, TypeStreet = 10, TypeName = 16 };

@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: memcpy=0x08049910 __movstrSI12_i4=0x0804d180 _ZN14CISLitLocationC1Ev=0x0822c3c6 _ZN14CISLitLocationC1Eit=0x08c9e3b0 _ZN15CISLitPathEntryC1Ev=0x08cc73a0 _ZN17CISLitReaderStateC1Ev=0x08cc73ac _ZN17CISLitBlockHeaderC1Ev=0x08ccf690 _ZN12CISLitReaderC2Ev=0x08cd0698 _ZN12CISLitCursorC1Ev=0x08cc71b4 */
+/* asmtree-syms: __sdivsi3_i4=0x08048e3c _ZN11CHeapObjectC2EhP22CHeapObjectBasePointer=0x080b6a3c _ZN11CHeapObjectD2Ev=0x080b6b00 _ZN18CHeapObjectPointerC2ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC1ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC2EP11CHeapObject=0x08cc48a0 _ZN18CHeapObjectPointerC2ER22CHeapObjectBasePointer=0x08cc48b4 _ZN18CHeapObjectPointerC2ER22CHeapObjectBasePointerP17CHeapObjectLoaderP13CHeapJobQueuei=0x08cc48cc _ZN18CHeapObjectPointerD2Ev=0x08cc48ec _ZN18CHeapObjectPointerD1Ev=0x08cc4900 _ZN11CDataBufferC1Ei=0x0924b5dc _ZN11CDataBufferD1Ev=0x0924b5ec _ZN14CBlockIteratorC1EPKvj=0x080b625e _ZN22CHeapObjectBasePointerC1Ev=0x080b8be0 _ZN22CHeapObjectBasePointerD1Ev=0x080b8bec _ZN17CGdbRefTableEntryC1Ev=0x08cb7080 _ZN17CGdbRefTableEntryD1Ev=0x08cb709c memset=0x0804b7cc memcpy=0x08049910 sprintf=0x0804bf58 strcpy=0x08048cd0 _ZN9CHeapLockC1ER6CMutex=0x080b8bb8 _ZN9CHeapLockD1Ev=0x080b8b88 __movstrSI12_i4=0x0804d180 _ZN14CISLitLocationC1Ev=0x0822c3c6 _ZN14CISLitLocationC1Eit=0x08c9e3b0 _ZN15CISLitPathEntryC1Ev=0x08cc73a0 _ZN17CISLitReaderStateC1Ev=0x08cc73ac _ZN17CISLitBlockHeaderC1Ev=0x08ccf690 _ZN12CISLitReaderC2Ev=0x08cd0698 _ZN12CISLitCursorC1Ev=0x08cc71b4 _ZN17CISLitBlockReaderC2Ev=0x08ccf6a4 _ZN17CISLitRangeReaderC1Ev=0x08cc73fc */
 #include "CISLitReader.h"
 
 static inline int isPresent(const void *data) { return data != 0; }
@@ -205,6 +205,144 @@ int CISLitRangeReader::first(unsigned *type, int *low, int *high, const char **s
         return 0;
     restore(&m_start);
     m_index = 0;
-    m_type = 0;
+    m_isComplete = 0;
     return next(type, low, high, side);
+}
+
+extern const char s_noLitSide[] __asm__("s_09827adc");
+extern const char s_litSides[][2] __asm__("d_09827ac8");
+
+static inline int isSame(int first, int second) { return first == second; }
+
+inline int CISLitRangeReader::isInside(const CISLitReader *reader, int result) const
+{
+    if (result <= ResultEnd)
+        return 0;
+    if (!result) {
+        if (reader->m_level <= m_startLevel)
+            return 0;
+    }
+    if (reader->m_level <= m_startLevel) {
+        if (result <= ResultLast)
+            return 0;
+    }
+    return 1;
+}
+
+int CISLitRangeReader::begin(CISLitReader *reader, int isPeek)
+{
+    m_startLevel = reader->m_level;
+    m_isActive = 0;
+    m_lowest = -1;
+    m_highest = -1;
+    m_index = 0;
+    if (reader->next() != 2 || reader->getAttribute() != 82 || reader->getNumber() != 0x1002)
+        return 0;
+    m_sideBits = 0;
+    m_sides = 0;
+    int result;
+    for (result = reader->next(); isInside(reader, result); result = reader->next()) {
+        switch (reader->getAttribute()) {
+        case 89:
+            if (reader->getNumber() > 7)
+                m_sides = reader->m_text;
+            else
+                m_sides = s_litSides[reader->getNumber()];
+            break;
+        case 88:
+            m_sideBits = reader->getNumber();
+            break;
+        }
+    }
+    if (result == ResultLast) {
+        m_isActive = reader->m_entries[reader->m_level].m_flags;
+        if (!isPeek) {
+            reader->save(&m_start);
+            if (reader != this)
+                (CISLitReader &)*this = *reader;
+        }
+    } else {
+        m_isActive = 0;
+    }
+    return 1;
+}
+
+void CISLitRangeReader::skip(CISLitReader *reader)
+{
+    if (reader->m_level >= m_startLevel) {
+        int result;
+        do {
+            result = reader->next();
+        } while (result > ResultEnd && (result || reader->m_level > m_startLevel));
+    }
+}
+
+int CISLitRangeReader::next(unsigned *type, int *low, int *high, const char **side)
+{
+    if (m_isComplete)
+        return 0;
+    *low = -1;
+    *high = -1;
+    int number = -1;
+    *type = (unsigned)-1;
+    *side = s_noLitSide;
+    int result;
+    for (result = CISLitReader::next(); isInside(this, result); result = CISLitReader::next()) {
+        switch (getAttribute()) {
+        case 49:
+            *low = getNumber();
+            break;
+        case 48:
+            *high = getNumber();
+            break;
+        case 50:
+            *type = getNumber();
+            break;
+        case 105:
+        case 515:
+            number = getNumber();
+            break;
+        }
+    }
+    if (result != ResultLast)
+        m_isComplete = 1;
+    if (number >= 0 && *low < 0 && m_sides) {
+        *type = number & 3;
+        number >>= 2;
+        int index = number & ((1 << m_sideBits) - 1);
+        number >>= index;
+        int position = index * 2;
+        int direction = (unsigned char)m_sides[position];
+        if (index & 1)
+            direction >>= 4;
+        else
+            direction &= 15;
+        *side = getLitDirectionName(direction);
+        *low = number;
+        if (*type == 0) {
+            *high = number;
+        } else {
+            if (m_isComplete)
+                return 0;
+            number = -1;
+            for (result = CISLitReader::next(); isInside(this, result); result = CISLitReader::next()) {
+                if (isSame(getAttribute(), 515) | isSame(getAttribute(), 105))
+                    number = getNumber();
+            }
+            if (number < 0)
+                return 0;
+            *high = *low + number;
+            if (result != ResultLast)
+                m_isComplete = 1;
+        }
+    }
+    if (*type == 1) {
+        *low *= 2;
+        *high *= 2;
+    } else if (*type == 2) {
+        *low = *low * 2 | 1;
+        *high = *high * 2 | 1;
+    }
+    m_index++;
+    return 1;
 }

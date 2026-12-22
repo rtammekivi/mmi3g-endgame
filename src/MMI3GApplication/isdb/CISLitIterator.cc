@@ -16,6 +16,13 @@ static inline int isNotNegative(int index) { return index >= 0; }
 
 static inline int isBelow(int index, int amount) { return index < amount; }
 
+static inline int isElement(int result, int attribute, int expectedResult, int expectedAttribute)
+{
+    return (result == expectedResult) & (attribute == expectedAttribute);
+}
+
+static inline int isAtMost(int value, int limit) { return value <= limit; }
+
 static inline int isPositive(unsigned size) { return size != 0; }
 
 void CISLitIterator::start()
@@ -246,4 +253,53 @@ int CISLitIterator::collectNumbers(const CISLitLocationList *list, int *characte
         }
     }
     return isComplete;
+}
+
+int CISLitIterator::readList(CISLitLocationList *list, int mode)
+{
+    int level = m_level;
+    if (list)
+        resetLitList(list);
+    int result = nextRecord();
+    if (!result)
+        return 0;
+    if (isPresent(list) & isAtMost(mode, 1)) {
+        if (isElement(result, getAttribute(), 2, 82) && getNumber() == 0x1001) {
+            result = nextRecord();
+            int attribute = getAttribute();
+            if (isElement(result, attribute, 1, 72)) {
+                list->m_type = 2;
+                int offset = 0;
+                do {
+                    result = nextRecord();
+                    if (isElement(result, getAttribute(), 2, 63)) {
+                        if (list->m_amount <= 79) {
+                            if ((unsigned short)m_flags >> 12 & 1)
+                                offset += getNumber();
+                            else
+                                offset = getNumber();
+                            list->m_indices[list->m_amount++] = offset;
+                        }
+                    }
+                } while (result > ResultEnd && (result || m_level > level));
+                return 2;
+            }
+            if (isElement(result, attribute, -1, 51)) {
+                list->m_type = 1;
+                int isFound = m_ranges.begin(this, 0);
+                m_ranges.skip(this);
+                if (isFound) {
+                    nextRecord();
+                    return 1;
+                }
+            } else if (!result && m_level < level) {
+                list->m_type = result;
+                return 0;
+            }
+        }
+    }
+    do {
+        result = nextRecord();
+    } while (result > ResultEnd && (result || m_level >= level));
+    return 0;
 }

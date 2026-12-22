@@ -44,6 +44,7 @@ public:
     void restart() __asm__("FUN_08cc7830");
     void open(const char *text, unsigned blockSize, int block, void *tree, const char *data, const CISLitCursor *cursor) __asm__("FUN_08cc78a8");
     void rewind() __asm__("FUN_08cc7930");
+    int readList(CISLitLocationList *list, int mode) __asm__("FUN_08cc79bc");
     int parse() __asm__("FUN_08cc8800");
     int parseNext(const CISLitLocationList *list, int isLast) __asm__("FUN_08cc7b3c");
     int containsNumber(const CISLitLocationList *list, int number, const char *suffix) __asm__("FUN_08ccacb8");
@@ -207,6 +208,7 @@ public:
     char m_rawTextEncoding;
 };
 
+void resetLitList(CISLitLocationList *list) __asm__("FUN_08cc742c");
 int getListIndex(const CISLitLocationList *list, int position) __asm__("FUN_08cc7436");
 
 #endif

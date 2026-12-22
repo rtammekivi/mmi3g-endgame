@@ -59,7 +59,7 @@ public:
 
 class CISLitReader {
 public:
-    enum { LevelAmount = 4, RecordMark = 16, ResultInvalid = -5, ResultTruncated = -4, ResultEnd = -3 };
+    enum { LevelAmount = 4, RecordMark = 16, ResultInvalid = -5, ResultTruncated = -4, ResultEnd = -3, ResultLast = -2 };
 
     CISLitReader();
     int open(const char *data, const char *text, const CISLitBlockHeader *header, const CISLitLocation *position, int parent) __asm__("FUN_08cd070c");
@@ -68,6 +68,8 @@ public:
     void restore(const CISLitReaderState *state) __asm__("FUN_08cd1418");
     void setNext(int block, unsigned short index) __asm__("FUN_08ccf69c");
     int getDepth() const { return m_level; }
+    int getAttribute() const { return m_value; }
+    int getNumber() const { return (int)m_begin; }
 
     const char *m_text;
     const CISLitBlockHeader *m_header;
@@ -151,18 +153,21 @@ class CISLitRangeReader : public CISLitReader {
 public:
     CISLitRangeReader();
     void resetRange() __asm__("FUN_08cceda0");
+    int begin(CISLitReader *reader, int isPeek) __asm__("FUN_08ccedbc");
+    void skip(CISLitReader *reader) __asm__("FUN_08cceef4");
     int first(unsigned *type, int *low, int *high, const char **side) __asm__("FUN_08ccf1bc");
     int next(unsigned *type, int *low, int *high, const char **side) __asm__("FUN_08ccefac");
     void getLimits(int *lowest, int *highest) __asm__("FUN_08ccf230");
+    int isInside(const CISLitReader *reader, int result) const;
     int hasRange() const { return m_isActive != 0; }
 
     CISLitReaderState m_start;
     short m_isActive;
     short m_index;
-    int m_current;
-    int m_type;
-    int m_step;
-    int m_side;
+    char m_startLevel;
+    int m_isComplete;
+    unsigned char m_sideBits;
+    const char *m_sides;
     int m_lowest;
     int m_highest;
 };
