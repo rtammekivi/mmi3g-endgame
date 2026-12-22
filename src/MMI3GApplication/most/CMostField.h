@@ -18,6 +18,7 @@ class CMostField {
 public:
     CMostField();
     virtual ~CMostField();
+    void reset() __asm__("FUN_0809e5c4");
     int m_4[3];
 };
 
@@ -83,10 +84,11 @@ public:
 
 class CMostFieldVector {
 public:
-    void push(CMostField *const &field) __asm__("FUN_0805f580");
-    CMostField *&operator[](int index) __asm__("FUN_0807193c");
+    ~CMostFieldVector();
     CMostField *&at(int index) __asm__("FUN_0805f3e4");
     void remove(int first, int last) __asm__("FUN_080772e0");
+    void push(CMostField *const &field) __asm__("FUN_0805f580");
+    CMostField *&operator[](int index) __asm__("FUN_0807193c");
     CMostField *take(int index)
     {
         CMostField *field = at(index);
@@ -130,8 +132,13 @@ public:
     int m_0[3];
 };
 
-class CMostDevice;
 class CMostConnection;
+
+class CMostDevice {
+public:
+    void release(CMostConnection *connection) __asm__("FUN_08c59a58");
+};
+
 CMostDevice *getMostDevice() __asm__("FUN_08c59114");
 CMostConnection *getMostConnection(CMostDevice *device) __asm__("FUN_08c594e0");
 

@@ -3990,57 +3990,6 @@ const char *name08f9c8c8(int v)
     }
 }
 
-extern const char str_09982eb8[] __asm__("s_09982eb8");
-extern const char str_09982ec8[] __asm__("s_09982ec8");
-extern const char str_09982ed0[] __asm__("s_09982ed0");
-extern const char str_09982edc[] __asm__("s_09982edc");
-extern const char str_09982ee4[] __asm__("s_09982ee4");
-extern const char str_09982eec[] __asm__("s_09982eec");
-extern const char str_09982ef8[] __asm__("s_09982ef8");
-extern const char str_09982f04[] __asm__("s_09982f04");
-extern const char str_09982f10[] __asm__("s_09982f10");
-extern const char str_09982f24[] __asm__("s_09982f24");
-extern const char str_09982f34[] __asm__("s_09982f34");
-extern const char str_09982f48[] __asm__("s_09982f48");
-extern const char str_09982f54[] __asm__("s_09982f54");
-extern const char str_09982f64[] __asm__("s_09982f64");
-
-const char *name0904575c(int v) __asm__("FUN_0904575c");
-
-const char *name0904575c(int v)
-{
-    switch (v) {
-    case 0:
-        return str_09982ec8;
-    case 1:
-        return str_09982ed0;
-    case 2:
-        return str_09982edc;
-    case 3:
-        return str_09982ee4;
-    case 4:
-        return str_09982eec;
-    case 5:
-        return str_09982ef8;
-    case 6:
-        return str_09982f04;
-    case 7:
-        return str_09982f10;
-    case 8:
-        return str_09982f24;
-    case 9:
-        return str_09982f34;
-    case 10:
-        return str_09982f48;
-    case 11:
-        return str_09982f54;
-    case 12:
-        return str_09982f64;
-    default:
-        return str_09982eb8;
-    }
-}
-
 extern const char str_0998c7fc[] __asm__("d_0998c7fc");
 extern const char str_0998c800[] __asm__("d_0998c800");
 extern const char str_0998c804[] __asm__("d_0998c804");

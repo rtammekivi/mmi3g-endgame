@@ -7954,3 +7954,19 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   into locals before the virtual call.
 - An 8-byte class returned through `r2` rather than `r0`/`r1` has a user-written copy constructor.
 - A segfault in GCC 3.4 on a virtual thunk goes away when the overriding function is the last one in the file.
+- **A `float` or a member kept in a register across a call, or a getter called once where the source reads it twice**: the getter is
+  defined earlier in the same file. GCC marks a small getter `const`/`pure` after compiling it, and only for the calls that
+  follow; define the class's getters in the same file in address order instead of declaring them (`most/CGRPMJob.cc`,
+  `most/CRPMEvent.cc`).
+- **`tst r1,r2` on two `negc`/`movt` results without `extu.b`**: an `int` local set from the condition
+  (`int valid = size > 5 && data; if (valid)`), not the condition itself (`most/CGSyncResourceDescriptors.cc`).
+- **The same range test twice in a row before a call that checks it**: `cond ? cond : check(0, line)`, the expansion of an assertion
+  macro (`CRPMEventList::setAt` in `most/CHBRPMHeap.cc`).
+- **`mov r12,r10; add r10,r10` for a doubled index that lives across calls**, where `i * 2` goes through a scratch register: `i + i`.
+- **`-fcheck-new` constructors with a narrow argument stored unpromoted before the allocation**: the constructor parameter is
+  `unsigned short`/`unsigned char` and the value is written directly in the `new`; the arguments become temporaries of the
+  parameter's type (`most/CGRPMJob.cc`).
+- **A constant stored in a member and loaded back in the same block**, where ours passes the constant: read it once through a
+  `const volatile &` (`CMostEmptyRecord107` in `most/CMostRecordProperties.cc`).
+- **An internal compiler error in the thunk of a class with several bases**: GCC 3.4 crashes on a file whose first function is a virtual with
+  destructible locals and an adjusting thunk; put a non-virtual function first.

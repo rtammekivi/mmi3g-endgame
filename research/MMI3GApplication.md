@@ -3510,6 +3510,30 @@ Parked:
   Ruled out: inline wrappers, references and pointers to the checksum, loop forms, pure string getters.
 - `086ede64`: a generated bison parser (`yyparse` with its tables and actions), not tried.
 
+## Round mmi-hmi902 (0x9020000-0x904ffff: infotainment recorder client, resource manager, sync sources; `irc/`, `most/`)
+
+- Parked:
+  - `09027a74` (`errorMemoryUpdate`): the original evaluates `connected == 0` first and the zero extension of the first
+    parameter between the zone store and the sign extension; 25 forms of the block and of the parameter types.
+  - `09027d74` (`logTelHfpCallDrop`): one instruction left, the first `data[0] = 0` has its own `mov #0,r1`, ours shares the
+    zero of the later terminators; pointers, `unsigned char` and locals for it tried.
+  - `090284e4` (`logSmsError`): `r8`, `r9` and `r12` rotate and ours spills one more parameter; 36 forms of the text pointer.
+  - `09028df8` (`CGIrcFileContents` constructor): only the registers of the descriptor, size and count rotate.
+  - `0902909c` (`CGIrcFileIOStream::open`): the exits of the first `creat` retry loop.
+  - `0903b628` (`CGAllocLogDevCtrl::processExtAllocateResult`): `r8` and `r11` swap, the original takes the address of the
+    channel list before `allocateDone`; aliases of list and payload, inline values and 24 local types tried. Its siblings are
+    in `most/CGAllocLogDevCtrlResult.cc`.
+  - `09024710` (`CTVProgramListFunction` constructor, function 0xc04): the body of its siblings in
+    `tvhi01/CTVHI01ArrayFunctions.cc` with `setPartial(1)` after the row count; only the store of `m_opTypes` and the load of
+    the address of `set` change places. All orders of the four statements, 24 other forms and ten flags tried.
+  - `0904454c` (`CJobTable::checkForRevoc`): the instructions agree but `r8` (`this`) and `r9` (the quantity total, later the job
+    index) swap. Shared and separate indices, the order of the locals, 9 forms of the increment by `isWaitable` and the loop
+    conditions of the first loop tried. Its siblings are in `most/CJobTableCheck.cc`.
+  - `09047dbc` (`CHBCentralResourceManager::handleWaitingJob`): only `r8` (the job table) and `r9` (the walked parent) swap, as
+    in `0904454c`. Loop forms, locals for the state, the manager and the parent, inline lookups and an enum switch tried. Its
+    siblings are in `most/CHBCentralResourceManager.cc`.
+- Skipped, static-init glue of the ranges before them: `09027294`, `09029ac8`, `0904149c`, `0904e31c`.
+
 ## Bluetooth handset, diagnosis and MOST device APIs (0x08fc0000-0x08feffff)
 
 - Parked:

@@ -41,7 +41,6 @@ void V4_FUN_08e6f974(int, int, int, int) __asm__("FUN_08e6f974"); struct S08e6f9
 struct S08f07144_a { char p0[24]; int f24; int f28; }; int FUN_08f07144(S08f07144_a *a) { int t1 = a->f24; int t2 = a->f28; asm volatile("" :: "r"(t2)); return t1; }
 void V4_FUN_08f1e5ec(int, int, int, int) __asm__("FUN_08f1e5ec"); struct S08f1e604_a { char p0[4]; int f4; }; void FUN_08f1e604(S08f1e604_a *a, int b, int c, int d) { V4_FUN_08f1e5ec((int)a, b, c, d); a->f4 = c; asm volatile("" :: "r"(a)); }
 struct S090339e4_a { char p0[8]; int f8; int f12; }; int FUN_090339e4(S090339e4_a *a) { int t1 = a->f8; int t2 = a->f12; asm volatile("" :: "r"(t2)); return t1; }
-struct S0904cf48_a { char p0[20]; int f20; int f24; }; int FUN_0904cf48(S0904cf48_a *a) { int t1 = a->f20; int t2 = a->f24; asm volatile("" :: "r"(t2)); return t1; }
 void V4_FUN_09274544(int, int, int, int) __asm__("FUN_09274544"); struct S09274594_a { char p0[20]; int f20; }; void FUN_09274594(S09274594_a *a, int b, int c, int d) { V4_FUN_09274544((int)a, b, c, d); a->f20 = b; asm volatile("" :: "r"(a)); }
 void V4_FUN_092745ec(int, int, int, int) __asm__("FUN_092745ec"); struct S09274688_a { char p0[20]; int f20; }; void FUN_09274688(S09274688_a *a, int b, int c, int d) { V4_FUN_092745ec((int)a, b, c, d); a->f20 = b; asm volatile("" :: "r"(a)); }
 void V4_FUN_09278db4(int, int, int, int) __asm__("FUN_09278db4"); struct S09278fbc_a { char p0[24]; int f24; }; void FUN_09278fbc(S09278fbc_a *a, int b, int c, int d) { V4_FUN_09278db4((int)a, b, c, d); a->f24 = b; asm volatile("" :: "r"(a)); }
