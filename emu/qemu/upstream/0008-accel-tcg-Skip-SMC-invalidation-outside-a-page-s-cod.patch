@@ -1,0 +1,120 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Rudolf Tammekivi <rudolf@flodur.ee>
+Date: Mon, 21 Dec 2026 19:00:00 +0200
+Subject: [PATCH 8/8] accel/tcg: Skip SMC invalidation outside a page's code
+
+Every store to a RAM page that holds a TB goes through notdirty_write()
+and tb_invalidate_phys_range_fast(), which builds a page_collection
+(a GTree, the page locks of every TB on the page) and walks the page's
+TB list, even when the store hits none of the page's TBs. The notdirty
+TLB entry stays because the page still holds code, so a guest that
+keeps data next to code pays this on every store.
+
+Keep the lowest and highest address the TBs of a page cover in
+PageDesc, set by tb_page_add(), and return early from
+tb_invalidate_phys_range_fast() when the written range lies outside
+them. The bounds are not shrunk when TBs are removed, so they always
+cover the page's code; a page whose TB list is empty still takes the
+slow path, which unprotects it.
+
+QNX on SH-4A keeps the idle thread's stack and register save area in
+the same page as the kernel's exception and interrupt code. Its idle
+loop enters the kernel about 90000 times per second, and before this
+change 73% of host time went to tb_invalidate_phys_page_range__locked(),
+page_collection_lock() and the GTree helpers; afterwards they no longer
+show in the profile.
+---
+ accel/tcg/tb-maint.c | 47 +++++++++++++++++++++++++++++++++++++++--------
+ 1 file changed, 38 insertions(+), 9 deletions(-)
+
+diff --git a/accel/tcg/tb-maint.c b/accel/tcg/tb-maint.c
+--- a/accel/tcg/tb-maint.c
++++ b/accel/tcg/tb-maint.c
+@@ -191,6 +191,7 @@
+     QemuSpin lock;
+     /* list of TBs intersecting this ram page */
+     uintptr_t first_tb;
++    tb_page_addr_t code_first, code_last;
+ };
+ 
+ void page_table_config_init(void)
+@@ -692,6 +693,22 @@
+     }
+ }
+ 
++static void tb_page_bounds(TranslationBlock *tb, unsigned int n,
++                           tb_page_addr_t *first, tb_page_addr_t *last)
++{
++    tb_page_addr_t tb_start = tb_page_addr0(tb);
++    tb_page_addr_t tb_last = tb_start + tb->size - 1;
++
++    if (n == 0) {
++        tb_last = MIN(tb_last, tb_start | ~TARGET_PAGE_MASK);
++    } else {
++        tb_start = tb_page_addr1(tb);
++        tb_last = tb_start + (tb_last & ~TARGET_PAGE_MASK);
++    }
++    *first = tb_start;
++    *last = tb_last;
++}
++
+ /*
+  * Add the tb in the target page and protect it if necessary.
+  * Called with @p->lock held.
+@@ -699,9 +716,19 @@
+ static void tb_page_add(PageDesc *p, TranslationBlock *tb, unsigned int n)
+ {
+     bool page_already_protected;
++    tb_page_addr_t first, last;
+ 
+     assert_page_locked(p);
+ 
++    tb_page_bounds(tb, n, &first, &last);
++    if (p->first_tb) {
++        p->code_first = MIN(p->code_first, first);
++        p->code_last = MAX(p->code_last, last);
++    } else {
++        p->code_first = first;
++        p->code_last = last;
++    }
++
+     tb->page_next[n] = p->first_tb;
+     page_already_protected = p->first_tb != 0;
+     p->first_tb = (uintptr_t)tb | n;
+@@ -1131,14 +1158,7 @@
+         tb_page_addr_t tb_start, tb_last;
+ 
+         /* NOTE: this is subtle as a TB may span two physical pages */
+-        tb_start = tb_page_addr0(tb);
+-        tb_last = tb_start + tb->size - 1;
+-        if (n == 0) {
+-            tb_last = MIN(tb_last, tb_start | ~TARGET_PAGE_MASK);
+-        } else {
+-            tb_start = tb_page_addr1(tb);
+-            tb_last = tb_start + (tb_last & ~TARGET_PAGE_MASK);
+-        }
++        tb_page_bounds(tb, n, &tb_start, &tb_last);
+         if (!(tb_last < start || tb_start > last)) {
+             if (unlikely(current_tb == tb) &&
+                 (tb_cflags(current_tb) & CF_COUNT_MASK) != 1) {
+@@ -1214,7 +1234,16 @@
+ 
+     if (p) {
+         ram_addr_t last = start + len - 1;
+-        struct page_collection *pages = page_collection_lock(start, last);
++        struct page_collection *pages;
++        bool miss;
++
++        page_lock(p);
++        miss = p->first_tb && (last < p->code_first || start > p->code_last);
++        page_unlock(p);
++        if (miss) {
++            return;
++        }
++        pages = page_collection_lock(start, last);
+ 
+         tb_invalidate_phys_page_range__locked(cpu, pages, p,
+                                               start, last, ra);
+-- 
+2.51.0
+
