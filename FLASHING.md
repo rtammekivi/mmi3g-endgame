@@ -13,6 +13,9 @@ How a card built here gets onto the 3G High (K0257). Installing a release is in 
   name is the release the update menu shows.
   `tools/publish.sh` tags `v<version>` on the pushed `main` and publishes both zips as a GitHub release, with the
   version's `CHANGELOG.md` section and a link to `INSTALL.md` as its description.
+- Nothing on the card can refuse an installed firmware: metainfo has no version prerequisite, and the SWDL runs a
+  device's `scriptPre` only until it ends or its `scriptPreMaxTime` runs out (`CASWDLScriptManager`), whatever it
+  returns, then flashes. Only the variant (MU9307/MU9308, MU9303/MU9304) is checked.
 - Start from an empty FAT32 SD card. Copy the contents of the card directory to its root and compare every file
   afterwards.
 
