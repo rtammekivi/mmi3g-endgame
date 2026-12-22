@@ -2686,6 +2686,7 @@ split src/MMI3GApplication/car/COnOffFSMHandler_display.cc
 split src/MMI3GApplication/irc/proxyFactoryRemote.cc
 split src/MMI3GApplication/bt/proxyFactoryTel.cc
 split src/MMI3GApplication/eng/proxyFactoryLogDev.cc
+split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlBase_send.cc
 split src/MMI3GApplication/hb/proxyFactoryMost.cc
 split src/MMI3GApplication/hb/hbTwins.cc
 split src/MMI3GApplication/hb/hbTwinsNosib.cc
