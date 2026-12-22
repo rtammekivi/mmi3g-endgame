@@ -3771,3 +3771,5 @@ calls of any other. Parked:
   `i * 80 + this`, ours moves the arm out and keeps two pointers; `do`/`while`, `continue`, an inline search and a found flag ruled out).
 - Parked: `08203c3c` (`CGrmNotifications::routeGuidanceNewWaySet`: only the delay slot of the branch after `acquire()`, empty in the
   firmware, `mov r9,r4` in ours; the order of the priority arms is settled).
+- Parked: `08208ae8` (`CGrmCommunication::getHierarchicalRouteSections`: the zero passed twice lives in r10 and is set in the delay area of
+  the section types constructor; ours gives it r8 or loads it after the call; one or two locals, a literal and scheduling flags ruled out).
