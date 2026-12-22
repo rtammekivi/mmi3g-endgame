@@ -3027,25 +3027,26 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     instruction of the append in the original; 11 loop shapes.
   - `086f6f48` (parse address ranges): the original loads the first byte to `r3` through `r2`, ours to `r0` through
     `r3`; 19 shapes.
-  - `086e4944` (write a long with masks): the 64-bit masks need a `.rodata` pool in C.
+  - `086e4944` (write a long with masks): the 64-bit masks are compiler constants in `.rodata`, which a source here may not
+    emit. Reading them as `extern` words gives the right length, but `and` has its operands the other way round.
   - `086e08e8` (find the image layout section): only `add r14,r1` and `mov #0,r12` swap before the two flags; 9 shapes.
   - `086fe934` (send a stream in parts): right length and frame; the original keeps the stream in `r10`, the packet in
-    `r9` and the part size in `r11`, ours rotates the three. The size expression does not change it.
-  - `086ed3e8` (`CASWDLMountWorker` run): only the stack differs. The original gives the three packed-file objects their
-    own slots (8, 220, 420) while the strings of blocks 2 and 3 reuse offset 8; ours share one slot. `do { ... } while (0)`
-    with `continue`, a local `CSwdlMount &` and `int isStartable` flags give the rest; class sizes, member types and
-    `-fstrict-aliasing` don't change the slots.
+    `r9` and the part size in `r11`, ours rotates the three. Size expressions, `delete`, inline setters and pure getters
+    do not change it.
+  - `086ed3e8` (`CASWDLMountWorker` run): one scratch register left, the last `trace.info` goes through `r1` in the original
+    and `r3` in ours. A `const` member in the packed-file class gives the three objects their own stack slots, an inline
+    `setServer()` the string assignment; 30 forms of the tail, the event and the count do not move the register.
   - `086f8224` (read files into the writable ranges): the matched sibling `CDiagHandler_readFiles.cc` with two fallback
     directories. The original keeps `position` in `r12` and reloads the third directory's address, ours gives that address
     `r13` and spills `position`; declaration, array and flag variants keep it.
   - `086e264c`: the generated scanner (flex `yylex` with its tables), not tried.
   - `086f31d0` (engineering persistence event): one instruction left. The second `index > -1` is `mov #-1` and `cmp/gt` in
     the original, ours `cmp/pz`; about 40 forms of the comparison and of the `-1` before it.
-- `086d2864` (`saveIgnoredImages`): with `-fno-cse-skip-blocks` all instructions match and only the stack slots
-  differ. The original does not reuse the slots of the first branch (zip file at 164, two strings at 364 and 376)
-  in the second one, ours does. Ruled out: inline helpers (void, value, reference), statement expressions, `?:`,
-  `switch`, `do/while(0)`, `goto`, swapped branches, `-fstrict-aliasing`.
+- `086d2864` (`saveIgnoredImages`): a `const` member in both file classes gives all stack slots. Left: in the loop the
+  original works out `&checksum` after the argument, ours keeps it in `r8` across it, which rotates `r8`, `r9` and `r10`.
+  Ruled out: inline wrappers, references and pointers to the checksum, loop forms, pure string getters.
 - `086ef6b8` (static initializer of the video input and mode tables): one constant left. The `1` of the last two
   `CVideoInput` constructor calls is loaded again for each call in the original (`mov #1,r1`), ours keeps it in
-  `r10`. Ruled out: `bool`/`char`/`short`/`long` parameters, value and reference wrappers, a shared local, `-fno-gcse`.
+  `r10`. Ruled out: `bool`/`char`/`short`/`long` parameters, value and reference wrappers, a shared local, `-fno-gcse`, the
+  condition written out for each object.
 - `086ede64`: a generated bison parser (`yyparse` with its tables and actions), not tried.
