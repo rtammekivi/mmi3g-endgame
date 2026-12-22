@@ -157,9 +157,29 @@ private:
     int m_4[3];
 };
 
+struct SFolderSyncedMedium {
+    long long m_id;
+    int m_value;
+    unsigned long long m_stamp;
+};
+
+struct CFolderSyncedMedia {
+    SFolderSyncedMedium &operator[](int i) __asm__("FUN_0876f000");
+
+    int m_count;
+    int m_capacity;
+    SFolderSyncedMedium *m_data;
+    SFolderSyncedMedium m_default;
+};
+
 class CFolderMediaSync {
 public:
     void removeListener(CFolderMediaSyncListener *listener) __asm__("FUN_0918d6cc");
+
+    char m_0[0xd8];
+    CFolderSyncedMedia m_media;
+    char m_f8[0x108 - 0xd8 - sizeof(CFolderSyncedMedia)];
+    int m_state;
 };
 
 class CFolderPathQuery {
@@ -396,6 +416,7 @@ public:
     void selectResult(const int &error, CMediaResultSet *result) __asm__("FUN_087b8bd0");
     void setSource(const CFolderMediumKey &key) __asm__("FUN_087c0588");
     void stopQueries() __asm__("FUN_087c046c");
+    unsigned long long lastSyncTimestamp() __asm__("FUN_087ba460");
     void requestPlaylistOffset(const long long &playlistID, const long long &trackID) __asm__("FUN_087bfe64");
     void skipFolder(const CFolderPath &path, const unsigned long long &trackID, int previous) __asm__("FUN_087bad34");
 

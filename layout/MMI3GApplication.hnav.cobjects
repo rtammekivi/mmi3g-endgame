@@ -1154,6 +1154,7 @@ split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_timestamp.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_dropTemp.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_selectResult.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_setSource.cc
+split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_lastSync.cc
 split src/MMI3GApplication/mme/CPMMEDSyncTrackSessionManager.cc
 split src/MMI3GApplication/mme/CPMMEDirectedSyncCtrl_media.cc
 split src/MMI3GApplication/mme/CPDSyncTransactions.cc

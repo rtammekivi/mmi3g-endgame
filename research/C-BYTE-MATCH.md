@@ -7351,4 +7351,6 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   members is a conditional expression on the members themselves, second operand read first
   (`x = m_b < m_a ? m_a : m_b`). An `if` that overwrites a local, a by-value inline or a reference `max()` lets cse
   share `this + K` across the calls, which gives it a register and takes it from `this`
-  (`CPMMEPlayerFolderCtrl::onTimestamp` 0x87b8958).
+  (`CPMMEPlayerFolderCtrl::onTimestamp` 0x87b8958). The same holds for a running max in a loop whose element comes
+  from a call: two calls of the accessor in the firmware are `max = max >= list[i].stamp ? max : list[i].stamp`, not
+  an `if` on a reference (0x87ba460).
