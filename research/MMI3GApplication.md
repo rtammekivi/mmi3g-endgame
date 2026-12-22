@@ -3392,6 +3392,11 @@ Parked:
     `profile == current` are the same compare. Forms without that swap (`m_profile == profile`, two `const` locals,
     a cast, `!(a != b)`) give the firmware's operand order, but then the two byte loads swap `r1`/`r2`; using the
     copied profile in the later constructor calls is far worse.
+    Retry on `08516d28` (13 lines, body as `setGeneralDataOfRole` inside `if (response.m_profile == m_profile)`):
+    global-alloc ranks `this` (5 refs over 58 insns) just before the shared `&m_profile` (3 refs over 18 insns), the
+    firmware the other way round; one more reference to `&m_profile` or a longer life of `this` would flip it. Ruled
+    out: swapped compare sides, a `const` copy or a reference local of the profile at five places, `temporary`
+    declared first, the inverted test, early returns, the client assigned inside the test.
   - `08515608` (`CPersistencySysCtrl` constructor, class in `persistence/CPersistencySysCtrl.h`): everything matches but
     `&m_transactionConsumer`, which gcse shares between its constructor and the final `subscribe()` call (a spilled slot)
     and the firmware computes twice. Ruled out: `-fno-gcse`, inline and free-function `subscribe`, copies of `this`. Retry: it is cse1 that
