@@ -3548,6 +3548,9 @@ Parked:
   and of the constant 1 stored next: the firmware has `r0`, `r1`, `r0`; ours `r1`, `r2`, `r1`. gcse shares the call
   address between both calls; with a second symbol for the reset call the calls match and the constant moves to `r0`.
   Return type, C instead of C++, aliasing and gcse flags ruled out.
+- `08068cb4` (`CHBDeviceAdmin::processMessage`): same size, all but one spot matches: where a simulated device gets
+  `m_isDefault = 1`, the firmware loads the constant before the address (`mov #1,r1; mov r4,r2`), ours after it, which
+  shifts `r1`/`r2` in the next reload. Setter shapes, flag types and assignment orders ruled out.
 - `08077994` (`CHBStringIterator::operator-`): the character length table value must be extended in its own register
   (`extu.b r1,r1; cmp/hi r2,r1`) and the next position copied before the length test; `p += length; if (length > 6)
   p = end + 1;` in the function body with a second local for the loop step is closest (17 lines). Inline helpers are worse.
