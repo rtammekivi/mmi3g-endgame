@@ -27457,29 +27457,6 @@ L2:
     return 0;
 }
 
-int f_089c6304(int a0, int a1) __asm__("FUN_089c6304");
-int f_089c6304(int a0, int a1)
-{
-    int fr[1];
-    int t1, t2, t3, t5, t7;
-    t7 = 0;
-    FUN_08079758_v((int)fr, (int)d_09d08c58);
-    t1 = FUN_08555b8c(a1);
-    t2 = FUN_0804acc0();
-    t3 = F(t2, 0, int);
-    if (!(F(t2, 0, int) == 0))
-        goto L2;
-    if ((t1 == F(a1, 0, int)))
-        goto L3;
-L2:
-    t5 = FUN_080491bc(t3);
-    FUN_08079c54_v((int)fr, (int)s_0971d0dc, F(t2, 0, int), t5);
-    t7 = -1;
-L3:
-    FUN_0807970c_v((int)fr);
-    return t7;
-}
-
 void f_089cb94c(int a0, int a1) __asm__("FUN_089cb94c");
 void f_089cb94c(int a0, int a1)
 {
