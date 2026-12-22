@@ -186,6 +186,7 @@ public:
     void processReadStringLin(const long long &key, int queued) __asm__("FUN_08918f9c");
     void processNextQueueElem() __asm__("FUN_089190e4");
     void processTimer(const CHBTimerEvent *event) __asm__("FUN_08919550");
+    void processResponseLin(const CHBLogDevInfoEvent *event, int error) __asm__("FUN_08918568");
     void resetRequest() __asm__("FUN_08917f38");
 
 private:
