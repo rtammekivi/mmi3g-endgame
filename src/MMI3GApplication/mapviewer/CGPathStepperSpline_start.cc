@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: atexit=0x0804bfac __fpscr_values=0x09a61230 __tcf_0=0x08cff570 _ZZ7pointAtRK17CGPathStepperBaseiE4none=0x09d0c850 _ZGVZ7pointAtRK17CGPathStepperBaseiE4none=0x09a61784 _ZN19CGPathStepperSpline5startEPK11CGPathPointiiPiP21CGPathAngleCorrectioni=0x08d00188 */
+/* asmtree-syms: atexit=0x0804bfac __fpscr_values=0x09a61230 __tcf_0=0x08cff570 _ZZ7pointAtRK17CGPathStepperBaseiE4none=0x09d0c850 _ZGVZ7pointAtRK17CGPathStepperBaseiE4none=0x09a61784 _ZN19CGPathStepperSpline5startEPK11CGPathPointiR12CGPathBufferRK12CGFixedValueP21CGPathAngleCorrectioni=0x08d00188 */
 #include "CGPathStepperSpline.h"
 
 unsigned short angleOf(int x, int y) __asm__("FUN_08cf965c");
@@ -32,12 +32,12 @@ static inline int magnitude(int value)
     return value < 0 ? -value : value;
 }
 
-int CGPathStepperSpline::start(const CGPathPoint *points, int count, int tolerance, int *context,
+int CGPathStepperSpline::start(const CGPathPoint *points, int count, CGPathBuffer &buffer, const CGFixedValue &offset,
                                CGPathAngleCorrection *correction, int isForward)
 {
     if (int isInvalid = (points == 0) | (count <= 1))
         return 0;
-    setControlPoints(points, count, tolerance, context, correction, isForward);
+    setControlPoints(points, count, buffer, offset, correction, isForward);
     if (m_pointCount <= 1)
         return 0;
     m_position.setPoint(pointAt(*this, 0));

@@ -5,40 +5,6 @@
 
 #pragma interface
 
-class CGFixedValue {
-public:
-    CGFixedValue() : m_value(0) {}
-    CGFixedValue(int value) : m_value(value << 16) {}
-    CGFixedValue(float value) : m_value((int)(value * 65536.0)) {}
-    CGFixedValue(const CGFixedValue &other) : m_value(other.m_value) {}
-    CGFixedValue &operator=(const CGFixedValue &other)
-    {
-        m_value = other.m_value;
-        return *this;
-    }
-    CGFixedValue operator+(const CGFixedValue &other) const __asm__("FUN_09244f4c");
-    CGFixedValue operator-(const CGFixedValue &other) const __asm__("FUN_092450d8");
-    CGFixedValue operator/(const CGFixedValue &other) const __asm__("FUN_09245038");
-    CGFixedValue operator*(const CGFixedValue &other) const __asm__("FUN_09245064");
-    CGFixedValue &operator+=(const CGFixedValue &other)
-    {
-        *this = *this + other;
-        return *this;
-    }
-    int operator>(const CGFixedValue &other) const { return m_value > other.m_value; }
-    int operator>=(const CGFixedValue &other) const { return m_value >= other.m_value; }
-    int operator<(const CGFixedValue &other) const { return m_value < other.m_value; }
-    int operator==(const CGFixedValue &other) const { return m_value == other.m_value; }
-    int operator!=(const CGFixedValue &other) const { return m_value != other.m_value; }
-    int sign() const { return m_value < 0 ? -1 : 1; }
-    int fraction() const { return m_value >> 8; }
-    int direction() const { return m_value >> 12; }
-    int rounded() const __asm__("FUN_09245114");
-
-private:
-    int m_value;
-};
-
 struct CGSplineSection {
     int m_length;
     int m_deltaX;
@@ -73,7 +39,7 @@ class CGPathStepperSpline : public CGPathStepperBase {
 public:
     CGPathStepperSpline();
     virtual ~CGPathStepperSpline();
-    virtual int start(const CGPathPoint *points, int count, int tolerance, int *context,
+    virtual int start(const CGPathPoint *points, int count, CGPathBuffer &buffer, const CGFixedValue &offset,
                       CGPathAngleCorrection *correction, int isForward);
     virtual CGFloatValue step(const CGFloatValue &length);
     virtual void moveSideways(int distance, int *result);
@@ -92,7 +58,7 @@ private:
     enum { MaximumPoints = 60, SectionResolution = 256 };
 
     void evaluate(int offset, int index, CGFixedValue *x, CGFixedValue *y) __asm__("FUN_08cffc54");
-    void setControlPoints(const CGPathPoint *points, int count, int tolerance, int *context,
+    void setControlPoints(const CGPathPoint *points, int count, CGPathBuffer &buffer, const CGFixedValue &offset,
                           CGPathAngleCorrection *correction, int isForward) __asm__("FUN_08cffae0");
     void advance(CGFixedValue remaining);
     CGFixedValue scaled(int index, int distance) const;

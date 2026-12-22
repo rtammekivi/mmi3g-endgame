@@ -8487,3 +8487,11 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - Zero in a register of its own next to literal zeros: a local declared at function scope (`int first = 0;` before the `switch`).
 - Stack locals zeroed from a fresh `mov #0,r0` where ours stores a callee-saved register that is already 0: initialise the register
   variable after them. Reload reuses any register it finds holding the constant, and sched2 still moves the `mov #0` to the top.
+- `extu.b` and a flag register around an `&&`/`||` with temporaries in it: `if ((a && b) + 0)` or `while ((a || b) != 0)` keeps the
+  test an int, which turns into direct branches. `if (int isX = a | b)` does the same for `|`. The temporaries of such a condition
+  keep their stack slots for the whole body.
+- An operand loaded before a call that computes the other one (`a - f()` with `a` in a callee-saved register): the difference is an
+  inline helper with by-value parameters, `separation(from, to)`.
+- A counter reversed to `dt` where the original counts up: `do { ... i++; } while (i < n)` with the increment last.
+- A function-local static in an inline accessor: a `static inline` function at file scope that takes the object keeps the static and
+  its guard out of the other units. Two separate `return`s in place of `?:` then give the registers of the member version.

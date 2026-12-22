@@ -20,7 +20,9 @@ public:
     CGFloatValue operator*(const CGFloatValue &other) const { return CGFloatValue(m_value * other.m_value); }
     CGFloatValue operator/(const CGFloatValue &other) const { return CGFloatValue(m_value / other.m_value); }
     CGFloatValue operator-() const { return CGFloatValue(-m_value); }
+    int operator!=(const CGFloatValue &other) const { return m_value != other.m_value; }
     int operator>(const CGFloatValue &other) const { return m_value > other.m_value; }
+    float value() const { return m_value; }
     int truncated() const { return (int)m_value; }
     int rounded() const { return m_value < 0 ? (int)(m_value - 0.5) : (int)(m_value + 0.5); }
 
@@ -44,8 +46,60 @@ struct CGPathPoint {
         return *this;
     }
 
+    int operator!=(const CGPathPoint &other) const { return m_x != other.m_x || m_y != other.m_y; }
+
     int m_x;
     int m_y;
+};
+
+class CGFixedValue {
+public:
+    CGFixedValue() : m_value(0) {}
+    CGFixedValue(int value) : m_value(value << 16) {}
+    CGFixedValue(float value) : m_value((int)(value * 65536.0)) {}
+    CGFixedValue(const CGFixedValue &other) : m_value(other.m_value) {}
+    CGFixedValue &operator=(const CGFixedValue &other)
+    {
+        m_value = other.m_value;
+        return *this;
+    }
+    CGFixedValue operator+(const CGFixedValue &other) const __asm__("FUN_09244f4c");
+    CGFixedValue operator-(const CGFixedValue &other) const __asm__("FUN_092450d8");
+    CGFixedValue operator/(const CGFixedValue &other) const __asm__("FUN_09245038");
+    CGFixedValue operator*(const CGFixedValue &other) const __asm__("FUN_09245064");
+    CGFixedValue &operator+=(const CGFixedValue &other)
+    {
+        *this = *this + other;
+        return *this;
+    }
+    int operator>(const CGFixedValue &other) const { return m_value > other.m_value; }
+    int operator>=(const CGFixedValue &other) const { return m_value >= other.m_value; }
+    int operator<(const CGFixedValue &other) const { return m_value < other.m_value; }
+    int operator==(const CGFixedValue &other) const { return m_value == other.m_value; }
+    int operator!=(const CGFixedValue &other) const { return m_value != other.m_value; }
+    int sign() const { return m_value < 0 ? -1 : 1; }
+    int fraction() const { return m_value >> 8; }
+    float toFloat() const { return m_value / 65536.0; }
+    int direction() const { return m_value >> 12; }
+    int rounded() const __asm__("FUN_09245114");
+
+private:
+    int m_value;
+};
+
+struct CGPathBuffer {
+    CGPathPoint *reserve(unsigned count)
+    {
+        if (count > m_capacity) {
+            delete[] m_points;
+            m_points = new CGPathPoint[count];
+            m_capacity = m_points ? count : 0;
+        }
+        return m_points;
+    }
+
+    CGPathPoint *m_points;
+    unsigned m_capacity;
 };
 
 class CGPathAngleCorrection {
@@ -73,7 +127,7 @@ class CGPathStepperBase {
 public:
     CGPathStepperBase();
     virtual ~CGPathStepperBase();
-    virtual int start(const CGPathPoint *points, int count, int tolerance, int *context,
+    virtual int start(const CGPathPoint *points, int count, CGPathBuffer &buffer, const CGFixedValue &offset,
                       CGPathAngleCorrection *correction, int isForward) = 0;
     virtual CGFloatValue step(const CGFloatValue &length) = 0;
     virtual void moveSideways(int distance, int *result) = 0;
@@ -93,7 +147,7 @@ public:
     int isForward() const { return m_isForward; }
 
 protected:
-    int setPath(const CGPathPoint *points, int count, int tolerance, int *context,
+    int setPath(const CGPathPoint *points, int count, CGPathBuffer &buffer, const CGFixedValue &offset,
                  CGPathAngleCorrection *correction, int isForward) __asm__("FUN_08d03dac");
     const CGPathPoint *point(int index) const
     {
@@ -107,7 +161,7 @@ protected:
     int m_pointCount;
     int m_minimumTurn;
     CGPathAngleCorrection *m_correction;
-    int *m_context;
+    int m_smoothing;
     const CGPathPoint *m_points;
     int m_isForward;
 };
@@ -118,7 +172,7 @@ class CGPathStepperLinear : public CGPathStepperBase {
 public:
     CGPathStepperLinear();
     virtual ~CGPathStepperLinear();
-    virtual int start(const CGPathPoint *points, int count, int tolerance, int *context,
+    virtual int start(const CGPathPoint *points, int count, CGPathBuffer &buffer, const CGFixedValue &offset,
                       CGPathAngleCorrection *correction, int isForward);
     virtual CGFloatValue step(const CGFloatValue &length);
     virtual void moveSideways(int distance, int *result);

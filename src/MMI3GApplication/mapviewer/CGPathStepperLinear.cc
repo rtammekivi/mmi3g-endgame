@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZTV19CGPathStepperLinear=0x0982e54c __fpscr_values=0x09a61230 _Z15angleDifferenceiiPi=0x08d042ec _ZN17CGPathStepperBaseC2Ev=0x08d03d18 _ZN19CGPathStepperLinear12moveSidewaysEiPi=0x08d03a58 _ZN19CGPathStepperLinear12setDirectionEii=0x08d01a20 _ZN19CGPathStepperLinear4moveEPi=0x08d03844 _ZN19CGPathStepperLinear4nextEv=0x08d01a70 _ZN19CGPathStepperLinear4saveEv=0x08d03af4 _ZN19CGPathStepperLinear4turnEjitPti=0x08d01f6c _ZN19CGPathStepperLinear5startEPK11CGPathPointiiPiP21CGPathAngleCorrectioni=0x08d01bb4 _ZN19CGPathStepperLinear6turnToEPti=0x08d01e6c _ZN19CGPathStepperLinear7restoreEv=0x08d03b5a _ZN19CGPathStepperLinear8previousEv=0x08d01c04 _ZN19CGPathStepperLinearC1Ev=0x08d0198c _ZNK17CGPathStepperBase6isTurnEii=0x08d01f20 _ZNK19CGPathStepperLinear13sectionLengthEi=0x08d038d4 _ZNK19CGPathStepperLinear1xEv=0x08d03c1c _ZNK19CGPathStepperLinear1yEv=0x08d03c74 _ZNK19CGPathStepperLinear6lengthEv=0x08d03a14 _ZN19CGPathStepperLinear4stepERK12CGFloatValue=0x08d01d4c */
+/* asmtree-syms: _ZTV19CGPathStepperLinear=0x0982e54c __fpscr_values=0x09a61230 _Z15angleDifferenceiiPi=0x08d042ec _ZN17CGPathStepperBaseC2Ev=0x08d03d18 _ZN19CGPathStepperLinear12moveSidewaysEiPi=0x08d03a58 _ZN19CGPathStepperLinear12setDirectionEii=0x08d01a20 _ZN19CGPathStepperLinear4moveEPi=0x08d03844 _ZN19CGPathStepperLinear4nextEv=0x08d01a70 _ZN19CGPathStepperLinear4saveEv=0x08d03af4 _ZN19CGPathStepperLinear4turnEjitPti=0x08d01f6c _ZN19CGPathStepperLinear5startEPK11CGPathPointiR12CGPathBufferRK12CGFixedValueP21CGPathAngleCorrectioni=0x08d01bb4 _ZN19CGPathStepperLinear6turnToEPti=0x08d01e6c _ZN19CGPathStepperLinear7restoreEv=0x08d03b5a _ZN19CGPathStepperLinear8previousEv=0x08d01c04 _ZN19CGPathStepperLinearC1Ev=0x08d0198c _ZNK17CGPathStepperBase6isTurnEii=0x08d01f20 _ZNK19CGPathStepperLinear13sectionLengthEi=0x08d038d4 _ZNK19CGPathStepperLinear1xEv=0x08d03c1c _ZNK19CGPathStepperLinear1yEv=0x08d03c74 _ZNK19CGPathStepperLinear6lengthEv=0x08d03a14 _ZN19CGPathStepperLinear4stepERK12CGFloatValue=0x08d01d4c */
 #include "CGPathStepperLinear.h"
 
 extern const char s_0982e594[] __asm__("s_0982e594");
@@ -66,10 +66,10 @@ int CGPathStepperLinear::next()
     return m_position.m_deltaX || m_position.m_deltaY;
 }
 
-int CGPathStepperLinear::start(const CGPathPoint *points, int count, int tolerance, int *context,
+int CGPathStepperLinear::start(const CGPathPoint *points, int count, CGPathBuffer &buffer, const CGFixedValue &offset,
                                CGPathAngleCorrection *correction, int isForward)
 {
-    setPath(points, count, tolerance, context, correction, isForward);
+    setPath(points, count, buffer, offset, correction, isForward);
     m_position.m_isFirst = 1;
     m_position.m_turn = 0;
     m_position.m_index = 0;
