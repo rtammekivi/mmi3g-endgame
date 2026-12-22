@@ -1,3 +1,4 @@
+08042060 src/dev-sysregs/hblog.c .rodata=0804b1b8 .data=0804ed10 -O2 -fomit-frame-pointer -fno-regmove
 08047580 src/dev-sysregs/pcidma.c .rodata=0804cff4 .data=0804ed34 .data.rel.ro=0804eb38 .bss=0804f924 -O2 -fpic
 080480c0 src/deva-ctrl-hbfacb/pcidma_7751.c .rodata=0804d2d8 .data.rel.ro.local=0804ea78 .data.rel.local=0804ed50 -O2 -fpic
 080485c0 src/deva-ctrl-hbfacb/pcidma_7780.c .rodata=0804d35c .data.rel.ro.local=0804eaac .data.rel.local=0804ee00 .bss=0804f92c -O2 -fpic
