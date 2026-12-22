@@ -1,0 +1,225 @@
+# io-media-generic link: unit section ranges, library positions on the link line (object @...), then the symbols it
+# exports and imports, newest .dynsym entry last.
+section .text 080433c0 08083800
+section .rodata 08083874 0808ebc6
+section .data 0808fbcc 08090d58
+section .bss 08091210 080913bc
+object @ASOUND .text 0804a7a0 0804a7a0 .rodata 08083874 08083874 .data 0808fbcc 0808fbcc .bss 08091210 08091210
+object @SOCKET .text 08075760 08075760 .rodata 0808ebbc 0808ebbc .data 08090d54 08090d54 .bss 080913ac 080913ac
+object @LIBC .text 08083400 08083400 .rodata 0808ebbc 0808ebbc .data 08090d54 08090d54 .bss 080913ac 080913ac
+hashorder split
+import free 08043324
+import dispatch_block 08043318
+import iofunc_client_info 0804330c
+import vfprintf 08043300
+import mbtowc 080432f4
+export __movstrSI12_i4 08082dc0 function 0
+import close 080432e8
+import pwrite 080432dc
+import snd_pcm_plugin_flush 080432d0
+import pthread_cond_timedwait 080432c4
+import TimerTimeout 080432b8
+import pthread_join 080432ac
+import fcntl 080432a0
+import pthread_attr_setdetachstate 08043294
+import snd_pcm_get_format_name 08043288
+import AoOpenFilespec 0804327c
+import pthread_attr_setschedparam 08043270
+import iofunc_open 08043264
+import fputs 08043258
+import strchr 0804324c
+import snd_pcm_plugin_prepare 08043240
+import snd_mixer_open 08043234
+import open 08043228
+export __set_fpscr 08082ddc function 28
+import strlen 0804321c
+import pthread_mutex_init 08043210
+import _setjmp 08043204
+import pthread_attr_setschedpolicy 080431f8
+import snd_mixer_group_read 080431ec
+import pthread_cond_destroy 080431e0
+import atoi 080431d4
+import AoGetInterface 080431c8
+import snd_strerror 080431bc
+import exit 080431b0
+import iofunc_func_init 080431a4
+import pthread_cond_wait 08043198
+import pthread_mutex_lock 0804318c
+import pthread_mutex_destroy 08043180
+import htons 08043174
+# linker _end 080913bc
+# linker _GLOBAL_OFFSET_TABLE_ 08090e54
+# linker _edata 0809114c
+import fwrite 08043168
+import gethostbyname 0804315c
+import snd_pcm_open 08043150
+export __udivdi3_i4 08082ea0 function 40
+import pread 08043144
+import snd_pcm_plugin_playback_drain 08043138
+import socket 0804312c
+import fputc 08043120
+import strnicmp 08043114
+import _Stderr 080911c0 size=80
+import dispatch_create 08043108
+import devctlv 080430fc
+import snd_pcm_plugin_write 080430f0
+import flockfile 080430e4
+import atexit 080430d8
+import sprintf 080430cc
+import fgetc 080430c0
+# linker _fini 08083800
+import send 080430b4
+import ConnectServerInfo 080430a8
+import delay 0804309c
+import pthread_mutex_unlock 08043090
+import strcmp 08043084
+import atomic_sub 08043078
+import connect 0804306c
+import MsgSendv 08043060
+import iofunc_read_verify 08043054
+import ChannelCreate 08043048
+import MsgReplyv 0804303c
+import open64 08043030
+import fclose 08043024
+import ionotify 08043018
+export main 080433c0 function 28
+import fnmatch 0804300c
+import memset 08043000
+import getopt 08042ff4
+# linker __bss_start 0809114c
+import fopen 08042fe8
+import _init_libc 08042fdc
+import SchedGet 08042fd0
+import ChannelDestroy 08042fc4
+import recv 08042fb8
+import strdup 08042fac
+import dlsym 08042fa0
+import MsgReceivePulse 08042f94
+import resmgr_pathname 08042f88
+import strncat 08042f7c
+# linker _btext 08043340
+import sscanf 08042f70
+import ConnectAttach 08042f64
+import iofunc_ocb_attach 08042f58
+import AoHoldAll 08042f4c
+import memcmp 08042f40
+export __fpscr_values 08090d4c object 8
+import pthread_cond_init 08042f34
+import AoIterateHoldGet 08042f28
+import iofunc_notify_remove 08042f1c
+import dispatch_context_alloc 08042f10
+import realloc 08042f04
+import funlockfile 08042ef8
+import procmgr_daemon 08042eec
+import strcasecmp 08042ee0
+import SchedSet 08042ed4
+import resmgr_msgwritev 08042ec8
+import unlink 08042ebc
+import strncpy 08042eb0
+import dlopen 08042ea4
+import strncmp 08042e98
+import MsgReplyv_r 08042e8c
+import snd_pcm_plugin_setup 08042e80
+import read 08042e74
+import signal 08042e68
+import iofunc_notify 08042e5c
+import iofunc_attr_unlock 08042e50
+import strstr 08042e44
+import __progname 080911b8
+import devctl 08042e38
+import __get_errno_ptr 08042e2c
+import AoFindName 08042e20
+import memchr 08042e14
+import optind 080911b4
+import memccpy 08042e08
+export __divdi3_i4 08082e40 function 88
+import AoFindMetadataParser 08042dfc
+import AoFindMime 08042df0
+import pthread_attr_setinheritsched 08042de4
+import pthread_cond_broadcast 08042dd8
+import iofunc_attr_lock 08042dcc
+import strcat 08042dc0
+import ConnectDetach 08042db4
+import fprintf 08042da8
+import fstat 08042d9c
+import MsgError 08042d90
+import mem_offset64 08042d84
+import snd_mixer_group_write 08042d78
+import write 08042d6c
+import strtod 08042d60
+import calloc 08042d54
+import snd_pcm_plugin_params 08042d48
+import AoAddDirectory 08042d3c
+import strrchr 08042d30
+import AoFindFormats 08042d24
+import MsgSendPulse 08042d18
+import strtol 08042d0c
+# linker _init 080429e8
+import AoHold 08042d00
+import fstat64 08042cf4
+import MsgReply_r 08042ce8
+export __udivsi3_i4 08082df8 function 48
+import dlclose 08042cdc
+import strncasecmp 08042cd0
+import mmap 08042cc4
+import lseek 08042cb8
+import snd_mixer_close 08042cac
+import AoLog 08042ca0
+import __stackavail 08042c94
+import fflush 08042c88
+import select 08042c7c
+import wctomb 08042c70
+export __udivmoddi4 08082ee0 function 1304
+import itoa 08042c64
+import strtoul 08042c58
+import AoAdd 08042c4c
+import AoFindStreams 08042c40
+import _Mbcurmax 080911b0
+import strtoll 08042c34
+import vsnprintf 08042c28
+import optarg 080911ac
+import siglongjmp 08042c1c
+import iofunc_notify_trigger 08042c10
+import malloc 08042c04
+import AoSetLogger 08042bf8
+import snd_pcm_open_preferred 08042bec
+export __movstr_i4_odd 08082d88 function 0
+import resmgr_attach 08042be0
+import atomic_add 08042bd4
+import memcpy 08042bc8
+import iofunc_fdinfo 08042bbc
+import snd_pcm_plugin_status 08042bb0
+import fgets 08042ba4
+import _Ctype 080911a8
+import qsort 08042b98
+import getpid 08042b8c
+import usleep 08042b80
+import bsearch 08042b74
+import _Tolotab 080911a4
+import errno 080911a0
+import iofunc_attr_init 08042b68
+import _Stdout 08091150 size=80
+import getenv 08042b5c
+import iofunc_check_access 08042b50
+import AoAddStatic 08042b44
+import AoReleaseAll 08042b38
+import iofunc_unlink 08042b2c
+# linker _DYNAMIC 08090d5c
+import AoRelease 08042b20
+import iofunc_close_ocb 08042b14
+import munmap 08042b08
+import snprintf 08042afc
+import memmove 08042af0
+import pthread_attr_init 08042ae4
+import strerror 08042ad8
+import snd_pcm_close 08042acc
+import pthread_create 08042ac0
+import iofunc_devctl_default 08042ab4
+import pthread_attr_destroy 08042aa8
+export __movstr_i4_even 08082db2 function 0
+import printf 08042a9c
+import pthread_cond_signal 08042a90
+export __sdivsi3_i4 08082dce function 14
+import dispatch_handler 08042a84
+import strcpy 08042a78
+import clock_gettime 08042a6c

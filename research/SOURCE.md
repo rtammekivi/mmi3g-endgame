@@ -61,8 +61,8 @@ Each firmware is described by `layout/<fw>.fw` (`hnav` and `bnav`): its tree und
 unit, package, sums files and build parameters. `layout/<fw>.place` holds where mkifs placed each ifs-root ELF file
 (`tools/fw_place.py`), which the build scripts read through `tools/fw.sh` for `--paddr`/`--size`. Components a
 firmware does not ship, that still differ on it or that build on one of those (dsitracer on lsd) carry
-`<name>.fw := hnav` in their `build.mk`. On BNav the other 87 firmware components verify and `make fw-verify bnav`
-packs a card identical to the stock update.
+`<name>.fw := hnav` in their `build.mk`; `io-media-generic`, which only the Basic ships, carries `bnav`. On BNav the other
+87 firmware components and `io-media-generic` verify and `make fw-verify bnav` packs a card identical to the stock update.
 
 MMI3GApplication is the same source on both, linked at other addresses. The sources and `layout/MMI3GApplication.hnav.*`
 name the High's addresses; `layout/MMI3GApplication.bnav.map` says where each address is on BNav, and the BNav build runs
