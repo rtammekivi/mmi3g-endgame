@@ -2,6 +2,7 @@
 #define DX_H
 
 #include <stdint.h>
+#include "ccb.h"
 
 typedef struct {
     uint32_t len;
@@ -26,7 +27,7 @@ typedef struct {
     dx_region_t *region;
     unsigned nregion;
     unsigned maxregion;
-    unsigned cur;
+    volatile unsigned cur;
     int dma;
     uint32_t chunk;
 } dx_t;
@@ -38,6 +39,10 @@ int dx_from_SG_PA(dx_t *dx, const dx_sg_pa_t *sg, unsigned n);
 int dx_from_PA(dx_t *dx, uint32_t pa, uint32_t len);
 int dx_from_SG_VA(dx_t *dx, const dx_sg_t *sg, unsigned n);
 int dx_from_VA(dx_t *dx, void *va, uint32_t len);
+int dx_from_CCB(dx_t *dx, ccb_t *ccb);
+void dx_cache_init(void);
+void dx_cache_flush(dx_t *dx);
+void dx_cache_invalidate(dx_t *dx);
 uint32_t dx_pcidma_reload(dx_t *dx, uint32_t *src, uint32_t *dst);
 
 int dx_pio_read(dx_t *dx);
