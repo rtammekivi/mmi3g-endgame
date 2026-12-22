@@ -15,8 +15,11 @@ public:
     void start(int ms, int count) __asm__("FUN_08094afc");
     int operator==(const CHBTimer &timer) const __asm__("FUN_080949b0");
 
+    int isRunning() const { return m_running != 0; }
+
 private:
-    int m_0[4];
+    int m_0[3];
+    int m_running;
 };
 
 struct CHBTimerEvent {
@@ -56,6 +59,10 @@ struct SDeviceStationList {
     int m_4[14];
 };
 
+struct SDeviceAMStationList : public SDeviceStationList {
+    int waveband;
+};
+
 struct SStationFlags {
     int hasRds() const { return rds; }
     unsigned char rds : 1;
@@ -93,6 +100,10 @@ struct SStationList {
 
 struct SFrequencyList {
     const unsigned short &operator[](int i) __asm__("FUN_080860a8");
+    void resize(int size, const unsigned short &value) __asm__("FUN_0806b6c8");
+    void clear() { resize(0, 0); }
+    void append(const unsigned short &frequency) __asm__("FUN_08064768");
+    void insert(int at, int size, const unsigned short *frequencies) __asm__("FUN_08064668");
     int count;
     int m_4[3];
 };
@@ -250,8 +261,8 @@ public:
     unsigned char announcementMask;
     int announcementSwitch;
     SDeviceStationList fmStations;
-    SDeviceStationList amStations;
-    int m_352[6];
+    SDeviceAMStationList amStations;
+    int m_356[5];
     int deviceReady;
     unsigned short occupation;
     SDeviceWavebands wavebands;
@@ -277,7 +288,8 @@ public:
     int radioTextStatus;
     int m_600[3];
     int tpStatus;
-    int m_616[2];
+    int m_616;
+    int amStationListStatus;
     int occupationStatus;
 };
 
@@ -400,11 +412,60 @@ public:
     int request(int kind) __asm__("FUN_08c65774");
 };
 
+class CHDTextValue {
+public:
+    const CHBString &value() const __asm__("FUN_08c57118");
+    int m_0[12];
+};
+
+class CHDByteValue {
+public:
+    int value() const __asm__("FUN_0809d03c");
+    int m_0[6];
+};
+
+class CHDFrequencyValue {
+public:
+    int value() const __asm__("FUN_0809d514");
+    int m_0[6];
+};
+
+class CHDProgramValue {
+public:
+    int value() const __asm__("FUN_0809d2a8");
+    int m_0[6];
+};
+
+class CHDFlagsValue {
+public:
+    int value(int index) const __asm__("FUN_08c58078");
+    int m_0[21];
+};
+
+class CHDSwitchValue {
+public:
+    int value() const __asm__("FUN_0809e6ec");
+    int m_0[6];
+};
+
+class CHDActiveStationAttribute : public CHDNotifier {
+public:
+    int m_0[107];
+    CHDTextValue name;
+    CHDByteValue signalState;
+    CHDFrequencyValue frequency;
+    CHDByteValue subChannel;
+    CHDProgramValue pi;
+    CHDFlagsValue traffic;
+    CHDByteValue contentType;
+    CHDSwitchValue digital;
+};
+
 class CHDTunerDevice : public CLogDevice {
 public:
     CHDNotifier *availability() __asm__("FUN_084ec4d4");
     CHDNotifier *stationInfo() __asm__("FUN_084ec6c8");
-    CHDNotifier *activeStation() __asm__("FUN_084ec6b4");
+    CHDActiveStationAttribute *activeStation() __asm__("FUN_084ec6b4");
     CHDNotifier *signalState() __asm__("FUN_084ec6dc");
     CHDNotifier *signalQuality() __asm__("FUN_084ec6f4");
     CHDNotifier *errorRate() __asm__("FUN_084ec420");
@@ -519,6 +580,18 @@ public:
     int m_244[4];
     int hdMode;
     int m_264[35];
+    int getHDMode() const { return hdMode; }
+    SStation &getActiveStation() { return activeStation; }
+    void clearMWStations()
+    {
+        mwStations.clear();
+        notifyChanged(0xc0000008);
+    }
+    void clearLWStations()
+    {
+        lwStations.clear();
+        notifyChanged(0xc0000009);
+    }
 };
 
 class CSPHAMFMTunerEngineeringStub {
@@ -580,7 +653,10 @@ public:
     STestDataF testDataF;
     int backgroundTuner;
     STunerDiagData diagData;
-    int m_688[57];
+    int m_688;
+    int tunerTestMode;
+    int m_696[55];
+    int getTunerTestMode() const { return tunerTestMode; }
 };
 
 class CSGPersistencyClient {
