@@ -5546,6 +5546,9 @@ split src/MMI3GApplication/nav/CG3dJVSegmentBase.cc
 split src/MMI3GApplication/nav/CGtmDestination_dtor.cc
 split src/MMI3GApplication/nav/CLimFunctions_accepts.cc
 split src/MMI3GApplication/nav/CLinearizer_dtor.cc
+split src/MMI3GApplication/lwt/CLwtSDSFileHeader.cc
+split src/MMI3GApplication/lwt/CLwtSDSFileIO.cc
+split src/MMI3GApplication/lwt/CLwtSDSOptionString.cc
 split src/MMI3GApplication/nav/CLwtGeoIndexSearch_dtor.cc
 split src/MMI3GApplication/nav/CNavRISegmentInfo_getters.cc
 split src/MMI3GApplication/nav/CRGOptionAccess_dtor.cc
