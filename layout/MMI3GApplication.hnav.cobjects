@@ -100,6 +100,7 @@ split src/MMI3GApplication/hb/CHBDmsAdministrationClientBase.cc
 split src/MMI3GApplication/hb/CHBDmsSqlClientFacade.cc
 split src/MMI3GApplication/hb/CHBDmsClient.cc
 split src/MMI3GApplication/hb/CHBDmsClientRegistry.cc
+split src/MMI3GApplication/hb/CHBDmsSqlClientTransaction.cc
 split src/MMI3GApplication/hb/CHBDmsSqlViewProxy.cc
 split src/MMI3GApplication/hb/CHBDmsSqlViewQueue.cc
 split src/MMI3GApplication/hb/CHBDmsStatementInfo.cc
