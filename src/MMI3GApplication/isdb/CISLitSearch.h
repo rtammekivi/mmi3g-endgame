@@ -14,6 +14,8 @@ struct CISLitSearchList {
     short m_indices[81];
 };
 
+void resetLitList(CISLitSearchList *list) __asm__("FUN_08cc742c");
+
 class CISLitSearchEntry {
 public:
     enum { TextSize = 120, ChildAmount = 8, KindRoot = 1, TypeLocation = 99, TypeStreet = 10, TypeName = 16 };
@@ -163,10 +165,7 @@ public:
     char m_hasNext;
     int m_nextValue;
     CISLitDecodeTree *m_tree;
-    int m_treeIndex;
-    int m_treeAmount;
-    int m_treeTotal;
-    char m_resultText[108];
+    char m_resultText[120];
     CISLitIndexBuffer m_indexBuffer;
     CISLitBuffer m_buffer;
     int m_isStreet;

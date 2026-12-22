@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: memcpy=0x08049910 */
+/* asmtree-syms: memcpy=0x08049910 _ZN16CISLitSearchListC1Ev=0x08cd1484 _ZN22CISLitDatabaseIteratorD1Ev=0x0822c41c _ZN12CISLitBufferD1Ev=0x08cdb820 _ZN17CISLitIndexBufferD1Ev=0x08cdbef8 _ZN12CISLitSearchD1Ev=0x08cd1734 _ZdlPv=0x0807e414 */
 #include "CISLitSearch.h"
 
 extern "C" int atoi(const char *text);
@@ -255,4 +255,15 @@ int CISLitSearch::hasNames(const CISLitLocation *location)
     if (m_targetIterator.position(location, 0, 0) && m_targetIterator.getRecordType() == CISLitIterator::RecordFirstText && openName(1, 0))
         isFound = 1;
     return isFound;
+}
+
+CISLitSearchList::CISLitSearchList()
+{
+    resetLitList(this);
+}
+
+CISLitSearch::~CISLitSearch()
+{
+    delete m_tree;
+    m_database = 0;
 }

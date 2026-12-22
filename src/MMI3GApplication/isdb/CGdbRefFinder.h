@@ -27,7 +27,7 @@ struct TGdbRefFinderLine {
 
 class CGdbRefFinder {
 public:
-    enum { OptionWaitForData = 1, OptionUseCache = 2, OptionMetaRoute = 4, ResultError = 367 };
+    enum { OptionWaitForData = 1, OptionUseCache = 2, OptionMetaRoute = 4, ResultError = 367, ResultLimitReached = 8 };
 
     CGdbRefFinder(const TGdbRefFinderLine &line, short level, CGdbLineRef *references, int maximumReferences, CGdb *gdb,
                   CGdbLineRefCache *cache);
@@ -43,7 +43,7 @@ public:
     CGdbLineRefCache *m_cache;
 };
 
-int findGdbReferences(CGdb *gdb, const TGdbRefFinderLine &line, int isDetailed, CGdbLineRef *references,
-                      short level, int maximumReferences, CGdbLineRefCache *cache, int loadAndWait) __asm__("FUN_08cb32dc");
+int findGdbReferences(CGdb *gdb, const TGdbRefFinderLine &line, short level, CGdbLineRef *references,
+                      int maximumReferences, int loadAndWait, CGdbLineRefCache *cache) __asm__("FUN_08cb32dc");
 
 #endif

@@ -22,6 +22,7 @@ public:
         RecordLastRange = 7,
         RecordRangeList = 16,
         RecordTree = 24,
+        RecordCategories = 32,
         RecordPoiTile = 35,
         RecordFirstText = 36,
         RecordLastText = 37,
@@ -78,6 +79,7 @@ public:
             return 1;
         return m_recordType == RecordRange;
     }
+    int hasState() const { return m_state1.m_block >= 0; }
     int getRecordType() const { return m_recordType; }
     int isCrossing() const
     {
@@ -173,8 +175,8 @@ public:
     char m_sideText;
     short m_priority;
     char m_isHidden;
-    char m_isAlias;
-    char m_isPrefix;
+    unsigned char m_categoryTypeAmount;
+    char m_categoryTypes[4];
     unsigned m_poiAmount;
     int m_tileX;
     int m_tileY;

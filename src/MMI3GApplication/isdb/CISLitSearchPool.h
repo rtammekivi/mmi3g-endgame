@@ -76,6 +76,10 @@ public:
     int getLowestValue(CISLitDatabaseIterator *iterator) __asm__("FUN_08cccc48");
     int getHighestValue(CISLitDatabaseIterator *iterator) __asm__("FUN_08cccc98");
 
+    long long getCategoryFlags(CISLitDatabaseIterator *iterator) __asm__("FUN_08cccce8");
+    int getCategoryLevel(int category, int *tile, int *level, int *size, CISLitDatabaseIterator *iterator) __asm__("FUN_08cccfb4");
+    int getCategories(int type, int maximum, int *categories, CISLitDatabaseIterator *iterator) __asm__("FUN_08cccea0");
+
     CISLitDatabase *m_database;
     char m_separator[12];
     CISLitSearchSlot *m_slots[SlotAmount];

@@ -29,6 +29,7 @@ public:
     enum { CopiedSize = 2503 };
 
     CISLitDatabaseIterator(CISLitDatabase *database);
+    ~CISLitDatabaseIterator();
 
     CISLitDatabaseIterator &operator=(const CISLitDatabaseIterator &other) __asm__("FUN_08ccead0");
     void reset() __asm__("FUN_08cceaa4");

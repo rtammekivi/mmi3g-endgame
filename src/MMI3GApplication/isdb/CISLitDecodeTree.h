@@ -33,6 +33,7 @@ public:
 
     void storeCode(unsigned code, unsigned char *target) __asm__("FUN_08cdc518");
     unsigned long long findNode(const unsigned char **text) const __asm__("FUN_08cdc7a0");
+    unsigned long long findCode(unsigned long long key) const __asm__("FUN_08cdc7d8");
     int isTerminal(const unsigned char *text) const __asm__("FUN_08cdcf90");
     int isTerminal(int character) const __asm__("FUN_08cdcfbc");
     int compare(const char *first, const char *second, int size) const __asm__("FUN_08cdc964");
@@ -75,6 +76,7 @@ struct CISLitNumberEntry {
 
 class CISLitBuffer {
 public:
+    CISLitBuffer();
     enum { FirstSize = 100 };
 
     int initialise() __asm__("FUN_08cdb82c");
@@ -107,6 +109,7 @@ struct CISLitIndexEntry {
 
 class CISLitIndexBuffer {
 public:
+    CISLitIndexBuffer();
     int initialise(int size) __asm__("FUN_08cdbf04");
     const char *addText(const char *text) __asm__("FUN_08cdbf98");
     void add(const CISLitLocation &start, const CISLitLocation &end, const char *text, int value, const CISLitIndexKey *key) __asm__("FUN_08cdc09c");

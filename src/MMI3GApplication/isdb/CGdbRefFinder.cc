@@ -8,3 +8,29 @@ CGdbRefFinder::CGdbRefFinder(const TGdbRefFinderLine &line, short level, CGdbLin
       m_cache(cache)
 {
 }
+
+int findGdbReferences(CGdb *gdb, const TGdbRefFinderLine &line, short level, CGdbLineRef *references,
+                      int maximumReferences, int loadAndWait, CGdbLineRefCache *cache)
+{
+    int referenceAmount;
+    CGdbRefFinder finder(line, level, references, maximumReferences, gdb, cache);
+    int options = CGdbRefFinder::OptionUseCache | CGdbRefFinder::OptionMetaRoute;
+    if (loadAndWait)
+        options = CGdbRefFinder::OptionUseCache | CGdbRefFinder::OptionMetaRoute | CGdbRefFinder::OptionWaitForData;
+    int result = finder.findByTwid(options, referenceAmount, 0);
+    if (!level) {
+        if (loadAndWait) {
+            if (result & 1)
+                result = finder.findByCoord(CGdbRefFinder::OptionUseCache, referenceAmount);
+        }
+    }
+    int error = result & CGdbRefFinder::ResultError;
+    if (error) {
+        if (level > 0) {
+            if (error == CGdbRefFinder::ResultLimitReached)
+                return 0;
+        }
+        return -1;
+    }
+    return referenceAmount;
+}
