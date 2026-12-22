@@ -8312,3 +8312,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - Three branches for `a && b && c` against `movt`/`negc`/`and` in ours: fold merged the last two tests because the
   third operand is a comparison of a plain local (`simple_operand_p`). A `bool` local or any non-variable operand
   keeps the branches.
+- A constant the original loads twice while ours keeps it in a call-saved register can be a symptom, not the cause:
+  look at what the original holds in that register instead. A reference parameter read in the delay slot of the
+  first call (`mov.w @r9,r8`) is a local copy taken before the call (`unsigned short ack = value;`), and the operand
+  order of the compare then follows the source (`ack != ackOf(...)`).
