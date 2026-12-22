@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Compile an MMI3GApplication class source as a split object would be (cflags and asmtree-syms comments) and compare
-every function that gets an address with the firmware bytes. Functions without an address are dropped, as the
-build does. Exits nonzero unless all match; -s FILE writes the renamed assembly (for leafdrop.py)."""
+every function that gets an address with the firmware bytes. Library functions built from upstream source are called
+by their name. Functions without an address are dropped, as the build does. Exits nonzero unless all match; -s FILE
+writes the renamed assembly (for leafdrop.py)."""
 import argparse
 import os
 import re
@@ -12,6 +13,17 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import liftstraight as ls
 from classdb import fw, off
+
+
+def library():
+    layout = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../layout/MMI3GApplication.hnav.")
+    byaddress = {line.split()[1] for line in open(layout + "jpegsyms") if line.strip()}
+    named = {}
+    for line in open(layout + "placement"):
+        obj, sec, addr = line.split()
+        if sec.startswith(".text.") and addr not in byaddress:
+            named[("pngz_" if obj.startswith("pngz_") else "") + sec[6:]] = "FUN_" + addr
+    return named
 
 
 def check(src, keep=None, verbose=True):
@@ -40,9 +52,17 @@ def check(src, keep=None, verbose=True):
         if syms:
             s = re.sub(r"(?<![\w$])(" + "|".join(map(re.escape, syms)) + r")\b", lambda r: syms[r.group(1)], s)
             s = re.sub(r"^\t\.(?:local|comm)\t(?:" + "|".join(sorted(set(syms.values()))) + r")\b.*\n", "", s, flags=re.M)
-        open(tmp + "/r.s", "w").write(s)
         if keep:
             open(keep, "w").write(s)
+        lib = library()
+        byaddr = {v: k for k, v in lib.items()}
+        called = sorted({n for n in re.findall(r"\bFUN_[0-9a-f]{8}\b", s) if n in byaddr})
+        if called:
+            if verbose:
+                print("%s: call library functions by name: %s" % (src, " ".join("%s=%s" % (n, byaddr[n]) for n in called)))
+            return False
+        s = re.sub(r"^(\t\.long\t)(\w+)$", lambda r: r.group(1) + lib.get(r.group(2), r.group(2)), s, flags=re.M)
+        open(tmp + "/r.s", "w").write(s)
         subprocess.run(["sh4-unknown-linux-gnu-as", "-little", "--isa=sh4", "-o", tmp + "/r.o", tmp + "/r.s"], check=True)
         secs = ls.sections(tmp + "/r.o", "sh4-unknown-linux-gnu-objdump")
     good = bad = 0

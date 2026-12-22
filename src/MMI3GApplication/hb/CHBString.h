@@ -71,6 +71,7 @@ public:
 #else
     char at(int i) const __asm__("FUN_08077918");
 #endif
+    int charAt(int i) const __asm__("FUN_08077918");
     bool operator==(const CHBString &s) const __asm__("FUN_0806d7e8");
     bool operator!=(const CHBString &s) const __asm__("FUN_0813706c");
     const char *c_str() const { return m_p + 17; }
@@ -90,6 +91,7 @@ public:
             grow(1, n);
     }
     void grow(int keep, unsigned n) __asm__("FUN_08077a18");
+    CHBString &trim() __asm__("FUN_08078b58");
     void truncate(int n) __asm__("FUN_080787e0");
     void release() __asm__("FUN_0807770c");
     void assign(const char *s, unsigned size) __asm__("FUN_08077f14");

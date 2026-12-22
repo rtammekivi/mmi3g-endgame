@@ -3,7 +3,7 @@
 
 #pragma interface
 
-#include "CASWDownloadCtrlDataContainer.h"
+#include "CASWDownloadCtrlDataContainerClient.h"
 #include "CSPSwdlDevCtrlDebug.h"
 #include "CASWDLMetaInfoReader.h"
 #include "CSWDLDevCtrlBase.h"

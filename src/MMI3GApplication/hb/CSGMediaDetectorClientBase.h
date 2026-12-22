@@ -11,6 +11,11 @@ public:
     void removeListener(CHBListener_093d4d2c *listener) __asm__("FUN_084687f4");
     void request(int id, CHBClient_08468e84 *client) __asm__("FUN_0846883c");
     void cancel(int id, CHBClient_08468e84 *client) __asm__("FUN_08468850");
+    int mediaState() const { return m_mediaState; }
+
+private:
+    char m_0[0x9c];
+    int m_mediaState;
 };
 
 class CHBClient_08468e84 {
@@ -38,8 +43,9 @@ public:
     virtual void notify2() __asm__("FUN_08fb7298");
 
     void request(int id, bool start) __asm__("FUN_08fb71d8");
+    int mediaState() const { return m_broker->mediaState(); }
 
-private:
+protected:
     CSGMediaDetectorClientBaseBroker *m_broker;
     int m_24;
 };

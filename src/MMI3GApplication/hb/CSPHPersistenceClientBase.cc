@@ -38,7 +38,7 @@ void CSPHPersistenceClientBase::request(int id, bool start)
 
 int CSPHPersistenceClientBase::vf3() { return hbNotSupported(); }
 int CSPHPersistenceClientBase::vf4() { return hbNotSupported(); }
-int CSPHPersistenceClientBase::vf5() { return hbNotSupported(); }
+void CSPHPersistenceClientBase::responseWriteInt(int, long long, const int &) { hbNotSupported(); }
 int CSPHPersistenceClientBase::vf6() { return hbNotSupported(); }
 void CSPHPersistenceClientBase::responseReadInt(int, long long, int, const int &) { hbNotSupported(); }
 int CSPHPersistenceClientBase::vf8() { return hbNotSupported(); }
@@ -46,7 +46,7 @@ int CSPHPersistenceClientBase::vf9() { return hbNotSupported(); }
 int CSPHPersistenceClientBase::vf10() { return hbNotSupported(); }
 void CSPHPersistenceClientBase::responseReadArray(int device, long long key, const CByteList &value, const int &error) { hbNotSupported(); }
 int CSPHPersistenceClientBase::vf12() { return hbNotSupported(); }
-int CSPHPersistenceClientBase::vf13() { return hbNotSupported(); }
+void CSPHPersistenceClientBase::responseWriteString(int, long long, const int &) { hbNotSupported(); }
 int CSPHPersistenceClientBase::vf14() { return hbNotSupported(); }
 void CSPHPersistenceClientBase::responseReadString(int device, long long key, const CHBString &value, const int &error) { hbNotSupported(); }
 int CSPHPersistenceClientBase::vf16() { return hbNotSupported(); }

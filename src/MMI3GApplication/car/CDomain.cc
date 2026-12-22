@@ -8,7 +8,7 @@ extern const char sPackageUnknown[] __asm__("s_096aa614");
 extern const CHBTraceInfo tiUpdate __asm__("d_09d01e98");
 extern const char sSignalResponse[] __asm__("s_096aa528");
 
-void CDomain::setPackageState(int package, int state)
+void CDomain::packageStateChanged(int package, int state)
 {
     CHBTrace t(&tiPackageState);
     if (packages.find(package) != -1)
@@ -34,7 +34,7 @@ int CDomain::update()
         t.info(sSignalResponse, response, id);
         CDomainRequester *r = &owner->requester;
         r->responseDomain(id, response);
-        responded();
+        setNotification();
         state.pending = 0;
     }
     return 0;
