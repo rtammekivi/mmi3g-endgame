@@ -147,6 +147,8 @@ split src/MMI3GApplication/browser/CBrowserPresCtrlDebug2.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlDebug3.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlState.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlFileExists.cc
+split src/MMI3GApplication/browser/CBrowserPresCtrlScroll.cc
+split src/MMI3GApplication/browser/CBrowserPresCtrlMappedUrl.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlCtor.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlConfig.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlLoadNextUrl.cc
