@@ -45,6 +45,9 @@ public:
     void request2(const CSwdlProgressStep &step, const CHBString &device, bool finished, int current, int total, const CHBString &text) __asm__("FUN_086bac98");
     void request3(const CSwdlProgressStep &step, const CHBString &text) __asm__("FUN_086bad64");
     void update1(const CSwdlrogressUpdate &update, const CSwdlUpdateVersion &version) __asm__("FUN_086bafcc");
+    void reply0(const CHBString &text) __asm__("FUN_086ba388");
+    void reply1(const int &step, const CHBString &text, const int &result) __asm__("FUN_086ba3bc");
+    void processRequest(CCOMInput &input) __asm__("FUN_086ba6b4");
     void processNotify(CCOMInput &input) __asm__("FUN_086ba540");
 };
 
