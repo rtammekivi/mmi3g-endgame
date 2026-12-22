@@ -6635,6 +6635,7 @@ split src/MMI3GApplication/mapviewer/CGTileStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGGRLineRendererStaticInit.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer2StaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapViewImplStaticInit.cc
+split src/MMI3GApplication/mapviewer/CGHydraServer_controllers.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererDevice.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererImpl.cc
 split src/MMI3GApplication/multicore/console.c

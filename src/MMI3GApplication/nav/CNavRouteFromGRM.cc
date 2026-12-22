@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN14CNavDataBufferC1Ei=0x08defe44 _ZN14CNavDataBufferD1Ev=0x08defea8 _ZN13CNavTripOrderC1Ei=0x08e34860 _ZN13CNavTripOrderD1Ev=0x08e34830 _ZN16CRouteRingReaderC2Ev=0x08e45ecc _ZN19CRouteEventReceiverC2Ev=0x081ecc7c _ZTV16CNavRouteFromGRM=0x09413a90 _ZN13SRouteMessageC1Ev=0x081ed7c0 _ZN13SRouteMessageD1Ev=0x081ed7f0 _ZN14CNavDataBufferC1ERKS_=0x081e65e8 __movstrSI12_i4=0x0804d180 */
+/* asmtree-syms: _ZN16CNavRouteFromGRMC1EP16CSNCNavRouteImpl=0x081ece34 _ZN13SRouteMessageC1ERKS_=0x081ed2c8 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN14CNavDataBufferC1Ei=0x08defe44 _ZN14CNavDataBufferD1Ev=0x08defea8 _ZN13CNavTripOrderC1Ei=0x08e34860 _ZN13CNavTripOrderD1Ev=0x08e34830 _ZN16CRouteRingReaderC2Ev=0x08e45ecc _ZN19CRouteEventReceiverC2Ev=0x081ecc7c _ZTV16CNavRouteFromGRM=0x09413a90 _ZN13SRouteMessageC1Ev=0x081ed7c0 _ZN13SRouteMessageD1Ev=0x081ed7f0 _ZN14CNavDataBufferC1ERKS_=0x081e65e8 __movstrSI12_i4=0x0804d180 */
 #include "CSNCNavRouteImpl.h"
 
 extern const CHBTraceInfo traceReorder __asm__("d_09a76818");
