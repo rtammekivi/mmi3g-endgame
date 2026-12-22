@@ -3370,6 +3370,9 @@ split src/MMI3GApplication/hb/CHBBrowseStubError.cc
 split src/MMI3GApplication/hb/CHBContactStubError.cc
 split src/MMI3GApplication/hb/CHBDirectoryStubError.cc
 split src/MMI3GApplication/hb/CHBPhonebookStubError.cc
+split src/MMI3GApplication/hb/CPPhonebookProxy.cc
+split src/MMI3GApplication/hb/CPBrowseProxy.cc
+split src/MMI3GApplication/hb/CPDeviceProxy.cc
 split src/MMI3GApplication/fam19/fam19_a.cc
 split src/MMI3GApplication/fam19/fam19_b.cc
 split src/MMI3GApplication/fam19/fam19_c.cc
