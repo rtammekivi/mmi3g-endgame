@@ -8340,3 +8340,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **`neg` before the shift**: `(7 - index) * 4 + 1` rather than `29 - index * 4` (MMI3GApplication `nav/zfManeuverStep.cc`).
 - **An argument on the stack read one slot too far**: the function has an unused fifth parameter (MMI3GApplication
   `nav/zfArmSlots.cc`).
+- **A stack variable's address kept in one register across a compare and a call** where the original recomputes `@(r0,r14)` each
+  time (and a flag gets spilled for it): the flag is set by one `if` and tested again by the next (`if (a >= b) isLinked = 0;
+  if (!isLinked && f()) ...`). The label between them ends the cse path; the second test itself is threaded away
+  (MMI3GApplication `nav/zfMotorwayCross.cc`).
