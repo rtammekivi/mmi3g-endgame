@@ -152,6 +152,7 @@ public:
     void responseSetLocale(const int &result) __asm__("FUN_083d764c");
     void responseBackup(const int &result) __asm__("FUN_083d7760");
     void responseVersion(const CHBString &version) __asm__("FUN_083d7924");
+    void responseResetToFactory(const int &result) __asm__("FUN_083d7860");
     void setDatabaseState(const int &state) __asm__("FUN_083d797c");
     CGMmeDBStub &stub() { return *(CGMmeDBStub *)this; }
 
@@ -178,6 +179,8 @@ public:
     void backup(const int &database) __asm__("FUN_083d6194");
     void abortBackup() __asm__("FUN_083d6274");
     void getVersion(const int &database) __asm__("FUN_083d634c");
+    int nextDatabase(int database) __asm__("FUN_083d6314");
+    void resetToFactory() __asm__("FUN_083d6c18");
     void checkDatabase() __asm__("FUN_083d7098");
     void setReady(int ready) __asm__("FUN_083d73ac");
 
