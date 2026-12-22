@@ -1,4 +1,5 @@
 split src/dev-adjmanager/adjcache.c
+split src/dev-adjmanager/adjinfo.c
 split src/dev-adjmanager/biosheader.c
 split src/dev-adjmanager/byteorder.c
 split src/dev-adjmanager/crc.c
