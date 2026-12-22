@@ -439,7 +439,8 @@ void a2dp_phone_moved(int from, int to, int dur)
     if (move == PHONE_SAME || !fl.ctx || fl.scan || (fl.key_ms && now_ms() - fl.key_ms < PHONE_KEY_MS))
         return;
     iom_dbg_line(line, sprintf(line, "phone %s: %d -> %d of %d\n", move == PHONE_SKIP ? "skip" : "seek", from, to, dur));
-    a2dp_flush_request(0, move == PHONE_SKIP ? DEVICE : SEEK);
+    a2dp_flush_request(0, DEVICE);
+    skip_signal("the phone reports the new position");
 }
 
 void a2dp_cushion_abort(void)
