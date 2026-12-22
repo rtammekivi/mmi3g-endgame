@@ -8039,3 +8039,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `mov r10,r1; add #64,r1`) where ours works in place means the parameter was `const`.
 - A character used as `p[i]` in every test, without a variable, is loaded without extension and extended at each comparison (`exts.b`); a `char`
   local is extended at the load.
+- `x & BIT` in a condition folds to a shift and `and #1`, bitfield tests too; `mov.l mask; tst r1,r2` comes from an inline helper that takes
+  the flag (`int hasFlag(const H *const h, const unsigned flag) { return h->m_flags & flag; }`).
+- Three `movt` flags that are then tested by three branches (ours `or`s them) are the arguments of an inline helper with one `return 1` per flag.
+- `subc r0,r0; add #1,r0` for `x != 0` is `if (x) flag = 1; else flag = 0;`; `x ? 1 : 0` and `x != 0` give `negc`.
+- A pointer declared again in each block (`T *const header = ...`) instead of one function-wide variable changes the registers of short-lived values.
+- Two arms calling the same function hoist its address into a saved register; an arm that is also reached by a jump from outside prevents it.
+- A statement after a call (`trace(..., h->m_id); pending = 1;`) that lands in the call's delay slot still decides how the arguments are ordered.

@@ -1,14 +1,14 @@
 #ifndef TMCMESSAGE_H
 #define TMCMESSAGE_H
 
-struct TmcMessageEvent {
+typedef struct TmcMessageEvent {
     unsigned m_length;
     short m_quantifier;
     unsigned short m_code;
     int m_data;
-};
+} TmcMessageEvent;
 
-struct TmcMessage {
+typedef struct TmcMessage {
     int m_data[4];
     unsigned short m_location;
     short m_extent;
@@ -26,22 +26,22 @@ struct TmcMessage {
     unsigned m_reserved28 : 4;
     int m_time;
     TmcMessageEvent m_events[4];
-};
+} TmcMessage;
 
-inline unsigned locationOf(const TmcMessage *message)
+static __inline__ unsigned locationOf(const TmcMessage *message)
 {
     return message->m_location;
 }
 
-inline unsigned short eventCodeOf(const TmcMessage *message, int index)
+static __inline__ unsigned short eventCodeOf(const TmcMessage *message, int index)
 {
     return message->m_events[index].m_code;
 }
 
-struct TmcAffectedLocationTable {
+typedef struct TmcAffectedLocationTable {
     unsigned m_count;
     short m_locations[64];
     short m_flags[64];
-};
+} TmcAffectedLocationTable;
 
 #endif

@@ -3,15 +3,15 @@
 
 #include "tmcJobs.h"
 
-struct TmcMessageStorage;
+#include "tmcMessageStorage.h"
 
 enum TmcEventKind { TMC_EVENT_NEW = 1, TMC_EVENT_UPDATE = 2, TMC_EVENT_DELETE = 4 };
 
-struct TmcEvent {
+typedef struct TmcEvent {
     unsigned m_first;
     unsigned m_second;
     int m_kind;
-};
+} TmcEvent;
 
 class CTmcEventCollector {
 public:

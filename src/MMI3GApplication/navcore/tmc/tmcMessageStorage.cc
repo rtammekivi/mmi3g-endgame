@@ -20,7 +20,7 @@ void setUrgent(TmcMessageStorage *storage, TmcStoredMessage *message, int set) _
 void setImportant(TmcMessageStorage *storage, TmcStoredMessage *message, int set) __asm__("FUN_08d65aca");
 int storeAffectedLocations(TmcMessageStorage *storage, TmcStoredMessage *message, unsigned count, const short *locations,
                            const unsigned char *flags) __asm__("FUN_08d655f8");
-int affectedLocations(const TmcMessage *message, int mode, short *locations, short *flags, int capacity, int reverse)
+int affectedLocations(const TmcMessage *message, int mode, short *locations, short *flags, int capacity, int *direction)
     __asm__("FUN_0824caf4");
 
 void setupInitialUseCounter(TmcMessageStorage *storage, TmcEvent *event)
@@ -128,11 +128,11 @@ void setAffectedLocationDetails(TmcMessageStorage *storage, const TmcMessage *, 
     storeAffectedLocations(storage, message, affected->m_count, affected->m_locations, flags);
 }
 
-bool getAffectedLocationData(TmcMessageStorage *, const TmcMessage *source, TmcAffectedLocationTable *affected,
-                             int *wholeRoad, int reverse)
+int getAffectedLocationData(TmcMessageStorage *, const TmcMessage *source, TmcAffectedLocationTable *affected,
+                             int *wholeRoad, int *direction)
 {
     affected->m_count = 0;
-    int count = affectedLocations(source, 5, affected->m_locations, affected->m_flags, 64, reverse);
+    int count = affectedLocations(source, 5, affected->m_locations, affected->m_flags, 64, direction);
     if (count < 0) {
         tmcTrace(&tmcTraceInfo, s_affectedDataFailed, source->m_countryCode, source->m_tableNumber, locationOf(source), count);
         return false;
