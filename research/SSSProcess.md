@@ -16,8 +16,9 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
 - Five imports without a PLT slot (`read_nr4`, `write_ni[124]`, `write_nr4`) had their only references in sections
   `--gc-sections` dropped: `gcname` lines place them.
 - `layout/SSSProcess.bodies` is Ghidra's function bodies (FindFunctions, FuncBodies) cut by `tools/bodies_pools.py`,
-  with the entries of `FUN_0807a78c`, `FUN_0807a7f4`, `FUN_0808287c`, `FUN_080828b0`, `FUN_080828e4`, `FUN_0808eec8`,
-  `FUN_08091fb4` and `FUN_08093e28` put back (the cut took their first halfword as a pool word).
+  with the entries of `FUN_0807a78c`, `FUN_0807a7f4`, `FUN_0808287c`, `FUN_080828b0`, `FUN_080828e4`,
+  `FUN_08091fb4` and `FUN_08093e28` put back (the cut took their first halfword as a pool word) and `FUN_0808eec4` and
+  `FUN_0808eeec` moved back from 0808eec8 and 0808eef0.
   `tools/ghidra.sh` refuses a project under a path with a `.` component (`.t3` worktrees): run
   `ghidra-analyzeHeadless` with a project directory elsewhere.
 - `main` (`0804b2ac`, 1072 bytes) and the `.rodata` that starts with the `#-- HOSTAGENT` text have the shape of

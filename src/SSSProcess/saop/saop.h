@@ -104,14 +104,17 @@ struct SaopChain {
     void *mutex;
     int f4;
     struct SaopDbgInfo *dbg;
-    char f12[16];
+    dynstring_t *name;
+    int f16;
+    int f20;
+    struct SaopFormat *format;
     int f28;
     int f32;
     int f36;
     void *paco;
     void *cc;
     void *f48;
-    int f52;
+    void **outputs;
     unsigned int deviceCnt;
     struct SaopDevice **devices;
 };
@@ -195,7 +198,7 @@ int MsgQueue_SendMsg(void *queue, void *msg, int prio);
 int MsgQueue_ReceiveMsg(void *queue, void *msg);
 int MsgQueue_GetStatus(void *queue, int *status);
 int PaCo_Reset(void *paco, int arg);
-int PaCo_ReleaseSamplesForChannel(void *paco, int a, int b, int c);
+int PaCo_ReleaseSamplesForChannel(void *paco, int channel, int count, int flags);
 int StarRec_CC_FinalErrorString(void *cc, const char **msg);
 int StarRec_CC_Reset(void *cc);
 int ConfigMgr_GetValueStringDef(void *mgr, const char *section, const char *key, const char *def, const char **value, unsigned int *len);
@@ -217,12 +220,19 @@ int Saop_GetVersion_Handler(void *data, struct GCFStruct *msg) __asm__("FUN_0808
 int Saop_Reset_Handler(void *data, void *msg) __asm__("FUN_0808e518");
 int SaopSvcComp_Destroy(struct SaopSvcComp **pcomp) __asm__("FUN_0808e5ac");
 
+int Saop_ReleaseAmxBufferCallBack(void *buffer, struct SaopSampleSource *source) __asm__("FUN_0808eec4");
+int Saop_ReleaseSamplesCallBack(void *buffer, void *channel, void *paco) __asm__("FUN_0808eeec");
+
 int SaopFieldCount(const char *str, int len, unsigned int *count) __asm__("FUN_0808ef1c");
 int SaopFieldGet(const char *str, unsigned int len, int index, const char **field, unsigned int *fieldLen) __asm__("FUN_0808ef60");
 
 int SaopChain_CallEndCbs(struct SaopChain *chain) __asm__("FUN_0808f7b0");
 int SaopChain_Abort(struct SaopChain *chain) __asm__("FUN_0808f858");
+int SaopChain_ParseFormat(struct SaopChain *chain, const char *str, int *type, unsigned int *count, int *layout, unsigned int *frames, unsigned int *rate, unsigned int *size, int *mode, unsigned int *buffers, unsigned int *latency) __asm__("FUN_0808f00c");
+int SaopChain_ParseDevice(struct SaopChain *chain, const char *str, int *type, char **name, unsigned int *channels, unsigned int *frames, unsigned int *latency, void **output) __asm__("FUN_0808f29c");
 int SaopChain_Free(struct SaopChain **chain) __asm__("FUN_0808f924");
+int SaopChain_Create(struct SaopChain **out, void *cdispatcher, void *dbg, void *matrix, struct SaopAmxChannel *channel, const char *section, struct SaopConfigData *data) __asm__("FUN_0808fa64");
+int SaopChain_GetName(struct SaopChain *chain, const char **name) __asm__("FUN_08090854");
 int SaopChain_Stop(struct SaopChain *chain) __asm__("FUN_080907e8");
 int SaopChain_Switch(struct SaopChain *from, struct SaopChain *to) __asm__("FUN_080908bc");
 
@@ -234,6 +244,7 @@ int SaopCore_ModeSwitch(struct SaopCore *core) __asm__("FUN_08091028");
 int SaopCore_Shutdown(struct SaopCore *core) __asm__("FUN_08091110");
 
 int SaopConfig_FreeData(struct SaopConfig *config) __asm__("FUN_08091194");
+int SaopConfig_Load(struct SaopConfig *config, const char *mode, const char *section, struct SaopConfigData **data) __asm__("FUN_08091540");
 int SaopConfig_FieldGet(const char *str, unsigned int len, int index, const char **field, unsigned int *fieldLen) __asm__("FUN_08091294");
 int SaopConfig_GetString(struct SaopConfig *config, const char *section, const char *key, char **value) __asm__("FUN_08091340");
 int SaopConfig_Destroy(struct SaopConfig **config) __asm__("FUN_080913e4");
@@ -245,9 +256,11 @@ int SaopDbgInfo_SetValues(struct SaopDbgInfo *dbg, void *values) __asm__("FUN_08
 int SaopDbgInfo_Trace(struct SaopDbgInfo *dbg, int module, const char *name, unsigned int channel, int size, const void *data) __asm__("FUN_08091d44");
 
 int SaopFormat_Set(struct SaopFormat *f, int encoding, unsigned int channels, int layout, unsigned int sampleRate, unsigned int outRate, unsigned int frames) __asm__("FUN_08091ec0");
+int SaopFormat_Destroy(struct SaopFormat **format) __asm__("FUN_08091e88");
 int SaopFormat_Get(struct SaopFormat *f, int *encoding, unsigned int *channels, int *layout, unsigned int *sampleRate, unsigned int *outRate, unsigned int *frames) __asm__("FUN_08091f60");
 
 int SaopChunk_PlayedCallBack(struct SaopChunk *chunk, void *buffer) __asm__("FUN_08091fb4");
+int SaopDevice_Free(struct SaopDevice **dev) __asm__("FUN_08091fdc");
 int SaopDevice_GetName(struct SaopDevice *dev, int arg, const char **name) __asm__("FUN_08092510");
 int SaopDevice_GetFormat(struct SaopDevice *dev, int *encoding, unsigned int *channels, int *layout, unsigned int *sampleRate, unsigned int *outRate, unsigned int *frames, int *latency) __asm__("FUN_08092584");
 int SaopDevice_SetChannelId(struct SaopDevice *dev, int id, unsigned int channel) __asm__("FUN_080925cc");
