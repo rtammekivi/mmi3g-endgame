@@ -493,6 +493,7 @@ split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_dtor.cc
 split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_mapping.cc
 split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_registry.cc
 split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_results.cc
+split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_cipherState.cc
 split src/MMI3GApplication/dvd/CSGMmeDVDProxyRequests.cc
 split src/MMI3GApplication/dvd/CSGMmeDVDStubCtor.cc
 split src/MMI3GApplication/dvd/CSGDriveProxy.cc

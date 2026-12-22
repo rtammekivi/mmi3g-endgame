@@ -475,6 +475,7 @@ public:
     void initAuthentication(unsigned char sinkFBlock, unsigned char sinkInstance, unsigned char sourceFBlock,
         unsigned char sourceInstance) __asm__("FUN_0843a244");
     void triggerAuthentication() __asm__("FUN_0843a49c");
+    void repDTCPCipherState(unsigned char sinkFBlock, unsigned char sinkInstance, unsigned char sinkPlug) __asm__("FUN_08438414");
     void handleContentKeyResult(unsigned sink, unsigned source, int success) __asm__("FUN_0843a66c");
     void processRegistryEvent(CRegistryEvent *event) __asm__("FUN_0843a894");
     void handleStartResult(unsigned short sink, unsigned sourceKey, int result) __asm__("FUN_0843adb0");
