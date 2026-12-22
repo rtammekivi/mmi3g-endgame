@@ -154,10 +154,38 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
   early returns and nested ifs tried.
 - `08078a0c` (`SPMGetPath`): one delay slot: the original fills the `bra` of the wrong type arm with `*path = file`, ours
   stores before the `bra`. The rest matches with an else-if chain that sets `ret = 0` per arm.
-- `08083898` and `0808373c` (count and id of a list file, tag, value, CRC): 3 lines. `int bad = file == 0 || value == 0;`
-  ahead of `int crc = 0;` gets the order; the zero takes r2 instead of r0 and `ret` is `movt` instead of 1.
-- `08083f14`, `080840c0` (free and lock of the pattern list, 10 and 12 lines): only registers, `ret` and the pointer
-  swapped. `08084174` (unlock, 9 lines): the original computes the loop condition as `(found ^ 1) & (ret == 1)`.
-- `08082b74` (string of a list file, 11 lines): `mov #0` for `ret` sits in the delay slot of `BStrStrLen`.
-- `0807806c` (`spm_error` attribute, 13 lines): the original does not subtract 1 from the switch value although 0
-  goes to the default arm.
+- `0808373c` (id of a list file, tag, value, CRC): 11 lines. `int bad = file == 0 || value == 0;` ahead of `int crc = 0;`
+  gets the order; the zero takes r2 instead of r0 and `ret` is `movt` instead of 1.
+- `prompterInitConceptPrompting` (`080584cc`): the frame is 24 bytes in the original and 20 in the draft: the constant 6 of
+  the `inst == 0` arm and the zero of the stack arguments (r3, saved at `@(20,r14)`) are separate values there. The delay
+  computation reads `f184` and `f188` in the other order. The calls and blocks match. Only one draft was tried.
+- `SSDsrEnroll_StorePattern` (`080655f4`): the original spills `path` to `@(12,r14)` and has `ret` in r10; the draft keeps
+  `path` in r10 and `ret` in r11, and moves `enroll + 64` to r12 one block early. Only one draft was tried.
+
+### Near misses
+
+Drafts with the right calls and blocks, by differing lines of the disassembly. For most of them only declaration
+orders and split conditions were tried; "swap" is two callee-saved registers exchanged throughout.
+
+- Speech output (`stts/`): `SttsJob_Send` `080dc0ac` (19: `ret` and `job + 64` swap; the job copied after `ret = 0` and the
+  split state test bring it down from 29), `STTS_FireText` `080dcc70` (13: a second zero register), `STTS_FindVoice`
+  `080dde8c` (11: `*voice = 0` from r1 instead of r0), `STTS_SynthToBuffer` `080df28c` (25: `ret` and the engine base swap),
+  `SttsConfig_GetDecoder` `080e05bc` (14: shape of the search loop), `Text_Escape` `080e07c0` (2: r11/r12 swap, with the
+  matcher as an inlined helper), `Tag_FindSpace` `080e0874` (1: `bt` against `bt.s`), `ExportChannel_SendMsg` `080e38e8`
+  (6: a second copy of the channel in r8), `ExportChannel_Close` `080e3be4` (7: r8/r9 swap), `ExportChannel_DeInit`
+  `080e482c` (3: the order of the two copies of the channel; not moved by reading it through `(*ref)->chan`).
+- Recognition service (`dsrservice/`): `SSDsr_SetId` `080e650c` (2) and `SSDsr_SendEvent2Router` `080e8954` (3): the
+  position of one parameter copy; `DSR_GetErrorMsg` `080ec914` (17); the timer start/stop `080e6698` (16: how the
+  `call == 0`/`arg == 0` flags combine; `&`, `&&` and `<= 0` forms tried).
+- Recognizer lists, lexicon and signal code (`starrec/`): `080dad0c` (5: the pointer in r0), `08100b60` (8), `08100bbc` (21),
+  `08100c18` (23), `08103440` (13), `081040ec` (24), `0810793c` (6), `081079c8` (10), `08107ab0` (18), `081080e4` (11),
+  `08108144` (6), `08109f5c` (6), `0810c910` (12), `0810c950` (23), `0810dbc8` (20), `0810e2d8` (20), `0810e6e0` (6).
+- Dialog interpreter (`gdmres/`): `080a6fa8` (9), `080a7110` (12), `080a7658` (8), `080a7694` (41), `080a7774` (76),
+  `080a78b0` (8), `080a7a4c` (2), `080fc144` (20), `080fc404` (4), `080fc6e8` (4), `080fca40` (6), `080fcf88` (41).
+- SAIP: `0809ae5c` (10), `0809af90` (29), `0809b258` (12), `0809a570` (12), `0809a98c` (6), `080981b8` (8), `08098a3c` (2),
+  `08099f0c` (30), `08098dbc` (22), `08099e88` (3).
+- SAOP: `0808e518` (5), `08091990` (7), `08091d44` (35), `08092658` (6), `0809283c` (15), `08092db4` (6), `08092cf0` (6),
+  `08092f20` (3), `08093080` (18).
+- SPM and DSR: `08072758` (2), `08072c70` (3), `08071dd4` (61), `08073b50` (56), `080743ec` (64), `080793c4` (44),
+  `0808306c` (70), `08082918` (28), `0806a3c4` (9), `08078c64` (6), `080812a0` (5), `08077d68` (14), `08082768` (34),
+  `0807d830` (52), `08083934` (10).

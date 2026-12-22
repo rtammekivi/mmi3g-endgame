@@ -7070,3 +7070,18 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - `x &= p != 0` as `mov #-1; negc; and`: `valid = p != 0; if (x & valid)` with `valid` a variable of its own; the test
   written inside the `&` gives a branch.
 - `1 - (r == -1)` as `subc; add #1` comes from `if (r == -1) return 0; return 1;`, not from `return r != -1`.
+- Two registers swapped where the rarer variable must win: give a tested pointer a dead `p = 0;` after its `free(p)`. The
+  store is deleted, but its reference still counts (SSSProcess `SSDSR_GetConfigMMAPDirectory.c`).
+- A parameter copied late, after `ret = 0` or after the null check: `int ret = 0; struct X *x = handle;` gives the first,
+  `if (handle == 0) return 0; x = handle;` the second (SSSProcess `SttsJob_SetOutput.c`).
+- `movt; movt; or` in ours where the original branches twice: split the `||` into `if`/`else if` with the same body. The
+  other way round, the original's `movt; movt; or` needs the plain `||`.
+- `ret = -2` preset in r0 while the call result sits in r8: two variables, `err = f(); ...; ret = err;` as the last
+  statement of the block (SSSProcess `ShiftStream_Process.c`).
+- An error code tested as `== 0` far jump, then `== 9`, with the success block sharing `ret = 0` with the `9` arm and the
+  error call last: a `switch` with `case 0`, `case 9` and `default` in that order, not an `if` chain.
+- Two stack locals zeroed in the wrong order: swap their declarations before trying anything else.
+- One call per error message, all with the same arguments otherwise, are cross-jumped into one call: write a call per
+  branch, not a `msg` variable.
+- `movt; add #-1` is `*p ? -1 : 0`.
+- `char name[] = "TEXT"` as a local is a `memcpy` from a constant in `.rodata`; it needs that address in the layout.
