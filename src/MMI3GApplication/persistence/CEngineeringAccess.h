@@ -424,6 +424,18 @@ public:
     int stop(CDvdTestListener *listener) __asm__("FUN_090803a4");
 };
 
+class CDvdDrive {
+public:
+    const int &driveError() const { return m_driveError; }
+    const int &loaderState() const { return m_loaderState; }
+
+public:
+    int m_0[47];
+    int m_loaderState;
+    int m_c0[18];
+    int m_driveError;
+};
+
 class CDvdPlayer {
 public:
     void setRegionCode(unsigned char region, int stored) __asm__("FUN_09188d78");
@@ -443,22 +455,36 @@ public:
     virtual ~CEngineeringAccessDvd();
     void writeString(const long long &key, const CHBString &text) __asm__("FUN_08927c90");
 
+    void processEvent(const SEngineeringEvent &event) __asm__("FUN_08927e2c");
     void writeInt(const long long &key, const int &value) __asm__("FUN_08927834");
 
     int m_78[28];
     CDvdTestListener m_testListener;
-    int m_f8[10];
+    int m_f8[8];
+    CDvdDrive *m_drive;
+    int m_11c;
     CDvdPlayer *m_player;
     CDvdTestClient *m_testClient;
     CDvdClient *m_client;
+    unsigned char m_flags;
+};
+
+struct SMostRegistryEntry {
+    unsigned short m_0;
+    unsigned short m_block;
+    unsigned short m_address;
 };
 
 class CMostRegistry {
 public:
+    const SMostRegistryEntry &at(int index) const __asm__("FUN_08063eb0");
+    const int &size() const { return m_count; }
+
     CMostRegistry(const CMostRegistry &other);
     ~CMostRegistry();
 
-    int m_0[8];
+    int m_count;
+    int m_4[7];
 };
 
 class CMostRegistryClient {
@@ -505,6 +531,7 @@ class CEngineeringAccessMost : public CEngineeringAccess, public CEngineeringLis
 public:
     virtual ~CEngineeringAccessMost();
     virtual void requestReadInt(const long long &key) __asm__("FUN_0892a884");
+    virtual void requestReadBuffer(const long long &key) __asm__("FUN_0892a488");
     void processAllocation(const SEngineeringEvent &event) __asm__("FUN_0892a2f8");
     void convertRegistry(const CMostRegistry &registry, int &value) __asm__("FUN_0892a6b8");
     void convertTable(const CMostAllocationTable &table, int &channels) __asm__("FUN_0892a24c");
@@ -517,6 +544,37 @@ class CEngineeringAccessHmi : public CEngineeringAccess {
 public:
     virtual ~CEngineeringAccessHmi();
     void processDiagnosis(const SEngineeringEvent &event) __asm__("FUN_08922218");
+};
+
+class CCradleClient {
+public:
+    const int &phoneState() const { return m_phoneState; }
+    const int &phoneStatus() const { return m_phoneStatus; }
+    const int &cradleState() const { return m_cradleState; }
+    const int &cradleStatus() const { return m_cradleStatus; }
+    const int &antennaState() const { return m_antennaState; }
+    const int &antennaStatus() const { return m_antennaStatus; }
+    const int &buttonState() const { return m_buttonState; }
+    const int &buttonStatus() const { return m_buttonStatus; }
+
+    int m_0[25];
+    int m_phoneState;
+    int m_cradleState;
+    int m_antennaState;
+    int m_buttonState;
+    int m_74[5];
+    int m_phoneStatus;
+    int m_cradleStatus;
+    int m_antennaStatus;
+    int m_buttonStatus;
+};
+
+class CEngineeringAccessCradle : public CEngineeringAccess, public CEngineeringListener {
+public:
+    virtual ~CEngineeringAccessCradle();
+    virtual void requestReadInt(const long long &key) __asm__("FUN_08929c0c");
+
+    CCradleClient *m_client;
 };
 
 #endif

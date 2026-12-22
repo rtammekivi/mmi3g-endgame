@@ -1371,7 +1371,7 @@ Parked:
 ## Round mmi-bt39 (SMS, bthsId, eng key-flag switches)
 
 - Matched (11): SMS `08971434 089715cc 0898a068` (`bt/CSmsBt39*.cc`: trace-error dump, list-copy temp with address-taken result slot, `switch (*list[i])` bit test), `08837f44` (`bt/CBthsBt39A.cc`, `CBthsPhonebook26C` shape), eng `0890d8a8 0890c9d0 0890cba8 0890cd78 0890d2ac 0890c350` (`eng/CEngBt39B-F.cc`): `switch (*a)` on a `long long` key (`addc` range check, `braf` table, cases in key order) with `trace.info(msg, *b)`, `flagA |= bit; if (*b) flagB |= bit; else flagB &= ~bit` and a closing `flagB &= mask`; `0890c350`'s last arm passes `0x8000000` to the trace but ORs `0x80000000`.
-- Parked: `08927e2c` (frame keeps both trace objects and both message structs in separate slots, `trace1 @0, trace2 @4, m @8, n @28, x @40`; block scoping shares them).
+- Parked: .
 - Untried and heavy: `0877f848` (struct passed through the stack), `087bf85c` (unknown callees), `089c4e9c` (0x4a4 frame bit array), `0892a2f8 0891feac` (local objects, static guards), `085d50e0 085d52d8 085d903c 085db7f0 085d67e0` and the error-name chains, `08812970`, `0898b7ec`.
 ## Round mmi-av39 (heap-message writers with far branches, 0x9080000-0x9110000)
 
@@ -1417,7 +1417,7 @@ Parked:
 
 - Matched: `eng/CEngBt43C.cc` (`088fe174` key dispatcher: `else if (int c = k == 1 || k == 16)` gives `movt/or/tst` without `extu.b`; `|` of bools and an inline helper do not), `usb/CUsb43A.cc` (`089c0054` descriptor trace: an empty `asm volatile` use of `p` at the end keeps it live and stops `mov.b @r8+` auto-increment on the 60/61/62 reads).
 - Parked (near): `0890f9c8` (CEngBt26D class constructor, only the tail differs: firmware stores byte 124 first with the loop's zero register `r2`, ours gets a fresh `mov #0,r1` there, and places the `mov.w` offset load differently; stores after the `i < 5` zero loop), `0890182c` (all code but the `self`/`p` callee-saved swap: firmware `self=r12`, `p=r11`; `register` pin, asm uses, locals before the call and `short n` did not change it).
-- Not tried beyond reading (all large): `089015a8` (two 12-byte table copies into a 0x160 frame), `08929c0c` (jump-table state handler), `08922b28 08923730 0892b6b4 0891bdc4 0891b164` (keyed handlers with result structs), the rest of the 600+ instruction list.
+- Not tried beyond reading (all large): `089015a8` (two 12-byte table copies into a 0x160 frame), `08922b28 08923730 0892b6b4 0891bdc4 0891b164` (keyed handlers with result structs), the rest of the 600+ instruction list.
 ## Round mmi-av44 (0x8600000-0x8610000, 0x89b0000-0x89c0000 untried)
 
 - Matched (`av44/AV44A.cc C D`, 3): `089bbca0` (nested count loop written with gotos, `goto test; top: ...; j++; test: if (j < *(int *)l) goto top;`, gives the firmware's jump into the bottom test instead of a copied header; the found arm leaves through `goto next_i`), `089bfb0c` (a by-value 8-byte struct returned in r2 needs a user destructor (`~T() {}`) to be returned in memory, and a user `operator=` with two member stores avoids the `memcpy` block move; `*(T *)(p) = m->add(new K(..))` evaluates the destination address before the `new`; `operator new(unsigned) throw()` gives the null test; the two identical arms are written out), `089bb788` (copy-constructed list loop: `int *d = &l[i]; *d = idx(l[i]);`, `int *e = &l[i++]; c = 3;`, vptr read into a local before the value store in each arm with `char *o = self + 0x88` per arm).
