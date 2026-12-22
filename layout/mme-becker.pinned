@@ -8,7 +8,6 @@
 #: patch FUN_081b0100
 #: patch FUN_081b09c0
 #: patch FUN_081b0c20
-#: patch cc_main
 #: patch FUN_081b6780
 00000000 src/mme-becker/mss_androidauto.c -gcc=2.95 -qnx -O1
 #: word 0818b68c msstable_androidauto

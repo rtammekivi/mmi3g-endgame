@@ -11,9 +11,6 @@
 #include <time.h>
 #include "bt_player.h"
 
-#define BT_EVENT_TIME 1
-#define BT_EVENT_METADATA 2
-
 int qdb_rows(void *res);
 void *qdb_cell(void *res, int row, int col);
 int qdb_freeresult(void *res);
@@ -141,8 +138,7 @@ struct cc {
     uint64_t x50;
     int x58;
     char autopaused;
-    char bt_events;
-    char pad5e[2];
+    char pad5d[3];
     struct cc_track {
         uint64_t fid;
         uint64_t msid;
@@ -171,7 +167,7 @@ struct cc {
             char pad24[0x2c - 0x24];
             const char *(*getgraphtype)(struct cc_db *db);
         } *driver;
-        int pad1fa4;
+        int bt_playing;
     } trk;
     struct cc_time {
         uint64_t time;
