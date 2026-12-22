@@ -68,7 +68,7 @@ typedef struct {
 } GfCapture;
 
 typedef struct {
-    int sources;
+    unsigned sources;
     uint8_t index;
     volatile unsigned *control;
 } FpgaCapture;
