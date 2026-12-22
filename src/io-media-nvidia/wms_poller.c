@@ -1,5 +1,5 @@
 /* asmtree-cflags: -gcc=2.95 -O2 */
-/* asmtree-syms: AoLog=0x080453f0 select=0x080453b4 __get_errno_ptr=0x08045684 pthread_mutex_lock=0x08045c48 pthread_mutex_unlock=0x08045a5c */
+/* asmtree-syms: AoLog=0x080453f0 select=0x080453b4 __get_errno_ptr=0x08045684 pthread_mutex_lock=0x08045c48 pthread_mutex_unlock=0x08045a5c strstr=0x080456cc */
 struct wms_sigevent {
     int sigev_notify;
     int sigev_coid;
@@ -77,6 +77,8 @@ void a2dp_flush_request(void *c, int reason);
 void a2dp_phone_plays(void);
 void a2dp_phone_pauses(void);
 void a2dp_position_jump(void);
+void a2dp_phone_moved(int from, int to, int dur);
+char *strstr(const char *s, const char *sub);
 void a2dp_status_wake(void);
 void wms_rate_wake(void);
 int sprintf(char *s, const char *fmt, ...);
@@ -121,9 +123,11 @@ static void position(struct wms *h)
     int r;
     int had;
     int old;
+    int playing;
 
     pthread_mutex_lock(&h->priv->mutex);
-    had = h->priv->dur > 0;
+    had = h->priv->dur;
+    playing = h->priv->media == 1 || h->priv->pause_due;
     old = h->priv->media == 1 ? h->priv->base + mono_ms() : h->priv->pos;
     r = wms_dcmd(h->priv, 0x4008056e, tp, 8);
     if (r == 0) {
@@ -134,7 +138,9 @@ static void position(struct wms *h)
         h->priv->dur = 0;
     pthread_mutex_unlock(&h->priv->mutex);
     if (r == 0) {
-        if (had && tp[0] >= 0 && (tp[0] + 1000 < old || (tp[0] == 0 && old > 0)))
+        if (playing && !strstr(h->priv->path, "/aad/"))
+            a2dp_phone_moved(old, tp[0], had);
+        if (had > 0 && tp[0] >= 0 && (tp[0] + 1000 < old || (tp[0] == 0 && old > 0)))
             a2dp_position_jump();
         iom_dbg_line(line, sprintf(line, "pos event %d %d\n", tp[0], tp[1]));
     } else

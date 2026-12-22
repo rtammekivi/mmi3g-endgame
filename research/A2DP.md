@@ -284,9 +284,15 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
     after the phone's pause, <bytes> bytes passed`, then `flush req reason=phone` and `flush reason=phone`. With
     SBC there is no silence check and the buffer plays out as before. A player that reports stopped after its last
     track loses the buffered end of that track the same way.
-  - A track change or seek made on the phone flushes nothing: what is buffered (the cushion) plays out, a
-    natural track end stays gapless, and the stack does not guess a skip from positions and durations any more
-    (`sMediaRm_EvntMediaTrackChange` and `sMediaRm_EvntMediaPositionChange` are stock).
+  - A skip or seek made on the phone (Bluetooth only; `aad` reports its own flushes): every position the phone reports
+    is compared with where the clock put it (`a2dp_phone_moved`, rule in `src/io-media-generic/phone_move.h`, which the 3G Basic's player uses too). Back to the start with more than 3 s of the track
+    left is a skip or a restart and is handled like the device's own skip (event 256: flush, discard to the
+    silence). A move of more than 2 s either way is a seek and flushes once. A jump in the last 3 s is the natural
+    end and stays gapless. A track event at the start of a track (the phone reports each new track two or three
+    times) flushes nothing, nor does anything within 2 s of a car key or during a car scan, which flush
+    themselves. Trace: `phone skip|seek: <from> -> <to> of <duration>`, then `flush req reason=device|seek`. Card
+    2002 without it: seeks at 180.8, 183.3 and 185.4 and skips at 187.8 and 194.5 had no flush, and the old audio
+    played out. The stack itself stays stock here (`sMediaRm_EvntMediaPositionChange` raises no 512).
 - A parked read is answered without the device's attribute lock (`MediaRm_ReplyPending` writes the data with
   `resmgr_msgwrite` itself). Stock `MediaRm_ReplyData` took the lock there only to mark the access time, on the
   thread that put data into the ring: the media-out thread (`a2dp_encThread`). The transport devctls run with the
@@ -415,6 +421,10 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   the phone plays. A track change starts it at 0 and counts as a report.
 - The same thread follows the phone's pause like the High's `wms_poller`: once it has lasted 1.5 s the player reports
   paused, speed 0, and playing again when the phone plays or the car starts it.
+- The same thread flushes the audio driver's buffer when a position report is a skip or a seek (`phone_move.h`, the High's
+  rule), whether the phone or the car's key made it: the writer filter alone is stopped (its task ramps down, calls
+  `snd_pcm_plugin_flush` and reports 0x10), started and resumed, so the phone gets no command. What the stack's ring and
+  the two queue blocks hold still plays. Read from `damping_audio_writer.so`, not run on a car.
 - MME `handle_iom_ev_time`: for the Bluetooth track the duration follows io-media on every event (stock kept the
   first one).
 - MMI3GApplication `onPositionUpdate`: for the Bluetooth controller the position goes straight to the model

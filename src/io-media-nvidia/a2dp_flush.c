@@ -1,3 +1,5 @@
+#include "../io-media-generic/phone_move.h"
+
 struct timespec {
     long tv_sec;
     long tv_nsec;
@@ -65,6 +67,8 @@ static struct {
     int tx_bufs;
     long rd_ms;
     long iv;
+    long key_ms;
+    int scan;
 } fl;
 
 static struct {
@@ -282,6 +286,10 @@ void a2dp_flush_request(struct a2dp *c, int reason)
         pthread_mutex_unlock(&fl_lock);
         return;
     }
+    if (reason != DEVICE && reason != SEEK && reason != PHONE) {
+        fl.key_ms = now_ms();
+        fl.scan = reason == FF || reason == REW;
+    }
     if (reason == NEXT || reason == PREV || reason == DEVICE || reason == PAUSE) {
         discard_end("superseded");
         fl.quiet = 0;
@@ -421,6 +429,17 @@ void a2dp_phone_pauses(void)
 void a2dp_position_jump(void)
 {
     skip_signal("the device jumped back");
+}
+
+void a2dp_phone_moved(int from, int to, int dur)
+{
+    char line[96];
+    int move = phone_move(from, to, dur);
+
+    if (move == PHONE_SAME || !fl.ctx || fl.scan || (fl.key_ms && now_ms() - fl.key_ms < PHONE_KEY_MS))
+        return;
+    iom_dbg_line(line, sprintf(line, "phone %s: %d -> %d of %d\n", move == PHONE_SKIP ? "skip" : "seek", from, to, dur));
+    a2dp_flush_request(0, move == PHONE_SKIP ? DEVICE : SEEK);
 }
 
 void a2dp_cushion_abort(void)

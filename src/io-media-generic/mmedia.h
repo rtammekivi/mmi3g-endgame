@@ -17,6 +17,14 @@ typedef struct MmGraph MmGraph_t;
 typedef struct MmFilter MmFilter_t;
 typedef struct MmChannel MmChannel_t;
 
+struct media_control {
+    int32_t (*start)(MmFilter_t *f, int64_t mt);
+    int32_t (*stop)(MmFilter_t *f);
+    int32_t (*pause)(MmFilter_t *f);
+    int32_t (*resume)(MmFilter_t *f);
+    int32_t (*status)(MmFilter_t *f);
+};
+
 MmGraph_t *MmCreateGraph(const char *type) __asm__("FUN_08062520");
 int32_t MmDestroyGraph(MmGraph_t *g) __asm__("FUN_080625e0");
 int32_t MmDestroyFilter(MmFilter_t *f) __asm__("FUN_080627e0");

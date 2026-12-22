@@ -8,11 +8,14 @@
 #include <unistd.h>
 #include "iom.h"
 #include "mmedia.h"
+#include "phone_move.h"
 
 #define NAME "a2dp_player"
 #define NSEC 1000000000ULL
 #define POLL_NSEC 100000000
 #define PAUSE_MSEC 1500
+#define FLUSH_MSEC 50
+#define MM_STATUS_WRITER_STOPPED 0x10
 #define DCMD_WMS_PLAYER_TIME 0x4010057c
 
 struct player_time {
@@ -307,9 +310,28 @@ static void car_plays(struct a2dp *g)
     g->paused = 0;
 }
 
+static void flush_writer(struct a2dp *g)
+{
+    struct media_control *c;
+    int i;
+
+    if (!(c = AoGetInterface(((const AOICtrl_t **)g->writer)[5], "MediaControl", 101, 0)))
+        return;
+    c->stop(g->writer);
+    for (i = 0; i < FLUSH_MSEC && c->status(g->writer) != MM_STATUS_WRITER_STOPPED; i++)
+        delay(1);
+    c->start(g->writer, 0);
+    c->resume(g->writer);
+}
+
 static void follow_player(struct a2dp *g, const struct player_time *t)
 {
     unsigned now = mono_ms();
+    int from = g->position + (g->playing ? now - g->read_at : 0);
+
+    if (t->reports != g->reports && g->status.state == IOM_PLAYING && g->status.speed == 1000
+        && phone_move(from, t->position, g->time.total) != PHONE_SAME)
+        flush_writer(g);
 
     if (t->playing)
         car_plays(g);
