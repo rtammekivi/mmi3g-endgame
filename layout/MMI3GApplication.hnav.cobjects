@@ -3962,6 +3962,10 @@ split src/MMI3GApplication/nav/CRGRouteList.cc
 split src/MMI3GApplication/nav/CRGSegInfo.cc
 split src/MMI3GApplication/nav/zfscScoutFlags.cc
 split src/MMI3GApplication/nav/zfscControl.cc
+split src/MMI3GApplication/nav/zfscScoutClass.cc
+split src/MMI3GApplication/nav/zfsoState.cc
+split src/MMI3GApplication/nav/guidanceSymbols.cc
+split src/MMI3GApplication/nav/guidanceOptions.cc
 split src/MMI3GApplication/nav/zfsAnnouncements.cc
 split src/MMI3GApplication/nav/zfsLanguageDriver.cc
 split src/MMI3GApplication/nav/zfMainLoop.cc

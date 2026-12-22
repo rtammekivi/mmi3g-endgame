@@ -69,3 +69,42 @@ int CRGSegInfo::length()
         load();
     return m_record.m_4;
 }
+
+int CRGSegInfo::isUsable()
+{
+    int usable = 0;
+    if (id() && id() != 1)
+        usable = 1;
+    return usable;
+}
+
+void CRGSegInfo::set(const CTwid &twid, const SSegmentQuery &query)
+{
+    SSegmentAnswer answer;
+    reset(1);
+    if (twid.m_id) {
+        m_twid = twid;
+        if (query.m_id != m_twid.m_id) {
+            if (querySegment(m_twid.m_id, 0, &answer))
+                m_valid = 0;
+            else
+                m_valid = readSegment(&answer.m_query, this) >= 0;
+        } else {
+            m_valid = readSegment(&query, this) >= 0;
+        }
+    }
+}
+
+void CRGSegInfo::copyRecord(SSegmentRecord *record, int complete)
+{
+    if (complete) {
+        if (!m_valid)
+            load();
+        if (m_valid)
+            memcpy(record, &m_record, sizeof(m_record));
+        else
+            clearRecord(record);
+    } else {
+        memcpy(record, &m_record, sizeof(m_record));
+    }
+}

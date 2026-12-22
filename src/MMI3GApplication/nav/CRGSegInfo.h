@@ -40,6 +40,9 @@ public:
     void set(const CTwid &twid) __asm__("FUN_082963e0");
     void load() __asm__("FUN_08296578");
     int id() __asm__("FUN_082966e8");
+    int isUsable() __asm__("FUN_08296748");
+    void set(const CTwid &twid, const SSegmentQuery &query) __asm__("FUN_08296780");
+    void copyRecord(SSegmentRecord *record, int complete) __asm__("FUN_08296950");
     void setTwid(const CTwid &twid) __asm__("FUN_08296814");
     int length() __asm__("FUN_082968f0");
 
@@ -55,6 +58,7 @@ struct SSegmentAnswer {
 
 int readSegment(const SSegmentQuery *query, CRGSegInfo *info) __asm__("FUN_0829620c");
 int querySegment(int id, int direction, SSegmentAnswer *answer) __asm__("FUN_0829bd80");
+void clearRecord(SSegmentRecord *record) __asm__("FUN_08edb8fc");
 int isEmptyRecord(int id) __asm__("FUN_08edb8a0");
 
 #endif
