@@ -389,7 +389,10 @@ class CFolderTrackCounters {
 public:
     ~CFolderTrackCounters();
 
-    int m_0[14];
+    CPlaylistEntryList m_path;
+    CHBString m_file;
+    long long m_entryID;
+    int m_ftype;
     int m_trackCount;
     int m_unknownCount;
     int m_folderOffset;
@@ -452,6 +455,7 @@ public:
         __asm__("FUN_087befe8");
     void onFidResult(int id, CMediaResultSet *result) __asm__("FUN_087bd700");
     void vcGetOffsetFromPlaylistTrack(int id, CMediaResultSet *result) __asm__("FUN_087bbd64");
+    void selectInfoFromFolder(const long long &folderID) __asm__("FUN_087b91a8");
     void requestPlaylistOffset(const long long &playlistID, const long long &trackID) __asm__("FUN_087bfe64");
     void skipFolder(const CFolderPath &path, const unsigned long long &trackID, int previous) __asm__("FUN_087bad34");
 

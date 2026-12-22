@@ -120,6 +120,7 @@ public:
     CPlaylistEntryList &operator=(const CPlaylistEntryList &list) __asm__("FUN_08780c34");
     void clear() __asm__("FUN_087781e0");
     void append(const CPlaylistEntry &entry) __asm__("FUN_08778968");
+    void insert(int index, int count, const CPlaylistEntry &entry) __asm__("FUN_087787fc");
     int size() const { return count; }
 
     int count;
