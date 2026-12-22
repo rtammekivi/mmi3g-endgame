@@ -3726,10 +3726,11 @@ calls of any other. Parked:
 - `CSNCNavTrailMgtImpl::requestTrailStore` (081f4bc8), about 30 words: `this`, the data object and one shared zero hold
   r12/r13/r11, GCC keeps the length address in a register and rotates the rest. Tried: every order of the three locals,
   the buffer handling as an inline helper (pointer and reference), a named zero.
-- `CSNCNavSpeechOutputImpl::requestVoiceAdvice` (081f07a0), registers: both repeat branches store a zero kept in r10 since before
-  the trace and the last branch a literal 0. With the zero local stored in all three branches, `-fno-cse-skip-blocks` leaves only
-  the last branch and a rotation of r10-r12; a literal there drops the local's register. Tried: the zero as a local of several
-  types, the result as `int` and `bool`, early return, the branches swapped, pairs of cse, gcse and regmove flags.
+- `CSNCNavSpeechOutputImpl::requestVoiceAdvice` (081f07a0), one register: the last branch stores its zero from r1, GCC from r10.
+  The local that starts at 0 is stored in both repeat branches and then takes the results of the other two `sendOrder` calls;
+  `state = 0; m_audioMode = state;` at the end gives everything but that register. A literal 0 there leaves the local with 7
+  references, one short of the priority that puts it in r10 before the member addresses. Tried: `do {} while (0)` weights, the
+  result through a second local, more zero assignments, single flags.
 - `CNavSpeakerListRingSp::readNavCoreMessage` (081f1a10), about 12 words: speaker id built in r1 (GCC r2) and the spilled
   loop counter starts in r11 (GCC r1). The language word is read before the name is copied and split with
   `code >>= 16`, `code >>= 8`. Tried: all statement and declaration orders of the loop body, three loop forms.
