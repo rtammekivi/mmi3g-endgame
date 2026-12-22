@@ -62,8 +62,29 @@ Each firmware is described by `layout/<fw>.fw` (`hnav` and `bnav`): its tree und
 unit, package, sums files and build parameters. `layout/<fw>.place` holds where mkifs placed each ifs-root ELF file
 (`tools/fw_place.py`), which the build scripts read through `tools/fw.sh` for `--paddr`/`--size`. Components a
 firmware does not ship, that still differ on it or that build on one of those (dsitracer on lsd) carry
-`<name>.fw := hnav` in their `build.mk`. On BNav the other 86 firmware components verify and `make fw-verify bnav`
+`<name>.fw := hnav` in their `build.mk`. On BNav the other 87 firmware components verify and `make fw-verify bnav`
 packs a card identical to the stock update.
+
+MMI3GApplication is the same source on both, linked at other addresses. The sources and `layout/MMI3GApplication.hnav.*`
+name the High's addresses; `layout/MMI3GApplication.bnav.map` says where each address is on BNav, and the BNav build runs
+on a translated copy of both (`tools/fwmap.py apply`, `out/build-bnav/MMI3GApplication.src/`). The High build reads no
+map. The map's lines, all High addresses unless said otherwise:
+
+| Line | Meaning |
+|---|---|
+| `run <start> <end> <shift>` | this range is at the same distance on BNav |
+| `point <high> <bnav>` | a function that differs, but whose BNav address is known, so other C can call it |
+| `asm <address>` | the C for this function is not used on BNav, which keeps its own code |
+| `F`, `R` | BNav's own functions and code ranges (BNav addresses), as in a `.bodies` file |
+
+Conversions go into the `hnav` layouts as before and reach BNav through the map without another step. When
+`MMI3GApplication.hnav.bodies` or `.link` changes, remake the map:
+
+```sh
+app=mnt/ifs-root/usr/apps/MMI3GApplication l=layout/MMI3GApplication
+python3 tools/fwmap.py derive firmware/3gh-k0257/*_ifs-root_41/$app firmware/3gb-k0260/*_ifs-root_41/$app \
+  $l.hnav.bodies $l.hnav.link $l.bnav.map
+```
 
 `sdcard/` holds tools that run from the SD card and ship only with the 3G+ firmware (showScreen). Their originals
 are not in the update and are not needed: `make <name>-verify` checks the build against `layout/sdcard.sha256`.

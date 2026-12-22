@@ -6,7 +6,7 @@ import clscheck
 d = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
 HEAD = ("/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */\n")
 ranges = [tuple(int(x, 16) for x in r.split("-")) for r in sys.argv[2].split(",")]
-have = set(subprocess.run("grep -rhoE '0[0-9a-f]{7}' src layout/MMI3GApplication.cobjects", shell=True, capture_output=True,
+have = set(subprocess.run("grep -rhoE '0[0-9a-f]{7}' src layout/MMI3GApplication.hnav.cobjects", shell=True, capture_output=True,
                           text=True).stdout.split())
 SHAPE = ["mov.l r8,@-r15", "mov r2,r4", "mov.l r14,@-r15", "mov r2,r8", "mov.l L,r1", "sts.l pr,@-r15", "mov.l L,r5", "jsr @r1",
          "mov r15,r14", "mov r8,r0", "mov r14,r15", "lds.l @r15+,pr", "mov.l @r15+,r14", "rts", "mov.l @r15+,r8"]

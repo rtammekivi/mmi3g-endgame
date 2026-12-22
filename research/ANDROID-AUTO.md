@@ -2102,7 +2102,7 @@ The pieces:
   source, opens the media screen (then the way back is a media source) or switches to the radio.
 - MMI3GApplication: the device list handler (`FUN_08771638`, firmware asm) is replaced by `media_list_devices.cc`,
   the same code with slot type 10 → device type 12. `media_list.cc` maps storage type 30 like Bluetooth's and slot
-  type 10 to media type 9, controller 1. Both are in `layout/MMI3GApplication.pinned`.
+  type 10 to media type 9, controller 1. Both are in `layout/MMI3GApplication.hnav.pinned`.
 - HMI (`de/audi/tghu/media/app`): source 12 (`MS_AA`) is an `ExternalSource` on changer 9 with multi-media source
   10, fed by device type 12. Its row in the source list (`aaDevicesList`, a `ListWidget` of its own in
   `mediaSourcesMain`) is always there: without the mediastore `ExternalSource` keeps one empty slot for it, as stock

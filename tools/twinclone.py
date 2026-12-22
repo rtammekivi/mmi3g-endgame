@@ -76,7 +76,7 @@ def main():
     for t in open("research/MMI3GApplication.md"):
         excl.update(re.findall(r"\b0[0-9a-f]{7}\b", t))
     keep = set(open(a.only).read().split()) if a.only else None
-    reg = [l.split()[1] for l in open("layout/MMI3GApplication.cobjects") if l.startswith("split ")]
+    reg = [l.split()[1] for l in open("layout/MMI3GApplication.hnav.cobjects") if l.startswith("split ")]
     defs = {}
     for f in reg:
         if not os.path.exists(f):

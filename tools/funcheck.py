@@ -32,7 +32,10 @@ class Binary:
                     orig = m.group(1)
         tree = re.search(r"^FW_TREE=(\S+)", open(ROOT + "/layout/hnav.fw").read(), re.M).group(1)
         self.data = open(ROOT + "/firmware/" + tree + orig, "rb").read()
-        self.starts = sorted(int(l.split()[1], 16) for l in open("%s/layout/%s.bodies" % (ROOT, name))
+        bodies = "%s/layout/%s.hnav.bodies" % (ROOT, name)
+        if not os.path.exists(bodies):
+            bodies = "%s/layout/%s.bodies" % (ROOT, name)
+        self.starts = sorted(int(l.split()[1], 16) for l in open(bodies)
                              if l.startswith("F "))
 
     def off(self, a):

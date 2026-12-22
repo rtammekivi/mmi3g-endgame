@@ -19,7 +19,7 @@ SHAPES = 4
 
 
 def starts():
-    return sorted(int(l.split()[1], 16) for l in open("layout/MMI3GApplication.bodies") if l.startswith("F "))
+    return sorted(int(l.split()[1], 16) for l in open("layout/MMI3GApplication.hnav.bodies") if l.startswith("F "))
 
 
 def parse(a, end):

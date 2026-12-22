@@ -73,7 +73,7 @@ def main():
         excl.update(re.findall(r"\b0[0-9a-f]{7}\b", t))
     keep = set(open(a.only).read().split()) if a.only else None
     cands = set(x for x in pr if lo <= int(x, 16) < hi and x not in excl and (keep is None or x in keep))
-    reg = [l.split()[1] for l in open("layout/MMI3GApplication.cobjects") if l.startswith("split ")]
+    reg = [l.split()[1] for l in open("layout/MMI3GApplication.hnav.cobjects") if l.startswith("split ")]
     owner = {}
     for f in reg:
         if not os.path.exists(f):

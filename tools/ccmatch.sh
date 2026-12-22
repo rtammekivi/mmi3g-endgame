@@ -2,7 +2,7 @@
 set -euo pipefail
 usage="usage: ccmatch.sh [-g 3.3|3.4|q3.3|2.95|nto2.95] [-b binary] [-d function]... [-v] <source.c> <address> [cflags...]
 Compiles source.c with function sections and compares each function, in source order, with the firmware binary
-(a component with layout/<binary>.bodies, default PSSBSSProcess) starting at address (hex). Default compiler: the
+(a component with layout/<binary>[.hnav].bodies, default PSSBSSProcess) starting at address (hex). Default compiler: the
 patched GCC 3.3.5; cflags default to the Harman set."
 root=$(cd "$(dirname "$0")/.." && pwd)
 if ! command -v sh4-unknown-linux-gnu-objcopy >/dev/null; then
@@ -46,5 +46,7 @@ case " $* " in *" -m4a "*) isa=sh4a ;; esac
     -S -o "$tmp/f.s" "$src"
 "$BINUTILS_2_16_1/gas/as-new" --isa=$isa -little -o "$tmp/f.o" "$tmp/f.s"
 orig=$(sed -n "s/^$bin\.orig := //p" "$root"/src/*/build.mk)
-python3 -I "$root/tools/objmatch.py" $verbose "${dis[@]}" --bodies "$root/layout/$bin.bodies" \
+bodies=$root/layout/$bin.hnav.bodies
+[ -f "$bodies" ] || bodies=$root/layout/$bin.bodies
+python3 -I "$root/tools/objmatch.py" $verbose "${dis[@]}" --bodies "$bodies" \
     "$root/firmware/$(sed -n 's/^FW_TREE=//p' "$root/layout/hnav.fw")$orig" "$tmp/f.o" "$addr"

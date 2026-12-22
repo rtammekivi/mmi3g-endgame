@@ -13,7 +13,7 @@ sys.path.insert(0, "tools")
 import clscheck
 from classdb import fw, off
 
-BODIES = "layout/MMI3GApplication.bodies"
+BODIES = "layout/MMI3GApplication.hnav.bodies"
 HEAD = """/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
 /* asmtree-syms: @SYMS@ */
 

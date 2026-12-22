@@ -5830,3 +5830,18 @@ falls into the image into a symbol, constants included. So a changed binary is n
   words: compare the start only (`got == want[:len(got)]`, `clscheck.py`) and let the full verify catch the rest.
   Before building, check that every callee of a lifted function is a function start: a call into the middle of
   another unit (a second entry point) stops the link with "is not in a unit".
+
+## 10. The same binary in another firmware
+
+A program both firmwares build from the same sources differs mostly in addresses. `tools/fwmap.py` maps one file's
+addresses to the other's, so one set of sources and layouts builds both (`research/SOURCE.md`, MMI 3G Basic).
+
+- Align by code range (`R`), not by function: a function's ranges need not follow its entry.
+- A range that matches at two shifts proves nothing. Keep a new shift only when the ranges after it match too, and leave
+  both sides of an overlap in asm.
+- Literal pools of matched code pair the two files' addresses; the pairs give the data shifts. A function whose pool
+  has a pair that contradicts the map (another constant, a merged duplicate) stays asm.
+- Compare the 16-bit constants `mov.w` loads too: a changed frame size or field offset sits there, outside the code.
+- Sources may write addresses as decimal constants (`leaf/fields.cc`); translate those as well as `0x` and `FUN_`/`d_`.
+- Map PLT entries by import name: their order follows the first reference, which moves.
+- `.ctors` and `.dtors` gain or lose single words where a file is only in one of the builds.

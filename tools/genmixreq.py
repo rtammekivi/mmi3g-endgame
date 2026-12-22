@@ -11,7 +11,7 @@ HEAD = ("/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-excepti
         'int nameA(int v) __asm__("FUN_083816d8");\nint nameB(int v) __asm__("FUN_08381cb0");\n'
         'int checkKey(char *self, const char *key) __asm__("FUN_083898f8");\nchar *objOf(char *self) __asm__("FUN_08389564");\n')
 ranges = [tuple(int(x, 16) for x in r.split("-")) for r in sys.argv[2].split(",")]
-have = set(subprocess.run("grep -rhoE '0[0-9a-f]{7}' src layout/MMI3GApplication.cobjects", shell=True, capture_output=True,
+have = set(subprocess.run("grep -rhoE '0[0-9a-f]{7}' src layout/MMI3GApplication.hnav.cobjects", shell=True, capture_output=True,
                           text=True).stdout.split())
 KINDS = {78: None, 85: "char", 88: "unsigned char", 90: "neg"}
 
