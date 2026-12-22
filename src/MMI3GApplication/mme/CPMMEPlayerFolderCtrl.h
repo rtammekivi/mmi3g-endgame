@@ -154,7 +154,7 @@ public:
     virtual void onSyncEvent(int event);
 
 private:
-    int m_4[5];
+    int m_4[3];
 };
 
 class CFolderMediaSync {
@@ -368,6 +368,24 @@ public:
     void requestPlaylistFidByPath(const CHBString &path) __asm__("FUN_087bf85c");
     void onExecuted(int id, const int &error) __asm__("FUN_087bc030");
     void onEntries(CPlaylistEntryList &entries, const int &start, int valid) __asm__("FUN_087bc1ec");
+    void valuesChanged(const int &error, CMediaResultSet *result) __asm__("FUN_087be3dc");
+    void vcDetailInfo(CMediaResultSet *result) __asm__("FUN_087b7d04");
+    void vcCountTracks(CMediaResultSet *result) __asm__("FUN_087be04c");
+    void vcCountFolders(CMediaResultSet *result) __asm__("FUN_087b81b8");
+    void vcRootFolder(CMediaResultSet *result) __asm__("FUN_087bbb6c");
+    void vcFoldersInFolder(CMediaResultSet *result) __asm__("FUN_087b8ac4");
+    void vcGetPosFromTrackTemp(CMediaResultSet *result) __asm__("FUN_087b8244");
+    void vcFoldersFromFolderTemp(CMediaResultSet *result) __asm__("FUN_087b8398");
+    void vcGetFolderFromTrack(CMediaResultSet *result) __asm__("FUN_087bb734");
+    void vcGetInfoFromFolder(CMediaResultSet *result) __asm__("FUN_087bc7f8");
+    void vcFolderForRepeat(CMediaResultSet *result) __asm__("FUN_087ba020");
+    void vcFolderForSetTrack(CMediaResultSet *result) __asm__("FUN_087b9dc8");
+    void vcFullPathLib(CMediaResultSet *result) __asm__("FUN_087b84e8");
+    void vcGetFirstTrackInFolder(CMediaResultSet *result) __asm__("FUN_087b868c");
+    void vcFolderList(CMediaResultSet *result) __asm__("FUN_087b8e5c");
+    void vcGetFid(CMediaResultSet *result) __asm__("FUN_087b87cc");
+    void vcGetSyncFlagForMsid(CMediaResultSet *result) __asm__("FUN_087ba5dc");
+    void vcGetSyncFlagForFolder(CMediaResultSet *result) __asm__("FUN_087baaa8");
     void requestPlaylistOffset(const long long &playlistID, const long long &trackID) __asm__("FUN_087bfe64");
     void skipFolder(const CFolderPath &path, const unsigned long long &trackID, int previous) __asm__("FUN_087bad34");
 
@@ -381,6 +399,8 @@ private:
     CHBString folderName(const CFolderPath &path) const __asm__("FUN_087bb0c0");
     void stopQuery(CMediaResultSet **query) __asm__("FUN_0879cea0");
 
+    CMediaResultSet *m_syncFlagForMsidQuery;
+    CMediaResultSet *m_syncFlagForFolderQuery;
     CFolderPathQuery m_pathQuery;
     CFolderContentQuery m_contentQuery;
     CFolderTrackQuery m_trackQuery;
@@ -412,14 +432,19 @@ private:
     CFolderTempTables m_tempTables;
     CMediaResultSet *m_nextFolderQuery;
     CMediaResultSet *m_folderQuery;
-    int m_478[5];
+    CMediaResultSet *m_countTracksQuery;
+    CMediaResultSet *m_countFoldersQuery;
+    CMediaResultSet *m_rootFolderQuery;
+    CMediaResultSet *m_foldersInFolderQuery;
+    CMediaResultSet *m_detailInfoQuery;
     CMediaResultSet *m_trackPositionQuery;
     CMediaResultSet *m_folderPositionQuery;
     CMediaResultSet *m_firstQuery;
     CMediaResultSet *m_secondQuery;
-    int m_49c[2];
+    CMediaResultSet *m_fullPathLibQuery;
+    CMediaResultSet *m_firstTrackInFolderQuery;
     CMediaResultSet *m_skipQuery;
-    int m_4a8;
+    CMediaResultSet *m_fidQuery;
     CFolderQueryQueue m_queue;
     CFolderModeCtrl m_modeCtrl;
     CFolderSelection m_selection;
