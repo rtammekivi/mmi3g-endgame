@@ -109,6 +109,7 @@ struct CScreenSize {
 struct CScreenRect {
     CScreenRect &unite(const CScreenRect &other) __asm__("FUN_08cf9dd0");
     CScreenRect &normalize() __asm__("FUN_080bc260");
+    CScreenRect intersect(const CScreenRect &other) const __asm__("FUN_08cfd3e4");
     const CScreenPoint &origin() const { return m_origin; }
     const CScreenSize &size() const { return m_size; }
     int x() const { return m_origin.x(); }

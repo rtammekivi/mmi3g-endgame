@@ -53,7 +53,7 @@ public:
     CGImage(int width, int height, CGImageSource *source, int id) __asm__("FUN_08d0f154");
     virtual ~CGImage();
     virtual int isLoaded() const = 0;
-    virtual void load(CGAGLQnx *graphics) = 0;
+    virtual void load(CGAGLQnx *graphics, CGSurfaceQnx *surface) = 0;
     virtual void release() = 0;
     virtual void render(CGAGLQnx *graphics, CGSurfaceQnx *surface, const CScreenRect &area, const CScreenPoint &origin,
                         const CScreenPoint &centre, const CGSurfaceColor &color, int isBlended, float rotation) = 0;
@@ -98,7 +98,7 @@ public:
     CGGRImageOGL(int width, int height, CGImageSource *source, int id) __asm__("FUN_08d0afb0");
     virtual ~CGGRImageOGL();
     virtual int isLoaded() const;
-    virtual void load(CGAGLQnx *graphics);
+    virtual void load(CGAGLQnx *graphics, CGSurfaceQnx *surface);
     virtual void release();
     virtual void render(CGAGLQnx *graphics, CGSurfaceQnx *surface, const CScreenRect &area, const CScreenPoint &origin,
                         const CScreenPoint &centre, const CGSurfaceColor &color, int isBlended, float rotation);
@@ -128,7 +128,7 @@ public:
     CGGRImageQnx(int width, int height, CGImageSource *source, int id);
     virtual ~CGGRImageQnx();
     virtual int isLoaded() const;
-    virtual void load(CGAGLQnx *graphics);
+    virtual void load(CGAGLQnx *graphics, CGSurfaceQnx *surface);
     virtual void release();
     virtual void render(CGAGLQnx *graphics, CGSurfaceQnx *surface, const CScreenRect &area, const CScreenPoint &origin,
                         const CScreenPoint &centre, const CGSurfaceColor &color, int isBlended, float rotation);
@@ -136,6 +136,12 @@ public:
                      CGSurfaceQnx *surface, int isCombined);
 
 private:
+    void setAlphaOrigin(const CScreenPoint &origin, const CScreenPoint &offset)
+    {
+        m_alpha.reserved0[0] = origin.x() + offset.x();
+        m_alpha.reserved0[1] = origin.y() + offset.y();
+    }
+
     CGSurfaceRegion m_region;
     CGSurfaceRegion m_alphaRegion;
     gf_alpha_t m_alpha;

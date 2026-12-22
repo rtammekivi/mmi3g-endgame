@@ -171,6 +171,7 @@ private:
 class CGSurface {
 public:
     CGSurface();
+    const CScreenSize &size() const { return reinterpret_cast<const CScreenSize &>(m_size); }
 
     CGSurfaceSize m_size;
     CGRenderTarget m_target;
@@ -267,6 +268,12 @@ private:
     int m_0[7];
 };
 
+struct gf_chroma_t {
+    unsigned mode;
+    gf_color_t color0;
+    gf_color_t color1;
+} __attribute__((packed));
+
 class CGAGLBase {
 public:
     enum { CoralMode = 1, CarmineMode, PbufferMode, FpgaMode };
@@ -283,6 +290,7 @@ public:
     void setClipping(CGSurface *surface, const CScreenRect &area) __asm__("FUN_08d0e254");
     void disableClipping(CGSurface *surface) __asm__("FUN_08d0e2e0");
     void initState() __asm__("FUN_08d0e188");
+    void *buffer() const { return m_buffer; }
 
 protected:
     CGClearColor m_clearColor;
@@ -298,6 +306,8 @@ public:
     void activate() __asm__("FUN_08d075d2");
     gf_dev_t device() const __asm__("FUN_08d07e28");
     int clientVersion() const __asm__("FUN_08d0e108");
+    int displayFormat() const __asm__("FUN_08d0829c");
+    const gf_chroma_t &chroma() const __asm__("FUN_08d09430");
     CGAGLQnx(void *buffer);
     void init();
     virtual ~CGAGLQnx();
