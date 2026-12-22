@@ -2787,6 +2787,9 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     address state, r5); one `const CBtData &data` gives the single r5 load and shares the base in r3. The firmware has
     both: one load and two bases. `&imei` in r11 for the two assignments needs `CHBString &out = imei`, which also
     hands r11 to the destructor.
+    The three spots do not depend on the control structure: a `known` or `invalid` flag, `do while (0)` or
+    `for (;;)` with `break`, `goto`, a `switch` on the type, inline helpers for the type and the whole read, and
+    `-fno-gcse` with either cse flag (26 or more lines) all leave them.
   - `0882d2f4` (`CBthsHmiCtrl::processTimerEvent`): 6 lines; the last stacked 0 of `requestDial(0, 0, "test", 25, 0)`
     goes through r0 and is loaded together with the 25 before either store, ours stores the 25 and reuses r1. The test
     branch comes first (`if (m_testState != 0)`), the cases follow the code order `10 11 14 15 16 22 13 2 4 0 5 1 7 3 8
