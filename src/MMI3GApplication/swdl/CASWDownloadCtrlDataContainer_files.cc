@@ -36,7 +36,7 @@ void CASWDownloadCtrlDataContainer::setRestartVirtualCd()
     unmountMedium();
     isFailed = !file.open(restartPath(), 1) || !file.writeValue(CSwdlString(sTheUpdateWithTheVirtualCDSWill));
     if (!isFailed)
-        m_isRestartRequired = 1;
+        m_muInfo.m_isRestartRequired = 1;
 }
 
 void CASWDownloadCtrlDataContainer::prepareVirtualCd()
@@ -73,7 +73,7 @@ void CASWDownloadCtrlDataContainer::initRepeatCounter()
     if ((isMmiRebootRequired() && !metaInfo()->isSet(CSwdlString(sNoRebootMmiAfterDownload)) &&
          !file.exists(repeatCounterPath(), 0)) != 0) {
         if (saveCounter(repeatCounterPath(), 1))
-            m_repeatCounter = 1;
+            m_muInfo.m_repeatCounter = 1;
     }
 }
 
@@ -103,7 +103,7 @@ int CASWDownloadCtrlDataContainer::saveValue(int value, const CSwdlString &name,
     return isSaved;
 }
 
-int CASWDownloadCtrlDataContainer::saveText(const CSwdlString &text, const CSwdlString &name, int isRaw)
+int CASWDownloadCtrlDataContainer::saveValue(unsigned char value, const CSwdlString &name, int isRaw)
 {
     CSwdlLock lock(&containerMutex);
     CSwdlString path = CSwdlString(sDirectory) + name;
@@ -112,7 +112,7 @@ int CASWDownloadCtrlDataContainer::saveText(const CSwdlString &text, const CSwdl
         return 1;
     int isSaved = 0;
     CAWriteFFSDataTarget file;
-    if (file.makeDirectories(path) && file.open(path, isRaw) && file.writeLine(text))
+    if (file.makeDirectories(path) && file.open(path, isRaw) && file.writeValue(value))
         isSaved = 1;
     return isSaved;
 }
@@ -127,7 +127,7 @@ void CASWDownloadCtrlDataContainer::retryMedium()
             m_mediumDirectory = CSwdlString(s1);
         m_mediumRetries++;
         if (!readMetaInfo())
-            m_mediumRequest->restart();
+            m_timers->startMetaInfoRetry();
     } else {
         rejectMedium();
     }

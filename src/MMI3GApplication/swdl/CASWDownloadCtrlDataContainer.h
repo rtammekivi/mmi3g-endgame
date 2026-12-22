@@ -13,7 +13,7 @@ class CSwdlMmiControl {
 public:
     virtual void slot0();
     virtual void slot1();
-    virtual void slot2();
+    virtual int region();
     virtual void slot3();
     virtual void slot4();
     virtual const CSwdlString &hardwareVersion() const;
@@ -324,16 +324,60 @@ private:
     int m_0[8];
 };
 
-class CSwdlMediumRequest {
+class CSwdlContainerTimers {
 public:
     virtual void slot0();
     virtual void slot1();
     virtual void slot2();
-    virtual void restart();
+    virtual void startMetaInfoRetry();
+    virtual void slot4();
+    virtual void startChecksum(int handle);
+    virtual void stop();
+    virtual void stopChecksum(int handle);
+    virtual void startAfterRestart();
+};
+
+class CSwdlFileModes;
+
+class CSwdlFileSystem {
+public:
+    virtual ~CSwdlFileSystem();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual int read(char *buffer, int size, int count, int handle, unsigned id);
+    virtual int seek(int handle, unsigned position, int whence);
+    virtual int close(int handle);
+    virtual int cancel(int handle);
+    virtual void slot9();
+    virtual void slot10();
+    virtual void reset(unsigned id);
+};
+
+class CSwdlLocalFileSystem : public CSwdlFileSystem {
+public:
+    void *operator new(unsigned size) throw() __asm__("FUN_0807e738");
+    CSwdlLocalFileSystem(CSwdlFileModes *modes, int value);
+
+private:
+    int m_4[23];
+};
+
+struct CSwdlMuInfo {
+    char m_partNumber[11];
+    char m_variant[5];
+    char m_hwIndex[3];
+    char m_region[20];
+    unsigned char m_subDirIndex;
+    int m_hwNumber;
+    int m_isRegionIgnored;
+    int m_isRestartRequired;
+    unsigned char m_repeatCounter;
 };
 
 class CASWDLSvmHistory {
 public:
+    void *operator new(unsigned size) throw() __asm__("FUN_0807e738");
     CASWDLSvmHistory();
     void add(const CSwdlString &version) __asm__("FUN_086c6530");
     int set(const CSwdlString &version) __asm__("FUN_086c6820");
@@ -347,9 +391,11 @@ private:
 class CSwdlFileModes {
 public:
     void setMode(int mode, unsigned id) __asm__("FUN_086cd6b4");
+    void removeHandle(int handle) __asm__("FUN_086cd7cc");
+    void remove(unsigned id) __asm__("FUN_086cd744");
 
 private:
-    int m_0[43];
+    int m_0[20];
 };
 
 class CSwdlContainerBase {
@@ -410,7 +456,7 @@ public:
     int selectedDevice() const __asm__("FUN_08675604");
     void selectDevice(unsigned char device) __asm__("FUN_086755a4");
     int isStarted() const __asm__("FUN_0867bf88");
-    int toggleSelection(unsigned char mode) __asm__("FUN_0867e494");
+    int toggleSelection(int mode) __asm__("FUN_0867e494");
     void setSummaryDeviceIndex(unsigned char index) __asm__("FUN_086768d4");
     void setSummaryDevice(const CSwdlString &device) __asm__("FUN_086766e0");
     void setSummaryDeviceNumber(int number) __asm__("FUN_0867674c");
@@ -490,10 +536,28 @@ public:
     void unmountMedium() __asm__("FUN_08687b50");
     CSwdlString path(int type) const __asm__("FUN_0867cd88");
     int saveValue(int value, const CSwdlString &name, int isRaw) __asm__("FUN_0867c4c4");
-    int saveText(const CSwdlString &text, const CSwdlString &name, int isRaw) __asm__("FUN_0867c3a4");
+    int saveValue(unsigned char value, const CSwdlString &name, int isRaw) __asm__("FUN_0867c3a4");
     signed char maxMediumNumber() const __asm__("FUN_0867b7f8");
     int assemblyId() const __asm__("FUN_0867b8d0");
     signed char mediumNumber() const __asm__("FUN_0867b9a8");
+    int isRepeatedUpdate() const __asm__("FUN_08674ce0");
+    void removeFile(const CSwdlString &path) __asm__("FUN_08674d88");
+    CSwdlString virtualCdPath() const __asm__("FUN_08674794");
+    CSwdlString serverPath() const __asm__("FUN_086748cc");
+    CSwdlString autoStartPath() const __asm__("FUN_08674b94");
+    void startAfterRestart() __asm__("FUN_0867d400");
+    void incrementRepeatCounter() __asm__("FUN_0867d2c4");
+    int hasFpgaDriver() const __asm__("FUN_0867c0b4");
+    int saveString(const char *text, const CSwdlString &name) __asm__("FUN_0867c270");
+    int saveMuInfo() __asm__("FUN_0867c5e4");
+    int retryStoppedUpdate(int isRetryAllowed) __asm__("FUN_0867af20");
+    int openFileSystem() __asm__("FUN_08679930");
+    int isVersionInRange(const CSwdlString &range) const __asm__("FUN_08675664");
+    CSwdlString region() const __asm__("FUN_086771ac");
+    int languageOf(const CSwdlString &name) const __asm__("FUN_08675b0c");
+    void selectApplication(int selection) __asm__("FUN_0867e40c");
+    void selectBootloader(int selection) __asm__("FUN_0867e384");
+    void refreshSelection() __asm__("FUN_0867e30c");
     void retryMedium() __asm__("FUN_0867b074");
     int hasRestartFile() const __asm__("FUN_08674bfc");
     int readMetaInfo() __asm__("FUN_08679fa4");
@@ -507,9 +571,9 @@ public:
     void saveSvmVersion(const CSwdlString &version) __asm__("FUN_08674668");
     int setSvmVersion(const CSwdlString &version) __asm__("FUN_0867603c");
     int svmState() __asm__("FUN_08676158");
-    static CSwdlString withoutLeadingZeros(const CSwdlString &number) __asm__("FUN_08674934");
+    CSwdlString withoutLeadingZeros(const CSwdlString &number) const __asm__("FUN_08674934");
     static int isEqualIgnoringCase(const char *a, const char *b, unsigned size) __asm__("FUN_08674e08");
-    static void skipLine(unsigned &position, unsigned size, const char *text) __asm__("FUN_08674e60");
+    void skipLine(unsigned &position, unsigned size, const char *text) const __asm__("FUN_08674e60");
     CSwdlString endTimeString() const __asm__("FUN_08676bb8");
     const CSwdlStringVector &lameClients() const { return m_lameClients; }
 
@@ -518,11 +582,20 @@ private:
     signed char m_currentModule;
     int m_d0[2];
     CSwdlFileModes m_fileModes;
+    int m_128;
+    int m_12c[2];
+    CSwdlFileSystem *m_fileSystem;
+    int m_138[7];
+    int m_fileSystemType;
+    int m_158[11];
     signed char m_currentDevice;
     int m_188[60];
     CSwdlString m_mediumDirectory;
     unsigned char m_mediumRetries;
-    int m_288[9];
+    int m_288[3];
+    int m_isVirtualCdActive;
+    CSwdlString m_repeatCount;
+    int m_2a4[2];
     CSwdlDeviceVector *m_deviceTable;
     int m_2b0[5];
     CASWDLSvmHistory *m_svmHistory;
@@ -531,13 +604,14 @@ private:
     CSwdlString m_path2;
     CSwdlString m_path4;
     int m_300[13];
-    CSwdlMediumRequest *m_mediumRequest;
+    CSwdlContainerTimers *m_timers;
     int m_338[16];
     CSwdlStringVector m_lameClients;
-    int m_394[24];
-    int m_isRestartRequired;
-    unsigned char m_repeatCounter;
-    int m_3fc[18];
+    CSwdlStringVector m_skippedDevices;
+    int m_3b0[5];
+    CSwdlMuInfo m_muInfo;
+    unsigned m_muInfoChecksum;
+    int m_400[17];
     int m_isShuttingDown;
 };
 

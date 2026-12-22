@@ -60,7 +60,7 @@ private:
     int m_4[2];
 };
 
-struct CSwdlVersionInfo {
+struct CSwdlInflateData {
     int m_0[8];
     int m_20;
     int m_24;
@@ -68,12 +68,12 @@ struct CSwdlVersionInfo {
     int m_2c[3];
 };
 
-struct CSwdlVersionInfoMapEntry {
-    CSwdlVersionInfoMapEntry(const unsigned &id, const CSwdlVersionInfo &value);
-    ~CSwdlVersionInfoMapEntry();
+struct CSwdlInflateDataMapEntry {
+    CSwdlInflateDataMapEntry(const unsigned &id, const CSwdlInflateData &value);
+    ~CSwdlInflateDataMapEntry();
 
     unsigned m_id;
-    CSwdlVersionInfo m_value;
+    CSwdlInflateData m_value;
 };
 
 class CSwdlCurrentDeviceMap {
@@ -311,15 +311,15 @@ private:
     int m_data[6];
 };
 
-class CSwdlVersionInfoMap {
+class CSwdlInflateDataMap {
 public:
-    CSwdlVersionInfoMap();
-    ~CSwdlVersionInfoMap();
+    CSwdlInflateDataMap();
+    ~CSwdlInflateDataMap();
     int count() const { return m_count; }
-    CSwdlVersionInfo &valueAt(int i) const __asm__("FUN_0865d184");
+    CSwdlInflateData &valueAt(int i) const __asm__("FUN_0865d184");
     int find(const unsigned &id) const __asm__("FUN_086604c4");
-    void set(const unsigned &id, const CSwdlVersionInfo &value) __asm__("FUN_0866850c");
-    int search(const CSwdlVersionInfoMapEntry &entry) const __asm__("FUN_0866046c");
+    void set(const unsigned &id, const CSwdlInflateData &value) __asm__("FUN_0866850c");
+    int search(const CSwdlInflateDataMapEntry &entry) const __asm__("FUN_0866046c");
 
 private:
     int m_count;
@@ -352,7 +352,7 @@ public:
     CSwdlOpenRequest *openRequest(unsigned id) __asm__("FUN_08667090");
     CSwdlTransfer *transfer(unsigned id) __asm__("FUN_08667580");
     void clear(unsigned id) __asm__("FUN_08662efc");
-    CSwdlVersionInfo &versionInfo(unsigned id, int isRequired) __asm__("FUN_08668570");
+    CSwdlInflateData &inflateData(unsigned id, int isRequired) __asm__("FUN_08668570");
     void checkUnexpectedUnlocks(int isRebootExpected) __asm__("FUN_08668a04");
     void setUnexpectedUnlockOccuredDuringDownload(int isExpected) __asm__("FUN_08668b0c");
     int eventOf(unsigned id) const __asm__("FUN_08661998");
@@ -385,7 +385,7 @@ public:
     void removeOpenRequest(unsigned id) __asm__("FUN_08662798");
     void notifyChanged() __asm__("FUN_0865bb54");
     int count() const __asm__("FUN_0865c664");
-    int fileType(unsigned id) const __asm__("FUN_08660620");
+    int downloadError(unsigned id) const __asm__("FUN_08660620");
     int isKeepAliveRunning(unsigned id) const __asm__("FUN_086616e0");
     int isKeepAliveRequested(unsigned id) const __asm__("FUN_08661694");
     void clearKeepAlive(unsigned id) __asm__("FUN_08662600");
@@ -408,6 +408,24 @@ public:
     void clearTransfers() __asm__("FUN_08665ba8");
     void setFlashTimeout(unsigned id, int timeout) __asm__("FUN_08663c48");
     char *cache(unsigned id) const __asm__("FUN_0865fe60");
+    void setCache(unsigned id, char *cache) __asm__("FUN_086664f0");
+    int clientHandle(unsigned id) const __asm__("FUN_0865f4d8");
+    void removeClientHandle(unsigned id) __asm__("FUN_086621d0");
+    void clearInstance(unsigned id) __asm__("FUN_0866215c");
+    void setOpenTime(unsigned id, unsigned time) __asm__("FUN_08666c94");
+    void setRepositioning(unsigned id, int isRepositioning) __asm__("FUN_08665364");
+    void setDownloadError(unsigned id, int error) __asm__("FUN_0866825c");
+    void setMode(unsigned id, int mode) __asm__("FUN_08665ef8");
+    int readSize(unsigned id) const __asm__("FUN_0865f47c");
+    void setReadSize(unsigned id, int size) __asm__("FUN_08663d88");
+    int checksumPosition(unsigned id) const __asm__("FUN_0865f3c4");
+    void setChecksumPosition(unsigned id, int position) __asm__("FUN_08663ce8");
+    void resetModes() __asm__("FUN_086660d4");
+    void setDefaultMode(int mode) __asm__("FUN_0865bbdc");
+    int fileSize(unsigned id) const __asm__("FUN_0865f6e4");
+    CSwdlString section(unsigned id) const __asm__("FUN_0865f9e4");
+    int fileState(unsigned id) const __asm__("FUN_08660cb0");
+    void setReadTime(unsigned id, unsigned time) __asm__("FUN_08666d84");
     void removeCache(unsigned id) __asm__("FUN_086628c4");
     void clearKeepAlives() __asm__("FUN_08663b20");
     void clearModes() __asm__("FUN_08664ffc");
@@ -479,7 +497,7 @@ private:
     CSwdlIntMap m_518;
     CSwdlStringMap m_534;
     CSwdlFlagMap m_558;
-    CSwdlVersionInfoMap m_versionInfos;
+    CSwdlInflateDataMap m_inflateData;
     CSwdlResultMap m_5c4;
     CSwdlFlagMap m_rebooting;
     CSwdlFlagMap m_criticalUnlocks;

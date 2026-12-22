@@ -13,23 +13,23 @@ static inline int isUnexpected(const int &isRebootExpected, const int &isRebooti
     return !isRebootExpected || !isRebooting;
 }
 
-CSwdlVersionInfo &CASWDLCurrentDevices::versionInfo(unsigned id, int isRequired)
+CSwdlInflateData &CASWDLCurrentDevices::inflateData(unsigned id, int isRequired)
 {
     CSwdlLock lock(m_mutex);
-    int i = m_versionInfos.find(id);
+    int i = m_inflateData.find(id);
     if (i == -1) {
         if (isRequired)
             hbAssertFailed(1792, sCASWDLCurrentDevicesCpp);
-        CSwdlVersionInfo info;
+        CSwdlInflateData info;
         info.m_20 = 0;
         info.m_24 = 0;
         info.m_28 = 0;
-        m_versionInfos.set(id, info);
-        i = m_versionInfos.find(id);
+        m_inflateData.set(id, info);
+        i = m_inflateData.find(id);
         if (i == -1)
             hbAssertFailed(1801, sCASWDLCurrentDevicesCpp);
     }
-    return m_versionInfos.valueAt(i);
+    return m_inflateData.valueAt(i);
 }
 
 void CASWDLCurrentDevices::checkUnexpectedUnlocks(int isRebootExpected)

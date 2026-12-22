@@ -65,7 +65,7 @@ void CACtrlSoftwareDownload::logDevices(int isStarted)
 
 int CACtrlSoftwareDownload::errorCode(unsigned id, int isOpen)
 {
-    int type = currentDevices()->fileType(id);
+    int type = currentDevices()->downloadError(id);
     int code;
     if (isOpen) {
         code = 33;
@@ -235,7 +235,7 @@ void CACtrlSoftwareDownload::cleanupFileProcessing(unsigned id)
 void CACtrlSoftwareDownload::logUserDecision(int isRetry, unsigned id)
 {
     int event;
-    switch (currentDevices()->fileType(id)) {
+    switch (currentDevices()->downloadError(id)) {
     case 11:
         event = isRetry ? 307 : 321;
         break;

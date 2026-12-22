@@ -31,6 +31,7 @@ public:
     void trim() __asm__("FUN_08651420");
     CSwdlString trimmed() const __asm__("FUN_08609e5c");
     int at(int i) const __asm__("FUN_08609e48");
+    int charAt(int i) const __asm__("FUN_086e3694");
     int lastIndexOf(const CSwdlString &s) const __asm__("FUN_08609b40");
     CSwdlString toUpper() const __asm__("FUN_086e353c");
     CSwdlString toLower() const __asm__("FUN_086e34c8");
