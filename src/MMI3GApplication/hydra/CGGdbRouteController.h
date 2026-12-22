@@ -41,6 +41,8 @@ public:
     void calculateArea() __asm__("FUN_08ca90ec");
     int isTransferring() const { return m_isTransferring; }
     int isObsolete() const { return m_isObsolete; }
+    int getRouteId() const { return m_routeId; }
+    int getLastPoint() const { return m_points.count() - 1; }
 
     int m_0;
     int m_routeId;
@@ -67,8 +69,11 @@ public:
     CGGdbConvertedRoute();
     void copy(CGGdbConvertedRoute *other) __asm__("FUN_08cc12c4");
     void complete() __asm__("FUN_08cc20f0");
+    int getLineAmount() const { return m_lineAmount; }
+
     int m_pointAmount;
-    int m_32[2];
+    int m_lineAmount;
+    int m_36;
     int m_isComplete;
 };
 
@@ -78,6 +83,7 @@ public:
     CGGdbRawRouteReference(const CGGdbRawRouteReference &other);
     CGGdbRawRouteReference &operator=(const CGGdbRawRouteReference &other) __asm__("FUN_08cbbe0c");
     int isValid() const { return m_object != 0; }
+    int operator!=(const CGGdbRawRouteReference &other) const { return m_object != other.m_object; }
     CGGdbRawRoute *operator->() const { return static_cast<CGGdbRawRoute *>(m_object); }
 };
 
@@ -99,6 +105,8 @@ struct SGGdbRouteConversion {
     SGGdbRouteConversion();
     void reset() __asm__("FUN_08c90204");
     void resetReusedRoute() __asm__("FUN_08c901bc");
+    int getRouteId() const { return m_rawRouteId; }
+    short getLevel() const { return m_level; }
 
     int m_0;
     int m_4;
@@ -188,6 +196,8 @@ public:
     void checkProviders() __asm__("FUN_08c90944");
     void removeConversionTask(int index) __asm__("FUN_08c9219c");
     void handleConversionTasks() __asm__("FUN_08c922e8");
+    void addConversionTasks(CGGdbDatabase *gdb, const SGRouteKey &key, const CGGdbRawRouteReference &rawRoute,
+                            const CGGdbRawRouteReference &previousRoute) __asm__("FUN_08c92e70");
 
     void completeConvertRoute(SGGdbRouteConversion &conversion, CGGdbRawRouteReference &rawRoute)
         __asm__("FUN_08c9270c");
