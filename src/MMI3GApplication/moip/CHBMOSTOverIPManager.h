@@ -563,12 +563,16 @@ struct CMoipManagerEntry {
 
 class CMoipManagerList {
 public:
+    CMoipManagerList();
     CMoipManagerEntry &at(int i) __asm__("FUN_08183204");
     void add(const CMoipManagerEntry &entry) __asm__("FUN_08184914");
     int count() const { return m_count; }
 
 private:
     int m_count;
+    int m_capacity;
+    CMoipManagerEntry *m_entries;
+    long long m_c;
 };
 
 CMoipManagerList *moipManagers() __asm__("FUN_08182b34");
