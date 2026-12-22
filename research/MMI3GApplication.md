@@ -3487,6 +3487,9 @@ Parked:
   one register. Ruled out: `const T &` and pointer setters, pointer objects assigned from a temporary, one-pass loops, inline clears.
 - `08f7898c` (`CSmsPdu::findElement`): only the registers of `count` (r7) and `position` (r6) are swapped. Ruled out: signed
   and unsigned types of both, declaration order, `for` and `while`, one or two additions, element pointer reused or stepped.
+  Retry 881e: a search over 4992 sources (both declaration orders, `int`/`unsigned` for each, `while`/`for`/`do`, the
+  length as member, `unsigned char` or `unsigned` local, both element forms, `count++`/`++count`, five forms of the
+  advance, both operand orders of the test) gives the same six lines every time: the swap is not in these shapes.
 
 - `08f8a608` (`dumpAttributes(int role)`, Bluetooth DevCtrl test): two pairs differ, both before a call to `08f8893c`: for the
   connections count and the passkey device the firmware sets `r4` (state) first and loads `r8` in the delay slot, ours
@@ -3896,8 +3899,6 @@ Parked functions, with the best attempt and what was ruled out:
 - `08077994` (`CHBStringIterator::operator-`): the character length table value must be extended in its own register
   (`extu.b r1,r1; cmp/hi r2,r1`) and the next position copied before the length test; `p += length; if (length > 6)
   p = end + 1;` in the function body with a second local for the loop step is closest (17 lines). Inline helpers are worse.
-- `08069248` (`CHBDeviceAdmin::setInstance`): 2 instructions swapped; with `(address & 0xff00U) | instanceId` as the key ours
-  loads the address of the insert function before it sets `r4`. Ruled out: 16 forms of the key and of its local.
 
 ## HB framework 08080000..080affff
 

@@ -153,3 +153,26 @@ CHBDeviceAdmin::~CHBDeviceAdmin()
     }
     hbReleaseSubSystem(mostSubSystem);
 }
+
+bool CHBDeviceAdmin::setInstance(const unsigned short address, int instanceId)
+{
+    bool changed = false;
+    unsigned short key = address;
+    unsigned short newKey;
+    CHBDevice *device = 0;
+    int index = m_devices.indexOf(key);
+    if (index != -1) {
+        device = m_devices.at(index).m_device;
+        if (device == 0) {
+            hbAssertFailed(122, deviceAdminFile);
+        } else {
+            device->setInstance(instanceId);
+            m_devices.remove(index);
+            unsigned value = (key & 0xff00U) | instanceId;
+            newKey = value;
+            m_devices.insert(newKey, device);
+            changed = true;
+        }
+    }
+    return changed;
+}

@@ -8762,3 +8762,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   with several uses, stays, and the single tests that reach it keep their jumps. With six bodies the 720 orders,
   times merged or separate labels and an empty or assigning `default`, are a few seconds of compiles: search
   them instead of reasoning about the tree.
+- **Two argument loads swapped before a call: move the result flag's assignment.** `changed = true;` between the
+  virtual call and the two list calls that follow it is a delayed-slot filler for the first of them, and with it
+  there the last call loads its function address before its `this`. Set after the last call the flag is still
+  `mov #1` in the first slot (it is a register, the scheduler lifts it), and the last call's arguments come in
+  the firmware's order. A flag's statement position is a free variable in a variant search: try it at every
+  place between the test that guards it and the return.
