@@ -57,6 +57,7 @@ public:
     CHBBinaryData(const CHBBinaryData &data);
     ~CHBBinaryData();
     void operator=(const CHBBinaryPtr &ptr) __asm__("FUN_0832c820");
+    CHBBinaryData &operator=(const CHBBinaryData &data) __asm__("FUN_0832ca40");
     const CHBBinaryPtr &ptr() const __asm__("FUN_0832c5e4");
 
     void clear() __asm__("FUN_0832c7d4");
@@ -82,6 +83,7 @@ private:
 
 class CHBBinaryBuilder {
 public:
+    CHBBinaryBuilder(unsigned capacity, unsigned increment);
     ~CHBBinaryBuilder();
     const char *data(unsigned offset, unsigned *left) const __asm__("FUN_0832c364");
     CHBBinaryData detach() __asm__("FUN_0832c3c8");

@@ -33,6 +33,7 @@ public:
     CHBSqlSerializedRecordset(const CHBSqlSerializedRecordset &recordset);
     CHBSqlSerializedRecordset(CHBSqlRecordset &recordset, int first, int last);
     virtual ~CHBSqlSerializedRecordset();
+    CHBSqlSerializedRecordset &operator=(const CHBSqlSerializedRecordset &other) __asm__("FUN_08322bbc");
     virtual int isEmpty() const;
     virtual int count() const;
     virtual int columnType(int column) const;

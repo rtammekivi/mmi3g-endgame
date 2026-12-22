@@ -19,14 +19,6 @@ extern const char emptyText[] __asm__("d_09489500");
 extern const CHBTraceInfo writeTrace __asm__("d_09cd8c64");
 extern const CHBTraceInfo readTrace __asm__("d_09cd8c70");
 
-class CHBDmsStreamable {
-public:
-    virtual ~CHBDmsStreamable();
-    virtual int typeId();
-    virtual void retain();
-    virtual void release();
-};
-
 int CHBVariant::write(CHBDmsOutputStream &stream) const
 {
     unsigned char type = m_type;

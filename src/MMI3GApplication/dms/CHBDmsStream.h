@@ -5,7 +5,15 @@
 
 #include "CHBString.h"
 
-class CHBDmsStreamable;
+class CHBDmsStreamable {
+public:
+    virtual ~CHBDmsStreamable();
+    virtual int isEqual(const CHBDmsStreamable &other) const;
+    virtual void retain();
+    virtual void release();
+    virtual CHBDmsStreamable *clone() const;
+    virtual unsigned typeId() const;
+};
 
 class CHBDmsInputStream {
 public:

@@ -64,9 +64,12 @@ struct CHBVariantValue {
 class CHBVariant : public CHBVariantValue {
 public:
     CHBVariant();
+    CHBVariant(unsigned value);
     CHBVariant(long long value);
     CHBVariant(unsigned long long value);
     CHBVariant(const CHBString &text, int isShared);
+    CHBVariant(const CHBBinaryData &data);
+    CHBVariant(const CHBVariant &other);
     ~CHBVariant();
     const CHBVariantValue &value() const __asm__("FUN_08329454");
     void clear() __asm__("FUN_08328c8c");
@@ -80,6 +83,7 @@ public:
     int toBinary(CHBBinaryData &data) const __asm__("FUN_08329288");
     float toFloat() const __asm__("FUN_083291cc");
     CHBString toString() const __asm__("FUN_08329238");
+    CHBString toString(int isQuoted) const __asm__("FUN_08331ec4");
     CDateTime toTime() const __asm__("FUN_083291f0");
     CHBDmsStreamable *toObject() const __asm__("FUN_0832937c");
     CHBVariantList toList() const __asm__("FUN_08329394");
@@ -121,6 +125,8 @@ class CHBVariantList {
 public:
     CHBVariantList();
     ~CHBVariantList();
+    unsigned count() const __asm__("FUN_0831c510");
+    CHBVariant at(unsigned index) const __asm__("FUN_0831a890");
     const CHBVariantRow &row() const __asm__("FUN_08328eec");
     int write(CHBDmsOutputStream &stream) const __asm__("FUN_08329e44");
     int read(CHBDmsInputStream &stream) __asm__("FUN_0832a680");
@@ -134,6 +140,8 @@ class CHBVariantMap {
 public:
     CHBVariantMap();
     ~CHBVariantMap();
+    unsigned count() const __asm__("FUN_0831c4f0");
+    CHBVariantList at(unsigned index) const __asm__("FUN_0831cf64");
     int write(CHBDmsOutputStream &stream) const __asm__("FUN_08329a74");
     int read(CHBDmsInputStream &stream) __asm__("FUN_0832a17c");
 
