@@ -3163,3 +3163,12 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     ours computes it in `r5`. Ruled out: upcast helpers, casts, a listener local.
 - Skipped: `0874b364` and `087680fc` start inside the previous function; `0873c510 0874d004 0874d940 08751750 08755568
   08758ad8 0875d2f0 08761a80 08766c08` are static initialiser glue (`priority == 0xffff && init == 1`).
+
+## Navigation and TMC controllers (0x8590000-0x85c0000, `nav/`)
+
+- Parked:
+  - `085ab8f4` (`CWndClient::requestWindowPane`): only the registers of `this` and `m_busy` are swapped (`r9`/`r8`). Ruled out:
+    a named or temporary empty list, both branch orders, an early return, zero constants or `m_busy` as arguments, all flags.
+  - `085aba00` (`CWndClient::receiveWindowPane`): the address of the second `isEnabled` in the event loop is shared with the
+    first (`r8`) and the inner loop compares a separate zero with the count; ours loads the address again and compares the
+    counter. Ruled out: counter scopes, `while`, an event reference, `int` for `bool`, the cse, gcse, jump and loop flags.
