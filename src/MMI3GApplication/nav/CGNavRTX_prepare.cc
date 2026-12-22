@@ -14,6 +14,7 @@ extern const char s_RTX_fRtx_PrepareSegmentCardSibling_Segment_dir_i[] __asm__("
 extern const char s_RTX_fRtx_PrepareSegmentCardIntersection_Segment[] __asm__("s_094000cc");
 extern const char s_RTX_requestEB_BoltToIndex_Set_Position[] __asm__("s_09400474");
 extern const char s_RTX_requestEB_BoltToIndex_invalid_Position_Range[] __asm__("s_094004a4");
+extern const char s_RTX_prepareRouteSegmentCard_Segment_of_Level[] __asm__("s_09400104");
 
 int CGNavRTX::prepareSiblings(CHBInputStream &stream)
 {
@@ -125,4 +126,31 @@ void CGNavRTX::requestBoltToIndex(const int &index, const int &isSkipping)
     } else {
         onPosition(-1);
     }
+}
+
+int CGNavRTX::prepareRoads(CHBInputStream &stream)
+{
+    int isRequested = 0;
+    CHBTrace trace(&s_prepare);
+    int level;
+    readType(stream, level);
+    CNavIntersection segment;
+    if (level == 64 || (level > 64 && m_ways.count() > 0)) {
+        setStatus(2);
+        m_1200 = level;
+        m_3340 = 0;
+        if (m_road.count() > 0) {
+            segment.m_id = m_road.segmentId();
+            segment.m_type = 3;
+            segment.m_isUnnamed = 1;
+            if (trace.isEnabled(8)) {
+                CHBString text;
+                segment.m_id.toString(text);
+                trace.info(s_RTX_prepareRouteSegmentCard_Segment_of_Level, text.c_str(), level);
+            }
+            requestSegmentInfo(m_proxy, this, segment, m_1200, 0, 0, 0);
+            isRequested = 1;
+        }
+    }
+    return isRequested;
 }
