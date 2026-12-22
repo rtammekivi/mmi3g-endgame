@@ -8,6 +8,9 @@
 extern "C" void *memcpy(void *target, const void *source, unsigned size);
 extern "C" void *memset(void *target, int value, unsigned size);
 
+class CDecompression;
+struct SOrionComposite;
+
 enum EOrionPartKind { PartKind_Constant = 1, PartKind_Direct, PartKind_Indirect };
 enum EOrionCompositeKind { CompositeKind_Table = 1, CompositeKind_Structure, CompositeKind_Array };
 enum EOrionMatchState { MatchState_Matched = 4 };
@@ -34,11 +37,44 @@ struct SOrionName {
 struct SOrionContainerPart {
     UInt8 m_kind;
     UInt8 m_type;
-    char m_2[18];
+    char m_2[6];
+    UInt8 m_decompressionAmount;
+    CDecompression **m_decompressions;
+    char m_10[4];
     UInt16 m_alignment;
     UInt32 m_size;
     UInt32 m_value;
     UInt32 m_offset;
+    UInt32 m_elementAmount;
+    UInt32 m_elementSize;
+};
+
+struct SOrionMemberDescription {
+    char m_0[64];
+    UInt32 m_offset;
+    UInt8 m_type;
+    char m_45[11];
+    const void *m_defaultValue;
+};
+
+struct SOrionArrayDescription {
+    UInt16 m_alignment;
+    UInt32 m_offset;
+    UInt32 m_size;
+    UInt32 m_c;
+    UInt32 m_distance;
+};
+
+struct SOrionContainerMember {
+    UInt8 m_kind;
+    UInt8 m_type;
+    SOrionComposite *m_composite;
+    UInt8 m_partAmount;
+    SOrionContainerPart **m_parts;
+    UInt8 m_matchState;
+    char m_11[67];
+    SOrionArrayDescription *m_array;
+    SOrionMemberDescription *m_description;
 };
 
 struct SOrionTableDescription {
@@ -55,7 +91,8 @@ struct SOrionComposite {
     UInt8 m_kind;
     char m_1[67];
     UInt32 m_objectAmount;
-    char m_48[8];
+    UInt8 m_memberAmount;
+    SOrionContainerMember **m_members;
     SOrionTableDescription *m_table;
     UInt8 m_matchState;
 };
