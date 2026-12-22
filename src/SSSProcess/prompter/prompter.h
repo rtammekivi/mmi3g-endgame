@@ -19,10 +19,16 @@ struct GCFFv {
 
 struct PromptMarker {
     struct GCFStruct *gcf;
+    int numPackets;
 };
 
 struct PromptChannel {
     int (*setModeSwitchCb)(struct PromptChannel *channel, int a, int b, int c, int remove);
+    void *f4;
+    int (*getBuffer)(struct PromptChannel *channel, int kind, void *cb, void *cbData, void **buf, unsigned int size);
+    int (*releaseBuffer)(struct PromptChannel *channel, void *buf);
+    void *f16;
+    int (*sendBuffer)(struct PromptChannel *channel, void *buf, unsigned int len, int timeout);
 };
 
 struct PrompterMsg {

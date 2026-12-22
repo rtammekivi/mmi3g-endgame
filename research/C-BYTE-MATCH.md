@@ -6886,3 +6886,9 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - `r = ""; if (cmp == 0) r = value;` in the original comes from `if (cmp != 0) r = ""; else r = value;`, not from `?:`.
 - `a->x = b->y = 0` expands the outer address (`a`) before the inner store: use it when the load of `a` precedes the
   store to `b->y` while the store to `a->x` comes last and no order of two statements gives that.
+- `not`/`and #1` of a carry mask (`ret &= -(len != 0)`) comes from `ret = 1; if (len == 0) ret = 0;`, not from
+  `ret = len != 0`.
+- Zero stores that reuse the register of a pointer just tested against 0, while `ret` is 0 too: `ret = 0` is set in each
+  failing branch (`if (a == 0) ret = 0; else if ...`), not once at the top.
+- When the order of independent stores ignores the source order, change the field types: the scheduler ranks a store by the
+  later loads it may alias, so `void *`, `char *` and `int` fields sort differently.
