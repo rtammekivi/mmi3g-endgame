@@ -44,9 +44,40 @@ struct CSwdlOpenRequest {
     int m_handle;
 };
 
+struct CSwdlStringMapEntry {
+    unsigned m_id;
+    CSwdlString m_value;
+};
+
+class CSwdlTransfer {
+public:
+    CSwdlTransfer(int value);
+    virtual ~CSwdlTransfer();
+
+private:
+    int m_4[2];
+};
+
+struct CSwdlVersionInfo {
+    int m_0[8];
+    int m_20;
+    int m_24;
+    int m_28;
+    int m_2c[3];
+};
+
+struct CSwdlVersionInfoMapEntry {
+    CSwdlVersionInfoMapEntry(const unsigned &id, const CSwdlVersionInfo &value);
+    ~CSwdlVersionInfoMapEntry();
+
+    unsigned m_id;
+    CSwdlVersionInfo m_value;
+};
+
 class CSwdlCurrentDeviceMap {
 public:
     CSwdlCurrentDeviceMap();
+    ~CSwdlCurrentDeviceMap();
     int count() const { return m_count; }
     const CSwdlCurrentDeviceMapEntry &at(int i) const __asm__("FUN_0865c830");
     const CSwdlCurrentDevice &valueAt(int i) const __asm__("FUN_0865c868");
@@ -59,26 +90,14 @@ private:
     int m_data[10];
 };
 
-class CSwdlIntMap {
+class CSwdlEventMap {
 public:
-    CSwdlIntMap();
+    CSwdlEventMap();
+    ~CSwdlEventMap();
     int count() const { return m_count; }
-    const CSwdlIntMapEntry &at(int i) const __asm__("FUN_0865c730");
-    const int &valueAt(int i) const __asm__("FUN_0865c7c8");
-    int find(const unsigned &id) const __asm__("FUN_0865f2b8");
-
-private:
-    int m_count;
-    int m_data[6];
-};
-
-class CSwdlFlagMap {
-public:
-    CSwdlFlagMap();
-    int count() const { return m_count; }
-    const CSwdlFlagMapEntry &at(int i) const __asm__("FUN_08114250");
-    const int &valueAt(int i) const __asm__("FUN_0865d038");
-    int find(const unsigned &id) const __asm__("FUN_0865ff88");
+    int find(const unsigned &id) const __asm__("FUN_08661954");
+    void set(const unsigned &id, const int &value) __asm__("FUN_0866477c");
+    void remove(int first, int last) __asm__("FUN_08662b84");
 
 private:
     int m_count;
@@ -88,9 +107,12 @@ private:
 class CSwdlStateMap {
 public:
     CSwdlStateMap();
+    ~CSwdlStateMap();
     int count() const { return m_count; }
     const int &valueAt(int i) const __asm__("FUN_0865d70c");
     int find(const unsigned &id) const __asm__("FUN_08661ab8");
+    void set(const unsigned &id, const int &value) __asm__("FUN_086644c0");
+    void remove(int first, int last) __asm__("FUN_08662bfc");
 
 private:
     int m_count;
@@ -100,22 +122,212 @@ private:
 class CSwdlStringMap {
 public:
     CSwdlStringMap();
+    ~CSwdlStringMap();
     int count() const { return m_count; }
+    const CSwdlStringMapEntry &at(int i) const __asm__("FUN_0865c7e0");
     const CSwdlString &valueAt(int i) const __asm__("FUN_0865c818");
     int find(const unsigned &id) const __asm__("FUN_0865f88c");
+    void set(const unsigned &id, const CSwdlString &value) __asm__("FUN_086637f0");
+    void remove(int i) __asm__("FUN_08662300");
 
 private:
     int m_count;
     int m_data[8];
 };
 
+class CSwdlCharMap {
+public:
+    CSwdlCharMap();
+    ~CSwdlCharMap();
+    int count() const { return m_count; }
+    const char &valueAt(int i) const __asm__("FUN_0865d634");
+    int find(const unsigned &id) const __asm__("FUN_086617e8");
+    void set(const unsigned &id, const char &value) __asm__("FUN_08664d2c");
+    void remove(int i) __asm__("FUN_08662a84");
+
+private:
+    int m_count;
+    int m_data[6];
+};
+
+class CSwdlIntMap {
+public:
+    CSwdlIntMap();
+    ~CSwdlIntMap();
+    int count() const { return m_count; }
+    const CSwdlIntMapEntry &at(int i) const __asm__("FUN_0865c730");
+    const int &valueAt(int i) const __asm__("FUN_0865c7c8");
+    int find(const unsigned &id) const __asm__("FUN_0865f2b8");
+    void set(const unsigned &id, const unsigned &value) __asm__("FUN_08663be4");
+    void remove(int i) __asm__("FUN_086620f0");
+
+private:
+    int m_count;
+    int m_data[6];
+};
+
+class CSwdlFlagMap {
+public:
+    CSwdlFlagMap();
+    ~CSwdlFlagMap();
+    int count() const { return m_count; }
+    const CSwdlFlagMapEntry &at(int i) const __asm__("FUN_08114250");
+    const int &valueAt(int i) const __asm__("FUN_0865d038");
+    int find(const unsigned &id) const __asm__("FUN_0865ff88");
+    void set(const unsigned &id, const int &value) __asm__("FUN_086650b4");
+    void remove(int i) __asm__("FUN_08662af8");
+    void clear() __asm__("FUN_086689c8");
+
+private:
+    int m_count;
+    int m_data[6];
+};
+
+class CSwdlProgressMap {
+public:
+    CSwdlProgressMap();
+    ~CSwdlProgressMap();
+    int count() const { return m_count; }
+    int find(const unsigned &id) const __asm__("FUN_08660f50");
+    void remove(int first, int last) __asm__("FUN_08662c74");
+
+private:
+    int m_count;
+    int m_data[6];
+};
+
+class CSwdlSpeedMap {
+public:
+    CSwdlSpeedMap();
+    ~CSwdlSpeedMap();
+    int count() const { return m_count; }
+    int find(const unsigned &id) const __asm__("FUN_086610c8");
+    void remove(int i) __asm__("FUN_08662998");
+
+private:
+    int m_count;
+    int m_data[6];
+};
+
+class CSwdlModeMap {
+public:
+    CSwdlModeMap();
+    ~CSwdlModeMap();
+    int count() const { return m_count; }
+    const int &valueAt(int i) const __asm__("FUN_0865d49c");
+    int find(const unsigned &id) const __asm__("FUN_08660dd8");
+    void remove(int i) __asm__("FUN_08662e54");
+
+private:
+    int m_count;
+    int m_data[6];
+};
+
+class CSwdlFileMap {
+public:
+    CSwdlFileMap();
+    ~CSwdlFileMap();
+    int count() const { return m_count; }
+    int find(const unsigned &id) const __asm__("FUN_08660c6c");
+    void remove(int first, int last) __asm__("FUN_08662d64");
+
+private:
+    int m_count;
+    int m_data[6];
+};
+
 class CSwdlOpenRequestMap {
 public:
     CSwdlOpenRequestMap();
+    ~CSwdlOpenRequestMap();
     int count() const { return m_count; }
-    CSwdlOpenRequest *const &valueAt(int i) const __asm__("FUN_0865cf10");
+    CSwdlOpenRequest *&valueAt(int i) const __asm__("FUN_0865cf10");
     int find(const unsigned &id) const __asm__("FUN_08660aa8");
+    void set(const unsigned &id, CSwdlOpenRequest *const &value) __asm__("FUN_0866702c");
     void remove(int i) __asm__("FUN_08662780");
+    void clear() __asm__("FUN_08667288");
+
+private:
+    int m_count;
+    int m_data[6];
+};
+
+class CSwdlBufferMap {
+public:
+    CSwdlBufferMap();
+    ~CSwdlBufferMap();
+    int count() const { return m_count; }
+    char *&valueAt(int i) const __asm__("FUN_0865cfe8");
+    int find(const unsigned &id) const __asm__("FUN_0865fdb0");
+    int set(const unsigned &id, char *const &value) __asm__("FUN_08666370");
+    void remove(int i) __asm__("FUN_086628ac");
+    void clear() __asm__("FUN_08666690");
+
+private:
+    int m_count;
+    int m_data[6];
+};
+
+class CSwdlTimerMap {
+public:
+    CSwdlTimerMap();
+    ~CSwdlTimerMap();
+    int count() const { return m_count; }
+    int find(const unsigned &id) const __asm__("FUN_08660738");
+    void remove(int i) __asm__("FUN_08662ee4");
+
+private:
+    int m_count;
+    int m_data[6];
+};
+
+class CSwdlTransferMap {
+public:
+    CSwdlTransferMap();
+    ~CSwdlTransferMap();
+    int count() const { return m_count; }
+    CSwdlTransfer *&valueAt(int i) const __asm__("FUN_0865d354");
+    int find(const unsigned &id) const __asm__("FUN_086609a8");
+    void set(const unsigned &id, CSwdlTransfer *const &value) __asm__("FUN_0866751c");
+    void remove(int first, int last) __asm__("FUN_08662cec");
+    void clear() __asm__("FUN_08667784");
+
+private:
+    int m_count;
+    int m_data[6];
+};
+
+class CSwdlRequestMap {
+public:
+    CSwdlRequestMap();
+    ~CSwdlRequestMap();
+    int count() const { return m_count; }
+
+private:
+    int m_count;
+    int m_data[6];
+};
+
+class CSwdlVersionInfoMap {
+public:
+    CSwdlVersionInfoMap();
+    ~CSwdlVersionInfoMap();
+    int count() const { return m_count; }
+    CSwdlVersionInfo &valueAt(int i) const __asm__("FUN_0865d184");
+    int find(const unsigned &id) const __asm__("FUN_086604c4");
+    void set(const unsigned &id, const CSwdlVersionInfo &value) __asm__("FUN_0866850c");
+    int search(const CSwdlVersionInfoMapEntry &entry) const __asm__("FUN_0866046c");
+
+private:
+    int m_count;
+    int m_data[19];
+};
+
+class CSwdlResultMap {
+public:
+    CSwdlResultMap();
+    ~CSwdlResultMap();
+    int count() const { return m_count; }
 
 private:
     int m_count;
@@ -124,7 +336,28 @@ private:
 
 class CASWDLCurrentDevices {
 public:
+    CASWDLCurrentDevices(CSwdlMutex *mutex);
     virtual ~CASWDLCurrentDevices();
+    int defaultMode(unsigned id) const __asm__("FUN_08660e1c");
+    void setInstance(unsigned id, unsigned instance) __asm__("FUN_08663e28");
+    void clearFiles(unsigned id) __asm__("FUN_086640c0");
+    void setEvent(unsigned id, int event, int isNotified) __asm__("FUN_086647e0");
+    int setUserInfo(unsigned id, int state, const CSwdlString &text) __asm__("FUN_0866489c");
+    void setHardware(unsigned id, char hardware, int isNotified) __asm__("FUN_08664d90");
+    void setCriticalUnlockDuringFlashTimeout(const CHBList<unsigned> &ids) __asm__("FUN_08665220");
+    char *uploadBuffer(unsigned id) __asm__("FUN_086663ac");
+    CSwdlOpenRequest *openRequest(unsigned id) __asm__("FUN_08667090");
+    CSwdlTransfer *transfer(unsigned id) __asm__("FUN_08667580");
+    void clear(unsigned id) __asm__("FUN_08662efc");
+    CSwdlVersionInfo &versionInfo(unsigned id, int isRequired) __asm__("FUN_08668570");
+    void checkUnexpectedUnlocks(int isRebootExpected) __asm__("FUN_08668a04");
+    void setUnexpectedUnlockOccuredDuringDownload(int isExpected) __asm__("FUN_08668b0c");
+    int eventOf(unsigned id) const __asm__("FUN_08661998");
+    CSwdlString userInfoText(unsigned id) const __asm__("FUN_0865f8f0");
+    void setProgress(unsigned id, int current, int total) __asm__("FUN_08664058");
+    void clearLast(unsigned id) __asm__("FUN_08662b10");
+    void removeFrom(unsigned id, CSwdlStringMap &map) __asm__("FUN_08662318");
+    void removeFrom(unsigned id, CSwdlIntMap &map) __asm__("FUN_08662108");
     unsigned idOfInstance(int instance) const __asm__("FUN_0865c744");
     CSwdlString dumpUniqueNames() const __asm__("FUN_0865c880");
     CSwdlString dumpHwInstances() const __asm__("FUN_0865c978");
@@ -155,27 +388,60 @@ public:
 
 private:
     CSwdlCurrentDeviceMap m_devices;
-    int m_30[18];
+    CSwdlCurrentDeviceMap m_previousDevices;
+    CSwdlEventMap m_events;
     CSwdlStateMap m_userInfoStates;
     CSwdlStringMap m_userInfoTexts;
-    int m_b8[72];
+    CSwdlStringMap m_userInfos;
+    CSwdlStringMap m_modules;
+    CSwdlStringMap m_files;
+    CSwdlCharMap m_hardware;
+    CSwdlIntMap m_140;
+    CSwdlIntMap m_15c;
+    long long m_lastNotification;
+    unsigned m_notificationInterval;
+    CSwdlProgressMap m_184;
+    CSwdlSpeedMap m_1a0;
+    CSwdlIntMap m_1bc;
     CSwdlIntMap m_instances;
-    int m_1f4[7];
+    CSwdlIntMap m_1f4;
     CSwdlIntMap m_current;
     CSwdlIntMap m_total;
-    int m_248[16];
+    CSwdlIntMap m_248;
+    CSwdlStringMap m_264;
     CSwdlStringMap m_fileNames;
     CSwdlStringMap m_filePaths;
     CSwdlIntMap m_fileTypes;
-    int m_2ec[22];
+    CSwdlFlagMap m_2ec;
+    CSwdlModeMap m_modes;
+    int m_defaultMode;
+    CSwdlFileMap m_328;
     CSwdlOpenRequestMap m_openRequests;
-    int m_360[73];
+    CSwdlStringMap m_360;
+    CSwdlBufferMap m_buffers;
+    CSwdlBufferMap m_3a0;
+    int m_3bc;
+    CSwdlIntMap m_3c0;
+    CSwdlTimerMap m_3dc;
+    CSwdlTimerMap m_3f8;
+    CSwdlTimerMap m_414;
+    CSwdlIntMap m_430;
+    CSwdlTransferMap m_transfers;
+    CSwdlIntMap m_468;
     CSwdlIntMap m_openFlags;
-    int m_4a0[80];
+    CSwdlTimerMap m_4a0;
+    CSwdlStringMap m_4bc;
+    CSwdlIntMap m_4e0;
+    CSwdlRequestMap m_4fc;
+    CSwdlIntMap m_518;
+    CSwdlStringMap m_534;
+    CSwdlFlagMap m_558;
+    CSwdlVersionInfoMap m_versionInfos;
+    CSwdlResultMap m_5c4;
     CSwdlFlagMap m_rebooting;
     CSwdlFlagMap m_criticalUnlocks;
     CSwdlFlagMap m_unexpectedUnlocks;
-    int m_634[7];
+    CSwdlBufferMap m_uploadBuffers;
     CSwdlMutex *m_mutex;
 };
 

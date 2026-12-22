@@ -28,6 +28,7 @@ public:
     CSwdlString &setDecimal(int decimal) __asm__("FUN_08609dbc");
     CSwdlString &setWidth(int width) __asm__("FUN_086e4020");
     bool operator!=(const CSwdlString &s) const __asm__("FUN_08609d08");
+    void trim() __asm__("FUN_08651420");
     CSwdlString trimmed() const __asm__("FUN_08609e5c");
     int at(int i) const __asm__("FUN_08609e48");
     int lastIndexOf(const CSwdlString &s) const __asm__("FUN_08609b40");

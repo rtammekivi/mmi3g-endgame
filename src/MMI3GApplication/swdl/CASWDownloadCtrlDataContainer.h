@@ -29,8 +29,8 @@ public:
     virtual void setBoloMode(int bolo, int restart);
     virtual void slot16();
     virtual void slot17();
-    virtual void slot18();
-    virtual int deviceCount();
+    virtual long long time();
+    virtual unsigned notificationInterval();
     virtual void notify(int event, unsigned device, const CSwdlString &text, int value);
 };
 
