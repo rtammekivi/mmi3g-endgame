@@ -4062,6 +4062,7 @@ split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlHdd_smart.cc
 split src/MMI3GApplication/diag/CMUSparePartNumberFileReader.cc
 split src/MMI3GApplication/diag/CMUSparePartNumber.cc
 split src/MMI3GApplication/diag/CSelfDiagnosisTriggerPresCtrl.cc
+split src/MMI3GApplication/diag/CErrorMemoryDevice_sendTestStatus.cc
 split src/MMI3GApplication/sms/CSmsDeviceController.cc
 split src/MMI3GApplication/sms/smsValueCopies.cc
 split src/MMI3GApplication/sms/CSmsTimeStamp.cc

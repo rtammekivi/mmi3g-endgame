@@ -17,8 +17,23 @@ private:
     int m_4[3];
 };
 
+class CMicrophonePreProcessingProperty {
+public:
+    unsigned value() __asm__("FUN_0809d03c");
+
+private:
+    int m_0[6];
+};
+
+class CMicrophoneFunctions {
+public:
+    char m_0[432];
+    CMicrophonePreProcessingProperty preProcessing;
+};
+
 class CMostLogDevice {
 public:
+    CMicrophoneFunctions *functions() __asm__("FUN_090046c2");
     void connect() __asm__("FUN_08c6e434");
     void addListener(CMostEventListener *listener) __asm__("FUN_08c6f1bc");
 };
@@ -40,8 +55,8 @@ public:
     virtual void s3();
     virtual void updateState(const int &state) __asm__("FUN_08fb5a64");
     virtual void updateAttenuation(const int &attenuation) __asm__("FUN_08fb5a24");
-    virtual void updatePreProcessingMode(const int &mode) __asm__("FUN_08fb59e4");
-    virtual void updateMatrix(const int &matrix) __asm__("FUN_08fb59a4");
+    virtual void updateMatrix(const int &matrix) __asm__("FUN_08fb59e4");
+    virtual void updatePreProcessingMode(const int &mode) __asm__("FUN_08fb59a4");
     virtual void updateLevel(const CSGMicrophoneLevel &level) __asm__("FUN_08fb5944");
     virtual void requestLevel();
     virtual void requestSetAttenuation();
@@ -63,6 +78,8 @@ public:
     virtual void onEvent(void *event);
 
 private:
+    void responseSwitchPreprocMode() __asm__("FUN_089c6cac");
+
     CMostLogDevice *m_device;
 };
 

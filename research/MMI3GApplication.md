@@ -3525,3 +3525,9 @@ Parked:
 - createServiceListStream (089cf8e0), 25 words: `add #-4,r15` comes before the `extu.b` of the second UUID byte passed on
   the stack, and the reload registers rotate from there on. Tried: every spelling of the two byte stores, the bytes passed as
   expressions, other widths for value/length/index, nested ifs for the length and scan tests.
+- `CMediaLauncherWorker` constructor (089c50dc, `/dev/medialauncher`), 4 words: the base register for the two stores after
+  the first `FD_ZERO` (`m_running = 1`, the word after it = 0) is r3 where GCC reloads r2. An inline `FD_SET` helper is right.
+  Tried: `timeval`-like structs, initialiser lists, store order, inline `FD_ZERO`, the file handle set in the body.
+- `CSGUSBSDC` constructor (089c07f8), 3 words: the first upcast of `self()` (this + 244) is computed in r0 and moved to r4
+  in the delay slot, GCC computes it in r4. Job threads and their `CHBJobId(noJob)` are separate members. Tried: locals of
+  either type, inline wrappers, a member or a free function, an explicit `?:`.
