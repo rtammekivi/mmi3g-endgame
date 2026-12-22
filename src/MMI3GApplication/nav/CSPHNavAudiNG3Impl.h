@@ -198,11 +198,16 @@ public:
 class CPoiValue {
 public:
     CHBString toString() const __asm__("FUN_085cebc4");
+
+    char m_0[48];
+    int m_category;
 };
 
 struct CPoiValueList {
     CPoiValueList();
     ~CPoiValueList();
+    CPoiValueList &operator=(const CPoiValueList &other) __asm__("FUN_08578aac");
+    CPoiValue &at(int index) __asm__("FUN_08574cd4");
     const CPoiValue &at(int index) const __asm__("FUN_08574cd4");
     int count() const { return m_count; }
 
@@ -521,6 +526,146 @@ public:
             return true;
         return false;
     }
+    bool getLispReturnCode(int &returnCode) const
+    {
+        int status = m_lispReturnCodeStatus;
+        returnCode = m_lispReturnCode;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getPoiReturnCode(int &returnCode) const
+    {
+        int status = m_poiReturnCodeStatus;
+        returnCode = m_poiReturnCode;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getLispInput(CHBString &value) const
+    {
+        int status = m_lispInputStatus;
+        value = m_lispInput;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getCriterion(int &value) const
+    {
+        int status = m_criterionStatus;
+        value = m_criterion;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getLispFullMatch(int &value) const
+    {
+        int status = m_lispFullMatchStatus;
+        value = m_isLispFullMatch;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getLispUndoAvailable(int &value) const
+    {
+        int status = m_lispUndoStatus;
+        value = m_isLispUndoAvailable;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getLispValidCharacters(CHBString &value) const
+    {
+        int status = m_lispValidCharactersStatus;
+        value = m_lispValidCharacters;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getLispFirstCriterion(int &value) const
+    {
+        int status = m_lispFirstCriterionStatus;
+        value = m_lispFirstCriterion;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getLispSecondCriterion(int &value) const
+    {
+        int status = m_lispSecondCriterionStatus;
+        value = m_lispSecondCriterion;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getLispActive(int &value) const
+    {
+        int status = m_lispActiveStatus;
+        value = m_isLispActive;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getLispAmbiguous(int &value) const
+    {
+        int status = m_lispAmbiguousStatus;
+        value = m_isLispAmbiguous;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getPoiInput(CHBString &value) const
+    {
+        int status = m_poiInputStatus;
+        value = m_poiInput;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getPoiCriterion(int &value) const
+    {
+        int status = m_poiCriterionStatus;
+        value = m_poiCriterion;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getPoiFullMatch(int &value) const
+    {
+        int status = m_poiFullMatchStatus;
+        value = m_isPoiFullMatch;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getPoiUndoAvailable(int &value) const
+    {
+        int status = m_poiUndoStatus;
+        value = m_isPoiUndoAvailable;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getPoiValidCharacters(CHBString &value) const
+    {
+        int status = m_poiValidCharactersStatus;
+        value = m_poiValidCharacters;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    int lispActiveStatus() const { return m_lispActiveStatus; }
+    int isLispActive() const { return m_isLispActive; }
+    int lispValuesStatus() const { return m_lispValuesStatus; }
+    const CSpellerValueList &lispValues() const { return m_lispValues; }
+    int lispCountStatus() const { return m_lispCountStatus; }
+    int lispCount() const { return m_lispCount; }
+    int poiValuesStatus() const { return m_poiValuesStatus; }
+    const CSpellerValueList &poiValues() const { return m_poiValues; }
+    int poiCountStatus() const { return m_poiCountStatus; }
+    int poiCount() const { return m_poiCount; }
+    int poiContextStatus() const { return m_poiContextStatus; }
+    const CLocation &poiContext() const { return m_poiContext; }
     int locationStatus() const { return m_locationStatus; }
     const CLocation &location() const { return m_location; }
     int criterionStatus() const { return m_criterionStatus; }
@@ -533,9 +678,29 @@ public:
 private:
     char m_0[216];
     CLocation m_location;
-    char m_248[32];
+    char m_248[28];
+    CHBString m_lispInput;
     int m_criterion;
-    char m_284[488];
+    char m_284[12];
+    int m_isLispFullMatch;
+    int m_isLispUndoAvailable;
+    int m_lispFirstCriterion;
+    int m_lispSecondCriterion;
+    int m_isLispActive;
+    int m_isLispAmbiguous;
+    CHBString m_lispValidCharacters;
+    CSpellerValueList m_lispValues;
+    int m_lispCount;
+    char m_416[148];
+    CHBString m_poiInput;
+    CLocation m_poiContext;
+    int m_poiCriterion;
+    char m_604[40];
+    int m_isPoiFullMatch;
+    char m_648[4];
+    int m_isPoiUndoAvailable;
+    char m_656[112];
+    CHBString m_poiValidCharacters;
     CSpellerValueList m_poiValues;
     int m_poiCount;
     CRoute m_currentRoute;
@@ -543,18 +708,45 @@ private:
     int m_currentRouteStatus;
     char m_4348[24];
     int m_locationStatus;
-    char m_4376[20];
+    int m_lispValidCharactersStatus;
+    char m_4380[12];
+    int m_lispValuesStatus;
     int m_criterionStatus;
-    char m_4400[128];
+    int m_lispInputStatus;
+    char m_4404[8];
+    int m_lispCountStatus;
+    int m_lispFullMatchStatus;
+    char m_4420[8];
+    int m_lispUndoStatus;
+    char m_4432[24];
+    int m_lispActiveStatus;
+    int m_lispFirstCriterionStatus;
+    int m_lispSecondCriterionStatus;
+    int m_lispAmbiguousStatus;
+    char m_4472[28];
+    int m_poiUndoStatus;
+    int m_poiInputStatus;
+    char m_4508[4];
+    int m_poiContextStatus;
+    char m_4516[4];
+    int m_poiFullMatchStatus;
+    int m_poiValidCharactersStatus;
     int m_poiCountStatus;
     int m_poiValuesStatus;
-    char m_4536[156];
+    char m_4536[12];
+    int m_poiCriterionStatus;
+    char m_4552[136];
+    int m_lispReturnCodeStatus;
     int m_liStateStatus;
     char m_4696[12];
     int m_poiStateStatus;
-    char m_4712[648];
+    char m_4712[8];
+    int m_poiReturnCodeStatus;
+    char m_4724[16];
+    int m_poiReturnCode;
+    char m_4744[616];
     CNavStateContainer m_liState;
-    int m_5384;
+    int m_lispReturnCode;
     CNavStateContainer m_poiState;
 };
 
@@ -652,6 +844,14 @@ public:
 class CNavSpellerTask {
 public:
     void stop() __asm__("FUN_0859796c");
+
+private:
+    int m_0;
+};
+
+class CNavPoiNotifier {
+public:
+    void onValueList() __asm__("FUN_08592f28");
 
 private:
     int m_0;
@@ -822,9 +1022,12 @@ public:
     virtual void vf270();
     virtual void responseLiGetState(const CNavStateBytes &state);
     virtual void vf278();
-    virtual void vf27c();
+    virtual void updateLispSpeller(const CHBString &input, const int &criterion, const int &isFullMatch,
+                                   const int &isUndoAvailable, const CHBString &validCharacters,
+                                   const int &firstCriterion, const int &secondCriterion, const int &isActive,
+                                   const int &isAmbiguous, const int &returnCode);
     virtual void vf280();
-    virtual void vf284();
+    virtual void updateLispValues(const CPoiValueList &values, const int &count);
     virtual void requestPoiDetails(const CLocationDescriptions &descriptions);
     virtual void updatePoiValues(const CPoiValueList &values, const int &count);
     virtual void vf290();
@@ -954,12 +1157,15 @@ private:
     CRouteDescription m_route;
     int m_2688;
     int m_isInputAutoSelected;
-    char m_2696[12];
+    int m_hasReturnCode;
+    char m_2700[8];
     CNavSpeller *m_speller;
     CNavSpellerTask m_spellerTask;
     char m_2716[44];
     CNavSdsCtrl *m_sds;
-    char m_2764[960];
+    char m_2764[432];
+    CNavPoiNotifier m_poiNotifier;
+    char m_3200[524];
     CRouteCostList m_originalCosts;
     CRouteCostList m_changedCosts;
     int m_reachedDestination;
