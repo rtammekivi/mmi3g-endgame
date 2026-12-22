@@ -12,10 +12,29 @@ extern const char sdCardLeftFailedText[] __asm__("s_09692134");
 extern const CHBTraceInfo traceSetSdCardRightFileNames __asm__("d_09d002ec");
 extern const char sdCardRightRemovedText[] __asm__("s_09692164");
 extern const char sdCardRightFailedText[] __asm__("s_0969219c");
+extern const CHBTraceInfo traceGetEntry __asm__("d_09d002e0");
+extern const char writtenText[] __asm__("s_096921cc");
+extern const char writeFailedText[] __asm__("s_096921f0");
+extern const char getFailedText[] __asm__("s_09692210");
 
 template <> CAddressbookEntry *&CHBList<CAddressbookEntry *>::operator[](int i);
 template <> void CHBList<CAddressbookEntry *>::resize(int n, CAddressbookEntry *const &fill);
 template <> void hbListCopy(CAddressbookEntry **dst, CAddressbookEntry *const *src, int n);
+
+extern "C" {
+int *__get_errno_ptr() __asm__("FUN_0804acc0");
+int hbUnlink(const char *path) __asm__("FUN_0804b1e4");
+}
+
+#define errno (*__get_errno_ptr())
+
+enum {
+    ENOSPC = 28
+};
+
+int closeFile(int file) __asm__("FUN_088a1ae8");
+unsigned writeFile(int file, const char *data, unsigned size) __asm__("FUN_088a1d10");
+void writeVCard(const CAddressbookEntry &entry, CHBString &text) __asm__("FUN_088a75f0");
 
 void CVCardCommandHandler::ansImportEntriesFromOadb(int ok)
 {
@@ -82,6 +101,44 @@ void CVCardCommandHandler::ansSetSdCardRightFileNames(int ok)
     } else {
         trace.error(sdCardRightFailedText);
     }
+}
+
+void CVCardCommandHandler::ansGetEntry(int error)
+{
+    CHBTrace trace(&traceGetEntry);
+    if (error == 0) {
+        int ok = 1;
+        if (m_presCtrl->m_format == 0) {
+            ok = ok && m_presCtrl->openExportFile(m_presCtrl->fileNameOf(m_presCtrl->m_entry),
+                                                  m_presCtrl->fileSuffixOf(m_presCtrl->m_entry));
+        }
+        if (ok) {
+            CHBString text;
+            writeVCard(m_presCtrl->m_entry, text);
+            int length = text.size();
+            int written = writeFile(m_presCtrl->m_file, text.c_str(), length);
+            int writeError = errno;
+            trace.info(writtenText, length, written);
+            if (length != written) {
+                trace.error(writeFailedText, writeError);
+                ok = 0;
+                if (writeError == ENOSPC)
+                    m_presCtrl->m_exportStatus |= 1 << STATUS_ADB_FULL;
+                else
+                    m_presCtrl->m_exportStatus |= 1 << STATUS_MEDIA_REMOVED;
+            }
+        }
+        if (ok)
+            m_presCtrl->m_exportCount++;
+        if (m_presCtrl->m_file != -1 && m_presCtrl->m_format == 0) {
+            closeFile(m_presCtrl->m_file);
+            if (hasStatus(m_presCtrl->m_exportStatus, STATUS_ADB_FULL))
+                hbUnlink(m_presCtrl->m_fileName.c_str());
+        }
+    } else {
+        trace.error(getFailedText);
+    }
+    m_presCtrl->exportNextEntry();
 }
 
 void CVCardCommandHandler::ansImportEntriesFromVector(int ok, int imported)
