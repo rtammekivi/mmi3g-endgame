@@ -36,6 +36,7 @@ public:
     CSwdlIntList(const CSwdlIntList &list);
     ~CSwdlIntList();
     int count() const { return m_count; }
+    int operator==(const CSwdlIntList &list) const __asm__("FUN_0860e960");
     const int &operator[](int i) const __asm__("FUN_080d3950");
     const int &at(int i) const __asm__("FUN_0860de48");
     int &value(int i) __asm__("FUN_0806baf8");
