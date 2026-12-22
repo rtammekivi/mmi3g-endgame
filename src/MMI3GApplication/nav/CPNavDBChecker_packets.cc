@@ -98,15 +98,15 @@ void CPNavPacketDescriptor::parseDBDescriptor(const CHBString &descriptor)
                         trace.debug(sCPNavPacketDescriptorParseDBDescriptorMRegionS, m_region.c_str());
                 } else if (compareText(flagName.c_str(), sModel) == 0) {
                     if (CHBString(s0) == flag) {
-                        m_model = 0;
+                        m_state.m_model = 0;
                         if (trace.isEnabled(64))
                             trace.debug(sCPNavPacketDescriptorParseDBDescriptorModelBasic);
                     } else if (CHBString(s1) == flag) {
-                        m_model = 1;
+                        m_state.m_model = 1;
                         if (trace.isEnabled(64))
                             trace.debug(sCPNavPacketDescriptorParseDBDescriptorModelHigh);
                     } else {
-                        m_model = 2;
+                        m_state.m_model = 2;
                         if (trace.isEnabled(64))
                             trace.debug(sCPNavPacketDescriptorParseDBDescriptorModelHigh);
                     }
@@ -277,12 +277,12 @@ void CPNavDBChecker::mergeChainedPackagesErrorBits()
             while (getNextElementInChain(m_packets, next, isChainComplete)) {
                 if (trace.isEnabled(64))
                     trace.debug(sCPNavDBCheckerMergeChainedPackagesErrorBitsMergePacket0xXAnd0xX, i, next);
-                m_packets.at(i).m_errors.m_bits |= m_packets.at(next).m_errors.m_bits;
+                m_packets.at(i).m_state.m_errors.m_bits |= m_packets.at(next).m_state.m_errors.m_bits;
             }
             if (!isChainComplete) {
                 if (trace.isEnabled(64))
                     trace.debug(sCPNavDBCheckerMergeChainedPackagesErrorBitsChainIsIncompleteElementD, i);
-                m_packets.at(i).m_errors.m_bits |= 1 << CDBErrorBits::ePacketChainIncomplete;
+                m_packets.at(i).m_state.m_errors.m_bits |= 1 << CDBErrorBits::ePacketChainIncomplete;
             }
         }
     }

@@ -42,7 +42,9 @@ class CNavStringList {
 public:
     CHBString &at(int index) __asm__("FUN_080643b4");
     const CHBString &at(int index) const __asm__("FUN_0806c590");
+    void append(const CHBString &text) __asm__("FUN_08064d54");
     void remove(int first, int last) __asm__("FUN_080b4860");
+    void clear() __asm__("FUN_0806e1c4");
     int count() const { return m_count; }
 
 private:
@@ -50,12 +52,50 @@ private:
     int m_4[3];
 };
 
-class CNavUpdateSettings {
+class CNavIntList {
 public:
+    int &at(int index) __asm__("FUN_08073230");
+    int count() const { return m_count; }
+
+private:
+    int m_count;
+    int m_4[3];
+};
+
+class CDBErrorList {
+public:
+    CDBErrorList();
+    ~CDBErrorList();
+
+    void append(const CDBErrorBits &errors) __asm__("FUN_0806bec8");
+
+private:
+    int m_0[4];
+};
+
+class CSignatureData {
+public:
+    CSignatureData();
+    ~CSignatureData();
+
+private:
+    int m_0[4];
+};
+
+class CPNavUpdateCtrl {
+public:
+    void reportCheckResults(const CDBErrorList &errors) __asm__("FUN_0858e064");
+    void reportInstallationResult(CDBErrorBits errors, int state) __asm__("FUN_0858f2f8");
+    void reportActivationResult(CDBErrorBits errors, int state) __asm__("FUN_0858e390");
+    void reportAbort() __asm__("FUN_0858e418");
+    void readSignature(const CHBString &path) __asm__("FUN_0858d3ec");
+
     int isProductionMode() const { return m_productionMode != 0; }
 
 private:
-    char m_0[340];
+    char m_0[308];
+    int m_model;
+    char m_312[28];
     int m_productionMode;
 };
 
@@ -71,11 +111,19 @@ struct CPacketSetInfo {
     CHBString m_nextPackage;
 };
 
+struct CPacketState {
+    int model() const { return m_model; }
+    int m_model;
+    CDBErrorBits m_errors;
+};
+
 class CPNavPacketDescriptor {
 public:
     CPNavPacketDescriptor();
+    ~CPNavPacketDescriptor();
     CPNavPacketDescriptor &operator=(const CPNavPacketDescriptor &other) __asm__("FUN_0857ebd8");
 
+    int hasError(int bit) const { return (m_state.m_errors.m_bits >> bit) & 1; }
     void parseDBDescriptor(const CHBString &descriptor) __asm__("FUN_0857fc08");
 
     CHBString m_name;
@@ -91,8 +139,7 @@ public:
     CHBString m_fsc;
     CPacketSetInfo m_set;
     CHBString m_path;
-    int m_model;
-    CDBErrorBits m_errors;
+    CPacketState m_state;
 };
 
 class CPacketList {
@@ -117,7 +164,7 @@ struct CPacketSelection {
 struct CDBCheckProgress {
     int m_0[3];
     int m_state;
-    int m_16[4];
+    CNavIntList m_fscs;
     CPacketSelection m_selection;
 };
 
@@ -144,11 +191,12 @@ private:
 
 class CPNavDBChecker {
 public:
+    enum Mode { eCheck = 1, eAutomatic, eActivation, eAborted };
     enum Compatibility { eUpgrade, eDowngrade, eUnchanged, eUnknown };
 
     int write(const CSisRequest &request) __asm__("FUN_0853c49c");
     int initLvm() __asm__("FUN_0857e754");
-    void onLvmTimerExpired() __asm__("FUN_0857ea74");
+    void selectNextCheck() __asm__("FUN_0857ea74");
     void stopTimers() __asm__("FUN_0857eab4");
     void responseStatus(CNdrResponse &response) __asm__("FUN_0857eb1c");
     const char *stateName(int state) __asm__("FUN_0857ec8c");
@@ -164,7 +212,7 @@ public:
     void activatePacket(const CPNavPacketDescriptor &packet, const CHBString &version, const CHBString &device)
         __asm__("FUN_0857f924");
     void removeLastPathElement(CHBString &path) __asm__("FUN_085800b0");
-    unsigned int errorBits() __asm__("FUN_085802a8");
+    CDBErrorBits errorBits() __asm__("FUN_085802a8");
     int isMounted(const CHBString &path, CHBString &device) __asm__("FUN_085803bc");
     void setSisStringArray(int id, const CNavStringList &strings) __asm__("FUN_08580494");
     int compatibilityCheck(const CPNavPacketDescriptor &packet, const CNavStringList &requiredVersions)
@@ -173,21 +221,35 @@ public:
     int getNextElementInChain(const CPacketList &packets, int &index, int &isChainComplete)
         __asm__("FUN_085809cc");
     void mergeChainedPackagesErrorBits() __asm__("FUN_08580af0");
+    void startQuickCrcCheck(const CPNavPacketDescriptor &packet, const CHBString &version, const CHBString &device)
+        __asm__("FUN_0857f988");
     int waitForActivation(int isInstalled) __asm__("FUN_08580bf4");
     void unmount(int index) __asm__("FUN_08580e60");
     void unmountAll() __asm__("FUN_08580f24");
     int finishFinalize(int isFinalized) __asm__("FUN_085814b4");
+    void sendResultToParent() __asm__("FUN_0858171c");
+    void setUpdateState(int state) __asm__("FUN_085818f0");
+    void abortCheck() __asm__("FUN_085819d0");
+    int lvmMount(const CHBString &path, CHBString &device) __asm__("FUN_08581b38");
+    int start() __asm__("FUN_08581cb4");
+    void setupRegionListForDtc() __asm__("FUN_085821c8");
+    int automaticActivate() __asm__("FUN_08582338");
+    int checkVersions() __asm__("FUN_08582794");
+    int checkFsc() __asm__("FUN_08582acc");
+    int checkCrc(int isCrcValid) __asm__("FUN_08582d3c");
+    int checkSignature() __asm__("FUN_08582ee0");
 
 private:
-    char m_0[76];
+    char m_0[72];
+    int m_mode;
     CPacketList m_packets;
     char m_92[68];
-    CNavUpdateSettings *m_settings;
-    char m_164[16];
+    CPNavUpdateCtrl *m_parent;
+    CNavStringList m_requiredVersions;
     CPacketList m_checkedPackets;
     char m_196[56];
     CDBCheckProgress m_progress;
-    int m_retryCount;
+    int m_checkIndex;
     CHBTimer m_progressTimer;
     CHBTimer m_statusTimer;
     CHBTimer m_lvmTimer;
@@ -199,7 +261,9 @@ private:
     int m_428;
     CHBString m_installedRegion;
     int m_packetIndex;
-    char m_440[36];
+    int m_isRegionListValid;
+    CNavStringList m_availableRegions;
+    CNavStringList m_damagedRegions;
     int m_installationState;
     CHBString m_version;
     CHBString m_name;

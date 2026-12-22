@@ -58,12 +58,12 @@ extern const char sCPNavDBCheckerSetSisVersionS[] __asm__("s_09569d10");
 extern const char sUninitialized[] __asm__("s_09569d38");
 extern const char sDaisychain[] __asm__("s_09569d48");
 
-void CPNavDBChecker::onLvmTimerExpired()
+void CPNavDBChecker::selectNextCheck()
 {
     if (m_retryTimer.isRunning())
         m_retryTimer.stop();
     m_isRetryPending = 0;
-    m_retryCount++;
+    m_checkIndex++;
 }
 
 void CPNavDBChecker::stopTimers()
@@ -305,7 +305,7 @@ void CPNavDBChecker::decodeProgress(const char *progress)
     nextToken(text, percent, s2);
     nextToken(text, message, s2);
     if (status == sERROR) {
-        if (m_progress.m_state == 6 && m_settings->isProductionMode()) {
+        if (m_progress.m_state == 6 && m_parent->isProductionMode()) {
             m_hasError = 0;
             if (trace.isEnabled(64))
                 trace.debug(sCPNavDBCheckerDecodeProgressErrorReceivedIgnoredInProductionMode);
@@ -356,8 +356,8 @@ CPNavPacketDescriptor::CPNavPacketDescriptor()
     m_set.m_count = 1;
     m_set.m_nextPackage = noText;
     m_path = unknownText;
-    m_model = 3;
-    m_errors.m_bits = 0;
+    m_state.m_model = 3;
+    m_state.m_errors.m_bits = 0;
 }
 
 void CPNavDBChecker::removeLastPathElement(CHBString &path)

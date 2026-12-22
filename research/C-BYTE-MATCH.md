@@ -7387,3 +7387,5 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - `add #64,r0; mov.l @(4,r0),r1` for a member at 68 is a direct member access; an inline method or a reference to the member
   gives `add #68,r0; mov.l @r0,r1`.
 - `__asm__` labels on constructors and destructors are ignored (GCC 3.4): bind them with `asmtree-syms` (`_ZN…C1Ev=0x…`).
+- `mov #0,r1; cmp/ge r2,r1; bt.s` in front of a loop whose index is set to its own 0: a flag cleared just before the loop
+  (`int value = 0; int isFound = 0; for (i = 0; ...)`), set at the `break`, that jump threading removed.
