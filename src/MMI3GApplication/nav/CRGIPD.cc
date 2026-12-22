@@ -138,6 +138,14 @@ void CRGIPD::initPosition()
     m_message.m_candidates[0].m_isAvailable = 1;
 }
 
+int lockInit(CRGMutex *mutex) __asm__("FUN_08e88e3c");
+
+CRGMutex::CRGMutex()
+{
+    m_state = 0;
+    lockInit(this);
+}
+
 CRGIPD::CRGIPD()
     : m_8(0), m_mode(0), m_running(0), m_twid(0), m_dataVersion(-1), m_isDemoDone(0), m_corridorWait(0), m_isReady(1),
       m_speed(0), m_pause(0), m_lookahead(0), m_monitor(0), m_activeMonitor(0)

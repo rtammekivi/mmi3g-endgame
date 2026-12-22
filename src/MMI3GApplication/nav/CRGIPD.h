@@ -59,8 +59,7 @@ class CRGMutex {
 public:
     CRGMutex();
 
-    int m_0;
-    void *m_4;
+    long long m_state;
 };
 
 struct SDemoRoute {
