@@ -8,6 +8,7 @@ extern const char s_noAccess[] __asm__("s_09421c68");
 
 int *routeWay(int number) __asm__("FUN_08ecfe04");
 void setWayType(int *way, int type) __asm__("FUN_08ecc7a2");
+void setWayUsed(int *way) __asm__("FUN_08ecc7b6");
 
 struct SScoutParameter {
     int m_0[44];
@@ -20,8 +21,11 @@ struct SScoutWay {
     int m_error;
 };
 
+void runScout(const SScoutParameter *parameter, SScoutWay *way) __asm__("FUN_08238b88");
+
 class CScoutRun {
 public:
+    void run(const SScoutParameter *parameter, SScoutWay *way) __asm__("FUN_0821e628");
     void reset() __asm__("FUN_0821e4bc");
     int prepare(const SScoutParameter *parameter, SScoutWay *way) __asm__("FUN_0821e508");
 
@@ -66,4 +70,19 @@ int CScoutRun::prepare(const SScoutParameter *parameter, SScoutWay *way)
         }
     }
     return isPrepared;
+}
+
+void CScoutRun::run(const SScoutParameter *parameter, SScoutWay *way)
+{
+    runScout(parameter, way);
+    switch (way->m_error) {
+    case 0:
+        setWayType(way->m_way, 1);
+        break;
+    case -1:
+    case -2:
+    case -3:
+        setWayUsed(way->m_way);
+        break;
+    }
 }

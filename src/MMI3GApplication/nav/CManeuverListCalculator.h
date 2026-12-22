@@ -8,15 +8,23 @@
 struct SManeuverCrossing {
     const int *road() const __asm__("FUN_0821e91c");
 
-    int m_0[70];
+    int m_0[66];
+};
+
+struct SManeuverPosition {
+    int m_longitude;
+    int m_latitude;
+    int m_8;
+    int m_12;
+    int m_16;
 };
 
 struct SManeuverPoint {
-    int link() const { return m_link | (m_isReverse == 1); }
-
     int m_index;
     int m_link;
-    char m_position[50];
+    int m_segment[7];
+    SManeuverPosition m_position;
+    short m_56;
     char m_isReverse;
     char m_59[5];
     int m_distance;
@@ -29,10 +37,14 @@ public:
     int isHidden() const __asm__("FUN_0828b52c");
     int isLast() const __asm__("FUN_0828b5bc");
 
-    char m_0[1536];
+    char m_0[660];
+    short m_number;
+    char m_662[806];
+    SManeuverPoint m_point;
     SManeuverCrossing m_exit;
+    int m_1800[4];
     SManeuverCrossing m_entry;
-    char m_2096[1152];
+    char m_signTexts[1168];
     int m_first;
     int m_last;
     int m_3256;
