@@ -14,6 +14,7 @@ public:
     virtual void getDescription(char *description) __asm__("FUN_08cc21dc");
 
     static CGdbConvRoutePointer create(int size, CGdb *gdb) __asm__("FUN_08cc1278");
+    int isForRawRoute(int rawRouteId) const __asm__("FUN_08cb8a6a");
     void clear() __asm__("FUN_08cc11a0");
     void createIndex() __asm__("FUN_08cc20f0");
     void copyFrom(const CGdbConvRoute &other) __asm__("FUN_08cc12c4");

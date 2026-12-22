@@ -17,6 +17,26 @@ struct TGdbRoutePoint {
     int m_y;
 };
 
+struct TGdbRoutePosition {
+    TGdbRoutePoint m_point;
+    TGdbRoutePoint m_matched;
+};
+
+struct TGdbRouteBox {
+    void clear()
+    {
+        m_left = 0;
+        m_bottom = 0;
+        m_right = 0;
+        m_top = 0;
+    }
+
+    int m_left;
+    int m_bottom;
+    int m_right;
+    int m_top;
+};
+
 struct TGdbRawRouteVector {
     int operator==(const TGdbRawRouteVector &other) const
     {
@@ -53,6 +73,21 @@ public:
     const TGdbRoutePoint &getEntry() const { return m_entry; }
     const TGdbRoutePoint &getDestination() const { return m_destination; }
     const TGdbRoutePoint &getExit() const { return m_exit; }
+    const TGdbRoutePosition &getStartPosition() const { return (const TGdbRoutePosition &)m_start; }
+    const TGdbRoutePosition &getEntryPosition() const { return (const TGdbRoutePosition &)m_entry; }
+    const TGdbRoutePosition &getDestinationPosition() const { return (const TGdbRoutePosition &)m_destination; }
+    const TGdbRoutePosition &getExitPosition() const { return (const TGdbRoutePosition &)m_exit; }
+    int areLengthsValid() const { return m_areLengthsValid; }
+    const TGdbRouteBox *getBoxes() const { return (const TGdbRouteBox *)((const char *)this + m_flagOffset); }
+    TGdbRawRouteVector &getWritableVector(int index) { return getVectors()[index]; }
+    void getBox(int rawPos, TGdbRouteBox &box)
+    {
+        if (!m_areLengthsValid)
+            calculateLengths();
+        int index = rawPos >> 7;
+        box = getBoxes()[index];
+    }
+    void calculateLengths() __asm__("FUN_08ca90ec");
     void setStart(int id, const TGdbRoutePoint &point) __asm__("FUN_08ca94e0");
     void setEntry(const TGdbRoutePoint &point) __asm__("FUN_08ca9534");
 
@@ -122,6 +157,7 @@ public:
 
     static CGdbRawRoute *create(int numberOfVectors, CGdb *gdb) __asm__("FUN_08cbbef4");
     void copyFrom(const CGdbRawRoute &value) __asm__("FUN_08cbc0a0");
+    int getLastPosition(int &x, int &y) __asm__("FUN_08cb8a5c");
     void freeAllConvRoutes() __asm__("FUN_08cbc1a8");
     void addUserLock() __asm__("FUN_08cbc27c");
     void releaseUserLock() __asm__("FUN_08cbc2bc");

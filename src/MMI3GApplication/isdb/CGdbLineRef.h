@@ -20,6 +20,17 @@ public:
 
     int isGdbLineReference() const { return (m_flags >> 1 ^ 1) & 1; }
     int isRawRouteReference() const { return m_flags >> 1 & 1; }
+    int isMetaRoute() const { return m_flags >> 2 & 1; }
+    int getFlags() const { return m_flags; }
+    int needsCoordinateSearch() const
+    {
+        return isMetaRoute() || (isRawRouteCountUnknown() && m_tileId == InvalidTileId);
+    }
+    int isForward() const { return m_flags >> 3 & 1; }
+    int isBackward() const { return m_flags >> 4 & 1; }
+    int hasDirection() const { return (m_flags & 26) != 0; }
+    int isUnresolvable() const { return m_flags >> 6 & 1; }
+    short getRawRouteCount() const { return m_rawRouteCount; }
     int isRawRouteCountUnknown() const { return m_flags >> 5 & 1; }
     int getTileId() const { return m_tileId; }
     int getRawRoutePos() const { return m_rawRoutePos; }

@@ -10,6 +10,8 @@ struct TGdbBagElement;
 class CGdbElementBagPointer : public CHeapObjectPointer {
 public:
     CGdbElementBagPointer() {}
+    CGdbElementBagPointer(const CGdbElementBagPointer &other) : CHeapObjectPointer(other) {}
+    int operator==(const CGdbElementBagPointer &other) const { return m_object == other.m_object; }
 };
 
 class CGdbRoutePartDescription {

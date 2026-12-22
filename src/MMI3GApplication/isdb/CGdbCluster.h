@@ -7,6 +7,7 @@
 #pragma interface
 
 class CGdb;
+class CGdbElementBagPointer;
 class CGdbLevel;
 class CGdbTile;
 
@@ -111,12 +112,32 @@ private:
     int m_92;
 };
 
+class CGdbTileData {
+public:
+    int getLeft() const { return m_left; }
+    int getBottom() const { return m_bottom; }
+    int getRight() const { return m_right; }
+    int getTop() const { return m_top; }
+
+private:
+    int m_0[5];
+    int m_left;
+    int m_bottom;
+    int m_right;
+    int m_top;
+};
+
 class CGdbTile : public CHeapObject {
 public:
     CGdbTile(CHeapObjectBasePointer *pointer);
     virtual ~CGdbTile();
 
     void freeAll() __asm__("FUN_08cace54");
+    int getId() const __asm__("FUN_08cabf98");
+    int hasExternalData() const __asm__("FUN_08cac004");
+    CGdbElementBagPointer getElementBag(int loadAndWait) __asm__("FUN_08cace90");
+
+    CGdbTileData m_data;
 };
 
 #endif
