@@ -2764,6 +2764,7 @@ split src/MMI3GApplication/most/CNetworkMasterDevice.cc
 split src/MMI3GApplication/most/CFollowingMasterDevice.cc
 split src/MMI3GApplication/most/CFollowingMasterFMQuality.cc
 split src/MMI3GApplication/most/CArrayWindowProperty.cc
+split src/MMI3GApplication/most/CStringRecordArrayProperty.cc
 split src/MMI3GApplication/most/CPAudi3GDiagnosticsReport.cc
 split src/MMI3GApplication/most/CRemoteAccessVersion.cc
 split src/MMI3GApplication/most/CPEnhancedTestabilityMhp.cc
