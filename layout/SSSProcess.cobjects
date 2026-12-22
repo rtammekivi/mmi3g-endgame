@@ -219,6 +219,8 @@
 080849da src/SSSProcess/SCLList_1031.c
 08084a00 src/SSSProcess/SCLList_1032.c
 08084a64 src/SSSProcess/SCLList_ReadF82.c
+08084b24 src/SSSProcess/memorecorder/recorder_prepare.c
+08085ccc src/SSSProcess/memorecorder/recorder_store.c
 08090854 src/SSSProcess/SCLList_1100.c
 08090ca8 src/SSSProcess/SCLList_1103.c
 080910b0 src/SSSProcess/SCLList_1108.c

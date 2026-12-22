@@ -116,3 +116,7 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
   r12/r10/r11 where the original has r10/r11/r12 (24 of 438 halfwords). Not moved by: declaration order of `ret`
   and `c`, setting `ret = 1` before `c = 0`, a local copy of `size`, `return ret` in the null tests (an `||` of the
   null tests breaks the structure).
+- `sRecorder_AmxMsgGetAudio` (08085ad0): the original divides twice (`size % channels != 0`, then `size / channels` calls
+  `__udivsi3` again) while ours reuses the first quotient, which also swaps r12/r13 (`audio`/`audioSize`). Ruled out: the
+  remainder written as a multiplication or subtraction, an inline helper, `if (ret == 0)` after the check, dividing
+  again for the channel offset.
