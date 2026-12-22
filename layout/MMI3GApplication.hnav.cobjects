@@ -1426,6 +1426,7 @@ split src/MMI3GApplication/persistence/CSGErrorMemoryClient.cc
 split src/MMI3GApplication/persistence/CPersistenceNotificationConsumer_external.cc
 split src/MMI3GApplication/persistence/CPersistenceNotificationConsumer_internal.cc
 split src/MMI3GApplication/persistence/CPersistencePresCtrl_ctor.cc
+split src/MMI3GApplication/persistence/CPersistencePresCtrlStaticInit.cc
 split src/MMI3GApplication/persistence/CPersistencePresCtrl_event.cc
 split src/MMI3GApplication/persistence/CPersistencePresCtrl_session.cc
 split src/MMI3GApplication/persistence/debugIocDiagBus.cc

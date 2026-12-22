@@ -3057,7 +3057,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     and in the `jsr` slot in ours. Ruled out: id, pointer and length locals in every order, inline readers, casts.
   - `0891d4e8` (`CIOCPresCtrlHWVersionMU` constructor): only `mov.l r0,@(44,r8)` against `mov #0,r1; add #49,r2`.
     Ruled out: body and initialiser forms, request-flag constructors, bit fields, frame pointer flag.
-- Not functions: `088f16f0` and `088f4fcc` (static initialisers), `08926694` (tail of `08926644`).
+- Not functions: `088f16f0` (static initialiser), `08926694` (tail of `08926644`).
 - Untried: `088fe720 089021d4 08905dfc 08908304 0890a024 0890f120 0890f9c8 0890fd28 089157b4 08916d68 0891849c 08918568
   089256c8 0892875c 0892d34c 0892e87c`.
 
