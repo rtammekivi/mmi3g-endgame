@@ -72,9 +72,12 @@ public:
     int string(int id, char *text, int size) __asm__("FUN_08cac2b8");
     int isExpanded() const { return reinterpret_cast<const char *>(this)[15] == 10; }
     CGdbDatabase *database() const { return m_database; }
+    CGHeapReference elementBag(int isCreated) __asm__("FUN_08cace90");
     void setNext(CGdbTile *next) __asm__("FUN_08cace14");
 
 private:
+    static int createElementBag(const CGHeapReference &reference, int owner);
+
     enum {
         FirstString = 0x3ff40000
     };

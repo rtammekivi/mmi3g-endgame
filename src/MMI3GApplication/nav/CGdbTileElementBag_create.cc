@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN15CGHeapReferenceD1Ev=0x08cc48ec _ZN18CGdbElementAddressD1Ev=0x09250d14 _ZN15CGdbElementTextD1Ev=0x09252280 _ZN19CGdbElementIteratorC1ERK15CGHeapReference=0x08cb4b04 __sdivsi3_i4=0x08048e3c _ZN12CGHeapObjectC2EiP12CGHeapHandle=0x080b6a3c _ZN14CGdbBagContentC1Ei=0x0924ffd0 _ZTV18CGdbTileElementBag=0x0981c5a4 _ZN18CGdbTileElementBagC1ERK15CGHeapReferenceiit=0x08caacc4 */
+/* asmtree-syms: _ZN15CGHeapReferenceD1Ev=0x08cc48ec _ZN18CGdbElementAddressD1Ev=0x09250d14 _ZN15CGdbElementTextD1Ev=0x09252280 _ZN19CGdbElementIteratorC1ERK15CGHeapReference=0x08cb4b04 __sdivsi3_i4=0x08048e3c _ZN12CGHeapObjectC2EiP12CGHeapHandle=0x080b6a3c _ZN14CGdbBagContentC1Ei=0x0924ffd0 _ZTV18CGdbTileElementBag=0x0981c5a4 _ZN18CGdbTileElementBagC1ERK15CGHeapReferencetit=0x08caacc4 */
 #include "../hb/CGHydraContainerServer.h"
 #include "CGdbDatabase.h"
 #include "CGdbTile.h"
@@ -42,7 +42,7 @@ extern const char tileCondition[] __asm__("s_0981c718");
 extern const char tileText[] __asm__("s_0981c720");
 extern int gdbLanguageCount __asm__("d_09a5a6e4");
 
-CGdbTileElementBag::CGdbTileElementBag(const CGHeapReference &tile, int count, int hasSections, unsigned short sectionCount)
+CGdbTileElementBag::CGdbTileElementBag(const CGHeapReference &tile, unsigned short count, int hasSections, unsigned short sectionCount)
     : CGHeapObject(26, 0), m_content(count), m_userLockCounter(0)
 {
     CGTraceScope scope(&createInfo);

@@ -322,7 +322,8 @@ private:
 
 class CGdbTileElementBag : public CGHeapObject {
 public:
-    CGdbTileElementBag(const CGHeapReference &tile, int count, int hasSections, unsigned short sectionCount);
+    CGdbTileElementBag(const CGHeapReference &tile, unsigned short count, int hasSections, unsigned short sectionCount);
+    int readElements(const CGHeapReference &reference) __asm__("FUN_08cab654");
     virtual ~CGdbTileElementBag();
     int state() const __asm__("FUN_08caab24");
     void addUserLock() __asm__("FUN_08caaf74");
