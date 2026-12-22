@@ -25,7 +25,7 @@ static inline const char *videoStandardName(int standard)
 void CVideoConnection::print()
 {
     CHBTrace trace(&traceVideoConnection);
-    trace.info(msgConnectionRow, m_source, m_sink, m_client, getValue(FEATURE_BRIGHTNESS), getValue(FEATURE_CONTRAST), getValue(FEATURE_COLOR), getValue(FEATURE_TINT), videoStandardName(getVideoStandard()), getVideoRect().text(), getVideoWatchdogTable().enabled(), m_focus.state());
+    trace.info(msgConnectionRow, m_source, m_sink, m_client, getValue(FEATURE_BRIGHTNESS), getValue(FEATURE_CONTRAST), getValue(FEATURE_COLOR), getValue(FEATURE_TINT), videoStandardName(getVideoStandard()), getVideoRect().text(), getVideoWatchdogTable().count(), m_focus.state());
     printVideoWatchdogTable(getVideoWatchdogTable());
 }
 

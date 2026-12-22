@@ -7530,3 +7530,16 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   non-negative (assigned from `unsigned short` and positive constants), not `unsigned`.
 - **Sorted list insert** (`lowerBound(first, count, item, compare)`): a named copy of the comparator passed by reference,
   `count` and `first = count > 0 ? pointer(0) : 0` as locals, `insertAt` returning `void`.
+- `const` on a by-value parameter (`const int enable`, `T *const p`) changes codegen. A stack argument gets its own slot
+  copied in the prologue (`mov.l @(48,r14),r1; mov.l r1,@(4,r14)`); reference parameters get that without `const`. A
+  register parameter that dies is no longer auto-incremented (`mov r9,r1; add #24,r1; mov.w @r1` instead of
+  `mov.w @r9+`), and one whose address is taken keeps its value in a register across calls.
+- Arguments loaded into registers before a nested call and stored to the stack after it, with the `add #-8,r15` late, were
+  named locals (`source`, `sink`, `name`) in front of the variadic call.
+- A calculation written after a constructor call can still be scheduled before it. If the original reads the saved copies
+  (`r8`/`r9`) and not `r5`/`r6`, the statement stands after the call.
+- `extu.b r0,r5` on a returned byte whose callee yields `int`: an inline wrapper
+  `unsigned char value() { return rawValue(); }` around an `int` declaration.
+- `cond && call(object)` with a by-value class argument gives the flag register that guards the destructor call.
+- A large trace dispatcher (`switch` on the id, inner `switch` on the operation) is quickest generated from a table of its
+  strings and then edited: `CAmpLC::fromAmp` (4 KB) came within three compiles.

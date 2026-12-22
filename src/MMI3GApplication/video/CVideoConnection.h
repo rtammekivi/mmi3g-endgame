@@ -55,14 +55,28 @@ private:
     short m_height;
 };
 
+class CVideoWatchdog {
+public:
+    CVideoWatchdog(const CVideoWatchdog &other);
+    ~CVideoWatchdog();
+    unsigned char id() const { return m_id; }
+    int enabled() const { return m_enabled; }
+
+private:
+    unsigned char m_id;
+    int m_enabled;
+    int m_timeout;
+};
+
 class CVideoWatchdogTable {
 public:
     CVideoWatchdogTable();
     ~CVideoWatchdogTable();
-    int enabled() const { return m_enabled; }
+    int count() const { return m_count; }
+    CVideoWatchdog &operator[](int i) __asm__("FUN_0843184c");
 
 private:
-    int m_enabled;
+    int m_count;
     int m_4[5];
 };
 

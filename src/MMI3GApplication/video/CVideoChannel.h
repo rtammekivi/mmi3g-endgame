@@ -6,6 +6,14 @@
 
 extern const CHBTraceInfo traceVideoChannel __asm__("d_09cdbfb4");
 
+class CVideoPathSources {
+public:
+    unsigned char &operator[](int i) __asm__("FUN_08085ef4");
+
+private:
+    int m_0[4];
+};
+
 class CVideoControlInterface {
 public:
     int openDevice(int quiet) __asm__("FUN_08430da8");
@@ -17,6 +25,15 @@ public:
     int showViewport(const unsigned char &sink, int visible, int request) __asm__("FUN_08431b70");
     int enableWatchdog(CVideoConnection *connection) __asm__("FUN_084322d4");
     int disableWatchdog(CVideoConnection *connection) __asm__("FUN_08431884");
+    int findLastActiveViewport(const unsigned char &sink, unsigned char &viewport) __asm__("FUN_08431aa4");
+
+private:
+    int findPath(unsigned char source, unsigned char sink, int &path) __asm__("FUN_08431994");
+    int startWatchdog(CVideoConnection *connection, CVideoWatchdog watchdog) __asm__("FUN_084320a4");
+    int stopWatchdog(CVideoConnection *connection, unsigned char watchdog) __asm__("FUN_08431350");
+
+    int m_0[6];
+    CVideoPathSources m_sources;
 };
 
 class CVideoPendingList {
