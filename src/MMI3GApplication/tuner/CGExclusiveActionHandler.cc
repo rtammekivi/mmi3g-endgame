@@ -238,3 +238,26 @@ void CGExclusiveActionHandler::startSeek(const int &mode)
     request.m_type = 6;
     m_device->setExclusiveRequest(request);
 }
+
+void CGExclusiveActionHandler::abortSeek()
+{
+    if (m_device->configuration().features().band()) {
+        if (m_fblock->seek()->m_mode.value() == 3 || m_fblock->availableStations()->m_mode.value() == 22) {
+            m_fblock->tuneStation()->setFrequency(m_fblock->stationInfo()->frequency());
+            m_fblock->tuneStation()->setPI(m_fblock->stationInfo()->m_pi.word());
+        } else {
+            m_fblock->tuneStation()->setFrequency(m_seekFrequency);
+            m_fblock->tuneStation()->setPI(m_seekPI);
+        }
+        m_fblock->tuneStation()->send();
+    } else if (m_device->configuration().isDualTuner()) {
+        m_fblock->seek()->setMode(0);
+        m_fblock->seek()->send();
+    } else {
+        if (m_fblock->seek()->m_mode.value() == 3 || m_fblock->availableStations()->m_mode.value() == 22)
+            m_fblock->tuneFrequency()->setFrequency(m_fblock->stationInfo()->frequency());
+        else
+            m_fblock->tuneFrequency()->setFrequency(m_seekFrequency);
+        m_fblock->tuneFrequency()->send();
+    }
+}

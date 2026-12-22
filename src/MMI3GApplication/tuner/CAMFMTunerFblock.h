@@ -215,6 +215,19 @@ public:
 class CSeekFunction : public CFblockFunction {
 public:
     int setMode(int mode) __asm__("FUN_0836105c");
+
+    CFblockParameter m_mode;
+};
+
+class CTuneFrequencyFunction : public CFblockFunction {
+public:
+    int setFrequency(int frequency) __asm__("FUN_0836110c");
+};
+
+class CTuneStationFunction : public CFblockFunction {
+public:
+    int setFrequency(int frequency) __asm__("FUN_083611a4");
+    int setPI(unsigned short pi) __asm__("FUN_08361164");
 };
 
 class CSwitchFunction : public CFblockFunction {
@@ -428,6 +441,8 @@ public:
     int setProgramType29(int on) __asm__("FUN_08361b7c");
     int setProgramType30(int on) __asm__("FUN_08361bc8");
     int setProgramType31(int on) __asm__("FUN_08361c14");
+
+    CFblockParameter m_mode;
 };
 
 class CAMFMTunerFblock {
@@ -437,7 +452,7 @@ public:
     CStationInfoFunction *stationInfo() __asm__("FUN_084ec240");
     CSeekFunction *seek() __asm__("FUN_084ec254");
     CFblockFunction *function4() __asm__("FUN_084ec268");
-    CFblockFunction *function5() __asm__("FUN_084ec27c");
+    CTuneFrequencyFunction *tuneFrequency() __asm__("FUN_084ec27c");
     CFblockFunction *function6() __asm__("FUN_084ec290");
     CFblockFunction *function7() __asm__("FUN_084ec2a4");
     CFblockFunction *function8() __asm__("FUN_084ec2b8");
@@ -447,7 +462,7 @@ public:
     CFblockFunction *programType31() __asm__("FUN_084ec308");
     CFblockFunction *trafficAnnouncement() __asm__("FUN_084ec31c");
     CFblockFunction *function14() __asm__("FUN_084ec330");
-    CFblockFunction *function15() __asm__("FUN_084ec344");
+    CTuneStationFunction *tuneStation() __asm__("FUN_084ec344");
     CAutostoreListKHzFunction *autostoreListKHz() __asm__("FUN_084ec358");
     CFblockFunction *function17() __asm__("FUN_084ec36c");
     CFblockFunction *function18() __asm__("FUN_084ec380");
