@@ -78,7 +78,7 @@ public:
     virtual int maxBusyRetries();
     virtual int retryTimeout();
     virtual int maxRetries();
-    virtual void vf64();
+    virtual int vf64();
     virtual int keepsSetValues();
     virtual void vf6c();
     virtual void vf70();

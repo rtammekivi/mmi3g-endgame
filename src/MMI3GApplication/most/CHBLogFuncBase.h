@@ -263,7 +263,14 @@ enum MessageStatus {
 };
 
 struct CHBLogFuncMessage {
-    int m_0;
+    union {
+        int m_0;
+        struct {
+            unsigned short m_queueId;
+            unsigned char m_fblockId;
+            unsigned char m_instanceId;
+        };
+    };
     unsigned char m_functionIdHigh;
     unsigned char m_functionIdLow;
     unsigned char m_opType;
