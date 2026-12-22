@@ -36,6 +36,26 @@ public:
     void set(long long value) __asm__("FUN_08329510");
     void set(unsigned long long value) __asm__("FUN_08329584");
     void set(const CHBString &value, int format) __asm__("FUN_0832966c");
+    CHBVariant &operator=(int value)
+    {
+        set(value);
+        return *this;
+    }
+    CHBVariant &operator=(unsigned value)
+    {
+        set(value);
+        return *this;
+    }
+    CHBVariant &operator=(long long value)
+    {
+        set(value);
+        return *this;
+    }
+    CHBVariant &operator=(const CHBString &value)
+    {
+        set(value, 0);
+        return *this;
+    }
     int toInt() const __asm__("FUN_08329088");
     unsigned toUInt() const __asm__("FUN_083290aa");
     long long toInt64() const __asm__("FUN_083290cc");

@@ -3665,3 +3665,14 @@ split src/MMI3GApplication/addressbook/CAddressbookDeleteAllProfileVoiceTags.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAllVoiceTags.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteEntry.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteVoiceTags.cc
+split src/MMI3GApplication/profilemanager/CProfileManagerCompleteDbStartup.cc
+split src/MMI3GApplication/profilemanager/CProfileManagerCreateMEstorage.cc
+split src/MMI3GApplication/profilemanager/CProfileManagerCreateProfile.cc
+split src/MMI3GApplication/profilemanager/CProfileManagerCreateSIMstorage.cc
+split src/MMI3GApplication/profilemanager/CProfileManagerMoveHomeProfile.cc
+split src/MMI3GApplication/profilemanager/CProfileManagerRebuildOrder.cc
+split src/MMI3GApplication/profilemanager/CProfileManagerSavePin.cc
+split src/MMI3GApplication/profilemanager/CProfileManagerSetName.cc
+split src/MMI3GApplication/profilemanager/CProfileManagerSetPin.cc
+split src/MMI3GApplication/profilemanager/CProfileManagerTidyOutStorages.cc
+split src/MMI3GApplication/profilemanager/CProfileManagerUpdateProfile.cc
