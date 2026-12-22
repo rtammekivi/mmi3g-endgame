@@ -4777,7 +4777,6 @@ split src/MMI3GApplication/bt/CTelephonyPresCtrlDebug_simData.cc
 split src/MMI3GApplication/media/CMediaPmfDelegate.cc
 split src/MMI3GApplication/media/CExtMedMultiCtor.cc
 split src/MMI3GApplication/media/CCDCDriveDevCtrl_dtor.cc
-split src/MMI3GApplication/media/CDefaultExternalMediaPlayerDevCtrl_dtor.cc
 split src/MMI3GApplication/media/CExtMedMultiDtorNosib.cc
 split src/MMI3GApplication/media/CMediaRawCtors.cc
 split src/MMI3GApplication/media/CMediaGroupSetup.cc
