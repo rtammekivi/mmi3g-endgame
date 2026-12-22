@@ -986,6 +986,8 @@ split src/MMI3GApplication/media/externalMediaPlayerTraceInit.cc
 split src/MMI3GApplication/bt/CSGTelDevApiLift.cc
 split src/MMI3GApplication/bt/CTelDevListCopy.cc
 split src/MMI3GApplication/bt/CSGTelDevApiCallArg.cc
+split src/MMI3GApplication/bt/CSGObjectAccessRequestStatus.cc
+split src/MMI3GApplication/bt/CSGTelDevDialUpRequestContext.cc
 split src/MMI3GApplication/bt/CTelDevEnumValue.cc
 split src/MMI3GApplication/bt/CTelDevEnumParse.cc
 split src/MMI3GApplication/bt/CSGBluetoothApiHandle.cc
