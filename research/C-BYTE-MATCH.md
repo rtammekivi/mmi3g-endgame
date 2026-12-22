@@ -8512,3 +8512,18 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   return the test is folded away (`CGMapView::setArea`).
 - **An argument kept in its stack slot or register across calls where ours reloads or copies it**: top-level `const` on the
   scalar parameter (`void send(const int id)`) (`CGMap2DProxy` requests).
+- **`-fno-force-mem` for a swapped sum**: `mov index,r6; add base,r6` where ours adds the index to the base came from the flag, not the source
+  (`CGNameImageTable`); 25 source forms had changed nothing. Run the flag sweep before varying the source.
+- **Shared arms of a ternary**: a value assigned with `x = cond ? a : 0` keeps the subtraction in the variable's register and leaves the zero in the
+  delay slot, `if (cond) x = a;` narrows it early (`CGMapView::setOrientation`).
+- **`(a && b(T(x))) != 0`**: when a temporary with a destructor is in the condition, GCC keeps the result in a flag. Written plainly the flag is a
+  `bool` (`extu.b` before each `tst`), compared with 0 it is an `int` (`CGMapView::findObject`).
+- **Empty destructor on a small struct**: a temporary of a class with a destructor is copied member by member (load, store, load, store); without
+  one all loads move ahead of the stores.
+- **`const` on a by-value parameter** moves the spill of that parameter behind the first stores of the body, and keeps values cached across calls.
+- **View taken inside the test**: `if (event.isFor(this)) { View *view = event.view(); ... }` keeps `this` and the equal pointer in two registers;
+  a local compared with `this` merges them (`CGMapView::frameComplete`).
+- **Nested structs in a big constructor**: members initialised flat are addressed from a shared `this + K` base, an inlined constructor of a nested
+  struct uses its own base register. The base registers tell which members form a struct.
+- **Chained zero**: `text[0] = i = 0;` shares one zero register between the store and the loop test (`cmp/hs` against it).
+- **Increment before a destructor**: `while (i < n) { T x(...); ...; i++; }` runs the increment before the destructor of `x`, a `for` after it.
