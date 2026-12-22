@@ -7548,3 +7548,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A popped stack argument kept as `add #4,r15` before the epilogue**: `int result = X; if (...) { result = f(...); } return result;`
   and not `return f(...)`.
 - **A big-endian short read low byte first**: `unsigned char low = *++p; unsigned char high = *--p; (high << 8) | low`.
+- **A trace initializer that also builds a static object and a string array** (`bt/CBthsHmiCtrlStaticInit.cc`): the constructor
+  calls are further guarded blocks of the same group (the object one block, the array one block with all its strings). The array
+  destructor loop is top-tested (`for (;;) { if (p == array) break; --p; destroy(p); }`) and ends the group: after it `k = 0xffff;`
+  again and a fresh `first`/`stopping` pair, with the object destructor as block 0 of the finalizer tens.
+- **Scratch scripts named like a standard module** (`out/dis.py`) shadow it for every script started from the same directory.

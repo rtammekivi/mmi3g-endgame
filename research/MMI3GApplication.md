@@ -2806,7 +2806,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     spills `device` and `version` and keeps `this + 280` in r9, ours spills `this + 280`. Best form: `new
     CASWDLBthsUpdate` into a local before the member. Ruled out: member initialiser order, sub-structs, trace pointer,
     copies of `version`, `-fcheck-new`.
-- Skipped: `0882e184` (static-initialiser glue that registers the trace names).
 
 ## Tuner presentation controllers and telephony (0x8990000-0x89affff)
 

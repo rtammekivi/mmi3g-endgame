@@ -4869,6 +4869,7 @@ split src/MMI3GApplication/famtop/rangeLimits.cc
 split src/MMI3GApplication/bt/CSmsParkedI.cc
 split src/MMI3GApplication/bt/CBthsPhoneBookCtor.cc
 split src/MMI3GApplication/bt/CBthsPhoneBookTraceInit.cc
+split src/MMI3GApplication/bt/CBthsHmiCtrlStaticInit.cc
 split src/MMI3GApplication/bt/CBthsPhoneBookCRC.cc
 split src/MMI3GApplication/bt/CSGBluetoothDeviceParked.cc
 split src/MMI3GApplication/bt/CSGBluetoothDevCb.cc
