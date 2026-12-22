@@ -8,7 +8,7 @@ int Srec_GetBestScore(struct SrecPhon *phon, int index, int state) __asm__("FUN_
 
 int Srec_GetBestScore(struct SrecPhon *phon, int index, int state)
 {
-    struct SrecNodeSet *set = &(*phon->sets)[-index - 1];
+    struct SrecNodeSet *set = &phon->buffer->sets[-index - 1];
     struct SrecNode *nodes = phon->lexicon->net->nodes;
     struct SrecModel *models = phon->models->models;
     unsigned char *classes = phon->lexicon->classes;

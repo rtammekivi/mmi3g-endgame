@@ -886,11 +886,15 @@
 080b5230 src/SSSProcess/srec/Srec_013.c
 080b5564 src/SSSProcess/srec/Srec_MakeHeader.c .rodata=081614c4
 080b56a4 src/SSSProcess/srec/Srec_GetSaveSize.c
+080b56fc src/SSSProcess/srec/Srec_SetAdaptiveParams.c
+080b5a38 src/SSSProcess/srec/Srec_GetAdaptiveParams.c
 080b5cc4 src/SSSProcess/srec/Srec_019.c
 080b5d18 src/SSSProcess/srec/Srec_020.c
+080b5f54 src/SSSProcess/srec/Srec_Start.c
 080b688c src/SSSProcess/srec/Srec_022.c
 080b6b00 src/SSSProcess/srec/Srec_026.c
 080b7414 src/SSSProcess/srec/Srec_SetFrame.c
+080b7474 src/SSSProcess/srec/Srec_ProcessData.c
 080b7958 src/SSSProcess/srec/Srec_031.c
 080b7a50 src/SSSProcess/srec/Srec_032.c
 080b8854 src/SSSProcess/srec/Srec_034.c
@@ -898,16 +902,18 @@
 080b896c src/SSSProcess/srec/Srec_036.c
 080b8bd4 src/SSSProcess/srec/Srec_041.c
 080b8d28 src/SSSProcess/srec/Srec_042.c
+080b8fe8 src/SSSProcess/srec/Srec_LoadSpeaker.c
 080b93a0 src/SSSProcess/srec/Srec_048.c
 080b98fc src/SSSProcess/srec/Srec_052.c
 080ba434 src/SSSProcess/srec/Srec_054.c
+080ba6e8 src/SSSProcess/srec/Srec_FinishTraining.c
 080bac78 src/SSSProcess/srec/Srec_056.c
 080baf20 src/SSSProcess/srec/Srec_CheckAlternatives.c
 080bb1f4 src/SSSProcess/srec/Srec_059.c
 080bb2fc src/SSSProcess/srec/Srec_061.c
-080bb49c src/SSSProcess/srec/Srec_062.c .rodata=08161584
-080bb648 src/SSSProcess/srec/Srec_063.c
+080bb49c src/SSSProcess/srec/Srec_AddWord.c .rodata=08161584
 080bc34c src/SSSProcess/srec/Srec_066.c
+080bca54 src/SSSProcess/srec/StarRec_MapToolError.c
 080bcca8 src/SSSProcess/srec/Srec_070.c
 080bcdcc src/SSSProcess/srec/Srec_071.c
 080beca8 src/SSSProcess/srec/Srec_076.c
@@ -932,8 +938,8 @@
 080c0200 src/SSSProcess/srec/Srec_SetF1872.c
 080c02a0 src/SSSProcess/srec/Srec_SetSearchRange.c
 080c032c src/SSSProcess/srec/Srec_106.c
-080c0e80 src/SSSProcess/srec/Srec_SetF128.c
-080c0eba src/SSSProcess/srec/Srec_SetF140.c
+080c0e80 src/SSSProcess/srec/Srec_SetWordOutput.c
+080c0eba src/SSSProcess/srec/Srec_SetPhoneOutput.c
 080c0ef4 src/SSSProcess/srec/Srec_111.c
 080c0f34 src/SSSProcess/srec/Srec_GetUtterance.c
 080c1064 src/SSSProcess/srec/Srec_114.c
@@ -948,8 +954,14 @@
 080c3b7c src/SSSProcess/srec/Srec_136.c
 080c3cb8 src/SSSProcess/srec/Srec_137.c
 080c3fa8 src/SSSProcess/srec/Srec_138.c
+080c454c src/SSSProcess/srec/Srec_CreatePhon.c
+080c535c src/SSSProcess/srec/Srec_ResizePhon.c
+080c5c78 src/SSSProcess/srec/Srec_FreePhon.c
 080c61a0 src/SSSProcess/srec/Srec_142.c
 080c6284 src/SSSProcess/srec/Srec_143.c
+080c645c src/SSSProcess/srec/Srec_ResetPhon.c
+080c6880 src/SSSProcess/srec/Srec_AdvanceFrame.c
+080c6f88 src/SSSProcess/srec/Srec_ScoreStates.c
 080c738c src/SSSProcess/srec/Srec_147.c
 080c7768 src/SSSProcess/srec/Srec_GetBestScore.c
 080ca884 src/SSSProcess/srec/Srec_151.c
