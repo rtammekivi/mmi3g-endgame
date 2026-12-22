@@ -1,0 +1,875 @@
+#ifndef CENGINEERINGACCESSPROXIES_H
+#define CENGINEERINGACCESSPROXIES_H
+
+#pragma interface
+
+class CDiagnoseSpeechNotificationEvent;
+
+class CDiagnoseSpeechListener {
+public:
+    CDiagnoseSpeechListener();
+    virtual ~CDiagnoseSpeechListener();
+    virtual void processEvent(const CDiagnoseSpeechNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CDiagnoseSpeechProxy {
+public:
+    static CDiagnoseSpeechProxy *createProxy(const char *name) __asm__("FUN_09084f4c");
+    static void releaseProxy(const char *name) __asm__("FUN_09084fa8");
+    void requestNotification(unsigned id, CDiagnoseSpeechListener *listener) __asm__("FUN_09085008");
+    void removeNotification(CDiagnoseSpeechListener *listener) __asm__("FUN_09085030");
+};
+
+class CHBLogDevRemoteAccessNotificationEvent;
+
+class CHBLogDevRemoteAccessListener {
+public:
+    CHBLogDevRemoteAccessListener();
+    virtual ~CHBLogDevRemoteAccessListener();
+    virtual void processEvent(const CHBLogDevRemoteAccessNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CHBMOSTServiceBrokerNotificationEvent;
+
+class CHBMOSTServiceBrokerListener {
+public:
+    CHBMOSTServiceBrokerListener();
+    virtual ~CHBMOSTServiceBrokerListener();
+    virtual void processEvent(const CHBMOSTServiceBrokerNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CHBMOSTServiceBrokerProxy {
+public:
+    static CHBMOSTServiceBrokerProxy *createProxy(const char *name) __asm__("FUN_08089fc0");
+    static void releaseProxy(const char *name) __asm__("FUN_0808a01c");
+    void requestNotification(unsigned id, CHBMOSTServiceBrokerListener *listener) __asm__("FUN_0808a094");
+    void removeNotification(CHBMOSTServiceBrokerListener *listener) __asm__("FUN_0808a0bc");
+};
+
+class CHddMgrIntNotificationEvent;
+
+class CHddMgrIntListener {
+public:
+    CHddMgrIntListener();
+    virtual ~CHddMgrIntListener();
+    virtual void processEvent(const CHddMgrIntNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CHddMgrIntProxy {
+public:
+    static CHddMgrIntProxy *createProxy(const char *name) __asm__("FUN_0852bc30");
+    static void releaseProxy(const char *name) __asm__("FUN_0852bcb8");
+    void requestNotification(unsigned id, CHddMgrIntListener *listener) __asm__("FUN_0852bd30");
+    void removeNotification(CHddMgrIntListener *listener) __asm__("FUN_0852bd58");
+};
+
+class CSCradleDiagnoseNotificationEvent;
+
+class CSCradleDiagnoseListener {
+public:
+    CSCradleDiagnoseListener();
+    virtual ~CSCradleDiagnoseListener();
+    virtual void processEvent(const CSCradleDiagnoseNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSCradleDiagnoseProxy {
+public:
+    static CSCradleDiagnoseProxy *createProxy(const char *name) __asm__("FUN_0919a5c8");
+    static void releaseProxy(const char *name) __asm__("FUN_0919a624");
+    void requestNotification(unsigned id, CSCradleDiagnoseListener *listener) __asm__("FUN_0919a684");
+    void removeNotification(CSCradleDiagnoseListener *listener) __asm__("FUN_0919a6ac");
+};
+
+class CSGBluetoothNotificationEvent;
+
+class CSGBluetoothListener {
+public:
+    CSGBluetoothListener();
+    virtual ~CSGBluetoothListener();
+    virtual void processEvent(const CSGBluetoothNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSGBluetoothProxy {
+public:
+    static CSGBluetoothProxy *createProxy(const char *name) __asm__("FUN_08fb28f4");
+    static void releaseProxy(const char *name) __asm__("FUN_08fb2920");
+    void requestNotification(unsigned id, CSGBluetoothListener *listener) __asm__("FUN_08fb2980");
+    void removeNotification(CSGBluetoothListener *listener) __asm__("FUN_08fb2994");
+};
+
+class CSGDTCPParamLoaderNotificationEvent;
+
+class CSGDTCPParamLoaderListener {
+public:
+    CSGDTCPParamLoaderListener();
+    virtual ~CSGDTCPParamLoaderListener();
+    virtual void processEvent(const CSGDTCPParamLoaderNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSGDTCPParamLoaderProxy {
+public:
+    static CSGDTCPParamLoaderProxy *createProxy(const char *name) __asm__("FUN_08524880");
+    static void releaseProxy(const char *name) __asm__("FUN_085248ac");
+    void requestNotification(unsigned id, CSGDTCPParamLoaderListener *listener) __asm__("FUN_0852490c");
+    void removeNotification(CSGDTCPParamLoaderListener *listener) __asm__("FUN_08524920");
+};
+
+class CSGDriveControlNotificationEvent;
+
+class CSGDriveControlListener {
+public:
+    CSGDriveControlListener();
+    virtual ~CSGDriveControlListener();
+    virtual void processEvent(const CSGDriveControlNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSGDriveControlProxy {
+public:
+    static CSGDriveControlProxy *createProxy(const char *name) __asm__("FUN_0844cbe8");
+    static void releaseProxy(const char *name) __asm__("FUN_0844cc14");
+    void requestNotification(unsigned id, CSGDriveControlListener *listener) __asm__("FUN_0844cc74");
+    void removeNotification(CSGDriveControlListener *listener) __asm__("FUN_0844cc9c");
+};
+
+class CSGNavNotificationEvent;
+
+class CSGNavListener {
+public:
+    CSGNavListener();
+    virtual ~CSGNavListener();
+    virtual void processEvent(const CSGNavNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSGNavProxy {
+public:
+    static CSGNavProxy *createProxy(const char *name) __asm__("FUN_08105b50");
+    static void releaseProxy(const char *name) __asm__("FUN_08105bd8");
+    void removeNotification(CSGNavListener *listener) __asm__("FUN_08105c78");
+};
+
+class CSGOnOffNotificationEvent;
+
+class CSGOnOffListener {
+public:
+    CSGOnOffListener();
+    virtual ~CSGOnOffListener();
+    virtual void processEvent(const CSGOnOffNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSGOnOffProxy {
+public:
+    static CSGOnOffProxy *createProxy(const char *name) __asm__("FUN_0876b654");
+    static void releaseProxy(const char *name) __asm__("FUN_0876b6b0");
+    void requestNotification(unsigned id, CSGOnOffListener *listener) __asm__("FUN_0876b728");
+    void removeNotification(CSGOnOffListener *listener) __asm__("FUN_0876b750");
+};
+
+class CSGTelephonyNotificationEvent;
+
+class CSGTelephonyListener {
+public:
+    CSGTelephonyListener();
+    virtual ~CSGTelephonyListener();
+    virtual void processEvent(const CSGTelephonyNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSGTelephonyProxy {
+public:
+    static CSGTelephonyProxy *createProxy(const char *name) __asm__("FUN_0846f874");
+    static void releaseProxy(const char *name) __asm__("FUN_0846f8d0");
+    void requestNotification(unsigned id, CSGTelephonyListener *listener) __asm__("FUN_0846f948");
+    void removeNotification(CSGTelephonyListener *listener) __asm__("FUN_0846f970");
+};
+
+class CSGTelephonyDevicePhoneNotificationEvent;
+
+class CSGTelephonyDevicePhoneListener {
+public:
+    CSGTelephonyDevicePhoneListener();
+    virtual ~CSGTelephonyDevicePhoneListener();
+    virtual void processEvent(const CSGTelephonyDevicePhoneNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSGTelephonyDevicePhoneProxy {
+public:
+    static CSGTelephonyDevicePhoneProxy *createProxy(const char *name) __asm__("FUN_084d78c8");
+    static void releaseProxy(const char *name) __asm__("FUN_084d7924");
+    void requestNotification(unsigned id, CSGTelephonyDevicePhoneListener *listener) __asm__("FUN_084d799c");
+    void removeNotification(CSGTelephonyDevicePhoneListener *listener) __asm__("FUN_084d79c4");
+};
+
+class CSGTmcCmdCtrlNotificationEvent;
+
+class CSGTmcCmdCtrlListener {
+public:
+    CSGTmcCmdCtrlListener();
+    virtual ~CSGTmcCmdCtrlListener();
+    virtual void processEvent(const CSGTmcCmdCtrlNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSGTmcCmdCtrlProxy {
+public:
+    static CSGTmcCmdCtrlProxy *createProxy(const char *name) __asm__("FUN_080f2ac8");
+    static void releaseProxy(const char *name) __asm__("FUN_080f2b24");
+    void requestNotification(unsigned id, CSGTmcCmdCtrlListener *listener) __asm__("FUN_080f2b84");
+    void removeNotification(CSGTmcCmdCtrlListener *listener) __asm__("FUN_080f2bac");
+};
+
+class CSGVersionInfoClientNotificationEvent;
+
+class CSGVersionInfoClientListener {
+public:
+    CSGVersionInfoClientListener();
+    virtual ~CSGVersionInfoClientListener();
+    virtual void processEvent(const CSGVersionInfoClientNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSGVersionInfoClientProxy {
+public:
+    static CSGVersionInfoClientProxy *createProxy(const char *name) __asm__("FUN_08fb9e30");
+    static void releaseProxy(const char *name) __asm__("FUN_08fb9e8c");
+    void requestNotification(unsigned id, CSGVersionInfoClientListener *listener) __asm__("FUN_08fb9f04");
+    void removeNotification(CSGVersionInfoClientListener *listener) __asm__("FUN_08fb9f2c");
+};
+
+class CSNCTMCTunerNotificationEvent;
+
+class CSNCTMCTunerListener {
+public:
+    CSNCTMCTunerListener();
+    virtual ~CSNCTMCTunerListener();
+    virtual void processEvent(const CSNCTMCTunerNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSNCTMCTunerProxy {
+public:
+    static CSNCTMCTunerProxy *createProxy(const char *name) __asm__("FUN_08e4a550");
+    static void releaseProxy(const char *name) __asm__("FUN_08e4a57c");
+    void requestNotification(unsigned id, CSNCTMCTunerListener *listener) __asm__("FUN_08e4a5dc");
+    void removeNotification(CSNCTMCTunerListener *listener) __asm__("FUN_08e4a604");
+};
+
+class CSPAudioManagementNotificationEvent;
+
+class CSPAudioManagementListener {
+public:
+    CSPAudioManagementListener();
+    virtual ~CSPAudioManagementListener();
+    virtual void processEvent(const CSPAudioManagementNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPAudioManagementProxy {
+public:
+    static CSPAudioManagementProxy *createProxy(const char *name) __asm__("FUN_08395324");
+    static void releaseProxy(const char *name) __asm__("FUN_08395350");
+    void requestNotification(unsigned id, CSPAudioManagementListener *listener) __asm__("FUN_083953b0");
+    void removeNotification(CSPAudioManagementListener *listener) __asm__("FUN_083953d8");
+};
+
+class CSPDiagHddNotificationEvent;
+
+class CSPDiagHddListener {
+public:
+    CSPDiagHddListener();
+    virtual ~CSPDiagHddListener();
+    virtual void processEvent(const CSPDiagHddNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPDiagHddProxy {
+public:
+    static CSPDiagHddProxy *createProxy(const char *name) __asm__("FUN_09080c34");
+    static void releaseProxy(const char *name) __asm__("FUN_09080c60");
+    void removeNotification(CSPDiagHddListener *listener) __asm__("FUN_09080ca8");
+};
+
+class CSPHAMEngineeringNotificationEvent;
+
+class CSPHAMEngineeringListener {
+public:
+    CSPHAMEngineeringListener();
+    virtual ~CSPHAMEngineeringListener();
+    virtual void processEvent(const CSPHAMEngineeringNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPHAMEngineeringProxy {
+public:
+    static CSPHAMEngineeringProxy *createProxy(const char *name) __asm__("FUN_0912935c");
+    static void releaseProxy(const char *name) __asm__("FUN_091293b8");
+    void requestNotification(unsigned id, CSPHAMEngineeringListener *listener) __asm__("FUN_09129418");
+    void removeNotification(CSPHAMEngineeringListener *listener) __asm__("FUN_09129440");
+};
+
+class CSPHAMFMTunerNotificationEvent;
+
+class CSPHAMFMTunerListener {
+public:
+    CSPHAMFMTunerListener();
+    virtual ~CSPHAMFMTunerListener();
+    virtual void processEvent(const CSPHAMFMTunerNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPHAMFMTunerProxy {
+public:
+    static CSPHAMFMTunerProxy *createProxy(const char *name) __asm__("FUN_0912bc3c");
+    static void releaseProxy(const char *name) __asm__("FUN_0912bc68");
+    void requestNotification(unsigned id, CSPHAMFMTunerListener *listener) __asm__("FUN_0912bcc8");
+    void removeNotification(CSPHAMFMTunerListener *listener) __asm__("FUN_0912bcf0");
+};
+
+class CSPHAMFMTunerEngineeringNotificationEvent;
+
+class CSPHAMFMTunerEngineeringListener {
+public:
+    CSPHAMFMTunerEngineeringListener();
+    virtual ~CSPHAMFMTunerEngineeringListener();
+    virtual void processEvent(const CSPHAMFMTunerEngineeringNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPHAMFMTunerEngineeringProxy {
+public:
+    static CSPHAMFMTunerEngineeringProxy *createProxy(const char *name) __asm__("FUN_0912f3c4");
+    static void releaseProxy(const char *name) __asm__("FUN_0912f3f0");
+    void requestNotification(unsigned id, CSPHAMFMTunerEngineeringListener *listener) __asm__("FUN_0912f438");
+    void removeNotification(CSPHAMFMTunerEngineeringListener *listener) __asm__("FUN_0912f44c");
+};
+
+class CSPHAudioManagementNotificationEvent;
+
+class CSPHAudioManagementListener {
+public:
+    CSPHAudioManagementListener();
+    virtual ~CSPHAudioManagementListener();
+    virtual void processEvent(const CSPHAudioManagementNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPHAudioManagementProxy {
+public:
+    static CSPHAudioManagementProxy *createProxy(const char *name) __asm__("FUN_09131d3c");
+    static void releaseProxy(const char *name) __asm__("FUN_09131d68");
+    void requestNotification(unsigned id, CSPHAudioManagementListener *listener) __asm__("FUN_09131dc8");
+    void removeNotification(CSPHAudioManagementListener *listener) __asm__("FUN_09131df0");
+};
+
+class CSPHBluetoothNotificationEvent;
+
+class CSPHBluetoothListener {
+public:
+    CSPHBluetoothListener();
+    virtual ~CSPHBluetoothListener();
+    virtual void processEvent(const CSPHBluetoothNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPHBluetoothProxy {
+public:
+    static CSPHBluetoothProxy *createProxy(const char *name) __asm__("FUN_09135d60");
+    static void releaseProxy(const char *name) __asm__("FUN_09135dbc");
+    void requestNotification(unsigned id, CSPHBluetoothListener *listener) __asm__("FUN_09135e34");
+    void removeNotification(CSPHBluetoothListener *listener) __asm__("FUN_09135e5c");
+};
+
+class CSPHBluetoothPrioManagementNotificationEvent;
+
+class CSPHBluetoothPrioManagementListener {
+public:
+    CSPHBluetoothPrioManagementListener();
+    virtual ~CSPHBluetoothPrioManagementListener();
+    virtual void processEvent(const CSPHBluetoothPrioManagementNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPHBluetoothPrioManagementProxy {
+public:
+    static CSPHBluetoothPrioManagementProxy *createProxy(const char *name) __asm__("FUN_0913bc44");
+    static void releaseProxy(const char *name) __asm__("FUN_0913bca0");
+    void requestNotification(unsigned id, CSPHBluetoothPrioManagementListener *listener) __asm__("FUN_0913bd18");
+    void removeNotification(CSPHBluetoothPrioManagementListener *listener) __asm__("FUN_0913bd40");
+};
+
+class CSPHBtPresCtrlNotificationEvent;
+
+class CSPHBtPresCtrlListener {
+public:
+    CSPHBtPresCtrlListener();
+    virtual ~CSPHBtPresCtrlListener();
+    virtual void processEvent(const CSPHBtPresCtrlNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPHBtPresCtrlProxy {
+public:
+    static CSPHBtPresCtrlProxy *createProxy(const char *name) __asm__("FUN_09139758");
+    static void releaseProxy(const char *name) __asm__("FUN_091397b4");
+    void requestNotification(unsigned id, CSPHBtPresCtrlListener *listener) __asm__("FUN_0913982c");
+    void removeNotification(CSPHBtPresCtrlListener *listener) __asm__("FUN_09139840");
+};
+
+class CSPHBthsHmiCtrlNotificationEvent;
+
+class CSPHBthsHmiCtrlListener {
+public:
+    CSPHBthsHmiCtrlListener();
+    virtual ~CSPHBthsHmiCtrlListener();
+    virtual void processEvent(const CSPHBthsHmiCtrlNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPHBthsHmiCtrlProxy {
+public:
+    static CSPHBthsHmiCtrlProxy *createProxy(const char *name) __asm__("FUN_09140684");
+    static void releaseProxy(const char *name) __asm__("FUN_091406b0");
+    void requestNotification(unsigned id, CSPHBthsHmiCtrlListener *listener) __asm__("FUN_09140710");
+    void removeNotification(CSPHBthsHmiCtrlListener *listener) __asm__("FUN_09140738");
+};
+
+class CSPHDataDisplayNotificationEvent;
+
+class CSPHDataDisplayListener {
+public:
+    CSPHDataDisplayListener();
+    virtual ~CSPHDataDisplayListener();
+    virtual void processEvent(const CSPHDataDisplayNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPHDataDisplayProxy {
+public:
+    static CSPHDataDisplayProxy *createProxy(const char *name) __asm__("FUN_09172044");
+    static void releaseProxy(const char *name) __asm__("FUN_09172070");
+    void requestNotification(unsigned id, CSPHDataDisplayListener *listener) __asm__("FUN_091720d0");
+    void removeNotification(CSPHDataDisplayListener *listener) __asm__("FUN_091720f8");
+};
+
+class CSPHDtcCollectorProxy {
+public:
+    static CSPHDtcCollectorProxy *createProxy(const char *name) __asm__("FUN_0917d09c");
+    static void releaseProxy(const char *name) __asm__("FUN_0917d0c8");
+};
+
+class CSPHMapEngineeringNotificationEvent;
+
+class CSPHMapEngineeringListener {
+public:
+    CSPHMapEngineeringListener();
+    virtual ~CSPHMapEngineeringListener();
+    virtual void processEvent(const CSPHMapEngineeringNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPHMapEngineeringProxy {
+public:
+    static CSPHMapEngineeringProxy *createProxy(const char *name) __asm__("FUN_090606f4");
+    static void releaseProxy(const char *name) __asm__("FUN_09060720");
+    void removeNotification(CSPHMapEngineeringListener *listener) __asm__("FUN_0906077c");
+};
+
+class CSPHMediaRecorderDiagnosisNotificationEvent;
+
+class CSPHMediaRecorderDiagnosisListener {
+public:
+    CSPHMediaRecorderDiagnosisListener();
+    virtual ~CSPHMediaRecorderDiagnosisListener();
+    virtual void processEvent(const CSPHMediaRecorderDiagnosisNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPHMediaRecorderDiagnosisProxy {
+public:
+    static CSPHMediaRecorderDiagnosisProxy *createProxy(const char *name) __asm__("FUN_091936e0");
+    static void releaseProxy(const char *name) __asm__("FUN_0919370c");
+    void requestNotification(unsigned id, CSPHMediaRecorderDiagnosisListener *listener) __asm__("FUN_09193754");
+    void removeNotification(CSPHMediaRecorderDiagnosisListener *listener) __asm__("FUN_09193768");
+};
+
+class CSPHNavDiagInfoNotificationEvent;
+
+class CSPHNavDiagInfoListener {
+public:
+    CSPHNavDiagInfoListener();
+    virtual ~CSPHNavDiagInfoListener();
+    virtual void processEvent(const CSPHNavDiagInfoNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPHNavDiagInfoProxy {
+public:
+    static CSPHNavDiagInfoProxy *createProxy(const char *name) __asm__("FUN_090692e0");
+    static void releaseProxy(const char *name) __asm__("FUN_0906930c");
+    void removeNotification(CSPHNavDiagInfoListener *listener) __asm__("FUN_09069368");
+};
+
+class CSPHNavigationNotificationEvent;
+
+class CSPHNavigationListener {
+public:
+    CSPHNavigationListener();
+    virtual ~CSPHNavigationListener();
+    virtual void processEvent(const CSPHNavigationNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPHNavigationProxy {
+public:
+    static CSPHNavigationProxy *createProxy(const char *name) __asm__("FUN_08711068");
+    static void releaseProxy(const char *name) __asm__("FUN_08711094");
+    void removeNotification(CSPHNavigationListener *listener) __asm__("FUN_0871111c");
+};
+
+class CSPHOnOffNotificationEvent;
+
+class CSPHOnOffListener {
+public:
+    CSPHOnOffListener();
+    virtual ~CSPHOnOffListener();
+    virtual void processEvent(const CSPHOnOffNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPHOnOffProxy {
+public:
+    static CSPHOnOffProxy *createProxy(const char *name) __asm__("FUN_087687ec");
+    static void releaseProxy(const char *name) __asm__("FUN_08768848");
+    void requestNotification(unsigned id, CSPHOnOffListener *listener) __asm__("FUN_087688c0");
+    void removeNotification(CSPHOnOffListener *listener) __asm__("FUN_087688e8");
+};
+
+class CSPHPersistenceNotificationEvent;
+
+class CSPHPersistenceListener {
+public:
+    CSPHPersistenceListener();
+    virtual ~CSPHPersistenceListener();
+    virtual void processEvent(const CSPHPersistenceNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPHPersistenceProxy {
+public:
+    static CSPHPersistenceProxy *createProxy(const char *name) __asm__("FUN_0871951c");
+    static void releaseProxy(const char *name) __asm__("FUN_08719578");
+    void requestNotification(unsigned id, CSPHPersistenceListener *listener) __asm__("FUN_087195f0");
+    void removeNotification(CSPHPersistenceListener *listener) __asm__("FUN_08719618");
+};
+
+class CSPHSelfDiagnosisTriggerNotificationEvent;
+
+class CSPHSelfDiagnosisTriggerListener {
+public:
+    CSPHSelfDiagnosisTriggerListener();
+    virtual ~CSPHSelfDiagnosisTriggerListener();
+    virtual void processEvent(const CSPHSelfDiagnosisTriggerNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPHSelfDiagnosisTriggerProxy {
+public:
+    static CSPHSelfDiagnosisTriggerProxy *createProxy(const char *name) __asm__("FUN_091a4e34");
+    static void releaseProxy(const char *name) __asm__("FUN_091a4e60");
+    void requestNotification(unsigned id, CSPHSelfDiagnosisTriggerListener *listener) __asm__("FUN_091a4ea8");
+    void removeNotification(CSPHSelfDiagnosisTriggerListener *listener) __asm__("FUN_091a4ebc");
+};
+
+class CSPHSoundNotificationEvent;
+
+class CSPHSoundListener {
+public:
+    CSPHSoundListener();
+    virtual ~CSPHSoundListener();
+    virtual void processEvent(const CSPHSoundNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPHSoundProxy {
+public:
+    static CSPHSoundProxy *createProxy(const char *name) __asm__("FUN_091ace38");
+    static void releaseProxy(const char *name) __asm__("FUN_091ace64");
+    void requestNotification(unsigned id, CSPHSoundListener *listener) __asm__("FUN_091acec4");
+    void removeNotification(CSPHSoundListener *listener) __asm__("FUN_091aceec");
+};
+
+class CSPHSplashscreenCtrlNotificationEvent;
+
+class CSPHSplashscreenCtrlListener {
+public:
+    CSPHSplashscreenCtrlListener();
+    virtual ~CSPHSplashscreenCtrlListener();
+    virtual void processEvent(const CSPHSplashscreenCtrlNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPHSplashscreenCtrlProxy {
+public:
+    static CSPHSplashscreenCtrlProxy *createProxy(const char *name) __asm__("FUN_088d3c88");
+    static void releaseProxy(const char *name) __asm__("FUN_088d3cb4");
+    void requestNotification(unsigned id, CSPHSplashscreenCtrlListener *listener) __asm__("FUN_088d3cfc");
+    void removeNotification(CSPHSplashscreenCtrlListener *listener) __asm__("FUN_088d3d10");
+};
+
+class CSPHTIMTunerNotificationEvent;
+
+class CSPHTIMTunerListener {
+public:
+    CSPHTIMTunerListener();
+    virtual ~CSPHTIMTunerListener();
+    virtual void processEvent(const CSPHTIMTunerNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPHTIMTunerProxy {
+public:
+    static CSPHTIMTunerProxy *createProxy(const char *name) __asm__("FUN_091b8d8c");
+    static void releaseProxy(const char *name) __asm__("FUN_091b8db8");
+    void requestNotification(unsigned id, CSPHTIMTunerListener *listener) __asm__("FUN_091b8e18");
+    void removeNotification(CSPHTIMTunerListener *listener) __asm__("FUN_091b8e40");
+};
+
+class CSPHTIMTunerEngineeringNotificationEvent;
+
+class CSPHTIMTunerEngineeringListener {
+public:
+    CSPHTIMTunerEngineeringListener();
+    virtual ~CSPHTIMTunerEngineeringListener();
+    virtual void processEvent(const CSPHTIMTunerEngineeringNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPHTIMTunerEngineeringProxy {
+public:
+    static CSPHTIMTunerEngineeringProxy *createProxy(const char *name) __asm__("FUN_091babd4");
+    static void releaseProxy(const char *name) __asm__("FUN_091bac00");
+    void requestNotification(unsigned id, CSPHTIMTunerEngineeringListener *listener) __asm__("FUN_091bac48");
+    void removeNotification(CSPHTIMTunerEngineeringListener *listener) __asm__("FUN_091bac5c");
+};
+
+class CSPHTVTunerNotificationEvent;
+
+class CSPHTVTunerListener {
+public:
+    CSPHTVTunerListener();
+    virtual ~CSPHTVTunerListener();
+    virtual void processEvent(const CSPHTVTunerNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPHTVTunerProxy {
+public:
+    static CSPHTVTunerProxy *createProxy(const char *name) __asm__("FUN_091c0f08");
+    static void releaseProxy(const char *name) __asm__("FUN_091c0f34");
+    void requestNotification(unsigned id, CSPHTVTunerListener *listener) __asm__("FUN_091c0f94");
+    void removeNotification(CSPHTVTunerListener *listener) __asm__("FUN_091c0fbc");
+};
+
+class CSPHTelephonyNotificationEvent;
+
+class CSPHTelephonyListener {
+public:
+    CSPHTelephonyListener();
+    virtual ~CSPHTelephonyListener();
+    virtual void processEvent(const CSPHTelephonyNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPHTelephonyProxy {
+public:
+    static CSPHTelephonyProxy *createProxy(const char *name) __asm__("FUN_08731890");
+    static void releaseProxy(const char *name) __asm__("FUN_087318ec");
+    void requestNotification(unsigned id, CSPHTelephonyListener *listener) __asm__("FUN_08731964");
+    void removeNotification(CSPHTelephonyListener *listener) __asm__("FUN_0873198c");
+};
+
+class CSPHTmcNotificationEvent;
+
+class CSPHTmcListener {
+public:
+    CSPHTmcListener();
+    virtual ~CSPHTmcListener();
+    virtual void processEvent(const CSPHTmcNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPHTmcProxy {
+public:
+    static CSPHTmcProxy *createProxy(const char *name) __asm__("FUN_0906b4c4");
+    static void releaseProxy(const char *name) __asm__("FUN_0906b4f0");
+    void requestNotification(unsigned id, CSPHTmcListener *listener) __asm__("FUN_0906b550");
+    void removeNotification(CSPHTmcListener *listener) __asm__("FUN_0906b578");
+};
+
+class CSPHTmcEngineeringNotificationEvent;
+
+class CSPHTmcEngineeringListener {
+public:
+    CSPHTmcEngineeringListener();
+    virtual ~CSPHTmcEngineeringListener();
+    virtual void processEvent(const CSPHTmcEngineeringNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPHTmcEngineeringProxy {
+public:
+    static CSPHTmcEngineeringProxy *createProxy(const char *name) __asm__("FUN_0906d624");
+    static void releaseProxy(const char *name) __asm__("FUN_0906d680");
+    void removeNotification(CSPHTmcEngineeringListener *listener) __asm__("FUN_0906d6f4");
+};
+
+class CSPHWavePlayerNotificationEvent;
+
+class CSPHWavePlayerListener {
+public:
+    CSPHWavePlayerListener();
+    virtual ~CSPHWavePlayerListener();
+    virtual void processEvent(const CSPHWavePlayerNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPHWavePlayerProxy {
+public:
+    static CSPHWavePlayerProxy *createProxy(const char *name) __asm__("FUN_091c6830");
+    static void releaseProxy(const char *name) __asm__("FUN_091c685c");
+};
+
+class CSPProfMgrEngineeringNotificationEvent;
+
+class CSPProfMgrEngineeringListener {
+public:
+    CSPProfMgrEngineeringListener();
+    virtual ~CSPProfMgrEngineeringListener();
+    virtual void processEvent(const CSPProfMgrEngineeringNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPProfMgrEngineeringProxy {
+public:
+    static CSPProfMgrEngineeringProxy *createProxy(const char *name) __asm__("FUN_091d2c34");
+    static void releaseProxy(const char *name) __asm__("FUN_091d2c60");
+    void removeNotification(CSPProfMgrEngineeringListener *listener) __asm__("FUN_091d2cbc");
+};
+
+class CSPSwdlDevCtrlNotificationEvent;
+
+class CSPSwdlDevCtrlListener {
+public:
+    CSPSwdlDevCtrlListener();
+    virtual ~CSPSwdlDevCtrlListener();
+    virtual void processEvent(const CSPSwdlDevCtrlNotificationEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CSPSwdlDevCtrlProxy {
+public:
+    static CSPSwdlDevCtrlProxy *createProxy(const char *name) __asm__("FUN_086c2c58");
+    static void releaseProxy(const char *name) __asm__("FUN_086c2cb4");
+    void requestNotification(unsigned id, CSPSwdlDevCtrlListener *listener) __asm__("FUN_086c2d2c");
+    void removeNotification(CSPSwdlDevCtrlListener *listener) __asm__("FUN_086c2d54");
+};
+
+#endif

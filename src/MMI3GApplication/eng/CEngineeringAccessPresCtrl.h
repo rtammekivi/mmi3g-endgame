@@ -83,7 +83,7 @@ class CEngineeringAccessPresCtrlBase {
 public:
     CEngineeringAccessPresCtrlBase(CEngineeringAccessListener *listener);
     virtual ~CEngineeringAccessPresCtrlBase();
-    virtual void requestShutdown();
+    virtual void unregisterNotifications();
     virtual void requestWriteInt(const EngKey &key, const int &value);
     virtual void requestReadInt(const EngKey &key);
     virtual void requestWriteBuffer(const EngKey &key, const CHBList<char> &value);
