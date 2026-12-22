@@ -8611,6 +8611,10 @@ split src/MMI3GApplication/navcore/kdv/kdvWayInfo.cc
 split src/MMI3GApplication/navcore/kdv/kdvWayPos.cc
 split src/MMI3GApplication/navcore/kdv/kdvWayUsage.cc
 split src/MMI3GApplication/navcore/kdv/kdvWays.cc
+split src/MMI3GApplication/navcore/kdv/kdvWayAttributes.cc
+split src/MMI3GApplication/navcore/kdv/kdvWayBuild.cc
+split src/MMI3GApplication/navcore/kdv/kdvWayMove.cc
+split src/MMI3GApplication/navcore/kdv/kdvMemoryTrace.cc
 split src/MMI3GApplication/mapviewer/MapPresCtrlConv.cc
 split src/MMI3GApplication/mapviewer/MapPresCtrlTables.cc
 split src/MMI3GApplication/mapviewer/CMapPresCtrlHelper.cc

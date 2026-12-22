@@ -61,4 +61,43 @@ int scale(int value, int numerator, int denominator) __asm__("FUN_08ecdcec");
 void subtractCounts(SKdvWayInfo *info, const SKdvWayInfo *other) __asm__("FUN_08ecdd60");
 void subtractLengths(SKdvWayInfo *info, const SKdvWayInfo *other) __asm__("FUN_08ecdec0");
 
+struct SKdvWayHandle {
+    SKdvWay *m_way;
+};
+
+typedef int (*SKdvCheck)(SKdvWayPos *pos);
+
+int secondAttribute(unsigned segment, unsigned direction, SKdvTwidInfo *info) __asm__("FUN_082731d4");
+int linkDistance(const SKdvAttributes *from, const SKdvAttributes *to) __asm__("FUN_08ecdcb8");
+void openHandle(SKdvWayHandle *handle, SKdvWay *way) __asm__("FUN_08ecc730");
+void closeHandle(SKdvWayHandle *handle) __asm__("FUN_08ecda50");
+int addTwidInfo(SKdvWayHandle *handle, unsigned twid, const SKdvTwidInfo *info) __asm__("FUN_08ece69c");
+
+void buildWayInfo(SKdvWayInfo *info, const SKdvAttributes *attributes) __asm__("FUN_08ecdf48");
+int readTwidInfo(CKdvMetaArrayPos *position, SKdvWayInfo *info) __asm__("FUN_08ece280");
+int turnCost(int layer, int traffic, int from, int to) __asm__("FUN_08ece334");
+void subtractWayInfo(int mode, SKdvWayInfo *info, const SKdvWayInfo *other, const SKdvWayInfo *neighbor)
+    __asm__("FUN_08ecec90");
+int addWayTwid(SKdvWay *way, unsigned twid, const SKdvAttributes *attributes) __asm__("FUN_08ece5e0");
+int addHandleTwid(SKdvWayHandle *handle, unsigned twid) __asm__("FUN_08ece6dc");
+int copyPart(SKdvWayHandle *handle, SKdvWay *to, const SKdvWay *from, int start, int end) __asm__("FUN_08ece740");
+int appendWay(SKdvWayHandle *handle, const SKdvWay *way, int start) __asm__("FUN_08ece8c0");
+void copyWayPart(SKdvWay *to, const SKdvWay *from, int start, int end) __asm__("FUN_08ecea20");
+int expandWay(SKdvWayHandle *handle, unsigned twid) __asm__("FUN_08eceab8");
+int stepCache(CKdvMetaArrayPos *target, SKdvWayPos *pos, CKdvMetaArrayPos *position, int direction)
+    __asm__("FUN_08eced68");
+int updateCache(CKdvMetaArrayPos *target, SKdvWayPos *pos) __asm__("FUN_08ecee14");
+int updateWayCache(SKdvWayPos *pos, SKdvCheck check) __asm__("FUN_08ecf388");
+SKdvWayFlags remainingFlags(SKdvWayPos *pos, SKdvCheck check) __asm__("FUN_08ecf3e4");
+int durationOf(SKdvWayPos *pos, unsigned parts, SKdvCheck check) __asm__("FUN_08ecf600");
+int distanceOf(SKdvWayPos *pos, SKdvCheck check) __asm__("FUN_08ecf894");
+int travelledLength(SKdvWayPos *pos) __asm__("FUN_08ecf98c");
+int remainingLength(SKdvWayPos *pos) __asm__("FUN_08ecf9e8");
+int movePosition(CKdvMetaArrayPos *position, SKdvWayPos *pos, int distance) __asm__("FUN_08ecfa54");
+int moveWayPos(SKdvWayPos *pos, int distance) __asm__("FUN_08ecfb84");
+int moveFromEnd(SKdvWayPos *pos, int distance, SKdvCheck check) __asm__("FUN_08ecfc0c");
+int setEndDistance(SKdvWayPos *pos, int distance) __asm__("FUN_08ecfcc8");
+int setEndPosition(SKdvWayPos *pos, int distance) __asm__("FUN_08ecfd4c");
+SKdvWay *wayOf(int number) __asm__("FUN_08ecfe04");
+
 #endif

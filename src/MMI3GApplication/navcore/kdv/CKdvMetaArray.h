@@ -54,7 +54,9 @@ public:
     SKdvSubArray *m_subArray;
     int m_isReadOnly;
 
-private:
+    void advance() __asm__("FUN_08ed6c68");
+    unsigned twid() __asm__("FUN_08ecbffc");
+
     SKdvSubArray *subArray()
     {
         if (!m_subArray)

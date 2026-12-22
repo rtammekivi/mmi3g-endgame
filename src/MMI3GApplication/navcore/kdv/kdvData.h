@@ -109,17 +109,17 @@ struct SKdvJobPointList {
 };
 
 struct SKdvAttributes {
-    SKdvPoint m_point;
-    int m_unknown12;
+    unsigned m_twid;
+    int m_unknown4[3];
     unsigned m_class;
     unsigned m_kind;
     unsigned m_access;
-    unsigned m_direction;
+    unsigned m_traffic;
     int m_unknown32[3];
     int m_length;
     int m_duration;
     short m_heading;
-    signed char m_drivingSide;
+    signed char m_direction;
     char m_unknown55;
 };
 
@@ -190,14 +190,14 @@ struct SKdvWayPos {
     int m_id;
     short m_error;
     SKdvMetaArrayPos m_position;
-    int m_unknown20;
+    int m_offset;
     int m_remaining;
-    int m_remainingCentimeters;
+    int m_remainingDuration;
     int m_start;
-    int m_startCentimeters;
+    int m_startDuration;
     short m_isValid;
     SKdvMetaArrayPos m_savedPosition;
-    int m_unknown52;
+    int m_cachedOffset;
     SKdvWayInfo m_infos[4];
 };
 
