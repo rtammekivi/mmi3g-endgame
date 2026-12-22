@@ -8719,3 +8719,14 @@ split src/MMI3GApplication/nav/CCollationTables.cc
 split src/MMI3GApplication/nav/collationCharacters.cc
 split src/MMI3GApplication/nav/navTrigonometry.cc
 split src/MMI3GApplication/nav/coordinateUnits.cc
+split src/MMI3GApplication/navcore/acbs/acbsChecksum.cc
+split src/MMI3GApplication/navcore/acbs/ascii85.c
+split src/MMI3GApplication/navcore/acbs/debprotAscii85.cc
+split src/MMI3GApplication/navcore/acbs/debprotChannel.cc
+split src/MMI3GApplication/navcore/acbs/debprotConfig.cc
+split src/MMI3GApplication/navcore/acbs/debprotHex.cc
+split src/MMI3GApplication/navcore/acbs/debprotPrint.cc
+split src/MMI3GApplication/navcore/acbs/debprotStream.cc
+split src/MMI3GApplication/navcore/acbs/environmentEntries.c
+split src/MMI3GApplication/navcore/acbs/messageBaskets.c
+split src/MMI3GApplication/navcore/acbs/nobssSections.c
