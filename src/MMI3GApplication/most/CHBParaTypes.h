@@ -1,5 +1,5 @@
-#ifndef CHBPARANUMBER_H
-#define CHBPARANUMBER_H
+#ifndef CHBPARATYPES_H
+#define CHBPARATYPES_H
 
 #pragma interface
 #include "CHBParameter.h"

@@ -2,7 +2,7 @@
 #define CMOSTCONNECTIONFUNCTIONS_H
 
 #pragma interface
-#include "CHBFunctionPropArrayOfRecord.h"
+#include "CHBFunctionRecordArray.h"
 #include "CHBRecordColumn.h"
 
 class CMostConnectionStatusListFunction : public CHBFunctionPropArrayOfRecord {

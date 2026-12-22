@@ -4,7 +4,7 @@
 #pragma interface
 #include "CHBLogFuncPropArray.h"
 #include "CHBRecordColumn.h"
-#include "CHBParaNumber.h"
+#include "CHBParaTypes.h"
 
 class CMmePlayerArray107 : public CHBLogFuncPropArray {
 public:

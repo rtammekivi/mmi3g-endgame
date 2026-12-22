@@ -4,7 +4,7 @@
 #pragma interface
 #include "CHBLogFuncMethodUnclassified.h"
 #include "CHBParaString.h"
-#include "CHBParaNumber.h"
+#include "CHBParaTypes.h"
 
 class CBluetoothSessionMethod210 : public CHBLogFuncMethodUnclassified {
 public:

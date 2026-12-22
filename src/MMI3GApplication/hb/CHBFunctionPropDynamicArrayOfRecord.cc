@@ -364,7 +364,7 @@ void CHBFunctionPropDynamicArrayOfRecord::readInsertion(unsigned long long reque
             event.m_8 = -1;
             event.m_12 = -1;
             event.m_requestId = requestId;
-            event.m_28 = quantity;
+            event.m_count = quantity;
             event.m_30 = tag;
             notify(&event);
         }
@@ -442,7 +442,7 @@ void CHBFunctionPropDynamicArrayOfRecord::readDeletion(unsigned long long reques
         event.m_functionId = m_functionId;
         event.m_8 = -1;
         event.m_12 = -1;
-        event.m_28 = quantity;
+        event.m_count = quantity;
         event.m_30 = tag;
         event.m_requestId = requestId;
         notify(&event);

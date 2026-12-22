@@ -4,7 +4,7 @@
 #pragma interface
 #include "CHBLogFuncPropRecord.h"
 #include "CHBParaBoolField.h"
-#include "CHBParaNumber.h"
+#include "CHBParaTypes.h"
 
 class CCarBAPRecord433 : public CHBLogFuncPropRecord {
 public:

@@ -4,7 +4,7 @@
 #pragma interface
 #include "CHBLogFuncPropSingle.h"
 #include "CHBParaString.h"
-#include "CHBParaNumber.h"
+#include "CHBParaTypes.h"
 
 class CSDARSTunerText216 : public CHBLogFuncPropSingle {
 public:
