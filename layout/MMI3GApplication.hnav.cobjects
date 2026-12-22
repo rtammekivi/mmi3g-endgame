@@ -7942,3 +7942,5 @@ split src/MMI3GApplication/tmc/CGTmcSortVector.cc
 split src/MMI3GApplication/tmc/CGTmcVehicleDistanceFilter.cc
 split src/MMI3GApplication/mapviewer/CGMapValueTypes.cc
 split src/MMI3GApplication/mapviewer/CGMapPoiInfo_conversions.cc
+split src/MMI3GApplication/nav/CGNavDevRTSM.cc
+split src/MMI3GApplication/nav/CGNavDevRTSM_events.cc
