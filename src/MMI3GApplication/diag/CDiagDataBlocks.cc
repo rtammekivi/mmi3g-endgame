@@ -1,13 +1,13 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -fno-omit-frame-pointer */
 /* asmtree-syms: _Znaj=0x0807e760 _ZdaPv=0x0807e79c memcpy=0x08049910 memset=0x0804b7cc _ZN18CDiagDataBlockListC1Ei=0x08fd9b38 _ZN15CDiagBufferListC1Ei=0x08fd9b78 _ZN15CDiagDataBlocksC1Ei=0x08fd9ba8 _ZN15CDiagDataBlocksC1EiPKh=0x08fd9bec _ZN15CDiagDataBlocksC1EPK15CDiagParameters=0x08fda744 _ZN14CDiagByteOrderC1E14EDiagByteOrder=0x086f169c */
 #include "CDiagDataBlocks.h"
+#include "diagLog.h"
 
 extern "C" {
 void *memset(void *to, int value, size_t size);
 int hbPrintf(const char *format, ...) __asm__("FUN_08048fc4");
 }
 
-void diagPrint(const char *format, ...) __asm__("FUN_08fd4bd4");
 
 extern const char sNDataBytesD[] __asm__("s_0996fbd4");
 extern const char sData[] __asm__("s_0996fbe4");

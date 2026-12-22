@@ -3,10 +3,11 @@
 
 #pragma interface
 
+#include "diagLog.h"
+
 typedef __SIZE_TYPE__ size_t;
 
 void *operator new(size_t size) throw();
-void diagLog(const char *text) __asm__("FUN_08fd46fc");
 
 class CDiagKey {
 public:
