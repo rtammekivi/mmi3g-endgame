@@ -3815,8 +3815,8 @@ calls of any other. Parked:
 - `08087940` (`addServices`): the original loads the constant 1 into `r11` at the top of the loop and again in the
   `state() != Reassigning` branch, and stores it as the argument of `setPower(1)`. A flag set to 1 there, as `int` or
   `bool`, with three forms of the branch, gives no second load.
-- `08087bc4` (`replaceServices`): `const int state` gives the original's slot copy; 9 lines are left: where `add #-4,r15` is scheduled,
-  and `&services`, which the original computes only right before `addServices`.
+- `08087bc4` (`replaceServices`): `const int state` gives the original's slot copy; 8 lines are left: where `add #-4,r15` is scheduled,
+  and `&services`, which the original keeps in `r8` from before the loop. GCC 3.3 gives 16, a reference or temporary for the address no change.
 - `0808d530` (event forwarded to a handler): `r7` and `r3` and the order of two loads. Helper, reference, pointer and `volatile` forms do not
   change it.
 - `08085a24`, `0808aadc` (list copy constructors): only the schedule of `mov.l @r8,r6` against its `tst`.
@@ -3834,9 +3834,6 @@ calls of any other. Parked:
   `080aded8` (session error): the flags sit in `r9` and `r8` the other way round.
 - `080a1a9c` (`CHBFunctionPropDynamicArrayOfRecord::writeRecords`): the original starts the record loop and the parameter loop from the
   `position` register, known to be 0 there. A loop starting at `position` gives that in the first loop, with `cmp/pl` instead of `cmp/ge`.
-- `080964d4` (`CHBWDog::check`): 8 lines, all in the member-pointer call at the end, where the target sits in `r3` instead of `r1`. It takes the
-  action as one `unsigned long long` local (shares its zero with the clock value), the call written out with the action read in place
-  each time, and `g_systemPage` read through a `volatile` pointer.
 - `080a6864` (its `vf30`, sending after insertions and deletions): code and branches agree, the registers do not: the original spills
   `this + 64` and keeps the session object in `r9`, ours the reverse.
 - `08095794` (trace scope list from persistence, second reader): 3 lines. The last `m_saved = 0` reuses `r9`, the original loads a new

@@ -8097,3 +8097,5 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   parameter also gives the slot copy of a stack argument (`hb/CHBThreadControl.cc`).
 - `xor #1` is `flag ^ 1`, `tst; movt` is `!flag`.
 - One variable reused for a second purpose (`length`, a loop `i`) can fix registers and schedule in a long function.
+- A call through a member-function pointer whose target lands in another register than the original's: write it as a real `->*` call and try
+  GCC 3.3 (`hb/CHBWDogCheck.cc`).
