@@ -3199,6 +3199,8 @@ split src/MMI3GApplication/car/CDomainMedia.cc
 split src/MMI3GApplication/car/CDomainTuner.cc
 split src/MMI3GApplication/car/CDomain_staticInit.cc
 split src/MMI3GApplication/car/CSystemInfo.cc
+split src/MMI3GApplication/car/CPOnOffFSM.cc
+split src/MMI3GApplication/car/CPOnOffFSM_processEvent.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_flags.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_generateEvent.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_qMessage.cc
