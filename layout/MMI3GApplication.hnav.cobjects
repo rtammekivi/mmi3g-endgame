@@ -5394,6 +5394,7 @@ split src/MMI3GApplication/tuner/CTVTunerPresCtrl_version.cc
 split src/MMI3GApplication/tuner/tunerAnnouncementName.cc
 split src/MMI3GApplication/telephony/CPdcDmsClient_storageId.cc
 split src/MMI3GApplication/telephony/CVCardCtrl_dtor.cc
+split src/MMI3GApplication/telephony/CTelCallTimeList.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_updateSource.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAll.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAllProfileVoiceTags.cc
