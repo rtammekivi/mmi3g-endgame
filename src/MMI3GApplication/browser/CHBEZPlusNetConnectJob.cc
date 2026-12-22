@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN18CBrowserReadyEventC1Ev=0x083a47b8 _ZN18CBrowserReadyEventD1Ev=0x083a47c6 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c __get_errno_ptr=0x0804acc0 strerror=0x080491bc htons=0x0804c6ac __udivdi3_i4=0x0804c428 connect=0x0804baf8 inet_addr=0x0804a940 TimerTimeout=0x0804b900 */
+/* asmtree-syms: _ZN18CBrowserReadyEventC1Ev=0x083a47b8 _ZN18CBrowserReadyEventD1Ev=0x083a47c6 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c __get_errno_ptr=0x0804acc0 strerror=0x080491bc htons=0x0804c6ac __udivdi3_i4=0x0804c428 connect=0x0804baf8 inet_addr=0x0804a940 timer_timeout=0x0804b900 */
 #include "CHBEZPlusNet.h"
 
 extern const char s_file[] __asm__("s_094e9ebc");
@@ -48,7 +48,7 @@ char *strerror(int error);
 int connect(int socket, const void *address, unsigned length);
 unsigned inet_addr(const char *text);
 unsigned short htons(unsigned short value);
-int TimerTimeout(int clock, int flags, const struct sigevent *event, const struct timespec *time, struct timespec *left);
+int timer_timeout(int clock, int flags, const struct sigevent *event, const struct timespec *time, struct timespec *left);
 }
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
@@ -139,7 +139,7 @@ int CHBEZPlusNetConnectJob::execute()
     struct sigevent signal;
     signal.sigev_notify = 5;
     CBrowserTimer timer;
-    if (TimerTimeout(2, 80, &signal, &time, 0) == -1)
+    if (timer_timeout(2, 80, &signal, &time, 0) == -1)
         trace.warning(s_timeoutFailed, m_timeout, strerror(errno));
     int result = connect(socket, &address, sizeof(address));
     int error = errno;

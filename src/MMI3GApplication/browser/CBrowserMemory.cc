@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c close=0x0804d12c free=0x0805e7a0 fstat=0x0804a374 malloc=0x0805e5e0 open=0x0804b9a8 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c close=0x0804d12c free=0x0805e7a0 fstat64=0x0804a374 malloc=0x0805e5e0 open64=0x0804b9a8 */
 #include "CHBEZWorkerThread.h"
 
 extern const char s_noHandling[] __asm__("s_094ec550");
@@ -27,8 +27,8 @@ struct stat {
 };
 
 extern "C" {
-int open(const char *path, int flags, ...);
-int fstat(int file, struct stat *status);
+int open64(const char *path, int flags, ...);
+int fstat64(int file, struct stat *status);
 int close(int file);
 void *malloc(unsigned size);
 void free(void *address);
@@ -47,12 +47,12 @@ void *CBrowserMemory::allocate(int size)
         trace.error(s_alreadyAllocated);
     else {
         if (m_address == 0) {
-            int file = open(s_proc, 0);
+            int file = open64(s_proc, 0);
             if (file == -1)
                 trace.warning(s_openFailed, s_proc);
             else {
                 struct stat status;
-                if (fstat(file, &status) == -1)
+                if (fstat64(file, &status) == -1)
                     trace.warning(s_statFailed, s_proc);
                 else if (status.st_size - m_size < 5 * 1024 * 1024)
                     trace.error(s_outOfMemory, size, (int)(status.st_size - m_size));
