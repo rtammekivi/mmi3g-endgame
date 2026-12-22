@@ -46,9 +46,12 @@ private:
     int m_values[4];
 };
 
+struct CTrailPosition;
+
 class CManeuverPoint {
 public:
     CManeuverPoint();
+    CManeuverPoint(const CTrailPosition &position);
     void clear() __asm__("FUN_08208248");
 
 private:
@@ -70,6 +73,7 @@ class CManeuverRoad;
 class CManeuver {
 public:
     CManeuver(const CManeuverTurn &turn = CManeuverTurn());
+    ~CManeuver();
 
     virtual void init();
     virtual void clear();
@@ -81,6 +85,10 @@ public:
     int getOtherWay() __asm__("FUN_08220840");
     CManeuverRoad &getRoad() __asm__("FUN_0821e95c");
     bool isInvalid() __asm__("FUN_082229c4");
+    void setWay(char type, int distance, const CManeuverPoint &previous, const CManeuverPoint &next,
+                const CManeuverPoint &current, int lane, int hasStarted) __asm__("FUN_08222ac0");
+    void setLength(int length) __asm__("FUN_0821bf7a");
+    void setLast(int isLast) __asm__("FUN_0821bf68");
     void append(CManeuver *next) __asm__("FUN_08224050");
     void clearLinks() __asm__("FUN_082226e0");
 
