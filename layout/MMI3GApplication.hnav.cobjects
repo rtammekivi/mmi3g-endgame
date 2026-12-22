@@ -976,6 +976,7 @@ split src/MMI3GApplication/bt/CBthsHmiCtrl_power.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl_calls.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl_forwards.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl_audio.cc
+split src/MMI3GApplication/bt/CBthsHmiCtrl_timer.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl_codes.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl_updates.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl_getters.cc

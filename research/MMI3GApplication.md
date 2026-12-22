@@ -2841,14 +2841,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     state local reused or read early, inline helpers for the type and the address test, nested `if`s, `goto`,
     `2 == x`, the string declared after the data or the type, `do while (0)`/`for (;;)`/`switch` wrappers,
     `-fno-gcse` and the cse block flags.
-  - `0882d2f4` (`CBthsHmiCtrl::processTimerEvent`): 6 lines; the last stacked 0 of `requestDial(0, 0, "test", 25, 0)`
-    goes through r0 and is loaded together with the 25 before either store, ours stores the 25 and reuses r1. The test
-    branch comes first (`if (m_testState != 0)`), the cases follow the code order `10 11 14 15 16 22 13 2 4 0 5 1 7 3 8
-    17 18 19 20 21`, and the default case leaves with a `goto` to the end (a `return` there emits its own destructor
-    call). Ruled out: argument and return types (`bool`, `char`, `short`, pointer, enum, variadic), default arguments,
-    named locals, the last argument or both as a by-value struct (`int`, `char`, `short`, bit-field members, with and
-    without constructors), one `long long` for both words (loads both first, but into r1/r2 and stores the high word
-    first), the string by value.
   - `08831a60` (`CSWDLBthsClient` constructor): calls and stores right, 83 lines of register allocation; the firmware
     spills `device` and `version` and keeps `this + 280` in r9, ours spills `this + 280`. Best form: `new
     CASWDLBthsUpdate` into a local before the member. Ruled out: member initialiser order, sub-structs, trace pointer,
@@ -3108,6 +3100,13 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `int`, `unsigned char` and `char` locals before and after the length bytes, a reference and a `const char *` to
     the id, `*--p` readers, `unsigned short` and `int` lengths, declaration first, explicit casts, a second
     assignment to the local.
+    Retry 881e (rewritten, same single swap): the scheduler's trace shows `r4 = this` and `r5 = sext(data[0])`
+    tied at the dual-issue slot after `add #-1,r1`, the lower insn number wins and the other ends in the `jsr`
+    slot. The argument expands straight into `r5` behind `r4`, with or without a local. Ruled out now: strict
+    aliasing (moves the stub calls instead), a walking `const unsigned char *p` read for the id before `p +=
+    size - 1`, `int id = (char)data[0]`, a pointer-to-member call. Not tried: a store between the id load and
+    the call, which stops combine folding the load into the `r5` copy (`use_crosses_set_p`), from a type that
+    leaves no instruction behind.
 - Not functions: `088f16f0` (static initialiser), `08926694` (tail of `08926644`).
   - `0890fd28` (`processResponseDataSetReadBuffer`, 1704 instructions) and `089157b4` (`processResponse`, 1642): read,
     not written. `0890fd28` has a function-static `CPersistenceData` (guard `d_09d03c1c`, object `d_09d03c4c`, `atexit`

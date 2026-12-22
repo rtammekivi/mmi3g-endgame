@@ -8699,3 +8699,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   depends on the one before and sched2 keeps them in source order; with a `bool`, or a full-width bit-field
   (`unsigned char m_bits : 8`, which takes its class's alias set), the pointer store is free of the byte store
   and is scheduled behind the byte's address. Drop `-fno-strict-aliasing` from the file's flags and try the type.
+- **A stacked constant 0 loaded through `r0` next to the other stacked constant** (original `mov #25,r1; mov
+  #0,r0; mov.l r1,@r15; mov.l r0,@(4,r15)`, ours stores the 25 and reuses `r1`): the 0 is a local preset at the
+  top of the function (`int userData = 0;` before the `CHBTrace` object). It lives across calls, gets no
+  callee-saved register, and reload brings the constant back in a spill register at its use. Declared in the
+  block of the call it takes a callee-saved register instead; a literal gives the `r1` reuse.
