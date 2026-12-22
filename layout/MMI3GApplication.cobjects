@@ -400,12 +400,16 @@ split src/MMI3GApplication/video/CVideoClientList.cc
 split src/MMI3GApplication/video/CSGVideoManagementProxyRequests.cc
 split src/MMI3GApplication/video/CSGVideoManagementClientProxyRequests.cc
 split src/MMI3GApplication/tuner/CSGTVHI01Proxy.cc
+split src/MMI3GApplication/tuner/CSGAMFMTunerEngineeringPayload.cc
+split src/MMI3GApplication/tuner/CSGAMFMTunerPayload.cc
+split src/MMI3GApplication/tuner/CSGTVHI01Payload.cc
 split src/MMI3GApplication/tuner/CTunerByteList.cc
 split src/MMI3GApplication/tuner/CTVTeletextList.cc
 split src/MMI3GApplication/tuner/CTVHI01Types.cc
 split src/MMI3GApplication/tuner/CTVHI01TypeStreams.cc
 split src/MMI3GApplication/tuner/CSGTVHI01ProxyRequests.cc
 split src/MMI3GApplication/telephony/CSGTelephonyProxy.cc
+split src/MMI3GApplication/telephony/CSGTelephonyPayload.cc
 split src/MMI3GApplication/telephony/CSGTelephonyProxyRequests.cc
 split src/MMI3GApplication/media/CSGMediaDetectorProxy.cc
 split src/MMI3GApplication/media/CMediaMountpoint.cc
@@ -419,6 +423,10 @@ split src/MMI3GApplication/dvd/CDriveRefList.cc
 split src/MMI3GApplication/dvd/CSGDriveProxyRequests.cc
 split src/MMI3GApplication/dvd/CSGDriveControlProxy.cc
 split src/MMI3GApplication/mme/CSGMmeProxy.cc
+split src/MMI3GApplication/mme/CSGMmeDVDPayload.cc
+split src/MMI3GApplication/mme/CSGMmeRipPayload.cc
+split src/MMI3GApplication/mme/CSGMmePlaybackPayload.cc
+split src/MMI3GApplication/mme/CSGMmePayload.cc
 split src/MMI3GApplication/mme/CDvdStreamLists.cc
 split src/MMI3GApplication/mme/CDvdStreamListCopy.cc
 split src/MMI3GApplication/mme/CMmeRipFileList.cc
