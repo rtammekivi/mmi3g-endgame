@@ -18,35 +18,55 @@ enum {
     TMC_VISIT_SPREAD = 12
 };
 
-typedef int (*TmcLocationVisitor)(TmcLocationVisit *visit, unsigned location, int isSpread);
+typedef int (*TmcLocationVisitor)(TmcLocationVisit *visit, int location, int distance, int position, int event,
+                                  int length, int isSpread);
 
-int tmcVisitLocation(TmcLocationVisit *visit, int location, int isSpread) __asm__("FUN_0824ca4c");
-int tmcVisitLocations(TmcScoutJob *job, int mode, int (*visitor)(TmcLocationVisit *visit, int location, int isSpread),
-                      TmcLocationVisit *visit, int reverse) __asm__("FUN_0824b684");
+int tmcVisitLocation(TmcLocationVisit *visit, int location, int distance, int position, int event, int length,
+                     int isSpread) __asm__("FUN_0824ca4c");
+void tmcVisitLocations(TmcScoutJob *job, int mode, TmcLocationVisitor visitor, TmcLocationVisit *visit, int reverse)
+    __asm__("FUN_0824b684");
 
-int tmcVisitLocation(TmcLocationVisit *visit, int location, int isSpread)
+static __inline__ int isEqual(const int left, const int right)
 {
+    return left == right;
+}
+
+static __inline__ int isSet(const int value)
+{
+    return value;
+}
+
+int tmcVisitLocation(TmcLocationVisit *visit, int location, int distance, int position, int event, int length,
+                     int isSpread)
+{
+    unsigned mode;
+    unsigned short *start;
+    unsigned short *end;
     unsigned short *entry;
     unsigned short code;
     unsigned short flag;
     if (!visit)
         return -1;
+    mode = visit->m_mode;
     if (isSpread) {
-        if (!(visit->m_mode & TMC_VISIT_SPREAD))
+        if (!(mode & TMC_VISIT_SPREAD))
             return 0;
-        visit->m_mode &= ~TMC_VISIT_SECOND;
+        visit->m_mode = mode & ~TMC_VISIT_SECOND;
     } else {
-        if (!(visit->m_mode & TMC_VISIT_ALWAYS))
+        if (!isSet(mode & TMC_VISIT_ALWAYS))
             return 0;
-        visit->m_mode &= ~TMC_VISIT_FIRST;
+        visit->m_mode = mode & ~TMC_VISIT_FIRST;
     }
-    flag = 1 << (((unsigned)location >> 16) & 7);
     code = location;
+    entry = visit->m_locations;
+    start = entry;
+    end = entry + visit->m_count;
+    flag = 1 << (((unsigned)location >> 16) & 7);
     if (location < 0)
         flag <<= 8;
-    for (entry = visit->m_locations; entry < visit->m_locations + visit->m_count; entry++) {
-        if (*entry == code) {
-            visit->m_flags[entry - visit->m_locations] |= flag;
+    for (; entry < end; entry++) {
+        if (isEqual(code, *entry)) {
+            visit->m_flags[entry - start] |= flag;
             return 0;
         }
     }
@@ -54,9 +74,8 @@ int tmcVisitLocation(TmcLocationVisit *visit, int location, int isSpread)
         visit->m_error = -1;
         return -1;
     }
-    visit->m_locations[visit->m_count] = code;
-    visit->m_flags[visit->m_count] = flag;
-    visit->m_count++;
+    *end = code;
+    visit->m_flags[visit->m_count++] = flag;
     return 0;
 }
 
@@ -65,12 +84,12 @@ int tmcAffectedLocations(const TmcMessage *message, int mode, unsigned short *lo
 {
     TmcScoutJob job;
     TmcLocationVisit visit;
+    visit.m_capacity = capacity;
+    visit.m_count = 0;
+    visit.m_error = 0;
     visit.m_locations = locations;
     visit.m_flags = flags;
-    visit.m_count = 0;
-    visit.m_capacity = capacity;
     visit.m_mode = mode;
-    visit.m_error = 0;
     tmcFillScoutJob(0, 0, message, &job);
     if (!(mode & TMC_VISIT_SPREAD))
         job.m_urgent = 0;

@@ -6571,6 +6571,8 @@ split src/MMI3GApplication/navcore/tmc/tmcRouteDelay.cc
 split src/MMI3GApplication/navcore/tmc/tmcTreeDump.cc
 split src/MMI3GApplication/navcore/tmc/tmcScoutJobs.c
 split src/MMI3GApplication/navcore/tmc/tmcLocationText.c
+split src/MMI3GApplication/navcore/tmc/tmcAffectedLocations.c
+split src/MMI3GApplication/navcore/tmc/tmcRouteTotals.c
 split src/MMI3GApplication/mapviewer/MapPresCtrlConv.cc
 split src/MMI3GApplication/mapviewer/MapPresCtrlTables.cc
 split src/MMI3GApplication/mapviewer/CMapPresCtrlHelper.cc
