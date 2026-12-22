@@ -321,7 +321,6 @@ int tmcIsIdentity(TmcSourceList *const list, const int index)
 
 int tmcIsTranslation(TmcSourceList *const list, const int index)
 {
-    int result = 0;
     int sourceOpen = 0;
     if (isEqual(list->m_entries[index].m_sourceCountry, TMC_ANY) || isEqual(list->m_entries[index].m_sourceTable, TMC_ANY) ||
         isEqual(list->m_entries[index].m_sourceService, TMC_ANY))
@@ -336,6 +335,7 @@ int tmcIsTranslation(TmcSourceList *const list, const int index)
     if (list->m_entries[index].m_sourceTable != list->m_entries[index].m_table ||
         list->m_entries[index].m_sourceService != list->m_entries[index].m_service)
         differs = 1;
+    int result = 0;
     if (!sourceOpen) {
         if (!open) {
             if (hasCountry) {
@@ -351,7 +351,6 @@ int tmcIsTranslation(TmcSourceList *const list, const int index)
 
 int tmcIsTableSearch(TmcSourceList *const list, const int index)
 {
-    int result = 0;
     int complete = 0;
     if (list->m_entries[index].m_sourceCountry != TMC_ANY && list->m_entries[index].m_sourceService != TMC_ANY)
         complete = 1;
@@ -366,6 +365,7 @@ int tmcIsTableSearch(TmcSourceList *const list, const int index)
     if (isEqual(list->m_entries[index].m_service, TMC_ANY) ||
         isEqual(list->m_entries[index].m_service, list->m_entries[index].m_sourceService))
         sameService = 1;
+    int result = 0;
     if (complete) {
         if (hasCountry) {
             if (noTable) {
