@@ -1454,7 +1454,8 @@ Parked:
 - Parked: `08785260` (`CPIPodPlayerPresCtrl::onPositionUpdate`, matches except `this` and the played track position swap `r10`/`r9`; the playlist request takes the entry count as its argument; one more read of the played position gives the firmware's registers, but local references and pointers for its fields did not).
 - Parked: `08770adc` (`CPMediaListCtrl::onMediastores`, matches except the order around `readMedium(rows, device, slot, medium)`: the firmware loads `rows` before it stores the 64-bit temporary of `slot`, ours after; named locals, an inline conversion, pointer and reference arguments did not change it).
 - Parked: `0878097c` (`CPMMEPlayerPresCtrl::onFileNotFound`, matches except the search loop: the firmware tests the count against a separate zero before the loop and has the found block after it; a `goto` out of the loop gives the block but not the zero, a flag, an index helper and `break` give neither).
-- Left in asm and untried (about 70): `0878c764 08785260 08770adc 08783f14 0878e408` and larger ones (iPod player-state bodies with `FUN_0878c498` guards and unknown callee structs, `CPMMEPlayerPresCtrl` handlers around 0x877c000-0x877f000).
+- Left in asm and untried (about 70): `0878c764 08785260 08770adc 0878e408` and larger ones (iPod player-state bodies with `FUN_0878c498` guards and unknown callee structs, `CPMMEPlayerPresCtrl` handlers around 0x877c000-0x877f000).
+- Parked: `08783f14` (key event dispatcher: two event members at +28/+56 compared with `FUN_0836a740(&m, source, code)`, replaced by `m = Event(this)` (`087834c8`/`08783894`, `operator=` `08783664`/`08783d48`) when code and `info.m_state` are zero, then listener slots 2, 3, 6, 4 and 8). Draft `out/drafts/CMediaKeyEventDispatcher.cc` matches every instruction except the frame: the firmware reserves 168 bytes (six 28-byte slots, both temporaries at offset 0) where ours reserves 28. A temporary in the assignment, an inline by-value factory, an inline by-value setter and named locals in inline reset helpers all give 28.
 ## Round mmi-med30 (media 0x87a0000-0x87d4000, remaining untried list)
 
 ## Round mmi-med31 (external media 0x85d2000-0x85df000, USB)
@@ -1819,7 +1820,16 @@ Parked:
   assignment returning a value (`jsr @r0`) is 4 of 514 halfwords off: two sched2 orders, the 0x47c address `add`
   after the `+60` store of 0x43c and the 0x3fc spill reload after the `+16` store of 0x43c. Both are store/load
   dependences the firmware does not have (the 0x3fc slot is a local, so `const` does not make it unchanging);
-  store orders, a block-local -1, `long long`/volatile/short forms of the +56/+60 stores tried.
+  store orders, a block-local -1, `long long`/volatile/short forms of the +56/+60 stores tried. Not yet
+  tried as a real C++ constructor (the form that matched `087aa3d0`, `087c2ff0`, `087a3270`): it needs the header's
+  member classes cut where the out-of-line member constructors end, because the fields after them are stored by
+  this constructor directly: `m_filterQuery` (`087d6b14`) ends at 0x300 and 0x300/0x304 (`&m_pathQuery` twice) and
+  0x320 (`a`) are direct; `m_counters` (`087b9ba8`) is followed by direct 0x358-0x364 = 0, 0x368 = -1; `m_syncState`
+  (`087dbd94`) by direct 0x3d4/0x3dc/0x3e4 (64-bit) and 0x3ec/0x3f0; `m_modeCtrl` (`087bd2f4(self, 0)`) by 0x4f8-0x504;
+  `m_entryCache` (`087b780c`) by 0x570 = -1; `m_rowCache` (`087b9bcc`) by 0x5dc (64-bit), 0x5e4 = `b`, 0x5e8 = `name`.
+  Bases: `CFolderSubCtrl` C2 `0878a3f0`, `CMediaDMSListener` inline, `084666e0` at +8, `0918de14` at +24; body:
+  `m_medium` words zeroed, `m_counters.m_file = ""`, 0x350/0x3f4/0x450/0x458 64-bit zero, `FUN_087b78d4(m_queue, pmf)`,
+  `FUN_0918d6a4(m_mediaSync, 0xc0000001, this)`. The 68 uses of those fields in 16 matched sources need renaming.
 - `CPSoundSettingsHandler` (`audio/CPSoundSettingsHandler.cc`, 0x87ef338-0x87f14d8) is a member of
   `CAudioManagementPresCtrl` at +0x41c, built by its constructor 0x87ea64c with the full object as `m_owner` (+60);
   the owner's `CSPHSoundStub` base sits at +0xe0. Bases: the audio-management client (0x8391a80, its message handler
