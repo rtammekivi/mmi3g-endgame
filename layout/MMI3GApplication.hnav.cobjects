@@ -4232,6 +4232,7 @@ split src/MMI3GApplication/nav/CHRISegmentId_assignWay.cc
 split src/MMI3GApplication/nav/CScoutExecute.cc
 split src/MMI3GApplication/nav/storeCurrentPosition.cc
 split src/MMI3GApplication/nav/CNavClientMsg_change.cc
+split src/MMI3GApplication/nav/CNavIntersections.cc
 split src/MMI3GApplication/nav/CRouteManager_plainSections.cc
 split src/MMI3GApplication/nav/CRouteManager_sections.cc
 split src/MMI3GApplication/nav/CGrmRouteCalculate_check.cc
@@ -4923,6 +4924,9 @@ split src/MMI3GApplication/nav/SNavMapEntry.cc
 split src/MMI3GApplication/nav/CNavSignFormatter.cc
 split src/MMI3GApplication/nav/CGNavAppProxy.cc
 split src/MMI3GApplication/nav/CGNavAppMessageData.cc
+split src/MMI3GApplication/nav/CGNavAppMotorwayExitListSM.cc
+split src/MMI3GApplication/nav/CGNavAppManeuverListSM.cc
+split src/MMI3GApplication/nav/CGNavAppMajorRoadListSM.cc
 split src/MMI3GApplication/nav/CSGNavAppRequestPayload.cc
 split src/MMI3GApplication/nav/CSGNavAppPayload.cc
 split src/MMI3GApplication/nav/CGNavMapAppStub_ctor.cc
@@ -4948,6 +4952,7 @@ split src/MMI3GApplication/nav/CNavSegmentCursors.cc
 split src/MMI3GApplication/nav/CGNavRTX.cc
 split src/MMI3GApplication/nav/CGNavPoiInputState.cc
 split src/MMI3GApplication/nav/CGNavAppPoiInputSM.cc
+split src/MMI3GApplication/nav/CGNavAppPoiOnRouteSM.cc
 split src/MMI3GApplication/nav/CGNavLIState.cc
 split src/MMI3GApplication/nav/CGNavAppLISM.cc
 split src/MMI3GApplication/nav/CGNavAppOnOffSM.cc

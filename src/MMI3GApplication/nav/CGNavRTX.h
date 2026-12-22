@@ -5,6 +5,7 @@
 
 #include "CHBTrace.h"
 #include "CHBList.h"
+#include "CNavIntersections.h"
 #include "CSGNavProxies.h"
 #include "CSGNavEvents.h"
 #include "CSPHNavTraceCtrl.h"
@@ -30,21 +31,6 @@ struct SNavSegmentPosition {
     int m_level;
     int m_offset;
     signed char m_side;
-};
-
-class CNavRoadSegmentId {
-public:
-    CNavRoadSegmentId();
-    CNavRoadSegmentId(const CNavRoadSegmentId &other);
-    virtual ~CNavRoadSegmentId();
-    CNavRoadSegmentId &operator=(const CNavRoadSegmentId &other) __asm__("FUN_081b03bc");
-    bool operator==(const CNavRoadSegmentId &other) const __asm__("FUN_081b029c");
-    void set(int tile, int segment, int level, int offset) __asm__("FUN_081b047c");
-    int toString(CHBString &text) const __asm__("FUN_081b060c");
-    void get(int &tile, int &segment, int &level, int &offset) const __asm__("FUN_081b045c");
-
-private:
-    int m_data[4];
 };
 
 struct SNavSegmentRange {
@@ -247,38 +233,6 @@ private:
 public:
     int m_firstLoaded;
     int m_lastLoaded;
-};
-
-class CNavIntersection {
-public:
-    int m_type;
-    int m_isUnnamed;
-    int m_8;
-    CNavRoadSegmentId m_id;
-    CNavRoadSegmentId m_nextId;
-
-    CNavIntersection();
-    ~CNavIntersection();
-    CNavIntersection &operator=(const CNavIntersection &other) __asm__("FUN_0833be90");
-    int m_time;
-    int m_direction;
-
-private:
-    int m_data[77];
-};
-
-class CNavIntersections {
-public:
-    CNavIntersections();
-    CNavIntersections(const CNavIntersections &other);
-    ~CNavIntersections();
-    const CNavIntersection &operator[](int index) const __asm__("FUN_08162d44");
-    const CNavIntersection &last() const __asm__("FUN_08162e0c");
-    int count() const { return m_count; }
-
-private:
-    int m_count;
-    int m_data[94];
 };
 
 class CNavWaySegments {

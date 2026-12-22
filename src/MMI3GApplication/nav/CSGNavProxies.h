@@ -475,6 +475,8 @@ public:
     const CNavRoadSegmentInfos &getRRD_RoadSegments() const { return *(const CNavRoadSegmentInfos *)&m_rt2Ways; }
     const CNavIntersections &getRRD_Intersections() const { return *(const CNavIntersections *)(m_pad5868 + 408); }
     const int &getRRD_IsMoreAvailable() const { return *(const int *)(m_pad5868 + 788); }
+    const CNavIntersections &getRT2_SegmentList(int &state) const { state = *(const int *)(m_pad5224 + 4); return *(const CNavIntersections *)(m_pad5868 + 408); }
+    const int &getRT2_MoreElementsAvailable(int &state) const { state = *(const int *)(m_pad5224 + 44); return *(const int *)(m_pad5868 + 788); }
     const int &getRG_RouteState() const { return m_rgRouteGuidanceState; }
     const int &getETC_NavState() const { return m_etcNavState; }
     const int &getRG_DistanceToDestination() const { return m_rgDistanceToNextDestination; }
