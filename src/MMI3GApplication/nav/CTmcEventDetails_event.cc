@@ -1,5 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZTV16CTmcEventDetails=0x0957c04c _ZN15CPMsgShmElementC2Ev=0x085bc214 _ZN15CPMsgShmElementD2Ev=0x09051100 _ZN16CTmcEventDetailsC1ERK9CTmcEventRK13CTmcEventTextiih=0x085bc2f8 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN14CTmcStringListD1Ev=0x0804d4b0 _ZN12CTmcCodeListD1Ev=0x085b0180 */
+#include "CPNavStreetIcon.h"
 #include "tmcEvents.h"
 
 void *copyBytes(void *dst, const void *src, unsigned size) __asm__("FUN_08049910");
@@ -328,7 +329,7 @@ CTmcEventDetails::CTmcEventDetails(const CTmcEvent &event, const CTmcEventText &
             else
                 m_8 = 0;
         } else {
-            m_8 = tmcStreetSignId(m_120, country, state, roadType, 0, 0);
+            m_8 = CPNavStreetIcon::calculateStreetIconId(m_120, country, state, roadType, 0, 0);
         }
     } else {
         m_8 = 0;

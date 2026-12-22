@@ -223,6 +223,4 @@ public:
     CTmcEventDetails &operator=(const CTmcEventDetails &other) __asm__("FUN_085aeff8");
 };
 
-int tmcStreetSignId(const CHBString &road, const CHBString &country, const CHBString &state, int roadType, int width, int height) __asm__("FUN_08596470");
-
 #endif

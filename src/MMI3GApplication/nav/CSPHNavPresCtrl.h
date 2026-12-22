@@ -31,7 +31,9 @@ public:
     virtual void slot24(); virtual void slot25(); virtual void slot26(); virtual void slot27(); virtual void slot28(); virtual void slot29();
     virtual void slot30();
     virtual void updateSoPosPosition(const CNavVehiclePosition &position);
-    virtual void slot32(); virtual void slot33(); virtual void slot34(); virtual void slot35(); virtual void slot36(); virtual void slot37();
+    virtual void slot32(); virtual void slot33(); virtual void slot34(); virtual void slot35(); 
+    virtual void updateGpsHeight(int height);
+    virtual void slot37();
     virtual void slot38(); virtual void slot39(); virtual void slot40();
     virtual void updateRmPersistentRoute(const CNavRouteRecord &record);
     virtual void slot42(); virtual void slot43(); virtual void slot44(); virtual void slot45(); virtual void slot46(); virtual void slot47();
@@ -59,7 +61,8 @@ public:
     virtual void slot159(); virtual void slot160(); virtual void slot161();
     virtual void responsePoiGetDetailsResult(const CNavDetailResult &result);
     virtual void slot163(); virtual void slot164(); virtual void slot165(); virtual void slot166(); virtual void slot167(); virtual void slot168();
-    virtual void slot169(); virtual void slot170();
+    virtual void slot169();
+    virtual void updateGpsSatellites(const int &visible, const int &used);
     virtual void responseLiTransformResult(const CNavLocationResult &result);
     virtual void responseRmMakeRoutePersistentResult(const int &result);
     virtual void slot173(); virtual void slot174(); virtual void slot175(); virtual void slot176(); virtual void slot177(); virtual void slot178();
@@ -72,6 +75,7 @@ public:
     CSGNavListener *navListener() { return (CSGNavListener *)m_navListener; }
     CSGNavLiPoiProxy *liPoiProxy() { return m_liPoiProxy; }
     CSGNavAppListener *navAppListener() { return (CSGNavAppListener *)m_navAppListener; }
+    void updateUsedSatellites(int used, int previous) __asm__("FUN_0856fbd4");
     void setPoiListActive(int active) __asm__("FUN_08578ae0");
     void resetPoiValueList() __asm__("FUN_085753ac");
     void responseLiPoiResult(int result, int final, const CHBString &name, int valid, const CNavLocation &origin,
