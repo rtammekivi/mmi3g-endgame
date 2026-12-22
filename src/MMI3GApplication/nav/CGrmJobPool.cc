@@ -30,3 +30,19 @@ void CGrmJobPool::release(SGrmJobSlot *slot)
         m_semaphore.leave();
     }
 }
+
+SGrmJobSlot *CGrmJobPool::acquire()
+{
+    SGrmJobSlot *slot = 0;
+    if (__builtin_expect(m_semaphore.enter(), 1)) {
+        for (int i = 0; i < NumberOfSlots; i++) {
+            if (!m_slots[i].m_used) {
+                m_slots[i].m_used = 1;
+                slot = &m_slots[i];
+                break;
+            }
+        }
+        m_semaphore.leave();
+    }
+    return slot;
+}

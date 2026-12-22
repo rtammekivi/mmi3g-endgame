@@ -3769,12 +3769,9 @@ calls of any other. Parked:
   `acquire()` returns `int` (compared with 1), `release()` returns `bool` and its result is stored, which stops the tail call.
 - Parked: `082015fc` (`CGrmWayNumberPool::acquire`: the arm that found a free way stays inside the loop and the entry is addressed as
   `i * 80 + this`, ours moves the arm out and keeps two pointers; `do`/`while`, `continue`, an inline search and a found flag ruled out).
-- Parked: `08203c3c` (`CGrmNotifications::routeGuidanceNewWaySet`: only the delay slot of the branch after `acquire()`, empty in the
-  firmware, `mov r9,r4` in ours; the order of the priority arms is settled).
-- Parked: `08208ae8` (`CGrmCommunication::getHierarchicalRouteSections`: the zero passed twice lives in r10 and is set in the delay area of
-  the section types constructor; ours gives it r8 or loads it after the call; one or two locals, a literal and scheduling flags ruled out).
-- Parked: `0820ba8c` (`CGrmJobPool::acquire`: ours fills the slot of the branch after `acquire()` with the result move from the shared
-  return, one instruction more than the firmware; early returns, loop forms and cse flags ruled out).
+- Parked: `08208ae8` (`CGrmCommunication::getHierarchicalRouteSections`: the zero passed twice lives in r10 and is set right before the
+  section types constructor; a `volatile` types object is the closest, but the zero is then loaded after the call. A temporary, one or
+  two locals, literals, `const` parameters and flags ruled out).
 - Parked: `082196ec`, `082198b8`, `08219a6c` (`CHRIBlockedRoute::blockByLen`, `blockByDistToDest`, `blockByIndex`): same instructions, 2 to 12
   of them scheduled differently around the spilled `this`. A free function with a non-const first parameter gets the entry right, so the
   original `this` was not a read-only pseudo; the constant 1 and the frame address before the tail call still come one place too late.
@@ -3783,5 +3780,11 @@ calls of any other. Parked:
   entry fields differ; 5000 assignment orders tried), `0821b668` (`computeReorder`: the first timing load is scheduled after the pushes).
 - Parked `0821f6ac` (`CManeuverListCalculator::updateSegment`): same length, only the scratch registers (r0/r1/r2) of reloads differ from the
   first `addLink` on; flag sets, order of link, index and distance, and forms of the reverse bit (flag evaluated before the link) tried.
-- Parked `08204798` (`CGrmMostMsgReorder::begin`): only `this` and the zero swap r11/r13; condition, helper and zero forms tried. `08204414`
-  (`CGrmMostMsgRouteInfo::add`): the original negates the "no entry" flag and then adds 0; result types and `?:`/`if` forms give no `add #0`.
+- Parked `08204798` (`CGrmMostMsgReorder::begin`): only `this` and the zero swap r11/r13; condition, helper and zero forms and every
+  single optimisation flag tried.
+- Parked `0820f8e0` (`CWhereAmI::describeAhead`): the direction byte is loaded before the frame pointer is set and the latter fills the
+  delay slot, ours the other way round. `findNextIntersection` is void with an `int` direction; accessors, `const` and `volatile`
+  reads, parameter types and flags ruled out.
+- Parked `082028e8` (`CGrmRouteGuidance::check`): with `-fno-gcse` and "start requested and already running" as an `if` before the
+  `switch`, only a second `request == 1` test is left over; the firmware jumps past it. With gcse `this + 24` is shared and the
+  registers change. The plain `switch` has the right length and the arms in the wrong order.
