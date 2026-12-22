@@ -16,6 +16,7 @@ public:
     CSwdlString &operator+=(const CSwdlString &s) __asm__("FUN_08609df0");
     CSwdlString &operator+=(int value) __asm__("FUN_086e3d10");
     CSwdlString &operator+=(unsigned value) __asm__("FUN_086e3a00");
+    CSwdlString &append(const CSwdlString &s) __asm__("FUN_08609cd4");
     CSwdlString &operator<<(const CSwdlString &s) __asm__("FUN_08609df0");
     CSwdlString &operator<<(int value) __asm__("FUN_086e3d10");
     CSwdlString &operator<<(unsigned value) __asm__("FUN_086e3a00");

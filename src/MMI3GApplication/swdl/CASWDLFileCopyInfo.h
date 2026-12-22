@@ -55,13 +55,13 @@ struct CASWDLFileCopyInfo {
     CHBList<CHBString> m_100;
     CHBList<CHBString> m_requiredComponents;
     CHBList<CHBString> m_requiredVersions;
-    int m_130;
+    unsigned m_130;
     CHBString m_134;
     int m_138;
     int m_13c;
     int m_140;
     unsigned m_144;
-    int m_148;
+    unsigned m_148;
     CHBString m_14c;
     CHBString m_150;
     long long m_154;

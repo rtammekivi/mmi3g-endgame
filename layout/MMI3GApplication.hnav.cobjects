@@ -4143,3 +4143,13 @@ split src/MMI3GApplication/swdl/CASWDLDeviceInfoSelection.cc
 split src/MMI3GApplication/swdl/CASWDLDeviceInfoSelection_bolo.cc
 split src/MMI3GApplication/swdl/CASWDLDeviceInfoSelection_devices.cc
 split src/MMI3GApplication/swdl/CASWDLDeviceInfoSelection_infoFile.cc
+split src/MMI3GApplication/swdl/CASWDLDeviceInfoSummary.cc
+split src/MMI3GApplication/swdl/CASWDLDeviceInfoSummary_fileDetails.cc
+split src/MMI3GApplication/swdl/CASWDLDeviceInfoSummary_infoFile.cc
+split src/MMI3GApplication/swdl/CASWDLDeviceInfoSummary_languages.cc
+split src/MMI3GApplication/swdl/CASWDLDeviceInfoSummary_lists.cc
+split src/MMI3GApplication/swdl/CASWDLDeviceInfoSummary_setModule.cc
+split src/MMI3GApplication/swdl/CASWDLDeviceInfoSummary_versions.cc
+split src/MMI3GApplication/swdl/CASWDLDeviceInfoPostCondition.cc
+split src/MMI3GApplication/swdl/CASWDLDeviceInfoPreCondition.cc
+split src/MMI3GApplication/swdl/CASWDLUpdateResult.cc

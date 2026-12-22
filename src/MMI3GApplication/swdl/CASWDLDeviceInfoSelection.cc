@@ -14,7 +14,7 @@ static inline int isCopied(int state)
     return state == 0 || state == 3;
 }
 
-void CASWDLDeviceInfoSelection::requestGetFileDetails()
+void CASWDLDeviceInfoSelection::requestGetFileDetails(const unsigned short &)
 {
     CHBList<CHBString> names;
     m_info->m_stub.responseGetFileDetails(0, 0, 0, 0, 0, 0, CHBString(sEmpty), CHBString(sEmpty));

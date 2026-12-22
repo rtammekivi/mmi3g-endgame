@@ -85,6 +85,78 @@ private:
     mutable int m_cursor;
 };
 
+struct CASWDLFileCopyInfo;
+
+class CSwdlDeviceAccess {
+public:
+    virtual void slot0();
+    virtual void slot1();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
+    virtual void slot6();
+    virtual void slot7();
+    virtual void slot8();
+    virtual void slot9();
+    virtual void slot10();
+    virtual void slot11();
+    virtual void slot12();
+    virtual void slot13();
+    virtual void setSelectedFile(int file);
+};
+
+class CASWDLUpdateResult {
+public:
+    int state(unsigned &installed, unsigned &target, unsigned &available, int *detail) const __asm__("FUN_08655b7c");
+
+    CSwdlString m_device;
+    CSwdlString m_module;
+    int m_deviceIndex;
+    unsigned char m_hardware;
+    int m_isApplication;
+    unsigned m_installed;
+    unsigned m_target;
+    unsigned m_available;
+    int m_30[10];
+    int m_updated;
+    int m_expectedLanguage;
+    int m_60[3];
+    int m_language;
+    int m_70[3];
+    int m_isCancelled;
+    int m_isSkipped;
+};
+
+int copyResult(const CASWDLFileCopyInfo &info) __asm__("FUN_0865143e");
+int combinedResult(int a, int b) __asm__("FUN_08655e38");
+
+class CASWDLUpdateResultVector {
+public:
+    unsigned count() const __asm__("FUN_08651870");
+    CASWDLUpdateResult &operator[](int i) __asm__("FUN_086519cc");
+    const CASWDLUpdateResult &operator[](int i) const __asm__("FUN_086519e4");
+};
+
+struct CASWDLErrorInfo {
+    int m_0[3];
+    CSwdlString m_device;
+    int m_18[4];
+    int m_error;
+};
+
+class CASWDLErrorInfoPtr {
+public:
+    int isValid() const __asm__("FUN_0865142e");
+    CASWDLErrorInfo *operator->() const __asm__("FUN_08651548");
+};
+
+class CASWDLErrorInfoVector {
+public:
+    int count() const __asm__("FUN_08651880");
+    const CASWDLErrorInfoPtr &operator[](int i) const __asm__("FUN_08652548");
+};
+
 class CASWDLFileCopyInfoContainer;
 class CASWDLFileCopyManager;
 struct CASWDLFileCopyInfo;
@@ -152,12 +224,28 @@ public:
     void selectDevice(unsigned char device) __asm__("FUN_086755a4");
     int isStarted() const __asm__("FUN_0867bf88");
     int toggleSelection(unsigned char mode) __asm__("FUN_0867e494");
+    void setSummaryDeviceIndex(unsigned char index) __asm__("FUN_086768d4");
+    void setSummaryDevice(const CSwdlString &device) __asm__("FUN_086766e0");
+    void setSummaryDeviceNumber(int number) __asm__("FUN_0867674c");
+    CSwdlString summaryDevice() const __asm__("FUN_08676808");
+    int summaryDeviceNumber() const __asm__("FUN_086767ac");
+    void setFileType(const CSwdlString &type) __asm__("FUN_086754c8");
+    void setFileIndex(int index) __asm__("FUN_08675468");
+    CSwdlString fileType() const __asm__("FUN_08675534");
+    int isSkipped(const CSwdlString &device, int number) const __asm__("FUN_0867d88c");
+    const CASWDLErrorInfoVector &errors() const __asm__("FUN_08688164");
+    CASWDLUpdateResultVector &updateResults() const __asm__("FUN_08677f14");
+    CSwdlDeviceAccess &deviceAccess() { return m_deviceAccess; }
+    CSwdlString preConditionFile() const __asm__("FUN_08686b78");
+    CSwdlString conditionFile(const CSwdlString &name) const __asm__("FUN_0868685c");
     int updateMode() const __asm__("FUN_08676878");
     int addExpectedDevice(const CSwdlString &name) __asm__("FUN_0868076c");
     const CSwdlStringVector &lameClients() const { return m_lameClients; }
 
 private:
-    char m_4[0x374];
+    char m_4[0xc4];
+    CSwdlDeviceAccess m_deviceAccess;
+    char m_cc[0x2ac];
     CSwdlStringVector m_lameClients;
 };
 
