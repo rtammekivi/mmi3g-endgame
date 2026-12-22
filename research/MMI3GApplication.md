@@ -3148,6 +3148,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `08fd1080` (`CtemicBthsCtrlApi::sendStringArray`, 29 lines): a zero register set before the command string is stored to the
     list pointer after the trace; ours has the same instructions with r8, r9 and r10 swapped. Ruled out: an error flag, an index
     variable, `break` and flag loops, flag before or after the messages.
+  - `08fd837c` (`CDiagWrapperImpl::receive`, 14 lines): the original keeps the client of the delivery loop in r2 and addresses
+    the data argument over r1, ours takes r0 for both. Ruled out: other loop shapes, `goto`, an inline helper, a copied client.
   - `08fcced8` (`CtemicBthsApi::onAddressBookResolve`, 5 lines): the zero of the list and the count is in r0 before the load of
     the parser's address, ours takes r1 after it. Ruled out: declaration orders, a shared zero, chained assignments.
   - `08fe3bf8`, `08fe3c98` (`Ctemicmicrophoneapi::onSendMuteSwitch`, `onModeMicPreProcessing`, 2 lines each) and `08fe3d38`
