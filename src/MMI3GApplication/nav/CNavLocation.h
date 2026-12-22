@@ -9,12 +9,16 @@ void *hbMemset(void *data, int value, unsigned size) __asm__("FUN_0804b7cc");
 class CNavGeoPos {
 public:
     CNavGeoPos();
+    CNavGeoPos(const int &longitude, const int &latitude);
     ~CNavGeoPos();
+    bool operator==(const CNavGeoPos &other) const __asm__("FUN_08340448");
+    CNavGeoPos &assign(const CNavGeoPos &other) __asm__("FUN_08340678");
     int getLongitude() const __asm__("FUN_080c0766");
     int getLatitude() const __asm__("FUN_080c0776");
     void setLongitude(const int &longitude) __asm__("FUN_08560078");
     CHBString toString() const __asm__("FUN_08340560");
     void setLatitude(const int &latitude) __asm__("FUN_0856008a");
+    int isValid() const __asm__("FUN_08340494");
 
 private:
     int m_longitude;
@@ -29,6 +33,10 @@ public:
     CNavPosition &operator=(const CNavPosition &other) __asm__("FUN_0833c9e0");
     const CNavGeoPos &getCoordinates() const __asm__("FUN_080f905e");
     void getVehiclePosition(CNavVehiclePosition &position) const __asm__("FUN_085ccdbc");
+    void setHeading(int heading) __asm__("FUN_085cccc0");
+    void setSpeed(int speed) __asm__("FUN_085cccd0");
+    void setRadius(int radius) __asm__("FUN_085ccce0");
+    void setCoordinates(const CNavGeoPos &coordinates) __asm__("FUN_085cccac");
 
 private:
     CNavGeoPos m_coordinates;
@@ -44,6 +52,7 @@ public:
     int getFormat() const __asm__("FUN_0811e4b8");
     CHBString getValue() const __asm__("FUN_0811e4c8");
     void setCriterion(int criterion) __asm__("FUN_081270de");
+    CNavGeoPos getPosition() const __asm__("FUN_0811e4ec");
     int getSubtype() const __asm__("FUN_0811e4b8");
     void setName(const CHBString &name) __asm__("FUN_0813ecc4");
 
@@ -97,6 +106,7 @@ public:
     bool getTown(CHBString &town) const __asm__("FUN_08343b40");
     bool getCountry(CHBString &country) const __asm__("FUN_08343b70");
     void setTown(const CHBString &town) __asm__("FUN_0834430c");
+    void setStreet(const CHBString &street) __asm__("FUN_083442f4");
     void setCountry(const CHBString &country) __asm__("FUN_08344324");
     void addValue(const CHBString &value) __asm__("FUN_0834428c");
     void addCriterion(const CHBString &criterion) __asm__("FUN_083442a8");
@@ -110,6 +120,8 @@ public:
     bool getDetail(int criterion, CHBString &detail) const __asm__("FUN_083436bc");
     bool getText(int criterion, CHBString &text) const __asm__("FUN_08343a40");
     void setText(int criterion, const CHBString &text) __asm__("FUN_08343cbc");
+    void removeField(int criterion) __asm__("FUN_0834462c");
+    CHBString &readText(int criterion, CHBString &text) const __asm__("FUN_083439b8");
     void removeAt(int index) __asm__("FUN_083445a8");
     void remove(int criterion) __asm__("FUN_08344734");
 

@@ -124,6 +124,9 @@ public:
     CHBString toString() const __asm__("FUN_0833f418");
     CHBString getName() const __asm__("FUN_08127100");
     CNavStringList &describe(CNavStringList &lines) const __asm__("FUN_0833f6f0");
+    const CNavLocation &getPosition() const __asm__("FUN_0855e064");
+    void setPosition(const CNavLocation &position) __asm__("FUN_08d96388");
+    void setDetails(const CNavLocation &details) __asm__("FUN_08d96374");
 
     CNavLocationDetails m_details;
     CNavRouteOption m_option;
@@ -139,6 +142,7 @@ public:
     ~CNavRoute();
     CNavRoute &operator=(const CNavRoute &other) __asm__("FUN_0833f170");
     bool operator!=(const CNavRoute &other) const __asm__("FUN_0833f0ec");
+    bool operator==(const CNavRoute &other) const __asm__("FUN_0833f060");
     int isWaypointRoute() const __asm__("FUN_0833eac8");
     CNavStringList &describe(CNavStringList &lines) const __asm__("FUN_0833f304");
     CHBString toString() const __asm__("FUN_0833eb14");
