@@ -2754,6 +2754,9 @@ split src/MMI3GApplication/car/COnOffFSMHandler_processEvent.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_ctor.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_timerEvent.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_display.cc
+split src/MMI3GApplication/swdl/CSPSwdlDevCtrlDebug.cc
+split src/MMI3GApplication/swdl/CSPHSwdlProgressStubDebug.cc
+split src/MMI3GApplication/swdl/CSPHSwdlSelectionStubDebug.cc
 split src/MMI3GApplication/irc/proxyFactoryRemote.cc
 split src/MMI3GApplication/bt/proxyFactoryTel.cc
 split src/MMI3GApplication/eng/proxyFactoryLogDev.cc
