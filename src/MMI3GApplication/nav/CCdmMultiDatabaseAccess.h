@@ -56,7 +56,7 @@ private:
 
 CCdmMultiDatabaseAccess *getMultiDatabaseAccess() __asm__("FUN_08e91710");
 
-const char *getMultiDatabaseName(SCdmDriver *driver) __asm__("FUN_08e9176c");
+const SCdmDriverProperties *getMultiDatabaseProperties(SCdmDriver *driver) __asm__("FUN_08e9176c");
 void updateMultiDatabase(SCdmDriver *driver) __asm__("FUN_08e92168");
 int openMultiDatabaseRoot(SCdmDriver *driver, SCdmFileHandle *root) __asm__("FUN_08e9197c");
 int getMultiDatabaseHandleType(SCdmDriver *driver, const SCdmFileHandle *file) __asm__("FUN_08e918d8");

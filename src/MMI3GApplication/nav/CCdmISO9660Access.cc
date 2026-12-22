@@ -123,7 +123,7 @@ void clearIsoDisc(SCdmDriver *driver, const char *reason) __asm__("FUN_08e92320"
 SIsoMedium *getIsoMedium(SCdmDriver *driver) __asm__("FUN_08e923b4");
 const SIsoDirectoryEntry *readIsoData(SCdmDriver *driver, int block, int size, int offset, const unsigned char **end)
     __asm__("FUN_08e926cc");
-const char *getIsoDriverName(SCdmDriver *driver) __asm__("FUN_08e92830");
+const SCdmDriverProperties *getIsoDriverProperties(SCdmDriver *driver) __asm__("FUN_08e92830");
 void updateIso(SCdmDriver *driver) __asm__("FUN_08e92858");
 int openIsoRoot(SCdmDriver *driver, SCdmFileHandle *root) __asm__("FUN_08e92888");
 int openIsoFile(SCdmDriver *driver, SCdmFileHandle *file) __asm__("FUN_08e92904");
@@ -611,7 +611,7 @@ SCdmDriver *getIsoDriver()
         } else {
             SIsoMedium *medium = &isoMedium;
             memset(&isoDriver, 0, sizeof(isoDriver));
-            isoDriver.m_getName = getIsoDriverName;
+            isoDriver.m_getProperties = getIsoDriverProperties;
             isoDriver.m_update = updateIso;
             isoDriver.m_openRoot = openIsoRoot;
             isoDriver.m_openFile = openIsoFile;

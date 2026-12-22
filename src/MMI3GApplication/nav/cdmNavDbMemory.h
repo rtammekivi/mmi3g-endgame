@@ -30,7 +30,7 @@ int getNavDbFileRegion(int index, int position, int *start, int *size) __asm__("
 int getNavDbFileAttributes(int index, int position, int *attributes) __asm__("FUN_08e95698");
 int getNavDbLabel(int index, char *text, int size) __asm__("FUN_08e956c8");
 const char *getNavDbInfo(int index, int *size) __asm__("FUN_08e9570c");
-int addNavDbInfo(char **end, char *info, int size, const char *text) __asm__("FUN_08e9578c");
+void addNavDbInfo(char **end, char *info, int size, const char *text) __asm__("FUN_08e9578c");
 int buildNavDbFileName(const SCdmNavDbFile *file, char *name, int size) __asm__("FUN_08e958a4");
 int getNavDbFileText(const SCdmNavDbFile *file, char *name, int size) __asm__("FUN_08e95928");
 int getNavDbFileName(int index, int position, char *name, int size) __asm__("FUN_08e95a30");

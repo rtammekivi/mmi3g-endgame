@@ -18,7 +18,7 @@ struct SNavCdData {
 
 struct SCdmDbInfoIterator;
 
-const char *getNavCdDriverName(SCdmDriver *driver) __asm__("FUN_08e984f0");
+const SCdmDriverProperties *getNavCdDriverProperties(SCdmDriver *driver) __asm__("FUN_08e984f0");
 void updateNavCdDriver(SCdmDriver *driver) __asm__("FUN_08e98516");
 int getNavCdHandleType(SCdmDriver *driver, const SCdmFileHandle *file) __asm__("FUN_08e983f4");
 int getNavCdLowerFile(SCdmDriver *driver, const SCdmFileHandle *file, SCdmFileHandle *lowerFile)

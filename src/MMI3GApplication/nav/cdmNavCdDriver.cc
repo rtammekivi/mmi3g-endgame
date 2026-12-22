@@ -22,8 +22,6 @@ void setCdmDirectory(SCdmDirectorySearch *search, const SCdmDirectoryIterator *i
 void setHandleEntry(SCdmFileHandle *file, int entry) __asm__("FUN_08e981d8");
 int getIteratorPosition(const SCdmDirectoryIterator *iterator) __asm__("FUN_08e981e8");
 void setIteratorPosition(SCdmDirectoryIterator *iterator, int position) __asm__("FUN_08e981f8");
-int getCdmFileInfo(const SCdmFileHandle *file, int *type, char *name, int size, int *length, int *attributes)
-    __asm__("FUN_08e993bc");
 
 extern SCdmLock cdmLock __asm__("d_09d1f620");
 
@@ -334,7 +332,7 @@ void clearNavCd(SCdmDriver *driver)
 void initNavCdDriver(SCdmDriver *driver, SNavCdData *data, SCdmDriver *lower, int disc)
 {
     memset(driver, 0, sizeof(*driver));
-    driver->m_getName = getNavCdDriverName;
+    driver->m_getProperties = getNavCdDriverProperties;
     driver->m_update = updateNavCdDriver;
     driver->m_openRoot = openNavCdRoot;
     driver->m_getHandleType = getNavCdHandleType;

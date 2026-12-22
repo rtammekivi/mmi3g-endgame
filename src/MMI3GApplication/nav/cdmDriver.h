@@ -20,6 +20,12 @@ enum ECdmHandleType {
 
 struct SCdmDriver;
 
+struct SCdmDriverProperties {
+    int m_bufferAlignment;
+    int m_offsetAlignment;
+    int m_lengthAlignment;
+};
+
 struct SCdmFileHandle {
     SCdmDriver *m_driver;
     int m_medium;
@@ -51,7 +57,7 @@ struct SCdmDriverData {
 };
 
 struct SCdmDriver {
-    const char *(*m_getName)(SCdmDriver *driver);
+    const SCdmDriverProperties *(*m_getProperties)(SCdmDriver *driver);
     void (*m_update)(SCdmDriver *driver);
     int (*m_openRoot)(SCdmDriver *driver, SCdmFileHandle *root);
     int (*m_openFile)(SCdmDriver *driver, SCdmFileHandle *file);

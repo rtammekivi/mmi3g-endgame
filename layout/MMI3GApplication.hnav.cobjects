@@ -5385,6 +5385,14 @@ split src/MMI3GApplication/nav/CScoutOption.cc
 split src/MMI3GApplication/nav/CSpeechTopicDtors.cc
 split src/MMI3GApplication/nav/CdmBlockAllocator.cc
 split src/MMI3GApplication/nav/cdmDatabaseIniSwitches.cc
+split src/MMI3GApplication/nav/CCdmFileSystemAccess.cc
+split src/MMI3GApplication/nav/cdmAcline.cc
+split src/MMI3GApplication/nav/cdmDbInfo.cc
+split src/MMI3GApplication/nav/cdmDbInfoInterface.cc
+split src/MMI3GApplication/nav/cdmFileHandle.cc
+split src/MMI3GApplication/nav/cdmNavDbFiles.cc
+split src/MMI3GApplication/nav/cdmSingleFileDriver.cc
+split src/MMI3GApplication/nav/cdmTools.cc
 split src/MMI3GApplication/nav/cdmNavCdDriver.cc
 split src/MMI3GApplication/nav/cdmNavDbDriver.cc
 split src/MMI3GApplication/nav/CCdmDatabaseFiles.cc

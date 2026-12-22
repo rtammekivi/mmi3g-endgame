@@ -14,10 +14,11 @@ struct SCdmDbInfoIterator {
     int m_flags;
 };
 
-int matchDbInfoLine(const char *line, const SCdmDbInfoIterator *iterator, char *text, int size) __asm__("FUN_08e969a0");
+int matchDbInfoLine(const char *line, const SCdmDbInfoIterator *iterator, char *text, unsigned int size)
+    __asm__("FUN_08e969a0");
 const char *skipDbInfoLine(const char *line) __asm__("FUN_08e96aa0");
-const char *skipDbInfoSpaces(const char *text) __asm__("FUN_08e96aca");
-const char *skipDbInfoWord(const char *text) __asm__("FUN_08e96afa");
+const char *skipDbInfoWord(const char *text) __asm__("FUN_08e96aca");
+const char *skipDbInfoSpaces(const char *text) __asm__("FUN_08e96afa");
 int isDbInfoModel(const char *value, SCdmDbInfoIterator *iterator) __asm__("FUN_08e96b2c");
 int isDbInfoLanguage(const char *value, SCdmDbInfoIterator *iterator) __asm__("FUN_08e96b68");
 int isDbInfoSection(const char *value, SCdmDbInfoIterator *iterator) __asm__("FUN_08e96b9c");

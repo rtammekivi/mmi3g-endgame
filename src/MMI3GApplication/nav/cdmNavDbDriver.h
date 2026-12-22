@@ -22,7 +22,7 @@ int getNavDbDriverFileCount(SCdmDriver *driver) __asm__("FUN_08e96fa4");
 SNavDbEntry *findUsedNavDbEntry(SNavDbEntry *entry) __asm__("FUN_08e97010");
 int getDiscMask(int disc) __asm__("FUN_08e97054");
 void setNavDbEntryDiscs(SNavDbEntry *entry, int discs) __asm__("FUN_08e97098");
-const char *getNavDbDriverName(SCdmDriver *driver) __asm__("FUN_08e970d8");
+const SCdmDriverProperties *getNavDbDriverProperties(SCdmDriver *driver) __asm__("FUN_08e970d8");
 void updateNavDbDriver(SCdmDriver *driver) __asm__("FUN_08e970fe");
 int openNavDbRoot(SCdmDriver *driver, SCdmFileHandle *root) __asm__("FUN_08e97120");
 int getNavDbHandleType(SCdmDriver *driver, const SCdmFileHandle *file) __asm__("FUN_08e971a8");

@@ -12,8 +12,6 @@ extern "C" void *bsearch(const void *key, const void *base, unsigned int count, 
     int (*compare)(const void *, const void *));
 int compareFilename(const char *pattern, const char *name) __asm__("FUN_08e992c4");
 const char *getDiscName(int disc) __asm__("FUN_08e99180");
-int getCdmFileInfo(const SCdmFileHandle *file, int *type, char *name, int size, int *length, int *attributes)
-    __asm__("FUN_08e993bc");
 int isRootHandleValid(const SCdmFileHandle *file) __asm__("FUN_08e99398");
 
 #define IS_NAV_DB_INDEX(index) ((index) >= 0 && (index) < NAV_DB_COUNT)
@@ -435,7 +433,7 @@ void initNavDbDrivers(SCdmDriver *lower)
         clearCdmFileHandle(&navDbEntries[i].m_file, 0);
         SCdmDriver *driver = &navDbEntries[i].m_driver;
         memset(driver, 0, sizeof(*driver));
-        driver->m_getName = getNavDbDriverName;
+        driver->m_getProperties = getNavDbDriverProperties;
         driver->m_update = updateNavDbDriver;
         driver->m_openRoot = openNavDbRoot;
         driver->m_getHandleType = getNavDbHandleType;

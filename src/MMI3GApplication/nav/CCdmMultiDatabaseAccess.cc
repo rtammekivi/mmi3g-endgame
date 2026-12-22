@@ -58,7 +58,7 @@ int CCdmMultiDatabaseAccess::openRoot(SCdmDriver *driver, SCdmFileHandle *root)
 SCdmDriver *getMultiDatabaseDriver()
 {
     SCdmDriver *driver = &multiDatabaseDriver;
-    driver->m_getName = getMultiDatabaseName;
+    driver->m_getProperties = getMultiDatabaseProperties;
     driver->m_update = updateMultiDatabase;
     driver->m_openRoot = openMultiDatabaseRoot;
     driver->m_openFile = openMultiDatabaseRoot;
