@@ -195,6 +195,7 @@ class CNavGpsInfoFunction : public CMostValueProperty {
 public:
     CNavGpsInfoFunction();
     virtual void p0();
+    virtual void p2() __asm__("FUN_08e168ac");
 
 private:
     CMostSource m_fix;

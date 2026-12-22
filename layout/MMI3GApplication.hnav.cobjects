@@ -3996,6 +3996,7 @@ split src/MMI3GApplication/most/CNavLocationFunctions.cc
 split src/MMI3GApplication/most/CNavRouteInfoFunctions.cc
 split src/MMI3GApplication/most/CNavRouteListFunctions.cc
 split src/MMI3GApplication/most/CNavRouteRequestFunctions.cc
+split src/MMI3GApplication/most/CNavSessionMethods.cc
 split src/MMI3GApplication/most/CNavSpeechFunctions.cc
 split src/MMI3GApplication/most/CNavStatusFunctions.cc
 split src/MMI3GApplication/most/CNavTrailFunctions.cc

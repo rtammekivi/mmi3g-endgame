@@ -411,6 +411,19 @@ CNavGpsInfoFunction::CNavGpsInfoFunction()
     m_error.set(7, 0);
 }
 
+void CNavGpsInfoFunction::p2()
+{
+    p11();
+    m_fix.reset();
+    m_visible.reset();
+    m_used.reset();
+    m_hdop.reset();
+    m_vdop.reset();
+    m_pdop.reset();
+    m_time.reset();
+    m_c4 = 0;
+}
+
 CNavRouteStatusFunction::CNavRouteStatusFunction()
     : m_routeHandle(0, tagRange), m_state(0, byteRange), m_progress(0, tagRange), m_length(0x80000000, longRange),
       m_time(0x80000000, longRange), m_delay(0x80000000, longRange), m_criteria(0x80000000, longRange),
