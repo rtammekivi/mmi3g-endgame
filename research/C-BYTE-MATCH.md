@@ -7224,6 +7224,8 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   the object that follows it (`CPMMEMediaRecorderDMS_enable.cc`).
 - **A stack parameter copied to its own frame slot in the prologue** (GCC 3.4, SH: `mov.l @(home,r14),r2; mov.l
   r2,@(slot,...)`) is a reference parameter; a pointer parameter is read from its home slot each time.
+  A top-level `const` on a value parameter (`const int device`) has the same effect as a reference, and also changes
+  the order in which stack arguments are forwarded.
 - **Binding a `T *const &` parameter to a local or a parameter forces that variable into memory.** When the original
   keeps it in a register and stores a copy right before the call, an inline wrapper takes the pointer by value.
 - **Order of stack arguments**: plain member reads are evaluated while the arguments are stored, inline getters
