@@ -72,7 +72,7 @@ typedef struct {
     SXacBlockRef m_reservedB4;
     SXacBlockRef m_brands;
     short m_brandCount;
-    short m_placeCount;
+    unsigned short m_placeCount;
 } SXacPoiTables;
 
 typedef struct {
