@@ -8719,6 +8719,7 @@ split src/MMI3GApplication/nav/CCollationTables.cc
 split src/MMI3GApplication/nav/collationCharacters.cc
 split src/MMI3GApplication/nav/navTrigonometry.cc
 split src/MMI3GApplication/nav/coordinateUnits.cc
+split src/MMI3GApplication/navcore/acbs/CNavCoreWorkerThread.cc
 split src/MMI3GApplication/navcore/acbs/acbsChecksum.cc
 split src/MMI3GApplication/navcore/acbs/acbsTime.c
 split src/MMI3GApplication/navcore/acbs/acline.c
@@ -8749,8 +8750,10 @@ split src/MMI3GApplication/navcore/acbs/scanNumbers.c
 split src/MMI3GApplication/navcore/acbs/systemClock.c
 split src/MMI3GApplication/navcore/acbs/taskTimer.c
 split src/MMI3GApplication/navcore/acbs/textCompare.c
+split src/MMI3GApplication/navcore/cdm/CCdmJobTable.cc
 split src/MMI3GApplication/navcore/cdm/CCdmMountJob.cc
 split src/MMI3GApplication/navcore/cdm/CCdmNobssManagement.cc
+split src/MMI3GApplication/navcore/cdm/CCdmRIM.cc
 split src/MMI3GApplication/navcore/cdm/cdmDirectoryIterator.cc
 split src/MMI3GApplication/navcore/cdm/cdmDiscs.c
 split src/MMI3GApplication/navcore/cdm/cdmFileHandle.c

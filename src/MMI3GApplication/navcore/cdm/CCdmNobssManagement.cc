@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fcheck-new -fno-builtin */
-/* asmtree-syms: memset=0x0804b7cc memcpy=0x08049910 memmove=0x0804929c strncpy=0x0804b1ac */
+/* asmtree-syms: memset=0x0804b7cc memcpy=0x08049910 memmove=0x0804929c strncpy=0x0804b1ac _ZN19CCdmNobssManagementC1Ev=0x08e8d504 */
 enum { DriverCount = 64, DiscCount = 2, LabelSize = 8, TextSize = 100, Alignment = 512, BlockSize = 2048 };
 enum { HeaderMagic = 0x43444d48, NobssFailed = -1, NobssMisaligned = -20, InvalidArgument = -22 };
 
