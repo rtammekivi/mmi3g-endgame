@@ -8719,3 +8719,29 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `mov #-1,r1; negc r1,r11`): a second flag set under an `if` (`bool written = false; if (db->write(..))
   written = true; ok = written;`), not `ok = call != 0` or `? :`. Its declaration point orders it against the
   other block-crossing pseudos of the case: one line up or down moved it between `r10` and `r11`.
+- **A validity flag as `bf.s L; mov #0,r2; mov #1,r2` with the object pointer loaded again behind it** (ours
+  either `movt`, or the branch form with the pointer and the trace function's address kept in callee-saved
+  registers over the flag): `bool valid = false; if (status == 2) valid = true; else valid = false;`, preset and
+  both branches. Three passes read the shape. cse1 skips over a lone `if` block and joins the code before and
+  behind it into one path, which shares loads and function addresses across the flag; an `else` gives the join
+  label a second entry and stops that. `valid = status == 2`, `? :` and a plain `if`/`else` are turned into a
+  store-flag insn by the first if-conversion; the dead preset stands in front of the compare and stops it.
+- **One call in an arm loading the function's address fresh into `r1` while the calls around it use the copy in
+  a callee-saved register** (original `mov.l L,r1; jsr @r1` behind a flag, `jsr @r11` elsewhere): that call is
+  reached from the arm's first call through a skipped `if` block (`bool valid = false; if (..) valid = true;`,
+  no `else`), so cse1 gives both calls one address pseudo. gcse then moves the first call to the shared copy,
+  the pseudo is left with one set and one use in another block, and local-alloc moves the constant load down to
+  that use. A call in the same arm that uses the shared register lies behind a join: the condition in front of
+  it went through a second flag (`bool done = false; if (valid && value == 1) done = true; if (done)`), which
+  the jump bypass threads away later.
+- **A local passed by reference sits one call's temporaries lower or higher in the frame than in the
+  original**: it gets its slot where its address is first expanded. In a call with a stack argument the stack
+  argument's temporary comes first, then the register arguments in order, so a reference to the local as third
+  argument lands behind the temporaries of that call. An explicit `int *target = &value;` in front of the call
+  places it before them. A store through that pointer keeps the address as a register computed where the
+  pointer is declared (`mov.w L,r2; ..; add r14,r2; ..; mov.l r1,@r2`); stores to the variable itself use
+  `mov.w L,r0; mov.l rN,@(r0,r14)`.
+- **`value = 0` and `value = 1` under `case 0:` and `case 1:` store the switch register**: cse knows the
+  operand's value on the taken branch and uses the register for the constant, so `value = state` and the
+  literal give the same code. The order of the case bodies in the source is their order in the code, the
+  default included.

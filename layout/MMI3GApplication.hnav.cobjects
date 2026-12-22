@@ -1875,6 +1875,7 @@ split src/MMI3GApplication/persistence/CEngineeringAccessDvd.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessFscs_readBuffer.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessFscs_processClient.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessHmi_processDiagnosis.cc
+split src/MMI3GApplication/persistence/CEngineeringAccessHmi_processMethod.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessMme_driveControl.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessFscs_writeInt.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessMme_readInt.cc
