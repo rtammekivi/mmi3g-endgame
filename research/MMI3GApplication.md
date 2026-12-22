@@ -2843,7 +2843,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked: `0895a8a8` (data loaded from persistency): one instruction apart. The `CHBTime(1, 0)` limit is a block local and
   its destructor gets a fresh `r14 + 4` in the original, ours reuses `r8`. Ruled out: a temporary, a bound reference, `const`,
   nested tests, `break`, inline helpers, `switch`, `-fno-gcse`.
-- Untried: `08959e7c` (constructor; the class has seven bases, the destructor is in `tuner/CSDARSTunerPresCtrl_dtor.cc`).
 
 ## Messages (`sms/`, 0x895c000-0x8970000)
 
