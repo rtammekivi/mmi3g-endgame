@@ -10,13 +10,15 @@ int hbWriteAll(int file, const char *data, int size) __asm__("FUN_08331954");
 int hbWriteAll(int file, const char *data, int size)
 {
     int written = 0;
-    int ok = 1;
+    bool ok = true;
     while (written != size && ok) {
         int count = write(file, data + written, size - written);
-        if (count >= 0)
+        if (count < 0) {
+            if (*__get_errno_ptr() != EINTR)
+                ok = false;
+        } else {
             written += count;
-        else if (*__get_errno_ptr() != EINTR)
-            ok = 0;
+        }
     }
     return written;
 }

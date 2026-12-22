@@ -10,6 +10,7 @@
 class CHBDmsStreamable;
 class CHBVariantList;
 class CHBVariantMap;
+class CHBVariantRowArray;
 class CHBVariantTable;
 
 enum {
@@ -139,6 +140,7 @@ private:
 class CHBVariantMap {
 public:
     CHBVariantMap();
+    CHBVariantMap(CHBVariantRowArray *data, int isRetained);
     ~CHBVariantMap();
     unsigned count() const __asm__("FUN_0831c4f0");
     CHBVariantList at(unsigned index) const __asm__("FUN_0831cf64");

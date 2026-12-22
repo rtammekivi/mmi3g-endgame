@@ -6,15 +6,9 @@
 void *operator new[](unsigned size) throw();
 
 template <> void hbListCopy(CHBVariantRow *dst, const CHBVariantRow *src, int n) __asm__("FUN_083277b0");
-template <> CHBList<CHBVariantRow>::CHBList(int capacity) __asm__("FUN_083275b0");
 template <> void CHBList<CHBVariantRow>::reserve(int n) __asm__("FUN_08327800");
 template <> void CHBList<CHBVariantRow>::append(const CHBVariantRow &value) __asm__("FUN_0832a07c");
 template <> CHBVariantRow &CHBList<CHBVariantRow>::operator[](int i) __asm__("FUN_0832777c");
-
-template <> CHBList<CHBVariantRow>::CHBList(int capacity)
-    : m_data((hbListInit(this, capacity), new CHBVariantRow[m_capacity])), m_default()
-{
-}
 
 template void CHBList<CHBVariantRow>::insert(int index, int n, const CHBVariantRow *values);
 

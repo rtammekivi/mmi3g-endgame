@@ -3543,6 +3543,10 @@ Parked:
   cases, `continue`, the copy written out, a later or earlier `length`.
 - `0832c260` (`CHBBinaryBuffer::insert`): registers only (`data` and the gap length swap `r11`/`r12`). Ruled out: one shared
   length, the old size in a local, every place for the lengths, the end outside the branch.
+- `08332a0c` (`readRows` in `CHBSqlConvert.cc`): only the `offsets` parameter reload before `m_count` and the order of
+  `left = 0` against the pointer store differ. Ruled out: order of locals, a ternary, a reference to the count.
+- `083275b0` (`CHBList<CHBVariantRow>` capacity constructor): the last element constructor is a tail call in ours and a plain
+  call in the original. Ruled out: an inline element constructor over an out-of-line base.
 - `0832a8fc`, `0832ac84`, `0832ad54` (`CDateTime::setTime`, `set(date, time)`, `setDate`): 64-bit product and sum, the same
   operations in other registers; in `0832ad54` the day length stays in registers over `date.days()` (a local copy gives
   that). Ruled out: operand orders, inline helpers, compound assignments, signed operands.

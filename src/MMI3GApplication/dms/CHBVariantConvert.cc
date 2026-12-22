@@ -15,12 +15,15 @@ extern const char columnSeparator[] __asm__("s_09489ccc");
 int formatDecimal(unsigned long long value, char *text)
 {
     char digits[32];
+    if (!value)
+        return 0;
     int count = 0;
-    while (value) {
-        unsigned long long rest = value - value / 10 * 10;
-        digits[count++] = rest + '0';
-        value /= 10;
-    }
+    unsigned long long left = value;
+    do {
+        int digit = left - left / 10 * 10;
+        left /= 10;
+        digits[count++] = digit + '0';
+    } while (left);
     for (int i = count - 1, j = 0; i >= 0; i--, j++)
         text[j] = digits[i];
     return count;
@@ -31,9 +34,8 @@ void formatUInt64(unsigned long long value, CHBBinaryData &data)
     char text[100];
     int size = formatDecimal(value, text);
     text[size] = 0;
-    size++;
-    CHBBinaryBuilder builder(size, 1);
-    builder.append(text, size);
+    CHBBinaryBuilder builder(size + 1, 1);
+    builder.append(text, size + 1);
     data = builder.detach();
 }
 
@@ -66,7 +68,7 @@ void appendRows(const CHBVariant &value, CHBList<CHBString> &rows)
             if (j == 0)
                 row = cell;
             else
-                row += separator + cell;
+                row.append(separator + cell);
         }
         rows.append(row);
     }

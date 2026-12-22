@@ -3,13 +3,12 @@
 #include "CHBList.h"
 #include "CHBVariantBuilder.h"
 
-extern "C" void *memcpy(void *to, const void *from, unsigned size);
+void copyBytes(void *to, const void *from, unsigned size) __asm__("FUN_08049910");
 template <> int &CHBList<int>::operator[](int index) __asm__("FUN_0806baf8");
 void hbFatal(int line, const char *file, const char *text) __asm__("FUN_0807eea8");
 void decodeVarint(const char *data, unsigned long long *value) __asm__("FUN_083221fe");
 int sqlVariantType(int cellType) __asm__("FUN_08332628");
 CHBVariantList readRow(const CHBBinaryData &data, CHBList<int> &offsets, int row, unsigned columns) __asm__("FUN_083326bc");
-CHBVariantMap readRows(const CHBBinaryData &data, CHBList<int> &offsets, unsigned columns) __asm__("FUN_08332a0c");
 
 extern const char sourceFile[] __asm__("s_09489ce0");
 extern const char unknownType[] __asm__("s_09489cf4");
@@ -39,17 +38,19 @@ CHBVariantList readRow(const CHBBinaryData &data, CHBList<int> &offsets, int row
         const char *p = ptr.get()->data(0, &left) + offsets[row];
         for (unsigned i = 0; i < columns; i++) {
             unsigned char tag;
-            memcpy(&tag, p, 1);
+            copyBytes(&tag, p, 1);
             p++;
             switch (tag >> 4) {
             case SQL_CELL_INT: {
                 char number[9];
                 int size = tag & 15;
-                memcpy(number, p, size);
+                copyBytes(number, p, size);
                 p += size;
                 unsigned long long value;
                 decodeVarint(number, &value);
-                if (value == (unsigned long long)(int)value || value == (unsigned)value)
+                unsigned long long asInt = (int)value;
+                unsigned long long asUnsigned = (unsigned)value;
+                if (asInt == value || asUnsigned == value)
                     builder.set(i, CHBVariant((unsigned)value));
                 else
                     builder.set(i, CHBVariant(value));
@@ -57,16 +58,15 @@ CHBVariantList readRow(const CHBBinaryData &data, CHBList<int> &offsets, int row
             }
             case SQL_CELL_STRING: {
                 unsigned size;
-                memcpy(&size, p, 4);
+                copyBytes(&size, p, 4);
                 p += 4;
-                CHBString text(p);
-                builder.set(i, CHBVariant(text, 0));
+                builder.set(i, CHBVariant(CHBString(p), 0));
                 p += size;
                 break;
             }
             case SQL_CELL_BINARY: {
                 unsigned size;
-                memcpy(&size, p, 4);
+                copyBytes(&size, p, 4);
                 p += 4;
                 CHBBinaryBuffer *buffer = CHBBinaryBuffer::create(size, 1);
                 buffer->write(0, p, size);
@@ -87,60 +87,3 @@ CHBVariantList readRow(const CHBBinaryData &data, CHBList<int> &offsets, int row
     return builder.list();
 }
 
-CHBVariantMap readRows(const CHBBinaryData &data, CHBList<int> &offsets, unsigned columns)
-{
-    CHBVariantMapBuilder rows(offsets.count() < 0 ? 10 : offsets.count(), offsets.count() < 0 ? 10 : 1);
-    CHBVariantListBuilder builder(columns, 1);
-    int count = 0;
-    CHBBinaryPtr ptr = data.ptr();
-    unsigned left = 0;
-    const char *start = ptr.get()->data(0, &left);
-    for (int row = 0; row < offsets.count(); row++) {
-        const char *p = start + offsets[row];
-        for (unsigned i = 0; i < columns; i++) {
-            unsigned char tag;
-            memcpy(&tag, p, 1);
-            p++;
-            switch (tag >> 4) {
-            case SQL_CELL_INT: {
-                char number[9];
-                int size = tag & 15;
-                memcpy(number, p, size);
-                p += size;
-                unsigned long long value;
-                decodeVarint(number, &value);
-                builder.set(i, CHBVariant((unsigned)value));
-                break;
-            }
-            case SQL_CELL_STRING: {
-                unsigned size;
-                memcpy(&size, p, 4);
-                p += 4;
-                CHBString text(p);
-                builder.set(i, CHBVariant(text, 0));
-                p += size;
-                break;
-            }
-            case SQL_CELL_BINARY: {
-                unsigned size;
-                memcpy(&size, p, 4);
-                p += 4;
-                CHBBinaryBuffer *buffer = CHBBinaryBuffer::create(size, 1);
-                buffer->write(0, p, size);
-                CHBBinaryData value(buffer, 1);
-                builder.set(i, CHBVariant(value));
-                p += size;
-                break;
-            }
-            case SQL_CELL_NULL:
-                builder.set(i, CHBVariant());
-                break;
-            default:
-                hbFatal(287, sourceFile, unknownType);
-                break;
-            }
-        }
-        rows.set(count++, builder.list());
-    }
-    return rows.map();
-}

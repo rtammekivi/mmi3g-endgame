@@ -53,6 +53,8 @@ public:
     CHBVariantMap map() const __asm__("FUN_08333690");
 
 private:
+    CHBVariantRowArray *data() const __asm__("FUN_08333678");
+
     void *m_vtable;
     int m_capacity;
     int m_increment;
