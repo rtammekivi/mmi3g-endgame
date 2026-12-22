@@ -8439,3 +8439,69 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   the accessor. Senders match with `message->data().m_x = x();`, handlers with `m_x = message.data().x();`; a
   `message.data()` that every case repeats is hoisted in front of the table jump.
 - **An argument that contains a call, with the other arguments loaded after it**: evaluate it into a local first.
+- **A register permutation over a whole function with several loops** (GCC 3.4): one function-scope `int i;` shared by the loops.
+- `mov #1,rA; bt.s; and rA,rB; mov #0,rB` after a status test: `if (get()) isOk &= true; else isOk = false;` with an int getter.
+- `add #off,rA; mov.l @(r0,...)` split in two for a member of a member object: the inline accessor of the inner object. One
+  offset for both is direct access, `m_checker.m_isEnabled`.
+- An assignment from a member of a call's result that computes the destination first: name the source,
+  `const CHBString &path = list.at(i).m_path; m_path = path;`.
+- GCC 3.4 crashes on a `_ZThn...` thunk when the virtual function is the first in the file; put a non-virtual one before it.
+- Struct locals of disjoint scopes get separate stack slots; one slot means one variable at function scope that is cleared.
+- `tst; negc` accumulating a bit field is `x = (x | bit) != 0`; `x = x || bit` branches.
+- Two callee-saved registers swapped in a large function are a near tie in allocation priority (references over live
+  length), and the cause can be far away: a clamp written out in place where the original called an inline helper has
+  fewer pre-allocation insns, which shortens one range more than the other. Pad the ranges with `asm volatile("")` to
+  find which stretch is too short, then look for helpers there.
+- `return -1` marks its branch as a predicted-cold negative return and moves the block to the end of the function;
+  `r = -1; break; ... return r;` leaves it in place.
+- A constant loaded in the prologue and stored blocks later is a variable that starts with it and is assigned again
+  further down (`int rc = 0; ... ccb->scsi_status = 0; ... rc = transfer();`): cse stores the variable's register. With
+  a single assignment GCC moves the load next to its use.
+- Stores through a hardware or protocol struct are scheduled and allocated differently from the same bytes through a
+  `uint8_t *`: use the struct, with `__attribute__((packed))` when a word is written byte by byte.
+- Error exits that share one block, with the conditional branch to it chosen as the likely one, can be `return -1` in
+  an inline helper whose result the caller tests (`if (parse_args(argc, argv) < 0) usage`); a `goto` there is even.
+  Two `if (...) return -1;` in a row also reload a global's address that one `||` chain would keep in a register.
+- **The address of a member computed after an argument temporary** (`m_queue.append(CNavRequest(...))` loads the queue's
+  address last): the call goes through an inline member helper, `void appendRequest(const CNavRequest &r) { m_queue.append(r); }`
+  (`nav/CGNavRTX_requests.cc`).
+- **Large member offsets taken from `this` instead of a sub-object's base**: attributes that a message keeps in a nested struct
+  can be direct members of the stub class; nesting them adds a second base register to its constructor and destructor
+  (`nav/CGNavAppStub_ctor.cc`).
+- **The same constructor address in one register for two sub-objects**: both are members. A base and a member of one class call
+  the C2 and C1 symbols, which GCC loads separately.
+- **A redundant outer test around a counted loop** (`if (cond && list.count() > 0) { ... while (list.count() > 0) ...`) gives the
+  list a second pointer register (`nav/CNavRequestQueue.cc`).
+- **Base subobject recomputed for its destructor** (`mov rT,r4; add #20,r4` although the vptr was stored at `this + 20`), no branch
+  in the body: pass `T *self = this;` to exactly one of the calls that take a base pointer. Its null-checked upcast ends the
+  first cse path; two of them, or plain `this` everywhere, keep the address in a register.
+- A parked function that differs in register reuse of one pointer (`@rN+` walk, one address stepped from another) deserves a sweep
+  of single flags before more source variants: `-fno-regmove` on the function alone in a file matched two here, and
+  `-fno-if-conversion` one whose constants sit behind branches where ours has `movt`.
+- `i = 0` of a loop in the delay slot of the test around it, where ours has the return value: `__builtin_expect(test, 1)`.
+- Calls as arguments belong inline in the call: the stack argument's `add #-4,r15` then comes before them, with locals after.
+- A `void` function whose last call is not a tail call and that calls into `this + N` first is a constructor.
+- A copy constructor that default-constructs every member and then assigns them is `{ *this = other; }`. An array member turns the
+  assignment into `memcpy`; separate members do not.
+- A last logging call wrapped in `do { } while (0)` keeps the final `add #N,r15` ahead of the return value.
+- Zero in a register of its own next to literal zeros: a local declared at function scope (`int first = 0;` before the `switch`).
+- Stack locals zeroed from a fresh `mov #0,r0` where ours stores a callee-saved register that is already 0: initialise the register
+  variable after them. Reload reuses any register it finds holding the constant, and sched2 still moves the `mov #0` to the top.
+- **`const` on parameters and pointer globals changes the code**: a parameter declared `const` at the top level (`T *const p`, `const int n`)
+  is a read-only pseudo with its own stack slot, which moves spills and register order. `extern T *const g` makes the load independent
+  of the register pushes, so it is scheduled above the end of the prologue. Try both before permuting declarations.
+- Only the delay slot of a branch differs (ours takes the instruction from the branch target): the original predicts the branch the
+  other way. `__builtin_expect` on that test, or `-fno-guess-branch-probability`.
+- A constant used both as a size and as a frame offset is loaded twice with `-fno-rerun-cse-after-loop`. The same flag gives
+  `movt; neg; add #0` for `if (x != 0) return 0; return -1;`.
+- An `add #n,r15` kept in front of the epilogue: the body is inside `do { ... break; ... } while (0)`.
+- `(!isLoaded & (ticks > 0)) && !isCancelled` in the guard and in the loop: `ticks` is known in the guard, which leaves an
+  unfolded `xor #1; and #1; tst`.
+- A flag declared after the call it follows (`int file = open(); bool written = false;`) is set in a delay slot and can reuse the register
+  of the dying `this`.
+- **Stack slots of class locals**: a small plain class goes to the stack after the other scopes' integers, a `volatile` one at its
+  declaration, and one with a declared copy constructor or destructor reuses freed slots.
+- A virtual conversion operator on a local object is called through the constant vtable address, a virtual method directly.
+- A literal zero argument kept in a saved register that is set just before an earlier call: the result variable is preset
+  (`int isSent = 0; ... isSent = send(..., 0, ..., 0);`) and cse shares its register.
+- Registers of fields stored and then traced: assign them in the order of the trace arguments.

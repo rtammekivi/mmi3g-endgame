@@ -243,5 +243,5 @@ void MapPresCtrl::requestStartScrollToDirection(const unsigned short &direction)
     m_scrollDirection = direction;
     scroll();
     if (!m_scrollTimer.isRunning())
-        m_scrollTimer.start(m_scrollDelay, 2);
+        m_scrollTimer.start(m_scrollSettings.m_delay, 2);
 }

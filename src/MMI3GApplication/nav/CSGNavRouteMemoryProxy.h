@@ -46,6 +46,7 @@ private:
 class CNavSegmentId {
 public:
     CNavSegmentId();
+    explicit CNavSegmentId(int id);
     CNavSegmentId(const CNavSegmentId &other);
     CNavSegmentId &operator=(const CNavSegmentId &other) __asm__("FUN_08339850");
     CHBString toString() const __asm__("FUN_08339810");

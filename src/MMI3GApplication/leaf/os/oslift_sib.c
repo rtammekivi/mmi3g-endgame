@@ -1272,17 +1272,6 @@ L2:
     return FUN_0807eea8(368, (int)s_093d39a4, (int)s_093d39fc);
 }
 
-int f_0806a024(int a0) __asm__("FUN_0806a024");
-int f_0806a024(int a0)
-{
-    F(a0, 0, int) = (int)d_093d3fc8;
-    if (!(F((int)d_09a31264, 0, int) == a0))
-        goto L2;
-    F((int)d_09a31264, 0, int) = 0;
-L2:
-    return FUN_0807e414();
-}
-
 int f_0806c994(int a0, int a1) __asm__("FUN_0806c994");
 int f_0806c994(int a0, int a1)
 {

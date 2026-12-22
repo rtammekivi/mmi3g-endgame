@@ -172,15 +172,39 @@ struct CNavDevice {
 
 struct CNavRouteData;
 
+struct CAlternativeRouteLeg {
+    int m_0;
+    int m_4;
+    int m_8;
+    int m_12;
+};
+
+class CAlternativeRouteLegs {
+public:
+    int count() const { return m_count; }
+    const CAlternativeRouteLeg &operator[](int index) const __asm__("FUN_08563da4");
+
+private:
+    int m_count;
+};
+
+struct CAlternativeRoute {
+    int m_0[11];
+    CAlternativeRouteLegs m_legs;
+};
+
 class CAlternativeRoutes {
 public:
     CAlternativeRoutes();
     CAlternativeRoutes(const CNavRouteData &data);
     CAlternativeRoutes(const CAlternativeRoutes &other);
     ~CAlternativeRoutes();
+    int count() const { return m_count; }
+    const CAlternativeRoute &operator[](int index) const __asm__("FUN_08563d6c");
 
 private:
-    int m_0[21];
+    int m_count;
+    int m_4[20];
 };
 
 class CPersistentRoute {
@@ -237,9 +261,45 @@ struct CNavEvent {
     unsigned int m_id;
 };
 
+class CManoeuvreDescriptor {
+public:
+    CManoeuvreDescriptor(const CManoeuvreDescriptor &other);
+    ~CManoeuvreDescriptor();
+    CManoeuvreDescriptor &operator=(const CManoeuvreDescriptor &other) __asm__("FUN_08340234");
+    int id() const __asm__("FUN_080cf574");
+
+private:
+    int m_0[6];
+};
+
+class CManoeuvreDistance {
+public:
+    CManoeuvreDistance(const CManoeuvreDistance &other);
+    ~CManoeuvreDistance();
+    CHBString toString() const __asm__("FUN_0834558c");
+
+    int m_0[2];
+    int m_isBargraphShown;
+    int m_12;
+};
+
+struct CNavAppState {
+    char m_0[2360];
+    CManoeuvreDistance m_manoeuvreDistance;
+    CManoeuvreDescriptor m_manoeuvre;
+    char m_2400[24];
+    int m_reachedDestinations;
+    char m_2428[1900];
+    int m_manoeuvreDistanceStatus;
+    int m_manoeuvreStatus;
+};
+
 class MapPresCtrl_Nav {
 public:
     void block(const void *segments) __asm__("FUN_08569b24");
+    void requestManoeuvre() __asm__("FUN_08569bae");
+    int pendingWaypoints() const __asm__("FUN_08569b9a");
+    int metricSystem() const __asm__("FUN_08569bee");
     int isGuidanceActive() const __asm__("FUN_08569c12");
     int hasDestinations() const __asm__("FUN_08569b74");
     int waypointCount() const __asm__("FUN_08569bc2");
@@ -247,25 +307,30 @@ public:
     SGPosition locationPosition() const __asm__("FUN_08569c28");
     void show(const CLocation &location) __asm__("FUN_08569e4c");
     CFlagList destinationFlags() const __asm__("FUN_0856a310");
+    void sendCommand(const CHBString &command) __asm__("FUN_08569b00");
     void notify(int change) __asm__("FUN_0856a594");
     void readLocationPosition() __asm__("FUN_0856a61c");
     void onNavPresEvent(const CNavEvent &event) __asm__("FUN_0856b938");
     CAlternativeRoutes alternativeRoutes() const __asm__("FUN_0856bc64");
     void onNavEvent(const CNavEvent &event) __asm__("FUN_0856a6d8");
+    void onNavAppEvent(const CNavEvent &event) __asm__("FUN_0856a7d4");
 
 private:
     void updatePersistentRoute() __asm__("FUN_0856b2d4");
     void onGuidanceActive(int status);
 
-    int m_0[14];
+    int m_0[13];
+    CNavAppState *m_app;
     CNavDevice *m_device;
     CNavRoute *m_route;
-    int m_64;
+    int m_isDistanceAwaited;
     CPersistentRoute m_persistentRoute;
     int m_destinationCount;
-    char m_212[216];
+    char m_212[192];
+    CManoeuvreDescriptor m_manoeuvre;
     CNavPositionReader m_positionReader;
     CMapCoordinate m_locationPosition;
+    int m_reachedDestinations;
 };
 
 class CSelectedSegments {
@@ -338,6 +403,8 @@ public:
     CHBString toString() const __asm__("FUN_08560168");
 
     SGPosition m_position;
+    const short &rotation() const { return reinterpret_cast<const short &>(m_index); }
+
     unsigned short m_index;
     float m_scale;
 };
@@ -346,6 +413,58 @@ struct CScaleList {
     const float &operator[](int index) const __asm__("FUN_08124e74");
 
     int m_count;
+};
+
+struct CMapCalculatedRoute {
+    int m_type;
+    int m_4;
+    CHBString m_name;
+};
+
+class CMapCalculatedRouteList {
+public:
+    const int &count() const { return m_count; }
+    const CMapCalculatedRoute &operator[](int index) const __asm__("FUN_0855e87c");
+
+private:
+    int m_count;
+};
+
+struct CAvailableView {
+    int m_kind;
+    int m_instance;
+};
+
+class CAvailableViewList {
+public:
+    int count() const { return m_count; }
+    const CAvailableView &operator[](int index) const __asm__("FUN_08563bf4");
+
+private:
+    int m_count;
+    int m_4[4];
+};
+
+class CReceivedManoeuvres {
+public:
+    CReceivedManoeuvres(const CReceivedManoeuvres &other);
+    ~CReceivedManoeuvres();
+    CHBString toString() const __asm__("FUN_0855e77c");
+    unsigned char current() const { return m_current; }
+    unsigned char next() const { return m_next; }
+
+    unsigned char m_current;
+    char m_1[7];
+    unsigned char m_next;
+    char m_9[59];
+    CAvailableViewList m_views;
+};
+
+struct COfferedManoeuvreView {
+    COfferedManoeuvreView(const COfferedManoeuvreView &other);
+
+    int m_view;
+    int m_manoeuvre;
 };
 
 struct CMapViewerApp {
@@ -359,10 +478,16 @@ struct CMapViewerApp {
     char m_0[220];
     float m_maximumZoom;
     CScaleList m_scales;
-    char m_228[540];
+    char m_228[284];
+    CReceivedManoeuvres m_manoeuvres;
+    char m_600[64];
+    CMapCalculatedRouteList m_calculatedRoutes;
+    char m_668[100];
     int m_maximumZoomStatus;
     int m_772;
     int m_status;
+    char m_780[16];
+    int m_manoeuvresStatus;
 };
 
 class CZoomLevels {
@@ -371,6 +496,82 @@ public:
 
 private:
     int m_0[4];
+};
+
+class CZoomLevelList {
+public:
+    CZoomLevelList();
+    ~CZoomLevelList();
+    int count() const { return m_count; }
+    float &operator[](int index) __asm__("FUN_081139e0");
+    void append(const float &scale) __asm__("FUN_0855f764");
+
+private:
+    int m_count;
+    int m_4[3];
+};
+
+class CManoeuvreViewList {
+public:
+    CManoeuvreViewList();
+    ~CManoeuvreViewList();
+    void append(const unsigned char &view) __asm__("FUN_08066ae0");
+
+private:
+    int m_0[4];
+};
+
+class CRouteKey {
+public:
+    CRouteKey();
+    ~CRouteKey();
+    void set(const int &a, const int &b, const int &c, const int &d)
+    {
+        int second = b;
+        int third = c;
+        assign(a, second, third, d);
+    }
+
+private:
+    void assign(int a, int b, int c, int d) __asm__("FUN_081b047c");
+
+    int m_0[5];
+};
+
+class CRouteDescriptor {
+public:
+    CRouteDescriptor(const int &type, const CRouteKey &key, const int &style, const int &isVisible, const int &isZoomable);
+    CRouteDescriptor(const int &type, const CHBString &name, const int &style, const int &isVisible, const int &isZoomable);
+    ~CRouteDescriptor();
+
+private:
+    int m_0[11];
+};
+
+class CRouteDescriptorList {
+public:
+    CRouteDescriptorList();
+    ~CRouteDescriptorList();
+    int count() const { return m_count; }
+    void append(const CRouteDescriptor &route) __asm__("FUN_08564c8c");
+    void insert(int index, int count, const CRouteDescriptor *routes) __asm__("FUN_08564b20");
+
+private:
+    int m_count;
+    int m_4[13];
+};
+
+struct CChangedProperty {
+    int m_source;
+    int m_routeBrowserChange;
+    int m_locationsChange;
+};
+
+struct CLocationsChange {
+    const CChangedProperty &property() const { return m_property; }
+
+    char m_0[20];
+    CChangedProperty m_property;
 };
 
 class CMapFeatures {
@@ -417,6 +618,49 @@ struct CHBTimerEvent {
 
 class CRouteList;
 
+struct CScrollSettings {
+    const unsigned short &startSpeed() const { return m_startSpeed; }
+    const unsigned short &middleSpeed() const { return m_middleSpeed; }
+    const unsigned short &fullSpeed() const { return m_fullSpeed; }
+    const int &isCustom() const { return m_isCustom; }
+
+    char m_0[108];
+    unsigned short m_interval;
+    unsigned short m_delay;
+    unsigned short m_startSpeed;
+    unsigned short m_middleSpeed;
+    unsigned short m_fullSpeed;
+    int m_isCustom;
+};
+
+struct CScrollStep {
+    void clear()
+    {
+        m_x = 0;
+        m_y = 0;
+    }
+
+    int m_x;
+    int m_y;
+};
+
+class CMapScroller {
+public:
+    void scrollBy(const CScrollStep &step, unsigned short interval) __asm__("FUN_08d2b018");
+    void scrollInDirection(unsigned short ticks, const CScrollStep &step) __asm__("FUN_08d2bf14");
+};
+
+class CMapView {
+public:
+    CMapView();
+    ~CMapView();
+
+    int m_longitude;
+    int m_latitude;
+    short m_rotation;
+    int m_zoomIndex;
+};
+
 class CMapPresBase {
 public:
     virtual void vf00();
@@ -431,8 +675,8 @@ public:
     virtual void vf24();
     virtual void vf28();
     virtual void vf2c();
-    virtual void vf30();
-    virtual void vf34();
+    virtual void updateZoom(float zoom);
+    virtual void updateZoomLevels(const CZoomLevelList &levels);
     virtual void updateZoomIndex(int index);
     virtual void setRotation(short rotation);
     virtual void vf40();
@@ -444,7 +688,7 @@ public:
     virtual void vf58();
     virtual void vf5c();
     virtual void vf60();
-    virtual void vf64();
+    virtual void updateManoeuvreViews(const CManoeuvreViewList &views);
     virtual void vf68();
     virtual void vf6c();
     virtual void updateSelectedSegments(const CSelectedSegments &segments);
@@ -452,7 +696,7 @@ public:
     virtual void vf78();
     virtual void vf7c();
     virtual void updateAvailableRoutes(const CRouteList &routes);
-    virtual void vf84();
+    virtual void updateView(const CMapView &view);
     virtual void updateZoomArea(const bool &visible, int enabled);
     virtual void vf8c();
     virtual void vf90();
@@ -484,7 +728,7 @@ public:
     virtual void vff8();
     virtual void vffc();
     virtual void vf100();
-    virtual void vf104();
+    virtual void updateOfferedView(const COfferedManoeuvreView &view, const int &isAvailable);
     virtual void vf108();
     virtual void vf10c();
     virtual void vf110();
@@ -524,7 +768,8 @@ protected:
     int m_orientation;
     char m_124[16];
     CMapFeatures m_features;
-    char m_144[60];
+    char m_144[56];
+    float m_zoom;
     CZoomLevels m_zoomLevels;
     int m_zoomIndex;
     char m_224[12];
@@ -581,6 +826,9 @@ public:
     void setOrientation(const int &orientation, const SGPosition &target) __asm__("FUN_085605ec");
     void setCarPosition(unsigned short x, unsigned short y) __asm__("FUN_08560698");
     void scrollRoute(int direction, const int &origin, int distance, int speed) __asm__("FUN_08560768");
+    void setZoomLevels(const CZoomLevelList &levels) __asm__("FUN_085604b4");
+    void setRemainingWaypoints(int count) __asm__("FUN_085607d4");
+    void setRouteDescriptors(const CRouteDescriptorList &routes) __asm__("FUN_085609e0");
     void selectManoeuvreView(const CManoeuvreViewKey &key, int visible) __asm__("FUN_085608dc");
     void setMapType(const int &mapType) __asm__("FUN_08560910");
 
@@ -643,6 +891,8 @@ public:
     void requestGetNumberOfPOIs() __asm__("FUN_08561e4c");
     void requestGetInfoForPosition() __asm__("FUN_08562010");
     void requestRBSetPosition(const int &origin) __asm__("FUN_08562158");
+    void updateViewPort(const SGMapViewPort &viewPort, const int &status) __asm__("FUN_085635b0");
+    int isRotationSendable(const int &state) __asm__("FUN_08560bac");
     void scroll() __asm__("FUN_08562328");
     void requestStartScrollToDirection(const unsigned short &direction) __asm__("FUN_08562680");
     void onRouteBrowserUpdate(int kind) __asm__("FUN_08560ac0");
@@ -657,6 +907,8 @@ public:
     void requestConfigureFlags(const FlagCommand &command, const FlagDescriptions &descriptions)
         __asm__("FUN_08563ddc");
     void requestSetLocation(const int &location, const unsigned char &index) __asm__("FUN_08564154");
+    void updateManoeuvreViewsAvailable() __asm__("FUN_085648a0");
+    void requestAlternativeRouteSelect(const int &index) __asm__("FUN_08564ca8");
     void highlightRoute() __asm__("FUN_08564fc8");
     void onAvailableRoutes(const NavRouteList &routes) __asm__("FUN_085651bc");
     void requestConfigureVisiblePOIs(const MapPOIList &list) __asm__("FUN_08565334");
@@ -666,6 +918,9 @@ public:
     void requestViewFreeze(const unsigned char &view, const int &freeze) __asm__("FUN_085669b8");
     void updateZoomListIndex(const int &index, const int &status) __asm__("FUN_08564484");
     void updateStatus() __asm__("FUN_085643e0");
+    void onLocationsUpdate(int change) __asm__("FUN_08568020");
+    void onLocationsChange(const CLocationsChange &change) __asm__("FUN_08568254");
+    void updateMetricSystem(int metricSystem) __asm__("FUN_08566a6c");
     void onTimer(const CHBTimerEvent &event) __asm__("FUN_08562714");
     static int runScrollTest() __asm__("FUN_085628bc");
 
@@ -679,16 +934,21 @@ private:
     {
         return m_infoService->requestInfo(listener, point, radius, kind);
     }
+    const COfferedManoeuvreView &offeredManoeuvreView() const
+    {
+        return reinterpret_cast<const COfferedManoeuvreView &>(m_offeredView);
+    }
+    int canOfferJunction() const { return m_offeredView == MANOEUVRE_VIEW_NONE || m_offeredView == MANOEUVRE_VIEW_FIRST; }
     int isMapView(unsigned int view) const { return view == m_viewIndices[0]; }
+    int isViewMoving() const { return m_mode == 3 || m_mode == 5; }
     int isPositionInViewPort() const { return m_mode == 2 || m_mode == 3 || m_mode == 5; }
 
     CMapInfoService *m_infoService;
-    int m_752;
+    CMapScroller *m_scroller;
     MapPresCtrl_RT m_browser;
     MapPresCtrl_Nav m_locations;
-    char m_1292[114];
-    unsigned short m_scrollDelay;
-    char m_1408[360];
+    CScrollSettings m_scrollSettings;
+    char m_1420[348];
     unsigned int m_viewIndices[6];
     SGViewPort m_viewPort;
     CHBTimer m_scrollTimer;
@@ -701,7 +961,7 @@ private:
     char m_1866[2];
     int m_locationView;
     unsigned short m_scrollDirection;
-    short m_scrollTicks;
+    unsigned short m_scrollTicks;
     int m_manoeuvreView;
     int m_activeManoeuvre;
     int m_offeredView;
@@ -710,7 +970,10 @@ private:
     int m_screenWidth;
     int m_screenHeight;
     int m_mode;
-    char m_1912[16];
+    int m_demoSpeed;
+    int m_1916;
+    int m_scaleInMetres;
+    int m_activeRoute;
     int m_hasDestinationFlags;
     CViewFreeze m_viewFreeze;
 };

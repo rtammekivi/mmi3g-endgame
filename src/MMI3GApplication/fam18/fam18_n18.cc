@@ -1,20 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -fno-omit-frame-pointer */
 /* asmtree-syms:                     _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
 
-extern char va080ab7e0[] __asm__("d_093dab20");
-extern char vb080ab7e0[] __asm__("d_093daba0");
-void base080ab7e0(char *) __asm__("FUN_080aebd8");
-void del080ab7e0(char *) __asm__("FUN_0807e414");
-void d080ab7e0(char *self) __asm__("FUN_080ab7e0");
-void d080ab7e0(char *self)
-{
-    *(char **)self = va080ab7e0;
-    register int k __asm__("r0") = 140;
-    *(char **)(self + k) = vb080ab7e0;
-    base080ab7e0(self);
-    del080ab7e0(self);
-}
-
 extern char va08de6614[] __asm__("d_09858be8");
 extern char vb08de6614[] __asm__("d_09858c6c");
 void base08de6614(char *) __asm__("FUN_0923fc30");
@@ -265,18 +251,4 @@ void d09017d7c(char *self)
     *(char **)(self + k) = vb09017d7c;
     base09017d7c(self);
     del09017d7c(self);
-}
-
-extern char va0923fca8[] __asm__("d_099efa74");
-extern char vb0923fca8[] __asm__("d_099efaf4");
-void base0923fca8(char *) __asm__("FUN_080aebd8");
-void del0923fca8(char *) __asm__("FUN_0807e414");
-void d0923fca8(char *self) __asm__("FUN_0923fca8");
-void d0923fca8(char *self)
-{
-    *(char **)self = va0923fca8;
-    register int k __asm__("r0") = 140;
-    *(char **)(self + k) = vb0923fca8;
-    base0923fca8(self);
-    del0923fca8(self);
 }

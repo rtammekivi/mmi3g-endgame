@@ -419,12 +419,12 @@ int sdcSendCmdHw(sdc_t *sdc, sdc_cmd_t *cmd, int quiet)
         break;
     case eWithDataRead:
     case eWithMultDataRead:
-        regs->blklen = sdc->hw.rd_blklen;
+        regs->timeout = sdc->hw.rd_timeout;
         regs->ctrl.b.dt_read = 1;
         break;
     case eWithDataWrite:
     case eWithMultDataWrite:
-        regs->blklen = sdc->hw.wr_blklen;
+        regs->timeout = sdc->hw.wr_timeout;
         regs->ctrl.b.dt_read = 0;
         break;
     default:

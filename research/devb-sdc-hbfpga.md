@@ -4,10 +4,18 @@ Harman's code is built with `-O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-t
 library and the FPGA version code are `-O2 -fpic`. `-fno-crossjumping` shows as repeated epilogues and log calls,
 `-fno-unit-at-a-time` as tables and strings in definition order.
 
-In C: `bitmask.c`, `dx.c`, `module.c`, `info.c`, `sdc_hw.c`, `sdc_card.c`, the start of the identification object
-(`sdc_ident.c`, through `sdcCheckOcr`) and the PCI DMA library. Left: that object from `0x08048920` on (geometry,
-speed, identification), `sdc_sense`, `sdc_read_write`, `sdc_io`, the driver thread, the trace code and `main`. A
-second `"%s: assert"` in `.rodata` marks where the next object starts.
+In C: `bitmask.c`, `dx.c`, `module.c`, `info.c`, `sdc_hw.c`, `sdc_card.c`, the identification object (`sdc_ident.c`,
+also `-fno-trapping-math`), the driver
+object (`main.c`, `attach.c`, `sim.c`) and the PCI DMA library. The driver object was one file; it is split around the
+parked `sdc_enumerate`. It sees `options` writable (`OPTIONS_OWNER`), every other object `const`.
+
+## Parked: `sdc_enumerate` (`0x08050340`)
+
+`sdc_enumerate.c`, 634 of 768 halfwords by position; the instructions are mostly the same, the blocks are placed
+differently. The original treats the card-changed branch (`if (async)`) as unlikely and puts the removal code far away
+at `0x08050520`; ours takes it as even and falls into it, which also swaps the registers of `ext` and `slot`. Ruled
+out: all orders and nestings of the `changed` and `present` tests, `continue` against `else`, one inline helper for
+the slot, for creation and for removal with every return value, `__builtin_expect`.
 
 ## Parked: `sdc_init` (`0x08046ce0`)
 

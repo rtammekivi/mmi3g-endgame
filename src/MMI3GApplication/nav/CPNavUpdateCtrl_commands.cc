@@ -75,3 +75,12 @@ int checkUpdate()
     }
     return 1;
 }
+
+int prepareUpdate() __asm__("FUN_0858ab28");
+int prepareUpdate()
+{
+    isAnswerSuppressed = 1;
+    if (updateCtrl != 0)
+        updateCtrl->onPrepareUpdate(navComponent, 2);
+    return 1;
+}
