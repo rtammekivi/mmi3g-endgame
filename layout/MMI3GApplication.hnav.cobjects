@@ -8747,9 +8747,11 @@ split src/MMI3GApplication/navcore/acbs/nobssSections.c
 split src/MMI3GApplication/navcore/acbs/nobssSwap.c
 split src/MMI3GApplication/navcore/acbs/numberDigits.c
 split src/MMI3GApplication/navcore/acbs/scanNumbers.c
+split src/MMI3GApplication/navcore/acbs/sharedMemoryAreas.c
 split src/MMI3GApplication/navcore/acbs/systemClock.c
 split src/MMI3GApplication/navcore/acbs/taskTimer.c
 split src/MMI3GApplication/navcore/acbs/textCompare.c
+split src/MMI3GApplication/navcore/acbs/traceTiming.c
 split src/MMI3GApplication/navcore/cdm/CCdmJobTable.cc
 split src/MMI3GApplication/navcore/cdm/CCdmMountJob.cc
 split src/MMI3GApplication/navcore/cdm/CCdmNavMediaRecognition.cc
