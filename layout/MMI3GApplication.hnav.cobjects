@@ -3310,6 +3310,14 @@ split src/MMI3GApplication/most/CPDTCPNvidiaDSPWorkerExecute.cc
 split src/MMI3GApplication/most/CPResourcePrioManagerDevImplDtor.cc
 split src/MMI3GApplication/most/CPSyncChannelSRMDeallocate.cc
 split src/MMI3GApplication/most/CGSyncSourceSRM.cc
+split src/MMI3GApplication/most/CSyncSourceResourceDescriptor.cc
+split src/MMI3GApplication/most/CGSyncSrcSRM.cc
+split src/MMI3GApplication/most/CGSyncSrcSRMReset.cc
+split src/MMI3GApplication/most/CGSyncSrcSRMDeallocate.cc
+split src/MMI3GApplication/most/CGSyncSrcSRMChannels.cc
+split src/MMI3GApplication/most/CGSyncSrcSRMAllocateResult.cc
+split src/MMI3GApplication/most/CGSyncSrcSRMRelease.cc
+split src/MMI3GApplication/most/CGSyncSrcSRMAllocate.cc
 split src/MMI3GApplication/most/CHBDeviceSWDownloadEx.cc
 split src/MMI3GApplication/most/CPAudi3GAllocateLogDevCtrlTables.cc
 split src/MMI3GApplication/most/CPEnhancedTestabilitySendStart.cc
