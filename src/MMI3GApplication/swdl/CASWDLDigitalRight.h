@@ -31,7 +31,7 @@ private:
     static bool readKey(unsigned char *key, CHBString &error) __asm__("FUN_0869f4d4");
     static bool verify(const CHBString &path, const CSWKeyList &signature, int offset, int length, int &keyMissing)
         __asm__("FUN_0869f570");
-    static int nextLogNumber() __asm__("FUN_0869efc8");
+    int nextLogNumber() __asm__("FUN_0869efc8");
 
     CSWFscContent m_content;
     CHBString m_path;

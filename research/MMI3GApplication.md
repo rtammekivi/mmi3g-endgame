@@ -3037,3 +3037,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   message loads, a second message pointer or reference, accessors, signed and const types, `switch (msg->m_type)`, flags.
 - Not functions of their own: `086a5bae` and `086a5c02` begin inside the previous function; `086aaf24` and `086c4b7c`
   are static-init glue.
+- `0869fd2c` (`CASWDLDigitalRight::log`): 532/530. The body matches; the firmware spills both `number` and
+  `number + 1` before the first loop, ours spills `number` and recomputes the bound, which shifts the later slots.
+  One `int i` shared by both loops and a `const char &` local for the appended byte were needed. Ruled out: a `last`
+  local, zero-based loops with `number + i`, `while`, `<`/`>=` forms, `const`, flags.
