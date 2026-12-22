@@ -36,6 +36,7 @@ public:
 
 class CGNavDevDetailGetCommand : public CGNavDevCommand {
 public:
+    CGNavDevDetailGetCommand();
     CGNavDevDetailGetCommand(CGNavDevDetailGetListener *listener);
     ~CGNavDevDetailGetCommand();
     CGNavDevDetailGetCommand &operator=(const CGNavDevDetailGetCommand &other) __asm__("FUN_08d69d10");

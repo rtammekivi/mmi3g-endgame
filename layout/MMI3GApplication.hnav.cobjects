@@ -7989,3 +7989,6 @@ split src/MMI3GApplication/mapviewer/CGMapTransform_reset.cc
 split src/MMI3GApplication/mapviewer/CGMapViewImpl_traceInfos.cc
 split src/MMI3GApplication/mapviewer/floatListEquals.cc
 split src/MMI3GApplication/nav/CGNavDevRTv2SM_ctor.cc
+split src/MMI3GApplication/mapviewer/CGManeuverPath_ctor.cc
+split src/MMI3GApplication/mapviewer/CGMapSignLabel_setAppearance.cc
+split src/MMI3GApplication/nav/CGNavDevDetailGetCommandList_insert.cc
