@@ -35,8 +35,11 @@ struct CRipEvent {
     unsigned long long m_copyId;
 };
 
+class CRipMetadataList;
+
 class CGMmeRipImpl {
 public:
+    void setMetadata(const unsigned long long &fileId, const CRipMetadataList &metadata) __asm__("FUN_083d99e0");
     void addRequest(CGMmeRipRequest *request) __asm__("FUN_083dd82c");
 };
 
@@ -87,6 +90,7 @@ public:
     void deleteMultipleFiles(const CHBString &files, const int &deleteMode) __asm__("FUN_083df904");
     void deleteFolder(const unsigned long long &folderId, const int &recursive, const int &recursiveMode,
                       const int &deleteMode) __asm__("FUN_083df9ac");
+    void setMetadata(const unsigned long long &fileId, const CRipMetadataList &metadata) __asm__("FUN_083e09b0");
     void updateProgress(const CRipProgress &progress) __asm__("FUN_083dfb8c");
     void updateDestination(const CRipDestination &destination) __asm__("FUN_083dfc74");
     void notifyError(const int &type, const int &reason, const CRipError &error) __asm__("FUN_083dfdfc");
