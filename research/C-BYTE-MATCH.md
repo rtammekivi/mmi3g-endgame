@@ -7378,3 +7378,6 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   arguments, `if (list.m_count > i) x = list[i];` (Ghidra shows the call with none).
 - **`load; store; load; store` kept in order where ours moves the loads up**: source and destination are different
   struct types; two fields of one struct type are known not to overlap.
+- **A zero stored through a base (`add #188,r1; mov #0,r2; mov.l r2,@(48,r1)`) where ours uses `@(r0,rN)`** (GCC 3.4):
+  the zero goes through a local, `int state = 0; p->m_state = state;`. A literal zero takes the indexed address. The
+  reverse (`@(r0,rN)` where ours splits the offset) is a read through a `const T &` accessor.

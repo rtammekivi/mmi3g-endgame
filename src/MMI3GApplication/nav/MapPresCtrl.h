@@ -4,6 +4,8 @@
 #pragma interface
 #include "CHBString.h"
 #include "CHBTrace.h"
+#include "CHBTimer.h"
+#include "CLocation.h"
 
 struct ScreenPoint {
     int m_x;
@@ -63,18 +65,6 @@ struct MapPosition {
     int m_latitude;
 };
 
-class CHBTimer {
-public:
-    bool operator==(const CHBTimer &other) const __asm__("FUN_080949b0");
-    void start(int milliseconds, int repeats) __asm__("FUN_08094afc");
-    int isRunning() const { return m_id != 0; }
-
-private:
-    int m_0[3];
-    int m_id;
-};
-
-class CLocation;
 class CPOIFilter;
 struct CMapViewerApp;
 class SGMapViewPort;
@@ -119,16 +109,6 @@ private:
     int m_4;
 };
 
-
-class CLocation {
-public:
-    CLocation();
-    ~CLocation();
-    CHBString toString() const __asm__("FUN_083431e0");
-
-private:
-    int m_0[8];
-};
 
 class CLocationData {
 public:
