@@ -79,6 +79,7 @@ private:
 
 class CRouteDestination {
 public:
+    const CLocation &location() const __asm__("FUN_0811e52c");
     CHBString toString() const __asm__("FUN_0833f418");
 };
 
@@ -88,6 +89,7 @@ public:
     ~CRoute();
     int count() const __asm__("FUN_08127124");
     const CRouteDestination &at(int index) const __asm__("FUN_08135994");
+    const CRouteDestination &location(int index) const __asm__("FUN_0812fcb0");
 
     CRoute &operator=(const CRoute &other) __asm__("FUN_0833f170");
 

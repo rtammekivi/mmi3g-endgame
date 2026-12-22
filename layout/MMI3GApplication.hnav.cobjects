@@ -2999,6 +2999,7 @@ split src/MMI3GApplication/nav/CPNavDBChecker_packets.cc
 split src/MMI3GApplication/nav/CPNavDBChecker_checks.cc
 split src/MMI3GApplication/nav/CPNavDBChecker_states.cc
 split src/MMI3GApplication/nav/CSPHNavLanguage.cc
+split src/MMI3GApplication/nav/CSPHNavPersistentRouteCtrl.cc
 split src/MMI3GApplication/nav/MapPresCtrl_requests.cc
 split src/MMI3GApplication/nav/MapPresCtrl_routes.cc
 split src/MMI3GApplication/nav/MapPresCtrl_info.cc
