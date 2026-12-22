@@ -8392,3 +8392,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - Key words stored last byte first: that member is in the initialiser list, the others are assigned in the body.
 - `mov #1,r0; subc r1,r1; add #1,r1; neg r1,r1; and r1,r0` in a list comparison: a loop whose element test is always false
   (`while (isEqual && n-- > 0) isEqual = 0;`), reduced to one pass.
+- A `const` array parameter with its size (`template <unsigned amount> f(const T (&items)[amount])`) keeps the loop bound as a constant
+  where a plain amount parameter gets its own register first.
+- A store that stays in front of a call and out of its delay slot, with the zero loaded right before it: write the store in the caller, not in
+  an inline setter that takes the value.
+- All values read before the first store: read them into named locals (`float x = values[2] * unit;`), then store.
