@@ -521,6 +521,8 @@ public:
             return true;
         return false;
     }
+    int poiCountStatus() const { return m_poiCountStatus; }
+    int poiCount() const { return m_poiCount; }
     int locationStatus() const { return m_locationStatus; }
     const CLocation &location() const { return m_location; }
     int criterionStatus() const { return m_criterionStatus; }

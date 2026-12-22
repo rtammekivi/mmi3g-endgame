@@ -8851,3 +8851,12 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   test, two reach the second loop (the `select` argument's past a zero-trip loop, the test's through it) and it keeps
   its own. Read a rematerialised address (`mov r14,rN; add #off,rN` at each use where one register would do) as a
   second reaching computation in code that later proved dead (`CDSISocketChannelThread::execute`).
+- **An address the firmware computes into an argument register before a branch and "again" at a later use, where ours
+  keeps it in a slot**: check the calls in both arms before treating it as allocation. A register that is set before
+  the branch and not set in one arm is that arm's argument: the firmware passed the member (`m_next.m_text`,
+  `this + 80` in `r4`) where the draft passed a local (`CPNavStreetIconTest::onTimer`).
+- **The second of two validity flags is a branch with `mov #1,rN` in its delay slot and `and rN,rM; tst rM,rM`, ours
+  `movt rN; and rM,rN; tst rN,rN`**: the flag is the `&` itself, set only under the status test:
+  `int both = 0; if (status == 2) both = first & 1; if (both)`. The zero arm is bypassed to the end, the `& 1` stays
+  as a register `and` in the other arm, and combine does not merge it with the test in the join block. `first & second`
+  with a `bool` second in any form gives `movt` (`CSPHNavAudiNG3Impl::responsePoiValueList`).
