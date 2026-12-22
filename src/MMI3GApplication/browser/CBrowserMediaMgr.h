@@ -12,8 +12,36 @@ extern "C" int fclose(CFile *);
 
 enum EMediumState { MEDIUM_READY = 2, MEDIUM_INVALID = 3 };
 
+struct SBrowserMediaInfo {
+    int m_id;
+    int m_type;
+    CHBString m_name;
+    int m_state;
+    int m_10;
+};
+
+class CBrowserMediaInfoList {
+public:
+    void clear() __asm__("FUN_088227ec");
+    void append(const SBrowserMediaInfo &info) __asm__("FUN_08822998");
+    int count() const { return m_count; }
+
+private:
+    int m_count;
+};
+
+class CBrowserLanguageMap {
+public:
+    int find(const CHBString &language) const __asm__("FUN_0881ff90");
+
+private:
+    int m_0[6];
+};
+
 class CBrowserMedium {
 public:
+    SBrowserMediaInfo info() const __asm__("FUN_0881f760");
+    bool hasLanguage(const CHBString &language) const __asm__("FUN_08820074");
     CBrowserMedium(int id, int type);
     ~CBrowserMedium();
     int id() const __asm__("FUN_0881f7b8");
@@ -37,7 +65,9 @@ public:
 private:
     int m_0;
     int m_id;
-    int m_4[18];
+    int m_8[11];
+    CBrowserLanguageMap m_languages;
+    int m_4c;
 };
 
 class CBrowserMediumList {
@@ -124,6 +154,7 @@ public:
     bool setMediumState(const CHBString &rule, const CHBString &mountPath, const CHBString &devicePath)
         __asm__("FUN_08821c34");
     bool checkIfBoardbookAvailableOnHDD() __asm__("FUN_08822000");
+    void fillAvailableMediaList(CBrowserMediaInfoList &list) __asm__("FUN_088229b4");
     bool setCurrentMedium(int id) __asm__("FUN_08822510");
     int addMedium(CHBString name, int type, CHBString insertRule, CHBString mountPathFilter)
         __asm__("FUN_08822e50");
