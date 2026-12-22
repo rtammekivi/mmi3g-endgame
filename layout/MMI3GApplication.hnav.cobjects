@@ -1871,6 +1871,8 @@ split src/MMI3GApplication/media/CMed12A.cc
 split src/MMI3GApplication/browser/CBrowserMed12A.cc
 split src/MMI3GApplication/browser/CBrowserMed12B.cc
 split src/MMI3GApplication/browser/CBrowserMed12C.cc
+split src/MMI3GApplication/browser/AllWindows_windows.cc
+split src/MMI3GApplication/browser/AllWindows_events.cc
 split src/MMI3GApplication/browser/CBrowserMed12D.cc
 split src/MMI3GApplication/media/CMed12D.cc
 split src/MMI3GApplication/media/CMed12F.cc
