@@ -3568,6 +3568,12 @@ calls of any other. Parked:
   - `0843641c` (`CVideoChannel::setVideoWatchdog`): only r9 and r10 (`enable`, `this`) are swapped; with an inline
     that picks enable or disable the registers are right and `tst r0; mov r0,r8` against `mov r0,r8; tst r8` is left.
     Ruled out: result by value and by reference, `const` parameters, connection and control in locals, `switch`.
+    The result is one `int` set to 0 at the start, assigned by either call, then 1 or 0 at the end (the firmware
+    returns it unchanged when there is no active connection). Declared before the trace object it takes r10 and `this`
+    r8 (37 lines); declared after it, r8 is right and `this`/`enable` swap (25). Also ruled out: a separate status
+    variable for the calls, `result = 1` before the error test, the inverted error test, `register`, the error
+    declared before the trace, free and member inline helpers returning the call result or storing it through a
+    reference, `?:`, a copy of `enable`, explicit `!= 0` tests, swapped arms on any of the three tests.
   - `08431aa4` (`CVideoControlInterface::findLastActiveViewport`): everything matches except the "found" block of the search loop, which the firmware keeps inside the loop and ours moves behind it. `for`/`while`/`do` forms with `break`, `return`, `continue` or a `found` flag in the condition all move it or add a test.
   - `08432fc8` (`CVideoControlInterface::switchVideoPath`): only r9 and r10 (`result`, `source`) are swapped, with
     `const int enable, const int request`, `result = 4` and `int found = 0` before `if (enable)`. Ruled out: `result`
