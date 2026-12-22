@@ -508,6 +508,16 @@ int copyClima(SClimaCopy *self)
     return 0;
 }
 
+void setClimaFanOn(SClimaCopy *self, int on) __asm__("FUN_08843388");
+
+void setClimaFanOn(SClimaCopy *self, int on)
+{
+    if (copyClima(self) == 1) {
+        setClimaFan(resolveClima(self->handle), (on != 0) << 1);
+        commitState((int)resolveClima(self->handle), 0);
+    }
+}
+
 extern const CHBTraceInfo traceMapMode __asm__("d_09cfdafc");
 extern const char sMapMode0[] __asm__("s_096696fc");
 extern const char sMapMode1[] __asm__("s_0966970c");

@@ -2418,8 +2418,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked: `0886be7c` (`CHBTrace`; `if (m_28) { m_16->status.state = 2; m_16->refresh(); return; }`): with the
   `return` and a `Status &` taken before the `if` only the register differs, the firmware holds `&status` in r5 and
   ours in r2. An inline setter on `Status` and a `CView *` local don't move it.
-- Parked: `08843388` (`if (ready() == 1) { set(resolve(m_52), (on ? 1 : 0) * 2 & 254); commit(...); }`): only the
-  `mov.w #0xfe` is scheduled one slot earlier in ours. `?:` with `& 254`, `<< 1` and a local don't give it.
 - Parked: `08869eb8` (`count = 0; state = resolve(h); for (unsigned char i = 0; i < 6; i++) if (dispatchLightBit(this,
   &m68, index[i], propBits(state + 0x1ac), (unsigned char)propByte(state + 0x1f0))) count++; return count;`): the
   firmware indexes `index[i]` with `shll2` each pass and adds 68 to `this` in the call's delay slot; ours
