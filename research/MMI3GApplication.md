@@ -4174,3 +4174,8 @@ Parked functions, with the best attempt and what was ruled out:
 - `08d30f1c` (path block `>>`): the firmware loads the bit-field word at +20 before the value read into the frame, ours
   after it. Ruled out: signed and unsigned fields, the value `int`, `unsigned`, an array or a bit-field struct, a pointer or
   reference to the block, the mask written out on an `int` (gives the load order, but the `or` lands in the other register).
+- `08d3140c` (`CGMapPoiInfo::operator==`): only the position compare differs. The firmware loads one coordinate early and shares
+  one `bf.s` between both compares; ours stores the `bool` (`mov #1,r3; tst r3,r3`) or branches twice. Ruled out: inline `==`
+  returning `int` or `bool`, by value, with one or both coordinates in locals, `!(a != b || c != d)`.
+- `08d2c5d0` (`CHBList<double>` copy constructor, `-fno-optimize-sibling-calls`): the firmware reads `m_count` again after the
+  default value is stored, ours before. Ruled out: `double`, a struct of a `double` or two `float`s, `CHBLIST_CTOR_OUT_OF_LINE`.
