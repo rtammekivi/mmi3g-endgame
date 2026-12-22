@@ -1026,6 +1026,7 @@ split src/MMI3GApplication/mme/CPMMEMediaRecorderDMS_estimateSpace.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderDMS_deleteQueue.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderDMS_copyQueue.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderDMS_mediumEntries.cc
+split src/MMI3GApplication/mme/CPMMEPlayerDBLCtrl_constructor.cc
 split src/MMI3GApplication/mme/CPMMEPlayerDBLCtrl_check4Updates.cc
 split src/MMI3GApplication/mme/CPMMEPlayerDBLCtrl_updateTables.cc
 split src/MMI3GApplication/mme/CPMMEPlayerDBLCtrl_processEvent.cc

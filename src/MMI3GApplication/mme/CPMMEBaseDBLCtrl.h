@@ -132,6 +132,7 @@ struct SDetailInfo {
 };
 
 class CPlaybackModeList;
+struct SMediastoreModel;
 
 class CPMMEDBLListener {
 public:
@@ -181,6 +182,18 @@ public:
 class CMediaDMSListener {
 public:
     virtual ~CMediaDMSListener();
+    virtual void dmsListenerSlot2();
+    virtual void dmsListenerSlot3();
+    virtual void dmsListenerSlot4();
+    virtual void dmsListenerSlot5();
+    virtual void dmsListenerSlot6();
+    virtual void dmsListenerSlot7();
+    virtual void dmsListenerSlot8();
+    virtual void dmsListenerSlot9();
+    virtual void dmsListenerSlot10();
+    virtual void dmsListenerSlot11();
+    virtual void dmsListenerSlot12();
+    virtual void dmsListenerSlot13();
 };
 
 class CPMMEDBLCtrlInterface {
@@ -216,6 +229,7 @@ public:
 class CPMMEDBLCtrlTimer {
 public:
     virtual ~CPMMEDBLCtrlTimer();
+    virtual void onTimer();
 
 private:
     int m_4[3];
@@ -224,6 +238,7 @@ private:
 class CPMMEDBLCtrlObserver {
 public:
     virtual ~CPMMEDBLCtrlObserver();
+    virtual void onUpdate();
 
 private:
     int m_4[3];
@@ -259,9 +274,9 @@ public:
     void updateCurrentDB() __asm__("FUN_087d3f64");
     void releaseQuery(CMediaResultSet *&query) __asm__("FUN_0879cea0");
 
-private:
+protected:
     CMediaDMSFacade *m_dms;
-    int m_44;
+    SMediastoreModel *m_mediastore;
     CPMMEPlayer *m_player;
     CPMMEDBLListener *m_listener;
     CDmsClientViews m_views;

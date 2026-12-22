@@ -7398,3 +7398,8 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   (`rows = count`, doubled when an id is set) is the full `if (id == 0) { rows = count; } else { rows = count * 2; }`;
   `rows = count; if (id != 0) rows *= 2` and the `?:` forms load straight into the saved register
   (MMI3GApplication `mme/CPMMEBaseDBLCtrl_requestViewList.cc`).
+- **A constructor parked as a C function with one register pair swapped** matched at once as a real C++ constructor:
+  declare the bases with their real slot counts (vptr constants minus the vtable start give the slots per base),
+  the members in store order with a member-initialiser list, map `_ZTV..`, the base `C2` constructors and the own
+  `C1` in `asmtree-syms`, and leave the virtual destructor undefined so no vtable is emitted
+  (MMI3GApplication `mme/CPMMEPlayerDBLCtrl_constructor.cc`).
