@@ -9,7 +9,7 @@ class CG3dJVSymbolicTurn : public CG3dJVSegmentBase {
 public:
     CG3dJVSymbolicTurn();
     virtual void release() __asm__("FUN_080c3d5c");
-    virtual void draw(CG3dJVScene *scene, const void *style) __asm__("FUN_080c3544");
+    virtual void draw(const CGMapSymbolicJVStyleDB *style, const void *options) __asm__("FUN_080c3544");
     int calculate(int isRight, const CGMapSymbolicJVStyleDB *style) __asm__("FUN_080c3c08");
     virtual int addTo(CG3dJVDrawList *drawList) const __asm__("FUN_080c34b8");
 

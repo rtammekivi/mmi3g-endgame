@@ -25,23 +25,23 @@ void colorToFloats(unsigned color, float *components)
     }
 }
 
-unsigned short CGMapSymbolicJVStyleDB::animationDuration(unsigned from, unsigned maneuver, unsigned state,
-                                                         unsigned short distance) const
+unsigned short CGMapSymbolicJVStyleDB::configurationIndex(unsigned from, unsigned maneuver, unsigned state,
+                                                          unsigned short distance) const
 {
-    unsigned short duration = 0;
+    unsigned short index = 0;
     if (m_ranges) {
         for (unsigned i = 0; i < m_rangeAmount; i++) {
-            const CGMapJVAnimationRange &range = m_ranges[i];
+            const CGMapJVConfigurationRange &range = m_ranges[i];
             if (from >= range.m_minimumFrom && from <= range.m_maximumFrom && maneuver >= range.m_minimumManeuver &&
                 maneuver <= range.m_maximumManeuver && state >= range.m_minimumState &&
                 state <= range.m_maximumState && distance >= range.m_minimumDistance &&
                 distance <= range.m_maximumDistance) {
-                duration = range.m_duration;
+                index = range.m_index;
                 break;
             }
         }
     }
-    return duration;
+    return index;
 }
 
 const CGImage *CGMapSymbolicJVStyleDB::loadImage(CScreenPoint *position, void *context) const
@@ -108,7 +108,7 @@ int CGMapSymbolicJVStyleDB::setNight(int flags, int mask)
 CGMapSymbolicJVStyleDB::CGMapSymbolicJVStyleDB(CGMapStyleProvider *provider, const char *name, int client)
     : CGMapStyleDB(provider, name), m_client(client), m_ec(0), m_isNight(1), m_viewports(0),
       m_viewportAmount(0), m_viewport(0), m_screen(CScreenPoint(0, 0), CScreenSize(0, 0)), m_178(0),
-      m_17c(1), m_180(0), m_184(0), m_188(0), m_18a(0), m_ranges(0), m_rangeAmount(0), m_1c4(0.4f),
+      m_17c(1), m_180(0), m_184(0), m_188(0), m_18a(0), m_ranges(0), m_rangeAmount(0), m_stippleWidth(0.4f),
       m_laneWidth(5.0f), m_borderWidth(0.0f), m_wideBorderWidth(0.0f), m_1d4(0.0f), m_isBorderWide(0), m_animation(2),
       m_animationTime(15), m_animationInterval(100), m_1e4(1), m_1e8(1), m_1ec(0), m_1f4(0)
 {
@@ -118,10 +118,10 @@ CGMapSymbolicJVStyleDB::CGMapSymbolicJVStyleDB(CGMapStyleProvider *provider, con
     m_lineColor.m_green = 0.5f;
     m_lineColor.m_blue = 0.5f;
     m_lineColor.m_alpha = 1.0f;
-    m_1a4.m_red = 1.0f;
-    m_1a4.m_green = 1.0f;
-    m_1a4.m_blue = 1.0f;
-    m_1a4.m_alpha = 1.0f;
+    m_stippleColor.m_red = 1.0f;
+    m_stippleColor.m_green = 1.0f;
+    m_stippleColor.m_blue = 1.0f;
+    m_stippleColor.m_alpha = 1.0f;
     m_1b4[0] = 1.0f;
     m_1b4[1] = 1.0f;
     m_1b4[2] = 1.0f;

@@ -25,11 +25,12 @@ class CG3dJVSymbolicDoubleExit {
 public:
     CG3dJVSymbolicDoubleExit(int isSecond);
     virtual ~CG3dJVSymbolicDoubleExit();
-    virtual int calculate(const void *symbol) __asm__("FUN_080ca28c");
+    virtual void drawFill(const CGMapSymbolicJVStyleDB *style, const void *options) __asm__("FUN_080ca28c");
     virtual void draw(const CGMapSymbolicJVStyleDB *style, const void *options) __asm__("FUN_080ca2b8");
     int calculate(int isRamp, const CGMapSymbolicJVStyleDB *style, const CG3dJVLaneSelection *selection,
                   const CG3dVertex *start, const void *before, const void *after, const void *side, const void *lanes)
         __asm__("FUN_080c86cc");
+    void drawTunnel(const CGMapSymbolicJVStyleDB *style, int isBehind, int isDouble) __asm__("FUN_080c8800");
     void setSideStreets(const void *symbol, unsigned char before, unsigned char after, unsigned char side)
         __asm__("FUN_080c6d5c");
     void getPoints(CG3dVertex *leftStart, CG3dVertex *rightStart, CG3dVertex *leftEnd, CG3dVertex *rightEnd,
@@ -87,13 +88,15 @@ class CG3dJVSymbolicFork : public CG3dJVSegmentBase {
 public:
     CG3dJVSymbolicFork(int isSecond);
     virtual void release() __asm__("FUN_080ccf04");
-    virtual void draw(CG3dJVScene *scene, const void *style) __asm__("FUN_080cc38c");
+    virtual void draw(const CGMapSymbolicJVStyleDB *style, const void *options) __asm__("FUN_080cc38c");
     virtual void drawBorder(const CGMapSymbolicJVStyleDB *style) __asm__("FUN_080cbd7c");
     int calculate(const CGManeuverTile *tile, int street, int isReversed, const CGMapSymbolicJVStyleDB *style,
                   int isLeft, int isSplit) __asm__("FUN_080cc62c");
     virtual int addTo(CG3dJVDrawList *drawList) const __asm__("FUN_080cbc88");
 
 private:
+    void drawTunnel(const CGMapSymbolicJVStyleDB *style, const void *options) __asm__("FUN_080cbe68");
+
     enum { ArrowAmount = 13, LineAmount = 2, LaneAmount = 20 };
 
     unsigned short m_amount;

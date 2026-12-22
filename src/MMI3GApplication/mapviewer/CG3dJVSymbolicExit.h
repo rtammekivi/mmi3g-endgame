@@ -11,7 +11,7 @@ class CG3dJVSymbolicExit : public CG3dJVSegmentBase {
 public:
     CG3dJVSymbolicExit(int isSecond);
     virtual void release() __asm__("FUN_080c6a50");
-    virtual void draw(CG3dJVScene *scene, const void *style) __asm__("FUN_080c6098");
+    virtual void draw(const CGMapSymbolicJVStyleDB *style, const void *options) __asm__("FUN_080c6098");
     virtual int addTo(CG3dJVDrawList *drawList) const __asm__("FUN_080c6068");
     int calculate(const CGManeuverTile *tile, int street, int isReversed, const CGMapSymbolicJVStyleDB *style)
         __asm__("FUN_080c6880");
@@ -35,7 +35,7 @@ class CG3dJVSymbolicTripleExit : public CG3dJVSegmentBase {
 public:
     CG3dJVSymbolicTripleExit();
     virtual void release() __asm__("FUN_080cba38");
-    virtual void draw(CG3dJVScene *scene, const void *style) __asm__("FUN_080ca6d4");
+    virtual void draw(const CGMapSymbolicJVStyleDB *style, const void *options) __asm__("FUN_080ca6d4");
     virtual int addTo(CG3dJVDrawList *drawList) const __asm__("FUN_080ca578");
     int calculate(const CGManeuverTile *tile, const CGManeuverSymbol *symbol, int isReversed,
                   const CGMapSymbolicJVStyleDB *style, int isLeft) __asm__("FUN_080cb1f4");

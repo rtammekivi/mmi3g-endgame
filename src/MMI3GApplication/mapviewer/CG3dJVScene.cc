@@ -26,14 +26,14 @@ void CG3dJVScene::clear()
     m_isValid = 0;
 }
 
-void CG3dJVScene::draw(CG3dJVScene *scene, const void *style, const void *options)
+void CG3dJVScene::draw(const CGMapSymbolicJVStyleDB *style, const void *material, const void *options)
 {
     CG3dJVSegmentBase *object;
     for (object = m_objects; object; object = object->m_next)
         object->m_isDrawn = 0;
     for (object = m_objects; object; object = object->m_next)
-        object->draw(scene, options);
-    m_drawList.draw(style);
+        object->draw(style, options);
+    m_drawList.draw(material);
 }
 
 void CG3dJVScene::add(CG3dJVSegmentBase *object)

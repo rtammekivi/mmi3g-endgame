@@ -33,10 +33,10 @@ void CGMapJVRenderer::setTile(CG3dJVScene *scene, const CGManeuverTile *tile, un
     m_styles.getViewport(&viewport);
     layout(m_context, m_iconContext, m_size, viewport, state, 0, &icon, &distance);
     CGMapJVTransformation transformation;
-    unsigned short duration = m_styles.animationDuration((unsigned short)state.m_laneAmount, (unsigned short)distance, 1, 1);
+    unsigned short index = m_styles.configurationIndex((unsigned short)state.m_laneAmount, (unsigned short)distance, 1, 1);
     transformation.m_angleX = 0.0f;
     if (m_scene)
-        m_styles.getTransformation(&transformation, duration, m_scene->m_type, mode);
+        m_styles.getTransformation(&transformation, index, m_scene->m_type, mode);
     if (mode == AnimatedMode && m_mode != AnimatedMode && m_isVisible
         && (!isNewScene && m_window.isValid()) && m_styles.animation() == AnimatedStyle
         && transformation != m_transformation) {

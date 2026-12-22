@@ -13,7 +13,7 @@ class CG3dJVSegmentBase {
 public:
     CG3dJVSegmentBase();
     virtual void release();
-    virtual void draw(CG3dJVScene *scene, const void *style);
+    virtual void draw(const CGMapSymbolicJVStyleDB *style, const void *options);
     virtual void drawBorder(const CGMapSymbolicJVStyleDB *style);
     virtual void slot3();
     virtual void slot4();
@@ -36,7 +36,7 @@ public:
     CG3dJVScene();
     virtual int laneAmount(unsigned short maneuver) const;
     void clear() __asm__("FUN_080beea8");
-    void draw(CG3dJVScene *scene, const void *style, const void *options) __asm__("FUN_080bef04");
+    void draw(const CGMapSymbolicJVStyleDB *style, const void *material, const void *options) __asm__("FUN_080bef04");
     void add(CG3dJVSegmentBase *object) __asm__("FUN_080bef68");
 
     int isNextManeuver(unsigned short id) const { return id == m_nextManeuver; }

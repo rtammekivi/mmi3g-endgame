@@ -30,6 +30,8 @@ public:
         }
     }
 
+    void setLength(float length) { m_length = length; }
+    void setPattern(unsigned pattern) { m_pattern = pattern; }
     int isStarted() const { return m_isStarted; }
     void stop() { m_isStarted = 0; }
     void start(const CG3dVertex &left, const CG3dVertex &leftEnd, const CG3dVertex &rightEnd, const CG3dVertex &right)

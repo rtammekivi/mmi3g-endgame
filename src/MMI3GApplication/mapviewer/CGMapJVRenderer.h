@@ -239,7 +239,7 @@ struct CGMapJVManeuverStyle {
     int m_18[10];
 };
 
-struct CGMapJVAnimationRange {
+struct CGMapJVConfigurationRange {
     unsigned m_minimumManeuver;
     unsigned m_maximumManeuver;
     unsigned m_minimumFrom;
@@ -248,7 +248,7 @@ struct CGMapJVAnimationRange {
     unsigned m_maximumState;
     unsigned m_minimumDistance;
     unsigned m_maximumDistance;
-    unsigned m_duration;
+    unsigned m_index;
 };
 
 const CGImage *loadStyleImage(CGMapStyleImages *const *images, const char *name, void *context,
@@ -331,9 +331,11 @@ public:
     float laneWidth() const { return m_laneWidth; }
     float borderWidth() const { return m_isBorderWide ? m_wideBorderWidth : m_borderWidth; }
     const CGLineColor &lineColor() const { return m_lineColor; }
-    unsigned short animationDuration(unsigned from, unsigned maneuver, unsigned state, unsigned short distance) const
+    const CGLineColor &stippleColor() const { return m_stippleColor; }
+    float stippleWidth() const { return m_stippleWidth; }
+    unsigned short configurationIndex(unsigned from, unsigned maneuver, unsigned state, unsigned short distance) const
         __asm__("FUN_080bf088");
-    void getTransformation(CGMapJVTransformation *transformation, unsigned short duration, unsigned type, int mode) const
+    void getTransformation(CGMapJVTransformation *transformation, unsigned short index, unsigned type, int mode) const
         __asm__("FUN_080bf12c");
     int animation() const { return m_animation; }
     unsigned short animationTime() const { return m_animationTime; }
@@ -354,12 +356,12 @@ public:
     int m_184;
     unsigned short m_188;
     unsigned short m_18a;
-    const CGMapJVAnimationRange *m_ranges;
+    const CGMapJVConfigurationRange *m_ranges;
     unsigned m_rangeAmount;
     CGLineColor m_lineColor;
-    CGLineColor m_1a4;
+    CGLineColor m_stippleColor;
     float m_1b4[4];
-    float m_1c4;
+    float m_stippleWidth;
     float m_laneWidth;
     float m_borderWidth;
     float m_wideBorderWidth;
