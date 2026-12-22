@@ -8338,3 +8338,11 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - An empty asm counts as two bytes when GCC places a constant pool. If the pool moves by one instruction, put the asm
   after the pool, for instance in the loop's increment.
 - A constructor or wrapper with a plain last call where ours has a tail call: `-fno-optimize-sibling-calls` for that file.
+- Several narrow by-value parameters passed on by reference, the first reloaded from its slot and the others kept in a
+  register across a call: declare the parameters `const` (the slot is then unchanging, so cse keeps the value).
+- cc1plus 3.4 crashing on a `_ZThn...` thunk: reorder the functions (the thunk's target after a plain method).
+- A destructor that unregisters `this` several times and recomputes `this + n` instead of keeping it in a slot: give each call its
+  own block with a `self` copy (`{ C *self = this; proxy->remove(id, self); }`), as a macro would. One `self` for all is not enough.
+- **Message classes with 20 to 40 members**: the proxy message handler, value copy constructor (every member default-
+  constructed, then assigned in the body), stream constructor, reader and writer of one class share one offset table, so generate
+  all of them from it (MMI3GApplication `CSNCNav*Proxy_events.cc`, `CSNCNav*Data_*.cc`). `jsr @r0` marks a callee returning a value.
