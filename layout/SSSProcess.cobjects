@@ -489,6 +489,7 @@
 080907e8 src/SSSProcess/saop/SaopChain_Stop.c
 08090854 src/SSSProcess/SCLList_1100.c
 080908bc src/SSSProcess/saop/SaopChain_Switch.c
+0809096c src/SSSProcess/saop/SaopChain_ProcessPackage.c
 08090ca8 src/SSSProcess/SCLList_1103.c
 08090d2c src/SSSProcess/saop/SaopCore_Destroy.c
 08090dec src/SSSProcess/saop/SaopCore_Create.c
@@ -501,6 +502,7 @@
 08091340 src/SSSProcess/saop/SaopConfig_GetString.c
 080913e4 src/SSSProcess/saop/SaopConfig_Destroy.c
 08091468 src/SSSProcess/saop/SaopConfig_Create.c
+08091540 src/SSSProcess/saop/SaopConfig_Load.c
 08091a38 src/SSSProcess/saop/SaopDbgInfo_Create.c
 08091b1c src/SSSProcess/saop/SaopDbgInfo_SetValues.c
 08091e38 src/SSSProcess/SCLList_1120.c

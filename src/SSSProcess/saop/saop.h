@@ -108,21 +108,22 @@ struct SaopDbgInfo {
 
 struct SaopChain {
     void *mutex;
-    int f4;
+    void *cdispatcher;
     struct SaopDbgInfo *dbg;
     dynstring_t *name;
     int f16;
     int f20;
     struct SaopFormat *format;
-    int f28;
+    int started;
     int f32;
-    int f36;
+    unsigned int channels;
     void *paco;
     void *cc;
-    void *f48;
+    void **inputs;
     void **outputs;
     unsigned int deviceCnt;
     struct SaopDevice **devices;
+    int endPending;
 };
 
 struct SaopConfigData {
@@ -184,6 +185,8 @@ int GCFStruct_AppendFV(struct GCFStruct *gcf, void *fv);
 int GCFStruct_FreeFV(void *fv);
 int GCFStruct_FreeGCFStruct(struct GCFStruct *gcf);
 
+int ConfigMgr_GetNumValueElems(void *mgr, const char *section, const char *key, unsigned int *count);
+int ConfigMgr_GetValueIntegerElemDef(void *mgr, const char *section, const char *key, int elem, int min, int max, int def, int *value);
 int StarRec_PAL_MutexInit(void **mutex);
 int StarRec_PAL_MutexDeInit(void **mutex);
 int StarRec_PAL_MutexWait(void *mutex);
@@ -239,6 +242,8 @@ int SaopChain_ParseDevice(struct SaopChain *chain, const char *str, int *type, c
 int SaopChain_Free(struct SaopChain **chain) __asm__("FUN_0808f924");
 int SaopChain_Create(struct SaopChain **out, void *cdispatcher, void *dbg, void *matrix, struct SaopAmxChannel *channel, const char *section, struct SaopConfigData *data) __asm__("FUN_0808fa64");
 int SaopChain_GetName(struct SaopChain *chain, const char **name) __asm__("FUN_08090854");
+int SaopChain_ProcessPackage(struct SaopChain *chain, unsigned int type, char *data, unsigned int size) __asm__("FUN_0809096c");
+void SaopChain_OutputCallBack(struct SaopDevice *dev, struct SaopChain *chain) __asm__("FUN_0808f500");
 int SaopChain_Stop(struct SaopChain *chain) __asm__("FUN_080907e8");
 int SaopChain_Switch(struct SaopChain *from, struct SaopChain *to) __asm__("FUN_080908bc");
 

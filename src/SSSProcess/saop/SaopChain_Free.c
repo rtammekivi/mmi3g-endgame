@@ -17,7 +17,7 @@ int SaopChain_Free(struct SaopChain **chain)
                 ret = 7;
         }
         if ((*chain)->devices != 0) {
-            (*chain)->f28 = 0;
+            (*chain)->started = 0;
             for (i = 0; i < (*chain)->deviceCnt; i++) {
                 if ((*chain)->devices[i] != 0) {
                     if (SaopDevice_Close((*chain)->devices[i]) != 0)
@@ -37,9 +37,9 @@ int SaopChain_Free(struct SaopChain **chain)
             if (StarRec_CC_Deinit((*chain)->cc) != 0)
                 ret = 7;
         }
-        if ((*chain)->f48 != 0) {
-            internStarRec_PAL_free((*chain)->f48);
-            (*chain)->f48 = 0;
+        if ((*chain)->inputs != 0) {
+            internStarRec_PAL_free((*chain)->inputs);
+            (*chain)->inputs = 0;
         }
         if ((*chain)->format != 0) {
             if (SaopFormat_Destroy(&(*chain)->format) != 0)
