@@ -2388,7 +2388,7 @@ Start every new binary this way: no firmware-derived asm is checked in; `tools/f
 It runs `asmtree.py gen --incbin` on the firmware file with `layout/<name>.bodies`, then `tools/asmsrc.py split
 <gendir> <bodies> layout/<name>.link <outdir>/asm`, which writes one `.S` per function, named like the function (instruction
 words with the disassembly as comment, literal pool words naming the `FUN_`/`d_`/`s_` they point at), plus
-`data_<address>.S` files for strings and data, leaving out what the link description's objects cover. The split is cached in `.cache/fwasm/<name>-<hash>`
+`data_<address>.S` files for strings and data, leaving out what the link description's objects cover. The split is cached in `.cache/fwasm/<name>-<firmware file hash>-<hash>`
 (firmware file, bodies, link description, asmtree.py and asmsrc.py); each build copies it and runs `asmsrc.py prune`
 with its `link.txt`. Then `asmsrc.py gen` and `asmtree.py build` assemble them into an image of the firmware file with holes where C
 objects go; linkasm and `soshdr.py --sizes-from` read that image. `tools/cplace.py` places the C objects by name
