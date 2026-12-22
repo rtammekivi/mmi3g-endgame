@@ -8376,3 +8376,17 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - After a header change compile every file that includes it: `clscheck.py` prints neither `differs` nor `match` for a compile error.
 - **A member reloaded after `floorf` where ours keeps its value**: GCC knows `floorf` has no side effects. `-fno-builtin-floorf`
   makes it an ordinary call.
+- **Reload registers take turns**: addresses loaded alternately into r1 and r2 along a whole function are spilled constants. When ours always
+  takes r1, no instruction needs two of them: look for the one place that does (often a wrong branch target or block) instead of
+  the many lines that differ.
+- Two registers swapped in a store like `mov #1,r1; mov.l r1,@(44,r2)`: the field is in a nested struct and set by its inline method
+  (`tile->m_tile.setOutdated()`), not directly.
+- **An argument of a variadic call that is loaded before plain members** comes from an inline accessor; one returning a `const int &`
+  delays the load until after the other calls.
+- Halves of a 64-bit value: `x >> 48` gives `shlr16; exts.w`, `x >> 32 >> 16` gives `swap.w; exts.w`; an inline getter taking the value
+  by reference and a direct shift load the halves in a different order.
+- `(a < b) & (c < 0)` as a loop condition drops the `extu.b` that `&&` leaves in the entry test.
+- An empty countdown loop to -1 is a local array whose elements have an empty user-written constructor.
+- One `int i` shared by several loops keeps one register; one per loop changes the allocation of everything else.
+- `-fcheck-new` code without a null test around `delete` of a plain struct: write `if (p) delete p;` where the test is there.
+- Key words stored last byte first: that member is in the initialiser list, the others are assigned in the body.
