@@ -44,6 +44,7 @@ public:
     CMostHandle(int session, int device, int sender);
     ~CMostHandle();
     int target() const { return m_target; }
+    long long key() const { return ((unsigned long long)(unsigned)m_target << 32) | (unsigned)m_session; }
 
 private:
     int m_target;
@@ -76,6 +77,8 @@ public:
     CHBLogdevStream(int capacity);
     ~CHBLogdevStream();
     void append(int value) __asm__("FUN_08df0550");
+    void reset(int position) __asm__("FUN_08df0938");
+    void append(const CHBString &text) __asm__("FUN_08df07ac");
     void rewind() __asm__("FUN_08df0924");
     void readByte(unsigned char &value) __asm__("FUN_08df0278");
     const unsigned char *data() const __asm__("FUN_0807d964");
@@ -232,8 +235,76 @@ public:
 class CMapRouteSegmentsProperty : public CNavFblockProperty {
 };
 
+class CDatabaseStateProperty : public CNavFblockProperty {
+public:
+    int setState(unsigned char state) __asm__("FUN_08df8938");
+};
+
+class CSelfTestProperty : public CNavFblockProperty {
+public:
+    int setResult(unsigned char result) __asm__("FUN_08df8bd0");
+};
+
+class CNavVersionProperty : public CNavFblockProperty {
+public:
+    int setHardware(unsigned char version) __asm__("FUN_08e1254c");
+    int setMinor(unsigned char version) __asm__("FUN_08e125a4");
+    int setRevision(unsigned char version) __asm__("FUN_08e125fc");
+    int setMajor(unsigned char version) __asm__("FUN_08e12654");
+    int setBuild(unsigned short build) __asm__("FUN_08e126ac");
+    int setDatabase(unsigned short database) __asm__("FUN_08e127b4");
+    int setBuildDate(const int &date) __asm__("FUN_08e12704");
+    int setDatabaseDate(const int &date) __asm__("FUN_08e1275c");
+};
+
+class CDaylightSavingProperty : public CNavFblockProperty {
+public:
+    int setActive(int active) __asm__("FUN_08df7a9c");
+};
+
+class CTimeZoneProperty : public CNavFblockProperty {
+public:
+    int setActive(int active) __asm__("FUN_08df7e50");
+};
+
+class CDatabaseInfoProperty : public CNavFblockProperty {
+public:
+    int setState(unsigned char state) __asm__("FUN_08df85d8");
+    int setText(const CMostPayload &text) __asm__("FUN_08df8630");
+    int setText(const CHBLogdevStream &text) __asm__("FUN_08df8630");
+};
+
+class CDiagnosisProperty : public CNavFblockProperty {
+public:
+    int beginSession(long long key) __asm__("FUN_08e1333c");
+    int setResult(long long key, const CHBString &result) __asm__("FUN_08e13380");
+    int endSession(long long key) __asm__("FUN_080ae940");
+};
+
+class CDatabaseUpdateProperty : public CNavFblockProperty {
+public:
+    int setProgress(const int &progress) __asm__("FUN_08e1880c");
+};
+
+class CDatabaseActivationProperty : public CNavFblockProperty {
+public:
+    int setState(unsigned short state) __asm__("FUN_08e18e7c");
+};
+
 class CNavigationMostFblock {
 public:
+    CNavFblockProperty &userLanguage() { return *(CNavFblockProperty *)(m_0 + 6244); }
+    CNavFblockProperty &databaseLanguage() { return *(CNavFblockProperty *)(m_0 + 7072); }
+    CDaylightSavingProperty &daylightSaving() { return *(CDaylightSavingProperty *)(m_0 + 7900); }
+    CTimeZoneProperty &timeZone() { return *(CTimeZoneProperty *)(m_0 + 8656); }
+    CDatabaseInfoProperty &databaseInfo() { return *(CDatabaseInfoProperty *)(m_0 + 9796); }
+    CDatabaseStateProperty &databaseState() { return *(CDatabaseStateProperty *)(m_0 + 10576); }
+    CSelfTestProperty &selfTest() { return *(CSelfTestProperty *)(m_0 + 10852); }
+    CNavFblockProperty &dateTime() { return *(CNavFblockProperty *)(m_0 + 11232); }
+    CNavVersionProperty &version() { return *(CNavVersionProperty *)(m_0 + 0xfa5c); }
+    CDiagnosisProperty &diagnosis() { return *(CDiagnosisProperty *)(m_0 + 0x102fc); }
+    CDatabaseUpdateProperty &databaseUpdate() { return *(CDatabaseUpdateProperty *)(m_0 + 0x12e78); }
+    CDatabaseActivationProperty &databaseActivation() { return *(CDatabaseActivationProperty *)(m_0 + 0x131f8); }
     CPositionProperty &position() { return *(CPositionProperty *)(m_0 + 14208); }
     CPositionSearchProperty &positionSearch() { return *(CPositionSearchProperty *)(m_0 + 15612); }
     CPositionConversionProperty &positionConversion() { return *(CPositionConversionProperty *)(m_0 + 16036); }
@@ -252,6 +323,7 @@ public:
     CSpeechOutputProperty &speechOutput() { return *(CSpeechOutputProperty *)(m_0 + 0xa338); }
     CSpeechTestProperty &speechTest() { return *(CSpeechTestProperty *)(m_0 + 0x133d4); }
     CSpeechStatusProperty &speechStatus() { return *(CSpeechStatusProperty *)(m_0 + 0xa1bc); }
+    void unregisterNotification(CMostEventClient *client) __asm__("FUN_0808ee78");
     void unregisterClient(CMostEventClient *client) __asm__("FUN_0808fecc");
 
 private:
