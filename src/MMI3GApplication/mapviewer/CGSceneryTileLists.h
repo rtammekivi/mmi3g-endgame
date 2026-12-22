@@ -93,6 +93,8 @@ struct CGSceneryRequest {
     CGSceneryRequest() : m_type(0) {}
     ~CGSceneryRequest() {}
 
+    const CGHydraTileId &id() const { return m_id; }
+
     CGHydraTileId m_id;
     int m_type;
     CScreenPoint m_centre;

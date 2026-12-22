@@ -23,6 +23,7 @@ template <class T, class C> int hbListLowerBound(const T *values, int count, con
 template <class T, class C> struct CHBSortedList : CHBList<T> {
     CHBSortedList(int allowsDuplicates = 0) : m_allowsDuplicates(allowsDuplicates) {}
     CHBSortedList(const CHBSortedList &other);
+    ~CHBSortedList();
     CHBSortedList &operator=(const CHBSortedList &other)
     {
         if (this != &other) {
@@ -31,6 +32,9 @@ template <class T, class C> struct CHBSortedList : CHBList<T> {
         }
         return *this;
     }
+
+    void removeAll() { this->resize(0, T()); }
+    const T &at(int index) const { return CHBList<T>::operator[](index); }
 
     int m_allowsDuplicates;
     C m_compare;
@@ -42,6 +46,10 @@ template <class T, class C> struct CHBSortedList : CHBList<T> {
 template <class T, class C>
 CHBSortedList<T, C>::CHBSortedList(const CHBSortedList &other)
     : CHBList<T>(other), m_allowsDuplicates(other.m_allowsDuplicates)
+{
+}
+
+template <class T, class C> CHBSortedList<T, C>::~CHBSortedList()
 {
 }
 
@@ -78,6 +86,8 @@ template <class K, class V> struct CHBMapEntry {
         }
         return *this;
     }
+
+    const K &key() const { return m_key; }
 
     K m_key;
     V m_value;

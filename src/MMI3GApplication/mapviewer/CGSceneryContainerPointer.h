@@ -13,6 +13,7 @@ extern const char s_CGSceneryData_cpp[] __asm__("s_09830bb0");
 
 struct CGHydraTileId {
     CGHydraTileId() : m_layer(0), m_tile(0) {}
+    CGHydraTileId(unsigned layer, unsigned long long tile) : m_layer(layer), m_tile(tile) {}
 
     unsigned m_layer;
     unsigned long long m_tile;
@@ -25,6 +26,24 @@ public:
 
 class CGSceneryContainerBase {
 public:
+    CGSceneryContainerBase(const CGHydraTileId &id) : m_references(0), m_accessor(0), m_id(id), m_owner(0) {}
+    ~CGSceneryContainerBase()
+    {
+        if (m_references)
+            hbAssertFailed(191, s_CGSceneryData_cpp);
+        if (m_accessor)
+            hbAssertFailed(193, s_CGSceneryData_cpp);
+    }
+    const CGHydraTileId &id() const { return m_id; }
+    unsigned references() const { return m_references; }
+    void *exchangeAccessor(void *accessor)
+    {
+        if (m_references)
+            hbAssertFailed(254, s_CGSceneryData_cpp);
+        void *previous = m_accessor;
+        m_accessor = accessor;
+        return previous;
+    }
     void addReference() { atomic_add(&m_references, 1); }
     void release()
     {
@@ -49,9 +68,13 @@ private:
 };
 
 class CGSceneryContainer : public CGSceneryContainerBase {
+public:
+    CGSceneryContainer(const CGHydraTileId &id) : CGSceneryContainerBase(id) {}
 };
 
 class CGSceneryImageContainer : public CGSceneryContainerBase {
+public:
+    CGSceneryImageContainer(const CGHydraTileId &id) : CGSceneryContainerBase(id) {}
 };
 
 template <class T> class CGSceneryContainerPointer {
