@@ -78,7 +78,7 @@ extern const char s_Do_a_transform_of_the_geo_coordinate[] __asm__("s_093fd3e0")
 extern const char s_Request_details_of_location[] __asm__("s_093fd408");
 
 CGNavAppETCSM::CGNavAppETCSM(CGNavAppBase *app, int defaultDemoMode, int defaultLanguage, int defaultMetricSystem, const CNavRouteOption &defaultRouteOptions)
-    : CGNavAppSM(app), m_persistentDemoMode(defaultDemoMode, s_DemoMode, static_cast<CGNavAppETCBase *>(m_app)->persistenceCtrl(), 1), m_routeOptions(defaultRouteOptions, s_RouteOptions, static_cast<CGNavAppETCBase *>(m_app)->persistenceCtrl(), 1), m_language(defaultLanguage), m_speakerType(0), m_speakerId(0), m_metricSystem(defaultMetricSystem), m_isOperable(0), m_restartGuidanceAfterLanguageLoad(0), m_isTransformed(0), m_demoMode(defaultDemoMode), m_isDemoModeStored(0)
+    : CGNavAppSM(app), m_persistentDemoMode(defaultDemoMode, s_DemoMode, m_app->persistenceCtrl(), 1), m_routeOptions(defaultRouteOptions, s_RouteOptions, m_app->persistenceCtrl(), 1), m_language(defaultLanguage), m_speakerType(0), m_speakerId(0), m_metricSystem(defaultMetricSystem), m_isOperable(0), m_restartGuidanceAfterLanguageLoad(0), m_isTransformed(0), m_demoMode(defaultDemoMode), m_isDemoModeStored(0)
 {
     CHBTrace trace(&s_trace);
     m_app->navDevCtrl()->requestNotification(0xc0000012, this);
@@ -88,7 +88,7 @@ CGNavAppETCSM::CGNavAppETCSM(CGNavAppBase *app, int defaultDemoMode, int default
     m_app->navDevCtrl()->requestNotification(0xc000001e, this);
     m_app->navDevCtrl()->requestNotification(0xc000002a, this);
     m_app->navDevCtrl()->requestNotification(0xc000000f, this);
-    this->app()->persistenceCtrl()->addClient(this);
+    this->m_app->persistenceCtrl()->addClient(this);
     TRACE_DEBUG((s_CGNavAppETCSM_created_defaultDemoMode_defaultLan, defaultDemoMode, navLanguageName(defaultLanguage), defaultLanguage, navMetricSystemName(defaultMetricSystem), defaultMetricSystem));
 }
 
@@ -97,7 +97,7 @@ void CGNavAppETCSM::setDemoMode(int isOn)
     CHBTrace trace(&s_trace);
     TRACE_DEBUG((s_setDemoMode_on, isOn));
     if (m_isOperable) {
-        app()->navDevCtrl()->setDemoMode(isOn, app()->demoSpeed());
+        m_app->navDevCtrl()->setDemoMode(isOn, m_app->demoSpeed());
     } else {
         TRACE_DEBUG((s_store_value_as_initial_value));
         m_isDemoModeStored = 1;
@@ -108,7 +108,7 @@ void CGNavAppETCSM::setDemoMode(int isOn)
 void CGNavAppETCSM::setMetricSystem(int metricSystem)
 {
     if (m_isOperable)
-        app()->navDevCtrl()->setMetricSystem(metricSystem);
+        m_app->navDevCtrl()->setMetricSystem(metricSystem);
     else
         m_metricSystem = metricSystem;
 }
@@ -117,9 +117,9 @@ void CGNavAppETCSM::setSpeaker(int language, int type, signed char speakerId)
 {
     CHBTrace trace(&s_trace);
     if (m_isOperable) {
-        m_restartGuidanceAfterLanguageLoad = m_restartGuidanceAfterLanguageLoad || app()->guidanceCtrl()->isActive();
+        m_restartGuidanceAfterLanguageLoad = m_restartGuidanceAfterLanguageLoad || m_app->guidanceCtrl()->isActive();
         TRACE_DEBUG((s_Set_mRestartGuidanceAfterLanguageLoad_to, m_restartGuidanceAfterLanguageLoad));
-        app()->navDevCtrl()->setSpeaker(language, type, speakerId);
+        m_app->navDevCtrl()->setSpeaker(language, type, speakerId);
     } else {
         m_language = language;
         m_speakerType = type;
@@ -140,40 +140,40 @@ void CGNavAppETCSM::onBootstrapEvent(int event)
         if (!m_isOperable) {
             m_isOperable = 1;
             m_isDemoModeStored = 0;
-            app()->onRouteOptionsChanged(m_routeOptions.getValue());
+            m_app->onRouteOptionsChanged(m_routeOptions.getValue());
             {
                 int state;
-                int demoMode = app()->navDevCtrl()->getETC_DemoModeState(state);
+                int demoMode = m_app->navDevCtrl()->getETC_DemoModeState(state);
                 NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_ETC_DemoModeState);
                 if (state == NAV_STATE_VALID) {
-                    app()->setDemoMode(demoMode);
+                    m_app->setDemoMode(demoMode);
                     m_persistentDemoMode.setValue(demoMode);
                 }
             }
             {
                 int state;
-                int metricSystem = app()->navDevCtrl()->getETC_MetricSystem(state);
+                int metricSystem = m_app->navDevCtrl()->getETC_MetricSystem(state);
                 NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_ETC_MetricSystem);
                 if (state == NAV_STATE_VALID) {
-                    app()->onMetricSystemChanged(metricSystem);
+                    m_app->onMetricSystemChanged(metricSystem);
                     m_metricSystem = metricSystem;
                 }
             }
             {
                 int state;
-                int language = app()->navDevCtrl()->getLANG_CurrentLanguage(state);
+                int language = m_app->navDevCtrl()->getLANG_CurrentLanguage(state);
                 NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_LANG_CurrentLanguag);
                 if (state == NAV_STATE_VALID) {
-                    app()->onLanguageChanged(language);
+                    m_app->onLanguageChanged(language);
                     m_language = language;
                 }
             }
             {
                 int state;
-                signed char speakerId = app()->navDevCtrl()->getLANG_CurrentSpeakerId(state);
+                signed char speakerId = m_app->navDevCtrl()->getLANG_CurrentSpeakerId(state);
                 NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_LANG_CurrentSpeaker);
                 if (state == NAV_STATE_VALID) {
-                    app()->setSpeakerId(speakerId);
+                    m_app->setSpeakerId(speakerId);
                     m_speakerId = speakerId;
                 }
             }
@@ -201,20 +201,20 @@ void CGNavAppETCSM::processEvent(const CSGNavAppNotificationEvent &event)
     }
     if (event.m_id == 0x80000003) {
         int state;
-        int result = app()->navDevCtrl()->getResultCode(state);
+        int result = m_app->navDevCtrl()->getResultCode(state);
         NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_ResultCode);
         if (state == NAV_STATE_VALID) {
             if (result) {
-                app()->onMemoryPointCreated(1, CNavLocationDetails());
+                m_app->onMemoryPointCreated(1, CNavLocationDetails());
             } else {
                 int state;
-                const CNavLocation &ld = app()->navDevCtrl()->getLI_TransformResult(state);
+                const CNavLocation &ld = m_app->navDevCtrl()->getLI_TransformResult(state);
                 NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_Ld);
                 if (state == NAV_STATE_VALID) {
                     TRACE_DEBUG((s_Received_detailLD, ld.toString().c_str()));
                     m_location.setDetails(ld);
-                    m_location = CGNavAppETCBase::combineDetails(m_location.getDescription(), m_location.getLocation(), m_location.getDetails(), m_isTransformed);
-                    app()->onMemoryPointCreated(result, m_location);
+                    m_location = CGNavAppBase::combineDetails(m_location.getDescription(), m_location.getLocation(), m_location.getDetails(), m_isTransformed);
+                    m_app->onMemoryPointCreated(result, m_location);
                 }
             }
         }
@@ -224,14 +224,14 @@ void CGNavAppETCSM::processEvent(const CSGNavAppNotificationEvent &event)
     }
     if (event.m_id == 0x8000000a) {
         int state;
-        int result = app()->navDevCtrl()->getResultCode(state);
+        int result = m_app->navDevCtrl()->getResultCode(state);
         NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_ResultCode);
         if (state == NAV_STATE_VALID) {
             if (result) {
-                app()->onMemoryPointCreated(1, CNavLocationDetails());
+                m_app->onMemoryPointCreated(1, CNavLocationDetails());
             } else {
                 int state;
-                CNavLocation ld = app()->navDevCtrl()->getLI_TransformResult(state);
+                CNavLocation ld = m_app->navDevCtrl()->getLI_TransformResult(state);
                 NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_Ld);
                 if (state == NAV_STATE_VALID) {
                     TRACE_DEBUG((s_Received_transform_ld, ld.toString().c_str()));
@@ -239,7 +239,7 @@ void CGNavAppETCSM::processEvent(const CSGNavAppNotificationEvent &event)
                     if (ld.getStreet(text) && !ld.getHouseNumber(text))
                         ld.addDetail(CHBString());
                     m_location = CNavLocationDetails(ld, s_format);
-                    app()->navDevCtrl()->requestLI_GetDetails(this, ld);
+                    m_app->navDevCtrl()->requestLI_GetDetails(this, ld);
                 }
             }
         }
@@ -247,11 +247,11 @@ void CGNavAppETCSM::processEvent(const CSGNavAppNotificationEvent &event)
     if (event.m_id == 0xc0000012) {
         NAV_CHECK_RESULT(event, s_Received_event_type_RESULT_NOP_for_SGNav_ETC_Dem, s_Received_event_type_RESULT_INVALID_for_SGNav_ETC, s_Received_event_type_RESULT_DATA_INVALID_for_SGNa__, s_Received_event_type_RESULT_REQUEST_ERROR_for_SGN__, s_Received_event_type_RESULT_REQUEST_BUSY_for_SGNa__);
         int state;
-        int demoMode = app()->navDevCtrl()->getETC_DemoModeState(state);
+        int demoMode = m_app->navDevCtrl()->getETC_DemoModeState(state);
         NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_ETC_DemoModeState);
         if (state == NAV_STATE_VALID) {
             if (m_isOperable) {
-                app()->setDemoMode(demoMode);
+                m_app->setDemoMode(demoMode);
                 m_persistentDemoMode.setValue(demoMode);
             }
             return;
@@ -260,11 +260,11 @@ void CGNavAppETCSM::processEvent(const CSGNavAppNotificationEvent &event)
     if (event.m_id == 0xc0000011) {
         NAV_CHECK_RESULT(event, s_Received_event_type_RESULT_NOP_for_SGNav_ETC_Met, s_Received_event_type_RESULT_INVALID_for_SGNav_ETC_, s_Received_event_type_RESULT_DATA_INVALID_for_SGNa___, s_Received_event_type_RESULT_REQUEST_ERROR_for_SGN___, s_Received_event_type_RESULT_REQUEST_BUSY_for_SGNa___);
         int state;
-        int metricSystem = app()->navDevCtrl()->getETC_MetricSystem(state);
+        int metricSystem = m_app->navDevCtrl()->getETC_MetricSystem(state);
         NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_ETC_MetricSystem);
         if (state == NAV_STATE_VALID) {
             if (m_isOperable) {
-                app()->onMetricSystemChanged(metricSystem);
+                m_app->onMetricSystemChanged(metricSystem);
                 m_metricSystem = metricSystem;
             }
             return;
@@ -273,11 +273,11 @@ void CGNavAppETCSM::processEvent(const CSGNavAppNotificationEvent &event)
     if (event.m_id == 0xc000001d) {
         NAV_CHECK_RESULT(event, s_Received_event_type_RESULT_NOP_for_SGNav_LANG_Cu, s_Received_event_type_RESULT_INVALID_for_SGNav_LAN, s_Received_event_type_RESULT_DATA_INVALID_for_SGNa____, s_Received_event_type_RESULT_REQUEST_ERROR_for_SGN____, s_Received_event_type_RESULT_REQUEST_BUSY_for_SGNa____);
         int state;
-        int language = app()->navDevCtrl()->getLANG_CurrentLanguage(state);
+        int language = m_app->navDevCtrl()->getLANG_CurrentLanguage(state);
         NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_LANG_CurrentLanguag);
         if (state == NAV_STATE_VALID) {
             if (m_isOperable) {
-                app()->onLanguageChanged(language);
+                m_app->onLanguageChanged(language);
                 m_language = language;
             }
             return;
@@ -286,22 +286,22 @@ void CGNavAppETCSM::processEvent(const CSGNavAppNotificationEvent &event)
     if (event.m_id == 0xc000001f) {
         NAV_CHECK_RESULT(event, s_Received_event_type_RESULT_NOP_for_SGNav_LANG_Lo, s_Received_event_type_RESULT_INVALID_for_SGNav_LAN_, s_Received_event_type_RESULT_DATA_INVALID_for_SGNa_____, s_Received_event_type_RESULT_REQUEST_ERROR_for_SGN_____, s_Received_event_type_RESULT_REQUEST_BUSY_for_SGNa_____);
         int state;
-        int loadStatus = app()->navDevCtrl()->getLANG_LoadStatus(state);
+        int loadStatus = m_app->navDevCtrl()->getLANG_LoadStatus(state);
         NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_LANG_LoadStatus);
         if (state == NAV_STATE_VALID) {
-            app()->onLanguageLoadStatus(loadStatus);
+            m_app->onLanguageLoadStatus(loadStatus);
             return;
         }
     }
     if (event.m_id == 0xc000001e) {
         NAV_CHECK_RESULT(event, s_Received_event_type_RESULT_NOP_for_SGNav_LANG_Lo_, s_Received_event_type_RESULT_INVALID_for_SGNav_LAN__, s_Received_event_type_RESULT_DATA_INVALID_for_SGNa______, s_Received_event_type_RESULT_REQUEST_ERROR_for_SGN______, s_Received_event_type_RESULT_REQUEST_BUSY_for_SGNa______);
         int state;
-        int loadProgress = app()->navDevCtrl()->getLANG_LoadProgress(state);
+        int loadProgress = m_app->navDevCtrl()->getLANG_LoadProgress(state);
         NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_LANG_LoadProgress);
         if (state == NAV_STATE_VALID) {
-            app()->setLanguageLoadProgress(loadProgress);
+            m_app->setLanguageLoadProgress(loadProgress);
             if (loadProgress == 255 && m_restartGuidanceAfterLanguageLoad) {
-                app()->guidanceCtrl()->restart(0);
+                m_app->guidanceCtrl()->restart(0);
                 TRACE_DEBUG((s_Restarting_the_guidance));
                 m_restartGuidanceAfterLanguageLoad = 0;
             }
@@ -311,11 +311,11 @@ void CGNavAppETCSM::processEvent(const CSGNavAppNotificationEvent &event)
     if (event.m_id == 0xc000002a) {
         NAV_CHECK_RESULT(event, s_Received_event_type_RESULT_NOP_for_SGNav_LANG_Cu_, s_Received_event_type_RESULT_INVALID_for_SGNav_LAN___, s_Received_event_type_RESULT_DATA_INVALID_for_SGNa_______, s_Received_event_type_RESULT_REQUEST_ERROR_for_SGN_______, s_Received_event_type_RESULT_REQUEST_BUSY_for_SGNa_______);
         int state;
-        signed char speakerId = app()->navDevCtrl()->getLANG_CurrentSpeakerId(state);
+        signed char speakerId = m_app->navDevCtrl()->getLANG_CurrentSpeakerId(state);
         NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_LANG_CurrentSpeaker);
         if (state == NAV_STATE_VALID) {
             if (m_isOperable) {
-                app()->setSpeakerId(speakerId);
+                m_app->setSpeakerId(speakerId);
                 m_speakerId = speakerId;
             }
         }
@@ -323,10 +323,10 @@ void CGNavAppETCSM::processEvent(const CSGNavAppNotificationEvent &event)
     if (event.m_id == 0xc000000f) {
         NAV_CHECK_RESULT(event, s_Received_event_type_RESULT_NOP_for_SGNav_DISK_Da, s_Received_event_type_RESULT_INVALID_for_SGNav_DIS, s_Received_event_type_RESULT_DATA_INVALID_for_SGNa________, s_Received_event_type_RESULT_REQUEST_ERROR_for_SGN________, s_Received_event_type_RESULT_REQUEST_BUSY_for_SGNa________);
         int state;
-        int access = app()->navDevCtrl()->getDISK_DatabaseAccess(state);
+        int access = m_app->navDevCtrl()->getDISK_DatabaseAccess(state);
         NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_DISK_DatabaseAccess);
         if (state == NAV_STATE_VALID) {
-            app()->setDatabaseAccess(access);
+            m_app->setDatabaseAccess(access);
         }
     }
     trace.warning(s_Warning_Unprocessed_event_event_id, event.m_id);
@@ -338,7 +338,7 @@ void CGNavAppETCSM::createMemoryPoint(const CNavLocation &location)
     TRACE_DEBUG((s_Entering_createMemoryPoint));
     if (location.isEmpty()) {
         CNavGeoPos position;
-        app()->positionCtrl()->getPosition(position);
+        m_app->positionCtrl()->getPosition(position);
         CNavLocation ld;
         ld.set(124, position);
         m_location = CNavLocationDetails(ld, s_format);
@@ -349,11 +349,11 @@ void CGNavAppETCSM::createMemoryPoint(const CNavLocation &location)
     if (m_location.getDescription().size() == 1 && m_location.getDescription().at(0).getCriterion() == 124) {
         TRACE_DEBUG((s_Do_a_transform_of_the_geo_coordinate));
         m_isTransformed = 1;
-        app()->navDevCtrl()->requestLI_GetLocationDescriptionTransform(this, m_location.getDescription());
+        m_app->navDevCtrl()->requestLI_GetLocationDescriptionTransform(this, m_location.getDescription());
     } else {
         TRACE_DEBUG((s_Request_details_of_location));
         m_isTransformed = 0;
-        app()->navDevCtrl()->requestLI_GetDetails(this, m_location.getDescription());
+        m_app->navDevCtrl()->requestLI_GetDetails(this, m_location.getDescription());
     }
 }
 

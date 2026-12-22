@@ -78,6 +78,11 @@ public:
     void addSegment(const CHBString &segment) __asm__("FUN_08344270");
     bool getStreet(CHBString &street) const __asm__("FUN_08343b10");
     bool getHouseNumber(CHBString &houseNumber) const __asm__("FUN_08343af8");
+    bool getHouseNumberRange(CHBString &range) const __asm__("FUN_08343b58");
+    bool getCrossing(CHBString &crossing) const __asm__("FUN_08343b28");
+    bool getPostalCode(CHBString &postalCode) const __asm__("FUN_08343abc");
+    bool getCountryAbbreviation(CHBString &country) const __asm__("FUN_08343838");
+    CNavLocation withoutPercent() const __asm__("FUN_08343bb8");
     bool getTown(CHBString &town) const __asm__("FUN_08343b40");
     bool getCountry(CHBString &country) const __asm__("FUN_08343b70");
     void setTown(const CHBString &town) __asm__("FUN_0834430c");

@@ -19,6 +19,9 @@ public:
     const CNavLocation &getDetails() const __asm__("FUN_081270ee");
 
     CHBString toString() const __asm__("FUN_08344cbc");
+    CHBString getTitle() const __asm__("FUN_08127100");
+    void setTitle(const CHBString &title) __asm__("FUN_081358dc");
+    int isSamePlace(const CNavLocationDetails &other) const __asm__("FUN_083450f0");
     int hasDisplayText() const __asm__("FUN_08344b08");
     int isFromMemory() const __asm__("FUN_08344bb4");
 

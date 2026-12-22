@@ -8,24 +8,6 @@
 const char *navLanguageName(int language) __asm__("FUN_08339a64");
 const char *navMetricSystemName(int metricSystem) __asm__("FUN_083398b4");
 
-class IPNavPersistenceCtrlClient {
-public:
-    virtual void processEvent(const CHBString &name, int event) = 0;
-};
-
-class IPNavPersistenceCtrl {
-public:
-    virtual void p0();
-    virtual void p1();
-    virtual void p2();
-    virtual void p3();
-    virtual void p4();
-    virtual void addClient(IPNavPersistenceCtrlClient *client);
-    virtual void p6();
-    virtual void store();
-    virtual int isLoaded();
-};
-
 class CGNavPersistentInt {
 public:
     CGNavPersistentInt(const int &value, CHBString name, IPNavPersistenceCtrl *ctrl, int isEnabled);
@@ -51,74 +33,6 @@ private:
     CHBString m_name;
     IPNavPersistenceCtrl *m_ctrl;
     int m_isEnabled;
-};
-
-class CGNavGuidanceCtrl {
-public:
-    virtual void g0();
-    virtual void g1();
-    virtual void g2();
-    virtual void g3();
-    virtual void restart(int resume);
-    virtual void g5();
-    virtual int isActive();
-};
-
-class CGNavPositionCtrl {
-public:
-    virtual void c0();
-    virtual void getPosition(CNavGeoPos &position);
-};
-
-class CGNavAppETCBase : public CGNavAppBase {
-public:
-    virtual void e9();
-    virtual void e10();
-    virtual void e11();
-    virtual void e12();
-    virtual void e13();
-    virtual void e14();
-    virtual void e15();
-    virtual void e16();
-    virtual void e17();
-    virtual void e18();
-    virtual void e19();
-    virtual void e20();
-    virtual void e21();
-    virtual void e22();
-    virtual void e23();
-    virtual void e24();
-    virtual void e25();
-    virtual void e26();
-    virtual void e27();
-    virtual void e28();
-    virtual void e29();
-    virtual void e30();
-    virtual void e31();
-    virtual void e32();
-    virtual void e33();
-    virtual void e34();
-    virtual void e35();
-    virtual void onMemoryPointCreated(const unsigned &result, const CNavLocationDetails &location);
-    virtual void e37();
-    virtual void e38();
-    virtual void e39();
-    virtual void e40();
-    virtual void e41();
-    virtual void onRouteOptionsChanged(const CNavRouteOption &options);
-    virtual void onMetricSystemChanged(const int &metricSystem);
-    virtual void onLanguageChanged(const int &language);
-    virtual void onLanguageLoadStatus(const int &status);
-
-    IPNavPersistenceCtrl *persistenceCtrl() const __asm__("FUN_081370c0");
-    CGNavGuidanceCtrl *guidanceCtrl() const __asm__("FUN_0813ad00");
-    CGNavPositionCtrl *positionCtrl() const __asm__("FUN_0813ed34");
-    int demoSpeed() const __asm__("FUN_08129348");
-    void setDemoMode(const int &demoMode) __asm__("FUN_0812a87c");
-    void setLanguageLoadProgress(const unsigned &progress) __asm__("FUN_0812a9e4");
-    void setSpeakerId(const signed char &speakerId) __asm__("FUN_0812aacc");
-    void setDatabaseAccess(const int &access) __asm__("FUN_081297d0");
-    static CNavLocationDetails combineDetails(const CNavLocation &description, const CNavLocation &location, const CNavLocation &details, int isTransformed) __asm__("FUN_08135be4");
 };
 
 class CGNavAppETCInterface {
@@ -161,8 +75,6 @@ public:
     virtual void onPersistentDataRead();
 
 private:
-    CGNavAppETCBase *app() const { return static_cast<CGNavAppETCBase *>(m_app); }
-
     CGNavPersistentInt m_persistentDemoMode;
     CGNavPersistentRouteOption m_routeOptions;
     int m_language;
