@@ -3388,9 +3388,6 @@ Parked:
   - `08519730` (`CPersistencyFileIO::writeData`, class in `persistence/CPersistencyFileIO.h`): write loop with retries,
     `EINTR`/`EAGAIN` switch and `fstatvfs` report; all code matches except that `error` and `data` swap `r10`/`r11`.
     Ruled out: declaration orders, helper or named flags, `do/while (0)` around the traces, local copy of `data`.
-  - `0851d9a8` (`CPersistencyFileCache::insert(const char *name, int size)`): entry and node locals, `indexOf`, list
-    `find`/`insert`, else the size change as in `setSize`; all code matches except that `this` and `size` swap
-    `r9`/`r10`. Ruled out: separate result variable, inline helper or open code for the change, inverted branches.
   - `0851dcd0` (`CPersistencyFileIO::processDeleteFiles`): clear and rescan both file lists, remove every file of the
     profile, rescan; the function pointers around the loops stay in `r10` and the first index starts as a copy of
     `result`, ours reloads them. Ruled out: shared or separate index, inline rescan helper, `^ 1` helper for the check.
@@ -3434,14 +3431,18 @@ Parked:
     order, separate error locals, references, inline clear and range helpers, gcse, `bool` or `int` result.
   - `08555a98` (`openSystemTime`, 64 lines): C, `-O3 -fno-gcse` like `timemanager/hbSystemTime.c`. It keeps its 0 and its
     result in own registers from the start. Ruled out: single and split returns, an inline body with a wrapper,
-    `-fno-regmove`, `-fno-cse-skip-blocks` and the other `-O3` passes one by one. Retry, 19 lines left: `int result = 0;` first, then
-    `if (!systemTime) { error = openError; if (error != 0 && error != 2) { result = -1; *errorNumber() = error; } else
-    { ...open and map...; goto check; } } else { check: result = isMapped(); } return result;`. cse1 then reuses the
-    dead initial 0 for `*number = 0`, the `mmap` offset and `systemTime = 0`, and `-fweb` gives that web its own register
-    (`r10`), the `-1`/`isMapped()` web `r9`. cse2 replaces two of the three zeros by the tested `and` value (known 0 on
-    that path), which `-fno-rerun-cse-after-loop` stops, but the file's other functions are not checked with it. Still
-    open with that flag: the entry branch goes to the version check with `mov #0,r2` in the prologue (ours re-tests the
-    pointer) and `negc r3,r1` reuses `r1`. A plain zero local is single-set and its load moves to the first use.
+    `-fno-regmove`, `-fno-cse-skip-blocks` and the other `-O3` passes one by one. Retry, 7 lines left: with `-fno-rerun-cse-after-loop` added (the
+    file's four other functions still match with it) and
+    `int result = 0; if (!systemTime) { int error = openError; if (error != 0 && error != 2) { result = -1;
+    *errorNumber() = error; } else { ...open and map...; result = isMapped(); } } else { result = isMapped(); }
+    return result;` the code is the original's but for two allocations: the zero gets `r11` and `number` `r10` (swapped
+    in the original, global alloc takes `number` first), and with that the `errorNumber` address is called through `r0`,
+    not `r11`. How it works: cse1 reuses the dead initial 0 for `*number = 0`, the `mmap` offset and `systemTime = 0`,
+    `-fweb` gives that web its own register and the `-1`/`isMapped()` web `r9`; cse2 would replace two of the zeros by
+    the tested `and` value; the two inline checks are merged again by crossjumping, which is what lets the entry branch
+    skip the null test. A plain zero local is single-set and its load moves to the first use. Ruled out for the swap:
+    `number` declared at the top, explicit `result` in the three zero places, store order, swapped arms, `goto done` and
+    early `return` forms (all worse).
   - `08534540` (`CHddMgrJob::getStrategy`): all code is equal but the three replies (two early returns, the end) have their own
     stack slot in the original (frame 372) and share one in ours (340). Ruled out: named locals, temporaries, reference and
     by-value senders, a copy constructor.
@@ -3709,6 +3710,15 @@ calls of any other. Parked:
     Follow-jumps is on in the original (the zero type store reuses the tested `r1`). Ruled out: inverted test, test on
     the folder or the stored attribute, an inline constructor for the `memset`, declaration order,
     `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`.
+  - `085d50e0` (`requestDriveInfo`): the changer test is an `int` value (`if ((isEqual(CHBString("..."), m_drive) ||
+    isEqual(CHBString("..."), m_drive)) != 0)` with an `int` `isEqual`; plain `||` stores the flag as a byte), the single
+    test `const int isSingle = isEqual(...)`. With `info.m_type = isSingle ? 1 : 0` only the store differs (`negc`, the
+    original has `if/else` with two stores, the zero one from `r9`); with `info.m_type = 0; if (isSingle) info.m_type =
+    1;` 3 lines differ. The real `if (isSingle) .. = 1; else .. = 0;` gives those stores but makes the function 4
+    instructions longer inside the life of the `operator=` address, which then loses `r13` to the `operator==` address
+    (priorities 3F/244 against 2f/72, they flip at about 241). Ruled out: `isTrue()`, `? 1 : 0`, `!!`, `== true`, a
+    declared flag, swapped arms, `!= 0`/`== 0`/`== 1` on `isSingle`, a `type` local, a `switch`, `-fno-gcse`,
+    `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`, `-fno-if-conversion(2)`.
   - `085d7388` (audio management constructor): the firmware has a dead `mov r9,r4` in front of the stores of `m_284` and `m_288`,
     everything else matches with the `memset` of the features declared under another name. Ruled out: nested structs. Retry: a `pure` member
     called for an unused value in the initialiser of `m_284` leaves nothing behind either.
