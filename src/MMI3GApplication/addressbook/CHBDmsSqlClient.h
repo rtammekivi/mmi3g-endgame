@@ -69,6 +69,8 @@ private:
     };
 };
 
+class CHBDmsSqlView;
+
 class CHBDmsResult {
 public:
     bool isOk() const { return m_code == 0; }
@@ -85,9 +87,7 @@ public:
     virtual void release();
     virtual void v5();
     virtual void v6();
-    virtual void v7();
     virtual int state();
-    virtual int rowCount();
 };
 
 class CHBDmsSqlTransaction {
@@ -121,11 +121,11 @@ public:
 class CHBDmsSqlClientListener {
 public:
     virtual ~CHBDmsSqlClientListener();
+    virtual void l2();
     virtual void stateChanged();
-    virtual void valuesChanged();
-    virtual void windowChanged();
-    virtual void executeResult();
-    virtual void closeResult();
+    virtual void valuesChanged(CHBDmsSqlView *view);
+    virtual void l5();
+    virtual void l6();
     virtual void transactionResult(const CHBDmsResult &result, const CHBVariant &insertId);
     virtual void l8();
     virtual void l9();

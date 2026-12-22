@@ -45,9 +45,16 @@ public:
 
 class CProfileManagerCommand : public CHBDmsSqlClientListener {
 public:
+    CProfileManagerCommand();
     virtual ~CProfileManagerCommand();
     virtual void performCommand();
 
+protected:
+    CHBDmsSqlClient *m_dms;
+    CProfileManagerCommandHandler *m_handler;
+};
+
+class CProfileManagerTransactionCommand : public CProfileManagerCommand {
 protected:
     void commit()
     {
@@ -65,8 +72,6 @@ protected:
         }
     }
 
-    CHBDmsSqlClient *m_dms;
-    CProfileManagerCommandHandler *m_handler;
     CHBDmsSqlTransaction *m_transaction;
 };
 

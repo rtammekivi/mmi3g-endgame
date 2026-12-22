@@ -3676,3 +3676,8 @@ split src/MMI3GApplication/profilemanager/CProfileManagerSetName.cc
 split src/MMI3GApplication/profilemanager/CProfileManagerSetPin.cc
 split src/MMI3GApplication/profilemanager/CProfileManagerTidyOutStorages.cc
 split src/MMI3GApplication/profilemanager/CProfileManagerUpdateProfile.cc
+split src/MMI3GApplication/profilemanager/initializeTables.cc
+split src/MMI3GApplication/profilemanager/CProfileManagerInsertPhoneData.cc
+split src/MMI3GApplication/profilemanager/CProfileManagerInsertPhoneData_dtor.cc
+split src/MMI3GApplication/profilemanager/CProfileManagerInsertPhoneData_steps.cc
+split src/MMI3GApplication/profilemanager/CProfileManagerMoveHomeProfile_valuesChanged.cc

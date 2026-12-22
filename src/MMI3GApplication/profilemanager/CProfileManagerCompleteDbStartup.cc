@@ -14,7 +14,7 @@ extern const char s_0968e578[];
 extern const char s_0968e58c[];
 extern const char s_0968e5a4[];
 
-class CProfileManagerCompleteDbStartup : public CProfileManagerCommand {
+class CProfileManagerCompleteDbStartup : public CProfileManagerTransactionCommand {
 public:
     virtual void performCommand() __asm__("FUN_0889b678");
 

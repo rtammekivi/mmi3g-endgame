@@ -10,7 +10,7 @@ extern const char s_0968fff8[];
 extern const char s_0968ff9c[];
 extern const char s_0968ffb4[];
 
-class CProfileManagerCreateMEstorage : public CProfileManagerCommand {
+class CProfileManagerCreateMEstorage : public CProfileManagerTransactionCommand {
 public:
     virtual void performCommand() __asm__("FUN_0889ff70");
     virtual void transactionResult(const CHBDmsResult &result, const CHBVariant &insertId) __asm__("FUN_0889feb4");

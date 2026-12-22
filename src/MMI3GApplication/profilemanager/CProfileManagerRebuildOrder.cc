@@ -6,7 +6,7 @@ extern const CHBTraceInfo tracePerformCommand __asm__("d_09cfff34");
 extern const char s_0968e274[];
 extern const char s_0968e28c[];
 
-class CProfileManagerRebuildOrder : public CProfileManagerCommand {
+class CProfileManagerRebuildOrder : public CProfileManagerTransactionCommand {
 public:
     virtual void performCommand() __asm__("FUN_0889adc4");
 };

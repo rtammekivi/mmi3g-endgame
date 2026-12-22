@@ -9,7 +9,7 @@ extern const char s_0968e6dc[];
 extern const char s_0968e6fc[];
 extern const char s_0968e714[];
 
-class CProfileManagerTidyOutStorages : public CProfileManagerCommand {
+class CProfileManagerTidyOutStorages : public CProfileManagerTransactionCommand {
 public:
     virtual void performCommand() __asm__("FUN_0889ba10");
 };

@@ -13,7 +13,7 @@ extern const char s_0968fb9c[];
 extern const char s_0968fbb0[];
 extern const char s_0968fbc8[];
 
-class CProfileManagerUpdateProfile : public CProfileManagerCommand {
+class CProfileManagerUpdateProfile : public CProfileManagerTransactionCommand {
 public:
     virtual void performCommand() __asm__("FUN_0889f1ec");
 

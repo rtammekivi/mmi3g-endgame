@@ -9,7 +9,7 @@ extern const char s_0968fd30[];
 
 extern const CHBString emptyString __asm__("d_09a6b4c0");
 
-class CProfileManagerCreateProfile : public CProfileManagerCommand {
+class CProfileManagerCreateProfile : public CProfileManagerTransactionCommand {
 public:
     virtual void performCommand() __asm__("FUN_0889f73c");
 
