@@ -1514,7 +1514,7 @@ Parked:
 
 - Matched (348): static initializers with event/trace/creator registrations (`staticMixed*.cc` via `tools/fam2staticmixed.py` = `genstaticmixed.py` plus the `08084d7e/08084da2/08084e20/08084e30/0807c900/0807c94c` helpers, `staticMulti2.cc`, `staticPair2.cc`, `staticPair3.cc` via `tools/fam2staticpair3.py` which reads the literals from the `mov.l ..! value` comments because the asm tree loses misaligned pool words, `static37.cc` labelled address - 4), FSM triggers of the `085a` class (`fsm_q/r/s.cc`: trace, `state == K` assert, busy check with `CHBFormatString`, run-once loop with one or two `check`/`trans` arms; sub-object at `0xbc` for r/s), FSM `transition` (`fsm_trans.cc` through `genfsmtransition.py`), list members (`tiny_g/h/i` array-delete loops with `for (;;) { if (self->p == e) break; e -= N; dtor(e); }` and `-fno-optimize-sibling-calls`, `tiny_u` `CHBList` copy constructors, `tiny_v` `remove`, `tiny_w/y` capacity constructors, `listReserveVd.cc`, `tiny_x` lower bound of 44-byte elements), serializers `tiny_l/m` (`wr(s, &n)` chain, `for (i < *(int *)o) g(s, *(char **)(o + 8) + i * 20)`), CHBTrace getters/lookups (`tiny_j/k/n/o/p/af`: `if (trace.isEnabled(L)) trace.debug(s); g(...)` keeps `g` outside the `if`), `tiny_f` (`S t = get(a); p = alloc(N); if (p) ctor(p, &t, b); dtor(&t)` with the SH hidden r2 struct return), `tiny_z` (two `S(str)` locals plus `int k` passed by reference), `tiny_ab` (`S f() { return S(str); }`), `tiny_ac/ad` (named return value `T t; g(&t, s + 96); return t;`), `tiny_t` (26 null-fill ctors), small frame-pointer getters/copies `tiny_a-e`, `tiny_ae`. Constant getters, destructor-like stubs and the two-store ctors need `//@head -fno-omit-frame-pointer`.
 - Templates that work on every instruction-signature twin in the whole binary (other areas can run them with `GEN_RANGES=lo-hi` and a fresh asm tree): `fam2_f` (72 members), `fam2_h` (130), `fam2_g`, `fam2_u`, `fam2_ab`.
-- Parked (not in cobjects): `08524b20` family (10, `m = mk(); m[5] = a; s = m + 20; s[3] = d; s[2] = b; s[1] = c; vcall`: stores and register order match but the first parameter takes r8 where the firmware has it in r11-r8 reversed; reordering stores and a pinned `r8` did not move it), `08543d64` family (7 left, sorted insert; `08543d64` itself matched in `waveplayer/CWavePlayerSortedList.cc`, same shape for the others), `085ccaf4` (3, `x = *a` in r6 where ours uses r2; a pinned `register ... __asm__("r6")` regresses), `085cca7c` family (4, element-wise compare `r10 &= cmp() != 0` with `subc`; not tried), `085262f0`/`0853be30` families (known unsolved state-2 setters). (`085fdd50` family matched in `audio/audioParkedAv47.cc`.)
+- Parked (not in cobjects): `08524b20` family (10, `m = mk(); m[5] = a; s = m + 20; s[3] = d; s[2] = b; s[1] = c; vcall`: stores and register order match but the first parameter takes r8 where the firmware has it in r11-r8 reversed; reordering stores and a pinned `r8` did not move it), `08543d64` family (8, sorted insert `lbf; flag == 0 && i < n && cmp(self + 24, at(self, i), key)`: the firmware has `bt` + plain `mov.l ..,r1` after the compare, ours `bt.s` with `mov r9,r4` hoisted), `085ccaf4` (3, `x = *a` in r6 where ours uses r2; a pinned `register ... __asm__("r6")` regresses), `085cca7c` family (4, element-wise compare `r10 &= cmp() != 0` with `subc`; not tried), `085262f0`/`0853be30` families (known unsolved state-2 setters). (`085fdd50` family matched in `audio/audioParkedAv47.cc`.)
 - Untried left: about 1970 functions of 0x850-0x860 (about 650 under 50 instructions, 620 of 50-99, 290 of 100-149, then a tail up to 22000), nearly all single signatures spread evenly over the range (no cluster of 3 or more members is left except the parked ones above and `0852ee34 0852ee60` fragments).
 ## Round mmi-fam3 (0x8600000-0x8680000, `fam3/F*.cc` templates `tools/famtpl/fam3_*.in`, `fam3/H*.cc` hand batches)
 
@@ -1548,8 +1548,8 @@ Parked:
 ## Round mmi-fam8 (0x8500000-0x8700000 singletons, `fam8/`)
 
 - Matched (about 155; `fam8_l-t.cc` are more trace wrappers, singleton getters and twin pairs): all of the older `tools/famtpl` templates re-run with `GEN_ONLY` on the still-asm list gave 19 twins (`fam8_fam*.cc`, `fam8_stub.cc` void `g();` stubs with `-fno-optimize-sibling-calls`), the rest by hand in `fam8_a-k.cc`: trace wrappers (`CHBTrace t; t.info(s, *a + 17); g(self + K, ...)`), `vptr` store constructors (`s[i] = (int)vt + n` then `g(s)`), `new T` factories, small getters, `R(self + K)` struct returns with a `mov.w` offset, and the CHBString bodies. Shapes that paid off: a `CHBString(lit)` temporary inside the argument list of the final call reserves the outgoing stack area before the ctor call (`g(self, o, CHBString(s), k, -1)`); `R44k(...CHBString(s), CHBString(s)...).get()->v3()` keeps the strings and `R` alive to the end of one full expression (dtors R, b, a); `Rq r((CHBString(lit)))` (extra parentheses against the vexing parse) destroys the temporary right after `Rq`; `char *o = self + K;` or `*(char **)(self + 4) + 20` written before the `CHBString` local reproduces the firmware hoisting (also `char *vt = *(char **)o;` before it for a vcall); a scope block around the string puts later stores after its dtor; `jsr @r0` means the callee is declared `int`; string getters with up to 11 cases are an if-chain `if (k == n) return CHBString(lit);` ending in `CHBString t; t.format(fmt, k); return t;` (a `switch` gives a jump table), the 4-case one with `braf` is a real `switch`.
-- Parked: `0856026a 08560a5e` (two-word copy: the firmware pushes `r14`/`pr` before the first store, struct copy, ctor and temporaries all schedule them later), `08556340` (`g() / 2`: the firmware moves `r0` to `r2` before `shll`, ours to `r1`; `>> 1`, `unsigned` and `short` spellings tried), `08569b74` (`@(r0,rN)` with `0xb4` then `add #28` shared index).
-- Read, not tried: `085ca5ec 085caf7c 085cd394 085ce958 085c0d20 0856009c 08560168` (CHBString bodies), `0863a1b0 0863b440`.
+- Parked: `0856026a 08560a5e` (two-word copy: the firmware pushes `r14`/`pr` before the first store, struct copy, ctor and temporaries all schedule them later), `0854b59c` (same prologue order), `085e18b4 085cc370 0854ebf4 085bd308` (byte/short/zero store ctors: the firmware keeps separate `mov #0` registers for byte and short stores, `long long` zero pairs tried), `08556340` (`g() / 2`: the firmware moves `r0` to `r2` before `shll`, ours to `r1`; `>> 1`, `unsigned` and `short` spellings tried), `086dcf4c` (store/prologue order).
+- Read, not tried: `085ca5ec 085caf7c 085cd394 085ce958 085cebc4 085e38b4 085c0d20 0856009c 08560168` (CHBString bodies), `0863a1b0 0863b440`.
 - Untried left: about 3430 functions of 0x850-0x870 (1020 under 50 instructions, mostly fragments that start mid-function with `jmp @r` or an uninitialised `r1`/`r2`; 1150 of 50-99; 1300 above), 326 of them call `08078040` (CHBString).
 ## Round mmi-med35 (iPod autoplay, fresh media list, eng, ext-media, USB hand matching)
 
@@ -2279,9 +2279,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `08efc2c0` family (6): `-1` and `44` header stores; the original keeps them in `r2`/`r1` and loads `44` before
     the third store, ours reuses `r1` (struct, inline init, constructor, separate constants and barriers tried).
   - `08ff02f4` family (6): first template differs, not diffed.
-  - `0923faf0` family (5): three forwarders with the same arguments; the original keeps the parameters in `r10`,
-    `r8`, `r9` and the stack argument in `r11`, ours in `r9`-`r11` and `r8` (a local copy, `g1(a, b, c)` and a
-    `return` tried).
+  - `0923faf0` family (4 left): three forwarders with the same arguments. `0923faf0` matched with the first two
+    arguments as one `long long` (`most/CWindowedArraySession.cc`); the others are not redone.
   - `08f52770` family (3): list copy constructor; the original zeroes through `r2` and stores the vptr from `r3`
     after the first zero store (initializer list, plain stores, an inline base constructor tried).
   - `08e34218` family (4): the original loads the count through `r0` (the return value's register) and hoists
@@ -2754,21 +2753,82 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `09248dc8` family (LUT pixel converters with stack arguments, `09249564` and its float siblings too): the
     original loads the destination stride before the destination (9 forms, GCC 3.3/3.4 at -Os/-O1/-O2). The shift
     converters (`09248b28`, `09248b5c`, `09249154`, `092499be`) load their stack arguments the same way; not tried.
-  - `0922a1c0`: the original spills both incoming `a` and `b` (frame 140), ours keeps `a` in `r13` (136).
-    `0922abc4`/`0922ad20` not tried.
   - `09229394`: the handle's zero comes from a fresh `mov #0`, ours reuses the result register (6 orders).
   - `0922e288`, `09232e5c`: lock, optional out, read, unlock; the original rematerialises `self + 0x94` for the
     unlock, ours keeps it (or the constant) in a register. With `-fno-cse-skip-blocks` only `09232e5c`'s `bt.s`
     slot differs. `0922fc18`, the same getter with an early return, matches as written.
   - `09234a94`: `top_sctor` with two more stores and no `info`; GCC loads the trace argument above the zero stores
     (7 store orders).
-  - `09239528` family (3), `09234d04`, `09239a18`: listener replies whose out-pointer `= 0` after the trace
-    constructor is stored from `mov #0,r0` in the original, from `r1` in ours (about 70 forms: declaration
-    orders, types, volatile, barriers). `0923a00c` and `0923a1bc`, with the `= 0` before the trace, match.
-  - `09235ac8`: `09238478` plus a `self + 124 + 40 = 0` store; the original interleaves the vcall's `r4`/`r5`
-    set-up with the store (6 forms).
-  - `0923b1c8`: `CHBString` returned from `item(p + 44, 2)->name()`; the original allocates `a`, `b`, `self` to
-    `r8`, `r9`, `r10`, ours `self` to `r8` (pins and a member function give the same code).
+  - `09211a04` (`CPDeviceAudiNetworkMasterImpl::onFBlockKeys`, class in `most/`): copies up to 40 `m_key`s of a copied
+    `CFBlockKeyList` into a local array. All matches but the loop index scaled in r2 (ours r0) and the list address
+    kept in r10 for the destructor. Ruled out: reference, pointer and struct-copy locals, `keys` in the outer block.
+  - `09210f30` (`CNetworkMasterDevice::init`, class in `most/CNetworkMasterDevice.cc`): all matches but the registers
+    of the constants in the last seven stores (`+175 = 2, +168 = 1, +176 = 4, +177 = 0, +172 = 2, +173 = 4, +174 = 0`;
+    the original has 2, 1, 4, 0 in r7, r1, r2, r3). Ruled out: 330 store orders, inline setters, named constants.
+  - `0923e6a0` (array window text search over `m_records[row].parameters()[column - 1]`): matches but the address of
+    the window's tag (`entry + 8`): ours computes it once and spills it (frame 36), the original computes it at both uses.
+    Ruled out: accessors, inline helpers, a second pointer or reference, a nested struct.
+  - `0922b34c` (BSS_GAP history reply: "data" list of name, hex byte, hex byte): matches up to the virtual call with
+    `rc ? 0 : entries, rc ? 0 : count` as arguments. There our jump bypass pass joins the two `rc` tests; the original
+    keeps both. Ruled out: declaration orders, mixed ternary directions, casts, `do/while (0)`, a reference temporary, `if/else` calls.
+  - `0922d204` (`Ctemicbluetoothdiagnoseapi::onExecute`, class in `gcf/Ctemicbluetoothdiagnoseapi.h`): `onOpen` with a
+    string-list loop and the send after the append `if`/`else`. The list's zero is an `int rc = 0` that also takes
+    call results; all matches but `gcf` and `ok` swapped in r11/r12 (priorities 0.125 and 0.129). Ruled out: every
+    subset of calls through `rc`, declaration orders, `if (!gcf)` first, `i` and `count` spellings.
+  - `0922cfdc` (`respIntegrityVersionRead`, same class): 5 delay-slot lines; the original fills the `bt` of the
+    second entry's null test and leaves the one of its value open, ours the reverse. Ruled out: nested `if`s, `continue`,
+    an inverted condition, `fv` reused for the second entry.
+  - `0923764c`, `092378b4` (`Ctemicphoneapi::respNetworkOperator`, `respVoiceMailNumber`): all matches but the
+    scheduling of the trace constructor's `mov r10,r4` against the last zero store (4 lines). Ruled out: `char[1]`
+    and `char[2]` empties, declaration orders, barriers, a pinned trace pointer, a second `r0` local. The other
+    replies of `gcf/Ctemicphoneapi_responses.cc` match with the zero in an `r0` local.
+  - `09239ce4` (`Ctemicphoneapi::onCallWaiting`): `onCLIR` with a list value. With both zeroes from an `r0` local,
+    declared before `cmd` and an empty `asm` on it between them, only the trace argument's load lands one line late.
+    `actionName` needs a live length over 153 insns to lose `r13` to the string destructor's address.
+  - `0923fe4c` (array window abort acknowledge): only the stack slots differ: the original gives the two
+    `CHBParaTag sender` objects separate slots (frame 80), ours shares one (frame 56). Ruled out: early return,
+    inline functions for either or both arms, `switch`, inverted condition, reference temporaries, `?:`.
+  - `085669b8` (`MapPresCtrl::requestViewFreeze`, class in `nav/MapPresCtrl.h`): all matches but the slot of the
+    `view == m_viewIndices[0]` branch: the original fills it with the else arm's `mov #0,r6` (a needless last
+    argument of the warning), ours with `mov r14,r4` of the first arm. Ruled out: named and by-reference operands,
+    `__builtin_expect`, `switch`, argument types, eleven flags.
+  - `08577e4c` (`CSPHNavAudiNG3Impl::checkRouteData`): only r8/r9 swapped (`this` and `this + 2492`). Ruled out: loop forms,
+    local order, a zero local, 14 flag variants.
+  - `085753ac` (`CSPHNavAudiNG3Impl::responsePoiValueList`): only the second validity flag differs, the original branches on
+    `status == 2` with 1 in the delay slot, ours uses `movt`. Ruled out: `&&`, `&` and `&=` in every order, `bool` and `int`
+    locals, getters, helpers, flags.
+  - `08580bf4` (`CPNavDBChecker::waitForActivation`): only `mov r14,r4` and `mov.l @(48,r9),r7` swapped in the "activate next
+    packet" trace. Ruled out: value and reference accessors for the index, the set index and the count in every combination.
+  - `08582794` (`CPNavDBChecker::checkVersions`): only the packet model in the two model traces is `mov.l @r8,r1` instead of
+    `mov.l @(0,r8),r1`. A plain member access reorders the arguments. Ruled out: reference and value accessors, a nested struct.
+  - `085802a8` (`CPNavDBChecker::errorBits`): the original spills the result and keeps `isFound` in `r13`, ours the reverse.
+    With a reference bound to the result only its return differs (loaded before the trace destructor). Ruled out: flag
+    types, scopes and tests, `?:`, `volatile`, casts, a union.
+  - `085814b4` (`CPNavDBChecker::finishFinalize`): the search for the previous packet tests `0 >= count` with its own zero and
+    ends in `mov #-1` on the index itself; ours goes through the return register. Ruled out: an inline function by value and
+    by reference, `goto`, a loop with the index tested after it.
+  - `08560ca8` (`MapPresCtrl::responseShowLandmark(int objectId, float aspectRatio)`, virtual at 364): the original
+    saves `r10` without using it and keeps `this` in `r11`. Ruled out: copies of each parameter, a reference.
+  - `0856f3e8` (`CPNavAudiNG3AppADRSM::processEvent`, class in `nav/CPNavAudiNG3App.h`): only the string load and
+    `mov r14,r4` after the second `status == 2` test are swapped, which also turns its `bf.s` into a `bf`.
+  - `0858d218` (`CPNavUpdateCtrl`, class in `nav/CPNavUpdateCtrl.h`): only `r8` and `r10` are swapped between the
+    `hasAciosDbIni` result and `&m_foundPaths`. Reference locals, declaration order and the usual flags do not move them.
+  - `0858c310` (`CPNavUpdateCtrl::sendCheckResultsToSwdl`): only the loop optimiser's choice differs: ours moves the
+    constant 2 out of the loop into `r13`, the original keeps `&names` there. Ruled out: references and pointers to the
+    lists, a `while` loop, 12 flags.
+  - `0858d43c` (`CPNavUpdateCtrl::responseReadInt(int device, long long key, int value, const int &status)`): the
+    original copies the stack argument `value` to its own slot at entry, ours reads it in place, which moves the frame
+    by 4. A local copy, a changed parameter and an inline minimum by reference do not give it.
+  - `0858a7c4` (`CPNavUpdateCtrl::rewriteAciosFile`): right calls and order; the original keeps the temporaries of
+    `left(position)`/`mid(position)` in their own slot, ours reuses the one of `line.end()`, and the clean-up flags of
+    the `||` sit in other registers. Ruled out: an `int` or `bool` local, a plain `if`, an `if` that sets the flag.
+  - `08589958` (`CPNavUpdateCtrl::calculateStateOfOperation`): the original keeps the error bits in `r2` from the
+    `== 0` test through the `isSet` chain and reloads them only before `eFscFailed`; ours reloads them after the test.
+    A bit copy, a reference and an `else if` chain do not keep the register.
+  - `09236508` (`Ctemicphoneapi::getCallList`): right size and registers with 16 `r0` zeroes, `calls = 0` just before
+    the trace and a non-builtin `strcmp`; loops `fv = list->value, i = 0; fv && i < nameCount`. In every loop but the
+    first the original loads `nameCount` into `r2` before the `fv` test and fills the `bt.s` slot with it. Ruled out:
+    `while`, `do`, scoped counters, swapped tests, 30 flags.
   - `092ad074`, `092ad08c`, `09255f98`: float member copies; GCC moves the first load above the `r14`/`pr` pushes.
   - `0936bba4`, `09275f3c`, `0932ce24`, `0932cf28`: float stores at two offsets the original reaches from a second
     base register (`mov r4,r1; add #16,r4; add #12,r1`), ours walks one pointer (all 24 orders for `0932ce24`).
@@ -2776,12 +2836,14 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     (`093c750c`, `093c7390`, `093c746c`, `093c75f8`): the original loads the right operand first; 3 to 7 lines
     apart after about 12 forms.
   - `09240cc0` family (4): three forwarding calls; the original gives `a`, `b`, `self` `r8`, `r9`, `r10`, ours
-    `self`, `a`, `b` (local copies, a member function, a reference), like `0923b1c8` and famlo's `0839556c`.
+    `self`, `a`, `b` (local copies, a member function, a reference), like famlo's `0839556c`.
+    Not tried: `a`, `b` as one `long long`, which gave this order in `0923b1c8` and `0923b5c4`.
   - `09242448`, `092426b0` (widget constructors over `09244718`, members through `self + 4`): `09242448` differs
     only in where the byte store's `add #12,r8` lands, `092426b0` in `self`/`parent` taking `r9`/`r8`.
   - Skipped: mid-function entries (`0925641a` family of 12, `09256232` family of 6, `092e0e02`, `09375fc8`,
     `093c6994`, `093c76b0`), unmatched `add #-4,r15` (`0924726c`, `0924a338`, `0924672c` families, `0922cae4`),
-    calls to odd addresses (`092e0f74`, `092f4ee4`).
+    calls to odd addresses (`092e0f74`, `092f4ee4`),
+    static-initialiser glue (`09211128`, `0921746c`), a mid-function start (`0923fc74`).
 
 ## Telephony and browser media, 0x8820000-0x883ffff
 

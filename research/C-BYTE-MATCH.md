@@ -7913,3 +7913,44 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - `extu.w` right before the use, with the call typed `int`: an inline getter returning `unsigned short` around it.
 - A `== 0` and a `== 1` test merged into one flag, where the original branches twice: read the first value through an inline
   getter.
+- Two forwarded words that take the first callee-saved registers before `self` (`r8`/`r9`, or `r10`/`r11`), or a pair tested
+  with `tst; bf; tst`, are one `long long` argument. One that no longer fits in the remaining argument registers goes to
+  the stack whole and leaves `r7` unset (MMI3GApplication `CWindowController.cc`, `CHBFunctionPropMotherArrayMap_changes.cc`).
+- A variable that takes `r8`/`r9` ahead of longer-lived ones, with several short lives in the same register: one variable
+  declared at the top and reused (`status` for the result and later the error code, `index` for every lookup).
+- `mov #0,r2` in the delay slot of the first compare of a `switch`, stored in only one case: a local such as
+  `const char *data = 0;` declared before the `switch`. cse reuses its zero.
+- A stored 0 that comes from a flag just tested as zero, where the original loads a fresh 0 (or the other way round): an
+  `if`/`else` before it ends cse's block path, `x = a; if (c) x = b;` does not.
+- A call address kept in a register across a loop only where a reference was bound first
+  (`const T &source = list[i].m_x; i = 1; copy = source;`): the binding moves `&copy` behind the index's last use.
+- The last scratch register of a function differs and nothing else: a spilled constant or call address was reloaded once
+  more or less before it. `-dg` lists the reloads in order (`Reloads for insn`).
+- A virtual call through `r1` drops its result in a `void` function; through `r0` the function returns a value.
+- `shll2; shll2` for `<< 4` on a byte is `digit <<= 4;` on an `unsigned char`.
+- **A stack object's address kept in one register where ours recomputes `mov r14,rN; add #K,rN` at each use** (and
+  `-fforce-addr` seems to fix it): its class has a non-trivial copy constructor (declared, never called), which makes
+  the type addressable in memory. A small class without one lives as an `ADDRESSOF` register (MMI3GApplication `SGPoint`).
+- **Values loaded into `r4`/`r5` for a compare just before a call without visible arguments**: they are the call's
+  arguments, `if (list.m_count > i) x = list[i];` (Ghidra shows the call with none).
+- **`load; store; load; store` kept in order where ours moves the loads up**: source and destination are different
+  struct types; two fields of one struct type are known not to overlap.
+- **A zero stored through a base (`add #188,r1; mov #0,r2; mov.l r2,@(48,r1)`) where ours uses `@(r0,rN)`** (GCC 3.4):
+  the zero goes through a local, `int state = 0; p->m_state = state;`. A literal zero takes the indexed address. The
+  reverse (`@(r0,rN)` where ours splits the offset) is a read through a `const T &` accessor.
+- `foo(int(x))` for a `const int &` parameter (an unnamed temporary) can match where a named local swaps registers.
+- `or; tst; negc` accumulating a flag is `flag = (flag | f()) ? 1 : 0;`. `shlr; and #1; tst` for one bit where ours has `and #N`
+  is an inline `int isSet(int bit) const { return (m_bits >> bit) & 1; }`.
+- `add #64,r0; mov.l @(4,r0),r1` for a member at 68 is a direct member access; an inline method or a reference to the member
+  gives `add #68,r0; mov.l @r0,r1`.
+- `__asm__` labels on constructors and destructors are ignored (GCC 3.4): bind them with `asmtree-syms` (`_ZN…C1Ev=0x…`).
+- `mov #0,r1; cmp/ge r2,r1; bt.s` in front of a loop whose index is set to its own 0: a flag cleared just before the loop
+  (`int value = 0; int isFound = 0; for (i = 0; ...)`), set at the `break`, that jump threading removed.
+- A null-checked conversion to a base class in the original: `X *self = this; Base *listener = self;`.
+- `mov #0,rN; cmp/eq rN,r7; ... cmp/eq rM,r6` on two argument registers is one `long long` argument against a constant.
+- `if (c == 13) continue; if (c == 10) {...}`: check where the first branch goes before writing `||`; a real `||` of two
+  constants on one variable becomes `movt; movt; or`.
+- Two reference arguments whose temporaries are stored last to first: an inline helper that copies its value parameters
+  into locals before the virtual call.
+- An 8-byte class returned through `r2` rather than `r0`/`r1` has a user-written copy constructor.
+- A segfault in GCC 3.4 on a virtual thunk goes away when the overriding function is the last one in the file.
