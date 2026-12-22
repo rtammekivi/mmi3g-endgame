@@ -5157,6 +5157,7 @@ split src/MMI3GApplication/nav/sensorPhalanxAccessors.cc
 split src/MMI3GApplication/nav/terrainMeshSize.cc
 split src/MMI3GApplication/nav/CGNavDevRouteSM_reset.cc
 split src/MMI3GApplication/nav/CGNavDCHelperRT2.cc
+split src/MMI3GApplication/nav/CGNavDCHelperRT2_routes.cc
 split src/MMI3GApplication/nav/CGNavDevFuncIDRoutingTable.cc
 split src/MMI3GApplication/nav/CGNavDevCommandQueueSM.cc
 split src/MMI3GApplication/nav/CGNavDevTransformGetCommand.cc

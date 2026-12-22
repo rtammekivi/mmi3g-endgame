@@ -3,7 +3,9 @@
 
 #pragma interface
 #include "CGMap2DCtrl.h"
+#include "CGMapFeature.h"
 #include "CGMapRestriction.h"
+#include "CNavIntersections.h"
 
 struct CNavVehiclePosition {
     CNavVehiclePosition(const CNavVehiclePosition &other);
@@ -62,6 +64,40 @@ struct CNavRouteProxy {
     int m_destinationsValidity;
 };
 
+class CGMapRouteState {
+public:
+    CGMapRouteState();
+    CGMapRouteState &operator=(const CGMapRouteState &other) __asm__("FUN_08123d40");
+
+    int m_type;
+    bool m_isActive;
+    CNavRoadSegmentId m_id;
+    int m_usage;
+    int m_32;
+    int m_36;
+};
+
+class CGMapRouteStateList {
+public:
+    CGMapRouteStateList &operator=(const CGMapRouteStateList &other) __asm__("FUN_08123e94");
+    const CGMapRouteState &at(int index) const __asm__("FUN_0855e87c");
+    const CGMapRouteState &operator[](int index) const __asm__("FUN_08da7a04");
+    int count() const { return m_count; }
+
+private:
+    int m_count;
+    int m_data[12];
+};
+
+class CGMapRouteRequest {
+public:
+    int type() const __asm__("FUN_08d660dc");
+    CNavRoadSegmentId id() const __asm__("FUN_08d660fc");
+    int isVisible() const __asm__("FUN_08d660ec");
+    int color() const __asm__("FUN_08d66120");
+    int nightColor() const __asm__("FUN_08d66130");
+};
+
 class CGNavDCHelperRT2 {
 public:
     bool isGuidanceActive() const __asm__("FUN_08da7464");
@@ -71,6 +107,9 @@ public:
     CNavGeoPosition destinationPositionWGS84() const __asm__("FUN_08da7b14");
     CGMapPosition stopoverPosition(int index) const __asm__("FUN_08da7ba0");
     CGMapPosition destinationPosition() const __asm__("FUN_08da7c90");
+    CGMapFeatureInfo getRoutePath(int type) const __asm__("FUN_08da7e9c");
+    CHBList<CGMapFeature> getRouteCards(const CGMapRouteRequest &request) const __asm__("FUN_08da8020");
+    int mergeMapviewerRoutes(const CGMapRouteStateList &routes) __asm__("FUN_08da856c");
     void updateDestinations() __asm__("FUN_08da8678");
 
 private:
@@ -80,7 +119,8 @@ private:
     CGMapPosition m_mapPosition;
     char m_156[60];
     CNavRouteProxy *m_routeProxy;
-    char m_220[56];
+    bool m_isDrivenLeft;
+    CGMapRouteStateList m_routes;
     CNavGeoPositions m_destinations;
 };
 

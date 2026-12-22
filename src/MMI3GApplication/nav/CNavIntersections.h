@@ -12,7 +12,7 @@ public:
     CNavRoadSegmentId &operator=(const CNavRoadSegmentId &other) __asm__("FUN_081b03bc");
     bool operator==(const CNavRoadSegmentId &other) const __asm__("FUN_081b029c");
     void set(int tile, int segment, int level, int offset) __asm__("FUN_081b047c");
-    int toString(CHBString &text) const __asm__("FUN_081b060c");
+    CHBString &toString(CHBString &text) const __asm__("FUN_081b060c");
     void get(int &tile, int &segment, int &level, int &offset) const __asm__("FUN_081b045c");
 
 private:
