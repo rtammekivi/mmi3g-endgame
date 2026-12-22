@@ -8752,6 +8752,7 @@ split src/MMI3GApplication/navcore/acbs/taskTimer.c
 split src/MMI3GApplication/navcore/acbs/textCompare.c
 split src/MMI3GApplication/navcore/cdm/CCdmJobTable.cc
 split src/MMI3GApplication/navcore/cdm/CCdmMountJob.cc
+split src/MMI3GApplication/navcore/cdm/CCdmNavMediaRecognition.cc
 split src/MMI3GApplication/navcore/cdm/CCdmNobssManagement.cc
 split src/MMI3GApplication/navcore/cdm/CCdmRIM.cc
 split src/MMI3GApplication/navcore/cdm/cdmDirectoryIterator.cc
