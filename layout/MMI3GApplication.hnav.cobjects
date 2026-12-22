@@ -7995,3 +7995,5 @@ split src/MMI3GApplication/nav/CGNavDevDetailGetCommandList_insert.cc
 split src/MMI3GApplication/hb/CSGTmcWndCmdClientBaseMessage.cc
 split src/MMI3GApplication/tmc/CSGTmcWndCmdProxy_requests.cc
 split src/MMI3GApplication/tmc/CSGTmcWndCmdProxy_showMessages.cc
+split src/MMI3GApplication/mapviewer/CGManeuverStreet_ctor.cc
+split src/MMI3GApplication/mapviewer/CGMapRGSStyleDB_ctor.cc
