@@ -1,0 +1,159 @@
+#ifndef CGHYDRAINTERFACE_H
+#define CGHYDRAINTERFACE_H
+
+#pragma interface
+
+#include "CGLayerInfo.h"
+
+typedef __SIZE_TYPE__ size_t;
+void *operator new(size_t size) throw();
+void *operator new[](size_t size) throw();
+
+void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+
+class CHBMessageStream {
+public:
+    virtual ~CHBMessageStream();
+    virtual int size();
+    virtual int available();
+    virtual int peek(void *data, int size);
+    virtual int transfer(void *data, int size);
+};
+
+struct SGPoint {
+    int m_x;
+    int m_y;
+};
+
+struct SGContainerElement {
+    SGContainerElement() {}
+
+    int m_0[9];
+};
+
+struct SGSingleContainer {
+    int m_0[5];
+};
+
+struct SGElementHandle {
+    unsigned char m_0[8];
+};
+
+struct SGElementText {
+    int m_type;
+    long long m_key;
+    CHBString m_text;
+};
+
+struct SGRouteKey {
+    SGRouteKey() : m_index(0xee)
+    {
+        m_0 = 0;
+        m_4 = 0;
+        m_8 = 0;
+        m_c = 0;
+    }
+    SGRouteKey &operator=(const SGRouteKey &other)
+    {
+        m_0 = other.m_0;
+        m_4 = other.m_4;
+        m_8 = other.m_8;
+        m_c = other.m_c;
+        m_index = other.m_index;
+        return *this;
+    }
+
+    unsigned m_0;
+    unsigned m_4;
+    unsigned m_8;
+    unsigned m_c;
+    unsigned char m_index;
+};
+
+struct SGMatchedPosition {
+    unsigned short m_valid;
+    int m_4;
+    SGPoint m_8;
+    SGPoint m_16;
+    int m_24;
+    SGPoint m_28;
+    SGPoint m_36;
+    SGRouteKey m_routeKey;
+    int m_64;
+    int m_68;
+    int m_72;
+    SGPoint m_76;
+};
+
+struct SGNavigableRange {
+    int m_0[10];
+};
+
+struct SGErrorPending {
+    int m_0[4];
+};
+
+template <> CHBList<CGLayerInfo>::CHBList();
+template <> CHBList<CGLayerInfo> &CHBList<CGLayerInfo>::operator=(const CHBList<CGLayerInfo> &other);
+template <> CHBList<SGContainerElement>::CHBList();
+template <> CHBList<SGContainerElement> &CHBList<SGContainerElement>::operator=(const CHBList<SGContainerElement> &other);
+template <> CHBList<SGSingleContainer>::CHBList();
+template <> CHBList<SGSingleContainer> &CHBList<SGSingleContainer>::operator=(const CHBList<SGSingleContainer> &other);
+template <> CHBList<int>::CHBList();
+template <> CHBList<int> &CHBList<int>::operator=(const CHBList<int> &other);
+template <> CHBList<SGElementHandle>::CHBList();
+template <> CHBList<SGElementHandle> &CHBList<SGElementHandle>::operator=(const CHBList<SGElementHandle> &other);
+template <> CHBList<SGElementText>::CHBList();
+template <> CHBList<SGElementText> &CHBList<SGElementText>::operator=(const CHBList<SGElementText> &other);
+
+struct CGHydraMessageData {
+    CGHydraMessageData();
+    CGHydraMessageData(CHBMessageStream &stream);
+    CGHydraMessageData(const CGHydraMessageData &other);
+
+    CHBList<CGLayerInfo> m_layers;
+    SGMatchedPosition m_position;
+    SGNavigableRange m_range;
+    SGErrorPending m_error;
+    int m_scale;
+    int m_requestId;
+    CHBString m_text;
+    int m_492;
+    CHBList<SGContainerElement> m_containers;
+    SGSingleContainer m_container;
+    CHBList<SGSingleContainer> m_containersFreed;
+    int m_596;
+    CHBList<int> m_ids;
+    CHBList<SGElementHandle> m_handles;
+    CHBList<SGElementText> m_texts;
+    SGMatchedPosition m_positionAtHandle;
+    int m_748;
+};
+
+class CHBMessage {
+public:
+    CHBMessage(const int &address, int kind, unsigned id);
+    CHBMessage(const int &address, const CHBMessage &other);
+    CHBMessage(CHBMessageStream &stream);
+    virtual ~CHBMessage();
+
+private:
+    char m_4[52];
+};
+
+class CGHydraMessage : public CHBMessage {
+public:
+    CGHydraMessage(const int &address, int kind, unsigned id);
+    CGHydraMessage(const int &address, const CGHydraMessage &other);
+    static CGHydraMessage *copy(const CGHydraMessage &other, const int &address) __asm__("FUN_08c8b480");
+    void *operator new(size_t size) throw() __asm__("FUN_0807e738");
+
+    CGHydraMessageData m_data;
+};
+
+CHBMessageStream &operator<<(CHBMessageStream &stream, const CHBString &text) __asm__("FUN_08077954");
+CHBMessageStream &operator>>(CHBMessageStream &stream, CHBString &text) __asm__("FUN_0807809c");
+CHBMessageStream &operator<<(CHBMessageStream &stream, const CGHydraMessageData &data) __asm__("FUN_08c8ac20");
+CHBMessageStream &operator>>(CHBMessageStream &stream, CGHydraMessageData &data) __asm__("FUN_08c8af20");
+
+#endif
