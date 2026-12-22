@@ -57,9 +57,11 @@ for a in "${efs_new[@]}"; do
 done
 "$root/tools/mkefs.sh" "$out/efs" "$out/card/$efs"
 meta=("ifs-root=$out/card/$ifs" "efs-system=$out/card/$efs")
+release=$("$root/tools/release_name.sh" "$fw_id")
+meta+=("release=$release")
 while IFS== read -r key value; do
     case $key in
-        release) meta+=("release=$value") ;;
+        release) ;;
         ifs-root|efs-system) meta+=("version:$key=$value") ;;
         *) echo "version.txt: unknown key $key" >&2; exit 1 ;;
     esac

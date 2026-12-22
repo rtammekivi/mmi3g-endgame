@@ -4,8 +4,7 @@ Android Auto, Bluetooth audio and more for the Audi MMI 3G.
 
 > [!WARNING]
 > Tested on one car so far: an Audi A5 B8 Coupé with the MMI 3G High (head unit 8R0 906 961) on
-> HNav_EU_K0257_6_D1. Don't install it on anything else for now. The 3G Basic build has only run in the emulator and has
-> no release yet.
+> HNav_EU_K0257_6_D1. Don't install it on anything else for now. The 3G Basic build has only run in the emulator.
 
 | Car | 3G Basic | 3G High | 3G+ |
 | --- | :---: | :---: | :---: |

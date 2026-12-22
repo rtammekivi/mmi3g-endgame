@@ -2,6 +2,10 @@
 
 ## 2001
 
+- The release is two zips, `HNav_endgame_2001.zip` for the 3G High and `BNav_endgame_2001.zip` for the
+  3G Basic, and each is the whole SD card: extract it, no patching. The update menu shows the same name.
+- First 3G Basic (BNav_EU_K0260_1_D1) build: Bluetooth audio (SBC only), the display off shortcut, the unattended
+  update and the MMI 3G endgame page in Setup. It has only run in the emulator, never in a car.
 - Android Auto names the car on the phone after the unit's coding: Audi A4, A4 Avant, A5 Coupé, A5 Cabriolet, their S
   and RS models, Q5 or SQ5. A phone may ask to set the car up again after the update.
 - SETUP MMI > MMI 3G endgame: the Android Auto, Navigation maps and Bluetooth AAC audio switches, the version, the

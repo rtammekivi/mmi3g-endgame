@@ -85,13 +85,8 @@ $O/endgame/endgame.txt:
 fw: $(foreach f,$(FW_FILES) $(FW_INFO),$(lastword $(subst =, ,$f))) $(FW_VERSION)
 	tools/pack_fw.sh "$(FW_PKG)" $(CURDIR)/$O/fw $(FW) $(FW_FILES) $(FW_INFO)
 
-ifeq ($(FW),hnav)
 release: fw
-	tools/release.sh "$(FW_PKG)" $O/fw/card $O/mmi3g-endgame-$(shell sed -n 's/^ifs-root=//p' version.txt).zip
-else
-release:
-	@echo "no $(FW) release: it is not tested in a car yet, make fw $(FW) packs the card" >&2; exit 1
-endif
+	tools/release.sh "$(FW_PKG)" $(FW) $O/fw/card $O/$$(tools/release_name.sh $(FW)).zip
 
 firmware $(FIRMWARE):
 	tools/unpack_fw.sh "$(FW_PKG)" $(CURDIR)/firmware $(FW)

@@ -2,15 +2,18 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-usage='usage: release.sh <package> <card> <zip>'
-pkg=$("$root/tools/fw_pkg.sh" "${1:?$usage}" hnav)
-card=$(cd "${2:?$usage}" && pwd)
-zip=$(realpath -m "${3:?$usage}")
+usage='usage: release.sh <package> <firmware> <card> <zip>'
+. "$root/tools/fw.sh" "${2:?$usage}"
+pkg=$("$root/tools/fw_pkg.sh" "${1:?$usage}" "$fw_id")
+card=$(cd "${3:?$usage}" && pwd)
+zip=$(realpath -m "${4:?$usage}")
 
-(cd "$pkg" && sha256sum -c --quiet "$root/layout/fw.sha256") || { echo "$pkg: not the stock K0257_6 update (layout/fw.sha256)" >&2; exit 1; }
-want=$(cut -c67- "$root/layout/fw.sha256" | LC_ALL=C sort)
+(cd "$pkg" && sha256sum -c --quiet "$root/$FW_PKG_SUMS") || { echo "$pkg: not the stock $FW_NAME update ($FW_PKG_SUMS)" >&2; exit 1; }
+want=$(cut -c67- "$root/$FW_PKG_SUMS" | LC_ALL=C sort)
 have=$(cd "$card" && find . -type f | sed 's,^\./,,' | LC_ALL=C sort)
 [ "$want" = "$have" ] || { diff <(echo "$want") <(echo "$have") >&2; echo "$card: files differ from the stock update" >&2; exit 1; }
+release=$("$root/tools/release_name.sh" "$fw_id")
+tr -d '\r' < "$card/metainfo2.txt" | grep -x "release = \"$release\"" > /dev/null || { echo "$card: not built as $release" >&2; exit 1; }
 
 rm -f "$zip"
 mkdir -p "$(dirname "$zip")"

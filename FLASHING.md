@@ -8,9 +8,10 @@ How a card built here gets onto the 3G High (K0257). Installing a release is in 
   `ifs-root` and `efs-system` only.
 - The update only offers a module whose version is higher than the installed one (a 2000 card over 2001 selects
   nothing), so `version.txt` gets a higher `ifs-root`/`efs-system` number for every card.
-- `make release hnav` writes `out/build/mmi3g-endgame-<ifs-root version>.zip`: the whole card, to be extracted to
-  the SD card's root.
-  `tools/publish.sh` tags `v<version>` on the pushed `main` and publishes the zip as a GitHub release, with the
+- `make release hnav` writes `out/build/HNav_endgame_<version>.zip` and `make release bnav`
+  `out/build-bnav/BNav_endgame_<version>.zip`: the whole card, to be extracted to the SD card's root. The same
+  name is the release the update menu shows.
+  `tools/publish.sh` tags `v<version>` on the pushed `main` and publishes both zips as a GitHub release, with the
   version's `CHANGELOG.md` section and a link to `INSTALL.md` as its description.
 - Start from an empty FAT32 SD card. Copy the contents of the card directory to its root and compare every file
   afterwards.

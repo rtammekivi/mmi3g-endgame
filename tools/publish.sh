@@ -4,14 +4,21 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 ver=$(sed -n 's/^ifs-root=//p' version.txt)
-zip=${1:-out/build/mmi3g-endgame-$ver.zip}
 tag=v$ver
-usage="usage: publish.sh [zip] (default out/build/mmi3g-endgame-$ver.zip from make release)"
 
-[ -f "$zip" ] || { echo "$zip: missing; run make release first. $usage" >&2; exit 1; }
-[ "$(sed -n 's/^efs-system=//p' version.txt)" = "$ver" ] || { echo "version.txt: ifs-root and efs-system differ" >&2; exit 1; }
-python3 -I -c 'import sys, zipfile; sys.stdout.buffer.write(zipfile.ZipFile(sys.argv[1]).read("metainfo2.txt"))' "$zip" |
-    grep -x "Version = \"$ver\"" > /dev/null || { echo "$zip: built from another version.txt" >&2; exit 1; }
+zips=()
+for fw in hnav bnav; do
+    . tools/fw.sh "$fw"
+    for key in ifs-root efs-system; do
+        [ "$(sed -n "s/^$key=//p" "$FW_VERSION")" = "$ver" ] || { echo "$FW_VERSION: $key is not $ver (version.txt)" >&2; exit 1; }
+    done
+    release=$(tools/release_name.sh "$fw")
+    zip=$FW_OUT/$release.zip
+    [ -f "$zip" ] || { echo "$zip: missing; run make release $fw first" >&2; exit 1; }
+    python3 -I -c 'import sys, zipfile; sys.stdout.buffer.write(zipfile.ZipFile(sys.argv[1]).read("metainfo2.txt"))' "$zip" |
+        tr -d '\r' | grep -x "release = \"$release\"" > /dev/null || { echo "$zip: not built as $release" >&2; exit 1; }
+    zips+=("$zip")
+done
 git diff --quiet HEAD -- || { echo "uncommitted changes" >&2; exit 1; }
 git fetch -q origin main
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "HEAD is not origin/main; push first" >&2; exit 1; }
@@ -26,4 +33,4 @@ printf '%s\n\n[Install](https://github.com/rtammekivi/mmi3g-endgame/blob/%s/INST
 
 git tag "$tag"
 git push origin "$tag"
-gh release create "$tag" "$zip" --title "mmi3g-endgame $ver" --notes-file "$notes"
+gh release create "$tag" "${zips[@]}" --title "mmi3g-endgame $ver" --notes-file "$notes"
