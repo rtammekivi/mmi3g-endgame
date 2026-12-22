@@ -3,8 +3,6 @@
 #include "CGMapView.h"
 #include "CHBTrace.h"
 
-void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
-extern const char mapViewFile[] __asm__("s_09833bcc");
 extern const CHBTraceInfo setScaleTrace __asm__("d_09d0d27c");
 extern const CHBTraceInfo setCameraTrace __asm__("d_09d0d2dc");
 
@@ -19,7 +17,7 @@ void CGMapView::setCenter(const CGMapPosition &center, int isUserMotion)
 {
     if (m_mode == 1 & isUserMotion == 1)
         m_isUserMotion = 1;
-    m_isTargetSet = 0;
+    m_targetState.m_isSet = 0;
     CGMapViewCamera camera(m_camera.camera());
     camera.setCenter(center);
     m_camera.moveTo(camera, 0, 1);

@@ -2,8 +2,6 @@
 /* asmtree-syms: _Z18pthread_mutex_lockPi=0x0804c770 _Z20pthread_mutex_unlockPi=0x0804bd28 _ZN15CGMapViewCameraC1ERKS_=0x08d30ae8 __fpscr_values=0x09a61230 */
 #include "CGMapView.h"
 
-void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
-extern const char mapViewFile[] __asm__("s_09833bcc");
 
 void CGMapView::contentChanged(int isCurrent)
 {

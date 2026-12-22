@@ -3,10 +3,8 @@
 #include "CGMapView.h"
 #include "CHBTrace.h"
 
-void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 int vectorMapCacheFlush(void *cache) __asm__("FUN_08d4f5a4");
 
-extern const char mapViewFile[] __asm__("s_09833bcc");
 extern const char drawnChangesFormat[] __asm__("s_09833eb8");
 extern const char incompleteText[] __asm__("s_09834020");
 extern const CHBTraceInfo drawingFinishedTrace __asm__("d_09d0d2a0");
@@ -134,7 +132,7 @@ void CGMapView::drawingFinished()
     if (m_drawing.m_flags & CGMapDrawing::Enabled) {
         if (m_viewMode.m_isIncomplete > 0) {
             trace.info(incompleteText);
-            if (!m_drawing.m_changes && !m_isAnimating) {
+            if (!m_drawing.m_changes && !m_camera.isAnimating()) {
                 int state = m_viewMode.m_isIncomplete;
                 m_drawTimer.start(state);
             }
