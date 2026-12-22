@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing */
-/* asmtree-syms: _ZN13CSectionTypesC1EPKii=0x08207834 _ZN13CHRISegmentIdC1Eisiicii=0x08213d6c strncpy=0x0804b1ac strncmp=0x0804b0cc sscanf=0x08e856e8 */
+/* asmtree-syms: _ZN13CSectionTypesC1EPKii=0x08207834 _ZN13CHRISegmentIdC1Eisiicii=0x08213d6c strncpy=0x0804b1ac strncmp=0x0804b0cc */
 #include "CGrmCommunication.h"
 #include "CHRISegmentId.h"
 
@@ -41,7 +41,7 @@ extern const char s_unknownCommand[] __asm__("s_0941c42c");
 
 extern "C" char *strncpy(char *to, const char *from, unsigned size);
 extern "C" int strncmp(const char *left, const char *right, unsigned size);
-extern "C" int sscanf(const char *text, const char *format, ...);
+int scanText(const char *text, const char *format, ...) __asm__("FUN_08e856e8");
 void *hbMemset(void *to, int value, unsigned size) __asm__("FUN_0804b7cc");
 extern const short *lowerCase __asm__("d_09a610ec");
 
@@ -118,7 +118,7 @@ const char *CGrmConsole::execute(const char *command)
         return s_otherCommand;
     if (!strncmp(name, s_scout, 6)) {
         int implementation = 0;
-        if (sscanf(name, s_scoutFormat, &implementation) != 1)
+        if (scanText(name, s_scoutFormat, &implementation) != 1)
             return s_scoutUnchanged;
         if (implementation == 0) {
             selectScout(0);
@@ -132,7 +132,7 @@ const char *CGrmConsole::execute(const char *command)
     }
     if (!strncmp(name, s_preferred, 5)) {
         int isOn = 0;
-        if (sscanf(name, s_preferredFormat, &isOn) != 1)
+        if (scanText(name, s_preferredFormat, &isOn) != 1)
             return s_preferredFailed;
         notifyPreferredRoute(isOn);
         if (!isOn)
@@ -141,7 +141,7 @@ const char *CGrmConsole::execute(const char *command)
     }
     if (!strncmp(name, s_trailShow, 6)) {
         int number;
-        if (sscanf(name, s_trailShowFormat, &number) == 1) {
+        if (scanText(name, s_trailShowFormat, &number) == 1) {
             CHRISegmentId id(0, number, -1, -1, 1, 3, 0);
             SPackedSegmentId packed;
             id.pack(&packed);
@@ -153,7 +153,7 @@ const char *CGrmConsole::execute(const char *command)
         }
     } else if (!strncmp(name, s_trailHide, 6)) {
         int number;
-        if (sscanf(name, s_trailHideFormat, &number) == 1) {
+        if (scanText(name, s_trailHideFormat, &number) == 1) {
             CHRISegmentId id(0, number, -1, -1, 1, 3, 0);
             SPackedSegmentId packed;
             id.pack(&packed);
@@ -165,7 +165,7 @@ const char *CGrmConsole::execute(const char *command)
         }
     } else if (!strncmp(name, s_trailDelete, 6)) {
         int number;
-        if (sscanf(name, s_trailDeleteFormat, &number) == 1) {
+        if (scanText(name, s_trailDeleteFormat, &number) == 1) {
             CHRISegmentId id(0, number, -1, -1, 1, 3, 0);
             SPackedSegmentId packed;
             id.pack(&packed);
@@ -176,7 +176,7 @@ const char *CGrmConsole::execute(const char *command)
         }
     } else if (!strncmp(name, s_tourShow, 6)) {
         int number;
-        if (sscanf(name, s_tourShowFormat, &number) == 1) {
+        if (scanText(name, s_tourShowFormat, &number) == 1) {
             CHRISegmentId id(0, number, -1, -1, 1, 8, 0);
             SPackedSegmentId packed;
             int visibility[5];
@@ -188,7 +188,7 @@ const char *CGrmConsole::execute(const char *command)
         }
     } else if (!strncmp(name, s_routeList, 6)) {
         int kind;
-        if (sscanf(name, s_routeListFormat, &kind) == 1) {
+        if (scanText(name, s_routeListFormat, &kind) == 1) {
             SGrmSectionsMessage request;
             request.m_orderType = CGrmCommunication::GetRouteSectionsStart;
             request.m_20 = 1;

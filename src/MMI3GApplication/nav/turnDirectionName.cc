@@ -1,6 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing */
-/* asmtree-syms: sprintf=0x08e85900 */
-extern "C" int sprintf(char *text, const char *format, ...);
+int formatText(char *text, const char *format, ...) __asm__("FUN_08e85900");
 
 extern char turnDirectionText[] __asm__("d_09b6eb34");
 extern const char s_unknown[] __asm__("s_094223a0");
@@ -73,6 +72,6 @@ const char *turnDirectionName(unsigned char direction)
             name = s_rightStraight;
         break;
     }
-    sprintf(turnDirectionText, s_direction, direction, name);
+    formatText(turnDirectionText, s_direction, direction, name);
     return turnDirectionText;
 }

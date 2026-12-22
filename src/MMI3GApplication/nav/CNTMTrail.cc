@@ -1,10 +1,10 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-cse-skip-blocks */
-/* asmtree-syms: sprintf=0x08e85900 open=0x0804cc5c close=0x0804d12c read=0x0804af98 write=0x0804a72c lseek=0x0804a17c tell=0x0804aae4 lseek64=0x0804cc24 mkdir=0x0804d110 unlink=0x0804b1e4 _ZN9CNTMTrailC1Ev=0x0820ccf0 _ZN10CTrailTextC1EPKvt=0x08e9d2bc _ZGVZ9trailPathvE4path=0x09b0dcb0 _ZZ9trailPathvE4path=0x09b0dcb8 */
+/* asmtree-syms: open=0x0804cc5c close=0x0804d12c read=0x0804af98 write=0x0804a72c lseek=0x0804a17c tell=0x0804aae4 lseek64=0x0804cc24 mkdir=0x0804d110 unlink=0x0804b1e4 _ZN9CNTMTrailC1Ev=0x0820ccf0 _ZN10CTrailTextC1EPKvt=0x08e9d2bc _ZGVZ9trailPathvE4path=0x09b0dcb0 _ZZ9trailPathvE4path=0x09b0dcb8 */
 #include "CNTMTrail.h"
 #include "navTrace.h"
 
 extern "C" {
-int sprintf(char *text, const char *format, ...);
+int formatText(char *text, const char *format, ...) __asm__("FUN_08e85900");
 int open(const char *path, int flags, ...);
 int close(int file);
 int read(int file, void *buffer, unsigned size);
@@ -54,8 +54,8 @@ int CNTMTrail::openFile(const char *extension, int flags) const
 {
     char path[260];
     char directory[260];
-    sprintf(path, s_filePath, trailPath(), m_id, extension);
-    sprintf(directory, s_directory, trailPath());
+    formatText(path, s_filePath, trailPath(), m_id, extension);
+    formatText(directory, s_directory, trailPath());
     int file = open(path, flags, 0600);
     if (file < 0) {
         mkdir(directory, flags);
@@ -86,7 +86,7 @@ int CNTMTrail::create(const CTrailMetaInfo &info)
 int CNTMTrail::removeFile(const char *extension) const
 {
     char path[260];
-    sprintf(path, s_filePath, trailPath(), m_id, extension);
+    formatText(path, s_filePath, trailPath(), m_id, extension);
     return unlink(path);
 }
 

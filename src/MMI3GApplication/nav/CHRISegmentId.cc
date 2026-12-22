@@ -1,10 +1,10 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing */
-/* asmtree-syms: strncmp=0x0804b0cc strncpy=0x0804b1ac sscanf=0x08e856e8 _ZN13CHRISegmentIdC1Eisiicii=0x08213d9a _ZN13CHRISegmentIdC2Eisiicii=0x08213d6c */
+/* asmtree-syms: strncmp=0x0804b0cc strncpy=0x0804b1ac _ZN13CHRISegmentIdC1Eisiicii=0x08213d9a _ZN13CHRISegmentIdC2Eisiicii=0x08213d6c */
 #include "CHRISegmentId.h"
 
 extern "C" int strncmp(const char *left, const char *right, unsigned size);
 extern "C" char *strncpy(char *to, const char *from, unsigned size);
-extern "C" int sscanf(const char *text, const char *format, ...);
+int scanText(const char *text, const char *format, ...) __asm__("FUN_08e856e8");
 
 extern const char s_hexPrefix[] __asm__("s_0941ea2c");
 extern const char s_hexNumber[] __asm__("s_0941ea30");
@@ -51,12 +51,12 @@ void CHRISegmentId::parse(const CSegmentText &text)
             for (int i = 0; i < 4; i++) {
                 number[0] = 0;
                 strncpy(number, position, 8);
-                count += sscanf(number, s_hexNumber, &packed.m_part[i]);
+                count += scanText(number, s_hexNumber, &packed.m_part[i]);
                 position += 8;
             }
         }
     } else {
-        count = sscanf(text.text(), s_numbers, &packed.m_part[0], &packed.m_part[1], &packed.m_part[2],
+        count = scanText(text.text(), s_numbers, &packed.m_part[0], &packed.m_part[1], &packed.m_part[2],
                        &packed.m_part[3]);
     }
     if (count == 4)
