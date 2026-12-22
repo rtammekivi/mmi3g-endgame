@@ -276,6 +276,7 @@
 08070ce8 src/SSSProcess/verulelist/VERulePatternList_SetVERulePatternInList.c
 08070e2c src/SSSProcess/verulelist/SSVERulePatternList_Clear.c
 08071190 src/SSSProcess/spm/BuildAndSendSimpleResp.c
+0807180c src/SSSProcess/spm/SPM_CtrlResetCB.c
 080722e4 src/SSSProcess/spm/SPM_ConvertListGetStatusCB.c
 080723ac src/SSSProcess/spm/SPM_ConvertListWaitCB.c
 08072524 src/SSSProcess/SPM_AbortConvertListWaitCB.c
@@ -297,6 +298,7 @@
 08075cb8 src/SSSProcess/spm/SPMTrace_AddElem.c
 08077bb4 src/SSSProcess/SPMConvert_LockedOp.c
 08077c10 src/SSSProcess/SPMConvert_GetF36.c
+08077c28 src/SSSProcess/spm/SPMConvert_Destroy.c
 08077f08 src/SSSProcess/SPMConvert_GetF12.c
 08077f7c src/SSSProcess/SPMConvert_849.c
 08077fa8 src/SSSProcess/spm/SPMConvert_CreateResp.c
@@ -334,12 +336,17 @@
 0807d1dc src/SSSProcess/Matcher_896.c
 0807d208 src/SSSProcess/spm/SPMInitResponse.c
 0807d2a4 src/SSSProcess/spm/SPMAddError.c
+0807f1f4 src/SSSProcess/spm/SPMMatch_SetMatrixVersionResp.c
+0807f49c src/SSSProcess/spm/SPMMatchSetVersInfoRespGCFStruct.c
+0807f718 src/SSSProcess/spm/MatcherVersionInfo.c
 0807f968 src/SSSProcess/Matcher_905.c
 0807f994 src/SSSProcess/spm/SPMMatchSendResponse.c
 080808e4 src/SSSProcess/SPMResult_SetF8.c
 08080958 src/SSSProcess/SPMResult_913.c
 080809a8 src/SSSProcess/spm/SPMMatchSCLDeleteOneSCL.c
 08080acc src/SSSProcess/spm/MatcherCloseMultiList.c
+08080bdc src/SSSProcess/spm/SPMMatch_Destroy.c
+08080de8 src/SSSProcess/spm/SPMMatch_Create.c
 08081048 src/SSSProcess/spm/SPM_MatchSCLDelete.c
 08081130 src/SSSProcess/SPMResult_920.c
 0808118c src/SSSProcess/spm/SPMMsg_FreeStrings.c
@@ -364,6 +371,7 @@
 08081b78 src/SSSProcess/spm/SPMResult_Insert.c
 08081c2c src/SSSProcess/spm/SPMTable_Free.c
 08081cb8 src/SSSProcess/spm/SPMResult_Seek.c
+08081dc4 src/SSSProcess/spm/SPMResult_Truncate.c
 08081e50 src/SSSProcess/spm/SPMResult_SetIndex.c
 08081ec0 src/SSSProcess/SCLList_947.c
 08081f58 src/SSSProcess/spm/SPMResult_AllocEntries.c
@@ -400,6 +408,7 @@
 08083030 src/SSSProcess/SCLList_ReadF8_2.c
 08083054 src/SSSProcess/SCLList_GetF12.c
 08083314 src/SSSProcess/spm/SCLFile_Close.c
+08083408 src/SSSProcess/spm/SCLFile_GetData.c
 08083534 src/SSSProcess/spm/SCLFile_GetInlineData.c
 08083654 src/SSSProcess/spm/SCLFile_GetIndex.c
 080837d4 src/SSSProcess/spm/SCLFile_GetEntries.c
@@ -410,7 +419,9 @@
 08083e00 src/SSSProcess/spm/SCL_Free.c
 08083fd4 src/SSSProcess/SCLList_ReadF12.c
 0808401c src/SSSProcess/spm/SCLList_Append.c
+080840c0 src/SSSProcess/spm/SCLList_Lock.c
 08084210 src/SSSProcess/spm/SCLList_Contains.c
+080843ac src/SSSProcess/spm/SCL_Create.c
 08084480 src/SSSProcess/SCLList_1009.c
 080844dc src/SSSProcess/SCLList_SetF28.c
 08084500 src/SSSProcess/SCLList_1011.c

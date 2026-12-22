@@ -29,7 +29,7 @@ struct SPMMatcher {
     int f16[3];
     int abort;
     int f32[4];
-    int f48;
+    void *confMatrix;
     int f52;
     void *uniConv;
     int f60;
