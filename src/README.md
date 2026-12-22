@@ -44,6 +44,7 @@
 - `dev-inic-flasher`: INIC flash resource manager
 - `dspwatch`: DSP debug area monitor
 - `mmelauncher`: MME launcher and supervisor
+- `dev-ipc`: Harman IPC resource manager
 - `dev-mlb`: MOST MediaLB resource manager
 - `devn-mlb.so`: MOST MediaLB io-net driver
 - `iofs-pfs.so`: MTP Play for Sure filesystem driver
