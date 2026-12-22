@@ -55,6 +55,12 @@ typedef struct {
     int h;
 } Region;
 
+typedef struct {
+    unsigned mode;
+    gf_color_t color0;
+    gf_color_t color1;
+} ChromaKey;
+
 typedef struct Layer Layer;
 
 typedef struct {
@@ -134,7 +140,7 @@ typedef struct {
     Region damage[3];
     gf_surface_t lastSurface;
     int copied;
-    gf_chroma_t chroma;
+    ChromaKey chroma;
 } Displayable;
 
 extern gf_dev_t device __asm__("d_08054404");
@@ -187,7 +193,7 @@ void clearLayerAlphaSurface(Layer *layer) __asm__("FUN_08045c38");
 void clearLayerSurface(Layer *layer) __asm__("FUN_08045d8c");
 void makeLayerAlphaSurface(Layer *layer) __asm__("FUN_08045f64");
 void makeLayerSurface(Layer *layer, int w, int h) __asm__("FUN_08046150");
-int isNextBufferFree(Layer *layer) __asm__("FUN_080465d8");
+int isNextBufferFree(Layer *layer, int buffer) __asm__("FUN_080465d8");
 int calculateBounds(Layer *layer, int *x1, int *y1, int *x2, int *y2) __asm__("FUN_0804636c");
 void mergeDisplayable(Layer *layer, Displayable *displayable, int x, int y, int index) __asm__("FUN_08044bfc");
 void insertDisplayable(int index, int position, Displayable *displayable) __asm__("FUN_08046cf4");

@@ -23,7 +23,7 @@ typedef struct {
     int setSurface;
     gf_surface_t surface;
     int setChroma;
-    gf_chroma_t chroma;
+    ChromaKey chroma;
     int setEnabled;
     int enabled;
     int setVideo;
@@ -48,6 +48,7 @@ typedef struct {
 } UpdateList;
 
 extern UpdateList updateList __asm__("d_080586a0");
+extern void (*updateCallback)(int display) __asm__("d_08054400");
 extern pthread_t updateThread __asm__("d_080586a8");
 
 #define exchangeUids(displayable, a, b)                                     \

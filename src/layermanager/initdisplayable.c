@@ -2,7 +2,7 @@
 #include "layermanager.h"
 #include "surfacecache.h"
 
-int isNextBufferFree(Layer *layer)
+int isNextBufferFree(Layer *layer, int buffer)
 {
     gf_surface_t surface;
     ListNode *node;

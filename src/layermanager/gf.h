@@ -70,6 +70,7 @@ typedef struct {
     unsigned mode;
     gf_color_t color0;
     gf_color_t color1;
+    unsigned reserved[5];
 } gf_chroma_t;
 
 int gf_dev_attach(gf_dev_t *pgdev, const char *name, gf_dev_info_t *info);
@@ -124,7 +125,7 @@ int gf_draw_rect(gf_context_t context, int x1, int y1, int x2, int y2);
 int gf_draw_blit2(gf_context_t context, gf_surface_t src, gf_surface_t dst, int sx1, int sy1, int sx2, int sy2,
                   int dx, int dy);
 
-int gf_vcap_attach(gf_vcap_t *pvcap, gf_dev_t gdev, int index);
+int gf_vcap_attach(gf_vcap_t *pvcap, gf_dev_t gdev, int index, unsigned flags);
 void gf_vcap_detach(gf_vcap_t vcap);
 void gf_vcap_enable(gf_vcap_t vcap);
 void gf_vcap_disable(gf_vcap_t vcap);
