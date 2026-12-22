@@ -5380,6 +5380,9 @@ split src/MMI3GApplication/nav/CGrammarNodeRef_list.cc
 split src/MMI3GApplication/nav/CGrammarReader_rules.cc
 split src/MMI3GApplication/nav/CLinearizer_text.cc
 split src/MMI3GApplication/nav/CUnifyEngine.cc
+split src/MMI3GApplication/nav/CConstituentAgenda_collect.cc
+split src/MMI3GApplication/nav/CConstituentQueue_list.cc
+split src/MMI3GApplication/nav/CSpeechGrammar_text.cc
 split src/MMI3GApplication/nav/coordinateDistance.cc
 split src/MMI3GApplication/nav/integerSquareRoot.cc
 split src/MMI3GApplication/nav/CAtlasContainerJob.cc

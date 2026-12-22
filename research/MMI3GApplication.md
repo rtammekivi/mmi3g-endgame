@@ -4637,3 +4637,5 @@ Parked functions, each complete in logic; the differences are what is left after
     tried digit locals, a stepping slot pointer, quotient by hand and signed/long types.
   - `08e5ed94` `CConstituentTraversor::compare` (-3 +1): the last `return 1` keeps its own `bra; nop` to the epilogue, ours falls into
     `mov #-1`; tried nested ifs, `goto`, a result variable, inline helpers, inverted conditions.
+  - `08e5fa80` `CConstituentTraversor::resume` (-15 +15): the pending flag is in `r9` and `this + 64` in `r10`, ours swapped; tried a list
+    reference and pointer, the flag as counter, late assignment, the depth declared first or counted in the state.
