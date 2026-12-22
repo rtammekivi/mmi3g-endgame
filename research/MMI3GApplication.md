@@ -3153,3 +3153,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `08fe3bf8`, `08fe3c98` (`Ctemicmicrophoneapi::onSendMuteSwitch`, `onModeMicPreProcessing`, 2 lines each) and `08fe3d38`
     (`onMicClippingStatistic`): the zero stored to the error pointer is in r0, ours in r1 or shared with the flag. Ruled out:
     declaration orders, `bool` flag, array, struct and volatile pointers, chained assignment.
+  - `08fe75e4` (`CGDSPSinkDTCPExchange::processMessage`, 8 lines): the event pointer and the zero of the text buffer have r8 and
+    r9 swapped. Ruled out: declaration orders of the buffers and index, message before the trace, an early index.
+- `08fe5bf8` is static-initialiser glue (four tables at `09d7ccb4`-`09d7cce4`), skipped.

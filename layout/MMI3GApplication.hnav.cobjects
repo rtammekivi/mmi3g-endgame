@@ -2797,6 +2797,7 @@ split src/MMI3GApplication/gcf/CGcfApiBase.cc
 split src/MMI3GApplication/gcf/CGScpApi.cc
 split src/MMI3GApplication/gcf/CGScpApiDispatch.cc
 split src/MMI3GApplication/gcf/Ctemicscpapi.cc
+split src/MMI3GApplication/dtcp/CGDSPSinkDTCPExchange.cc
 split src/MMI3GApplication/telephony/CSGTelephonyDevicePhoneClientMessages.cc
 split src/MMI3GApplication/gcf/Ctemicmicrophoneapi.cc
 split src/MMI3GApplication/gcf/CtemicBthsApi_ref.cc
