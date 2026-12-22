@@ -168,6 +168,15 @@ public:
     virtual void requestReadString(const long long &key) __asm__("FUN_089252d4");
     virtual void requestWriteInt(const long long &key, const int &value) __asm__("FUN_08925028");
 
+    void setHostState(int status, int state)
+    {
+        m_intResult = 1;
+        if (status == 2) {
+            if (state == 1)
+                m_intResult = 2;
+        }
+    }
+
     CUsbDeviceInfo *m_deviceInfo;
     CUsbDeviceControl *m_deviceControl;
     CUsbDevice m_device;
@@ -195,6 +204,14 @@ class CDabTuner {
 public:
     void requestSeek(const int &direction) __asm__("FUN_0916ecbc");
     void setMonitoring(int on) __asm__("FUN_0916ed38");
+    void setServiceMask(unsigned short mask) __asm__("FUN_0916ef88");
+    const int &maskStatus() const { return m_maskStatus; }
+    const unsigned short &mask() const { return m_mask; }
+
+    int m_0[83];
+    unsigned short m_mask;
+    int m_150[8];
+    int m_maskStatus;
 };
 
 class CEngineeringAccessDab : public CEngineeringAccess, public CEngineeringListener {
@@ -202,8 +219,14 @@ public:
     virtual ~CEngineeringAccessDab();
     virtual void requestWriteString(const long long &key, const CHBString &text) __asm__("FUN_0892c03c");
 
+    int serviceEnabled(int key) __asm__("FUN_0892bf80");
+    int setServiceEnabled(int key, int on) __asm__("FUN_0892c728");
+
     int m_74[5];
     CDabTuner *m_tuner;
+    int m_8c[2];
+    short m_service;
+    unsigned short m_serviceMask;
 };
 
 class CTunerAnnouncementListener : public CEngineeringListener {
