@@ -252,10 +252,17 @@
 080652c0 src/SSSProcess/prompter/playerSetMarkerEvent.c
 080654d0 src/SSSProcess/Prompt_723.c
 0806582c src/SSSProcess/dsrenroll/SSDsrEnroll_Destroy.c
+080659d4 src/SSSProcess/dsrenroll/SSDsrEnroll_EvaluateTEError.c
 08065be0 src/SSSProcess/dsrenroll/DSR_GetFreePatternNr.c
 08065dd4 src/SSSProcess/dsrenroll/DSR_GetNrOfPatterns.c
 08065f90 src/SSSProcess/dsrenroll/GetPatternNrList.c
 0806604c src/SSSProcess/dsrenroll/DSR_GetPatternNrList.c
+08066228 src/SSSProcess/dsrenroll/GetPatterns.c
+080664cc src/SSSProcess/dsrenroll/DSR_GetPatterns.c
+08066618 src/SSSProcess/dsrenroll/SendCall2VERulePatternListSvcComp.c
+0806670c src/SSSProcess/dsrenroll/DSR_SetPatterns.c
+08066e38 src/SSSProcess/dsrenroll/DeletePatterns.c
+08066fd8 src/SSSProcess/dsrenroll/DSR_DeletePatterns.c
 0806d7a0 src/SSSProcess/Prompt_764.c
 0806e8b0 src/SSSProcess/Prompt_778.c
 0806fba8 src/SSSProcess/AmxSvcComp_RemoveExOutputChannel.c

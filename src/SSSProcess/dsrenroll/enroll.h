@@ -2,10 +2,15 @@ struct GCFStruct {
     int type;
 };
 
+struct SSDsrEnrollConfig {
+    void *f0[5];
+    const char *callname;
+};
+
 struct SSDsrEnroll {
     void *cdispatcher;
     void *f4;
-    void *f8;
+    struct SSDsrEnrollConfig *config;
     void *patternList;
     void *dsr;
     void *f20;
