@@ -730,6 +730,7 @@ object ident_verbose .text 000261f4 0002621c .data 00081de8 00081dec
 object ident_str .text 0002621c 000263b8 .bss 0009277c 00092784
 object ident_str2key .text 000263b8 000263f4
 object ident_init .text 000263f4 0002650c
+object ident_check .text 0002650c 000266b8
 object ident_strerror .text 000266b8 000266dc .rodata 00078d38 00078d50
 object ident_free .text 000266dc 000267b0
 object ident_read_b .text 000267b0 0002691c
