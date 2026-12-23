@@ -1,6 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08050968 _ZN8CHBTraceD1Ev=0x0805091c _Znwj=0x080550a0 _ZN14CHBThreadAgentC2Ev=0x0804c80c _ZN14CHBThreadAgentD2Ev=0x0804c830 _ZN16CHBThreadAddressC1Eii=0x0804c9a4 _ZN16CHBThreadAddressC1ERKS_=0x0804c9ca _ZN16CHBComponentListC1Ei=0x0805c258 _ZN13CHBHolderListC1Ei=0x0805c278 _ZN14CHBPointerListD2Ev=0x0804b204 _ZN20CHBComponentRegistryC1ERKS_=0x0804914a _ZN20CHBComponentRegistryD1Ev=0x08049138 _ZTV15CHBComponentMux=0x08077da4 _ZN15CHBComponentMuxC1EPPFP18CHBComponentHoldervEiRK16CHBThreadAddressRK20CHBComponentRegistry=0x0805cd08 _ZN15CHBComponentMuxD1Ev=0x0805c554 _ZN15CHBComponentMuxD0Ev=0x0805c458 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08050968 _ZN8CHBTraceD1Ev=0x0805091c _ZN9CHBStringD1Ev=0x0804fd4c _Znwj=0x080550a0 _ZN14CHBThreadAgentC2Ev=0x0804c80c _ZN14CHBThreadAgentD2Ev=0x0804c830 _ZN16CHBThreadAddressC1Eii=0x0804c9a4 _ZN16CHBThreadAddressC1ERKS_=0x0804c9ca _ZN16CHBComponentListC1Ei=0x0805c258 _ZN13CHBHolderListC1Ei=0x0805c278 _ZN14CHBPointerListD2Ev=0x0804b204 _ZN20CHBComponentRegistryC1ERKS_=0x0804914a _ZN20CHBComponentRegistryD1Ev=0x08049138 _ZTV15CHBComponentMux=0x08077da4 _ZN15CHBComponentMuxC1EPPFP18CHBComponentHoldervEiRK16CHBThreadAddressRK20CHBComponentRegistry=0x0805cd08 _ZN15CHBComponentMuxD1Ev=0x0805c554 _ZN15CHBComponentMuxD0Ev=0x0805c458 */
 #pragma interface
+#include "CHBString.h"
 #include "CHBTrace.h"
 
 int hbThreadId() __asm__("FUN_08059818");
@@ -16,6 +17,11 @@ extern const char componentMuxFile[] __asm__("s_08077dd0");
 extern const char interfaceMissing[] __asm__("s_08077de4");
 extern const char noText[] __asm__("d_08077e14");
 extern const char requestedInterfaceMissing[] __asm__("s_08077e18");
+extern const char legacyComponent[] __asm__("s_08077e5c");
+extern const char unknownEvent[] __asm__("s_08077e64");
+extern const char componentLoaded[] __asm__("s_08077e68");
+extern const char invalidDestination[] __asm__("s_08077e90");
+extern const CHBTraceInfo receiveTrace __asm__("d_08080774");
 extern const CHBTraceInfo loadTrace __asm__("d_08080780");
 
 class CHBThreadAddress {
@@ -46,6 +52,7 @@ public:
     virtual void send();
     virtual void vf16();
     virtual const char *const &name() const;
+    CHBString sender(const CHBComponentRegistry &registry) const __asm__("FUN_0804c6cc");
 
     int m_4[6];
     int m_component;
@@ -273,6 +280,57 @@ void CHBComponentMux::load(int index)
         }
         if (!m_components.at(index))
             hbAssertFailed(358, componentMuxFile);
+    }
+}
+
+static inline const char *eventName(const CHBMessage &message)
+{
+    return message.name() ? message.name() : unknownEvent;
+}
+
+void CHBComponentMux::receive(CHBMessage &message)
+{
+    CHBTrace trace(&receiveTrace);
+    int index = message.m_component;
+    unsigned short thread = message.m_thread;
+    if (thread == hbThreadId()) {
+        bool ready = true;
+        CHBComponent *component = m_components.at(index);
+        if (!component) {
+            if (!index) {
+                mainComponent();
+            } else {
+                CHBThreadAddress sender((unsigned short)message.m_sender, message.m_sender >> 16);
+                m_loader = m_registry.name(sender);
+                if (!m_loader) {
+                    if (message.m_sender >> 16 == 0xffff)
+                        m_loader = legacyComponent;
+                    else
+                        m_loader = noText;
+                }
+                load(index);
+                const char *application = hbApplicationName();
+                trace.info(componentLoaded, application, eventName(message), message.sender(m_registry).c_str());
+                m_loader = 0;
+            }
+            component = m_components.at(index);
+            if (!component) {
+                hbAssertFailed(275, componentMuxFile);
+                ready = false;
+            }
+        }
+        if (ready) {
+            m_current = index;
+            CHBComponent *receiver = m_components.at(index);
+            hbSetCurrentComponent(receiver->id());
+            receiver->receive(message);
+            m_current = -1;
+        }
+    } else {
+        CHBString text;
+        const char *event = eventName(message);
+        text.format(invalidDestination, event, message.sender(m_registry).c_str());
+        hbCheckFailed(292, componentMuxFile, text.c_str());
     }
 }
 
