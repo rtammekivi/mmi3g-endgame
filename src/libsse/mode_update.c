@@ -15,7 +15,7 @@ typedef struct {
     int f4;
 } Pair;
 
-extern int mode_apply(void *dst, int a, int b, int c) __asm__("FUN_0001a228");
+extern int signal_generate(void *dst, int a, int b, int c);
 void clear_flags(void *o);
 
 int mode_update(void *a, void *b, void *c, Mode *o, Pair *p)
@@ -25,18 +25,18 @@ int mode_update(void *a, void *b, void *c, Mode *o, Pair *p)
 
     switch (o->f36) {
     case 2:
-        r = mode_apply((char *)o + 0xa4, o->f12, o->f4, p->f4);
+        r = signal_generate((char *)o + 0xa4, o->f12, o->f4, p->f4);
         break;
     case 3:
-        r = mode_apply((char *)o + 120, o->f12, o->f4, p->f0);
+        r = signal_generate((char *)o + 120, o->f12, o->f4, p->f0);
         break;
     case 4:
-        r = mode_apply((char *)o + 0xa4, o->f12, o->f4, p->f4);
+        r = signal_generate((char *)o + 0xa4, o->f12, o->f4, p->f4);
         if (r == 0) {
             o->f36 = 3;
             o->fd1 = r;
         }
-        s = mode_apply((char *)o + 120, o->f12, o->f4, p->f0);
+        s = signal_generate((char *)o + 120, o->f12, o->f4, p->f0);
         if (s == 0) {
             o->f36 = 2;
             o->fd0 = s;

@@ -269,6 +269,20 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
 - SPM and DSR: `08072758` (2), `08072c70` (3), `08071dd4` (61), `08073b50` (56), `080743ec` (64), `080793c4` (44),
   `0808306c` (70), `08082918` (28), `0806a3c4` (9), `08078c64` (6), `080812a0` (5), `08077d68` (14), `08082768` (34),
   `0807d830` (52), `08083934` (10).
+- Speller (`spellm/`): `Spellm_AddMatch` `080d4f70` (15 of 338 halfwords, size right: r9/r11 swap in the sift-down of
+  the heap), `Spellm_LoadData` `080d90fc` (16 aligned, size right: the original has `start` in r6 and computes the size
+  argument there, ours r5), `Spellm_Create` `080d4994` (13 aligned, size right).
+- Speech output (`stts/`): `STTS_SynthesizeText` `080defdc` (21 of 274, size right: registers of the UTF-8
+  loop), `ExportRemoteReadThread` `080e4920` (4 aligned: only a `mov #0,r12` for `fail` is missing; initialising it in
+  the declaration changes the allocation), `STTS_PlayFile` `080e322c` (60 aligned, size right: the engine and the
+  inlined helper's error code swap r9/r10, and the second inline sets its `ret` with its own `mov #0,r10`).
+- DSR (`starrec/`, `dsrservice/`): `SSDsr_StartRecog` `080e8be8` (7 of 816, size right), `DsrF_LoadParams` `080aaf0c` (16
+  aligned, 4 bytes long: the address of the switch parser is in r2, ours r0), `DsrF_GetAdaptedModel` `080b1628` (7 of
+  254, size right: schedule of the loads of the pointer arguments), `Rps_DeclareParameter` `08105054` (3 of 218, size
+  right: schedule of `ret = 0`), `Phones_AddLength` `081026ec` (6 of 136, size right: r1/r2 and the operand order of an
+  add), `GrammarList_Select` `08110578` (6 of 360, size right: r1/r2), `CepstralTransform_Run` `0810b230` (14 aligned,
+  size right), `StarRecTree_Reopen` `08101650` (13 aligned, 4 bytes short), `Feat_Compute` `0810e4fc` (25 aligned, 4
+  bytes short).
 
 ### Drafts with the right structure
 
@@ -359,3 +373,21 @@ live length` from a `-dl -dg` dump.
   `080dad38` (unpacks one coded frame into 29 `unsigned short` parameters with `080dad0c`) and its caller `080daef0`
   (decodes the frame through `081119e4`, `08112208`, `08111d1c` into 240 samples) sit outside those ranges but are
   the same decoder's entry: skip.
+- `DecoderTts_SetOption` (`080dc37c`, options `VoiceID`, `OutputSampleRateID`, `TTSScrapTimeID`, `Mode` and `Reset`): 105
+  aligned, 4 bytes long; the prologue and the first half match. In the reset part the original stores `f80 = 0` and
+  `callbackArg = 0` from fresh zeros in r0/r1, ours from r13, known 0. The inlined request helper has its own copy of the
+  codec in r13, used only to signal the text mutex, and loads the name again for `*name`; passing the handle and copying it
+  in the helper changed nothing. `codec = handle` has to follow the initialisation of the text buffer. The `SampleRate`
+  string lies in the `.rodata` of `DecoderTts_Create.c`, so the two need one file or the `extern` form.
+- `SSDsr_RecogFromFile` (`080ea6c0`): 72 aligned, 16 bytes short.
+- `DSR_SetInfoMessage` (`080eeacc`, 84 aligned, 4 bytes short) and `DSR_CheckDSR` (`080ee68c`, 263 aligned): the search
+  loops of the original are entered with a `bra` to a bottom test on `found ^ 1`, a shape ours does not give.
+  `DSR_GetRecogInfo` (`080f002c`, no draft) has the same loop.
+- Drafts with the calls in place but registers or loop shapes far off, by aligned lines: `DecoderAns_Decode` `080a1954`
+  (134), `Spellm_SortUnits` `080cd3f4` (47), `Spellm_UnpackLanguage` `080d2aa8` (113), `Spellm_FindLanguages` `080d4024`
+  (50), `Spellm_SortMatches` `080d4b8c` (27), `Spellm_GetParam` `080d4cfc` (52, size right), `StarRecFile_Open` `080ffda0`
+  (69), `StarRecFile_Skip` `08100468` (90), `StarRecTree_MergeNodes` `08101940` (57, size right), `StarRecNet_Activate`
+  `081023b4` (183), `LexFile_BuildMasks` `08105f20` (75), `Lexicon_Create` `08107ec0` (68, size right),
+  `Srec_ComputeFeatures` `0810d29c` (220, size right), `Decoder_Transform` `0810d7b0` (104), `Agenda_Push` `081131f8` (49,
+  size right), `Chart_FindPath` `08113b40` (35, size right).
+- `08114e14`, `08114f90` and `0811511c` have the shape of the codec's code: look at them as part of it before trying them.

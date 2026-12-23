@@ -10,6 +10,8 @@ static int is_numeric(const char *s)
     return 1;
 }
 
+extern int is_unsigned_numeric(const char *s) __attribute__((alias("is_numeric")));
+
 int is_signed_numeric(const char *s)
 {
     unsigned char c;

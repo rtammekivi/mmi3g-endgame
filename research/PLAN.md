@@ -96,13 +96,13 @@ C++, libstdc++/libsupc++, QNX libc. Harman functions go to C one file each; then
 
 The SH7785 PCI server (`usr/bin/pci-sh7785`, `PL_qnx_pci-sh7785`), GCC 3.4.4 `-m4a -O2 -fomit-frame-pointer`, behind
 the asm-first link (ld 2.16.1, `hashorder split`); QNX's static slog object (`slog-1.17-nopic.s`) is linked behind
-`libc.so.2`. The PCI server unit from `0x08042980` to `main` (one translation unit: literals shared up to `main`)
-goes to C next; the parked config-file loader is in `research/pci-sh7785.md`.
+`libc.so.2`. Left in asm: `main`, the message handler `0x08047a80` and the parked functions in `research/pci-sh7785.md`.
 
 ## devc-ser8250hb
 
-Harman's 8250 serial driver on io-char (`usr/bin/devc-ser8250hb`), GCC 3.4.4 `-m4a`, 151 functions behind the
-asm-first link (ld 2.16.1, `hashorder split`, `.data` 8-aligned by `units/align.o`). The code from `0x08050120` (the
+Harman's 8250 serial driver on io-char (`usr/bin/devc-ser8250hb`), GCC 3.4.4 `-m4a`, behind the asm-first link (ld
+2.16.1, `hashorder split`, `.data` 8-aligned by `units/align.o`). io-char's `io_write` is left
+(`research/devc-ser8250hb.md`), with the driver's zeroed variables in asm. The code from `0x08050120` (the
 `_Salloc_*` allocator helpers) and QNX's static slog are linked behind `libc.so.2`.
 
 ## vdev-logvolmgr
@@ -138,7 +138,7 @@ behind the asm-first link (ndr's layout); C++ goes to source unit by unit (`rese
 ## srv-starter-QNX
 
 Harman's process launch manager, C (GCC 3.4.4 `-O2`, srv-starter-ClientQNX's flags), 93 functions behind the
-asm-first link; functions go to C one file each (`research/srv-starter-QNX.md`).
+asm-first link; `io_devctl_starter` and the data are left in asm (`research/srv-starter-QNX.md`).
 
 ## dev-mv2trace
 

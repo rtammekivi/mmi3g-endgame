@@ -25,9 +25,9 @@ extern const char g_empty[] __attribute__((visibility("hidden")));
 extern unsigned int StarRec_PAL_strlen(const char *s);
 extern int parse_name(const char *name, int *idx, int *channel);
 extern void set_error(SseHandle *h, int code);
-extern int read_value(const char *text, int elem, void *buf, unsigned int *size, int flag) __asm__("FUN_00020d0c");
+extern int read_value(const char *text, int elem, void *buf, unsigned int *size, int flag);
 extern int set_param(SseHandle *h, int idx, int channel, unsigned int size, void *buf);
-extern const char g_scratch_small[] __asm__("d_00034150") __attribute__((visibility("hidden")));
+extern const char g_scratch_small[] __attribute__((visibility("hidden")));
 
 int sseSetDataString(SseHandle *h, const char *name, const char *text)
 {

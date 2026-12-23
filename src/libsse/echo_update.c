@@ -1,7 +1,7 @@
 #include "sse.h"
 
 extern void blend_complex(Complex *, Complex *, Complex *, int, int, Complex *);
-extern void mix_rows(Complex *, Complex *const *, int, int, int) __asm__("FUN_000147e8");
+extern void mix_rows(Complex *, Complex *const *, int, int, int);
 extern void complex_sub(Complex *, const Complex *, const Complex *, int);
 extern void fill_float(Complex *, float, int);
 extern void call_30dc0(Complex *, Complex *, Complex *, int, int);

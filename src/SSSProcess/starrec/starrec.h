@@ -84,8 +84,8 @@ struct StarRecNet {
     int ntotal;
     int f24;
     void *f28;
-    int f32;
-    int f36;
+    char *words;
+    int *wordOffsets;
     char *states;
     unsigned char *flags;
     void *f48;
@@ -101,7 +101,8 @@ struct StarRecNet {
     int f88;
     struct StarRecHist **hist;
     int f96;
-    void *f100;
+    char *name;
+    int nameSize;
 };
 
 struct StarRecHeader {
@@ -170,15 +171,15 @@ struct StarRecDict {
     int f32;
     int f36;
     int f40;
-    void *f44;
-    void *f48;
+    char *words;
+    int *wordOffsets;
     void *f52;
-    int f56;
-    int f60;
-    int f64;
-    void *f68;
+    int nlocal;
+    int nglobal;
+    int nshared;
+    struct StarRecName *names;
     int f72;
-    void *f76;
+    char *text;
 };
 
 struct StarRecModel {
@@ -295,6 +296,6 @@ int Rps_SameName(const char *a, const char *b) __asm__("FUN_08104388");
 struct RpsItem *Rps_Find(struct Rps *rps, const char *name, int id) __asm__("FUN_081043d8");
 void Rps_Free(struct Rps **handle) __asm__("FUN_08104460");
 int Rps_Alloc(struct Rps **handle) __asm__("FUN_081044e8");
-int Rps_IsSpace(unsigned char c) __asm__("FUN_08104560");
+int Rps_IsSpace(char c) __asm__("FUN_08104560");
 
 #define STARREC_FREE(p) (internStarRec_PAL_free(p), (p) = 0)

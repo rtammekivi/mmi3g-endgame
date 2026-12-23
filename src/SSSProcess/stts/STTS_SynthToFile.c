@@ -19,7 +19,7 @@ int STTS_SynthToFile(const char *text, const char *file, void *handle, struct St
         ret = Svox_SynthToFile(stts->svox, text, (int)file);
         Svox_Finish(stts->svox);
         stts->f28 = 0;
-        stts->f32[0] = 0;
+        stts->f32 = 0;
     }
     return ret;
 }

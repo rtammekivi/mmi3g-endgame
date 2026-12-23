@@ -22,7 +22,7 @@ typedef struct {
 
 extern void fill_one(float *p, float v, int n);
 extern void *StarRec_PAL_memset(void *p, int c, unsigned int n);
-extern int fn_2f404(void *a, void *b) __asm__("FUN_0002f404");
+extern int reset_table(void *a, void *b);
 
 int reset_gains(Gains *o)
 {
@@ -46,7 +46,7 @@ int reset_gains(Gains *o)
         fill_one(o->f176, 1.0f, o->f0);
         if (o->f172 != 0)
             fill_one(o->f172, 1.0f, o->f0);
-        fn_2f404((void *)o->f216, (void *)o->f212);
+        reset_table((void *)o->f216, (void *)o->f212);
         StarRec_PAL_memset(o->f224, 0, o->f0);
     }
     return ret;

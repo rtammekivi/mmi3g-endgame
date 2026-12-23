@@ -1,7 +1,7 @@
 /* asmtree-cflags: -gcc=3.4 -Os -fno-gcse -fno-omit-frame-pointer */
 #include "stts.h"
 
-int SttsIo_Create(void **buf, void **io, unsigned int size, unsigned int cap)
+int SttsIo_Create(void **buf, void **io, unsigned int size, unsigned int cap, int owned)
 {
     int ret = 0;
 

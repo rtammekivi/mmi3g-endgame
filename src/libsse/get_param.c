@@ -42,7 +42,7 @@ typedef struct {
 extern char *StarRec_PAL_strncpy(char *, const char *, unsigned);
 extern int get_global_param(O *, int, int, void *, void *);
 extern int get_range_param(void *, int, void *, void *),
-    get_reduction_param(void *, int, void *, void *) __asm__("FUN_00022c48"),
+    get_reduction_param(void *, int, void *, void *),
     get_delay_param(void *, int, void *, void *), get_coupling_param(void *, int, void *, void *),
     get_channel_param(void *, int, void *, void *), get_gain_param(void *, int, void *, void *),
     get_level_param(void *, int, void *, void *), get_rate_param(void *, int, void *, void *);

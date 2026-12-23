@@ -11,7 +11,7 @@ typedef struct {
     short zeroStuff;
 } Resampler;
 
-extern void FUN_00024e7c(void *coef, void *state, short *buf, int mode, int n);
+extern void biquad_cascade(void *coef, void *state, short *buf, int mode, int n);
 
 void resample(const Resampler *const s, const short *const in, const int n, short *const out)
 {
@@ -48,7 +48,7 @@ void resample(const Resampler *const s, const short *const in, const int n, shor
         }
     } else
         StarRec_PAL_memcpy(s->buf, in, count * 2);
-    FUN_00024e7c(s->coef, s->state, s->buf, 0, total * down);
+    biquad_cascade(s->coef, s->state, s->buf, 0, total * down);
     if (s->zeroStuff != 0 && up > 1) {
         for (i = 0, j = 0; i < total; i++) {
             v = up * s->buf[j];

@@ -7,27 +7,25 @@
 #define SLOGC_PCI 17
 
 struct pci_resv {
-    uint32_t r00;
-    uint32_t r04;
-    uint8_t r08;
-    uint8_t r09;
-    uint8_t r0a;
-    uint8_t r0b;
+    uint8_t min_gnt;
+    uint8_t max_lat;
+    uint8_t devsel;
+    uint8_t fast_b2b;
+    uint8_t r04;
+    uint8_t cap_66mhz;
+    uint8_t r06;
+    uint8_t ndevs;
+    int bandwidth;
     uint8_t bus;
     uint8_t r0d;
     uint16_t r0e;
-};
-
-struct pci_dev {
-    uint8_t r00[10];
-    uint8_t hdr_type;
 };
 
 struct pci_bus {
     struct pci_bus *child;
     struct pci_bus *parent;
     struct pci_bus *next;
-    struct pci_dev *dev;
+    struct pci_devinfo *dev;
     uint8_t pri;
     uint8_t bus;
     uint8_t sub;
@@ -49,13 +47,14 @@ struct pci_bus {
 struct pci_bridge {
     struct pci_bridge *next;
     uint8_t pri;
-    uint8_t r05;
+    uint8_t devfn;
     uint8_t sec;
     uint8_t sub;
+    uint32_t class;
 };
 
 extern int pci_slogf(int code, int severity, const char *fmt, ...) __asm__("FUN_08042980");
-extern struct pci_bus *find_bus(uint8_t bus) __asm__("FUN_080433c0");
+extern struct pci_bus *find_bus(uint8_t bus);
 
 extern int pci_verbose __asm__("d_0805243c");
 extern struct pci_bridge *pci_bridges __asm__("d_08052450");
@@ -77,10 +76,11 @@ struct pci_res {
 };
 struct pci_devinfo {
     struct pci_devinfo *next;
-    uint32_t r04;
+    struct pci_bus *parent;
     uint8_t bus;
     uint8_t devfn;
-    uint8_t r0a[2];
+    uint8_t hdr_type;
+    uint8_t r0b;
     uint32_t irq;
     uint16_t vendor;
     uint16_t device;
@@ -96,7 +96,8 @@ struct pci_devinfo {
     uint32_t r110;
     uint8_t attach;
     uint8_t r115;
-    uint8_t r116[2];
+    uint8_t min_gnt;
+    uint8_t max_lat;
     uint8_t revision;
     uint8_t r119;
     uint8_t r11a;
@@ -114,7 +115,7 @@ struct pci_hw_funcs {
     int (*shutdown)(void *hdl);
     void *r0c;
     int (*read)(void *hdl, uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, void *buf);
-    int (*write)(void *hdl, uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, const void *buf);
+    int (*write)(void *hdl, uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, uint32_t val);
     void *r18[3];
     int (*xlate)(void *hdl, uint64_t addr, uint64_t *out, unsigned flags);
 };
@@ -148,18 +149,12 @@ extern struct pci_window *pci_windows __asm__("d_080524d4");
 extern uint64_t pci_io_alloc_base __asm__("d_080524a8");
 extern uint64_t pci_io_alloc_limit __asm__("d_080524b0");
 
-extern int PCI_read_config8(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, void *buf)
-    __asm__("FUN_08042ac0");
-extern int PCI_read_config16(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, void *buf)
-    __asm__("FUN_08042c20");
-extern int PCI_read_config32(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, void *buf)
-    __asm__("FUN_08042da0");
-extern int PCI_write_config8(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, const void *buf)
-    __asm__("FUN_08042e80");
-extern int PCI_write_config16(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, const void *buf)
-    __asm__("FUN_08043020");
-extern int PCI_write_config32(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, const void *buf)
-    __asm__("FUN_080431c0");
+extern int PCI_read_config8(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, void *buf);
+extern int PCI_read_config16(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, void *buf);
+extern int PCI_read_config32(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, void *buf);
+extern int PCI_write_config8(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, const void *buf);
+extern int PCI_write_config16(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, const void *buf);
+extern int PCI_write_config32(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, const void *buf);
 extern struct pci_bus *alloc_bus(uint8_t pri, uint8_t sec) __asm__("FUN_08043480");
 extern int reserve_resource(uint64_t start, uint64_t end, unsigned flags, uint8_t bus) __asm__("reserve_resource");
 extern int check_range(uint64_t addr, uint64_t size, unsigned flags, uint8_t bus) __asm__("check_range");

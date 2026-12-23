@@ -8,7 +8,7 @@ typedef struct {
 extern float g_a[] __asm__("d_0003d12c");
 extern float g_b[] __asm__("d_0003d530");
 extern int fft(float *p, int a, int n, float *t, float *u);
-extern int fn_31060(float *p, int a, int n) __asm__("FUN_00031060");
+extern int real_transform(float *p, int a, int n);
 
 void transform_load(Xf *o, int n, float *in, unsigned char *out)
 {
@@ -23,7 +23,7 @@ void transform_load(Xf *o, int n, float *in, unsigned char *out)
         in += 2;
         i++;
     } while (i <= half);
-    fn_31060(o->f4, 1, n);
+    real_transform(o->f4, 1, n);
     fft(o->f4, 1, n, g_b, g_a);
     StarRec_PAL_memcpy(out, o->f4, n << 2);
 }
