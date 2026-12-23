@@ -708,6 +708,7 @@ object src_read_process .text 00024690 0002480c
 object free_wrap .text 00024ae0 00024b04
 object src_paramset .text 00024b04 00024b94
 object src_queue .text 00024b94 00025124
+object src_resample .text 00025124 000252e4
 object src_get_len .text 000252e4 00025358
 object src_get_f .text 00025358 00025390
 object src_free_pair .text 00025390 00025414
