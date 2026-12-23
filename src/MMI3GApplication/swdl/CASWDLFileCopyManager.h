@@ -158,6 +158,7 @@ public:
     int preSpeechJob(const CASWDLFileCopyInfoVector &infos) __asm__("FUN_08647414");
     CSwdlStringVector deviceNames() __asm__("FUN_086478e8");
     void exportEntries(CSwdlStringVector &entries) __asm__("FUN_086479b0");
+    CSwdlDeviceVector devices() __asm__("FUN_08648854");
     void addInstalledModules() __asm__("FUN_08648ebc");
     int startCopy(int isRetry) __asm__("FUN_086490b0");
     int start() __asm__("FUN_08649384");

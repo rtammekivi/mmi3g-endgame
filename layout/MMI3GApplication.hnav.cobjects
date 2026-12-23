@@ -9178,6 +9178,7 @@ split src/MMI3GApplication/swdl/CASWDLFileCopyInfo_ctor.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_ctor.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_currentVersion.cc
+split src/MMI3GApplication/swdl/CASWDLFileCopyManager_devices.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_dtor.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_versions.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyThread_run.cc

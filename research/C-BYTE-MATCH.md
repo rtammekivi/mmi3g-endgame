@@ -9772,3 +9772,11 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   the extended value in a stack slot: the conversion went through an inline helper taking a reference
   (`static inline unsigned char toByte(const signed char &c) { return c; }`). By value, with a cast or with a local
   the byte's pseudo takes the argument register as its preference.
+- **A `bool` result negated before the destructor of a temporary** (`mov #1,r3; mov r0,r9; jsr dtor; xor r3,r9` in
+  the slot, then `tst r9,r9` with no `extu.b`): `int isDifferent = (a == CSwdlString(x)) ^ 1; if (isDifferent)`. The
+  `^ 1` is done in `SImode` on the promoted return value inside the full expression; `!(a == b)` tests after the
+  destructor, and `bool` or `!` forms xor in `QImode` and extend (`CASWDLFileCopyManager_devices.cc`).
+- **Two stores of the same reloaded member, the address of the far one (`r8+64`) formed first in `r1` and both values
+  in `r2`**: the second store is an inline setter by value (`module.m_a = info.m_x; module.setState(info.m_x);`). Two
+  plain assignments give the second value `r1` and the address `r2`, after the load; a setter for both, or by
+  reference, reads the member once or orders the stores differently.

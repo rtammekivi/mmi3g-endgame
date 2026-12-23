@@ -41,6 +41,8 @@ struct CSwdlModuleStatus;
 
 class CSwdlModule {
 public:
+    CSwdlModule(const CSwdlString &name, unsigned char hardware, int isInstalled, int isDirectory);
+    ~CSwdlModule();
     CSwdlString name() const __asm__("FUN_08609e88");
     CSwdlString bootloaderPath() const __asm__("FUN_086744d0");
     CSwdlString applicationPath() const __asm__("FUN_086744f4");
@@ -50,6 +52,7 @@ public:
     unsigned char hardware() const { return m_hardware; }
     void setBootloaderPath(const CSwdlString &path) { m_bootloaderPath = path; }
     void setApplicationPath(const CSwdlString &path) { m_applicationPath = path; }
+    void setState(int state) { m_state = state; }
 
     int m_0;
     CSwdlString m_name;
@@ -74,6 +77,7 @@ public:
     int count() const __asm__("FUN_0860eae8");
     const CSwdlModule &operator[](int i) const __asm__("FUN_08610208");
     CSwdlModule &operator[](int i) __asm__("FUN_08644e04");
+    void append(const CSwdlModule &module) __asm__("FUN_0864840c");
 
 private:
     int m_0[24];
@@ -146,6 +150,7 @@ public:
     int setInfo(unsigned id, int busId, int language, int blockSize, int moduleCount, const CSwdlCodeVector &data)
         __asm__("FUN_086cc1d0");
     int isDowngradeSelected() const __asm__("FUN_08659ca0");
+    void addModule(const CSwdlModule &module) __asm__("FUN_0865ba3c");
 
     CSwdlString m_name;
     unsigned char m_index;
@@ -203,6 +208,7 @@ template <> void CHBList<CSwdlDeviceStatus>::append(const CSwdlDeviceStatus &val
 
 class CSwdlDeviceVector {
 public:
+    CSwdlDeviceVector(void *mutex);
     int count() const __asm__("FUN_0860ead8");
     const CSwdlDevice &operator[](int i) const __asm__("FUN_0860fea4");
     CSwdlDevice &operator[](int i) __asm__("FUN_0860fea4");
