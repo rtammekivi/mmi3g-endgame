@@ -388,6 +388,7 @@
 0807d1dc src/SSSProcess/Matcher_896.c
 0807d208 src/SSSProcess/spm/SPMInitResponse.c
 0807d2a4 src/SSSProcess/spm/SPMAddError.c
+0807d378 src/SSSProcess/spm/SPMMatch_AddResults.c
 0807f1f4 src/SSSProcess/spm/SPMMatch_SetMatrixVersionResp.c
 0807f49c src/SSSProcess/spm/SPMMatchSetVersInfoRespGCFStruct.c
 0807f718 src/SSSProcess/spm/MatcherVersionInfo.c
