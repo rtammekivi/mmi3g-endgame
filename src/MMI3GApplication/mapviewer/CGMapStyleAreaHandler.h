@@ -36,6 +36,9 @@ public:
     CGMapStyleArea &area(const SGMapElementAttribute *attribute, int height) __asm__("FUN_09272200");
     int setNaming(int type, int isEnabled) __asm__("FUN_09272344");
     void setPass(int pass) __asm__("FUN_092723c4");
+    int areaCount() const { return m_areaCount; }
+    unsigned heightCount() const { return m_heightCount; }
+    unsigned textureCount() const { return m_textureCount; }
 
 private:
     enum { AreaCount = 17, HeightType = 16, FirstType = 16 };

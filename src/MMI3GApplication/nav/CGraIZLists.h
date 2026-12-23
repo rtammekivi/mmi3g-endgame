@@ -31,6 +31,7 @@ inline int flagsOf(int way, int mask)
 
 class CGraIZVectorList {
 public:
+    CGraIZVectorList(unsigned int capacity, unsigned int buckets) __asm__("FUN_08f32738");
     unsigned int hash(unsigned int id) const __asm__("FUN_08f32710");
     int create() __asm__("FUN_08f32758");
     void clear() __asm__("FUN_08f327a4");
@@ -42,6 +43,8 @@ public:
     unsigned int count() const __asm__("FUN_08f329f0");
     CGraIZVector *vector(unsigned int index) const __asm__("FUN_08f30428");
     unsigned short indexOf(const CGraIZVector *vector) const { return vector - m_items; }
+    const unsigned short *sent(unsigned short *count) const __asm__("FUN_08f32a00");
+    unsigned short sentCount() const { return m_sentCount; }
     unsigned short room() const { return m_count < m_capacity ? m_capacity - m_count : 0; }
 
 private:
@@ -83,6 +86,7 @@ struct SGraIZPointKey {
 
 class CGraIZPointList {
 public:
+    CGraIZPointList(unsigned int capacity, unsigned int buckets, unsigned int links) __asm__("FUN_08f332a0");
     unsigned int hash(int x, int y, int layer) const __asm__("FUN_08f33274");
     int create() __asm__("FUN_08f332c4");
     void clear() __asm__("FUN_08f33310");
@@ -123,6 +127,15 @@ private:
 class CGraIZMessageBuffer {
 public:
     int reserve(unsigned int size) __asm__("FUN_08f33024");
+    CGraIZMessageBuffer() __asm__("FUN_08f3300a");
+    int begin(unsigned int size) __asm__("FUN_08f3309c");
+    void create() __asm__("FUN_08f330d0");
+    int putByte(signed char value) __asm__("FUN_08f330fc");
+    int putBytes(const void *data, unsigned int size) __asm__("FUN_08f33124");
+    int putShortAt(int value, unsigned int position) __asm__("FUN_08f33198");
+    int position() const __asm__("FUN_08f2dc04");
+    int size() const __asm__("FUN_08f33252");
+    char *data() const __asm__("FUN_08f33262");
     int putShort(int value) __asm__("FUN_08f33164");
     int putLong(int value) __asm__("FUN_08f331c0");
     int putLongAt(int value, unsigned int position) __asm__("FUN_08f3320a");

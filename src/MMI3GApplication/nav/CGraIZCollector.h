@@ -33,6 +33,10 @@ struct SGraIZManeuver {
     int m_to;
 };
 
+class CGraIZServer;
+
+int copyWays(const CGraIZServer *server, int from, int to, unsigned short count, SGraIZManeuver *maneuvers) __asm__("FUN_08f302c8");
+
 class CGraIZCollector {
 public:
     enum { NoError = 0, MissingShape = 6, InvalidData = 11 };
@@ -51,6 +55,8 @@ public:
     int insertVector(CGraIZVector *vector, unsigned short index, int isEnd, int isReplaced) __asm__("FUN_08f30c8c");
     int insertRoute() __asm__("FUN_08f31424");
     int collect(const CGraIZArea *area) __asm__("FUN_08f316f8");
+    SGraIZManeuver *maneuvers() { return m_maneuvers; }
+    void setManeuverCount(unsigned short count) { m_maneuverCount = count; }
 
 private:
     CGraIZPointList *m_points;

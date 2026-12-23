@@ -5,19 +5,40 @@
 
 #pragma interface
 
+struct SGdbTileElement;
+struct SGdbTileHeader;
+
+struct SGdbTileCorner {
+    void clear()
+    {
+        m_x = 0;
+        m_y = 0;
+    }
+
+    int m_x;
+    int m_y;
+};
+
 enum EPointExtra { PointExtra_None, PointExtra_Angle, PointExtra_Edges, PointExtra_EdgesOfFace, PointExtra_Face };
 
 class CGdbContentPointIterator : public CBlockIterator {
 public:
     CGdbContentPointIterator();
     static int get_lbits(const unsigned char *data, int position, int count) __asm__("FUN_09250d54");
+    void setElement(const SGdbTileElement *element) __asm__("FUN_09253294");
+    void open(const SGdbTileHeader *header) __asm__("FUN_09253334");
+    void close() __asm__("FUN_09253418");
+    void setPoints(unsigned type, unsigned offset, unsigned count, int geometry, int hasEdges, int isFace)
+        __asm__("FUN_092526f0");
+    void start() __asm__("FUN_09250f4c");
     void reset() __asm__("FUN_09250eac");
     int readExtra() __asm__("FUN_09250f64");
     void nextTriangleState(int edge) __asm__("FUN_09251044");
     int nextPointAbs(int &x, int &y) __asm__("FUN_0925113c");
     int nextPoint(int &x, int &y) __asm__("FUN_09251290");
     void skipExtras(int count) __asm__("FUN_09251530");
-    int skipPoints(int count) __asm__("FUN_092515d4");
+    void skipPoints(int count) __asm__("FUN_092515d4");
+    int getAverageExtra() const __asm__("FUN_092513b4");
     void calculateBounds() __asm__("FUN_09251be8");
     void readPackedPoint(int &x, int &y) __asm__("FUN_0925183c");
     void readPackedPointWithEdges(int &x, int &y) __asm__("FUN_092518a0");
@@ -32,15 +53,21 @@ private:
         int m_offset;
     };
 
+    static const SReader s_stepReader __asm__("d_099f5024");
+    static const SReader s_firstStepReader __asm__("d_099f502c");
+    static const SReader s_stepReaderWithEdges __asm__("d_099f5034");
+    static const SReader s_firstStepReaderWithEdges __asm__("d_099f503c");
+    static const SReader s_noReader __asm__("d_099f5328");
+
     static int isSet(const unsigned char *bits, int position)
     {
         return (bits[position >> 3] & (128 >> (position & 7))) != 0;
     }
 
     int m_8;
-    int m_12;
+    char m_12;
     int m_16;
-    short m_20;
+    unsigned char m_pointBits;
     short m_shift;
     int m_xOffset;
     int m_yOffset;
@@ -63,10 +90,8 @@ private:
     int m_68;
     int m_xBase;
     int m_yBase;
-    int m_left;
-    int m_bottom;
-    int m_right;
-    int m_top;
+    SGdbTileCorner m_lowerLeft;
+    SGdbTileCorner m_upperRight;
     int m_pointIndex;
     int m_position;
     const unsigned char *m_nextExtra;
@@ -81,5 +106,15 @@ private:
     int m_triangleState;
     SReader m_reader;
 };
+
+#define READ_POINT(x, y) \
+    do { \
+        ReadFunction function; \
+        if (m_reader.m_function & 1) \
+            function = *reinterpret_cast<ReadFunction *>(*reinterpret_cast<char **>(reinterpret_cast<char *>(this) + m_reader.m_offset) + m_reader.m_function - 1); \
+        else \
+            function = reinterpret_cast<ReadFunction>(m_reader.m_function); \
+        function(reinterpret_cast<char *>(this) + m_reader.m_offset, x, y); \
+    } while (0)
 
 #endif

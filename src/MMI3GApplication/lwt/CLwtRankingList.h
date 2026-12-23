@@ -11,6 +11,9 @@ public:
     CLwtRankingList();
     int insert(const T &value, const unsigned &cost);
     void clear();
+    int getAmount() const;
+    const T &getValue(int index) const;
+    const unsigned &getCost(int index) const;
 
     int m_amount;
     unsigned m_costs[MaximumAmount];

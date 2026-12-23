@@ -52,11 +52,23 @@ public:
     CGMapNameIcon *find(unsigned key, CGMapDrawContext *context, void *loader) __asm__("FUN_08d2006c");
 };
 
+class CGMapNameArchive {
+public:
+    int isLoaded() __asm__("FUN_08d1fdac");
+};
+
+struct CGMapNameLoader {
+    int m_reserved;
+    CGMapNameArchive *m_archive;
+};
+
 struct SGMapNameImages {
-    CGMapNameIcon *icon(unsigned key, CGMapDrawContext *context) { return m_cache.find(key, context, m_loader); }
+    CGMapNameIcon *icon(unsigned key, CGMapDrawContext *context) { return m_cache.find(key, context, &m_loader); }
+
+    int isLoaded() const { return m_loader.m_archive && m_loader.m_archive->isLoaded() == 1; }
 
     int m_reserved;
-    int m_loader[2];
+    CGMapNameLoader m_loader;
     CGMapNameIconCache m_cache;
 };
 
@@ -132,20 +144,20 @@ struct SGMapLayerTable {
 
 class CGMapPointContext {
 public:
-    virtual void context0();
-    virtual void context1();
+    virtual ~CGMapPointContext();
     virtual void context2();
     virtual void context3();
     virtual const CGMapFont *font(unsigned short id);
     virtual int pattern(int id);
     virtual void adjustColor(unsigned &color, int kind);
-    virtual void context7();
+    virtual unsigned scaleIndex(unsigned scale);
     virtual CGMapStylePOI *containerStyle();
+    virtual int isRotated();
 
-    CGMapNameIcon *icon(unsigned key) { return m_images->m_cache.find(key, m_device, m_images->m_loader); }
+    CGMapNameIcon *icon(unsigned key) { return m_images->m_cache.find(key, m_device, &m_images->m_loader); }
     CGMapNameIcon *icon(unsigned key, CGMapDrawContext *context)
     {
-        return m_images->m_cache.find(key, context, m_images->m_loader);
+        return m_images->m_cache.find(key, context, &m_images->m_loader);
     }
     unsigned points(const SGMapStylePointEntry **entries)
     {

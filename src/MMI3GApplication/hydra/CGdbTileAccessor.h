@@ -5,6 +5,7 @@
 
 #include "CGdbNameLanguage.h"
 #include "CGdbTileElements.h"
+#include "CGdbTmcRangeReader.h"
 #include "CTileAccessor.h"
 
 struct SGdbTileHeader {
@@ -36,7 +37,7 @@ struct SGdbNamingItem {
 };
 
 struct SGdbTmcRange {
-    CGdbElementType m_type;
+    CGdbTmcLocation m_location;
     unsigned short m_first;
     unsigned short m_last;
 };

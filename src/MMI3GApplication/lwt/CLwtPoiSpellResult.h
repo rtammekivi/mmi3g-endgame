@@ -8,14 +8,14 @@
 
 class CLwtPoiSpellResult : public CLwtPoiSearchResultBase {
 public:
-    CLwtPoiSpellResult(CNavDataQueue *queue);
+    CLwtPoiSpellResult();
     virtual ~CLwtPoiSpellResult();
     virtual int handleResult(const CLwtPoiResultHandle &handle) __asm__("FUN_08f2577c");
 };
 
 class CLwtPoiAmountResult : public CLwtPoiSearchResultBase {
 public:
-    CLwtPoiAmountResult(CNavDataQueue *queue);
+    CLwtPoiAmountResult();
     virtual ~CLwtPoiAmountResult();
     virtual int handleResult(const CLwtPoiResultHandle &handle) __asm__("FUN_08f25518");
 };

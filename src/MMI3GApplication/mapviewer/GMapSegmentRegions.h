@@ -70,4 +70,14 @@ static inline int computeRisingBack(const TGMapPoint &min, const TGMapPoint &fro
     return regions;
 }
 
+static inline int computeAboveMinimum(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to)
+{
+    return multiply(to.m_y - min.m_y, from.m_x - min.m_x) >= multiply(min.m_y - from.m_y, min.m_x - to.m_x) ? Region_All : 0;
+}
+
+static inline int computeBelowMaximum(const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max)
+{
+    return multiply(to.m_y - max.m_y, from.m_x - max.m_x) <= multiply(max.m_y - from.m_y, max.m_x - to.m_x) ? Region_All : 0;
+}
+
 #endif

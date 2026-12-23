@@ -91,6 +91,7 @@ public:
     void remove(CLwtPoiResultEntry *entry) __asm__("FUN_08f2ba9c");
     CLwtPoiResultEntry *find(const CISLitLocation &location, int type, int number, const char *name) __asm__("FUN_08f2bb14");
     int add(const CLwtPoiResultEntry &entry, int isReplacing) __asm__("FUN_08f2bbd0");
+    CLwtPoiResultEntry *findName(const char *name, int isSorted) const __asm__("FUN_08f2bf54");
     unsigned short finish(unsigned maximum, int isNumbered) __asm__("FUN_08f2bd44");
     void sort() __asm__("FUN_08f2be60");
     unsigned short load(int isNumbered) __asm__("FUN_08f2bec4");

@@ -112,6 +112,7 @@ public:
     int findPrecisePosition(int x, int y, int nodeIndex, int *preciseX, int *preciseY) __asm__("FUN_0925211c");
     void start() __asm__("FUN_09250f4c");
     void close() __asm__("FUN_09253418");
+    void restart() __asm__("FUN_09250eac");
     int getNextPoint(int &x, int &y) __asm__("FUN_0925113c");
 
     int m_0[10];

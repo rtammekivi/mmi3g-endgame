@@ -1,29 +1,13 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/hydra */
 /* asmtree-syms: _ZN18CGdbTmcRangeReaderC1Ev=0x09252224 _ZN18CGdbTmcRangeReaderD1Ev=0x09252280 */
 #include "CGdbTileAccessor.h"
+#include "CGdbTmcRangeReader.h"
 
 extern const CGnTraceContext traceTmcRanges __asm__("d_099f3c54");
 extern const char s_rangesGiven[] __asm__("s_099f3854");
 extern const char s_invalidRanges[] __asm__("s_099f3870");
 extern const char s_elementInRange[] __asm__("s_099f3644");
 extern const char s_invalidIndex[] __asm__("s_099f3880");
-
-class CGdbTmcRangeReader {
-public:
-    CGdbTmcRangeReader();
-    ~CGdbTmcRangeReader();
-    void open(const char *data) __asm__("FUN_09252434");
-    void next() __asm__("FUN_09252490");
-    CGdbElementType get(int index) const __asm__("FUN_092526a0");
-
-    int m_0;
-    int m_isValid;
-    int m_8[11];
-    int m_52[2];
-    int m_60;
-    int m_64[30];
-    int m_count;
-};
 
 unsigned short CGdbTileAccessor::readTmcRanges(unsigned elementIndex, unsigned short first, unsigned short size,
                                                SGdbTmcRange *ranges) const
@@ -59,7 +43,7 @@ unsigned short CGdbTileAccessor::readTmcRanges(unsigned elementIndex, unsigned s
                         unsigned short index = position + i - first;
                         if (index < size) {
                             SGdbTmcRange &range = ranges[index];
-                            range.m_type = reader.get(i);
+                            range.m_location = reader.get(i);
                             range.m_first = segment;
                             range.m_last = segment + 1;
                             count++;

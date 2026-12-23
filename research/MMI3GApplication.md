@@ -5465,3 +5465,84 @@ Differences are the number of instructions of the best draft that differ. The fl
   `r9`. Ruled out: reference and by-value results, an inline setter, all flag sets.
 - `092a03e0` (map redrawer constructor): matches apart from the order of the parameter spills and the first store at the
   top. Ruled out: reference and pointer parameters, a const styles member, all flag sets.
+
+## POI texts and intersection zoom (0x8f28000-0x8f2ffff, `lwt/`, `nav/CGraIZ*`)
+
+- `08f28c30` (`CLocationItemReader::read`): the registers of the kind and the description swap (`r7`/`r3`) and `m_kind` is
+  stored with the offset in `r1`. Ruled out: int, short, const and reference kinds, setter helpers, a pointer local.
+- `08f28b38` (`LocationDescriptionTransformer::calcRefineByInclusion`): the firmware keeps the byte offset of the entry on the
+  stack and adds the list base at each use, ours reduces to pointers. Ruled out: accessor, index, entry reference, 14 flag sets.
+- `08f2dfb4` (`CGraIZManDescGenerator::buildPointChunk`): only the loop index (`r12`) and the address of `putShort` (`r13`) swap.
+  The loop is `if (isBuilt) while (i < count) { ...; i++; point++; if (!isBuilt) break; }`. Ruled out: indexed points, temporaries,
+  declaration orders.
+- `08f2e620` (`CGraIZManDescGenerator::buildLaneChunk`): only `isBuilt` (`r11`) and the chunk size (`r10`) swap. The loop index and
+  the chunk start are declared first. Ruled out: declaration orders, `if` and `?:` forms of the `isBuilt` updates.
+- `08f2e23c` (`CGraIZManDescGenerator::buildVectorChunk`): 5 lines; the test that a roundabout vector is not the start vector is
+  `(isRoundabout ^ 1) | (start != i)` without a branch in the firmware, ours branches. Ruled out: `!= 0`, `?:` and negated forms.
+- `08f2f5e4` (`CGraIZServer::measureArms`): same instructions and size, but `xx`, `yy` and the first eigenvalue sum use `r10`, `r11`,
+  `r9` in the firmware and `r9`, `r10`, `r12` in ours. The variables are reused through the function (the coordinate offsets are
+  `xx`/`yy`, the axis is the last loop's difference). Ruled out: separate variables, declaration orders.
+
+## Tile geometry (0x9250000-0x9253fff, `isdb/`, `hydra/`)
+
+- `0925001c`, `092500e4`, `092501b0` (`CGdbBagContent::setElements`, `setStrings`, `setAdditionalNames`): the code of
+  `setText` with a second check in the else branch; only r9/r10 (trace info, offset) are swapped (8 lines). Ruled out:
+  both trace header styles, declaration places, early return, inverted branches.
+- `09250d54` (`get_lbits`): `count = -end & 7`, `255 >> (position & 7)` in every case; 19 lines differ, all from
+  `position & 7` staying a second register instead of r5.
+- `09250f64` (`readExtra`): only the default case differs (29 lines), registers of the rest count and the addresses.
+- `09252490` (`CGdbTmcRangeReader::next`): 7 lines. The reader address is hoisted either above the list test or into the
+  sub-branches; the firmware computes it once per arm.
+- `09253334` (`open`): 3 lines, `m_pointBits` keeps `extu.b` before the store. `09253418` (`close`): 9 lines, the
+  order of the reader copy among the zero stores.
+
+- `09250bbc` (`CGdbRouteTileElements::hasGap`): 2 lines, the last test is `bf` to the shared return with `mov #0,r0` after it, ours
+  `bt.s` with `mov #1,r0` in the slot. Ruled out: `?:`, nested ifs, inline helpers.
+- `09251d10` (`CGdbTileGeometry::findNearestNode`): 10 of 486; the clamp's low value sits in `r3` instead of `r2` and one store
+  moves. Ruled out: min/max helpers by value and by reference, `?:` clamps.
+
+## Map tiles (0x9254000-0x926ffff, `mapviewer/`)
+
+- `09262fe8` (`CGTile::CGTile`): 3 lines, the firmware stores the origin's y in `m_bounds` before x goes to the
+  temporary point. Ruled out: member and temporary store orders, references, separate x and y locals.
+- `0926a54c` (`CGMapStyleStreet::nameOffset`: anchor `if` chain, 16 the
+  text's bottom, 24 half the line width, 40 offset plus half the line width, 32 the offset): in the third case the halved width is
+  computed in `r0` instead of `r1`. Ruled out: named widths and offsets, a shared local, inline helpers.
+- `0926aa70` (`CGMapStyleStreet::drawName`): 3 lines, in the outline loop the firmware sets `r7` (the rectangle) before the
+  `initializer` load in the delay slot of `addText`, ours after it. Ruled out: named rectangle, origin and size, loop forms, return
+  and parameter types of `addText`.
+- `092695e0` (`CGMapStyleStreetRules::add`): same instructions and size; for each `mask` bit `first = 0; last = maximum; if (bit)
+  first = last = field`, then eight nested loops, the outer one on `firstClass` itself; the single rule call (`mask & 63 == 63`) is the
+  `else` branch. The firmware stores `m_count - 1` at once, ours keeps it in `r9`, which shifts the constants from `r1`/`r2`. Ruled
+  out: assignment orders, one declaration list, `rule` as a reference or bit-fields.
+- `0926d990` (`CGMapStyleHandler::carsorIcon`): 6 lines, `anchor` and the result swap `r10`/`r11`, and the clamped index is copied.
+  Ruled out: references to the entry or its anchor, result declared after the trace call.
+- `0926da38` (`CGMapStyleHandler::routeTraces`): 17 lines; the class is zero-extended into `r0` before the count is loaded, ours the
+  other way round. Ruled out: named type and class, accessors, a `switch`.
+- `09255fde` (`TGeometryPoint` dot product): 2 lines, only the operand order of one `mul.l`. `09255ffe` (its `operator+`): 5 lines,
+  load order. Ruled out: operand orders, temporaries, accessors, flag sets.
+- `09259d64` (`dumpGraphicState`): about 95 of 333 lines, registers of the `CHBTrace::error` pointer and the loops' zero; the
+  physical address minus `0xd0000000` is a `sub` in the firmware.
+- `092541f8` (`CLitCharacterStatistics::open`): 3 of 284; `m_block < 0` is `shld -31; tst` without `extu.b` in two places. About
+  500 forms and flag sets tried.
+- `08f21308` (`CLwtSDSDataCollectorStrTiles`, the ring's turn direction): 6 of 208, load order of corner and ring in the first and
+  the last block.
+- `08f14404` (`CLwtTBMRankingList::goToItem`): 13 lines; copying the found text loads `m_columns` through `this + 10724` instead of
+  the cached base, and a zero is in `r2` instead of `r1`. About 150 forms tried.
+- `08f11cd8` (`CLwtTryBestMatchPlus::getMatchingLocation`): 17 of 369; the text pointer is computed again in the second conversion
+  branch, and one indexed load has its registers the other way round.
+- `08f2b198` (`CLwtPoiDatabase`, shifting numbers): 2 lines, the load of the `amount` pointer comes before the increment.
+  `08f2b448`: 1 line, operand order of the `cmp/eq` on the short index. Ruled out: about 25 loop and 120 compare forms.
+- `08f1375c` (`CLwtTryBestMatchPlus::request`): all 885 instructions agree, but the branch on an empty house number skips the
+  `nearest < 0` test in the firmware and goes to it in ours. A plain `nearest < 0` has the right target and loses the `not; cmp/pz`.
+  It needs `allocate()` (`FUN_08f140c8`) in `CLwtBestMatchInstancePool`. About 60 forms tried.
+- `0926af54` (`CGMapStyleStreet::update`): only two adjacent stores are swapped. It is `CGMapStyleRouteTraces::update` plus the line ends:
+  without a line the firmware clears `m_lines[1].m_isEnabled` between the address of `m_lines[2]` and its store, ours stores
+  `m_lines[2]` first. The styles are filled in the order 1, 0, 2 with direction (`0`, `1`, `-1` for flags 1, 2, 4) and
+  `(flags & 22) >> 4`; the end `m_ends[m_primitive->m_isSecond != 0]` gets the `points%d` list. Ruled out: all store orders,
+  chained and repeated stores, pointers, references, inline setters, 6 flag sets.
+- `08f29688` (`LocationDescriptionTransformer::transform`): 35 of 1050 lines. The open question is the frame: country text at 376 and its
+  value object at 600, the path at 864, the crossing search (404 bytes, a nested filter with its lookup at 236) at 3848, and every later
+  value object at 376 again, so slot 376-864 is not free as a whole when the search is declared. With the country text in its own block the
+  search lands at 376; with it in the function the later objects land at 600. Also left: the end pointer of the two name marks, the
+  `extu.w` of the code type before `getNumber() > 0`. Ruled out: one value object with a setter, the scope of the path, `?:`.

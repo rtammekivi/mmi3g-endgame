@@ -11,6 +11,7 @@ class CLwtPoiSearchArea {
 public:
     CLwtPoiSearchArea();
     void reset() __asm__("FUN_08301d58");
+    void extend(const CLwtPoiSearchArea &other) __asm__("FUN_08f26e50");
     int contains(int x, int y) const __asm__("FUN_08cd1464");
 
     int m_layer;
@@ -37,6 +38,7 @@ public:
     int containsPosition(int x, int y) const __asm__("FUN_08f27088");
     int readLink(unsigned link) __asm__("FUN_08f270e8");
     int searchRoute() __asm__("FUN_08f27164");
+    void finishAreas() __asm__("FUN_08f26fec");
 
     CISLitSearchPool *m_pool;
     CLwtPoiDatabase *m_database;

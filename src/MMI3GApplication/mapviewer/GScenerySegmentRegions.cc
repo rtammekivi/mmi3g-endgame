@@ -30,3 +30,57 @@ int sceneryRegionsRisingBack(const TGMapPoint &min, const TGMapPoint &from, cons
 {
     return computeRisingBack(min, from, to, max);
 }
+
+int sceneryRegionsAboveMinimumBetween15(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max) __asm__("FUN_0925aa2c");
+int sceneryRegionsAboveMinimumBetween15(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max)
+{
+    return computeAboveMinimum(min, from, to);
+}
+
+int sceneryRegionsAboveMinimumBetween1D(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max) __asm__("FUN_0925aa7a");
+int sceneryRegionsAboveMinimumBetween1D(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max)
+{
+    return computeAboveMinimum(min, from, to);
+}
+
+int sceneryRegionsAboveMinimumBetween35(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max) __asm__("FUN_0925ab18");
+int sceneryRegionsAboveMinimumBetween35(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max)
+{
+    return computeAboveMinimum(min, from, to);
+}
+
+int sceneryRegionsBelowMaximumBetween3E(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max) __asm__("FUN_0925ac14");
+int sceneryRegionsBelowMaximumBetween3E(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max)
+{
+    return computeBelowMaximum(from, to, max);
+}
+
+int sceneryRegionsBelowMaximumBetween7D(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max) __asm__("FUN_0925ae46");
+int sceneryRegionsBelowMaximumBetween7D(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max)
+{
+    return computeBelowMaximum(from, to, max);
+}
+
+int sceneryRegionsBelowMaximumBetween7E(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max) __asm__("FUN_0925ae94");
+int sceneryRegionsBelowMaximumBetween7E(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max)
+{
+    return computeBelowMaximum(from, to, max);
+}
+
+int sceneryRegionsBelowMaximumBackBetweenC8(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max) __asm__("FUN_0925afda");
+int sceneryRegionsBelowMaximumBackBetweenC8(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max)
+{
+    return computeBelowMaximum(to, from, max);
+}
+
+int sceneryRegionsBelowMaximumBackBetweenD4(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max) __asm__("FUN_0925b078");
+int sceneryRegionsBelowMaximumBackBetweenD4(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max)
+{
+    return computeBelowMaximum(to, from, max);
+}
+
+int sceneryRegionsBelowMaximumBackBetweenD8(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max) __asm__("FUN_0925b116");
+int sceneryRegionsBelowMaximumBackBetweenD8(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max)
+{
+    return computeBelowMaximum(to, from, max);
+}

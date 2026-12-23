@@ -43328,30 +43328,6 @@ L3:
     ;
 }
 
-void f_09267c60(int a0, int a1) __asm__("FUN_09267c60");
-void f_09267c60(int a0, int a1)
-{
-    int fr[1];
-    int t4;
-    FUN_08079758_v((int)fr, (int)d_09d83bd4);
-    if ((F(a0, 32, int) == 0)) {
-        t4 = 1;
-        goto L3;
-    }
-    F(a0, 32, int) = 0;
-    if (!(F(a1, 20, int) == 512)) {
-        t4 = 0;
-        goto L3;
-    }
-    ((void (*)())F(F(F(a0, 24, int), 0, int), 32, int))(F(a0, 24, int));
-    t4 = 1;
-L3:
-    ((void (*)())F(F(F(a0, 24, int), 0, int), 64, int))(F(a0, 24, int), t4);
-    ((void (*)())F(F(F(a0, 24, int), 0, int), 16, int))(F(a0, 24, int));
-    FUN_08079ddc_v((int)fr, (int)s_099fa7b8, t4);
-    FUN_0807970c_v((int)fr);
-}
-
 void f_0926a294(int a0) __asm__("FUN_0926a294");
 void f_0926a294(int a0)
 {

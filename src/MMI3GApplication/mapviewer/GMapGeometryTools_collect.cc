@@ -110,3 +110,67 @@ CHBList<CScreenPoint> &pointsOf(CGLevelAreaTable &areas, unsigned level)
 {
     return areas.at(areas.findOrAdd(level)).m_points;
 }
+
+static inline int isSamePoint(const CScreenPoint &a, const CScreenPoint &b)
+{
+    return a.m_x == b.m_x && a.m_y == b.m_y;
+}
+
+static inline void removeLast(CHBList<CScreenPoint> &points)
+{
+    points.remove(points.count() - 1, points.count() - 1);
+}
+
+void collectAreas(const CGScaledPointList &points, CGLevelAreaTable &areas, const CGMapScaleLevelTable &levels) __asm__("FUN_09257488");
+void collectAreas(const CGScaledPointList &points, CGLevelAreaTable &areas, const CGMapScaleLevelTable &levels)
+{
+    areas.resize(0, CGLevelArea());
+    areas.reserve(levels.count());
+    if (points.count() && levels.count() > 0) {
+        CGScaledPoint last(points[points.count() - 1]);
+        int level = levels.count() - 1;
+        while (level >= 0 && levels.at(level).m_scale > last.m_scale)
+            level--;
+        if (level >= 0) {
+            CHBList<CScreenPoint> &first = pointsOf(areas, levels.at(level).m_level);
+            first.insert(first.count(), 1, &last.m_point);
+        }
+        for (int i = 0; i < points.count(); i++) {
+            const CGScaledPoint &point = points[i];
+            int next = level;
+            if (last.m_scale > point.m_scale) {
+                for (; next >= 0 && levels.at(next).m_scale > point.m_scale; next--) {
+                    CHBList<CScreenPoint> &area = pointsOf(areas, levels.at(next).m_level);
+                    appendPoint(area, interpolate(last, point, levels.at(next).m_scale));
+                    if (next > 0) {
+                        CHBList<CScreenPoint> &area = pointsOf(areas, levels.at(next - 1).m_level);
+                        appendPoint(area, interpolate(last, point, levels.at(next).m_scale));
+                    }
+                }
+            } else {
+                for (; next + 1 < levels.count() && !(levels.at(next + 1).m_scale > point.m_scale); next++) {
+                    if (next >= 0) {
+                        CHBList<CScreenPoint> &area = pointsOf(areas, levels.at(next).m_level);
+                        appendPoint(area, interpolate(last, point, levels.at(next + 1).m_scale));
+                    }
+                    CHBList<CScreenPoint> &area = pointsOf(areas, levels.at(next + 1).m_level);
+                    appendPoint(area, interpolate(last, point, levels.at(next + 1).m_scale));
+                }
+            }
+            if (next >= 0)
+                appendPoint(pointsOf(areas, levels.at(next).m_level), point.m_point);
+            last = point;
+            level = next;
+        }
+        for (int i = 0; i < areas.count(); i++) {
+            CGLevelArea &area = areas.at(i);
+            CHBList<CScreenPoint> &outline = area.m_points;
+            if (area.m_points.count() > 1) {
+                const CScreenPoint &first = area.m_points[0];
+                const CScreenPoint &final = area.m_points[area.m_points.count() - 1];
+                if (isSamePoint(first, final))
+                    outline.remove(outline.count() - 1, outline.count() - 1);
+            }
+        }
+    }
+}
