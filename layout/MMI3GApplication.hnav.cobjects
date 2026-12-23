@@ -9634,6 +9634,7 @@ split src/MMI3GApplication/navcore/dbm/dbmStartJob.cc
 split src/MMI3GApplication/navcore/dbm/dbmStartPosition.cc
 split src/MMI3GApplication/navcore/dbm/dbmXacParts.cc
 split src/MMI3GApplication/navcore/dbm/dbmVirtualLayer.cc
+split src/MMI3GApplication/navcore/dbm/dbmVirtualLoaded.cc
 split src/MMI3GApplication/navcore/dbm/dbmStatus.cc
 split src/MMI3GApplication/navcore/mmi/CMmiDataSupplierVect.cc
 split src/MMI3GApplication/navcore/mmi/mmiNameLanguage.cc
