@@ -10258,3 +10258,9 @@ from the final code.
   test of a pointer predicts the body taken, which outweighs "a block with a call is unlikely"; the same test of an
   `int` leaves only the call rule. Typing the tested parameter as the pointer it is passed on as fixes the slot
   (`sssmonitor_send.c`).
+- Call addresses in `r2` loaded ahead of the argument setup where the original loads them last into `r1`, on most
+  calls of a function at once: the address register of a pc-relative call is a reload scratch, and reload hands its
+  spill registers out in rotation, so one reload that differs earlier shifts every later call. Look for the first
+  differing reload, not at the calls: here a spilled parameter compared as `r->source != chan` (reload into `r2`,
+  `cmp/eq r2,r1`) against the original's `chan != r->source` (`r0`, `cmp/eq r1,r0`); swapping the operands fixed 46
+  halfwords (`routerctrl_shutmsgreceived.c`).
