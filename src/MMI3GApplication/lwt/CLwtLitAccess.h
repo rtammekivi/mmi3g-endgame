@@ -24,6 +24,7 @@ public:
     CISLitDecodeTree *getTree() const __asm__("FUN_08f1aac0");
 
     CLwtNameTable *getNameTable() const __asm__("FUN_08f1e730");
+    char getSeparator() __asm__("FUN_08f07156");
     unsigned long long getColumnFlags() __asm__("FUN_08f07144");
 
     CISLitDatabase *m_database;

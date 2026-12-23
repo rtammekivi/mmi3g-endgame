@@ -24,6 +24,10 @@ public:
     int insertText(const char *text, const char *refinement, unsigned cost, SLwtRankedLocation location) __asm__("FUN_08f14368");
     void setCity(const char *city) __asm__("FUN_08f14194");
     void setPostalCode(const char *postalCode) __asm__("FUN_08f141b0");
+    void setStreet(const char *street) __asm__("FUN_08f141cc");
+    void initialize(CISLitSearchPool *pool, CISLitDatabaseIterator *iterator, CISLitColumns *columns, CISLitColumns *target) __asm__("FUN_08f14170");
+    char *getTexts() __asm__("FUN_08f100c0");
+    int getTextSize() __asm__("FUN_08f100d4");
 
     CLwtRankingList<SLwtRankedLocation> m_list;
     char m_texts[CLwtRankingList<SLwtRankedLocation>::MaximumAmount][2][TextSize];
