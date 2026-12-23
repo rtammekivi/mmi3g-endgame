@@ -2137,6 +2137,85 @@ int hddMgrMountConnectUnblock(resmgr_context_t *ctp, io_pulse_t *msg, RESMGR_HAN
 
 #define MOUNT_CHUNK_MAX 0x4000
 
+int hddMgrMountRead(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb)
+{
+    struct {
+        io_read_t msg;
+        struct _xtype_readcond xtype;
+    } hdr;
+    struct _msg_info info;
+    hddmgr_t *mgr;
+    io_read_t *buf = &hdr.msg;
+    unsigned nbytes;
+    unsigned done;
+    int chunk;
+    char *data;
+    int hlen;
+    int err;
+    int n;
+    int ret;
+
+    if (ctp == NULL || msg == NULL || ocb == NULL)
+        return EINVAL;
+    if ((n = MsgInfo_r(ctp->rcvid, &info)) != EOK)
+        hddMgrLogError(0, "hddMgrRead::MsgInfo_r: rcvid: %d, error: <%s>", ctp->rcvid, strerror(n));
+    else if (info.flags & _NTO_MI_UNBLOCK_REQ)
+        return EINTR;
+    mgr = (hddmgr_t *)ocb->hdr.attr->attr.mount;
+    nbytes = msg->i.nbytes;
+    err = EOK;
+    done = 0;
+    if ((hlen = hddMgrXtypeSize(msg->i.xtype)) == -1)
+        return ENOSYS;
+    hlen += sizeof(msg->i);
+    chunk = nbytes;
+    if (nbytes > MOUNT_CHUNK_MAX)
+        chunk = MOUNT_CHUNK_MAX;
+    if (nbytes + hlen > ctp->msg_max_size) {
+        if ((data = hddMgrThreadBuffer(mgr, chunk)) == NULL)
+            return ENOMEM;
+        memcpy(buf, msg, hlen);
+    } else {
+        buf = msg;
+        data = (char *)msg + hlen;
+        chunk = ctp->msg_max_size - hlen;
+    }
+    buf->i.combine_len = 0;
+    buf->i.type = _IO_READ;
+    while (done < nbytes) {
+        buf->i.nbytes = nbytes - done;
+        if (buf->i.nbytes > chunk)
+            buf->i.nbytes = chunk;
+        if ((err = MsgSend_r(ocb->fd, buf, hlen, data, buf->i.nbytes)) < 0)
+            break;
+        if (err == 0)
+            break;
+        buf->i.nbytes = err;
+        if ((err = resmgr_msgwrite(ctp, data, err, done)) < 0) {
+            err = -errno;
+            break;
+        }
+        done += err;
+        if ((msg->i.xtype & _IO_XTYPE_MASK) == _IO_XTYPE_OFFSET)
+            ((struct _xtype_offset *)(&buf->i + 1))->offset += buf->i.nbytes;
+        if ((n = MsgInfo_r(ctp->rcvid, &info)) != EOK) {
+            hddMgrLogError(0, "hddMgrRead::MsgInfo_r: rcvid: %d, error: <%s>", ctp->rcvid, strerror(n));
+        } else if (info.flags & _NTO_MI_UNBLOCK_REQ) {
+            err = EOK;
+            break;
+        }
+    }
+    if (err < 0 && done == 0)
+        ret = -err;
+    else
+        ret = EOK;
+    hddMgrTrace(mgr, 7, ctp, ocb->name, "READ (%dbytes) accomplished with: %s.", done, strerror(ret));
+    if (ret != EOK)
+        return ret;
+    MsgReply_r(ctp->rcvid, done, NULL, 0);
+    return _RESMGR_NOREPLY;
+}
+
 int hddMgrMountWrite(resmgr_context_t *ctp, io_write_t *msg, RESMGR_OCB_T *ocb)
 {
     struct _msg_info info;
