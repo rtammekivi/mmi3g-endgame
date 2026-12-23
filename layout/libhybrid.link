@@ -340,6 +340,7 @@ object hgfrac .text 00042f20 0004306c
 object hgfloor .text 0004306c 000430c4
 object vgfont .text 000431d4 00043290
 object vgpixelcolor .text 00043290 000432fc
+object vgtexelwrap .text 00043af0 00043c2c
 object texelrow .text 000448d0 0004499c
 
 object vgfreeobj .text 00045b58 00045b88
