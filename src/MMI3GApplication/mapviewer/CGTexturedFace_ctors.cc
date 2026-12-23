@@ -1,5 +1,5 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: __fpscr_values=0x09a61230 sqrtf=0x0804b0b0 _ZN13CGMapIntervalC1Ev=0x093c5544 _ZN14CGTexturedFaceC1Eifffffjjf=0x092ac270 _ZN14CGTexturedFaceC1EifffffffjjS0_=0x092ac304 */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-builtin -fno-rerun-cse-after-loop */
+/* asmtree-syms: __fpscr_values=0x09a61230 sqrtf=0x08049788 _ZN13CGMapIntervalC1Ev=0x093c5544 _ZN14CGTexturedFaceC1Eifffffifi=0x092ac270 _ZN14CGTexturedFaceC1Eifffffifffi=0x092ac304 */
 extern "C" float sqrtf(float value);
 
 extern float depthScale __asm__("d_09a5f314");
@@ -27,6 +27,8 @@ private:
 };
 
 struct SGFacePoint {
+    SGFacePoint(float x, float y) : m_x(x), m_y(y) {}
+
     float m_x;
     float m_y;
 };
@@ -50,20 +52,31 @@ private:
     unsigned short m_height;
 };
 
-class CGTexturedFace {
+struct SGFaceImage {
+    SGFaceImage(int texture) : m_texture(texture) {}
+
+    int m_texture;
+};
+
+class CGFaceBase {
 public:
-    CGTexturedFace(int texture, float scale, float x, float y, float width, float height, float priority, int mode, int layer);
-    CGTexturedFace(int texture, float scale, float x, float y, float width, float height, float priority, float directionX, float directionY, int mode, int layer);
+    CGFaceBase(int texture, float scale) : m_image(texture), m_4(0), m_kind(0), m_12(0), m_scale(scale) {}
+
+    SGFaceImage m_image;
+    int m_4;
+    int m_kind;
+    int m_12;
+    float m_scale;
+};
+
+class CGTexturedFace : public CGFaceBase {
+public:
+    CGTexturedFace(int texture, float scale, float x, float y, float width, float height, int mode, float priority, int layer);
+    CGTexturedFace(int texture, float scale, float x, float y, float width, float height, int mode, float priority, float directionX, float directionY, int layer);
     void setCorners(SGFaceCorners *corners, int unused, const CGFaceTexture &texture, float x, float y) __asm__("FUN_092ac40c");
     void setDepth(float depth) __asm__("FUN_092acf60");
 
-    int m_texture;
-    int m_4;
-    int m_8;
-    int m_12;
-    float m_scale;
-    float m_x;
-    float m_y;
+    SGFacePoint m_position;
     float m_height;
     float m_32;
     float m_36;
@@ -116,7 +129,7 @@ int compareFaces(const SGFacePoint &direction, const CGTexturedFace *a, const CG
 static inline float faceOrder(float x, float y, const CGTexturedFace *face)
 {
     if (face->m_layer == -1)
-        return x * face->m_x + y * face->m_y;
+        return x * face->m_position.m_x + y * face->m_position.m_y;
     return -(float)face->m_layer;
 }
 
@@ -140,22 +153,22 @@ int compareFaces(const SGFacePoint &direction, const CGTexturedFace *a, const CG
     return result;
 }
 
-CGTexturedFace::CGTexturedFace(int texture, float scale, float x, float y, float width, float height, float priority, int mode, int layer)
-    : m_texture(texture), m_4(0), m_8(0), m_12(0), m_scale(scale), m_x(x), m_y(y), m_height(0), m_32(width), m_36(height), m_depth(0), m_alpha(1),
+CGTexturedFace::CGTexturedFace(int texture, float scale, float x, float y, float width, float height, int mode, float priority, int layer)
+    : CGFaceBase(texture, scale), m_position(x, y), m_height(0), m_32(width), m_36(height), m_depth(0), m_alpha(1),
       m_48(priority), m_directionX(0), m_directionY(0), m_60(0), m_isDirected(0), m_mode(mode), m_tile(0), m_element(0), m_layer(layer)
 {
 }
 
-CGTexturedFace::CGTexturedFace(int texture, float scale, float x, float y, float width, float height, float priority, float directionX,
-                               float directionY, int mode, int layer)
-    : m_texture(texture), m_4(0), m_8(0), m_12(0), m_scale(scale), m_x(x), m_y(y), m_height(0), m_32(width), m_36(height), m_depth(0), m_alpha(1),
+CGTexturedFace::CGTexturedFace(int texture, float scale, float x, float y, float width, float height, int mode, float priority, float directionX,
+                               float directionY, int layer)
+    : CGFaceBase(texture, scale), m_position(x, y), m_height(0), m_32(width), m_36(height), m_depth(0), m_alpha(1),
       m_48(priority), m_directionX(directionX), m_directionY(directionY), m_60(0), m_isDirected(1), m_mode(mode), m_tile(0), m_element(0), m_layer(layer)
 {
     if (m_isDirected) {
         float scale = 1 / sqrtf(m_directionX * m_directionX + m_directionY * m_directionY);
         if (m_directionY < 0)
             scale = -scale;
-        m_directionY *= scale;
         m_directionX *= scale;
+        m_directionY *= scale;
     }
 }

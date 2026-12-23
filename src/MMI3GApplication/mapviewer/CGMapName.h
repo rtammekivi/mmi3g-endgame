@@ -136,7 +136,7 @@ public:
     enum { ResultOccupied = 2 };
 
     virtual ~CGMapCollision();
-    virtual int check(int left, int top, int right, int bottom, short type, short priority, short element, int ignored,
+    virtual int check(int left, int top, int right, int bottom, int type, short priority, short element, int ignored,
                       int isExact, unsigned id);
     virtual void removeName(unsigned long long tile, unsigned short element, int type, void *names);
     void remove(const CGMapName *name) __asm__("FUN_092a13c4");
@@ -189,10 +189,18 @@ public:
 
 class CGTexturedFace {
 public:
+    enum { KindFlat = 1, KindRotated = 2 };
+
+    CGTexturedFace(int texture, float scale, float x, float y, float width, float height, int mode, float priority, int layer);
+    CGTexturedFace(int texture, float scale, float x, float y, float width, float height, int mode, float priority, float directionX, float directionY, int layer);
     ~CGTexturedFace();
 
-private:
-    int m_data[26];
+    int m_texture;
+    int m_4;
+    int m_kind;
+    int m_12[12];
+    int m_isShared;
+    int m_64[10];
 };
 
 struct SGMapNameFaceAnchor {
@@ -283,6 +291,8 @@ public:
 };
 
 struct SGMapNameLocation;
+struct SGMapNameHits;
+class CGMapNameIds;
 
 int isNearRect(int left, int top, int right, int bottom, const SGMapNamePoint &point, int radius) __asm__("FUN_0929fbfe");
 
@@ -309,6 +319,19 @@ public:
     {
         if (m_kind == KindImage)
             m_image = 0;
+    }
+    void setFace(CGTexturedFace *face, int line)
+    {
+        if (m_image)
+            hbAssertFailed(line, mapNameFile);
+        m_kind = face ? KindFace : KindNone;
+        m_image = face;
+        if (face) {
+            if (!m_isOwner)
+                face->m_isShared = 1;
+            if (m_layout)
+                static_cast<CGTexturedFace *>(m_image)->m_kind = CGTexturedFace::KindFlat;
+        }
     }
     void setLayout(int layout, int line)
     {
@@ -350,7 +373,7 @@ public:
     virtual void release(CGMapNameDrawContext *context) = 0;
     virtual void resetImages(CGMapNameDrawContext *context) = 0;
     virtual int releaseImages(CGMapNameContext *view, const SGMapNamePoint &offset, CGMapNameDrawContext *context, void *target, int mode) = 0;
-    virtual int collectNames(int kinds, const SGMapNamePoint &point, int limit, void *result);
+    virtual int collectNames(SGMapNameHits *hits, const SGMapNamePoint &point, CGMapNameDrawContext *context, CGMapNameIds *ids);
     virtual void location(SGMapNameLocation &location);
     virtual unsigned id();
     virtual void removeFrom(CGMapCollision *collision, void *names);

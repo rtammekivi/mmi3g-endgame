@@ -5354,6 +5354,8 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   were tried.
 - `0929e3ac` (`isSame`), `0929e49e` (`isElement`): the operands of the element comparison are swapped (`cmp/eq r1,r7`,
   ours `cmp/eq r7,r1`). Ruled out: both operand orders, by-reference helpers, casts, `^`, `-`, `?:`, nested tests.
+- `092917f0` (`CGMapNameStreetSign`, is a place free): everything matches except the two `isFree = 0` exits of the sign loops, which the
+  firmware moves behind the first loop and we leave inside. `break`, `goto`, `return` and condition variants and all cse flags give the same.
 - `092928f0`, `09292d3c` (street sign position search): the loop pointer and the loaded coordinate swap registers.
   Ruled out: loop forms, accessors, references, negated comparisons, declaration orders.
 - `0929a91c` (`CGMapNameIconWithText::addCollisions`): only `r12` and `r13` are swapped (label offset and address of

@@ -43,7 +43,7 @@ void CGMapNameArea::addElement(CGMapNameContext *view, const SGMapNamePoint &mar
     }
     if (!isFree)
         return;
-    if (view->m_collision->check(rect.x(), rect.y(), rect.right(), rect.bottom(), m_type, -1, -1, 0, 0, 0) != CGMapCollision::ResultOccupied) {
+    if (view->m_collision->check(rect.x(), rect.y(), rect.right(), rect.bottom(), (short)m_type, -1, -1, 0, 0, 0) != CGMapCollision::ResultOccupied) {
         if (SGMapNameAreaElement *added = new SGMapNameAreaElement) {
             added->m_position.set(x, y);
             added->m_tile.position().set(x, y);

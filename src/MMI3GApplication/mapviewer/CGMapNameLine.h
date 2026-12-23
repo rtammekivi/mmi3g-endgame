@@ -174,6 +174,7 @@ public:
     void updateTextured(CGMapNameContext *view, int changes) __asm__("FUN_0929696c");
     void updateLetters(CGMapNameContext *view, int changes, CGMapNameDrawContext *context) __asm__("FUN_09297748");
     void updateFaces(CGMapNameContext *view, int changes) __asm__("FUN_09295cf0");
+    int checkCollisions(CGMapCollision *collision) __asm__("FUN_092953e8");
     void updateBounds() __asm__("FUN_09298860");
     int isElementVisible(CGMapNameContext *view, const SGMapNameLineElement &element) __asm__("FUN_09296304");
     int distance(const SGMapNameLineElement *element, const SGMapNamePoint &point) __asm__("FUN_09295928");

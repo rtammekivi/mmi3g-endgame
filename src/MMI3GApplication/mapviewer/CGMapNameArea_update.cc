@@ -142,7 +142,7 @@ int CGMapNameArea::update(CGMapNameContext *view, CGMapNameDrawContext *context,
             element->m_position = element->m_tile.position();
             view->toDisplay(element->m_position);
             CGMapNameRect rect(offsetPoint(element->m_position, m_bounds.m_origin), m_bounds.m_size);
-            if (view->m_collision->check(rect.x(), rect.y(), rect.right(), rect.bottom(), m_type, -1, -1, 0, 0, 0)
+            if (view->m_collision->check(rect.x(), rect.y(), rect.right(), rect.bottom(), (short)m_type, -1, -1, 0, 0, 0)
                 == CGMapCollision::ResultOccupied)
                 element->m_tile.clear();
         }

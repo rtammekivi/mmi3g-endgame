@@ -65,7 +65,7 @@ int CGMapNameTopTargetTMC::check(CGMapCollision *collision, int ignored, int isE
     SGMapNamePoint from;
     SGMapNamePoint to;
     displayBounds(&from, &to);
-    return collision->check(from.m_x, from.m_y, to.m_x, to.m_y, m_type, m_index, -1, ignored, isExact, 0);
+    return collision->check(from.m_x, from.m_y, to.m_x, to.m_y, (short)m_type, m_index, -1, ignored, isExact, 0);
 }
 
 void CGMapNameTopTargetTMC::addCollisions(CGMapCollision *collision)

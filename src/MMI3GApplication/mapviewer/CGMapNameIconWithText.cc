@@ -111,7 +111,7 @@ int CGMapNameIconWithText::check(CGMapCollision *collision, int ignored, int isE
         int left = m_labels[i].m_position.x() + m_labels[i].m_rect.x();
         int top = m_labels[i].m_position.y() + offset + m_labels[i].m_rect.y();
         result = collision->check(left, top, left + m_labels[i].m_rect.width(), top + m_labels[i].m_rect.height(),
-                                  m_type, -1, -1, ignored, isExact, m_id);
+                                  (short)m_type, -1, -1, ignored, isExact, m_id);
     }
     return result;
 }

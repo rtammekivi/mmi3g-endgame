@@ -7,6 +7,8 @@
 struct SGMapNameZoomRange {
     unsigned m_minimum;
     unsigned m_maximum;
+    int m_8[16];
+    int m_priority;
 };
 
 class CGMapStylePOI {
@@ -92,14 +94,14 @@ public:
     CGMapNameIcon();
     virtual ~CGMapNameIcon();
     virtual void addCollisions(CGMapCollision *collision) __asm__("FUN_0929de78");
-    virtual void draw(CGMapNameDrawContext *context, int pass, int isAll, void *target);
+    virtual void draw(CGMapNameDrawContext *context, int pass, int isAll, void *target) __asm__("FUN_0929df6c");
     virtual void move(const SGMapNamePoint &offset) __asm__("FUN_0929e188");
     virtual void boundingRect(CGMapNameRect &rect, CGMapNameContext *view) __asm__("FUN_0929e568");
     virtual int overlaps(CGMapNameContext *context, const CGMapNameRect &rect) __asm__("FUN_0929e500");
     virtual void release(CGMapNameDrawContext *context) __asm__("FUN_0929d9f0");
     virtual void resetImages(CGMapNameDrawContext *context) __asm__("FUN_0929da5c");
     virtual int releaseImages(CGMapNameContext *view, const SGMapNamePoint &offset, CGMapNameDrawContext *context, void *target, int mode) __asm__("FUN_0929dadc");
-    virtual int collectNames(int kinds, const SGMapNamePoint &point, int limit, void *result);
+    virtual int collectNames(SGMapNameHits *hits, const SGMapNamePoint &point, CGMapNameDrawContext *context, CGMapNameIds *ids) __asm__("FUN_0929e68c");
     virtual void location(SGMapNameLocation &location) __asm__("FUN_0929e45c");
     virtual unsigned id();
     virtual void removeFrom(CGMapCollision *collision, void *names) __asm__("FUN_0929da7c");
@@ -110,7 +112,7 @@ public:
     virtual void set(CGMapNameContext *view, const SGMapNameSource &source) __asm__("FUN_0929dcfc");
     virtual int place(CGMapNameContext *view, int, int, int mode, int isForced) __asm__("FUN_0929e1ac");
     virtual int update(CGMapNameContext *view, const SGMapNameSource *source, int changes, CGMapNameDrawContext *context, int mode) __asm__("FUN_0929e27c");
-    virtual int collect(CGMapNameContext *view, const SGMapNamePoint &point, CGMapNameContext *faceView, int radius, int kinds, int limit, void *result) __asm__("FUN_0929dbc0");
+    virtual int collect(CGMapNameContext *view, const SGMapNamePoint &point, CGMapNameContext *faceView, int radius, SGMapNameHits *hits, CGMapNameDrawContext *context, CGMapNameIds *ids) __asm__("FUN_0929dbc0");
     virtual CGMapNameIcon *container();
     virtual const CGMapNameIcon *container() const;
     virtual void displayBounds(SGMapNamePoint *from, SGMapNamePoint *to);

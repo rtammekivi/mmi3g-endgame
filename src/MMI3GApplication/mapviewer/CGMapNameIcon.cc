@@ -87,11 +87,11 @@ int CGMapNameIcon::check(CGMapCollision *collision, int ignored, int isExact)
     SGMapNamePoint from;
     SGMapNamePoint to;
     displayBounds(&from, &to);
-    return collision->check(from.x(), from.y(), to.x(), to.y(), m_kind, m_priority, -1, ignored, isExact, id());
+    return collision->check(from.x(), from.y(), to.x(), to.y(), (short)m_kind, m_priority, -1, ignored, isExact, id());
 }
 
 int CGMapNameIcon::collect(CGMapNameContext *view, const SGMapNamePoint &point, CGMapNameContext *faceView, int radius,
-                           const int kinds, const int limit, void *result)
+                           SGMapNameHits *const hits, CGMapNameDrawContext *const context, CGMapNameIds *ids)
 {
     int isFound = 0;
     if (faceView) {
@@ -99,7 +99,7 @@ int CGMapNameIcon::collect(CGMapNameContext *view, const SGMapNamePoint &point, 
         boundingRect(rect, faceView);
         if (isNearRect(rect.m_origin.x(), rect.m_origin.y(), rect.m_origin.x() + rect.m_size.width(),
                        rect.m_origin.y() + rect.m_size.height(), point, radius))
-            isFound = collectNames(kinds, point, limit, result);
+            isFound = collectNames(hits, point, context, ids);
     } else {
         SGMapNamePoint from;
         SGMapNamePoint to;
@@ -115,7 +115,7 @@ int CGMapNameIcon::collect(CGMapNameContext *view, const SGMapNamePoint &point, 
             displayBounds(&from, &to);
         }
         if (isNearRect(from.x(), from.y(), to.x(), to.y(), point, radius))
-            isFound = collectNames(kinds, point, limit, result);
+            isFound = collectNames(hits, point, context, ids);
     }
     return isFound;
 }

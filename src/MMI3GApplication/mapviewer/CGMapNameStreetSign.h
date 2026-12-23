@@ -77,6 +77,7 @@ public:
 };
 
 struct SGMapSignLimits;
+struct CGMapPoiInfo;
 
 class CGMapSignStyle {
 public:
@@ -131,6 +132,9 @@ public:
     virtual void set(const SGMapStreetSignSource &source) __asm__("FUN_092916cc");
     virtual int update(CGMapNameContext *view, int changes, SGMapStreetSignSource &source, int mode) __asm__("FUN_09293b70");
     virtual int show(CGMapNameContext *view, int changes, void *target, SGMapStreetSignSource &source, CGMapNameDrawContext *context, int mode) __asm__("FUN_09292df8");
+    virtual void sign24();
+    virtual int describe(CGMapPoiInfo *info, const SGMapNamePoint &point, int index) __asm__("FUN_092929bc");
+    int isPlaceFree(CGMapNameContext *view, const SGMapNamePoint &position, const SGMapNamePoint &screenPosition, const SGMapNamePoint &distance) __asm__("FUN_092917f0");
     void placeSigns(CGMapNameContext *view, const SGMapSignLimits &limits) __asm__("FUN_09293878");
     void placeImages(CGMapNameContext *view, const SGMapSignLimits &limits) __asm__("FUN_09292b18");
     int releaseUnusedImages(CGMapNameDrawContext *context, int pass) __asm__("FUN_09292284");
