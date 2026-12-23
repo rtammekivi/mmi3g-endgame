@@ -10564,3 +10564,19 @@ from the final code.
 - Constant `switch` cases whose shared store block sits behind the second case with the later cases jumping back to
   it: the common tail is longer than the store. With `p++; flag = 0;` written in every case the cases are merged pair
   by pair from the first; a join behind the `switch` leaves the store in the last case (`gcfstring_unescape.c`).
+- **A field loaded into `r4`, tested there and copied to a callee-saved register only in the block that goes on
+  (`mov.l @(44,r3),r4; tst r4,r4; ...; mov r4,r8`, the stores of that block still through `r4`)**: two pseudos joined
+  by a copy that cse2 must leave alone. cse makes the new register of a copy the canonical one only if it is used
+  after the end of the path being scanned or before its start; every `else` block starts a path of its own with nine
+  fresh branches, so a local first set by the copy is replaced by the older load register and one callee-saved
+  register holds both. A local with an initialiser (`T *sub = NULL;`, dead and deleted by flow) is referenced before
+  every later path, stays canonical, and the load register dies at the copy; it inherits the copy's `r4`
+  preference and regcprop rewrites the uses behind the copy back to `r4`. Read the field into the local after the
+  stores (`(*pp)->sub->x = ...; sub = (*pp)->sub;`). This is the natural form of what `register T *t
+  __asm__("r4")` forces (libscp_core `rmss_subinit.c`).
+- A helper result in a frame slot (`mov #0,r1; mov.l r1,@r14` ... `mov.l @r14,r1; tst r1,r1`) is an ordinary spill: all
+  callee-saved registers are taken. Count what the original keeps alive across the helper's call: a parameter passed
+  on to the helper (`helper(sub, config)`) stays in its register where `sub->config` read back frees it for the result.
+- Loads repeated after stores through other pointers (`mov.l @r13,r1; mov.l @(44,r1),r8` after a store of the same
+  pointer type): GCC 3.4 gives every pointer type its own alias set. Give the fields their real types (function
+  pointer types, `void *privateData`, an opaque `struct ConfigMgr *`), then sweep the store order.

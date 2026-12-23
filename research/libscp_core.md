@@ -295,7 +295,6 @@ Patterns: a shared zero between `ret` and a loop index is `i = ret;` with the gu
 
 - `FUN_0003b7a8` (`0x3b7a8`, `sRmss_ChRun` with `sRmss_Attach` inlined): ours/original 430/447 insns, 70 diff blocks, frame 24 vs 28; the original keeps `p`, `rc`, `p + 0xf0` and `p + 0x60` in frame slots, ours holds them in registers.
 - `FUN_0003bd2c` (`0x3bd2c`, `StarRec_Rmss_Init` with the three `sRmss_ConfigGet*` helpers inlined): ours/original 796/827 insns, 112 diff blocks; the original keeps `params` in `r9`, `p` in `r11` and hoists `p + 0xfc` into `r8` for the `+0x34..+0x44` stores, ours swaps `r9`/`r11` and is 31 insns short.
-- `FUN_0003d070` (`0x3d070`, `StarRec_RmssSub_Init`): ours/original 343/355 insns, 19 diff blocks; the three guard failures end `bra join; mov #1,r10` in the original (`ret` in `r10`, shared `add #8,r15` join), ours puts `add #8,r15` in the `bra` slot and sets `ret` at the join.
 - `FUN_0003d5c8` (`0x3d5c8`, `sRmssSub_RmWrite`): ours/original 367/377 insns, 64 diff blocks; every else-if block present, the original has `ret` `r9`, `ctx` `r10`, `io` `r8`, `ocb` `r13`, `p` `r11`, ours `ret` `r10`, `ctx` `r11`, `p` `r9`.
 - `FUN_0003d8e4` (`0x3d8e4`, `sRmssSub_RmDevCtl` with `sRmssSub_MsgLen` inlined): ours/original 367/377 insns, 67 diff blocks; the original spills `ctx`, `ret` and `len` to the frame (frame 12 vs 4), ours keeps them in registers.
 - `FUN_00039e60` (`0x39e60`, queue block send: 11-byte length header, `PosixQueuesSend` per chunk): ours/original 239/265 insns, 17 diff blocks; the state sits in a local struct in the frame (`o`, `data`, `len`, `written`, `ret`, `p` at `r14+12`), the original reloads it more often and keeps the digit loop in `r13`/`r7`, ours `n` in `r3`/`r13`.
@@ -316,3 +315,9 @@ Patterns: a shared zero between `ret` and a loop index is `i = ret;` with the gu
   that with `char **pm = &base; __asm__ ("" : "+r" (pm)); sField_Copy(name, 1, pm + 2);`; a plain `&maj`, an inline
   wrapper, a pinned `r6` and the three strings as an array all give `r4`, `r5`, `r6` or put the add ahead of `r5`. The
   natural source of that order is not known.
+- `StarRec_RmssSub_Init` (`0x3d070`): no local for the owner, every access is `(*ppRmssSub)->sub->...`; the sub channel
+  local is `RmssSub *sub = NULL;`, read back from the field after the stores, which gives the original's `r4` for the
+  tested value and `mov r4,r8` (no pinned register). `sRmssSub_ConfigGet(sub, pConfigMgr)` is inlined and takes the
+  config manager as a parameter (with `sub->config` the helper's `ret` gets `r11` instead of the frame slot); the
+  interface struct has real function pointer types, `void *privateData` and a `struct ConfigMgr *` config field, or the
+  reads are repeated after the stores. The order of the ten field stores came from a search.

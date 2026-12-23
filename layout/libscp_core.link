@@ -652,6 +652,7 @@ object rmss_msgtryget .text 0003c6ec 0003c7f8 .rodata 00057640 000576e0
 object rmss_msgsynchread .text 0003ca08 0003cc58 .rodata 000578a8 00057ab8
 object rmss_subchsendmsg .text 0003cc58 0003ceb4 .rodata 00057ab8 00057ce8
 object rmss_subdeinit .text 0003ceb4 0003d070 .rodata 00057ce8 00057e50
+object rmss_subinit .text 0003d070 0003d34c .rodata 00057e50 00058070
 object rmss_rmread .text 0003d34c 0003d5c8 .rodata 00058070 000582d0
 object rmss_rmunblock .text 0003dc0c 0003ddd4 .rodata 000588a0 00058a50
 object libgcc .text 0003ddd4 0003de00 .rodata 00058a50 00058a50 .data 00059e10 00059e18
