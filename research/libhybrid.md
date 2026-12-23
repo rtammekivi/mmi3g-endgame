@@ -168,9 +168,8 @@ generated from the firmware file.
   handle accessors, the path coordinate count over the segment table at `0x49918` and the Bezier evaluators
   (an inline `a + (b - a) * t` lerp, float code between the `__fpscr_values` switches GCC emits for `-m4`).
 - Left in asm at first sight: the API context's constructor `0x2af58` (1228 bytes), the fixed-point helpers
-  `0x2d2f0`-`0x2d610` and the matrix code from `0x2d64c`. `0x2d958` (matrix times vector) gets within 45 of 78
-  with every operand in a local: the original keeps `z` in `fr6` and `m[2]` in `fr4`, and computes `&out[1]` before
-  loading the second row.
+  `0x2d2f0`-`0x2d610` and the matrix code from `0x2d64c`. `vgmatrixapply.c` (`0x2d958`, matrix times vector) is three
+  `vgiDot3(a, b, c, x, y, z)` value helpers over a field-wise copy of the vector.
 - The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
   the only paths are Hybrid's own `libs/hgjava/src/c/core/*.c`, so it is Hybrid's in-house engine, decompiled by hand.
 - The state API from `0x272e0` is C: `vgmatrixmode.c` (current matrix by mode), `vgerror.c` (`vgGetError`), `vgset.c`,
@@ -450,15 +449,22 @@ Fifteenth pass (stroker, soft-float, VGU, keyed cache; drafts in out/drafts):
   pair helpers (`vgiPairAdd`, `vgiPairSub`, `vgiPairZero`) that fill a `VGIPair r` field by field.
 - Soft-float: `hgfloatadd.c`, `hgfloatmul.c`, `hgfloatmuladd.c`, `hgfloatdiv.c`, `hgfloatsqrt.c`, `hgtrigreduce.c`, `hgtrigcore.c`,
   `hgfrac.c`, `hgfloor.c`, `hgfloattofixed.c`; texel fetch `vgtexelwrap.c` (`0x43af0`), `vgtexelmip.c` (`0x43c2c`).
-- Float code on the FPU (`vglineadvance.c` `0x30ab4`, `vgquadroots.c` `0x3188c`, `vguellipse.c`, `vgurect.c`, `vguroundrect.c`,
-  `vgupolygon.c`): the source does its arithmetic through value helpers (`hgAdd(a, b)`, `hgMul`, `hgDiv`, `hgNeg`, `hgMax`), compares
-  through `int` helpers (`hgLessEqual`, `vguNonPositive`: the `negc`/`tst` after `fcmp/gt`) and vectors through `VGIVec { float x, y; }`
-  pointer helpers. The parked float functions (`0x2fdbc`, `0x2d958`, `0x32918`, `0x31964`, `0x2fe74`, `0x33fd4`) were drafted with infix
-  arithmetic and are worth a retry in this style.
-- Parked this pass: `0x3c3ec`, `0x3d904`, `0x3a090`, `0x40fac`, `0x42190`, `0x2fdbc` (entries above). Looked at and left: `0x3a598`
+- Float code on the FPU (`vglineadvance.c` `0x30ab4`, `vgquadroots.c` `0x3188c`, `vgmatrixapply.c` `0x2d958`, `vgpathbounds.c`
+  `0x32918`, `vguellipse.c`, `vgurect.c`, `vguroundrect.c`, `vgupolygon.c`): the source does its arithmetic through value helpers
+  (`hgAdd(a, b)`, `hgMul`, `hgDiv`, `hgNeg`, `hgMax`, `vgiDot3`), compares through `int` helpers (`hgLessEqual`, `hgGreater`,
+  `vguNonPositive`: the `negc`/`tst` after `fcmp/gt`) and vectors through `VGIVec { float x, y; }` pointer helpers. The parked float
+  functions (`0x31964`, `0x2fe74`, `0x33fd4`, `0x4499c`) were drafted with infix arithmetic and are worth a retry in this style.
+- Plain constructors and copies: `vgpaintcopy.c` (`0x2f37c`), `vgpathdatacreate.c` (`0x37ef8`, the 0x62c-byte block `vgiPathDataDestroy`
+  frees: chain list, scratch, a four-segment path), `vgrenderstatecreate.c` (`0x37b1c`: key and clip structs copied, the nine matrix
+  floats and the dash words appended, `0x39790` builds the chain).
+- 0x2d64c (3x3 matrix product into a temporary, then nine stores): `out/drafts/matmul-best.c`, 64 of 180 halfwords with
+  `vgiDot3(a0, b0, a1, b1, a2, b2)` per element and a field-wise copy. Left: the original stores the temporary's `[0][1]` and `[0][2]`
+  to the frame just before the output stores (ours has no frame store left) and numbers the callee-saved float registers from `fr14`
+  down where ours starts at `fr11`; `*out = t` is a block move and far off.
+- Parked this pass: `0x3c3ec`, `0x3d904`, `0x3a090`, `0x40fac`, `0x42190`, `0x2fdbc`, `0x2d64c` (entries above). Looked at and left: `0x3a598`
   (unnamed helpers), `0x4499c`, `0x46420`.
 
-State after the fifteenth pass: 92 functions (94 kB) are still asm; `out/<build>/libhybrid/asm` lists them. Never tried (no draft):
-`0x2f37c`, `0x37ef8`, `0x2d64c`, `0x37b1c`, `0x329d8`, `0x2d2f0`, `0x3f8f0`, `0x38204`, `0x6944`, `0x2af58`, `0x2cb60`, `0x41268`,
-`0x30bb4`, `0x253fc`, `0x2eaf0`, `0x3b598`, `0x3a598`, `0x40468`, `0x28390`, `0x47570`, and the looked-at list `0x24be8`, `0x384b4`,
-`0x386d4`, `0x46304`, `0x6c0c`. Every other one has a draft and an entry above.
+State after the fifteenth pass: 88 functions (93 kB) are still asm; `out/<build>/libhybrid/asm` lists them. Never tried (no draft):
+`0x329d8`, `0x2d2f0`, `0x3f8f0`, `0x38204`, `0x6944`, `0x2af58`, `0x2cb60`, `0x41268`, `0x30bb4`, `0x253fc`, `0x2eaf0`, `0x3b598`,
+`0x3a598`, `0x40468`, `0x28390`, `0x47570`, and the looked-at list `0x24be8`, `0x384b4`, `0x386d4`, `0x46304`, `0x6c0c`. Every other
+one has a draft and an entry above.
