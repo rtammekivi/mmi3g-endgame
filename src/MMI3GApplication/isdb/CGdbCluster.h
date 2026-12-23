@@ -63,14 +63,22 @@ public:
     short m_clusterHeightShift;
     int m_48;
     unsigned m_scale;
-    int m_56[17];
+    unsigned m_values[16];
+    char m_minimumLevel;
+    char m_resolution;
     int m_clusterColumns;
     int m_clusterRows;
     int m_clusterAmount;
-    int m_136[215];
-    unsigned m_directoryEnd;
+    int m_isExtended;
+    int m_parameterAmount;
+    int m_parameters[213];
+    int m_headerOffset;
+    int m_headerSize;
 
+    static CGdbLevel *create(CGdb *gdb, unsigned clusterAmount) __asm__("FUN_08cae4b4");
     void freeAll() __asm__("FUN_08cae4fc");
+    void setClusterBlock(const int &cluster, unsigned offset, int size) __asm__("FUN_08cae3f4");
+    void setClusterSizes(const int &cluster, int first, int second) __asm__("FUN_08cae414");
     CGdbClusterPointer getCluster(int x, int y, int loadAndWait, CGdb *gdb, int *isAvailable) __asm__("FUN_08cae680");
     unsigned *getClusterEnd(int cluster) __asm__("FUN_08cae818");
 };

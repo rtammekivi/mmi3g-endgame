@@ -32,6 +32,7 @@ public:
     int readHeader() __asm__("FUN_08cb20f0");
     int readPrelude(int *version, unsigned *databaseId, unsigned short *headerOffset, unsigned short *headerSize)
         __asm__("FUN_08cb16a8");
+    int readLevelHeader(int level, int offset, int size) __asm__("FUN_08cb181c");
     int readReferenceIndex(int refTableAmount, int offset, int size) __asm__("FUN_08cb1eb8");
     int readBlobTable(int blobAmount, int offset, int externalOffset, int size) __asm__("FUN_08cb1fd8");
     CGdbLevel *getLevel(int level) __asm__("FUN_08cb2920");
