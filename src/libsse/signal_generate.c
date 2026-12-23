@@ -8,7 +8,7 @@ typedef struct {
 } Generator;
 
 extern const float g_cos[] __asm__("d_0003d530");
-extern void FUN_00024e7c(void *, void *, short *, int, int);
+extern void biquad_cascade(void *, void *, short *, int, int);
 #define NOISE() ((short)(((seed = seed * 0x7ff8a3edu + 0x2aa01d31u) >> 16) - 32768))
 static inline float sine(int phase)
 {
@@ -53,7 +53,7 @@ int signal_generate(Generator *g, int n, int period, short *out)
                 out[i] = NOISE();
                 out[i] = (out[i] * g->level) >> 15;
             }
-            FUN_00024e7c(g->filter, g->history, out, 0, n);
+            biquad_cascade(g->filter, g->history, out, 0, n);
             for (i = 0; i < n; i++) {
                 if (count >= g->on)
                     out[i] = 0;

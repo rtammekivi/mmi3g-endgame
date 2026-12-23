@@ -224,6 +224,7 @@ object biquad .text 00024b40 00024d64
 object release_box3 .text 00024d64 00024db4
 object clear_vec2 .text 00024db4 00024e04
 object vec_new2 .text 00024e04 00024e7c
+object biquad_cascade .text 00024e7c 000253ac
 object find_peak .text 000253ac 000254ac
 object range_stats .text 000254ac 0002552c
 object max_abs .text 0002552c 00025584
