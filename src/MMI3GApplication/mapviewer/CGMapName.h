@@ -362,6 +362,8 @@ public:
     double angle(const SGMapNamePoint &point) __asm__("FUN_0929fcec");
     int projectFace(CGMapNameContext *view, void *face, SGMapNamePoint *from, SGMapNamePoint *to) __asm__("FUN_092a00b4");
 
+    int isShown() const { return m_flag1; }
+
     CGMapName *m_next;
     unsigned m_type;
     unsigned m_isRemoved : 1;
