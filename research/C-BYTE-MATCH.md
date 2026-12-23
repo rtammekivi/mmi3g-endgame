@@ -9759,3 +9759,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   post(...); if (result < 0) break; } return result;` leaves the initial value in `r0` for the path that skips the
   loop, and the loop's own exits already have the call's `r0`. Check the return type before searching the body for
   the constant's use.
+- A known-zero flag register reused as a literal 0 in the branch its test jumps to (`and r1,r2; tst r2,r2` and later
+  `mov.l r2,@(20,r1)` where the firmware stores another zero register and has the `and` operands the other way
+  round): cse records `flag == 0` on the taken path and, among registers known to be 0, takes the newest. The
+  firmware's flag was no longer known there: it is a named variable assigned again on that path, before the store
+  (`bool valid = (a == -1) & (b == -1); if (valid) {...} else if (range test) { valid = true; store(0); ...`). The
+  dead assignment leaves no code, but it frees the zero and makes the flag local to its block, which also fixes
+  the `movt`/`and` registers. A probe `(flag = 1, cond)` in the `else if` condition shows it at once.
