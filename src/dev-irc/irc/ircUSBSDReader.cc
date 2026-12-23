@@ -99,8 +99,8 @@ int usbClass(int subType)
     return 0;
 }
 
-int initUsbSdReader(CHBConfig *config) __asm__("FUN_08044ddc");
-int initUsbSdReader(CHBConfig *config)
+int initUsbSdReader(CGIrcConfig *config) __asm__("FUN_08044ddc");
+int initUsbSdReader(CGIrcConfig *config)
 {
     if (ircTraceLevel > 8)
         ircTrace("entry of: initUSBSDReader\n");
@@ -365,7 +365,7 @@ int runUsbSdReader(void *)
     return 0;
 }
 
-int ircStartUsbSdReader(CHBConfig *config, int thread)
+int ircStartUsbSdReader(CGIrcConfig *config, int thread)
 {
     if (ircTraceLevel > 8)
         ircTrace("startUSBSDReader configptr.: %p startthread: %d \n", config, thread);

@@ -70,7 +70,7 @@ CGIrcSLogFilterBase *createFilter(const CHBString &line)
     return filter;
 }
 
-int ircSetupSlogFilters(CHBConfig *config)
+int ircSetupSlogFilters(CGIrcConfig *config)
 {
     if (config) {
         slogFilterCount = config->value("FilterCount", 0);

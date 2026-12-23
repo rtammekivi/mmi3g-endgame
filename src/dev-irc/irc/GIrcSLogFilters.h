@@ -35,6 +35,6 @@ private:
 };
 
 CGIrcSLogFilterBase *ircFindSlogFilter(int major, int minor, int severity) __asm__("FUN_08046f50");
-int ircSetupSlogFilters(CHBConfig *config) __asm__("FUN_0804723c");
+int ircSetupSlogFilters(CGIrcConfig *config) __asm__("FUN_0804723c");
 
 #endif

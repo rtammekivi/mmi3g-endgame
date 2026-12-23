@@ -555,7 +555,7 @@ int runDevIrc(void *)
     return 0;
 }
 
-int ircStart(CHBConfig *config, int thread)
+int ircStart(CGIrcConfig *config, int thread)
 {
     if (!config)
         hbAssertFailed(1251, ircSourceFile);

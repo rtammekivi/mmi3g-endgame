@@ -52,8 +52,8 @@ int readSlog(int)
     return received;
 }
 
-int initSlogReader(CHBConfig *config) __asm__("FUN_08045cd0");
-int initSlogReader(CHBConfig *config)
+int initSlogReader(CGIrcConfig *config) __asm__("FUN_08045cd0");
+int initSlogReader(CGIrcConfig *config)
 {
     if (config) {
         slogPriority = config->priority();
@@ -91,7 +91,7 @@ int runSlogReader(void *)
     } while (ircRunning());
 }
 
-int ircStartSlogReader(CHBConfig *config, int thread)
+int ircStartSlogReader(CGIrcConfig *config, int thread)
 {
     if (config && initSlogReader(config)) {
         if (thread)

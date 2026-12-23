@@ -46,11 +46,7 @@ public:
     CHBString &operator+=(const char *s) __asm__("FUN_080683e4");
     int format(const char *fmt, ...) __asm__("FUN_080682f4");
     CHBString &append(const char *s) __asm__("FUN_08047df8");
-#ifdef CHBSTRING_IMPL
     int at(int i) const __asm__("FUN_08067e9c");
-#else
-    char at(int i) const __asm__("FUN_08067e9c");
-#endif
     bool operator==(const CHBString &s) const __asm__("FUN_08047e20");
     bool operator!=(const CHBString &s) const __asm__("FUN_0804459c");
     const char *c_str() const { return m_p + 17; }
@@ -58,6 +54,7 @@ public:
     int size() const { return *(int *)(m_p + 8); }
     int bufferSize() const { return size() + 1; }
     bool isEmpty() const { return length() == 0; }
+    CHBString &trimmed() __asm__("FUN_08068450");
     CHBStringIterator begin() const __asm__("FUN_08067d86");
     void reserve(unsigned n)
     {

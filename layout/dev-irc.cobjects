@@ -11,6 +11,8 @@ split src/dev-irc/irc/ircUSBSDReader.cc
 split src/dev-irc/irc/ircSLogReader.cc
 split src/dev-irc/irc/CGIrcLogBase.cc
 split src/dev-irc/irc/CGIrcControlJob.cc
+split src/dev-irc/irc/CGIrcConfig.cc
+split src/dev-irc/irc/ircUtil.cc
 split src/dev-irc/irc/CGIrcSLogFilterBase.cc
 split src/dev-irc/irc/ircDRIVEReader.cc
 split src/dev-irc/staticInitObjects.cc
@@ -73,6 +75,7 @@ split src/dev-irc/hb/hbAlloc.cc
 split src/dev-irc/hb/hbListRemoveInst.cc
 split src/dev-irc/hb/hbCommandTrace.cc
 split src/dev-irc/hb/hbListCtorInst.cc
+split src/dev-irc/hb/hbListCopyCtorInst.cc
 split src/dev-irc/hb/hbListAssignInst.cc
 objend 08046264 080543a4 0805445e 0805496c 08054a26 08054f18 08054fd2 08055538
 objend 080555f2 08055af0 08055baa 080560c0 0805617a 0805666c 08056726 08056c34

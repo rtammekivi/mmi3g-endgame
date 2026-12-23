@@ -1,18 +1,9 @@
 #ifndef IRC_H
 #define IRC_H
 
+#include "CGIrcConfig.h"
 #include "CGIrcControlJob.h"
 #include "GIrcLogs.h"
-
-class CHBConfig {
-public:
-    int value(const char *name, int fallback) __asm__("FUN_08067348");
-    void section(const char *name) __asm__("FUN_08066d80");
-    void missing(const char *name) __asm__("FUN_080672c4");
-    int priority() __asm__("FUN_080674ec");
-    const CHBString &value(const char *name, const CHBString &fallback) __asm__("FUN_08067520");
-    const CHBString &value(const CHBString &name, const CHBString &fallback) __asm__("FUN_0806754c");
-};
 
 extern CGIrcControlJob *ircJob __asm__("d_08074b9c");
 extern unsigned short ircSource __asm__("d_08074d28");
@@ -28,13 +19,13 @@ int ircWriteLogs(int type) __asm__("FUN_08048ab4");
 unsigned int ircSlogTime() __asm__("FUN_08067978");
 int ircRunning() __asm__("FUN_08067948");
 int ircExitCode() __asm__("FUN_08067960");
-void ircStartThread(int (*run)(void *), void *arg, CHBConfig *config) __asm__("FUN_08067c50");
+void ircStartThread(int (*run)(void *), void *arg, CGIrcConfig *config) __asm__("FUN_08067c50");
 void ircWatchShutdown() __asm__("FUN_08067bc4");
-CHBConfig *ircReadConfig(int argc, char **argv) __asm__("FUN_08067a34");
-void ircSetupLogs(CHBConfig *config) __asm__("FUN_08052820");
-int ircStartSlogReader(CHBConfig *config, int thread) __asm__("FUN_08045e00");
-int ircStartUsbSdReader(CHBConfig *config, int thread) __asm__("FUN_08045a88");
-int ircStartDriveReader(CHBConfig *config, int thread) __asm__("FUN_08044bdc");
-int ircStart(CHBConfig *config, int thread) __asm__("FUN_08044224");
+CGIrcConfig *ircReadConfig(int argc, char **argv) __asm__("FUN_08067a34");
+void ircSetupLogs(CGIrcConfig *config) __asm__("FUN_08052820");
+int ircStartSlogReader(CGIrcConfig *config, int thread) __asm__("FUN_08045e00");
+int ircStartUsbSdReader(CGIrcConfig *config, int thread) __asm__("FUN_08045a88");
+int ircStartDriveReader(CGIrcConfig *config, int thread) __asm__("FUN_08044bdc");
+int ircStart(CGIrcConfig *config, int thread) __asm__("FUN_08044224");
 
 #endif

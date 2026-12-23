@@ -51,8 +51,8 @@ extern CHBString driveHandler __asm__("d_08075750");
 extern CGIrcLog<E080445cc> *driveLog __asm__("d_08074be8");
 extern int driveIsDvd __asm__("d_08074be4");
 
-int initDriveReader(CHBConfig *config) __asm__("FUN_08044604");
-int initDriveReader(CHBConfig *config)
+int initDriveReader(CGIrcConfig *config) __asm__("FUN_08044604");
+int initDriveReader(CGIrcConfig *config)
 {
     if (ircTraceLevel > 7)
         ircTrace("entry of: initDRIVEReader\n");
@@ -179,7 +179,7 @@ int runDriveReader(void *)
     while (ircRunning());
 }
 
-int ircStartDriveReader(CHBConfig *config, int thread)
+int ircStartDriveReader(CGIrcConfig *config, int thread)
 {
     if (ircTraceLevel > 7)
         ircTrace("startDRIVEReader configptr.: %p startthread: %d \n", config, thread);

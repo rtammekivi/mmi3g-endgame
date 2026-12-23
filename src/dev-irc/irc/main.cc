@@ -6,7 +6,7 @@ extern const char ircSourceFile[] __asm__("s_0806ed64");
 extern "C" int main(int argc, char **argv) __asm__("FUN_08042f3c");
 int main(int argc, char **argv)
 {
-    CHBConfig *config = ircReadConfig(argc, argv);
+    CGIrcConfig *config = ircReadConfig(argc, argv);
     if (config) {
         config->section("DevIrc");
         ircSetupLogs(config);
