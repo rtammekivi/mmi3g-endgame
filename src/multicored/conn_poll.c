@@ -65,6 +65,35 @@ int cb_receive(mc_config_t *config, conn_socket_t *sock)
     return n;
 }
 
+unsigned int cb_timeout(mc_config_t *config, conn_socket_t *sock, unsigned int now)
+{
+    conn_t *conn;
+    unsigned int elapsed = 0;
+    unsigned int last;
+
+    if (config == NULL || sock == NULL)
+        return -1;
+    if (sock->conn != NULL) {
+        conn = sock->conn;
+        last = conn->last_receive;
+        elapsed = -last + now;
+        if (conn->flags & 8) {
+            if (conn->flags & 0x400) {
+                conn->flags |= 0x800;
+                return 0;
+            }
+            if (elapsed > 3999) {
+                MC_DEBUG(0, 0x40000, "[%12d]\n[%12d]\n[%12d] %08x %02x %04x\n", now, last, elapsed, mc_signals, config->overrun,
+                         conn->flags);
+                mc_print(0, "closing connection %s, receive timed out\n", conn->desc->name);
+                conn_close(conn, 0x800);
+                return 0;
+            }
+        }
+    }
+    return elapsed;
+}
+
 int cb_closed(mc_config_t *config, conn_socket_t *sock)
 {
     conn_t *conn;
