@@ -70,6 +70,10 @@ private:
     void *m_root;
 };
 
+struct SGMapCityModelAttributes;
+struct SGMapCityModelLight;
+struct SGMapCityModelDetail;
+struct SGMapCityModelLandUse;
 struct CGHighwaySign;
 struct CGHighwayBigSign;
 struct CGHighwayExitSign;
@@ -134,6 +138,10 @@ public:
     unsigned areaFills(const CGMapStylePath &path, const SGMapStyleAreaEntry **entries) const __asm__("FUN_08d1cd98");
     unsigned areaNames(const CGMapStylePath &path, const SGMapStyleAreaNameEntry **entries) const __asm__("FUN_08d1c724");
     unsigned eventMarkers(const CGMapStylePath &path, const SGMapStyleEventEntry **entries) const __asm__("FUN_08d1cc3e");
+    unsigned cityModelAttributes(const CGMapStylePath &path, const SGMapCityModelAttributes **attributes) const __asm__("FUN_08d1c904");
+    unsigned cityModelLight(const CGMapStylePath &path, const SGMapCityModelLight **light) const __asm__("FUN_08d1c950");
+    unsigned cityModelDetails(const CGMapStylePath &path, const SGMapCityModelDetail **details) const __asm__("FUN_08d1c98c");
+    unsigned cityModelLandUses(const CGMapStylePath &path, const SGMapCityModelLandUse **landUses) const __asm__("FUN_08d1c9d8");
 
 private:
     CGMapStylePropertyTree m_tree;

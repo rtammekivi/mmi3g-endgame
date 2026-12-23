@@ -10483,3 +10483,4 @@ split src/MMI3GApplication/mapviewer/CGMapStyleEventLine.cc
 split src/MMI3GApplication/mapviewer/CGMapMarkerBrush.cc
 split src/MMI3GApplication/mapviewer/CGMapVector_normalize.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleEventLine_draw.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleCityModel.cc
