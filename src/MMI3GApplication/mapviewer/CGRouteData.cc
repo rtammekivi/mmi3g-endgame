@@ -54,9 +54,9 @@ CGRouteData::~CGRouteData()
     if (m_jobs)
         m_jobs->detach(m_priority);
     m_jobs = 0;
-    m_first = 0;
-    m_last = 0;
-    m_position = 0;
+    m_active = 0;
+    m_current = 0;
+    m_isPositioned = 0;
 }
 
 CGRouteMarkerEntry::CGRouteMarkerEntry()
@@ -135,7 +135,7 @@ void CGRouteData::requestNext()
         else
             m_jobs->start(m_priority, entry.m_id, entry.m_segment);
     } else {
-        updateRoutes();
+        collectTargetFlags();
         collectTrailMarkers();
         collectBlockageMarkers();
         redraw();

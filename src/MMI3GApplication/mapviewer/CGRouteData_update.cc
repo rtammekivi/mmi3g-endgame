@@ -28,7 +28,7 @@ extern const char s_trailEnd[] __asm__("s_09a1234c");
 
 void hbReportError(int line, const char *file, const char *text) __asm__("FUN_0807eea8");
 
-CGRouteDestination CGRouteData::destination(CGRouteAccessor *accessor) const
+CGRouteMapPoint CGRouteData::destination(CGRouteAccessor *accessor) const
 {
     unsigned char kind;
     unsigned char subKind;
@@ -36,7 +36,7 @@ CGRouteDestination CGRouteData::destination(CGRouteAccessor *accessor) const
     int count;
     CGRoutePoint point;
     accessor->destination(index, count, point, kind, subKind);
-    return CGRouteDestination(point.m_x, point.m_y);
+    return CGRouteMapPoint(point.m_x, point.m_y);
 }
 
 void CGRouteData::routesReady()
@@ -309,7 +309,7 @@ void CGRouteData::receiveContainer()
                 m_jobs->cancel(container);
             } else if (!entry.m_accessor) {
                 trace.info(s_newRoute);
-                CGRouteDestination point = destination(accessor);
+                CGRouteMapPoint point = destination(accessor);
                 if (point.x() || point.y()) {
                     trace.info(s_notifyRoute);
                     routeAdded(entry.m_length, entry.m_place, entry.m_state);

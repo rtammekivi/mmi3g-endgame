@@ -36,8 +36,58 @@ struct CGRouteSettings {
 extern const CGRouteSettings defaultRouteSettings __asm__("d_09d8aa30");
 
 struct CGRoutePoint {
+    void set(int x, int y)
+    {
+        m_x = x;
+        m_y = y;
+    }
+
     int m_x;
     int m_y;
+};
+
+struct CGRouteArea {
+    CGRoutePoint m_min;
+    CGRoutePoint m_max;
+};
+
+struct CGRouteMapPoint {
+    CGRouteMapPoint() : m_x(0), m_y(0) {}
+    CGRouteMapPoint(int x, int y) : m_x(x), m_y(y) {}
+    CGRouteMapPoint(const CGRouteMapPoint &other) : m_x(other.m_x), m_y(other.m_y) {}
+    CGRouteMapPoint &operator=(const CGRouteMapPoint &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        return *this;
+    }
+    int x() const { return m_x; }
+    int y() const { return m_y; }
+
+    int m_x;
+    int m_y;
+};
+
+extern const int maxRouteCoordinate __asm__("d_098336f0");
+
+class CGRouteBox {
+public:
+    virtual ~CGRouteBox();
+    void add(const CGRouteMapPoint &point) __asm__("FUN_09267e54");
+    int isValid() const
+    {
+        return maxRouteCoordinate > m_minX && maxRouteCoordinate > m_minY && -maxRouteCoordinate < m_maxX &&
+               -maxRouteCoordinate < m_maxY;
+    }
+    int minX() const { return m_minX; }
+    int minY() const { return m_minY; }
+    int maxX() const { return m_maxX; }
+    int maxY() const { return m_maxY; }
+
+    int m_minX;
+    int m_minY;
+    int m_maxX;
+    int m_maxY;
 };
 
 struct CGRouteCoordinate : public CGRoutePoint {
@@ -46,16 +96,6 @@ struct CGRouteCoordinate : public CGRoutePoint {
         m_x = 0;
         m_y = 0;
     }
-};
-
-struct CGRouteDestination {
-    CGRouteDestination(int x, int y) : m_x(x), m_y(y) {}
-    CGRouteDestination(const CGRouteDestination &other) : m_x(other.m_x), m_y(other.m_y) {}
-    int x() const { return m_x; }
-    int y() const { return m_y; }
-
-    int m_x;
-    int m_y;
 };
 
 class CGRouteAccessor {
@@ -77,12 +117,14 @@ public:
     virtual void v15();
     virtual unsigned count() const;
     virtual void point(unsigned index, CGRoutePoint &point) const;
-    virtual void v18();
+    virtual void area(unsigned first, unsigned last, CGRouteArea &area) const;
     virtual void start(int &index, CGRoutePoint &point) const;
     virtual void entry(CGRoutePoint &point) const;
     virtual void exit(CGRoutePoint &point) const;
     virtual void destination(int &index, int &count, CGRoutePoint &point, unsigned char &kind,
                              unsigned char &subKind) const;
+    virtual void v23();
+    virtual int project(int distance, int &index, CGRoutePoint &point) const;
 };
 
 struct CGRoutePlace {
@@ -119,8 +161,24 @@ struct CGRoutePlace {
     unsigned char m_kind;
 };
 
+struct CGRouteCursor {
+    CGRoutePlace m_place;
+    int m_index;
+    double m_x;
+    double m_y;
+};
+
+struct CGRouteCar {
+    int m_0[9];
+    unsigned m_index;
+    int m_40;
+    CGRoutePoint m_position;
+};
+
 struct CGRouteEntry {
     CGRouteEntry();
+    int isReady() const { return m_accessor && !m_accessor->isEmpty(); }
+    int hasPoints() const { return m_accessor && m_accessor->count(); }
 
     int m_id;
     unsigned long long m_segment;
@@ -134,6 +192,8 @@ struct CGRouteEntry {
 };
 
 struct CGRouteEntryList {
+    CGRouteEntryList();
+    CGRouteEntryList(int capacity);
     ~CGRouteEntryList();
     CGRouteEntry &at(int index) __asm__("FUN_093426c8");
     void insert(int index, int n, const CGRouteEntry *entries) __asm__("FUN_093453a0");
@@ -147,6 +207,7 @@ struct CGRouteEntryList {
 };
 
 struct CGRoutePlaceList {
+    CGRoutePlaceList(int capacity);
     ~CGRoutePlaceList();
     CGRoutePlace &at(int index) __asm__("FUN_09342e08");
     void remove(int first, int last) __asm__("FUN_0933fee4");
@@ -160,7 +221,12 @@ struct CGRoutePlaceList {
 };
 
 struct CGRouteWidthList {
+    CGRouteWidthList(int capacity);
     ~CGRouteWidthList();
+    int &at(int index) __asm__("FUN_08073230");
+    void reserve(int n) __asm__("FUN_0806de0c");
+    void insert(int index, int n, const int *widths) __asm__("FUN_0806dee8");
+    void append(int width) { insert(m_count, 1, &width); }
     const int &at(int index) const __asm__("FUN_08073230");
     int count() const { return m_count; }
 
@@ -181,6 +247,7 @@ struct CGRouteSegmentEntry {
 };
 
 struct CGRouteSegmentEntries {
+    CGRouteSegmentEntries();
     ~CGRouteSegmentEntries();
     CGRouteSegmentEntries &operator=(const CGRouteSegmentEntries &other) __asm__("FUN_09344328");
     CGRouteSegmentEntry &at(int index) __asm__("FUN_09308118");
@@ -199,22 +266,32 @@ struct CGRouteSegmentEntries {
 
 struct CGRouteMarkerArea {
     CGRouteMarkerArea() : m_first(0), m_last(0), m_step(1), m_kind(0), m_flags(0) {}
+    CGRouteMarkerArea(const CGRouteMarkerArea &other) { *this = other; }
+    CGRouteMarkerArea &operator=(const CGRouteMarkerArea &other) __asm__("FUN_08d309fc");
 
     int m_first;
     int m_last;
     int m_step;
-    short m_kind;
+    unsigned short m_kind;
     int m_flags;
 };
 
 struct CGRouteMarkerEntry {
     CGRouteMarkerEntry();
+    CGRouteMarkerEntry(CGRouteSettings settings, CGRouteMarkerArea area);
+    ~CGRouteMarkerEntry() {}
 
     CGRouteSettings m_settings;
     CGRouteMarkerArea m_area;
 };
 
 struct CGRouteMarkerEntries {
+    CGRouteMarkerEntries();
+    CGRouteMarkerEntry &entryAt(int index) __asm__("FUN_09343868");
+    void reserve(int n) __asm__("FUN_09344af8");
+    void resize(int n, const CGRouteMarkerEntry &fill) __asm__("FUN_09344bc8");
+    void insert(int index, int n, const CGRouteMarkerEntry *entries) __asm__("FUN_09344f94");
+    void append(const CGRouteMarkerEntry &entry) { insert(m_count, 1, &entry); }
     ~CGRouteMarkerEntries();
     CGRouteMarkerEntry &at(int index) __asm__("FUN_09342f14");
     int count() const { return m_count; }
@@ -261,6 +338,7 @@ struct CGRouteTrafficEntry {
 };
 
 struct CGRouteTrafficEntries {
+    CGRouteTrafficEntries();
     ~CGRouteTrafficEntries();
     CGRouteTrafficEntry &at(int index) __asm__("FUN_09342fa4");
     CGRouteTrafficEntry &entryAt(int index) __asm__("FUN_093438a0");
@@ -269,7 +347,7 @@ struct CGRouteTrafficEntries {
     int m_count;
     int m_capacity;
     CGRouteTrafficEntry *m_data;
-    int m_default[8];
+    int m_default[5];
 };
 
 struct CGRouteTrafficRanges {
@@ -281,6 +359,12 @@ struct CGRouteTrafficRanges {
 };
 
 struct CGRoutePointers {
+    CGRoutePointers()
+    {
+        init();
+        m_default = 0;
+    }
+    void init() __asm__("FUN_0805f2ec");
     ~CGRoutePointers();
     CGRouteEntry *&at(int index) __asm__("FUN_0805f3e4");
     int count() const { return m_count; }
@@ -291,13 +375,25 @@ struct CGRoutePointers {
     CGRouteEntry *m_default;
 };
 
-struct CGRouteAreas {
-    ~CGRouteAreas();
+struct CGRouteClient {
+    int m_id;
+    void *m_client;
+};
 
-    int m_values[5];
+struct CGRouteAreas {
+    CGRouteAreas(const CGRouteAreas &other);
+    ~CGRouteAreas();
+    CGRouteClient &at(int index) __asm__("FUN_0933fb10");
+    int count() const { return m_count; }
+
+    int m_count;
+    int m_capacity;
+    CGRouteClient *m_data;
+    CGRouteClient m_default;
 };
 
 struct CGRouteStyles {
+    CGRouteStyles();
     ~CGRouteStyles();
 
     int m_values[5];
@@ -389,6 +485,7 @@ const char *routeName(const CGRouteId &id, char *buffer) __asm__("FUN_08ca8c50")
 
 class CGRouteData {
 public:
+    CGRouteData(CGRouteListener *listener, CGRouteMap *map, int priority, const CGRouteAreas &areas);
     virtual ~CGRouteData();
     CGRouteCoordinate findPoint(const CGRouteId &route, unsigned index) const __asm__("FUN_09342a08");
     CGRouteSettings findSetting(const CGRouteId &route, int state) const __asm__("FUN_09342b70");
@@ -403,11 +500,14 @@ public:
     CGRouteTileLayer *toRouteTileLayer(CGMapLayer *layer) const __asm__("FUN_09341fb8");
     void routesReady() __asm__("FUN_09341f34");
     void routeAdded(int length, CGRoutePlace place, int state) __asm__("FUN_09341fa0");
-    CGRouteDestination destination(CGRouteAccessor *accessor) const __asm__("FUN_09341e64");
+    CGRouteMapPoint destination(CGRouteAccessor *accessor) const __asm__("FUN_09341e64");
     CGRouteSettings settingsOf(const CGRoutePlace &place) __asm__("FUN_09345570");
+    int projectPosition(CGRouteCursor &cursor, double distance) __asm__("FUN_09342864");
+    void boundingBoxFromCar(CGRouteBox &box, const CGRouteCar &car, unsigned last, CGRouteAccessor *accessor) const
+        __asm__("FUN_09342104");
+    void collectTargetFlags() __asm__("FUN_09345120");
     void resetSettings() __asm__("FUN_0934493c");
     void processEvent(const CGRouteEvent *event) __asm__("FUN_09346400");
-    void updateRoutes() __asm__("FUN_09345120");
     void collectTrailMarkers() __asm__("FUN_09344c60");
     void collectBlockageMarkers() __asm__("FUN_093438d8");
     void logRouteData() __asm__("FUN_09343808");
@@ -441,17 +541,19 @@ private:
     CGRouteEntryList m_guides;
     int m_next;
     CGRoutePointers m_routes;
-    CGRoutePointers m_containers;
+    CGRoutePointers m_targets;
     CGRoutePointers m_trails;
-    int m_first;
-    int m_last;
+    CGRouteEntry *m_active;
+    CGRouteEntry *m_current;
     CGRoutePlaceList m_places;
     CGRouteMarkerEntries m_markers;
     CGRouteSegmentEntries m_segments;
     CGRouteTrafficEntries m_traffic;
-    int m_440[2];
-    int m_position;
+    CGRoutePlace m_position;
+    int m_isPositioned;
     int m_isVisible;
+    int m_line;
+    int m_linePoint;
 };
 
 #endif
