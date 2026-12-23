@@ -70,6 +70,7 @@ public:
     void copyChildren(int index) __asm__("FUN_08cd2644");
     int addDetails() __asm__("FUN_08cd2118");
     int restoreAddress(int isKept) __asm__("FUN_08cd9434");
+    int enterTarget(int isKept) __asm__("FUN_08cd9988");
     int enter(int index) __asm__("FUN_08cd72e0");
     void openNext() __asm__("FUN_08cd277c");
     int findChild(int index, int type) const __asm__("FUN_08cd27a4");
