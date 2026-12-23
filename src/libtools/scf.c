@@ -619,9 +619,370 @@ int StarRecSCF_SetKeyInfo(struct SCF *h, const char *key, const char *value)
     return rc;
 }
 
+static inline int scf_read_line(struct SCF *h)
+{
+    unsigned n, len;
+    int line, pos;
+    char *p;
+    int rc = 4;
+    int width = 1;
+    int r = 0;
+
+    StarRec_IoTell(h->io, (int *)&n);
+    h->pos = n;
+    switch ((unsigned)h->csize) {
+    case 0:
+        r = StarRec_IoLineGet(h->io, h->e.e68, h->e.cap);
+        break;
+    case 1:
+        r = StarRec_IoLineGetUTF16(h->io, (short *)h->e.e68, h->e.cap >> 1);
+        width = 2;
+        break;
+    case 2:
+        r = StarRec_IoLineGetUTF32(h->io, (int *)h->e.e68, h->e.cap >> 2);
+        width = 4;
+        break;
+    default:
+        rc = 9;
+        StarRec_PAL_sprintf(h->e.msg, s_format_not_implemented);
+        break;
+    }
+    while (r == 6) {
+        unsigned old;
+
+        n = h->e.cap + 1024;
+        old = h->e.cap - width;
+        p = internStarRec_PAL_realloc(h->e.e68, n);
+        if (p == 0) {
+            rc = 7;
+            StarRec_PAL_strcpy(h->e.msg, s_not_enough_memory);
+            break;
+        }
+        h->e.cap = n;
+        *(unsigned *)&h->e.e68 = (unsigned)p;
+        h->e.e72 = n;
+        switch ((unsigned)h->csize) {
+        case 0:
+            r = StarRec_IoLineGet(h->io, p + old, n - old);
+            break;
+        case 1:
+            r = StarRec_IoLineGetUTF16(h->io, (short *)p + (old >> 1), (n - old) >> 1);
+            break;
+        case 2:
+            r = StarRec_IoLineGetUTF32(h->io, (int *)p + (old >> 2), (n - old) >> 2);
+            break;
+        }
+    }
+    if (r != 0 && rc != 7) {
+        if (r == 5) {
+            rc = 1;
+            StarRec_PAL_sprintf(h->e.msg, s_end_of_datastream_at, h->line);
+        } else {
+            rc = 4;
+            StarRec_PAL_sprintf(h->e.msg, s_error_while_reading_next, h->line);
+        }
+    } else {
+        if (StarRecUniConv_XToUTF8(h->e.conv, h->e.e68, 0, &len) != 0) {
+            line = 0;
+            pos = 0;
+            if (StarRecUniConv_GetErrorPosition(h->e.conv, &line, &pos) == 0)
+                StarRec_PAL_sprintf(h->e.msg, s_d_character_is_not, pos, h->line + line);
+            else
+                StarRec_PAL_sprintf(h->e.msg, s_data_are_not_in);
+            rc = 17;
+        } else {
+            rc = 0;
+            if (len > h->e.wcap) {
+                p = internStarRec_PAL_realloc(h->e.wbuf, len);
+                if (p == 0) {
+                    StarRec_PAL_strcpy(h->e.msg, s_not_enough_memory);
+                    rc = 7;
+                }
+                h->e.wbuf = p;
+                h->e.wcap = len;
+            }
+            if (rc == 0) {
+                len = h->e.wcap;
+                p = h->e.wbuf;
+                if (StarRecUniConv_XToUTF8(h->e.conv, h->e.e68, &p, &len) != 0) {
+                    StarRec_PAL_sprintf(h->e.msg, s_unable_to_convert_data);
+                    rc = 17;
+                }
+            }
+        }
+        h->line++;
+    }
+    return rc;
+}
+
+static inline signed char scf_hex_digit(unsigned char c)
+{
+    if (c >= '0' && c <= '9')
+        return c - '0';
+    if (c >= 'a' && c <= 'f')
+        return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F')
+        return c - 'A' + 10;
+    return -1;
+}
+
+static inline int scf_parse_hex(const char *s, int *val)
+{
+    unsigned n = 0;
+    int r;
+
+    if (StarRec_PAL_strncmp(s, s_0x, 2) == 0)
+        s += 2;
+    r = 0;
+    *val = 0;
+    while (*s != 0) {
+        signed char d = scf_hex_digit(*s);
+
+        if (d < 0)
+            return -1;
+        *val = (*val << (n * 4)) + d;
+        n++;
+        s++;
+        if (n > 7)
+            break;
+    }
+    return r;
+}
+
 int StarRecSCF_CheckNextLine(struct SCF *h)
 {
-    return 0;
+    int rc = 2;
+
+    if (h != 0) {
+        if (h->kind8 == 1) {
+            h->f32 = rc = 0;
+            do {
+                rc = scf_read_line(h);
+                if (rc == 0) {
+                    unsigned char *s = (unsigned char *)h->e.wbuf;
+                    unsigned char *p, *end;
+                    int quote;
+                    int fresh;
+
+                    while (*s == ' ' || *s == '\t')
+                        s++;
+                    if (*s == '#') {
+                        if (s[1] != 0 && h->kind28 == 2 && !(s[1] == ' ' || s[1] == '\t')) {
+                            p = s + 1;
+                            s = p;
+                            end = p;
+                            while (!(*s == ' ' || *s == '\t') && *s != 0)
+                                s++;
+                            if (*s != 0) {
+                                *s = 0;
+                                s++;
+                                while (*s == ' ' || *s == '\t')
+                                    s++;
+                                if (*s != 0) {
+                                    p = s + StarRec_PAL_strlen((char *)s);
+                                    for (p--; p != s && (*p == ' ' || *p == '\t'); p--)
+                                        ;
+                                    if (*p != 0) {
+                                        p++;
+                                        *p = 0;
+                                    }
+                                }
+                            }
+                            if (StarRec_PAL_strcmp(s_separator, (char *)end) == 0) {
+                                int val;
+
+                                if (scf_parse_hex((char *)s, &val) == 0) {
+                                    h->sep = val;
+                                    rc = 0;
+                                } else {
+                                    rc = 6;
+                                    StarRec_PAL_sprintf(h->e.msg, s_s_is_no_valid, s, h->line);
+                                    break;
+                                }
+                            } else {
+                                unsigned n = StarRec_PAL_strlen(s_column);
+                                int is_col = 0;
+                                int bracket = 0;
+                                const char *k;
+
+                                if (StarRec_PAL_strncmp(s_column, (char *)end, n) == 0) {
+                                    is_col = 1;
+                                    if (*s == '[') {
+                                        char *q = (char *)s + StarRec_PAL_strlen((char *)s) - 1;
+
+                                        if (*q == ']') {
+                                            bracket = 1;
+                                            *q = 0;
+                                            s++;
+                                        }
+                                    }
+                                }
+                                p = (unsigned char *)scf_hash_value((void *)h->e.w92, (char *)end);
+                                if (h->e.star == 1 || is_col == 1 || p != 0) {
+                                    rc = FUN_00012c10(h, (char *)end, (char *)s, is_col);
+                                    if (rc != 0)
+                                        break;
+                                    k = scf_hash_value((void *)h->e.w92, (char *)end);
+                                    if (is_col == 1) {
+                                        p = end + n;
+                                        if (!(*p >= '1' && *p <= '9')) {
+                                            rc = 6;
+                                            StarRec_PAL_sprintf(h->e.msg, s_no_valid_index_after, s_column, h->line);
+                                            break;
+                                        }
+                                        rc = FUN_00012618(h, StarRec_PAL_atoi32((char *)p), k, bracket);
+                                        if (rc != 0)
+                                            break;
+                                    }
+                                }
+                            }
+                        }
+                    } else if (*s != 0) {
+                        unsigned i;
+
+                        if (h->kind28 == 2) {
+                            unsigned j;
+
+                            h->kind28 = 3;
+                            if (h->e.cols == 0) {
+                                rc = 6;
+                                StarRec_PAL_sprintf(h->e.msg, s_no_column_definition_found, h->line);
+                                break;
+                            }
+                            for (j = 0; j < h->e.cols; j++) {
+                                if (h->e.tbl[j].name == 0) {
+                                    rc = 6;
+                                    StarRec_PAL_sprintf(h->e.msg, s_column_d_is_not, j + 1, h->line);
+                                    break;
+                                }
+                                scf_hash_put(h->e.p96, h->e.tbl[j].name, &h->e.tbl[j]);
+                            }
+                            if (rc != 0)
+                                break;
+                        }
+                        fresh = 1;
+                        i = 0;
+                        quote = 0;
+                        end = 0;
+                        h->e.tbl[0].str = 0;
+                        p = s;
+                        while (*p != 0) {
+                            if (*p == '\\' && quote == 1) {
+                                if (p[1] == '"' || p[1] == '\\') {
+                                    StarRec_PAL_memcpy(p, p + 1, StarRec_PAL_strlen((char *)p));
+                                    p++;
+                                } else {
+                                    rc = 6;
+                                    StarRec_PAL_sprintf(h->e.msg, s_invalid_escape_sequence_c, *p, p[1], i + 1, h->line);
+                                    break;
+                                }
+                            } else {
+                                if ((*p == ' ' || *p == '\t') && quote == 0) {
+                                    if (end == 0)
+                                        end = p;
+                                } else if (*p != (unsigned char)h->sep && *p != '"') {
+                                    end = 0;
+                                    if (fresh == 1)
+                                        h->e.tbl[i].str = (char *)p;
+                                }
+                                if (*p == '"') {
+                                    if (fresh == 1) {
+                                        quote = 1;
+                                        h->e.tbl[i].str = (char *)p + 1;
+                                    } else if (quote == 1) {
+                                        end = p;
+                                        for (p++; *p == ' ' || *p == '\t'; p++)
+                                            ;
+                                        if (*p != 0 && *p != (unsigned char)h->sep) {
+                                            rc = 6;
+                                            StarRec_PAL_sprintf(h->e.msg, s_syntaxerror_in_column_d, i + 1, h->line);
+                                            break;
+                                        }
+                                        quote = 0;
+                                    }
+                                }
+                                fresh = 0;
+                                if (quote == 0 && (*p == (unsigned char)h->sep || *p == 0)) {
+                                    if (end != 0)
+                                        *end = 0;
+                                    fresh = 1;
+                                    end = 0;
+                                    if (*p == 0)
+                                        break;
+                                    *p = 0;
+                                    i++;
+                                    p++;
+                                    if (i > h->e.cols - 1) {
+                                        rc = 6;
+                                        StarRec_PAL_sprintf(h->e.msg, s_more_then_d_columns, h->e.cols, h->line);
+                                        break;
+                                    }
+                                    if ((h->e.tbl[i - 1].str == 0 || *h->e.tbl[i - 1].str == 0) && ((h->e.tbl[i - 1].w1 ^ 1) & 1)) {
+                                        rc = 6;
+                                        StarRec_PAL_sprintf(h->e.msg, s_no_data_in_column, i, h->line);
+                                        break;
+                                    }
+                                    while (*p == ' ' || *p == '\t')
+                                        p++;
+                                    if (i > h->e.cols - 1) {
+                                        if (*p != 0) {
+                                            rc = 6;
+                                            StarRec_PAL_sprintf(h->e.msg, s_illegal_character_detected_after, i, h->line);
+                                            break;
+                                        }
+                                    } else {
+                                        h->e.tbl[i].str = 0;
+                                        if (*p == 0 && ((h->e.tbl[i].w1 ^ 1) & 1)) {
+                                            rc = 6;
+                                            StarRec_PAL_sprintf(h->e.msg, s_no_data_in_column, i + 1, h->line);
+                                            break;
+                                        }
+                                    }
+                                } else {
+                                    p++;
+                                }
+                            }
+                        }
+                        if (rc == 0 && quote == 1) {
+                            rc = 6;
+                            StarRec_PAL_sprintf(h->e.msg, s_missing_closing_quotation_mark, i + 1, h->line);
+                        } else if (rc == 0) {
+                            if (i != h->e.cols - 1) {
+                                rc = 6;
+                                StarRec_PAL_sprintf(h->e.msg, s_only_d_columns_in, i + 1, h->line, h->e.cols);
+                            }
+                        }
+                        if (end != 0)
+                            *end = 0;
+                        if (rc == 0) {
+                            h->f20++;
+                            break;
+                        }
+                    }
+                } else if (rc == 1) {
+                    if (h->kind28 == 2) {
+                        unsigned i;
+
+                        h->kind28 = 3;
+                        for (i = 0; i < h->e.cols; i++) {
+                            if (h->e.tbl[i].name == 0) {
+                                rc = 6;
+                                StarRec_PAL_sprintf(h->e.msg, s_column_d_is_not, i + 1, h->line);
+                                break;
+                            }
+                            scf_hash_put(h->e.p96, h->e.tbl[i].name, &h->e.tbl[i]);
+                        }
+                    }
+                }
+            } while (rc == 0);
+        } else {
+            rc = 3;
+            StarRec_PAL_strcpy(h->e.msg, s_unable_to_read_in);
+        }
+        if (rc != 0)
+            h->f32 = rc;
+    }
+    return rc;
 }
 
 int StarRecSCF_GetColumnDataByName(struct SCF *h, const char *name, char **a, int *b)
