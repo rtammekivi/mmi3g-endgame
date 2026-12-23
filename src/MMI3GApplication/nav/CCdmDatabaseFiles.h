@@ -49,7 +49,7 @@ public:
     int getSize(long index) __asm__("FUN_08e9368e");
     int addPath(const char *path) __asm__("FUN_08e93cf4");
     int setDatabaseName(const char *name) __asm__("FUN_08e94638");
-    int isDiskFailure() __asm__("FUN_08e94628");
+    int isDiskFailure() __asm__("FUN_08e94628") __attribute__((const));
     int checkConsistency() __asm__("FUN_08e93f6c");
     void addDirectoryFiles(const char *directory) __asm__("FUN_08e9417c");
     void removeFile(int index) __asm__("FUN_08e94284");

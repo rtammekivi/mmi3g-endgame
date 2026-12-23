@@ -63,7 +63,7 @@ struct SIsoStatus {
 };
 
 extern SIsoStatus isoStatus __asm__("d_09d1ccd0");
-extern int isIsoStatusReady __asm__("d_09a5bc38");
+extern volatile int isIsoStatusReady __asm__("d_09a5bc38");
 extern SCdmLock isoLabelLock __asm__("d_09d1ccec");
 extern SCdmAccessLock isoReadLock __asm__("d_09d1ccfc");
 extern char isIsoReadLockReady __asm__("d_09d1ccc8");
@@ -74,6 +74,7 @@ extern SCdmDriver *isoResult __asm__("d_09d1cd0c");
 extern SCdmDriver isoDriver __asm__("d_09d1cd18");
 extern SIsoMedium isoMedium __asm__("d_09d1cd68");
 extern SCdmDriver *isoLowerDriver __asm__("d_09d1d7b4");
+extern const char emptyText[] __asm__("s_0987a218");
 extern const char iSO9660CDMERRJOBCANCELEDText[] __asm__("s_0987a21c");
 extern const char iSO9660ReadSectorFailedText[] __asm__("s_0987a23c");
 extern const char iSO9660CdmIso9660DriverText[] __asm__("s_0987a2c8");
@@ -83,7 +84,6 @@ extern const char cD001Text[] __asm__("s_0987a4c0");
 extern const char iSO9660InvalidVolumeDescriptorOnText[] __asm__("s_0987a460");
 extern const char iSO9660FoundVolumeDescriptorTypeText[] __asm__("s_0987a4c8");
 extern const char iSO9660NoPrimaryVolumeDescriptorText[] __asm__("s_0987a494");
-extern const char emptyText[] __asm__("s_0987a218");
 extern const char iSO9660PrimaryVolumeDescriptorFoundText[] __asm__("s_0987a50c");
 extern const char iSO9660BlockSizeRootdirAtText[] __asm__("s_0987a544");
 extern const char tooManyNonPrimaryVolumeText[] __asm__("s_0987a584");
@@ -161,6 +161,24 @@ static inline int isMediumMissing(int state)
 {
     return CDM_UNLIKELY(state == 1 || state == 9) || state == 10 || CDM_UNLIKELY(state == 11);
 }
+
+SIsoStatus *getIsoStatus()
+{
+    SIsoStatus *status = &isoStatus;
+    if (!isIsoStatusReady) {
+        int locked = lockCdm(&isoStatus.m_lock, emptyText);
+        if (!isIsoStatusReady) {
+            status->m_state = 0;
+            status->m_14 = 0;
+            status->m_18 = 0;
+            isIsoStatusReady = 1;
+        }
+        if (locked >= 0)
+            unlockCdm(&isoStatus.m_lock, emptyText);
+    }
+    return &isoStatus;
+}
+
 
 const unsigned char *readIsoSector(SCdmDriver *driver, int sector)
 {

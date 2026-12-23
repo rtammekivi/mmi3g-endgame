@@ -53,3 +53,20 @@ int isDatabaseName(const char *name)
     return 0;
 }
 
+int getDatabaseNameKind(const char *name)
+{
+    if (!name)
+        return 0;
+    if (*name == '.')
+        name++;
+    for (unsigned int i = 0; i < 4; i++) {
+        const char *pattern = databaseNames[i].m_pattern;
+        if (!pattern)
+            return 0;
+        if (*pattern == '.')
+            pattern++;
+        if (compareFilename(pattern, name) == 0)
+            return databaseNames[i].m_kind;
+    }
+    return 0;
+}

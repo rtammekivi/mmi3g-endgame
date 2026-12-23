@@ -1,8 +1,8 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin */
-/* asmtree-syms: memcmp=0x0804b44c memset=0x0804b7cc */
+/* asmtree-syms: strncmp=0x0804b0cc memcmp=0x0804b44c memset=0x0804b7cc */
 #include "dbmMemory.h"
 
-enum { MAX_OVERVIEWS = 4, FORMAT_ERROR = 3, FULL_CHUNK = 82, MAX_GROUPS = 128 };
+enum { MAX_OVERVIEWS = 4, FORMAT_ERROR = 3, STREET_RECORD = 44, CORRIDOR_RECORD = 45, NAME_RECORD = 46, HEAD_SIZE = 20, MIN_NAMES = 140, FULL_CHUNK = 82, MAX_GROUPS = 128 };
 
 struct SDistribution {
     short m_chunk;
@@ -39,6 +39,15 @@ SMemoryBlock *getLocationTable(int index) __asm__("FUN_08eaaa30");
 int findFreeBlock(const SMemoryBlock *blocks, unsigned int count) __asm__("FUN_08eaa40c");
 int isOverviewLoaded(const SMemoryBlock *blocks, const SMemoryBlock *source, int size) __asm__("FUN_08eaa450");
 int isChunkProtected(short chunk) __asm__("FUN_08eb86e8");
+int storeBlock(SMemoryBlock *block, SMemoryBlock *source, int size) __asm__("FUN_08eb87c4");
+int distributeRecord(SDistribution *distribution, SMemoryBlock *source, int *size, SMemoryBlock *block, int flags) __asm__("FUN_08eb87f4");
+int distributeStreets(SDistribution *distribution, SMemoryBlock *source, int *size) __asm__("FUN_08eb8998");
+int distributeNames(SDistribution *distribution, SMemoryBlock *source, int *size) __asm__("FUN_08eb8c80");
+void lockStartChunk(int chunk) __asm__("FUN_08eb86b8");
+void stopCorridor(SMemoryBlock *block) __asm__("FUN_08ec7908");
+void setDatabaseEvent(int event) __asm__("FUN_08ec0ad8");
+void installBlocks(int chunk) __asm__("FUN_08eb5e74");
+int xacReadLong(const char *data) __asm__("FUN_08277f0a");
 int startBlock(SDistribution *distribution, SMemoryBlock *source, int *size) __asm__("FUN_08eb88b0");
 int distributePage(SDistribution *distribution, SMemoryBlock *source, int *size) __asm__("FUN_08eb8f78");
 int distributeLocations(SDistribution *distribution, SMemoryBlock *source, int *size) __asm__("FUN_08eb9210");
@@ -50,6 +59,7 @@ int distributeExternalPoi(SDistribution *distribution, SMemoryBlock *source, int
 int distributeHeader(SDistribution *distribution, SMemoryBlock *source, int *size) __asm__("FUN_08eb9930");
 int startDistribution(SDistribution *distribution, int parts, short group, short chunk, short layer) __asm__("FUN_08eb9b24");
 int distributeBlock(int parts, SMemoryBlock *source, int size, short group, short chunk, short layer) __asm__("FUN_08eb9ec0");
+extern "C" int strncmp(const char *left, const char *right, unsigned int size);
 extern "C" int memcmp(const void *left, const void *right, unsigned int size);
 extern "C" void *memset(void *target, int value, unsigned int size);
 
@@ -58,11 +68,34 @@ extern const char locationsLock[] __asm__("d_09891008");
 extern const char positionsLock[] __asm__("d_09891020");
 extern const char bordersLock[] __asm__("d_09891038");
 extern const char headerLock[] __asm__("d_09891054");
+extern const char startChunkLock[] __asm__("d_09890ff0");
 extern const char distributeLock[] __asm__("d_09891090");
+
+struct SChunkHandler {
+    const char *m_name;
+    int (*m_distribute)(SDistribution *distribution, SMemoryBlock *source, int *size);
+    int m_parts;
+};
+
+typedef int (*DistributionCallback)(int context, short chunk, short layer, int parts);
+
+extern const SChunkHandler chunkHandlers[] __asm__("d_09890d08");
+extern const SChunkHandler chunkHandlersEnd[] __asm__("d_09890fa8");
+extern int filterContext __asm__("d_09a5be70");
+extern DistributionCallback distributionFilter __asm__("d_09a5be74");
+extern int listenerContext __asm__("d_09a5be68");
+extern DistributionCallback distributionListener __asm__("d_09a5be6c");
+extern const CNavTraceChannel navError __asm__("d_09a5be58");
 
 extern const char acdbmGetFreeMemoryBlockText[] __asm__("s_098854c4");
 extern const char dbmIsGlobalChunkLoadedText[] __asm__("s_098854f4");
 extern const char invalidFileFormatText[] __asm__("s_09890438");
+extern const char getSizeOfAllFollowingText[] __asm__("s_098904b8");
+extern const char vEKTORBLOCKText[] __asm__("s_0988ff48");
+extern const char endNonlocalDbmLockWgText[] __asm__("s_098905d4");
+extern const char incompleteBlocksInXACFileText[] __asm__("s_09890550");
+extern const char sizeOfZfnInFeText[] __asm__("s_09890618");
+extern const char feBlkLayerAndZfnText[] __asm__("s_098906b0");
 extern const char distTMCLOCCcLtnAlreadyText[] __asm__("s_09890744");
 extern const char tltNoMemoryBlockAvailableText[] __asm__("s_09890770");
 extern const char distTMCXYCcLtnAlreadyText[] __asm__("s_098907f8");
@@ -71,6 +104,13 @@ extern const char distTMCBRCcLtnAlreadyText[] __asm__("s_098908ac");
 extern const char tltBrNoMemoryBlockText[] __asm__("s_098908d8");
 extern const char overviewTltNoMemoryBlockText[] __asm__("s_09890960");
 extern const char tltCaNoMemoryBlockText[] __asm__("s_098909f0");
+extern const char fatalErrorDistIsNULLText[] __asm__("s_09890a78");
+extern const char fatalErrorXacFileIsText[] __asm__("s_09890af8");
+extern const char fatalErrorInFileFormatText[] __asm__("s_09890b7c");
+extern const char invalidFileFormatPointerOutText[] __asm__("s_09890c2c");
+extern const char invalidFileFormatSizeLONGText[] __asm__("s_09890c00");
+extern const char distributeXACFileErrorOnText[] __asm__("s_09890c74");
+extern const char distributeXACFileUnbekannterChunkText[] __asm__("s_09890cb8");
 
 int findFreeBlock(const SMemoryBlock *blocks, unsigned int count)
 {
@@ -187,6 +227,23 @@ int isChunkProtected(short chunk)
     return 0;
 }
 
+int distributeRecord(SDistribution *distribution, SMemoryBlock *source, int *size, SMemoryBlock *block, int flags)
+{
+    if (NAV_BIT(flags, 0) && distribution->m_layer != 1)
+        return 0;
+    if (NAV_BIT(flags, 1) && !distribution->m_range) {
+        XAC_TRACE(invalidFileFormatText, -1, 366, 6);
+        return FORMAT_ERROR;
+    }
+    if (NAV_BIT(flags, 6) && !distribution->m_places) {
+        XAC_TRACE(invalidFileFormatText, -1, 373, 7);
+        return FORMAT_ERROR;
+    }
+    if (NAV_BIT(flags, 7) && distribution->m_isProtected > 1)
+        return skipBlock(distribution, source, size);
+    return storeBlock(block, source, *size);
+}
+
 int startBlock(SDistribution *distribution, SMemoryBlock *source, int *size)
 {
     const char *data = source->m_memory;
@@ -209,6 +266,133 @@ int startBlock(SDistribution *distribution, SMemoryBlock *source, int *size)
 inline int getPart(const SMemoryBlock *block)
 {
     return block->m_part;
+}
+
+inline int getVectorSize(const SMemoryBlock *source)
+{
+    int size = 0;
+    const char *data = source->m_memory;
+    int total = source->m_size;
+    if (!data) {
+        XAC_TRACE(getSizeOfAllFollowingText, -1, 259);
+        return 0;
+    }
+    do {
+        const char *head = data + size;
+        if (strncmp(head, vEKTORBLOCKText, 16))
+            break;
+        size += xacReadLong(head + 16) + HEAD_SIZE;
+        if (size == total)
+            break;
+        if (size >= total) {
+            XAC_TRACE(invalidFileFormatText, -1, 278, 3);
+            break;
+        }
+    } while (1);
+    return size;
+}
+
+inline void unlockStartChunk(int chunk)
+{
+    unlockNdl(startChunkLock, 196);
+    navTrace(navInfo, endNonlocalDbmLockWgText, chunk);
+}
+
+int distributeStreets(SDistribution *distribution, SMemoryBlock *source, int *size)
+{
+    int isLocked = 0;
+    unsigned int vectorSize = getVectorSize(source);
+    *size = vectorSize;
+    if (!distribution->m_range) {
+        XAC_TRACE(invalidFileFormatText, -1, 463, 4);
+        return FORMAT_ERROR;
+    }
+    if (distribution->m_isProtected)
+        return skipBlock(distribution, source, size);
+    SMemoryBlock *streets = (SMemoryBlock *)&xacChunks[distribution->m_chunk].m_records[XAC_STREET];
+    if (streets->m_memory) {
+        if (streets->m_kind == CORRIDOR_RECORD) {
+            if (distribution->m_layer == 1) {
+                if (distribution->m_chunk == navJob.m_chunk) {
+                    lockStartChunk(distribution->m_chunk);
+                    isLocked = 1;
+                }
+                releaseBlock(streets);
+            } else {
+                return skipBlock(distribution, source, size);
+            }
+        } else if (streets->m_part > distribution->m_layer) {
+            if (distribution->m_layer == 1 && vectorSize < (unsigned int)xacChunks[distribution->m_chunk].m_firstLayerSize) {
+                if (vectorSize < (unsigned int)xacChunks[distribution->m_chunk].m_sizes[0].m_minimum) {
+                    releaseBlock(streets);
+                } else {
+                    stopCorridor(streets);
+                    setDatabaseEvent(1);
+                }
+            } else {
+                stopCorridor(streets);
+            }
+        } else if (streets->m_part < distribution->m_layer) {
+            return skipBlock(distribution, source, size);
+        }
+    }
+    separateHead(source, streets, 0, vectorSize);
+    if (distribution->m_layer != 1) {
+        setBlockId(streets, STREET_RECORD, distribution->m_chunk, distribution->m_layer);
+    } else if (vectorSize >= (unsigned int)xacChunks[distribution->m_chunk].m_firstLayerSize) {
+        setBlockId(streets, STREET_RECORD, distribution->m_chunk, 1);
+    } else if (vectorSize >= (unsigned int)xacChunks[distribution->m_chunk].m_sizes[0].m_normal) {
+        setBlockId(streets, CORRIDOR_RECORD, distribution->m_chunk, 4);
+    } else if (vectorSize >= (unsigned int)xacChunks[distribution->m_chunk].m_sizes[0].m_minimum) {
+        setBlockId(streets, CORRIDOR_RECORD, distribution->m_chunk, 2);
+    } else {
+        setBlockId(streets, CORRIDOR_RECORD, distribution->m_chunk, 0);
+        XAC_TRACE(incompleteBlocksInXACFileText, -1, 679);
+    }
+    if (!isLocked && distribution->m_layer == 1 && distribution->m_chunk == navJob.m_chunk) {
+        lockStartChunk(distribution->m_chunk);
+        isLocked = 1;
+    }
+    resetData(streets);
+    installBlocks(distribution->m_chunk);
+    if (isLocked)
+        unlockStartChunk(distribution->m_chunk);
+    return 1;
+}
+
+int distributeNames(SDistribution *distribution, SMemoryBlock *source, int *size)
+{
+    if (!distribution->m_range) {
+        XAC_TRACE(invalidFileFormatText, -1, 736, 5);
+        return FORMAT_ERROR;
+    }
+    if (distribution->m_isProtected)
+        return skipBlock(distribution, source, size);
+    int flags = xacChunks[distribution->m_chunk].m_ranges[distribution->m_layer].m_flags;
+    int hasNames = NAV_BIT(flags, 1);
+    if (!hasNames) {
+        if (*size > (unsigned int)MIN_NAMES || NAV_BIT(flags, 0))
+            XAC_TRACE(sizeOfZfnInFeText, -1, 767, *size, distribution->m_chunk, distribution->m_layer);
+        return skipBlock(distribution, source, size);
+    }
+    SMemoryBlock *names = (SMemoryBlock *)&xacChunks[distribution->m_chunk].m_records[XAC_NAME];
+    if (names->m_data) {
+        if (distribution->m_layer >= names->m_part
+            && xacChunks[distribution->m_chunk].m_records[XAC_STREET].m_kind == STREET_RECORD) {
+            if (xacChunks[distribution->m_chunk].m_records[XAC_STREET].m_part != names->m_part)
+                XAC_TRACE(feBlkLayerAndZfnText, -1, 803, distribution->m_chunk, xacChunks[distribution->m_chunk].m_records[XAC_STREET].m_part,
+                    names->m_part);
+            return skipBlock(distribution, source, size);
+        }
+        if (names->m_part == 1 && xacChunks[distribution->m_chunk].m_records[XAC_STREET].m_kind == CORRIDOR_RECORD)
+            return skipBlock(distribution, source, size);
+        if (distribution->m_layer != names->m_part)
+            releaseBlock(names);
+    }
+    separateHead(source, names, 0, *size);
+    setBlockId(names, NAME_RECORD, distribution->m_chunk, distribution->m_layer);
+    resetData(names);
+    return 1;
 }
 
 int distributePage(SDistribution *distribution, SMemoryBlock *source, int *size)
@@ -358,6 +542,92 @@ int distributeHeader(SDistribution *distribution, SMemoryBlock *source, int *siz
     resetData(&xacHeader->m_header);
     unlockNdl(headerLock, 1508);
     return 1;
+}
+
+int distributeParts(SDistribution *distribution, SMemoryBlock *source, int isLast)
+{
+    int size;
+    if (!distribution) {
+        XAC_TRACE(fatalErrorDistIsNULLText, -1, 1824);
+        return -1;
+    }
+    if (!source) {
+        XAC_TRACE(fatalErrorXacFileIsText, -1, 1829);
+        return -1;
+    }
+    const char *last;
+    int parts = distribution->m_parts;
+    last = 0;
+    while (source->m_size > 0) {
+        const char *data = source->m_memory;
+        if (last == data) {
+            XAC_TRACE(fatalErrorInFileFormatText, -1, 1853);
+            break;
+        }
+        last = data;
+        if (data < navDatabase->m_memory.m_head.m_data || data > navDatabase->m_memory.m_tail.m_data) {
+            navTrace(navError, invalidFileFormatPointerOutText, data, navDatabase->m_memory.m_head.m_data, navDatabase->m_memory.m_tail.m_data);
+            return -1;
+        }
+        if (source->m_size < HEAD_SIZE) {
+            if (isLast)
+                return 1;
+            XAC_TRACE(invalidFileFormatText, -1, 1873, 1);
+            break;
+        }
+        size = xacReadLong(data + 16) + HEAD_SIZE;
+        if (size < 0) {
+            navTrace(navError, invalidFileFormatSizeLONGText, size);
+            break;
+        }
+        if (size > source->m_size) {
+            if (isLast)
+                return 1;
+            XAC_TRACE(invalidFileFormatText, -1, 1892, 2);
+            break;
+        }
+        const SChunkHandler *handler;
+        handler = chunkHandlers;
+        do {
+            if (!strncmp(data, handler->m_name, 16)) {
+                int part = handler->m_parts;
+                if (part && !(parts & part)) {
+                    skipBlock(distribution, source, &size);
+                    handler = 0;
+                    break;
+                }
+                if (distributionFilter
+                    && distributionFilter(filterContext, distribution->m_chunk, distribution->m_layer, part) > 0) {
+                    skipBlock(distribution, source, &size);
+                    handler = 0;
+                    break;
+                }
+                switch (handler->m_distribute(distribution, source, &size)) {
+                case FORMAT_ERROR:
+                    navTrace(navInfo, distributeXACFileErrorOnText, data, size);
+                    skipBlock(distribution, source, &size);
+                    handler = 0;
+                    break;
+                case 1:
+                    if (distributionListener)
+                        distributionListener(listenerContext, distribution->m_chunk, distribution->m_layer, part);
+                    handler = 0;
+                    break;
+                case 2:
+                    handler = 0;
+                    break;
+                }
+                if (!handler)
+                    break;
+            }
+            handler++;
+        } while (handler != chunkHandlersEnd);
+        if (handler) {
+            navTrace(navInfo, distributeXACFileUnbekannterChunkText, data, size);
+            skipBlock(distribution, source, &size);
+        }
+    }
+    return source->m_size > 0 ? -1 : 0;
 }
 
 int startDistribution(SDistribution *distribution, int parts, short group, short chunk, short layer)

@@ -31,13 +31,17 @@ struct SMemoryChain {
 };
 
 struct SNavDatabase {
-    int m_0[4];
+    int m_0[2];
+    short m_isValid;
+    short m_10;
+    int m_12;
     char m_language[4];
     SChunkList m_kept;
     SChunkList m_visited;
     int m_96;
     unsigned int m_flags;
-    char m_104[14100];
+    unsigned int m_removed;
+    char m_108[14096];
     SMemoryChain m_memory;
     SMemoryBlock m_restart;
     SMemoryBlock m_37e8;
@@ -45,7 +49,10 @@ struct SNavDatabase {
     SMemoryBlock m_3828;
     SMemoryBlock m_transfer;
     SMemoryBlock m_3868;
-    char m_3888[128];
+    SMemoryBlock m_3888;
+    SMemoryBlock m_38a8;
+    SMemoryBlock m_38c8;
+    SMemoryBlock m_mount;
     SMemoryBlock m_fallback;
     SNavResource m_resources[16];
     SExternalPoi m_poi;
@@ -86,7 +93,7 @@ struct SDatabaseJob {
 struct SNavJob : public SDatabaseJob {
     unsigned int m_status;
     int m_error;
-    char m_232[4];
+    int m_232;
     short m_hasNavCd;
     int m_navCd;
     short m_chunk;
@@ -99,7 +106,8 @@ struct SNavJob : public SDatabaseJob {
     short m_destinationChunk;
     SChunkList m_destinations;
     int m_destinationTime;
-    char m_364[4];
+    short m_364;
+    short m_366;
     int m_version;
     int m_part;
 };
