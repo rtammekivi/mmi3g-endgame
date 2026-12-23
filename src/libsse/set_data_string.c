@@ -23,7 +23,7 @@ typedef struct {
 extern const ParamEntry g_params[] __asm__("d_0003b2a0");
 extern const char g_empty[] __attribute__((visibility("hidden")));
 extern unsigned int StarRec_PAL_strlen(const char *s);
-extern int parse_name(const char *name, int *idx, int *channel) __asm__("FUN_0001fecc");
+extern int parse_name(const char *name, int *idx, int *channel);
 extern void set_error(SseHandle *h, int code);
 extern int read_value(const char *text, int elem, void *buf, unsigned int *size, int flag) __asm__("FUN_00020d0c");
 extern int set_param(SseHandle *h, int idx, int channel, unsigned int size, void *buf);
