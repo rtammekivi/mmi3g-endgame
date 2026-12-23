@@ -12,6 +12,7 @@ struct CGMapObjectSelection;
 class CGMapDrawContext;
 class CGMapNameCollection;
 class CGMapNamingTileCollection;
+class CGMapNameTopTargetTMC;
 class CGMapNameValidator;
 class CGMapStyleHandler;
 class CGMapViewSurface;
@@ -24,7 +25,7 @@ public:
     virtual void listener1();
     virtual void listener2();
     virtual void listener3();
-    virtual void listener4();
+    virtual void notFound(int request, CGMapObjectSelection selection);
     virtual void selected(const CGMapObjectSelection &selection);
     virtual void unpacked(int request, int isOpen, const CGMapNameRect &rect);
     virtual void clear();
@@ -81,6 +82,9 @@ struct SGMapNameKey {
         m_number = number;
         m_type = type;
     }
+
+    int hasLow(int low) const { return m_28 == low; }
+    int isIcon() const { return m_type == 0 || m_type == 7; }
 
     void clear()
     {
@@ -139,6 +143,9 @@ public:
     void removeSelection(CGMapSelectionListener *listener) __asm__("FUN_0928fb50");
     void insertSelection(CGMapSelectionListener *listener, int request, const SGMapSelectionPosition &position) __asm__("FUN_0928fba0");
     void setSelectedItem(int index) __asm__("FUN_09289330");
+    void selectNamed(CGMapSelectionListener *listener, int request) __asm__("FUN_0928ea04");
+    void findSelected(const SGMapNameKey &key, CGMapNameIcon *&icon, CGMapNameIconContainer *&container, CGMapNameTopTargetTMC *&target,
+                      CGMapNameTopTargetTMC *&sign, CGMapName *&city, CGMapName *&street, int &item) __asm__("FUN_09288be8");
     void notifySelection(CGMapSelectionListener *listener) __asm__("FUN_0928d87c");
     void unpackContainer(int *isChanged, const SGMapSelectionRequest &request) __asm__("FUN_0928884c");
     void packContainer(int *isChanged, const SGMapSelectionRequest &request, unsigned short rotation) __asm__("FUN_092888ec");

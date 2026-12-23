@@ -5388,6 +5388,9 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - 09281c9c (`CGMapNameCollection` constructor): 9 of 240 lines, order only. The store of the member at 4 comes before the spill of
   the handler parameter, and in the last loop the store through the 16-byte step comes earlier. A base at offset 4, a base with
   an argument and all single moves of the loop's nine statements were tried.
+- `092881d8` (`CGMapNameManager`, places a landmark icon): 22 of 165 lines. Ours shares the base `this + 316` between `m_drawnTypes` (372)
+  and `m_collection` (376); the firmware uses each offset directly, so the view stays in r13. Ruled out: marking through the collection,
+  the manager or open-coded, accessors for the two members, `const` parameters, `-fno-gcse`, `-fno-cse-skip-blocks`.
 
 - `08cdcc68` tree match 4: only the spill of the `characters` parameter, which the firmware puts in the first branch's delay slot.
   Parameter copies, typed copies and the order of the checks were tried. `08cc6af8` directory load 6: loader and its vtable are loaded

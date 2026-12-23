@@ -38,6 +38,8 @@ class CGMapNameHitList {
 public:
     void insert(int index, int count, const CGMapNameHit *hits) __asm__("FUN_08120480");
 
+    void insert(int index, const CGMapNameHit &hit) __asm__("FUN_08d329bc");
+    CGMapNameHit &operator[](int index) __asm__("FUN_08114348");
     int count() const { return m_count; }
     ~CGMapNameHitList();
 

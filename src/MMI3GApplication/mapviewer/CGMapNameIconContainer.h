@@ -41,6 +41,7 @@ public:
     void addIcon(CGMapNameContext *view, CGMapNameIcon *icon, int isPlaced) __asm__("FUN_0929d1a4");
     int indexOf(int globalHigh, int globalLow) const __asm__("FUN_0929c8f0");
     int indexOf(unsigned long long tile, unsigned short element) const __asm__("FUN_0929c94c");
+    CGMapNameIcon *iconAt(int index) __asm__("FUN_0929c24c");
     void rotatedBounds(CGMapNameRect *rect, int angle) __asm__("FUN_0929cb50");
     CGMapNameIcon *createIcon(const SGMapNameIconEntry &entry) __asm__("FUN_0929bf7c");
     int isOpen() const __asm__("FUN_0929bf68");
