@@ -89,7 +89,8 @@ libsupc++'s `pure.cc` (QNX GCC 3.3.5 `-O2 -fPIC`) and libgcc between `libecpp-ne
 ## vdev-flexgps
 
 The u-blox GPS driver, a static executable: Harman C (GCC 3.4.4 PSP3 `-O3 -fno-regmove -fno-crossjumping`), NavLibs
-C++, libstdc++/libsupc++, QNX libc. Left: the parked functions in `research/vdev-flexgps.md`.
+C++, libstdc++/libsupc++, QNX libc. Every function is in source;
+the crt objects and some data words are left (`research/vdev-flexgps.md`).
 
 ## pci-sh7785
 
@@ -120,8 +121,8 @@ between `libsocket.so.2` and `libc.so.2` (`@SOCKET`, `@LIBC`); the slog object b
 ## devb-sdc-hbfpga
 
 Harman's SD card block driver on io-blk/CAM (`usr/bin/devb-sdc-hbfpga`), GCC 3.4.4 `-m4a`, 174 functions behind the
-asm-first link (ld 2.16.1, `hashorder split`, `linkasm.py --pic`). The parked functions in
-`research/devb-sdc-hbfpga.md` are left.
+asm-first link (ld 2.16.1, `hashorder split`, `linkasm.py --pic`). `_pcidma_setup_fpga`
+(`movua.l`, `research/devb-sdc-hbfpga.md`) is left.
 
 ## srv_drivehandler
 

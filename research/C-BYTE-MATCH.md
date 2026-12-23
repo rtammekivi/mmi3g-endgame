@@ -10500,3 +10500,12 @@ from the final code.
   local base. It comes from a pointer set ahead of an earlier `if` (`gps = &g; if (n < 0) log(); if (gps->user == 1)`):
   cse carries it over the skipped block and gcse then leaves it alone, where `g.user` uses the function-wide copy.
   To test an idea, block a register in one place with `__asm__ __volatile__("" : : : "r1")` (`FlexGPS_Manager`, 32 to 0).
+- Reload's round robin skips a register that is live there. A register out of turn can also mean that a value is held across
+  that spot: a null in a local set ahead of an `if` (`data = NULL; if (async) f(..., data, 0);`).
+- Equal constants in a loop are hoisted as one group when threshold * savings * lifetime reaches the loop's insn count
+  (`-dL`: read the first pass over the loop, the dump has two). Reload then loads a hoisted constant again at every use, so
+  two loads of 0 in a row mean it was hoisted. A user variable set after a branch leaves the group. A statement between two
+  stores of the constant raises the lifetime even when nothing of it is left in the output (`hba->path = hba->path;`).
+- Same instructions, but a literal pool one block off, or `.align 5` ahead of a pool: a cold one-instruction block was
+  copied into a delay slot and deleted after the pools were placed, and it stood elsewhere in the original. Compare the raw
+  bytes and the size, not only the instructions, then find the block's weight in `.bbro` (`sdc_enumerate`).

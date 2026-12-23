@@ -11,8 +11,8 @@
 
 extern sdc_ext_t sdc_ext;
 extern sim_entry_t sdc_sim_entry;
-extern int sdc_last_error;
-extern int sdc_error_reported;
+static int sdc_last_error;
+static int sdc_error_reported;
 
 static inline void sdc_dereg(sdc_ext_t *ext, hba_t *hba)
 {
@@ -88,6 +88,8 @@ int sdc_enumerate(sdc_ext_t *ext, int async)
     hba_t *old;
     sdc_t *sdc;
     int present;
+    void *card;
+    void *data;
 
     for (slot = 0; slot < sdc_slots(); slot++) {
         present = sdcCardPresent(ext, slot, &changed);
@@ -113,17 +115,28 @@ int sdc_enumerate(sdc_ext_t *ext, int async)
             return 1;
         sdc_last_error = sdcIdentification(hba->sdc);
         if (sdc_last_error != 0) {
-            if (sdcCardPresent(ext, slot, NULL)) {
-                LOG_ERROR("%s: sdcIdentification error: %s (%d)", __FUNCTION__, sdcErrorStr(sdc_last_error), sdc_last_error);
+            card = (void *)sdcCardPresent(ext, slot, NULL);
+            if (card != NULL) {
+                uint8_t module;
+                unsigned shift;
+
+                module = 0;
+                if (__builtin_expect(options.id == 0xffffffff, 0))
+                    module = 99;
+                else
+                    for (shift = 0; shift < 32; shift += 4)
+                        module += (options.id >> shift) & 0xf;
+                if (options.level >= 0)
+                    slogf(_SLOG_SETCODE(20002, 2200 + module), options.severity | _SLOG_ERROR,
+                        "%s: sdcIdentification error: %s (%d)", __FUNCTION__, sdcErrorStr(sdc_last_error), sdc_last_error);
                 sdc_notify_launcher(hba, 3, sdcErrorStr(sdc_last_error));
                 sdc_error_reported = 1;
             } else {
                 LOG(0, _SLOG_WARNING, "%s: Card has been removed during initialization (%d)", __FUNCTION__, sdc_last_error);
                 sdc_last_error = 0;
+                hba->path = hba->path;
                 sdc_error_reported = 0;
-                goto release;
             }
-release:
             sdc_free_hba(hba);
             continue;
         }
@@ -133,8 +146,9 @@ release:
         hba->path = xpt_bus_register(&sdc_sim_entry, hba);
         sdc_notify_launcher(hba, async ? 1 : 5, NULL);
         sdc_ext.max_path = max(sdc_ext.max_path, hba->path);
+        data = NULL;
         if (async)
-            xpt_async(0x20, hba->path, -1, -1, NULL, 0);
+            xpt_async(0x20, hba->path, -1, -1, data, 0);
     }
     return 0;
 }
