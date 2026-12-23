@@ -13,8 +13,8 @@ public:
     int time() const __asm__("FUN_08f3ca8a");
     const char *name() const __asm__("FUN_08f3ca9c");
     int kind() const __asm__("FUN_08f43dec");
-    void setFirstCountry(char country) __asm__("FUN_08f43dc8");
-    void setLastCountry(char country) __asm__("FUN_08f43dda");
+    void setFirstCountry(unsigned char country) __asm__("FUN_08f43dc8");
+    void setLastCountry(unsigned char country) __asm__("FUN_08f43dda");
     int isPresent() const __asm__("FUN_08f3caac");
 
 private:
