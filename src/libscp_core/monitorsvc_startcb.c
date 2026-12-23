@@ -7,7 +7,7 @@ extern const char monitorInvalidValue[] __asm__("d_00045ba0") __attribute__((vis
 extern const char logToFile[] __attribute__((visibility("hidden")));
 extern const char logToCom[] __attribute__((visibility("hidden")));
 extern const char logToBoth[] __attribute__((visibility("hidden")));
-extern const char logMode[] __asm__("d_0004664c") __attribute__((visibility("hidden")));
+extern const char logMode[] __attribute__((visibility("hidden")));
 
 typedef struct MonCfg {
     char a[0x28];

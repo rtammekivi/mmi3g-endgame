@@ -394,7 +394,7 @@ object sssmonitor_gcftext .text 000191dc 00019240 .rodata 00044164 0004416c
 object monitorsvc_gettcpdata .text 000198f0 00019a40 .rodata 000446c4 000447cc .data 00059c48 00059c4c
 object monitorsvc_drainlist .text 00019a40 00019b70
 object monitorsvc_sendfvresp .text 0001afb0 0001b108 .rodata 00045870 00045998
-object monitorsvc_getconfigcb .text 0001bc00 0001bfac .rodata 00046370 00046574
+object monitorsvc_getconfigcb .text 0001bc00 0001c7f4 .rodata 00046370 000467e0
 object monitorsvc_removeroutercb .text 0001c7f4 0001c8ec .rodata 000467e0 000468d4
 object monitorsvc_setroutercb .text 0001c8ec 0001c9f0 .rodata 000468d4 000469c0
 object monitorsvc_stopcb .text 0001c9f0 0001cb78 .rodata 000469c0 00046a7c

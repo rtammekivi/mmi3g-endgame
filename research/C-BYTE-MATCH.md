@@ -10657,3 +10657,6 @@ from the final code.
 - **A `char buf[11] = ""` image ahead of named string arrays**: the image is emitted with the function, the arrays
   where they are defined. Declare the arrays before the function and define them after it when the image comes first
   in `.rodata`.
+- **A flag bit read once into a local**: `busy = cfg->flags & 1; if (busy == 0) { ... index = busy; }` keeps the
+  masked value in a callee-saved register and stores it as the zero. `(flags & 1) == 0` inline gave `xor #1; and #1`
+  where the original has `and #1; tst`; `!(flags & 1)` gives the plain form (libscp_core `monitorSetConfigCb`).
