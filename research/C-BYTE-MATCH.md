@@ -10943,3 +10943,6 @@ from the final code.
 
 `a || b` of two plain local variables is folded into an `or`. Two separate tests (`tst a; bf; tst b; bt`) that end in the
 same 0/1 value come from an inline function that takes them as `const int &`.
+
+A comparison passed as an argument and written in place (`draw(a, b, style->m_kind == 1)`) is computed after the virtual
+function pointer is loaded; behind an inline accessor it is computed before it.

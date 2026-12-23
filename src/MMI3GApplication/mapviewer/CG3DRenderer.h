@@ -68,6 +68,8 @@ template <> const SG3DMeshIndex &CHBList<SG3DMeshIndex>::operator[](int index) c
 class CG3DMeshIndexList : public CHBList<SG3DMeshIndex> {
 public:
     int insertSorted(const SG3DMeshIndex &index) __asm__("FUN_09300164");
+    int find(const SG3DMeshIndex &index) const __asm__("FUN_092fc094");
+    void remove(const SG3DMeshIndex &index) __asm__("FUN_09300954");
 };
 
 struct SG3DVertex {
@@ -363,6 +365,7 @@ public:
         __asm__("FUN_092f5c00");
     void sleep() __asm__("FUN_092f7a24");
     void wakeUp() __asm__("FUN_092f8b38");
+    void addNeighbours(const CG3DMeshIndexList &indices, CG3DMeshIndexList &neighbours) const __asm__("FUN_0930098c");
     int fillArrays(const CG3DMeshIndexList &indices) __asm__("FUN_092fa7fc");
     void selectTiles(CG3DTilePointers &tiles, CG3DMeshIndexList &indices) __asm__("FUN_09300690");
     int isAreaCovered(const SGPolygonTile *const *tiles, unsigned count) const __asm__("FUN_092f69c0");

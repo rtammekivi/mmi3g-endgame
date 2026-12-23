@@ -51,6 +51,7 @@ public:
     void addBitmap(CGImage *image, const CGSurfaceColor &color, const CScreenPoint &position, float rotation, const CScreenPoint &shadowOffset, const CGSurfaceColor &shadowColor, int originX, int originY, unsigned width, unsigned height, const CScreenPoint &centre) __asm__("FUN_09308464");
     void drawGroups() __asm__("FUN_093086c4");
     void drawMarkers(SGGlobeStyles *styles) __asm__("FUN_09308150");
+    void drawBackground() __asm__("FUN_09307440");
     int drawOverlays() __asm__("FUN_0930828c");
     void clearGroups() __asm__("FUN_0930b9a0");
     void removeGroup(CGGRImageInstanceGroup *group) __asm__("FUN_0930bae8");
@@ -81,12 +82,14 @@ private:
 
     int m_824;
     CGGlobeSurfaces m_surfaces;
-    int m_3348[7];
+    SGGlobeWindow m_area;
+    int m_3364[3];
     int m_skyHeight;
     int m_horizon;
     int m_3384[33];
     CScreenPoint m_corners[4];
-    int m_3548[2];
+    int m_3548;
+    float m_skyScale;
     CGGlobeCamera m_camera;
     int m_3832;
     CG25DImageInstanceGroup *m_group;

@@ -88,9 +88,14 @@ class CG25DTileCache {
 public:
     ~CG25DTileCache();
     void setArea(const SG25DUpdateArea &area) __asm__("FUN_09324304");
+    void allocate() __asm__("FUN_0932425c");
+    void release() __asm__("FUN_09323cc8");
+    CGSurfaceQnx *surface() const { return m_surface; }
 
 private:
-    int m_0[38];
+    int m_0[3];
+    CGSurfaceQnx *m_surface;
+    int m_16[34];
 };
 
 class CG25DRenderer : public CGGlobeRendererBase {
@@ -106,6 +111,8 @@ public:
     CGGRImageInstanceGroup *beginGroup(int kind) __asm__("FUN_0930c694");
     void endGroup() __asm__("FUN_09311828");
     void drawSky() __asm__("FUN_0930cb14");
+    void freeGraphicMemory() __asm__("FUN_0930db10");
+    void allocateGraphicMemory() __asm__("FUN_0930dc74");
     void beginDrawing() __asm__("FUN_0930c574");
     void cycleFade(int isEnabled) __asm__("FUN_0930c528");
 

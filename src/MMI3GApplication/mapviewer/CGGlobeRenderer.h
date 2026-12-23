@@ -42,6 +42,35 @@ public:
     virtual void unused10();
     virtual void unused11();
     virtual void finish();
+    virtual void unused13();
+    virtual void unused14();
+    virtual void unused15();
+    virtual void unused16();
+    virtual void unused17();
+    virtual void unused18();
+    virtual void unused19();
+    virtual void unused20();
+    virtual void unused21();
+    virtual void unused22();
+    virtual void unused23();
+    virtual void unused24();
+    virtual void unused25();
+    virtual void unused26();
+    virtual void unused27();
+    virtual void unused28();
+    virtual void unused29();
+    virtual void unused30();
+    virtual void unused31();
+    virtual void clear(unsigned from, unsigned to, int isGradient);
+    int hasGradient() const
+    {
+        int flag = m_flags & 4;
+        return flag != 0;
+    }
+
+    int m_4[2];
+    unsigned m_flags;
+    int m_hasTextures;
 };
 
 struct SGGlobePoint {
@@ -148,6 +177,26 @@ struct SGGlobePose {
     short m_heading;
 };
 
+class CGGlobeStyleStore {
+public:
+    void restore() __asm__("FUN_092f12cc");
+
+private:
+    int m_0[12];
+};
+
+struct SGGlobeColorStop {
+    unsigned m_color;
+    float m_position;
+};
+
+struct SGGlobeGradient {
+    int m_0[2];
+    int m_count;
+    int m_12;
+    SGGlobeColorStop m_stops[1];
+};
+
 class CGSkyRenderer {
 public:
     void draw(const void *style, float left, float right, float top, float scale, float heading, float angle) __asm__("FUN_092ed1c4");
@@ -193,6 +242,7 @@ struct SGGlobeNameState {
 class CGGlobeNames {
 public:
     void releaseTextures(int context) __asm__("FUN_09286cb8");
+    void setModes(const int *modes) __asm__("FUN_09286b90");
     void setDevice(SGGlobeDevice *device) { m_state.setDevice(device); }
 
     int m_0[383];
@@ -211,6 +261,13 @@ struct SGGlobeNameView {
     {
         pthread_mutex_lock((CHBMutex *)m_mutex);
         m_names.setDevice(device);
+        pthread_mutex_unlock((CHBMutex *)m_mutex);
+    }
+
+    void setModes(const int *modes)
+    {
+        pthread_mutex_lock((CHBMutex *)m_mutex);
+        m_names.setModes(modes);
         pthread_mutex_unlock((CHBMutex *)m_mutex);
     }
 
@@ -263,10 +320,13 @@ class CGGlobeRendererBase;
 
 struct SGGlobeStyle {
     CGImage *markerIcon(int marker, CScreenPoint &anchor, CGGlobeRendererBase *renderer) __asm__("FUN_0926e470");
+    const SGGlobeGradient *background() __asm__("FUN_0926d8d8");
     int carsorCount() __asm__("FUN_0926d930");
     CGImage *carsorIcon(unsigned index, CScreenPoint &anchor) __asm__("FUN_0926d990");
 
-    int m_0[247];
+    int m_0[13];
+    int m_kind;
+    int m_56[233];
     float m_lightRatio;
     int m_992;
     int m_lightAngle;
@@ -287,7 +347,7 @@ public:
     void draw(CGGlobeRendererBase *renderer, CGAGLQnx *graphics, CGSurfaceQnx *surface, const CScreenRect &area) __asm__("FUN_09333208");
 };
 
-class CGGlobeCamera {
+class CGGlobeCamera : public CGGlobeProjection {
 public:
     ~CGGlobeCamera();
     const double *matrix() const __asm__("FUN_09334d38");
@@ -496,7 +556,7 @@ protected:
     int m_716[10];
     CGMapPainter *m_painter;
     CGSkyRenderer *m_sky;
-    int m_764[12];
+    CGGlobeStyleStore m_store;
     const CHBList<int> *m_configurations;
     int m_816[2];
 };
