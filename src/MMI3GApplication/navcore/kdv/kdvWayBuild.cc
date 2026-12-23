@@ -21,6 +21,8 @@ extern const char s_noSource[] __asm__("s_0989f88c");
 extern const char s_wrongStart[] __asm__("s_0989f8b0");
 extern const char s_appending[] __asm__("s_0989f8dc");
 extern const char s_notOpen[] __asm__("s_0989f7a0");
+extern const char s_noTree[] __asm__("s_0989f920");
+extern const char s_expandFailed[] __asm__("s_0989f944");
 
 extern "C" void *memcpy(void *to, const void *from, unsigned size);
 
@@ -132,4 +134,49 @@ void copyWayPart(SKdvWay *to, const SKdvWay *from, int start, int end)
             closeHandle(&handle);
         }
     }
+}
+
+static inline unsigned directedTwid(const SKdvAttributes *link) { return link->m_twid | (link->m_direction == 1); }
+
+int expandWay(SKdvWayHandle *handle, unsigned twid)
+{
+    if (!handle || !handle->m_way) {
+        kdvTrace(&traceKdvWay, s_notOpen, handle);
+        return -1;
+    }
+    SKdvTwidTree tree;
+    CKdvMetaArray twids(subArrayPool(), &handle->m_way->m_twids);
+    if (twids.isEmpty())
+        return addHandleTwid(handle, twid);
+    CKdvMetaArrayIterator it = twids.end();
+    --it;
+    unsigned current = *it;
+    unsigned last = current;
+    if (current != twid) do {
+        if (readTwidTree(current & ~0x8001, current & 1, &tree)) {
+            kdvTrace(&traceKdvWay, s_noTree, current);
+            return -1;
+        }
+        int layer = NO_LAYER;
+        const SKdvAttributes *best = &tree.m_info.m_attributes;
+        const SKdvAttributes *link = tree.m_links;
+        short i = 0;
+        for (; i < tree.m_count; i++, link++) {
+            if (directedTwid(link) == twid) {
+                best = link;
+                break;
+            }
+            if (link->m_twid != tree.m_info.m_attributes.m_twid && (int)(link->m_class & 7) < layer) {
+                layer = link->m_class & 7;
+                best = link;
+            }
+        }
+        current = directedTwid(best);
+        int result = addWayTwid(handle->m_way, current, best);
+        if (result != 0) {
+            kdvTrace(&traceKdvWay, s_expandFailed, last, current, twid);
+            return result;
+        }
+    } while (current != twid);
+    return 0;
 }
