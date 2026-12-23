@@ -308,8 +308,10 @@ Parked in the seventh pass:
   `o + 68` and `o + 72` for every use (`mov r8,r1; add #68,r1; fmov @r1,fr1`); ours keeps them in `r2` for the later store. Everything else
   matches once the parameter is the struct itself (a cast local moves `mov r4,r8` behind the first load); `<=`/`&&` form, swapped operands
   and `volatile` fields are worse.
-- `0x344a0` (`vgiPathGet`, copy path coordinates, the float type through the cleaner `0x42ea8`, others `memcpy`): the original keeps `o` in
-  its stack slot (`mov.l r4,@r14`, reloaded at each use) and `before` in `r10`; ours keeps `o` in `r11` and spills `before`.
+- `0x344a0` (coordinate update of a path range: count through `vgiPathCoordCount`, floats through `hgFloatClean`, others `memcpy`):
+  `out/drafts/pathmodify-best.c`, 4 of 106 halfwords. `o` is spilled to the frame once the float loop walks a copy of the data pointer
+  (`const float *f = data;`): the hot copy takes `r11` first and the parameter joins it. Left: the address registers of the last two
+  calls (`memcpy` through `r1`, then `r2`; ours `r2`, then `r7`), one step further in reload's rotation.
 - `0x40324` (clip up to 32 rectangles to the surface, bounding box): matches except `cmp/hs r6,r1` (`n <= 32` kept as `mov #2,r0; bf`)
   where ours emits `cmp/hi r1,r6`, the `ctx + 0xfc` base in `r3` (ours `r2`) and the first rectangle address built as `mov.w ..,r1;
   add r4,r1` (ours `mov r4,r0; add r1,r0`); an array of rectangle structs, a pointer set inside the empty branch and an `n <= 32` wrapper
@@ -338,7 +340,6 @@ Eighth pass (sweep: `fontfileread.c` `0x6628`, `hgssend.c` `0x47570`):
 Parked in the eighth pass (tried, one main difference each):
 
 - `0x6724` (font stream read through a 1 KB cache): the original keeps len in r8 and the copy count in r9 (ours the reverse), and tests a constant 1 at the loop top and bottom (mov #1,r1; tst r1,r1); an ok flag local spills it
-- `0x345ac` (ceil/floor of four bounds against lo/hi, 0x329d8 fills them): matches except the return-0 exits: ours loads mov #0,r0 before each bt, the original shares one mov #0,r0 at the end with mov #1,r0 before the last bf; || chain, else-if chain and an ok flag are worse (extra r11)
 - `0x3773c`: final boolean comes out double-negated
 
 Ninth pass (breadth sweep, `vgpathreserve.c` `0x32bf0`):
@@ -450,8 +451,8 @@ Fifteenth pass (stroker, soft-float, VGU, keyed cache; drafts in out/drafts):
 - Soft-float: `hgfloatadd.c`, `hgfloatmul.c`, `hgfloatmuladd.c`, `hgfloatdiv.c`, `hgfloatsqrt.c`, `hgtrigreduce.c`, `hgtrigcore.c`,
   `hgfrac.c`, `hgfloor.c`, `hgfloattofixed.c`; texel fetch `vgtexelwrap.c` (`0x43af0`), `vgtexelmip.c` (`0x43c2c`).
 - Float code on the FPU (`vglineadvance.c` `0x30ab4`, `vgquadroots.c` `0x3188c`, `vgmatrixapply.c` `0x2d958`, `vgpathbounds.c`
-  `0x32918`, `vguellipse.c`, `vgurect.c`, `vguroundrect.c`, `vgupolygon.c`): the source does its arithmetic through value helpers
-  (`hgAdd(a, b)`, `hgMul`, `hgDiv`, `hgNeg`, `hgMax`, `vgiDot3`), compares through `int` helpers (`hgLessEqual`, `hgGreater`,
+  `0x32918` and `0x329d8`, `vgpathfitsrange.c` `0x345ac`, `vguellipse.c`, `vgurect.c`, `vguroundrect.c`, `vgupolygon.c`): the source does its arithmetic through value helpers
+  (`hgAdd(a, b)`, `hgMul`, `hgDiv`, `hgNeg`, `hgMax`, `vgiDot3`), compares through `int` helpers (`hgLessEqual`, `hgGreater`, `hgLess`,
   `vguNonPositive`: the `negc`/`tst` after `fcmp/gt`) and vectors through `VGIVec { float x, y; }` pointer helpers. The parked float
   functions (`0x31964`, `0x2fe74`, `0x33fd4`, `0x4499c`) were drafted with infix arithmetic and are worth a retry in this style.
 - Plain constructors and copies: `vgpaintcopy.c` (`0x2f37c`), `vgpathdatacreate.c` (`0x37ef8`, the 0x62c-byte block `vgiPathDataDestroy`
@@ -461,10 +462,10 @@ Fifteenth pass (stroker, soft-float, VGU, keyed cache; drafts in out/drafts):
   `vgiDot3(a0, b0, a1, b1, a2, b2)` per element and a field-wise copy. Left: the original stores the temporary's `[0][1]` and `[0][2]`
   to the frame just before the output stores (ours has no frame store left) and numbers the callee-saved float registers from `fr14`
   down where ours starts at `fr11`; `*out = t` is a block move and far off.
-- Parked this pass: `0x3c3ec`, `0x3d904`, `0x3a090`, `0x40fac`, `0x42190`, `0x2fdbc`, `0x2d64c` (entries above). Looked at and left: `0x3a598`
+- Parked this pass: `0x3c3ec`, `0x3d904`, `0x3a090`, `0x40fac`, `0x42190`, `0x2fdbc`, `0x2d64c`, `0x344a0` (entries above). Looked at and left: `0x3a598`
   (unnamed helpers), `0x4499c`, `0x46420`.
 
-State after the fifteenth pass: 88 functions (93 kB) are still asm; `out/<build>/libhybrid/asm` lists them. Never tried (no draft):
-`0x329d8`, `0x2d2f0`, `0x3f8f0`, `0x38204`, `0x6944`, `0x2af58`, `0x2cb60`, `0x41268`, `0x30bb4`, `0x253fc`, `0x2eaf0`, `0x3b598`,
-`0x3a598`, `0x40468`, `0x28390`, `0x47570`, and the looked-at list `0x24be8`, `0x384b4`, `0x386d4`, `0x46304`, `0x6c0c`. Every other
-one has a draft and an entry above.
+State after the fifteenth pass: 86 functions (92 kB) are still asm; `out/<build>/libhybrid/asm` lists them. Never tried (no draft):
+`0x2d2f0`, `0x3f8f0`, `0x38204`, `0x6944`, `0x2af58`, `0x2cb60`, `0x41268`, `0x30bb4`, `0x253fc`, `0x2eaf0`, `0x3b598`, `0x3a598`,
+`0x40468`, `0x28390`, `0x47570`, and the looked-at list `0x24be8`, `0x384b4`, `0x386d4`, `0x46304`, `0x6c0c`. Every other one has a
+draft and an entry above.

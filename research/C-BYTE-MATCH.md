@@ -10875,3 +10875,11 @@ from the final code.
 - **A reset placed after field-by-field pair sets** (`m.x = ..; m.y = ..; inside = 0;`) moves the pair to the next register
   pair; `x = p.x; x -= lo;` against `x = p.x - lo` changes local-alloc's order. Sweep statement shapes before pinning.
 - **An int after stacked struct arguments still takes `r7`**: `f(c, p, a, b, depth)` with 8-byte structs `a`, `b` on the stack.
+- **Which side of a float compare is loaded after a call** tells the helper: `fcmp/gt fr2,fr1` with `lo[0]` loaded after the
+  call that makes `fr2` is `hgLess(f(x), lo[0])`, not `hgGreater(lo[0], f(x))`, which loads it first into a callee-saved
+  register. `if (a || b || c || d) return 0; return 1;` over such helpers gives the shared `mov #0,r0` exit.
+- **A parameter spilled to the frame while a later value keeps the callee-saved register**: a loop walks a block-scope copy
+  of another parameter (`const float *f = data;`); the short hot copy is allocated first and the parameter it copies
+  joins it, which leaves no register for the long-lived one.
+- **Values loaded before any store, arguments of a setter**: `vgiVec3Set(&p[1], o->minX, o->maxY, 1.0f)` as an inline
+  computes the target address, then loads, then stores; the same fields written directly interleave.
