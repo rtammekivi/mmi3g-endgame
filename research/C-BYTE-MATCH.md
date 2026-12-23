@@ -10397,3 +10397,23 @@ from the final code.
   counts as unlikely, and a `return` in an inlined function has no prediction at all. `-db` (`.bp`) prints them.
 - An array one entry longer than the loop bound that walks it (`i < MAX - 1`, a terminator kept at the end) matches in
   code either way; only the link shows it, as everything behind `.data` moved by one entry.
+- **The `-O3` renamer as a probe.** It runs before bb-reorder, so it walks the blocks in source order and gives each
+  chain the least recently used free register. The first chain that differs tells which `case` or arm comes too early or
+  too late; a large `switch` can be ordered front to back by compiling prefixes. An equal scratch register in two copies
+  of an exit means one block that bb-reorder duplicated.
+- **A callee's return type shows in the caller**: the address of an `int` function counts as live across the call (`r0` is
+  written by it) and gets `r8` and up, that of a `void` function any free register, `r7` for example. Swapped `r7`/`r8` around
+  a call whose result is unused: change the prototype (vdev-logvolmgr `res_env_attach`).
+- **Stack parameters loaded in another order**: advance the parameter itself (`data += n`) or a copy
+  (`unsigned int left = size;`), each on its own; which of them is a copy decides the load order (`tool_cam_scsi_command`).
+- `cond ? 0x40 : 0` with `|=` and `if (cond) x |= 0x40` differ only in where the test is scheduled.
+- **A 64-bit store whose sign extension is computed late**: the value went through an `off64_t` local assigned earlier
+  among the other copies (`io_open`).
+- **The failure arm sits before the last success step**: `if (p != NULL) {...} if (p == NULL) {...} else if (ret == 0) {...}`,
+  not one `if`/`else` (`io_open`).
+- `neg rX,rY; add #0,rY` is if-conversion of `if (r != 0) ret = -1; else ret = 0;` in the pass after combine, where `r`
+  itself came out of an `if`.
+- `if (cond) {...; ret = 0;} else {trace}`, then `if (ret == 0) return ret;`, a trace and `return -1;` gives cold arms
+  that a single `if`/`else` does not. A function address loaded again for a second call means a join in between.
+- Registers that rotate between long-lived values are priorities, `log2(refs) * frequency / length`: crossing 4 or 8
+  references moves a value past others. A probe reference tells which value has to move, even if it leaves code.

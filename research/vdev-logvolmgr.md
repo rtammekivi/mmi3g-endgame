@@ -25,10 +25,13 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
 
 ## Parked
 
-- `res_comm_check_input` (`0x0804cf60`), 71 of 224 halfwords, all register choice (`c` in `r11` against `r12`) plus the
-  `return 0` of the inner exit. Needed: the `sem_wait` loop and the read loop inside an outer loop whose condition can
-  never hold (`do { while (sem_wait...) ; do {...} while (c >= 0); } while (c >= 0)`), which hoists both buffer
-  addresses to the entry. Ruled out: no outer loop, `do {} while (0)`, a local pointer to the input buffer.
+- `res_comm_check_input` (`0x0804cf60`), 71 of 224 halfwords, all register choice (the input buffer's `rd` base in `r9`,
+  `c` in `r11`, the line offset `0x4030` in `r12`; ours `r11`, `r12`, `r9`) plus the `return 0` of the inner exit. Global
+  allocation has to rank the base over `c` over the offset: one more reference to `c` (`if (c > 0 && (c == '\n' ...))`)
+  puts `c` first and leaves 27 halfwords, but with a compare the firmware lacks. Needed: the `sem_wait` loop and the read
+  loop inside an outer loop whose condition can never hold (`do { while (sem_wait...) ; do {...} while (c >= 0); } while (c
+  >= 0)`), which hoists both buffer addresses to the entry. Ruled out: no outer loop, `do {} while (0)`, a local pointer to
+  the input buffer, about 60 loop exits and conditions, inline helpers for the line end, `goto` and `continue` forms.
 - `res_filedef_check_integrity` (`0x08052120`): the frame matches, the registers do not: the firmware keeps `ret` on the
   stack and the two check flags in `r13`/`r14`, ours has `ret` in `r14` and one flag on the stack; everything else that
   differs follows from it. An `asm` that keeps `ret` live over the check area loops gives the firmware's allocation, so
@@ -54,17 +57,24 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   loop headers, inline-function iterators.
 - `res_if_replicate_acios_db` (08059400): 137 halfwords, `&lvm_loglevel` and the constant 5 trade r13/r14 and the
   address is loaded again after `rename`. Ruled out: both arm orders, the null tests and error codes in other places.
-- `res_delete_file_definition_by_name` (0805a360): 24 halfwords, all registers and the order of the arguments in the
-  storage device lookup. Ruled out: both arm orders, `goto` exits, where `dev` is declared, a separate result.
+- `res_delete_file_definition_by_name` (0805a360): 26 halfwords, scratch registers from the `ctl(UNLOCK)` address of the
+  "still referenced" arm on: `r9` in the firmware, `r11` in ours, so `r11` (the constant 1) and `r12` (the lookup's address)
+  are live behind that arm there, though nothing reads them. Needed: `if (name != NULL && owner != NULL) return -26;`, the
+  "still referenced" arm first, level `INFO` in its trace. Ruled out: both arm orders, `goto` exits, where `dev` is
+  declared, a separate result, an inline helper for the storage device, a variable for the constant 1.
 - `tool_auth_dvd` (0805f1e0): 242 halfwords; `opened` lives on the stack in the firmware, in `r14` in the draft. Needed:
   `if (id != NULL) return -1`, a `do {} while (0)` body, separate `case 0` and `case -1`/`-2` arms.
 - `tool_scramble_file` (0805fe20): 42 halfwords at the exact size, scratch registers from the `error = 1` of the reading
   trace on; the firmware stores it as `@(r0,r15)`, ours as `@(48,rN)` because the value takes `r0`. One more reload between
-  the `write` error and that store fixes all but the store itself (`error |= 1`). Needed: `init == 0` and `to != NULL` nested
-  with `return -1` last, both `lseek` on the written file, `from_fd > -1` but `to_fd >= 0`, both `close` arms first. Ruled
-  out: arm orders, loop forms, declaration orders, a separate read count, other forms of the store and of the tests.
-- `tool_fsys_dismount` (08060e40): 60 halfwords; the firmware ends in `neg r1,r8; add #0,r8` for `-(x != 0)`. Ruled out:
-  `?:`, `if`/`else`, early returns, `-!!x`.
+  the `write` error and that store fixes all but the store itself (`error |= 1`, 5 instructions left). Needed: `init == 0`
+  and `to != NULL` nested with `return -1` last, both `lseek` on the written file, `from_fd > -1` but `to_fd >= 0`, both
+  `close` arms first. Ruled out: arm orders, loop forms, declaration orders, a separate read count, other forms of the store
+  and of the tests.
+- `tool_fsys_dismount` (08060e40): about 10 instructions. `neg r1,r0; add #0,r0` is if-conversion after combine: `int r = -1;
+  if (system(cmd) == 0) r = 0; if (r != 0) ret = -1; else ret = 0;`. Left: `memset`'s address sits in `r10`, so a pseudo
+  that crosses the `stat` call had `r10` and went away after reload. A single `ret = -28` returned at the end (`goto out`
+  behind the failed `stat`) gives that, but keeps `ret` in `r10` through the result. Ruled out: `?:`, `ret--`, `-!!x`,
+  early returns, `= { 0 }` for the buffer, pointer locals for the buffer and `st`.
 - `main` (08064200): 157 halfwords, all registers and the entry of the third inlined label lookup loop. Needed: the
   lookup's `end` after its `strlen`, a separate index for the `W` option. The switch in flag order matches.
 - `res_if_show_resources` (08058440): 134 halfwords; the firmware recomputes the address of `line` in the loop and keeps
@@ -93,3 +103,10 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   Needed: `env = { 0 }` and the buffers declared after the flags trace, `status` and `shared` set after the `memset`, both
   arms of the `-25` and `-18` results assigned, `tool_has_checkpoint` inlined (same file as `tool_shmem.c`). Ruled out: eight
   forms of the final test, eight of the shared memory creation, twelve of the trailing `*` strip.
+- `res_package_if_ctl` (0805a580): the calls and the block layout match, about 70 instructions differ besides registers. The
+  `-O3` renamer gives the `case` order: `SET_CALLBACKS, 7, GET_SET, 0xb001, PACKAGE_RECALC, FREE, GET_OWNER, THOROUGH_CHECK
+  (with QUICK_CHECK), 4, WRITE_ENABLE, 0xb, LOCK, UNLOCK, DESTROY`, then `GET_DESCRIPTION`, and `ACTIVATE, DEACTIVATE,
+  GET_FILEDEFS, GET_PROJECT, GET_INFO` last; `7`/`GET_DESCRIPTION` and `4`/`GET_NAME` can trade places. Needed: `state = 2;
+  checks = 0; pkg->base.info.checks = 0;` in the recalculation. Left: `DESTROY` keeps `i` in `r11` and the lookup's address
+  in `r14` (ours `r13`, `r11`), `GET_DIGEST` tests its byte in `r0`, `INSTALL` has a zero register for each 64-bit half.
+  Ruled out for `DESTROY`: `i` local, declaration orders, loop forms, `continue`, nested tests, a separate reference count.
