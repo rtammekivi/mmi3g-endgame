@@ -12,6 +12,9 @@ struct SKdvFactors {
     short m_traffic;
 };
 
+extern const char s_isAtStart[] __asm__("s_0989f9a4");
+extern const char s_isAtEnd[] __asm__("s_0989f994");
+extern const char s_updateFailed[] __asm__("s_0989f980");
 extern const char s_notValid[] __asm__("s_0989f9b4");
 extern const char s_trafficDelay[] __asm__("s_0989f974");
 
@@ -253,4 +256,69 @@ SKdvWay *wayOf(int number)
     if ((unsigned)number >= WAY_COUNT)
         return 0;
     return &data->m_ways[number];
+}
+
+int movePosition(CKdvMetaArrayPos *position, SKdvWayPos *pos, int distance)
+{
+    int result;
+    int step;
+    if (distance >= 0)
+        step = 1;
+    else {
+        distance = -distance;
+        step = -1;
+    }
+    while (1) {
+        int error = updateCache(position, pos);
+        if (error) {
+            kdvTrace(&traceKdvWay, s_updateFailed);
+            result = error;
+            goto failed;
+        }
+        if (distance <= 0)
+            break;
+        if (step > 0) {
+            if (pos->m_offset > distance) {
+                pos->m_offset -= distance;
+                break;
+            }
+            if (pos->m_offset > 0)
+                distance -= pos->m_offset;
+            else if (pos->m_infos[0].m_length < distance)
+                distance -= pos->m_infos[0].m_length;
+            else {
+                pos->m_offset = pos->m_infos[0].m_length - distance;
+                break;
+            }
+        } else {
+            int length = pos->m_infos[0].m_length;
+            if (pos->m_offset >= 0) {
+                int rest = length - pos->m_offset;
+                if (rest > distance) {
+                    pos->m_offset += distance;
+                    break;
+                }
+                distance -= rest;
+            } else if (length <= distance)
+                distance -= length;
+            else {
+                pos->m_offset = distance;
+                break;
+            }
+        }
+        if (step > 0 && position->m_position->m_position == position->m_header->m_count && position->isAfterLast()) {
+            kdvTrace(&traceKdvWay, s_isAtEnd);
+            result = -1;
+            goto failed;
+        }
+        if (step < 0 && position->m_position->m_position == -1 && position->isBeforeFirst()) {
+            kdvTrace(&traceKdvWay, s_isAtStart);
+            result = -1;
+            goto failed;
+        }
+        setPosition(position, pos, pos->m_position.m_position + step);
+    }
+    result = updateCache(position, pos);
+failed:
+    return result;
 }

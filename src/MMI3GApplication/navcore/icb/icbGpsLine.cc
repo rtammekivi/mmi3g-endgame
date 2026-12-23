@@ -11,9 +11,13 @@ extern const char s_versionRead[] __asm__("s_0989e10c");
 extern const char s_justDone[] __asm__("s_0989e138");
 extern const char s_sendReset[] __asm__("s_0989e180");
 extern const char s_updateRunning[] __asm__("s_0989e1ac");
+extern const char s_lineTooLong[] __asm__("s_0989e1f8");
+extern const char s_checksum[] __asm__("s_0989e1f0");
+extern const char s_sendLine[] __asm__("s_0989e26c");
 
 int triggerPort(int id) __asm__("FUN_08ea1dc4");
 int triggerReset(int port, int value) __asm__("FUN_08ea27a4");
+void writeGps(const char *text, int size) __asm__("FUN_08eca28c");
 
 short gpsVersion()
 {
@@ -73,4 +77,58 @@ void resetGps(const char *reason, int mode, int minimumTime)
     } else {
         icbTrace(&traceIcb, s_updateRunning, reason, mode, isAllowed);
     }
+}
+
+static inline int isChecked(unsigned length, int isAll)
+{
+    if (!length)
+        return isAll;
+    return 1;
+}
+
+void sendGpsLine(const char *line)
+{
+    char text[LINE_SIZE];
+    unsigned length = 0;
+    unsigned char checksum = 0;
+    int isAll = 0;
+    unsigned char character;
+    switch (gpsType()) {
+    case GPS_OTHER:
+    case GPS_200:
+    case GPS_360:
+        while (*line) {
+            character = *line++;
+            checksum += character;
+            text[length++] = character;
+            if (length > MAX_LENGTH) {
+                icbTrace(&traceIcbError, s_lineTooLong, -1, 449, line);
+                return;
+            }
+        }
+        break;
+    default:
+        isAll = 1;
+    case GPS_10000:
+    case GPS_10100:
+        while (*line) {
+            character = *line++;
+            if (isChecked(length, isAll))
+                checksum ^= character;
+            text[length++] = character;
+            if (length > MAX_LENGTH) {
+                icbTrace(&traceIcbError, s_lineTooLong, -1, 489, line);
+                return;
+            }
+        }
+        break;
+    }
+    int size = formatText(text + length, LINE_SIZE - length, s_checksum, checksum);
+    if (size < 0) {
+        icbTrace(&traceIcbError, s_lineTooLong, -1, 501, line);
+        return;
+    }
+    length += size;
+    icbTrace(&traceIcb, s_sendLine, text + 1);
+    writeGps(text, length);
 }

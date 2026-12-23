@@ -9468,6 +9468,8 @@ split src/MMI3GApplication/navcore/kdv/kdvTripTrace.cc
 split src/MMI3GApplication/navcore/kdv/CBlockMessage.cc
 split src/MMI3GApplication/navcore/kdv/kdvTwidSearch.cc
 split src/MMI3GApplication/navcore/kdv/rtlSectionTexts.cc
+split src/MMI3GApplication/navcore/kdv/kdvTargetPosition.cc
+split src/MMI3GApplication/navcore/kdv/kdvNameTwids.cc
 split src/MMI3GApplication/navcore/dbm/dbmCorridorLoader.cc
 split src/MMI3GApplication/navcore/dbm/dbmCorridorRoute.cc
 split src/MMI3GApplication/navcore/dbm/dbmCorridorUpdate.cc
@@ -9494,6 +9496,12 @@ split src/MMI3GApplication/navcore/dbm/dbmCorridorLayers.cc
 split src/MMI3GApplication/navcore/dbm/dbmLayerWalk.cc
 split src/MMI3GApplication/navcore/dbm/dbmNextBlock.cc
 split src/MMI3GApplication/navcore/dbm/dbmOpenDatabase.cc
+split src/MMI3GApplication/navcore/dbm/dbmHandle.cc
+split src/MMI3GApplication/navcore/dbm/dbmCorridorFilling.cc
+split src/MMI3GApplication/navcore/dbm/dbmStartJob.cc
+split src/MMI3GApplication/navcore/dbm/dbmXacParts.cc
+split src/MMI3GApplication/navcore/dbm/dbmVirtualLayer.cc
+split src/MMI3GApplication/navcore/dbm/dbmStatus.cc
 split src/MMI3GApplication/navcore/mmi/CMmiDataSupplierVect.cc
 split src/MMI3GApplication/navcore/mmi/mmiNameLanguage.cc
 split src/MMI3GApplication/navcore/mmi/mmiNames.cc
@@ -9511,6 +9519,11 @@ split src/MMI3GApplication/navcore/mmi/mmiSameNames.cc
 split src/MMI3GApplication/navcore/mmi/mmiTimeZone.cc
 split src/MMI3GApplication/navcore/mmi/mmiSimilarNames.cc
 split src/MMI3GApplication/navcore/mmi/mmiHousePosition.cc
+split src/MMI3GApplication/navcore/mmi/mmiParentName.cc
+split src/MMI3GApplication/navcore/mmi/mmiDistricts.cc
+split src/MMI3GApplication/navcore/mmi/mmiNamesOfCity.cc
+split src/MMI3GApplication/navcore/mmi/mmiCityPath.cc
+split src/MMI3GApplication/navcore/mmi/mmiNearestAreaName.cc
 split src/MMI3GApplication/navcore/names/countryCapitals.cc
 split src/MMI3GApplication/navcore/names/navNote.cc
 split src/MMI3GApplication/navcore/names/navNoteText.cc
@@ -9525,6 +9538,8 @@ split src/MMI3GApplication/navcore/names/bestStreetName.cc
 split src/MMI3GApplication/navcore/names/streetNameText.cc
 split src/MMI3GApplication/navcore/names/roadShieldAdd.cc
 split src/MMI3GApplication/navcore/names/navNoteDecode.cc
+split src/MMI3GApplication/navcore/names/wayNameFormat.cc
+split src/MMI3GApplication/navcore/names/navNoteCode.cc
 split src/MMI3GApplication/navcore/sop/CISPosKernelData.cc
 split src/MMI3GApplication/navcore/sop/CISPosKernelMotion.cc
 split src/MMI3GApplication/navcore/sop/CISPosKernelStates.cc
@@ -9533,11 +9548,14 @@ split src/MMI3GApplication/navcore/sop/CSopTaskChecks.cc
 split src/MMI3GApplication/navcore/sop/CSopTaskCreate.cc
 split src/MMI3GApplication/navcore/sop/CSopTaskRun.cc
 split src/MMI3GApplication/navcore/sop/dbgPrintf.cc
+split src/MMI3GApplication/navcore/sop/CISPosKernelCarpark.cc
 split src/MMI3GApplication/navcore/icb/icbGpsLine.cc
 split src/MMI3GApplication/navcore/icb/icbMain.cc
 split src/MMI3GApplication/navcore/icb/icbPower.cc
 split src/MMI3GApplication/navcore/icb/icbSend.cc
 split src/MMI3GApplication/navcore/icb/icbVoice.cc
+split src/MMI3GApplication/navcore/icb/icbLevels.cc
+split src/MMI3GApplication/navcore/icb/icbReceive.cc
 split src/MMI3GApplication/mapviewer/MapPresCtrlConv.cc
 split src/MMI3GApplication/mapviewer/MapPresCtrlTables.cc
 split src/MMI3GApplication/mapviewer/CMapPresCtrlHelper.cc
