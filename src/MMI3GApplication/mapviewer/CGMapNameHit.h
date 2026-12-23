@@ -15,6 +15,8 @@ struct CGMapNameHit {
     }
 
     const int &type() const { return m_type; }
+    int high() const { return m_56; }
+    const unsigned short &element() const { return m_element; }
     const int &globalHigh() const { return m_56; }
     const int &globalLow() const { return m_60; }
     const CGMapNameRect &area() const { return m_area; }
