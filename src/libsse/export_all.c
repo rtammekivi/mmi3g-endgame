@@ -21,7 +21,7 @@ extern int export_params(void *h, void *o);
 extern int export_window(void *h, void *o);
 extern int export_gates(void *h, void *o);
 extern int default_tuning(void *h, void *o);
-extern int ex_1386c(void *h, void *o, int k) __asm__("FUN_0001386c");
+extern int mask_settings(void *h, void *o, int k);
 extern int export_rate_pair(void *h, void *o);
 extern int export_frame(void *h, void *o);
 extern int export_bandwidth(void *h, void *o);
@@ -48,9 +48,9 @@ int export_all(Cfg *h, char *o)
         if (r == 0)
             r = copy_info2(h, o + 0x260);
         if (r == 0 && h->a[4] != 1)
-            r = ex_1386c(h, o + 0x278, 0);
+            r = mask_settings(h, o + 0x278, 0);
         if (r == 0 && h->a[9] != 1)
-            r = ex_1386c(h, o + 0x310, 1);
+            r = mask_settings(h, o + 0x310, 1);
         if (r == 0 && h->a[4] != 1)
             r = export_thresholds(h, o + 0x3a8, 0);
         if (r == 0 && h->a[9] != 1)

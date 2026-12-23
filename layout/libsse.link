@@ -98,6 +98,7 @@ object vec_mac2 .text 000135f0 0001363c
 object ring_convolve .text 0001363c 000136f8
 object scale_ring .text 000136f8 000137bc
 object clip_shorts .text 000137bc 0001386c
+object mask_settings .text 0001386c 00013a5c .rodata 0003a9d4 0003abd8
 object init_types_dispatch .text 00013a5c 00013da4
 object filter_release .text 00013da4 00013f64
 object reset_levels .text 00013f64 00014164
