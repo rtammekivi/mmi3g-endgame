@@ -3966,10 +3966,6 @@ Parked functions, with the best attempt and what was ruled out:
 
 - Parked: `083bd4c8` (`CHBEZWorkerThread::setDefaultPreferences`, 45 lines differ: the shared zero is spilled and rematerialised in `r9` in
   the firmware, in `r1`/`r2` in ours. About 200 statement orders, `int` locals for the zero and grouped assignments ruled out).
-- Parked: `083b4260` (`CHBEZUIObserver::updateLayout`, 22 of 580 lines, both `CBrowserScrollbar::update` calls: the hidden flag is again
-  `tst; subc; add #1` in the firmware as in `processHighlight`. An `if/else` local with locals for bar, range and highlight gives that
-  form, then the vtable is in `r2` and the highlight in `r3` where the firmware has `r6` and `r2`. All orders of those locals, inline
-  wrappers and parameter types ruled out).
 - Parked: `083b703c` (`CHBEZUIObserver::openTextEditor(int, const CBrowserTextEditEvent *)`, 34 of 285 lines differ, all in the argument
   setup of the first trace: the firmware loads `m_height`, `m_x`, `m_y` before `m_width` and keeps the width in `r4`. Which values are
   locals and in what order, about 440 combinations, ruled out).

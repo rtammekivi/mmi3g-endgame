@@ -337,6 +337,7 @@ split src/MMI3GApplication/browser/CHBEZUIObserver_sendError.cc
 split src/MMI3GApplication/browser/CHBEZUIObserver_control.cc
 split src/MMI3GApplication/browser/CHBEZUIObserver_recoverMemory.cc
 split src/MMI3GApplication/browser/CHBEZUIObserver_events.cc
+split src/MMI3GApplication/browser/CHBEZUIObserver_updateLayout.cc
 split src/MMI3GApplication/browser/CHBBrowserDrawEventHandler.cc
 split src/MMI3GApplication/browser/CHBFontFusionProvider.cc
 split src/MMI3GApplication/browser/CHBFontFusionProvider_text.cc
