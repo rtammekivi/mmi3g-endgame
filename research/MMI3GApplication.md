@@ -2575,11 +2575,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   ours `mov.l r1,@(36,r13); add r14,r0; mov.w; mov #1,r8; mov.l @(44,r0),r4`. Best form declares `int *zone =
   caps.zone` ahead of the idx 50 block and stores `caps.zone[0] = 1` directly; z[9] after the present stores and a
   never-running loop before or after them are worse, three other orders of v/w and the present stores change nothing.
-- Parked: `08863d60` processStatusClock (kombi). All but one instruction match: the caps `clockSource` test
-  `else if ((radio != 0) & (gps != 0))` keeps one `extu.b r2,r2` the firmware lacks. Every spelling that drops it
-  (`((radio != 0) & (gps != 0)) != 0`, `!((radio == 0) | (gps == 0))`, `if (int both = ...)`, int helpers) swaps `this` and
-  `pos` in r12/r13 (global alloc puts pos first). No effect: `!!`, `(bool)`, `(unsigned)` casts, `? 1 : 0`, `*`, `&&`,
-  merged else, `pos >= -1 && pos <= 2`, `m_service != 0`; `unsigned char radio/gps` adds more extu.
 - Parked: `08874414` (`CCarServicePresCtrl` constructor; bases at 0, 20, 0x1a0 (named "OnOffPresCtrl", second vptr
   at 0x1b0), 0x1bc, 0x1cc, 0x1dc, 0x1ec, 0x1fc as in `car/CCarServicePresCtrl_dtor.cc`; models at 0x20c/0x210/0x214
   from 087ea540/08874308/0884d544 with the `+0x1cc` listener, nine zero words, zero 0x23c/0x240, persistence and key

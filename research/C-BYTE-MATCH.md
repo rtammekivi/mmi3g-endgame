@@ -9249,3 +9249,13 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A run of straight `if (pos == -1 || pos == n)` blocks whose flag is `tst; mov #-1,r5; negc r5,r5` behind the
   call, where ours shares one `mov #-1` in a saved register:** a never-running loop ahead of each `int on = ..`
   local, as in `processStatusBordcomputer`. `pos == -1` then still shares one `movt r8` across the blocks.
+- **Two long-lived values (`this` and a parameter) swapped between the last two saved registers after an
+  unrelated one-instruction change:** global allocation orders them by `floor_log2(refs) * freq / live_length`,
+  and with near-equal values one RTL instruction more or less in the range only one of them lives through flips the
+  order. `-dl -dg` shows it: `Register N used R times across L insns` in `.lreg` and the order in `regs to
+  allocate` in `.greg`. Leave the block that has to change alone and trim an instruction that exists only before
+  register allocation from the tail where just one of the two is live: in MMI3GApplication `processStatusClock`
+  the test `int both = (radio != 0) & (gps != 0); if (both)` drops a stray `extu.b` (the `&` of two comparisons is
+  byte wide when written in the `if`) and moves `pos` ahead of `this`; writing the bit fields of the last block as
+  `!(propByte(rec + 0x208) & 1) ? 0 : 1` instead of `(..) ? 1 : 0` emits the same code from six fewer instructions
+  and puts `this` first again.

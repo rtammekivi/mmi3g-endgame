@@ -6188,6 +6188,7 @@ split src/MMI3GApplication/car/CCarParkingSystemBAPHandler_rvcStatus.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_geschwindigkeitsWarnung.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_bordComputerEinheiten.cc
 split src/MMI3GApplication/car/CCarKombiBAPHandler_unitMaster.cc
+split src/MMI3GApplication/car/CCarKombiBAPHandler_clock.cc
 split src/MMI3GApplication/car/CCarKombiBAPHandler_capabilities.cc
 split src/MMI3GApplication/car/CCarKombiBAPHandler_charisma.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_siaDaten.cc
