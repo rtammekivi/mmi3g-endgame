@@ -491,6 +491,7 @@ object iscore_cbdummy .text 0002dbd0 0002dc10 .rodata 000505d0 000505fc
 object iscore_setdefverstr .text 0002dc10 0002de60 .rodata 000505fc 0005076c
 object iscore_cbcheckabrt .text 0002e438 0002e51c .rodata 00050a78 00050b54
 object iscore_cbgetchecklist .text 0002e51c 0002e7b0 .rodata 00050b54 00050d04
+object iscore_cbgetversionlist .text 0002e7b0 0002eb3c .rodata 00050d04 00050efc
 object iscore_cbgeterrorlist .text 0002eb3c 0002ece8 .rodata 00050efc 000510ac
 object iscore_cbgetwarninglist .text 0002ece8 0002ee94 .rodata 000510ac 00051274
 object iscore_cbctrl .text 0002ee94 0002ef80 .rodata 00051274 00051300
