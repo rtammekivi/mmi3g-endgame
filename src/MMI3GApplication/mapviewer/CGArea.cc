@@ -81,13 +81,13 @@ void CGArea::setScale(unsigned scale, CScreenPoint &center)
     m_scale = scale;
 }
 
-int CGArea::isCongruent(const CGArea &other) const
+int CGArea::isCongruent(const CHBList<CScreenPoint> &other) const
 {
-    if (other.m_points.count() != m_points.count())
+    if (other.count() != m_points.count())
         return 0;
     int i = m_points.count();
     while (--i != -1) {
-        if (absolute(m_points[i].x() - other.m_points[i].x()) > 2 || absolute(m_points[i].y() - other.m_points[i].y()) > 2)
+        if (absolute(m_points[i].x() - other[i].x()) > 2 || absolute(m_points[i].y() - other[i].y()) > 2)
             return 0;
     }
     return 1;

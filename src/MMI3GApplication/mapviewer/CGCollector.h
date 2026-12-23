@@ -53,6 +53,17 @@ public:
         }
         return *this;
     }
+    TGReference &operator=(T *object)
+    {
+        if (m_object != object) {
+            if (m_object)
+                m_object->release();
+            m_object = object;
+            if (object)
+                object->addReference();
+        }
+        return *this;
+    }
     bool operator==(const TGReference &other) const { return m_object == other.m_object; }
     T *operator->() const { return m_object; }
     T *get() const { return m_object; }
@@ -283,11 +294,12 @@ public:
 
 struct CGArea {
     CGArea();
+    CGArea(const CGArea &area);
     ~CGArea();
     int isIntersecting(int x1, int y1, int x2, int y2, int x3, int y3, int x4, int y4) const __asm__("FUN_09261d50");
     void setScale(unsigned scale) __asm__("FUN_092620f8");
     void setScale(unsigned scale, CScreenPoint &center) __asm__("FUN_09261ef4");
-    int isCongruent(const CGArea &other) const __asm__("FUN_092622ac");
+    int isCongruent(const CHBList<CScreenPoint> &other) const __asm__("FUN_092622ac");
     int contains(int x, int y) const __asm__("FUN_09262344");
     CHBList<CGSceneryMapPoint> points() __asm__("FUN_0926242c");
     const CScreenPoint &center() const { return m_center; }
@@ -295,12 +307,33 @@ struct CGArea {
     const int &level() const { return m_level; }
     int count() const { return m_points.count(); }
     CScreenPoint &operator[](int index) { return m_points[index]; }
+    void reset(const unsigned &scale, const int &level)
+    {
+        m_points.resize(0, CScreenPoint());
+        m_scale = scale;
+        m_level = level;
+    }
+    void setCenter(const CScreenPoint &center) { m_center = center; }
     void append(const CScreenPoint &point) { m_points.insert(m_points.count(), 1, &point); }
 
     CHBList<CScreenPoint> m_points;
     CScreenPoint m_center;
     unsigned m_scale;
     int m_level;
+};
+
+struct CGAreaQuery {
+    const CHBList<CScreenPoint> &points() const { return m_points; }
+    const CScreenPoint &center() const { return m_center; }
+
+    CHBList<CScreenPoint> m_points;
+    CHBList<CScreenPoint> m_prefetchPoints;
+    unsigned m_scale;
+    int m_level;
+    int m_pitch;
+    CScreenPoint m_center;
+    int m_isScrolling;
+    int m_notification;
 };
 
 class CGGdbTileAccessor {
@@ -349,6 +382,12 @@ public:
 
 private:
     CGTile *m_tile;
+};
+
+struct CGTileStatistics {
+    int m_values[10];
+    const CGArea *m_drawArea;
+    const CGTileLayerList *m_layers;
 };
 
 class IGTileConsumer {
@@ -439,7 +478,7 @@ public:
     void start() __asm__("FUN_0926394c");
 
 private:
-    int m_timer[2];
+    int m_timer[3];
 };
 
 class CGCollector : public IGCollector, public IGTileCache, public IGHydraClientEvents, public CGLayerUpdateReceiver {
@@ -465,6 +504,8 @@ public:
     void handleErrors(const CGTileLayerList &failed) __asm__("FUN_0925d880");
     void layerUpdateTerminated(CGLayerUpdate *update) __asm__("FUN_092613fc");
     void processPendingLayers(CGTileLayerList &pending, const int currentCount, int &processed) __asm__("FUN_0925bef8");
+    void setArea(const CGAreaQuery &query) __asm__("FUN_0925d0bc");
+    void setZoomLevels(const CHBList<double> &levels, const CHBList<double> &optimizedLevels, const CHBList<float> &pitchAngles) __asm__("FUN_0925ecf4");
     void removeLayer(const CGTileLayerPointer &layer) __asm__("FUN_0925d858");
     void processLayerEvent(const int *event) __asm__("FUN_0925ec5c");
     void handleTileDeletion(const struct CGTileDeletionEvent &event) __asm__("FUN_0925a788");
@@ -483,9 +524,9 @@ private:
 
     IGHydraClient *m_client;
     int m_mutex[2];
-    int m_scale;
+    unsigned m_scale;
     int m_level;
-    int m_centerLevel;
+    unsigned m_centerLevel;
     CHBList<int> m_zoomLevels;
     CHBList<int> m_optimizedZoomLevels;
     CHBList<int> m_pitchAngles;
@@ -511,7 +552,7 @@ private:
     CGListenerList<IGRequestListener> m_requestListeners;
     CGListenerList<IGStatisticsListener> m_statisticsListeners;
     CGTileLayerList m_removedLayers;
-    int m_isUpdating;
+    CGTileStatistics *m_tileStatistics;
     int m_isScrolling;
     int m_isPrefetching;
     int m_restartUpdate;
@@ -523,9 +564,11 @@ private:
     int m_notification;
     int m_isTileRemovalDone;
     CGRetryTimer m_retryTimer;
-    int m_requestNotifications;
     int m_poiNotifications;
     int m_routeNotifications;
+    CScreenPoint m_prefetchCenter;
+    CScreenPoint m_scaledCenter;
+    int m_pitch;
 };
 
 #endif
