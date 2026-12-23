@@ -11195,3 +11195,7 @@ from the final code.
   pointers, not integers; the bound is an integer load and waits for the integer stores (`SysCallMgr_Init`).
 - One function-wide result variable for many calls takes a call-saved register and pushes a parameter to the stack: give
   each call its own block-local `int rc = f(...)`, or test the call directly (`EventMgr_Send`, 312 halfwords to 0).
+- An error variable living in a frame slot while the function's `ret` sits in a register is the `err` of an inlined static
+  function: its parameters are fresh copies (one of them also in a slot) and its result is loaded into `ret` at the end.
+  Split the body there. `len = strlen(a) + strlen(b)` uses a block-local temporary register; a sum built in the variable's
+  own register is `len = strlen(a); len += strlen(b);` (`FUN_0003958c`).
