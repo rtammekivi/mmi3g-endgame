@@ -227,6 +227,15 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   the doubled index in an extra register. Tried: one variable for all codes (r7 in the bracket arm too), a third for
   the escape, an index variable per loop, a local for the index byte (`unsigned char`, `int`), a signed index table,
   `int` and `char` copies of the first character, the index computed before the pair.
+- `DsrF_UpdateState` `080ae7e4` (18 of 194, size right; all of it is the order of the first block). Structure: the
+  slot `&DSR_handles[handle]` and its config, `Srec` lock with id 14, the processing call, on failure the message with
+  the recognizer's error text, else the event from `080adb3c` and a `switch` on its type that falls through from 2/9
+  (also report 11 when the config's flag at 0x428 is set) over 7/11 (report 1 first unless it was the last one) to
+  the report of the event itself; unlock and return. The firmware issues nothing of the body before `mov r15,r14`
+  except the `mov r4,r10` copy of the handle; ours pairs `mov r4,r8`, `shll2 r8` and `mov #14,r5` with the register
+  saves. In ours sched2 sees `r8 = r4` as an insn of its own beside the parameter copy. Tried: the slot as a local,
+  as a repeated `DSR_handles[handle]`, through inline accessors, a copy of the handle, late assignment, a
+  `do ... while (0)` around the body.
 - Recognition service (`dsrservice/`): `SSDsr_SetId` `080e650c` (2) and `SSDsr_SendEvent2Router` `080e8954` (3): the
   position of one parameter copy; `DSR_GetErrorMsg` `080ec914` (17); `SSDsr_SetTimer` `080e6698` (16: how the
   `call == 0`/`arg == 0` flags combine; `&`, `&&` and `<= 0` forms tried).
