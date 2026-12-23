@@ -92,11 +92,6 @@ The u-blox GPS driver, a static executable: Harman C (GCC 3.4.4 PSP3 `-O3 -fno-r
 C++, libstdc++/libsupc++, QNX libc. Harman functions go to C one file each; then the C++ adapters and NavLibs
 (`research/vdev-flexgps.md`).
 
-## srv-hddmgr
-
-The HDD resource manager, C, GCC 3.4.4. Every function is in C, linked one object per function; the tables, variables
-and literals go to C next, one object per source file (`research/srv-hddmgr.md`).
-
 ## pci-sh7785
 
 The SH7785 PCI server (`usr/bin/pci-sh7785`, `PL_qnx_pci-sh7785`), GCC 3.4.4 `-m4a -O2 -fomit-frame-pointer`, behind

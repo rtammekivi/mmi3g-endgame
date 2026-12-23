@@ -17,7 +17,7 @@ as=("$bu/gas/as-new" -little)
 ld=$bu/ld/ld-new
 
 rm -rf "$out"
-mkdir -p "$out/units" "$out/c" "$out/cs" "$out/objs"
+mkdir -p "$out/units" "$out/c" "$out/objs"
 cd "$out"
 
 variant=(--defsym VARIANT_a=1 --defsym VARIANT_le=1 --defsym VARIANT_startup=1)
@@ -50,7 +50,6 @@ done
 : > extern.txt
 : > placement.txt
 : > cplace.txt
-awk '$1=="export" {print $2}' "$link" | sort -u > exports.txt
 hddflags=(-Os -fno-omit-frame-pointer -fno-strict-aliasing -fno-unit-at-a-time -fno-crossjumping -fno-rerun-cse-after-loop
     -ffunction-sections -fdata-sections)
 while read -r addr file rest; do
@@ -77,23 +76,6 @@ while read -r addr file rest; do
     [ ${#cflags[@]} -gt 0 ] || cflags=("${hddflags[@]}")
     cc=("$GCC_3_4_4/gcc/xgcc" -B"$GCC_3_4_4/gcc/" -m4 -ml -fno-leading-underscore "${qnxdefs[@]}" -nostdinc -I"$src"
         -I"$inc" -D__LANGUAGE_C -D_LANGUAGE_C "${cflags[@]}")
-    if [ "$addr" = split ]; then
-        base=$(basename "${file%.*}")
-        "${cc[@]}" -ffunction-sections -S -o "cs/$base.s" "$root/$file"
-        : > "cs/$base.syms"
-        python3 -I "$root/tools/splitfuncs.py" --data=0x0805170c --lits="cs/$base.lits.s" "cs/$base.s" cs exports.txt \
-            "$link" "cs/$base.syms" > "cs/$base.split"
-        "${as[@]}" --isa=sh4 -o "cs/$base.lits.o" "cs/$base.lits.s"
-        while read -r n o a; do
-            "${as[@]}" --isa=sh4 -o "$o" "${o%.o}.s"
-            echo "$n $o $a" >> cplace.txt
-        done < "cs/$base.split"
-        python3 -I "$root/tools/litresolve.py" "$original" "cs/$base.lits.o" $(awk '{print $2}' "cs/$base.split") |
-            while read -r o args; do
-                sh4-unknown-linux-gnu-objcopy $args "$o"
-            done
-        continue
-    fi
     "${cc[@]}" -S -o "c/$name.s" "$root/$file"
     if [ ${#drop[@]} -gt 0 ]; then
         python3 -I "$root/tools/drop_sections.py" "c/$name.s" "${drop[@]}"
@@ -126,7 +108,7 @@ fi
 order=$(python3 -I "$root/tools/link_order.py" "$link" cobjects.txt members.txt link.txt)
 "$root/tools/fwasm.sh" "$original" srv-hddmgr link.txt "$out"
 shopt -s nullglob
-objs=(c/*.o cs/*.o)
+objs=(c/*.o)
 : > defined.txt
 : > undefined.txt
 if [ ${#objs[@]} -gt 0 ]; then

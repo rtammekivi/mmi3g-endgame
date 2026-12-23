@@ -172,6 +172,15 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   io-media-nvidia's libasound).
 - crtbegin's `.fini` is 68 bytes and its `.data` 4 in a 6.3.0 link (mme-update), 96 and 8 with `SHARED=1`; the
   `.rodata` start after `.fini` tells them apart.
+- `-ffunction-sections` shows in the asm as two zero bytes before a function that has a literal pool (sections with a pool
+  are 4-aligned, others 2), not as an object boundary. `-fdata-sections` puts a file's tables behind all its literals.
+  Strings nothing refers to, or a `.dynsym` name without a relocation, are left from functions `--gc-sections` removed:
+  write the function where its strings sit and discard its section (`-drop=`, `tools/drop_sections.py`), and place the
+  name with a `namepos` in any asm unit, a pad included.
+- To go from one object per function to one per source file, compile the file whole and look for its `.rodata` in the
+  firmware: every break is a function out of order, a table to define, an included file or a missing constant. A shared
+  string ahead of the function that uses it is a file-scope `static const char *const x = "...";`. Tables ahead of names
+  in reverse order mean the file was built with `-funit-at-a-time`, which emits globals last definition first.
 - `--gc-sections` (with `-ffunction-sections` objects): an empty `.text` range at address 0 in `.debug_aranges` (the
   relocation against a removed section), no `.note` output section although `crtn` has one, and an object's locals
   written before `crtbegin`'s although it comes later on the link line (its first kept section is `.text.<fn>`,

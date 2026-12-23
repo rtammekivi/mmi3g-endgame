@@ -9766,3 +9766,13 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - GCC 3.4 `-O0` puts tentative definitions in `.bss` in order of first use, with `-fno-common` too. `= 0` / `= { 0 }`
   keeps them in `.bss` in definition order. A gap from an 8-aligned global needs `aligned(8)`, which aligns the whole
   section: give the globals before it to another object of the link.
+- `err`'s doubled live length again (`int err = EOK;` set again later, its register taken by a parameter): the empty
+  `__asm__ ("" : "+r" (err));` goes in the block after the argument checks, not right behind the initialiser, where it
+  keeps the `mov #0,rN` out of the check's delay slot (srv-hddmgr hddMgrMountUnblock, 8 to 0).
+- The order of initialised declarations is the order of their insns: pointers and flags set to 0 before a mask and the
+  arrays took a 1,900-byte thread function from 488 to 151. Sweep it before statement shapes.
+- Blocks in the wrong place with the right contents: compare the order of the emitted string and call references instead
+  of the diff count. An error block right before the code after a loop, jumped over by `bra`, is success code written
+  inside the loop (`if (len <= 255) { ...; break; }` and the error behind it), with no block motion.
+- `hoist_code` shares an address between two blocks only while one block dominates both; `continue` in the other arm and
+  `if (!found)` around the error give the second a path of its own and each its own load.
