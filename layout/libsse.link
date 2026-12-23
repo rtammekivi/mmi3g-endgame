@@ -273,6 +273,7 @@ object periodogram_step .text 0002e4e0 0002e654
 object release_tree .text 0002e654 0002e6e8
 object export_params .text 0002f184 0002f264
 object init_types15 .text 0002f264 0002f404
+object reset_table .text 0002f404 0002f4a8
 object field_ptr_168 .text 0002f7c8 0002f7f8
 object release_obj3 .text 0002f7f8 0002f8b8
 object peak_check .text 0002f8b8 0002f9a8

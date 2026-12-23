@@ -78,8 +78,6 @@ Parked (a few tries each; drafts matched the structure, not the registers or sch
 - `0x11344` state reset (`fill_one(o->f24, 0.0f, o->f16)`, byte store at `+0x4c`, `o->f20 = 0`, `clear_vec(o->f36)`, `init_limits(o + 48)`): the original loads `o->f24` into `r4` first and `o->f16` into the delay slot; ours loads `o->f16` first and `o->f24` into the slot with `(p, v, n)` and `(p, n, v)` alike.
   `clear_vec` argument before the byte store; any source order puts the store first.
 - `0x215d8` has no `r4`: it takes its argument in `r0` (bit tests of `r0` against constants, returns 0 to 2); not a C function.
-- `0x2f404` table init (15 entries of `{0.0f, -1.0f, 0}` from `+0xac`, `short` count at `+0x160`, then constants): the original
-  compares `cmp/ge r7,r6` against its zero `ret` register; ours turns the test into `cmp/pl` and keeps `ret` in `r8`.
 - `0x2e6e8` window init (`init_window`: `f56` doubled while `v + w <= f0`, 16 float stores, three `clear_vec`): the store order
   matches in address order; the original loads `0.0f`/`1.0f` into `fr2`/`fr3` and `10000.0f` into `fr1` (ours `fr1`/`fr3`,
   `fr2`), and keeps the loop's `w` in `r3` with `f0` in `r7`; ours merges `w` into `v`.
