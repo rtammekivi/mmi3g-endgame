@@ -84,9 +84,6 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   Ruled out: early returns, separate locals for the directory and the length.
 - `main` (08064200): 157 halfwords, all registers and the entry of the third inlined label lookup loop. Needed: the
   lookup's `end` after its `strlen`, a separate index for the `W` option. The switch in flag order matches.
-- `res_filedef_if_dismount` (08054a00): 36 halfwords; renamed registers only (`r0` for the `tool_dbc_terminate` address,
-  `r6`/`r7`/`r9` in the second event). Ruled out: `memset` or initialiser for the events, field order, early return,
-  `ret`, a `volatile` pid.
 - `res_if_show_resources` (08058440): 134 halfwords; the firmware recomputes the address of `line` in the loop and keeps
   `&res_recalc_blocked` in `r14`, ours keeps `line` there. Needed: `char line[0x201] = { 0 }` in the block, `flags = NULL`, `if
   (RES_BADOBJ(flags)) flags = NULL;`. Ruled out: loop forms, inline helpers, `memset`, condition orders.

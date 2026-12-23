@@ -401,6 +401,32 @@ int res_filedef_if_mount(res_object_t *obj, int arg)
     return ret;
 }
 
+int res_filedef_if_dismount(res_object_t *obj)
+{
+    res_filedef_t *def = (res_filedef_t *)obj;
+
+    if (def->base.info.mounted) {
+        if (def->base.callbacks.idle != NULL) {
+            res_cb_change_t change = { 0 };
+
+            change.name = def->base.info.name;
+            change.obj = obj;
+            ((res_event_t)def->base.callbacks.idle)(0, 0, &change);
+        }
+        if (def->dbc_running)
+            tool_dbc_terminate(def->dbc_pid);
+        if (def->base.callbacks.changed != NULL) {
+            res_cb_change_t change = { 0 };
+
+            change.name = def->base.info.name;
+            change.obj = obj;
+            def->base.callbacks.changed(0, 0, &change);
+        }
+        def->base.info.mounted = 0;
+    }
+    return 0;
+}
+
 res_object_t *res_filedef_create(const char *name, const res_child_args_t *args)
 {
     pthread_mutexattr_t attr;
