@@ -305,6 +305,9 @@ public:
     virtual void draw58();
     virtual void addFace(CGTexturedFace *face);
     virtual void removeFace(CGTexturedFace *face);
+    virtual void draw61();
+    virtual void draw62();
+    virtual void draw63(int kind, int x, int y);
 
     int m_4[4];
     CGMapNameTextureManager *m_textures;

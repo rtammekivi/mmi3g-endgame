@@ -82,7 +82,31 @@ struct SGMapSelectionCircle {
     int m_16;
 };
 
+struct SGMapNameKeyId {
+    void set(const SGMapNameKeyId &other)
+    {
+        m_tile = other.m_tile;
+        m_number = other.m_number;
+    }
+
+    unsigned long long m_tile;
+    int m_number;
+};
+
 struct SGMapNameKey {
+    SGMapNameKey &operator=(const SGMapNameKey &other)
+    {
+        ((SGMapNameKeyId *)this)->set((const SGMapNameKeyId &)other);
+        m_position = other.m_position;
+        m_20 = other.m_20;
+        m_type = other.m_type;
+        m_28 = other.m_28;
+        m_32 = other.m_32;
+        m_36 = other.m_36;
+        m_40 = other.m_40;
+        return *this;
+    }
+
     void set(int category, int number, int type)
     {
         m_category = category;
@@ -112,8 +136,7 @@ struct SGMapNameKey {
             int m_number;
         };
     };
-    int m_12;
-    int m_16;
+    SGMapNamePoint m_position;
     int m_20;
     int m_type;
     int m_28;
@@ -161,7 +184,7 @@ struct SGMapNameMutex {
 
 class CGMapNameManager {
 public:
-    enum { TypeCount = 13, CategoryPoi = 6 };
+    enum { TypeCount = 13, CategoryPoi = 6, UpdatedKinds = 17 };
     enum State { StateNone, StatePoi, StateTarget, StateRoute = 4 };
     enum { KindTarget = 4, KindNone = 9 };
     enum { VisiblePoi = 5, VisibleAny = 8 };
@@ -232,6 +255,7 @@ public:
 
 private:
     CGMapNameValidator *validator() { return (CGMapNameValidator *)&m_vtables[2]; }
+    int *const &drawnTypes() const { return m_drawnTypes; }
     CGMapCollision *collisions() { return (CGMapCollision *)m_384; }
     void setKindVisible(int kind, int isVisible)
     {
@@ -264,6 +288,7 @@ private:
         showName(name);
         return 1;
     }
+    int isPoiState() const { return m_state == StatePoi || m_state == StateRoute; }
     inline void markSource(const SGMapNameSource &source, int isPlaced);
     SGMapCollisionState &collisionState() { return *(SGMapCollisionState *)m_384; }
     CGMapNameDrawContext *device() const { return m_device; }

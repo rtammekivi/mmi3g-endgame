@@ -56,12 +56,12 @@ int CGMapNameManager::selectPoi(CGMapNameDrawContext *context, int globalHigh, i
                 m_isSelectionChanged = 1;
                 m_selection.m_element = element;
                 m_selection.m_tile = tile;
-                (SGMapNamePoint &)m_selection.m_12 = icon->m_geoPosition;
+                m_selection.m_position = icon->m_geoPosition;
                 m_selection.m_type = 0;
                 m_selection.m_28 = globalLow;
                 m_selection.m_32 = globalHigh;
                 if (icon->container()) {
-                    (SGMapNamePoint &)m_selection.m_12 = found;
+                    m_selection.m_position = found;
                     m_selection.m_type = 7;
                 }
                 if (m_listener) {
@@ -85,7 +85,7 @@ int CGMapNameManager::selectPoi(CGMapNameDrawContext *context, int globalHigh, i
             trace.info(s_099ff124, x, y);
             m_selection.m_element = element;
             m_selection.m_tile = tile;
-            ((SGMapNamePoint &)m_selection.m_12).set(x, y);
+            m_selection.m_position.set(x, y);
             m_selection.m_28 = globalLow;
             m_selection.m_32 = globalHigh;
             m_selection.m_36 = kind;

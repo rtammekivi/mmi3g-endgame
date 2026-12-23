@@ -10364,3 +10364,7 @@ from the final code.
 - The order of assignments in both branches of an `if` / `else` decides the reload registers of the rest of the function: try the orders of
   each branch before anything else when only scratch registers rotate.
 - `unsigned short n = count;` before a call converts the argument ahead of the others; a cast in the argument list does not.
+- An inline accessor returning `const int &` keeps a member load apart from its neighbours (`mov.l @(r0,rN)` with the full offset); a direct
+  member load shares a `this + K` base with the members next to it. Try both per argument of a call.
+- `x()` / `y()` accessors on a member object address it as an object (`add rN,r8; @r8; @(4,r8)`), its fields read directly use the outer base.
+- A 42-byte struct copied word by word with a trailing `mov.w` is a written-out `operator=`; the implicit one becomes a `memcpy` call.
