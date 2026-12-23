@@ -4419,6 +4419,7 @@ split src/MMI3GApplication/nav/SotAcdCDRead_areas.cc
 split src/MMI3GApplication/nav/SotAcdCDRead_chunks.cc
 split src/MMI3GApplication/nav/SotAcdCDRead_medium.cc
 split src/MMI3GApplication/nav/SotAcdCDRead_memory.cc
+split src/MMI3GApplication/nav/SotAcdCDRead_align.cc
 split src/MMI3GApplication/nav/SotAcdCDRead.cc
 split src/MMI3GApplication/nav/SotAcdCDConfig_configure.cc
 split src/MMI3GApplication/nav/SotAcdCDConfig.cc
@@ -6335,6 +6336,7 @@ split src/MMI3GApplication/nav/CISPosXacMap.cc
 split src/MMI3GApplication/nav/CISPosJunction.cc
 split src/MMI3GApplication/nav/CISPosPath.cc
 split src/MMI3GApplication/nav/CISPosXY.cc
+split src/MMI3GApplication/nav/CISPosTwid.cc
 split src/MMI3GApplication/nav/CISPosSerpentine.cc
 split src/MMI3GApplication/nav/CISPosDemo.cc
 split src/MMI3GApplication/nav/CISPosStream.cc
