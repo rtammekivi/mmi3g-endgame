@@ -10312,3 +10312,10 @@ from the final code.
   variable reused (`cur` for the array element, the ROM entry and the final dump; `size` as the temporary for
   `(size << 32) | low`; `i` for both loops). Declare fewer variables before trying orders.
 - Spill slots are given out in declaration order, so the frame offsets of spilled locals are their declaration order.
+- **A loop variable loses its register to a hoisted function address, or the reverse**: global alloc weighs references by
+  block frequency, and the frequency comes from the branch prediction of the source form. `if (x == -1) continue; ...`
+  predicts the rest of the body colder than `if (x != -1) { ... }` with the same assembly layout (pci-sh7785 loader).
+- `mov #1,rN` after a call into a callee-saved register that need not survive it: the assignment is before the call in
+  the source and sched2 moved it down.
+- A shared error exit whose reloads (round robin) are one place off from the first branch on: the text of the exit is
+  inside the first `if (... == NULL) { fail: ...; return -1; }` and the later failure jumps back to it.
