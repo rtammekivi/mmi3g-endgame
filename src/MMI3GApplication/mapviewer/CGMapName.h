@@ -166,6 +166,7 @@ public:
     virtual unsigned short rotation();
 
     float scale() const { return m_scale; }
+    void toMap(const CGMapNameRect &from, CGMapNameRect *to) __asm__("FUN_092a22f8");
 
     CGMapNameRect m_displayRect;
     CGMapNameStyle *m_style;

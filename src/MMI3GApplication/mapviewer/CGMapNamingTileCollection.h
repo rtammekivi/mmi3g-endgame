@@ -41,6 +41,17 @@ public:
     void mark(unsigned index, unsigned element, int type, int isMarked) __asm__("FUN_092a2f38");
     int isMarked(unsigned index, unsigned element, int type) const __asm__("FUN_092a2ff0");
     int isValid(unsigned index) const { return index < m_count; }
+    unsigned nextName(unsigned short index) const { return m_tiles[index].m_nextName; }
+    int hasId(unsigned short index, const unsigned long long &tile) const { return tile == m_tiles[index].m_id; }
+    void skipName(unsigned short index) { m_tiles[index].m_nextName++; }
+    int hasName(unsigned short index) const { return m_tiles[index].m_nextName < m_tiles[index].m_endName; }
+    int contains(const unsigned &index) const { return index < m_count; }
+    void setFactor(unsigned short index, float factor) { m_tiles[index].m_factor = factor; }
+    const CGNamingTileDataPtr &data(unsigned short index) const { return m_data[index]; }
+    const SGMapNamingTile &tile(unsigned short index) const { return m_tiles[index]; }
+    SGMapNamingTile &tile(unsigned short index) { return m_tiles[index]; }
+    int name(unsigned tile, unsigned index, int language, SGMapNamingItem *item) const { return m_data[tile].geometry()->name(index, language, 0, 0, item); }
+    int nameAt(unsigned short tile, unsigned index, int language, SGMapNamingItem *item) const { return m_data[tile].geometry()->name(index, language, 0, 0, item); }
     unsigned short indexOf(unsigned long long tile) const
     {
         unsigned short index = 0;

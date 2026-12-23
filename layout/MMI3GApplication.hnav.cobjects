@@ -10473,3 +10473,4 @@ split src/MMI3GApplication/mapviewer/CGMapNameManager.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_requests.cc
 split src/MMI3GApplication/mapviewer/CGMapNameCollection.cc
 split src/MMI3GApplication/mapviewer/CGMapNameCollection_lists.cc
+split src/MMI3GApplication/mapviewer/CGMapNameCollection_names.cc

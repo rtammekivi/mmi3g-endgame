@@ -32,8 +32,9 @@ struct SGMapNameShapeInfo {
 
 struct SGMapNamingItem {
     unsigned short m_element;
-    int m_4[4];
-    unsigned short m_20;
+    unsigned m_id;
+    int m_8[3];
+    unsigned short m_nameCount;
 };
 
 class CGMapNameGeometry {
@@ -87,6 +88,8 @@ public:
     ~CGNamingTileDataPtr();
     CGNamingTileDataPtr &operator=(const CGNamingTileDataPtr &other) __asm__("FUN_0925a66c");
     const CGMapNameGeometry *geometry() const { return m_data->m_geometry; }
+    const CGMapNameGeometry *operator->() const { return m_data->m_geometry; }
+    int name(unsigned index, int language, int size, char *text, SGMapNamingItem *item) const { return geometry()->name(index, language, size, text, item); }
     bool isNull() const { return m_data == 0; }
     int isValid() const
     {
@@ -101,15 +104,15 @@ private:
     SGNamingTileData *m_data;
 };
 
-struct SGMapPlacedPoi;
+struct SGMapNameSource;
 
 class CGMapNameTileSource {
 public:
     CGMapNameTileSource();
     virtual ~CGMapNameTileSource();
-    virtual unsigned short indexOf(unsigned long long tile, unsigned short element, int kind);
+    virtual unsigned short indexOf(unsigned long long tile, unsigned short first, unsigned short index);
     virtual void mark(unsigned long long tile, unsigned short element, int type, int isMarked);
-    virtual void markPoi(const SGMapPlacedPoi &poi, int isMarked);
+    virtual void markPoi(const SGMapNameSource &poi, int isMarked);
     virtual int isMarked(unsigned long long tile, unsigned short element, int type);
     virtual CGNamingTileDataPtr tile(unsigned long long tile);
     virtual int isAvailable(unsigned long long tile);

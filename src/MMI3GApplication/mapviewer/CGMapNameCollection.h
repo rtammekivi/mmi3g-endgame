@@ -2,6 +2,7 @@
 #define CGMAPNAMECOLLECTION_H
 
 #pragma interface
+#include "CGMapNameIcon.h"
 #include "CGMapNamingTileCollection.h"
 #include "CHBList.h"
 #include "CHBString.h"
@@ -15,6 +16,11 @@ struct SGMapTargetReference {
     SGMapTargetReference(const SGMapTargetReference &other) { *this = other; }
     SGMapTargetReference &operator=(const SGMapTargetReference &other) __asm__("FUN_08d309fc");
     int operator==(const SGMapTargetReference &other) const __asm__("FUN_08d31294");
+    const int &x() const { return m_x; }
+    const int &y() const { return m_y; }
+    const int &type() const { return m_type; }
+    unsigned short number() const { return m_number; }
+    const int &id() const { return m_id; }
 
     int m_x;
     int m_y;
@@ -127,9 +133,26 @@ class CGMapPlacedTmcSign : public CGMapPlacedItem {
 public:
     CGMapPlacedTmcSign();
     virtual ~CGMapPlacedTmcSign();
+    unsigned short code() const { return m_sign.m_eventCode; }
+    const int &messageId() const { return m_sign.m_messageId; }
+    int x() const { return m_sign.m_position.x(); }
+    int y() const { return m_sign.m_position.y(); }
 
     void *m_style;
     SGMapTmcSign m_sign;
+};
+
+struct SGMapNameCandidate {
+    SGMapNameCandidate() : m_index(0), m_tile(0), m_left(0), m_top(0), m_right(0), m_bottom(0), m_next(0), m_size(0) {}
+
+    unsigned m_index;
+    unsigned long long m_tile;
+    int m_left;
+    int m_top;
+    int m_right;
+    int m_bottom;
+    SGMapNameCandidate *m_next;
+    int m_size;
 };
 
 class CGMapNameCollection;
@@ -182,9 +205,9 @@ class CGMapNameCollection : public CGMapNameTileSource {
 public:
     enum { TypeAll = 13 };
 
-    virtual unsigned short indexOf(unsigned long long tile, unsigned short element, int kind);
+    virtual unsigned short indexOf(unsigned long long tile, unsigned short first, unsigned short index);
     virtual void mark(unsigned long long tile, unsigned short element, int type, int isMarked);
-    virtual void markPoi(const SGMapPlacedPoi &poi, int isMarked);
+    virtual void markPoi(const SGMapNameSource &poi, int isMarked);
     virtual int isMarked(unsigned long long tile, unsigned short element, int type);
     virtual CGNamingTileDataPtr tile(unsigned long long tile);
     virtual int isAvailable(unsigned long long tile);
@@ -199,7 +222,14 @@ public:
     SGMapNamePlace *nextManeuver(int isUnplaced, const CGMapNameRect &area) __asm__("FUN_09281f34");
     CGMapPlacedTarget *nextTarget(CGMapNameContext *view, int isUnplaced, const CGMapNameRect &area) __asm__("FUN_09282028");
     int setMarkers(const CHBList<SGMapNameSpot> &markers) __asm__("FUN_09284aac");
-    int findPoi(int low, int high, unsigned short *element, unsigned long long *tile, SGMapNamePoint *position) __asm__("FUN_0927f014");
+    int findPoi(int high, int low, unsigned short *element, unsigned long long *tile, SGMapNamePoint *position) __asm__("FUN_0927f014");
+    void removeGlobal(int low, int high, int type, int isMarked) __asm__("FUN_09283408");
+    int setPois(const CHBList<SGMapTargetPoi> &pois) __asm__("FUN_09285c8c");
+    SGMapNameSource *source(CGMapNameIcon *icon, int type) __asm__("FUN_0927fcac");
+    void traceTmcSigns() __asm__("FUN_0928216c");
+    int nextName(unsigned short tile) __asm__("FUN_0927f8a4");
+    SGMapNameCandidate *takeCandidates(int isSorted) __asm__("FUN_0927f9cc");
+    SGMapNameCandidate *collectCandidates(SGMapNameSize &size, int isSorted, int tile) __asm__("FUN_0927faf4");
     void selectTiles(const unsigned long long *tiles, short count, CGMapNameContext *view) __asm__("FUN_09281628");
 
 private:
@@ -236,18 +266,22 @@ private:
     int m_arePlacesChanged;
     unsigned short m_selectedTileCount;
     CGMapNamingTileCollection *m_tiles;
-    short m_436[150];
-    short m_736;
+    unsigned short m_candidateTiles[150];
+    short m_candidateTileCount;
     SGMapNamingItem m_items[150];
     int m_4340[150][8];
     int m_9140[150];
     int m_9740[150][4];
-    int m_12140[600];
+    int m_12140[450];
+    SGMapNameCandidate *m_candidates[150];
     short m_selectedTiles[150];
     int m_14840[150];
-    int m_15440[63];
+    CGMapNameRect m_area;
+    SGMapNameSource m_source;
+    SGMapNameSource m_containerSource;
+    int m_15608[21];
     CGMapStyleHandler *m_styles;
-    int m_15696;
+    unsigned m_minimumRank;
     int m_15700[13];
     int *m_pending;
     int *m_finished;
