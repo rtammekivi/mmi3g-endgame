@@ -68,15 +68,18 @@ firmware file.
   stub with a `noinline` declaration and an `__asm__ volatile ("")` body (without it GCC drops calls whose result
   is unused); one called through the PLT (`StarRecSCF_CheckNextLine`, `GetKeyInfo`) is a global stub with the real
   prototype.
-- `FUN_00012c10` (SCF): 126 of 158 halfwords differ, 8 bytes short, and only by allocation: with `return 7` in all
-  three failures (`*cnt = 0; return 7;` after the `realloc`, no `else`) the blocks, branches and the shared `mov #7`
-  tail are the firmware's. The firmware has `cnt` in r13, `v` in r9, `k` r10, `h` r11 and `value`, `rc`, `added` and
-  the array pointer in the frame (0, 4, 8, 12); ours has the array pointer in r13, `cnt` and `v` both in r11, `k` r9,
-  `h` r10 and a 12-byte frame. Global alloc takes ours in the order `k`, `h`, `v`, `cnt`, array pointer (priorities
-  450, 422, 416, 387, 275). For the firmware's result `v` is taken first and conflicts with `cnt` and the array
-  pointer, so it is live from the entry although r9 is not written before the second `stringpool_add`. Ruled out:
-  `v = value` or `v = 0` in the declaration, `value` reused for the result, `v` declared ahead of `k`, a `volatile`
-  array pointer, a second `if (rc == 0)` block for the insert.
+- `FUN_00012c10` (SCF): size right, 50 instructions differ. Structure: `return 7` in all three failures (`*cnt = 0;
+  return 7;` after the `realloc`, no `else`). The firmware has `cnt` in r13, `v` in r9, `k` r10, `h` r11 and `value`,
+  `rc`, `added` and the array pointer in the frame (0, 4, 8, 12). That allocation needs `v`'s variable to be set once
+  more while `cnt`, the array pointer and the first `h + 64` are live: with `v = stringpool_add(h->e.spool, k); if (v ==
+  0) { ...; return 7; } added = 1; (*cnt)++; k = v;` every register and the frame are the firmware's. Left: ours keeps
+  `mov r0,r9` and the copy `mov r9,r10` and stores r9 into the array, the firmware has only `mov r0,r10` in the branch's
+  slot and stores r10 (the set of `v` was dead by flow2, so the copy read r0 in the same block as the call); and
+  `key` stays in r1 up to `k = key` in the firmware (`mov r5,r1` ... `mov r1,r5; mov r1,r10`), ours copies r5 to r10.
+  Ruled out: the copy directly behind the call or in the test (`k = v = ...`, `v = ...; k = v; if (k == 0)`: cse folds
+  it and the allocation is the plain one, array pointer in r13 and a 12-byte frame), `v` for the `realloc` result
+  (takes r8), `v = value` or `v = 0` in the declaration, `value` reused, any declaration order, a `volatile` array
+  pointer, a second `if (rc == 0)` block for the insert.
 - `StarRec_IoHeaderGet` (`0x1c134`): the draft is 485 halfwords off (93 real lines). Read from the firmware: frame of
   284 bytes with `line[200]` at 0, `major[20]` at 200, `minor[20]` at 220 (`= {0}`, plain `memset`), `c` at 240, the
   three out-parameters at 244/248/252, the inlined copy of the handle at 256 and the parser's `line`, `n`, `rc`, `hd`,
