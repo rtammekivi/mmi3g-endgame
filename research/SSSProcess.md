@@ -236,6 +236,13 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   saves. In ours sched2 sees `r8 = r4` as an insn of its own beside the parameter copy. Tried: the slot as a local,
   as a repeated `DSR_handles[handle]`, through inline accessors, a copy of the handle, late assignment, a
   `do ... while (0)` around the body.
+- `GdmRes_RemoveList` `080a74d8` (first draft only, size 380 against 384). Structure: the empty list for a missing or
+  untyped value, a negative position clipped into the count, the value itself when nothing is removed, else a new
+  list of the remaining length filled by two loops (head up to `pos`, tail from `pos + count`; with `GdmRes_AddRef`
+  for type 4), `GdmRes_Release` of an address-taken copy of the value. The firmware keeps the value in r0 from the
+  start, reads its type again from the stack copy for `GdmRes_NewList`, and has `pos` in r10 and `count` in r8; ours
+  keeps the type from the first test in r7 and has `pos`/`count` in r8/r9. Tried: the copy for the later part only,
+  the body nested under the first test with one result variable (both forms worse).
 - Recognition service (`dsrservice/`): `SSDsr_SetId` `080e650c` (2) and `SSDsr_SendEvent2Router` `080e8954` (3): the
   position of one parameter copy; `DSR_GetErrorMsg` `080ec914` (17); `SSDsr_SetTimer` `080e6698` (16: how the
   `call == 0`/`arg == 0` flags combine; `&`, `&&` and `<= 0` forms tried).
