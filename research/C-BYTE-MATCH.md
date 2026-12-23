@@ -10897,3 +10897,34 @@ from the final code.
 - Block order can hang on a frequency a hair under a threshold of the reorder pass (`-da`, `.bbro`: a block alone in
   its trace). A null test moved from an `if` around a loop into the loop condition (`for (i = 0; p != NULL && p[i] !=
   NULL; i++)`) changes the frequencies without changing the instructions (multicored `starter_find`).
+- A null test on the member instead of the local (`if (sock->conn != NULL) { conn = sock->conn; ...`) has no pointer
+  predictor: the branch is 50% instead of 81%. That changes three things without changing the test's instructions:
+  reorg fills the slot of a branch at 50% or more from its target (`bt.s` with a copy of the target's first insn)
+  and leaves it plain when the target gives nothing; block order; and global's register priorities, which weigh
+  references by block frequency (multicored `cb_receive`, `cb_timeout`, `multicons_write`).
+- Return predictors come from the `return` statement: `return -1` marks the path as unlikely (96%), `return ret` with
+  `int ret = -1` does not, and gives the same code. A tail block that is copied behind an out-of-line debug print
+  (`.bbro`: "Duplicated bb") where the firmware branches back means the print's edge is above a tenth of the entry
+  frequency: take the predictor off the early returns (multicored `log_check_wrap`).
+- `mov #-1,r0` in the slot of the first of two argument checks comes from two `if (x) return v;` statements (the
+  return block needs one predecessor to be hoisted); `a || b` keeps the move behind the tests.
+- An equality test that keeps its arm inline: the not-equal predictor (71%) does not apply to a compare with zero,
+  so `(a ^ b) == 0` gives `cmp/eq` at 50%. Likewise `x < 0` and `x >= 0` (79%) against `x <= -1` or `x == -1`: pick
+  the form by the layout, the compare is the same (multicored `log_check_wrap`, `main`).
+- `xor #1,r0; and #1,r0; tst r0,r0` for a flag test is `(flags & 1) != 1`; `!(flags & 1)` is a plain `tst`.
+- A loop whose exit copies the pointer to `r0` in the slot of the back branch while the entry returns a constant 0:
+  `if (p == NULL) return NULL; do {...} while (p != NULL); return p;` with `break` for the found element. A result
+  variable or `return p` in the loop gets its own epilogue (multicored `file_watch_test`).
+- One path that reaches the loop's advance with `mov r2,r8` where the others load `p->next` has its own
+  `p = p->next; continue;` after a test that already read `p->next`.
+- A parameter read through a local copy (`const char *p = options;`) loses its known base for alias analysis: the
+  first load stays behind all the pushes instead of moving up between them (multicored `verbose_parse`).
+- A constant offset made with `add #-20,r1` from the register that indexed the previous load (`mov.l @(r0,r1)` with
+  the base copied to `r0`) is postreload's move2add, and it needs the first constant outside `r0`: regclass makes the
+  pointer of a `reg+reg` address the base and the other the index (`r0`), so this hangs on block frequency too.
+- Which of value and address gets `r0` in a store to a spilled local depends on the reload register used last in
+  the insns textually before it (round robin): an error arm written first (`if (len < 0) {...} else {...}`) against
+  an early return changes it. With the address in `r0`, reload_combine turns `mov #64,r0; add r15,r0; @(32,r0)` into
+  `mov #96,r0; @(r0,r15)` (multicored `udp_timeout`).
+- A call result copied to another register before use (`mov r0,r1`) is assigned to a local set several times
+  (`len = strlen(...); text[len + 10] = 0;` with `len` holding other results before); the nested call keeps `r0`.
