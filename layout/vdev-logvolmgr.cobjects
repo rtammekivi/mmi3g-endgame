@@ -28,6 +28,7 @@ split src/vdev-logvolmgr/res_storagedev.c
 split src/vdev-logvolmgr/tool_assisted.c
 split src/vdev-logvolmgr/tool_auth_dvd.c
 split src/vdev-logvolmgr/tool_auth_sd.c
+split src/vdev-logvolmgr/tool_cam.c
 split src/vdev-logvolmgr/tool_copy.c
 split src/vdev-logvolmgr/tool_crc.c
 split src/vdev-logvolmgr/tool_dbc.c

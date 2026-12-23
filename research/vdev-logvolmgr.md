@@ -65,8 +65,6 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   storage device lookup. Ruled out: both arm orders, `goto` exits, where `dev` is declared, a separate result.
 - `tool_auth_dvd` (0805f1e0): 242 halfwords; `opened` lives on the stack in the firmware, in `r14` in the draft. Needed:
   `if (id != NULL) return -1`, a `do {} while (0)` body, separate `case 0` and `case -1`/`-2` arms.
-- `tool_cam_scsi_command` (0805f620): 2 halfwords, the load order of the stack parameters (`sense_len` before `size` and
-  `data`). Ruled out: declaration orders, parameter types.
 - `tool_scramble_file` (0805fe20): 42 halfwords at the exact size, scratch registers from the `error = 1` of the reading
   trace on; the firmware stores it as `@(r0,r15)`, ours as `@(48,rN)` because the value takes `r0`. One more reload between
   the `write` error and that store fixes all but the store itself (`error |= 1`). Needed: `init == 0` and `to != NULL` nested
