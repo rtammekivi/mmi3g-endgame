@@ -3,7 +3,7 @@ extern unsigned hgFloatAdd(unsigned a, unsigned b) __asm__("FUN_00041d14");
 extern unsigned hgFloatMul(unsigned a, unsigned b);
 extern unsigned hgFloatSquare(unsigned a);
 extern unsigned hgFloatScale(unsigned a, int n);
-extern unsigned hgFloatDiv(unsigned a, unsigned b) __asm__("FUN_00042598");
+extern unsigned hgFloatDiv(unsigned a, unsigned b);
 extern unsigned hgFloatSqrt(unsigned a);
 unsigned hgAcos(unsigned x) __asm__("FUN_00042bbc");
 
