@@ -5,6 +5,14 @@
 
 #include "CAtlasFields.h"
 
+struct SAtlasPackedFields {
+    SAtlasField m_normal;
+    int m_vertexOffset;
+    int m_16[9];
+    SAtlasField m_u;
+    SAtlasField m_v;
+};
+
 struct SAtlasSceneryContainer {
     int m_0[7];
     int m_elementTable;
@@ -22,11 +30,7 @@ struct SAtlasSceneryContainer {
     SAtlasField m_textureCoordinates[2];
     SAtlasField m_normalCoordinates[3];
     SAtlasField m_color[4];
-    SAtlasField m_packedNormal;
-    int m_vertexOffset;
-    int m_608[9];
-    SAtlasField m_packedU;
-    SAtlasField m_packedV;
+    SAtlasPackedFields m_packed;
     int m_ambient;
     int m_672[12];
     int m_diffuse;
@@ -96,6 +100,9 @@ struct SAtlasPrimitive {
     int m_classification;
 };
 
+struct SAtlasReference;
+struct SAtlasColor;
+
 struct SAtlasMaterial {
     unsigned char m_ambient[4];
     unsigned char m_diffuse[4];
@@ -118,10 +125,10 @@ public:
 
 class CAtlasSceneryIterator : public CSceneryIterator {
 public:
-    CAtlasSceneryIterator(int container);
+    CAtlasSceneryIterator(const SAtlasSceneryContainer *container);
     virtual ~CAtlasSceneryIterator();
-    static bool create(int container, int model, const CAtlasSceneryPointer &object, CAtlasSceneryIterator *&iterator)
-        __asm__("FUN_092473d4");
+    static bool create(const SAtlasSceneryContainer *container, int model, const CAtlasSceneryPointer &object,
+                       CAtlasSceneryIterator *&iterator) __asm__("FUN_092473d4");
     void getPosition(SAtlasPosition &position) const __asm__("FUN_09247480");
     void getBounds(SAtlasBounds &bounds) const __asm__("FUN_09247510");
     bool nextObject(SAtlasObject &object) __asm__("FUN_092475ec");
@@ -134,7 +141,7 @@ public:
     unsigned readPackedVertices(unsigned first, unsigned count, SAtlasPackedVertex *vertices) const
         __asm__("FUN_09247d74");
 
-    int m_container;
+    const SAtlasSceneryContainer *m_container;
     int m_model;
     CAtlasSceneryPointer m_scenery;
     unsigned m_objectIndex;

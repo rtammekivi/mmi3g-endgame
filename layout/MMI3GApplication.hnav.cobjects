@@ -4837,6 +4837,10 @@ split src/MMI3GApplication/hydra/atlasFieldArrays_short.cc
 split src/MMI3GApplication/hydra/CAtlasSceneryIterator.cc
 split src/MMI3GApplication/hydra/CAtlasSurfaceAccessor.cc
 split src/MMI3GApplication/hydra/CAtlasSceneryAccessor.cc
+split src/MMI3GApplication/hydra/CAtlasSceneryIterator_read.cc
+split src/MMI3GApplication/hydra/CAtlasSceneryIterator_arrays.cc
+split src/MMI3GApplication/hydra/CAtlasSceneryAccessor_read.cc
+split src/MMI3GApplication/hydra/CAtlasImageAccessor_read.cc
 split src/MMI3GApplication/hydra/CAtlasImageAccessor.cc
 split src/MMI3GApplication/hydra/CAtlasSoarTerrainAccessor.cc
 split src/MMI3GApplication/hydra/atlasFieldArrays_float.cc
