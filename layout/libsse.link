@@ -290,6 +290,7 @@ object field_ptr_2c .text 0002e4b4 0002e4e0
 object periodogram_step .text 0002e4e0 0002e654
 object release_tree .text 0002e654 0002e6e8
 object reset_window .text 0002e6e8 0002e7bc
+object loudness_run .text 0002ecc8 0002f184
 object export_params .text 0002f184 0002f264
 object init_types15 .text 0002f264 0002f404
 object reset_table .text 0002f404 0002f4a8
