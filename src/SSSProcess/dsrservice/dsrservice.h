@@ -1,7 +1,9 @@
 typedef unsigned short u16;
 
 struct DynString {
-    const char *text;
+    char *text;
+    int f4;
+    int size;
 };
 
 struct DsrMessage {
