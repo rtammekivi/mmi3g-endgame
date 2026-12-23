@@ -385,3 +385,35 @@ int CLimTryBestMatch::handleLwtResult(SLimJob *job)
     }
     return 0;
 }
+
+static inline int isSet(int flag)
+{
+    if (flag)
+        return 1;
+    return 0;
+}
+
+int CLimTryBestMatchPlus::handleRequest(const SLimMatchRequest *request, SLimJob *job)
+{
+    SLimLwtData *data = job->m_data;
+    navTrace(&limTrace, 1, s_request, job->m_filter.getNumber());
+    job->m_request->m_type = 5551;
+    data->m_kind = 11;
+    data->m_options.m_8 = request->m_handle;
+    data->m_options.m_16 = request->m_24;
+    data->m_options.m_20 = request->m_28;
+    data->m_options.m_12 = request->m_first;
+    data->m_options.m_24 = isSet(request->m_isFirst);
+    data->m_options.m_28 = isSet(request->m_isSecond);
+    data->m_options.m_32 = isSet(request->m_isThird);
+    data->m_options.m_36 = 0;
+    data->m_options.m_0 = request->m_amount;
+    data->m_options.m_4 = 0;
+    data->m_options.m_4 = isSet(request->m_isExtended);
+    data->m_options.m_4 = request->m_isPlain ? 0 : data->m_options.m_4;
+    if (!sendRequest(job)) {
+        navTrace(&limTrace, 0, s_sendError);
+        return -1;
+    }
+    return 0;
+}
