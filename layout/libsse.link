@@ -39,6 +39,7 @@ object get_param .text 00005180 00005490 .rodata 000340f4 00034150
 object get_data .text 00005674 00005770
 object sse_reset .text 00005968 00005eb4 .rodata 00034174 000343c8
 object set_param .text 00007390 00007748
+object set_data_string .text 00007748 000078e0
 object set_data .text 000078e0 00007a10
 object sse_set_param .text 00007d5c 00008090 .rodata 000347b4 000347cc
 object version_table .rodata 00034e7c 00034e8c
