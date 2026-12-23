@@ -2981,10 +2981,18 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `089eedc0`).
 - Parked:
   - `089dbb80` (`RespGetTelephonebookEntries`): structure known (error arm first, cases 1, 2, 3, 4, 0, 5/6, default;
-    `CMostRange` returned in r0/r1 and kept in r12/r13), about 560 lines of register allocation. The firmware gives each
-    case's property its own register (r11, r8, r10) or slot and reloads the string address and constructor/destructor
-    addresses at every use, ours keeps those in r8/r9. Ruled out: named strings, temporaries, entry
-    reference/pointer, range per case, loop counter per case, download reference.
+    `CMostRange` returned in r0/r1 and kept in r12/r13), 899 lines differ, all from register allocation. The firmware
+    spills every function-level variable in declaration order (`this` 8, count 12, entries 16, api 20, handled 24, usage
+    28, first 32, i 36, remaining 40, frame 92) and gives r8-r13 to case-local values only: properties in r11 (case 1),
+    r8 (case 2), r10 (case 0) and slots (cases 3, 4), the entry pointer in r9. Ours matches the head and the case loops
+    except that `this` gets r10 (frame 68). In the firmware's case 1 loop r8 and r10 are not used at all, yet neither
+    `this` nor the loop's own offset counter gets them, so something lives in both across that loop; what was not found.
+    The firmware loop keeps a byte offset (start 0, step 24) beside `i` and adds `entries` to it each round; `entries[i]`
+    gives one walking pointer instead. A separate `offset` counter per loop gives the firmware's loop shape but frame
+    112: local-alloc then puts the string temporary's address and the constructor address in r8/r10, `this` in r13 and
+    the range in slots. Ruled out: named strings, temporaries, entry reference/pointer (also one function-level
+    pointer), range per case, loop counter per case, download reference, properties declared at the top, `||` for
+    `|`, `usage` declared before `first` (needed for the slot order).
   - `089dcc30` (`RespGetProperties`): one register: the firmware loads a new 0 for `setPending` and another for the
     index, ours stores the known-zero error (r0) and compares the count against it. The second test
     (`startDownload(api) == 0`, zero arm on the fall-through path) does use its known zero in both builds, so in the
