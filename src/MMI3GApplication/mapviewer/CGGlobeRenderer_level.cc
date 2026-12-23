@@ -9,7 +9,7 @@ static inline double log(double value)
     return computeLog(value, 0);
 }
 
-inline double binaryLog(double value)
+static inline double binaryLog(double value)
 {
     static double base = log(2.0);
     return log(value) / base;
