@@ -12,7 +12,7 @@ struct CNdlContext {
     void enable() __asm__("FUN_08f0bbb6");
 };
 
-struct SNdlPlace {
+struct SNdlLock {
     const char *m_file;
     int m_line;
     const char *m_function;
@@ -21,8 +21,8 @@ struct SNdlPlace {
 class CNdlManager {
 public:
     CNdlContext *getContext() __asm__("FUN_082343d4");
-    void lock(const SNdlPlace *place, CNdlContext *context) __asm__("FUN_082344d4");
-    void unlock(const SNdlPlace *place, int line, CNdlContext *context) __asm__("FUN_082343f0");
+    void lock(const SNdlLock *position, CNdlContext *context) __asm__("FUN_082344d4");
+    void unlock(const SNdlLock *position, int line, CNdlContext *context) __asm__("FUN_082343f0");
 };
 
 struct SNearestSearch {
@@ -65,13 +65,13 @@ int findFirstLink(int *search, void *link, const void *minimum, const void *maxi
 extern bool hasManager __asm__("d_09d669a0");
 extern CNdlManager *manager __asm__("d_09d669a8");
 extern CNdlContext *context __asm__("d_09a5c29c");
-extern const SNdlPlace namePlace __asm__("d_09923240");
-extern const SNdlPlace anyNamePlace __asm__("d_0992324c");
-extern const SNdlPlace levelPlace __asm__("d_09923258");
-extern const SNdlPlace nearestPlace __asm__("d_09923264");
-extern const SNdlPlace roadPlace __asm__("d_09923270");
-extern const SNdlPlace wideRoadPlace __asm__("d_0992327c");
-extern const SNdlPlace nearestRoadPlace __asm__("d_09923288");
+extern const SNdlLock namedWayLock __asm__("d_09923240");
+extern const SNdlLock anyWayLock __asm__("d_0992324c");
+extern const SNdlLock levelLock __asm__("d_09923258");
+extern const SNdlLock nearestLock __asm__("d_09923264");
+extern const SNdlLock townWayLock __asm__("d_09923270");
+extern const SNdlLock wideTownWayLock __asm__("d_0992327c");
+extern const SNdlLock nearestTownLock __asm__("d_09923288");
 extern const char anyName[] __asm__("d_09922f78");
 extern const char noXacDatabase[] __asm__("s_09922f7c");
 
@@ -115,7 +115,7 @@ static inline int hasFeature(const SXacGridFeature &feature)
     return feature.m_amount != 0;
 }
 
-void LocationDescriptionTransformer::getNidsAtPosition(const SLocationDescription *description, int *const country, unsigned *const road, unsigned *const place, unsigned *const way)
+void LocationDescriptionTransformer::getNidsAtPosition(const SLocationDescription *description, int *const country, unsigned *const town, unsigned *const street, unsigned *const way)
 {
     if (!hasManager) {
         manager = getNdlManager();
@@ -124,11 +124,11 @@ void LocationDescriptionTransformer::getNidsAtPosition(const SLocationDescriptio
     if (!context)
         context = manager->getContext();
     const char *name = description->getName().getText();
-    unsigned roadWay = 0;
+    unsigned townWay = 0;
     *way = 0;
     CVidSearch search;
     *country = 0;
-    *road = *place = NoName;
+    *town = *street = NoName;
     *way = 0;
     unsigned foundWay = 0;
     search.m_area.m_center = *(const SSearchPoint *)&description->m_position;
@@ -147,82 +147,82 @@ void LocationDescriptionTransformer::getNidsAtPosition(const SLocationDescriptio
     if (context)
         context->disable();
     search.getArea().m_levels.setMode(ModeName);
-    manager->lock(&namePlace, context);
+    manager->lock(&namedWayLock, context);
     *way = search.find(*(const SSearchPoint *)&description->m_position, radius, name);
-    manager->unlock(&namePlace, 193, context);
+    manager->unlock(&namedWayLock, 193, context);
     if (isEqual(*way & WayMask, 0) & isGiven(name) && *name) {
-        manager->lock(&anyNamePlace, context);
+        manager->lock(&anyWayLock, context);
         *way = search.find(*(const SSearchPoint *)&description->m_position, radius, anyName);
-        manager->unlock(&anyNamePlace, 198, context);
+        manager->unlock(&anyWayLock, 198, context);
     }
     if (isWay(*way)) {
         foundWay = *way;
         if (isEither(description->m_kind, SLocationDescription::KindRoad, SLocationDescription::KindPosition)) {
-            manager->lock(&levelPlace, context);
-            *place = findLevelName(way, name, name, LevelAmount, description->m_country);
-            manager->unlock(&levelPlace, 210, context);
+            manager->lock(&levelLock, context);
+            *street = findLevelName(way, name, name, LevelAmount, description->m_country);
+            manager->unlock(&levelLock, 210, context);
         } else {
             SNearestSearch nearest;
             nearest.setText(name);
             nearest.m_country = description->m_country;
             if (description->m_isTarget)
                 nearest.setTarget();
-            manager->lock(&nearestPlace, context);
-            *place = findNearestName(&nearest, way, &description->m_from, &description->m_to);
-            manager->unlock(&nearestPlace, 223, context);
+            manager->lock(&nearestLock, context);
+            *street = findNearestName(&nearest, way, &description->m_from, &description->m_to);
+            manager->unlock(&nearestLock, 223, context);
         }
     }
-    if (isNameId(*place) && (*place & NameTypeMask) == NameTypeRoad) {
-        roadWay = *way;
-        *road = *place;
+    if (isNameId(*street) && (*street & NameTypeMask) == NameTypeRoad) {
+        townWay = *way;
+        *town = *street;
     } else {
         search.getArea().m_types.set(TypesPlace);
         search.getArea().m_levels.setMode(ModePlace);
-        manager->lock(&roadPlace, context);
-        roadWay = search.find(*(const SSearchPoint *)&description->m_position, RadiusPlace, anyName);
-        manager->unlock(&roadPlace, 241, context);
-        if (!isWay(roadWay)) {
-            manager->lock(&wideRoadPlace, context);
-            roadWay = search.find(*(const SSearchPoint *)&description->m_position, RadiusWide, anyName);
-            manager->unlock(&wideRoadPlace, 247, context);
+        manager->lock(&townWayLock, context);
+        townWay = search.find(*(const SSearchPoint *)&description->m_position, RadiusPlace, anyName);
+        manager->unlock(&townWayLock, 241, context);
+        if (!isWay(townWay)) {
+            manager->lock(&wideTownWayLock, context);
+            townWay = search.find(*(const SSearchPoint *)&description->m_position, RadiusWide, anyName);
+            manager->unlock(&wideTownWayLock, 247, context);
         }
-        if (isWay(roadWay)) {
+        if (isWay(townWay)) {
             SNearestSearch nearest;
             nearest.m_types = SNearestSearch::TypesPlaces;
             nearest.m_country = description->m_country;
             if (description->m_isTarget)
                 nearest.setTarget();
-            manager->lock(&nearestRoadPlace, context);
-            *road = findNearestName(&nearest, &roadWay, &description->m_from, &description->m_to);
-            manager->unlock(&nearestRoadPlace, 262, context);
+            manager->lock(&nearestTownLock, context);
+            *town = findNearestName(&nearest, &townWay, &description->m_from, &description->m_to);
+            manager->unlock(&nearestTownLock, 262, context);
         }
     }
     int distance = Unlimited;
     SNidWayEnds ends;
-    if (isWay(*way) && isNameId(*place)) {
+    if (isWay(*way) && isNameId(*street)) {
         int level;
-        if (!readWayEnds(*way, 1, &ends) && !readNameLevel(*place, &level)) {
+        if (!readWayEnds(*way, 1, &ends) && !readNameLevel(*street, &level)) {
             distance = measureLine(&ends.m_start, &ends.m_end, &description->m_position);
             if (isEither(description->m_kind, SLocationDescription::KindRoad, SLocationDescription::KindPosition)) {
                 if (isDifferent(level, 10) | isGreater(distance, RadiusPlace))
-                    *place = NoName;
+                    *street = NoName;
             } else {
                 if (((isDifferent(level, 11) & isSet(level)) && level != 3 && level != 12) || distance > RadiusRoad)
-                    *place = NoName;
+                    *street = NoName;
             }
         } else {
-            *place = NoName;
+            *street = NoName;
         }
     }
-    if (isWay(roadWay) && isNameId(*road)) {
-        if (*way != roadWay) {
-            if (!readWayEnds(roadWay, 1, &ends))
+    if (isWay(townWay) && isNameId(*town)) {
+        if (*way != townWay) {
+            if (!readWayEnds(townWay, 1, &ends))
                 distance = measureLine(&ends.m_start, &ends.m_end, &description->m_position);
         }
         if (distance > RadiusWide)
-            *road = NoName;
+            *town = NoName;
         else if (!isWay(foundWay))
-            foundWay = roadWay;
+            foundWay = townWay;
     }
     if (isWay(foundWay)) {
         short area;

@@ -15,6 +15,9 @@ public:
 private:
     char m_text[256];
     unsigned m_length;
+
+public:
+    int isEmpty() const __asm__("FUN_082f8b68");
 };
 
 struct SLocationCode;
@@ -31,6 +34,9 @@ struct SLocationCode {
     int m_4[2];
     char m_name[32];
     int m_values[5];
+
+    int getNumber() const { return m_type == TypeRoad ? m_values[0] : -1; }
+    int hasNumber() const { return m_type == TypeRoad && m_values[0] > 0; }
 };
 
 struct SLocationDescription {
@@ -107,18 +113,27 @@ struct SPlaceInclusion {
 struct SPlaceInclusions {
     short m_amount;
     SPlaceInclusion m_entries[11];
+    int m_reserved[8];
 
     const char *getName(int index) const { return m_entries[index].m_name; }
 };
 
+class CLimItems;
+class CLocationDescription;
+
 class LocationDescriptionTransformer {
 public:
-    static void getNidsAtPosition(const SLocationDescription *description, int *country, unsigned *road, unsigned *place, unsigned *way) __asm__("FUN_08f29064");
+    void transform(const CLimItems &items, CLocationDescription *result) __asm__("FUN_08f29688");
+    static void getNidsAtPosition(const SLocationDescription *description, int *country, unsigned *town, unsigned *street, unsigned *way) __asm__("FUN_08f29064");
     int calcRefineByInclusion(char *buffer, int size, const SPlaceInclusions *inclusions) __asm__("FUN_08f28b38");
+
+private:
+    SLocationDescription m_description;
 };
 
 class CNameAliases {
 public:
+    void setName(const unsigned &name) __asm__("FUN_08f28a64");
     int getFirst(unsigned *name) __asm__("FUN_08f289cc");
     int getNext(unsigned *name) __asm__("FUN_08f28a18");
 
@@ -136,12 +151,16 @@ class CAliasByLanguage {
 public:
     enum { AnyLanguage = -1, NoCosts = 0x7fffffff };
 
+    CAliasByLanguage();
+    void setLanguage(int language) __asm__("FUN_08f288f2");
+    int findBest(unsigned *name, int *costs) __asm__("FUN_08f28ef8");
     int find(unsigned *name, int *costs) __asm__("FUN_08f28e54");
     int getCosts(const unsigned &name) const __asm__("FUN_08f28904");
 
-private:
     int m_language;
     CNameAliases m_aliases;
+
+private:
     int m_costs;
     CNameFilter m_filter;
 };
@@ -150,14 +169,19 @@ class CAliasByText {
 public:
     enum { CostsEqual = 0, CostsRefined = 1, CostsDifferent = 2 };
 
+    CAliasByText();
+    void setText(const char *text) __asm__("FUN_08f2881e");
+    void setRefinement(const char *refinement) __asm__("FUN_08f28830");
+    int findCosts(int *costs) __asm__("FUN_08f28fc0");
     int find(unsigned *name, int *costs) __asm__("FUN_08f28f20");
     int getCosts(const unsigned &name) const __asm__("FUN_08f2885c");
 
-private:
     const char *m_text;
     const char *m_refinement;
     int m_refinementLength;
     CNameAliases m_aliases;
+
+private:
     int m_costs;
     CNameFilter m_filter;
 };

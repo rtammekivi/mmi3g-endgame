@@ -5509,3 +5509,8 @@ Differences are the number of instructions of the best draft that differ. The fl
   `m_lines[2]` first. The styles are filled in the order 1, 0, 2 with direction (`0`, `1`, `-1` for flags 1, 2, 4) and
   `(flags & 22) >> 4`; the end `m_ends[m_primitive->m_isSecond != 0]` gets the `points%d` list. Ruled out: all store orders,
   chained and repeated stores, pointers, references, inline setters, 6 flag sets.
+- `08f29688` (`LocationDescriptionTransformer::transform`): 35 of 1050 lines. The open question is the frame: country text at 376 and its
+  value object at 600, the path at 864, the crossing search (404 bytes, a nested filter with its lookup at 236) at 3848, and every later
+  value object at 376 again, so slot 376-864 is not free as a whole when the search is declared. With the country text in its own block the
+  search lands at 376; with it in the function the later objects land at 600. Also left: the end pointer of the two name marks, the
+  `extu.w` of the code type before `getNumber() > 0`. Ruled out: one value object with a setter, the scope of the path, `?:`.
