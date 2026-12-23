@@ -22,19 +22,21 @@ export sseProcess 0000bf30 function 572
 object errormsg .text 00001834 000018b8
 object create_ctx .text 000018b8 000019ac .rodata 0003320c 00033238
 object create .text 000019ac 00001a14
-object set_error .text 00001a14 00001cdc .rodata 00033238 00033588
+object set_error .text 00001a14 00001cdc .rodata 00033238 00033500
 object deinit .text 00001cdc 0000232c
 object frameinfo .text 0000232c 00002474
 object process_output .text 00002474 000027f8
 object export_all .text 000027f8 00002a80
 object in_range3 .text 00002a80 00002a98
-object empty_str .rodata 00033588 0003359c
+object empty_str .rodata 00033500 0003359c
+object check_config .text 00002a98 000037c0 .rodata 0003359c 00034024
 object alloc_io .text 000037c0 000038e8 .rodata 00034024 000340b0
 object sse_get_param .text 000038e8 00003dfc
 object field_ptr .text 00003dfc 00004168
 object cb_register .text 00004168 00004258
 object release_callback .text 00004258 00004334
 object get_version .text 00004388 000043d8 .rodata 000340b0 000340d8
+object callback_stub .text 000043d8 000046ac
 object register_callback .text 000046ac 0000483c
 object deregister_callback .text 0000483c 000048e8
 object merge_limits .text 000048e8 000049e8
@@ -44,6 +46,8 @@ object get_data_string .text 00005490 00005674 .rodata 00034150 00034174
 object get_data .text 00005674 00005770
 object reset_rows .text 00005770 00005968
 object sse_reset .text 00005968 00005eb4 .rodata 00034174 000343c8
+object set_global_param .text 00005eb4 00007390 .rodata 000343c8 0003469c
+object unknown_id .rodata 0003469c 000346b4
 object set_param .text 00007390 00007748
 object set_data_string .text 00007748 000078e0
 object set_data .text 000078e0 00007a10
@@ -54,6 +58,7 @@ object alloc_rows .text 00008090 0000828c
 object copy_bufs .text 0000ad78 0000ae54
 object process .text 0000bf30 0000c1d0
 object default_tuning .text 0000c1d0 0000c468
+object init_types76 .text 0000c468 0000cc18
 object release_core .text 0000cc18 0000cf08
 object reset_core .text 0000cf08 0000d234
 object power_step .text 0000f568 0000f5e0
@@ -91,6 +96,7 @@ object reset_ramps .text 00011f8c 00012004
 object ramps_new .text 00012004 00012388
 object synthesize .text 00012388 000126e8
 object get_channel_param .text 000126e8 00012998
+object set_channel_param .text 00012998 000130e0
 object get_field_ptr .text 000130e0 0001313c
 object vec_mul .text 0001313c 00013184
 object vec_mac .text 00013184 000131d0
@@ -151,6 +157,7 @@ object release_obj11 .text 000199d0 00019ac4
 object clear_flags .text 00019ac4 00019ae0
 object clear_bufs .text 00019ae0 00019b40
 object bufs_new .text 00019b40 00019e1c .rodata 0003abe4 0003ac2c
+object estimate_delay .text 00019e1c 0001a1f0
 object init_state .text 0001a1f0 0001a228
 object signal_generate .text 0001a228 0001a778
 object mode_update .text 0001a778 0001a850
@@ -166,6 +173,7 @@ object set_level_param .text 0001b95c 0001bb20
 object get_level_param .text 0001bb20 0001bbf8
 object follow_range .text 0001bbf8 0001bcb8
 object track_level .text 0001bcb8 0001bd98
+object band_extend .text 0001bd98 0001c008
 object row_view_new .text 0001c2e0 0001c448
 object release_reader .text 0001c448 0001c4e4
 object check_match .text 0001c4e4 0001c5a8 .rodata 0003aecc 0003af4c
@@ -200,11 +208,13 @@ object read_array .text 0001f85c 0001f9f4
 object mstream .text 0001f9f4 0001fecc
 object parse_name .text 0001fecc 00020010
 object int_to_text .text 00020010 00020100
+object write_value .text 00020100 00020b7c
 object table_lookup .text 00020b7c 00020bb4 .rodata 0003b1b4 0003b1f4
 object numeric .text 00020bb4 00020c5c
 object hex_parse .text 00020c5c 00020d0c
 object read_value .text 00020d0c 0002153c
 object index_get .text 0002153c 00021580
+object byte_order .text 000215d8 00021638
 object format_list .text 00021638 000217d8 .rodata 0003ce78 0003ce7c
 object export_rate_pair .text 000217d8 00021958
 object init_types28 .text 00021958 00021bec
@@ -214,6 +224,7 @@ object get_reduction_param .text 00022c48 00023114
 object set_reduction_param .text 00023114 00023a90
 object get_field_ptr2 .text 00023a90 00023afc
 object filter_coherence .text 00023afc 00023ea8
+object gains_new .text 00023ea8 00024698
 object level_log .text 00024698 0002474c
 object vec_log .text 0002474c 0002482c
 object level_exp .text 0002482c 000248dc
@@ -282,6 +293,7 @@ object release_slots .text 00028f34 00028fdc
 object clamp_adapt .text 00028fdc 0002907c
 object init_adapt .text 0002907c 00029140
 object adapt_new .text 00029140 00029578 .rodata 0003cf60 0003cf78
+object level_detect .text 00029578 00029920
 object get_coupling_param .text 00029fa8 0002a098
 object set_level_pair .text 0002a098 0002a170
 object field_ptr_190 .text 0002a170 0002a1a0
