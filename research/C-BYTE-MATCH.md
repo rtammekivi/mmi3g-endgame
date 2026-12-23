@@ -11204,3 +11204,6 @@ from the final code.
   rc,n` at the entry test) when `rc` is used again after the loop. Loads of the loop's operands behind the entry test
   mean the loop is open-coded, not an inlined compare function (`SpeechApiServer_Init`).
 - A `bt case; cmp; bt case; <default body>` chain is a `switch` with `default` last, not an `if` chain.
+- `if (a != 0 && p != NULL)` folds into `negc`/`tst` arithmetic; two branches with nothing between them are nested `if`s
+  (`ISCore_Init`). A zero store that leaves its place among other zero stores and moves up has a type of its own alias set
+  (`void *` among `int`s).

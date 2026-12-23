@@ -526,6 +526,7 @@ object iscore_cbgeterrorlist .text 0002eb3c 0002ece8 .rodata 00050efc 000510ac
 object iscore_cbgetwarninglist .text 0002ece8 0002ee94 .rodata 000510ac 00051274
 object iscore_cbctrl .text 0002ee94 0002ef80 .rodata 00051274 00051300
 object iscore_cbchecktimeout .text 0002ef80 0002f0bc .rodata 00051300 00051488
+object iscore_init .text 0002f0bc 0002f578 .rodata 00051488 00051974
 object iscore_deinit .text 0002f578 0002f880 .rodata 00051974 00051b94
 object iscore_addcheckcomp .text 0002f880 0002f96c .rodata 00051b94 00051c9c
 object iscore_addabortcheck .text 0002f96c 0002fa3c .rodata 00051c9c 00051d84
