@@ -116,7 +116,7 @@ public:
     virtual void setBlendColors(int width, const unsigned &color, const unsigned &borderColor);
     virtual void bindBuffer(int buffer);
     virtual void nextRanges(int &firstVertex, int &vertexCount, int &firstIndex, int &indexCount, int size);
-    virtual void unused36();
+    virtual int endList();
     virtual void unused37();
     virtual void unused38();
     virtual void unused39();

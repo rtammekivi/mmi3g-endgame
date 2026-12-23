@@ -15,8 +15,8 @@ extern const CHBTraceInfo tracePrepare __asm__("d_09d8970c");
 
 void CGGRTile::begin(SGGRDrawContext *context, int isMatrixLoaded) const
 {
-    context->m_scaleX = m_scaleX;
-    context->m_scaleY = m_scaleY;
+    context->m_scaleX = m_scales[0];
+    context->m_scaleY = m_scales[1];
     context->m_modelView = m_modelView;
     if (isMatrixLoaded) {
         context->m_device->m_mutex.lock();

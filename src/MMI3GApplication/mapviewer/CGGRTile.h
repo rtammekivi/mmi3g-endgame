@@ -46,6 +46,9 @@ public:
     virtual void unused3();
     virtual int pass() const;
     virtual void draw(SGGRDrawContext *context);
+    virtual void setPlainOffset(unsigned offset);
+    virtual void unused7();
+    virtual void setTexturedOffset(unsigned offset);
 
 private:
     int m_4[10];
@@ -309,6 +312,7 @@ extern SGGRTileData emptyTileData __asm__("d_09d838a0");
 
 class CGGRTileData {
 public:
+    ~CGGRTileData();
     CGGRTileData &operator=(const CGGRTileData &other) __asm__("FUN_0925a66c");
     const SGGRTileData *operator->() const { return m_data; }
     bool isNull() const { return m_data == 0; }
@@ -339,10 +343,11 @@ class CGGRStrip;
 
 class CGGRStripList {
 public:
+    ~CGGRStripList();
     void add(CGGRStrip *strip) __asm__("FUN_092f319c");
 
 private:
-    int m_0[22];
+    int m_0[11];
 };
 
 struct SGGRColor {
@@ -401,9 +406,11 @@ public:
         operator delete(m_vertices);
     }
 
+    unsigned size() const { return m_size; }
+
 private:
     void *m_vertices;
-    int m_4;
+    unsigned m_size;
     void *m_indices;
     int m_12;
 };
@@ -411,6 +418,10 @@ private:
 class CGGRTile {
 public:
     CGGRTile();
+    virtual void unused0();
+    virtual void unused1();
+    virtual void unused2();
+    virtual ~CGGRTile();
     void releaseJobs() __asm__("FUN_092cf440");
     int addVertex(int, unsigned short x, unsigned short y, unsigned short flags) __asm__("FUN_092cf9d2");
     void addJob(CGGRTileJob *job) __asm__("FUN_092cfa10");
@@ -433,6 +444,10 @@ public:
     void draw(SGGRDrawContext *context) __asm__("FUN_092d0f7c");
     void drawTextured(SGGRDrawContext *context) __asm__("FUN_092d1108");
     void buildLists(SGGRDrawContext *context) __asm__("FUN_092d11ec");
+    void loadBuffers(SGGRDrawContext *context) __asm__("FUN_092cf858");
+    void loadPlainData() __asm__("FUN_092cf490");
+    void loadTexturedData() __asm__("FUN_092cf4c4");
+    void releaseBuffers() __asm__("FUN_092cf4f8");
     void setData(const CGGRTileData &data, SGGRMapStyles *styles)
     {
         m_data = data;
@@ -448,7 +463,6 @@ public:
     void updateLevel(SGGRDrawContext &context) __asm__("FUN_092d0eb8");
     void drawBounds(CGGRPainter *painter, SGGRColor color, int width) const __asm__("FUN_092d0664");
 
-    int m_0;
     CGGRTileContext *m_context;
     unsigned short *m_indices;
     int m_12[2];
@@ -468,11 +482,13 @@ public:
     int m_128[3];
     SGGRVertex *m_vertices;
     CGGRStripList m_strips;
+    CGGRStripList m_texturedStrips;
     unsigned m_largestStrip;
     int m_236[4];
     SGGRTileId m_id;
     int m_isEmpty;
-    int m_268[15];
+    CGGRTileData m_shownData;
+    int m_272[14];
     int m_isChanged;
     int m_plainBuffer;
     int m_texturedBuffer;
@@ -480,8 +496,7 @@ public:
     CGGRDisplayList *m_texturedList;
     CGGRDisplayList *m_plainList;
     CGGRTransform m_modelView;
-    CGGRScale m_scaleX;
-    CGGRScale m_scaleY;
+    CGGRScale m_scales[2];
     CGGRTransform m_viewTransform;
     CGGRTransform m_screenTransform;
 };
