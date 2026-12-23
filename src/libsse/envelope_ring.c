@@ -21,16 +21,6 @@ typedef struct {
     int f356;
 } State;
 
-static inline float min(const float a, const float b)
-{
-    return a < b ? a : b;
-}
-
-static inline float max(const float a, const float b)
-{
-    return a > b ? a : b;
-}
-
 void envelope_ring(short a, short b, int hold, State *s)
 {
     const short pos = s->pos, count = s->count;

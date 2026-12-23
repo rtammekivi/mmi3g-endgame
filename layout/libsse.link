@@ -302,6 +302,7 @@ object export_rates .text 0002d444 0002d540
 object release_obj13 .text 0002d540 0002d66c
 object reset_filter .text 0002d66c 0002d714
 object filter_new .text 0002d714 0002dabc
+object filter_step .text 0002dabc 0002df48
 object get_gain_param .text 0002df48 0002e214
 object set_gain_param .text 0002e214 0002e4b4
 object field_ptr_2c .text 0002e4b4 0002e4e0
