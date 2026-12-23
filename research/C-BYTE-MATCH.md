@@ -10408,3 +10408,12 @@ from the final code.
   `switch` as different expressions; with `d->x` they are one, and loop.c hoists it (dev-sysregs `dma_error_isr`).
 - Blocks behind the loop in another order (the return block before or after out-of-line `case` arms): try one result
   variable with a single `return` against early returns; the join block gets another frequency.
+- **A run of field stores scheduled in another order, with a byte store at its end**: the byte goes through a
+  pointer, not a field reference (`strcpy(p->text, "")` on a `char` array, which GCC turns into one `mov.b`). A plain
+  `p->c = 0` is known not to overlap the other fields, so sched2 orders it freely; the pointer store depends on every
+  store before it. `-fsched-verbose=5` with `-dR` prints the dependences and priorities (multicored `cmd_args_create`).
+- **A local and a hoisted function address swap two callee-saved registers**: declare the first call as the
+  initialiser (`T *p = malloc(...); int i = 0;`). The `i = 0` then stands behind the call, its life is shorter and it
+  is allocated first; the scheduler still moves the `mov #0` ahead of the `jsr`.
+- A loop's first compare uses a parameter's register for the zero (`cmp/gt count,argv`) when the loop has no own
+  `i = 0` and stands in the `argv == NULL` arm written first: cse then knows both as zero and keeps the older one.
