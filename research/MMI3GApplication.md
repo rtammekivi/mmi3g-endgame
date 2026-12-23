@@ -2545,16 +2545,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   read through inline `const int &` accessors (`mov.w #K,r0; mov.l @(r0,rN)` per field, where plain members share an
   `add` base); a `CVMValue` returned by value bound to a `const CVMValue &` keeps the virtual call; byte compares of
   several fields merge into one masked word compare when written as `a.x != b.x || ...` in the `if` itself.
-- Parked: `0884c67c` (`obj = resolve(m20); SAuxState st(m16->state)` (copy ctor `09144720`); `handleSeatBit(this,
-  &m36, propByte(obj + 0x1f0))`; `st.front = dispatchSeatBit(this, &m36, 39, propBits(obj + 0x1ac), (uchar)propByte(..))`,
-  `st.rear = 0`, `st.left` the same with 40, `st.right = 0`; `trace.info(s, name(front), name(rear), name(left),
-  name(right))`; `m16->vt[34](m16, st)`). With `name` const, `dispatchSeatBit` pure (as in the matched sibling
-  `0884c34c`) or called through an inline helper, everything but two registers matches: the firmware has `&m36` in r12
-  and `obj`/`bits`/0 in r13, ours the reverse. With `bits` and the byte in block locals, `propBits`/`propByte` pure and
-  `dispatchSeatBit` plain the registers match, but the stack pop after the first dispatch is missing (6 lines). Ruled
-  out: const/pure on every helper in all combinations, a `which` pointer or reference local, four helper shapes.
-  Retry 881ex: a never-running loop after the lookup, after the first dispatch or after `rear = 0`, with each of the
-  three argument shapes and pure on or off (48 forms), is worse everywhere (15 lines at best without the loop, 80 with).
 - Parked: `0887e638`, `0887e744` (`c = this->f548 (f544); if (c) c->vt[15](c); else 0887e5bc (0887e67c)(this, 3 by
   reference, this + 0x4fc);`): the firmware keeps `this` in r2 and copies it to r6 for the third argument, ours puts it
   in r6 from the start. A local `this` copy, an inline helper, `(char *)this + 0x4fc` and no `c` local give the same.
