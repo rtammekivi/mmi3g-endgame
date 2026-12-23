@@ -7,6 +7,7 @@ class Parser {
 public:
     Parser();
     Parser(const char *buf, int x);
+    Parser(const Parser &other);
     Parser(const char *buf, unsigned pos);
     Parser(const char *buf, unsigned pos, int x);
     int hex(int n);

@@ -4824,7 +4824,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   - When every call passes the same globals (`DbgLvlOut(DbgFd, DbgLvlInfo + n, ...)`), the callee's address and
     `&DbgLvlInfo` get the same ref count, and a few insns of live length decide which one keeps a callee-saved
     register. The other one is reloaded at every call, and most of the function's registers follow from that
-    choice. `-fno-function-cse` does not change it (FlexGPS_Manager, vdev-flexgps main, parked).
+    choice. `-fno-function-cse` does not change it (FlexGPS_Manager, vdev-flexgps main).
   - SjLj parameter homes: the entry stores of the parameters to their frame slots are ordered by sched2 priority.
     `this` (`T *const`) has an unchanging slot (`mem/u`). Any other parameter's slot has output dependences on the
     function-context stores (personality, LSDA, jbuf), which raise its priority. A parameter the original stores
@@ -10753,3 +10753,59 @@ from the final code.
   variable's declaration. Declared after the object whose address is hoisted, a counter starts later, lives
   shorter and wins the register; the address is then rematerialised at each use (`mov #20,r5; add r14,r5`)
   (`0890fd28`).
+- **`mov r0,rN` where ours copies from the callee-saved register, several tests after `v = f()`**: an early `return v;`
+  sets the result register, if-conversion hoists that set above the test, and the hard-register copy chain r0/`v` ends
+  there. In the firmware the path jumps to the one shared `return v;` at the end (`if (v == 0 || v->status != 0) { ... }
+  return v;`); the branch target ahead of `mov rN,r0` instead of behind it shows the same (`fmod.c`).
+- **Same instructions, cold blocks in another order** (GCC 3.4 block reordering): the traces are placed by block frequency, so
+  the order of the firmware's cold blocks bounds each branch's probability. Compile with `-dB -db`: `.bbro` lists the trace
+  starts with their keys (the frequency, negated), `.bp` the predictors behind each branch, `predict.def` their rates. Work
+  out which frequency has to change and pick the source that adds or drops that predictor, instead of permuting arms. In
+  `sdc_init` (devb-sdc-hbfpga) one error block stood later than ours, so its test was rarer: the callee's result went
+  through a pointer variable (`p = f(); if (p == NULL)` adds the pointer heuristic, `if (f() == NULL)` does not). That moved
+  every later frequency, and the unrelated-looking swap of two other blocks went away with it.
+- `base + offset` in 64 bits that copies `base` to a new pair and adds the offset to it has the offset in a 64-bit
+  variable of its own (`uint64_t offset = opt->id; pa = base + offset;`).
+
+- A loop bound from an inline function (`slot < slots()` with `return 1`) is unknown when branches are predicted and
+  folded later: the loop is rotated like a real one, but the test compares the counter with zero.
+- `goto` predicts its arm at 30%, `continue` at 44%, and a `goto` to the next statement still counts. That moves blocks
+  and changes allocation priority: a register pair swapped through the whole function came right with a `goto` at the end
+  of an `if` arm.
+- An inline helper that returns a pointer or null has its null test jumped over. Returning a status and storing the pointer
+  through a parameter (`return *out == NULL`) keeps the test.
+- Reload hands out its registers in turn. If they are swapped from one point on, a value is loaded or missing just before:
+  find the place with an `asm("" :: "r"(0))`, then look for the statement that belongs there.
+- **Many wrong registers in an `-O3` function**: `-O3` turns on register renaming, which walks the blocks in source order,
+  the chains of a block last to first, and takes the least recently used free register. One missing or extra chain shifts
+  every later pick. Compare in that order (`-dn` writes the choices to `.rnreg`), fix only the first mismatch and compile again.
+- The renaming order also gives the source order of `switch` cases: the case that follows is the one whose first blocks
+  have no mismatch. A short case fits by chance, so check it against the longer ones. `FlexGPS_Manager` went from 730 to 32
+  differing instructions this way, mostly from case order, `if` arm order and statement order.
+- `if (x == a) {...} else if (x == b) {...}` and two separate `if`s can compile to the same branches when the first arm
+  changes `x`. An address set up before the first test and shared by the second arm and the code after it means two `if`s.
+- Two stores in the wrong order although the source order is right: the scheduler may swap them when their types do not
+  alias. An `enum` variable among `int` fields does that.
+- A field load repeated at a join although one path already has it in a register: GCC 3.4 has no GCSE after reload, so at
+  GCSE time a path without the load (or with a call) still led there and was folded later. Two sources do that: a loop
+  flag (`while (!done && ...) { ... else done = true; }` instead of `break`), and an inline byte-order helper
+  (`if (!isLittleEndian()) swap32(&v);`) whose dead arm calls an out-of-line function. `__asm__ __volatile__("" : : :
+  "memory")` in one place at a time finds where the kill belongs (`AtmelGpsUpdate::run`, 2628 to 0 with the next two).
+- Block-scoped arrays of one size share a stack slot when their types are the same. `const char x[] = {...}` without a
+  size makes a new type each time, so each array keeps its own slot.
+- `a[0] = 0; a[1] = 0;` and `a[0] = a[1] = 0;` give the same instructions but another register renaming cycle.
+- One pointer register differs and the rest matches: global alloc gives a pointer that dies in a load the register of the
+  loaded value, and also that of its base when the base is a block-local register; the lowest number wins. `-dg` lists
+  this under `preferences`. The constant's load before the offset's (`mov.l #sym` ahead of `mov.w #444`) shows such a
+  local base. It comes from a pointer set ahead of an earlier `if` (`gps = &g; if (n < 0) log(); if (gps->user == 1)`):
+  cse carries it over the skipped block and gcse then leaves it alone, where `g.user` uses the function-wide copy.
+  To test an idea, block a register in one place with `__asm__ __volatile__("" : : : "r1")` (`FlexGPS_Manager`, 32 to 0).
+- Reload's round robin skips a register that is live there. A register out of turn can also mean that a value is held across
+  that spot: a null in a local set ahead of an `if` (`data = NULL; if (async) f(..., data, 0);`).
+- Equal constants in a loop are hoisted as one group when threshold * savings * lifetime reaches the loop's insn count
+  (`-dL`: read the first pass over the loop, the dump has two). Reload then loads a hoisted constant again at every use, so
+  two loads of 0 in a row mean it was hoisted. A user variable set after a branch leaves the group. A statement between two
+  stores of the constant raises the lifetime even when nothing of it is left in the output (`hba->path = hba->path;`).
+- Same instructions, but a literal pool one block off, or `.align 5` ahead of a pool: a cold one-instruction block was
+  copied into a delay slot and deleted after the pools were placed, and it stood elsewhere in the original. Compare the raw
+  bytes and the size, not only the instructions, then find the block's weight in `.bbro` (`sdc_enumerate`).

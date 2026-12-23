@@ -9,8 +9,25 @@ struct FlexGPS_NmeaCfg {
     int waitMs;
 };
 
-extern int FlexGPS_MgrState __asm__("d_0808e4a4");
-extern int FlexGPS_MgrHold __asm__("d_0808d6d4");
+enum FlexGPS_State {
+    FLEXGPS_RESET,
+    FLEXGPS_PREPARE,
+    FLEXGPS_CONFIG,
+    FLEXGPS_PREPARE_OBSERVER,
+    FLEXGPS_RUN,
+    FLEXGPS_GPSUPDATE,
+    FLEXGPS_GPSERROR,
+    FLEXGPS_WAIT_STARTUP,
+    FLEXGPS_SWUPLOAD,
+    FLEXGPS_UPDATE_FAILED,
+    FLEXGPS_FLASH_ERROR,
+    FLEXGPS_HW_DEFECT,
+    FLEXGPS_FLASH_DEFECT,
+    FLEXGPS_UPDATE_FINISHED
+};
+
+extern enum FlexGPS_State FlexGPS_MgrState __asm__("d_0808e4a4");
+extern long FlexGPS_MgrHold __asm__("d_0808d6d4");
 extern unsigned char FlexGPS_BailCnt __asm__("d_0808e53c");
 extern unsigned int FlexGPS_UpdTimeout __asm__("d_0808e540");
 extern int FlexGPS_NmeaRetry __asm__("d_0808e544");
@@ -140,12 +157,12 @@ void *FlexGPS_Manager(void *mode)
     int ticks;
     int ret = 0;
     int n;
-    short ver;
-    int cfg;
+    int ver;
+    struct FlexGPS *gps;
 
+    ticks = 0;
     ts.tv_sec = 0;
     ts.tv_nsec = 1000000;
-    ticks = 0;
     nanosleep(&ts, NULL);
     DbgLvlOut(DbgFd, DbgLvlInfo + 1, "Start FlexGPS: Manager Thread (Modus = %d)", (int)mode);
     DbgLvlOut(DbgFd, DbgLvlInfo + 1, "ManagerTask thread is %d\n", pthread_self());
@@ -171,8 +188,8 @@ void *FlexGPS_Manager(void *mode)
                 DbgLvlOut(DbgFd, DbgLvlInfo + 3, "FlexGPSManager $ERR nanosleep 0x%X; errno = %d \n", ret, errno);
             break;
         case 8:
-            ts.tv_nsec = 5000000;
             ts.tv_sec = 0;
+            ts.tv_nsec = 5000000;
             ret = nanosleep(&ts, NULL);
             if (ret != 0)
                 DbgLvlOut(DbgFd, DbgLvlInfo + 3, "FlexGPSManager $ERR nanosleep 0x%X; errno = %d \n", ret, errno);
@@ -201,20 +218,20 @@ void *FlexGPS_Manager(void *mode)
                 DbgLvlOut(DbgFd, DbgLvlInfo + 3, "RNEG test software, disable GPS coldstart $PPLMG,3");
                 strcpy(buf, "$PPLMN,1,0,1,1,1,1,1,1\r\n");
                 n = write(g_FlexGPS.sioFd, buf, strlen(buf));
-                if (n == strlen(buf))
-                    DbgLvlOut(DbgFd, DbgLvlInfo + 1, "FlexGPS - wrote NMEA GPS configuration sequence\n");
-                else
+                if (n != strlen(buf))
                     DbgLvlOut(DbgFd, DbgLvlInfo + 3,
                               "Error writing NMEA GPS configuration sequence (wrote %d-%d retry %d)", n, strlen(buf),
                               FlexGPS_NmeaRetry);
+                else
+                    DbgLvlOut(DbgFd, DbgLvlInfo + 1, "FlexGPS - wrote NMEA GPS configuration sequence\n");
                 if (FlexGPS_NmeaCfg.debugOn != 0) {
                     strcpy(buf, "$PPLMB,1,1\r\n");
                     n = write(g_FlexGPS.sioFd, buf, strlen(buf));
-                    if (n == strlen(buf))
-                        DbgLvlOut(DbgFd, DbgLvlInfo + 1, "switch NMEA debug data on \n");
-                    else
+                    if (n != strlen(buf))
                         DbgLvlOut(DbgFd, DbgLvlInfo + 3, "Error switch NMEA debug data on (wrote %d-%d retry %d)", n,
                                   strlen(buf), FlexGPS_NmeaRetry);
+                    else
+                        DbgLvlOut(DbgFd, DbgLvlInfo + 1, "switch NMEA debug data on \n");
                 }
                 ts.tv_sec = 0;
                 ts.tv_nsec = 200000000;
@@ -224,9 +241,146 @@ void *FlexGPS_Manager(void *mode)
             ticks = 100;
             FlexGPS_MgrHold = 4;
             if (g_FlexGPS.x16c == 1 || g_FlexGPS.x16c == 2)
-                FlexGPS_MgrState = 7;
-            else
                 FlexGPS_MgrState = 4;
+            else
+                FlexGPS_MgrState = 7;
+            break;
+        case 7:
+if (g_FlexGPS.verValid != 0) {
+            DbgLvlOut(DbgFd, DbgLvlInfo + 1, "%s() %d wait ticks remaining\n", __func__, ticks);
+            if (g_FlexGPS.mode == 6) {
+                FlexGPS_MgrState = 3;
+                break;
+            }
+            FlexGPS_MgrState = 1;
+            if (g_FlexGPS.verX1c != g_FlexGPS.verX20) {
+                DbgLvlOut(DbgFd, DbgLvlInfo + 3, "%s() $ERR Incorrect Reboot! (requested = %d, got = %d)", __func__,
+                          g_FlexGPS.verX20, g_FlexGPS.verX1c);
+                if (g_FlexGPS.updMode == 1 || g_FlexGPS.updMode == 4) {
+                    FlexGPS_setUpdateMode(7);
+                    FlexGPS_MgrState = 9;
+                }
+                if (g_FlexGPS.updMode == 0)
+                    FlexGPS_MgrState = 10;
+            } else {
+                if (g_FlexGPS.updMode == 1) {
+                    DbgLvlOut(DbgFd, DbgLvlInfo + 1, "%s() Update commencing, ROMBoot done\n", __func__);
+                    FlexGPS_setUpdateMode(2);
+                    g_FlexGPS.setBootMode(1);
+                    DbgLvlOut(DbgFd, DbgLvlInfo + 1, "%s() Set update download baudrate to NavLibs %baud\n", __func__,
+                              g_FlexGPS.updBaudrate);
+                    NLUpdAdapt_SetBaudrate(g_FlexGPS.updBaudrate);
+                    NLUpdAdapt_GpsUpdateStart(&g_FlexGPS.update, g_FlexGPS.model);
+                    FlexGPS_MgrState = 8;
+                }
+                if (g_FlexGPS.updMode == 4) {
+                    FlexGPS_setUpdateMode(0);
+                    FlexGPS_MgrState = 1;
+                }
+            }
+ break; }
+                if (ticks > 0)
+                    ticks--;
+                if (ticks != 0)
+                    break;
+                DbgLvlOut(DbgFd, DbgLvlInfo + 1, "%s() Timeout, GPS not detected.\n", __func__);
+                if (g_FlexGPS.restartCnt <= 4) {
+                    g_FlexGPS.restartCnt++;
+                    DbgLvlOut(DbgFd, DbgLvlInfo + 1, "%s() Suggesting another restart (%d)\n", __func__,
+                              g_FlexGPS.restartCnt);
+                    FlexGPS_MgrState = 0;
+                } else {
+                    DbgLvlOut(DbgFd, DbgLvlInfo + 3, "%s() $ERR Ran out of restart retries\n", __func__);
+                    if (g_FlexGPS.verX20 == 1) {
+                        DbgLvlOut(DbgFd, DbgLvlInfo + 3, "%s() Switching to HW_DEFECT\n", __func__);
+                        FlexGPS_BailCnt = 0;
+                        FlexGPS_MgrState = 11;
+                    } else {
+                        DbgLvlOut(DbgFd, DbgLvlInfo + 3, "%s() Switching to FLASH_DEFECT\n", __func__);
+                        FlexGPS_MgrState = 12;
+                    }
+                    if (g_FlexGPS.verX20 == 1 && g_FlexGPS.updMode == 1) {
+                        DbgLvlOut(DbgFd, DbgLvlInfo + 3, "%s() $ERR Update failed, can't start ROM\n", __func__);
+                        FlexGPS_setUpdateMode(5);
+                        FlexGPS_MgrState = 13;
+                    }
+                    if (g_FlexGPS.verX20 == 2 && g_FlexGPS.updMode == 4) {
+                        DbgLvlOut(DbgFd, DbgLvlInfo + 3, "%s() $ERR Update failed, can't start FLASH\n", __func__);
+                        FlexGPS_setUpdateMode(6);
+                        FlexGPS_MgrState = 13;
+                    }
+                }
+            break;
+        case 8:
+            ret = NLUpdAdapt_GetResult();
+            if (g_FlexGPS.updResult != ret) {
+                g_FlexGPS.updResult = ret;
+                DbgLvlOut(DbgFd, DbgLvlInfo + 1, "FlexGPS_Man. Updatefortschritt %d\n", ret);
+            }
+            ret = NLUpdAdapt_GpsUpdateStop();
+            if (ret != 0 && FlexGPS_Timestamp() < FlexGPS_UpdTimeout)
+                break;
+            DbgLvlOut(DbgFd, DbgLvlInfo + 3, "%s() Upload complete, invoking last restart from Flash (err = %d)\n",
+                      __func__, ret);
+            if (ret != 0) {
+                DbgLvlOut(DbgFd, DbgLvlInfo + 1, " FlexGPS-Update $ERR Timeout!\n");
+                GpsDecAdapt_SetPlainMode(0);
+            }
+            FlexGPS_ChangeGPS_SIO_Baudrate(g_FlexGPS.baud, g_FlexGPS.parity);
+            FlexGPS_setUpdateMode(4);
+            g_FlexGPS.verX20 = 2;
+            FlexGPS_MgrState = 13;
+            break;
+        case 9:
+            DbgLvlOut(DbgFd, DbgLvlInfo + 3, "FlexGPS_Man. $ERR Upd-Result = %d\n", NLUpdAdapt_GetProgress());
+            DbgLvlOut(DbgFd, DbgLvlInfo + 1,
+                      "FlexGPS_Man. Update abbrechen + \334bergang zum Reset. Evt. erholt er sich.\n");
+            FlexGPS_setUpdateMode(0);
+            FlexGPS_MgrState = 0;
+            break;
+        case 13:
+            DbgLvlOut(DbgFd, DbgLvlInfo + 3, "Release temp. allocated GPS firmwarefile memory \n");
+            if (g_FlexGPS.updMode == 4) {
+                FlexGPS_ReleaseFwBuffer();
+                FlexGPS_MgrState = 0;
+            } else if (g_FlexGPS.updMode == 5 || g_FlexGPS.updMode == 6) {
+                FlexGPS_ReleaseFwBuffer();
+                FlexGPS_MgrState = 9;
+            } else if (g_FlexGPS.updMode == 0) {
+                FlexGPS_ReleaseFwBuffer();
+                FlexGPS_MgrState = 1;
+            } else {
+                DbgLvlOut(DbgFd, DbgLvlInfo + 3, "STATE UPDATE_FINISHED unknown request\n");
+                FlexGPS_MgrState = 0;
+            }
+            break;
+        case 10:
+        case 12:
+            DbgLvlOut(DbgFd, DbgLvlInfo + 3,
+                      "%s() $ERR FLASH ERROR: No GPS-Flash or Firmware in Flash found, try GPS Update\n", __func__);
+            DbgLvlOut(DbgFd, DbgLvlInfo + 3, "%s() $ERR FLASH ERROR: or to invert dev-sysregs signal GPSRom\n",
+                      __func__);
+            DbgLvlOut(DbgFd, DbgLvlInfo + 3, "%s() $ERR Bailed out mStatus = %d\n", __func__, FlexGPS_MgrState);
+            if (FlexGPS_MgrState == 12) {
+                DbgLvlOut(DbgFd, DbgLvlInfo + 3, "%s() $ERR FLASH DEFECT: Override, starting from ROM\n", __func__);
+                g_FlexGPS.verX20 = 1;
+                FlexGPS_MgrState = 0;
+            }
+            if (FlexGPS_MgrState == 10) {
+                DbgLvlOut(DbgFd, DbgLvlInfo + 3, "%s() $ERR FLASH ERROR: Override, allowing ROM-START\n", __func__);
+                FlexGPS_MgrState = 1;
+            }
+            FlexGPS_PrintStats(DbgFd);
+            break;
+        case 11:
+            if (FlexGPS_BailCnt == 0) {
+                DbgLvlOut(DbgFd, DbgLvlInfo + 3, "%s() $ERR Bailed out mStatus = %d\n", __func__, FlexGPS_MgrState);
+                FlexGPS_PrintStats(DbgFd);
+            }
+            if (++FlexGPS_BailCnt >= 120)
+                FlexGPS_BailCnt = 0;
+            if (FlexGPS_MgrHold == 0)
+                FlexGPS_MgrState = 6;
             break;
         case 1:
             if (FlexGPS_Prepare() == 0)
@@ -236,7 +390,7 @@ void *FlexGPS_Manager(void *mode)
             break;
         case 2:
             ver = getCoreVersion();
-            if ((unsigned int)(ver - 300) > 200) {
+            if (ver < 300 || ver > 500) {
                 DbgLvlOut(DbgFd, DbgLvlInfo + 3, " $ERR: Atmel-BootSW Vers nicht feststellbar 0x%X\n", ver);
                 ver = 300;
                 DbgLvlOut(DbgFd, DbgLvlInfo + 3, " $ERR: --> Weiter mit Defaultkonfiguration Vers 0x%X\n", ver);
@@ -246,13 +400,14 @@ void *FlexGPS_Manager(void *mode)
                 FlexGPS_CyclicUbx = 12;
             else
                 FlexGPS_CyclicUbx = GpsGetUbxCyclicCount(GpsGetUbxConfigVersion(ver));
+            gps = &g_FlexGPS;
             if (FlexGPS_CyclicUbx < 0)
                 DbgLvlOut(DbgFd, DbgLvlInfo + 3,
                           "FlexGPS $ERR Gps Ueberwachung der Zykl. Telegr per KonfigDatei deaktiviert.(0x%X) %d -> %p\n",
                           FlexGPS_CyclicUbx, ver, GpsGetUbxConfigVersion(ver));
             DbgLvlOut(DbgFd, DbgLvlInfo + 1, "FlexGPS expected %d cyclic ublox telegrams \n", FlexGPS_CyclicUbx);
-            if (g_FlexGPS.cfgUser == 1) {
-                GpsConfAdapt_SetMode(g_FlexGPS.cfgUserVersion + 61);
+            if (gps->cfgUser == 1) {
+                GpsConfAdapt_SetMode(gps->cfgUserVersion + 61);
                 DbgLvlOut(DbgFd, DbgLvlInfo + 3, "GPS config - use user config file\n", ret, ret);
             } else {
                 ret = GpsConfAdapt_SetBaudrate(ver);
@@ -314,8 +469,8 @@ void *FlexGPS_Manager(void *mode)
                 DbgLvlOut(DbgFd, DbgLvlInfo + 1, "FlexGPS_Man. \334bergang RUN -> RESET f\374r Update\n");
                 g_FlexGPS.startTime = FlexGPS_Timestamp();
                 FlexGPS_UpdTimeout = g_FlexGPS.startTime + 24000;
-                g_FlexGPS.updResult = -1;
                 g_FlexGPS.restartCnt = 0;
+                g_FlexGPS.updResult = -1;
                 g_FlexGPS.verX20 = 1;
                 ret = FlexGPS_ChangeGPS_SIO_Timing(g_FlexGPS.sioFd, 1);
                 if (ret != 0)
@@ -323,181 +478,44 @@ void *FlexGPS_Manager(void *mode)
                 FlexGPS_MgrState = 0;
             }
             if (FlexGPS_MgrHold == 0) {
-                if (g_FlexGPS.x16c != 1 && g_FlexGPS.x16c != 2) {
+                if (g_FlexGPS.x16c == 1 || g_FlexGPS.x16c == 2) {
                     DbgLvlOut(DbgFd, DbgLvlInfo + 3,
                               "FlexGPS_Man. devctl called to reset GPS - %d Resets up to now, ts = %lu\n",
                               g_FlexGPS.resetCnt, FlexGPS_Timestamp());
-                    FlexGPS_MgrState = 0;
                     g_FlexGPS.resetCnt++;
+                    FlexGPS_MgrState = 0;
                 } else {
                     FlexGPS_MgrState = 6;
                 }
             }
-            break;
-        case 5:
-            FlexGPS_MgrState = 5;
             break;
         case 6:
             if (ret == 1) {
                 DbgLvlOut(DbgFd, DbgLvlInfo + 3,
                           "$ERR: *** FlexGPS_Man. da Diskrepanz Ubx Telegramm Anzahl HW reseten - %d Resets up to now, ts = %lu\n",
                           g_FlexGPS.resetCnt, FlexGPS_Timestamp());
-                FlexGPS_MgrState = 0;
                 g_FlexGPS.resetCnt++;
                 g_FlexGPS.x16c = 0;
+                FlexGPS_MgrState = 0;
             } else if (ret == 0) {
                 DbgLvlOut(DbgFd, DbgLvlInfo + 3,
                           "$ERR: *** FlexGPS_Man. evtl. Timestamp entfallen HW reseten - %d Resets up to now, ts = %lu\n",
                           g_FlexGPS.resetCnt, FlexGPS_Timestamp());
-                FlexGPS_MgrState = 0;
                 g_FlexGPS.resetCnt++;
-            } else if (FlexGPS_MgrHold != 0) {
-                DbgLvlOut(DbgFd, DbgLvlInfo + 3, "$ERR: *** FlexGPS_Man. unkown Error %d - Reset requested\n", ret);
                 FlexGPS_MgrState = 0;
-            } else {
+            } else if (FlexGPS_MgrHold == 0) {
                 DbgLvlOut(DbgFd, DbgLvlInfo + 3,
                           "$ERR: *** FlexGPS_Man. devctl called to reset GPS - %d Resets up to now, ts = %lu\n",
                           g_FlexGPS.resetCnt, FlexGPS_Timestamp());
-                FlexGPS_MgrState = 0;
                 g_FlexGPS.resetCnt++;
-            }
-            break;
-        case 7:
-            if (g_FlexGPS.verValid == 0) {
-                if (ticks > 0)
-                    ticks--;
-                if (ticks != 0)
-                    break;
-                DbgLvlOut(DbgFd, DbgLvlInfo + 1, "%s() Timeout, GPS not detected.\n", __func__);
-                if (g_FlexGPS.restartCnt <= 4) {
-                    g_FlexGPS.restartCnt++;
-                    DbgLvlOut(DbgFd, DbgLvlInfo + 1, "%s() Suggesting another restart (%d)\n", __func__,
-                              g_FlexGPS.restartCnt);
-                    FlexGPS_MgrState = 0;
-                } else {
-                    DbgLvlOut(DbgFd, DbgLvlInfo + 3, "%s() $ERR Ran out of restart retries\n", __func__);
-                    if (g_FlexGPS.verX20 == 1) {
-                        DbgLvlOut(DbgFd, DbgLvlInfo + 3, "%s() Switching to HW_DEFECT\n", __func__);
-                        FlexGPS_MgrState = 11;
-                        FlexGPS_BailCnt = 0;
-                    } else {
-                        DbgLvlOut(DbgFd, DbgLvlInfo + 3, "%s() Switching to FLASH_DEFECT\n", __func__);
-                        FlexGPS_MgrState = 12;
-                    }
-                    if (g_FlexGPS.verX20 == 1 && g_FlexGPS.updMode == 1) {
-                        DbgLvlOut(DbgFd, DbgLvlInfo + 3, "%s() $ERR Update failed, can't start ROM\n", __func__);
-                        FlexGPS_setUpdateMode(5);
-                        FlexGPS_MgrState = 13;
-                    }
-                    if (g_FlexGPS.verX20 == 2 && g_FlexGPS.updMode == 4) {
-                        DbgLvlOut(DbgFd, DbgLvlInfo + 3, "%s() $ERR Update failed, can't start FLASH\n", __func__);
-                        FlexGPS_setUpdateMode(6);
-                        FlexGPS_MgrState = 13;
-                    }
-                }
-                break;
-            }
-            DbgLvlOut(DbgFd, DbgLvlInfo + 1, "%s() %d wait ticks remaining\n", __func__, ticks);
-            if (g_FlexGPS.mode == 6) {
-                FlexGPS_MgrState = 3;
-                break;
-            }
-            FlexGPS_MgrState = 1;
-            if (g_FlexGPS.verX20 != g_FlexGPS.verX1c) {
-                DbgLvlOut(DbgFd, DbgLvlInfo + 3, "%s() $ERR Incorrect Reboot! (requested = %d, got = %d)", __func__,
-                          g_FlexGPS.verX20, g_FlexGPS.verX1c);
-                if (g_FlexGPS.updMode == 1 || g_FlexGPS.updMode == 4) {
-                    FlexGPS_setUpdateMode(7);
-                    FlexGPS_MgrState = 9;
-                }
-                if (g_FlexGPS.updMode == 0)
-                    FlexGPS_MgrState = 10;
+                FlexGPS_MgrState = 0;
             } else {
-                if (g_FlexGPS.updMode == 1) {
-                    DbgLvlOut(DbgFd, DbgLvlInfo + 1, "%s() Update commencing, ROMBoot done\n", __func__);
-                    FlexGPS_setUpdateMode(2);
-                    g_FlexGPS.setBootMode(1);
-                    DbgLvlOut(DbgFd, DbgLvlInfo + 1, "%s() Set update download baudrate to NavLibs %baud\n", __func__,
-                              g_FlexGPS.updBaudrate);
-                    NLUpdAdapt_SetBaudrate(g_FlexGPS.updBaudrate);
-                    NLUpdAdapt_GpsUpdateStart(&g_FlexGPS.update, g_FlexGPS.model);
-                    FlexGPS_MgrState = 8;
-                }
-                if (g_FlexGPS.updMode == 4) {
-                    FlexGPS_setUpdateMode(0);
-                    FlexGPS_MgrState = 1;
-                }
-            }
-            break;
-        case 8:
-            ret = NLUpdAdapt_GetResult();
-            if (g_FlexGPS.updResult != ret) {
-                g_FlexGPS.updResult = ret;
-                DbgLvlOut(DbgFd, DbgLvlInfo + 1, "FlexGPS_Man. Updatefortschritt %d\n", ret);
-            }
-            ret = NLUpdAdapt_GpsUpdateStop();
-            if (ret != 0 && FlexGPS_Timestamp() < FlexGPS_UpdTimeout)
-                break;
-            DbgLvlOut(DbgFd, DbgLvlInfo + 3, "%s() Upload complete, invoking last restart from Flash (err = %d)\n",
-                      __func__, ret);
-            if (ret != 0) {
-                DbgLvlOut(DbgFd, DbgLvlInfo + 1, " FlexGPS-Update $ERR Timeout!\n");
-                GpsDecAdapt_SetPlainMode(0);
-            }
-            FlexGPS_ChangeGPS_SIO_Baudrate(g_FlexGPS.baud, g_FlexGPS.parity);
-            FlexGPS_setUpdateMode(4);
-            g_FlexGPS.verX20 = 2;
-            FlexGPS_MgrState = 13;
-            break;
-        case 9:
-            DbgLvlOut(DbgFd, DbgLvlInfo + 3, "FlexGPS_Man. $ERR Upd-Result = %d\n", NLUpdAdapt_GetProgress());
-            DbgLvlOut(DbgFd, DbgLvlInfo + 1,
-                      "FlexGPS_Man. Update abbrechen + \334bergang zum Reset. Evt. erholt er sich.\n");
-            FlexGPS_setUpdateMode(0);
-            FlexGPS_MgrState = 0;
-            break;
-        case 10:
-        case 12:
-            DbgLvlOut(DbgFd, DbgLvlInfo + 3,
-                      "%s() $ERR FLASH ERROR: No GPS-Flash or Firmware in Flash found, try GPS Update\n", __func__);
-            DbgLvlOut(DbgFd, DbgLvlInfo + 3, "%s() $ERR FLASH ERROR: or to invert dev-sysregs signal GPSRom\n",
-                      __func__);
-            DbgLvlOut(DbgFd, DbgLvlInfo + 3, "%s() $ERR Bailed out mStatus = %d\n", __func__, FlexGPS_MgrState);
-            if (FlexGPS_MgrState == 12) {
-                DbgLvlOut(DbgFd, DbgLvlInfo + 3, "%s() $ERR FLASH DEFECT: Override, starting from ROM\n", __func__);
-                FlexGPS_MgrState = 0;
-                g_FlexGPS.verX20 = 1;
-            } else if (FlexGPS_MgrState == 10) {
-                DbgLvlOut(DbgFd, DbgLvlInfo + 3, "%s() $ERR FLASH ERROR: Override, allowing ROM-START\n", __func__);
-                FlexGPS_MgrState = 1;
-            }
-            FlexGPS_PrintStats(DbgFd);
-            break;
-        case 11:
-            if (FlexGPS_BailCnt == 0) {
-                DbgLvlOut(DbgFd, DbgLvlInfo + 3, "%s() $ERR Bailed out mStatus = %d\n", __func__, FlexGPS_MgrState);
-                FlexGPS_PrintStats(DbgFd);
-            }
-            if (++FlexGPS_BailCnt >= 120)
-                FlexGPS_BailCnt = 0;
-            if (FlexGPS_MgrHold == 0)
-                FlexGPS_MgrState = 6;
-            break;
-        case 13:
-            DbgLvlOut(DbgFd, DbgLvlInfo + 3, "Release temp. allocated GPS firmwarefile memory \n");
-            if (g_FlexGPS.updMode == 4) {
-                FlexGPS_ReleaseFwBuffer();
-                FlexGPS_MgrState = 0;
-            } else if (g_FlexGPS.updMode == 5 || g_FlexGPS.updMode == 6) {
-                FlexGPS_ReleaseFwBuffer();
-                FlexGPS_MgrState = 9;
-            } else if (g_FlexGPS.updMode == 0) {
-                FlexGPS_ReleaseFwBuffer();
-                FlexGPS_MgrState = 1;
-            } else {
-                DbgLvlOut(DbgFd, DbgLvlInfo + 3, "STATE UPDATE_FINISHED unknown request\n");
+                DbgLvlOut(DbgFd, DbgLvlInfo + 3, "$ERR: *** FlexGPS_Man. unkown Error %d - Reset requested\n", ret);
                 FlexGPS_MgrState = 0;
             }
+            break;
+        case 5:
+            FlexGPS_MgrState = 5;
             break;
         default:
             FlexGPS_MgrState = 0;
