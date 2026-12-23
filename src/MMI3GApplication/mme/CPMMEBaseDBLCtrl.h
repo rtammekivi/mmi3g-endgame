@@ -176,7 +176,7 @@ public:
 
 class CPMMEPlayer {
 public:
-    void playFile(int mediaId, int position, const CHBString &filename) __asm__("FUN_0918d7c0");
+    void playFile(uint64 mediaId, const CHBString &filename) __asm__("FUN_0918d7c0");
     void setActiveMedia(uint64 deviceId, int enabled, uint64 mediaId, int a, const int &b) __asm__("FUN_0918d768");
 };
 

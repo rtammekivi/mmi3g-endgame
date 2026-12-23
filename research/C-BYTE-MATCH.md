@@ -10337,3 +10337,11 @@ from the final code.
 - **A draft whose callees have no address names**: when the code already lines up, pair the literal loads of the
   listing with the draft's own `.long` symbols in order (aligned on the known ones) to get the addresses for
   `asmtree-syms`.
+
+## A constant 0 between two register arguments can be the high half of a 64-bit argument
+
+- When only the order of the argument loads of one call differs (the firmware loads `r5`, then `mov #0,r6`, then
+  the object into `r4`; ours `r4` first), look at the callee's parameter types again. A `uint64` parameter fed from
+  a 32-bit unsigned value is built in a pseudo pair before the argument registers are loaded, so its low word is
+  loaded ahead of `this` and the `0` is its high word: `player->playFile((unsigned)key.mediaId, filename)` for what
+  was read as `playFile(mediaId, 0, filename)` (`087d4058`). A signed source gives a sign extension instead.
