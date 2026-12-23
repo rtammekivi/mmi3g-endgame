@@ -5433,3 +5433,20 @@ Differences are the number of instructions of the best draft that differ. The fl
   `r9`. Ruled out: reference and by-value results, an inline setter, all flag sets.
 - `092a03e0` (map redrawer constructor): matches apart from the order of the parameter spills and the first store at the
   top. Ruled out: reference and pointer parameters, a const styles member, all flag sets.
+
+## POI texts and intersection zoom (0x8f28000-0x8f2ffff, `lwt/`, `nav/CGraIZ*`)
+
+- `08f28c30` (`CLocationItemReader::read`): the registers of the kind and the description swap (`r7`/`r3`) and `m_kind` is
+  stored with the offset in `r1`. Ruled out: int, short, const and reference kinds, setter helpers, a pointer local.
+- `08f28b38` (`LocationDescriptionTransformer::calcRefineByInclusion`): the firmware keeps the byte offset of the entry on the
+  stack and adds the list base at each use, ours reduces to pointers. Ruled out: accessor, index, entry reference, 14 flag sets.
+- `08f2dfb4` (`CGraIZManDescGenerator::buildPointChunk`): only the loop index (`r12`) and the address of `putShort` (`r13`) swap.
+  The loop is `if (isBuilt) while (i < count) { ...; i++; point++; if (!isBuilt) break; }`. Ruled out: indexed points, temporaries,
+  declaration orders.
+- `08f2e620` (`CGraIZManDescGenerator::buildLaneChunk`): only `isBuilt` (`r11`) and the chunk size (`r10`) swap. The loop index and
+  the chunk start are declared first. Ruled out: declaration orders, `if` and `?:` forms of the `isBuilt` updates.
+- `08f2e23c` (`CGraIZManDescGenerator::buildVectorChunk`): 5 lines; the test that a roundabout vector is not the start vector is
+  `(isRoundabout ^ 1) | (start != i)` without a branch in the firmware, ours branches. Ruled out: `!= 0`, `?:` and negated forms.
+- `08f2f5e4` (`CGraIZServer::measureArms`): same instructions and size, but `xx`, `yy` and the first eigenvalue sum use `r10`, `r11`,
+  `r9` in the firmware and `r9`, `r10`, `r12` in ours. The variables are reused through the function (the coordinate offsets are
+  `xx`/`yy`, the axis is the last loop's difference). Ruled out: separate variables, declaration orders.

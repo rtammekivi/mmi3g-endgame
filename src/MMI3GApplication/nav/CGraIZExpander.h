@@ -38,6 +38,11 @@ public:
     int previous() __asm__("FUN_08ecd33c");
     int position() __asm__("FUN_08eccd98");
     int seek(int position) __asm__("FUN_08ecccf4");
+    void open() __asm__("FUN_08ecdb84");
+    int isInvalid() __asm__("FUN_08ecce40");
+
+private:
+    int m_data[222];
 };
 
 class CGraIZRouteExpander {
@@ -50,6 +55,8 @@ public:
     void rewind() __asm__("FUN_08f32f3c");
     int next(CGraIZVector *vector) __asm__("FUN_08f32f50");
     const SGraIZRoutePoint *points(int *count) const __asm__("FUN_08f32fe8");
+    int hasTunnel() const __asm__("FUN_08f32acc");
+    int hasFerry() const __asm__("FUN_08f2ede4");
 
 private:
     void append(int way);
