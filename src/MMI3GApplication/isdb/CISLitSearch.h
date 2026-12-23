@@ -80,11 +80,14 @@ public:
     int readTarget() __asm__("FUN_08cd3334");
     int openTarget(CISLitLocation location) __asm__("FUN_08cd3620");
     int isStreetSearch() const __asm__("FUN_08cd3a90");
+    int getNextCharacters(short *characters, int maximum, int isComplete) __asm__("FUN_08cd4800");
     int getNumberCharacters(int hasSides, int maximum, short *characters) __asm__("FUN_08cd3abc");
     int getTextCharacters(short *characters, int maximum, int isComplete) __asm__("FUN_08cd3d10");
     int isAccepted(CISLitIterator *iterator) __asm__("FUN_08cd439c");
     int isRootOpen() const __asm__("FUN_08cd4fb8");
     int hasNext() const __asm__("FUN_08cd4fe6");
+    const CISLitSearchEntry *getEntry(int index) const __asm__("FUN_08cd2610");
+    int getType() const __asm__("FUN_08ccb4c0");
     int isDirectory() const __asm__("FUN_08cd501e");
     unsigned getSides() __asm__("FUN_08cd524c");
     int openName(int isFirst, int mode) __asm__("FUN_08cda624");
