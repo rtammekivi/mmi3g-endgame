@@ -1223,14 +1223,17 @@
 080e9248 src/SSSProcess/dsrservice/DSR_StartRecog.c
 080e946c src/SSSProcess/dsrservice/SSDsr_EventCallback.c
 080e95bc src/SSSProcess/dsrservice/SSDsr_RecogCallback.c
+080e9970 src/SSSProcess/dsrservice/SSDsr_Finish.c
 080ea25c src/SSSProcess/dsrservice/DSR_GetRecogResult.c
 080ea668 src/SSSProcess/dsrservice/SSDsr_ResultTimeout.c
 080eb27c src/SSSProcess/dsrservice/DSR_SetStarRecParams.c
 080eb60c src/SSSProcess/dsrservice/DSR_GetStarRecParam.c
 080ec7b8 src/SSSProcess/dsrservice/DSR_AbortRecog.c
+080ec9e0 src/SSSProcess/dsrservice/DSR_LoadPhonetics.c
 080ecce4 src/SSSProcess/dsrservice/DSR_StartTraining.c
 080ecf08 src/SSSProcess/dsrservice/DSR_EndTraining.c
 080ed0d0 src/SSSProcess/dsrservice/DSR_AbortTraining.c
+080ee3b8 src/SSSProcess/dsrservice/SSDsr_SetCheckDSRStrListsInRespGCFStruct.c
 080eee18 src/SSSProcess/recogresult/RecogResult_AddUtteranceScore.c
 080eeec8 src/SSSProcess/recogresult/RecogResult_SendUtteranceScore.c
 080eefec src/SSSProcess/recogresult/RecogResult_AddWordCount.c
