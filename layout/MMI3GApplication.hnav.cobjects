@@ -4833,6 +4833,9 @@ split src/MMI3GApplication/hydra/GLitServer.cc
 split src/MMI3GApplication/hydra/CGLitController.cc
 split src/MMI3GApplication/hydra/CGLoaderRequests.cc
 split src/MMI3GApplication/hydra/CTileAccessor.cc
+split src/MMI3GApplication/hydra/atlasFieldArrays_short.cc
+split src/MMI3GApplication/hydra/atlasFieldArrays_float.cc
+split src/MMI3GApplication/hydra/atlasFieldArrays_byte.cc
 split src/MMI3GApplication/hydra/CGController.cc
 split src/MMI3GApplication/hydra/CGTrailClient.cc
 split src/MMI3GApplication/hydra/CGTerrainClient.cc
