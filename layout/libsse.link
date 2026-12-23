@@ -191,6 +191,7 @@ object call_27180 .text 000272d0 00027308
 object copy_info .text 00027308 00027350
 object init_types .text 00027350 00027404
 object null_check .text 00027404 0002741c
+object tracker_new .text 0002741c 0002755c
 object release_obj2 .text 0002755c 00027620
 object spectrum_levels .text 00027620 000277e0
 object field_ptr_18 .text 000277e0 0002780c
