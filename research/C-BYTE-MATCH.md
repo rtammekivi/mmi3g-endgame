@@ -10705,3 +10705,51 @@ from the final code.
   at the call, the code is behind the loop and the match leaves with `goto`.
 - `a || b || c` becomes `(a | b | c) != 0` only when the operands have the same type; separate tests point to an
   `int`/`unsigned` mix.
+
+## A constant 0 between two register arguments can be the high half of a 64-bit argument
+
+- When only the order of the argument loads of one call differs (the firmware loads `r5`, then `mov #0,r6`, then
+  the object into `r4`; ours `r4` first), look at the callee's parameter types again. A `uint64` parameter fed from
+  a 32-bit unsigned value is built in a pseudo pair before the argument registers are loaded, so its low word is
+  loaded ahead of `this` and the `0` is its high word: `player->playFile((unsigned)key.mediaId, filename)` for what
+  was read as `playFile(mediaId, 0, filename)` (`087d4058`). A signed source gives a sign extension instead.
+- A stack argument popped (`add #4,r15`) between a call and the destructor calls of a following `return` means a jump
+  or label sat between them: `return` right after the call drops the pending pop. A `do { call(...); } while (0);`
+  before the `return` (a statement macro) emits it; a plain block, an empty statement or `(void)0` do not.
+- A local reloaded from its stack slot in the arm after `if (bytes[0] > 5) { ...; return; }` although the register
+  still holds it: the compare was written on the source byte, not on the local (`value = bytes[0]`); comparing
+  `(unsigned)value > 5` keeps the register.
+- A text buffer slot 4 bytes larger than the 128-byte receive buffer beside it is `char buffer[129]`; the frame size
+  and every slot above it show it.
+- A status member stored at its full-object offset (`this+80`) and read back for the test through the base sub-object
+  (`this+20`, `@(60)`) instead of reusing the register: the store went through an inlined proxy getter taking the
+  status by reference, `value = m_player->getMaxDriveTemperature(m_value)` with
+  `const T &getX(int &status) const { status = m_xStatus; return m_x; }`. Writing `m_value = proxy->m_xStatus` keeps the
+  register and is 4 bytes shorter per case (`0892875c`).
+- `cmp/eq #3,r0; bt.s; tst r0,r0; bf` for `x == 3 || x == 0` where ours gives `movt; movt; or; extu.b; tst`: the operands
+  are inline accessor calls (`info.discType() == 3 || info.discType() == 0`), which are not simple operands when the
+  `||` is folded. A member, a reference or a local there gives the `movt` form; a `switch` gives the branches in
+  ascending order. The `movt` form also frees a register, so a pseudo that the firmware spills gets one.
+- `negc; negc; tst rA,rB` for a two-term test where ours has `and; extu.b; tst`: `((v != 0) & (v != 16)) != 0`. Every
+  `&&` form and the bare `&` narrow to a byte.
+- A store left in one arm only (`bf` without delay slot, then the store) where ours has it in the slot of `bf.s`:
+  the firmware assigns the constant in the arm (`if (m == 0) { value = 0; ... } else { value = 1; ... }`), ours
+  copied the member first (`value = m; if (value == 0)`).
+- A key held in `r6`/`r7` through a 64-bit `switch` (ours `r3`/`r4`), and the range subtraction tied to the constant
+  (`mov.l const,r3; ... addc r6,r3`): the default arm passes the same key to a variadic trace
+  (`trace.error("... (%llx) ...", m_request.key)`), so the pseudo is preferred into the third argument pair and stays
+  live past the subtraction. The copy into `r6`/`r7` is a no-op and leaves no instruction: read the format string of
+  every trace call for arguments the listing does not show (`089256c8`).
+- Two callee-saved registers swapped between a hoisted address and a short-lived index: the index is one function-level
+  variable shared by two `case` blocks (`index` in one, the found position in the other), which lowers its priority
+  below the address. Two values in the same register in different arms are probably one variable (`089256c8`).
+- A store to a spilled local kept ahead of the next frame load (`add #1,r2; mov.l r2,@(r0,r14); mov.l @(8,r14),r1;
+  cmp/ge`) where ours loads first and sinks the store into the branch's delay slot: the loaded value is read through
+  an inline accessor (`devices.count()`, `range.end()`), whose `this->m_count` cannot be told apart from the local's
+  slot, so the scheduler keeps the order. A direct `devices.m_count` is known not to overlap (`089256c8`).
+- `cmp/eq r2,r1` with the left operand loaded first where ours has `cmp/eq r1,r2`: the compare is in an inline
+  function taking both by value and comparing them the other way round (`089256c8`).
+- A callee-saved register going to a hoisted address while a loop variable is spilled (or the reverse): move the
+  variable's declaration. Declared after the object whose address is hoisted, a counter starts later, lives
+  shorter and wins the register; the address is then rematerialised at each use (`mov #20,r5; add r14,r5`)
+  (`0890fd28`).

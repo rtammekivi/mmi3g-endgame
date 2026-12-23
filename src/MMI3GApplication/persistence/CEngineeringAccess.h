@@ -990,34 +990,205 @@ public:
     int m_4[3];
 };
 
+struct CMediaIdentifier {
+    CMediaIdentifier();
+    ~CMediaIdentifier();
+    CMediaIdentifier &operator=(const CMediaIdentifier &other) __asm__("FUN_091825cc");
+    long long m_id;
+    int m_8;
+};
+
+class CMediaTypeList {
+public:
+    CMediaTypeList();
+    ~CMediaTypeList();
+    CMediaTypeList &operator=(const CMediaTypeList &other) __asm__("FUN_08928458");
+    void clear() __asm__("FUN_08928714");
+
+private:
+    int m_0[11];
+};
+
+class CMediaDeviceList {
+public:
+    CMediaDeviceList();
+    ~CMediaDeviceList();
+    CMediaDeviceList &operator=(const CMediaDeviceList &other) __asm__("FUN_08928358");
+    long long activeDevice() __asm__("FUN_0892824c");
+    void clear() __asm__("FUN_08928590");
+
+private:
+    int m_0[9];
+};
+
+struct SPlaybackMode {
+    int m_device;
+    int m_repeat;
+    int m_random;
+};
+
+class CPlaybackModeList {
+public:
+    const int &size() const { return m_count; }
+    const SPlaybackMode &at(int index) const __asm__("FUN_0878560c");
+
+private:
+    int m_count;
+    int m_4[6];
+};
+
 class CMediaPlayer {
 public:
     static CMediaPlayer *getProxy(const char *name) __asm__("FUN_0918547c");
     static void releaseProxy(const char *name) __asm__("FUN_091854a8");
+
+    int m_0[28];
+    int m_playbackState;
+    CMediaIdentifier m_activeMedia;
+    int m_80[20];
+    CMediaTypeList m_mediaTypes;
+    CMediaDeviceList m_devices;
+    int m_120[21];
+    CPlaybackModeList m_playbackModes;
+    int m_playbackDevice;
+    int m_194[23];
+    int m_playbackStateStatus;
+    int m_1f4;
+    int m_activeMediaStatus;
+    int m_mediaTypesStatus;
+    int m_200[4];
+    int m_devicesStatus;
+    int m_214[8];
+    int m_playbackModesStatus;
+    int m_playbackDeviceStatus;
+    const int &getPlaybackState(int &status) const
+    {
+        status = m_playbackStateStatus;
+        return m_playbackState;
+    }
+    const int &getPlaybackDevice(int &status) const
+    {
+        status = m_playbackDeviceStatus;
+        return m_playbackDevice;
+    }
+    const CPlaybackModeList &getPlaybackModeList(int &status) const
+    {
+        status = m_playbackModesStatus;
+        return m_playbackModes;
+    }
+    const CMediaDeviceList &getDeviceList(int &status) const
+    {
+        status = m_devicesStatus;
+        return m_devices;
+    }
+    const CMediaIdentifier &getActiveMedia(int &status) const
+    {
+        status = m_activeMediaStatus;
+        return m_activeMedia;
+    }
+    const CMediaTypeList &getMediaTypes(int &status) const
+    {
+        status = m_mediaTypesStatus;
+        return m_mediaTypes;
+    }
+};
+
+struct SKeyState {
+    int m_source;
+    int m_code;
+    int m_state;
 };
 
 class CKeyPanel {
 public:
     static CKeyPanel *getProxy(const char *name) __asm__("FUN_0870814c");
     static void releaseProxy(const char *name) __asm__("FUN_08708178");
+
+    int m_0[25];
+    SKeyState m_key;
+    int m_70[3];
+    int m_keyStatus;
+    const SKeyState &getKeyState(int &status) const
+    {
+        status = m_keyStatus;
+        return m_key;
+    }
 };
 
 class CMmePlayback {
 public:
     static CMmePlayback *getProxy(const char *name) __asm__("FUN_08461f58");
     static void releaseProxy(const char *name) __asm__("FUN_08461f84");
+
+    int m_0[50];
+    CHBString m_videoCodec;
+    int m_cc[4];
+    CHBString m_audioCodec;
+    int m_e0[24];
+    int m_videoCodecStatus;
+    int m_144[2];
+    int m_audioCodecStatus;
+    const CHBString &getAudioCodec(int &status) const
+    {
+        status = m_audioCodecStatus;
+        return m_audioCodec;
+    }
+    const CHBString &getVideoCodec(int &status) const
+    {
+        status = m_videoCodecStatus;
+        return m_videoCodec;
+    }
 };
 
 class CMmeDevice {
 public:
     static CMmeDevice *getProxy(const char *name) __asm__("FUN_08465ab4");
     static void releaseProxy(const char *name) __asm__("FUN_08465ae0");
+
+    int m_0[37];
+    int m_regionCode;
+    int m_98[3];
+    int m_regionCodeStatus;
+    const int &getSystemRegionCode(int &status) const
+    {
+        status = m_regionCodeStatus;
+        return m_regionCode;
+    }
+};
+
+struct CParentalCountry {
+    CParentalCountry(const CParentalCountry &other);
+    int m_0;
+};
+
+struct SParentalMode {
+    int m_level;
+    CParentalCountry m_country;
 };
 
 class CDvdZone {
 public:
     static CDvdZone *getProxy(const char *name) __asm__("FUN_08458ec4");
     static void releaseProxy(const char *name) __asm__("FUN_08458ef0");
+
+    int m_0[60];
+    SParentalMode m_parentalMode;
+    int m_f8[2];
+    int m_discRegionCode;
+    int m_104[8];
+    int m_parentalModeStatus;
+    int m_128[3];
+    int m_discRegionCodeStatus;
+    const SParentalMode &getParentalMode(int &status) const
+    {
+        status = m_parentalModeStatus;
+        return m_parentalMode;
+    }
+    const int &getDiscRegionCode(int &status) const
+    {
+        status = m_discRegionCodeStatus;
+        return m_discRegionCode;
+    }
 };
 
 class CDvdTestListener {
@@ -1035,6 +1206,89 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_09080288");
     int start(CDvdTestListener *listener, unsigned short mode) __asm__("FUN_0908034c");
     int stop(CDvdTestListener *listener) __asm__("FUN_090803a4");
+
+    int m_0[25];
+    unsigned short m_progress;
+    int m_minDataRate;
+    int m_maxDataRate;
+    int m_averageDataRate;
+    unsigned short m_defectiveBlocks;
+    unsigned short m_readBlocks;
+    int m_currentDataRate;
+    unsigned short m_status;
+    int m_progressStatus;
+    int m_minDataRateStatus;
+    int m_maxDataRateStatus;
+    int m_averageDataRateStatus;
+    int m_defectiveBlocksStatus;
+    int m_readBlocksStatus;
+    int m_currentDataRateStatus;
+    int m_statusStatus;
+    const unsigned short &getProgress(int &status) const
+    {
+        status = m_progressStatus;
+        return m_progress;
+    }
+    const int &getMinDataRate(int &status) const
+    {
+        status = m_minDataRateStatus;
+        return m_minDataRate;
+    }
+    const int &getMaxDataRate(int &status) const
+    {
+        status = m_maxDataRateStatus;
+        return m_maxDataRate;
+    }
+    const int &getAverageDataRate(int &status) const
+    {
+        status = m_averageDataRateStatus;
+        return m_averageDataRate;
+    }
+    const unsigned short &getDefectiveBlocks(int &status) const
+    {
+        status = m_defectiveBlocksStatus;
+        return m_defectiveBlocks;
+    }
+    const unsigned short &getReadBlocks(int &status) const
+    {
+        status = m_readBlocksStatus;
+        return m_readBlocks;
+    }
+    const int &getCurrentDataRate(int &status) const
+    {
+        status = m_currentDataRateStatus;
+        return m_currentDataRate;
+    }
+    const unsigned short &getStatus(int &status) const
+    {
+        status = m_statusStatus;
+        return m_status;
+    }
+};
+
+struct SPickupInformation {
+    const int &discType() const { return m_discType; }
+
+    int m_0;
+    int m_4;
+    int m_discType;
+};
+
+struct SDriveState {
+    int m_0;
+    int m_state;
+    int m_temperature;
+};
+
+class CSlotStatusList {
+public:
+    CSlotStatusList(const CSlotStatusList &other);
+    ~CSlotStatusList();
+    int &at(int index) __asm__("FUN_083c9e78");
+    const int &at(int index) const __asm__("FUN_083cf190");
+
+private:
+    int m_0[4];
 };
 
 class CDvdDrive {
@@ -1044,11 +1298,37 @@ public:
     const int &driveError() const { return m_driveError; }
     const int &loaderState() const { return m_loaderState; }
 
+    void eject(int slot, int mode, int force) __asm__("FUN_0844cd40");
+
 public:
-    int m_0[47];
+    int m_0[36];
+    SPickupInformation m_pickup;
+    CSlotStatusList m_slots;
+    SDriveState m_driveState;
+    int m_b8;
     int m_loaderState;
-    int m_c0[18];
+    int m_c0[7];
+    int m_driveStateStatus;
+    int m_pickupStatus;
+    int m_e4;
+    int m_slotsStatus;
+    int m_ec[7];
     int m_driveError;
+    const SPickupInformation &getPickupInformation(int &status) const
+    {
+        status = m_pickupStatus;
+        return m_pickup;
+    }
+    const CSlotStatusList &getSlotInformation(int &status) const
+    {
+        status = m_slotsStatus;
+        return m_slots;
+    }
+    const SDriveState &getDriveState(int &status) const
+    {
+        status = m_driveStateStatus;
+        return m_driveState;
+    }
 };
 
 class CDvdPlayer {
@@ -1058,6 +1338,23 @@ public:
     void setRegionCode(unsigned char region, int stored) __asm__("FUN_09188d78");
     void deleteRegionCounter(int on) __asm__("FUN_09188db8");
     void resetMaxTemperature() __asm__("FUN_09188dec");
+
+    int m_0[25];
+    int m_regionChangesLeft;
+    int m_maxTemperature;
+    int m_6c;
+    int m_regionChangesStatus;
+    int m_maxTemperatureStatus;
+    const int &getRegionChangesLeft(int &status) const
+    {
+        status = m_regionChangesStatus;
+        return m_regionChangesLeft;
+    }
+    const int &getMaxDriveTemperature(int &status) const
+    {
+        status = m_maxTemperatureStatus;
+        return m_maxTemperature;
+    }
 };
 
 

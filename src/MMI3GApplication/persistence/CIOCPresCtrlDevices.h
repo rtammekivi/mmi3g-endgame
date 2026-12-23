@@ -27,6 +27,7 @@ public:
     SIOCRequest &at(int index) __asm__("FUN_089064f4");
     void remove(int first, int last) __asm__("FUN_089065f0");
     void clear() __asm__("FUN_08916d20");
+    void insert(int index, int count, const SIOCRequest &request) __asm__("FUN_089066e4");
 
 private:
     int m_count;
@@ -248,10 +249,18 @@ public:
     void processNextQueueElem() __asm__("FUN_08911f70");
     void processResponseWriteInt(const unsigned char *data) __asm__("FUN_0890ec50");
     void processResponseDeviceList(const unsigned char *data) __asm__("FUN_0890eb1c");
+    void processResponseExtDeviceList(const unsigned char *data) __asm__("FUN_0890ea00");
+    void processResponseFunctionList(const unsigned char *data) __asm__("FUN_0890e8e8");
+    void processResponseProtocolSwitch(const unsigned char *data) __asm__("FUN_0890e7c4");
+    void confirmDeviceList() __asm__("FUN_0890efdc");
+    void confirmExtDeviceList() __asm__("FUN_0890ef04");
+    void confirmFunctionList() __asm__("FUN_0890ee30");
+    void confirmProtocolSwitch() __asm__("FUN_0890ed5c");
     void processResponseDataSetWriteBuffer(const unsigned char *data, int size) __asm__("FUN_0890de20");
     void sendResponseError(int result) __asm__("FUN_0890e070");
     void processTimerEvent(const CHBTimerEvent *event) __asm__("FUN_08916d68");
     void processResponseDataSetReadInt(const unsigned char *data) __asm__("FUN_0890f120");
+    void processResponseDataSetReadBuffer(const unsigned char *data, int size) __asm__("FUN_0890fd28");
     void retryRequest() __asm__("FUN_0891533c");
 
 private:

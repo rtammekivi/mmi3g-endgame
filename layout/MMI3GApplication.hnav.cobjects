@@ -1286,6 +1286,14 @@ split src/MMI3GApplication/hb/CHBOwnerList.cc
 split src/MMI3GApplication/hb/HBDebug.cc
 split src/MMI3GApplication/hb/CHBMOSTFilterList.cc
 split src/MMI3GApplication/hb/CHBProxyBase.cc
+split src/MMI3GApplication/hb/CHBProxyBaseCtor.cc
+split src/MMI3GApplication/hb/CHBTraceScopeListBinary.cc
+split src/MMI3GApplication/hb/hbSignalMask.cc
+split src/MMI3GApplication/hb/CHBSemaphoreCreate.cc
+split src/MMI3GApplication/hb/CHBProxyStatus.cc
+split src/MMI3GApplication/hb/hbAllocMonitor.cc
+split src/MMI3GApplication/hb/CHBProxyBaseState.cc
+split src/MMI3GApplication/hb/CHBApplication.cc
 split src/MMI3GApplication/hb/CHBProxySubscription.cc
 split src/MMI3GApplication/hb/CHBProxySubscriptionList.cc
 split src/MMI3GApplication/hb/CHBFunctionBase.cc
@@ -1579,6 +1587,8 @@ split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl_detailInfo.cc
 split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl_folderPath.cc
 split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl_views.cc
 split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl_requestViewList.cc
+split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl_activeMedia.cc
+split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_constructor.cc
 split src/MMI3GApplication/mme/CMMEDSyncAutoplay.cc
 split src/MMI3GApplication/mme/CMMEDAutoplayQueryMap.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderDMS_selectEntry.cc
@@ -1977,6 +1987,7 @@ split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_readInt.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_timer.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_responseDataSetReadInt.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_writeBuffer.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_response.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlSWVersionInfoIOC_response.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlSWApplication_response.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlBootloaderIOC_response.cc
@@ -3005,6 +3016,7 @@ split src/MMI3GApplication/eng/CEngBt39F.cc
 split src/MMI3GApplication/audio/enumNameAV43.cc
 split src/MMI3GApplication/eng/CEngBt41C.cc
 split src/MMI3GApplication/eng/CEngBt41D.cc
+split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlBtDebug_processEvent.cc
 split src/MMI3GApplication/eng/CEngBt41E.cc
 split src/MMI3GApplication/eng/CEngBt41G.cc
 split src/MMI3GApplication/eng/CEngBt45A.cc
@@ -8877,6 +8889,7 @@ split src/MMI3GApplication/bt/CBluetoothArrayFunctions.cc
 split src/MMI3GApplication/bt/CHBLogDevBluetoothRegister.cc
 split src/MMI3GApplication/bt/CBluetoothSessionMethods.cc
 split src/MMI3GApplication/eng/CEngParkedA.cc
+split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlDab_readBuffer.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_request.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_processFM.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_processDAB.cc
