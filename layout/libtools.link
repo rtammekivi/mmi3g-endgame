@@ -744,6 +744,7 @@ object cc_accum .text 00029ed8 00029f54
 object cc_time_a .text 00029f54 00029fac
 object cc_time_b .text 00029fac 0002a038
 object cc_config .text 0002a038 0002a094
+object cc_init .text 0002a094 0002a220
 object cc_final_error .text 0002a220 0002a2ec
 object cc_deinit .text 0002a3dc 0002a4b0
 object cc_control_value .text 0002a788 0002a7e0
@@ -776,6 +777,7 @@ object ans_enc_size .text 00035190 000351c0
 object ans_get_header .text 000351c0 000352a0
 object ans_enc_reset .text 000352a0 000352f8
 object ans_put_word .text 000352f8 00035390
+object ans_put_bits .text 00035390 000354b0
 object ans_footer .text 000354b0 00035548
 object ans_end_encode .text 00035548 0003559c
 object pdiparser .text 00035e4c 00039cf4 .rodata 0007d7d8 0007dd10 .data 00081fe0 0008275c
