@@ -17,6 +17,7 @@ split src/dev-mv2trace/hb/hbListRemoveInst.cc
 split src/dev-mv2trace/hb/hbListInsertInst.cc
 split src/dev-mv2trace/hb/hbListMembersInst.cc
 split src/dev-mv2trace/hb/hbListCopyInst.cc
+split src/dev-mv2trace/hb/hbListCopyCtorInst.cc
 split src/dev-mv2trace/smallFunctions2.cc
 split src/dev-mv2trace/sleep.cc
 split src/dev-mv2trace/smallFunctions3.cc
@@ -57,3 +58,4 @@ split src/dev-mv2trace/serverCommand.cc
 split src/dev-mv2trace/hb/CHBSemaphore.cc
 split src/dev-mv2trace/traceSend.cc
 split src/dev-mv2trace/messageReceive.cc
+split src/dev-mv2trace/messagePost.cc

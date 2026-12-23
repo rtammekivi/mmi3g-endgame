@@ -5,6 +5,15 @@ int pthread_mutex_lock(void *m);
 int pthread_mutex_trylock(void *m);
 int pthread_mutex_unlock(void *m);
 int pthread_cond_wait(void *c, void *m);
+int pthread_mutexattr_init(void *a);
+int pthread_mutexattr_setpshared(void *a, int shared);
+int pthread_mutexattr_destroy(void *a);
+int pthread_condattr_init(void *a);
+int pthread_condattr_setpshared(void *a, int shared);
+int pthread_condattr_destroy(void *a);
+int pthread_mutex_init(void *m, const void *a);
+int pthread_mutex_destroy(void *m);
+int pthread_cond_init(void *c, const void *a);
 int *__get_errno_ptr();
 }
 
@@ -21,8 +30,52 @@ struct CHBSemaphore {
     int m_count;
     int m_max;
     int m_waiters;
+    void create(int count, int max, bool shared) __asm__("FUN_080466d4");
     int wait(int ms) __asm__("FUN_080467f4");
 };
+
+static inline int sharing(bool shared)
+{
+    if (shared)
+        return 1;
+    return 0;
+}
+
+void CHBSemaphore::create(int count, int max, bool shared)
+{
+    bool ok = false;
+    int available = count;
+    if (max > 0) {
+        if (count < 0)
+            available = 0;
+        if (available > max)
+            available = max;
+        m_max = 0;
+        m_count = 0;
+        m_waiters = 0;
+        int mutexAttributes[8];
+        int condAttributes[8];
+        if (!pthread_mutexattr_init(mutexAttributes) && !pthread_condattr_init(condAttributes)
+            && !pthread_mutexattr_setpshared(mutexAttributes, sharing(shared))
+            && !pthread_condattr_setpshared(condAttributes, sharing(shared)))
+            ok = true;
+        if (ok) {
+            if (pthread_mutex_init(m_mutex, mutexAttributes)) {
+                ok = false;
+            } else if (pthread_cond_init(m_condition, condAttributes)) {
+                pthread_mutex_destroy(m_mutex);
+                ok = false;
+            }
+        }
+        if (ok) {
+            m_created = 1;
+            m_max = max;
+            m_count = available;
+        }
+        pthread_condattr_destroy(condAttributes);
+        pthread_mutexattr_destroy(mutexAttributes);
+    }
+}
 
 int CHBSemaphore::wait(int ms)
 {
