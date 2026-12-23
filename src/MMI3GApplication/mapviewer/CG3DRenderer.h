@@ -57,6 +57,24 @@ struct SG3DVertex {
 struct SG3DTile {
     enum { Loaded = 1, Visible = 2, Hidden = 4, Locked = 16 };
 
+    ~SG3DTile() {}
+    SG3DTile &operator=(const SG3DTile &other)
+    {
+        m_position = other.m_position;
+        m_flags = other.m_flags;
+        m_20 = other.m_20;
+        m_vertices = other.m_vertices;
+        m_28 = other.m_28;
+        m_32 = other.m_32;
+        m_36 = other.m_36;
+        m_40 = other.m_40;
+        m_44 = other.m_44;
+        m_cell = other.m_cell;
+        m_level = other.m_level;
+        m_60 = other.m_60;
+        m_64 = other.m_64;
+        return *this;
+    }
     int isUnlocked() const { return !(m_flags >> 4 & 1); }
 
     SGGlobePosition m_position;
@@ -65,22 +83,18 @@ struct SG3DTile {
     void *m_vertices;
     int m_28;
     int m_32;
-    int m_36[3];
+    int m_36;
+    int m_40;
+    int m_44;
     SG3DPoint m_cell;
     int m_level;
     int m_60;
     int m_64;
 };
 
-class CG3DTileList {
+class CG3DTileList : public CHBList<SG3DTile> {
 public:
     SG3DTile &operator[](int index) __asm__("FUN_092f759c");
-
-private:
-    int m_count;
-    int m_capacity;
-    SG3DTile *m_data;
-    SG3DTile m_default;
 };
 
 class CG3DTextureIds {
@@ -102,6 +116,14 @@ public:
 
     int m_0[43];
     SGGlobePoint m_size;
+};
+
+class CG3DModelView {
+public:
+    void close() __asm__("FUN_09321094");
+
+private:
+    int m_0;
 };
 
 struct SG3DGrid {
@@ -174,7 +196,12 @@ private:
     unsigned m_shadowTexture;
     int m_3876[5];
     CGGlobeBufferedRect m_bufferedRect;
-    int m_3912[14];
+    int m_3912[8];
+    int m_buffer;
+    int m_3948;
+    int m_hasBuffer;
+    int m_3956[2];
+    SGGlobeDevice *m_device;
     int m_isPerspective;
     int m_3972[73];
     SGGlobeTarget m_target;
@@ -185,7 +212,9 @@ private:
     float m_heightFactor;
     int m_4440[3];
     SG3DHeights m_heights;
-    int m_4500[154];
+    int m_4500[2];
+    CG3DModelView m_modelView;
+    int m_4512[151];
     float m_heightScale;
 };
 

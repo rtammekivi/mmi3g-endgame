@@ -135,16 +135,16 @@ public:
 };
 
 struct SGGlobeNameState {
-    void reset() { m_isLoaded = 0; }
+    void setDevice(SGGlobeDevice *device) { m_device = device; }
 
     int m_0[3];
-    int m_isLoaded;
+    SGGlobeDevice *m_device;
 };
 
 class CGGlobeNames {
 public:
     void releaseTextures(int context) __asm__("FUN_09286cb8");
-    void reset() { m_state.reset(); }
+    void setDevice(SGGlobeDevice *device) { m_state.setDevice(device); }
 
     int m_0[383];
     SGGlobeNameState m_state;
@@ -152,16 +152,16 @@ public:
 };
 
 struct SGGlobeNameView {
-    void releaseTextures()
+    void setContext(int context)
     {
         pthread_mutex_lock(m_mutex);
-        m_names.releaseTextures(0);
+        m_names.releaseTextures(context);
         pthread_mutex_unlock(m_mutex);
     }
-    void unload()
+    void setDevice(SGGlobeDevice *device)
     {
         pthread_mutex_lock(m_mutex);
-        m_names.reset();
+        m_names.setDevice(device);
         pthread_mutex_unlock(m_mutex);
     }
 
@@ -174,8 +174,15 @@ struct SGGlobeContext {
     void releaseNames()
     {
         if (m_nameView) {
-            m_nameView->releaseTextures();
-            m_nameView->unload();
+            m_nameView->setContext(0);
+            m_nameView->setDevice(0);
+        }
+    }
+    void loadNames()
+    {
+        if (m_nameView) {
+            m_nameView->setContext(1);
+            m_nameView->setDevice(m_device);
         }
     }
 
@@ -375,6 +382,7 @@ struct SGGlobePixelOffset {
 };
 
 struct SGGlobePixelRect {
+    SGGlobePixelRect();
     SGGlobePixelRect(const SGGlobePixelOffset &position, const SGGlobePixelOffset &size);
     SGGlobePixelRect(const SGGlobePixelRect &other);
     SGGlobePixelRect &operator=(const SGGlobePixelRect &other) __asm__("FUN_080bbd40");
