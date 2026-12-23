@@ -96,14 +96,16 @@ Halfwords that differ in brackets.
   function; `for (;;)` with the two exits keeps `conn` and `steps` swapped. The firmware copies the loop's first test
   (`first` reloaded, `out` and `file` in registers) ahead of the loop and at its end; ours is too long to copy
   ("can't be copied because its size = 28" in `.bbro`). Ruled out: operand orders, a found flag, written-out rotations.
-- `starter_find` `0804e1c0`: two delay slots left. Matches but for them with `if (name != NULL && pos != NULL) { st =
-  starters.first; *pos = 0; while (st != NULL) { names = st->names; if (names != NULL) { for (i = 0; names[i] != NULL;
+- `starter_find` `0804e1c0`: one delay slot left. Matches but for it with `if (name != NULL && pos != NULL) { st =
+  starters.first; *pos = 0; while (st != NULL) { names = st->names; for (i = 0; names != NULL && names[i] != NULL;
   i++) { if (names[i][0] != '\0' && strcmp(name, names[i]) == 0) { MC_DEBUG(3, 0x10, ..., *pos, st->argv[0]); return
-  st; } } } st = st->next; (*pos)++; } } return NULL;` (the count lives in a register, loop.c shadows `*pos`). The
-  firmware's `names == NULL` branch takes `mov r10,r1` from its target into the slot and the found path has `mov
-  r10,r0` before `lds.l`, in the slots of the debug branches; ours fills neither. Ruled out: `continue` for the null
-  test (other layout), a local counter with `*pos = n` at four places, early `return NULL` forms (they set `r0` before
-  the first branch).
+  st; } } st = st->next; (*pos)++; } } return NULL;` (the count lives in a register, loop.c shadows `*pos`). The null
+  test in the loop condition shifts the block frequencies enough that the debug print moves behind the found path's
+  return, as in the firmware; with a separate `if (names != NULL)` around the loop the print stays inline. Left: the
+  firmware's `names == NULL` branch takes `mov r10,r1` from its target into the slot (`bt.s`), ours is a plain `bt`.
+  Ruled out: `continue` for the null test or for an empty name (other layout), a local counter with `*pos = n` at four
+  places, early `return NULL` forms (they set `r0` before the first branch), `st` as the result variable, the outer
+  loop as `for` with either increment order, `st->names` without the local.
 - `verbose_parse` `0804bb60`: 4 halfwords, the entry only. The cases stand in the order `v 0 B L M T b c d g i l m n o
   p r s t u`; `int c; int known; while ((c = *options) != '\0') { known = 1; switch (c) {...; default: known = 0;
   break; } if (!known) MC_DEBUG(0, 1, "verbose option '%c' not supported\n", *options); if (single) break; options++;

@@ -10482,3 +10482,6 @@ from the final code.
   path: the message stands after the switch behind a flag the default case clears (`known = 0`), and the other cases
   store through a pointer. The stores kill the byte at the join and jump threading moves the message back into the
   default case (multicored `verbose_parse`).
+- Block order can hang on a frequency a hair under a threshold of the reorder pass (`-da`, `.bbro`: a block alone in
+  its trace). A null test moved from an `if` around a loop into the loop condition (`for (i = 0; p != NULL && p[i] !=
+  NULL; i++)`) changes the frequencies without changing the instructions (multicored `starter_find`).
