@@ -11070,3 +11070,111 @@ from the final code.
   CHBString(locked); }`). cse gives the zero stores the oldest register that holds 0; skipping over an `if` body
   (`-fcse-skip-blocks`) keeps that knowledge unless the body sets the register. The copy through it does not show in
   the code (`mov r0,r5`), so only the fresh zero gives it away (`083b7948`).
+- A split base (`p + 252`, field at `@(52,rN)`) kept in a callee-saved register for a field that the firmware reads
+  through `mov.w #304,r0; mov.l @(r0,rP)` each time: cse carried the base over a skipped block. It only skips a block
+  whose end label has one use, so the firmware's source repeats the guard in two statements (`if (p->cfg != NULL &&
+  p->name != NULL) {...} if (p->cfg != NULL && f(&p->cfg) != 0)`): the first test's false edge shares the label and
+  each read forms its address again, which combine folds back to `p + 304` (libscp_core `rmss_deinit.c`).
+- Constant `switch` cases whose shared store block sits behind the second case with the later cases jumping back to
+  it: the common tail is longer than the store. With `p++; flag = 0;` written in every case the cases are merged pair
+  by pair from the first; a join behind the `switch` leaves the store in the last case (`gcfstring_unescape.c`).
+- **A field loaded into `r4`, tested there and copied to a callee-saved register only in the block that goes on
+  (`mov.l @(44,r3),r4; tst r4,r4; ...; mov r4,r8`, the stores of that block still through `r4`)**: two pseudos joined
+  by a copy that cse2 must leave alone. cse makes the new register of a copy the canonical one only if it is used
+  after the end of the path being scanned or before its start; every `else` block starts a path of its own with nine
+  fresh branches, so a local first set by the copy is replaced by the older load register and one callee-saved
+  register holds both. A local with an initialiser (`T *sub = NULL;`, dead and deleted by flow) is referenced before
+  every later path, stays canonical, and the load register dies at the copy; it inherits the copy's `r4`
+  preference and regcprop rewrites the uses behind the copy back to `r4`. Read the field into the local after the
+  stores (`(*pp)->sub->x = ...; sub = (*pp)->sub;`). This is the natural form of what `register T *t
+  __asm__("r4")` forces (libscp_core `rmss_subinit.c`).
+- A helper result in a frame slot (`mov #0,r1; mov.l r1,@r14` ... `mov.l @r14,r1; tst r1,r1`) is an ordinary spill: all
+  callee-saved registers are taken. Count what the original keeps alive across the helper's call: a parameter passed
+  on to the helper (`helper(sub, config)`) stays in its register where `sub->config` read back frees it for the result.
+- Loads repeated after stores through other pointers (`mov.l @r13,r1; mov.l @(44,r1),r8` after a store of the same
+  pointer type): GCC 3.4 gives every pointer type its own alias set. Give the fields their real types (function
+  pointer types, `void *privateData`, an opaque `struct ConfigMgr *`), then sweep the store order.
+- **Zero taken from an earlier call result, kept in a callee-saved register** (`mov r0,r8` in the delay slot of the
+  `!= 0` branch, `mov.l r8,@(12,r14)` blocks later, where ours copies the newest result, `mov r0,r1`): when two
+  results are both known zero, cse puts them in one quantity and keeps the older register only if it is used again
+  after the newer one's last use and beyond the path. The earlier result's variable is reused for later calls
+  (`ret = get(); if (ret == 0) { rc = recv(); ... ret = Parse(); if (ret != 0)`), the newer one is not
+  (libscp_core `sSasSub_ReadThread`).
+- **Callee-saved register saved but never used, second cause**: a pointer variable copied from another callee-saved
+  one (`p = h` after a call result) is given its own register by global alloc; the hard-register copy propagation
+  after reload rewrites its uses to the source and the dead copy goes, leaving only the save. A variable the allocator
+  seems to place one register too high sits above such a copy (libscp_core `sSasSub_Init`, `p`/`h`).
+
+- **`xor #1` on a flag in one loop test, `cmp/eq #1; negc` on the same flag in a later one**: the flag is a `_Bool`
+  tested as `!found` in the first (`TRUTH_NOT_EXPR` expands to the `xor`) and as `found != 1` in the second. With
+  `found != 1` in both, cse2 replaces the later loop's `-1` with the first one's, the shared `-1` stops combine and
+  moves the scratch registers in between (libscp_core `Tracer_DeleteElem`).
+- Frame slots zeroed from two registers (`mov.l r8,@(24,r14)` next to `mov.l r11,@(4,r14)`): locals whose address is
+  taken are stores that cse feeds from the first zero register, locals that merely got no register are set by reload
+  from the newest one. The split gives the order of the initialisers (`ret`, `rc`, `index`, `found` against `ret`,
+  `found`, `rc`, `index`).
+- A variable that needs `__asm__("" : "+r" (rc))` to reach a register has too few uses: the author kept every call
+  result in it (`rc = DeleteKey(...); if (rc == 0)`) where the draft tests the call directly.
+- **`clrt; movt rN` where a zero is needed** (`rN` then stored to several fields): a comparison that cse folded to
+  false sits right in front of the first zero store, and the zero is taken from the T bit instead of the register
+  that already holds 0. It is a second null check the compiler knows the answer to, written as its own `else if`
+  (`if (t == NULL) ret = 1; else if (n == NULL) ret = 1; else { n->count = 0; ...`); in one `||` fold merges the two
+  tests ahead of the branch and the `clrt` dies. `sett; movt` for a 1 is the same with a test known true. An inlined
+  static helper called with an already checked pointer gives this (libscp_core `Tracer_Init`).
+- Two failure tests sharing one `ret = 1` with the success loop behind them: the failure arm is written first
+  (`if (rc != 0) { if (rc != 9) ret = 1; } else { while ... }`); `if (rc == 0) { loop } else if (rc != 9)` puts
+  the arm behind the loop and gives the test its own `ret = 1`.
+- **A helper's `if (ret != 0)` tail jumping straight past the caller's test of the same result** (`bt.s` to the
+  success code, while the path behind the cleanup call still has `tst r8,r8; bt`): the caller tests the inlined
+  helper directly (`else if (sHelper(h, &sub) != 0)`). With `(ret = sHelper(...)) != 0` the two tests are on different
+  pseudos until allocation and the first jump lands on the second test; the later zero arguments then also come from
+  `ret` instead of the newest zero result.
+- Compare block order `cmp/eq big; bt A; tst; bt B; A: ...; default` for a result tested against two constants is a
+  `switch` (cases sorted by value), not an `if`/`else if` pair.
+- **Two tests merged into `negc`/`movt` arithmetic where the original branches on each**: the checks were nested
+  `if (a) if (b) if (c) { ... }` with a result code set between them, not one `a && b && c`.
+- `cmp/eq rA,rB` against `cmp/eq rB,rA` on a field and a call result follows the source operand order
+  (`msg->nbytes != call()`).
+- **A result variable in a caller-saved register with a save and restore around the one call it crosses**, where
+  ours spills it to the same slot: global only takes a call-clobbered register when the pseudo has more than four
+  references per call crossed, counted before cross-jumping. One more `ret = N` gets there: two failure checks with
+  the same code written as `if (a == NULL) ret = 2; else if (*b == NULL) ret = 2;` instead of one `||`.
+- **A spilled variable loaded again for the second of two null tests** (`mov.l @(20,r14),r0; tst; bt.s; mov.l
+  @(20,r14),r2; mov.l @r2,r1`): the tests are separate `else if` arms with the same body; the label between them
+  ends reload inheritance. One `p == NULL || *p == NULL` reuses the first register.
+- `if (flag && ret == 0)` on a plain `int flag` compiles to `movt` and an `and` with the raw flag;
+  `(ret == 0) & flag` is folded into a branch on `ret` and `and #1`. Loop conditions with `negc`/`movt` and
+  `tst rA,rB` are `(p != NULL) & (ret == 0)` written with `&`, the pointer assignment inside the first operand.
+- **Which zero register initialises a spilled counter** follows its place among the zero initialisers: `int ret = 0;
+  int rc = 0; Svc *d = NULL; ... int idx = 0;` stores `rc` from `ret`'s register and `idx` from `d`'s. A parked
+  "Ghidra-shaped draft, register assignment differs" entry is often just this plus a `switch` over the call result
+  and `(rc != 9) & !ret` as the loop condition; rewrite it by hand from a matched sibling before trying variants.
+- **`movt` for `ret == 0` and `xor #1` on a flag, `and`ed** (`(ret == 0) & !empty`): combine turns `!flag` into
+  `flag ^ 1` when every store to the flag is 0 or 1. With both operands `int`, fold first merges the two `== 0`
+  tests into `(ret | empty) == 0`; a flag of another type (`unsigned int empty`) keeps them apart.
+- `add rC,rP` in the delay slot of a loop branch, with `rC` the loop condition: `if ((ret == 0) & (done != 1)) p++;`
+  as the last statement of a `while` on the same condition.
+- Four pointer parameters tested with one branch each to a shared `ret = 2` are four `else if` arms; `a == NULL ||
+  b == NULL || ...` is folded into `movt`/`or` pairs.
+- **A function reading another C object's `char buf[11] = ""` image or its string literals**: it was in the same
+  source file. Add it to that file and widen the object's `.text`/`.rodata` span in the link layout; the 11-byte
+  initialiser image and equal literals are then shared as in the original.
+- **A preset result (`ret = 5`) scheduled into the middle of a block that is repeated at two places, with the
+  failure writing `ret = 3` straight into the caller's variable**: the block is written out at both places (or is a
+  macro), not an inlined helper; a helper's own result variable keeps a `tst`/`mov #3` pair behind it.
+- A failure jump that goes straight to the epilogue past the `if (ret != 0 && msg != NULL)` cleanup: the cleanup
+  sits inside the `if (ret == 0)` block that allocates.
+- **Which pseudo is spilled follows its reference count**: when a parameter sits in a stack slot and is reloaded at
+  every use while a rarely read local has a register, give the local more sets: one `else if` arm per compared name,
+  each with the same two assignments, instead of one `||` chain. Cross-jumping merges the arms back, the unused
+  result of the last compare is the tell (libscp_core `monitorGetConfigCb`, 348/476 to 0).
+- **A `char buf[11] = ""` image ahead of named string arrays**: the image is emitted with the function, the arrays
+  where they are defined. Declare the arrays before the function and define them after it when the image comes first
+  in `.rodata`.
+- **A flag bit read once into a local**: `busy = cfg->flags & 1; if (busy == 0) { ... index = busy; }` keeps the
+  masked value in a callee-saved register and stores it as the zero. `(flags & 1) == 0` inline gave `xor #1; and #1`
+  where the original has `and #1; tst`; `!(flags & 1)` gives the plain form (libscp_core `monitorSetConfigCb`).
+- **Two result variables swapped between two callee-saved registers**: the one with more assignments wins the
+  higher register. One `else if` arm with its own `ret = 3` per failing call in the outer function, and
+  `int ret; ... ret = 0;` as a statement in the inlined helper, swapped `r10`/`r11` back (libscp_core
+  `SSSMonitor_Init`). A statement that the failure paths skip belongs inside the last `else`, not after the chain.
