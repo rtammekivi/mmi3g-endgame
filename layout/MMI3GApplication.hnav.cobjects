@@ -6360,6 +6360,7 @@ split src/MMI3GApplication/nav/CISPosFalt.cc
 split src/MMI3GApplication/nav/CISPosHits.cc
 split src/MMI3GApplication/nav/CISPosBasket.cc
 split src/MMI3GApplication/nav/CISPosIo.cc
+split src/MMI3GApplication/nav/CISPosAhead.cc
 split src/MMI3GApplication/nav/CISPosKernel_match.cc
 split src/MMI3GApplication/nav/CISPosRestart.cc
 split src/MMI3GApplication/nav/CISPosCalibration.cc
