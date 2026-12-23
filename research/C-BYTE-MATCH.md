@@ -10039,3 +10039,36 @@ from the final code.
   `r8` as a table slot, then `mov #9,r8` in a `switch`): the call result tested in between (`cmp/pz r0; cmp/eq #5,r0`)
   is its own variable, so `ret` is dead over the slot's range; with `ret` reused for it ours needs a seventh register
   and spills a parameter (SSSProcess `DsrF_CheckUtterances`).
+
+## Shapes from the StarRec support library (GCC 3.4.4 `-Os`, libtools)
+
+- Store order, reloads and a fresh `mov #0` per store can come from `volatile` on single struct fields: sweep the subsets
+  of volatile fields. A store left out of a call's delay slot is one hint. A volatile `long long` is read in full, a plain
+  one only in the word that is used. Read a volatile field or an argument into its own local ahead of the comparison to
+  fix the load order (`cc_reset.c`, `cc_input_data.c`).
+- Two adjacent zero stores, each with its own `mov #0`, are one `long long` field. A 64-bit range check with two pool
+  constants is `d <= -(2000LL << 32) || d >= (2000LL << 32)`.
+- `p = (T *)(i * sizeof(T) + (int)base)` adds the base to the index, `&base[i]` the index to the base.
+- The arrays of a log macro that is used several times share one frame area only when the function declares them once at
+  its top (`cc_log.h`).
+- A short exit block that sits far ahead of its branch was moved out of a loop by loop.c: the code is inside an enclosing
+  `while (1)` or `do {} while (0)`.
+- A swap whose registers will not settle: assign both elements to locals after the declarations, take the compared field of
+  the second into its own local, and swap the sibling array before the array the locals came from
+  (`uniconv_compose.c`).
+- Setting the error status only in the failing arm (`if (h == 0) rc = E; else {...}`) keeps a later identical `rc = E` that
+  cse drops when the status is preset.
+- `x = b; if (cond) x = a;` against `x = cond ? a : b` can decide whether an unrelated address is hoisted into a register.
+- An `unsigned short` table value compared with 255 keeps `mov.w` and `cmp/eq`; `int` and `unsigned char` become
+  `cmp/eq #-1`.
+- `need > *outlen` gives `cmp/hi`, `if (n * c >= x) more = 0; else more = 1;` gives `cmp/hs; subc; add #1`, and
+  `(a != 0) & (m != i)` gives two `negc` and a `tst`.
+- One lookup inlined several times wants its own `key` variable per use, not one shared variable.
+- A variable whose first set is a constant counts double live length in `update_equiv_regs` and loses priority; assigning
+  it last in every arm shortens its range instead.
+- A guard written `while (bad) { ...; return 0; }` puts a loop label behind it: cse forgets the tested flag there, so the
+  next `p->x = 0` gets a fresh `mov #0` instead of the flag's register (`mempool_new.c`).
+- A pointer preset at its declaration (`E *e = 0; ... e = *h;`) is set twice and stays apart from the tested `*h`: the
+  firmware loads and tests in r4 and copies to the callee-saved register afterwards (`ans_encoder_deinit.c`).
+- A fill or copy loop whose entry branch lands one instruction off: move it to a `static inline` helper with `int`
+  parameters (`src_pull_padded.c`).

@@ -27,9 +27,16 @@ int uio_getSwapFlag(int n)
     return r->swap != 0;
 }
 extern int StarRec_PAL_strlen(const char *s);
+extern int StarRec_PAL_fopen(const char *name, const char *mode);
+extern int StarRec_PAL_fwrite(const void *p, int size, int n, void *fp);
 
-int FUN_00027568(int a, const char *b, const char *c) {}
-PARK_BODY(FUN_00027568);
+void FUN_00027568(int a, const char *b, const char *c)
+{
+    int r = StarRec_PAL_strlen(c);
+
+    if (r != 0) {
+    }
+}
 
 static void FUN_00027590(char *p)
 {
@@ -73,11 +80,57 @@ static int FUN_000275f8(const void *src, unsigned size, unsigned n, int idx)
 extern char *StarRec_PAL_strncpy(char *d, const char *s, int n);
 
 
-int FUN_0002766c(int idx, int a, int b, int c) {}
-PARK_BODY(FUN_0002766c);
-PARK(FUN_0002773c);
+struct uio_hdr {
+    int magic;
+    int size;
+    int version;
+    int w12;
+    int w16;
+    char text[64];
+};
 
-extern int StarRec_PAL_fwrite(const void *p, int size, int n, void *fp);
+void FUN_0002766c(int idx, const char *s, int n, int ver)
+{
+    struct uio_hdr h;
+    struct uio_hdr *p = &h;
+    struct uio_rec *base;
+    struct uio_rec *r;
+    int i;
+
+    h.text[0] = 0;
+    h.magic = ver != 0 ? 0x3220100 : 0x3020100;
+    p->size = 0;
+    p->version = ver;
+    p->w12 = 0;
+    p->w16 = 0;
+    for (i = 0; i < 64; i++)
+        p->text[i] = 0;
+    if (s != 0)
+        StarRec_PAL_strncpy(p->text, s, n > 63 ? 63 : n);
+    base = uio_tab;
+    r = &base[idx];
+    if (r->size == 0) {
+        if (StarRec_PAL_fwrite(&h, 84, 1, (void *)r->fd) != 84)
+            FUN_000275b8(idx, 0x8407);
+    } else {
+        if (FUN_000275f8(&h, 1, 84, idx) != 84)
+            FUN_000275b8(idx, 0x8407);
+    }
+}
+char *FUN_0002773c(char *d, const char *s, int n)
+{
+    const char *p = s + n;
+    int i;
+
+    while (n > 0 && *--p == ' ')
+        n--;
+    p = d;
+    for (i = 0; i < n; i++)
+        *d++ = *s++;
+    *d = 0;
+    return (char *)p;
+}
+
 extern int StarRec_PAL_fread(void *p, int size, int n, void *fp);
 
 int FUN_00027778(int idx, char *dst, int n)
@@ -129,8 +182,14 @@ int FUN_00027778(int idx, char *dst, int n)
     return rc;
 }
 
-int read_ni1(int idx, char *dst, int n) {}
-PARK_BODY(read_ni1);
+int read_ni1(int idx, char *dst, int n)
+{
+    int r = FUN_00027778(idx, dst, n);
+
+    if (r != 0) {
+    }
+    return r;
+}
 
 int skip_ni1(int idx, int n)
 {
@@ -152,8 +211,68 @@ int skip_ni1(int idx, int n)
 }
 
 
-int FUN_0002791c(int idx, int name, int a, int b) {}
-PARK_BODY(FUN_0002791c);
+static inline int uio_check(int idx, struct uio_hdr *h, int got)
+{
+    struct uio_rec *base;
+    struct uio_rec *r;
+
+    if (got != 84) {
+        base = uio_tab;
+        r = &base[idx];
+        r->error = 0x8408;
+        uio_error = 0x8408;
+        return 0;
+    }
+
+    switch (h->magic) {
+    case 0x3020100:
+    case 0x3220100:
+        base = uio_tab;
+        r = &base[idx];
+        r->swap = 0;
+        break;
+    case 0x10203:
+    case 0x12203:
+        base = uio_tab;
+        r = &base[idx];
+        r->swap = 1;
+        break;
+    default:
+        base = uio_tab;
+        r = &base[idx];
+        r->error = 0x840a;
+        uio_error = 0x840a;
+        return 0;
+    }
+    return 1;
+}
+int FUN_0002791c(int idx, int name, int a, int b)
+{
+    struct uio_hdr h;
+    int ok;
+    int got = FUN_00027778(idx, (char *)&h, 84);
+    if (got == -1) {
+        FUN_000275b8(idx, 0x8405);
+        return 0;
+    }
+    ok = uio_check(idx, &h, got);
+    if (ok != 0) {
+        struct uio_rec *base = uio_tab;
+        struct uio_rec *r = &base[idx];
+        r->limit = 84;
+        r->remain = h.size;
+        r->version = h.version;
+        if (r->swap != 0) {
+            FUN_00027590((char *)&uio_tab[idx].limit);
+            FUN_00027590((char *)&uio_tab[idx].remain);
+            FUN_00027590((char *)&uio_tab[idx].version);
+        }
+        if (a != 0)
+            StarRec_PAL_memcpy((void *)a, h.text, b);
+        return 1;
+    }
+    return 0;
+}
 static int FUN_00027a80(int h, int got, int total, int size)
 {
     char tmp[16];
@@ -372,7 +491,81 @@ int uio_open_buffer(char *buf, int size, int a, int b, int mode, int kind)
 ret:
     return i;
 }
-PARK(uio_open);
+int uio_open(const char *name, int a, int b, int mode, int kind)
+{
+    int i;
+    struct uio_rec *r;
+    const char *m;
+    int fp;
+
+    if (name == 0)
+        return -1;
+    if (uio_inited == 0) {
+        uio_tab[0].fd = uio_inited;
+        for (i = 1; i < 64; i++)
+            uio_tab[i].fd = 0;
+        uio_inited = 1;
+    }
+    if (kind == 4) {
+        UIO_FREE(i);
+        if (i > 63)
+            goto full;
+        fp = StarRec_PAL_fopen(name, "rb");
+        if (fp == 0) {
+            FUN_000275b8(i, 0x8406);
+            return -1;
+        }
+        r = &uio_tab[i];
+        r->type = 1;
+        r->limit = 0;
+        r->remain = 0;
+        r->version = 0;
+        r->fd = fp;
+        r->buf = 0;
+        r->size = 0;
+        r->pos = 0;
+        if (FUN_0002791c(i, (int)name, a, b) == 0) {
+            closefile(i, (int)name, "", 0);
+            return -1;
+        }
+        if (uio_verbose != 0)
+            StarRec_PAL_printf("uio_open/r %s (V=0x%08lx, fd=%ld)\n", name, r->version, i);
+    } else if (kind == 8) {
+        switch (mode) {
+        case 2:
+            m = "ab";
+            break;
+        case 1:
+            m = "wb";
+            break;
+        default:
+            goto bad;
+        }
+        UIO_FREE(i);
+        if (i > 63) {
+        full:
+            uio_error = 0x840e;
+            return -1;
+        }
+        fp = StarRec_PAL_fopen(name, m);
+        if (fp == 0) {
+            FUN_000275b8(i, 0x8406);
+            return -1;
+        }
+        r = &uio_tab[i];
+        r->fd = fp;
+        FUN_0002766c(i, (const char *)a, b, 0x2000000);
+        r->version = 0x2000000;
+        if (uio_verbose != 0)
+            StarRec_PAL_printf("uio_open/w %s (Ver=0x%08lx, fd=%ld)\n", name, 0x2000000, i);
+    } else {
+    bad:
+        uio_error = 0x8401;
+        return -1;
+    }
+    uio_tab[i].type = 1;
+    return i;
+}
 int read_ni2(int idx, short *buf, int n)
 {
     unsigned got = FUN_00027778(idx, (char *)buf, n * 2);
