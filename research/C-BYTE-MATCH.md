@@ -9754,3 +9754,30 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   true; error = false; if (second || d) error = true; ... if (error || result)`): its six references put it ahead of
   everything else, which three separate flags can only imitate with a store that leaves code behind. A matched sibling
   with the same call sequence (`startThread` in `HBTimerServerCreate.cc`) shows the shape; look for one first.
+
+## Shapes from the StarRec support library (GCC 3.4.4 `-Os`, libtools)
+
+- Store order, reloads and a fresh `mov #0` per store can come from `volatile` on single struct fields: sweep the subsets
+  of volatile fields. A store left out of a call's delay slot is one hint. A volatile `long long` is read in full, a plain
+  one only in the word that is used. Read a volatile field or an argument into its own local ahead of the comparison to
+  fix the load order (`cc_reset.c`, `cc_input_data.c`).
+- Two adjacent zero stores, each with its own `mov #0`, are one `long long` field. A 64-bit range check with two pool
+  constants is `d <= -(2000LL << 32) || d >= (2000LL << 32)`.
+- `p = (T *)(i * sizeof(T) + (int)base)` adds the base to the index, `&base[i]` the index to the base.
+- The arrays of a log macro that is used several times share one frame area only when the function declares them once at
+  its top (`cc_log.h`).
+- A short exit block that sits far ahead of its branch was moved out of a loop by loop.c: the code is inside an enclosing
+  `while (1)` or `do {} while (0)`.
+- A swap whose registers will not settle: assign both elements to locals after the declarations, take the compared field of
+  the second into its own local, and swap the sibling array before the array the locals came from
+  (`uniconv_compose.c`).
+- Setting the error status only in the failing arm (`if (h == 0) rc = E; else {...}`) keeps a later identical `rc = E` that
+  cse drops when the status is preset.
+- `x = b; if (cond) x = a;` against `x = cond ? a : b` can decide whether an unrelated address is hoisted into a register.
+- An `unsigned short` table value compared with 255 keeps `mov.w` and `cmp/eq`; `int` and `unsigned char` become
+  `cmp/eq #-1`.
+- `need > *outlen` gives `cmp/hi`, `if (n * c >= x) more = 0; else more = 1;` gives `cmp/hs; subc; add #1`, and
+  `(a != 0) & (m != i)` gives two `negc` and a `tst`.
+- One lookup inlined several times wants its own `key` variable per use, not one shared variable.
+- A variable whose first set is a constant counts double live length in `update_equiv_regs` and loses priority; assigning
+  it last in every arm shortens its range instead.
