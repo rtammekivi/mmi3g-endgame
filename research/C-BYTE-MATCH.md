@@ -9775,3 +9775,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - `long` and `int` fields have different alias sets: a load that moved above a store of the other type tells which is which.
 - Halfword and word stores of 0 that share one register: the word store comes first in the source. cse finds a halfword
   constant in a wider register but not the other way round, so `short = 0; int = 0;` loads the zero twice.
+- `cmp/pl rN` at the top of a loop body on a register that only holds 0 or 1 (`movt rN` at the loop end): cse carried the
+  loop condition's `ret == 0` around the back edge into the body's own `if (ret == 0)`; the source has no flag variable.
+  GCC skips that step once an earlier jump of the function was folded, so an early `return ret` before the loop removes
+  it: put the rest of the function inside `if (ret == 0) { ... }`.
