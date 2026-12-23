@@ -22,6 +22,12 @@ public:
 };
 
 struct TGdbTileElement {
+    int isPassable() const __asm__("FUN_0924f5ac");
+    int getLeft() const __asm__("FUN_08cb3d04");
+    int getBottom() const __asm__("FUN_08cb3d08");
+    int getRight() const __asm__("FUN_08cb3d0c");
+    int getTop() const __asm__("FUN_08cb3d10");
+
     unsigned char m_form;
     unsigned char m_1[11];
     unsigned short m_pointAmount;
@@ -34,13 +40,19 @@ public:
 
     struct Elements {
         const TGdbBagElement *getElement(int index) const __asm__("FUN_08caabac");
+        unsigned short getNumberOfElements() const { return m_numberOfElements; }
         int getFirstLineIndex() const { return m_firstLineIndex; }
+        int getFirstAreaIndex() const { return m_firstAreaIndex; }
         int getLastLineIndex() const { return m_lastLineIndex; }
 
-        int m_0[3];
+        int m_0;
+        unsigned short m_4;
+        unsigned short m_numberOfElements;
+        int m_8;
         unsigned short m_12;
         unsigned short m_firstLineIndex;
-        int m_16[2];
+        unsigned short m_firstAreaIndex;
+        unsigned short m_18[3];
         unsigned short m_lastLineIndex;
         int m_28;
     };
@@ -52,6 +64,7 @@ class CGdbRouteMatcher {
 public:
     CGdbRouteMatcher(CGdb *gdb);
 
+    void setVisibleBox(int left, int bottom, int right, int top) __asm__("FUN_08cb75d0");
     void startRouteDrawing(const CRouteIdentifier &identifier, CGdbRouteAdministration &administration,
                            int level, int waitForData) __asm__("FUN_08cb8c24");
     void finishRouteDrawing() __asm__("FUN_08cb8f64");
@@ -73,6 +86,13 @@ public:
     int skipRawRouteElementsByCoordBoundings(CGdbRoutePartDescription &part) __asm__("FUN_08cba110");
     int getNextUnconvertedRoutePart(CGdbRoutePartDescription &part) __asm__("FUN_08cba464");
     int getFirstUnconvertedRoutePart(CGdbRoutePartDescription &part) __asm__("FUN_08cba5f0");
+    int isRouteComplete()
+    {
+        int isComplete = 0;
+        if (m_iterator.getRoutePointer().isValid())
+            isComplete = ((CGdbConvRoute *)m_iterator.getRoutePointer().m_object)->m_isComplete;
+        return isComplete;
+    }
 
 private:
     CGdb *m_gdb;

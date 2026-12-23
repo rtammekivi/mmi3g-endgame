@@ -4770,6 +4770,8 @@ Differences are the number of instructions of the best draft that differ.
   with an explicit data line in the layout. Untried.
 - `08cdc57c` addCode 22: the first four value bytes stay in r8 next to the 64-bit code in r9/r10; ours reuses r8. `08cdc840` findJoined
   119: `text` is spilled in the firmware and stays in r14 in ours.
+- `08cd6ac8` nextText 59 (register names ignored): result in r2 where ours uses r0/r3, with the return branches that follow; gcse shares the addresses of
+  getLocation and position, which the firmware loads again. Tried: `while`, `break` and `return` loops, a start variable, isLast inlines.
 
 ## Navigation device controller (0x8d70000-0x8d9ffff, `nav/CGNavDev*`)
 
@@ -5191,6 +5193,12 @@ Parked:
 - `08eb454c` unloadDestinations 12: loops are right, the address of the unload function goes through r2, ours r1; return types and
   the count getter ruled out.
 - `08eb4a54` createFreeMemory 5: `cmp/ge; bt.s; mov #1; mov #0` at the end, ours `movt`; `if`, ternary, inline getter ruled out.
+- `08ea6da8` reduceLoadingCorridor 5: at the entry of the first two loops `mov.l @r1,r3; mov r3,r1`, ours `mov.l @r1,r1; mov r1,r3`. Ruled out:
+  `for`, `while` and `do` forms, index types, shared and local variables, list and database accessors, references.
+- `08eb7dbc` printMemoryStatus 5: only two frame slots differ (record at 148 and trace stream at 200; ours stream at 148, record at 160). Ruled out:
+  temporaries, inline writers, nested scopes, one struct for info and buffer, stream sizes 4 and 8.
+- `08eb280c` updateSystem 44 of about 900 (belongs in `dbmInstall.cc`): in the retry part the firmware keeps the address of the trace object in a second
+  register, which pushes `start` to the stack (frame 68, ours 64). Ruled out: nested or inlined conditions, all loop forms, declaration orders.
 
 CSISAdaptor (`08ea1f38`-`08ea2ac8`) is untried but read: `d_09a5bd8c` isCreated, `d_09a5bd88` isConnected, `d_09a5bd84` last error,
 `d_09a5bd90` channel, `d_09874976` isDisabled, mutex `d_09d22248`. The writers `08ea25e0` (float), `08ea26c4` (int), `08ea27a4`
@@ -5205,6 +5213,15 @@ Where only the count of differing lines is given, the function has the right str
 - `CGraIZPointList::link` (08f33394), about 10 lines, registers. `CGraIZArea::intersect` (08f31a44), 2 lines. `CGraIZArea::create`
   (08f31868), 43, and `contains` (08f319a8), 30: one draft each.
 - `CGraIZRouteExpander::expand` (08f32b34), 47 lines, one draft.
+- `CGraIZCollector::insertVector` (08f30c8c), 50 of about 970: whole structure and registers right. The first `find` result is in r2, ours r12; a
+  variable of its own for it gives r2 but takes `vector` out of the frame into a register (155). The new point number is stored to its slot
+  before the `isEnd` test and read back as a short; `m_isReverse` is loaded before `m_flags` in `setDirection`. `*const vector`, an `int` accessor for
+  the loop bound and `setPoint(isEnd, index)` on the vector are needed. Ruled out for the number: written-out assignments, a conditional lvalue.
+- `SotTimeReducer::findIndex` (08f46de4): blocks and frame shape right, 1604 of 1620 bytes. The firmware keeps the 64-bit sums in r9:r10 and r11:r12 and
+  spills endX, cornerX and firstX, ours uses r3:r4. The products go through an inline `multiply(long long, long long)`; `(long long)x * y` gives `dmuls.l`.
+- `SPosResult::collect` (08ee1700), 38 of 681, all in the candidate loop: the firmware makes the address of `m_next` (`base + 108`) in the common part and
+  spills it (frame 32, ours 28), and loads `getPath` again in the `m_amount == 0` block. Ruled out: references and pointers to `m_next.m_vid`
+  with four ways of storing (83-112), a base pointer to the slot (42-44).
 - `CNavVersionTelegram::encode` (08f34ac4), 50 lines: the string length stays in r13 and the prefix length is spilled.
 - `SotHistory::restore` (08f37450), 2 lines.
 - `SotWayPointExtractor::extractRange` (08f39c44), 19 lines: point and index swap r12 and r13. `int index = first` at the top gives
@@ -5711,6 +5728,9 @@ Differences are the number of instructions of the best draft that differ. The fl
 - `08f49458` (`xacGetLaneLinks`, the links of a lane from the record `CXacLaneInfo` reads): 3 lines, only `r6`/`r7` of `&offsets` and `&count` in the inlined block
   index lookup of `xacVectors.h` (which needs `*count = 0; *offsets = 0;` in that order). The original allocates `&offsets` first. Ruled out: seven
   shapes of the lookup, both parameter orders, a struct for the pair, all flag sets. `08f490b4` (reads the lane record) inlines the same lookup.
+- `08f490b4` (`xacGetLaneRecord`): 5 lines, `r3`/`r7` of the same two pointers, all else equal. `local_cprop` turns `r14+4` into `offsets+4`, so `count`
+  loses its `REG_EQUIV` and ranks ahead of `offsets`. Passing `&count` first gives the registers but swaps the two frame slots. Ruled out: a
+  struct or union for the pair, const parameters, wrappers, an extra parameter, declaration orders.
 - `08ea4174` (`splitBlockNumber`: FE and layer of a block by interpolation search, with a cached place per process): far off (108 of 428 with register
   names ignored). `begin`/`end` stay in memory at `@(16,r14)`/`@(20,r14)` in the original, for us only as a struct or array passed on. The first layer loop
   walks one pointer, the second indexes twice. The original does not keep the address of the header pointer over the calls. Ruled out: plain, struct, array

@@ -14,9 +14,9 @@ typedef struct SaveTracer {
 } SaveTracer;
 
 static const char kStar[] __attribute__((aligned(4))) = "*";
-static const char kMaxValue[] __attribute__((aligned(4))) = "MaxValue";
-static const char kMaxElemNo[] __attribute__((aligned(4))) = "MaxElemNo";
-static const char kMaxElemValue[] __attribute__((aligned(4))) = "MaxElemValue";
+const char kMaxValue[] __asm__("d_000486f8") __attribute__((visibility("hidden"), aligned(4))) = "MaxValue";
+const char kMaxElemNo[] __asm__("d_00048704") __attribute__((visibility("hidden"), aligned(4))) = "MaxElemNo";
+const char kMaxElemValue[] __asm__("d_00048710") __attribute__((visibility("hidden"), aligned(4))) = "MaxElemValue";
 
 int ConfigMgr_DeleteKey(void *c, const char *section, const char *key);
 int ConfigMgr_StoreFile(void *c, void *file, const char *section, int flags);

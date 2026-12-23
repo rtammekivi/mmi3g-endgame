@@ -34,19 +34,14 @@ firmware file.
 ## Parked
 
 - `PDI_ParseLines` (`0x37360`-`0x39cf4`): the function parked in libpdiparser, same C and same difference.
-- `avn_ComputeMax` (`0x2978c`): the firmware spills `a` at entry, keeps the sum in r10 and the maximum in r13, and
-  shares r7 between the sum and the constant 0; our locals allocate differently. It calls `clamp_abs` (dynarray.c).
-- `FUN_000209fc` (`convert_malloc`, `0x209fc`): firmware keeps src in r11, conv in r13 and the second status in r8;
-  ours shares r8 between src and the second status.
 - uio (`uio` object, `0x27504`-`0x28d64`): one object owns the 64-record table (`.bss` `0x92784`, 40 bytes), the
   256-byte skip buffer (`0x93184`), the last-error/verbose/init words (`.data` `0x81df4`) and the strings from
   `0x78dbc`. Functions still raw sit in the C file as `PARK(name);` stubs and `layout/libtools.park` holds one section per
   stub: `@half` ranges of the firmware body with every PLT `bsrf` word written as
   `.long <sym>@PLT-(<fn>+<bsrf address+4-fn start>-(.))` and every GOT slot load word as `.long <sym>@GOT`, because a
-  raw word no C code references would drop its PLT entry or GOT slot and shift the image. Parked and unmatched:
-  `openfile` (`0x2880c`): the body matches, the firmware spills `a` and keeps `name` in r11 and the zero of the
-  write path in r13; ours keeps `a` in r11. The
-  `.rodata` span of the object grows with each function that gets its strings (up to `openfile`'s `opened`).
+  raw word no C code references would drop its PLT entry or GOT slot and shift the image. The
+  `.rodata` span of the object grows with each function that gets its strings (up to `openfile`'s `opened`). The
+  trace helper `FUN_00027568` is `static`: `closefile` matches either way, `openfile` only with it.
 - Channel controller (`0x29a00`-`0x2dcf4`): `cc_ring` holds the ring buffer globals (`.bss` `0x93384`-`0x9339c`, hidden and
   `nocommon` in the firmware's order, because `microsec_diff` and the log macro read `log_level` and `log_clock`). `cc.h`
   has the full layouts with the `volatile` fields, `cc_log.h` the log macro. A 64-bit division is declared
@@ -73,41 +68,57 @@ firmware file.
   stub with a `noinline` declaration and an `__asm__ volatile ("")` body (without it GCC drops calls whose result
   is unused); one called through the PLT (`StarRecSCF_CheckNextLine`, `GetKeyInfo`) is a global stub with the real
   prototype.
-- `FUN_00018264` (BStr header reader): size right, 4 halfwords differ: the load of `h->w24`/`h->start` into r5 comes before
-  `mov r14,r6` in the two `bstr_header_crc` calls. Inline helpers around the version test or the call are worse.
-- `FUN_00016d9c` (TEF key info with the phonetic alphabet fallback): size right, 10 halfwords differ: the first `strcmp`
-  branch is `bf` in the firmware and `bf.s` with `mov r12,r5` in the slot in ours. `do`/`while` wrappers,
-  inline helpers for the lookup and a `const` key did not change it.
-- `StarRec_SRC_Write_process` (`0x23b6c`): size right, 14 halfwords differ: the two loads of r7 and `add #4,r15` are
-  scheduled in another order.
-- `FUN_0001ab94` (Io text header writer): 12 halfwords differ: `i` and `n` swap r11/r13. Its object would own `.rodata`
-  `0x3e97c`-`0x3e990`. Presetting either, their types and declaration order did not change it.
-- `FUN_00012164` (`0x12164`): 17 halfwords differ.
-- `FUN_00017ca4` (byte swap of a buffer): one extra `mov r10,r0` in ours.
-- `FUN_0002480c` (error code to text): size right, 25 halfwords differ: the frame slots of `fatal` (12) and `text` (16)
-  are swapped, which reorders the prologue, and the firmware moves `text` through r0.
-- `StarRec_BStrWriteInt16Array` (`0x193fc`): 28 halfwords differ: r9/r10/r11 rotate, and one `bf` is `bf.s` in ours.
-- `FUN_000345f8` (ANS bit reader): 237 of 238 halfwords, 31 differ: the firmware has `acc` in r5 and the `h->left`
-  temporary in r7, ours the reverse, and `mov #1,r8` in another slot. `cnt = 1` before the refill, a `next` local, an
-  unsigned `acc` and declaration order had no effect, nor had `volatile` on
-  `left` or `nbits`, presetting `acc` or `cnt++` in place of `cnt = 1`.
-- `StarRecSML_GetColumnSubentries` (`0x1f344`): 182 halfwords differ. The firmware keeps `out` and the status in the
-  stack struct next to the two `GetColumnDataByName` results and reloads them.
-- `FUN_00012c10` (SCF): 131 halfwords differ. The firmware keeps the `added` flag and the key array pointer in stack
-  slots and the count pointer in r13.
-- `FUN_00014f94` (TEF line reader): 854 of 856 halfwords, 417 differ. The firmware has `mov.l @(36,r14),r0` in the `bt.s`
-  slots at `0x1527e` and `0x15466`; in the raw phonetic arm `text` is in r2 and `*ortho` in r1.
-- `StarRec_IoHeaderGet` (`0x1c134`): only a distant draft.
-- `StarRec_ANS_Decoder_Decode` (`0x347d4`, state word at `h[13]`, bit reader `FUN_000345f8`): an early draft as
-  `for (;;) switch (state)` had 819 of 828 halfwords; the firmware tests the entry arguments with a `movt`/`or` chain
-  ahead of the GOT set-up.
-- `StarRec_ANS_Encoder_Encode` (`0x3559c`): an early draft had 1061 of 1112 halfwords; the statuses of its early returns
-  were guesses.
-- `FUN_00015e00` (TEF open core): an early draft had 1323 of 1332 halfwords; the column definition checks are written out
-  per column (ID, Ortho, Pho, Pseudo) and differ in branch layout.
-- `StarRec_CC_InputProcessing` (`0x2b54c`) and `StarRec_CC_OutputProcessing` (`0x2c9c4`): early drafts had 2541 of 2620
-  and 2479 of 2584 halfwords, made before the `volatile` and `long long` fields of `cc.h` and the function-scope log
-  buffers of `cc_log.h` were known. Draft them again from the firmware with those.
+- `StarRec_SRC_Write_process` (`0x23b6c`): 2 halfwords differ: at `0x23c10` the firmware loads `h->out` through r2
+  (`mov.l @(16,r8),r2; mov.l r2,@(28,r14)`), the draft through r1. The draft reads `b = h->out` at its declaration
+  and `a = h->in` inside the first test (`(q->filter != 0) & ((a = h->in) > b)`), with both smoothing calls written
+  out. r1 has to be live across that load: something read before it and kept in a register. Ruled out: both rates at
+  their declarations or both in the test (50 to 70 differ), a separate local for the input rate, `volatile` or `int`
+  rate fields, an inline smoothing helper, the input rate at its declaration with the output rate read in the test
+  (the mirror image, 6 differ).
+- `FUN_0002480c` (error code to text): size right, 25 halfwords differ. The firmware sets `len` to 1 at the entry
+  (`mov #1,r8`) and masks `sub` with that register (`and r8,r9`), `found` gets its own `mov #1,r0`, and the frame has
+  `found` at 8, `fatal` at 12 and `text` at 16. Ruled out: `len = 1` at the declaration with `len = strlen + 1` or
+  `len += strlen` in the fatal arm (2 to 4 halfwords short: `found` is stored from the `len` register), declarations
+  without initialisers followed by assignments in any order (4 short).
+- `FUN_00012c10` (SCF): 131 halfwords differ. The firmware has the count pointer in r13, `v` in r9, and `value`, `rc`,
+  `added` and the key array pointer in the frame (0, 4, 8, 12); all three failures return 7 directly. In the draft the
+  count pointer shares r9 with `v` and the array pointer has r13: in the firmware `v` conflicts with the count pointer,
+  the array pointer and `value`, which the draft's `v` (set late, used to the end) does not. Ruled out: `volatile`
+  array pointer, a second `if (rc == 0)` block for the insert.
+- `StarRec_IoHeaderGet` (`0x1c134`): the draft is 485 halfwords off (93 real lines). Read from the firmware: frame of
+  284 bytes with `line[200]` at 0, `major[20]` at 200, `minor[20]` at 220 (`= {0}`, plain `memset`), `c` at 240, the
+  three out-parameters at 244/248/252, the inlined copy of the handle at 256 and the parser's `line`, `n`, `rc`, `hd`,
+  `pos`, `state` at 260..280; `k` in r8, the read result in r9. The buffer fill and the BOM detection come after the
+  stores of the handle copy and `c = 0` and before `(rc == 0) & (h != 0)`; `done` is a `_Bool` (`(c == '\n') & !done`,
+  loop `(rc == 0) & !done`); the parse loop is `while (state != 5 && rc == 0 && pos < n)`. Ruled out: the preparation
+  merged into the header reader, or called from it as a nested inline (both near 290 real lines, the handle stays in
+  r13 and the `name` slot is reloaded).
+- `StarRec_ANS_Encoder_Encode` (`0x3559c`): a draft has the right size and 745 of 1112 halfwords off. Settled: the
+  argument checks are an `else if` chain like the decoder's; four inlined helpers, the frame-count writer (an `else if`
+  chain on `h`, `dst`, `n`, then `found`, `rc`, `bit` and `nbits = bit + 1`, the test as `m = 1u << bit; if (n & m)`),
+  the common shift (`if (buf != 0) if (n > 0)`, `_Bool odd`), the predictor choice (`abs()` sums, an inlined
+  `min(a, b)`, nested `if (s0 >= min(min(s1, s2), s3)) { mode = 1; ...`, results through `int *best, int *first`) and
+  the estimate (`int *width, int *shift`, the five divisions written plainly); a signed copy of `n` is made before
+  the pre-shift and used from there on; the coding loops are indexed and call through `r = ...; if (r != 0) rc = 3`.
+  Open: the zero stores of `width` and `shift` at the entry use the reload register of `allocated = 0` (r0); with
+  `int width = 0` they get a pseudo in r1 and the `rc = 1` arms merge differently. `shift = width = allocated;` gives
+  the firmware's chain but the stores in the order 36, 40, 8, 12 instead of 8, 12, 36, 40. In the predictor loop the
+  firmware keeps `s0`, `s1` and the walking pointer in the frame, the counter in r0, `s2` r4, `d1` r5, `s3` r8, `p0`
+  r9, `d2` r13; the natural statement orders give a frame of 112 instead of 116 for every declaration order, only
+  scrambled orders reach 116.
+- `StarRec_CC_InputProcessing` (`0x2b54c`): a draft from the firmware with `cc.h` and `CC_LOG` has the firmware's
+  frame (1472 bytes) and 2722 of 2620 halfwords; nothing in it is matched yet. Read from the firmware: an empty
+  `for (i = 0; i < c->n; i++)` loop ahead of the first log line; `ch = c->ch` and `n = c->n` are locals in the frame;
+  the overrun count, the loop indices `i`, `j`, `k` and the eight out-parameters of the SRC calls live in the frame;
+  the reference channel is found by an inlined helper that returns -1 when no channel has `w56` set; the reinit and
+  the adjustment passes walk the channels downwards (`for (j = n - 1; j >= 0; j--)`) and the first one leaves both
+  loops with `i = 2; j = -1`; the frequency retry is a `do { ... } while (rc != 0)` around `StarRec_SRC_Read_setParam`.
+  The frame has the locals in the order `i`, `k`, `j`, `ch`, `n`, the overrun count, `rc` (948 to 972) after the four
+  register parameters (932 to 944); the counter read loop ends on `(v != h->t.w4) | (h->b4 != 0)`; the overrun passes
+  test `k != 0` first (discard) and take the maximum in the `else`. Open from there: the firmware addresses the frame
+  through r11 and r13 where the draft uses r7 and r8.
+- `StarRec_CC_OutputProcessing` (`0x2c9c4`): not drafted again; an early draft had 2479 of 2584 halfwords, made before
+  the `volatile` and `long long` fields of `cc.h` and the function-scope log buffers of `cc_log.h` were known.
 
 ## Build facts for C objects
 

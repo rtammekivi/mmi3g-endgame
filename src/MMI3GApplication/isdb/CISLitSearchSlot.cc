@@ -77,7 +77,7 @@ int CISLitSearchPool::openTexts(CISLitColumns *columns, int amount)
     return prepare(columns, 0) ? count : 0;
 }
 
-int CISLitSearchPool::searchName(const CISLitColumns *columns, int first, int last, int mode)
+int CISLitSearchPool::searchName(const CISLitColumns *columns, int x, int y, CISLitPoiHandler *handler)
 {
     if (!prepare(columns, 0))
         return 0;
@@ -88,7 +88,7 @@ int CISLitSearchPool::searchName(const CISLitColumns *columns, int first, int la
     int column = columns->getLastUsed(columns->m_type);
     if (column >= 9 && column <= 17 && atoi(columns->m_columns[column].m_text) == 16)
         text = columns->m_columns[column - 1].m_text;
-    return active->m_search.searchName(first, last, text, mode);
+    return active->m_search.searchName(x, y, text, handler);
 }
 
 int CISLitSearchPool::openLocation(const CISLitLocation *location, CISLitColumns *columns)

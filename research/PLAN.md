@@ -175,30 +175,10 @@ functions go to C one file each (`research/videotest.md`).
 Harman's video input resource manager against libgf.so.1, GCC 3.4.4 `-m4a` C, 24 functions behind the asm-first
 link; functions go to C one file each (`research/dev-videoctrl.md`).
 
-## snoopy
-
-The SPOT filesystem activity monitor, GCC 3.4.4 C++ against libecpp-ne behind the asm-first link; functions go to C++ one file
-each (`research/snoopy.md`).
-
-## thogs
-
-The SPOT top CPU thread monitor, GCC 3.4.4 C++ against libecpp-ne behind the asm-first link; functions go to C++ one file
-each (`research/thogs.md`).
-
-## proc_tracker
-
-The thread tracker over direct serial output, GCC 3.4.4 `-O2` with the frame pointer, against libecpp-ne,
-behind the asm-first link; functions go to C one file each (`research/proc_tracker.md`).
-
 ## PrintTime
 
 The boot-time stamp printer, a static executable with QNX's libc linked in, behind the asm-first link; its own
 functions go to C one file each, the static libc stays in asm (`research/PrintTime.md`).
-
-## if-test
-
-The conditional command runner (board, PCI device, file tests; `$IP`/`$SERVER` substitution), GCC 3.4.4 against
-libsocket and libc, behind the asm-first link; functions go to C one file each (`research/if-test.md`).
 
 ## Harman ifs-root binaries still copied from stock
 

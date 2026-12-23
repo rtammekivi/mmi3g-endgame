@@ -73,8 +73,8 @@ int CGdbRoutePartDescription::clipEndPoint(int nodeIndex, int posX, int posY)
 
 void CGdbRoutePartDescription::clear()
 {
-    m_firstRawRouteIndex = -1;
-    m_lastRawRouteIndex = 0;
+    m_firstRawRouteIndex = 0xffff;
+    m_numberOfRawRouteVectors = 0;
     m_bagElement = 0;
     m_tile = CGdbElementBagPointer();
     m_bag = CGdbElementBagPointer();

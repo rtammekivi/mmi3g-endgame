@@ -1,0 +1,59 @@
+/* cflags: -Os -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-exceptions -fno-rtti -fno-builtin -fcheck-new */
+#include <stdio.h>
+#include <stdlib.h>
+#include "THBVector.h"
+
+THBVectorBase::THBVectorBase(int capacity)
+{
+    m_size = 0;
+    m_capacity = capacity;
+    if (m_capacity <= 0)
+        m_capacity = 4;
+}
+
+int THBVectorBase::checkInsert(int index, const void *element, int line) const
+{
+    return index >= 0 && index <= m_size && element != 0;
+}
+
+int THBVectorBase::checkRemove(int from, int to, int line) const
+{
+    return from >= 0 && to < m_size && from <= to;
+}
+
+int THBVectorBase::checkPut(int size, int line) const
+{
+    return size >= 0;
+}
+
+int THBVectorBase::checkGet(int index, int line) const
+{
+    if (index < 0 || index >= m_size) {
+        printf("THBVector::checkget Invalid parameter!");
+        exit(1);
+    }
+    return 1;
+}
+
+int THBVectorBase::calculateCapacity(int size) const
+{
+    int capacity = m_capacity;
+
+    if (capacity < size) {
+        if (capacity < 4)
+            capacity = 4;
+        while (capacity < size)
+            capacity *= 2;
+    }
+    return capacity;
+}
+
+void THBVectorBase::exchange(THBVectorBase &a, THBVectorBase &b)
+{
+    int tmp = a.m_size;
+    a.m_size = b.m_size;
+    b.m_size = tmp;
+    tmp = a.m_capacity;
+    a.m_capacity = b.m_capacity;
+    b.m_capacity = tmp;
+}
