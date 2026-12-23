@@ -427,6 +427,7 @@ object dynstring_namefmt .text 00023174 00023208 .rodata 000486dc 000486ec
 object tracer_deinit .text 00023208 000232c0
 object tracer_gettraceobject .text 00023bd8 00023ca8
 object tracer_deletetraceobject .text 00023e70 00023f84
+object tracer_deleteelemsoftraceobject .text 00023f84 00024138
 object tracer_getelem .text 00024390 000244c0
 object tracer_save .text 00024680 00024778 .rodata 000486f4 00048720
 object tracer_gettraceobjects .text 00024778 0002488c
