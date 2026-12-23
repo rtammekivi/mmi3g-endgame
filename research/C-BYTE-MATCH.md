@@ -10239,3 +10239,6 @@ from the final code.
   with it `ret`'s live length. `const char *status = ok; int ret = 0;` took three insns off `ret`, enough to put it
   ahead of the copied `s` in a near-tie (39/127 against 72/236), and it also fixed the order of the zero stores
   (`scfservice_getlinecountcb.c`). Running all orders of the initialised declarations through the compare is cheap.
+- Two flags that only ever hold 0 or 1, tested together: `(found == 0) & (ret == 0)` folds to `(found | ret) == 0`
+  (`or`, `tst`), where the original has `xor #1` on each and an `and`. `(found != 1) & (ret == 0)` keeps the pair;
+  combine turns either test into `x ^ 1` because every set of the variable is 0 or 1 (`scfservice_searchdatacb.c`).

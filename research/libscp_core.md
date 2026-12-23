@@ -276,7 +276,6 @@ generated from the firmware file.
 - `FUN_00025cbc` (`0x25cbc`, strings and calls `CDispatcher_SendError2Router`, `sSCFService_GetHeaderInfoCallback`, `StarRec_LL_init`): ours/original 727/735 insns, 116 diff blocks; Ghidra-shaped draft compiles, same length, callee-saved register assignment and delay-slot fills differ.
 - `FUN_00026710` (`0x26710`, strings and calls `CDispatcher_SendError2Router`, `sSCFService_GetKeyNamesCallback`, `GCFStruct_InitListFV`): ours/original 258/257 insns, 48 diff blocks; Ghidra-shaped draft compiles, same length, callee-saved register assignment and delay-slot fills differ.
 - `FUN_00026fc0` (`0x26fc0`, strings and calls `CDispatcher_SendError2Router`, `sSCFService_GetDataCallback`, `GCFStruct_InitListFV`): ours/original 553/561 insns, 74 diff blocks; Ghidra-shaped draft compiles, same length, callee-saved register assignment and delay-slot fills differ.
-- `FUN_000274dc` (`0x274dc`, strings and calls `CDispatcher_SendError2Router`, `sSCFService_SearchDataCallback`, `GCFStruct_InitFV`): ours/original 359/338 insns, 89 diff blocks; Ghidra-shaped draft compiles, ours is 21 insns long (extra copies and temporaries).
 
 
 ## Fourteenth pass (high)
