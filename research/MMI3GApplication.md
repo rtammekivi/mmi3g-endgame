@@ -4645,8 +4645,12 @@ Parked functions, each complete in logic; the differences are what is left after
   `-fno-if-conversion` do not change it.
 - `082a5db0` (announce next street): the original adds 64 to the position pointer and takes the part address from the frame; 78 lines.
 - `082a3464` (`zfsc_look4scout`): `r11`/`r12` swapped around `scoutBreak` and the caller string.
-- `0829e6d4` (`trystart_newweg`): 556 instructions against 554. The original reloads `08298d18` and `0829908c` at each call and keeps the kind in
-  `r13`; `-fno-gcse` gives the matching prologue and 150 lines.
+- `0829e6d4` (`trystart_newweg`): the detour test is `length > 1999 && !isTurnPossible(...)` (the draft had it without the
+  `!`); with that 127 lines differ, all from one allocation: the original keeps the kind in `r13` for the whole function, ours
+  gives `r13` to the address of `08298b58` (4 references over 152 insns, priority 0.053 against the kind's 0.041) and to
+  `08298d18`. In the original `08298b58` is loaded to `r0` for the first call and, with `082a1f38`, to `r8`/`r9` at the start
+  of the detour body before the first inner call, so its three calls do not share one pseudo there. `-fno-gcse` gives the
+  matching prologue and 150 lines. Ruled out: the two `break` tests joined with `&&`/`||`.
 - `08290fac` (`get_triangle_val`): only the inner search's registers (`r10`, `r11`, `r12` rotated between index, inner index and object
   pointer), 30 lines. Loop forms, `goto`, reference parameters and nine flags do not change it.
 - `082adcbc` (`zfdoit_mache_ggf_zielansage`): 31 lines. The trace function sits in `r11` where ours takes `r8`, and the announcement flags
