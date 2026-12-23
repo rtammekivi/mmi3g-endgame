@@ -3306,6 +3306,7 @@ split src/MMI3GApplication/fileio/CFileIO_open.cc
 split src/MMI3GApplication/swdl/CSwdlIocTarget_startTransfer.cc
 split src/MMI3GApplication/swdl/CSwdlVersionManager_read.cc
 split src/MMI3GApplication/diag/CDiagHandler_readFiles.cc
+split src/MMI3GApplication/diag/CDiagHandler_readWritableFiles.cc
 split src/MMI3GApplication/swdl/CASWDLUpdateImages_findImage.cc
 split src/MMI3GApplication/swdl/CASWDLUpdateImages_saveFile.cc
 split src/MMI3GApplication/swdl/CSwdlFileOut_removeFiles.cc

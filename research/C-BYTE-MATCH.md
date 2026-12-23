@@ -9446,3 +9446,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   the top of the function and assigned in both places that use it, so the global pass places it. At `-Os` every reference
   weighs the same, so the global rank is `floor_log2(refs) * refs / live length`; `-dl -dg` gives the numbers
   (`CDSIServiceAdapter::sendStream`).
+- **A loop counter spilled while an address used four times has the last call-saved register**: work the rank out before trying
+  shapes. With 20 refs over 510 insns the counter had 0.157 against 0.160 for the address; `unsigned position = 0;` moved below
+  the constructor of the object declared after it took 12 insns off its life and gave it the register (`readWritableFiles`).

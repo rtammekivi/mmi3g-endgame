@@ -3595,9 +3595,6 @@ Parked:
     Retry: the `trace.info` address is one gcse pseudo with 15 uses across 45 calls and no hard register, so each use is a
     reload, and reload hands out its spill registers round-robin: an earlier reload more or less in the function moves the
     last one from `r3` to `r1`. 38 flags and 30 branch weights do not.
-  - `086f8224` (read files into the writable ranges): the matched sibling `CDiagHandler_readFiles.cc` with two fallback
-    directories. The original keeps `position` in `r12` and reloads the third directory's address, ours gives that address
-    `r13` and spills `position`; declaration, array and flag variants keep it.
   - `086e264c`: the generated scanner (flex `yylex` with its tables), not tried.
 - `086d2864` (`saveIgnoredImages`): a `const` member in both file classes gives all stack slots. Left: in the loop the
   original works out `&checksum` after the argument, ours keeps it in `r8` across it, which rotates `r8`, `r9` and `r10`.
