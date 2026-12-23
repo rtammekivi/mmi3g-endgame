@@ -49,9 +49,9 @@ int CGTexTileRenderer::tileIndex(const CGTilePoint &tile) const
 }
 
 CGTexTileRenderer::CGTexTileRenderer(CGOpenGLContext *context, int, CGOpenGLSurface *surface)
-    : m_context(context), m_isReady(0), m_surface(surface), m_textureSize(256), m_visibleTiles(0), m_maxTiles(70),
-      m_gridSize(40), m_grid(m_gridSize * m_gridSize), m_borderBits(0), m_frame(0), m_firstDirty(0), m_lastDirty(0),
-      m_releasePending(0)
+    : m_context(context), m_isReady(0), m_surface(surface), m_textureSize(256), m_nextTile(0), m_maxTiles(70),
+      m_gridSize(40), m_grid(m_gridSize * m_gridSize), m_borderBits(0), m_borderTexture(0), m_state(0), m_isStarted(0),
+      m_isInitialized(0)
 {
 }
 
@@ -63,17 +63,17 @@ void CGTexTileRenderer::releaseTextures()
         CGOpenGLScope scope;
         deleteBufferTextures();
         releaseCurrent(m_context);
-        m_lastDirty = 0;
+        m_isStarted = 0;
         unlockSurface(&m_surface->m_lock);
     }
 }
 
 void CGTexTileRenderer::releasePendingTextures()
 {
-    if (m_releasePending) {
+    if (m_isInitialized) {
         CGOpenGLScope scope;
         deleteBufferTextures();
-        m_releasePending = 0;
+        m_isInitialized = 0;
     }
 }
 

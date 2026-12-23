@@ -7,7 +7,18 @@ struct CGTilePoint {
     CGTilePoint() : m_x(0), m_y(0) {}
     CGTilePoint(int x, int y) : m_x(x), m_y(y) {}
     CGTilePoint(const CGTilePoint &other) : m_x(other.m_x), m_y(other.m_y) {}
+    CGTilePoint &operator=(const CGTilePoint &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        return *this;
+    }
     CGTilePoint operator-(const CGTilePoint &other) const { return CGTilePoint(m_x - other.m_x, m_y - other.m_y); }
+    int x() const { return m_x; }
+    int y() const { return m_y; }
+    void setX(int x) { m_x = x; }
+    void setY(int y) { m_y = y; }
+    int operator==(const CGTilePoint &other) const { return x() == other.x() && y() == other.y(); }
     CGTilePoint operator+(const CGTilePoint &other) const { return CGTilePoint(m_x + other.m_x, m_y + other.m_y); }
 
     int m_x;
@@ -17,6 +28,10 @@ struct CGTilePoint {
 struct CGTileSize {
     CGTileSize() : m_width(0), m_height(0) {}
     CGTileSize(const CGTileSize &other) : m_width(other.m_width), m_height(other.m_height) {}
+    int width() const { return m_width; }
+    int height() const { return m_height; }
+    void setWidth(int width) { m_width = width; }
+    void setHeight(int height) { m_height = height; }
 
     int m_width;
     int m_height;
@@ -25,9 +40,34 @@ struct CGTileSize {
 struct CGTileArea {
     CGTileArea();
     CGTileArea(const CGTilePoint &corner, const CGTilePoint &size);
+    CGTileArea(const CGTileArea &other);
     CGTileArea &operator=(const CGTileArea &other) __asm__("FUN_080bbd40");
+    CGTileArea &moveBy(const CGTilePoint &offset) __asm__("FUN_08d563fc");
+    CGTileArea &intersect(const CGTileArea &other) __asm__("FUN_08d51ac0");
+    void normalize() __asm__("FUN_080bc260");
+    CGTilePoint corner() const { return m_corner; }
+    CGTilePoint end() const { return CGTilePoint(right(), bottom()); }
+    int width() const { return m_size.m_width; }
+    int height() const { return m_size.m_height; }
+    int left() const { return m_corner.m_x; }
+    int top() const { return m_corner.m_y; }
+    int right() const { return m_corner.x() + size().width(); }
+    int bottom() const { return m_corner.y() + size().height(); }
+    const CGTileSize &size() const { return m_size; }
+    void setCorner(const CGTilePoint &corner) { m_corner = corner; }
+    void setWidth(int width)
+    {
+        m_size.setWidth(width);
+        normalize();
+    }
+    void setHeight(int height)
+    {
+        m_size.setHeight(height);
+        normalize();
+    }
 
-    int m_values[4];
+    CGTilePoint m_corner;
+    CGTileSize m_size;
 };
 
 struct CGTileFlags {
@@ -39,7 +79,9 @@ struct CGTileFlags {
 };
 
 struct CGTextureTile {
-    int m_texture;
+    CGTextureTile();
+
+    unsigned m_texture;
     CGTileArea m_area;
     CGTileFlags m_flags;
 };
@@ -47,7 +89,10 @@ struct CGTextureTile {
 struct CGTextureTileList {
     CGTextureTileList();
     CGTextureTile &at(int index) __asm__("FUN_09323bf0");
+    CGTextureTile &operator[](int index) { return at(index); }
     const CGTextureTile &at(int index) const __asm__("FUN_09323e1c");
+    const CGTextureTile &operator[](int index) const { return at(index); }
+    void resize(int n, const CGTextureTile &fill) __asm__("FUN_09324fac");
     int count() const { return m_count; }
 
     int m_count;
@@ -58,11 +103,44 @@ struct CGTextureTileList {
 
 struct CGTileIndexList {
     CGTileIndexList(int capacity);
+    int &at(int index) __asm__("FUN_08073230");
+    int &operator[](int index) { return at(index); }
+    const int &at(int index) const __asm__("FUN_080a0610");
+    const int &operator[](int index) const { return at(index); }
+    void insert(int index, int n, const int *values) __asm__("FUN_0806dee8");
+    void append(const int &value) { insert(m_count, 1, &value); }
 
-    int m_values[4];
+    int m_count;
+    int m_values[3];
 };
 
-class CGOpenGLState;
+struct CGTileVector {
+    CGTileVector() {}
+    CGTileVector(float x, float y) : m_x(x), m_y(y) {}
+    CGTileVector(const CGTileVector &other) : m_x(other.m_x), m_y(other.m_y) {}
+    CGTileVector operator-(const CGTileVector &other) const { return CGTileVector(m_x - other.m_x, m_y - other.m_y); }
+    float x() const { return m_x; }
+    float y() const { return m_y; }
+    float operator*(const CGTileVector &other) const { return m_x * other.m_x + m_y * other.m_y; }
+
+    float m_x;
+    float m_y;
+};
+
+struct CGTileBounds {
+    CGTileBounds();
+    void extendTo(const CGTileVector &point) __asm__("FUN_080cd5ec");
+
+    CGTileVector m_first;
+    CGTileVector m_last;
+};
+
+class CGOpenGLState {
+public:
+    void addTexture(unsigned texture) __asm__("FUN_08cf64c4");
+    void addTextureImage(int level, int format, int width, int height, int border, int type) __asm__("FUN_08cf8be8");
+};
+
 class CGOpenGLSurface {
 public:
     char m_0[8];
@@ -91,9 +169,19 @@ public:
     virtual ~CGTexTileRenderer();
     int getBorderSize() const __asm__("FUN_093234e8");
     static int floorDivide(int value, int size) __asm__("FUN_093239a8");
+    static int floorModulo(int value, int size) { return value - floorDivide(value, size) * size; }
     CGTilePoint tileAt(const CGTilePoint &point) const __asm__("FUN_093239d8");
     CGTileSize tileSize() const __asm__("FUN_09323a54");
     int tileIndex(const CGTilePoint &tile) const __asm__("FUN_09323a6c");
+    void begin(const CGTileArea &viewport) __asm__("FUN_093233e8");
+    void init() __asm__("FUN_0932503c");
+    void setView(const CGTileVector *corners, const CGTileVector *borders) __asm__("FUN_09324ca0");
+    void update(const CGTileArea &area) __asm__("FUN_09324304");
+    const CGTextureTile &getTexTile(const CGTilePoint &tile) const __asm__("FUN_093244f0");
+    int getFreeBufferTexture(int mayReset) __asm__("FUN_09323f94");
+    int isVisible(const CGTilePoint &corner, const CGTileVector *corners, const CGTileVector *normals,
+                  float radius) const __asm__("FUN_09323314");
+    int findTile(const CGTilePoint &tile) const __asm__("FUN_093242d0");
     void releaseTextures() __asm__("FUN_09323cc8");
     void recreateTextures() __asm__("FUN_0932425c");
     void releasePendingTextures() __asm__("FUN_09323d44");
@@ -111,17 +199,17 @@ private:
     CGTileSize m_tileSize;
     CGTileArea m_viewArea;
     CGTextureTileList m_tiles;
-    int m_visibleTiles;
+    int m_nextTile;
     int m_maxTiles;
     int m_gridSize;
     CGTilePoint m_gridOrigin;
     CGTilePoint m_firstTile;
     CGTileIndexList m_grid;
     int m_borderBits;
-    int m_frame;
-    int m_firstDirty;
-    int m_lastDirty;
-    int m_releasePending;
+    unsigned m_borderTexture;
+    int m_state;
+    int m_isStarted;
+    int m_isInitialized;
 };
 
 #endif
