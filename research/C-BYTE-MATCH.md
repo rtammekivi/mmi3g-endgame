@@ -10999,3 +10999,11 @@ from the final code.
   `res_recalculate_dependencies` the loops read `if (res_list[i].obj == NULL) continue; obj = res_list[i].obj;` (the
   test on the memory, not on the pointer variable: no pointer prediction, so the `continue` path wins and the loop is
   rotated with its increment first) and `if (lock == 0) {...} else { printf }` (128 to 0).
+- **Two long-lived values in each other's callee-saved registers, everything else equal**: global allocation ranks by
+  `floor_log2(refs) * frequency / live length`, and the frequency is the sum of the predicted block frequencies, so the
+  same predictions decide it. Read the order and the three numbers from `.greg` and `.lreg`, the block frequencies from
+  `.life`, and work out which branch probability has to move. `res_find_resource_by_name` took the nested form `if
+  (res_list[i].obj != NULL) { obj = ...; if (lock == 0) {...} }` without any `continue` (362 to 57), then `found = 0`
+  ahead of the call instead of behind it and ahead of `ret = ...` (a register dead at an assignment is free for the
+  renamer, 57 to 0). Priorities are truncated to integers and ties go to the lower pseudo: one more block on a path can
+  flip two registers.

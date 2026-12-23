@@ -51,9 +51,6 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   the signature target in `r8`, ours spills it. Needed: four inlined static helpers (unload by name, unload, integrate
   foreign package, integrate foreign filedef), `ret = 0` before the buffers, `to`/`from`/`dir` local to the arm. Ruled
   out: order of the declarations, assignments inside the tests, order and form of the type `switch`, about 5000 case orders.
-- `res_get_objects_by_specification` (08056180), `res_find_resource_by_name` (08056540): the inlined `res_get_name`
-  puts its valid-name arm before the loop's main path in the firmware, after it in the draft (195 halfwords in the
-  second). Ruled out: `continue` against nested tests for the empty slot and the lock, five shapes of the name compare.
 - `main` (08064200): 157 halfwords, all registers and the entry of the third inlined label lookup loop. Needed: the
   lookup's `end` after its `strlen`, a separate index for the `W` option. The switch in flag order matches.
 - `res_storagedev_if_ctl` (0805c780): 3264 bytes, drafted to about 0.91 similarity, registers and block order differ.
