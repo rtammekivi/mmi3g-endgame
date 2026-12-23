@@ -62,6 +62,7 @@ object set_range_param .text 0000f78c 0000f904
 object field_ptr_218 .text 0000f904 0000f934
 object ring_correct .text 0000fb90 0000fcf0
 object ring_adapt .text 0000fcf0 0000fdd4
+object band_coherence .text 0000fdd4 0000ffa0
 object leak_adapt .text 0000ffa0 000100d0
 object follow_peak .text 000100d0 000101a8
 object filter_swap .text 000101a8 00010458
