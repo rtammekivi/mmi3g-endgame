@@ -83,6 +83,7 @@ public:
     int getNextCharacters(short *characters, int maximum, int isComplete) __asm__("FUN_08cd4800");
     int getNumberCharacters(int hasSides, int maximum, short *characters) __asm__("FUN_08cd3abc");
     int getTextCharacters(short *characters, int maximum, int isComplete) __asm__("FUN_08cd3d10");
+    int countMatches(const char *text, int size) __asm__("FUN_08cd4178");
     int isAccepted(CISLitIterator *iterator) __asm__("FUN_08cd439c");
     int isRootOpen() const __asm__("FUN_08cd4fb8");
     int hasNext() const __asm__("FUN_08cd4fe6");
