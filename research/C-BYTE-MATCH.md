@@ -10289,3 +10289,11 @@ from the final code.
   every register around it (sh7785_read/write). Fix the accessor before anything else in such a function.
 - A stack argument loaded only at its use (never in a register before): copy it to a local first (`t = val; t <<= n;`).
   `val << n` on the parameter itself is shifted in place, which gives it enough references for a register of its own.
+- **An `else` arm that reuses the registers of the compare before it** follows the compare directly in the source: write
+  `if (!(a >= b)) x; else if (...) {...}` instead of `if (a >= b) {...} else x;`. Block layout is the same, reload
+  inheritance and cse are not (configure_bridge: 242 halfwords to 19).
+- `mov #0,r3; mov r3,r2; mov #0,r4; or r4,r2` around an upper dword: the 32-bit value is held in a `uint64_t` variable
+  and shifted by 32.
+- A literal that two functions of one unit share while they are still separate objects: define it as a global `const char
+  s_x[] __asm__("s_<address>")` in the first, with every literal before it as a global array too. GCC 3.4 writes such
+  arrays in reverse order of definition, before the other literals.

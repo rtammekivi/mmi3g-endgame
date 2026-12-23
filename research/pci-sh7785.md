@@ -40,20 +40,6 @@ elsewhere). `p` is one variable for the root, the parent and the walk (r9), `las
 (p->next) p = p->next; p->next = bus; } }` gives the original's first iteration and its `mov r1,r0`, but still not the
 shared `bt`; about 450 shapes, inline helpers included, did not.
 
-## Parked: `configure_bridge` (`0x080443e0`)
-
-Sets up a PCI-PCI bridge: bus numbers in config dword 0x18, bus master, then the I/O, memory and prefetchable windows
-(0x1c/0x30/0x32, 0x20, 0x24/0x28/0x2c) into the bus's `io_*`, `mem_*` and `pmem_*`, checked with `check_range` and
-reserved with `reserve_resource`. Literals `0x0804f9bc`-`0x0804fa8f` (the last 8 bytes are the DImode
-`0xfff00000ULL` mask from the constant pool). The draft is 242 of 1024 halfwords off with the same block layout:
-the whole header-type-1 part is inside `if (hdr == 1) { ... } return 0;` (an early `return 0` moves the verbose
-block), the window compares are `limit >= base`, and the prefetchable upper dwords go through a separate `tmp`
-(`upper = 0; if (dw & 0xf) { read(&tmp); upper = tmp; }`). What differs: the `else` branches that zero a window
-store registers the original takes from the window's own value registers (`mov #0,r6..r9` for the memory window,
-r6/r7 for I/O), where ours loads a fresh zero pair into r1/r2 and fills the `bf` delay slot with it; the register
-choice for `upper` follows from that. `b->x = b->y = 0`, two statements in both orders, `memset` and `0ULL` gave
-the same code.
-
 ## Parked: `detach_device` (`0x080474c0`)
 
 Drops one attach of a device (the `0x114` count, an ocb's `nattach`), and when the last one goes: zeroes its BARs
