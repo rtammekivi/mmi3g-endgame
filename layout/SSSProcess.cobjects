@@ -1695,6 +1695,7 @@
 081131b8 src/SSSProcess/DsrPhase_2672.c
 081131e0 src/SSSProcess/starrec/Agenda_Reset.c
 08113498 src/SSSProcess/DsrPhase_2676.c
+081134c0 src/SSSProcess/starrec/Chart_InitScores.c
 08113690 src/SSSProcess/starrec/Chart_GetRest.c
 081136cc src/SSSProcess/starrec/Chart_Init.c
 08113748 src/SSSProcess/DsrPhase_2680.c
