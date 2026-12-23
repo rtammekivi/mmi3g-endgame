@@ -10453,3 +10453,7 @@ from the final code.
   constant through r1, r2, r3, r6, r7, r0, r1 in turn, and arms with the same register merge. The zero of the initial
   `allocated = 0; rc = 0` sits in r0 ahead of that row. `int v = 0` on an address-taken local makes a pseudo for the
   zero instead (r1, seen in the lreg dump), the later zero stores reuse it and the row pairs up differently.
+- **`mov r0,rN` where ours copies from the callee-saved register, several tests after `v = f()`**: an early `return v;`
+  sets the result register, if-conversion hoists that set above the test, and the hard-register copy chain r0/`v` ends
+  there. In the firmware the path jumps to the one shared `return v;` at the end (`if (v == 0 || v->status != 0) { ... }
+  return v;`); the branch target ahead of `mov rN,r0` instead of behind it shows the same (`fmod.c`).

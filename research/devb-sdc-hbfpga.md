@@ -1,7 +1,7 @@
 # devb-sdc-hbfpga
 
 Harman's code is built with `-O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time` and a frame pointer; the PCI DMA
-library and the FPGA version code are `-O2 -fpic`. `-fno-crossjumping` shows as repeated epilogues and log calls,
+library is `-O2 -fpic`, the FPGA version code (`fmod.c`) the same plus `-fno-unit-at-a-time`. `-fno-crossjumping` shows as repeated epilogues and log calls,
 `-fno-unit-at-a-time` as tables and strings in definition order.
 
 In C: `bitmask.c`, `dx.c`, `module.c`, `info.c`, `sdc_hw.c`, `sdc_card.c`, the identification object (`sdc_ident.c`,
@@ -41,8 +41,3 @@ orders, range tests, signed casts, a switch with ranges, gotos and a single-pass
 
 `pcidma_fpga_init.c`. Only the unaligned loads (`movua.l`) differ, as in dev-i2c-hbfpga's parked functions: a
 diagnostic compiler that models `movua.l` as an unspec on block memory gives the original.
-
-## Parked: `fmod_check` (`0x08056280`)
-
-2 of 496 halfwords in `fmod_check.c`: the original copies with `mov r0,r1` where ours has `mov r8,r1`. About 17
-variants of the assignment and the test tried; `-fno-crossjumping` is worse.

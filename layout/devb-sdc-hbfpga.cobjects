@@ -15,4 +15,4 @@
 08054d60 src/deva-ctrl-hbfacb/pcidma_7780.c .rodata=0805a0c0 .data.rel.ro.local=0805b718 .data.rel.local=0805c314 .bss=0805ccc4 -O2 -fpic
 08055580 src/deva-ctrl-hbfacb/pcidma_7785.c .rodata=0805a228 .data.rel.ro.local=0805b74c .data.rel.local=0805c5e4 .bss=0805ccc8 -O2 -fpic
 08055da0 src/deva-ctrl-hbfab/pcidma_bitfield.c .rodata=0805a390 -O2 -fpic
-08056120 src/devb-sdc-hbfpga/fmod_version.c -O2 -fpic
+08056120 src/devb-sdc-hbfpga/fmod.c .rodata=0805a39c -O2 -fpic -fno-unit-at-a-time
