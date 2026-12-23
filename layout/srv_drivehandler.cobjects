@@ -229,3 +229,5 @@ split src/srv_drivehandler/hb/proxyUnhandledCalls.cc
 split src/srv_drivehandler/CSPLoaderControlStubSetup.cc
 split src/srv_drivehandler/hb/hbSignalMask.cc
 split src/srv_drivehandler/hb/CHBProxyBaseCtor.cc
+split src/srv_drivehandler/CPTracePersistenceRead.cc
+split src/srv_drivehandler/CPollingThreadCtor.cc
