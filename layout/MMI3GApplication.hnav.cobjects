@@ -9280,6 +9280,7 @@ split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_devices.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_open.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_updatePhase.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_checksum.cc
+split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_metaInfoChecksum.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_muInfoFlash.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_read.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_readBlock.cc
