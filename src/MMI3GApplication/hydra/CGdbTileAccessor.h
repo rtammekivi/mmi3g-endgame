@@ -28,6 +28,12 @@ struct SGdbNamingItem {
     unsigned short m_count;
 };
 
+struct SGdbTmcRange {
+    CGdbElementType m_type;
+    unsigned short m_first;
+    unsigned short m_last;
+};
+
 enum { TileAreas = 1, TileWays = 2, TileElements = 3, TileRoads = 4, TileBridges = 5 };
 
 class CGdbTileAccessor : public CTileAccessor {
@@ -48,6 +54,8 @@ public:
     bool readNamedElement(unsigned index, unsigned short &element, unsigned short &name, unsigned short *count) const
         __asm__("FUN_0924ca4c");
 
+    unsigned short readTmcRanges(unsigned elementIndex, unsigned short first, unsigned short size,
+                                 SGdbTmcRange *ranges) const __asm__("FUN_0924c774");
     bool readNamingItem(unsigned index, SGdbNameOptions options, unsigned size, char *name, SGdbNamingItem &item) const
         __asm__("FUN_0924d388");
 

@@ -29,6 +29,8 @@ struct SGdbTileElement {
     char *copyName(const CGdbTileElements *elements, int language, char *name, int size, char &type) const
         __asm__("FUN_0924f74c");
 
+    int hasRanges() const { return m_rangeOffset != -1; }
+
     unsigned char m_type;
     unsigned char m_minimumScale;
     unsigned char m_maximumScale;

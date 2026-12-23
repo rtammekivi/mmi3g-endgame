@@ -4838,6 +4838,7 @@ split src/MMI3GApplication/hydra/CGdbTileElements_clear.cc
 split src/MMI3GApplication/mapviewer/CBitmapBitReader_packed.cc
 split src/MMI3GApplication/hydra/CGdbTileElements_compareNames.cc
 split src/MMI3GApplication/hydra/CGdbTileAccessor_names.cc
+split src/MMI3GApplication/hydra/CGdbTileAccessor_tmcRanges.cc
 split src/MMI3GApplication/hydra/CGdbTileAccessor_namingItem.cc
 split src/MMI3GApplication/hydra/CGdbNameLanguage.cc
 split src/MMI3GApplication/hydra/CGdbTileContent.cc
