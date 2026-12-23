@@ -4,7 +4,7 @@ typedef struct MonSvc {
     void *disp;
 } MonSvc;
 
-static int sendErrors = 0;
+int sendErrors __attribute__((visibility("hidden"))) = 0;
 
 int GCFDecollator_ReadGCFMsg(void *dec, char *buf, int *len);
 int CDispatcher_RequestRouterMsgBuffer(void *disp, int len, char **buf);

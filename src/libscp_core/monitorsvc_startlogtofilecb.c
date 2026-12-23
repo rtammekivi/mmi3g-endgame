@@ -32,7 +32,7 @@ extern const char monitorError[] __asm__("d_00043fcc") __attribute__((visibility
 extern const char monitorErrorKey[] __asm__("d_00043fdc") __attribute__((visibility("hidden")));
 extern const char monitorInvalidValue[] __asm__("d_00045ba0") __attribute__((visibility("hidden")));
 extern const char monitorFile[] __attribute__((visibility("hidden")));
-extern const char fopenMode[] __asm__("d_00044434") __attribute__((visibility("hidden")));
+extern const char monitorLogFileMode[] __attribute__((visibility("hidden")));
 static const char startNoHandle[] __attribute__((aligned(4))) =
     "sMonitorSvc_CBStartLogToFile(): invalid parameter \"pCompHandle\".";
 static const char startNoCall[] __attribute__((aligned(4))) =
@@ -179,7 +179,7 @@ int sMonitorSvc_CBStartLogToFile(DelMonitor *h, DelCall *call)
                 if (data->max != -1) {
                     data->left = data->max;
                 }
-                data->file = StarRec_PAL_fopen(data->name, fopenMode);
+                data->file = StarRec_PAL_fopen(data->name, monitorLogFileMode);
                 if (data->file == NULL) {
                     CDC_ThrowMsg(m->disp, "sMonitorSvc_CBStartLogToFile(): StarRec_PAL_fopen() failed.",
                                  monitorFile, 8948, 1, 1);
