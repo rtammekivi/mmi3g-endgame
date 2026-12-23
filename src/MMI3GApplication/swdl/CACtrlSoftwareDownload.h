@@ -278,7 +278,7 @@ private:
 
 class CSwdlDownloadDevice : public CSwdlDevice {
 public:
-    CSwdlDownloadDevice(const CSwdlString &name, unsigned char index, int id, int busId, int language, int blockSize,
+    CSwdlDownloadDevice(const CSwdlString &name, int index, int id, int busId, int language, int blockSize,
                         unsigned char moduleCount);
     ~CSwdlDownloadDevice();
     int readModules(const CSwdlCodeVector &data) __asm__("FUN_086cbae0");

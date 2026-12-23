@@ -3335,8 +3335,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `08671f44` (`processDownloadStatusSetGet`): 1536 of 1536 instructions, only the registers of `state`, `id` and `this` are
     permuted (firmware `r10`, `r11`, `r12`; ours `r12`, `r10`, `r11`). Ruled out: literals for the assigned states, other
     condition forms, a copy of `state`, gcse, cse, regmove and branch probability flags.
-  - `08672f18` (`setDeviceInfo`): about 145 lines. The firmware keeps `isSet` in `r12` and reads `moduleCount` from its stack
-    argument; ours does the opposite. Ruled out: return forms, declaration order, `bool`, a pointer to the table.
 - Parked `08679a80` (`CASWDownloadCtrlDataContainer::checkMetaInfoChecksum`): 617 of 619 instructions, 20 lines. The firmware
   keeps `isInSignature` (`r13`) apart from the zero shared by `position` and the member stores (`r9`); ours merges them.
   Ruled out: flag types, declaration order and place, later initialisation (spills the flag), cse, gcse and regmove flags.

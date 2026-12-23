@@ -9792,3 +9792,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A pointer parameter that the firmware copies before `add #K` (`mov r10,r1; add #16,r1; mov.b @r1,r1`) where ours
   adds in place (`add #16,r8`)**: declare it `T *const p`. regmove's `fixup_match_1` leaves an unchanging source
   alone, which also moves the parameter to another register.
+- **Stack parameters copied into new frame slots at entry (`mov.l @(r0,r14),r2; mov.l r2,@(16,r1)`) while another
+  one is read from its incoming slot at each use**: the copied ones are `const` value parameters (`const int busId`).
+  An unallocated pseudo that is unchanging gets its own slot; a plain one keeps its incoming home, as a reference
+  parameter shows in the same function.
+- **A result flag in a callee-saved register (`mov #1,r12` first in the prologue) where ours spills it**: declare it
+  later, just before its first use. sched2 hoists the constant load to the top of the block either way, but the
+  shorter life raises its allocation priority over the parameters (`CACtrlSoftwareDownload_deviceInfo.cc`).

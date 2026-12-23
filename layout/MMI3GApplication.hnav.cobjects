@@ -9289,6 +9289,7 @@ split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_nextDevice.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_unlocked.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_blockFinished.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_description.cc
+split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_deviceInfo.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_errorDecision.cc
 split src/MMI3GApplication/swdl/CASWDLAutoRun_medium.cc
 split src/MMI3GApplication/swdl/CASWDLDeviceInfoPostCondition_fileDetails.cc
