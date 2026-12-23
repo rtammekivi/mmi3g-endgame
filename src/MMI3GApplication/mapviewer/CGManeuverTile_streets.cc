@@ -3,7 +3,7 @@
 
 void CGManeuverTile::markRepeatedStreets()
 {
-    if (!m_streets || !m_0[0])
+    if (!m_streets || !m_isLoaded)
         return;
     for (unsigned short i = 0; i < m_streetCount; i++) {
         for (unsigned short j = 0; j < i; j++) {
