@@ -4050,15 +4050,6 @@ Parked functions, with the best attempt and what was ruled out:
   variables, the assignment further down in the case, a named `bool` for the `false`; for the start an `else if`
   chain with one `return result` (the result goes to the stack) and cross-jumping on (240 bytes shorter).
 
-- `0807e0fc` (heap check thread): scheduling of 4 instructions; the first end tag byte is loaded before the argument area is
-  reserved. Ruled out: locals, `|=` chains, unsigned casts, an inline reader, reversed operands.
-  Retry 881ex (rewritten: `int *info = &block->m_size; startTag = info[1]; endTag = (unsigned char *)info + block->m_size + 8`,
-  the tag as `endTag[0] | endTag[1] << 8 | endTag[2] << 16 | endTag[3] << 24` in the `hbLog` call): sched2 takes our second
-  byte (`mov.b @r8+,r1`) ahead of the stack reserve and the first one after it, the firmware the reverse, so its first byte
-  has at least the priority of the post-increment chain. Ruled out: `unsigned char`, `char`, `int` and reference locals for the
-  first byte or the whole tag, a `*p++` chain, `+` for `|`, `*endTag`, a never-running loop before the call or after the local
-  (20 lines worse), a packed-struct read (other registers); the expected tag in a local moves the first byte up but holds the
-  tag in r2 across the reserve.
 - `08071a84` (`CHBProxyMux::proxy(name, known)`): the format string of the failed check and the index searched for in the other
   arm have separate stack slots (268 byte frame), ours share one (256); `known` is tested without `extu.b`, which only
   `(address == noThread) ^ 1` gives. 30 forms tried (temporaries, early return, inline report and lookup helpers).
