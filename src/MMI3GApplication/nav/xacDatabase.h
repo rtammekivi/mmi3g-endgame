@@ -45,12 +45,19 @@ struct SXacLayerBlock {
     short m_count;
 };
 
-struct SXacLayerRange {
-    short m_first;
-    short m_count;
+struct SXacLayerContent {
     unsigned int m_hasStreets : 1;
     unsigned int m_hasNames : 1;
     unsigned int m_hasPages : 1;
+};
+
+struct SXacLayerRange {
+    short m_first;
+    short m_count;
+    union {
+        int m_flags;
+        SXacLayerContent m_content;
+    };
 };
 
 struct SXacLayerSize {
@@ -73,7 +80,8 @@ struct SXacChunk {
     int m_top;
     int m_right;
     int m_bottom;
-    unsigned int m_flags;
+    unsigned int m_kind : 2;
+    unsigned int m_isSecondLoaded : 1;
     SXacRecord m_records[8];
     SXacLayerRange m_ranges[5];
 };
@@ -82,6 +90,11 @@ struct SXacPlaces {
     SXacRecord m_place;
     SXacRecord m_poi;
     SXacRecord m_zipCode;
+};
+
+struct SXacGroupState {
+    short m_isThirdLoaded;
+    short m_isFourthLoaded;
 };
 
 struct SXacHeader {
@@ -102,7 +115,9 @@ struct SXacHeader {
     SMemoryBlock m_centers[4];
     char m_1140[64];
     SXacPlaces m_places[1];
-    char m_1300[12706];
+    char m_1300[12192];
+    SXacGroupState m_groupStates[128];
+    short m_isFourthLayerLoaded;
     short m_corridorCount;
     short m_firstLibrary;
     short m_secondLibrary;

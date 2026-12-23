@@ -42,7 +42,7 @@ int xacGetGroupId(int group)
         XAC_TRACE(illegalFenumText, -1, 1723, group);
         return 0;
     }
-    return xacChunks[group].m_ranges[0].m_4;
+    return xacChunks[group].m_ranges[0].m_flags;
 }
 
 int xacGetCorridorKind(int group)
@@ -80,5 +80,5 @@ int xacGetGroupFlags(int group)
         return -1;
     if (group < 0 || xacHeader->m_chunkCount <= group)
         return -1;
-    return xacChunks[group].m_flags & 3;
+    return xacChunks[group].m_kind;
 }

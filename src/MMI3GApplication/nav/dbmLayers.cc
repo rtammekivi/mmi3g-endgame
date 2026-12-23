@@ -63,7 +63,7 @@ int getLoadedLayers(int group, int chunk, short layer)
             XAC_TRACE(illegalLayerNumText, -1, 1813, layer);
         } else {
             const SXacLayerRange *range = &xacChunks[chunk].m_ranges[layer];
-            if (!range->m_hasNames || findNamePage(chunk, layer))
+            if (!range->m_content.m_hasNames || findNamePage(chunk, layer))
                 parts = PART_NAMES;
             if (layer == 1) {
                 const SXacChunk *entry = &xacChunks[(short)chunk];
@@ -77,7 +77,7 @@ int getLoadedLayers(int group, int chunk, short layer)
                     parts |= PART_POI_CATEGORIES;
                 if (findPoi(chunk) || !entry->m_partRanges[5].m_size)
                     parts |= PART_POIS;
-                if (!range->m_hasStreets) {
+                if (!range->m_content.m_hasStreets) {
                     parts |= PART_STREETS;
                 } else if (entry->m_records[XAC_STREET].m_data) {
                     if (entry->m_records[XAC_STREET].m_kind == LAYER_BLOCK) {
@@ -91,9 +91,9 @@ int getLoadedLayers(int group, int chunk, short layer)
                     }
                 }
             } else {
-                if (!range->m_hasStreets || findStreet(chunk, layer))
+                if (!range->m_content.m_hasStreets || findStreet(chunk, layer))
                     parts |= PART_LAYER_STREETS;
-                if (!range->m_hasPages || findPage(chunk, layer))
+                if (!range->m_content.m_hasPages || findPage(chunk, layer))
                     parts |= PART_PAGES;
             }
         }
