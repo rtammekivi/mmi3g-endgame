@@ -14,6 +14,7 @@ public:
     unsigned readUInt32() __asm__("FUN_080b615c");
     unsigned long long readUInt64() __asm__("FUN_080b6198");
     void readPackedPoint(int &x, int &y) __asm__("FUN_09250d18");
+    void read(void *data, unsigned size) __asm__("FUN_080b626c");
     void readSafe(void *data, unsigned size, unsigned maximumSize) __asm__("FUN_080b62a8");
     void readString(char &type, const char *&text, unsigned &length) __asm__("FUN_080b6370");
 
@@ -41,6 +42,8 @@ public:
         m_size -= size;
         return *this;
     }
+
+    const unsigned char *getData() const { return m_data; }
 
     unsigned char readUInt8()
     {

@@ -89,7 +89,7 @@ public:
     int openResult(int index, CISLitColumns *columns, unsigned long long *types, int isChildOpen, int isComplete) __asm__("FUN_08ccc814");
     int getNextCharacters(const CISLitColumns *columns, int hasSeparator, short *characters, int maximum, int isComplete) __asm__("FUN_08ccbbe8");
     int openTexts(CISLitColumns *columns, int amount) __asm__("FUN_08ccca70");
-    int searchName(const CISLitColumns *columns, int first, int last, int mode) __asm__("FUN_08ccd298");
+    int searchName(const CISLitColumns *columns, int x, int y, CISLitPoiHandler *handler) __asm__("FUN_08ccd298");
     int openLocation(const CISLitLocation *location, CISLitColumns *columns) __asm__("FUN_08ccd33c");
     int openStreet(CISLitColumns *columns) __asm__("FUN_08ccd3c0");
     CISLitDatabaseIterator *openIterator() __asm__("FUN_08cccc1c");

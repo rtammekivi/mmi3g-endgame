@@ -24,7 +24,7 @@ extern const char s_isValidPoint[] __asm__("s_099f4ef4");
 extern const char s_invalidPointVariables[] __asm__("s_099f4f28");
 
 CGdbRouteTileContent::CGdbRouteTileContent()
-    : m_16(0), m_isEmpty(1), m_currentLine(0xffff), m_firstRawRouteIndex(0), m_lastRawRouteIndex(0), m_numberOfLines(0),
+    : m_16(0), m_isComplete(1), m_currentLine(0xffff), m_firstRawRouteIndex(0), m_lastRawRouteIndex(0), m_numberOfLines(0),
       m_offsetToLines(0), m_numberOfPoints(0), m_offsetToPoints(0)
 {
     m_lowerLeft.clear();

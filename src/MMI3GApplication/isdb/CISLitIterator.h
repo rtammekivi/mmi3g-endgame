@@ -120,6 +120,11 @@ public:
     CISLitLocation getPostalCode() const { return m_postalCode; }
     CISLitLocation getHouseNumber() const { return m_houseNumber; }
     CISLitLocation getNextText() const { return m_nextText; }
+    CISLitLocation getNextGroup() const { return m_nextGroup; }
+    CISLitLocation getPreviousGroup() const { return m_previousGroup; }
+    CISLitLocation getNextName() const { return m_nextName; }
+    CISLitLocation getPreviousName() const { return m_previousName; }
+    CISLitLocation getNameText() const { return m_nameText; }
     CISLitLocation getState() const { return m_state1; }
     CISLitLocation getTargetText() const { return m_targetText; }
     CISLitLocation getFirstChild() const { return m_firstChild; }

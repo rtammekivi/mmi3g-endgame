@@ -69,6 +69,7 @@ struct SGMapNameSize {
     SGMapNameSize(int width, int height) : m_width(width), m_height(height) {}
     ~SGMapNameSize() {}
     bool isEmpty() const { return !m_width || !m_height; }
+    int isUnset() const { return !m_width || !m_height; }
     int width() const { return m_width; }
     int height() const { return m_height; }
     void setWidth(int width) { m_width = width; }
@@ -160,8 +161,8 @@ public:
     virtual void context1();
     virtual void toDisplay(SGMapNamePoint &position);
     virtual void context3(SGMapNamePoint &position);
-    virtual void context4();
-    virtual void context5();
+    virtual void context4(SGMapNamePoint &position);
+    virtual void context5(SGMapNamePoint &position);
     virtual void toGeo(SGMapNamePoint &position);
     virtual void context7(SGMapNamePoint &position);
     virtual void toBuffer(SGMapNamePoint &position);

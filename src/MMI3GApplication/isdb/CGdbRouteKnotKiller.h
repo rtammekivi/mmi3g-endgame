@@ -29,6 +29,8 @@ public:
     CGdbRouteKnotKiller(int mode, int level, unsigned scale, const CGdbRawRoutePointer *route, TGdbRouteContentLine **lines,
                         unsigned numberOfLines, const TGdbRouteRectangle &rectangle, int flags) __asm__("FUN_08cba878");
 
+    ~CGdbRouteKnotKiller();
+
     static unsigned short getEnd(const TGdbRouteContentLine *line) __asm__("FUN_08cba868");
     double getScaledDistance(const double &distance) const __asm__("FUN_08cba8b0");
     double getDistance(const TGdbRawRouteVector *point, const TGdbRawRouteVector *first, const TGdbRawRouteVector *last) const

@@ -5,6 +5,13 @@
 
 #pragma interface
 
+struct TGdbRouteTileBox {
+    int m_left;
+    int m_bottom;
+    int m_right;
+    int m_top;
+};
+
 struct TGdbRouteTilePoint {
     void clear()
     {
@@ -25,6 +32,8 @@ struct TGdbRouteTilePoint {
 class CGdbRouteTileContent {
 public:
     CGdbRouteTileContent();
+    void setBox(const TGdbRouteTileBox &box) __asm__("FUN_08cb7564");
+    void setIsComplete(int isComplete) { m_isComplete = isComplete; }
     void setRawRouteRange(unsigned short firstRawRouteIndex, unsigned short lastRawRouteIndex) __asm__("FUN_0925081c");
     void setLineArray(TGdbRouteContentLine *lines, unsigned short numberOfLines) __asm__("FUN_09250898");
     void setPointArray(int *points, unsigned numberOfPointPairs) __asm__("FUN_09250968");
@@ -41,7 +50,7 @@ private:
     TGdbRouteTilePoint m_lowerLeft;
     TGdbRouteTilePoint m_upperRight;
     int m_16;
-    int m_isEmpty;
+    int m_isComplete;
     unsigned short m_currentLine;
     unsigned short m_firstRawRouteIndex;
     unsigned short m_lastRawRouteIndex;

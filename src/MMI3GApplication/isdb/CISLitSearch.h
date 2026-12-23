@@ -49,6 +49,8 @@ public:
     short m_children[ChildAmount];
 };
 
+class CISLitPoiHandler;
+
 class CISLitSearch {
 public:
     enum { EntryAmount = 40 };
@@ -68,6 +70,8 @@ public:
     void copyChildren(int index) __asm__("FUN_08cd2644");
     int addDetails() __asm__("FUN_08cd2118");
     int restoreAddress(int isKept) __asm__("FUN_08cd9434");
+    int enterTarget(int isKept) __asm__("FUN_08cd9988");
+    int enterParentTarget(int index, int isKept) __asm__("FUN_08cda408");
     int enter(int index) __asm__("FUN_08cd72e0");
     void openNext() __asm__("FUN_08cd277c");
     int findChild(int index, int type) const __asm__("FUN_08cd27a4");
@@ -108,7 +112,7 @@ public:
     int getRangeTexts(char *text, int size) __asm__("FUN_08cd50e0");
     CISLitLocation getSideLocation(int side) __asm__("FUN_08cd51b0");
     int openEntry(int index, int isNew) __asm__("FUN_08cd8f78");
-    int search(int value, int mode) __asm__("FUN_08cd7490");
+    int search(int value, int isKept) __asm__("FUN_08cd7490");
     int searchText(const char *text, int size, int mode, int isExact) __asm__("FUN_08cd5360");
     int enterValue(int type, int value) __asm__("FUN_08cd92d4");
     int enterText(int type, const char *text) __asm__("FUN_08cd9360");
@@ -125,11 +129,12 @@ public:
     int addTargets() __asm__("FUN_08cd23a4");
     int findCrossing(const CISLitLocation *location, int isDistrict, int index, char *text) __asm__("FUN_08cd2ce8");
     int readCharacter(const unsigned char **text, int *size) const __asm__("FUN_08cd4090");
+    int searchRemaining(const char *text, int size) __asm__("FUN_08cd408c");
     int openLocation(unsigned index) __asm__("FUN_08cd38c0");
     int nextRange(CISLitDatabaseIterator *iterator) __asm__("FUN_08cd4400");
     const char *getIteratorText(CISLitDatabaseIterator *iterator) __asm__("FUN_08cd31a0");
     int nextText(int mode) __asm__("FUN_08cd6ac8");
-    int searchName(int first, int last, const char *text, int mode) __asm__("FUN_08cdae88");
+    int searchName(int x, int y, const char *text, CISLitPoiHandler *handler) __asm__("FUN_08cdae88");
     int isCancelled() const __asm__("FUN_08cd15a8");
 
     const CISLitSearchEntry &getCurrent() const { return m_entries[m_current]; }

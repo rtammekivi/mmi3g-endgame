@@ -10397,3 +10397,22 @@ from the final code.
   counts as unlikely, and a `return` in an inlined function has no prediction at all. `-db` (`.bp`) prints them.
 - An array one entry longer than the loop bound that walks it (`i < MAX - 1`, a terminator kept at the end) matches in
   code either way; only the link shows it, as everything behind `.data` moved by one entry.
+- **Slot reuse depends on the exact size of a buffer**: `combine_temp_slots` adds the declared size, not the rounded one, so a freed `char text[30]` merges as 30 bytes
+  and `[32]` as 32. That decides whether a later object fits into the leftover; try the other sizes that round to the same slot.
+- A frame slot that later temporaries avoid up to the end of the function is a named local (`Matrix tilt = rotationX(a); view = view * tilt;`), not a temporary. It
+  also shortens the live range of the shared temporary's address and so changes who gets a callee-saved register.
+- Two adjacent locals passed by address: `local_cprop` rewrites `fp+N` as `first+N`, the second pointer loses its `REG_EQUIV` and its live length isn't doubled, so
+  it is allocated before the first.
+- An `int x[2]` on the stack set one element at a time makes flow insert a zero store at the very top of the function (the array is one DImode pseudo).
+- **Which arm of a branch fills the delay slot** follows the predicted probability: `x == Constant` through an `int` inline (`isEnd(type)`) flips it. The same inline on
+  a repeated test stops jump threading.
+- Loop blocks that stand behind the loop in ours but inside it in the firmware end by leaving the loop: use `isFound = 1; break;` with a test after it.
+- `movt; neg; add #13` is `13 - isAbove(a, b)` through an `int` inline with two returns; a conditional expression gives `subc`.
+- `muls.w` instead of `mul.l` for `list[shortIndex].m_field`: take the element through an inline returning a reference.
+- A trailing `;` inside an asm string counts as one more instruction in the length estimate and can split a far branch.
+- **`this` in a frame slot where ours keeps it in a register**: count the values the inner blocks hold across a call. One more there, such as `view->m_collision` read ahead of
+  another argument's call through an inline accessor, fills the callee-saved registers and pushes `this` out (`CGMapNameLine_placeAlong.cc`, 408 to 330).
+- `*to = list[i]` of 16 bytes also ends in a `memcpy` call at `-Os`, but forms the address in the index register (index, shift, load base, add);
+  `memcpy(to, &list[i], n)` forms it in the base register.
+- `not; shld -31; cmp/eq #1` for `i >= 0` is an inline that returns early elsewhere (`if (a()) return 1; ...; return i >= 0;`), so combine can't join the two.
+- A flag cleared before a call and set to 1 after the test of its result (`mov #0,r9; jsr; ...; tst; bt; mov #1,r9`) is an `&&` used as a value: `(call().isValid() && p) != 0`.

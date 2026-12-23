@@ -130,9 +130,9 @@ public:
     virtual int collect(CGMapNameContext *view, const SGMapNamePoint &point, CGMapNameContext *faceView, int radius, SGMapNameHits *hits, CGMapNameDrawContext *context, CGMapNameIds *ids) __asm__("FUN_0929dbc0");
     virtual CGMapNameIcon *container();
     virtual const CGMapNameIcon *container() const;
-    virtual void displayBounds(SGMapNamePoint *from, SGMapNamePoint *to);
+    virtual void displayBounds(SGMapNamePoint *from, SGMapNamePoint *to) __asm__("FUN_0929ddc4");
     virtual int isElement(unsigned long long tile, unsigned short element) __asm__("FUN_0929e49e");
-    virtual void updateBounds(SGMapNamePoint *size, SGMapNamePoint *anchor);
+    virtual void updateBounds(SGMapNameSize *size, SGMapNamePoint *anchor);
     int shownPriority() __asm__("FUN_0929dbb0");
     int check(CGMapCollision *collision, int ignored, int isExact) __asm__("FUN_0929ddf2");
     void screenRect(CGMapNameRect *rect, CGMapNameDrawContext *context) __asm__("FUN_0929e5fc");
@@ -179,7 +179,7 @@ protected:
     SGMapNamePoint m_geoPosition;
     SGMapNamePoint m_position;
     SGMapNamePoint m_anchor;
-    SGMapNamePoint m_size;
+    SGMapNameSize m_size;
     unsigned short m_element;
     unsigned long long m_tile;
     int m_globalLow;

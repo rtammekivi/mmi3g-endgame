@@ -88,10 +88,10 @@ int CLwtLitAccess::openResult(int index, CISLitColumns *columns, unsigned long l
     return result;
 }
 
-int CLwtLitAccess::goToPoiGeoIndex(const CISLitColumns *columns, int first, int last, int mode)
+int CLwtLitAccess::goToPoiGeoIndex(const CISLitColumns *columns, int x, int y, CISLitPoiHandler *handler)
 {
     m_activity |= Locating;
-    int result = m_pool->searchName(columns, first, last, mode);
+    int result = m_pool->searchName(columns, x, y, handler);
     m_activity &= ~Locating;
     if (!result)
         lwtTrace(lwtTraceInfo, s_goToPoiGeoIndexFailed);

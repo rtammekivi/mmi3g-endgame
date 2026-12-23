@@ -24,6 +24,12 @@ struct SGBrunnelPoint {
     int m_y;
 };
 
+struct SGBrunnelRoutePoint {
+    int m_x;
+    int m_y;
+    int m_8[2];
+};
+
 class CGBrunnelTileSource {
 public:
     virtual void slot0();
@@ -42,8 +48,63 @@ public:
     virtual const int *level();
 };
 
+struct SGBrunnelOrigin {
+    int m_x;
+    int m_y;
+    int m_8[2];
+};
+
+struct SGBrunnelAttributes {
+    unsigned short m_class;
+    unsigned short m_2;
+    unsigned short m_4;
+    unsigned short m_6;
+    int m_8[4];
+    unsigned short m_24;
+    unsigned char m_form;
+    int m_28;
+};
+
+class CGBrunnelTileContent {
+public:
+    virtual void slot0();
+    virtual void slot1();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
+    virtual void slot6();
+    virtual void slot7();
+    virtual void slot8();
+    virtual void slot9();
+    virtual void slot10();
+    virtual void slot11();
+    virtual void slot12();
+    virtual void slot13();
+    virtual void slot14();
+    virtual void slot15();
+    virtual void slot16();
+    virtual void slot17();
+    virtual void slot18();
+    virtual void slot19();
+    virtual void slot20();
+    virtual void slot21();
+    virtual void slot22();
+    virtual void slot23();
+    virtual void slot24();
+    virtual void slot25();
+    virtual void slot26();
+    virtual void slot27();
+    virtual void attributes(unsigned short element, SGBrunnelAttributes *attributes);
+    virtual void slot29();
+    virtual void slot30();
+    virtual void slot31();
+    virtual void slot32();
+    virtual void origin(SGBrunnelOrigin *origin, unsigned char *shift);
+};
+
 struct SGBrunnelTileData {
-    int m_0;
+    CGBrunnelTileContent *m_content;
     unsigned long long m_id;
     CGBrunnelTileSource *m_source;
     int m_16[6];
@@ -58,6 +119,7 @@ public:
     unsigned long long id() const { return m_data->m_id; }
     int isOlderThan(const CGBrunnelTile &other) const { return m_data->m_timestamp - other.m_data->m_timestamp < 0; }
     int isOutdated() const { return m_data->isOutdated(); }
+    CGBrunnelTileContent *content() const { return m_data->m_content; }
     CGBrunnelTile();
     ~CGBrunnelTile();
     CGBrunnelTile &operator=(const CGBrunnelTile &other) __asm__("FUN_0925a66c");
@@ -71,6 +133,11 @@ public:
     const CHBList<SGBrunnelVertex> &points() const { return m_points; }
     void draw(int flags) __asm__("FUN_092daa48");
     void setRoute(int route) __asm__("FUN_092dbb58");
+    void setStyle(void *style)
+    {
+        m_style = style;
+        m_isChanged = 1;
+    }
     void setIsRoute(int isRoute)
     {
         if (m_isRoute != isRoute) {
@@ -93,6 +160,7 @@ private:
     int m_isRoute;
     int m_hasBeenPassed;
     int m_isChanged;
+    void *m_style;
 };
 
 struct SGBrunnelSegment {
@@ -186,6 +254,7 @@ public:
     void draw(int flags, CGBrunnelRoadList &roads) __asm__("FUN_092df8b0");
     void removeRoads(int layerHandle, unsigned long long containerHandle, CGBrunnelRoadList &roads, int isAll)
         __asm__("FUN_092df6ec");
+    CGBrunnelRouteSegment *addRoute(CHBList<SGBrunnelVertex> points, void *style) __asm__("FUN_092dcba8");
     int segmentCount() const { return m_segments.count(); }
 
 private:
@@ -235,6 +304,8 @@ public:
     virtual ~CG3DBrunnelMgr();
 
     void draw(CHBList<SGBrunnelStrip> &strips, int layer) __asm__("FUN_092a659c");
+    int addRoutePart(float scale, const CGBrunnelTile &tile, const int element, const int type, const SGBrunnelRoutePoint *points, const int count, void *style)
+        __asm__("FUN_092a89f8");
     void setRoute(int level, unsigned long long tile, int element, int route) __asm__("FUN_092a6998");
     void setHasBeenPassed(int level, unsigned long long tile, int element, int index, const SGBrunnelPoint &position)
         __asm__("FUN_092a6a50");
