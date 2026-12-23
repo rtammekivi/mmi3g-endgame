@@ -1,13 +1,16 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/gps -Isrc/MMI3GApplication/hb -fcheck-new */
-/* asmtree-syms: memset=0x0804b7cc __sdivsi3_i4=0x08048e3c __fpscr_values=0x09a61230 */
+/* asmtree-syms: memset=0x0804b7cc memcpy=0x08049910 __sdivsi3_i4=0x08048e3c __fpscr_values=0x09a61230 */
 #include "CGpsReceiver.h"
 
 extern "C" void *memset(void *target, int value, unsigned size);
+extern "C" void *memcpy(void *target, const void *source, unsigned size);
 int isSentenceValid(const char *text) __asm__("FUN_08e7c078");
 void reportReset(const char *tag) __asm__("FUN_08e791f4");
 int getMagnitude(int value) __asm__("FUN_08049574");
 
 extern const char fieldDelimiters[] __asm__("s_0986f12c");
+extern const char binaryHeader[] __asm__("s_0986f130");
+extern const char whiteSpace[] __asm__("s_0986f138");
 extern const char textDelimiters[] __asm__("s_0986f148");
 extern const char romVersion[] __asm__("s_0986f150");
 extern const char externalVersion[] __asm__("s_0986f15c");
@@ -46,6 +49,7 @@ extern const char resetTag[] __asm__("s_0986f294");
 extern const char ubxTag[] __asm__("s_0986f2a0");
 extern const char bootLoaderTag[] __asm__("s_0986f2a4");
 extern const char bootTag[] __asm__("s_0986f2ac");
+extern const char completionFormat[] __asm__("s_0986f1f8");
 extern const char debugCommand[] __asm__("s_0986f1ec");
 
 inline void CGpsReceiver::clearSolution()
@@ -128,6 +132,44 @@ void CGpsReceiver::readErrors(CSentenceReader &reader)
     m_solution.m_errors[0] = (int)reader.readValue();
     m_solution.m_errors[1] = (int)reader.readValue();
     m_solution.m_errors[2] = (int)reader.readValue();
+}
+
+int CGpsReceiver::readBinaryBlock(CSentenceReader &reader, SGpsBinaryBlock *const block)
+{
+    if (!reader.skipText(binaryHeader))
+        return 0;
+    reader.setDelimiters(whiteSpace);
+    memset(block, 0, sizeof(*block));
+    block->m_kind = reader.readUnsignedByte(2);
+    block->m_shifts[0] = reader.readByte(2);
+    block->m_shifts[1] = reader.readByte(2);
+    block->m_shifts[2] = reader.readByte(2);
+    block->m_shifts[3] = reader.readByte(2);
+    block->m_shifts[4] = reader.readByte(2);
+    block->m_shifts[5] = reader.readByte(2);
+    block->m_shifts[6] = reader.readByte(2);
+    block->m_amplitudes[0] = reader.readLong(8);
+    block->m_amplitudes[1] = reader.readLong(8);
+    block->m_amplitudes[2] = reader.readLong(8);
+    block->m_amplitudes[3] = reader.readLong(8);
+    block->m_corrections[0] = reader.readShort(4);
+    block->m_corrections[1] = reader.readShort(4);
+    block->m_corrections[2] = reader.readShort(4);
+    block->m_corrections[3] = reader.readShort(4);
+    block->m_angles[0] = reader.readLong(8);
+    block->m_angles[1] = reader.readLong(8);
+    block->m_angles[2] = reader.readLong(8);
+    block->m_rates[0] = reader.readShort(4);
+    block->m_rates[1] = reader.readShort(4);
+    block->m_rates[2] = reader.readShort(4);
+    block->m_health = reader.readUnsignedByte(2);
+    block->m_week = reader.readUnsignedByte(2);
+    block->m_epoch = reader.readUnsignedShort(4);
+    block->m_clock = reader.readUnsignedShort(4);
+    m_completed = 63;
+    if (reader.isValid())
+        return 1;
+    return 0;
 }
 
 void CGpsReceiver::readText(CSentenceReader &reader)
@@ -377,6 +419,71 @@ void CGpsReceiver::readRangeResiduals(CSentenceReader &reader)
     }
 }
 
+int CGpsReceiver::getSolution(SGpsSolution *const solution)
+{
+    int isComplete = 0;
+    if (m_lastSource && m_lastSource == m_source) {
+        if (!m_solution.m_day)
+            return 0;
+        memcpy(solution, &m_solution, sizeof(m_solution));
+        if (!solution->m_version) {
+            if (!m_version) {
+                if (m_receiver == 4)
+                    m_version = 300;
+                else if (m_receiver == 5)
+                    m_version = 500;
+                else if (m_receiver == 0)
+                    m_version = 10100;
+            }
+            solution->m_version = m_version;
+        }
+        if (!m_receiver && (m_format == 1 || m_format == 2)) {
+            if (m_version >= 100 && m_version <= 199)
+                m_receiver = 1;
+            else if (m_version >= 200 && m_version <= 398)
+                m_receiver = 2;
+            else if (m_version >= 400 && m_version <= 499)
+                m_receiver = 3;
+        }
+        if (solution->m_version > 0)
+            m_version = solution->m_version;
+        clearSolution();
+        m_solution.m_version = m_version;
+        m_solution.m_receiver = m_receiver;
+        m_solution.m_antenna = solution->m_antenna;
+        requestFormat();
+        if (solution->m_hasSatellites) {
+            if (!solution->m_amount)
+                solution->m_amount = solution->m_satelliteAmount;
+            if ((solution->m_fixMode & 3) > 1) {
+                int maximum = 0;
+                for (int i = 0; i < solution->m_amount; i++) {
+                    if (solution->m_signals[i] > maximum)
+                        maximum = solution->m_signals[i];
+                }
+                m_averageSignal = (m_averageSignal * m_signalAmount + maximum) / (m_signalAmount + 1);
+                if (m_signalAmount < 10)
+                    m_signalAmount++;
+            }
+            if (m_averageSignal >= 47.0f) {
+                solution->m_signal = 3;
+            } else if (m_averageSignal >= 45.0f) {
+                solution->m_signal = 2;
+            } else if (m_averageSignal >= 5.0f) {
+                solution->m_signal = 1;
+            } else {
+                solution->m_signal = 0;
+                m_signalAmount = 0;
+            }
+        }
+        isComplete = m_completed == 63;
+        if (!isComplete && m_listener)
+            m_listener->log(3, completionFormat, m_completed);
+        m_completed = 0;
+    }
+    return isComplete;
+}
+
 void CGpsReceiver::readSignal(CSentenceReader &reader)
 {
     if (m_reportedAmount > 15)
@@ -421,7 +528,7 @@ void CGpsReceiver::readSignals(CSentenceReader &reader)
     setSource(13, 0);
 }
 
-int CGpsReceiver::readSentence(CSentenceReader &reader, SGpsSolution *solution, int message)
+int CGpsReceiver::readSentence(CSentenceReader &reader, SGpsSolution *const solution, int message)
 {
     if (!isSentenceValid(reader.getRest())) {
         clearSolution();
@@ -564,7 +671,7 @@ void CGpsReceiver::readMinimum(CSentenceReader &reader)
     m_completed |= 26;
 }
 
-void CGpsReceiver::readBinarySolution(CSentenceReader &reader, SGpsSolution *solution)
+void CGpsReceiver::readBinarySolution(CSentenceReader &reader, SGpsSolution *const solution)
 {
     reader.setDelimiters(fieldDelimiters);
     reader.setLenient();
