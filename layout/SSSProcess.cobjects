@@ -1103,6 +1103,7 @@
 080d35fc src/SSSProcess/TtsUtil_1841.c
 080d3614 src/SSSProcess/spellm/Spellm_FreeData.c
 080d370c src/SSSProcess/spellm/Spellm_CheckReady.c
+080d39a8 src/SSSProcess/spellm/Spellm_AddRule.c
 080d4250 src/SSSProcess/spellm/Spellm_AddSpelling.c
 080d45d0 src/SSSProcess/spellm/Spellm_SetParam.c
 080d4924 src/SSSProcess/spellm/Spellm_Deinit.c
