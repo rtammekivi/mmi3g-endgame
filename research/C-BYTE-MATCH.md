@@ -11581,3 +11581,6 @@ the float compare reloads the `fpscr` address after its branch instead of reusin
 
 The registers do not tell where a float parameter stands among integer ones, but the order in which the caller computes
 the arguments does: when only that order differs, move the float ones in the prototype.
+- A two-word struct local (`VGIPoint p; p.x = ...; p.y = ...;`) lives in a register pair set through subregs, so flow counts it as
+  live from the function entry. The sign: two adjacent registers (`r8`, `r9`) free for the whole first half of a function while a
+  parameter sits in `fr12` and short-lived values are spilled to the frame. Two `int` locals never give that (libhybrid `vgiPathApply`).

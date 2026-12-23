@@ -352,7 +352,7 @@ Parked in the ninth pass (tried, one main difference each):
 - 0x28964 (vgAppendPathData, same wrapper shape as 0x28b38 with the segment loop 'seg & 30 > 24' / 'seg & -32' errors): the same datatype 2/3 test difference
 - 0x2d7c0 (3x3 matrix inverse, cofactor determinant, returns 0 for det == 0, source copied to a 36-byte stack matrix before the stores): formulas and stores are as the original, but it loads m4,m8,m7,m5 up front and computes m4*m8 first (ours multiplies m7*m5 first, loads in a different order, fr12 for the first cofactor); separate product locals did not change it
 - 0x31144 (cubic control-polygon length: three point distances through hgFloatCleanFinite and the soft sqrt 0x42738, chord, tolerance (chord + poly) * 0.5 * 0.001 through hgFloatClean, then 0x30bb4 with depth 0, the eight coordinates, the tolerance bits and FLT_MAX): pointers advance with post-increment loads (*a++) and the result matches in shape, but the original keeps the x difference in a stack slot (12-byte frame, b.x at +8, differences at +0 and +4) where ours keeps everything in float registers; HGFloat unions for the difference and the sum did not force it
-- Looked at, not drafted (many callees on unnamed asm helpers and nested context blocks, each needs a prior pass over its callees): `0x24be8`, `0x384b4`, `0x386d4`, `0x3a090`, `0x430c4`, `0x46304`, `0x6c0c`
+- Looked at, not drafted (many callees on unnamed asm helpers and nested context blocks, each needs a prior pass over its callees): `0x24be8`, `0x3a090`, `0x430c4`
 
 Tenth pass: matched vgiTexelRow, vgiPointBisect and hgPatchField. Parked (tried, one main difference each):
 
@@ -364,7 +364,6 @@ Tenth pass: matched vgiTexelRow, vgiPointBisect and hgPatchField. Parked (tried,
 - 0x375a4 (vgiColorSlotSet, four floats to 14-bit components at +0x2b4 through vgiFtoi): matches except the three fmov saves of fr4/fr7/fr6 into fr12-fr14, which the original schedules after the dirty store and the pointer setup (ours before)
 - 0x316ec (vgiBoundsQuad: extend by p0, p2 (and p1 when second), else derivative roots of the quad per axis through vgiQuadAt and vgiBoundsAddX/Y): call sequence and logic follow the original; the original keeps the 16-byte a/t block in memory with a load after every store while ours promotes the float array to registers, and a struct pair instead zero-initialises it
 - 0x6c0c (hgFontManagerInit: scan each path for .ttf, hgFontFaceInit 0x6944 per file, drop duplicates by name and style, count): registers and every call match; the original lays the shared success tail (last = face; n = n->next; count++) after the init-failure block where ours emits it right after the found/not-found test; rodata is the 5-byte ".ttf" at 0x47940
-- 0x384b4 (vgiPathApply(o, c, h): probe 0x386d4, find 0x38204, flush and fence sync retry, bind 0x38878 with 0x40000 twice through vgiRefRelease): logic and callees as the original; the original holds c in fr12, 0x40000 in r8 and a copy in r9 and keeps flushed and result in the frame, ours keeps c in r13 and reloads the constant through fr12
 
 - `fontrun.c` (`0x46b1c`-`0x46bbc`) wraps the font bytecode interpreter `0x46420` with its two work areas carved from
   one buffer; the interpreter returns `long long` (the `bsrf` address takes `r2`).
@@ -374,7 +373,6 @@ Eleventh pass (sweep; each entry one draft plus at most two shape changes, no ma
 
 - 0x42190 (long long to float bits with exponent: sign, negate through `negc`, clz ladder, shift split on the 31 test): ours folds the 64-bit abs and the sign copy into other registers (`mov r4,r9` first, `or` on a zero pair); a branch on `hi < 0` form is closer but still copies the pair
 - 0x2430c (path coordinate append: allocate segments, size by datatype 0/1/other, copy, cleaner loop for floats, free old, `FUN_0003157e`): the original keeps its seven locals in the frame (16 bytes) with coords in `fr12`; ours promotes them
-- 0x386d4 (clip rectangles to a bounds box, `0x40324` set, floats of the box): ours 195 against 210; the original spills the running maximum to the frame and uses `r10`/`r11` for the minima
 - 0x432fc (texel fetch with wrap modes `0x1d00`-`0x1d02`, border colour copied to a return buffer, `vgiPixelColor`): 259 against 264, the original builds the border in the frame before loading the constants
 - 0x31cd4 (segment extents through identity matrix and two callees): 191 against 202, the original saves `fr12` for the second argument
 - 0x3a090 (`vgiStrokeFlush(c, n)`: `e = min(limit, min(srcExp.y + exp.y, srcExp.x + exp.x) - 34)` kept at frame 4, the pair of `min(31, srcExp + exp - e - 32)` at frame 8, `{tx >> k, ty >> k}` at 16 then `r4:r5`; loop from `n - 1` over `src[i]` (0x12c) into `pts[i]` (0x160) with the rows 0x38/0x3c and 0x44/0x48 each a pair of `mulhi(p, row) >> s` in `r10:r11` and `r8:r9` and the invariants hoisted to frame 24..48; then `vgiFixedBatch(pts, pts, n, 29, range - e)`, the clip box 0x184.. from 0x60.. shifted, its size pair and the width): with `int a, b` locals and `vgiMin` the head matches up to the shifted pair; ours has a 108-byte frame against 72, `k` and the row pairs spilled
@@ -474,5 +472,5 @@ Fifteenth pass (stroker, soft-float, VGU, keyed cache; drafts in out/drafts):
 
 State after the fifteenth pass: 84 functions (91 kB) are still asm; `out/<build>/libhybrid/asm` lists them. Never tried (no draft):
 `0x38204`, `0x6944`, `0x2af58`, `0x2cb60`, `0x41268`, `0x30bb4`, `0x253fc`, `0x2eaf0`, `0x3b598`, `0x3a598`,
-`0x28390`, `0x47570`, and the looked-at list `0x3f8f0`, `0x24be8`, `0x384b4`, `0x386d4`, `0x46304`, `0x6c0c`. Every other one has a draft and an
+`0x28390`, `0x47570`, and the looked-at list `0x3f8f0`, `0x24be8`. Every other one has a draft and an
 entry above.

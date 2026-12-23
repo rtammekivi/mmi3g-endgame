@@ -306,6 +306,7 @@ object vgpathdatacreate .text 00037ef8 00038054
 object vgpathfree .text 00038054 000380c4
 object vgpendingflush .text 000380c4 00038204
 object vgstatefind .text 00038204 000384b4
+object vgpathapply .text 000384b4 00038608
 object vgpathidentity .text 00038608 000386ac
 object vgclear .text 000386ac 000386d4
 object vgclipbounds .text 000386d4 00038878

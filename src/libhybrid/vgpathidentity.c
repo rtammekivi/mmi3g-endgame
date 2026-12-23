@@ -17,7 +17,7 @@ typedef struct VGIPathCall {
 } VGIPathCall;
 
 extern int vgiPathGet(VGIPathSrc *s, int a, int b, int c) __asm__("FUN_000344a0");
-extern int vgiPathApply(VGIPathOwner *o, VGIPathCall *c, int h) __asm__("FUN_000384b4");
+extern int vgiPathApply(VGIPathOwner *o, VGIPathCall *c, int h);
 
 int vgiPathApplyIdentity(VGIPathOwner *o, int h, int x)
 {
