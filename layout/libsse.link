@@ -34,11 +34,17 @@ object version_table .rodata 00034e7c 00034e8c
 object get_data .text 00005674 00005770
 object set_data .text 000078e0 00007a10
 object copy_bufs .text 0000ad78 0000ae54
+object power_step .text 0000f568 0000f5e0
 object field_ptr_218 .text 0000f904 0000f934
+object ring_adapt .text 0000fcf0 0000fdd4
 object follow_peak .text 000100d0 000101a8
+object gather_diff .text 00010598 00010668
 object follow_min .text 00010668 00010710
+object power_update .text 00010710 00010858
+object ring_gather .text 00010858 00010940
 object ring_filter .text 00010940 000109c0
 object follow_mag .text 000109c0 00010a48
+object gain_curve .text 00011020 000110d4
 object export_state .text 000110d4 00011150
 object init_types4 .text 00011150 00011248
 object release_obj10 .text 00011248 0001131c
@@ -51,6 +57,7 @@ object get_field_ptr .text 000130e0 0001313c
 object vec_mul .text 0001313c 00013184
 object vec_mac .text 00013184 000131d0
 object vec_mac2 .text 000135f0 0001363c
+object ring_convolve .text 0001363c 000136f8
 object scale_ring .text 000136f8 000137bc
 object clip_shorts .text 000137bc 0001386c
 object init_types_dispatch .text 00013a5c 00013da4
@@ -105,6 +112,7 @@ object table_free .text 0001e7d8 0001e848
 object check_params .text 0001e848 0001e88c
 object reader_tell .text 0001e88c 0001e8c8
 object mask_a .text 0001ea94 0001ead4
+object reader_magic .text 0001ec34 0001ecc0
 object check_fields .text 0001ecc0 0001ed44
 object check_size .text 0001ed44 0001edb4
 object read_item .text 0001edb4 0001ee44
@@ -124,6 +132,11 @@ object export_rate_pair .text 000217d8 00021958
 object release_obj14 .text 00021bec 00021d18
 object reset_gains .text 00021d18 00021e04
 object get_field_ptr2 .text 00023a90 00023afc
+object level_log .text 00024698 0002474c
+object vec_log .text 0002474c 0002482c
+object level_exp .text 0002482c 000248dc
+object vec_exp .text 000248dc 00024998
+object angle_ratio .text 00024998 00024a28
 object release_box .text 00024a28 00024ac8
 object vec_new .text 00024ac8 00024b40
 object release_box3 .text 00024d64 00024db4
@@ -142,6 +155,8 @@ object db_gain .text 00025a40 00025b30
 object float_round .text 00025b30 00025c24
 object release_obj .text 00025ca8 00025d10
 object deref_call .text 00025d10 00025d40
+object twiddle_init .text 000264f4 000265a4
+object window_apply .text 00026794 00026844
 object init_ramp .text 00026844 000268b0
 object release_box2 .text 000269fc 00026a4c
 object mempool .text 00026b80 00026f34
@@ -161,6 +176,7 @@ object init_types20 .text 00027900 00027af8
 object release_obj5 .text 00027af8 00027bf4
 object clear_pair .text 00027bf4 00027c54
 object smooth_bins .text 0002815c 000281e4
+object blend_ramp .text 000281e4 0002829c
 object field_ptr_9c .text 00028b44 00028b74
 object release_slots .text 00028f34 00028fdc
 object clamp_adapt .text 00028fdc 0002907c
@@ -170,6 +186,7 @@ object field_ptr_190 .text 0002a170 0002a1a0
 object export_shorts .text 0002a1a0 0002a294
 object init_types14 .text 0002a294 0002a420
 object field_ptr_5c .text 0002a420 0002a44c
+object gain_apply .text 0002a44c 0002a54c
 object init_obj_b .text 0002a54c 0002a5b8
 object release_obj4 .text 0002a820 0002a8c0
 object init_types12 .text 0002b2a0 0002b408

@@ -15,7 +15,7 @@ typedef struct {
 static int check_fields(Rd *c, int k, int m);
 static int check_size(Rd *c, int len);
 extern int fn_1f32c(Rd *c, int k, int count, signed char *types, int *out) __asm__("FUN_0001f32c");
-extern int fn_1ec34(Rd *c, int sum) __asm__("FUN_0001ec34");
+extern int reader_magic(Rd *c, int sum);
 static int read_typed(MStream *s, int count, signed char *types, int *vals, char *base, int *psum, int *psum2, int *rem);
 
 int read_types(Rd *c, int count, signed char *types, int *vals, char *e)
@@ -47,7 +47,7 @@ int read_types(Rd *c, int count, signed char *types, int *vals, char *e)
                     p = &sum;
                 ret = read_typed(&c->s, count, types, vals, e, &sum, p, &rem);
                 if (ret == 0) {
-                    ret = fn_1ec34(c, sum);
+                    ret = reader_magic(c, sum);
                     if (ret == 0)
                         c->ff4 = 1;
                 }

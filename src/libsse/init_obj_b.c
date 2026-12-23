@@ -1,4 +1,4 @@
-extern void fn_2a44c(void *o, float v) __asm__("FUN_0002a44c");
+extern void gain_apply(void *o, float v);
 
 typedef struct {
     char pad0[16];
@@ -27,7 +27,7 @@ int init_obj_b(Obj *o)
         o->f28 = 1.0f;
         o->f20 = ret;
         o->f60 = o->f64;
-        fn_2a44c(o, 25.0f);
+        gain_apply(o, 25.0f);
     }
     return ret;
 }
