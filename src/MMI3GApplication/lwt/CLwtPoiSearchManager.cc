@@ -50,8 +50,6 @@ extern const CLwtPoiSearchManager::SHandler detailHandler __asm__("d_09920fec");
 extern const CLwtPoiSearchManager::SHandler nameHandler __asm__("d_09920ff4");
 extern const CLwtPoiSearchManager::SHandler positionHandler __asm__("d_09920ffc");
 
-const CLwtPoiResultEntry *findLwtPoiEntry(CLwtPoiResultList *list, const char *name, int mode) __asm__("FUN_08f2bf54");
-
 CLwtPoiSearchManager::Handler CLwtPoiSearchManager::getHandler(const SLwtPoiMessage *message, SLwtPoiRequest &request)
 {
     Handler handler = 0;
@@ -265,7 +263,7 @@ void CLwtPoiSearchManager::handleChildRequest(const SLwtPoiRequest &request)
             }
             memcpy(&m_request, &request, sizeof m_request);
         }
-        const CLwtPoiResultEntry *entry = findLwtPoiEntry(&m_list, request.m_name, 1);
+        const CLwtPoiResultEntry *entry = m_list.findName(request.m_name, 1);
         if (entry) {
             cache->sendDetails(request, entry);
             return;
