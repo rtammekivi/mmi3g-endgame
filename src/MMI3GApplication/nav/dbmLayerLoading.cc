@@ -126,7 +126,7 @@ int loadLayers(int chunk, int layer, unsigned int required, unsigned int optiona
         releasePartNumber();
         return result;
     }
-    SXacChunk *entry = (SXacChunk *)((short)chunk * (short)sizeof(SXacChunk) + (char *)xacChunks);
+    SXacChunk *entry = xacChunks + (short)chunk;
     if (layer == FIRST_LAYER && !entry->m_isSecondLoaded)
         setDatabaseEvent(1);
     int start = -1;
