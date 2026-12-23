@@ -19,9 +19,16 @@ public:
 class CGdbMissingBlocks {
 public:
     enum { BlockAmount = 8 };
+    enum { NotFound = -1, NotComplete = -3 };
 
     int contains(unsigned block) const { return m_blocks[block % BlockAmount] == block; }
     void add(unsigned short block) __asm__("FUN_08cb6528");
+    int find(unsigned twid, char level, CGdbLineRef *references, int maximumReferences) const __asm__("FUN_08cad6c4");
+    int beginBlock(unsigned block, char level, int isKnown) __asm__("FUN_08cad388");
+    void addTwid(unsigned short twid) __asm__("FUN_08cad4ac");
+    void addLink() __asm__("FUN_08cad548");
+    void addReference(const CGdbLineRef &reference) __asm__("FUN_08cad594");
+    void endBlock() __asm__("FUN_08cad614");
 
     int m_0[29034];
     unsigned short m_blocks[BlockAmount];

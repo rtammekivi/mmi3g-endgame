@@ -43,6 +43,8 @@ public:
         return *this;
     }
 
+    const unsigned char *getData() const { return m_data; }
+
     unsigned char readUInt8()
     {
         unsigned char value = *m_data++;

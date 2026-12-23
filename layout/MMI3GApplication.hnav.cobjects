@@ -5760,6 +5760,7 @@ split src/MMI3GApplication/isdb/CGdbMrdTripProcess.cc
 split src/MMI3GApplication/isdb/CGdbMrdWayEnd.cc
 split src/MMI3GApplication/isdb/CGdbPositionMatching.cc
 split src/MMI3GApplication/isdb/CGdbRefTable.cc
+split src/MMI3GApplication/isdb/CGdbRefTable_findReferences.cc
 split src/MMI3GApplication/isdb/CGdbRefTableDirectory.cc
 split src/MMI3GApplication/isdb/CGdbRefTableMainDirectory.cc
 split src/MMI3GApplication/isdb/CGdb.cc

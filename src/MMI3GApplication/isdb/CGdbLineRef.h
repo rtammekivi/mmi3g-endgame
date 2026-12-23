@@ -17,6 +17,16 @@ public:
     void setRawRouteRange(unsigned short rawRoutePos, unsigned short rawRouteCount) __asm__("FUN_08cb8a48");
     static int compare(const CGdbLineRef *first, const CGdbLineRef *second) __asm__("FUN_08cae2fc");
 
+    void setCountUnknown(int isUnknown) __asm__("FUN_08cae270");
+    void clearDirection() { m_flags &= ~24; }
+    void setDirection(int isForward)
+    {
+        if (isForward == 1)
+            m_flags = (m_flags & ~16) | 8;
+        else
+            m_flags = (m_flags & ~8) | 16;
+    }
+
     int isGdbLineReference() const { return (m_flags >> 1 ^ 1) & 1; }
     int isRawRouteReference() const { return m_flags >> 1 & 1; }
     int isMetaRoute() const { return m_flags >> 2 & 1; }
