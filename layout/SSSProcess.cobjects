@@ -733,6 +733,7 @@
 080a1e68 src/SSSProcess/starrec/DecoderAns_Destroy.c
 080a1f90 src/SSSProcess/DecoderANS_FireCallback_2.c
 080a1fc8 src/SSSProcess/starrec/EncoderAns_Close.c
+080a20a8 src/SSSProcess/starrec/EncoderAns_Thread.c
 080a26f8 src/SSSProcess/starrec/EncoderAns_Create.c
 080a28a8 src/SSSProcess/starrec/EncoderAns_Start.c
 080a2934 src/SSSProcess/starrec/EncoderAns_Encode.c
