@@ -6,4 +6,4 @@
 0804afec src/srv-hddmgr/fsm.c .rodata=08053788 -drop=.rodata.incorrectStep
 0804319c src/srv-hddmgr/hddmgrio.c .rodata=0805170c .data.hddMgrMsgNameNone=08056884 .data.hddMgrMsgNameUnknown=08056888 .data.hddMgrIoMsgNames=0805688c .data.chkfsysArgv=080568f8 .data.dinitArgv=08056908 -drop=.rodata.noName -drop=.text.hddMgrLogMsgInfo
 0804dcf0 src/srv-hddmgr/eide.c .rodata=08054518 -drop=.text.eideSetApmLevel
-split src/srv-hddmgr/confparser.c
+0804f44c src/srv-hddmgr/confparser.c .rodata=080549a4 .rodata.@=08054cf8 .data.d_08056a6c=08056a6c .data.d_08056a74=08056a74 .data.d_08056b84=08056b84 -Os -fno-omit-frame-pointer -fno-strict-aliasing -fno-crossjumping -fno-rerun-cse-after-loop -ffunction-sections -fdata-sections

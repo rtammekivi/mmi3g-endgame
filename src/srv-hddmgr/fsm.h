@@ -166,7 +166,6 @@ extern hddmgr_ctl_t hddMgrCheckCtl __asm__("d_08057d80");
 extern int hddMgrServerId __asm__("d_08056a54");
 extern int hddMgrPulseCount __asm__("d_08056a58");
 extern int hddMgrEnable __asm__("d_08056854");
-extern unsigned char hddMgrPowerModes[4] __asm__("d_08056b64");
 extern int fsmConnectionErrors __asm__("d_08056a5c");
 extern int fsmHeightErrors __asm__("d_08056a60");
 extern int fsmTempErrors __asm__("d_08056a64");

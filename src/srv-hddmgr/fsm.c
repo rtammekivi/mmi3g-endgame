@@ -472,7 +472,7 @@ int fsmStateGoIdle(fsm_t *fsm)
             fsm->step++;
         }
     case 3:
-        fsm->powerMode = hddMgrPowerModes[1];
+        fsm->powerMode = hddMgrCfg.powerModes[1];
         fsm->step++;
     case 4:
         fsm->state = FSM_IDLE;
@@ -558,7 +558,7 @@ int fsmStateGoDetached(fsm_t *fsm)
         ret = eideSetPowerMode(&hddMgrEide, 2);
         if (ret != EOK)
             hddMgrLogInfo(0, "Failed putting drive to STANDBY mode, error <%s>", strerror(ret));
-        fsm->powerMode = hddMgrPowerModes[2];
+        fsm->powerMode = hddMgrCfg.powerModes[2];
         fsm->step++;
     case 2:
         FSM_ENTER(fsm, FSM_DETACHED);

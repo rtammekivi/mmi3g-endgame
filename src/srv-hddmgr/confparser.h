@@ -24,10 +24,7 @@ typedef struct conf_entry {
     const char *name;
 } conf_entry_t;
 
-extern const char confProgramName[] __asm__("d_08055610");
 extern const char *persistencyRequestNames[2] __asm__("d_08056a6c");
-extern const char *const confFlagNames[5] __asm__("d_08054a1c");
-extern const char *const confAccessNames[5] __asm__("d_08054a54");
 extern const conf_entry_t confEntries[] __asm__("d_08054cf8");
 extern const conf_entry_t persistencyEntries[] __asm__("d_08055004");
 

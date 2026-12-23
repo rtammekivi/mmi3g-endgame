@@ -104,7 +104,7 @@ typedef struct hddmgr_cfg {
     hddmgr_limit_t seekTime;
     hddmgr_limit_t spinRetry;
     hddmgr_limit_t pendingSector;
-    int f240;
+    unsigned char powerModes[4];
     int advErrDetached;
     int advErrSuspended;
     int defErrDetached;

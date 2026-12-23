@@ -7,6 +7,203 @@
 #include "hddmgr.h"
 #include "confparser.h"
 
+const char eideDefaultPath[] = "/dev/hd0";
+const char hddMgrDefaultPath[] = "/dev/hddmgr";
+const char persistencyDefaultPath[] = "/mnt/persistency/persistency.hddmgr";
+const char eepromDefaultPath[] = "/mnt/persistency/eeprom.hddmgr";
+const char confProgramName[] = "srv-hddmgr";
+const char optEideDriverPath[] = "eide_driver_path";
+const char optHddmgrMountpoint[] = "hddmgr_mountpoint";
+const char optPersistencyFilePath[] = "persistency_file_path";
+const char optEepromFilePath[] = "eeprom_file_path";
+const char optMaxTemp[] = "max_temp";
+const char optMinTemp[] = "min_temp";
+const char optMarginTemp[] = "margin_temp";
+const char optActiveToTempDetachDly[] = "active_to_temp_detach_dly";
+const char optActiveToTempGradDetachDly[] = "active_to_temp_grad_detach_dly";
+const char optTempPollingInterval[] = "temp_polling_interval";
+const char optTempGradThreshold[] = "temp_grad_threshold";
+const char optTempGradPollingFactor[] = "temp_grad_polling_factor";
+const char optSlope1Height[] = "slope1_height";
+const char optSlope1Temp[] = "slope1_temp";
+const char optMaxHeight[] = "max_height";
+const char optMinHeight[] = "min_height";
+const char optMarginHeight[] = "margin_height";
+const char optActiveToHeightDetachDly[] = "active_to_height_detach_dly";
+const char optHeightLoadTimeout[] = "height_load_timeout";
+const char optActiveToIdleInitDly[] = "active_to_idle_init_dly";
+const char optActiveToIdleDly[] = "active_to_idle_dly";
+const char optIdleToActiveDly[] = "idle_to_active_dly";
+const char optStrategyFlags[] = "strategy_flags";
+const char optDiagPollingInterval[] = "diag_polling_interval";
+const char optActiveToDiagDetachDly[] = "active_to_diag_detach_dly";
+const char optStartstopCntWarn[] = "startstop_cnt_warn";
+const char optStartstopCntCrit[] = "startstop_cnt_crit";
+const char optReallocatedSectWarn[] = "reallocated_sect_warn";
+const char optReallocatedSectCrit[] = "reallocated_sect_crit";
+const char optPoweronHoursWarn[] = "poweron_hours_warn";
+const char optPoweronHoursCrit[] = "poweron_hours_crit";
+const char optLoadedHoursWarn[] = "loaded_hours_warn";
+const char optLoadedHoursCrit[] = "loaded_hours_crit";
+const char optPowercylceCntWarn[] = "powercylce_cnt_warn";
+const char optPowercylceCntCrit[] = "powercylce_cnt_crit";
+const char optLoadcycleCntWarn[] = "loadcycle_cnt_warn";
+const char optLoadcycleCntCrit[] = "loadcycle_cnt_crit";
+const char optPoweroffretractCntWarn[] = "poweroffretract_cnt_warn";
+const char optPoweroffretractCntCrit[] = "poweroffretract_cnt_crit";
+const char optSpinupTimeWarn[] = "spinup_time_warn";
+const char optSpinupTimeCrit[] = "spinup_time_crit";
+const char optSpinretryCountWarn[] = "spinretry_count_warn";
+const char optSpinretryCountCrit[] = "spinretry_count_crit";
+const char optPendingsectorCountWarn[] = "pendingsector_count_warn";
+const char optPendingsectorCountCrit[] = "pendingsector_count_crit";
+const char optReaderrorRateWarn[] = "readerror_rate_warn";
+const char optReaderrorRateCrit[] = "readerror_rate_crit";
+const char optThroughputPerformanceWarn[] = "throughput_performance_warn";
+const char optThroughputPerformanceCrit[] = "throughput_performance_crit";
+const char optSeekerrorRateWarn[] = "seekerror_rate_warn";
+const char optSeekerrorRateCrit[] = "seekerror_rate_crit";
+const char optSeektimePerformanceWarn[] = "seektime_performance_warn";
+const char optSeektimePerformanceCrit[] = "seektime_performance_crit";
+const char optProcessName[] = "process_name";
+const char optPath[] = "path";
+const char optAccessPathName[] = "access_path_name";
+const char optMountPathName[] = "mount_path_name";
+const char optPartitionsWaitTimeout[] = "partitions_wait_timeout";
+const char optAdvErrDetached[] = "adv_err_detached";
+const char optAdvErrSuspended[] = "adv_err_suspended";
+const char optDefErrDetached[] = "def_err_detached";
+const char optDefErrSuspended[] = "def_err_suspended";
+const char optDefCheckingRoutinesPriority[] = "def_checking_routines_priority";
+const char optPersistencyRequest[] = "persistency_request";
+const char optPersistencyHeight[] = "persistency_height";
+const char optPersistencyTemperature[] = "persistency_temperature";
+const char optPersistencyTimestamp[] = "persistency_timestamp";
+const char optPersistencyDebugMode[] = "persistency_debug_mode";
+const char optEepromInterpretFfAsZero[] = "eeprom_interpret_ff_as_zero";
+
+hddmgr_persistency_t hddMgrPersistency = {
+    .request = -1,
+    .timestamp = 0,
+    .height = 0,
+    .temperature = 0,
+    .debugMode = 0,
+    .dirty = 0,
+};
+
+hddmgr_cfg_t hddMgrCfg = {
+    .eidePath = (char *)eideDefaultPath,
+    .path = (char *)hddMgrDefaultPath,
+    .persistencyPath = (char *)persistencyDefaultPath,
+    .eepromPath = (char *)eepromDefaultPath,
+    .maxTemp = 85,
+    .minTemp = -20,
+    .marginTemp = 3,
+    .tempDetachDelay = 10,
+    .tempGradDetachDelay = 15,
+    .tempPollInterval = 3,
+    .tempGradThreshold = 2,
+    .tempGradFactor = 4,
+    .spinSamples = 128,
+    .slope1Height = 20000,
+    .slope1Temp = 1000,
+    .slope1Den = 1,
+    .slope2Den = 1,
+    .maxHeight = 3100,
+    .minHeight = -300,
+    .marginHeight = 150,
+    .heightDetachDelay = 7,
+    .heightLoadTimeout = 30,
+    .idleInitDelay = 75,
+    .idleDelay = 52,
+    .activeDelay = 55,
+    .flags = 1,
+    .diagPollInterval = 900,
+    .diagDetachDelay = 25,
+    .powerModes = { 1, 2, 2, 0 },
+    .checkPriority = -1,
+    .partitionsTimeout = 2,
+};
+
+const conf_entry_t persistencyEntries[] = {
+    { CONF_INTEGER, 0, 0, 4, &hddMgrPersistency.height, optPersistencyHeight },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrPersistency.temperature, optPersistencyTemperature },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrPersistency.timestamp, optPersistencyTimestamp },
+    { CONF_REQUEST, 0, 0, 4, &hddMgrPersistency.request, optPersistencyRequest },
+    { CONF_STATE, 0, 0, 4, &hddMgrPersistency.debugMode, optPersistencyDebugMode },
+    { 0 },
+};
+
+const conf_entry_t confEntries[] = {
+    { CONF_STRING, 0, 0, 4, &hddMgrCfg.eidePath, optEideDriverPath },
+    { CONF_STRING, 0, 0, 4, &hddMgrCfg.path, optHddmgrMountpoint },
+    { CONF_STRING, 0, 0, 4, &hddMgrCfg.persistencyPath, optPersistencyFilePath },
+    { CONF_STRING, 0, 0, 4, &hddMgrCfg.eepromPath, optEepromFilePath },
+    { CONF_PROCESS, 0, 0, 1, &hddMgr, optProcessName },
+    { CONF_PATH, 0, 0, 1, &hddMgr, optPath },
+    { CONF_PREFIX, 0, 0, 1, &hddMgr, optAccessPathName },
+    { CONF_MOUNT, 0, 0, 1, &hddMgr, optMountPathName },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.advErrDetached, optAdvErrDetached },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.advErrSuspended, optAdvErrSuspended },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.defErrDetached, optDefErrDetached },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.defErrSuspended, optDefErrSuspended },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.maxTemp, optMaxTemp },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.minTemp, optMinTemp },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.marginTemp, optMarginTemp },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.tempDetachDelay, optActiveToTempDetachDly },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.tempGradDetachDelay, optActiveToTempGradDetachDly },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.tempPollInterval, optTempPollingInterval },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.tempGradThreshold, optTempGradThreshold },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.tempGradFactor, optTempGradPollingFactor },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.slope1Height, optSlope1Height },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.slope1Temp, optSlope1Temp },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.maxHeight, optMaxHeight },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.minHeight, optMinHeight },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.marginHeight, optMarginHeight },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.heightDetachDelay, optActiveToHeightDetachDly },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.heightLoadTimeout, optHeightLoadTimeout },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.idleInitDelay, optActiveToIdleInitDly },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.idleDelay, optActiveToIdleDly },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.activeDelay, optIdleToActiveDly },
+    { CONF_FLAGS, 0, 0, 4, &hddMgrCfg.flags, optStrategyFlags },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.diagPollInterval, optDiagPollingInterval },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.diagDetachDelay, optActiveToDiagDetachDly },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.startStop.warn, optStartstopCntWarn },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.startStop.crit, optStartstopCntCrit },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.reallocated.warn, optReallocatedSectWarn },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.reallocated.crit, optReallocatedSectCrit },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.powerOnHours.warn, optPoweronHoursWarn },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.powerOnHours.crit, optPoweronHoursCrit },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.loadedHours.warn, optLoadedHoursWarn },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.loadedHours.crit, optLoadedHoursCrit },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.powerCycle.warn, optPowercylceCntWarn },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.powerCycle.crit, optPowercylceCntCrit },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.loadCycle.warn, optLoadcycleCntWarn },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.loadCycle.crit, optLoadcycleCntCrit },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.powerOffRetract.warn, optPoweroffretractCntWarn },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.powerOffRetract.crit, optPoweroffretractCntCrit },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.readError.warn, optReaderrorRateWarn },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.readError.crit, optReaderrorRateCrit },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.throughput.warn, optThroughputPerformanceWarn },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.throughput.crit, optThroughputPerformanceCrit },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.spinUpTime.warn, optSpinupTimeWarn },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.spinUpTime.crit, optSpinupTimeCrit },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.seekError.warn, optSeekerrorRateWarn },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.seekError.crit, optSeekerrorRateCrit },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.seekTime.warn, optSeektimePerformanceWarn },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.seekTime.crit, optSeektimePerformanceCrit },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.spinRetry.warn, optSpinretryCountWarn },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.spinRetry.crit, optSpinretryCountCrit },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.pendingSector.warn, optPendingsectorCountWarn },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.pendingSector.crit, optPendingsectorCountCrit },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.checkPriority, optDefCheckingRoutinesPriority },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.eepromFfAsZero, optEepromInterpretFfAsZero },
+    { CONF_INTEGER, 0, 0, 4, &hddMgrCfg.partitionsTimeout, optPartitionsWaitTimeout },
+    { 0 },
+};
+
+const char *persistencyRequestNames[2] = { "normal_boot", "boot_without_hdd" };
+
 enum { LINE_START, LINE_COMMENT, LINE_SEARCH, LINE_SKIP };
 
 char *confReadLine(char *buf, unsigned size, FILE *fp)
@@ -87,10 +284,9 @@ char *confReadLine(char *buf, unsigned size, FILE *fp)
 
 unsigned confParseFlags(char *str)
 {
-    const char *names[5];
+    const char *names[5] = { "ena_idle", "check_wait_for_trigger", "preserve_cred", "linked_mode", "resmgr_before" };
     unsigned flags = 0;
 
-    memcpy(names, confFlagNames, sizeof(names));
     str = strtok(strlwr(str), " -,\t\r\n");
     while (str != NULL) {
         if (strncmp(str, names[0], strlen(names[0])) == 0)
@@ -110,11 +306,10 @@ unsigned confParseFlags(char *str)
 
 int confParseAccess(char *str)
 {
-    const char *names[5];
+    const char *names[5] = { "adv", "sup", "def", "path", "change" };
     int access = 0;
     int found = 0;
 
-    memcpy(names, confAccessNames, sizeof(names));
     str = strtok(str, " -,\t\r\n");
     while (str != NULL) {
         if (strncmp(str, names[0], strlen(names[0])) == 0) {
@@ -547,7 +742,7 @@ int persistencyStore(const char *path, const hddmgr_persistency_t *data)
         close(fd);
         return errno;
     }
-    len = snprintf(buf, sizeof(buf), "\n%s = %s;", "persistency_request", confRequestName(data->request));
+    len = snprintf(buf, sizeof(buf), "\n%s = %s;", optPersistencyRequest, confRequestName(data->request));
     total += len;
     n = write(fd, buf, len);
     written += n;
@@ -555,7 +750,7 @@ int persistencyStore(const char *path, const hddmgr_persistency_t *data)
         close(fd);
         return errno;
     }
-    len = snprintf(buf, sizeof(buf), "\n%s = %u;", "persistency_timestamp", data->timestamp);
+    len = snprintf(buf, sizeof(buf), "\n%s = %u;", optPersistencyTimestamp, data->timestamp);
     total += len;
     n = write(fd, buf, len);
     written += n;
@@ -563,7 +758,7 @@ int persistencyStore(const char *path, const hddmgr_persistency_t *data)
         close(fd);
         return errno;
     }
-    len = snprintf(buf, sizeof(buf), "\n%s = %d;", "persistency_height", data->height);
+    len = snprintf(buf, sizeof(buf), "\n%s = %d;", optPersistencyHeight, data->height);
     total += len;
     n = write(fd, buf, len);
     written += n;
@@ -571,7 +766,7 @@ int persistencyStore(const char *path, const hddmgr_persistency_t *data)
         close(fd);
         return errno;
     }
-    len = snprintf(buf, sizeof(buf), "\n%s = %d;", "persistency_temperature", data->temperature);
+    len = snprintf(buf, sizeof(buf), "\n%s = %d;", optPersistencyTemperature, data->temperature);
     total += len;
     n = write(fd, buf, len);
     written += n;
@@ -579,7 +774,7 @@ int persistencyStore(const char *path, const hddmgr_persistency_t *data)
         close(fd);
         return errno;
     }
-    len = snprintf(buf, sizeof(buf), "\n%s = %s;", "persistency_debug_mode", hddMgrFsmStateName(data->debugMode));
+    len = snprintf(buf, sizeof(buf), "\n%s = %s;", optPersistencyDebugMode, hddMgrFsmStateName(data->debugMode));
     total += len;
     n = write(fd, buf, len);
     written += n;

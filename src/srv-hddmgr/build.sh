@@ -100,6 +100,16 @@ while read -r addr file rest; do
     fi
     "${as[@]}" --isa=sh4 "${asflags[@]}" -o "c/$name.o" "c/$name.s"
     sh4-unknown-linux-gnu-objcopy -R .comment -R .ident "c/$name.o"
+    case $sections in *.rodata.@=*)
+        run=$(sh4-unknown-linux-gnu-readelf -SW "c/$name.o" | sed 's/^ *\[ *[0-9]*\] //' |
+            awk '$1 ~ /^\.rodata\./ {print $1, $5}')
+        at=$((16#$(sed 's/.*\.rodata\.@=\([0-9a-f]*\).*/\1/' <<< "$sections")))
+        sections=$(sed 's/ \.rodata\.@=[0-9a-f]*//' <<< "$sections")
+        while read -r s n; do
+            sections+=" $s=$(printf %08x $at)"
+            at=$((at + 16#$n))
+        done <<< "$run" ;;
+    esac
     echo "$name c/$name.o $addr$sections" >> cplace.txt
 done < <(cat "$cobjects" 2>/dev/null || true)
 if [ -s cplace.txt ]; then
