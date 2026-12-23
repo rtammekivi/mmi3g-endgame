@@ -56,6 +56,7 @@ public:
     const char *c_str() const { return m_p + 17; }
     int length() const { return *(int *)(m_p + 12); }
     int size() const { return *(int *)(m_p + 8); }
+    int bufferSize() const { return size() + 1; }
     bool isEmpty() const { return length() == 0; }
     CHBStringIterator begin() const __asm__("FUN_08067d86");
     void reserve(unsigned n)

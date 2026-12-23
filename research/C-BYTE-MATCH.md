@@ -1913,10 +1913,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `GIrcLogEntryStreams.cc`).
 - **Offsets of an argument pointer recomputed as `mov r8,rN; add #C,rN`** where ours steps one register with
   post-increments or `add #2,rN`: the pointer dies at its last offset, so regmove folds cse's `data + C` registers
-  into it. `__asm__ volatile ("" : : "r" (data));` before the return keeps it live; only where the firmware needs it
-  (dev-irc `GIrcLogDecode.cc`). `-fno-regmove` fixes these but breaks the rest of the unit.
-  The keep-alive asm can leave a `bf` delay slot elsewhere unfilled (dbr is conservative across it); then the
-  function alone in a unit with `-fno-regmove` matches (MMI3GApplication `COnOffDevCtrl_processSpecialMode.cc`).
+  into it. Declare the parameter `*const`: its pseudo is unchanging and regmove leaves it alone (dev-irc
+  `GIrcLogDecode.cc`; a keep-alive asm gives some of the code but the wrong register priorities).
 - **An unaligned 32-bit load as `mov.w @r1+; mov.w @r1; extu.w; shll16; or`** is a field of a
   `struct { unsigned int v; } __attribute__((packed, aligned(2)))` (dev-irc decode's time record).
 - **The swapped value passed on to a call is `extu.w` before its store**: assign it to an `unsigned short` local, store
@@ -9817,3 +9815,14 @@ later one. If the firmware's second `else` has its own pseudo, the first `else` 
 was replaced there, and its entry keeps blocking the next one): the cse block ended before the first `if`. A
 null-checked upcast of a pointer local does that (`T *self = this; Listener *listener = self;`): its label is gone
 from the final code.
+
+## Record decoders (GCC 3.4 `-Os`, dev-irc)
+
+- **`(n + data) + 10`, then `(n + data) + 11`, each sum computed afresh** where ours shares `data + n`: the offset advances
+  between the reads (`x = data[n + 4]; n++; y = data + n + 4;`); combine folds each step into its own sum.
+- **`mov #C,r1; cmp/gt rLen,r1; bt/bf`** (the constant as `cmp/gt`'s left operand): `int size = C; if (size <= length)`.
+  `length >= C` is folded to `length > C - 1`.
+- **`data + 1` computed once in a `switch`'s jump delay slot, `add #4` in every case**: gcse hoists `data + n` when every case
+  computes it, so write `*(data + n + 4)`, not `data[n + 4]`.
+- **An array element read as `mov.l =(array + 188),r1; mov.l @(60,r1)`**: the index is a constant at expansion, so an
+  inlined helper takes it as a template argument, not as a parameter.

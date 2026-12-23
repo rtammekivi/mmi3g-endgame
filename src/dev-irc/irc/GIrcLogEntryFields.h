@@ -12,6 +12,7 @@ static inline unsigned int swap32(unsigned int x)
 
 struct IrcBuffer {
     IrcBuffer &operator=(const IrcBuffer &o) __asm__("FUN_08068824");
+    int write(const void *data, int size, int offset) __asm__("FUN_08068788");
     void *m_p;
 };
 
@@ -97,6 +98,8 @@ struct E08046e1cFields : CGIrcLogEntryFields {
 };
 
 struct E08046e78Fields : CGIrcLogEntryFields {
+    E08046e78Fields();
+    ~E08046e78Fields();
     int read(IrcStream &s) __asm__("FUN_08063c48");
     int write(IrcStream &s) __asm__("FUN_08063c84");
     E08046e78Fields &operator=(const E08046e78Fields &o) __asm__("FUN_08063cc0");
@@ -104,6 +107,8 @@ struct E08046e78Fields : CGIrcLogEntryFields {
 };
 
 struct E08046eb0Fields : CGIrcLogEntryFields {
+    E08046eb0Fields();
+    ~E08046eb0Fields();
     int read(IrcStream &s) __asm__("FUN_0806255c");
     int write(IrcStream &s) __asm__("FUN_080625d0");
     E08046eb0Fields &operator=(const E08046eb0Fields &o) __asm__("FUN_08062640");
@@ -151,6 +156,13 @@ struct E080482ccFields : CGIrcLogEntryFields {
     CHBString m_20;
 };
 
+struct E08048364Fields : CGIrcLogEntryFields {
+    CHBString m_12;
+    unsigned char m_16;
+    char m_pad20[3];
+    CHBString m_20;
+};
+
 struct E080483d4Fields : CGIrcLogEntryFields {
     int read(IrcStream &s) __asm__("FUN_08062d78");
     int write(IrcStream &s) __asm__("FUN_08062dc0");
@@ -160,6 +172,8 @@ struct E080483d4Fields : CGIrcLogEntryFields {
 };
 
 struct E0804840cFields : CGIrcLogEntryFields {
+    E0804840cFields();
+    ~E0804840cFields();
     int read(IrcStream &s) __asm__("FUN_08063098");
     int write(IrcStream &s) __asm__("FUN_080630ec");
     E0804840cFields &operator=(const E0804840cFields &o) __asm__("FUN_08063138");
@@ -179,6 +193,8 @@ struct E08048444Fields : CGIrcLogEntryFields {
 };
 
 struct E080484a8Fields : CGIrcLogEntryFields {
+    E080484a8Fields();
+    ~E080484a8Fields();
     int read(IrcStream &s) __asm__("FUN_0806328c");
     int write(IrcStream &s) __asm__("FUN_08063360");
     E080484a8Fields &operator=(const E080484a8Fields &o) __asm__("FUN_08063418");
@@ -263,6 +279,8 @@ struct E080489f4Fields : CGIrcLogEntryFields {
 };
 
 struct E0804814cFields : CGIrcLogEntryFields {
+    E0804814cFields();
+    ~E0804814cFields();
     int read(IrcStream &s) __asm__("FUN_08062694");
     int write(IrcStream &s) __asm__("FUN_08062720");
     E0804814cFields &operator=(const E0804814cFields &o) __asm__("FUN_080627ac");
@@ -272,6 +290,8 @@ struct E0804814cFields : CGIrcLogEntryFields {
 };
 
 struct E08048184Fields : CGIrcLogEntryFields {
+    E08048184Fields();
+    ~E08048184Fields();
     int read(IrcStream &s) __asm__("FUN_080627ec");
     int write(IrcStream &s) __asm__("FUN_08062850");
     E08048184Fields &operator=(const E08048184Fields &o) __asm__("FUN_080628bc");
@@ -281,6 +301,8 @@ struct E08048184Fields : CGIrcLogEntryFields {
 };
 
 struct E08048580Fields : CGIrcLogEntryFields {
+    E08048580Fields();
+    ~E08048580Fields();
     int read(IrcStream &s) __asm__("FUN_08063654");
     int write(IrcStream &s) __asm__("FUN_080636c4");
     E08048580Fields &operator=(const E08048580Fields &o) __asm__("FUN_08063734");
@@ -290,6 +312,8 @@ struct E08048580Fields : CGIrcLogEntryFields {
 };
 
 struct E08048660Fields : CGIrcLogEntryFields {
+    E08048660Fields();
+    ~E08048660Fields();
     int read(IrcStream &s) __asm__("FUN_08063a0c");
     int write(IrcStream &s) __asm__("FUN_08063a9c");
     E08048660Fields &operator=(const E08048660Fields &o) __asm__("FUN_08063b18");
@@ -302,6 +326,8 @@ struct E08048660Fields : CGIrcLogEntryFields {
 };
 
 struct E080487a8Fields : CGIrcLogEntryFields {
+    E080487a8Fields();
+    ~E080487a8Fields();
     int read(IrcStream &s) __asm__("FUN_08063ed8");
     int write(IrcStream &s) __asm__("FUN_08063fac");
     E080487a8Fields &operator=(const E080487a8Fields &o) __asm__("FUN_0806407c");
@@ -318,6 +344,8 @@ struct E080487a8Fields : CGIrcLogEntryFields {
 };
 
 struct E0804883cFields : CGIrcLogEntryFields {
+    E0804883cFields();
+    ~E0804883cFields();
     int read(IrcStream &s) __asm__("FUN_08064110");
     int write(IrcStream &s) __asm__("FUN_080641cc");
     E0804883cFields &operator=(const E0804883cFields &o) __asm__("FUN_0806429c");
@@ -334,6 +362,8 @@ struct E0804883cFields : CGIrcLogEntryFields {
 };
 
 struct E080488d8Fields : CGIrcLogEntryFields {
+    E080488d8Fields();
+    ~E080488d8Fields();
     int read(IrcStream &s) __asm__("FUN_08064338");
     int write(IrcStream &s) __asm__("FUN_08064530");
     E080488d8Fields &operator=(const E080488d8Fields &o) __asm__("FUN_080646b4");
@@ -368,6 +398,8 @@ struct E0804896cPart {
 };
 
 struct E0804896cFields : CGIrcLogEntryFields {
+    E0804896cFields();
+    ~E0804896cFields();
     int read(IrcStream &s) __asm__("FUN_08064880");
     int write(IrcStream &s) __asm__("FUN_08064acc");
     E0804896cFields &operator=(const E0804896cFields &o) __asm__("FUN_08064d14");
@@ -413,6 +445,8 @@ struct E08048a2cPair {
 };
 
 struct E08048a2cFields : CGIrcLogEntryFields {
+    E08048a2cFields();
+    ~E08048a2cFields();
     int read(IrcStream &s) __asm__("FUN_08064f10");
     int write(IrcStream &s) __asm__("FUN_08064fc4");
     E08048a2cFields &operator=(const E08048a2cFields &o) __asm__("FUN_08065088");
@@ -443,6 +477,8 @@ struct IrcUShortList {
 };
 
 struct E08048bb0Fields : CGIrcLogEntryFields {
+    E08048bb0Fields();
+    ~E08048bb0Fields();
     int read(IrcStream &s) __asm__("FUN_08065488");
     int write(IrcStream &s) __asm__("FUN_0806533c");
     E08048bb0Fields &operator=(const E08048bb0Fields &o) __asm__("FUN_08065438");
@@ -452,6 +488,8 @@ struct E08048bb0Fields : CGIrcLogEntryFields {
 };
 
 struct E08047e74Fields : CGIrcLogEntryFields {
+    E08047e74Fields();
+    ~E08047e74Fields();
     int read(IrcStream &s) __asm__("FUN_08062288");
     int write(IrcStream &s) __asm__("FUN_08062338");
     E08047e74Fields &operator=(const E08047e74Fields &o) __asm__("FUN_080623f8");
@@ -466,6 +504,8 @@ struct E08047e74Fields : CGIrcLogEntryFields {
 };
 
 struct E08047ef4Fields : E08047e74Fields {
+    E08047ef4Fields();
+    ~E08047ef4Fields();
     int read(IrcStream &s) __asm__("FUN_08062f04");
     int write(IrcStream &s) __asm__("FUN_08062fb4");
 };

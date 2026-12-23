@@ -84,6 +84,7 @@ public:
     void lock();
     void unlock();
     T *next(T *e);
+    T *previous(T *e);
     int add(const T *e);
     int changed() const { return m_changed; }
     void clearChanged() { m_changed = 0; }
@@ -183,6 +184,35 @@ template <class T> T *CGIrcRingBuffer<T>::next(T *e)
                 if (i >= m_capacity)
                     i -= m_capacity;
                 if (i == m_first)
+                    i = -1;
+            } else
+                i = -1;
+        }
+    }
+    if (i >= 0)
+        e = &m_entries[i];
+    else
+        e = 0;
+    m_mutex.unlock();
+    return e;
+}
+
+template <class T> T *CGIrcRingBuffer<T>::previous(T *e)
+{
+    m_mutex.lock();
+    int i = -1;
+    if (m_capacity > m_free) {
+        if (e == 0) {
+            i = m_first - 1;
+            if (i < 0)
+                i += m_capacity;
+        } else {
+            i = e - m_entries;
+            if (i >= 0 && i < m_capacity) {
+                i--;
+                if (i < 0)
+                    i += m_capacity;
+                if (i == m_first + m_free - 1)
                     i = -1;
             } else
                 i = -1;
