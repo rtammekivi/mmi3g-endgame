@@ -4,7 +4,7 @@
 
 extern const char sSourceFile[] __asm__("s_095b09e4");
 extern const char sModuleKey[] __asm__("s_095b0bbc");
-extern const char sNoModule[] __asm__("s_095b0f44");
+extern const char sAudiInfoFile[] __asm__("s_095b0f44");
 
 CSwdlDeviceVector CASWDLFileCopyManager::devices()
 {
@@ -28,7 +28,7 @@ CSwdlDeviceVector CASWDLFileCopyManager::devices()
                 if (device == info.m_device) {
                     if (info.m_1c == info.m_18 || (info.m_144 == 0 && indexOf(listed, key) == -1)) {
                         count++;
-                        if (info.m_module != CHBString(sNoModule)) {
+                        if (info.m_module != CHBString(sAudiInfoFile)) {
                             if (!serialNumber.isEmpty()) {
                                 int isDifferent = (serialNumber == CSwdlString(info.m_1c)) ^ 1;
                                 if (isDifferent)
@@ -47,7 +47,7 @@ CSwdlDeviceVector CASWDLFileCopyManager::devices()
                         state = combinedState(state, info.m_1ac);
                         if (info.m_144 == 0) {
                             listed.append(key);
-                            if (info.m_module != CHBString(sNoModule))
+                            if (info.m_module != CHBString(sAudiInfoFile))
                                 setVersion(device, info.m_18);
                         }
                         CSwdlModule module(CSwdlString(info.m_module), info.m_hardware, 0, info.m_144);

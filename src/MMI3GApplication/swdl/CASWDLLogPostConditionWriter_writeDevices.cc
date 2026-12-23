@@ -9,10 +9,10 @@
 int combinedResult(int a, int b) __asm__("FUN_08655e38");
 int compareNames(const CSWString &left, const CSWString &right, bool ignoreCase) __asm__("FUN_086e36d8");
 
-extern const char s_numberSuffix[] __asm__("s_095be1fc");
-extern const char s_keyPrefix[] __asm__("s_095be200");
-extern const char s_keySuffix[] __asm__("s_095be204");
-extern const char s_noVersion[] __asm__("s_095be208");
+extern const char s_empty[] __asm__("s_095be1fc");
+extern const char s_openBracket[] __asm__("s_095be200");
+extern const char s_closeBracket[] __asm__("s_095be204");
+extern const char s_default[] __asm__("s_095be208");
 
 void CASWDLLogPostConditionWriter::writeDevices(CSWFileWriter *writer, unsigned char &updated, unsigned char &failed,
                                                 unsigned char &skipped, int countOnly)
@@ -33,12 +33,12 @@ void CASWDLLogPostConditionWriter::writeDevices(CSWFileWriter *writer, unsigned 
         CSWDownloadEvent &event = events->at(i);
         device = event.m_device;
         int number = event.m_number;
-        suffix = CSWString(s_keyPrefix);
-        suffix << number << CSWString(s_keySuffix);
+        suffix = CSWString(s_openBracket);
+        suffix << number << CSWString(s_closeBracket);
         key = device + suffix;
         label = device;
         if (number > 0) {
-            suffix = CSWString(s_numberSuffix);
+            suffix = CSWString(s_empty);
             suffix << number;
             label.append(suffix);
         }
@@ -72,7 +72,7 @@ void CASWDLLogPostConditionWriter::writeDevices(CSWFileWriter *writer, unsigned 
                 }
                 int isFailed = !writer->write((unsigned char)0) || !writer->write(event.m_device)
                     || !writer->write((unsigned char)event.m_number)
-                    || !writer->write(module ? module->hardwareVersion() : CSWString(s_noVersion))
+                    || !writer->write(module ? module->hardwareVersion() : CSWString(s_default))
                     || !writer->write(event.m_oldVersion) || !writer->write(event.m_newVersion)
                     || !writer->write((unsigned char)result);
                 if (isFailed) {

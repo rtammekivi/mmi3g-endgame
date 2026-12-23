@@ -119,6 +119,7 @@ public:
     int newestLicensedSection(const CSwdlString &section) __asm__("FUN_08641c20");
     void stopThreads() __asm__("FUN_08641dd0");
     CSwdlString deviceSection(const CASWDLFileCopyInfo &info) __asm__("FUN_08641e6c");
+    CSwdlString indexedKey(const CSwdlString &key, unsigned char index) __asm__("FUN_08641efc");
     CHBString selectionKey(const CASWDLFileCopyInfo &info) __asm__("FUN_08641f34");
     bool isSelected(const CASWDLFileCopyInfo &info) __asm__("FUN_08641f74");
     int isUpdateForced(const CASWDLFileCopyInfo &info) __asm__("FUN_08641fb8");
@@ -152,6 +153,7 @@ public:
     int remountNext() __asm__("FUN_08644e1c");
     void readCompatibilityFile(const CHBString &path, CASWDLFileCopyInfo &info) __asm__("FUN_08645188");
     void setAllCheckModes(int mode) __asm__("FUN_08645954");
+    void readDependencies(CASWDLFileCopyInfo &info, int section) __asm__("FUN_08645ad0");
     void setCheckResult(const CHBString &device, const CHBList<CHBString> &versions, const CHBList<CASWDLCheckResult> &results, int isNew)
         __asm__("FUN_086465b4");
     void recheck() __asm__("FUN_08646c9c");
