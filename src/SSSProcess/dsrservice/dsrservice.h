@@ -69,7 +69,9 @@ struct SSDsr {
     void *lock;
     void *audioLock;
     void *eventLock;
-    int f84[5];
+    int f84[2];
+    void *sdtLock;
+    int f96[2];
     void *timerLock;
     void *response;
     struct DynString *errorMsg;
@@ -84,7 +86,8 @@ struct SSDsr {
     int confirmed;
     int closed;
     int busy;
-    int f188[2];
+    int training;
+    int f192;
     int audioState;
     int f200[3];
     struct DsrComponent *params;
