@@ -829,6 +829,7 @@
 080a8014 src/SSSProcess/EncoderWbe11_Wrap.c
 080a8028 src/SSSProcess/EncoderWbe11_1497.c
 080a8040 src/SSSProcess/gdmres/GdmRes_GetResult.c
+080a80e4 src/SSSProcess/gdmres/GdmRes_FinishExtern.c
 080a8224 src/SSSProcess/gdmres/GdmRes_SetEvent.c
 080a8278 src/SSSProcess/gdmres/GdmRes_Destroy.c
 080a859c src/SSSProcess/gdmres/GdmRes_StartEvent.c
