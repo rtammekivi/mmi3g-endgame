@@ -3,13 +3,26 @@
 #include <errno.h>
 #include <atomic.h>
 #include <pthread.h>
+#include <sched.h>
+#include <signal.h>
+#include <spawn.h>
+#include <unistd.h>
 #include <sys/mount.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
+#include <sys/wait.h>
 #include "hddmgr.h"
 #include "confparser.h"
 #include "fsm.h"
 
+#define PART_CHECK 1
+#define PART_FORMAT 2
+#define PART_CHECK_COMMAND 4
+#define PART_FORMAT_COMMAND 8
+
+extern int hddMgrOpenCount __asm__("d_08056880");
+extern char *chkfsysArgv[4] __asm__("d_080568f8");
+extern char *dinitArgv[5] __asm__("d_08056908");
 extern fsm_t hddMgrFsmState __asm__("d_0805691c");
 
 void *helperDiskCheckThread(void *arg) __asm__("FUN_08048fac");
@@ -92,6 +105,199 @@ int helperSetDiskCheckThreadState(hddmgr_ctl_t *ctl, int state)
         return -1;
     }
     return 0;
+}
+
+void *helperDiskCheckThread(void *arg)
+{
+    hddmgr_ctl_t *ctl = arg;
+    hddmgr_t *mgr = &hddMgr;
+    struct hddmgr_part *p = NULL;
+    int checkErrors = 0;
+    int formatErrors = 0;
+    unsigned mask = 0;
+    int fds[3] = {0, 1, 2};
+    struct inheritance inherit;
+    int pending;
+    int status;
+    unsigned todo;
+    unsigned bit = 1;
+    int ret;
+    pid_t pid;
+    int err;
+    int failed;
+
+    if (ctl == NULL)
+        return (void *)EINVAL;
+    if ((err = pthread_mutex_lock(&ctl->mutex)) != EOK) {
+        hddMgrLogError(0, "helperPerformDiskChecksThread: error locking mutex <%s>", strerror(err));
+        return (void *)EINVAL;
+    }
+    ctl->state = 1;
+    mask = ctl->mask;
+    todo = mask;
+    if (mask == 0)
+        ctl->state = 6;
+    if (mgr->f4a8[0].parts == NULL) {
+        hddMgrLogWarning(0, "No paths to mount are specified - skipping partitions checks.");
+        ctl->state = 6;
+        todo = 0;
+    }
+    pthread_mutex_unlock(&ctl->mutex);
+    if (todo == 0)
+        return (void *)EOK;
+    atomic_set((unsigned *)&ctl->f36, 1);
+    memset(&inherit, 0, sizeof(inherit));
+    sigfillset(&inherit.sigdefault);
+    inherit.flags = SPAWN_CHECK_SCRIPT | SPAWN_SETSIGDEF;
+    if (hddMgrCfg.checkPriority != -1) {
+        if (hddMgrCfg.checkPriority <= sched_get_priority_max(SCHED_RR) &&
+            hddMgrCfg.checkPriority >= sched_get_priority_min(SCHED_RR)) {
+            inherit.param.sched_priority = hddMgrCfg.checkPriority;
+            inherit.flags += SPAWN_EXPLICIT_SCHED;
+            hddMgrLogInfo(0, "Running Checking processes with explicit priority %d", inherit.param.sched_priority);
+        } else {
+            hddMgrLogError(0, "Checking process invalid priority specified <%d>", hddMgrCfg.checkPriority);
+        }
+    }
+    ctl->f40 = 1;
+    pending = -1;
+    ret = hddMgrWaitForPartitions(hddMgrCfg.partitionsTimeout, &pending);
+    if (pending == -1)
+        hddMgrLogError(0, "helperPerformDiskChecksThread: waiting for partitions failed with <%s>", strerror(ret));
+    else if (pending > 0)
+        hddMgrLogError(0, "helperPerformDiskChecksThread: waiting for <%d> partitions timed out.", pending);
+    ret = hddMgrMountPartitions(1, NULL, &mask);
+    if (ret == EOK) {
+        atomic_set(&ctl->mask, mask);
+        if (helperSetDiskCheckThreadState(ctl, 2) != 0)
+            return (void *)EINVAL;
+    }
+    if (helperSetDiskCheckThreadState(ctl, 3) != 0)
+        return (void *)EINVAL;
+    hddMgrLogInfo(0, "Disk checking/Initializing: waiting for trigger ...");
+    while (ctl->stop == 0) {
+        if (ctl->f0) {
+            helperSetDiskCheckThreadState(ctl, 6);
+            return (void *)EINTR;
+        }
+        ret = usleep(50000);
+    }
+    for (p = mgr->f4a8[0].parts; p != NULL; p = p->next) {
+        hddMgrLogInfo(0, "helperPerformDiskChecksThread: partition <%s>", p->dir);
+        if ((bit & todo) && p->name != NULL) {
+            hddMgrLogError(0, "Dirty bit is set for <%s>", p->name);
+            status = 0;
+            failed = 0;
+            if (p->options & PART_CHECK) {
+                if (helperSetDiskCheckThreadState(ctl, 4) != 0)
+                    return (void *)EINVAL;
+                if (p->options & PART_CHECK_COMMAND) {
+                    hddMgrOpenCount = 0;
+                    inherit.flags &= ~SPAWN_SEARCH_PATH;
+                    if (strlen(p->checkPath) == strlen(p->checkArgv[0]))
+                        inherit.flags |= SPAWN_SEARCH_PATH;
+                    pid = spawnp(p->checkPath, 3, fds, &inherit, p->checkArgv, NULL);
+                } else {
+                    chkfsysArgv[2] = p->name;
+                    hddMgrOpenCount = 0;
+                    inherit.flags |= SPAWN_SEARCH_PATH;
+                    pid = spawnp("chkfsys", 3, fds, &inherit, chkfsysArgv, NULL);
+                }
+                if (pid <= 0) {
+                    hddMgrLogError(0, "Failed launching chkfsys for <%s>, error <%s>", p->name, strerror(errno));
+                    bit <<= 1;
+                    continue;
+                }
+                atomic_set((unsigned *)&ctl->f12[0], bit);
+                while (hddMgrOpenCount == 0) {
+                    if (ctl->f0) {
+                        helperSetDiskCheckThreadState(ctl, 6);
+                        return (void *)EINTR;
+                    }
+                    usleep(50000);
+                }
+                do {
+                    ret = waitpid(pid, &status, WEXITED | WUNTRACED | WNOHANG);
+                } while (ret == -1 && errno == EINTR);
+                if (ret <= 0) {
+                    if (ret == 0)
+                        errno = ENOENT;
+                    hddMgrLogError(0, "Failed waiting for chkfsys, error <%s>", strerror(errno));
+                    atomic_set((unsigned *)&ctl->f12[2], bit);
+                } else if (WEXITSTATUS(status) == 0) {
+                    hddMgrLogWarning(0, "chkfsys <%s> was passed/recovered.", p->name);
+                    todo &= ~bit;
+                    atomic_set((unsigned *)&ctl->f12[1], bit);
+                    atomic_clr(&ctl->mask, bit);
+                } else {
+                    hddMgrLogError(0, "chkfsys of <%s> failed to recover.", p->name);
+                    failed = 1;
+                    checkErrors++;
+                    atomic_set((unsigned *)&ctl->f12[2], bit);
+                }
+            } else {
+                todo &= ~bit;
+            }
+            if (failed && (p->options & PART_FORMAT) && (todo & bit)) {
+                if (helperSetDiskCheckThreadState(ctl, 5) != 0)
+                    return (void *)EINVAL;
+                hddMgrLogError(0, "Launching Formatting of <%s>", p->name);
+                if (p->options & PART_FORMAT_COMMAND) {
+                    hddMgrOpenCount = 0;
+                    inherit.flags &= ~SPAWN_SEARCH_PATH;
+                    if (strlen(p->mountPath) == strlen(p->mountArgv[0]))
+                        inherit.flags |= SPAWN_SEARCH_PATH;
+                    pid = spawnp(p->mountPath, 3, fds, &inherit, p->mountArgv, NULL);
+                } else {
+                    dinitArgv[3] = p->name;
+                    hddMgrOpenCount = 0;
+                    inherit.flags |= SPAWN_SEARCH_PATH;
+                    pid = spawnp("dinit", 3, fds, &inherit, dinitArgv, NULL);
+                }
+                if (pid <= 0) {
+                    hddMgrLogError(0, "Failed launching dinit for <%s>, error <%s>", p->name, strerror(errno));
+                    bit <<= 1;
+                    continue;
+                }
+                atomic_set((unsigned *)&ctl->f12[3], bit);
+                while (hddMgrOpenCount == 0) {
+                    if (ctl->f0) {
+                        helperSetDiskCheckThreadState(ctl, 6);
+                        return (void *)EINTR;
+                    }
+                    usleep(50000);
+                }
+                do {
+                    ret = waitpid(pid, &status, WEXITED | WUNTRACED | WNOHANG);
+                } while (ret == -1 && errno == EINTR);
+                if (ret <= 0) {
+                    atomic_set((unsigned *)&ctl->f12[5], bit);
+                    if (ret == 0)
+                        errno = ENOENT;
+                    hddMgrLogError(0, "Failed waiting for dinit, error <%s>", strerror(errno));
+                } else if (WEXITSTATUS(status) != 0) {
+                    atomic_set((unsigned *)&ctl->f12[5], bit);
+                    hddMgrLogError(0, "dinit of <%s> failed.", p->name);
+                    formatErrors++;
+                } else {
+                    hddMgrLogWarning(0, "dinit <%s> was passed.", p->name);
+                    todo &= ~bit;
+                    atomic_set((unsigned *)&ctl->f12[4], bit);
+                    atomic_clr(&ctl->mask, bit);
+                }
+            }
+            mask = todo;
+            ret = hddMgrMountPartitions(1, NULL, &mask);
+            if (ret == EOK) {
+                todo |= mask;
+                atomic_set(&ctl->mask, todo);
+            }
+        }
+        bit <<= 1;
+    }
+    if (helperSetDiskCheckThreadState(ctl, formatErrors || checkErrors ? 7 : 8) != 0)
+        return (void *)EINVAL;
+    return (void *)ret;
 }
 
 int helperLoadBitmaps(hddmgr_ctl_t *ctl) __asm__("FUN_0804975c");
