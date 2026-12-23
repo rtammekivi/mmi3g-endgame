@@ -3195,7 +3195,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `end` from its slot (ours loads `data` first), and one reload register (`r1` for ours `r3`) in the trace of
     case 2. Ruled out: `name` initialised as an array, `text` declared before `name`, `size()` for the count
     (90 and up), `data[size - 1]` instead of `end[-1]` (25), `end` set in two steps or the CRC read in two
-    statements (17, 31).
+    statements (17, 31); for the two-statement body `&name[0]`, a cast, a comma expression, a block around the
+    assignment, and reference or pointer locals for `text` (all 138).
   - `0898b7ec` (`CTelephonyCallListsImpl::updateMELists`, the call list response, 1457 instructions): drafted, same
     size and frame, about 200 lines differ once r0-r3 are ignored, nearly all of it which scratch register reload
     takes. The firmware's reload registers go round r1, r2, r3; the draft never needs a third one, so its ring is
