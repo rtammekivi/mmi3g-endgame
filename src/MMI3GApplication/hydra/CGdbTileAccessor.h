@@ -16,6 +16,11 @@ struct SGdbTileHeader {
     unsigned short m_sectionSize;
     char m_8[7];
     unsigned char m_isUnicode;
+    char m_16;
+    unsigned char m_shift;
+    char m_18[18];
+    int m_left;
+    int m_bottom;
 };
 
 const char *sectionEnd(const SGdbTileHeader *header) __asm__("FUN_08caac34");
@@ -50,6 +55,8 @@ public:
     unsigned readAttribute(unsigned elementIndex, int attribute) const __asm__("FUN_0924befc");
     void readBoundings(unsigned elementIndex, STileRect &rect) const __asm__("FUN_0924c00c");
     unsigned readNumberOfPoints(unsigned elementIndex) const __asm__("FUN_0924c0d0");
+    unsigned copyPoints(unsigned elementIndex, unsigned short first, int isRaw, IPointsReceiver &receiver) const
+        __asm__("FUN_0924c164");
     unsigned readNumberOfNames(unsigned elementIndex) const __asm__("FUN_0924cbf4");
 
     void readBasicAttributes(unsigned elementIndex, STileBasicAttributes &attributes) const __asm__("FUN_0924bb64");

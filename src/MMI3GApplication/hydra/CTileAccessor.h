@@ -73,16 +73,16 @@ struct STileBasicAttributes {
 
 class IPointsReceiver {
 public:
-    virtual int addPoint(unsigned short index, int x, int y);
     virtual int addPoint(unsigned short index, int x, int y, short height);
+    virtual int addPoint(unsigned short index, int x, int y, unsigned short flags);
     virtual int addPoint(unsigned short index, int x, int y, short height, unsigned short identifier) = 0;
 };
 
 class CPointArrayReceiver : public IPointsReceiver {
 public:
     CPointArrayReceiver(unsigned short first, unsigned short size, STilePoint *points) __asm__("FUN_09246da8");
-    virtual int addPoint(unsigned short index, int x, int y);
     virtual int addPoint(unsigned short index, int x, int y, short height);
+    virtual int addPoint(unsigned short index, int x, int y, unsigned short flags);
     virtual int addPoint(unsigned short index, int x, int y, short height, unsigned short identifier);
 
     unsigned short m_first;
