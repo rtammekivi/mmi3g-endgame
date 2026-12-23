@@ -10578,3 +10578,11 @@ split src/MMI3GApplication/mapviewer/CGDrawStyle.cc
 split src/MMI3GApplication/mapviewer/CGMapListFinds.cc
 split src/MMI3GApplication/mapviewer/CGRouteData.cc
 split src/MMI3GApplication/mapviewer/CGRouteViewControl.cc
+split src/MMI3GApplication/mapviewer/CGDrawJob.cc
+split src/MMI3GApplication/mapviewer/mapTraceSwitches.cc
+split src/MMI3GApplication/mapviewer/CGProvider.cc
+split src/MMI3GApplication/mapviewer/CGSurfaceData.cc
+split src/MMI3GApplication/mapviewer/CGMapHydraClient.cc
+split src/MMI3GApplication/mapviewer/CGTmcEntryPairs.cc
+split src/MMI3GApplication/mapviewer/CGGRJobGeometry.cc
+split src/MMI3GApplication/mapviewer/CGGRJobModelAsync.cc

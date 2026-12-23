@@ -22,9 +22,14 @@ struct CGRoutePlace {
         m_route[2] = 0;
         m_route[3] = 0;
     }
+    int operator==(const CGRoutePlace &other) const
+    {
+        return m_kind == other.m_kind && m_route[0] == other.m_route[0] && m_route[1] == other.m_route[1] &&
+               m_route[2] == other.m_route[2] && m_route[3] == other.m_route[3];
+    }
 
     int m_route[4];
-    char m_kind;
+    unsigned char m_kind;
 };
 
 struct CGRouteEntry {
@@ -87,6 +92,7 @@ public:
 class CGRouteJobs {
 public:
     void cancel(int job) __asm__("FUN_08c83e8c");
+    void start(int priority, int id, unsigned long long segment) __asm__("FUN_08c83da0");
 };
 
 class CGRouteMap {
@@ -95,15 +101,47 @@ public:
     CGRouteProvider *m_provider;
 };
 
+class CGRouteTileLayer {
+public:
+    int isEmpty() const { return m_id == ~0ull; }
+
+private:
+    int m_0[33];
+    unsigned long long m_id;
+};
+
+class CGMapLayer {
+public:
+    virtual ~CGMapLayer();
+    virtual void v2();
+    virtual void v3();
+    virtual CGRouteTileLayer *routeTileLayer();
+
+    unsigned m_id;
+};
+
+struct CGRouteEvent {
+    int m_type;
+    unsigned m_event;
+};
+
 class CGRouteData {
 public:
     void logStateAndEvent(unsigned event) const __asm__("FUN_09341ea8");
     void redraw() __asm__("FUN_093420d0");
+    void requestNext() __asm__("FUN_093461e4");
+    CGRouteTileLayer *toRouteTileLayer(CGMapLayer *layer) const __asm__("FUN_09341fb8");
+    void processEvent(const CGRouteEvent *event) __asm__("FUN_09346400");
+    void updateRoutes() __asm__("FUN_09345120");
+    void updateMarkers() __asm__("FUN_09344c60");
+    void updateLayers() __asm__("FUN_093438d8");
+    void updatePlaces() __asm__("FUN_09343808");
+    void changeState(int event) __asm__("FUN_09345f30");
     void cancelJobs() __asm__("FUN_09342c68");
     void resetDrawn() __asm__("FUN_09342cec");
     void clearSelections() __asm__("FUN_09342d50");
     void removeUnknownPlaces() __asm__("FUN_093448d8");
-    int isKnown(const CGRoutePlace &place, CGRouteEntryList &entries) const __asm__("FUN_09342700");
+    CGRouteEntry *findEntry(const CGRoutePlace &place, CGRouteEntryList &entries) const __asm__("FUN_09342700");
 
 private:
     int m_0;
@@ -111,10 +149,12 @@ private:
     int m_8[2];
     CGRouteMap *m_map;
     CGRouteJobs *m_jobs;
-    int m_24[15];
+    int m_priority;
+    int m_28[14];
     CGRouteEntryList m_entries;
     CGRouteEntryList m_guides;
-    int m_244[15];
+    int m_next;
+    int m_248[14];
     CGRoutePlaceList m_places;
     int m_336[29];
     int m_isVisible;

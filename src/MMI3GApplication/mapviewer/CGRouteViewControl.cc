@@ -6,6 +6,7 @@
 extern const CHBTraceInfo traceZoomToRoutes __asm__("d_09d8aa24");
 extern const CHBTraceInfo traceSetRouteAttributes __asm__("d_09d8aa18");
 extern const char s_noMapData[] __asm__("s_09a1133c");
+extern const char s_zoomFromCar[] __asm__("s_09a11558");
 extern const char s_attributesFromCar[] __asm__("s_09a115a0");
 
 void CGRouteViewControl::zoomToRoutes()
@@ -17,6 +18,20 @@ void CGRouteViewControl::zoomToRoutes()
         return;
     }
     m_view->m_provider->redraw();
+}
+
+void CGRouteViewControl::zoomToRoutes(const void *attributes, int autoUpdate, int fromCar, int resetOthers)
+{
+    CHBTrace trace(&traceZoomToRoutes);
+    CGMutexLock lock(&m_mutex);
+    trace.info(s_zoomFromCar, fromCar, resetOthers, autoUpdate);
+    CGRouteProvider *provider = m_view->m_provider;
+    if (!provider) {
+        trace.error(s_noMapData);
+        return;
+    }
+    applyAttributes(attributes, autoUpdate);
+    provider->zoom(fromCar, resetOthers);
 }
 
 void CGRouteViewControl::setRouteAttributes(const void *attributes, int autoUpdate, int fromCar, int resetOthers)

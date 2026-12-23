@@ -21,6 +21,7 @@ private:
 class CGRouteProvider {
 public:
     void redraw() __asm__("FUN_0933f988");
+    void zoom(int fromCar, int resetOthers) __asm__("FUN_0933fa3c");
 };
 
 class CGRouteMapView {
@@ -34,6 +35,7 @@ public:
 class CGRouteViewControl {
 public:
     void zoomToRoutes() __asm__("FUN_09340490");
+    void zoomToRoutes(const void *attributes, int autoUpdate, int fromCar, int resetOthers) __asm__("FUN_09340c14");
     void setRouteAttributes(const void *attributes, int autoUpdate, int fromCar, int resetOthers) __asm__("FUN_09340cd8");
 
 private:
