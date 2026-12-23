@@ -5852,6 +5852,7 @@ Differences are the number of instructions of the best draft that differ. The fl
 - `CG3DRenderer::fillMissing` (`092ffea8`, draft `CG3DRenderer_fillMissing.cc`): 39 lines. The firmware keeps the 0/1 of
   `fillArrays(fine) && isCoarseFilled` in r10 and tests it again; all forms are threaded into two jumps. `-fno-gcse`
   keeps the test but loses the function address in r11.
+- `0931e3c8` (`CGGRRectangleInstance::drawShadow`): the firmware keeps the address of the image rectangle and the image in registers (frame 56), ours recomputes the address, keeps a zero in a register and spills the image (frame 60). Ruled out: const reference corners, named origins, one image rectangle for all blocks, no gcse, the cse follow/skip flags.
 - `0930e688` (CG25DRenderer::drawGroups, draft: view offset, area of (0, 0) and the device size, `draw` per group): 24
   lines. The firmware's (0, 0) is one `clrt; movt` value stored twice, apart from `i = 0`, and `&area` is recomputed in
   the loop. Ruled out: a named origin, `CScreenPoint()`, compares of the offset's address, the cse/gcse/loop flags.

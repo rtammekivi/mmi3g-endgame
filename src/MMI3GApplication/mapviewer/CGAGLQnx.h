@@ -300,6 +300,7 @@ public:
     void disableClipping(CGSurface *surface) __asm__("FUN_08d0e2e0");
     void initState() __asm__("FUN_08d0e188");
     void *buffer() const { return m_buffer; }
+    CGImage *shadowCorner(CGImageFactory *factory, unsigned char radius, unsigned char opacity) __asm__("FUN_08d0e858");
 
 protected:
     CGClearColor m_clearColor;

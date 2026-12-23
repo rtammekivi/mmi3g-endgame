@@ -10717,3 +10717,4 @@ split src/MMI3GApplication/mapviewer/CG25DRenderer2_transform.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_terrain.cc
 split src/MMI3GApplication/mapviewer/CG2DRenderer_copyBufferToScreen.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_updateHeight.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer_stencil.cc

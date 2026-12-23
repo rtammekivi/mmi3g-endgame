@@ -132,6 +132,7 @@ public:
     void freeGraphicMemory() __asm__("FUN_0930db10");
     void allocateGraphicMemory() __asm__("FUN_0930dc74");
     void beginDrawing() __asm__("FUN_0930c574");
+    void createStencil() __asm__("FUN_0930cda0");
     void beginFog() __asm__("FUN_0930d0a0");
     void setLights() __asm__("FUN_0930cbf4");
     void drawLight() __asm__("FUN_0930d264");
@@ -165,7 +166,9 @@ private:
     CHBList<SG25DInstanceGroup> m_groups;
     int m_isAreaChanged;
     int m_fade;
-    int m_4696[7];
+    int m_4696[2];
+    unsigned m_stencilTexture;
+    int m_4708[4];
     CGGlobeBufferedRect m_bufferedRect;
 };
 
