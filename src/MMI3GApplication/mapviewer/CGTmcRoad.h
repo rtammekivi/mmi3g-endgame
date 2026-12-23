@@ -30,6 +30,7 @@ struct CGTmcPointList {
             insert(0, other.m_count, &other.at(0));
         return *this;
     }
+    void assign(const CGTmcPointList &other) __asm__("FUN_08d13210");
     CGTmcPoint &operator[](int index) { return at(index); }
     CGTmcPoint &at(int index) __asm__("FUN_08d136b0");
     const CGTmcPoint &at(int index) const __asm__("FUN_08d133ec");

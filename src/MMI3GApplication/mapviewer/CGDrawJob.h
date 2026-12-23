@@ -325,6 +325,7 @@ private:
 
 struct CGDrawTileArea {
     CGDrawTileArea(const CGDrawTileArea &other);
+    CGDrawTileArea &operator=(const CGDrawTileArea &other) __asm__("FUN_080bbd40");
 
     int m_values[4];
 };
@@ -332,6 +333,23 @@ struct CGDrawTileArea {
 struct CGDrawTile {
     CGDrawTile();
     CGDrawTile(const CGDrawTile &other);
+    CGDrawTile &operator=(const CGDrawTile &other)
+    {
+        m_isValid = other.m_isValid;
+        m_key = other.m_key;
+        m_context = other.m_context;
+        m_content = other.m_content;
+        m_area = other.m_area;
+        m_36[0] = other.m_36[0];
+        m_36[1] = other.m_36[1];
+        m_36[2] = other.m_36[2];
+        m_isCollected = other.m_isCollected;
+        m_52[0] = other.m_52[0];
+        m_52[1] = other.m_52[1];
+        m_52[2] = other.m_52[2];
+        m_52[3] = other.m_52[3];
+        return *this;
+    }
 
     int m_isValid;
     unsigned long long m_key __attribute__((packed, aligned(4)));
@@ -402,6 +420,7 @@ public:
     CGDrawObjectQueue(CGDrawObjectPool *pool);
     ~CGDrawObjectQueue();
     void releaseAll() __asm__("FUN_093389ec");
+    void storeTile(const CGDrawTile &tile, unsigned index) __asm__("FUN_09336b70");
     CGDrawTile &tile(int index) const { return m_tiles[index]; }
 
     CGDrawObjectList m_objects;
