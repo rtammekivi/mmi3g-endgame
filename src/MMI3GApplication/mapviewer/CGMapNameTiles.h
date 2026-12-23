@@ -68,7 +68,7 @@ public:
     virtual void geometry23();
     virtual void geometry24();
     virtual void geometry25();
-    virtual void geometry26();
+    virtual int classify(int element, int, int, int, int, unsigned short *subClass, int) const;
     virtual void geometry27();
     virtual void describe(int shape, SGMapNameShapeInfo &info) const;
     virtual int property(int element, int kind) const;

@@ -317,6 +317,7 @@ public:
     void initTile(CGMapNameContext *view, unsigned short index) __asm__("FUN_092807b0");
     int nextStepSetTiles(CGMapNameContext *view, short *loadedCount, short *removedCount) __asm__("FUN_092809e8");
     void writeStreet(const CHBString &name, const CHBString &fileName) __asm__("FUN_0928135c");
+    SGMapNameSource *findPoi(unsigned long long tile, unsigned short element, int low, int high, int isForced, int isAll) __asm__("FUN_092834f4");
     void startPresorted(int areCitiesSorted, unsigned kinds) __asm__("FUN_09280310");
     SGMapFoundName *nextPresorted(CGMapNameContext *view, void *isPlaced, int isForced, const CGMapNameRect &area, int hasShownMode, unsigned kinds)
         __asm__("FUN_09282374");
@@ -348,6 +349,7 @@ public:
     void selectTiles(const unsigned long long *tiles, short count, CGMapNameContext &view) __asm__("FUN_09281628");
 
 private:
+    int isTypeVisible(unsigned type) const { return type < m_visibleTypeCount && m_visibleTypes && m_visibleTypes[type]; }
     void applyTargets()
     {
         m_mutex.lock();
