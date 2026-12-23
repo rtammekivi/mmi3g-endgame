@@ -42,18 +42,12 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
   `for (;;)` or `goto` loop; `while` rotates the `readdir` test to the bottom). The strings and argument order
   match (`*path != '/' ? "/" : ""`).
 
-- The mount handler (`0x80479c8`): the head matches with `ctp`/`msg`/`handle` in one `||` and `extra` in its own
-  `if` (four in one `||` pairs `handle | extra` instead), every exit through `ret` with `goto out`, and a separate
-  `err` for `mount` (`ret = err` after the trace), which puts `ret` in `r1`. The original spills `ctp` and keeps
-  `dir` in `r12` and `err` in `r8`; mine keeps `ctp` in `r13`, `dir` in `r8` (after `ocb` dies) and `err` in `r9`
-  (the null check's zero). Ruled out: no `mgr` local, `special` set after `close`, `err` declared first, `if`/`else`
-  for `err`, `dir` assigned in an `else`, `&&` checks.
-- The mount unblock handler (`0x8048344`): the loop matches as `for (;;)` with `ret == EOK` breaking out to
-  `state = 3; err = ret;` and the `-5` arm setting `err = MsgError_r(...)` and `where = "msg queue"` and jumping
-  straight to the trace. The original keeps an unsigned `state` (1 or 3) in `r0` and runs the label `switch`
-  (`case 1`, `case 3`, default) at run time, and puts the `-5` block between the argument checks and the
-  `iofunc_unblock_default` call; mine threads each constant `state` through the `switch` (no compare left) and
-  keeps the `-5` block in the loop. Ruled out: a signed `state`, `switch (ret)` in the loop, a `do`/`while`.
+- `hddMgrMountUnblock` (`0x8048344`): all matches but `ctp` and `err`, which swap `r10` and `r9`. The shape is `int err =
+  EOK;`, one `||` check, a `for (;;)` over `hddMgrQueueForEach` with `ret != EOK` first (`-5`: `state = 2; err =
+  MsgError_r(...); break;`, not `EINTR`: log and count) and `state = 3; err = EOK; break;`, `else state = 1`, then a
+  `switch` on an unsigned `state` picking the trace text. `err`'s first set is a constant, which doubles its live length,
+  so it loses to `ctp`; `err = EOK` after the check gives the registers but not the delay slot at the top. Ruled out:
+  split checks, `err` in a struct, union or by pointer, copies of `ret`, `err = EOK` or `err = ret` in each arm.
 - The remount request (`0x8049818`, `op`, `unsigned *val`, `path`): the branch shape matches with `if (path !=
   NULL) if (val != NULL) { ...; return ret; } return EINVAL;` (a `||` becomes `movt`/`or`), a `for` over the
   partitions setting `ret = EOK` on a match behind `if (mgr->parts != NULL)` (the `mov r1,r9` copy), and the

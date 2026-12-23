@@ -2302,6 +2302,54 @@ int hddMgrMountLink(resmgr_context_t *ctp, io_link_t *msg, RESMGR_HANDLE_T *hand
     return err;
 }
 
+int hddMgrMountMount(resmgr_context_t *ctp, io_mount_t *msg, RESMGR_HANDLE_T *handle, io_mount_extra_t *extra)
+{
+    hddmgr_t *mgr = (hddmgr_t *)handle;
+    char path[0x400];
+    char *special;
+    char *dir;
+    IOFUNC_ATTR_T *dev;
+    RESMGR_OCB_T *ocb;
+    int err;
+
+    if (ctp == NULL || msg == NULL || handle == NULL)
+        return EINVAL;
+    if (extra == NULL)
+        return EINVAL;
+    ocb = extra->extra.srv.ocb;
+    if (ocb == NULL || ocb->f20 == NULL) {
+        if ((dev = hddMgrGetDev(mgr, ((struct _io_connect *)ctp->msg)->handle)) == NULL)
+            return ENOSYS;
+        if (hddMgrMountPath(dev, &msg->connect, path) == NULL)
+            return ENOMEM;
+        dir = path;
+        special = "";
+    } else {
+        special = ocb->f20;
+        if (close(ocb->fd) == -1) {
+            hddMgrLogError(0, "Can't close connection, used for mount. Error <%s>.", strerror(errno));
+            return errno;
+        }
+        ocb->fd = -1;
+        if (msg->connect.path[0] == '/') {
+            dir = msg->connect.path;
+        } else {
+            path[0] = '/';
+            path[1] = 0;
+            strncat(path, msg->connect.path, msg->connect.path_len);
+            dir = path;
+        }
+    }
+    err = mount(special, dir, extra->flags, extra->extra.srv.type, extra->extra.srv.data,
+                extra->datalen);
+    if (err == -1)
+        err = errno;
+    else
+        err = EOK;
+    hddMgrTrace(mgr, 7, ctp, dir, "MOUNT '%s' to '%s' accomplished with: %s.", special, dir, strerror(err));
+    return err;
+}
+
 int hddMgrMountConnectUnblock(resmgr_context_t *ctp, io_pulse_t *msg, RESMGR_HANDLE_T *handle, void *reserved)
 {
     if (ctp == NULL || msg == NULL || handle == NULL || reserved == NULL)
