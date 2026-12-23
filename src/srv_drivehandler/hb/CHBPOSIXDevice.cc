@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Iqnx/include -fno-omit-frame-pointer */
-/* asmtree-syms: _ZnwjRKSt9nothrow_t=0x080550b4 _ZTV14CHBPOSIXDevice=0x0807dae0 _ZN14CHBPOSIXDeviceC1EPKcjP17CHBDeviceListeneri=0x080708f0 _ZN14CHBPOSIXDeviceD1Ev=0x0806f324 _ZN14CHBPOSIXDeviceD0Ev=0x0806f3d0 _ZN16CHBEventReceiverC2Ev=0x0804dd9c _ZN16CHBEventReceiverD2Ev=0x0804ddcc _ZN8CHBMutexC1Ev=0x080583ac _ZN8CHBMutexD1Ev=0x080583c4 _ZN17CHBPOSIXInterfaceC1EPKcjPK17CHBPOSIXFunctionsP14CHBPOSIXDevice=0x08070c84 _ZN17CHBPOSIXInterfaceD1Ev=0x08070c54 _ZN14CHBDeviceEventC1EiiRK18CHBDeviceEventData=0x080732e0 */
+/* asmtree-syms: _ZnwjRKSt9nothrow_t=0x080550b4 _ZTV14CHBPOSIXDevice=0x0807dae0 _ZN14CHBPOSIXDeviceC1EPKcjP17CHBDeviceListenerS1_=0x080708f0 _ZN14CHBPOSIXDeviceD1Ev=0x0806f324 _ZN14CHBPOSIXDeviceD0Ev=0x0806f3d0 _ZN16CHBEventReceiverC2Ev=0x0804dd9c _ZN16CHBEventReceiverD2Ev=0x0804ddcc _ZN8CHBMutexC1Ev=0x080583ac _ZN8CHBMutexD1Ev=0x080583c4 _ZN17CHBPOSIXInterfaceC1EPKcjPK17CHBPOSIXFunctionsP14CHBPOSIXDevice=0x08070c84 _ZN17CHBPOSIXInterfaceD1Ev=0x08070c54 _ZN14CHBDeviceEventC1EiiRK18CHBDeviceEventData=0x080732e0 */
 #include "CHBPOSIXDevice.h"
 #include <errno.h>
 #include <devctl.h>
@@ -20,7 +20,7 @@ void hbSetErrno(int error) __asm__("FUN_08057360");
 int hbCancelThread(unsigned short id) __asm__("FUN_08059ea8");
 void registerReceiver(CHBPOSIXDevice *device) __asm__("FUN_080733f4");
 void unregisterReceiver(CHBPOSIXDevice *device) __asm__("FUN_08073410");
-unsigned short startDeviceThread(CHBPOSIXInterface *const &interface, int priority) __asm__("FUN_080708c8");
+unsigned short startDeviceThread(CHBPOSIXInterface *const &interface, const char *name) __asm__("FUN_080708c8");
 int compareRequests(const CHBPOSIXRequest &a, const CHBPOSIXRequestKey &b) __asm__("FUN_0806f088");
 int lowerBound(const CHBPOSIXRequest *items, int count, const CHBPOSIXRequestKey &key, CHBPOSIXRequestCompare compare) __asm__("FUN_0806f0f4");
 
@@ -319,6 +319,37 @@ int CHBPOSIXRequestList::insert(const CHBPOSIXRequest &request, unsigned index)
         }
     }
     return result;
+}
+
+int CHBPOSIXDevice::writeData(const CHBDeviceRequestId &id, const void *data, unsigned size)
+{
+    int status = 0;
+    unsigned index = 0;
+    int error = 0;
+    m_mutex.lock();
+    CHBPOSIXRequest *request = find(id, &status, &index);
+    if (request) {
+        if (status != REQUEST_REMOVED) {
+            status = REQUEST_FAILED;
+            CHBPOSIXRequest changed = *request;
+            unsigned length = changed.m_readSize - changed.m_readOffset;
+            if (length > size)
+                length = size;
+            int offset = request->m_offset;
+            if (request->m_kind == CHBPOSIXRequest::DEVCTL)
+                offset += sizeof(struct _io_devctl_reply);
+            error = MsgWrite_r(request->m_message.m_rcvid, data, length, request->m_readOffset + offset);
+            if (error >= 0) {
+                status = error;
+                changed.m_readOffset += error;
+                if (!m_requests.replace(changed, index))
+                    hbAssertFailed(980, sourceFile);
+            }
+        }
+    }
+    m_mutex.unlock();
+    hbSetErrno(-error);
+    return status;
 }
 
 int CHBPOSIXDevice::readData(const CHBDeviceRequestId &id, void *data, unsigned size)
@@ -698,7 +729,7 @@ int CHBPOSIXDevice::open(resmgr_context_t *ctp, io_open_t *msg, CHBPOSIXAttr *at
     return result;
 }
 
-CHBPOSIXDevice::CHBPOSIXDevice(const char *path, unsigned mode, CHBDeviceListener *listener, int priority)
+CHBPOSIXDevice::CHBPOSIXDevice(const char *path, unsigned mode, CHBDeviceListener *listener, const char *name)
     : m_threadId(32767), m_deviceId(0), m_listener(listener), m_requestNumber(0), m_interface(path, mode & 0777, &s_functions, this)
 {
     deviceCountMutex.lock();
@@ -707,6 +738,6 @@ CHBPOSIXDevice::CHBPOSIXDevice(const char *path, unsigned mode, CHBDeviceListene
     if (m_deviceId == -1)
         hbAssertFailed(748, sourceFile);
     CHBPOSIXInterface *interface = &m_interface;
-    m_threadId = startDeviceThread(interface, priority);
+    m_threadId = startDeviceThread(interface, name);
     registerReceiver(this);
 }

@@ -187,13 +187,16 @@ private:
 
 class CHBPOSIXDevice : public CHBEventReceiver {
 public:
-    CHBPOSIXDevice(const char *path, unsigned mode, CHBDeviceListener *listener, int priority);
+    CHBPOSIXDevice(const char *path, unsigned mode, CHBDeviceListener *listener, const char *name);
     virtual ~CHBPOSIXDevice();
 
     void onEvent(CHBDeviceEvent *event) __asm__("FUN_0806f8e4");
     void notify(const int &events) __asm__("FUN_0806f560");
     int reply(const CHBDeviceRequestId &id, const void *data, unsigned size, int result) __asm__("FUN_0806f680");
     int replyError(const CHBDeviceRequestId &id, int error) __asm__("FUN_0806f7ec");
+    int fail(const CHBDeviceRequestId &id, int error) __asm__("FUN_0806f8a8");
+    int acknowledge(const CHBDeviceRequestId &id) __asm__("FUN_0806f7cc");
+    int writeData(const CHBDeviceRequestId &id, const void *data, unsigned size) __asm__("FUN_0806fd24");
     int readData(const CHBDeviceRequestId &id, void *data, unsigned size) __asm__("FUN_0806fc3c");
 
 private:

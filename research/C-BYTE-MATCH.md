@@ -9774,3 +9774,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   return same;` keeps the running result in `r0`. An early `return true` puts the `!= 0` terms in `r1` with a copy.
 - `sprintf(buf, "%s", s)` still called as `sprintf`, `m_count` reloaded after `strcmp`, `strlen` hoisted into a
   register: the file was built with `-fno-builtin`. A loop condition `(i < n && p != 0) != 0` drops the `extu.b`.
+- An argument evaluated before the object of the call (`device()->write(list[i], ...)` calls `list[i]` first in the
+  firmware): the source bound it to a local reference first.
+- A zero kept in one register for a `char` store and a later `int` argument: `int status = 0; char slot = status;`.

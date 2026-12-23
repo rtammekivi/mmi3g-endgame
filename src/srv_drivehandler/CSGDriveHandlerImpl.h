@@ -14,10 +14,12 @@ struct CLoaderSettings {
     CHBString m_dllPath;
     bool m_simulation;
     int m_pollingInterval;
-    int m_retries;
+    unsigned m_retries;
 };
 
 struct CDriveSettings {
+    CDriveSettings &operator=(const CDriveSettings &settings);
+
     CHBString m_dllPath;
     bool m_simulation;
     CHBString m_deviceName;
@@ -25,7 +27,7 @@ struct CDriveSettings {
     CHBString m_softwareDate;
     CHBString m_softwareTime;
     int m_pollingInterval;
-    int m_retries;
+    unsigned m_retries;
 };
 
 struct CInterfaceVersion {
@@ -97,6 +99,13 @@ public:
 
     void start(const CLoaderSettings &settings) __asm__("FUN_08067410");
     void stop() __asm__("FUN_08067444");
+    void retract() __asm__("FUN_08069854");
+    void eject() __asm__("FUN_08069888");
+    void load() __asm__("FUN_080698bc");
+    void selectSlot(unsigned char slot) __asm__("FUN_080698f0");
+    void ejectSlot(unsigned char slot) __asm__("FUN_08069924");
+    void closeDoor() __asm__("FUN_08069958");
+    void setDriveSpeed(const int *speed) __asm__("FUN_080699c0");
     void request(unsigned id, bool notify) __asm__("FUN_080736b0");
 
 private:

@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -Isrc/srv_drivehandler/hb -Isrc/srv_drivehandler */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08050968 _ZN8CHBTraceD1Ev=0x0805091c _Znwj=0x080550a0 _ZdlPv=0x08054dcc _ZN9CHBStringD1Ev=0x0804fd4c _ZN15CLoaderSettingsC1Ev=0x080672d8 _ZN15CLoaderSettingsD1Ev=0x0806733c _ZN10CHBServiceC2Ev=0x0804d9b4 _ZN10CHBServiceD2Ev=0x0804d9e0 _ZN23CSGDriveHandlerStubBaseC2Ev=0x08068740 _ZN23CSGDriveHandlerStubBaseD2Ev=0x0806876c _ZN22CSPLoaderControlClientC2EPKc=0x080734c8 _ZN22CSPLoaderControlClientD2Ev=0x08073534 _ZN17CHBRecursiveMutexC1Eii=0x0805ae04 _ZN17CHBRecursiveMutexD1Ev=0x0805ae18 _ZN20CGPosixDeviceHandlerC1EP19CSGDriveHandlerImpl=0x0806a9c8 _ZN14CHBPOSIXDeviceC1EPKcjP17CHBDeviceListeneri=0x080708f0 _ZTV19CSGDriveHandlerImpl=0x0807aad0 _ZN19CSGDriveHandlerImplC1Ev=0x08067478 _ZN19CSGDriveHandlerImplD1Ev=0x08067578 _ZN19CSGDriveHandlerImplD0Ev=0x080676fc _ZN19CSGDriveHandlerImpl5startERK14CDriveSettings=0x0806789c _ZN19CSGDriveHandlerImpl4stopEv=0x08067a98 _ZN19CSGDriveHandlerImpl17loaderInfoChangedERK10LoaderInfoRKi=0x08067b90 _ZN19CSGDriveHandlerImpl16driveInfoChangedERK9DriveInfoRKi=0x08067e88 _ZN19CSGDriveHandlerImpl17connectionChangedERKiS1_=0x0806801c _ZThn20_N19CSGDriveHandlerImplD1Ev=0x0806756c _ZThn20_N19CSGDriveHandlerImplD0Ev=0x080676f0 _ZThn20_N19CSGDriveHandlerImpl5startERK14CDriveSettings=0x08067890 _ZThn20_N19CSGDriveHandlerImpl4stopEv=0x08067a8c _ZThn128_N19CSGDriveHandlerImplD1Ev=0x08067560 _ZThn128_N19CSGDriveHandlerImplD0Ev=0x080676e4 _ZThn128_N19CSGDriveHandlerImpl17loaderInfoChangedERK10LoaderInfoRKi=0x08067b84 _ZThn128_N19CSGDriveHandlerImpl16driveInfoChangedERK9DriveInfoRKi=0x08067e7c _ZThn128_N19CSGDriveHandlerImpl17connectionChangedERKiS1_=0x08068010 _ZThn144_N19CSGDriveHandlerImplD1Ev=0x08067550 _ZThn144_N19CSGDriveHandlerImplD0Ev=0x080676d4 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08050968 _ZN8CHBTraceD1Ev=0x0805091c _Znwj=0x080550a0 _ZdlPv=0x08054dcc _ZN9CHBStringD1Ev=0x0804fd4c _ZN15CLoaderSettingsC1Ev=0x080672d8 _ZN15CLoaderSettingsD1Ev=0x0806733c _ZN10CHBServiceC2Ev=0x0804d9b4 _ZN10CHBServiceD2Ev=0x0804d9e0 _ZN23CSGDriveHandlerStubBaseC2Ev=0x08068740 _ZN23CSGDriveHandlerStubBaseD2Ev=0x0806876c _ZN22CSPLoaderControlClientC2EPKc=0x080734c8 _ZN22CSPLoaderControlClientD2Ev=0x08073534 _ZN17CHBRecursiveMutexC1Eii=0x0805ae04 _ZN17CHBRecursiveMutexD1Ev=0x0805ae18 _ZN20CGPosixDeviceHandlerC1EP19CSGDriveHandlerImpl=0x0806a9c8 _ZN14CHBPOSIXDeviceC1EPKcjP17CHBDeviceListenerS1_=0x080708f0 _ZTV19CSGDriveHandlerImpl=0x0807aad0 _ZN19CSGDriveHandlerImplC1Ev=0x08067478 _ZN19CSGDriveHandlerImplD1Ev=0x08067578 _ZN19CSGDriveHandlerImplD0Ev=0x080676fc _ZN19CSGDriveHandlerImpl5startERK14CDriveSettings=0x0806789c _ZN19CSGDriveHandlerImpl4stopEv=0x08067a98 _ZN19CSGDriveHandlerImpl17loaderInfoChangedERK10LoaderInfoRKi=0x08067b90 _ZN19CSGDriveHandlerImpl16driveInfoChangedERK9DriveInfoRKi=0x08067e88 _ZN19CSGDriveHandlerImpl17connectionChangedERKiS1_=0x0806801c _ZThn20_N19CSGDriveHandlerImplD1Ev=0x0806756c _ZThn20_N19CSGDriveHandlerImplD0Ev=0x080676f0 _ZThn20_N19CSGDriveHandlerImpl5startERK14CDriveSettings=0x08067890 _ZThn20_N19CSGDriveHandlerImpl4stopEv=0x08067a8c _ZThn128_N19CSGDriveHandlerImplD1Ev=0x08067560 _ZThn128_N19CSGDriveHandlerImplD0Ev=0x080676e4 _ZThn128_N19CSGDriveHandlerImpl17loaderInfoChangedERK10LoaderInfoRKi=0x08067b84 _ZThn128_N19CSGDriveHandlerImpl16driveInfoChangedERK9DriveInfoRKi=0x08067e7c _ZThn128_N19CSGDriveHandlerImpl17connectionChangedERKiS1_=0x08068010 _ZThn144_N19CSGDriveHandlerImplD1Ev=0x08067550 _ZThn144_N19CSGDriveHandlerImplD0Ev=0x080676d4 */
 #include "CHBTrace.h"
 #include "CSGDriveHandlerImpl.h"
 #include "CHBPOSIXDevice.h"
@@ -7,6 +7,7 @@
 extern "C" char *strncpy(char *to, const char *from, unsigned size);
 extern "C" int open(const char *path, int flags, ...);
 extern "C" int close(int fd);
+void *operator new(unsigned size) throw();
 
 extern void hbShutdown() __asm__("FUN_08046874");
 
@@ -82,15 +83,15 @@ void CSGDriveHandlerImpl::start(const CDriveSettings &settings)
     loader.m_simulation = settings.m_simulation;
     loader.m_pollingInterval = settings.m_pollingInterval;
     loader.m_retries = settings.m_retries;
-    if (m_dllPath.size() == -1) {
-        trace.error("Error: DLL path name not specified!");
-        trace.info("Application shutting down...");
-        hbShutdown();
-    } else {
+    if (m_dllPath.size() != -1) {
         CSPLoaderControlClient::start(loader);
         request(0xc0000000, true);
         request(0xc0000001, true);
         request(0xc0000002, true);
+    } else {
+        trace.error("Error: DLL path name not specified!");
+        trace.info("Application shutting down...");
+        hbShutdown();
     }
 }
 
