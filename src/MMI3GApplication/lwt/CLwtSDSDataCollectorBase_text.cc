@@ -97,3 +97,90 @@ int CLwtSDSDataCollectorBase::convertToUtf8(char *text, int size, char *buffer, 
     }
     return result;
 }
+
+static inline bool isSet(int flag)
+{
+    if (flag)
+        return true;
+    return false;
+}
+
+int formatPhoneme(char *text, int size, const char *phoneme, unsigned flags, const char *separator)
+{
+    int result = 0;
+    char *target = text;
+    if (text) {
+        bool isQuoted = isSet(flags & 1);
+        bool isEmptyQuoted = isSet(flags >> 1 & 1);
+        bool isQuoteEscaped = isSet(flags >> 2 & 1);
+        bool isSemicolonEscaped = isSet(flags >> 3 & 1);
+        bool isSpaceEscaped = isSet(flags >> 4 & 1);
+        bool isMarkBlank = isSet(flags >> 5 & 1);
+        bool isMarkUsed = isSet(flags >> 6 & 1);
+        bool isQuoteReplaced = isSet(flags >> 7 & 1);
+        bool isBackslashEscaped = isSet(flags >> 8 & 1);
+        *text = 0;
+        if (!phoneme || !*phoneme) {
+            if (isEmptyQuoted && (unsigned)size > 2) {
+                *target++ = '"';
+                *target++ = '"';
+            }
+        } else {
+            int length = separator ? strlen(separator) : 0;
+            const char *source = phoneme;
+            int character = -75;
+            bool isAfterMark = isMarkUsed;
+            if (isQuoted)
+                *target++ = '"';
+            while (*source && target < text + size - 1) {
+                if ((separator && character == -75) != 0) {
+                    if (!strncmp(source, separator, length))
+                        source += length;
+                }
+                character = *source++;
+                if (!isAfterMark || !isSpace(character)) {
+                    isAfterMark = false;
+                    if (isMarkUsed && character == -75)
+                        isAfterMark = true;
+                    switch (character) {
+                    case '"':
+                        if (isQuoteEscaped && (source == phoneme || isQuoted))
+                            *target++ = '\\';
+                        else if (isQuoteReplaced)
+                            character = '\'';
+                        break;
+                    case ';':
+                        if (isSemicolonEscaped)
+                            *target++ = '\\';
+                        break;
+                    case ' ':
+                        if (isSpaceEscaped) {
+                            *target++ = '|';
+                            character = '|';
+                        }
+                        break;
+                    case -75:
+                        if (isMarkBlank)
+                            character = ' ';
+                        break;
+                    case '\\':
+                        if (isBackslashEscaped)
+                            *target++ = character;
+                        break;
+                    }
+                    *target++ = character;
+                } else {
+                    if (!*source)
+                        break;
+                    if (isBlank(*source))
+                        source++;
+                }
+            }
+            if (isQuoted && target < text + size - 1)
+                *target++ = '"';
+        }
+        *target = 0;
+        result = strlen(text);
+    }
+    return result;
+}

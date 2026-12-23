@@ -5323,8 +5323,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   - `08f0b064` (`CLimTrip::start`), 396 against 398, 10 lines with a `const` list parameter and the position as both ends of `findFirstViaPoint`:
     the last `return Failed` of the via block keeps a block of its own in the firmware, if-conversion moves it before the branch here. Ruled
     out: loop forms, the block or its end as inline function, one shared `return Failed`, `? :`, a result variable, `__builtin_expect`.
-  - `08f0c69c` (`formatPhoneme`), 2 lines: the firmware copies the target after clearing the result and before the test. Declared inside the
-    `if` it is copied after the branch; `int result = 0` at the top shares its zero with `*text = 0`. Ruled out: `const` parameters, early return.
   - `08f0db24` (`CLwtBlockTable::add`), 80 against 82, 36 lines with a pointer to the hash head; `short hash` gives 80 but an `exts.w`.
     Ruled out: statement orders, types of the index and the next block, `if` for the collision count.
 
