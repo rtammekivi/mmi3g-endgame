@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin */
-/* asmtree-syms: strcmp=0x0804bcd4 strcpy=0x08048cd0 */
+/* asmtree-syms: strcmp=0x0804bcd4 strcpy=0x08048cd0 strlen=0x0804cc08 memcpy=0x08049910 */
 #include "dbmMemory.h"
 
 struct SCdmIterator {
@@ -20,7 +20,12 @@ int printText(char *text, int size, const char *format, ...) __asm__("FUN_08e858
 int checkExternalPoiId(const char *active, const char *requested) __asm__("FUN_08eb6d54");
 short loadExternalPoiIndex(SExternalPoi *poi) __asm__("FUN_08eb6dd8");
 short loadExternalPoiBlock(SExternalPoi *poi, int offset, int size) __asm__("FUN_08eb6ea8");
+int findFile(const char *name, char *file, int *offset, int *size) __asm__("FUN_08eb2574");
+void clearFile(char *file) __asm__("FUN_08eb19d0");
+int initExternalPoi(SExternalPoi *poi, const char *id) __asm__("FUN_08eb6bb8");
 int removeExternalPoi(SExternalPoi *poi) __asm__("FUN_08eb6f90");
+extern "C" unsigned int strlen(const char *text);
+extern "C" void *memcpy(void *target, const void *source, unsigned int size);
 extern "C" int strcmp(const char *left, const char *right);
 extern "C" char *strcpy(char *target, const char *source);
 
@@ -29,6 +34,16 @@ extern const char keepBlockLock[] __asm__("d_0988f890");
 extern const char removePoiLock[] __asm__("d_0988f8b4");
 extern const char noPoiId[] __asm__("d_0988f838");
 
+extern const char initPoiLock[] __asm__("d_0988f85c");
+
+extern const char mappingDBMIOERRTToText[] __asm__("s_0988f36c");
+extern const char acdbmExtPoiInitIdText[] __asm__("s_0988f148");
+extern const char acdbmExtPoiInitExtText[] __asm__("s_0988f1cc");
+extern const char externPOIIDStrlenText[] __asm__("s_0988f258");
+extern const char ePIText[] __asm__("s_0988f2dc");
+extern const char fileNotFoundExtpoiIndexText[] __asm__("s_0988f2e4");
+extern const char ePDText[] __asm__("s_0988f394");
+extern const char eXTPOIFileNotFoundExtpoiText[] __asm__("s_0988f39c");
 extern const char acdbmExtPoiCheckIdText[] __asm__("s_0988f3d4");
 extern const char acdbmExtPoiCheckIdText2[] __asm__("s_0988f460");
 extern const char requestedEpdActiveEpiText[] __asm__("s_0988f4ec");
@@ -37,8 +52,55 @@ extern const char loadExtpoiIndexIdFailedText[] __asm__("s_0988f604");
 extern const char distributeExtpoiIndexIdFailedText[] __asm__("s_0988f68c");
 extern const char acdbmExtPoiLoadBlockText[] __asm__("s_0988f718");
 extern const char acdbmExtPoiRemoveExtText[] __asm__("s_0988f7a8");
-extern const char ePIText[] __asm__("s_0988f2dc");
 extern const char eXTPOIFileNotRemovedText[] __asm__("s_0988f83c");
+
+inline int mapFileError(int error)
+{
+    int result = error == -101 ? -101 : -1;
+    navTrace(navInfo, mappingDBMIOERRTToText, error, result);
+    return result;
+}
+
+int initExternalPoi(SExternalPoi *poi, const char *id)
+{
+    char indexFile[20];
+    char blockFile[20];
+    char name[24];
+    if (!id) {
+        navTrace(xacTraceChannel, acdbmExtPoiInitIdText, -1, 90);
+        return -1;
+    }
+    if (!poi) {
+        navTrace(xacTraceChannel, acdbmExtPoiInitExtText, -1, 95);
+        return -1;
+    }
+    if (strlen(id) + 5 > sizeof(name)) {
+        XAC_TRACE(externPOIIDStrlenText, -1, 102, id, sizeof(name) - 5);
+        return -106;
+    }
+    navPrint(name, sizeof(name), ePIText, id);
+    short error = findFile(name, indexFile, 0, 0);
+    if (error) {
+        XAC_TRACE(fileNotFoundExtpoiIndexText, error, 112, name);
+        return (short)mapFileError(error);
+    }
+    navPrint(name, sizeof(name), ePDText, id);
+    error = findFile(name, blockFile, 0, 0);
+    if (error) {
+        navTrace(navInfo, eXTPOIFileNotFoundExtpoiText, name);
+        clearFile(blockFile);
+    }
+    lockNdl(initPoiLock);
+    strcpy(poi->m_id, id);
+    memcpy(poi->m_indexFile, indexFile, sizeof(indexFile));
+    memcpy(poi->m_blockFile, blockFile, sizeof(blockFile));
+    unlinkBlock(&poi->m_index);
+    unlinkBlock(&poi->m_block);
+    poi->m_offset = 0;
+    poi->m_size = 0;
+    unlockNdl(initPoiLock, 161);
+    return 0;
+}
 
 int checkExternalPoiId(const char *active, const char *requested)
 {

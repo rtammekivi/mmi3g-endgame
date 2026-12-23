@@ -48,7 +48,9 @@ struct SXacLayerBlock {
 struct SXacLayerRange {
     short m_first;
     short m_count;
-    int m_4;
+    unsigned int m_hasStreets : 1;
+    unsigned int m_hasNames : 1;
+    unsigned int m_hasPages : 1;
 };
 
 struct SXacLayerSize {
@@ -56,12 +58,17 @@ struct SXacLayerSize {
     int m_normal;
 };
 
+struct SXacPartRange {
+    int m_offset;
+    int m_size;
+};
+
 struct SXacChunk {
     int m_0;
     SXacLayerSize m_sizes[3];
     int m_28;
     int m_firstLayerSize;
-    char m_36[48];
+    SXacPartRange m_partRanges[6];
     int m_left;
     int m_top;
     int m_right;
