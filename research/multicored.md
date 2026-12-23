@@ -18,10 +18,7 @@ asm with the C objects of `layout/multicored.cobjects`.
 
 Halfwords that differ in brackets.
 
-- `starter_expand` `0804e640` (119), `starter_start_pending` `0804f080` (138): drafted, registers and block order
-  differ. In `starter_expand` the firmware keeps both the name length and the changed counter in memory, next to
-  each other behind the 512-byte buffer (zeroed at entry, `changed++` as load, add, store); a `volatile` counter, a
-  two-`int` struct and an array are all worse than the plain locals.
+- `starter_start_pending` `0804f080` (138): drafted, registers and block order differ.
 - `attr_list_read` `08054820` (259), `log_next_buffer` `08042ee0` (170, loop placement), `get_next_outbuff` `08050360`
   (283; `int err = 0` shares the zero).
 - `multicons_output` `08045f40` (130): `r12`/`r13`/`r14` rotated between verbosity address, switched flag and next

@@ -10948,3 +10948,14 @@ from the final code.
 - Which arm of `if (a && b && c && d) x(); else y();` stays inline hangs on the chain's probability: with the last
   test nested (`if (a && b && c) { if (d) x(); else y(); } else y();`) `x()` falls through and the two `y()` calls
   are merged again.
+- A null test on an address that cannot be null (`tst r4,r4` on `&arg[in]`, the value then copied to a second
+  register for a scan) is an inline helper checking its parameter: `n = name_length(&arg[in]);`. The helper's
+  counter is its own pseudo, which also settles which of two caller locals gets the lower register (multicored
+  `starter_expand`).
+- A byte reloaded for a copy right after the loop test read it (`add r10,r1; mov.b @r1,r1`) where the firmware
+  reuses the register: `buf[out++] = arg[in++]` reads through a copy of the old index, a different expression.
+  `buf[out] = arg[in]; in++; out++;` is the test's own expression and gcse removes the load. A `char` local for
+  it changes the loop instead (it is promoted, the firmware's `exts.b` before the compare shows an unpromoted
+  temporary).
+- A local in memory with load, add, store at each use and no address taken is a spilled pseudo, not a `volatile`
+  or a struct: its slot follows the addressed locals. `and #2` on the `_Ctype` word is `isupper`.
