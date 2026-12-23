@@ -5820,3 +5820,16 @@ Differences are the number of instructions of the best draft that differ. The fl
   the loop. Ruled out: a named origin, `CScreenPoint()`, compares of the offset's address, the cse/gcse/loop flags.
 - 0931cda8 (`CGGlobeRendererBase::invertCorners`): 35 of 166 lines: r8 and r9 swapped for the addresses of the point and of
   the result, all else equal. Ruled out: float, reference and body constructors of the point, result locals, single flags.
+
+## Diagnosis blocks (0x93a5000-0x93affff, `diag/CRBDiag*`)
+
+- `093ad954` (`CRBDiagTable::checkParameters`, 9 lines), `093add54` (`map`, 31) and `093adf4c` (`CRBDiagSelect` if branch,
+  17, with `?:` 11): the firmware keeps `mov #0,r0; cmp/eq #1,r0` for the failed range test, ours threads that jump away.
+  Ruled out: inline int, bool, char and short results, nested ifs, `?:`, `&&` and `||` compared with 1, single flags.
+- `093adc30` (`CRBDiagTable::mapNext`): 11 lines: the firmware loads the zero of two locals into r1 and r2, ours shares one.
+  Ruled out: declaration order, separate assignments, a local for the page.
+- `093ab9cc` (`CRBDiagCollector::collect`): 15 lines: the firmware copies the stacked result parameter into a local slot
+  (frame 12, ours 8) and swaps index and base in the store of the place. Ruled out: reference, pointer, accessor and local
+  forms of the result.
+- `093acd30` (`CRBDiagTimer::Impl::start`): 2 lines: the store of the running flag comes ahead of the literal load. Ruled out:
+  temporaries, the count as an argument, the flag set in a helper.
