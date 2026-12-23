@@ -264,9 +264,9 @@ public:
 
 class IGHydraClient {
 public:
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
+    IGHydraClient();
+    virtual ~IGHydraClient();
+    virtual void addConnectListener(class IGHydraConnectListener *listener);
     virtual void requestArea(class CGLayerUpdateEvents *listener, unsigned layer, const CHBList<CGSceneryMapPoint> &points);
     virtual void requestTile(class CGLayerUpdateEvents *listener, unsigned layer, const unsigned long long tile);
     virtual void slot5();
@@ -277,7 +277,7 @@ public:
     virtual const struct CGLayerChange *lastChange();
     virtual void addListener(unsigned layer, IGHydraClientEvents *listener);
     virtual void removeListener(unsigned layer, IGHydraClientEvents *listener);
-    virtual const void *statistics();
+    virtual const CGBoundingBox &navigableRange();
 };
 
 struct CGArea {
@@ -406,6 +406,10 @@ public:
     virtual void tilesRequested(const CGTileLayerPointer &layer);
     virtual void layerUpdated(const CGTileLayerPointer &layer, int isUpdated);
     virtual void tilesUpdated(const CGTileLayerPointer &layer);
+    virtual void slot15();
+    virtual void slot16();
+    virtual void slot17();
+    virtual void handleErrors(const CGTileLayerList &failed) = 0;
 };
 
 class IGTileCache {

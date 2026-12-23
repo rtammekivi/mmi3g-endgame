@@ -10,6 +10,26 @@ extern const char s_CGLayer_cpp[] __asm__("s_099f9c4c");
 
 typedef CHBList<SGContainerElement> SGContainerList;
 
+struct CGLayerChange {
+    enum { Tile_Added, Tile_Changed, Tile_Removed, Tile_Replaced };
+
+    CGLayerChange() {}
+    void clear()
+    {
+        m_type = Tile_Removed;
+        m_layer = -1;
+        m_outdated = -1;
+        m_tile = -1;
+        m_area.clear();
+    }
+
+    unsigned m_type;
+    int m_layer;
+    unsigned long long m_outdated;
+    unsigned long long m_tile;
+    SGArea m_area;
+};
+
 class CGPointerListBase {
 public:
     CGPointerListBase();

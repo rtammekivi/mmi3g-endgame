@@ -69,16 +69,6 @@ enum { Event_Response = 512, Event_Change = 514 };
 enum { Statistics_Layers = 12, Statistics_References = 16, Statistics_ObjectReferences = 20 };
 enum { Update_Drawing, Update_Collecting };
 
-struct CGLayerChange {
-    enum { Tile_Added, Tile_Changed, Tile_Removed, Tile_Replaced };
-
-    unsigned m_type;
-    int m_layer;
-    unsigned long long m_outdated;
-    unsigned long long m_tile;
-    SGArea m_area;
-};
-
 struct CGTileOffset {
     CGTileOffset(long long x, long long y) : m_x(x), m_y(y) {}
 

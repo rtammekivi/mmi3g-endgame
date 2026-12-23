@@ -10307,6 +10307,8 @@ split src/MMI3GApplication/mapviewer/nullPositionInit.cc
 split src/MMI3GApplication/mapviewer/CGTileJobEvent_ctor.cc
 split src/MMI3GApplication/mapviewer/CGAreaUpdate.cc
 split src/MMI3GApplication/mapviewer/CGTileUpdate.cc
+split src/MMI3GApplication/mapviewer/CGHydraWrapper.cc
+split src/MMI3GApplication/mapviewer/CGLayerErrorTimer.cc
 split src/MMI3GApplication/nav/CCollationTablePool.cc
 split src/MMI3GApplication/nav/CCollationTables.cc
 split src/MMI3GApplication/nav/collationCharacters.cc
