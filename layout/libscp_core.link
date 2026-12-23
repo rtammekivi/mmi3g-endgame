@@ -237,6 +237,7 @@ export StarRec_Rmss_DeInit 0003bb7c function 432
 export StarRec_Rmss_Init 0003bd2c function 1748
 object gcflexer .text 0000876c 00008c70
 object gcfrouter .text 00008c70 00009034
+object gcfrouter_create .text 00009034 00009288 .rodata 0003debc 0003ded8
 object memmgr_release .text 00009288 00009310
 object notify_one .text 00009310 000093c0
 object memmgr_alloc .text 000093c0 00009478
@@ -249,7 +250,7 @@ object gcfrouter_query .text 0000b008 0000b04c
 object memmgr_release_checked .text 0000b04c 0000b080
 object router_parsesend .text 0000b080 0000b170
 object router_queuemsg .text 0000b170 0000b230
-object gcfrouter_postmsg .text 0000b230 0000b39c .rodata 0003debc 0003dec8
+object gcfrouter_postmsg .text 0000b230 0000b39c
 object gcfrouter_init .text 0000b39c 0000b400
 object gcfrouter_addchannel .text 0000b400 0000b5d4
 object gcfrouter_adddefault .text 0000b5d4 0000b6e4
