@@ -7769,7 +7769,6 @@ split src/MMI3GApplication/famr6/twin_fam19_cf.cc
 split src/MMI3GApplication/famr6/lockedCalls.cc
 split src/MMI3GApplication/famr6/msgBuilders.cc
 split src/MMI3GApplication/famr6/notifySetters.cc
-split src/MMI3GApplication/famr6/tableAccess.cc
 split src/MMI3GApplication/famr7/famr7_fam20_ins2.cc
 split src/MMI3GApplication/famr7/famr7_fam20_msgset.cc
 split src/MMI3GApplication/famr7/famr7_famlo_k.cc
