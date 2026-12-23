@@ -9801,3 +9801,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A guard branch without its copy of the shared arm's first test in the slot (`bt fail` among `bt.s after; tst r10,r10`):
   test the field and assign the pointer in the next operand, `o->sub == NULL || (t = o->sub)->a12 == 0`, in place of
   `(t = o->sub) == NULL || t->a12 == 0`.
+- `mov r11,r0; mov #1,r1; xor #1,r0; xor r13,r1; or r1,r0; tst r0,r0` over two flags that only ever hold 0 or 1 is
+  `a == 0 || b == 0`: combine knows the nonzero bits and turns each `movt` into an xor with 1. `a != 1 || b != 1` keeps
+  `cmp/eq #1,r0; negc` pairs and `a == 1 && b == 1` becomes `and r13,r10` (`iscore_parseverstr.c`).
+- Guards on plain parameters (`c == NULL`, `ver == NULL`) joined by `||` are merged in pairs into `movt; movt; or`; one
+  branch per test is an else-if chain with the same arm. A `||` operand that reads memory keeps its own branch.
