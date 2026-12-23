@@ -71,7 +71,7 @@ extern int clear_rows(void *o);
 extern int reset_levels(void *o);
 extern int beam_reset(void *o);
 extern int reset_limits(void *o);
-extern int FUN_0000cf08(void *o);
+extern int reset_core(void *o);
 extern int reset_filter(void *o);
 extern int deref_call(void *o);
 extern int clear_buf60(void *o);
@@ -163,7 +163,7 @@ int sseReset(SseHandle *h)
             }
         }
         if (h->f28c != 0) {
-            err = FUN_0000cf08(h->f28c);
+            err = reset_core(h->f28c);
             if (err != 0) {
                 StarRec_PAL_strncpy(h->msg, "error resetting AEC module", 200);
                 ret = err;
