@@ -24,7 +24,7 @@ typedef struct res_process {
 } res_process_t;
 
 int res_env_message(int code, const char *text) __asm__("FUN_0804d120");
-int res_env_attach(res_env_t *env) __asm__("FUN_0804d1a0");
+void res_env_attach(res_env_t *env) __asm__("FUN_0804d1a0");
 int res_env_is_aborted(res_env_t *env) __asm__("FUN_0804d1c0");
 int res_env_aborted(void) __asm__("FUN_0804d1e0");
 void res_env_shutdown(void *arg) __asm__("FUN_0804d200");
@@ -64,8 +64,8 @@ int res_env_get_option(void) __asm__("FUN_0804dac0");
 int res_env_set_option(int option) __asm__("FUN_0804dae0");
 unsigned int res_env_test_flags(unsigned int flags) __asm__("FUN_0804db00");
 int res_env_process_init(res_process_t *process, const char *name, int steps) __asm__("FUN_0804dba0");
-int res_env_install_reset(void) __asm__("FUN_0804dbe0");
-void res_env_install_quiet(void) __asm__("FUN_0804dca0");
+int res_env_install_reset(res_process_t *process) __asm__("FUN_0804dbe0");
+void res_env_install_quiet(res_process_t *process) __asm__("FUN_0804dca0");
 int res_env_install_begin(res_process_t *process, unsigned long long total, unsigned long long size) __asm__("FUN_0804dd40");
 int res_env_install_commit(void) __asm__("FUN_0804de20");
 int res_env_install_skip(res_process_t *process, unsigned long long size) __asm__("FUN_0804dee0");

@@ -119,3 +119,71 @@ int tool_scramble_check(const char *path)
     }
     return ret;
 }
+
+int tool_scramble_file(const char *from, const char *to, int restore, const char *key)
+{
+    char in[SCRAMBLE_KEY_MAX];
+    char out[SCRAMBLE_KEY_MAX];
+    scramble_t s;
+    int error;
+    unsigned int mask;
+    int from_fd;
+    int to_fd;
+    int size;
+    int count;
+
+    memset(in, 0, sizeof(in));
+    error = 0;
+    if (tool_scramble_init(&s, key) == 0) {
+        if (to != NULL) {
+            unlink(to);
+            from_fd = open(from, O_RDONLY);
+            to_fd = open(to, O_WRONLY | O_CREAT, 0600);
+            size = lseek(to_fd, 0, SEEK_END);
+            count = lseek(to_fd, 0, SEEK_END);
+            if (from_fd > -1 && to_fd >= 0 && size > -1 && count > -1) {
+                if (restore) {
+                    size -= 4;
+                    if (tool_assisted_read(from_fd, 4, in) != 4)
+                        error = 1;
+                    if (memcmp(in, "SRCa", 4) == 0) {
+                        mask = ((size << 16) ^ size) + ((short)(size >> 16) ^ size);
+                        s.mask = mask;
+                        error = 0;
+                    }
+                } else {
+                    lseek(to_fd, 0, SEEK_SET);
+                    if (write(to_fd, SCRAMBLE_MAGIC, 4) != 4)
+                        error = 1;
+                }
+                do {
+                    count = tool_assisted_read(from_fd, sizeof(in), in);
+                    if (count > 0) {
+                        tool_scramble_data(&s, in, count, out);
+                        if (write(to_fd, out, count) != count)
+                            error = 1;
+                    }
+                } while (count > 0);
+            }
+            if (from_fd > -1) {
+                close(from_fd);
+            } else {
+                if (restore)
+                    LVM_TRACE(LVM_LOG_ERROR, 269, "Could not open %s for reading\n", from);
+                else
+                    LVM_TRACE(LVM_LOG_ERROR, 269, "Could not open %s for reading\n", from);
+                error = 1;
+            }
+            if (to_fd > -1)
+                close(to_fd);
+            else
+                LVM_TRACE(LVM_LOG_ERROR, 279, "Could not open %s for writing\n", to);
+            if (error) {
+                unlink(to);
+                return -1;
+            }
+        }
+        return 0;
+    }
+    return -1;
+}

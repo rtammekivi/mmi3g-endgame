@@ -6,12 +6,12 @@
 #include "res_env.h"
 #include "tool_dbc.h"
 
-void tool_dbc_terminate(int pid)
+int tool_dbc_terminate(int pid)
 {
     int status;
 
     kill(pid, SIGINT);
-    waitpid(pid, &status, WEXITED);
+    return waitpid(pid, &status, WEXITED);
 }
 
 int tool_dbc_instantiate_file(const char *name)

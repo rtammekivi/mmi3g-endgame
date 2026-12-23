@@ -108,3 +108,27 @@ int res_cb_on_object_changed(int cmd, int flags, res_cb_change_t *arg)
     }
     return RES_E_NONE;
 }
+
+int res_cb_on_recalc_dependencies(res_cb_recalc_t *arg)
+{
+    res_object_t *obj = NULL;
+    const char *owner;
+
+    if (RES_BADOBJ(arg) || RES_BADOBJ(arg->obj))
+        return RES_E_INVALID;
+    arg->obj->ctl(arg->obj, RES_CTL_LOCK, (void *)__FUNCTION__);
+    owner = (const char *)arg->obj->ctl(arg->obj, RES_CTL_GET_OWNER, NULL);
+    if (res_find_resource_by_name(arg->name, owner, arg->type, 2, 0, &obj) == 0) {
+found:
+        arg->result = obj;
+        arg->obj->ctl(arg->obj, RES_CTL_UNLOCK, (void *)__FUNCTION__);
+        return 0;
+    }
+    if (res_find_resource_by_name(arg->name, NULL, arg->type, 2, 0, &obj) == 0) {
+        if (!res_env_test_global(2))
+            goto found;
+    }
+    arg->result = NULL;
+    arg->obj->ctl(arg->obj, RES_CTL_UNLOCK, (void *)__FUNCTION__);
+    return -1;
+}

@@ -11,6 +11,7 @@
 #include "res_error.h"
 #include "res_if.h"
 #include "res_list.h"
+#include "res_storagedev.h"
 
 #define ACIOS_DB_SOURCE "/mnt/lvm/acios_db.ini"
 #define ACIOS_DB_TEMP "acios_db.ini.lvm"
@@ -19,7 +20,6 @@ int res_checkpoint_flush(void) __asm__("FUN_08062500");
 int res_checkpoint_set(const char *name) __asm__("FUN_08061860");
 int tool_unlink(const char *path) __asm__("FUN_08061040");
 int tool_symlink(const char *target, const char *path) __asm__("FUN_08060f40");
-res_object_t *res_storagedev_create(const char *name, const char *path) __asm__("FUN_0805de00");
 extern int res_list_depth __asm__("d_08070924");
 extern int res_recalc_blocked __asm__("d_08070114");
 
@@ -42,7 +42,7 @@ int res_if_quick_check(const char *name, const char *owner)
 }
 
 int res_if_replace_package_on_storage_dev_with_package_by_name(const char *owner, const char *name, const char *target, const char *old,
-    void *options)
+    int flags)
 {
     int ret = 0;
     char filedb[0x100] = { 0 };
@@ -117,7 +117,7 @@ int res_if_replace_package_on_storage_dev_with_package_by_name(const char *owner
             res_recalculate_dependencies();
         }
         if (ret == 0 && res_ptr_valid(package)) {
-            package->ctl(package, 0x8056, options);
+            package->ctl(package, 0x8056, (void *)flags);
             ret = package->ctl(package, RES_CTL_INSTALL, db);
         }
         db->ctl(db, RES_CTL_WRITE_DISABLE, NULL);
@@ -135,7 +135,7 @@ int res_if_replace_package_on_storage_dev_with_package_by_name(const char *owner
 }
 
 int res_if_install_package_to_storage_dev_by_name(const char *owner, const char *name, const char *target,
-    void *options)
+    int flags)
 {
     char filedb[0x100] = { 0 };
     res_info_t info;
@@ -162,7 +162,7 @@ int res_if_install_package_to_storage_dev_by_name(const char *owner, const char 
                     if (to->ctl(to, RES_CTL_WRITE_ENABLE, NULL) == 0) {
                         ret = -20;
                     } else {
-                        package->ctl(package, 0x8056, options);
+                        package->ctl(package, 0x8056, (void *)flags);
                         ret = package->ctl(package, RES_CTL_INSTALL, to);
                         to->ctl(to, RES_CTL_WRITE_DISABLE, NULL);
                         if (res_env_test_global(0x10000) && ret == 0) {
@@ -211,7 +211,7 @@ int res_if_initialize_storagedev(const char *name)
     return ret;
 }
 
-int res_if_create_storage_device(const char *name, const char *path)
+int res_if_create_storage_device(const char *name, const res_storagedev_args_t *args)
 {
     res_object_t *obj = NULL;
     int ret;
@@ -223,7 +223,7 @@ int res_if_create_storage_device(const char *name, const char *path)
         ret = RES_E_EXISTS;
     } else {
         ret = 0;
-        obj = res_storagedev_create(name, path);
+        obj = res_storagedev_create(name, args);
         if (obj != NULL) {
             res_callbacks_t callbacks = { 0 };
 
@@ -364,6 +364,52 @@ int res_if_remove_package(const char *owner, const char *name)
         }
     }
     res_recalculate_dependencies();
+    res_list_unlock();
+    return ret;
+}
+
+int res_if_show_resources(const char *owner)
+{
+    res_info_t info;
+    char line[0x201];
+    int i = 0;
+    int n = 0;
+    int ret = 0;
+
+    res_list_lock_keyword(__FUNCTION__);
+    res_recalc_blocked = 1;
+    res_env_message(400, "Resources maintained by the LVM:");
+    for (; i != -1; i = RES_LIST_NEXT(i)) {
+        res_object_t *obj = res_list[i].obj;
+
+        if (obj != NULL && obj->ctl(obj, RES_CTL_LOCK, (void *)__FUNCTION__) == 0) {
+            if (obj->ctl(obj, RES_CTL_GET_TYPE, NULL) != LVM_TPE_FILEDB) {
+                ret = obj->ctl(obj, RES_CTL_GET_INFO, &info);
+                if (ret == 0 && (owner == NULL || strcmp(owner, info.owner) == 0)) {
+                    const char *flags = NULL;
+
+                    memset(line, 0, sizeof(line));
+                    if (obj->ctl(obj, RES_CTL_LOCK, (void *)__FUNCTION__) == 0) {
+                        flags = (const char *)obj->ctl(obj, RES_CTL_GET_ERROR_TEXT, NULL);
+                        obj->ctl(obj, RES_CTL_UNLOCK, (void *)__FUNCTION__);
+                    }
+                    if (RES_BADOBJ(flags))
+                        flags = NULL;
+                    snprintf(line, sizeof(line) - 1, "SEQ%02d,%s,%s,%s,%s,%s,%d,%llu,%llu,%s,%s", n++, info.name,
+                        res_objbase_type_name(info.type), info.owner, info.path, info.version, info.state, info.size, info.space,
+                        flags ? flags : "##INVALID##", info.kind);
+                    res_env_message(300, line);
+                }
+            }
+            obj->ctl(obj, RES_CTL_UNLOCK, (void *)__FUNCTION__);
+        }
+    }
+    if (ret < 0) {
+        res_recalc_blocked = 0;
+        res_list_unlock();
+        return ret;
+    }
+    res_recalc_blocked = 0;
     res_list_unlock();
     return ret;
 }
@@ -850,5 +896,41 @@ int res_delete_package_by_name(const char *name, const char *owner)
     } else {
         obj->ctl(obj, RES_CTL_UNLOCK, (void *)__FUNCTION__);
     }
+    return ret;
+}
+
+int res_if_replicate_acios_db(const char *path, int remove)
+{
+    int ret = -26;
+    char *from;
+    char *to;
+    int copied;
+
+    LVM_TRACE(LVM_LOG_ERROR, 1623, "replicating files to %s, delete %d\n", path, remove);
+    if (path != NULL) {
+        from = lvm_join_path(path, ACIOS_DB_TEMP);
+        to = lvm_join_path(path, res_env_get_acios_db());
+        if (to == NULL || from == NULL) {
+            ret = -8;
+        } else {
+            copied = tool_copy_file(ACIOS_DB_SOURCE, from, 0, 0, 4);
+            if (lvm_loglevel <= LVM_LOG_ERROR) {
+                LVM_TRACE(LVM_LOG_ERROR, 1647, "copy to %s finished with %d\n", from, copied);
+                LVM_TRACE(LVM_LOG_ERROR, 1649, "Renaming %s to %s\n", from, to);
+            }
+            if (rename(from, to) != 0) {
+                ret = -18;
+                LVM_TRACE(LVM_LOG_ERROR, 1656, "could not rename: %s to %s, errno %s\n", from, to, strerror(errno));
+            } else {
+                ret = res_if_solidify_file_positions(to, path, remove);
+                LVM_TRACE(LVM_LOG_ERROR, 1663, "solidify returns %d\n", ret);
+            }
+        }
+        if (to != NULL) {
+            free(to);
+        }
+        free(from);
+    }
+    LVM_TRACE(LVM_LOG_ERROR, 1677, "replication completed with error code %d\n", ret);
     return ret;
 }

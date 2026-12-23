@@ -13,7 +13,9 @@ typedef struct Ctp {
     int nd;
     int srcnd;
     int pid;
-    char m16[68];
+    char m16[56];
+    int status;
+    char m76[8];
     void *iov_base;
     int iov_len;
 } Ctp;
@@ -196,4 +198,120 @@ int ioRead(Ctp *ctp, IoRead *msg, Ocb *ocb)
         readReply(ocb, buf, ocb->m28);
     }
     return (int)0x80000000;
+}
+
+typedef struct IoWrite {
+    unsigned short type;
+    unsigned short combine_len;
+    int nbytes;
+    unsigned int xtype;
+    unsigned int zero;
+} IoWrite;
+
+void *malloc(unsigned int size);
+void *memcpy(void *d, const void *s, unsigned int n);
+char *strcat(char *d, const char *s);
+unsigned int strlen(const char *s);
+int strncmp(const char *a, const char *b, unsigned int n);
+char *strerror(int e);
+int *__get_errno_ptr(void);
+int resmgr_msgread(void *ctp, void *msg, int size, int offset);
+int iofunc_write_verify(void *ctp, void *msg, void *ocb, int *nonblock);
+extern char **devices08043630 __asm__("d_08051b38");
+int addDevice(const char *name) __asm__("FUN_08042fa4");
+int removeDevice(const char *name) __asm__("FUN_0804329c");
+int traceWrite(const char *data, int len) __asm__("FUN_080440b8");
+int sprintf(char *s, const char *fmt, ...);
+extern unsigned int deviceCount08042d5c __asm__("d_08051b3c");
+
+void readDevices(int pid, Ocb *ocb)
+{
+    unsigned int i;
+    char *buf = malloc(4096);
+    if (buf != 0) {
+        sprintf(buf, "\nReadrequest on device '%s',\nfrom ProcessId %d\nList all attached devices:\n",
+                devices08043630[0], pid);
+        for (i = 0; i < deviceCount08042d5c; i++) {
+            strcat(buf, devices08043630[i]);
+            strcat(buf, "\n");
+        }
+    }
+    readReply(ocb, buf, buf ? strlen(buf) : 0);
+}
+
+int ioWrite(Ctp *ctp, IoWrite *msg, Ocb *ocb) __asm__("FUN_080433fc");
+
+int ioWrite(Ctp *ctp, IoWrite *msg, Ocb *ocb)
+{
+    char path[60];
+    char *buf;
+    int status;
+    int len;
+    if (ctp == 0 || msg == 0 || ocb == 0)
+        return 22;
+    if (verbose08042b7c > 3)
+        printf("%s: in io_write\n", progname08042b7c);
+    buf = malloc(msg->nbytes + 1);
+    if (buf == 0) {
+        if (verbose08042b7c)
+            printf("%s: warning in io_write malloc failed\n", progname08042b7c);
+        return 12;
+    }
+    buf[msg->nbytes] = 0;
+    memcpy(path, "/dev/mv2trace/", 15);
+    if ((status = iofunc_write_verify(ctp, msg, ocb, 0)) != 0)
+        return status;
+    if ((msg->xtype & 0xff) != 0)
+        return 89;
+    if (resmgr_msgread(ctp, buf, msg->nbytes, sizeof(IoWrite)) == -1) {
+        if (verbose08042b7c)
+            printf("Could not read data from client, %s", strerror(*__get_errno_ptr()));
+        free(buf);
+        return 3;
+    }
+    if (ocb->attr->device == 0) {
+        if (verbose08042b7c > 2)
+            printf("%s: Command written to trace device: '%s', DeviceName: '%s'\n", progname08042b7c, buf,
+                   devices08043630[0]);
+        if (strncmp(buf, "mk:", 3) == 0) {
+            strcat(path, buf + 3);
+            len = strlen(path);
+            if (len > 59u) {
+                if (verbose08042b7c)
+                    printf("%s: !ERROR! io_write (to many bytes [%d] received)\n", progname08042b7c, len);
+                return 12;
+            }
+            if (addDevice(path) == 1)
+                return 17;
+            if (verbose08042b7c > 2)
+                printf("%s: Device '%s' successfully attached\n", progname08042b7c, path);
+        } else if (strncmp(buf, "rm:", 3) == 0) {
+            strcat(path, buf + 3);
+            len = strlen(path);
+            if (len > 59u) {
+                if (verbose08042b7c)
+                    printf("%s: !ERROR! io_write (to many bytes [%d] received)\n", progname08042b7c, len);
+                return 12;
+            }
+            if (removeDevice(path) == 1)
+                return 22;
+            if (verbose08042b7c > 2)
+                printf("%s: Device '%s' successfully detached\n", progname08042b7c, path);
+        } else {
+            if (verbose08042b7c > 1)
+                printf("%s: invalid command detected ('%s')\n", progname08042b7c, buf);
+            free(buf);
+            return 89;
+        }
+    } else {
+        if (verbose08042b7c > 3)
+            printf("%s: DeviceNum: %d, DeviceName: '%s'\n", progname08042b7c, ocb->attr->device,
+                   devices08043630[ocb->attr->device]);
+        traceWrite(buf, msg->nbytes);
+    }
+    free(buf);
+    ctp->status = msg->nbytes;
+    if (msg->nbytes > 0)
+        ocb->attr->flags |= 5;
+    return 0;
 }

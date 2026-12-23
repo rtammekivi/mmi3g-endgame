@@ -121,13 +121,16 @@ typedef struct res_filedef {
     char dbc_path[0x401];
     char reserved3[0x412];
     int check_level;
-    int reserved0;
+    int refs;
     res_filedef_config_t config;
     pthread_mutex_t mutex;
-    char reserved[0x1c];
+    int links;
+    int locks;
+    char *area[4];
+    int area_count;
     char dbc_running;
     int dbc_pid;
-    int reserved2;
+    int area_flags;
 } res_filedef_t;
 
 typedef struct res_package_config {
@@ -166,13 +169,26 @@ typedef struct res_package_set {
 
 typedef struct res_package {
     res_base_t base;
-    char reserved[0x111];
+    res_object_t *filedefs[RES_PACKAGE_MAX];
+    unsigned char digest[0x11];
     char path[0x400];
     char signature[0x403];
     res_package_config_t config;
     pthread_mutex_t mutex;
-    char reserved2[0x40c];
+    int locks;
+    char reserved[0x400];
+    int activations;
+    int reserved1;
 } res_package_t;
+
+typedef struct res_package_filedefs {
+    int max;
+    int count;
+    struct {
+        const char *name;
+        res_object_t *obj;
+    } entries[1];
+} res_package_filedefs_t;
 
 typedef int (*res_create_t)(int cmd, int flags, res_cb_create_t *arg);
 typedef int (*res_event_t)(int cmd, int flags, res_cb_change_t *arg);

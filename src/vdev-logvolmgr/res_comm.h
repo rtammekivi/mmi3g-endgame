@@ -8,6 +8,7 @@
 #define RES_COMM_LINESIZE 0x200
 #define RES_COMM_CHANNELS 32
 #define RES_COMM_KEYWORDS 53
+#define RES_COMM_TOKENS 20
 
 typedef struct res_comm_buf {
     unsigned char data[RES_COMM_BUFSIZE];
@@ -50,7 +51,7 @@ int res_comm_send_line(res_comm_t *comm, const char *line) __asm__("FUN_08049260
 const char *res_comm_strerror(int code) __asm__("FUN_080495a0");
 int res_comm_keyword(const char *word) __asm__("FUN_08049a00");
 int res_comm_send_result(res_comm_t *comm, int code) __asm__("FUN_08049a80");
-int res_comm_process_line(res_comm_t *comm, const char *line) __asm__("FUN_0804a420");
+int res_comm_analyze_line(res_comm_t *comm, const char *line) __asm__("FUN_0804a420");
 int res_comm_check_input(res_comm_t *comm) __asm__("FUN_0804cf60");
 
 #endif
