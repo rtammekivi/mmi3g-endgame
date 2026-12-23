@@ -5320,9 +5320,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   - `08f0aa88` (`fillLinkTarget`), 292 against 291, 33 lines with a function-local static loader and unsigned directions: the firmware builds the
     address of the link attributes from the frame, here it is derived from the link pointer. Ruled out: the reference declared at every
     scope, inline accessors by pointer and reference, casts, a pointer to the link.
-  - `08f0b064` (`CLimTrip::start`), 396 against 398, 10 lines with a `const` list parameter and the position as both ends of `findFirstViaPoint`:
-    the last `return Failed` of the via block keeps a block of its own in the firmware, if-conversion moves it before the branch here. Ruled
-    out: loop forms, the block or its end as inline function, one shared `return Failed`, `? :`, a result variable, `__builtin_expect`.
   - `08f0db24` (`CLwtBlockTable::add`), 80 against 82, 36 lines with a pointer to the hash head; `short hash` gives 80 but an `exts.w`.
     Ruled out: statement orders, types of the index and the next block, `if` for the collision count.
 
