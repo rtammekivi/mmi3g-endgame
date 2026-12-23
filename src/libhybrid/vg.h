@@ -92,10 +92,9 @@ extern VGPaint vgGetPaint(int mode) __asm__("FUN_00029d80");
 extern void vgSetColor(VGPaint paint, unsigned rgba) __asm__("FUN_00029df4");
 extern unsigned vgGetColor(VGPaint paint) __asm__("FUN_00029f1c");
 extern int vguLine(VGPath path, float x0, float y0, float x1, float y1);
-extern int vguPolygon(VGPath path, const float *points, int count, int closed) __asm__("FUN_0003e220");
-extern int vguRect(VGPath path, float x, float y, float width, float height) __asm__("FUN_0003e334");
-extern int vguRoundRect(VGPath path, float x, float y, float width, float height, float arcWidth, float arcHeight)
-    __asm__("FUN_0003e42c");
-extern int vguEllipse(VGPath path, float cx, float cy, float width, float height) __asm__("FUN_0003e604");
+extern int vguPolygon(VGPath path, const float *points, int count, int closed);
+extern int vguRect(VGPath path, float x, float y, float width, float height);
+extern int vguRoundRect(VGPath path, float x, float y, float width, float height, float arcWidth, float arcHeight);
+extern int vguEllipse(VGPath path, float cx, float cy, float width, float height);
 
 #endif

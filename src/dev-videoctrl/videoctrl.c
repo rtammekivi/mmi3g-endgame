@@ -1,12 +1,19 @@
 #include <ctype.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <pthread.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/dispatch.h>
+#include <sys/mman.h>
+#include <sys/neutrino.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include "dcmdvideo.h"
+#include "hblog.h"
 #include "i2c.h"
 #include "videoctrl.h"
 
@@ -34,11 +41,122 @@ extern const Adv7179 defaultAdv7179 __asm__("d_08045d4c");
 extern const Adv7180 defaultAdv7180 __asm__("d_08045a24");
 extern const GfCapture defaultGf __asm__("d_08045a18");
 extern const FpgaCapture defaultFpga __asm__("d_08045a0c");
+extern int signals[] __asm__("d_08048388");
 extern char *optionNames[] __asm__("d_080483a4");
 
+#define ADV7174_ADDRESS 212
+#define ADV7180_ID 27
+
+#define FPGA_CONTROL 0xc00
+#define FPGA_RESET_7179 0x2
 #define FPGA_GPO_ADDRESS 0x40
 #define FPGA_GPO_REGISTER 0x59
 #define FPGA_SOURCE(control) ((*(control) & 0xf0) >> 4)
+
+int attachFpga(void)
+{
+    if (fpgaMemory != NULL)
+        return 0;
+    if (pciServer != 0)
+        return -1;
+    pciServer = pci_attach(0);
+    if (pciServer == -1) {
+        logError("could not attach to PCI server\n");
+        return -1;
+    }
+    memset(&pciInfo, 0, sizeof(pciInfo));
+    pciInfo.VendorId = 0x10ee;
+    pciHandle = pci_attach_device(NULL, 0xfd0011, 0, &pciInfo);
+    if (pciHandle != NULL) {
+        fpgaMemory = mmap_device_memory(NULL, ((volatile struct pci_dev_info *)&pciInfo)->BaseAddressSize[0],
+                                        PROT_READ | PROT_WRITE | PROT_NOCACHE, 0, pciInfo.CpuBaseAddress[0]);
+        if (fpgaMemory == MAP_FAILED) {
+            logError("could not map device memory\n");
+            return -1;
+        }
+    } else {
+        logError("no FPGA or unable to locate FPGA\n");
+        return -1;
+    }
+    return 0;
+}
+
+int readI2C(int fd, unsigned address, uint8_t reg, void *data, unsigned length)
+{
+    struct {
+        i2c_sendrecv_t header;
+        uint8_t data[I2C_BUFFER_SIZE];
+    } message;
+    int ret;
+
+    if (data == NULL || length > I2C_BUFFER_SIZE) {
+        logError("readI2C invalid buffer or length");
+        return 0;
+    }
+    if (fd >= 0) {
+        message.header.stop = 1;
+        message.header.send_len = 1;
+        message.header.recv_len = length;
+        message.header.slave.addr = address >> 1;
+        message.header.slave.fmt = I2C_ADDRFMT_7BIT;
+        message.data[0] = reg;
+        ret = devctl(fd, DCMD_I2C_SENDRECV, &message, length + sizeof(message.header), NULL);
+        if (ret != 0) {
+            logError("devctl(DCMD_I2C_SENDRECV): %d", ret);
+            return 0;
+        }
+        memcpy(data, message.data, length);
+    } else {
+        ret = gf_i2c_writeread(gfDevice, 0, address, &reg, 1, data, length);
+        if (ret != 0) {
+            logError("gf_i2c_writeread() failed Nr. ret=%d, Adr=%d", ret, address);
+            return 0;
+        }
+    }
+    return 1;
+}
+
+int writeI2C(int fd, unsigned address, const void *data, unsigned length)
+{
+    struct {
+        i2c_send_t header;
+        uint8_t data[I2C_BUFFER_SIZE];
+    } message;
+    int ret;
+
+    if (data == NULL || length + 3 > I2C_BUFFER_SIZE) {
+        logError("writeI2C invalid buffer or length");
+        return 0;
+    }
+    if (fd >= 0) {
+        message.header.slave.addr = address >> 1;
+        message.header.slave.fmt = I2C_ADDRFMT_7BIT;
+        message.header.len = length;
+        message.header.stop = 1;
+        memcpy(message.data, data, length);
+        ret = devctl(fd, DCMD_I2C_SEND, &message, message.header.len + sizeof(message.header), NULL);
+        if (ret != 0) {
+            logError("devctl(DCMD_I2C_SEND): %d", ret);
+            return 0;
+        }
+    } else {
+        ret = gf_i2c_write(gfDevice, 0, address, data, length);
+        if (ret != 0) {
+            logError("gf_i2c_write() failed Nr. ret=%d, Adr=%d", ret, address);
+            return 0;
+        }
+    }
+    return 1;
+}
+
+int writeI2CRegister(int fd, unsigned address, uint8_t reg, uint8_t value)
+{
+    uint8_t data[2];
+
+    data[0] = reg;
+    data[1] = value;
+    return writeI2C(fd, address, data, sizeof(data));
+}
 
 int isInRange(int value, int min, int max)
 {
@@ -979,4 +1097,415 @@ int readConfig(const char *filename)
     }
     fclose(file);
     return 1;
+}
+
+static inline int attachCapture(Config *c, unsigned i)
+{
+    gf_vcap_t *vcap = &c->processors[i].u.gf.vcap;
+    const int *size;
+    const int *view;
+    int ret;
+    GfCapture *gf = &c->processors[i].u.gf;
+
+    ret = gf_vcap_attach(vcap, gfDevice, gf->index, 0);
+    if (ret != GF_ERR_OK) {
+        fprintf(stderr, "gf_vcap_attach() failed (%d)", ret);
+        return -1;
+    }
+    size = (const int *)&settings[i].width;
+    view = (const int *)&settings[i].x;
+    gf_vcap_set_input_dimensions(*vcap, size[0], size[1]);
+    gf_vcap_set_input_viewport(*vcap, view[0], view[1], view[0] + view[2] - 1, view[1] + view[3] - 1);
+    gf_vcap_set_output_dimensions(*vcap, size[0], size[1]);
+    if (gf_vcap_update(*vcap, 0) != GF_ERR_OK)
+        logError("VP%d: vcap update failed", i);
+    return 0;
+}
+
+static inline int init7113(Config *c, unsigned i)
+{
+    Saa7113 *saa;
+    unsigned tries = 0;
+    uint8_t id7113;
+    int bus7113;
+
+    id7113 = 0;
+    bus7113 = 1;
+    saa = &c->processors[i].u.saa7113;
+    if (saa->device[0] != '\0') {
+        saa->fd = open(saa->device, O_RDWR);
+        if (saa->fd < 0) {
+            logError("Unable to open device %s", saa->device);
+            return -1;
+        }
+        if (devctl(saa->fd, DCMD_I2C_SELECT_BUS, &bus7113, sizeof(bus7113), NULL) != EOK) {
+            logError("switching i2c-multiplexer for VP%d (7113) failed", i);
+            return -1;
+        }
+    }
+    do {
+        usleep(5000);
+        if (!writeI2CRegister(saa->fd, saa->address, 1, saa->registers[1]))
+            logError("Init7113: I2C write failed at VP %d", i);
+        if (!readI2C(saa->fd, saa->address, 1, &id7113, 1))
+            logError("Init7113: I2C read failed at VP %d", i);
+        tries++;
+    } while (id7113 != saa->registers[1] && tries <= 3);
+    if (id7113 != saa->registers[1]) {
+        logError("Chip identification of VP %d failed. ID is 0x%x", i, id7113);
+        return -1;
+    }
+    if (!writeI2C(saa->fd, saa->address, saa->registers, sizeof(saa->registers))) {
+        logError("error initializing VP%d (7113)", i);
+        return -1;
+    }
+    return 0;
+}
+
+static inline int init7118(Config *c, unsigned i)
+{
+    Saa7118 *saa;
+    unsigned tries = 0;
+    uint8_t id7118;
+    int bus7118;
+
+    id7118 = 0;
+    bus7118 = 1;
+    saa = &c->processors[i].u.saa7118;
+    if (saa->device[0] != '\0') {
+        saa->fd = open(saa->device, O_RDWR);
+        if (saa->fd < 0) {
+            logError("Unable to open device %s", saa->device);
+            return -1;
+        }
+        if (devctl(saa->fd, DCMD_I2C_SELECT_BUS, &bus7118, sizeof(bus7118), NULL) != EOK) {
+            logError("switching i2c-multiplexer for VP%d (7118) failed", i);
+            return -1;
+        }
+    }
+    do {
+        usleep(5000);
+        if (!writeI2CRegister(saa->fd, saa->address, 1, saa->registers[1]))
+            logError("Init7118: I2C write failed at VP %d", i);
+        if (!readI2C(saa->fd, saa->address, 1, &id7118, 1))
+            logError("Init7118: I2C read failed at VP %d", i);
+        tries++;
+    } while (id7118 != saa->registers[1] && tries <= 3);
+    if (id7118 != saa->registers[1]) {
+        logError("Chip identification of VP %d failed. ID is 0x%x", i, id7118);
+        return -1;
+    }
+    if (!writeI2C(-1, saa->address, saa->registers, sizeof(saa->registers))) {
+        logError("error initializing VP%d (7118)", i);
+        return -1;
+    }
+    return 0;
+}
+
+static inline int init7179(Config *c, unsigned i)
+{
+    Adv7179 *adv;
+    unsigned maxTries;
+    int combined;
+    unsigned tries;
+    int reg;
+    uint8_t id7179;
+    int bus7179;
+
+    if (attachFpga() < 0)
+        return -1;
+    maxTries = 4;
+    tries = 0;
+    combined = 0;
+    id7179 = 0;
+    bus7179 = 1;
+    adv = &c->processors[i].u.adv7179;
+    if (c->processors[i].type == VP_ADV7179 && adv->address == ADV7174_ADDRESS)
+        combined = 1;
+    if (adv->device[0] != '\0') {
+        adv->fd = open(adv->device, O_RDWR);
+        if (adv->fd < 0) {
+            logError("Unable to open device %s", adv->device);
+            return -1;
+        }
+        if (devctl(adv->fd, DCMD_I2C_SELECT_BUS, &bus7179, sizeof(bus7179), NULL) != EOK) {
+            logError("switching i2c-multiplexer for VP%d (7179) failed", i);
+            return -1;
+        }
+    }
+    if (fpgaMemory == NULL || fpgaMemory == MAP_FAILED) {
+        logError("could not map device memory of fpga\n");
+        return -1;
+    }
+    *fpgaMemory |= FPGA_RESET_7179;
+    adv->fpga = fpgaMemory;
+    usleep(6);
+    *adv->fpga &= ~FPGA_RESET_7179;
+    do {
+        usleep(5000);
+        if (!writeI2CRegister(adv->fd, adv->address, 0, 5)) {
+            if (adv->address == ADV7174_ADDRESS)
+                logError("Init7174: I2C write failed at VP %d", i);
+            else
+                logError("Init7179: I2C write failed at VP %d", i);
+        }
+        if (!readI2C(adv->fd, adv->address, 0, &id7179, 1)) {
+            if (adv->address == ADV7174_ADDRESS)
+                logError("Init7174: I2C read failed at VP %d", i);
+            else
+                logError("Init7179: I2C read failed at VP %d", i);
+        }
+        if (tries == 3 && combined != 0) {
+            maxTries = 8;
+            adv->address &= 0x7f;
+            logDebug("There is no AD7174 available. Check if AD7179 is available!", i);
+        }
+        tries++;
+    } while (id7179 != 5 && tries < maxTries);
+    if (id7179 != 5) {
+        logError("Chip identification of VP %d failed. ID is 0x%x", i, id7179);
+        return -1;
+    }
+    for (reg = 1; reg <= 32; reg++) {
+        if (adv->registers[reg] >= 0
+            && !writeI2CRegister(adv->fd, adv->address, reg - 1, adv->registers[reg])) {
+            logError("error initializing VP%d (7179)", i);
+            return -1;
+        }
+    }
+    return 0;
+}
+
+static inline int init7180(Config *c, unsigned i)
+{
+    Adv7180 *adv;
+    FpgaCapture *fpga;
+    unsigned tries;
+    int reg;
+    uint8_t id7180;
+    int bus7180;
+
+    id7180 = 0;
+    bus7180 = 1;
+    adv = &c->processors[i].u.adv7180;
+    fpga = NULL;
+    if (adv->device[0] != '\0') {
+        adv->fd = open(adv->device, O_RDWR);
+        if (adv->fd < 0) {
+            logError("Unable to open device %s", adv->device);
+            return -1;
+        }
+        if (devctl(adv->fd, DCMD_I2C_SELECT_BUS, &bus7180, sizeof(bus7180), NULL) != EOK) {
+            logError("switching i2c-multiplexer for VP%d (7180) failed", i);
+            return -1;
+        }
+    }
+    if (adv->processor >= 0 && adv->source >= 0) {
+        if (c->processors[adv->processor].type == VP_FPGA) {
+            fpga = &c->processors[adv->processor].u.fpga;
+            for (tries = 0; FPGA_SOURCE(fpga->control) != adv->source && tries <= 2; tries++) {
+                *fpga->control = adv->source & 0x0f;
+                usleep(6);
+            }
+            if (FPGA_SOURCE(fpga->control) != adv->source)
+                logError("VP%d: couldn't select source %d", adv->processor, adv->source);
+            tries = 0;
+            do {
+                usleep(5000);
+                if (!readI2C(adv->fd, adv->address, 17, &id7180, 1))
+                    logError("Init7180: I2C read failed at VP %d", i);
+                tries++;
+            } while (id7180 != ADV7180_ID && tries <= 3);
+            if (id7180 != ADV7180_ID) {
+                logError("Chip identification of VP %d failed. ID is 0x%x", i, id7180);
+                return -1;
+            }
+        } else if (c->processors[adv->processor].type == VP_GF) {
+            gf_vcap_t *vcap = &c->processors[adv->processor].u.gf.vcap;
+
+            gf_vcap_set_input_source(*vcap, adv->source & 0x0f);
+            if (gf_vcap_update(*vcap, 0) != GF_ERR_OK)
+                logError("VP%d: vcap update failed", i);
+            tries = 0;
+            do {
+                usleep(5000);
+                if (!readI2C(adv->fd, adv->address, 17, &id7180, 1))
+                    logError("Init7180: I2C read failed from VP %d", i);
+                tries++;
+            } while (id7180 != ADV7180_ID && tries <= 3);
+            if (id7180 != ADV7180_ID) {
+                logError("Chip identification of VP %d failed. ID is 0x%x", i, id7180);
+                return -1;
+            }
+        } else {
+            logError("Invalid parameter %i at VPConnect for VP %i", adv->processor, i);
+            return -1;
+        }
+    } else {
+        tries = 0;
+        do {
+            usleep(5000);
+            if (!readI2C(adv->fd, adv->address, 17, &id7180, 1))
+                logError("Init7180: I2C read failed from VP %d", i);
+            tries++;
+        } while (id7180 != ADV7180_ID && tries <= 3);
+        if (id7180 != ADV7180_ID) {
+            logError("Chip identification of VP %d failed. ID is 0x%x", i, id7180);
+            return -1;
+        }
+    }
+    for (reg = 1; reg <= 256; reg++) {
+        if (adv->registers[reg] >= 0
+            && !writeI2CRegister(adv->fd, adv->address, reg - 1, adv->registers[reg])) {
+            logError("error initializing VP%d (7180)", i);
+            return -1;
+        }
+    }
+    return 0;
+}
+
+static inline int initProcessor(Config *c, unsigned i)
+{
+    if (c->processors[i].type == VP_SAA7113) {
+        if (init7113(c, i) < 0)
+            return -1;
+    } else if (c->processors[i].type == VP_SAA7118) {
+        if (init7118(c, i) < 0)
+            return -1;
+    } else if (c->processors[i].type == VP_ADV7179) {
+        if (init7179(c, i) < 0)
+            return -1;
+    } else if (c->processors[i].type == VP_ADV7180) {
+        if (init7180(c, i) < 0)
+            return -1;
+    }
+    return 0;
+}
+
+static int initProcessors(void)
+{
+    unsigned i;
+    int ret;
+
+    ret = gf_dev_attach(&gfDevice, NULL, NULL);
+    if (ret != GF_ERR_OK) {
+        logError("gf_dev_attach() failed (%d, %s)", ret, strerror(errno));
+        return -1;
+    }
+    for (i = 0; i < config.count; i++) {
+        if (config.processors[i].type == VP_FPGA) {
+            FpgaCapture *fpga;
+
+            if (attachFpga() < 0)
+                return -1;
+            fpga = &config.processors[i].u.fpga;
+            if (fpgaMemory == NULL || fpgaMemory == MAP_FAILED) {
+                logError("could not map device memory\n");
+                return -1;
+            }
+            fpga->control = fpgaMemory + fpga->index * 2 + FPGA_CONTROL;
+        } else if (config.processors[i].type == VP_GF) {
+            if (attachCapture(&config, i) < 0)
+                return -1;
+        }
+    }
+    for (i = 0; i < config.count; i++) {
+        if (initProcessor(&config, i) < 0)
+            return -1;
+    }
+    return 0;
+}
+
+int main(int argc, char *argv[])
+{
+    resmgr_attr_t resmgrAttr;
+    resmgr_connect_funcs_t connectFuncs;
+    resmgr_io_funcs_t ioFuncs;
+    iofunc_attr_t attr;
+    dispatch_t *dispatch;
+    dispatch_context_t *ctp;
+    int level;
+    int j;
+    int i;
+
+    hb_process_started();
+    hb_info("Label: %s QNX: %s Built: %s", getVersionInfo("PLABEL"), getVersionInfo("QNX_LABEL"),
+            getVersionInfo("DATE"));
+    for (i = 0; signals[i] != 0; i++) {
+        if (signal(signals[i], signalHandler) == SIG_ERR) {
+            logError("Could not attach signal %d (entry %d) errno %d <%s>", signals[i], i);
+            logError("Could not attach signal errno %d <%s>", errno, strerror(errno));
+        }
+    }
+    if (ThreadCtl(_NTO_TCTL_IO, 0) == -1) {
+        logError("Can't Get I/O privity >ThreadCtl: %s", strerror(errno));
+        exit(1);
+    }
+    config.verbose = 0;
+    strcpy(config.name, "/dev/videoctrl");
+    config.count = 2;
+    config.reserved[0] = 0;
+    config.reserved[1] = 0;
+    config.reserved[2] = 0;
+    config.priority = -1;
+    for (j = 0; j < MAX_VIDEO_PROCESSORS; j++) {
+        config.processors[j].type = VP_NONE;
+        memset(&config.processors[j].u, 0, sizeof(config.processors[j].u));
+    }
+    while ((i = getopt(argc, argv, "vs:c:")) != -1) {
+        switch (i) {
+        case 's':
+            level = strtoul(optarg, NULL, 0);
+            if (level <= 7) {
+                hb_slog_level = level & 7;
+                break;
+            }
+            logError("Slog severity out of range 0...7");
+            return -1;
+        case 'c':
+            if (!readConfig(optarg)) {
+                logError("Error while reading the config file");
+                return -1;
+            }
+            break;
+        case 'v':
+            config.verbose++;
+            break;
+        default:
+            exit(0);
+        }
+    }
+    if (initProcessors() < 0) {
+        logDebug("Couldn't initialize dev-videoctrl. Shutting down.");
+        return -1;
+    }
+    usleep(10000);
+    dispatch = dispatch_create();
+    if (dispatch == NULL) {
+        logError("Unable to allocate dispatch handle");
+        return -1;
+    }
+    memset(&resmgrAttr, 0, sizeof(resmgrAttr));
+    resmgrAttr.nparts_max = 1;
+    resmgrAttr.msg_max_size = 2048;
+    iofunc_attr_init(&attr, S_IFNAM | 0666, NULL, NULL);
+    iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &connectFuncs, _RESMGR_IO_NFUNCS, &ioFuncs);
+    ioFuncs.devctl = handleDevctl;
+    ioFuncs.unblock = unblock;
+    if (resmgr_attach(dispatch, &resmgrAttr, config.name, _FTYPE_ANY, 0, &connectFuncs, &ioFuncs, &attr) < 0) {
+        logError("Unable to attach name: %s", strerror(errno));
+        hb_process_terminated();
+        return -1;
+    }
+    ctp = dispatch_context_alloc(dispatch);
+    for (;;) {
+        ctp = dispatch_block(ctp);
+        if (ctp == NULL)
+            break;
+        if (dispatch_handler(ctp))
+            logError("dispatch_handler: %s", strerror(errno));
+    }
+    logError("ctp-block error");
+    hb_process_terminated();
+    return -1;
 }

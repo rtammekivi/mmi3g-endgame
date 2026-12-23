@@ -26,7 +26,7 @@ int res_package_if_mount(res_object_t *obj, int arg)
     struct stat st;
 
     pkg->signature[0] = '\0';
-    ret = res_config_read_package(pkg->path, &pkg->config);
+    ret = loader_pkgdesc_read(pkg->path, &pkg->config);
     if (ret == 0) {
         strncpy(pkg->base.info.name, pkg->config.name, sizeof(pkg->base.info.name) - 1);
     } else {

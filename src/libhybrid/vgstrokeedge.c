@@ -18,8 +18,8 @@ typedef struct VGIEdge {
     };
 } VGIEdge;
 
-extern int vgiFixedBatch(VGIEdge *dst, VGIEdge *src, int n, int bits, int limit) __asm__("FUN_0002e898");
-extern void vgiEdgeFinish(void *c) __asm__("FUN_0003bed4");
+extern int vgiFixedBatch(VGIEdge *dst, VGIEdge *src, int n, int bits, int limit);
+extern void vgiEdgeFinish(char *c);
 
 void vgiEdgeSet(char *c, VGIPair p, int unused, VGIPair s)
 {
@@ -41,4 +41,43 @@ void vgiEdgeSet(char *c, VGIPair p, int unused, VGIPair s)
         e->w[5] = e->w[7] - (e->w[5] >> 14) * src->scale;
         vgiEdgeFinish(c);
     }
+}
+
+typedef struct VGIStrokeOut {
+    int unk00[13];
+    VGIPair origin;
+} VGIStrokeOut;
+
+typedef struct VGIStrokeIn {
+    int unk00[9];
+    VGIPair p[3];
+} VGIStrokeIn;
+
+extern void vgiStrokeFlush(char *c, int n) __asm__("FUN_0003a090");
+extern void vgiCubicWalk(char *c, VGIPair o, int depth, VGIPair a, VGIPair b, VGIPair d) __asm__("FUN_0003bf88");
+
+static __inline__ VGIPair vgiPairSub(VGIPair a, VGIPair b)
+{
+    VGIPair r;
+
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    return r;
+}
+
+void vgiEdgeFinish(char *c)
+{
+    VGIStrokeOut *out;
+    VGIStrokeIn *in;
+    VGIPair o, a, b, d;
+
+    vgiStrokeFlush(c, 4);
+    out = (VGIStrokeOut *)(c + 380);
+    in = (VGIStrokeIn *)(c + 316);
+    o = in->p[0];
+    out->origin = o;
+    a = vgiPairSub(in->p[1], o);
+    b = vgiPairSub(in->p[2], o);
+    d = vgiPairSub(*(VGIPair *)(c + 376), o);
+    vgiCubicWalk(c, o, 8, a, b, d);
 }

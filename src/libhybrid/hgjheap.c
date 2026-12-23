@@ -96,3 +96,32 @@ void hgHeapRunMerge(HGHeap *h, HGHeapRun *a)
         }
     }
 }
+
+static __inline__ int hgHeapHash(const int *key, int n)
+{
+    int v;
+
+    if (n > 4) {
+        v = *key;
+        return v ^ ((v << 5) | ((unsigned int)v >> 27)) ^ ((v << 9) | ((unsigned int)v >> 23));
+    }
+    return *(const signed char *)key;
+}
+
+static __inline__ void hgHeapLink(HGHeapNode **t, HGHeapNode *n)
+{
+    int i = hgHeapHash(&n->key, n->keyLength) & 63;
+
+    n->chain = t[i];
+    t[i] = n;
+}
+
+void hgHeapRehash(HGHeap *h)
+{
+    HGHeapNode **t = h->buckets;
+    HGHeapNode *n;
+
+    memset(t, 0, sizeof h->buckets);
+    for (n = h->nodes; n != 0; n = n->next)
+        hgHeapLink(t, n);
+}

@@ -61,3 +61,7 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
   then `caller` lands in r11. Ruled out: volatile, struct or by-reference `caller`/`start`/`end`, a flag around the
   scan, `put` as macro, by reference or with a barrier of its own, `s_file` bound early, the header built in an inline
   helper or with a nested `hbCrc32`, separate `-1` variables, run-once loops, `caller`'s variable reused for a length.
+
+  The firmware's code is srv_drivehandler's backtrace writer in the same shape (`research/srv_drivehandler.md` has the
+  frame facts and what gcse does to the header loads): a source for one ports to the other. The `start = sp + 1` form
+  drops the `mov.l r8,@r8` store of `start = &start`; the `asm volatile` form of srv_drivehandler keeps it.
