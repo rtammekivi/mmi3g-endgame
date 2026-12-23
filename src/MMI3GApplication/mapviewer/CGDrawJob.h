@@ -3,10 +3,17 @@
 
 #pragma interface
 
-class CGDrawObject;
+class CGDrawObject {
+public:
+    void setVisible(int isVisible) __asm__("FUN_092d063c");
+};
+
 struct CGDrawVector;
 struct CGDrawBox;
 struct CGDrawPolyline;
+struct SGMapLineStyles;
+struct SGMapManeuverCircle;
+template <class T> class CHBList;
 struct CGDrawTileContent;
 
 extern "C" void *memset(void *, int, unsigned);
@@ -53,10 +60,10 @@ struct CGDrawObjectMap {
 class CGDrawObjectPool {
 public:
     virtual ~CGDrawObjectPool();
-    virtual void v2();
-    virtual void v3();
+    virtual int allocateLine(const SGMapLineStyles &styles);
+    virtual void setLine(int line, const SGMapLineStyles &styles);
     virtual void v4();
-    virtual void v5();
+    virtual const SGMapLineStyles *line(int line) const;
     virtual void v6();
     virtual void v7();
     virtual void v8();
@@ -68,6 +75,10 @@ public:
     virtual void v13();
     virtual void end();
     virtual void release(CGDrawObject *object);
+    virtual void select(CGDrawObject *object);
+    virtual void v17();
+    virtual void drawRing(const CGDrawPolyline &line, int style, int limit);
+    virtual void finish();
 };
 
 struct CGDrawPoint {
@@ -408,8 +419,21 @@ struct CGDrawStreetStyle {
     int m_line;
 };
 
+class CGDrawManeuverStyle {
+public:
+    int isValid() const { return m_entryCount != 0; }
+    void draw(const CHBList<SGMapManeuverCircle> &maneuvers, const CGDrawPoint &origin, float scale) const
+        __asm__("FUN_09273ca4");
+
+private:
+    int m_0[6];
+    unsigned m_entryCount;
+};
+
 struct CGDrawStreetStyles {
     CGDrawStreetStyle *find(const CGDrawElement &element) const __asm__("FUN_09268db4");
+
+    char m_0[132];
 };
 
 struct CGDrawStyles {
@@ -417,6 +441,7 @@ struct CGDrawStyles {
 
     char m_0[1348];
     CGDrawStreetStyles m_streets;
+    CGDrawManeuverStyle m_maneuvers;
 };
 
 struct CGDrawVector {
@@ -448,12 +473,16 @@ struct CGDrawCornerList {
 
 struct CGDrawBox {
     CGDrawBox();
+    void extend(const CGDrawPoint &point) __asm__("FUN_08d0ba20");
+    CGDrawPoint corner() const { return CGDrawPoint(m_values[0], m_values[1]); }
+    int isEmpty() const { return m_values[0] >= m_values[2] || m_values[1] >= m_values[3]; }
 
     int m_values[4];
 };
 
 struct CGDrawPolyline {
     CGDrawPolyline();
+    CGDrawPolyline(int capacity);
     ~CGDrawPolyline();
     void insert(int index, int n, const CGDrawPoint *points) __asm__("FUN_09256f60");
     void append(const CGDrawPoint &point) { insert(m_count, 1, &point); }
@@ -494,6 +523,8 @@ struct CGDrawStreetList {
 class CGDrawJobOwner {
 public:
     CGDrawObjectQueue &queue() const { return *m_queue; }
+    CGDrawObjectMap *objectMap() const { return reinterpret_cast<CGDrawObjectMap *>(m_queue); }
+    double scale() const __asm__("FUN_0933575c");
 
     char m_0[112];
     CGDrawVector m_position;
@@ -608,6 +639,15 @@ struct CGDrawRequestList {
     int m_count;
 };
 
+struct CGDrawQuad {
+    CGDrawPoint corner(int index) const __asm__("FUN_092cfd8c");
+};
+
+struct CGDrawFrameRequest {
+    char m_0[72];
+    CGDrawQuad m_quad;
+};
+
 class CGDrawJob {
 public:
     int calcBaseShift(const CGDrawTilePointer &tile, const CGDrawPoint &point, unsigned shift, CGDrawBase *base) const
@@ -636,10 +676,17 @@ public:
         __asm__("FUN_0933d32c");
     void drawStreets(CGDrawTileRequest *const *requests, int count) __asm__("FUN_0933d438");
     void createStreetLayers(int style) __asm__("FUN_0933878c");
+    void drawTileFrame(const CGDrawFrameRequest *request, int isReady, int isSelected) __asm__("FUN_09339b00");
+    void generateManeuverTile(const CHBList<SGMapManeuverCircle> &maneuvers) __asm__("FUN_0933a8ec");
+    void clearManeuverTile() __asm__("FUN_09339280");
 
 private:
     int m_0[9];
     CGDrawJobOwner *m_owner;
+    int m_40[2];
+    int m_pendingLine;
+    int m_readyLine;
+    int m_selectedLine;
 };
 
 class CGDrawEntries {
