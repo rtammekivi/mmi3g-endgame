@@ -18,45 +18,46 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
 - The log template (`irc/GIrcLogs.h`, one entry struct per log type in `GIrcLogEntries.h`) is instantiated in
   `GIrcLogs.cc`; the `add` members of eight types come from other units (`dev-ircQNX`, `GIrcSLogFilters`,
   `ircUSBSDReader`, `ircDRIVEReader`), told apart by the source file string of their assert. Each type's `decode` (log vtable slot 0)
-  is a specialization in `GIrcLogDecode.cc` (with `CGIrcLogEntryFields::set`, the 3-byte RU timer reader) or still
-  asm; `GIrcLogDecode.cc` declares the ones it defines `extern template` at its end. Decodes of slog records read the
-  time as a packed 2-aligned word and the source from `d_08074d28`. `0804e8a0` is the watchdog handler, not a
-  decode. A unit
+  is a specialization in `GIrcLogDecode.cc` (with `CGIrcLogEntryFields::set`, the 3-byte RU timer reader), which declares
+  the ones it defines `extern template` at its end. Their data parameter is `const unsigned char *const` (a plain
+  pointer lets regmove fold `data + C` into it), limits stand on the left (`if (size <= length)`), and the offset `n`
+  advances per field. Decodes of slog records read the
+  time as a packed 2-aligned word and the source from `d_08074d28`. `0804e8a0` is the watchdog handler
+  (`ircTrigger<62>`), not a decode. A unit
   that sees a derived entry's `operator=` inline calls the base one (`E0804801c` in `GIrcLogs.cc`).
 - The entries' `read`/`write`/`operator=` (a base call plus per-field stream calls or copies) are in
   `GIrcLogEntryStreams.cc` on per-type field structs; `char *` offset access gives post-increment loads. The stream
   primitives they call are in `GIrcStream.cc`. The entry constructors and destructors are in
-  `CGIrcLogEntry.cc`, except `E0804883c` and `E08048bb0`. Their members are typed in `GIrcLogEntryStreams.cc`: a
+  `CGIrcLogEntry.cc`, except `E08048bb0`. Their members are typed in `GIrcLogEntryStreams.cc`: a
   byte buffer (`IrcBuffer`, assigned by `FUN_08068824`) and an older `CHBList<unsigned short>` (`operator[]` assert
-  line 353, `resize` 330), whose own members are still asm.
+  line 353, `resize` 330).
+- A log type that only derives from another (`E08051b08`, `E08051cbc`) inherits `read` and `operator=`; its log then
+  calls the base entry's directly.
+- Static initializers match as `if (int c = priority == 0xffff && initialize == 1)` per object (`hb/hbStaticInitGuards.cc`).
 - `QNX_usage` is `dev-irc.use`, packed with `qnx_info.py --usage-raw`.
 - `objend` lines list the functions that end an original object (zero fill after them).
 - HB framework code ports from srv_drivehandler, dev-mv2trace and MMI3GApplication (`src/dev-irc/hb/hb*`, `mmi*`).
 
+- Combined conditions are never truncated to a byte in this binary (no `extu.b` after `movt`/`or`): write `(a || b) != 0`
+  or use an inline helper that returns `int`.
+- `main` is the first function, so no asm unit precedes it: the `namepos` lines with its address are in `.dynsym` order
+  and `build.sh` writes them into the empty first unit.
+
 ## Parked
 
-- `CGIrcLog<E08051b08>::read` and `CGIrcLog<E08051cbc>::read` (`FUN_08061370`, `FUN_080616a0`): they call an `add`
-  of another ring buffer template (`FUN_080612c4`, `FUN_080615f8`, assert line 131 instead of 305); `GIrcLogs.cc`
-  declares the two specializations so the template does not emit them.
+- `CHBBacktrace::report(directory, extension)` (`FUN_0806a724`): opens `directory/name.extension`, holds the threads and
+  writes the stack as checksummed `*!B` / `*!C` hex blocks. The best source has 4 differing instructions besides register
+  names, and everything up to the scan matches except where `start`'s address is loaded:
+  - `p = start;` again after the scan for the `*!B` block, `char *text = line;` ahead of the `hbCrc32` call, `unsigned width =
+    70; if (width >= strlen(line) + strlen(word))`;
+  - a cse barrier (`while (0) { }`) after the `description` text and one before `strcpy(text, "*!C")`;
+  - lengths and crc held in shared variables (as `result` in `CGIrcTextFile`'s constructor) move the registers further
+    towards the firmware's.
 
-- `CGIrcLog<E08048364>::decode` (`FUN_0804f5ec`): the type and message after `strlen(data + 9)` are read from
-  `(n + data) + 10` and `(n + data) + 11`, each sum computed afresh; ours shares `data + n` and post-increments it.
-  `n + 10` with `data[n++]` comes closest (8 diffs: the `+1` lands on the shared sum); `p[n + 1]`, `&data[n + 11]`,
-  `data + n` locals, two `strlen` calls and keeping `data` or `data + n` live did not.
-
-- Static initializers `FUN_08052eb8`, `FUN_08069364`, `FUN_0806cc08`, `FUN_0806b434` (their `_GLOBAL__I/D` thunks are
-  in C): the last init call has constant arguments (`FUN_0806b4fc(obj, 1, 0)`, `FUN_0806bc90(obj, 1, 0, 0)`,
-  `FUN_0806b270` with stack arguments) and the firmware fills its `bt.s` slot from the fallthrough (`mov #1,r5`, or
-  leaves a plain `bt`), where ours steals the fini part's `tst rI,rI` from the target: dbr predicted that branch
-  not taken. `bool`/`int` return or parameter types, default arguments and an `if (g == 0) goto` did not move it.
-
-- `HBHashTable::init` (`FUN_0806b790`, `hb/hbHashTable.cc`): `m_mask = size - 1; m_size = size; m_shrink = size >
-  0x400 ? size >> 1 : 0; m_grow = m_size * 2;` then `new HBHashNode[m_size]` and a `next = 0` loop to a hoisted end
-  differs only in `m_grow`'s copy: the firmware takes `mov r5,r1` (the parameter), ours the reloaded `m_size` in r8.
-  `size * 2`, `size << 1`, `2 * size`, a `grow` local, `if`/`else` and reordered stores reschedule the whole block.
-
-- `HBColorTable::read` (`FUN_0806ca3c`, next to `write`/`set` in `hb/hbColorTable.cc`): a `CHBTrace`, a
-  `V08076fb8 buf(n * 3 + 1)` filled by the source's third virtual, then `buf >> valid` and `buf >> r >> g >> b` per
-  entry into `set`, `hbLog` plus `trace.info`/`trace.error` on a size of 0 or a wrong size. The firmware keeps
-  `this` and `id` in r12/r13 and spills `n` (`mov.w @(32,r14)` for the `mulu.w`); ours spills `this` and `id`.
-  `int`/`unsigned`/`unsigned short` `n` and recomputing the size did not change the allocation.
+  What differs is `p`: r13 in the firmware, r11 in ours. `caller` (`__builtin_return_address(0)`) is only a neighbour of
+  that, no pass merges it with the saved `pr`. In the firmware `p` and the spilled `caller` conflict with the registers of
+  the `strlen` and `s_file` addresses (r10, r11) of the header block, and the line pointer (r12) kicked out the
+  `write` address, which is reloaded per use. `p` does get r13 when its variable also takes the header's `strlen`, but
+  then `caller` lands in r11. Ruled out: volatile, struct or by-reference `caller`/`start`/`end`, a flag around the
+  scan, `put` as macro, by reference or with a barrier of its own, `s_file` bound early, the header built in an inline
+  helper or with a nested `hbCrc32`, separate `-1` variables, run-once loops, `caller`'s variable reused for a length.

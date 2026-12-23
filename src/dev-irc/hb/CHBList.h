@@ -80,6 +80,7 @@ CHBList<T>::CHBList(const CHBList &other)
     : m_count(other.m_count), m_capacity(other.m_capacity), m_data(allocate(other.m_capacity)),
       m_default(other.m_default)
 {
+    while (0) { }
     if (m_count)
         hbListCopy(m_data, other.m_data, m_count);
 }

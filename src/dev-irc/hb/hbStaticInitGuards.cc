@@ -58,3 +58,57 @@ void staticInit0805a6cc(int initialize, int priority)
     if (int c = priority == 0xffff && initialize == 0)
         f08050870_w(d_0808072c_);
 }
+
+struct CHBTraceInfo {
+    void construct(const char *name) __asm__("FUN_08068848");
+    void construct(const char *name, int levels) __asm__("FUN_08068898");
+    void destroy() __asm__("FUN_080688e4");
+};
+
+struct CHBMutex {
+    void construct(int recursive, int shared) __asm__("FUN_0806b4fc");
+    void destroy() __asm__("FUN_0806b510");
+};
+
+struct CHBSharedMutex {
+    void construct(int recursive, int shared, int locked) __asm__("FUN_0806bc90");
+    void destroy() __asm__("FUN_0806bcce");
+};
+
+extern CHBMutex ircTriggerMutex __asm__("d_080761ec");
+extern CHBMutex ircLogsMutex __asm__("d_080761e4");
+extern CHBTraceInfo scopePersistenceTrace __asm__("d_080763ec");
+extern CHBTraceInfo nullTraceInfo __asm__("d_080763e0");
+extern CHBSharedMutex scopeMutex __asm__("d_080763d8");
+
+void staticInitIrcMutexes(int initialize, int priority) __asm__("FUN_08052eb8");
+
+void staticInitIrcMutexes(int initialize, int priority)
+{
+    if (int c = priority == 0xffff && initialize == 1)
+        ircTriggerMutex.construct(1, 0);
+    if (int c = priority == 0xffff && initialize == 1)
+        ircLogsMutex.construct(1, 0);
+    if (int c = priority == 0xffff && initialize == 0)
+        ircLogsMutex.destroy();
+    if (int c = priority == 0xffff && initialize == 0)
+        ircTriggerMutex.destroy();
+}
+
+void staticInitTraceScopeManager(int initialize, int priority) __asm__("FUN_0806cc08");
+
+void staticInitTraceScopeManager(int initialize, int priority)
+{
+    if (int c = priority == 0xffff && initialize == 1)
+        scopePersistenceTrace.construct("framework_core_trace_CHBTraceScopeManager_persistence");
+    if (int c = priority == 0xffff && initialize == 1)
+        nullTraceInfo.construct("CHBTraceScopeManager_sDummy", 0);
+    if (int c = priority == 0xffff && initialize == 1)
+        scopeMutex.construct(1, 0, 0);
+    if (int c = priority == 0xffff && initialize == 0)
+        scopeMutex.destroy();
+    if (int c = priority == 0xffff && initialize == 0)
+        nullTraceInfo.destroy();
+    if (int c = priority == 0xffff && initialize == 0)
+        scopePersistenceTrace.destroy();
+}
