@@ -22,6 +22,9 @@ struct CGNamingPoint {
 };
 
 struct CGNamingExtent {
+    int width() const { return m_width; }
+    int height() const { return m_height; }
+
     int m_width;
     int m_height;
 };
@@ -33,6 +36,14 @@ struct CGNamingRect {
     int operator!=(const CGNamingRect &other) const __asm__("FUN_080bc200");
     void normalize() __asm__("FUN_080bc260");
     CGNamingRect &moveBy(const CGNamingPoint &offset) __asm__("FUN_08d563fc");
+    const CGNamingExtent &size() const { return m_size; }
+    int x() const { return m_x; }
+    int y() const { return m_y; }
+    int intersects(const CGNamingRect &other) const
+    {
+        return m_x < other.x() + other.size().m_width && m_x + size().m_width > other.m_x
+            && m_y < other.m_y + other.size().m_height && m_y + size().m_height > other.m_y;
+    }
     void setWidth(int width)
     {
         m_size.m_width = width;
@@ -105,6 +116,7 @@ public:
     virtual void project(CGNamingPoint &point) const = 0;
     virtual void projectPosition(CGNamingPoint &point) const = 0;
     virtual ~CGNamingCamera();
+    const CGNamingTransform &transform() const { return m_transform; }
     void setTransform(const CGNamingTransform &transform) { m_transform = transform; }
     void setMatrix(const CGNamingMatrix &matrix) { m_matrix = matrix; }
     void setSize(const CGNamingSize &size) { m_size = size; }
@@ -144,8 +156,76 @@ private:
     char m_1548[96];
 };
 
+struct CGNamingTileContent {
+    CGNamingTileContent();
+    ~CGNamingTileContent();
+    CGNamingTileContent &operator=(const CGNamingTileContent &other) __asm__("FUN_0925a66c");
+
+    void *m_content;
+};
+
+struct CGNamingTile {
+    CGNamingTile();
+    CGNamingTile &operator=(const CGNamingTile &other)
+    {
+        m_isValid = other.m_isValid;
+        m_key = other.m_key;
+        m_context = other.m_context;
+        m_content = other.m_content;
+        m_area = other.m_area;
+        m_36[0] = other.m_36[0];
+        m_36[1] = other.m_36[1];
+        m_36[2] = other.m_36[2];
+        m_36[3] = other.m_36[3];
+        m_36[4] = other.m_36[4];
+        m_36[5] = other.m_36[5];
+        m_isVisible = other.m_isVisible;
+        m_64 = other.m_64;
+        return *this;
+    }
+
+    int m_isValid;
+    unsigned long long m_key __attribute__((packed, aligned(4)));
+    int m_context;
+    CGNamingTileContent m_content;
+    CGNamingRect m_area;
+    int m_36[6];
+    int m_isVisible;
+    int m_64;
+};
+
+struct CGNamingTileSource {
+    const CGNamingTile &tile() const { return m_tile; }
+
+    char m_0[252];
+    CGNamingTile m_tile;
+};
+
+struct CGNamingLock {
+    void lock() __asm__("FUN_08d0f5f0");
+    void unlock() __asm__("FUN_08d0f6b0");
+};
+
+struct CGNamingContext {
+    int m_0[2];
+    CGNamingLock m_lock;
+};
+
+class CGNamingDisplay {
+public:
+    void activate(CGNamingContext *context) __asm__("FUN_08d08be4");
+    void deactivate() __asm__("FUN_08d07e38");
+};
+
+class CGNamingView;
+class CGNamingTarget;
+
 class CGNamingRenderer {
 public:
+    void startNaming(const CGNamingTarget &target, const CGNamingView &view, CGNamingTile *tiles, int count,
+        int state, int style, int language, int flags, int height, int width, int isComplete, const CGNamingTransform &transform) __asm__("FUN_092a0534");
+    int doNamingStep() __asm__("FUN_092a06a0");
+    void finishNaming() { unlockMutex(&m_mutex); }
     void disableNaming()
     {
         lockMutex(&m_mutex);
@@ -169,12 +249,16 @@ class CG25DNamingCtrl {
 public:
     void setCamera(const CGNamingTransform &transform, const CGNamingMatrix &matrix, const CGNamingSize &size) __asm__("FUN_093268d0");
     void cancel() __asm__("FUN_09326840");
+    void doNaming(CGNamingDisplay *display, const CGNamingView &view, const CGNamingTarget &target,
+        CGNamingTileSource **sources, int count, int width, int height, int style, int language) __asm__("FUN_09326e04");
     void extendTo(const CGNamingRect &area) __asm__("FUN_09327260");
 
 private:
+    CGNamingRect area() const { return m_area; }
+
     CGNamingRenderer *m_renderer;
     CGNamingCamera *m_camera;
-    void *m_context;
+    CGNamingContext *m_context;
     int m_isPerspective;
     int m_flags;
     int m_isChanged;
