@@ -4691,10 +4691,16 @@ Differences are the number of instructions of the best draft that differ.
 - `08cdc57c` addCode 22: the first four value bytes stay in r8 next to the 64-bit code in r9/r10; ours reuses r8. `08cdc840` findJoined
   119: `text` is spilled in the firmware and stays in r14 in ours.
 - `08cdcc68` tree match 4: only the spill of the `characters` parameter, which the firmware puts in the first branch's delay slot.
-  Parameter copies, typed copies and the order of the checks were tried. `08cc7274` onLoaded 6: the packing word is in r1 and
-  0xffffff is loaded later. `08cc6af8` directory load 6: loader and its vtable are loaded after `getOffset`. `08cc5c70` main
-  directory load 11: delay slot of the last assert. `08cbf82c` distance of a point to a segment 130: the address of `abs` is shared
-  in r9 and x/y are spilled.
+  Parameter copies, typed copies and the order of the checks were tried. `08cc6af8` directory load 6: loader and its vtable are loaded
+  after `getOffset`. `08cc5c70` main directory load 11: delay slot of the last assert. `08cbf82c` distance of a point to a segment
+  130: the address of `abs` is shared in r9 and x/y are spilled.
+- `08cbcd20` route tree way 10, register names only: the address of the bit reader's bit amount is in r7 in the firmware and in r1 in
+  ours. Constructor, reset, setter, base class, reference and separate variables were tried.
+- `08ccd420` search pool range collection 7: the copy of `this` that fills the delay slot of the cancel test, and one `cmp/eq` operand
+  order in the loop test. Helper and pointer forms, both spellings of the test and the declaration orders were tried.
+- `08cc2aa8` checkRoutePart 40: from the test of the best candidate on, the spilled variables are loaded in other registers. All orders
+  of the three best values and five forms of the test were tried.
+- `08ccb6cc` prepare 108: registers rotated (-1 and the column in r12, the columns in r13, the search in r8).
 - The layout has the start of `08cc7224` (complete destructor of the lit block) at 08cc7230.
 
 ## NavCore base library (0x8e80000-0x8e8ffff, `navcore/`)

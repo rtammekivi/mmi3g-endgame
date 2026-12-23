@@ -8923,3 +8923,18 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   evaluated after the stack arguments are pushed.
 - **A gap in the frame next to a local struct**: the struct has a leading member that this function does not use.
 - **`tst; subc; not` against `add #1; neg` for `if (!x) y = 0;`**: the second is an inline `isUnknown(x)` with two `return`s.
+- **Several tests that jump to one shared `return 0`, then addresses computed again**: one inline 1/0 predicate for all of them, tested once.
+- **`mov.w #off,r0; mov.l @(r0,rN)` for a member test**: the member goes through a `const T &` inline (`isUnset(object.m_x)`).
+- **A run of sign tests that shares one `-31`**: use the same inline helper for every one of them.
+- **`isUnset(x) != 1`** gives `shld #-31; cmp/eq #1`; `(bits & 0x80) != 0` on an unsigned char `exts.b; shld #-31`; `bits >> 7` `shld #-7`.
+- **Compare operands swapped, loads in the right order**: compare in an inline (`isSame(int a, int b) { return b == a; }`), or take a
+  reference to one operand first.
+- **`mulu.w` for an array index**: the index is cast to `unsigned short` in the subscript.
+- **`x = c ? a : 0`** stores once after the join; `if (c) x = a; else x = 0;` stores twice and reuses the tested zero register.
+- **`n * size + this + offset` against `this + offset + n * size`**: `((T *)(offset + (char *)this))[n]` gives the first,
+  `((T *)((char *)this + offset))[n]` the second.
+- **Two registers swapped for the whole function**: swap the declarations of two locals that are computed from the same member, or
+  declare both only after the first check.
+- **A trace scope destructor whose store is missing on every exit**: a void function with the guard around the body, no early `return`.
+- **An increment in the delay slot of a loop's exit branch**: increment before the test (`m_pos++; if (m_pos >= amount)`).
+- **Unused words in the frame between trace slots**: compiled-out trace temporaries (`CGnTraceNull`).
