@@ -2546,6 +2546,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   first and combine folds the data address into the `r6` load after it, so `this` dies there and is tied to r6; the
   firmware needs the `r6` value set while `this` is still live. A reference or pointer local declared inside the `else`
   arm, an inline `data()` getter, an `int` local for the 3 and a `self` copy are all folded back the same way.
+  Retry 881ex: the initial RTL is `P = this + 0x4fc; r4 = this; r5 = &temp; r6 = P`. Ours folds `P` into the `r6`
+  load, so `this` dies there and global-alloc gives it r6; in the firmware `P` itself was tied to r6, which is then live
+  while `this` is, so `this` took r2. So combine was refused for `P`: a second use of it, or a set it cannot move.
+  Ruled out: the address taken before the test (it is then computed there), a pointer assigned in both arms, the
+  `second()` getter, an early `return` with `const` locals, the arms the other way round, a conditional expression.
 - Parked: `0887f664` and its 64-bit twin `0887f428` (`unsigned collectColumnValues(rs, const CHBString &name, list &out)`: rows = rs->count(),
   meta = rs->vfn36 (assert 1999 if null), `out.resize(0, 0)` (0814b1e0), per row `rs->row(i, row)` and per column
   `if (SColumnStatus(0) != meta->column(c, info))` assert 2015, `if (info.name == name) out.append(row.get(c).toUInt())`).
