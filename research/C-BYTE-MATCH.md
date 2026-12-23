@@ -9754,3 +9754,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   true; error = false; if (second || d) error = true; ... if (error || result)`): its six references put it ahead of
   everything else, which three separate flags can only imitate with a store that leaves code behind. A matched sibling
   with the same call sequence (`startThread` in `HBTimerServerCreate.cc`) shows the shape; look for one first.
+- A dead constant in `r0` in the prologue of a loop function whose callers are sibcalls or ignore the result
+  (`mov #-7,r0`, nothing reads it): the function returns `int`, not `void`. `int result = -7; for (...) { result =
+  post(...); if (result < 0) break; } return result;` leaves the initial value in `r0` for the path that skips the
+  loop, and the loop's own exits already have the call's `r0`. Check the return type before searching the body for
+  the constant's use.

@@ -76,6 +76,7 @@ public:
     void requestStop() __asm__("FUN_080e9c1c");
     void requestDetails(const int &msgId, const int &details, int &jobId) __asm__("FUN_080e9b00");
     void selectTmcSources(const int &tmcSources) __asm__("FUN_080e9b64");
+    int setTmcSourceTable(const CTmcSourceTable &table) __asm__("FUN_080ea038");
 
 private:
     CGTmcMsgQueueManager *self() __asm__("FUN_080e9980");

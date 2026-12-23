@@ -24,8 +24,13 @@ class CTmcSourceSetting {
 public:
     CHBString toString() const __asm__("FUN_080f64fc");
 
-private:
-    int m_data[6];
+    int m_selMask;
+    int m_sourceMask;
+    char m_uni;
+    char m_9[3];
+    char m_sourceTmc[3];
+    char m_decTmc[3];
+    CHBString m_para;
 };
 
 class CTmcSourceTable {
