@@ -1,10 +1,8 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/fuf -fcheck-new */
-/* asmtree-syms: _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZdlPv=0x0807e414 _ZN11CBranchNodeD0Ev=0x08e6281c _ZTV11CBranchNode=0x0986d970 _ZN16CConstituentNodeD2Ev=0x08e624e4 _ZN7CHBListIP15CPatternCommandED1Ev=0x08e6272c _ZN7CHBListIP15CPatternCommandEixEi=0x08e5dd64 _ZN15CFeatureTypeRefD1Ev=0x08e5a73c _ZN7CHBListIP16CConstituentNodeEixEi=0x08e61428 */
+/* asmtree-syms: _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN7CHBListIP16CConstituentNodeEixEi=0x08e61428 */
 #define CHBLIST_CTOR_OUT_OF_LINE
 #include "CConstituentNode.h"
 
-template <> CHBList<CPatternCommand *>::~CHBList();
-template <> CPatternCommand *&CHBList<CPatternCommand *>::operator[](int i);
 template <> CConstituentNode *&CHBList<CConstituentNode *>::operator[](int i);
 
 extern const char sourceFileBranchNode[] __asm__("s_0986d9c4");
@@ -77,10 +75,4 @@ CHBString CTypedNode::describeBranch() const
     if (!m_type->isTop())
         text << textTypeSeparator << m_type;
     return text;
-}
-
-CBranchNode::~CBranchNode()
-{
-    for (int i = 0; i < m_commands.count(); i++)
-        delete m_commands[i];
 }
