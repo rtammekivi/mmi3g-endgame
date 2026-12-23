@@ -35,6 +35,7 @@ struct SGMapNameShapeInfo {
 
 struct SGMapNamingItem {
     unsigned short m_element;
+    unsigned short m_signType;
     unsigned m_id;
     int m_8[3];
     unsigned short m_nameCount;

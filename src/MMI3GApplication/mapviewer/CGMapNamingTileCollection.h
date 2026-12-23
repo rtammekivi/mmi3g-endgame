@@ -28,11 +28,11 @@ struct SGMapNamingTile {
     unsigned long long m_id;
     int m_level;
     short m_offsetX;
-    short m_offsetY;
+    unsigned short m_cityCount;
     float m_factor;
     int m_priority;
     short m_108;
-    short m_110;
+    unsigned short m_maximumCityCount;
 };
 
 class CGMapNamingTileCollection {
@@ -51,6 +51,9 @@ public:
     unsigned nextName(unsigned short index) const { return m_tiles[index].m_nextName; }
     unsigned &nextElement(unsigned short index) { return m_tiles[index].m_nextElement; }
     const unsigned &nextElement(unsigned short index) const { return m_tiles[index].m_nextElement; }
+    unsigned &nameIndex(unsigned short index) { return m_tiles[index].m_nextName; }
+    unsigned short &cityCount(unsigned short index) { return m_tiles[index].m_cityCount; }
+    unsigned short &maximumCityCount(unsigned short index) { return m_tiles[index].m_maximumCityCount; }
     int hasId(unsigned short index, const unsigned long long &tile) const { return tile == m_tiles[index].m_id; }
     void skipName(unsigned short index) { m_tiles[index].m_nextName++; }
     int hasName(unsigned short index) const { return m_tiles[index].m_nextName < m_tiles[index].m_endName; }
@@ -72,6 +75,7 @@ public:
         return index;
     }
     void limits(unsigned short index, unsigned short element, SGMapNameShapeLimits &limits) const { m_data[index].geometry()->limits(element, limits); }
+    void describe(unsigned short index, unsigned short element, SGMapNameShapeInfo &info) const { m_data[index].geometry()->describe(element, info); }
     const unsigned &endName(unsigned short index) const { return m_tiles[index].m_endName; }
     int flags(unsigned short index) const { return m_count > index ? m_tiles[index].m_flags : m_tiles[0].m_flags; }
     int isMap(unsigned short index) const { return index < m_count && m_tiles[index].m_kind == SGMapNamingTile::KindMap; }

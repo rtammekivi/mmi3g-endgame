@@ -9,6 +9,7 @@
 #include "CHBString.h"
 #include "CHBTrace.h"
 
+class CGMapNameElementStyle;
 class CGMapStyleHandler;
 class CGMapStyles;
 class CGMapStyleTopTarget;
@@ -376,6 +377,10 @@ private:
         m_mutex.unlock();
     }
     void findNextPoi(unsigned tile, const CGMapNameRect &area);
+    int collectNames(unsigned short tile, int isSorted);
+    const unsigned short &elementClass(unsigned short tile) const { return m_poiInfos[tile].m_class; }
+    int isPointUnused(unsigned short tile, unsigned kinds) const;
+    void startTile(unsigned short tile, unsigned kinds);
     CGMapPlacedTarget *findNextTarget(const CGMapNameRect &area);
     CGMapPlacedTmcSign *findNextTmcSign(CHBList<CGMapPlacedTmcSign> &signs, const CGMapNameRect &area);
 
@@ -406,12 +411,12 @@ private:
     SGMapNameShapeInfo m_poiInfos[150];
     CGMapStylePOI *m_poiStyles[150];
     SGMapNameShapeLimits m_poiLimits[150];
-    int m_12140[150];
-    int m_12740[150];
-    int m_13340[150];
+    CGMapNameElementStyle *m_signStyles[150];
+    CGMapNameElementStyle *m_lineStyles[150];
+    CGMapNameElementStyle *m_areaStyles[150];
     SGMapNameCandidate *m_candidates[150];
     short m_selectedTiles[150];
-    int m_14840[150];
+    int m_elementKinds[150];
     CGMapVisibleArea m_area;
     SGMapNameSource m_source;
     SGMapNameSource m_containerSource;
