@@ -43,30 +43,30 @@ unsigned CISGdbLitBlockEntry::getUncompressedSize() const
 }
 
 CISGdbLitDirectory::CISGdbLitDirectory(CHeapObjectBasePointer *pointer, int blockAmount, int firstBlock, short entrySize,
-                                       unsigned char levelAmount, unsigned char formatVersion, unsigned char codePage, unsigned char compression,
-                                       unsigned char isExternal, int attributes, CISGdbLitMainDirectory *mainDirectory)
-    : CHeapObject(15, pointer), m_mainDirectory(mainDirectory), m_numberOfLitBlocks(blockAmount), m_firstBlock(firstBlock), m_loadedBlocks(blockAmount), m_attributes(attributes)
+                                       unsigned char skippedSize, unsigned char offsetFormat, unsigned char compressedSizeFormat, unsigned char sizeFormat,
+                                       unsigned char flagsFormat, int packedEntries, CISGdbLitMainDirectory *mainDirectory)
+    : CHeapObject(15, pointer), m_mainDirectory(mainDirectory), m_numberOfLitBlocks(blockAmount), m_firstBlock(firstBlock), m_loadedBlocks(blockAmount), m_packedEntries(packedEntries)
 {
     m_entrySize = entrySize;
-    m_levelAmount = levelAmount;
-    m_formatVersion = formatVersion;
-    m_codePage = codePage;
-    m_compression = compression;
-    m_isExternal = isExternal;
+    m_skippedSize = skippedSize;
+    m_offsetFormat = offsetFormat;
+    m_compressedSizeFormat = compressedSizeFormat;
+    m_sizeFormat = sizeFormat;
+    m_flagsFormat = flagsFormat;
     m_litBlocks = (CISGdbLitBlockEntry *)(this + 1);
     for (int block = 0; block < blockAmount; block++)
         new (&m_litBlocks[block]) CISGdbLitBlockEntry;
 }
 
 CISGdbLitDirectory *CISGdbLitDirectory::create(CHeapObjectBasePointer *pointer, int blockAmount, int firstBlock,
-                                               short entrySize, unsigned char levelAmount, unsigned char formatVersion, unsigned char codePage,
-                                               unsigned char compression, unsigned char isExternal, int attributes,
+                                               short entrySize, unsigned char skippedSize, unsigned char offsetFormat, unsigned char compressedSizeFormat,
+                                               unsigned char sizeFormat, unsigned char flagsFormat, int packedEntries,
                                                CISGdbLitMainDirectory *mainDirectory)
 {
     unsigned tableSize = blockAmount * sizeof(CISGdbLitBlockEntry);
     return new (mainDirectory->getManagement(), tableSize)
-        CISGdbLitDirectory(pointer, blockAmount, firstBlock, entrySize, levelAmount, formatVersion, codePage, compression,
-                           isExternal, attributes, mainDirectory);
+        CISGdbLitDirectory(pointer, blockAmount, firstBlock, entrySize, skippedSize, offsetFormat, compressedSizeFormat, sizeFormat,
+                           flagsFormat, packedEntries, mainDirectory);
 }
 
 CISGdbLitDirectory::~CISGdbLitDirectory()
