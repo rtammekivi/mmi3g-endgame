@@ -45,8 +45,7 @@ extern void ring_convolve(float *a, int len, int count, int size, int start, con
 extern void scale_ring(float *buf, int pos, int n1, int n, float scale, void *p, void *q);
 extern void max_abs(const float *a, int n, float *out);
 extern void track_gain(void *prev, void *tracker, float **level, float peak) __asm__("FUN_0002a8c0");
-extern int limit_ring(float *ring, int size, int pos, int n, float limit, float *gain, void *limiter)
-    __asm__("FUN_00026a4c");
+extern int limit_ring(float *ring, int size, int pos, int n, float limit, float *gain, void *limiter);
 extern void clip_shorts(float *a, int off, int n, int total, float limit, short *dst);
 extern void fill_one(float *p, int n, float v);
 extern short frame_rms(const short *samples, int n);
