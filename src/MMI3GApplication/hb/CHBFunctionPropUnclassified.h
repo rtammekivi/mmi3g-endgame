@@ -6,6 +6,8 @@
 
 class CHBFunctionPropUnclassified : public CHBFunctionProperty {
 public:
+    CHBFunctionPropUnclassified();
+    virtual ~CHBFunctionPropUnclassified();
     virtual void readSETMessage(CHBMessageStream *stream, int receiver) __asm__("FUN_0809ee68");
     virtual void readSETGETMessage(CHBMessageStream *stream, int receiver) __asm__("FUN_0809f210");
     virtual void readGETMessage(CHBMessageStream *stream, int receiver) __asm__("FUN_0809f5b8");

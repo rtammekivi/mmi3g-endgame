@@ -9340,3 +9340,73 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   does not equate with the direct member address, so the jump into the chain carries nothing over. The reload after
   eight more followed jumps is cse's path length limit of ten and confirms the block structure
   (`CPNavUpdateCtrl::calculateStateOfOperation`).
+- **A global's address loaded again in each of two sibling branches where ours loads it once above the test** (GCC 3.4
+  `-Os`, gcse on): the second branch is also entered from the first. `if (a && g.m == 2) return 4; if (g.m == 2) return 3;`
+  keeps one literal load per branch; `if (a) { if (g.m == 2) return 4; } else if (g.m == 2) return 3;` hoists it. Code
+  hoisting (`hoist_code`, `-Os` only) moves an expression up only when every other predecessor of the using block is
+  free of it; here the first test's failing edge still reaches the second test when gcse runs, and jump threading
+  removes that edge afterwards, so the final code has the two plain siblings (MMI3GApplication `announcementPhrase`).
+  `-fno-gcse` gives the same bytes for such a function but breaks its neighbours.
+- **Which of two long-lived values gets the last callee-saved register** is `floor_log2(refs) * refs / live_length`
+  from the `.lreg` dump (`-dl`; at `-Os` every reference weighs the same), compared in the order `-dg` prints as
+  `regs to allocate`. One reference more or less decides close cases: a member read through an inline helper that
+  takes `&self->m_x` is not merged with a direct `self->m_x.m_y` read of the same field, so it adds a reference to
+  `self` and a second load of the field (MMI3GApplication `readCross`, reader object against route position).
+- **A large offset loaded twice in one block (`mov.w X,r1; add r1,r4` before each of two calls) where ours keeps it
+  in a saved register: one of the two addresses is computed, not written.** `rec + 0x208` twice is shared by cse.
+  An inline `element(rec, index) { return rec + 0x1a8 + index * 24; }` for one of them only becomes the constant
+  0x208 in combine, after cse, so it gets its own load and the function addresses around it take the saved
+  registers (MMI3GApplication `processStatusStandheizung`). In `a || b` joined with `or`, the operand written
+  second is the destination: `or r8,r1` for `range || all` with `all` in r8.
+  With one record pointer used three times (`mov r10,r4; mov.w X,r1; add r1,r4` before each call) the helper does
+  not do it; there each read sits in a ternary, `modes[n] = ((unsigned char)propByte(rec + 0x250) >> n & 1) ? 1 : 0`,
+  which puts the reads in separate blocks for cse (`& 2`/`& 4` forms give the same code; `!= 0` does not). A
+  never-running loop between the statements of one block does not stop that sharing, only the reuse of a test
+  across `if`s (MMI3GApplication `updateRvcStatus`).
+- **A call's argument computed before the stack for the call is reserved, then stored into a temporary after it**
+  (`jsr propByte` ... `add #-8,r15; mov.b r0,@r7`): the value sits in an `int` local and the callee takes
+  `const unsigned char &`: `int state = propByte(..); check(21, bits, state, out, 1);`. Passing the call itself
+  reserves the stack first; an `unsigned char` local gets its address hoisted into a saved register. An output
+  pointer formed before the other arguments' calls (`&m_listener->m_x` from the listener just tested) is a local too.
+- **Two far members read as `mov.w X,r0; mov.l @(r0,r1),r4` each, where ours shares a base constant
+  (`add r11,r1; mov.l @(24,r1),r4`): they are read through `const int &` accessors.** A plain `p->m_d4` is
+  legitimised as (base + 0xbc) + 24 and the 0xbc is shared with the next far member, which costs a saved register
+  for the whole function and moves every other allocation (`this`, hoisted function addresses). An accessor
+  returning a reference forms `p + 0xd4` as arithmetic and combine folds it into the indexed load. Together with
+  the argument flags in locals (`int on = propValue(..) != 0; p->update(on);`) this fixed all registers of
+  MMI3GApplication `processStatusZeitLuecke`.
+- **One reset block reached from the failed tests and from behind a loop, with `mov #0,r1` in each branch's delay
+  slot and a `bra; nop` past it:** the function returns early on every good path and ends in the reset:
+  `if (a && b) { if (type != 9) return; do { .. } while (got != 0 && length > size); if (!(length > size)) return; }
+  reset();`. An `else reset()` arm, a flag tested at the end and an early `reset(); return;` each lay it out
+  differently. A byte and a word cleared from one register (`mov #0,r1; mov.b r1,@r8; mov.l r1,@(4,r8)`) are assigned
+  from one `int` local; two literal zeros get a register each (MMI3GApplication `CHBTraceRequest`).
+- **A swapped pair of saved registers around a call whose argument is a call:** `int state = propByte(rec + 0x1f0);
+  lookupState(&m_state, state);` put `&m_state` in r12 and the record in r13 in MMI3GApplication
+  `processSeatCapabilities`, where the call as the argument gave them the other way round (parked for several rounds
+  on attributes and helper shapes). Try it on every call whose argument is itself a call before anything else.
+- **A parameter kept in one call-saved register and the address of its member in another** (`mov r8,r12; add #28,r12`, the first read still
+  `@(28,r8)`): `const int &status = event.status;` declared after the first call's object, not before it (MMI3GApplication `CGDeviceScanner::processEvent`).
+- **A byte loaded before the word it is combined with**: compute it in its own statement first (`int isLeft = m.dir == 1; e.a = m.twid | isLeft;`).
+- **A separate `extu.b` when a `char` member is passed**: the parameter is `unsigned char`; when a value is read after a call although it stands
+  first in a compare, both sides are `short` and the second is a call result.
+- **A global's address reloaded for the default of a choice**: write `if (c) kind = K; else kind = p->kind;`, not `?:`.
+- **A byte getter that returns `const unsigned char &`** gives the original's load order where a by-value getter loads too early.
+- **Fields read back from memory although they were just stored, from one store on**: that store goes through a reference
+  (`unsigned char &operation = message.opType; operation = value;`); plain member stores let cse forward the values. One spilled variable and swapped
+  call-saved registers all over the function came from this alone (MMI3GApplication `receive()`, 3.5 KB, matched by such single steps).
+- **A spill store in a branch's delay slot instead of before the loads above it**: read the packet through a `const CHeader &header`.
+- **`mov #4,r5; add r14,r5` for the address of a local, where ours copies `r14` first**: the call goes through a reference declared next to the
+  object (`CList added; const CList &services = added;`), not one declared at the call (MMI3GApplication `onNWMCentralRegistryMsg`).
+- **A list `remove` whose index registers are set up in another order**: `while (from < m_count) m_data[to++] = m_data[from++];`, not a `for`.
+- **A spilled parameter still read from its incoming register after earlier stores**: it is declared `T *const` (MMI3GApplication
+  `hydra/CGGdbControllerOpen.cc`, `gps/gpsSentences.cc`: 141 lines to 0).
+- **A loop's found or exit block that sits inside an earlier null test**: the inlined check is `if (p) return p->f(); return 0;`, not
+  `return p && p->f();`. The loop pass moves exit blocks to the nearest BARRIER, which only the early return leaves (`hydra/CGnTrace.h`).
+- **`@(r0,rN)` with the full member offset where ours splits off a base**: the member is read through a getter returning `const T &`.
+- **A `mov.w`/`mov.b` address built in r5-r7 that no visible argument needs**: the next call takes that member's address in this position,
+  and the zero stored through it initialises an output parameter.
+- **A loop bound kept in a register of its own**: copy the member into a local before the loop.
+- **A buffer address recomputed at each use instead of kept in a register**: the local array is a member of a small class with an inline
+  format method.
+- **A dead trace check at the end that ours keeps**: it only disappears with a single exit; nest the `if`s instead of returning early.

@@ -11,6 +11,17 @@ struct SRouteAttributes {
     unsigned short m_16;
 };
 
+struct SRouteElementState {
+    unsigned int m_direction : 1;
+    unsigned int m_isStreet : 1;
+    unsigned int m_isAgainstOneway : 1;
+    unsigned int m_isTarget : 1;
+    unsigned int m_isTargetWay : 1;
+    unsigned int m_5 : 1;
+    unsigned int m_heading : 9;
+    unsigned int m_15 : 17;
+};
+
 struct SRouteElement {
     unsigned int m_id;
     int m_distance;
@@ -19,7 +30,10 @@ struct SRouteElement {
         SRouteAttributes m_attributeBits;
     };
     unsigned int m_12;
-    unsigned int m_direction;
+    union {
+        unsigned int m_direction;
+        SRouteElementState m_state;
+    };
 };
 
 struct SRouteFlags {

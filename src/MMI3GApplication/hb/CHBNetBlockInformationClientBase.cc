@@ -36,15 +36,55 @@ void CHBNetBlockInformationClientBase::request(int id, bool start)
         m_broker->cancel(id, this);
 }
 
-int CHBNetBlockInformationClientBase::vf3() { return hbNotSupported(); }
-int CHBNetBlockInformationClientBase::vf4() { return hbNotSupported(); }
-int CHBNetBlockInformationClientBase::vf5() { return hbNotSupported(); }
-int CHBNetBlockInformationClientBase::vf6() { return hbNotSupported(); }
-int CHBNetBlockInformationClientBase::vf7() { return hbNotSupported(); }
-int CHBNetBlockInformationClientBase::vf8() { return hbNotSupported(); }
-int CHBNetBlockInformationClientBase::vf9() { return hbNotSupported(); }
-int CHBNetBlockInformationClientBase::vf10() { return hbNotSupported(); }
-int CHBNetBlockInformationClientBase::vf11() { return hbNotSupported(); }
-int CHBNetBlockInformationClientBase::vf12() { return hbNotSupported(); }
+void CHBNetBlockInformationClientBase::nodeCountChanged(const unsigned char &, const int &)
+{
+    hbNotSupported();
+}
+
+void CHBNetBlockInformationClientBase::networkStateChanged(const int &, const int &)
+{
+    hbNotSupported();
+}
+
+void CHBNetBlockInformationClientBase::ownAddressChanged(const CHBNodePositionAddress &, const int &)
+{
+    hbNotSupported();
+}
+
+void CHBNetBlockInformationClientBase::versionChanged(const CHBNetBlockVersion &, const int &)
+{
+    hbNotSupported();
+}
+
+void CHBNetBlockInformationClientBase::configurationChanged(const int &, const int &)
+{
+    hbNotSupported();
+}
+
+void CHBNetBlockInformationClientBase::requestInformationFailed(int)
+{
+    hbNotSupported();
+}
+
+void CHBNetBlockInformationClientBase::responseInformation(const int &, const unsigned short &, const unsigned char &, const int &, const CHBStream &)
+{
+    hbNotSupported();
+}
+
+void CHBNetBlockInformationClientBase::requestCancelFailed(int)
+{
+    hbNotSupported();
+}
+
+void CHBNetBlockInformationClientBase::requestNotificationFailed(int)
+{
+    hbNotSupported();
+}
+
+void CHBNetBlockInformationClientBase::responseFailed(int)
+{
+    hbNotSupported();
+}
+
 void CHBNetBlockInformationClientBase::notify1() {}
 void CHBNetBlockInformationClientBase::notify2() {}

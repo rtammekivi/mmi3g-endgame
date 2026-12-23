@@ -6,6 +6,8 @@ struct SGuidanceTimes {
     int m_last;
     int m_16[11];
     unsigned int m_target;
+    unsigned int m_minimum;
+    unsigned int m_maximum;
 };
 
 struct SMemoryState {
@@ -29,6 +31,7 @@ int readHeap(int heap, int *used, int *cached, int *reserved, int *free) __asm__
 
 unsigned int nextJobTime(int time) __asm__("FUN_082b0990");
 int isIdleJob() __asm__("FUN_082b6e48");
+void noteTimes(unsigned int first, unsigned int second) __asm__("FUN_082b0860");
 void updateMemoryState() __asm__("FUN_082b19cc");
 
 unsigned int nextJobTime(int time)
@@ -60,6 +63,26 @@ int isIdleJob()
 static inline int areBoth(int first, int second)
 {
     return first & second;
+}
+
+void noteTimes(unsigned int first, unsigned int second)
+{
+    if (second)
+        guidanceTimes.m_target = second;
+    if (!first)
+        first = second;
+    if (!first)
+        return;
+    unsigned int time = first;
+    if (areBoth(second != 0, first > second))
+        time = second;
+    if (!guidanceTimes.m_minimum || time < guidanceTimes.m_minimum)
+        guidanceTimes.m_minimum = time;
+    time = first;
+    if (areBoth(second != 0, second > first))
+        time = second;
+    if (!guidanceTimes.m_maximum || time > guidanceTimes.m_maximum)
+        guidanceTimes.m_maximum = time;
 }
 
 void updateMemoryState()

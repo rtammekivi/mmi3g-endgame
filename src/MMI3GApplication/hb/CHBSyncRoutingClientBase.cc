@@ -36,16 +36,60 @@ void CHBSyncRoutingClientBase::request(int id, bool start)
         m_broker->cancel(id, this);
 }
 
-int CHBSyncRoutingClientBase::vf3() { return hbNotSupported(); }
-int CHBSyncRoutingClientBase::vf4() { return hbNotSupported(); }
-int CHBSyncRoutingClientBase::vf5() { return hbNotSupported(); }
-int CHBSyncRoutingClientBase::vf6() { return hbNotSupported(); }
-int CHBSyncRoutingClientBase::vf7() { return hbNotSupported(); }
-int CHBSyncRoutingClientBase::vf8() { return hbNotSupported(); }
-int CHBSyncRoutingClientBase::vf9() { return hbNotSupported(); }
-int CHBSyncRoutingClientBase::vf10() { return hbNotSupported(); }
-int CHBSyncRoutingClientBase::vf11() { return hbNotSupported(); }
-int CHBSyncRoutingClientBase::vf12() { return hbNotSupported(); }
-int CHBSyncRoutingClientBase::vf13() { return hbNotSupported(); }
+void CHBSyncRoutingClientBase::availableChannelsChanged(const unsigned char &, const int &)
+{
+    hbNotSupported();
+}
+
+void CHBSyncRoutingClientBase::boundaryChanged(const unsigned char &, const int &)
+{
+    hbNotSupported();
+}
+
+void CHBSyncRoutingClientBase::requestInitResourceFailed(int)
+{
+    hbNotSupported();
+}
+
+void CHBSyncRoutingClientBase::requestDeinitResourceFailed(int)
+{
+    hbNotSupported();
+}
+
+void CHBSyncRoutingClientBase::requestAllocationTableFailed(int)
+{
+    hbNotSupported();
+}
+
+void CHBSyncRoutingClientBase::requestChannelCountFailed(int)
+{
+    hbNotSupported();
+}
+
+void CHBSyncRoutingClientBase::responseInitResource(const CHBString &, const CHBString &, const int &, const CHBStream &, const CHBStream &)
+{
+    hbNotSupported();
+}
+
+void CHBSyncRoutingClientBase::responseDeinitResource(const CHBString &, const int &, const CHBStream &)
+{
+    hbNotSupported();
+}
+
+void CHBSyncRoutingClientBase::responseAllocationTable(unsigned char, const CHBStream &)
+{
+    hbNotSupported();
+}
+
+void CHBSyncRoutingClientBase::responseChannelCount(unsigned char)
+{
+    hbNotSupported();
+}
+
+void CHBSyncRoutingClientBase::responseFailed(int)
+{
+    hbNotSupported();
+}
+
 void CHBSyncRoutingClientBase::notify1() {}
 void CHBSyncRoutingClientBase::notify2() {}
