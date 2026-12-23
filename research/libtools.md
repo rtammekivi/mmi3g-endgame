@@ -77,7 +77,6 @@ firmware file.
   the firmware has r1/r2, and the zero stores follow. Swapped tests, reordered stores and a nested `if` did not change it.
 - `FUN_00018264` (BStr header reader): size right, 4 halfwords differ: the load of `h->w24`/`h->start` into r5 comes before
   `mov r14,r6` in the two `bstr_header_crc` calls.
-- `FUN_00024598` (SRC pad after read): size right; one `bf.s` sits an instruction later in the firmware.
 - `FUN_00016d9c` (TEF key info with the phonetic alphabet fallback): size right, 10 halfwords differ: the first `strcmp`
   branch is `bf` in the firmware and `bf.s` with `mov r12,r5` in the slot in ours.
 - `StarRec_SRC_Write_process` (`0x23b6c`): size right, 14 halfwords differ: the two loads of r7 and `add #4,r15` are
