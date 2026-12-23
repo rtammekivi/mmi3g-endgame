@@ -3589,9 +3589,6 @@ Parked:
   - `086e08e8` (find the image layout section): only `add r14,r1` and `mov #0,r12` swap before the two flags; 9 shapes.
     Retry: also not the condition without the stored flag, a `bool` flag, `== 0`, De Morgan, or
     `-fno-cse-skip-blocks`, `-fno-force-mem`, `-fno-peephole2`, `-fno-thread-jumps` (others make it worse).
-  - `086fe934` (send a stream in parts): right length and frame; the original keeps the stream in `r10`, the packet in
-    `r9` and the part size in `r11`, ours rotates the three. Size expressions, `delete`, inline setters and pure getters
-    do not change it.
   - `086ed3e8` (`CASWDLMountWorker` run): one scratch register left, the last `trace.info` goes through `r1` in the original
     and `r3` in ours. A `const` member in the packed-file class gives the three objects their own stack slots, an inline
     `setServer()` the string assignment; 30 forms of the tail, the event and the count do not move the register.

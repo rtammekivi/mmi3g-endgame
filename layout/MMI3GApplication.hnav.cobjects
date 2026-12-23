@@ -3319,6 +3319,7 @@ split src/MMI3GApplication/dsi/CDSIChannel_sendAsyncException.cc
 split src/MMI3GApplication/dsi/CDSIComponents_start.cc
 split src/MMI3GApplication/dsi/CDSIProxy_readNotifications.cc
 split src/MMI3GApplication/dsi/CDSIServiceAdapter_processStream.cc
+split src/MMI3GApplication/dsi/CDSIServiceAdapter_sendStream.cc
 split src/MMI3GApplication/dsi/CDSISocketChannel_createServer.cc
 split src/MMI3GApplication/dsi/initExceptionMap.cc
 split src/MMI3GApplication/dsi/readComponents.cc

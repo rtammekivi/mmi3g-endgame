@@ -9439,3 +9439,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   (`CPersistencyFileIO::writeData`).
 - **`bt.s` with `add` in the delay slot where ours has `bt` and the `add` on the fallthrough only**: the pointer advance is in
   front of the test, not in its arm (`data += written; if (written <= size) size -= written; else ...`).
+- **Three call-saved registers rotated, and a short-lived local of one block sits in the register ours gives a long-lived one**:
+  local-alloc hands block-local pseudos their registers before the global pass, lowest first (`r8`, `r9`), and the global ones
+  then have to avoid them. When the original has that local in a higher register shared with a dead global (`mov.w @r1,r11`
+  for a `short function` after the part size died), the local is not block-local there: it is one variable declared once at
+  the top of the function and assigned in both places that use it, so the global pass places it. At `-Os` every reference
+  weighs the same, so the global rank is `floor_log2(refs) * refs / live length`; `-dl -dg` gives the numbers
+  (`CDSIServiceAdapter::sendStream`).
