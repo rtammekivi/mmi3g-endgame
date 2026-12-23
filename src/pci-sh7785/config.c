@@ -1,3 +1,6 @@
+#include <ctype.h>
+#include <errno.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -22,6 +25,7 @@ extern int pci_pcicr __asm__("d_0805229c");
 extern int pci_pciltm __asm__("d_08052298");
 extern int cfg_argc __asm__("d_080522f0");
 extern char *cfg_argv[] __asm__("d_080522f4");
+extern char cfg_line[80] __asm__("d_080522a0");
 
 int pci_default_board = 1;
 
@@ -124,3 +128,81 @@ struct cfg_cmd pci_cfg_cmds[] = {
     { "pciltm", cmd_pciltm },
     { NULL, cmd_unknown },
 };
+
+int load_config(const char *file)
+{
+    char buf[160];
+    struct cfg_cmd *cmd;
+    int i, j, k, n, start, any;
+    FILE *fp;
+    char *p;
+
+    for (i = 0; i < PCI_SLOTS; i++)
+        for (j = 0; j < PCI_PINS; j++)
+            pci_irq[i][j] = -1;
+    if (file != NULL) {
+        if ((fp = fopen(file, "r")) == NULL) {
+fail:
+            pci_slogf(SLOGC_PCI, 10, "%s: %s", file, strerror(errno));
+            return -1;
+        }
+    } else {
+        file = "/proc/boot/pci.cfg";
+        if ((fp = fopen(file, "r")) == NULL) {
+            memcpy(pci_irq, pci_default_irq, sizeof(pci_irq));
+            pci_slogf(SLOGC_PCI, 5, "default config file not found, use EDOSK7780 configuration");
+            pci_default_board = 1;
+            return 0;
+        }
+    }
+    pci_default_board = 0;
+    for (;;) {
+        if (fgets(cfg_line, sizeof(cfg_line), fp) == NULL) {
+            if (feof(fp)) {
+                fclose(fp);
+                for (i = 0; i < PCI_SLOTS; i++) {
+                    any = 0;
+                    n = snprintf(buf, sizeof(buf) - 1, "PCI IRQ slot %d ", i);
+                    for (j = 0; j < PCI_PINS - 1; j++) {
+                        if (pci_irq[i][j] == -1)
+                            continue;
+                        any = 1;
+                        n += snprintf(buf + n, sizeof(buf) - 1 - n, " %d:%x", j, pci_irq[i][j]);
+                    }
+                    if (any)
+                        pci_slogf(SLOGC_PCI, 5, "%s", buf);
+                }
+                return 0;
+            }
+            if (ferror(fp))
+                goto fail;
+        }
+        if (strlen(cfg_line) == sizeof(cfg_line) - 1) {
+            pci_slogf(SLOGC_PCI, 10, "%s: line too long", file);
+            return -1;
+        }
+        if ((p = strchr(cfg_line, '#')) != NULL)
+            *p = '\0';
+        for (cfg_argc = k = 0, start = 1; cfg_line[k] != '\0'; k++) {
+            if (isspace(cfg_line[k])) {
+                cfg_line[k] = '\0';
+                start = 1;
+            } else if (start) {
+                cfg_argv[cfg_argc++] = &cfg_line[k];
+                start = 0;
+            }
+        }
+        if (cfg_argc == 0)
+            continue;
+        for (cmd = pci_cfg_cmds; cmd->name != NULL; cmd++)
+            if (strcmp(cmd->name, cfg_argv[0]) == 0)
+                break;
+        optind = 1;
+        if (cmd->func(cfg_argc, cfg_argv) != 0) {
+            pci_slogf(SLOGC_PCI, 10, "%s: error during command execution", file);
+            break;
+        }
+    }
+    fclose(fp);
+    return -1;
+}

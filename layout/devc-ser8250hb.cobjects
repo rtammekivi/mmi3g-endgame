@@ -1,7 +1,16 @@
-08042ac0 src/devc-ser8250hb/dbg_thread.c .rodata=08050ccc -O2 -fomit-frame-pointer
-08042c80 src/devc-ser8250hb/fpga.c .rodata=08050d48 .bss=08053adc -O2 -fomit-frame-pointer
-080447c0 src/devc-ser8250hb/build_info.c .rodata=08051714 -O2 -fomit-frame-pointer
-08044aa0 src/devc-ser8250hb/stackdump_init.c -O2 -fomit-frame-pointer
+08042a20 src/devc-ser8250hb/dbg.c .rodata=08050ccc -O2 -fomit-frame-pointer -fno-regmove -fno-crossjumping
+08042c80 src/devc-ser8250hb/fpga.c .rodata=08050d48 .bss=08053adc -O2 -fomit-frame-pointer -fno-regmove -fno-crossjumping
+08042ee0 src/devc-ser8250hb/set_port.c -O2 -fomit-frame-pointer -fno-regmove -fno-crossjumping
+08042f20 src/devc-ser8250hb/create_device.c .rodata=08050e20 .data=08053748 -O2 -fomit-frame-pointer -fno-regmove -fno-crossjumping
+08043920 src/devc-ser8250hb/ser_intr.c -O2 -fomit-frame-pointer -fno-regmove -fno-crossjumping
+08043e80 src/devc-ser8250hb/uptime_ms.c -O2 -fomit-frame-pointer -fno-regmove -fno-crossjumping
+08043ee0 src/devc-ser8250hb/main.c .rodata=08051204 -O2 -fomit-frame-pointer -fno-regmove -fno-crossjumping
+08044180 src/devc-ser8250hb/options.c .rodata=08051310 .data=08053750 -O2 -fomit-frame-pointer -fno-regmove -fno-crossjumping
+08044700 src/devc-ser8250hb/build_info.c .rodata=08051614 -O2 -fomit-frame-pointer -fno-regmove -fno-crossjumping
+08044900 src/devc-ser8250hb/query_defdev.c -O2 -fomit-frame-pointer -fno-regmove -fno-crossjumping
+08044920 src/devc-ser8250hb/stackdump.c .rodata=0805176c -O2 -fomit-frame-pointer -fno-regmove -fno-crossjumping
+08044b00 src/devc-ser8250hb/ser_stty.c .rodata=080517f4 -O2 -fomit-frame-pointer -fno-regmove -fno-crossjumping
+080450e0 src/devc-ser8250hb/tto.c -O2 -fomit-frame-pointer -fno-regmove -fno-crossjumping
 080454e0 src/PSSBSSProcess/io-char/ttc.c .data=080537c0 .rodata=08051828
 08046160 src/PSSBSSProcess/io-char/iochar_send_event.c
 08046220 src/PSSBSSProcess/io-char/tte.c .rodata=08051bd8
@@ -9,6 +18,8 @@
 08046f20 src/PSSBSSProcess/io-char/tti_flags.c
 080471e0 src/PSSBSSProcess/io-char/tti.c
 080478e0 src/PSSBSSProcess/io-char/tti2.c
+08047da0 src/devc-ser8250hb/tto_getchar.c
+08047e60 src/devc-ser8250hb/tto_clients.c
 08047f20 src/PSSBSSProcess/io-char/wait.c
 08048300 src/PSSBSSProcess/io-char/tti_page.c
 08048420 src/PSSBSSProcess/io-char/tti_unpage.c

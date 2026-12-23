@@ -4701,7 +4701,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   is `in32(base + 0x220)`, while `mov.w 0x1c0,r0; mov.l r1,@(r0,r3)` is a direct `*(volatile uint32_t *)` store; one
   function can mix both. An `out32` whose address is built after the value comes from the value in a variable first
   (`v = ...; out32(addr, v);`). A 16-bit store of a constant loaded with `mov.l` (`0xfa60`, not `mov.w`) is
-  `out16()`, whose promoted `_Uint16t` parameter keeps it positive (pci-sh7785 `hw_config.c`).
+  `out16()`, whose promoted `_Uint16t` parameter keeps it positive (pci-sh7785 `pcic.c`).
 - **One register for several list walks**: three loops over the same list sharing one callee-saved register (and the
   firmware's `this` one register higher than ours) use one function-level iterator, not a `for` declaration each
   (`Ctemicscpapi::executeSACReading`, 168 to 5 halfwords).
@@ -10616,3 +10616,92 @@ from the final code.
   source: swap the `if`/`else` arms so the source order of the blocks fits, before touching locals.
 - A large `switch` with registers off in every case: score all moves of one `case` and all arm swaps by script (about 100
   compiles, under a minute) before reading any single case.
+- Extra `mov`s before two-operand instructions all over a GCC 3.4 file (`mov r4,rN; mov.w =const,r1; add r1,rN`) are
+  `-fno-regmove`; repeated call or epilogue tails with it are `-fno-crossjumping` (devc-ser8250hb uses both). Check that the
+  files already matched still match with the flags.
+- `xor #1; and #1; tst` is `(x & BIT) == 0`; `!(x & BIT)` compiles to the plain `tst`.
+- `sett; movt rN` for a constant 1 is a status test that combine folded: an inline helper returns 0 on every path and
+  the caller has `if (helper() == 0) { ... }`.
+- Scratch registers that rotate differently across the blocks of a `switch`: reload hands them out in source order,
+  before the blocks are reordered. Permute the cases (`options` of devc-ser8250hb: 23 halfwords to 0).
+- A store scheduled across a table load (`port[LC]` after a lock store): the table's element type decides the alias
+  set, `volatile uint8_t *port[]` and `uintptr_t port[]` differ.
+- `buf = alloc(dev->size = init->size)` keeps the size in the argument register; two statements load it again.
+- **`add #4,r15` (argument pop) before the store of a call's result**: the call sits in a `static inline` wrapper that
+  returns it; the end of the inlined body flushes the deferred pop. Written directly, the store is expanded first.
+- **A loop and its error exits placed in an odd order, blocks not duplicated**: `return -1` inside a `static inline`
+  body has no return prediction, so its frequencies (and with them block order, block copying and global register
+  priority) differ from the same code written in the caller.
+- **`bra` to a shared `mov #0,r0` instead of a hoisted one**: the conditions are one `||` expression with one `return`.
+- **Right code, only the scratch registers of stack addresses and address constants shifted by one place**: reload hands
+  these out round robin in source order, so one more or one fewer reload came before. Look for a store that was written
+  twice and merged later: `if (a) x = b ? c : d; else x = e;` against `x = a ? (b ? c : d) : e` (setup_pci2pci_bridges).
+  The `Reloads for insn` list of `-dg` shows where the rotation starts to differ.
+- `hdr != 1 && hdr != 2` and `(unsigned)(hdr - 1) > 1` give the same test but not the same registers.
+- **`@(r0,rN)` with both the base and a 16-bit offset in registers** is a register accessor inlined with the offset as
+  a parameter (`rd(regs, off)`); a constant in the caller becomes `add` or a split displacement. The operand order of
+  the sum and whether the offset or the base has pointer type decide which one lands in r0, and through the r0 conflict
+  every register around it (sh7785_read/write). Fix the accessor before anything else in such a function.
+- A stack argument loaded only at its use (never in a register before): copy it to a local first (`t = val; t <<= n;`).
+  `val << n` on the parameter itself is shifted in place, which gives it enough references for a register of its own.
+- **An `else` arm that reuses the registers of the compare before it** follows the compare directly in the source: write
+  `if (!(a >= b)) x; else if (...) {...}` instead of `if (a >= b) {...} else x;`. Block layout is the same, reload
+  inheritance and cse are not (configure_bridge: 242 halfwords to 19).
+- `mov #0,r3; mov r3,r2; mov #0,r4; or r4,r2` around an upper dword: the 32-bit value is held in a `uint64_t` variable
+  and shifted by 32.
+- A literal that two functions of one unit share while they are still separate objects: define it as a global `const char
+  s_x[] __asm__("s_<address>")` in the first, with every literal before it as a global array too. GCC 3.4 writes such
+  arrays in reverse order of definition, before the other literals.
+- **The same constant loaded into two registers, once before a search loop and once after it** (`mov #-1,r12` ... `mov
+  #-1,r8`): only the code before the second load is inside the loop (`if (d == dev) { ...; goto out; }`), the rest follows
+  it. Addresses of locals (`&cmd`) kept in registers where ours computes them each time are the same sign: ours were
+  hoisted out of a loop and not allocated.
+- **Two statements that write the same variable on both paths** (`mov.w @(r0,r15),r3; extu.w; mov.l` on the path where
+  nothing changes) are a conditional expression: `cmd |= c ? 4 : 0;`, `p->addr = a ? (v &= 3) : v;`. The `if` form also
+  gives the following block a different cse history, so registers far away move (scan_windows: 1110 halfwords to 0 with
+  the shapes in this and the next three entries).
+- **A loop pointer in two registers, one half of the body using the copy** (`mov r8,r11` at the top, `@(16,r11)` first,
+  `@(16,r8)` later): the source has only `cur = &a[i]`. r8 is the strength-reduced address; blocks that cse2 does not
+  reach from the copy keep it. Find the statement that ends the extended basic block instead of adding a second pointer.
+- **A register pair that ours will not use, or a pointer variable sharing a register with a later unrelated one**: one
+  variable reused (`cur` for the array element, the ROM entry and the final dump; `size` as the temporary for
+  `(size << 32) | low`; `i` for both loops). Declare fewer variables before trying orders.
+- Spill slots are given out in declaration order, so the frame offsets of spilled locals are their declaration order.
+- **A loop variable loses its register to a hoisted function address, or the reverse**: global alloc weighs references by
+  block frequency, and the frequency comes from the branch prediction of the source form. `if (x == -1) continue; ...`
+  predicts the rest of the body colder than `if (x != -1) { ... }` with the same assembly layout (pci-sh7785 loader).
+- `mov #1,rN` after a call into a callee-saved register that need not survive it: the assignment is before the call in
+  the source and sched2 moved it down.
+- A shared error exit whose reloads (round robin) are one place off from the first branch on: the text of the exit is
+  inside the first `if (... == NULL) { fail: ...; return -1; }` and the later failure jumps back to it.
+- **A loop whose latch is `bra` to a bare `bt`/`bf` that the loop entry falls into** (`tst r0,r0` in the slot, the exit
+  block out of line): the first element is tested by its own `if (p->next == NULL) p->next = n; else { do p = p->next;
+  while (p->next); p->next = n; }`. The store has to be written twice; with one store the first test is threaded away.
+- A copy in the delay slot of a compare's branch that the taken side does not need (`bf.s x; mov r0,r9`) was made before
+  the compare: `p = p->child; if (p->pri == pri)`, not `if (p->child->pri == pri) { p = p->child;`.
+- **A loop variable in memory at the bottom of the frame where ours keeps it in a register with caller-saves**: one
+  variable for several loops with calls in them, and separate variables for the loops where it has a register.
+- **`movt r1; mov.l r1,@r15; shll2 r1`, the start value of a loop used beside its stored copy and no top test**: `if (c)
+  dev = 1; else dev = 0; for (; dev <= 15; dev++)`. `dev = (c)` leaves one register and `for (dev = (c); ...)` the test.
+- **An error exit whose reload registers are off by one while the code around it matches**: loop.c moved the block
+  (`if (bad) { log; break; }`) out of the loop to the nearest barrier, which can be inside an earlier `if/else`. Put the
+  block behind a `goto` at each statement to find where it was compiled, then give that place its barrier (`if (x) size =
+  0; else { ... }` instead of `size = 0; if (!x) { ... }`) and write the `break` form again (sh7785_scan).
+- Two copies of the same statements scheduled differently: compare the dependences in `-fsched-verbose=6`; a loop note
+  in the block is a barrier, so it tells where the loop ends.
+- **One variable in r7 where ours takes a free r2 or r3**: global alloc goes r1, r2, r3, r7, so the original's pseudo also
+  lives somewhere those three are taken. Look for a later constant or temporary in the same register and reuse the
+  variable for it (`n = d->attach` ... `n = 0;` stored into the slots of a later loop, detach_device).
+- **The caller's error block copied into several places after inlining**: the inlined function has one shared `fail:
+  return -1;` reached by `goto`; separate `return -1;` statements keep one copy (`main` in pci-sh7785).
+- Frame offsets also tell which inlined helper is called inside which: slots are given out in expansion order, so a
+  helper whose slots lie between its caller's own is called from there and not before it.
+- **A variable that needs more allocation priority than its visible uses give**: references are counted before
+  cross-jumping, so the source can have repeated the statements in two arms that are one block in the binary. A `goto` to
+  shared code loses the weight (search switch in the pci-sh7785 message handler).
+- **Two counters of different loops in the same callee-saved register, and ours spills one of them**: try one variable
+  for both; the summed references also push the neighbouring pointer to memory as in the original.
+- Code behind a match inside a search loop has its call arguments hoisted out of the loop. If the original loads them
+  at the call, the code is behind the loop and the match leaves with `goto`.
+- `a || b || c` becomes `(a | b | c) != 0` only when the operands have the same type; separate tests point to an
+  `int`/`unsigned` mix.

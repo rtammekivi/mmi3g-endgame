@@ -4,7 +4,7 @@
 080420c0 src/pci-sh7785/config.c .rodata=0804f120 .data=0805205c -O2 -fomit-frame-pointer
 08042780 src/pci-sh7785/hbinfo.c .rodata=0804f500 -O2 -fomit-frame-pointer
 08042980 src/pci-sh7785/log.c -O2 -fomit-frame-pointer
-080432a0 src/pci-sh7785/pci_command.c -O2 -fomit-frame-pointer
+08042ac0 src/pci-sh7785/config_access.c .rodata=0804f6b0 -O2 -fomit-frame-pointer
 08043720 src/pci-sh7785/make_name.c .rodata=0804f76c -O2 -fomit-frame-pointer
 080438a0 src/pci-sh7785/reserve_resource.c .rodata=0804f7c8 -O2 -fomit-frame-pointer
 080439c0 src/pci-sh7785/check_range.c .rodata=0804f830 -O2 -fomit-frame-pointer
@@ -22,11 +22,10 @@
 0804a3c0 src/pci-sh7785/module.c .rodata=0805027c -O2 -fomit-frame-pointer
 08044ce0 src/pci-sh7785/bar_size.c .rodata=0804fad0 -O2 -fomit-frame-pointer
 0804cc60 src/pci-sh7785/seed_resources.c .rodata=08050930 -O2 -fomit-frame-pointer
-0804db00 src/pci-sh7785/hw_config.c .rodata=08050c38 -O2 -fomit-frame-pointer
-0804e320 src/pci-sh7785/cpu_check.c .rodata=08050d68 -O2 -fomit-frame-pointer
-0804e440 src/pci-sh7785/errmon.c .rodata=08050e18 -O2 -fomit-frame-pointer
-0804d600 src/pci-sh7785/hw_funcs.c -O2 -fomit-frame-pointer
-0804da60 src/pci-sh7785/hw_irq.c -O2 -fomit-frame-pointer
-0804d920 src/pci-sh7785/hw_xlate.c .rodata=08050b4c -O2 -fomit-frame-pointer
-0804cd20 src/pci-sh7785/sh7785_setup.c .rodata=0805097c -O2 -fomit-frame-pointer
-0804d0a0 src/pci-sh7785/sh7785_pcic_init.c .rodata=08050ab0 -O2 -fomit-frame-pointer
+080464c0 src/pci-sh7785/setup_pci2pci_bridges.c .rodata=0804fe5c -O2 -fomit-frame-pointer
+080443e0 src/pci-sh7785/configure_bridge.c .rodata=0804f9bc -O2 -fomit-frame-pointer
+08044f80 src/pci-sh7785/scan_windows.c .rodata=0804fae0 -O2 -fomit-frame-pointer
+08043480 src/pci-sh7785/alloc_bus.c .rodata=0804f74c -O2 -fomit-frame-pointer
+0804cd20 src/pci-sh7785/sh7785.c .rodata=0805097c -O2 -fomit-frame-pointer
+0804db00 src/pci-sh7785/pcic.c .rodata=08050b54 -O2 -fomit-frame-pointer
+080474c0 src/pci-sh7785/detach_device.c .rodata=08050000 -O2 -fomit-frame-pointer
