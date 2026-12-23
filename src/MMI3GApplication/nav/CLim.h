@@ -107,10 +107,12 @@ class CRequestItem;
 
 class CLimIterator {
 public:
+    CLimIterator(const CLimIterator &other);
     ~CLimIterator();
     CRequestItem *operator*() const __asm__("FUN_08211ab4");
     CLimIterator &operator++() __asm__("FUN_0820ed24");
     int operator!=(const CLimIterator &other) const __asm__("FUN_08211210");
+    int operator==(const CLimIterator &other) const __asm__("FUN_082111ec");
     CLimIterator &operator=(const CLimIterator &other) __asm__("FUN_08efd278");
 
 private:

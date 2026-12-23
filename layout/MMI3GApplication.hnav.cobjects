@@ -6158,6 +6158,7 @@ split src/MMI3GApplication/lwt/CRecoveryProxy.cc
 split src/MMI3GApplication/lwt/CLwtSDSDataCollectorBase_text.cc
 split src/MMI3GApplication/lwt/CLwtGetPoiDetails.cc
 split src/MMI3GApplication/lwt/CLwtZIPCityList.cc
+split src/MMI3GApplication/lwt/CLwtColumnsFiller.cc
 split src/MMI3GApplication/nav/CLwtGeoIndexSearch_dtor.cc
 split src/MMI3GApplication/nav/CNavRISegmentInfo_getters.cc
 split src/MMI3GApplication/nav/CRGOptionAccess_dtor.cc
