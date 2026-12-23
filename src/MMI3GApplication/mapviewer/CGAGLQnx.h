@@ -171,6 +171,7 @@ class CGSurface {
 public:
     CGSurface();
     const CScreenSize &size() const { return reinterpret_cast<const CScreenSize &>(m_size); }
+    const CScreenSize &visibleSize() const { return reinterpret_cast<const CScreenSize &>(m_visibleSize); }
     void setSize(const CScreenSize &size)
     {
         m_size.m_width = size.width();

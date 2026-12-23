@@ -56,6 +56,7 @@ public:
     void clearGroups() __asm__("FUN_0930b9a0");
     void removeGroup(CGGRImageInstanceGroup *group) __asm__("FUN_0930bae8");
     void endGroup() __asm__("FUN_0930beb0");
+    void beginMapDrawing() __asm__("FUN_093070a4");
     void endMapDrawing() __asm__("FUN_09307380");
     void releaseSurface() __asm__("FUN_09306fe0");
     void createSurface(const CScreenSize &size) __asm__("FUN_09307b70");
@@ -86,7 +87,9 @@ private:
     int m_3364[3];
     int m_skyHeight;
     int m_horizon;
-    int m_3384[33];
+    int m_3384[16];
+    float m_projectionMatrix[16];
+    int m_3512;
     CScreenPoint m_corners[4];
     int m_3548;
     float m_skyScale;

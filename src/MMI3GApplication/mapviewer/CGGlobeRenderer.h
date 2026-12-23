@@ -31,10 +31,10 @@ class CGMapPainter {
 public:
     virtual void unused0();
     virtual void unused1();
-    virtual void unused2();
+    virtual void begin(CGSurfaceQnx *surface);
     virtual void unused3();
     virtual void unused4();
-    virtual void unused5();
+    virtual void disable(unsigned capability);
     virtual void unused6();
     virtual void unused7();
     virtual void unused8();
@@ -42,20 +42,20 @@ public:
     virtual void unused10();
     virtual void unused11();
     virtual void finish();
-    virtual void unused13();
+    virtual void loadIdentity();
     virtual void unused14();
     virtual void unused15();
-    virtual void unused16();
+    virtual void setMatrixMode(unsigned mode);
     virtual void unused17();
-    virtual void unused18();
+    virtual void loadMatrix(const float *matrix);
     virtual void unused19();
     virtual void unused20();
     virtual void unused21();
     virtual void unused22();
     virtual void unused23();
-    virtual void unused24();
+    virtual void translate(float x, float y, float z);
     virtual void unused25();
-    virtual void unused26();
+    virtual void setViewport(int x, int y, int width, int height);
     virtual void unused27();
     virtual void unused28();
     virtual void unused29();
@@ -129,6 +129,9 @@ struct SGGlobeHeightArea {
     float width() const { return m_width; }
     float height() const { return m_height; }
     SGGlobeVector size() const __asm__("FUN_092e3c3c");
+    SGGlobeHeightArea();
+    SGGlobeHeightArea(const SGGlobeVector &position, const SGGlobeVector &size);
+    SGGlobeHeightArea &operator=(const SGGlobeHeightArea &other) __asm__("FUN_092e27d0");
 
     float m_x;
     float m_y;
@@ -392,12 +395,18 @@ public:
     const double *matrix() const __asm__("FUN_09334d38");
     const double *viewMatrix() const __asm__("FUN_09334d26");
 
+    float angle() const __asm__("FUN_09334eea");
+    float distance() const __asm__("FUN_09334eda");
+
     const SGGlobePose &pose() const { return m_pose; }
+    const SGGlobePosition &offset() const { return m_offset; }
 
 private:
     int m_0[28];
     SGGlobePose m_pose;
-    int m_140[34];
+    int m_140[26];
+    SGGlobePosition m_offset;
+    int m_260[4];
 };
 
 struct SGGlobeMarker {

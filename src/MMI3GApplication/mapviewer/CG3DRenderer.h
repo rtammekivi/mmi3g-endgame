@@ -188,13 +188,58 @@ public:
     SGGlobePosition m_offset;
 };
 
+struct SG3DTerrainArea {
+    CScreenPoint origin() const { return CScreenPoint(m_left, m_top); }
+    CScreenSize size() const { return CScreenSize(m_right - m_left, m_bottom - m_top); }
+
+    int m_left;
+    int m_top;
+    int m_right;
+    int m_bottom;
+};
+
+struct SG3DTerrainData {
+    int m_0[3];
+    SG3DTerrainArea m_area;
+};
+
 class CG3DTerrain {
 public:
     CG3DTerrain(int configuration);
     int levelCount(unsigned short &count) const __asm__("FUN_09353844");
+    int area(CScreenRect &area) const
+    {
+        int error = 1;
+        pthread_mutex_lock((CHBMutex *)m_mutex);
+        if (m_data) {
+            const SG3DTerrainArea &bounds = m_data->m_area;
+            area = CScreenRect(bounds.origin(), bounds.size());
+            error = 0;
+        }
+        pthread_mutex_unlock((CHBMutex *)m_mutex);
+        return error;
+    }
+    int cornerCount(int &count) const
+    {
+        int error = 1;
+        pthread_mutex_lock((CHBMutex *)m_mutex);
+        if (m_data) {
+            unsigned short levels;
+            if (!levelCount(levels)) {
+                count = (1 << levels) + 1;
+                error = 0;
+            }
+        }
+        pthread_mutex_unlock((CHBMutex *)m_mutex);
+        return error;
+    }
 
 private:
-    int m_0[47];
+    int m_0[8];
+    SG3DTerrainData *m_data;
+    mutable int m_mutex[2];
+    int m_44[3];
+    int m_56[33];
 };
 
 typedef CHBList<SG3DTile *> CG3DTilePointers;
@@ -206,9 +251,20 @@ struct SG3DHeights;
 
 class CG3DMeshSource {
 public:
+    CG3DMeshSource(CG3DTerrain *terrain, int count)
+    {
+        corners(m_corners[0], 0, count);
+        corners(m_corners[1], 1, count);
+        corners(m_corners[2], 2, count);
+        corners(m_corners[3], 3, count);
+        m_terrain = terrain;
+    }
+    static void corners(SGGlobeCorner *corners, unsigned quadrant, unsigned size) __asm__("FUN_092e03ec");
     void fill(SG3DHeights &heights, const SG3DMeshIndex &index) __asm__("FUN_093549fc");
 
-    int m_0[66];
+    SGGlobeCorner m_corners[4][4];
+    CG3DTerrain *m_terrain;
+    int m_260;
     int m_isFilled;
 };
 
@@ -356,6 +412,7 @@ public:
     void createTerrain(int configuration) __asm__("FUN_092f4a84");
     void createBuffer() __asm__("FUN_092f4adc");
     void initialize() __asm__("FUN_092f8c3c");
+    void initializeTerrain() __asm__("FUN_092fb03c");
     void createTiles() __asm__("FUN_092f836c");
     void resetTiles() __asm__("FUN_092f7798");
     float tilt(const CG3DCamera *camera) const __asm__("FUN_092f4ee4");

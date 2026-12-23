@@ -10712,3 +10712,6 @@ split src/MMI3GApplication/mapviewer/CGTexRenderer_ctor.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer_fog.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer_lights.cc
 split src/MMI3GApplication/mapviewer/CGGlobeLight_place.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer2_beginMapDrawing.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer2_transform.cc
+split src/MMI3GApplication/mapviewer/CG3DRenderer_terrain.cc
