@@ -130,6 +130,7 @@ public:
     int isReleasable() const __asm__("FUN_09262d88");
     void addReference() { m_references++; }
     void release() __asm__("FUN_09262e50");
+    void addExternalReference() { atomic_add(&m_externalReferences, 1); }
     void releaseExternal() __asm__("FUN_09263224");
     unsigned long long id() const { return m_id; }
     const unsigned long long &identifier() const { return m_id; }
@@ -466,6 +467,7 @@ public:
     void processPendingLayers(CGTileLayerList &pending, const int currentCount, int &processed) __asm__("FUN_0925bef8");
     void removeLayer(const CGTileLayerPointer &layer) __asm__("FUN_0925d858");
     void processLayerEvent(const int *event) __asm__("FUN_0925ec5c");
+    void handleTileDeletion(const struct CGTileDeletionEvent &event) __asm__("FUN_0925a788");
     const struct CGStatistics *statistics() const __asm__("FUN_0925a764");
 
     int getGdbTiles(CHBList<CGGdbTileAccessor> &tiles) __asm__("FUN_0925f810");

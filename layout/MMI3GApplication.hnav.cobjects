@@ -5108,6 +5108,8 @@ split src/MMI3GApplication/hydra/CGTaskWorkerThread.cc
 split src/MMI3GApplication/hydra/CGTestOpenFromFileTask.cc
 split src/MMI3GApplication/hydra/CGdbTmcRangeReader.cc
 split src/MMI3GApplication/hydra/CBlockIterator_packedPoint.cc
+split src/MMI3GApplication/hydra/atlasLookupValue.cc
+split src/MMI3GApplication/hydra/CGdbTileElements_getString.cc
 split src/MMI3GApplication/nav/CStreetInfoList.cc
 split src/MMI3GApplication/tuner/CGAMFMTunerConfig.cc
 split src/MMI3GApplication/tuner/CGAMFMTunerDevCtrl.cc
@@ -5826,6 +5828,8 @@ split src/MMI3GApplication/isdb/CISLitCodeTable.cc
 split src/MMI3GApplication/isdb/CGdbCursor_dtor.cc
 split src/MMI3GApplication/isdb/CGdbContentPointIterator_reset.cc
 split src/MMI3GApplication/isdb/CGdbContentPointIterator_open.cc
+split src/MMI3GApplication/isdb/CLitCharacterStatistics.cc
+split src/MMI3GApplication/isdb/CGdbTileGeometry_precise.cc
 split src/MMI3GApplication/nav/CRGLaneInfoCalc_dtor.cc
 split src/MMI3GApplication/nav/CRGRPE_state_dtors.cc
 split src/MMI3GApplication/nav/CRGXacMap_dtor.cc
@@ -10325,6 +10329,11 @@ split src/MMI3GApplication/mapviewer/CGMapStyleHandler_dump.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleHandler_adjustColor.cc
 split src/MMI3GApplication/mapviewer/CGMapScrollParameters.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleStreet_perpendicular.cc
+split src/MMI3GApplication/mapviewer/CGTileAccessor.cc
+split src/MMI3GApplication/mapviewer/CGCollector_restoreTiles.cc
+split src/MMI3GApplication/mapviewer/CGCollector_deleteTile.cc
+split src/MMI3GApplication/mapviewer/CGMapColorTools_notImplemented.cc
+split src/MMI3GApplication/mapviewer/GMapTriangleTools_isOnLine.cc
 split src/MMI3GApplication/nav/CCollationTablePool.cc
 split src/MMI3GApplication/nav/CCollationTables.cc
 split src/MMI3GApplication/nav/collationCharacters.cc
