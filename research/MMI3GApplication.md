@@ -1003,6 +1003,11 @@ Parked:
   its own pseudo (r0, where the status died) and a copy to the result; ours folds the two in combine. Ruled out: the status
   variable reused for the flag (`value = value == 1; result = value;`) with `int` and `unsigned`, a `bool` flag local, the
   result set before or in both arms. A switch gives branches. The same unfolded copy is parked in `0887e638` and `0890de20`.
+  The `seq` expander writes the flag as a plain move from the T register, and combine never folds a copy from a
+  one-register class (`cant_combine_insn_p`), so a flag expanded into a temporary and then copied to the result would
+  stay two instructions; in ours the flag is expanded straight into the result. Also ruled out: 84 forms of a separate
+  flag variable (`bool`, `char`, `short`, `int` and unsigned types; uninitialised, 0 or 1; assigned from the comparison,
+  from `? 1 : 0`, from an `if`/`else`, or returned directly).
 - Untried: about 1060 functions in 0x835-0x836 (FSM trigger bodies), 0x842, 0x860, 0x89b and 0x906-0x911 stay in asm; none of the `tools/gen*.py` generators found a new match in them (run with `GEN_ASM` pointing at a directory of symlinks to just the candidates).
 
 ## Eng/HDD/USB leftovers, round 14 (mmi-usb11)
