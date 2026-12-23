@@ -10569,3 +10569,12 @@ split src/MMI3GApplication/mapviewer/CGTexTileLists.cc
 split src/MMI3GApplication/mapviewer/CGRouteDataLists.cc
 split src/MMI3GApplication/mapviewer/CGDrawJobLists.cc
 split src/MMI3GApplication/mapviewer/CGTmcLists.cc
+split src/MMI3GApplication/mapviewer/CGRouteSetting.cc
+split src/MMI3GApplication/mapviewer/CGTmcData.cc
+split src/MMI3GApplication/mapviewer/CGTmcMessage.cc
+split src/MMI3GApplication/mapviewer/CGTmcSearches.cc
+split src/MMI3GApplication/mapviewer/CGTexTileRenderer.cc
+split src/MMI3GApplication/mapviewer/CGDrawStyle.cc
+split src/MMI3GApplication/mapviewer/CGMapListFinds.cc
+split src/MMI3GApplication/mapviewer/CGRouteData.cc
+split src/MMI3GApplication/mapviewer/CGRouteViewControl.cc

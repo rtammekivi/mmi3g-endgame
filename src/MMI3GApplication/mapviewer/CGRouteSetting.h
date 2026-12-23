@@ -1,0 +1,78 @@
+#ifndef CGROUTESETTING_H
+#define CGROUTESETTING_H
+
+class CHBMutex;
+
+extern CHBMutex routeSettingMutex __asm__("d_09d8aa34");
+
+int lockMutex(CHBMutex *mutex) __asm__("FUN_0804c770");
+int unlockMutex(CHBMutex *mutex) __asm__("FUN_0804bd28");
+
+class CGRouteSettingLock {
+public:
+    CGRouteSettingLock() : m_mutex(&routeSettingMutex) { lockMutex(m_mutex); }
+    ~CGRouteSettingLock() { unlockMutex(m_mutex); }
+
+private:
+    CHBMutex *m_mutex;
+};
+
+struct CGRouteSegment {
+    CGRouteSegment(int first, int last, int style, int color, int width, int outline);
+
+    int m_values[6];
+};
+
+struct CGSelectedRouteSegment : CGRouteSegment {
+    CGSelectedRouteSegment(int first, int last, int style, int color, int width, int outline);
+    void select() { m_selected = 1; }
+
+    int m_selected;
+};
+
+struct CGRouteSegmentList {
+    ~CGRouteSegmentList();
+    CGSelectedRouteSegment &at(int index) __asm__("FUN_09338a84");
+    void remove(int first, int last) __asm__("FUN_093415f0");
+    int count() const { return m_count; }
+
+    int m_count;
+    int m_capacity;
+    CGSelectedRouteSegment *m_data;
+    int m_default[7];
+};
+
+class CGRouteSetting {
+public:
+    int m_visible;
+    int m_color;
+    int m_style;
+    int m_enabled;
+    int m_priority;
+    int m_width;
+    CGRouteSegmentList m_segments;
+    int m_references;
+    int m_number;
+    int m_changed;
+    int m_pending;
+};
+
+class CGRouteSettingHolder {
+public:
+    CGRouteSettingHolder();
+    ~CGRouteSettingHolder();
+    CGRouteSettingHolder &operator=(const CGRouteSettingHolder &other) __asm__("FUN_09341404");
+    void setAttributes(int visible, int color, int style, int enabled) __asm__("FUN_09341038");
+    void setPriority(int priority) __asm__("FUN_093410c4");
+    void setWidth(int width) __asm__("FUN_0934112c");
+    void removeUnselected() __asm__("FUN_09341774");
+    void clearSelection() __asm__("FUN_09341ab0");
+
+private:
+    void apply(CGRouteSetting *setting, int visible, int color, int style, int enabled) __asm__("FUN_09340ff4");
+    void release() __asm__("FUN_093413a0");
+
+    CGRouteSetting *m_setting;
+};
+
+#endif

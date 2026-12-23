@@ -72,7 +72,7 @@ struct CGRouteSection {
     CGRouteSection();
 
     int m_id;
-    int m_range[2];
+    unsigned long long m_segment;
     int m_length;
     CGRoutePosition m_position;
     int m_state;

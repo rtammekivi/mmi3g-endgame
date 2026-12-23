@@ -55,7 +55,7 @@ struct CGDrawLabel {
     CGDrawLabel();
 
     int m_id;
-    int m_range[2];
+    unsigned long long m_segment;
     int m_priority;
     CGMapNamedObject m_object;
     CGScreenRect m_area;
