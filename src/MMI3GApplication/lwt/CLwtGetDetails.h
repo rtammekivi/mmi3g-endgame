@@ -17,7 +17,7 @@ struct SLwtDetailsRequest : public SLwtRequest {
     CISLitColumns m_columns;
     unsigned m_flags;
     int m_116c;
-    char m_texts[132];
+    char m_texts[128];
     char m_identifier[TextSize];
 };
 
