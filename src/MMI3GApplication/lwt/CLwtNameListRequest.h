@@ -7,10 +7,13 @@
 #include "CLwtListReply.h"
 #include "CLwtNameList.h"
 
+struct CLwtPoiResultEntry;
+
 class CLwtEntryDetail {
 public:
     virtual ~CLwtEntryDetail();
     virtual int write(const SLwtNameResult &result, void *entry) = 0;
+    virtual int writePoi(const CLwtPoiResultEntry &poi, void *entry) = 0;
     unsigned getSize() const __asm__("FUN_08f1e54c");
 };
 

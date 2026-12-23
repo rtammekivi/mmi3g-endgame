@@ -58,6 +58,9 @@ struct SLwtPoiRequest {
     enum { NameSize = 120, NameAmount = 33, SearchCategory = 1, SearchNames = 2, FilterAmount = 64 };
 
     CNavDataQueue *getQueue() const __asm__("FUN_08f16f24");
+    CNavDataQueue *getStatusQueue() const __asm__("FUN_08f25a3c");
+    unsigned short getHandle() const __asm__("FUN_08f25a4c");
+    unsigned short getJob() const __asm__("FUN_08f264ac");
     int hasNames() const __asm__("FUN_08f16f34");
     SLwtPoiRequest();
     void copyMessage(const SLwtPoiMessage *message, int search) __asm__("FUN_08f1e16c");
@@ -70,6 +73,7 @@ struct SLwtPoiRequest {
     int getFlags() const __asm__("FUN_08f1c678");
     void finish() __asm__("FUN_08f1e150");
     void copyColumns(CISLitColumns *columns) const __asm__("FUN_08f1e480");
+    const char *getText() const { return !m_1728 ? m_name : m_detail; }
     int getCategoryType() const { return m_search == SearchCategory ? m_categoryType : 0; }
     int getTypeX() const { return m_search == SearchCategory ? m_typeX : 0; }
     int getTypeY() const { return m_search == SearchCategory ? m_typeY : 0; }
@@ -120,9 +124,21 @@ struct SLwtPoiRequest {
     };
 };
 
+struct SLwtPoiResultMessage {
+    SLwtPoiResultMessage(CNavDataQueue *queue, unsigned short handle, unsigned short job);
+
+    void *operator new(unsigned, void *place) throw() { return place; }
+
+    CNavDataQueue *m_queue;
+    unsigned short m_handle;
+    unsigned short m_job;
+    int m_error;
+};
+
 class CLwtPoiSearchResultBase {
 public:
     CLwtPoiSearchResultBase();
+    CLwtPoiSearchResultBase(CNavDataQueue *queue);
     virtual ~CLwtPoiSearchResultBase();
     virtual void setRequest(const SLwtPoiRequest &request) __asm__("FUN_08f265b4");
     virtual int isFinished(const SLwtPoiRequest &request, int isActive) __asm__("FUN_08f16f98");
@@ -132,7 +148,7 @@ public:
     void sendMessage(const SLwtPoiRequest &request, int size) __asm__("FUN_08f26664");
 
     SLwtPoiRequest m_request;
-    int m_handle;
+    CNavDataQueue *m_replyQueue;
 };
 
 #endif

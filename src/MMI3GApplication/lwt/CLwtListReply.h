@@ -12,6 +12,11 @@ public:
     void setHasPrevious(int hasPrevious) __asm__("FUN_08f0dd34");
     int getSize() const __asm__("FUN_08f0723c");
     static int getMaximumSize() __asm__("FUN_08f07224");
+
+    int m_queue;
+    unsigned short m_job;
+    unsigned short m_handle;
+    int m_error;
 };
 
 class CLwtListEntry {
