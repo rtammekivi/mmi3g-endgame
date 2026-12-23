@@ -435,7 +435,9 @@ object paco_releasearray .text 0002539c 000253ec
 object paco_releasesamples .text 000253ec 00025550
 object scfservice_sendgcfresp .text 000257c8 00025984 .rodata 0004a3f4 0004a598
 object scfservice_setheaderinfocb .text 00025984 00025a0c .rodata 0004a598 0004a644
+object scfservice_getcolumndefcb .text 00026330 00026688 .rodata 0004ad34 0004affc
 object scfservice_setcolumndefcb .text 00026688 00026710 .rodata 0004affc 0004b0a4
+object scfservice_getkeyinfocb .text 000269c0 00026c5c .rodata 0004b394 0004b5f4
 object scfservice_setkeyinfocb .text 00026c5c 00026ce4 .rodata 0004b5f4 0004b680
 object scfservice_getseparatorcb .text 00026ce4 00026f38 .rodata 0004b680 0004b864
 object scfservice_setseparatorcb .text 00026f38 00026fc0 .rodata 0004b864 0004b8f8
