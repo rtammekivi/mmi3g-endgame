@@ -22,6 +22,8 @@ enum {
 
 enum { HideModels = 0x800, ModelConfiguration = 3 };
 
+template <> const int &CHBList<int>::operator[](int index) const;
+
 class CGSceneryData {
 public:
     int isEnabled() const __asm__("FUN_08d12a18");
