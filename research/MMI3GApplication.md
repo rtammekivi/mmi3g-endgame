@@ -3110,8 +3110,16 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 ## Persistence controllers (0x088f0000-0x0892ffff, `persistence/`)
 
 - Parked:
-  - `088f8cf4` (`CIRCPresCtrl::processResponse`, 2600 bytes): only the 4-byte big-endian block size differs, its third
-    byte in `r1` and fourth in `r2`, swapped in ours. Ruled out: about 100 forms of the reader.
+  - `088f8cf4` (`CIRCPresCtrl::processResponse`, 2600 bytes): draft `CIRCPresCtrl_response.cc`, written again from
+    the listing with the log access classes now in `CPersistencePresCtrl.h`, 13 lines left: only the 4-byte
+    big-endian block size differs, its third byte in `r1` and fourth in `r2`, swapped in ours, so ours loads the third
+    byte before the low pair is combined. What the rest needed: case order 0x502, 0x500, 0x501, 0x503; the id as
+    `(p[1] | p[0] << 8) | (unsigned short)(p[2] << 12)` (the shifted operand is expanded first); `unsigned sizeOneBlock
+    = 11` as a variable; `SIRCLogFile file = SIRCLogFile()`; `bytes += offset` after the area trace. The fourth byte
+    has to lose to the high half in local-alloc: sharing its variable with the block size's low byte gives that (4
+    lines left) but then the later load goes through `r1` (`extu.b r1,r2`), and a variable live outside the block
+    gives it too, so the original's fourth byte is probably not block-local. Ruled out: about 150 forms of the reader
+    (byte, short and int variables, casts, one accumulator, `+`, statement orders, the `p += 5` position).
   - `089015a8` (database default buffer value): the second table's address is computed early in `r12` and `this` is
     spilled in the original. Ruled out: pointer locals, separate counts, orders, `memcpy` forms.
     Retry 881 (written from the listing: tables `d_096bba28` 9 x `{ns, key, const char *text}` and `d_096bba94` 3 x
