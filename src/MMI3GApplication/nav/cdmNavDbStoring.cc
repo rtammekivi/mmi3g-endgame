@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: __movstrSI12_i4=0x0804d180 memcmp=0x0804b44c memcpy=0x08049910 memmove=0x0804929c qsort=0x09388e40 strcpy=0x08048cd0 stricmp=0x0804a764 strlen=0x0804cc08 strncmp=0x0804b0cc strncpy=0x0804b1ac */
+/* asmtree-syms: __movstrSI12_i4=0x0804d180 memcmp=0x0804b44c memcpy=0x08049910 memmove=0x0804929c sortEntries=0x09388e40 strcpy=0x08048cd0 stricmp=0x0804a764 strlen=0x0804cc08 strncmp=0x0804b0cc strncpy=0x0804b1ac */
 #include "cdmDbInfo.h"
 #include "cdmFileHandle.h"
 #include "cdmNavDbMemory.h"
@@ -69,7 +69,7 @@ extern const short *lowerCase __asm__("d_09a610ec");
 
 extern "C" {
 int memcmp(const void *first, const void *second, unsigned int size);
-void qsort(void *data, unsigned int count, unsigned int size, int (*compare)(const void *, const void *));
+void sortEntries(void *data, unsigned int count, unsigned int size, int (*compare)(const void *, const void *));
 int strncmp(const char *first, const char *second, unsigned int size);
 }
 int printText(char *text, int size, const char *format, ...) __asm__("FUN_08e85840");
@@ -550,7 +550,7 @@ int storeNavDb(char **buffer, unsigned int *size, int discs, int *index, const c
         }
         setNavDbNamesOffset(newIndex, end - *buffer);
         if (!isSkipped) {
-            qsort(files, count, fileSize, compareNavDbEntries);
+            sortEntries(files, count, fileSize, compareNavDbEntries);
             error = compressNames(files, newIndex, buffer, &end);
             if (error)
                 break;
