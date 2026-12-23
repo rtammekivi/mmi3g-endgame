@@ -9760,3 +9760,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   applied to the variable itself (`way = offsets[i]; SWAP(way); way = (unsigned short)way * 2;`), not an inline returning the swapped value. The extra
   references also raise the variable's allocation priority (3 * refs / live length once it has 8), which moved every other scratch register.
 - **A value-returning callee** (`char *shrinkBlock()` against `void`) puts the address of a discarded call in `r0` instead of `r1`.
+- **Nested loops entered at the inner test**: `bra outer_test` first, then the inner body, the inner test, `i++`, the outer test, the element load and `bra inner_test`
+  (nothing rotated, while loops without an inner loop are) is a list macro that fetches in the condition: `for (i = 0; i < n && (x = list[i], 1); i++) for (...)`. The
+  fetch stops the copy of both loop tests; in a loop without an inner loop the macro compiles like the plain form.
+- An inline helper returning `short` (or `bool`) instead of `int` keeps the caller's `tst` of a constant result; returned as `int` the jump is threaded.
+- An index that is sign-extended at every use (`add #1,r7; exts.w r7,r0`) instead of once per step is a one-member struct (`struct { short m_index; }`).
