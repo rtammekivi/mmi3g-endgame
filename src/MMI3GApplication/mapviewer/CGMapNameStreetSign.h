@@ -77,6 +77,7 @@ public:
 };
 
 struct SGMapSignLimits;
+class CGMapNameTileSource;
 struct CGMapPoiInfo;
 
 class CGMapSignStyle {
@@ -120,7 +121,7 @@ public:
     CGMapNameStreetSign(SGMapStreetSignSource &source);
     virtual ~CGMapNameStreetSign();
     virtual void addCollisions(CGMapCollision *collision) __asm__("FUN_0929251c");
-    virtual void draw(CGMapNameDrawContext *context, int pass, int isAll, void *target);
+    virtual void draw(CGMapNameDrawContext *context, int pass, int isAll, void *target) __asm__("FUN_092922f4");
     virtual void move(const SGMapNamePoint &offset) __asm__("FUN_092925a0");
     virtual void boundingRect(CGMapNameRect &rect, CGMapNameContext *view);
     virtual int overlaps(CGMapNameContext *context, const CGMapNameRect &rect) __asm__("FUN_0929293c");
@@ -128,12 +129,18 @@ public:
     virtual void resetImages(CGMapNameDrawContext *context);
     virtual int releaseImages(CGMapNameContext *view, const SGMapNamePoint &offset, CGMapNameDrawContext *context, void *target, int mode) __asm__("FUN_09292198");
     virtual int indexOf(const SGMapNamePoint &from, const SGMapNamePoint &to) __asm__("FUN_092928f0");
-    virtual int isSame(const SGMapStreetSignSource &source);
+    int isSame(const SGMapStreetSignSource &source);
     virtual void set(const SGMapStreetSignSource &source) __asm__("FUN_092916cc");
     virtual int update(CGMapNameContext *view, int changes, SGMapStreetSignSource &source, int mode) __asm__("FUN_09293b70");
     virtual int show(CGMapNameContext *view, int changes, void *target, SGMapStreetSignSource &source, CGMapNameDrawContext *context, int mode) __asm__("FUN_09292df8");
-    virtual void sign24();
+    virtual int refresh(CGMapNameContext *view, int changes, SGMapStreetSignSource *source, CGMapNameDrawContext *context, CGMapNameTileSource *tiles,
+                        int mode) __asm__("FUN_092938b8");
+    virtual void sign24() __asm__("FUN_092925ce");
+    virtual int collectNames(const SGMapNamePoint &point, int radius, SGMapNameHits *hits) __asm__("FUN_09293c60");
     virtual int describe(CGMapPoiInfo *info, const SGMapNamePoint &point, int index) __asm__("FUN_092929bc");
+    virtual int releaseUnused(CGMapNameDrawContext *context, int pass) __asm__("FUN_09292284");
+    virtual int refreshFaces(CGMapNameContext *view, int changes, CGMapNameDrawContext *context, CGMapNameTileSource *tiles, int mode)
+        __asm__("FUN_092931b4");
     int isPlaceFree(CGMapNameContext *view, const SGMapNamePoint &position, const SGMapNamePoint &screenPosition, const SGMapNamePoint &distance) __asm__("FUN_092917f0");
     int placeSign(CGMapNameContext *view, SGMapStreetSign *sign, unsigned short index, unsigned long long tileId, unsigned short element,
                   const CGMapNameRect &area, const CGMapNameRect &displayRect, const SGMapSignLimits &limits) __asm__("FUN_0929194c");
@@ -148,6 +155,7 @@ public:
     void discard(CGMapNameDrawContext *context, SGMapStreetSign *sign) __asm__("FUN_09292868");
     void removeDiscarded(CGMapNameDrawContext *context) __asm__("FUN_09292604");
     void removeWithoutImage() __asm__("FUN_09292138");
+    void keepMostCentral(CGMapNameContext *view, CGMapNameDrawContext *context, CGMapNameTileSource *source) __asm__("FUN_09292690");
     void updateBounds() __asm__("FUN_09292d3c");
 
 private:

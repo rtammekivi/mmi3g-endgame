@@ -195,13 +195,21 @@ public:
     CGTexturedFace(int texture, float scale, float x, float y, float width, float height, int mode, float priority, int layer);
     CGTexturedFace(int texture, float scale, float x, float y, float width, float height, int mode, float priority, float directionX, float directionY, int layer);
     ~CGTexturedFace();
+    void setElement(const unsigned long long &tile, unsigned short element)
+    {
+        m_tile = tile;
+        m_element = element;
+    }
 
     int m_texture;
     int m_4;
     int m_kind;
     int m_12[12];
     int m_isShared;
-    int m_64[10];
+    int m_64[6];
+    unsigned long long m_tile;
+    unsigned short m_element;
+    int m_100;
 };
 
 struct SGMapNameFaceAnchor {
@@ -218,6 +226,8 @@ struct SGMapNameFaceAnchor {
 };
 
 struct SGMapNameFace {
+    SGMapNameFace() : m_face(0), m_offsetX(0), m_offsetY(0) {}
+
     CGTexturedFace *m_face;
     float m_offsetX;
     float m_offsetY;

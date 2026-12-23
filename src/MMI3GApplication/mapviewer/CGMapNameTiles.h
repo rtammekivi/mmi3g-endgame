@@ -103,6 +103,7 @@ public:
     virtual void source4();
     virtual void source5();
     virtual CGNamingTileDataPtr tile(unsigned long long tile);
+    virtual int isAvailable(unsigned long long tile);
 };
 
 extern unsigned lineBufferSize __asm__("d_09a5f2f4");
