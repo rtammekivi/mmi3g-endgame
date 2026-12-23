@@ -21,6 +21,8 @@ behind the asm-first link (ld 2.16.1, `hashorder split`, `--gc-sections`).
 - `0804433c` isVideoLayerMoved: 4 instructions off. The original keeps a separate last `mov #0,r1` block behind a plain
   `bf.s` with `add #64,r2` in the slot; ours puts the `mov #0` in the slot. Ruled out: a result variable (with and
   without init), a missing else, else-if against separate ifs, the place of the null check.
+  A second predecessor of the final return (a last arm that falls into it) gives the separate `mov #0,r1` block, but
+  then the arms before it change.
 - `08044424` getVideoLayerPosition: the logic matches, 29 instructions off, only in where the `return -1` blocks after
   the loops sit. Ruled out: a function-level index, a position variable, an inline helper, breaks.
 - `0804636c` calculateBounds: the logic matches, register allocation differs (original: node r10, y1 r11, x2 r12, w r13,

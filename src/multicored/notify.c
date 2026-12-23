@@ -1,5 +1,6 @@
 #include <errno.h>
 #include <pthread.h>
+#include <signal.h>
 #include <string.h>
 #include <sys/iofunc.h>
 #include <sys/neutrino.h>
@@ -89,4 +90,71 @@ int io_notify(resmgr_context_t *ctp, io_notify_t *msg, buffer_ocb_t *ocb)
         MC_DEBUG(2, 0x400, "resmgr armed: %1d, trig %08x, bytes %04d\n", armed, trig, ocb->f2c->used);
     }
     return ret;
+}
+
+int notify_channel(conn_t *filter, int channel, buffer_ocb_t *ocb)
+{
+    buffer_ocb_t *cur = ocb;
+    conn_t *conn;
+    int err;
+
+    if (channel == 0)
+        return 0;
+    conn = filter;
+    if (ocb == NULL) {
+        buffer_ocb_lock();
+        cur = buffer_ocbs;
+    } else if (conn == NULL) {
+        conn = ocb->attr->conn;
+    }
+    while (cur != NULL) {
+        if (cur->attr != NULL && channel == (cur->attr->attr.inode & channel) && cur->attr->conn == conn) {
+            if (conn->fc0 == channel) {
+                cur->offset = 0;
+                if ((cur->notify_flags & 1) && cur->notify_signal != 0) {
+                    MC_DEBUG(0, 0x400, "notify_channel\tpid %d, tid %d\n", cur->pid, cur->tid);
+                    err = SignalKill_r(0, cur->pid, cur->tid, cur->notify_signal, -1, conn->multicons->level);
+                    if (err != 0)
+                        MC_DEBUG(0, 0x400, "notify_channel\tSignalKill %d FAILED (%s), pid %d, tid %d\n",
+                                 cur->notify_signal, strerror(err), cur->pid, cur->tid);
+                    cur = cur->next;
+                    continue;
+                }
+            }
+            MC_DEBUG(0, 0x400, "notify_channel\tino %08x, ioflag %08x, %08x\n", (int)cur->attr->attr.inode,
+                     cur->ioflag, cur->ioflag & 0x80);
+            if (cur->reply->f0 != 0) {
+                reply_blocked(cur);
+            } else if (cur->ioflag & 0x80) {
+                iofunc_notify_trigger(cur->notify, 2, 0);
+                iofunc_notify_trigger(cur->notify, 1, 1);
+            }
+        }
+        if (ocb != NULL)
+            break;
+        cur = cur->next;
+    }
+    if (ocb == NULL)
+        buffer_ocb_unlock();
+    return 0;
+}
+
+int io_unblock(resmgr_context_t *ctp, io_pulse_t *msg, buffer_ocb_t *ocb)
+{
+    int status = 0;
+
+    MC_DEBUG(3, 0x100, "  io_unblock\t\"%s\"\n", ocb->attr->name);
+    status = iofunc_unblock_default(ctp, msg, (iofunc_ocb_t *)ocb);
+    if (status != _RESMGR_DEFAULT)
+        return status;
+    if (ocb->reply->blocked > 0) {
+        MC_DEBUG(0, 0x400, "io_unblock: rcvid %d\n", ocb->reply->rcvid);
+        if (MsgReply(ocb->reply->rcvid, 0, &status, 0) < 0)
+            MC_DEBUG(0, 0x100, "io_unblock: %s\n", strerror(errno));
+        ocb->reply->rcvid = 0;
+        ocb->reply->blocked = 0;
+    } else {
+        notify_channel(NULL, ocb->attr->attr.inode, ocb);
+    }
+    return status;
 }

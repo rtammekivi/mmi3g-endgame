@@ -10809,3 +10809,91 @@ from the final code.
 - Same instructions, but a literal pool one block off, or `.align 5` ahead of a pool: a cold one-instruction block was
   copied into a delay slot and deleted after the pools were placed, and it stood elsewhere in the original. Compare the raw
   bytes and the size, not only the instructions, then find the block's weight in `.bbro` (`sdc_enumerate`).
+- **Several error paths end `bra L; nop` and `L` stands behind one path's `jsr`/`mov #-1` pair**: cross-jumping merged
+  their common `ret = -1; break;` tails and reorg copied the `mov` back into each `jsr` slot. A path that jumps to the
+  loop with a filled slot instead has its statements the other way round (`ret = -1; error(...)`). Which block keeps
+  the shared tail follows the block numbers, so the order of the `case`s; try the option string's order
+  (dev-sysregs `parse_options`).
+- **A global struct's pointer member is loaded again in each block of a loop while the firmware loads it once ahead**
+  (and reaches the first fields through one walking pointer): the function works on a local pointer to the struct
+  (`state_t *d = &state;`). Each `state.x` makes its own pseudo for the address, so gcse sees the loads behind a
+  `switch` as different expressions; with `d->x` they are one, and loop.c hoists it (dev-sysregs `dma_error_isr`).
+- Blocks behind the loop in another order (the return block before or after out-of-line `case` arms): try one result
+  variable with a single `return` against early returns; the join block gets another frequency.
+- **A run of field stores scheduled in another order, with a byte store at its end**: the byte goes through a
+  pointer, not a field reference (`strcpy(p->text, "")` on a `char` array, which GCC turns into one `mov.b`). A plain
+  `p->c = 0` is known not to overlap the other fields, so sched2 orders it freely; the pointer store depends on every
+  store before it. `-fsched-verbose=5` with `-dR` prints the dependences and priorities (multicored `cmd_args_create`).
+- **A local and a hoisted function address swap two callee-saved registers**: declare the first call as the
+  initialiser (`T *p = malloc(...); int i = 0;`). The `i = 0` then stands behind the call, its life is shorter and it
+  is allocated first; the scheduler still moves the `mov #0` ahead of the `jsr`.
+- A loop's first compare uses a parameter's register for the zero (`cmp/gt count,argv`) when the loop has no own
+  `i = 0` and stands in the `argv == NULL` arm written first: cse then knows both as zero and keeps the older one.
+- Two base registers for one structure (`p + 0x1fc`, `p + 0x23c`) in other registers, or one reused: local-alloc gives
+  overlapping lives different registers. The statement that first needs the far base stands earlier than its store
+  suggests: put it before the last statement using the near base and before the last use of a constant register
+  (multicored `log_init`: `flags` right behind the `memset`).
+- **A `while (a && b)` loop whose bottom tests `a` and branches back to the `b` test (`bt.s top`, then `bra` out), ours
+  the other way round, with the walked pointer in another register**: write the rotation out,
+  `if (a) { do { if (!b) break; ...; } while (a); }` (multicored `log_first_buffer`).
+- A parameter copied to its callee-saved register only after an early return test (`mov r4,r13` behind the `bt.s`,
+  while the other parameters are copied in the prologue) is a local assigned there: `if (channel == 0) return 0; conn =
+  filter;`. The parameter then lives in its argument register up to that point (multicored `notify_channel`).
+- Two out-of-line failure blocks in the wrong order behind the function, or the first one's test inverted (`bf` to a
+  block at the very end): each failure sets the result and returns the variable, `sl = NULL; return sl;`, not `return
+  NULL`. An argument tested in its own register while a second copy is used after it (`mov r4,r8`, `mov r4,r10`) is a
+  local `sl = loop` with the test on the parameter (multicored `sloop_init`).
+- `a || n == 0` as two branches in the firmware, ours one test (`movt`, `or`, `tst`): fold evaluates the right side
+  unconditionally when both its operands are simple (a local and a constant). The firmware's counter is not a plain
+  local: a member of a local struct (`struct { int n; } active`) keeps the short circuit and still lives in a register.
+  With the right side a memory test (`n == 0 || (p->flags & BIT)`) nothing is merged, but the order is the other one.
+- Of two locals initialised to 0, cse uses the one that lives longer as the zero in later compares: put the arm with
+  the last use of the wanted one later in the source (`if (fd < 0) {...} else {loop over i}`).
+- `xor #1,r0`, `and #1,r0`, `tst r0,r0` for a clear bit: `((flags >> 25) & 1) == 0`, not `!(flags & 0x2000000)`.
+- `ccmatch.sh` does not compare relocation targets: a wrong callee or global in an otherwise identical function shows
+  only in `<binary>-verify`; `cmp -l` against the firmware file then gives the pool entry.
+- Two call-saved registers swapped between a loop flag and a parameter, everything else equal: the allocation order
+  follows the block frequencies, so change which arm of the loop is the exception. `if (n <= 0) {...; continue;}`
+  followed by the common work, not `if (n > 0) {work} else {...}`, gave the flag the lower register (multicored
+  `multicons_flush`).
+- A value tested and then found in an argument register instead of `r1` (`mov.l @(48,r9),r6`, `cmp/pl r6`) is passed
+  to the next call: the callee has one more parameter than the draft gives it.
+- A loop entered in the middle with no null test after the advance (`buf = next; size test; bf top`) is `for (;;)` with
+  both exits as `break`, not `while (cond)` with a `break`. A value loaded into `r0`, tested and copied to its
+  variable's register afterwards is the member tested in the `if` and read again in the arm (`if (p->x == NULL) {...}
+  else { buf = p->x; ...}`), not a variable loaded first (multicored `multicons_input_buffer`).
+- A zero for an initialiser in a call-saved register that is reused at once (`mov #0,r9`, `mov.l r9,@r15`, then `r9`
+  is something else): a pointer or counter declared before it with its own `= NULL` or `= 0`, living in that register
+  later. `tst r1,r2` then `xor r2,r1` with the global in `r1`: `if (flags & global) global ^= flags`, the operand order
+  of the test decides the load order (multicored `cmd_vopts`).
+- A result compared in `r0` (`cmp/eq #-1,r0`, `cmp/eq #1,r0`) with the arms out of line is a `switch` on the call; the
+  case written first is the block placed first behind the function (multicored `console_parse_command`: `case 1` before
+  `case -1`).
+- Argument checks that branch one by one to a shared `return -1` (`tst r4,r4`, `bt.s`, `tst r5,r5`, `bt`) are separate
+  `if (x == NULL) return -1;` statements: one `if (a == NULL || b == NULL || ...)` is folded to `movt`/`or` (multicored
+  `io_attr_init`).
+- The same register swap between a counter and a size parameter in a three-way loop body: negate the first test and
+  nest the others in it, `if (c != 3) { if (c == 8) {...} else i++; } else {...}`; `if`/`else if`/`else` and `continue`
+  forms keep the swap (multicored `console_input`).
+- An indexed byte store whose address is built as `mov index; add base; add #offset` is an array member
+  (`p->out[n] = c`). Indexing a pointer to the first byte (`(&p->first)[n]`) starts from the base register instead.
+  An anonymous union lays the array over members other functions already name.
+- The `movt`/`or` result of an entry test kept in its register and stored later as a zero is a named local
+  (`int full = room <= 0 || p == NULL; if (full) return 0; ... p->pending = full;`). The local also frees the
+  parameter register, so a `char` parameter is sign-extended into a call-saved one (multicored `multicons_switch`).
+- Two byte stores of one constant that share the constant's register while the second address is built in another
+  are a chained assignment (`p->a = p->b = 0xe5`); two statements load the constant into the other register.
+- Stores of zero in a loop come out in a different order than written when their addresses are too far for one
+  displacement: permute the statements instead of reshaping the loop (multicored `multicons_init`).
+- A block above the loop body holding one store and the loop test, jumped over on entry and repeated at the end of the
+  arm, is the `for` increment: `for (; room - esc > n; mc->escaped = 0) { ...; if (c == esc && !mc->escaped) {...} }`
+  with a positive `if` and no else. The store written in both arms keeps the registers but puts the arm out of line.
+- `cmp/eq` operand order between two loaded bytes: read the first into a `char` local and compare the local.
+- Two locals swapping call-saved registers with equal weight: swap their declarations.
+- A byte read twice, once for a `switch` and again in the default case's message, with nothing stored between on that
+  path: the message stands after the switch behind a flag the default case clears (`known = 0`), and the other cases
+  store through a pointer. The stores kill the byte at the join and jump threading moves the message back into the
+  default case (multicored `verbose_parse`).
+- Block order can hang on a frequency a hair under a threshold of the reorder pass (`-da`, `.bbro`: a block alone in
+  its trace). A null test moved from an `if` around a loop into the loop condition (`for (i = 0; p != NULL && p[i] !=
+  NULL; i++)`) changes the frequencies without changing the instructions (multicored `starter_find`).

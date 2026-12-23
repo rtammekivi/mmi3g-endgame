@@ -22,13 +22,14 @@ The C is committed but not in `layout/dev-sysregs.cobjects`.
 - `bcmu_attach` (`0x08041b60`, `bcmu.c`): 1/160, `movua.l @r3+` for `movua.l @r3`, the compiler's `movua.l` pattern
   (`dev-i2c-hbfpga.md`). Identical with the diagnostic build. Packed views, bit-fields and 64-bit locals are worse.
 - `fpga_attach` (`0x08046d00`, `fpga_attach.c`): 7/208 around the unaligned BAR read, 2 with the diagnostic build.
-- `parse_options` (`0x08044f00`, `options.c`): 2/496, one delay slot after the failed `malloc`: `bra; nop` to the loop
-  end against `mov r9,r4` in the slot. Ruled out: order of the error statements, forms of the allocation and the loop.
+  The loop keeps three hoisted values: the address of `mmap_device_memory` and the addresses of both BAR halves (the
+  high one unused). The firmware gives them `r9`, `r10`, `r14` in that order, ours the halves first (`r9`, `r10`) and
+  the function last: gcse hoists all three, cprop puts the two constants back and loop.c hoists them again behind the
+  function address, which then has the longest life. Ruled out: a cast, operand order, two statements, no `phys`.
 - `dma_error_thread` (`0x08044180`, `dma_error.c`): 916/1360 by position, because the blocks move; the code of most
   blocks is equal. The CPU lookup is an inline function returning the entry, and the mapping code stands once per CPU.
-  Open: the lookup loop keeps an index and a pointer (`@(r0,r6)` and `r7`), the order of the error blocks.
-- `dma_error_isr` (`0x08044c00`, `dma_error.c`): 76/224. The second loop reaches `chcr`, `sar` and `error` through one
-  pointer and `dar`, `tcr` through base plus offset; ours loads the base again after the `switch`.
+  Open: the lookup loop keeps an index and a pointer (`@(r0,r6)` and `r7`), the order of the error blocks. A local
+  pointer to the state, which matched `dma_error_isr`, changes little here (906).
 - `parse_line` (`0x08045340`, draft `src/dev-sysregs/parse_line.c` in commit `606a8be6b1`, 5568 bytes): about three quarters of the instructions line up, the frame is
   116 bytes for 112. Found so far: the keyword table is a `const` list in `.rodata` (id, opening tag, closing tag, next)
   and the loop keeps the id for a `switch`; the frame gives the declaration order (name buffer, three 4-byte word

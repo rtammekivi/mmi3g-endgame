@@ -10,7 +10,7 @@ typedef struct cmd_args {
     int reserved;
     char **argv;
     int quoted;
-    char quote;
+    char quote[4];
     int len;
     unsigned int argc;
 } cmd_args_t;
