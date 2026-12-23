@@ -51,6 +51,8 @@ template <> CGCityLandUseMaterial::CHBMapEntry();
 template <> CGCityLandUseMaterial::~CHBMapEntry();
 
 struct CGCityLandUseMaterials {
+    CGCityLandUseMaterials();
+    ~CGCityLandUseMaterials();
     void resize(int count, const CGCityLandUseMaterial &value) __asm__("FUN_093663bc");
     void reserve(int capacity) __asm__("FUN_093662ec");
     int insertSorted(const CGCityLandUseMaterial &entry) __asm__("FUN_09366a70");

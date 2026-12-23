@@ -77,6 +77,7 @@ typedef CHBList<CGCityVisibleSpot> CGCityVisibleSpots;
 template <> CGCityVisibleSpot &CGCityVisibleSpots::operator[](int index);
 template <> const CGCityVisibleSpot &CGCityVisibleSpots::operator[](int index) const;
 template <> void CGCityVisibleSpots::reserve(int capacity);
+template <> CGCityVisibleSpots::CHBList();
 template <> CGCityVisibleSpots::~CHBList();
 
 #endif

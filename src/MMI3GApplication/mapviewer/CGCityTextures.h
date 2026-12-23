@@ -6,6 +6,8 @@
 
 class CGCityTextures {
 public:
+    CGCityTextures(int memoryLimit);
+    ~CGCityTextures();
     int isUpdateNeeded() const __asm__("FUN_09367bfc");
     int processImages() __asm__("FUN_09368a48");
     int releaseUnused(const CGHydraTileIdList &images) __asm__("FUN_09368f9c");

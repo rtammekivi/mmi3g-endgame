@@ -12,6 +12,8 @@
 
 class CGCityModelSemaphore {
 public:
+    CGCityModelSemaphore(int count, int flags);
+    ~CGCityModelSemaphore();
     int wait(int timeout) __asm__("FUN_080804bc");
     void signal() __asm__("FUN_08080678");
 
@@ -31,7 +33,27 @@ private:
 typedef CGSceneryContainerPointer<CGSceneryContainer> CGSceneryTilePointer;
 typedef CGSceneryContainerPointer<CGSceneryImageContainer> CGSceneryImagePointer;
 
+class CGCityVertexRanges {
+public:
+    CGCityVertexRanges(int isSorted);
+    ~CGCityVertexRanges();
+
+private:
+    int m_0[8];
+};
+
+class CGCityTileAreas {
+public:
+    CGCityTileAreas();
+    ~CGCityTileAreas();
+
+private:
+    int m_0[7];
+};
+
 struct CGCityOrigin {
+    CGCityOrigin() : m_x(0), m_y(0) {}
+
     int m_x;
     int m_y;
 };
@@ -93,9 +115,9 @@ protected:
 
     CGCityMaterialColors m_defaultMaterial;
     CGCityMaterialColors m_defaultLandUseMaterial;
-    int m_36[8];
+    CGCityVertexRanges m_ranges;
     CGCityTextures m_textures;
-    int m_292;
+    float m_292;
     CGSceneryPoint m_scale;
     CGCityOrigin m_origin;
     CGSceneryTextureId m_texture;
@@ -104,7 +126,7 @@ protected:
     float m_alpha;
     int m_356;
     CGCityLandUseMaterials m_landUseMaterials;
-    int m_400[7];
+    CGCityTileAreas m_tileAreas;
     CGCityVisibleSpots m_visibleSpots;
     CGCityVector m_496;
     float m_fadeStart;
