@@ -30,10 +30,13 @@ struct SGdbTileElement {
         __asm__("FUN_0924f74c");
 
     unsigned char m_type;
-    short m_2;
+    unsigned char m_minimumScale;
+    unsigned char m_maximumScale;
+    unsigned char m_3;
     short m_order;
     short m_6;
-    int m_8;
+    short m_8;
+    short m_rangeOffset;
     unsigned short m_numberOfPoints;
     short m_nameIndex;
     unsigned char m_nameKind;
@@ -67,6 +70,13 @@ public:
         return reinterpret_cast<const unsigned short *>(elements)[index];
     }
     unsigned getNumberOfElements() const { return m_numberOfElements; }
+    int getScale(unsigned index) const
+    {
+        return (m_scaleOffset && index <= 63) + 0
+                   ? *reinterpret_cast<const int *>(m_scaleOffset + reinterpret_cast<const char *>(this) + index * 4)
+                   : 0;
+    }
+    int getDefaultScale(unsigned index) const { return index <= 15 ? m_defaultScales[index] : 0; }
     int hasPoints() const { return m_numberOfPoints != 0; }
     int hasWays() const { return m_numberOfWays != 0; }
     int hasAreas() const { return m_numberOfAreas != 0; }
@@ -108,7 +118,8 @@ public:
     int m_nameOrderOffset;
     int m_104[2];
     int m_indexOffset;
-    int m_116[17];
+    int m_scaleOffset;
+    int m_defaultScales[16];
 };
 
 #endif

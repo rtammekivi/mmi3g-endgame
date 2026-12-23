@@ -1,9 +1,10 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/hydra */
-/* asmtree-syms: _ZNK13CTileAccessor7getFormEj=0x09246868 _ZNK13CTileAccessor14getDisplayNameEjjPvjPcPtPb=0x09246954 _ZNK13CTileAccessor20getExtendedAttributeEj=0x09246af0 _ZNK13CTileAccessor12getBoundingsEjR9STileRect=0x09246b74 _ZNK13CTileAccessor17getNumberOfPointsEj=0x09246c04 _ZNK13CTileAccessor9getPointsEjtjR15IPointsReceiver=0x09246c88 _ZNK13CTileAccessor12getTmcRangesEj=0x09246d24 _ZNK13CTileAccessor10readPointsEjtjtP10STilePoint=0x09246dc0 _ZN19CPointArrayReceiver8addPointEtiist=0x09246f1a _ZN19CPointArrayReceiverC1EttP10STilePoint=0x09246da8 _ZTV19CPointArrayReceiver=0x099f1644 */
+/* asmtree-syms: _ZNK13CTileAccessor18getBasicAttributesEjR20STileBasicAttributes=0x09246a10 _ZNK13CTileAccessor7getFormEj=0x09246868 _ZNK13CTileAccessor14getDisplayNameEjjPvjPcPtPb=0x09246954 _ZNK13CTileAccessor20getExtendedAttributeEj=0x09246af0 _ZNK13CTileAccessor12getBoundingsEjR9STileRect=0x09246b74 _ZNK13CTileAccessor17getNumberOfPointsEj=0x09246c04 _ZNK13CTileAccessor9getPointsEjtjR15IPointsReceiver=0x09246c88 _ZNK13CTileAccessor12getTmcRangesEj=0x09246d24 _ZNK13CTileAccessor10readPointsEjtjtP10STilePoint=0x09246dc0 _ZN19CPointArrayReceiver8addPointEtiist=0x09246f1a _ZN19CPointArrayReceiverC1EttP10STilePoint=0x09246da8 _ZTV19CPointArrayReceiver=0x099f1644 */
 #include "CTileAccessor.h"
 
 extern const CGnTraceContext traceForm __asm__("d_099f1918");
 extern const CGnTraceContext traceDisplayName __asm__("d_099f1924");
+extern const CGnTraceContext traceBasicAttributes __asm__("d_099f1930");
 extern const CGnTraceContext traceExtendedAttribute __asm__("d_099f193c");
 extern const CGnTraceContext traceBoundings __asm__("d_099f1948");
 extern const CGnTraceContext traceNumberOfPoints __asm__("d_099f1954");
@@ -40,6 +41,14 @@ int CTileAccessor::getDisplayName(unsigned elementIndex, unsigned, void *, unsig
         *isLast = false;
     *type = 0;
     return 0;
+}
+
+void CTileAccessor::getBasicAttributes(unsigned elementIndex, STileBasicAttributes &attributes) const
+{
+    CGnTraceScope trace(&traceBasicAttributes);
+    CHECK_ELEMENT_INDEX(&traceBasicAttributes, 346);
+    attributes.clearCodes();
+    attributes.clear(0);
 }
 
 int CTileAccessor::getExtendedAttribute(unsigned elementIndex) const

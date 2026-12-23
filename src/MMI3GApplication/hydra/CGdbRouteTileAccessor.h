@@ -25,6 +25,8 @@ struct SGdbRouteContent {
 struct SGdbRouteLine {
     enum { RouteVectors = -1, RoutePoints = -2 };
 
+    int hasVectors() const { return m_element == RouteVectors; }
+    int hasPoints() const { return m_element == RoutePoints; }
     int hasElement() const { return m_element >= 0; }
 
     unsigned short m_first;

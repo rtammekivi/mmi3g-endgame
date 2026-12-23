@@ -24,23 +24,49 @@ struct STileRect {
 };
 
 struct STileBasicAttributes {
-    unsigned short m_type;
-    unsigned short m_class;
-    unsigned short m_4;
-    unsigned short m_6;
+    enum { CodeType = 0, CodeClass = 1, CodeLevel = 2, CodeKind = 3 };
+
+    void clearCodes()
+    {
+        m_codes[0] = 0;
+        m_codes[1] = 0;
+        m_codes[2] = 0;
+        m_codes[3] = 0;
+    }
+    void setForm(int form) { m_18 = form; }
+    void clear(int none)
+    {
+        m_8 = none;
+        m_12 = none;
+        m_16 = none;
+        m_18 = none;
+        m_19 = false;
+        m_20 = none;
+        m_22 = false;
+        m_23 = false;
+        m_24 = false;
+        m_25 = false;
+        m_26 = false;
+        m_27 = false;
+        m_28 = false;
+        m_29 = -1;
+        m_30 = false;
+    }
+
+    unsigned short m_codes[4];
     int m_8;
     int m_12;
     short m_16;
     signed char m_18;
-    bool m_19;
+    unsigned char m_19;
     short m_20;
-    bool m_22;
+    signed char m_22;
     bool m_23;
-    bool m_24;
-    bool m_25;
-    bool m_26;
-    bool m_27;
-    bool m_28;
+    unsigned char m_24;
+    unsigned char m_25;
+    unsigned char m_26;
+    unsigned char m_27;
+    unsigned char m_28;
     signed char m_29;
     bool m_30;
 };
