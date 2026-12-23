@@ -66,8 +66,8 @@ static const char s_x_starrec_sampa[16] __attribute__((used, aligned(4))) = "x-S
 static const char s_x_starrec_katakana[20] __attribute__((used, aligned(4))) = "x-StarRec-Katakana";
 static const char s_x_starrec_enrichedkana[24] __attribute__((used, aligned(4))) = "x-StarRec-EnrichedKana";
 static const char s_x_starrec_pseudosampa[24] __attribute__((used, aligned(4))) = "x-StarRec-PseudoSAMPA";
-static const char s_sampa[8] __attribute__((used, aligned(4))) = "SAMPA";
-static const char s_pseudosampa[12] __attribute__((used, aligned(4))) = "PseudoSAMPA";
+const char s_sampa[8] __attribute__((visibility("hidden"), aligned(4))) = "SAMPA";
+const char s_pseudosampa[12] __attribute__((visibility("hidden"), aligned(4))) = "PseudoSAMPA";
 
 static int FUN_00012958(struct SCF *h, char **pbuf, int *plen) __attribute__((noinline));
 static int FUN_0001285c(struct SCF *h) __attribute__((noinline));

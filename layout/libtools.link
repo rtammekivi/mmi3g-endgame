@@ -522,13 +522,15 @@ object path_split .text 00011e38 00011fc4
 object files_probe .text 00011fc4 00012164 .rodata 0003dcb0 0003dccc
 object files_makename .text 00012224 000122f0
 object scf .text 000122f0 00014f94 .rodata 0003dcd0 0003e4b4
+object tef_put .text 00015644 00015a58
 object tef_get_header .text 00015a58 00015afc
+object tef_set_header .text 00015afc 00015d74
 object tef_close .text 00015d74 00015e00
 object tef_open .text 00016868 00016978
 object tef_hdr .text 00016978 00016a34
 object tef_byte_args .text 00016a34 00016a70
 object tef_state .text 00016a70 00016afc
-object tef_data .text 00016afc 00016d9c .rodata 0003e6b4 0003e6b8
+object tef_data .text 00016afc 00016d9c
 object hash_prime .text 00016ee8 00016f70
 object hash_str .text 00016f70 00016fdc
 object hash_find .text 00016fdc 000170a4
