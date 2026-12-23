@@ -1938,6 +1938,7 @@ split src/MMI3GApplication/persistence/CIOCPresCtrl_read.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrl_write.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlFront_queue.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlDevices_reset.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlLinDevices_ctor.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlFront_read.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlFront_write.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlFront_response.cc

@@ -9626,3 +9626,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   are missing).
 - A loop `cmp/hi; movt r1; and r11,r1; tst r1,r1` with a plain entry test is `i < count && flag == 1` on an `int`
   flag; `&& flag` leaves `and #1` and an unfolded entry test.
+- Two zero stores to neighbouring words that each load their own zero into consecutive registers (`mov #0,r1` for
+  the lower word, `mov #0,r2` for the higher, other zeros around them shared) are one DImode zero split after
+  reload: a two-element pointer or `int` array value-initialised in the mem-initialiser list (`m_timers()`), or a
+  `long long` member. An array of two words has DImode, so no union is needed.
+- A `memset(this + n, 0, 16)` between two member constructors of a constructor is a member struct whose inline
+  constructor clears itself (`memset(this, 0, sizeof(*this))`).

@@ -1229,13 +1229,6 @@ Parked:
 ## eng and USB, round 31 (mmi-bt31)
 
 - Matched (6): `eng/CEngBt31A.cc` (`0891826c` trace + stack-argument vcall, `register char *s __asm__("r10") = self` swaps the `self`/`a` registers), `CEngBt31B.cc` (`0892a24c` byte counter, `int a = c != 112; int b = c != 0xf0; if (a & b)` gives the `negc`/`tst` pair), `CEngBt31C.cc` (`08928188` search over `CHBList<E32>` with a 32-byte local element: ctor/dtor/`operator=` as `089280f8`/`08928110`/`08928138`, `at()` is `08777728`), `CEngBt31D.cc` (`0892824c` loop `i <= n` with a 24-byte `memcpy` element copy, needs `memcpy=0x08049910` in asmtree-syms), `CEngBt31E.cc` (`0891fa9c`: `((int *)self)[16]` for the `@(0,r8)` store), `usb/CUsbBt31A.cc` (`089c48d0`: `write(self->fd, itoa(N, buf, 10), strlen(buf) + 1)` nine times).
-- Parked: `0891849c` (constructor: `p + 16` copy kept in r12 and three separate zero registers in the firmware).
-  Retry 881ex, read only (no source written): bases at 0 (`080b44a4`) and 16 (`0808581c`), `m_32 = arg`, `m_36 = 084dff14(1, this, 0)`,
-  `memset(this + 40, 0, 16)`, a member at 56 (`08905b54`), zeros at 108/112 (one register), 116 and 120 (one each), `08917f38(this)`,
-  then `for (unsigned char i = 0; i <= 1; i++) m_116[i] = new (16 bytes) X(this + 16)`. The loop counter's zero sits in r11 from the
-  first instruction while the four stores load their own, the same picture as the cursor destructor `08cdf710` (stores next to
-  each other share, others reload): the zeros are separate pseudos after cse, not one spilled constant (reload would inherit r1
-  between neighbours). Untested idea: values read back from an address-taken temporary, which a store through `this` invalidates.
 - Not functions: the 37-instruction USB leftovers (`089c2eb0 089c3268 089c347c 089c3910 089c42dc 089c4838 089c626c 089c63a4 089c75e0 089c7e30`) start inside another body.
 - Left in asm and untried: about 110 in eng `088fe000-08930000` and USB `089c0000-089c8000`, all over 100 instructions apart from the pool leftovers above; no instruction-signature twins remain.
 ## eng and USB, round 34 (mmi-bt34)
@@ -3118,8 +3111,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `0890e270` destructor) with `operator new[]` and `memset` per entry; `this` argument and the length live in
     frame slots 0xec and 0xf0. `089157b4` dispatches on `m_operation` and the request id through five jump tables
     to the `processResponse*` members, with a `SIOCRequest` local for the retry on error 9.
-- Untried: `0890f9c8 0890fd28 089157b4 0891849c
-  089256c8 0892875c 0892d34c`.
+- Untried: `0890f9c8 0890fd28 089157b4 089256c8 0892875c 0892d34c`.
 
 ## MOST framework, 0x8c55830-0x8c6ffff
 
