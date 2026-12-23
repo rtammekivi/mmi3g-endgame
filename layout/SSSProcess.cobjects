@@ -883,6 +883,7 @@
 080b19a0 src/SSSProcess/starrec/DsrF_LoadSpeaker.c
 080b1a50 src/SSSProcess/starrec/DsrF_SetSpeaker.c
 080b1b94 src/SSSProcess/starrec/DsrF_OpenLexicon.c
+080b1df8 src/SSSProcess/starrec/DsrF_CheckWord.c
 080b2090 src/SSSProcess/starrec/SearchTask_Free.c
 080b20f8 src/SSSProcess/EncoderWbe11_1577.c
 080b21b0 src/SSSProcess/starrec/SearchTask_Clear.c
