@@ -68,8 +68,8 @@ public:
     {
         if (m_vectorAmount < m_capacity) {
             ((TGdbRawRouteVector *)(m_vectorOffset + (char *)this))[m_vectorAmount] = vector;
-            m_areLengthsValid = 0;
             m_vectorAmount++;
+            m_areLengthsValid = 0;
         }
     }
     void setLengthsInvalid() { m_areLengthsValid = 0; }
