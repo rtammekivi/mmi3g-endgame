@@ -115,7 +115,7 @@ struct SGMapStreetSignSource {
 class CGMapNameStreetSign : public CGMapNameLineBase {
 public:
     enum Mode { ModeImage, ModeFace, ModeNone };
-    enum { MaxElementDistance = 7 };
+    enum { MaxElementDistance = 7, MaxPerspectiveSigns = 3 };
 
     CGMapNameStreetSign(SGMapStreetSignSource &source);
     virtual ~CGMapNameStreetSign();
@@ -135,6 +135,11 @@ public:
     virtual void sign24();
     virtual int describe(CGMapPoiInfo *info, const SGMapNamePoint &point, int index) __asm__("FUN_092929bc");
     int isPlaceFree(CGMapNameContext *view, const SGMapNamePoint &position, const SGMapNamePoint &screenPosition, const SGMapNamePoint &distance) __asm__("FUN_092917f0");
+    int placeSign(CGMapNameContext *view, SGMapStreetSign *sign, unsigned short index, unsigned long long tileId, unsigned short element,
+                  const CGMapNameRect &area, const CGMapNameRect &displayRect, const SGMapSignLimits &limits) __asm__("FUN_0929194c");
+    void placeOnElement(CGMapNameContext *view, unsigned long long tileId, unsigned short index, unsigned short element, const SGMapSignLimits &limits,
+                        int vertex) __asm__("FUN_09291c98");
+    void placeFirst(CGMapNameContext *view, const SGMapSignLimits &limits) __asm__("FUN_09292ee0");
     void placeSigns(CGMapNameContext *view, const SGMapSignLimits &limits) __asm__("FUN_09293878");
     void placeImages(CGMapNameContext *view, const SGMapSignLimits &limits) __asm__("FUN_09292b18");
     int releaseUnusedImages(CGMapNameDrawContext *context, int pass) __asm__("FUN_09292284");

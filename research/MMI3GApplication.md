@@ -5386,6 +5386,10 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - `09295b14` (`CGMapNameLine` scale from the font height): the original loads `m_length` a second time for the
   vertical offset; ours reuses the first load. Ruled out: `m_length` as `int` or `unsigned short` local, accessors,
   `fabsf` helpers, `-fno-gcse`, `-fno-cse-skip-blocks`.
+- `0929194c`, `09291c98`, `09292ee0` (`CGMapNameStreetSign`: `placeSign`, `placeOnElement`, `placeFirst`): the code is complete, the reload registers
+  rotate differently (r3/r2 for our r2/r1) and the incoming arguments are stored in another order. With `-freorder-blocks
+  -fno-guess-branch-probability` the bodies match, but the early exits and one delay slot move, so the original has another block order before
+  register allocation. Ruled out: early return or nested tests, const parameters, index and element types, `goto` out of the loop, every single flag.
 - `09292df8` (`CGMapNameStreetSign` slot 22, `show`): one swap, the original loads the context argument before the
   reference to the source. Ruled out: a named offset, late or `const` references, all flag sets.
 - `092a1980` (text decoding): only the delay slot of the UTF-8 test differs, the original stores the zero there and

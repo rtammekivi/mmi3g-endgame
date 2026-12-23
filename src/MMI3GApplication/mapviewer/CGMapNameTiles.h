@@ -1,0 +1,124 @@
+#ifndef CGMAPNAMETILES_H
+#define CGMAPNAMETILES_H
+
+struct SGMapNameShapePoint {
+    int x() const { return m_x; }
+    int y() const { return m_y; }
+
+    int m_x;
+    int m_y;
+    int m_8[2];
+};
+
+struct SGMapNameShapeLimits {
+    int m_left;
+    int m_top;
+    int m_right;
+    int m_bottom;
+};
+
+struct SGMapNameShapeInfo {
+    enum { KindRamp = 2, KindTunnel = 3 };
+
+    int m_0[3];
+    unsigned m_rank;
+    int m_16[2];
+    unsigned char m_24;
+    unsigned char m_25;
+    unsigned char m_kind;
+    unsigned char m_27;
+    int m_28;
+};
+
+class CGMapNameGeometry {
+public:
+    virtual void geometry0();
+    virtual void geometry1();
+    virtual void geometry2();
+    virtual void geometry3();
+    virtual void geometry4();
+    virtual void geometry5();
+    virtual void geometry6();
+    virtual void geometry7();
+    virtual void geometry8();
+    virtual void geometry9();
+    virtual void geometry10();
+    virtual void geometry11();
+    virtual void geometry12();
+    virtual void geometry13();
+    virtual void geometry14();
+    virtual void geometry15();
+    virtual void geometry16();
+    virtual void geometry17();
+    virtual void geometry18();
+    virtual void geometry19();
+    virtual void geometry20();
+    virtual void geometry21();
+    virtual void geometry22();
+    virtual void geometry23();
+    virtual void geometry24();
+    virtual void geometry25();
+    virtual void geometry26();
+    virtual void geometry27();
+    virtual void describe(int shape, SGMapNameShapeInfo &info) const;
+    virtual void geometry29();
+    virtual void limits(int shape, SGMapNameShapeLimits &limits) const;
+    virtual int pointCount(int shape) const;
+};
+
+int readPoints(const CGMapNameGeometry *geometry, int shape, int first, int isReversed, unsigned short count, SGMapNameShapePoint *points)
+    __asm__("FUN_09246dc0");
+
+struct SGNamingTileData {
+    const CGMapNameGeometry *m_geometry;
+};
+
+extern SGNamingTileData emptyNamingTileData __asm__("d_09d838a0");
+
+class CGNamingTileDataPtr {
+public:
+    ~CGNamingTileDataPtr();
+    CGNamingTileDataPtr &operator=(const CGNamingTileDataPtr &other) __asm__("FUN_0925a66c");
+    const CGMapNameGeometry *geometry() const { return m_data->m_geometry; }
+    bool isNull() const { return m_data == 0; }
+    int isValid() const
+    {
+        if (isNull()) {
+            hbAssertFailed(527, mapNameFile);
+            return false;
+        }
+        return m_data != &emptyNamingTileData;
+    }
+
+private:
+    SGNamingTileData *m_data;
+};
+
+class CGMapNameTileSource {
+public:
+    virtual void source0();
+    virtual void source1();
+    virtual unsigned short indexOf(unsigned long long tile, unsigned short element, int kind);
+    virtual void source3();
+    virtual void source4();
+    virtual void source5();
+    virtual CGNamingTileDataPtr tile(unsigned long long tile);
+};
+
+extern unsigned lineBufferSize __asm__("d_09a5f2f4");
+extern SGMapNamePoint *linePositions __asm__("d_09a5f2f8");
+extern SGMapNameShapePoint *lineGeoPoints __asm__("d_09a5f2fc");
+extern int lineBufferMutex __asm__("d_09d88f08");
+
+extern "C" int pthread_mutex_lock(int *mutex);
+extern "C" int pthread_mutex_unlock(int *mutex);
+void allocateLineBuffers(unsigned count) __asm__("FUN_092a2024");
+int isShapeShown(CGMapNameStyle *style, const SGMapNameShapeInfo &info) __asm__("FUN_0926e09c");
+
+static inline int isOverlapping(const CGMapNameRect &area, int left, int top, int right, int bottom)
+{
+    return left < area.m_origin.x() + area.m_size.width() && right > area.m_origin.x() && top < area.m_origin.y() + area.m_size.height()
+           && bottom > area.m_origin.y();
+}
+
+#endif
