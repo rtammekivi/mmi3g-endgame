@@ -2942,6 +2942,9 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - AM/FM tuner presentation control (`tuner/CAMFMTunerPresCtrl.h`), parked:
   - `087de7f8` (field strength status): register allocation only. The original spills half the station count to
     `@(8,r14)` and keeps the `0x43c` base in `r13`, ours the other way round (all local declaration orders).
+    Retry: Written again from the matched frequency twin (out of tree); best 87 lines with `&&` and
+    `m_diagPollingStatus = numberStatus`; nested ifs, early returns, const/reference locals all keep `stub` in a frame
+    slot instead of r13.
   - `087deb98` (device station to station, 6 of 92 halfwords): matches with an HD state object (`isOn()`,
     `isScrolling()`), the name as `isTrafficName(..) == 1 ? hbNoString : device.name`, all arguments as locals and
     `int value = isOn() ? subChannel : 0; const unsigned char subChannel = value;`, except that the value takes `r5` (the
@@ -3260,10 +3263,32 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     the zeroed locals keeps its zero apart from theirs (before them it shares the register, 30 lines); a separate
     `next` variable for the second field is needed. Ruled out: every order and late assignment of the four locals,
     `unsigned` counts, a cursor struct, a `bool` result, a named version string, a text local.
+    Retry: Now 5 lines. A return-code local declared first (`int rc = 0; int result = 0;` then list, count, size; `rc
+    = findField(...); if (rc)`, `rc = fieldCount(...)`) fixes the r0 zero and the trace constructor order. Left: `mov
+    r14,r8` (temporary address) is scheduled after the CHBString constructor load instead of before, which moves one
+    `tst r1,r1` delay slot from the `value == 0` branch to the `m_text == 0` branch. Ruled out on top: named temporary
+    (57), implicit conversion, text local, casts, every nesting/continue form of the three value checks, value reusing
+    item (9).
   - `08613164` (`CSWDLDevCtrlSelection::updatePhase`, 77 lines): register naming only.
   - `08616bc8` (`CSWDLDevCtrlSelection::beginDownload`, 31): the frame and the slots of the two name temporaries. A named
     `int` result fixes both but swaps r9/r10 (65). Ruled out: `bool`, ternary, statement and `return` forms, inline
     helpers returning the file, loops as cse breaks.
+    Retry: Rewritten from the disassembly (the old draft is gone). What it needs: `int failed =
+    savePersistentInfo(m_75c ? userUpdateFile() : updateFile(), m_75c) ^ 1; if (failed)` (the firmware has `xor`, `!`
+    gives `tst`/`movt` and lets cse reuse the zero result as the two null arguments), no early `return` in the error
+    arm (the firmware has one trace destructor: `do { ... break; ... } while (0)` or a `goto` to the end), `(m_phase
+    == 1 || m_phase == 4) != 0`, timers `m_startTimer` then `m_popupTimer`. Left (about 25 lines, registers only): the
+    firmware has `this` in r10, the member base (`this + 0x73c`) in r9, then the file address (frame + 4) in r9,
+    copied to r11 at the start of the error arm for the last destructor while r9 becomes frame + 8 (`add #4,r9`). Ours
+    keeps one pseudo for frame + 4 through the whole error arm, so it is long-lived, ranks below `this` and gets r11,
+    with `this` r9 and the base r10. An unnamed test (`if (save(...) ^ 1)`) has the right registers but keeps the file
+    slot alive (frame 68) and folds the xor into `cmp/eq #1`. Ruled out: inline phase predicates (lose `movt`/`or`),
+    plain `||`, a flag over the whole function (r12/r13), separate calls per branch, a named `CSwdlString`. Later: in
+    the firmware the address of the file temporary (r14+4) is a pseudo of its own block and takes r9 from local-alloc,
+    which pushes `this` to r10; the first text of the error block has its own pseudo for the same slot (`mov r9,r11`),
+    the second is `add #4,r9` and the event data takes r10. Ours shares one pseudo for the slot (6 refs over 106
+    insns, global), so `this` gets r9. Not: the two texts as an array, `do/while (0)` around the error trace, a
+    two-return predicate on the flag.
   - `0861a634` (`CSWDLDevCtrlSelection::checkConsistency`, 19): the original loads a new 0 for `number`, ours stores the zero
     of `isExpected` (cse). Ruled out: flag types, declaration order and scope, inline zeros, a cse break before it.
   - `0861f2cc` (`CSWDLDevCtrlProgress::onFlashEvent`, 218): r13 holds `m_job` instead of the address of `m_button`.
@@ -3293,6 +3318,12 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     read on and recomputes `&flags` (frame + 34) after the branches join; ours does it the other way round, which also
     swaps `this` between `r12` and `r13` (64 lines). Ruled out: conversion by value or by reference, a compare helper,
     every nesting of the accept test, an accept flag, operand orders, `-fno-gcse` and the cse flags.
+    Retry: Read again with the gcse picture. The firmware shares the address of `info` (frame + 33, r13) only between
+    `readByte(info)` and the compare in the same fallthrough chain (cse1), and forms it again for `setInfo`; the
+    address of `flags` is formed three times (straight into r5 for `readByte(flags)`, r10 in the conversion block,
+    which starts at a join). Ours lets gcse replace the conversion block's address with the one of `readByte(flags)`
+    (r12, live across the chain) and then has no register left for `&info`. So gcse must not find the
+    `readByte(flags)` address at the join; no source form for that found (not tried beyond reading: 15 minutes).
   - `08739e6c`, `08739ecc` (a trace, then `return 0`): `mov #0,r0` comes before the frame `add`, ours after it. Ruled out:
     return types, inline bodies, result variables, dead loops and branches, buffer kinds and the scheduling flags.
     Retry: `char buf[8]` (`buffer[532]`) gives the frames, and the order is then the only difference. sched2 ranks
@@ -3312,6 +3343,14 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `-O1`/`-O2`, explicit stores through an `r0` offset (same order, and more differences).
   - `08718e44` (`CSPHPersistenceClientBase::onMessage`): only the case 0x80000001 differs, in the registers of the valid
     flag and of the fourth reference. Ruled out: value types, declaration orders, local copies.
+    Retry: Firmware flags are r2, r6, r7 (ours r2, r7, r6), the fourth reference is in r9 and the fourth validity in
+    r1 with a copy to r0. Binding the fourth reference inside the test of the third flag (`if (valid) { const T
+    &fourth = ...; if (fourthState == 2)`) gives exactly these registers (6 lines left), but then its address is
+    formed after the compare instead of before the flag test: the firmware forms all four before their tests. So the
+    third flag must outrank the second in global alloc with the address still inside its range. Ruled out: separate
+    int/bool flags with an inline isValid, flags declared up front in all six orders, all 60 orders of the third and
+    fourth state/reference/update lines, the fourth state or reference moved to any earlier place, nine forms of the
+    last test, 18 flags, 54 `__builtin_expect` weights.
   - `08749d50` (`CPAudi3GDiagnostics` constructor): the null-checked upcast of `this` is computed in `r0` and moved to `r5`,
     ours computes it in `r5`. Ruled out: upcast helpers, casts, a listener local. Retry: the implicit conversion and
     `-fno-cse-follow-jumps`, `-fno-if-conversion(2)`, `-fno-thread-jumps`, `-fno-delete-null-pointer-checks` give the same code.
@@ -3376,12 +3415,19 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   (`m_80 = 0x7fff`) schedules differently. The firmware stores the handler and loads the `CSWString()` address before
   it loads `32767`; ours loads `32767` first. Ruled out: a plain `short` or a class with every constructor form, handler
   or device set in the body, and all single flag changes.
+  Retry: The old draft put into the current `CASWDLSource.cc` no longer gives the noted state (frame 20
+  against 24, the member addresses at +44 and +64 kept in registers instead of a frame slot); not taken further.
 - `086b1158` (`CSwdlDvd` constructor): after the inlined `new CSwdlDvdClient` fw recomputes the drive control base
   (`this + 128`) but keeps the timer address; ours keeps both, one more saved register and two instructions fewer.
   cse1 shares both through its skip of the `new` block (`cse_skip_blocks`); `-fno-cse-skip-blocks` recomputes the
   base as fw does, but the timer address too (41 lines). Ruled out: inline helpers, locals, member order, the flag
   sweep, qualified and cast forms of `request`, `new CSwdlDvdClient()`, each with and without that flag.
 - `086c6060` (`CASWDLSvmManager::writeLog`): 440/444; fw reloads the `CSWString` callees and spills two more values.
+  Retry: The draft still gives 440 of 444 against the current headers. In the first loop the firmware
+  loads the string constructor and destructor addresses once per call (r1, r2 in turn) and keeps only operator<< in
+  r10, with r11 free; ours shares the constructor in r11, so the index and the path address swap r12/r13 and the frame
+  is 8 bytes smaller. gcse replaces the later uses and cprop puts the constants back in ours, so the shared pseudo is
+  cse1's. Ruled out: an inline two-return predicate on constants after the first statement (folded before cse).
 - `086c4ca8` (`CASWDLCrc::update(unsigned char)`): 55/55, scheduling only; fw saves `r14` first and stores the value
   before it loads the bit count. Ruled out: mask and value locals, the flag sweep.
   Retry: the firmware order (`push r14; load m_type; push pr; pool; mov; shll2; load m_value; load table`) is what sched2
@@ -3398,11 +3444,24 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `number + 1` before the first loop, ours spills `number` and recomputes the bound, which shifts the later slots.
   One `int i` shared by both loops and a `const char &` local for the appended byte were needed. Ruled out: a `last`
   local, zero-based loops with `number + i`, `while`, `<`/`>=` forms, `const`, flags.
+  Retry: The spilled `number + 1` has the last stack slot (52), so its pseudo is made by classic gcse (-Os), which
+  needs an earlier computation of `number + 1`: the copy of the exit test in front of the loop. In ours cse1 rewrites
+  that copy to `i + 1`, because `i = number` makes them equivalent and `i` (last used in the key loop, later than
+  `number`) becomes the canonical register, so gcse sees two different expressions. With a separate index for the key
+  loop `number` stays canonical and the head matches the firmware exactly (store to slot 24, `add #1`, store to slot
+  52, no recomputing in the loop), but then the first index gets r11 instead of r13 and the path address stays in r12
+  instead of being spilled; the firmware has r13 for both loops. A `last` local gets slot 28 (wrong). Ruled out on
+  top: `while (false) { }` between the copy and the loop, `while`/`do` forms, `i < number + 2`, the index assigned
+  first. The draft needs `CSWString::replace` (`FUN_086e3924`) declared and `CASWDownloadCtrlDataContainerCore.h` for
+  `swdlContainer()`.
 - `08691864` (`CASWDLLogPostConditionWriter::writeApplications`): 550/553, same slots and block order. The firmware
   reloads the spilled event count and `written` for the entry test of the event loop and keeps the result of the device
   comparison in `r8` as the null fourth argument of `result`; ours keeps the count in `r0`. The listed test is
   `application.empty() || !isListed(application)`, and the record writes `event.m_application`. Ruled out: order of the
   eight totals, `int` and `short` counters, index declared outside, flags.
+  Retry: The parked draft (retry850b/park_applications.cc) no longer compiles against the current headers
+  (swdlContainer needs CASWDownloadCtrlDataContainerCore.h; CSWString::differs and isListed are gone); not retried
+  further.
 
 ## TV tuner, software download jobs and Bluetooth services (0x8f90000-0x8fbffff, `tvhi01/`, `swdl/CHB*`)
 
@@ -3438,6 +3497,13 @@ Parked:
   - `0851dcd0` (`CPersistencyFileIO::processDeleteFiles`): clear and rescan both file lists, remove every file of the
     profile, rescan; the function pointers around the loops stay in `r10` and the first index starts as a copy of
     `result`, ours reloads them. Ruled out: shared or separate index, inline rescan helper, `^ 1` helper for the check.
+    Retry: The final rescan belongs behind the if/else (the not-operable branch jumps to it: `if
+    (!isFullyOperable()) result = -2; else { rescan; loops } rescan;`). With that gcse no longer joins the callee
+    addresses of the two rescans and both keep r10; 3 lines are left: the first index is a copy of the spilled result
+    made after the rescan (`mov.l @(16,r14),r13`, compare on r13), ours sets it to 0 before the rescan and compares
+    the result. cse must not know the result is 0 there. Ruled out: `i = 0`, `== 0`, two-return predicates and
+    `negate()` on the test, a bool local, empty `do/while (0)` in either branch or before the loop, a reference to the
+    result, volatile.
   - `08521f3e` (`dataSetChecksum(data, size)`): sum of the bytes, every second one times 13; the toggled flag and the next
     pointer are computed at the top and copied at the bottom, with the sum in `r7`; ours updates them in place with the
     sum in `r0`. Ruled out: old/new flag locals, `for` steps, `bool`/`int` flag, conditional expression, `switch`.
@@ -3496,6 +3562,14 @@ Parked:
     -D__LITTLEENDIAN__` for `sys/asound.h`): the logic is complete, but the original recomputes `&info` at each use and
     keeps the samplerate argument in `r13`; ours keeps `&info` in `r9` and spills the argument. Ruled out: declaration
     order, separate error locals, references, inline clear and range helpers, gcse, `bool` or `int` result.
+    Retry: Storing params.mode before params.channel is closer (197 lines). In the firmware the params
+    address of the first block (memset, mode, channel, base of the far fields) is its own short pseudo in r8, which
+    leaves r13 for the sample rate; the far-field base (r9) and the constant 1 do flow into both branches, yet the
+    rate and voices stores there and later use a second params address without a register (r0 indexed, or loaded with
+    the constant first). Ours shares one address everywhere (r13) and spills the sample rate. Ruled out: two-return
+    inline predicates for the fragment size test (also split the info address), a second folded condition on that
+    test, a reference to params or to params.format from the size test or from the memset on, with the format or all
+    later fields through it.
   - `08555a98` (`openSystemTime`, 64 lines): C, `-O3 -fno-gcse` like `timemanager/hbSystemTime.c`. It keeps its 0 and its
     result in own registers from the start. Ruled out: single and split returns, an inline body with a wrapper,
     `-fno-regmove`, `-fno-cse-skip-blocks` and the other `-O3` passes one by one. Retry, 7 lines left: with `-fno-rerun-cse-after-loop` added (the
@@ -3519,6 +3593,12 @@ Parked:
     on either or both (81 to 119 lines).
   - `08533efc` (`readPartitionInfo`): only `r8` (the mounted state) and `r9` (the result) are swapped. Ruled out: a local for
     the state, `switch`, inverted branches, a name reference, cse, gcse and regmove flags.
+    Retry (allocation order is info, state, device; the state needs to come first): Bit-field flags, flags
+    in a local, a 64-bit join helper, `!` and if/else for the writable flag, inverted and early-return branches, a
+    space reference, the state stored as the zero, the name from `info` in the trace. The global rank at -Os is
+    floor_log2(refs) * refs / live length: the state (4 refs over 18 insns, 0.44) loses r8 to info (26 refs over 165,
+    0.63); the state needs 6 refs or a life under 13 insns, and its life already holds the three calls of the else
+    branch.
   - `08557254` (`getStyleArchive`): matches with `const char archivePath[] = "/database/MMI3G_MapArchive.xar"` and the like as
     locals (`usrPath` passed to `CHBString` folds to the literal, and GCC adds a clobber of the `const` object to the
     `memcpy`, which keeps the address register `r1`). `split` sources cannot bind `.LC` literals, so it needs
