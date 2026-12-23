@@ -478,3 +478,20 @@ void CHBNetServiceWrapper::processEvent(const CHBMostChipEvent &event)
         break;
     }
 }
+
+void CHBNetServiceWrapper::sendMessage(unsigned short deviceId, unsigned char fblockId, unsigned char instanceId,
+                                       unsigned short functionId, unsigned char opType, unsigned short size,
+                                       const unsigned char *data)
+{
+    CHBMostOutMessage message;
+    message.setDeviceId(deviceId);
+    message.setFBlock(fblockId);
+    message.setInstance(instanceId);
+    message.setFunctionId(functionId);
+    unsigned char &operation = message.opType;
+    operation = opType;
+    message.setDataLength(size);
+    if (size)
+        message.data.write(data, size);
+    transmit(message);
+}

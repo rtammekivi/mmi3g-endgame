@@ -4503,7 +4503,7 @@ Parked functions, each complete in logic; the number is the differing lines.
   (`onNWMCentralRegistryMsg`, 4), `08dd9d9c` (`appendRegistryEntry`, 6: register of an `extu`).
 - Device scanner: `08ddbe98` (`checkForConflict`, 73), `08ddc308` (`sendConfiguration`, 17: counter and text pointer swap `r10`/`r11`),
   `08ddcdbc` (`onAnswerFromIgnoredDevice`, 18).
-- Net service wrapper: `08dde974` (`sendMessage`, 3), `08ddf650` (service status event, 15), `08ddf898`
+- Net service wrapper: `08ddf650` (service status event, 15), `08ddf898`
   (`onSyncInitResourceCompleted`, 6: `r8`/`r9`).
 - Packetizer, monitor and routing: `08de073c` (`checkForPacketizerActions`, 10: `r8`/`r9`), `08de1d14` (`onInicMsg`, 30), `08de2dc8`
   (`CHBList<CHBDispatchTarget>::remove`, 9), `08de3744` (`removeEntries`, 20), `08de419c` (`addSession`, 28), `08de7d90`
