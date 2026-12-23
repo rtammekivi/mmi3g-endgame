@@ -60,7 +60,7 @@ CGdbRouteTilePointer CGdbRouteTile::create(const CRouteIdentifier &identifier, c
     for (int isFound = matcher.getFirstUnconvertedRoutePart(part); isFound;
          isFound = matcher.getNextUnconvertedRoutePart(part)) {
         if (currentPoint < 0 && (part.m_40 < 8 || part.m_40 > 9))
-            currentPoint = (unsigned short)part.m_firstRawRouteIndex;
+            currentPoint = part.m_firstRawRouteIndex;
         addRoutePart(part, bagPtr);
     }
     matcher.finishRouteDrawing();

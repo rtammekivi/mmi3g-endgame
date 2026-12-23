@@ -281,7 +281,7 @@ void CGdbRouteMatcher::getElementFromRawRoute(int rawRoutePos, CGdbRoutePartDesc
     part.m_isEndClipped = 0;
     part.m_direction = 1;
     part.m_firstRawRouteIndex = rawRoutePos;
-    part.m_lastRawRouteIndex = 1;
+    part.m_numberOfRawRouteVectors = 1;
 }
 
 int CGdbRouteMatcher::getCurrentElementInTile(CGdbRoutePartDescription &part)

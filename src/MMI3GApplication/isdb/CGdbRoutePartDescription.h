@@ -29,8 +29,8 @@ public:
     int clipStartPoint(int nodeIndex, int posX, int posY) __asm__("FUN_08cb8748");
     int clipEndPoint(int nodeIndex, int posX, int posY) __asm__("FUN_08cb8884");
 
-    short m_firstRawRouteIndex;
-    short m_lastRawRouteIndex;
+    unsigned short m_firstRawRouteIndex;
+    unsigned short m_numberOfRawRouteVectors;
     const TGdbBagElement *m_bagElement;
     CGdbElementBagPointer m_bag;
     CGdbElementBagPointer m_tile;

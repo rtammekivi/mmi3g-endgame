@@ -5781,6 +5781,7 @@ split src/MMI3GApplication/isdb/CLitPoiTileAccessor.cc
 split src/MMI3GApplication/isdb/CTrailTileAccessor.cc
 split src/MMI3GApplication/isdb/CGdbRouteTileList.cc
 split src/MMI3GApplication/isdb/CGdbRouteTileCreator.cc
+split src/MMI3GApplication/isdb/CGdbRouteTileCreator_addRoutePart.cc
 split src/MMI3GApplication/isdb/CGdbConvRoute.cc
 split src/MMI3GApplication/isdb/CGdbConvRouteRefIterator.cc
 split src/MMI3GApplication/isdb/CGdbRoutePartDescription.cc

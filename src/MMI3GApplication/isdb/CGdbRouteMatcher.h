@@ -34,10 +34,14 @@ public:
 
     struct Elements {
         const TGdbBagElement *getElement(int index) const __asm__("FUN_08caabac");
+        unsigned short getNumberOfElements() const { return m_numberOfElements; }
         int getFirstLineIndex() const { return m_firstLineIndex; }
         int getLastLineIndex() const { return m_lastLineIndex; }
 
-        int m_0[3];
+        int m_0;
+        unsigned short m_4;
+        unsigned short m_numberOfElements;
+        int m_8;
         unsigned short m_12;
         unsigned short m_firstLineIndex;
         int m_16[2];
