@@ -32,7 +32,7 @@ public:
     virtual void requestGetExtendedElementInformation(const int &token, const unsigned &layer,
                                                       const unsigned long long &container, const int &elementIndex,
                                                       const CHBList<unsigned short> &types);
-    virtual void slot20();
+    virtual bool getMatchedPositionOnRoute(int token, unsigned layer, const SGMatchedPosition &position);
 
     CGHydraServer *m_server;
     int m_changed;

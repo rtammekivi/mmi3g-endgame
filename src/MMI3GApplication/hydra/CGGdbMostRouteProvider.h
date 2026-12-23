@@ -76,9 +76,30 @@ public:
     CGMostNumberParameter m_speed;
 };
 
+class CMostRouteDataStream;
+
+class CMostTripParameter {
+public:
+    int setValue(const CMostRouteDataStream &stream) __asm__("FUN_0809b988");
+
+    int m_0[17];
+};
+
 class CMostNewTrip : public CGMostFunction {
 public:
-    int m_332[48];
+    int prepare() __asm__("FUN_0818f16c");
+    int send() __asm__("FUN_08c6d43a");
+    int setTrip(const CMostRouteDataStream &stream)
+    {
+        int result = m_trip.setValue(stream);
+        if (!m_set.isSet(0) && result)
+            m_set.set(0);
+        return result;
+    }
+
+    CGMostParameterMask m_set;
+    int m_432[6];
+    CMostTripParameter m_trip;
     CGMostShortParameter m_routeHandle;
 };
 
@@ -110,11 +131,20 @@ public:
     void removeSession(unsigned handle) __asm__("FUN_08c68c40");
 };
 
+class CMostDebug : public CGMostFunction {
+public:
+    unsigned createSession() __asm__("FUN_08c68b04");
+    int setCommand(unsigned session, const CHBString &command) __asm__("FUN_081a0f34");
+    int sendAck(unsigned session) __asm__("FUN_08c68130");
+};
+
 class CMostRouteDataStream {
 public:
     CMostRouteDataStream(int capacity);
     ~CMostRouteDataStream();
     const void *data() const __asm__("FUN_0807d964");
+    void setWritePosition(int position) __asm__("FUN_08df0938");
+    void setReadPosition(int position) __asm__("FUN_08df0478");
     int size() const { return m_size; }
 
     int m_0[4];

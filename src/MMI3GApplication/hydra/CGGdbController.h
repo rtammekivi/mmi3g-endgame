@@ -12,6 +12,7 @@
 #include "CGTaskQueue.h"
 #include "CHeapReference.h"
 
+class CGGdbBlobTable;
 class CGGdbController;
 class CGGdbGetContainersInAreaTask;
 class CGGdbGetSingleContainerTask;
@@ -49,6 +50,8 @@ public:
     short m_1190;
     int m_1192[101];
     unsigned m_flags;
+    int m_1600[3];
+    CGGdbBlobTable *m_blobTable;
 };
 
 class CGGdbDatabaseReference : public CHeapReference {
@@ -60,12 +63,15 @@ public:
 
 class CGLoaderReference : public CHeapReference {
 public:
+    int isValid() const { return m_object != 0; }
     CGLoader *get() const { return static_cast<CGLoader *>(m_object); }
 };
 
 class CGGdbRasterBlobReference : public CHeapReference {
 public:
     int contains(int x, int y) __asm__("FUN_08ca9e60");
+    int getBounding(SGArea &bounding) const __asm__("FUN_08ca9dd0");
+    int isValid() const { return m_object != 0; }
 };
 
 struct SGGdbDatabase {
