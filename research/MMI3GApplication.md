@@ -5305,6 +5305,28 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
     function survives only with the first one in an inline function. Ruled out: `goto`, nested `if`s.
   - `08efddb4` (`CLimFilter::setEntries`): the firmware loads the next kind with `@(r0,r1)` and puts `mov #1,r2` into a delay slot. Ruled out:
     `break`, assignment in the condition, orders of the stores.
+  - `08ef5340` (`mostReadTexts` of mmi_most_strlist), 392 against 390: reload registers rotate. `!iterator->m_current` through an inline
+    helper with an `if` for the first use gives the right size and the separate zero of the first stores, with that zero in r2 for r0. Ruled out:
+    2600 orders of the first statements, 0 or the length for the two sizes.
+  - `08eff93c` (`CLimTryBestMatchPlus::handleLwtResult`), 243 against 242, 63 lines with `if (amount > count) while (count < amount)`: the firmware
+    tests `amount` for zero first and keeps the second test against a zero in r11. Ruled out: loop forms, orders and types of the counters, early
+    returns, a filter pointer.
+  - `08f02818` (`CLimDetailGet::handleRequest`), 309 against 310, 39 lines from one store: `data->m_flags = 0` has the base in r0 and the offset in
+    r1, which makes r0 a reload register for the whole function. Ruled out: orders, chained assignment, `result` as the zero, inline setters and
+    `isSet(0)`, pointer, reference and `job->m_data` as the base.
+  - `08f0930c` (`CLwtManager` constructor), 109 against 111, 6 lines with `CLwtColumns` as the type of the columns: `this + 44` for the database
+    monitor is computed before the call of `getQueue` here, after it in the firmware. Ruled out: reference, `int` or converted queue argument, default
+    argument, inline constructors, a derived class or a member struct around the monitor, `-fcheck-new`.
+  - `08f0aa88` (`fillLinkTarget`), 292 against 291, 33 lines with a function-local static loader and unsigned directions: the firmware builds the
+    address of the link attributes from the frame, here it is derived from the link pointer. Ruled out: the reference declared at every
+    scope, inline accessors by pointer and reference, casts, a pointer to the link.
+  - `08f0b064` (`CLimTrip::start`), 396 against 398, 10 lines with a `const` list parameter and the position as both ends of `findFirstViaPoint`:
+    the last `return Failed` of the via block keeps a block of its own in the firmware, if-conversion moves it before the branch here. Ruled
+    out: loop forms, the block or its end as inline function, one shared `return Failed`, `? :`, a result variable, `__builtin_expect`.
+  - `08f0c69c` (`formatPhoneme`), 2 lines: the firmware copies the target after clearing the result and before the test. Declared inside the
+    `if` it is copied after the branch; `int result = 0` at the top shares its zero with `*text = 0`. Ruled out: `const` parameters, early return.
+  - `08f0db24` (`CLwtBlockTable::add`), 80 against 82, 36 lines with a pointer to the hash head; `short hash` gives 80 but an `exts.w`.
+    Ruled out: statement orders, types of the index and the next block, `if` for the collision count.
 
 ## Map style and name functions (0x927-0x928, `mapviewer/`)
 
