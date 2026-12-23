@@ -3317,6 +3317,7 @@ split src/MMI3GApplication/fileio/CFileIO_open.cc
 split src/MMI3GApplication/swdl/CSwdlIocTarget_startTransfer.cc
 split src/MMI3GApplication/swdl/CSwdlVersionManager_read.cc
 split src/MMI3GApplication/diag/CDiagHandler_readFiles.cc
+split src/MMI3GApplication/diag/CDiagHandler_readWritableFiles.cc
 split src/MMI3GApplication/swdl/CASWDLUpdateImages_findImage.cc
 split src/MMI3GApplication/swdl/CASWDLUpdateImages_saveFile.cc
 split src/MMI3GApplication/swdl/CSwdlFileOut_removeFiles.cc
@@ -3330,6 +3331,7 @@ split src/MMI3GApplication/dsi/CDSIChannel_sendAsyncException.cc
 split src/MMI3GApplication/dsi/CDSIComponents_start.cc
 split src/MMI3GApplication/dsi/CDSIProxy_readNotifications.cc
 split src/MMI3GApplication/dsi/CDSIServiceAdapter_processStream.cc
+split src/MMI3GApplication/dsi/CDSIServiceAdapter_sendStream.cc
 split src/MMI3GApplication/dsi/CDSISocketChannel_createServer.cc
 split src/MMI3GApplication/dsi/initExceptionMap.cc
 split src/MMI3GApplication/dsi/readComponents.cc
@@ -3559,6 +3561,7 @@ split src/MMI3GApplication/swdl/CSPHSwdlDeviceInfoCOMProxy.cc
 split src/MMI3GApplication/swdl/CASWDLSvmDtcInfo.cc
 split src/MMI3GApplication/swdl/CASWDLSvmManager_ackValue.cc
 split src/MMI3GApplication/swdl/CASWDLSvmManager.cc
+split src/MMI3GApplication/swdl/CASWDLSvmManager_reportStatus.cc
 split src/MMI3GApplication/swdl/CASWDLSendDlModeList.cc
 split src/MMI3GApplication/swdl/CASWDLStartAppList.cc
 split src/MMI3GApplication/swdl/CASWDLStartAppListUnfinishedDL.cc
@@ -5241,6 +5244,7 @@ split src/MMI3GApplication/nav/CPNavDBCheckerObject.cc
 split src/MMI3GApplication/nav/CPNavDBChecker_unmount.cc
 split src/MMI3GApplication/nav/CPNavDBChecker_packets.cc
 split src/MMI3GApplication/nav/CPNavDBChecker_checks.cc
+split src/MMI3GApplication/nav/CPNavDBChecker_versions.cc
 split src/MMI3GApplication/nav/CPNavDBChecker_states.cc
 split src/MMI3GApplication/nav/CPNavDBChecker_waitForActivation.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl.cc
@@ -6940,6 +6944,7 @@ split src/MMI3GApplication/swdl/CSPHSwdlProgressStubDebug.cc
 split src/MMI3GApplication/swdl/CSPHSwdlSelectionStubDebug.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_getVersions.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl.cc
+split src/MMI3GApplication/swdl/CSWDLDevCtrl_release.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_phase.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_error.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_devices.cc
@@ -6984,6 +6989,7 @@ split src/MMI3GApplication/swdl/CHBSWDLJobBase.cc
 split src/MMI3GApplication/swdl/CHBSWDLMMI3GFileData.cc
 split src/MMI3GApplication/swdl/CHBSWDLModule.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrlSelection_installation.cc
+split src/MMI3GApplication/swdl/CSWDLDevCtrlSelection_metaInfo.cc
 split src/MMI3GApplication/hb/CSPSwdlConfigProxy.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechApi_parse.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechApi_register.cc

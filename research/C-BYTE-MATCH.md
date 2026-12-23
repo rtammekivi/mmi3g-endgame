@@ -9539,3 +9539,53 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   with both results in locals before the call that uses them.
 - **The null test after an assert done again**: `if (!p) GN_ASSERT(...); if (!p) { ... return 0; }`, not one block; it also stops cse from
   carrying values past the test.
+- **Two argument moves swapped before a call whose result is unused** (`mov r0,r6; mov r8,r5` for `mov r8,r5; mov r0,r6`, the
+  last argument in the delay slot): the callee returns a value. Declare it `int`, not `void`
+  (`CASWDLSvmManager::reportStatus`, the error data `write`).
+- **A variadic argument read as `mov.l @(0,r8)` after the call that evaluates the next argument**, `r8 = object + 64` set before
+  that call: the object is a reference local bound before the call (`T &packet = list.at(i);`) and the argument is the plain member
+  (`packet.m_state.m_model`), with the argument before it in an `int` local. An accessor gives `@r8`, a plain `list.at(i).m`
+  evaluates the last argument first (`CPNavDBChecker::checkVersions`).
+- **A loop index and a list address swapped between two callee-saved registers, a temporary destroyed before the next call**: the
+  call after the loop sits in its own block with a reference local for the indexed element and a named object built from it
+  (`{ const CHBString &name = paths[i]; CSwdlString path(name); reader.setPath(path); }`); `reader.setPath(CSwdlString(paths[i]))`
+  forms the receiver's address before the constructor call (`CSWDLDevCtrl::requestSetRelease`).
+- **A constant passed by address loaded into `r2` where ours reloads it into `r0`**: ours shares one zero pseudo over the whole
+  function, which gets no register and is reloaded per use. An empty `while (false) { }` in front of the call starts a block that
+  cse does not follow into, so the constant gets its own block-local pseudo (`CPMMERecDBLCtrl::updateAfterFileSelection`).
+- **A product kept in `r7` across the stores of its factors, the last store in the delay slot of the next call**: the product was
+  assigned first, straight to its member, and read back for the second one (`g.m_width = a * b; g.m_chipWidth = b; g.m_interleave = a;
+  g.m_total = g.m_width;`). A local or a chained assignment computes it after the factors are dead and takes `r1`
+  (`CSWSecureSilicon::map`).
+- **A client base `onMessage` that copies the message to `r1` at entry (`mov r5,r1`) and keeps the type in `r5`**: the failure
+  handlers take the type as their argument (`onRequest13Failed(type)`). The call needs no instruction, as the type already sits in
+  `r5`, so a handler without parameters matches the whole body; only the copy preference and the reference count that give the type
+  `r5` before the message are missing. Load the type first (`CSPSwdlDevCtrlClientBase::onMessage`).
+- **The address of a local formed again for its destructor call (`mov r14,r4; add #20,r4`) where ours reuses the constructor's
+  register, or `this + offset` formed again after a join**: classic gcse (`-Os`) leaves a computation alone when two earlier ones
+  reach it, so the block between (the `if` arm that passes the local to a call) still had its own computation at gcse time: cse1 did
+  not see that arm in one path with the constructors. A label does that, and the label came from the condition: an inline predicate
+  with two returns (`static inline bool isPhase(unsigned char phase, int wanted) { if (phase == wanted) return true; return false; }`)
+  leaves the join label of its result in front of the arm until the jumps are threaded. `phase == wanted` in the `if`, or the
+  predicate with one `return`, gives the reused registers (`CSWDLDevCtrlSelection::onMetaInfo`).
+- **A frame 8 bytes bigger with a hole after the last temporary**: slots are handed out in source order and merged when free
+  (`-fno-strict-aliasing`), so the hole is an aggregate local that is never used, declared after that temporary (`char reserved[8];`).
+  The scalars whose address is taken come last (they move to the stack after expansion).
+- **Two call-saved registers swapped between a local that starts at 0 and a parameter, all else equal**: the global rank is
+  refs over live length, and the live length runs from the insn that sets the local. `int error = 0;` written after the trace
+  constructor instead of at the top of the function makes its life shorter by the constructor call and puts it ahead of the
+  parameter; the scheduler still shows the `mov #0` among the pushes. A spilled `result = 0` takes its zero from the register of
+  the zero local set last before it (reload looks backwards), so the order of the zero locals follows from that store
+  (`CPersistencyFileIO::writeData`).
+- **`bt.s` with `add` in the delay slot where ours has `bt` and the `add` on the fallthrough only**: the pointer advance is in
+  front of the test, not in its arm (`data += written; if (written <= size) size -= written; else ...`).
+- **Three call-saved registers rotated, and a short-lived local of one block sits in the register ours gives a long-lived one**:
+  local-alloc hands block-local pseudos their registers before the global pass, lowest first (`r8`, `r9`), and the global ones
+  then have to avoid them. When the original has that local in a higher register shared with a dead global (`mov.w @r1,r11`
+  for a `short function` after the part size died), the local is not block-local there: it is one variable declared once at
+  the top of the function and assigned in both places that use it, so the global pass places it. At `-Os` every reference
+  weighs the same, so the global rank is `floor_log2(refs) * refs / live length`; `-dl -dg` gives the numbers
+  (`CDSIServiceAdapter::sendStream`).
+- **A loop counter spilled while an address used four times has the last call-saved register**: work the rank out before trying
+  shapes. With 20 refs over 510 insns the counter had 0.157 against 0.160 for the address; `unsigned position = 0;` moved below
+  the constructor of the object declared after it took 12 insns off its life and gave it the register (`readWritableFiles`).
