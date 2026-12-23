@@ -48,6 +48,31 @@ log_block_t *log_block_create(int size)
     return block;
 }
 
+char *log_set_path(logfile_t *log, const char *path)
+{
+    char *p;
+
+    if (log == NULL)
+        return NULL;
+    if (path != NULL)
+        strcpy(log->path, path);
+    else
+        strcpy(log->path, "/var/log/LOGFILE.DAT");
+    p = log->dir;
+    strncpy(p, log->path, sizeof(log->dir));
+    while (*++p != '\0')
+        ;
+    while (p != log->dir) {
+        if (*p == '/') {
+            p++;
+            break;
+        }
+        p--;
+    }
+    *p = '\0';
+    return log->dir;
+}
+
 logfile_t *log_init(logfile_t *log, int conns)
 {
     if (log == NULL) {
