@@ -1,3 +1,13 @@
+enum StarRecError {
+    STARREC_OK = 0,
+    STARREC_ERROR_READ = 1,
+    STARREC_ERROR_MEMORY = 6,
+    STARREC_ERROR_DATA = 7,
+    STARREC_ERROR_TYPE = 8,
+    STARREC_ERROR_END = 9,
+    STARREC_ERROR_VERSION = 10
+};
+
 struct StarRecNode {
     int sym;
     int prev;
@@ -107,12 +117,13 @@ struct StarRecNet {
 
 struct StarRecHeader {
     int f0;
-    int f4;
+    char *name;
     int f8;
     int type;
     int f16;
     int f20;
     int count;
+    int f28[2];
 };
 
 struct StarRecRef {
@@ -140,7 +151,6 @@ struct StarRecHmm {
     int f12;
     void *f16;
     void *f20;
-    void *f24;
 };
 
 struct StarRecLexicon {
@@ -183,11 +193,11 @@ struct StarRecDict {
 };
 
 struct StarRecModel {
-    void *f0;
-    void *f4;
-    void *f8;
-    void *f12;
-    void *f16;
+    int f0;
+    int f4;
+    int f8;
+    int f12;
+    int f16;
     void *f20;
     void *f24;
     void *f28;
@@ -196,6 +206,10 @@ struct StarRecModel {
     void *f40;
     void *f44;
     void *f48;
+    int f52;
+    int f56;
+    int f60;
+    int f64;
 };
 
 struct StarRec {
@@ -212,6 +226,8 @@ struct StarRec {
     void *f40;
     void *f44;
     void *f48;
+    int f52;
+    char outFont[256];
 };
 
 struct RpsItem {

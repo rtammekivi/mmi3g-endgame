@@ -1524,6 +1524,7 @@
 080fe6bc src/SSSProcess/starrec/StarRecRef_Release.c
 080fe730 src/SSSProcess/starrec/StarRecFront_Free.c
 080fefe8 src/SSSProcess/starrec/StarRec_Free.c
+080ff0cc src/SSSProcess/starrec/HwDsr_ReadArdFile.c .rodata=081796e0
 080ffd28 src/SSSProcess/SAIPDevCBData_2356.c
 080ffd68 src/SSSProcess/SAIPDevCBData_2357.c
 080fff44 src/SSSProcess/starrec/StarRecFile_GetTypeSize.c
