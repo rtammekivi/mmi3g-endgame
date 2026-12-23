@@ -45,14 +45,17 @@ struct Stts {
     int f0[6];
     void *mutex;
     int f28;
-    int f32[257];
-    struct SttsConfig *config;
-    int f1064[5];
+    int f32;
+    char voice[512];
+    char lang[8];
+    int f556[4];
+    char f572[512];
     int bufferSize;
     void *buffer;
     int f1092;
     struct DynString *converted;
-    int f1100[2];
+    char *ansi;
+    int ansiSize;
     void *queue;
     int f1112[4];
     int type;
@@ -357,9 +360,12 @@ int Svox_GetPitch(struct Svox *svox, int *value) __asm__("FUN_080e2cdc");
 int STTS_SetSpeed(struct Stts *stts, int value) __asm__("FUN_080ddb4c");
 int STTS_SetVolume(struct Stts *stts, int value) __asm__("FUN_080ddbc8");
 int STTS_SetPitch(struct Stts *stts, int value) __asm__("FUN_080ddc44");
-int STTS_SetSpeedInRange(struct Stts *stts, int value, int min, int max) __asm__("FUN_080ddba0");
-int STTS_SetVolumeInRange(struct Stts *stts, int value, int min, int max) __asm__("FUN_080ddc1c");
-int STTS_SetPitchInRange(struct Stts *stts, int value, int min, int max) __asm__("FUN_080ddc98");
+void STTS_SetSpeedInRange(struct Stts *stts, int value, int min, int max, const char *engine)
+    __asm__("FUN_080ddba0");
+void STTS_SetVolumeInRange(struct Stts *stts, int value, int min, int max, const char *engine)
+    __asm__("FUN_080ddc1c");
+void STTS_SetPitchInRange(struct Stts *stts, int value, int min, int max, const char *engine)
+    __asm__("FUN_080ddc98");
 int STTS_GetSpeed(struct Stts *stts, int *value) __asm__("FUN_080ddcc0");
 int STTS_GetVolume(struct Stts *stts, int *value) __asm__("FUN_080ddd08");
 int STTS_GetPitch(struct Stts *stts, int *value) __asm__("FUN_080ddd50");
@@ -398,7 +404,7 @@ int STTS_SetBuffer(void *handle, struct Stts *stts, void *buffer, int size) __as
 int STTS_AppendSlash(struct DynString *path) __asm__("FUN_080df440");
 int STTS_LoadConfig(void **mgr, const char *path) __asm__("FUN_080dcd10");
 int STTS_CheckEngine(struct SttsEngine *engine) __asm__("FUN_080dcce8");
-int STTS_LoadDecoders(struct Stts *stts, int a, int b) __asm__("FUN_080ddf08");
+int STTS_LoadDecoders(struct SttsEngine *engine, int a, int b) __asm__("FUN_080ddf08");
 int STTS_PutSamples(struct Stts *stts, void *a, void *data, void *size) __asm__("FUN_080de394");
 int SttsJob_Stop(struct SttsJob *job) __asm__("FUN_080dc30c");
 void STTS_FireText(char *text, void *callback) __asm__("FUN_080dcc70");

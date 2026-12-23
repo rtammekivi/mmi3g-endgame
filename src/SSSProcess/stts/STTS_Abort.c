@@ -11,7 +11,7 @@ int STTS_Abort(void *handle, struct Stts *stts)
         ret = 1;
     } else {
         if (stts->type == STTS_TYPE_SVOX)
-            ret = Svox_Abort(stts->svox, stts->f32);
+            ret = Svox_Abort(stts->svox, &stts->f32);
         if (StarRec_PAL_MutexSignal(stts->mutex) != 0)
             ret = 1;
     }
