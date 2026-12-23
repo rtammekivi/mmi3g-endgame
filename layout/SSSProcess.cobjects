@@ -1088,6 +1088,7 @@
 080dd594 src/SSSProcess/STTS_1911.c
 080dd5cc src/SSSProcess/stts/STTS_FreeEngine.c
 080dd6ac src/SSSProcess/stts/STTS_CreateEngine.c
+080dd7f0 src/SSSProcess/stts/SttsText_Load.c
 080dd988 src/SSSProcess/stts/STTS_ReadInt.c
 080dda18 src/SSSProcess/stts/SttsOption_GetValue.c
 080ddaa4 src/SSSProcess/stts/SttsOption_Match.c
