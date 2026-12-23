@@ -73,9 +73,11 @@ public:
 };
 
 struct SGMapSelectionCircle {
+    enum { KindCircle, KindRect, KindNone };
+
+    int m_kind;
     int m_x;
     int m_y;
-    int m_8;
     int m_radius;
     int m_16;
 };
@@ -214,6 +216,9 @@ public:
 
     int selectPoi(CGMapNameDrawContext *context, int globalHigh, int globalLow, unsigned long long tile, unsigned short element, int x, int y,
                   int kind, unsigned short subKind, int isAreaSelected) __asm__("FUN_0928d3dc");
+    void collectShapes(CGMapProjection *projection, CGMapNameContext *view, CGMapObjectSelection &selection, int width, const SGMapNamePoint &position,
+                       const SGMapNamePoint &geoPosition) __asm__("FUN_0928bbd0");
+    void collectItems(CGMapNameContext *view, SGMapNameKinds kinds) __asm__("FUN_0928c1e4");
     int selectElement(const CNavLocation &location, int kind, CGMapNameElements *elements) __asm__("FUN_0928fd08");
 
 private:
@@ -264,7 +269,7 @@ private:
     CGMapNameArray m_names[TypeCount];
     int m_328[2];
     int m_336[2];
-    int m_344[2];
+    SGMapNamePoint m_center;
     SGMapSelectionCircle m_circle;
     int *m_drawnTypes;
     CGMapNameCollection *m_collection;
