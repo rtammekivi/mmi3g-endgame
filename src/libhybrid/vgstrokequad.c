@@ -72,7 +72,7 @@ extern void vgiStrokeDegenerate(VGIStroker *c) __asm__("FUN_0003a598");
 extern void vgiStrokeStep(VGIStroker *c, VGIPair p, VGIPair n) __asm__("FUN_0003ce70");
 extern void vgiStrokeBegin(VGIStroker *c, VGIPair a, VGIPair p1, VGIPair p2, VGIPair p3);
 extern void vgiStrokeFlush(VGIStroker *c, int n) __asm__("FUN_0003a090");
-extern void vgiQuadWalk(VGIStroker *c, VGIPair o, int depth, VGIPair a, VGIPair b) __asm__("FUN_0003c3ec");
+extern void vgiQuadWalk(VGIStroker *c, VGIPair o, VGIPair a, VGIPair b, int depth) __asm__("FUN_0003c3ec");
 extern void vgiStrokeJoin(VGIStroker *c, VGIPair n) __asm__("FUN_0003d550");
 extern void vgiStrokeJoinEnd(VGIStroker *c) __asm__("FUN_0003d904");
 
@@ -163,7 +163,7 @@ void vgiStrokeQuad(VGIStroker *c)
         in = (VGIStrokeIn *)((char *)c + 316);
         p = in->p[0];
         out->origin = p;
-        vgiQuadWalk(c, p, 8, vgiPairSub(in->p[1], p), vgiPairSub(in->p[2], p));
+        vgiQuadWalk(c, p, vgiPairSub(in->p[1], p), vgiPairSub(in->p[2], p), 8);
     }
     if (c->started != 0) {
         o = vgiScaleVec(vgiPairTurnShrEach(v, c->srcShift));
