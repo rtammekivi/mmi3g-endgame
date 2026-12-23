@@ -5490,3 +5490,6 @@ Differences are the number of instructions of the best draft that differ. The fl
   (`i < count && (fe = fes[i], 1)`), `iterator`, `fe`, `neighbour` and `group` are one variable each for all loops. Two causes are left: the choice of the
   spill registers from the first `addVirtualLayer` loop on (one more hidden reload in the original), and the walk over the copied list, where the original keeps
   the offset 696 in `r3` from the loop test into the body. Ruled out: inline helpers with the list by value or by pointer, conditional and comma forms, all flag sets.
+- `08ea5174` (`installResources`): 11 lines, registers only. The original has the built-in data in `r9` and the hoisted address of `s_dbmData` in `r11`, ours the other
+  way round. With one variable for both `builtInResources` calls (which the original's `r9` suggests) the priority is 12/95 against 8/54 for the address, so it
+  loses `r9`. Ruled out: inline helpers for copying and loading, one or two variables for the file name, places of the block pointer, all flag sets.
