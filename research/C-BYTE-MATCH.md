@@ -9825,3 +9825,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A drain loop that reloads its base pointer right after the entry test (`mov.l @r9,r3` with nothing stored since) and
   tests one more condition at the bottom is `if (c) { do { ... } while (c && d); }`; a `while (c) { ...; if (!d) break; }`
   shares the address arithmetic across the entry test (`paco_deinit.c`).
+- A parameter and an inner loop counter in each other's callee-saved registers with everything else equal: the null
+  guard is `if (m == NULL) return NULL;` where the original wraps the body, `if (m != NULL) { ... } return NULL;` (or
+  the reverse). The early return shortens the parameter's life and with it its place in global's allocation order
+  (`syscallmgr_processthread.c`).
