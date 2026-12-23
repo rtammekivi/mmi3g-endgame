@@ -10313,3 +10313,7 @@ from the final code.
   a load still to come (the argument `ident->a` in the delay slot) outranks one that cannot. With the loaded field
   an `int` the two `int` stores went first; typed as the `const char *` it is passed as, no store conflicts and the
   source order stands (`cdchannel_init.c`).
+- The same integer-typed head decides a near branch too: `bt.s join` with the join's first insn (`mov r13,r0`) copied
+  into the slot, and the loop's `bf.s` taking it again, where a pointer test leaves both `bt`/`bf` bare. dbr copies
+  from a target it does not own only when the branch is not predicted to fall through, and the pointer rule puts the
+  skip at 19% (`cdispatcher_removeroutingaddr.c`).
