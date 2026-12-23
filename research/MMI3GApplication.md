@@ -5433,3 +5433,40 @@ Differences are the number of instructions of the best draft that differ. The fl
   `r9`. Ruled out: reference and by-value results, an inline setter, all flag sets.
 - `092a03e0` (map redrawer constructor): matches apart from the order of the parameter spills and the first store at the
   top. Ruled out: reference and pointer parameters, a const styles member, all flag sets.
+- `08ed3fdc` (`addCrossingWay`): complete apart from the order of the loads and stores between `memset` and the first search: the
+  original loads the twid before it forms the address of the attributes. Shape: `flags = class & 0x300` kept as the zero of the
+  search, `rank = 3` variable in an inline, one `return 1` for a missing sort. Ruled out: all store orders, early and late pointers, all flag sets.
+- `08ecdcec` (`scale`): `cmp/eq r4,r1` for our `cmp/eq r1,r4` with `long long product = value; product = product * numerator`. Ruled out:
+  operand orders, narrowed locals, helpers, the inverted condition, all flag sets.
+- `08ec1e0c` (`isWholeArea`): the result is in `r0`, ours in `r1` (11 lines). Ruled out: one result variable, nested tests, `switch`,
+  inline helpers for type and part count, all flag sets.
+- `08ed7204` (`CKdvMetaArray::add`): `r11`-`r13` rotate and the original loads the twid before the member offset. Ruled out: declaration
+  orders, all flag sets.
+- `08ed3e6c` (`addWay`): level and distance compete for `r13` (12 lines). Ruled out: declaration orders, inline level helpers, spellings of `kind > 4`.
+- `08ed96dc` (`nearestWayName`): the store of the name goes through a frame address instead of `@(r0,r14)` (5 lines). Ruled out: copies,
+  references, pointer forms, loop forms, all flag sets.
+- `08f45d38`, `08f46bd8`, `08f47438` (`SotTriangleSubstitution`: tracer, five points, first and last index; replaces a run of way points by one
+  corner): the code is complete.
+  - `08f45d38` (37 lines, registers only): the products are compared as `long long` locals, the limit is a `long long` local set before them, and
+    `deltaX`, `deltaY` are declared before the direction bits. The original has the deltas in `r2`/`r3` and the right product in the limit's `r8`/`r9`.
+  - `08f46bd8`: products through an inline `long long` multiply, the difference of the cross products passed to it twice. The original spills the
+    first product to the stack before it adds the second. Ruled out: named parts, `+=`, argument orders.
+  - `08f47438` (19 lines): the zero that widens the square root is set in `r8` before the call. Ruled out: result variables, `long long` scales, all flag sets.
+- `08f477fc` (`xacCheckVia`): a via point is accepted when the detour through the place stays inside the limit, distances shifted left by 10, all
+  comparisons unsigned. The original spills the radius, the end point and both distances and keeps the last sum in `r11`/`r12`. Ruled out: orders of
+  the sum, inline helpers, min/max forms, all flag sets.
+- `08ec60c8` (`checkRelocatedDatabase`: checks the database header and every block of the chain at its new address): all errors leave through one
+  `failed: return error;`. 2 lines are left in the block for the unaligned next pointer: the original loads the offset into `r5` before it copies the
+  pointer to `r4`. Ruled out: locals for the pointer and the offset, `else if`, helpers for the alignment test, all flag sets.
+- `08ec5a94` (`relocateMemoryBlocks`: relocates the block chain, then the pointers of the layer block table through an inline returning `short`):
+  5 lines left. The original loads the table size before the shift constant and tests `0 < count` with a zero of its own before the loop.
+  Ruled out: `count` and index types, loop forms, inline loops, size locals, all flag sets.
+- `08f32d2c` (`CGraIZRouteExpander::expand` from one way to another inside an area): 9 lines left. The loops are `while (way && (m_isInside = isInside(...)))`,
+  the results go through one `result` and a `failed:` label. The original keeps the blocks `result = 7` and `isComplete = isFound` behind the last
+  `result = 1` and stores the spilled `area` later in the prologue. Ruled out: forms of the found test, all flag sets.
+- `08f428ec` (`CCISSotGpsMost::sendAttributes`): 13 lines left, all from one place: the original computes `position + 70` in `r1` and keeps
+  `position` in `r13`, ours adds to the register of `position` and so swaps it with `this`. The attributes go through a pointer set before the queue
+  is fetched, the segment info through a pointer that is set twice. Ruled out: inline helpers, bit fields, copies of the position, all flag sets.
+- `08f49f9c` (`xacGetFirstHouse`, uses `xaclib/xacHouse.h`): 23 lines left, registers only (index, constant 3, version address and block start are
+  rotated by one: `r7 r6 r5 r0` in the original). The search for the start is a `goto again`, one `entry` pointer serves both table forms.
+  Ruled out: locals for start and end, inline number readers, declaration orders, all flag sets.

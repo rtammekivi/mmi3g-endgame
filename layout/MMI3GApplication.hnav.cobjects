@@ -6178,6 +6178,7 @@ split src/MMI3GApplication/nav/navValueAccessors.cc
 split src/MMI3GApplication/nav/objectInterfaceQueries.cc
 split src/MMI3GApplication/nav/routeMessageQueue_take.cc
 split src/MMI3GApplication/nav/routeValueHelpers.cc
+split src/MMI3GApplication/nav/sensorLineKeys.cc
 split src/MMI3GApplication/nav/sensorPhalanxAccessors.cc
 split src/MMI3GApplication/nav/terrainMeshSize.cc
 split src/MMI3GApplication/nav/CGNavDevRouteSM_reset.cc
