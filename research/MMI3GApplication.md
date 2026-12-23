@@ -3183,14 +3183,19 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `case 37` is one counter for two jobs: `unsigned short offset = 1; CPersistenceData languages; char name[6];
     name[5] = 0; CHBString text(5u); unsigned char n = 0; if (m_languageData.m_count > 2) n = (m_count - 3) / 5;
     unsigned char count = n; if (n != 0 && at(0) < n) count = at(0); for (n = 0; n < count; n++, offset += 5)`,
-    the count read as the member, not through `size()`. Left (32 lines with the body written
-    `languages.appendString(text = name)`, 153 as two statements): the firmware builds the address of `text`
-    anew for the constructor, `operator=` and `appendString` (`mov #20,r5; add r14,r5`). As two statements ours
-    hoists the address into r12 ahead of the `languages` constructor, which sends the offset to the stack; the
-    one-statement form avoids that but passes `operator=`'s result in r0 and is 2 bytes short. Also open: two
-    frame slots (0xf4/0xf8, `@(56)`/`@(60)`) are swapped in the earlier cases, one `shar` for the firmware's
-    `shlr` in the `m_languageRequests >> 1` test, and two load orders. Ruled out: `name` initialised as an
-    array, `text` declared before `name`, `size()` for the count (90 and up).
+    the count read as the member, not through `size()`; the default builder declares `int count; int withCrc = 1;`
+    in that order (slots 0xf4, 0xf8); the second request bit is `((unsigned char)m_languageRequests >> 1) & 1`
+    (`shlr`). Left, 17 lines with the loop body written `languages.appendString(text = name)` (138 as two
+    statements): the firmware builds the address of `text` anew for the constructor, `operator=` and
+    `appendString` (`mov #20,r5; add r14,r5`), which is a spilled address pseudo rematerialised at each use. As
+    two statements cse joins the two uses in the loop block, classic gcse then replaces them by the
+    constructor's pseudo and that one takes r12 from the offset; the one-statement form avoids it but passes
+    `operator=`'s result in r0 and is 2 bytes short. So in the firmware the two uses are not joined by the first
+    cse pass. Also open: in the simple data sets the firmware loads `data` after the store of `end` and reloads
+    `end` from its slot (ours loads `data` first), and one reload register (`r1` for ours `r3`) in the trace of
+    case 2. Ruled out: `name` initialised as an array, `text` declared before `name`, `size()` for the count
+    (90 and up), `data[size - 1]` instead of `end[-1]` (25), `end` set in two steps or the CRC read in two
+    statements (17, 31).
   - `0898b7ec` (`CTelephonyCallListsImpl::updateMELists`, the call list response, 1457 instructions): drafted, same
     size and frame, about 200 lines differ once r0-r3 are ignored, nearly all of it which scratch register reload
     takes. The firmware's reload registers go round r1, r2, r3; the draft never needs a third one, so its ring is
