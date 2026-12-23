@@ -328,6 +328,26 @@ static inline int isReadRequest(int opType)
     return 0;
 }
 
+enum { OWN_DEVICE_ID = 0x100, FBLOCK_SYSTEM = 0xf0 };
+
+void CGNetworkMasterPropertyListener::appendRegistryEntry(const CHBMOSTServiceAddress &address,
+                                                          CHBMessageStream &stream, const int &scope)
+{
+    unsigned short remoteId = address.deviceId();
+    unsigned short deviceId = remoteId ? remoteId : OWN_DEVICE_ID;
+    unsigned char entry[4] = { 0 };
+    entry[0] = deviceId >> 8;
+    entry[1] = deviceId;
+    entry[2] = address.fblock();
+    entry[3] = address.instance();
+    if (scope == SCOPE_ENTRY) {
+        if (address.fblock() < FBLOCK_SYSTEM)
+            stream.write(entry, sizeof(entry));
+    } else {
+        stream.write(entry, sizeof(entry));
+    }
+}
+
 void CGNetworkMasterPropertyListener::processCentralRegistry(const CHBPropertyEvent &event)
 {
     if (!isReadRequest(event.opType))

@@ -97,6 +97,21 @@ int CHBSyncRoutingProxy::requestInitResource(void *listener, const CHBString &ha
     return m_sequence;
 }
 
+int CHBSyncRoutingProxy::requestAllocationTable(void *listener, unsigned char start, unsigned char length)
+{
+    CHBAllocationRange range;
+    unsigned char &first = range.m_start;
+    first = start;
+    range.m_length = length;
+    subscribe(RESPONSE_ALLOCATION_TABLE, ++m_sequence, listener);
+    CHBSyncRoutingRequest *request = createRequest(REQUEST_ALLOCATION_TABLE);
+    request->data().m_range.m_start = range.m_start;
+    request->data().m_range.m_length = length;
+    request->m_requestSequence = m_sequence;
+    post(request);
+    return m_sequence;
+}
+
 void CHBSyncRoutingProxy::handleMessage(const CHBSyncRoutingMessage &message)
 {
     unsigned id = message.m_id;
