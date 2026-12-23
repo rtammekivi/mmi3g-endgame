@@ -1008,6 +1008,8 @@ Parked:
   stay two instructions; in ours the flag is expanded straight into the result. Also ruled out: 84 forms of a separate
   flag variable (`bool`, `char`, `short`, `int` and unsigned types; uninitialised, 0 or 1; assigned from the comparison,
   from `? 1 : 0`, from an `if`/`else`, or returned directly).
+  Return and result types `int`, `bool`, `char`, `unsigned char`, `short`, `unsigned short`, an enum and `unsigned` in
+  all pairs keep `movt r8` or add an extension.
 - Untried: about 1060 functions in 0x835-0x836 (FSM trigger bodies), 0x842, 0x860, 0x89b and 0x906-0x911 stay in asm; none of the `tools/gen*.py` generators found a new match in them (run with `GEN_ASM` pointing at a directory of symlinks to just the candidates).
 
 ## Eng/HDD/USB leftovers, round 14 (mmi-usb11)
