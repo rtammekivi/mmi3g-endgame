@@ -21,6 +21,25 @@ public:
 
 CNdlSharedLoader *getNdlLoader() __asm__("FUN_08234938");
 
+class CRequestItem;
+
+class CLimIterator {
+public:
+    ~CLimIterator();
+    const CRequestItem *operator*() const __asm__("FUN_08211ab4");
+    CLimIterator &operator++() __asm__("FUN_0820ed24");
+    int operator!=(const CLimIterator &other) const __asm__("FUN_08211210");
+
+private:
+    int m_0[2];
+};
+
+class CLimList {
+public:
+    CLimIterator begin() const __asm__("FUN_0821119c");
+    CLimIterator end() const __asm__("FUN_082111c4");
+};
+
 extern const SNavPoint noPoint __asm__("d_0943586c");
 
 int collectStreets(const CLimLocation *location, unsigned *names, int maximum, unsigned *flags) __asm__("FUN_08f0bda0");

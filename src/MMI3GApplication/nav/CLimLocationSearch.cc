@@ -9,25 +9,6 @@ void *memcpy(void *target, const void *source, unsigned size);
 
 enum { Unlimited = 0x7fffffff, NoName = 0x3ffff, NotFound = -1, SearchDistance = 100 };
 
-class CRequestItem;
-
-class CLimIterator {
-public:
-    ~CLimIterator();
-    const CRequestItem *operator*() const __asm__("FUN_08211ab4");
-    CLimIterator &operator++() __asm__("FUN_0820ed24");
-    int operator!=(const CLimIterator &other) const __asm__("FUN_08211210");
-
-private:
-    int m_0[2];
-};
-
-class CLimList {
-public:
-    CLimIterator begin() const __asm__("FUN_0821119c");
-    CLimIterator end() const __asm__("FUN_082111c4");
-};
-
 struct SCrossingLink {
     int m_0[17];
 };

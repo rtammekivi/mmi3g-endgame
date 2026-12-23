@@ -1,26 +1,8 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer */
 /* asmtree-syms: _ZN17CLimPoiCategoriesC1Ev=0x08f0ae44 _ZN17CLimPoiCategoriesD1Ev=0x08f09fbc _ZN8CLimAreaC1Ev=0x08301d74 __movstrSI12_i4=0x0804d180 */
-#include "CLimLocationSearch.h"
+#include "CLimLocationTargets.h"
 
 enum { NoName = 0x3ffff, FlagsOfName = 0xc0000000 };
-
-struct SLimNames {
-    enum { MaximumNames = 32 };
-
-    short m_count;
-    unsigned m_names[MaximumNames];
-};
-
-struct SLimNameTarget {
-    enum Kind { House = 3, Crossing = 4, Place = 11 };
-
-    SLimNames m_names;
-    SLimNames m_crossings;
-    int m_houseNumber;
-    SNavPoint m_position;
-    int m_radius;
-    int m_kind;
-};
 
 class CLimPoiCategories {
 public:
@@ -33,18 +15,6 @@ public:
 
 private:
     int m_0[10];
-};
-
-struct SRouteOption {
-    enum { Criteria = 8 };
-
-    char m_0[3];
-    char m_flags;
-    char m_mode;
-    char m_isShort;
-    char m_6;
-    char m_criteria[Criteria];
-    char m_15[8];
 };
 
 extern const char lwtTraceInfo[] __asm__("d_09d5e734");
@@ -72,11 +42,7 @@ unsigned short getArea(int x, int y) __asm__("FUN_0827fe68");
 int openShortNames(void *list, const unsigned short *names, int count) __asm__("FUN_08f480b0");
 unsigned findNearestName(void *list, const SNavPoint *position, int distance, int kind, const char *text, int *nearestDistance) __asm__("FUN_08ed9e78");
 
-int fillStreetTarget(const CLimLocation *location, SLimNameTarget *target) __asm__("FUN_08f09e00");
-void readRouteOptions(const int *options, int amount, SRouteOption *result) __asm__("FUN_08f0a030");
 void readPoiCategories(int type, CLimPoiCategories *categories) __asm__("FUN_08f0a3b4");
-int fillPlaceTarget(const CLimLocation *location, SLimNameTarget *target) __asm__("FUN_08f0ad30");
-int fillPoiTarget(const CLimLocation *location, SLimNameTarget *target) __asm__("FUN_08f0ae68");
 
 int fillStreetTarget(const CLimLocation *location, SLimNameTarget *target)
 {
