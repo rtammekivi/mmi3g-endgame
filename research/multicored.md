@@ -20,7 +20,17 @@ Halfwords that differ in brackets.
 
 - `cb_receive` `0804abc0` (117), `starter_expand` `0804e640` (119), `starter_start_pending` `0804f080` (138):
   drafted, registers and block order differ.
-- `multicons_init` `08046ea0`, `multicons_write` `080474a0`, `log_set_path` `080487c0`: drafted, no match.
+- `multicons_init` `08046ea0`, `log_set_path` `080487c0`: drafted, no match.
+- `multicons_write` `080474a0`: 53 of 144 halfwords, all of them call-saved register numbers. The shape that gives the
+  firmware's instructions: `start`, `p`, `n = 0`, `i = 0`, `total = 0` initialised in their declarations, the body nested
+  in `if (conn != NULL) { mc = conn->multicons; if (mc != NULL) {...} } return total;`, `for (; i < size; i++)` with
+  `n++; if (*p == (char)0xe5) {...} p++;`, the arm `if (n == 1) { if (conn_write(conn, &mc->out_escape, 2) == -1)
+  return -1; } else { if (conn_write(conn, start, n - 1) == -1) return -1; conn_write(conn, &mc->out_escape, 2); }`
+  followed by one `total += n; start = p + 1; n = 0;`. Ours orders the registers `p`, `n`, `conn`, `start`, `i`, `mc`
+  from r8 up; the firmware has `p`, `conn`, `start`, `n`, `mc`, `i`. Ruled out: early `return total` (spills `total`
+  instead of `size`), `continue` for the non-escape byte, a one-case `switch`, the three tail statements in both arms,
+  `n - 1 == 0`, `data[i]` without `p`, `*p++` with `start = p`. Needed: what makes the escape arm weigh more than the
+  loop counters in the allocation order.
 - `io_close_ocb` `08053a20` (119): the 64-bit inode compare reads its zero high word before channel and connection.
   Needed: a separate error variable for the early return.
 - `attr_list_read` `08054820` (259), `log_next_buffer` `08042ee0` (170, loop placement), `get_next_outbuff` `08050360`
