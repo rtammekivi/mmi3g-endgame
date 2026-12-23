@@ -1291,6 +1291,7 @@
 080ecce4 src/SSSProcess/dsrservice/DSR_StartTraining.c
 080ecf08 src/SSSProcess/dsrservice/DSR_EndTraining.c
 080ed0d0 src/SSSProcess/dsrservice/DSR_AbortTraining.c
+080ed298 src/SSSProcess/dsrservice/DSR_GetTrainingParams.c
 080ee3b8 src/SSSProcess/dsrservice/SSDsr_SetCheckDSRStrListsInRespGCFStruct.c
 080eee18 src/SSSProcess/recogresult/RecogResult_AddUtteranceScore.c
 080eeec8 src/SSSProcess/recogresult/RecogResult_SendUtteranceScore.c
