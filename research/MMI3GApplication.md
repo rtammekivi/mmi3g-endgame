@@ -5840,6 +5840,8 @@ Differences are the number of instructions of the best draft that differ. The fl
   ahead of the nested `tileIndex` call.
 - `092f00bc` (CGGRLight constructor, draft): 2 lines: the firmware stores the third coordinate after the first two, the
   draft before them. Ruled out: other orders, a point struct, an array, strict aliasing, single flags.
+- `092f2c04` (CGGRPolygonContainer::drawFill, draft): 11 lines, only r3 and r7 swapped: the height and the address of the
+  matrix's second offset. Ruled out: every order of the statements, int and double sizes, helpers, single flags.
 - `0930e688` (CG25DRenderer::drawGroups, draft: view offset, area of (0, 0) and the device size, `draw` per group): 24
   lines. The firmware's (0, 0) is one `clrt; movt` value stored twice, apart from `i = 0`, and `&area` is recomputed in
   the loop. Ruled out: a named origin, `CScreenPoint()`, compares of the offset's address, the cse/gcse/loop flags.

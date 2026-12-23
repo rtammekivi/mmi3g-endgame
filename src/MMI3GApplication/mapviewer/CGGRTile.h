@@ -445,6 +445,7 @@ public:
     void setTransform(const CGGRTransform &transform, const SGGRLimits &limits) __asm__("FUN_092d0cec");
     void touch(int index, const SGGRPosition &position, int vector, int mode) __asm__("FUN_092d0dc8");
     void begin(SGGRDrawContext *context, int isMatrixLoaded) const __asm__("FUN_092cfe40");
+    void end(SGGRDrawContext *context, int isMatrixLoaded) const __asm__("FUN_092cffe4");
     void draw(SGGRDrawContext *context) __asm__("FUN_092d0f7c");
     void drawTextured(SGGRDrawContext *context) __asm__("FUN_092d1108");
     void buildLists(SGGRDrawContext *context) __asm__("FUN_092d11ec");
