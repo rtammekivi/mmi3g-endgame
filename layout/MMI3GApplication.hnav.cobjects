@@ -5648,6 +5648,13 @@ split src/MMI3GApplication/nav/CRGRoundabout.cc
 split src/MMI3GApplication/nav/navExternalSpeech.cc
 split src/MMI3GApplication/nav/navManeuverCopy.cc
 split src/MMI3GApplication/nav/navRouteMessage.cc
+split src/MMI3GApplication/nav/CLim_most.cc
+split src/MMI3GApplication/nav/CLimTryBestMatch.cc
+split src/MMI3GApplication/nav/CLimSelectionCriteria.cc
+split src/MMI3GApplication/nav/CLimSdsPrepare.cc
+split src/MMI3GApplication/nav/CLimNewTrip.cc
+split src/MMI3GApplication/nav/CLimDetailGet.cc
+split src/MMI3GApplication/nav/CLimCountGet.cc
 split src/MMI3GApplication/nav/mmi_most_routen.c
 split src/MMI3GApplication/nav/mmi_most_context.c
 split src/MMI3GApplication/nav/mmi_most_locationsave.c
