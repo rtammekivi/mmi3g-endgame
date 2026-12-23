@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: __movstrSI12_i4=0x0804d180 */
+/* asmtree-syms: _ZN12SNavPositionC1Ev=0x08f3e364 __movstrSI12_i4=0x0804d180 */
 #include "SotMatchMessage.h"
 
 extern const SNavPoint noPoint __asm__("d_0943586c");
