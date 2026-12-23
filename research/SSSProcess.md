@@ -196,6 +196,13 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   matcher as an inlined helper), `Tag_FindSpace` `080e0874` (1: `bt` against `bt.s`), `ExportChannel_SendMsg` `080e38e8`
   (6: a second copy of the channel in r8), `ExportChannel_Close` `080e3be4` (7: r8/r9 swap), `ExportChannel_DeInit`
   `080e482c` (3: the order of the two copies of the channel; not moved by reading it through `(*ref)->chan`).
+- `080dcd74` (registers the configured decoders with the decoder manager and SVOX; 1: the second `mov #1,r8` ahead of
+  the `SttsConfig_GetNumDecoders` call is missing). Structure: `ret = 0` and `i = 0` at the declarations, `stts == 0`,
+  count query, block size query, `StarRec_DecoderMgr_Init`, `itostr`, then `for (; i < count && ret == 0; i++)` with an
+  inlined helper (`stts == 0 || code == 0` gives 1, type not 2 gives 2, else `Svox_AddDecoder`). ce2 hoists `ret = 1` of
+  both failed checks above their branches and postreload drops the second as redundant; the firmware keeps it. Tried:
+  `else if` arms, `ret = 1` before the call, an early `goto`, both checks joined with `||`, `ret == 0` guards, the count
+  query in an inline helper with its own result.
 - Recognition service (`dsrservice/`): `SSDsr_SetId` `080e650c` (2) and `SSDsr_SendEvent2Router` `080e8954` (3): the
   position of one parameter copy; `DSR_GetErrorMsg` `080ec914` (17); `SSDsr_SetTimer` `080e6698` (16: how the
   `call == 0`/`arg == 0` flags combine; `&`, `&&` and `<= 0` forms tried).

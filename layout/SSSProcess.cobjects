@@ -878,6 +878,7 @@
 080b2478 src/SSSProcess/starrec/seg_RingNext.c
 080b24b0 src/SSSProcess/starrec/seg_RingPrev.c
 080b24dc src/SSSProcess/EncoderWbe11_1586.c
+080b2520 src/SSSProcess/srec/FrameStore_Create.c
 080b265c src/SSSProcess/EncoderWbe11_1588.c
 080b2684 src/SSSProcess/starrec/seg_SetWordPause.c
 080b26a0 src/SSSProcess/EncoderWbe11_1591.c
