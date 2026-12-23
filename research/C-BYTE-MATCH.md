@@ -9817,3 +9817,11 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   copied to its callee-saved register at once: the zero is a variable that also receives call results (`rc = 0;` ahead
   of the test, `node->a0 = rc;` after it), which prefers `r0`. A literal takes `r1`, the copy lands in the slot and
   postreload keeps using `r0` for the pointer (`mov.l r1,@r0`).
+- `ret` in the frame from the first insn (`mov #0,r1; mov.l r1,@r14`, every `ret = N` as `mov #N,r1` into a shared
+  `mov.l r1,@r14`, `mov.l @r14+,r0` at the end) with no call taking its address, while a rarely used parameter keeps a
+  callee-saved register: the variable is addressed. `int *pret = &ret; ... return *pret;` gives it; `volatile` gives
+  the same code but keeps the `ret = 4`/`ret = 5` stores apart (crossjumping skips volatile stores), and a plain `ret`
+  takes the register and pushes the parameter to the frame (`paco_storesamplepackage.c`).
+- A drain loop that reloads its base pointer right after the entry test (`mov.l @r9,r3` with nothing stored since) and
+  tests one more condition at the bottom is `if (c) { do { ... } while (c && d); }`; a `while (c) { ...; if (!d) break; }`
+  shares the address arithmetic across the entry test (`paco_deinit.c`).
