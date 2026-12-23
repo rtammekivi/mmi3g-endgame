@@ -51,3 +51,18 @@ void SGGRBounds::include(const SGGRPoint &point)
             m_to[axis] = value;
     }
 }
+
+void CGGRTransform::operator*=(const double &factor)
+{
+    m_values[0][0] *= factor;
+    m_values[0][1] *= factor;
+    m_values[0][2] *= factor;
+    m_values[1][0] *= factor;
+    m_values[1][1] *= factor;
+    m_values[1][2] *= factor;
+}
+
+SGGRVector CGGRTransform::operator*(const SGGRVector &vector) const
+{
+    return SGGRVector(m_values[0][0] * vector.m_x + m_values[0][1] * vector.m_y + m_values[0][2], m_values[1][0] * vector.m_x + m_values[1][1] * vector.m_y + m_values[1][2]);
+}

@@ -137,6 +137,7 @@ public:
 };
 
 struct SGGRDrawContext {
+    void updateCapScale() __asm__("FUN_092efd94");
     CGGRGraphics *graphics() const { return m_graphics; }
     float lineScale() const
     {

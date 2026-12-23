@@ -54,6 +54,14 @@ struct SGGRBounds {
     SGGRPoint m_to;
 };
 
+struct SGGRVector {
+    SGGRVector(float x, float y) : m_x(x), m_y(y) {}
+    SGGRVector(const SGGRVector &other) : m_x(other.m_x), m_y(other.m_y) {}
+
+    float m_x;
+    float m_y;
+};
+
 class CGGRTransform {
 public:
     CGGRTransform();
@@ -70,6 +78,8 @@ public:
     SGGRPoint operator*(const SGGRPoint &point) const __asm__("FUN_092b2114");
     SGGRPosition operator*(const SGGRPosition &position) const __asm__("FUN_092cf3d8");
     CGGRTransform operator*(const CGGRTransform &other) const __asm__("FUN_08d5986c");
+    SGGRVector operator*(const SGGRVector &vector) const __asm__("FUN_092e0da0");
+    void operator*=(const double &factor) __asm__("FUN_092d2fa8");
     double scaleX() const __asm__("FUN_092cfc54");
     double scaleY() const __asm__("FUN_092cfc7c");
     double scale() const __asm__("FUN_092cfca4");
