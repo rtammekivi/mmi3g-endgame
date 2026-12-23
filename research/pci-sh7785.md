@@ -79,20 +79,6 @@ into r0 and `bandwidth` into r1 before the `jsr`). The `-m4a` pattern clobbers r
 What differs besides the division: `extu.b r1,r14; add #1,r14` for `index` (ours adds first), and the registers of
 the zeroed `rsrc_alloc_t` fields (original: name in r2, both high words in r4, value in r7).
 
-## Parked: `scan_windows` (`0x08044f80`)
-
-Sizes the six BARs (one for a CardBus header) and the ROM with `bar_size`, adds them to the bus totals in
-`struct pci_bus` (`io_size` 0x18, `mem_size` 0x20, `pmem_size` 0x28), range-checks with `check_range` and either
-writes the BARs back masked (`alloc == 0`, from the decode bits `pci_disable_decode` returned) or translates and
-`alloc_resource`s them. Literals `0x0804fae0`-`0x0804fcac`: the IO and ROM checks pass `(uint64_t)bar & 0xfffffffc`
-and `& 0xfffffffe` (the DImode constants at `0x0804fc9c`/`0x0804fca4`). The draft has the original's control flow
-and literals but is ~1110 of 1296 halfwords off on register allocation: the original keeps `i` in r14, the `res`
-pointer in r8, `bus` in r12 and `reg` in r13 with a 72-byte frame (spills `is64`, `alloc`, `nbars`, `cls`, `cmd`,
-`b` at 48-68). Ours spills `i` as well (76 bytes): the high word of the DImode `addr & ~0xf` masks expands to a `-1`
-pseudo that CSE shares across the `check_range` call, and global alloc gives it r8. No difference from `~0xf`,
-`~0xfULL`, `-16LL`, separate variables for the ROM and the final dump loop, or `&dev->res[i]` instead of a pointer
-induction variable. `addr = bar;` before the 64-bit test (not an else) and no `upper = 0` are what the original has.
-
 ## Parked: `sh7785_scan` (`0x0804dd80`)
 
 The SH7785 module's bus scan (`hw_funcs` calls it after `sh7785_pcic_init`): probes 16 devices (and functions 1-3

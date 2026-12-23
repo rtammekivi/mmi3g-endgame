@@ -10301,3 +10301,14 @@ from the final code.
   #-1,r8`): only the code before the second load is inside the loop (`if (d == dev) { ...; goto out; }`), the rest follows
   it. Addresses of locals (`&cmd`) kept in registers where ours computes them each time are the same sign: ours were
   hoisted out of a loop and not allocated.
+- **Two statements that write the same variable on both paths** (`mov.w @(r0,r15),r3; extu.w; mov.l` on the path where
+  nothing changes) are a conditional expression: `cmd |= c ? 4 : 0;`, `p->addr = a ? (v &= 3) : v;`. The `if` form also
+  gives the following block a different cse history, so registers far away move (scan_windows: 1110 halfwords to 0 with
+  the shapes in this and the next three entries).
+- **A loop pointer in two registers, one half of the body using the copy** (`mov r8,r11` at the top, `@(16,r11)` first,
+  `@(16,r8)` later): the source has only `cur = &a[i]`. r8 is the strength-reduced address; blocks that cse2 does not
+  reach from the copy keep it. Find the statement that ends the extended basic block instead of adding a second pointer.
+- **A register pair that ours will not use, or a pointer variable sharing a register with a later unrelated one**: one
+  variable reused (`cur` for the array element, the ROM entry and the final dump; `size` as the temporary for
+  `(size << 32) | low`; `i` for both loops). Declare fewer variables before trying orders.
+- Spill slots are given out in declaration order, so the frame offsets of spilled locals are their declaration order.

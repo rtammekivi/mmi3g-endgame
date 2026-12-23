@@ -33,3 +33,4 @@
 080464c0 src/pci-sh7785/setup_pci2pci_bridges.c .rodata=0804fe5c -O2 -fomit-frame-pointer
 0804d720 src/pci-sh7785/hw_access.c -O2 -fomit-frame-pointer
 080443e0 src/pci-sh7785/configure_bridge.c .rodata=0804f9bc -O2 -fomit-frame-pointer
+08044f80 src/pci-sh7785/scan_windows.c .rodata=0804fae0 -O2 -fomit-frame-pointer
