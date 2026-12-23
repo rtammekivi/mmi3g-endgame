@@ -2823,7 +2823,10 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   own pseudo for the minute compare and the `!= 0` test (3 references over 52 instructions), `timeChanged` has 4 over 98.
   Global alloc hands out `r7`, `r6`, `r5`, `r4` in priority order: the firmware ranks the address above `timeChanged`,
   ours below. The firmware also copies the `cmp/pl` of `dateChanged` into the slots of both branches before it, ours
-  fills neither, so its branch probabilities there differ (ours: `timeChanged > 0` 79% true, minute test 50%). Ruled
+  fills neither: with `timeChanged > 0` predicted 79% true (positive-value heuristic) the delay-slot pass tries the
+  fall-through first and takes the minute load as an annulled slot, which prints as an unfilled branch. The firmware
+  tried the target first, so its branch past the minute test had a probability of 50% or more: no heuristic matched,
+  so the compare was not yet `x > 0` against a constant when probabilities were set. None of 441 variants fills it. Ruled
   out: 162 spellings of the minute and hour compares (members, getters, a reference local, swapped operands), 64 ways
   to set the two flags (`if`, `if`/`else`, `?:`, the condition itself, inverted, `++`), the reference locals in three
   places, the condition as an early `return`, with De Morgan, as an `int` local, with `!= 0` and `>= 1`.
