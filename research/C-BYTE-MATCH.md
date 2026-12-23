@@ -10184,3 +10184,33 @@ from the final code.
   `bt.s skip; mov r1,r2` then `mov r1,r9`): cse turns `cur = head; last = cur;` into `last = head; cur = last;` when the
   longer-lived `last` heads the class and the setter of `cur` is the insn right before. An assignment in between stops
   it: `last = prev = cur = pool->head;`, whose `prev` store is dead and deleted by flow (`pool_poptail.c`).
+- A load that sits in the loop preheader although the loop calls a function and the variable's address was taken: the
+  callee is declared `__attribute__((const))`. With a plain prototype the load stays in the loop.
+- A register copy of an argument ahead of `if (x->p != 0) { ... }` that belongs to a loop: the test is inside the
+  `static __inline__` helper, not around its call.
+- Zero-initialised locals stored from two different zero registers: each store uses the register of the latest `= 0`
+  variable before it, so the split gives the declaration order (`int ret = 0; T *h = 0; M *mem = 0;`).
+- A literal pool that starts one case body too early or late: a body that was merged into another one still has a source
+  position. Sweep the position of that `case` before changing anything else. Separate `case 26:`/`case 27:` bodies
+  against shared labels show in the compare tree.
+- `movt` pairs joined by `or`/`and` before a branch are two `int` flags (`const int a = x == 2, b = y == 2; if (a || b)`)
+  when the same registers are passed on later; written inline each compare gets its own branch.
+- `mov.l @r3,r0; jsr @r0` against `r1` for a call through a pointer whose result is unused: the function type returns
+  `int`; with `void` the address goes to `r1`. The same holds for the scratch register of a `bsrf` call.
+- `if (p) { ...; } return 0;` puts the null exit at the end of the function, an early `return 0` reuses the nearest one.
+- `a` loaded by a call before another argument is read from memory: the call result is a local declared before the call.
+- `x != 1 && x != 2 ? 2 : 1` gives `subc`/`not`, `x == 1 || x == 2 ? 1 : 2` gives `movt`.
+- `subc`-free `cmp/ge` against a register holding `sizeof(x)`: the bound is a variable assigned before the loop
+  (`n = sizeof(x)`), a literal bound compares with `n - 1`.
+- `long` and `int` fields have different alias sets: a load that moved above a store of the other type tells which is which.
+- Halfword and word stores of 0 that share one register: the word store comes first in the source. cse finds a halfword
+  constant in a wider register but not the other way round, so `short = 0; int = 0;` loads the zero twice.
+- `cmp/pl rN` at the top of a loop body on a register that only holds 0 or 1 (`movt rN` at the loop end): cse carried the
+  loop condition's `ret == 0` around the back edge into the body's own `if (ret == 0)`; the source has no flag variable.
+  GCC skips that step once an earlier jump of the function was folded, so an early `return ret` before the loop removes
+  it: put the rest of the function inside `if (ret == 0) { ... }`.
+- A pointer copied from a parameter (`mov r10,r5`) shows which way it walks. In front of the loop's entry test it is a
+  walked local (`*w++`); behind the test, in the loop preheader, it is an indexed one (`rows[i]`) that strength
+  reduction turned into a pointer.
+- A block's locals that only swap registers with a loop counter: move the pointer's initialiser behind the count's
+  (`words = len >> 2; w = data;`), not only the declarations' order.

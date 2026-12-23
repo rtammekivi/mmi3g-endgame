@@ -18,7 +18,7 @@ static int check_size(Rd *c, int len);
 static int mem_alloc(SseMem *m, int size, int count, void **out);
 static void pool_free(SseMem *m, void *b);
 extern int fn_1f32c(Rd *c, int k, int count, signed char *types, int *out) __asm__("FUN_0001f32c");
-extern int fn_1ec34(Rd *c, int sum) __asm__("FUN_0001ec34");
+extern int reader_magic(Rd *c, int sum);
 static int read_typed(MStream *s, int count, signed char *types, int *vals, char *base, int *psum, int *psum2, int *rem);
 
 int read_array(SseMem *pool, Rd *c, int count, signed char *types, int *vals, int size, void **pp)
@@ -61,7 +61,7 @@ int read_array(SseMem *pool, Rd *c, int count, signed char *types, int *vals, in
                             dst += size;
                         }
                         if (ret == 0) {
-                            ret = fn_1ec34(c, sum);
+                            ret = reader_magic(c, sum);
                             if (ret == 0) {
                                 c->f80[c->cnt++] = *pp;
                                 c->ff4 = 1;

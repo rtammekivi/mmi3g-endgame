@@ -10,6 +10,11 @@ void internStarRec_PAL_free(void *ptr);
 
 typedef struct SSE SSE;
 
+typedef struct {
+    float re;
+    float im;
+} Complex;
+
 int sseGetErrorMessage(SSE *h, char *buf);
 int sseCreate(SSE **ph, char *errbuf);
 
@@ -36,7 +41,7 @@ typedef struct {
     char *cur;
     char *end;
     char *base;
-    char *f0c;
+    void *f0c;
     char *f10;
     int f14;
     int f18;
@@ -47,5 +52,6 @@ typedef struct {
 } SseMem;
 
 int mem_alloc(SseMem *m, int size, int count, void **out);
+int mem_bytes(SseMem *m, int n, void **out);
 
 #endif
