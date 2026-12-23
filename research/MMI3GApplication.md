@@ -636,9 +636,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   is stored to the frame before the test in the firmware), 0x89b3cf4 (state load into `r0` before the pair copy), 0x89b4d04
   (`m_3c4` stored twice around a `mov.l @(r0,r8)` in the firmware, ours folds the offset), 0x89b5ddc (`movt` into the return value in the `bt.s` slot, ours takes r9 and pushes it),
   0x89b2324/0x89b3794 (not tried), 0x8363a3c, 0x8363a78,
-  0x8363ba8, 0x8363b78, 0x8363d74 (request struct built after the base pointer in the firmware, ours before), 0x89b21d8
-  (30 halfwords: the firmware computes `p+64`, then `add #36` and loads `@r1` in a delay slot, ours folds `add #100`; a preloaded
-  local, a sub-object accessor, a reference local and a reference to the field tried), 0x89b9cc0 (hex dump: the firmware
+  0x8363ba8, 0x8363b78, 0x8363d74 (request struct built after the base pointer in the firmware, ours before), 0x89b9cc0 (hex dump: the firmware
   reads the count at `+144` as `mov.w 0x90,r0; mov.l @(r0,r12)` in the loop, ours hoists an `add #124` base, and `n`/`i`
   are swapped; a `self + 128` base for the entry read tried).
   Also parked: `CHBList<12-byte>::remove` 0x8788a10 (firmware takes `&m_data[i]` before
@@ -2945,10 +2943,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked: `08950664` (version information `requestReadString`, 2968 bytes): only case `0x100d` differs, by registers. The
   original has `line` in `r8`, `position` in `r9` and `file` in `r10` and stores `file` as the zero status of the open error; ours
   rotates the three. Ruled out: order and place of `found`, `position` and `file`, `continue`, `found` in the loop condition.
-- Parked: `089385f8`, `08938520` (address book `requestReadInt`, `processEvent`): 17 and 46 lines apart. The original
-  converts `getCancelling(state)` with `tst; subc; add #1` in the middle of the `responseReadInt` argument temporaries.
-  `int set; if (x) set = 1; else set = 0;` before the call gives the `subc` but before all temporaries; `!= 0`, `?:`,
-  `!!` in the argument give `negc` in the right place; inline helpers returning `int`, `unsigned`, `bool` give the first.
 - Parked: `08944048` (system, `requestReadString`): only the two address loops differ, the list reference and the
   `part` string swap `r11` and `r12`. Ruled out: `do`/`while`, `i` or a reference to `part` declared outside, the list as a
   pointer or bound after the state test, `int` casts of the bytes.

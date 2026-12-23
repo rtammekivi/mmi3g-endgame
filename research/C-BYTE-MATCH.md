@@ -9554,3 +9554,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   Without a null test the same works on a plain member struct: `const SPhoneStates &s = phone->states; int system =
   s.system; const int &ref = s.status; int status = ref; if (system == 2)` (`COnOffPresCtrl` telephony states event).
   The first field must be read before the reference is taken, or cse joins the offsets.
+- **`tst; subc r1,r1; add #1,r1` for a flag stored into an argument temporary, in the middle of the other temporaries**
+  (`f(1, key, flag != 0, 0)` gives `mov #-1; negc`, an `if`/`else` before the call gives the `subc` too early): the
+  argument is `(int)(flag ? yes : no)` with `int yes = 1; int no = 0;` locals. Without the cast the conditional of two
+  lvalues binds the `const int &` parameter to the locals themselves and they get frame slots. Declared before an
+  `if`/`else` whose arms both pass a 1, the `mov #1` is hoisted above the branch and takes its delay slot; declared
+  inside the arm, the slot is left for the value read (MMI3GApplication address book engineering `processEvent`).
