@@ -6151,6 +6151,11 @@ split src/MMI3GApplication/lwt/CLwtPoiDetailResult.cc
 split src/MMI3GApplication/lwt/CLwtPoiDetailSearch.cc
 split src/MMI3GApplication/lwt/CLwtLocationInputCache.cc
 split src/MMI3GApplication/lwt/CLwtLitAccess.cc
+split src/MMI3GApplication/lwt/CLwtGetDetails.cc
+split src/MMI3GApplication/lwt/lwtTrace.cc
+split src/MMI3GApplication/lwt/CLwtJobBase_message.cc
+split src/MMI3GApplication/lwt/CRecoveryProxy.cc
+split src/MMI3GApplication/lwt/CLwtSDSDataCollectorBase_text.cc
 split src/MMI3GApplication/nav/CLwtGeoIndexSearch_dtor.cc
 split src/MMI3GApplication/nav/CNavRISegmentInfo_getters.cc
 split src/MMI3GApplication/nav/CRGOptionAccess_dtor.cc
