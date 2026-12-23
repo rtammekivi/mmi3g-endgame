@@ -9143,6 +9143,7 @@ split src/MMI3GApplication/mapviewer/GMapGeometryTools_collect.cc
 split src/MMI3GApplication/mapviewer/GScenerySegmentRegions.cc
 split src/MMI3GApplication/mapviewer/CGSceneryArea_intersection.cc
 split src/MMI3GApplication/mapviewer/CGCollector_layerLists.cc
+split src/MMI3GApplication/mapviewer/CGArea.cc
 split src/MMI3GApplication/mapviewer/CGCollector_layers.cc
 split src/MMI3GApplication/mapviewer/CGCollector_updates.cc
 split src/MMI3GApplication/mapviewer/CGCollector_tiles.cc

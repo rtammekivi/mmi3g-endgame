@@ -175,9 +175,14 @@ public:
 struct CGArea {
     CGArea();
     ~CGArea();
+    int isIntersecting(int x1, int y1, int x2, int y2, int x3, int y3, int x4, int y4) const __asm__("FUN_09261d50");
+    void setScale(unsigned scale) __asm__("FUN_092620f8");
+    void setScale(unsigned scale, CScreenPoint &center) __asm__("FUN_09261ef4");
+    int isCongruent(const CGArea &other) const __asm__("FUN_092622ac");
     int contains(int x, int y) const __asm__("FUN_09262344");
+    CHBList<CGSceneryMapPoint> points() __asm__("FUN_0926242c");
     const CScreenPoint &center() const { return m_center; }
-    const int &scale() const { return m_scale; }
+    const unsigned &scale() const { return m_scale; }
     const int &level() const { return m_level; }
     int count() const { return m_points.count(); }
     CScreenPoint &operator[](int index) { return m_points[index]; }
@@ -185,7 +190,7 @@ struct CGArea {
 
     CHBList<CScreenPoint> m_points;
     CScreenPoint m_center;
-    int m_scale;
+    unsigned m_scale;
     int m_level;
 };
 
