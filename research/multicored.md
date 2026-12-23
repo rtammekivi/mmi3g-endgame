@@ -31,8 +31,13 @@ Halfwords that differ in brackets.
   (283; `int err = 0` shares the zero).
 - `multicons_output` `08045f40` (130): `r12`/`r13`/`r14` rotated between verbosity address, switched flag and next
   pointer.
-- `log_index_open` `08048160` (67): the index words are read through a walking pointer. `log_toggle_open` `08048ce0`
-  (107): two zero registers, 12-byte frame.
+- `log_toggle_open` `08048ce0` (107): the firmware holds zero in `r13` and `r14` from the entry on and has a 12-byte
+  frame: the read buffer at 0, nothing at 4, `&log->dir[len]` (the `strncpy` target) spilled at 8, and `open` loaded
+  afresh for each call. `r13` is stored as the new `toggle_no` and as the terminator byte through the saved pointer
+  when the first `open` fails with another errno; `r14` is the terminator after the second `open` and after `read`
+  fail; the success path writes `log->dir[len] = 0` with a fresh zero. Ours has one zero register, an 8-byte frame
+  and `open` in `r14`. Ruled out: two zero-initialised locals (`int`/`char`, any declaration order, used as the
+  terminators per path or as the result), an 8-byte buffer.
 - `console_parse` `08058020` (98): the firmware strength-reduces the command loop (pointers into `names` and
   `handlers`), ours recomputes `commands + i * 4`. Needed: the new length in a local, stored in each arm. Ruled out:
   `for`, `while` and `do` forms, a pointer to `commands`, a local handler pointer, plain `if` traces.
