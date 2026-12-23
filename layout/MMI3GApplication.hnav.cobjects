@@ -10658,3 +10658,5 @@ split src/MMI3GApplication/mapviewer/CG25DRenderer_groupList.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_tileList.cc
 split src/MMI3GApplication/mapviewer/CG2DRenderer_projection.cc
 split src/MMI3GApplication/mapviewer/CG2DRenderer_groups.cc
+split src/MMI3GApplication/mapviewer/CGPolygonClipper.cc
+split src/MMI3GApplication/mapviewer/CGRenderer_coverage.cc

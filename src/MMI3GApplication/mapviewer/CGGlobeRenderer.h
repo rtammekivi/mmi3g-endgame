@@ -7,6 +7,11 @@
 #include "CHBList.h"
 
 class CHBMutex;
+class CGGRTile;
+class CGGRTransform;
+struct SGGRPoint;
+struct SGPolygonTile;
+struct SGPolygonVertex;
 class CGImageFactory;
 class CGAGLQnx;
 class CGGRImageInstanceGroup;
@@ -280,12 +285,12 @@ class CGGlobeRendererBase {
 public:
     virtual ~CGGlobeRendererBase();
     virtual void unused2();
-    virtual void unused3();
+    virtual void convertFromMap(SGGlobePoint &point) const;
     virtual void unused4();
     virtual void unused5();
-    virtual void unused6();
+    virtual void convertFromScreen(SGGlobePoint &point) const;
     virtual void unused7();
-    virtual void unused8();
+    virtual void convertToScreen(SGGlobePoint &point) const;
     virtual void unused9();
     virtual void unused10();
     virtual void unused11();
@@ -357,6 +362,9 @@ public:
     virtual void unused77();
     virtual CScreenRect viewArea() const;
     virtual void unused79();
+    void clipPolygon(SGPolygonVertex *&polygon, const SGPolygonTile *tile) const __asm__("FUN_0931d0e8");
+    int isCovered(const SGPolygonVertex *polygon, const SGPolygonTile *const *tiles, unsigned count) const __asm__("FUN_0931d274");
+    float polygonArea(const SGPolygonVertex *polygon) const __asm__("FUN_0931cd08");
 
 protected:
     int m_4[110];
