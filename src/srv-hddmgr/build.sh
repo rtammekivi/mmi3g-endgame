@@ -51,7 +51,8 @@ done
 : > placement.txt
 : > cplace.txt
 awk '$1=="export" {print $2}' "$link" | sort -u > exports.txt
-hddflags=(-Os -fno-omit-frame-pointer -fno-strict-aliasing -fno-unit-at-a-time -fno-crossjumping -fno-rerun-cse-after-loop)
+hddflags=(-Os -fno-omit-frame-pointer -fno-strict-aliasing -fno-unit-at-a-time -fno-crossjumping -fno-rerun-cse-after-loop
+    -ffunction-sections -fdata-sections)
 while read -r addr file rest; do
     case $addr in ''|'#'*) continue ;; esac
     name=c_$addr
@@ -63,15 +64,17 @@ while read -r addr file rest; do
             *) flags+=" $f" ;;
         esac
     done
-    [ -n "$flags" ] || flags="${hddflags[*]}"
     cflags=()
     asflags=()
+    drop=()
     for f in $flags; do
         case $f in
             -nopad) asflags=(--no-pad-sections) ;;
+            -drop=*) drop+=("${f#-drop=}") ;;
             *) cflags+=("$f") ;;
         esac
     done
+    [ ${#cflags[@]} -gt 0 ] || cflags=("${hddflags[@]}")
     cc=("$GCC_3_4_4/gcc/xgcc" -B"$GCC_3_4_4/gcc/" -m4 -ml -fno-leading-underscore "${qnxdefs[@]}" -nostdinc -I"$src"
         -I"$inc" -D__LANGUAGE_C -D_LANGUAGE_C "${cflags[@]}")
     if [ "$addr" = split ]; then
@@ -92,6 +95,9 @@ while read -r addr file rest; do
         continue
     fi
     "${cc[@]}" -S -o "c/$name.s" "$root/$file"
+    if [ ${#drop[@]} -gt 0 ]; then
+        python3 -I "$root/tools/drop_sections.py" "c/$name.s" "${drop[@]}"
+    fi
     "${as[@]}" --isa=sh4 "${asflags[@]}" -o "c/$name.o" "c/$name.s"
     sh4-unknown-linux-gnu-objcopy -R .comment -R .ident "c/$name.o"
     echo "$name c/$name.o $addr$sections" >> cplace.txt

@@ -4,6 +4,8 @@
 #include "fsm.h"
 #include "confparser.h"
 
+static const char *const incorrectStep = "Incorrect state step in state: %s";
+
 #define FSM_ENTER(fsm, s)                                                                                              \
     (fsm)->state = (s);                                                                                                \
     (fsm)->step = 0;                                                                                                   \
@@ -216,7 +218,7 @@ int fsmDefault(fsm_t *fsm)
     if (fsm == NULL)
         return EINVAL;
     if (fsm->step != 0) {
-        hddMgrLogError(0, "Incorrect state step in state: %s", hddMgrFsmStateName(fsm->state));
+        hddMgrLogError(0, incorrectStep, hddMgrFsmStateName(fsm->state));
         fsm->step = 0;
     }
     if (fsm->events & EVENT_DETACHED) {
@@ -244,7 +246,7 @@ int fsmStateInit(fsm_t *fsm)
         return EINVAL;
     switch (fsm->step) {
     default:
-        hddMgrLogError(0, "Incorrect state step in state: %s", hddMgrFsmStateName(fsm->state));
+        hddMgrLogError(0, incorrectStep, hddMgrFsmStateName(fsm->state));
         fsm->step = 0;
     case 0:
         fsm->step++;
@@ -320,7 +322,7 @@ int fsmStateGoAttached(fsm_t *fsm)
         return EINVAL;
     switch (fsm->step) {
     default:
-        hddMgrLogError(0, "Incorrect state step in state: %s", hddMgrFsmStateName(fsm->state));
+        hddMgrLogError(0, incorrectStep, hddMgrFsmStateName(fsm->state));
         fsm->step = 0;
     case 0:
         fsm->retries = 0;
@@ -391,7 +393,7 @@ int fsmStateAttached(fsm_t *fsm)
         return EINVAL;
     switch (fsm->step) {
     default:
-        hddMgrLogError(0, "Incorrect state step in state: %s", hddMgrFsmStateName(fsm->state));
+        hddMgrLogError(0, incorrectStep, hddMgrFsmStateName(fsm->state));
         fsm->step = 0;
     case 0:
         fsm->next = 0;
@@ -449,7 +451,7 @@ int fsmStateGoIdle(fsm_t *fsm)
         return EINVAL;
     switch (fsm->step) {
     default:
-        hddMgrLogError(0, "Incorrect state step in state: %s", hddMgrFsmStateName(fsm->state));
+        hddMgrLogError(0, incorrectStep, hddMgrFsmStateName(fsm->state));
         fsm->step = 0;
     case 0:
         fsm->retries = 0;
@@ -493,7 +495,7 @@ int fsmStateIdle(fsm_t *fsm)
         return EINVAL;
     switch (fsm->step) {
     default:
-        hddMgrLogError(0, "Incorrect state step in state: %s", hddMgrFsmStateName(fsm->state));
+        hddMgrLogError(0, incorrectStep, hddMgrFsmStateName(fsm->state));
         fsm->step = 0;
     case 0:
         fsm->next = 0;
@@ -546,7 +548,7 @@ int fsmStateGoDetached(fsm_t *fsm)
         return EINVAL;
     switch (fsm->step) {
     default:
-        hddMgrLogError(0, "Incorrect state step in state: %s", hddMgrFsmStateName(fsm->state));
+        hddMgrLogError(0, incorrectStep, hddMgrFsmStateName(fsm->state));
         fsm->step = 0;
     case 0:
         fsm->retries = 0;
@@ -573,7 +575,7 @@ int fsmStateDetached(fsm_t *fsm)
         return EINVAL;
     switch (fsm->step) {
     default:
-        hddMgrLogError(0, "Incorrect state step in state: %s", hddMgrFsmStateName(fsm->state));
+        hddMgrLogError(0, incorrectStep, hddMgrFsmStateName(fsm->state));
         fsm->step = 0;
     case 0:
         fsm->next = 0;
@@ -624,7 +626,7 @@ int fsmStateTerminate(fsm_t *fsm)
         return EINVAL;
     switch (fsm->step) {
     default:
-        hddMgrLogError(0, "Incorrect state step in state: %s", hddMgrFsmStateName(fsm->state));
+        hddMgrLogError(0, incorrectStep, hddMgrFsmStateName(fsm->state));
         fsm->step = 0;
     case 0:
         hddMgrLogInfo(0, "TERMINATE: in progress ...");
@@ -696,7 +698,7 @@ int fsmStateGoMalfunction(fsm_t *fsm)
         return EINVAL;
     switch (fsm->step) {
     default:
-        hddMgrLogError(0, "Incorrect state step in state: %s", hddMgrFsmStateName(fsm->state));
+        hddMgrLogError(0, incorrectStep, hddMgrFsmStateName(fsm->state));
         fsm->step = 0;
     case 0:
         fsm->retries = 0;
@@ -747,7 +749,7 @@ int fsmStateMalfunction(fsm_t *fsm)
         return EINVAL;
     switch (fsm->step) {
     default:
-        hddMgrLogError(0, "Incorrect state step in state: %s", hddMgrFsmStateName(fsm->state));
+        hddMgrLogError(0, incorrectStep, hddMgrFsmStateName(fsm->state));
         fsm->step = 0;
     case 0:
         fsm->next = 0;

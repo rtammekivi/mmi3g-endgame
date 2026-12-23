@@ -6,12 +6,26 @@
 #include "fsm.h"
 #include "confparser.h"
 
+static const char *const spinRatio = "Drive Spinning/PowerOn ratio";
+
 typedef struct state_name {
     int state;
     const char *name;
 } state_name_t;
 
-extern const state_name_t fsmStateNames[] __asm__("d_080544c0");
+static const state_name_t fsmStateNames[] = {
+    { FSM_INIT, "INIT" },
+    { FSM_GO_ATTACHED, "GO_ATTACHED" },
+    { FSM_ATTACHED, "ATTACHED" },
+    { FSM_GO_IDLE, "GO_IDLE" },
+    { FSM_IDLE, "IDLE" },
+    { FSM_GO_DETACHED, "GO_DETACHED" },
+    { FSM_DETACHED, "DETACHED" },
+    { FSM_HDD_MALFUNCTION, "HDD_MALFUNCTION" },
+    { FSM_GO_HDD_MALFUNCTION, "GO_HDD_MALFUNCTION" },
+    { FSM_TERMINATE, "TERMINATE" },
+    { FSM_NONE, "UNKNOWN" },
+};
 
 int fsmConnect(eide_t *eide, const char *path, int *server, int *failed)
 {
@@ -358,12 +372,12 @@ int hddMgrFsmSetEvent(void *arg, unsigned *ratio)
             if (ratio != NULL)
                 *ratio = value;
             if (value >= 1000) {
-                hddMgrLogInfo(4, "%s: 1.0", "Drive Spinning/PowerOn ratio");
+                hddMgrLogInfo(4, "%s: 1.0", spinRatio);
             } else {
                 i = value > 99 ? 0 : value > 9 ? 1 : 2;
                 strcpy(buf, "0000");
                 sprintf(buf + i, "%u", value);
-                hddMgrLogInfo(4, "%s: 0.%s", "Drive Spinning/PowerOn ratio", buf);
+                hddMgrLogInfo(4, "%s: 0.%s", spinRatio, buf);
             }
         }
     } else if (fsm->spins.flags & HISTORY_VALID) {

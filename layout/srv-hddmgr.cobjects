@@ -1,10 +1,10 @@
-08050f78 src/srv-hddmgr/timestamp.c .rodata=0805572c .data=08056b9c
+08050f78 src/srv-hddmgr/timestamp.c .rodata=0805572c .data.timestamp=08056b9c
 split src/srv-hddmgr/hddmgrio.c
 split src/srv-hddmgr/helper.c
-split src/srv-hddmgr/ctp_pool.c
-split src/srv-hddmgr/msg_queue.c
+0805076c src/srv-hddmgr/ctp_pool.c .rodata=08055678
+080509fc src/srv-hddmgr/msg_queue.c
 split src/srv-hddmgr/eide.c
-split src/srv-hddmgr/smart.c
+0804ebc8 src/srv-hddmgr/smart.c .rodata=08054884 -drop=.rodata.loadRatio -drop=.rodata.vendorSeagate -drop=.rodata.vendorHitachi -drop=.rodata.vendorToshiba
 split src/srv-hddmgr/confparser.c
-split src/srv-hddmgr/fsm_util.c
-split src/srv-hddmgr/fsm.c
+0804cc38 src/srv-hddmgr/fsm_util.c .rodata=08054068 .rodata.fsmStateNames=080544c0 -drop=.rodata.spinRatio
+0804afec src/srv-hddmgr/fsm.c .rodata=08053788 -drop=.rodata.incorrectStep

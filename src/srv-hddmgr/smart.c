@@ -4,6 +4,11 @@
 #include "hddmgr.h"
 #include "smart.h"
 
+static const char *const loadRatio = "Loaded/PowerOn hours ratio";
+static const char *const vendorSeagate = "st";
+static const char *const vendorHitachi = "he";
+static const char *const vendorToshiba = "toshiba";
+
 extern unsigned char smartData[EIDE_SECTOR_SIZE] __asm__("d_08056e7c");
 
 int smartReadAttr(unsigned id, void *raw, unsigned format, unsigned *value, const void *data, unsigned size)
@@ -65,11 +70,11 @@ int smartReadInfo(eide_t *eide, smart_info_t *info)
     } else {
         buf[sizeof(buf) - 1] = 0;
         strlwr((char *)buf);
-        if (strncmp((char *)buf, "toshiba", 7) == 0) {
+        if (strncmp((char *)buf, vendorToshiba, 7) == 0) {
             info->vendor = DRIVE_TOSHIBA;
-        } else if (strncmp((char *)buf, "he", 2) == 0) {
+        } else if (strncmp((char *)buf, vendorHitachi, 2) == 0) {
             info->vendor = DRIVE_HITACHI;
-        } else if (strncmp((char *)buf, "st", 2) == 0) {
+        } else if (strncmp((char *)buf, vendorSeagate, 2) == 0) {
             info->vendor = DRIVE_SEAGATE;
         } else {
             info->vendor = DRIVE_GENERIC;
@@ -152,19 +157,19 @@ int smartReadInfo(eide_t *eide, smart_info_t *info)
     if (cur.loadedHours != -1 && cur.powerOnHours != -1) {
         if (cur.powerOnHours != 0) {
             if (cur.loadedHours >= cur.powerOnHours) {
-                hddMgrLogInfo(1, "%s: 1.0", "Loaded/PowerOn hours ratio");
+                hddMgrLogInfo(1, "%s: 1.0", loadRatio);
             } else {
                 value = cur.loadedHours * 1000 / cur.powerOnHours;
                 pad = value > 99 ? 0 : value > 9 ? 1 : 2;
                 strcpy((char *)buf, "00000000");
                 sprintf((char *)buf + pad, "%u", value);
-                hddMgrLogInfo(1, "%s: 0.%s", "Loaded/PowerOn hours ratio", buf);
+                hddMgrLogInfo(1, "%s: 0.%s", loadRatio, buf);
             }
         } else {
-            hddMgrLogInfo(1, "%s: not estimated (PowerOnHours = 0).", "Loaded/PowerOn hours ratio");
+            hddMgrLogInfo(1, "%s: not estimated (PowerOnHours = 0).", loadRatio);
         }
     } else {
-        hddMgrLogInfo(1, "Can't estimate %s. Descriptor(s) not available ...", "Loaded/PowerOn hours ratio");
+        hddMgrLogInfo(1, "Can't estimate %s. Descriptor(s) not available ...", loadRatio);
     }
     cur.timestamp = getTimestamp();
     memcpy(info, &cur, sizeof(cur));
