@@ -10742,3 +10742,5 @@ split src/MMI3GApplication/mapviewer/compareTextIgnoringCase.cc
 split src/MMI3GApplication/mapviewer/sortedLowerBounds.cc
 split src/MMI3GApplication/mapviewer/CGMapViewportHandler.cc
 split src/MMI3GApplication/mapviewer/CGMapViewportTransition.cc
+split src/MMI3GApplication/mapviewer/CGMapTransitionProfile.cc
+split src/MMI3GApplication/mapviewer/CGMapSoftScrollingCurveProfile.cc

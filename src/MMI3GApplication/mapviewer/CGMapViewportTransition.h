@@ -3,28 +3,8 @@
 
 #pragma interface
 
+#include "CGMapTransitionProfile.h"
 #include "CGMapViewportCamera.h"
-
-class CGMapTransitionProfile {
-public:
-    virtual ~CGMapTransitionProfile();
-    virtual float next(int isRemaining) = 0;
-
-    void set(float current, float target, float speed, float offset)
-    {
-        m_current = current;
-        m_target = target;
-        m_speed = speed;
-        m_offset = offset;
-    }
-    int isFinished() const { return m_current == m_target; }
-
-private:
-    float m_current;
-    float m_target;
-    float m_speed;
-    float m_offset;
-};
 
 class CGMapTransitionView {
 public:
