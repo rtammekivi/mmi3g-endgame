@@ -4,9 +4,9 @@ extern const char monitorOk[] __asm__("d_00043f08") __attribute__((visibility("h
 extern const char monitorErrorText[] __asm__("d_00043fcc") __attribute__((visibility("hidden")));
 extern const char monitorErrorKey[] __asm__("d_00043fdc") __attribute__((visibility("hidden")));
 extern const char monitorInvalidValue[] __asm__("d_00045ba0") __attribute__((visibility("hidden")));
-extern const char logToFile[] __asm__("d_0004643c") __attribute__((visibility("hidden")));
-extern const char logToCom[] __asm__("d_00046448") __attribute__((visibility("hidden")));
-extern const char logToBoth[] __asm__("d_00046454") __attribute__((visibility("hidden")));
+extern const char logToFile[] __attribute__((visibility("hidden")));
+extern const char logToCom[] __attribute__((visibility("hidden")));
+extern const char logToBoth[] __attribute__((visibility("hidden")));
 extern const char logMode[] __asm__("d_0004664c") __attribute__((visibility("hidden")));
 
 typedef struct MonCfg {

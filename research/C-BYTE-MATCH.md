@@ -10650,3 +10650,10 @@ from the final code.
   macro), not an inlined helper; a helper's own result variable keeps a `tst`/`mov #3` pair behind it.
 - A failure jump that goes straight to the epilogue past the `if (ret != 0 && msg != NULL)` cleanup: the cleanup
   sits inside the `if (ret == 0)` block that allocates.
+- **Which pseudo is spilled follows its reference count**: when a parameter sits in a stack slot and is reloaded at
+  every use while a rarely read local has a register, give the local more sets: one `else if` arm per compared name,
+  each with the same two assignments, instead of one `||` chain. Cross-jumping merges the arms back, the unused
+  result of the last compare is the tell (libscp_core `monitorGetConfigCb`, 348/476 to 0).
+- **A `char buf[11] = ""` image ahead of named string arrays**: the image is emitted with the function, the arrays
+  where they are defined. Declare the arrays before the function and define them after it when the image comes first
+  in `.rodata`.
