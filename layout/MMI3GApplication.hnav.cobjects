@@ -4279,6 +4279,7 @@ split src/MMI3GApplication/nav/CManeuverScreenList.cc
 split src/MMI3GApplication/nav/CTmcWayListener.cc
 split src/MMI3GApplication/nav/lastVector.cc
 split src/MMI3GApplication/nav/leavingAnnouncement.cc
+split src/MMI3GApplication/nav/followingAnnouncement.cc
 split src/MMI3GApplication/nav/mainSymbolTrace.cc
 split src/MMI3GApplication/nav/maneuverAnnouncement.cc
 split src/MMI3GApplication/nav/maneuverItems.cc
@@ -4344,6 +4345,7 @@ split src/MMI3GApplication/nav/mainLoopStart.cc
 split src/MMI3GApplication/nav/distanceAnnouncement.cc
 split src/MMI3GApplication/nav/wayPointReading.cc
 split src/MMI3GApplication/nav/mainLoopEnd.cc
+split src/MMI3GApplication/nav/navigationMain.cc
 split src/MMI3GApplication/nav/planWarnings.cc
 split src/MMI3GApplication/nav/arrivalAnnouncement.cc
 split src/MMI3GApplication/nav/routeEnd.cc
@@ -4460,6 +4462,7 @@ split src/MMI3GApplication/nav/CGraIZListHash.cc
 split src/MMI3GApplication/nav/CGraIZPointList.cc
 split src/MMI3GApplication/nav/CGraIZVectorList.cc
 split src/MMI3GApplication/nav/roundaboutSquare.cc
+split src/MMI3GApplication/nav/trackRoundabout.cc
 split src/MMI3GApplication/nav/routeLoading.cc
 split src/MMI3GApplication/nav/startAnnouncement.cc
 split src/MMI3GApplication/nav/streetEnd.cc
@@ -4478,6 +4481,7 @@ split src/MMI3GApplication/nav/guidanceTimes.cc
 split src/MMI3GApplication/nav/manPointCreation.cc
 split src/MMI3GApplication/nav/speechStart.cc
 split src/MMI3GApplication/nav/scoutRequest.cc
+split src/MMI3GApplication/nav/scoutStartRequest.cc
 split src/MMI3GApplication/nav/tmcWayCalc.cc
 split src/MMI3GApplication/nav/scoutWatch.cc
 split src/MMI3GApplication/nav/crossings.cc

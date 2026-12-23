@@ -9466,3 +9466,41 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **Two member stores that ours moves up between the subtractions before them**: assign them through an inline `set(x, y)`
   (`CGMapStylePoint::drawAnimated`).
 - **`a || b` on two flag parameters stays two branches, ours `or`s them**: one of the flags is `bool`, the other `int`.
+- **A member address computed again after each test of it where ours keeps it in a saved register, with
+  `tst; movt; tst; bt` left unmerged**: the test is an inline with two returns, `if (text->m_text[0]) return 0; return 1;`,
+  not `return text->m_text[0] == 0;`. The join label of the two returns ends cse's path, so the address computed
+  before it is unknown after it, and without a second cse pass the `movt` that if-conversion makes later is never
+  folded into the branch. A reload copy `mov rBase,rN; add rTmp,rN` against the original's `mov.w const,rN; add rBase,rN`
+  in the same function is `-fno-regmove` set where the original had regmove on (MMI3GApplication `appendStreetWords`).
+- **A copy of the frame pointer in a saved register (`mov r14,r11`) used by one far store only**: the local struct is
+  reached through a pointer from that statement on (`SData *out = &data;`, then `out->` up to the end of the block). cse
+  folds the pointer back into frame addressing wherever its path reaches, so only the use behind a join label keeps the
+  register; gcse does not propagate a hard register copy. The extra saved register also takes the one that held a
+  function address, which is then loaded again at each call. A record inside the struct read through a cast of an
+  `int` array member keeps its address in a register from the first read; declare it with its own type instead.
+- **`a && b` with two plain `int` flags compiles to `negc; negc; and; extu.b`** (fold joins two comparisons with simple
+  operands); the original's two branches need one of them not to be a comparison: a `bool` local
+  (`bool isNumbered = (x == 6) | (x == 2);`). A leftover `(flag != 0) & 1` (`negc; and #1`) is the joined form of
+  `flag && !other` on a path where `other` is known zero.
+- **One `phrase = 14` block reached both by the outer `else` and the inner fallthrough** (no crossjumping): a
+  `do { if (a) { phrase = 14; if (!b) break; if (c) { phrase = 13; break; } } phrase = 14; } while (0);`
+  (MMI3GApplication `zfsage_folgen`).
+- **One far use loads a global's address again (`mov.l addr,r1` into a scratch register) while the earlier uses share a
+  saved register** (GCC 3.4 `-Os`): the far use goes through a pointer local that is set after the first direct access
+  and has a label between its declaration and that use. `x.m_f = v; ... short *f = &x.m_f; if (*f) { ... } trace(*f);`
+  keeps the store and the test on the shared register and reloads the address for the trace. The `-Os` gcse turns the
+  pointer's load into a copy of the first load; its second cprop pass replaces the pointer in the uses up to the next
+  label and then turns the copy back into a constant load, which the uses behind the label keep. The pointer gets no
+  register and reload loads the constant at each such use. Without a label in between (straight fallthrough from the
+  declaration to the use) nothing changes; an `else` arm has one (MMI3GApplication `zfsc_start_scout`).
+  The same reload without any pointer: the use sits in an `else if` arm. `int ok; if (!was) ok = 1; else if (forced) {
+  trace(); flag = 0; ok = 1; } else { trace(); ok = 0; }` puts the `else` label between the read of `flag` and the
+  store, and jump bypassing later removes the `ok = 1` block so the arm becomes a plain fallthrough; `int ok = 1;
+  if (was) { if (forced) { ...; flag = 0; } else { ...; ok = 0; } }` gives the same block order without the label and
+  shares the register (MMI3GApplication `runNavigation`).
+- **A conditional branch takes its delay slot from the other arm (`bt/s L; mov r9,r5` with the target's insn against
+  ours filled from the fallthrough)**: the delay slot pass tries the likelier arm first, and `x == constant` right in
+  the `if` is predicted unlikely (opcode heuristic, constant not zero). Comparisons with zero get no prediction, so a
+  `bool` local tested afterwards (`bool isOnRoad = kind(&p) == 1; if (!isOnRoad) ...`) leaves the branch at even odds
+  and the target arm is tried first; combine joins the two tests later, so the compare itself is the same
+  (MMI3GApplication `trackRoundabout`).
