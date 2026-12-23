@@ -2826,7 +2826,13 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   fills neither: with `timeChanged > 0` predicted 79% true (positive-value heuristic) the delay-slot pass tries the
   fall-through first and takes the minute load as an annulled slot, which prints as an unfilled branch. The firmware
   tried the target first, so its branch past the minute test had a probability of 50% or more: no heuristic matched,
-  so the compare was not yet `x > 0` against a constant when probabilities were set. None of 441 variants fills it. Ruled
+  so the compare was not yet `x > 0` against a constant when probabilities were set. None of 441 plain variants fills
+  it. An inline `bool isSet(int flag) { return flag > 0; }` for the time flag does (9 lines: the test of a `bool`
+  temporary gets no prediction), but combine then knows the flag is 0 or 1 and merges the pair into `tst` instead of
+  `cmp/pl`; the `r4`/`r5` order stays. Ruled out with the helper: `int`, reference and narrow parameters, `if`/`return`
+  and `?:` bodies, `++`, `+= 1`, `|= 1` and `= true` for the flags, `bool`, `signed char` and `short` flags, the helper
+  for the date flag too (3 lines worse). Ruled out without it: 18 spellings of the test (`0 <`, `!(<= 0)`, `== true`,
+  `?:`, casts, `-x < 0`), pointer-typed flags (folds to `tst`). Ruled
   out: 162 spellings of the minute and hour compares (members, getters, a reference local, swapped operands), 64 ways
   to set the two flags (`if`, `if`/`else`, `?:`, the condition itself, inverted, `++`), the reference locals in three
   places, the condition as an early `return`, with De Morgan, as an `int` local, with `!= 0` and `>= 1`.
