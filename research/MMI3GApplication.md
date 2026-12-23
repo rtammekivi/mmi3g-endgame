@@ -3371,15 +3371,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - `swdl/` holds the software download classes: the debug stubs (`CSPHSwdl*StubDebug`), the endurance test (`CASWDLTestMD`),
   the pre/post script runner (`CASWDLScriptManager`), the file copy thread and manager
   (`CASWDLFileCopyThread`, `CASWDLFileCopyManager`), the block copier with direct I/O and checkpoints (`CASWDLFileCopy`) and the shared string, vector, timer and data target headers.
-- Parked:
-  - `0863cb50` (`CASWDLFileCopyThread::writeCompatibilityFile`): writes the `Installed=`/`InstalledVersion=` and
-    `RequiredComponent=`/`RequiredVersion=` pairs with `writeLine`, then the CRC line. Each loop has its own counter, and
-    the value temporary is built before the key one (an inline member taking value, key gives the firmware's order of
-    calls). What differs is the three flags of the pair: the firmware zeroes an `int` failure flag (frame) and the second
-    key's cleanup flag (`r13`) at the top of the body, sets `r13` before the second value is read and zeroes the second
-    value's flag only before the first `writeLine`; ours zeroes both cleanup flags before the first call and keeps the
-    failure flag in `r9`. Ruled out: `int isFailed = (!a || !b) ? 1 : 0` and the other `||`, `&&` and `?:` forms,
-    helpers with by-value, `const char *` or `CHBString` parameters, implicit conversions (key first), shared counters.
 - Parked `08656d1c` (`CASWDLSummaryContainer::updateSummary`): 56 lines differ, all in the bootloader half: ours keeps the
   address of its `entry` (which lies in the slot of the `find` temporaries, `r14 + 24`) in `r11`, the firmware forms it
   again at every use and has the `c_str()` result in `r11`. gcse leaves that address alone because two computations

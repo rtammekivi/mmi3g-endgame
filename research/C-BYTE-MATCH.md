@@ -10788,3 +10788,10 @@ from the final code.
   two sets and a hole. A variable set once and used once after the call does not do it: local-alloc moves a single-use
   constant load behind the call (`REG_N_REFS == 2`), and plain `= 0` stores share one zero that is live over the whole
   body (`083bd4c8`).
+- **A temporary built before the stack adjustment of the call it is passed to** (`ctor value; add #-4,r15; ctor key;
+  store stack argument`, both destroyed at the end of the statement): the value comes from an inline function that
+  returns the class by value (`toSwdlString(list[i])`). Its body is expanded before `expand_call` allocates the argument
+  block; a constructor written in the argument list is built after it, in argument order, and an inline helper around
+  the call builds all of them before it or destroys its own inside. A failure flag zeroed at the top of the statement
+  and set to 1 before the cleanups is `int failed = !a() || !b();` (`TRUTH_ORIF_EXPR` clears the target first), and two
+  loops on one register are one counter declared before them (`0863cb50`).
