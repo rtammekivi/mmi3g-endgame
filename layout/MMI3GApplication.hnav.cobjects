@@ -9899,6 +9899,7 @@ split src/MMI3GApplication/mapviewer/CG3DBrunnelSegment_corners.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_heights.cc
 split src/MMI3GApplication/mapviewer/CGGlobeLabelItems.cc
 split src/MMI3GApplication/mapviewer/CGGRBuildJob.cc
+split src/MMI3GApplication/mapviewer/CGGRJobContext_ctor.cc
 split src/MMI3GApplication/mapviewer/CGTextureAreaList.cc
 split src/MMI3GApplication/mapviewer/CGTextureAreaList_copy.cc
 split src/MMI3GApplication/mapviewer/CGMapNameIconContainer_lists.cc
