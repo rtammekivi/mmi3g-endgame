@@ -4974,6 +4974,7 @@ split src/MMI3GApplication/nav/CSGTmcRequests.cc
 split src/MMI3GApplication/nav/CSGTmcStubMessages.cc
 split src/MMI3GApplication/nav/CGRGSParser.cc
 split src/MMI3GApplication/nav/CGRGSParser_roads.cc
+split src/MMI3GApplication/nav/CGRGSParser_symbol.cc
 split src/MMI3GApplication/nav/navListOperations.cc
 split src/MMI3GApplication/nav/navListCopies.cc
 split src/MMI3GApplication/nav/navListCopies80d.cc
