@@ -22,7 +22,7 @@ environment_tab *sconfig_environmentTab(void)
     return &sconfig->environments;
 }
 
-unsigned sconfig_version(void)
+char *sconfig_version(void)
 {
     return sconfig->version;
 }

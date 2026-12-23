@@ -78,7 +78,7 @@ typedef struct {
 } package_t;
 
 typedef struct {
-    int number;
+    char *name;
     char *label;
     char *value;
     int pad0c;
@@ -122,7 +122,7 @@ struct sconfig {
     char *file;
     char *doc;
     char *section[5];
-    unsigned version;
+    char *version;
     unsigned size;
     unsigned pad24;
     unsigned configId;
@@ -271,8 +271,8 @@ void utils_daemonize(void);
 int utils_fileExists(const char *path);
 void utils_setPriority(int priority);
 
-void status_create(char *buf, int package) __asm__("FUN_08042b4c");
-void status_print(const char *requester) __asm__("FUN_08043570");
+void status_create(char *buf, int package);
+void status_print(const char *requester);
 
 void resmgr_init(struct starter_info *info);
 void resmgr_interfaceAvail(void);
@@ -306,7 +306,7 @@ interface_tab *sconfig_interfaceTab(void);
 process_tab *sconfig_processTab(void);
 package_tab *sconfig_packageTab(void);
 environment_tab *sconfig_environmentTab(void);
-unsigned sconfig_version(void);
+char *sconfig_version(void);
 unsigned sconfig_configId(void);
 int sconfig_restartMax(void);
 unsigned sconfig_processCount(void);
