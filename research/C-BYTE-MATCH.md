@@ -9802,3 +9802,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   again further down, so the call result here and the last call result of the function share one variable (`rc =
   SetOutputType(...)` ... `rc = PrepareText(...); if (rc != 0)`), and the helper's `err` is not reused for it
   (SSSProcess `Svox_SynthToBuffer`). `--param max-cse-path-length` as a diagnosis rules the path length in or out.
+- **Stores through a walking pointer scheduled one step off** (`add #-4,r2` ahead of the next value's `mov #63,r1; and`,
+  and the store right behind its shift): struct members and array elements carry different memory attributes, and
+  sched2's store-to-store dependences follow them. `unsigned short *out` with `out[3] = ...` gave the firmware's order
+  where a struct of `unsigned short` fields did not; try the other form before reordering statements.
