@@ -9574,3 +9574,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   (`SNetBlockDeviceInfo` into `SDeviceInfo`, member by member) and the store-to-load dependence is back. A scheduling
   difference among field copies is worth reading as "these are not the same type" before trying statement orders
   (MMI3GApplication `CMOSTInfoPresCtrl::processDeviceInfoGeneral`).
+- **`add #108,r0` on an offset register where ours loads a new pool constant** is reload's move2add: the same hard
+  register already holds a constant within -128..127 of the new one. If ours loads from the pool, first check that
+  the two offsets are the firmware's: here the broker struct in the header had its validities 64 bytes too high
+  (`0x214` against `0x1d4`), which no source shape could have fixed (MMI3GApplication recorder `processCarKombiEvent`).
+  An argument register that already holds a value read earlier (`mov.l @(28,r8),r6` for the id of a `switch`) says
+  that value is a variadic argument of a later trace call (`trace.error(text, msg->m_id)`).

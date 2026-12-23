@@ -3052,9 +3052,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `088d19a4` (`CInfotainmentRecorderPresCtrl` constructor): the original keeps the `0x13c` member base in `r10` past
     the two null checks of the persistence broker, ours loads it again after them, which moves the registers below.
     Ruled out: nested and flat checks, inline assert helpers, attaching in the body, cse, gcse and rerun flags.
-  - `088d1ddc` (`processCarKombiEvent`, 4 of 212 halfwords): the validity's offset is `add #108,r0` on the broker's
-    offset in the original, a new pool load in ours, in both the date and the time arm. Ruled out: value and reference
-    accessors, inline validity tests, a broker local, the order of the two reads, cse and gcse flags.
   - `CMOSTInfoPresCtrl` (`mostinfo/`), the rest of the class is in C++:
     - `088d6518` (`processDeviceInfo`, 18 lines) and `088d6e58` (`processReadBuffer`, 48 lines): the last validity is
       tested in `r1` and copied to a saved register that later stands for the literal 2; ours keeps one register.
