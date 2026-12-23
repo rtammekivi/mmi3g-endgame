@@ -54,8 +54,7 @@
               fi
             '';
             packages = with pkgs; [
-              pkgsCross.sh4.buildPackages.gccWithoutTargetLibc
-              pkgsCross.sh4.buildPackages.binutils
+              pkgsCross.sh4.buildPackages.binutilsNoLibc
               patch
               gcc
               gnumake
