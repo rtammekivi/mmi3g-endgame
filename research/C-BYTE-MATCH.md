@@ -9761,3 +9761,14 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   the callee address, and the global pass then finds other registers free (`CPIPodAutoplay_folderEntries.cc`). Check
   the block-local registers before forcing the global ranks: with extra references alone the globals matched and the
   block did not.
+- **An `if`/`else` whose two arms have the callee address (or an object's address) in swapped registers, and a cleanup that
+  recomputes `r14+n` where ours reuses the register**: the firmware set a flag in the arms and tested it afterwards
+  (`bool isKnown = false; if (in range) { isKnown = true; } else { warn(); } if (isKnown) { ... }`). The jump on the
+  flag is only threaded after gcse, so the layout is that of the plain `if`/`else`, but at cse1 the second `if` starts
+  a new block: it gets its own address pseudos, and gcse then leaves two computations reaching the cleanup. Setting the
+  flag before the test and clearing it in the failing arm is threaded early and gives the plain code
+  (`CSWDLDevCtrl_persistenceBuffer.cc`).
+- **A byte for a call argument loaded and extended in `r6` (the argument's register) where the firmware uses `r0`**, with
+  the extended value in a stack slot: the conversion went through an inline helper taking a reference
+  (`static inline unsigned char toByte(const signed char &c) { return c; }`). By value, with a cast or with a local
+  the byte's pseudo takes the argument register as its preference.

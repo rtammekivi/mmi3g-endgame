@@ -7069,6 +7069,7 @@ split src/MMI3GApplication/swdl/CSWDLDevCtrl_error.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_devices.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_selection.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_persistence.cc
+split src/MMI3GApplication/swdl/CSWDLDevCtrl_persistenceBuffer.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_timer.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_event.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrlDeviceInfo.cc
