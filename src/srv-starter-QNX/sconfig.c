@@ -25,24 +25,31 @@ typedef struct {
     int action;
 } action_name;
 
-extern struct sconfig *sconfig __asm__("d_0804e600");
-extern unsigned noInterfaces[] __asm__("d_0804cf88");
-extern unsigned *currentArray __asm__("d_0804e5f0");
-extern const action_name actionNames[] __asm__("d_0804cfa0");
-extern const action_name startParamNames[] __asm__("d_0804cf00");
-extern const action_name terminateNames[] __asm__("d_0804cf40");
-extern const action_name shutdownNames[] __asm__("d_0804cf70");
-extern const action_name requestNames[] __asm__("d_0804cf90");
-extern unsigned noEnvironments[] __asm__("d_0804cf8c");
-extern unsigned noProcesses[] __asm__("d_0804cfc0");
-extern unsigned noPackages[] __asm__("d_0804cfc4");
-extern unsigned *currentEnvironments __asm__("d_0804e5f4");
-extern unsigned *currentProcesses __asm__("d_0804e5f8");
-extern unsigned *currentPackages __asm__("d_0804e5fc");
-extern interface_t *interfaceTable __asm__("d_0804e1b8");
-extern process_t *processTable __asm__("d_0804e1b4");
-extern package_t *packageTable __asm__("d_0804e1b0");
-extern environment_t *environmentTable __asm__("d_0804e1ac");
+static const action_name startParamNames[] = {
+    { "BACKGROUND", 0 },      { "BACKGROUND_SILENCE", 1 }, { "FOREGROUND", 2 },      { "FOREGROUND_SILENCE", 3 },
+    { "DAEMON", 4 },          { "DAEMON_SILENCE", 5 },     { "DETACHED_DAEMON", 6 }, { "DETACHED_DAEMON_SILENCE", 7 }
+};
+static const action_name terminateNames[] = { { "IGNORE_ALL", 0 },       { "KEEP_INTERFACE", 1 }, { "RESTART_NO_ERROR", 2 },
+                                              { "RESTART_ON_ERROR", 3 }, { "RESTART_ALWAYS", 4 }, { "SHUTDOWN_SYSTEM", 5 } };
+static const action_name shutdownNames[] = { { "IGNORE", 0 }, { "SIGTERM", 1 }, { "SIGKILL", 2 } };
+static const unsigned noInterfaces[] = { -1 };
+static const unsigned noEnvironments[] = { -1 };
+static const action_name requestNames[] = { { "RUN", 2 }, { "STOP", 3 } };
+static const action_name actionNames[] = {
+    { "NO_ACTION", 0 }, { "CHANGE_WORKING_DIR", 1 }, { "REDIRECT_STDIO", 2 }, { "GOTO_BACKGROUND", 3 }
+};
+static const unsigned noProcesses[] = { -1 };
+static const unsigned noPackages[] = { -1 };
+
+static environment_t *environmentTable = NULL;
+static package_t *packageTable = NULL;
+static process_t *processTable = NULL;
+static interface_t *interfaceTable = NULL;
+static unsigned *currentArray;
+static unsigned *currentEnvironments;
+static unsigned *currentProcesses;
+static unsigned *currentPackages;
+static struct sconfig *sconfig;
 
 interface_tab *sconfig_interfaceTab(void)
 {
@@ -251,7 +258,7 @@ char *readInterfaceArray(unsigned **array, unsigned *count, char *doc, struct sc
         unsigned size;
         tag_t tag;
 
-        *array = noInterfaces;
+        *array = (unsigned *)noInterfaces;
         memset(numbers, -1, INTERFACE_COUNT_MAX);
         currentArray = numbers;
         tag.next = doc;
@@ -384,7 +391,7 @@ static __inline__ char *readEnvironmentArray(unsigned **array, unsigned *count, 
         unsigned size;
         tag_t tag;
 
-        *array = noEnvironments;
+        *array = (unsigned *)noEnvironments;
         memset(numbers, -1, ENVIRONM_COUNT_MAX);
         currentEnvironments = numbers;
         tag.next = doc;
@@ -441,7 +448,7 @@ static __inline__ char *readProcessArray(unsigned **array, unsigned *count, char
         unsigned size;
         tag_t tag;
 
-        *array = noProcesses;
+        *array = (unsigned *)noProcesses;
         memset(numbers, -1, PROCESS_COUNT_MAX);
         currentProcesses = numbers;
         tag.next = doc;
@@ -495,7 +502,7 @@ static __inline__ char *readPackageArray(unsigned **array, unsigned *count, char
         unsigned size;
         tag_t tag;
 
-        *array = noPackages;
+        *array = (unsigned *)noPackages;
         memset(numbers, -1, PACKAGE_COUNT_MAX);
         currentPackages = numbers;
         tag.next = doc;
