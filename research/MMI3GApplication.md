@@ -1599,7 +1599,7 @@ Parked:
 
 - Matched (`mme/CPMediaPlayerPresCtrlFolder.cc`): `08791624` (`setPlaybackFolderPath` of a `C_095fb50c_0` subclass, same body as the DefaultImpl one without the DVD gate; the member struct is read as `position()`/`flagsRef()` helpers over `(char *)this + 0x77c`, no shared base pointer; a 64-bit store/load through `((long long *)((char *)this + 0x77c))[0]` gives the `@(0,rN)` form that `.m_id` does not) and `087918e8` (cached-folder handler: `getCachedFolder` member call at `this + 92`, then the DefaultImpl `case 0` body; the tail fields go through an inline accessor `T &tail() { return *(T *)((char *)this + 0x77c); }`, which shares one base inside the first block and recomputes `mov.w 0x77c,r1` in the else arm, where a `T *tail` local or an asm-opaque `this` did not).
 - Read, not tried: `0878adf4` (64-bit id from an int via `subc`, 8-argument call).
-- Left in asm and untried in this area: `08770284 08781634` (190-700 instructions each).
+- Left in asm and untried in this area: `08781634` (190-700 instructions).
 ## Round mmi-fam5 (0x8700000-0x8770000, `fam5/`)
 
 - Method: asm tree from a base build, candidates = still-asm functions not parked, GEN_ONLY over the existing templates (`f40 f80 fam2_f/g/h/u fam3_a/r fam4_f/z3 g12`, `fam5_*.in`) and generators run with `GEN_ASM` pointing at a symlink farm of only the candidates. `famcluster.py` stars every address mentioned in any `.cc` (callee declarations in `leaf/calls*.cc`, `asmtree-syms` aliases): the starred ones are still asm and are candidates, so do not drop them.
@@ -1625,7 +1625,7 @@ Parked:
 ## Round mmi-med35 (iPod autoplay, fresh media list, eng, ext-media, USB hand matching)
 
 - Matched: `0878adf4` (`mme/CPIPodCtrlFolder.cc`: switch with the case-2 and default blocks after the status-error block needs `if (status == 3) { switch } else { error }`; `CPFolderPath::last()` twice, `const unsigned long long &` params bound to temps), `0879c25c` (`media/CMed33B.cc`: event switch, cases in firmware block order 0x80000001, 0xc0000000, 0xc0000003, 0xc0000002, 0xc0000001; offsets above 60 pinned with `register int k __asm__("r0")` declared after `char *o = m_20;` so the pointer loads first; `add #120,r1` needs `__asm__("" : "+r"(q))` on `o8 + 120`; nested ifs instead of `&&`).
-- Left in asm and untried: `08770284`, `08781634`, eng `0890fd28 089157b4 089256c8 0892d34c`, ext-media `085d67e0 085da7e8 085d939c 085d9f44 085d6c80 085d9a80 085dad1c 085d7e40 085dcd64`.
+- Left in asm and untried: `08781634`, eng `0890fd28 089157b4 089256c8 0892d34c`, ext-media `085d67e0 085da7e8 085d939c 085d9f44 085d6c80 085d9a80 085dad1c 085d7e40 085dcd64`.
 
 ## Round mmi-fam6 (0x87a0000-0x8a00000, `fam6/`, `tools/famtpl/fam6_*.in`)
 

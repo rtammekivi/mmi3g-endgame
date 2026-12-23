@@ -1648,6 +1648,7 @@ split src/MMI3GApplication/mme/CPMediaListCtrl_destructor.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrl_readInt.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_mediastoreModel.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_ripModel.cc
+split src/MMI3GApplication/mme/CPMediaListCtrl_updateNames.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_publish.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_cableCode.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_enable.cc

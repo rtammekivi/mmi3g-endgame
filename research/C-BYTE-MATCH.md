@@ -9953,3 +9953,15 @@ from the final code.
   removes the flag (`CWndClient::receiveWindowPane`, 22 lines to 13).
 - **Two zero stores for `const int &` arguments scheduled between the argument setup** where named locals store them
   first: the arguments are the literals, `reply(events, 0, 0, m_windowId, total)`.
+- **A loop index spilled although a value with fewer uses keeps its register, and the entry test compares a zero held
+  in a callee-saved register**: a second local set to 0 just before the loop (`int type = 0; for (int j = 0; ...)`,
+  assigned in the body). cse makes the older zero the class head, so the duplicated entry test and the `j = 0` store
+  read it instead of `j`; `j` loses one reference, which drops `floor_log2(refs)` from 3 to 2 and its global priority
+  under the other value's (MMI3GApplication `CPMediaListCtrl::updateNames`).
+- **A `break` arm with its cleanup laid out ahead of the loop, after an earlier unconditional jump**: loop.c moves a
+  block that ends in a jump out of the loop behind the nearest barrier, but only when a conditional jump leads around
+  it. Write the leaving case first as `if (ok) { ...; break; }` and the rest after it, not as the `else` of the error
+  handling (same function).
+- **`x |= 1` done as a branch around `or #1` with one store, not `movt`/`or`**: an inline helper `if (!c) flags |= 1;
+  return flags;` assigned back. `flags | (c == 0 ? 1 : 0)` and `c ? flags : flags | 1` both fold to the store-flag
+  form; for other bits (`|= c == 0 ? 2 : 0`) the ternary already gives the branch (same function).
