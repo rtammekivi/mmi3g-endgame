@@ -670,6 +670,7 @@ object ucs2_misc .text 00020f18 00021020
 object utf8_char .text 00021020 000210ac
 object uniconv_hangul .text 000210ac 000212b0
 object uniconv_hangul_ucs2 .text 000212b0 00021410
+object uniconv_compose .text 00021410 00021b50
 object uniconv_pseudo .text 00021b50 00021c04
 object uniconv_grow .text 00021c04 00021cbc
 object uniconv_norm_init .text 00021cbc 00021d08
