@@ -9829,3 +9829,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   guard is `if (m == NULL) return NULL;` where the original wraps the body, `if (m != NULL) { ... } return NULL;` (or
   the reverse). The early return shortens the parameter's life and with it its place in global's allocation order
   (`syscallmgr_processthread.c`).
+- `a && b` becomes one `and` of two flags (`negc r1,r1; and r0,r1; tst r1,r1`) when the right operand compares plain
+  variables or constants, whatever the left one reads: `c->call != NULL && ret == 0` merges, `ret == 0 && c->call !=
+  NULL` keeps two branches. The same holds for `||`.
+- `ret` in the frame while an inlined helper's flag holds the last callee-saved register (the original keeps `ret` there
+  and saves the flag around the call from `r3`): look for a merged test that adds references, here `if (ret != 0 && s !=
+  NULL)` for the original's `if (ret != 0) { if (s != NULL) { ... } }` (`configsvc_init.c`).
