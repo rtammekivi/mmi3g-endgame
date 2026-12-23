@@ -251,6 +251,7 @@ object export_levels .text 0002780c 00027900
 object init_types20 .text 00027900 00027af8
 object release_obj5 .text 00027af8 00027bf4
 object clear_pair .text 00027bf4 00027c54
+object band_tracker_new .text 00027c54 0002815c
 object smooth_bins .text 0002815c 000281e4
 object blend_ramp .text 000281e4 0002829c
 object rolloff_gain .text 00028514 00028570
@@ -290,6 +291,7 @@ object field_ptr_2c .text 0002e4b4 0002e4e0
 object periodogram_step .text 0002e4e0 0002e654
 object release_tree .text 0002e654 0002e6e8
 object reset_window .text 0002e6e8 0002e7bc
+object loudness_new .text 0002e7bc 0002ecc8 .rodata 0003d054 0003d12c
 object loudness_run .text 0002ecc8 0002f184
 object export_params .text 0002f184 0002f264
 object init_types15 .text 0002f264 0002f404

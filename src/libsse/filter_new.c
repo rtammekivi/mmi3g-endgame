@@ -46,7 +46,7 @@ typedef struct {
 extern int mem_scratch(SseMem *const m, const int size, const int count, void **const out);
 extern float level_exp(float x);
 extern int ramp_new(SseMem *m, int a, int b, int c, int n, void **out);
-extern int FUN_0002e7bc(SseMem *m, int n, int a, int b, int c, int d, int e, int f, int g, int h, int i, void **out);
+extern int loudness_new(SseMem *m, int n, int a, int b, int c, int d, int e, int f, int g, int h, int i, void **out);
 extern int vec_new(SseMem *m, int n, void **out);
 extern int reset_filter(Obj *o);
 int filter_new(SseMem *m, Cfg *c, Obj **pa, Out **pb)
@@ -112,7 +112,7 @@ int filter_new(SseMem *m, Cfg *c, Obj **pa, Out **pb)
             ret = mem_alloc(m, 1, 4, (void **)((char *)o->f28 + 72));
     }
     if (ret == 0 && c->f24 != 0)
-        ret = FUN_0002e7bc(m, (unsigned short)c->h0, c->h70, c->h72, c->h74, c->h76, c->h78, c->h80, c->f84, c->f88, c->f92, &o->f32);
+        ret = loudness_new(m, (unsigned short)c->h0, c->h70, c->h72, c->h74, c->h76, c->h78, c->h80, c->f84, c->f88, c->f92, &o->f32);
     if (ret == 0 && c->f16 != 0) {
         if (c->f32 == 0)
             ret = 0x116;
