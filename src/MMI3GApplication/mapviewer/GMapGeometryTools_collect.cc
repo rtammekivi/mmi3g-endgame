@@ -111,6 +111,11 @@ CHBList<CScreenPoint> &pointsOf(CGLevelAreaTable &areas, unsigned level)
     return areas.at(areas.findOrAdd(level)).m_points;
 }
 
+static inline int isSamePoint(const CScreenPoint &a, const CScreenPoint &b)
+{
+    return a.m_x == b.m_x && a.m_y == b.m_y;
+}
+
 static inline void removeLast(CHBList<CScreenPoint> &points)
 {
     points.remove(points.count() - 1, points.count() - 1);
@@ -159,11 +164,12 @@ void collectAreas(const CGScaledPointList &points, CGLevelAreaTable &areas, cons
         }
         for (int i = 0; i < areas.count(); i++) {
             CGLevelArea &area = areas.at(i);
+            CHBList<CScreenPoint> &outline = area.m_points;
             if (area.m_points.count() > 1) {
                 const CScreenPoint &first = area.m_points[0];
                 const CScreenPoint &final = area.m_points[area.m_points.count() - 1];
-                if (first.m_x == final.m_x && first.m_y == final.m_y)
-                    removeLast(area.m_points);
+                if (isSamePoint(first, final))
+                    outline.remove(outline.count() - 1, outline.count() - 1);
             }
         }
     }
