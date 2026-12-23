@@ -5580,6 +5580,11 @@ split src/MMI3GApplication/lwt/CLwtSpellChars.cc
 split src/MMI3GApplication/lwt/lwtText.cc
 split src/MMI3GApplication/lwt/CLwtCountryDetails.cc
 split src/MMI3GApplication/lwt/CLwtTryBestMatch.cc
+split src/MMI3GApplication/lwt/CLwtBestMatchInstance.cc
+split src/MMI3GApplication/lwt/CLwtRankingList.cc
+split src/MMI3GApplication/lwt/CLwtTryBestMatchPlus.cc
+split src/MMI3GApplication/lwt/CLwtTryBestMatchPlus_lookup.cc
+split src/MMI3GApplication/lwt/CLwtTryBestMatchPlus_text.cc
 split src/MMI3GApplication/nav/CLwtGeoIndexSearch_dtor.cc
 split src/MMI3GApplication/nav/CNavRISegmentInfo_getters.cc
 split src/MMI3GApplication/nav/CRGOptionAccess_dtor.cc
