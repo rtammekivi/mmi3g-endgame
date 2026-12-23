@@ -10420,3 +10420,6 @@ from the final code.
 - **A constant that is loaded again after a run of traces**: cse shares a constant until a label with two uses. When the
   firmware loads the same `#5` anew right after two back-to-back traces while the address stays in its register, the
   traces sit in an outer `if (loglevel <= LEVEL) { TRACE(...); TRACE(...); }`; the skipped outer test is the second use.
+- **A local lives on the stack in the firmware but in a register in ours**: count the values that cross the same calls. One
+  zero more there, live over an inlined callee's `memset`, is a zero-initialised local passed by address (`int length =
+  0; read(fd, ..., &length)`), declared in the inner block; its store is gone, its register is not.
