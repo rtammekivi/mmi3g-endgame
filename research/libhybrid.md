@@ -396,7 +396,6 @@ Eleventh pass (sweep; each entry one draft plus at most two shape changes, no ma
 - 0x3ccf0 (rectangle against clip box, `-(x >> 31)` mask): `x & ~((int)x >> 31)` gives the `shll; subc; not` form, but the original keeps seven callee-saved registers and the arguments in `r8`/`r9` ahead of the constants
 - 0x3c6d8 (step of the clip walker, matrix products and `0x2e7e4`/`0x2e9b0`): 199 against 228, a 44-byte frame in the original with zeroed pairs
 - 0x3b384 (stroke begin: four `0x2e7e4`/`0x2ea4c` lengths, `0x3b598`, `0x3bdf8`): 247 against 266, the original zero-initialises pair locals
-- 0x3a3bc (clip walker end): 211 against 238, a 24-byte zeroed frame in the original
 - 0x3a090 (clip box update from the 0x14c.. fields, per-point products): 237 against 268, pair temporaries in the original
 - 0x4499c (texel mip fetch loop, hgFrac, float to fixed, `0x43c2c`): 203 against 234, the original keeps the argument pair in the frame
 
