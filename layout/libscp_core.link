@@ -475,6 +475,7 @@ object vernum_push .text 000313f8 000314e8
 object namelist_find_c .text 000314e8 00031568
 object tripletlist_add .text 00031568 000315d4
 object list4_freeall .text 000315d4 00031648
+object nvlist_prepend .text 00031648 00031750
 object namelist_find_d .text 00031750 000317d0
 object strnode_push .text 000317d0 00031888
 object list5_freeall .text 00031888 0003191c
