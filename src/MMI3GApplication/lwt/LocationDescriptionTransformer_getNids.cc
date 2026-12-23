@@ -115,7 +115,7 @@ static inline int hasFeature(const SXacGridFeature &feature)
     return feature.m_amount != 0;
 }
 
-void LocationDescriptionTransformer::getNidsAtPosition(const SLocationDescription *description, int *country, unsigned *road, unsigned *place, unsigned *const way)
+void LocationDescriptionTransformer::getNidsAtPosition(const SLocationDescription *description, int *const country, unsigned *const road, unsigned *const place, unsigned *const way)
 {
     if (!hasManager) {
         manager = getNdlManager();
@@ -128,8 +128,7 @@ void LocationDescriptionTransformer::getNidsAtPosition(const SLocationDescriptio
     *way = 0;
     CVidSearch search;
     *country = 0;
-    *place = NoName;
-    *road = NoName;
+    *road = *place = NoName;
     *way = 0;
     unsigned foundWay = 0;
     search.m_area.m_center = *(const SSearchPoint *)&description->m_position;
