@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import os, re, sys, glob
 
-ASM = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+ASM = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 OUT = "src/MMI3GApplication/hb/messagePostInst.cc"
 SKEL = ["mov.l r8,@-r15", "mov r4,r8", "mov.l r9,@-r15", "mov r5,r9", "mov.l r10,@-r15", "mov r6,r10",
         "mov.l r11,@-r15", "mov r7,r11", "mov.l r14,@-r15", "POOL", "sts.l pr,@-r15", "jsr @r0", "mov r15,r14",

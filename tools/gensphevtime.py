@@ -5,7 +5,7 @@ import re, sys, os
 sys.path.insert(0, "tools")
 import clscheck
 
-D = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+D = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 out = sys.argv[1]
 addrs = open(sys.argv[2]).read().split() if os.path.exists(sys.argv[2]) else sys.argv[2].split(",")
 body = """/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */

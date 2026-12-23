@@ -17,19 +17,18 @@ variant=(--defsym VARIANT_a=1 --defsym VARIANT_le=1 --defsym VARIANT_startup=1)
 pic=(--defsym __PIC__=1)
 
 fetch() {
-    local name=$1 url=$2 sha=$3 tarball=$root/.cache/src/$(basename "$2")
+    local name=$1 sha=$2 tarball=$root/.cache/src/$(basename "$3")
     [ ! -d "$root/.cache/$name" ] || return 0
-    mkdir -p "$root/.cache/src"
-    [ -f "$tarball" ] || curl -sSfL -o "$tarball" "$url"
-    echo "$sha  $tarball" | sha256sum -c --quiet
+    "$root/tools/fetch_src.sh" "$tarball" "$sha" "${@:3}"
     rm -rf "$root/.cache/$name.tmp"
     mkdir -p "$root/.cache/$name.tmp"
     tar -C "$root/.cache/$name.tmp" -xzf "$tarball"
     mv "$root/.cache/$name.tmp/$name" "$root/.cache/$name"
     rmdir "$root/.cache/$name.tmp"
 }
-fetch zlib-1.2.2 https://zlib.net/fossils/zlib-1.2.2.tar.gz \
-    ebb6f4ded5d95b9c4915c60b53926e4268c4ff06079a4ee15b1714df16d61881
+fetch zlib-1.2.2 ebb6f4ded5d95b9c4915c60b53926e4268c4ff06079a4ee15b1714df16d61881 \
+    https://zlib.net/fossils/zlib-1.2.2.tar.gz \
+    https://downloads.sourceforge.net/project/libpng/zlib/1.2.2/zlib-1.2.2.tar.gz
 
 rm -rf "$out"
 mkdir -p "$out"

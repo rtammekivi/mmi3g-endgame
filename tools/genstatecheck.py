@@ -3,7 +3,7 @@ import glob, io, contextlib, os, re, subprocess, sys
 sys.path.insert(0, "tools")
 import clscheck
 
-d = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+d = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 HEAD = "/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */\n\nstruct Inner {\n    int m_[64];\n};\n"
 ranges = [tuple(int(x, 16) for x in r.split("-")) for r in sys.argv[2].split(",")]
 have = set(subprocess.run("grep -rhoE '0[0-9a-f]{7}' src layout/MMI3GApplication.hnav.cobjects", shell=True, capture_output=True,

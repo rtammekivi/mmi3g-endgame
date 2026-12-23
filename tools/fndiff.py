@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 
-D = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+D = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 
 
 def ours(s_path, name):

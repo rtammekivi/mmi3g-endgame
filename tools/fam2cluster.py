@@ -6,7 +6,7 @@ import os
 import re
 import sys
 
-D = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+D = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 lo, hi = int(sys.argv[1], 16), int(sys.argv[2], 16)
 mode = os.environ.get("SIGMODE", "mn")
 

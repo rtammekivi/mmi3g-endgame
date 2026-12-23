@@ -21,27 +21,25 @@ ld=$bu/ld/ld-new
 inc=$QNX_INCLUDE
 
 fetch() {
-    local name=$1 url=$2 sha=$3 tarball=$root/.cache/src/$(basename "$2")
+    local name=$1 sha=$2 tarball=$root/.cache/src/$(basename "$3")
     [ ! -d "$root/.cache/$name" ] || return 0
-    mkdir -p "$root/.cache/src"
-    [ -f "$tarball" ] || curl -sSfL -o "$tarball" "$url"
-    echo "$sha  $tarball" | sha256sum -c --quiet
+    "$root/tools/fetch_src.sh" "$tarball" "$sha" "${@:3}"
     rm -rf "$root/.cache/$name.tmp"
     mkdir -p "$root/.cache/$name.tmp"
     tar -C "$root/.cache/$name.tmp" -xzf "$tarball"
     mv "$root/.cache/$name.tmp/$name" "$root/.cache/$name"
     rmdir "$root/.cache/$name.tmp"
 }
-fetch zlib-1.2.3 https://zlib.net/fossils/zlib-1.2.3.tar.gz \
-    1795c7d067a43174113fdf03447532f373e1c6c57c08d61d9e4e9be5e244b05e
-fetch jpeg-6b https://www.ijg.org/files/jpegsrc.v6b.tar.gz \
-    75c3ec241e9996504fe02a9ed4d12f16b74ade713972f3db9e65ce95cd27e35d
-fetch libpng-1.2.5 https://download.sourceforge.net/libpng/libpng-1.2.5.tar.gz \
-    e28e625d187dbfe51f49b6663ca412cb134da0afbdc332eb4f663855effc846c
+fetch zlib-1.2.3 1795c7d067a43174113fdf03447532f373e1c6c57c08d61d9e4e9be5e244b05e \
+    https://zlib.net/fossils/zlib-1.2.3.tar.gz \
+    https://downloads.sourceforge.net/project/libpng/zlib/1.2.3/zlib-1.2.3.tar.gz
+fetch jpeg-6b 75c3ec241e9996504fe02a9ed4d12f16b74ade713972f3db9e65ce95cd27e35d \
+    https://www.ijg.org/files/jpegsrc.v6b.tar.gz
+fetch libpng-1.2.5 e28e625d187dbfe51f49b6663ca412cb134da0afbdc332eb4f663855effc846c \
+    https://download.sourceforge.net/libpng/libpng-1.2.5.tar.gz
 pngsec=$root/.cache/src/libpng-1.2.5-all-patches.txt
-[ -f "$pngsec" ] || curl -sSfL -o "$pngsec" \
+"$root/tools/fetch_src.sh" "$pngsec" 124f70df2da63b03718132ee25c07dd09b8d67277983226744213977197bb84d \
     https://downloads.sourceforge.net/project/libpng/OldFiles/libpng-stable/1.2.5and-older-sec-patchs/libpng-1.2.5-all-patches.txt
-echo "124f70df2da63b03718132ee25c07dd09b8d67277983226744213977197bb84d  $pngsec" | sha256sum -c --quiet
 
 rm -rf "$out"
 mkdir -p "$out/units"
