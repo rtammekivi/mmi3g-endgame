@@ -4412,6 +4412,7 @@ split src/MMI3GApplication/xaclib/xacCountryText.c
 split src/MMI3GApplication/nav/SotPositionQueue_match.cc
 split src/MMI3GApplication/nav/navDebugCommands.cc
 split src/MMI3GApplication/nav/navDebugger.cc
+split src/MMI3GApplication/nav/navVersionMenu.cc
 split src/MMI3GApplication/nav/navModuleStartup.cc
 split src/MMI3GApplication/nav/CNavModuleLauncher.cc
 split src/MMI3GApplication/nav/SotAcdSign.cc
@@ -4423,6 +4424,7 @@ split src/MMI3GApplication/nav/SotAcdCDRead_areas.cc
 split src/MMI3GApplication/nav/SotAcdCDRead_chunks.cc
 split src/MMI3GApplication/nav/SotAcdCDRead_medium.cc
 split src/MMI3GApplication/nav/SotAcdCDRead_memory.cc
+split src/MMI3GApplication/nav/SotAcdCDRead_align.cc
 split src/MMI3GApplication/nav/SotAcdCDRead.cc
 split src/MMI3GApplication/nav/SotAcdCDConfig_configure.cc
 split src/MMI3GApplication/nav/SotAcdCDConfig.cc
@@ -4452,6 +4454,7 @@ split src/MMI3GApplication/nav/SotAcdChunkCache.cc
 split src/MMI3GApplication/nav/SNavPosition_match.cc
 split src/MMI3GApplication/nav/SNavPosition.cc
 split src/MMI3GApplication/nav/SotWayPointTracer_reduce.cc
+split src/MMI3GApplication/nav/SotWayPointTracer_straight.cc
 split src/MMI3GApplication/nav/SotWayPointTracer_notify.cc
 split src/MMI3GApplication/nav/SotWayPointTracer_enter.cc
 split src/MMI3GApplication/nav/SotWayPointTracer_create.cc
@@ -6230,6 +6233,7 @@ split src/MMI3GApplication/nav/navValueAccessors.cc
 split src/MMI3GApplication/nav/objectInterfaceQueries.cc
 split src/MMI3GApplication/nav/routeMessageQueue_take.cc
 split src/MMI3GApplication/nav/routeValueHelpers.cc
+split src/MMI3GApplication/nav/sensorLineKeys.cc
 split src/MMI3GApplication/nav/sensorPhalanxAccessors.cc
 split src/MMI3GApplication/nav/terrainMeshSize.cc
 split src/MMI3GApplication/nav/CGNavDevRouteSM_reset.cc
@@ -6388,6 +6392,9 @@ split src/MMI3GApplication/nav/CISPosXacMap.cc
 split src/MMI3GApplication/nav/CISPosJunction.cc
 split src/MMI3GApplication/nav/CISPosPath.cc
 split src/MMI3GApplication/nav/CISPosXY.cc
+split src/MMI3GApplication/nav/CISPosTwid.cc
+split src/MMI3GApplication/nav/CISPosPathStaticInit.cc
+split src/MMI3GApplication/nav/CISPosDemo_create.cc
 split src/MMI3GApplication/nav/CISPosSerpentine.cc
 split src/MMI3GApplication/nav/CISPosDemo.cc
 split src/MMI3GApplication/nav/CISPosStream.cc
@@ -6406,6 +6413,7 @@ split src/MMI3GApplication/nav/CISPosFalt.cc
 split src/MMI3GApplication/nav/CISPosHits.cc
 split src/MMI3GApplication/nav/CISPosBasket.cc
 split src/MMI3GApplication/nav/CISPosIo.cc
+split src/MMI3GApplication/nav/CISPosAhead.cc
 split src/MMI3GApplication/nav/CISPosKernel_match.cc
 split src/MMI3GApplication/nav/CISPosRestart.cc
 split src/MMI3GApplication/nav/CISPosCalibration.cc
@@ -9588,6 +9596,7 @@ split src/MMI3GApplication/navcore/kdv/rtlSections.cc
 split src/MMI3GApplication/navcore/kdv/kdvTripTrace.cc
 split src/MMI3GApplication/navcore/kdv/CBlockMessage.cc
 split src/MMI3GApplication/navcore/kdv/kdvTwidSearch.cc
+split src/MMI3GApplication/navcore/kdv/kdvTwidStoring.cc
 split src/MMI3GApplication/navcore/kdv/rtlSectionTexts.cc
 split src/MMI3GApplication/navcore/kdv/kdvTargetPosition.cc
 split src/MMI3GApplication/navcore/kdv/kdvNameTwids.cc
@@ -9611,15 +9620,18 @@ split src/MMI3GApplication/navcore/dbm/dbmBlockIterator.cc
 split src/MMI3GApplication/navcore/dbm/dbmCollection.cc
 split src/MMI3GApplication/navcore/dbm/dbmLoadFe.cc
 split src/MMI3GApplication/navcore/dbm/dbmRelocatedChain.cc
+split src/MMI3GApplication/navcore/dbm/dbmRelocatedCrc.cc
 split src/MMI3GApplication/navcore/dbm/dbmBlockRelease.cc
 split src/MMI3GApplication/navcore/dbm/dbmFeDistance.cc
 split src/MMI3GApplication/navcore/dbm/dbmCorridorLayers.cc
 split src/MMI3GApplication/navcore/dbm/dbmLayerWalk.cc
+split src/MMI3GApplication/navcore/dbm/dbmLayerLoading.cc
 split src/MMI3GApplication/navcore/dbm/dbmNextBlock.cc
 split src/MMI3GApplication/navcore/dbm/dbmOpenDatabase.cc
 split src/MMI3GApplication/navcore/dbm/dbmHandle.cc
 split src/MMI3GApplication/navcore/dbm/dbmCorridorFilling.cc
 split src/MMI3GApplication/navcore/dbm/dbmStartJob.cc
+split src/MMI3GApplication/navcore/dbm/dbmStartPosition.cc
 split src/MMI3GApplication/navcore/dbm/dbmXacParts.cc
 split src/MMI3GApplication/navcore/dbm/dbmVirtualLayer.cc
 split src/MMI3GApplication/navcore/dbm/dbmStatus.cc
@@ -9760,6 +9772,9 @@ split src/MMI3GApplication/mapviewer/CGMapNameTopTargetTMC_draw.cc
 split src/MMI3GApplication/mapviewer/CGMapNameTopTargetTMC_addHit.cc
 split src/MMI3GApplication/mapviewer/CGMapNameIconContainer_collectNames.cc
 split src/MMI3GApplication/mapviewer/CGMapNameLine_placeCentered.cc
+split src/MMI3GApplication/mapviewer/CGMapNameLine_updateFaces.cc
+split src/MMI3GApplication/mapviewer/CGMapNameLine_updateTextured.cc
+split src/MMI3GApplication/mapviewer/CGMapNameLine_draw.cc
 split src/MMI3GApplication/mapviewer/CGMapNameLine_writeOutlines.cc
 split src/MMI3GApplication/mapviewer/CGMapCollisionGrid_setEntries.cc
 split src/MMI3GApplication/mapviewer/CGMapNameStreetSign_collect.cc
@@ -9769,6 +9784,7 @@ split src/MMI3GApplication/mapviewer/CGMapNameStreetSign_keepCentral.cc
 split src/MMI3GApplication/mapviewer/CGFaceRenderer_drawFace.cc
 split src/MMI3GApplication/mapviewer/CGMapNameStreetSign_place.cc
 split src/MMI3GApplication/mapviewer/CGFaceRenderer_project.cc
+split src/MMI3GApplication/mapviewer/CGFaceRenderer_begin.cc
 split src/MMI3GApplication/mapviewer/CGTexturedFace_draw.cc
 split src/MMI3GApplication/mapviewer/CGTexturedFace_drawCorners.cc
 split src/MMI3GApplication/mapviewer/CGMapNameLandmarkPOI_draw.cc
@@ -9820,7 +9836,9 @@ split src/MMI3GApplication/mapviewer/CGMapNameLine.cc
 split src/MMI3GApplication/mapviewer/CGMapNameArray.cc
 split src/MMI3GApplication/mapviewer/CGMapName.cc
 split src/MMI3GApplication/mapviewer/CGMapCollision_entries.cc
+split src/MMI3GApplication/mapviewer/CGMapCollision_check.cc
 split src/MMI3GApplication/mapviewer/CGMapNameLineBase_candidates.cc
+split src/MMI3GApplication/mapviewer/CGMapNameLineBase_findPlaces.cc
 split src/MMI3GApplication/mapviewer/CGMapNameTopTargetTMC_release.cc
 split src/MMI3GApplication/mapviewer/CGMapNameArea.cc
 split src/MMI3GApplication/mapviewer/CGMapNamingTileCollection_marks.cc
@@ -9834,10 +9852,12 @@ split src/MMI3GApplication/mapviewer/CGMapNameIconContainer_lists.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnelMgr_lists.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnelMgr_listCopy.cc
 split src/MMI3GApplication/mapviewer/CG3DGLModel_lists.cc
+split src/MMI3GApplication/mapviewer/CGGLModelVertexList_create.cc
 split src/MMI3GApplication/mapviewer/CG3DGLModel_listCopy.cc
 split src/MMI3GApplication/mapviewer/CGLandmarkIconsStore_lists.cc
 split src/MMI3GApplication/mapviewer/CGLandmarkIconsStore_sortedLists.cc
 split src/MMI3GApplication/mapviewer/CGMapNameIconContainer.cc
+split src/MMI3GApplication/mapviewer/CGMapNameIconContainer_drawEntries.cc
 split src/MMI3GApplication/mapviewer/CGMapNameLandmarkPOI_release.cc
 split src/MMI3GApplication/mapviewer/CGMapNameIcon_release.cc
 split src/MMI3GApplication/mapviewer/CGMapNameIcon_releaseImages.cc
@@ -10460,3 +10480,5 @@ split src/MMI3GApplication/navcore/cdm/CCdmRIM.cc
 split src/MMI3GApplication/navcore/cdm/cdmDirectoryIterator.cc
 split src/MMI3GApplication/navcore/cdm/cdmDiscs.c
 split src/MMI3GApplication/navcore/cdm/cdmFileHandle.c
+split src/MMI3GApplication/navcore/dbm/dbmFileScan.cc
+split src/MMI3GApplication/xaclib/xacMixSteps.c

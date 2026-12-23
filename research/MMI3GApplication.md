@@ -5546,3 +5546,92 @@ Differences are the number of instructions of the best draft that differ. The fl
   value object at 376 again, so slot 376-864 is not free as a whole when the search is declared. With the country text in its own block the
   search lands at 376; with it in the function the later objects land at 600. Also left: the end pointer of the two name marks, the
   `extu.w` of the code type before `getNumber() > 0`. Ruled out: one value object with a setter, the scope of the path, `?:`.
+
+- `08ed3fdc` (`addCrossingWay`): complete apart from the order of the loads and stores between `memset` and the first search: the
+  original loads the twid before it forms the address of the attributes. Shape: `flags = class & 0x300` kept as the zero of the
+  search, `rank = 3` variable in an inline, one `return 1` for a missing sort. Ruled out: all store orders, early and late pointers, all flag sets.
+- `08ecdcec` (`scale`): `cmp/eq r4,r1` for our `cmp/eq r1,r4` with `long long product = value; product = product * numerator`. Ruled out:
+  operand orders, narrowed locals, helpers, the inverted condition, all flag sets.
+- `08ec1e0c` (`isWholeArea`): the result is in `r0`, ours in `r1` (11 lines). Ruled out: one result variable, nested tests, `switch`,
+  inline helpers for type and part count, all flag sets.
+- `08ed7204` (`CKdvMetaArray::add`): `r11`-`r13` rotate and the original loads the twid before the member offset. Ruled out: declaration
+  orders, all flag sets.
+- `08ed3e6c` (`addWay`): level and distance compete for `r13` (12 lines). Ruled out: declaration orders, inline level helpers, spellings of `kind > 4`.
+- `08ed96dc` (`nearestWayName`): the store of the name goes through a frame address instead of `@(r0,r14)` (5 lines). Ruled out: copies,
+  references, pointer forms, loop forms, all flag sets.
+- `08f45d38`, `08f46bd8`, `08f47438` (`SotTriangleSubstitution`: tracer, five points, first and last index; replaces a run of way points by one
+  corner): the code is complete.
+  - `08f45d38` (37 lines, registers only): the products are compared as `long long` locals, the limit is a `long long` local set before them, and
+    `deltaX`, `deltaY` are declared before the direction bits. The original has the deltas in `r2`/`r3` and the right product in the limit's `r8`/`r9`.
+  - `08f46bd8`: products through an inline `long long` multiply, the difference of the cross products passed to it twice. The original spills the
+    first product to the stack before it adds the second. Ruled out: named parts, `+=`, argument orders.
+  - `08f47438` (19 lines): the zero that widens the square root is set in `r8` before the call. Ruled out: result variables, `long long` scales, all flag sets.
+- `08f477fc` (`xacCheckVia`): a via point is accepted when the detour through the place stays inside the limit, distances shifted left by 10, all
+  comparisons unsigned. The original spills the radius, the end point and both distances and keeps the last sum in `r11`/`r12`. Ruled out: orders of
+  the sum, inline helpers, min/max forms, all flag sets.
+- `08ec60c8` (`checkRelocatedDatabase`: checks the database header and every block of the chain at its new address): all errors leave through one
+  `failed: return error;`. 2 lines are left in the block for the unaligned next pointer: the original loads the offset into `r5` before it copies the
+  pointer to `r4`. Ruled out: locals for the pointer and the offset, `else if`, helpers for the alignment test, all flag sets.
+- `08ec5a94` (`relocateMemoryBlocks`: relocates the block chain, then the pointers of the layer block table through an inline returning `short`):
+  5 lines left. The original loads the table size before the shift constant and tests `0 < count` with a zero of its own before the loop.
+  Ruled out: `count` and index types, loop forms, inline loops, size locals, all flag sets.
+- `08f32d2c` (`CGraIZRouteExpander::expand` from one way to another inside an area): 9 lines left. The loops are `while (way && (m_isInside = isInside(...)))`,
+  the results go through one `result` and a `failed:` label. The original keeps the blocks `result = 7` and `isComplete = isFound` behind the last
+  `result = 1` and stores the spilled `area` later in the prologue. Ruled out: forms of the found test, all flag sets.
+- `08f428ec` (`CCISSotGpsMost::sendAttributes`): 13 lines left, all from one place: the original computes `position + 70` in `r1` and keeps
+  `position` in `r13`, ours adds to the register of `position` and so swaps it with `this`. The attributes go through a pointer set before the queue
+  is fetched, the segment info through a pointer that is set twice. Ruled out: inline helpers, bit fields, copies of the position, all flag sets.
+- `08f49f9c` (`xacGetFirstHouse`, uses `xaclib/xacHouse.h`): 23 lines left, registers only (index, constant 3, version address and block start are
+  rotated by one: `r7 r6 r5 r0` in the original). The search for the start is a `goto again`, one `entry` pointer serves both table forms.
+  Ruled out: locals for start and end, inline number readers, declaration orders, all flag sets.
+- `08ecdf48` (`buildWayInfo`): 15 lines left in the two restriction switches at the end (blocked, warning). The first result lives in `r2` and the
+  second switch reuses it without a new zero; the jump past the warning test is not threaded only when that condition is first made an `int`
+  (`int warn = !limit && (...)`), which then moves the second result to `r1`. Ruled out: shared and separate results, inline forms, all flag sets.
+- `08ec6590` (`initMemory` of the database header): 5 lines, all in clearing the last three size bytes. The original stores byte 11, 9, 10 with
+  10 reached as `add #1,r2` from 9; `m_sizes[10] = m_sizes[9] = m_sizes[11] = 0` gives the store order but takes 10 from the previous address (`add #2,r3`).
+  Ruled out: every order, chain and split of the three stores, a running pointer, stores through the header, all flag sets.
+- `08f43408` (`SotAcdList::insert`): one cause left, 18 lines with the registers it swaps. The address of `position->m_layer` in the block for new entries is
+  `mov r12,r1; add #10,r1` in the original; ours adds to the dying `position` register itself. Reading the layer through a pointer made before `m_y`
+  gives 5 lines. Ruled out: orders of the three copies, references, inline setters, all flag sets.
+- `08f49458` (`xacGetLaneLinks`, the links of a lane from the record `CXacLaneInfo` reads): 3 lines, only `r6`/`r7` of `&offsets` and `&count` in the inlined block
+  index lookup of `xacVectors.h` (which needs `*count = 0; *offsets = 0;` in that order). The original allocates `&offsets` first. Ruled out: seven
+  shapes of the lookup, both parameter orders, a struct for the pair, all flag sets. `08f490b4` (reads the lane record) inlines the same lookup.
+- `08ea4174` (`splitBlockNumber`: FE and layer of a block by interpolation search, with a cached place per process): far off (108 of 428 with register
+  names ignored). `begin`/`end` stay in memory at `@(16,r14)`/`@(20,r14)` in the original, for us only as a struct or array passed on. The first layer loop
+  walks one pointer, the second indexes twice. The original does not keep the address of the header pointer over the calls. Ruled out: plain, struct, array
+  and reference forms of the range, all flag sets.
+- `08ec4e0c` (`acdbm_update_virtual_scout_view`: loads the layers around a path): 50 lines left. The lists are walked with a fetch in the loop condition
+  (`i < count && (fe = fes[i], 1)`), `iterator`, `fe`, `neighbour` and `group` are one variable each for all loops. Two causes are left: the choice of the
+  spill registers from the first `addVirtualLayer` loop on (one more hidden reload in the original), and the walk over the copied list, where the original keeps
+  the offset 696 in `r3` from the loop test into the body. Ruled out: inline helpers with the list by value or by pointer, conditional and comma forms, all flag sets.
+- `08ea5174` (`installResources`): 11 lines, registers only. The original has the built-in data in `r9` and the hoisted address of `s_dbmData` in `r11`, ours the other
+  way round. With one variable for both `builtInResources` calls (which the original's `r9` suggests) the priority is 12/95 against 8/54 for the address, so it
+  loses `r9`. Ruled out: inline helpers for copying and loading, one or two variables for the file name, places of the block pointer, all flag sets.
+- `08eaaa74` (`loadLocationTables`: loads the `.tlt` files of the database, uses the declarations of `nav/dbmTableLoading.cc`): 15 lines left, registers
+  only. The file loop is a `for` with `getNextFile` twice, the name parser zeroes its results behind null checks (`clrt; movt`). The reload
+  registers for the spilled callee address, that zero and the pass counter are `r0` in the original and `r1`, `r2`, `r2` in ours. Ruled out: loop
+  forms, a per-file inline, types of the results, all flag sets.
+- `08eca400` (`checkGpsTime`, uses `navcore/icb/icbMessages.h`): 46 lines left with `-fno-cse-skip-blocks`, 77 without. One `seconds` variable serves both
+  clock readings and one `difference` all three differences, else a spilled product takes their registers. The original keeps the address of `icbTrace` in `r10`
+  from the UTC line to the `difflast` line and loads it again for the last error, but loads the 100 of the second product again; ours shares both or
+  neither. The spilled zeros are in `r3` instead of `r2`. Ruled out: inline range tests, nested tests, `do { } while (0)` traces, path length, all flag sets.
+- `0929f1fc` (`CGMapNameArea::addPoints`, uses `mapviewer/CGMapNameArea.h`, flags of `CGMapNameArea.cc`): 111 lines left with registers ignored, one cause. The
+  original keeps `&triangleBuffer` in `r8` from the first use to the corners, across the bounds test; that moves `index` to `r9`, `lower` to `r11` and `upper`
+  to `r13` and leaves `points` in the frame. A reference local gives the shared pointer, but it has 3 references over 148 insns and ranks below `index` (6 over
+  91), so it gets no register; a diagnostic with more references puts `count`, `points` and `index` right. Ruled out: places and types of the reference, type of `index`,
+  the corner forms, copies of the display size.
+- `08ecee14` (`updateCache`, uses `kdv/kdvWay.h`, flags of `kdvWayMove.cc` with memcpy built in): 24 lines left, all order inside four of the
+  `info->x -= scale(other->x, part, length)` lines (kind10, oneWay, timeBlocked, kind16): the original loads the address of `scale` and `part` before `info->x`, ours
+  after. Everything else matches with the sub-array skipping in an inline function taking `CKdvMetaArrayPos *position` and the length and duration read into
+  locals at the start of both arms. Ruled out: eight forms per line hill-climbed over all 13 lines, `pure`/`const`/`nothrow`, 16 scheduling, cse and gcse flags.
+- `08f498fc` (`xacParseHouse`, uses `xaclib/xacHouse.h`, flags of `xacHouse.c`): right length (733 insns) and 16 lines left, one cause. The original keeps the
+  pointers to `m_offset`/`m_nextVectorOffset` in `r12`/`r13` and those to `m_block`/`m_nextBlock` in the frame; ours the other way round, or with the two copies back
+  swapped the registers fit but the copies are in the wrong order. Both pairs have 3 references; with `m_next` read between the first two copies the live lengths are
+  525 and 522 insns, and the priorities (30000 / length) only differ from 527 on, so 2 insns are missing in the live range that leave no code. The outer loop is a
+  label `again` with `goto`. Ruled out: 127 single changes measured (types of the kinds, split reads and shifts, chained assignments, order of the resets),
+  inline readers returning the pointer.
+- `092931b4` (`CGMapNameStreetSign::refreshFaces`, flags of `CGMapNameStreetSign_refresh.cc`): about 300 lines left with register numbers ignored, 850 insns against
+  856. The frame is 24 bytes short: the original gives the locals of the second arm (size at 32, rect at 40, limits at 56) slots of their own, ours reuse those of
+  the first arm (limits at 4, size at 24), and most other lines are offsets that follow from it. The top also sets `r12` to 0 before the branch, which the
+  second arm stores into its size. Settled: the counters set after `displaySize`, the display area as a pointer passed to inline tests returning `int`,
+  `first` as two ints, one `m_signs` reload before the three loops. Ruled out: strict aliasing and seven other flags.

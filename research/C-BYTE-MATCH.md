@@ -9937,3 +9937,37 @@ from the final code.
 - `T &list = find(); append(list, make());` calls `find` first, passing `find()` directly evaluates `make()` first.
 - A leftover free stack slot shows scopes: a block-scoped struct reuses the start of a freed larger slot, and a function-scoped one
   used after it keeps later structs behind it.
+- A zero kept in a callee-saved register across a call and stored into many members can be a pointer or counter that is
+  set to 0 at the top and assigned again in a later block: cse uses its register for every constant 0 in between.
+- **In-place byte swap**: `mov.w @(r0,r3),r2; swap.b r2,r2; extu.w r2,r2` all in the variable's register, or no `extu.w` before an `and`, is the asm
+  applied to the variable itself (`way = offsets[i]; SWAP(way); way = (unsigned short)way * 2;`), not an inline returning the swapped value. The extra
+  references also raise the variable's allocation priority (3 * refs / live length once it has 8), which moved every other scratch register.
+- **A value-returning callee** (`char *shrinkBlock()` against `void`) puts the address of a discarded call in `r0` instead of `r1`.
+- **Nested loops entered at the inner test**: `bra outer_test` first, then the inner body, the inner test, `i++`, the outer test, the element load and `bra inner_test`
+  (nothing rotated, while loops without an inner loop are) is a list macro that fetches in the condition: `for (i = 0; i < n && (x = list[i], 1); i++) for (...)`. The
+  fetch stops the copy of both loop tests; in a loop without an inner loop the macro compiles like the plain form.
+- An inline helper returning `short` (or `bool`) instead of `int` keeps the caller's `tst` of a constant result; returned as `int` the jump is threaded.
+- An index that is sign-extended at every use (`add #1,r7; exts.w r7,r0`) instead of once per step is a one-member struct (`struct { short m_index; }`).
+- **Callee addresses loaded again halfway through one condition chain** (`if (a() && b() && !c()) d();` with `a`'s address fetched twice) are the seams of
+  inlined predicates: write each as an inline returning 1/0 at every exit; the joined labels end cse's path there (dbmLayerLoading.cc, 63 to 12).
+- **`mov.w =off,rN; mov.l =sym,r1; add r1,rN` where ours loads the folded `sym+off`**: combine folds the sum only inside one basic block, so the base pointer is a
+  local set in an earlier block (before a loop) that gets no hard register and is rematerialised at its use.
+- **64-bit values in even register pairs (`r4:r5`, `r6:r7`, `r8:r9`), each high word made in a scratch register and moved (`subc r2,r2; mov r2,r5`)**:
+  `long long` variables declared at function scope and used by two loops. Locals of one block are allocated by local-alloc and tied to the scratch.
+  An `int` widened first and shifted in a second pair is a variable of its own (`tolerance = m_limit; ... (tolerance << 2) * line`), since `4 *
+  (long long)m_limit * line` is reassociated. Compute in steps (`square = a - b; square *= square;`) to change the references, and so the pair order.
+- **`p[i].m_x`, `p[i].x()` and `setX(p[i], v)` differ in the address sum**: the plain field gives index + base (`mov.l @(r0,rBase)` with the index in `r0`, `add
+  rBase,rIndex`), the inline accessor and an inline setter taking a reference give base + index. One function mixes them per statement, so scan each statement by
+  itself once only such operand swaps are left (MMI3GApplication `CGMapNameLine_updateTextured.cc`, `CGMapNameLine_updateFaces.cc`).
+- **The address of a local (`mov r14,rN; add #off,rN`) made again after each failed test** is `size.x()` written in the condition itself; an inline taking `const T
+  &size` makes the address once before the first test.
+- `a && b` of two compares used as a value: `(a) & (b)` through an `int` inline gives `and`/`tst` without `extu.b`, and `^ 1` with a `neg` gives `xor #1; neg`. Plain
+  `||`/`&&` between two flags stays a pair of branches when both are `bool`; with `int` flags it is merged into `or`/`and`.
+- **`memset` of a small array with some of its stores computed before the call** is a partly filled initialiser (`int list[4] = {a, b};` followed by `list[2] = ...`).
+- **Three stack temporaries in the order rect, point, size but filled size first** are one nested expression: `CRect(center - CSize(w, h), size)`.
+- One count that is read, reused for a second result and counted down in the loop is one `int` variable; separate variables cost a callee-saved register and spill others.
+- `T *const param` also stops regmove from adding to the parameter in place (`add #68,r10` becomes `mov r10,r1; add #68,r1`), and moves its reloads ahead of the
+  stores around them: try it early on every spilled parameter.
+- A limit kept in a non-const local (`int limit = Count - 1;`) stays in one register over a search and an insertion; the folded constant is loaded for each compare.
+- A hole in the frame tells the declaration order: the small local was declared before the large one.
+- A callee declared `__attribute__((const))` lets gcse keep fields of an escaped struct in registers over its calls.

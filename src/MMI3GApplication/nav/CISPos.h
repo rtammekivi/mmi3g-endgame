@@ -64,6 +64,7 @@ float getDistance(const CISPosXY &from, const CISPosXY &to) __asm__("FUN_08ee97f
 
 class CISPosTwid {
 public:
+    CISPosTwid();
     CISPosTwid(int vid, int isReverse);
     CISPosTwid(const CISPosTwid &other);
     CISPosTwid &operator=(const CISPosTwid &other) __asm__("FUN_08ee60f0");
@@ -808,6 +809,7 @@ struct SPosCandidate {
 struct SPosResult {
     enum { MaximumAmount = 10 };
 
+    SPosResult() { memset(this, 0, sizeof(*this)); }
     int getLink() const { return m_candidates[0].m_vid | (m_candidates[0].m_isForward == 1); }
 
     char m_state;
@@ -845,6 +847,7 @@ struct SPosResult {
 struct SPosSummary {
     enum { State_None, State_Search, State_Fix, State_OffRoad, State_OnRoad };
 
+    SPosSummary() { memset(this, 0, sizeof(*this)); }
     int m_state;
     CISPosGeo m_position;
     int m_link;
@@ -875,6 +878,7 @@ class CISPosDemoRoute {
 public:
     enum { MaximumAmount = 16 };
 
+    CISPosDemoRoute();
     void reset() __asm__("FUN_08ee7268");
     int getLink() __asm__("FUN_08ee72de");
     int getNextLink() __asm__("FUN_08ee7306");
@@ -890,6 +894,7 @@ public:
 
 class CISPosDemo {
 public:
+    CISPosDemo();
     void setPosition(const CISPosGeo *position, int direction) __asm__("FUN_08ee7a70");
     void start() __asm__("FUN_08ee7bdc");
     void match(const CISPosGeo *position, int direction) __asm__("FUN_08ee78e0");
@@ -917,7 +922,7 @@ public:
     short m_counter;
     UInt16 m_guidanceTime;
     float m_speed;
-    char m_596[4];
+    short m_596;
     int m_targetSpeed;
     CISPosDemoRoute m_route;
     int m_isConnected;

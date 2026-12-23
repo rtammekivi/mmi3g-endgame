@@ -44,7 +44,7 @@ public:
         NoDisc = 15,
         Failed = 16
     };
-    enum { MaxIndexSize = 0x3b000, MaxChunkSize = 8192, ExternalChunk = 64, SectorSize = 2048 };
+    enum { MaxIndexSize = 0x3b000, MaxChunkSize = 8192, ExternalChunk = 64, SectorSize = 2048, Alignment = 512 };
 
     static void swapBytes(char *data, int size) __asm__("FUN_08f4410e");
     char *align(char *address) const __asm__("FUN_08f44198");

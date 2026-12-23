@@ -110,7 +110,7 @@ public:
     virtual void addCollisions(CGMapCollision *collision) __asm__("FUN_0929954c");
     virtual void draw(CGMapNameDrawContext *context, int pass, int isAll, void *target) __asm__("FUN_092995c0");
     virtual void move(const SGMapNamePoint &offset) __asm__("FUN_092998f8");
-    virtual void boundingRect(CGMapNameRect &rect, CGMapNameContext *view);
+    virtual void boundingRect(CGMapNameRect &rect, CGMapNameContext *view) __asm__("FUN_09299f60");
     virtual int overlaps(CGMapNameContext *context, const CGMapNameRect &rect) __asm__("FUN_0929930c");
     virtual void release(CGMapNameDrawContext *context) __asm__("FUN_0929911c");
     virtual void resetImages(CGMapNameDrawContext *context) __asm__("FUN_092991d0");
