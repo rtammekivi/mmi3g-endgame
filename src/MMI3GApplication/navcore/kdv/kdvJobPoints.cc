@@ -15,6 +15,7 @@ enum EJobResult {
     JOB_NO_END = -16,
     JOB_NONE_FREE = -17,
     JOB_NO_LIST = -18,
+    JOB_INVALID_LIST = -20,
     JOB_NO_LIST_FREE = -21,
     JOB_INVALID_INDEX = -22,
     JOB_LIST_IS_FULL = -23
@@ -41,6 +42,7 @@ void clearJob(SKdvJob *job) __asm__("FUN_08ecff78");
 int writeJobEnd(int number, const SKdvJobPoint *point, int isStart) __asm__("FUN_08ecfe8c");
 void initJobs(SKdvJob *jobs) __asm__("FUN_08ecffb4");
 int acquireJob() __asm__("FUN_08ed0050");
+int releaseJob(int number) __asm__("FUN_08ed00f4");
 int readJobPoint(int number, int index, SKdvJobPoint *point) __asm__("FUN_08ed0208");
 int addJobPoint(int number, const SKdvJobPoint *point) __asm__("FUN_08ed0438");
 int jobPointCount(int number) __asm__("FUN_08ed05d0");
@@ -65,6 +67,15 @@ static inline int acquireList(SKdvData *data)
         }
     unlockMutex(&jobMutex);
     return reportJob(149, result);
+}
+
+static inline int releaseList(SKdvData *data, unsigned list)
+{
+    if (list < JOB_LIST_COUNT) {
+        data->m_jobPointLists[list].m_count = -1;
+        return 0;
+    }
+    return reportJob(122, JOB_INVALID_LIST);
 }
 
 static inline int readListPoint(SKdvData *data, int list, int index, SKdvJobPoint *point)
@@ -148,6 +159,27 @@ int acquireJob()
         }
     unlockMutex(&jobMutex);
     return reportJob(380, result);
+}
+
+int releaseJob(int number)
+{
+    if ((unsigned)(number - FIRST_JOB) >= JOB_COUNT)
+        return reportJob(398, JOB_INVALID_NUMBER);
+    SKdvData *data = kdvData();
+    if (!data)
+        return reportJob(404, JOB_NO_DATA);
+    SKdvJob *job = &data->m_jobs[number - FIRST_JOB];
+    if (job->m_flags.isMissing(JOB_IS_USED))
+        return reportJob(410, JOB_NOT_USED);
+    int list = job->m_list;
+    prepareMutex(&jobMutex);
+    lockMutex(&jobMutex);
+    clearJob(job);
+    unlockMutex(&jobMutex);
+    int result = 0;
+    if (list >= 0)
+        result = releaseList(data, list);
+    return reportJob(425, result);
 }
 
 int readJobPoint(int number, int index, SKdvJobPoint *point)
