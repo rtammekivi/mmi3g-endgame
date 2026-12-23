@@ -45,14 +45,16 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
 
 ## Parked
 
-- `CGIrcTextFile::CGIrcTextFile(const char *)` (`FUN_08046020`, 12 diffs, `irc/GIrcTypes.cc`): opens (retried on
-  `EINTR`), `fstat`s, reads the whole file into `new char[size]`. Structure and schedule match; the firmware keeps `fd`,
-  `size` and the read count in r10, r11, r9, ours in r9, r10, r11. Declaration order, inline retry helpers for `open`
-  and `read`, swapped compare operands, `&data[size - 1]`, `goto` or `for (;;)` retries and `if`/`else` nesting do not move
-  them. Global allocation ranks `data`, `fd`, `size`, `n`; the firmware's order needs `n` before `fd`.
-
 - `CHBBacktrace::report(directory, extension)` (`FUN_0806a724`): opens `directory/name.extension`, holds the threads and
-  writes the stack as checksummed `*!B` / `*!C` hex blocks. `start` has its address taken, `end` is spilled after it. The
-  firmware keeps `__builtin_return_address(0)` in r13 and copies it to a spilled `caller`; ours merges both into one
-  register, which moves the rest. A volatile `caller`, a struct with `start`/`caller`/`end`, asm and separate declarations
-  were ruled out. The line test is `70 >= strlen(line) + strlen(word)`, with the 70 on the left.
+  writes the stack as checksummed `*!B` / `*!C` hex blocks. `caller` (`__builtin_return_address(0)`) is never merged with
+  the saved `pr`, both only land in r13 in ours; the open point is the register of the scan pointer `p`. In the firmware
+  `p` is r13 (it is also the `*!B` block's start: `p = start;` after the scan), `caller` and `end` are spilled and `write`
+  is reloaded per use in the header block. What gets closest (4 differing instructions besides register names; everything
+  up to the scan matches): `char *text = line;` for the line buffer, declared before `p = start`; `unsigned width = 70;
+  if (width >= strlen(line) + strlen(word))`; one `int a = -1` for the three `-1` arguments; and a cse barrier
+  (`while (0) { }`) after the `description` text and another before `strcpy(text, "*!C")`. With `p` pinned to r13 the
+  saved `pr`, `strlen` and the line pointer fall into place, `caller` still takes r11: the `s_file` and `strlen` addresses
+  must be live before the `sprintf` of the header. Ruled out: volatile, struct or by-reference `caller`/`start`/`end`, a
+  flag around the scan, `put` as macro, by reference or with a barrier of its own, `s_file` bound early, the header built
+  in an inline helper or with a nested `hbCrc32`, separate `-1` variables, run-once loops (the loop pass calls them phony
+  and hoists nothing).

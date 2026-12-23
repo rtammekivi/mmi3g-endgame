@@ -16,6 +16,49 @@ void ircTrace(const char *fmt, ...) __asm__("FUN_08067750");
 void ircError(const char *fmt, ...) __asm__("FUN_080676bc");
 extern int writeCacheSize __asm__("d_08074c00");
 
+CGIrcTextFile::CGIrcTextFile(const char *name) : m_begin(0), m_position(0), m_end(0)
+{
+    int fd;
+    do
+        fd = open(name, O_RDONLY);
+    while (fd == -1 && errno == EINTR);
+    if (fd == -1) {
+        if (ircTraceLevel > 0)
+            ircError("Can't open file '%s'\n", name);
+        return;
+    }
+    struct stat st;
+    int result = fstat(fd, &st);
+    if (result == -1) {
+        if (ircTraceLevel > 0)
+            ircError("Can't get file size of file '%s'\n", name);
+        close(fd);
+        return;
+    }
+    int size = st.st_size;
+    char *data = new char[size];
+    if (!data) {
+        if (ircTraceLevel > 0)
+            ircError("Can't get memory\n");
+        close(fd);
+        return;
+    }
+    do
+        result = ::read(fd, data, size);
+    while (result == -1 && errno == EINTR);
+    if (result != size) {
+        if (ircTraceLevel > 0)
+            ircError("Can't get file contents of file '%s'\n", name);
+        delete[] data;
+        close(fd);
+        return;
+    }
+    close(fd);
+    m_begin = data;
+    m_position = data;
+    m_end = data + size - 1;
+}
+
 int CGIrcTextFile::nextEntry(char *key, char *value)
 {
     if (m_position >= m_end)
