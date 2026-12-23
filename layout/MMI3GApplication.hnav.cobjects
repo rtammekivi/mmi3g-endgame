@@ -10749,3 +10749,4 @@ split src/MMI3GApplication/mapviewer/CGMapRotation.cc
 split src/MMI3GApplication/mapviewer/CGMapRotator.cc
 split src/MMI3GApplication/mapviewer/CGMapRedrawer_startRedraw.cc
 split src/MMI3GApplication/mapviewer/CGMapStatistics.cc
+split src/MMI3GApplication/mapviewer/CGXmlWriter.cc
