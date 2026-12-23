@@ -745,6 +745,7 @@
 080a2de8 src/SSSProcess/starrec/EncoderAns_Destroy.c
 080a2f04 src/SSSProcess/DecoderWbd11_FireCallback.c
 080a2f3c src/SSSProcess/starrec/DecoderWbd11_Close.c
+080a3030 src/SSSProcess/starrec/DecoderWbd11_Thread.c
 080a356c src/SSSProcess/starrec/DecoderWbd11_Create.c
 080a3708 src/SSSProcess/starrec/DecoderWbd11_Start.c
 080a379c src/SSSProcess/starrec/DecoderWbd11_Decode.c
