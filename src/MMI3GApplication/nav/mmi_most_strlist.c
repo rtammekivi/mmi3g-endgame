@@ -13,8 +13,6 @@ extern const char s_noName[] __asm__("s_099195fc");
 extern const char s_noListName[] __asm__("s_09919618");
 extern const char s_two[] __asm__("s_09919634");
 
-int mostReadTexts(SMostTextList *list, SMostTextIterator *iterator, int amount, int step, const char *name)
-    __asm__("FUN_08ef5340");
 void toScreen(const STmcPosition *position, int *x, int *y) __asm__("FUN_08ed8134");
 int formatText(char *buffer, unsigned size, const char *format, ...) __asm__("FUN_08e85840");
 
@@ -79,104 +77,6 @@ int mostInitIterator(SMostTextIterator *iterator, FMostNextText next, int contex
         return -1;
     }
     return 0;
-}
-
-int mostReadTexts(SMostTextList *list, SMostTextIterator *iterator, int amount, int step, const char *name)
-{
-    if (!list || !iterator) {
-        navTrace(&mostError, s_file, 253, 0);
-        return 0;
-    }
-    if (amount <= 0) {
-        navTrace(&mostNotice, s_file, 254, amount);
-        return 0;
-    }
-    int used = 0;
-    SMostText *text = (SMostText *)list->m_data;
-    int next = !iterator->m_current;
-    int size;
-    int i;
-    list->m_flags = 0;
-    list->m_amount = 0;
-    text->m_4 = 0;
-    text->m_size = used;
-    text->m_previous = used;
-    mostClearText(&iterator->m_texts[next]);
-    step = step > 0 ? 1 : -1;
-    if (iterator->m_texts[iterator->m_current].m_flags & 128) {
-        if (step < 0 && iterator->m_texts[iterator->m_current].m_flags >> 6 & 1)
-            list->m_flags |= 32;
-        size = -1;
-        if (step > 0 && iterator->m_texts[iterator->m_current].m_flags >> 5 & 1)
-            list->m_flags |= 64;
-    } else {
-        size = iterator->m_next(&iterator->m_texts[next], iterator, -step);
-        if (name && *name && strncmp(iterator->m_texts[next].m_text, name, strlen(name)))
-            size = -1;
-    }
-    iterator->m_texts[iterator->m_current].m_flags &= 15;
-    if (size >= 0) {
-        if (step > 0)
-            list->m_flags |= 64;
-        else
-            list->m_flags |= 32;
-        i = 0;
-        iterator->m_current = !iterator->m_current;
-    } else {
-        mostCopyText(text, &iterator->m_texts[iterator->m_current], iterator->m_size);
-        i = 1;
-        used = (iterator->m_size + 15) & ~3;
-        text->m_size = used;
-        text->m_previous = 0;
-        text = (SMostText *)((char *)text + used);
-    }
-    for (; i < amount; i++) {
-        int next = !iterator->m_current;
-        mostClearText(&iterator->m_texts[next]);
-        size = iterator->m_next(&iterator->m_texts[next], iterator, step);
-        if (size < 0) {
-            list->m_amount = i;
-            return i;
-        }
-        if (name && *name && strncmp(iterator->m_texts[next].m_text, name, strlen(name))) {
-            list->m_amount = i;
-            return i;
-        }
-        if (used + size + 12 > sizeof(list->m_data)) {
-            if (step > 0)
-                list->m_flags |= 32;
-            else
-                list->m_flags |= 64;
-            list->m_amount = i;
-            return i;
-        }
-        mostCopyText(text, &iterator->m_texts[next], size);
-        iterator->m_current = !iterator->m_current;
-        int length = (size + 15) & ~3;
-        text->m_size = length;
-        text = (SMostText *)((char *)text + length);
-        used += length;
-        text->m_4 = 0;
-        text->m_size = 0;
-        text->m_previous = length;
-    }
-    int last = !iterator->m_current;
-    if (iterator->m_next(&iterator->m_texts[last], iterator, step) >= 0) {
-        if (!i) {
-            list->m_amount = i;
-            return 0;
-        }
-        if (name && *name && strncmp(iterator->m_texts[last].m_text, name, strlen(name))) {
-            list->m_amount = i;
-            return i;
-        }
-        if (step > 0)
-            list->m_flags |= 32;
-        else
-            list->m_flags |= 64;
-    }
-    list->m_amount = i;
-    return i;
 }
 
 int mostFindText(char *data, int size, int amount, const char *name, int (*read)(const char *data, SMostText *text))
