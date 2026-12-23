@@ -8638,6 +8638,7 @@ split src/MMI3GApplication/navcore/scout/scoutKnownWay.c
 split src/MMI3GApplication/navcore/scout/scoutRegionMap.c
 split src/MMI3GApplication/navcore/scout/scoutStart.c
 split src/MMI3GApplication/navcore/scout/scoutMeetings.c
+split src/MMI3GApplication/navcore/scout/scoutAddMeeting.cc
 split src/MMI3GApplication/navcore/scout/scoutVias.c
 split src/MMI3GApplication/navcore/scout/scoutCloseNode.c
 split src/MMI3GApplication/navcore/scout/scoutFindWorst.cc
