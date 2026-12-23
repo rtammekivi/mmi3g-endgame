@@ -203,6 +203,14 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   both failed checks above their branches and postreload drops the second as redundant; the firmware keeps it. Tried:
   `else if` arms, `ret = 1` before the call, an early `goto`, both checks joined with `||`, `ret == 0` guards, the count
   query in an inline helper with its own result.
+- `080e6b40` (builds the path of a memory-mapped file from a directory and a file name and probes it with `fopen`;
+  size 528 against 516). Structure: `volatile int ret = 3`, an `else if` chain of `CDispatcher_SendError2Router` for
+  the missing arguments, both lengths, `malloc`, `strcpy`, then four `strcat` arms on whether the directory ends and
+  the file starts with `\` or `/`, each with `ret = 0` on success. The firmware stores a constant 0 at one shared
+  `ret = 0`, reloads `file[0]` into r0 once and has a 4 byte frame; ours stores registers cse knows to be zero (the
+  `*path` test and the two separator tests), which keeps them alive over the calls and spills one. Tried: `file[0]`
+  read in each arm instead of a local, `|` for `||`, `unsigned char` locals; `--param max-cse-path-length` 1-20 as a
+  diagnosis moves the stores but gives no matching length.
 - Recognition service (`dsrservice/`): `SSDsr_SetId` `080e650c` (2) and `SSDsr_SendEvent2Router` `080e8954` (3): the
   position of one parameter copy; `DSR_GetErrorMsg` `080ec914` (17); `SSDsr_SetTimer` `080e6698` (16: how the
   `call == 0`/`arg == 0` flags combine; `&`, `&&` and `<= 0` forms tried).
