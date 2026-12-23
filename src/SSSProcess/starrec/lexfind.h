@@ -74,13 +74,38 @@ struct LexFind {
     int f360;
 };
 
+struct PhoneRule {
+    unsigned char len;
+    unsigned char context;
+    unsigned char code;
+    unsigned char mask;
+};
+
+struct PhoneGroup {
+    unsigned char code;
+    unsigned char mask;
+    unsigned char nrules;
+    unsigned char ncodes;
+};
+
 struct LexCols {
-    int f0[11];
+    int nrules;
+    int firstRule;
+    struct PhoneGroup *altGroups;
+    int firstCode;
+    struct PhoneRule *rules;
+    int f20;
+    short *codes;
+    short *models;
+    int f32;
+    struct PhoneGroup *groups;
+    short boundary;
     int size;
-    short *a;
-    short *b;
-    short *c;
-    void *d;
+    short *right;
+    short *mid;
+    short *left;
+    unsigned char *marks;
+    int nlanguages;
 };
 
 struct Rps {
@@ -94,6 +119,8 @@ void *internStarRec_PAL_malloc(int size);
 void *internStarRec_PAL_realloc(void *p, int size);
 void internStarRec_PAL_free(void *p);
 int StarRec_PAL_MutexInitMemPtr(void **m, void *mem, int size);
+void *StarRec_PAL_memcpy(void *dst, const void *src, int size);
+void *StarRec_PAL_memset(void *p, int c, int size);
 int StarRec_PAL_strlen(const void *s);
 char *StarRec_PAL_strcpy(char *dst, const char *src);
 char *StarRec_PAL_strcat(char *dst, const char *src);
@@ -119,6 +146,8 @@ int Rps_SetText(struct Rps *rps, const char *name, const char *text) __asm__("FU
 void Rps_Concat(struct Rps *rps, const char *text, ...) __asm__("FUN_081047b4");
 void *StarRecMutex_CreateIn(void *mem, int size) __asm__("FUN_081052bc");
 int LexCols_Grow(struct LexCols *cols, int index) __asm__("FUN_08105334");
+int StarRecPhone_ToModels(struct LexCols *cols, const short *from, short *to, int count, int *max, int mode)
+    __asm__("FUN_081056d4");
 void StarRecCodes_Delete(short *a, short *b, short *c, int len, int count, int pos) __asm__("FUN_081053f8");
 void StarRecCodes_MarkContexts(unsigned char *marks, int count, const short *right, const short *mid, const short *left)
     __asm__("FUN_08105444");
