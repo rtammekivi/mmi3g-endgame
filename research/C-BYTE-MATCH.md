@@ -11213,3 +11213,6 @@ from the final code.
   declarations.
 - `cmp/pl rN` on a comparison result with its zero reused through `movt`: the source tests the comparison again,
   `s == NULL || (config == NULL) != 0` (`SCFService_Init`).
+- `mov.l P,r0; bsrf r0` at some calls where ours always takes `r1`: the callee returns `void`; with an implicit `int`
+  declaration the result register keeps the reload away from `r0` (`CDC_ThrowMsg` in `monitorSvcDeInit`).
+- A load in a branch's delay slot that only one arm uses may stand ahead of the `if` in the source.
