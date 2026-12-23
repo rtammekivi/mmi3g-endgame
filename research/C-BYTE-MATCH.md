@@ -9780,3 +9780,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   in `r2`**: the second store is an inline setter by value (`module.m_a = info.m_x; module.setState(info.m_x);`). Two
   plain assignments give the second value `r1` and the address `r2`, after the load; a setter for both, or by
   reference, reads the member once or orders the stores differently.
+- **The firmware recomputes `this + K` and frame addresses after a flag, where ours keeps them in registers**: write
+  the flag as an if/else assignment to a `bool` (`bool mode; if (m == 0) mode = true; else mode = false;`), not
+  `int mode = m == 0`. ce1 turns it into `tst; movt` only after gcse, so at cse1 its join label ends the block and
+  the code after it forms its addresses again. A base-class pointer the call needs is a local declared before the
+  flag (`CBase *client = this;`), which forms `this + K` next to the `tst` (`CASWDLFileCopyManager_remountNext.cc`).

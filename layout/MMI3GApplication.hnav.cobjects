@@ -9191,6 +9191,7 @@ split src/MMI3GApplication/swdl/CASWDLFileCopyManager_export.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_import.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_preSpeechJob.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_recheck.cc
+split src/MMI3GApplication/swdl/CASWDLFileCopyManager_remountNext.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_remountResponse.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_targetSize.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_event.cc
