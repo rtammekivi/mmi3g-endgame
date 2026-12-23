@@ -3991,6 +3991,14 @@ Parked functions, with the best attempt and what was ruled out:
   before the address is formed. 612 sources (the twelve orders of setter, call, `handled = 1`, `found = 1`; the value as
   `1`, `true`, `isDefault`, `isSimulated`, `instanceId == 0`, `handled`, `found`; setter, member store or a value local;
   `int`, `bool`, `unsigned char` flags) keep the eleven lines.
+  Retry 881ex: every form ends as the same RTL before sched2 (copy of the device, `add #124`, the constant, the store):
+  a constant pseudo with one set and one use is moved down to its use by local-alloc whatever block it was set in, and
+  one that crosses the call is replaced by reload at each use. sched2 then takes the copy first because its chain is one
+  longer. Ruled out: `int`/`bool`/`unsigned char`/`const` value locals set before the null test or before `indexOf`,
+  with the setter or a direct member store; setters taking `const int &`, `const bool &`, a modified or copied
+  parameter; one value local for the flag, `handled` and `found`; `found = handled = 1`; a double assignment;
+  `handled`/`found` set before the call and passed to the setter (34 to 35 lines). Open: what gives the constant's
+  instruction the priority of the copy in sched2 (a longer chain behind it, or a load instead of a constant).
 - `0807ea8c` (the backtrace writer): the logic is known (lock guard, three strings, block-scoped text buffers, a scan of
   the stack from the caller's address), the first third matches. After that the firmware keeps the return address and
   the stack end in stack slots and reloads the callee addresses; ours keeps them in registers. `volatile` on either local
