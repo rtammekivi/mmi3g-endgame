@@ -9754,3 +9754,22 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   true; error = false; if (second || d) error = true; ... if (error || result)`): its six references put it ahead of
   everything else, which three separate flags can only imitate with a store that leaves code behind. A matched sibling
   with the same call sequence (`startThread` in `HBTimerServerCreate.cc`) shows the shape; look for one first.
+- A load that sits in the loop preheader although the loop calls a function and the variable's address was taken: the
+  callee is declared `__attribute__((const))`. With a plain prototype the load stays in the loop.
+- A register copy of an argument ahead of `if (x->p != 0) { ... }` that belongs to a loop: the test is inside the
+  `static __inline__` helper, not around its call.
+- Zero-initialised locals stored from two different zero registers: each store uses the register of the latest `= 0`
+  variable before it, so the split gives the declaration order (`int ret = 0; T *h = 0; M *mem = 0;`).
+- A literal pool that starts one case body too early or late: a body that was merged into another one still has a source
+  position. Sweep the position of that `case` before changing anything else. Separate `case 26:`/`case 27:` bodies
+  against shared labels show in the compare tree.
+- `movt` pairs joined by `or`/`and` before a branch are two `int` flags (`const int a = x == 2, b = y == 2; if (a || b)`)
+  when the same registers are passed on later; written inline each compare gets its own branch.
+- `mov.l @r3,r0; jsr @r0` against `r1` for a call through a pointer whose result is unused: the function type returns
+  `int`; with `void` the address goes to `r1`. The same holds for the scratch register of a `bsrf` call.
+- `if (p) { ...; } return 0;` puts the null exit at the end of the function, an early `return 0` reuses the nearest one.
+- `a` loaded by a call before another argument is read from memory: the call result is a local declared before the call.
+- `x != 1 && x != 2 ? 2 : 1` gives `subc`/`not`, `x == 1 || x == 2 ? 1 : 2` gives `movt`.
+- `subc`-free `cmp/ge` against a register holding `sizeof(x)`: the bound is a variable assigned before the loop
+  (`n = sizeof(x)`), a literal bound compares with `n - 1`.
+- `long` and `int` fields have different alias sets: a load that moved above a store of the other type tells which is which.
