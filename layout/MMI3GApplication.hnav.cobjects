@@ -4787,6 +4787,8 @@ split src/MMI3GApplication/hydra/CGAtlasGetContainerTask.cc
 08c8e9f4 src/MMI3GApplication/hydra/CGAtlasGetContainerExecute.cc .rodata=0980c16c
 split src/MMI3GApplication/hydra/CGHydraContainerLists.cc
 split src/MMI3GApplication/hydra/CGGdbController.cc
+split src/MMI3GApplication/hydra/CGGdbControllerContainersInArea.cc
+split src/MMI3GApplication/hydra/CGGdbControllerOpen.cc
 split src/MMI3GApplication/hydra/CGGdbRouteController.cc
 split src/MMI3GApplication/hydra/CGGdbRouteControllerConversions.cc
 split src/MMI3GApplication/hydra/CGGdbRouteConversionCompletion.cc
