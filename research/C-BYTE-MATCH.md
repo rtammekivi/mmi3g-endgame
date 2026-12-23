@@ -10248,3 +10248,8 @@ from the final code.
   on: `name = p->val; p = p->next; f(c, name, p->val)` (`isspm_cbgetversioninfo.c`).
 - A parameter copy (`mov r4,r8`) that the original emits after the constant initialisers instead of first is a local
   declared after them, `T *d = s;`, used for every access; the null test still reads the parameter.
+- Why a `d = s` copy of a parameter vanishes in a short function (the `mov r4,rN` then sits in the prologue): cse keeps
+  the older register unless the copy's last use lies beyond the end of the path being scanned, and a path through a
+  function with fewer than ten branches runs to its last block. Long functions keep the copy on their own
+  (`monitorsvc_reinitcb.c`); in short ones no choice of `s` or `d` per access changes it, and
+  `register T *d __asm__ ("rN");` is what holds it (`monitorsvc_stopcb.c`).
