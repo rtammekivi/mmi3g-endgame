@@ -236,3 +236,4 @@ split src/srv_drivehandler/hb/CHBApplication.cc
 split src/srv_drivehandler/hb/CHBProxyBaseState.cc
 split src/srv_drivehandler/hb/CHBSemaphoreCreate.cc
 split src/srv_drivehandler/hb/CHBProxyStatus.cc
+split src/srv_drivehandler/hb/hbAllocMonitor.cc
