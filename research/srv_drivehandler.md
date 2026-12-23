@@ -44,3 +44,12 @@ One Harman function is still asm; the other asm units are runtime and libgcc cod
   - Ruled out: all optimisation flags singly and in pairs, output helpers as function, macro, member or with a checked
     result, `pure`/`const` `strlen`, search and dump as inline helpers with copied parameters, flags for the open
     result tested again with and without `-fno-thread-jumps`, loop shapes, `asm` clobbers.
+  - Frame facts: `cursor` at `0x214` (address taken), `caller` at `0x218` and `end` at `0x21c` are spilled; the saved `pr`
+    is in r13 until it is stored into `caller`, then `entry` has r13. The header block keeps `strlen` (r10) and the file
+    (r11), the context block `strlen` r9, `write` r10, file r12; the dump loop loads `strlen` inside the loop.
+  - A `while (0) { }` after the context output or a never-taken `if (echo) write(1, ...)` on a constant local ahead of
+    the "not found" output gives that block the firmware's code (classic gcse only replaces a load that one block
+    reaches), but `caller` is then stored at the entry and `sprintf` takes r13.
+  - Also ruled out: the locals in one struct (frame offsets move), `(void)&caller` and reference parameters (no
+    effect), `volatile` `caller`/`cursor`, `do { } while (0)` around the output (no barrier in C++), empty `asm` as
+    barrier, `caller` as an `asm` memory operand, `-fno-gcse`.
