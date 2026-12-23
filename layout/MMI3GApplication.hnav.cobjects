@@ -10616,3 +10616,7 @@ split src/MMI3GApplication/mapviewer/CGMapHydraClient_processEvent.cc
 split src/MMI3GApplication/mapviewer/CGTmcRowRanges.cc
 split src/MMI3GApplication/mapviewer/CGTmcAreaMap.cc
 split src/MMI3GApplication/mapviewer/CGHydraClientHandle.cc
+split src/MMI3GApplication/mapviewer/CGTmcEvent.cc
+split src/MMI3GApplication/mapviewer/CGTmcData_changes.cc
+split src/MMI3GApplication/mapviewer/CGTmcData_addCacheItem.cc
+split src/MMI3GApplication/mapviewer/CGTmcData_files.cc

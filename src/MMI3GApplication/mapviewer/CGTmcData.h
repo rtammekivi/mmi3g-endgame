@@ -4,27 +4,9 @@
 #pragma interface
 
 #include "CSGTmcCmdCtrlClientBase.h"
+#include "CGTmcEvent.h"
 
-struct CGTmcTileUse {
-    bool operator>(const CGTmcTileUse &other) const __asm__("FUN_093498e8");
-    bool operator==(const CGTmcTileUse &other) const __asm__("FUN_0934991c");
-
-    unsigned m_tile;
-    unsigned long long m_time;
-};
-
-struct CGTmcTileUseList {
-    CGTmcTileUseList(int capacity);
-    ~CGTmcTileUseList();
-    void removeValue(const CGTmcTileUse &use) __asm__("FUN_0934a644");
-    void insert(int index, int n, const CGTmcTileUse *uses) __asm__("FUN_093341c0");
-    void append(const CGTmcTileUse &use) { insert(m_count, 1, &use); }
-
-    int m_count;
-    int m_capacity;
-    CGTmcTileUse *m_data;
-    int m_default[3];
-};
+class CHBString;
 
 struct CGTmcIdList {
     CGTmcIdList(int allowsDuplicates);
@@ -83,32 +65,11 @@ private:
     int m_4[3];
 };
 
-struct CGTmcEventMap {
-    CGTmcEventMap();
-    ~CGTmcEventMap();
-
-    int m_0[7];
-};
-
-struct CGTmcEventLinkList {
-    CGTmcEventLinkList();
-    ~CGTmcEventLinkList();
-
-    int m_0[8];
-};
-
 struct CGTmcTileMap {
     CGTmcTileMap();
     ~CGTmcTileMap();
 
     int m_0[12];
-};
-
-struct CGTmcTextMap {
-    CGTmcTextMap();
-    ~CGTmcTextMap();
-
-    int m_0[15];
 };
 
 struct CGTmcSignList {
@@ -181,6 +142,14 @@ public:
     void setSelection(const CGTmcIdList &ids) __asm__("FUN_0934da60");
     void setLanguage(int language) __asm__("FUN_0934dadc");
     void update() __asm__("FUN_0934da40");
+    void checkForChanges(const CGTmcChangeList &changes) __asm__("FUN_0934fe44");
+    void retrieveMessage(CGTmcChange change, CGTmcEvent &event) const __asm__("FUN_0934b00c");
+    void addMessage(const CGTmcEvent &event) __asm__("FUN_0934f758");
+    void updateMessage(const CGTmcEvent &event) __asm__("FUN_0934fdd8");
+    void deleteMessage(unsigned id) __asm__("FUN_0934f0a8");
+    void addCacheItem(CGTmcTileUse use, const CGTmcEvent &event) __asm__("FUN_0934eac0");
+    void writeMessages(const CHBString &name) const __asm__("FUN_0934b43c");
+    void readMessages(const CHBString &name) __asm__("FUN_0934fa04");
 
 private:
     CGTmcEventMap m_events;
