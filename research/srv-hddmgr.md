@@ -42,15 +42,6 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
   `for (;;)` or `goto` loop; `while` rotates the `readdir` test to the bottom). The strings and argument order
   match (`*path != '/' ? "/" : ""`).
 
-- The partition mount loop (`0x8045cd8`): all but the first `continue` branch (`mode == 1 && (*mask & bit)`)
-  matches, with `mgr = &hddMgr` for the `@(r0,r1)` `0x4b4` load and `bit <<= 1` in each branch. The original leaves
-  that branch's `bt` slot empty and fills its `bra` from the target (`add r11,r11; bra; mov.l @r8,r8`); mine fills
-  the `bt.s` with `mov r8,r1` and puts the `add` in the `bra` slot. Ruled out: `goto next`, `continue` after
-  `p = p->next` in either order, a `for` with `p = p->next, bit <<= 1`, `while` instead of `do`.
-- The partition unmount loop (`0x8045e9c`): all but the reload of `unmounted` for the final `if (unmounted)` (and the
-  same load in the "No paths" delay slot) match; the original loads it into `r0`, mine into `r1`. `strerror(*e)`
-  with `e = &errno` before the `?:` arguments gives the original's early `__get_errno_ptr` call. Ruled out: a `char`
-  return, swapping the two out-param stores, dropping the `head` copy.
 - The mount handler (`0x80479c8`): the head matches with `ctp`/`msg`/`handle` in one `||` and `extra` in its own
   `if` (four in one `||` pairs `handle | extra` instead), every exit through `ret` with `goto out`, and a separate
   `err` for `mount` (`ret = err` after the trace), which puts `ret` in `r1`. The original spills `ctp` and keeps

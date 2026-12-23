@@ -1312,6 +1312,59 @@ int hddMgrWaitForPartitions(int timeout, int *pending)
     return 0;
 }
 
+int hddMgrMountPartitions(int mode, int *mounted, unsigned *mask)
+{
+    hddmgr_t *mgr = &hddMgr;
+    struct hddmgr_part *head;
+    struct hddmgr_part *p;
+    unsigned bit = 1;
+    int count = 0;
+    unsigned done = 0;
+    int ret = EOK;
+
+    if (mask == NULL)
+        return EINVAL;
+    head = mgr->f4a8[0].parts;
+    if (head == NULL) {
+        hddMgrLogWarning(0, "No paths to mount are specified.");
+    } else {
+        p = head;
+        do {
+            if (mode == 1 && (*mask & bit)) {
+                bit <<= 1;
+                continue;
+            }
+            if (p->flags & 2) {
+                bit <<= 1;
+                continue;
+            }
+            if (mount(p->name, p->dir, p->mflags, p->type, p->data, p->datalen) == -1) {
+                hddMgrLogError(0, "Failed mount of <%s> to <%s>, type <%s>; with <%s>",
+                              p->name != NULL ? p->name : "", p->dir != NULL ? p->dir : "",
+                              p->type != NULL ? p->type : "", strerror(errno));
+            } else {
+                atomic_set(&p->flags, 2);
+                if (p->mflags & _MOUNT_READONLY)
+                    atomic_clr(&p->flags, 1);
+                else
+                    atomic_set(&p->flags, 1);
+                count++;
+                if (!(p->mflags & _MOUNT_READONLY))
+                    done |= bit;
+                hddMgrLogInfo(0, "Succeeded mount of <%s> to <%s>, type <%s>",
+                              p->name != NULL ? p->name : "", p->dir != NULL ? p->dir : "",
+                              p->type != NULL ? p->type : "");
+            }
+            bit <<= 1;
+        } while ((p = p->next) != NULL);
+        ret = count ? EOK : ENOENT;
+    }
+    if (mounted != NULL)
+        *mounted = count;
+    *mask = done;
+    return ret;
+}
+
 int hddMgrClearPartitions(void) __asm__("FUN_08045e60");
 int hddMgrClearPartitions(void)
 {
@@ -1327,6 +1380,49 @@ int hddMgrClearPartitions(void)
         } while (p != NULL);
     }
     return 0;
+}
+
+int hddMgrUnmountPartitions(int *unmounted, unsigned *mask)
+{
+    struct hddmgr_part *head;
+    struct hddmgr_part *p;
+    unsigned done = 0;
+    unsigned bit = 1;
+    int count = 0;
+    int ret = EOK;
+
+    head = hddMgr.f4a8[0].parts;
+    if (head == NULL) {
+        hddMgrLogWarning(0, "No paths to unmount are specified.");
+    } else {
+        p = head;
+        do {
+            ret = mount(p->name, p->dir, p->mflags | _MOUNT_UNMOUNT | _MOUNT_FORCE, p->type, p->data,
+                        p->datalen);
+            if (ret == -1) {
+                int *e = &errno;
+
+                hddMgrLogError(0, "Failed unmounting of <%s> to <%s>, type <%s>; with <%s>",
+                              p->name != NULL ? p->name : "", p->dir != NULL ? p->dir : "",
+                              p->type != NULL ? p->type : "", strerror(*e));
+            } else {
+                count++;
+                done |= bit;
+                atomic_clr(&p->flags, 3);
+                hddMgrLogInfo(0, "Succeeded unmounting of <%s> to <%s>, type <%s>",
+                              p->name != NULL ? p->name : "", p->dir != NULL ? p->dir : "",
+                              p->type != NULL ? p->type : "");
+            }
+            p = p->next;
+            bit <<= 1;
+        } while (p != NULL);
+        ret = count ? EOK : ENOENT;
+    }
+    if (unmounted != NULL)
+        *unmounted = count;
+    if (mask != NULL)
+        *mask = done;
+    return ret;
 }
 
 int hddMgrAddPartition(const struct hddmgr_part *src)
