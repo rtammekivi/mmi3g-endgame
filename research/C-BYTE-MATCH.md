@@ -9926,3 +9926,10 @@ from the final code.
   (7 over 178) by the third digit; two `__asm__ volatile ("");` between the two statements that use the temporary, inside
   both ranges, gave the firmware's registers (`CASWDLFileCopyManager::setCheckResult`, 223 lines to 0). Solve the
   inequality for k from the `.lreg` numbers before sweeping.
+- **`cmp/pl rF; negc` on a spilled 0/1 flag next to a `negc` of another compare, then `tst`**: the flag is not a local.
+  The source repeats the comparison, `if ((s == 1 || s == 2 || s == 0xf0) != 0) { if (... || ((s != 1 && s != 0xf0) != 0)
+  || ...)`: cse replaces the second `s == 0xf0` by the first one's `movt` register, which it keeps over the call in
+  between, and tests it with `cmp/pl`. A local `int f = s == 0xf0` tested as `f < 1`, `!f` or `1 - (f > 0)` folds to
+  `mov #0; cmp/ge; movt` or branches. A temporary bound to a local (`T *p = find(id, CSwdlString(k)); use(id, p);`)
+  instead of nested in the call also moved three callee-saved parameters to the firmware's registers
+  (`CACtrlSoftwareDownload::processDownloadStatusSetGet`).

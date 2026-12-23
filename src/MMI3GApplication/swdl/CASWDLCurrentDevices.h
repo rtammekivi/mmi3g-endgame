@@ -374,6 +374,7 @@ public:
     int setUserInfo(unsigned id, int state, const CSwdlString &text) __asm__("FUN_0866489c");
     void setHardware(unsigned id, char hardware, int isNotified) __asm__("FUN_08664d90");
     void setCriticalUnlockDuringFlashTimeout(const CHBList<unsigned> &ids) __asm__("FUN_08665220");
+    void setRebooting(unsigned id, int isRebooting) __asm__("FUN_086652e0");
     char *uploadBuffer(unsigned id) __asm__("FUN_086663ac");
     CSwdlOpenRequest *openRequest(unsigned id) __asm__("FUN_08667090");
     CSwdlTransfer *transfer(unsigned id) __asm__("FUN_08667580");

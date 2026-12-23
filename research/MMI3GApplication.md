@@ -3361,10 +3361,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `short` counter `int next = j + 1;` after the second `find` with `j = (short)next;` at the end. Ruled out for the
   address: the target as `?:` or through a local, the original branch order in either half, a second result variable,
   a named temporary for the last name.
-- Parked software download controller functions (`swdl/CACtrlSoftwareDownload.h`):
-  - `08671f44` (`processDownloadStatusSetGet`): 1536 of 1536 instructions, only the registers of `state`, `id` and `this` are
-    permuted (firmware `r10`, `r11`, `r12`; ours `r12`, `r10`, `r11`). Ruled out: literals for the assigned states, other
-    condition forms, a copy of `state`, gcse, cse, regmove and branch probability flags.
 
 ## Software download logs and containers (`swdl/`), 0x8680000-0x86cffff
 
