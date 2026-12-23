@@ -22,15 +22,12 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
   `__asm__("FUN_<address>")` in `hddmgr.h`.
 - `layout/srv-hddmgr.cobjects` `split` lines compile one object per function (as ndr), so C functions can sit
   between asm ones. `main` is an export: `splitfuncs.py` names a split function after the export at its address.
-  `namepos` must point at a function still in asm (now `0x8048344`: move it when that one goes to C).
+  `namepos` must point into an asm unit; with every function in C that is the alignment pad at `0x8048f26`.
 - A local table of pointers (`const char *names[] = {...}`) fails the literal check of the link: declare the
   firmware's table `extern` and `memcpy` it into the local array, which gives the same code.
 
-## Parked
+## Open
 
-- `hddMgrMountUnblock` (`0x8048344`): all matches but `ctp` and `err`, which swap `r10` and `r9`. The shape is `int err =
-  EOK;`, one `||` check, a `for (;;)` over `hddMgrQueueForEach` with `ret != EOK` first (`-5`: `state = 2; err =
-  MsgError_r(...); break;`, not `EINTR`: log and count) and `state = 3; err = EOK; break;`, `else state = 1`, then a
-  `switch` on an unsigned `state` picking the trace text. `err`'s first set is a constant, which doubles its live length,
-  so it loses to `ctp`; `err = EOK` after the check gives the registers but not the delay slot at the top. Ruled out:
-  split checks, `err` in a struct, union or by pointer, copies of `ret`, `err = EOK` or `err = ret` in each arm.
+- Every function is C. `.rodata`, `.data` and `.bss` still come from the firmware asm: each source file has to become
+  one object with its own literals (a cobjects line with addresses instead of `split`) and define its tables and
+  variables, which `hddmgr.h`, `fsm.h`, `confparser.h` and the C files now declare `extern` by address.

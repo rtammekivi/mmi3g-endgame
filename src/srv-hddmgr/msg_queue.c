@@ -223,7 +223,6 @@ int hddMgrQueueGet(void *queue, void *msg, void *arg, int *type)
     return ret;
 }
 
-int hddMgrQueueForEach(void *queue, void *arg, int (*func)(void *, void *, int, int *)) __asm__("FUN_08050e84");
 int hddMgrQueueForEach(void *queue, void *arg, int (*func)(void *, void *, int, int *))
 {
     msg_queue_t *q = queue;

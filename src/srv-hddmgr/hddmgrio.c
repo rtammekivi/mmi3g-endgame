@@ -2804,6 +2804,60 @@ int hddMgrUnblockMatch(resmgr_context_t *ctp, resmgr_context_t *queued, void *ar
     return ret;
 }
 
+enum { UNBLOCK_RESMGR = 1, UNBLOCK_QUEUE, UNBLOCK_PROCESSING };
+
+int hddMgrMountUnblock(resmgr_context_t *ctp, io_pulse_t *msg, RESMGR_OCB_T *ocb)
+{
+    hddmgr_t *mgr;
+    const char *where;
+    unsigned state;
+    int err = EOK;
+    int ret;
+
+    if (ctp == NULL || msg == NULL || ocb == NULL)
+        return EINVAL;
+    __asm__ ("" : "+r" (err));
+    mgr = (hddmgr_t *)ocb->hdr.attr->attr.mount;
+    if (iofunc_unblock_default(ctp, msg, &ocb->hdr) == _RESMGR_DEFAULT) {
+        for (;;) {
+            ret = hddMgrQueueForEach(hddMgrQueue, ctp, (void *)hddMgrUnblockMatch);
+            if (ret != EOK) {
+                if (ret == -5) {
+                    state = UNBLOCK_QUEUE;
+                    err = MsgError_r(ctp->rcvid, EINTR);
+                    break;
+                }
+                if (ret != EINTR) {
+                    hddMgrLogError(0, "Fatal: Error traversing queue <%s>.", strerror(ret));
+                    hddMgrPulseCount++;
+                }
+            } else {
+                state = UNBLOCK_PROCESSING;
+                err = EOK;
+                break;
+            }
+        }
+    } else {
+        state = UNBLOCK_RESMGR;
+    }
+    switch (state) {
+    case UNBLOCK_RESMGR:
+        where = "resmgr lib";
+        break;
+    case UNBLOCK_QUEUE:
+        where = "msg queue";
+        break;
+    case UNBLOCK_PROCESSING:
+        where = "processing";
+        break;
+    default:
+        where = "no match found";
+        break;
+    }
+    hddMgrTrace(mgr, 5, ctp, ocb->name, "UNBLOCK_IO accomplished on [%s] with: %s .", where, strerror(err));
+    return _RESMGR_NOREPLY;
+}
+
 int hddMgrMountPathconf(resmgr_context_t *ctp, io_pathconf_t *msg, RESMGR_OCB_T *ocb)
 {
     hddmgr_t *mgr;

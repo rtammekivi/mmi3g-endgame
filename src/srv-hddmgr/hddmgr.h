@@ -296,6 +296,7 @@ int hddMgrQueueQuery(void *queue, int what, int *value) __asm__("FUN_08050a8c");
 int hddMgrQueueBlock(void *queue, int block) __asm__("FUN_08050b60");
 int hddMgrQueuePut(void *queue, void *msg, int size, int type) __asm__("FUN_08050c08");
 int hddMgrQueueHandoff(void *queue, void *msg, int size, int type) __asm__("FUN_08050ce4");
+int hddMgrQueueForEach(void *queue, void *arg, int (*func)(void *, void *, int, int *)) __asm__("FUN_08050e84");
 void hddMgrEndProcess(int status) __asm__("FUN_08043258");
 unsigned hddMgrTime(void) __asm__("FUN_08050f90");
 int hddMgrFsmRun(void *fsm) __asm__("FUN_0804c718");

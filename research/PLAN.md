@@ -94,9 +94,8 @@ C++, libstdc++/libsupc++, QNX libc. Harman functions go to C one file each; then
 
 ## srv-hddmgr
 
-The HDD resource manager, C, about 220 functions. Links from firmware asm with C objects by address in
-`layout/srv-hddmgr.cobjects`; GCC 3.4.4 `-Os -fno-omit-frame-pointer -fno-strict-aliasing -fno-crossjumping
--fno-rerun-cse-after-loop` (`research/srv-hddmgr.md`).
+The HDD resource manager, C, GCC 3.4.4. Every function is in C, linked one object per function; the tables, variables
+and literals go to C next, one object per source file (`research/srv-hddmgr.md`).
 
 ## pci-sh7785
 
