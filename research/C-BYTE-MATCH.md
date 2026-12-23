@@ -9551,3 +9551,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   pointer upcast (`TVSub *sub = info;` inside `if (info)`), which hides `info + 64` from cse so the two offsets are not
   joined into `info + 100`. Reading `sub->m_24` straight gives the `@(36,r1)` displacement; the reference alone, read
   inside the arm, leaves the `add` for the delay slot (MMI3GApplication `CTVTunerPresCtrl` VM available handler).
+  Without a null test the same works on a plain member struct: `const SPhoneStates &s = phone->states; int system =
+  s.system; const int &ref = s.status; int status = ref; if (system == 2)` (`COnOffPresCtrl` telephony states event).
+  The first field must be read before the reference is taken, or cse joins the offsets.

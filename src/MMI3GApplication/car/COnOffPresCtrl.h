@@ -788,6 +788,7 @@ struct COnOffPresCtrl : COnOffOwner, CPresCtrlBase, CListener, CPowerStateListen
     void responseRead(int result, int id) __asm__("FUN_088da620");
     void processPersistenceEvent(const SOnOffEvent *e) __asm__("FUN_088d71c0");
     void processPersistencyAdminEvent(const SOnOffEvent *e) __asm__("FUN_088d91d4");
+    void processTelephonyStatesEvent(const SOnOffEvent *e) __asm__("FUN_088d8988");
     void processNaviSubSystemEvent(const SOnOffEvent *e) __asm__("FUN_088d9124");
     void handlePersistenceDone(int count) __asm__("FUN_088d80ec");
     void storeUptime() __asm__("FUN_088da4dc");

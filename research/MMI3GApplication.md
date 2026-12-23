@@ -2634,10 +2634,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   but the `0xc0000006` case match; there the `&hwSample` pseudo takes r8 and `info` r10 where the firmware has r10
   and r11 (the `0xc0000007` twin matches). A shared inline ident writer, a function-scope `ident`, a status
   pointer local, a reference for the byte and store-before-test don't move it.
-- Parked: `088d8988` (`COnOffPresCtrl` TelephonyStatesNotificationEvent: `s = tel->states` at `+64`, `if (s.system
-  == 2) { status = s.status(); info; switch (status) ... }`): the firmware reads `system` at `@(44)` off the `+64` base and
-  then `add #36` to that base for `status`; ours folds the status address to `tel + 100` (accessor, reference or pointer
-  local, `&s.system - 2`, a byte-offset cast) or to `@(36,base)` (plain field), and a base class at `+64` adds a null check.
 - Parked: `088dbebc` (`COnOffPresCtrl` persistence response switch on `0x80000000..5` by key): all but three spots
   match: the firmware holds `&hwIndex`/`&variant` in r11/r9 (ours r10/r11, reference locals in either order), the
   production-mode byte in r9 (ours r8), and the `struct stat` slots differ (firmware: mount branch `r14+108`, link loop
