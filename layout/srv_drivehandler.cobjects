@@ -186,3 +186,5 @@ split src/srv_drivehandler/hb/CHBTraceScopeManagerStaticInit.cc
 split src/srv_drivehandler/hb/HBMutexAccessQNX.cc
 split src/srv_drivehandler/hb/singletonCallbacks.cc
 split src/srv_drivehandler/hb/staticInitEventAll.cc
+split src/srv_drivehandler/CPCommandLineParser.cc
+split src/srv_drivehandler/LoaderInfo.cc

@@ -45,9 +45,6 @@ srv_drivehandler` links firmware asm with the C objects of `layout/srv_drivehand
 - `FUN_08062980` (ctor: base `FUN_080718cc(name, 13)`, vptr, `m2f8 = 0`, an 8-byte member zeroed): the firmware
   stores the second member's low word as `mov.l r2,@(0,r1)`; two `int` stores, a pair struct with an inline ctor
   give `@r1`, a `long long` member gives `@(0,rN)` but its own zero registers and the high word first.
-- `FUN_0806cafc` (`this == &o` or `a == o.a` and `memcmp(b, o.b, 0xbc) == 0`): the firmware returns the `bf.s`
-  slot's `movt r0` with `a` in `r2`; `bool r = a == o.a; if (!r) return r;` gives the `movt` with `a` in `r1`, an
-  `int r` the registers with `mov #0,r0`.
 - `FUN_0805d42c` (`int Q::append(N *n)`: assert `*tail == 0` at line 60, `n->next = *tail; *tail = n; tail =
   &n->next; return ++count;`): matches except that the firmware keeps `this` in `r8` and `n` in `r9` and builds
   `&n->next` in `r1`; ours swaps them and steps `r8`. A free function, a `nx` local and statement orders keep ours.

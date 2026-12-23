@@ -9770,3 +9770,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   hold it as a `long long`, copy it in the call's block into a `const union { long long; struct { int entry, delta; }; }` and
   write the conditional call on the union's parts. A struct or union variable goes to the frame, shifts of the `long long`
   or two `int` locals swap the callee-saved registers (srv_drivehandler `hb/CHBWDogCheck.cc`, 28 to 0).
+- A field-by-field `operator==` (GCC 3.4): `bool same = true; if (this != &o) { same = a == o.a; if (same) same = ...; }
+  return same;` keeps the running result in `r0`. An early `return true` puts the `!= 0` terms in `r1` with a copy.
+- `sprintf(buf, "%s", s)` still called as `sprintf`, `m_count` reloaded after `strcmp`, `strlen` hoisted into a
+  register: the file was built with `-fno-builtin`. A loop condition `(i < n && p != 0) != 0` drops the `extu.b`.
