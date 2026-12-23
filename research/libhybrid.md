@@ -463,14 +463,13 @@ Fifteenth pass (stroker, soft-float, VGU, keyed cache; drafts in out/drafts):
   `vgiDot3(a0, b0, a1, b1, a2, b2)` per element and a field-wise copy. Left: the original stores the temporary's `[0][1]` and `[0][2]`
   to the frame just before the output stores (ours has no frame store left) and numbers the callee-saved float registers from `fr14`
   down where ours starts at `fr11`; `*out = t` is a block move and far off.
-- 0x2d2f0 (bisector of two directions `a`, `b` with a flip flag, looked at, not drafted): `out = clean((a + b) * 0.5)` per component through
-  `hgFloatCleanFinite`, a frame vector `{-a.y, a.x}`; when `dot(out, out)` is above the small constant, negate `out` if `dot(perp, b) < 0`,
-  else rebuild it from `perp` and `{b.y, -b.x}` the same way; negate on the flag; scale by `hgFloatRsqrt` of the squared length unless
-  the square root is zero (materialised `fcmp/eq`, so an `int` helper). Same helper style as `vglineadvance.c`.
+- `vgpointmid.c` (`0x2d2f0`, bisector of two directions with a flip flag) is value helpers throughout: `vgiDot(ax, ay, bx, by)`,
+  `hgAverage(p, q)` written `p = hgMul(p, 0.5f); p += hgMul(q, 0.5f);`, a setter `vgiSet(&t, x, y = ...)` whose second value is
+  also kept in a local, the first output component kept in a local and the second read back, `hgNotEqual` for the zero test.
 - Parked this pass: `0x3c3ec`, `0x3d904`, `0x3a090`, `0x40fac`, `0x42190`, `0x2fdbc`, `0x2d64c`, `0x344a0`, `0x40324` (entries above). Looked at and left: `0x3a598`
   (unnamed helpers), `0x4499c`, `0x46420`.
 
-State after the fifteenth pass: 85 functions (92 kB) are still asm; `out/<build>/libhybrid/asm` lists them. Never tried (no draft):
-`0x2d2f0`, `0x3f8f0`, `0x38204`, `0x6944`, `0x2af58`, `0x2cb60`, `0x41268`, `0x30bb4`, `0x253fc`, `0x2eaf0`, `0x3b598`, `0x3a598`,
+State after the fifteenth pass: 84 functions (91 kB) are still asm; `out/<build>/libhybrid/asm` lists them. Never tried (no draft):
+`0x3f8f0`, `0x38204`, `0x6944`, `0x2af58`, `0x2cb60`, `0x41268`, `0x30bb4`, `0x253fc`, `0x2eaf0`, `0x3b598`, `0x3a598`,
 `0x28390`, `0x47570`, and the looked-at list `0x24be8`, `0x384b4`, `0x386d4`, `0x46304`, `0x6c0c`. Every other one has a draft and an
 entry above.

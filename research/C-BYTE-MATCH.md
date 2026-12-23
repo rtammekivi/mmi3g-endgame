@@ -10887,3 +10887,8 @@ from the final code.
   an inline `int` helper (`vgiAtMost(n, 32)`): the `movt` folds into the branch but the compare keeps its direction.
 - **Two large constants loaded before a run of stores** are the parameters of an inline setter called with constants
   (`vgiBoxSet(&j->box, 0x3fffffff, -0x3fffffff)`); written as four assignments each constant is loaded at its first store.
+- **Which operand of a float add the result is tied to** (`fadd fr2,fr1` with the first product in `fr1`, ours in `fr2`) follows
+  the source variable: `p = hgMul(p, k); p += hgMul(q, k); return p;` ties it to the first, `return hgAdd(hgMul(p, k), hgMul(q, k));`
+  to the second. Swapping the operands of the add changes nothing.
+- **One component of a stored vector kept in a register while the other is read back**: the kept one is a local assigned
+  alongside the store (`x = f(); o->x = x;`, or `vgiSet(&t, a, y = b)`), the other is read through the struct.

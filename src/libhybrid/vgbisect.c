@@ -2,7 +2,7 @@ typedef struct VGIPoint {
     float x, y;
 } VGIPoint;
 
-extern void vgiPointMid(VGIPoint *o, const VGIPoint *a, const VGIPoint *b, int flag) __asm__("FUN_0002d2f0");
+extern void vgiPointMid(VGIPoint *o, const VGIPoint *a, const VGIPoint *b, int flag);
 
 void vgiPointBisect(VGIPoint *out, const VGIPoint *a, const VGIPoint *b, float limit, int flag)
 {
