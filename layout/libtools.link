@@ -573,8 +573,12 @@ object bstr_ptr16 .text 00019fd0 0001a0a8
 object bstr_ptr32 .text 0001a0a8 0001a178
 object bstr_overhead .text 0001a178 0001a1a4
 object io_put_char .text 0001a1a4 0001a21c
+object io_take_char .text 0001a21c 0001a2f4
+object io_read_retry .text 0001a2f4 0001a3c8
 object io_count_cb .text 0001a3c8 0001a440
+object io_fill_char .text 0001a440 0001a5b0
 object io_get_char .text 0001a5b0 0001a6a0
+object io_put_nl .text 0001a6a0 0001a880
 object io_fmt .text 0001a880 0001a8d4
 object io_bom_detect .text 0001a8d4 0001aa38
 object io_fmt_get .text 0001aa38 0001aa90
@@ -586,6 +590,7 @@ object io_write .text 0001b33c 0001b71c
 object io_line_get .text 0001b71c 0001bc04
 object io_line_put .text 0001bc04 0001c000
 object io_tell .text 0001c0ec 0001c134
+object io_header_set .text 0001c5a0 0001c670
 object io_fmt_getset .text 0001c670 0001c7c4
 object io_fmt_endian .text 0001c7c4 0001c810
 object io_fmt_endian_get .text 0001c810 0001c898
