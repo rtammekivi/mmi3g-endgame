@@ -381,6 +381,7 @@ struct CGDrawTileObjects {
 struct CGDrawTileObjectsList {
     void insert(int index, int n, const CGDrawTileObjects *tiles) __asm__("FUN_0933aee8");
     void append(const CGDrawTileObjects &tile) { insert(m_count, 1, &tile); }
+    void append(const CGDrawTile &tile, CGDrawObject *objects) { append(CGDrawTileObjects(tile, objects)); }
     CGDrawTileObjects &at(int index) __asm__("FUN_09338bf0");
     CGDrawTileObjects &last() { return at(m_count - 1); }
 
