@@ -171,7 +171,7 @@ int Grammar_Add(struct GrammarList *list, int source) __asm__("FUN_081100f8");
 int Grammar_RemoveFirst(struct GrammarList *list) __asm__("FUN_081101c8");
 int Grammar_Finish(struct GrammarList *list) __asm__("FUN_08110210");
 void GrammarList_Free(struct GrammarList **list) __asm__("FUN_081102a8");
-int Grammar_Enable(struct Grammar *grammar, int unused, int id, unsigned int mask) __asm__("FUN_0811041c");
+int Grammar_Enable(struct Grammar *grammar, struct Grammar *base, int id, unsigned int mask) __asm__("FUN_0811041c");
 unsigned int Tag_GetRange(struct Tag *tag) __asm__("FUN_081108a8");
 struct Tag *Tag_New(struct Chart *chart, int type, int f4, int f8) __asm__("FUN_08110924");
 void Tag_FreeList(struct Chart *chart, struct Tag *tag) __asm__("FUN_08110a8c");

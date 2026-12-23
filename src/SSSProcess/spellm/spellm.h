@@ -55,7 +55,9 @@ struct Spellm {
     short f64;
     char r66[6];
     char f72;
-    char r73[11];
+    char r73[3];
+    int f76;
+    int f80;
     void *f84;
     void *f88;
     void *f92;
@@ -111,10 +113,10 @@ struct Spellm {
     int textSize;
     int f816;
     int f820[4];
-    int f836;
+    char *f836;
     unsigned int *symbols;
     int *starts;
-    int f848;
+    int *f848;
     char *extraSymbols;
     int numExtraSymbols;
     int biCompressLang;

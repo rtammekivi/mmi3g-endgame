@@ -26,7 +26,7 @@ int Spellm_ScoreRow(struct Spellm *spellm, struct SpellmScores *scores, int row,
     unsigned short *cur;
     unsigned short *prev;
     int num = spellm->rules.num;
-    int numSymbols = *(int *)&spellm->r73[3];
+    int numSymbols = spellm->f76;
     unsigned char *table = spellm->f96;
     int stride = spellm->f100[0];
     int last = numSymbols - 1;
