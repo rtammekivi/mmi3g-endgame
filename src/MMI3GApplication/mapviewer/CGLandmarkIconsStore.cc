@@ -126,10 +126,10 @@ void CGLandmarkIconsStore::iconSize(unsigned id, SGLandmarkSize *size, SGLandmar
     centre->m_y = size->m_height / 2;
 }
 
-void CGLandmarkIconsStore::boundsLoaded(SGLandmarkEvent *event)
+void CGLandmarkIconsStore::picturesLoaded(SGLandmarkTileEvent *event)
 {
     CGSyncMutexLock lock(&m_mutex);
-    addBounds(event->m_info);
+    readPictures(event->m_tile);
 }
 
 unsigned CGLandmarkIconsStore::allocateImage()
@@ -160,10 +160,10 @@ void CGLandmarkIconsStore::tileRemoved(SGLandmarkEvent *event)
     }
 }
 
-void CGLandmarkIconsStore::iconLoaded(SGLandmarkEvent *event)
+void CGLandmarkIconsStore::iconLoaded(SGLandmarkBuildingEvent *event)
 {
     CGSyncMutexLock lock(&m_mutex);
-    addIcon(event->m_info);
+    addIcons(event->m_tile);
 }
 
 void CGLandmarkIconsStore::clear()

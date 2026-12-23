@@ -14,7 +14,10 @@ struct SGLandmarkSize {
     int width() const { return m_width; }
     int height() const { return m_height; }
     int isEmpty() const { return !m_width || !m_height; }
+    void setWidth(int width) { m_width = width; }
+    void setHeight(int height) { m_height = height; }
     SGLandmarkSize() : m_width(0), m_height(0) {}
+    SGLandmarkSize(int width, int height) : m_width(width), m_height(height) {}
     ~SGLandmarkSize() {}
     SGLandmarkSize &operator=(const SGLandmarkSize &other)
     {
@@ -28,30 +31,18 @@ struct SGLandmarkSize {
 };
 
 struct SGLandmarkPoint {
+    SGLandmarkPoint(int x, int y) : m_x(x), m_y(y) {}
+    ~SGLandmarkPoint() {}
+
     int m_x;
     int m_y;
 };
 
-struct SGLandmarkArea {
-    SGLandmarkArea() : m_left(0), m_top(0), m_width(0), m_height(0) {}
-    ~SGLandmarkArea() {}
-    SGLandmarkArea &operator=(const SGLandmarkArea &other)
-    {
-        m_left = other.m_left;
-        m_top = other.m_top;
-        m_width = other.m_width;
-        m_height = other.m_height;
-        return *this;
-    }
-
-    int m_left;
-    int m_top;
-    int m_width;
-    int m_height;
-};
-
 struct SGLandmarkImage {
     SGLandmarkImage() : m_0(0), m_4(0), m_pixels(0), m_texture(0) {}
+
+    int x() const { return m_0; }
+    int y() const { return m_4; }
 
     int m_0;
     int m_4;
@@ -60,8 +51,30 @@ struct SGLandmarkImage {
     int m_texture;
 };
 
+class CGLandmarkIconsStore;
+
+struct SGLandmarkPlacement {
+    SGLandmarkPlacement() : m_x(0), m_y(0), m_id(0), m_store(0) {}
+    SGLandmarkPlacement(const SGLandmarkImage &image, unsigned id, CGLandmarkIconsStore *store) : m_x(image.m_0), m_y(image.m_4), m_id(id), m_store(store) {}
+    ~SGLandmarkPlacement() {}
+    SGLandmarkPlacement &operator=(const SGLandmarkPlacement &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        m_id = other.m_id;
+        m_store = other.m_store;
+        return *this;
+    }
+
+    int m_x;
+    int m_y;
+    unsigned m_id;
+    CGLandmarkIconsStore *m_store;
+};
+
 struct SGLandmarkTile {
     SGLandmarkTile() : m_level(0), m_id(0) {}
+    SGLandmarkTile(const unsigned &level, const unsigned long long &id) : m_level(level), m_id(id) {}
     int operator>(const SGLandmarkTile &other) const
     {
         if (m_level > other.m_level || (m_level == other.m_level && m_id > other.m_id))
@@ -76,6 +89,7 @@ struct SGLandmarkTile {
 
 struct SGLandmarkIconKey {
     SGLandmarkIconKey() : m_size(0) {}
+    SGLandmarkIconKey(const SGLandmarkTile &tile, const SGLandmarkTile &image, unsigned size) : m_tile(tile), m_image(image), m_size(size) {}
     int operator>(const SGLandmarkIconKey &other) const
     {
         if (m_tile > other.m_tile
@@ -93,6 +107,9 @@ struct SGLandmarkIconKey {
 struct SGLandmarkBounds {
     SGLandmarkBounds();
     SGLandmarkBounds(const SGLandmarkBounds &other);
+    SGLandmarkBounds(const SGLandmarkPoint &origin, const SGLandmarkSize &size);
+    SGLandmarkBounds &operator=(const SGLandmarkBounds &other) __asm__("FUN_080bbd40");
+    SGLandmarkBounds &unite(const SGLandmarkBounds &other) __asm__("FUN_08cf9dd0");
 
     int m_0[4];
 };
@@ -125,6 +142,73 @@ struct SGLandmarkEvent {
     SGLandmarkIconInfo m_info;
 };
 
+struct SGLandmarkPicture {
+    unsigned short m_width;
+    unsigned short m_height;
+    int m_format;
+};
+
+class CGLandmarkTileSource {
+public:
+    virtual void slot0();
+    virtual void slot1();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
+    virtual void slot6();
+    virtual void slot7();
+    virtual void slot8();
+    virtual void slot9();
+    virtual void slot10();
+    virtual void slot11();
+    virtual void slot12();
+    virtual void slot13();
+    virtual void slot14();
+    virtual void picture(unsigned index, SGLandmarkPicture *picture);
+    virtual void readPicture(unsigned index, unsigned char *pixels);
+};
+
+struct SGLandmarkTileData {
+    int m_0;
+    CGLandmarkTileSource *m_source;
+    SGLandmarkTile m_tile;
+};
+
+class CGLandmarkTilePointer {
+public:
+    const SGLandmarkTileData *operator->() const { return m_data; }
+
+private:
+    const SGLandmarkTileData *m_data;
+};
+
+class CGLandmarkBuildingSource;
+
+struct SGLandmarkBuildingData {
+    int m_0;
+    CGLandmarkBuildingSource *m_source;
+    SGLandmarkTile m_tile;
+};
+
+class CGLandmarkBuildingPointer {
+public:
+    const SGLandmarkBuildingData *operator->() const { return m_data; }
+
+private:
+    const SGLandmarkBuildingData *m_data;
+};
+
+struct SGLandmarkBuildingEvent {
+    int m_0[5];
+    CGLandmarkBuildingPointer m_tile;
+};
+
+struct SGLandmarkTileEvent {
+    int m_0[5];
+    CGLandmarkTilePointer m_tile;
+};
+
 class CGLandmarkRenderer;
 
 class CGLandmarkIconsStore {
@@ -136,21 +220,25 @@ public:
     virtual void iconSize(unsigned id, SGLandmarkSize *size, SGLandmarkPoint *centre) __asm__("FUN_092a3ba8");
     virtual int slot6();
     virtual int blit(unsigned id, int format, unsigned char *to, int x, int y, int width, int height) __asm__("FUN_092a3710");
-    virtual void iconLoaded(SGLandmarkEvent *event) __asm__("FUN_092a59e8");
-    virtual void boundsLoaded(SGLandmarkEvent *event) __asm__("FUN_092a415c");
+    virtual void iconLoaded(SGLandmarkBuildingEvent *event) __asm__("FUN_092a59e8");
+    virtual void picturesLoaded(SGLandmarkTileEvent *event) __asm__("FUN_092a415c");
     virtual void tileRemoved(SGLandmarkEvent *event) __asm__("FUN_092a4d48");
 
     int texture(unsigned id, CGLandmarkRenderer *renderer) __asm__("FUN_092a3a40");
     void releaseImage(unsigned id) __asm__("FUN_092a3b08");
     unsigned allocateImage() __asm__("FUN_092a47f0");
     void clear() __asm__("FUN_092a5c18");
-    void addIcon(const SGLandmarkIconInfo &info) __asm__("FUN_092a55b8");
-    void addBounds(const SGLandmarkIconInfo &info) __asm__("FUN_092a3ff8");
+    void addIcons(const CGLandmarkBuildingPointer &tile) __asm__("FUN_092a55b8");
+    void readPictures(const CGLandmarkTilePointer &tile) __asm__("FUN_092a3ff8");
+    void traceIcons() const __asm__("FUN_092a41f0");
+    void placeIcons(CHBList<SGLandmarkPlacement> &placements) __asm__("FUN_092a4390");
 
 private:
+    const CGLandmarkIconEntry &icon(int index) const;
+    const SGLandmarkImage &image(int index) const;
+
     int m_4[17];
-    CHBList<CGLandmarkIconEntry> m_icons;
-    int m_116[2];
+    CHBSortedList<CGLandmarkIconEntry, CGLandmarkIconCompare> m_icons;
     CHBList<SGLandmarkImage> m_images;
     CHBList<unsigned> m_freeIds;
     CHBList<unsigned> m_releasedIds;
