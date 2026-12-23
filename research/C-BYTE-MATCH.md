@@ -10753,3 +10753,9 @@ from the final code.
   variable's declaration. Declared after the object whose address is hoisted, a counter starts later, lives
   shorter and wins the register; the address is then rematerialised at each use (`mov #20,r5; add r14,r5`)
   (`0890fd28`).
+- **Both operands of a `cmp/eq` loaded from memory, the first one into `r1`** (`mov.l a,r1; mov.l b,r2; cmp/eq r2,r1`,
+  ours the same loads with `cmp/eq r1,r2`): the source compares with xor, `(a ^ b) != 0`. local-alloc moves single-use
+  memory loads in front of their use in the order of the insn's `REG_DEAD` notes, and the load moved last is adjacent,
+  lives shortest and gets `r1`. Flow writes the notes first operand first, so the second operand gets `r1`. When combine
+  folds another insn into the compare (here the xor) it puts the notes back one by one, which reverses them. No spelling
+  of `!=` or `==` does that, also not through helpers or references (`0887f664`).

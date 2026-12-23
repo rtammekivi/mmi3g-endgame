@@ -2564,20 +2564,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   while `this` is, so `this` took r2. So combine was refused for `P`: a second use of it, or a set it cannot move.
   Ruled out: the address taken before the test (it is then computed there), a pointer assigned in both arms, the
   `second()` getter, an early `return` with `const` locals, the arms the other way round, a conditional expression.
-- Parked: `0887f664` and its 64-bit twin `0887f428` (`unsigned collectColumnValues(rs, const CHBString &name, list &out)`: rows = rs->count(),
-  meta = rs->vfn36 (assert 1999 if null), `out.resize(0, 0)` (0814b1e0), per row `rs->row(i, row)` and per column
-  `if (SColumnStatus(0) != meta->column(c, info))` assert 2015, `if (info.name == name) out.append(row.get(c).toUInt())`).
-  Everything matches with `SColumnStatus` holding an `int` plus a ctor, an empty dtor (to return in memory) and
-  `int operator!=` returning `o.code != code`, except the compare: the firmware loads the temp into r1 and the
-  returned status into r2 (`cmp/eq r2,r1`), while ours swaps them. Ruled out: `code != o.code` (loads swap too),
-  `!(a == b)` forms, a free `operator!=` with either argument order, an `unsigned` code, and a named `ok` local
-  (grows the frame by 8).
-  Retry 881 (rewritten, 1 line): the firmware has `eq(temp, returned)` with the temp in `r1`. Both loads are single
-  use `REG_EQUIV` memory loads, which local-alloc moves in front of the compare in `REG_DEAD` note order (first
-  operand, then second), so the second operand is always the adjacent one and gets `r1`; sched2 then puts the `r1`
-  load first. The firmware's second operand was not movable or its notes stood the other way round. Ruled out too:
-  a by-value argument, `operator int`, a local or getter for either code, `? 1 : 0`, `- != 0`, `bool`, swapped
-  sides (the temp is then stored after the call).
 - Parked: `08874414` (`CCarServicePresCtrl` constructor; bases at 0, 20, 0x1a0 (named "OnOffPresCtrl", second vptr
   at 0x1b0), 0x1bc, 0x1cc, 0x1dc, 0x1ec, 0x1fc as in `car/CCarServicePresCtrl_dtor.cc`; models at 0x20c/0x210/0x214
   from 087ea540/08874308/0884d544 with the `+0x1cc` listener, nine zero words, zero 0x23c/0x240, persistence and key
