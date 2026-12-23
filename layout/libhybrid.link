@@ -256,8 +256,11 @@ object vggetv .text 00027890 000279d0
 object vgvectorsize .text 000279d0 00027acc
 object vgparam .text 00027acc 00027d14
 object vgparamset .text 00027d14 00027e10
+object vgparamsize .text 00027e10 00027f84
 object vgmatrix .text 00027f84 00028000
 object vgloadmatrix .text 00028000 000281b8
+object vgmultmatrix .text 000281b8 00028390
+object vgcreatepath .text 00028618 0002878c
 object vgclearpath .text 0002878c 00028830
 object vgdestroypath .text 00028830 000288c4
 object vgremovecaps .text 000288c4 00028964

@@ -6,6 +6,7 @@
 #define VG_BAD_HANDLE_ERROR 0x1000
 #define VGI_QUEUE_TAG 0xdefa110cu
 #define VG_PATH_CAPABILITY_ERROR 0x1003
+#define VG_UNSUPPORTED_PATH_FORMAT_ERROR 0x1005
 
 typedef struct VGIFormat {
     unsigned rBits : 4;
@@ -200,7 +201,9 @@ typedef struct VGIPaint {
     float a;
     int unk48;
     void *unk4c;
-    int unk50[6];
+    int unk50[2];
+    int numStops;
+    int unk5c[3];
     VGIObject *image;
     void *unk6c;
     int unk70;

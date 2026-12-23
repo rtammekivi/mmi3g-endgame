@@ -67,13 +67,13 @@ extern int vgGetParameteri(VGHandle object, int type);
 extern void vgGetParameterfv(VGHandle object, int type, int count, float *values);
 extern void vgSetParameteri(VGHandle object, int type, int value);
 extern void vgSetParameterfv(VGHandle object, int type, int count, const float *values);
-extern int vgGetParameterVectorSize(VGHandle object, int type) __asm__("FUN_00027e10");
+extern int vgGetParameterVectorSize(VGHandle object, int type);
 extern void vgLoadIdentity(void);
 extern void vgLoadMatrix(const float *m);
-extern void vgMultMatrix(const float *m) __asm__("FUN_000281b8");
+extern void vgMultMatrix(const float *m);
 extern void vgClear(int x, int y, int width, int height) __asm__("FUN_00028390");
 extern VGPath vgCreatePath(int format, int datatype, float scale, float bias, int segments, int coords,
-    int caps) __asm__("FUN_00028618");
+    int caps);
 extern void vgDestroyPath(VGPath path);
 extern void vgAppendPathData(VGPath path, int n, const unsigned char *segments, const void *data);
 extern void vgModifyPathCoords(VGPath path, int start, int n, const void *data);
