@@ -54,7 +54,7 @@ void CG25DNamingCtrl::cancel()
     m_context = 0;
     if (m_renderer) {
         m_renderer->disableNaming();
-        m_renderer->resetNaming();
+        m_renderer->setContext(0);
     }
 }
 

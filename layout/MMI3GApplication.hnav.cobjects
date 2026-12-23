@@ -10638,3 +10638,4 @@ split src/MMI3GApplication/mapviewer/CGMapProjection_fitCamera.cc
 split src/MMI3GApplication/mapviewer/CGMapProjection_toMap.cc
 split src/MMI3GApplication/mapviewer/CGGRFixedTriangleRasterizer.cc
 split src/MMI3GApplication/mapviewer/CG25DNamingCtrl_doNaming.cc
+split src/MMI3GApplication/mapviewer/CG25DNamingCtrl_init.cc

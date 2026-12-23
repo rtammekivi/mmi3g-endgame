@@ -30,6 +30,7 @@ struct CGNamingExtent {
 };
 
 struct CGNamingRect {
+    CGNamingRect();
     CGNamingRect(const CGNamingRect &other);
     CGNamingRect &operator=(const CGNamingRect &other) __asm__("FUN_080bbd40");
     CGNamingRect unite(const CGNamingRect &other) const __asm__("FUN_08d526e0");
@@ -61,6 +62,7 @@ struct CGNamingRect {
 };
 
 struct CGNamingTransform {
+    CGNamingTransform();
     void apply(CGNamingVector &point) const __asm__("FUN_08d5999c");
     CGNamingTransform &operator=(const CGNamingTransform &other)
     {
@@ -91,6 +93,7 @@ struct CGNamingPosition {
 };
 
 struct CGNamingMatrix {
+    CGNamingMatrix();
     CGNamingPosition operator*(const CGNamingPosition &position) const __asm__("FUN_093c69d4");
     const float &at(int row, int column) const { return m_values[4 * row + column]; }
     CGNamingMatrix &operator=(const CGNamingMatrix &other) __asm__("FUN_093c63da");
@@ -99,6 +102,7 @@ struct CGNamingMatrix {
 };
 
 struct CGNamingSize {
+    CGNamingSize(int width, int height) : m_width(width), m_height(height) {}
     CGNamingSize &operator=(const CGNamingSize &other)
     {
         m_width = other.m_width;
@@ -112,9 +116,10 @@ struct CGNamingSize {
 
 class CGNamingCamera {
 public:
-    virtual void project(CGNamingVector &point) const = 0;
-    virtual void project(CGNamingPoint &point) const = 0;
-    virtual void projectPosition(CGNamingPoint &point) const = 0;
+    CGNamingCamera() : m_size(0, 0) {}
+    virtual void project(CGNamingVector &point) const;
+    virtual void project(CGNamingPoint &point) const;
+    virtual void projectPosition(CGNamingPoint &point) const;
     virtual ~CGNamingCamera();
     const CGNamingTransform &transform() const { return m_transform; }
     void setTransform(const CGNamingTransform &transform) { m_transform = transform; }
@@ -140,19 +145,22 @@ public:
     void projectPosition(CGNamingPoint &point) const __asm__("FUN_09326c44");
 };
 
-struct CGNamingProgress {
+struct CGNamingContext;
+
+struct CGNamingOutput {
     int m_0[3];
-    int m_step;
+    CGNamingContext *m_context;
 };
 
 class CGNamingManager {
 public:
+    void setModes(const int *modes) __asm__("FUN_09286b90");
+    void setContext(CGNamingContext *context) { m_output.m_context = context; }
     void setEnabled(int isEnabled) __asm__("FUN_09286cb8");
-    void resetStep() { m_progress.m_step = 0; }
 
 private:
     char m_0[1532];
-    CGNamingProgress m_progress;
+    CGNamingOutput m_output;
     char m_1548[96];
 };
 
@@ -225,17 +233,23 @@ public:
     void startNaming(const CGNamingTarget &target, const CGNamingView &view, CGNamingTile *tiles, int count,
         int state, int style, int language, int flags, int height, int width, int isComplete, const CGNamingTransform &transform) __asm__("FUN_092a0534");
     int doNamingStep() __asm__("FUN_092a06a0");
+    void setModes(const int *modes)
+    {
+        lockMutex(&m_mutex);
+        m_manager.setModes(modes);
+        unlockMutex(&m_mutex);
+    }
+    void setContext(CGNamingContext *context)
+    {
+        lockMutex(&m_mutex);
+        m_manager.setContext(context);
+        unlockMutex(&m_mutex);
+    }
     void finishNaming() { unlockMutex(&m_mutex); }
     void disableNaming()
     {
         lockMutex(&m_mutex);
         m_manager.setEnabled(0);
-        unlockMutex(&m_mutex);
-    }
-    void resetNaming()
-    {
-        lockMutex(&m_mutex);
-        m_manager.resetStep();
         unlockMutex(&m_mutex);
     }
 
@@ -247,6 +261,8 @@ private:
 
 class CG25DNamingCtrl {
 public:
+    void init(CGNamingRenderer *renderer, CGNamingContext &context) __asm__("FUN_0932710c");
+    void resetArea() __asm__("FUN_09326810");
     void setCamera(const CGNamingTransform &transform, const CGNamingMatrix &matrix, const CGNamingSize &size) __asm__("FUN_093268d0");
     void cancel() __asm__("FUN_09326840");
     void doNaming(CGNamingDisplay *display, const CGNamingView &view, const CGNamingTarget &target,
