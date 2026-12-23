@@ -226,6 +226,7 @@ object release_obj .text 00025ca8 00025d10
 object deref_call .text 00025d10 00025d40
 object resample .text 00025fac 00026164
 object tone_bin .text 00026164 000262e8
+object spectral_overlap .text 000262e8 000264f4
 object twiddle_init .text 000264f4 000265a4
 object dft .text 000266a8 00026794
 object window_apply .text 00026794 00026844

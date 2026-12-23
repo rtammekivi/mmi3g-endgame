@@ -30,7 +30,7 @@ typedef struct {
 
 extern void fill_float(float *p, float v, int n);
 extern void adapt_params(Obj *o, float v);
-extern void FUN_000262e8(Complex *a, int n, int m, float *b, float *c, float *d, float *e, void *f);
+extern void spectral_overlap(Complex *a, int n, int m, float *b, float *c, float *d, float *e, void *f);
 static __inline__ float noise(unsigned *const seed)
 {
     *seed = *seed * 0x7ff8a3ed + 0x2aa01d31;
@@ -79,7 +79,7 @@ int noise_reset(Obj *o)
                 buf[j].re = x * 32767.0f;
                 buf[j].im = y * 32767.0f;
             }
-            FUN_000262e8(buf, o->f368, o->f372 + 1, o->f416, o->f428, o->f420, o->f424, o->f444);
+            spectral_overlap(buf, o->f368, o->f372 + 1, o->f416, o->f428, o->f420, o->f424, o->f444);
         }
         adapt_params(o, 2500.0f);
     }
