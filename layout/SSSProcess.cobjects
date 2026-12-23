@@ -1197,6 +1197,7 @@
 080e0cfc src/SSSProcess/stts/Tag_ReadPhoneme.c
 080e0eb4 src/SSSProcess/stts/Tag_IsEmptyClose.c
 080e0efc src/SSSProcess/stts/Tag_ReadBreak.c
+080e1040 src/SSSProcess/stts/STTS_ConvertText.c
 080e1404 src/SSSProcess/stts/Svox_SetState.c
 080e144c src/SSSProcess/stts/SttsIo_Free.c
 080e14bc src/SSSProcess/stts/Svox_CloseDecoder.c
