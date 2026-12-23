@@ -9560,3 +9560,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   lvalues binds the `const int &` parameter to the locals themselves and they get frame slots. Declared before an
   `if`/`else` whose arms both pass a 1, the `mov #1` is hoisted above the branch and takes its delay slot; declared
   inside the arm, the slot is left for the value read (MMI3GApplication address book engineering `processEvent`).
+- **A proxy attribute read with its validity is one inline getter with an out-parameter**:
+  `const T &getX(int &validity) const { validity = m_xValidity; return m_x; }`, called as `int validity; T copy(p->getX(validity));`.
+  Two separate reads (`int validity = p->xValidity(); T copy(p->x());`, in any order or through locals) give the same
+  instructions with other registers: there the offset constant of the validity read takes r0 and the proxy pointer
+  r2; with the getter the pointer keeps r0, both offset constants share r1 and reload turns the second load into
+  `add #-128,r1` (MMI3GApplication `CMOSTInfoPresCtrl::requestFBlockList`). Try this getter first wherever a parked
+  note says a broker, proxy or validity sits in another register.

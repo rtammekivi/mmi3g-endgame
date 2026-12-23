@@ -194,6 +194,7 @@ public:
     void request(unsigned id, CServiceClient *client) __asm__("FUN_0808a094");
     const CRegistry &publicRegistry() const { return m_publicRegistry; }
     const int &publicRegistryValidity() const { return m_publicRegistryValidity; }
+    const CRegistry &getPublicRegistry(int &validity) const { validity = m_publicRegistryValidity; return m_publicRegistry; }
 
 private:
     int m_0[83];

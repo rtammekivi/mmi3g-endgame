@@ -3069,8 +3069,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
       tested in `r1` and copied to a saved register that later stands for the literal 2; ours keeps one register.
       Validities are read as `int` locals before the reference to the value, tested by nested `if`s. Ruled out: inline
       tests, a shared validity variable, a success local, cse and gcse flags.
-    - `088d6ce0` (`requestFBlockList`, 12 lines): needs `int failed = 1` for both failure results; the service broker is
-      in `r0` in the original and in `r2` in ours. Ruled out: broker, registry and validity locals and their orders.
 - Skipped in 0x88d2a00-0x88d55ff: static-initialiser glue `088d2a50 088d2e64 088d30dc 088d3bd0 088d4058 088d43a4
   088d5590` and `088d0d6c`.
 

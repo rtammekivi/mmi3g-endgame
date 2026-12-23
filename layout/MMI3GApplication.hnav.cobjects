@@ -6528,6 +6528,7 @@ split src/MMI3GApplication/mostinfo/CMOSTInfoPresCtrl_netBlock.cc
 split src/MMI3GApplication/mostinfo/CMOSTInfoPresCtrl_netBlockEvent.cc
 split src/MMI3GApplication/mostinfo/CMOSTInfoPresCtrl_persistence.cc
 split src/MMI3GApplication/mostinfo/CMOSTInfoPresCtrl_requests.cc
+split src/MMI3GApplication/mostinfo/CMOSTInfoPresCtrl_fblockList.cc
 split src/MMI3GApplication/mostinfo/debugMOSTInfo.cc
 split src/MMI3GApplication/displaymanagement/CDisplayManagementPresCtrl_splashscreen.cc
 split src/MMI3GApplication/displaymanagement/CDisplayManagementPresCtrl_setSplashscreen.cc
