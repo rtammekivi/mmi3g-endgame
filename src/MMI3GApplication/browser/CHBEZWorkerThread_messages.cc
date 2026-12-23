@@ -27,6 +27,13 @@ extern const char s_doNotLoad[] __asm__("s_094ed388");
 extern const char s_leaveSecure[] __asm__("s_094ed394");
 extern const char s_leaveSecureNoReply[] __asm__("s_094ed3c4");
 extern const char s_noLeaveSecure[] __asm__("s_094ed400");
+extern const char s_highlightFailed[] __asm__("s_094ed448");
+extern const char s_on[] __asm__("s_094ed4a0");
+extern const char s_off[] __asm__("s_094ed4a4");
+extern const char s_hidden[] __asm__("s_094ed4a8");
+extern const char s_visible[] __asm__("s_094ed4b0");
+extern const char s_horizontalBar[] __asm__("s_094ed4b8");
+extern const char s_verticalBar[] __asm__("s_094ed4e4");
 extern const char s_currentPanel[] __asm__("s_094ed50c");
 extern const char s_elementInfoFailed[] __asm__("s_094ed5c8");
 extern const char s_history[] __asm__("s_094ed614");
@@ -209,6 +216,39 @@ void CHBEZWorkerThread::processLeaveSecure(const CBrowserConfirmMsg *msg)
             trace.warning(s_leaveSecureNoReply);
     } else
         trace.warning(s_noLeaveSecure);
+}
+
+void CHBEZWorkerThread::processHighlight(const CBrowserHighlightMsg *msg)
+{
+    CHBTrace trace(&traceMessage);
+    if ((!m_observer && (hbAssertFailed(2220, s_file), 1)) || (!m_front && (hbAssertFailed(2220, s_file), 1))) {
+        trace.warning(s_highlightFailed);
+        return;
+    }
+    m_observer->m_horizontalHighlight = msg->m_horizontal;
+    m_observer->m_verticalHighlight = msg->m_vertical;
+    if (m_observer->m_scrollbars == 1) {
+        if ((m_observer->m_horizontalPosition != -1 || m_observer->m_344 != -1 ||
+             m_observer->m_horizontalExtent != -1) &&
+            !m_observer->m_horizontalHidden && m_observer->m_horizontalBar) {
+            int hidden = 1;
+            int shown = 0;
+            trace.info(s_horizontalBar, m_observer->m_horizontalPosition, m_observer->m_horizontalExtent,
+                       m_observer->m_scrollRange, m_observer->m_horizontalHighlight == 0 ? s_on : s_off,
+                       m_observer->m_verticalHidden ? s_hidden : s_visible);
+            m_observer->m_horizontalBar->update(m_observer->m_horizontalPosition, m_observer->m_horizontalExtent,
+                                                m_observer->m_scrollRange, m_observer->m_horizontalHighlight,
+                                                m_observer->m_verticalHidden ? hidden : shown);
+        }
+        if ((m_observer->m_verticalPosition != -1 || m_observer->m_356 != -1 ||
+             m_observer->m_verticalExtent != -1) &&
+            !m_observer->m_verticalHidden && m_observer->m_verticalBar) {
+            trace.info(s_verticalBar, m_observer->m_verticalPosition, m_observer->m_verticalExtent,
+                       m_observer->m_scrollRange, m_observer->m_verticalHighlight == 0 ? s_on : s_off);
+            m_observer->m_verticalBar->update(m_observer->m_verticalPosition, m_observer->m_verticalExtent,
+                                              m_observer->m_scrollRange, m_observer->m_verticalHighlight, 0);
+        }
+    }
 }
 
 void CHBEZWorkerThread::selectPanel(int panel)
