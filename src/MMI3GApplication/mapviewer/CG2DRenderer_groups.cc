@@ -2,8 +2,6 @@
 /* asmtree-syms: _Znwj=0x0807e738 _ZN22CGGRImageInstanceGroupC1Ei=0x0931ec58 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN11CScreenRectC1ERK12CScreenPointRK11CScreenSize=0x080bc2a0 */
 #include "CG2DRenderer.h"
 
-extern const char textMap[] __asm__("d_09a0cd00");
-
 CGGRImageInstanceGroup *CG2DRenderer::beginGroup(int kind)
 {
     if (m_group)
@@ -51,7 +49,7 @@ CScreenRect CG2DRenderer::visibleArea() const
 int CG2DRenderer::invalidate(unsigned changes)
 {
     int isChanged = 0;
-    if (changes & (SurfaceChange | TileChange) || (changes & StyleChange && !m_tiles.m_hasTiles && ((const SG2DSharedTiles *)m_context.m_factory)->m_count)) {
+    if (changes & (SurfaceChange | TileChange) || (changes & StyleChange && !m_hasTiles && ((const SG2DSharedTiles *)m_context.m_factory)->m_count)) {
         isChanged = 1;
         m_buffer.invalidate();
     }

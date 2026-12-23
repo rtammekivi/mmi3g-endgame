@@ -10672,3 +10672,6 @@ split src/MMI3GApplication/mapviewer/CGMapStyleListCopies.cc
 split src/MMI3GApplication/mapviewer/CG2DRenderer_dtor.cc
 split src/MMI3GApplication/mapviewer/CG2DRenderer_overlays.cc
 split src/MMI3GApplication/mapviewer/CG2DRenderer_surface.cc
+split src/MMI3GApplication/mapviewer/CG2DRenderer_instances.cc
+split src/MMI3GApplication/mapviewer/CG2DRenderer_groupMap.cc
+split src/MMI3GApplication/mapviewer/CG2DRenderer_view.cc
