@@ -29,7 +29,7 @@ typedef struct {
     int active, percent, silent;
 } Frame;
 
-extern short frame_rms(const short *in, int n) __asm__("FUN_00025c24");
+extern short frame_rms(const short *in, int n);
 extern void range_stats(const short *, int, short, short *, float *);
 extern void ring_load(const short *in, int pos, int n, int step, int size, int fill, void *coef, void *state,
     float *ring) __asm__("FUN_000131d0");
