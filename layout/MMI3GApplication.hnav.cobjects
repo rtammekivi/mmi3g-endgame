@@ -4760,6 +4760,7 @@ split src/MMI3GApplication/hydra/CGClient.cc
 split src/MMI3GApplication/hydra/CGClientLayers.cc
 split src/MMI3GApplication/hydra/CGClientNotifications.cc
 split src/MMI3GApplication/hydra/CGClientRequests.cc
+split src/MMI3GApplication/hydra/CGClientResponses.cc
 split src/MMI3GApplication/hydra/CGHydraInterfaceStream.cc
 split src/MMI3GApplication/hydra/CGLayerInfoStream.cc
 split src/MMI3GApplication/hydra/CGHydraInterfaceStub.cc
