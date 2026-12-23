@@ -1561,6 +1561,7 @@
 08108ac4 src/SSSProcess/starrec/NetFile_LoadItems.c
 08108b34 src/SSSProcess/DsrParam_2498.c
 0810947c src/SSSProcess/starrec/PNet_ToUtf8.c
+08109fb4 src/SSSProcess/starrec/PNet_LookUp.c
 0810a148 src/SSSProcess/starrec/UdpList_GetNames.c
 0810a1d4 src/SSSProcess/DsrPhase_GetF0.c
 0810a1e4 src/SSSProcess/starrec/Udp_TraceActivated.c
