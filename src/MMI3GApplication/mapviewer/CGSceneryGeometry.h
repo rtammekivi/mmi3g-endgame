@@ -28,8 +28,11 @@ struct CGSceneryLight {
     int m_words[5];
 };
 
+struct CGSceneryPoint;
+
 struct CGSceneryBox {
     CGSceneryBox() __asm__("FUN_093c6244");
+    CGSceneryPoint size() const __asm__("FUN_093c6360");
 
     float m_minimum[3];
     float m_maximum[3];
@@ -38,7 +41,9 @@ struct CGSceneryBox {
 struct CGSceneryBuffer {
     CGSceneryBuffer() {}
 
-    int m_0[3];
+    unsigned long long m_id;
+    unsigned char m_level;
+    unsigned char m_alternateLevel;
     CGSceneryBox m_box;
 };
 

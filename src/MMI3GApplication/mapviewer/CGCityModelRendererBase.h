@@ -30,11 +30,16 @@ private:
 
 typedef CGSceneryContainerPointer<CGSceneryContainer> CGSceneryTilePointer;
 
+struct CGCityBuildingSize {
+    float m_radius;
+    float m_height;
+};
+
 class CGCityModelRendererBase {
 public:
     CGCityModelRendererBase(int textureLimit, int flags);
     virtual ~CGCityModelRendererBase();
-    virtual void v2();
+    virtual void setStyle(const CGMapStyleCityModel *style) __asm__("FUN_09366af4");
     virtual void v3();
     virtual void v4();
     virtual int isUpdateNeeded() __asm__("FUN_09362838");
@@ -47,7 +52,7 @@ public:
     virtual void v12();
     virtual void v13();
     virtual void v14();
-    virtual void v15();
+    virtual int findBuilding(unsigned long long id, CGCityBuildingSize &size) __asm__("FUN_09363424");
     virtual int hasFreeMemory() const = 0;
     virtual void v17();
     virtual int isReady() const = 0;

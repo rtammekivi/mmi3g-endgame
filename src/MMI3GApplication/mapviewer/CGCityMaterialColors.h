@@ -31,6 +31,12 @@ struct CGCityMaterialColors {
     const CGCityColor &specular() const { return m_specular; }
     unsigned char shininess() const { return m_shininess; }
 
+    void setSpecular(const CGCityColor &specular, unsigned char shininess)
+    {
+        m_specular = specular;
+        m_shininess = shininess;
+    }
+
     int isInvisible() const __asm__("FUN_0936b150");
     int compare(const CGCityMaterialColors &other) const __asm__("FUN_0936af00");
 
@@ -41,9 +47,13 @@ struct CGCityMaterialColors {
 };
 
 typedef CHBMapEntry<unsigned, CGCityMaterialColors> CGCityLandUseMaterial;
+template <> CGCityLandUseMaterial::CHBMapEntry();
 template <> CGCityLandUseMaterial::~CHBMapEntry();
 
 struct CGCityLandUseMaterials {
+    void resize(int count, const CGCityLandUseMaterial &value) __asm__("FUN_093663bc");
+    void reserve(int capacity) __asm__("FUN_093662ec");
+    int insertSorted(const CGCityLandUseMaterial &entry) __asm__("FUN_09366a70");
     int find(const CGCityLandUseMaterial &entry) const __asm__("FUN_093665a8");
     const CGCityLandUseMaterial &operator[](int index) const __asm__("FUN_09364824");
 

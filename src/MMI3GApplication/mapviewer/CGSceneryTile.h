@@ -13,6 +13,8 @@ struct CGSceneryMeshes : CHBList<CGSceneryMesh> {
     void removeAll() { resize(0, CGSceneryMesh()); }
 };
 
+template <> const CGSceneryBuffer &CHBList<CGSceneryBuffer>::operator[](int index) const;
+
 struct CGSceneryBuffers : CHBList<CGSceneryBuffer> {
     CGSceneryBuffers();
     ~CGSceneryBuffers();
@@ -52,6 +54,7 @@ public:
 
     void clear() __asm__("FUN_0936dc7c");
     void setScale(const CGSceneryPoint &scale) __asm__("FUN_0936bc84");
+    const CGSceneryBuffers &buffers() const { return m_buffers; }
     const CGSceneryMesh &mesh(int array) const { return m_meshes[array]; }
 
 protected:

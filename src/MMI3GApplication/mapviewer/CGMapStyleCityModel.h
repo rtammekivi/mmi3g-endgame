@@ -49,6 +49,7 @@ class CGMapOpaqueColor {
 public:
     CGMapOpaqueColor(unsigned rgb = 0) : m_value(rgb | 0xff000000) {}
     ~CGMapOpaqueColor() {}
+    unsigned value() const { return m_value; }
 
 private:
     unsigned m_value;
@@ -116,15 +117,24 @@ public:
     void clear() { resize(0, CGMapLandUseColor()); }
     void resize(int count, const CGMapLandUseColor &value) __asm__("FUN_092750b4");
     void insert(const unsigned &type, const CGMapOpaqueColor &color) __asm__("FUN_09274f84");
+    int count() const { return m_count; }
+    const CGMapLandUseColor &operator[](int index) const __asm__("FUN_092744b8");
 
 private:
-    int m_0[7];
+    int m_count;
+    int m_4[6];
 };
 
 class CGMapStyleCityModel {
 public:
     CGMapStyleCityModel(CGMapStyleContext *context);
     void update(int isStyleChanged, int isForced) __asm__("FUN_09275138");
+    const CGMapOpaqueColor &ambient() const { return m_32; }
+    const CGMapOpaqueColor &diffuse() const { return m_36; }
+    const CGMapOpaqueColor &specular() const { return m_40; }
+    float shininess() const { return m_44; }
+    const CGMapOpaqueColor &landUseColor() const { return m_60; }
+    const CGMapLandUseColors &landUseColors() const { return m_landUseColors; }
     float landUseHeight() const { return m_56; }
     float scale(unsigned type) const { return type < (unsigned)m_scales.count() ? m_scales[type] : 1.0f; }
     const CGMapDetailLevels &detailLevels() const { return m_detailLevels; }
