@@ -1,0 +1,150 @@
+#ifndef CGGLOBEGEOMETRY_H
+#define CGGLOBEGEOMETRY_H
+
+#pragma interface
+
+void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+
+extern const char fileCGGlobeRenderer[] __asm__("s_09a094c0");
+
+struct SGGlobePosition {
+    SGGlobePosition() : m_x(0), m_y(0) {}
+    SGGlobePosition(double x, double y) : m_x(x), m_y(y) {}
+    SGGlobePosition(const SGGlobePosition &other) : m_x(other.m_x), m_y(other.m_y) {}
+    SGGlobePosition &operator=(const SGGlobePosition &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        return *this;
+    }
+    double x() const { return m_x; }
+    double y() const { return m_y; }
+
+    double m_x;
+    double m_y;
+};
+
+template <class T> struct SGGlobeOffset {
+    SGGlobeOffset() {}
+    SGGlobeOffset(const SGGlobeOffset &other) : m_x(other.m_x), m_y(other.m_y) {}
+
+    T m_x;
+    T m_y;
+};
+
+struct SGGlobeArea {
+    SGGlobeArea();
+    SGGlobeArea(const SGGlobeArea &other);
+    SGGlobeArea(const SGGlobePosition &position, const SGGlobePosition &size);
+    SGGlobeArea &operator=(const SGGlobeArea &other) __asm__("FUN_092e6a08");
+    SGGlobeArea &normalize() __asm__("FUN_092e6944");
+    SGGlobeArea &intersect(const SGGlobeArea &other) __asm__("FUN_092e6a54");
+    int isEmpty() const { return m_size.x() == 0 || m_size.y() == 0; }
+    double left() const { return m_position.x(); }
+    double top() const { return m_position.y(); }
+    double right() const { return m_position.x() + m_size.x(); }
+    double bottom() const { return m_position.y() + m_size.y(); }
+
+    SGGlobePosition m_position;
+    SGGlobePosition m_size;
+};
+
+struct SGGlobeRect {
+    SGGlobeRect &operator=(const SGGlobeRect &other) __asm__("FUN_092e27d0");
+    SGGlobeRect &normalize() __asm__("FUN_092e5468");
+
+    float m_x;
+    float m_y;
+    float m_width;
+    float m_height;
+};
+
+struct SGGlobeKnot {
+    SGGlobeKnot();
+    SGGlobeKnot(const SGGlobeKnot &other);
+    SGGlobeKnot &operator=(const SGGlobeKnot &other) __asm__("FUN_092e59b8");
+
+    SGGlobePosition m_position;
+    int m_16;
+    int m_20;
+};
+
+struct SGGlobeKey {
+    SGGlobeKey();
+    SGGlobeKey(const float &time, const SGGlobeKnot &knot);
+
+    float m_time;
+    SGGlobeKnot m_knot;
+};
+
+class CGGlobeVector {
+public:
+    enum { Size = 4 };
+
+    CGGlobeVector()
+    {
+        for (int i = 0; i < Size; i++)
+            m_values[i] = 0;
+    }
+    CGGlobeVector(float x, float y, float z, float w)
+    {
+        m_values[0] = x;
+        m_values[1] = y;
+        m_values[2] = z;
+        m_values[3] = w;
+    }
+    CGGlobeVector(const CGGlobeVector &other);
+    CGGlobeVector &operator=(const CGGlobeVector &other)
+    {
+        if (&other != this) {
+            for (int i = 0; i < Size; i++)
+                m_values[i] = other[i];
+        }
+        return *this;
+    }
+    const float &operator[](unsigned index) const
+    {
+        if (index >= Size)
+            hbAssertFailed(331, fileCGGlobeRenderer);
+        return m_values[index];
+    }
+    CGGlobeVector operator-(const CGGlobeVector &other) const __asm__("FUN_092e4834");
+
+private:
+    float m_values[Size];
+};
+
+struct SGGlobePlane {
+    SGGlobePlane() : m_distance(0) {}
+
+    CGGlobeVector m_normal;
+    CGGlobeVector m_origin;
+    float m_distance;
+};
+
+struct SGGlobeAngles {
+    SGGlobeAngles() : m_x(0), m_y(0) {}
+
+    float m_x;
+    float m_y;
+};
+
+class CGGlobeFrustum {
+public:
+    enum { PlaneCount = 6 };
+
+    CGGlobeFrustum();
+    void setScale(const CGGlobeVector &scale) __asm__("FUN_092e4730");
+
+private:
+    SGGlobePlane m_planes[PlaneCount];
+    SGGlobeAngles m_rotation;
+    SGGlobeAngles m_position;
+    float m_width;
+    float m_height;
+    CGGlobeVector m_origin;
+    CGGlobeVector m_scale;
+    SGGlobeAngles m_offset;
+};
+
+#endif

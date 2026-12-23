@@ -3,10 +3,12 @@
 08044020 src/devb-sdc-hbfpga/module.c .rodata=08057150 .bss=0805cb20 -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time
 08044260 src/devb-sdc-hbfpga/info.c .rodata=080571e8 -O2 -fno-regmove
 08044480 src/devb-sdc-hbfpga/sdc_hw.c .rodata=08057340 -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time -redefine-sym=sdc_event=d_0805cd0c
+08046ce0 src/devb-sdc-hbfpga/sdc_init.c .rodata=08057ac4 -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time
 08047860 src/devb-sdc-hbfpga/sdc_card.c .rodata=08057d3c .data=0805b958 .bss=0805cb74 -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time
 08048480 src/devb-sdc-hbfpga/sdc_ident.c .rodata=08057f24 .data=0805b998 -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time -fno-trapping-math
-0804ed60 src/devb-sdc-hbfpga/main.c .rodata=080590f0 .data=0805bea4 .bss=0805cb7c -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time -redefine-sym=sdc_ext=d_0805cccc -redefine-sym=sdc_init=FUN_08046ce0
-08050a00 src/devb-sdc-hbfpga/attach.c .rodata=08059548 .bss=0805cc20 -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time -redefine-sym=sdc_ext=d_0805cccc -redefine-sym=sdc_enumerate=FUN_08050340
+0804ed60 src/devb-sdc-hbfpga/main.c .rodata=080590f0 .data=0805bea4 .bss=0805cb7c -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time -redefine-sym=sdc_ext=d_0805cccc
+08050340 src/devb-sdc-hbfpga/sdc_enumerate.c .rodata=08059464 .bss=0805cc18 -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time -redefine-sym=sdc_ext=d_0805cccc
+08050a00 src/devb-sdc-hbfpga/attach.c .rodata=08059548 .bss=0805cc20 -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time -redefine-sym=sdc_ext=d_0805cccc
 08051860 src/devb-sdc-hbfpga/sim.c .rodata=08059810 .bss=0805cc34 -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time -redefine-sym=sdc_ext=d_0805cccc
 08052e00 src/devb-sdc-hbfpga/pcidma.c .rodata=08059a18 .data=0805bef4 .bss=0805cc38 -O2 -fpic -redefine-sym=_pcidma_setup_fpga=FUN_080540c0
 080537e0 src/devb-sdc-hbfpga/pcidma_fpga.c .rodata=08059be8 .data.rel.ro.local=0805b6c0 .data.rel.local=0805bf24 .bss=0805cc40 -O2 -fpic
@@ -15,4 +17,4 @@
 08054d60 src/deva-ctrl-hbfacb/pcidma_7780.c .rodata=0805a0c0 .data.rel.ro.local=0805b718 .data.rel.local=0805c314 .bss=0805ccc4 -O2 -fpic
 08055580 src/deva-ctrl-hbfacb/pcidma_7785.c .rodata=0805a228 .data.rel.ro.local=0805b74c .data.rel.local=0805c5e4 .bss=0805ccc8 -O2 -fpic
 08055da0 src/deva-ctrl-hbfab/pcidma_bitfield.c .rodata=0805a390 -O2 -fpic
-08056120 src/devb-sdc-hbfpga/fmod_version.c -O2 -fpic
+08056120 src/devb-sdc-hbfpga/fmod.c .rodata=0805a39c -O2 -fpic -fno-unit-at-a-time

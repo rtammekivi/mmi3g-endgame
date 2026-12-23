@@ -37,7 +37,7 @@ typedef struct channel {
     int count;
     int fc;
     buffer_t *buffer;
-    int (*handler)(const char *data);
+    int (*handler)(int channel, const char *data, int size);
 } channel_t;
 
 typedef struct multicons {
@@ -45,9 +45,13 @@ typedef struct multicons {
     unsigned char command;
     char escaped;
     char pending;
-    unsigned char out_escape;
-    char out_command;
-    char f6[6];
+    union {
+        struct {
+            unsigned char out_escape;
+            char out_command;
+        };
+        char out[8];
+    };
     int in_channel;
     int out_channel;
     pthread_mutex_t mutex;

@@ -26,7 +26,7 @@ void glDisableClientState(int array);
 void glShadeModel(int mode);
 }
 
-void CG3DBrunnelMgr::drawAll(float scale, int layer, int, int flags, CGBrunnelTextures *textures, void *view)
+void CG3DBrunnelMgr::drawAll(float scale, int layer, int, CGVertexBufferManager *manager, CGBrunnelTextures *textures, void *view)
 {
     CHBTrace trace(&traceBrunnelDrawAll);
     trace.info(textScale, m_is3D, layer, m_maximumScale);
@@ -43,9 +43,9 @@ void CG3DBrunnelMgr::drawAll(float scale, int layer, int, int flags, CGBrunnelTe
         textures->shadow()->bind();
         CGBrunnelRoadList roads;
         for (int i = 0; i < m_brunnels.count(); i++)
-            m_brunnels[i]->draw(flags, roads);
+            m_brunnels[i]->draw(manager, roads);
         for (int i = 0; i < roads.count(); i++)
-            roads[i]->draw(flags);
+            roads[i]->draw(manager);
         glShadeModel(GL_SMOOTH);
         glDisableClientState(GL_COLOR_ARRAY);
         glDisableClientState(GL_TEXTURE_COORD_ARRAY);

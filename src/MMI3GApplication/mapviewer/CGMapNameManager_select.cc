@@ -33,7 +33,7 @@ void CGMapNameManager::findSelected(const SGMapNameKey &key, CGMapNameIcon *&ico
             if (box) {
                 if (!container) {
                     if (!key.m_tile && !key.m_element) {
-                        if (box->m_geoPosition == (const SGMapNamePoint &)key.m_12)
+                        if (box->m_geoPosition == key.m_position)
                             container = box;
                     } else if (key.m_tile == 1 && key.m_element == 1) {
                         item = box->indexOf(key.m_32, key.m_28);
@@ -64,7 +64,7 @@ void CGMapNameManager::findSelected(const SGMapNameKey &key, CGMapNameIcon *&ico
         SGMapSignTypes types = signTypes;
         for (unsigned i = 0; (!target) & (i < 2); i++) {
             target = (CGMapNameTopTargetTMC *)m_names[types.m_types[i]].m_first;
-            while (target && !(target->m_id == key.m_category && target->m_index == key.m_element && target->m_geoPosition == (const SGMapNamePoint &)key.m_12))
+            while (target && !(target->m_id == key.m_category && target->m_index == key.m_element && target->m_geoPosition == key.m_position))
                 target = (CGMapNameTopTargetTMC *)target->m_next;
         }
     }

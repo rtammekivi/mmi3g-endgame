@@ -23,8 +23,8 @@ int parse_options(int argc, char *argv[], area_t *areas)
 
     while ((c = getopt(argc, argv, "c:s:vbrD:d:A:")) != -1) {
         switch (c) {
-        case 'v':
-            verbose++;
+        case 'c':
+            config_file = optarg;
             break;
         case 's':
             value = strtoul(optarg, NULL, 0);
@@ -35,8 +35,22 @@ int parse_options(int argc, char *argv[], area_t *areas)
                 ret = -1;
             }
             break;
+        case 'v':
+            verbose++;
+            break;
+        case 'b':
+            foreground = 1;
+            break;
         case 'r':
             poweron = 1;
+            break;
+        case 'D':
+            delay = strtoul(optarg, NULL, 0);
+            if (delay > 32767) {
+                hb_error("Delay for DMA thread out of range 0..32767");
+                ret = -1;
+            } else
+                dma_delay = delay & 32767;
             break;
         case 'd':
             if (optarg != NULL) {
@@ -47,24 +61,10 @@ int parse_options(int argc, char *argv[], area_t *areas)
                     strcpy(dll + 8, optarg);
                     memcpy(dll + len - 4, ".so", 4);
                 } else {
-                    ret = -1;
                     hb_error("Cannot allocate memory for dll name");
+                    ret = -1;
                 }
             }
-            break;
-        case 'c':
-            config_file = optarg;
-            break;
-        case 'b':
-            foreground = 1;
-            break;
-        case 'D':
-            delay = strtoul(optarg, NULL, 0);
-            if (delay > 32767) {
-                hb_error("Delay for DMA thread out of range 0..32767");
-                ret = -1;
-            } else
-                dma_delay = delay & 32767;
             break;
         case 'A':
             base = strtoul(optarg, &end, 0);

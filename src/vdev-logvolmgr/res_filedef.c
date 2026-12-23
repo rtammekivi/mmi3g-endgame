@@ -67,6 +67,30 @@ int res_filedef_check_chunk(int fd, off64_t offset, const void *digest, long lon
     return ret;
 }
 
+char *res_filedef_alloc_filename(res_filedef_t *def, const char *name)
+{
+    char *dir;
+    char *path;
+
+    if (RES_BADOBJ(def) || RES_BADOBJ(name))
+        return NULL;
+    dir = strdup(def->path);
+    if (dir != NULL) {
+        path = lvm_join_path(dirname(dir), name);
+        if (path == NULL) {
+            LVM_TRACE(LVM_LOG_ERROR, 871, "Error, could not allocate path names\n");
+            free(dir);
+            return NULL;
+        }
+    } else {
+        LVM_TRACE(LVM_LOG_ERROR, 878, "Error, could not copy path name\n");
+        free(dir);
+        return NULL;
+    }
+    free(dir);
+    return path;
+}
+
 int res_filedef_check_authentication(res_filedef_t *def, const char *path)
 {
     unsigned char digest[0x10];
@@ -375,6 +399,32 @@ int res_filedef_if_mount(res_object_t *obj, int arg)
         res_env_process_stop(&process, ret);
     }
     return ret;
+}
+
+int res_filedef_if_dismount(res_object_t *obj)
+{
+    res_filedef_t *def = (res_filedef_t *)obj;
+
+    if (def->base.info.mounted) {
+        if (def->base.callbacks.idle != NULL) {
+            res_cb_change_t change = { 0 };
+
+            change.name = def->base.info.name;
+            change.obj = obj;
+            ((res_event_t)def->base.callbacks.idle)(0, 0, &change);
+        }
+        if (def->dbc_running)
+            tool_dbc_terminate(def->dbc_pid);
+        if (def->base.callbacks.changed != NULL) {
+            res_cb_change_t change = { 0 };
+
+            change.name = def->base.info.name;
+            change.obj = obj;
+            def->base.callbacks.changed(0, 0, &change);
+        }
+        def->base.info.mounted = 0;
+    }
+    return 0;
 }
 
 res_object_t *res_filedef_create(const char *name, const res_child_args_t *args)

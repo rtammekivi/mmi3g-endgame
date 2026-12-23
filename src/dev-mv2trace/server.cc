@@ -135,6 +135,9 @@ struct X08049178 {
     virtual void f4();
     virtual void f5();
     virtual int f6();
+    virtual void f7();
+    virtual int f8();
+    virtual unsigned int f9();
 };
 
 struct O0804911c;
@@ -174,11 +177,19 @@ struct D08047d54 : B0804911c {
     int m211c;
     L08047e64 m2120;
     U08047a6c m216c;
-    int m21a8[4];
+    unsigned long long m21a8;
+    unsigned long long m21b0;
     D08047d54(X08049178 *x);
+    int start() __asm__("FUN_08047e84");
     void notify(int id);
     static D08047d54 *instance();
 };
+
+D08047d54::D08047d54(X08049178 *x)
+    : B0804911c(x), m2100(0), m2104(0), m211c(x->f8() ^ 1), m21a8(x->f9() * 1000000000ULL), m21b0(0)
+{
+    m2100 = start();
+}
 
 extern D08047d54 *instance08047f6c __asm__("d_080504c8");
 

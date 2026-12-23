@@ -55,6 +55,28 @@ int cmd_verbosity(const char *arg, const char *arg2)
     return 0;
 }
 
+int cmd_vopts(const char *arg, const char *arg2)
+{
+    const char *p = NULL;
+    unsigned int flags = 0;
+
+    if (arg != NULL && arg2 != NULL) {
+        if (strncmp("set", arg, 3) == 0) {
+            verbose_parse(&mc_scope, arg2, 0);
+        } else if (strncmp("unset", arg, 3) == 0) {
+            for (p = arg2; *p != '\0'; p++) {
+                verbose_parse(&flags, p, 1);
+                MC_DEBUG(0, 0x100000, "unset flg 0x%08x\n", flags);
+                if (flags & mc_scope)
+                    mc_scope ^= flags;
+                flags = 0;
+            }
+        }
+    }
+    mc_print(0, "verbosity %d, scope 0x%08x\n", mc_verbosity, mc_scope);
+    return 0;
+}
+
 int cmd_list(const char *arg, const char *arg2)
 {
     char buf[0x80];
@@ -74,6 +96,26 @@ int cmd_list(const char *arg, const char *arg2)
     buf[n - 1] = '\n';
     buf[n] = '\0';
     mc_print(0, "%s", buf);
+    return 0;
+}
+
+int console_parse_command(console_t *con, char c)
+{
+    switch (console->parser->state(console->parser, c)) {
+    case 1:
+        MC_DEBUG(3, 0x100000, "end parsing command\n");
+        console->current = console_parse;
+        conf_parser_commit(console->parser);
+        console->parser = NULL;
+        mc_signals |= 0x6000;
+        break;
+    case -1:
+        mc_print(0, "ERROR parsing command!\n");
+        console->current = console_parse;
+        free(console->parser);
+        console->parser = NULL;
+        break;
+    }
     return 0;
 }
 
@@ -113,6 +155,43 @@ int console_shift(char *buf, int size, int n)
         MC_DEBUG(3, 0x100000, "< %c (%02x)\n", buf[i], buf[i]);
     }
     return rest;
+}
+
+int console_input(console_t *con, char *buf, int size)
+{
+    int i;
+    int n;
+    int back;
+
+    i = 0;
+    while (i < size) {
+        if (buf[i] != 3) {
+            if (buf[i] == 8) {
+                if (i > 0) {
+                    n = 2;
+                    back = 1;
+                } else {
+                    n = 1;
+                    back = 0;
+                }
+                console_shift(&buf[i - back], size - i, n);
+                size -= n;
+                if (i > 0)
+                    i--;
+            } else {
+                i++;
+            }
+        } else {
+            buf += i + 1;
+            size -= i + 1;
+            i = 0;
+        }
+    }
+    for (i = 0; i < size; i++) {
+        MC_DEBUG(3, 0x100000, "! %c\n", buf[i]);
+        console->current(console, buf[i]);
+    }
+    return i;
 }
 
 int console_run_file(const char *path)

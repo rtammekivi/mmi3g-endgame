@@ -3,6 +3,7 @@
 
 #include "CHBList.h"
 #include "CGColor.h"
+#include "CGVertexBufferManager.h"
 
 struct SGModelVector {
     SGModelVector() : m_x(0), m_y(0), m_z(0) {}
@@ -65,24 +66,6 @@ template <> const SGModelVector &CHBList<SGModelVector>::operator[](int index) c
 template <> const int &CHBList<int>::operator[](int index) const __asm__("FUN_080d3950");
 template <> const UInt8 &CHBList<UInt8>::operator[](int index) const __asm__("FUN_08085ec0");
 template <> SGGLModelPart &CHBList<SGGLModelPart>::operator[](int index) __asm__("FUN_092a9b94");
-
-struct SGVertexBuffer {
-    int m_0;
-    char *m_data;
-};
-
-class CGVertexBufferManager {
-public:
-    int allocate(int size) __asm__("FUN_093c492c");
-    void upload(int offset, int size, const void *data) __asm__("FUN_093c34a4");
-    void bind(int buffer) __asm__("FUN_093c43fc");
-    void unbind() __asm__("FUN_093c3458");
-    char *data() const { return m_buffer->m_data; }
-
-private:
-    int m_0[7];
-    SGVertexBuffer *m_buffer;
-};
 
 template <> int &CHBList<int>::operator[](int index) __asm__("FUN_08073230");
 template <> void CHBList<int>::insert(int index, int count, const int *values) __asm__("FUN_0806dee8");

@@ -31,7 +31,7 @@ static inline int both(int a, int b)
 }
 
 int CG3DBrunnelMgr::addRoutePart(float scale, const CGBrunnelTile &tile, const int element, const int, const SGBrunnelRoutePoint *points, const int count,
-                                 void *style)
+                                 const CGGRLineStyle *style)
 {
     CHBTrace trace(&traceAddRoutePart);
     if (!isBrunnelRouteEnabled)
@@ -57,7 +57,7 @@ int CG3DBrunnelMgr::addRoutePart(float scale, const CGBrunnelTile &tile, const i
             if (both(level == segmentLevel, id == segmentId) && part.m_element == m_segments[i].m_element) {
                 trace.info(textKnownPart);
                 if (m_segments[i].m_route) {
-                    m_segments[i].m_route->setStyle(style);
+                    m_segments[i].m_route->setRouteStyle(style);
                     trace.info(textUpdateStyle);
                 }
                 if (m_segments[i].m_tile.isOlderThan(tile)) {

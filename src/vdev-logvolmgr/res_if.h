@@ -1,19 +1,20 @@
 #ifndef RES_IF_H
 #define RES_IF_H
 
-#include "res_object.h"
+#include "res_base.h"
 
 int res_if_quick_check(const char *name, const char *owner) __asm__("FUN_08057180");
 int res_if_replace_package_on_storage_dev_with_package_by_name(const char *owner, const char *name, const char *target, const char *old,
-    void *options) __asm__("FUN_08057240");
-int res_if_install_package_to_storage_dev_by_name(const char *owner, const char *name, const char *target, void *options)
+    int flags) __asm__("FUN_08057240");
+int res_if_install_package_to_storage_dev_by_name(const char *owner, const char *name, const char *target, int flags)
     __asm__("FUN_08057880");
 int res_if_initialize_storagedev(const char *name) __asm__("FUN_08057c00");
-int res_if_create_storage_device(const char *name, const char *path) __asm__("FUN_08057d20");
+int res_if_create_storage_device(const char *name, const res_storagedev_args_t *args) __asm__("FUN_08057d20");
 int res_if_mount_storage_device(const char *name) __asm__("FUN_08057e60");
 int res_if_discard_orphans(const char *owner) __asm__("FUN_08057f20");
 int res_if_remove_file_definition(const char *owner, const char *name) __asm__("FUN_08058100");
 int res_if_remove_package(const char *owner, const char *name) __asm__("FUN_08058220");
+int res_if_show_resources(const char *owner) __asm__("FUN_08058440");
 int res_if_show_package(const char *owner, const char *name) __asm__("FUN_08058660");
 int res_install_package_to_filedb(res_object_t *package, res_object_t *filedb) __asm__("FUN_08058e40");
 int res_if_destroy_storage_device(const char *name) __asm__("FUN_08058e80");

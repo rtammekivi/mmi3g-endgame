@@ -82,7 +82,31 @@ struct SGMapSelectionCircle {
     int m_16;
 };
 
+struct SGMapNameKeyId {
+    void set(const SGMapNameKeyId &other)
+    {
+        m_tile = other.m_tile;
+        m_number = other.m_number;
+    }
+
+    unsigned long long m_tile;
+    int m_number;
+};
+
 struct SGMapNameKey {
+    SGMapNameKey &operator=(const SGMapNameKey &other)
+    {
+        ((SGMapNameKeyId *)this)->set((const SGMapNameKeyId &)other);
+        m_position = other.m_position;
+        m_20 = other.m_20;
+        m_type = other.m_type;
+        m_28 = other.m_28;
+        m_32 = other.m_32;
+        m_36 = other.m_36;
+        m_40 = other.m_40;
+        return *this;
+    }
+
     void set(int category, int number, int type)
     {
         m_category = category;
@@ -112,8 +136,7 @@ struct SGMapNameKey {
             int m_number;
         };
     };
-    int m_12;
-    int m_16;
+    SGMapNamePoint m_position;
     int m_20;
     int m_type;
     int m_28;
@@ -210,6 +233,8 @@ public:
     void placeLine(CGMapNameContext *view, SGMapNameLineSource *source, int type) __asm__("FUN_09287f20");
     void placeLandmark(CGMapNameContext *view, const SGMapNameSource &source, int type) __asm__("FUN_092881d8");
     int placePresorted(CGMapNameContext *view) __asm__("FUN_09288344");
+    int beginPositions(CGMapNameContext *context, unsigned reasons, const SGMapNamePoint &offset, unsigned scale, int areTilesAdded,
+                       int areTilesRemoved, SGMapNameKinds kinds, int isLast) __asm__("FUN_0928ff1c");
     int step(CGMapNameContext *view) __asm__("FUN_0928e954");
     int findPositions(CGMapNameContext *view) __asm__("FUN_0928ab14");
     void finishPositions(CGMapNameContext *view) __asm__("FUN_0928db8c");
@@ -232,6 +257,7 @@ public:
 
 private:
     CGMapNameValidator *validator() { return (CGMapNameValidator *)&m_vtables[2]; }
+    int *const &drawnTypes() const { return m_drawnTypes; }
     CGMapCollision *collisions() { return (CGMapCollision *)m_384; }
     void setKindVisible(int kind, int isVisible)
     {
@@ -264,6 +290,7 @@ private:
         showName(name);
         return 1;
     }
+    int isPoiState() const { return m_state == StatePoi || m_state == StateRoute; }
     inline void markSource(const SGMapNameSource &source, int isPlaced);
     SGMapCollisionState &collisionState() { return *(SGMapCollisionState *)m_384; }
     CGMapNameDrawContext *device() const { return m_device; }
@@ -287,8 +314,8 @@ private:
 
     int m_vtables[4];
     CGMapNameArray m_names[TypeCount];
-    int m_328[2];
-    int m_336[2];
+    SGMapNamePoint m_size;
+    SGMapNamePoint m_offset;
     SGMapNamePoint m_center;
     SGMapSelectionCircle m_circle;
     int *m_drawnTypes;
@@ -303,8 +330,8 @@ private:
     SGMapNameKey m_selection;
     SGMapNameKey m_target;
     SGMapNameMutex m_mutex;
-    int m_1200[2];
-    int m_1208[2];
+    SGMapNamePoint m_1200;
+    SGMapNamePoint m_1208;
     int m_isSelectionChanged;
     int m_1220;
     CGMapSelectionListener *m_listener;
@@ -319,8 +346,9 @@ private:
     int m_density;
     int m_margin;
     int m_isPoiSearchLimited;
-    CGMapNameRect m_1300;
-    int m_1316[2];
+    CGMapNameRect m_area;
+    int m_isPerspective;
+    int m_isZoomingOut;
     int m_language;
     CGMapStyleHandler *m_styles;
     CGMapNameDrawContext *m_device;
@@ -328,7 +356,7 @@ private:
     int m_1340;
     SGMapNameKinds m_progress;
     int m_isJustRotated;
-    int m_1352;
+    int m_areTilesChanged;
     int m_priority;
     int m_isFinished;
     unsigned m_subStep;

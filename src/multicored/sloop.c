@@ -38,6 +38,7 @@ typedef struct sloop {
 
 extern int sloop_pid __asm__("d_080606b8");
 extern pthread_t sloop_thread __asm__("d_080606bc");
+extern int sloop_signals __asm__("d_080606c0");
 
 int sloop_add(sloop_t *loop, conn_socket_t *sock) __asm__("FUN_08056300");
 int sloop_wr_check(sloop_t *loop, unsigned int fd, int mode) __asm__("FUN_08056a00");
@@ -60,6 +61,69 @@ extern struct {
     int f0[6];
     unsigned int next;
 } sloop_poll __asm__("d_08060440");
+
+void *net_entities_init(void) __asm__("FUN_08058880");
+int conn_socket_expire(void) __asm__("FUN_08056040");
+sloop_t *sloop_init(sloop_t *loop, unsigned char max) __asm__("FUN_080560e0");
+
+sloop_t *sloop_init(sloop_t *loop, unsigned char max)
+{
+    sloop_t *sl = loop;
+    int allocated = 0;
+
+    net_entities_init();
+    sloop_signals = 0;
+    sloop_pid = getpid();
+    if (loop == NULL) {
+        sl = malloc(sizeof(*sl));
+        if (sl == NULL)
+            return NULL;
+        memset(sl, 0, sizeof(*sl));
+        allocated = 1;
+        sl->sockets = NULL;
+        sl->pending = NULL;
+    }
+    FD_ZERO(&sl->readable);
+    FD_ZERO(&sl->writable);
+    FD_ZERO((fd_set *)sl->f100);
+    sl->max = max;
+    sl->f141 = 0;
+    sl->count = 0;
+    if (max > 32)
+        max = 32;
+    if (sl->sockets == NULL) {
+        sl->sockets = malloc(max * sizeof(*sl->sockets));
+        if (sl->sockets == NULL) {
+            if (allocated)
+                free(sl);
+            sl = NULL;
+            return sl;
+        }
+    }
+    if (sl->pending == NULL) {
+        sl->pending = malloc(max * sizeof(*sl->pending));
+        if (sl->pending == NULL) {
+            if (allocated) {
+                free(sl->sockets);
+                free(sl);
+            }
+            sl = NULL;
+            return sl;
+        }
+    }
+    memset(sl->sockets, 0, max * sizeof(*sl->sockets));
+    memset(sl->pending, 0, max * sizeof(*sl->pending));
+    pthread_mutexattr_init(&sl->mutexattr);
+    pthread_mutex_init(&sl->mutex, &sl->mutexattr);
+    pthread_attr_init(&sl->attr);
+    pthread_attr_setinheritsched(&sl->attr, PTHREAD_EXPLICIT_SCHED);
+    pthread_attr_setdetachstate(&sl->attr, PTHREAD_CREATE_DETACHED);
+    sl->f1cc = 0;
+    sl->period = 500000;
+    sl->flags = 0;
+    sl->timeout = (int (*)(mc_config_t *, unsigned int))conn_socket_expire;
+    return sl;
+}
 
 int sloop_add(sloop_t *loop, conn_socket_t *sock)
 {
@@ -321,7 +385,3 @@ int sloop_start(sloop_t *loop, int threaded)
     return 0;
 }
 
-sloop_t *sloop_init(sloop_t *loop, unsigned char max) __asm__("FUN_080560e0");
-void *net_entities_init(void) __asm__("FUN_08058880");
-int conn_socket_expire(void) __asm__("FUN_08056040");
-extern int sloop_signals __asm__("d_080606c0");

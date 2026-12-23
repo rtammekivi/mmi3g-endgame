@@ -322,7 +322,7 @@ def derive(args):
     pairs = [(r, q, s, x.word(a), y.word(a + s)) for r, q, a, s in pools(ranges, shift)]
     pairs = [p for p in pairs if p[3] != p[4] and p[4] is not None]
     for r, q, s, v, w in pairs:
-        if m.at(v) is None and v in funcs and shift.get(q[0]) == s and y.lo <= w < text_end:
+        if m.at(v) is None and v in funcs and (shift.get(q[0]) == s or v == q[0]) and y.lo <= w < text_end:
             points[v] = w
     ends = list(points.values())
     taken = {m.at(f) for f in funcs} | {w for w in ends if ends.count(w) > 1}

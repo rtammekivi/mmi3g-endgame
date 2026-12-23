@@ -154,6 +154,26 @@ int tool_fsys_mount(const char *device, const char *path, int mode, int flags)
     return -1;
 }
 
+int tool_fsys_dismount(const char *device, const char *path, int mode, int flags)
+{
+    char cmd[0x800] = { 0 };
+    struct stat st;
+    int ret = -1;
+
+    if (stat(device, &st) != 0)
+        return -28;
+    if (mode)
+        snprintf(cmd, sizeof(cmd) - 1, "umount -f %s", path);
+    else
+        snprintf(cmd, sizeof(cmd) - 1, "umount -f %s", path);
+    LVM_TRACE(LVM_LOG_ERROR, 271, "umount command: [%s]\n", cmd);
+    if (system(cmd) == 0)
+        ret = 0;
+    if (ret == 0)
+        return 0;
+    return -1;
+}
+
 int tool_fsys_make_perm_symlink(const char *target, const char *path)
 {
     int ret;

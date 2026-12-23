@@ -83,6 +83,7 @@ class CGMapNameRect {
 public:
     CGMapNameRect() __asm__("FUN_080bbd60");
     CGMapNameRect(const SGMapNamePoint &origin, const SGMapNameSize &size);
+    CGMapNameRect(const CGMapNameRect &other);
     CGMapNameRect &unite(const CGMapNameRect &other) __asm__("FUN_08cf9dd0");
     CGMapNameRect &operator=(const CGMapNameRect &other) __asm__("FUN_080bbd40");
     CGMapNameRect &intersect(const CGMapNameRect &other) __asm__("FUN_08d51ac0");
@@ -139,6 +140,8 @@ public:
 class CGMapNameStyle;
 class CGMapName;
 
+struct SGPriorityEntry;
+
 class CGMapCollision {
 public:
     enum { ResultOccupied = 2 };
@@ -148,6 +151,7 @@ public:
                       int isExact, unsigned id);
     virtual void removeName(unsigned long long tile, unsigned short element, int type, void *names);
     void remove(const CGMapName *name) __asm__("FUN_092a13c4");
+    void setEntries(const SGPriorityEntry *entries, int count) __asm__("FUN_092a147c");
     void removeType(int type) __asm__("FUN_092a1420");
     void removeGlobal(int low, int high, int type, void *names, const SGMapNamePoint *position) __asm__("FUN_09283408");
     void begin(int type, CGMapName *name, int isBlocking, short element, int layer) __asm__("FUN_092a0e3c");
@@ -176,6 +180,7 @@ public:
 
     float scale() const { return m_scale; }
     void toMap(const CGMapNameRect &from, CGMapNameRect *to) __asm__("FUN_092a22f8");
+    void toScreen(const CGMapNameRect &from, CGMapNameRect *to) __asm__("FUN_092a237c");
 
     CGMapNameRect m_displayRect;
     CGMapNameStyle *m_style;
@@ -306,6 +311,9 @@ public:
     virtual void draw58();
     virtual void addFace(CGTexturedFace *face);
     virtual void removeFace(CGTexturedFace *face);
+    virtual void draw61();
+    virtual void draw62();
+    virtual void draw63(int kind, int x, int y);
 
     int m_4[4];
     CGMapNameTextureManager *m_textures;

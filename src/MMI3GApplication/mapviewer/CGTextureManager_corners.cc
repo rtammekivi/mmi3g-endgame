@@ -1,61 +1,9 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN17SGMapStyleTextureC1Ei=0x092afae4 __fpscr_values=0x09a61230 */
-void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+#include "CGTextureCorners.h"
 
-extern const char textureManagerFile[] __asm__("s_09a02840");
 extern const unsigned short noTextureStart __asm__("d_098336ec");
 extern const unsigned short noTextureEnd __asm__("d_098336ee");
-
-struct SGTextureSize {
-    int width() const { return m_width; }
-    int height() const { return m_height; }
-
-    int m_width;
-    int m_height;
-};
-
-struct SGTextureArea {
-    int x() const { return m_x; }
-    int y() const { return m_y; }
-    int m_x;
-    int m_y;
-    SGTextureSize m_size;
-};
-
-struct SGTextureCorner {
-    SGTextureCorner() {}
-    SGTextureCorner(unsigned short x, unsigned short y) : m_x(x), m_y(y) {}
-
-    void set(unsigned short x, unsigned short y)
-    {
-        m_x = x;
-        m_y = y;
-    }
-    unsigned short x() const { return m_x; }
-    unsigned short y() const { return m_y; }
-    SGTextureCorner &operator=(const SGTextureCorner &other)
-    {
-        m_x = other.m_x;
-        m_y = other.m_y;
-        return *this;
-    }
-
-    unsigned short m_x;
-    unsigned short m_y;
-};
-
-class CGTextureCorners {
-public:
-    void clear() __asm__("FUN_092afcc8");
-    void set(const SGTextureArea &area) __asm__("FUN_092afc00");
-    void set(const SGTextureCorner &from, const SGTextureCorner &to) __asm__("FUN_092afd8a");
-    static int isOverlapping(const void *, const CGTextureCorners &a, const CGTextureCorners &b) __asm__("FUN_092afd30");
-    static int commonSide(const void *, const CGTextureCorners &a, const CGTextureCorners &b) __asm__("FUN_092afdb0");
-
-private:
-    SGTextureCorner m_from;
-    SGTextureCorner m_to;
-};
 
 void CGTextureCorners::clear()
 {

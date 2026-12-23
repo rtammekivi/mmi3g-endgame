@@ -17,7 +17,6 @@ enum { TraceDebug = 8 };
 
 template <> CHBList<SGBrunnelVertex>::CHBList(const CHBList<SGBrunnelVertex> &other);
 template <> CHBList<SGBrunnelVertex>::~CHBList();
-template <> SGBrunnelVertex &CHBList<SGBrunnelVertex>::operator[](int index) __asm__("FUN_092a007c");
 template <> void CHBList<SGBrunnelSegment>::remove(int first, int last) __asm__("FUN_092a70f8");
 
 void CG3DBrunnelMgr::removeSegments(const CGBrunnelTile &tile, int level, unsigned long long id)

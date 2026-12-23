@@ -44,7 +44,7 @@ int CGMapNameManager::selectElement(const CNavLocation &location, int kind, CGMa
                 m_selection.m_element = icon->m_element;
                 m_selection.m_tile = icon->m_tile;
                 m_selection.m_20 = icon->id();
-                (SGMapNamePoint &)m_selection.m_12 = icon->m_geoPosition;
+                m_selection.m_position = icon->m_geoPosition;
                 m_selection.m_type = 2;
             } else {
                 SGMapNameSource *city = m_collection->findCity(town);
@@ -52,7 +52,7 @@ int CGMapNameManager::selectElement(const CNavLocation &location, int kind, CGMa
                     m_selection.m_element = city->m_element;
                     m_selection.m_tile = city->m_tile;
                     m_selection.m_20 = city->m_id;
-                    (SGMapNamePoint &)m_selection.m_12 = city->m_position;
+                    m_selection.m_position = city->m_position;
                     m_selection.m_type = 2;
                 }
             }

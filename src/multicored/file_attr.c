@@ -25,6 +25,38 @@ file_attr_t *io_attr_calloc(void)
     return attr;
 }
 
+int io_attr_init(file_attr_t *attr, const char *name, int mode)
+{
+    if (attr == NULL)
+        return -1;
+    if (name == NULL)
+        return -1;
+    if (attr->name != NULL)
+        return -1;
+    iofunc_attr_init(&attr->attr, mode, NULL, NULL);
+    attr->name = strdup(name);
+    if (attr->name == NULL) {
+        mc_print(0, "unable to allocate memory in io_attr_init()\n");
+        return -1;
+    }
+    attr->f5c = 0;
+    attr->attr.inode = inode_pool_get(inode_pool);
+    attr->attr.nlink = 1;
+    attr->attr.mode = mode;
+    attr->attr.uid = 0;
+    attr->attr.gid = 0;
+    attr->attr.mtime = 0;
+    attr->attr.atime = 0;
+    attr->attr.ctime = 0;
+    attr->attr.rdev = 0;
+    attr->buffer = NULL;
+    attr->f6c = 0;
+    attr->children = NULL;
+    attr->next = NULL;
+    attr->attr.nbytes = 0;
+    return 0;
+}
+
 void resmgr_lists_init(file_conn_t *conn)
 {
     pthread_mutex_init(&conn->mutex, NULL);

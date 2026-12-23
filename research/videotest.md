@@ -21,9 +21,14 @@ block did is unknown.
   the index early, a separate layer number variable, while/for forms, a flags variable, the else form of the vcap test,
   one inlined attach helper for both arms, index and test order, the arms swapped, `i = layerIndex` before the test. Global
   allocation ranks the index (13 references) before `&layer` (3); the firmware's order is the other way round.
+  In the `.greg` priorities the index would have to fall between `&vcap` (418) and the loop's `&layer` copy (612);
+  no source form tried moves it there.
 - `enterViewport` (08042000): only the entry of the viewport prompt loop differs. The firmware jumps to one copy of the
   `ret == 0 && value >= 0 && value < 10` test at the bottom, ours duplicates it at the entry. Ruled out: for/while/do forms
   of the outer loop, if/else, else-if and switch on the selection, both arm orders.
   The extra copy is made by bb-reorder (`.bbro`: `Duplicated bb 14` when connecting the trace that ends at the bottom of
   the outer loop). Also ruled out: `continue` instead of an inner loop, `for (;;)` with `break` for either prompt loop, a
   ternary for the heading, other splits of the `ret`/`value` test, compiling it in one file with the other units.
+  Closer with a limit variable per prompt loop (`max > value`), `int ret = 0` and `do`/`while` loops with `x1 = value`
+  after them: then the firmware still loads the `scanf` address into `r14` above the `'M'` test and tests the
+  selection once, ours twice.

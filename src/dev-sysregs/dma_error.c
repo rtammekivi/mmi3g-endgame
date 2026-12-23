@@ -10,79 +10,11 @@
 #include <sys/neutrino.h>
 #include <sys/siginfo.h>
 #include "device.h"
+#include "dma_error.h"
 #include "hblog.h"
 #include "sysregs.h"
 
-#define CORE_BASE 0xff000000ULL
-#define DMAC0_BASE 0xfc808000ULL
-#define DMAC1_BASE_7780 0xfc818000ULL
-#define DMAC1_BASE_7785 0xfcc08000ULL
-#define BSC_BASE 0xff801000ULL
-#define PCIECR_BASE 0xfe000000ULL
-#define MIM_BASE 0xfe800000ULL
-#define INT2B_BASE 0xffd40000ULL
-
-#define MAP_SIZE 0x1000
-#define MAP_PROT (PROT_READ | PROT_WRITE | PROT_NOCACHE)
-
-#define DMAOR_DME 0x0001
-#define DMAOR_AE 0x0004
-#define CHCR_DE 0x00000001
-#define CHCR_TS 0x00100018
-
-#define IRQ_DMAE_7780 0x2016
-#define IRQ_DMAE0_7785 0x2017
-#define IRQ_DMAE1_7785 0x202a
-
-#define SPIN_NS 1000
-
-typedef enum { CPU_7780 = 3, CPU_7785 = 4 } cpu_type_t;
-
-typedef struct {
-    uint32_t pvr;
-    uint32_t pvr_mask;
-    uint32_t prr;
-    uint32_t prr_mask;
-    cpu_type_t type;
-    int cut;
-    int channels;
-    const char *name;
-    const char *revision;
-} cpu_info_t;
-
-typedef struct {
-    volatile uint32_t *regs;
-    uint32_t sar;
-    uint32_t dar;
-    uint32_t tcr;
-    uint32_t chcr;
-    uint32_t error;
-} dma_channel_t;
-
-static struct {
-    uintptr_t dmac0;
-    uintptr_t dmac1;
-    uintptr_t bsc;
-    uintptr_t pciecr;
-    uintptr_t mim;
-    uintptr_t int2b;
-    volatile uint16_t *dmaor0_reg;
-    volatile uint16_t *dmaor1_reg;
-    volatile uint32_t *bsc_reg;
-    volatile uint32_t *pciecr_reg;
-    volatile uint32_t *mim_reg;
-    volatile uint32_t *int2b_reg;
-    int nchannels;
-    dma_channel_t *channels;
-    volatile uint16_t dmaor0;
-    volatile uint16_t dmaor1;
-    uint32_t bsc_value;
-    uint32_t pciecr_value;
-    uint32_t mim_value;
-    uint32_t int2b_value;
-    const cpu_info_t *cpu;
-    struct sigevent event;
-} dma;
+dma_state_t dma;
 
 static const cpu_info_t cpus[] = {
     { 0x10300700, 0xffffff00, 0x200, 0xffffff00, CPU_7785, 3, 12, "SH4A - 7785", "3rd cut or higher" },
@@ -92,8 +24,6 @@ static const cpu_info_t cpus[] = {
     { 0x10200600, 0xffffff00, 0x900, 0xfffffff0, CPU_7780, 1, 12, "SH4A - 7780", "1st cut" },
     { 0 },
 };
-
-static const struct sigevent *dma_error_isr(void *area, int id);
 
 static inline const cpu_info_t *detect_cpu(void)
 {
@@ -377,58 +307,4 @@ void *dma_error_thread(void *arg)
             hb_error("Unmap dma controller group 0 area failed %d (%s)", errno, strerror(errno));
     }
     return NULL;
-}
-
-static const struct sigevent *dma_error_isr(void *area, int id)
-{
-    int i;
-    uint32_t mask;
-
-    if (dma.cpu->type != CPU_7780 && dma.cpu->type != CPU_7785)
-        return NULL;
-    dma.dmaor0 = *dma.dmaor0_reg;
-    dma.dmaor1 = *dma.dmaor1_reg;
-    *dma.dmaor0_reg = dma.dmaor0 & ~DMAOR_AE;
-    *dma.dmaor1_reg = dma.dmaor1 & ~DMAOR_AE;
-    for (i = 0; i < dma.nchannels; i++) {
-        dma.channels[i].sar = dma.channels[i].regs[0];
-        dma.channels[i].dar = dma.channels[i].regs[1];
-        dma.channels[i].tcr = dma.channels[i].regs[2];
-        dma.channels[i].chcr = dma.channels[i].regs[3];
-    }
-    dma.bsc_value = *dma.bsc_reg;
-    dma.pciecr_value = *dma.pciecr_reg;
-    dma.mim_value = *dma.mim_reg;
-    dma.int2b_value = *dma.int2b_reg;
-    nanospin_ns(SPIN_NS);
-    for (i = 0; i < dma.nchannels; i++) {
-        mask = 0xffffffff;
-        switch (dma.channels[i].chcr & CHCR_TS) {
-        case 0x00000000:
-            mask = 0;
-            break;
-        case 0x00000008:
-            mask = 1;
-            break;
-        case 0x00000010:
-            mask = 3;
-            break;
-        case 0x00000018:
-            mask = 15;
-            break;
-        case 0x00100000:
-            mask = 31;
-            break;
-        }
-        dma.channels[i].error = dma.channels[i].sar & mask;
-        if (dma.channels[i].error)
-            dma.channels[i].error = 1;
-        if (dma.channels[i].dar & mask)
-            dma.channels[i].error |= 2;
-        if (dma.channels[i].tcr & mask)
-            dma.channels[i].error |= 4;
-        if (dma.channels[i].error != 0)
-            dma.channels[i].regs[3] = dma.channels[i].chcr & ~CHCR_DE;
-    }
-    return &dma.event;
 }

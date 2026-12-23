@@ -15,7 +15,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
 | Harman C (`FlexGPS.c` and siblings, hblog, main) | `0x08040220`-`0x0804e360` | GCC 3.4.4 PSP3 (`$GCC_3_4_4_SJLJ`) `-m4a -O3 -fno-regmove -fno-crossjumping -fdelayed-branch -fomit-frame-pointer`, QNX 6.3.2 headers, gas `--isa=sh4a --no-pad-data-sections` |
 | Harman C++ adapters (`FlexGps_NavLibUpdaterAdapt.cpp`, `GpsNavLibAdapter_drvd.cpp`) | `0x080480e0`-`0x08049400` | the Harman C flags as C++ (SjLj exceptions, RTTI on), QNX C++ headers |
 | QNX Dinkumware libcpp, no-exceptions build (`delop`, `newop`, `throw`, `gccex`) | `0x0804e360`-`0x0804e720` | `src/libcpp` with `$GCC_3_3_QNX` `-fno-exceptions -D_NO_EX` (`-libcpp`) |
-| NavLibs Sensors 4.14.0 (C++, `Sensors/`) | `0x0804e720`-`0x08059420` | Harman's flags as C++ (except `AtmelGpsUpdate::run` in asm) |
+| NavLibs Sensors 4.14.0 (C++, `Sensors/`) | `0x0804e720`-`0x08059420` | Harman's flags as C++ (`AtmelGpsUpdate.cpp` with `-m4`) |
 | NavLibs Util 1.40.4 (C++, `navlibs-util/`): string parser, bit reader, byte-order helpers, version, assert hook | `0x08059420`-`0x0805adc0` | Harman's flags as C++ |
 | libsupc++ (PIC), cp-demangle, eh_type | `0x0805adc0`-`0x08062d00` | `$GCC_3_4_4_SRC` with srv-drvflsh's runtime flags (`-supcxx`): the `.cc` files with `-ffunction-sections -fdata-sections`, `-drop=<section>` for what the original's `--gc-sections` removed |
 | libgcc `lib1funcs` (`movstr_i4`, `sdivsi3_i4`, `set_fpscr`, `udivsi3_i4`) | `0x08062d00`-`0x08062d80`, `0x08063fe0` | the SDK's `lib1funcs-3.4.s` (`lib1funcs:<L_name>`, `--no-pad-sections`) |
@@ -62,10 +62,9 @@ objects plus the asm generated from the firmware file for everything not yet in 
 
 ## Open
 
-- Harman C still in asm: the large functions (`FlexGPS_Manager` at `0x08044ca0`, main at `0x0804d3a0`) and the parked
-  ones below.
-- NavLibs Sensors: all units are in C++ under `src/vdev-flexgps/Sensors/` except `AtmelGpsUpdate::run` (`0x08057820`,
-  Parked).
+- Every function is in C or C++. Asm is left for `crt1`/`crti`/`crtn` and for data no object defines yet: the words at
+  `0x0808d6d4`-`0x0808d71c` and the values the libc objects do not cover.
+- NavLibs Sensors: all units are in C++ under `src/vdev-flexgps/Sensors/`.
   - `GpsConfigurator.cpp` (`0x0804e720`-`0x0804efa0`) is a whole unit built `-fno-unit-at-a-time` (functions in
     definition order, its non-virtual `poll`/`ubxReceived` between `setMessageList` and the other virtuals; no `.bss`).
   - `GpsNormalizer.cpp` (`0x0804efa0`-`0x08054240`) is a whole unit built `-fno-builtin` with unit-at-a-time: it opens
@@ -77,12 +76,9 @@ objects plus the asm generated from the firmware file for everything not yet in 
     through the `unsigned char` one.
   - `GpsUpdate.cpp` (`0x08054240`-`0x08054280`) emits the two unreferenced empty functions before `nmeaChecksumOk.cpp`
     and `Sensors::GpsUpdate`'s linkonce typeinfo (`0x08086340`-`0x08086360`) via a dead `typeid(GpsUpdate)`.
-  - `Sensors::AtmelGpsUpdate` (`0x08056de0`-`0x080593c0`, built with `-m4`): the constructors, `start` (with the
-    vtable/typeinfo at `0x08089158`-`0x08089194`), `getProgress`, `waitString`, `waitBytes`, `send`/`command`, and
-    `writeBlock` are in C++ (`src/vdev-flexgps/Sensors/AtmelGpsUpdate*.cpp`); the state machine `run` stays asm
-    (Parked). The adapter models the class as `GpsUpdater` in `navlibs.h` and binds its C1 constructor by an `export`
-    line; the vtable references `run` (`0x08057820`) by an `export` line.
-    The whole unit must end up in one object: `run` inlines `send`, `command` and `waitString`/`waitBytes`.
+  - `AtmelGpsUpdate.cpp` (`0x08056de0`-`0x080593c0`) is a whole unit built with `-m4`: `run` inlines `send`, `command`
+    and `waitString`/`waitBytes`. The adapter models the class as `GpsUpdater` in `navlibs.h` and binds its C1
+    constructor by an `export` line.
   - `ubxFrame.cpp` (`ubxChecksum`, `ubxFrameOk`, `ubxPack`, `ubxPackPoll`, `0x08054400`-`0x08054680`) is built
     `-fno-unit-at-a-time` like `GpsConfigurator.cpp`. `UbxFrame` has the checksum bytes at +6/+7 and a 256-byte payload.
   - `GpsUblox.cpp` and `GpsUBloxConfig.cpp` are whole units. `navlibs.h` declares the message classes in
@@ -90,24 +86,3 @@ objects plus the asm generated from the firmware file for everything not yet in 
     in `create` is one that reproduces regrename's register cycle, not necessarily the original's. The asserts take
     their `__FILE__`/`__LINE__` from `#line`.
 - libc: every member builds from source.
-
-## Parked
-
-- `Sensors::AtmelGpsUpdate` drafts are in `src/vdev-flexgps/park/AtmelGpsUpdate.cpp` (the whole unit, not built;
-  the matched members are the committed ones).
-  - `run` (`0x08057820`, the 26-state machine), 2628 of 3488: same size and case contents; all `send`s inline only
-    with unit-at-a-time. The original's frame is 128 with every array and char local in its own slot; ours is 100
-    because the block-scoped arrays of different cases share temp slots. `sendByte(const char &)` puts the byte
-    temporaries in the late slot group interleaved with `command(int)`'s and `sendInt`'s address-taken ints, in the
-    original's order (`92`-`124`). `const` arrays change nothing for the sharing.
-- Harman C drafts of the parked functions below are in `src/vdev-flexgps/park/` (not built).
-- `FUN_08044ca0` (`FlexGPS_Manager`, 6592 bytes), 1424 of 3296 (draft `src/vdev-flexgps/park/FlexGPS_Manager.c`, not built): same
-  size, jump tables, case-body order and string order as the original. It inlines static copies of
-  `FlexGPS_Timestamp`, `FlexGPS_StateName`, `FlexGPS_setUpdateMode`, `getCoreVersion` and `FlexGPS_Prepare` with
-  `s_<address>` literals. The arm orders that place the out-of-line blocks are `restartCnt <= 4` first in case 7,
-  the `StartAntennaThread() != 0` print first, and in case 4 the reset print before `state = 6`. After both
-  case-0 nanosleeps the original stores `ts.tv_sec = 1`. Left: global alloc gives r14 to `DbgLvlOut`'s address
-  and rematerialises `&DbgLvlInfo` at every call; the original does the reverse (r14 `&DbgLvlInfo`, r13 `&DbgFd`,
-  r12 `ret`, r11 the state). Both pseudos have 56 refs and differ by 4 insns of live length; most other register
-  differences follow from it. `-fno-function-cse` and `-fno-loop-optimize` change nothing. The cse/gcse flags and
-  an asm use of `&DbgLvlInfo` are worse. A statement-swap sweep over call-free statements gained one swap.

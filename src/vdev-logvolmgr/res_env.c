@@ -30,9 +30,9 @@ int res_env_message(int code, const char *text)
     return res_comm_send_line(&env->comm, line);
 }
 
-int res_env_attach(res_env_t *env)
+void res_env_attach(res_env_t *env)
 {
-    return pthread_setspecific(env_key, env);
+    pthread_setspecific(env_key, env);
 }
 
 int res_env_is_aborted(res_env_t *env)
@@ -312,7 +312,7 @@ int res_env_process_init(res_process_t *process, const char *name, int steps)
     return 0;
 }
 
-int res_env_install_reset(void)
+int res_env_install_reset(res_process_t *process)
 {
     res_env_t *env = res_environ_get();
 
@@ -323,7 +323,7 @@ int res_env_install_reset(void)
     return 0;
 }
 
-void res_env_install_quiet(void)
+void res_env_install_quiet(res_process_t *process)
 {
     res_env_t *env = res_environ_get();
 
