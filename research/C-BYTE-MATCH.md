@@ -9754,3 +9754,12 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   true; error = false; if (second || d) error = true; ... if (error || result)`): its six references put it ahead of
   everything else, which three separate flags can only imitate with a store that leaves code behind. A matched sibling
   with the same call sequence (`startThread` in `HBTimerServerCreate.cc`) shows the shape; look for one first.
+- **A local's zero loaded on its own ahead of `ret`'s** (`mov #0,r1; ...; mov #0,r12` with the local stored from r1
+  where ours stores `ret`'s register): the local is declared before `ret` (`int count = 0; int ret = 0;`). A zero in
+  a callee-saved register that is overwritten by the handle copy right after the null test (`mov #0,r8; mov.l r8,@r14;
+  ...; mov r4,r8`) is the copy itself initialised first: `T *dsr = 0; void *response = 0; int ret = 0;` then
+  `dsr = handle;` in the `else` (SSSProcess `STTS_Release`, `DSR_EndTraining`).
+- **An inlined helper's `ret` in a caller-saved register, set after each call** (`mov #3,r1` once behind the error
+  call and again on its skip path, `mov #0,r1` in the delay slot of the success branch): the helper has `int ret;`
+  without an initialiser, `ret = 3;` as the last statement of every failing arm and `else ret = 0;`. `int ret = 0;`
+  at its top keeps `ret` live across the calls and costs a callee-saved register (SSSProcess `DSR_SetStarRecParams`).

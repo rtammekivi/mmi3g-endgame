@@ -1216,6 +1216,7 @@
 080e8a28 src/SSSProcess/dsrservice/SSDsr_SendClosed.c
 080e8ab4 src/SSSProcess/dsrservice/SSDsr_SendConfirmed.c
 080e8b68 src/SSSProcess/dsrservice/SSDsr_SendDetected.c
+080e9248 src/SSSProcess/dsrservice/DSR_StartRecog.c
 080e946c src/SSSProcess/dsrservice/SSDsr_EventCallback.c
 080e95bc src/SSSProcess/dsrservice/SSDsr_RecogCallback.c
 080ea25c src/SSSProcess/dsrservice/DSR_GetRecogResult.c

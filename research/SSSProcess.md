@@ -40,6 +40,11 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
 
 ## Parked
 
+About 250 functions outside this list are still in asm and untried (`out/build-hnav/SSSProcess/asm`): most of the
+recognition service handlers (`080e963c`-`080f1aa4`), speech output (`080dab34`-`080e442c`), the StarRec session and
+lists (`0809f110`-`080b2e38`, `080fe7d4`-`08115bf0`), the spell matcher (`080cbd60`-`080d9d70`) and the larger SPM
+functions (`08074c68`-`0807fa18`).
+
 - `uarSysCallPlayCallback` (`0809dcf8`, `uniaudioreader/`, between `uar_syscalls.c` and `uar_syscalls_wait.c`): 17 of
   496 halfwords. The original stores the zeroed locals from two zero registers in another order, and has the list
   element in r9 and `&msg->u.play.count` in r10 where the draft swaps them. Not moved by: all 60 declaration orders,
@@ -168,6 +173,10 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
   (60), `080a4dd4` (36), `080a7fb4` (11).
 - Spell matcher: `080cc228` (31), `080d23d4` (10), `080d2484` (26), `080d2670` (7), `080d309c` (6), `080d451c` (12), `080d987c`
   (15: r9 and r10 swap between the pivot and `last`).
+
+- `Svox_PrepareText` (`080e1524`, stts: "ITEM"/"STR_" prefix into the fixed or a calloc'd buffer; struct Svox 24 text, 28 textSize, 32 item, 36 itemLen, 40 itemSize): 88 of 154. The original keeps the `strncpy`/`strcpy` result in r8 (shared with `len`) and stores it as the zero of `text`/`textSize` after the free, which leaves r13 for the stack parameter `size`; ours takes the zero from the `len == 0 || text == 0` flag (r10) and reloads `size`. Not moved by: a result pointer `p` (declared anywhere, `= 0`), `len` reused for the results, `||` of the two copies, `-fno-rerun-cse-after-loop`.
+- `Player_GetVoiceState` (`080e35f8`, stts: voice file and dir from the config, compare with the current item at +72 and name at +76, else `Player_Find` under the player mutex): 16 of 174, `ret` r9 and `config`/`strcmp` address r10 swapped. Needs `!= 0 ||` for the two compares with `*state = 0` first and `ret = 0` in the `Player_Find` failure arm. Not moved by: declaration orders, split guard chains, arm orders, `register` pins (r10 on config: 10, moves `current + 64`).
+- `STTS_Release` (`080dd3bc`, stts: `STTS_CheckHandle`, Svox close/free, the frees and resets of `STTS_Reset`, then free unless the owner's magic is 0xc1): 2 of 236 with `int count = 0;` before `ret`, `if (owner->f1040 != 0xc1) {free} else` and the resets in the order `f0[4]`, `f1112[3]`, `type`, `f28`, `f32[0]`, `f0[1]`, `f0[5]`: the original emits them as `f0[4]`, `f1112[3]`, `f0[5]`, `f28`, `f32[0]`, `f0[1]`, `type`, and that source order swaps the base (r1) and the -1 (r2), 9 off. All 5040 orders of the seven stores tried.
 
 ### Near misses
 
