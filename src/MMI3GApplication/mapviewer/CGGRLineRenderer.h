@@ -247,4 +247,11 @@ private:
     int m_count;
 };
 
+template <class Walker>
+inline void endOf(const Walker &walker, CGGRValue &x, CGGRValue &y)
+{
+    x = walker.x();
+    y = walker.y();
+}
+
 #endif

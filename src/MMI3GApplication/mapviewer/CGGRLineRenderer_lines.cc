@@ -52,8 +52,7 @@ void CGGRLineRenderer::addLine(const SGGRLinePoints &line, const SGGRDrawContext
                 m_count++;
                 reserve();
             }
-            x = walker.x();
-            y = walker.y();
+            endOf(walker, x, y);
             if (Kind == eVertexStart) {
                 CGGRValue step(direction * walker.length());
                 if ((position + step >= limit || position + step <= -limit) != 0) {
@@ -132,6 +131,8 @@ template void CGGRLineRenderer::drawLine<CGGRPointWalker, eVertexPlain>(const SG
 template void CGGRLineRenderer::addLine<CGGRLineWalker, eVertexStart, 1>(const SGGRLinePoints &, const SGGRDrawContext &, CGGRLineWalker &, CGGRVertexArray &, CGGRVertexArray &);
 template void CGGRLineRenderer::addLine<CGGRLineWalker, eVertexStart, 0>(const SGGRLinePoints &, const SGGRDrawContext &, CGGRLineWalker &, CGGRVertexArray &, CGGRVertexArray &);
 template void CGGRLineRenderer::drawLine<CGGRLineWalker, eVertexStart>(const SGGRLinePoints &, const SGGRDrawContext &, CGGRLineWalker &, CGGRVertexArray &, CGGRVertexArray &);
+template void CGGRLineRenderer::addLine<CGGRPointWalker, eVertexStart, 1>(const SGGRLinePoints &, const SGGRDrawContext &, CGGRPointWalker &, CGGRVertexArray &, CGGRVertexArray &);
+template void CGGRLineRenderer::addLine<CGGRPointWalker, eVertexStart, 0>(const SGGRLinePoints &, const SGGRDrawContext &, CGGRPointWalker &, CGGRVertexArray &, CGGRVertexArray &);
 template void CGGRLineRenderer::drawLine<CGGRPointWalker, eVertexStart>(const SGGRLinePoints &, const SGGRDrawContext &, CGGRPointWalker &, CGGRVertexArray &, CGGRVertexArray &);
 template void CGGRLineRenderer::addLine<CGGRLineWalker, eVertexTextured, 1>(const SGGRLinePoints &, const SGGRDrawContext &, CGGRLineWalker &, CGGRVertexArray &, CGGRVertexArray &);
 template void CGGRLineRenderer::addLine<CGGRLineWalker, eVertexTextured, 0>(const SGGRLinePoints &, const SGGRDrawContext &, CGGRLineWalker &, CGGRVertexArray &, CGGRVertexArray &);

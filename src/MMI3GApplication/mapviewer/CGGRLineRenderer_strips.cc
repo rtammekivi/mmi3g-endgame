@@ -61,13 +61,6 @@ inline void miter(CGGRValue &firstX, CGGRValue &firstY, CGGRValue &secondX, CGGR
 
 inline void *operator new(unsigned, void *place) { return place; }
 
-template <class Walker>
-inline void endOf(const Walker &walker, CGGRValue &x, CGGRValue &y)
-{
-    x = walker.x();
-    y = walker.y();
-}
-
 inline void shift(CGGRValue &firstX, CGGRValue &firstY, CGGRValue &secondX, CGGRValue &secondY, const CGGRValue *firstPoint, const CGGRValue *secondPoint, const CGGRValue &outer, const CGGRValue &inner, int isScaled)
 {
     if (isScaled) {
