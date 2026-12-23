@@ -1,13 +1,20 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN18CGSoarTerrainProxyC1EP12CGSoarClient=0x09353dd8 _ZN18CGSoarTerrainProxyD1Ev=0x09353b24 _ZN18CGSoarTerrainProxyD0Ev=0x09353a98 _ZThn4_N18CGSoarTerrainProxyD1Ev=0x09353b18 _ZThn4_N18CGSoarTerrainProxyD0Ev=0x09353a8c _ZN21CGAccessorMapListenerC2Ev=0x09353b9c _ZN21CGAccessorMapListenerD2Ev=0x09353a6c _ZN13CGAccessorMapC1Ev=0x093569cc _ZN13CGAccessorMapD1Ev=0x09355f68 _ZN8CHBMutexC1Eii=0x080847d8 _ZN8CHBMutexD1Ev=0x080847ec _ZTV18CGSoarTerrainProxy=0x09a147b4 _ZTV16CGClientListener=0x0956e7e0 _ZdlPv=0x0807e414 _ZThn4_N18CGSoarTerrainProxy12processEventERK25CGAccessorMapNotification=0x093539b4 */
+/* asmtree-syms: _Flt=0x09a61148 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN18CGSoarTerrainProxyC1EP12CGSoarClient=0x09353dd8 _ZN18CGSoarTerrainProxyD1Ev=0x09353b24 _ZN18CGSoarTerrainProxyD0Ev=0x09353a98 _ZThn4_N18CGSoarTerrainProxyD1Ev=0x09353b18 _ZThn4_N18CGSoarTerrainProxyD0Ev=0x09353a8c _ZN21CGAccessorMapListenerC2Ev=0x09353b9c _ZN21CGAccessorMapListenerD2Ev=0x09353a6c _ZN13CGAccessorMapC1Ev=0x093569cc _ZN13CGAccessorMapD1Ev=0x09355f68 _ZN8CHBMutexC1Eii=0x080847d8 _ZN8CHBMutexD1Ev=0x080847ec _ZTV18CGSoarTerrainProxy=0x09a147b4 _ZTV16CGClientListener=0x0956e7e0 _ZdlPv=0x0807e414 _ZThn4_N18CGSoarTerrainProxy12processEventERK25CGAccessorMapNotification=0x093539b4 */
 #include "CGSoarTerrainProxy.h"
 #include "CHBTrace.h"
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 
 extern const CHBTraceInfo traceProcessMapEvent __asm__("d_09d8addc");
-extern const float floatMaximum __asm__("d_09a61180");
-extern const float floatMinimum __asm__("d_09a61170");
+struct FloatLimits
+{
+    char m_values[40];
+    float m_minimum;
+    char m_gap[12];
+    float m_maximum;
+};
+
+extern "C" const FloatLimits _Flt;
 extern const char s_CGSoarTerrainProxy_cpp[] __asm__("s_09a148ec");
 
 CGSoarAccessor *CGSoarTerrainProxy::takeAccessor()
@@ -95,6 +102,6 @@ CGSoarTerrainProxy::CGSoarTerrainProxy(CGSoarClient *client) : m_client(client),
     m_mutex.lock();
     m_layer = findLayer();
     m_mutex.unlock();
-    m_minimum = floatMaximum;
-    m_maximum = floatMinimum;
+    m_minimum = _Flt.m_maximum;
+    m_maximum = _Flt.m_minimum;
 }

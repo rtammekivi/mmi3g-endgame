@@ -219,7 +219,7 @@ compile_source() {
     "${as[@]}" --isa=sh4 "${asflags[@]}" -o "c/$name.o" "c/$name.s"
     [ -z "$redef" ] || sh4-unknown-linux-gnu-objcopy $redef "c/$name.o"
     imp=$(sh4-unknown-linux-gnu-nm -u "c/$name.o" | awk '{print $2}' |
-        awk 'NR==FNR {if ($1=="import") imp[$3]=$2; next} /^(FUN|d)_[0-9a-f]{8}$/ {a=substr($1,length($1)-7); if (a in imp) print "--redefine-sym=" $1 "=" imp[a]}' \
+        awk 'NR==FNR {if ($1=="import" || $1=="export") imp[$3]=$2; next} /^(FUN|d)_[0-9a-f]{8}$/ {a=substr($1,length($1)-7); if (a in imp) print "--redefine-sym=" $1 "=" imp[a]}' \
         "$link" -)
     [ -z "$imp" ] || sh4-unknown-linux-gnu-objcopy $imp "c/$name.o"
     echo "$name c/$name.o $addr$sections" > "$dir/cplace.txt"
