@@ -43,6 +43,7 @@ public:
 
 class CPMMERecDBLCtrl {
 public:
+    void updateAfterFileSelection(const unsigned long long *entryID, int contentType) __asm__("FUN_087a3984");
     void getCounts() __asm__("FUN_087a3a90");
 
 private:
@@ -75,6 +76,8 @@ private:
     } m_selection;
 };
 
+extern const CHBTraceInfo traceFileSelection __asm__("d_09cf9524");
+extern const char sqlSelectTrackInfo[] __asm__("s_09602ef8");
 extern const CHBTraceInfo traceGetCounts __asm__("d_09cf9500");
 extern const char sViewMode[] __asm__("s_09602f10");
 extern const char fmtNoPlaylists[] __asm__("s_09602f20");
@@ -135,4 +138,26 @@ void CPMMERecDBLCtrl::getCounts()
     CHBVariant64 arguments(builder.list());
     m_info.countQuery = m_dmsFacade->selectQuery((CMediaDMSListener *)((int *)this + 5), CHBString(sqlCountUpdate), 0,
                                                  -1, 0, 0, &arguments, -1);
+}
+
+void CPMMERecDBLCtrl::updateAfterFileSelection(const unsigned long long *entryID, int contentType)
+{
+    CHBTrace trace(&traceFileSelection);
+    m_selection.m_24 = 0;
+    m_selection.m_28 = 1;
+    m_selection.entries.resize(0, 0);
+    m_info.artistID = 0;
+    m_info.albumID = 0;
+    m_info.genreID = 0;
+    m_info.composerID = 0;
+    m_info.m_52 = 0;
+    if (contentType == 1) {
+        CHBVariant64 arguments(*entryID);
+        m_info.query = m_dmsFacade->selectQuery((CMediaDMSListener *)((int *)this + 5), CHBString(sqlSelectTrackInfo), 0,
+                                                -1, 0, 0, &arguments, -1);
+    } else {
+        while (false) {
+        }
+        m_control->updateFolderEmpty(0);
+    }
 }

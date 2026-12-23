@@ -9253,3 +9253,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   call after the loop sits in its own block with a reference local for the indexed element and a named object built from it
   (`{ const CHBString &name = paths[i]; CSwdlString path(name); reader.setPath(path); }`); `reader.setPath(CSwdlString(paths[i]))`
   forms the receiver's address before the constructor call (`CSWDLDevCtrl::requestSetRelease`).
+- **A constant passed by address loaded into `r2` where ours reloads it into `r0`**: ours shares one zero pseudo over the whole
+  function, which gets no register and is reloaded per use. An empty `while (false) { }` in front of the call starts a block that
+  cse does not follow into, so the constant gets its own block-local pseudo (`CPMMERecDBLCtrl::updateAfterFileSelection`).

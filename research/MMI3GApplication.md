@@ -1259,7 +1259,6 @@ Parked:
 ## Media and external media, round 21 (mmi-med20)
 
 - Matched `media/CMed20A.cc`, `CMed20B-E.cc`, `CMed20G.cc` (6, plus the `__tcf_0` of `0879d924`): `0879089c` (sibling of `CMed17C` `mmePlayState`: the `CPlayerStatus` copy lives through the whole `if (state == 3)` block, `trace.debug(fmt, name(state), state)`, `int *fc = (int *)(m_10 + 0xfc); if (fc[12] == 2) mode = *fc` gives `@r4`), `087ba36c` (trace, `long long` table store, `Sink::v33()` returning `int *`), `0879d924` (`CMed20C.cc`: list find of a 56-byte element returning a function-local `static` element with an out-of-line constructor/destructor; `__tcf_0` is generated and the `calls.cc` leaf one-liner dropped; `E *r = at(); __asm__("" : "+r"(r); return r;` keeps the found return from becoming a sibling call without `-fno-optimize-sibling-calls`, which would also turn the `__tcf` into a call), `0877132c` (`Snapshot` copy as in `08771290`; `Elem *e = at(i); unsigned char b = at(i)->m_0; info(.., e->m_4, b)` keeps `e` as a pointer; `break` after the store), `087a3304` (`CMed20E.cc`: trace, `||` chain of content types, `check(path)`), `087cdaa0` (trace, vcall slot 15, two `peer->v3(this, CHBString(lit), 0, 0, 1)` with the vptr read before the `if` through an explicit function-pointer table and the `CHBString` as a call-expression temporary, which gives `add #-8,r15` before its constructor).
-- Parked: `087a3984`.
 - Left in asm and untried: about 210 functions in 0x8770000-0x87d4000 (90-1100 instructions; none under 60 instructions without a caller-register read), about 20 in 0x85d2000-0x85df000 (200-675 instructions: the error-name chains `085d9a80 085da7e8 085dad1c`, `085d5d8c`, `085d6c80`, `085d939c`, `085db234`).
 ## SA readers, traced handlers and lists, round 22 (mmi-av27)
 
@@ -3105,16 +3104,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   transaction's address (`this + 0x98`) in a frame slot and computes `this + 20` before the `setCreate` calls. An empty
   one-iteration loop before the last `setObserver` gives the rest; self pointers, an observer local and a cached
   array element do not.
-- `087a3984` (`CPMMERecDBLCtrl` file selection, class as in `mme/CPMMERecDBLCtrl_counts.cc`; 2 differences): the zero
-  passed by address to `updateFolderEmpty` is in `r2` in the firmware, `r0` in ours. Named and reused zeros, a const
-  reference, `unsigned`, `bool` and enum parameters, a return value, a control local, an inline wrapper, `switch` and
-  swapped arms do not change it. The zero is not a local-alloc pseudo: cse merges every zero of the function into one
-  pseudo that crosses the calls and gets no register, and reload then loads the constant per use, handing out its
-  spill registers round-robin (`r0` at the top store, `r0` for the `cmp/eq`, `r2` in the query arm, `r0` again in the
-  else arm). The firmware needs either a separate pseudo for the else arm's zero or one more `r0` reload after the
-  query arm's zeros. A second `if (kind != 1)`, an early `return` (duplicates the trace destructor), `kind == 1` or a
-  just-cleared member as the argument, named zeros or a named `-1` in the query call, and a facade or result local
-  do not give that.
 - `0878e408` (iPod autoplay folder entries, `mme/CPIPodAutoplay.h` class): all instructions match, three registers rotate
   (`this`/entries/index `r12`/`r13`/`r10` in the firmware, `r13`/`r10`/`r12` in ours). The index declared outside or
   before the entries, a `while` loop, `switch`, a type local, a levels reference and `goto` do not change it.
