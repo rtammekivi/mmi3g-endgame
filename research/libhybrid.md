@@ -312,10 +312,10 @@ Parked in the seventh pass:
   `out/drafts/pathmodify-best.c`, 4 of 106 halfwords. `o` is spilled to the frame once the float loop walks a copy of the data pointer
   (`const float *f = data;`): the hot copy takes `r11` first and the parameter joins it. Left: the address registers of the last two
   calls (`memcpy` through `r1`, then `r2`; ours `r2`, then `r7`), one step further in reload's rotation.
-- `0x40324` (clip up to 32 rectangles to the surface, bounding box): matches except `cmp/hs r6,r1` (`n <= 32` kept as `mov #2,r0; bf`)
-  where ours emits `cmp/hi r1,r6`, the `ctx + 0xfc` base in `r3` (ours `r2`) and the first rectangle address built as `mov.w ..,r1;
-  add r4,r1` (ours `mov r4,r0; add r1,r0`); an array of rectangle structs, a pointer set inside the empty branch and an `n <= 32` wrapper
-  did not change them.
+- `0x40324` (clip up to 32 rectangles to the surface, bounding box): `out/drafts/rasterclip-best.c`, 5 of 162 halfwords. `cmp/hs r6,r1`
+  with `bf` is an inline `vgiAtMost(n, 32)` (`return a <= b;`), the `or` of the two empty tests an inline `vgiBoxEmpty`, the stores
+  `vgiBoxSet(b, x0, y0, x1, y1)`, the second loop has its own counter. Left: the `r + 0xfc` base for width, height and the count store
+  is in `r3`, ours `r2`; a `cnt` local, `out` set in the empty branch and `n` as the zero did not move it.
 - `0x31328` (`vgiPathCreate`: allocate 104 bytes, clamp both capacities to `0x10000`, floats `0` and `-1` stored without locals, caps in the
   first stack word): matches except `mov r11,r0` ahead of `tst r11,r11` for the datatype size (`0` gives 1, `1` gives 2, else 4); the
   copy follows the test in ours with nested `if`s, a ternary, a `switch` and an inline helper (the last is worse). The clamp is
@@ -455,17 +455,18 @@ Fifteenth pass (stroker, soft-float, VGU, keyed cache; drafts in out/drafts):
   (`hgAdd(a, b)`, `hgMul`, `hgDiv`, `hgNeg`, `hgMax`, `vgiDot3`), compares through `int` helpers (`hgLessEqual`, `hgGreater`, `hgLess`,
   `vguNonPositive`: the `negc`/`tst` after `fcmp/gt`) and vectors through `VGIVec { float x, y; }` pointer helpers. The parked float
   functions (`0x31964`, `0x2fe74`, `0x33fd4`, `0x4499c`) were drafted with infix arithmetic and are worth a retry in this style.
-- Plain constructors and copies: `vgpaintcopy.c` (`0x2f37c`), `vgpathdatacreate.c` (`0x37ef8`, the 0x62c-byte block `vgiPathDataDestroy`
+- Plain constructors and copies: `vgrasterbegin.c` (`0x40468`: job slot from the raster's `realloc`, the box reset an inline
+  `vgiBoxSet(b, lo, hi)` whose constant parameters are loaded before the stores), `vgpaintcopy.c` (`0x2f37c`), `vgpathdatacreate.c` (`0x37ef8`, the 0x62c-byte block `vgiPathDataDestroy`
   frees: chain list, scratch, a four-segment path), `vgrenderstatecreate.c` (`0x37b1c`: key and clip structs copied, the nine matrix
   floats and the dash words appended, `0x39790` builds the chain).
 - 0x2d64c (3x3 matrix product into a temporary, then nine stores): `out/drafts/matmul-best.c`, 64 of 180 halfwords with
   `vgiDot3(a0, b0, a1, b1, a2, b2)` per element and a field-wise copy. Left: the original stores the temporary's `[0][1]` and `[0][2]`
   to the frame just before the output stores (ours has no frame store left) and numbers the callee-saved float registers from `fr14`
   down where ours starts at `fr11`; `*out = t` is a block move and far off.
-- Parked this pass: `0x3c3ec`, `0x3d904`, `0x3a090`, `0x40fac`, `0x42190`, `0x2fdbc`, `0x2d64c`, `0x344a0` (entries above). Looked at and left: `0x3a598`
+- Parked this pass: `0x3c3ec`, `0x3d904`, `0x3a090`, `0x40fac`, `0x42190`, `0x2fdbc`, `0x2d64c`, `0x344a0`, `0x40324` (entries above). Looked at and left: `0x3a598`
   (unnamed helpers), `0x4499c`, `0x46420`.
 
-State after the fifteenth pass: 86 functions (92 kB) are still asm; `out/<build>/libhybrid/asm` lists them. Never tried (no draft):
+State after the fifteenth pass: 85 functions (92 kB) are still asm; `out/<build>/libhybrid/asm` lists them. Never tried (no draft):
 `0x2d2f0`, `0x3f8f0`, `0x38204`, `0x6944`, `0x2af58`, `0x2cb60`, `0x41268`, `0x30bb4`, `0x253fc`, `0x2eaf0`, `0x3b598`, `0x3a598`,
-`0x40468`, `0x28390`, `0x47570`, and the looked-at list `0x24be8`, `0x384b4`, `0x386d4`, `0x46304`, `0x6c0c`. Every other one has a
-draft and an entry above.
+`0x28390`, `0x47570`, and the looked-at list `0x24be8`, `0x384b4`, `0x386d4`, `0x46304`, `0x6c0c`. Every other one has a draft and an
+entry above.

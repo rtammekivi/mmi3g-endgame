@@ -10883,3 +10883,7 @@ from the final code.
   joins it, which leaves no register for the long-lived one.
 - **Values loaded before any store, arguments of a setter**: `vgiVec3Set(&p[1], o->minX, o->maxY, 1.0f)` as an inline
   computes the target address, then loads, then stores; the same fields written directly interleave.
+- **An unsigned range test kept in its value form** (`cmp/hs r6,r1; mov #2,r0; bf` for `n <= 32`, ours `cmp/hi r1,r6; bt`) is
+  an inline `int` helper (`vgiAtMost(n, 32)`): the `movt` folds into the branch but the compare keeps its direction.
+- **Two large constants loaded before a run of stores** are the parameters of an inline setter called with constants
+  (`vgiBoxSet(&j->box, 0x3fffffff, -0x3fffffff)`); written as four assignments each constant is loaded at its first store.
