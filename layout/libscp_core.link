@@ -596,6 +596,7 @@ object isrecognizer_cbdummy .text 00034628 00034668 .rodata 00054044 00054074
 object isrecognizer_init .text 00034668 00034874 .rodata 00054074 00054188
 object isrecognizer_deinit .text 00034874 00034930 .rodata 00054188 00054234
 object syscallmgr_deinit .text 00034930 00034b20 .rodata 00054234 00054390
+object syscallmgr_init .text 00034b20 00034e04 .rodata 00054390 0005466c
 object refcount_inc .text 00034e04 00034e28
 object syscallmgr_processthread .text 00034fc4 00035134 .rodata 00054878 00054960
 object syscallmgr_resp .text 00035134 00035160

@@ -242,7 +242,6 @@ Matched: `sEventMgr_NewEvtItem` (`FUN_000363e0`, 0x363e0), `SysCallMgr_DeInit` (
 Parked drafts (instruction count ours/original, main difference):
 
 - `SysCallMgr_RecvResp` (`0x34e28`): 1 halfword left. Shape that gets there: else-if chain with `ret = N;` ahead of each `CDispatcher_SendError2Router`, the slot search with its own `found` pointer and `id = resp->id` local (`for (i = 0, found = NULL; i < m->count; i++) if (id == m->entries[i].id) { found = &m->entries[i]; i = m->count; }`, then `entry = found`), `text[0] = empty[0]; memset(text + 1, 0, 127)` with `empty` (`d_00054710`, 128 bytes, also used by `syscallmgr_abortsyscall.c`) defined after the function so the read is not folded, strings as arrays in rodata order. Open: the loop pretest is `cmp/hs r3,r7` (`i`) in the original and `cmp/hs r3,r11` in ours, cse takes `ret` for the zero. An inline lookup with `RespMgr *const m`, `i` initialised at its declaration, `ret = MutexWait()`, `int i` and `m->count > i` do not change it.
-- `SysCallMgr_Init` (0x34b20): 358/363; original spills both the `a4` and `startId` arguments to the frame and shares a zero register for the slot-init stores.
 
 Patterns: a shared zero between `ret` and a loop index is `i = ret;` with the guard written `if (i < count)` (`cmp/hs count,ret`), not `count != 0` (`SysCallMgr_DeInit`); a test of `*pp` followed by `m = *pp` in the else block copies the load into the callee-saved register after the test.
 
