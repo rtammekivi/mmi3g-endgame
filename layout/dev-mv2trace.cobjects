@@ -52,3 +52,8 @@ split src/dev-mv2trace/listClear.cc
 split src/dev-mv2trace/clientRead.cc
 split src/dev-mv2trace/serverRun.cc
 split src/dev-mv2trace/traceOptions.cc
+split src/dev-mv2trace/socketAccept.cc
+split src/dev-mv2trace/serverCommand.cc
+split src/dev-mv2trace/hb/CHBSemaphore.cc
+split src/dev-mv2trace/traceSend.cc
+split src/dev-mv2trace/messageReceive.cc

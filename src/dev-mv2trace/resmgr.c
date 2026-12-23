@@ -221,6 +221,24 @@ extern char **devices08043630 __asm__("d_08051b38");
 int addDevice(const char *name) __asm__("FUN_08042fa4");
 int removeDevice(const char *name) __asm__("FUN_0804329c");
 int traceWrite(const char *data, int len) __asm__("FUN_080440b8");
+int sprintf(char *s, const char *fmt, ...);
+extern unsigned int deviceCount08042d5c __asm__("d_08051b3c");
+
+void readDevices(int pid, Ocb *ocb)
+{
+    unsigned int i;
+    char *buf = malloc(4096);
+    if (buf != 0) {
+        sprintf(buf, "\nReadrequest on device '%s',\nfrom ProcessId %d\nList all attached devices:\n",
+                devices08043630[0], pid);
+        for (i = 0; i < deviceCount08042d5c; i++) {
+            strcat(buf, devices08043630[i]);
+            strcat(buf, "\n");
+        }
+    }
+    readReply(ocb, buf, buf ? strlen(buf) : 0);
+}
+
 int ioWrite(Ctp *ctp, IoWrite *msg, Ocb *ocb) __asm__("FUN_080433fc");
 
 int ioWrite(Ctp *ctp, IoWrite *msg, Ocb *ocb)

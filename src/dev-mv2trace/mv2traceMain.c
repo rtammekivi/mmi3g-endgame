@@ -85,6 +85,19 @@ void ioUnblock(void) __asm__("FUN_08042ed4");
 void ioDevctl(void) __asm__("FUN_08042f20");
 int parseOptions(int argc, char **argv) __asm__("FUN_080436f8");
 
+void countVerbose(int argc, char **argv)
+{
+    int c;
+    options.verbose = 0;
+    while (optind < argc) {
+        while ((c = getopt(argc, argv, "D:vp:w:b:m:Vfc:")) != -1) {
+            if (c == 'v')
+                options.verbose++;
+        }
+    }
+    optind = 1;
+}
+
 int parseOptions(int argc, char **argv)
 {
     char path[60];
