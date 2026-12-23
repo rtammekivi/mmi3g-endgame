@@ -27,3 +27,43 @@ int ConfigMgr_GetValueIntegerElem(void *c, const char *section, const char *key,
     }
     return ret;
 }
+
+int ConfigMgr_GetValueIntegerElemDef(void *c, const char *section, const char *key, int index, int min, int max,
+                                     int def, int *value)
+{
+    int ret;
+
+    ret = 1;
+    if (c != NULL) {
+        ret = 2;
+        if (key != NULL) {
+            if (*key != 0) {
+                if (min <= max) {
+                    if (def >= min) {
+                        if (def <= max) {
+                            ret = ConfigMgr_GetValueIntegerElem(c, section, key, index, value);
+                            switch (ret) {
+                            case 0:
+                                if (min > *value) {
+                                    *value = min;
+                                }
+                                if (max < *value) {
+                                    *value = max;
+                                }
+                                break;
+                            case 9:
+                                *value = def;
+                                ret = 0;
+                                break;
+                            default:
+                                ret = 3;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return ret;
+}
