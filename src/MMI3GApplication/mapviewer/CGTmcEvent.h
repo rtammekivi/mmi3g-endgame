@@ -217,10 +217,13 @@ struct CGTmcEventLinks {
     const CGTmcEventLink *data() const { return m_count > 0 ? &at(0) : 0; }
     CGTmcEventLinkRange range(const CGTmcEventLink &link) const
     {
-        CGCompareTmcEventLinks compare;
-        int first = firstEventLink(data(), m_count, link, compare);
-        int last = endEventLink(data(), m_count, link, compare);
+        int first = firstEventLink(data(), m_count, link, CGCompareTmcEventLinks());
+        int last = endEventLink(data(), m_count, link, CGCompareTmcEventLinks());
         return CGTmcEventLinkRange(first, last);
+    }
+    CGTmcEventLinkRange rangeOf(const CGTmcEventLocation &location) const
+    {
+        return range(CGTmcEventLink(location, 0));
     }
     int count() const { return m_count; }
 
@@ -246,6 +249,10 @@ struct CGTmcChangeList {
     int m_count;
 };
 
+struct CGTmcStreetElement {
+    int m_0[8];
+};
+
 struct CGTmcStreetPart {
     CGTmcEventPointList m_points;
     signed char m_direction;
@@ -253,13 +260,14 @@ struct CGTmcStreetPart {
     int m_isOnRoute;
     int m_isBothDirections;
     CGTmcEventCodeList m_codes;
-    int m_48[8];
+    CGTmcStreetElement m_element;
 };
 
 struct CGTmcStreetPartList {
     CGTmcStreetPart &at(int index) __asm__("FUN_09333020");
     void resize(int n, const CGTmcStreetPart &fill) __asm__("FUN_09333510");
     int count() const { return m_count; }
+    CGTmcStreetPart &last() { return at(m_count - 1); }
 
     int m_count;
 };

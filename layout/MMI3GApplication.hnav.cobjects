@@ -10622,3 +10622,5 @@ split src/MMI3GApplication/mapviewer/CGTmcData_addCacheItem.cc
 split src/MMI3GApplication/mapviewer/CGTmcData_files.cc
 split src/MMI3GApplication/mapviewer/CGTmcData_retrieveMessage.cc
 split src/MMI3GApplication/mapviewer/CGTmcData_readMessages.cc
+split src/MMI3GApplication/mapviewer/CGTmcData_generatePolylines.cc
+split src/MMI3GApplication/mapviewer/CGTmcData_deleteMessage.cc

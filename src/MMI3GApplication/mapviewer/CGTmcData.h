@@ -7,6 +7,8 @@
 #include "CGTmcEvent.h"
 
 class CHBString;
+class CGTmcTile;
+struct CGTmcRowRangeTable;
 
 struct CGTmcIdList {
     CGTmcIdList(int allowsDuplicates);
@@ -171,6 +173,8 @@ public:
     void updateMessage(const CGTmcEvent &event) __asm__("FUN_0934fdd8");
     void deleteMessage(unsigned id) __asm__("FUN_0934f0a8");
     void addCacheItem(CGTmcTileUse use, const CGTmcEvent &event) __asm__("FUN_0934eac0");
+    void generatePolylines(const CGTmcTile &tile, const CGTmcEvent &event, const CGTmcRowRangeTable &rows,
+                           int segment, CGTmcStreetPartList &parts) const __asm__("FUN_0934badc");
     void writeMessages(const CHBString &name) const __asm__("FUN_0934b43c");
     void readMessages(const CHBString &name) __asm__("FUN_0934fa04");
 
