@@ -7243,6 +7243,7 @@ split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlNavi_readBuffer.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlNavi_writeInt.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlBluetooth_readInt.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlTv_read.cc
+split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlTv_readBuffer.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlSds_persistence.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlSds_ints.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlSds_readString.cc

@@ -10759,3 +10759,10 @@ from the final code.
   lives shortest and gets `r1`. Flow writes the notes first operand first, so the second operand gets `r1`. When combine
   folds another insn into the compare (here the xor) it puts the notes back one by one, which reverses them. No spelling
   of `!=` or `==` does that, also not through helpers or references (`0887f664`).
+- **A branch to an `else` arm with an empty delay slot (plain `bf`) where ours takes the arm's first register copy into
+  the slot (`bf.s`)**: the delay-slot pass fills from the target first when the branch is taken with 50% or more, else
+  from the fall-through, and a fall-through fill is the plain branch. `if (state == 2) {...} else { call(); ... }` has
+  the "opcode values nonequal" prediction (71% taken) against the call prediction (30%), together 51.2%. Without the
+  first one the branch is below 50%: the firmware tests a `bool`, `static inline bool isValid(int state) { return state
+  == 2; }` or a `bool` local. A test of a `bool` against 0 gets no opcode prediction, and combine still folds it into
+  the same `cmp/eq #2; bf`. Read the `.bp` dump (`Predictions for insn`) before trying source orders (`08945b68`).
