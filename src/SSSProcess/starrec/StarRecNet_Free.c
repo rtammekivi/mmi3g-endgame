@@ -40,7 +40,7 @@ void StarRecNet_Free(struct StarRecNet **handle)
         STARREC_FREE(net->hist);
         STARREC_FREE(net->cands);
         STARREC_FREE(net->ranges);
-        STARREC_FREE(net->f100);
+        STARREC_FREE(net->name);
         STARREC_FREE(*handle);
     }
 }

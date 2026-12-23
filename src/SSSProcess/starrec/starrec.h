@@ -84,8 +84,8 @@ struct StarRecNet {
     int ntotal;
     int f24;
     void *f28;
-    int f32;
-    int f36;
+    char *words;
+    int *wordOffsets;
     char *states;
     unsigned char *flags;
     void *f48;
@@ -101,7 +101,8 @@ struct StarRecNet {
     int f88;
     struct StarRecHist **hist;
     int f96;
-    void *f100;
+    char *name;
+    int nameSize;
 };
 
 struct StarRecHeader {

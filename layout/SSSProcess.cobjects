@@ -1499,6 +1499,7 @@
 08103db0 src/SSSProcess/starrec/StarRecDict_Free.c
 08103e18 src/SSSProcess/starrec/StarRecNet_ResetRule.c
 08103eb8 src/SSSProcess/starrec/StarRecNet_FindRule.c
+08103f58 src/SSSProcess/starrec/StarRecNet_GetWordName.c
 08104184 src/SSSProcess/starrec/StarRecCode_Find.c
 081041ec src/SSSProcess/starrec/StarRecNet_HasFlag.c
 08104204 src/SSSProcess/SAIPDevCBData_2415.c
