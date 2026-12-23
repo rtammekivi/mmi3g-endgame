@@ -91,7 +91,7 @@ int CLwtNameList::openName(const CISLitColumns *columns)
         m_tree = pool->getTree();
         SLwtNameResult result;
         m_total = pool->getResultAmount();
-        if (m_total > 0 && pool->findOne(0, 0, 0, (int *)&result, 0, 0)) {
+        if (m_total > 0 && pool->findOne(0, 0, 0, (CISLitSearchMatch *)&result, 0, 0)) {
             memcpy(&m_location, &result.m_location, 6);
             if (!m_isExact && columns->m_columns[m_columns.m_type].m_text[0]) {
                 copyLitText(m_columns.m_columns[m_columns.m_type].m_text, columns->m_columns[m_columns.m_type].m_text, CISLitColumns::TextSize);

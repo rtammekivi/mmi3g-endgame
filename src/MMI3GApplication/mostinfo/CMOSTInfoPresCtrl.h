@@ -96,6 +96,12 @@ struct SDeviceInfo {
     }
 };
 
+struct SNetBlockDeviceInfo {
+    unsigned short m_deviceId;
+    unsigned char m_groupId;
+    unsigned char m_instance;
+};
+
 struct SRegistryEntry {
     unsigned short m_0;
     unsigned short m_fblock;
@@ -154,15 +160,16 @@ public:
     const int &description() const { return m_description; }
     unsigned char nodeCount() const { return m_nodeCount; }
     const int &communicationState() const { return m_communicationState; }
-    const SDeviceInfo &general() const { return m_general; }
+    const SNetBlockDeviceInfo &general() const { return m_general; }
     int nodeCountValidity() const { return m_nodeCountValidity; }
     int communicationStateValidity() const { return m_communicationStateValidity; }
     int generalValidity() const { return m_generalValidity; }
+    const SNetBlockDeviceInfo &getGeneral(int &validity) const { validity = m_generalValidity; return m_general; }
 
     int m_0[25];
     unsigned char m_nodeCount;
     int m_communicationState;
-    SDeviceInfo m_general;
+    SNetBlockDeviceInfo m_general;
     int m_70[3];
     int m_nodeCountValidity;
     int m_communicationStateValidity;
@@ -194,6 +201,7 @@ public:
     void request(unsigned id, CServiceClient *client) __asm__("FUN_0808a094");
     const CRegistry &publicRegistry() const { return m_publicRegistry; }
     const int &publicRegistryValidity() const { return m_publicRegistryValidity; }
+    const CRegistry &getPublicRegistry(int &validity) const { validity = m_publicRegistryValidity; return m_publicRegistry; }
 
 private:
     int m_0[83];

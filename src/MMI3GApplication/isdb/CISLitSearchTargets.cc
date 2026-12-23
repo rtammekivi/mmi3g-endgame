@@ -120,3 +120,132 @@ int CISLitSearch::readCharacter(const unsigned char **text, int *size) const
     }
     return character;
 }
+
+int CISLitSearch::readTarget()
+{
+    CISLitSearchEntry &entry = getCurrent();
+    addEntry(m_current, m_targetIterator.getLocation(), CISLitSearchEntry::TypeLocation, 0);
+    if (m_targetIterator.m_recordType == CISLitIterator::RecordLastRange) {
+        if (m_targetIterator.hasRanges()) {
+            CISLitSearchEntry *numbers = addEntry(m_current, m_targetIterator.getLocation(), CISLitSearchEntry::TypeStreet, CISLitSearchEntry::KindRange);
+            if (numbers) {
+                numbers->m_firstValue = m_targetIterator.getLowestNumber();
+                numbers->m_lastValue = m_targetIterator.getHighestNumber();
+            }
+        }
+        if (m_targetIterator.m_index.m_text > 0) {
+            CISLitSearchEntry *crossings = addEntry(m_current, m_targetIterator.getLocation(), CISLitSearchEntry::TypeCrossing, 3);
+            if (crossings) {
+                crossings->m_firstValue = m_targetIterator.m_index.m_text;
+                crossings->m_lastValue = m_targetIterator.m_index.m_text;
+            }
+        }
+        entry.m_area = *m_targetIterator.getTileArea();
+    } else if (m_targetIterator.m_recordType == CISLitIterator::RecordFirstRange) {
+        CISLitSearchEntry *numbers = 0;
+        CISLitSearchEntry *crossings = 0;
+        int amount = 0;
+        entry.m_area.reset();
+        for (CISLitDatabaseIterator *iterator = getFirstRange(&m_targetIterator); iterator; iterator = getNextRange(&m_targetIterator)) {
+            if (iterator->hasRanges()) {
+                if (!numbers) {
+                    numbers = addEntry(m_current, m_targetIterator.getLocation(), CISLitSearchEntry::TypeStreet, CISLitSearchEntry::KindRange);
+                    if (numbers) {
+                        numbers->m_firstValue = iterator->getLowestNumber();
+                        numbers->m_lastValue = iterator->getHighestNumber();
+                    }
+                } else {
+                    if (numbers->m_firstValue > iterator->getLowestNumber())
+                        numbers->m_firstValue = iterator->getLowestNumber();
+                    if (numbers->m_lastValue < iterator->getHighestNumber())
+                        numbers->m_lastValue = iterator->getHighestNumber();
+                }
+            }
+            if (iterator->m_index.m_text > 0) {
+                if (!crossings)
+                    crossings = addEntry(m_current, m_targetIterator.getLocation(), CISLitSearchEntry::TypeCrossing, 3);
+                if (crossings) {
+                    if (crossings->m_firstValue < iterator->m_index.m_text)
+                        crossings->m_firstValue = iterator->m_index.m_text;
+                    crossings->m_lastValue += iterator->m_index.m_text;
+                }
+            }
+            const CISLitArea *area = iterator->getTileArea();
+            if (!amount || area->m_values[2] < entry.m_area.m_values[2])
+                entry.m_area.m_values[2] = area->m_values[2];
+            if (!amount || area->m_values[3] < entry.m_area.m_values[3])
+                entry.m_area.m_values[3] = area->m_values[3];
+            if (!amount || area->m_values[4] > entry.m_area.m_values[4])
+                entry.m_area.m_values[4] = area->m_values[4];
+            if (!amount || area->m_values[5] > entry.m_area.m_values[5])
+                entry.m_area.m_values[5] = area->m_values[5];
+            if (!amount) {
+                entry.m_area.m_values[0] = area->m_values[0];
+                entry.m_area.m_values[1] = area->m_values[1];
+            }
+            amount++;
+        }
+    }
+    m_firstIndex = m_lastIndex = entry.m_childAmount - 1;
+    return 1;
+}
+
+int CISLitSearch::addTargetDetails(int isDetailed)
+{
+    CISLitSearchEntry &entry = getCurrent();
+    int origin = -1;
+    if (isDetailed) {
+        int parent = entry.m_origin;
+        if (parent >= 0) {
+            CISLitSearchEntry &target = m_entries[parent];
+            if (target.m_type == 3)
+                origin = parent;
+        }
+    }
+    entry.m_firstValue = m_targetIterator.m_categoryAmount ? 8 : 9;
+    entry.m_area = *m_targetIterator.getTileArea();
+    if (origin >= 0 && entry.m_resultAmount == 1) {
+        if (m_entries[origin].m_area.isRectangle()) {
+            if (m_entries[origin].m_area.contains(entry.m_area.m_values[0], entry.m_area.m_values[1])) {
+                entry.m_area.m_values[2] = m_entries[origin].m_area.m_values[2];
+                entry.m_area.m_values[3] = m_entries[origin].m_area.m_values[3];
+                entry.m_area.m_values[4] = m_entries[origin].m_area.m_values[4];
+                entry.m_area.m_values[5] = m_entries[origin].m_area.m_values[5];
+            } else {
+                entry.m_area = m_entries[origin].m_area;
+            }
+        }
+    }
+    if (isUnset(m_targetIterator.getCategory()) != 1) {
+        CISLitSearchEntry *category = addEntry(m_current, m_targetIterator.getCategory(), 7, 1);
+        if (category) {
+            if (isDetailed && isUnset(m_targetIterator.getPostalCode()) != 1) {
+                category->m_amount = 1;
+                category->m_location = m_targetIterator.getPostalCode();
+                category->m_previous = m_targetIterator.getCategory();
+            } else {
+                category->m_first = m_targetIterator.getBrand();
+                category->m_last = m_targetIterator.getPhoneText();
+            }
+        }
+    }
+    if (origin >= 0 && entry.m_resultAmount == 1) {
+        int child = findChild(origin, 6);
+        if (child >= 0)
+            addEntry(m_current, m_entries[child].m_location, 6, 1);
+    } else if (isUnset(m_targetIterator.getAddress()) != 1) {
+        addEntry(m_current, m_targetIterator.getAddress(), 6, 1);
+    }
+    if (m_targetIterator.m_index.m_text > 0)
+        addEntry(m_current, m_targetIterator.getLocation(), 11, 5);
+    if (origin >= 0 && entry.m_resultAmount == 1) {
+        int child = findChild(origin, CISLitSearchEntry::TypeName);
+        if (child >= 0)
+            addEntry(m_current, m_entries[child].m_location, CISLitSearchEntry::TypeName, 5);
+    } else if (isUnset(m_targetIterator.getState()) != 1) {
+        addEntry(m_current, m_targetIterator.getState(), CISLitSearchEntry::TypeName, 5);
+    }
+    if (entry.m_area.m_values[0] || entry.m_area.m_values[1] || !entry.m_childAmount)
+        addEntry(m_current, m_targetIterator.getLocation(), CISLitSearchEntry::TypeLocation, 0);
+    return 1;
+}

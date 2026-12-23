@@ -142,6 +142,7 @@ struct SClockTime {
     unsigned char hour;
     unsigned char minute;
     unsigned char second;
+    int extra;
 };
 
 class CCarKombiClient {
@@ -162,12 +163,14 @@ public:
     const SClockTime &time() const { return m_time; }
     const int &dateValidity() const { return m_dateValidity; }
     const int &timeValidity() const { return m_timeValidity; }
+    const SClockDate &getDate(int &validity) const { validity = m_dateValidity; return m_date; }
+    const SClockTime &getTime(int &validity) const { validity = m_timeValidity; return m_time; }
 
 private:
     int m_0[35];
     SClockDate m_date;
     SClockTime m_time;
-    int m_94[95];
+    int m_98[78];
     int m_dateValidity;
     int m_timeValidity;
 };

@@ -28,6 +28,8 @@ public:
     int getEndRawPos() const __asm__("FUN_08cc2500");
     int findRoutePosForRawPos(int rawPos, int startAt) const __asm__("FUN_08cc1374");
     int findReferencesForRawPos(int rawPos, int &first, int &last) const __asm__("FUN_08cc252c");
+    void getReferencesForRawVector(int rawPos, const CGdbLineRef *&first, int &amount, int startIndex) const
+        __asm__("FUN_08cc2668");
     int findNextGap(int rawPos, int &position, int &gapRawPos) const __asm__("FUN_08cc258c");
     int getTotalNumberOfReferences() const { return m_numberOfLineRefs; }
 

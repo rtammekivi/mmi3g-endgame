@@ -15,6 +15,7 @@ public:
     void formatEntry(const char *data, char *text) __asm__("FUN_08cce540");
     int convert(int country, int table, char *text) __asm__("FUN_08cce590");
     int findText(int country, int table, char *text) __asm__("FUN_08cce738");
+    int findText(CISLitLocation location, char *text) __asm__("FUN_08cce738");
     int getText(int country, int table, int code, int size, char *text) __asm__("FUN_08cce860");
 
     const char *findEntry(int first, int second) const

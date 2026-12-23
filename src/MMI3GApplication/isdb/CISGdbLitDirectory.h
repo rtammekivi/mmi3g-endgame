@@ -4,6 +4,7 @@
 #include "CHeapJobBase.h"
 #include "CHeapObject.h"
 #include "CHeapObjectPointer.h"
+#include "CISLitDatabaseIterator.h"
 
 #pragma interface
 
@@ -11,7 +12,7 @@ class CISGdbLitMainDirectory;
 
 class CISGdbLitBlockUser {
 public:
-    virtual int lockBlock(int blockNumber, const char **data, int *size, CISGdbLitBlockUser **user) = 0;
+    virtual int lockBlock(int blockNumber, const char **data, int *size, CISLitCursorTable **cursors) = 0;
     virtual void unlockBlock(int lockId) = 0;
     virtual CHeapManagement *getManagement() = 0;
     virtual int getAttributes() = 0;
@@ -20,20 +21,26 @@ public:
     virtual int stopAccess() = 0;
 };
 
-class CISGdbLitBlock : public CHeapObject, public CISGdbLitBlockUser {
+class CISLitDecompressor {
 public:
-    CISGdbLitBlock(CHeapObjectBasePointer *pointer);
+    virtual int decompress(char *target, int size, int offset, unsigned compression) = 0;
+};
+
+CISLitDecompressor *getLitDecompressor(unsigned compression) __asm__("FUN_08cc6224");
+
+class CISGdbLitBlock : public CHeapObject {
+public:
+    CISGdbLitBlock(CHeapObjectBasePointer *pointer, int dataSize, unsigned compressedSize, unsigned char compression);
     virtual ~CISGdbLitBlock();
+    virtual void onLoaded(CHeapJobBase *job) __asm__("FUN_08cc7274");
     int recover(int addressDifference) __asm__("FUN_08cc7328");
 
-    CISGdbLitBlockUser *getUser() { return this; }
+    CISLitCursorTable *getCursors() { return &m_cursors; }
 
-    char m_state[2332];
-    int m_2364;
-    int m_2368;
-    const char *m_data;
+    CISLitCursorTable m_cursors;
+    char *m_data;
     int m_dataSize;
-    int m_2380;
+    unsigned m_packing;
 };
 
 struct CISGdbLitBlockEntry {
@@ -67,9 +74,9 @@ public:
 
 class CISGdbLitDirectory : public CHeapObject, public CHeapObjectLoader {
 public:
-    CISGdbLitDirectory(CHeapObjectBasePointer *pointer, int blockAmount, int firstBlock, short entrySize, unsigned char levelAmount,
-                       unsigned char formatVersion, unsigned char codePage, unsigned char compression,
-                       unsigned char isExternal, int attributes,
+    CISGdbLitDirectory(CHeapObjectBasePointer *pointer, int blockAmount, int firstBlock, short entrySize, unsigned char skippedSize,
+                       unsigned char offsetFormat, unsigned char compressedSizeFormat, unsigned char sizeFormat,
+                       unsigned char flagsFormat, int packedEntries,
                        CISGdbLitMainDirectory *mainDirectory);
     virtual ~CISGdbLitDirectory();
     virtual int isInUse() __asm__("FUN_08cc6e08");
@@ -80,8 +87,8 @@ public:
     virtual CHeapManagement *getManagement();
 
     static CISGdbLitDirectory *create(CHeapObjectBasePointer *pointer, int blockAmount, int firstBlock, short entrySize,
-                                      unsigned char levelAmount, unsigned char formatVersion, unsigned char codePage,
-                                      unsigned char compression, unsigned char isExternal, int attributes, CISGdbLitMainDirectory *mainDirectory)
+                                      unsigned char skippedSize, unsigned char offsetFormat, unsigned char compressedSizeFormat,
+                                      unsigned char sizeFormat, unsigned char flagsFormat, int packedEntries, CISGdbLitMainDirectory *mainDirectory)
         __asm__("FUN_08cc70e4");
     void freeAll() __asm__("FUN_08cc623c");
     int recover(int addressDifference) __asm__("FUN_08cc6774");
@@ -92,14 +99,14 @@ public:
     CISGdbLitBlockEntry *m_litBlocks;
     int m_numberOfLitBlocks;
     short m_entrySize;
-    char m_levelAmount;
-    char m_formatVersion;
-    char m_codePage;
-    char m_compression;
-    char m_isExternal;
+    unsigned char m_skippedSize;
+    unsigned char m_offsetFormat;
+    unsigned char m_compressedSizeFormat;
+    unsigned char m_sizeFormat;
+    unsigned char m_flagsFormat;
     int m_firstBlock;
     int m_loadedBlocks;
-    int m_attributes;
+    int m_packedEntries;
 };
 
 class CISGdbLitDirectoryPointer : public CHeapObjectPointer {

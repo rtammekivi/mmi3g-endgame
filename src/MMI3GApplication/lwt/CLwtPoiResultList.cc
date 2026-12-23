@@ -314,7 +314,7 @@ int compareEntryNames(const void *first, const void *second)
 {
     CISLitDecodeTree *tree = getLwtLitAccess()->getTree();
     if (tree)
-        return tree->compare((*(const CLwtPoiResultEntry *const *)first)->m_name, (*(const CLwtPoiResultEntry *const *)second)->m_name, -1);
+        return tree->compare((const unsigned char *)(*(const CLwtPoiResultEntry *const *)first)->m_name, (const unsigned char *)(*(const CLwtPoiResultEntry *const *)second)->m_name, -1);
     return compareLitText((*(const CLwtPoiResultEntry *const *)first)->m_name, (*(const CLwtPoiResultEntry *const *)second)->m_name);
 }
 

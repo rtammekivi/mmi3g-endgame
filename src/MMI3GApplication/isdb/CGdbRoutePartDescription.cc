@@ -76,7 +76,7 @@ void CGdbRoutePartDescription::clear()
     m_firstRawRouteIndex = -1;
     m_lastRawRouteIndex = 0;
     m_bagElement = 0;
-    m_parentBag = CGdbElementBagPointer();
+    m_tile = CGdbElementBagPointer();
     m_bag = CGdbElementBagPointer();
     m_nodeStart = 0;
     m_nodeEnd = -1;

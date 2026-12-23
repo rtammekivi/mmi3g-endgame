@@ -5,7 +5,11 @@
 
 #pragma interface
 
-struct TGdbBagElement;
+struct TGdbBagElement {
+    int m_0;
+    unsigned short m_4;
+    unsigned short m_index;
+};
 
 class CGdbElementBagPointer : public CHeapObjectPointer {
 public:
@@ -26,7 +30,7 @@ public:
     short m_lastRawRouteIndex;
     const TGdbBagElement *m_bagElement;
     CGdbElementBagPointer m_bag;
-    CGdbElementBagPointer m_parentBag;
+    CGdbElementBagPointer m_tile;
     int m_nodeStart;
     int m_nodeEnd;
     int m_x1;

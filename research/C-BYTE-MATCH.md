@@ -9385,6 +9385,47 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   lookupState(&m_state, state);` put `&m_state` in r12 and the record in r13 in MMI3GApplication
   `processSeatCapabilities`, where the call as the argument gave them the other way round (parked for several rounds
   on attributes and helper shapes). Try it on every call whose argument is itself a call before anything else.
+- **`mov #-1,rN` of a `tst; negc` flag loaded into a saved register ahead of the call it tests:** a never-running
+  loop before the statement (`while (false) { } int on = propByte(rec + 0x2b0) != 0; p->update(on);`) keeps the
+  constant behind the call and in the argument register (`mov #-1,r5; negc r5,r5`). Behind the call, or between the
+  local and its use, it does not (MMI3GApplication `processStatusBordcomputer`).
+- **Rounding a byte up to a multiple (`dmulu.l`, remainder subtracted in place, `extu.b r3,r1; tst r1,r1`, then
+  `sub r3,r7`):** the remainder lives in one `unsigned int` declared ahead of both arms and is updated in place:
+  `unsigned int rest = (unsigned char)value; if (kmh == 1) { rest %= 5; if ((unsigned char)rest != 0)
+  *speed = value - rest + 5; } else { rest %= 10; .. }`. An `unsigned char` remainder subtracts the extended copy
+  (`sub r1`); a remainder local per arm, the modulo repeated in the expression or an inline helper leave a copy
+  (`mov r7,r2; sub r1,r2`) and swap the value and byte registers, because the hoisted extension and the remainder
+  are then two pseudos and the value outranks both in global allocation. `-da` and the `.lreg`/`.greg` dumps show
+  which pseudo is hoisted and the allocation order.
+- **`extu.b r7,r3` in a branch's delay slot where ours extends r0 ahead of the compare:** read the tested member
+  into an `int` local before the extension (`int kmh = w->kmh; unsigned int rest = (unsigned char)value;
+  if (kmh == 1)`); the load into r0 then precedes the extension, which has to take the saved copy.
+- **`mov r0,r7` of a call result behind the byte store instead of ahead of it:** store through the member
+  (`w->speed = value;`) and not through a pointer local to it, even when later stores use the pointer.
+- **A store placed between a call and the pop of its stack argument (`jsr; mov.l r13,@(28,r9); add #4,r15;
+  mov.l r0,@(24,r9)`):** that call is written out in the function, not through the inline helper the other calls
+  use. A call ends an inlined helper with its pop flushed (`jsr; add #4,r15; store`); a direct call leaves the pop
+  pending until the next label, so `caps[6] = dispatchZone(&m_seat, 26, bits, e); caps[7] = 0;` puts the later store
+  ahead of it (MMI3GApplication `processStatusSeat`).
+- **Both arms of a capability test store, the false one from the test's own zero (`bra; mov.l r0,@r9` and
+  `mov.l r0,@r9`):** `if (bit) caps[0] = dispatch(..); else caps[0] = 0;`. The ternary `caps[0] = bit ? dispatch(..) : 0`
+  gives one store behind the join.
+- **A run of straight `if (pos == -1 || pos == n)` blocks whose flag is `tst; mov #-1,r5; negc r5,r5` behind the
+  call, where ours shares one `mov #-1` in a saved register:** a never-running loop ahead of each `int on = ..`
+  local, as in `processStatusBordcomputer`. `pos == -1` then still shares one `movt r8` across the blocks.
+- **Two long-lived values (`this` and a parameter) swapped between the last two saved registers after an
+  unrelated one-instruction change:** global allocation orders them by `floor_log2(refs) * freq / live_length`,
+  and with near-equal values one RTL instruction more or less in the range only one of them lives through flips the
+  order. `-dl -dg` shows it: `Register N used R times across L insns` in `.lreg` and the order in `regs to
+  allocate` in `.greg`. Leave the block that has to change alone and trim an instruction that exists only before
+  register allocation from the tail where just one of the two is live: in MMI3GApplication `processStatusClock`
+  the test `int both = (radio != 0) & (gps != 0); if (both)` drops a stray `extu.b` (the `&` of two comparisons is
+  byte wide when written in the `if`) and moves `pos` ahead of `this`; writing the bit fields of the last block as
+  `!(propByte(rec + 0x208) & 1) ? 0 : 1` instead of `(..) ? 1 : 0` emits the same code from six fewer instructions
+  and puts `this` first again.
+- A store whose only difference is its slot in the block (sched2 puts it before or after an address `add`) can depend
+  on how it is written and where: `caps.zone[9] = 0;` through the struct, after the `present[]` stores, scheduled as the
+  firmware does, while `zone[9] = 0;` through the pointer local in the block before them did not, in either place.
 - **A parameter kept in one call-saved register and the address of its member in another** (`mov r8,r12; add #28,r12`, the first read still
   `@(28,r8)`): `const int &status = event.status;` declared after the first call's object, not before it (MMI3GApplication `CGDeviceScanner::processEvent`).
 - **A byte loaded before the word it is combined with**: compute it in its own statement first (`int isLeft = m.dir == 1; e.a = m.twid | isLeft;`).
@@ -9504,3 +9545,212 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `bool` local tested afterwards (`bool isOnRoad = kind(&p) == 1; if (!isOnRoad) ...`) leaves the branch at even odds
   and the target arm is tried first; combine joins the two tests later, so the compare itself is the same
   (MMI3GApplication `trackRoundabout`).
+- **A loop that starts with `bra` to its bottom test, or a test copied in front of the loop**: GCC 3.4 copies a `for`/`while` test
+  only when it is at most about 20 instructions. An inline predicate in the condition pushes it over; plain comparisons keep it under.
+  After a copied test, cse reuses its values at the top of the body (`mov r1,r4`), if no other local holds the same expression.
+- **A test at the bottom of a loop that ours skips with a direct jump to the top** (the branch threads because the body tested
+  the same value): put the test in an inline predicate, in the `while` condition at least.
+- **A builtin (`strchr`, `atoi`) ignores its `__asm__` label**: bind the real name in the `asmtree-syms` line.
+- **`add #-N,r15; mov r15,rX` in the middle of the argument list**: a conditional argument is written in the call itself, so it is
+  evaluated after the stack arguments are pushed.
+- **A gap in the frame next to a local struct**: the struct has a leading member that this function does not use.
+- **`tst; subc; not` against `add #1; neg` for `if (!x) y = 0;`**: the second is an inline `isUnknown(x)` with two `return`s.
+- **Several tests that jump to one shared `return 0`, then addresses computed again**: one inline 1/0 predicate for all of them, tested once.
+- **`mov.w #off,r0; mov.l @(r0,rN)` for a member test**: the member goes through a `const T &` inline (`isUnset(object.m_x)`).
+- **A run of sign tests that shares one `-31`**: use the same inline helper for every one of them.
+- **`isUnset(x) != 1`** gives `shld #-31; cmp/eq #1`; `(bits & 0x80) != 0` on an unsigned char `exts.b; shld #-31`; `bits >> 7` `shld #-7`.
+- **Compare operands swapped, loads in the right order**: compare in an inline (`isSame(int a, int b) { return b == a; }`), or take a
+  reference to one operand first.
+- **`mulu.w` for an array index**: the index is cast to `unsigned short` in the subscript.
+- **`x = c ? a : 0`** stores once after the join; `if (c) x = a; else x = 0;` stores twice and reuses the tested zero register.
+- **`n * size + this + offset` against `this + offset + n * size`**: `((T *)(offset + (char *)this))[n]` gives the first,
+  `((T *)((char *)this + offset))[n]` the second.
+- **Two registers swapped for the whole function**: swap the declarations of two locals that are computed from the same member, or
+  declare both only after the first check.
+- **A trace scope destructor whose store is missing on every exit**: a void function with the guard around the body, no early `return`.
+- **An increment in the delay slot of a loop's exit branch**: increment before the test (`m_pos++; if (m_pos >= amount)`).
+- **Unused words in the frame between trace slots**: compiled-out trace temporaries (`CGnTraceNull`).
+- **Parameter reloads that move ahead of stores through a pointer, a parameter loaded once for two uses**: the parameter is `const`
+  (`const int level`). GCC marks its stack slot as unchanging, so no store can alias it.
+- **A stack parameter copied to a new slot in the prologue**: it is a reference; a pointer parameter is read from its own slot.
+- **Two joined tests without `extu.b` where the pairs cross the variables** (`a big | b zero`, then `b big | c big`): GCC pairs a long `||`
+  chain that way; write the pairs with `static inline int` helpers and `|`.
+- **A call result that takes r8 and pushes a longer-lived local to r9**: one function-level variable holds the result of every such call.
+- **`a >= b` for the minimum and `a > b` for the maximum of the same two values**: `if (a < b) return a; return b;` in the helper, not `?:`,
+  with both results in locals before the call that uses them.
+- **The null test after an assert done again**: `if (!p) GN_ASSERT(...); if (!p) { ... return 0; }`, not one block; it also stops cse from
+  carrying values past the test.
+- **Two argument moves swapped before a call whose result is unused** (`mov r0,r6; mov r8,r5` for `mov r8,r5; mov r0,r6`, the
+  last argument in the delay slot): the callee returns a value. Declare it `int`, not `void`
+  (`CASWDLSvmManager::reportStatus`, the error data `write`).
+- **A variadic argument read as `mov.l @(0,r8)` after the call that evaluates the next argument**, `r8 = object + 64` set before
+  that call: the object is a reference local bound before the call (`T &packet = list.at(i);`) and the argument is the plain member
+  (`packet.m_state.m_model`), with the argument before it in an `int` local. An accessor gives `@r8`, a plain `list.at(i).m`
+  evaluates the last argument first (`CPNavDBChecker::checkVersions`).
+- **A loop index and a list address swapped between two callee-saved registers, a temporary destroyed before the next call**: the
+  call after the loop sits in its own block with a reference local for the indexed element and a named object built from it
+  (`{ const CHBString &name = paths[i]; CSwdlString path(name); reader.setPath(path); }`); `reader.setPath(CSwdlString(paths[i]))`
+  forms the receiver's address before the constructor call (`CSWDLDevCtrl::requestSetRelease`).
+- **A constant passed by address loaded into `r2` where ours reloads it into `r0`**: ours shares one zero pseudo over the whole
+  function, which gets no register and is reloaded per use. An empty `while (false) { }` in front of the call starts a block that
+  cse does not follow into, so the constant gets its own block-local pseudo (`CPMMERecDBLCtrl::updateAfterFileSelection`).
+- **A product kept in `r7` across the stores of its factors, the last store in the delay slot of the next call**: the product was
+  assigned first, straight to its member, and read back for the second one (`g.m_width = a * b; g.m_chipWidth = b; g.m_interleave = a;
+  g.m_total = g.m_width;`). A local or a chained assignment computes it after the factors are dead and takes `r1`
+  (`CSWSecureSilicon::map`).
+- **A client base `onMessage` that copies the message to `r1` at entry (`mov r5,r1`) and keeps the type in `r5`**: the failure
+  handlers take the type as their argument (`onRequest13Failed(type)`). The call needs no instruction, as the type already sits in
+  `r5`, so a handler without parameters matches the whole body; only the copy preference and the reference count that give the type
+  `r5` before the message are missing. Load the type first (`CSPSwdlDevCtrlClientBase::onMessage`).
+- **The address of a local formed again for its destructor call (`mov r14,r4; add #20,r4`) where ours reuses the constructor's
+  register, or `this + offset` formed again after a join**: classic gcse (`-Os`) leaves a computation alone when two earlier ones
+  reach it, so the block between (the `if` arm that passes the local to a call) still had its own computation at gcse time: cse1 did
+  not see that arm in one path with the constructors. A label does that, and the label came from the condition: an inline predicate
+  with two returns (`static inline bool isPhase(unsigned char phase, int wanted) { if (phase == wanted) return true; return false; }`)
+  leaves the join label of its result in front of the arm until the jumps are threaded. `phase == wanted` in the `if`, or the
+  predicate with one `return`, gives the reused registers (`CSWDLDevCtrlSelection::onMetaInfo`).
+- **A frame 8 bytes bigger with a hole after the last temporary**: slots are handed out in source order and merged when free
+  (`-fno-strict-aliasing`), so the hole is an aggregate local that is never used, declared after that temporary (`char reserved[8];`).
+  The scalars whose address is taken come last (they move to the stack after expansion).
+- **Two call-saved registers swapped between a local that starts at 0 and a parameter, all else equal**: the global rank is
+  refs over live length, and the live length runs from the insn that sets the local. `int error = 0;` written after the trace
+  constructor instead of at the top of the function makes its life shorter by the constructor call and puts it ahead of the
+  parameter; the scheduler still shows the `mov #0` among the pushes. A spilled `result = 0` takes its zero from the register of
+  the zero local set last before it (reload looks backwards), so the order of the zero locals follows from that store
+  (`CPersistencyFileIO::writeData`).
+- **`bt.s` with `add` in the delay slot where ours has `bt` and the `add` on the fallthrough only**: the pointer advance is in
+  front of the test, not in its arm (`data += written; if (written <= size) size -= written; else ...`).
+- **Three call-saved registers rotated, and a short-lived local of one block sits in the register ours gives a long-lived one**:
+  local-alloc hands block-local pseudos their registers before the global pass, lowest first (`r8`, `r9`), and the global ones
+  then have to avoid them. When the original has that local in a higher register shared with a dead global (`mov.w @r1,r11`
+  for a `short function` after the part size died), the local is not block-local there: it is one variable declared once at
+  the top of the function and assigned in both places that use it, so the global pass places it. At `-Os` every reference
+  weighs the same, so the global rank is `floor_log2(refs) * refs / live length`; `-dl -dg` gives the numbers
+  (`CDSIServiceAdapter::sendStream`).
+- **A loop counter spilled while an address used four times has the last call-saved register**: work the rank out before trying
+  shapes. With 20 refs over 510 insns the counter had 0.157 against 0.160 for the address; `unsigned position = 0;` moved below
+  the constructor of the object declared after it took 12 insns off its life and gave it the register (`readWritableFiles`).
+- **Only scheduling, a reload or a copy of an incoming parameter differs**: try `const` on the parameter itself (`T *const p`, `const unsigned count`,
+  `void *const target`), then on locals. Its load from the stack becomes unchanging, so it moves above stores and is loaded again instead of
+  kept. Try this before parking: it matched five functions after 70 to 200 other forms each (`hydra/atlasFieldArrays_float.cc`).
+- **`xor; movt; or` where the firmware branches** in `!isFound || a < b`: make the flag `bool`, not `int`. A side effect in the first operand
+  prevents the folding too.
+- **A height or count that gets an early `extu.w`** from an inline `unsigned short` reader: `readShort(...) + 0`. `(a && b) + 0` drops `extu.b`.
+- **An own 64-bit constant** (`.LC0` with `.long 0; .long 0x50000000`): a file of its own with an explicit `.rodata=<address>` line. `clscheck.py`
+  then says `0 of 1`, so compare with `.LC0` replaced by the address (`hydra/CGAtlasSoarTerrainAccessorFactory.cc`).
+- **`clscheck.py` drops a function whose `asmtree-syms` name is misspelt** and still says "N of N". Count the `.text.FUN_` sections of `-s`
+  against the addresses meant to be covered.
+- **A field of a base sub-object read as `add #36,r1; ...; bf.s L; mov.l @r1,r1`, the address built in place before the
+  compare and the load in the branch's delay slot**: the value is read before the `if` through a reference local
+  (`int kind = sub->m_38; const int &ref = sub->m_24; int flag = ref; if (kind == 2) { if (flag) ...`), and `sub` is a
+  pointer upcast (`TVSub *sub = info;` inside `if (info)`), which hides `info + 64` from cse so the two offsets are not
+  joined into `info + 100`. Reading `sub->m_24` straight gives the `@(36,r1)` displacement; the reference alone, read
+  inside the arm, leaves the `add` for the delay slot (MMI3GApplication `CTVTunerPresCtrl` VM available handler).
+  Without a null test the same works on a plain member struct: `const SPhoneStates &s = phone->states; int system =
+  s.system; const int &ref = s.status; int status = ref; if (system == 2)` (`COnOffPresCtrl` telephony states event).
+  The first field must be read before the reference is taken, or cse joins the offsets.
+- **`tst; subc r1,r1; add #1,r1` for a flag stored into an argument temporary, in the middle of the other temporaries**
+  (`f(1, key, flag != 0, 0)` gives `mov #-1; negc`, an `if`/`else` before the call gives the `subc` too early): the
+  argument is `(int)(flag ? yes : no)` with `int yes = 1; int no = 0;` locals. Without the cast the conditional of two
+  lvalues binds the `const int &` parameter to the locals themselves and they get frame slots. Declared before an
+  `if`/`else` whose arms both pass a 1, the `mov #1` is hoisted above the branch and takes its delay slot; declared
+  inside the arm, the slot is left for the value read (MMI3GApplication address book engineering `processEvent`).
+- **A proxy attribute read with its validity is one inline getter with an out-parameter**:
+  `const T &getX(int &validity) const { validity = m_xValidity; return m_x; }`, called as `int validity; T copy(p->getX(validity));`.
+  Two separate reads (`int validity = p->xValidity(); T copy(p->x());`, in any order or through locals) give the same
+  instructions with other registers: there the offset constant of the validity read takes r0 and the proxy pointer
+  r2; with the getter the pointer keeps r0, both offset constants share r1 and reload turns the second load into
+  `add #-128,r1` (MMI3GApplication `CMOSTInfoPresCtrl::requestFBlockList`). Try this getter first wherever a parked
+  note says a broker, proxy or validity sits in another register.
+- **sched2 holds a field load back behind a store of another field (`mov.w r1,@r8` before `mov.b @r9+,r2`), and the
+  argument moves land in between, where ours runs the loads ahead**: the two structs are different types. With
+  `-fno-strict-aliasing` the only thing that separates a store to `info.m_deviceId` from a load of `general.m_groupId`
+  is that both are fields of one record type; copy from a struct of another type with the same members
+  (`SNetBlockDeviceInfo` into `SDeviceInfo`, member by member) and the store-to-load dependence is back. A scheduling
+  difference among field copies is worth reading as "these are not the same type" before trying statement orders
+  (MMI3GApplication `CMOSTInfoPresCtrl::processDeviceInfoGeneral`).
+- **`add #108,r0` on an offset register where ours loads a new pool constant** is reload's move2add: the same hard
+  register already holds a constant within -128..127 of the new one. If ours loads from the pool, first check that
+  the two offsets are the firmware's: here the broker struct in the header had its validities 64 bytes too high
+  (`0x214` against `0x1d4`), which no source shape could have fixed (MMI3GApplication recorder `processCarKombiEvent`).
+  An argument register that already holds a value read earlier (`mov.l @(28,r8),r6` for the id of a `switch`) says
+  that value is a variadic argument of a later trace call (`trace.error(text, msg->m_id)`).
+- An indexed load `mov.w OFF,r1; mov r7,r0; mov.l @(r0,r1),r1` (offset in `r1`, the object pointer copied to `r0`)
+  against ours `mov.w OFF,r0; mov.l @(r0,r7),r1` says the member sits at a nonzero offset inside a struct that the
+  source reached through a reference: `ref().field` makes the offset pseudo a pointer variable (`reg/v/f`), so it
+  loses the `R0_REGS` index preference and reload moves the object pointer instead. A member at offset 0 of the
+  referenced struct, or a plain member, keeps the offset in `r0`. Split the class's members into the sub-struct and
+  read through an accessor that returns it by reference.
+- `mov r11,r1; shll2 r1; add r9,r1` at the last use of a parameter, where ours shifts the parameter's own register
+  (`shll2 r11; add r9,r11`), says the parameter is declared `const` in the definition (`access(const int id)`): a
+  `const` variable's pseudo is `RTX_UNCHANGING_P`, and regmove's `fixup_match_1` then refuses to turn the
+  two-address operand into an in-place update, so reload emits the copy. The same holds for `const` locals; the
+  header declaration can stay without the `const`.
+- A search loop whose skip path still tests the result (`bf.s L; tst r11,r11` landing on the exit branch, with the
+  `j++` in that branch's delay slot) has the result test first in the loop condition: `for (j = 0; seconds == 0 &&
+  j < list.count(); j++)`. With `if (seconds) break;` at the end of the body gcse knows the result is still zero on
+  the skip path and jumps past the test; as the loop's own condition the test block is a loop header, which
+  `bypass_conditional_jumps` leaves alone.
+- An argument `mov.l @(8,r9),r4 ... add r12,r4` (member pointer loaded straight into the argument register and
+  offset in place) against ours `mov.l @(8,r9),r2 ... mov r2,r4; add r12,r4`: the callee's object was reached
+  through an accessor returning a reference (`m_phone->getCallDurations()[j]`), not as a member
+  (`m_phone->m_callDurations[j]`). With the member form the pointer pseudo prefers `R0_REGS` from the indexed count
+  load and the inlined `operator[]`'s `this` is unchanging, so regmove cannot tie them.
+- The firmware saves one callee-saved register more than ours and skips one in the middle (`this` in r10, the
+  others in r11 to r13, r9 only holding a short-lived call result): that result is one function-scope variable
+  assigned in two places (`int error;` set from `error()` in two arms). A pseudo with two ranges is not
+  block-local, so global-alloc gives it a register early (few insns, high priority) and everything live in either
+  range must avoid it; two block-scope variables are handled by local-alloc and share with the rest.
+- A switch value loaded into an argument register (`mov.l @(4,r14),r6` before the bounds check, ours r2) is passed
+  to a call in one arm, usually the default arm's trace (`trace.info(fmt, state)`), which then sets no `r6`.
+- Read a byte jump table from the bytes, not from a little-endian long: `0x64643464` is cases 0x64, 0x34, 0x64, 0x64.
+- A parked note can be out of date: rewriting the function from the disassembly against today's headers before
+  reading the ruled-out list matched two of them at the first try.
+- Two callee-saved registers swapped between `this` and a short-lived local: read the priorities from the `.lreg`
+  dump (`Register N used R times across L insns`; global-alloc sorts by `floor_log2(R) * R / L`) instead of
+  guessing. A local a few insns ahead of `this` drops behind it when its declaration moves up one statement
+  (`int minimum` before `int length`): the live range grows, the code after sched2 stays the same. The same goes
+  for a block of independent locals (`y`, `height`, `ends`, `x`): sweep all orders, one of 24 matched.
+- A conditional branch with an empty delay slot where ours fills it from the branch target (`bf L; bra end; nop;
+  L: mov r4,r1` against `bf.s L; mov r4,r1`): `__builtin_expect(cond, 0)` on the test gives the firmware's code.
+- A function that divides needs `__sdivsi3_i4=0x08048e3c` in asmtree-syms, or only the pool differs.
+- sched2 moves a constant load into a callee-saved register (`mov #0,r13`, `mov #1,r11`) up across calls to the
+  top of its basic block, so a zero in the prologue does not say the variable is declared first. Its declaration
+  can sit anywhere before the block's first branch, and each position gives another live length: sweep the
+  position when the variable's register is off by one priority step (the `.lreg` numbers show how many insns
+  are missing).
+- A loop `cmp/hi; movt r1; and r11,r1; tst r1,r1` with a plain entry test is `i < count && flag == 1` on an `int`
+  flag; `&& flag` leaves `and #1` and an unfolded entry test.
+- Two zero stores to neighbouring words that each load their own zero into consecutive registers (`mov #0,r1` for
+  the lower word, `mov #0,r2` for the higher, other zeros around them shared) are one DImode zero split after
+  reload: a two-element pointer or `int` array value-initialised in the mem-initialiser list (`m_timers()`), or a
+  `long long` member. An array of two words has DImode, so no union is needed.
+- A `memset(this + n, 0, 16)` between two member constructors of a constructor is a member struct whose inline
+  constructor clears itself (`memset(this, 0, sizeof(*this))`).
+- Two loop variables with the same reference count in each other's register (`count` r6 / `position` r7 against
+  r7 / r6): equal priorities go to the lower pseudo number, and a pseudo gets its number at the declaration, its
+  live length from the first assignment. `int count; unsigned position = 0; count = 0;` gives `count` the lower
+  number and both the same length (56 insns each; `int count = 0;` first makes it 58 against 54, the other order
+  hands the tie to `position`). Declaration order alone cannot produce this, so searches over orders miss it.
+- Two member addresses in swapped callee-saved registers, with equal references on both sides: look at where each address
+  is born. `m_registry.interface(CHBThreadAddress(hbThreadId(), index))` computes `&m_registry` before the argument's two
+  calls; an inline `interfaceOf(const CHBThreadAddress &address, const CHBComponentRegistry &registry)` taking the object
+  as its last parameter computes it after them, which shortens its life by those insns and lifts its priority over the
+  other address. sched2 hoists the `mov`/`add` back to the block top, so the final code does not show the order.
+- A parameter whose pseudo has one reference too many (it wins a register it should lose): check whether a by-reference
+  call takes a local copy where the original took the parameter. `unsigned char id = param; list.add(id, ...)` stores the
+  copy from the parameter's pseudo (4 references); `list.add(param, ...)` homes the parameter on the stack, stored straight
+  from the argument register at entry, and a local copy used for the later value read (`id << 8`) keeps that read in a
+  register with 3 references. Both give `mov.b r5,@r14`, so the final code does not tell them apart.
+- `or r1,r2` against `or r2,r1` in `byte | other << 8` after a test of the same byte against `0xff`: regmove ties the
+  result to an operand that is a plain SImode register, not to a `subreg` of an HImode extension, and the SImode
+  extension of an `int low = byte` local is shared by cse with the test's own extension, which puts it before the branch.
+  Test the byte as `(signed char)byte != -1` (same `cmp/eq #-1,r0`) and the local's `extu.b` stays in the arm; with
+  `int high = other << 8;` declared before it the loads come in the firmware's order and the `or` lands in the byte's
+  register.
+- Flags of a chain of checks rotating through callee-saved registers (first and third in r10, second in r11 in the
+  firmware): before searching types and extra references, count the variables. Two registers for three flags is one
+  variable used twice (`bool error = false; if (a || b) error = true; bool second = false; if (error || c) second =
+  true; error = false; if (second || d) error = true; ... if (error || result)`): its six references put it ahead of
+  everything else, which three separate flags can only imitate with a store that leaves code behind. A matched sibling
+  with the same call sequence (`startThread` in `HBTimerServerCreate.cc`) shows the shape; look for one first.

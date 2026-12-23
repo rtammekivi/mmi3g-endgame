@@ -70,7 +70,7 @@ int CLwtTryBestMatch::matchState(int cityColumn)
         if (search(State)) {
             if (isUnique(0)) {
                 SLwtNameResult found;
-                if (m_pool->findOne(0, 0, 0, (int *)&found, 0, 0)) {
+                if (m_pool->findOne(0, 0, 0, (CISLitSearchMatch *)&found, 0, 0)) {
                     if (found.m_376[0])
                         result = m_isStateCityUsed || m_isStateStreetUsed ? Matched : Incomplete;
                     else
@@ -97,7 +97,7 @@ int CLwtTryBestMatch::matchCity(int cityColumn, int postalColumn, int streetColu
         if (search(postalColumn)) {
             if (isUnique(0)) {
                 SLwtNameResult found;
-                if (m_pool->findOne(0, 0, 0, (int *)&found, 0, 0)) {
+                if (m_pool->findOne(0, 0, 0, (CISLitSearchMatch *)&found, 0, 0)) {
                     if (found.m_376[0] && !m_isStreetUsed)
                         result = Incomplete;
                     else

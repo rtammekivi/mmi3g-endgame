@@ -8,6 +8,8 @@
 #pragma interface
 
 class CGdb;
+class CGdbLineRef;
+class CGdbMissingBlocks;
 
 struct CGdbRefTableEntry {
     CGdbRefTableEntry();
@@ -29,6 +31,8 @@ public:
     virtual void onLoaded(CHeapJobBase *job) __asm__("FUN_08cb5b14");
 
     unsigned char *getData() __asm__("FUN_08cb6524");
+    int findReferences(short level, unsigned twid, CGdbLineRef *references, int maximumReferences,
+                       CGdbMissingBlocks *missingBlocks) __asm__("FUN_08cb5cf0");
 
 private:
     unsigned char *m_data;
@@ -53,6 +57,8 @@ public:
     CGdbRefTablePointer(CHeapObjectBasePointer &pointer);
     CGdbRefTablePointer(CHeapObjectBasePointer &pointer, CHeapObjectLoader *loader, CHeapJobQueue *queue, int context);
     CGdbRefTablePointer(const CGdbRefTablePointer &other) : CHeapObjectPointer(other) {}
+
+    CGdbRefTable *operator->() const { return (CGdbRefTable *)m_object; }
 };
 
 #endif

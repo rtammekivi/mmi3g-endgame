@@ -8,7 +8,7 @@
 
 struct CGdbMrdRouteInformation {
     CGdbMrdRouteInformation()
-        : m_length(0), m_destinationIndex(0), m_startIndex(0), m_destination(0), m_startX(0), m_startY(0), m_entryX(0), m_entryY(0), m_destinationX(0), m_destinationY(0), m_exitX(0), m_exitY(0)
+        : m_length(0), m_destinationIndex(0), m_startIndex(0), m_destinationId(0), m_startX(0), m_startY(0), m_entryX(0), m_entryY(0), m_destinationX(0), m_destinationY(0), m_exitX(0), m_exitY(0)
     {
     }
 
@@ -16,7 +16,7 @@ struct CGdbMrdRouteInformation {
     int m_length;
     int m_destinationIndex;
     int m_startIndex;
-    int m_destination;
+    int m_destinationId;
     int m_startX;
     int m_startY;
     int m_entryX;

@@ -58,7 +58,7 @@ int CISLitSearch::openLocation(unsigned index)
         break;
     case 16:
         if (entry.m_kind == 6)
-            *(short *)&entry.m_reserved = 1;
+            entry.m_resultAmount = 1;
         break;
     case 2:
     case 3:

@@ -56,7 +56,7 @@ int CLwtSpellChars::findName(CISLitLocation *location, const char *text)
         columns.m_number = 0;
         copyLitText(columns.m_columns[1].m_text, text, CISLitColumns::TextSize);
         SLwtNameResult result;
-        if (m_pool->prepare(&columns, 1) && m_pool->findOne(0, 0, 0, (int *)&result, 0, 0))
+        if (m_pool->prepare(&columns, 1) && m_pool->findOne(0, 0, 0, (CISLitSearchMatch *)&result, 0, 0))
             *(SLwtNameKey *)location = *(const SLwtNameKey *)result.m_first;
     }
     return isFound;

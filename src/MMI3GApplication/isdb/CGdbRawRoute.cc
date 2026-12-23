@@ -133,3 +133,78 @@ void CGdbRawRouteData::set24(int value)
 {
     m_24 = value;
 }
+
+static inline int isUnwanted(int value) { return value == 0; }
+
+static inline int isPresent(unsigned value) { return value != 0; }
+
+static inline int isSet(int x, int y) { return x || y; }
+
+void CGdbRawRoute::findLastPosition(int x, int y, unsigned twid, int index, int isKept, int isNearest)
+{
+    if (isSet(x, y) & isPresent(twid)) {
+        if (index >= 0 && index < m_data.getVectorAmount() - 1 && m_data.getVector(index).m_twid == twid) {
+            m_hasLastPosition = 1;
+            m_lastPosition.m_x = x;
+            m_lastPosition.m_y = y;
+            m_lastPositionIndex = index;
+            return;
+        }
+        if (m_hasLastPosition && m_lastPositionIndex >= 0 && m_lastPositionIndex < m_data.getVectorAmount() - 1) {
+            for (int distance = 0; distance <= 5; distance++) {
+                int next = m_lastPositionIndex + distance;
+                if (next < m_data.getVectorAmount() - 1 && m_data.getVector(next).m_twid == twid) {
+                    setLastPosition(next, x, y);
+                    return;
+                }
+                int previous = m_lastPositionIndex - distance;
+                if (previous >= 0 && m_data.getVector(previous).m_twid == twid) {
+                    setLastPosition(previous, x, y);
+                    return;
+                }
+            }
+        }
+        int first;
+        if (m_hasLastPosition) {
+            first = m_lastPositionIndex - 50;
+            if (first < 0)
+                first = 0;
+        } else {
+            first = m_nextSearchIndex;
+            if (first > m_data.getVectorAmount() - 1)
+                first = 0;
+            m_nextSearchIndex = first + 500;
+        }
+        if (!isKept || m_lastPositionIndex < 0 || m_lastPositionIndex >= m_data.getVectorAmount() - 1)
+            m_hasLastPosition = 0;
+        for (int i = first; i < first + 500 && i < m_data.getVectorAmount() - 1; i++) {
+            if (m_data.getVector(i).m_twid == twid) {
+                setLastPosition(i, x, y);
+                return;
+            }
+        }
+    } else if (twid == 0 && !isUnwanted(isNearest)) {
+        int first = m_lastPositionIndex - 5;
+        if (first < 0 || !m_hasLastPosition)
+            first = 0;
+        m_hasLastPosition = 0;
+        int best = -1;
+        int last = first + 10;
+        for (int i = first; i < last && i < m_data.getVectorAmount() - 1; i++) {
+            TGdbRawRouteVector matched;
+            matched.m_x = x;
+            matched.m_y = y;
+            const TGdbRawRouteVector &start = m_data.getVector(i);
+            const TGdbRawRouteVector &end = m_data.getVector(i + 1);
+            int distance = getDistanceToVector(start.m_x, start.m_y, end.m_x, end.m_y, &matched.m_x, &matched.m_y);
+            if (distance < 2000 && (distance < best || !m_hasLastPosition)) {
+                best = distance;
+                setLastPosition(i, x, y);
+            }
+        }
+    } else {
+        m_hasLastPosition = 0;
+        m_lastPosition.m_x = 0;
+        m_lastPosition.m_y = 0;
+    }
+}

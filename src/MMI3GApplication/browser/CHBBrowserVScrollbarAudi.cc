@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN15CBrowserPictureC1ERK9CHBString=0x08f8d004 _ZN15CBrowserPictureD1Ev=0x08f8d2ec _ZN17CBrowserScrollbarC2Ev=0x08f8d490 _ZN17CBrowserScrollbarD2Ev=0x08f8d4a8 _ZN23CBrowserScrollbarConfigC1ERKS_=0x08f66b20 _ZN23CBrowserScrollbarConfigD1Ev=0x08f66b5c _ZN24CHBBrowserVScrollbarAudiC1EP13CHBEZPlusWaveiiRK23CBrowserScrollbarConfig=0x083c7d24 _ZN24CHBBrowserVScrollbarAudiD0Ev=0x083c7b24 _ZN24CHBBrowserVScrollbarAudiD1Ev=0x083c7a80 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZTV24CHBBrowserVScrollbarAudi=0x094f5088 _ZdaPv=0x0807e79c _ZdlPv=0x0807e414 _Znaj=0x0807e760 */
+/* asmtree-syms: _ZN15CBrowserPictureC1ERK9CHBString=0x08f8d004 _ZN15CBrowserPictureD1Ev=0x08f8d2ec _ZN17CBrowserScrollbarC2Ev=0x08f8d490 _ZN17CBrowserScrollbarD2Ev=0x08f8d4a8 _ZN23CBrowserScrollbarConfigC1ERKS_=0x08f66b20 _ZN23CBrowserScrollbarConfigD1Ev=0x08f66b5c _ZN24CHBBrowserVScrollbarAudiC1EP13CHBEZPlusWaveiiRK23CBrowserScrollbarConfig=0x083c7d24 _ZN24CHBBrowserVScrollbarAudiD0Ev=0x083c7b24 _ZN24CHBBrowserVScrollbarAudiD1Ev=0x083c7a80 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZTV24CHBBrowserVScrollbarAudi=0x094f5088 _ZdaPv=0x0807e79c _ZdlPv=0x0807e414 _Znaj=0x0807e760 _ZN24CHBBrowserVScrollbarAudi6updateEiiiii=0x083c8180 __sdivsi3_i4=0x08048e3c */
 #include "CHBBrowserVScrollbarAudi.h"
 
 extern const char s_file[] __asm__("s_094f50c0");
@@ -14,6 +14,9 @@ extern const char s_tailError[] __asm__("s_094f5248");
 extern const char s_drawHead[] __asm__("s_094f5280");
 extern const char s_drawTail[] __asm__("s_094f529c");
 extern const char s_drawBody[] __asm__("s_094f52b8");
+
+extern const char s_update[] __asm__("s_094f52dc");
+extern const char s_noWave[] __asm__("s_094f5334");
 
 extern const CHBTraceInfo traceBar __asm__("d_09cd9c7c");
 extern const CHBTraceInfo traceDraw __asm__("d_09cd9c70");
@@ -161,5 +164,48 @@ void CHBBrowserVScrollbarAudi::drawBody(int x, int y, int length)
             rect.height = picture.m_height * length;
             m_wave->bitBlt(1, 0, 0, m_bodyPixels, 0, rect.width, rect.height, &rect);
         }
+    }
+}
+
+void CHBBrowserVScrollbarAudi::update(int position, int size, int range, int highlight, int hidden)
+{
+    CHBTrace trace(&traceBar);
+    if (m_wave) {
+        if (__builtin_expect(m_head.data() && m_body.data() && m_tail.data(), 0)) {
+            int horizontalBar = m_wave->m_barWidth;
+            int verticalBar = m_wave->m_barHeight;
+            m_wave->setHorizontalBar(0);
+            m_wave->setVerticalBar(0);
+            clear(1);
+            if (size > 0) {
+                int ends = m_headSize + m_tailSize;
+                int minimum = m_minimumBodySize + ends;
+                int length = m_height - m_top - m_bottom;
+                m_markerLength = m_screenHeight * length / size;
+                m_start = length * position / size;
+                trace.info(s_update, position, size, m_markerLength, minimum, length, m_start);
+                if (m_markerLength < minimum)
+                    m_markerLength = minimum;
+                if (m_markerLength > length)
+                    m_markerLength = length;
+                if (m_markerLength < length) {
+                    int x = m_x + m_left;
+                    ends = m_markerLength - ends;
+                    int y = m_y + m_top + m_start;
+                    int rest = m_height - y - m_bottom - m_markerLength;
+                    if (rest < 0)
+                        y += rest;
+                    drawHead(x, y);
+                    y += m_headSize;
+                    drawBody(x, y, ends);
+                    drawTail(x, y + ends);
+                }
+            }
+            m_wave->setHorizontalBar(horizontalBar);
+            m_wave->setVerticalBar(verticalBar);
+        }
+    } else {
+        hbAssertFailed(165, s_file);
+        trace.warning(s_noWave);
     }
 }

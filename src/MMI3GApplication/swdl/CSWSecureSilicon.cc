@@ -27,6 +27,15 @@ struct CSWKeyData {
     char m_data[128];
 };
 
+struct CSWFlashInfo {
+    int m_0[2];
+    long long m_address;
+    unsigned m_size;
+    unsigned short m_interleave;
+    unsigned short m_chipWidth;
+    int m_24[18];
+};
+
 int *errnoLocation() __asm__("FUN_0804acc0");
 int devctl(int file, int command, void *data, int size, int *info) __asm__("FUN_086e8bdc");
 int openFile(const char *path, int flags, int mode) __asm__("FUN_086e86f4");
@@ -44,13 +53,23 @@ void *copyMemory(void *to, const void *from, unsigned size) __asm__("FUN_0804991
 DIR *openDirectory(const char *path) __asm__("FUN_086e8e54");
 dirent *readDirectory(DIR *directory) __asm__("FUN_08049f4c");
 int closeDirectory(DIR *directory) __asm__("FUN_086e8f84");
-void prepareFlash() __asm__("FUN_089f7020");
+void flashcfg_setup() __asm__("FUN_089f7020");
+void *fillMemory(void *memory, int value, unsigned size) __asm__("FUN_0804b7cc");
+void *mapDevice(void *address, unsigned size, int protection, int flags, long long physical) __asm__("FUN_0804b120");
 
 extern CSWFlashGeometry s_geometry __asm__("d_09a504f0");
 extern CSWByteList s_key __asm__("d_09ce49f8");
 extern const CSWKeyData s_expectedKey __asm__("d_095bfe34");
 extern const short *const s_characterTypes __asm__("d_09a610f0");
 extern const CHBTraceInfo s_trace __asm__("d_09ce4a0c");
+extern const char s_flashDriver[] __asm__("s_095bfd2c");
+extern const char s_noProcess[] __asm__("s_095bfd3c");
+extern const char s_noProcessText[] __asm__("s_095bfd70");
+extern const char s_flashDevice[] __asm__("s_095bfda4");
+extern const char s_open[] __asm__("s_095bfdb0");
+extern const char s_geometryFailed[] __asm__("s_095bfdb8");
+extern const char s_mapFailed[] __asm__("s_095bfdd8");
+extern const char s_lockFailed[] __asm__("s_095bfdf0");
 extern const char s_sendSignal[] __asm__("s_095bfccc");
 extern const char s_addressSpace[] __asm__("s_095bfce0");
 extern const char s_processes[] __asm__("s_095bfce8");
@@ -230,3 +249,51 @@ bool CSWSecureSilicon::read(CSWByteList &key, CHBString &error)
     }
     return false;
 }
+
+bool CSWSecureSilicon::map(CHBString &error)
+{
+    CHBTrace trace(&s_trace);
+    m_process = findProcess(s_flashDriver);
+    if (m_process == -1) {
+        trace.error(s_noProcess);
+        error.append(s_noProcessText);
+    }
+    m_flash = openFile(s_flashDevice, 0, 0);
+    if (m_flash == -1) {
+        printError(s_open);
+        error.append(s_open);
+        return false;
+    }
+    CSWFlashInfo info;
+    fillMemory(&info, 0, sizeof info);
+    int result = devctl(m_flash, 0xc0600914, &info, sizeof info, 0);
+    if (result) {
+        CHBString text;
+        text.format(s_geometryFailed, errorText(result));
+        trace.error(s_text, text.c_str());
+        error.append(text);
+        return false;
+    }
+    s_geometry.m_width = info.m_interleave * info.m_chipWidth;
+    s_geometry.m_chipWidth = info.m_chipWidth;
+    s_geometry.m_interleave = info.m_interleave;
+    s_geometry.m_total = s_geometry.m_width;
+    flashcfg_setup();
+    m_size = info.m_size > 0x40000 ? 0x40000 : info.m_size;
+    m_memory = static_cast<char *>(mapDevice(0, m_size, 0xb00, 0, info.m_address));
+    if (m_memory == reinterpret_cast<char *>(-1)) {
+        trace.error(s_mapFailed);
+        error.append(s_mapFailed);
+        return false;
+    }
+    result = devctl(m_flash, 0x800c0911, 0, 0, 0);
+    if (result) {
+        CHBString text;
+        text.format(s_lockFailed, errorText(result));
+        trace.error(s_text, text.c_str());
+        error.append(text);
+        return false;
+    }
+    return true;
+}
+
