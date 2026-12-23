@@ -91,6 +91,11 @@ public:
         return point.x() <= m_origin.x() + m_size.width() && point.x() >= m_origin.x()
                && point.y() <= m_origin.y() + m_size.height() && point.y() >= m_origin.y();
     }
+    int covers(const SGMapNamePoint &point) const
+    {
+        return m_origin.x() <= point.x() && m_origin.x() + m_size.width() >= point.x()
+               && m_origin.y() <= point.y() && m_origin.y() + m_size.height() >= point.y();
+    }
     int intersects(int left, int top, int right, int bottom) const
     {
         return !(left > m_origin.x() + m_size.width() || top > m_origin.y() + m_size.height() || right < m_origin.m_x

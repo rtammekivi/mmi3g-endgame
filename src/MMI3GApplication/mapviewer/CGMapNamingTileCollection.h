@@ -67,6 +67,9 @@ public:
             index = NotFound;
         return index;
     }
+    void limits(unsigned short index, unsigned short element, SGMapNameShapeLimits &limits) const { m_data[index].geometry()->limits(element, limits); }
+    const unsigned &endName(unsigned short index) const { return m_tiles[index].m_endName; }
+    int flags(unsigned short index) const { return m_count > index ? m_tiles[index].m_flags : m_tiles[0].m_flags; }
     int isMap(unsigned short index) const { return index < m_count && m_tiles[index].m_kind == SGMapNamingTile::KindMap; }
     const int &isLoaded(unsigned short index) const { return m_count > index ? m_tiles[index].m_4 : m_tiles[MaxTiles - 1].m_4; }
     unsigned long long id(unsigned short index) const { return m_tiles[index].m_id; }

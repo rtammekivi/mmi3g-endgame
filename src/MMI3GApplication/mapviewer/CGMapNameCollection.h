@@ -309,6 +309,10 @@ public:
     void removeGlobal(int low, int high, int type, int isMarked) __asm__("FUN_09283408");
     int setPois(const CHBList<SGMapTargetPoi> &pois) __asm__("FUN_09285c8c");
     SGMapNameSource *source(CGMapNameIcon *icon, int type) __asm__("FUN_0927fcac");
+    SGMapNameSource *findCity(unsigned long long &tile, unsigned short &element, unsigned id, const SGMapNamePoint &position,
+                              SGMapNameShapeInfo &info) __asm__("FUN_0927f1f0");
+    SGMapNameSource *findCity(unsigned long long tile, unsigned element) __asm__("FUN_0927fda8");
+    SGMapNameSource *findCity(const CHBString &text) __asm__("FUN_09280008");
     void traceTmcSigns() __asm__("FUN_0928216c");
     int nextName(unsigned short tile) __asm__("FUN_0927f8a4");
     SGMapNameCandidate *takeCandidates(int isSorted) __asm__("FUN_0927f9cc");

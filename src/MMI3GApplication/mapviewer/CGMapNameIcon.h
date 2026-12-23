@@ -57,6 +57,9 @@ public:
     virtual void text0();
     virtual void destroy();
     virtual const unsigned *name();
+    virtual unsigned *buffer();
+
+    int m_length;
 };
 
 struct SGMapNameLocation {

@@ -19,8 +19,11 @@ struct SGMapNameShapeLimits {
 
 struct SGMapNameShapeInfo {
     enum { KindRamp = 2, KindTunnel = 3 };
+    enum { FirstCity = 67, LastCity = 84 };
 
-    int m_0[3];
+    unsigned short m_type;
+    unsigned short m_class;
+    int m_4[2];
     unsigned m_rank;
     int m_16[2];
     unsigned char m_24;
@@ -85,6 +88,7 @@ extern SGNamingTileData emptyNamingTileData __asm__("d_09d838a0");
 class CGNamingTileDataPtr {
 public:
     CGNamingTileDataPtr();
+    CGNamingTileDataPtr(const CGNamingTileDataPtr &other);
     ~CGNamingTileDataPtr();
     CGNamingTileDataPtr &operator=(const CGNamingTileDataPtr &other) __asm__("FUN_0925a66c");
     const CGMapNameGeometry *geometry() const { return m_data->m_geometry; }
