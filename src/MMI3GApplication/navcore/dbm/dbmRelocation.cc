@@ -1,6 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fno-defer-pop */
 /* asmtree-syms: memcpy=0x08049910 */
-#include "dbmMemory.h"
+#include "dbmBlockMemory.h"
 #include "dbmTrace.h"
 
 struct SRelocationStep {

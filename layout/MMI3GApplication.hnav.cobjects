@@ -9143,7 +9143,7 @@ split src/MMI3GApplication/navcore/dbm/dbmLoadFe.cc
 split src/MMI3GApplication/navcore/dbm/dbmRelocatedChain.cc
 split src/MMI3GApplication/navcore/dbm/dbmBlockRelease.cc
 split src/MMI3GApplication/navcore/dbm/dbmFeDistance.cc
-split src/MMI3GApplication/navcore/dbm/dbmLayers.cc
+split src/MMI3GApplication/navcore/dbm/dbmCorridorLayers.cc
 split src/MMI3GApplication/navcore/dbm/dbmLayerWalk.cc
 split src/MMI3GApplication/navcore/dbm/dbmNextBlock.cc
 split src/MMI3GApplication/navcore/dbm/dbmOpenDatabase.cc

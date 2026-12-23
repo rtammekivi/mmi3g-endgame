@@ -1,5 +1,5 @@
-#ifndef DBMMEMORY_H
-#define DBMMEMORY_H
+#ifndef DBMBLOCKMEMORY_H
+#define DBMBLOCKMEMORY_H
 
 struct SMemoryBlock {
     char *m_data;

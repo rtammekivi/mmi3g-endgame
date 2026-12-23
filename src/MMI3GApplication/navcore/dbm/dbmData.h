@@ -2,7 +2,7 @@
 #define DBMDATA_H
 
 #include "../kdv/kdvAreas.h"
-#include "dbmMemory.h"
+#include "dbmBlockMemory.h"
 
 enum {
     DBM_OK = 0,
