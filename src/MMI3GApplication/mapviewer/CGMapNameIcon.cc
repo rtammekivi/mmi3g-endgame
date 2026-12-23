@@ -1,11 +1,18 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-guess-branch-probability */
-/* asmtree-syms: _ZN9CGMapNameC2Ev=0x0929fafc _ZN9CGMapNameD2Ev=0x0929fb34 _ZN15CGMapNameTargetC1Ev=0x09346d24 _ZN13CGMapNameRectC1Ev=0x080bbd60 _ZN13CGMapNameIconC1Ev=0x0929d79c _ZN13CGMapNameIconC2Ev=0x0929d838 _ZN13CGMapNameIconD2Ev=0x0929d8d4 _ZN13CGMapNameIconD1Ev=0x0929d930 _ZN13CGMapNameIconD0Ev=0x0929d98c _ZTV13CGMapNameIcon=0x09a00bac _ZdlPv=0x0807e414 */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
+/* asmtree-syms: _ZN9CGMapNameC2Ev=0x0929fafc _ZN9CGMapNameD2Ev=0x0929fb34 _ZN15CGMapNameTargetC1Ev=0x09346d24 _ZN13CGMapNameRectC1Ev=0x080bbd60 _ZN13CGMapNameIconC1Ev=0x0929d79c _ZN13CGMapNameIconC2Ev=0x0929d838 _ZN13CGMapNameIconD2Ev=0x0929d8d4 _ZN13CGMapNameIconD1Ev=0x0929d930 _ZN13CGMapNameIconD0Ev=0x0929d98c _ZTV13CGMapNameIcon=0x09a00bac _ZdlPv=0x0807e414 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
 #define MAPNAME_FILE "s_09a00c24"
 #include "CGMapNameIcon.h"
+#include "CHBTrace.h"
+
+extern const CHBTraceInfo tracePlace __asm__("d_09d85e7c");
+extern const CHBTraceInfo traceUpdate __asm__("d_09d85e88");
+extern const char textNotFound[] __asm__("s_09a00c6c");
+extern const char textFound[] __asm__("s_09a00c78");
+extern const char textGeoPosition[] __asm__("s_09a00c94");
 
 CGMapNameIcon::CGMapNameIcon()
     : m_state(StateNone), m_priority(0), m_kind(TypeUnknown), m_layer(-1), m_element(0), m_tile(0), m_globalLow(0), m_globalHigh(0), m_drawMode(2),
-      m_style(0), m_108(0), m_faceScale(0), m_faceAnchor(1, 1)
+      m_style(0), m_zoom(0), m_faceScale(0), m_faceAnchor(1, 1)
 {
 }
 
@@ -28,31 +35,6 @@ void CGMapNameIcon::removeFrom(CGMapCollision *collision, void *names)
         collision->removeGlobal(m_globalLow, m_globalHigh, m_type, names, &m_geoPosition);
     else
         collision->removeName(m_tile, m_element, m_type, names);
-}
-
-int CGMapNameIcon::releaseImages(CGMapNameContext *view, int, CGMapNameDrawContext *context, void *, int mode)
-{
-    int isKept = 0;
-    m_drawMode = mode;
-    if (mode == CGMapNameTarget::KindImage) {
-        if (m_target.image()) {
-            isKept = 1;
-            if (context->isImageUnused(m_target.image())) {
-                m_target.release(context);
-                isKept = 0;
-            }
-        }
-    } else if (mode == CGMapNameTarget::KindFace) {
-        if (m_target.image() && m_style) {
-            if (view->bufferRect().contains(m_geoPosition)) {
-                isKept = 1;
-            } else {
-                m_target.release(context);
-                m_style->releaseTexture(context, container() != 0);
-            }
-        }
-    }
-    return isKept;
 }
 
 void CGMapNameIcon::addCollisions(CGMapCollision *collision)
@@ -98,4 +80,101 @@ void CGMapNameIcon::boundingRect(CGMapNameRect &rect, CGMapNameContext *view)
     rect.m_origin = from;
     rect.setWidth(to.m_x - from.m_x + 1);
     rect.setHeight(to.m_y - from.m_y + 1);
+}
+
+int CGMapNameIcon::check(CGMapCollision *collision, int ignored, int isExact)
+{
+    SGMapNamePoint from;
+    SGMapNamePoint to;
+    displayBounds(&from, &to);
+    return collision->check(from.x(), from.y(), to.x(), to.y(), m_kind, m_priority, -1, ignored, isExact, id());
+}
+
+int CGMapNameIcon::collect(CGMapNameContext *view, const SGMapNamePoint &point, CGMapNameContext *faceView, int radius,
+                           const int kinds, const int limit, void *result)
+{
+    int isFound = 0;
+    if (faceView) {
+        CGMapNameRect rect;
+        boundingRect(rect, faceView);
+        if (isNearRect(rect.m_origin.x(), rect.m_origin.y(), rect.m_origin.x() + rect.m_size.width(),
+                       rect.m_origin.y() + rect.m_size.height(), point, radius))
+            isFound = collectNames(kinds, point, limit, result);
+    } else {
+        SGMapNamePoint from;
+        SGMapNamePoint to;
+        if (m_target.isFace()) {
+            SGMapNamePoint position;
+            position = m_geoPosition;
+            view->toDisplay(position);
+            SGMapNamePoint corner = position - m_anchor;
+            from = corner;
+            to = corner;
+            to += m_size;
+        } else {
+            displayBounds(&from, &to);
+        }
+        if (isNearRect(from.x(), from.y(), to.x(), to.y(), point, radius))
+            isFound = collectNames(kinds, point, limit, result);
+    }
+    return isFound;
+}
+
+int CGMapNameIcon::place(CGMapNameContext *view, int, int, int mode, int isForced)
+{
+    CHBTrace trace(&tracePlace);
+    m_drawMode = mode;
+    updateBounds(&m_size, &m_anchor);
+    if (!isForced && check(view->m_collision, 0, 0) == CGMapCollision::ResultOccupied) {
+        trace.info(textNotFound);
+        return 0;
+    }
+    if (mode == 1)
+        projectScale(view, &m_faceScale, &m_faceAnchor.m_x, &m_faceAnchor.m_y, &m_position);
+    m_zoom = view->m_zoom;
+    trace.info(textFound, m_position.x(), m_position.y());
+    return 1;
+}
+
+int CGMapNameIcon::update(CGMapNameContext *view, const SGMapNameSource *source, int changes, CGMapNameDrawContext *context,
+                          int mode)
+{
+    CHBTrace trace(&traceUpdate);
+    trace.info(textGeoPosition, m_geoPosition.x(), m_geoPosition.y());
+    m_position = m_geoPosition;
+    view->toDisplay(m_position);
+    bool isFree = true;
+    if (m_state != StateDrawn)
+        isFree = check(view->m_collision, 0, 0) != CGMapCollision::ResultOccupied;
+    if (!isFree)
+        return 0;
+    m_drawMode = mode;
+    if (source) {
+        m_element = source->m_element;
+        m_tile = source->m_tile;
+    }
+    if (mode == 1 && m_target.image() && (changes & 6)) {
+        CGMapStylePOI *style = m_style;
+        if (style) {
+            if (!style->isVisibleAt(m_zoom))
+                release(context);
+        }
+    }
+    updateBounds(&m_size, &m_anchor);
+    m_zoom = view->m_zoom;
+    trace.info(textFound, m_position.x(), m_position.y());
+    return 1;
+}
+
+void CGMapNameIcon::screenRect(CGMapNameRect *rect, CGMapNameDrawContext *context)
+{
+    SGMapNamePoint position(&m_position);
+    SGMapNamePoint from;
+    SGMapNamePoint to;
+    displayBounds(&from, &to);
+    context->toScreen(&position);
+    position -= m_anchor;
+    rect->m_origin = position;
+    rect->setWidth(to.x() - from.x() + 1);
+    rect->setHeight(to.y() - from.y() + 1);
 }

@@ -10,8 +10,18 @@ extern const char mapNameFile[] __asm__(MAPNAME_FILE);
 struct SGMapNamePoint {
     SGMapNamePoint() : m_x(0), m_y(0) {}
     SGMapNamePoint(int x, int y) : m_x(x), m_y(y) {}
-    SGMapNamePoint(const SGMapNamePoint &other) : m_x(other.m_x), m_y(other.m_y) {}
+    explicit SGMapNamePoint(const SGMapNamePoint *other)
+    {
+        m_x = other->m_x;
+        m_y = other->m_y;
+    }
+    SGMapNamePoint(const SGMapNamePoint &other) { set(other.m_x, other.m_y); }
     ~SGMapNamePoint() {}
+    void set(int x, int y)
+    {
+        m_x = x;
+        m_y = y;
+    }
     int operator==(const SGMapNamePoint &other) const { return m_x == other.m_x && m_y == other.m_y; }
     int isSame(const SGMapNamePoint &other) const { return !((m_x - other.m_x) | (m_y - other.m_y)); }
     int isEmpty() const { return !m_x || !m_y; }
@@ -25,6 +35,12 @@ struct SGMapNamePoint {
     {
         m_x = other.m_x;
         m_y = other.m_y;
+        return *this;
+    }
+    SGMapNamePoint &operator-=(const SGMapNamePoint &other)
+    {
+        m_x -= other.m_x;
+        m_y -= other.m_y;
         return *this;
     }
     SGMapNamePoint &operator+=(const SGMapNamePoint &other)
@@ -50,6 +66,7 @@ inline SGMapNamePoint operator+(const SGMapNamePoint &a, SGMapNamePoint b)
 
 struct SGMapNameSize {
     SGMapNameSize() : m_width(0), m_height(0) {}
+    SGMapNameSize(int width, int height) : m_width(width), m_height(height) {}
     ~SGMapNameSize() {}
     int width() const { return m_width; }
     int height() const { return m_height; }
@@ -63,6 +80,8 @@ struct SGMapNameSize {
 class CGMapNameRect {
 public:
     CGMapNameRect() __asm__("FUN_080bbd60");
+    CGMapNameRect(const SGMapNamePoint &origin, const SGMapNameSize &size);
+    CGMapNameRect &unite(const CGMapNameRect &other) __asm__("FUN_08cf9dd0");
     CGMapNameRect &operator=(const CGMapNameRect &other) __asm__("FUN_080bbd40");
     void normalize() __asm__("FUN_080bc260");
     CGMapNameRect intersected(const CGMapNameRect &other) const __asm__("FUN_08cfd3e4");
@@ -81,6 +100,12 @@ public:
         return !(from.m_x > m_origin.x() + m_size.width() || from.m_y > m_origin.y() + m_size.height()
                  || to.m_x < m_origin.x() || to.m_y < m_origin.y());
     }
+    int x() const { return m_origin.m_x; }
+    int y() const { return m_origin.m_y; }
+    int width() const { return m_size.m_width; }
+    int height() const { return m_size.m_height; }
+    int right() const { return m_origin.m_x + m_size.m_width; }
+    int bottom() const { return m_origin.m_y + m_size.m_height; }
     void setPosition(const SGMapNamePoint &position) { m_origin = position; }
     void setWidth(int width)
     {
@@ -138,9 +163,22 @@ public:
     CGMapNameStyle *m_style;
     CGMapCollision *m_collision;
     float m_scale;
+    unsigned m_minimumPriority;
+    unsigned m_zoom;
 };
 
-class CGMapNameTextureManager;
+class CGMapStyleTexture {
+public:
+    CGMapStyleTexture(int texture) __asm__("FUN_092afae4");
+
+    int m_texture;
+    short m_rect[4];
+};
+
+class CGMapNameTextureManager {
+public:
+    void release(CGMapStyleTexture *texture) __asm__("FUN_092b1a48");
+};
 
 class CGTexturedFace {
 public:
@@ -227,7 +265,7 @@ public:
     virtual void draw53();
     virtual void draw54();
     virtual void draw55();
-    virtual void draw56();
+    virtual void toScreen(SGMapNamePoint *position);
     virtual void draw57();
     virtual void draw58();
     virtual void addFace(CGTexturedFace *face);
@@ -238,6 +276,8 @@ public:
 };
 
 struct SGMapNameLocation;
+
+int isNearRect(int left, int top, int right, int bottom, const SGMapNamePoint &point, int radius) __asm__("FUN_0929fbfe");
 
 struct SGMapNameGlobalId {
     int m_low;
@@ -300,10 +340,10 @@ public:
     virtual int name5();
     virtual void boundingRect(CGMapNameRect &rect, CGMapNameContext *view) = 0;
     virtual int overlaps(CGMapNameContext *context, const CGMapNameRect &rect) = 0;
-    virtual int release(CGMapNameDrawContext *context) = 0;
+    virtual void release(CGMapNameDrawContext *context) = 0;
     virtual void resetImages(CGMapNameDrawContext *context) = 0;
     virtual int releaseImages(CGMapNameContext *view, int pass, CGMapNameDrawContext *context, void *target, int mode) = 0;
-    virtual int name11();
+    virtual int collectNames(int kinds, const SGMapNamePoint &point, int limit, void *result);
     virtual void location(SGMapNameLocation &location);
     virtual unsigned id();
     virtual void removeFrom(CGMapCollision *collision, void *names);
@@ -311,6 +351,7 @@ public:
     virtual const SGMapNamePoint &position();
     virtual int name17();
 
+    void projectScale(CGMapNameContext *view, float *scale, float *anchorX, float *anchorY, SGMapNamePoint *position) __asm__("FUN_0929fedc");
     int projectFace(CGMapNameContext *view, void *face, SGMapNamePoint *from, SGMapNamePoint *to) __asm__("FUN_092a00b4");
 
     CGMapName *m_next;

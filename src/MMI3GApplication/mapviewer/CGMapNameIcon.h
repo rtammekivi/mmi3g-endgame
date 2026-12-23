@@ -4,12 +4,17 @@
 #pragma interface
 #include "CGMapName.h"
 
+struct SGMapNameZoomRange {
+    unsigned m_minimum;
+    unsigned m_maximum;
+};
+
 class CGMapStylePOI {
 public:
     virtual void poi0();
     virtual void poi1();
     virtual void poi2();
-    virtual void poi3();
+    virtual int isVisible();
     virtual void poi4();
     virtual void poi5();
     virtual void poi6();
@@ -21,7 +26,25 @@ public:
     virtual void poi12();
     virtual int layout();
     virtual int textBounds(SGMapNamePoint *size, SGMapNamePoint *anchor, int variant);
-    virtual int iconBounds(SGMapNamePoint *size, SGMapNamePoint *anchor, int variant);
+    virtual void releaseTextTexture(CGMapNameDrawContext *context);
+    int iconHeight() __asm__("FUN_092775ac");
+    void selectEntry() __asm__("FUN_0927a4c4");
+    int isInRange(unsigned zoom) const { return m_range && m_range->m_minimum <= zoom && m_range->m_maximum >= zoom; }
+    int isVisibleAt(unsigned zoom)
+    {
+        selectEntry();
+        return m_range && m_range->m_minimum <= zoom && m_range->m_maximum >= zoom;
+    }
+
+    int m_4[4];
+    const SGMapNameZoomRange *m_range;
+};
+
+class CGMapNameText {
+public:
+    virtual void text0();
+    virtual void destroy();
+    virtual const unsigned *name();
 };
 
 struct SGMapNameLocation {
@@ -37,8 +60,8 @@ struct SGMapNameSource {
     unsigned m_id;
     unsigned m_type;
     CGMapStylePOI *m_style;
-    int m_16;
-    int m_20;
+    CGMapNameText *m_text;
+    unsigned m_textPriority;
     int m_image;
     int m_globalLow;
     int m_globalHigh;
@@ -63,10 +86,10 @@ public:
     virtual void move(const SGMapNamePoint &offset) __asm__("FUN_0929e188");
     virtual void boundingRect(CGMapNameRect &rect, CGMapNameContext *view) __asm__("FUN_0929e568");
     virtual int overlaps(CGMapNameContext *context, const CGMapNameRect &rect) __asm__("FUN_0929e500");
-    virtual int release(CGMapNameDrawContext *context) __asm__("FUN_0929d9f0");
+    virtual void release(CGMapNameDrawContext *context) __asm__("FUN_0929d9f0");
     virtual void resetImages(CGMapNameDrawContext *context) __asm__("FUN_0929da5c");
     virtual int releaseImages(CGMapNameContext *view, int pass, CGMapNameDrawContext *context, void *target, int mode) __asm__("FUN_0929dadc");
-    virtual int name11();
+    virtual int collectNames(int kinds, const SGMapNamePoint &point, int limit, void *result);
     virtual void location(SGMapNameLocation &location) __asm__("FUN_0929e45c");
     virtual unsigned id();
     virtual void removeFrom(CGMapCollision *collision, void *names) __asm__("FUN_0929da7c");
@@ -75,14 +98,16 @@ public:
     virtual int name17();
     virtual int isSame(const SGMapNameSource &source) __asm__("FUN_0929e3ac");
     virtual void set(CGMapNameContext *view, const SGMapNameSource &source) __asm__("FUN_0929dcfc");
-    virtual int icon20();
-    virtual int icon21();
-    virtual int collect(CGMapNameContext *view, const SGMapNamePoint &from, CGMapNameDrawContext *context, const SGMapNamePoint &to, int kinds, int limit, void *result) __asm__("FUN_0929dbc0");
+    virtual int place(CGMapNameContext *view, int, int, int mode, int isForced) __asm__("FUN_0929e1ac");
+    virtual int update(CGMapNameContext *view, const SGMapNameSource *source, int changes, CGMapNameDrawContext *context, int mode) __asm__("FUN_0929e27c");
+    virtual int collect(CGMapNameContext *view, const SGMapNamePoint &point, CGMapNameContext *faceView, int radius, int kinds, int limit, void *result) __asm__("FUN_0929dbc0");
     virtual CGMapNameIcon *container();
     virtual const CGMapNameIcon *container() const;
     virtual void displayBounds(SGMapNamePoint *from, SGMapNamePoint *to);
     virtual int isElement(unsigned long long tile, unsigned short element) __asm__("FUN_0929e49e");
     virtual void updateBounds(SGMapNamePoint *size, SGMapNamePoint *anchor);
+    int check(CGMapCollision *collision, int ignored, int isExact) __asm__("FUN_0929ddf2");
+    void screenRect(CGMapNameRect *rect, CGMapNameDrawContext *context) __asm__("FUN_0929e5fc");
 
 protected:
     int isSameElement(const SGMapNameSource &source) const { return m_element == source.m_element && m_tile == source.m_tile; }
@@ -122,7 +147,7 @@ protected:
     CGMapNameTarget m_target;
     int m_drawMode;
     CGMapStylePOI *m_style;
-    int m_108;
+    unsigned m_zoom;
     float m_faceScale;
     SGMapNameFaceAnchor m_faceAnchor;
 };

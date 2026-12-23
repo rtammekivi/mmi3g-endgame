@@ -87,7 +87,7 @@ public:
     virtual void move(const SGMapNamePoint &offset) __asm__("FUN_092925a0");
     virtual void boundingRect(CGMapNameRect &rect, CGMapNameContext *view);
     virtual int overlaps(CGMapNameContext *context, const CGMapNameRect &rect) __asm__("FUN_0929293c");
-    virtual int release(CGMapNameDrawContext *context);
+    virtual void release(CGMapNameDrawContext *context);
     virtual void resetImages(CGMapNameDrawContext *context);
     virtual int releaseImages(CGMapNameContext *view, int pass, CGMapNameDrawContext *context, void *target, int mode) __asm__("FUN_09292198");
     virtual int indexOf(const SGMapNamePoint &from, const SGMapNamePoint &to) __asm__("FUN_092928f0");

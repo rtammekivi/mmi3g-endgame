@@ -15,6 +15,24 @@ void CGMapNameTopTargetTMC::resetImages(CGMapNameDrawContext *context)
     m_target.release(context);
 }
 
+void CGMapNameTopTargetTMC::displayBounds(SGMapNamePoint *from, SGMapNamePoint *to) const
+{
+    SGMapNamePoint size;
+    SGMapNamePoint anchor;
+    if (m_type <= TypeTmc && m_style && m_style->iconBounds(&size, &anchor, m_type == TypeTmcSmall)) {
+        *from = m_position - anchor;
+        *to = *from + size;
+    }
+    if (m_type == TypeTopTarget && m_style && m_style->targetBounds(&size, &anchor)) {
+        *from = m_position - anchor;
+        *to = *from + size;
+    }
+    if (m_type == TypeTmcMessage && m_style && m_style->messageBounds(&size, &anchor, m_id)) {
+        *from = m_position - anchor;
+        *to = *from + size;
+    }
+}
+
 int CGMapNameTopTargetTMC::overlaps(CGMapNameContext *, const CGMapNameRect &rect)
 {
     SGMapNamePoint from;
@@ -29,6 +47,16 @@ void CGMapNameTopTargetTMC::set(CGMapNameContext *view, const SGMapTmcSource &so
     m_id = source.m_id;
     m_style = source.m_style;
     m_position = m_geoPosition = source.m_position;
+    view->toDisplay(m_position);
+}
+
+void CGMapNameTopTargetTMC::set(CGMapNameContext *view, const SGMapTopTargetSource &source, CGMapTmcStyle *style)
+{
+    m_type = TypeTopTarget;
+    m_id = source.m_id;
+    m_style = style;
+    SGMapNamePoint position(source.m_position);
+    m_position = m_geoPosition = position;
     view->toDisplay(m_position);
 }
 
