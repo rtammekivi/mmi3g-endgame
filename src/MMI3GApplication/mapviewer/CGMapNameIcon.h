@@ -116,6 +116,7 @@ public:
     virtual void displayBounds(SGMapNamePoint *from, SGMapNamePoint *to);
     virtual int isElement(unsigned long long tile, unsigned short element) __asm__("FUN_0929e49e");
     virtual void updateBounds(SGMapNamePoint *size, SGMapNamePoint *anchor);
+    int shownPriority() __asm__("FUN_0929dbb0");
     int check(CGMapCollision *collision, int ignored, int isExact) __asm__("FUN_0929ddf2");
     void screenRect(CGMapNameRect *rect, CGMapNameDrawContext *context) __asm__("FUN_0929e5fc");
 

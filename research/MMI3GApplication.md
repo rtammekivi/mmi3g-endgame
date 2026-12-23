@@ -5380,3 +5380,13 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - `09295b14` (`CGMapNameLine` scale from the font height): the original loads `m_length` a second time for the
   vertical offset; ours reuses the first load. Ruled out: `m_length` as `int` or `unsigned short` local, accessors,
   `fabsf` helpers, `-fno-gcse`, `-fno-cse-skip-blocks`.
+- `09292df8` (`CGMapNameStreetSign` slot 22, `show`): one swap, the original loads the context argument before the
+  reference to the source. Ruled out: a named offset, late or `const` references, all flag sets.
+- `092a1980` (text decoding): only the delay slot of the UTF-8 test differs, the original stores the zero there and
+  loads the Latin flag later. Ruled out: early returns, inline helpers, `const` parameters, all flag sets.
+- `092a6510` (brunnel bounds contain a point), `092a95b4` (ground position of a camera ray): register choice of the
+  float loads. Ruled out: operand orders, by-value and by-reference helpers, locals, compound assignments.
+- `092a6bfc` (`CG3DBrunnelMgr::hit`): `this` and the loop index swap `r10` and `r11`. Its last two parameters are
+  `const`. Ruled out: loop forms, declaration orders, `break`.
+- `092acfc4` (`CGTexturedFace` height from the brunnels or the view): the point for the view lies below the height on
+  the stack. Ruled out: an early point declaration, an inline helper for the brunnel half.

@@ -76,14 +76,37 @@ public:
     virtual const unsigned *number();
 };
 
-class CGMapSignStyle;
+struct SGMapSignLimits;
+
+class CGMapSignStyle {
+public:
+    virtual ~CGMapSignStyle();
+    virtual void sign2();
+    virtual void sign3();
+    virtual void sign4();
+    virtual void sign5();
+    virtual void sign6();
+    virtual void sign7();
+    virtual void sign8();
+    virtual void sign9();
+    virtual void sign10();
+    virtual void sign11();
+    virtual void sign12();
+    virtual void sign13();
+    virtual int bounds(const unsigned *text, SGMapNameSize *size, SGMapNamePoint *anchor);
+    int isNumberJoined() __asm__("FUN_0927b238");
+    int isNumberCapital() __asm__("FUN_0927b268");
+};
+
+void joinSignNumber(const unsigned *from, const unsigned *number) __asm__("FUN_0927b394");
+void capitalizeSignNumber(CGMapSignShape *shape) __asm__("FUN_0927df80");
 
 struct SGMapStreetSignSource {
     int m_0;
     unsigned m_id;
     int m_type;
     CGMapSignShape *m_shape;
-    int m_16;
+    SGMapNameSection *m_sections;
     CGMapSignStyle *m_style;
     unsigned short m_scale;
 };
@@ -105,6 +128,11 @@ public:
     virtual int releaseImages(CGMapNameContext *view, const SGMapNamePoint &offset, CGMapNameDrawContext *context, void *target, int mode) __asm__("FUN_09292198");
     virtual int indexOf(const SGMapNamePoint &from, const SGMapNamePoint &to) __asm__("FUN_092928f0");
     virtual int isSame(const SGMapStreetSignSource &source);
+    virtual void set(const SGMapStreetSignSource &source) __asm__("FUN_092916cc");
+    virtual int update(CGMapNameContext *view, int changes, SGMapStreetSignSource &source, int mode) __asm__("FUN_09293b70");
+    virtual int show(CGMapNameContext *view, int changes, void *target, SGMapStreetSignSource &source, CGMapNameDrawContext *context, int mode) __asm__("FUN_09292df8");
+    void placeSigns(CGMapNameContext *view, const SGMapSignLimits &limits) __asm__("FUN_09293878");
+    void placeImages(CGMapNameContext *view, const SGMapSignLimits &limits) __asm__("FUN_09292b18");
     int releaseUnusedImages(CGMapNameDrawContext *context, int pass) __asm__("FUN_09292284");
     void updateScale(CGMapNameContext *const view) __asm__("FUN_09291780");
     void removeSigns(CGMapNameDrawContext *context) __asm__("FUN_09291594");

@@ -51,7 +51,7 @@ public:
     virtual int placeText(CGMapNameContext *view, int changes, CGMapNameDrawContext *context, int scale, int isForced, int mode, int line, int isFixed);
     virtual int show(CGMapNameContext *view, int changes, const SGMapNameSource &source, int kinds, CGMapNameDrawContext *context, int mode, int isForced, int isFixed) __asm__("FUN_0929aa74");
     virtual int collectText(CGMapNameContext *view, const SGMapNamePoint &point, int radius, void *result) __asm__("FUN_0929ac60");
-    virtual int addResult(CGMapNameContext *view, void *result, const SGMapNamePoint &point);
+    virtual int addResult(CGMapNameContext *view, void *result, const SGMapNamePoint &point) __asm__("FUN_0929bc64");
     virtual void setText(CGMapNameContext *view, const SGMapNameSource &source) __asm__("FUN_0929a5e8");
     virtual void textBounds(SGMapNamePoint *from, SGMapNamePoint *to, SGMapNamePoint *anchor) __asm__("FUN_0929a8ac");
     int check(CGMapCollision *collision, int ignored, int isExact) __asm__("FUN_0929a7c4");
