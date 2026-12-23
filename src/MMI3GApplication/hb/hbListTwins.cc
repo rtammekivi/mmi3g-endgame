@@ -1,13 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _Znaj=0x0807e760 _ZdaPv=0x0807e79c _ZN9E093007a8C1Ev=0x093523f0 _Z10hbListCopyI9E093007a8EvPT_PKS1_i=0x092fff9c _ZN7CHBListI9E093007a8E7reserveEi=0x093007a8 _ZN9E08e60e50C1Ev=0x08e60870 _Z10hbListCopyI9E08e60e50EvPT_PKS1_i=0x08e60df0 _ZN7CHBListI9E08e60e50E6insertEiiPKS0_=0x08e60e50 _ZN9E09325ae4C1Ev=0x080bbd60 _Z10hbListCopyI9E09325ae4EvPT_PKS1_i=0x09325a68 _ZN7CHBListI9E09325ae4E6insertEiiPKS0_=0x09325ae4 */
+/* asmtree-syms: _Znaj=0x0807e760 _ZdaPv=0x0807e79c _ZN9E08e60e50C1Ev=0x08e60870 _Z10hbListCopyI9E08e60e50EvPT_PKS1_i=0x08e60df0 _ZN7CHBListI9E08e60e50E6insertEiiPKS0_=0x08e60e50 _ZN9E09325ae4C1Ev=0x080bbd60 _Z10hbListCopyI9E09325ae4EvPT_PKS1_i=0x09325a68 _ZN7CHBListI9E09325ae4E6insertEiiPKS0_=0x09325ae4 */
 #include "CHBList.h"
-
-struct E093007a8 {
-    E093007a8();
-    ~E093007a8() {}
-    char m_d[12];
-};
-template void CHBList<E093007a8>::reserve(int n);
 
 struct E08e60e50 {
     E08e60e50();

@@ -101,9 +101,8 @@ the asm-first link (ld 2.16.1, `hashorder split`); QNX's static slog object (`sl
 ## devc-ser8250hb
 
 Harman's 8250 serial driver on io-char (`usr/bin/devc-ser8250hb`), GCC 3.4.4 `-m4a`, behind the asm-first link (ld
-2.16.1, `hashorder split`, `.data` 8-aligned by `units/align.o`). io-char's `io_write` is left
-(`research/devc-ser8250hb.md`), with the driver's zeroed variables in asm. The code from `0x08050120` (the
-`_Salloc_*` allocator helpers) and QNX's static slog are linked behind `libc.so.2`.
+2.16.1, `hashorder split`, `.data` 8-aligned by `units/align.o`). The driver's zeroed variables are left in asm. The code from
+`0x08050120` (the `_Salloc_*` allocator helpers) and QNX's static slog are linked behind `libc.so.2`.
 
 ## vdev-logvolmgr
 
@@ -138,7 +137,7 @@ behind the asm-first link (ndr's layout); C++ goes to source unit by unit (`rese
 ## srv-starter-QNX
 
 Harman's process launch manager, C (GCC 3.4.4 `-O2`, srv-starter-ClientQNX's flags), 93 functions behind the
-asm-first link; `io_devctl_starter` and the data are left in asm (`research/srv-starter-QNX.md`).
+asm-first link; `io_devctl_starter` and its literals are left in asm (`research/srv-starter-QNX.md`).
 
 ## dev-mv2trace
 

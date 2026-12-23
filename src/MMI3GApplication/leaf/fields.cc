@@ -6148,8 +6148,6 @@ void FUN_09367e5c() {  }
 void FUN_0936a3ac(int a) { *(int *)a = 0; *(int *)(a + 4) = 0; *(int *)(a + 8) = 0; }
 void FUN_0936a3c2(int a, int b, int c, int d) { *(int *)a = b; *(int *)(a + 4) = c; *(int *)(a + 8) = d; }
 int FUN_0936a448(int a) { int t1 = *(int *)(a + 604); return t1; }
-void FUN_0936a704(int a) { *(int *)a = 0; *(int *)(a + 4) = 0; *(int *)(a + 8) = 0; }
-void FUN_0936a71a(int a) { *(int *)a = 0; *(int *)(a + 4) = 0; *(int *)(a + 8) = 0; }
 void FUN_0936b000(int a) { *(int *)a = 0; *(int *)(a + 4) = 0; *(int *)(a + 8) = 0; *(int *)(a + 12) = 0; }
 void FUN_0936b018(int a) { *(int *)a = 0; *(int *)(a + 4) = 0; *(int *)(a + 8) = 0; }
 void FUN_0936b4c4() {  }

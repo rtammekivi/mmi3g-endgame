@@ -41,6 +41,90 @@ conn_t *resmgr_connection_init(int port, void *poll, int quiet) __asm__("FUN_080
 int addr_trace_add(struct ifaddrs *ifa, int unused) __asm__("FUN_08055700");
 void options(int argc, char **argv) __asm__("FUN_0804bf20");
 
+unsigned int verbose_parse(unsigned int *flags, const char *options, int single)
+{
+    const char *p = options;
+    int c;
+    int known;
+
+    c = *p;
+    while (c != 0) {
+        known = 1;
+        switch (c) {
+        case 'v':
+            *flags |= 0x80000;
+            break;
+        case '0':
+            *flags |= 0x1;
+            break;
+        case 'B':
+            *flags |= 0x1000;
+            break;
+        case 'L':
+            *flags |= 0x20000;
+            break;
+        case 'M':
+            *flags |= 0x4000;
+            break;
+        case 'T':
+            *flags |= 0x100000;
+            break;
+        case 'b':
+            *flags |= 0x2000;
+            break;
+        case 'c':
+            *flags |= 0x100;
+            break;
+        case 'd':
+            *flags |= 0x800;
+            break;
+        case 'g':
+            *flags |= 0x2;
+            break;
+        case 'i':
+            *flags |= 0x8;
+            break;
+        case 'l':
+            *flags |= 0x4;
+            break;
+        case 'm':
+            *flags |= 0x40;
+            break;
+        case 'n':
+            *flags |= 0x400;
+            break;
+        case 'o':
+            *flags |= 0x200;
+            break;
+        case 'p':
+            *flags |= 0x10;
+            break;
+        case 'r':
+            *flags |= 0x10000;
+            break;
+        case 's':
+            *flags |= 0x20;
+            break;
+        case 't':
+            *flags |= 0x80;
+            break;
+        case 'u':
+            *flags |= 0x40000;
+            break;
+        default:
+            known = 0;
+            break;
+        }
+        if (!known)
+            MC_DEBUG(0, 1, "verbose option '%c' not supported\n", *p);
+        if (single)
+            break;
+        p++;
+        c = *p;
+    }
+    return *flags;
+}
+
 void options(int argc, char **argv)
 {
     int quiet;

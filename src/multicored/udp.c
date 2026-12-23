@@ -7,6 +7,7 @@
 #include <string.h>
 #include <sys/socket.h>
 #include <unistd.h>
+#include "addr_trace.h"
 #include "conn.h"
 #include "mc_log.h"
 
@@ -21,6 +22,10 @@ typedef struct udp_priv {
     int protocol;
     int f18;
 } udp_priv_t;
+
+extern unsigned int net_masks[] __asm__("d_080602d0");
+extern int net_nmasks __asm__("d_080603dc");
+extern int net_sent[] __asm__("d_080603e0");
 
 struct sockaddr_in *sockaddr_inet(struct sockaddr *sa) __asm__("FUN_080555c0");
 int udp_send(conn_socket_t *sock, struct sockaddr_in *address, const char *text, int size) __asm__("FUN_08058c60");
@@ -124,6 +129,56 @@ int udp_closed(mc_config_t *config, conn_socket_t *sock)
     MC_DEBUG(1, 0x40000, "udp: broadcaster clean_up\n");
     mc_signals |= 0x10;
     return 0;
+}
+
+unsigned int udp_timeout(mc_config_t *config, conn_socket_t *sock, unsigned int now)
+{
+    struct sockaddr_in address;
+    char text[0x40];
+    unsigned int remain = 0;
+    unsigned int i = 0;
+    int len;
+    addr_trace_t *t = NULL;
+
+    address.sin_len = sizeof(address);
+    address.sin_family = AF_INET;
+    if (config == NULL || sock == NULL)
+        return -1;
+    for (; i < net_nmasks; i++) {
+        for (t = addr_traces; t != NULL; t = t->next) {
+            if ((t->flags >> 25 & 1) && ntohl(t->addr & t->dest) == (net_masks[i] & ntohl(t->dest))) {
+                remain = now - net_sent[i];
+                MC_DEBUG(1, 0x40000, "udp: cb_timeout ms %09d, remain %09d\n", now, remain);
+                if (remain >= 59940) {
+                    address.sin_addr.s_addr = htonl(net_masks[i]);
+                    address.sin_port = htons(851);
+                    MC_DEBUG(0, 0x40000, "udp: sending to HU at %s %d.%d.%d.%d, port %d\n", t->name,
+                             ntohl(address.sin_addr.s_addr) >> 24, (ntohl(address.sin_addr.s_addr) & 0xff0000) >> 16,
+                             (ntohl(address.sin_addr.s_addr) & 0xff00) >> 8, ntohl(address.sin_addr.s_addr) & 0xff,
+                             ntohs(address.sin_port));
+                    goto found;
+                }
+            }
+        }
+    }
+found:
+    if (t != NULL) {
+        len = snprintf(text, 32, "Will i dream?\n[%d]\n", now);
+        net_sent[i] = now;
+        len = udp_send(sock, &address, text, len);
+        if (len < 0) {
+            udp_fail(config, sock, "FAILED sending broadcast");
+        } else {
+            i = 0;
+            memcpy(text + 10, t->name, 3);
+            text[13] = ':';
+            len = strlen(text + 10);
+            text[len + 10] = i;
+            for (; i < mc_config.nconns; i++)
+                mc_print(0, "%s\n", text + 10);
+        }
+    }
+    return remain;
 }
 
 conn_socket_t *udp_socket_create(int port)

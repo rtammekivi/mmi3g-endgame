@@ -43,3 +43,4 @@ split src/multicored/cmd_parser.c
 split src/multicored/multifile_receive.c
 split src/multicored/log_find_end.c
 split src/multicored/resmgr_run.c
+split src/multicored/main.c

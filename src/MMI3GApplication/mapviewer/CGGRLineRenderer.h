@@ -17,6 +17,7 @@ struct SGGRPointDelta {
         return *this;
     }
     float length() const __asm__("FUN_092b37a0");
+    int largest() const __asm__("FUN_092f3858");
     SGGRPointDelta operator-() const __asm__("FUN_092b4b9c");
 
     int m_x;
@@ -31,6 +32,15 @@ extern "C" int abs(int value) __asm__("FUN_0804cdac");
 extern "C" float sqrtf(float value) __asm__("FUN_08049788");
 
 struct SGGRLinePoint {
+    SGGRLinePoint() : m_x(0), m_y(0), m_isVisible(0) {}
+    void set(const SGGRPosition &position)
+    {
+        m_x = position.m_x;
+        m_y = position.m_y;
+        m_isVisible = 0;
+    }
+    const SGGRPosition &position() const { return *(const SGGRPosition *)this; }
+
     int m_x;
     int m_y;
     int m_isVisible;
@@ -56,6 +66,7 @@ public:
     CGGRValue length() const { return CGGRValue(m_delta.length()); }
     const SGGRPointDelta &delta() const { return m_delta; }
     int isAdded() const { return 0; }
+    void skipHidden();
 
     const SGGRLinePoints *m_line;
     const SGGRLinePoint *m_end;
@@ -68,6 +79,7 @@ public:
 class CGGRLineWalker {
 public:
     CGGRLineWalker(const SGGRLinePoints &line, int isSimplified, CGGRValue longest);
+    int advance(int isStart) __asm__("FUN_092f3874");
     void restart() __asm__("FUN_092f3a3c");
     int next() __asm__("FUN_092f3a70");
     const CGGRValue &startX() const { return m_startX; }
@@ -92,7 +104,7 @@ public:
     CGGRValue m_stepX;
     CGGRValue m_stepY;
     int m_remaining;
-    float m_longest;
+    CGGRValue m_longest;
     int m_isAdded;
 };
 
@@ -185,16 +197,14 @@ private:
     template <int Kind, int IsShort>
     void addVertex(const CGGRValue &x, const CGGRValue &y, const CGGRValue &position)
     {
-        put(x.value());
-        put(y.value());
         if (Kind == eVertexStart) {
+            put(x.value());
+            put(y.value());
             put(position.value());
             if (!IsShort)
                 put(position.value());
-        } else if (!IsShort || Kind == eVertexTextured) {
-            put(x.value());
-            put(y.value());
-        }
+        } else
+            addVertex(x, y, IsShort ? Kind : (int)eVertexTextured);
     }
 
     void put(const float &value)
@@ -248,5 +258,12 @@ private:
     int m_2324;
     int m_count;
 };
+
+template <class Walker>
+inline void endOf(const Walker &walker, CGGRValue &x, CGGRValue &y)
+{
+    x = walker.x();
+    y = walker.y();
+}
 
 #endif

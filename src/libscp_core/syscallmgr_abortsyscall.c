@@ -26,7 +26,7 @@ void *memset(void *s, int c, unsigned int n);
 int CDispatcher_SendInfo2Router(void *d, const char *text);
 int CDispatcher_SendGCFStruct2Router(void *d, void *gcf);
 int GCFStruct_FreeGCFStruct(void *gcf);
-extern const char empty[] __asm__("d_00054710") __attribute__((visibility("hidden")));
+extern const char syscallEmptyText[] __attribute__((visibility("hidden")));
 int SysCallMgr_CreateAbrtHeader(void *a, const char *b, int id, void **gcf);
 
 int SysCallMgr_AbortSysCall(SysCallMgr *mgr, const char *name)
@@ -48,7 +48,7 @@ int SysCallMgr_AbortSysCall(SysCallMgr *mgr, const char *name)
                 char text[256];
                 void *gcf;
 
-                text[0] = empty[0];
+                text[0] = syscallEmptyText[0];
                 memset(text + 1, 0, 255);
                 gcf = NULL;
 

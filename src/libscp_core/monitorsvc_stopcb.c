@@ -1,8 +1,8 @@
 #include "scp.h"
 
-extern const char monitorOk[] __asm__("d_00043f08") __attribute__((visibility("hidden")));
-extern const char monitorError[] __asm__("d_00043fcc") __attribute__((visibility("hidden")));
-extern const char monitorErrorKey[] __asm__("d_00043fdc") __attribute__((visibility("hidden")));
+extern const char monitorOk[] __attribute__((visibility("hidden")));
+extern const char monitorError[] __attribute__((visibility("hidden")));
+extern const char monitorErrorKey[] __attribute__((visibility("hidden")));
 
 typedef struct StMon {
     int a0[10];

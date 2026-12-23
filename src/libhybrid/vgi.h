@@ -82,8 +82,39 @@ typedef struct VGIPathCache {
     void *unk18;
 } VGIPathCache;
 
+typedef struct VGIParams {
+    int matrixMode;
+    int fillRule;
+    int imageQuality;
+    int renderingQuality;
+    int blendMode;
+    int imageMode;
+    int scissors[128];
+    int numScissors;
+    float strokeWidth;
+    int capStyle;
+    int joinStyle;
+    float miterLimit;
+    float dashes[16];
+    int numDashes;
+    float dashPhase;
+    int unk274;
+    float tileFill[4];
+    float clearColor[4];
+    int masking;
+    int scissoring;
+    int pixelLayout;
+    int unk2a4[2];
+    int filterPremultiplied;
+    int filterChannels;
+    float matrices[4][9];
+} VGIParams;
+
 typedef struct VGIContext {
-    int unk000[209];
+    union {
+        int unk000[209];
+        VGIParams params;
+    };
     VGPaint fillPaint;
     VGPaint strokePaint;
     int unk34c;
@@ -98,6 +129,9 @@ typedef struct VGIContext {
     void *unk4ac;
     VGIPathCache pathCache;
     void *unk4cc;
+    int unk4d0;
+    int font;
+    char unk4d8[104];
 } VGIContext;
 
 typedef struct VGIBinding {
@@ -283,7 +317,7 @@ extern void vgiReleasePath(VGIContext *ctx, VGPath h);
 extern void vgiPathInit(VGIPath *p, int caps);
 extern void vgiContextSetSurfaces(VGIContext *ctx, void *a, void *b);
 extern void vgiFormatToConfig(const VGIFormat *f, VGIConfig *c);
-extern VGIContext *vgiContextCreate(VGIContext *share) __asm__("FUN_0002af58");
+extern VGIContext *vgiContextCreate(VGIContext *share);
 extern int vgiApiTryLock(int a, int b) __asm__("FUN_00024f3e");
 extern void vgiApiUnlock(int a, int b) __asm__("FUN_00024f4c");
 extern void vgiPendingFlush(void *p);

@@ -9,7 +9,7 @@
 #include <sys/slog.h>
 #include "srv-starter.h"
 
-extern struct starter_info *info __asm__("d_0804e5ec");
+static struct starter_info *info;
 
 void startmgr_init(struct starter_info *pInfo)
 {

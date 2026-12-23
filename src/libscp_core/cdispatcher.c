@@ -15,7 +15,7 @@ int CDChannel_RequestRouterMsgBuffer(void *chan, int size, void **buf);
 int CDChannel_ReleaseRouterMsgBuffer(void *chan, void *buf);
 int CDChannel_SendRouterMsgBuffer(void *chan, void *buf);
 
-static int sCDispatcher_GetRouterHandle(void **d, void **handle)
+__attribute__((visibility("hidden"))) int sCDispatcher_GetRouterHandle(void **d, void **handle)
 {
     int ret = 0;
 

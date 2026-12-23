@@ -25,7 +25,7 @@ typedef struct {
     FILE *err;
 } config_t;
 
-extern config_t config __asm__("d_0804e0bc");
+extern config_t config;
 
 typedef struct {
     int action;

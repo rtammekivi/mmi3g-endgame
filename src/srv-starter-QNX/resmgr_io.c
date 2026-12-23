@@ -13,7 +13,7 @@
 
 #define STATUS_SIZE 0x10000
 
-extern struct resmgr *resmgr __asm__("d_0804e438");
+extern struct resmgr *resmgr;
 extern const char formatString[] __asm__("s_0804a494");
 
 int io_unblock_starter(resmgr_context_t *ctp, io_pulse_t *msg, iofunc_ocb_t *ocb)

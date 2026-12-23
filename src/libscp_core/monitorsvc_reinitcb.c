@@ -1,7 +1,7 @@
 #include "scp.h"
 
-extern const char monitorError[] __asm__("d_00043fcc") __attribute__((visibility("hidden")));
-extern const char monitorErrorKey[] __asm__("d_00043fdc") __attribute__((visibility("hidden")));
+extern const char monitorError[] __attribute__((visibility("hidden")));
+extern const char monitorErrorKey[] __attribute__((visibility("hidden")));
 
 typedef struct RiConn {
     int a0;

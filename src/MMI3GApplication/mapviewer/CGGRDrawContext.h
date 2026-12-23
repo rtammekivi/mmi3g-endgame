@@ -7,6 +7,8 @@
 
 class CGGRDisplayList;
 class CGMapRenderTarget;
+class CGColor;
+class CGGRLineRenderer;
 
 class CGGRMutex {
 public:
@@ -85,13 +87,13 @@ public:
     virtual void unused1();
     virtual void begin(CGMapRenderTarget *target);
     virtual void unused3();
-    virtual void unused4();
+    virtual void setColor(const CGColor &color);
     virtual void disable(unsigned capability);
     virtual void disableClient(unsigned array);
     virtual void draw(int mode, int first, int count);
-    virtual void unused8();
+    virtual void drawElements(int mode, int count, int type, const void *indices);
     virtual void enable(unsigned capability);
-    virtual void unused10();
+    virtual void enableClient(unsigned array);
     virtual void unused11();
     virtual void unused12();
     virtual void unused13();
@@ -101,15 +103,15 @@ public:
     virtual void loadMatrix(const CGGRTransform &transform);
     virtual void unused18();
     virtual void unused19();
-    virtual void unused20();
+    virtual void popMatrix();
     virtual void pushMatrix();
     virtual void unused22();
     virtual void setTexturePointer(int components, int type, int stride, const void *pointer);
-    virtual void unused24();
+    virtual void translate(float x, float y, float z);
     virtual void setVertexPointer(int components, int type, int stride, const void *pointer);
     virtual void unused26();
     virtual int hasShortVertices();
-    virtual void unused28();
+    virtual void setClipping(int isClipped);
     virtual void unused29();
     virtual void unused30();
     virtual void unused31();
@@ -157,6 +159,8 @@ struct SGGRDrawContext {
     int hasStartCap() const { return !((m_flags >> 3) & 1); }
     int hasEndCap() const { return !((m_flags >> 4) & 1); }
     int hasCaps() const { return !(m_isRounded & 1); }
+    int isTranslucent() const { return ((unsigned)m_176[1] >> 2) & 1; }
+    int hasOutlines() const { return ((unsigned)m_176[1] >> 1) & 1; }
     int isAntialiased() const { return m_176[1] & 1; }
     int isDrawn() const { return !((m_features >> 2) & 1); }
 
@@ -167,7 +171,7 @@ struct SGGRDrawContext {
     int m_16;
     CGGRTransform m_transform;
     CGGRTransform m_screenTransform;
-    int m_116;
+    CGGRLineRenderer *m_lineRenderer;
     int m_isSmooth;
     int m_isBlended;
     unsigned char m_textureKind;
@@ -196,7 +200,7 @@ struct SGGRDrawContext {
     unsigned m_borderColor;
     CGGRTransform m_modelView;
     int m_isMitered;
-    int m_changes;
+    unsigned short *m_indices;
     int m_pass;
     CGGRValue m_longest;
     unsigned m_features;

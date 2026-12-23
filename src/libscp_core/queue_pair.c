@@ -20,8 +20,8 @@ typedef struct PqPair {
 
 int starRec_PAL_PosixQueuesOpen(void **q, const char *name, int mode);
 
-static const char kWrite[] __attribute__((aligned(4))) = "_WRITE_";
-static const char kRead[] __attribute__((aligned(4))) = "_READ_";
+extern const char posixQueueWrite[] __attribute__((visibility("hidden")));
+extern const char posixQueueRead[] __attribute__((visibility("hidden")));
 const char closeConnection[] __attribute__((visibility("hidden"))) = "CLOSE_CONNECTION";
 
 int starRec_PAL_PosixQueuesGetMaxMessageSize(void *q, unsigned int *size);
@@ -60,7 +60,7 @@ int sQueue_OpenPair(PqPair *p, const char *name)
     char *t;
 
     len = StarRec_PAL_strlen(name);
-    len += StarRec_PAL_strlen(kRead);
+    len += StarRec_PAL_strlen(posixQueueRead);
     len++;
     if (p != NULL) {
         ret = 5;
@@ -68,17 +68,17 @@ int sQueue_OpenPair(PqPair *p, const char *name)
         p->rname = t;
         if (t != NULL) {
             StarRec_PAL_strcpy(t, name);
-            StarRec_PAL_strcat(p->rname, kRead);
+            StarRec_PAL_strcat(p->rname, posixQueueRead);
             p->state = 2;
             ret = starRec_PAL_PosixQueuesOpen(&p->rq, p->rname, 1);
             if (ret == 0) {
                 ret = 5;
-                len = StarRec_PAL_strlen(name) + StarRec_PAL_strlen(kWrite) + 1;
+                len = StarRec_PAL_strlen(name) + StarRec_PAL_strlen(posixQueueWrite) + 1;
                 t = internStarRec_PAL_calloc(1, len);
                 p->wname = t;
                 if (t != NULL) {
                     StarRec_PAL_strcpy(t, name);
-                    StarRec_PAL_strcat(p->wname, kWrite);
+                    StarRec_PAL_strcat(p->wname, posixQueueWrite);
                     ret = starRec_PAL_PosixQueuesOpen(&p->wq, p->wname, 0);
                 }
                 if (ret == 0 && (ret = starRec_PAL_PosixQueuesGetMaxMessageSize(p->wq, &p->maxsize)) == 0) {

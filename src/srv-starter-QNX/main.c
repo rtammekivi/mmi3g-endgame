@@ -10,6 +10,8 @@
 #include <sys/trace.h>
 #include "srv-starter.h"
 
+config_t config = { -1, 0, 0, 0, 0, stderr, stderr };
+
 void sigterm(int sig);
 
 void usage(int argc, char *argv[])

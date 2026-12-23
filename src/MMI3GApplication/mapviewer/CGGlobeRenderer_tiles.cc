@@ -43,7 +43,7 @@ void CGGlobeRenderer::corners(SGGlobeCorner *corners, unsigned quadrant, unsigne
 void CGGlobeRenderer::setVisible(const SGGlobeWindow &window)
 {
     setVisible(SGGlobePosition(window.m_x, window.m_y),
-               SGGlobePosition(window.m_x + window.m_width, window.m_y + window.m_height), 1);
+               SGGlobePosition(window.m_x + window.m_size.m_x, window.m_y + window.m_size.m_y), 1);
 }
 
 void CGGlobeRenderer::resetRange(SGGlobeRange &range) const

@@ -1,0 +1,143 @@
+#ifndef CG2DRENDERER_H
+#define CG2DRENDERER_H
+
+#pragma interface
+
+#include "CGGlobeRenderer.h"
+#include "CG2DOverlay.h"
+#include "CGGRTransform.h"
+#include "CGSyncMutex.h"
+
+extern const char fileCG2DRenderer[] __asm__("s_09a0ccec");
+
+class CG2DTransform : public CGGRTransform {
+public:
+    CG2DTransform &operator=(const CGGRTransform &other)
+    {
+        CGGRTransform::operator=(other);
+        return *this;
+    }
+    void apply(SGGlobePosition &position) const __asm__("FUN_08d5999c");
+    double x() const { return m_values[0][2]; }
+    double y() const { return m_values[1][2]; }
+};
+
+extern const char textMap[] __asm__("d_09a0cd00");
+extern const CScreenRect nullRect __asm__("d_09d0f298");
+
+struct SG2DSharedTiles {
+    int m_0[254];
+    int m_count;
+};
+
+class CG2DBuffer {
+public:
+    ~CG2DBuffer();
+    void lock(CGSyncMutex &mutex) __asm__("FUN_093210c0");
+    void unlock(CGSyncMutex &mutex) __asm__("FUN_09321118");
+    void clear() __asm__("FUN_09321094");
+    void release(class CG2DRenderer *renderer) __asm__("FUN_093211e4");
+    void beginDrawing(CGSurfaceQnx *surface) __asm__("FUN_09321150");
+    void endDrawing(CGSurfaceQnx *surface) __asm__("FUN_09321168");
+    void invalidate() __asm__("FUN_09321180");
+    void create(class CG2DRenderer *renderer, int isCleared) __asm__("FUN_09321198");
+
+    enum { Covered = 1 };
+
+    int m_0[8];
+    unsigned m_state;
+};
+
+struct CG2DVertices {
+    ~CG2DVertices() { operator delete(m_vertices); }
+
+    void *m_vertices;
+    int m_4;
+};
+
+struct CG2DScrollState {
+    CG2DScrollState() __asm__("FUN_09314c78");
+
+    CScreenRect m_bufferArea;
+    CScreenRect m_scrolledArea;
+    CScreenPoint m_offset;
+};
+
+class CGGRTextureName;
+
+struct CG3DRectangle;
+class CG3DRectangleSet;
+class CGGRTileList;
+template <class T> class CHBList;
+
+class CG2DRenderer : public CGGlobeRendererBase {
+public:
+    virtual ~CG2DRenderer();
+    CG2DOverlay *createOverlay(int x, int y) __asm__("FUN_09313ab4");
+    void releaseOverlay(CG2DOverlay *overlay) __asm__("FUN_0931741c");
+    void releaseTexture(CGGRTextureName *texture) __asm__("FUN_09312f34");
+    void beginDrawing(int isReset) __asm__("FUN_09312ff8");
+    void sleep() __asm__("FUN_09313cec");
+    void addOverlayImage(CGImage *image, const CGSurfaceColor &color, int x, int y, int originX, int originY, int width, int height, int isImage) __asm__("FUN_0931498c");
+    void addRectangle(const CGSurfaceColor &color, const CScreenRect &area, const CScreenPoint &shadowOffset, const CGSurfaceColor &shadowColor, const CGSurfaceColor &borderColor) __asm__("FUN_09314a84");
+    void addBitmap(CGImage *image, const CGSurfaceColor &color, const CScreenPoint &position, float rotation, const CScreenPoint &shadowOffset, const CGSurfaceColor &shadowColor, int originX, int originY, int width, int height, const CScreenPoint &centre) __asm__("FUN_09314b50");
+    void setView(const CGGRTransform &view, int isMoved) __asm__("FUN_09314cd0");
+    void clearGroups() __asm__("FUN_09319c58");
+    void endOverlay() __asm__("FUN_09319d40");
+    void removeGroup(CGGRImageInstanceGroup *group) __asm__("FUN_09319e8c");
+    void render(const CScreenRect &area) __asm__("FUN_093165d0");
+    int isDrawn(CGGRImageInstanceGroup *group) __asm__("FUN_09319de8");
+    void addGroup(CGGRImageInstanceGroup *group) __asm__("FUN_0931ab58");
+    enum { SurfaceChange = 1, StyleChange, TileChange = 2068 };
+
+    void copyBufferToScreen(const CG2DTransform &view) __asm__("FUN_09313f14");
+    void fromMap(SGGlobePoint &point) const __asm__("FUN_09313c88");
+    void unitsToMap(SGGlobePoint &point) const __asm__("FUN_09313be4");
+    void unitsFromMap(SGGlobePoint &point) const __asm__("FUN_09313b48");
+    void toView(SGGlobePoint &point) const __asm__("FUN_0931320c");
+    void computeExtension(const CGGlobeCamera &camera, CScreenPoint &low, CScreenPoint &high, int mode) __asm__("FUN_09314ed8");
+    void visibleArea(CHBList<SGVisibleCorner> &corners, int &scale, const CGGlobeCamera &camera, int mode) __asm__("FUN_09317594");
+    CScreenRect visibleArea() const __asm__("FUN_09313eb8");
+    CGGRImageInstanceGroup *beginGroup(int kind) __asm__("FUN_09312b48");
+    void endGroup() __asm__("FUN_0931310c");
+    void drawGroup(CGGRImageInstanceGroup *group, const CScreenRect &area) __asm__("FUN_09312e70");
+    void drawGroupShadows(CGGRImageInstanceGroup *group, const CScreenRect &area) __asm__("FUN_09312ed0");
+    void createSurface() __asm__("FUN_09312cb8");
+    void render(const CGGRTileList &tiles, const CScreenRect &area, CGGlobeProjection *projection, int mode, CHBList<CG3DRectangle> &plain, CHBList<CG3DRectangle> &shadowed) __asm__("FUN_0931aa40");
+    void renderTiles(const CGGRTileList &tiles, CG3DRectangleSet &plain, CG3DRectangleSet &shadowed, const CScreenRect &area, CGGlobeProjection *projection, int mode) __asm__("FUN_0931a3f0");
+    unsigned checkCoverage(const SGPolygonTile *const *tiles, unsigned count) __asm__("FUN_093147e8");
+    int invalidate(unsigned changes) __asm__("FUN_09313270");
+
+private:
+    CScreenPoint viewOffset() const { return CScreenPoint((int)m_view.x(), (int)m_view.y()); }
+
+    int m_824[13];
+    CG2DTransform m_view;
+    CG2DTransform m_inverse;
+    int m_972[2];
+    CScreenRect m_validRect;
+    CScreenRect m_updateRect;
+    CGGlobeSurfaces m_surfaces;
+    int m_3532[36];
+    CGGlobeTileList m_visibleTiles;
+    int m_3692[2];
+    CGSurfaceQnx m_surface;
+    CGSyncMutex m_tileMutex;
+    CG2DGroupMap m_groups;
+    CScreenPoint m_scroll;
+    CGGlobeProjection *m_projection;
+    int m_3912[2];
+    int m_hasTiles;
+    CGGlobeBufferedRect m_bufferedRect;
+    CG2DOverlayList m_overlays;
+    CGSyncMutex m_mutex;
+    CG2DOverlay *m_overlay;
+    CGGRImageInstanceGroup *m_group;
+    int m_3980[5];
+    CG2DScrollState m_scrollState;
+    CG2DVertices m_vertices;
+    CG2DBuffer m_buffer;
+    int m_groupCount;
+};
+
+#endif

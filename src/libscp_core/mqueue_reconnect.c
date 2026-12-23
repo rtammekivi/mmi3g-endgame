@@ -24,7 +24,7 @@ int starRec_PAL_PosixQueuesReceive(void *q, unsigned int *len, char *buf, unsign
 int sQueue_SplitName(char *name, void *arg, char **out, int major, int minor, int mode) __asm__("FUN_000393c8");
 int sQueue_OpenPair(PqPair *p, const char *name) __asm__("FUN_000399ac");
 int sMQueue_Reconnect(PqOwner *owner, void *arg) __asm__("FUN_00039cd8");
-extern const char requestConnection[] __asm__("d_00055b94") __attribute__((visibility("hidden")));
+extern const char requestConnection[] __attribute__((visibility("hidden")));
 extern const char closeConnection[] __attribute__((visibility("hidden")));
 
 int sMQueue_Reconnect(PqOwner *owner, void *arg)

@@ -26,7 +26,7 @@ void CGGRTile::begin(SGGRDrawContext *context, int isMatrixLoaded) const
     }
     context->m_transform = m_viewTransform;
     context->m_screenTransform = m_screenTransform;
-    context->m_changes = (int)m_indices;
+    context->m_indices = m_indices;
 }
 
 void CGGRTile::prepare()
@@ -88,7 +88,7 @@ void CGGRTile::drawTextured(SGGRDrawContext *context)
     context->m_modelView = modelView;
     CGGRTileJob *job = m_changedJobs;
     if (job) {
-        context->m_changes = (int)m_indices;
+        context->m_indices = m_indices;
         do {
             if (job->pass() == 1)
                 job->draw(context);
