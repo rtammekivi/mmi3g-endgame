@@ -135,20 +135,6 @@ int f_0927dc40(void *a0)
     return t1;
 }
 
-void f_0929954c(void *a0, void *a1) __asm__("FUN_0929954c");
-void f_0929954c(void *a0, void *a1)
-{
-    int fr[4];
-    F((int)fr, 0, int) = 0;
-    F((int)fr, 4, int) = 0;
-    F((int)fr, 8, int) = 0;
-    F((int)fr, 12, int) = 0;
-    FUN_09299200_v(a0, (int)fr, ((int)fr + 8));
-    FUN_092a0e3c_v(a1, F(a0, 8, int), a0, 1, -1, 0);
-    FUN_092a0ec0_v(a1, F((int)fr, 0, int), F((int)fr, 4, int), F((int)fr, 8, int), F((int)fr, 12, int));
-    FUN_092a0f94_v(a1);
-}
-
 void f_0929a8ac(void *a0, void *a1, void *a2, void *a3) __asm__("FUN_0929a8ac");
 void f_0929a8ac(void *a0, void *a1, void *a2, void *a3)
 {

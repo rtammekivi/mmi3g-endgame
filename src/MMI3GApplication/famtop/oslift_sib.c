@@ -30,19 +30,6 @@ L2:
     return FUN_09346d40(t1, a1);
 }
 
-int f_0929da5c(void *a0, void *a1) __asm__("FUN_0929da5c");
-int f_0929da5c(void *a0, void *a1)
-{
-    int t1, t2;
-    t1 = (a0 + 84);
-    t2 = F(t1, 4, int);
-    if (!(F(t1, 4, int) == 0))
-        goto L2;
-    F(t1, 0, int) = t2;
-L2:
-    return FUN_09346d40(t1, a1);
-}
-
 void f_092a1b88(void *a0, void *a1) __asm__("FUN_092a1b88");
 void f_092a1b88(void *a0, void *a1)
 {

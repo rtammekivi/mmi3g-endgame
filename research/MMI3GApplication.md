@@ -5343,3 +5343,22 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   entry (`tst r2,r2; bt.s; mov #0,r1`) takes `frames = 0` from its target in the original, ours leaves the slot empty. The
   rest needs `int` for the inlined container flag with a `bool` local holding it, and constant layers read straight from the
   layer table. Ruled out: `entry` as a default 0, nested tests, `?:`, an icon helper, `frameCount` set first.
+
+## Map name classes (0x929-0x92a, `mapviewer/`)
+
+- `09299018` (`CGMapNameTopTargetTMC` constructor): only the stores of `m_80` and `m_style` are swapped, with `m_id`,
+  `m_faceScale`, the face anchor, `m_index`, `m_80`, `m_style` assigned in the body. Ruled out: all orders of the
+  body, the anchor by constructor, `set()` or chained assignment, member initialisers.
+- `09299200` (`CGMapNameTopTargetTMC::displayBounds`), `09299496` (`set` for a top target): a copied point loads `y`
+  before `x` in the original (`x` in `r1`), here `x` comes first. Ruled out: forms of the copy constructor and of
+  `operator+`/`operator-`, a `position` local by value or by coordinates.
+- `0929d9f0` (`CGMapNameIcon::release`): the second `release` call forms `&m_target` again in its delay slots in the
+  original, here `r4` still holds it. Ruled out: orders of the tests, early returns, a `switch`, a reference to the
+  target, `-fno-optimize-sibling-calls` and the cse flags.
+- `0929dcfc` (`CGMapNameIcon::set`): only the first loads of the source are ordered differently (`globalLow`,
+  `globalHigh` before the priority). `init` in `CGMapNameIcon.h` has the argument order that comes closest; all orders
+  were tried.
+- `0929e3ac` (`isSame`), `0929e49e` (`isElement`): the operands of the element comparison are swapped (`cmp/eq r1,r7`,
+  ours `cmp/eq r7,r1`). Ruled out: both operand orders, by-reference helpers, casts, `^`, `-`, `?:`, nested tests.
+- `092928f0`, `09292d3c` (street sign position search): the loop pointer and the loaded coordinate swap registers.
+  Ruled out: loop forms, accessors, references, negated comparisons, declaration orders.

@@ -1,0 +1,56 @@
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
+/* asmtree-syms: _ZN9CGMapNameC2Ev=0x0929fafc _ZN9CGMapNameD2Ev=0x0929fb34 _ZN21CGMapNameTopTargetTMCD1Ev=0x0929908c _ZN21CGMapNameTopTargetTMCD0Ev=0x092990d0 _ZTV21CGMapNameTopTargetTMC=0x09a00580 _ZdlPv=0x0807e414 */
+#define MAPNAME_FILE "s_09a005e0"
+#include "CGMapNameTopTargetTMC.h"
+
+CGMapNameTopTargetTMC::~CGMapNameTopTargetTMC()
+{
+    m_style = 0;
+}
+
+void CGMapNameTopTargetTMC::resetImages(CGMapNameDrawContext *context)
+{
+    if (m_target.isImage())
+        m_target.m_image = 0;
+    m_target.release(context);
+}
+
+int CGMapNameTopTargetTMC::overlaps(CGMapNameContext *, const CGMapNameRect &rect)
+{
+    SGMapNamePoint from;
+    SGMapNamePoint to;
+    displayBounds(&from, &to);
+    return rect.intersects(from, to);
+}
+
+void CGMapNameTopTargetTMC::set(CGMapNameContext *view, const SGMapTmcSource &source)
+{
+    m_index = source.m_index;
+    m_id = source.m_id;
+    m_style = source.m_style;
+    m_position = m_geoPosition = source.m_position;
+    view->toDisplay(m_position);
+}
+
+int CGMapNameTopTargetTMC::check(CGMapCollision *collision, int ignored, int isExact)
+{
+    SGMapNamePoint from;
+    SGMapNamePoint to;
+    displayBounds(&from, &to);
+    return collision->check(from.m_x, from.m_y, to.m_x, to.m_y, m_type, m_index, -1, ignored, isExact, 0);
+}
+
+void CGMapNameTopTargetTMC::addCollisions(CGMapCollision *collision)
+{
+    SGMapNamePoint from;
+    SGMapNamePoint to;
+    displayBounds(&from, &to);
+    collision->begin(m_type, this, 1, -1, 0);
+    collision->addRect(from.m_x, from.m_y, to.m_x, to.m_y);
+    collision->end();
+}
+
+void CGMapNameTopTargetTMC::move(const SGMapNamePoint &offset)
+{
+    m_position += offset;
+}
