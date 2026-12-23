@@ -234,10 +234,6 @@ spill and which stay in `r10`, `r9`, `r8`). Not tried: `0x3f8f0`, `0x41268`, `0x
 
 Parked in the fifth pass:
 
-- `0x2fdbc` (cubic Bezier tangent): `out/drafts/cubictangent-best.c` has the stores and the dead stack slot right with `VGIVec` pointer helpers
-  (`vgiVecScale(&tmp, p, k)`, `vgiVecAdd(out, out, &tmp)`) over value helpers (`hgMul(a, b)`). Left: the original computes each
-  coefficient's second operand first (`tt + 1` before `t + t`, `-4t + 1` before `tt * 3`) and computes `t + t` and `tt * 3` twice,
-  ours shares them; plain infix polynomials are not reassociated and come out further off.
 - `0x652c` (case-insensitive substring search over UTF-16): the original keeps six callee-saved registers, with the
   first character folded once per outer iteration; plain loops give two or three.
 - `0x23e30` (`hgeglBindGL`): the stack argument `f` is read from its slot at each use, ours caches it in `r13` and
@@ -342,7 +338,10 @@ Ninth pass (breadth sweep, `vgpathreserve.c` `0x32bf0`):
 
 Parked in the ninth pass (tried, one main difference each):
 
-- 0x2d7c0 (3x3 matrix inverse, cofactor determinant, returns 0 for det == 0, source copied to a 36-byte stack matrix before the stores): formulas and stores are as the original, but it loads m4,m8,m7,m5 up front and computes m4*m8 first (ours multiplies m7*m5 first, loads in a different order, fr12 for the first cofactor); separate product locals did not change it
+- 0x2d7c0 (3x3 matrix inverse, cofactor determinant, returns 0 for det == 0): the source is copied to a 36-byte local before the stores.
+  With `vgiDet2(a, d, b, c)` as `float t = b * c; return a * d - t;` the operations are those of the original. Left: the original keeps
+  no register for elements 1 and 2 of the copy (it reads them back through `r2` and `r3`) although `fr13`-`fr15` are free, ours keeps
+  them and uses `fr13` and `fr14`. The same two stores survive in `0x2d64c`; nine ways of filling and copying the local did not give them.
 - Looked at, not drafted (many callees on unnamed asm helpers and nested context blocks, each needs a prior pass over its callees): `0x3a090`
 
 Tenth pass: matched vgiTexelRow, vgiPointBisect and hgPatchField. Parked (tried, one main difference each):

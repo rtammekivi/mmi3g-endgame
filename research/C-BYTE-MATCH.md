@@ -11595,3 +11595,5 @@ the arguments does: when only that order differs, move the float ones in the pro
 - Stores to a local that vanish although calls stand between them and the next store, and values reloaded only where a local was not
   kept, mean the callees are declared `__attribute__((const))`: only then does flow drop dead stores across a call. `pure` is not
   enough. libhybrid's soft-float helpers (`hgFloatSqrt`, `hgFloatCleanFinite`) are such functions (`vgcubicarc.c`).
+- Float code that computes the second operand first and repeats a product it already had: `s = tt + 1; k = t + t; k -= s;`, one
+  variable per value. The compound assignment overwrites the first operand, so cse cannot share it with a later equal product.
