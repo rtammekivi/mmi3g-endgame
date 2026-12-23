@@ -75,6 +75,8 @@ struct SGGlobeTile {
     int m_level;
     int m_52;
     signed char m_isChanged;
+
+    ~SGGlobeTile() {}
 };
 
 class CGGlobeProjection {
@@ -83,10 +85,9 @@ public:
     void fromMap(SGGlobePosition &position) const __asm__("FUN_093359cc");
 };
 
-class CGGlobeRenderer {
+class CGGlobeRendererBase {
 public:
-    virtual void unused0();
-    virtual void unused1();
+    virtual ~CGGlobeRendererBase();
     virtual void unused2();
     virtual void unused3();
     virtual void unused4();
@@ -166,14 +167,89 @@ public:
     virtual void unused78();
     virtual void unused79();
     virtual void unused80();
+
+protected:
+    int m_4[177];
+    int m_overlay;
+    int m_716[27];
+};
+
+class CGGlobeListener {
+public:
+    virtual ~CGGlobeListener();
+};
+
+class CGGlobeSurfaces {
+public:
+    ~CGGlobeSurfaces();
+
+private:
+    int m_0[630];
+};
+
+class CGGlobeIds {
+public:
+    ~CGGlobeIds();
+
+private:
+    int m_0[4];
+};
+
+class CGGlobeCamera {
+public:
+    ~CGGlobeCamera();
+
+private:
+    int m_0[69];
+};
+
+class CGGlobeLabels {
+public:
+    ~CGGlobeLabels();
+
+private:
+    int m_0[4];
+};
+
+class CGGlobeTileList {
+public:
+    ~CGGlobeTileList();
+
+private:
+    int m_0[4];
+};
+
+class CGGlobeTimer {
+public:
+    ~CGGlobeTimer();
+
+private:
+    int m_0[4];
+};
+
+struct SGGlobeLayer {
+    ~SGGlobeLayer() {}
+
+    int m_0[9];
+};
+
+struct SGGlobeLayers {
+    ~SGGlobeLayers() {}
+
+    SGGlobeLayer m_layers[6];
+};
+
+class CGGlobeRenderer : public CGGlobeRendererBase, public CGGlobeListener {
+public:
+    virtual ~CGGlobeRenderer();
     virtual int scroll(const SGGlobeVector &distance);
+    virtual void scroll(const SGGlobePoint &distance, float &height) __asm__("FUN_092e14a0");
 
     void resetRange(SGGlobeRange &range) const __asm__("FUN_092e0e64");
     int wrap(int value, int count) const __asm__("FUN_092e0ef0");
     void stepSpiral(int &x, int &y, int &stepX, int &stepY, int &remaining, int &length) const __asm__("FUN_092e0f24");
     void setVisible(const SGGlobePosition &topLeft, const SGGlobePosition &bottomRight, int isVisible) __asm__("FUN_092e0a94");
     void setVisible(const SGGlobeWindow &window) __asm__("FUN_092e0bb8");
-    void scroll(const SGGlobePoint &distance, float &height) __asm__("FUN_092e14a0");
     int heightAt(float &height, const SGGlobeVector &position, const SGGlobeTile &tile) const __asm__("FUN_092e1524");
     int heightAt(float &height, const SGGlobeVector &position) const __asm__("FUN_092e1894");
     void toMap(SGGlobePoint &point) const __asm__("FUN_092e1fd8");
@@ -185,15 +261,29 @@ public:
 private:
     enum { TileCount = 64 };
 
-    int m_4[848];
+    CGGlobeSurfaces m_surfaces;
+    CGGlobeIds m_ids;
+    int m_3364[8];
     SGGlobeTile m_tiles[TileCount];
     int m_7236[3];
     CGGlobeProjection *m_projection;
-    int m_7252[69];
+    CGGlobeCamera m_camera;
     double m_tileWidth;
     double m_tileHeight;
-    int m_7544[27];
+    int m_7544[2];
+    CGGlobeLabels m_labels;
+    int m_7568[9];
+    CGGlobeTileList m_visibleTiles;
+    int m_7620[8];
     int m_level;
+    int m_7656[2];
+    void *m_vertices;
+    int m_7668[4];
+    CGGlobeTimer m_timer;
+    int m_7700[59];
+    SGGlobeLayers m_layers;
+    int m_8152[56];
+    void *m_indices;
 };
 
 #endif

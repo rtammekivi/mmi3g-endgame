@@ -9892,6 +9892,7 @@ split src/MMI3GApplication/mapviewer/CGGRTileRenderer_draw.cc
 split src/MMI3GApplication/mapviewer/CGGRTile_buffers.cc
 split src/MMI3GApplication/mapviewer/CGGROpenGL_tiles.cc
 split src/MMI3GApplication/mapviewer/CGGROpenGL_dtor.cc
+split src/MMI3GApplication/mapviewer/CGGlobeRenderer_dtor.cc
 split src/MMI3GApplication/mapviewer/CGTextureAreaList.cc
 split src/MMI3GApplication/mapviewer/CGTextureAreaList_copy.cc
 split src/MMI3GApplication/mapviewer/CGMapNameIconContainer_lists.cc
