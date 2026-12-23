@@ -10487,3 +10487,4 @@ split src/MMI3GApplication/mapviewer/CGMapStyleCityModel.cc
 09279770 src/MMI3GApplication/mapviewer/CGMapStyleTMCMarker_update.cc .rodata=099fcca0
 split src/MMI3GApplication/mapviewer/CGMapPrimitiveSize.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleTMCMarker.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleCity_labels.cc

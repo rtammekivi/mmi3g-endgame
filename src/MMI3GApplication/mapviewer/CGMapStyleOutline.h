@@ -22,7 +22,20 @@ struct CScreenSize {
 };
 
 struct CScreenRect {
+    CScreenRect();
     CScreenRect(const CScreenPoint &position, const CScreenSize &size);
+    CScreenRect &operator=(const CScreenRect &other) __asm__("FUN_080bbd40");
+    CScreenRect &normalize() __asm__("FUN_080bc260");
+    void setWidth(int width)
+    {
+        m_size.m_width = width;
+        normalize();
+    }
+    void setHeight(int height)
+    {
+        m_size.m_height = height;
+        normalize();
+    }
 
     CScreenPoint m_position;
     CScreenSize m_size;

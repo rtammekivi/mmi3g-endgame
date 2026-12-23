@@ -4,12 +4,23 @@
 #pragma interface
 #include "CGMapStylePoint.h"
 
+struct SGMapCityLabel;
+
 struct SGMapStyleCityEntry {
     unsigned m_from;
     unsigned m_to;
     SGMapStylePosition m_anchor;
     unsigned m_icon;
-    int m_20[13];
+    unsigned m_font;
+    unsigned m_color;
+    unsigned m_outlineFont;
+    int m_effect;
+    int m_effectWidth;
+    int m_effectHeight;
+    unsigned m_effectColor;
+    unsigned m_background;
+    unsigned m_backgroundColor;
+    int m_56[4];
     int m_textPosition;
     int m_76[6];
 };
@@ -22,6 +33,8 @@ public:
     virtual int city14(int);
     virtual int iconSize(SGMapStyleIconSize *size, SGMapStylePosition *anchor, int isSelected) __asm__("FUN_09277728");
     virtual void releaseTexture(SGMapPointDrawing *drawing);
+    unsigned layoutLabels(int kind, const unsigned *text, unsigned length, SGMapCityLabel *labels, unsigned char maximalCount)
+        __asm__("FUN_09277998");
     int iconHeight() __asm__("FUN_092775ac");
     void update(int isStyleChanged, int isForced) __asm__("FUN_0927791c");
 
