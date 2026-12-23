@@ -3056,15 +3056,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     offset in the original, a new pool load in ours, in both the date and the time arm. Ruled out: value and reference
     accessors, inline validity tests, a broker local, the order of the two reads, cse and gcse flags.
   - `CMOSTInfoPresCtrl` (`mostinfo/`), the rest of the class is in C++:
-    - `088d5dcc` (`processDeviceInfoGeneral`, 6 lines): only sched2's order of the two argument set-ups around the byte
-      copies differs. Ruled out: member-wise and `operator=` copies, a stub or `this` local, a reference or pointer to the
-      local, the assignment as the argument, an inline pass helper, regmove and gcse flags.
-      Retry 881ex (source: `validity`/`general` locals as in `processCommunicationState`, `SDeviceInfo info; info = general;
-      updateDeviceInfo(info);`): the firmware orders `mov r10,r4; mov r8,r5` and leaves `add #20,r4` for the delay slot, ours
-      has the `add` second and `mov r8,r5` in the slot, so its `&info` load comes before the base adjustment in insn order.
-      Ruled out as well: the copy returned by value from an inline helper (as argument or bound to a reference), a
-      never-running loop before or after the copy (5 and 15 lines worse), `static_cast`, inline `update(stub, info)` helpers
-      with pointer or reference, a `sent` pointer local, an inline stub getter and a member pointer call (both worse).
     - `088d6518` (`processDeviceInfo`, 18 lines) and `088d6e58` (`processReadBuffer`, 48 lines): the last validity is
       tested in `r1` and copied to a saved register that later stands for the literal 2; ours keeps one register.
       Validities are read as `int` locals before the reference to the value, tested by nested `if`s. Ruled out: inline

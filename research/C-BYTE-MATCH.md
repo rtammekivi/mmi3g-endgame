@@ -9567,3 +9567,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   r2; with the getter the pointer keeps r0, both offset constants share r1 and reload turns the second load into
   `add #-128,r1` (MMI3GApplication `CMOSTInfoPresCtrl::requestFBlockList`). Try this getter first wherever a parked
   note says a broker, proxy or validity sits in another register.
+- **sched2 holds a field load back behind a store of another field (`mov.w r1,@r8` before `mov.b @r9+,r2`), and the
+  argument moves land in between, where ours runs the loads ahead**: the two structs are different types. With
+  `-fno-strict-aliasing` the only thing that separates a store to `info.m_deviceId` from a load of `general.m_groupId`
+  is that both are fields of one record type; copy from a struct of another type with the same members
+  (`SNetBlockDeviceInfo` into `SDeviceInfo`, member by member) and the store-to-load dependence is back. A scheduling
+  difference among field copies is worth reading as "these are not the same type" before trying statement orders
+  (MMI3GApplication `CMOSTInfoPresCtrl::processDeviceInfoGeneral`).
