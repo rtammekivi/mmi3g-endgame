@@ -10300,6 +10300,13 @@ split src/MMI3GApplication/mapviewer/CGMapDataDump.cc
 split src/MMI3GApplication/mapviewer/CGLayer_lists.cc
 split src/MMI3GApplication/mapviewer/CGLayer.cc
 split src/MMI3GApplication/mapviewer/CGLayer_isTileInDrawArea.cc
+split src/MMI3GApplication/mapviewer/CGEmptyTileLayer_description.cc
+split src/MMI3GApplication/mapviewer/CGLayerDescription.cc
+split src/MMI3GApplication/mapviewer/emptyTileBounds.cc
+split src/MMI3GApplication/mapviewer/nullPositionInit.cc
+split src/MMI3GApplication/mapviewer/CGTileJobEvent_ctor.cc
+split src/MMI3GApplication/mapviewer/CGAreaUpdate.cc
+split src/MMI3GApplication/mapviewer/CGTileUpdate.cc
 split src/MMI3GApplication/nav/CCollationTablePool.cc
 split src/MMI3GApplication/nav/CCollationTables.cc
 split src/MMI3GApplication/nav/collationCharacters.cc

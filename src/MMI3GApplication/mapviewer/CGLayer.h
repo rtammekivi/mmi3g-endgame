@@ -53,6 +53,7 @@ class CGAreaUpdateReceiver {
 public:
     CGAreaUpdateReceiver();
     virtual ~CGAreaUpdateReceiver();
+    virtual void handleEvent(const class CGAreaUpdateEvent *event) = 0;
 
 private:
     int m_receiver[3];
@@ -63,6 +64,7 @@ public:
     CGAreaUpdate(IGHydraClient *client, IGTileLayer *layer, int configuration);
     virtual ~CGAreaUpdate();
     virtual void processEvent(const int *event);
+    virtual void handleEvent(const CGAreaUpdateEvent *event);
     void requestArea(const CHBList<CGSceneryMapPoint> &points) __asm__("FUN_09267e88");
     void repeat() __asm__("FUN_09268094");
     void cancel() __asm__("FUN_09267b5c");

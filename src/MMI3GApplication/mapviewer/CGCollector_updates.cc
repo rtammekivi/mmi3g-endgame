@@ -283,7 +283,7 @@ void CGCollector::handleErrors(const CGTileLayerList &failed)
         const CGTileLayerPointer &layer = failed[i];
         int k = descriptions.count();
         while (--k != -1) {
-            if (layer->id() == descriptions[k]->m_tile.m_0) {
+            if (layer->id() == descriptions[k]->m_tileType) {
                 int j = m_pendingLayers.count();
                 while (--j != -1) {
                     if (layer->id() == m_pendingLayers[j]->id()) {

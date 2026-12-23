@@ -118,11 +118,13 @@ public:
 };
 
 class IGHydraClient;
-struct CGTileCorners;
+struct SGArea;
+struct SGContainerElement;
 
 class CGTile {
 public:
-    CGTile(IGHydraTile *source, const unsigned long long &id, const CGTileCorners &corners, IGTileLayer *const &layer, IGHydraClient *client, void *collector);
+    CGTile(IGHydraTile *source, const unsigned long long &id, const SGArea &area, const TGReference<IGTileLayer> &layer, IGHydraClient *client,
+           void *collector);
     ~CGTile();
     static CScreenRect emptyBounds() __asm__("FUN_09262fb8");
     int isReleasable() const __asm__("FUN_09262d88");
@@ -158,6 +160,13 @@ typedef CHBList<CGTilePointer> CGTileList;
 
 
 struct CGTileGrid {
+    CGTileGrid() : m_type(0xee)
+    {
+        m_x = 0;
+        m_y = 0;
+        m_width = 0;
+        m_height = 0;
+    }
     CGTileGrid(const CGTileGrid &other)
     {
         m_type = other.m_type;
@@ -165,6 +174,15 @@ struct CGTileGrid {
         m_y = other.m_y;
         m_width = other.m_width;
         m_height = other.m_height;
+    }
+    CGTileGrid &operator=(const CGTileGrid &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        m_width = other.m_width;
+        m_height = other.m_height;
+        m_type = other.m_type;
+        return *this;
     }
 
     int m_x;
@@ -174,19 +192,27 @@ struct CGTileGrid {
     char m_type;
 };
 
-class IGLayerSource;
+class CGClientTileLayer;
 
 struct CGLayerDescription {
-    CGLayerDescription(IGLayerSource *source);
+    CGLayerDescription(const CGClientTileLayer &source);
     ~CGLayerDescription();
     int id() const { return m_id; }
     int type() const { return m_type; }
     int dataSet() const { return m_dataSet; }
-    int minScale() const { return m_tile.m_minimumScale; }
-    int maxScale() const { return m_tile.m_maximumScale; }
+    int minScale() const { return m_minimumScale; }
+    int maxScale() const { return m_maximumScale; }
 
     int m_id;
-    CGTileLayer m_tile;
+    int m_tileType;
+    CGBoundingBox m_bounding;
+    unsigned m_minimumScale;
+    unsigned m_maximumScale;
+    unsigned m_flags;
+    CHBStringList m_names;
+    CHBStringList m_versions;
+    CHBStringList m_copyrights;
+    CHBStringList m_languages;
     int m_type;
     int m_dataSet;
     CGTileGrid m_grid;
@@ -241,12 +267,12 @@ public:
     virtual void slot0();
     virtual void slot1();
     virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
+    virtual void requestArea(class CGLayerUpdateEvents *listener, unsigned layer, const CHBList<CGSceneryMapPoint> &points);
+    virtual void requestTile(class CGLayerUpdateEvents *listener, unsigned layer, const unsigned long long tile);
     virtual void slot5();
     virtual void releaseTile(IGHydraTile *tile);
-    virtual void slot7();
-    virtual void slot8();
+    virtual class IGHydraTileAccessor *tile();
+    virtual const CHBList<SGContainerElement> *tilesInArea();
     virtual void *layerDescriptions();
     virtual const struct CGLayerChange *lastChange();
     virtual void addListener(unsigned layer, IGHydraClientEvents *listener);
