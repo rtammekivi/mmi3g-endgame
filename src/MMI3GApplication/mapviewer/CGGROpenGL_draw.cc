@@ -56,8 +56,8 @@ int CGGROpenGL::readPixels(int width, int height, int format, void *pixels)
         hbSyslog(0, 1, text.c_str());
         hbPrintf(textLine, text.c_str());
     }
-    size *= width * height;
-    CGGRPixelBuffer *buffer = new CGGRPixelBuffer(pixels, size, format);
+    int bytes = width * height * size;
+    CGGRPixelBuffer *buffer = new CGGRPixelBuffer(pixels, bytes, format);
     return readPixels(width, height, 0, buffer);
 }
 
