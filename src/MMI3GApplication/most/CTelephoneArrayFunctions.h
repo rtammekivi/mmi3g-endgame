@@ -3,13 +3,25 @@
 
 #pragma interface
 
+#include "CHBValueParameter.h"
 #include "CMostValueProperty.h"
+
+class CMostItemMask {
+public:
+    void resize(int count, int value) __asm__("FUN_0809b69c");
+    int isSet(int index) const __asm__("FUN_0809b520");
+    void set(int index) __asm__("FUN_0809b566");
+
+private:
+    int m_0[3];
+};
 
 class CMostItemColumn {
 public:
     CMostItemColumn();
     ~CMostItemColumn();
     void append(void *const &item) __asm__("FUN_0805f580");
+    CHBValueParameter *&slot(int index) __asm__("FUN_0805f3e4");
 
 private:
     int m_0[4];
@@ -34,7 +46,7 @@ public:
 protected:
     CMostItemList m_status;
     int m_a0[5];
-    CMostErrorData m_error;
+    CMostItemMask m_statusMask;
     int m_c0;
     int m_c4;
     int m_c8;
@@ -69,6 +81,8 @@ class CTelephoneArray254 : public CMostArrayFunction {
 public:
     CTelephoneArray254();
     virtual void p0();
+
+    int setDuration(int index, int seconds);
 
 private:
     CHBParaTag m_item1;
@@ -137,6 +151,8 @@ public:
     CTelephoneArray558();
     virtual void p0();
 
+    int setMember(int index, int isMember);
+
 private:
     CHBParaBool m_item1;
     CHBParaBool m_item2;
@@ -153,6 +169,8 @@ class CTelephoneArray462 : public CMostArrayFunction {
 public:
     CTelephoneArray462();
     virtual void p0();
+
+    int setInserted(int index, int isInserted);
 
 private:
     CHBParaBool m_item1;
