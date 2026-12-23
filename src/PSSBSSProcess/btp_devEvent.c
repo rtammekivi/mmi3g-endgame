@@ -87,6 +87,8 @@ void btp_devEvent(struct avdt_conn *ac, struct avdt_cev *e)
         btp_devDone(d);
         break;
     case 4:
+        if (d->pending == 0 || d->pending->dev != d)
+            break;
         p = e->p;
         if (*(int *)(p + 4) != 0)
             break;
@@ -101,12 +103,16 @@ void btp_devEvent(struct avdt_conn *ac, struct avdt_cev *e)
         dl_insertTail(&d->pending->rxq, &b->link);
         break;
     case 5:
+        if (d->pending == 0 || d->pending->dev != d)
+            break;
         if (e->f14 == 0 && btp_sendNext(d->pending) == 2)
             break;
         d->pending->flags |= 4;
         btp_notify(d->pending, e);
         break;
     case 6:
+        if (d->pending == 0 || d->pending->dev != d)
+            break;
         c = d->pending;
         if (*(unsigned char *)e->p == 7) {
             c->flags &= ~8;
@@ -134,6 +140,8 @@ void btp_devEvent(struct avdt_conn *ac, struct avdt_cev *e)
         }
         break;
     case 7:
+        if (d->pending == 0 || d->pending->dev != d)
+            break;
         c = d->pending;
         if ((c->flags & 32) == 0) {
             if (e->f14 == 0) {
@@ -162,6 +170,10 @@ void btp_devEvent(struct avdt_conn *ac, struct avdt_cev *e)
         }
         break;
     case 10:
+        if (c->peer != 0) {
+            dl_insertTail(&btpool_bufFree, &c->peer->link);
+            c->peer = 0;
+        }
         c->peer = (struct btp_peer *)dl_removeHead(&btpool_bufFree);
         c->peer->fc = 0;
         c->peer->id = ((struct avdt_sep *)e->sep)->fb;
