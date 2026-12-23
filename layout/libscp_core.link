@@ -457,6 +457,8 @@ object iscore_finish .text 0002d078 0002d148 .rodata 000503e8 00050400
 object iscore_setmode .text 0002d148 0002d1c4
 object integrity_send .text 0002d1c4 0002d27c .rodata 00050400 0005041c
 object cfgholder_collect .text 0002d8b0 0002d988
+object iscore_sendlistfvresp .text 0002d988 0002da90
+object iscore_sendnestedlistfvresp .text 0002da90 0002dbd0
 object iscore_cbdummy .text 0002dbd0 0002dc10 .rodata 000505d0 000505fc
 object iscore_cbcheckabrt .text 0002e438 0002e51c .rodata 00050a78 00050b54
 object iscore_cbgeterrorlist .text 0002eb3c 0002ece8 .rodata 00050efc 000510ac
