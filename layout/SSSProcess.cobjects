@@ -871,6 +871,7 @@
 080af46c src/SSSProcess/starrec/DsrF_SetModel.c
 080af564 src/SSSProcess/starrec/DsrF_StartModel.c
 080af6c4 src/SSSProcess/starrec/Text_AppendNumber.c
+080af710 src/SSSProcess/starrec/DsrF_FinishModel.c
 080afa84 src/SSSProcess/starrec/DsrF_Abort.c
 080b018c src/SSSProcess/starrec/DsrF_GetUtterance.c
 080b026c src/SSSProcess/starrec/DsrF_RegisterCallbackEx.c
