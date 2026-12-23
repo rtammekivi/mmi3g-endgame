@@ -21,8 +21,6 @@
 #define PART_FORMAT_COMMAND 8
 
 extern int hddMgrOpenCount __asm__("d_08056880");
-extern char *chkfsysArgv[4] __asm__("d_080568f8");
-extern char *dinitArgv[5] __asm__("d_08056908");
 extern fsm_t hddMgrFsmState __asm__("d_0805691c");
 
 void *helperDiskCheckThread(void *arg) __asm__("FUN_08048fac");
@@ -106,6 +104,9 @@ int helperSetDiskCheckThreadState(hddmgr_ctl_t *ctl, int state)
     }
     return 0;
 }
+
+static char *chkfsysArgv[4] = { "chkfsys", "-PPruqsm" };
+static char *dinitArgv[5] = { "dinit", "-q", "-h" };
 
 void *helperDiskCheckThread(void *arg)
 {
@@ -395,8 +396,8 @@ int helperRemount(int set, unsigned *mode, const char *path)
         ret = mount(p->name, p->dir, mflags, p->type, p->data, p->datalen);
         if (ret == -1) {
             hddMgrLogError(0, "Failed (re)mount of <%s> to <%s>, type <%s>, mode <%s>; with <%s>",
-                           p->name != NULL ? p->name : "", p->dir != NULL ? p->dir : "",
-                           p->type != NULL ? p->type : "", mflags & _MOUNT_READONLY ? "r/o" : "r/w", strerror(errno));
+                           p->name != NULL ? p->name : noName, p->dir != NULL ? p->dir : noName,
+                           p->type != NULL ? p->type : noName, mflags & _MOUNT_READONLY ? "r/o" : "r/w", strerror(errno));
         } else {
             if (!(mflags & _MOUNT_REMOUNT))
                 atomic_set(&p->flags, 2);
@@ -404,9 +405,9 @@ int helperRemount(int set, unsigned *mode, const char *path)
                 atomic_set(&p->flags, 1);
             else
                 atomic_clr(&p->flags, 1);
-            hddMgrLogInfo(0, "%sMounted of <%s> to <%s>, type <%s>, mode <%s>", mflags & _MOUNT_REMOUNT ? "Re" : "",
-                          p->name != NULL ? p->name : "", p->dir != NULL ? p->dir : "",
-                          p->type != NULL ? p->type : "", mflags & _MOUNT_READONLY ? "r/o" : "r/w");
+            hddMgrLogInfo(0, "%sMounted of <%s> to <%s>, type <%s>, mode <%s>", mflags & _MOUNT_REMOUNT ? "Re" : noName,
+                          p->name != NULL ? p->name : noName, p->dir != NULL ? p->dir : noName,
+                          p->type != NULL ? p->type : noName, mflags & _MOUNT_READONLY ? "r/o" : "r/w");
         }
         if (!(mflags & _MOUNT_REMOUNT) || (n & 1)) {
             if ((err = pthread_rwlock_wrlock(&fsm->lock)) != EOK) {

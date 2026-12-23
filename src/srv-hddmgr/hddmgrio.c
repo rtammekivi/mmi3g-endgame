@@ -21,11 +21,34 @@
 #include "fsm.h"
 #include "dcmd.h"
 
+int hddMgrConfigure(int argc, char *argv[]) __asm__("FUN_08050444");
+int hddMgrAttach(void) __asm__("FUN_080438a8");
+int hddMgrRun(void *fsm) __asm__("FUN_080448a4");
+extern char hddMgrFsm[] __asm__("d_08056860");
+
+int main(int argc, char *argv[])
+{
+    int ret = 1;
+    const char *how;
+
+    hddMgrLogWarning(0, "Starting srv-hddmgr [ver. %u.%u.%u]. pid: %u", 1, 0, 24, getpid());
+    loadTimestamp();
+    if (hddMgrInit() == 0 && hddMgrConfigure(argc, argv) == 0 && hddMgrAttach() == 0 &&
+        (ret = hddMgrRun(hddMgrFsm)) != 1)
+        how = "normally";
+    else
+        how = "ABNORMALLY";
+    hddMgrLogError(0, "srv-hddmgr terminated %s , pid: %u.", how, getpid());
+    return ret;
+}
+
 void hddMgrEndProcess(int status)
 {
     slogf(HB_SLOG_CODE(2), _SLOG_INFO, "process terminated PID=%x", getpid());
     exit(status);
 }
+
+static const char *const noName = "\0";
 
 int hddMgrLockMountpt(hddmgr_t *mgr)
 {
@@ -217,28 +240,6 @@ int hddMgrIoInit(hddmgr_t *mgr)
     mgr->accessDef = ret;
     return EOK;
 }
-int hddMgrConfigure(int argc, char *argv[]) __asm__("FUN_08050444");
-int hddMgrAttach(void) __asm__("FUN_080438a8");
-int hddMgrRun(void *fsm) __asm__("FUN_080448a4");
-extern char hddMgrFsm[] __asm__("d_08056860");
-
-int main(int argc, char *argv[]) __asm__("FUN_0804319c");
-int main(int argc, char *argv[])
-{
-    int ret = 1;
-    const char *how;
-
-    hddMgrLogWarning(0, "Starting srv-hddmgr [ver. %u.%u.%u]. pid: %u", 1, 0, 24, getpid());
-    loadTimestamp();
-    if (hddMgrInit() == 0 && hddMgrConfigure(argc, argv) == 0 && hddMgrAttach() == 0 &&
-        (ret = hddMgrRun(hddMgrFsm)) != 1)
-        how = "normally";
-    else
-        how = "ABNORMALLY";
-    hddMgrLogError(0, "srv-hddmgr terminated %s , pid: %u.", how, getpid());
-    return ret;
-}
-
 int hddMgrInit(void)
 {
     return hddMgrIoInit(&hddMgr);
@@ -689,9 +690,37 @@ IOFUNC_ATTR_T *hddMgrGetDev(hddmgr_t *mgr, int idx)
     return dev;
 }
 
-extern const char *hddMgrMsgNameNone __asm__("d_08056884");
-extern const char *hddMgrMsgNameUnknown __asm__("d_08056888");
-extern const char *hddMgrIoMsgNames[] __asm__("d_0805688c");
+static const char *hddMgrMsgNameNone = "PULSE";
+static const char *hddMgrMsgNameUnknown = "UNKNOWN";
+static const char *hddMgrIoMsgNames[] = {
+    "_IO_CONNECT",
+    "_IO_READ",
+    "_IO_WRITE",
+    "_IO_RSVD_CLOSE_OCB",
+    "_IO_STAT",
+    "_IO_NOTIFY",
+    "_IO_DEVCTL",
+    "_IO_RSVD_UNBLOCK",
+    "_IO_PATHCONF",
+    "_IO_LSEEK",
+    "_IO_CHMOD",
+    "_IO_CHOWN",
+    "_IO_UTIME",
+    "_IO_OPENFD",
+    "_IO_FDINFO",
+    "_IO_LOCK",
+    "_IO_SPACE",
+    "_IO_SHUTDOWN",
+    "_IO_MMAP",
+    "_IO_MSG",
+    "_IO_RSVD",
+    "_IO_DUP",
+    "_IO_CLOSE",
+    "_IO_RSVD_LOCK_OCB",
+    "_IO_RSVD_UNLOCK_OCB",
+    "_IO_SYNC",
+    "_IO_POWER",
+};
 
 const char *hddMgrMsgName(unsigned short type) __asm__("FUN_08044564");
 const char *hddMgrMsgName(unsigned short type)
@@ -1182,7 +1211,7 @@ void hddMgrTrace(hddmgr_t *mgr, int level, resmgr_context_t *ctp, const char *pa
         return;
     va_start(ap, fmt);
     if ((name = hddMgrProcCacheName(mgr, ctp->info.pid, ctp->info.nd, &flags)) == NULL)
-        name = "";
+        name = noName;
     len = snprintf(buf, sizeof(buf) - 4, "pid: %d, tid: %d, nd: %d, proc: %s, path: %s : ", ctp->info.pid,
                    ctp->info.tid, ctp->info.nd, name, path);
     if (len < sizeof(buf) - 4)
@@ -1432,7 +1461,7 @@ int hddMgrAttachPaths(void)
         do {
             err = hddMgrAttachPath(&hddMgr, p->name, 1, 1);
             if (err != 0) {
-                hddMgrLogError(0, "Unable to attach path <%s>.", p ? p->name : "");
+                hddMgrLogError(0, "Unable to attach path <%s>.", p ? p->name : noName);
                 ret = err;
             }
             p = p->next;
@@ -1524,8 +1553,8 @@ int hddMgrMountPartitions(int mode, int *mounted, unsigned *mask)
             }
             if (mount(p->name, p->dir, p->mflags, p->type, p->data, p->datalen) == -1) {
                 hddMgrLogError(0, "Failed mount of <%s> to <%s>, type <%s>; with <%s>",
-                              p->name != NULL ? p->name : "", p->dir != NULL ? p->dir : "",
-                              p->type != NULL ? p->type : "", strerror(errno));
+                              p->name != NULL ? p->name : noName, p->dir != NULL ? p->dir : noName,
+                              p->type != NULL ? p->type : noName, strerror(errno));
             } else {
                 atomic_set(&p->flags, 2);
                 if (p->mflags & _MOUNT_READONLY)
@@ -1536,8 +1565,8 @@ int hddMgrMountPartitions(int mode, int *mounted, unsigned *mask)
                 if (!(p->mflags & _MOUNT_READONLY))
                     done |= bit;
                 hddMgrLogInfo(0, "Succeeded mount of <%s> to <%s>, type <%s>",
-                              p->name != NULL ? p->name : "", p->dir != NULL ? p->dir : "",
-                              p->type != NULL ? p->type : "");
+                              p->name != NULL ? p->name : noName, p->dir != NULL ? p->dir : noName,
+                              p->type != NULL ? p->type : noName);
             }
             bit <<= 1;
         } while ((p = p->next) != NULL);
@@ -1587,15 +1616,15 @@ int hddMgrUnmountPartitions(int *unmounted, unsigned *mask)
                 int *e = &errno;
 
                 hddMgrLogError(0, "Failed unmounting of <%s> to <%s>, type <%s>; with <%s>",
-                              p->name != NULL ? p->name : "", p->dir != NULL ? p->dir : "",
-                              p->type != NULL ? p->type : "", strerror(*e));
+                              p->name != NULL ? p->name : noName, p->dir != NULL ? p->dir : noName,
+                              p->type != NULL ? p->type : noName, strerror(*e));
             } else {
                 count++;
                 done |= bit;
                 atomic_clr(&p->flags, 3);
                 hddMgrLogInfo(0, "Succeeded unmounting of <%s> to <%s>, type <%s>",
-                              p->name != NULL ? p->name : "", p->dir != NULL ? p->dir : "",
-                              p->type != NULL ? p->type : "");
+                              p->name != NULL ? p->name : noName, p->dir != NULL ? p->dir : noName,
+                              p->type != NULL ? p->type : noName);
             }
             p = p->next;
             bit <<= 1;
@@ -1644,9 +1673,9 @@ int hddMgrAddPartition(const struct hddmgr_part *src)
         errorLock = hddMgrUnlockMountpt(&hddMgr);
 #line 3121
         assert(!errorLock);
-        hddMgrLogInfo(0, "Added mount path of <%s> to <%s>, type <%s>, data <%s>", part->name ? part->name : "",
-                      part->dir ? part->dir : "", part->type ? part->type : "",
-                      part->data && part->datalen == -1 ? part->data : "");
+        hddMgrLogInfo(0, "Added mount path of <%s> to <%s>, type <%s>, data <%s>", part->name ? part->name : noName,
+                      part->dir ? part->dir : noName, part->type ? part->type : noName,
+                      part->data && part->datalen == -1 ? part->data : noName);
         ret = EOK;
     } else {
         ret = ENOMEM;
@@ -2145,6 +2174,36 @@ char *hddMgrMountPath(struct hddmgr_attr *attr, struct _io_connect *msg, char *b
     return buf;
 }
 
+void *hddMgrThreadBuffer(hddmgr_t *mgr, unsigned size) __asm__("FUN_08046e44");
+void *hddMgrThreadBuffer(hddmgr_t *mgr, unsigned size)
+{
+    void *buf;
+    unsigned cur;
+    int errBuf;
+    int errSize;
+
+    if (mgr == NULL)
+        return NULL;
+    buf = pthread_getspecific(mgr->threadBuffKey);
+    cur = (unsigned)pthread_getspecific(mgr->threadKey2);
+    if (size > 0x4000)
+        return NULL;
+    if (size < 0x800)
+        size = 0x800;
+    if (buf == NULL || cur < size) {
+        buf = realloc(buf, size);
+        if (buf == NULL)
+            size = 0;
+        errBuf = pthread_setspecific(mgr->threadBuffKey, buf);
+        errSize = pthread_setspecific(mgr->threadKey2, (void *)size);
+        if (errBuf || errSize) {
+            free(buf);
+            return NULL;
+        }
+    }
+    return buf;
+}
+
 int hddMgrXtypeSize(unsigned xtype) __asm__("FUN_08046eec");
 int hddMgrXtypeSize(unsigned xtype)
 {
@@ -2253,36 +2312,6 @@ int hddMgrCtlStop(hddmgr_ctl_t *ctl)
         return EINVAL;
     atomic_set(&ctl->stop, 1);
     return EOK;
-}
-
-void *hddMgrThreadBuffer(hddmgr_t *mgr, unsigned size) __asm__("FUN_08046e44");
-void *hddMgrThreadBuffer(hddmgr_t *mgr, unsigned size)
-{
-    void *buf;
-    unsigned cur;
-    int errBuf;
-    int errSize;
-
-    if (mgr == NULL)
-        return NULL;
-    buf = pthread_getspecific(mgr->threadBuffKey);
-    cur = (unsigned)pthread_getspecific(mgr->threadKey2);
-    if (size > 0x4000)
-        return NULL;
-    if (size < 0x800)
-        size = 0x800;
-    if (buf == NULL || cur < size) {
-        buf = realloc(buf, size);
-        if (buf == NULL)
-            size = 0;
-        errBuf = pthread_setspecific(mgr->threadBuffKey, buf);
-        errSize = pthread_setspecific(mgr->threadKey2, (void *)size);
-        if (errBuf || errSize) {
-            free(buf);
-            return NULL;
-        }
-    }
-    return buf;
 }
 
 int hddMgrMountOpen(resmgr_context_t *ctp, io_open_t *msg, RESMGR_HANDLE_T *handle, void *extra)
@@ -2486,6 +2515,14 @@ int hddMgrMountLink(resmgr_context_t *ctp, io_link_t *msg, RESMGR_HANDLE_T *hand
     return err;
 }
 
+int hddMgrMountConnectUnblock(resmgr_context_t *ctp, io_pulse_t *msg, RESMGR_HANDLE_T *handle, void *reserved)
+{
+    if (ctp == NULL || msg == NULL || handle == NULL || reserved == NULL)
+        return EINVAL;
+    hddMgrTrace((hddmgr_t *)handle, 5, ctp, "", "UNBLOCK_CONNECT.");
+    return _RESMGR_NOREPLY;
+}
+
 int hddMgrMountMount(resmgr_context_t *ctp, io_mount_t *msg, RESMGR_HANDLE_T *handle, io_mount_extra_t *extra)
 {
     hddmgr_t *mgr = (hddmgr_t *)handle;
@@ -2532,14 +2569,6 @@ int hddMgrMountMount(resmgr_context_t *ctp, io_mount_t *msg, RESMGR_HANDLE_T *ha
         err = EOK;
     hddMgrTrace(mgr, 7, ctp, dir, "MOUNT '%s' to '%s' accomplished with: %s.", special, dir, strerror(err));
     return err;
-}
-
-int hddMgrMountConnectUnblock(resmgr_context_t *ctp, io_pulse_t *msg, RESMGR_HANDLE_T *handle, void *reserved)
-{
-    if (ctp == NULL || msg == NULL || handle == NULL || reserved == NULL)
-        return EINVAL;
-    hddMgrTrace((hddmgr_t *)handle, 5, ctp, "", "UNBLOCK_CONNECT.");
-    return _RESMGR_NOREPLY;
 }
 
 #define MOUNT_CHUNK_MAX 0x4000
@@ -3127,6 +3156,8 @@ int hddMgrMountSync(resmgr_context_t *ctp, io_sync_t *msg, RESMGR_OCB_T *ocb)
     hddMgrTrace(mgr, 7, ctp, ocb->name, "SYNC accomplished with: %s.", strerror(err));
     return err;
 }
+
+#include "helper.c"
 
 extern fsm_iface_t hddMgrFsmIface __asm__("d_08057e08");
 
@@ -3892,4 +3923,12 @@ int hddMgrDevctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
     if ((ret = iofunc_devctl_default(ctp, msg, &ocb->hdr)) != _RESMGR_DEFAULT)
         return ret;
     return hddMgrDevctlHandler(ctp, msg, ocb);
+}
+
+static void hddMgrLogMsgInfo(const char *name, const struct _msg_info *info)
+{
+    hddMgrLogInfo(0, "%s message info: nd %d, srcnd %d, pid %d, tid %d, chid %d, scoid %d, coid %d, msglen %d, "
+                     "srcmsglen %d, dstmsglen %d, priority %d, flags 0x%x, reserved: 0x%x",
+                  name, info->nd, info->srcnd, info->pid, info->tid, info->chid, info->scoid, info->coid, info->msglen,
+                  info->srcmsglen, info->dstmsglen, info->priority, info->flags, info->reserved);
 }
