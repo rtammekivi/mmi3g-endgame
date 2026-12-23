@@ -10940,3 +10940,6 @@ from the final code.
   two statements gives `mov r0,r11; xor r2,r11`; `f() ^ 1` in one goes through r0 and may spill.
 - **Every member access indexed by `@(r0,rN)` with its own constant, no shared base**: `-fno-cse-follow-jumps
   -fno-cse-skip-blocks` together; a list element read before the object it is passed to is a `const int &` local.
+
+`a || b` of two plain local variables is folded into an `or`. Two separate tests (`tst a; bf; tst b; bt`) that end in the
+same 0/1 value come from an inline function that takes them as `const int &`.

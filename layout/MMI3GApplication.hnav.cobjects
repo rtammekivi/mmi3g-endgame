@@ -10690,3 +10690,10 @@ split src/MMI3GApplication/mapviewer/CGGRPolygonContainer.cc
 split src/MMI3GApplication/mapviewer/CGGRPolygonContainer_draw.cc
 split src/MMI3GApplication/mapviewer/CGGRPolygonContainer_shadow.cc
 split src/MMI3GApplication/mapviewer/CGGRPolygon_outline.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer2_drawOverlays.cc
+split src/MMI3GApplication/mapviewer/CG2DRenderer_destroyNamingTiles.cc
+split src/MMI3GApplication/mapviewer/CG3DFrustum_isVisible.cc
+split src/MMI3GApplication/mapviewer/CG3DRenderer_images.cc
+split src/MMI3GApplication/mapviewer/CGLetterSource_convert.cc
+split src/MMI3GApplication/mapviewer/CGRenderer_checkTiles.cc
+split src/MMI3GApplication/mapviewer/SG3DTextureTransform_copy.cc

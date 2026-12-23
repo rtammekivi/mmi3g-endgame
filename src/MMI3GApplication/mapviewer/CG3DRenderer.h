@@ -198,14 +198,6 @@ private:
     void *m_data;
 };
 
-class CG3DMutex {
-public:
-    ~CG3DMutex();
-
-private:
-    int m_0[2];
-};
-
 struct SG3DSurface {
     int m_0;
     int m_surface;
@@ -226,6 +218,7 @@ public:
 
     CG3DFrustum();
     ~CG3DFrustum() {}
+    int isVisible(const SG3DVertex &point, double margin) const __asm__("FUN_092fc10c");
     void setScale(const SG3DVertex &scale) __asm__("FUN_092fa650");
 
 private:
@@ -337,6 +330,9 @@ public:
         __asm__("FUN_092f5c00");
     void sleep() __asm__("FUN_092f7a24");
     void wakeUp() __asm__("FUN_092f8b38");
+    void addImage(SGRendererImage *image) __asm__("FUN_09301870");
+    void removeImage(SGRendererImage *image) __asm__("FUN_092ff834");
+    int allocateTexture(const SGTextureSize &size) __asm__("FUN_092f6ab4");
 
 private:
     CGGlobeSurfaces m_surfaces;
@@ -393,13 +389,15 @@ private:
     SG3DHeights m_heights;
     int m_isCoarse;
     CG3DModelView m_modelView;
-    CG3DMutex m_mutex;
+    CGSyncMutex m_mutex;
     int m_4524;
     CG3DFrustum m_frustum;
     float m_5088;
     int m_5092;
     int m_isFlat;
-    int m_5100[4];
+    int m_isDrawing;
+    int m_isImageListChanged;
+    int m_5108[2];
     float m_heightScale;
     float m_nextHeightScale;
     float m_tunnelHeight;

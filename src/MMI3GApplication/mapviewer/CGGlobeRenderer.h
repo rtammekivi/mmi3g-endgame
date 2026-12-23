@@ -5,6 +5,7 @@
 
 #include "CGGlobeGeometry.h"
 #include "CHBList.h"
+#include "CGTextureManager.h"
 
 class CHBMutex;
 class CGGRTile;
@@ -310,6 +311,16 @@ public:
     virtual void finish();
 };
 
+class CGGlobeLoader {
+public:
+    virtual void unused0();
+    virtual void unused1();
+    virtual void unused2();
+    virtual void unused3();
+    virtual int hasPendingTiles();
+    virtual int hasMissingTiles();
+};
+
 class CGGlobeRendererBase {
 public:
     virtual ~CGGlobeRendererBase();
@@ -396,19 +407,25 @@ public:
     void drawTile(CGGRTile *tile, int context) __asm__("FUN_0931b5a4");
     void touchTile(CGGRTile *tile, int index, const SGGRPosition &position, int vector, int mode) __asm__("FUN_0931ba9c");
     void addImage(SGRendererImage *image) __asm__("FUN_0931d34c");
+    void checkTiles() __asm__("FUN_0931d384");
     void transformCorners(SGGRPoint *corners, const CScreenRect &area, const CGGRTransform &transform) const __asm__("FUN_0931b808");
     void mapCorners(CScreenPoint *corners) const __asm__("FUN_0931b3e2");
     void drawStyle(CGSurfaceQnx *surface, const CScreenRect &area) __asm__("FUN_0931be30");
     float polygonArea(const SGPolygonVertex *polygon) const __asm__("FUN_0931cd08");
 
 protected:
-    int m_4[110];
+    int m_4[5];
+    CGGlobeLoader *m_loader;
+    int m_28[104];
     SGGlobeContext m_context;
-    int m_476[25];
+    int m_476[24];
+    CGTextureManager *m_textures;
     CGGlobeTunnels *m_tunnels;
     int m_580[2];
     CGGlobeModels *m_models;
-    int m_592[30];
+    int m_592[13];
+    SGMapStyleTexture m_texture;
+    int m_656[14];
     SGGlobeStyles *m_styles;
     int m_716[10];
     CGMapPainter *m_painter;

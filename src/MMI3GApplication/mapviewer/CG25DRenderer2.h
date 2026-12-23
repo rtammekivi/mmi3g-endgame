@@ -50,6 +50,7 @@ public:
     void addOverlayImage(CGImage *image, const CGSurfaceColor &color, int x, int y, int originX, int originY, int width, int height, int isImage) __asm__("FUN_09308334");
     void addBitmap(CGImage *image, const CGSurfaceColor &color, const CScreenPoint &position, float rotation, const CScreenPoint &shadowOffset, const CGSurfaceColor &shadowColor, int originX, int originY, unsigned width, unsigned height, const CScreenPoint &centre) __asm__("FUN_09308464");
     void drawGroups() __asm__("FUN_093086c4");
+    int drawOverlays() __asm__("FUN_0930828c");
     void clearGroups() __asm__("FUN_0930b9a0");
     void removeGroup(CGGRImageInstanceGroup *group) __asm__("FUN_0930bae8");
     void endGroup() __asm__("FUN_0930beb0");
