@@ -23,7 +23,7 @@ public:
         __asm__("FUN_08f097d0");
     int getResult(int index, int isExact, const char *text, CISLitSearchMatch *match, int *isMore, void *context)
         __asm__("FUN_08f0982c");
-    int goToPoiGeoIndex(const CISLitColumns *columns, int first, int last, int mode) __asm__("FUN_08f098ac");
+    int goToPoiGeoIndex(const CISLitColumns *columns, int x, int y, CISLitPoiHandler *handler) __asm__("FUN_08f098ac");
     int search(CISLitColumns *columns, int mode) __asm__("FUN_08f09684");
     int getNextCharacters(CISLitColumns *columns, char *statistics, unsigned short *characters, int amount, int isUnique) __asm__("FUN_08f09798");
     int find(int first, int last, int isExact, const char *text, void *results, int *isMore, void *query, void *context) __asm__("FUN_08f09868");

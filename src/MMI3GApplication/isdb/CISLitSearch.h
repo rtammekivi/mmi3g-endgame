@@ -49,6 +49,8 @@ public:
     short m_children[ChildAmount];
 };
 
+class CISLitPoiHandler;
+
 class CISLitSearch {
 public:
     enum { EntryAmount = 40 };
@@ -129,7 +131,7 @@ public:
     int nextRange(CISLitDatabaseIterator *iterator) __asm__("FUN_08cd4400");
     const char *getIteratorText(CISLitDatabaseIterator *iterator) __asm__("FUN_08cd31a0");
     int nextText(int mode) __asm__("FUN_08cd6ac8");
-    int searchName(int first, int last, const char *text, int mode) __asm__("FUN_08cdae88");
+    int searchName(int x, int y, const char *text, CISLitPoiHandler *handler) __asm__("FUN_08cdae88");
     int isCancelled() const __asm__("FUN_08cd15a8");
 
     const CISLitSearchEntry &getCurrent() const { return m_entries[m_current]; }
