@@ -2866,7 +2866,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - **`089a1680`** (`CPhonebookDeviceClient::responseSwitch`): the firmware keeps the address of `CHBTrace::info` in r8
   across the four `m_storages[i] ==` tests and calls through it again, ours reloads it; `j` is compared and
   `replaced = 1` is set through r2. Ruled out: `||`, inverted `&&` with swapped blocks, `continue`, a stored flag,
-  split `if`s, both orders of the loop locals.
+  split `if`s, both orders of the loop locals, a ternary chain, an `else if` chain, nested `if`s, a `while` loop and
+  a `break` out of the tests. The `||` form matches everything else.
 - **`089a291c`** (`CPhonebookDownloadCtrl` constructor): the temporary names for the two device clients share one stack
   slot in the firmware (frame 8), ours get one each (frame 12). Ruled out: implicit conversion, explicit
   `CHBString(...)`, by-value and `const &` name parameter.
@@ -3057,6 +3058,14 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
       tested in `r1` and copied to a saved register that later stands for the literal 2; ours keeps one register.
       Validities are read as `int` locals before the reference to the value, tested by nested `if`s. Ruled out: inline
       tests, a shared validity variable, a success local, cse and gcse flags.
+      `processDeviceInfo` with five `const T &getX(int &validity) const` getters on the net block broker (result,
+      device id, instance, description, data), one `&&` chain in the order description, data, result, device id,
+      instance and `-fno-omit-frame-pointer` is 15 lines off, and those are only the registers of the validities: the
+      firmware loads them in the order of the tests (description `r7`, data `r5`, result `r6`, device id `r1`,
+      instance `r2`), ours in getter order (result `r5`, device id `r6`, instance `r7`, description `r1`, data `r2`).
+      The copy of the last validity that stands for the 2 is there. Ruled out: getter calls with description, data or
+      result first, getters mixed with plain accessors, values and validities through separate accessors in eighteen
+      orders (38 lines off at best), twelve orders of the local declarations.
 - Skipped in 0x88d2a00-0x88d55ff: static-initialiser glue `088d2a50 088d2e64 088d30dc 088d3bd0 088d4058 088d43a4
   088d5590` and `088d0d6c`.
 
