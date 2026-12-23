@@ -284,6 +284,7 @@ object fft .text 000312e8 00031428
 object slot_free .text 00031428 0003147c .bss 0003edc0 0003eec0
 object slot_read .text 0003147c 000316a8
 object mask_b .text 000316a8 000316e8
+object slot_verify .text 000316e8 000318f4
 object mask_range .text 00031ddc 00031e04
 object types_size .text 00032000 000320b8
 object slot_types .text 000320b8 00032258
