@@ -57,8 +57,6 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
 - `res_recalculate_dependencies` (08056f80): same instructions, but the two `RES_CTL_..._RECALC` arms sit after the
   second loop in the firmware and inline in the draft. Ruled out: `switch`, `continue` and inverted type tests, three
   loop headers, inline-function iterators.
-- `res_cb_on_recalc_dependencies` (08047e40): 7 halfwords, the control pointer's register (r8/r9) swapped between the
-  two exits. Ruled out: nesting and duplicating the two exits.
 - `res_if_replicate_acios_db` (08059400): 137 halfwords, `&lvm_loglevel` and the constant 5 trade r13/r14 and the
   address is loaded again after `rename`. Ruled out: both arm orders, the null tests and error codes in other places.
 - `res_delete_file_definition_by_name` (0805a360): 24 halfwords, all registers and the order of the arguments in the
