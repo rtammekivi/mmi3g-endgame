@@ -555,6 +555,7 @@ object gcfstrarray .text 00036d70 000376b8
 object free_if_empty .text 000376b8 000376f4
 object waitpool_add .text 000376f4 00037788
 object strstore_send .text 00037788 00037818
+object speechapiserver_acceptthread .text 00037980 00037b20
 object speechapiserver_free .text 00037b20 00037c44
 object speechapiserver_deinit .text 0003801c 00038110
 object speechapiserver_setrouter .text 00038110 00038130

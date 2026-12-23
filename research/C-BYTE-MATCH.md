@@ -9808,3 +9808,12 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   branch per test is an else-if chain with the same arm. A `||` operand that reads memory keeps its own branch.
 - A 0/1 flag used bare in a merged condition (`cmp/ge r2,r1; movt r1; and r11,r1`) is tested `ok == 1`; `&& ok` keeps
   `tst r11,r11; mov #-1,r3; negc r3,r1` (`strtoi.c`).
+- Returns that load `mov #0,r0` on the early guards and `mov r13,r0` later in a function with several exits: the early
+  ones are `return NULL;`, the later ones return a zero-initialised variable. With the variable everywhere the guard
+  block is crossjumped into the later one and the far-branch trampoline (`bra end; add #20,r14`) moves there. A first
+  guard with the `mov #0,r0` in its slot and the rest sharing the block is an `if` of its own ahead of the `||` pair
+  (`speechapiserver_acceptthread.c`).
+- A zero stored from `r0` (`mov #0,r0` in the slot of the branch before it) while the pointer just returned by a call is
+  copied to its callee-saved register at once: the zero is a variable that also receives call results (`rc = 0;` ahead
+  of the test, `node->a0 = rc;` after it), which prefers `r0`. A literal takes `r1`, the copy lands in the slot and
+  postreload keeps using `r0` for the pointer (`mov.l r1,@r0`).
