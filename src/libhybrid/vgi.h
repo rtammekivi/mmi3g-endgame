@@ -272,7 +272,7 @@ extern void vgiFreeTagged2(unsigned tag, void *p) __asm__("FUN_00024ee0");
 extern void vgiUnk40ec4(void *p);
 extern void vgiPathCacheDestroy(VGIPathCache *c);
 extern void vgiPaintInit(VGIPaint *p);
-extern void vgiPaintCopy(VGIPaint *to, VGIPaint *from) __asm__("FUN_0002f37c");
+extern void vgiPaintCopy(VGIPaint *to, VGIPaint *from);
 extern void vgiContextDestroy(VGIContext *ctx);
 extern void vgiContextFinish(VGIContext *ctx);
 extern int vgiContextSetTarget(VGIContext *ctx, VGIObject *t);
