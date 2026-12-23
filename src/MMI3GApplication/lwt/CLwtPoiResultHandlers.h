@@ -36,6 +36,7 @@ public:
     int add(const SLwtPoiRequest &request, int isActive) __asm__("FUN_08f1c374");
     int finish(const SLwtPoiRequest &request, CLwtPoiResultList *list) __asm__("FUN_08f1c284");
     void clear() __asm__("FUN_08f1c310");
+    void notify(const CLwtPoiResultHandle &handle) __asm__("FUN_08f1c410");
 
 private:
     CLwtPoiSearchResultBase *m_handlers[CLwtPoiActiveHandlers::HandlerAmount];

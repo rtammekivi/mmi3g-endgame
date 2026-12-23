@@ -120,6 +120,7 @@ public:
     CISLitLocation getBrand() const { return m_brand; }
     CISLitLocation getTileStart() const { return m_tileStart; }
     int getPoiAmount() const { return m_poiAmount; }
+    int getAttributeAmount() const { return (unsigned short)m_tileHeight; }
     int getFirstTile() const { return m_firstTile; }
     int getLastTile() const { return m_lastTile; }
     CISLitLocation getTileEnd() const { return m_tileEnd; }

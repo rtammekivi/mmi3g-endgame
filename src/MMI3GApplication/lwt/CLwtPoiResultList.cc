@@ -234,7 +234,7 @@ unsigned short CLwtPoiResultList::load(int isNumbered)
     return m_amount;
 }
 
-void CLwtPoiResultList::keepSelected()
+void CLwtPoiResultList::keepSelected(unsigned maximum)
 {
     CLwtPoiResultEntry *source = m_entries;
     CLwtPoiResultEntry *target = source;

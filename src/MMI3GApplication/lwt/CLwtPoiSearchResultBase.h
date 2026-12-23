@@ -11,6 +11,8 @@ class CISLitColumns;
 
 struct SLwtPoiFilter {
     SLwtPoiFilter() __asm__("FUN_08efcea8");
+    int getCriterion() const __asm__("FUN_08f2d050");
+    int getValue() const __asm__("FUN_08f2d434");
 
     int m_values[3];
 };

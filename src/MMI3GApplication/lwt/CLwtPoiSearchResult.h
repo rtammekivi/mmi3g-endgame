@@ -30,6 +30,10 @@ struct CLwtPoiResultEntry {
     CLwtPoiResultEntry &operator=(const CLwtPoiResultEntry &other) __asm__("FUN_08f2b6b8");
     void set(const SLwtPosition &position, const CISLitLocation &location, const char *name, const char *details, int type, int number, int index, short language)
         __asm__("FUN_08f1fd34");
+    void set(const SLwtPosition &position, const CISLitLocation &location, const char *name, int type, int number, int index, short language)
+    {
+        set(position, location, name, 0, type, number, index, language);
+    }
     void setType(int index, int type, int number)
     {
         m_index = index;
@@ -37,6 +41,8 @@ struct CLwtPoiResultEntry {
         m_number = number;
     }
     const char *getName() const { return m_name; }
+    const CISLitLocation &getLocation() const { return m_location; }
+    void setDetails(const char *details) __asm__("FUN_08f1fe60");
     void setName(const char *name) __asm__("FUN_08f1fe90");
     int isAfter(const CLwtPoiResultEntry &other) const { return m_index > other.m_index; }
     void load(CISLitDatabaseIterator *iterator, int isNumbered) __asm__("FUN_08f1feac");
@@ -75,7 +81,7 @@ public:
     unsigned short finish(unsigned maximum, int isNumbered) __asm__("FUN_08f2bd44");
     void sort() __asm__("FUN_08f2be60");
     unsigned short load(int isNumbered) __asm__("FUN_08f2bec4");
-    void keepSelected() __asm__("FUN_08f2bff8");
+    void keepSelected(unsigned maximum) __asm__("FUN_08f2bff8");
     void keepSelectedOnly(int isSorting) __asm__("FUN_08f2c11c");
     short findLast(const char *name, short position, int isSorted) __asm__("FUN_08f2c318");
     void setIterator(CISLitDatabaseIterator *iterator) __asm__("FUN_08f1c5d0");
@@ -83,6 +89,7 @@ public:
     CLwtPoiResultEntry *getEntries() const __asm__("FUN_08f16fb8");
     CLwtPoiResultEntry **getSortedEntries() const __asm__("FUN_08f16fc8");
     int isFull() const __asm__("FUN_08f1c5e0");
+    unsigned getLastIndex() const __asm__("FUN_08f2c538");
     short select(const char *text, int mode) __asm__("FUN_08f2c37c");
 
     CLwtPoiResultEntry *m_entries;

@@ -60,7 +60,6 @@ private:
     CLwtPoiDatabase *m_texts;
     void *m_source;
     CLwtPoiSearch m_search;
-    int m_3196[11];
     CISLitDatabaseIterator *m_iterator;
     CLwtPoiTypeSearcher *m_typeSearcher;
     SLwtPoiRequest m_request;

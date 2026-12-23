@@ -5,6 +5,8 @@
 
 #include "CISLitColumns.h"
 #include "CLwtIndexSet.h"
+#include "CLwtPoiPendingSet.h"
+#include "CLwtPoiSearchFilter.h"
 #include "CLwtPoiSearchResult.h"
 #include "CLwtPoiSearchResultBase.h"
 #include "CLwtPoiTileTarget.h"
@@ -17,6 +19,7 @@ class CLwtPoiDatabase;
 
 class CLwtPoiSearchTarget {
 public:
+    CLwtPoiSearchTarget();
     virtual ~CLwtPoiSearchTarget();
     virtual int addEntry(const CLwtPoiResultEntry &entry) = 0;
     virtual int setDistance(int distance) = 0;
@@ -171,10 +174,20 @@ private:
     int m_distance;
 };
 
-class CLwtPoiSearch {
+class CLwtPoiSearch : public CLwtPoiSearchTarget {
 public:
     enum { Unchanged = 0, FilterChanged = 1, Widened = 2, Different = 3 };
     enum { Finished = 1, Failed = 2 };
+    enum { ModeDirect = 0, ModeFiltered = 1, ModePending = 2, ModeCollecting = 3 };
+
+    CLwtPoiSearch(CLwtPoiResultList *list, unsigned short capacity);
+    virtual ~CLwtPoiSearch();
+    virtual int addEntry(const CLwtPoiResultEntry &entry) __asm__("FUN_08f2cda4");
+    virtual int setDistance(int distance) __asm__("FUN_08f2cc84");
+    virtual int getAmount() __asm__("FUN_08f2c744");
+    virtual CLwtPoiResultEntry *getEntries() __asm__("FUN_08f2c75c");
+    virtual int isFull() __asm__("FUN_08f2c774");
+    virtual int isComplete(unsigned distance) __asm__("FUN_08f2c78c");
 
     void setIterator(CISLitDatabaseIterator *iterator) __asm__("FUN_08f2c590");
     unsigned compare(const SLwtPoiRequest &request) __asm__("FUN_08f1c5fc");
@@ -184,10 +197,25 @@ public:
     void stop() __asm__("FUN_08f2c5ec");
     void updateFilter(const SLwtPoiRequest &request) __asm__("FUN_08f2c6f4");
     void refilter(int maximum, int isSorted) __asm__("FUN_08f2c620");
+    void loadPending() __asm__("FUN_08f2cb4c");
     int run(CLwtPoiSearcherBase *searcher, int isNew, int isNotifying) __asm__("FUN_08f2ce78");
 
 private:
-    int m_values[790];
+    CLwtPoiResultList *m_list;
+    CLwtPoiPendingSet m_pending;
+    CISLitDatabaseIterator *m_iterator;
+    CLwtPoiSearcherBase *m_searcher;
+    CLwtPoiSearchFilterManager m_filters;
+    int m_mode;
+    int m_reserved;
+    unsigned short m_pendingAmount;
+    unsigned short m_capacity;
+    int m_distance;
+    int m_isSorted;
+    int m_hasNewFilter;
+    int m_isStopped;
 };
+
+void setLitAttributes(CISLitDatabaseIterator *iterator, CLwtPoiAttribute *attributes, int amount) __asm__("FUN_08ccb334");
 
 #endif
