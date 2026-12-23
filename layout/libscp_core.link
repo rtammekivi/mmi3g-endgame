@@ -522,6 +522,7 @@ object namelist_find_d .text 00031750 000317d0
 object strnode_push .text 000317d0 00031888
 object list5_freeall .text 00031888 0003191c
 object strarray_reset .text 00031918 0003197c
+object iscommon_load .text 0003197c 00031c38 .rodata 00052c78 00052cac
 object mutex_reset .text 00031c38 00031c90
 object iscommon_cbcommon .text 00031c90 00031f18 .rodata 00052cac 00052ea4
 object iscommon_cbdummy .text 00031f18 00031f58 .rodata 00052ea4 00052ed0
