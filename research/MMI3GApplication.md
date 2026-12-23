@@ -2569,6 +2569,12 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   returned status into r2 (`cmp/eq r2,r1`), while ours swaps them. Ruled out: `code != o.code` (loads swap too),
   `!(a == b)` forms, a free `operator!=` with either argument order, an `unsigned` code, and a named `ok` local
   (grows the frame by 8).
+  Retry 881 (rewritten, 1 line): the firmware has `eq(temp, returned)` with the temp in `r1`. Both loads are single
+  use `REG_EQUIV` memory loads, which local-alloc moves in front of the compare in `REG_DEAD` note order (first
+  operand, then second), so the second operand is always the adjacent one and gets `r1`; sched2 then puts the `r1`
+  load first. The firmware's second operand was not movable or its notes stood the other way round. Ruled out too:
+  a by-value argument, `operator int`, a local or getter for either code, `? 1 : 0`, `- != 0`, `bool`, swapped
+  sides (the temp is then stored after the call).
 - Parked: `08874414` (`CCarServicePresCtrl` constructor; bases at 0, 20, 0x1a0 (named "OnOffPresCtrl", second vptr
   at 0x1b0), 0x1bc, 0x1cc, 0x1dc, 0x1ec, 0x1fc as in `car/CCarServicePresCtrl_dtor.cc`; models at 0x20c/0x210/0x214
   from 087ea540/08874308/0884d544 with the `+0x1cc` listener, nine zero words, zero 0x23c/0x240, persistence and key
@@ -3039,6 +3045,12 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `088d19a4` (`CInfotainmentRecorderPresCtrl` constructor): the original keeps the `0x13c` member base in `r10` past
     the two null checks of the persistence broker, ours loads it again after them, which moves the registers below.
     Ruled out: nested and flat checks, inline assert helpers, attaching in the body, cse, gcse and rerun flags.
+    Retry 881: closest is the nested form with `unsigned short all = 0xfff; functions.append(all);` (31 of 385 lines).
+    The firmware shares `this + 0x13c` across the checks but computes `this + 0x114` again after them; nested checks
+    (the path ends at the shared label) compute both again, flat checks (cse follows the path around) share both.
+    Ruled out too: `?:` and inline assert helpers returning `bool`, `int` or the pointer, `do {} while (0)`, a
+    `noreturn` assert, `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks` (48), `-fno-thread-jumps`,
+    `-fno-delete-null-pointer-checks`, `-fno-if-conversion`, `-fno-regmove`.
   - `CMOSTInfoPresCtrl` (`mostinfo/`), the rest of the class is in C++:
     - `088d6518` (`processDeviceInfo`, 18 lines) and `088d6e58` (`processReadBuffer`, 48 lines): the last validity is
       tested in `r1` and copied to a saved register that later stands for the literal 2; ours keeps one register.
@@ -3069,6 +3081,13 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     byte in `r1` and fourth in `r2`, swapped in ours. Ruled out: about 100 forms of the reader.
   - `089015a8` (database default buffer value): the second table's address is computed early in `r12` and `this` is
     spilled in the original. Ruled out: pointer locals, separate counts, orders, `memcpy` forms.
+    Retry 881 (written from the listing: tables `d_096bba28` 9 x `{ns, key, const char *text}` and `d_096bba94` 3 x
+    `{ns, key, char value, unsigned short count}` copied to locals, one `int count = 9; ... count = 3;`, about 140 of
+    362 lines): the inner fill loop needs the count through an inline `unsigned short count() const` getter
+    (`cmp/hs r1,r8; bf.s`). Left: the firmware keeps the second local table's address (set for its `memcpy`, reused
+    as the loop's start) in `r12`, the count in `r13` with `mov #9,r13` in that `memcpy`'s delay slot, and spills
+    `this`; ours gives `this` `r13`, the count `r12` and forms the address again. Ruled out too: explicit `memcpy`
+    of arrays, an inline respond helper, getters for the other fields, unsigned casts.
   - `0892a884`, `0892a2f8` (Most `requestReadInt` and allocation event): the copied registry object's address gets a
     higher register priority than in the original. Ruled out: copy-init, by-value getter, bound reference, client
     local, block shapes, flags.
@@ -3941,6 +3960,10 @@ Parked functions, with the best attempt and what was ruled out:
 - `CSGUSBSDC` constructor (089c07f8), 3 words: the first upcast of `self()` (this + 244) is computed in r0 and moved to r4
   in the delay slot, GCC computes it in r4. Job threads and their `CHBJobId(noJob)` are separate members. Tried: locals of
   either type, inline wrappers, a member or a free function, an explicit `?:`.
+  Retry 881: the upcast result is a pseudo of its own that global alloc places; its only copy preference is `r4`
+  (the argument), `r0` is a plain preference through the `plus` with the call result. Copy preferences are taken in
+  register number order, so the firmware's pseudo also has `r0` as a copy preference (the result itself copied to
+  it) or `r4` conflicts with it. The second upcast (offset not yet in a register) is the same in both.
 
 ## Browser integration (0x839-0x83c, `browser/CHBEZWorkerThread_*.cc`)
 
