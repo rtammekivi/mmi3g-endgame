@@ -15,6 +15,7 @@ public:
 
 class CGMapNameLineCandidate;
 struct SGMapNameLetter;
+struct SGMapNameLineStyle;
 class CGMapNameTileSource;
 struct SGMapNamePlaces;
 
@@ -28,6 +29,11 @@ struct SGMapNameLineFont {
     int isFramed() const { return m_kind == 4; }
 
     unsigned m_kind : 3;
+};
+
+class CGMapNameLineFilter {
+public:
+    virtual int isFree(const CGMapNameRect &bounds, unsigned type, int isExact);
 };
 
 class CGMapNameLineFontCache {
@@ -58,6 +64,11 @@ public:
     virtual CGMapStyleTexture *iconTexture(CGMapNameDrawContext *context);
     virtual void resetImages(CGMapNameDrawContext *context);
     void textExtent(SGMapNamePoint *from, SGMapNamePoint *size, SGMapNamePoint *anchor) __asm__("FUN_0926a310");
+    int countRotated(const SGMapNameLetter *letters, unsigned length, unsigned *rotated, int mode) __asm__("FUN_0926a224");
+    int layoutPath(const SGMapNamePoint *points, int count, const unsigned *text, SGMapNameLetter *letters, CGMapCollision *collision, int spacing,
+                   int alignment, CGMapNameRect *bounds, int isSelected) __asm__("FUN_0926a658");
+    int layoutPath(const SGMapNamePoint &from, const SGMapNamePoint &to, const unsigned *text, SGMapNameLetter *letters, CGMapCollision *collision,
+                   int alignment, CGMapNameRect *bounds, int isSelected) __asm__("FUN_0926a828");
     int layoutText(const unsigned *text, SGMapNameLetter *letters, int mode) __asm__("FUN_0926a498");
 
     int isDecorated() const { return (m_font && m_font->isFramed()) || (m_font && m_font->isTextured()); }
@@ -203,6 +214,9 @@ public:
         __asm__("FUN_09294cf4");
     int moveLetters(CGMapNameContext *view, const SGMapNamePoint &position, const SGMapNameSize &size, const SGMapNamePoint &target,
                     const SGMapNamePoint &origin, SGMapNameLineElement *&element, SGMapNameLetter *&letters) __asm__("FUN_09296718");
+    int placeAlong(CGMapNameContext *view, int pointCount, unsigned shape, unsigned long long tile, SGMapNameLineElement *element, int changes,
+                    const SGMapNameLineStyle *places, unsigned char placeCount, CGMapNameLineFilter *filter, int isForced, int mode) __asm__("FUN_09296fd4");
+    int areLettersShown(CGMapNameContext *view);
     void updateScale(CGMapNameContext *view) __asm__("FUN_09295b14");
 
 private:

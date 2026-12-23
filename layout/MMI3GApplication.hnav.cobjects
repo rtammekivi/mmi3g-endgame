@@ -9788,6 +9788,7 @@ split src/MMI3GApplication/mapviewer/CGMapNameTopTargetTMC_draw.cc
 split src/MMI3GApplication/mapviewer/CGMapNameTopTargetTMC_addHit.cc
 split src/MMI3GApplication/mapviewer/CGMapNameIconContainer_collectNames.cc
 split src/MMI3GApplication/mapviewer/CGMapNameLine_placeCentered.cc
+split src/MMI3GApplication/mapviewer/CGMapNameLine_placeAlong.cc
 split src/MMI3GApplication/mapviewer/CGMapNameLine_updateFaces.cc
 split src/MMI3GApplication/mapviewer/CGMapNameLine_updateTextured.cc
 split src/MMI3GApplication/mapviewer/CGMapNameLine_draw.cc

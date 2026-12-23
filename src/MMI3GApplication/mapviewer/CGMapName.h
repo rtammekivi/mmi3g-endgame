@@ -155,7 +155,7 @@ public:
     virtual void toDisplay(SGMapNamePoint &position);
     virtual void context3(SGMapNamePoint &position);
     virtual void context4();
-    virtual void context5();
+    virtual void context5(SGMapNamePoint &position);
     virtual void toGeo(SGMapNamePoint &position);
     virtual void context7(SGMapNamePoint &position);
     virtual void toBuffer(SGMapNamePoint &position);
