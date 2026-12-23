@@ -64,8 +64,8 @@ public:
     virtual void unused31();
     virtual void unused32();
     virtual void unused33();
-    virtual void unused34();
-    virtual void unused35();
+    virtual void bindBuffer(int buffer);
+    virtual void nextRanges(int &firstVertex, int &vertexCount, int &firstIndex, int &indexCount, int size);
     virtual void unused36();
     virtual void unused37();
     virtual void unused38();
@@ -83,7 +83,7 @@ struct SGGRDrawContext {
     CGGRGraphics *graphics() const { return m_graphics; }
 
     SGGRDevice *m_device;
-    int m_4;
+    const int *m_isStopped;
     const CGGRTransform *m_view;
     const CGGRTransform *m_screen;
     int m_16;

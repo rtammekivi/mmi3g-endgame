@@ -9873,6 +9873,9 @@ split src/MMI3GApplication/mapviewer/CGGlobeGeometry.cc
 split src/MMI3GApplication/mapviewer/CGGlobeArea.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_commands.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_tiles.cc
+split src/MMI3GApplication/mapviewer/CGGRVertexContainer.cc
+split src/MMI3GApplication/mapviewer/CGGRVertexArray.cc
+split src/MMI3GApplication/mapviewer/CGGRVBOBackend.cc
 split src/MMI3GApplication/mapviewer/CGTextureAreaList.cc
 split src/MMI3GApplication/mapviewer/CGTextureAreaList_copy.cc
 split src/MMI3GApplication/mapviewer/CGMapNameIconContainer_lists.cc
