@@ -1,7 +1,7 @@
 # Plan
 
 Open work: the binaries that still link part of their code as asm generated from the firmware file
-(`out/build/<name>/asm` shows what is left) or as parked bodies. Each `make <name>` rebuilds its file byte for byte at
+(`out/build-hnav/<name>/asm` shows what is left) or as parked bodies. Each `make <name>` rebuilds its file byte for byte at
 every step; a converted object is one commit, with its line in `layout/<name>.cobjects` (or the `object` lines of
 `layout/<name>.link`) and the build identical. `research/WHOLE-BINARY.md` is the procedure, `research/<name>.md` the working notes and
 parked functions.

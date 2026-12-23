@@ -5,7 +5,7 @@ import clscheck
 from gensphsetter import dis
 
 FL = "-gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb"
-A = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+A = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 res = {32: [], 34: []}
 for a in open(sys.argv[2]).read().split():
     t = open(A + "FUN_" + a + ".S").read()

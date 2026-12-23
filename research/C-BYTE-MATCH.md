@@ -107,7 +107,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   tests and stores with the literal (MMI3GApplication `processEvent`: `m_state = state` kept once the reset arm
   compared with `2`, not `opening`).
 - **Check that a parked function is still parked**: before working on a list from the notes, look for its asm file
-  in the build's tree (`out/build/<name>/asm`) or grep its label in `src/`. A later generator round may have matched
+  in the build's tree (`out/build-hnav/<name>/asm`) or grep its label in `src/`. A later generator round may have matched
   it, and a second definition only fails at the final link.
 - **Stack parameters**: take their types from a caller's prototype (a matched caller or another draft's) before
   sweeping store orders. Feed's four `int` stack arguments were `(long long off, void *cur, int seq)` in the

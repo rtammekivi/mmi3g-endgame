@@ -4,7 +4,7 @@ constructors, the header constants and the vptr from the asm, writes the class a
 import re, sys, os, io, contextlib
 sys.path.insert(0, 'tools')
 import clscheck
-SEG = os.environ.get('GEN_ASM', 'out/build/MMI3GApplication/asm/seg0/')
+SEG = os.environ.get('GEN_ASM', 'out/build-hnav/MMI3GApplication/asm/seg0/')
 cand = open(sys.argv[2]).read().split()
 done = set(open(sys.argv[3]).read().split()) if len(sys.argv) > 3 else set()
 def lines(a):

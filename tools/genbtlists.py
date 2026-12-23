@@ -9,7 +9,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import clscheck
 
-D = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+D = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 
 RANGES = [
     (0x08410000, 0x08422000),

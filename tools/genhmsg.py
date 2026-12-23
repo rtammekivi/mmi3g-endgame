@@ -3,7 +3,7 @@ import re, sys, os, io, contextlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import clscheck
 
-D = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+D = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 KNOWN = {0x8700a80: "put", 0x8700aa8: "putp", 0x86fb6d4: "lock", 0x86fcfd8: "name", 0x86fcffe: "conv", 0x8079ddc: "info",
          0x86fcf76: "op0", 0x8700ad0: "counter", 0x807e738: "new", 0x8700b78: "ctor", 0x8079758: "tctor", 0x807970c: "tdtor",
          0x8084cfc: "assert", 0x86fe934: "send", 0x8079c54: "error"}

@@ -39,7 +39,7 @@
 - C objects assemble `--isa=sh4` (double conversions such as `fcnvsd` need it); a C object's range runs to the next
   function entry (its literal pool included), not to the end of its code: a shorter range shifts every later symbol.
 - A GOT slot word `w` in an asm pool is the slot at `0x3eb08 + w`; its `R_SH_RELATIVE` target `t` (`readelf -r` of
-  `out/build/libsse/libsse.elf`) is the global `d_<t>`. A wrong `d_` address drops a `.got` slot: the symptom is every
+  `out/build-hnav/libsse/libsse.elf`) is the global `d_<t>`. A wrong `d_` address drops a `.got` slot: the symptom is every
   later symbol shifted by 12 bytes (`.rela.got` one entry shorter) with the function itself identical.
 - The `init_types*` functions (`init_types.c`, `init_types3.c` ... `init_types20.c`): `(void *a, char *name, int type,
   int d, void *e)` check `a`, `name`, `e` (`0x101`), `StarRec_PAL_strcmp(name, g_name*)` against one or two name pointers

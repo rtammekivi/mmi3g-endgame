@@ -3,7 +3,7 @@ import glob, os, re, sys
 sys.path.insert(0, "tools")
 import clscheck
 
-d = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+d = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 HEAD = "/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */\n\n"
 SHAPE = ("mov.l r8,@-r15; mov.l r9,@-r15; mov r4,r9; mov.l r14,@-r15; mov.l A,r0; sts.l pr,@-r15; mov.w A,r1; mov r15,r14; jsr @r0; add r1,r4; "
          "tst r0,r0; bt.s A; mov r0,r8; mov.w A,r1; mov r9,r4; add r1,r4; mov.l A,r1; jsr @r1; mov #N,r5; mov r8,r0; mov r14,r15; "

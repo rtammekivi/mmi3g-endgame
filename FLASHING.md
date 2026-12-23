@@ -4,7 +4,7 @@ How a card built here gets onto the 3G High (K0257). Installing a release is in 
 
 ## Card
 
-- `make fw hnav` packs the card into `out/build/fw/card`: `metainfo2.txt`, `MU9307`, `MU9308` (65 MB). It replaces
+- `make fw hnav` packs the card into `out/build-hnav/fw/card`: `metainfo2.txt`, `MU9307`, `MU9308` (65 MB). It replaces
   `ifs-root` and `efs-system` only.
 - The update offers a module whose version is higher than the installed one. The card's metainfo sets
   `checkUpdate` in the `ifs-root` and `efs-system` sections, which selects those two whatever version is installed,

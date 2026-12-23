@@ -1,6 +1,6 @@
 """Generate a name lookup that is a chain of id compares returning string labels: gennamesswitch.py <FUN address> <method> <out.cc> <class>."""
 import re, sys
-D = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+D = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 HEAD = "/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */\n\n"
 addr, name, outpath, cname = sys.argv[1:5]
 t = open(D + "FUN_%s.S" % addr).read()

@@ -5,7 +5,7 @@ import re, os, sys, io, contextlib
 sys.path.insert(0, "tools")
 import clscheck
 
-d = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+d = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 GEN_ONLY = open(os.environ["GEN_ONLY"]).read().split()
 HEAD = ("/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing " + os.environ.get("EXTRA_FLAGS", "") + " "
         "-fno-rerun-cse-after-loop */\n\nstruct CHBProxy {\n    char m_0[16];\n    int m_16;\n};\n\n"

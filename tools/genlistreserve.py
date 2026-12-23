@@ -1,9 +1,9 @@
-"""Generate hb/hbListReserveInst.cc from the asm tree (out/build/MMI3GApplication/asm/seg0): every CHBList reserve instance whose element type (size, operator=, constructor/destructor addresses) is read from the asm; keeps only functions that match. Run from the repo root inside nix develop: tools/genlistreserve.py <out.cc>"""
+"""Generate hb/hbListReserveInst.cc from the asm tree (out/build-hnav/MMI3GApplication/asm/seg0): every CHBList reserve instance whose element type (size, operator=, constructor/destructor addresses) is read from the asm; keeps only functions that match. Run from the repo root inside nix develop: tools/genlistreserve.py <out.cc>"""
 import glob, re, os, sys, io, contextlib
 sys.path.insert(0, "tools")
 import clscheck
 
-d = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+d = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 GEN_ONLY = set(open(os.environ["GEN_ONLY"]).read().split()) if os.environ.get("GEN_ONLY") else None
 GEN_SKIP = set(open(os.environ["GEN_SKIP"]).read().split()) if os.environ.get("GEN_SKIP") else set()
 FLAGS = "/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */\n"

@@ -3,7 +3,7 @@ sys.path.insert(0, "tools")
 import clscheck
 from classdb import fw, off
 
-A = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+A = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 B = "firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/mnt/ifs-root/usr/apps/MMI3GApplication"
 FLAGS = "/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */\n"
 

@@ -2274,7 +2274,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 ## Round mmi-fam20 (non-leaf functions below 0x8de1a7c, `fam20/`, `tools/famtpl/fam20_*.in`)
 
 - Candidates: the build's `asm/seg0` keeps every unit's asm, also of functions a C source defines; the still-asm
-  set is its `FUN_` files minus `out/build/MMI3GApplication/defined.txt` (43.5k of 50.4k at the start of the round).
+  set is its `FUN_` files minus `out/build-hnav/MMI3GApplication/defined.txt` (43.5k of 50.4k at the start of the round).
 - Every `tools/famtpl` template and every `tools/gen*.py` re-run over the candidates (each generator in a directory
   of its own with symlinks, since they share scratch paths such as `out/to_try.cc`; `genfamily.py` takes
   `GEN_TMP`) gave 280: CHBList copy constructors, list destructors, constructors with members, list reserve, message

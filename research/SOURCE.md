@@ -97,9 +97,9 @@ are not in the update and are not needed: `make <name>-verify` checks the build 
 
 ```sh
 nix develop
-make -j12 hnav         # every component, each into out/build/<name>/
+make -j12 hnav         # every component, each into out/build-hnav/<name>/
 make -k -j12 verify hnav  # every component checked against its firmware sha256
-make fw hnav           # the firmware update, in out/build/fw/card/
+make fw hnav           # the firmware update, in out/build-hnav/fw/card/
 ```
 
 | Target | Builds |
@@ -110,7 +110,7 @@ make fw hnav           # the firmware update, in out/build/fw/card/
 | `fw` | the firmware update (Firmware update below) |
 | `fw-verify` | `verify`, then every file of the update checked against `layout/fw.sha256` |
 | `qnx-<name>` | a helper program from `qnx/<name>/` |
-| `list`, `clean` | the targets; remove `out/build/` |
+| `list`, `clean` | the targets; remove `out/build-hnav/` |
 
 Every target needs a firmware name, `hnav` or `bnav`: `make fw hnav`, `make verify bnav` (or `FW=bnav`; MMI 3G Basic
 (BNav) above).
@@ -167,7 +167,7 @@ tools/lsd.py compare   # every rebuilt class against the original (out/lsd/compa
 tools/lsd.py check src/lsd/<File>.java    # single files, -d for the javap diff
 ```
 
-`make lsd hnav` builds `out/build/lsd/lsd.jxe` for ifs-root and `make dsitracer hnav` builds `DSITracer.jar` for efs-system.
+`make lsd hnav` builds `out/build-hnav/lsd/lsd.jxe` for ifs-root and `make dsitracer hnav` builds `DSITracer.jar` for efs-system.
 `compare` grades each class as identical code, identical control flow, equivalent statements (`tools/lsdsem.py`) or
 different; `tools/lsdmut.py` checks the comparator by breaking equivalent methods and listing the breaks it misses.
 The romizer is IBM's `jar2jxe` 2.3 (WEME 6.1, Windows CE ARM), run under a user-mode emulator by `tools/jar2jxe.py`.

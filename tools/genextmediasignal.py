@@ -3,7 +3,7 @@ import re, sys, os, subprocess
 sys.path.insert(0, "tools")
 import clscheck
 
-D = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+D = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 ADDRS = sys.argv[2].split(",")
 OUT = sys.argv[1]
 

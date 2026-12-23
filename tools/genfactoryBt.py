@@ -1,11 +1,11 @@
-"""Generate bt/CBTFactoryInst.cc-style sources for `new T(m[1], .., m[k])` factories read from the asm tree (out/build/
+"""Generate bt/CBTFactoryInst.cc-style sources for `new T(m[1], .., m[k])` factories read from the asm tree (out/build-hnav/
 MMI3GApplication/asm/seg0): size, constructor address and argument count come from the function; keeps only functions
 that match. Run from the repo root inside nix develop: GEN_ONLY=<addr list> genfactory.py <out.cc>"""
 import glob, re, os, sys, io, contextlib
 sys.path.insert(0, "tools")
 import clscheck
 
-d = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+d = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 GEN_ONLY = set(open(os.environ["GEN_ONLY"]).read().split()) if os.environ.get("GEN_ONLY") else None
 HEAD = "/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */\n"
 feat = {}

@@ -5,14 +5,14 @@ time. Run in nix develop.
   o0lift.py --region <lo> <hi> <prefix> <dir>  lift every asm function in [lo, hi], try the option variants, write each
                                                run of matching functions to <dir>/<prefix>_<ordinal>.c and print the
                                                cobjects lines; --report lists the rest with their first difference
-GEN_ASM is the asm tree (default out/build/SSSProcess/asm/seg0/)."""
+GEN_ASM is the asm tree (default out/build-hnav/SSSProcess/asm/seg0/)."""
 import argparse
 import os
 import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-ASM = os.environ.get('GEN_ASM', 'out/build/SSSProcess/asm/seg0/')
+ASM = os.environ.get('GEN_ASM', 'out/build-hnav/SSSProcess/asm/seg0/')
 
 
 class Skip(Exception):
