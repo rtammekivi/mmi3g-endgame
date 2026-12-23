@@ -90,6 +90,7 @@ object get_channel_param .text 000126e8 00012998
 object get_field_ptr .text 000130e0 0001313c
 object vec_mul .text 0001313c 00013184
 object vec_mac .text 00013184 000131d0
+object ring_load .text 000131d0 0001338c
 object overlap_mul .text 0001338c 000135f0
 object vec_mac2 .text 000135f0 0001363c
 object ring_convolve .text 0001363c 000136f8

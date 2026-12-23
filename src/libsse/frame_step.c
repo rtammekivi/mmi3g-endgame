@@ -32,7 +32,7 @@ typedef struct {
 extern short frame_rms(const short *in, int n);
 extern void range_stats(const short *, int, short, short *, float *);
 extern void ring_load(const short *in, int pos, int n, int step, int size, int fill, void *coef, void *state,
-    float *ring) __asm__("FUN_000131d0");
+    float *ring);
 extern void overlap_mul(int pos, int len, int fill, int step, int size, float *window, float *ring, float *dst);
 extern void transform_copy(void *, int, float *, float *);
 
