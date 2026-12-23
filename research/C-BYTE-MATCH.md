@@ -10466,3 +10466,13 @@ from the final code.
   every later frequency, and the unrelated-looking swap of two other blocks went away with it.
 - `base + offset` in 64 bits that copies `base` to a new pair and adds the offset to it has the offset in a 64-bit
   variable of its own (`uint64_t offset = opt->id; pa = base + offset;`).
+
+- A loop bound from an inline function (`slot < slots()` with `return 1`) is unknown when branches are predicted and
+  folded later: the loop is rotated like a real one, but the test compares the counter with zero.
+- `goto` predicts its arm at 30%, `continue` at 44%, and a `goto` to the next statement still counts. That moves blocks
+  and changes allocation priority: a register pair swapped through the whole function came right with a `goto` at the end
+  of an `if` arm.
+- An inline helper that returns a pointer or null has its null test jumped over. Returning a status and storing the pointer
+  through a parameter (`return *out == NULL`) keeps the test.
+- Reload hands out its registers in turn. If they are swapped from one point on, a value is loaded or missing just before:
+  find the place with an `asm("" :: "r"(0))`, then look for the statement that belongs there.

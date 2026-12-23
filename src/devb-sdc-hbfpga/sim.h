@@ -53,7 +53,7 @@ typedef struct {
 int cam_configure(const cam_module_t *modules, int count, int argc, char **argv);
 hba_t *sim_alloc_hba(unsigned size);
 void *simq_init(int coid, hba_t *hba, int a, int b, int c, int d, int e, int f);
-void simq_dinit(void *simq);
+int simq_dinit(void *simq);
 void simq_scsi_reset(void *simq);
 void simq_reset_dev(void *simq);
 int simq_rel_simq(void *simq);
@@ -62,7 +62,7 @@ ccb_t *simq_ccb_dequeue(void *simq);
 unsigned simq_ccb_state(ccb_t *ccb, unsigned mask);
 void simq_post_ccb(void *simq, ccb_t *ccb);
 unsigned xpt_bus_register(const sim_entry_t *entry, hba_t *hba);
-void xpt_bus_deregister(unsigned path);
+int xpt_bus_deregister(unsigned path);
 void xpt_async(int event, unsigned path, int target, int lun, void *data, int count);
 
 void sdc_free_hba(hba_t *hba);
