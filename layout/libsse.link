@@ -47,6 +47,7 @@ object set_phone .text 00007a10 00007d5c .rodata 000346b4 000347b4
 object sse_set_param .text 00007d5c 00008090 .rodata 000347b4 000347cc
 object version_table .rodata 00034e7c 00034e8c
 object copy_bufs .text 0000ad78 0000ae54
+object default_tuning .text 0000c1d0 0000c468
 object release_core .text 0000cc18 0000cf08
 object power_step .text 0000f568 0000f5e0
 object get_range_param .text 0000f5e0 0000f78c
