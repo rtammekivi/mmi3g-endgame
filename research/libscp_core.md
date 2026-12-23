@@ -228,8 +228,6 @@ generated from the firmware file.
   it keeps the final call (a `void` one is a sibcall), 12 halfwords: pool and waiter registers swapped (ours
   `r8`/`r9`, original `r9`/`r8`); pinning the pool to `r9` fixes them but loads `p->mutex` into `r1` and copies it
   (41), pinning the waiter, initialisers, declaration order and a barrier on the pool do not help.
-- `FUN_0002ccb0` / `FUN_0002cc00` (register update/set calling `FUN_000313f8`): the original keeps zero in `r11` for the
-  stack args and has `mov #1,r0` in the guard slot with zero in `r0` for the local; ours matches neither.
 - `FUN_0000e1b8` (`csv field`, calls `FUN_0000e0f8(o, prefix, key, outA, outB)`, then walks `*outA` for the `idx`-th
   comma separated field and returns it through `outA`/`outB`): the draft with a `done` flag has the right blocks but `ret`
   sits in `r5` and the counters in `r4`/`r9`, where ours put them in callee-saved registers; the original's `*pp = NULL;
