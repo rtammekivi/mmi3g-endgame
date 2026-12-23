@@ -8,6 +8,7 @@ public:
     CGMapStyleTopTarget *vcardTarget(unsigned type) __asm__("FUN_0926db34");
     CGMapStyleTopTarget *alertPoint(unsigned type) __asm__("FUN_0926dbbc");
     CGMapStyleTopTarget *target(int type, unsigned number) __asm__("FUN_0926de0c");
+    CGMapStylePOI *eventPoint(unsigned event) __asm__("FUN_0926dd00");
 };
 
 extern const CHBTraceInfo traceSetTargets __asm__("d_09d859ac");
@@ -210,6 +211,40 @@ CGMapPlacedTarget *CGMapNameCollection::nextTarget(CGMapNameContext *view, int i
             break;
     }
     return target;
+}
+
+inline CGMapPlacedTmcSign *CGMapNameCollection::findNextTmcSign(CHBList<CGMapPlacedTmcSign> &signs, const CGMapNameRect &area)
+{
+    CGMapPlacedTmcSign *found = 0;
+    while (m_4 < signs.count()) {
+        CGMapPlacedTmcSign *sign = &signs[m_4];
+        if (sign && area.contains(sign->m_sign.m_position)) {
+            sign->m_style = m_styles->eventPoint(sign->m_sign.m_eventCode);
+            if (sign->m_style && sign->m_style->isVisible()) {
+                m_4++;
+                found = sign;
+                break;
+            }
+        }
+        m_4++;
+    }
+    return found;
+}
+
+CGMapPlacedTmcSign *CGMapNameCollection::nextTmcSign(CGMapNameContext *view, int type, int isUnplaced, const CGMapNameRect &area)
+{
+    CHBList<CGMapPlacedTmcSign> &signs = !type ? m_routeTmcSigns : m_tmcSigns;
+    CGMapPlacedTmcSign *sign;
+    for (;;) {
+        sign = findNextTmcSign(signs, area);
+        if (!sign)
+            break;
+        if (!isUnplaced)
+            break;
+        if (!sign->m_isPlaced)
+            break;
+    }
+    return sign;
 }
 
 int CGMapNameCollection::setMarkers(const CHBList<SGMapNameSpot> &markers)

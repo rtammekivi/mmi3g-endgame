@@ -38,6 +38,9 @@ class CGMapNameHitList {
 public:
     void insert(int index, int count, const CGMapNameHit *hits) __asm__("FUN_08120480");
 
+    int count() const { return m_count; }
+    ~CGMapNameHitList();
+
 private:
     int m_count;
     int m_capacity;
@@ -49,6 +52,18 @@ struct SGMapNameHits {
 
     int m_0[3];
     CGMapNameHitList m_hits;
+};
+
+struct CGMapObjectSelection : SGMapNameHits {
+    CGMapObjectSelection();
+    CGMapObjectSelection(const CGMapObjectSelection &other);
+    ~CGMapObjectSelection() {}
+
+    int m_24[22];
+    int m_kind;
+    int m_language;
+    unsigned short m_poiIndex;
+    int m_selectedItem;
 };
 
 int distanceToRect(const SGMapNamePoint &point, const SGMapNamePoint &origin, int width, int height) __asm__("FUN_0929fbaa");

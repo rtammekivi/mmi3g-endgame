@@ -8,10 +8,12 @@
 #include "CHBTrace.h"
 
 struct CGMapObjectSelection;
+class CGMapDrawContext;
 class CGMapNameCollection;
 class CGMapNamingTileCollection;
 class CGMapNameValidator;
 class CGMapStyleHandler;
+class CGMapViewSurface;
 class CHBString;
 
 class CGMapSelectionListener {
@@ -107,6 +109,8 @@ struct SGMapNameKey {
     short m_40;
 };
 
+class CGMapSelectionLookup;
+
 struct SGMapNameMutex {
     int m_0[2];
 };
@@ -148,8 +152,18 @@ public:
     void placeManeuvers(CGMapNameContext *view) __asm__("FUN_09287428");
     void placeTargets(CGMapNameContext *view) __asm__("FUN_092875a4");
     void placeTmcSigns(int type, CGMapNameContext *view) __asm__("FUN_09287700");
-    void selectArea(CGMapObjectSelection &selection, CGMapSelectionListener *listener, int mode) __asm__("FUN_0928cdc8");
-    void selectTmc(CGMapObjectSelection &selection, CGMapSelectionListener *listener, int mode) __asm__("FUN_09288ff8");
+    void selectArea(CGMapObjectSelection &selection, CGMapSelectionListener *listener, int request) __asm__("FUN_0928cdc8");
+    void selectTmc(CGMapObjectSelection &selection, CGMapSelectionListener *listener, int request) __asm__("FUN_09288ff8");
+    int isBelowLimit(const CGMapNameRect &area, int category, unsigned limit) __asm__("FUN_092887cc");
+    int isLandmarkAllowed(int x, int y) __asm__("FUN_09288680");
+    int step(CGMapNameContext *view) __asm__("FUN_0928e954");
+    int findPositions(CGMapNameContext *view) __asm__("FUN_0928ab14");
+    void finishPositions(CGMapNameContext *view) __asm__("FUN_0928db8c");
+    void startLookup(CGMapSelectionLookup *lookup) __asm__("FUN_0928c688");
+    void insertArea(void *texts, CGMapSelectionListener *listener, const CGMapDrawContext &context, int request, const SGMapNamePoint &position,
+                    const SGMapNameSize &size, CGMapViewSurface *surface, int color, int style) __asm__("FUN_0928f8dc");
+    void collectArea(void *texts, const CGMapDrawContext &context, CGMapObjectSelection &selection, const SGMapNamePoint &position,
+                     const SGMapNameSize &size, CGMapViewSurface *surface, int color, int style) __asm__("FUN_0928b664");
 
 private:
     CGMapNameValidator *validator() { return (CGMapNameValidator *)&m_vtables[2]; }
@@ -202,23 +216,28 @@ private:
     int m_density;
     int m_1292[2];
     CGMapNameRect m_1300;
-    int m_1316[3];
+    int m_1316[2];
+    int m_language;
     CGMapStyleHandler *m_styles;
     CGMapNameDrawContext *m_device;
-    int m_1336[7];
-    int m_1364;
+    int m_1336[5];
+    int m_priority;
+    int m_isFinished;
+    unsigned m_subStep;
     int m_modes[TypeCount];
     int m_areModesChanged;
     int m_hasShownMode;
     int m_hasHiddenMode;
-    int m_1432[7];
+    int m_1432[6];
+    int m_isLookupActive;
     int m_visibleKinds[TypeCount];
     CHBList<CGMapName *> m_items;
     int m_1528;
     int m_isContainerOpen;
     int m_1536;
     signed char m_redrawSteps;
-    int m_1544[3];
+    int m_1544;
+    SGMapNamePoint m_landmarkSpacing;
     CGMapSelectionRequests m_requests;
     int m_1588;
 };

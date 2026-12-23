@@ -9,6 +9,7 @@ struct SGMapNameLineSource;
 class CGMapNameArray {
 public:
     CGMapName *first() const { return m_first; }
+    unsigned shownCount() const { return m_shownCount; }
     void clear() __asm__("FUN_092a1bea");
     void setSorted(int isSorted) __asm__("FUN_092a1b88");
     int append(CGMapName *name) __asm__("FUN_092a1c26");

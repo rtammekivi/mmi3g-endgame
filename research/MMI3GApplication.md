@@ -5383,6 +5383,8 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   with label accessors (`left()`, `bottom()`), bit-fields for the panel byte and the height flag, and an `int` copy of the
   label count. Left: `100` hoisted out of the layout loop (r12), the order of the outer rectangle's point and size, and the
   reload registers that follow. A named point and size, a rectangle helper and the operand orders of the sums were tried.
+- 09288680 (`CGMapNameManager::isLandmarkAllowed(x, y)`): 16 of 87 lines, register choice only. The range test loads the spacing
+  into r1 and r2 the other way round. Operand orders, a helper with four bounds, points and local orders were tried.
 
 - `08cdcc68` tree match 4: only the spill of the `characters` parameter, which the firmware puts in the first branch's delay slot.
   Parameter copies, typed copies and the order of the checks were tried. `08cc6af8` directory load 6: loader and its vtable are loaded

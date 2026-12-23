@@ -138,7 +138,7 @@ public:
     int x() const { return m_sign.m_position.x(); }
     int y() const { return m_sign.m_position.y(); }
 
-    void *m_style;
+    CGMapStylePOI *m_style;
     SGMapTmcSign m_sign;
 };
 
@@ -246,6 +246,7 @@ private:
         pthread_mutex_unlock(m_mutex);
     }
     CGMapPlacedTarget *findNextTarget(const CGMapNameRect &area);
+    CGMapPlacedTmcSign *findNextTmcSign(CHBList<CGMapPlacedTmcSign> &signs, const CGMapNameRect &area);
 
     int m_4;
     int m_placeIndex;
