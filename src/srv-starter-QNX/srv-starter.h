@@ -54,11 +54,11 @@ typedef struct {
     int onTerminate;
     int shutdown;
     int prio;
-    int *requires;
+    unsigned *requires;
     unsigned requiresCount;
-    int *provides;
+    unsigned *provides;
     unsigned providesCount;
-    int *environment;
+    unsigned *environment;
     unsigned environmentCount;
     int number;
 } process_t;
@@ -69,11 +69,11 @@ typedef struct {
     char *name;
     action_t entry;
     action_t exit;
-    int *processes;
+    unsigned *processes;
     unsigned processCount;
     unsigned running;
     int number;
-    int *requires;
+    unsigned *requires;
     unsigned requiresCount;
 } package_t;
 
@@ -81,7 +81,7 @@ typedef struct {
     char *name;
     char *label;
     char *value;
-    int pad0c;
+    int number;
 } environment_t;
 
 typedef struct {
@@ -118,14 +118,22 @@ typedef struct ctrl_entry {
     int package;
 } ctrl_entry;
 
+typedef struct {
+    unsigned short minor;
+    unsigned short major;
+} config_id;
+
 struct sconfig {
     char *file;
     char *doc;
     char *section[5];
     char *version;
     unsigned size;
-    unsigned pad24;
-    unsigned configId;
+    unsigned docVersion;
+    union {
+        unsigned id;
+        config_id part;
+    } configId;
     unsigned processCount;
     unsigned interfaceCount;
     unsigned environmentCount;
@@ -135,11 +143,11 @@ struct sconfig {
     process_tab processes;
     package_tab packages;
     environment_tab environments;
-    int pad60;
+    watch_entry *watchPool;
     watch_entry *watchList;
     watch_entry *watchFree;
     unsigned watchCount;
-    int pad70;
+    ctrl_entry *ctrlPool;
     ctrl_entry *ctrlList;
     ctrl_entry *ctrlFree;
     unsigned ctrlCount;
@@ -302,7 +310,7 @@ int startProcess(process_t *process) __asm__("FUN_080463e8");
 void terminateProcess(process_t *process, int exitCode) __asm__("FUN_0804667c");
 void childInterrupted(siginfo_t *pInfo) __asm__("FUN_080468dc");
 
-void sconfig_init(struct sconfig *config, const char *path) __asm__("FUN_08047554");
+void sconfig_init(struct sconfig *config, const char *path);
 interface_tab *sconfig_interfaceTab(void);
 process_tab *sconfig_processTab(void);
 package_tab *sconfig_packageTab(void);

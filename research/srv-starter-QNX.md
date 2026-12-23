@@ -11,4 +11,4 @@ the asm-first link (ld 2.16.1, `hashorder split`).
   -falign-*=1 -fno-regmove -frename-registers -fno-gcse -fno-rerun-cse-after-loop` (`src/srv-starter-ClientQNX/build.sh`). The state-name tables in `.data` are the client's `hbsrvstr.h` arrays.
 - The C units take those flags plus `-fweb -fno-unit-at-a-time -fno-strict-aliasing -funswitch-loops
   -ffunction-sections` (`layout/srv-starter-QNX.cobjects`); the last shows in the zero padding after the 14-byte
-  `childHandler`.
+  `childHandler`. `sconfig.c` also takes `-finline-limit=2000`: all its readers are inlined into `sconfig_init`.
