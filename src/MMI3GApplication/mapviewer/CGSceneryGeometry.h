@@ -1,0 +1,203 @@
+#ifndef CGSCENERYGEOMETRY_H
+#define CGSCENERYGEOMETRY_H
+
+#include "CHBSortedList.h"
+
+struct CGSceneryNormal {
+    CGSceneryNormal() {}
+
+    int m_words[3];
+};
+
+struct CGSceneryVertex {
+    CGSceneryVertex() {}
+
+    int m_words[3];
+};
+
+struct CGSceneryTextureCoordinate {
+    float m_u;
+    float m_v;
+};
+
+template <> CHBList<CGSceneryTextureCoordinate>::CHBList();
+
+struct CGSceneryLight {
+    CGSceneryLight() {}
+
+    int m_words[5];
+};
+
+struct CGSceneryBox {
+    CGSceneryBox() __asm__("FUN_093c6244");
+
+    float m_minimum[3];
+    float m_maximum[3];
+};
+
+struct CGSceneryBuffer {
+    CGSceneryBuffer() {}
+
+    int m_0[3];
+    CGSceneryBox m_box;
+};
+
+struct CGSceneryScreenPoint {
+    CGSceneryScreenPoint() : m_x(0), m_y(0) {}
+    CGSceneryScreenPoint(const CGSceneryScreenPoint &other) : m_x(other.m_x), m_y(other.m_y) {}
+    ~CGSceneryScreenPoint() {}
+    CGSceneryScreenPoint &operator=(const CGSceneryScreenPoint &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        return *this;
+    }
+
+    float m_x;
+    float m_y;
+};
+
+struct CGSceneryOutline {
+    CGSceneryOutline();
+    ~CGSceneryOutline() {}
+
+    CHBList<CGSceneryScreenPoint> m_points;
+    float m_height;
+};
+
+struct CGSceneryPoint {
+    CGSceneryPoint() : m_x(0), m_y(0), m_z(0) {}
+
+    float m_x;
+    float m_y;
+    float m_z;
+};
+
+struct CGSceneryNamingHint {
+    CGSceneryNamingHint();
+
+    int m_name;
+    int m_length;
+};
+
+struct CGSceneryObject {
+    int m_0[3];
+    CGSceneryPoint m_centre;
+    CGSceneryPoint m_size;
+    CGSceneryBox m_box;
+    int m_60[5];
+    CGSceneryNamingHint m_hint;
+};
+
+struct CGSceneryOutlines : CHBList<CGSceneryOutline> {
+    CGSceneryOutlines();
+    ~CGSceneryOutlines();
+    CGSceneryOutlines &operator=(const CGSceneryOutlines &other) __asm__("FUN_0936c824");
+};
+
+struct CGSceneryBuilding {
+    CGSceneryObject m_object;
+    int m_type;
+    CGSceneryOutlines m_outlines;
+};
+
+struct CGSceneryArea {
+    CGSceneryArea();
+    ~CGSceneryArea() {}
+    CGSceneryArea &operator=(const CGSceneryArea &other) __asm__("FUN_080bbd40");
+
+    int m_x;
+    int m_y;
+    int m_width;
+    int m_height;
+};
+
+struct CGSceneryImage {
+    CGSceneryImage() : m_layer(0), m_tile(0) {}
+
+    int m_layer;
+    int m_tile;
+    CGSceneryArea m_area;
+    int m_texture;
+};
+
+struct CGSceneryBufferPart {
+    CGSceneryBufferPart();
+    CGSceneryBufferPart(int offset, int size, int count);
+
+    int m_words[3];
+};
+
+struct CGSceneryTextureId {
+    unsigned long long m_high;
+    unsigned long long m_low;
+};
+
+struct CGSceneryMaterial {
+    CGSceneryMaterial();
+    int isInvisible() const __asm__("FUN_0936b150");
+    int compareColors(const CGSceneryMaterial &other) const __asm__("FUN_0936af00");
+    int compare(const CGSceneryMaterial &other) const;
+    bool operator>(const CGSceneryMaterial &other) const __asm__("FUN_0936af50");
+    CGSceneryMaterial &operator=(const CGSceneryMaterial &other)
+    {
+        m_ambient = other.m_ambient;
+        m_diffuse = other.m_diffuse;
+        m_specular = other.m_specular;
+        m_shininess = other.m_shininess;
+        m_texture = other.m_texture;
+        m_32 = other.m_32;
+        m_36 = other.m_36;
+        m_40 = other.m_40;
+        m_44 = other.m_44;
+        m_48 = other.m_48;
+        m_49 = other.m_49;
+        return *this;
+    }
+
+    int m_ambient;
+    int m_diffuse;
+    int m_specular;
+    unsigned char m_shininess;
+    CGSceneryTextureId m_texture;
+    int m_32;
+    int m_36;
+    int m_40;
+    int m_44;
+    unsigned char m_48;
+    unsigned char m_49;
+};
+
+struct CGSceneryRange {
+    int m_first;
+    int m_count;
+};
+
+struct CGSceneryRangeEntry {
+    CGSceneryRangeEntry();
+    CGSceneryRangeEntry(const CGSceneryRangeEntry &other);
+    ~CGSceneryRangeEntry() {}
+    CGSceneryRangeEntry &operator=(const CGSceneryRangeEntry &other);
+
+    int m_key;
+    CGSceneryRange m_value;
+};
+
+struct CGSceneryRangeMap
+    : CHBSortedList<CGSceneryRangeEntry, CHBCompareEntries<CGSceneryRangeEntry, CHBCompareKeys<int> > > {
+    CGSceneryRangeMap();
+    ~CGSceneryRangeMap();
+};
+
+struct CGSceneryMesh {
+    CGSceneryMaterial m_material;
+    CHBList<CGSceneryNormal> m_normals;
+    CHBList<CGSceneryTextureCoordinate> m_textureCoordinates;
+    CHBList<CGSceneryVertex> m_vertices;
+    CGSceneryRangeMap m_ranges;
+};
+
+typedef CHBMapEntry<CGSceneryMaterial, int> CGSceneryMaterialEntry;
+template <> CGSceneryMaterialEntry &CGSceneryMaterialEntry::operator=(const CHBMapEntry &other);
+
+#endif

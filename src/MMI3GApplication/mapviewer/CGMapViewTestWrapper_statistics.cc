@@ -76,7 +76,7 @@ inline void CGMapStatistics::stop()
 {
     m_stopTime = clockNow();
     m_cpuLoad.measureTotal(&m_cpuPercent, 1);
-    m_elapsed = m_stopwatch.elapsed();
+    m_elapsed = m_stopwatch.stop();
 }
 
 void CGMapViewTestWrapper::onTimer(const CHBTimerEvent &event)
