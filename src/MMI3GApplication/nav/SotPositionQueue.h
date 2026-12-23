@@ -90,6 +90,9 @@ public:
     int readLatest(const SNavPosition *last, SNavPosition *position) __asm__("FUN_08f3af48");
     int handleCommand(int id, const char *command, char *output, int size) __asm__("FUN_08f3afd0");
     int checkPosition(int time, const SNavPoint *point) __asm__("FUN_08f3b214");
+    int isMatched(const SMapMatches *matches) const __asm__("FUN_08f3b53c");
+    int matchedPoint(const SMapMatches *matches, int index, SNavPoint *point, int *segment) const
+        __asm__("FUN_08f3b56c");
     void getCurrent(SNavPosition *position) __asm__("FUN_08f3b4b4");
     int finishState() __asm__("FUN_08f3dce4");
     int startState(SotNavigation *navigation) __asm__("FUN_08f3dc70");
