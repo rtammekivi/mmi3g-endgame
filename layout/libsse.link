@@ -105,6 +105,7 @@ object init_types_dispatch .text 00013a5c 00013da4
 object filter_release .text 00013da4 00013f64
 object reset_levels .text 00013f64 00014164
 object call_17b60 .text 000140e8 00014164
+object suppressor_new .text 00014164 000147e8 .rodata 0003abd8 0003abe4
 object mix_rows .text 000147e8 000148a8
 object suppressor_step .text 000148a8 00014d20
 object export_thresholds .text 00014d20 00014e20
