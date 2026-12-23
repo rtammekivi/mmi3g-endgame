@@ -3502,14 +3502,6 @@ Parked:
 - `080ea038` (send message headers): one instruction, a dead `mov #-7,r0` in the prologue, a mask the loop pass moved out before combine
   dropped its use. The flag byte is `(i == 0) | (last ? 2 : 0)`. Ruled out: `(flags & ~6) | 2` on char, int and unsigned locals, 1, 2 and
   7 bit fields, a local struct or union.
-- `08cdf710` (deleting destructor of a database cursor): the firmware loads zero again for field 20, for 28 with 36 and for 24, ours shares
-  one register. Ruled out: `const T &` and pointer setters, pointer objects assigned from a temporary, one-pass loops, inline clears.
-  Retry 881ex, ruled out as well: tests that fold (`if (!m_record)` after `m_record = 0`, early `return`s), never-running loops between
-  the stores, handle members with inline constructors and `operator=` (by reference, by value, with a destructor) assigned from
-  temporaries, and one local set to zero again before each group. The draft is `out/drafts/starts1/CGdbCursor_dtor.cc` (8 lines).
-  Later try: the draft is two `mov #0` short (28/36 and 24 share the zero of 20); volatile members, 32-bit bitfields and float
-  members ruled out. Two neighbouring SImode `mov #0,r1` would not survive the cse after reload, so the zeros are probably not
-  plain SImode constants when reload ends.
 - `08f7898c` (`CSmsPdu::findElement`): only the registers of `count` (r7) and `position` (r6) are swapped. Ruled out: signed
   and unsigned types of both, declaration order, `for` and `while`, one or two additions, element pointer reused or stepped.
   Retry 881e: a search over 4992 sources (both declaration orders, `int`/`unsigned` for each, `while`/`for`/`do`, the

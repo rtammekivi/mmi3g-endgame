@@ -5724,6 +5724,7 @@ split src/MMI3GApplication/isdb/CGdbTileLookup.cc
 split src/MMI3GApplication/isdb/CGdbRoutePosition.cc
 split src/MMI3GApplication/isdb/CGdbRefFinder.cc
 split src/MMI3GApplication/isdb/CISLitCodeTable.cc
+split src/MMI3GApplication/isdb/CGdbCursor_dtor.cc
 split src/MMI3GApplication/nav/CRGLaneInfoCalc_dtor.cc
 split src/MMI3GApplication/nav/CRGRPE_state_dtors.cc
 split src/MMI3GApplication/nav/CRGXacMap_dtor.cc
