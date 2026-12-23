@@ -26,6 +26,29 @@ extern const char errNotFound[] __attribute__((visibility("hidden")));
 extern const char errDefault[] __attribute__((visibility("hidden")));
 extern const char configError[] __attribute__((visibility("hidden")));
 
+static const char msgInvalid[] __attribute__((aligned(4))) =
+    "ConfigSvc_GetPrefixList_Callback(): invalid message.";
+static const char msgInvalidType[] __attribute__((aligned(4))) =
+    "ConfigSvc_GetPrefixList_Callback(): invalid message type.";
+static const char msgInit[] __attribute__((aligned(4))) =
+    "ConfigSvc_GetPrefixList_Callback(): dynstring_init() failed.";
+static const char msgNoMemory[] __attribute__((aligned(4))) =
+    "ConfigSvc_GetPrefixList_Callback(): no memory available.";
+const char listSeparator[] __attribute__((aligned(4))) __attribute__((visibility("hidden"))) = ", ";
+static const char msgAppend[] __attribute__((aligned(4))) =
+    "ConfigSvc_GetPrefixList_Callback(): dynstring_append() failed.";
+const char listFormat[] __attribute__((aligned(4))) __attribute__((visibility("hidden"))) = "%s";
+static const char msgRespHeader[] __attribute__((aligned(4))) =
+    "ConfigSvc_GetPrefixList_Callback(): GCFStruct_CreateRespHeader() failed.";
+static const char keyPrefixList[] __attribute__((aligned(4))) =
+    "module_prefix_list";
+static const char msgAppendString[] __attribute__((aligned(4))) =
+    "ConfigSvc_GetPrefixList_Callback(): GCFStruct_AppendStringFV() failed.";
+static const char msgAppendIdent[] __attribute__((aligned(4))) =
+    "ConfigSvc_GetPrefixList_Callback(): GCFStruct_AppendIdentFV() failed.";
+static const char msgSend[] __attribute__((aligned(4))) =
+    "ConfigSvc_GetPrefixList_Callback(): CDispatcher_SendGCFStruct2Router() failed.";
+
 int sConfigSvc_GetPrefixList(CsvSvc *s, CsvCall *call)
 {
     int ret = 0;
@@ -44,16 +67,16 @@ int sConfigSvc_GetPrefixList(CsvSvc *s, CsvCall *call)
     } else {
         d = s;
         if (call == NULL) {
-            CDispatcher_SendError2Router(d->disp, "ConfigSvc_GetPrefixList_Callback(): invalid message.");
+            CDispatcher_SendError2Router(d->disp, msgInvalid);
             ret = 1;
         } else if (call->type != 1) {
-            CDispatcher_SendError2Router(d->disp, "ConfigSvc_GetPrefixList_Callback(): invalid message type.");
+            CDispatcher_SendError2Router(d->disp, msgInvalidType);
             ret = 1;
         }
     }
     if (ret == 0) {
         if (dynstring_init(&ds) != 0) {
-            CDispatcher_SendError2Router(d->disp, "ConfigSvc_GetPrefixList_Callback(): dynstring_init() failed.");
+            CDispatcher_SendError2Router(d->disp, msgInit);
             ret = 1;
         } else {
             while ((rc != 9) & !ret) {
@@ -62,16 +85,16 @@ int sConfigSvc_GetPrefixList(CsvSvc *s, CsvCall *call)
                 case 0:
                     copy = internStarRec_PAL_calloc(len + 1, 1);
                     if (copy == NULL) {
-                        CDispatcher_SendError2Router(d->disp, "ConfigSvc_GetPrefixList_Callback(): no memory available.");
+                        CDispatcher_SendError2Router(d->disp, msgNoMemory);
                         ret = 1;
                     } else {
                         StarRec_PAL_strncpy(copy, text, len);
-                        if (idx != 0 && dynstring_append(ds, ", ") != 0) {
-                            CDispatcher_SendError2Router(d->disp, "ConfigSvc_GetPrefixList_Callback(): dynstring_append() failed.");
+                        if (idx != 0 && dynstring_append(ds, listSeparator) != 0) {
+                            CDispatcher_SendError2Router(d->disp, msgAppend);
                             ret = 1;
                         } else {
-                            if (dynstring_append(ds, "%s", copy) != 0) {
-                                CDispatcher_SendError2Router(d->disp, "ConfigSvc_GetPrefixList_Callback(): dynstring_append() failed.");
+                            if (dynstring_append(ds, listFormat, copy) != 0) {
+                                CDispatcher_SendError2Router(d->disp, msgAppend);
                                 ret = 1;
                             }
                             internStarRec_PAL_free(copy);
@@ -92,16 +115,16 @@ int sConfigSvc_GetPrefixList(CsvSvc *s, CsvCall *call)
         }
         if (ret == 0) {
             if (GCFStruct_CreateRespHeader(call, &resp) != 0) {
-                CDispatcher_SendError2Router(d->disp, "ConfigSvc_GetPrefixList_Callback(): GCFStruct_CreateRespHeader() failed.");
+                CDispatcher_SendError2Router(d->disp, msgRespHeader);
                 ret = 1;
-            } else if (GCFStruct_AppendStringFV(resp, "module_prefix_list", *ds) != 0) {
-                CDispatcher_SendError2Router(d->disp, "ConfigSvc_GetPrefixList_Callback(): GCFStruct_AppendStringFV() failed.");
+            } else if (GCFStruct_AppendStringFV(resp, keyPrefixList, *ds) != 0) {
+                CDispatcher_SendError2Router(d->disp, msgAppendString);
                 ret = 1;
             } else if (GCFStruct_AppendIdentFV(resp, configError, err) != 0) {
-                CDispatcher_SendError2Router(d->disp, "ConfigSvc_GetPrefixList_Callback(): GCFStruct_AppendIdentFV() failed.");
+                CDispatcher_SendError2Router(d->disp, msgAppendIdent);
                 ret = 1;
             } else if (CDispatcher_SendGCFStruct2Router(d->disp, resp) != 0) {
-                CDispatcher_SendError2Router(d->disp, "ConfigSvc_GetPrefixList_Callback(): CDispatcher_SendGCFStruct2Router() failed.");
+                CDispatcher_SendError2Router(d->disp, msgSend);
                 ret = 1;
             }
         }

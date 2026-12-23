@@ -10631,3 +10631,7 @@ from the final code.
 - `if (flag && ret == 0)` on a plain `int flag` compiles to `movt` and an `and` with the raw flag;
   `(ret == 0) & flag` is folded into a branch on `ret` and `and #1`. Loop conditions with `negc`/`movt` and
   `tst rA,rB` are `(p != NULL) & (ret == 0)` written with `&`, the pointer assignment inside the first operand.
+- **Which zero register initialises a spilled counter** follows its place among the zero initialisers: `int ret = 0;
+  int rc = 0; Svc *d = NULL; ... int idx = 0;` stores `rc` from `ret`'s register and `idx` from `d`'s. A parked
+  "Ghidra-shaped draft, register assignment differs" entry is often just this plus a `switch` over the call result
+  and `(rc != 9) & !ret` as the loop condition; rewrite it by hand from a matched sibling before trying variants.
