@@ -74,13 +74,14 @@ firmware file.
   is unused); one called through the PLT (`StarRecSCF_CheckNextLine`, `GetKeyInfo`) is a global stub with the real
   prototype.
 - `FUN_00018264` (BStr header reader): size right, 4 halfwords differ: the load of `h->w24`/`h->start` into r5 comes before
-  `mov r14,r6` in the two `bstr_header_crc` calls.
+  `mov r14,r6` in the two `bstr_header_crc` calls. Inline helpers around the version test or the call are worse.
 - `FUN_00016d9c` (TEF key info with the phonetic alphabet fallback): size right, 10 halfwords differ: the first `strcmp`
-  branch is `bf` in the firmware and `bf.s` with `mov r12,r5` in the slot in ours.
+  branch is `bf` in the firmware and `bf.s` with `mov r12,r5` in the slot in ours. `do`/`while` wrappers,
+  inline helpers for the lookup and a `const` key did not change it.
 - `StarRec_SRC_Write_process` (`0x23b6c`): size right, 14 halfwords differ: the two loads of r7 and `add #4,r15` are
   scheduled in another order.
 - `FUN_0001ab94` (Io text header writer): 12 halfwords differ: `i` and `n` swap r11/r13. Its object would own `.rodata`
-  `0x3e97c`-`0x3e990`.
+  `0x3e97c`-`0x3e990`. Presetting either, their types and declaration order did not change it.
 - `FUN_00012164` (`0x12164`): 17 halfwords differ.
 - `FUN_00017ca4` (byte swap of a buffer): one extra `mov r10,r0` in ours.
 - `FUN_0002480c` (error code to text): size right, 25 halfwords differ: the frame slots of `fatal` (12) and `text` (16)

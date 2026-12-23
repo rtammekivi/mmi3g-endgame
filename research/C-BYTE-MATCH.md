@@ -9781,3 +9781,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - One lookup inlined several times wants its own `key` variable per use, not one shared variable.
 - A variable whose first set is a constant counts double live length in `update_equiv_regs` and loses priority; assigning
   it last in every arm shortens its range instead.
+- A guard written `while (bad) { ...; return 0; }` puts a loop label behind it: cse forgets the tested flag there, so the
+  next `p->x = 0` gets a fresh `mov #0` instead of the flag's register (`mempool_new.c`).
+- A pointer preset at its declaration (`E *e = 0; ... e = *h;`) is set twice and stays apart from the tested `*h`: the
+  firmware loads and tests in r4 and copies to the callee-saved register afterwards (`ans_encoder_deinit.c`).
+- A fill or copy loop whose entry branch lands one instruction off: move it to a `static inline` helper with `int`
+  parameters (`src_pull_padded.c`).
