@@ -280,6 +280,7 @@ object export_frame .text 0002b14c 0002b2a0
 object init_types12 .text 0002b2a0 0002b408
 object field_ptr_21c .text 0002b408 0002b438
 object adapt_params .text 0002b438 0002b520
+object noise_reset .text 0002b520 0002b770
 object release_obj7 .text 0002bd50 0002be48
 object nearest .text 0002be48 0002bec8
 object init_types_multi .text 0002d174 0002d444

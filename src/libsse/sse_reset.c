@@ -79,7 +79,7 @@ extern int clear_bufs(void *o);
 extern int null_check(void *o);
 extern int clear_pair(void *o);
 extern int init_adapt(void *o);
-extern int FUN_0002b520(void *o);
+extern int noise_reset(void *o);
 extern int reset_gains(void *o);
 extern int reset_ramps(void *o);
 
@@ -221,7 +221,7 @@ int sseReset(SseHandle *h)
             ret = err;
         }
         if (h->f298 != 0) {
-            err = FUN_0002b520(h->f298);
+            err = noise_reset(h->f298);
             if (err != 0) {
                 StarRec_PAL_strncpy(h->msg, "error resetting pitch est. module", 200);
                 ret = err;
