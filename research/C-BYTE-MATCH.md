@@ -9984,3 +9984,9 @@ from the final code.
 - `movt; neg; add #13` is `13 - isAbove(a, b)` through an `int` inline with two returns; a conditional expression gives `subc`.
 - `muls.w` instead of `mul.l` for `list[shortIndex].m_field`: take the element through an inline returning a reference.
 - A trailing `;` inside an asm string counts as one more instruction in the length estimate and can split a far branch.
+- **`this` in a frame slot where ours keeps it in a register**: count the values the inner blocks hold across a call. One more there, such as `view->m_collision` read ahead of
+  another argument's call through an inline accessor, fills the callee-saved registers and pushes `this` out (`CGMapNameLine_placeAlong.cc`, 408 to 330).
+- `*to = list[i]` of 16 bytes also ends in a `memcpy` call at `-Os`, but forms the address in the index register (index, shift, load base, add);
+  `memcpy(to, &list[i], n)` forms it in the base register.
+- `not; shld -31; cmp/eq #1` for `i >= 0` is an inline that returns early elsewhere (`if (a()) return 1; ...; return i >= 0;`), so combine can't join the two.
+- A flag cleared before a call and set to 1 after the test of its result (`mov #0,r9; jsr; ...; tst; bt; mov #1,r9`) is an `&&` used as a value: `(call().isValid() && p) != 0`.
