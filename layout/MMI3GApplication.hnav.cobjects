@@ -7617,6 +7617,9 @@ split src/MMI3GApplication/hb/CIOSContainerStaticInits.cc
 split src/MMI3GApplication/hb/CHBWindowFunctions_dtor.cc
 split src/MMI3GApplication/hb/CHBWindows_dtor.cc
 split src/MMI3GApplication/hb/CHBXimBitmapImplementation_dtor.cc
+split src/MMI3GApplication/hb/CHBXimBitmapImplementation.cc
+split src/MMI3GApplication/hb/CHBXimAlphaStream.cc
+split src/MMI3GApplication/hb/CHBXimRun.cc
 split src/MMI3GApplication/hb/CHBJobIdStaticInit.cc
 split src/MMI3GApplication/hb/singletonCallbacks.cc
 split src/MMI3GApplication/hb/CHBInstanceKeyDtors.cc
