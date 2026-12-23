@@ -80,6 +80,8 @@ struct CGSurfaceTile {
 };
 
 struct CGSurfaceTileList {
+    CGSurfaceTileList();
+    ~CGSurfaceTileList();
     const CGSurfaceTile &at(int index) const __asm__("FUN_08c84ebc");
     CGSurfaceTile &item(int index) __asm__("FUN_08c8fbb0");
     CGSurfaceTileList &operator=(const CGSurfaceTileList &other) __asm__("FUN_08c89d84");
@@ -112,6 +114,8 @@ struct CGSurfaceRequest {
 };
 
 struct CGSurfaceRequestList {
+    CGSurfaceRequestList();
+    ~CGSurfaceRequestList();
     CGSurfaceRequest &at(int index) __asm__("FUN_08d13678");
     void remove(int first, int last) __asm__("FUN_08d145a0");
     void insert(int index, int n, const CGSurfaceRequest *requests) __asm__("FUN_08d15cf8");
@@ -240,38 +244,68 @@ class CGSurfaceData;
 
 extern const char surfaceDataSource[] __asm__("s_09a12b7c");
 
-class CGSurfaceDataResponseHandler {
+class CGSurfaceHydraClient {
+public:
+    virtual void processEvent(const CGSurfaceHydraEvent *event) = 0;
+};
+
+class CGSurfaceHydraListener {
+public:
+    virtual void setHydra(class CGSurfaceHydra *hydra) = 0;
+};
+
+class CHBTimerClient {
+public:
+    CHBTimerClient();
+    virtual ~CHBTimerClient();
+    virtual void processTimerEvent() = 0;
+
+private:
+    int m_4[3];
+};
+
+class CGSurfaceDataResponseHandler : public CGSurfaceHydraClient {
 public:
     CGSurfaceDataResponseHandler(CGSurfaceData *data);
-    virtual ~CGSurfaceDataResponseHandler();
     const CGSurfaceRequest &request() const { return m_request; }
     void setRequest(const CGSurfaceRequest &request, int flags)
     {
         m_request = request;
         m_flags = flags;
     }
-    void processEvent(const CGSurfaceHydraEvent *event) __asm__("FUN_0934844c");
+    virtual void processEvent(const CGSurfaceHydraEvent *event) __asm__("FUN_0934844c");
+    virtual ~CGSurfaceDataResponseHandler();
 
     CGSurfaceRequest m_request;
     CGSurfaceData *m_data;
     int m_flags;
 };
 
-struct CGSurfaceHandlerList {
+class CGPointerListBase {
+public:
+    CGPointerListBase();
+    ~CGPointerListBase();
+
+    int m_count;
+    int m_capacity;
+    CGSurfaceDataResponseHandler **m_data;
+};
+
+struct CGSurfaceHandlerList : CGPointerListBase {
+    CGSurfaceHandlerList() : m_default(0) {}
     CGSurfaceDataResponseHandler *&at(int index) __asm__("FUN_0805f3e4");
     void removeLast() __asm__("FUN_0805f304");
     void insert(int index, int n, CGSurfaceDataResponseHandler *const *handlers) __asm__("FUN_0805f480");
     void append(CGSurfaceDataResponseHandler *handler) { insert(m_count, 1, &handler); }
     int count() const { return m_count; }
 
-    int m_count;
-    int m_capacity;
-    CGSurfaceDataResponseHandler **m_data;
     CGSurfaceDataResponseHandler *m_default;
 };
 
 class CGSurfaceTimer {
 public:
+    CGSurfaceTimer(CHBTimerClient *client);
+    ~CGSurfaceTimer();
     int isRunning() const { return m_id != 0; }
     void stop() __asm__("FUN_08094a38");
 
@@ -334,6 +368,7 @@ struct CGSurfaceResult {
 
 class CGSurfaceHydra {
 public:
+    void removeListener(unsigned events, CGSurfaceHydraClient *client) __asm__("FUN_08c86534");
     void release(CGSurfaceAccessor *accessor) __asm__("FUN_08c83e8c");
     void start(CGSurfaceDataResponseHandler *handler, unsigned layer, unsigned long long container) __asm__("FUN_08c83da0");
     void requestContainers(CGSurfaceData *data, unsigned layer, const CGSurfaceTileList &area) __asm__("FUN_08c84eec");
@@ -360,8 +395,13 @@ struct CGSurfaceSignal {
     int m_target;
 };
 
-class CGSurfaceData {
+class CGSurfaceData : public CGSurfaceHydraClient, public CGSurfaceHydraListener, public CHBTimerClient {
 public:
+    CGSurfaceData(unsigned tileLimit);
+    virtual void processEvent(const CGSurfaceHydraEvent *event) __asm__("FUN_09347d30");
+    virtual ~CGSurfaceData();
+    virtual void setHydra(CGSurfaceHydra *hydra);
+    virtual void processTimerEvent();
     bool checkTileLimit() __asm__("FUN_09346e50");
     void freeObsoleteAccessors() __asm__("FUN_09346ee8");
     void startTimer() __asm__("FUN_09347000");
@@ -369,7 +409,6 @@ public:
     void setArea(const CGSurfaceTileList &area, unsigned char level) __asm__("FUN_093478ec");
     void requestContainersInArea() __asm__("FUN_09347520");
     void cancelRequests(unsigned layer) __asm__("FUN_09347648");
-    void processEvent(const CGSurfaceHydraEvent *event) __asm__("FUN_09347d30");
     void processLayerUpdate() __asm__("FUN_093476f0");
     void processContainersInArea() __asm__("FUN_09347bc4");
     void processContainerRequestError(CGSurfaceDataResponseHandler *handler) __asm__("FUN_093479f0");
@@ -377,6 +416,7 @@ public:
     void requestNext() __asm__("FUN_09347048");
 
 private:
+    CGSurfaceData *self() __asm__("FUN_09346de8");
     int isConnected() const
     {
         if (!m_hydra) {
@@ -386,7 +426,6 @@ private:
         return 1;
     }
 
-    int m_0[6];
     CHBMutex m_mutex;
     CGSurfaceHydra *m_hydra;
     CGSurfaceRequestList m_requests;

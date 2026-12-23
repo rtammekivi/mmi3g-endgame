@@ -10592,3 +10592,4 @@ split src/MMI3GApplication/mapviewer/CGTexTileRenderer_tiles.cc
 split src/MMI3GApplication/mapviewer/CGSurfaceTextureContainer.cc
 split src/MMI3GApplication/mapviewer/CGSurfaceData_requests.cc
 split src/MMI3GApplication/mapviewer/CGSurfaceData_processEvent.cc
+split src/MMI3GApplication/mapviewer/CGSurfaceData_lifetime.cc
