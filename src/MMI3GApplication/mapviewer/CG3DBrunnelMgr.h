@@ -219,6 +219,7 @@ public:
         }
     }
     void prepare(SGBrunnelVertex first, SGBrunnelVertex last, float scale, int height, void *view) __asm__("FUN_092db6cc");
+    void setTextureCoords(int layer, int width) __asm__("FUN_092daf20");
     void release(int isAll)
     {
         if (m_useCount)
@@ -295,7 +296,6 @@ public:
     CGBrunnelRouteSegment *addStrip(CHBList<SGBrunnelVertex> &points, int options) const __asm__("FUN_092dcba8");
 
 private:
-    void updateHeights(float height, int layer, int isLayerUnchanged) __asm__("FUN_092dda30");
     int containsEnds(CHBList<SGBrunnelVertex> &points) const
     {
         int isInside = 0;

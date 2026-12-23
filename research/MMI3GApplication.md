@@ -5453,6 +5453,12 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - `092d5a30` (`CGGROpenGL::knownTiles`): 42 of 176 lines differ, 404 bytes instead of 408. The original keeps the tile array in
   `r13` and `this` on the stack, and tests the last loop's entry as `count != 0`; returning through the parameter, declaring the
   index earlier and value accessors do not change that.
+- `092db568` (`CGBrunnelRouteSegment::copyCorners`): one instruction, `add #28,r15` after the trace call comes one slot too
+  late. Loop forms, a local end index and separate increments do not move it.
+- `092dacf0` (`CGBrunnelRouteSegment::updateHeights`): 72 of 263 lines. The original keeps `0.0f` for the zeroed point in
+  `fr12` and the address of `m_start` in `r9` through the distance; a `height` started at zero gives only the first part.
+- `092d5c4c` (`CGGROpenGL::createTile`): 41 lines, 336 bytes instead of 332. The angle argument goes from `fr5` to an
+  integer register at once (`flds; sts fpul,r8`), so it is no plain `float` there.
 - `092df6ec` (`CG3DBrunnel::removeRoads`): 3 of 226 lines differ. In the prologue the original stores the second half of the
   tile (`r7`) before `add #100,r8` (the segment list address), ours after it. Shared loop counters, a reference to the
   list, `segmentCount()` and other orders of the key test do not move it.
