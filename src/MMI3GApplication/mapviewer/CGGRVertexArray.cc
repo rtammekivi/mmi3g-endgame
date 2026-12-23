@@ -1,5 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN9CHBStringD1Ev=0x08077774 */
+#include "CGGRVertexArray.h"
 #include "CHBString.h"
 
 extern "C" void *hbRealloc(void *memory, unsigned size) __asm__("FUN_0805e680");
@@ -13,37 +14,6 @@ extern const char textErrorReturned[] __asm__("s_09a07e3c");
 extern const char textLine[] __asm__("s_09a07e74");
 
 enum EGGRLinePattern { eLinePatternNone, eLinePatternStart, eLinePatternRepeated };
-
-class CGGRTextureStart {
-public:
-    CGGRTextureStart(int value) : m_value(value) {}
-    ~CGGRTextureStart() {}
-    const float &value() const { return m_value; }
-
-private:
-    float m_value;
-};
-
-class CGGRVertexArray {
-public:
-    enum { VertexSize = 16, MinimumCapacity = 128 };
-
-    void reserve() __asm__("FUN_092d965c");
-    void addPoint(const float &x, const float &y, const float &z) __asm__("FUN_092d99a8");
-    void addVertex(const float &x, const float &y, int components) __asm__("FUN_092d9a00");
-
-private:
-    void put(const float &value)
-    {
-        float *next = m_next++;
-        *next = value;
-    }
-
-    float *m_begin;
-    float *m_next;
-    int m_capacity;
-    int m_count;
-};
 
 void CGGRVertexArray::reserve()
 {

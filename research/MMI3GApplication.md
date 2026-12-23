@@ -5458,6 +5458,10 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   registers and spills the counter (94 of 131 lines).
 - `092e1894` (`CGGlobeRenderer::heightAt`): 21 of 79 lines, only the order in which the tile's `y` and the position's `y`
   are loaded and the float registers that follow. No comparison form gives tile first there and position first for `x`.
+- `092cc240` (`CGGRLineRenderer::addLine<CGGRPointWalker, eVertexStart, 1>`) and `092cd498` (the same with 0): 19 of 386 lines. In
+  the loop of the uncollected branch the firmware keeps the address of `x` in r13 and reaches `y` through r0; ours is the other way
+  round. The template is `CGGRLineRenderer_lines.cc`, all its other instances match. Ruled out: declaration order, initialised
+  locals, the order of the `position` sum, a separate `addPoint` for the vertex.
 - `09282374` (`CGMapNameCollection::nextPresorted`): 2 of 1690 lines: in the line case the firmware reloads `view` before it stores `to.m_y`, ours
   after it. The candidate source of `startTile` (`CGMapNameCollection_sorted.cc`) is shared with an `isStarted` argument of 1, the
   first `describe` goes through `CGNamingTileDataPtr::describe`, and the style's `textSize` returns an `int`. Ruled out: 40 forms of the two

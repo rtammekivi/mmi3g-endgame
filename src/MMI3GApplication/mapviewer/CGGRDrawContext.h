@@ -25,6 +25,12 @@ public:
         m_value = other.m_value;
         return *this;
     }
+    void negate() { m_value = -m_value; }
+    CGGRValue &operator+=(const CGGRValue &other)
+    {
+        m_value += other.m_value;
+        return *this;
+    }
     const float &value() const { return m_value; }
 
 private:
@@ -40,6 +46,8 @@ inline CGGRValue operator*(const CGGRValue &a, const CGGRValue &b)
 {
     return CGGRValue(a.value() * b.value());
 }
+
+extern "C" double sqrt(double value) __asm__("FUN_08048dcc");
 
 struct SGGRTextureCoord {
     float m_s;
@@ -110,10 +118,17 @@ public:
 
     int m_4[2];
     int m_flags;
+    int m_hasJoints;
 };
 
 struct SGGRDrawContext {
     CGGRGraphics *graphics() const { return m_graphics; }
+    float lineScale() const
+    {
+        return sqrt(m_transform.m_values[0][0] * m_transform.m_values[0][0] + m_transform.m_values[1][0] * m_transform.m_values[1][0]);
+    }
+    int isCollected() const { return (m_features >> 2) & 1; }
+    int isDrawn() const { return !((m_features >> 2) & 1); }
 
     SGGRDevice *m_device;
     const int *m_isStopped;
@@ -154,7 +169,7 @@ struct SGGRDrawContext {
     int m_changes;
     int m_pass;
     int m_308;
-    int m_features;
+    unsigned m_features;
 };
 
 #endif

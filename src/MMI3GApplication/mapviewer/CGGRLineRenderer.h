@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "CGGRDrawContext.h"
+#include "CGGRVertexArray.h"
 
 struct SGGRPointDelta {
     SGGRPointDelta() {}
@@ -17,6 +18,84 @@ struct SGGRPointDelta {
 };
 
 enum EGGRVertexKind { eVertexPlain, eVertexStart, eVertexTextured };
+
+void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+extern "C" float sqrtf(float value) __asm__("FUN_08049788");
+
+struct SGGRLinePoint {
+    int m_x;
+    int m_y;
+    int m_isVisible;
+};
+
+struct SGGRLinePoints {
+    int m_0[9];
+    SGGRLinePoint *m_points;
+    unsigned m_count;
+};
+
+class CGGRPointWalker {
+public:
+    void restart() __asm__("FUN_092f3708");
+    int next() __asm__("FUN_092f37ec");
+    CGGRValue startX() const { return CGGRValue(m_previous->m_x); }
+    CGGRValue startY() const { return CGGRValue(m_previous->m_y); }
+    CGGRValue x() const { return CGGRValue(m_current->m_x); }
+    CGGRValue y() const { return CGGRValue(m_current->m_y); }
+    CGGRValue length() const { return CGGRValue(m_delta.length()); }
+    int isAdded() const { return 0; }
+
+    const SGGRLinePoints *m_line;
+    const SGGRLinePoint *m_end;
+    const SGGRLinePoint *m_previous;
+    const SGGRLinePoint *m_current;
+    int m_isSimplified;
+    SGGRPointDelta m_delta;
+};
+
+class CGGRLineWalker {
+public:
+    void restart() __asm__("FUN_092f3a3c");
+    int next() __asm__("FUN_092f3a70");
+    const CGGRValue &startX() const { return m_startX; }
+    const CGGRValue &startY() const { return m_startY; }
+    const CGGRValue &x() const { return m_x; }
+    const CGGRValue &y() const { return m_y; }
+    CGGRValue length() const
+    {
+        CGGRValue deltaX(m_startX.value() - m_x.value());
+        CGGRValue deltaY(m_startY.value() - m_y.value());
+        return CGGRValue(sqrtf((deltaX * deltaX + deltaY * deltaY).value()));
+    }
+    int isAdded() const { return m_isAdded; }
+
+    int m_0;
+    CGGRPointWalker m_walker;
+    CGGRValue m_startX;
+    CGGRValue m_startY;
+    CGGRValue m_x;
+    CGGRValue m_y;
+    CGGRValue m_stepX;
+    CGGRValue m_stepY;
+    int m_remaining;
+    float m_longest;
+    int m_isAdded;
+};
+
+inline CGGRValue operator-(const CGGRValue &value)
+{
+    return CGGRValue(-value.value());
+}
+
+inline int operator>=(const CGGRValue &a, const CGGRValue &b)
+{
+    return (a.value() >= b.value());
+}
+
+inline int operator<=(const CGGRValue &a, const CGGRValue &b)
+{
+    return (a.value() <= b.value());
+}
 
 class CGGRLineRenderer {
 public:
@@ -37,6 +116,39 @@ private:
     void drawBorders(const SGGRDrawContext &context) __asm__("FUN_092b493c");
     void setPointers(int stride, const float *vertices, const SGGRDrawContext &context) __asm__("FUN_092b3a90");
     void drawVertices(const SGGRDrawContext &context) __asm__("FUN_092b3b1c");
+
+    void addTriangle(const CGGRValue &x, const CGGRValue &y, const CGGRValue &nextX, const CGGRValue &nextY, const SGGRDrawContext &context, CGGRVertexArray &vertices) __asm__("FUN_092b3cdc");
+    template <class Walker, int Kind>
+    void drawLine(const SGGRLinePoints &line, const SGGRDrawContext &context, Walker &walker, CGGRVertexArray &vertices, CGGRVertexArray &joints);
+    template <class Walker, int Kind, int IsShort>
+    void addLine(const SGGRLinePoints &line, const SGGRDrawContext &context, Walker &walker, CGGRVertexArray &vertices, CGGRVertexArray &joints);
+    template <class Walker>
+    void drawJoints(const SGGRLinePoints &line, const SGGRDrawContext &context, Walker &walker, CGGRVertexArray &joints);
+    template <int Kind, int IsShort>
+    static void addVertex(CGGRVertexArray &vertices, const CGGRValue &x, const CGGRValue &y, const CGGRValue &position)
+    {
+        if (Kind == eVertexStart) {
+            if (IsShort)
+                vertices.addPoint(x.value(), y.value(), position.value());
+            else
+                vertices.addPoint(x.value(), y.value(), position.value(), position.value());
+        } else
+            vertices.addVertex(x.value(), y.value(), IsShort ? Kind : (int)eVertexTextured);
+    }
+    template <int Kind, int IsShort>
+    void addVertex(const CGGRValue &x, const CGGRValue &y, const CGGRValue &position)
+    {
+        put(x.value());
+        put(y.value());
+        if (Kind == eVertexStart) {
+            put(position.value());
+            if (!IsShort)
+                put(position.value());
+        } else if (!IsShort || Kind == eVertexTextured) {
+            put(x.value());
+            put(y.value());
+        }
+    }
 
     void put(const float &value)
     {
