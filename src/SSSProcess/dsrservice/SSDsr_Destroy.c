@@ -1,12 +1,6 @@
 /* asmtree-cflags: -gcc=3.4 -Os -fno-gcse -fno-omit-frame-pointer */
 #include "dsrservice.h"
 
-struct DsrQueue {
-    int f0[6];
-    int (*alloc)(void *queue, int type, void **msg, int size);
-    int (*put)(void *queue, void *msg, int timeout);
-};
-
 int StarRec_PAL_ThreadWait(void *thread, int *status);
 int StarRec_PAL_ThreadDeInit(void **thread);
 int StarRec_PAL_SemaDeInit(void **sema);
@@ -45,8 +39,8 @@ int SSDsr_Destroy(struct SSDsr **handle)
     msg = 0;
 
     if (dsr->audio != 0 && dsr->f56[0] != 0) {
-        ((struct DsrQueue *)dsr->audio)->alloc(dsr->audio, 7, &msg, 0);
-        ((struct DsrQueue *)dsr->audio)->put(dsr->audio, msg, 100);
+        dsr->audio->alloc(dsr->audio, 7, &msg, 0);
+        dsr->audio->put(dsr->audio, msg, 100);
     }
     if (service->f56[0] != 0)
         StarRec_PAL_ThreadWait((void *)service->f56[0], &audioStatus);

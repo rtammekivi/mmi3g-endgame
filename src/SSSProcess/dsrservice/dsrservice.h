@@ -14,7 +14,9 @@ struct DsrMessage {
 };
 
 struct AudioStream {
-    int f0[8];
+    int f0[6];
+    int (*alloc)(struct AudioStream *stream, int type, void **msg, int size);
+    int (*put)(struct AudioStream *stream, void *msg, int timeout);
     int (*control)(struct AudioStream *stream, int command, int arg);
 };
 
