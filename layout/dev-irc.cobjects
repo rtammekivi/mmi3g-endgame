@@ -76,6 +76,12 @@ split src/dev-irc/hb/hbListRemoveInst.cc
 split src/dev-irc/hb/hbCommandTrace.cc
 split src/dev-irc/hb/hbListCtorInst.cc
 split src/dev-irc/hb/hbListCopyCtorInst.cc
+split src/dev-irc/hb/CHBByteStream.cc
+split src/dev-irc/hb/CHBBuffer.cc
+split src/dev-irc/hb/CHBStringTrim.cc
+split src/dev-irc/hb/CHBTraceSinks.cc
+split src/dev-irc/hb/CHBTracerSetup.cc
+split src/dev-irc/hb/hbOptions.cc
 split src/dev-irc/hb/hbListAssignInst.cc
 objend 08046264 080543a4 0805445e 0805496c 08054a26 08054f18 08054fd2 08055538
 objend 080555f2 08055af0 08055baa 080560c0 0805617a 0805666c 08056726 08056c34

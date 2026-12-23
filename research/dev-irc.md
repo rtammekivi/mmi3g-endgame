@@ -52,6 +52,12 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
   `size` and the read count in r10, r11, r9, ours in r9, r10, r11. Declaration order, inline retry helpers for `open`
   and `read`, swapped compare operands and `&data[size - 1]` do not move them.
 
+- `CHBBacktrace::report(directory, extension)` (`FUN_0806a724`): opens `directory/name.extension`, holds the threads and
+  writes the stack as checksummed `*!B` / `*!C` hex blocks. `start` has its address taken, `end` is spilled after it. The
+  firmware keeps `__builtin_return_address(0)` in r13 and copies it to a spilled `caller`; ours merges both into one
+  register, which moves the rest. A volatile `caller`, a struct with `start`/`caller`/`end`, asm and separate declarations
+  were ruled out. The line test is `70 >= strlen(line) + strlen(word)`, with the 70 on the left.
+
 - `CGIrcLog<E08051b08>::read` and `CGIrcLog<E08051cbc>::read` (`FUN_08061370`, `FUN_080616a0`): they call an `add`
   of another ring buffer template (`FUN_080612c4`, `FUN_080615f8`, assert line 131 instead of 305); `GIrcLogs.cc`
   declares the two specializations so the template does not emit them.
