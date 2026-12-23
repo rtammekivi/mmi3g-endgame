@@ -9384,3 +9384,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   store, and jump bypassing later removes the `ok = 1` block so the arm becomes a plain fallthrough; `int ok = 1;
   if (was) { if (forced) { ...; flag = 0; } else { ...; ok = 0; } }` gives the same block order without the label and
   shares the register (MMI3GApplication `runNavigation`).
+- **A conditional branch takes its delay slot from the other arm (`bt/s L; mov r9,r5` with the target's insn against
+  ours filled from the fallthrough)**: the delay slot pass tries the likelier arm first, and `x == constant` right in
+  the `if` is predicted unlikely (opcode heuristic, constant not zero). Comparisons with zero get no prediction, so a
+  `bool` local tested afterwards (`bool isOnRoad = kind(&p) == 1; if (!isOnRoad) ...`) leaves the branch at even odds
+  and the target arm is tried first; combine joins the two tests later, so the compare itself is the same
+  (MMI3GApplication `trackRoundabout`).

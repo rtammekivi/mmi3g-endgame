@@ -4363,6 +4363,7 @@ split src/MMI3GApplication/nav/maneuverScreen.cc
 split src/MMI3GApplication/nav/mostStreetSend.cc
 split src/MMI3GApplication/nav/rerouteInfo.cc
 split src/MMI3GApplication/nav/roundaboutSquare.cc
+split src/MMI3GApplication/nav/trackRoundabout.cc
 split src/MMI3GApplication/nav/routeLoading.cc
 split src/MMI3GApplication/nav/startAnnouncement.cc
 split src/MMI3GApplication/nav/streetEnd.cc

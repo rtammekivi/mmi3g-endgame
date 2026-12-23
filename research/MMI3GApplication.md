@@ -2532,9 +2532,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - `082ef9e8` (joins the marks of two lane sets): the set is spilled where the original keeps it in `r12`, the index lands in `r12` instead
   of `r13` and the frame is 48 instead of 44. Ruled out: `const` parameters, every order of the declarations, split tests, `i + 1`
   instead of a named next index.
-- `082ee14c` (follows a roundabout to its reference point): blocks and calls agree with an inlined part for the two member constructors
-  and a `for` over the tree that always ends in its first round. Ours keeps the address of the way tree in `r13` through the loop, the
-  original computes it at each use and so has `r13` free for `pointCount`. `while`, `do`, `for (;;)` and `goto` loops give the same.
 - `082ca694` (drops oncoming ways of a cross): 3 of 4 functions of the family match (`zfCounterWays.cc`). Code agrees with one index for both loops and
   `isSet`/`kindOf` helpers; the registers do not: the original has `&cross->m_way` in `r8`, ours in `r13` because it lives on into the last loop.
 - `082cc558` (oncoming flag of a cross): 7 lines left, all in the loop test `i >= 0 && sides != 3`: the shifted sign and the comparison sit in
