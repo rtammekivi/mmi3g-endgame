@@ -120,11 +120,13 @@ private:
 class CLimList {
 public:
     CLimList();
+    ~CLimList();
     CLimList &operator=(const CLimList &other) __asm__("FUN_08ea14b8");
     int read(const char *data, int size) __asm__("FUN_08ea13f4");
     CLimIterator begin() const __asm__("FUN_0821119c");
     CLimIterator end() const __asm__("FUN_082111c4");
     int getCount() const __asm__("FUN_08206160");
+    int getSize() const __asm__("FUN_08ea0cd8");
     void trace(CLimTracer &tracer) const __asm__("FUN_08ea0c24");
     CRequestItem *getItem(int index) const { return m_items.getItem(index); }
 

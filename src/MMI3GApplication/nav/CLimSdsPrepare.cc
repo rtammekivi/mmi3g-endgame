@@ -6,6 +6,8 @@
 extern "C" char *strcpy(char *target, const char *source);
 extern "C" int sscanf(const char *text, const char *format, ...);
 
+extern const char s_freePath[] __asm__("s_0991c36c");
+extern const char s_freeSendError[] __asm__("s_0991c3a0");
 extern const char s_number[] __asm__("s_0991c440");
 extern const char s_sendError[] __asm__("s_0991c444");
 extern const char s_empty[] __asm__("s_0991c484");
@@ -40,6 +42,7 @@ struct SLimTextMessage {
 class CLimSDSFreeList : public CLimFunction {
 public:
     CLimSDSFreeList(SNavDataQueue *results, SNavDataQueue *writer, int index, int reader, CLimPoiSearcher *searcher);
+    int handleRequest(const SLimMostRequest *request, SLimJob *job) __asm__("FUN_08efee58");
     int handleLwtResult(SLimJob *job) __asm__("FUN_08efeee8");
 };
 
@@ -57,6 +60,22 @@ CLimSDSFreeList::CLimSDSFreeList(SNavDataQueue *results, SNavDataQueue *writer, 
     : CLimFunction(results, writer, index, reader, searcher)
 {
     m_24 &= ~2;
+}
+
+int CLimSDSFreeList::handleRequest(const SLimMostRequest *request, SLimJob *job)
+{
+    int result = 0;
+    SLimLwtData *data = job->m_data;
+    char *path = data->m_options.m_text;
+    job->m_request->m_type = 4903;
+    copyLitText(path, request->m_8, 256);
+    navTrace(&limTrace, 3, s_freePath, path);
+    data->m_kind = 14;
+    if (!sendRequest(job)) {
+        navTrace(&limTrace, 0, s_freeSendError);
+        result = -1;
+    }
+    return result;
 }
 
 int CLimSDSFreeList::handleLwtResult(SLimJob *job)

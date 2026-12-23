@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/nav -Isrc/MMI3GApplication/tmc */
-/* asmtree-syms: _ZN12CLimFunctionC2EP13SNavDataQueueS1_iiP15CLimPoiSearcher=0x08f03f14 strcpy=0x08048cd0 _ZN13CLimKillRouteC1EP13SNavDataQueueS1_iiP15CLimPoiSearcher=0x08f00228 _ZTV13CLimKillRoute=0x0991c990 _ZN11CLimNewTripC1EP13SNavDataQueueS1_iiP15CLimPoiSearcher=0x08f00450 _ZTV11CLimNewTrip=0x0991ca24 */
+/* asmtree-syms: _ZN12CLimFunctionC2EP13SNavDataQueueS1_iiP15CLimPoiSearcher=0x08f03f14 strcpy=0x08048cd0 _ZN8CLimListC1Ev=0x08ea0e10 _ZN8CLimListD1Ev=0x08203350 _ZN12CLimIteratorD1Ev=0x0820ed16 _ZN12CRequestTextC1Ev=0x0821116c _ZN13CLimKillRouteC1EP13SNavDataQueueS1_iiP15CLimPoiSearcher=0x08f00228 _ZTV13CLimKillRoute=0x0991c990 _ZN11CLimNewTripC1EP13SNavDataQueueS1_iiP15CLimPoiSearcher=0x08f00450 _ZTV11CLimNewTrip=0x0991ca24 */
 #pragma interface
 #include "CLim.h"
 
@@ -34,6 +34,33 @@ struct SLimLwtKillRequest {
     int m_isAll;
 };
 
+struct SLimTripRequest {
+    unsigned m_number;
+    int m_type;
+    int m_handle;
+    int m_amount;
+    int m_points[32];
+    int m_144;
+    int m_148;
+    int m_size;
+    char m_data[1024];
+};
+
+class CRequestText {
+public:
+    CRequestText();
+    const char *getText() const __asm__("FUN_08e9d294");
+
+private:
+    int m_0[66];
+};
+
+class CRequestItem {
+public:
+    int getKind(int *kind) const __asm__("FUN_08e9f1c4");
+    int read(CRequestText *text) const __asm__("FUN_08e9fd60");
+};
+
 class CLimKillRoute : public CLimFunction {
 public:
     CLimKillRoute(SNavDataQueue *results, SNavDataQueue *writer, int index, int reader, CLimPoiSearcher *searcher);
@@ -52,6 +79,7 @@ public:
     int startNear(const SLimMostRequest *request, SLimJob *job, const CISLitColumns *columns) __asm__("FUN_08f00a18");
     void sendErrorMessage(unsigned number) __asm__("FUN_08f00ab4");
     int accepts(const CLimFilter *filter) __asm__("FUN_08f00b2c");
+    int readNote(const SLimTripRequest *request, SLimEntry *entry) __asm__("FUN_08f00ba4");
 };
 
 CLimKillRoute::CLimKillRoute(SNavDataQueue *results, SNavDataQueue *writer, int index, int reader, CLimPoiSearcher *searcher)
@@ -156,4 +184,24 @@ int CLimNewTrip::accepts(const CLimFilter *filter)
     else
         result = 0;
     return result;
+}
+
+int CLimNewTrip::readNote(const SLimTripRequest *request, SLimEntry *entry)
+{
+    int isFound = 0;
+    CLimList list;
+    if (list.read(request->m_data, request->m_size)) {
+        for (CLimIterator item = list.begin(); !isFound && item != list.end(); ++item) {
+            int kind;
+            (*item)->getKind(&kind);
+            if (kind == 121) {
+                isFound = 1;
+                CRequestText text;
+                (*item)->read(&text);
+                copyLitText(entry->m_text, text.getText(), sizeof(entry->m_text));
+                entry->m_kind = kind;
+            }
+        }
+    }
+    return isFound;
 }

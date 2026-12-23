@@ -1,8 +1,9 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/nav -Isrc/MMI3GApplication/tmc */
-/* asmtree-syms: _ZN12CLimFunctionC2EP13SNavDataQueueS1_iiP15CLimPoiSearcher=0x08f03f14 memset=0x0804b7cc strcpy=0x08048cd0 _ZN20CLimTryBestMatchPlusC1EP13SNavDataQueueS1_iiP15CLimPoiSearcher=0x08eff4c4 _ZTV20CLimTryBestMatchPlus=0x0991c51c _ZN16CLimTryBestMatchC1EP13SNavDataQueueS1_iiP15CLimPoiSearcher=0x08effba8 _ZTV16CLimTryBestMatch=0x0991c818 */
+/* asmtree-syms: _ZN12CLimFunctionC2EP13SNavDataQueueS1_iiP15CLimPoiSearcher=0x08f03f14 _ZN8CLimListC1Ev=0x08ea0e10 _ZN8CLimListD1Ev=0x08203350 _ZN12CLimIteratorD1Ev=0x0820ed16 _ZN12CRequestTextC1Ev=0x0821116c memcpy=0x08049910 memset=0x0804b7cc strcpy=0x08048cd0 _ZN20CLimTryBestMatchPlusC1EP13SNavDataQueueS1_iiP15CLimPoiSearcher=0x08eff4c4 _ZTV20CLimTryBestMatchPlus=0x0991c51c _ZN16CLimTryBestMatchC1EP13SNavDataQueueS1_iiP15CLimPoiSearcher=0x08effba8 _ZTV16CLimTryBestMatch=0x0991c818 */
 #pragma interface
 #include "CLim.h"
 
+extern "C" void *memcpy(void *target, const void *source, unsigned size);
 extern "C" void *memset(void *target, int value, unsigned size);
 extern "C" char *strcpy(char *target, const char *source);
 
@@ -14,13 +15,66 @@ extern const char s_matchSendError[] __asm__("s_0991c85c");
 extern const char s_noBestMatch[] __asm__("s_0991c89c");
 extern const char s_init[] __asm__("s_0991c8bc");
 
+extern const char s_dump[] __asm__("s_0991c644");
+extern const char s_dumpHandle[] __asm__("s_0991c65c");
+extern const char s_dumpRange[] __asm__("s_0991c670");
+extern const char s_dumpAmount[] __asm__("s_0991c690");
+extern const char s_dumpList[] __asm__("s_0991c6b8");
+extern const char s_dumpNext[] __asm__("s_0991c6e8");
+extern const char s_dumpEntry[] __asm__("s_0991c710");
+extern const char s_result[] __asm__("s_0991c728");
+extern const char s_message[] __asm__("s_0991c750");
+extern const char s_noMemory[] __asm__("s_0991c770");
+extern const char s_invalidHandle[] __asm__("s_0991c7c8");
+
+class CLimText {
+public:
+    virtual const char *getText() const;
+};
+
+class CRequestText {
+public:
+    CRequestText();
+    const char *getText() const __asm__("FUN_08e9d294");
+    const CLimText *getContent() const __asm__("FUN_0820ed3a");
+
+private:
+    int m_0[66];
+};
+
+class CRequestItem {
+public:
+    int getKind(int *kind) const __asm__("FUN_08e9f1c4");
+    int read(CRequestText *text) const __asm__("FUN_08e9fd60");
+};
+
+int readNumber(const char *data, int size, const char **end, unsigned *number) __asm__("FUN_08e9dd04");
+int writeNumber(char *data, int size, char **end, unsigned number) __asm__("FUN_08e9d578");
+
+struct SLimMatchMessage {
+    SLwtMessage m_header;
+    int m_error;
+    int m_handle;
+    unsigned m_first;
+    unsigned m_last;
+    int m_amount;
+    unsigned char m_options;
+    int m_32[2];
+    char m_data[1024];
+};
+
 struct SLimMatchRequest {
     unsigned m_number;
     int m_type;
     int m_handle;
     int m_first;
     int m_amount;
-    unsigned m_flags;
+    unsigned m_isFirst : 1;
+    unsigned m_isSecond : 1;
+    unsigned m_isThird : 1;
+    unsigned : 2;
+    unsigned m_isPlain : 1;
+    unsigned m_isExtended : 1;
     int m_24;
     int m_28;
 };
@@ -30,8 +84,9 @@ struct SLimMatchList {
     int m_first;
     int m_last;
     int m_amount;
-    char m_options;
-    char m_17[15];
+    unsigned char m_options;
+    int m_size;
+    char m_data[8];
 };
 
 struct SLimMatchResult {
@@ -45,7 +100,10 @@ public:
     CLimTryBestMatchPlus(SNavDataQueue *results, SNavDataQueue *writer, int index, int reader, CLimPoiSearcher *searcher);
     int handleRequest(const SLimMatchRequest *request, SLimJob *job) __asm__("FUN_08eff540");
     int initResult(unsigned number, int size) __asm__("FUN_08eff634");
+    void sendResult() __asm__("FUN_08eff690");
     void sendErrorMessage(unsigned number) __asm__("FUN_08eff6d0");
+    void dumpMessage() __asm__("FUN_08eff748");
+    int handleLwtResult(SLimJob *job) __asm__("FUN_08eff93c");
 
 private:
     int m_listSize;
@@ -100,6 +158,35 @@ void CLimTryBestMatchPlus::sendErrorMessage(unsigned number)
         strcpy(error->m_text, s_noMatch);
         commitResult(m_size);
         navTrace(&limTrace, 0, s_errorSent, number);
+    }
+}
+
+void CLimTryBestMatchPlus::dumpMessage()
+{
+    navTrace(&limTrace, 1, s_dump);
+    navTrace(&limTrace, 1, s_dumpHandle, m_result->m_handle);
+    navTrace(&limTrace, 1, s_dumpRange, m_result->m_first, m_result->m_last);
+    navTrace(&limTrace, 1, s_dumpAmount, m_result->m_amount, m_result->m_options);
+    unsigned amount = 0;
+    const char *data = m_result->m_data;
+    readNumber(data, 4, &data, &amount);
+    navTrace(&limTrace, 1, s_dumpList, amount);
+    CLimList list;
+    int size = m_listSize - 28;
+    for (unsigned i = 0; (i < amount && size > 0) != 0; i++) {
+        list.read(data, size);
+        data += list.getSize();
+        size -= list.getSize();
+        if (size) {
+            navTrace(&limTrace, 1, s_dumpNext, i);
+            for (CLimIterator item = list.begin(); item != list.end(); ++item) {
+                CRequestText text;
+                int kind;
+                (*item)->getKind(&kind);
+                (*item)->read(&text);
+                navTrace(&limTrace, 1, s_dumpEntry, i, kind, text.getContent()->getText());
+            }
+        }
     }
 }
 

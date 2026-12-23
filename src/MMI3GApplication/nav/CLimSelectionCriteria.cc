@@ -148,3 +148,41 @@ void CLimSelectionCriteria::addIndex(int index)
     if (kind && !contains(kind))
         add(kind);
 }
+
+void CLimSelectionCriteria::addMask(unsigned long long mask)
+{
+    unsigned short i = 0;
+    while ((i < 34 && mask) != 0) {
+        if ((int)(mask & 1))
+            addIndex(i);
+        i++;
+        mask >>= 1;
+    }
+}
+
+int CLimSelectionCriteria::handleLwtResult(SLimJob *job)
+{
+    if (job->m_filter.getState() == 1) {
+        if (initResult(job->m_filter.getNumber())) {
+            if (!(((const SLimCriteriaMessage *)job->m_message)->m_mask >> 34 & 1))
+                add(4096);
+            sendResult();
+        }
+    } else if (job->m_values[0]) {
+        if (initResult(job->m_filter.getNumber()))
+            sendResult();
+    } else if (initResult(job->m_filter.getNumber())) {
+        unsigned long long mask = ((const SLimCriteriaMessage *)job->m_message)->m_mask;
+        if (mask) {
+            if (job->m_kind == 4) {
+                unsigned long long hasText = mask >> 5 & 1;
+                if ((int)hasText)
+                    add(127);
+            } else {
+                addMask(mask);
+            }
+        }
+        sendResult();
+    }
+    return 1;
+}
