@@ -59,7 +59,8 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   "still referenced" arm on: `r9` in the firmware, `r11` in ours, so `r11` (the constant 1) and `r12` (the lookup's address)
   are live behind that arm there, though nothing reads them. Needed: `if (name != NULL && owner != NULL) return -26;`, the
   "still referenced" arm first, level `INFO` in its trace. Ruled out: both arm orders, `goto` exits, where `dev` is
-  declared, a separate result, an inline helper for the storage device, a variable for the constant 1.
+  declared, a separate result, an inline helper for the storage device, a variable for the constant 1, an outer loop that
+  never repeats, two identical exits, any single statement in two identical arms.
 - `main` (08064200): 157 halfwords, all registers and the entry of the third inlined label lookup loop. Needed: the
   lookup's `end` after its `strlen`, a separate index for the `W` option. The switch in flag order matches.
 - `res_storagedev_if_ctl` (0805c780): 3264 bytes, drafted to about 0.91 similarity, registers and block order differ.
@@ -73,13 +74,15 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   shows where. Needed: set items in the order 11, 12, 13, 4, the file definition item directly before the CRC list item (`case
   14`), two copy items between that and `case 15`, `filedefs[nfiledefs++]` in the call, an unused first `malloc`. Ruled
   out: all other case orders (1100 samples), pointer and length locals in the copy items, the forms of `found`, statement
-  orders and temporaries in `case 15`, a skip flag or a second cleanup in place of the `goto`.
-- `res_storagedev_if_mount` (0805d440): 107 halfwords at the exact size, spill slots and registers only. Needed: the hex dump
-  as an inline function with `p < data + size`, the retry loop as `while (ret != 0 && tries--)` with `ret = 0` in the other
-  arm, `tries--` before `while (tries > 0 && ret != 0)`, `putchar` as a call, the result in the last event's `f00`,
-  `tool_fsys_check(device, 3)`. 28 unused locals fix the slots (99 left), so the original has more pseudos before the loop;
-  the address of the `anon_filedb` arguments then still gets a register, the firmware recomputes it for each store. Ruled
-  out: scope, order, initialiser, literal and `volatile` forms of the arguments, eleven forms of the hex dump.
+  orders and temporaries in `case 15`, a skip flag or a second cleanup in place of the `goto`, any single
+  statement in two identical arms.
+- `res_storagedev_if_mount` (0805d440): 8 halfwords at the exact size, all of them stack slots: the hex dump's `data + size`
+  sits behind two address slots in the firmware (48, 40, 44) and before them in ours (40, 44, 48); every register matches.
+  Needed: the hex dump as an inline function with `while (p < data + size)` and `if (p[i] >= 0x20 && p[i] <= 0xe0)
+  putchar(p[i]); else putchar('.');`; `if (tool_assisted_stat_keyword(...) != 0) ret = -11; else ret = 0; if (ret == -11)
+  {...}` in the loop that ends `while (ret != 0 && tries--)`; `if (dev->base.owner == NULL) { ret = -8; } else {...}` behind
+  `res_filedb_create`; `tries--` before `while (tries > 0 && ret != 0)`, the result in the last event's `f00`,
+  `tool_fsys_check(device, 3)`. Ruled out for the slot: 60 forms of the hex dump and its loop, unused locals.
 - `tool_do_qkcp` (080627e0, `tool_copy` in `tool.h`): 3488 of 3552 bytes, 0.80 similarity; prologue, frame, all calls and
   line numbers match. The firmware puts the final error trace in line after the `-18` result, ours after the `-25` one.
   Needed: `env = { 0 }` and the buffers declared after the flags trace, `status` and `shared` set after the `memset`, both

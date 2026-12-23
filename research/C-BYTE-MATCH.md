@@ -10430,3 +10430,6 @@ from the final code.
   otherwise unused parameter tested with two identical arms (`if (mode) f(x); else f(x);`) does that: the arms merge
   late. The same shape also moves reload and rename registers behind it (`tool_scramble_file`: a trace in both arms), so
   sweep it over single statements when only scratch registers differ from some point on.
+- **"The original has more pseudos"** is often a condition written on the result instead of the call: `if (f() != 0) ret =
+  -11; else ret = 0; if (ret == -11) {...}` or `if (p == NULL) { ret = -8; } else {...}` for `ret = -8; if (p != NULL)
+  {...}`. Doubling one statement at a time (`if (ret) s; else s;`) finds the place, then look for the natural form there.
