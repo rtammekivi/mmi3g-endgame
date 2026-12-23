@@ -1926,6 +1926,45 @@ void *hddMgrThreadBuffer(hddmgr_t *mgr, unsigned size)
     return buf;
 }
 
+int hddMgrMountOpen(resmgr_context_t *ctp, io_open_t *msg, RESMGR_HANDLE_T *handle, void *extra)
+{
+    hddmgr_t *mgr = (hddmgr_t *)handle;
+    char path[0x400];
+    char name[0x400];
+    IOFUNC_ATTR_T *dev;
+    RESMGR_OCB_T *ocb;
+    int err;
+    unsigned responseLen = 0;
+
+    if (ctp == NULL || msg == NULL || handle == NULL)
+        return EINVAL;
+    if (!hddMgrConnectFits(mgr, &msg->connect))
+        return EMSGSIZE;
+    if ((dev = hddMgrGetDev(mgr, ((struct _io_connect *)ctp->msg)->handle)) == NULL)
+        return ENOSYS;
+    if (hddMgrMountPath(dev, &msg->connect, path) == NULL)
+        return ENOMEM;
+    if (hddMgrConnectPath(dev, &msg->connect, name, sizeof(name)) == NULL)
+        return ENOMEM;
+    if ((ocb = (RESMGR_OCB_T *)mgr->mount.funcs->ocb_calloc(ctp, dev)) == NULL)
+        return ENFILE;
+    ocb->f20 = strdup(path);
+    ocb->name = strdup(name);
+    hddMgrClientCred(mgr, ctp, msg->connect.ioflag);
+    err = (ocb->fd = _connect(0, ocb->f20, msg->connect.mode,
+                              (msg->connect.ioflag & ~3) | ((msg->connect.ioflag - 1) & 3), msg->connect.sflag,
+                              _IO_CONNECT_OPEN, 0, msg->connect.access, msg->connect.file_type,
+                              msg->connect.extra_type, msg->connect.extra_type ? msg->connect.extra_len : 0, extra,
+                              responseLen, NULL, NULL)) == -1 ? errno : EOK;
+    hddMgrClientCred(mgr, NULL, 0);
+    hddMgrTrace(mgr, 7, ctp, ocb->name, "OPEN accomplished with: %s.", strerror(err));
+    if (err == EOK)
+        err = iofunc_ocb_attach(ctp, msg, &ocb->hdr, dev, NULL);
+    else
+        mgr->mount.funcs->ocb_free(&ocb->hdr);
+    return err;
+}
+
 int hddMgrMountUnlink(resmgr_context_t *ctp, io_unlink_t *msg, RESMGR_HANDLE_T *handle, void *reserved)
 {
     hddmgr_t *mgr = (hddmgr_t *)handle;
@@ -2402,6 +2441,24 @@ int hddMgrMountOpenfd(resmgr_context_t *ctp, io_openfd_t *msg, RESMGR_OCB_T *ocb
         mgr->mount.funcs->ocb_free(nocb);
     hddMgrTrace(mgr, 7, ctp, ocb->name, "OPENFD accomplished with: %s.", strerror(err));
     return err;
+}
+
+int hddMgrMountFdinfo(resmgr_context_t *ctp, io_fdinfo_t *msg, RESMGR_OCB_T *ocb)
+{
+    hddmgr_t *mgr;
+    int len;
+    int err;
+    int n;
+
+    if (ctp == NULL || msg == NULL || ocb == NULL)
+        return EINVAL;
+    mgr = (hddmgr_t *)ocb->hdr.attr->attr.mount;
+    len = msg->i.path_len;
+    err = (n = iofdinfo(ocb->fd, msg->i.flags, &msg->o.info, (char *)(&msg->o + 1),
+                        ctp->msg_max_size - ctp->offset - sizeof(msg->o))) == -1 ? errno : EOK;
+    _IO_SET_FDINFO_LEN(ctp, n);
+    hddMgrTrace(mgr, 7, ctp, ocb->name, "FDINFO accomplished with: %s.", strerror(err));
+    return err != EOK ? err : _RESMGR_PTR(ctp, &msg->o, sizeof(msg->o) + (len < n ? len : n));
 }
 
 int hddMgrMountLock(resmgr_context_t *ctp, io_lock_t *msg, RESMGR_OCB_T *ocb)
