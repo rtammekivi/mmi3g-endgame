@@ -1,10 +1,13 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fno-builtin -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: memset=0x0804b7cc memcpy=0x08049910 strlen=0x0804cc08 __ashldi3=0x08048cec strcpy=0x08048cd0 _ZN17CISLitSearchMatchC1Ev=0x08301d88 _ZN16CISLitSearchPoolC1EP14CISLitDatabase=0x08ccb574 _Znwj=0x0807e738 _ZdlPv=0x0807e414 _ZN14CISLitLocationC1Ev=0x0822c3c6 _ZN14CISLitLocationC1Eit=0x08c9e3b0 _ZN12CISLitSearchD1Ev=0x08cd1734 _ZN16CISLitSearchSlotC1EP14CISLitDatabase=0x08ccd97c */
+/* asmtree-syms: memset=0x0804b7cc memcpy=0x08049910 strlen=0x0804cc08 __ashldi3=0x08048cec strcpy=0x08048cd0 strncpy=0x0804b1ac sprintf=0x0804bf58 _ZN17CISLitSearchMatchC1Ev=0x08301d88 _ZN16CISLitSearchPoolC1EP14CISLitDatabase=0x08ccb574 _Znwj=0x0807e738 _ZdlPv=0x0807e414 _ZN14CISLitLocationC1Ev=0x0822c3c6 _ZN14CISLitLocationC1Eit=0x08c9e3b0 _ZN12CISLitSearchD1Ev=0x08cd1734 _ZN16CISLitSearchSlotC1EP14CISLitDatabase=0x08ccd97c */
 #include "CISLitSearchPool.h"
 
 extern "C" void *memset(void *target, int value, unsigned size);
 extern "C" unsigned strlen(const char *text);
 extern "C" char *strcpy(char *target, const char *source);
+extern "C" char *strncpy(char *target, const char *source, unsigned size);
+extern "C" int sprintf(char *target, const char *format, ...);
+extern const char s_number[] __asm__("s_09827a9c");
 extern const char s_noName[] __asm__("s_09827a80");
 extern const char s_comma[] __asm__("s_09827a84");
 extern const char s_noPrefix[] __asm__("s_09827aa0");
@@ -433,4 +436,110 @@ int CISLitSearchPool::openResult(int index, CISLitColumns *columns, unsigned lon
         }
     }
     return isFound;
+}
+
+static inline int isPresent(int index) { return index >= 0; }
+
+static inline int isAtMost(int value, int limit) { return value <= limit; }
+
+static inline int isNumeric(int kind) { return (unsigned)(kind - 4) <= 2; }
+
+int CISLitSearchPool::readColumns(CISLitSearchSlot *slot, CISLitColumns *columns)
+{
+    int index = -1;
+    int column = 0;
+    columns->m_areas[0].reset();
+    columns->m_areas[1].reset();
+    columns->m_areas[2].reset();
+    columns->m_mode = 0;
+    columns->m_side = 0;
+    columns->m_level = 0;
+    columns->m_separator = slot->m_search.m_hasNext;
+    columns->m_lastType = 36;
+    columns->m_text[0] = 0;
+    do {
+        index = slot->m_search.findAncestorChild(index);
+        if (index >= 0) {
+            const CISLitSearchEntry *entry = slot->m_search.getEntry(index);
+            if (entry->m_type == CISLitSearchEntry::TypeRoot)
+                continue;
+            if (entry->m_type == CISLitSearchEntry::TypeLocation) {
+                columns->m_type = 34;
+                continue;
+            }
+            if (entry->m_type == CISLitSearchEntry::TypePoi) {
+                columns->m_type = 35;
+                continue;
+            }
+            if (column < CISLitColumns::ColumnAmount) {
+                while (column < CISLitColumns::ColumnAmount && columns->getSearchType(column) != entry->m_type) {
+                    columns->m_columns[column].m_text[0] = 0;
+                    column++;
+                }
+                if (column >= CISLitColumns::ColumnAmount)
+                    return 0;
+                columns->m_type = column;
+                if (isNumeric(entry->m_kind)) {
+                    if (entry->m_value > 0 || entry->m_text[0])
+                        sprintf(columns->m_columns[column].m_text, s_number, entry->m_value);
+                } else {
+                    strcpy(columns->m_columns[column].m_text, entry->m_text);
+                }
+                column++;
+                if (entry->m_total) {
+                    switch (entry->m_type) {
+                    case 2:
+                        columns->m_level = entry->m_firstValue;
+                        columns->m_areas[0] = entry->m_area;
+                        columns->m_areas[0].m_values[0] = 0;
+                        columns->m_areas[0].m_values[1] = 0;
+                        break;
+                    case 3:
+                        if (entry->m_area.isSet())
+                            columns->m_areas[1] = entry->m_area;
+                        break;
+                    case 4:
+                    case 5:
+                        columns->m_mode = entry->m_firstValue;
+                        if (entry->m_area.isSet())
+                            columns->m_areas[1] = entry->m_area;
+                        break;
+                    case 6:
+                    case 7:
+                    case 8:
+                    case 9:
+                    case 10:
+                        if (entry->m_area.isSet())
+                            columns->m_areas[2] = entry->m_area;
+                        break;
+                    case 13:
+                    case 15:
+                    case 17:
+                    case 18:
+                        if (entry->m_area.isSet())
+                            columns->m_areas[2] = entry->m_area;
+                        columns->m_lastType = entry->m_type == 15 ? 23 : 21;
+                        strncpy(columns->m_text, slot->m_search.getName(), sizeof(columns->m_text));
+                        break;
+                    case 12:
+                        columns->m_side = entry->m_value;
+                        break;
+                    case 11:
+                    case 14:
+                    case 16:
+                        break;
+                    }
+                }
+            } else {
+                column = CISLitColumns::ColumnAmount + 1;
+            }
+        }
+    } while (isPresent(index) & isAtMost(column, CISLitColumns::ColumnAmount));
+    for (int i = column; i < CISLitColumns::ColumnAmount; i++)
+        columns->m_columns[i].m_text[0] = 0;
+    if (slot->m_search.getCurrent().m_kind == CISLitSearchEntry::KindRange) {
+        columns->m_lastType = 27;
+        slot->m_search.getRangeTexts(columns->m_text, sizeof(columns->m_text));
+    }
+    return 1;
 }

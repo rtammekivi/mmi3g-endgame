@@ -16,7 +16,7 @@ struct CISLitSearchList {
 
 class CISLitSearchEntry {
 public:
-    enum { TextSize = 120, ChildAmount = 8, KindRoot = 1, TypeLocation = 99, TypeStreet = 10, TypeName = 16 };
+    enum { TextSize = 120, ChildAmount = 8, KindRoot = 1, KindRange = 2, TypeRoot = 1, TypeCrossing = 9, TypeStreet = 10, TypeName = 16, TypePoi = 19, TypeLocation = 99 };
 
     CISLitSearchEntry();
     void reset() __asm__("FUN_08cd14a0");
