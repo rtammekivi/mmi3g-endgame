@@ -284,8 +284,6 @@ Parked drafts (instruction count ours/original, main difference):
 
 - `SysCallMgr_RecvResp` (0x34e28): 161/164; original keeps mgr/resp/ret in r9/r10/r11 with the slot in r8 and separate epilogue paths, ours mgr r8, ret r10.
 - `SysCallMgr_Init` (0x34b20): 358/363; original spills both the `a4` and `startId` arguments to the frame and shares a zero register for the slot-init stores.
-- `ISSpm_Init` (0x33068), `ISPrompter_Init` (0x33958), `ISRecognizer_Init` (0x34668): 202/203; original keeps `out` spilled to the frame and `ret` in r10, ours ret in r11/r13.
-- `FUN_00032da8` (0x32da8, `sISSpm_CbGetVersionInfo`), `FUN_00033698` (0x33698, prompter `CbCheckOtd`), `FUN_000343a8` (0x343a8, recognizer `CbCheckDsr`, its NeedVerStr text says `sISSpm_CbGetVersionInfo`), `FUN_000324e4` (0x324e4, `sISGcfGdm_CbGetDlgVerInfo`), `FUN_00031c90` (0x31c90, `sISCommon_CbCommon`, decrements the pending count): 256/256 (259/259), 9 diff blocks; original stores `r4` to r8 after the r14 push and keeps `pair` in r1 with `pair->text` loaded first, ours reloads through r2 (a `pair` local, `cur->val` spelled out, `(pair = cur->val) != NULL` in the test and `t = pair->text` / `hv = pair->head->val` comma forms all leave the same 9 blocks: ours loads `pair->head` first and `pair->text` in the `bsrf` slot).
 - `FUN_0003c7f8` (0x3c7f8, `sRmssSub_ChStop`): 204/214; original keeps sub in r9, ret r11, rc r10 and an extra r13, spills the `CDM_ThrowMsg` first argument.
 - `FUN_0003ab44` (0x3ab44, `sRmss_RmDispatchThread`): 262/259; original keeps the pulse type as an unsigned short in r8 across the errno/strerror calls and one fewer callee-saved register.
 

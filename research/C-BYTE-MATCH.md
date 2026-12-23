@@ -10242,3 +10242,9 @@ from the final code.
 - Two flags that only ever hold 0 or 1, tested together: `(found == 0) & (ret == 0)` folds to `(found | ret) == 0`
   (`or`, `tst`), where the original has `xor #1` on each and an `and`. `(found != 1) & (ret == 0)` keeps the pair;
   combine turns either test into `x ^ 1` because every set of the variable is 0 or 1 (`scfservice_searchdatacb.c`).
+- Two fields of a list node passed to one call, the second through the node's `next`: `f(c, p->val, p->next->val)`
+  loads `p->next` ahead of every argument register, so `p` and the next node need two registers and the `p->val` load
+  lands in the `bsrf` slot. The original's `mov.l @(20,r1),r5; mov.l @r1,r1; mov.l @(20,r1),r6` is one pointer walked
+  on: `name = p->val; p = p->next; f(c, name, p->val)` (`isspm_cbgetversioninfo.c`).
+- A parameter copy (`mov r4,r8`) that the original emits after the constant initialisers instead of first is a local
+  declared after them, `T *d = s;`, used for every access; the null test still reads the parameter.
