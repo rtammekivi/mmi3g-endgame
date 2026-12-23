@@ -4766,3 +4766,5 @@ Differences are the number of instructions of the best draft that differ.
     `CGFixed` expressions without locals (`w1 = (3vvv - 6vv + 4) / 6` and so on, `v = CGFixed(i) / CGFixed(256)`). What differs is how
     the two groups of three words at 1752 and 1776 are cleared: the firmware steps a pointer. Ruled out: `CGFixed` members and
     arrays, a value initialised struct of two or three words, nested structs.
+  - `08eef930` (`CSensorAdapter`: address and size of a part of the shared navigation memory): `*data = 0` is stored before the arguments are set
+    up in the firmware, here after them. Ruled out: every order of the four initialisations.
