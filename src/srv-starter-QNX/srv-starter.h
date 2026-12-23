@@ -258,11 +258,11 @@ typedef union {
 #define DCMD_HBSRVSTR_WAIT_ALL_PKG_STATE 0x40040509
 #define DCMD_HBSRVSTR_GET_PACKAGE_INFO_BLK 0xc310050b
 
-void utils_debug(const char *fmt, ...) __asm__("FUN_080421b0");
-void utils_error(int severity, const char *fmt, ...) __asm__("FUN_08042294");
-int utils_joinProcess(int pid) __asm__("FUN_08042464");
-int utils_spawnProcess(const char *name, const char *args, char **env, int prio, int silent, int wait, int detached)
-    __asm__("FUN_08042568");
+void utils_debug(const char *fmt, ...);
+void utils_error(int severity, const char *fmt, ...);
+int utils_joinProcess(int pid);
+int utils_spawnProcess(const char *name, const char *args, char **env, int prio, int silent, int background,
+                       int detached);
 void utils_trace(int level, int event, const char *s);
 void utils_blockSignal(int sig, int block);
 void utils_chdir(const char *dir);
@@ -302,6 +302,7 @@ int startProcess(process_t *process) __asm__("FUN_080463e8");
 void terminateProcess(process_t *process, int exitCode) __asm__("FUN_0804667c");
 void childInterrupted(siginfo_t *pInfo) __asm__("FUN_080468dc");
 
+void sconfig_init(struct sconfig *config, const char *path) __asm__("FUN_08047554");
 interface_tab *sconfig_interfaceTab(void);
 process_tab *sconfig_processTab(void);
 package_tab *sconfig_packageTab(void);
