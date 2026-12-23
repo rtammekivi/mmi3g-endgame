@@ -28,6 +28,17 @@ struct CGColor {
 };
 
 struct CGGRPoint {
+    void set(int x, int y)
+    {
+        m_x = x;
+        m_y = y;
+    }
+    void copy(const CGGRPoint &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+    }
+
     int m_x;
     int m_y;
 };
@@ -75,6 +86,7 @@ public:
         m_stippleCount = 32;
     }
     void setLineWidth(int width) { m_lineWidth = width; }
+    void setColor(const CGColor &color) { m_color = *(const unsigned *)&color; }
 
     unsigned *m_buffer;
     unsigned m_color;
@@ -135,7 +147,11 @@ public:
     virtual ~CGGRFramebuffer();
 
 protected:
-    int m_4[4];
+    int supports(int feature) const { return (m_features & feature) != 0; }
+
+    int m_4[2];
+    int m_features;
+    int m_16;
 };
 
 class CGGRFramebufferBackend : public CGGRFramebuffer {

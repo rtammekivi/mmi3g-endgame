@@ -13,6 +13,13 @@ const double Pi = 3.14159265358979323846;
 struct CGProjectionPoint {
     CGProjectionPoint() : m_x(0.0), m_y(0.0) {}
     CGProjectionPoint(double x, double y) : m_x(x), m_y(y) {}
+    CGProjectionPoint &operator=(const CGProjectionPoint &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        return *this;
+    }
+    int operator==(const CGProjectionPoint &other) const { return m_x == other.m_x && m_y == other.m_y; }
     double x() const { return m_x; }
     double y() const { return m_y; }
 
@@ -22,6 +29,7 @@ struct CGProjectionPoint {
 
 struct CGProjectionSize {
     CGProjectionSize() : m_width(0), m_height(0) {}
+    CGProjectionSize(int width, int height) : m_width(width), m_height(height) {}
     CGProjectionSize(const CGProjectionSize &other) : m_width(other.m_width), m_height(other.m_height) {}
     CGProjectionSize &operator=(const CGProjectionSize &other)
     {
@@ -77,18 +85,31 @@ struct CGProjectionVector {
     float m_z;
 };
 
-class CGMapTransform {
-public:
+struct CGMapTransform {
     CGMapTransform();
-    const double *operator[](int row) const { return m_values[row]; }
+    CGMapTransform &operator=(const CGMapTransform &other)
+    {
+        m_xx = other.m_xx;
+        m_xy = other.m_xy;
+        m_x = other.m_x;
+        m_yx = other.m_yx;
+        m_yy = other.m_yy;
+        m_y = other.m_y;
+        return *this;
+    }
 
-private:
-    double m_values[2][3];
+    double m_xx;
+    double m_xy;
+    double m_x;
+    double m_yx;
+    double m_yy;
+    double m_y;
 };
 
 class CGProjectionCamera {
 public:
     CGProjectionCamera();
+    CGProjectionCamera &operator=(const CGProjectionCamera &other) __asm__("FUN_08d30b2a");
     const CGProjectionPoint &center() const { return m_center; }
 
     CGProjectionPoint m_center;
@@ -101,6 +122,7 @@ public:
 class CGMapProjection {
 public:
     CGMapProjection(const CGProjectionSize &size, float scale);
+    ~CGMapProjection();
     void limitPerspective() __asm__("FUN_09334d4c");
     void adjustPerspective(const CGProjectionPerspective &step) __asm__("FUN_09334e60");
     float toPixels(float scale) const __asm__("FUN_0933502c");
@@ -113,6 +135,8 @@ public:
     CGProjectionVector direction() const __asm__("FUN_093358c0");
     float toRadians(int latitude) const __asm__("FUN_09335c60");
     CGProjectionVector position() const __asm__("FUN_09335e7c");
+    const CGProjectionPoint &carOffset() const { return m_carOffset; }
+    const CGProjectionViewport &viewport() const { return m_viewport; }
 
 private:
     float m_pitch;
