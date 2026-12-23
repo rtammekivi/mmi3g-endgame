@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: _ZN10CISPosTwidC1Eii=0x08ee22d8 _ZN10CISPosTwidC1ERKS_=0x08ee60da _ZN21CISPosJunctionPointerC1Eii=0x08ee24dc _ZN21CISPosJunctionPointerC1E10CISPosTwid=0x08ee616c _ZN21CISPosJunctionPointerD1Ev=0x08ee2520 __movstrSI12_i4=0x0804d180 __fpscr_values=0x09a61230 */
+/* asmtree-syms: _ZN10CISPosTwidC1Eii=0x08ee22d8 _ZN10CISPosTwidC1ERKS_=0x08ee60da _ZN21CISPosJunctionPointerC1Eii=0x08ee24dc _ZN21CISPosJunctionPointerC1E10CISPosTwid=0x08ee616c _ZN21CISPosJunctionPointerD1Ev=0x08ee2520 __movstrSI12_i4=0x0804d180 __fpscr_values=0x09a61230 _ZN10CISPosTwidC1Ev=0x08ee60c6 _ZN8CISPosXYC1Ev=0x08ee22bc */
 #include "CISPos.h"
 
 extern const char s_newFalt[] __asm__("s_09917a14");
@@ -186,5 +186,84 @@ void CISPosConnector::leaveRoad(CISPosFalt *falt)
         next->m_match.reset();
         next->m_match.add(value);
         next->m_state = CISPosFalt::State_64;
+    }
+}
+
+int absolute(int value) __asm__("FUN_08049574");
+int getTurnAngle(short from, short to) __asm__("FUN_08e80cf8");
+
+static inline int both(int a, int b)
+{
+    return a & b;
+}
+
+void CISPosConnector::turnAround(CISPosFalt *falt)
+{
+    if (!falt)
+        return;
+    IPath *path = falt->getPath();
+    if (!hasFalt(path->getTwid().getVid(), path->getTwid().isReverse() ^ 1)) {
+        CISPosFalt *next = succeed(path->getTwid().getVid(), path->getTwid().isReverse() ^ 1, falt);
+        if (next) {
+            next->m_offset = static_cast<int>(path->getLength() + 0.5f) - falt->m_offset;
+            next->m_turn = next->m_heading;
+            next->updateEndTurn();
+            next->m_state = CISPosFalt::State_53;
+        }
+    }
+    CISPosTwid target;
+    float nearest = 0.0f;
+    int turn = 0;
+    IPath *start = falt->getPath();
+    CISPosTwid twid(start->getTwid());
+    float angle = start->getEndAngle();
+    float way = falt->m_offset;
+    if (way < 80.0f) {
+        int isLeft = getTurnAngle(falt->m_endTurn, falt->m_turn) < 0;
+        while (way < 80.0f) {
+            CISPosJunctionPointer junction(twid);
+            if (!junction.isValid())
+                return;
+            IPath *next = 0;
+            IPathJunction *paths = junction.get();
+            int best = 0;
+            for (int i = 1; i < paths->getAmount(); i++) {
+                if (paths->getPath(i)->getTwid().getVid() == twid.getVid())
+                    continue;
+                short from = static_cast<short>(toHeading(paths->getPath(i)->getStartAngle()) + 0.5f);
+                short to = static_cast<short>(toHeading(angle) + 0.5f);
+                int difference = getTurnAngle(from, to);
+                if (both(isLeft != 0, difference > best) || both(!isLeft, difference < best) || !next) {
+                    best = difference;
+                    next = paths->getPath(i);
+                }
+            }
+            if (!next)
+                break;
+            way += absolute(static_cast<int>(next->getLength() + 0.5f));
+            turn += best;
+            twid = next->getTwid();
+            angle = next->getEndAngle();
+            CISPosXY foot;
+            float distance;
+            next->getOffset(toMap(*getLastPosition()), foot, -1.0f, distance);
+            if (distance < 25.0f && ((!isLeft && turn < -135 && turn > -170) || (isLeft && turn > 135 && turn < 170))) {
+                if (distance < nearest || !target.getVid()) {
+                    nearest = distance;
+                    target = next->getTwid();
+                }
+            }
+        }
+        if (target.getVid()) {
+            CISPosFalt *next = succeed(target, falt);
+            if (next) {
+                IPath *path = next->getPath();
+                float offset = path->getNearestOffset(toMap(*getLastPosition()));
+                next->m_offset = path->getLength() - offset;
+                next->m_turn = next->m_heading;
+                next->updateEndTurn();
+                next->m_state = CISPosFalt::State_53;
+            }
+        }
     }
 }
