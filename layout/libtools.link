@@ -586,9 +586,11 @@ object io_fmt_sync .text 0001aa90 0001ab38
 object io_fmt_default .text 0001ab38 0001ab94
 object io_init .text 0001adcc 0001ae9c
 object io_buf .text 0001ae9c 0001aef4
+object io_read .text 0001aef4 0001b33c
 object io_write .text 0001b33c 0001b71c
 object io_line_get .text 0001b71c 0001bc04
 object io_line_put .text 0001bc04 0001c000
+object io_seek_buffered .text 0001c000 0001c0ec
 object io_tell .text 0001c0ec 0001c134
 object io_header_set .text 0001c5a0 0001c670
 object io_fmt_getset .text 0001c670 0001c7c4
@@ -599,6 +601,7 @@ object io_fmt_csize_get .text 0001c8e4 0001ca80
 object io_basic .text 0001ca80 0001cb68
 object io_file .text 0001cb68 0001ccc0
 object io_seek .text 0001ccc0 0001ce84
+object io_file_open .text 0001ce84 0001d094 .rodata 0003e990 0003e9bc
 object io_fileinit .text 0001d094 0001d194
 object io_mem .text 0001d194 0001d2ac
 object io_mem_seek .text 0001d2ac 0001d308
