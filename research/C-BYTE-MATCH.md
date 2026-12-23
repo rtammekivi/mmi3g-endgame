@@ -9785,3 +9785,14 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A redundant `mov #1,r8` kept ahead of a call** when the delay slot of the previous branch already set it: ce2 has
   speculated `ret = 1` of two failed checks above their branches. postreload removes the second unless a label or a
   clobber separates them, so a draft that loses it differs in what reaches that block, not in the assignment.
+- **Stack arguments read through one shared base** (`mov #64,r0; add r14,r0; mov.l @(8,r0),r13; ...; mov.l @(12,r0),r2;
+  ...; mov.l @(4,r0),r3` where ours has `mov #72,r0; mov.l @(r0,r14),r13` per load): reload inherits the base only
+  while no label intervenes, and postreload turns a base used once into the indexed form. One `else if` arm per guard
+  leaves `ret = 1; goto end` blocks and labels between the tests at that point; a single condition (`(a == 0 || b == 0)
+  || (c == 0 || d == 0) || ... || Call() != 0`) has none (SSSProcess `Svox_Open`).
+- **One zero store through a second base register scheduled last** (`mov.l r0,@(4,r1)` after the other `= 0` stores
+  where the firmware has it in source order): sched2 orders the stores by their dependences, and a store through
+  another base depends only on stores of the same alias set. A field whose declared type no other store in the block
+  shares floats to the end: the field's type is wrong, not the statement order. `void *` at offset 68 failed; `int`
+  (shared with the other zeroed fields) matched, though the field is used as a mutex handle. A cast at the store
+  (`*(int *)&p->f = 0`) does not behave like the declared type; change the struct (SSSProcess `Svox_Open`).
