@@ -685,6 +685,7 @@ object uc_letter_number .text 00022704 00022764
 object utf8_class .text 00022764 000228e4
 object utf8_map .text 000228e4 000229e4
 object utf8_case .text 000229e4 00022aa4
+object utf8_lower_hashed .text 00022aa4 00022cac
 object ud_hash_deinit .text 00022cac 00022d00
 object mempool .text 00022d00 00022dc0
 object mempool_alloc .text 00022e78 00023214
