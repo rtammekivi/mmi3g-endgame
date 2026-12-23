@@ -69,7 +69,7 @@ void CGMapNameIconWithText::release(CGMapNameDrawContext *context)
     CGMapNameIcon::release(context);
 }
 
-int CGMapNameIconWithText::releaseImages(CGMapNameContext *, int, CGMapNameDrawContext *context, void *const target, int mode)
+int CGMapNameIconWithText::releaseImages(CGMapNameContext *, const SGMapNamePoint &, CGMapNameDrawContext *context, void *const target, int mode)
 {
     int isKept = 0;
     m_drawMode = mode;

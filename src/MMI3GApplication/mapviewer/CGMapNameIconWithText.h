@@ -45,7 +45,7 @@ public:
     virtual void move(const SGMapNamePoint &offset) __asm__("FUN_0929ad4c");
     virtual void boundingRect(CGMapNameRect &rect, CGMapNameContext *view) __asm__("FUN_0929ae44");
     virtual void release(CGMapNameDrawContext *context) __asm__("FUN_0929a64c");
-    virtual int releaseImages(CGMapNameContext *view, int pass, CGMapNameDrawContext *context, void *target, int mode) __asm__("FUN_0929a6c8");
+    virtual int releaseImages(CGMapNameContext *view, const SGMapNamePoint &offset, CGMapNameDrawContext *context, void *target, int mode) __asm__("FUN_0929a6c8");
     virtual unsigned id();
     virtual void trace() __asm__("FUN_0929adb8");
     virtual int placeText(CGMapNameContext *view, int changes, CGMapNameDrawContext *context, int scale, int isForced, int mode, int line, int isFixed);

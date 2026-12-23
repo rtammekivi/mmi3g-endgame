@@ -89,7 +89,7 @@ public:
     virtual int overlaps(CGMapNameContext *context, const CGMapNameRect &rect) __asm__("FUN_0929293c");
     virtual void release(CGMapNameDrawContext *context);
     virtual void resetImages(CGMapNameDrawContext *context);
-    virtual int releaseImages(CGMapNameContext *view, int pass, CGMapNameDrawContext *context, void *target, int mode) __asm__("FUN_09292198");
+    virtual int releaseImages(CGMapNameContext *view, const SGMapNamePoint &offset, CGMapNameDrawContext *context, void *target, int mode) __asm__("FUN_09292198");
     virtual int indexOf(const SGMapNamePoint &from, const SGMapNamePoint &to) __asm__("FUN_092928f0");
     virtual int isSame(const SGMapStreetSignSource &source);
     int releaseUnusedImages(CGMapNameDrawContext *context, int pass) __asm__("FUN_09292284");

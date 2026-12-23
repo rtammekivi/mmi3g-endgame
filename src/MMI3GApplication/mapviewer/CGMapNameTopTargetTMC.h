@@ -49,7 +49,7 @@ public:
     virtual int overlaps(CGMapNameContext *context, const CGMapNameRect &rect) __asm__("FUN_0929930c");
     virtual void release(CGMapNameDrawContext *context) __asm__("FUN_0929911c");
     virtual void resetImages(CGMapNameDrawContext *context) __asm__("FUN_092991d0");
-    virtual int releaseImages(CGMapNameContext *view, int pass, CGMapNameDrawContext *context, void *target, int mode);
+    virtual int releaseImages(CGMapNameContext *view, const SGMapNamePoint &offset, CGMapNameDrawContext *context, void *target, int mode);
     void displayBounds(SGMapNamePoint *from, SGMapNamePoint *to) const __asm__("FUN_09299200");
     void set(CGMapNameContext *view, const SGMapTmcSource &source) __asm__("FUN_09299458");
     void set(CGMapNameContext *view, const SGMapTopTargetSource &source, CGMapTmcStyle *style) __asm__("FUN_09299496");

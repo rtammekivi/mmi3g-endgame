@@ -120,7 +120,7 @@ void CGMapNameArea::release(CGMapNameDrawContext *context)
         element->m_target.release(context);
 }
 
-int CGMapNameArea::releaseImages(CGMapNameContext *, int, CGMapNameDrawContext *context, void *, int mode)
+int CGMapNameArea::releaseImages(CGMapNameContext *, const SGMapNamePoint &, CGMapNameDrawContext *context, void *, int mode)
 {
     for (SGMapNameAreaElement *element = m_elements; element; element = element->m_next) {
         if (mode == 0 && !element->m_target.image()) {

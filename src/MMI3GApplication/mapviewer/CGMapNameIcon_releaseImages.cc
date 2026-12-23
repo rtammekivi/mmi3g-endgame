@@ -2,7 +2,7 @@
 #define MAPNAME_FILE "s_09a00c24"
 #include "CGMapNameIcon.h"
 
-int CGMapNameIcon::releaseImages(CGMapNameContext *view, int, CGMapNameDrawContext *context, void *, int mode)
+int CGMapNameIcon::releaseImages(CGMapNameContext *view, const SGMapNamePoint &, CGMapNameDrawContext *context, void *, int mode)
 {
     int isKept = 0;
     m_drawMode = mode;

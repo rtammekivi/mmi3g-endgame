@@ -43,7 +43,7 @@ void CGMapNameStreetSign::updateScale(CGMapNameContext *const view)
     }
 }
 
-int CGMapNameStreetSign::releaseImages(CGMapNameContext *view, int pass, CGMapNameDrawContext *context, void *, int mode)
+int CGMapNameStreetSign::releaseImages(CGMapNameContext *view, const SGMapNamePoint &offset, CGMapNameDrawContext *context, void *, int mode)
 {
     for (SGMapStreetSign *sign = m_signs; sign; sign = sign->m_next) {
         if (mode == ModeImage) {

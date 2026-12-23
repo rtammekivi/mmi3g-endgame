@@ -1,0 +1,179 @@
+#ifndef CGMAPNAMELINE_H
+#define CGMAPNAMELINE_H
+
+#pragma interface
+#include "CGMapName.h"
+
+class CGMapNameLineText {
+public:
+    virtual void text0();
+    virtual void destroy();
+    virtual const unsigned *name();
+
+    unsigned m_length;
+};
+
+class CGMapNameLineCandidate;
+
+void releaseLineCandidates(CGMapNameLineCandidate *candidates) __asm__("FUN_09294000");
+
+struct SGMapNameLineFont {
+    int m_0[7];
+    float m_scale;
+    int isOutlined() const { return m_kind == 2; }
+    int isTextured() const { return m_kind == 3; }
+
+    unsigned m_kind : 3;
+};
+
+class CGMapNameLineFontCache {
+public:
+    virtual void font0();
+    virtual void font1();
+    virtual void font2();
+    virtual void font3();
+    virtual void font4();
+    virtual void font5();
+    virtual void font6();
+    virtual void font7();
+    virtual void font8();
+    virtual int isRotated();
+};
+
+class CGMapStyleLineName {
+public:
+    virtual void style0();
+    virtual void style1();
+    virtual int isVisible();
+    virtual int isNamed();
+    virtual void style4();
+    virtual void style5();
+    virtual void style6();
+    virtual void style7();
+    virtual void style8();
+    virtual void style9();
+    virtual void resetImages(CGMapNameDrawContext *context);
+    void textExtent(SGMapNamePoint *from, SGMapNamePoint *size, SGMapNamePoint *anchor) __asm__("FUN_0926a310");
+
+    CGMapNameLineFontCache *m_fonts;
+    int m_8[10];
+    SGMapNameLineFont *m_font;
+};
+
+struct SGMapNameLetter {
+    ~SGMapNameLetter() {}
+
+    SGMapNamePoint m_position;
+    int m_8[2];
+    SGMapNamePoint m_offset;
+    short m_width;
+    short m_height;
+    int m_28[6];
+    short m_52;
+    struct {
+        int isRotated() const { return m_isRotated; }
+
+        unsigned char m_isRotated : 1;
+    } m_flags;
+    int m_56;
+
+    short width() const { return m_flags.isRotated() ? m_height : m_width; }
+    short height() const { return m_flags.isRotated() ? m_width : m_height; }
+    int right() const { return m_position.x() + width() - 1; }
+    int bottom() const { return m_position.y() + height() - 1; }
+    void extent(int *left, int *top, int *right, int *bottom) const __asm__("FUN_08cfeed4");
+};
+
+struct SGMapNameLineStyle {
+    SGMapNameLineStyle() __asm__("FUN_092946d0");
+
+    int m_0;
+    int m_4;
+    int m_8;
+    int m_12;
+};
+
+struct SGMapNameLineElement {
+    SGMapNameLineElement();
+    ~SGMapNameLineElement();
+
+    SGMapNameLetter *m_letters;
+    SGMapNameLineStyle m_style;
+    SGMapNamePoint m_20;
+    SGMapNamePoint m_28;
+    SGMapNamePoint m_36;
+    SGMapNameFaceAnchor m_anchor;
+    SGMapNamePoint m_center;
+    unsigned long long m_tile;
+    unsigned short m_element;
+    unsigned short m_70;
+    CGMapNameRect m_bounds;
+    CGMapNameTarget m_target;
+    SGMapNameLineElement *m_next;
+};
+
+struct SGMapNameLineSource {
+    int m_0;
+    unsigned m_id;
+    int m_8;
+    CGMapNameLineText *m_text;
+    CGMapNameLineCandidate *m_candidates;
+    CGMapStyleLineName *m_style;
+    int m_length;
+    int m_28;
+    int m_minimumZoom;
+};
+
+class CGMapNameLineBase : public CGMapName {
+public:
+    CGMapNameLineBase();
+    virtual ~CGMapNameLineBase() {}
+    virtual unsigned id();
+    void clearCandidates() __asm__("FUN_09294064");
+
+protected:
+    CGMapNameLineCandidate *m_candidates;
+    unsigned m_id;
+};
+
+class CGMapNameLine : public CGMapNameLineBase {
+public:
+    CGMapNameLine(SGMapNameLineSource *source);
+    virtual ~CGMapNameLine();
+    virtual void addCollisions(CGMapCollision *collision);
+    virtual void draw(CGMapNameDrawContext *context, int pass, int isAll, void *target);
+    virtual void move(const SGMapNamePoint &offset) __asm__("FUN_092957c0");
+    virtual int name5() __asm__("FUN_092962ec");
+    virtual void boundingRect(CGMapNameRect &rect, CGMapNameContext *view) __asm__("FUN_092953cc");
+    virtual int overlaps(CGMapNameContext *context, const CGMapNameRect &rect) __asm__("FUN_092958be");
+    virtual void release(CGMapNameDrawContext *context) __asm__("FUN_09294884");
+    virtual void resetImages(CGMapNameDrawContext *context) __asm__("FUN_09294900");
+    virtual int releaseImages(CGMapNameContext *view, const SGMapNamePoint &offset, CGMapNameDrawContext *context, void *target, int mode) __asm__("FUN_0929496c");
+    virtual void trace() __asm__("FUN_09294940");
+    virtual int isSame(const SGMapNameLineSource &source) __asm__("FUN_0929589e");
+    virtual int isShown(CGMapNameContext *view, const SGMapNameLineSource &source) __asm__("FUN_09294c88");
+    virtual void set(const SGMapNameLineSource &source) __asm__("FUN_09294bbc");
+    virtual int elementAt(const SGMapNamePoint &from, const SGMapNamePoint &to) __asm__("FUN_0929645c");
+    virtual int describe(CGMapPoiInfo *info, const SGMapNamePoint &point, int index) __asm__("FUN_092959ac");
+    int isElementVisible(CGMapNameContext *view, const SGMapNameLineElement &element) __asm__("FUN_09296304");
+    int distance(const SGMapNameLineElement *element, const SGMapNamePoint &point) __asm__("FUN_09295928");
+    void clearElements(CGMapNameDrawContext *context) __asm__("FUN_09294748");
+    void updateScale(const SGMapNameLineFont *font) __asm__("FUN_09295b14");
+
+private:
+    CGMapNameLineText *m_text;
+    int m_length;
+    int m_32;
+    int m_36;
+    SGMapNameLineElement *m_elements;
+    CGMapStyleLineName *m_style;
+    CGMapStyleTexture m_texture;
+    float m_scale;
+    float m_offsetY;
+    float m_baseline;
+    int m_72;
+    int m_mode;
+    CGMapNameRect m_bounds;
+};
+
+#endif

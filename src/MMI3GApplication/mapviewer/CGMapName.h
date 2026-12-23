@@ -100,6 +100,11 @@ public:
         return !(from.m_x > m_origin.x() + m_size.width() || from.m_y > m_origin.y() + m_size.height()
                  || to.m_x < m_origin.x() || to.m_y < m_origin.y());
     }
+    int overlaps(const CGMapNameRect &other) const
+    {
+        return other.m_origin.m_x < m_origin.x() + m_size.width() && other.m_origin.m_x + other.m_size.width() > m_origin.x()
+               && other.m_origin.m_y < m_origin.y() + m_size.height() && other.m_origin.m_y + other.m_size.height() > m_origin.y();
+    }
     int x() const { return m_origin.m_x; }
     int y() const { return m_origin.m_y; }
     int width() const { return m_size.m_width; }
@@ -107,6 +112,7 @@ public:
     int right() const { return m_origin.m_x + m_size.m_width; }
     int bottom() const { return m_origin.m_y + m_size.m_height; }
     void setPosition(const SGMapNamePoint &position) { m_origin = position; }
+    void move(const SGMapNamePoint &offset) { m_origin = SGMapNamePoint(m_origin.m_x + offset.m_x, m_origin.m_y + offset.m_y); }
     void setWidth(int width)
     {
         m_size.setWidth(width);
@@ -145,11 +151,11 @@ public:
     virtual void context0();
     virtual void context1();
     virtual void toDisplay(SGMapNamePoint &position);
-    virtual void context3();
+    virtual void context3(SGMapNamePoint &position);
     virtual void context4();
     virtual void context5();
     virtual void toGeo(SGMapNamePoint &position);
-    virtual void context7();
+    virtual void context7(SGMapNamePoint &position);
     virtual void toBuffer(SGMapNamePoint &position);
     virtual void displaySize(SGMapNamePoint &size);
     virtual void bufferSize(SGMapNamePoint &size);
@@ -343,7 +349,7 @@ public:
     virtual int overlaps(CGMapNameContext *context, const CGMapNameRect &rect) = 0;
     virtual void release(CGMapNameDrawContext *context) = 0;
     virtual void resetImages(CGMapNameDrawContext *context) = 0;
-    virtual int releaseImages(CGMapNameContext *view, int pass, CGMapNameDrawContext *context, void *target, int mode) = 0;
+    virtual int releaseImages(CGMapNameContext *view, const SGMapNamePoint &offset, CGMapNameDrawContext *context, void *target, int mode) = 0;
     virtual int collectNames(int kinds, const SGMapNamePoint &point, int limit, void *result);
     virtual void location(SGMapNameLocation &location);
     virtual unsigned id();

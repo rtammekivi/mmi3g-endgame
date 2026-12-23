@@ -5369,3 +5369,9 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - `0929bf7c` (`CGMapNameIconContainer::createIcon`): the null check of `new` and the one before the initialisation are
   one test in the original, and `m_state` is 0 by `clrt; movt`. Ruled out: early returns, assignment in the condition,
   a second local; the statement order of `init` is as open as in `0929dcfc`.
+- `0929496c` (`CGMapNameLine::releaseImages`): the letter index and the address of the centre point swap `r11` and
+  `r12`, and the test of the target fills its delay slot in the original. Ruled out: index types and scopes, a named
+  target or rectangle, the centre built by `set()`, assignment or locals, `goto` and `continue` exits.
+- `09295b14` (`CGMapNameLine` scale from the font height): the original loads `m_length` a second time for the
+  vertical offset; ours reuses the first load. Ruled out: `m_length` as `int` or `unsigned short` local, accessors,
+  `fabsf` helpers, `-fno-gcse`, `-fno-cse-skip-blocks`.

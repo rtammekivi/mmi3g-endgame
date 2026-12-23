@@ -48311,20 +48311,6 @@ L3:
     return t3;
 }
 
-int f_0929589e(void *a0, void *a1) __asm__("FUN_0929589e");
-int f_0929589e(void *a0, void *a1)
-{
-    int t3, t6;
-    if (!(F(a1, 20, int) == F(a0, 44, int))) {
-        t6 = 0;
-        goto L2;
-    }
-    t3 = (F(a0, 20, int) == F(a1, 4, int));
-    t6 = t3;
-L2:
-    return t6;
-}
-
 int f_092cf30a(void *a0, void *a1) __asm__("FUN_092cf30a");
 int f_092cf30a(void *a0, void *a1)
 {

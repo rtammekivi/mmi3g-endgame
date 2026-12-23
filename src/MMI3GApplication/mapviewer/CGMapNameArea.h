@@ -56,7 +56,7 @@ public:
     virtual int overlaps(CGMapNameContext *context, const CGMapNameRect &rect);
     virtual void release(CGMapNameDrawContext *context) __asm__("FUN_0929ed44");
     virtual void resetImages(CGMapNameDrawContext *context);
-    virtual int releaseImages(CGMapNameContext *view, int pass, CGMapNameDrawContext *context, void *target, int mode) __asm__("FUN_0929ed98");
+    virtual int releaseImages(CGMapNameContext *view, const SGMapNamePoint &offset, CGMapNameDrawContext *context, void *target, int mode) __asm__("FUN_0929ed98");
     void set(SGMapNameAreaSource *source) __asm__("FUN_0929eb08");
     void releaseWithoutTile(CGMapNameDrawContext *context) __asm__("FUN_0929eb88");
     void removeEmpty() __asm__("FUN_0929ec14");
