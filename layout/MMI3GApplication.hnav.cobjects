@@ -4831,6 +4831,12 @@ split src/MMI3GApplication/hydra/CGGdbMostRouteProviderSegments.cc
 split src/MMI3GApplication/hydra/CGGdbMostRouteProviderEvents.cc
 split src/MMI3GApplication/hydra/GLitServer.cc
 split src/MMI3GApplication/hydra/CGLitController.cc
+split src/MMI3GApplication/hydra/CGLoaderRequests.cc
+split src/MMI3GApplication/hydra/CGTrailClient.cc
+split src/MMI3GApplication/hydra/CGTerrainClient.cc
+split src/MMI3GApplication/hydra/CGLitClient.cc
+split src/MMI3GApplication/hydra/CGGdbClient.cc
+split src/MMI3GApplication/hydra/CGAtlasClient.cc
 split src/MMI3GApplication/hydra/CGLitPoiGetContainerTask.cc
 split src/MMI3GApplication/hydra/GTerrainServer.cc
 split src/MMI3GApplication/hydra/CGTerrainServerController.cc
