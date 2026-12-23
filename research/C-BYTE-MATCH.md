@@ -10214,3 +10214,9 @@ from the final code.
   reduction turned into a pointer.
 - A block's locals that only swap registers with a loop counter: move the pointer's initialiser behind the count's
   (`words = len >> 2; w = data;`), not only the declarations' order.
+- Two variables in each other's callee-saved registers on a near tie: with `-Os` every reference weighs the same, so
+  global's priority is `floor_log2(refs) * refs / live length` (`-dl`: `Register N used R times across L insns`), and
+  a variable whose first set is a constant has `L` doubled. One insn moved inside or outside one of the two ranges
+  decides it: an inlined helper that takes the object and reads the field into a local declared after the flag
+  (`int found = 0; void *id = job->id;`) starts the flag's life one insn earlier than a helper that is passed
+  `job->id` (`speechapiserver_jobthread.c`: 5 refs over 61 insns against 6 over 72, then over 74).
