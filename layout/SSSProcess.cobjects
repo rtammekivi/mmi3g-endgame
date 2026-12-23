@@ -1281,6 +1281,7 @@
 080eb3fc src/SSSProcess/dsrservice/SSDsr_GetStarRecParam.c
 080eb60c src/SSSProcess/dsrservice/DSR_GetStarRecParam.c
 080eb79c src/SSSProcess/dsrservice/DSR_Initialize.c
+080ebe50 src/SSSProcess/dsrservice/DSR_LoadApplicationData.c
 080ec1cc src/SSSProcess/dsrservice/DSR_SetSpeakerParams.c
 080ec51c src/SSSProcess/dsrservice/DSR_GetSpeakerParams.c
 080ec7b8 src/SSSProcess/dsrservice/DSR_AbortRecog.c
