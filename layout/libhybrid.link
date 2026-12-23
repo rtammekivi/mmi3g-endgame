@@ -316,6 +316,7 @@ object vgstrokeround .text 0003ddc8 0003df00
 object vgtargetcall .text 0003df00 0003df40
 object vguappendf .text 0003df40 0003e178
 object vgu .text 0003e178 0003e220
+object vguellipse .text 0003e604 0003e73c
 object vgtargetcheck .text 000405bc 00040618
 object vgraster .text 00040a48 00040bc8
 object hgjheap .text 00040bc8 00040d0c

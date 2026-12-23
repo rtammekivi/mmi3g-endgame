@@ -96,6 +96,6 @@ extern int vguPolygon(VGPath path, const float *points, int count, int closed) _
 extern int vguRect(VGPath path, float x, float y, float width, float height) __asm__("FUN_0003e334");
 extern int vguRoundRect(VGPath path, float x, float y, float width, float height, float arcWidth, float arcHeight)
     __asm__("FUN_0003e42c");
-extern int vguEllipse(VGPath path, float cx, float cy, float width, float height) __asm__("FUN_0003e604");
+extern int vguEllipse(VGPath path, float cx, float cy, float width, float height);
 
 #endif
