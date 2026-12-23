@@ -30,3 +30,4 @@
 0804d920 src/pci-sh7785/hw_xlate.c .rodata=08050b4c -O2 -fomit-frame-pointer
 0804cd20 src/pci-sh7785/sh7785_setup.c .rodata=0805097c -O2 -fomit-frame-pointer
 0804d0a0 src/pci-sh7785/sh7785_pcic_init.c .rodata=08050ab0 -O2 -fomit-frame-pointer
+080464c0 src/pci-sh7785/setup_pci2pci_bridges.c .rodata=0804fe5c -O2 -fomit-frame-pointer

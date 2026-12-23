@@ -10278,3 +10278,8 @@ from the final code.
   body has no return prediction, so its frequencies (and with them block order, block copying and global register
   priority) differ from the same code written in the caller.
 - **`bra` to a shared `mov #0,r0` instead of a hoisted one**: the conditions are one `||` expression with one `return`.
+- **Right code, only the scratch registers of stack addresses and address constants shifted by one place**: reload hands
+  these out round robin in source order, so one more or one fewer reload came before. Look for a store that was written
+  twice and merged later: `if (a) x = b ? c : d; else x = e;` against `x = a ? (b ? c : d) : e` (setup_pci2pci_bridges).
+  The `Reloads for insn` list of `-dg` shows where the rotation starts to differ.
+- `hdr != 1 && hdr != 2` and `(unsigned)(hdr - 1) > 1` give the same test but not the same registers.

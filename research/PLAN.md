@@ -96,8 +96,7 @@ C++, libstdc++/libsupc++, QNX libc. Harman functions go to C one file each; then
 
 The SH7785 PCI server (`usr/bin/pci-sh7785`, `PL_qnx_pci-sh7785`), GCC 3.4.4 `-m4a -O2 -fomit-frame-pointer`, behind
 the asm-first link (ld 2.16.1, `hashorder split`); QNX's static slog object (`slog-1.17-nopic.s`) is linked behind
-`libc.so.2`. The PCI server unit from `0x08042980` to `main` (one translation unit: literals shared up to `main`)
-goes to C next; the parked config-file loader is in `research/pci-sh7785.md`.
+`libc.so.2`. Left in asm: `main`, the message handler `0x08047a80` and the parked functions in `research/pci-sh7785.md`.
 
 ## devc-ser8250hb
 

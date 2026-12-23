@@ -36,7 +36,9 @@ The best draft is 62 of 320 halfwords off: everything matches except the walk to
 the not-found branch; every shape here gives the one-block loop `mov r0,r9; mov.l @(8,r0),r0; tst r0,r0; bf`. Tried:
 `for`/`while`/`do`, `goto` loops, `for (;;) { if (...) break; }`, a separate `q`, `-fno-crossjumping` (worse
 elsewhere). `p` is one variable for the root, the parent and the walk (r9), `last_bus + 1` is compared as
-`(uint8_t)(pci_last_bus + 1) < sec` and stored by `pci_last_bus++`.
+`(uint8_t)(pci_last_bus + 1) < sec` and stored by `pci_last_bus++`. `else { p = p->child; if (p->pri == pri) { while
+(p->next) p = p->next; p->next = bus; } }` gives the original's first iteration and its `mov r1,r0`, but still not the
+shared `bt`; about 450 shapes, inline helpers included, did not.
 
 ## Parked: `configure_bridge` (`0x080443e0`)
 
@@ -73,22 +75,23 @@ clearing body (from `zero = 0`), `d->attach--`, the IRQ free, the decode-disable
 behind the main path; ours keeps the BAR body inline. Swapping the `if (n)` arms and nesting the four conditions
 differently did not move it.
 
-## Parked: `setup_pci2pci_bridges` (`0x080464c0`)
+## Parked: `scan_device` (`0x080459a0`)
 
-Walks the devices on `bus`, and for each PCI-PCI bridge (class `0x06`, header 1) finds or adds its entry in the bridge
-list (`d_08052450`, count `d_08052454`, 12-byte entries with the class at 8), calls `configure_bridge` with the
-secondary bus (the entry's, else `pci_last_bus`), or for a CardBus bridge (header 2) reads it from config byte 0x19
-(zero: `pci_cur_bus ? (func > 1 ? d_0805246a : pci_cur_bus) : pci_last_bus`), then `scan_device` and a recursive
-call; when that returns 0 it runs `traverse_back` (a static function inlined here: its `__FUNCTION__` is
-`0x0804fe74`), which fixes the parent bridge's bus numbers in dword 0x18 and the `sub` of every bus up the chain.
-Literals `0x0804fe5c`-`0x0804feee`; the traverse log format is `s_0804f9e8`, shared with `configure_bridge`. The
-draft is 102 of 720 halfwords off with the same frame, block layout and spill slots; what is left is register choice
-alone: the original loads `pci_verbose`'s address into r1 and the constant 2 after it, keeps `dev` in r0 across its
-increment and compare, and uses r2/r6/r7/r0 for the stack-address and zero temporaries where ours picks r1/r6/r7.
-These made no difference: declaration orders, `traverse_back` after its caller or `inline`, the `dev` loop as
-`do`/`while (++dev < 32)` or `<= 31`, and `return ret` for the bus-count exit. `unsigned` locals in `traverse_back`
-or a `uint8_t devfn` are worse. Shapes that got it there: `if (br->sec) secbus = br->sec; else secbus = pci_last_bus;`,
-the ternary for the CardBus default, `cur` declared after `pdevfn`.
+Reads one function's config header into a new `struct pci_devinfo`, walks its capabilities, sizes its windows
+(`scan_windows`), sets up a CardBus bridge and assigns the interrupt. Literals from `0x0804fcac`. The best draft is 65 of
+1440 halfwords off and cannot reach 0 with the compilers here: both copies of the bandwidth division call
+`__sdivsi3_i4` through a pattern that clobbers neither r0/r1 nor r2/r3 (the original loads the address of `pci_verbose`
+into r0 and `bandwidth` into r1 before the `jsr`). The `-m4a` pattern clobbers r0/r1, `-m4-single` clobbers r2. Shapes:
+
+- `static inline` helpers for the CardBus bridge and the capability walk; the walk returns -1 itself, starts at
+  `(hdr_type & 0x7f) == 2 ? 0x14 : 0x34` and loops `if (cap != 0) for (;;) { ...; if (cap == 0) break; }`;
+- `dev->vendor = vendor = dw; dev->device = device = dw >> 16; index = 0;` and a `uint8_t index` in the search for an
+  earlier device with the same ids;
+- `if (cls == 0xb0000) return 0; if ((hdr & 0x7f) || (cls == 0x60000 && sub != 0x500 && (pci_force_other == 0 || sub !=
+  0x8000))) return 0;` before the interrupt part, `rsrc_alloc_t` declared in its inner block.
+
+What differs besides the division: `extu.b r1,r14; add #1,r14` for `index` (ours adds first), and the registers of
+the zeroed `rsrc_alloc_t` fields (original: name in r2, both high words in r4, value in r7).
 
 ## Parked: `scan_windows` (`0x08044f80`)
 
