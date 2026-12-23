@@ -46,15 +46,18 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
 ## Parked
 
 - `CHBBacktrace::report(directory, extension)` (`FUN_0806a724`): opens `directory/name.extension`, holds the threads and
-  writes the stack as checksummed `*!B` / `*!C` hex blocks. `caller` (`__builtin_return_address(0)`) is never merged with
-  the saved `pr`, both only land in r13 in ours; the open point is the register of the scan pointer `p`. In the firmware
-  `p` is r13 (it is also the `*!B` block's start: `p = start;` after the scan), `caller` and `end` are spilled and `write`
-  is reloaded per use in the header block. What gets closest (4 differing instructions besides register names; everything
-  up to the scan matches): `char *text = line;` for the line buffer, declared before `p = start`; `unsigned width = 70;
-  if (width >= strlen(line) + strlen(word))`; one `int a = -1` for the three `-1` arguments; and a cse barrier
-  (`while (0) { }`) after the `description` text and another before `strcpy(text, "*!C")`. With `p` pinned to r13 the
-  saved `pr`, `strlen` and the line pointer fall into place, `caller` still takes r11: the `s_file` and `strlen` addresses
-  must be live before the `sprintf` of the header. Ruled out: volatile, struct or by-reference `caller`/`start`/`end`, a
-  flag around the scan, `put` as macro, by reference or with a barrier of its own, `s_file` bound early, the header built
-  in an inline helper or with a nested `hbCrc32`, separate `-1` variables, run-once loops (the loop pass calls them phony
-  and hoists nothing).
+  writes the stack as checksummed `*!B` / `*!C` hex blocks. The best source has 4 differing instructions besides register
+  names, and everything up to the scan matches except where `start`'s address is loaded:
+  - `p = start;` again after the scan for the `*!B` block, `char *text = line;` ahead of the `hbCrc32` call, `unsigned width =
+    70; if (width >= strlen(line) + strlen(word))`;
+  - a cse barrier (`while (0) { }`) after the `description` text and one before `strcpy(text, "*!C")`;
+  - lengths and crc held in shared variables (as `result` in `CGIrcTextFile`'s constructor) move the registers further
+    towards the firmware's.
+
+  What differs is `p`: r13 in the firmware, r11 in ours. `caller` (`__builtin_return_address(0)`) is only a neighbour of
+  that, no pass merges it with the saved `pr`. In the firmware `p` and the spilled `caller` conflict with the registers of
+  the `strlen` and `s_file` addresses (r10, r11) of the header block, and the line pointer (r12) kicked out the
+  `write` address, which is reloaded per use. `p` does get r13 when its variable also takes the header's `strlen`, but
+  then `caller` lands in r11. Ruled out: volatile, struct or by-reference `caller`/`start`/`end`, a flag around the
+  scan, `put` as macro, by reference or with a barrier of its own, `s_file` bound early, the header built in an inline
+  helper or with a nested `hbCrc32`, separate `-1` variables, run-once loops, `caller`'s variable reused for a length.

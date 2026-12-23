@@ -9826,3 +9826,18 @@ from the final code.
   computes it, so write `*(data + n + 4)`, not `data[n + 4]`.
 - **An array element read as `mov.l =(array + 188),r1; mov.l @(60,r1)`**: the index is a constant at expansion, so an
   inlined helper takes it as a template argument, not as a parameter.
+
+## Register order from references that leave no code (GCC 3.4 `-Os`, dev-irc)
+
+- **A read count or status one register too high, everything else equal**: one variable holds the results of several calls.
+  `result = fstat(fd, &st); if (result == -1) ...` compares in `r0` (`cmp/eq #-1,r0`) and leaves no copy, but its two
+  references count for the later `result = read(...)`, which then ranks above `fd` and `size`. The `.lreg` lengths and
+  references are counted again after combine, so inline wrappers and extra temporaries do not change them; only a
+  reference that survives to global alloc does.
+- **A virtual call through the found pointer inside the search loop**, where ours calls through the loop's candidate:
+  gcse's copy propagation replaced `found` by the candidate. Assigning it right before its use, after the trace call that
+  stood between the two (`if (match) { trace(...); found = candidate; name = found->name(); }`), keeps `found`.
+- **`__builtin_return_address(0)`** is the entry copy of `pr` plus an unspec copy at the statement, which no pass merges:
+  a variable that shares the saved `pr`'s register, or does not, is a matter of what conflicts with it.
+- A run-once loop (`for (;;) { ...; break; }`) ends a cse block like `while (0) { }`, but the loop pass calls it phony and
+  hoists nothing out of it.
