@@ -5413,6 +5413,10 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   name and an element's name count; the printed handle is the low half of the tile's 64-bit id. In level 1 the firmware keeps the element
   counter in r13 and spills the 16-bit tile index, ours does the reverse. Ruled out: counter before or after the
   trace, accessors against direct calls, signed counts, 30 flag sets. `0927ed2c` in `leaf/goto.cc` calls it.
+- `092871a4` (`CGMapNameManager::redraw`): 106 of 309 lines after a few tries, 68 with `-fno-expensive-optimizations`. Two passes over the
+  icons for the POI category while a selection is pending, otherwise one loop with a `next(name)` helper that restarts at the first name
+  for a null pointer. The firmware spills `category` and keeps the address of the POI mode in r13, ours keeps `category` in r13. Ruled out:
+  forms of the hidden flag, order of the selection compare, locals for the draw arguments. Loop shapes are not all tried.
 
 - `08cdcc68` tree match 4: only the spill of the `characters` parameter, which the firmware puts in the first branch's delay slot.
   Parameter copies, typed copies and the order of the checks were tried. `08cc6af8` directory load 6: loader and its vtable are loaded
