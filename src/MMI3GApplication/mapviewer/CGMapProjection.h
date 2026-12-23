@@ -4,6 +4,7 @@
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 double tangent(double angle) __asm__("FUN_0804bd44");
 double arcTangent(double value) __asm__("FUN_0804bee8");
+double _Sin(double angle, unsigned quadrant) __asm__("FUN_080490c0");
 double squareRoot(double value) __asm__("FUN_08048dcc");
 
 extern const char s_CGRCamera_cpp[] __asm__("s_09a0f820");
@@ -58,6 +59,10 @@ struct CGProjectionViewport {
     int width() const { return m_size.width(); }
     int height() const { return m_size.height(); }
     const CGProjectionSize &size() const { return m_size; }
+    int left() const { return m_x; }
+    int top() const { return m_y; }
+    int right() const { return m_x + m_size.width(); }
+    int bottom() const { return m_y + m_size.height(); }
 
     int m_x;
     int m_y;
@@ -111,6 +116,7 @@ public:
     CGProjectionCamera();
     CGProjectionCamera &operator=(const CGProjectionCamera &other) __asm__("FUN_08d30b2a");
     const CGProjectionPoint &center() const { return m_center; }
+    void setOffset(const CGProjectionSize &offset) __asm__("FUN_08d30c50");
 
     CGProjectionPoint m_center;
     int m_offsetX;
@@ -133,6 +139,8 @@ public:
     void setViewport(const CGProjectionViewport &viewport) __asm__("FUN_093357d0");
     void setArea(const CGProjectionSize &size, const CGProjectionSize &offset) __asm__("FUN_0933586c");
     CGProjectionVector direction() const __asm__("FUN_093358c0");
+    void fitCamera(const CGProjectionViewport &box, CGProjectionCamera &camera, int margin) const
+        __asm__("FUN_09335cf4");
     float toRadians(int latitude) const __asm__("FUN_09335c60");
     CGProjectionVector position() const __asm__("FUN_09335e7c");
     const CGProjectionPoint &carOffset() const { return m_carOffset; }
