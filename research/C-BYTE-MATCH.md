@@ -10214,3 +10214,13 @@ from the final code.
   reduction turned into a pointer.
 - A block's locals that only swap registers with a loop counter: move the pointer's initialiser behind the count's
   (`words = len >> 2; w = data;`), not only the declarations' order.
+- `err`'s doubled live length again (`int err = EOK;` set again later, its register taken by a parameter): the empty
+  `__asm__ ("" : "+r" (err));` goes in the block after the argument checks, not right behind the initialiser, where it
+  keeps the `mov #0,rN` out of the check's delay slot (srv-hddmgr hddMgrMountUnblock, 8 to 0).
+- The order of initialised declarations is the order of their insns: pointers and flags set to 0 before a mask and the
+  arrays took a 1,900-byte thread function from 488 to 151. Sweep it before statement shapes.
+- Blocks in the wrong place with the right contents: compare the order of the emitted string and call references instead
+  of the diff count. An error block right before the code after a loop, jumped over by `bra`, is success code written
+  inside the loop (`if (len <= 255) { ...; break; }` and the error behind it), with no block motion.
+- `hoist_code` shares an address between two blocks only while one block dominates both; `continue` in the other arm and
+  `if (!found)` around the error give the second a path of its own and each its own load.

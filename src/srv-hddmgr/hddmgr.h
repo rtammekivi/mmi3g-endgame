@@ -52,17 +52,81 @@ struct hddmgr_attr {
     int f264;
 };
 
+typedef struct hddmgr_limit {
+    unsigned warn;
+    unsigned crit;
+} hddmgr_limit_t;
+
 typedef struct hddmgr_cfg {
-    int f0;
+    char *eidePath;
     char *path;
-    char pad8[0x74 - 0x8];
+    char *persistencyPath;
+    char *eepromPath;
+    int maxTemp;
+    int minTemp;
+    int marginTemp;
+    int tempDetachDelay;
+    int tempGradDetachDelay;
+    int tempPollInterval;
+    int tempGradThreshold;
+    int tempGradFactor;
+    int spinSamples;
+    int slope1Height;
+    int slope1Temp;
+    int slope1Num;
+    int slope1Den;
+    int slope1Offset;
+    int slope2Num;
+    int slope2Den;
+    int slope2Offset;
+    int maxHeight;
+    int minHeight;
+    int marginHeight;
+    int heightDetachDelay;
+    int heightLoadTimeout;
+    int idleInitDelay;
+    int idleDelay;
+    int activeDelay;
     unsigned flags;
+    int diagPollInterval;
+    int diagDetachDelay;
+    hddmgr_limit_t startStop;
+    hddmgr_limit_t reallocated;
+    hddmgr_limit_t powerOnHours;
+    hddmgr_limit_t loadedHours;
+    hddmgr_limit_t powerCycle;
+    hddmgr_limit_t loadCycle;
+    hddmgr_limit_t powerOffRetract;
+    hddmgr_limit_t readError;
+    hddmgr_limit_t throughput;
+    hddmgr_limit_t spinUpTime;
+    hddmgr_limit_t seekError;
+    hddmgr_limit_t seekTime;
+    hddmgr_limit_t spinRetry;
+    hddmgr_limit_t pendingSector;
+    unsigned char powerModes[4];
+    int advErrDetached;
+    int advErrSuspended;
+    int defErrDetached;
+    int defErrSuspended;
+    int checkPriority;
+    int eepromFfAsZero;
+    int partitionsTimeout;
 } hddmgr_cfg_t;
+
+typedef struct hddmgr_persistency {
+    int request;
+    unsigned timestamp;
+    int height;
+    int temperature;
+    int debugMode;
+    unsigned dirty;
+} hddmgr_persistency_t;
 
 typedef struct hddmgr_ctl {
     int f0;
     unsigned stop;
-    void *arg;
+    unsigned mask;
     int f12[6];
     int f36;
     int f40;
@@ -112,7 +176,13 @@ typedef struct hddmgr {
         char *type;
         char *data;
         int datalen;
-        char pad20[0xb4 - 0x20];
+        int checkArgc;
+        char *checkPath;
+        char *checkArgv[16];
+        int mountArgc;
+        char *mountPath;
+        char *mountArgv[16];
+        unsigned options;
         unsigned flags;
     };
     struct hddmgr_f4a8 {
@@ -144,8 +214,53 @@ typedef struct hddmgr {
     int fcf4;
 } hddmgr_t;
 
-extern hddmgr_t hddMgr __asm__("d_08057088");
+typedef struct queue_entry {
+    int type;
+    int size;
+    void *msg;
+    int pad;
+} queue_entry_t;
 
+typedef struct msg_queue {
+    queue_entry_t *entries;
+    unsigned size;
+    unsigned count;
+    unsigned head;
+    int directSize;
+    void *directMsg;
+    int directType;
+    unsigned flags;
+    pthread_mutex_t mutex;
+    pthread_cond_t cond;
+    unsigned timeout;
+} msg_queue_t;
+
+typedef struct ctp_item {
+    struct ctp_item *next;
+} ctp_item_t;
+
+typedef struct ctp_pool {
+    ctp_item_t *head;
+    dispatch_t *dpp;
+    pthread_mutex_t mutex;
+    int count;
+    int arg;
+} ctp_pool_t;
+
+extern hddmgr_t hddMgr __asm__("d_08057088");
+extern hddmgr_cfg_t hddMgrCfg __asm__("d_08056a74");
+extern hddmgr_persistency_t hddMgrPersistency __asm__("d_08056b84");
+extern volatile unsigned hddMgrFlags __asm__("d_08057080");
+extern int hddMgrDaemon __asm__("d_08056850");
+extern int hddMgrTraceLevel __asm__("d_08056858");
+extern unsigned char hddMgrVerbosity __asm__("d_0805685c");
+extern int hddMgrEnable __asm__("d_08056854");
+extern int hddMgrOpenCount __asm__("d_08056880");
+
+int hddMgrAddPartition(const struct hddmgr_part *src) __asm__("FUN_08045fd0");
+int hddMgrAddProc(const char *name, unsigned flags) __asm__("FUN_0804688c");
+int hddMgrAddPrefix(const char *path, int value) __asm__("FUN_0804690c");
+int hddMgrAddPath(const char *name) __asm__("FUN_08046a34");
 int hddMgrInit(void) __asm__("FUN_0804388c");
 int hddMgrRcvidListInit(rcvid_list_t *list) __asm__("FUN_08043cfc");
 int hddMgrRcvidListAddItem(rcvid_list_t *list, int rcvid, unsigned *id) __asm__("FUN_08043d28");
@@ -212,10 +327,15 @@ int hddMgrFsmInit(void *fsm, void *table) __asm__("FUN_0804afec");
 dispatch_context_t *hddMgrEventGetContext(void *queue) __asm__("FUN_08050818");
 void hddMgrEventFreeContext(void *queue, dispatch_context_t *ctp) __asm__("FUN_080508cc");
 int hddMgrQueueGet(void *queue, void *msg, void *arg, int *type) __asm__("FUN_08050d7c");
+int hddMgrQueueQuery(void *queue, int what, int *value) __asm__("FUN_08050a8c");
+int hddMgrQueueBlock(void *queue, int block) __asm__("FUN_08050b60");
+int hddMgrQueuePut(void *queue, void *msg, int size, int type) __asm__("FUN_08050c08");
+int hddMgrQueueHandoff(void *queue, void *msg, int size, int type) __asm__("FUN_08050ce4");
+int hddMgrQueueForEach(void *queue, void *arg, int (*func)(void *, void *, int, int *)) __asm__("FUN_08050e84");
 void hddMgrEndProcess(int status) __asm__("FUN_08043258");
 unsigned hddMgrTime(void) __asm__("FUN_08050f90");
 int hddMgrFsmRun(void *fsm) __asm__("FUN_0804c718");
-int hddMgrFsmSetEvent(void *fsm, int event) __asm__("FUN_0804d29c");
+int hddMgrFsmSetEvent(void *fsm, unsigned *ratio) __asm__("FUN_0804d29c");
 int hddMgrFsmChanged(void *fsm) __asm__("FUN_0804cebc");
 int hddMgrEventInit(void *queue, dispatch_t *dpp, int arg) __asm__("FUN_08050958");
 char *hddMgrProcCacheName(hddmgr_t *mgr, pid_t pid, int nd, unsigned *flags) __asm__("FUN_08044f60");
