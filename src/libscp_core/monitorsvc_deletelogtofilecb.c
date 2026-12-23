@@ -14,7 +14,7 @@ typedef struct DelCall {
 extern const char monitorOk[] __asm__("d_00043f08") __attribute__((visibility("hidden")));
 extern const char monitorError[] __asm__("d_00043fcc") __attribute__((visibility("hidden")));
 extern const char monitorErrorKey[] __asm__("d_00043fdc") __attribute__((visibility("hidden")));
-extern const char monitorFileNameKey[] __asm__("d_0004794c") __attribute__((visibility("hidden")));
+extern const char monitorFileNameKey[] __attribute__((visibility("hidden")));
 extern const char monitorInvalidValue[] __asm__("d_00045ba0") __attribute__((visibility("hidden")));
 extern const char monitorFile[] __attribute__((visibility("hidden")));
 
