@@ -12,17 +12,14 @@ static inline int isTooLong(int dx, int dy)
     return dy <= -MaximumDistance || dy >= MaximumDistance || dx >= MaximumDistance || dx <= -MaximumDistance;
 }
 
-static inline float roundedToInt(float value)
-{
-    return value + (value > 0.0f ? 0.5 : -0.5);
-}
-
 void perpendicular(int dx, int dy, const CGFixedValue &distance, CGNamePoint &offset) __asm__("FUN_09269a68");
 void perpendicular(int dx, int dy, const CGFixedValue &distance, CGNamePoint &offset)
 {
-    while (isTooLong(dx, dy)) {
-        dy >>= 4;
-        dx >>= 4;
+    if (isTooLong(dx, dy)) {
+        do {
+            dy >>= 4;
+            dx >>= 4;
+        } while (isTooLong(dx, dy));
     }
     float x = dx;
     float y = dy;
@@ -30,9 +27,10 @@ void perpendicular(int dx, int dy, const CGFixedValue &distance, CGNamePoint &of
     if (length) {
         float offsetX = distance.rounded() * y / length;
         float offsetY = -distance.rounded() * x / length;
-        offsetX = roundedToInt(offsetX);
-        offsetY = roundedToInt(offsetY);
-        offset.set((int)offsetX, (int)offsetY);
+        offsetX += offsetX > 0.0f ? 0.5 : -0.5;
+        offsetY += offsetY > 0.0f ? 0.5 : -0.5;
+        offset.m_x = (int)offsetX;
+        offset.m_y = (int)offsetY;
     } else {
         offset.set(0, 0);
     }

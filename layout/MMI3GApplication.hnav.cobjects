@@ -10324,6 +10324,7 @@ split src/MMI3GApplication/mapviewer/CGMapStyleHandler_target.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleHandler_dump.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleHandler_adjustColor.cc
 split src/MMI3GApplication/mapviewer/CGMapScrollParameters.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleStreet_perpendicular.cc
 split src/MMI3GApplication/nav/CCollationTablePool.cc
 split src/MMI3GApplication/nav/CCollationTables.cc
 split src/MMI3GApplication/nav/collationCharacters.cc
