@@ -710,6 +710,7 @@
 0809ff1c src/SSSProcess/starrec/DecoderWav_Destroy.c
 080a0044 src/SSSProcess/EncoderWav_FireCallback.c
 080a007c src/SSSProcess/starrec/EncoderWav_Close.c
+080a0164 src/SSSProcess/starrec/EncoderWav_Thread.c
 080a0870 src/SSSProcess/starrec/EncoderWav_Create.c
 080a0a68 src/SSSProcess/starrec/EncoderWav_Start.c
 080a0afc src/SSSProcess/starrec/EncoderWav_Encode.c

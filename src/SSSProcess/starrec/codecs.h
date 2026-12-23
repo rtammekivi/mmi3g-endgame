@@ -9,6 +9,11 @@ enum CodecState {
     CODEC_ABORTED
 };
 
+enum CodecEndianess {
+    CODEC_LITTLE_ENDIAN,
+    CODEC_BIG_ENDIAN
+};
+
 struct CodecRates {
     int f0;
     int input;
@@ -74,7 +79,7 @@ struct EncoderWav {
     void *started;
     struct EncoderWavConfig *config;
     enum CodecState state;
-    unsigned int endianess;
+    enum CodecEndianess endianess;
     void *src;
     struct CodecRates *rates;
     short *buffer;
