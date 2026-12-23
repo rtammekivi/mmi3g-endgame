@@ -6543,6 +6543,7 @@ split src/MMI3GApplication/swdl/CSPHSwdlProgressStubDebug.cc
 split src/MMI3GApplication/swdl/CSPHSwdlSelectionStubDebug.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_getVersions.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl.cc
+split src/MMI3GApplication/swdl/CSWDLDevCtrl_release.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_phase.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_error.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_devices.cc

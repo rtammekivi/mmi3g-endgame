@@ -9249,3 +9249,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   that call: the object is a reference local bound before the call (`T &packet = list.at(i);`) and the argument is the plain member
   (`packet.m_state.m_model`), with the argument before it in an `int` local. An accessor gives `@r8`, a plain `list.at(i).m`
   evaluates the last argument first (`CPNavDBChecker::checkVersions`).
+- **A loop index and a list address swapped between two callee-saved registers, a temporary destroyed before the next call**: the
+  call after the loop sits in its own block with a reference local for the indexed element and a named object built from it
+  (`{ const CHBString &name = paths[i]; CSwdlString path(name); reader.setPath(path); }`); `reader.setPath(CSwdlString(paths[i]))`
+  forms the receiver's address before the constructor call (`CSWDLDevCtrl::requestSetRelease`).
