@@ -186,11 +186,6 @@ link; functions go to C one file each (`research/dev-videoctrl.md`).
 The boot-time stamp printer, a static executable with QNX's libc linked in, behind the asm-first link; its own
 functions go to C one file each, the static libc stays in asm (`research/PrintTime.md`).
 
-## if-test
-
-The conditional command runner (board, PCI device, file tests; `$IP`/`$SERVER` substitution), GCC 3.4.4 against
-libsocket and libc, behind the asm-first link; functions go to C one file each (`research/if-test.md`).
-
 ## Harman ifs-root binaries still copied from stock
 
 `make fw hnav` packs these from the firmware file. Each one becomes its own component under `src/<name>/`, built and

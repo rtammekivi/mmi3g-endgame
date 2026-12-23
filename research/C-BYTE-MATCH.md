@@ -10237,3 +10237,13 @@ from the final code.
 - `-O3 -fno-regmove -fno-gcse -fno-rerun-cse-after-loop` is a real combination (`proc_tracker`).
   Scan single `-fno-*` flags again after each source fix: a flag that helps a wrong source can be the wrong flag.
 - A loop whose arguments are first copied to fresh callee-saved registers is an inlined helper with those parameters.
+- **A loop's first test is `tst n,n` while its own test and the one behind it are `cmp/ge n,i`**: combine turned
+  `0 >= n` into `n == 0`. With a non-negative `n` that takes a second local preset to 0 next to `i`, for example the
+  result the loop looks for (`unsigned long start = 0;`), even when the preset is dead (if-test `map_startup_header`).
+- `a < b` between two plain variables gives `cmp/ge b,a; bf`; a converted right operand (an `unsigned short`) is
+  swapped to `cmp/gt; bt`. Load the bound into an `int` first.
+- Code behind a loop laid out in another order, or hoisted pointers in other registers: block frequencies differ.
+  `if (cond) continue;` chains skip GCC 3.4's loop-exit prediction that one `&&` condition gets, a written `goto`
+  counts as unlikely, and a `return` in an inlined function has no prediction at all. `-db` (`.bp`) prints them.
+- An array one entry longer than the loop bound that walks it (`i < MAX - 1`, a terminator kept at the end) matches in
+  code either way; only the link shows it, as everything behind `.data` moved by one entry.
