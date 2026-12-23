@@ -9560,6 +9560,7 @@ split src/MMI3GApplication/navcore/dbm/dbmOpenDatabase.cc
 split src/MMI3GApplication/navcore/dbm/dbmHandle.cc
 split src/MMI3GApplication/navcore/dbm/dbmCorridorFilling.cc
 split src/MMI3GApplication/navcore/dbm/dbmStartJob.cc
+split src/MMI3GApplication/navcore/dbm/dbmStartPosition.cc
 split src/MMI3GApplication/navcore/dbm/dbmXacParts.cc
 split src/MMI3GApplication/navcore/dbm/dbmVirtualLayer.cc
 split src/MMI3GApplication/navcore/dbm/dbmStatus.cc
