@@ -64,12 +64,71 @@ int unloadChunkParts(int chunk, short layer, int parts) __asm__("FUN_08eb631c");
 extern int partEnd __asm__("d_09d23068");
 extern const char installBlocksLock[] __asm__("d_0988f0b4");
 
+extern const char loadOnePartSomePartsText[] __asm__("s_0988e5a0");
+extern const char memblkXacFileIsNotText[] __asm__("s_0988e5e0");
+extern const char xacText[] __asm__("s_0988e65c");
+extern const char dbmLoadOnePartStrippedText[] __asm__("s_0988e66c");
+extern const char xacText2[] __asm__("s_0988e6ac");
+extern const char sText[] __asm__("s_0988e6a8");
+extern const char loadingPartFromFileCanceledText[] __asm__("s_0988e6c0");
+extern const char couldNotLoadPartFromText[] __asm__("s_0988e6f0");
+extern const char couldNotLoadPartFromText2[] __asm__("s_0988e77c");
+extern const char preemptiveDistributeXacFileFeText[] __asm__("s_0988e7ac");
 extern const char illegalBlockNumOutOfText[] __asm__("s_0988e894");
 extern const char errorInBlockDataText[] __asm__("s_0988e918");
 extern const char konsistenzFehlerFeLayerAdrText[] __asm__("s_0988e98c");
 extern const char illegalFeNumText[] __asm__("s_0988ea18");
 extern const char illegalLayerNumText[] __asm__("s_0988ea88");
 extern const char couldNotDeleteAllPartsText[] __asm__("s_0988ec10");
+
+int loadPart(int chunk, int layer, int start, int isCollecting, int offset, int size)
+{
+    char name[FILE_NAME_SIZE];
+    if (start == START_FAILED) {
+        if (offset < 0)
+            navTrace(navInfo, loadOnePartSomePartsText);
+        return START_FAILED;
+    }
+    if (isCollecting) {
+        if (start < 0)
+            start = offset;
+        partEnd = offset + size;
+        return start;
+    }
+    if (size <= 0)
+        return start;
+    if (start >= 0) {
+        SMemoryBlock *block = &navDatabase->m_transfer;
+        if (block->m_memory) {
+            navTrace(xacTraceChannel, memblkXacFileIsNotText, -1, 573);
+            unlinkBlock(block);
+        }
+        printText(name, sizeof(name), xacText, xacHeader->m_name, getChunkName(chunk), layer);
+        if (layer == 1) {
+            int number = getRequestedPartNumber();
+            if (hasPartNumber(chunk, number) > 0) {
+                navTrace(navInfo, dbmLoadOnePartStrippedText, getChunkName(chunk), chunk, number);
+                printText(name, sizeof(name), xacText2, xacHeader->m_name, getChunkName(chunk), layer, sText);
+            }
+        }
+        char *data = readFilePart(block, name, start, partEnd - start);
+        if (!data) {
+            if (getLoadError(0))
+                navTrace(navInfo, loadingPartFromFileCanceledText, start, partEnd, name);
+            else if (navDatabase->m_96 == JOB_CONFIRMED)
+                XAC_TRACE(couldNotLoadPartFromText, -1, 603, start, partEnd, name);
+            else
+                navTrace(navInfo, couldNotLoadPartFromText2, start, partEnd, name);
+            return START_FAILED;
+        }
+        int error = distributeBlock(FULL_LAYERS, block, data - block->m_memory, -1, chunk, layer);
+        if (error) {
+            XAC_TRACE(preemptiveDistributeXacFileFeText, error, 615, chunk, layer);
+            return START_FAILED;
+        }
+    }
+    return -1;
+}
 
 void installBlocks(int chunk)
 {
