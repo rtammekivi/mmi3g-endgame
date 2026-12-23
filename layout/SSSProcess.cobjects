@@ -894,6 +894,7 @@
 080b026c src/SSSProcess/starrec/DsrF_RegisterCallbackEx.c
 080b03dc src/SSSProcess/starrec/DsrF_PutData.c .rodata=08160a2c
 080b0728 src/SSSProcess/starrec/DsrF_ResolveResult.c
+080b09b4 src/SSSProcess/starrec/DsrF_GetResult.c
 080b1450 src/SSSProcess/starrec/DsrF_StartSpeakerTraining.c
 080b1554 src/SSSProcess/starrec/DsrF_ContinueTraining.c
 080b1824 src/SSSProcess/starrec/DsrF_SetTrainingWord.c
