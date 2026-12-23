@@ -1,4 +1,4 @@
-extern unsigned hgFloatMulAdd(unsigned a, unsigned b, unsigned c) __asm__("FUN_00041ed0");
+extern unsigned hgFloatMulAdd(unsigned a, unsigned b, unsigned c);
 extern unsigned hgFloatAdd(unsigned a, unsigned b) __asm__("FUN_00041d14");
 extern unsigned hgFloatMul(unsigned a, unsigned b);
 extern unsigned hgFloatSquare(unsigned a);
