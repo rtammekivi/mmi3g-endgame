@@ -158,6 +158,7 @@ void *FlexGPS_Manager(void *mode)
     int ret = 0;
     int n;
     int ver;
+    struct FlexGPS *gps;
 
     ticks = 0;
     ts.tv_sec = 0;
@@ -399,13 +400,14 @@ if (g_FlexGPS.verValid != 0) {
                 FlexGPS_CyclicUbx = 12;
             else
                 FlexGPS_CyclicUbx = GpsGetUbxCyclicCount(GpsGetUbxConfigVersion(ver));
+            gps = &g_FlexGPS;
             if (FlexGPS_CyclicUbx < 0)
                 DbgLvlOut(DbgFd, DbgLvlInfo + 3,
                           "FlexGPS $ERR Gps Ueberwachung der Zykl. Telegr per KonfigDatei deaktiviert.(0x%X) %d -> %p\n",
                           FlexGPS_CyclicUbx, ver, GpsGetUbxConfigVersion(ver));
             DbgLvlOut(DbgFd, DbgLvlInfo + 1, "FlexGPS expected %d cyclic ublox telegrams \n", FlexGPS_CyclicUbx);
-            if (g_FlexGPS.cfgUser == 1) {
-                GpsConfAdapt_SetMode(g_FlexGPS.cfgUserVersion + 61);
+            if (gps->cfgUser == 1) {
+                GpsConfAdapt_SetMode(gps->cfgUserVersion + 61);
                 DbgLvlOut(DbgFd, DbgLvlInfo + 3, "GPS config - use user config file\n", ret, ret);
             } else {
                 ret = GpsConfAdapt_SetBaudrate(ver);

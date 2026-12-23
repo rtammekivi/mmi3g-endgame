@@ -38,6 +38,7 @@
 080449e0 src/vdev-flexgps/FlexGPS_ReadConfigVersion.c .rodata=08081808
 08044b40 src/vdev-flexgps/FlexGPS_StartAntennaThread.c .rodata=08081820
 08044c60 src/vdev-flexgps/FlexGPS_Prepare.c .rodata=080818c4
+08044ca0 src/vdev-flexgps/FlexGPS_Manager.c .rodata=080818ec
 08046660 src/vdev-flexgps/FlexGPS_show_Navlibs_Version.c .rodata=08082564
 08046720 src/vdev-flexgps/FlexGPS_getPublicDrvState.c
 08046800 src/vdev-flexgps/FlexGPS_TestSuite.c .rodata=080825d0
@@ -110,7 +111,7 @@
 080593c0 src/vdev-flexgps/Sensors/version.cpp .rodata=0808953c
 08059420 src/vdev-flexgps/navlibs-util/parser.cpp .rodata=08089614
 08059ea0 src/vdev-flexgps/navlibs-util/parser-strings.cpp -fno-builtin
-0805a560 src/vdev-flexgps/navlibs-util/parser-pos.cpp
+0805a520 src/vdev-flexgps/navlibs-util/parser-pos.cpp
 0805a620 src/vdev-flexgps/navlibs-util/bitreader.cpp
 0805a6a0 src/vdev-flexgps/navlibs-util/endian.cpp
 0805a8e0 src/vdev-flexgps/navlibs-util/bitstream.cpp

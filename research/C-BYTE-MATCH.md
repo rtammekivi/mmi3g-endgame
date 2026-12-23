@@ -4824,7 +4824,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   - When every call passes the same globals (`DbgLvlOut(DbgFd, DbgLvlInfo + n, ...)`), the callee's address and
     `&DbgLvlInfo` get the same ref count, and a few insns of live length decide which one keeps a callee-saved
     register. The other one is reloaded at every call, and most of the function's registers follow from that
-    choice. `-fno-function-cse` does not change it (FlexGPS_Manager, vdev-flexgps main, parked).
+    choice. `-fno-function-cse` does not change it (FlexGPS_Manager, vdev-flexgps main).
   - SjLj parameter homes: the entry stores of the parameters to their frame slots are ordered by sched2 priority.
     `this` (`T *const`) has an unchanging slot (`mem/u`). Any other parameter's slot has output dependences on the
     function-context stores (personality, LSDA, jbuf), which raise its priority. A parameter the original stores
@@ -10494,3 +10494,9 @@ from the final code.
 - Block-scoped arrays of one size share a stack slot when their types are the same. `const char x[] = {...}` without a
   size makes a new type each time, so each array keeps its own slot.
 - `a[0] = 0; a[1] = 0;` and `a[0] = a[1] = 0;` give the same instructions but another register renaming cycle.
+- One pointer register differs and the rest matches: global alloc gives a pointer that dies in a load the register of the
+  loaded value, and also that of its base when the base is a block-local register; the lowest number wins. `-dg` lists
+  this under `preferences`. The constant's load before the offset's (`mov.l #sym` ahead of `mov.w #444`) shows such a
+  local base. It comes from a pointer set ahead of an earlier `if` (`gps = &g; if (n < 0) log(); if (gps->user == 1)`):
+  cse carries it over the skipped block and gcse then leaves it alone, where `g.user` uses the function-wide copy.
+  To test an idea, block a register in one place with `__asm__ __volatile__("" : : : "r1")` (`FlexGPS_Manager`, 32 to 0).

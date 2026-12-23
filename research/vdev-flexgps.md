@@ -62,7 +62,8 @@ objects plus the asm generated from the firmware file for everything not yet in 
 
 ## Open
 
-- Harman C still in asm: the parked ones below.
+- Every function is in C or C++. Asm is left for `crt1`/`crti`/`crtn` and for data no object defines yet: the words at
+  `0x0808d6d4`-`0x0808d71c` and the values the libc objects do not cover.
 - NavLibs Sensors: all units are in C++ under `src/vdev-flexgps/Sensors/`.
   - `GpsConfigurator.cpp` (`0x0804e720`-`0x0804efa0`) is a whole unit built `-fno-unit-at-a-time` (functions in
     definition order, its non-virtual `poll`/`ubxReceived` between `setMessageList` and the other virtuals; no `.bss`).
@@ -85,17 +86,3 @@ objects plus the asm generated from the firmware file for everything not yet in 
     in `create` is one that reproduces regrename's register cycle, not necessarily the original's. The asserts take
     their `__FILE__`/`__LINE__` from `#line`.
 - libc: every member builds from source.
-
-## Parked
-
-- Harman C drafts of the parked functions below are in `src/vdev-flexgps/park/` (not built).
-- `FUN_08044ca0` (`FlexGPS_Manager`, 6592 bytes), about 20 of 1904 instructions (draft `src/vdev-flexgps/park/FlexGPS_Manager.c`, not
-  built): one register is left. In case 2 the pointer to `cfgUserVersion` (`g_FlexGPS + 444`, live from the
-  `cfgUser == 1` test to `GpsConfAdapt_SetMode(cfgUserVersion + 61)`) is r2 in the original and r4 in ours; the
-  scheduling differences around it follow from that. Global alloc gives it r4 because the loaded value goes to r4. It
-  gets r2 when r1 and r4 are taken while it is live (seen with a store to `cfgUserVersion` in the same arm). Tried
-  without effect: the value in a local, a pointer, a helper block or `volatile`; other field, parameter and return
-  types; no prototype; `switch`. The other arm first, or the value read before the test, is worse.
-  The message after that call really passes `ret` twice without a format for it. The file has static copies of
-  `FlexGPS_Timestamp`, `FlexGPS_StateName`, `FlexGPS_setUpdateMode`, `getCoreVersion` and `FlexGPS_Prepare` with
-  `s_<address>` literals.
