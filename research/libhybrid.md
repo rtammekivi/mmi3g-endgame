@@ -218,28 +218,27 @@ generated from the firmware file.
 - `fontface.c` (`0x6dd4`-`0x7124`) is the font manager over the T2K scaler (list of faces, lookup by name and style,
   `hgFontSetSize`, metrics rounded away from zero by an inline `hgRoundOut` on 16.16 values read through the
   scaler's `int` array at `face + 0x42c`). `hgFontGetMaxGlyph` (to `0x7124`) rounds through an `unsigned short` copy of the helper, with the row pointer and
-  the second result pinned to `r1`/`r2` and the last rounding's `i` to `r3` (a second helper). `hgjheap.c` (`0x40bc8`-`0x40d0c`) and `hgjheaprun.c` (`0x40d9c`-`0x40dc0`) are the heap's cell
-  accessors, free-run list helpers and lookup. `hgHeapRehash` (`0x40d0c`) stays asm: the original copies the bucket
-  base into `r4` after the `memset` (`mov r9,r4`) and hoists `4`, `-27`, `-23` into `r5`, `r8`, `r0`, with the key's
-  address computed ahead of the length test; ours keeps the base in `r9` and hoists into `r4`, `r5`, `r6`. Retried:
-  a loop pointer `p` with `HGHeapNode *n = p;` in the body gives the original's per-node copy (`mov r7,r6`) and its
-  hoists, `t = h->buckets` after the `memset` still leaves `h` and the base swapped (`r9`/`r8`) and no `mov r9,r4`. The
+  the second result pinned to `r1`/`r2` and the last rounding's `i` to `r3` (a second helper). `hgjheap.c` (`0x40bc8`-`0x40d9c`), `hgjheaprun.c` (`0x40d9c`-`0x40dc0`),
+  `hgjheapinit.c`, `hgjheapfind.c` and `hgjheaprealloc.c` are the keyed cache's cell accessors, free-run list helpers, rehash,
+  setup and lookup, and the allocator's realloc. Their copies (`mov r9,r4` of the bucket base, the per-node `mov r7,r6`, the key in `r11`)
+  are parameters of inline helpers (`hgHeapLink(t, n)`, `hgHeapHash(key, n)`, `hgHeapKeyEqual`). The
   key mix is `(v << 5) | ((unsigned)v >> 27)` on an `int`: an `unsigned` `v` folds to `rotl` chains.
 - The engine's float helpers: `hgunittobyte.c` (`0x4229c`), `hgfloat.c` (`0x42440`, float bits to int), `hgfloatsquare.c` (`0x42074`: the product `m * m` goes through a `union` of `long long` and two words so the high word is read once, `sts mach,r0`; `m`, the `0x80000000` constant and the result are pinned to `r2`, `r3`, `r0`), `hgtrig.c`
   (`0x42b24`, sin and cos over asm kernels), `hgfloatclean.c` (`0x42ea8`, denormal/NaN and infinity cleaners).
   `hgfloat.c` runs on to `0x42598` with the floor and ceiling conversions (`vgiFtoi`, `vgiFtoiCeil`) and
   `hgFloatScale`. `hgfloatsquare.c` continues with `hgFixedToBits` (`0x420cc`) and `hgtrig.c` starts at
   `hgIntToFloat` (`0x42a8c`); both normalise with the leading-zero ladder and shift with `m = a; if (sh < 0) m <<=
-  -sh; else m = a >> sh;`. Parked in asm: Also parked: `hgFixedToBits`, `hgFontName`, `hgHeapInit`, `hgHeapFind`, `hgSetBits` (register
-  allocation or `sts mach` reads differ), `vguRect`, `vguPolygon`, `vgiUnk371e8`. Parked in the fourth pass:
+  -sh; else m = a >> sh;`. Parked in asm: Also parked: `hgFixedToBits`, `hgFontName`, `hgSetBits` (register
+  allocation or `sts mach` reads differ), `vgiUnk371e8`. Parked in the fourth pass:
 `0x281b8` (`vgMultMatrix`: same nine cleaned values as `vgLoadMatrix` but the local `float[9]` changes which of them
-spill and which stay in `r10`, `r9`, `r8`). Not tried: `0x3f8f0`, `0x41268`, `0x41ab0`, `0x42190`, `0x42358`, `vgClear` (`0x28390`), most of the engine at `0x25xxx`-`0x3exxx`.
+spill and which stay in `r10`, `r9`, `r8`). Not tried: `0x3f8f0`, `0x41268`, `0x42358`, `vgClear` (`0x28390`), most of the engine at `0x25xxx`-`0x3exxx`.
 
 Parked in the fifth pass:
 
-- `0x3188c` (quadratic roots): `negc` on the sign test and the square root result reloaded from `fpul`.
-- `0x40ee4` (heap lookup by key): the key is copied to `r11` after the bucket test, ours holds it in `r10` from the
-  start, with a `kk = key` local, an inline equality helper or both. `0x2fdbc` (cubic Bezier tangent): the products go through a dead stack slot.
+- `0x2fdbc` (cubic Bezier tangent): `out/drafts/cubictangent-best.c` has the stores and the dead stack slot right with `VGIVec` pointer helpers
+  (`vgiVecScale(&tmp, p, k)`, `vgiVecAdd(out, out, &tmp)`) over value helpers (`hgMul(a, b)`). Left: the original computes each
+  coefficient's second operand first (`tt + 1` before `t + t`, `-4t + 1` before `tt * 3`) and computes `t + t` and `tt * 3` twice,
+  ours shares them; plain infix polynomials are not reassociated and come out further off.
 - `0x652c` (case-insensitive substring search over UTF-16): the original keeps six callee-saved registers, with the
   first character folded once per outer iteration; plain loops give two or three.
 - `0x23e30` (`hgeglBindGL`): the stack argument `f` is read from its slot at each use, ours caches it in `r13` and
@@ -286,7 +285,7 @@ Parked in the sixth pass:
   for the copy loop: the original counts it down with `mov r9,r5; add #0,r5` (a doloop count with an unfolded `+ 0`) and
   computes `len` from the copy of `n` (`mov r9,r10`); `unsigned` or `int` counters, `<`, `!=`, `<=`, offset starts and
   five ways of writing the length did not give the `add #0`.
-- Not tried: `0x47570` (send with timeout, 64-bit time math), `0x30ab4`, `0x3e334` (float).
+- Not tried: `0x47570` (send with timeout, 64-bit time math).
 
 Seventh pass (`vgchaintake.c`, `vgstrokeedge.c`, `fontfacedestroy.c`, `hgeval.c`, `fontname.c`):
 
@@ -320,8 +319,7 @@ Parked in the seventh pass:
   first stack word): matches except `mov r11,r0` ahead of `tst r11,r11` for the datatype size (`0` gives 1, `1` gives 2, else 4); the
   copy follows the test in ours with nested `if`s, a ternary, a `switch` and an inline helper (the last is worse). The clamp is
   `int m = 0x10000; if (m > v) m = v;` and a failed data allocation still stores the header.
-- Looked at, not tried: `0x43c2c` (texture coordinate wrap with fixed-point fractions), `0x448d0`, `0x2d514` (eight-step
-  float bisection through a two-element stack array), `0x3e604` (as `vguRect`), `0x3a2a8`, `0x6944` (font face constructor, 400 bytes), `0x37ef8`,
+- Looked at, not tried: `0x6944` (font face constructor, 400 bytes), `0x37ef8`,
   `0x40468`, `0x28390` (`vgClear`, 700 bytes).
 
 Eighth pass (sweep: `fontfileread.c` `0x6628`, `hgssend.c` `0x47570`):
@@ -342,9 +340,6 @@ Parked in the eighth pass (tried, one main difference each):
 
 - `0x6724` (font stream read through a 1 KB cache): the original keeps len in r8 and the copy count in r9 (ours the reverse), and tests a constant 1 at the loop top and bottom (mov #1,r1; tst r1,r1); an ok flag local spills it
 - `0x345ac` (ceil/floor of four bounds against lo/hi, 0x329d8 fills them): matches except the return-0 exits: ours loads mov #0,r0 before each bt, the original shares one mov #0,r0 at the end with mov #1,r0 before the last bf; || chain, else-if chain and an ok flag are worse (extra r11)
-- `0x41ab0` (hgHeapRealloc): all control flow matches (cap ternary, 'size > cap ? 0 : p', 'memcpy(n, p, size > cap ? cap : size)'); differs in the load of the word before p (ours add #-64,r1; mov.l @(60,r1) where the original has add #-4,r1; mov.l @r1,r1), cap built straight in r8 (original builds it in r1 and copies at the join) and the memcpy address in r2 (original r1)
-- `0x3a2a8` (vgiStateSync on the nested 64-byte state blocks at 0xfc..0x1fc of the context: refresh, copy a pair, z = f28 reused as the flag, zero pair, call 0x3cc84): logic is clear and the pair copies match as 8-byte structs; the original keeps the flag in r11 and the two zeros in r9 and r10 (ours flag r10, zero regs differ), and builds the 0x17c block pointer before the zero test; a stack VGPair zero was worse
-- `0x30ab4` (float code): compare materialisation differs and len is copied to fr0
 - `0x3773c`: final boolean comes out double-negated
 
 Ninth pass (breadth sweep, `vgpathreserve.c` `0x32bf0`):
@@ -356,15 +351,12 @@ Ninth pass (breadth sweep, `vgpathreserve.c` `0x32bf0`):
 
 Parked in the ninth pass (tried, one main difference each):
 
-- 0x3e220 (vguPolygon: seg byte, loop of vguAppend per point, closing 0): ours puts seg at sp+0 and p at +4 where the original has p at +0, seg at +8, &p[1] spilled and 4 hoisted in r13; locals order, ps/py pointers and a block-scoped seg did not move it
 - 0x38878 (add segment lists to a target: begin, per-short-quad vgiTargetCheckStep with <<4 and x/y offsets, end 0/1): matches except registers, the original has descriptor in r13, x r9, y r10, list node r11, ours d r10, x r13, y r11, n r9; declaration order of locals did not change it
 - 0x28b38 (vgModifyPathCoords: handle, caps & 4, argument range, alignment 2 for datatype 1 / 4 for 2 and 3, vgiPathGet): everything matches except the datatype test, the original loads it twice and tests 'cmp/eq #2; bt; cmp/eq #3' sharing one aligned-4 call and one error block, ours folds the pair to 'add #-2; cmp/hi #1'; separate ifs duplicate the error block, a switch with goto moves it to the end
 - 0x28964 (vgAppendPathData, same wrapper shape as 0x28b38 with the segment loop 'seg & 30 > 24' / 'seg & -32' errors): the same datatype 2/3 test difference
 - 0x2d7c0 (3x3 matrix inverse, cofactor determinant, returns 0 for det == 0, source copied to a 36-byte stack matrix before the stores): formulas and stores are as the original, but it loads m4,m8,m7,m5 up front and computes m4*m8 first (ours multiplies m7*m5 first, loads in a different order, fr12 for the first cofactor); separate product locals did not change it
-- 0x3e334 (vguRect: p = {x, y, x + w, y + h, x}, vguAppend 5 segments, w <= 0 or h <= 0 gives 0xf001): everything matches except the size test, the original materialises each compare (fcmp/gt; mov #-1,r2; negc r2,r1; tst r1,r1; bf/bt) where ours branches on T directly; '<=', '!(a && b)', '!(a > 0) == 1' (xor form) and an int 'bad' local did not give it; 0x3e42c (vguRoundRect) is the same shape with 7 arguments and 26 coordinates; inline helpers returning `!(v > 0.0f)`, `(v > 0.0f) ^ 1`, `v > 0.0f ? 0 : 1` or `a > b` negated at the call all fold into a branch too
 - 0x31144 (cubic control-polygon length: three point distances through hgFloatCleanFinite and the soft sqrt 0x42738, chord, tolerance (chord + poly) * 0.5 * 0.001 through hgFloatClean, then 0x30bb4 with depth 0, the eight coordinates, the tolerance bits and FLT_MAX): pointers advance with post-increment loads (*a++) and the result matches in shape, but the original keeps the x difference in a stack slot (12-byte frame, b.x at +8, differences at +0 and +4) where ours keeps everything in float registers; HGFloat unions for the difference and the sum did not force it
-- Soft-float routines (clz ladders, reciprocal table, polynomial `dmuls`): `0x42598` (divide, byte table through the GOT), `0x41ed0` (add), `0x427d0` and `0x428d4` (sin and cos cores: `long long` accumulators kept in stack pairs), `0x42f20` (fraction): not drafted, each is as long as the parked `0x42a8c` and `0x420cc` with the same ladder
-- Looked at, not drafted (many callees on unnamed asm helpers and nested context blocks, each needs a prior pass over its callees): `0x24be8`, `0x3ccf0`, `0x384b4`, `0x386d4`, `0x3a3bc`, `0x3a090`, `0x3b384`, `0x3c6d8`, `0x3ddc8`, `0x430c4`, `0x45e48`, `0x46304`, `0x6c0c`
+- Looked at, not drafted (many callees on unnamed asm helpers and nested context blocks, each needs a prior pass over its callees): `0x24be8`, `0x384b4`, `0x386d4`, `0x3a090`, `0x430c4`, `0x46304`, `0x6c0c`
 
 Tenth pass: matched vgiTexelRow, vgiPointBisect and hgPatchField. Parked (tried, one main difference each):
 
@@ -381,7 +373,6 @@ Tenth pass: matched vgiTexelRow, vgiPointBisect and hgPatchField. Parked (tried,
 - `fontrun.c` (`0x46b1c`-`0x46bbc`) wraps the font bytecode interpreter `0x46420` with its two work areas carved from
   one buffer; the interpreter returns `long long` (the `bsrf` address takes `r2`).
 - Lessons: add a new object before `@libimg` in the link file (address order); switch callers from the `__asm__("FUN_...")` label to the C name (hidden visibility when `@GOTOFF` is used); a jump-table switch needs five case labels; a clamp `~(pos >> 31) ^ 0xc0000000` matches where a ternary does not; a volatile union stack pair reproduces a 64-bit fetch kept in memory; sub-block pointers as `(char *)p + off` recomputed per use.
-- Still untried: `0x46420` and the longer engine functions (`0x33fd4`, `0x31964`, `0x43cec`, `0x40618`, `0x3bf88`, `0x346e0`, `0x3aefc`, `0x3d904`, `0x3fe5c` and the rest of the list).
 
 Eleventh pass (sweep; each entry one draft plus at most two shape changes, no match):
 
@@ -396,9 +387,8 @@ Eleventh pass (sweep; each entry one draft plus at most two shape changes, no ma
 Twelfth pass: matched vguAppend (`0x3df40`). Retried and parked (draft compiled; the original keeps pair locals and out structs in the frame, ours promotes them) or untried before, now drafted (compiled, not matching):
 
 - Lessons: a `switch` on an `unsigned` index with cases 0, 1, 2 gives `cmp/eq #1; bt; cmp/hs #1; bf; cmp/eq #2` (a signed index gives `cmp/gt #1; tst`), with the case-0 body first when it is written first; one `int i` per case block gives the per-case loop registers. Variable shifts in soft-float code are plain `x >> n` and `x << n` (`neg; shld` / `shld`), not a signed-count helper (that gives a compare ladder). A pointer used by a loop only through a copy (`const float *c = coords;`) keeps the parameter itself in `fr12`. Struct results (`V3 f(x, y)`) arrive through `r2`. Ghidra addresses are file address plus `0x10000`, also in its callee names; its output for float code is unreadable (read the asm), integer code translates one to one.
-- 0x3e42c vguRoundRect: draft 227 vs 236, args/pool/stores follow, float compare w>0 not materialised (negc/tst), h/aw swap fr13/fr14
 - 0x7278 (glyph fetch: bitmap and metrics out, 0x5b50 with stack args 3,0x82,&err, copy rows into the context's buffer): draft 333 vs 352; draft keeps dst pointer in fr12 as the original, differences in register order (r11/r13) and frame 16 vs 12
-- 0x40fac (cache allocate: sum free list, evict oldest, compact by moving, hash-chain insert, returns pair ptr/moved): draft 321 vs 350; the original keeps the frame (28 bytes) with the pair result and several locals in memory, ours promotes them
+- 0x40fac (keyed cache insert: sum the free runs, evict the oldest node, compact by moving, hash-chain insert, returns the pair ptr/moved): `out/drafts/heapalloc-best.c`, 53 of 350 halfwords. Inline helpers (`hgHeapFree`, `hgHeapOldest`, `hgHeapCompact(h)`, `hgHeapLink`), a separate variable for the evicted node (it takes `r8`, which leaves `moved` in the frame) and the tail's `e`, `rest`, `p` declared in a nested block (slot order) give the frame. Left: the original has `h` in `r10` and the compaction's node in `r9` (ours reversed: `h` is allocated first), and in the compaction it holds the first run in `r2` with its address word in `r3`; a node-search inline made it worse
 - 0x3fb74 (fixed-point lerp with a 64-bit restoring division in two loops, clz ladder, two 64-bit products): draft 187 vs 372; the original zero-initialises about twenty pair locals in a 120-byte frame, ours keeps the division state in registers
 - 0x3c3ec (`vgiQuadWalk(c, p, a, b, depth)`, depth last: it arrives in `r7` after the stacked pairs): 14 of 374 halfwords. Shape: `while (depth > 0)`, two `vgiScaleVec` structs, `e = vgiMin(u.e, v.e)` as an inline (`if (b > a) b = a; return b;`), `len`/`cross`/`dot` from member products (`d = ...; dot = d >> (u.e + k)` in two steps, `len` declared before the box pointer), `vgiClampShift(s, 31)` inline (`s &= -(s >= 0); if (s > max) s = max;`), `q = cross * cross; q >>= ...`, `sq = m * m` updated in place in both arms, the box offsets reusing the `sign` variable for x and a separate y, the sign pair `g` set field by field (it is the pair whose zero the other six pair locals are stored from), `vgiPairHalf` with int temporaries, `vgiPairMid`, `vgiPairAdd`, `vgiPairSub`, the recursive call and `vgiStrokeLine(c, p, b)` at the end. Left: the original has `q` in `r6` and `sq` in `r3`, ours the reverse. Reusing `q` for y, `s`/`k`/`m` for `sq`, and operand order in the two compares were tried.
 - 0x28390 (vgClear: lock, bounds check, saturating x+w and y+h as floats, 0x37200/0x375a4/0x37728 setup, rectangle job through 0x38608): draft 267 vs 324; the original keeps the 0x288/0x290 pair as a 64-bit fetch and builds the job through frame temporaries before the stores
@@ -407,7 +397,7 @@ Twelfth pass: matched vguAppend (`0x3df40`). Retried and parked (draft compiled;
 - 0x3a598 (stroke end cap: perpendicular via 0x2e7e4/0x2e9b0, 0x2d610 squared lengths, round-cap loop with 0x396bc/0x3971c steps and 0x3ccf0/0x3ca18 per step): draft 405 vs 500; the original zero-initialises pair locals and keeps the loop state in the frame
 - 0x41778 (pool free: boundary-tag chunk with size from the tag or the next pointer, bin index through the byte table at 0x49bc0, coalesce with both neighbours, return the whole page to the owner through h+8 or h+0x18, small-block path with the per-page count): draft 421 vs 412; not compared further
 - 0x34b48 (edge setup from the context matrix at 0x284..0x2a8: three 64-bit affine products, common clz shift, nine fixed-point words stored, vtable call at +0x20): draft 347 vs 486; the original keeps each 64-bit product as a stack pair and shifts them word by word, ours lets GCC use the 64-bit shifts
-- 0x42190 (hgScaleLL, retried): `long long` parameter 130 against 134 (v == 0 gives tst/bf/tst where the original has mov; or; tst, and it negates in place where the original copies the pair to r7/r8 first), a union pair 132 against 134 (two callee-saved registers where the original saves three, s kept in r10); not matched
+- 0x42190 (hgScaleLL, retried): `long long` parameter 130 against 134 (v == 0 gives tst/bf/tst where the original has mov; or; tst, and it negates in place where the original copies the pair to r7/r8 first), a union pair 132 against 134 (two callee-saved registers where the original saves three, s kept in r10); not matched; retried again as a `long long` with the natural shape: the original has the value in `r7:r8`, hi `r9`, lo `r8`, k `r7`, the shift in `r5`, mask `r2`, carry `r0` and the sign in `r10`, register pins and keep-alives did not give that set
 - 0x3430c (path coordinate append, retried; the pass brief said 0x2430c): plain locals instead of a struct and a block-scope copy of the coordinate pointer (`const float *c = coords;` read through a float helper) give the original's registers (r11 segs, r13 sz, fr12 coords) and 199 against 202; remaining: the original spills total, cb and the counts through r2 (ours r5/r1) and keeps nc at frame 16, declaration orders of the locals (seven tried) move the slots but not the temporaries
 - 0x35d70 (gradient ramp setup: axis delta and its squared length, reciprocal, two projected components, exponent from the float bits, copy of the 8-byte colour for the degenerate and far cases, or the 0x2f0..0x2fc fields): draft 233 vs 224, the stores after the exponent test are approximate
 
@@ -446,3 +436,29 @@ Fourteenth pass (the twelve entries without a draft; drafts in out/wip/hyb14/d):
 - 0x35f30 (sampler setup for the second or first paint transform: descriptor fields (vtable from +0x2fc, kind, wrap 0x1d01 or the context's, colour byte, flag masks), identity test of the nine floats at +0x21c/+0x240, divide by the last element, scale by 1/size, exponent maximum for the shift 0x9d - e, nine 0x422f8 fixed conversions, 0x1d02/0x1d03 wrap shifts, kind 4/3/5, six words stored at +0x264/+0x284): hand-written skeleton, compiled, 623 vs 1326 insns; the original duplicates the conversion block per branch and clamps each term with the 0x7f000000 exponent tests, ours only has one pass
 - 0x32de0 (path length table: per segment op as in 0x31e68, cumulative length cleaned through 0x42ee4 into table[1], (point count << 26 | first point) into table[2], points into table[4] as float pairs, segment lengths by 0x42738 of the squared distance or 0x31144 for curves, arcs through 0x2d9f4 setup and 0x2e01c cubic pieces, 0x32bf0 prepares the table first, flag at +0x60 on exit): hand-written skeleton, compiled, 1585 vs 2222 insns; callee argument lists after the third are guesses
 - 0x28cbc (vgDrawPath: lock, handle check 0x1000, mode mask check 0x1001, surface at +0x354, 0x31570 path data, matrix from +0x2b4/+0x2bc cleaned through 0x42ee4, fill job (modes & 2) through 0x2d64c/0x2d7c0, paint 0x2fcc/0x2bc84, 0x37200/0x3728c/0x37728/0x3773c setup and 0x384b4 submit with the 0x3698c callback, then the stroke job (modes & 1, line width at +0x21c) the same way): hand-written skeleton, compiled, 825 vs 1142 insns; the job record layout and the cleaned matrix temporaries are approximate, the original builds the job and the nine-float matrices in frame temporaries
+
+Fifteenth pass (stroker, soft-float, VGU, keyed cache; drafts in out/drafts):
+- Stroker (`VGIStroker`, context block at `0xfc`..`0x224`), one file per function: `vgstrokestart.c` (`0x3a2a8`), `vgstrokeend.c`,
+  `vgstrokecap.c`, `vgstrokeline.c`, `vgstrokebegin.c`, `vgstrokecubic.c`, `vgstrokequad.c`, `vgstrokeround.c`, `vgstrokemove.c`
+  (`0x3c8a0`), `vgstrokesegment.c` (`0x3ccf0`), `vgstrokejoin.c` (`0x3d550`), `vgchainadd.c`, `vgscalevec.c`. Fields: `0x1c` active,
+  `0x24` cap, `0x28` join, `0x2c` tolerance, `0x8c` flip, `0x90` shift, `0x94` round, `0x98`/`0x9c` cos/sin, `0xa0` limit, `0xa4` steps,
+  `0xa8` miter, `0x100`/`0x104`/`0x108` dash start, phase, flag, `0x160` first, `0x180` firstExp, `0x184`..`0x190` box, `0x18c`/`0x194`
+  lo/size, `0x19c` exp, `0x1a0` mode, `0x1a4` fill, `0x1a8` turn, `0x1bc` flags, `0x1f0` last, `0x1f8` lastExp, `0x1fc` started, `0x200` dir,
+  `0x208` startNormal, `0x210`/`0x218` startLeft/startRight, `0x220` count, `0x224` closed. Callees still in asm: `0x3a090`
+  `vgiStrokeFlush`, `0x3c3ec` `vgiQuadWalk`, `0x3d904` `vgiStrokeJoinEnd`, `0x3ce70` `vgiStrokeStep`, `0x3b598` `vgiStrokeCurve`,
+  `0x3a598` `vgiStrokeDegenerate`, `0x3bf88`, `0x2eaf0` `vgiLineSplit`. The zeroed register pairs all over this code are inline
+  pair helpers (`vgiPairAdd`, `vgiPairSub`, `vgiPairZero`) that fill a `VGIPair r` field by field.
+- Soft-float: `hgfloatadd.c`, `hgfloatmul.c`, `hgfloatmuladd.c`, `hgfloatdiv.c`, `hgfloatsqrt.c`, `hgtrigreduce.c`, `hgtrigcore.c`,
+  `hgfrac.c`, `hgfloor.c`, `hgfloattofixed.c`; texel fetch `vgtexelwrap.c` (`0x43af0`), `vgtexelmip.c` (`0x43c2c`).
+- Float code on the FPU (`vglineadvance.c` `0x30ab4`, `vgquadroots.c` `0x3188c`, `vguellipse.c`, `vgurect.c`, `vguroundrect.c`,
+  `vgupolygon.c`): the source does its arithmetic through value helpers (`hgAdd(a, b)`, `hgMul`, `hgDiv`, `hgNeg`, `hgMax`), compares
+  through `int` helpers (`hgLessEqual`, `vguNonPositive`: the `negc`/`tst` after `fcmp/gt`) and vectors through `VGIVec { float x, y; }`
+  pointer helpers. The parked float functions (`0x2fdbc`, `0x2d958`, `0x32918`, `0x31964`, `0x2fe74`, `0x33fd4`) were drafted with infix
+  arithmetic and are worth a retry in this style.
+- Parked this pass: `0x3c3ec`, `0x3d904`, `0x3a090`, `0x40fac`, `0x42190`, `0x2fdbc` (entries above). Looked at and left: `0x3a598`
+  (unnamed helpers), `0x4499c`, `0x46420`.
+
+State after the fifteenth pass: 92 functions (94 kB) are still asm; `out/<build>/libhybrid/asm` lists them. Never tried (no draft):
+`0x2f37c`, `0x37ef8`, `0x2d64c`, `0x37b1c`, `0x329d8`, `0x2d2f0`, `0x3f8f0`, `0x38204`, `0x6944`, `0x2af58`, `0x2cb60`, `0x41268`,
+`0x30bb4`, `0x253fc`, `0x2eaf0`, `0x3b598`, `0x3a598`, `0x40468`, `0x28390`, `0x47570`, and the looked-at list `0x24be8`, `0x384b4`,
+`0x386d4`, `0x46304`, `0x6c0c`. Every other one has a draft and an entry above.
