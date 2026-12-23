@@ -1,11 +1,12 @@
 #define PARK(n) void n(void) {}
+#define HIDDEN __attribute__((visibility("hidden"), nocommon))
 
-static int ring_rate __attribute__((used));
-static int ring_size;
-static volatile int ring_write;
-static volatile int ring_read;
-static void *ring_cb __attribute__((used));
-static char *ring_buf;
+int log_level HIDDEN;
+int ring_size HIDDEN;
+volatile int ring_write HIDDEN;
+volatile int ring_read HIDDEN;
+long long (*log_clock)(void) HIDDEN;
+char *ring_buf HIDDEN;
 static const char *ring_cut = "\n\n***** DATA CUT *****\n\n";
 
 void ring_put(const char *s) __asm__("FUN_00029ae4");
@@ -15,7 +16,7 @@ PARK(FUN_00029a00);
 void FUN_00029aa0(void)
 {
     char *b = ring_buf;
-    ring_rate = 0;
+    log_level = 0;
     internStarRec_PAL_free(b);
     ring_buf = 0;
 }

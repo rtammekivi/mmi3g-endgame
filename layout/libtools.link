@@ -751,6 +751,7 @@ object avn_scale_fact .text 00029838 000298dc
 object avn_scale .text 000298dc 00029984
 object avn_deinit .text 00029984 00029a00
 object cc_ring .text 00029a00 00029c08 .rodata 00078e88 00078ea4 .data 00081f00 00081f04 .bss 00093384 0009339c
+object microsec_diff .text 00029c08 00029dc0 .rodata 00078ea4 00078f08
 object cc_max .text 00029dc0 00029e30
 object cc_accum .text 00029ed8 00029f54
 object cc_time_a .text 00029f54 00029fac
