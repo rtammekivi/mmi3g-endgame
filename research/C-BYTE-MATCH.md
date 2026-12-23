@@ -9773,3 +9773,18 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `long long` variables declared at function scope and used by two loops. Locals of one block are allocated by local-alloc and tied to the scratch.
   An `int` widened first and shifted in a second pair is a variable of its own (`tolerance = m_limit; ... (tolerance << 2) * line`), since `4 *
   (long long)m_limit * line` is reassociated. Compute in steps (`square = a - b; square *= square;`) to change the references, and so the pair order.
+- **`p[i].m_x`, `p[i].x()` and `setX(p[i], v)` differ in the address sum**: the plain field gives index + base (`mov.l @(r0,rBase)` with the index in `r0`, `add
+  rBase,rIndex`), the inline accessor and an inline setter taking a reference give base + index. One function mixes them per statement, so scan each statement by
+  itself once only such operand swaps are left (MMI3GApplication `CGMapNameLine_updateTextured.cc`, `CGMapNameLine_updateFaces.cc`).
+- **The address of a local (`mov r14,rN; add #off,rN`) made again after each failed test** is `size.x()` written in the condition itself; an inline taking `const T
+  &size` makes the address once before the first test.
+- `a && b` of two compares used as a value: `(a) & (b)` through an `int` inline gives `and`/`tst` without `extu.b`, and `^ 1` with a `neg` gives `xor #1; neg`. Plain
+  `||`/`&&` between two flags stays a pair of branches when both are `bool`; with `int` flags it is merged into `or`/`and`.
+- **`memset` of a small array with some of its stores computed before the call** is a partly filled initialiser (`int list[4] = {a, b};` followed by `list[2] = ...`).
+- **Three stack temporaries in the order rect, point, size but filled size first** are one nested expression: `CRect(center - CSize(w, h), size)`.
+- One count that is read, reused for a second result and counted down in the loop is one `int` variable; separate variables cost a callee-saved register and spill others.
+- `T *const param` also stops regmove from adding to the parameter in place (`add #68,r10` becomes `mov r10,r1; add #68,r1`), and moves its reloads ahead of the
+  stores around them: try it on every spilled parameter first (380 to 160 lines in one step).
+- A limit kept in a non-const local (`int limit = Count - 1;`) stays in one register over a search and an insertion; the folded constant is loaded for each compare.
+- A hole in the frame tells the declaration order: the small local was declared before the large one.
+- A callee declared `__attribute__((const))` lets gcse keep fields of an escaped struct in registers over its calls.
