@@ -9806,3 +9806,11 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   and the store right behind its shift): struct members and array elements carry different memory attributes, and
   sched2's store-to-store dependences follow them. `unsigned short *out` with `out[3] = ...` gave the firmware's order
   where a struct of `unsigned short` fields did not; try the other form before reordering statements.
+- **Per-case code merged from the wrong point** (every `switch` case keeps its own pointer loads and the shared tail
+  starts at the `add` of a case constant, or ours merges the loads too): crossjumping runs before sched2 and only
+  merges identical trailing insns, so the insn that differs per case marks where the tail began in the source. A
+  constant that sched2 later moved into the middle of the loads was assigned after them (`srec = ...; off =
+  offsetof(...);`, then the common `slot = (char *)srec + off` and its stores written out in every case); the constant
+  first gives one shared copy of the loads (SSSProcess `DsrF_RegisterCallbackEx`).
+- **`bra exit; mov r12,r0` after a failed first check where ours has `bra; nop`**: the body sat under `if (ret == 0)
+  { ... }` with a single `return ret`, not behind an early `return ret` (SSSProcess `DsrF_RegisterCallbackEx`).
