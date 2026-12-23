@@ -4096,9 +4096,6 @@ Parked functions, with the best attempt and what was ruled out:
 
 ## HB framework 08080000..080affff
 
-- `08093098` (`CHBProxyBase::setAttributeState`): the original keeps the response index times 4 in `r8` and the `m_responses` pointer in `r0`
-  (`mov.l @(r0,r8)`), ours has them in `r0` and `r3`. Indexing forms, `index *= 4` on a byte pointer and helpers give the same code;
-  `const int id` brings it from 32 to 18 differing lines.
 - `080875b8` (`CHBMOSTServiceRegistry::onInstanceChanged`): everything matches except two stores at the top; the
   original stores `this + 64` before the `instance` parameter. A local copy of the parameter as `unsigned char`, `int`
   or `unsigned`, before or after the other locals, does not change it.
