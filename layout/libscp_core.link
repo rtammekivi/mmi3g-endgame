@@ -327,6 +327,7 @@ object cdchannel_setcb .text 00011b0c 00011b44
 object cdchannel_run .text 00011b44 00011c20 .rodata 00041a28 00041a88
 object cdchannel_sendmsg .text 00011c20 00011c94 .rodata 00041a88 00041ab8
 object cdchannel_stop .text 00011c94 00011d5c .rodata 00041ab8 00041b4c
+object cdchannel_init .text 00011d5c 00011ef4 .rodata 00041b4c 00041b60
 object cdchannel_send2router .text 00011ef4 0001203c .rodata 00041b60 00041c04
 object cdchannel_buffer .text 0001203c 0001214c
 object cdchannel_deinit .text 0001214c 000121fc

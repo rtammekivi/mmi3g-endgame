@@ -10308,3 +10308,8 @@ from the final code.
   cleared by assignments after the declarations (`char *id = NULL; void *msg; void *out; HaGcf *gcf = NULL; char
   *text = NULL; ... out = NULL; msg = NULL; done = 0;`). The later first assignment also shortens `done`'s life
   enough to change which of two pseudos is spilled (`hostagent_msgthread.c`).
+- Field stores ahead of a call in one fixed order whatever the source order (`state`, `a14`, then the pointer
+  `ident`, the original has `ident` first): sched2 ranks a store by the path behind it, and a store that may alias
+  a load still to come (the argument `ident->a` in the delay slot) outranks one that cannot. With the loaded field
+  an `int` the two `int` stores went first; typed as the `const char *` it is passed as, no store conflicts and the
+  source order stands (`cdchannel_init.c`).
