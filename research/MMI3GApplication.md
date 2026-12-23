@@ -5372,6 +5372,11 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - `0929496c` (`CGMapNameLine::releaseImages`): the letter index and the address of the centre point swap `r11` and
   `r12`, and the test of the target fills its delay slot in the original. Ruled out: index types and scopes, a named
   target or rectangle, the centre built by `set()`, assignment or locals, `goto` and `continue` exits.
+- `092989e4` (`CGMapNameLine` update): `this + 64`, used for the mode and the zoom, is formed before the call of
+  `clearCandidates()` in the original and after it in ours. Ruled out: references to the mode, a state struct, `const`
+  parameters, `setMode()`, all flag sets.
+- `092a2290` (`CGMapNamePainter::boundingRect`): only the order after the loop differs, the original subtracts the
+  height and stores the top first. Ruled out: `set()`, rectangle helpers by corners or sizes, `width`/`height` locals.
 - `09295b14` (`CGMapNameLine` scale from the font height): the original loads `m_length` a second time for the
   vertical offset; ours reuses the first load. Ruled out: `m_length` as `int` or `unsigned short` local, accessors,
   `fabsf` helpers, `-fno-gcse`, `-fno-cse-skip-blocks`.

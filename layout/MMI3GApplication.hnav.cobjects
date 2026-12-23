@@ -9507,6 +9507,15 @@ split src/MMI3GApplication/mapviewer/CGMapTransitionProfileLinear_dtor.cc
 split src/MMI3GApplication/mapviewer/CGMapRouteScroller.cc
 split src/MMI3GApplication/mapviewer/CGMapNameIcon.cc
 split src/MMI3GApplication/mapviewer/CGMapNameTopTargetTMC.cc
+split src/MMI3GApplication/mapviewer/CGMapNameLine_hits.cc
+split src/MMI3GApplication/mapviewer/CGMapNamePainter_corners.cc
+split src/MMI3GApplication/mapviewer/CGMapNameLine.cc
+split src/MMI3GApplication/mapviewer/CGMapNameArray.cc
+split src/MMI3GApplication/mapviewer/CGMapName.cc
+split src/MMI3GApplication/mapviewer/CGMapCollision_entries.cc
+split src/MMI3GApplication/mapviewer/CGMapNameLineBase_candidates.cc
+split src/MMI3GApplication/mapviewer/CGMapNameTopTargetTMC_release.cc
+split src/MMI3GApplication/mapviewer/CGMapNameArea.cc
 split src/MMI3GApplication/mapviewer/CGMapNamingTileCollection_marks.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnelMgr.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnelMgr_route.cc

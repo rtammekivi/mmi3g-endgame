@@ -23,8 +23,21 @@ struct SGMapNameSection {
     SGMapNameSection *m_next;
 };
 
+class CGMapNameSectionFilter {
+public:
+    virtual void filter0();
+    virtual void filter1();
+    virtual void filter2();
+    virtual void filter3();
+    virtual void filter4();
+    virtual void filter5();
+    virtual void filter6();
+    virtual int contains(unsigned long long tile);
+};
+
 class CGMapNameLineBase : public CGMapName {
 public:
+    void removeSections(CGMapNameSectionFilter *filter) __asm__("FUN_09294088");
     CGMapNameLineBase();
     virtual ~CGMapNameLineBase();
     virtual int indexOf(const SGMapNamePoint &from, const SGMapNamePoint &to) = 0;

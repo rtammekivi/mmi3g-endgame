@@ -116,8 +116,8 @@ void CGMapNameLine::set(const SGMapNameLineSource &source)
     if (m_style) {
         const SGMapNameLineFont *font = m_style->m_font;
         m_flag2 = isOutlined(font) || isTextured(font);
-        m_length = source.m_length;
-        m_32 = source.m_28;
+        m_textSize.m_width = source.m_length;
+        m_textSize.m_height = source.m_28;
         m_36 = source.m_minimumZoom;
         if (m_text->m_length > 199)
             hbAssertFailed(342, mapNameFile);
@@ -230,7 +230,7 @@ static inline float magnitude(float value)
 }
 
 CGMapNameLine::CGMapNameLine(SGMapNameLineSource *source)
-    : m_text(source->m_text), m_length(0), m_32(0), m_36(0), m_elements(0), m_style(0), m_texture(0), m_scale(1.0f),
+    : m_text(source->m_text), m_36(0), m_elements(0), m_style(0), m_texture(0), m_scale(1.0f),
       m_offsetY(0), m_baseline(0), m_72(0), m_mode(2)
 {
     source->m_text = 0;
@@ -299,4 +299,35 @@ int CGMapNameLine::elementAt(const SGMapNamePoint &from, const SGMapNamePoint &t
         }
     }
     return found;
+}
+
+class CGMapStyleStreetHandler {
+public:
+    CGMapStyleLineName *style(const SGMapStreetClass *street) __asm__("FUN_09268db4");
+
+private:
+    int m_0[16];
+};
+
+class CGMapNameStyle {
+public:
+    char m_0[1348];
+    CGMapStyleStreetHandler m_streets;
+};
+
+static inline int isKind(const SGMapStreetClass *street, int kind)
+{
+    return street->m_kind == kind;
+}
+
+int CGMapNameLine::isShown(const SGMapStreetClass *const street, const CGMapNameContext *view)
+{
+    int isShown = 0;
+    CGMapStyleLineName *style = view->m_style->m_streets.style(street);
+    if (view->m_minimumPriority <= street->m_minimumPriority) {
+        if (street->kind() != SGMapStreetClass::KindFerry && street->kind() != SGMapStreetClass::KindTunnel)
+            if (style->isVisible() && style->isNamed())
+                isShown = 1;
+    }
+    return isShown;
 }

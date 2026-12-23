@@ -112,6 +112,20 @@ struct SGMapNameLineElement {
     SGMapNameLineElement *m_next;
 };
 
+struct SGMapNameHits;
+struct CGMapPoiInfo;
+
+struct SGMapStreetClass {
+    enum { KindFerry = 2, KindTunnel = 3 };
+
+    int kind() const { return m_kind; }
+    int m_0[3];
+    unsigned m_minimumPriority;
+    int m_16[2];
+    short m_24;
+    unsigned char m_kind;
+};
+
 struct SGMapNameLineSource {
     int m_0;
     unsigned m_id;
@@ -151,10 +165,16 @@ public:
     virtual int releaseImages(CGMapNameContext *view, const SGMapNamePoint &offset, CGMapNameDrawContext *context, void *target, int mode) __asm__("FUN_0929496c");
     virtual void trace() __asm__("FUN_09294940");
     virtual int isSame(const SGMapNameLineSource &source) __asm__("FUN_0929589e");
-    virtual int isShown(CGMapNameContext *view, const SGMapNameLineSource &source) __asm__("FUN_09294c88");
+    virtual int isShown(const SGMapStreetClass *street, const CGMapNameContext *view) __asm__("FUN_09294c88");
     virtual void set(const SGMapNameLineSource &source) __asm__("FUN_09294bbc");
     virtual int elementAt(const SGMapNamePoint &from, const SGMapNamePoint &to) __asm__("FUN_0929645c");
     virtual int describe(CGMapPoiInfo *info, const SGMapNamePoint &point, int index) __asm__("FUN_092959ac");
+    int update(CGMapNameContext *view, int changes, SGMapNameLineSource *source, CGMapNameDrawContext *context, int mode) __asm__("FUN_092989e4");
+    int collectHits(const SGMapNamePoint &point, int radius, SGMapNameHits *hits) __asm__("FUN_09298b14");
+    void updateTextured(CGMapNameContext *view, int changes) __asm__("FUN_0929696c");
+    void updateLetters(CGMapNameContext *view, int changes, CGMapNameDrawContext *context) __asm__("FUN_09297748");
+    void updateFaces(CGMapNameContext *view, int changes) __asm__("FUN_09295cf0");
+    void updateBounds() __asm__("FUN_09298860");
     int isElementVisible(CGMapNameContext *view, const SGMapNameLineElement &element) __asm__("FUN_09296304");
     int distance(const SGMapNameLineElement *element, const SGMapNamePoint &point) __asm__("FUN_09295928");
     void clearElements(CGMapNameDrawContext *context) __asm__("FUN_09294748");
@@ -162,8 +182,7 @@ public:
 
 private:
     CGMapNameLineText *m_text;
-    int m_length;
-    int m_32;
+    SGMapNameSize m_textSize;
     int m_36;
     SGMapNameLineElement *m_elements;
     CGMapStyleLineName *m_style;
