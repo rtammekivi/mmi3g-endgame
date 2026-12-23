@@ -11,13 +11,22 @@
     } while (0)
 #define ADD(args...) PRINT(out, args)
 
-extern const char *processStates[] __asm__("d_0804e0d8");
-extern const char *interfaceStates[] __asm__("d_0804e104");
-extern const char *packageStates[] __asm__("d_0804e114");
-extern const char *actions[] __asm__("d_0804e128");
-extern const char *shutdownModes[] __asm__("d_0804e138");
-extern const char *terminateModes[] __asm__("d_0804e144");
-extern const char *processTypes[] __asm__("d_0804e15c");
+const char *processStates[] = {
+    "IDLE", "STARTING", "RESTARTING", "STARTED_ERROR", "RUN", "TERMINATED_NORMAL", "TERMINATED_ERROR", "STOP",
+    "SHUTDOWN", "DONE", "INVALID"
+};
+const char *interfaceStates[] = { "IDLE", "AVAIL", "NOT_AVAIL", "INVALID" };
+const char *packageStates[] = { "IDLE", "STARTING", "RUN", "STOP", "INVALID" };
+const char *actions[] = { "NONE", "CHANGE WORKING DIRECTORY to", "REDIRECT STDIO to", "GOTO BACKGROUND" };
+const char *shutdownModes[] = { "IGNORE (let run)", "send SIGTERM", "send SIGKILL" };
+const char *terminateModes[] = {
+    "IGNORE (don't restart)", "IGNORE (keep interfaces)", "RESTART WHEN NO ERROR", "RESTART ON ERROR", "RESTART ALWAYS",
+    "SHUTDOWN SYSTEM"
+};
+const char *processTypes[] = {
+    "BACKGROUND", "BACKGROUND (silent)", "FOREGROUND", "FOREGROUND (silent)", "DAEMON MODE", "DAEMON MODE (silent)",
+    "DETACHED DAEMON MODE", "DETACHED DAEMON MODE (silent)"
+};
 
 void status_create(char *buf, int package)
 {

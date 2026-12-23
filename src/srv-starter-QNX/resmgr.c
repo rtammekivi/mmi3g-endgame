@@ -11,14 +11,21 @@
 #include <sys/stat.h>
 #include "srv-starter.h"
 
-extern struct resmgr *resmgr __asm__("d_0804e438");
-extern resmgr_connect_funcs_t starterConnectFuncs __asm__("d_0804e43c");
-extern resmgr_io_funcs_t starterIoFuncs __asm__("d_0804e460");
-extern resmgr_connect_funcs_t statusConnectFuncs __asm__("d_0804e4cc");
-extern resmgr_io_funcs_t statusIoFuncs __asm__("d_0804e4f0");
-extern resmgr_connect_funcs_t packageConnectFuncs __asm__("d_0804e55c");
-extern resmgr_io_funcs_t packageIoFuncs __asm__("d_0804e580");
-extern iofunc_mount_t starterMount __asm__("d_0804e17c");
+starter_ocb *starterOcbCalloc(resmgr_context_t *ctp, iofunc_attr_t *attr);
+void starterOcbFree(iofunc_ocb_t *ocb);
+
+struct resmgr *resmgr;
+static resmgr_connect_funcs_t starterConnectFuncs;
+static resmgr_io_funcs_t starterIoFuncs;
+static resmgr_connect_funcs_t statusConnectFuncs;
+static resmgr_io_funcs_t statusIoFuncs;
+static resmgr_connect_funcs_t packageConnectFuncs;
+static resmgr_io_funcs_t packageIoFuncs;
+static iofunc_funcs_t starterOcbFuncs;
+static iofunc_mount_t starterMount = { 0, 0, 0, 0, &starterOcbFuncs };
+static iofunc_funcs_t starterOcbFuncs = { _IOFUNC_NFUNCS,
+                                          (iofunc_ocb_t *(*)(resmgr_context_t *, iofunc_attr_t *))starterOcbCalloc,
+                                          starterOcbFree };
 
 int io_read_starter(resmgr_context_t *ctp, io_read_t *msg, iofunc_ocb_t *ocb);
 int io_write_starter(resmgr_context_t *ctp, io_write_t *msg, iofunc_ocb_t *ocb);

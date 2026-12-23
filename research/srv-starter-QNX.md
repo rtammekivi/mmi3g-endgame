@@ -13,13 +13,20 @@ the asm-first link (ld 2.16.1, `hashorder split`).
   -ffunction-sections` (`layout/srv-starter-QNX.cobjects`); the last shows in the zero padding after the 14-byte
   `childHandler`. `sconfig.c` also takes `-finline-limit=2000`: all its readers are inlined into `sconfig_init`.
 - `resmgr.c` (`0x080435f0`) and `resmgr_io.c` (`0x08044420`) are one original file around `io_devctl_starter`; join
-  them when it matches. The tables, `.data` and `.bss` still come from asm.
+  them when it matches. Until then `resmgr` is a global of `resmgr.c` (`-fno-common` puts it in the file's `.bss`),
+  and `resmgr_io.c` takes the function's `"%s"` literal by address.
+- `sconfig.c` also takes `-fdata-sections` (its `static const` name tables stand behind all its literals, the client
+  has the flag too) and `-fno-zero-initialized-in-bss` (its four `= NULL` table pointers are in `.data`). The
+  cobjects entries `.rodata.@=`, `.data.@=` and `.bss.@=` lay the per-variable sections out in object order.
+- `starterMount` stands ahead of the `iofunc_funcs_t` it points to: the funcs are declared first and defined after it.
 
 ## Parked
 
 - `io_devctl_starter` (`0x08043c74`, 1964 bytes), the only Harman function left in asm. The closest draft has the exact
   size and 97 differing lines: the prologue, argument checks and the switch's compare tree match, the case bodies
-  differ in scratch registers and in which cases share their `status = ...` tail.
+  differ in scratch registers and in which cases share their `status = ...` tail. With r0-r13 masked 112 of 982
+  lines differ, and no kept draft is below 110: what is left is mostly regrename's tick order, which every chain
+  before a block shifts.
   - Best case order: INTERFACE_COUNT, PACKAGE_COUNT, GET_CONFIGID, WAIT_INTERFACES, GET_PACKAGE_INFO, COMMAND, VERSION,
     GET_PACKAGE_INFO_BLK, WAIT_ALL_PKG_STATE, GET_PKG_INTERFACE_INFO, `default`. GET_PKG_INTERFACE_INFO behind the others
     is what counts (166 to 120).
@@ -33,3 +40,7 @@ the asm-first link (ld 2.16.1, `hashorder split`).
   - No effect or worse: swapped `if`/`else` arms, `EOK` against `status` for `ret_val`, `SETIOV` against `_RESMGR_PTR`,
     any order of the stores behind the `memset`s and of the wait state, `i++` in the `startmgr_updatePackage`
     argument, an early return for the NULL checks, another probability for any single branch.
+  - The firmware's `_RESMGR_PTR` tails keep the pre-rename registers (`ctp` in `r2`, the length in `r1`) in five of
+    its seven copies and `r3` in the other two: their last stores were one crossjumped
+    block at regrename, copied back into each case by bbro. Ours shares only the two COUNT cases from
+    `mov.l @(20,r14),r2` on and renames the rest.

@@ -42,6 +42,7 @@
 0804bc40 src/PSSBSSProcess/io-char/tti_canon.c
 0804bd60 src/PSSBSSProcess/io-char/tti_pty.c
 0804bda0 src/PSSBSSProcess/io-char/io_unblock.c .rodata=0805225c
+0804bfe0 src/PSSBSSProcess/io-char/io_write.c
 0804c540 src/PSSBSSProcess/io-char/tx_inject.c
 0804c680 src/PSSBSSProcess/io-char/job.c
 0804c7c0 src/PSSBSSProcess/io-char/pstore_create.c

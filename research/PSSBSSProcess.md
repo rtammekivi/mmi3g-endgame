@@ -974,29 +974,6 @@ it scored nothing; it was not started this round.
   only); the `sms == 1` call first is 15.
   Retry (unpark-pss-b23, b24): see SieHfp_UrcCpin's notes (a crossjump stub like BssGap_CallServiceListGetCB's).
   Round hp4: see SieHfp_UrcCpin's.
-- **Hard-parked.** Rounds h3c, b17, b36, b37, hp26, hp31. io_write (082321a0, C in out/wip/h3c): blocks, frame slots and callee-saved registers match (dev r13, pmd r9, n
-  r12, ctp/msg/ocb spilled). The copy loop needs `ctp->iov[i].iov_base`/`.iov_len` (GETIOV macros keep ctp in a
-  register) and the tail needs a second copy of n (`len = n`) for head/wait_add while `cnt += n` keeps n. Left: 161 of
-  688 halfwords, all reload register choices (the original loads dev via `@r6` straight from the incoming ocb and
-  picks r0/r6 for spilled-pseudo reloads where ours picks r1/r3/r7); declaration order, an `off` local and inline
-  offsets do not move them.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) (2.95) changes
-  nothing.
-  Retry (unpark-pss-b36, out/wip/unpark-pss-b36/io_write.c, 59 aligned lines): the firmware's call sites match
-  ours. The first difference is the original's `mov.l @r6,r13` for `dev = ocb->attr`, the incoming ocb inherited by
-  reload, where ours reloads ocb from its slot; combine cannot substitute r6 since ocb lives on. Ending with
-  `dev->attr.flags` is 100.
-  Retry (unpark-pss-b37, out/wip/unpark-pss-b37/v/iw1/a_r6.c): `register RESMGR_OCB_T *o __asm__("r6") = ocb;
-  TTYDEV *dev = o->attr;` gives the `mov.l @r6,r13` but takes the rest from 59 to 80: the later differences are
-  2.95 reload choices (it picks per insn in REG_ALLOC_ORDER r1, r2, r3, r7, r6, r5, r4, r0, skipping live hard
-  registers, and the original has more of them live in r1-r7 there). The forced label and later `dev` reads are
-  104-107.
-  Round hp26: twins.py finds no copy in the binary (best 082364a0 at 0.25 with registers masked).
-  Round hp31: io_read (matched, same `dev = ocb->attr` start) reloads ocb from its slot, so the original io_write's
-  `mov.l @r6,r13` is postreload's reload_cse replacing a slot load whose address was split like the prologue's
-  stores (`r0 = r14 + 64` inherited, `@(28,r0)`, the same rtx as the store of r6). Ours reloads spilled `ocb` as the
-  address inside `dev`'s load, as one unsplit `mov #92,r1; add r14,r1; mov.l @r1,r1`, which reload_cse cannot
-  match. The original's first `ocb` use was likely a plain copy into a pseudo, reloaded as an operand.
 - **Hard-parked.** Rounds pss-r2, b17, b28, b37. SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.

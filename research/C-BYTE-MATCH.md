@@ -11471,3 +11471,10 @@ from the final code.
 - An inline helper's null test of an argument that is a local's address folds away, but its branches still count in cse's path (10 jumps): with them the later arms of a long `else if` chain see the copied parameter instead of the original. When the last arms use another register than the firmware, add or drop such a test, or write the caller's guard as one `else if` chain (libsse `0x1d518`).
 - The comparators do not follow a jump table's `braf`: the case bodies behind it are only checked by the build. Compare raw halfwords as well.
 - An inline helper that reads its argument through the caller's register for the first ten branches and through a copy after that: cse keeps the original as the canonical register only when its last use stands behind the last use of the copy. Two arms that read through different copies are two nested helpers (libsse `sse_init`).
+- **GCC 2.95: the first difference can be caused by the last statement.** Reload inherits a value from a hard
+  register only when that register is a spill register somewhere in the function (`used_spill_regs` is the union
+  over all insns). io-char's `io_write` loads `dev = ocb->attr` straight from the incoming `r6` (`mov.l @r6,r13`
+  after the store of `r6` to its slot) only once a later block needs `r6` as a reload register; until then the
+  slot is reloaded through `r1`, and no form of that first statement changes it. Fix the body from the other
+  differences up, here the copy loop: `if (n <= msglen - (ctp->offset + (off = cnt + sizeof(msg->i))))`, then
+  `src = (unsigned char *)ctp->msg; src += ctp->offset; src += off;` as three statements.
