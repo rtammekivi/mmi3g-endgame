@@ -18,6 +18,12 @@ struct SNavArea {
     int m_maximumY;
 };
 
+class CLimArea : public SNavArea {
+public:
+    CLimArea();
+    void extend(int x, int y) __asm__("FUN_08f0ba50");
+};
+
 struct SNavCorner {
     int m_x;
     int m_y;

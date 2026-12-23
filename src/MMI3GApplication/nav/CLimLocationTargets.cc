@@ -1,29 +1,8 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer */
 /* asmtree-syms: _ZN17CLimPoiCategoriesC1Ev=0x08f0ae44 _ZN17CLimPoiCategoriesD1Ev=0x08f09fbc _ZN8CLimAreaC1Ev=0x08301d74 __movstrSI12_i4=0x0804d180 */
-#include "CLimLocation.h"
+#include "CLimLocationSearch.h"
 
 enum { NoName = 0x3ffff, FlagsOfName = 0xc0000000 };
-
-struct SNdlPlace {
-    const char *m_file;
-    int m_line;
-};
-
-class CNdlContext;
-
-class CNdlSharedLoader {
-public:
-    void lock(const SNdlPlace *place, CNdlContext *context) __asm__("FUN_082344d4");
-    CNdlContext *getContext() __asm__("FUN_082343d4");
-    void unlock(const SNdlPlace *place, int line, CNdlContext *context) __asm__("FUN_082343f0");
-};
-
-CNdlSharedLoader *getNdlLoader() __asm__("FUN_08234938");
-
-class CLimArea : public SNavArea {
-public:
-    CLimArea();
-};
 
 struct SLimNames {
     enum { MaximumNames = 32 };
@@ -93,11 +72,6 @@ unsigned short getArea(int x, int y) __asm__("FUN_0827fe68");
 int openShortNames(void *list, const unsigned short *names, int count) __asm__("FUN_08f480b0");
 unsigned findNearestName(void *list, const SNavPoint *position, int distance, int kind, const char *text, int *nearestDistance) __asm__("FUN_08ed9e78");
 
-int collectStreets(const CLimLocation *location, unsigned *names, int maximum, int isExact) __asm__("FUN_08f0bda0");
-int findHouse(const unsigned *names, int count, int number, SNavPoint *position, const CLimArea *area) __asm__("FUN_08f0bc34");
-int findCrossing(const unsigned *names, int count, const char *name, const char *street, const SNavPoint *minimum,
-                 SNavPoint *maximum, SNavPoint *position, unsigned *crossing, int number) __asm__("FUN_08f0bf10");
-
 int fillStreetTarget(const CLimLocation *location, SLimNameTarget *target) __asm__("FUN_08f09e00");
 void readRouteOptions(const int *options, int amount, SRouteOption *result) __asm__("FUN_08f0a030");
 void readPoiCategories(int type, CLimPoiCategories *categories) __asm__("FUN_08f0a3b4");
@@ -122,7 +96,7 @@ int fillStreetTarget(const CLimLocation *location, SLimNameTarget *target)
         SNavPoint minimum = noPoint;
         SNavPoint maximum = noPoint;
         int index = findCrossing(target->m_names.m_names, target->m_names.m_count, location->getName(), location->getStreet(),
-                                 &minimum, &maximum, &target->m_position, target->m_crossings.m_names, house);
+                                 minimum, maximum, target->m_position, target->m_crossings.m_names, 0);
         if (index >= 0) {
             target->m_crossings.m_count = 1;
             target->m_names.m_count = 1;
