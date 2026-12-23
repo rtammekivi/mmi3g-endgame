@@ -31,6 +31,16 @@ public:
         m_value += other.m_value;
         return *this;
     }
+    CGGRValue &operator-=(const CGGRValue &other)
+    {
+        m_value -= other.m_value;
+        return *this;
+    }
+    CGGRValue &operator*=(const CGGRValue &other)
+    {
+        m_value *= other.m_value;
+        return *this;
+    }
     const float &value() const { return m_value; }
 
 private:
@@ -115,6 +125,11 @@ public:
     virtual void setAlpha(float alpha);
     virtual void beginList(CGGRDisplayList *list);
     virtual void setRepeated(int isRepeated);
+    int hasStipples() const
+    {
+        int flag = m_flags & 16;
+        return flag != 0;
+    }
 
     int m_4[2];
     int m_flags;
@@ -128,6 +143,10 @@ struct SGGRDrawContext {
         return sqrt(m_transform.m_values[0][0] * m_transform.m_values[0][0] + m_transform.m_values[1][0] * m_transform.m_values[1][0]);
     }
     int isCollected() const { return (m_features >> 2) & 1; }
+    int hasStartCap() const { return !((m_flags >> 3) & 1); }
+    int hasEndCap() const { return !((m_flags >> 4) & 1); }
+    int hasCaps() const { return !(m_isRounded & 1); }
+    int isAntialiased() const { return m_176[1] & 1; }
     int isDrawn() const { return !((m_features >> 2) & 1); }
 
     SGGRDevice *m_device;
@@ -146,7 +165,7 @@ struct SGGRDrawContext {
     CGGRScale m_scaleY;
     CGGRValue m_capScaleX;
     CGGRValue m_capScaleY;
-    CGGRDirection m_direction;
+    CGGRValue m_direction;
     float m_scale;
     CGGRGraphics *m_graphics;
     unsigned m_flags;

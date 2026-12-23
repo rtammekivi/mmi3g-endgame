@@ -10,6 +10,12 @@ struct SGGRPointDelta {
     SGGRPointDelta() {}
     SGGRPointDelta(int x, int y) : m_x(x), m_y(y) {}
     SGGRPointDelta(const SGGRPointDelta &other) : m_x(other.m_x), m_y(other.m_y) {}
+    SGGRPointDelta &operator=(const SGGRPointDelta &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        return *this;
+    }
     float length() const __asm__("FUN_092b37a0");
     SGGRPointDelta operator-() const __asm__("FUN_092b4b9c");
 
@@ -17,9 +23,11 @@ struct SGGRPointDelta {
     int m_y;
 };
 
+enum EGGRLineJoin { eJoinShifted, eJoinPlain, eJoinMitered };
 enum EGGRVertexKind { eVertexPlain, eVertexStart, eVertexTextured };
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+extern "C" int abs(int value) __asm__("FUN_0804cdac");
 extern "C" float sqrtf(float value) __asm__("FUN_08049788");
 
 struct SGGRLinePoint {
@@ -43,6 +51,7 @@ public:
     CGGRValue x() const { return CGGRValue(m_current->m_x); }
     CGGRValue y() const { return CGGRValue(m_current->m_y); }
     CGGRValue length() const { return CGGRValue(m_delta.length()); }
+    const SGGRPointDelta &delta() const { return m_delta; }
     int isAdded() const { return 0; }
 
     const SGGRLinePoints *m_line;
@@ -67,6 +76,7 @@ public:
         CGGRValue deltaY(m_startY.value() - m_y.value());
         return CGGRValue(sqrtf((deltaX * deltaX + deltaY * deltaY).value()));
     }
+    const SGGRPointDelta &delta() const { return m_walker.m_delta; }
     int isAdded() const { return m_isAdded; }
 
     int m_0;
@@ -82,9 +92,34 @@ public:
     int m_isAdded;
 };
 
+inline CGGRValue operator-(const CGGRValue &a, const CGGRValue &b)
+{
+    return CGGRValue(a.value() - b.value());
+}
+
 inline CGGRValue operator-(const CGGRValue &value)
 {
     return CGGRValue(-value.value());
+}
+
+inline CGGRValue operator/(const CGGRValue &a, const CGGRValue &b)
+{
+    return CGGRValue(a.value() / b.value());
+}
+
+inline int operator==(const CGGRValue &a, const CGGRValue &b)
+{
+    return a.value() == b.value();
+}
+
+inline int operator!=(const CGGRValue &a, const CGGRValue &b)
+{
+    return a.value() != b.value();
+}
+
+inline int operator>(const CGGRValue &a, const CGGRValue &b)
+{
+    return a.value() > b.value();
 }
 
 inline int operator>=(const CGGRValue &a, const CGGRValue &b)
@@ -108,11 +143,12 @@ public:
 
 private:
     void reserve() __asm__("FUN_092b4aa0");
-    int capPoint(int cap, int direction, const SGGRDrawContext &context) __asm__("FUN_092b4354");
+    int capPoint(unsigned char cap, unsigned char direction, const SGGRDrawContext &context) __asm__("FUN_092b4354");
     void addCap(CGGRValue x, CGGRValue y, int cap, const SGGRDrawContext &context, const unsigned char *points, int count) __asm__("FUN_092b43d8");
-    void addStartCap(CGGRValue x, CGGRValue y, int cap, const SGGRDrawContext &context) __asm__("FUN_092b45a8");
-    void addEndCap(CGGRValue x, CGGRValue y, int cap, const SGGRDrawContext &context) __asm__("FUN_092b4698");
+    void addStartCap(CGGRValue x, CGGRValue y, unsigned char cap, const SGGRDrawContext &context) __asm__("FUN_092b45a8");
+    void addEndCap(CGGRValue x, CGGRValue y, unsigned char cap, const SGGRDrawContext &context) __asm__("FUN_092b4698");
     void addTexturedCap(CGGRValue x, CGGRValue y, CGGRValue nextX, CGGRValue nextY, const SGGRPointDelta &delta, const SGGRDrawContext &context, int isFirst, int isLast) __asm__("FUN_092b4788");
+    void joinNormal(const SGGRPointDelta &previousDelta, const SGGRPointDelta &delta, CGGRValue &x, CGGRValue &y) __asm__("FUN_092b38f0");
     void drawBorders(const SGGRDrawContext &context) __asm__("FUN_092b493c");
     void setPointers(int stride, const float *vertices, const SGGRDrawContext &context) __asm__("FUN_092b3a90");
     void drawVertices(const SGGRDrawContext &context) __asm__("FUN_092b3b1c");
@@ -122,6 +158,8 @@ private:
     void drawLine(const SGGRLinePoints &line, const SGGRDrawContext &context, Walker &walker, CGGRVertexArray &vertices, CGGRVertexArray &joints);
     template <class Walker, int Kind, int IsShort>
     void addLine(const SGGRLinePoints &line, const SGGRDrawContext &context, Walker &walker, CGGRVertexArray &vertices, CGGRVertexArray &joints);
+    template <class Walker, int IsPatterned, int Kind, int Join>
+    void drawStrip(const SGGRLinePoints &line, const SGGRDrawContext &context, Walker &walker);
     template <class Walker>
     void drawJoints(const SGGRLinePoints &line, const SGGRDrawContext &context, Walker &walker, CGGRVertexArray &joints);
     template <int Kind, int IsShort>

@@ -5458,6 +5458,17 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   registers and spills the counter (94 of 131 lines).
 - `092e1894` (`CGGlobeRenderer::heightAt`): 21 of 79 lines, only the order in which the tile's `y` and the position's `y`
   are loaded and the float registers that follow. No comparison form gives tile first there and position first for `x`.
+- `092b38f0` (`CGGRLineRenderer::joinNormal`, 11 of 202 lines). The copy of 1.0 for `1 - projection` is loaded before the
+  first subtraction in ours, right before the use in the firmware. Moving the cross product, scalar or class
+  operands, a separate zero and other operand orders were tried.
+- `092b4bb8` to `092ca45c` (36 instances of `CGGRLineRenderer::drawStrip<Walker, IsPatterned, Kind, Join>`): one template
+  body fits all; the instances' order is patterned/shifted, patterned/plain, rounded/shifted, rounded/plain,
+  patterned/mitered, rounded/mitered, three kinds each, line walkers first and point walkers from `092bfd60`. The
+  patterned mitered instances (`092bbafc`, `092bd090`) are at 27 of 1246 lines, where only the closing block's x and y
+  addresses swap registers. The patterned plain ones (`092b681c`) are at 73 of 1034: the four corner addresses of the
+  opening block stay in r3, r7, r6, r5 next to a copy for the rest of the function in the firmware, in ours the
+  copy is propagated and all of them are rematerialized. Inline helpers, references, assignment instead of
+  construction and `-fno-cse-skip-blocks` do not change that. The rounded instances are further off (150 to 700).
 - `092cc240` (`CGGRLineRenderer::addLine<CGGRPointWalker, eVertexStart, 1>`) and `092cd498` (the same with 0): 19 of 386 lines. In
   the loop of the uncollected branch the firmware keeps the address of `x` in r13 and reaches `y` through r0; ours is the other way
   round. The template is `CGGRLineRenderer_lines.cc`, all its other instances match. Ruled out: declaration order, initialised
