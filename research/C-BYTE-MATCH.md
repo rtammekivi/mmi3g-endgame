@@ -9371,3 +9371,11 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **One `phrase = 14` block reached both by the outer `else` and the inner fallthrough** (no crossjumping): a
   `do { if (a) { phrase = 14; if (!b) break; if (c) { phrase = 13; break; } } phrase = 14; } while (0);`
   (MMI3GApplication `zfsage_folgen`).
+- **One far use loads a global's address again (`mov.l addr,r1` into a scratch register) while the earlier uses share a
+  saved register** (GCC 3.4 `-Os`): the far use goes through a pointer local that is set after the first direct access
+  and has a label between its declaration and that use. `x.m_f = v; ... short *f = &x.m_f; if (*f) { ... } trace(*f);`
+  keeps the store and the test on the shared register and reloads the address for the trace. The `-Os` gcse turns the
+  pointer's load into a copy of the first load; its second cprop pass replaces the pointer in the uses up to the next
+  label and then turns the copy back into a constant load, which the uses behind the label keep. The pointer gets no
+  register and reload loads the constant at each such use. Without a label in between (straight fallthrough from the
+  declaration to the use) nothing changes; an `else` arm has one (MMI3GApplication `zfsc_start_scout`).

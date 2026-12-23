@@ -4380,6 +4380,7 @@ split src/MMI3GApplication/nav/guidanceTimes.cc
 split src/MMI3GApplication/nav/manPointCreation.cc
 split src/MMI3GApplication/nav/speechStart.cc
 split src/MMI3GApplication/nav/scoutRequest.cc
+split src/MMI3GApplication/nav/scoutStartRequest.cc
 split src/MMI3GApplication/nav/tmcWayCalc.cc
 split src/MMI3GApplication/nav/scoutWatch.cc
 split src/MMI3GApplication/nav/crossings.cc
