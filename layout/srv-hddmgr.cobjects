@@ -4,3 +4,4 @@ split src/srv-hddmgr/helper.c
 split src/srv-hddmgr/ctp_pool.c
 split src/srv-hddmgr/msg_queue.c
 split src/srv-hddmgr/eide.c
+split src/srv-hddmgr/smart.c

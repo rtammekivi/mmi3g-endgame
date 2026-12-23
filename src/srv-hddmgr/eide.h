@@ -35,7 +35,7 @@ typedef struct smart_attr {
 typedef struct smart_value {
     unsigned char id;
     unsigned short flags;
-    unsigned char value;
+    signed char value;
     unsigned char worst;
     union {
         unsigned char raw[8];

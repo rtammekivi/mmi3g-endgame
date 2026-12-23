@@ -240,8 +240,6 @@ int hddMgrInit(void)
     return hddMgrIoInit(&hddMgr);
 }
 
-extern int hddMgrEnable __asm__("d_08056854");
-extern hddmgr_cfg_t hddMgrCfg __asm__("d_08056a74");
 extern char hddMgrFsmState[] __asm__("d_0805691c");
 extern char hddMgrFsmTable[] __asm__("d_08056b84");
 extern char hddMgrEventQueue[] __asm__("d_08056e64");
@@ -1018,8 +1016,6 @@ int hddMgrProcAccess(hddmgr_t *mgr, resmgr_context_t *ctp, struct hddmgr_ocb *oc
     return ret;
 }
 
-extern int hddMgrTraceLevel __asm__("d_08056858");
-extern unsigned char hddMgrVerbosity __asm__("d_0805685c");
 
 void hddMgrTrace(hddmgr_t *mgr, int level, resmgr_context_t *ctp, const char *path, const char *fmt, ...)
     __asm__("FUN_08045280");
@@ -1237,7 +1233,6 @@ int hddMgrClearPartitions(void)
     return 0;
 }
 
-int hddMgrAddPartition(const struct hddmgr_part *src) __asm__("FUN_08045fd0");
 int hddMgrAddPartition(const struct hddmgr_part *src)
 {
     struct hddmgr_part *part;
@@ -1481,7 +1476,6 @@ int hddMgrPrefixSet(hddmgr_t *mgr, const char *path, int value)
     return EOK;
 }
 
-int hddMgrAddProc(const char *name, unsigned flags) __asm__("FUN_0804688c");
 int hddMgrAddProc(const char *name, unsigned flags)
 {
     int ok;
@@ -1499,7 +1493,6 @@ int hddMgrAddProc(const char *name, unsigned flags)
     return ok;
 }
 
-int hddMgrAddPrefix(const char *path, int value) __asm__("FUN_0804690c");
 int hddMgrAddPrefix(const char *path, int value)
 {
     int ret;
@@ -1550,7 +1543,6 @@ int hddMgrWaitHandlersIdle(int tries)
     return ret;
 }
 
-int hddMgrAddPath(const char *name) __asm__("FUN_08046a34");
 int hddMgrAddPath(const char *name)
 {
     struct hddmgr_path *node;

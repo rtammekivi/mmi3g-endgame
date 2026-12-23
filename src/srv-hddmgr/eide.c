@@ -28,8 +28,6 @@ struct eide_temp {
     int reserved[5];
 };
 
-extern int hddMgrTraceLevel __asm__("d_08056858");
-
 const char *eidePowerModeName(unsigned mode)
 {
     const char *name = "UNKNOWN";
