@@ -89,7 +89,8 @@ firmware file.
 - `StarRec_BStrWriteInt16Array` (`0x193fc`): 28 halfwords differ: r9/r10/r11 rotate, and one `bf` is `bf.s` in ours.
 - `FUN_000345f8` (ANS bit reader): 237 of 238 halfwords, 31 differ: the firmware has `acc` in r5 and the `h->left`
   temporary in r7, ours the reverse, and `mov #1,r8` in another slot. `cnt = 1` before the refill, a `next` local, an
-  unsigned `acc` and declaration order had no effect; `volatile` fields were not tried.
+  unsigned `acc` and declaration order had no effect, nor had `volatile` on
+  `left` or `nbits`, presetting `acc` or `cnt++` in place of `cnt = 1`.
 - `StarRecSML_GetColumnSubentries` (`0x1f344`): 182 halfwords differ. The firmware keeps `out` and the status in the
   stack struct next to the two `GetColumnDataByName` results and reloads them.
 - `FUN_00012c10` (SCF): 131 halfwords differ. The firmware keeps the `added` flag and the key array pointer in stack
