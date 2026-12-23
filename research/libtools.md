@@ -81,10 +81,14 @@ firmware file.
   and declaration spellings of the two tests, the helper for the first call only or with the count or buffer by
   pointer, the filter in a local, the convert result through a local, the compare ahead of the filter test (4 bytes
   longer), `volatile` or `int` rate fields.
-- `FUN_00012c10` (SCF): 131 halfwords differ. The firmware has the count pointer in r13, `v` in r9, and `value`, `rc`,
-  `added` and the key array pointer in the frame (0, 4, 8, 12); all three failures return 7 directly. In the draft the
-  count pointer shares r9 with `v` and the array pointer has r13: in the firmware `v` conflicts with the count pointer,
-  the array pointer and `value`, which the draft's `v` (set late, used to the end) does not. Ruled out: `volatile`
+- `FUN_00012c10` (SCF): 126 of 158 halfwords differ, 8 bytes short, and only by allocation: with `return 7` in all
+  three failures (`*cnt = 0; return 7;` after the `realloc`, no `else`) the blocks, branches and the shared `mov #7`
+  tail are the firmware's. The firmware has `cnt` in r13, `v` in r9, `k` r10, `h` r11 and `value`, `rc`, `added` and
+  the array pointer in the frame (0, 4, 8, 12); ours has the array pointer in r13, `cnt` and `v` both in r11, `k` r9,
+  `h` r10 and a 12-byte frame. Global alloc takes ours in the order `k`, `h`, `v`, `cnt`, array pointer (priorities
+  450, 422, 416, 387, 275). For the firmware's result `v` is taken first and conflicts with `cnt` and the array
+  pointer, so it is live from the entry although r9 is not written before the second `stringpool_add`. Ruled out:
+  `v = value` or `v = 0` in the declaration, `value` reused for the result, `v` declared ahead of `k`, a `volatile`
   array pointer, a second `if (rc == 0)` block for the insert.
 - `StarRec_IoHeaderGet` (`0x1c134`): the draft is 485 halfwords off (93 real lines). Read from the firmware: frame of
   284 bytes with `line[200]` at 0, `major[20]` at 200, `minor[20]` at 220 (`= {0}`, plain `memset`), `c` at 240, the
