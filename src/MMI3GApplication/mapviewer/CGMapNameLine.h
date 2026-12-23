@@ -14,6 +14,7 @@ public:
 };
 
 class CGMapNameLineCandidate;
+struct SGMapNameLetter;
 class CGMapNameTileSource;
 struct SGMapNamePlaces;
 
@@ -57,6 +58,7 @@ public:
     virtual void style9();
     virtual void resetImages(CGMapNameDrawContext *context);
     void textExtent(SGMapNamePoint *from, SGMapNamePoint *size, SGMapNamePoint *anchor) __asm__("FUN_0926a310");
+    int layoutText(const unsigned *text, SGMapNameLetter *letters, int mode) __asm__("FUN_0926a498");
 
     int isDecorated() const { return (m_font && m_font->isFramed()) || (m_font && m_font->isTextured()); }
 
@@ -188,7 +190,7 @@ public:
     virtual int describe(CGMapPoiInfo *info, const SGMapNamePoint &point, int index) __asm__("FUN_092959ac");
     int update(CGMapNameContext *view, int changes, SGMapNameLineSource *source, CGMapNameDrawContext *context, int mode) __asm__("FUN_092989e4");
     int collectHits(const SGMapNamePoint &point, int radius, SGMapNameHits *hits) __asm__("FUN_09298b14");
-    void updateTextured(CGMapNameContext *view, int changes) __asm__("FUN_0929696c");
+    void updateTextured(CGMapNameContext *view, CGMapNameTileSource *source) __asm__("FUN_0929696c");
     void updateLetters(CGMapNameContext *view, int changes, CGMapNameDrawContext *context) __asm__("FUN_09297748");
     void updateFaces(CGMapNameContext *view, CGMapNameTileSource *source) __asm__("FUN_09295cf0");
     int checkCollisions(CGMapCollision *collision) __asm__("FUN_092953e8");
