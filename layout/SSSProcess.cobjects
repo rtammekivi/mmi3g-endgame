@@ -377,6 +377,7 @@
 08079a58 src/SSSProcess/spm/SPMMatch_ReadHeader.c
 08079ba8 src/SSSProcess/spm/SPMMatch_InsertResult.c
 08079cd8 src/SSSProcess/spm/SPMMatch_AppendResult.c
+08079e30 src/SSSProcess/spm/SPMMatch_ResBufferUpdate.c .rodata=081492a0
 0807a78c src/SSSProcess/spm/SPMCompareInts.c
 0807a7bc src/SSSProcess/spm/SPMSortStrings.c
 0807a7f4 src/SSSProcess/spm/SPMCompareStringPtrs.c
@@ -893,6 +894,7 @@
 080b026c src/SSSProcess/starrec/DsrF_RegisterCallbackEx.c
 080b03dc src/SSSProcess/starrec/DsrF_PutData.c .rodata=08160a2c
 080b0728 src/SSSProcess/starrec/DsrF_ResolveResult.c
+080b09b4 src/SSSProcess/starrec/DsrF_GetResult.c
 080b1450 src/SSSProcess/starrec/DsrF_StartSpeakerTraining.c
 080b1554 src/SSSProcess/starrec/DsrF_ContinueTraining.c
 080b1824 src/SSSProcess/starrec/DsrF_SetTrainingWord.c
@@ -1103,6 +1105,7 @@
 080d35fc src/SSSProcess/TtsUtil_1841.c
 080d3614 src/SSSProcess/spellm/Spellm_FreeData.c
 080d370c src/SSSProcess/spellm/Spellm_CheckReady.c
+080d39a8 src/SSSProcess/spellm/Spellm_AddRule.c
 080d4250 src/SSSProcess/spellm/Spellm_AddSpelling.c
 080d45d0 src/SSSProcess/spellm/Spellm_SetParam.c
 080d4924 src/SSSProcess/spellm/Spellm_Deinit.c
@@ -1634,6 +1637,7 @@
 08108a44 src/SSSProcess/starrec/NetFile_ReadItems.c
 08108ac4 src/SSSProcess/starrec/NetFile_LoadItems.c
 08108b34 src/SSSProcess/DsrParam_2498.c
+08108b70 src/SSSProcess/starrec/LangSet_Read.c .rodata=0817a420
 0810947c src/SSSProcess/starrec/PNet_ToUtf8.c
 081094d0 src/SSSProcess/starrec/PNet_ScoreLanguages.c
 08109fb4 src/SSSProcess/starrec/PNet_LookUp.c
