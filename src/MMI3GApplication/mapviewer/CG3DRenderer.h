@@ -94,11 +94,13 @@ struct SG3DTile {
 
 class CG3DTileList : public CHBList<SG3DTile> {
 public:
+    ~CG3DTileList();
     SG3DTile &operator[](int index) __asm__("FUN_092f759c");
 };
 
 class CG3DTextureIds {
 public:
+    ~CG3DTextureIds();
     int count() const { return m_count; }
     unsigned &operator[](int index) __asm__("FUN_0806baf8");
 
@@ -109,21 +111,71 @@ private:
     unsigned m_default;
 };
 
-class CG3DCamera {
+class CG3DCamera : public CGGlobeProjection {
 public:
     float angle() const __asm__("FUN_09334eea");
-    const SGGlobePoint &size() const { return m_size; }
+    float nearDistance() const __asm__("FUN_09334ec8");
+    const SGGlobeWindow &window() const { return m_window; }
+    const SGGlobePosition &offset() const { return m_offset; }
 
-    int m_0[43];
-    SGGlobePoint m_size;
+    int m_0[40];
+    SGGlobeWindow m_window;
+    int m_176[17];
+    SGGlobePosition m_offset;
+};
+
+class CG3DFog;
+
+class CG3DVertexCounts {
+public:
+    ~CG3DVertexCounts();
+    int count() const { return m_count; }
+
+private:
+    int m_count;
+    int m_4[3];
+};
+
+class CG3DIndices {
+public:
+    ~CG3DIndices() { operator delete(m_data); }
+
+private:
+    void *m_data;
+};
+
+class CG3DMutex {
+public:
+    ~CG3DMutex();
+
+private:
+    int m_0[3];
+};
+
+struct SG3DSurface {
+    int m_0;
+    int m_surface;
+};
+
+struct SG3DNameArea {
+    ~SG3DNameArea() {}
+
+    int m_0[18];
+};
+
+struct SG3DNameAreas {
+    ~SG3DNameAreas() {}
+
+    SG3DNameArea m_areas[6];
 };
 
 class CG3DModelView {
 public:
+    ~CG3DModelView();
     void close() __asm__("FUN_09321094");
 
 private:
-    int m_0;
+    int m_0[2];
 };
 
 struct SG3DGrid {
@@ -136,6 +188,7 @@ struct SG3DGrid {
 };
 
 struct SG3DHeights {
+    ~SG3DHeights();
     float at(int x, int y) const { return m_heights[(x & m_maskX) + (y & m_maskY) * m_rowLength]; }
 
     int m_rowLength;
@@ -143,6 +196,7 @@ struct SG3DHeights {
     float *m_heights;
     int m_maskX;
     int m_maskY;
+    int m_48[2];
 };
 
 class CG3DRenderer : public CGGlobeRendererBase, public CGGlobeListener {
@@ -171,6 +225,17 @@ public:
     void deleteTextures() __asm__("FUN_092f77f0");
     void freeGraphicMemory() __asm__("FUN_092f78b0");
     void allocateGraphicMemory() __asm__("FUN_092f88e0");
+    void prepareSurface() __asm__("FUN_092f4940");
+    void createFog(int configuration) __asm__("FUN_092f4a84");
+    void createBuffer() __asm__("FUN_092f4adc");
+    void initialize() __asm__("FUN_092f8c3c");
+    void createTiles() __asm__("FUN_092f836c");
+    void resetTiles() __asm__("FUN_092f7798");
+    float tilt(const CG3DCamera *camera) const __asm__("FUN_092f4ee4");
+    void enableFog() __asm__("FUN_092f5940");
+    void disableFog() __asm__("FUN_092f5ab0");
+    void calculateFrustum(const CG3DCamera &camera, float &distance, float &left, float &right, float &bottom, float &top, float &near, float &far) const
+        __asm__("FUN_092f5c00");
     void sleep() __asm__("FUN_092f7a24");
     void wakeUp() __asm__("FUN_092f8b38");
 
@@ -183,38 +248,52 @@ private:
     int m_3396[4];
     CG3DTileList m_tiles;
     int m_3492[2];
-    CGGlobeProjection *m_projection;
+    CG3DCamera *m_projection;
     CGGlobeCamera m_camera;
     double m_tileWidth;
     double m_tileHeight;
-    int m_3796[6];
+    int m_3796[2];
+    CG3DVertexCounts m_vertexCounts;
     SGGlobeHeightArea m_heightArea;
-    int m_3836[6];
+    CGGlobeTileList m_visibleTiles;
+    int m_3852[2];
     float m_scale;
     int m_level;
     int m_3868;
     unsigned m_shadowTexture;
-    int m_3876[5];
+    void *m_vertices;
+    int m_3880[4];
     CGGlobeBufferedRect m_bufferedRect;
-    int m_3912[8];
+    int m_3912;
+    CG3DFog *m_fog;
+    float m_lightX;
+    float m_lightY;
+    float m_lightZ;
+    int m_3932[3];
     int m_buffer;
-    int m_3948;
+    int m_fogKind;
     int m_hasBuffer;
     int m_3956[2];
-    SGGlobeDevice *m_device;
+    SGGlobeTarget *m_device;
     int m_isPerspective;
-    int m_3972[73];
+    int m_3972[3];
+    SGGlobeLayers m_layers;
+    int m_4200[16];
     SGGlobeTarget m_target;
     int m_4296[29];
-    int m_4412;
-    int m_surface;
-    int m_4420[4];
+    SG3DSurface m_buffered;
+    int m_4420;
+    CG3DIndices m_indices;
+    int m_4428[2];
     float m_heightFactor;
-    int m_4440[3];
+    int m_4440;
+    int m_fogTexture;
+    int m_4448;
     SG3DHeights m_heights;
-    int m_4500[2];
     CG3DModelView m_modelView;
-    int m_4512[151];
+    CG3DMutex m_mutex;
+    SG3DNameAreas m_nameAreas;
+    int m_4960[39];
     float m_heightScale;
 };
 

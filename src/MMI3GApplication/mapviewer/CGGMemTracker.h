@@ -121,6 +121,7 @@ class CGGMemTracker : public CGGMemThreadData {
 public:
     void pushConsumer(const CHBString &consumer) __asm__("FUN_08cf74ac");
     void popConsumer() __asm__("FUN_08cf67f4");
+    void setBuffer(int buffer) __asm__("FUN_08cf65b8");
     void setTexture(unsigned texture) __asm__("FUN_08cf64c4");
     int getSurfaceMemory(const CHBString &consumer, int isFullName) __asm__("FUN_08cf6924");
     int getEglSurfaceMemory(const CHBString &consumer, int isFullName) __asm__("FUN_08cf6a00");

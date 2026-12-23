@@ -128,6 +128,8 @@ class CGGlobeSurface {
 public:
     void prepare(const SGGlobePoint &size) __asm__("FUN_08d08be4");
     void deactivate() __asm__("FUN_08d07e38");
+    int createBuffer(const SGGlobePoint &size, const SGGlobePoint *share) __asm__("FUN_08d07798");
+    int kind() const __asm__("FUN_08d0e108");
     void setConfiguration(int configuration) __asm__("FUN_08d075c4");
     void create(const SGGlobePoint &size) __asm__("FUN_08d08cd4");
     void resetConfiguration() __asm__("FUN_08d075d2");
@@ -201,6 +203,22 @@ struct SGGlobeTarget {
     int m_colorDepth;
     int m_24;
     int m_bottom;
+};
+
+struct SGGlobeStyle {
+    int m_0[247];
+    float m_lightRatio;
+    int m_992;
+    int m_lightAngle;
+    int m_1000[347];
+    float m_loadScale;
+    int m_2392[3];
+    unsigned m_fogAngle;
+};
+
+struct SGGlobeStyles {
+    int m_0[105];
+    SGGlobeStyle *m_style;
 };
 
 class CGGlobeListener;
@@ -319,7 +337,7 @@ protected:
     int m_580[2];
     CGGlobeModels *m_models;
     int m_592[30];
-    int m_overlay;
+    SGGlobeStyles *m_styles;
     int m_716[24];
     const CHBList<int> *m_configurations;
     int m_816[2];

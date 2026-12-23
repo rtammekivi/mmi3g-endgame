@@ -10642,3 +10642,5 @@ split src/MMI3GApplication/mapviewer/CG3DRenderer_visible.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_memory.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_commands.cc
 split src/MMI3GApplication/mapviewer/CG3DTileList.cc
+split src/MMI3GApplication/mapviewer/CG3DRenderer_dtor.cc
+split src/MMI3GApplication/mapviewer/CG3DRenderer_fog.cc
