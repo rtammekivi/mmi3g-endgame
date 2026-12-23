@@ -3929,15 +3929,6 @@ Parked functions, with the best attempt and what was ruled out:
   variable for both source lengths, one for the issuer and serial lengths. A function-wide zero variable leaves the plain
   register swap; `do/while(0)`, chained and struct assignment, `memset` and inline setters for the two stores ruled out).
 
-- `08066110` (`CHBLogDevAdmin::processMessage(CHBLogDevMessage *)`): scheduling only (4 instructions); with an `instanceId`
-  local the `or` is right, but the firmware loads and extends the function block id two instructions earlier. Ruled out:
-  about 100 forms of the composition and load order.
-  Retry 881e: `m_fblockId << 8 | m_instanceId` (block id first, no locals) loads and extends both bytes where the
-  firmware does and leaves 4 lines: the `or` then targets the block id's register (`or r2,r1`) and the store of the key
-  moves up beside it; the firmware keeps the result in the instance id's register (`or r1,r2`). An arm-local
-  `unsigned char fb` with `m_instanceId | fb << 8` gives the same 4. Ruled out on top: `+`, `* 256`, `& 0xff00`, casts
-  of either operand, `int`/`unsigned` wide locals, two-step `|=`, an address variable declared before the test,
-  references and pointers to the two bytes (19 to 26 lines).
 - `0807e0fc` (heap check thread): scheduling of 4 instructions; the first end tag byte is loaded before the argument area is
   reserved. Ruled out: locals, `|=` chains, unsigned casts, an inline reader, reversed operands.
   Retry 881ex (rewritten: `int *info = &block->m_size; startTag = info[1]; endTag = (unsigned char *)info + block->m_size + 8`,

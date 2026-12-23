@@ -9647,3 +9647,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   copy from the parameter's pseudo (4 references); `list.add(param, ...)` homes the parameter on the stack, stored straight
   from the argument register at entry, and a local copy used for the later value read (`id << 8`) keeps that read in a
   register with 3 references. Both give `mov.b r5,@r14`, so the final code does not tell them apart.
+- `or r1,r2` against `or r2,r1` in `byte | other << 8` after a test of the same byte against `0xff`: regmove ties the
+  result to an operand that is a plain SImode register, not to a `subreg` of an HImode extension, and the SImode
+  extension of an `int low = byte` local is shared by cse with the test's own extension, which puts it before the branch.
+  Test the byte as `(signed char)byte != -1` (same `cmp/eq #-1,r0`) and the local's `extu.b` stays in the arm; with
+  `int high = other << 8;` declared before it the loads come in the firmware's order and the `or` lands in the byte's
+  register.

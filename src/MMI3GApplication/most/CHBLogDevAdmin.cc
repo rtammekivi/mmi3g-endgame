@@ -272,3 +272,49 @@ void CHBLogDevAdmin::registerListener(unsigned char fblock, CHBEventHandler *lis
         hbAssertFailed(354, logDevAdminFile, registeredTwice);
     }
 }
+
+void CHBLogDevAdmin::processMessage(CHBLogDevMessage *message)
+{
+    const CHBLogDevs &receivers = m_registry.m_receivers;
+    int i;
+    int current;
+    if ((signed char)message->m_message.m_instanceId != -1) {
+        int high = message->m_message.m_fblockId << 8;
+        int low = message->m_message.m_instanceId;
+        unsigned short address = low | high;
+        CHBLogDevKey key(address, 0);
+        i = receivers.lowerBound(key);
+        while (receivers.count() > i
+               && HB_CHECK(receivers.at(current = i).m_device != 0, 382)
+               && address == receivers.at(i).m_device->address()) {
+            if (mostConfiguration()->vf64() || receivers.at(i).m_device->isConnected()) {
+                i++;
+                receivers.at(current).m_device->processMessage(message);
+            } else {
+                i++;
+            }
+            message->m_message.m_stream.m_position = 0;
+        }
+    } else {
+        unsigned char fblockId = message->m_message.m_fblockId;
+        unsigned short address = fblockId << 8;
+        CHBLogDevKey key(address, 0);
+        i = receivers.lowerBound(key);
+        while (receivers.count() > i
+               && HB_CHECK(receivers.at(current = i).m_device != 0, 402)
+               && fblockId == receivers.at(i).m_device->m_fblockId) {
+            i++;
+            receivers.at(current).m_device->processMessage(message);
+            message->m_message.m_stream.m_position = 0;
+        }
+    }
+    i = receivers.count() - 1;
+    if (i >= 0 && receivers.at(i).address() == 0xffff) {
+        while (i >= 0 && receivers.at(current = i).m_device != 0
+               && receivers.at(i).m_device->address() == 0xffff) {
+            i--;
+            receivers.at(current).m_device->processMessage(message);
+            message->m_message.m_stream.m_position = 0;
+        }
+    }
+}
