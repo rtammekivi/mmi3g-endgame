@@ -29,6 +29,7 @@ enum res_error {
     RES_E_UTILITY = -23,
     RES_E_NOT_IMPLEMENTED = -24,
     RES_E_PARAMETER = -26,
+    RES_E_NOT_SUPPORTED = -27,
     RES_E_NO_DEVICE = -28
 };
 

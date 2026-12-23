@@ -11,6 +11,7 @@
 #include "res_error.h"
 #include "res_if.h"
 #include "res_list.h"
+#include "res_storagedev.h"
 
 #define ACIOS_DB_SOURCE "/mnt/lvm/acios_db.ini"
 #define ACIOS_DB_TEMP "acios_db.ini.lvm"
@@ -19,7 +20,6 @@ int res_checkpoint_flush(void) __asm__("FUN_08062500");
 int res_checkpoint_set(const char *name) __asm__("FUN_08061860");
 int tool_unlink(const char *path) __asm__("FUN_08061040");
 int tool_symlink(const char *target, const char *path) __asm__("FUN_08060f40");
-res_object_t *res_storagedev_create(const char *name, const char *path) __asm__("FUN_0805de00");
 extern int res_list_depth __asm__("d_08070924");
 extern int res_recalc_blocked __asm__("d_08070114");
 
@@ -42,7 +42,7 @@ int res_if_quick_check(const char *name, const char *owner)
 }
 
 int res_if_replace_package_on_storage_dev_with_package_by_name(const char *owner, const char *name, const char *target, const char *old,
-    void *options)
+    int flags)
 {
     int ret = 0;
     char filedb[0x100] = { 0 };
@@ -117,7 +117,7 @@ int res_if_replace_package_on_storage_dev_with_package_by_name(const char *owner
             res_recalculate_dependencies();
         }
         if (ret == 0 && res_ptr_valid(package)) {
-            package->ctl(package, 0x8056, options);
+            package->ctl(package, 0x8056, (void *)flags);
             ret = package->ctl(package, RES_CTL_INSTALL, db);
         }
         db->ctl(db, RES_CTL_WRITE_DISABLE, NULL);
@@ -135,7 +135,7 @@ int res_if_replace_package_on_storage_dev_with_package_by_name(const char *owner
 }
 
 int res_if_install_package_to_storage_dev_by_name(const char *owner, const char *name, const char *target,
-    void *options)
+    int flags)
 {
     char filedb[0x100] = { 0 };
     res_info_t info;
@@ -162,7 +162,7 @@ int res_if_install_package_to_storage_dev_by_name(const char *owner, const char 
                     if (to->ctl(to, RES_CTL_WRITE_ENABLE, NULL) == 0) {
                         ret = -20;
                     } else {
-                        package->ctl(package, 0x8056, options);
+                        package->ctl(package, 0x8056, (void *)flags);
                         ret = package->ctl(package, RES_CTL_INSTALL, to);
                         to->ctl(to, RES_CTL_WRITE_DISABLE, NULL);
                         if (res_env_test_global(0x10000) && ret == 0) {
@@ -211,7 +211,7 @@ int res_if_initialize_storagedev(const char *name)
     return ret;
 }
 
-int res_if_create_storage_device(const char *name, const char *path)
+int res_if_create_storage_device(const char *name, const res_storagedev_args_t *args)
 {
     res_object_t *obj = NULL;
     int ret;
@@ -223,7 +223,7 @@ int res_if_create_storage_device(const char *name, const char *path)
         ret = RES_E_EXISTS;
     } else {
         ret = 0;
-        obj = res_storagedev_create(name, path);
+        obj = res_storagedev_create(name, args);
         if (obj != NULL) {
             res_callbacks_t callbacks = { 0 };
 

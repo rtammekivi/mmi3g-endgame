@@ -312,7 +312,7 @@ int res_env_process_init(res_process_t *process, const char *name, int steps)
     return 0;
 }
 
-int res_env_install_reset(void)
+int res_env_install_reset(res_process_t *process)
 {
     res_env_t *env = res_environ_get();
 
@@ -323,7 +323,7 @@ int res_env_install_reset(void)
     return 0;
 }
 
-void res_env_install_quiet(void)
+void res_env_install_quiet(res_process_t *process)
 {
     res_env_t *env = res_environ_get();
 

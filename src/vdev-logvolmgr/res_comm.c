@@ -1,8 +1,68 @@
+#include <stdlib.h>
 #include <string.h>
 #include "lvm.h"
 #include "lvm_util.h"
+#include "res_base.h"
 #include "res_comm.h"
+#include "res_env.h"
 #include "res_error.h"
+#include "res_if.h"
+
+enum res_comm_keyword {
+    KEYWORD_MOUNT,
+    KEYWORD_STORAGE,
+    KEYWORD_DEVICE,
+    KEYWORD_AS,
+    KEYWORD_FROM,
+    KEYWORD_TO,
+    KEYWORD_MODE_RAW,
+    KEYWORD_TYPE_HDD,
+    KEYWORD_READ,
+    KEYWORD_REMOVE,
+    KEYWORD_FILEDEF,
+    KEYWORD_PACKAGE,
+    KEYWORD_DISPLAY,
+    KEYWORD_RESOURCES,
+    KEYWORD_INSTALL,
+    KEYWORD_ACTIVATE,
+    KEYWORD_SET,
+    KEYWORD_POST,
+    KEYWORD_PROCESS,
+    KEYWORD_SYSTEM,
+    KEYWORD_COMMAND,
+    KEYWORD_DOWN,
+    KEYWORD_EXIT,
+    KEYWORD_DISMOUNT,
+    KEYWORD_LINK,
+    KEYWORD_ON,
+    KEYWORD_DEACTIVATE,
+    KEYWORD_SLEEPING,
+    KEYWORD_RAW,
+    KEYWORD_REPAIR,
+    KEYWORD_REPLACE,
+    KEYWORD_WITH,
+    KEYWORD_ORPHANED,
+    KEYWORD_DISCARD,
+    KEYWORD_FILE,
+    KEYWORD_DEFINITIONS,
+    KEYWORD_DEFINITION,
+    KEYWORD_DECLARE,
+    KEYWORD_BE,
+    KEYWORD_EXECUTE,
+    KEYWORD_QUICK,
+    KEYWORD_CHECK,
+    KEYWORD_OF,
+    KEYWORD_INITIALISE,
+    KEYWORD_THOROUGH,
+    KEYWORD_COMMIT,
+    KEYWORD_ACTIVATION,
+    KEYWORD_PERSISTENT,
+    KEYWORD_UNSET,
+    KEYWORD_OPTION,
+    KEYWORD_UNPACK,
+    KEYWORD_KEY,
+    KEYWORD_VALUE
+};
 
 extern res_comm_t *comm_channels[RES_COMM_CHANNELS] __asm__("d_08070d48");
 extern pthread_mutex_t comm_list_mutex __asm__("d_0806c88c");
@@ -341,4 +401,221 @@ int res_comm_send_result(res_comm_t *comm, int code)
         snprintf(text, sizeof(text) - 1, "200 RESULT %d,%s,%d,%s", code != 0, code == 0 ? "OK" : "ERROR", code,
                  res_comm_strerror(code));
     return res_comm_send_line(comm, text);
+}
+
+int res_comm_analyze_line(res_comm_t *comm, const char *line)
+{
+    char delim[] = ", ";
+    char *token[RES_COMM_TOKENS] = { 0 };
+    int ret = RES_E_SYNTAX;
+    int changed = 0;
+    int activated = 0;
+    char *copy;
+    int i;
+
+    if (line == NULL)
+        return -1;
+    copy = malloc(strlen(line) + 2);
+    if (copy != NULL) {
+        strcpy(copy, line);
+        token[0] = strtok(copy, delim);
+        for (i = 1; i < RES_COMM_TOKENS; i++)
+            token[i] = strtok(NULL, delim);
+        if (res_comm_keyword(token[0]) == KEYWORD_DISCARD && res_comm_keyword(token[1]) == KEYWORD_ORPHANED &&
+            res_comm_keyword(token[2]) == KEYWORD_FILE && res_comm_keyword(token[3]) == KEYWORD_DEFINITIONS &&
+            res_comm_keyword(token[4]) == KEYWORD_FROM && res_comm_keyword(token[5]) == KEYWORD_STORAGE &&
+            res_comm_keyword(token[6]) == KEYWORD_DEVICE && token[7] != NULL) {
+            ret = res_if_discard_orphans(token[7]);
+            changed++;
+        }
+        if (res_comm_keyword(token[0]) == KEYWORD_REMOVE && res_comm_keyword(token[1]) == KEYWORD_FILE &&
+            res_comm_keyword(token[2]) == KEYWORD_DEFINITION && res_comm_keyword(token[4]) == KEYWORD_FROM &&
+            res_comm_keyword(token[5]) == KEYWORD_STORAGE && res_comm_keyword(token[6]) == KEYWORD_DEVICE &&
+            token[3] != NULL && token[7] != NULL) {
+            ret = res_if_remove_file_definition(token[7], token[3]);
+            changed++;
+        }
+        if (res_comm_keyword(token[0]) == KEYWORD_SET && res_comm_keyword(token[1]) == KEYWORD_KEY &&
+            res_comm_keyword(token[3]) == KEYWORD_TO && res_comm_keyword(token[4]) == KEYWORD_VALUE && token[5] != NULL &&
+            token[2] != NULL)
+            ret = res_if_set_key(token[2], token[5]);
+        if (res_comm_keyword(token[0]) == KEYWORD_INITIALISE && res_comm_keyword(token[1]) == KEYWORD_STORAGE &&
+            res_comm_keyword(token[2]) == KEYWORD_DEVICE && token[3] != NULL) {
+            ret = res_if_initialize_storagedev(token[3]);
+            changed++;
+        }
+        if (res_comm_keyword(token[0]) == KEYWORD_MOUNT && res_comm_keyword(token[1]) == KEYWORD_STORAGE &&
+            res_comm_keyword(token[2]) == KEYWORD_DEVICE && res_comm_keyword(token[3]) == KEYWORD_AS &&
+            res_comm_keyword(token[5]) == KEYWORD_FROM && res_comm_keyword(token[7]) == KEYWORD_TO && token[4] != NULL &&
+            token[6] != NULL && token[8] != NULL) {
+            res_storagedev_args_t args;
+            int flags = 0;
+
+            for (i = 9; i < 13; i++) {
+                if (token[i] != NULL) {
+                    switch (res_comm_keyword(token[i])) {
+                    case KEYWORD_LINK:
+                        LVM_TRACE(LVM_LOG_ERROR, 569, "SEEN LINK\n");
+                        flags |= RES_FLAG_SYMLINK;
+                        break;
+                    case KEYWORD_READ:
+                        LVM_TRACE(LVM_LOG_ERROR, 575, "SEEN READ ONLY\n");
+                        flags |= RES_FLAG_READONLY;
+                        break;
+                    case KEYWORD_REPAIR:
+                        LVM_TRACE(LVM_LOG_ERROR, 581, "SEEN REPAIR\n");
+                        flags |= RES_FLAG_CREATE;
+                        break;
+                    case KEYWORD_RAW:
+                        flags |= RES_FLAG_NODB;
+                        LVM_TRACE(LVM_LOG_ERROR, 588, "SEEN RAW\n");
+                        break;
+                    }
+                }
+            }
+            if (res_env_test_global(8))
+                flags |= RES_FLAG_CREATE;
+            args.device = token[6];
+            args.path = token[8];
+            args.flags = flags;
+            ret = res_if_create_storage_device(token[4], &args);
+            if (ret == 0)
+                ret = res_if_mount_storage_device(token[4]);
+            changed++;
+        }
+        if (res_comm_keyword(token[0]) == KEYWORD_DECLARE && res_comm_keyword(token[1]) == KEYWORD_STORAGE &&
+            res_comm_keyword(token[2]) == KEYWORD_DEVICE && res_comm_keyword(token[4]) == KEYWORD_TO &&
+            res_comm_keyword(token[5]) == KEYWORD_BE && token[3] != NULL && token[6] != NULL)
+            changed++;
+        if (res_comm_keyword(token[0]) == KEYWORD_DISPLAY && res_comm_keyword(token[1]) == KEYWORD_RESOURCES)
+            ret = res_if_show_resources(0);
+        if (res_comm_keyword(token[0]) == KEYWORD_REMOVE && res_comm_keyword(token[1]) == KEYWORD_PACKAGE &&
+            res_comm_keyword(token[3]) == KEYWORD_FROM && res_comm_keyword(token[4]) == KEYWORD_STORAGE &&
+            res_comm_keyword(token[5]) == KEYWORD_DEVICE && token[2] != NULL && token[6] != NULL) {
+            ret = res_if_remove_package(token[6], token[2]);
+            changed++;
+        }
+        if (res_comm_keyword(token[0]) == KEYWORD_ACTIVATE && res_comm_keyword(token[1]) == KEYWORD_PACKAGE &&
+            token[2] != NULL && token[6] != NULL) {
+            ret = res_if_activate_package(token[6], token[2], token[8]);
+            if (ret == 0)
+                activated = 1;
+        }
+        if (res_comm_keyword(token[0]) == KEYWORD_DEACTIVATE && res_comm_keyword(token[1]) == KEYWORD_PACKAGE &&
+            token[2] != NULL && token[6] != NULL) {
+            ret = res_if_deactivate_package(token[6], token[2], token[8]);
+            activated++;
+        }
+        if (res_comm_keyword(token[0]) == KEYWORD_EXECUTE && res_comm_keyword(token[1]) == KEYWORD_QUICK &&
+            res_comm_keyword(token[2]) == KEYWORD_CHECK && res_comm_keyword(token[3]) == KEYWORD_OF &&
+            res_comm_keyword(token[4]) == KEYWORD_PACKAGE && res_comm_keyword(token[6]) == KEYWORD_ON &&
+            res_comm_keyword(token[7]) == KEYWORD_STORAGE && res_comm_keyword(token[8]) == KEYWORD_DEVICE &&
+            token[5] != NULL && token[9] != NULL) {
+            ret = res_if_quick_check(token[5], token[9]);
+            changed++;
+        }
+        if (res_comm_keyword(token[0]) == KEYWORD_EXECUTE && res_comm_keyword(token[1]) == KEYWORD_THOROUGH &&
+            res_comm_keyword(token[2]) == KEYWORD_CHECK && res_comm_keyword(token[3]) == KEYWORD_OF &&
+            res_comm_keyword(token[4]) == KEYWORD_PACKAGE && res_comm_keyword(token[6]) == KEYWORD_ON &&
+            res_comm_keyword(token[7]) == KEYWORD_STORAGE && res_comm_keyword(token[8]) == KEYWORD_DEVICE &&
+            token[5] != NULL && token[9] != NULL) {
+            ret = res_if_thorough_check(token[5], token[9]);
+            changed++;
+        }
+        if (res_comm_keyword(token[0]) == KEYWORD_COMMIT && res_comm_keyword(token[1]) == KEYWORD_PERSISTENT &&
+            res_comm_keyword(token[2]) == KEYWORD_ACTIVATION && res_comm_keyword(token[3]) == KEYWORD_TO &&
+            res_comm_keyword(token[4]) == KEYWORD_STORAGE && res_comm_keyword(token[5]) == KEYWORD_DEVICE &&
+            token[6] != NULL) {
+            ret = res_if_update_symlinks(token[6]);
+            if (ret == 0)
+                activated++;
+        }
+        if (res_comm_keyword(token[0]) == KEYWORD_SET && res_comm_keyword(token[1]) == KEYWORD_OPTION && token[2] != NULL)
+            ret = res_if_set_flags(strtol(token[2], NULL, 0), -1);
+        if (res_comm_keyword(token[0]) == KEYWORD_UNSET && res_comm_keyword(token[1]) == KEYWORD_OPTION &&
+            token[2] != NULL)
+            ret = res_if_set_flags(strtol(token[2], NULL, 0), 0);
+        if (res_comm_keyword(token[0]) == KEYWORD_DISPLAY && res_comm_keyword(token[1]) == KEYWORD_PACKAGE &&
+            token[2] != NULL && token[6] != NULL)
+            ret = res_if_show_package(token[6], token[2]);
+        if (res_comm_keyword(token[0]) == KEYWORD_DISMOUNT && res_comm_keyword(token[1]) == KEYWORD_STORAGE &&
+            res_comm_keyword(token[2]) == KEYWORD_DEVICE && token[3] != NULL) {
+            ret = res_if_destroy_storage_device(token[3]);
+            changed++;
+        }
+        if (res_comm_keyword(token[0]) == KEYWORD_DOWN && token[1] == NULL)
+            ret = RES_E_NOT_SUPPORTED;
+        if (res_comm_keyword(token[0]) == KEYWORD_SET && res_comm_keyword(token[1]) == KEYWORD_POST &&
+            res_comm_keyword(token[2]) == KEYWORD_PROCESS && res_comm_keyword(token[3]) == KEYWORD_SYSTEM &&
+            res_comm_keyword(token[4]) == KEYWORD_COMMAND && res_comm_keyword(token[5]) == KEYWORD_TO && token[6] != NULL)
+            ret = RES_E_NOT_SUPPORTED;
+        if (res_comm_keyword(token[0]) == KEYWORD_REPLACE && res_comm_keyword(token[1]) == KEYWORD_PACKAGE &&
+            res_comm_keyword(token[3]) == KEYWORD_ON && res_comm_keyword(token[4]) == KEYWORD_STORAGE &&
+            res_comm_keyword(token[5]) == KEYWORD_DEVICE && res_comm_keyword(token[7]) == KEYWORD_WITH &&
+            res_comm_keyword(token[8]) == KEYWORD_PACKAGE && res_comm_keyword(token[10]) == KEYWORD_ON &&
+            res_comm_keyword(token[11]) == KEYWORD_STORAGE && res_comm_keyword(token[12]) == KEYWORD_DEVICE &&
+            token[9] != NULL && token[13] != NULL && token[2] != NULL && token[6] != NULL) {
+            int unpack = 0;
+            int i;
+
+            for (i = 13; i < 14; i++) {
+                if (token[i] != NULL) {
+                    switch (res_comm_keyword(token[i])) {
+                    case KEYWORD_UNPACK:
+                        unpack |= 1;
+                        break;
+                    }
+                }
+            }
+            ret = res_if_replace_package_on_storage_dev_with_package_by_name(token[13], token[9], token[6], token[2], unpack);
+            changed++;
+        }
+        if (res_comm_keyword(token[0]) == KEYWORD_INSTALL && res_comm_keyword(token[1]) == KEYWORD_PACKAGE &&
+            res_comm_keyword(token[3]) == KEYWORD_FROM && res_comm_keyword(token[4]) == KEYWORD_STORAGE &&
+            res_comm_keyword(token[5]) == KEYWORD_DEVICE && res_comm_keyword(token[7]) == KEYWORD_TO &&
+            res_comm_keyword(token[8]) == KEYWORD_STORAGE && res_comm_keyword(token[9]) == KEYWORD_DEVICE) {
+            int unpack = 0;
+            int i;
+
+            if (token[2] != NULL && token[6] != NULL && token[10] != NULL) {
+                for (i = 11; i < 12; i++) {
+                    if (token[i] != NULL) {
+                        switch (res_comm_keyword(token[i])) {
+                        case KEYWORD_UNPACK:
+                            unpack |= 1;
+                            break;
+                        default:
+                            break;
+                        }
+                    }
+                }
+                ret = res_if_install_package_to_storage_dev_by_name(token[6], token[2], token[10], unpack);
+                changed++;
+            }
+        }
+        free(copy);
+    }
+    res_comm_send_result(comm, ret);
+    res_env_clear_abort();
+    if (changed || activated) {
+        if (pthread_mutex_lock(&comm_list_mutex) == 0) {
+            for (i = 0; i < RES_COMM_CHANNELS; i++) {
+                if (comm_channels[i] != NULL) {
+                    if (comm_channels[i] == comm) {
+                        if (activated)
+                            res_comm_send_line(comm, "212 ACTIVATION CHANGED");
+                        if (changed)
+                            res_comm_send_line(comm, "201 CONFIGURATION CHANGED");
+                    } else {
+                        if (activated)
+                            res_comm_send_line(comm_channels[i], "212 ACTIVATION CHANGED, REMOTE");
+                        if (changed)
+                            res_comm_send_line(comm_channels[i], "201 CONFIGURATION CHANGED, REMOTE");
+                    }
+                }
+            }
+            pthread_mutex_unlock(&comm_list_mutex);
+        }
+    }
+    return 0;
 }
