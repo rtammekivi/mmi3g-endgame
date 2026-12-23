@@ -797,6 +797,7 @@ object zutil .text 000342f4 000343ac .rodata 0007d74c 0007d7d8 .data 00081fb8 00
 object ans_decoder .text 000343ac 000345f8
 object ans_hdr .text 00034e4c 00034e9c
 object ans_dec_reset .text 00034e9c 00034f54
+object ans_encoder_deinit .text 00034f54 00035014
 object ans_enc_init .text 00035014 00035190
 object ans_enc_size .text 00035190 000351c0
 object ans_get_header .text 000351c0 000352a0

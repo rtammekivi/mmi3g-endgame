@@ -79,8 +79,6 @@ firmware file.
   branch is `bf` in the firmware and `bf.s` with `mov r12,r5` in the slot in ours.
 - `StarRec_SRC_Write_process` (`0x23b6c`): size right, 14 halfwords differ: the two loads of r7 and `add #4,r15` are
   scheduled in another order.
-- `StarRec_ANS_Encoder_DeInit` (`0x34f54`): the firmware loads `*out` into r4, tests it and copies it to r8; ours loads r8
-  directly (`||`, `else if` and a separate `e = *out` tried).
 - `FUN_0001ab94` (Io text header writer): 12 halfwords differ: `i` and `n` swap r11/r13. Its object would own `.rodata`
   `0x3e97c`-`0x3e990`.
 - `FUN_00012164` (`0x12164`): 17 halfwords differ.
