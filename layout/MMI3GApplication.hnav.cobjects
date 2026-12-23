@@ -5122,6 +5122,7 @@ split src/MMI3GApplication/nav/CPNavDBCheckerObject.cc
 split src/MMI3GApplication/nav/CPNavDBChecker_unmount.cc
 split src/MMI3GApplication/nav/CPNavDBChecker_packets.cc
 split src/MMI3GApplication/nav/CPNavDBChecker_checks.cc
+split src/MMI3GApplication/nav/CPNavDBChecker_versions.cc
 split src/MMI3GApplication/nav/CPNavDBChecker_states.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl_voltage.cc

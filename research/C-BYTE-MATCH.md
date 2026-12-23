@@ -9245,3 +9245,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **Two argument moves swapped before a call whose result is unused** (`mov r0,r6; mov r8,r5` for `mov r8,r5; mov r0,r6`, the
   last argument in the delay slot): the callee returns a value. Declare it `int`, not `void`
   (`CASWDLSvmManager::reportStatus`, the error data `write`).
+- **A variadic argument read as `mov.l @(0,r8)` after the call that evaluates the next argument**, `r8 = object + 64` set before
+  that call: the object is a reference local bound before the call (`T &packet = list.at(i);`) and the argument is the plain member
+  (`packet.m_state.m_model`), with the argument before it in an `int` local. An accessor gives `@r8`, a plain `list.at(i).m`
+  evaluates the last argument first (`CPNavDBChecker::checkVersions`).
