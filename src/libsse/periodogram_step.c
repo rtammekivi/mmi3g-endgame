@@ -1,7 +1,7 @@
 extern double sqrt(double);
 extern void vec_mag2_acc(float *, const float *, int);
 extern void fill_one(float *, float, int);
-extern void dft(float *, int, int, float *, int, int) __asm__("FUN_000266a8");
+extern void dft(float *, int, int, float *, int, int);
 
 typedef struct {
     char pad0[64];
