@@ -293,7 +293,6 @@ Patterns: a shared zero between `ret` and a loop index is `i = ret;` with the gu
 - `sISCore_CBGetCheckList` (`0x2e51c`): ours/original 262/263 insns, 53 diff blocks; Ghidra-shaped draft, `r10`/`r11` swapped and the original's error-first else-if blocks are laid out as the goto-ed success path.
 - `sISCore_CBGetVersionList` (`0x2e7b0`): ours/original 374/369 insns, 75 diff blocks; Ghidra-shaped draft, frame 28 vs 44 and `movt`/`or` where the original has `negc` state tests.
 - `ISCore_Init` (`0x2f0bc`): ours/original 577/589 insns, 71 diff blocks; Ghidra-shaped draft, 12 insns short (inlined helper calls without arguments in the decompile).
-- `ISCore_DeInit` (`0x2f578`): ours/original 295/298 insns, 51 diff blocks; Ghidra-shaped draft, frame 8 vs 4 and `s = *pp` held in `r9` against `r8`.
 
 ## Sixteenth pass A
 
