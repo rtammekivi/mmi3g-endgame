@@ -2,6 +2,9 @@
 /* asmtree-syms: _ZN6TVCmd2C1Ev=0x08474888 _ZN5TVCmdC1Ev=0x084748a6 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
 #include "CHBTrace.h"
 
+extern const CHBTraceInfo traceVMAvailable __asm__("d_09d08574");
+extern const char msgVMAvailable[] __asm__("s_09715e1c");
+extern const char msgVMNotAvailable[] __asm__("s_09715e2c");
 extern const CHBTraceInfo traceMiscA __asm__("d_09d08808");
 extern const CHBTraceInfo traceMiscB __asm__("d_09d0855c");
 extern const CHBTraceInfo traceMiscC __asm__("d_09d08814");
@@ -51,9 +54,11 @@ struct TVSub {
     int m_38;
 };
 
-struct TVInfo {
+struct TVHead {
     char m_0[64];
-    TVSub m_40;
+};
+
+struct TVInfo : TVHead, TVSub {
 };
 
 struct TVMsg {
@@ -175,4 +180,24 @@ void CTVTunerPresCtrl::postMode(const int &a, const int &b)
     }
     if (cmd.m_8 != 255)
         m_sink->post2(cmd);
+}
+
+void CTVTunerPresCtrl::handle(const TVMsg &m)
+{
+    CHBTrace trace(&traceVMAvailable);
+    TVInfo *info = m.m_14;
+    if (info) {
+        TVSub *sub = info;
+        int kind = sub->m_38;
+        const int &ref = sub->m_24;
+        int flag = ref;
+        if (kind == 2) {
+            if (flag) {
+                trace.info(msgVMAvailable);
+                send();
+            }
+        } else {
+            trace.info(msgVMNotAvailable);
+        }
+    }
 }

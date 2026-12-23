@@ -3917,9 +3917,6 @@ Parked functions, with the best attempt and what was ruled out:
 - `CSGUSBSDC` constructor (089c07f8), 3 words: the first upcast of `self()` (this + 244) is computed in r0 and moved to r4
   in the delay slot, GCC computes it in r4. Job threads and their `CHBJobId(noJob)` are separate members. Tried: locals of
   either type, inline wrappers, a member or a free function, an explicit `?:`.
-- `CTVTunerPresCtrl` processVMAvailable (089b21d8), 2-3 words: the second field (info + 100) is addressed as a pointer built
-  in place from info + 64, GCC folds it to one displacement or to info + 100. Tried: references, pointers and accessors for
-  the inner struct and either field, a base class upcast.
 
 ## Browser integration (0x839-0x83c, `browser/CHBEZWorkerThread_*.cc`)
 

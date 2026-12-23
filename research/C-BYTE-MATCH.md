@@ -9545,3 +9545,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `bool` local tested afterwards (`bool isOnRoad = kind(&p) == 1; if (!isOnRoad) ...`) leaves the branch at even odds
   and the target arm is tried first; combine joins the two tests later, so the compare itself is the same
   (MMI3GApplication `trackRoundabout`).
+- **A field of a base sub-object read as `add #36,r1; ...; bf.s L; mov.l @r1,r1`, the address built in place before the
+  compare and the load in the branch's delay slot**: the value is read before the `if` through a reference local
+  (`int kind = sub->m_38; const int &ref = sub->m_24; int flag = ref; if (kind == 2) { if (flag) ...`), and `sub` is a
+  pointer upcast (`TVSub *sub = info;` inside `if (info)`), which hides `info + 64` from cse so the two offsets are not
+  joined into `info + 100`. Reading `sub->m_24` straight gives the `@(36,r1)` displacement; the reference alone, read
+  inside the arm, leaves the `add` for the delay slot (MMI3GApplication `CTVTunerPresCtrl` VM available handler).
