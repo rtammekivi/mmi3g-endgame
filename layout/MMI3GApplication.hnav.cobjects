@@ -10849,3 +10849,15 @@ split src/MMI3GApplication/mapviewer/CG25DRenderer_textures.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer_texturedFaces.cc
 09307cd4 src/MMI3GApplication/mapviewer/CG25DRenderer2_beginModelDrawing.cc .rodata=09a0c084
 split src/MMI3GApplication/mapviewer/CG25DRenderer2_texturedFaces.cc
+split src/MMI3GApplication/diag/CRBDiagAsyncSection.cc
+split src/MMI3GApplication/diag/CRBDiagBlockFactory.cc
+split src/MMI3GApplication/diag/CRBDiagCalculate_ctors.cc
+split src/MMI3GApplication/diag/CRBDiagCollector_ctors.cc
+split src/MMI3GApplication/diag/CRBDiagCollectorNames.cc
+split src/MMI3GApplication/diag/CRBDiagConst_ctor.cc
+split src/MMI3GApplication/diag/CRBDiagPass_ctor.cc
+split src/MMI3GApplication/diag/CRBDiagSelect_ctor.cc
+split src/MMI3GApplication/diag/CRBDiagTable_cell.cc
+split src/MMI3GApplication/diag/CRBDiagTable_ctor.cc
+split src/MMI3GApplication/diag/CRBDiagTimer_ctor.cc
+split src/MMI3GApplication/diag/CRBDiagTimerNames.cc
