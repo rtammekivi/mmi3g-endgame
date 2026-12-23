@@ -11,12 +11,18 @@ public:
     enum { TypeNone = 0xffff, TypeDefault = 0xfffe, TypeTunnel = 0xfffd };
 
     CGMapStylePOI(CGMapPointContext *context, unsigned short type, const SGMapStyleShadow **shadow, int isGdbType);
+    CGMapStylePOI(CGMapPointContext *context, unsigned short type, unsigned short subType,
+                  const SGMapStyleShadow **shadow, int isGdbType);
     virtual ~CGMapStylePOI();
+    void *operator new(unsigned size) throw() __asm__("FUN_0807e738");
     virtual void releaseTexture(SGMapPointDrawing *drawing, int isContained);
     virtual int isContainer();
     virtual void draw();
     virtual int iconSize(SGMapStyleIconSize *size, SGMapStylePosition *anchor, int isContained);
     virtual CGMapStyleTexture *acquireIcon(SGMapPointDrawing *drawing, int isContained);
+
+    unsigned short type() const { return m_type; }
+    unsigned short subType() const { return m_subType; }
 
 private:
     enum { FlagWithIcon = 1, ContainerBit = 5 };

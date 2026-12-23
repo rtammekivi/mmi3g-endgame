@@ -2,8 +2,8 @@
 #define CGMAPSTYLEPOINT_H
 
 #pragma interface
+#include "CGMapStyleContext.h"
 #include "CGMapStyleImages.h"
-#include "CGMapStyleProperties.h"
 
 struct SGMapStylePosition {
     SGMapStylePosition() {}
@@ -41,12 +41,14 @@ public:
     int height() __asm__("FUN_08d0f248");
 };
 
+class CGMapDrawContext;
 class CGMapNameDevice;
 class CGMapFont;
 
 class CGMapNameIconCache {
 public:
     CGMapNameIcon *find(unsigned key, CGMapNameDevice *device, void *loader) __asm__("FUN_08d2006c");
+    CGMapNameIcon *find(unsigned key, CGMapDrawContext *context, void *loader) __asm__("FUN_08d2006c");
 };
 
 struct SGMapNameImages {
@@ -120,9 +122,17 @@ public:
     virtual CGMapStylePOI *containerStyle();
 
     CGMapNameIcon *icon(unsigned key) { return m_images->m_cache.find(key, m_device, m_images->m_loader); }
+    CGMapNameIcon *icon(unsigned key, CGMapDrawContext *context)
+    {
+        return m_images->m_cache.find(key, context, m_images->m_loader);
+    }
     unsigned points(const SGMapStylePointEntry **entries)
     {
         return m_properties.pois(m_path, (const SGMapStylePoi **)entries);
+    }
+    int shadowRanges(const SGMapStyleShadowRange **ranges)
+    {
+        return CGMapStyleContext::findShadowRanges(&m_properties, m_path, ranges);
     }
     CGMapStylePointArchive *archive() { return (CGMapStylePointArchive *)m_images; }
 
@@ -136,6 +146,8 @@ public:
     int m_variant;
     int m_60;
     int m_isMonochrome;
+    int m_68[50];
+    int m_layer;
 };
 
 class CGMapStyle {

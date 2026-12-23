@@ -9101,6 +9101,10 @@ split src/MMI3GApplication/mapviewer/CGMapStyleTMC_icons.cc
 split src/MMI3GApplication/mapviewer/CGMapStylePOI_icons.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleManeuver_texture.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleStreetSign_icons.cc
+split src/MMI3GApplication/mapviewer/CGMapStylePOIHandler.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleSky.cc
+split src/MMI3GApplication/mapviewer/CGMapStyle3DMarker_update.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleManeuver.cc
 split src/MMI3GApplication/mapviewer/CGMapViewTransition_steps.cc
 split src/MMI3GApplication/mapviewer/updateLongitudeScale.cc
 split src/MMI3GApplication/mapviewer/CGMapRegionJob_ctor.cc

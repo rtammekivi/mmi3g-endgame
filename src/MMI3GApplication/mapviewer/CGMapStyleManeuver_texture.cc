@@ -8,7 +8,7 @@ extern const CHBTraceInfo traceManeuverTexture __asm__("d_09d856d0");
 CGMapStyleTexture *CGMapStyleManeuver::acquireTexture(SGMapPointDrawing *drawing)
 {
     CHBTrace trace(&traceManeuverTexture);
-    if (!m_isIconShown)
+    if (!m_entry)
         return 0;
     if (!m_texture.m_texture) {
         CGMapStyleImage image;
