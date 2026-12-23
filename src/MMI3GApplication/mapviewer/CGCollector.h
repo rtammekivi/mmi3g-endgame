@@ -46,6 +46,13 @@ public:
     bool operator==(const TGReference &other) const { return m_object == other.m_object; }
     T *operator->() const { return m_object; }
     T *get() const { return m_object; }
+    void clear()
+    {
+        if (m_object) {
+            m_object->release();
+            m_object = 0;
+        }
+    }
 
 private:
     T *m_object;
@@ -73,6 +80,9 @@ typedef TGReference<CGTile> CGTilePointer;
 typedef CHBList<CGTilePointer> CGTileList;
 
 struct CGScaleRange {
+    int minScale() const { return m_minScale; }
+    int maxScale() const { return m_maxScale; }
+
     int m_id;
     int m_values[5];
     int m_minScale;
@@ -126,7 +136,7 @@ public:
     virtual void cancelUpdate();
     virtual void slot15();
     virtual void slot16();
-    virtual void slot17();
+    virtual int isValid();
     virtual void collectTiles(CGTileList &tiles);
     virtual void removeTiles();
     virtual void slot20();
@@ -231,9 +241,9 @@ class IGTileConsumer {
 public:
     virtual void slot0();
     virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
+    virtual void updateStarted();
+    virtual void tilesChanged();
+    virtual void layerChanged(int dataSet, const CGTileGrid &grid, int level);
     virtual void layerRemoved(int dataSet, const CGTileGrid &grid, int level);
 };
 
@@ -256,6 +266,7 @@ template <class T> class CGListenerList {
 public:
     int count() const { return m_count; }
     T *operator[](int index) const { return at(index); }
+    void remove(T *const &listener);
 
 private:
     T *const &at(int index) const;
@@ -269,6 +280,19 @@ private:
 class IGCollector {
 public:
     virtual ~IGCollector();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
+    virtual void slot6();
+    virtual void slot7();
+    virtual void slot8();
+    virtual void slot9();
+    virtual void slot10();
+    virtual void slot11();
+    virtual void slot12();
+    virtual void slot13();
+    virtual void tilesUpdated(const CGTileLayerPointer &layer);
 };
 
 class IGTileCache {
@@ -284,6 +308,14 @@ private:
     int m_receiver[3];
 };
 
+class IGLayerUpdate {
+public:
+    virtual ~IGLayerUpdate();
+};
+
+class CGLayerUpdate : public IGLayerUpdate {
+};
+
 class CGRetryTimer {
 public:
     void start() __asm__("FUN_0926394c");
@@ -294,6 +326,8 @@ private:
 
 class CGCollector : public IGCollector, public IGTileCache, public IGHydraClientEvents, public CGLayerUpdateReceiver {
 public:
+    enum { Layer_Static, Layer_Poi, Layer_Route, Layer_Trail, DataTypes };
+
     int hasConsumers(unsigned dataType) const __asm__("FUN_0925bc64");
     void removeAllTiles() __asm__("FUN_0925be84");
     CGTileLayerPointer &findLayer(const int &id) __asm__("FUN_0925c40c");
@@ -307,6 +341,13 @@ public:
     void notifyRequest() __asm__("FUN_0925e4dc");
     void updateLayers() __asm__("FUN_0925e540");
     void connect() __asm__("FUN_0925ebf0");
+    void restartUpdate() __asm__("FUN_0925ce40");
+    void tilesLoaded(const CGTileLayerPointer &layer, int isNotifying) __asm__("FUN_0925dbd8");
+    virtual void tilesUpdated(const CGTileLayerPointer &layer) __asm__("FUN_0925e0b0");
+    void handleErrors(const CGTileLayerList &failed) __asm__("FUN_0925d880");
+    void layerUpdateTerminated(CGLayerUpdate *update) __asm__("FUN_092613fc");
+    void processPendingLayers(CGTileLayerList &pending, const int currentCount, int &processed) __asm__("FUN_0925bef8");
+    void removeLayer(const CGTileLayerPointer &layer) __asm__("FUN_0925d858");
     void processLayerEvent(const int *event) __asm__("FUN_0925ec5c");
     const struct CGStatistics *statistics() const __asm__("FUN_0925a764");
 
@@ -320,8 +361,6 @@ private:
     template <class T> void collectTiles(CHBList<T> &tiles, CHBList<T> &duplicates, int dataType);
     template <class T> int storeTiles(CHBList<T> &tiles, CHBList<T> &notified);
     const CGTileLayerList &layers(int dataType) const { return m_layers[dataType]; }
-
-    enum { Layer_Static, Layer_Poi, Layer_Route, Layer_Trail, DataTypes };
 
     IGHydraClient *m_client;
     int m_mutex[2];
@@ -345,7 +384,7 @@ private:
     CGTileLayerPointer m_currentLayer;
     int m_processedLayers;
     int m_currentPendingLayers;
-    CGListenerList<IGTileConsumer> m_tileConsumers;
+    CGListenerList<IGLayerUpdate> m_layerUpdates;
     CGListenerList<IGTileConsumer> m_poiConsumers;
     CGListenerList<IGTileConsumer> m_routeConsumers;
     CGListenerList<IGTileConsumer> m_staticConsumers;
@@ -365,6 +404,9 @@ private:
     int m_notification;
     int m_isTileRemovalDone;
     CGRetryTimer m_retryTimer;
+    int m_requestNotifications;
+    int m_poiNotifications;
+    int m_routeNotifications;
 };
 
 #endif
