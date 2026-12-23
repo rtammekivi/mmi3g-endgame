@@ -2749,8 +2749,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `liftauto.py` added one (`famr7/liftCalls.cc`). `gendtormembers.py`, `genstaticany.py`, `genfsmarms.py` and
   `genbssobj.py` matched nothing here.
 - Parked:
-  - `08f56e24` family (4): forwards a 20-byte stack argument; the original keeps the callee address in `r9`.
-    `08f56c54` family (4): `va_start` wrapper calling through `*(fn *)0x09a5c460`.
   - The MOST function constructors calling `080ab738`/`084f4cc0`/`08098884` do not match as lifted C (zero register,
     order of the `@8` stores) but do as real classes with the items as members (`most/CMost{Telephone,Microphone,Mme,
     ObjectPush,Phonebook}Functions.cc`, 58 constructors).
@@ -2761,10 +2759,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `08f71310` family (3): `(p != 0) & (name != 0)` gives `and` plus `extu.b` where the original has `tst r1,r2`
     (6 variants).
   - `09039a50` family (3): the original keeps `this` in `r8` instead of reusing it.
-  - `08f577b8`, `08f54a90` (constants loaded into `r0`), `08f589d4` (branch layout)
-    families of two; `08f53370` (zero register `r2` against `r1`); `08f582ec`, `08f573e8` (duplicated epilogue
-    tails); `0904cd4c` (pool load scheduled into the prologue); `08f46648` (`-1` path layout); `08f5c7d4` (`s + 72` kept in `r8`).
-  - `09019fb0` family (2): one stack byte reload and store the original does not have.
+  - `0904cd4c` (pool load scheduled into the prologue); `08f46648` (`-1` path layout).
   - `09149030` (switch misdecoded in the asm tree, skipped).
 ## Round mmi-r8 (0x915a0cc and up, `famtop/`, `tools/famtpl/top_*.in`)
 
@@ -5142,3 +5137,122 @@ Parked functions, each complete in logic; the number is the differing lines.
   extra `mov r0,r1` before the compare of the month's length).
 - The bodies layout has wrong starts here: `08e7b24c` also covers the functions at `08e7b14c` and `08e7b18c`; `08e7ba90` also covers
   `08e7b2ac`, `08e7b384`, `08e7b430`, `08e7b4cc`, `08e7b71c` and `08e7b828`.
+
+## Navigation database manager and CDM (0x8e90000-0x8ebffff, `nav/cdm*`, `nav/CCdm*`, `nav/dbm*`, `nav/xac*`, `nav/nav*`)
+
+GCC 3.4 `-Os -fno-builtin`, all C++. Traces go through a `do { } while (0)` macro where the stack is popped right after the call.
+Job queue is `d_09d22aa4` (`SNavJob`), database `d_09a5be94` (`SNavDatabase`), header `d_09a5beb0`, chunks `d_09a5bea8`.
+
+Parked:
+
+- Registers only: `08e93cf4` addPath (`this`/`result`), `08e9a4c4` lockCdm (r8/r9), `08e9c54c` getState 21 (r12/r13), `08ea0694`
+  traceName, `08e93ab8` readIniFile about 40, `08e97d84` loadNavDb 4 (file size read into r0, not r8).
+- Order of two instructions: `08e919ac` CCdmMultiDatabaseAccess::init (last two stores; volatile, local, ternary ruled out),
+  `08e9041c` getDatabaseNameKind, `08e992c4` compareFilename 3 (parameter copies), `08e94b0c` SCdmTraceValue::set, `08ea1758`
+  createRing 13 (first `movt` before the zero stores), `08e91e04` read (untried: `long long` offset with `const` parameters).
+- Block layout: `08e91c78` getNext (`m_count == 0` return stays separate), `08e936c4` matchIniLine 17, `08e93f6c` checkConsistency 10,
+  `08e94368` openFiles 63, `08e948e0` CCdmDatabaseFiles::read (stack slots of file and retries swapped), `08e9a60c` iterator init 17
+  (length check as two flags), `08e958a4` buildNavDbFileName 7, `08e96bf0` searchDbInfo 12, `08e92208` getIsoStatus (second
+  `cmp/pz r0` after the stores), `08e9b398` CCdmAttachJob::execute 37.
+- `08ea3bcc` lockDatabase, `08ea3cac` lockNdl: the lock address is copied to a second register after `pthread_mutex_lock`. Pointer,
+  reference, `const` pointer and volatile subsets ruled out; best 7 with a non-volatile `m_writers`, which breaks `08ea3abc`.
+- `08ea4b34` getExternalPoiData 8: data pointer in r7, then copied to r0; result variable and early returns ruled out.
+- `08ea9380` getChunkListText, `08ea9644` getNodeListText about 60: the inner loop stands before the outer test.
+- `08eaa03c` getPreviousTable 2: `mov #-1,r0` in a delay slot where ours has `nop`.
+- `08eaf658` loadLayerLibrary 13: inlined xac scan is right; the firmware reloads getLoadError each time and keeps
+  `&navDatabase` in r13, ours the other way round.
+- `08eb454c` unloadDestinations 12: loops are right, the address of the unload function goes through r2, ours r1; return types and
+  the count getter ruled out.
+- `08eb4a54` createFreeMemory 5: `cmp/ge; bt.s; mov #1; mov #0` at the end, ours `movt`; `if`, ternary, inline getter ruled out.
+
+CSISAdaptor (`08ea1f38`-`08ea2ac8`) is untried but read: `d_09a5bd8c` isCreated, `d_09a5bd88` isConnected, `d_09a5bd84` last error,
+`d_09a5bd90` channel, `d_09874976` isDisabled, mutex `d_09d22248`. The writers `08ea25e0` (float), `08ea26c4` (int), `08ea27a4`
+(byte) and `08ea2890` (data) share one body around a `CNdrMessage(id, 1)`. `08ea1f38` has a function-static array of 32 entries
+(`d_09d22258`, guard `d_09d22250`). `08eba08c` is a hand-written `movca.l` copy loop.
+
+## Way points, positions and announcements of the navigation (0x8f30000-0x8f47fff, `nav/Sot*`, `nav/CGraIZ*`, `nav/CCISSotGpsMost*`)
+
+Where only the count of differing lines is given, the function has the right structure and length unless stated.
+
+- `CGraIZVectorList::add` (08f327cc), 4 lines: `m_count | 0x8000` in r3, ours in r1.
+- `CGraIZPointList::link` (08f33394), about 10 lines, registers. `CGraIZArea::intersect` (08f31a44), 2 lines. `CGraIZArea::create`
+  (08f31868), 43, and `contains` (08f319a8), 30: one draft each.
+- `CGraIZRouteExpander::expand` (08f32b34), 47 lines, one draft.
+- `CNavVersionTelegram::encode` (08f34ac4), 50 lines: the string length stays in r13 and the prefix length is spilled.
+- `SotHistory::restore` (08f37450), 2 lines.
+- `SotWayPointExtractor::extractRange` (08f39c44), 19 lines: point and index swap r12 and r13. `int index = first` at the top gives
+  the right registers but copies too early.
+- `SotPositionQueue::init` (08f3acb4), 8 lines: r6 is loaded before r7 and r5 before r4. Tried: locals, flags.
+- `SotWayPointMarker::mark` (08f3c598), 4 lines: the latitude is loaded before the arguments of `colorName`. Tried: locals, const
+  parameters.
+- `squaredLength` (08f3c8ec), 20 lines: the 64-bit sum and its range check. Tried: inline multiply variants.
+- `CCISSotGpsMost::update` (08f3bb10), 3 lines: at the last timer check the frame is popped and pushed again around the branch.
+- `CCISSotGpsMost::handleCommand` (08f3bd4c), 29 lines: the frequency is in r7, ours in r2. `checkFrequency` (08f426e8), 18 lines:
+  frequency and queue swap r8 and r9.
+- `SotWayPointTracer::enterEquidistant` (08f40a0c), 4 lines: `&m_points` is computed again for `at(1)`, ours keeps it in r9 from the
+  loop. Tried: a pointer or reference local after the loop, scopes of the step and distance.
+- `SotWayPointTracer::flushPending` (08f40cb0), 6 lines: the address of `notify` is loaded for each of the last two calls, ours keeps
+  it in r8. Tried: the test of the flag as loop, switch, else branch and helper.
+- `SotWayPointTracer::addExamples` (08f41128), 6 lines: the coordinate pointer and the time swap r9 and r11. Copies up to 601 points
+  from d_09926bbc, times from 100000. Tried: declaration order, an array of pairs of ints, `do while`.
+- `SotMostCommand::notifyUpdate` (08f41470), 18 lines: the first search loop stands before its entry (the step `at(++index)` first,
+  then `first()`), and the registers follow. Tried: `for`, `while`, `for (;;)` and an outer `if`.
+- `SotWayPointTracer::removeBetween` (08f3f7e8), 4 lines: the difference is formed in r8 and copied to r11 before `dt`. Closest is a
+  second variable, `int i = count; while (--i)`.
+- `SotWayPointTracer::reduceByTime` (08f456f4), 44 lines: the backward search for the last reduced point stands before its error
+  returns, ours behind them. Tried: `for (;;)`, `do while`, `while (!index)`.
+- `SNavTreeArea::overlaps` (08f3e7ac), 6 lines: result in r0 and the other area's top in r8, ours swapped. The edges are locals.
+- `CNavTreeReader::selectQuadrant` (08f3ed48), 63 lines: the state is copied member by member (area by `memcpy`, then two widths), the
+  child index lives in a frame slot, and `child <= n && offset` are two branches.
+- `CNavTreeReader::selectPoint` (08f3eaf8), one draft with an asm helper for the bit reader (`add; extu.b; tst; bf.s; swap.b; mov.b @+;
+  bra; rotcl; shlr; movt`); the bit buffer and the data pointer must stay in registers, references put them in the frame.
+- 08f3e800 is a function of its own (`SNavTreeArea::contains`) in the extent of 08f3e830, which only tail-calls it.
+
+## NDR client library (0x8f514c0-0x8f58a00, `ndr/`)
+
+The library is also linked into the `ndr` binary, so `src/ndr/` holds most of its classes. Its objects are built with `-O3 -fno-regmove
+-fno-strict-aliasing -fno-gcse -fno-rerun-cse-after-loop`, most of them with `-fno-builtin` too (copy the `cflags` line of `ndr/CSocketBase.cc`).
+`CLibSocket` (vtable `0992e9a0`) and `CLibResMgr` (`0992eca0`) implement `Ndr::CNdrConnection` of `ndr/CNdrConnection.h`.
+
+- Parked `08f52558` (`CValue::updateValue`): only the order of the switch blocks differs; the firmware has zero, Int/Long/ULong, UShort, Float,
+  SByte, UByte, Short. 720 case orders and forms of guard and break ruled out.
+- Parked `08f56a20` (`CNdrMutex::waitFor`): the firmware keeps only the address of `pthread_mutex_lock` in a register over the loop, ours the
+  constants too. 46 forms of the loop ruled out.
+- Parked `08f56af4` (`CNdrMutex::lock`): `r10` and `r11` swapped between the id and the thread. 144 variants ruled out.
+- Parked `08f57d58` (`CNdrTelegram::resize`): scratch registers rotated from the `hbFree` call on. Early or single return, the length computed
+  once or twice and both directions of the size test ruled out.
+- Parked `08f57e80` (`CNdrTelegram::append`): the firmware loads the -1 before the first test and shares it for both null tests, and `r10`,
+  `r11`, `r12` are rotated. 90 variants ruled out.
+- Parked `08f581ec` (`CNdrTelegramBuffer::append`): layout equal with an early `return -1`, but the length and the data swap `r11` and `r12`; with a
+  single exit the registers are right and the error exits differ.
+- Parked `08f58660` (`CNdrTelegramList::removeAt`): the second word of the next entry is read through its own pointer (`mov r6,r0; add #8,r0`).
+  Struct copies, `memcpy` and inline copy helpers ruled out.
+- Parked `08f57480` (`CSocketBase::receive`): scratch registers rotated from the read of `*length` on, and the load of `recv` one place early.
+- Parked `08f555e4` (`CClientSocket::init`, one insn): the second message address belongs before the branch, ours sits at its target.
+- Parked `08f55648` (`CClientSocket::open`): the result is `subc; not; and` (as in `CClientSocket::write`), ours a branch. 56 variants ruled out.
+- Parked `08f5574c` (`CClientSocket::waitForData`): the firmware loads the shift count -5 twice, ours keeps it in `r13`.
+- Parked `08f53b68` (`CLibNdr::open`): the result variable is in `r12` and set to -1 after the shared error trace, the block order differs. 30
+  variants ruled out.
+- Parked `08f518dc`, `08f51998` (write and read a `CValue` through the InfoX stream): only scratch registers and one more copy of the data
+  pointer (`mov r0,r2; mov r2,r5`). Inline wrappers and pointer types ruled out.
+- Parked `08f54434` (`CLibSocket::command`) and `08f55a04` (`CLibResMgr::command`): the layout is right with the cases in the order 41 to 27
+  (odd), 17, 25, 23, 21, 19, 7, 5, 3, 1, 13, 9, 15, default. Only the registers of the reloaded addresses differ (`setType` in `r1`, `setId`
+  in `r13`, the destructor in `r9`), and `08f55a04` spills the id where the firmware does not. Default first, const locals, one shared
+  `setId` and early returns ruled out.
+- Parked `08f54b60`, `08f54d5c` (`CLibSocket::readNotification`, `readReply`): scratch registers rotated from the first `message.value()`
+  on. Arm orders and places of the result ruled out (500 variants).
+- Parked `08f5636c` (`CLibResMgr::wait`): ours keeps 16100 and the address of the set in registers and spills the result.
+- Parked `08f565b0` (`CLibResMgr::receive`): the firmware has the `errno` block before the loop test. Loop forms and case orders ruled out.
+
+## Telephone and phonebook function blocks (0x9001ab8-0x901e000, `most/`)
+
+- Parked `09011fc0` (function 0x491): the store of `m_e0` is scheduled one place early. All places in the constructor body ruled out.
+- Parked `0900c728` (`CPhonebookDeviceBlock::registerProperties`): the calls are right, but the firmware keeps the map at `+92` in `r13` and spills
+  `&m_function091`, ours the other way round. References to the maps taken at every statement ruled out. Functions 0x080 to 0x094 are attached to the
+  block, put into the map at `+32` in the order 080, 081, 090, 091, 092, 093 list, 094, then 093 to 0xd00 are registered, and the seven entry lists go
+  with their records (`+516`) into the maps at `+92` and `+64`.
+
+## SQL client (0x8f5a000-0x8f5fe72, `hb/CHBDms*`)
+
+- Parked `08f5e1f8` (`CHBDmsViewClient::update` of `hb/CHBDmsSqlClientView.h`): only the entry of the loop over the tables differs. The firmware
+  compares with a zero of its own (`mov #0,r2; cmp/ge r1,r2`) before it clears the counter in `r10`. 20 loop forms ruled out.

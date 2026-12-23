@@ -9410,3 +9410,44 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A buffer address recomputed at each use instead of kept in a register**: the local array is a member of a small class with an inline
   format method.
 - **A dead trace check at the end that ours keeps**: it only disappears with a single exit; nest the `if`s instead of returning early.
+
+## Merged conditions, short counters and getters (GCC 3.4 `-Os`, navigation database)
+
+- **`movt; movt; or; tst` without `extu.b`**: `__builtin_expect(!a || !b, 0)`. `negc; negc; tst r1,r2` is
+  `__builtin_expect(a && b, ...)`; try both 0 and 1, they differ in delay slots. With `extu.b` the condition is plain.
+- **`cmp/pl` on the `movt` of a merged null test**: the same null test repeated as a third term.
+- **`cmp/ge r1,rN` with a zero register at the loop entry, where ours folds to `cmp/pl r1`**: the limit is read through an inline
+  getter that returns `int`. The same getter flips `cmp/eq` operands.
+- **Index kept raw and extended apart (`add #1,r9; exts.w r9,r2`)**: the `short` counter is the member of a one-member struct.
+- **`cmp/eq #N,r0` on a byte loaded in place (`add #25,r0; mov.b @r0,r0`)**: the member is `unsigned char`.
+- **A small result tested as `negc; exts.w; tst` after `and #4`**: an inline `int` test wrapped in an inline `short` function.
+- **`movt r0; add #-1,r0`**: `if (x < 0) return -1; return 0;`. The ternary gives `subc; not`.
+- **`mov #72,r1; and r1,r9; mov r9,r0; cmp/eq`**: `x &= 72; if (x != 72)` on a variable shared by all paths.
+- **Loop with `bra` to an increment behind the return**: `if (n <= 2) { n++; p++; } else return 0;`, with the loop condition an inline
+  `if (p->m) return 1; return 0;`.
+- **Order of independent stores**: move the one constant store that sits elsewhere before touching anything else; it decides which
+  register holds the base address.
+- One `mov #0,r0` per exit of a function's guards: a single `||` chain with one `return 0`, a pair of comparisons in it through a
+  `static inline int` helper. Separate `if (...) return 0;` statements preload the result.
+- Tests of `a && b` that fold merges into `movt; and; tst`: pass one operand through an inline identity helper returning int, or nest the
+  ifs around a result variable preset to zero.
+- A loop whose found case is laid out after it: set a flag and `break` in the loop, test the flag behind it.
+- `*const` on a pointer parameter keeps it in its register and orders the parameter copies.
+- `add #n,r15` missing after a call at the end of a function: `if (!isActive) return;` before the call, not `if (isActive) { ... }`.
+- `x &= flag` tests: `~flags & 1` gives `not; and`, `!(flags & 1)` gives `xor`; `flags & 2` on a char gives `shlr; and #1`, a shift
+  of the char gives `shar`.
+- Zero-initialised spilled locals: the declaration order fixes the frame slots, one chained assignment fixes the store order.
+- `cmp/pl` for a clamp to zero: `if (x <= 0) x = 0;`; `x < 0` and `x > 0 ? x : 0` give `cmp/pz`.
+- Byte swaps written as `swap.b; swap.w; swap.b` that the scheduler splits: three separate `__asm__` statements, not one.
+- `if ((a == x || b == 0) != 0)` keeps the condition as a value (`movt`/`negc`, `or`, `tst`) without `extu.b`. With a call in it, store the
+  call's result in a local first.
+- `return i == n ? 0 : -1` style results (`cmp/eq; subc; not; and`) come from `result = -1; if (call() == n) result = 0;`.
+- When `size` is evaluated before `data` in a virtual call and the receiver's vtable is loaded last, both arguments were locals.
+- A `-1` set in the delay slot of a trace call (`jsr; mov #-1,rX`) is assigned before the call: `result = -1; trace(...)`.
+- A compare with the exact constant (`cmp/hs` 0x2000002) where GCC would write `> 0x2000001` gets the constant through an inline helper's parameter.
+- **A long function that differs only in where the scheduler put stores** may have a `const` pointer or value parameter: loads of a `const`
+  parameter's stack slot do not conflict with stores through pointers. Compiling once without `-fno-strict-aliasing` shows whether it is that.
+- A field addressed as `mov.w =140,r0; mov.l r1,@(r0,r9)` instead of over `+124` is set by an inline `operator=` or constructor of a small class.
+- Two copies of a loop body for one invariant test at `-O3` come from the test written inside the loop with both arms spelled out.
+- A `bool` result whose first null test jumps straight to `mov #1,r0` is `if (null) { create; if (null) return false; } return true;`.
+- GCC 3.4 crashes on a thunk of the first function in a file. Put a function without thunks before it.

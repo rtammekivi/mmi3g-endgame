@@ -31,6 +31,7 @@ enum ENdrMessageType {
 class CNdrMessage {
 public:
     CNdrMessage();
+    CNdrMessage(int id, int type);
     CNdrMessage(const CNdrMessage &message);
     virtual ~CNdrMessage();
     virtual int id() const __asm__("FUN_08f51588");
@@ -42,7 +43,7 @@ public:
     virtual void vf8();
     virtual void vf9();
     virtual void vf10();
-    virtual void vf11();
+    virtual int setByte(unsigned char value) __asm__("FUN_08f51630");
     virtual void vf12();
     virtual void vf13();
     virtual void vf14();
@@ -50,16 +51,16 @@ public:
     virtual void vf16();
     virtual void vf17();
     virtual void vf18();
-    virtual void vf19();
+    virtual int setInteger(int value) __asm__("FUN_08f516f0");
     virtual void vf20();
     virtual void vf21();
     virtual void vf22();
-    virtual void vf23();
+    virtual int setFloat(float value) __asm__("FUN_08f51750");
     virtual void vf24();
     virtual void vf25();
     virtual void vf26();
     virtual void vf27();
-    virtual void vf28();
+    virtual int setData(const void *data, int size) __asm__("FUN_08f517c8");
     virtual void vf29();
     virtual const CNdrPayload &payload() const __asm__("FUN_08f517f8");
     virtual void vf31();
@@ -80,8 +81,8 @@ public:
     virtual int connect(const char *name, const char *fallback);
     virtual int close();
     virtual CNdrMessage request(const CNdrMessage &message);
-    virtual void vf5();
-    virtual void vf6();
+    virtual int getLibraryVersion(int *major, int *minor, const char **date);
+    virtual int getVersion(int *major, int *minor, const char **date);
     virtual int wait(int milliseconds);
     virtual int receive(CNdrMessage &message);
 };
