@@ -10214,3 +10214,8 @@ from the final code.
   reduction turned into a pointer.
 - A block's locals that only swap registers with a loop counter: move the pointer's initialiser behind the count's
   (`words = len >> 2; w = data;`), not only the declarations' order.
+- **Two callee-saved registers swapped where the loser has one reference too few** (`floor_log2(refs) * refs / length`
+  in the `.lreg` dump): a store that the source repeats in two arms and crossjump merges after allocation. `if (a > x)
+  f[i] = 1; else if (b > y) f[i] = 1; else continue; n++;` instead of `if (a > x || b > y) { f[i] = 1; n++; }` gave
+  `f` its fifth reference for one insn of length; repeating the whole body lengthens the other ranges too much (libsse
+  `channel_balance`). Two floats tied within one insn swap back when both loops share function-scope variables.

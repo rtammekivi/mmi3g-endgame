@@ -2,8 +2,8 @@
 
 extern void FUN_0001920c(int frames, const float *in, float *power, float *smooth, float *level, int *hold,
     float *peaks, float *floors, int n, float speed);
-extern void FUN_0001959c(short low, short high, float *power0, float *smooth0, float *power1, float *smooth1,
-    float *out, float *outLow, float *outHigh, void *scratch, float ratio);
+extern void channel_balance(short lo, short hi, const float *left, const float *left_floor, const float *right,
+    const float *right_floor, float *state, float *gain_left, float *gain_right, char *active, float ratio);
 extern void vec_cmp(int n, const float *a, const float *b, char *out, float limit);
 
 #define NOTIFY(k, p) \
@@ -19,7 +19,7 @@ int band_monitor(const float *const *const in, BandMonitor *s, BandLevels *o)
             s->band[i].peaks, s->band[i].floors, s->n, s->speed);
     o->level[0] = s->band[0].level;
     o->level[1] = s->band[1].level;
-    FUN_0001959c(s->low, s->high, s->band[0].power, s->band[0].smooth, s->band[1].power, s->band[1].smooth,
+    channel_balance(s->low, s->high, s->band[0].power, s->band[0].smooth, s->band[1].power, s->band[1].smooth,
         &o->ratio, &o->low, &o->high, s->scratch, s->ratio);
     vec_cmp(s->n, s->band[0].power, s->band[0].smooth, o->flags[0], s->limits[0]);
     vec_cmp(s->n, s->band[1].power, s->band[1].smooth, o->flags[1], s->limits[1]);
