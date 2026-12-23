@@ -865,6 +865,7 @@
 080ada44 src/SSSProcess/starrec/IdNames_Get.c
 080ae600 src/SSSProcess/starrec/DsrResult_Get.c
 080ae968 src/SSSProcess/starrec/DsrF_ProcessData.c
+080aea40 src/SSSProcess/starrec/DsrF_ProcessDataEx.c
 080aed48 src/SSSProcess/starrec/DsrResult_GetWordText.c
 080aee18 src/SSSProcess/EncoderWbe11_1549.c
 080aee78 src/SSSProcess/starrec/DsrF_CheckUtterances.c
