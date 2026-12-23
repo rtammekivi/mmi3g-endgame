@@ -92,11 +92,19 @@ firmware file.
   loop `(rc == 0) & !done`); the parse loop is `while (state != 5 && rc == 0 && pos < n)`. Ruled out: the preparation
   merged into the header reader, or called from it as a nested inline (both near 290 real lines, the handle stays in
   r13 and the `name` slot is reloaded).
-- `StarRec_ANS_Encoder_Encode` (`0x3559c`): not drafted again. Read from the firmware: a 116-byte frame; the argument
-  checks are an `else if` chain like the decoder's; `n` is compared unsigned with `h->f24` at the entry and signed
-  later; the frame-count writer, the predictor choice and the two bit-width estimates are inlined helpers whose
-  parameters live in the frame (44 to 68); the five divisions by constants leave their 64-bit products in the frame
-  (72 to 108); the four predictor loops mirror `ans_decode.c` and call `ans_put_bits` with `~d * 2 | 1` or `d * 2`.
+- `StarRec_ANS_Encoder_Encode` (`0x3559c`): a draft has the right size and 745 of 1112 halfwords off. Settled: the
+  argument checks are an `else if` chain like the decoder's; four inlined helpers, the frame-count writer (an `else if`
+  chain on `h`, `dst`, `n`, then `found`, `rc`, `bit` and `nbits = bit + 1`, the test as `m = 1u << bit; if (n & m)`),
+  the common shift (`if (buf != 0) if (n > 0)`, `_Bool odd`), the predictor choice (`abs()` sums, an inlined
+  `min(a, b)`, nested `if (s0 >= min(min(s1, s2), s3)) { mode = 1; ...`, results through `int *best, int *first`) and
+  the estimate (`int *width, int *shift`, the five divisions written plainly); a signed copy of `n` is made before
+  the pre-shift and used from there on; the coding loops are indexed and call through `r = ...; if (r != 0) rc = 3`.
+  Open: the zero stores of `width` and `shift` at the entry use the reload register of `allocated = 0` (r0); with
+  `int width = 0` they get a pseudo in r1 and the `rc = 1` arms merge differently. `shift = width = allocated;` gives
+  the firmware's chain but the stores in the order 36, 40, 8, 12 instead of 8, 12, 36, 40. In the predictor loop the
+  firmware keeps `s0`, `s1` and the walking pointer in the frame, the counter in r0, `s2` r4, `d1` r5, `s3` r8, `p0`
+  r9, `d2` r13; the natural statement orders give a frame of 112 instead of 116 for every declaration order, only
+  scrambled orders reach 116.
 - `StarRec_CC_InputProcessing` (`0x2b54c`) and `StarRec_CC_OutputProcessing` (`0x2c9c4`): early drafts had 2541 of 2620
   and 2479 of 2584 halfwords, made before the `volatile` and `long long` fields of `cc.h` and the function-scope log
   buffers of `cc_log.h` were known. Draft them again from the firmware with those.

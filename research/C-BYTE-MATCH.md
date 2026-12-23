@@ -10105,3 +10105,7 @@ from the final code.
   instead of `int rc = 3`) (`tef_open_core.c`, 1088 to 112).
 - A store followed by a test whose branch has an empty delay slot has a label between the two: the store closes the
   conditional block before the test (`if (v > 2) { ...; rc = 9; } if (r == 0)`), it is not a statement of its own.
+- Constants stored into spilled variables take reload registers in rotation, r0 first, then r1, r2, r3 and on, and
+  the same constant is inherited. A row of `rc = 1` arms that merges in pairs (same register) follows that rotation,
+  so one extra or missing reload before the row shifts every pair. `int v = 0` on an address-taken local makes a
+  pseudo for the zero instead (r1, the first of the allocation order) and takes it out of the rotation.
