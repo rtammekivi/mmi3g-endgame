@@ -1,0 +1,403 @@
+#ifndef CGGRTILE_H
+#define CGGRTILE_H
+
+#pragma interface
+
+#include "CGGRTransform.h"
+
+void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+
+extern const char fileCGGRTile[] __asm__("s_09a06b78");
+
+class CGGRTile;
+class CGGRTileData;
+
+class CGGRTileJob {
+public:
+    CGGRTileJob *next() const __asm__("FUN_092f306c");
+    unsigned priority() const __asm__("FUN_092f30e8");
+    void setData(const CGGRTileData &data) __asm__("FUN_092f3044");
+    void highlight(int color, const CGGRTransform &transform, int width) __asm__("FUN_092f2100");
+    virtual ~CGGRTileJob();
+
+private:
+    int m_4[10];
+};
+
+class CGGRAreaStyle {
+public:
+    int hasPattern() const __asm__("FUN_092d23b8");
+    virtual void unused0();
+    virtual void unused1();
+    virtual void unused2();
+    virtual void unused3();
+    virtual void unused4();
+    virtual void unused5();
+    virtual unsigned priority() const;
+};
+
+class CGGRLineStyle;
+
+class CGGRAreaJob : public CGGRTileJob {
+public:
+    CGGRAreaJob(unsigned priority, CGGRTile *tile, const CGGRAreaStyle *style);
+    const CGGRAreaStyle *style() const __asm__("FUN_09320bb8");
+};
+
+class CGGRSmoothAreaJob : public CGGRAreaJob {
+public:
+    CGGRSmoothAreaJob(unsigned priority, CGGRTile *tile, const CGGRAreaStyle *style);
+
+private:
+    int m_44[3];
+};
+
+class CGGRPatternAreaJob : public CGGRAreaJob {
+public:
+    CGGRPatternAreaJob(unsigned priority, CGGRTile *tile, const CGGRAreaStyle *style);
+
+private:
+    int m_44[12];
+};
+
+class CGGRColorJob : public CGGRTileJob {
+public:
+    CGGRColorJob(unsigned priority, CGGRTile *tile, unsigned color);
+    unsigned color() const __asm__("FUN_092f2408");
+};
+
+class CGGRSmoothColorJob : public CGGRColorJob {
+public:
+    CGGRSmoothColorJob(unsigned priority, CGGRTile *tile, unsigned color);
+
+private:
+    int m_44[4];
+};
+
+class CGGRVertexBuffer {
+public:
+    void bind(int index) __asm__("FUN_093c43fc");
+    const char *vertices() const { return m_data->m_vertices; }
+
+private:
+    struct SData {
+        int m_0;
+        const char *m_vertices;
+    };
+
+    int m_0[7];
+    SData *m_data;
+};
+
+class CGGRRouteMarker {
+public:
+    void setRoute(int level, unsigned long long tile, int element, int color) __asm__("FUN_092a6998");
+};
+
+class CGGRTileContext {
+public:
+    virtual void unused0();
+    virtual void unused1();
+    virtual void unused2();
+    virtual void unused3();
+    virtual void unused4();
+    virtual void unused5();
+    virtual void unused6();
+    virtual void unused7();
+    virtual void unused8();
+    virtual void unused9();
+    virtual void unused10();
+    virtual void unused11();
+    virtual void unused12();
+    virtual void unused13();
+    virtual void unused14();
+    virtual void unused15();
+    virtual void unused16();
+    virtual void unused17();
+    virtual void unused18();
+    virtual void unused19();
+    virtual void unused20();
+    virtual void unused21();
+    virtual void unused22();
+    virtual void unused23();
+    virtual void unused24();
+    virtual void unused25();
+    virtual void unused26();
+    virtual void unused27();
+    virtual void unused28();
+    virtual void unused29();
+    virtual void unused30();
+    virtual void unused31();
+    virtual void unused32();
+    virtual void unused33();
+    virtual void unused34();
+    virtual void unused35();
+    virtual void unused36();
+    virtual void unused37();
+    virtual void unused38();
+    virtual void unused39();
+    virtual void unused40();
+    virtual void unused41();
+    virtual void unused42();
+    virtual void unused43();
+    virtual void unused44();
+    virtual void unused45();
+    virtual void unused46();
+    virtual void unused47();
+    virtual void unused48();
+    virtual void unused49();
+    virtual void unused50();
+    virtual void unused51();
+    virtual void unused52();
+    virtual void unused53();
+    virtual void unused54();
+    virtual void unused55();
+    virtual void unused56();
+    virtual void unused57();
+    virtual void unused58();
+    virtual void unused59();
+    virtual void unused60();
+    virtual CGGRRouteMarker *routeMarker();
+    virtual void unused62();
+    virtual void unused63();
+    virtual void unused64();
+    virtual void unused65();
+    virtual void unused66();
+    virtual void unused67();
+    virtual void unused68();
+    virtual void unused69();
+    virtual void unused70();
+    virtual void unused71();
+    virtual int isSmooth() const;
+
+    int m_4[293];
+    CGGRVertexBuffer m_buffer;
+};
+
+class CGGRMutex {
+public:
+    void lock() __asm__("FUN_08d0f5f0");
+    void unlock() __asm__("FUN_08d0f6b0");
+};
+
+struct SGGRDevice {
+    int m_0[2];
+    CGGRMutex m_mutex;
+};
+
+struct SGGRTarget {
+    SGGRDevice *m_device;
+};
+
+struct SGGRTileState {
+    int m_0[25];
+    int m_kind;
+};
+
+class CGGRTileOwner {
+public:
+    virtual void unused0();
+    virtual void unused1();
+    virtual void unused2();
+    virtual void unused3();
+    virtual void unused4();
+    virtual void unused5();
+    virtual void unused6();
+    virtual void unused7();
+    virtual void unused8();
+    virtual void unused9();
+    virtual void unused10();
+    virtual void unused11();
+    virtual void unused12();
+    virtual const SGGRTileState *state() const;
+};
+
+struct SGGRElementAttribute {
+    enum { IsBuilding = 5 };
+
+    int m_0[3];
+    unsigned m_color;
+    unsigned short m_pointCount;
+    signed char m_class;
+    unsigned char m_priority;
+    int m_20[3];
+};
+
+class CGGRTileGeometry {
+public:
+    virtual void unused0();
+    virtual void unused1();
+    virtual void unused2();
+    virtual void unused3();
+    virtual void unused4();
+    virtual void unused5();
+    virtual void unused6();
+    virtual void unused7();
+    virtual void unused8();
+    virtual void unused9();
+    virtual void unused10();
+    virtual void unused11();
+    virtual void unused12();
+    virtual void unused13();
+    virtual void unused14();
+    virtual void unused15();
+    virtual void unused16();
+    virtual void unused17();
+    virtual void unused18();
+    virtual void unused19();
+    virtual void unused20();
+    virtual void unused21();
+    virtual void unused22();
+    virtual void unused23();
+    virtual void unused24();
+    virtual void unused25();
+    virtual void unused26();
+    virtual void unused27();
+    virtual void describe(unsigned short element, SGGRElementAttribute *attribute) const;
+    virtual int property(unsigned short element, int property) const;
+    virtual void unused30();
+    virtual void unused31();
+    virtual int points(unsigned short element, int from, int step, CGGRTile *tile) const;
+};
+
+class CGGRPolygonStyle {
+public:
+    virtual void unused0();
+    virtual void unused1();
+    virtual void unused2();
+    virtual void unused3();
+    virtual void unused4();
+    virtual void unused5();
+    virtual unsigned color() const;
+};
+
+class CGGRPolygonStyles {
+public:
+    CGGRPolygonStyle &style(const SGGRElementAttribute *attribute, int height) __asm__("FUN_09272200");
+};
+
+struct SGGRMapStyles {
+    int m_0[320];
+    CGGRPolygonStyles m_polygons;
+};
+
+struct SGGRTileData {
+    const CGGRTileGeometry *m_geometry;
+    int m_4[2];
+    CGGRTileOwner *m_owner;
+};
+
+extern SGGRTileData emptyTileData __asm__("d_09d838a0");
+
+class CGGRTileData {
+public:
+    const SGGRTileData *operator->() const { return m_data; }
+    bool isNull() const { return m_data == 0; }
+    int isValid() const
+    {
+        if (isNull()) {
+            hbAssertFailed(527, fileCGGRTile);
+            return false;
+        }
+        return m_data != &emptyTileData;
+    }
+
+private:
+    SGGRTileData *m_data;
+};
+
+struct SGGRVertex {
+    enum { IsFan = 1, IsStrip = 2, IsRestart = 7 };
+
+    unsigned short m_x;
+    unsigned short m_y;
+    unsigned short m_flags;
+};
+
+struct SGGRColor {
+    SGGRColor(unsigned value);
+
+    unsigned m_value;
+};
+
+class CGGRStrip {
+public:
+    CGGRStrip(const SGGRVertex *vertices, unsigned count, int type, CGGRColorJob *job, const SGGRColor &color);
+
+private:
+    int m_0[13];
+};
+
+class CGGRStripList {
+public:
+    void add(CGGRStrip *strip) __asm__("FUN_092f319c");
+
+private:
+    int m_0[22];
+};
+
+class CGGRPainter {
+public:
+    void drawRectangle(const SGGRPosition &from, const SGGRPosition &to, int color, int width) __asm__("FUN_093c5388");
+};
+
+struct SGGRLimits {
+    SGGRPosition corner(unsigned corner) const __asm__("FUN_092cfd8c");
+
+    SGGRPosition m_from;
+    SGGRPosition m_to;
+};
+
+struct SGGRTileId {
+    int m_level;
+    unsigned long long m_tile;
+};
+
+class CGGRTile {
+public:
+    void releaseJobs() __asm__("FUN_092cf440");
+    int addVertex(int, unsigned short x, unsigned short y, unsigned short flags) __asm__("FUN_092cf9d2");
+    void addJob(CGGRTileJob *job) __asm__("FUN_092cfa10");
+    CGGRAreaJob *areaJob(const CGGRAreaStyle *style, unsigned priority) __asm__("FUN_092cfa44");
+    CGGRColorJob *colorJob(unsigned color, unsigned priority) __asm__("FUN_092cfb9c");
+    int isUpToDate(float scale) __asm__("FUN_092cfcf0");
+    void bindTextured(SGGRTarget *target) __asm__("FUN_092d002c");
+    void bindPlain(SGGRTarget *target) __asm__("FUN_092d00f0");
+    void addStrip(int type, unsigned count, const SGGRVertex *vertices, CGGRColorJob *job, const SGGRColor &color) __asm__("FUN_092d0198");
+    void addStrips(unsigned color, unsigned count, const SGGRVertex *vertices, const SGGRColor &fill, unsigned priority) __asm__("FUN_092d0214");
+    void addBuilding(unsigned index) __asm__("FUN_092d02e4");
+    int isReady() const __asm__("FUN_092d0450");
+    CGGRTileJob *job(unsigned index) const __asm__("FUN_092d04b8");
+    void highlight(int index, int color, int width) __asm__("FUN_092d053c");
+    void drawBounds(CGGRPainter *painter, int color, int width) const __asm__("FUN_092d0664");
+
+    int m_0;
+    CGGRTileContext *m_context;
+    int m_8[3];
+    CGGRTransform m_transform;
+    int m_68;
+    SGGRLimits m_limits;
+    CGGRTileJob *m_changedJobs;
+    int m_92;
+    CGGRAreaJob *m_areaJob;
+    CGGRColorJob *m_colorJob;
+    CGGRTileJob *m_jobs;
+    CGGRTileJob *m_lastJob;
+    int m_112[2];
+    CGGRTileData m_data;
+    SGGRMapStyles *m_styles;
+    int m_128[3];
+    SGGRVertex *m_vertices;
+    CGGRStripList m_strips;
+    unsigned m_largestStrip;
+    int m_236[4];
+    SGGRTileId m_id;
+    int m_isEmpty;
+    int m_268[15];
+    int m_isChanged;
+    int m_plainBuffer;
+    int m_texturedBuffer;
+    float m_scale;
+};
+
+#endif

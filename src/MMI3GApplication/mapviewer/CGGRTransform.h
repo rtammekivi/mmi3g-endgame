@@ -13,6 +13,14 @@ struct SGGRPoint {
     double m_y;
 };
 
+struct SGGRPosition {
+    SGGRPosition(int x, int y) : m_x(x), m_y(y) {}
+    SGGRPosition(const SGGRPosition &other) : m_x(other.m_x), m_y(other.m_y) {}
+
+    int m_x;
+    int m_y;
+};
+
 struct SGGRBounds {
     SGGRBounds();
     void include(const SGGRPoint &point) __asm__("FUN_092b2634");
@@ -25,6 +33,8 @@ class CGGRTransform {
 public:
     CGGRTransform();
     SGGRPoint operator*(const SGGRPoint &point) const __asm__("FUN_092b2114");
+    SGGRPosition operator*(const SGGRPosition &position) const __asm__("FUN_092cf3d8");
+    double scale() const __asm__("FUN_092cfca4");
     int hasSameScale(const CGGRTransform &other) const __asm__("FUN_092b2072");
     CGGRTransform inverse() const __asm__("FUN_092b2498");
 
