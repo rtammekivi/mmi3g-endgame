@@ -32,14 +32,16 @@ private:
     int m_size;
 };
 
-struct SGModelStreamColor : SGModelColor {
+struct SGModelStreamColor {
     SGModelStreamColor(int color);
+
+    int m_value;
 };
 
 CG3DModelStream &operator>>(CG3DModelStream &stream, unsigned short &value) __asm__("FUN_092a97b4");
 CG3DModelStream &operator>>(CG3DModelStream &stream, unsigned &value) __asm__("FUN_092a976c");
 CG3DModelStream &operator>>(CG3DModelStream &stream, SGModelVector &value) __asm__("FUN_092a9790");
-CG3DModelStream &operator>>(CG3DModelStream &stream, SGModelColor &value) __asm__("FUN_092a97d8");
+CG3DModelStream &operator>>(CG3DModelStream &stream, SGModelStreamColor &value) __asm__("FUN_092a97d8");
 CG3DModelStream &operator>>(CG3DModelStream &stream, CHBString &value) __asm__("FUN_092ac184");
 void readList(CG3DModelStream &stream, CHBList<UInt8> &list) __asm__("FUN_092a9e28");
 void readList(CG3DModelStream &stream, CHBList<int> &list) __asm__("FUN_092a9e90");
@@ -66,6 +68,7 @@ void CG3DGLModel::load(const char *data, int size)
     stream.open(data, size);
     SGGLModelPart part;
     unsigned short value = 0;
+    unsigned length = 0;
     unsigned short chunk = 0;
     CHBString name;
     SGModelVector vector;
@@ -75,7 +78,6 @@ void CG3DGLModel::load(const char *data, int size)
     CHBList<UInt8> colors;
     CHBList<UInt8> alphas;
     SGModelStreamColor color(-1);
-    unsigned length = 0;
     stream >> length;
     stream >> value;
     stream >> length;
@@ -125,7 +127,7 @@ void CG3DGLModel::load(const char *data, int size)
             stream >> color;
             break;
         case ChunkPartEnd:
-            fillPart(part, indices, positions, normals, colors, alphas, color);
+            fillPart(part, indices, positions, normals, colors, alphas, reinterpret_cast<const SGModelColor &>(color));
             m_parts.insert(m_parts.m_count, 1, &part);
             break;
         }
