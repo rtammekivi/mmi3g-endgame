@@ -40,6 +40,10 @@ extern const char ltStoreViaFlagsHandleText[] __asm__("s_09894ae0");
 extern const char ltAllTablesStoredHandleText[] __asm__("s_09894b68");
 extern const char shrinkFailedText[] __asm__("s_09894bf4");
 extern const char dBMLTLtAllTablesText[] __asm__("s_09894c64");
+extern const char ltGetVectorHandlePtrText[] __asm__("s_09894d18");
+extern const char ltGetVectorTwidDataText[] __asm__("s_09894d9c");
+extern const char dBMLTLtGetVectorText[] __asm__("s_09894e28");
+extern const char dBMLTLtGetVectorText2[] __asm__("s_09894e4c");
 extern const char ltGetFeAndLayerText[] __asm__("s_09894e94");
 extern const char ltGetFeAndLayerText2[] __asm__("s_09894f20");
 extern const char dBMLTLtGetFeText[] __asm__("s_09894fbc");
@@ -244,6 +248,44 @@ inline int isVector(const SRouteTable *table, int index)
 {
     if (index >= 0 && index < table->m_limit)
         return 1;
+    return 0;
+}
+
+int getRouteVector(SRouteTable *table, int index, unsigned int *id, const char **data, int *size)
+{
+    if (!table) {
+        navTrace(xacTraceChannel, ltGetVectorHandlePtrText, -1, 702);
+        return -1;
+    }
+    if (__builtin_expect(!id || !data || !size, 0)) {
+        navTrace(xacTraceChannel, ltGetVectorTwidDataText, -1, 708);
+        return -1;
+    }
+    if (table->m_phase != ROUTE_TABLES && table->m_phase != ROUTE_READY) {
+        XAC_TRACE(illegalPhaseText, -1, 714, table->m_phase);
+        table->m_phase = ROUTE_READY;
+    }
+    if (isVector(table, index) <= 0) {
+        navTrace(*(const CNavTraceChannel *)0, dBMLTLtGetVectorText, index);
+        *id = 0;
+        *data = 0;
+        *size = -1;
+        return 0;
+    }
+    const SRouteVector *vector = (const SRouteVector *)table->m_route->m_data;
+    vector += index;
+    *id = vector->m_id;
+    if (vector->m_offset < 0) {
+        *data = 0;
+        if (vector->m_layer == 1)
+            *size = 0;
+        else
+            *size = -1;
+    } else {
+        *data = table->m_tables->m_memory + vector->m_size;
+        *size = vector->m_offset;
+    }
+    navTrace(*(const CNavTraceChannel *)0, dBMLTLtGetVectorText2, index, vector->m_id, vector->m_chunk, vector->m_layer, vector->m_offset);
     return 0;
 }
 
