@@ -79,7 +79,6 @@ firmware file.
 - `FUN_00017ca4` (byte swap of a buffer): one extra `mov r10,r0` in ours.
 - `FUN_0002480c` (error code to text): size right, 25 halfwords differ: the frame slots of `fatal` (12) and `text` (16)
   are swapped, which reorders the prologue, and the firmware moves `text` through r0.
-- `StarRec_BStrWriteInt16Array` (`0x193fc`): 28 halfwords differ: r9/r10/r11 rotate, and one `bf` is `bf.s` in ours.
 - `FUN_000345f8` (ANS bit reader): 237 of 238 halfwords, 31 differ: the firmware has `acc` in r5 and the `h->left`
   temporary in r7, ours the reverse, and `mov #1,r8` in another slot. `cnt = 1` before the refill, a `next` local, an
   unsigned `acc` and declaration order had no effect, nor had `volatile` on
