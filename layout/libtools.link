@@ -554,6 +554,7 @@ object free_buf_b .text 00017950 00017990
 object bstr_filecrc .text 00017990 00017ac8
 object bstr_listcrc .text 00017ac8 00017bac
 object bstr_writeheader .text 00017bac 00017ca4
+object bstr_swap .text 00017ca4 00017d2c
 object bstr_readint32 .text 00017d2c 00017ddc
 object bstr_readchar .text 00017ddc 00017e58
 object bstr_readheader .text 00017e58 00017f70

@@ -74,7 +74,6 @@ firmware file.
   prototype.
 - `StarRec_SRC_Write_process` (`0x23b6c`): size right, 14 halfwords differ: the two loads of r7 and `add #4,r15` are
   scheduled in another order.
-- `FUN_00017ca4` (byte swap of a buffer): one extra `mov r10,r0` in ours.
 - `FUN_0002480c` (error code to text): size right, 25 halfwords differ: the frame slots of `fatal` (12) and `text` (16)
   are swapped, which reorders the prologue, and the firmware moves `text` through r0.
 - `FUN_000345f8` (ANS bit reader): 237 of 238 halfwords, 31 differ: the firmware has `acc` in r5 and the `h->left`
