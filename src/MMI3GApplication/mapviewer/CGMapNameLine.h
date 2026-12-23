@@ -14,6 +14,8 @@ public:
 };
 
 class CGMapNameLineCandidate;
+class CGMapNameTileSource;
+struct SGMapNamePlaces;
 
 void releaseLineCandidates(CGMapNameLineCandidate *candidates) __asm__("FUN_09294000");
 
@@ -64,19 +66,30 @@ public:
 };
 
 struct SGMapNameLetter {
+    SGMapNameLetter() : m_32(0), m_36(0), m_44(0)
+    {
+        m_flags.m_all = 0;
+        m_56 = 0;
+    }
     ~SGMapNameLetter() {}
 
     SGMapNamePoint m_position;
-    int m_8[2];
+    SGMapNamePoint m_8;
     SGMapNamePoint m_offset;
     short m_width;
     short m_height;
-    int m_28[6];
+    int m_28;
+    float m_32;
+    float m_36;
+    int m_40;
+    int m_44;
+    int m_48;
     short m_52;
-    struct {
+    union {
         int isRotated() const { return m_isRotated; }
 
         unsigned char m_isRotated : 1;
+        unsigned char m_all;
     } m_flags;
     int m_56;
 
@@ -146,6 +159,7 @@ public:
     CGMapNameLineBase();
     virtual ~CGMapNameLineBase() {}
     virtual unsigned id();
+    int findPlaces(CGMapNameContext *view, CGMapNameTileSource *source, SGMapNamePlaces *places, int isMostCentral) __asm__("FUN_09294104");
     void clearCandidates() __asm__("FUN_09294064");
 
 protected:
@@ -176,7 +190,7 @@ public:
     int collectHits(const SGMapNamePoint &point, int radius, SGMapNameHits *hits) __asm__("FUN_09298b14");
     void updateTextured(CGMapNameContext *view, int changes) __asm__("FUN_0929696c");
     void updateLetters(CGMapNameContext *view, int changes, CGMapNameDrawContext *context) __asm__("FUN_09297748");
-    void updateFaces(CGMapNameContext *view, int changes) __asm__("FUN_09295cf0");
+    void updateFaces(CGMapNameContext *view, CGMapNameTileSource *source) __asm__("FUN_09295cf0");
     int checkCollisions(CGMapCollision *collision) __asm__("FUN_092953e8");
     void updateBounds() __asm__("FUN_09298860");
     int isElementVisible(CGMapNameContext *view, const SGMapNameLineElement &element) __asm__("FUN_09296304");
@@ -187,7 +201,7 @@ public:
         __asm__("FUN_09294cf4");
     int moveLetters(CGMapNameContext *view, const SGMapNamePoint &position, const SGMapNameSize &size, const SGMapNamePoint &target,
                     const SGMapNamePoint &origin, SGMapNameLineElement *&element, SGMapNameLetter *&letters) __asm__("FUN_09296718");
-    void updateScale(const SGMapNameLineFont *font) __asm__("FUN_09295b14");
+    void updateScale(CGMapNameContext *view) __asm__("FUN_09295b14");
 
 private:
     CGMapNameLineText *m_text;

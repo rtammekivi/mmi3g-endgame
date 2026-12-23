@@ -2,20 +2,8 @@
 /* asmtree-syms: _ZN19CGNamingTileDataPtrD1Ev=0x0925a654 */
 #define MAPNAME_FILE "d_09a00094"
 #include "CGMapNameStreetSign.h"
+#include "CGMapNamePlaces.h"
 #include "CGMapNameTiles.h"
-
-struct SGMapNamePlaces {
-    enum { MaxCount = 3 };
-
-    int count() const { return m_count; }
-
-    unsigned long long m_tiles[MaxCount];
-    unsigned short m_shapes[MaxCount];
-    int m_elements[MaxCount];
-    unsigned m_sizes[MaxCount];
-    unsigned m_distances[MaxCount];
-    unsigned short m_count;
-};
 
 static inline void readLimits(const CGNamingTileDataPtr &tile, int shape, SGMapNameShapeLimits &limits)
 {
