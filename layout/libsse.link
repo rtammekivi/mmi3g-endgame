@@ -40,6 +40,7 @@ object deregister_callback .text 0000483c 000048e8
 object merge_limits .text 000048e8 000049e8
 object get_global_param .text 000049e8 00005180 .rodata 000340d8 000340f4
 object get_param .text 00005180 00005490 .rodata 000340f4 00034150
+object get_data_string .text 00005490 00005674 .rodata 00034150 00034174
 object get_data .text 00005674 00005770
 object reset_rows .text 00005770 00005968
 object sse_reset .text 00005968 00005eb4 .rodata 00034174 000343c8
@@ -61,6 +62,7 @@ object set_range_param .text 0000f78c 0000f904
 object field_ptr_218 .text 0000f904 0000f934
 object ring_correct .text 0000fb90 0000fcf0
 object ring_adapt .text 0000fcf0 0000fdd4
+object band_coherence .text 0000fdd4 0000ffa0
 object leak_adapt .text 0000ffa0 000100d0
 object follow_peak .text 000100d0 000101a8
 object filter_swap .text 000101a8 00010458
@@ -76,29 +78,42 @@ object export_state .text 000110d4 00011150
 object init_types4 .text 00011150 00011248
 object release_obj10 .text 00011248 0001131c
 object init_limits .text 0001131c 00011344
+object reset_state .text 00011344 000113b0
+object overlap_new .text 000113b0 00011774
 object frame_step .text 00011774 0001196c
 object get_delay_param .text 0001196c 00011ac4
 object set_delay_param .text 00011ac4 00011c08
 object field_ptr_50 .text 00011c08 00011c34
+object export_window .text 00011c34 00011d9c
 object init_types5 .text 00011d9c 00011e84
 object release_obj12 .text 00011e84 00011f8c
 object reset_ramps .text 00011f8c 00012004
+object ramps_new .text 00012004 00012388
+object synthesize .text 00012388 000126e8
 object get_channel_param .text 000126e8 00012998
 object get_field_ptr .text 000130e0 0001313c
 object vec_mul .text 0001313c 00013184
 object vec_mac .text 00013184 000131d0
+object ring_load .text 000131d0 0001338c
+object overlap_mul .text 0001338c 000135f0
 object vec_mac2 .text 000135f0 0001363c
 object ring_convolve .text 0001363c 000136f8
 object scale_ring .text 000136f8 000137bc
 object clip_shorts .text 000137bc 0001386c
+object mask_settings .text 0001386c 00013a5c .rodata 0003a9d4 0003abd8
 object init_types_dispatch .text 00013a5c 00013da4
 object filter_release .text 00013da4 00013f64
 object reset_levels .text 00013f64 00014164
 object call_17b60 .text 000140e8 00014164
+object suppressor_new .text 00014164 000147e8 .rodata 0003abd8 0003abe4
+object mix_rows .text 000147e8 000148a8
+object suppressor_step .text 000148a8 00014d20
 object export_thresholds .text 00014d20 00014e20
 object init_types10 .text 00014e20 00014f84
 object beam_reset .text 00014f84 00015158
+object beam_new .text 00015158 00015488
 object release_obj15 .text 00015488 00015618
+object beam_step .text 00015618 00015924
 object field_ptr_8c .text 00015924 00015952
 object field_ptr_100 .text 00015952 00015980
 object copy_info2 .text 00015980 000159ec
@@ -115,13 +130,18 @@ object limits_create .text 0001632c 00016674
 object release_obj6 .text 00016674 00016788
 object field_ptr_84 .text 00017544 00017574
 object floor_track .text 00017e24 00017fb8
+object equalize_channels .text 00017fb8 00018270
+object smooth_gains .text 00018270 00018628
 object gate_curve .text 00018628 00018730
 object channel_weights .text 00018730 00018888
 object weighted_sum .text 00018888 00018974
 object row_diff .text 00018974 000189dc
+object canceller_step .text 000189dc 00018d08
 object echo_update .text 00018d08 00018f78
 object cross_update .text 00018f78 00019180
 object mul_rows .text 00019180 0001920c
+object band_level .text 0001920c 0001959c
+object channel_balance .text 0001959c 000197d4
 object vec_cmp .text 000197d4 00019828
 object blend_complex .text 00019828 000198cc
 object call_30dc0 .text 000198cc 000198f8
@@ -130,18 +150,23 @@ object ring_mac_conj .text 00019964 000199d0
 object release_obj11 .text 000199d0 00019ac4
 object clear_flags .text 00019ac4 00019ae0
 object clear_bufs .text 00019ae0 00019b40
+object bufs_new .text 00019b40 00019e1c .rodata 0003abe4 0003ac2c
 object init_state .text 0001a1f0 0001a228
+object signal_generate .text 0001a228 0001a778
 object mode_update .text 0001a778 0001a850
 object get_rate_param .text 0001a850 0001a974
 object set_rate_param .text 0001a974 0001ad68
+object export_bandwidth .text 0001ad68 0001af00
 object init_types6 .text 0001af00 0001affc
 object field_ptr_64 .text 0001affc 0001b028
 object filter_free .text 0001b028 0001b16c
 object clear_buf60 .text 0001b16c 0001b1b8
+object band_filter_new .text 0001b1b8 0001b56c
 object set_level_param .text 0001b95c 0001bb20
 object get_level_param .text 0001bb20 0001bbf8
 object follow_range .text 0001bbf8 0001bcb8
 object track_level .text 0001bcb8 0001bd98
+object row_view_new .text 0001c2e0 0001c448
 object release_reader .text 0001c448 0001c4e4
 object check_match .text 0001c4e4 0001c5a8 .rodata 0003aecc 0003af4c
 object map_type .text 0001c5a8 0001c604
@@ -157,6 +182,7 @@ object reader_reset .text 0001e79c 0001e7d8
 object table_free .text 0001e7d8 0001e848
 object check_params .text 0001e848 0001e88c
 object reader_tell .text 0001e88c 0001e8c8
+object read_header .text 0001e8c8 0001ea94
 object mask_a .text 0001ea94 0001ead4
 object reader_check .text 0001ead4 0001ec34
 object reader_magic .text 0001ec34 0001ecc0
@@ -166,6 +192,8 @@ object read_item .text 0001edb4 0001ee44
 object read_elems .text 0001ee44 0001ef44
 object read_call .text 0001ef44 0001f16c
 object mask_test .text 0001f16c 0001f194
+object skip_data .text 0001f194 0001f32c
+object read_type_list .text 0001f32c 0001f54c
 object read_typed .text 0001f54c 0001f750
 object read_types .text 0001f750 0001f85c
 object read_array .text 0001f85c 0001f9f4
@@ -175,13 +203,17 @@ object int_to_text .text 00020010 00020100
 object table_lookup .text 00020b7c 00020bb4 .rodata 0003b1b4 0003b1f4
 object numeric .text 00020bb4 00020c5c
 object hex_parse .text 00020c5c 00020d0c
+object read_value .text 00020d0c 0002153c
 object index_get .text 0002153c 00021580
 object format_list .text 00021638 000217d8 .rodata 0003ce78 0003ce7c
 object export_rate_pair .text 000217d8 00021958
+object init_types28 .text 00021958 00021bec
 object release_obj14 .text 00021bec 00021d18
 object reset_gains .text 00021d18 00021e04
+object get_reduction_param .text 00022c48 00023114
 object set_reduction_param .text 00023114 00023a90
 object get_field_ptr2 .text 00023a90 00023afc
+object filter_coherence .text 00023afc 00023ea8
 object level_log .text 00024698 0002474c
 object vec_log .text 0002474c 0002482c
 object level_exp .text 0002482c 000248dc
@@ -193,6 +225,7 @@ object biquad .text 00024b40 00024d64
 object release_box3 .text 00024d64 00024db4
 object clear_vec2 .text 00024db4 00024e04
 object vec_new2 .text 00024e04 00024e7c
+object biquad_cascade .text 00024e7c 000253ac
 object find_peak .text 000253ac 000254ac
 object range_stats .text 000254ac 0002552c
 object max_abs .text 0002552c 00025584
@@ -207,13 +240,18 @@ object float_round .text 00025b30 00025c24
 object frame_rms .text 00025c24 00025ca8
 object release_obj .text 00025ca8 00025d10
 object deref_call .text 00025d10 00025d40
+object resampler_ratio .text 00025d40 00025fac .rodata 0003ce7c 0003cf60
 object resample .text 00025fac 00026164
+object tone_bin .text 00026164 000262e8
+object spectral_overlap .text 000262e8 000264f4
 object twiddle_init .text 000264f4 000265a4
+object cosine_post .text 000265a4 000266a8
 object dft .text 000266a8 00026794
 object window_apply .text 00026794 00026844
 object init_ramp .text 00026844 000268b0
 object ramp_new .text 000268b0 000269fc
 object release_box2 .text 000269fc 00026a4c
+object limit_ring .text 00026a4c 00026b80
 object mempool .text 00026b80 00026f34
 object memarray .text 00026f34 000270f4
 object mem_scratch .text 000270f4 00027180
@@ -232,13 +270,18 @@ object export_levels .text 0002780c 00027900
 object init_types20 .text 00027900 00027af8
 object release_obj5 .text 00027af8 00027bf4
 object clear_pair .text 00027bf4 00027c54
+object band_tracker_new .text 00027c54 0002815c
 object smooth_bins .text 0002815c 000281e4
 object blend_ramp .text 000281e4 0002829c
-object rolloff_gain .text 00028514 00028570
+object band_tracks .text 0002829c 00028514
+object suppress_run .text 00028514 00028b44
 object field_ptr_9c .text 00028b44 00028b74
+object export_gates .text 00028b74 00028c8c
+object init_types22 .text 00028c8c 00028f34
 object release_slots .text 00028f34 00028fdc
 object clamp_adapt .text 00028fdc 0002907c
 object init_adapt .text 0002907c 00029140
+object adapt_new .text 00029140 00029578 .rodata 0003cf60 0003cf78
 object get_coupling_param .text 00029fa8 0002a098
 object set_level_pair .text 0002a098 0002a170
 object field_ptr_190 .text 0002a170 0002a1a0
@@ -247,28 +290,42 @@ object init_types14 .text 0002a294 0002a420
 object field_ptr_5c .text 0002a420 0002a44c
 object gain_apply .text 0002a44c 0002a54c
 object init_obj_b .text 0002a54c 0002a5b8
+object gain_control_new .text 0002a5b8 0002a820
 object release_obj4 .text 0002a820 0002a8c0
+object track_gain .text 0002a8c0 0002ab50
 object get_group_param .text 0002ab50 0002ae44
 object set_group_param .text 0002ae44 0002b14c
+object export_frame .text 0002b14c 0002b2a0
 object init_types12 .text 0002b2a0 0002b408
 object field_ptr_21c .text 0002b408 0002b438
 object adapt_params .text 0002b438 0002b520
+object noise_reset .text 0002b520 0002b770
+object noise_new .text 0002b770 0002bd50 .rodata 0003cfd0 0003d048
 object release_obj7 .text 0002bd50 0002be48
 object nearest .text 0002be48 0002bec8
 object init_types_multi .text 0002d174 0002d444
 object export_rates .text 0002d444 0002d540
 object release_obj13 .text 0002d540 0002d66c
 object reset_filter .text 0002d66c 0002d714
+object filter_new .text 0002d714 0002dabc
+object filter_step .text 0002dabc 0002df48
 object get_gain_param .text 0002df48 0002e214
 object set_gain_param .text 0002e214 0002e4b4
 object field_ptr_2c .text 0002e4b4 0002e4e0
 object periodogram_step .text 0002e4e0 0002e654
 object release_tree .text 0002e654 0002e6e8
+object reset_window .text 0002e6e8 0002e7bc
+object loudness_new .text 0002e7bc 0002ecc8 .rodata 0003d054 0003d12c
+object loudness_run .text 0002ecc8 0002f184
 object export_params .text 0002f184 0002f264
 object init_types15 .text 0002f264 0002f404
+object reset_table .text 0002f404 0002f4a8
+object gain_table_new .text 0002f4a8 0002f7c8
 object field_ptr_168 .text 0002f7c8 0002f7f8
 object release_obj3 .text 0002f7f8 0002f8b8
 object peak_check .text 0002f8b8 0002f9a8
+object envelope_ring .text 0002f9a8 0002fce4
+object curve_run .text 0002fce4 0002fe98
 object set_smoothing_param .text 00030840 0003096c
 object get_mode_param .text 0003096c 00030a24
 object vec_mag2 .text 00030a24 00030a74
@@ -285,9 +342,11 @@ object complex_mac_conj .text 00030dc0 00030e4c
 object vec_sum .text 00030e4c 00030e94
 object fill_one .text 00030e94 00030eb4
 object spec_new .text 00030eb4 00030f44
+object fft_workspace_size .text 00030f44 00030f80
 object pool_init .text 00030f80 00030fec
 object spec_free .text 00030fec 00031044
 object get_word .text 00031044 00031060
+object real_transform .text 00031060 000311c4
 object transform_copy .text 000311c4 00031258
 object transform_load .text 00031258 000312e8
 object fft .text 000312e8 00031428

@@ -10569,3 +10569,37 @@ from the final code.
   `unsigned int *`); fold merges the loads of equal types (SSSProcess `Spellm_GetDataInfo`).
 - **Store left ahead of a `bra` whose slot repeats the target's first insn** (`mov.b r7,@(r0,r4); bra L+2; tst r8,r8`)
   where every sibling arm has its store in the slot: the member is `volatile` (SSSProcess `Spellm_SetParam`).
+- **Two callee-saved registers swapped where the loser has one reference too few** (`floor_log2(refs) * refs / length`
+  in the `.lreg` dump): a store that the source repeats in two arms and crossjump merges after allocation. `if (a > x)
+  f[i] = 1; else if (b > y) f[i] = 1; else continue; n++;` instead of `if (a > x || b > y) { f[i] = 1; n++; }` gave
+  `f` its fifth reference for one insn of length; repeating the whole body lengthens the other ranges too much (libsse
+  `channel_balance`). Two floats tied within one insn swap back when both loops share function-scope variables.
+- **`mov.l @(0,rN)` where ours has `mov.l @rN`** (field at offset 64, base `add #64`): cse2 folds `(plus reg 0)` only
+  when the load was hoisted out of a loop; the original read the pointer into a local between the loop guard and the
+  loop: `i = 0; if (i < n) { const float *g = o->w; for (; i < n; i++) {...} }` (libsse `synthesize`).
+- **The reload register of a `bsrf` or the next load off by one** (`r1`/`r2` for our `r0`/`r1`) after a call whose
+  result is unused: declare the callee `int`, not `void` (libsse `synthesize`, the call of `0x26a4c`).
+- **A static function another object needs by direct `bsrf`** while its own file reaches it by a `braf` sibcall: keep it
+  `static` and add `extern int other_name(...) __attribute__((alias("name")));` after it; no bytes change (libsse
+  `numeric.c`, `read_value.c`).
+- **A stack-passed or `short` parameter with its own frame slot or register** instead of a reload from the incoming
+  slot: it is `const` in the source (or copied to a `const int`); without `const` it is read from the caller's slot
+  each time (libsse `canceller_step`, `smooth_gains`, `biquad_cascade`).
+- **Order of the prologue moves and argument loads:** the position of pointers among float parameters and the order of
+  an inline helper's parameters decide it. Scan the permutations in definition and call together (libsse
+  `suppressor_step`, `gate_curve`, `suppressor_new`).
+- **A store that sinks below later loads:** its type does not alias them. An `int` field stored before `int` loads stays
+  first; `long` lets it move (libsse `noise_new`, `suppressor_new`).
+- **A copy `mov rA,rB` of a field just tested, in front of a loop:** the source reads the field again in the loop
+  (`if (g->pos == 0) ...; for (...) f(i + g->pos)`), it has no local for it (libsse `signal_generate`).
+- **Same register in distant blocks:** one function-scope variable, reused. Different registers for the same role: one
+  variable per block. A temporary and a loop counter with swapped spill slots: swap their declarations (libsse
+  `biquad_cascade`, `suppressor_new`).
+- **A constant loaded twice where cse would share it:** the variable that held it was overwritten between the uses:
+  `x = 100; if (d != 0) { x = a / d; x = x * 100 + 0.5f; }` (libsse `get_reduction_param`).
+- **`T p = o;` where cse keeps using `o`:** cse takes the copy as canonical only when its last use lies beyond the block
+  path, so a later mention of `p` (after the `switch`) turns every use into `p` (libsse `get_reduction_param`).
+- **`min`/`max`/clamp addresses recomputed after the join:** an inline function, not a macro or `if`; cse follows a
+  skipped `if` block but not the helper's join (libsse `suppressor_new`).
+- **Compare branch targets too:** a diff that ignores them hides a wrong nesting. A branch past a second test of the
+  same condition means the later block is nested in the first one (libsse `suppressor_new`).

@@ -18,7 +18,7 @@ typedef struct {
 } Delay;
 
 extern void init_limits(void *);
-extern int delay_apply(void *) __asm__("FUN_00011344");
+extern int reset_state(void *);
 
 int set_delay_param(Delay *delay, const int idx, int count, const void *buf)
 {
@@ -56,7 +56,7 @@ int set_delay_param(Delay *delay, const int idx, int count, const void *buf)
             value = value * delay->rate / 1000;
             if (value >= 0 && value <= delay->max) {
                 delay->length = value;
-                ret = delay_apply(delay);
+                ret = reset_state(delay);
             } else
                 ret = 0x10f;
             break;

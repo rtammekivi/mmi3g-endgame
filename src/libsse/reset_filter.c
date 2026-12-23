@@ -26,7 +26,7 @@ typedef struct {
 
 extern void fill_one(float *p, int n, float v);
 extern int clear_vec(void *v);
-extern int fn_2e6e8(void *p) __asm__("FUN_0002e6e8");
+extern int reset_window(void *p);
 
 int reset_filter(Obj *o)
 {
@@ -50,7 +50,7 @@ int reset_filter(Obj *o)
         if (o->f20 != 0)
             ret = clear_vec(o->f20);
         if (o->f32 != 0)
-            ret = fn_2e6e8(o->f32);
+            ret = reset_window(o->f32);
     }
     return ret;
 }

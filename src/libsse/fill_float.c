@@ -1,4 +1,4 @@
-void fill_float(float *p, int n, float v)
+void fill_float(float *p, float v, int n)
 {
     int i;
 

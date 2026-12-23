@@ -4,7 +4,7 @@ typedef struct {
     int f8;
 } Hdr;
 
-extern int fn_30f44(int n, unsigned *out) __asm__("FUN_00030f44");
+extern int fft_workspace_size(int n, unsigned *out);
 
 int pool_init(int n, Hdr *h, unsigned size, Hdr **out)
 {
@@ -15,7 +15,7 @@ int pool_init(int n, Hdr *h, unsigned size, Hdr **out)
         ret = 2;
     else {
         *out = 0;
-        ret = fn_30f44(n, &need);
+        ret = fft_workspace_size(n, &need);
         if (ret == 0) {
             if (need > size)
                 ret = 1;
