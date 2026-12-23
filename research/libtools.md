@@ -72,8 +72,6 @@ firmware file.
   scheduled in another order.
 - `FUN_0002480c` (error code to text): size right, 25 halfwords differ: the frame slots of `fatal` (12) and `text` (16)
   are swapped, which reorders the prologue, and the firmware moves `text` through r0.
-- `StarRecSML_GetColumnSubentries` (`0x1f344`): 182 halfwords differ. The firmware keeps `out` and the status in the
-  stack struct next to the two `GetColumnDataByName` results and reloads them.
 - `FUN_00012c10` (SCF): 131 halfwords differ. The firmware keeps the `added` flag and the key array pointer in stack
   slots and the count pointer in r13.
 - `FUN_00014f94` (TEF line reader): 854 of 856 halfwords, 417 differ. The firmware has `mov.l @(36,r14),r0` in the `bt.s`

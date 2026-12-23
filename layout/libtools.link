@@ -648,6 +648,7 @@ object sml_set_sorted .text 0001ec7c 0001ede8
 object sml_set_scripts .text 0001ede8 0001f048
 object sml_hdr .text 0001f048 0001f1e4
 object sml_info2 .text 0001f1e4 0001f344
+object sml_subentries .text 0001f344 0001f4f0 .rodata 0003e9f0 0003e9fc
 object sml_subentries_index .text 0001f4f0 0001f640
 object sml_state .text 0001f640 0001f6a0
 object utf8_get .text 0001f6a0 0001f73c
