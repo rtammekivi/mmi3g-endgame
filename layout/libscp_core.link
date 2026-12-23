@@ -510,6 +510,7 @@ object eventmgr_getevtitem .text 000361d8 000362f4 .rodata 00055024 0005511c
 object eventmgr_appendnewdest .text 000362f4 000363e0 .rodata 0005511c 0005522c
 object eventmgr_newevtitem .text 000363e0 00036620 .rodata 0005522c 00055404
 object eventmgr_registerevent .text 00036620 000366e8 .rodata 00055404 000554cc
+object eventmgr_removedest .text 00036a08 00036b4c .rodata 00055654 00055794
 object eventmgr_chkremoveevt .text 00036b4c 00036c40 .rodata 00055794 000558bc
 object gcfstrarray .text 00036d70 000376b8
 object free_if_empty .text 000376b8 000376f4
@@ -540,6 +541,7 @@ object rmss_detach .text 0003b474 0003b63c .rodata 000567a4 0005688c
 object rmss_chsetrouter .text 0003c400 0003c634 .rodata 00057288 0005758c
 object rmss_chrun .text 0003c634 0003c6ec .rodata 0005758c 00057640
 object rmss_msgtryget .text 0003c6ec 0003c7f8 .rodata 00057640 000576e0
+object rmss_msgsynchread .text 0003ca08 0003cc58 .rodata 000578a8 00057ab8
 object rmss_subdeinit .text 0003ceb4 0003d070 .rodata 00057ce8 00057e50
 object rmss_rmunblock .text 0003dc0c 0003ddd4 .rodata 000588a0 00058a50
 object libgcc .text 0003ddd4 0003de00 .rodata 00058a50 00058a50 .data 00059e10 00059e18
