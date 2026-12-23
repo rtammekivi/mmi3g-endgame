@@ -2570,7 +2570,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   the firmware loads the field into r5 before `mov r12,r4` (ours keeps the prototype order, the r5 load lands in
   the delay slot), and it loads rec ahead of `mov #1,r8` before the present stores. Member-function name helpers,
   `throw()` on them, a `const ACCapabilities &` alias, inline trace helpers, `int one`, a loop for present and moving
-  z[9] were ruled out.
+  z[9] were ruled out. Rebuilt on the matched seat capabilities source (0884c67c) the trace calls now agree and only
+  the present stores differ: the firmware has `add r14,r0; mov.l r1,@(36,r13); mov.l @(44,r0),r4; mov #1,r8; mov.w`,
+  ours `mov.l r1,@(36,r13); add r14,r0; mov.w; mov #1,r8; mov.l @(44,r0),r4`. Best form declares `int *zone =
+  caps.zone` ahead of the idx 50 block and stores `caps.zone[0] = 1` directly; z[9] after the present stores and a
+  never-running loop before or after them are worse, three other orders of v/w and the present stores change nothing.
 - Parked: `088551e4` CCarComfortBAPHandler::processStatusSeat (trace d_09cfdf30; rec = 091e45ba(m_model@44);
   info s_0966dc48 pos; @60 = 1; 08854994(&m_seat@67, propByte(+0x1f0)); with the listener@32: for pos -1..2, 4, 5, 6
   (`(unsigned)(pos + 1) <= 3` then pairs) eight caps at listener+0x6c from 088550f0 dispatches gated on bits of
