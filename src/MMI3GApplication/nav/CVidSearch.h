@@ -16,9 +16,13 @@ public:
     virtual ~CVidSearchBase();
 
     void setArea(const SSearchPoint &center, int radius) __asm__("FUN_08ed789c");
+    void setFindFirst(int (*findFirst)(int *search, void *link, const void *minimum, const void *maximum)) { m_findFirst = findFirst; }
 
 private:
-    int m_4[48];
+    int m_4[47];
+
+public:
+    int (*m_findFirst)(int *search, void *link, const void *minimum, const void *maximum);
 };
 
 class CVidLabel {
@@ -30,6 +34,24 @@ private:
 
     const char *m_text;
     int m_length;
+};
+
+class CVidTypes {
+public:
+    void set(int types) { m_types = types; }
+
+private:
+    int m_types;
+};
+
+class CVidLevels {
+public:
+    void setMode(int mode) { m_mode = mode; }
+
+private:
+    int m_0[67];
+    int m_mode;
+    int m_272[3];
 };
 
 class CVidArea {
@@ -47,7 +69,16 @@ public:
 private:
     int m_12[3];
     CVidLabel m_label;
-    int m_32[76];
+    int m_32[2];
+
+public:
+    CVidTypes m_types;
+
+private:
+    int m_44[2];
+
+public:
+    CVidLevels m_levels;
 };
 
 class CVidName {
@@ -57,6 +88,7 @@ public:
 
 class CVidSearch : public CVidSearchBase {
 public:
+    CVidSearch();
     CVidSearch(const SSearchPoint &center, int radius, const int &name);
     virtual ~CVidSearch();
 
@@ -68,7 +100,12 @@ private:
     int first(int *way) __asm__("FUN_0820e400");
     int next(int *way) __asm__("FUN_0820e440");
 
+public:
+    CVidArea &getArea() { return m_area; }
+
     CVidArea m_area;
+
+private:
     CVidName m_name;
 };
 

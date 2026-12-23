@@ -38,6 +38,7 @@ struct SLocationDescription {
     enum { KindRoad = 2, KindCity = 3, KindJunction = 4, KindHouse = 5, KindPosition = 16, KindCoordinates = 124 };
 
     SLocationDescription(int country, int isTarget);
+    const CLocationText &getName() const { return m_name; }
 
     int m_country;
     SLocationCode m_code;
@@ -112,6 +113,7 @@ struct SPlaceInclusions {
 
 class LocationDescriptionTransformer {
 public:
+    static void getNidsAtPosition(const SLocationDescription *description, int *country, unsigned *road, unsigned *place, unsigned *way) __asm__("FUN_08f29064");
     int calcRefineByInclusion(char *buffer, int size, const SPlaceInclusions *inclusions) __asm__("FUN_08f28b38");
 };
 
