@@ -120,6 +120,7 @@ typedef struct hddmgr_persistency {
     int height;
     int temperature;
     int debugMode;
+    unsigned dirty;
 } hddmgr_persistency_t;
 
 typedef struct hddmgr_ctl {
@@ -298,7 +299,7 @@ int hddMgrQueueHandoff(void *queue, void *msg, int size, int type) __asm__("FUN_
 void hddMgrEndProcess(int status) __asm__("FUN_08043258");
 unsigned hddMgrTime(void) __asm__("FUN_08050f90");
 int hddMgrFsmRun(void *fsm) __asm__("FUN_0804c718");
-int hddMgrFsmSetEvent(void *fsm, int event) __asm__("FUN_0804d29c");
+int hddMgrFsmSetEvent(void *fsm, unsigned *ratio) __asm__("FUN_0804d29c");
 int hddMgrFsmChanged(void *fsm) __asm__("FUN_0804cebc");
 int hddMgrEventInit(void *queue, dispatch_t *dpp, int arg) __asm__("FUN_08050958");
 char *hddMgrProcCacheName(hddmgr_t *mgr, pid_t pid, int nd, unsigned *flags) __asm__("FUN_08044f60");
