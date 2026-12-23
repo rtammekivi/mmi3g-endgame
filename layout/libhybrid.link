@@ -302,6 +302,7 @@ object vgchecked .text 000396bc 0003971c
 object vgslotnext .text 0003971c 00039790
 object vgstrokeend .text 0003a3bc 0003a598
 object vgstrokeedge .text 0003bdf8 0003bf88
+object vgstrokeline .text 0003c6d8 0003c8a0
 object vgstrokecap .text 0003ca18 0003cc84
 object vgmappoint .text 0003cc84 0003ccf0
 object vgtargetcall .text 0003df00 0003df40

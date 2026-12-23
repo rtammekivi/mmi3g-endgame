@@ -394,7 +394,6 @@ Eleventh pass (sweep; each entry one draft plus at most two shape changes, no ma
 - 0x432fc (texel fetch with wrap modes `0x1d00`-`0x1d02`, border colour copied to a return buffer, `vgiPixelColor`): 259 against 264, the original builds the border in the frame before loading the constants
 - 0x31cd4 (segment extents through identity matrix and two callees): 191 against 202, the original saves `fr12` for the second argument
 - 0x3ccf0 (rectangle against clip box, `-(x >> 31)` mask): `x & ~((int)x >> 31)` gives the `shll; subc; not` form, but the original keeps seven callee-saved registers and the arguments in `r8`/`r9` ahead of the constants
-- 0x3c6d8 (step of the clip walker, matrix products and `0x2e7e4`/`0x2e9b0`): 199 against 228, a 44-byte frame in the original with zeroed pairs
 - 0x3b384 (stroke begin: four `0x2e7e4`/`0x2ea4c` lengths, `0x3b598`, `0x3bdf8`): 247 against 266, the original zero-initialises pair locals
 - 0x3a090 (clip box update from the 0x14c.. fields, per-point products): 237 against 268, pair temporaries in the original
 - 0x4499c (texel mip fetch loop, hgFrac, float to fixed, `0x43c2c`): 203 against 234, the original keeps the argument pair in the frame
