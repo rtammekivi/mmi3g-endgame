@@ -9352,3 +9352,36 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `regs to allocate`. One reference more or less decides close cases: a member read through an inline helper that
   takes `&self->m_x` is not merged with a direct `self->m_x.m_y` read of the same field, so it adds a reference to
   `self` and a second load of the field (MMI3GApplication `readCross`, reader object against route position).
+- **A large offset loaded twice in one block (`mov.w X,r1; add r1,r4` before each of two calls) where ours keeps it
+  in a saved register: one of the two addresses is computed, not written.** `rec + 0x208` twice is shared by cse.
+  An inline `element(rec, index) { return rec + 0x1a8 + index * 24; }` for one of them only becomes the constant
+  0x208 in combine, after cse, so it gets its own load and the function addresses around it take the saved
+  registers (MMI3GApplication `processStatusStandheizung`). In `a || b` joined with `or`, the operand written
+  second is the destination: `or r8,r1` for `range || all` with `all` in r8.
+  With one record pointer used three times (`mov r10,r4; mov.w X,r1; add r1,r4` before each call) the helper does
+  not do it; there each read sits in a ternary, `modes[n] = ((unsigned char)propByte(rec + 0x250) >> n & 1) ? 1 : 0`,
+  which puts the reads in separate blocks for cse (`& 2`/`& 4` forms give the same code; `!= 0` does not). A
+  never-running loop between the statements of one block does not stop that sharing, only the reuse of a test
+  across `if`s (MMI3GApplication `updateRvcStatus`).
+- **A call's argument computed before the stack for the call is reserved, then stored into a temporary after it**
+  (`jsr propByte` ... `add #-8,r15; mov.b r0,@r7`): the value sits in an `int` local and the callee takes
+  `const unsigned char &`: `int state = propByte(..); check(21, bits, state, out, 1);`. Passing the call itself
+  reserves the stack first; an `unsigned char` local gets its address hoisted into a saved register. An output
+  pointer formed before the other arguments' calls (`&m_listener->m_x` from the listener just tested) is a local too.
+- **Two far members read as `mov.w X,r0; mov.l @(r0,r1),r4` each, where ours shares a base constant
+  (`add r11,r1; mov.l @(24,r1),r4`): they are read through `const int &` accessors.** A plain `p->m_d4` is
+  legitimised as (base + 0xbc) + 24 and the 0xbc is shared with the next far member, which costs a saved register
+  for the whole function and moves every other allocation (`this`, hoisted function addresses). An accessor
+  returning a reference forms `p + 0xd4` as arithmetic and combine folds it into the indexed load. Together with
+  the argument flags in locals (`int on = propValue(..) != 0; p->update(on);`) this fixed all registers of
+  MMI3GApplication `processStatusZeitLuecke`.
+- **One reset block reached from the failed tests and from behind a loop, with `mov #0,r1` in each branch's delay
+  slot and a `bra; nop` past it:** the function returns early on every good path and ends in the reset:
+  `if (a && b) { if (type != 9) return; do { .. } while (got != 0 && length > size); if (!(length > size)) return; }
+  reset();`. An `else reset()` arm, a flag tested at the end and an early `reset(); return;` each lay it out
+  differently. A byte and a word cleared from one register (`mov #0,r1; mov.b r1,@r8; mov.l r1,@(4,r8)`) are assigned
+  from one `int` local; two literal zeros get a register each (MMI3GApplication `CHBTraceRequest`).
+- **A swapped pair of saved registers around a call whose argument is a call:** `int state = propByte(rec + 0x1f0);
+  lookupState(&m_state, state);` put `&m_state` in r12 and the record in r13 in MMI3GApplication
+  `processSeatCapabilities`, where the call as the argument gave them the other way round (parked for several rounds
+  on attributes and helper shapes). Try it on every call whose argument is itself a call before anything else.

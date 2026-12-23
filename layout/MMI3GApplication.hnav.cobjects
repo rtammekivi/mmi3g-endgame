@@ -6377,6 +6377,8 @@ split src/MMI3GApplication/car/CCarClimateBAPHandler_airVolume.cc
 split src/MMI3GApplication/car/CCarClimateBAPHandler_auxCapabilities.cc
 split src/MMI3GApplication/car/CCarClimateBAPHandler_configuration.cc
 split src/MMI3GApplication/car/CCarClimateBAPHandler_auxTimerStatus.cc
+split src/MMI3GApplication/car/CCarClimateBAPHandler_standheizung.cc
+split src/MMI3GApplication/car/CCarClimateBAPHandler_seatCapabilities.cc
 split src/MMI3GApplication/car/CCarClimateBAPHandler_seatHeatPopup.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_processCarKombiEvent.cc
 split src/MMI3GApplication/car/CCarLightCDEFHandler_innenLichtConfig.cc
@@ -6390,6 +6392,7 @@ split src/MMI3GApplication/car/CCarKombiCDEFHandler_uhrConfig.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_bordComputerAnzeige.cc
 split src/MMI3GApplication/car/CCarLightCDEFHandler_innenLichtDaten.cc
 split src/MMI3GApplication/car/CCarLightCDEFHandler_fahrlicht.cc
+split src/MMI3GApplication/car/CCarLightCDEFHandler_comingLeavingTime.cc
 split src/MMI3GApplication/car/CCarLightBAPHandler_exteriorLight.cc
 split src/MMI3GApplication/car/CCarLightBAPHandler_interiorLight.cc
 split src/MMI3GApplication/car/sendSetIntLightActiveProfile.cc
@@ -6397,6 +6400,7 @@ split src/MMI3GApplication/car/CCarKombiCDEFHandler_zeit.cc
 split src/MMI3GApplication/car/CCarParkingSystemBAPHandler_capabilities.cc
 split src/MMI3GApplication/car/CCarParkingSystemBAPHandler_parkingSystem.cc
 split src/MMI3GApplication/car/CCarParkingSystemBAPHandler_popup.cc
+split src/MMI3GApplication/car/CCarParkingSystemBAPHandler_rvcStatus.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_geschwindigkeitsWarnung.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_bordComputerEinheiten.cc
 split src/MMI3GApplication/car/CCarKombiBAPHandler_unitMaster.cc
@@ -6510,6 +6514,8 @@ split src/MMI3GApplication/car/CCarKombiCDEFHandlerTraceInit.cc
 split src/MMI3GApplication/car/CCarKombiBaseHandlerStaticInit.cc
 split src/MMI3GApplication/car/CCarKombiBaseHandler_processLogDevInfoEvent.cc
 split src/MMI3GApplication/car/CCarDriverAssistanceBaseHandler_processLogDevInfoEvent.cc
+split src/MMI3GApplication/car/CCarDriverAssistanceBAPHandler_statusMKE.cc
+split src/MMI3GApplication/car/CCarDriverAssistanceCDEFHandler_zeitLuecke.cc
 split src/MMI3GApplication/car/CCarComfortBaseHandler_processLogDevInfoEvent.cc
 split src/MMI3GApplication/car/identEvent.cc
 split src/MMI3GApplication/car/CCarKombiBAPHandler_ctor.cc
@@ -6523,6 +6529,7 @@ split src/MMI3GApplication/car/CCarSideViewBAPHandler_prepare.cc
 split src/MMI3GApplication/car/CCarParkingSystemCDEFHandler_ctor.cc
 split src/MMI3GApplication/car/CCarParkingSystemBAPHandler_ctor.cc
 split src/MMI3GApplication/car/CCarServicePresCtrl_dtor.cc
+split src/MMI3GApplication/car/CCarServicePresCtrl_drivingState.cc
 split src/MMI3GApplication/car/CCarServicePresCtrl_telephonyNotification.cc
 split src/MMI3GApplication/car/CCarSuspensionControlPresCtrl_ctor.cc
 split src/MMI3GApplication/car/CCarSuspensionControlCDEFHandler_ctor.cc
@@ -8504,6 +8511,7 @@ split src/MMI3GApplication/hb/hbMessageHook.cc
 split src/MMI3GApplication/hb/CHBStubMessageHeader.cc
 split src/MMI3GApplication/hb/CHBStubBaseSetup.cc
 split src/MMI3GApplication/hb/CHBTraceChannel.cc
+split src/MMI3GApplication/hb/CHBTraceRequest.cc
 split src/MMI3GApplication/hb/CHBErrorHandlerThread.cc
 split src/MMI3GApplication/hb/CHBComponentRegistry.cc
 split src/MMI3GApplication/hb/CHBTimerServer.cc
