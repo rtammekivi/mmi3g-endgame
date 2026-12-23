@@ -10978,3 +10978,8 @@ from the final code.
   each (`int tries = 0;`, `unsigned char i = 0;`); `za = zb + 1; zb = za + 1;` in a loop proves the count first.
 - **A `putchar` call in a file that includes `<stdio.h>`** (whose macro would inline the buffer test) is `printf("%c", c)`,
   `printf(".")` or `printf("\n")`, which GCC turns into `putchar`.
+- **A renamed scratch register that no tick order explains** (`-frename-registers`; an arm's last call through `r9` where
+  ours takes the unused `r11`): that call is not in the arm but in the `else` of a second test of the result, `if (busy)
+  { trace; ret = -5; } if (ret == 0) {...} else { unlock(); }`. Jump threading leaves the same code, but the block now
+  comes behind the other arm in RTL order, where the rename pass meets other ticks and live registers. The sibling
+  functions showed the shape (`res_delete_file_definition_by_name`, 24 to 0).

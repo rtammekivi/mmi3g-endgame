@@ -55,12 +55,6 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
 - `res_recalculate_dependencies` (08056f80): same instructions, but the two `RES_CTL_..._RECALC` arms sit after the
   second loop in the firmware and inline in the draft. Ruled out: `switch`, `continue` and inverted type tests, three
   loop headers, inline-function iterators.
-- `res_delete_file_definition_by_name` (0805a360): 26 halfwords, scratch registers from the `ctl(UNLOCK)` address of the
-  "still referenced" arm on: `r9` in the firmware, `r11` in ours, so `r11` (the constant 1) and `r12` (the lookup's address)
-  are live behind that arm there, though nothing reads them. Needed: `if (name != NULL && owner != NULL) return -26;`, the
-  "still referenced" arm first, level `INFO` in its trace. Ruled out: both arm orders, `goto` exits, where `dev` is
-  declared, a separate result, an inline helper for the storage device, a variable for the constant 1, an outer loop that
-  never repeats, two identical exits, any single statement in two identical arms.
 - `main` (08064200): 157 halfwords, all registers and the entry of the third inlined label lookup loop. Needed: the
   lookup's `end` after its `strlen`, a separate index for the `W` option. The switch in flag order matches.
 - `res_storagedev_if_ctl` (0805c780): 3264 bytes, drafted to about 0.91 similarity, registers and block order differ.

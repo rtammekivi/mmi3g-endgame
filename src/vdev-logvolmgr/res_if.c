@@ -899,6 +899,43 @@ int res_delete_package_by_name(const char *name, const char *owner)
     return ret;
 }
 
+int res_delete_file_definition_by_name(const char *name, const char *owner)
+{
+    res_object_t *obj;
+    int ret;
+
+    if (name != NULL && owner != NULL)
+        return RES_E_PARAMETER;
+    res_list_lock_keyword("delete_filedef");
+    ret = res_find_resource_by_name(name, owner, LVM_TPE_FILEDEF, RES_ANY, 1, &obj);
+    if (ret == 0) {
+        if (obj->ctl(obj, RES_CTL_GET_REFCOUNT, NULL) != 0) {
+            LVM_TRACE(LVM_LOG_INFO, 2187, "Won't allow deletion of filedef as object is still referenced\n");
+            ret = RES_E_REFERENCED;
+        }
+        if (ret == 0) {
+            if (res_env_test_global(0x4000)) {
+                res_object_t *dev;
+
+                LVM_TRACE(LVM_LOG_ERROR, 2198, "Zapping storage device %s\n", owner);
+                if (res_find_resource_by_name(owner, owner, LVM_TPE_STORAGE, RES_ANY, 1, &dev) == 0 && res_ptr_valid(dev)) {
+                    dev->ctl(dev, RES_CTL_ZAP, NULL);
+                    dev->ctl(dev, RES_CTL_UNLOCK, (void *)__FUNCTION__);
+                } else {
+                    LVM_TRACE(LVM_LOG_ERROR, 2216, "Could not find storage device!\n");
+                }
+            }
+            ret = obj->ctl(obj, RES_CTL_DESTROY, NULL);
+            obj->ctl(obj, RES_CTL_FREE, NULL);
+            obj = NULL;
+        } else {
+            obj->ctl(obj, RES_CTL_UNLOCK, (void *)__FUNCTION__);
+        }
+    }
+    res_list_unlock();
+    return ret;
+}
+
 int res_if_replicate_acios_db(const char *path, int remove)
 {
     int ret = -26;
