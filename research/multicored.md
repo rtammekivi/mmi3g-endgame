@@ -31,7 +31,12 @@ Halfwords that differ in brackets.
   `n - 1 == 0`, `data[i]` without `p`, `*p++` with `start = p`. Needed: what makes the escape arm weigh more than the
   loop counters in the allocation order.
 - `io_close_ocb` `08053a20` (119): the 64-bit inode compare reads its zero high word before channel and connection.
-  Needed: a separate error variable for the early return.
+  Needed: a separate error variable for the early return. The channel test is a 64-bit compare whose high words are
+  both constant zero (`mov #0,r4`, `mov #0,r2; cmp/eq r4,r2`) with only the low word of the inode and of
+  `channel_mask` loaded, and the inode's low word is loaded a second time for `channel`: a 32-bit `&` widened before
+  the compare. A cast in the expression folds to a 32-bit compare, an `unsigned long long` mask loads its high word.
+  The tail is `iofunc_close_ocb` written out (`iofunc_attr_lock`, `iofunc_ocb_detach`, the mount's `ocb_free` or
+  `iofunc_ocb_free`, `iofunc_attr_unlock`).
 - `attr_list_read` `08054820` (259), `log_next_buffer` `08042ee0` (170, loop placement), `get_next_outbuff` `08050360`
   (283; `int err = 0` shares the zero).
 - `multicons_output` `08045f40` (130): `r12`/`r13`/`r14` rotated between verbosity address, switched flag and next
