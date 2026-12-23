@@ -437,6 +437,7 @@ object tracer_deinit .text 00023208 000232c0
 object tracer_addtraceobject .text 00023730 00023928
 object tracer_settraceobject .text 00023928 00023bd8
 object tracer_gettraceobject .text 00023bd8 00023ca8
+object tracer_getcurrtraceobject .text 00023ca8 00023e70
 object tracer_deletetraceobject .text 00023e70 00023f84
 object tracer_deleteelemsoftraceobject .text 00023f84 00024138
 object tracer_getelem .text 00024390 000244c0
