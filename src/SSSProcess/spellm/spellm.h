@@ -92,7 +92,7 @@ struct Spellm {
     int f220;
     char r224[512];
     void **f736;
-    unsigned char f740;
+    volatile unsigned char f740;
     int f744;
     int f748;
     int f752;

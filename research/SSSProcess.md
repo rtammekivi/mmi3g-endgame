@@ -269,10 +269,9 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
 - SPM and DSR: `08072758` (2), `08072c70` (3), `08071dd4` (61), `08073b50` (56), `080743ec` (64), `080793c4` (44),
   `0808306c` (70), `08082918` (28), `0806a3c4` (9), `08078c64` (6), `080812a0` (5), `08077d68` (14), `08082768` (34),
   `0807d830` (52), `08083934` (10).
-- Speller (`spellm/`): `Spellm_SetParam` `080d45d0` (3 of 426 halfwords, size right: `mov #0,r8` ahead of the `bra` in
-  case 28), `Spellm_AddMatch` `080d4f70` (15: r9/r11 swap in the sift-down of the heap), `Spellm_LoadData` `080d90fc`
-  (16 aligned, size right: the original has `start` in r6 and computes the size argument there, ours r5),
-  `Spellm_Create` `080d4994` (13 aligned, size right).
+- Speller (`spellm/`): `Spellm_AddMatch` `080d4f70` (15 of 338 halfwords, size right: r9/r11 swap in the sift-down of
+  the heap), `Spellm_LoadData` `080d90fc` (16 aligned, size right: the original has `start` in r6 and computes the size
+  argument there, ours r5), `Spellm_Create` `080d4994` (13 aligned, size right).
 - Speech output (`stts/`): `STTS_GetOption` `080dc898` (9 aligned: `out->stts` is reused from r6 where the original
   loads it again after the null check), `STTS_SynthesizeText` `080defdc` (21 of 274, size right: registers of the UTF-8
   loop), `ExportRemoteReadThread` `080e4920` (4 aligned: only a `mov #0,r12` for `fail` is missing; initialising it in

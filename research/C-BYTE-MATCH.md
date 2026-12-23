@@ -10050,3 +10050,5 @@ from the final code.
   condition (`if (Match(name = s_x, &pos))`) and used again in the arm (SSSProcess `STTS_GetOptions`).
 - **Two zero tests joined with `movt; movt; and` where ours has `or; tst`**: the two pointers differ in type (`int *` and
   `unsigned int *`); fold merges the loads of equal types (SSSProcess `Spellm_GetDataInfo`).
+- **Store left ahead of a `bra` whose slot repeats the target's first insn** (`mov.b r7,@(r0,r4); bra L+2; tst r8,r8`)
+  where every sibling arm has its store in the slot: the member is `volatile` (SSSProcess `Spellm_SetParam`).
