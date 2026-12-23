@@ -348,6 +348,7 @@ split src/MMI3GApplication/browser/CHBEZUIObserver_sendError.cc
 split src/MMI3GApplication/browser/CHBEZUIObserver_control.cc
 split src/MMI3GApplication/browser/CHBEZUIObserver_recoverMemory.cc
 split src/MMI3GApplication/browser/CHBEZUIObserver_events.cc
+split src/MMI3GApplication/browser/CHBEZUIObserver_updateLayout.cc
 split src/MMI3GApplication/browser/CHBBrowserDrawEventHandler.cc
 split src/MMI3GApplication/browser/CHBFontFusionProvider.cc
 split src/MMI3GApplication/browser/CHBFontFusionProvider_text.cc
@@ -1892,6 +1893,7 @@ split src/MMI3GApplication/persistence/CEngineeringAccessDab_writeInt.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessDab_readString.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessSdars_readString.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessSdars_readBuffer.cc
+split src/MMI3GApplication/persistence/CEngineeringAccessSdars_readInt.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessFscs_readInt.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessCradle_readInt.cc
 split src/MMI3GApplication/persistence/keyLowerBound.cc
@@ -1902,6 +1904,7 @@ split src/MMI3GApplication/persistence/CEngineeringAccessBluetooth_writeInt.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessMost_readBuffer.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessPresCtrl_clearAllNotification.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessPresCtrl_readInt.cc
+split src/MMI3GApplication/persistence/CEngineeringAccessPresCtrl_access.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessPresCtrl_writeInt.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessPresCtrl_writeString.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessPresCtrl_ppcManagement.cc
@@ -1935,6 +1938,7 @@ split src/MMI3GApplication/persistence/CIOCPresCtrl_read.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrl_write.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlFront_queue.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlDevices_reset.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlLinDevices_ctor.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlFront_read.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlFront_write.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlFront_response.cc
@@ -4121,6 +4125,7 @@ split src/MMI3GApplication/most/byteRangeTriple_staticInit.cc
 split src/MMI3GApplication/most/audioSourceRanges_staticInit.cc
 split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_callInfo.cc
 split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_callList.cc
+split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_lineState.cc
 split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_conferenceCall.cc
 split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl.cc
 split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_smsSend.cc
@@ -5793,6 +5798,7 @@ split src/MMI3GApplication/isdb/CGdbTileLookup.cc
 split src/MMI3GApplication/isdb/CGdbRoutePosition.cc
 split src/MMI3GApplication/isdb/CGdbRefFinder.cc
 split src/MMI3GApplication/isdb/CISLitCodeTable.cc
+split src/MMI3GApplication/isdb/CGdbCursor_dtor.cc
 split src/MMI3GApplication/nav/CRGLaneInfoCalc_dtor.cc
 split src/MMI3GApplication/nav/CRGRPE_state_dtors.cc
 split src/MMI3GApplication/nav/CRGXacMap_dtor.cc
@@ -6587,6 +6593,7 @@ split src/MMI3GApplication/infotainmentrecorder/CInfotainmentRecorderPresCtrl_dt
 split src/MMI3GApplication/infotainmentrecorder/CInfotainmentRecorderPresCtrl_events.cc
 split src/MMI3GApplication/infotainmentrecorder/CInfotainmentRecorderPresCtrl_persistenceEvent.cc
 split src/MMI3GApplication/infotainmentrecorder/CInfotainmentRecorderPresCtrl_requests.cc
+split src/MMI3GApplication/infotainmentrecorder/CInfotainmentRecorderPresCtrl_carKombiEvent.cc
 split src/MMI3GApplication/infotainmentrecorder/infotainmentRecorderTraceInit.cc
 split src/MMI3GApplication/infotainmentrecorder/CInfotainmentRecorderLogDevRangesStaticInit.cc
 split src/MMI3GApplication/iocontroller/CIOControllerEvent.cc
@@ -6601,6 +6608,7 @@ split src/MMI3GApplication/mostinfo/CMOSTInfoPresCtrl_netBlock.cc
 split src/MMI3GApplication/mostinfo/CMOSTInfoPresCtrl_netBlockEvent.cc
 split src/MMI3GApplication/mostinfo/CMOSTInfoPresCtrl_persistence.cc
 split src/MMI3GApplication/mostinfo/CMOSTInfoPresCtrl_requests.cc
+split src/MMI3GApplication/mostinfo/CMOSTInfoPresCtrl_fblockList.cc
 split src/MMI3GApplication/mostinfo/debugMOSTInfo.cc
 split src/MMI3GApplication/displaymanagement/CDisplayManagementPresCtrl_splashscreen.cc
 split src/MMI3GApplication/displaymanagement/CDisplayManagementPresCtrl_setSplashscreen.cc
@@ -6794,6 +6802,7 @@ split src/MMI3GApplication/car/CCarComfortCDEFHandler_sitzMemoryCodierung.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_wischen.cc
 split src/MMI3GApplication/car/CCarComfortBAPHandler_doorLocking.cc
 split src/MMI3GApplication/car/CCarComfortBAPHandler_wiper.cc
+split src/MMI3GApplication/car/CCarComfortBAPHandler_seat.cc
 split src/MMI3GApplication/car/CCarComfortBAPHandler_rdk.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_frontSitze.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_fondSitze.cc
@@ -6815,6 +6824,7 @@ split src/MMI3GApplication/car/CCarClimateBAPHandler_configuration.cc
 split src/MMI3GApplication/car/CCarClimateBAPHandler_auxTimerStatus.cc
 split src/MMI3GApplication/car/CCarClimateBAPHandler_standheizung.cc
 split src/MMI3GApplication/car/CCarClimateBAPHandler_seatCapabilities.cc
+split src/MMI3GApplication/car/CCarClimateBAPHandler_capabilities.cc
 split src/MMI3GApplication/car/CCarClimateBAPHandler_seatHeatPopup.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_processCarKombiEvent.cc
 split src/MMI3GApplication/car/CCarLightCDEFHandler_innenLichtConfig.cc
@@ -6840,10 +6850,12 @@ split src/MMI3GApplication/car/CCarParkingSystemBAPHandler_rvcStatus.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_geschwindigkeitsWarnung.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_bordComputerEinheiten.cc
 split src/MMI3GApplication/car/CCarKombiBAPHandler_unitMaster.cc
+split src/MMI3GApplication/car/CCarKombiBAPHandler_clock.cc
 split src/MMI3GApplication/car/CCarKombiBAPHandler_capabilities.cc
 split src/MMI3GApplication/car/CCarKombiBAPHandler_charisma.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_siaDaten.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_sia.cc
+split src/MMI3GApplication/car/CCarKombiBAPHandler_bordcomputer.cc
 split src/MMI3GApplication/car/kombiLanguageName.cc
 split src/MMI3GApplication/car/kombiTraceHelpers.cc
 split src/MMI3GApplication/car/lightTraceHelpers.cc
@@ -6894,6 +6906,8 @@ split src/MMI3GApplication/car/COnOffPresCtrl_kombi.cc
 split src/MMI3GApplication/car/COnOffPresCtrl_hdd.cc
 split src/MMI3GApplication/car/COnOffPresCtrl_initNetwork.cc
 split src/MMI3GApplication/car/COnOffPresCtrl_ctor.cc
+split src/MMI3GApplication/car/COnOffPresCtrl_telephonyStates.cc
+split src/MMI3GApplication/car/COnOffPresCtrl_mmeEvent.cc
 split src/MMI3GApplication/car/COnOffFSMHandler.cc
 split src/MMI3GApplication/car/CStarterHandler.cc
 split src/MMI3GApplication/car/CStarterHandler_ctor.cc
@@ -6927,6 +6941,7 @@ split src/MMI3GApplication/car/CPOnOffFSM_shutdownEvent.cc
 split src/MMI3GApplication/car/CPOnOffFSM_systemState.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_flags.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_generateEvent.cc
+split src/MMI3GApplication/car/COnOffFSMHandler_mmeLauncher.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_qMessage.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_powerState.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_shutdown.cc
@@ -7114,6 +7129,7 @@ split src/MMI3GApplication/sms/CSmsSubmitPdu.cc
 split src/MMI3GApplication/sms/CSmsDeliverPdu.cc
 split src/MMI3GApplication/sms/CSmsTextPdu.cc
 split src/MMI3GApplication/sms/CSmsPdu.cc
+split src/MMI3GApplication/sms/CSmsPdu_findElement.cc
 split src/MMI3GApplication/sms/CSmsAddress.cc
 split src/MMI3GApplication/sms/CSmsSubmitMessage.cc
 split src/MMI3GApplication/sms/smsMessageType.cc
@@ -8785,6 +8801,7 @@ split src/MMI3GApplication/telephony/CTelephonyCallListActionHandlerImpl_callSta
 split src/MMI3GApplication/telephony/CTelephonyCallListActionHandlerImpl_check.cc
 split src/MMI3GApplication/telephony/CTelephonyCallListActionHandlerImpl_convert.cc
 split src/MMI3GApplication/telephony/CTelephonyCallListActionHandlerImpl_disconnectReason.cc
+split src/MMI3GApplication/telephony/CTelephonyCallListActionHandlerImpl_sendDisconnectReason.cc
 split src/MMI3GApplication/telephony/CTelephonyCallListActionHandlerImpl_print.cc
 split src/MMI3GApplication/telephony/CTelephonyCallListActionHandlerImpl_releaseCause.cc
 split src/MMI3GApplication/telephony/CTelephonyCallListActionHandlerImpl_requests.cc
@@ -8821,6 +8838,7 @@ split src/MMI3GApplication/telephony/CPhonebookDownloadCtrlActionHandlerImpl_con
 split src/MMI3GApplication/telephony/CPhonebookDownloadCtrlActionHandlerImpl_delete.cc
 split src/MMI3GApplication/telephony/CPhonebookDownloadCtrlActionHandlerImpl_request.cc
 split src/MMI3GApplication/telephony/CPhonebookDownloadCtrlActionHandlerImpl_storages.cc
+split src/MMI3GApplication/telephony/CPhonebookDownloadCtrlActionHandlerImpl_timedOut.cc
 split src/MMI3GApplication/telephony/CPhonebookBluetoothClient_name.cc
 split src/MMI3GApplication/telephony/CPhonebookDeviceClient_availability.cc
 split src/MMI3GApplication/telephony/CPhonebookDeviceClient_download.cc

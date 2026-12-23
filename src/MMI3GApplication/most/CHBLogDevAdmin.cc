@@ -5,6 +5,8 @@
 template <> void CHBList<unsigned char>::resize(int n, const unsigned char &fill) __asm__("FUN_08066840");
 template <> void CHBList<unsigned char>::append(const unsigned char &value) __asm__("FUN_08066ae0");
 
+extern const char registeredTwice[] __asm__("s_093d39cc");
+
 #define HB_CHECK(condition, line) ((condition) ? true : (hbAssertFailed(line, logDevAdminFile), false))
 
 void CHBLogDevAdmin::disconnectLocal(const CHBMOSTDevices &devices)
@@ -254,6 +256,65 @@ void CHBLogDevAdmin::getNodes(unsigned char fblockId, CHBMOSTNodeMap &nodes)
             unsigned short nodeId = m_devices->at(i).m_nodeId;
             instanceId = m_devices->at(i++).address();
             nodes.insert(instanceId, nodeId);
+        }
+    }
+}
+
+void CHBLogDevAdmin::registerListener(unsigned char fblock, CHBEventHandler *listener)
+{
+    unsigned char fblockId = fblock;
+    if (findListener(fblock, listener) < 0) {
+        m_listeners.add(fblock, listener);
+        CHBLogFuncIndication *indication = CHBLogFuncIndication::create(CHBLogFuncEvent(13, fblockId << 8, 0, 0xffff));
+        indication->m_receiver = listener;
+        indication->send();
+    } else {
+        hbAssertFailed(354, logDevAdminFile, registeredTwice);
+    }
+}
+
+void CHBLogDevAdmin::processMessage(CHBLogDevMessage *message)
+{
+    const CHBLogDevs &receivers = m_registry.m_receivers;
+    int i;
+    int current;
+    if ((signed char)message->m_message.m_instanceId != -1) {
+        int high = message->m_message.m_fblockId << 8;
+        int low = message->m_message.m_instanceId;
+        unsigned short address = low | high;
+        CHBLogDevKey key(address, 0);
+        i = receivers.lowerBound(key);
+        while (receivers.count() > i
+               && HB_CHECK(receivers.at(current = i).m_device != 0, 382)
+               && address == receivers.at(i).m_device->address()) {
+            if (mostConfiguration()->vf64() || receivers.at(i).m_device->isConnected()) {
+                i++;
+                receivers.at(current).m_device->processMessage(message);
+            } else {
+                i++;
+            }
+            message->m_message.m_stream.m_position = 0;
+        }
+    } else {
+        unsigned char fblockId = message->m_message.m_fblockId;
+        unsigned short address = fblockId << 8;
+        CHBLogDevKey key(address, 0);
+        i = receivers.lowerBound(key);
+        while (receivers.count() > i
+               && HB_CHECK(receivers.at(current = i).m_device != 0, 402)
+               && fblockId == receivers.at(i).m_device->m_fblockId) {
+            i++;
+            receivers.at(current).m_device->processMessage(message);
+            message->m_message.m_stream.m_position = 0;
+        }
+    }
+    i = receivers.count() - 1;
+    if (i >= 0 && receivers.at(i).address() == 0xffff) {
+        while (i >= 0 && receivers.at(current = i).m_device != 0
+               && receivers.at(i).m_device->address() == 0xffff) {
+            i--;
+            receivers.at(current).m_device->processMessage(message);
+            message->m_message.m_stream.m_position = 0;
         }
     }
 }

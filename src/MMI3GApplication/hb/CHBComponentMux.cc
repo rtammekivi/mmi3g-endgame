@@ -1,15 +1,22 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _Znwj=0x0807e738 _ZdlPv=0x0807e414 _ZN14CHBThreadAgentC2Ev=0x08073b84 _ZN14CHBThreadAgentD2Ev=0x08073ba8 _ZN16CHBThreadAddressC1Ev=0x08073cdc _ZN16CHBThreadAddressC1Eii=0x08073d1c _ZN16CHBThreadAddressC1ERKS_=0x08073d42 _ZN16CHBComponentListC1Ei=0x08072938 _ZN13CHBHolderListC1Ei=0x08072958 _ZN14CHBPointerListD2Ev=0x0805f374 _ZN20CHBComponentRegistryC1ERKS_=0x0806d82e _ZN20CHBComponentRegistryD1Ev=0x0806d81c _ZTV15CHBComponentMux=0x093d4e74 _ZN15CHBComponentMuxC1EPPFP18CHBComponentHoldervEiRK16CHBThreadAddressRK20CHBComponentRegistry=0x080734a4 _ZN15CHBComponentMuxD1Ev=0x08072cf0 _ZN15CHBComponentMuxD0Ev=0x08072bf4 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Znwj=0x0807e738 _ZdlPv=0x0807e414 _ZN14CHBThreadAgentC2Ev=0x08073b84 _ZN14CHBThreadAgentD2Ev=0x08073ba8 _ZN16CHBThreadAddressC1Ev=0x08073cdc _ZN16CHBThreadAddressC1Eii=0x08073d1c _ZN16CHBThreadAddressC1ERKS_=0x08073d42 _ZN16CHBComponentListC1Ei=0x08072938 _ZN13CHBHolderListC1Ei=0x08072958 _ZN14CHBPointerListD2Ev=0x0805f374 _ZN20CHBComponentRegistryC1ERKS_=0x0806d82e _ZN20CHBComponentRegistryD1Ev=0x0806d81c _ZTV15CHBComponentMux=0x093d4e74 _ZN15CHBComponentMuxC1EPPFP18CHBComponentHoldervEiRK16CHBThreadAddressRK20CHBComponentRegistry=0x080734a4 _ZN15CHBComponentMuxD1Ev=0x08072cf0 _ZN15CHBComponentMuxD0Ev=0x08072bf4 */
 #pragma interface
+#include "CHBTrace.h"
 
 int hbThreadId() __asm__("FUN_08083014");
 void **hbThreadSlot(int key) __asm__("FUN_08080f34");
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+void hbCheckFailed(int line, const char *file, const char *text) __asm__("FUN_0807eea8");
 int hbCurrentComponent() __asm__("FUN_0807543c");
 void hbSetCurrentComponent(const int &id) __asm__("FUN_08075598");
 void hbRunComponentHook(const int &id) __asm__("FUN_0806ff08");
+const char *&hbApplicationName() __asm__("FUN_0804d424");
 
 extern const char componentMuxFile[] __asm__("s_093d4ea0");
+extern const char interfaceMissing[] __asm__("s_093d4eb4");
+extern const char noText[] __asm__("d_093d4ee4");
+extern const char requestedInterfaceMissing[] __asm__("s_093d4ee8");
+extern const CHBTraceInfo loadTrace __asm__("d_09a6b3a0");
 
 class CHBThreadAddress {
 public:
@@ -25,6 +32,8 @@ class CHBComponentRegistry {
 public:
     CHBComponentRegistry(const CHBComponentRegistry &other);
     ~CHBComponentRegistry();
+    const char *name(const CHBThreadAddress &address) const __asm__("FUN_0806d94c");
+    int interface(const CHBThreadAddress &address) const __asm__("FUN_0806d9a4");
 
 private:
     int m_0[2];
@@ -142,6 +151,8 @@ public:
     static CHBComponent *mainComponent() __asm__("FUN_08072ae4");
 
 private:
+    void load(int index) __asm__("FUN_08072de0");
+
     CHBComponentFactory *m_factories;
     int m_current;
     CHBComponentList m_components;
@@ -231,6 +242,53 @@ CHBComponentMux::~CHBComponentMux()
         }
     }
     m_loader = 0;
+}
+
+static inline int interfaceOf(const CHBThreadAddress &address, const CHBComponentRegistry &registry)
+{
+    return registry.interface(address);
+}
+
+void CHBComponentMux::load(int index)
+{
+    if (index <= 0 || index >= m_components.count()) {
+        hbAssertFailed(301, componentMuxFile);
+        return;
+    }
+    CHBComponent *component = m_components.at(index);
+    if (component)
+        return;
+    int first = interfaceOf(CHBThreadAddress(hbThreadId(), index), m_registry);
+    if (((m_current != -1) | (first <= 0)) != 0 || first >= m_components.count() || m_holders.at(first) ||
+        !m_factories[first]) {
+        hbAssertFailed(317, componentMuxFile);
+        return;
+    }
+    if (first == m_registry.interface(CHBThreadAddress(hbThreadId(), first))) {
+        m_current = index;
+        int id = hbThreadId() | first << 16;
+        hbSetCurrentComponent(id);
+        hbRunComponentHook(id);
+        CHBComponentHolder *holder = m_factories[first]();
+        if (!holder)
+            hbAssertFailed(330, componentMuxFile);
+        m_holders.set(first, holder);
+        m_current = -1;
+        CHBTrace trace(&loadTrace);
+        if (!m_components.at(first)) {
+            const char *application = hbApplicationName();
+            trace.error(interfaceMissing, application, m_registry.name(CHBThreadAddress(hbThreadId(), first)));
+        }
+        if (!m_components.at(first))
+            hbCheckFailed(347, componentMuxFile, noText);
+        if (!m_components.at(index)) {
+            const char *application = hbApplicationName();
+            trace.error(requestedInterfaceMissing, application,
+                        m_registry.name(CHBThreadAddress(hbThreadId(), index)));
+        }
+        if (!m_components.at(index))
+            hbAssertFailed(358, componentMuxFile);
+    }
 }
 
 CHBComponentMux::CHBComponentMux(CHBComponentFactory *factories, int count, const CHBThreadAddress &address,
