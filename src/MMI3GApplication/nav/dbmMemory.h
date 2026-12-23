@@ -9,6 +9,15 @@ struct SMemoryArea {
     SMemoryBlock *m_last;
 };
 
+enum { MAX_TABLES = 100 };
+
+struct STableMemory {
+    int m_0[11];
+    SMemoryBlock m_locations[MAX_TABLES];
+    SMemoryBlock m_positions[MAX_TABLES];
+    SMemoryBlock m_borders[MAX_TABLES];
+};
+
 struct SMemoryCursor {
     SMemoryBlock *m_first;
     SMemoryBlock *m_block;

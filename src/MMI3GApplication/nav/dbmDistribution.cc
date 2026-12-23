@@ -2,14 +2,7 @@
 /* asmtree-syms: memcmp=0x0804b44c memset=0x0804b7cc */
 #include "dbmMemory.h"
 
-enum { MAX_TABLES = 100, MAX_OVERVIEWS = 4, FORMAT_ERROR = 3, FULL_CHUNK = 82, MAX_GROUPS = 128 };
-
-struct STableMemory {
-    int m_0[11];
-    SMemoryBlock m_locations[MAX_TABLES];
-    SMemoryBlock m_positions[MAX_TABLES];
-    SMemoryBlock m_borders[MAX_TABLES];
-};
+enum { MAX_OVERVIEWS = 4, FORMAT_ERROR = 3, FULL_CHUNK = 82, MAX_GROUPS = 128 };
 
 struct SDistribution {
     short m_chunk;
@@ -20,11 +13,6 @@ struct SDistribution {
     int m_parts;
     SXacLayerRange *m_range;
     SXacPlaces *m_places;
-};
-
-struct SProcessCache {
-    int m_version;
-    int m_4[3];
 };
 
 void lockNdl(const char *name) __asm__("FUN_08ea3cac");

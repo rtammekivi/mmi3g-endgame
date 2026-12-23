@@ -24,6 +24,12 @@ struct SExternalPoi {
     unsigned int m_size;
 };
 
+struct SMemoryChain {
+    int m_0[3];
+    SMemoryBlock m_head;
+    SMemoryBlock m_tail;
+};
+
 struct SNavDatabase {
     int m_0[4];
     char m_language[4];
@@ -31,14 +37,16 @@ struct SNavDatabase {
     SChunkList m_visited;
     int m_96;
     unsigned int m_flags;
-    char m_104[14176];
+    char m_104[14100];
+    SMemoryChain m_memory;
     SMemoryBlock m_restart;
     SMemoryBlock m_37e8;
     SMemoryBlock m_3808;
     SMemoryBlock m_3828;
     SMemoryBlock m_transfer;
     SMemoryBlock m_3868;
-    char m_3888[160];
+    char m_3888[128];
+    SMemoryBlock m_fallback;
     SNavResource m_resources[16];
     SExternalPoi m_poi;
 };
