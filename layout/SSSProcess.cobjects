@@ -1498,6 +1498,7 @@
 081003c4 src/SSSProcess/starrec/StarRecFile_LoadBytes.c
 0810041c src/SSSProcess/starrec/StarRecFile_ReadText.c
 08100440 src/SSSProcess/starrec/StarRecFile_IsPacked.c
+0810063c src/SSSProcess/starrec/StarRecPhone_Convert.c
 08100c94 src/SSSProcess/SAIPDevCBData_2375.c
 08100cbc src/SSSProcess/SAIPDevCBData_2376.c
 08100d34 src/SSSProcess/starrec/StarRecLexicon_Free.c
