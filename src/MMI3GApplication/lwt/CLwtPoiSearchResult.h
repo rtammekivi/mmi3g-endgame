@@ -34,6 +34,13 @@ struct CLwtPoiResultEntry {
     {
         set(position, location, name, 0, type, number, index, language);
     }
+    void setIndex(unsigned index) { m_index = index; }
+    void setHasDetails(int hasDetails) { m_hasDetails = hasDetails; }
+    void setType(int type, int number)
+    {
+        m_type = type;
+        m_number = number;
+    }
     void setType(int index, int type, int number)
     {
         m_index = index;

@@ -340,3 +340,8 @@ short CLwtPoiResultList::findLast(const char *name, short position, int isSorted
     CLwtPoiEntryIterator iterator(m_entries, m_sorted, m_amount);
     return iterator.findLast(name, position + 1, isSorted, isSorted ^ 1);
 }
+
+int CLwtPoiResultList::isFull() const
+{
+    return m_amount == m_capacity;
+}
