@@ -43,9 +43,6 @@ generated from the firmware file.
   shares r7 between the sum and the constant 0; our locals allocate differently. It calls `clamp_abs` (dynarray.c).
 - `FUN_000209fc` (`convert_malloc`, `0x209fc`): firmware keeps src in r11, conv in r13 and the second status in r8;
   ours shares r8 between src and the second status.
-- `TF_Read_Line_Malloc` (`0x20660`): the firmware tests `(eof | c == 10) || c == 0` with `movt`/`or` and
-  `(**out != 0) | eof` with `negc`/`or`; ours splits both into branches (`bt.s` on `c == 10`). The status doubles as
-  the eof flag (`movt r10`), `*out = rc` on the ferror path.
 - uio (`uio` object, `0x27504`-`0x28d64`): one object owns the 64-record table (`.bss` `0x92784`, 40 bytes), the
   256-byte skip buffer (`0x93184`), the last-error/verbose/init words (`.data` `0x81df4`) and the strings from
   `0x78dbc`. Functions still raw sit in the C file as `PARK(name);` stubs and `layout/libtools.park` holds one section per
@@ -86,15 +83,10 @@ generated from the firmware file.
 - `read_lex_header` (`0x27370`): untried; the same shape as `check_uio_ident` (four `free; return -1` tails ahead of
   the loop). The header writers before it are in C (`write_header`).
 - `FUN_00035390` (the ANS encoder bit packer, `0x35390`, 148 lines with a two-level carry loop) and `FUN_00029e30` (CC time helper, 64-bit `dmuls.l`/`__divdi3_i4`) were read and not drafted.
-- `StarRec_NoneCodecEncode` (`0x2e198`): the `n == 0` block and the shared `rc = 4` block lay out like the firmware, but the firmware forms `n + 1` for `*outlen` in r1 from a copy of n (ours adds in place on r8) and tests `cmp/hi r1,r2` where ours is `cmp/hs r2,r1`. `NoneCodecDecode` is in C.
 - `FUN_00017ca4` (byte swap of a buffer by element size 4 or 2, `0x17ca4`): the firmware tests `cmp/eq #4,r0` on `size` copied to r0 at entry, advances the buffer register r5 in place and swaps through r0; ours copies the buffer to r11 and orders the compares 2 then 4 (`switch` with `default` first, `if` chains and `for` or `do` loops tried). Closest (58 of 66, size 132 against 136): `if (p == 0) rc = 2; else if (h == 0) rc = 1; else if (size == 4) {...} else if (size == 2) {...} else rc = 12;` with the four bytes read into `a`-`d` locals; ours still copies the buffer to r11 (the firmware puts the bytes in r1/r0/r6/r4, ours r1/r4/r6/r5) and cross-jumps the loop exit into the guard's `bt.s` where the firmware returns from each loop on its own.
 - `StarRec_ANS_Encoder_DeInit` (`0x34f54`): the free cascade (fields 56, 52, 64, 0, 8, 60, then the record) matches; the firmware tests `*h` in r4 and copies it to r8 afterwards (the first field load is `@(56,r4)`), ours loads `*h` straight into r8 (`||`, `else if` and a separate `e = *h` tried).
 - `StarRec_BStrWriteInt16Array` (`0x193fc`; `WriteInt32Array` `0x19548` is the same shape, not tried): every instruction matches except the status and the `n * 2` copy swap r9/r10 (firmware status r9, length r10; ours the reverse; declaration order and a `len` local did not move them) and one `bf` where ours has `bf.s` after the `IoWrite`; it calls `FUN_00017ca4` (swap, parked asm), `internStarRec_PAL_malloc`, `StarRec_PAL_memcpy`, `internStarRec_PAL_free`.
 - `FUN_00012c10` (`0x12c10`): the firmware keeps the `added` flag and the key array pointer in stack slots and the count pointer in r13; ours uses registers and a smaller frame.
-- `StarRec_HexCodecEncode` (`0x2e008`) and `Decode` (`0x2e0cc`): Encode (the digits as a 17-byte struct copy of the hidden
-  `s_00079710`, `in == 0` and `outlen == 0` as two `else if` arms, `n != 0` before the `n == 0` block, a `len = n`
-  copy for the loop) is 20 halfwords off: n/outlen in r8/r9 (firmware r9/r8) and `*outlen = n * 2 + 1` computed in
-  place where the firmware copies n to r1; Decode needs the digit test in its own order (`and #223`, `-65`, `cmp/hi 5`, then `-48`, `cmp/hi 9`) and keeps `i` in r3 with `rc` in r8; ours pushes r9 and uses r4/r5. The 16-byte digit table is a stack copy from `"0123456789ABCDEF"` at `0x79714`.
 - `FUN_00017368` (hash insert with rehash, `0x17368`): the firmware keeps `h` in r13 and unrolls the probe loop once with the divide function in r9/r11; `if (h == 0) return` chains give the stack layout but `do`/`while` probes allocate r8-r11 differently.
 - `StarRec_BStrEndBlock` (`0x186f0`): everything but the flag `h->f20 <= 0` (the firmware forms it as `cmp/pl`, `subc`, `not`, `and r0` with `mov #1,r0` in the delay slot of the seek test; ours is `movt`).
 - Untried (the SCF cluster is down to `FUN_000123c4`, `FUN_00012e2c`, `StarRecSCF_CheckNextLine`, `SetHeaderInformation` and `WriteDataLine`): `FUN_00014f94`,
@@ -108,7 +100,6 @@ generated from the firmware file.
   `CC_ChannelAdd`, `CC_Init`, the two `*Processing`), `ANS_Encoder_Init`, `Encode`, `Decoder_Decode`,
   `write_selected_IDs` and `check_uio_*`.
 - Tenth pass: drafts compiled and parked (one difference each; the C is not kept):
-  - `FUN_0001f6a0` (strict UTF-8 decode returning `0x594`): all but the registers match with `n--` ahead of the byte test and a `rc = 0x594; if (*out >= min) rc = 0;` tail; the firmware copies `pp` to r8 and keeps the minimum in r4, ours the reverse. Ruled out: declaration orders, a `pp` copy local, `**const pp`, a signed minimum, `(*pp)++` in place of a cursor local, reading the lead byte through a cursor.
   - `FUN_0001f73c` (line and column count over UTF-8): the firmware keeps the cursor in r6 with `&p` spilled to the stack; ours keeps it in memory.
   - `FUN_000170a4` (hash probe by key, 12-byte entries, `__udivsi3_i4` through the GOT): same shape; the firmware has the table in r10 and the state byte through `mov.b r1` then `extu.b r0`.
   - `FUN_000175c0` (hash insert): the firmware keeps `h` in a register copy with the key and value spilled to `@r14`, `@(4,r14)`; ours spills `h` too.

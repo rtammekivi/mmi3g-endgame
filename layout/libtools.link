@@ -626,6 +626,7 @@ object sml_cols .text 0001e9d8 0001eac0
 object sml_hdr .text 0001f048 0001f1e4
 object sml_info2 .text 0001f1e4 0001f344
 object sml_state .text 0001f640 0001f6a0
+object utf8_get .text 0001f6a0 0001f73c
 object utf8_put .text 0001f810 0001f8bc
 object utf8_count .text 0001f8bc 0001f8f0
 object utf8_count_inc .text 0001f8f0 0001f924
@@ -638,6 +639,7 @@ object uniconv_from_utf8 .text 000201bc 0002049c
 object uniconv_info .text 0002049c 00020514
 object te_realloc .text 00020514 000205c4
 object str_trim .text 000205c4 00020660
+object tf_read_line .text 00020660 0002073c
 object te_hex .text 0002073c 000207bc
 object utf8_code .text 000207bc 00020948
 object latin1_cmp .text 00020948 000209fc
@@ -727,6 +729,8 @@ object cc_control_value .text 0002a788 0002a7e0
 object cc_sel_value .text 0002a7e0 0002a800
 object cc_input_processed .text 0002a800 0002a8a4
 object base64 .text 0002ddf4 0002e008
+object codec_hex .text 0002e008 0002e198 .rodata 00079710 00079724
+object codec_none_encode .text 0002e198 0002e210
 object codec_none_decode .text 0002e210 0002e268
 object strcodec_deinit .text 0002e268 0002e2ac
 object codec_mgr_init .text 0002e2ac 0002e394
