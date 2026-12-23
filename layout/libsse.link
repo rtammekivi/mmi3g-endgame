@@ -106,6 +106,7 @@ object filter_release .text 00013da4 00013f64
 object reset_levels .text 00013f64 00014164
 object call_17b60 .text 000140e8 00014164
 object mix_rows .text 000147e8 000148a8
+object suppressor_step .text 000148a8 00014d20
 object export_thresholds .text 00014d20 00014e20
 object init_types10 .text 00014e20 00014f84
 object beam_reset .text 00014f84 00015158

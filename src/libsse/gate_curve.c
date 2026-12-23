@@ -1,7 +1,6 @@
-void gate_curve(const float peak, float *const upper, const float low, unsigned short *const hold,
-    const unsigned short holdMax, const float high, float *const lower, const float limit, const float level,
-    const float power, float *const active, unsigned short *const count, const unsigned short countMax,
-    const unsigned frames)
+void gate_curve(float *const upper, const float peak, unsigned short *const hold, const unsigned short holdMax,
+    float *const lower, const float low, const float high, const float limit, const float level, const float power,
+    float *const active, unsigned short *const count, const unsigned short countMax, const unsigned frames)
 {
     float t;
 
