@@ -2552,7 +2552,10 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   in r6 from the start. A local `this` copy, an inline helper, `(char *)this + 0x4fc` and no `c` local give the same.
   Also ruled out: the third argument as a real member by reference, through a reference or pointer local, an inline
   getter, a base class at `+0x4fc` passed as `*this`, a static callee taking `this`, a `const int` local for the 3, an
-  early `return`. The callees are `ViewResult2nd`/`ViewResult(const int &, const T &)`.
+  early `return`. The callees are `ViewResult2nd`/`ViewResult(const int &, const T &)`. In ours expand loads `r4 = this`
+  first and combine folds the data address into the `r6` load after it, so `this` dies there and is tied to r6; the
+  firmware needs the `r6` value set while `this` is still live. A reference or pointer local declared inside the `else`
+  arm, an inline `data()` getter, an `int` local for the 3 and a `self` copy are all folded back the same way.
 - Parked: `0887f664` and its 64-bit twin `0887f428` (`unsigned collectColumnValues(rs, const CHBString &name, list &out)`: rows = rs->count(),
   meta = rs->vfn36 (assert 1999 if null), `out.resize(0, 0)` (0814b1e0), per row `rs->row(i, row)` and per column
   `if (SColumnStatus(0) != meta->column(c, info))` assert 2015, `if (info.name == name) out.append(row.get(c).toUInt())`).
