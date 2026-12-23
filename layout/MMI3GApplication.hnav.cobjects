@@ -341,6 +341,7 @@ split src/MMI3GApplication/browser/CHBEZWorkerThread_messages.cc
 split src/MMI3GApplication/browser/CHBEZUIObserver_errorCode.cc
 split src/MMI3GApplication/browser/CHBEZUIObserver.cc
 split src/MMI3GApplication/browser/CHBEZUIObserver_postCallback.cc
+split src/MMI3GApplication/browser/CHBEZUIObserver_preCallback.cc
 split src/MMI3GApplication/browser/CHBEZWorkerThread_applySettings.cc
 split src/MMI3GApplication/browser/CHBEZWorkerThread_applyPreferences.cc
 split src/MMI3GApplication/browser/CHBEZWorkerThread_init.cc

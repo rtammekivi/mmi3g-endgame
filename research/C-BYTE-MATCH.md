@@ -10795,3 +10795,12 @@ from the final code.
   the call builds all of them before it or destroys its own inside. A failure flag zeroed at the top of the statement
   and set to 1 before the cleanups is `int failed = !a() || !b();` (`TRUTH_ORIF_EXPR` clears the target first), and two
   loops on one register are one counter declared before them (`0863cb50`).
+- **Several error blocks that branch to one `mov #1,r0` and far jump at the last of them** (ours a far jump each, and
+  the frame slots shifted): the checks are one condition, `if (!CHECK(a) || !CHECK(b) || !CHECK(c)) return 1;` with
+  `CHECK(p)` as `((p) ? true : (fail(line, file), false))`. The same line number in every call is the hint.
+- **A zero in a callee-saved register from the top of a block, used for the plain `= 0` stores below it, and a fresh
+  zero later** (ours uses the register there too): the register is a local set to 0 at its declaration and assigned
+  again inside the `if` bodies in between (`const char *locked = 0; ... if (h) { locked = lock(h); text =
+  CHBString(locked); }`). cse gives the zero stores the oldest register that holds 0; skipping over an `if` body
+  (`-fcse-skip-blocks`) keeps that knowledge unless the body sets the register. The copy through it does not show in
+  the code (`mov r0,r5`), so only the fresh zero gives it away (`083b7948`).

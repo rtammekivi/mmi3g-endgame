@@ -4029,24 +4029,6 @@ Parked functions, with the best attempt and what was ruled out:
   same three lines. The pop is the pending stack adjust flushed at the branch and sched2 lifts it above the load, so
   nothing written before the test sits between the two; the search that fills the slot from before the branch must be
   stopped by something after the pop that leaves no code.
-- Parked: `083b7948` (`CHBEZUIObserver::preCallback(CBrowserRequest *, CBrowserReply *)`, 3059 instructions, only registers in cases 13 and 17,
-  the script prompts: the zero stored into the copied request is in `r9` and the `CHBString` constructor in `r12`, ours the other way
-  round, and case 13 passes a fresh zero to the prompt data. The other 16 cases match: named data objects in their own blocks, one
-  variable for both source lengths, one for the issuer and serial lengths. A function-wide zero variable leaves the plain
-  register swap; `do/while(0)`, chained and struct assignment, `memset` and inline setters for the two stores ruled out).
-  Retry (draft `CHBEZUIObserver_preCallback.cc`, 86 masked lines): the old draft has no addresses for the 26 event
-  data constructors and destructors; pairing its literal loads with the firmware's gives them (now in the draft's
-  `asmtree-syms`). Against the current headers the include/skip test needs `bool inclusion = kind == 1 || kind == 16;
-  if (inclusion)` (the `|` form adds `extu.b`). The firmware sets the zero at the top of both prompt cases, before the
-  trace constructor, and keeps it in `r9` in both: one function-level `void *none;` with `none = 0;` as the first
-  statement of each case gives that placement and makes case 17 line up (a per-case variable is a constant
-  equivalence and gets no register in case 17, where the hoisted `memcpy` address takes it). Left: a rotation of three
-  registers in both cases (zero `r13`, trace object `r12`, string constructor `r9`; firmware `r9`, `r13`, `r12`),
-  the `false` of case 13's prompt data passed from the zero register where the firmware loads a new zero, and the
-  three `return 1` at the start: the firmware's first two are `bra` to the third's far jump, ours are three far
-  jumps. Ruled out: the variable declared before or after `result`, initialised at its declaration, `int`, two
-  variables, the assignment further down in the case, a named `bool` for the `false`; for the start an `else if`
-  chain with one `return result` (the result goes to the stack) and cross-jumping on (240 bytes shorter).
 
 - `08071a84` (`CHBProxyMux::proxy(name, known)`): the format string of the failed check and the index searched for in the other
   arm have separate stack slots (268 byte frame), ours share one (256); `known` is tested without `extu.b`, which only
