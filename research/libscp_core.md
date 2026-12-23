@@ -201,12 +201,11 @@ generated from the firmware file.
   falling into the epilogue) comes out with `goto add;` / `goto done;`, but the original's `bt.s` slot holds the
   calloc's `mov #1,r4` and its not-registered block loads the string before `mov r12,r5`; ours puts `mov r12,r5` in the
   slot (35 bytes differ).
-- `ConfigMgr_GetValueIntegerElem` / `ConfigMgr_GetValueIntegerElemDef` (`0xfba4`-`0xfca4`): callees are
-  `ConfigMgr_GetValueStringElem(c, section, key, index, &text, &len)` then `strtoi(text, len, value) != 1` -> 3, and
-  the `Def` one calls `ConfigMgr_GetValueIntegerElem` with `value` on the stack and clamps to `min`/`max`, `9` giving
-  `def`. The else-if chain (as `ConfigMgr_GetValueString`) is the right shape for the logic, but the original has
-  `bt.s <end>; mov #1,r8` / `mov #2,r8` in the guards' slots (error blocks out of line, success inline) where ours
-  keeps `bf.s next; bra end; mov #1,r8` (191 bytes differ); a nested success-first form was not tried.
+- `ConfigMgr_GetValueIntegerElemDef` (`0xfc1c`): calls `ConfigMgr_GetValueIntegerElem` with `value` on the stack and
+  clamps to `min`/`max`, `9` giving `def`. Nested success-first guards and `switch (ret) { default: ret = 3; break;
+  case 0: clamp; break; case 9: *value = def; ret = 0; break; }` match all but the dispatch: the original has
+  `bt DEF; mov #3,r0; bra end; nop` with the `def` block last, ours `bf.s end; mov #3,r0; bra L; mov.l r11,@r8`
+  (12 lines). If/else, early-return and `goto` forms give the same or worse.
 - `CDispatcher_GetSvcConfig` (`0x14a20`): the draft with `GCFStruct_GetNextFV4Name`, a `return 4;` out of the first
   call's failure and one `||` chain of the four guards has the original's block order and strings, but cse knows the
   second guard's `movt r2` is zero and stores that for `*out = NULL` (4 bytes short), where the original has a fresh
@@ -223,7 +222,6 @@ generated from the firmware file.
 - `FUN_000125bc` (entry add, calloc 16): original `o` in `r13`, `c` in `r11`; field store permutations match either
   the registers or the store order, not both.
 - `FUN_00038cb4` (pool post, calloc 12, calls `FUN_000384e4`): 4 bytes; original `mov.l r9,@r0` precedes `mov r0,r5`. Field store orders, `item->a0 = ret`, a block-local pointer copy for the stores, a memory clobber and an `__asm__ ("" : "+r" (item))` before the push do not move the copy behind the first store.
-- `FUN_000178c4` (locked op with out param): original `ret` r8, `o` r9, `out` r10, `a` r11; ours allocates differently.
 - `FUN_0002d148` (`svc_setmode`): the zero stored to the stack local lands in `r1`, the original uses `r0`; the
   `mov r4,r8` / `mov r6,r9` order differs.
 - `FUN_000376f4` (pool add waiter, `(arg, owner)`): `arg == NULL || o == NULL` (`movt`/`or` flag reused as the zero
@@ -241,16 +239,6 @@ generated from the firmware file.
 - `SpeechApiServer_Run` (`0x38130`): matches except that the original has `ret` in `r11` with a `mov r9,r10` copy of
   the server loaded from for `data`, and the `mov #5,r1` failure flag set ahead of the load; ours has `ret` in `r10`
   and `srv` in `r11` (`srv` declared first, `__asm__ ("" : "+r" (srv))` and a `goto` out of the loop tried).
-- `FUN_00032400`, `FUN_00032cc4`, `FUN_000335b4`, `FUN_000342c4` (`ISGcfGdm`/`ISSpm`/`ISPrompter`/`ISRecognizer`
-  version/check senders: mutex, `GCFStruct_Init`, two `GCFStruct_AddGCFAddr` with the service name and the message name,
-  type `3`, value copied from the service, `CDispatcher_SendGCFStruct2Router`, free on failure): the draft with `rc`
-  assigned to `ret` before `if (rc != 0)` has every block; the original issues `mov #0,r9` ahead of `mov r4,r8` in the
-  prologue and has the `pending = 0` store in the `bf.s` slot ahead of the `GCFStruct_Init` address load; ours puts the
-  store after it (declaration order of `ret`/`rc`/`gcf` and the order of the `gcf = NULL` / `pending = 0` stores did not
-  move it). The send as a `static __inline__` helper with its own `ret` and `gcf` local (free on failure inside it), `int`
-  `value` fields, `d = s->disp;` ahead of the field stores and `if (s->pending == 1) { s->pending = 0; if (s->active == 1)
-  ret = helper(s); }` gets all but the prologue: 2 halfwords, `mov r4,r8` scheduled ahead of `mov #0,r9` (an
-  `__asm__ ("" : "+r" (ret))`, a `t = s` copy, `const` parameters and `ret = 0;` as a statement did not swap them).
 - `FUN_0000c0e0`, `FUN_0000c230` (hash list add/remove by name through `FUN_0000be80`/`FUN_0000beac`): not tried beyond
   reading; the removal has the `negc` chains of a `n != NULL && found == 0` loop with a carried `prev`.
 - `FUN_0000e264` (`0xe264`, count elements: `FUN_0000e1b8(o, prefix, key, i, &text, &len)` for `i = 0, 1, ...` while the result is `0`, `*count += 1` per hit, result `9` with `i != 0` ends with `0`; `o == NULL` -> 1, `key == NULL`, `*key == 0`, `count == NULL`, `*count != 0` -> 2): the draft has every block, but the original keeps `ret` in `r2` with the locals' zero (`mov #0,r2` first, `mov r0,r2` after the call) and the "ended" flag at `@(8,r14)` reloaded at the loop test as `!flag & (ret == 0)`; ours puts the zeros and `ret` in `r0` (`rc` local, nested `rc == 9` / `i != 0` tests and plain locals give 44 differing instructions), a `volatile` flag moves the loop counter to `r10` and reorders the whole prologue.
