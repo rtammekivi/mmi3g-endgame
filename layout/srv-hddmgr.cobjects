@@ -5,5 +5,5 @@
 0804cc38 src/srv-hddmgr/fsm_util.c .rodata=08054068 .rodata.fsmStateNames=080544c0 -drop=.rodata.spinRatio
 0804afec src/srv-hddmgr/fsm.c .rodata=08053788 -drop=.rodata.incorrectStep
 0804319c src/srv-hddmgr/hddmgrio.c .rodata=0805170c .data.hddMgrMsgNameNone=08056884 .data.hddMgrMsgNameUnknown=08056888 .data.hddMgrIoMsgNames=0805688c .data.chkfsysArgv=080568f8 .data.dinitArgv=08056908 -drop=.rodata.noName -drop=.text.hddMgrLogMsgInfo
-split src/srv-hddmgr/eide.c
+0804dcf0 src/srv-hddmgr/eide.c .rodata=08054518 -drop=.text.eideSetApmLevel
 split src/srv-hddmgr/confparser.c

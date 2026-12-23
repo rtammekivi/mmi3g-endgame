@@ -143,6 +143,37 @@ int eideSetPowerMode(eide_t *eide, unsigned mode)
     return ret;
 }
 
+static int eideSetApmLevel(eide_t *eide, unsigned level)
+{
+    struct eide_pmode req;
+    int ret = EOK;
+    int done = 0;
+    int i;
+
+    if (eide == NULL)
+        return EINVAL;
+    if (eide->path == NULL)
+        return EINVAL;
+    memset(&req, 0, sizeof(req));
+    req.op = 2;
+    req.mode = level;
+    if (hddMgrTraceLevel > 5)
+        hddMgrLogInfo(0, "Setting EIDE APM level %d.", level);
+    for (i = 0; i < eide->retries; i++) {
+        if ((ret = devctl(eide->fd, DCMD_EIDE_POWER_MODE, &req, sizeof(req), NULL)) == EOK) {
+            done = 1;
+            break;
+        }
+        eideReopen(eide);
+    }
+    if (!done) {
+        eide->error = ret;
+        eide->errors++;
+        hddMgrLogWarning(0, "Unable to set EIDE APM level %d (error: %s).", level, strerror(ret));
+    }
+    return ret;
+}
+
 int eideGetPowerMode(eide_t *eide, unsigned *mode)
 {
     struct eide_pmode req;
