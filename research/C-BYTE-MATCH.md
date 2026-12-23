@@ -10766,3 +10766,12 @@ from the final code.
   first one the branch is below 50%: the firmware tests a `bool`, `static inline bool isValid(int state) { return state
   == 2; }` or a `bool` local. A test of a `bool` against 0 gets no opcode prediction, and combine still folds it into
   the same `cmp/eq #2; bf`. Read the `.bp` dump (`Predictions for insn`) before trying source orders (`08945b68`).
+- **Error blocks laid out in front of the code that branches back to them** (in source order, right after the previous
+  arm's `bra`, each ending in a `bra` to one flag test): the checks sit in a real loop that runs once, `for (;;) { if
+  (!f) { error(); failed = 1; break; } ...; break; }`. loop.c (`find_and_verify_loops`) moves a block that ends in a
+  jump out of the loop to the nearest barrier in front of the exit target and inverts the test. `do { } while (0)` is
+  a null loop without loop notes and keeps the blocks in line, as do `if/else` chains and nests.
+- **A flag set to 1 and tested right after the jump (`mov #1,r13; bra; cmp/pl r13`) where ours jumps past the test**:
+  jump bypass threads an edge only into a block of one compare insn and the jump. `!(failed & 1)` is two insns at that
+  point (and, compare), combine makes them the `cmp/pl` later. `!failed`, `== 0`, `!= 1` and `< 1` on `int`, `bool`
+  and `unsigned char` flags are all threaded (`083c6e68`).

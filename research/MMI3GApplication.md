@@ -4038,8 +4038,6 @@ Parked functions, with the best attempt and what was ruled out:
   again. Ruled out: that local with and without `barWidth`/`barHeight`/`width` locals, an inline setter taking
   count, width and height (the constant is then loaded last), an inline `capCount()`. Open: a second use or set of the
   count that leaves no code.
-- Parked: `083c6e68` (`CHBSharedFileManager::open`: the firmware places all error blocks before the code that jumps to them and
-  tests the error flag afterwards; an `if/else if` chain puts them in line and threads the test).
 - Parked: `083ccc28` (`CGDriveFsmHandler::processCommand`, 1 instruction: the firmware pops the first trace's stack arguments before it loads
   `m_loaderInfoReceived`, ours fills the branch's delay slot with the pop. Block and `do/while(0)` wrappers, getters by value and
   reference, `switch`, and an `else` body ruled out).

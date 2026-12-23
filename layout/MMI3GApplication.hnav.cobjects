@@ -374,6 +374,7 @@ split src/MMI3GApplication/dvd/CGDriveImpl.cc
 split src/MMI3GApplication/browser/CHBBrowserVScrollbarAudi.cc
 split src/MMI3GApplication/browser/CBrowserScrollbar_create.cc
 split src/MMI3GApplication/browser/CHBSharedFileManager.cc
+split src/MMI3GApplication/browser/CHBSharedFileManager_open.cc
 split src/MMI3GApplication/browser/CHBSmartSharedMem.cc
 split src/MMI3GApplication/browser/CHBEZPlusFile.cc
 split src/MMI3GApplication/browser/CHBEZPlusSlim.cc
