@@ -20,13 +20,26 @@ void readBitArray(const char *data, int stride, unsigned position, const void *,
 }
 
 template <typename Index, typename Value, typename Target>
-void readLookupArray(const char *data, int stride, unsigned position, const void *table, unsigned count, void *target,
-                     int targetStride)
+void readLookupArray(const char *data, int stride, unsigned position, const void *table, const unsigned count,
+                     void *const target, int targetStride)
 {
     const char *source = data + position;
     char *out = static_cast<char *>(target);
     for (unsigned left = count; left > 0; left--) {
         *reinterpret_cast<Target *>(out) = static_cast<const Value *>(table)[*reinterpret_cast<const Index *>(source)];
+        source += stride;
+        out += targetStride;
+    }
+}
+
+template <typename Value, typename Target>
+void readValueArray(const char *data, int stride, unsigned position, const void *, const unsigned count,
+                    void *const target, int targetStride)
+{
+    const char *source = data + position;
+    char *out = static_cast<char *>(target);
+    for (unsigned left = count; left > 0; left--) {
+        *reinterpret_cast<Target *>(out) = *reinterpret_cast<const Value *>(source);
         source += stride;
         out += targetStride;
     }
