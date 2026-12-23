@@ -2708,7 +2708,10 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Record destructors: the complete one needs `-fno-optimize-sibling-calls`, the deleting one normal flags (its
   `delete` is a sibcall).
 - Parked:
-  - `092d546c` family (6, and `092747ac` 5 with 8-byte elements): binary search returning `lo`; all matches but the
+  - `092d5a30` (`CGGROpenGL::knownTiles`): 42 of 176 lines differ, 404 bytes instead of 408. The original keeps the tile array in
+  `r13` and `this` on the stack, and tests the last loop's entry as `count != 0`; returning through the parameter, declaring the
+  index earlier and value accessors do not change that.
+- `092d546c` family (6, and `092747ac` 5 with 8-byte elements): binary search returning `lo`; all matches but the
     second compare's `bf`: GCC fills its slot with the loop's `cmp/pl` from the target, the original leaves it
     unfilled (32 forms).
   - `09229394`: the handle's zero comes from a fresh `mov #0`, ours reuses the result register (6 orders).

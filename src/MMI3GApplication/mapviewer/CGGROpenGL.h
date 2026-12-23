@@ -42,6 +42,7 @@ private:
 
 class CGGRRenderer {
 public:
+    void setMode(int mode) __asm__("FUN_092f68b8");
     virtual void unused0();
     virtual void unused1();
     virtual void unused2();
@@ -119,7 +120,76 @@ public:
     void release() __asm__("FUN_0931dea0");
 
 private:
-    int m_0[24];
+    int m_0[8];
+};
+
+class CGGRTileList {
+public:
+    int count() const { return m_count; }
+    CGGRTile *&operator[](int index) __asm__("FUN_092d4d88");
+
+private:
+    int m_count;
+    int m_capacity;
+    CGGRTile **m_data;
+    CGGRTile *m_default;
+};
+
+class CGGRSortedTileList : public CGGRTileList {
+public:
+    int find(CGGRTile *const &tile) const __asm__("FUN_092d59cc");
+
+private:
+    int m_allowsDuplicates;
+    int m_compare;
+};
+
+class CGGRSurfaceIds {
+public:
+    int &operator[](int index) __asm__("FUN_0806baf8");
+
+private:
+    int m_0[4];
+};
+
+class CHBJob;
+class CHBJobId;
+
+class CGGRJobs {
+public:
+    CHBJobId add(CHBJob *job, unsigned priority) __asm__("FUN_08c77c64");
+
+private:
+    int m_0[10];
+};
+
+class CGGRTextureImage;
+
+class CGGRNameContext {
+public:
+    void releaseNames(int context) __asm__("FUN_09286728");
+
+    int m_0[333];
+    int m_context;
+    int m_1336[77];
+    int m_mutex[1];
+};
+
+struct CGGRNameView {
+    int m_0[8596];
+    CGGRNameContext m_names;
+};
+
+class CGGRCapture {
+public:
+    const SGGRPosition &size() const __asm__("FUN_080d2ca4");
+};
+
+struct CGGRCaptureTarget {
+    int m_0[130];
+    int m_isEnabled;
+    int m_524[34];
+    CGGRCapture m_capture;
 };
 
 class SGGRRect {
@@ -134,8 +204,15 @@ class CGGRSurface {
 public:
     void drawImage(const SGGRPosition &size, const CGGRImage *image, const SGGRRect &target, const SGGRPosition &origin, const SGGRColor &color, int isBlended) __asm__("FUN_08d09450");
     void setSize(const SGGRPosition &size) __asm__("FUN_08d07f44");
+    void prepare(const SGGRPosition &size) __asm__("FUN_08d08be4");
+    void deactivate() __asm__("FUN_08d07e38");
+    void beginCapture(int surface) __asm__("FUN_08d075c4");
+    void capture(const SGGRPosition &size, const CGGRCapture &capture) __asm__("FUN_08d07ef4");
+    void endCapture() __asm__("FUN_08d075d2");
     int draw(int, int, int, int) __asm__("FUN_08d07f90");
     void finish() __asm__("FUN_08d09418");
+    int kind() const __asm__("FUN_08d0e108");
+    void swap(const SGGRPosition &size) __asm__("FUN_08d07f60");
 
 private:
     int m_0[28];
@@ -144,6 +221,13 @@ private:
 class CGGRSemaphore {
 public:
     int signal() __asm__("FUN_08080678");
+    int wait(int timeout) __asm__("FUN_080804bc");
+    int isSignaled()
+    {
+        if (wait(0))
+            return 1;
+        return 0;
+    }
 
 private:
     int m_0[8];
@@ -188,6 +272,12 @@ public:
     void setTransform(int, const SGGRPosition &center, const SGGRLimits &limits, float angle, float scale, const SGGRPosition &size) __asm__("FUN_092d4ae4");
     void setTransform(CGGRTransform &transform, const SGGRPosition &center, float angle, float scale, const SGGRPosition &size) __asm__("FUN_092d3038");
     void setHighlighted(int isHighlighted) __asm__("FUN_092d5410");
+    void capture() __asm__("FUN_092d4b74");
+    int finish(int *result) __asm__("FUN_092d36bc");
+    CGGRTile *tile(int index) __asm__("FUN_092d5154");
+    void setMapType(const unsigned &type) __asm__("FUN_092d2dc0");
+    CGGRTextureImage *createTexture(int width, int height, int hasAlpha, const void *pixels) __asm__("FUN_092d8740");
+    CGGRTile **knownTiles(CGGRTile **tiles, unsigned &count) __asm__("FUN_092d5a30");
     void drawShape(int, int, int, int, int, int, int, int, int) __asm__("FUN_092d460a");
     CGGRRenderer *renderer(int type) const __asm__("FUN_092d4300");
     void finishSurfaces() __asm__("FUN_092d4598");
@@ -230,6 +320,53 @@ public:
     virtual void unused26();
     virtual void unused27();
     virtual int readPixels(int width, int height, int offset, CGGRPixelBuffer *pixels);
+    virtual void unused29();
+    virtual void unused30();
+    virtual void unused31();
+    virtual void unused32();
+    virtual void unused33();
+    virtual void unused34();
+    virtual void unused35();
+    virtual void unused36();
+    virtual void unused37();
+    virtual void unused38();
+    virtual void unused39();
+    virtual void unused40();
+    virtual void unused41();
+    virtual void unused42();
+    virtual void unused43();
+    virtual void unused44();
+    virtual void unused45();
+    virtual void unused46();
+    virtual void unused47();
+    virtual void unused48();
+    virtual void unused49();
+    virtual void unused50();
+    virtual void unused51();
+    virtual void unused52();
+    virtual void unused53();
+    virtual void unused54();
+    virtual void unused55();
+    virtual void unused56();
+    virtual void unused57();
+    virtual void unused58();
+    virtual void unused59();
+    virtual void unused60();
+    virtual void unused61();
+    virtual void unused62();
+    virtual void unused63();
+    virtual void unused64();
+    virtual void unused65();
+    virtual void unused66();
+    virtual void unused67();
+    virtual void unused68();
+    virtual void unused69();
+    virtual void unused70();
+    virtual void unused71();
+    virtual void unused72();
+    virtual void unused73();
+    virtual void unused74();
+    virtual void drawFrame(int *result);
 
 private:
     typedef CHBSortedList<CGGRLineStyle *, CHBCompareKeys<CGGRLineStyle *> > CLineStyles;
@@ -238,7 +375,9 @@ private:
 
     int m_4[7];
     CGGRPainter m_painter;
-    int m_33[38];
+    SGGRPosition m_textureSize;
+    CGGRMutex m_drawMutex;
+    int m_48[35];
     CLineStyles m_lineStyles;
     CAreaStyles m_areaStyles;
     CGGRTile *m_tile;
@@ -246,6 +385,8 @@ private:
     int m_isDrawing;
     CGGRReleasedTile *m_releasedTiles;
     CGGRTileCache m_tileCache;
+    CGGRJobs m_jobs;
+    CGGRSortedTileList m_tiles;
     CImages m_images;
     int m_388[2];
     CGGRSurface m_surface;
@@ -257,7 +398,10 @@ private:
     CGGRRenderer *m_renderer;
     CGGRRenderer *m_lastRenderer;
     SGGRPosition m_size;
-    int m_556[103];
+    CGGRMutex m_frameMutex;
+    int m_560[85];
+    int m_type;
+    int m_904[16];
     CGGRSemaphore m_semaphore;
     int m_surfaceCount;
     int m_1004;
@@ -265,6 +409,13 @@ private:
     int m_isStarted;
     int m_1124[12];
     int m_hasBounds;
+    int m_1176[34];
+    CGGRTile **m_oldTiles;
+    int m_1316;
+    CGGRTileList m_newTiles;
+    CGGRSurfaceIds m_captureSurfaces;
+    int m_1352[3];
+    CGGRCaptureTarget *m_capture;
 };
 
 #endif

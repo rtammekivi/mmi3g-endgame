@@ -211,7 +211,8 @@ public:
 };
 
 struct SGGRTileState {
-    int m_0[25];
+    int m_level;
+    int m_4[24];
     int m_kind;
 };
 
@@ -304,7 +305,7 @@ struct SGGRMapStyles {
 
 struct SGGRTileData {
     const CGGRTileGeometry *m_geometry;
-    int m_4[2];
+    unsigned long long m_id;
     CGGRTileOwner *m_owner;
 };
 
@@ -316,6 +317,8 @@ public:
     CGGRTileData &operator=(const CGGRTileData &other) __asm__("FUN_0925a66c");
     const SGGRTileData *operator->() const { return m_data; }
     bool isNull() const { return m_data == 0; }
+    const int &level() const { return m_data->m_owner->state()->m_level; }
+    const unsigned long long &id() const { return m_data->m_id; }
     int isValid() const
     {
         if (isNull()) {
@@ -444,6 +447,7 @@ public:
     void draw(SGGRDrawContext *context) __asm__("FUN_092d0f7c");
     void drawTextured(SGGRDrawContext *context) __asm__("FUN_092d1108");
     void buildLists(SGGRDrawContext *context) __asm__("FUN_092d11ec");
+    const CGGRTileData &data() const { return m_data; }
     void loadBuffers(SGGRDrawContext *context) __asm__("FUN_092cf858");
     void loadPlainData() __asm__("FUN_092cf490");
     void loadTexturedData() __asm__("FUN_092cf4c4");
