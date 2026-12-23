@@ -120,6 +120,30 @@ void starter_dump(void)
     }
 }
 
+starter_t *starter_find(const char *name, int *pos)
+{
+    starter_t *st;
+    int i;
+
+    if (name != NULL && pos != NULL) {
+        st = starters.first;
+        *pos = 0;
+        while (st != NULL) {
+            if (st->names != NULL) {
+                for (i = 0; st->names[i] != NULL; i++) {
+                    if (st->names[i][0] != '\0' && strcmp(name, st->names[i]) == 0) {
+                        MC_DEBUG(3, 0x10, " -> %02d: %s\n", *pos, st->argv[0]);
+                        return st;
+                    }
+                }
+            }
+            st = st->next;
+            (*pos)++;
+        }
+    }
+    return NULL;
+}
+
 void starter_sort(void)
 {
     starter_t *st = NULL;
