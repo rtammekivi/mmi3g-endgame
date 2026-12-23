@@ -4,6 +4,9 @@
 #pragma interface
 
 class CGDrawObject;
+struct CGDrawVector;
+struct CGDrawBox;
+struct CGDrawPolyline;
 struct CGDrawTileContent;
 
 extern "C" void *memset(void *, int, unsigned);
@@ -58,11 +61,12 @@ public:
     virtual void v7();
     virtual void v8();
     virtual void v9();
-    virtual void v10();
-    virtual void v11();
+    virtual CGDrawObject *begin(float scale, float angle, const CGDrawVector &position, const CGDrawBox &box,
+                                int isVisible, int first, int last);
+    virtual void draw(const CGDrawPolyline &line, int style, int limit);
     virtual void v12();
     virtual void v13();
-    virtual void v14();
+    virtual void end();
     virtual void release(CGDrawObject *object);
 };
 
@@ -85,6 +89,12 @@ struct CGDrawShapePoint {
     int y() const { return m_position.m_y; }
 
     CGDrawPoint m_position;
+    int m_8[2];
+};
+
+struct CGDrawStreetPoint {
+    int m_x;
+    int m_y;
     int m_8[2];
 };
 
@@ -189,7 +199,9 @@ public:
 struct CGDrawElement {
     short m_kind;
     unsigned short m_style;
-    char m_4[22];
+    char m_4[14];
+    unsigned char m_shape;
+    char m_19[7];
     unsigned char m_type;
     char m_27[5];
 };
@@ -232,6 +244,8 @@ public:
 
 int readPoints(const CGDrawTileData *data, unsigned short element, unsigned short first, int isReversed,
                unsigned short count, CGDrawShapePoint *points) __asm__("FUN_09246dc0");
+int readPoints(const CGDrawTileData *data, unsigned short element, unsigned short first, int isReversed,
+               unsigned short count, CGDrawStreetPoint *points) __asm__("FUN_09246dc0");
 
 struct CGDrawArea {
     CGDrawArea(const CGDrawPoint &corner, const CGDrawPoint &size);
@@ -266,6 +280,7 @@ class CGDrawTilePointer {
 public:
     CGDrawTilePointer();
     CGDrawTilePointer(const CGDrawTilePointer &other);
+    CGDrawTilePointer &operator=(const CGDrawTilePointer &other) __asm__("FUN_0925a66c");
     ~CGDrawTilePointer();
     CGDrawTileContent *operator->() const { return m_content; }
     int isValid() const
@@ -388,8 +403,20 @@ struct CGDrawRoute {
 
 class CGDrawRouteStyle;
 
+struct CGDrawStreetStyle {
+    int m_0[3];
+    int m_line;
+};
+
+struct CGDrawStreetStyles {
+    CGDrawStreetStyle *find(const CGDrawElement &element) const __asm__("FUN_09268db4");
+};
+
 struct CGDrawStyles {
     CGDrawRouteStyle *find(const CGDrawElement &element) const __asm__("FUN_0926da38");
+
+    char m_0[1348];
+    CGDrawStreetStyles m_streets;
 };
 
 struct CGDrawVector {
@@ -419,6 +446,51 @@ struct CGDrawCornerList {
     int m_count;
 };
 
+struct CGDrawBox {
+    CGDrawBox();
+
+    int m_values[4];
+};
+
+struct CGDrawPolyline {
+    CGDrawPolyline();
+    ~CGDrawPolyline();
+    void insert(int index, int n, const CGDrawPoint *points) __asm__("FUN_09256f60");
+    void append(const CGDrawPoint &point) { insert(m_count, 1, &point); }
+
+    int m_count;
+    int m_capacity;
+    CGDrawPoint *m_data;
+    CGDrawPoint m_default;
+};
+
+struct CGDrawPolylineList {
+    CGDrawPolylineList();
+    ~CGDrawPolylineList();
+    const CGDrawPolyline &at(int index) const __asm__("FUN_09338c80");
+    void insert(int index, int n, const CGDrawPolyline *lines) __asm__("FUN_0933d1c0");
+    void append(const CGDrawPolyline &line) { insert(m_count, 1, &line); }
+    int count() const { return m_count; }
+
+    int m_count;
+    int m_capacity;
+    CGDrawPolyline *m_data;
+    CGDrawPolyline m_default;
+};
+
+struct CGDrawStreet {
+    unsigned long long m_segment __attribute__((packed, aligned(4)));
+    int m_id;
+    int m_element;
+};
+
+struct CGDrawStreetList {
+    const CGDrawStreet &at(int index) const __asm__("FUN_09285e2c");
+    int count() const { return m_count; }
+
+    int m_count;
+};
+
 class CGDrawJobOwner {
 public:
     CGDrawObjectQueue &queue() const { return *m_queue; }
@@ -437,8 +509,10 @@ public:
     CGDrawObjectQueue *m_queue;
     char m_428[100];
     int m_isViewChanged;
-    char m_532[56];
+    char m_532[52];
+    CGDrawStreetList *m_streets;
     CGDrawObjectList m_objects;
+    int m_streetLayers[5];
 };
 
 class CGDrawCamera {
@@ -558,6 +632,10 @@ public:
         __asm__("FUN_0933b844");
     CGDrawTilePointer findContent(unsigned long long segment, int id, CGDrawTileRequest *const *requests, int count) const
         __asm__("FUN_093386ec");
+    void appendStreet(CGDrawPolylineList &lines, int index, CGDrawTilePointer content, int &style) const
+        __asm__("FUN_0933d32c");
+    void drawStreets(CGDrawTileRequest *const *requests, int count) __asm__("FUN_0933d438");
+    void createStreetLayers(int style) __asm__("FUN_0933878c");
 
 private:
     int m_0[9];

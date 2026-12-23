@@ -10628,3 +10628,4 @@ split src/MMI3GApplication/mapviewer/CGDrawJob_calcBaseShift.cc
 split src/MMI3GApplication/mapviewer/CGDrawJob_splitRoute.cc
 split src/MMI3GApplication/mapviewer/CGDrawJob_checkTiles.cc
 split src/MMI3GApplication/mapviewer/CGGRLineRasterizer.cc
+split src/MMI3GApplication/mapviewer/CGDrawJob_streets.cc
