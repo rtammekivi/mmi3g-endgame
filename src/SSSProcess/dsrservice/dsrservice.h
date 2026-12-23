@@ -1,18 +1,22 @@
 typedef unsigned short u16;
 
 struct DynString {
-    const char *text;
+    char *text;
+    int f4;
+    int size;
 };
 
 struct DsrMessage {
     int type;
     int f4[2];
     struct DynString *id;
-    int f16;
+    struct DynString *name;
 };
 
 struct AudioStream {
-    int f0[8];
+    int f0[6];
+    int (*alloc)(struct AudioStream *stream, int type, void **msg, int size);
+    int (*put)(struct AudioStream *stream, void *msg, int timeout);
     int (*control)(struct AudioStream *stream, int command, int arg);
 };
 
@@ -101,7 +105,8 @@ struct SSDsr {
     int training;
     int f192;
     int audioState;
-    int f200[3];
+    int f200[2];
+    int monitorWrite;
     struct DsrComponent *params;
     struct DsrGrammar *grammars;
     void *pdb;

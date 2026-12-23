@@ -10,10 +10,10 @@ void StarRecDict_Free(struct StarRecDict **handle)
         STARREC_FREE(dict->f20);
         STARREC_FREE(dict->f28);
         STARREC_FREE(dict->f52);
-        STARREC_FREE(dict->f48);
-        STARREC_FREE(dict->f44);
-        STARREC_FREE(dict->f76);
-        STARREC_FREE(dict->f68);
+        STARREC_FREE(dict->wordOffsets);
+        STARREC_FREE(dict->words);
+        STARREC_FREE(dict->text);
+        STARREC_FREE(dict->names);
         STARREC_FREE(*handle);
     }
 }

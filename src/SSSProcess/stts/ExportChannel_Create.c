@@ -49,8 +49,8 @@ int ExportChannel_Create(void **out, struct ChanPort *port)
             chan->info = 0;
             chan->f76[1] = 0;
             chan->connection = 0;
-            chan->f88[0] = 0;
-            chan->f88[1] = 0;
+            chan->f88 = 0;
+            chan->parser = 0;
             chan->queue = 0;
             chan->f100 = 0;
             if (MsgQueue_Init(&chan->queue, 100) != 0

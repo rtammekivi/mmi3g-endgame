@@ -6,7 +6,8 @@ struct SegFrame {
     int energy;
     int f8;
     char speech;
-    short f14;
+    char active;
+    char voice;
     short state;
     char f18;
     char f19;

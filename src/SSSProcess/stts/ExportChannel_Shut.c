@@ -36,19 +36,19 @@ int ExportChannel_Shut(struct ExportOps *ops)
                 if (StarRec_PAL_ThreadDeInit((void **)&chan->f100) != 0)
                     ret = 4;
             }
-            if (chan->f88[0] != 0) {
+            if (chan->f88 != 0) {
                 if (chan->connection != 0) {
                     if (sss_close(chan->connection) == 0)
                         ret = 4;
                     else
                         chan->connection = 0;
                 }
-                if (StarRec_PAL_ThreadWait((void *)chan->f88[0], &status) != 0)
+                if (StarRec_PAL_ThreadWait((void *)chan->f88, &status) != 0)
                     ret = 4;
-                if (StarRec_PAL_ThreadDeInit((void **)&chan->f88[0]) != 0)
+                if (StarRec_PAL_ThreadDeInit((void **)&chan->f88) != 0)
                     ret = 4;
             }
-            if (chan->f88[1] != 0 && GCFParse_DeInit((void **)&chan->f88[1]) != 0)
+            if (chan->parser != 0 && GCFParse_DeInit((void **)&chan->parser) != 0)
                 ret = 4;
             if (chan->f76[1] != 0 && GCFParse_DeInit((void **)&chan->f76[1]) != 0)
                 ret = 4;

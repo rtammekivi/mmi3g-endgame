@@ -10556,3 +10556,16 @@ from the final code.
   into the slot, and the loop's `bf.s` taking it again, where a pointer test leaves both `bt`/`bf` bare. dbr copies
   from a target it does not own only when the branch is not predicted to fall through, and the pointer rule puts the
   skip at 19% (`cdispatcher_removeroutingaddr.c`).
+- **A `char` buffer initialiser owns `.rodata`**: `char buf[N] = "";` emits its own N zero bytes, which a function compare
+  does not show but the link does (`s_... is not in a unit`). Where the firmware copies from a string other files use too,
+  write `*buf = s_x[0]; memset(buf + 1, 0, N - 1);` with the `extern`; where the bytes are the function's own, keep
+  the initialiser and give the object its `.rodata=` address (SSSProcess `Rps_GetParams`, `DecoderTts_Create`).
+- **Two registers for one pointer from the entry on**: a second variable set from the parameter (`const char *base =
+  data;` with `data` itself as the cursor), and where the copy comes after the `memcpy`/`memset` of a local buffer, a
+  declaration placed below that buffer's (SSSProcess `Spellm_GetDataInfo`, `STTS_ConvertText`).
+- **String address in a high-priority register over a chain of name tests**: one `name` variable assigned inside each
+  condition (`if (Match(name = s_x, &pos))`) and used again in the arm (SSSProcess `STTS_GetOptions`).
+- **Two zero tests joined with `movt; movt; and` where ours has `or; tst`**: the two pointers differ in type (`int *` and
+  `unsigned int *`); fold merges the loads of equal types (SSSProcess `Spellm_GetDataInfo`).
+- **Store left ahead of a `bra` whose slot repeats the target's first insn** (`mov.b r7,@(r0,r4); bra L+2; tst r8,r8`)
+  where every sibling arm has its store in the slot: the member is `volatile` (SSSProcess `Spellm_SetParam`).

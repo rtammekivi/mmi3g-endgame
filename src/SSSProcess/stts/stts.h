@@ -45,14 +45,17 @@ struct Stts {
     int f0[6];
     void *mutex;
     int f28;
-    int f32[257];
-    struct SttsConfig *config;
-    int f1064[5];
+    int f32;
+    char voice[512];
+    char lang[8];
+    int f556[4];
+    char f572[512];
     int bufferSize;
     void *buffer;
     int f1092;
     struct DynString *converted;
-    int f1100[2];
+    char *ansi;
+    int ansiSize;
     void *queue;
     int f1112[4];
     int type;
@@ -209,7 +212,8 @@ struct Chan {
     void *reply;
     int f76[2];
     void *connection;
-    int f88[2];
+    int f88;
+    void *parser;
     void *queue;
     int f100;
 };
@@ -283,7 +287,7 @@ int MsgQueue_ReceiveMsg(void *queue, void **msg);
 int MsgQueue_DeInit(void **queue);
 extern struct Stts *d_0817f9f0;
 int STTS_SynthText(struct Stts *stts, void *handle, const char *text) __asm__("FUN_080de6c4");
-int STTS_SynthBlock(struct Stts *stts, void *handle, void *data, int size) __asm__("FUN_080ddf2c");
+int STTS_GetOptions(struct SttsEngine *engine, struct Stts *stts, char *text, int size) __asm__("FUN_080ddf2c");
 int ShiftStream_Run(struct ShiftStream *stream) __asm__("FUN_08112b10");
 int ShiftStream_GetFlags(struct ShiftStream *stream) __asm__("FUN_080db244");
 void internStarRec_PAL_free(void *p);
@@ -356,9 +360,12 @@ int Svox_GetPitch(struct Svox *svox, int *value) __asm__("FUN_080e2cdc");
 int STTS_SetSpeed(struct Stts *stts, int value) __asm__("FUN_080ddb4c");
 int STTS_SetVolume(struct Stts *stts, int value) __asm__("FUN_080ddbc8");
 int STTS_SetPitch(struct Stts *stts, int value) __asm__("FUN_080ddc44");
-int STTS_SetSpeedInRange(struct Stts *stts, int value, int min, int max) __asm__("FUN_080ddba0");
-int STTS_SetVolumeInRange(struct Stts *stts, int value, int min, int max) __asm__("FUN_080ddc1c");
-int STTS_SetPitchInRange(struct Stts *stts, int value, int min, int max) __asm__("FUN_080ddc98");
+void STTS_SetSpeedInRange(struct Stts *stts, int value, int min, int max, const char *engine)
+    __asm__("FUN_080ddba0");
+void STTS_SetVolumeInRange(struct Stts *stts, int value, int min, int max, const char *engine)
+    __asm__("FUN_080ddc1c");
+void STTS_SetPitchInRange(struct Stts *stts, int value, int min, int max, const char *engine)
+    __asm__("FUN_080ddc98");
 int STTS_GetSpeed(struct Stts *stts, int *value) __asm__("FUN_080ddcc0");
 int STTS_GetVolume(struct Stts *stts, int *value) __asm__("FUN_080ddd08");
 int STTS_GetPitch(struct Stts *stts, int *value) __asm__("FUN_080ddd50");
@@ -397,7 +404,7 @@ int STTS_SetBuffer(void *handle, struct Stts *stts, void *buffer, int size) __as
 int STTS_AppendSlash(struct DynString *path) __asm__("FUN_080df440");
 int STTS_LoadConfig(void **mgr, const char *path) __asm__("FUN_080dcd10");
 int STTS_CheckEngine(struct SttsEngine *engine) __asm__("FUN_080dcce8");
-int STTS_LoadDecoders(struct Stts *stts, int a, int b) __asm__("FUN_080ddf08");
+int STTS_LoadDecoders(struct SttsEngine *engine, int a, int b) __asm__("FUN_080ddf08");
 int STTS_PutSamples(struct Stts *stts, void *a, void *data, void *size) __asm__("FUN_080de394");
 int SttsJob_Stop(struct SttsJob *job) __asm__("FUN_080dc30c");
 void STTS_FireText(char *text, void *callback) __asm__("FUN_080dcc70");
@@ -416,7 +423,8 @@ int Tag_CopyUntil(const char *end, char *value, const char **pos) __asm__("FUN_0
 int Tag_ReadAttribute(const char *name, char *value, const char **pos) __asm__("FUN_080e0acc");
 int Tag_ReadIdAttribute(const char *name, char *value, const char **pos) __asm__("FUN_080e0b5c");
 int SttsIo_Free(void *io) __asm__("FUN_080e144c");
-int SttsIo_Create(void **buf, void **io, unsigned int size, unsigned int cap) __asm__("FUN_080e165c");
+int SttsIo_Create(void **buf, void **io, unsigned int size, unsigned int cap, int owned)
+    __asm__("FUN_080e165c");
 int Player_Release(struct Player *player, struct PlayItem **item) __asm__("FUN_080e22e0");
 int Tag_AppendPhoneme(struct DynString *s, const char *alphabet, const char *phonemes, const char *text)
     __asm__("FUN_080e377c");

@@ -115,13 +115,19 @@ struct DataBuf {
 };
 
 struct PreFilter {
-    int f0;
+    int hop;
     int size;
     int first;
     int count;
-    int f16;
-    int f20;
+    int fft;
+    const float *window;
     float *state;
+    float *work;
+};
+
+struct Features {
+    float *data;
+    int shift;
 };
 
 struct FftWork {

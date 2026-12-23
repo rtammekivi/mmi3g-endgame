@@ -1,7 +1,7 @@
 /* asmtree-cflags: -gcc=3.4 -Os -fno-gcse -fno-omit-frame-pointer */
 #include "chart.h"
 
-int Grammar_Enable(struct Grammar *grammar, int unused, int id, unsigned int mask)
+int Grammar_Enable(struct Grammar *grammar, struct Grammar *base, int id, unsigned int mask)
 {
     int n = 0;
 
