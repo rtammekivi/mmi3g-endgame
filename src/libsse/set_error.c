@@ -8,6 +8,11 @@ typedef struct {
 
 extern const char g_empty[] __attribute__((visibility("hidden")));
 extern const char g_unknown[] __attribute__((visibility("hidden")));
+extern const char g_bad_fft[] __attribute__((visibility("hidden")));
+extern const char g_bad_filter[] __attribute__((visibility("hidden")));
+extern const char g_unavailable[] __attribute__((visibility("hidden")));
+extern const char g_diag_busy[] __attribute__((visibility("hidden")));
+extern const char g_diag_none[] __attribute__((visibility("hidden")));
 
 const char g_not_allowed[] __attribute__((visibility("hidden"))) = "parameter change is not allowed";
 const char g_bad_data[] __attribute__((visibility("hidden"))) = "invalid parameter data";
@@ -77,19 +82,19 @@ void set_error(SSE *h, int code)
         StarRec_PAL_strncpy(((SseHandle *)h)->msg, "invalid number of input or output channels", 200);
         break;
     case 0x114:
-        StarRec_PAL_strncpy(((SseHandle *)h)->msg, "invalid fft length", 200);
+        StarRec_PAL_strncpy(((SseHandle *)h)->msg, g_bad_fft, 200);
         break;
     case 0x115:
-        StarRec_PAL_strncpy(((SseHandle *)h)->msg, "invalid filter length", 200);
+        StarRec_PAL_strncpy(((SseHandle *)h)->msg, g_bad_filter, 200);
         break;
     case 0x119:
-        StarRec_PAL_strncpy(((SseHandle *)h)->msg, "functionality not available", 200);
+        StarRec_PAL_strncpy(((SseHandle *)h)->msg, g_unavailable, 200);
         break;
     case 0x700:
-        StarRec_PAL_strncpy(((SseHandle *)h)->msg, "diagnostic in progress", 200);
+        StarRec_PAL_strncpy(((SseHandle *)h)->msg, g_diag_busy, 200);
         break;
     case 0x701:
-        StarRec_PAL_strncpy(((SseHandle *)h)->msg, "diagnostic test result not available", 200);
+        StarRec_PAL_strncpy(((SseHandle *)h)->msg, g_diag_none, 200);
         break;
     case 0:
         StarRec_PAL_strncpy(((SseHandle *)h)->msg, g_empty, 200);

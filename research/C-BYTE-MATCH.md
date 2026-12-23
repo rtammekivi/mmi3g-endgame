@@ -10644,3 +10644,5 @@ from the final code.
 - A call through `r0` (`bsrf r0`) means the callee is declared `void` in that file: with a returned value `r0` is born at the call and the address goes to `r1`.
 - `a != 0 && b >= 0` after `a` was already tested leaves the store-flag form of `b >= 0` and an `and #1`. A switch on an enum compares unsigned (`cmp/hi`), and its case blocks are laid out in source order whatever order the tests run in.
 - A store in the delay slot of a switch range check can be the `default:` arm: dbr hoists it when every case overwrites the value.
+- In a chain `a && b && c` only the leftmost pair is folded together. Two compares of one value further right become one range test or one `negc` pair only inside their own parentheses (`a && (x != 118 && x != 128)`, `a && b && (m >= 2 && m <= 3)`); without them each is a branch.
+- A string literal that an earlier object also uses was one merged copy in the firmware; our objects do not merge, so the owner turns it (and its literals behind it) into hidden globals in a `.rodata`-only object and both users take them `extern` (libsse `check_config`, `set_error`).
