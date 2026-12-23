@@ -3393,10 +3393,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   first scheduling block ends right after the `shll2` of the index and `mov r15,r14` reaches the `bt.s` slot from there.
   In ours the whole head is one block up to the branch, so the pushes rank last (issued at cycles 5 and 7). No source
   shape with a block boundary after the index was found; the operand order of the first `^` does not matter.
-- `086cbbf8` (`CASWDLDeviceDescriptionMost::update` with a previous description): 632/627, same block order. Ours
-  addresses spilled locals as `r14 + 380` plus an offset where the firmware indexes each with `r0`. Shared `i`/`j`,
-  inline setters, `isSame(a, b)` returning `b == a` and an int `state() == 0 || state() == 4` argument each removed
-  differences; count accessors, loop forms and flags did not change the rest.
 - Not functions of their own: `086a5bae` and `086a5c02` begin inside the previous function.
 - `0869fd2c` (`CASWDLDigitalRight::log`): 532/530. The body matches; the firmware spills both `number` and
   `number + 1` before the first loop, ours spills `number` and recomputes the bound, which shifts the later slots.

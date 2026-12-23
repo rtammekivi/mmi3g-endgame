@@ -9933,3 +9933,13 @@ from the final code.
   `mov #0; cmp/ge; movt` or branches. A temporary bound to a local (`T *p = find(id, CSwdlString(k)); use(id, p);`)
   instead of nested in the call also moved three callee-saved parameters to the firmware's registers
   (`CACtrlSoftwareDownload::processDownloadStatusSetGet`).
+- **Reload registers one step off from some point on** (`r7` where ours has `r1`, `r0` where ours has `r7`, for call
+  addresses and reloaded spilled values alike, in code far apart): reload hands out its registers round robin over the
+  whole function (`r0 r1 r2 r3 r7`), so one reload more or earlier shifts every later one. List `reload_reg_rtx` per
+  insn from `.greg` and find the first insn where the cycle differs from the firmware's registers. In
+  `CASWDLDeviceDescriptionMost::update` it was the order of four setter calls: a stack parameter used once is loaded
+  right before its use (the frame base reload came before the `id` reload in the firmware), so `setSoftware(software)`
+  stands before `setId(id)` although sched2 emits the `m_id` stores first (62 lines to 3).
+- **A temporary area 4 bytes larger than ours before a spilled copy of an object**: a member class is larger than the
+  header says. The firmware's frame gave `CASWDLModuleInfo` 80 bytes, not 76: the flag at 76 belongs to the base, not to
+  the derived class that was declared with it.
