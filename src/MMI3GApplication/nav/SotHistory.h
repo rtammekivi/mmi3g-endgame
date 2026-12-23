@@ -21,7 +21,7 @@ class SotHistory : public SotMessageBase {
 public:
     SotHistory();
     virtual ~SotHistory();
-    int restore() __asm__("FUN_08f37450");
+    virtual int start(SotNavigation *navigation);
     void update() __asm__("FUN_08f37684");
     int sendChange() __asm__("FUN_08f37598");
     int handleCommand(int id, const char *command, char *output, int size) __asm__("FUN_08f3774c");
