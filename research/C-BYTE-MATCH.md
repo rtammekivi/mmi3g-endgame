@@ -10440,3 +10440,9 @@ from the final code.
 - `xor #1,r0`, `and #1,r0`, `tst r0,r0` for a clear bit: `((flags >> 25) & 1) == 0`, not `!(flags & 0x2000000)`.
 - `ccmatch.sh` does not compare relocation targets: a wrong callee or global in an otherwise identical function shows
   only in `<binary>-verify`; `cmp -l` against the firmware file then gives the pool entry.
+- Two call-saved registers swapped between a loop flag and a parameter, everything else equal: the allocation order
+  follows the block frequencies, so change which arm of the loop is the exception. `if (n <= 0) {...; continue;}`
+  followed by the common work, not `if (n > 0) {work} else {...}`, gave the flag the lower register (multicored
+  `multicons_flush`).
+- A value tested and then found in an argument register instead of `r1` (`mov.l @(48,r9),r6`, `cmp/pl r6`) is passed
+  to the next call: the callee has one more parameter than the draft gives it.

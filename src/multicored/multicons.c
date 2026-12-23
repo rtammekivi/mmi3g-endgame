@@ -4,8 +4,11 @@
 #include <string.h>
 #include "conn.h"
 #include "mc_log.h"
+#include "sbuff.h"
 
 int multicons_init(conn_t *conn, multicons_t *mc) __asm__("FUN_08046ea0");
+buffer_t *multicons_input_buffer(conn_t *conn) __asm__("FUN_08046fc0");
+void multicons_flush(conn_t *conn, const char *data) __asm__("FUN_08047140");
 void multicons_set_level(conn_t *conn) __asm__("FUN_08047360");
 int multicons_select(conn_t *conn, char channel) __asm__("FUN_08047440");
 int multicons_write(conn_t *conn, const char *data, int size, char channel) __asm__("FUN_080474a0");
@@ -15,7 +18,65 @@ int multicons_switch(multicons_t *mc, char channel, buffer_t *buf) __asm__("FUN_
 multifile_t *multifile_init(multifile_t *mf) __asm__("FUN_080477c0");
 int multicons_fill(multicons_t *mc, const char *data, int size, buffer_t *buf) __asm__("FUN_08047820");
 void multicons_set_state(multicons_t *mc, unsigned int level) __asm__("FUN_08047fc0");
-void timer_list_wake(conn_t *conn, int channel, int arg) __asm__("FUN_08053600");
+int notify_channel(conn_t *conn, int channel, void *ocb) __asm__("FUN_08053600");
+
+void multicons_flush(conn_t *conn, const char *data)
+{
+    multicons_t *mc;
+    buffer_t *buf;
+    int done = 0;
+    int locked;
+    int n;
+
+    if (conn == NULL)
+        return;
+    mc = conn->multicons;
+    MC_DEBUG(2, 0x2040, "multicons_flush: nbytes %04d\n", mc->nbytes);
+    if (mc->nbytes <= 0)
+        return;
+    if (mc->channels[mc->in_channel].handler != NULL) {
+        mc->channels[mc->in_channel].handler(mc->in_channel, data, mc->nbytes);
+        mc->nbytes = 0;
+        return;
+    }
+    pthread_mutex_lock(conn->buffers->in_mutex);
+    buf = multicons_input_buffer(conn);
+    if (buf == NULL) {
+        buf = multicons_input_buffer(conn);
+        if (buf == NULL) {
+            pthread_mutex_unlock(conn->buffers->in_mutex);
+            mc_print(0, "no buffer for me 1\n");
+            return;
+        }
+    }
+    locked = 1;
+    while (done < mc->nbytes) {
+        n = buf->size - buf->used;
+        if (n <= 0) {
+            pthread_mutex_unlock(&buf->mutex);
+            locked = 0;
+            buf = multicons_input_buffer(conn);
+            if (buf == NULL) {
+                pthread_mutex_unlock(conn->buffers->in_mutex);
+                mc_print(0, "no buffer for me 2\n");
+                return;
+            }
+            continue;
+        }
+        if (mc->nbytes - done <= n)
+            n = mc->nbytes - done;
+        done += sbuff_append(buf, data + done, n);
+        locked = 1;
+    }
+    mc->channels[mc->in_channel].buffer = buf;
+    if (locked) {
+        if (pthread_mutex_unlock(&buf->mutex) != 0)
+            MC_DEBUG(0, 0x40, strerror(errno));
+    }
+    pthread_mutex_unlock(conn->buffers->in_mutex);
+    mc->nbytes = 0;
+    notify_channel(conn, mc->in_channel << 24, NULL);
+}
 
 void multicons_set_level(conn_t *conn)
 {
@@ -49,7 +110,7 @@ void multicons_set_level(conn_t *conn)
         return;
     }
     mc_print(0, "debuglevel changed to %d, connection %s\n", conn->multicons->level, conn->desc->name);
-    timer_list_wake(conn, conn->fc0, 0);
+    notify_channel(conn, conn->fc0, NULL);
 }
 
 int multicons_select(conn_t *conn, char channel)

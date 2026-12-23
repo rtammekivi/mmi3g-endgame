@@ -33,8 +33,6 @@ Halfwords that differ in brackets.
   pointer.
 - `multicons_input_buffer` `08046fc0` (74), `multicons_fill` `08047820` (104): the firmware's else block sits at the
   loop top.
-- `multicons_flush` `08047140` (17): `conn` and `locked` swap `r11`/`r12`, and one zero is in `r3`. Needed: `locked =
-  1` before the loop and after the write. Ruled out: declaration orders, nesting, `char locked`.
 - `log_index_open` `08048160` (67): the index words are read through a walking pointer. `log_toggle_open` `08048ce0`
   (107): two zero registers, 12-byte frame. `log_check_wrap` `08049ce0` (139): `last_offset` in `r5`, copied for the sum.
 - `console_parse` `08058020` (98): the firmware strength-reduces the command loop (pointers into `names` and

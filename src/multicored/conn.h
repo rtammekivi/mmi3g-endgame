@@ -37,7 +37,7 @@ typedef struct channel {
     int count;
     int fc;
     buffer_t *buffer;
-    int (*handler)(const char *data);
+    int (*handler)(int channel, const char *data, int size);
 } channel_t;
 
 typedef struct multicons {
