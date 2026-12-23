@@ -27,8 +27,8 @@ class CGMapSelectionListener {
 public:
     virtual void listener0();
     virtual void listener1();
-    virtual void listener2();
-    virtual void listener3();
+    virtual void positionSelected(int request, CGMapObjectSelection selection);
+    virtual void areaSelected(int request, CGMapObjectSelection selection);
     virtual void notFound(int request, CGMapObjectSelection selection);
     virtual void selected(const CGMapObjectSelection &selection);
     virtual void unpacked(int request, int isOpen, const CGMapNameRect &rect);
@@ -138,6 +138,15 @@ struct SGMapCollisionState {
     int m_areSignsPlaced;
 };
 
+struct SGMapNameEvent {
+    enum { ElementTexts = 0x80000007 };
+
+    int m_0;
+    unsigned m_type;
+};
+
+class CGMapTextServer;
+
 struct SGMapNameMutex {
     int m_0[2];
 };
@@ -183,7 +192,8 @@ public:
     void placeTargets(CGMapNameContext *view) __asm__("FUN_092875a4");
     void placeTmcSigns(int type, CGMapNameContext *view) __asm__("FUN_09287700");
     void selectArea(CGMapObjectSelection &selection, CGMapSelectionListener *listener, int request) __asm__("FUN_0928cdc8");
-    void selectTmc(CGMapObjectSelection &selection, CGMapSelectionListener *listener, int request) __asm__("FUN_09288ff8");
+    void respond(CGMapObjectSelection &selection, CGMapSelectionListener *listener, int request) __asm__("FUN_09288ff8");
+    void processEvent(const SGMapNameEvent &event) __asm__("FUN_0928cb50");
     int isBelowLimit(const CGMapNameRect &area, int category, unsigned limit) __asm__("FUN_092887cc");
     int isLandmarkAllowed(int x, int y) __asm__("FUN_09288680");
     void placeArea(CGMapNameContext *view, SGMapNameAreaSource *source) __asm__("FUN_09287d40");
@@ -298,11 +308,11 @@ private:
     int m_hasHiddenMode;
     SGMapNameKinds m_updatedKinds;
     SGMapNameKinds m_newKinds;
-    int m_1440[4];
+    CHBList<CGMapSelectionLookup *> m_lookups;
     int m_isLookupActive;
     int m_visibleKinds[TypeCount];
     CHBList<CGMapName *> m_items;
-    int m_1528;
+    CGMapTextServer *m_textServer;
     int m_isContainerOpen;
     int m_1536;
     signed char m_redrawSteps;

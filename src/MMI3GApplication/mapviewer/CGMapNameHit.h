@@ -14,6 +14,11 @@ struct CGMapNameHit {
     {
     }
 
+    const int &type() const { return m_type; }
+    const int &globalHigh() const { return m_56; }
+    const int &globalLow() const { return m_60; }
+    const CGMapNameRect &area() const { return m_area; }
+
     int m_type;
     CHBString m_name;
     CHBString m_street;

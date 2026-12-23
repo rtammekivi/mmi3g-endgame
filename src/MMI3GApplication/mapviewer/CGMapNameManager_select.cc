@@ -131,7 +131,7 @@ void CGMapNameManager::notifySelection(CGMapSelectionListener *listener)
             selection.m_selectedItem = m_selectedItem;
             if (m_state == StateRoute) {
                 selection.m_kind = 4;
-                selectTmc(selection, listener, 0);
+                respond(selection, listener, 0);
             } else {
                 selection.m_kind = 3;
                 selectArea(selection, listener, 0);

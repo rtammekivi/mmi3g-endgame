@@ -83,5 +83,5 @@ void CGMapNameManager::insertArea(void *texts, CGMapSelectionListener *listener,
     if (style)
         selectArea(selection, listener, request);
     else
-        selectTmc(selection, listener, request);
+        respond(selection, listener, request);
 }
