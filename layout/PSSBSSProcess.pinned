@@ -136,3 +136,5 @@
 #: patch FUN_08200538
 082004dc src/PSSBSSProcess/sMediaRm_EvntMediaTrackChange.c
 #: patch FUN_082004dc
+08214dec src/PSSBSSProcess/btp_devEvent.c
+#: patch FUN_08214dec
