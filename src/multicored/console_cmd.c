@@ -55,6 +55,28 @@ int cmd_verbosity(const char *arg, const char *arg2)
     return 0;
 }
 
+int cmd_vopts(const char *arg, const char *arg2)
+{
+    const char *p = NULL;
+    unsigned int flags = 0;
+
+    if (arg != NULL && arg2 != NULL) {
+        if (strncmp("set", arg, 3) == 0) {
+            verbose_parse(&mc_scope, arg2, 0);
+        } else if (strncmp("unset", arg, 3) == 0) {
+            for (p = arg2; *p != '\0'; p++) {
+                verbose_parse(&flags, p, 1);
+                MC_DEBUG(0, 0x100000, "unset flg 0x%08x\n", flags);
+                if (flags & mc_scope)
+                    mc_scope ^= flags;
+                flags = 0;
+            }
+        }
+    }
+    mc_print(0, "verbosity %d, scope 0x%08x\n", mc_verbosity, mc_scope);
+    return 0;
+}
+
 int cmd_list(const char *arg, const char *arg2)
 {
     char buf[0x80];

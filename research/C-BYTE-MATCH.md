@@ -10450,3 +10450,7 @@ from the final code.
   both exits as `break`, not `while (cond)` with a `break`. A value loaded into `r0`, tested and copied to its
   variable's register afterwards is the member tested in the `if` and read again in the arm (`if (p->x == NULL) {...}
   else { buf = p->x; ...}`), not a variable loaded first (multicored `multicons_input_buffer`).
+- A zero for an initialiser in a call-saved register that is reused at once (`mov #0,r9`, `mov.l r9,@r15`, then `r9`
+  is something else): a pointer or counter declared before it with its own `= NULL` or `= 0`, living in that register
+  later. `tst r1,r2` then `xor r2,r1` with the global in `r1`: `if (flags & global) global ^= flags`, the operand order
+  of the test decides the load order (multicored `cmd_vopts`).
