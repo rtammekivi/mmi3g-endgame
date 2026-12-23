@@ -128,6 +128,7 @@ public:
     void drawLight() __asm__("FUN_0930d264");
     void visibleArea(CHBList<SGVisibleCorner> &corners, int &scale, const CGGlobeCamera &camera) const __asm__("FUN_093106b0");
     void renderTextures() __asm__("FUN_093103e4");
+    void drawTexturedFaces() __asm__("FUN_0931003c");
     void cycleFade(int isEnabled) __asm__("FUN_0930c528");
 
 private:

@@ -172,6 +172,8 @@ public:
     void drawFace(const CGFaceTexture &texture, const SGFacePosition &position, float height, float anchorX, float anchorY, float alpha)
         __asm__("FUN_092adc9c");
     SGFaceVertex *addScreenFace() __asm__("FUN_092ad9c0");
+    void drawFaces() __asm__("FUN_092adebc");
+    void drawScreenFaces(float depth) __asm__("FUN_092addc8");
     int selectTexture(const CGFaceTexture *texture) __asm__("FUN_092b0a10");
 
     const SGFaceArea &area() const { return m_area; }
@@ -220,6 +222,7 @@ public:
 class CGTexturedFace {
 public:
     int project(CGCornerPoints &points, const CGFaceRenderer &renderer) const __asm__("FUN_092aefa8");
+    void setDepth(float depth) __asm__("FUN_092acf60");
     void drawOn(CGFaceRenderer *renderer) const __asm__("FUN_092ae844");
     void draw(CGFaceRenderer *renderer, float yaw, float pitch, const SGFacePosition &position, int isShadow) __asm__("FUN_092acaa8");
     void drawFading(CGFaceRenderer *renderer, float yaw, float pitch, const SGFacePosition &eye, const SGFaceCenter &center, float radius, int isShadow)
