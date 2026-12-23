@@ -84,11 +84,16 @@ struct SXacHeader {
     unsigned short m_blockCount;
     char m_160[76];
     SXacRecord m_layers[4];
-    char m_364[296];
+    char m_364[36];
+    SMemoryBlock m_header;
+    char m_432[228];
     int m_groups;
     char m_664[28];
     int m_groupInfos;
-    char m_696[508];
+    char m_696[188];
+    SMemoryBlock m_overviews[4];
+    SMemoryBlock m_centers[4];
+    char m_1140[64];
     SXacPlaces m_places[1];
     char m_1300[12706];
     short m_corridorCount;

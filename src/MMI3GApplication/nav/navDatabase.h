@@ -14,10 +14,12 @@ struct SNavResource {
     int m_28;
 };
 
-struct SNavExternalData {
-    int m_0[3];
-    const char *m_data;
-    int m_16[7];
+struct SExternalPoi {
+    char m_id[24];
+    char m_indexFile[20];
+    char m_blockFile[20];
+    SMemoryBlock m_index;
+    SMemoryBlock m_block;
     unsigned int m_offset;
     unsigned int m_size;
 };
@@ -38,8 +40,7 @@ struct SNavDatabase {
     SMemoryBlock m_3868;
     char m_3888[160];
     SNavResource m_resources[16];
-    char m_poiFile[84];
-    SNavExternalData m_poiData;
+    SExternalPoi m_poi;
 };
 
 struct SNavJob {

@@ -15,7 +15,7 @@ extern "C" int strcmp(const char *first, const char *second);
 extern "C" int stricmp(const char *first, const char *second);
 int readXacInfo(const char *data, char *name, short nameSize, unsigned short *depth, char *version, short versionSize,
     unsigned short *number) __asm__("FUN_08ea3498");
-const char *getExternalPoiData(const char *file, unsigned int offset, unsigned int end) __asm__("FUN_08ea4b34");
+const char *getExternalPoiData(const SExternalPoi *poi, unsigned int offset, unsigned int end) __asm__("FUN_08ea4b34");
 int findNextResource(SNavResourceCursor *cursor) __asm__("FUN_08ea4c34");
 const char *getResource(int handle) __asm__("FUN_08ea4e28");
 int hasResource(int handle) __asm__("FUN_08ea4ecc");
