@@ -1330,6 +1330,7 @@
 080eff84 src/SSSProcess/starrec/SSDSR_SendDebugRecording.c
 080f0570 src/SSSProcess/dsrservice/SSDSR_DeleteFileAvailableCb.c
 080f1594 src/SSSProcess/dsrservice/SetErrorIdentInRespGCFStruct.c
+080f1698 src/SSSProcess/dsrservice/SSDsr_AppendFeaturesToListFV.c
 080f2370 src/SSSProcess/SSDsr_2142.c
 080f23b4 src/SSSProcess/recogfile/RecogFile_OpenPart.c
 080f2484 src/SSSProcess/recogfile/RecogFile_Close.c
