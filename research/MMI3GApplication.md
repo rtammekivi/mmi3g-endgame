@@ -3322,6 +3322,14 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   firmware sets `r4` for the trace constructor before it loads the address and stores `name` (`r7`) in the delay slot; ours
   does it the other way round. Ruled out: `const` parameters, `name` and `this` through locals, declaration order,
   `-fno-schedule-insns`, `-fno-cse-follow-jumps`, `-fno-gcse`, `-O2`.
+  Retry (that draft is gone, rewritten from the decompile): the body wants the early return for a started, cancelled or
+  finished state without `isForced`, `if (result) { changed } else if (version) { new entry }` in both halves, `if`/`else`
+  for both targets, and for the `short` counter `int next = j + 1;` after the second `find` with `j = (short)next;` at the
+  end (frame size and the word reload). With these 59 lines differ: the tie at entry, and in the bootloader half ours keeps
+  the address of `entry` (which lies in the slot of the `find` temporaries, `r14 + 24`) in `r11` where the firmware
+  forms it again at every use and has the `c_str()` result in `r11`. Ruled out for that: the target as `?:` or through a
+  local, the original branch order in either half, a second result variable, a named temporary for the last name,
+  `const` parameters.
 - Parked software download controller functions (`swdl/CACtrlSoftwareDownload.h`):
   - `08671f44` (`processDownloadStatusSetGet`): 1536 of 1536 instructions, only the registers of `state`, `id` and `this` are
     permuted (firmware `r10`, `r11`, `r12`; ours `r12`, `r10`, `r11`). Ruled out: literals for the assigned states, other
