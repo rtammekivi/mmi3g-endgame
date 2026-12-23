@@ -1170,6 +1170,7 @@
 080dfed0 src/SSSProcess/stts/SttsConfig_GetLang.c
 080dff60 src/SSSProcess/stts/SttsConfig_GetSynthesizer.c
 080e004c src/SSSProcess/stts/SttsConfig_GetBufferSize.c
+080e009c src/SSSProcess/stts/SttsConfig_ListLanguages.c
 080e0328 src/SSSProcess/stts/SttsConfig_FindVoice.c
 080e0570 src/SSSProcess/stts/SttsConfig_GetNumDecoders.c
 080e06a0 src/SSSProcess/stts/Tag_SkipSpace.c
