@@ -9713,6 +9713,7 @@ split src/MMI3GApplication/mapviewer/CGMapNameStreetSign_keepCentral.cc
 split src/MMI3GApplication/mapviewer/CGFaceRenderer_drawFace.cc
 split src/MMI3GApplication/mapviewer/CGMapNameStreetSign_place.cc
 split src/MMI3GApplication/mapviewer/CGFaceRenderer_project.cc
+split src/MMI3GApplication/mapviewer/CGFaceRenderer_begin.cc
 split src/MMI3GApplication/mapviewer/CGTexturedFace_draw.cc
 split src/MMI3GApplication/mapviewer/CGTexturedFace_drawCorners.cc
 split src/MMI3GApplication/mapviewer/CGMapNameLandmarkPOI_draw.cc
