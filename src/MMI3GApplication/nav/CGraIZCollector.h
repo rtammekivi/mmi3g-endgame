@@ -20,7 +20,7 @@ struct SGraIZVectNode {
 struct SGraIZVectTree {
     SGraIZVectNode m_node;
     short m_count;
-    SGraIZVectLink m_links[13];
+    SGraIZVectLink m_links[12];
 };
 
 struct SGraIZAdjacent {

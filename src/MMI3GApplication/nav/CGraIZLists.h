@@ -10,6 +10,8 @@ struct CGraIZVector {
 
     int hasFlag(int flag) const { return (m_flags & flag) != 0; }
     void setFlag(int flag) { m_flags |= flag; }
+    void clearFlag(int flag) { m_flags &= ~flag; }
+    void setDirection(int isReverse) { m_flags = isReverse ? m_flags | 1 : m_flags & ~1; }
 
     int m_way;
     int m_length;
@@ -40,6 +42,7 @@ public:
     unsigned int count() const __asm__("FUN_08f329f0");
     CGraIZVector *vector(unsigned int index) const __asm__("FUN_08f30428");
     unsigned short indexOf(const CGraIZVector *vector) const { return vector - m_items; }
+    unsigned short room() const { return m_count < m_capacity ? m_capacity - m_count : 0; }
 
 private:
     CGraIZVector *at(const unsigned short &index) const
@@ -91,6 +94,8 @@ public:
     CGraIZPoint *point(unsigned int index) const __asm__("FUN_08f303ac");
     unsigned int count() const __asm__("FUN_08f2dbd0");
     CGraIZPoint *items() const __asm__("FUN_08f2dbe0");
+    int indexOf(const CGraIZPoint *point) const __asm__("FUN_08f303ca");
+    unsigned short *sharedVectorsOf(const CGraIZPoint *point) const { return m_links + point->m_vector; }
     unsigned short *vectorsOf(CGraIZPoint *point) const
     {
         return point->m_count == 1 ? &point->m_vector : m_links + point->m_vector;
