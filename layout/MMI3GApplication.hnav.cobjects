@@ -8507,6 +8507,8 @@ split src/MMI3GApplication/ndr/CNdrInfoEvent.cc
 split src/MMI3GApplication/ndr/CNdrPresCtrl.cc
 split src/MMI3GApplication/ndr/CNdrServiceClientBase_onMessage.cc
 split src/MMI3GApplication/ndr/CNdrServiceProxy.cc
+split src/MMI3GApplication/ndr/CLibNdr.cc
+split src/MMI3GApplication/ndr/CInfoXMessage.cc
 split src/MMI3GApplication/ndr/CClientSocket.cc
 split src/MMI3GApplication/ndr/CSocketBase.cc
 split src/MMI3GApplication/ndr/CNdrTelegramBuffer.cc
