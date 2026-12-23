@@ -97,6 +97,7 @@ class CLimJobTable {
 public:
     CLimJobTable();
     SLimJob *find(unsigned short job) __asm__("FUN_08f05114");
+    SLimJob *takeFree() __asm__("FUN_08f050d4");
 
 private:
     char m_jobs[30412];
@@ -197,18 +198,32 @@ private:
     int m_isList;
 };
 
+class CISLitColumns;
+
 struct SLimLwtOptions {
     int m_0;
     int m_4;
-    int m_8;
-    int m_12;
-    int m_16;
-    int m_20;
-    int m_24;
-    int m_28;
-    int m_32;
-    int m_36;
-    int m_40[28];
+    union {
+        struct {
+            int m_8;
+            int m_12;
+            int m_16;
+            int m_20;
+            int m_24;
+            int m_28;
+            int m_32;
+            int m_36;
+            int m_40[28];
+        };
+        struct {
+            char m_code[16];
+            int m_codeKind;
+        };
+        struct {
+            char m_text[120];
+            char m_format[24];
+        };
+    };
     char m_name[112];
 };
 
@@ -221,15 +236,19 @@ struct SLimLwtData {
     char m_text[2140];
     unsigned m_flags;
     unsigned m_nameFlags;
-    int m_4464[30];
+    char m_town[120];
     SLimLwtOptions m_options;
     char m_path[256];
-    int m_5104[3];
+    int m_x;
+    int m_y;
+    int m_5112;
     int m_number;
+
+    CISLitColumns *getColumns() { return (CISLitColumns *)&m_state; }
 };
 
 struct SLimJob {
-    int m_0;
+    unsigned short m_id;
     int m_state;
     CLimFilter m_filter;
     union {
@@ -241,16 +260,28 @@ struct SLimJob {
     int m_isExact;
     int m_hasName;
     int m_isNear;
-    int m_3740[4];
+    int m_type;
+    short m_level;
+    int m_isContinued;
+    unsigned short m_lastColumn;
     int m_isSorted;
-    int m_3760[2];
+    int m_isTyped;
+    int m_filterValue;
     int m_order;
-    int m_3772;
+    unsigned m_childState;
     SLimLwtRequest *m_request;
     SLimLwtData *m_data;
     int m_requestSize;
     int m_messageSize;
     SLwtMessage *m_message;
+
+    void reset(int hasData) __asm__("FUN_08f05050");
+    int getColumn(const CISLitColumns *columns, const char *text, int kind, int lastKind) __asm__("FUN_08f0513c");
+    int readFilter(int isEmptyAllowed) __asm__("FUN_08f053b8");
+    int readChild(CISLitColumns *columns) __asm__("FUN_08f0564c");
+    int readType(const char **text, int separator) __asm__("FUN_08f0586c");
+    int readList() __asm__("FUN_08f058e0");
+    int setFilter(const CLimFilter *filter, int isRead, int isEmptyAllowed) __asm__("FUN_08f05dc4");
 };
 
 class CLwtSender {
@@ -296,14 +327,28 @@ struct SLimSearch {
     char m_text[2][256];
     int m_isNear;
     char m_916[2][120];
-    int m_1156[2];
-    int m_first;
-    int m_last;
-    int m_area;
-    int m_1176[1017];
-    int m_5244;
+    union {
+        struct {
+            short m_1156;
+            int m_type;
+            int m_first;
+            int m_last;
+            int m_area;
+            int m_limit;
+            int m_skipRoute;
+            int m_1184;
+            int m_filterValue;
+        };
+        struct {
+            char m_columns[34][120];
+            int m_nearArea;
+            int m_nearLimit;
+            int m_nearSkipRoute;
+        };
+    };
     int m_isExact;
-    int m_5252[3];
+    int m_5252[2];
+    SLimJob *m_job;
 };
 
 struct SLimPoiRequest {
@@ -359,16 +404,19 @@ class CLimFunction {
 public:
     CLimFunction(SNavDataQueue *results, SNavDataQueue *writer, int index, int reader, CLimPoiSearcher *searcher);
     virtual ~CLimFunction();
-    virtual int run(SLimMostRequest *request, CLimFilter *filter);
-    virtual int handle3();
+    virtual int run(SLimMostRequest *request, CLimFilter *filter) __asm__("FUN_08f04024");
+    virtual int startJob(SLimMostRequest *request, SLimJob *job);
     virtual int handleMessage(SLimJob *job);
     virtual void cancel(unsigned number);
     virtual int handle6();
-    virtual int handle7();
+    virtual int startContinuedJob(SLimMostRequest *request, SLimJob *job, const CISLitColumns *columns);
     virtual int handle8();
     virtual int handle9();
     virtual int accepts(const CLimFilter *filter) __asm__("FUN_08f04dc8");
     virtual int convert(SLimMostRequest *most, SLimResult *result);
+    virtual int acceptsKind(int kind);
+    virtual int isEmptyAllowed();
+    virtual int createRequest(SLimJob *job) __asm__("FUN_08f03fa0");
 
     SLimError *reserveResult(int size) __asm__("FUN_08f04f4c");
     void commitResult(int size) __asm__("FUN_08f04f6c");
@@ -378,13 +426,19 @@ public:
     void setPositions(SLimJob *job, const void *request) __asm__("FUN_08f0051c");
     int getKind(int index) __asm__("FUN_08f04ec8");
     int readFilter(const SLimJob *job, SLimSearch *search) __asm__("FUN_08f04848");
-    int readNearFilter(const SLimJob *job, SLimSearch *search) __asm__("FUN_08f04a70");
+    int readNearFilter(const SLimJob *job, SLimSearch *search, const CISLitColumns *columns) __asm__("FUN_08f04a70");
+    int readList(const SLimJob *job, SLimSearch *search) __asm__("FUN_08f045f0");
+    int writeEntries(const CISLitColumns *columns, SLimEntry *entries, int hasCountry, int isFull, int isCenterAllowed)
+        __asm__("FUN_08f041bc");
+    void readEntries(CLimFilter *filter, SLimEntry *entries) __asm__("FUN_08f04428");
+    int cutNumber(char *text) __asm__("FUN_08f04490");
+    int updateState(SLimSearch *search, const char *text) __asm__("FUN_08f04504");
 
 protected:
     SNavDataQueue *m_writer;
     SNavDataQueue *m_results;
     int m_12;
-    int m_16;
+    CLimJobTable *m_jobs;
     CLimPoiSearcher *m_searcher;
     int m_24;
     int m_size;

@@ -59,7 +59,7 @@ class CLimSDSGetListInfo : public CLimFunction {
 public:
     CLimSDSGetListInfo(SNavDataQueue *results, SNavDataQueue *writer, int index, int reader, CLimPoiSearcher *searcher);
     int startList(const SLimMostRequest *request, const SLimJob *job) __asm__("FUN_08efe9b4");
-    int startNearList(const SLimMostRequest *request, const SLimJob *job) __asm__("FUN_08efea84");
+    int startNearList(const SLimMostRequest *request, const SLimJob *job, const CISLitColumns *columns) __asm__("FUN_08efea84");
     void sendErrorMessage(unsigned number) __asm__("FUN_08efeb14");
     int initResult(unsigned number) __asm__("FUN_08efeb94");
     void sendResult() __asm__("FUN_08efec20");
@@ -268,11 +268,11 @@ int CLimSDSGetListInfo::startList(const SLimMostRequest *request, const SLimJob 
     return result;
 }
 
-int CLimSDSGetListInfo::startNearList(const SLimMostRequest *request, const SLimJob *job)
+int CLimSDSGetListInfo::startNearList(const SLimMostRequest *request, const SLimJob *job, const CISLitColumns *columns)
 {
     int result = -1;
     SLimSearch search;
-    if (readNearFilter(job, &search)) {
+    if (readNearFilter(job, &search, columns)) {
         search.m_16 = 5;
         search.m_20 = 4905;
         copyLitText(search.m_text[0], request->m_8, 256);

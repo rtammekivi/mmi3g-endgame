@@ -6044,6 +6044,7 @@ split src/MMI3GApplication/nav/navObjectStaticInits.cc
 split src/MMI3GApplication/nav/routeListStaticInit.cc
 split src/MMI3GApplication/nav/CG3dJVSegmentBase.cc
 split src/MMI3GApplication/nav/CGtmDestination_dtor.cc
+split src/MMI3GApplication/nav/CLimFunction.cc
 split src/MMI3GApplication/nav/CLimFunctions_accepts.cc
 split src/MMI3GApplication/nav/CLinearizer_dtor.cc
 split src/MMI3GApplication/lwt/CLwtSDSFileHeader.cc

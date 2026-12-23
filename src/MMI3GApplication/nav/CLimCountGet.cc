@@ -66,7 +66,7 @@ public:
     int handleRequest(const SLimMostRequest *request, SLimJob *job) __asm__("FUN_08f02b64");
     int handleLwtResult(SLimJob *job) __asm__("FUN_08f02cc0");
     int start(const SLimMostRequest *request, SLimJob *job) __asm__("FUN_08f02de0");
-    int startNear(const SLimMostRequest *request, SLimJob *job) __asm__("FUN_08f02e64");
+    int startNear(const SLimMostRequest *request, SLimJob *job, const CISLitColumns *columns) __asm__("FUN_08f02e64");
     void sendErrorMessage(unsigned number) __asm__("FUN_08f02ec4");
 
 private:
@@ -80,7 +80,7 @@ public:
     int sendResult(unsigned number) __asm__("FUN_08f03070");
     int handleLwtResult(SLimJob *job) __asm__("FUN_08f03100");
     int start(const SLimCountRequest *request, SLimJob *job) __asm__("FUN_08f0314c");
-    int startNear(const SLimCountRequest *request, SLimJob *job) __asm__("FUN_08f03214");
+    int startNear(const SLimCountRequest *request, SLimJob *job, const CISLitColumns *columns) __asm__("FUN_08f03214");
     void sendErrorMessage(unsigned number) __asm__("FUN_08f03280");
 
 private:
@@ -174,11 +174,11 @@ int CLimSpellGet::start(const SLimMostRequest *request, SLimJob *job)
     return result;
 }
 
-int CLimSpellGet::startNear(const SLimMostRequest *request, SLimJob *job)
+int CLimSpellGet::startNear(const SLimMostRequest *request, SLimJob *job, const CISLitColumns *columns)
 {
     int result = -1;
     SLimSearch search;
-    if (!job->m_isNear && readNearFilter(job, &search)) {
+    if (!job->m_isNear && readNearFilter(job, &search, columns)) {
         search.m_16 = 1;
         search.m_20 = 38;
         if (m_searcher->startPoiGeoIndexSearch(&search))
@@ -283,11 +283,11 @@ int CLimCountGet::start(const SLimCountRequest *request, SLimJob *job)
     return result;
 }
 
-int CLimCountGet::startNear(const SLimCountRequest *request, SLimJob *job)
+int CLimCountGet::startNear(const SLimCountRequest *request, SLimJob *job, const CISLitColumns *columns)
 {
     int result = -1;
     SLimSearch search;
-    if (readNearFilter(job, &search)) {
+    if (readNearFilter(job, &search, columns)) {
         search.m_16 = 2;
         search.m_20 = 34;
         job->m_values[0] = request->m_limit;

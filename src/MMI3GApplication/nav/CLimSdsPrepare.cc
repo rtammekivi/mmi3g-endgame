@@ -49,7 +49,7 @@ public:
     int handleRequest(const SLimMostRequest *request, SLimJob *job) __asm__("FUN_08eff034");
     int handleLwtResult(SLimJob *job) __asm__("FUN_08eff1d8");
     int startList(const SLimMostRequest *request, SLimJob *job) __asm__("FUN_08eff2b0");
-    int startNearList(const SLimMostRequest *request, SLimJob *job) __asm__("FUN_08eff380");
+    int startNearList(const SLimMostRequest *request, SLimJob *job, const CISLitColumns *columns) __asm__("FUN_08eff380");
     void sendErrorMessage(unsigned number) __asm__("FUN_08eff414");
 };
 
@@ -121,11 +121,11 @@ int CLimSDSPrepareList::startList(const SLimMostRequest *request, SLimJob *job)
     return result;
 }
 
-int CLimSDSPrepareList::startNearList(const SLimMostRequest *request, SLimJob *job)
+int CLimSDSPrepareList::startNearList(const SLimMostRequest *request, SLimJob *job, const CISLitColumns *columns)
 {
     int result = -1;
     SLimSearch search;
-    if (readNearFilter(job, &search)) {
+    if (readNearFilter(job, &search, columns)) {
         search.m_16 = 6;
         search.m_20 = 4900;
         copyLitText(search.m_text[0], (const char *)&job->m_data->m_options.m_8, 256);

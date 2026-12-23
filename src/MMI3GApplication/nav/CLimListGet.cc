@@ -89,7 +89,7 @@ public:
     CLimListGet(SNavDataQueue *results, SNavDataQueue *writer, int index, int reader, CLimPoiSearcher *searcher);
     unsigned short copyText(char *target, const char *source, unsigned short *space) __asm__("FUN_08f034a8");
     int start(const SLimListRequest *request, SLimJob *job) __asm__("FUN_08f034e4");
-    int startNear(const SLimListRequest *request, SLimJob *job) __asm__("FUN_08f035e0");
+    int startNear(const SLimListRequest *request, SLimJob *job, const CISLitColumns *columns) __asm__("FUN_08f035e0");
     void sendErrorMessage(unsigned number) __asm__("FUN_08f0368c");
     void sendResult(int options) __asm__("FUN_08f03700");
     int initResult(unsigned number) __asm__("FUN_08f03800");
@@ -157,11 +157,11 @@ int CLimListGet::start(const SLimListRequest *request, SLimJob *job)
     return result;
 }
 
-int CLimListGet::startNear(const SLimListRequest *request, SLimJob *job)
+int CLimListGet::startNear(const SLimListRequest *request, SLimJob *job, const CISLitColumns *columns)
 {
     int result = -1;
     SLimSearch search;
-    if (readNearFilter(job, &search)) {
+    if (readNearFilter(job, &search, columns)) {
         job->m_values[0] = request->m_amount;
         job->m_values[1] = request->m_order;
         job->m_values[2] = request->m_flags;

@@ -70,7 +70,7 @@ public:
     void sendErrorMessage(unsigned number) __asm__("FUN_08f01ab0");
     void addNames(const SLimNames *names) __asm__("FUN_08f01b24");
     int start(const SLimMostRequest *request, SLimJob *job) __asm__("FUN_08f01b8c");
-    int startNear(const SLimMostRequest *request, SLimJob *job) __asm__("FUN_08f01c4c");
+    int startNear(const SLimMostRequest *request, SLimJob *job, const CISLitColumns *columns) __asm__("FUN_08f01c4c");
     int initResult(unsigned number) __asm__("FUN_08f01cdc");
 
 private:
@@ -189,11 +189,11 @@ int CLimDetailGet::start(const SLimMostRequest *request, SLimJob *job)
     return result;
 }
 
-int CLimDetailGet::startNear(const SLimMostRequest *request, SLimJob *job)
+int CLimDetailGet::startNear(const SLimMostRequest *request, SLimJob *job, const CISLitColumns *columns)
 {
     int result = -1;
     SLimSearch search;
-    if (!job->m_isNear && readNearFilter(job, &search) && ((!search.m_isNear && search.m_names[0][0]) || search.m_916[1][0])) {
+    if (!job->m_isNear && readNearFilter(job, &search, columns) && ((!search.m_isNear && search.m_names[0][0]) || search.m_916[1][0])) {
         search.m_16 = 3;
         search.m_20 = 45;
         job->m_values[0] = 0;

@@ -49,7 +49,7 @@ class CLimNewTrip : public CLimFunction {
 public:
     CLimNewTrip(SNavDataQueue *results, SNavDataQueue *writer, int index, int reader, CLimPoiSearcher *searcher);
     int start(const SLimMostRequest *request, SLimJob *job) __asm__("FUN_08f00988");
-    int startNear(const SLimMostRequest *request, SLimJob *job) __asm__("FUN_08f00a18");
+    int startNear(const SLimMostRequest *request, SLimJob *job, const CISLitColumns *columns) __asm__("FUN_08f00a18");
     void sendErrorMessage(unsigned number) __asm__("FUN_08f00ab4");
     int accepts(const CLimFilter *filter) __asm__("FUN_08f00b2c");
 };
@@ -121,11 +121,11 @@ int CLimNewTrip::start(const SLimMostRequest *request, SLimJob *job)
     return result;
 }
 
-int CLimNewTrip::startNear(const SLimMostRequest *request, SLimJob *job)
+int CLimNewTrip::startNear(const SLimMostRequest *request, SLimJob *job, const CISLitColumns *columns)
 {
     int result = -1;
     SLimSearch search;
-    if (!job->m_isNear && readNearFilter(job, &search) && ((!search.m_isNear && search.m_names[0][0]) || search.m_916[1][0])) {
+    if (!job->m_isNear && readNearFilter(job, &search, columns) && ((!search.m_isNear && search.m_names[0][0]) || search.m_916[1][0])) {
         search.m_16 = 3;
         search.m_20 = 128;
         setPositions(job, request);
