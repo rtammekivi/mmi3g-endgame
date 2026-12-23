@@ -7,6 +7,7 @@ enum { LanguageMark = 31, NameEnd = '~' };
 
 struct SGdbNameOptions {
     int isAccentKept() const { return m_value & 1; }
+    int isTypeRead() const { return !(m_value & 1); }
     int isLanguageUsed() const { return !(m_value >> 1 & 1); }
     int isUnaccented() const { return !(m_value >> 2 & 1); }
     int isRussianSkipped() const { return m_value >> 3 & 1; }

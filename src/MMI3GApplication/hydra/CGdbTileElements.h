@@ -30,6 +30,7 @@ struct SGdbTileElement {
         __asm__("FUN_0924f74c");
 
     int hasRanges() const { return m_rangeOffset != -1; }
+    unsigned getStringIndex() const { return static_cast<unsigned short>(m_nameIndex); }
 
     unsigned char m_type;
     unsigned char m_minimumScale;
@@ -42,6 +43,7 @@ struct SGdbTileElement {
     unsigned short m_numberOfPoints;
     short m_nameIndex;
     unsigned char m_nameKind;
+    signed char m_nameType;
     int m_attributes;
     int m_24[6];
 };

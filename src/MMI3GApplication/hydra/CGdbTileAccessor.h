@@ -8,6 +8,8 @@
 #include "CTileAccessor.h"
 
 struct SGdbTileHeader {
+    int isUnicode() const { return m_isUnicode != 0; }
+
     unsigned short m_0;
     unsigned short m_size;
     unsigned short m_dataSize;
@@ -56,6 +58,8 @@ public:
 
     unsigned short readTmcRanges(unsigned elementIndex, unsigned short first, unsigned short size,
                                  SGdbTmcRange *ranges) const __asm__("FUN_0924c774");
+    unsigned readDisplayName(unsigned elementIndex, unsigned short nameIndex, SGdbNameOptions options, unsigned size,
+                             char *name, unsigned short *type, char *language) const __asm__("FUN_0924ce10");
     bool readNamingItem(unsigned index, SGdbNameOptions options, unsigned size, char *name, SGdbNamingItem &item) const
         __asm__("FUN_0924d388");
 
