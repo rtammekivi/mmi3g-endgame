@@ -67,9 +67,9 @@ private:
     CGMeshPosition m_size;
     int m_cellSize;
     CHBList<CGMeshIndex> m_indices;
-    int *m_buffer;
-    int m_lastColumn;
-    int m_lastRow;
+    float *m_heights;
+    int m_columnMask;
+    int m_rowMask;
     float m_scale;
 };
 

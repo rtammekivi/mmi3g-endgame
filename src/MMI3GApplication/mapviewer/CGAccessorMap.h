@@ -14,15 +14,32 @@ private:
     int m_0[8];
 };
 
+struct CGSoarAttribute {
+    int m_offset;
+    int m_0[4];
+    int m_format;
+    int m_table;
+};
+
+struct CGSoarContainer {
+    int m_0[142];
+    int m_offsets;
+    int m_572;
+    CGSoarAttribute m_heights;
+    CGSoarAttribute m_errors;
+};
+
 class CGSoarAccessor {
 public:
     virtual ~CGSoarAccessor();
     unsigned long long getBaseIndex() const { return m_baseIndex; }
     unsigned int getScale() const { return m_scale; }
     unsigned long long getIndex() const { return m_index; }
+    const CGSoarContainer *getContainer() const { return m_container; }
 
 private:
-    int m_4[2];
+    int m_4;
+    const CGSoarContainer *m_container;
     unsigned long long m_baseIndex;
     unsigned int m_scale;
     unsigned long long m_index;

@@ -111,8 +111,8 @@ void CGRegularMesh::markBelow(float limit, CGMeshVertex *vertices, int count)
 }
 
 CGMeshIndexCache::CGMeshIndexCache(const CGMeshPosition &size, int cellSize)
-    : m_size(size), m_cellSize(cellSize), m_buffer(new int[size.m_x * size.m_y]), m_lastColumn(size.m_x - 1),
-      m_lastRow(size.m_y - 1), m_scale(1.0f)
+    : m_size(size), m_cellSize(cellSize), m_heights(new float[size.m_x * size.m_y]), m_columnMask(size.m_x - 1),
+      m_rowMask(size.m_y - 1), m_scale(1.0f)
 {
     m_indices.resize(size.m_x / cellSize * size.m_y / cellSize, invalidMeshIndex);
 }

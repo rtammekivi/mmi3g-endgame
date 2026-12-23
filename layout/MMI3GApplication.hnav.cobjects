@@ -10734,3 +10734,5 @@ split src/MMI3GApplication/mapviewer/CGPackedHeightReader.cc
 split src/MMI3GApplication/mapviewer/CGAccessorMap.cc
 split src/MMI3GApplication/mapviewer/CGRegularMesh.cc
 split src/MMI3GApplication/mapviewer/CGSoarTerrainProxy.cc
+split src/MMI3GApplication/mapviewer/CGSoarTriangle.cc
+split src/MMI3GApplication/mapviewer/CGInterleavedSoarTerrain.cc

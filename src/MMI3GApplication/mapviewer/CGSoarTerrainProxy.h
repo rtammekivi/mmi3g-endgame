@@ -131,6 +131,8 @@ public:
     virtual ~CGSoarTerrainProxy();
     virtual void processEvent(const CGAccessorMapNotification &event) __asm__("FUN_093539c0");
 
+    CGAccessorMap &accessors() { return m_accessors; }
+
 private:
     CGSoarAccessor *takeAccessor() __asm__("FUN_093538cc");
     void requestNext() __asm__("FUN_0935392c");
