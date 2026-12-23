@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: __fpscr_values=0x09a61230 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZdlPv=0x0807e414 memset=0x0804b7cc _ZN11CGGRJobBaseC2Ei=0x0931f7a4 _ZN11CGGRJobBaseD2Ev=0x0931f7ec _ZN17CGMapRenderTargetC1Ev=0x08d0678c _ZN14SGGRJobContextC1EP17CGMapRenderTargetPK12CGGRStopFlagPKiffPK16SGGRJobTransformS9_S9_iiiiiPK13SGGRJobTargeti=0x092efdf8 _ZTV12CGGRBuildJob=0x09a07e78 _ZN12CGGRBuildJobC1EP13SGGRTileStatePK13SGGRJobTargetRK16SGGRJobTransformfiii=0x092d9c48 _ZN12CGGRBuildJobD1Ev=0x092d9b10 _ZN12CGGRBuildJobD0Ev=0x092d9ba4 _ZN12CGGRBuildJob7executeEv=0x092d9e2c */
+/* asmtree-syms: __fpscr_values=0x09a61230 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZdlPv=0x0807e414 memset=0x0804b7cc _ZN11CGGRJobBaseC2Ei=0x0931f7a4 _ZN11CGGRJobBaseD2Ev=0x0931f7ec _ZN17CGMapRenderTargetC1Ev=0x08d0678c _ZN14SGGRJobContextC1EP17CGMapRenderTargetPK12CGGRStopFlagPKiPK16SGGRJobTransformS9_S9_fiiiiiPK13SGGRJobTargetfi=0x092efdf8 _ZTV12CGGRBuildJob=0x09a07e78 _ZN12CGGRBuildJobC1EP13SGGRTileStatePK13SGGRJobTargetRK16SGGRJobTransformfiii=0x092d9c48 _ZN12CGGRBuildJobD1Ev=0x092d9b10 _ZN12CGGRBuildJobD0Ev=0x092d9ba4 _ZN12CGGRBuildJob7executeEv=0x092d9e2c */
 #pragma interface
 
 #include "CGGRJobContext.h"
@@ -56,7 +56,7 @@ private:
 
 CGGRBuildJob::CGGRBuildJob(SGGRTileState *tile, const SGGRJobTarget *target, const SGGRJobTransform &transform, float scale, int graphics, int level, int listener)
     : CGGRJobBase(18), m_tile(tile), m_transform(transform),
-      m_context(&m_target, &m_isStopped, target->m_164, scale, 0.0f, &m_transform, target->view(), target->screen(), graphics, 0, 0, level, 0, target, 0),
+      m_context(&m_target, &m_isStopped, target->m_164, &m_transform, target->view(), target->screen(), scale, graphics, 0, 0, level, 0, target, 0.0f, 0),
       m_listener(listener)
 {
     m_tile->setAge(-1.0f);

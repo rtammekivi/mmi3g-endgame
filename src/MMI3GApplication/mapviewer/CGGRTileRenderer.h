@@ -11,6 +11,10 @@ void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 extern const char fileCGGRTileRenderer[] __asm__("s_09a06910");
 
 class CGGRDrawContext;
+class CGGRGraphics;
+class CGGRStopFlag;
+class CGMapRenderTarget;
+struct SGGRJobContext;
 class CGGRTileOverlay;
 class CGGRTileSource;
 class CGGRTextureImage;
@@ -96,6 +100,8 @@ private:
 
 class CGGRTile {
 public:
+    void prepare(SGGRJobContext *context, CGGRTileSource *source) __asm__("FUN_092d1880");
+
     int m_0[22];
     CGGRTileJob *m_changedJobs;
     int m_92[3];
@@ -168,6 +174,9 @@ public:
     void drawOverlay(CGGRDrawContext *context, CGGRTileSource *source, CGGRTileOverlay *overlay, unsigned char isMarked, CGGRTileJobList *jobs)
         __asm__("FUN_092b2e2c");
     void drawNextJobs() __asm__("FUN_092b3190");
+    SGGRJobContext createContext(const CGGRTransform &transform, CGGRTileSource *source, CGMapRenderTarget *target, float scale, const CGGRStopFlag *isStopped, CGGRGraphics *graphics, int flags, int kind, int level, int width, float longest, int features)
+        __asm__("FUN_092b29e0");
+    void setScale(const CGGRTransform &transform, CGMapRenderTarget *target) __asm__("FUN_092b26bc");
     void setTiles(const CGGRTileList &tiles) __asm__("FUN_092b35e0");
 
 private:

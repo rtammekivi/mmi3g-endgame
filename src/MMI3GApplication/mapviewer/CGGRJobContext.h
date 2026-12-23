@@ -64,7 +64,7 @@ private:
 };
 
 struct SGGRJobContext {
-    SGGRJobContext(CGMapRenderTarget *target, const CGGRStopFlag *isStopped, const int *device, float scale, float longest, const SGGRJobTransform *transform, const SGGRJobTransform *view, const SGGRJobTransform *screen, int graphics, int flags, int kind, int level, int width, const SGGRJobTarget *owner, int features);
+    SGGRJobContext(CGMapRenderTarget *target, const CGGRStopFlag *isStopped, const int *device, const SGGRJobTransform *transform, const SGGRJobTransform *view, const SGGRJobTransform *screen, float scale, int graphics, int flags, int kind, int level, int width, const SGGRJobTarget *owner, float longest, int features);
     ~SGGRJobContext() {}
 
     CGMapRenderTarget *m_target;

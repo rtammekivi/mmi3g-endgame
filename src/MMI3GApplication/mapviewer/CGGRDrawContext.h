@@ -6,6 +6,7 @@
 #include "CGGRTransform.h"
 
 class CGGRDisplayList;
+class CGMapRenderTarget;
 
 class CGGRMutex {
 public:
@@ -82,7 +83,7 @@ class CGGRGraphics {
 public:
     virtual void unused0();
     virtual void unused1();
-    virtual void unused2();
+    virtual void begin(CGMapRenderTarget *target);
     virtual void unused3();
     virtual void unused4();
     virtual void disable(unsigned capability);
