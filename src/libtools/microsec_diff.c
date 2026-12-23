@@ -20,6 +20,7 @@ int microsec_diff(CCC *c, long long t, long long q) __asm__("FUN_00029c08");
 
 int microsec_diff(CCC *c, long long t, long long q)
 {
+    CC_LOG_BUFFERS;
     long long d = c->clock.diff(q, t);
 
     if (d <= -(2000LL << 32) || d >= (2000LL << 32)) {

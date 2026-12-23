@@ -8,6 +8,7 @@ extern int StarRec_SRC_Read_putData(int src, const void *data, int n, int *done)
 
 int StarRec_CC_InputData(CCH *h, const void *data, int *ready)
 {
+    CC_LOG_BUFFERS;
     CC *c;
     int room;
     int done;

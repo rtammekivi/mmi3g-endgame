@@ -8,6 +8,7 @@ extern int StarRec_SRC_Write_getData(int src, short *data, int n, int *done);
 
 int StarRec_CC_OutputData(CCH *h, short *data, int *played, int *last, int *n)
 {
+    CC_LOG_BUFFERS;
     CC *c;
     int used;
     int gone;

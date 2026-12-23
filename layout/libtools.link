@@ -766,6 +766,7 @@ object cc_channel_add .text 0002a4b0 0002a788
 object cc_control_value .text 0002a788 0002a7e0
 object cc_sel_value .text 0002a7e0 0002a800
 object cc_input_processed .text 0002a800 0002a8a4
+object cc_start .text 0002a8a4 0002b064
 object cc_input_data .text 0002b064 0002b26c
 object cc_output_data .text 0002b26c 0002b54c
 object base64 .text 0002ddf4 0002e008
