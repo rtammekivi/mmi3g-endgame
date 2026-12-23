@@ -5833,6 +5833,7 @@ split src/MMI3GApplication/isdb/CISLitSearchRanges.cc
 split src/MMI3GApplication/isdb/CGdbRouteKnotKiller.cc
 split src/MMI3GApplication/isdb/CGdbRouteMatcher.cc
 split src/MMI3GApplication/isdb/CGdbTileElement.cc
+split src/MMI3GApplication/isdb/CGdbTileElementIterator_next.cc
 split src/MMI3GApplication/isdb/CGdbTileLookup.cc
 split src/MMI3GApplication/isdb/CGdbRoutePosition.cc
 split src/MMI3GApplication/isdb/CGdbRefFinder.cc

@@ -56,6 +56,7 @@ public:
     unsigned short m_6;
     unsigned short m_nameOffset;
     unsigned short m_textOffset;
+    int m_12[10];
 };
 
 class CGdbTileElementBag : public CHeapObject {
@@ -63,7 +64,13 @@ public:
     CGdbTileElementBag();
     virtual ~CGdbTileElementBag();
 
+    int getPosition(const unsigned char *data) const
+    {
+        return data - m_data.getElements() + m_filePosition + (m_data.getElements() - m_data.getBase());
+    }
+
     CGdbTileElementData m_data;
+    int m_filePosition;
 };
 
 struct TGdbElementInfo {
@@ -100,8 +107,24 @@ public:
     short m_angle;
 };
 
+struct TGdbTileCorner {
+    int isNull() const { return m_x == 0 && m_y == 0; }
+
+    int m_x;
+    int m_y;
+};
+
+struct TGdbTileBounds {
+    int isNull() const { return m_lowerLeft.isNull() && m_upperRight.isNull(); }
+
+    TGdbTileCorner m_lowerLeft;
+    TGdbTileCorner m_upperRight;
+};
+
 class CGdbTileGeometry {
 public:
+    enum { TypeArea, TypeLine, TypeSymbol };
+
     CGdbTileGeometry();
     CGdbTileGeometry(const CGdbTileData *data);
     ~CGdbTileGeometry();
@@ -114,10 +137,20 @@ public:
     void close() __asm__("FUN_09253418");
     void restart() __asm__("FUN_09250eac");
     int getNextPoint(int &x, int &y) __asm__("FUN_0925113c");
+    void setPoints(int type, int offset, unsigned short pointAmount, int angleType, int hasEdges, int isFace)
+        __asm__("FUN_092526f0");
+    void calculateBounds() __asm__("FUN_09251be8");
+    int getAverageAngle() const __asm__("FUN_092513b4");
+    unsigned short getSize() const { return m_size; }
+    bool isWithoutBounds() const { return m_bounds.isNull(); }
 
     int m_0[10];
     unsigned short m_pointAmount;
-    int m_44[13];
+    int m_44[3];
+    short m_56;
+    unsigned short m_size;
+    int m_60[5];
+    TGdbTileBounds m_bounds;
     int m_pointIndex;
     int m_100[3];
     short m_112;
@@ -131,7 +164,18 @@ class CGdbTilePointIterator {
 public:
     CGdbTilePointIterator();
 
+    void open(const unsigned char *data) __asm__("FUN_09252434");
+    void setData(const unsigned char *data) __asm__("FUN_09252440");
+    void readHeader() __asm__("FUN_09252288");
+    int getSize() const __asm__("FUN_09252470");
+
     int m_0[47];
+};
+
+struct TGdbSymbolAttributes {
+    void set(unsigned value) __asm__("FUN_08caab44");
+
+    int m_value;
 };
 
 class CGdbTileElementIterator : public CBlockIterator {
@@ -145,7 +189,7 @@ public:
     int readSymbol() __asm__("FUN_08cb3f28");
     int next() __asm__("FUN_08cb3f90");
 
-    char m_form;
+    unsigned char m_form;
     char m_scale;
     char m_minimum;
     char m_maximum;
@@ -155,7 +199,7 @@ public:
     int m_24;
     TGdbLineAttributes m_lineAttributes;
     TGdbAreaAttributes m_areaAttributes;
-    int m_36;
+    TGdbSymbolAttributes m_symbolAttributes;
     int m_left;
     int m_bottom;
     int m_right;
