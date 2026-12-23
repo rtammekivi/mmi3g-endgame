@@ -296,6 +296,6 @@ int Rps_SameName(const char *a, const char *b) __asm__("FUN_08104388");
 struct RpsItem *Rps_Find(struct Rps *rps, const char *name, int id) __asm__("FUN_081043d8");
 void Rps_Free(struct Rps **handle) __asm__("FUN_08104460");
 int Rps_Alloc(struct Rps **handle) __asm__("FUN_081044e8");
-int Rps_IsSpace(unsigned char c) __asm__("FUN_08104560");
+int Rps_IsSpace(char c) __asm__("FUN_08104560");
 
 #define STARREC_FREE(p) (internStarRec_PAL_free(p), (p) = 0)

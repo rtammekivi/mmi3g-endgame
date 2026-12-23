@@ -5,6 +5,8 @@ int StarRec_PAL_strlen(const char *s);
 char *StarRec_PAL_strcpy(char *dst, const char *src);
 char *StarRec_PAL_strcat(char *dst, const char *src);
 
+void *memset(void *p, int c, unsigned int size);
+
 struct RpsParam {
     const char *name;
     int f4;
@@ -14,14 +16,16 @@ struct RpsParam {
 
 int Rps_AppendParam(char *text, unsigned int size, struct RpsParam *param) __asm__("FUN_08104684");
 
-extern char s_08179f50[], s_08179f54[], s_08179f58[];
+extern char s_08179f50[], s_08179f54[], s_08179f58[], s_08179fa0[];
 
 int Rps_AppendParam(char *text, unsigned int size, struct RpsParam *param)
 {
     int ret = 0;
-    char number[15] = "";
+    char number[15];
     const char *value = 0;
 
+    number[0] = s_08179fa0[0];
+    memset(number + 1, 0, 14);
     switch ((unsigned char)param->type) {
     case 1:
         value = param->value;
