@@ -1093,6 +1093,7 @@
 080d97a8 src/SSSProcess/starrec/SpellTables_Free.c
 080d995c src/SSSProcess/starrec/Tts_MinPairs.c
 080d999c src/SSSProcess/starrec/Tts_MergeResults.c
+080d9b3c src/SSSProcess/starrec/Tts_JoinResults.c
 080d9d3c src/SSSProcess/TtsUtil_1866.c
 080dacb4 src/SSSProcess/TtsUtil_1870.c
 080db1d0 src/SSSProcess/TtsUtil_1875.c
