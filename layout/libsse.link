@@ -286,6 +286,8 @@ object slot_read .text 0003147c 000316a8
 object mask_b .text 000316a8 000316e8
 object mask_range .text 00031ddc 00031e04
 object types_size .text 00032000 000320b8
+object slot_types .text 000320b8 00032258
+object slot_open .text 000329b8 00032b38
 object write_checksum .text 00032b38 00032c34
 object slot_write .text 00032c34 00032d44
 object write_vectors .text 00033010 0003314c

@@ -2,7 +2,7 @@
 
 typedef int (*SlotWriter)(int id, const void *p, int n);
 
-int slot_open(int id, SlotInfo *info, int kind, int alt, int size) __asm__("FUN_000329b8");
+int slot_open(int id, SlotInfo *info, int kind, int alt, int size);
 int write_checksum(int id, const void *data);
 
 int slot_write(int id, SlotInfo *info, const void *data, int kind, int alt, SlotWriter writer)
