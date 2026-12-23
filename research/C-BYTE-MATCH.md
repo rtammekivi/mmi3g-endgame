@@ -9754,3 +9754,42 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   true; error = false; if (second || d) error = true; ... if (error || result)`): its six references put it ahead of
   everything else, which three separate flags can only imitate with a store that leaves code behind. A matched sibling
   with the same call sequence (`startThread` in `HBTimerServerCreate.cc`) shows the shape; look for one first.
+- Call addresses alternating between `bsrf r0` and `bsrf r1` (or one `r0` among `r1`s): reload hands its spill registers
+  out round-robin, and `r0` joins them as soon as one reload in the function needs it, such as `cmp/eq #3,r0` on a value
+  that lives in a callee-saved register. Give that compare a variable of its own so it tests the call result in `r0`
+  (`next = getFirst(...); if (next != 0 && next != 3)`), and every scratch is `r1` again (libscp_core
+  `monitorsvc_drainlist.c`).
+- A parameter stored to its spill slot in the prologue and loaded back right after the first test (`mov.l r4,@(4,r14)` ...
+  `mov.l @(4,r14),r1; mov.l @(16,r1),r9`): the guards were separate arms, `if (s == NULL) ret = 2; else if ((d = s->data)
+  == NULL) ret = 2;`. The label between them lives until crossjumping after reload and stops reload from inheriting
+  `r4`; `s == NULL || ...` reads `@(16,r4)` (`speechapiserver_sendmsg.c`).
+- An address-taken pointer tested as it arrives (`tst r6,r6`, `mov.l @r6,r4`) and read from the frame after the calls is a
+  local copy of the parameter whose address is taken (`T *ocb = arg; ... f(&ocb)`): cse puts the guards on the parameter's
+  pseudo, which prefers `r6`. With the address of the parameter itself the test value lands in `r4` and postreload
+  deletes the `NULL` argument of the first call (`rmss_rmclose.c`).
+- `bsrf; mov #2,r10; bra <next block's bra>; nop` in the first of two error blocks: both blocks set `ret` after the
+  call. Crossjumping merges `ret = 2; pop; jump`, dbr copies the assignment from the jump target into the call's slot
+  and the jump keeps its `nop`. `ret` set before the call gives each block its own `bra end; add #8,r15`
+  (`rmss_chstop.c`); the other way round, error blocks that each end `bsrf; mov #2,r9; bra end` want `ret` ahead of
+  the call (`eventmgr_deregisterevent.c`).
+- Two blocks merged that the original keeps apart, each clearing a pointer and one also `ret`: write `cur = NULL; ret =
+  0;` in the block that sets both. With `ret = 0` first cse stores the pointer from `ret`'s register, the same insn as
+  the other block's store, and crossjumping merges them.
+- `bt.s end; mov.l @(4,r14),r4` against `bt end` followed by the load, ahead of a cleanup test: the slot is filled from
+  the fall-through only while no jump lands on the load. `ret = f(); if (ret == 0) { ... }` sends `f`'s failure there;
+  `if (ret != 0 || g() != 0 || h() != 0) ret = 7;` sends it to the shared assignment (`iscore_sendnestedlistfvresp.c`).
+- A drain loop whose exit by the list test goes to the next loop's `ret` test while its exit by `ret` skips that loop:
+  `while (ret == 0 && (*pm)->chain != NULL)`. The same test as an inner `if (...) break;` duplicates the `ret` test
+  ahead of the second loop (`configmgr_deinit.c`).
+- A callee-saved register that holds the locals' zero and then a parameter copy sitting in the first guard's `bt.s`
+  slot: `T *c = NULL; int n = 0; c = core; if (core != NULL)`. The copy written inside the guard lands in the second
+  guard's slot (`iscore_cbchecktimeout.c`). A copy of an `r4`-pinned parameter that follows the zero loads in the
+  prologue is assigned after the initialisers (`p = q;` as the first statement, `iscore_cbgeterrorlist.c`).
+- A value loaded into `r4`, tested and only then copied to a callee-saved register (`mov.l @(16,r4),r4; tst r4,r4; bf.s;
+  mov r4,r9`) with the later offsets on a base built from `r4`: `register T *t __asm__("r4"); ... else if ((t = c->priv)
+  == NULL) ... else if (p = t, p->stopped != 0)`, and `p` in everything after, the first call's argument included
+  (`rmss_chstop.c`, `rmss_rmclose.c`). A kept member address (`mov.w #276,r10; add r4,r10`) is `cd = &p->cd` after that
+  copy, not `&t->cd`.
+- A load placed after a store that precedes it in no source order needs the two to alias: `list = fv->sub; fv = NULL;`
+  keeps its order once `sub` has the type of `fv`, and `p->ocb = ocb; p->nbytes = msg->nbytes;` once `ocb` is an `int`
+  field like `nbytes` (`cdispatcher_getsvcconfig.c`, `rmss_rmread.c`).

@@ -12,8 +12,8 @@ generated from the firmware file.
 - Compiler flags are libpdiparser's: GCC 3.4.4 `-Os -fPIC -ffunction-sections -fno-gcse -fno-unit-at-a-time
   -fno-omit-frame-pointer -falign-*=1 -fno-zero-initialized-in-bss`.
 - `0x876c`-`0x8c70` is libparsercreator's `gcflexer.c`, compiled unchanged. The router unit follows; its
-  `RouterThread` function table and the thread at `0x9d08` are reached `@GOTOFF`, so `sGCFRouter_Init` (`0x9034`)
-  needs the whole unit in C.
+  `RouterThread` function table and the thread at `0x9d08` are reached `@GOTOFF` through hidden `FUN_<addr>` and
+  `d_<addr>` declarations (`gcfrouter_create.c`), so a unit can be converted one function at a time.
 - Bodies are entry-to-entry ranges (`F`/`R`): exports, `bsrf` targets, `R_SH_RELATIVE` and `@GOTOFF` code targets
   and the frame-pointer prologue after each `rts` and its pool.
 - Argument checks are else-if chains (`||` gives `movt`/`or`). A loop that stops on a value is written with an
@@ -201,12 +201,16 @@ generated from the firmware file.
   `mov r1,r9`, ours has the two swapped; source order did not change it. Draft: early `return NULL`s, `if (pool->head
   != NULL) { last = cur = pool->head; while (cur != NULL) { prev = last; last = cur; cur = cur->next; } if (last !=
   pool->head) prev->next = cur; else pool->head = cur; }` (the `cmp/eq` operand order needs `last != pool->head`);
-  pinning `cur` to `r2` or `last` to `r9` and a barrier on the `cur` copy did not reorder the two copies.
-- `FUN_00038cb4` (pool post, calloc 12, calls `FUN_000384e4`): 4 bytes; original `mov.l r9,@r0` precedes `mov r0,r5`. Field store orders, `item->a0 = ret`, a block-local pointer copy for the stores, a memory clobber and an `__asm__ ("" : "+r" (item))` before the push do not move the copy behind the first store.
+  pinning `cur` to `r2` or `last` to `r9` and a barrier on the `cur` copy did not reorder the two copies. cse swaps
+  the destinations of `last = cur = head` so that `last`, which lives longer, is set first; ten walk forms (`for`,
+  `do`/`while`, `prev` assigned in the test) and a separate result variable give the same order.
+- `FUN_00038cb4` (pool post, calloc 12, calls `FUN_000384e4`): 4 bytes; original `mov.l r9,@r0` precedes `mov r0,r5`. Field store orders, `item->a0 = ret`, a block-local pointer copy for the stores, a memory clobber and an `__asm__ ("" : "+r" (item))` before the push do not move the copy behind the first store. In sched2 the stores and the copy have one priority; the copy wins on dependents (three, the `SemaSignal` call clobbers `r5` too, against two), so the original's block must have ended at the push. `static __inline__` fill helpers and a pointer copy passed as the argument give the same order.
 - `FUN_0000e1b8` (`csv field`, calls `FUN_0000e0f8(o, prefix, key, outA, outB)`, then walks `*outA` for the `idx`-th
   comma separated field and returns it through `outA`/`outB`): the draft with a `done` flag has the right blocks but `ret`
   sits in `r5` and the counters in `r4`/`r9`, where ours put them in callee-saved registers; the original's `*pp = NULL;
-  *len = 0;` at the end is a `clrt; movt r0` zero.
+  *len = 0;` at the end is a `clrt; movt r0` zero. With `sConfigMgr_GetValueString` and the split written as an
+  inlined helper 44 of 82 halfwords differ: the original reads the character straight into `r0` and lays the blocks
+  out end, match, next; explicit flags, a `char` local and direct `*p` tests did not get there.
 - `FUN_0000c5e4`: only read, not matched. Parameters and loop counters in the frame (`mov.l r5,@(4,r14)`) are spills of a function that uses all six callee-saved registers; plain locals reproduce them (`ConfigMgr_GetPrefixElem`).
 - `CDChannel_Init` (`0x11d5c`): every block matches (`CiRouter` fields `0`..`28`, hidden `FUN_00011b0c`/`b44`/`c20`/`c94` addresses as `@GOTOFF`); the original stores `ident` (`@24`) before `state` (`@28`) and `a14` (`@20`) in the `SSSConfigMgr_Request` call's slots, ours emits `state`, `a14`, `ident` for any source order and for a `long ident` field.
 - `GCFRouter_RemoveChannel` (`0xb6e4`), `ConfigMgr_GetValueArrayEx`, `FUN_000108c4` (jump table over the `ConfigMgr_LoadFile` result): read, not drafted (callees in other objects, recursion or a result switch).
@@ -226,7 +230,7 @@ generated from the firmware file.
 - Twelfth pass patterns: a `q = p` copy inside a test reproduces the original's bf.s-slot copy; `path = NULL` after a free keeps the zero register shared; a string shared by several C objects goes in as one array in memory order (`monitorFile` in `monitorsvc_cmp.c`, hidden global); `extern const char k[] __asm__ ("d_<addr>") __attribute__ ((visibility ("hidden")))` for strings outside any C span; a `sed /^object x/i` insert also matches longer names with the same prefix (check for a duplicate link line).
 - Read, not drafted: `GCFChannel_SendCtrlRegs` / `SendCtrlRegf` / `SendCtrlRack` (`0x1d520`, `0x1d7ac`) and the smaller entries `FUN_000289a0`, `FUN_00048764`, `FUN_0002c9f0`, `FUN_0004dc0c`, `FUN_0003ef80`, `FUN_0004ceb4`, `FUN_0001c9fc`.
 - Thirteenth pass parked drafts (compiled):
-  - FUN_00038764 (0x38764, `EVNT SAC NAME=` text builder pushing a 12-byte item through `FUN_000384e4`, failure through `rif->sendInfo`): every block and string match; the final `r4` reload sits ahead of the item field stores in ours, in the `bsrf` slot in the original.
+  - FUN_00038764 (0x38764, `EVNT SAC NAME=` text builder pushing a 12-byte item through `FUN_000384e4`, failure through `rif->sendInfo`): `char *buf = NULL; int sent = 0;`, the lengths added as text, `desc`, `reason`, `name`, and an `int` `sendInfo` (its address in `r0`) leave 3 halfwords: the `r4` reload of the spilled pool sits ahead of the `next`/`data` stores in ours and in the `bsrf` slot in the original. sched2 ranks the reload first on dependents (four, the later `r4` load for `SemaSignal` among them, against three); field types, a `char` union member, store orders, a label, a `do`/`while (0)` and a block-local pool copy do not change the counts (same wall as `FUN_00038cb4`).
 - Thirteenth pass matched: `sSCFService_EvaluateSCFError`, `sMonitorSvc_CBStart`.
   - FUN_00034fc4 (0x34fc4, sSysCallMgr_ProcessThread: sema wait loop over groups of 20-byte slots, countdown at +16 signals sema at +8; 368 bytes): draft has every block and string; original keeps done/pending/group index in the frame (16-byte frame) and mgr in r9, ours 17 diff blocks from the prologue.
   - PaCo_DeInit (0x24d94, 408 bytes): draft has the slot drain loop, cb/out hand-off and free chain; original loads paco into r9 and tests out first with the cb test nested per arm (bt.s/bf at 0x24dca), ours keeps paco in r8 and merges the two arms; 15+ diff blocks.
@@ -239,7 +243,7 @@ generated from the firmware file.
     barrier on `d` or `s`, the copy in the type test and a pinned `r4` copy of `s` all shift every register.
 - Thirteenth pass matched (continued): `sMQueue_Close`, `GCFChannel_SendCtrlRegf`, `GCFChannel_SendCtrlRack`. A string used by several C objects whose first user sits in the middle of its span (`gcfchannel_tools.c` file literal, `";"`) is a named hidden global between `static const char[] aligned(4)` arrays of that object, in memory order; the other objects declare it `extern`. A single-unit diff must mask only pc-relative pool loads: a wrong field offset (`mov.l @(60,r8)` against `@(56,r8)`) passes a diff that masks every `mov.l`.
   - FUN_00009b08 (0x9b08, `sRouterCtrl_ShutMsgReceived(o, chan, msg, res)`: guards send `ERROR sGCFRouterCtrl_CtrlShutMsgReceived(): ...` through `FUN_0000982c`, `"*"` broadcasts through `FUN_00009504` and resets the table with `FUN_0000c7a4`, else `FUN_0000c1d8` lookup, `FUN_0000c230` removal, `FUN_00009310` notify): else-if chain has every block and string; the original keeps `ret` in `r9` and `chan` in the frame, ours keeps `msg` in the frame and `ret` in `r10` (shared zero).
-  - FUN_00037818 (0x37818 speech server thread): read, not drafted.
+  - FUN_00037818 (0x37818 speech server job thread): the pop of the last job (`prev != d->jobs`) and the channel removal written inline (`do { ... } while ((found == 0) & (n != NULL))`, then `n != NULL && found == 1`) leave 5 halfwords: the two list copies come out as in `FUN_00038470` and the flag test is `and r13,r1; tst r1,r1` where the original has `and r1,r13; tst r13,r13`. `while` forms of the channel search are much further off.
 - `CDispatcher_AddRoutingAddr` (`0x14b30`, 227/228 insns, 26 diff blocks): clean draft (else-if chain, `ret` single return, `rackTerm` for `";"`) has every block and string; the original keeps `ret` and `name` in frame slots and loads `ret` into `r0` after storing `mov #2,r1`, ours folds the `ret = 2` returns to `mov #2,r0`.
 - `Tracer_GetCurrTraceObject` (`0x23ca8`, 202/202 insns, 26 diff blocks): clean draft (`TraceObj` search as `Tracer_GetTraceObject`, `kMax*` strings shared with `tracer_save.c`, one `ret`, `value > n->f24`) has every block; `ret` takes `r10` where the original has `r11` (zeroing of the outputs is shared the same way) and the loop tests `n != NULL && found != 1` give a different `negc` order (`found != 1 && n != NULL` was worse).
 - `Tracer_GetElemsOfTraceObject` (`0x2488c`, 245/254 insns, 29 diff blocks): clean draft (`GeNode` search, `kMax*` strings, key walk with `"ID_"` and `ConfigMgr_GetValueStringElem`, unwind of the element array on failure) compiles with every block, but the original keeps its out-pointer and `&len`/`&key` temporaries in a 36-byte frame with `elems` in `r13`, ours uses 32 bytes and a different prologue order.
