@@ -216,6 +216,7 @@ object get_reduction_param .text 00022c48 00023114
 object set_reduction_param .text 00023114 00023a90
 object get_field_ptr2 .text 00023a90 00023afc
 object filter_coherence .text 00023afc 00023ea8
+object gains_new .text 00023ea8 00024698
 object level_log .text 00024698 0002474c
 object vec_log .text 0002474c 0002482c
 object level_exp .text 0002482c 000248dc

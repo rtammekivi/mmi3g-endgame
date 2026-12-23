@@ -10639,3 +10639,5 @@ from the final code.
   accumulator is declared in the outer helper ahead of the copy (`float x = 0.0f; float r = old;` with the loop written
   there), not inside a nested helper that is expanded after `r = old` (libsse `level_detect`).
 - A whole-function swap of two callee-saved registers can come from one short pseudo elsewhere: an address taken for `o->f *= f(*p)` is set before `*p` is read, overlaps `p` and is allocated first, so `p` loses its register for the whole function. Compare the allocation order in `.greg` with the registers given, not only the priorities; reading `*p` into a local first ends `p` ahead of the address.
+- A conditional expression loads its else arm first and overwrites it when the test holds: `b < a ? b : a` and `a > b ? b : a` test the same thing but start from different registers. Spilled locals get their stack slots in declaration order, so two stored values in swapped slots are a declaration swap.
+- Compare literal pool floats too: a constant that prints as a power of two can be one ulp off (`7.6293954e-06f`, not 2^-17).
