@@ -10427,4 +10427,6 @@ from the final code.
   same tail (`if (ret < 0) { flag = 0; unlock(); return ret; } flag = 0; unlock(); return ret;`) merge after reload and leave
   no code, only the higher priority. Prove it first with any extra reference (`flag |= 1`).
 - **A call-saved register that is saved but only holds a scratch value**: something lived in it until after reload. An
-  otherwise unused parameter tested with two identical arms (`if (mode) f(x); else f(x);`) does that: the arms merge late.
+  otherwise unused parameter tested with two identical arms (`if (mode) f(x); else f(x);`) does that: the arms merge
+  late. The same shape also moves reload and rename registers behind it (`tool_scramble_file`: a trace in both arms), so
+  sweep it over single statements when only scratch registers differ from some point on.

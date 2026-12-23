@@ -60,12 +60,6 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   are live behind that arm there, though nothing reads them. Needed: `if (name != NULL && owner != NULL) return -26;`, the
   "still referenced" arm first, level `INFO` in its trace. Ruled out: both arm orders, `goto` exits, where `dev` is
   declared, a separate result, an inline helper for the storage device, a variable for the constant 1.
-- `tool_scramble_file` (0805fe20): 42 halfwords at the exact size, scratch registers from the `error = 1` of the reading
-  trace on; the firmware stores it as `@(r0,r15)`, ours as `@(48,rN)` because the value takes `r0`. One more reload between
-  the `write` error and that store fixes all but the store itself (`error |= 1`, 5 instructions left). Needed: `init == 0`
-  and `to != NULL` nested with `return -1` last, both `lseek` on the written file, `from_fd > -1` but `to_fd >= 0`, both
-  `close` arms first. Ruled out: arm orders, loop forms, declaration orders, a separate read count, other forms of the store
-  and of the tests.
 - `main` (08064200): 157 halfwords, all registers and the entry of the third inlined label lookup loop. Needed: the
   lookup's `end` after its `strlen`, a separate index for the `W` option. The switch in flag order matches.
 - `res_storagedev_if_ctl` (0805c780): 3264 bytes, drafted to about 0.91 similarity, registers and block order differ.
