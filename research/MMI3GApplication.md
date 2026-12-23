@@ -5386,6 +5386,9 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   reference to the source. Ruled out: a named offset, late or `const` references, all flag sets.
 - `092a1980` (text decoding): only the delay slot of the UTF-8 test differs, the original stores the zero there and
   loads the Latin flag later. Ruled out: early returns, inline helpers, `const` parameters, all flag sets.
+- `092aa284` (`CG3DGLModel::updateOutlines`): everything matches except the two copies of an edge's end points: ours keep their frame
+  addresses in `r8`/`r9` across both branches, the firmware keeps `removeOutline` there and forms the addresses at each use. Ruled out:
+  a struct, an array, references, by-value helpers, temporaries, scopes, all cse flags.
 - `092a6510` (brunnel bounds contain a point), `092a95b4` (ground position of a camera ray): register choice of the
   float loads. Ruled out: operand orders, by-value and by-reference helpers, locals, compound assignments.
 - `092a6bfc` (`CG3DBrunnelMgr::hit`): `this` and the loop index swap `r10` and `r11`. Its last two parameters are
