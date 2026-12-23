@@ -677,6 +677,7 @@ object uniconv_norm .text 00021dd8 00021ea0
 object uc_normsupport .text 00021ea0 00021efc
 object str_dup .text 00021efc 00021f64
 object ud_name_code .text 00021f64 00021fa8
+object unicode_data_load .text 00021fa8 0002249c
 object ud_copy .text 0002249c 0002252c
 object unicode_compactize .text 0002252c 0002264c
 object ud_deinit .text 0002264c 00022690
