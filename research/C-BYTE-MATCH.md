@@ -10603,3 +10603,20 @@ from the final code.
   skipped `if` block but not the helper's join (libsse `suppressor_new`).
 - **Compare branch targets too:** a diff that ignores them hides a wrong nesting. A branch past a second test of the
   same condition means the later block is nested in the first one (libsse `suppressor_new`).
+- **A sum or product in the register of the wrong operand** (`fadd fr2,fr1` for `fadd fr1,fr2`, `or r1,r3` for `or
+  r3,r1`) whatever the operand order: regmove ties the result to the first operand that dies, and its backward pass
+  moves the tie to the other one when the first is the target of a register copy (`replacement_quality`, 2 against
+  3; the `.regmove` dump shows `Fixed operand 1` and later `Fixed operand 2` for the insn). The result of an inline
+  helper assigned to a variable is such a copy: use the call's value in the expression (`const float r = exp_poly(z) -
+  1.0f;`) and give the helper one result variable (`float r = 1.0f; if (x != 0.0f) {...; r = u.f; } return r;`).
+  The other way round, a clamp that assigns registers (`y = x`, `y = lo`) makes `y * (float)h` land in the register
+  of `(float)h` (libsse `0x1c008`, `0x1bd98`).
+- **An inline helper's result in a higher register than its temporaries need** (`fr3` for `fr1`): the result is one
+  of the caller's function-scope variables, which an earlier loop already forced there. Hand it over by pointer
+  (`ratio_to(db, &d);`): a returned value is a pseudo of its own and takes the first free register (libsse `0x17b60`).
+- **A copy ahead of a division whose source seems dead** (`fmov fr2,fr3; fdiv fr1,fr3`) and the clamp result back in
+  the source's register: one variable holds the compared value and later the result (`y = a * b / c; if (y > t) { x =
+  y / d; y = LIM(x, lo, hi); ...`), where two variables make no copy (libsse `0x1bd98`).
+- **A load in the delay slot where the firmware has the multiply that uses it** (`bt.s; fmul fr4,fr5` against `bt.s;
+  fmov @r4+,fr5`): dbr takes the nearest insn ahead of the compare, so the product was written before the clamp that
+  branches (`v = tab[i] * g; d = MAX(d, 0.0f);`), not after it (libsse `0x17b60`).
