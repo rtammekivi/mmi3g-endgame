@@ -211,6 +211,14 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   `*path` test and the two separator tests), which keeps them alive over the calls and spills one. Tried: `file[0]`
   read in each arm instead of a local, `|` for `||`, `unsigned char` locals; `--param max-cse-path-length` 1-20 as a
   diagnosis moves the stores but gives no matching length.
+- `0810f2d4` (adds a rule entry to the chart: skips the optional symbols, looks the entry up with `Chart_Find`,
+  allocates it in the `do ... while (d_0817fe64)` loop, fills it and inserts it; size 364 against 360). The head up to
+  the allocation loop matches with the skipping written in place on the `symbol` parameter (helpers inlined for it
+  copy the pointer). The firmware then fills the entry through r0, the call result, while r9 holds the copy used after
+  the next join; with r0 taken, `left` is loaded once through an `r14 + 64` base and reused for the weight test. Ours
+  stores through r9 and reloads `left`. Tried: the stores in an inline helper, a second variable for the call result
+  (copied in the loop before or after the error check, or after the loop), `for (;;)` with `break`, a `while` form,
+  reading `left` back from the entry.
 - Recognition service (`dsrservice/`): `SSDsr_SetId` `080e650c` (2) and `SSDsr_SendEvent2Router` `080e8954` (3): the
   position of one parameter copy; `DSR_GetErrorMsg` `080ec914` (17); `SSDsr_SetTimer` `080e6698` (16: how the
   `call == 0`/`arg == 0` flags combine; `&`, `&&` and `<= 0` forms tried).
