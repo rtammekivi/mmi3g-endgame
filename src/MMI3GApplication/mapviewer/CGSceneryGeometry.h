@@ -67,6 +67,7 @@ struct CGSceneryOutline {
 
 struct CGSceneryPoint {
     CGSceneryPoint() : m_x(0), m_y(0), m_z(0) {}
+    int isSame(const CGSceneryPoint &other, float tolerance) const __asm__("FUN_093c73d4");
 
     float m_x;
     float m_y;

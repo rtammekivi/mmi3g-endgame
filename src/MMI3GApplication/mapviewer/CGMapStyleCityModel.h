@@ -59,6 +59,8 @@ public:
     CGMapScaleValues();
     void resize(int count, const float &value = 0.0f) __asm__("FUN_0855f058");
     float &operator[](int index) __asm__("FUN_081139e0");
+    const float &operator[](int index) const __asm__("FUN_08124e74");
+    int count() const { return m_count; }
 
 private:
     int m_count;
@@ -82,9 +84,22 @@ public:
     void resize(int count, const CGMapDetailLevel &value) __asm__("FUN_09274aa8");
     void add(const float &distance, const unsigned &level) { insert(distance, level); }
     void insert(const float &distance, const unsigned &level) __asm__("FUN_09274c54");
+    const CGMapDetailLevel &operator[](int index) const __asm__("FUN_08d37a70");
+    int count() const { return m_count; }
+    unsigned levelsAt(float distance) const
+    {
+        int i = m_count - 1;
+        while (i >= 0 && (*this)[i].m_distance > distance)
+            i--;
+        unsigned level = 0;
+        if (i >= 0)
+            level = (*this)[i].m_level;
+        return level;
+    }
 
 private:
-    int m_0[7];
+    int m_count;
+    int m_4[6];
 };
 
 struct CGMapLandUseColor {
@@ -110,6 +125,9 @@ class CGMapStyleCityModel {
 public:
     CGMapStyleCityModel(CGMapStyleContext *context);
     void update(int isStyleChanged, int isForced) __asm__("FUN_09275138");
+    float landUseHeight() const { return m_56; }
+    float scale(unsigned type) const { return type < (unsigned)m_scales.count() ? m_scales[type] : 1.0f; }
+    const CGMapDetailLevels &detailLevels() const { return m_detailLevels; }
 
 private:
     CGMapStyleContext *m_context;

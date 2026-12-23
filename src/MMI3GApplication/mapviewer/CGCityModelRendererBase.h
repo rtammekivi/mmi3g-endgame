@@ -5,6 +5,8 @@
 
 #include "CGCityMaterialColors.h"
 #include "CGCityTextures.h"
+#include "CGCityVisibleSpots.h"
+#include "CGMapStyleCityModel.h"
 #include "CGSceneryTile.h"
 #include "CGSceneryTileLists.h"
 
@@ -26,11 +28,6 @@ private:
     CGCityModelSemaphore *m_semaphore;
 };
 
-struct CGCityModelTerrain {
-    int m_0[14];
-    float m_height;
-};
-
 typedef CGSceneryContainerPointer<CGSceneryContainer> CGSceneryTilePointer;
 
 class CGCityModelRendererBase {
@@ -40,8 +37,8 @@ public:
     virtual void v2();
     virtual void v3();
     virtual void v4();
-    virtual int isUpdateNeeded();
-    virtual void v6();
+    virtual int isUpdateNeeded() __asm__("FUN_09362838");
+    virtual void setVisibleSpots(const CGCitySpotPositions &positions) __asm__("FUN_09364124");
     virtual void v7();
     virtual void v8();
     virtual void v9();
@@ -69,6 +66,9 @@ public:
     virtual void setTextureCoordinatePointer(int index, int array) = 0;
 
 protected:
+    int detailLevel(unsigned levels, unsigned alternateLevels, float distance) const __asm__("FUN_0936478c");
+    float visibility(unsigned type, const float *position, float radius, float distance, float fadeLength) const
+        __asm__("FUN_09363150");
     void setScale(const CGSceneryPoint &scale) __asm__("FUN_09362c48");
     void resetState() __asm__("FUN_09362cbc");
     int activateTexture(int index, int array, int isAlphaTested) __asm__("FUN_09362db0");
@@ -90,11 +90,15 @@ protected:
     float m_alpha;
     int m_356;
     CGCityLandUseMaterials m_landUseMaterials;
-    int m_400[30];
+    int m_400[7];
+    CGCityVisibleSpots m_visibleSpots;
+    CGCityVector m_496;
+    float m_fadeStart;
+    float m_fadeLength;
     CGCityModelSemaphore m_semaphore;
     CHBList<CGSceneryTilePointer> m_containers;
     CHBList<CGSceneryContainerPointer<CGSceneryImageContainer> > m_imageContainers;
-    CGCityModelTerrain *m_terrain;
+    const CGMapStyleCityModel *m_style;
     int m_588;
 };
 
