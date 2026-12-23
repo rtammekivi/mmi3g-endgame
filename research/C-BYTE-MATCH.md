@@ -9773,3 +9773,5 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - `subc`-free `cmp/ge` against a register holding `sizeof(x)`: the bound is a variable assigned before the loop
   (`n = sizeof(x)`), a literal bound compares with `n - 1`.
 - `long` and `int` fields have different alias sets: a load that moved above a store of the other type tells which is which.
+- Halfword and word stores of 0 that share one register: the word store comes first in the source. cse finds a halfword
+  constant in a wider register but not the other way round, so `short = 0; int = 0;` loads the zero twice.

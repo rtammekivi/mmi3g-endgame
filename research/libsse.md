@@ -170,7 +170,6 @@ Parked (a few tries each; drafts matched the structure, not the registers or sch
 - `0x30f44` retry: `/ 2 * 2 * 4`, `<< 3`, `sizeof(double)`, an `unsigned` product, a constant in a local and separate
   `h *= 2` statements all fold to the same `shar` + `shld 3`; the `n > 0x200`/`out == 0` ladder as two `if` arms
   matches the rest.
-- `0x5770` row reset (`0x5770`-`0x5968` with the `0x5812` fragment): 6 of 252 halfwords with `fill_float`/`fill_one` as `(p, value, n)`; the original has one shared zero register for `f28`, `f2c`, `f3e`, `f40` and loads it before the `h->f114` reload.
 - `0x28c8c` (`0x28c8c`-`0x28f34` with the `0x28d6a` entry) `init_types` member for 22 or 23 entries (`type` 3 gives 22,
   4 adds `set_type(22, 2, ...)` first; `0x302` otherwise, `0x118` arm last): the values are address differences
   (`(char *)&a->fNN - base`, `base` a copy of `a` made after the `strcmp`), which the original keeps as `a - base` in

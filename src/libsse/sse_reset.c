@@ -65,7 +65,7 @@ typedef struct {
 } SseHandle;
 
 extern const char g_empty[] __attribute__((visibility("hidden")));
-extern void FUN_00005770(SseHandle *h);
+extern void reset_rows(SseHandle *h);
 extern int FUN_00011344(void *o);
 extern int clear_rows(void *o);
 extern int reset_levels(void *o);
@@ -105,7 +105,7 @@ int sseReset(SseHandle *h)
         h->f118 = h->f11a;
         h->name[0] = 0;
         h->f210 = 0;
-        FUN_00005770(h);
+        reset_rows(h);
         for (i = 0; i < cfg->fe; i++) {
             err = FUN_00011344(h->f21c[i]);
             if (err != 0) {
