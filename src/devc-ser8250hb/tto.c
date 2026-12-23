@@ -70,7 +70,7 @@ int tto(TTYDEV *ttydev, int action, int arg)
 		}
 	}
 	dev_unlock(&dev->tty);
-	return tto_checkclients(&dev->tty);
+	return tto_clients(&dev->tty);
 }
 
 int drain_check(TTYDEV *ttydev, uintptr_t *cnt)

@@ -80,7 +80,7 @@ struct fpga_id {
 struct fpga_type {
 	struct fpga_id id;
 	uint8_t status;
-	int flags;
+	unsigned flags;
 };
 
 #define PORT(reg) ((uintptr_t)port[reg])
@@ -89,6 +89,9 @@ struct fpga_type {
 extern char *progname __asm__("d_08053b30");
 extern uint64_t start_cycles __asm__("d_08053b88");
 extern uint64_t cycles_per_sec __asm__("d_08053b98");
+extern uint16_t pci_vendor __asm__("d_08053b90");
+extern uint16_t pci_device __asm__("d_08053c9a");
+extern uint16_t pci_index __asm__("d_08053c98");
 extern struct intr_list *intr_lists __asm__("d_08053c94");
 
 extern uint8_t fpga_reg(volatile uint8_t *port, uint8_t reg);
@@ -99,9 +102,14 @@ extern void set_port(volatile uint8_t *port, unsigned mask, unsigned data);
 extern int dbg_get(DEV8250 *dev, uint32_t *val);
 extern void *dbg_thread(void *arg);
 extern const char *qnx_info_get(const char *name);
+extern void *_smalloc(size_t size) __asm__("FUN_08050540");
+extern int create_device(TTYINIT *dip, unsigned unit, int rx_timeout, int dbg);
+extern int options(int argc, char *argv[]);
+extern void *query_default_device(TTYINIT *dip, void *link);
+extern const struct sigevent *ser_intr(void *area, int id);
 extern int ser_ls(DEV8250 *dev, uint8_t lsr);
 extern void ser_stty(DEV8250 *dev);
 extern void set_defaults(TTYINIT *dip);
 extern void stackdump_init(const int *sigs);
-extern int tto_checkclients(TTYDEV *dev) __asm__("FUN_08047e60");
+extern int tto_clients(TTYDEV *dev);
 extern uint64_t uptime_ms(void);

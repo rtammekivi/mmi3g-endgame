@@ -41,8 +41,3 @@ char *build_info(char *buf, size_t size)
 			host ? host : "(null)");
 	return buf;
 }
-
-int info_none(void)
-{
-	return 0;
-}
