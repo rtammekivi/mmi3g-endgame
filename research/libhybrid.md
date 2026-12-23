@@ -463,6 +463,10 @@ Fifteenth pass (stroker, soft-float, VGU, keyed cache; drafts in out/drafts):
   `vgiDot3(a0, b0, a1, b1, a2, b2)` per element and a field-wise copy. Left: the original stores the temporary's `[0][1]` and `[0][2]`
   to the frame just before the output stores (ours has no frame store left) and numbers the callee-saved float registers from `fr14`
   down where ours starts at `fr11`; `*out = t` is a block move and far off.
+- 0x2d2f0 (bisector of two directions `a`, `b` with a flip flag, looked at, not drafted): `out = clean((a + b) * 0.5)` per component through
+  `hgFloatCleanFinite`, a frame vector `{-a.y, a.x}`; when `dot(out, out)` is above the small constant, negate `out` if `dot(perp, b) < 0`,
+  else rebuild it from `perp` and `{b.y, -b.x}` the same way; negate on the flag; scale by `hgFloatRsqrt` of the squared length unless
+  the square root is zero (materialised `fcmp/eq`, so an `int` helper). Same helper style as `vglineadvance.c`.
 - Parked this pass: `0x3c3ec`, `0x3d904`, `0x3a090`, `0x40fac`, `0x42190`, `0x2fdbc`, `0x2d64c`, `0x344a0`, `0x40324` (entries above). Looked at and left: `0x3a598`
   (unnamed helpers), `0x4499c`, `0x46420`.
 
