@@ -62,7 +62,7 @@ void CG25DRenderer::drawLight()
     if (!m_styles || !m_styles->m_isLightVisible)
         return;
     SGGlobeVector offset(m_styles->m_lightPosition.x(), -(float)m_styles->m_lightPosition.y());
-    m_light.place(offset, 0, 0, 1.0);
+    m_light.place(offset, 0, 1.0, 0);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glShadeModel(GL_SMOOTH);
     float one = 1.0f;

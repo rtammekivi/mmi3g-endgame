@@ -401,6 +401,7 @@ public:
     void fromMap(SGGlobePoint &point) const __asm__("FUN_092f66a4");
     void unitsToMap(SGGlobePoint &point) const __asm__("FUN_092f6718");
     void unitsFromMap(SGGlobePoint &point) const __asm__("FUN_092f67c0");
+    void updateHeight(const CGGlobeCamera &camera, float scale) __asm__("FUN_092fa098");
     void setViewType(unsigned type) __asm__("FUN_092f68b8");
     void setVisible(const SGGlobePosition &topLeft, const SGGlobePosition &bottomRight, int isVisible) __asm__("FUN_092f75d4");
     void setVisible(const SGGlobeWindow &window) __asm__("FUN_092f76ec");
@@ -438,7 +439,8 @@ private:
     SG3DGrid m_grid;
     int m_3396[4];
     CG3DTileList m_tiles;
-    int m_3492[2];
+    int m_3492;
+    float m_scaledHeight;
     CG3DCamera *m_projection;
     CGGlobeCamera m_camera;
     double m_tileWidth;
@@ -447,7 +449,8 @@ private:
     CG3DVertexCounts m_vertexCounts;
     SGGlobeHeightArea m_heightArea;
     CGGlobeTileList m_visibleTiles;
-    int m_3852[2];
+    float m_height;
+    float m_mapScale;
     float m_scale;
     int m_level;
     int m_viewScale;

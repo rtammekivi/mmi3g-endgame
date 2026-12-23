@@ -90,6 +90,7 @@ public:
     void addGroup(CGGRImageInstanceGroup *group) __asm__("FUN_0931ab58");
     enum { SurfaceChange = 1, StyleChange, TileChange = 2068 };
 
+    void copyBufferToScreen(const CG2DTransform &view) __asm__("FUN_09313f14");
     void fromMap(SGGlobePoint &point) const __asm__("FUN_09313c88");
     void unitsToMap(SGGlobePoint &point) const __asm__("FUN_09313be4");
     void unitsFromMap(SGGlobePoint &point) const __asm__("FUN_09313b48");

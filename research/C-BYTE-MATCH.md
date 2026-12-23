@@ -10952,3 +10952,6 @@ the same object as a named local is addressed from the frame pointer each time.
 
 `bool isHigher = f(value) && value > limit; if (isHigher) ...` compiles differently from the condition written in the `if`:
 the float compare reloads the `fpscr` address after its branch instead of reusing the register.
+
+The registers do not tell where a float parameter stands among integer ones, but the order in which the caller computes
+the arguments does: when only that order differs, move the float ones in the prototype.

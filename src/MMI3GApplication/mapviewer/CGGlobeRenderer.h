@@ -175,8 +175,10 @@ struct SGGlobeTile {
 
 struct SGGlobePose {
     const short &heading() const { return m_heading; }
+    const SGGlobePosition &center() const { return m_center; }
 
-    int m_0[6];
+    SGGlobePosition m_center;
+    int m_16[2];
     short m_heading;
 };
 
@@ -207,9 +209,9 @@ struct SGGlobeHint {
     int m_index;
 };
 
-class CGGlobeHeights {
+class CGGlobeListener {
 public:
-    virtual ~CGGlobeHeights();
+    virtual ~CGGlobeListener();
     virtual int heightAt(const SGGlobeVector &position, float &height, SGGlobeHint &hint) const;
 };
 
@@ -217,7 +219,8 @@ struct SGGlobeStyle;
 
 class CGGlobeLight {
 public:
-    void place(const SGGlobeVector &position, const CGGlobeHeights *heights, float angle, double scale) __asm__("FUN_092f0b24");
+    float height() const { return m_height; }
+    void place(const SGGlobeVector &position, float angle, double scale, const CGGlobeListener *listener) __asm__("FUN_092f0b24");
     void draw(float height, SGGlobeStyle *style, int frame) __asm__("FUN_092f011c");
 
 private:
@@ -327,6 +330,7 @@ struct SGGlobeContext {
     }
 
     CGAGLQnx *graphics() const { return (CGAGLQnx *)m_surface; }
+    CGSurfaceQnx *surface() const { return (CGSurfaceQnx *)m_device; }
 
     CGImageFactory *m_factory;
     CGGlobeSurface *m_surface;
@@ -396,6 +400,7 @@ public:
     const double *viewMatrix() const __asm__("FUN_09334d26");
 
     float angle() const __asm__("FUN_09334eea");
+    void toMap(SGGlobePosition &position, int isPerspective) const __asm__("FUN_093359e4");
     float distance() const __asm__("FUN_09334eda");
 
     const SGGlobePose &pose() const { return m_pose; }
@@ -459,7 +464,6 @@ public:
     float m_largestScale;
 };
 
-class CGGlobeListener;
 struct SGGlobeLayers;
 
 struct SGGlobeLight {
@@ -609,11 +613,6 @@ protected:
     CGGlobeStyleStore m_store;
     const CHBList<int> *m_configurations;
     int m_816[2];
-};
-
-class CGGlobeListener {
-public:
-    virtual ~CGGlobeListener();
 };
 
 class CGGlobeSurfaces {

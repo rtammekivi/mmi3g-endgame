@@ -4,13 +4,13 @@
 
 extern "C" double _Sin(double angle, unsigned quadrant);
 
-void CGGlobeLight::place(const SGGlobeVector &position, const CGGlobeHeights *heights, float angle, double scale)
+void CGGlobeLight::place(const SGGlobeVector &position, float angle, double scale, const CGGlobeListener *listener)
 {
     m_position = position;
-    if (heights) {
+    if (listener) {
         SGGlobeHint hint;
         float height;
-        if (heights->heightAt(position, height, hint))
+        if (listener->heightAt(position, height, hint))
             m_height = height;
         SGGlobeVector offset(0, 0);
         double radius = m_radius / scale;
@@ -19,7 +19,7 @@ void CGGlobeLight::place(const SGGlobeVector &position, const CGGlobeHeights *he
             offset.m_x = _Sin(turn / m_count, 0) * radius;
             offset.m_y = _Sin(turn / m_count, 1) * radius;
             hint = SGGlobeHint();
-            bool isHigher = heights->heightAt(SGGlobeVector(position.m_x + offset.m_x, position.m_y + offset.m_y), height, hint)
+            bool isHigher = listener->heightAt(SGGlobeVector(position.m_x + offset.m_x, position.m_y + offset.m_y), height, hint)
                 && height > m_height;
             if (isHigher)
                 m_height = height;
