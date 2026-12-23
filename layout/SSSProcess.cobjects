@@ -1077,6 +1077,7 @@
 080d2cdc src/SSSProcess/TtsUtil_1825.c
 080d2cf8 src/SSSProcess/spellm/Spellm_CheckLanguage.c
 080d2e18 src/SSSProcess/TtsUtil_1827.c
+080d2e8c src/SSSProcess/spellm/Spellm_ScoreRow.c
 080d3110 src/SSSProcess/starrec/WideText_Compare.c
 080d3140 src/SSSProcess/starrec/WideText_CompareLength.c
 080d3198 src/SSSProcess/starrec/WideText_CompareMapped.c
