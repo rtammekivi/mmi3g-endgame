@@ -47,7 +47,7 @@ public:
 private:
     int m_owner;
     CGHeapReference m_source;
-    char m_isLoaded;
+    char m_indexMode;
     float m_height;
     int m_44;
     int m_48;
@@ -133,7 +133,7 @@ private:
 
     int m_owner;
     CGHeapReference m_source;
-    int m_count;
+    unsigned m_version;
     unsigned char m_capacity;
     int m_44;
     int m_limit;
@@ -174,6 +174,8 @@ public:
     int columns() const { return m_columns; }
     int rows() const { return m_rows; }
     int hasLayers() const { return m_136[0]; }
+    int kind() const { return reinterpret_cast<const char *>(&m_48[18])[0]; }
+    int value(int index) const { return m_48[index + 2]; }
     void formatName(char *text) __asm__("FUN_08cae580");
     CGdbClusterPointer getCluster(int index, int isLocked, CGdbDatabase *database, int *state) __asm__("FUN_08cae5a0");
     CGdbClusterPointer getCluster(int x, int y, int isLocked, CGdbDatabase *database, int *state) __asm__("FUN_08cae680");
@@ -198,10 +200,25 @@ private:
     SGdbLevelEntry m_entries[1];
 };
 
+struct SGdbTilePosition {
+    int m_index;
+    const CGdbLevel *m_level;
+};
+
+struct SGdbClusterSource;
+
 struct SGdbClusterTile {
     SGdbClusterTile();
+    void operator=(const SGdbClusterTile &other) __asm__("FUN_08cb3afc");
 
-    int m_0[4];
+    int m_id;
+    unsigned char m_widthShift;
+    unsigned char m_heightShift;
+    unsigned char m_column;
+    unsigned char m_row : 7;
+    unsigned char m_isLocal : 1;
+    int m_position;
+    unsigned m_size;
     CGHeapHandle m_handle;
 };
 
@@ -215,15 +232,20 @@ public:
     static int requestHeader(CGdbDatabase *database, const SGdbLevelEntry *entry, const CGdbLevel *level, int position, int *indexKind, int *tileCount, int *size) __asm__("FUN_08caef1c");
     SGdbClusterTile *tileHeader(int index) __asm__("FUN_08caee8c");
     int findTile(int x, int y, int isExact) __asm__("FUN_08caf7f8");
+    void readTable(SGdbClusterSource *source) __asm__("FUN_08caf3c4");
+    void setTileAt(int x, int y, int tile, int isLayer) __asm__("FUN_08caf140");
     void tilePosition(const CGdbLevel *level, int index, int *x, int *y) __asm__("FUN_08cb0088");
+    void tileBounds(const CGdbLevel *level, int index, int *left, int *bottom, int *right, int *top) __asm__("FUN_08cafc18");
+    CGHeapReference getTile(int index, CGdbDatabase *database, const CGdbLevel *level, int isLocked, int *state) __asm__("FUN_08cb04d8");
     int tileCount() const __asm__("FUN_08caee70");
     int tileAt(int x, int y, const CGdbLevel *level, int isExact) __asm__("FUN_08cafa8c");
     int findTile(int id, int isExact, CGdbDatabase *database) __asm__("FUN_08cafae0");
     int tileId(int x, int y, CGdbDatabase *database, const CGdbLevel *level) __asm__("FUN_08cafb88");
-    virtual void table11();
+    virtual int loadTile(CGHeapHandle &basePtr, const SGdbTilePosition &position);
     virtual void table12();
 
 private:
+    int kind() const { return reinterpret_cast<const char *>(this)[15]; }
     char *data() const { return reinterpret_cast<char *>(m_tiles); }
 
     CGdbDatabase *m_database;
@@ -244,38 +266,93 @@ private:
     short m_indexKind;
     unsigned short m_capacity;
     unsigned short m_count;
-    short m_84;
+    unsigned short m_baseCount;
     char *m_extra;
     short m_extraSize;
 };
 
+struct SGdbBagElement;
+struct SGdbBagNaming;
+
+struct SGdbBagTexts {
+    int m_paintOrderOffset;
+    int m_nameOffset;
+    int m_textOffset;
+    int m_indexOffset;
+    int m_namingOffset;
+    int m_databaseTextOffset;
+};
+
 class CGdbBagContent {
 public:
-    int hasIndex() const { return m_indexOffset != 0; }
-    char *text() { return m_textOffset ? reinterpret_cast<char *>(this) + m_textOffset : 0; }
-    char **index() { return m_indexOffset ? reinterpret_cast<char **>(reinterpret_cast<char *>(this) + m_indexOffset) : 0; }
+    CGdbBagContent(int count);
+    static int elementsSize(unsigned short count) { return count * 48; }
+    void setElements(char *data) __asm__("FUN_0925001c");
+    void setStrings(char *data) __asm__("FUN_092500e4");
+    void setAdditionalNames(char *data) __asm__("FUN_092501b0");
+    void setSections(char *data, int count) __asm__("FUN_0925030c");
+    void setEnd(char *data) __asm__("FUN_092503ac");
+    SGdbBagElement &getElement(unsigned index) __asm__("FUN_08caabac");
+    SGdbBagElement *elements() { return reinterpret_cast<SGdbBagElement *>(reinterpret_cast<char *>(this) + m_elementOffset); }
+    unsigned short *paintOrder() { return reinterpret_cast<unsigned short *>(reinterpret_cast<char *>(this) + m_texts.m_paintOrderOffset); }
+    unsigned short *names() { return m_texts.m_nameOffset ? reinterpret_cast<unsigned short *>(reinterpret_cast<char *>(this) + m_texts.m_nameOffset) : 0; }
+    SGdbBagNaming *namings() { return m_texts.m_namingOffset ? reinterpret_cast<SGdbBagNaming *>(reinterpret_cast<char *>(this) + m_texts.m_namingOffset) : 0; }
+    unsigned getNumberOfElements() const { return m_count; }
+    unsigned getNumberOfNamings() const { return m_namingCount; }
+    int hasIndex() const { return m_texts.m_indexOffset != 0; }
+    char *text() { return m_texts.m_textOffset ? reinterpret_cast<char *>(this) + m_texts.m_textOffset : 0; }
+    char **index() { return m_texts.m_indexOffset ? reinterpret_cast<char **>(reinterpret_cast<char *>(this) + m_texts.m_indexOffset) : 0; }
     void setText(char *text) __asm__("FUN_0925027c");
 
 private:
     friend class CGdbTileElementBag;
 
-    int m_0[11];
+    int m_tileKind;
+    char m_contentKind;
+    unsigned short m_count;
+    short m_namedCount;
+    unsigned short m_namingCount;
+    unsigned short m_firstArea;
+    unsigned short m_firstLine;
+    unsigned short m_firstPoint;
+    unsigned short m_firstOther;
+    unsigned short m_firstRoadSign;
+    unsigned short m_lastArea;
+    unsigned short m_lastLine;
+    unsigned short m_lastPoint;
+    unsigned short m_areaCount;
+    unsigned short m_lineCount;
+    unsigned short m_pointCount;
+    unsigned short m_otherCount;
+    unsigned short m_roadSignCount;
+    int m_isShared;
     int m_isLoaded;
     int m_isIncomplete;
-    int m_isBroken;
-    int m_56[12];
-    int m_textOffset;
-    int m_indexOffset;
-    int m_112[20];
+    union {
+        int m_isBroken;
+        short m_52[4];
+    };
+    int m_60[4];
+    int m_76[4];
+    unsigned short m_elementOffset;
+    short m_94;
+    SGdbBagTexts m_texts;
+    int m_levelValues[16];
+    CGdbDatabase *m_database;
+    int m_id;
 };
 
 class CGdbTileElementBag : public CGHeapObject {
 public:
+    CGdbTileElementBag(const CGHeapReference &tile, unsigned short count, int hasSections, unsigned short sectionCount);
+    int readElements(const CGHeapReference &reference) __asm__("FUN_08cab654");
     virtual ~CGdbTileElementBag();
     int state() const __asm__("FUN_08caab24");
     void addUserLock() __asm__("FUN_08caaf74");
     void expandStrings(const CGHeapReference &reference) __asm__("FUN_08cab1b4");
     void releaseUserLock() __asm__("FUN_08caafb4");
+    void setBroken() __asm__("FUN_08caac9c");
+    void createNames(const CGHeapReference &reference) __asm__("FUN_08cab28c");
 
 private:
     CGdbBagContent m_content;

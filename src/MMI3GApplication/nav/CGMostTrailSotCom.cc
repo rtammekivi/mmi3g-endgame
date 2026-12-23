@@ -41,14 +41,14 @@ CGMostTrailSotCom::CGMostTrailSotCom(CGTrailController &controller)
     : m_controller(&controller), m_client(trailFactory()->clients()->open(this, 0)), m_device(m_client->instance()), m_timer(this)
 {
     CGHydraScope scope;
-    m_244 = 0;
+    m_isConnected = 0;
     m_isOperable = 0;
 }
 
 CGMostTrailSotCom::~CGMostTrailSotCom()
 {
     CGHydraScope scope;
-    m_244 = 0;
+    m_isConnected = 0;
     m_isOperable = 0;
 }
 

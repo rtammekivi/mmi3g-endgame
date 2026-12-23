@@ -33,6 +33,7 @@ class CNavNumberedRoute {
 public:
     CNavNumberedRoute(const int &id, const CNavRoute &route);
     ~CNavNumberedRoute();
+    CNavNumberedRoute &operator=(const CNavNumberedRoute &other) __asm__("FUN_08133520");
     const int &id() const { return m_id; }
     const CNavRoute &route() const { return m_route; }
 
@@ -44,8 +45,10 @@ private:
 class CNavNumberedRoutes {
 public:
     CNavNumberedRoutes();
+    CNavNumberedRoutes(const CNavNumberedRoutes &other);
     ~CNavNumberedRoutes();
     void append(const CNavNumberedRoute &route) __asm__("FUN_0813372c");
+    CNavNumberedRoute &entry(int index) __asm__("FUN_08daa550");
     const CNavNumberedRoute &at(int index) const __asm__("FUN_08131f20");
     const int &count() const { return m_count; }
 

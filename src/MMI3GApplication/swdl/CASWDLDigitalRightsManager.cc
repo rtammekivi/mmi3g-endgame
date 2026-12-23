@@ -43,6 +43,7 @@ int startRightsThread(const char *directory, const CHBString &file, const int &p
     __asm__("FUN_0869c3e4");
 bool endsWith(const CSWString &text, const CSWString &end) __asm__("FUN_086e3630");
 
+extern const CHBTraceInfo s_traceDestructor __asm__("d_09ce48fc");
 extern const CHBTraceInfo s_traceIllegalFile __asm__("d_09ce4878");
 extern const CHBTraceInfo s_traceCachedFile __asm__("d_09ce486c");
 extern const CHBTraceInfo s_traceStatusApp __asm__("d_09ce4860");
@@ -348,4 +349,16 @@ void CASWDLDigitalRightsManager::reportCachedRights()
     walker.walk(directory, visitor, fscs);
     onEnabledChanged(fscs);
     reportIllegalSwIds();
+}
+
+CASWDLDigitalRightsManager::~CASWDLDigitalRightsManager()
+{
+    CHBTrace trace(&s_traceDestructor);
+    CASWDLSwEnabledListener::unsubscribe();
+    CASWDLDigitalRightsManager *self = this;
+    CASWDLIllegalFscListener *illegal = self;
+    illegal->unsubscribe();
+    m_errorMemory->detach(this);
+    if (m_thread != 32767)
+        joinThread(m_thread);
 }

@@ -13,7 +13,8 @@ struct CRGWayRef {
 
 struct CRGWayEnd {
     int m_44;
-    int m_48;
+    bool m_hasIntersectionZoom;
+    char m_pad5[8 - 5];
     int m_offset;
 };
 
@@ -35,7 +36,24 @@ struct CRGManPos {
     union {
         CRGPair m_pair;
         short m_heading;
+        struct {
+            char m_reserved[3];
+            signed char m_curvature;
+        } m_shape;
     };
+};
+
+struct CRGTurnEntry {
+    short m_angle;
+    bool m_isRight;
+};
+
+class CRGTurnList {
+public:
+    void clear() __asm__("FUN_0828b182");
+    CRGTurnEntry *at(int index) __asm__("FUN_0828ccec");
+
+    char m_data[0x278 - 0x130];
 };
 
 struct CRGManInfo {
@@ -99,7 +117,8 @@ public:
     char m_point[24];
     char m_junction[0xfc - 48];
     CRGManPos m_pos;
-    char m_pad128[0x278 - 0xfc - sizeof(CRGManPos)];
+    char m_pad128[0x130 - 0xfc - sizeof(CRGManPos)];
+    CRGTurnList m_turns;
     int m_guidance;
     int m_state;
     int m_pad280;
@@ -126,7 +145,8 @@ public:
     int m_otherNameKind;
     char m_lanes[0xca8 - 0x820];
     CRGWayEnd m_way;
-    char m_padcb4[0xcc0 - 0xcb4];
+    int m_wayEndIndex;
+    char m_padcb8[0xcc0 - 0xcb8];
     int m_wayFlags;
     int m_x;
     int m_y;

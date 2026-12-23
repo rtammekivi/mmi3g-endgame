@@ -67,7 +67,7 @@ int CGdbTile::releaseUserLock()
 
 int CGdbTile::stringSize()
 {
-    const SGdbTileHeader *header = &m_header;
+    const SGdbTileHeader *header = &m_content.m_header;
     const char *strings = reinterpret_cast<const char *>(header) + header->m_sectionOffset + header->m_stringOffset;
     if (!strings)
         return 0;

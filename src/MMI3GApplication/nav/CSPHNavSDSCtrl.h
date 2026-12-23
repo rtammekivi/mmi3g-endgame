@@ -50,6 +50,8 @@ private:
     unsigned char *m_data;
 };
 
+class CSGNavSdsRequest;
+
 class CSGNavSdsProxy {
 public:
     static CSGNavSdsProxy *createProxy(const char *name) __asm__("FUN_08dcfb20");
@@ -84,7 +86,13 @@ public:
     const CHBString &getDestinationValue(int &state) const { state = m_destinationValueState; return m_destinationValue; }
 
 private:
-    char m_pad0[104];
+    CSGNavSdsRequest *createRequest(int kind) __asm__("FUN_08dcfb90");
+    void track(unsigned attribute, int id, CSGNavSdsEventListener *listener) __asm__("FUN_08094130");
+    void send(CSGNavSdsRequest *request) __asm__("FUN_08093164");
+
+    char m_pad0[16];
+    int m_requestId;
+    char m_pad20[84];
     int m_callResult;
     char m_pad108[4];
     CNavStopoverStatus m_stopoverStatus;

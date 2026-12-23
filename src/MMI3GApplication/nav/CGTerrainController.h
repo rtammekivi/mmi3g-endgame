@@ -79,8 +79,33 @@ private:
     CGContainerObject *m_object;
 };
 
+struct CSoarResource {
+    int m_0;
+    CHBString m_name;
+};
+
+class CSoarContainerServer {
+public:
+    virtual void server0();
+
+private:
+    int m_4[6];
+};
+
+class CSoarListener {
+public:
+    virtual void released();
+};
+
+class CSoarLoader : public CSoarContainerServer, public CSoarListener {
+public:
+    void addResource(const CSoarResource &resource, unsigned char id) __asm__("FUN_092462a0");
+    void start() __asm__("FUN_09246648");
+};
+
 class CSoarTerrain {
 public:
+    int start() __asm__("FUN_08cf092c");
     CSoarContainerReference container(unsigned long long id) __asm__("FUN_08cf093c");
 };
 
@@ -91,17 +116,46 @@ public:
     ~CSoarReference();
     void clear() __asm__("FUN_08cc4954");
     CSoarTerrain *terrain() const { return static_cast<CSoarTerrain *>(m_object); }
+    CSoarLoader *loader() const { return static_cast<CSoarLoader *>(m_object); }
 
 private:
     void *m_object;
 };
 
+struct SSoarBounds {
+    int m_left;
+    int m_right;
+    int m_top;
+    int m_bottom;
+};
+
+struct SSoarFormat {
+    SSoarFormat(unsigned char major, unsigned char minor) : m_major(major), m_minor(minor), m_4(0), m_8(0) {}
+
+    unsigned char m_major;
+    unsigned char m_minor;
+    int m_4;
+    int m_8;
+};
+
 class CSoarTerrainHeader {
 public:
     CSoarTerrainHeader();
+    int isValid(const SSoarFormat &format) const __asm__("FUN_08cf03b0");
+    int width() const { return m_52[0]; }
+    int height() const { return m_52[1]; }
+    SSoarBounds bounds() const { return m_bounds; }
+    double scale() const { return m_scale; }
+    int depth() const { return m_depth; }
+    int version() const { return m_version; }
 
 private:
-    int m_0[21];
+    int m_0[11];
+    double m_scale;
+    int m_52[2];
+    int m_depth;
+    int m_version;
+    SSoarBounds m_bounds;
 };
 
 struct STerrainResource {
@@ -137,10 +191,13 @@ public:
     CGTerrainController(CGHydraServer *server);
     virtual ~CGTerrainController();
     static int create(CGHydraServer *server, CGTerrainController *&controller) __asm__("FUN_08ca0bd8");
+    int addResource(const CSoarResource &resource) __asm__("FUN_08ca0210");
+    int readHeader(const CSoarResource &resource) __asm__("FUN_08c9fef4");
     void requestGetSingleContainer(int session, int context, int layer, unsigned long long container) __asm__("FUN_08ca0d20");
     void requestGetMultipleContainers(int session, int context, int layer, CHydraContainerList containers) __asm__("FUN_08ca0830");
     void requestFreeContainer(const CHydraAccessor &accessor) __asm__("FUN_08ca08b0");
     void completeGetContainer(CGTerrainGetContainerTask &task) __asm__("FUN_08ca0aa8");
+    void requestGetLayerInfo(int layer, CHBList<CGLayerInfo> &layers) __asm__("FUN_08ca102c");
     int executeGetContainer(CGTerrainGetContainerTask &task) __asm__("FUN_08ca0eb4");
 
 private:

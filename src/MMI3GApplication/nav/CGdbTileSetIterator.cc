@@ -2,12 +2,8 @@
 /* asmtree-syms: _ZN15CGHeapReferenceD2Ev=0x08cc48ec _ZN19CGdbTileSetIteratorC1EP12CGdbDatabasejP21CGdbCoordinateRectSet=0x08caa024 __sdivsi3_i4=0x08048e3c */
 #include "../hb/CGHydraContainerServer.h"
 #include "atlasHeapObjects.h"
+#include "CGdbCoordinateRectSet.h"
 #include "CGdbDatabase.h"
-
-class CGdbCoordinateRectSet {
-public:
-    void add(int xMin, int yMin, int xMax, int yMax) __asm__("FUN_08cae910");
-};
 
 extern const CGTraceInfo initInfo __asm__("d_0981c58c");
 extern const CGTraceInfo tileIdInfo __asm__("d_0981c598");

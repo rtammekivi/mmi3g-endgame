@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN13CHddMgrResultC1ERKiRK16CHddMgrRequester=0x08533944 _ZN12CMostPayloadD1Ev=0x0807d524 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN13CHddMgrResultC1ERKiRK16CHddMgrRequester=0x08533944 _ZN12CMostPayloadD1Ev=0x0807d524 _ZN18CHddStrategyResultC1ERKiS1_RK16CHddMgrRequester=0x0853397c */
 #include "CHBTrace.h"
 #include "CHddMgrResult.h"
 
@@ -19,7 +19,9 @@ extern const char s_setHeight[] __asm__("s_09551e7c");
 extern const char s_setHeightError[] __asm__("s_09551ea0");
 extern const char s_diskCheck[] __asm__("s_09551efc");
 extern const char s_diskCheckError[] __asm__("s_09551f20");
+extern const char s_getStrategyNoPath[] __asm__("s_09551f8c");
 extern const char s_pathTooLong[] __asm__("s_09551fc4");
+extern const char s_getStrategyError[] __asm__("s_09551ffc");
 extern const char s_mountModeNoPath[] __asm__("s_0955203c");
 extern const char s_tooLongPath[] __asm__("s_09552080");
 extern const char s_mountInfoError[] __asm__("s_095520b4");
@@ -306,4 +308,36 @@ void CHddMgrJob::getPathInScope()
     else
         result.m_data = 1;
     result.send();
+}
+
+void CHddMgrJob::getStrategy()
+{
+    CHBTrace trace(&traceStrategy);
+    if (m_path.isNull())
+        hbAssert(339, s_file, s_getStrategyNoPath);
+    CHddDevicePath path;
+    int strategy = 0;
+    CHddMgrResult result(m_command, m_requester);
+    if (m_path.length() > sizeof(path.m_path)) {
+        trace.warning(s_pathTooLong, sizeof(path.m_path));
+        result.m_error = HDDMGR_BAD_ARGUMENT;
+        CHddStrategyResult reply(strategy, result.m_error, m_requester);
+        reply.send();
+        return;
+    }
+    copyPathN(path.m_path, m_path.c_str(), sizeof(path.m_path));
+    hddMgrDeviceControl(m_connection, DCMD_HB_HDDMGR_GETPATHSTRATEGY, &path, sizeof(path), 0, 500, m_timeout,
+                        result.m_error);
+    if (result.m_error) {
+        trace.warning(s_getStrategyError, m_path.c_str());
+        CHddStrategyResult reply(strategy, result.m_error, m_requester);
+        reply.send();
+        return;
+    }
+    if (path.m_head.m_value >> 1 & 1)
+        strategy = 2;
+    else if (path.m_head.m_value & 1)
+        strategy = 1;
+    CHddStrategyResult reply(strategy, result.m_error, m_requester);
+    reply.send();
 }

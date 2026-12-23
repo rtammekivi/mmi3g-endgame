@@ -17,12 +17,12 @@ void CGMap2DCtrl::showFeatures(const CHBList<CGMapFeature> &features, const int 
 
 void CGMap2DCtrl::scrollByDistance(const void *route, const void *start, const int &distance, const int &speed)
 {
-    m_proxy->scrollByDistance(route, start, distance, speed);
+    m_proxy->scrollByDistance(*(const CGMapFeature *)route, *(const int *)start, distance, speed);
 }
 
 void CGMap2DCtrl::scrollByDirection(const void *route, const void *start, const int &distance, const int &speed)
 {
-    m_proxy->scrollByDirection(route, start, distance, speed);
+    m_proxy->scrollByDirection(*(const CGMapFeature *)route, *(const int *)start, distance, speed);
 }
 
 void CGMap2DCtrl::drag(const CGMapPoint &position, const int &type, const int &state)

@@ -1,4 +1,4 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-defer-pop -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Znwj=0x0807e738 _ZdlPv=0x0807e414 _ZN9CHBStringD1Ev=0x08077774 _ZN22CPersistencyClientListC1Ev=0x08516858 _ZN7CHBListIP23CPersistencyClientEntryED2Ev=0x0805f374 _ZN7CHBListIP23CPersistencyClientEntryED1Ev=0x0805f374 _ZN7CHBListIP23CPersistencyClientEntryEixEi=0x0805f3e4 _ZNK7CHBListIP23CPersistencyClientEntryEixEi=0x0807193c _ZN7CHBListIP23CPersistencyClientEntryE6appendERKS1_=0x0805f580 _ZN7CHBListIP23CPersistencyClientEntryE6resizeEiRKS1_=0x080774b0 _ZN26CPersistencyFileIOObserverC1Ev=0x08518a68 _ZN26CPersistencyFileIOObserverD1Ev=0x08518aac _ZN23CPersistencyClientEntryC1ERK9CHBStringP18CPersistencyFileIOhP26CPersistencyClientConsumeri=0x08520c4c _ZN23CPersistencyClientEntryD1Ev=0x08520df4 _ZN24CPersistencyFileIOWorkerC1EPP18CPersistencyFileIOR25CPersistencySysCtrlConfig=0x0851e198 _ZN24CPersistencyFileIOWorkerD1Ev=0x0851d6a4 _ZN28CPersistencyTransactionEventD1Ev=0x085164e4 _ZN28CPersistencyTransactionEventC1EiRK20CPersistencyResponse=0x085164c8 _ZTV24CPersistencyRegistration=0x09549c4c _ZN24CPersistencyRegistrationC1ER25CPersistencySysCtrlConfig=0x08516878 _ZN24CPersistencyRegistrationD1Ev=0x085176a4 _ZN24CPersistencyRegistrationD0Ev=0x08517584 _ZN20CPersistencyResponseC1Ev=0x0851666c */
 #include "CPersistencyRegistration.h"
 
@@ -15,7 +15,9 @@ extern const char sWorkerFailed[] __asm__("s_09549dd4");
 extern const char sWorkerStarted[] __asm__("s_09549e30");
 extern const char sSetProfile[] __asm__("s_09549e8c");
 extern const char sFindClient[] __asm__("s_09549f08");
+extern const char sSetProfileData[] __asm__("s_0954a15c");
 extern const char sSetGeneralData[] __asm__("s_0954a1a8");
+extern const char sGetProfileData[] __asm__("s_0954a1f0");
 extern const char sGetGeneralData[] __asm__("s_0954a238");
 extern const char sPrint[] __asm__("s_0954a278");
 extern const char sGotResponse[] __asm__("s_0954a2a8");
@@ -110,6 +112,35 @@ CPersistencyClientEntry *CPersistencyRegistration::findClient(const CHBString &r
     return found;
 }
 
+int CPersistencyRegistration::setProfileDataOfProfile(const CPersistencyResponse &response,
+                                                      const unsigned short &majorVersion,
+                                                      const unsigned short &minorVersion,
+                                                      const CHBByteStream &data, const int &storage, const int &mode,
+                                                      CPersistencyClientConsumer *consumer)
+{
+    CHBTrace trace(&tiRegistration);
+    const CHBString &roleName = response.m_roleName;
+    int size = data.size();
+    trace.info(sSetProfileData, roleName.c_str(), majorVersion, minorVersion,
+               response.m_setId, size, storage, mode);
+    int temporary = 0;
+    if (response.m_profile == m_profile) {
+        CPersistencyClientEntry *client = findClient(roleName);
+        if (client) {
+            client->storeProfileData(response, majorVersion, minorVersion, data, storage, mode, 1);
+        } else {
+            CPersistencyClientEntry entry(roleName, m_fileIO, m_profile, 0, 0);
+            entry.storeProfileData(response, majorVersion, minorVersion, data, storage, mode, 1);
+            temporary = 1;
+        }
+    } else {
+        CPersistencyClientEntry entry(roleName, m_fileIO, response.m_profile, 0, 0);
+        entry.storeProfileData(response, majorVersion, minorVersion, data, storage, mode, 1);
+        temporary = 1;
+    }
+    return temporary;
+}
+
 int CPersistencyRegistration::setGeneralDataOfRole(const CPersistencyResponse &response,
                                                    const unsigned short &majorVersion,
                                                    const unsigned short &minorVersion,
@@ -131,6 +162,44 @@ int CPersistencyRegistration::setGeneralDataOfRole(const CPersistencyResponse &r
         temporary = 1;
     }
     return temporary;
+}
+
+int CPersistencyRegistration::getProfileDataOfProfile(const CHBString &roleName, const unsigned char &profile,
+                                                      const unsigned char &setId, const int fromClient,
+                                                      unsigned short &majorVersion,
+                                                      unsigned short &minorVersion, CHBByteStream &data,
+                                                      CPersistencyClientConsumer *const consumer)
+{
+    CHBTrace trace(&tiRegistration);
+    trace.info(sGetProfileData, roleName.c_str(), profile, setId, fromClient, m_profile);
+    int available = 0;
+    if (m_profile == profile) {
+        CPersistencyClientEntry *client = findClient(roleName);
+        if (client) {
+            if (fromClient) {
+                CPersistencyResponse response;
+                response.m_roleName = roleName;
+                response.m_setId = setId;
+                response.m_profile = profile;
+                response.m_sessionId = -99;
+                response.m_responseId = -99;
+                response.m_requestType = 4;
+                client->requestStoreProfilePersistency(consumer, response);
+            } else {
+                client->readProfileData(majorVersion, minorVersion, setId, data);
+                available = 1;
+            }
+        } else {
+            CPersistencyClientEntry entry(roleName, m_fileIO, profile, 0, 0);
+            entry.readProfileData(majorVersion, minorVersion, setId, data);
+            available = 1;
+        }
+    } else {
+        CPersistencyClientEntry entry(roleName, m_fileIO, profile, 0, 0);
+        entry.readProfileData(majorVersion, minorVersion, setId, data);
+        available = 1;
+    }
+    return available;
 }
 
 int CPersistencyRegistration::getGeneralDataOfRole(const CHBString &roleName, const unsigned char &setId,

@@ -36,32 +36,32 @@ void CHBMOSTServiceBrokerClientBase::request(int id, bool start)
         m_broker->cancel(id, this);
 }
 
-int CHBMOSTServiceBrokerClientBase::vf3() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf4() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf5() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf6() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf7() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf8() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf9() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf10() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf11() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf12() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf13() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf14() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf15() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf16() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf17() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf18() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf19() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf20() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf21() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf22() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf23() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf24() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf25() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf26() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf27() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf28() { return hbNotSupported(); }
-int CHBMOSTServiceBrokerClientBase::vf29() { return hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf3(const CHBMOSTServiceTable &, const CHBMOSTAttributeState &) { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf4(const CHBMOSTInstanceNotice &, const CHBMOSTAttributeState &) { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf5(const CHBMOSTServiceChangeNotice &, const CHBMOSTAttributeState &) { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf6(const CHBMOSTServiceChangeNotice &, const CHBMOSTAttributeState &) { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf7(const CHBMOSTServiceTable &, const CHBMOSTAttributeState &) { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf8(const CHBMOSTServiceTable &, const CHBMOSTAttributeState &) { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf9(const CHBMOSTReadyNodes &, const CHBMOSTAttributeState &) { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf10(const CHBMOSTNodeStates &, const CHBMOSTAttributeState &) { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf11(int) { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf12(int) { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf13(int) { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf14() { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf15(int) { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf16() { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf17(int) { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf18(int) { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf19(int) { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf20(const CHBMOSTServiceTable &, const CHBMOSTServiceTable &) { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf21(const CHBMOSTServiceTable &, const CHBMOSTServiceTable &) { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf22(int) { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf23(int) { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf24(int) { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf25(int) { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf26(int) { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf27(int) { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf28(int) { hbNotSupported(); }
+void CHBMOSTServiceBrokerClientBase::vf29(int) { hbNotSupported(); }
 void CHBMOSTServiceBrokerClientBase::notify1() {}
 void CHBMOSTServiceBrokerClientBase::notify2() {}

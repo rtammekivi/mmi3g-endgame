@@ -16,6 +16,8 @@ const DisplayInfo &displayInfo() __asm__("FUN_08557034");
 
 class CMapPerspective {
 public:
+    CMapPerspective();
+    int operator==(const CMapPerspective &other) const __asm__("FUN_08d315a8");
     CMapPerspective(float angle, float tilt, float nearPlane, float farPlane, float range);
 
 private:
