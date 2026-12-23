@@ -613,6 +613,7 @@ object io_line_get .text 0001b71c 0001bc04
 object io_line_put .text 0001bc04 0001c000
 object io_seek_buffered .text 0001c000 0001c0ec
 object io_tell .text 0001c0ec 0001c134
+object io_header_get .text 0001c134 0001c5a0
 object io_header_set .text 0001c5a0 0001c670
 object io_fmt_getset .text 0001c670 0001c7c4
 object io_fmt_endian .text 0001c7c4 0001c810
@@ -712,6 +713,7 @@ object str_edit .text 000235e0 00023810
 object str_buf .text 00023810 00023a2c
 object field_value .text 00023a2c 00023ab4
 object src_read .text 00023ab4 00023b6c
+object src_write_process .text 00023b6c 00023ce0
 object src_write_param .text 00023ce0 00023d34
 object src_get_info .text 00023d34 00023e5c
 object src_queue_info .text 00023e5c 00023ec4
@@ -724,6 +726,7 @@ object src_open .text 000244e0 00024598
 object src_pull_padded .text 00024598 00024658
 object src_write_getdata .text 00024658 00024690
 object src_read_process .text 00024690 0002480c
+object error_text .text 0002480c 00024ae0 .rodata 00078318 00078328
 object free_wrap .text 00024ae0 00024b04
 object src_paramset .text 00024b04 00024b94
 object src_queue .text 00024b94 00025124

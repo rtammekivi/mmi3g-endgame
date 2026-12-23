@@ -426,10 +426,57 @@ struct SCFCol *FUN_00012be8(struct SCF *h, const char *name)
     return scf_hash_get(h->e.p96, name);
 }
 
+extern const char *scf_hash_find(void *tab, const char *key) __asm__("FUN_00017184");
+extern int scf_hash_insert(void *t, const char *k, const char *v) __asm__("FUN_00017368");
+extern int scf_hash_set(void *t, const char *k, const char *v) __asm__("FUN_000171bc");
+
 static int FUN_00012c10(struct SCF *h, const char *key, const char *value, char flag)
 {
-    __asm__ volatile ("");
-    return 0;
+    int rc = 0;
+    int added = 0;
+    char ***arr = &h->e.keys;
+    int *cnt = &h->e.nkeys;
+    const char *k;
+    const char *v;
+    int r;
+
+    if (flag == 1) {
+        cnt = &h->e.nkeys2;
+        arr = &h->e.keys2;
+    }
+    k = key;
+    v = scf_hash_find(h->e.w92, key);
+    if (v == 0) {
+        k = stringpool_add(h->e.spool, k);
+        if (k == 0) {
+            StarRec_PAL_strcpy(h->e.msg, s_not_enough_memory);
+            return 7;
+        }
+        added = 1;
+        (*cnt)++;
+        *arr = internStarRec_PAL_realloc(*arr, *cnt * 4);
+        if (*arr == 0) {
+            *cnt = 0;
+            return 7;
+        }
+        (*arr)[*cnt - 1] = (char *)k;
+    }
+    if (rc == 0) {
+        v = stringpool_add(h->e.spool, value);
+        if (v == 0) {
+            StarRec_PAL_strcpy(h->e.msg, s_not_enough_memory);
+            return 7;
+        }
+        if (added == 1)
+            r = scf_hash_insert(h->e.w92, k, v);
+        else
+            r = scf_hash_set(h->e.w92, k, v);
+        if (r != 0) {
+            rc = 4;
+            StarRec_PAL_sprintf(h->e.msg, s_i_m_not_able, v, k);
+        }
+    }
+    return rc;
 }
 
 extern void free_buf_a(void *p) __asm__("FUN_00017548");

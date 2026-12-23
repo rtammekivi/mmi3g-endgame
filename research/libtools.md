@@ -68,31 +68,6 @@ firmware file.
   stub with a `noinline` declaration and an `__asm__ volatile ("")` body (without it GCC drops calls whose result
   is unused); one called through the PLT (`StarRecSCF_CheckNextLine`, `GetKeyInfo`) is a global stub with the real
   prototype.
-- `StarRec_SRC_Write_process` (`0x23b6c`): 2 halfwords differ: at `0x23c10` the firmware loads `h->out` through r2
-  (`mov.l @(16,r8),r2; mov.l r2,@(28,r14)`), the draft through r1. The draft reads `b = h->out` at its declaration
-  and `a = h->in` inside the first test (`(q->filter != 0) & ((a = h->in) > b)`), with both smoothing calls written
-  out. r1 has to be live across that load: something read before it and kept in a register. Ruled out: both rates at
-  their declarations or both in the test (50 to 70 differ), a separate local for the input rate, `volatile` or `int`
-  rate fields, an inline smoothing helper, the input rate at its declaration with the output rate read in the test
-  (the mirror image, 6 differ).
-- `FUN_0002480c` (error code to text): size right, 25 halfwords differ. The firmware sets `len` to 1 at the entry
-  (`mov #1,r8`) and masks `sub` with that register (`and r8,r9`), `found` gets its own `mov #1,r0`, and the frame has
-  `found` at 8, `fatal` at 12 and `text` at 16. Ruled out: `len = 1` at the declaration with `len = strlen + 1` or
-  `len += strlen` in the fatal arm (2 to 4 halfwords short: `found` is stored from the `len` register), declarations
-  without initialisers followed by assignments in any order (4 short).
-- `FUN_00012c10` (SCF): 131 halfwords differ. The firmware has the count pointer in r13, `v` in r9, and `value`, `rc`,
-  `added` and the key array pointer in the frame (0, 4, 8, 12); all three failures return 7 directly. In the draft the
-  count pointer shares r9 with `v` and the array pointer has r13: in the firmware `v` conflicts with the count pointer,
-  the array pointer and `value`, which the draft's `v` (set late, used to the end) does not. Ruled out: `volatile`
-  array pointer, a second `if (rc == 0)` block for the insert.
-- `StarRec_IoHeaderGet` (`0x1c134`): the draft is 485 halfwords off (93 real lines). Read from the firmware: frame of
-  284 bytes with `line[200]` at 0, `major[20]` at 200, `minor[20]` at 220 (`= {0}`, plain `memset`), `c` at 240, the
-  three out-parameters at 244/248/252, the inlined copy of the handle at 256 and the parser's `line`, `n`, `rc`, `hd`,
-  `pos`, `state` at 260..280; `k` in r8, the read result in r9. The buffer fill and the BOM detection come after the
-  stores of the handle copy and `c = 0` and before `(rc == 0) & (h != 0)`; `done` is a `_Bool` (`(c == '\n') & !done`,
-  loop `(rc == 0) & !done`); the parse loop is `while (state != 5 && rc == 0 && pos < n)`. Ruled out: the preparation
-  merged into the header reader, or called from it as a nested inline (both near 290 real lines, the handle stays in
-  r13 and the `name` slot is reloaded).
 - `StarRec_ANS_Encoder_Encode` (`0x3559c`): a draft has the right size and 745 of 1112 halfwords off. Settled: the
   argument checks are an `else if` chain like the decoder's; four inlined helpers, the frame-count writer (an `else if`
   chain on `h`, `dst`, `n`, then `found`, `rc`, `bit` and `nbits = bit + 1`, the test as `m = 1u << bit; if (n & m)`),
@@ -102,7 +77,10 @@ firmware file.
   the pre-shift and used from there on; the coding loops are indexed and call through `r = ...; if (r != 0) rc = 3`.
   Open: the zero stores of `width` and `shift` at the entry use the reload register of `allocated = 0` (r0); with
   `int width = 0` they get a pseudo in r1 and the `rc = 1` arms merge differently. `shift = width = allocated;` gives
-  the firmware's chain but the stores in the order 36, 40, 8, 12 instead of 8, 12, 36, 40. In the predictor loop the
+  the firmware's chain but the stores in the order 36, 40, 8, 12 instead of 8, 12, 36, 40. `width = 0; shift = 0;
+  allocated = 0; rc = 0;` as statements (or one chain ending in `width = 0`) gives the order 8, 12, 36, 40 but all
+  four from a zero pseudo in r1 and 1060 halfwords off: the firmware's zero is rematerialised by reload (r0), so its
+  pseudo did not get a register, which a zero shared by later stores on the same path would explain. In the predictor loop the
   firmware keeps `s0`, `s1` and the walking pointer in the frame, the counter in r0, `s2` r4, `d1` r5, `s3` r8, `p0`
   r9, `d2` r13; the natural statement orders give a frame of 112 instead of 116 for every declaration order, only
   scrambled orders reach 116.

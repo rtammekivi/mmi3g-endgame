@@ -11213,3 +11213,47 @@ from the final code.
   the later access goes through a separate accessor (`CGDrawJob::generateRouteTile`).
 - **A temporary's address kept in a register, or a stack slot far away from an `append(T(a, b))`:** the append sits in a small
   inline member taking the parts, `append(a, b)`; it changes allocation in the whole function (`CGDrawJob::processTileInfo`).
+- **Reload registers tell the order of the insns before scheduling**: reload hands them out round robin (r1, r2, r3) over
+  the ones no pseudo holds at that insn. Two spilled loads that come out as r1 then r2 were read in that order whatever
+  sched2 made of them, and the constant of a `!= 0` (`mov #-1,r3`) follows them (libtools SRC write).
+- A constant an insn needs in a register is taken from any register that already holds it: `and r8,r9` where r8 is a
+  variable set to 1 means the `& 1` came after that assignment in sched1's order and after the last `mov #1,r0` was
+  overwritten. Insns of equal priority keep their source order there.
+- The `-1` of several `x != 0` values is one pseudo when cse can follow from one to the next. Its references add up, and
+  at `-Os` the allocation priority is `floor_log2(refs) * refs / live length`, so it can take the last callee-saved
+  register from a variable and is then loaded per use anyway. One insn more or less in either life decides it, and
+  the insn can be in another arm: `rc = 0; if (f(in, ...) != 0) rc = E;` has the `mov #0` in `in`'s life, `r = f(in,
+  ...); rc = 0; if (r != 0) rc = E;` does not, and the firmware's `mov #0` behind the call's `tst` says which. Two
+  variables that swap registers are often one such insn apart as well (`buf = h->obuf; q = &h->s;` against the
+  reverse); the `Register N used ... across M insns` lines of the lreg dump give both numbers (libtools SRC write).
+- An `if` without `else` lets cse carry equalities past it (`q == m`: one `add` for both); an `if`/`else` join stops
+  them (both pointers advanced separately). `else x = 1;` is moved to the end of the block ahead of the branch by ce2,
+  so a `mov #1` that an earlier insn already uses was a real assignment before the `if`. Both at once (the join and
+  the early assignment) is an `else` arm that only holds a dead store (`else buf = 0;`): it lasts through cse2 and
+  life analysis deletes it. A no-op arm (`len += 0`, `x = x`) is gone before cse and is no barrier (libtools
+  `error_text`).
+- Spill slots follow the declaration order and the reload registers of constant stores (r0, then r1) the statement
+  order: slots `found, fatal, text` with `text = 0` stored from r1 ahead of `fatal`'s code mean `int found = 1; int
+  fatal; const char *text = 0;` and `fatal = ...` as a statement below the declarations.
+- Classic gcse replaces a repeated address load only where one computing block reaches it; a second computation on
+  another path (even never taken) keeps both loads. `do { } while (0)` is no cse barrier in C++, `while (0) { }` is.
+- `(void)&x` and passing `x` by reference to an inlined function do not put `x` in memory; an `asm` `"m"` operand does.
+- **A pointer in the frame and its neighbour in r13 where ours has both in registers, while a later variable has a
+  register to itself that nothing writes in that part**: the later variable also took an earlier call result that is
+  only tested (`v = lookup(tab, key); if (v == 0) { ... }` ... `v = add(pool, value);`). Its set conflicts with
+  everything live there, the test reads r0 after the register copy pass and the set is deleted. Which temporaries
+  were live at that call tells which call it was (libtools SCF key store).
+- cse turns `v = f(); k = v;` into `k = f()` when the copy follows the call directly, whatever is tested afterwards.
+- **A parameter in the frame where ours has it in a callee-saved register (or the reverse), same code otherwise**:
+  count what global needs. Priority is `floor_log2(refs) * refs / live length`, so two more references can lift a
+  pseudo over several others. References the final code does not show come from a tail written in both arms of an
+  `if` (`if (state == 0) { ...; if (rc == 0) TAIL; } else TAIL;`): both copies count at allocation, crossjumping
+  merges them after reload, and the arm that already holds a tested value jumps into the middle of the kept copy
+  (`bra` with the `cmp/eq` in its delay slot). The copies merge only when they are insn-identical: a pointer both
+  assign must be one variable of the function (global, so it gets its register after the block's temporaries),
+  not one per copy (libtools `StarRec_IoHeaderGet`).
+- `a[k++] = v` and `{ a[k] = v; k++; }` give the address operands in the other order: the same `mov.b r1,@(r0,r8)`
+  in the listing, base and index swapped in r0, and stores that look identical do not crossjump.
+- A store in the delay slot of the branch that tests a value loaded before it: the load stands before the stores in
+  the source (`int fill = h->buf->w16; Io *p = h; int c = 0; if (fill != 0)`), dbr does not move a store over a load.
+- `if (a == 0 && p != 0)` on two locals becomes one branchless test; two branches are `if (a == 0) { if (p != 0)`.
