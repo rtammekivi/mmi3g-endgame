@@ -184,6 +184,7 @@ private:
     int m_bottom;
     int m_right;
     int m_top;
+    int m_36[2];
 };
 
 class CGdbTile : public CHeapObject {
@@ -193,10 +194,12 @@ public:
 
     void freeAll() __asm__("FUN_08cace54");
     int getId() const __asm__("FUN_08cabf98");
+    int getLevel() const __asm__("FUN_08cac020");
     int hasExternalData() const __asm__("FUN_08cac004");
     CGdbElementBagPointer getElementBag(int loadAndWait) __asm__("FUN_08cace90");
 
     CGdbTileData m_data;
+    CGdb *m_gdb;
 };
 
 #endif

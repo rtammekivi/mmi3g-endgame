@@ -52,6 +52,7 @@ class CGdbRouteMatcher {
 public:
     CGdbRouteMatcher(CGdb *gdb);
 
+    void setVisibleBox(int left, int bottom, int right, int top) __asm__("FUN_08cb75d0");
     void startRouteDrawing(const CRouteIdentifier &identifier, CGdbRouteAdministration &administration,
                            int level, int waitForData) __asm__("FUN_08cb8c24");
     void finishRouteDrawing() __asm__("FUN_08cb8f64");
@@ -73,6 +74,13 @@ public:
     int skipRawRouteElementsByCoordBoundings(CGdbRoutePartDescription &part) __asm__("FUN_08cba110");
     int getNextUnconvertedRoutePart(CGdbRoutePartDescription &part) __asm__("FUN_08cba464");
     int getFirstUnconvertedRoutePart(CGdbRoutePartDescription &part) __asm__("FUN_08cba5f0");
+    int isRouteComplete()
+    {
+        int isComplete = 0;
+        if (m_iterator.getRoutePointer().isValid())
+            isComplete = ((CGdbConvRoute *)m_iterator.getRoutePointer().m_object)->m_isComplete;
+        return isComplete;
+    }
 
 private:
     CGdb *m_gdb;

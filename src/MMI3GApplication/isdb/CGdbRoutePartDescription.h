@@ -22,6 +22,9 @@ class CGdbRoutePartDescription {
 public:
     enum { DirectionBackward = 0, DirectionForward = 1 };
 
+    CGdbRoutePartDescription();
+    ~CGdbRoutePartDescription();
+
     void clear() __asm__("FUN_08cb89c4");
     int clipStartPoint(int nodeIndex, int posX, int posY) __asm__("FUN_08cb8748");
     int clipEndPoint(int nodeIndex, int posX, int posY) __asm__("FUN_08cb8884");
@@ -49,6 +52,7 @@ public:
     int m_76[38];
     int m_228;
     int m_232;
+    int m_236[8];
 };
 
 #endif
