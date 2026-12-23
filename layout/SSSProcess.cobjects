@@ -1614,6 +1614,7 @@
 08108488 src/SSSProcess/starrec/PNet_SameText.c
 081084b4 src/SSSProcess/starrec/PNet_GetPhoneticWord.c
 08108644 src/SSSProcess/starrec/PNet_NextSibling.c
+081086b0 src/SSSProcess/starrec/PNet_NextPath.c
 08108a1c src/SSSProcess/starrec/PNetPath_Init.c
 08108a44 src/SSSProcess/starrec/NetFile_ReadItems.c
 08108ac4 src/SSSProcess/starrec/NetFile_LoadItems.c

@@ -40,7 +40,7 @@ unsigned short PNet_GetPhoneticWord(struct PNet *net, char **out)
                     Lex_Trace(s_0817a3c4, (unsigned short)node->f16);
                     Lex_Trace(s_0817a3c8, s_0817a3cc);
                     for (j = 0; j < net->nlangs; j++)
-                        Lex_Trace(s_0817a3c4, ((unsigned short *)node->f40)[j]);
+                        Lex_Trace(s_0817a3c4, node->masks[j]);
                     Lex_Trace(s_0817a3c8, s_0817a3d0);
                 }
                 if (*text != 0) {
