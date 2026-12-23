@@ -4338,6 +4338,9 @@ split src/MMI3GApplication/nav/mainLoopDynaps.cc
 split src/MMI3GApplication/nav/maneuverScreen.cc
 split src/MMI3GApplication/nav/mostStreetSend.cc
 split src/MMI3GApplication/nav/rerouteInfo.cc
+split src/MMI3GApplication/nav/SotAcdCDConfig_configure.cc
+split src/MMI3GApplication/nav/SotAcdCDConfig.cc
+split src/MMI3GApplication/nav/SotAcdCDFile.cc
 split src/MMI3GApplication/nav/SotAcdListEntry.cc
 split src/MMI3GApplication/nav/SotAcdList_trace.cc
 split src/MMI3GApplication/nav/SotAcdList_sort.cc
