@@ -281,6 +281,7 @@ struct CGDrawTileContent {
     int firstLevel() const { return m_source->info().m_firstLevel; }
     int lastLevel() const { return m_source->info().m_lastLevel; }
     int id() const { return m_source->info().m_id; }
+    int routeType() const { return m_source->info().m_routeType; }
     CGDrawRouteId routeId() const { return m_source->info().m_routeId; }
     unsigned short readPoint(unsigned short element, unsigned short index, CGDrawShapePoint &point) const
     {
@@ -444,13 +445,54 @@ struct CGDrawRoutePosition {
     int m_y;
 };
 
+struct CGDrawRouteSettingData {
+    int m_isActive;
+    int m_4[4];
+    int m_firstPoint;
+    int m_isSelected;
+    int m_28[10];
+    int m_isStyleChanged;
+};
+
+class CGDrawRouteSetting {
+public:
+    CGDrawRouteSetting(const CGDrawRouteSetting &other);
+    ~CGDrawRouteSetting();
+    CGDrawRouteSettingData *operator->() const
+    {
+        if (!m_data)
+            hbAssertFailed(324, drawJobFile);
+        return m_data;
+    }
+    int firstPoint() const
+    {
+        if (!m_data)
+            hbAssertFailed(369, drawJobFile);
+        return m_data->m_firstPoint;
+    }
+    int isSelected() const
+    {
+        if (!m_data)
+            hbAssertFailed(378, drawJobFile);
+        return m_data->m_isSelected;
+    }
+    int isStyleChanged() const { return m_data->m_isStyleChanged; }
+
+private:
+    CGDrawRouteSettingData *m_data;
+};
+
 struct CGDrawRoute {
+    CGDrawRouteSetting setting(const CGDrawRouteId &id) const __asm__("FUN_0933ea74");
+    int isHidden() const __asm__("FUN_0933ee94");
     int typeStyle(int type) const __asm__("FUN_0933fb48");
     int carPosition(CGDrawRouteId &id, int &updates, int &index, CGDrawShapePoint &position) const
         __asm__("FUN_0933e93c");
     CGDrawRoutePosition point(const CGDrawRouteId &id, int index) const __asm__("FUN_0933ecbc");
 
-    char m_0[768];
+    char m_0[668];
+    int m_isSplit;
+    char m_672[96];
     int m_backwardStyle;
 };
 
@@ -619,7 +661,8 @@ public:
     CGDrawRoute *m_route;
     char m_308[4];
     CGDrawVector m_carPosition;
-    char m_328[84];
+    char m_328[80];
+    int m_isCarShown;
     CGDrawObjectPool *m_pool;
     char m_416[4];
     CGDrawStyles *m_styles;
@@ -783,6 +826,14 @@ public:
     void clearManeuverTile() __asm__("FUN_09339280");
     int processTileInfo(CGDrawTileObjectsList &tiles, const CGDrawTilePointer &content, int index)
         __asm__("FUN_0933b5a4");
+    inline void generatePart(const CGDrawTilePointer &content, CGDrawObject *objects, const CGDrawRouteSetting &setting,
+                             int relation);
+    int generateRouteTile(CGDrawTileObjectsList &tiles, const CGDrawTilePointer &content) __asm__("FUN_0933c790");
+    void generateRoute(const CGDrawTilePointer &content, CGDrawObject *objects, const CGDrawRouteSetting &setting,
+                       int relation) __asm__("FUN_0933c28c");
+    void generateSelectedRoute(const CGDrawTilePointer &content, CGDrawObject *objects,
+                               const CGDrawRouteSetting &setting) __asm__("FUN_09339d18");
+    void generateSplitRoute(const CGDrawTilePointer &content, CGDrawObject *objects) __asm__("FUN_093381c8");
     void startTile(CGDrawTileObjects &tile, const CGDrawTilePointer &content) __asm__("FUN_0933a2f0");
     void generateTempTile(const CGDrawTilePointer &tile, CGDrawObject *object) __asm__("FUN_09337fc0");
 
