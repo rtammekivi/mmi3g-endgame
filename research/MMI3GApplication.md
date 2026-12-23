@@ -3906,6 +3906,12 @@ Parked functions, with the best attempt and what was ruled out:
   later before scheduling. Ruled out: all 5040 orders of the seven stores, 528 forms with `width`/`height` locals (types,
   orders, the trace reading locals or fields, the count stored last), a count local set before the test, a validity flag.
   A never-running loop after any of the stores or before the first does not move the constant either.
+  Retry 881ex: `r3` is what global-alloc gives a count pseudo that lives from before the null test, once local-alloc
+  has put the bar width in `r1` and `this + 64` in `r2`. A `count = 1` local set before the test does not stay there:
+  it has one set and one use, so `update_equiv_regs` moves the load down to the store and local-alloc gives it `r1`
+  again. Ruled out: that local with and without `barWidth`/`barHeight`/`width` locals, an inline setter taking
+  count, width and height (the constant is then loaded last), an inline `capCount()`. Open: a second use or set of the
+  count that leaves no code.
 - Parked: `083c6e68` (`CHBSharedFileManager::open`: the firmware places all error blocks before the code that jumps to them and
   tests the error flag afterwards; an `if/else if` chain puts them in line and threads the test).
 - Parked: `083ccc28` (`CGDriveFsmHandler::processCommand`, 1 instruction: the firmware pops the first trace's stack arguments before it loads
