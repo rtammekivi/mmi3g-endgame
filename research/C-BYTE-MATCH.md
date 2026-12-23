@@ -10297,3 +10297,9 @@ from the final code.
   label, cse2 does not, so a later `x != NULL` or `f != 1` store-flag on the same path takes over the loop's `-1`
   and keeps it alive (`-dc`: the `-1` pseudo is live out of the loop's last block). Unsolved in
   `Tracer_DeleteElem`.
+- An unfilled `bf` over a `bra` to the far exit where ours is `bf.s` with the body's first insn in the slot: the
+  pair comes from `gen_far_branch`, which leaves a zero-length `stuff_delay_slot` insn on the fall-through, and dbr
+  takes that or the target insn by the branch's `REG_BR_PROB` (`-dM`). A null test of a pointer register makes the
+  body the likely side (64% with a call in it, slot filled); the same test of an integer leaves the call rule only
+  (31%, slot left). The handle was read into an integer and cast: `unsigned int t; if (agent != NULL && (t =
+  (unsigned int)agent->data) != 0) { d = (HaData *)t;` (`hostagent_receivethread.c`).
