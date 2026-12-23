@@ -293,6 +293,7 @@ object vgstatesetup .text 00037200 000375a4
 object vgfield .text 00037728 0003773c
 object vgtablecreate .text 00037858 000379c4
 object vgtable .text 000379c4 00037b1c
+object vgrenderstatecreate .text 00037b1c 00037cb0
 object vgrelease .text 00037cb0 00037d00
 object vgstateequal .text 00037d00 00037ef8
 object vgpathdatacreate .text 00037ef8 00038054
