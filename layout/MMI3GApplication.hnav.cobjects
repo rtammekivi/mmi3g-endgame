@@ -10339,3 +10339,4 @@ split src/MMI3GApplication/navcore/cdm/cdmDirectoryIterator.cc
 split src/MMI3GApplication/navcore/cdm/cdmDiscs.c
 split src/MMI3GApplication/navcore/cdm/cdmFileHandle.c
 split src/MMI3GApplication/navcore/dbm/dbmFileScan.cc
+split src/MMI3GApplication/xaclib/xacMixSteps.c

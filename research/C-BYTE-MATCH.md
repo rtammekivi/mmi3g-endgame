@@ -9756,3 +9756,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   with the same call sequence (`startThread` in `HBTimerServerCreate.cc`) shows the shape; look for one first.
 - A zero kept in a callee-saved register across a call and stored into many members can be a pointer or counter that is
   set to 0 at the top and assigned again in a later block: cse uses its register for every constant 0 in between.
+- **In-place byte swap**: `mov.w @(r0,r3),r2; swap.b r2,r2; extu.w r2,r2` all in the variable's register, or no `extu.w` before an `and`, is the asm
+  applied to the variable itself (`way = offsets[i]; SWAP(way); way = (unsigned short)way * 2;`), not an inline returning the swapped value. The extra
+  references also raise the variable's allocation priority (3 * refs / live length once it has 8), which moved every other scratch register.
+- **A value-returning callee** (`char *shrinkBlock()` against `void`) puts the address of a discarded call in `r0` instead of `r1`.
