@@ -8872,6 +8872,7 @@ split src/MMI3GApplication/bt/CBluetoothArrayFunctions.cc
 split src/MMI3GApplication/bt/CHBLogDevBluetoothRegister.cc
 split src/MMI3GApplication/bt/CBluetoothSessionMethods.cc
 split src/MMI3GApplication/eng/CEngParkedA.cc
+split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlDab_readBuffer.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_request.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_processFM.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_processDAB.cc
