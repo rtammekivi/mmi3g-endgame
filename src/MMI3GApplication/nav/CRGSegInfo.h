@@ -38,7 +38,7 @@ class CRGSegInfo {
 public:
     CRGSegInfo();
     CRGSegInfo(const CTwid &twid);
-    CRGSegInfo(const CTwid &twid, char mode);
+    CRGSegInfo(const CTwid &twid, unsigned char mode);
     CRGSegInfo(const CTwid &twid, const SSegmentRecord &record);
     CRGSegInfo(const CRGSegInfo &other);
 

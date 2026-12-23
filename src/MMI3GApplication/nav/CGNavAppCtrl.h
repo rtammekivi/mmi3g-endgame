@@ -252,6 +252,7 @@ public:
 
 class CGNavAppRRSM {
 public:
+    CGNavAppRRSM();
     virtual void processEvent(int event);
     virtual void addRoute(const CNavRoute &route, const CHBString &title, int isStored);
     virtual int isEnabled();

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-src=${1:-out/build/fw/card}
+src=${1:-out/build-hnav/fw/card}
 img=${2:-out/emu/sd-card.img}
 mb=${SD_MB:-256}
 [ -f "$src/metainfo2.txt" ] || { echo "mksd: no metainfo2.txt in $src" >&2; exit 1; }

@@ -12,7 +12,7 @@ HEAD = """/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-except
 out = sys.argv[1]
 good = []
 n = 0
-A = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+A = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 
 
 def d(tok):

@@ -1,15 +1,23 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: memcpy=0x08049910 sprintf=0x0804bf58 strcpy=0x08048cd0 qsort=0x08049718 _Znaj=0x0807e760 _ZdaPv=0x0807e79c _ZN14CISLitLocationC1Ev=0x0822c3c6 */
+/* asmtree-syms: memcpy=0x08049910 sprintf=0x0804bf58 __sdivsi3_i4=0x08048e3c strchr=0x0804ce00 atoi=0x0804c9d8 strcpy=0x08048cd0 qsort=0x08049718 _Znaj=0x0807e760 _ZdaPv=0x0807e79c _ZN14CISLitLocationC1Ev=0x0822c3c6 */
 #include "CISLitDecodeTree.h"
+#include "CISLitHouseNumber.h"
 
 extern "C" void *memcpy(void *target, const void *source, unsigned size);
 extern "C" int sprintf(char *text, const char *format, ...);
 extern "C" char *strcpy(char *target, const char *source);
+extern "C" char *strchr(const char *text, int character);
+extern "C" int atoi(const char *text);
 extern "C" void qsort(void *data, unsigned amount, unsigned size, int (*compare)(const void *, const void *));
+extern const short *_Ctype __asm__("d_09a610f0");
 extern const char s_number[] __asm__("s_09827b28");
 extern const char s_numberSteps[] __asm__("s_09827b30");
 extern const char s_numberRange[] __asm__("s_09827b3c");
 extern const char s_noNumber[] __asm__("s_09827b48");
+
+enum { CharacterDigit = 0x20 };
+
+static inline int isDigit(char character) { return _Ctype[character] & CharacterDigit; }
 
 static inline int isMissing(const void *data) { return data == 0; }
 
@@ -103,4 +111,82 @@ void formatLitNumber(const CISLitNumberEntry *entry, char *text)
         strcpy(text, s_noNumber);
         break;
     }
+}
+
+int CISLitBuffer::findSide(const char *text, int previous, int isPrefixAllowed)
+{
+    if ((isGreater(-1, previous) | isMissing(text)) || !m_data)
+        return m_position;
+    int first = previous >= 0 ? previous + 1 : 0;
+    int number = 0;
+    const char *dot = strchr(text + 1, '.');
+    if (isDigit(*text)) {
+        number = atoi(text);
+        int found = find(number, first);
+        if (found >= 0) {
+            if (dot)
+                first = found;
+            else
+                return found;
+        }
+    }
+    if (dot) {
+        int best = m_position;
+        int length = 0;
+        for (int i = first; i < m_position; i++) {
+            char entry[120];
+            formatLitNumber(&m_data[i], entry);
+            int j = 0;
+            while (text[j] == entry[j] && text[j])
+                j++;
+            if (j > length) {
+                best = i;
+                length = j;
+                if (!entry[j] && !text[j])
+                    break;
+            } else if (length > 0) {
+                int isPassed = length >= dot - text && number > 0;
+                if (isPassed && m_data[i].m_low > number)
+                    break;
+            }
+        }
+        return best;
+    }
+    int plainNumber = atoi(text);
+    int i;
+    for (i = first; i < m_position; i++) {
+        switch (m_data[i].m_type) {
+        case 0:
+            if (plainNumber == m_data[i].m_low)
+                return i;
+            break;
+        case 1:
+            if (plainNumber >= m_data[i].m_low && plainNumber <= m_data[i].m_high && !(plainNumber & 1))
+                return i;
+            break;
+        case 2:
+            if (plainNumber >= m_data[i].m_low && plainNumber <= m_data[i].m_high && (plainNumber & 1))
+                return i;
+            break;
+        case 3:
+            if (plainNumber >= m_data[i].m_low && plainNumber <= m_data[i].m_high)
+                return i;
+            break;
+        }
+    }
+    if (isPrefixAllowed) {
+        if (plainNumber > 0) {
+            for (i = first; i < m_position; i++) {
+                for (int factor = 10; factor < m_data[i].m_low; factor *= 10) {
+                    if (m_data[i].m_low / factor == plainNumber)
+                        return i;
+                }
+            }
+            for (i = first; i < m_position; i++) {
+                if (isHouseNumberPrefix(plainNumber, m_data[i].m_type, m_data[i].m_low, m_data[i].m_high))
+                    return i;
+            }
+        }
+    }
+    return m_position;
 }

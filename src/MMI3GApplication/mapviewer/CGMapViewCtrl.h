@@ -41,6 +41,7 @@ struct CGMapArea {
     CGMapArea &operator=(const CGMapArea &other) __asm__("FUN_080bbd40");
     const CGMapPoint &origin() const { return m_origin; }
     void setOrigin(const CGMapPoint &origin) { m_origin = origin; }
+    const CGMapPoint &extent() const { return *reinterpret_cast<const CGMapPoint *>(&m_width); }
     void setOrigin(int x, int y) { m_origin = CGMapPoint(x, y); }
     const int &width() const { return m_width; }
     const int &height() const { return m_height; }

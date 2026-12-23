@@ -12,6 +12,7 @@ public:
     int findClient(unsigned id) __asm__("FUN_0806ee48");
     void sendAttribute(int client, CHBStubMessage *msg) __asm__("FUN_0806ed8c");
     void sendResponse(int client, CHBStubMessage *msg) __asm__("FUN_0806f404");
+    void sendErrorMessage(int client, CHBStubMessage *msg) __asm__("FUN_0806f2a0");
 
 protected:
     int m_4[3];

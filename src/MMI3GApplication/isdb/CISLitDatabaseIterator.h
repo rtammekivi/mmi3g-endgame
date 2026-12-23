@@ -21,6 +21,7 @@ class CISLitIterator;
 struct CISLitCursorTable {
     enum { RangeAmount = 128 };
 
+    CISLitCursorTable() { m_amount = 0; }
     int position(CISLitIterator *iterator, int index, unsigned blockSize) __asm__("FUN_08ccfdc8");
 
     int isUsed() const { return m_amount != 0; }

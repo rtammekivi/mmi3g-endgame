@@ -14,7 +14,7 @@ void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 out = sys.argv[1]
 good = []
 n = 0
-A = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+A = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 for a in open(sys.argv[2]).read().split():
     t = open(A + "FUN_" + a + ".S").read()
     if t.count("\t.short") != 81:

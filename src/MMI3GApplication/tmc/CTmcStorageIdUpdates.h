@@ -11,7 +11,10 @@ class CTmcStorageIdUpdate {
 public:
     enum { INSERT, REMOVE, UPDATE, UNKNOWN };
 
+    CTmcStorageIdUpdate();
     CTmcStorageIdUpdate(int type, int storageId, int newStorageId);
+    void setType(int type) __asm__("FUN_080f8438");
+    void append(int storageId) __asm__("FUN_080f8860");
     int type() const __asm__("FUN_080f8418");
     int count() const __asm__("FUN_080f8428");
     int storageId(int index) const __asm__("FUN_080f8598");

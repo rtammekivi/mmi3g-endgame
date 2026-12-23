@@ -40,7 +40,8 @@ public:
     unsigned short currentValue() __asm__("FUN_0809d2a8");
     unsigned long currentLongValue() __asm__("FUN_0809d514");
 
-    int m_12[3];
+    int m_12[2];
+    const void *const m_range;
 };
 
 #endif

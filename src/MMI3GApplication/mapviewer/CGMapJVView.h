@@ -127,6 +127,8 @@ private:
 };
 
 struct CGManeuverRequests {
+    CGManeuverRequests();
+
     int m_0[152];
 };
 
@@ -160,8 +162,25 @@ private:
     int m_0[3];
 };
 
+struct CGManeuverFlag {
+    int m_0;
+    unsigned char m_4;
+    int m_8;
+    int m_c;
+};
+
 struct CGMapJVIntersections {
     CGMapJVIntersections();
+    CGManeuverTile *tileOf(int maneuver)
+    {
+        for (int i = TileAmount - 1; i >= 0; i--) {
+            if (m_tiles[i].m_isLoaded && m_tiles[i].hasManeuver(maneuver))
+                return &m_tiles[i];
+        }
+        return 0;
+    }
+    void write(int maneuver, const CGTileData *data, const CHBString &directory, int hasPositions, const CGManeuverFlag *flags,
+               unsigned char flagAmount) __asm__("FUN_08d56114");
 
     enum { TileAmount = 4 };
 

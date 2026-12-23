@@ -103,6 +103,7 @@ public:
 
 class CEngineeringAccessSerialIfTest : public CEngineeringAccess, public CEngineeringListener {
 public:
+    CEngineeringAccessSerialIfTest(CSPHPersistenceStub *stub);
     virtual ~CEngineeringAccessSerialIfTest();
     virtual void requestWriteInt(const long long &key, const int &value) __asm__("FUN_089231b8");
     virtual void requestReadInt(const long long &key) __asm__("FUN_089233b4");
@@ -158,6 +159,7 @@ public:
 
 class CEngineeringAccessFscs : public CEngineeringAccess, public CEngineeringListener {
 public:
+    CEngineeringAccessFscs(CSPHPersistenceStub *stub);
     virtual ~CEngineeringAccessFscs();
     virtual void requestWriteInt(const long long &key, const int &value) __asm__("FUN_08922694");
     virtual void requestReadBuffer(const long long &key) __asm__("FUN_08922938");
@@ -278,11 +280,13 @@ public:
 
 class CEngineeringAccessVideo : public CEngineeringAccess, public CEngineeringListener {
 public:
+    CEngineeringAccessVideo(CSPHPersistenceStub *stub);
     virtual ~CEngineeringAccessVideo();
     virtual void processEvent(const SEngineeringEvent &event) __asm__("FUN_089269bc");
     void selectedSource(const CVideoSourceList &sources, int &selected) __asm__("FUN_08926644");
 
     CVideoInputTest *m_inputTest;
+    int m_78;
 };
 
 class CBluetoothSettingsListener : public CEngineeringListener {
@@ -328,6 +332,7 @@ class CEngineeringAccessBluetooth : public CEngineeringAccess,
                                     public CBluetoothSettingsListener,
                                     public CBluetoothClientListener {
 public:
+    CEngineeringAccessBluetooth(CSPHPersistenceStub *stub);
     virtual ~CEngineeringAccessBluetooth();
     virtual void requestWriteInt(const long long &key, const int &value) __asm__("FUN_0892f914");
     virtual void requestReadString(const long long &key) __asm__("FUN_0892fe98");
@@ -381,6 +386,7 @@ public:
 class CDriveControl {
 public:
     const int &status() const { return m_status; }
+    void requestTemperature() __asm__("FUN_0844a32c");
 
     int m_0[27];
     int m_status;
@@ -390,10 +396,11 @@ public:
 
 class CEngineeringAccessMme : public CEngineeringAccess, public CEngineeringListener {
 public:
+    CEngineeringAccessMme(CSPHPersistenceStub *stub);
     virtual ~CEngineeringAccessMme();
     virtual void requestReadInt(const long long &key) __asm__("FUN_0892e5a0");
     virtual void requestWriteString(const long long &key, const CHBString &text) __asm__("FUN_0892e72c");
-
+    virtual void requestReadString(const long long &key) __asm__("FUN_0892e87c");
     virtual void requestReadBuffer(const long long &key) __asm__("FUN_0892f1a4");
     CHBString driveTypeText(const int &type) __asm__("FUN_0892e6ac");
     void processDriveControl(const SEngineeringEvent &event) __asm__("FUN_0892f084");
@@ -909,6 +916,7 @@ void formatSignalQuality(int quality, CHBString &text) __asm__("FUN_0907ad68");
 
 class CEngineeringAccessSdars : public CEngineeringAccess, public CEngineeringListener {
 public:
+    CEngineeringAccessSdars(CSPHPersistenceStub *stub);
     virtual ~CEngineeringAccessSdars();
     virtual void requestReadInt(const long long &key) __asm__("FUN_0892aecc");
     virtual void requestReadBuffer(const long long &key) __asm__("FUN_0892b6b4");
@@ -1113,6 +1121,7 @@ public:
 
 class CEngineeringAccessMost : public CEngineeringAccess, public CEngineeringListener, public CMostAllocationListener {
 public:
+    CEngineeringAccessMost(CSPHPersistenceStub *stub);
     virtual ~CEngineeringAccessMost();
     virtual void requestReadInt(const long long &key) __asm__("FUN_0892a884");
     virtual void requestReadBuffer(const long long &key) __asm__("FUN_0892a488");
@@ -1208,6 +1217,7 @@ public:
     CDvdTestClient *m_testClient;
     CHmiDiagnosis *m_client;
     unsigned char m_flags;
+    int m_130;
 };
 
 class CHmiState {
@@ -1246,6 +1256,7 @@ public:
 
 class CEngineeringAccessHmi : public CEngineeringAccess, public CEngineeringListener, public CHmiDiagnosisListener {
 public:
+    CEngineeringAccessHmi(CSPHPersistenceStub *stub);
     virtual ~CEngineeringAccessHmi();
     virtual void requestWriteInt(const long long &key, const int &value) __asm__("FUN_08920c9c");
     void processDiagnosis(const SEngineeringEvent &event) __asm__("FUN_08922218");
@@ -1283,6 +1294,7 @@ public:
 
 class CEngineeringAccessCradle : public CEngineeringAccess, public CEngineeringListener {
 public:
+    CEngineeringAccessCradle(CSPHPersistenceStub *stub);
     virtual ~CEngineeringAccessCradle();
     virtual void requestReadInt(const long long &key) __asm__("FUN_08929c0c");
 

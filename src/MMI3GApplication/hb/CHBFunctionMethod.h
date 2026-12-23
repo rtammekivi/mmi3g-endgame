@@ -92,6 +92,7 @@ public:
     CHBMethodSession *session(unsigned long long id) __asm__("FUN_080ad560");
     void setSessionErrorInfo(unsigned long long id, const CHBMessageStream &info) __asm__("FUN_080ad5a8");
     void setSessionErrorCode(unsigned long long id, unsigned char code) __asm__("FUN_080ad630");
+    int setResultChanged(unsigned long long id, CHBParameter *parameter) __asm__("FUN_080ad720");
     void clearSessionResult(unsigned long long id) __asm__("FUN_080ad6a8");
     int sendSessionResult(unsigned long long id) __asm__("FUN_080ae130");
     int removeSession(unsigned long long id) __asm__("FUN_080ae7fc");

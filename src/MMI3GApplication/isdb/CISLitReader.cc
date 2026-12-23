@@ -160,6 +160,99 @@ void CISLitBlockReader::restoreCursor(const CISLitCursor *cursor)
     open(m_records, m_blockHeader.m_text + m_cursor.m_textOffset, &m_blockHeader, &m_blockPosition, 0);
 }
 
+int CISLitBlockReader::nextRecord()
+{
+    int result = next();
+    switch (result) {
+    case ResultEnd:
+        if (!m_level) {
+            if (m_isFirst) {
+                m_isFirst = 0;
+                m_blockPosition.m_index = 0;
+                m_records = m_entries[m_level].m_data;
+                m_range.m_type = 0;
+                m_range.m_length = m_text - m_blockHeader.m_text;
+                m_range.m_first = m_next.m_block;
+                m_range.m_last = m_next.m_index;
+            } else {
+                m_blockPosition.m_index++;
+                if (m_entries[m_level].m_data == m_records) {
+                    m_range.m_type = m_blockPosition.m_index;
+                    m_range.m_length = m_text - m_blockHeader.m_text;
+                    m_range.m_first = m_next.m_block;
+                    m_range.m_last = m_next.m_index;
+                }
+            }
+        }
+        m_position = m_blockPosition;
+        break;
+    case ResultLast:
+        if (!m_level)
+            m_blockPosition.m_index++;
+        break;
+    case ResultTruncated:
+        if (!m_level)
+            m_blockPosition.m_index++;
+        break;
+    case 2:
+        switch (m_value) {
+        case 37:
+            m_cursor.m_first = (int)m_begin;
+            break;
+        case 38:
+            m_cursor.m_last = (int)m_begin;
+            break;
+        case 41:
+            m_cursor.m_depth = (int)m_begin;
+            break;
+        case 70:
+            m_blockHeader.m_block = (int)m_begin;
+            break;
+        case 1028:
+            m_cursor.m_mode = (int)m_begin;
+            break;
+        case 1027:
+            m_cursor.m_state = (int)m_begin;
+            break;
+        case 1055:
+            m_cursor.m_kind = (int)m_begin;
+            break;
+        case 1056:
+            m_cursor.m_flags = (int)m_begin;
+            break;
+        case 91:
+            if ((unsigned short)m_flags >> 12 & 1)
+                m_lastIndex = (unsigned char)(int)m_begin + m_lastIndex;
+            else
+                m_lastIndex = (unsigned char)(int)m_begin;
+            break;
+        }
+        break;
+    case 4:
+        m_firstRecord = ((int)m_begin << m_cursor.m_depth) + m_cursor.m_first;
+        m_lastRecord = ((int)m_end << m_cursor.m_depth) + m_cursor.m_last;
+        break;
+    case 5:
+    case 6:
+        if (m_value == 93 && m_isFirst && m_lastIndex >= 0) {
+            while (m_cursor.m_length < m_lastIndex)
+                m_cursor.m_text[m_cursor.m_length++] = 0;
+            m_cursor.m_text[m_lastIndex] = m_parentIndex;
+            m_cursor.m_offsets[m_lastIndex] = m_parentType - (int)m_blockHeader.m_text;
+            if (m_cursor.m_length == m_lastIndex)
+                m_cursor.m_length = m_lastIndex + 1;
+        }
+        break;
+    case 7:
+        if (m_value == 1082 && m_isFirst) {
+            m_cursor.m_count = m_parentIndex;
+            m_cursor.m_attribute = m_parentType - (int)m_blockHeader.m_text;
+        }
+        break;
+    }
+    return result;
+}
+
 int CISLitBlockReader::follow(const CISLitContinuation *continuation)
 {
     if (continuation->m_offset < m_blockHeader.m_size && !m_isFirst && isPresent(m_header) && m_records) {

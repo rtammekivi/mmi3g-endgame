@@ -5,7 +5,7 @@ tests and compares) and a list of actions (calls, owner vcalls, field stores, tr
 ASM_DIR names the asm tree."""
 import os
 import re,sys
-D=os.environ.get("ASM_DIR", "out/build/MMI3GApplication/asm/seg0") + "/"
+D=os.environ.get("ASM_DIR", "out/build-hnav/MMI3GApplication/asm/seg0") + "/"
 def load(f):
     t=open(D+f+".S").read()
     return [(int(m.group(1),16),m.group(2).strip()) for m in re.finditer(r"\.short 0x[0-9a-f]+\t! ([0-9a-f]{8}) (.*)",t)]

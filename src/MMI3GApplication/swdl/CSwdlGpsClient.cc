@@ -196,14 +196,14 @@ void CSwdlGpsClient::requestDownload()
     CHBTrace trace(&s_traceRequestDownload);
     trace.info(s_state, m_active, m_reboot, m_pendingError, m_jobPending);
     if (!m_active) {
-        openSystemFile(0, 1);
+        openSystemFile(0, true);
     } else {
         m_active = 0;
         CSWFileReader reader;
         int missing = reader.directoryExists(CSWString(binaryPath()), 0) ^ 1;
         if (missing) {
             trace.info(s_noBinary);
-            openSystemFile(0, 1);
+            openSystemFile(0, true);
         } else if (m_reboot) {
             m_reboot = 0;
             CASWDLClient::setDownloadFinished();

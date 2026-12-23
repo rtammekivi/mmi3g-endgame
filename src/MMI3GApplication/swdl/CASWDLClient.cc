@@ -47,6 +47,7 @@ extern const CHBTraceInfo s_traceOnDownloading __asm__("d_09ce5000");
 extern const CHBTraceInfo s_traceOnDownloadAvailable __asm__("d_09ce500c");
 extern const CHBTraceInfo s_traceOnNormalOperationConfirmed __asm__("d_09ce5054");
 extern const CHBTraceInfo s_traceDtor __asm__("d_09ce4ebc");
+extern const CHBTraceInfo s_traceOpenSystemFile __asm__("d_09ce4f64");
 extern const CHBTraceInfo s_traceSendDeviceDescription __asm__("d_09ce4ea4");
 extern const CHBTraceInfo s_traceOnDownloadModeEstablishing __asm__("d_09ce5024");
 extern const CHBTraceInfo s_traceOnNormalOperation __asm__("d_09ce5060");
@@ -299,6 +300,16 @@ void CASWDLClient::onTimer(const CSWTimer *timer)
             trace.info(s_connectAnyway, identifier());
             onConnected();
         }
+    }
+}
+
+void CASWDLClient::openSystemFile(int module, bool partial)
+{
+    CHBTrace trace(&s_traceOpenSystemFile);
+    if (m_connected) {
+        CSWString name(m_modules.entry(module).c_str());
+        unsigned char type = m_types.at(module);
+        m_proxy->getMetaInfo(CSWString(m_name), name, type, partial ? false : true);
     }
 }
 

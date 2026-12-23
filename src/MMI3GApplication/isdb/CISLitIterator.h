@@ -12,6 +12,13 @@ struct CISLitTextIndex {
     int m_isFirst;
 };
 
+struct CISLitFeature {
+    enum { TypeBrand = 22, TypeAddress = 23, TypePhone = 25 };
+
+    short m_type;
+    short m_value;
+};
+
 struct CISLitIndexKey;
 
 class CISLitIterator : public CISLitBlockReader {
@@ -42,6 +49,7 @@ public:
     void start() __asm__("FUN_08cc7794");
     void startFromPage() __asm__("FUN_08cc77cc");
     void restart() __asm__("FUN_08cc7830");
+    void setFeatures(CISLitFeature *features, short maximum) __asm__("FUN_08ccb334");
     void open(const char *text, unsigned blockSize, int block, void *tree, const char *data, const CISLitCursor *cursor) __asm__("FUN_08cc78a8");
     int getEndRecord() const __asm__("FUN_08cce9ec");
     int restoreRange(const CISLitRecordRange *range) __asm__("FUN_08ccac7c");
@@ -100,6 +108,7 @@ public:
     CISLitLocation getElementStart() const { return m_elementStart; }
     CISLitLocation getNestedStart() const { return m_nestedStart; }
     CISLitLocation getTextStart() const { return m_textStart; }
+    CISLitLocation getParentLocation() const { return m_parentLocation; }
     CISLitLocation getGroup() const { return m_groupLocation; }
     CISLitLocation getCountry() const { return m_country; }
     CISLitLocation getCity() const { return m_city; }
@@ -107,6 +116,10 @@ public:
     CISLitLocation getFirstTarget() const { return m_target; }
     CISLitLocation getCategory() const { return m_category; }
     CISLitLocation getAddress() const { return m_address; }
+    CISLitLocation getPhoneText() const { return m_phone; }
+    CISLitLocation getPostalCode() const { return m_postalCode; }
+    CISLitLocation getHouseNumber() const { return m_houseNumber; }
+    CISLitLocation getNextText() const { return m_nextText; }
     CISLitLocation getState() const { return m_state1; }
     CISLitLocation getTargetText() const { return m_targetText; }
     CISLitLocation getFirstChild() const { return m_firstChild; }
@@ -119,6 +132,13 @@ public:
     CISLitLocation getLastCity() const { return m_lastCity; }
     CISLitLocation getBrand() const { return m_brand; }
     CISLitLocation getTileStart() const { return m_tileStart; }
+    int getPoiAmount() const { return m_poiAmount; }
+    int getAttributeAmount() const { return m_featureAmount; }
+    int getFirstTile() const { return m_firstTile; }
+    int getLastTile() const { return m_lastTile; }
+    CISLitLocation getTileEnd() const { return m_tileEnd; }
+    CISLitLocation getTileParent() const { return m_tileParent; }
+    CISLitLocation getTileChild() const { return m_tileChild; }
 
     int m_isRestored;
     unsigned m_blockSize;
@@ -207,9 +227,9 @@ public:
     short m_tileAmount;
     char m_tileKind;
     short m_tileWidth;
-    short m_tileHeight;
-    int m_tileOffset;
-    short m_tileIndex;
+    unsigned short m_featureAmount;
+    CISLitFeature *m_features;
+    short m_featureMaximum;
     CISLitArea m_tileArea;
     CISLitArea m_poiArea;
     char m_text[TextSize];

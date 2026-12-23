@@ -22,6 +22,9 @@ public:
     virtual void slot3();
     virtual void slot4();
     virtual void addClient(CGNavAppPersistenceClient *client);
+    virtual void slot6();
+    virtual void store();
+    virtual int isLoaded();
 };
 
 class CGNavAppPersistentFlag {

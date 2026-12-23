@@ -8,6 +8,15 @@
 extern "C" int sprintf(char *text, const char *format, ...);
 
 extern const CGnTraceContext traceKachel_zu_index __asm__("d_0981ee3c");
+extern const CGnTraceContext traceTileIndicesRange __asm__("d_0981ee18");
+extern const CGnTraceContext traceTileIndicesTile __asm__("d_0981ee24");
+extern const CGnTraceContext traceTileIndicesLevel __asm__("d_0981ee30");
+extern const char s_false[] __asm__("s_0981e724");
+extern const char s_tileIndexIsInvalid[] __asm__("s_0981eadc");
+extern const char s_indexInClusterSuchTabellenEintrag[] __asm__("s_0981eaf4");
+extern const char s_calculatedDataIsObsolete[] __asm__("s_0981ec64");
+extern const char s_ebeneNrTestEbeneMNummer[] __asm__("s_0981eb94");
+extern const char s_invalidError[] __asm__("s_0981ec80");
 extern const char s_xAC[] __asm__("s_0981ec90");
 extern const char s_empty[] __asm__("s_0981ec98");
 extern const char s_text[] __asm__("s_0981ec9c");
@@ -138,4 +147,20 @@ const void *CGdbCluster::getExtraBlock(char type, const CGdb *gdb, int *size) co
 {
     *size = 0;
     return m_extraBlocks.find(type, gdb, size);
+}
+
+void CGdbCluster::getTileIndices(const CGdbLevel &level, int index, int &indexX, int &indexY)
+{
+    if (index < 0 || index >= m_tileAmount) {
+        GN_LIGHT_ASSERT(0, &traceTileIndicesRange, GnError, 890, s_false, (s_tileIndexIsInvalid));
+        return;
+    }
+    int levelNumber;
+    const CGdbTileEntry &entry = m_tiles[index];
+    splitTileId(entry.m_id, indexX, indexY, levelNumber);
+    indexX &= (1 << level.m_clusterWidthShift) - 1;
+    indexY &= (1 << level.m_clusterHeightShift) - 1;
+    GN_LIGHT_ASSERT(index == findTile(indexX, indexY, 0) || index == findTile(indexX, indexY, 1), &traceTileIndicesTile,
+                    GnError, 903, s_indexInClusterSuchTabellenEintrag, (s_calculatedDataIsObsolete));
+    GN_LIGHT_ASSERT(levelNumber == level.m_number, &traceTileIndicesLevel, GnError, 904, s_ebeneNrTestEbeneMNummer, (s_invalidError));
 }

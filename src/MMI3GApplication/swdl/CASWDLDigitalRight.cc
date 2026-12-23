@@ -41,15 +41,19 @@ int escRsaDecryptSignature(const unsigned char *signature, const unsigned char *
 int compareBytes(const void *left, const void *right, unsigned size) __asm__("FUN_0804b44c");
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 int scanText(const char *text, const char *format, ...) __asm__("FUN_0804b4d8");
+void *fillMemory(void *memory, int value, unsigned size) __asm__("FUN_0804b7cc");
+void *copyMemory(void *target, const void *source, unsigned size) __asm__("FUN_08049910");
 
 extern CSWPublicKey s_publicKey __asm__("d_09ce4984");
 extern CHBString s_error __asm__("d_09ce4994");
 extern const CHBTraceInfo s_traceReadKey __asm__("d_09ce4998");
+extern const CHBTraceInfo s_traceRead __asm__("d_09ce49b0");
 extern const CHBTraceInfo s_traceNameId __asm__("d_09ce49a4");
 extern const CHBTraceInfo s_traceId __asm__("d_09ce49bc");
 extern char s_verifySection[] __asm__("d_09ce497c");
 extern const CHBTraceInfo s_traceVerify __asm__("d_09ce49c8");
 extern const CHBTraceInfo s_traceCheck __asm__("d_09ce49d4");
+extern const char s_contentNotValid[] __asm__("s_095bf7fc");
 extern const char s_empty[] __asm__("d_095bf7c0");
 extern const char s_logDirectory[] __asm__("s_095bf7c4");
 extern const char s_slash[] __asm__("s_095bf7f4");
@@ -95,6 +99,37 @@ int CASWDLDigitalRight::nextLogNumber()
             return i;
     }
     return 1;
+}
+
+static inline int isTrue(int value)
+{
+    return value;
+}
+
+void CASWDLDigitalRight::read()
+{
+    CHBTrace trace(&s_traceRead);
+    CSWFileReader reader;
+    reader.open(CSWString(m_path), 0, true);
+    int count = 0;
+    unsigned char buffer[202];
+    fillMemory(buffer, 0, 202);
+    unsigned char next = 0;
+    int complete = reader.readBlock(buffer, 202, count);
+    int atEnd = reader.read(next);
+    atEnd ^= 1;
+    m_valid = complete && count == 202 && isTrue(atEnd);
+    if (m_valid) {
+        unsigned char t = buffer[2];
+        buffer[2] = buffer[5];
+        buffer[5] = t;
+        t = buffer[3];
+        buffer[3] = buffer[4];
+        buffer[4] = t;
+        copyMemory(&m_content, buffer, 202);
+    } else {
+        s_error.format(s_contentNotValid, complete, atEnd, count, 202);
+    }
 }
 
 unsigned CASWDLDigitalRight::nameId() const

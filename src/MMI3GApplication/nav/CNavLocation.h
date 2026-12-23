@@ -55,10 +55,14 @@ public:
     CNavGeoPos getPosition() const __asm__("FUN_0811e4ec");
     int getSubtype() const __asm__("FUN_0811e4b8");
     void setName(const CHBString &name) __asm__("FUN_0813ecc4");
+    void setSubtype(int subtype) __asm__("FUN_081517a8");
+    void setPosition(const CNavGeoPos &position) __asm__("FUN_081517b8");
 
 private:
     int m_data[5];
 };
+
+class CNavLocationEntryList;
 
 struct SNavLDElement {
     void clear() { hbMemset(this, 0, sizeof(*this)); }
@@ -90,6 +94,7 @@ public:
     bool get(int criterion, CNavLocationEntry &entry) const __asm__("FUN_083438d0");
     bool get(int criterion, CNavGeoPos &position) const __asm__("FUN_0834393c");
     void set(const CNavLocationEntry &entry) __asm__("FUN_083440fc");
+    CNavLocationEntryList &entries() __asm__("FUN_083417d8");
     void set(int criterion, const CNavGeoPos &position) __asm__("FUN_083441a0");
     void set(int criterion, const CHBString &value) __asm__("FUN_08344208");
     int append(const CNavLocation &location) __asm__("FUN_083440b0");
@@ -123,6 +128,7 @@ public:
     void removeField(int criterion) __asm__("FUN_0834462c");
     CHBString &readText(int criterion, CHBString &text) const __asm__("FUN_083439b8");
     void removeAt(int index) __asm__("FUN_083445a8");
+    void removeLast(int criterion) __asm__("FUN_0834462c");
     void remove(int criterion) __asm__("FUN_08344734");
 
 private:

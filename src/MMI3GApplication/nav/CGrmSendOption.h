@@ -3,6 +3,18 @@
 
 class CTextStream;
 
+class CSectionTypes {
+public:
+    unsigned count() const __asm__("FUN_08201f88");
+    const unsigned &at(unsigned index) const __asm__("FUN_08201f98");
+};
+
+class CRouteInfoTypes {
+public:
+    unsigned count() const __asm__("FUN_08201f64");
+    const unsigned &at(unsigned index) const __asm__("FUN_08201f74");
+};
+
 struct SOptionWords256 {
     unsigned &at(unsigned index) __asm__("FUN_08202040");
     const unsigned &at(unsigned index) const __asm__("FUN_0820259c");
@@ -53,6 +65,10 @@ public:
     int isSet(unsigned type) const __asm__("FUN_08202678");
 
 private:
+    void select(const CSectionTypes &types) __asm__("FUN_08202380");
+    void select(const CRouteInfoTypes &types) __asm__("FUN_0820250c");
+    void setHierarchical(unsigned type) __asm__("FUN_0820236c");
+    void trace() __asm__("FUN_082021b8");
     int findRouteInfoOption(unsigned type, int *option) const __asm__("FUN_08201fac");
 
     COptionSet256 m_hierarchical;

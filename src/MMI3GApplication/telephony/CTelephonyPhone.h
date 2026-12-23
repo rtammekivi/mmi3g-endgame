@@ -653,6 +653,7 @@ public:
     int isSignalQualityAvailable() const { return m_signalQualityAvailable; }
     const int &getCause() const { return m_cause; }
     CTelPhoneIdentity &getIdentity() { return m_identity; }
+    CTelList<CTelCallDuration> &getCallDurations() { return m_callDurations; }
 
     char m_4[104];
     CTelDeviceInfo m_deviceInfo;

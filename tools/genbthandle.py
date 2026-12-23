@@ -12,7 +12,7 @@ import sys
 sys.path.insert(0, "tools")
 import clscheck
 
-d = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+d = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 only = set(open(os.environ["GEN_ONLY"]).read().split())
 
 CFLAGS = "/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */\n"

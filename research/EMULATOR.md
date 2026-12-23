@@ -3,7 +3,7 @@
 `emu/` is a QEMU machine for the 3G High (`-M mmi3g`) and the 3G Basic (`-M mmi3g-basic`, below): the SH7785 with its on-chip devices, and in time the board's
 chips as models of their registers and wire protocols, so the firmware runs unchanged. `emu/run.sh hnav|bnav [ifs]`
 boots the High or the BNav; without a name it asks in a terminal and fails in a script. It takes the built card
-(`out/build/fw/card`, `FW=` another firmware directory; the stock `fw/` or `fw-bnav/` when no card is built) with the
+(`out/build-hnav/fw/card`, `FW=` another firmware directory; the stock `fw/` or `fw-bnav/` when no card is built) with the
 console on SCIF1 at stdio; Ctrl-A x quits. Without an `ifs` argument (or with `''`) the board boots what the flash
 holds, as the IPL does: each reset loads ifs-root from 0x780000, or ifs-emg from 0x1c0000 when ifs-root has no
 valid header, so an update written to the flash runs after its reboot. `SD=<img>` inserts an SD card. The NOR flash is `out/emu/flash-card.bin` (`out/emu/flash.bin` for stock),
@@ -27,7 +27,7 @@ real hardware and is the reference for what each step should print.
 
 ## Testing the card locally
 
-`make fw hnav` builds the card into `out/build/fw/card`; `emu/run.sh` builds `out/emu/flash-card.bin` (and on the first
+`make fw hnav` builds the card into `out/build-hnav/fw/card`; `emu/run.sh` builds `out/emu/flash-card.bin` (and on the first
 run `out/emu/hdd.img`, a few minutes) and boots it. Arguments after the first (the IFS, `''` for the card's) go to
 QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
 

@@ -3,7 +3,7 @@ import glob, os, re, sys, io, contextlib
 sys.path.insert(0, "tools")
 import clscheck
 
-D = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+D = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 GEN_ONLY = set(open(os.environ["GEN_ONLY"]).read().split()) if os.environ.get("GEN_ONLY") else None
 out = sys.argv[1]
 FLAGS = "/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */\n"

@@ -16678,7 +16678,7 @@ vtable 0986f39c - 0986f394 : 0986f108
   ctor 08e7911c 08e7b16c 08e7bfb0
   slots 0 0986f39c 08e7b16c 08e7bfb0 08e7be94 08e7bde8 08e7bdf8 08e789a4
 vtable 0986f5d4 CGrmSendOption 0986f5cc
-  ctor 08202380 08206170 0822cc00 082f2da4 082f86f0 082f8d5c 08302e34 08303f70 08e7cad4 08e7cb4c 08e7cbcc
+  ctor 082021b8 08206170 0822cc00 082f2da4 082f86f0 082f8d5c 08302e34 08303f70 08e7cad4 08e7cb4c 08e7cbcc
   slots 0 0986f5d4 08e7ca9c 08e7d0c8 08e7cbf0 08e7cc24 08e7cc40 08e7cc5c 08e7d01c 08e7cf70 08e7cec4 082f8b68 08e7caae 08e7cc78 08e7cac2 0822c3a8 08e7cc98 08e7cce0 08e7cd80
 vtable 0986f630 - 0986f628
   ctor 082f66a4 082f66c4
@@ -25303,10 +25303,13 @@ name 081fef64 CRouteManager::checkRouteAfterInterDestination
 name 081ff740 CRouteManager::checkRouteForChanges
 name 081fff44 CRouteManager::work
 name 08200038 CRouteManager::getRouteCalculate
-name 08201014 CRouteManager::?
+name 082007dc CRouteManager::getHRSectionsLevelNFromLevelM
+name 08200dac CRouteManager::getHRSectionsLevel1FromLevel0
+name 08201014 CRouteManager::getHierarchicalRouteSectionsBySegmentId
 name 082011b8 CRouteManager::?
 name 082015fc CGrmWayNumberPool::acquire
 name 08201b0c CGrmUtilities::?
+name 082021b8 CGrmSendOption::calcSendOption
 name 08202380 CGrmSendOption::calcSendOption
 name 082026dc CRoute::checkCurrentPosition
 name 082027f0 CGrmRouteGuidance::requestStart

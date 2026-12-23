@@ -66,6 +66,8 @@ public:
     int m_count;
 };
 
+class CSGNavRouteMemoryRequest;
+
 class CSGNavRouteMemoryProxy {
 public:
     static CSGNavRouteMemoryProxy *createProxy(const char *name) __asm__("FUN_08dcc588");
@@ -74,6 +76,9 @@ public:
                           const CHBString &name, int icon, int position) __asm__("FUN_08dcc64c");
     int requestRmRouteReplace(CSGNavRouteMemoryListener *listener, int id, const CNavRoute &route, int index, int flags,
                               const CHBString &name, int icon) __asm__("FUN_08dcc7d0");
+    int requestRmRouteTitleSet(CSGNavRouteMemoryListener *listener, int id, const CHBString &title) __asm__("FUN_08dcc868");
+    int requestRmTrailStart(CSGNavRouteMemoryListener *listener, int index, int flags, const CHBString &name, int position)
+        __asm__("FUN_08dcc8e0");
     int requestRmPersistentRouteSet(CSGNavRouteMemoryListener *listener, const CNavRouteDataList &routes) __asm__("FUN_08dcd05c");
     const int &getRmSize(int &state) const { state = m_sizeState; return m_size; }
     const int &getRM_IsOperable(int &state) const { state = m_isOperableState; return m_isOperable; }
@@ -85,7 +90,13 @@ public:
     const CHBString &getRM_Title(int &state) const { state = m_titleState; return m_title; }
 
 private:
-    char m_pad0[104];
+    CSGNavRouteMemoryRequest *createRequest(int kind) __asm__("FUN_08dcc5f8");
+    void track(unsigned attribute, int id, CSGNavRouteMemoryListener *listener) __asm__("FUN_08094130");
+    void send(CSGNavRouteMemoryRequest *request) __asm__("FUN_08093164");
+
+    char m_pad0[16];
+    int m_requestId;
+    char m_pad20[84];
     int m_isOperable;
     char m_pad108[4];
     CNavRouteInfoList m_routeInfoVector;

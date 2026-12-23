@@ -1,5 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing */
 /* asmtree-syms: _ZN14CNavCoordinateC1Ev=0x0820827c _ZN13CBlockMessageC1Eiiii=0x08ed6608 */
+#include "../navcore/kdv/CBlockMessage.h"
 #include "CHRINode.h"
 #include "CRouteHandle.h"
 #include "navTrace.h"
@@ -26,15 +27,6 @@ extern const char s_indexHandle[] __asm__("s_094203a4");
 extern const char s_indexStart[] __asm__("s_094203e0");
 extern const char s_indexEnd[] __asm__("s_09420420");
 extern const char s_indexDestination[] __asm__("s_09420460");
-
-class CBlockMessage {
-public:
-    CBlockMessage(int number, int type, int usage, int option);
-    int id() const __asm__("FUN_08ed6644");
-
-private:
-    int m_data[4];
-};
 
 void *routeWay(int number) __asm__("FUN_08ecfe04");
 int hasFlag(int flags, int flag) __asm__("FUN_081fdbc4");

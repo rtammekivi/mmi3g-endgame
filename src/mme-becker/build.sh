@@ -17,6 +17,7 @@ gsm_url=https://snapshot.debian.org/file/47dd71b946e0705d74b728c85ef1b5d0a10eabe
 gsm_sha=677589d49b7fe505d59ea346a3dd5165991ae3e18ebcc5a582d76f3f146e61c7
 gsm=$root/.cache/libgsm-1.0.10
 zlib_tgz=$root/.cache/src/zlib-1.1.3.tar.gz
+zlib_mirror=https://downloads.sourceforge.net/project/libpng/zlib/1.1.3/zlib-1.1.3.tar.gz
 zlib_url=https://zlib.net/fossils/zlib-1.1.3.tar.gz
 zlib_sha=cae5847bc0e1cf113d3f70d037400da3e47c2e2b7b1c96b0b08447a5fbb906f4
 zlib=$root/.cache/zlib-1.1.3
@@ -30,11 +31,9 @@ ltm_sha=1d3efd96ddadcfc0e2c6385fbd08f4dd076c9b96f5eeb194bcef0482961805dc
 ltm=$root/.cache/libtommath-0.30
 
 fetch() {
-    local tgz=$1 url=$2 sha=$3 dir=$4
+    local tgz=$1 sha=$2 dir=$3
     [ -d "$dir" ] && return
-    mkdir -p "$root/.cache/src"
-    [ -f "$tgz" ] || curl -sSfL -o "$tgz" "$url"
-    echo "$sha  $tgz" | sha256sum -c --quiet
+    "$root/tools/fetch_src.sh" "$tgz" "$sha" "${@:4}"
     rm -rf "$dir.tmp"
     mkdir -p "$dir.tmp"
     tar xzf "$tgz" -C "$dir.tmp" --strip-components=1 2>/dev/null
@@ -46,10 +45,10 @@ if [ "$(readlink "$gccsrc")" != "$GCC_2_95_QNX_SRC" ]; then
     rm -rf "$gccsrc"
     ln -s "$GCC_2_95_QNX_SRC" "$gccsrc"
 fi
-fetch "$gsm_tgz" "$gsm_url" "$gsm_sha" "$gsm"
-fetch "$zlib_tgz" "$zlib_url" "$zlib_sha" "$zlib"
-fetch "$upnp_tgz" "$upnp_url" "$upnp_sha" "$upnp"
-fetch "$ltm_tgz" "$ltm_url" "$ltm_sha" "$ltm"
+fetch "$gsm_tgz" "$gsm_sha" "$gsm" "$gsm_url"
+fetch "$zlib_tgz" "$zlib_sha" "$zlib" "$zlib_url" "$zlib_mirror"
+fetch "$upnp_tgz" "$upnp_sha" "$upnp" "$upnp_url"
+fetch "$ltm_tgz" "$ltm_sha" "$ltm" "$ltm_url"
 
 rm -rf "$out"
 mkdir -p "$out/units"

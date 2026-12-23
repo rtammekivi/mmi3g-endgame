@@ -1,6 +1,77 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fomit-frame-pointer -fcheck-new -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager -Isrc/MMI3GApplication/hydra */
-/* asmtree-syms: _ZN14CHeapReferenceD1Ev=0x08cc48ec _ZN14CHeapReferenceD2Ev=0x08cc48ec _ZN20CMostRouteDataStreamC1Ei=0x08defe44 _ZN20CMostRouteDataStreamD1Ev=0x08defea8 */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fomit-frame-pointer -fcheck-new -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager -Isrc/MMI3GApplication/hydra -DCHBSTRING_INLINE_COMPARE_ASSIGN */
+/* asmtree-syms: _ZThn20_N22CGGdbMostRouteProvider12processEventEP13CHBTimerEvent=0x08c9b060 _ZN14CHeapReferenceD1Ev=0x08cc48ec _ZN14CHeapReferenceD2Ev=0x08cc48ec _ZN20CMostRouteDataStreamC1Ei=0x08defe44 _ZN20CMostRouteDataStreamD1Ev=0x08defea8 sprintf=0x0804bf58 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN13CMostTripTextC1Ev=0x08e394b8 _ZN13CMostTripTextD1Ev=0x08e393e8 _ZN17CMostTripCriteriaC1Ev=0x08e3a9fc _ZN17CMostTripCriteriaD1Ev=0x08e3aab0 _ZN16CMostTripRequestC1Ei=0x08e31f4c _ZN16CMostTripRequestD1Ev=0x08e322b0 */
 #include "CGGdbMostRouteProvider.h"
+
+extern "C" int sprintf(char *text, const char *format, ...);
+
+extern const CGnTraceContext traceTimer __asm__("d_09811b24");
+extern const char textCommand[] __asm__("s_098115f4");
+extern const char textEmpty[] __asm__("d_0981160c");
+extern const char textResult[] __asm__("s_09811610");
+
+struct SGTripStationTypes {
+    int m_types[2];
+};
+
+extern const SGTripStationTypes stationTypes __asm__("d_09811604");
+
+class CMostTripTextRange {
+public:
+    CMostTripTextRange &operator=(const CMostTripTextRange &other) __asm__("FUN_08e3f0fc");
+
+    int m_0[2];
+};
+
+class CMostTripText {
+public:
+    enum { Trip = 1, Debug = 2, Guidance = 3 };
+
+    CMostTripText();
+    virtual ~CMostTripText();
+    void set(int kind, const CHBString &text) __asm__("FUN_08e395a0");
+
+    int m_4;
+    int m_8;
+    CHBString m_text;
+    CMostTripTextRange m_range;
+    int m_24;
+    int m_28;
+    int m_32;
+};
+
+class CMostTripCriteria {
+public:
+    CMostTripCriteria();
+    ~CMostTripCriteria();
+    CMostTripCriteria &operator=(const CMostTripCriteria &other) __asm__("FUN_08e3abb0");
+    CMostTripText &at(int index) __asm__("FUN_08e3af94");
+    int read(CMostRouteDataStream &stream) __asm__("FUN_08e3ad40");
+
+    int m_0[14];
+};
+
+class CMostTripStation {
+public:
+    enum { Destination = 2 };
+
+    int setTypes(int kind, const SGTripStationTypes &types) __asm__("FUN_08e31b34");
+
+    int m_0;
+    CMostTripCriteria m_criteria;
+    int m_kind;
+};
+
+class CMostTripRequest {
+public:
+    CMostTripRequest(int capacity);
+    ~CMostTripRequest();
+    CMostTripStation &at(int index) __asm__("FUN_08e32594");
+    int write(CMostRouteDataStream &stream) const __asm__("FUN_08e31fc8");
+
+    int m_0[550];
+};
+
+CMostDebug *getDebugFunction(CGMostNavigationProxy *proxy) __asm__("FUN_081a93fc");
 
 extern const CGnTraceContext traceSegmentResult __asm__("d_09811b00");
 extern const CGnTraceContext traceOperable __asm__("d_09811b0c");
@@ -219,5 +290,73 @@ void CGGdbMostRouteProvider::processEvent(CGMostEvent *event)
         GN_ASSERT(&traceEvent, GnWarning, 562, textFalse,
                   (textUnknownReason, m_navId, message.getReason(), message.getFunction()));
         break;
+    }
+}
+
+static inline int toFlag(int value)
+{
+    if (value)
+        return 1;
+    return 0;
+}
+
+struct SGText {
+    void format(int value) { sprintf(m_text, textCommand, toFlag(value)); }
+
+    char m_text[80];
+};
+
+void CGGdbMostRouteProvider::processEvent(CHBTimerEvent *)
+{
+    CGnTraceScope trace(&traceTimer);
+    processMrdTimerEvent();
+    if (m_isOperable && m_tripText.length()) {
+        if (m_isStatusOperable != m_376) {
+            unsigned session = getDebugFunction(m_proxy)->createSession();
+            SGText text;
+            text.format(m_376);
+            getDebugFunction(m_proxy)->setCommand(session, CHBString(text.m_text));
+            getDebugFunction(m_proxy)->sendAck(session);
+            m_isStatusOperable = m_376;
+        } else {
+            CMostTripRequest request(8);
+            {
+                CMostTripText trip;
+                CMostTripText debug;
+                CMostTripText guidance;
+                trip.set(CMostTripText::Trip, m_tripText);
+                debug.set(CMostTripText::Debug, m_debugText);
+                guidance.set(CMostTripText::Guidance, m_guidanceText);
+                CMostTripCriteria criteria;
+                criteria.at(0) = trip;
+                criteria.at(1) = debug;
+                criteria.at(2) = guidance;
+                CMostTripStation &station = request.at(0);
+                SGTripStationTypes types = stationTypes;
+                station.m_criteria = criteria;
+                station.m_kind = CMostTripStation::Destination;
+                station.setTypes(1, types);
+            }
+            CMostTripCriteria result;
+            CMostRouteDataStream stream(1024);
+            stream.setWritePosition(0);
+            int isValid = request.write(stream);
+            if (isValid) {
+                stream.setReadPosition(0);
+                isValid = result.read(stream);
+            }
+            if (!isValid)
+            GN_ASSERT(&traceTimer, GnError, 242, textResult, (textEmpty));
+            CMostNewTrip *newTrip = getNewTrip(m_proxy);
+            int isSent = newTrip->setTrip(stream);
+            if (isSent)
+            isSent = newTrip->prepare();
+            if (isSent)
+            newTrip->send();
+            m_256 = isSent;
+            m_tripText = CHBString(textEmpty);
+            m_debugText = CHBString(textEmpty);
+            m_guidanceText = CHBString(textEmpty);
+        }
     }
 }

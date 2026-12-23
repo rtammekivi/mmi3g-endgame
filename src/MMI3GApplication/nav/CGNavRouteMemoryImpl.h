@@ -91,6 +91,7 @@ private:
 
 class CGNavSegmentIdVector {
 public:
+    CGNavSegmentIdVector();
     CNavSegmentId &operator[](int index) __asm__("FUN_08152f04");
     void append(const CNavSegmentId &segmentId) __asm__("FUN_081546d8");
     void remove(int first, int last) __asm__("FUN_08153530");
@@ -115,8 +116,8 @@ private:
 
 class CGNavRouteMemoryRequests {
 public:
-    virtual void onRequest0();
-    virtual void onRequest1();
+    CGNavRouteMemoryRequests();
+    virtual ~CGNavRouteMemoryRequests();
     virtual void onRequest2();
     virtual void onRequest3();
     virtual void onRequest4();
@@ -202,6 +203,7 @@ public:
 
 class CGNavRouteMemoryStub {
 public:
+    CGNavRouteMemoryStub();
     virtual void onAttribute0();
     virtual void onAttribute1();
     virtual void onAttribute2();
@@ -237,6 +239,11 @@ public:
     virtual void RM_GetRouteStatisticsResult(const long long &creationTime, const long long &lastChangeTime,
                                              const long long &lastAccessTime, const int &changeCount,
                                              const int &accessCount, const int &result) __asm__("FUN_0817cfa0");
+    virtual void onAttribute33();
+    virtual void onAttribute34();
+    virtual void onAttribute35();
+    virtual void onAttribute36();
+    virtual void onAttribute37();
     void sendError(unsigned id) __asm__("FUN_0817cbf4");
     void sendReplaceRoutesResult(const int &result) __asm__("FUN_0817ce4c");
     void sendResult(const unsigned &id, const CNavSegmentId &segmentId, const int &result) __asm__("FUN_0817cee4");
@@ -286,6 +293,7 @@ class CGNavRouteMemoryImpl : public CGNavRouteMemoryRequests,
                              public CGNavPersistenceClient,
                              public CSGNavAppEventListener {
 public:
+    CGNavRouteMemoryImpl(const CGNavRouteMemoryConfig *config);
     virtual void RM_Result(const unsigned &id, const CNavSegmentId &segmentId, const int &result) __asm__("FUN_08151bb8");
     virtual void RM_GetRouteResult(const unsigned &id, const CNavSegmentId &segmentId, const CNavRoute &route,
                                    const int &icon, const CHBString &title, const int &result) __asm__("FUN_08151d8c");
@@ -312,6 +320,7 @@ public:
     void updateRouteInfoVector() __asm__("FUN_081532fc");
     void registerTrailSegIds() __asm__("FUN_081546f4");
     void updateAttributes() __asm__("FUN_081547f8");
+    void start() __asm__("FUN_08156ca4");
     void updatePersistence() __asm__("FUN_0815542c");
     const CNavLocationDetails &convertPosition(const CNavGeoPos &position) __asm__("FUN_08152d4c");
     const CNavTrailSegmentId &convertSegmentId(const CNavSegmentId &segmentId) __asm__("FUN_081524f8");

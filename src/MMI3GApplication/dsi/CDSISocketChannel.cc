@@ -3,9 +3,29 @@
 #include "CHBTrace.h"
 #include "CDSISocketChannel.h"
 
+struct timeval {
+    long tv_sec;
+    long tv_usec;
+};
+
+struct fd_set {
+    long bits[8];
+};
+
+int memset(void *dst, int value, unsigned size) __asm__("FUN_0804b7cc");
+int select(int count, fd_set *read, fd_set *write, fd_set *except, timeval *timeout) __asm__("FUN_08049f30");
+
+#define FD_ZERO(set) memset(set, 0, sizeof(*(set)))
+#define FD_SET(fd, set) ((set)->bits[(fd) / 32] |= 1 << ((fd) % 32))
+#define FD_ISSET(fd, set) ((set)->bits[(fd) / 32] >> ((fd) % 32) & 1)
+
+extern const CHBTraceInfo s_traceExecute __asm__("d_09cf6164");
 extern const CHBTraceInfo s_sendStream __asm__("d_09cf6170");
 extern const CHBTraceInfo s_write __asm__("d_09cf61f4");
 extern const CHBTraceInfo s_read __asm__("d_09cf6200");
+extern const char s_threadName[] __asm__("s_095d5dd0");
+extern const char s_selectFailed[] __asm__("s_095d5de4");
+extern const char s_invalidStream[] __asm__("s_095d5dfc");
 extern const char s_file[] __asm__("s_095d5e38");
 extern const char s_exception[] __asm__("s_095d5e58");
 extern const char s_readInvalidSocket[] __asm__("s_095d68dc");
@@ -122,4 +142,54 @@ int CDSISocketChannelIOStream::write(const void *data, unsigned size)
         trace.info(s_writeInvalidSocket, size);
     }
     return sent;
+}
+
+int CDSISocketChannelThread::execute()
+{
+    CHBTrace trace(&s_traceExecute);
+    CDSIStreamQueue *queue = m_queue;
+    if (!m_started) {
+        g_dsiError.registerThread(s_threadName);
+        m_started = 1;
+    }
+    fd_set readable;
+    FD_ZERO(&readable);
+    int highest = 0;
+    for (int i = 0; i < queue->connections(); i++) {
+        unsigned socket = queue->connection(i)->socket();
+        FD_SET(socket, &readable);
+        if ((int)socket > highest)
+            highest = socket;
+    }
+    timeval timeout;
+    timeout.tv_sec = m_timeout / 1000;
+    timeout.tv_usec = 0;
+    int ready = select(highest + 1, &readable, 0, 0, &timeout);
+    if (ready != 0) {
+        if (ready == -1) {
+            trace.info(s_selectFailed);
+        } else if (ready > 0) {
+            int i;
+            for (i = 0; i < queue->connections(); i++) {
+                unsigned socket = queue->connection(i)->socket();
+                if (FD_ISSET(socket, &readable)) {
+                }
+            }
+            for (i = 0; i < queue->connections(); i++) {
+                CDSISocketChannelConnection *connection = queue->connection(i);
+                unsigned socket = connection->socket();
+                if (FD_ISSET(socket, &readable)) {
+                    CDSIStream *stream = connection->receiveStream();
+                    if (stream) {
+                        if (stream->isInvalid())
+                            trace.info(s_invalidStream);
+                        else if (queue->put(stream) != 1)
+                            continue;
+                        delete stream;
+                    }
+                }
+            }
+        }
+    }
+    return 0;
 }

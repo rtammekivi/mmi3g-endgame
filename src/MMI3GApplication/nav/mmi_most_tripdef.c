@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -std=gnu99 -Os -fdelayed-branch -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/nav -Isrc/MMI3GApplication/tmc */
-/* asmtree-syms: memset=0x0804b7cc memcpy=0x08049910 memmove=0x0804929c strncpy=0x0804b1ac strcmp=0x0804bcd4 atoi=0x080493ec */
+/* asmtree-syms: memset=0x0804b7cc memcpy=0x08049910 memmove=0x0804929c strncpy=0x0804b1ac strcmp=0x0804bcd4 atol=0x080493ec */
 #include "mmiMost.h"
 
 void *memset(void *target, int value, unsigned size);
@@ -7,7 +7,7 @@ void *memcpy(void *target, const void *source, unsigned size);
 void *memmove(void *target, const void *source, unsigned size);
 char *strncpy(char *target, const char *source, unsigned size);
 int strcmp(const char *first, const char *second);
-int atoi(const char *text);
+long atol(const char *text);
 
 extern const char s_file[] __asm__("s_09918a18");
 extern const char s_name[] __asm__("d_09918a90");
@@ -77,7 +77,7 @@ static inline int readArea(SMostArea *area, const SMostTarget *target)
             }
             const char *radius = mostFindEntry(&target->m_location, 259, 0, 0);
             if (radius && *radius)
-                area->m_radius = atoi(radius);
+                area->m_radius = atol(radius);
             else
                 area->m_radius = -1;
             if (area->m_radius > 255)
@@ -91,7 +91,7 @@ static inline int readArea(SMostArea *area, const SMostTarget *target)
             area->m_radius = 50;
             const char *radius = mostFindEntry(&target->m_location, 123, 0, 0);
             if (radius && *radius)
-                area->m_radius = atoi(radius) * 10;
+                area->m_radius = atol(radius) * 10;
             area->m_kind = 3;
             break;
         }

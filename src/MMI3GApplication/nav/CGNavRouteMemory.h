@@ -154,6 +154,10 @@ private:
     int m_data[2];
 };
 
+class CGNavPersistenceClient;
+class CGNavRouteMemoryPersistence;
+class CGNavRouteMemoryVector;
+
 class CGNavRouteMemoryConfig {
 public:
     virtual unsigned getCapacity() const = 0;
@@ -163,6 +167,9 @@ public:
     virtual int getSortOrder() const = 0;
     virtual int getStorageMode() const = 0;
     virtual CHBString generateTitle(const CGNavRouteMemoryContainer &container) const = 0;
+    virtual void onConfig7();
+    virtual CGNavRouteMemoryPersistence *createPersistence(CGNavRouteMemoryVector &routes,
+                                                           CGNavPersistenceClient *client) const = 0;
 };
 
 class CGNavRouteMemoryVector {

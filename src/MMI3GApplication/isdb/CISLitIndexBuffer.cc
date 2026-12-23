@@ -99,7 +99,7 @@ int compareLitIndexEntries(const void *first, const void *second)
     int result = (const char *)first - (const char *)second;
     if (!(isMissing(left) | isMissing(right))) {
         if (s_sortTree)
-            result = s_sortTree->compare(left->m_text, right->m_text, -1);
+            result = s_sortTree->compare((const unsigned char *)left->m_text, (const unsigned char *)right->m_text, -1);
         else
             result = compareLitText(left->m_text, right->m_text);
         if (!result) {

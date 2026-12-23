@@ -70,6 +70,7 @@ class CGdbMrdObjectPointer : public CHeapObjectPointer {
 public:
     CGdbMrdObjectPointer() {}
     CGdbMrdObjectPointer(const CGdbMrdObjectPointer &other) : CHeapObjectPointer(other) {}
+    CGdbMrdObjectPointer(CHeapObject *object) : CHeapObjectPointer(object) {}
 
     CGdbMrdObject *operator->() const { return (CGdbMrdObject *)m_object; }
 };

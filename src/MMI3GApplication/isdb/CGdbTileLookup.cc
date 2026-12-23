@@ -14,27 +14,6 @@ extern const char s_clXEbMAnzCluster[] __asm__("s_0981f83c");
 extern const char s_ebeneNr0EbeneNrM2[] __asm__("s_0981f88c");
 extern const char s_ebeneNr0EbeneNrM3[] __asm__("s_0981f8fc");
 
-static inline void splitTileId(int id, int &x, int &y, int &level)
-{
-    level = 0;
-    x = (unsigned short)id;
-    y = (unsigned)id >> 16;
-    if (id < 0) {
-        if ((unsigned)id >> 30 & 1) {
-            level = x >> 8;
-            x = (unsigned char)x;
-            y = (unsigned char)y;
-        } else {
-            level = x >> 12;
-            x &= 0xfff;
-            y &= 0xfff;
-        }
-    } else if ((unsigned)id >> 15 & 1) {
-        level = 1;
-        x &= 0x7fff;
-    }
-}
-
 static inline int isOutside(int x, int columns, int y)
 {
     return (x >= columns) | (y < 0);

@@ -1,9 +1,9 @@
-"""Generate hb/dsiDispatchInst.cc from the asm tree (out/build/MMI3GApplication/asm/seg0): DSI message dispatchers (two casts to message types, one or two handlers), keeping only functions that match. Run from the repo root inside nix develop: genlistdispatch.py <out.cc>"""
+"""Generate hb/dsiDispatchInst.cc from the asm tree (out/build-hnav/MMI3GApplication/asm/seg0): DSI message dispatchers (two casts to message types, one or two handlers), keeping only functions that match. Run from the repo root inside nix develop: genlistdispatch.py <out.cc>"""
 import glob, re, os, sys, io, contextlib
 sys.path.insert(0, "tools")
 import clscheck
 
-d = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+d = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 GEN_ONLY = set(open(os.environ["GEN_ONLY"]).read().split()) if os.environ.get("GEN_ONLY") else None
 GEN_SKIP = set(open(os.environ["GEN_SKIP"]).read().split()) if os.environ.get("GEN_SKIP") else set()
 HEAD = "/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */\n\nvoid hbAssertFailed(int line, const char *file) __asm__(\"FUN_08084cfc\");\nstruct CMsg;\nvoid *castTo(CMsg *msg, const void *type) __asm__(\"FUN_080604b4\");\n\n"

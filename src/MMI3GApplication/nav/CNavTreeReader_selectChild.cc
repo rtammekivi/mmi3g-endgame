@@ -1,46 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
 /* asmtree-syms: memcpy=0x08049910 */
-struct SNavTreePosition {
-    int m_offset;
-    unsigned short m_child;
-};
-
-class CNavTreeStack {
-public:
-    int current(SNavTreePosition &position) __asm__("FUN_08f3ea1a");
-    int next() __asm__("FUN_08f3ea48");
-    int push(const SNavTreePosition &position) __asm__("FUN_08f3ea66");
-    int setTop(const SNavTreePosition &position) __asm__("FUN_08f3ea96");
-    int pop() __asm__("FUN_08f3eabc");
-    int clear() __asm__("FUN_08f3ead8");
-
-    int m_depth;
-    int m_size;
-    SNavTreePosition m_positions[1];
-};
-
-struct SNavTreeState {
-    int m_0[4];
-    unsigned short m_valueWidth;
-    unsigned short m_offsetWidth;
-};
-
-class CNavTreeReader {
-public:
-    int select(const SNavTreeState &state, unsigned offset) __asm__("FUN_08f3f010");
-    int selectChild(const SNavTreeState &parent, unsigned offset) __asm__("FUN_08f3f05c");
-
-private:
-    enum {
-        OFFSET_WIDTH = 1,
-        VALUE_WIDTH = 2,
-        CHILD = 3
-    };
-
-    const unsigned char *m_data;
-    int m_4[11];
-    CNavTreeStack m_stack;
-};
+#include "CNavTreeReader.h"
 
 int CNavTreeReader::selectChild(const SNavTreeState &parent, unsigned offset)
 {

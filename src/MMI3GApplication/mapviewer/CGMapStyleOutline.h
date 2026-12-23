@@ -1,0 +1,45 @@
+#ifndef CGMAPSTYLEOUTLINE_H
+#define CGMAPSTYLEOUTLINE_H
+
+#pragma interface
+
+struct CScreenPoint {
+    CScreenPoint() {}
+    CScreenPoint(int x, int y) : m_x(x), m_y(y) {}
+    ~CScreenPoint() {}
+
+    int m_x;
+    int m_y;
+};
+
+struct CScreenSize {
+    CScreenSize() {}
+    CScreenSize(int width, int height) : m_width(width), m_height(height) {}
+    ~CScreenSize() {}
+
+    int m_width;
+    int m_height;
+};
+
+struct CScreenRect {
+    CScreenRect(const CScreenPoint &position, const CScreenSize &size);
+
+    CScreenPoint m_position;
+    CScreenSize m_size;
+};
+
+class CGMapFont;
+
+class CGNameOutline {
+public:
+    CGNameOutline();
+    void setFont(const CGMapFont *font) __asm__("FUN_08cfb654");
+    void setBorder(int isBold, int width) __asm__("FUN_08cfb664");
+    void measure(const unsigned *text, int maximalWidth, CScreenRect *area, int first, int kind)
+        __asm__("FUN_08cfc458");
+
+private:
+    int m_reserved[10];
+};
+
+#endif

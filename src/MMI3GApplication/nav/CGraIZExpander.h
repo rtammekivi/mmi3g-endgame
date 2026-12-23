@@ -1,0 +1,64 @@
+#ifndef CGRAIZEXPANDER_H
+#define CGRAIZEXPANDER_H
+
+#include "CGraIZRouteExpander.h"
+
+struct SGraIZVectInfo {
+    int m_x;
+    int m_y;
+    signed char m_8;
+    signed char m_layer;
+    int m_12;
+    SGraIZPosition m_end;
+    int m_flags0;
+    int m_flags1;
+    int m_flags2;
+    int m_36[4];
+};
+
+struct SGraIZRouteVector {
+    union {
+        unsigned int m_way;
+        signed char m_isReverse;
+    };
+    int m_attributes;
+    int m_length;
+};
+
+struct SGraIZRoutePoint {
+    int m_x;
+    int m_y;
+    int m_layer;
+};
+
+class CGraIZRoute {
+public:
+    int first() __asm__("FUN_08ecd214");
+    int next() __asm__("FUN_08ecd2a8");
+};
+
+class CGraIZRouteExpander {
+public:
+    int create() __asm__("FUN_08f32a80");
+    int findWay(CGraIZRoute *route, int way) __asm__("FUN_08f32ae0");
+    int expand(CGraIZRoute *route, unsigned int from, unsigned int to) __asm__("FUN_08f32b34");
+    int isInside(const CGraIZArea *area, unsigned int way, int isStart) __asm__("FUN_08f32c9c");
+    int next(CGraIZVector *vector) __asm__("FUN_08f32f50");
+    const SGraIZRoutePoint *points(int *count) const __asm__("FUN_08f32fe8");
+
+private:
+    int m_0[4];
+    SGraIZRouteVector *m_vectors;
+    unsigned int m_capacity;
+    unsigned int m_count;
+    unsigned int m_index;
+    SGraIZRoutePoint *m_points;
+    int m_length;
+    SGraIZVectInfo m_info;
+    int m_92[4];
+    int m_isFailed;
+    int m_hasTunnel;
+    int m_hasFerry;
+};
+
+#endif

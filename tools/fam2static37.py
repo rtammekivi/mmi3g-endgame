@@ -4,7 +4,7 @@ import os
 import re
 import sys
 
-D = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+D = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 out = sys.argv[1]
 text = "/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */\n"
 text += 'void evInit(const void *, const void *) __asm__("FUN_08084d7e");\nvoid evFini(const void *) __asm__("FUN_08084da2");\n\n'

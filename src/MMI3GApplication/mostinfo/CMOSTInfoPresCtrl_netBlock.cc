@@ -4,6 +4,7 @@
 
 extern const CHBTraceInfo traceNodeCount __asm__("d_09d01aa8");
 extern const CHBTraceInfo traceCommunicationState __asm__("d_09d01a9c");
+extern const CHBTraceInfo traceDeviceInfoGeneral __asm__("d_09d01a90");
 extern const char textTrue[] __asm__("s_096a6224");
 extern const char textFalse[] __asm__("s_096a622c");
 extern const char textCommunicationState[] __asm__("s_096a6234");
@@ -34,5 +35,19 @@ void CMOSTInfoPresCtrl::processCommunicationState()
             break;
         }
         updateCommunicationState(communication);
+    }
+}
+
+void CMOSTInfoPresCtrl::processDeviceInfoGeneral()
+{
+    CHBTrace trace(&traceDeviceInfoGeneral);
+    int validity;
+    const SNetBlockDeviceInfo &general = m_netBlock->getGeneral(validity);
+    if (validity == 2) {
+        SDeviceInfo info;
+        info.m_deviceId = general.m_deviceId;
+        info.m_groupId = general.m_groupId;
+        info.m_instance = general.m_instance;
+        updateDeviceInfo(info);
     }
 }

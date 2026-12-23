@@ -25,3 +25,11 @@ short CGdbLineRef::getLastPoint() const
     GN_LIGHT_ASSERT(isGdbLineReference(), &traceGetLastPoint, GnError, 177, s_isGdbLineReference, (s_thisIsNotAGdbLine));
     return m_lastPoint;
 }
+
+int CGdbLineRef::containsRawPos(int rawPos) const
+{
+    int isContained = 0;
+    if (m_rawRoutePos <= rawPos && rawPos < m_rawRoutePos + (unsigned short)m_rawRouteCount)
+        isContained = 1;
+    return isContained;
+}

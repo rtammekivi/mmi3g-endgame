@@ -6,24 +6,47 @@
 
 #pragma interface
 
-class CISLitIterator;
+class CISLitDatabaseIterator;
+class CLitPoiTileDb;
 
 struct CLitPoiTileEntry {
-    char m_data[32];
+    enum { FlagPhone = 2, FlagAddress = 4, FlagBrand = 8 };
+
+    int m_x;
+    int m_y;
+    unsigned short m_type;
+    unsigned short m_value;
+    unsigned char m_multiple;
+    unsigned char m_flags;
+    char m_priority;
+    char m_kind;
+    short m_amount;
+    short m_scale;
+    short m_recordNumber;
+    int m_brand;
+    int m_address;
+};
+
+struct CLitPoiTileHeader {
+    CLitPoiTileHeader(unsigned poiAmount, int block);
+
+    unsigned m_poiAmount;
+    int m_block;
 };
 
 class CLitPoiTile : public CHeapObject {
 public:
-    CLitPoiTile(CISLitIterator &parser, unsigned poiAmount, int tileIndex);
+    CLitPoiTile(CISLitDatabaseIterator &parser, unsigned poiAmount, const CLitPoiTileDb &database);
     virtual ~CLitPoiTile();
     virtual void getDescription(char *description) __asm__("FUN_08cdf2b8");
 
     int addUserLock() __asm__("FUN_08cdf2e8");
     int releaseUserLock() __asm__("FUN_08cdf328");
 
+    CLitPoiTileEntry *getPois() { return (CLitPoiTileEntry *)(this + 1); }
+
     int m_userLockCounter;
-    unsigned m_poiAmount;
-    int m_tileIndex;
+    CLitPoiTileHeader m_header;
 };
 
 class CLitPoiTilePointer : public CHeapObjectPointer {
@@ -36,7 +59,7 @@ public:
     CLitPoiTile *getTile() const __asm__("FUN_08cdeed8");
 };
 
-CLitPoiTilePointer createLitPoiTile(CISLitIterator &parser, CHeapManagement *management, int tileIndex)
+CLitPoiTilePointer createLitPoiTile(CISLitDatabaseIterator &parser, CHeapManagement *management, const CLitPoiTileDb &database)
     __asm__("FUN_08cdf1e8");
 
 #endif

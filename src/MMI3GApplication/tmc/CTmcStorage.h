@@ -237,8 +237,8 @@ public:
     virtual int positionOf(int messageId, int &position);
     virtual void dump(CHBStringList &lines);
     virtual int fill(int storageId, int context, CTmcEventInfo &info);
-    virtual void v21();
-    virtual void v22();
+    virtual int isAssigned();
+    virtual void setAssigned(int assigned);
     virtual void onChanged(int changed);
     virtual void setContext(int context);
 

@@ -10,7 +10,7 @@ import io
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__))))
 import clscheck
 
-ASM = os.environ.get("ASM_DIR", "out/build/MMI3GApplication/asm/seg0") + "/FUN_%s.S"
+ASM = os.environ.get("ASM_DIR", "out/build-hnav/MMI3GApplication/asm/seg0") + "/FUN_%s.S"
 FLAGS = "/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */\n"
 
 T3 = """struct CL@A@ { int m_0[2]; int m_address; };

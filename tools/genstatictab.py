@@ -4,7 +4,7 @@ sys.path.insert(0, "tools")
 import clscheck
 from classdb import fw, off
 
-d = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+d = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 HEAD = "/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */\n\nstruct Tab {\n    int v0, v1, v2, v3, v4, z;\n    const char *p;\n    const char *q;\n};\n"
 ranges = [tuple(int(x, 16) for x in r.split("-")) for r in sys.argv[2].split(",")]
 PROLOGUE = ((0xffff, 0x2fe6), (0xffff, 0x4f22), (0xf000, 0xd000), (0xf00f, 0x6002), (0xf00f, 0x2008), (0xff00, 0x8f00),

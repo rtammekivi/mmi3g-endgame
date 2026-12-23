@@ -5,11 +5,13 @@
 #include "CSWDLDevCtrlProgress.h"
 
 extern const CHBTraceInfo tiFormatDisk __asm__("d_09ce315c");
+extern const CHBTraceInfo tiRequestUserInput __asm__("d_09ce3168");
 extern const CHBTraceInfo tiUserFeedback __asm__("d_09ce3174");
 extern const CHBTraceInfo tiTaskOfModule __asm__("d_09ce3180");
 extern const CHBTraceInfo tiTaskOfDevice __asm__("d_09ce318c");
 extern const CHBTraceInfo tiProgressTimer __asm__("d_09ce3198");
 
+extern const char sRequestUserInput[] __asm__("s_095a7e6c");
 extern const char sSoftwareDownloadSelection[] __asm__("s_095a8098");
 extern const char sSoftwareDownloadPresCtrl[] __asm__("s_095a80b4");
 extern const char sSWDLProgressCheckDevicesReconnected[] __asm__("s_095a80d0");
@@ -338,4 +340,17 @@ void CSWDLDevCtrlProgress::updateConnectionInfo()
         info.m_online = 0;
     if (connectionInfo() != info)
         setConnectionInfo(info);
+}
+
+void CSWDLDevCtrlProgress::requestUserInput(const int &id, const CHBString &text, int timeout, int button, const int count,
+                                            const CHBString &buttons)
+{
+    CHBTrace trace(&tiRequestUserInput);
+    if (m_rebooting) {
+        if (trace.isEnabled(64))
+            trace.debug(sRequestUserInput, id, text.c_str(), timeout, button, count, buttons.c_str());
+    } else {
+        CSPHSwdlProgressStub::requestUserInput(id, text, timeout, button, count, buttons);
+        startFeedbackTimer();
+    }
 }

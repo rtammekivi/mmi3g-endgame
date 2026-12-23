@@ -48,7 +48,7 @@ public:
 
 class CGMapCompassCtrl : public CGMapViewCtrl, public CGMapCompassWindow, public CGMapCompassZoom, public CGMapCompassClient {
 public:
-    CGMapCompassCtrl(CGMapCompassProxy *proxy, unsigned char role);
+    CGMapCompassCtrl(CGMapCompassProxy *proxy, unsigned char role, void *settings);
     virtual ~CGMapCompassCtrl();
     void applySettings(int isDeferred) __asm__("FUN_08121ecc");
     virtual void processEvent(const CHBEventBase &event);

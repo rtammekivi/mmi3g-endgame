@@ -30,11 +30,11 @@ public:
     CGMapViewConfiguration(int type, int width, int height);
     ~CGMapViewConfiguration();
 
-    static CGMapViewConfiguration *createView(const char *role, int instance, int width, int height, CGMap2DSettings *settings);
-    static CGMapViewConfiguration *createView(const char *role, int instance, int width, int height, CGMapWindowSettings *settings);
-    static CGMapViewConfiguration *createView(const char *role, int instance, int width, int height, CGISZoomSettings *settings);
-    static CGMapViewConfiguration *createView(const char *role, int instance, int width, int height, CGMapWindowState *settings);
-    static CGMapViewConfiguration *createCompassView(const char *role, int instance, int width, int height, void *settings);
+    static CGMapViewConfiguration *createView(const char *role, unsigned char instance, int width, int height, CGMap2DSettings *settings);
+    static CGMapViewConfiguration *createView(const char *role, unsigned char instance, int width, int height, CGMapWindowSettings *settings);
+    static CGMapViewConfiguration *createView(const char *role, unsigned char instance, int width, int height, CGISZoomSettings *settings);
+    static CGMapViewConfiguration *createView(const char *role, unsigned char instance, int width, int height, CGMapWindowState *settings);
+    static CGMapViewConfiguration *createCompassView(const char *role, unsigned char instance, int width, int height, void *settings);
 
     int m_type;
     CGMapViewCtrl *m_ctrl;

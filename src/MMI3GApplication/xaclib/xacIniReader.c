@@ -1,23 +1,8 @@
 /* cflags: -std=gnu99 -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/xaclib */
 
 #include "xacEndian.h"
+#include "xacIniReader.h"
 #include "xacTrace.h"
-
-typedef struct {
-    int m_reserved;
-    char *m_buffer;
-    const char *m_end;
-    int m_line;
-    const char *m_token;
-    int m_size;
-    const char *m_position;
-} SXacIniReader;
-
-typedef struct {
-    char m_section[65];
-    char m_key[65];
-    char m_value[65];
-} SXacIniEntry;
 
 extern const char s_newLine[] __asm__("d_09437bf4");
 

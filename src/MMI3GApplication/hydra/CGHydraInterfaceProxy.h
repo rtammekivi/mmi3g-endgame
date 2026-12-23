@@ -110,6 +110,21 @@ public:
     int getPositionState() const { return m_positionState; }
     int getNavigableRangeState() const { return m_navigableRangeState; }
     int getErrorState() const { return m_errorState; }
+    const int &getResponseElement() const { return m_responseElement; }
+    CGClientConsumer *const &getResponseConsumer() const { return m_responseConsumer; }
+    const CHBString &getSharedMemoryName() const { return m_sharedMemoryName; }
+    const unsigned &getSharedMemorySize() const { return m_sharedMemorySize; }
+    const SGSingleContainer &getResponseContainer() const { return m_responseContainer; }
+    const int &getResponseSuccess(int &layer) const
+    {
+        layer = m_620[1];
+        return m_success;
+    }
+    const CHBList<SGContainerElement> &getResponseContainers(int &layer) const
+    {
+        layer = m_responseLayer;
+        return m_responseContainers;
+    }
 
     int m_20[20];
     CHBList<CGLayerInfo> m_layers;
