@@ -39,6 +39,7 @@ object get_data .text 00005674 00005770
 object set_data .text 000078e0 00007a10
 object copy_bufs .text 0000ad78 0000ae54
 object power_step .text 0000f568 0000f5e0
+object get_range_param .text 0000f5e0 0000f78c
 object set_range_param .text 0000f78c 0000f904
 object field_ptr_218 .text 0000f904 0000f934
 object ring_correct .text 0000fb90 0000fcf0
@@ -117,6 +118,7 @@ object init_types6 .text 0001af00 0001affc
 object field_ptr_64 .text 0001affc 0001b028
 object filter_free .text 0001b028 0001b16c
 object clear_buf60 .text 0001b16c 0001b1b8
+object set_level_param .text 0001b95c 0001bb20
 object get_level_param .text 0001bb20 0001bbf8
 object follow_range .text 0001bbf8 0001bcb8
 object track_level .text 0001bcb8 0001bd98
