@@ -185,6 +185,7 @@ public:
     int modeKind() __asm__("FUN_08f37320");
     void setMode(int isActive, int spacing) __asm__("FUN_08f37338");
     int modeSpacing() __asm__("FUN_08f37350");
+    void extendRemoved(int time) __asm__("FUN_08f45900");
     int reorganize(int kind) __asm__("FUN_08f3fb00");
     int notify(int kind) __asm__("FUN_08f3fc58");
     void notifyAll() __asm__("FUN_08f35bbc");
