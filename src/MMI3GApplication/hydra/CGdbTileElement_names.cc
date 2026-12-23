@@ -1,11 +1,11 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/hydra */
 /* asmtree-syms: strncpy=0x0804b1ac strlen=0x0804cc08 */
+#include "CGdbNameLanguage.h"
 #include "CGdbTileElements.h"
 
 extern "C" __SIZE_TYPE__ strlen(const char *text);
 extern "C" char *strncpy(char *target, const char *text, __SIZE_TYPE__ size);
 char *hbStrcpy(char *target, const char *text) __asm__("FUN_08048cd0");
-void unaccentName(char *name, int language) __asm__("FUN_092504a4");
 
 extern const CGnTraceContext traceCopyName __asm__("d_099f45c0");
 extern const char s_lengthInRange[] __asm__("s_099f44e4");

@@ -49,8 +49,11 @@ enum { GdbArea = 0, GdbWay = 1, GdbPoint = 2 };
 struct SGdbTileIndexEntry {
     unsigned short m_element;
     unsigned short m_text;
-    int m_4;
+    unsigned short m_nameKind;
+    unsigned char m_minimumScale;
+    unsigned char m_maximumScale;
     unsigned char m_name;
+    unsigned char m_9[3];
 };
 
 int compareNameParts(const char *first, const char *second) __asm__("FUN_0924f828");

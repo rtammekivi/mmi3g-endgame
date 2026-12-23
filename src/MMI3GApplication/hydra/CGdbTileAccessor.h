@@ -3,8 +3,30 @@
 
 #pragma interface
 
+#include "CGdbNameLanguage.h"
 #include "CGdbTileElements.h"
 #include "CTileAccessor.h"
+
+struct SGdbTileHeader {
+    unsigned short m_0;
+    unsigned short m_size;
+    unsigned short m_dataSize;
+    unsigned short m_sectionSize;
+    char m_8[7];
+    unsigned char m_isUnicode;
+};
+
+const char *sectionEnd(const SGdbTileHeader *header) __asm__("FUN_08caac34");
+
+struct SGdbNamingItem {
+    unsigned short m_element;
+    unsigned short m_nameKind;
+    unsigned m_size;
+    int m_minimumScale;
+    int m_maximumScale;
+    char m_language[4];
+    unsigned short m_count;
+};
 
 enum { TileAreas = 1, TileWays = 2, TileElements = 3, TileRoads = 4, TileBridges = 5 };
 
@@ -26,8 +48,11 @@ public:
     bool readNamedElement(unsigned index, unsigned short &element, unsigned short &name, unsigned short *count) const
         __asm__("FUN_0924ca4c");
 
+    bool readNamingItem(unsigned index, SGdbNameOptions options, unsigned size, char *name, SGdbNamingItem &item) const
+        __asm__("FUN_0924d388");
+
     int m_4;
-    const void *m_tile;
+    const SGdbTileHeader *m_tile;
     const CGdbTileElements *m_elements;
     unsigned short m_numberOfElements;
 };

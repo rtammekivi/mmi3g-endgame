@@ -20,7 +20,7 @@ extern const char s_noString[] __asm__("s_099f39b4");
 extern const char s_indexBehindMaximum[] __asm__("s_099f39c8");
 
 CGdbTileAccessor::CGdbTileAccessor(const void *tile, const CGdbTileElements *elements)
-    : m_tile(tile), m_elements(elements), m_numberOfElements(elements->m_numberOfElements)
+    : m_tile(static_cast<const SGdbTileHeader *>(tile)), m_elements(elements), m_numberOfElements(elements->m_numberOfElements)
 {
 }
 

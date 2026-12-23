@@ -116,7 +116,8 @@ public:
     virtual void slot21() = 0;
     virtual void slot22() = 0;
     virtual void slot23() = 0;
-    virtual void slot24() = 0;
+    virtual bool getNamedElement(unsigned index, unsigned short &element, unsigned short &name,
+                                 unsigned short *count) const = 0;
     virtual void slot25() = 0;
     virtual int getDisplayName(unsigned elementIndex, unsigned nameIndex, void *context, unsigned size, char *name,
                                unsigned short *type, bool *isLast) const;
