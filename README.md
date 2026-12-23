@@ -86,12 +86,12 @@ What the phone gets from the car:
 | | |
 | --- | --- |
 | **Location** | GPS position, altitude and heading. |
-| **Speed** | Vehicle speed. |
+| **Speed** | Vehicle speed, from the wheels. |
 | **Headlights** | On or off; on also switches Android Auto to night mode. |
 | **Fuel** | The low fuel warning, not the level or range. |
 | **Driving status** | Android Auto's driving restrictions, above the speed where the MMI locks TV and DVD video. |
-| **Gear** | Park or drive, judged from speed, and reverse. |
-| **Parking brake** | Judged from speed: on when the car is stopped. |
+| **Gear** | Park or drive, judged from whether the wheels turn, and reverse. |
+| **Parking brake** | On when the wheels stand still. |
 | **Car model** | A4, A5 and Q5 with their S and RS versions, shown as the car's name on the phone. |
 
 ## Docs

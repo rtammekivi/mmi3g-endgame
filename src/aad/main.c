@@ -22,6 +22,7 @@
 #include "focus.h"
 #include "media.h"
 #include "ch5.h"
+#include "wheel.h"
 #include "rgi.h"
 #include "gps.h"
 #include "iom.h"
@@ -70,6 +71,9 @@ extern const char aa_hu_key[];
 #define TRAIL_OLD "/HBpersistence/aad_trail.old"
 #define TRAIL_MAX 131072
 #define CAR_FILE "/HBpersistence/aa_car"
+#define WHEEL_FILE "/HBpersistence/aa_wheel"
+#define WHEEL_STALE_US 2000000ULL
+#define WHEEL_SEND_US 500000ULL
 #define STAMP_MOD 100000000L
 
 enum { CAR_POS = 1 << 0, CAR_SPEED = 1 << 1, CAR_LIGHT = 1 << 3, CAR_FUEL = 1 << 4,
@@ -143,6 +147,10 @@ static struct {
 	int ch5_open;
 	int reverse;
 	int moving;
+	struct wheel wheel;
+	uint64_t wheel_us;
+	uint64_t wheel_sent_us;
+	int wheel_saved;
 
 	const char *graph_type;
 	const char *output;
@@ -1187,11 +1195,94 @@ static void ch5_log_raw(struct ch5 *c)
 	c->raw_changed = 0;
 }
 
+static int wheels_live(void)
+{
+	return g.wheel_us && now_us(NULL) - g.wheel_us < WHEEL_STALE_US;
+}
+
+static int car_moving(void)
+{
+	return wheels_live() ? g.wheel.rolling : g.moving;
+}
+
 static int car_gear(void)
 {
 	if (g.reverse)
 		return AA_GEAR_REVERSE;
-	return g.car_have & CAR_MOVING && !g.moving ? AA_GEAR_PARK : AA_GEAR_DRIVE;
+	return g.car_have & CAR_MOVING && !car_moving() ? AA_GEAR_PARK : AA_GEAR_DRIVE;
+}
+
+static void send_moving(void)
+{
+	if (g.aa) {
+		aa_set_gear(g.aa, car_gear());
+		aa_set_parking_brake(g.aa, !car_moving());
+	}
+}
+
+static void wheel_load(void)
+{
+	char b[16];
+	int fd = open(WHEEL_FILE, O_RDONLY);
+	ssize_t n = fd < 0 ? -1 : read(fd, b, sizeof(b) - 1);
+
+	if (fd >= 0)
+		close(fd);
+	if (n <= 0)
+		return;
+	b[n] = 0;
+	n = atoi(b);
+	if (n >= WHEEL_UM_MIN && n <= WHEEL_UM_MAX)
+		g.wheel.um = g.wheel_saved = (int)n;
+	logmsg("wheel: %d um a pulse from " WHEEL_FILE, g.wheel.um);
+}
+
+static void wheel_save(int um)
+{
+	char b[16];
+	int fd, n;
+
+	if (!um || abs(um - g.wheel_saved) <= g.wheel_saved / 50)
+		return;
+	logmsg("wheel: %d um a pulse, was %d", um, g.wheel_saved);
+	g.wheel_saved = um;
+	fd = open(WHEEL_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+	if (fd < 0)
+		return;
+	n = snprintf(b, sizeof(b), "%d\n", um);
+	if (write(fd, b, n) != n)
+		logmsg("wheel: write " WHEEL_FILE ": %s", strerror(errno));
+	close(fd);
+}
+
+static void wheel_update(const struct ch5 *c)
+{
+	int rolling, speed, um, first;
+	uint64_t now = now_us(NULL);
+
+	pthread_mutex_lock(&g.aa_lock);
+	first = !wheels_live();
+	rolling = g.wheel.rolling;
+	wheel_add(&g.wheel, c->wheel_mask, c->wheel, c->wheel_ts);
+	g.wheel_us = now;
+	if (first || rolling != g.wheel.rolling) {
+		g.car_have |= CAR_MOVING | CAR_GEAR;
+		logmsg("wheel: %s", g.wheel.rolling ? "rolling" : "standing");
+		send_moving();
+	}
+	speed = wheel_speed(&g.wheel);
+	if (speed >= 0 && now - g.wheel_sent_us >= WHEEL_SEND_US) {
+		g.wheel_sent_us = now;
+		g.car_have |= CAR_SPEED;
+		if (speed != g.speed_mms) {
+			g.speed_mms = speed;
+			if (g.aa)
+				aa_set_speed(g.aa, speed);
+		}
+	}
+	um = g.wheel.um;
+	pthread_mutex_unlock(&g.aa_lock);
+	wheel_save(um);
 }
 
 static void *ch5_thread(void *arg)
@@ -1202,6 +1293,7 @@ static void *ch5_thread(void *arg)
 
 	(void)arg;
 	memset(&ch5, 0, sizeof(ch5));
+	wheel_load();
 	for (;;) {
 		fd = open(g.ch5_dev, O_RDONLY);
 		if (fd < 0) {
@@ -1228,6 +1320,8 @@ static void *ch5_thread(void *arg)
 				continue;
 			if (changed & CH5_RAW)
 				ch5_log_raw(&ch5);
+			if (changed & CH5_WHEEL)
+				wheel_update(&ch5);
 			if (changed & CH5_OUTSIDE_TEMP)
 				logmsg("ch5: outside temperature raw 0x%02x", ch5.outside_temp_raw);
 			if (changed & CH5_REVERSE) {
@@ -1249,7 +1343,14 @@ static void *ch5_thread(void *arg)
 
 static void hmi_pos_speed(long cms)
 {
-	if (g.car_have & CAR_VELOCITY || cms < 0 || cms > POS_SPEED_MAX)
+	if (cms < 0 || cms > POS_SPEED_MAX)
+		return;
+	if (wheels_live()) {
+		wheel_calibrate(&g.wheel, (int)cms * 10);
+		if (g.wheel.um)
+			return;
+	}
+	if (g.car_have & CAR_VELOCITY)
 		return;
 	g.speed_mms = (int)cms * 10;
 	g.car_have |= CAR_SPEED;
@@ -1328,10 +1429,7 @@ static void car_line(const char *line)
 	} else if (!strcmp(key, "MOVING")) {
 		g.moving = v[0] != 0;
 		g.car_have |= CAR_MOVING | CAR_GEAR;
-		if (g.aa) {
-			aa_set_gear(g.aa, car_gear());
-			aa_set_parking_brake(g.aa, !g.moving);
-		}
+		send_moving();
 	} else if (!strcmp(key, "LIGHT")) {
 		g.light = v[0] != 0;
 		g.car_have |= CAR_LIGHT;
@@ -1356,7 +1454,7 @@ static void car_state(struct aa_session *aa)
 	if (g.car_have & CAR_GEAR)
 		aa_set_gear(aa, car_gear());
 	if (g.car_have & CAR_MOVING)
-		aa_set_parking_brake(aa, !g.moving);
+		aa_set_parking_brake(aa, !car_moving());
 }
 
 static unsigned car_sensors(void)

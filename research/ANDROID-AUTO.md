@@ -2368,12 +2368,12 @@ new session. Service discovery advertises driving status and night always, and l
 | Android Auto sensor | Source | Line |
 |---|---|---|
 | 1 location | `/dev/flexgps` (above, altitude from `hMSL`); else `DSINavigationListener.updateSoPosPosition` (needs the navigation running), altitude from `updateSoHeight` | `POS <lat> <lon>`, `ALT <m>` |
-| 3 speed | `PosPosition.speed` (cm/s) with each position; `DSICarServiceListener.updateVelocity` in `SysApp` instead once it sends a value, which it never did on the car | `POS`, `SPEED <n>` |
+| 3 speed | the wheel pulses (IOC channel 5 tag 2, below), twice a second; without them or before their calibration `PosPosition.speed` (cm/s) with each position; `DSICarServiceListener.updateVelocity` in `SysApp` instead once it sends a value, which it never did on the car | `POS`, `SPEED <n>` |
 | 6 fuel | `DSICarServiceListener.updateFuelWarning` in `SysApp`: only `low_fuel` (field 3); level and range are not on the HMI side | `FUEL 0\|1` |
 | 10 night | headlights on, the same rule as the stock map's automatic day/night (`switchMapAccordingToExternLight`) | `LIGHT 0\|1` |
 | 13 driving status | `SysApp.updateTVVelocityThreshold`: the speed threshold of the stock TV/DVD lock; above it, all restrictions (31) | `DRIVE 0\|1` |
 | 8 gear | IOC channel 5 tag 3 (a wheel at 2, backwards) or tag 12: reverse (102); else park (101) below the car menu's speed threshold, drive (100) above it | (`aad`), `MOVING 0\|1` |
-| 7 parking brake | `SysApp.updateCarVelocityThreshold`: the speed threshold that locks the stock seat and car menus on the move; below it, true | `MOVING 0\|1` |
+| 7 parking brake | `SysApp.updateCarVelocityThreshold`: the speed threshold that locks the stock seat and car menus on the move; below it, true | (`aad`), `MOVING 0\|1` |
 | 17 light | `DSICarServiceListener.updateExternLightActive` (`SysAppActivator` now subscribes CarService attribute 18): headlight 2 on, 1 off | `LIGHT 0\|1` |
 
 - `PosPosition` coordinates are in 2^32 units per 360° (`Util.wgs84ToDegree`); `aad` converts them to degrees × 10^7.
@@ -2425,6 +2425,13 @@ bearing.
 Seen on the car 2026-12-23:
 
 - Speed: the first position on the move had speed 1416 (51 km/h), and the session's sensor mask had speed (bit 3).
+- Wheel pulses: tag 2 comes every 100 ms with one u16 counter (subtag 1) and an exact millisecond timestamp. Against
+  the GPS speed of a drive up to 56 km/h it is 13.42 pulses/s per km/h (20.7 mm a pulse), rms 0.5 km/h, with the GPS
+  600 ms behind. The position's speed changes every 3 s only: 9 km/h on the phone at about 40.
+- `src/aad/wheel.c` takes the speed over 500 ms of pulses. The length of a pulse is calibrated on `PosPosition.speed`
+  (above 29 km/h, position and pulses steady, four samples, then a slow average) and kept in `/HBpersistence/aa_wheel`.
+- `MOVING` turned true at about 15 km/h, so park and parking brake follow the pulses while they arrive: moving at 4
+  pulses in a second, standing after 2 s without one.
 - Reverse: tag 3 went to `02 00 00 00` for 16 s of reversing and back to 01. CarService's
   `updateAudioParkingSystemActive` (attribute 13) went true 0.8 s earlier and false 0.5 s later; it is the parking aid's
   state, so `aad` uses tag 3. Whether tag 3 already says 2 in R before the car rolls is not known.

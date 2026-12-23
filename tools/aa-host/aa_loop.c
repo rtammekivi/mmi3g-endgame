@@ -4,6 +4,7 @@
 #include "media.h"
 #include "resample.h"
 #include "ch5.h"
+#include "wheel.h"
 #include "rgi.h"
 #include "gps.h"
 #include "pb.h"
@@ -762,6 +763,42 @@ static int ch5_test(void)
 	       ch5_record(&c, list, 3) == -1 && aa_set_gear(hu, AA_GEAR_REVERSE) == 0;
 }
 
+static int wheel_test(void)
+{
+	static const uint8_t rec[] = { 2, 1, 8, 0, 0x0b, 0xf0, 0, 0, 0, 0, 0, 0, 0x84, 0xee };
+	struct wheel w;
+	struct ch5 c;
+	uint16_t n[4] = { 65000, 0, 0, 0 }, ts = 65000;
+	int i, v, moved = -1, stopped = -1;
+
+	memset(&c, 0, sizeof(c));
+	if (!(ch5_record(&c, rec, sizeof(rec)) & CH5_WHEEL) || c.wheel[0] != 0xf00b || c.wheel_mask != 1 ||
+	    c.wheel_ts != 0xee84)
+		return 0;
+	memset(&w, 0, sizeof(w));
+	for (i = 0; i < 30; i++, ts += 100)
+		wheel_add(&w, 1, n, ts);
+	if (w.rolling || wheel_speed(&w) != -1)
+		return 0;
+	for (i = 0; i < 300; i++, ts += 100) {
+		n[0] += 67;
+		wheel_add(&w, 1, n, ts);
+		if (w.rolling && moved < 0)
+			moved = i;
+		if (i % 30 == 29)
+			wheel_calibrate(&w, 13870);
+	}
+	v = wheel_speed(&w);
+	for (i = 0; i < 30; i++, ts += 100) {
+		wheel_add(&w, 1, n, ts);
+		if (!w.rolling && stopped < 0)
+			stopped = i;
+	}
+	printf("wheel: %d um, %d mm/s, rolling after %d, standing after %d\n", w.um, v, moved, stopped);
+	return w.um > 20600 && w.um < 20800 && v > 13800 && v < 13940 && moved == 0 && stopped == 19 &&
+	       wheel_speed(&w) == 0;
+}
+
 static struct aa_nav navs[8];
 static int nnav;
 
@@ -945,7 +982,7 @@ int main(int argc, char **argv)
 	sensor_start(AA_SENSOR_FUEL);
 	sensor_start(AA_SENSOR_GEAR);
 	sensor_start(AA_SENSOR_PARKING_BRAKE);
-	gps_ok = gps_test() && aa_set_low_fuel(hu, 1) == 0 && ch5_test() && aa_set_parking_brake(hu, 1) == 0;
+	gps_ok = gps_test() && aa_set_low_fuel(hu, 1) == 0 && ch5_test() && wheel_test() && aa_set_parking_brake(hu, 1) == 0;
 	for (i = 0; i < 100 && phone.in.off < phone.in.len; i++)
 		p_pump();
 	printf("sensors=0x%x events=0x%x night=%lld location %lld,%lld acc=%lld alt=%lld speed=%lld bearing=%lld "

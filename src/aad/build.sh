@@ -51,7 +51,7 @@ done
 
 python3 -I "$root/tools/hu_cert.py" "$root/.cache/aasdk/src/Messenger/Cryptor.cpp" hu_cert.c
 compile hu_cert.c hu_cert
-for c in aa pb gps ch5 rgi media iom usb main feed feedrm audio audiocfg focus resample player stall starter mixroute aaudio iomplay vidctl vcapctl avclock tlsbench; do
+for c in aa pb gps ch5 wheel rgi media iom usb main feed feedrm audio audiocfg focus resample player stall starter mixroute aaudio iomplay vidctl vcapctl avclock tlsbench; do
     compile "$src/$c.c" $c -Wall -I"$root/src/dspwatch"
 done
 : > dspcode.inc
@@ -63,7 +63,7 @@ link() {
     "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -s -o "$out/$bin" \
         crt1.o crti.o crtbegin.o "$@" libgcc.a "${libs[@]}" crtend.o crtn.o
 }
-link aad main.o usb.o aa.o pb.o gps.o ch5.o rgi.o media.o iom.o feed.o feedrm.o avclock.o tsapi.o audio.o audiocfg.o focus.o resample.o player.o stall.o starter.o hu_cert.o libmbedtls.a
+link aad main.o usb.o aa.o pb.o gps.o ch5.o wheel.o rgi.o media.o iom.o feed.o feedrm.o avclock.o tsapi.o audio.o audiocfg.o focus.o resample.o player.o stall.o starter.o hu_cert.o libmbedtls.a
 link iomplay iomplay.o iom.o
 link vidctl vidctl.o
 link vcapctl vcapctl.o
