@@ -62,11 +62,6 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
   `ret = 0` arm becomes its own `bra` block that the argument checks reuse. Ruled out: separate `return EINVAL`s, one
   `||` chain with `return`, `return ret`, `ret = 0` before the range check (that `ret` gets `r9` as the zero source
   for the `*block = 0` stores), the in-range arm first.
-- The per-thread buffer (`0x8046e44`): the logic matches (the `if (buf == NULL) size = 0;` mask, `e1 || e2` as
-  `or`), but the original keeps `size` in `r10`, `buf` in `r11` and the result in `r1` with `cur` left in `r0`;
-  mine swaps `r10`/`r11` and puts the result in `r0` (`cur` moves to `r2`). A `ret = NULL` initialiser makes `ret`
-  live across the calls (`r9`); early returns put each value straight in `r0`. Ruled out: `if (mgr == NULL) ret =
-  NULL; else`, declaration order.
 - The mount open handler (`0x8047188`): the checks, `ocb_calloc`, the `_connect` arguments (`(ioflag & ~3) |
   ((ioflag - 1) & 3)`, `extra_type ? extra_len : 0`) and the trace match. `if (_connect(...) == -1) err = errno;
   else err = EOK;` puts `err = 0` in the call's delay slot as in the original, but then the testcancel argument
@@ -75,11 +70,6 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
   instead and `handle`/the name buffer swap `r11`/`r12`. Ruled out: `err = 0` before the `strdup`s, the
   `ocb_calloc` or the checks, `?:`, a separate `fd`, `int err = EOK`, splitting the null check, no `mgr` local,
   declaration order.
-- The mount readlink handler (`0x80476f8`): everything but the `r12`/`r13` choice matches, with `if (readlink(...)
-  == -1) err = errno; else err = EOK;` and `SETIOV(ctp->iov, &msg->link_reply, sizeof(msg->link_reply) +
-  (msg->link_reply.path_len = n) + 1)`. The original gives `handle` `r12` and `err` `r13`; mine swaps them. Ruled
-  out: no `mgr` local, `mgr == NULL` in the check, declaration order, `?:` for `err`, `if (err == EOK) {...}` at the
-  end, `err = EOK` before `hddMgrClientCred` or at the declaration (that also unspills `ctp`).
 - The mount handler (`0x80479c8`): the head matches with `ctp`/`msg`/`handle` in one `||` and `extra` in its own
   `if` (four in one `||` pairs `handle | extra` instead), every exit through `ret` with `goto out`, and a separate
   `err` for `mount` (`ret = err` after the trace), which puts `ret` in `r1`. The original spills `ctp` and keeps
@@ -91,10 +81,6 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
   `nbytes`, `done`, `chunk` and `buf` (`r14+76`..`r14+96`, frame `100`); the draft spills `ctp` too (frame `104`).
   The callee `0x8046eec` maps `_IO_XTYPE_*` to the xtype header size and takes an `unsigned` (the caller doesn't
   `extu.b`).
-- The mount stat handler (`0x80480b8`): all but two registers match (`err = fstat(ocb->fd, &msg->o)`, the trace,
-  `SETIOV(ctp->iov, &msg->o, sizeof(msg->o))`, `_RESMGR_NPARTS(1)`). The original keeps `ocb` (then `ocb->name`)
-  in `r8` and `err` in `r9`; mine swaps them. Ruled out: declaration order, an `if (err == EOK) {...}` tail, a dead
-  `err = EOK`, `err = EINVAL; return err;` for the check.
 - The mount unblock handler (`0x8048344`): the loop matches as `for (;;)` with `ret == EOK` breaking out to
   `state = 3; err = ret;` and the `-5` arm setting `err = MsgError_r(...)` and `where = "msg queue"` and jumping
   straight to the trace. The original keeps an unsigned `state` (1 or 3) in `r0` and runs the label `switch`
@@ -106,10 +92,6 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
   The original fills the `bf.s` after `cmp/eq #-1,r0` with `mov r0,r9` (the copy to `n`) and keeps the argument pop
   `add #4,r15` before it; mine swaps the two. Ruled out: `n = ...; if (n == -1)`, `err = n == -1 ? errno : EOK`,
   `unsigned n`, `err = EOK` before the call, declaration order.
-- The mount space handler (`0x8048a44`): all but the `msg`/`combine` registers match (`MsgSend(ocb->fd, msg,
-  sizeof(msg->i), &msg->o, sizeof(msg->o))`, the combine flag as in lseek). The original keeps `msg` in `r10` and
-  `combine` in `r11`; mine swaps them. Ruled out: `err = EOK` before the call, before `mgr` or before the checks
-  (the lseek and lock shapes), `combine` before `mgr`, declaration order.
 - The remount request (`0x8049818`, `op`, `unsigned *val`, `path`): the branch shape matches with `if (path !=
   NULL) if (val != NULL) { ...; return ret; } return EINVAL;` (a `||` becomes `movt`/`or`), a `for` over the
   partitions setting `ret = EOK` on a match behind `if (mgr->parts != NULL)` (the `mov r1,r9` copy), and the

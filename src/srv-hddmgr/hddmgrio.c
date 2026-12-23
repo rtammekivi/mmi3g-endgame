@@ -1800,32 +1800,34 @@ int hddMgrCtlStop(hddmgr_ctl_t *ctl)
     return EOK;
 }
 
-int hddMgrMountUnlink(resmgr_context_t *ctp, io_unlink_t *msg, RESMGR_HANDLE_T *handle, void *reserved)
+void *hddMgrThreadBuffer(hddmgr_t *mgr, unsigned size) __asm__("FUN_08046e44");
+void *hddMgrThreadBuffer(hddmgr_t *mgr, unsigned size)
 {
-    hddmgr_t *mgr = (hddmgr_t *)handle;
-    char path[0x400];
-    char name[0x400];
-    IOFUNC_ATTR_T *dev;
-    int err;
+    void *buf;
+    unsigned cur;
+    int errBuf;
+    int errSize;
 
-    if (ctp == NULL || msg == NULL || handle == NULL)
-        return EINVAL;
-    if (!hddMgrConnectFits(mgr, &msg->connect))
-        return EMSGSIZE;
-    if ((dev = hddMgrGetDev(mgr, ((struct _io_connect *)ctp->msg)->handle)) == NULL)
-        return ENOSYS;
-    if (hddMgrMountPath(dev, &msg->connect, path) == NULL)
-        return ENOMEM;
-    if (hddMgrConnectPath(dev, &msg->connect, name, sizeof(name)) == NULL)
-        return ENOMEM;
-    hddMgrClientCred(mgr, ctp, msg->connect.ioflag);
-    if ((S_ISDIR(msg->connect.mode) ? rmdir(path) : unlink(path)) == -1)
-        err = errno;
-    else
-        err = EOK;
-    hddMgrClientCred(mgr, NULL, 0);
-    hddMgrTrace(mgr, 7, ctp, name, "UNLINK accomplished with: %s.", strerror(err));
-    return err;
+    if (mgr == NULL)
+        return NULL;
+    buf = pthread_getspecific(mgr->threadBuffKey);
+    cur = (unsigned)pthread_getspecific(mgr->threadKey2);
+    if (size > 0x4000)
+        return NULL;
+    if (size < 0x800)
+        size = 0x800;
+    if (buf == NULL || cur < size) {
+        buf = realloc(buf, size);
+        if (buf == NULL)
+            size = 0;
+        errBuf = pthread_setspecific(mgr->threadBuffKey, buf);
+        errSize = pthread_setspecific(mgr->threadKey2, (void *)size);
+        if (errBuf || errSize) {
+            free(buf);
+            return NULL;
+        }
+    }
+    return buf;
 }
 
 int hddMgrMountRename(resmgr_context_t *ctp, io_rename_t *msg, RESMGR_HANDLE_T *handle, io_rename_extra_t *extra)
@@ -1889,6 +1891,38 @@ int hddMgrMountMknod(resmgr_context_t *ctp, io_mknod_t *msg, RESMGR_HANDLE_T *ha
     return err;
 }
 
+int hddMgrMountReadlink(resmgr_context_t *ctp, io_readlink_t *msg, RESMGR_HANDLE_T *handle, void *reserved)
+{
+    hddmgr_t *mgr = (hddmgr_t *)handle;
+    IOFUNC_ATTR_T *dev;
+    char path[1024];
+    char name[1024];
+    int err;
+    int n;
+
+    if (ctp == NULL || msg == NULL || handle == NULL)
+        return EINVAL;
+    if (!hddMgrConnectFits(mgr, &msg->connect))
+        return EMSGSIZE;
+    if ((dev = hddMgrGetDev(mgr, ((struct _io_connect *)ctp->msg)->handle)) == NULL)
+        return ENOSYS;
+    if (hddMgrMountPath(dev, &msg->connect, path) == NULL)
+        return ENOMEM;
+    if (hddMgrConnectPath(dev, &msg->connect, name, sizeof(name)) == NULL)
+        return ENOMEM;
+    hddMgrClientCred(mgr, ctp, msg->connect.ioflag);
+    if ((n = readlink(path, (char *)(&msg->link_reply + 1),
+                      ctp->msg_max_size - ctp->offset - sizeof(msg->link_reply))) == -1)
+        err = errno;
+    else
+        err = EOK;
+    hddMgrClientCred(mgr, NULL, 0);
+    hddMgrTrace(mgr, 7, ctp, name, "READLINK accomplished with: %s.", strerror(err));
+    return err != EOK ? err
+                      : _RESMGR_PTR(ctp, &msg->link_reply,
+                                    sizeof(msg->link_reply) + (msg->link_reply.path_len = n) + 1);
+}
+
 int hddMgrMountLink(resmgr_context_t *ctp, io_link_t *msg, RESMGR_HANDLE_T *handle, io_link_extra_t *extra)
 {
     hddmgr_t *mgr = (hddmgr_t *)handle;
@@ -1937,8 +1971,6 @@ int hddMgrMountConnectUnblock(resmgr_context_t *ctp, io_pulse_t *msg, RESMGR_HAN
     hddMgrTrace((hddmgr_t *)handle, 5, ctp, "", "UNBLOCK_CONNECT.");
     return _RESMGR_NOREPLY;
 }
-
-void *hddMgrThreadBuffer(hddmgr_t *mgr, unsigned size) __asm__("FUN_08046e44");
 
 #define MOUNT_CHUNK_MAX 0x4000
 
@@ -2038,6 +2070,19 @@ int hddMgrMountCloseOcb(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *ocb
     ocb->fd = -1;
     mgr->mount.funcs->ocb_free(ocb);
     return err;
+}
+
+int hddMgrMountStat(resmgr_context_t *ctp, io_stat_t *msg, RESMGR_OCB_T *ocb)
+{
+    hddmgr_t *mgr;
+    int err;
+
+    if (ctp == NULL || msg == NULL || ocb == NULL)
+        return EINVAL;
+    mgr = (hddmgr_t *)ocb->hdr.attr->attr.mount;
+    err = fstat(ocb->fd, &msg->o);
+    hddMgrTrace(mgr, 7, ctp, ocb->name, "STAT accomplished with: %s.", strerror(err));
+    return err != EOK ? err : _RESMGR_PTR(ctp, &msg->o, sizeof(msg->o));
 }
 
 int hddMgrMountNotify(resmgr_context_t *ctp, io_notify_t *msg, RESMGR_OCB_T *ocb)
@@ -2251,6 +2296,24 @@ int hddMgrMountLock(resmgr_context_t *ctp, io_lock_t *msg, RESMGR_OCB_T *ocb)
         return err;
     SETIOV(ctp->iov, msg, sizeof(msg->o) + sizeof(struct flock));
     return _RESMGR_NPARTS(1);
+}
+
+int hddMgrMountSpace(resmgr_context_t *ctp, io_space_t *msg, RESMGR_OCB_T *ocb)
+{
+    hddmgr_t *mgr;
+    int combine;
+    int err;
+
+    if (ctp == NULL || msg == NULL || ocb == NULL)
+        return EINVAL;
+    mgr = (hddmgr_t *)ocb->hdr.attr->attr.mount;
+    combine = (msg->i.combine_len & _IO_COMBINE_FLAG) != 0;
+    if (MsgSend(ocb->fd, msg, sizeof(msg->i), &msg->o, sizeof(msg->o)) == -1)
+        err = errno;
+    else
+        err = EOK;
+    hddMgrTrace(mgr, 7, ctp, ocb->name, "SPACE accomplished with: %s.", strerror(err));
+    return combine || err != EOK ? err : _RESMGR_PTR(ctp, &msg->o, sizeof(msg->o));
 }
 
 int hddMgrMountMmap(resmgr_context_t *ctp, io_mmap_t *msg, RESMGR_OCB_T *ocb)
