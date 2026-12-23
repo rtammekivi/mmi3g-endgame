@@ -9959,3 +9959,8 @@ from the final code.
 - `tst` of two 0/1 values without `extu.b` is `int hasA = a != 0; int hasB = b != 0; if (hasA & hasB)`.
 - `isX = !f(); if (!isX) isX = g();` has a join in between, so addresses are computed again after it; `if (f()) ... else ...` keeps them.
 - One `int i` shared by two loops can swap the registers of the counter and the pointer that walks the array.
+- An inline comparison returning `int` branches directly where one returning `bool` first builds a 0/1 value; `cmp/pl` on that value is the
+  negated form, `(a == b) <= 0`.
+- The order of assignments in both branches of an `if` / `else` decides the reload registers of the rest of the function: try the orders of
+  each branch before anything else when only scratch registers rotate.
+- `unsigned short n = count;` before a call converts the argument ahead of the others; a cast in the argument list does not.

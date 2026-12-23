@@ -5408,6 +5408,11 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   an index out of range; `isKept` is `i >= 0` of the inner loop's counter. The frame is 4 bytes too small (`this` in r12, not
   r11: the name count parameter's address is copied to a slot at entry) and the first loop keeps its products in other registers.
   Reference parameters and loop shapes are not all tried.
+- `0927e24c` (`CGMapNameCollection::dump`): 157 of 1244 lines, same control flow. It is a `switch` over the level with `default` first, then 1, 2
+  and 3; the geometry's virtual functions 14, 23, 24 and 25 are the element count, the count of presorted names, a presorted
+  name and an element's name count; the printed handle is the low half of the tile's 64-bit id. In level 1 the firmware keeps the element
+  counter in r13 and spills the 16-bit tile index, ours does the reverse. Ruled out: counter before or after the
+  trace, accessors against direct calls, signed counts, 30 flag sets. `0927ed2c` in `leaf/goto.cc` calls it.
 
 - `08cdcc68` tree match 4: only the spill of the `characters` parameter, which the firmware puts in the first branch's delay slot.
   Parameter copies, typed copies and the order of the checks were tried. `08cc6af8` directory load 6: loader and its vtable are loaded
