@@ -18,7 +18,7 @@ asm with the C objects of `layout/multicored.cobjects`.
 
 Halfwords that differ in brackets.
 
-- `file_watch_test` `08045a80` (65), `verbose_parse` `0804bb60` (48), `starter_find` `0804e1c0` (39), `console_input`
+- `file_watch_test` `08045a80` (65), `verbose_parse` `0804bb60` (48), `console_input`
   `08058600` (73), `io_attr_init` `08054060` (76), `cb_timeout` `0804ad40` (59), `cb_receive` `0804abc0` (117),
   `starter_expand` `0804e640` (119), `starter_start_pending` `0804f080` (138): drafted, registers and block order
   differ.
@@ -91,3 +91,11 @@ Halfwords that differ in brackets.
   function; `for (;;)` with the two exits keeps `conn` and `steps` swapped. The firmware copies the loop's first test
   (`first` reloaded, `out` and `file` in registers) ahead of the loop and at its end; ours is too long to copy
   ("can't be copied because its size = 28" in `.bbro`). Ruled out: operand orders, a found flag, written-out rotations.
+- `starter_find` `0804e1c0`: two delay slots left. Matches but for them with `if (name != NULL && pos != NULL) { st =
+  starters.first; *pos = 0; while (st != NULL) { names = st->names; if (names != NULL) { for (i = 0; names[i] != NULL;
+  i++) { if (names[i][0] != '\0' && strcmp(name, names[i]) == 0) { MC_DEBUG(3, 0x10, ..., *pos, st->argv[0]); return
+  st; } } } st = st->next; (*pos)++; } } return NULL;` (the count lives in a register, loop.c shadows `*pos`). The
+  firmware's `names == NULL` branch takes `mov r10,r1` from its target into the slot and the found path has `mov
+  r10,r0` before `lds.l`, in the slots of the debug branches; ours fills neither. Ruled out: `continue` for the null
+  test (other layout), a local counter with `*pos = n` at four places, early `return NULL` forms (they set `r0` before
+  the first branch).
