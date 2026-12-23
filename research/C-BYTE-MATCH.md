@@ -10970,3 +10970,11 @@ from the final code.
   (dev-videoctrl `init7180`, 23 to 6 with the arms reordered, 0 with the test in each arm).
 - **A `NULL` argument's zero register one off from ours**: a pointer local set to `NULL` in a statement behind the other
   initialisers (`fpga = NULL;`) and assigned in one arm only shares that zero (dev-videoctrl `init7180`).
+- **Only the stack slots of gcse's hoisted addresses differ, every register matches**: the slots follow the pseudo
+  numbers PRE hands out in hash-bucket order, and the table size is the insn count at gcse (`n / 4 | 1`, the insns of the
+  `.07.addressof` dump). Compute for which sizes the buckets of the slotted expressions (`Index N (hash value H)`) come in
+  the firmware's order before trying source forms: one size up was right for any pseudo numbering in
+  `res_storagedev_if_mount`, so the original had 4 to 11 insns more there. Initialisers that flow deletes later add one
+  each (`int tries = 0;`, `unsigned char i = 0;`); `za = zb + 1; zb = za + 1;` in a loop proves the count first.
+- **A `putchar` call in a file that includes `<stdio.h>`** (whose macro would inline the buffer test) is `printf("%c", c)`,
+  `printf(".")` or `printf("\n")`, which GCC turns into `putchar`.

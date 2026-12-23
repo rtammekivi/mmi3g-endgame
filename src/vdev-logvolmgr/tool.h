@@ -24,7 +24,7 @@ int tool_copy_file_silent(const char *from, const char *to, int f2, int f3, int 
 int tool_copy_file(const char *from, const char *to, int f2, int f3, int f4) __asm__("FUN_080603a0");
 int tool_forced_delete_directory(const char *path) __asm__("FUN_08060420");
 
-int tool_fsys_check(const char *path) __asm__("FUN_080605a0");
+int tool_fsys_check() __asm__("FUN_080605a0");
 int tool_fsys_remount(const char *device, const char *path, int mode, int flags) __asm__("FUN_080605e0");
 int tool_fsys_mount(const char *device, const char *path, int mode, int flags) __asm__("FUN_08060980");
 int tool_fsys_dismount(const char *device, const char *path, int mode, int flags) __asm__("FUN_08060e40");

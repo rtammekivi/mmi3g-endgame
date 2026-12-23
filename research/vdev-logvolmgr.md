@@ -76,13 +76,6 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   out: all other case orders (1100 samples), pointer and length locals in the copy items, the forms of `found`, statement
   orders and temporaries in `case 15`, a skip flag or a second cleanup in place of the `goto`, any single
   statement in two identical arms.
-- `res_storagedev_if_mount` (0805d440): 8 halfwords at the exact size, all of them stack slots: the hex dump's `data + size`
-  sits behind two address slots in the firmware (48, 40, 44) and before them in ours (40, 44, 48); every register matches.
-  Needed: the hex dump as an inline function with `while (p < data + size)` and `if (p[i] >= 0x20 && p[i] <= 0xe0)
-  putchar(p[i]); else putchar('.');`; `if (tool_assisted_stat_keyword(...) != 0) ret = -11; else ret = 0; if (ret == -11)
-  {...}` in the loop that ends `while (ret != 0 && tries--)`; `if (dev->base.owner == NULL) { ret = -8; } else {...}` behind
-  `res_filedb_create`; `tries--` before `while (tries > 0 && ret != 0)`, the result in the last event's `f00`,
-  `tool_fsys_check(device, 3)`. Ruled out for the slot: 60 forms of the hex dump and its loop, unused locals.
 - `tool_do_qkcp` (080627e0, `tool_copy` in `tool.h`): 3488 of 3552 bytes, 0.80 similarity; prologue, frame, all calls and
   line numbers match. The firmware puts the final error trace in line after the `-18` result, ours after the `-25` one.
   Needed: `env = { 0 }` and the buffers declared after the flags trace, `status` and `shared` set after the `memset`, both
