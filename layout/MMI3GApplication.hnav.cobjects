@@ -9783,6 +9783,7 @@ split src/MMI3GApplication/mapviewer/CG3DGLModel_listCopy.cc
 split src/MMI3GApplication/mapviewer/CGLandmarkIconsStore_lists.cc
 split src/MMI3GApplication/mapviewer/CGLandmarkIconsStore_sortedLists.cc
 split src/MMI3GApplication/mapviewer/CGMapNameIconContainer.cc
+split src/MMI3GApplication/mapviewer/CGMapNameIconContainer_drawEntries.cc
 split src/MMI3GApplication/mapviewer/CGMapNameLandmarkPOI_release.cc
 split src/MMI3GApplication/mapviewer/CGMapNameIcon_release.cc
 split src/MMI3GApplication/mapviewer/CGMapNameIcon_releaseImages.cc
