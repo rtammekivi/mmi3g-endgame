@@ -24,7 +24,7 @@ public:
 class CLwtPoiDatabase {
 public:
     enum { MaximumDepth = 49, MaximumDistance = 40000000, NumberAmount = 100 };
-    enum { RecordTypeTree = 33, RecordTreeNode = 34 };
+    enum { RecordTypeTree = 33, RecordTreeNode = 34, RecordTile = 35 };
     enum Side { SideLeft = 0, SideRight = 1, SideBottom = 2, SideTop = 3, SideNone = 4 };
 
     CLwtPoiDatabase(void *database);
