@@ -3,6 +3,7 @@
 
 struct CShortPoint {
     CShortPoint() : m_x(0), m_y(0) {}
+    CShortPoint(const CShortPoint &other) : m_x(other.m_x), m_y(other.m_y) {}
     ~CShortPoint() {}
     CShortPoint &operator=(const CShortPoint &other)
     {

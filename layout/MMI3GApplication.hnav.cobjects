@@ -10463,3 +10463,9 @@ split src/MMI3GApplication/navcore/cdm/cdmFileHandle.c
 split src/MMI3GApplication/mapviewer/CGMapStyleTrail.cc
 split src/MMI3GApplication/mapviewer/CGNamingTexturedInitializer.cc
 split src/MMI3GApplication/mapviewer/CGNamingText.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleTMCStreet_lists.cc
+split src/MMI3GApplication/mapviewer/mapListCopyConstructors.cc
+split src/MMI3GApplication/mapviewer/CGMapNameManager_lists.cc
+split src/MMI3GApplication/mapviewer/mapListEquals.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleTMCMarker_lists.cc
+split src/MMI3GApplication/mapviewer/mapScaleLowerBound.cc
