@@ -3075,6 +3075,17 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `0892a884`, `0892a2f8` (Most `requestReadInt` and allocation event): the copied registry object's address gets a
     higher register priority than in the original. Ruled out: copy-init, by-value getter, bound reference, client
     local, block shapes, flags.
+    Retry on `0892a884` (switch on the key, `m_value = client->status(); CMostRegistry registry(client->m_registry);
+    if (m_value == 2) { convertRegistry(registry, value); m_result = 0; } else { value = 0; m_result = 4; }`, second
+    switch on `m_result`, 37 lines, all register names): the firmware allocates `&m_result`, the zero, the key and then
+    `&registry` (r9 to r12), ours `&registry` first. At `-Os` global's priority is `log2(refs) * refs / length`, so the
+    firmware's `&registry` pseudo has three references (its set, the copy constructor, `convertRegistry`) and ours
+    four: classic gcse also rewrites the destructor's `r14 + 4` to it. `-fno-gcse` gives exactly the firmware's four
+    registers (and loses the shared `CHBTrace::info` address in r13), so the source has to keep gcse off the
+    destructor's address only, which it does when two computations of `r14 + 4` reach it. Ruled out: an `if`/`else if`
+    chain for the keys, the inverted validity test, `switch (m_value)`, a reference to the copy for the call, a
+    `getRegistry(int &validity)` getter, a by-value getter, a bound temporary, `__builtin_expect`,
+    `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`.
   - `0890de20` (`processResponseDataSetWriteBuffer`): matches with a block-local `char id = data[0]` before each call,
     except the first `dataSetLength` call, where `mov.b @r11,r5` stands before the two length bytes in the original
     and in the `jsr` slot in ours. Ruled out: id, pointer and length locals in every order, inline readers, casts.
