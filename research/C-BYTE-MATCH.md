@@ -9943,3 +9943,13 @@ from the final code.
 - **A temporary area 4 bytes larger than ours before a spilled copy of an object**: a member class is larger than the
   header says. The firmware's frame gave `CASWDLModuleInfo` 80 bytes, not 76: the flag at 76 belongs to the base, not to
   the derived class that was declared with it.
+- **A trace loop with `if (isEnabled(8)) { dump lines } else if (isEnabled(64)) { one line }` where the firmware shares
+  the `isEnabled` address of both tests in a callee-saved register loaded inside the loop, and tests the inner loop's
+  entry with a separate `mov #0,r2; cmp/ge r1,r2`**: the source is not `else if` but a flag, `bool isShort = true;
+  if (trace.isEnabled(8)) { isShort = false; ... for (int j = 0; ...) } if (isShort && trace.isEnabled(64)) ...`. The
+  flag's zero is set before `j` and referenced after the inner loop, so it stays the head of cse's class of zeros and
+  the copied entry test compares it instead of `j`; its test keeps the second branch off cse's path, so the two address
+  loads stay apart until gcse joins them inside the loop instead of taking the one in front of it. The bypass pass then
+  removes the flag (`CWndClient::receiveWindowPane`, 22 lines to 13).
+- **Two zero stores for `const int &` arguments scheduled between the argument setup** where named locals store them
+  first: the arguments are the literals, `reply(events, 0, 0, m_windowId, total)`.

@@ -3888,9 +3888,6 @@ Parked functions, with the best attempt and what was ruled out:
     live longer and give the firmware's registers but store the zeros before the reply base's vtable load (15 lines).
     Ruled out: one or two named zeros, the locals before the list, `switch`, base pointer locals for either call, a
     `const` copy of `m_busy` or of the window id, swapped member stores, `__builtin_expect` both ways.
-  - `085aba00` (`CWndClient::receiveWindowPane`): the address of the second `isEnabled` in the event loop is shared with the
-    first (`r8`) and the inner loop compares a separate zero with the count; ours loads the address again and compares the
-    counter. Ruled out: counter scopes, `while`, an event reference, `int` for `bool`, the cse, gcse, jump and loop flags.
   - `085ae464`, `085ae00c`, `085adbf0` (`CSPHTmcShmPresCtl`: shared memory start, `responseReadInt`, set deactivated) share one block
     that appends three 24-byte filters (two ints, a mask byte, two 3-byte times, a name) built in locals `filter`, `from`, `to`.
     Everything else of the first two matches in C++; in the block the stores of the two ints come later than ours. One inline
@@ -4729,7 +4726,8 @@ Differences are the number of instructions of the best draft that differ.
   - `08d83728`, `08d83864`, `08d839a0`, `08d83adc`, `08d83c18` (`CGNavDevCtrl::setRT2_*`, one body): 129 instructions against 128. The
     firmware loads `isEnabled` inside the loop (`r8`, shared by the two level tests), ours before it (`r13`). It also compares a
     separate zero with the line count, as in `085aba00`; setting `line` to zero again after `dump` moves closer without
-    giving that zero. Ruled out: all loop forms, post-increment, the scope of the index, an iterator class, `const int &`
+    giving that zero. `CWndClient::receiveWindowPane` had both and was a flag: `bool isShort = true; if (trace.isEnabled(8)) { isShort = false;
+    ... } if (isShort && trace.isEnabled(64)) ...` (see `research/C-BYTE-MATCH.md`); not tried here yet. Ruled out: all loop forms, post-increment, the scope of the index, an iterator class, `const int &`
     count, `continue`, a short or long index, inline helpers for the lines, one segment or the whole list.
   - `08d968a0` (`CGNavDevLIPrepareRouteSM::prepareNextPoint`): 626 against 624. In the waypoint branch the firmware keeps the address of
     `FUN_0855e064` in `r8` from the test on and uses it in both "Waypoint needs Details" requests, ours loads it again. Ruled
