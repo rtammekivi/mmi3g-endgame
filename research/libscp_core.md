@@ -282,14 +282,6 @@ generated from the firmware file.
 - `FUN_000274dc` (`0x274dc`, strings and calls `CDispatcher_SendError2Router`, `sSCFService_SearchDataCallback`, `GCFStruct_InitFV`): ours/original 359/338 insns, 89 diff blocks; Ghidra-shaped draft compiles, ours is 21 insns long (extra copies and temporaries).
 
 
-- `FUN_000198f0` (`0x198f0`, `monitorSvcGetTcpData(dec, s)`: `ReadGCFMsg` loop with `len`/`buf` frame locals,
-  `RequestRouterMsgBuffer`, a second `ReadGCFMsg`, `SendRouterMsgBuffer(d, &buf, 256)` with an error counter at
-  `d_00059c48` capped at 9, `ReleaseRouterMsgBuffer(d, &buf)`, `do ... while (ret == 0)`): every block and string match
-  except the prologue. The original stores `len` from `ret`'s zero (`r8`) and `buf` from a second zero in `r9`, which
-  becomes `s` after the guard (`mov r5,r9` in the loop entry); ours shares one zero for both and copies `s` in the
-  prologue, and crossjumping then merges the loop test with the guard. `int ret = 0; len = ret;`, declaration orders,
-  `ret = len` and `(void *)len` forms and a `while (ret == 0)` loop all keep one shared zero or give `r1`/`r8`.
-
 ## Fourteenth pass (high)
 
 Matched: `sEventMgr_NewEvtItem` (`FUN_000363e0`, 0x363e0), `SysCallMgr_DeInit` (0x34930).
