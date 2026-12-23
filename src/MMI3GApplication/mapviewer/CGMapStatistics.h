@@ -3,25 +3,12 @@
 
 #pragma interface
 
-class CHBCpuLoad {
-public:
-    void measureTotal(float *load, int restart) __asm__("FUN_080811c4");
-
-private:
-    int m_0[57];
-};
-
-class CHBStopwatch {
-public:
-    void start() __asm__("FUN_09244bb0");
-    unsigned long long elapsed() const __asm__("FUN_09244c4c");
-
-private:
-    int m_0[4];
-};
+#include "CHBCpuLoad.h"
+#include "CHBPerformanceCheck.h"
 
 class CGMapZoomLevels {
 public:
+    CGMapZoomLevels(int capacity);
     int count() const { return m_count; }
     const double &operator[](int index) const __asm__("FUN_08d35678");
 
@@ -32,6 +19,7 @@ private:
 
 class CGMapStatistics {
 public:
+    CGMapStatistics();
     void setZoomLevel(int level)
     {
         if (level < m_zoomLevels.count())
@@ -49,17 +37,26 @@ public:
     void stop();
 
 private:
+    void exportThreads(CHBThreadInfoVector &threads, int all, const char *title) __asm__("FUN_0935b888");
+
     CGMapZoomLevels m_zoomLevels;
     int m_zoomLevel;
-    int m_18[27];
+    int m_24;
+    int m_28;
+    CHBThreadInfoVector m_threads;
     CHBCpuLoad m_cpuLoad;
+    CHBPerformanceCheck m_totalStopwatch;
+    unsigned long long m_352;
     unsigned long long m_elapsed;
-    int m_170[2];
+    unsigned long long m_printedElapsed;
     float m_cpuPercent;
-    int m_17c[8];
+    CHBTimeSpan m_totalTime;
+    CHBTimeSpan m_idleTime;
     unsigned long long m_startTime;
     unsigned long long m_stopTime;
-    CHBStopwatch m_stopwatch;
+    CHBPerformanceCheck m_stopwatch;
+    int m_472;
+    int m_476;
 };
 
 class CGMapTestTimer {
@@ -88,6 +85,13 @@ public:
     void addZoomSummary(int steps, float seconds, float framesPerSecond) __asm__("FUN_09359aa8");
     void addFrames(int zoom, int frames, float seconds, float framesPerSecond) __asm__("FUN_09359d14");
     void end(int isPassed) __asm__("FUN_0935980c");
+    void beginTable(int columns, const char *title) __asm__("FUN_093596a0");
+    void endTable() __asm__("FUN_093595a0");
+    void endHeader() __asm__("FUN_09359618");
+    void beginRow() __asm__("FUN_0935a07c");
+    void endRow() __asm__("FUN_0935a0d4");
+    void addCell(const char *text) __asm__("FUN_093595dc");
+    void endThreads() __asm__("FUN_09359250");
 };
 
 extern CGMapStatistics mapStatistics __asm__("d_09d8bb40");
