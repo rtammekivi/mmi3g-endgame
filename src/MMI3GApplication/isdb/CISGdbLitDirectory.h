@@ -36,8 +36,6 @@ public:
     int recover(int addressDifference) __asm__("FUN_08cc7328");
 
     CISLitCursorTable *getCursors() { return &m_cursors; }
-    char *getData() { return m_data; }
-    char *getPacked(unsigned size, unsigned compressedSize) { return m_data + (size - compressedSize); }
 
     CISLitCursorTable m_cursors;
     char *m_data;

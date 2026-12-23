@@ -8913,3 +8913,13 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A light assert whose expression builds a temporary**: test it in an outer `if` and assert `false` inside.
 - **A field read again after a call although nothing changed it**: the parameter is a non-const reference. Through `const T &` it
   stays in a register.
+- **A loop that starts with `bra` to its bottom test, or a test copied in front of the loop**: GCC 3.4 copies a `for`/`while` test
+  only when it is at most about 20 instructions. An inline predicate in the condition pushes it over; plain comparisons keep it under.
+  After a copied test, cse reuses its values at the top of the body (`mov r1,r4`), if no other local holds the same expression.
+- **A test at the bottom of a loop that ours skips with a direct jump to the top** (the branch threads because the body tested
+  the same value): put the test in an inline predicate, in the `while` condition at least.
+- **A builtin (`strchr`, `atoi`) ignores its `__asm__` label**: bind the real name in the `asmtree-syms` line.
+- **`add #-N,r15; mov r15,rX` in the middle of the argument list**: a conditional argument is written in the call itself, so it is
+  evaluated after the stack arguments are pushed.
+- **A gap in the frame next to a local struct**: the struct has a leading member that this function does not use.
+- **`tst; subc; not` against `add #1; neg` for `if (!x) y = 0;`**: the second is an inline `isUnknown(x)` with two `return`s.
