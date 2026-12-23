@@ -182,6 +182,9 @@ public:
     int isElementVisible(CGMapNameContext *view, const SGMapNameLineElement &element) __asm__("FUN_09296304");
     int distance(const SGMapNameLineElement *element, const SGMapNamePoint &point) __asm__("FUN_09295928");
     void clearElements(CGMapNameDrawContext *context) __asm__("FUN_09294748");
+    void writeOutlines(struct FILE *file, CGMapNameContext *view) __asm__("FUN_09296550");
+    int placeCentered(CGMapNameContext *view, SGMapNameLineElement *element, int unused, const SGMapNamePoint &from, const SGMapNamePoint &to)
+        __asm__("FUN_09294cf4");
     void updateScale(const SGMapNameLineFont *font) __asm__("FUN_09295b14");
 
 private:
