@@ -5,6 +5,8 @@
 
 extern const CHBTraceInfo traceZoomToRoutes __asm__("d_09d8aa24");
 extern const CHBTraceInfo traceSetRouteAttributes __asm__("d_09d8aa18");
+extern const CHBTraceInfo traceDescriptors __asm__("d_09d8aa0c");
+extern const char s_noRouteData[] __asm__("s_09a11534");
 extern const char s_noMapData[] __asm__("s_09a1133c");
 extern const char s_zoomFromCar[] __asm__("s_09a11558");
 extern const char s_attributesFromCar[] __asm__("s_09a115a0");
@@ -20,7 +22,30 @@ void CGRouteViewControl::zoomToRoutes()
     m_view->m_provider->redraw();
 }
 
-void CGRouteViewControl::zoomToRoutes(const void *attributes, int autoUpdate, int fromCar, int resetOthers)
+void CGRouteViewControl::applyAttributes(CGRouteDescriptorList &descriptors, int autoUpdate)
+{
+    CHBTrace trace(&traceDescriptors);
+    logDescriptors(descriptors);
+    CGRouteProvider *provider = m_view->m_provider;
+    if (!provider) {
+        trace.error(s_noRouteData);
+        return;
+    }
+    if (autoUpdate)
+        provider->beginRoutes();
+    for (int i = 0; i < descriptors.count(); i++) {
+        const CGRouteDescriptor &descriptor = descriptors.at(i);
+        if (descriptor.m_segmentCount)
+            applySegments(descriptor, provider);
+        if (descriptor.m_routeCount)
+            applyRoutes(descriptor, provider);
+    }
+    if (autoUpdate)
+        provider->endRoutes();
+    provider->updateRoutes();
+}
+
+void CGRouteViewControl::zoomToRoutes(CGRouteDescriptorList &descriptors, int autoUpdate, int fromCar, int resetOthers)
 {
     CHBTrace trace(&traceZoomToRoutes);
     CGMutexLock lock(&m_mutex);
@@ -30,15 +55,15 @@ void CGRouteViewControl::zoomToRoutes(const void *attributes, int autoUpdate, in
         trace.error(s_noMapData);
         return;
     }
-    applyAttributes(attributes, autoUpdate);
+    applyAttributes(descriptors, autoUpdate);
     provider->zoom(fromCar, resetOthers);
 }
 
-void CGRouteViewControl::setRouteAttributes(const void *attributes, int autoUpdate, int fromCar, int resetOthers)
+void CGRouteViewControl::setRouteAttributes(CGRouteDescriptorList &descriptors, int autoUpdate, int fromCar, int resetOthers)
 {
     CHBTrace trace(&traceSetRouteAttributes);
     CGMutexLock lock(&m_mutex);
     trace.info(s_attributesFromCar, fromCar, resetOthers, autoUpdate);
-    applyAttributes(attributes, autoUpdate);
+    applyAttributes(descriptors, autoUpdate);
     m_view->requestRedraw(0);
 }

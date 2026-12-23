@@ -21,6 +21,9 @@ private:
 class CGRouteProvider {
 public:
     void redraw() __asm__("FUN_0933f988");
+    void beginRoutes() __asm__("FUN_0933ebec");
+    void endRoutes() __asm__("FUN_0933ebac");
+    void updateRoutes() __asm__("FUN_0933ec7c");
     void zoom(int fromCar, int resetOthers) __asm__("FUN_0933fa3c");
 };
 
@@ -32,14 +35,29 @@ public:
     CGRouteProvider *m_provider;
 };
 
+struct CGRouteDescriptor {
+    int m_segmentCount;
+    int m_routeCount;
+};
+
+struct CGRouteDescriptorList {
+    CGRouteDescriptor &at(int index) __asm__("FUN_093406f8");
+    int count() const { return m_count; }
+
+    int m_count;
+};
+
 class CGRouteViewControl {
 public:
     void zoomToRoutes() __asm__("FUN_09340490");
-    void zoomToRoutes(const void *attributes, int autoUpdate, int fromCar, int resetOthers) __asm__("FUN_09340c14");
-    void setRouteAttributes(const void *attributes, int autoUpdate, int fromCar, int resetOthers) __asm__("FUN_09340cd8");
+    void zoomToRoutes(CGRouteDescriptorList &descriptors, int autoUpdate, int fromCar, int resetOthers) __asm__("FUN_09340c14");
+    void setRouteAttributes(CGRouteDescriptorList &descriptors, int autoUpdate, int fromCar, int resetOthers) __asm__("FUN_09340cd8");
 
 private:
-    void applyAttributes(const void *attributes, int autoUpdate) __asm__("FUN_09340b28");
+    void applyAttributes(CGRouteDescriptorList &descriptors, int autoUpdate) __asm__("FUN_09340b28");
+    void logDescriptors(CGRouteDescriptorList &descriptors) __asm__("FUN_09340730");
+    void applySegments(const CGRouteDescriptor &descriptor, CGRouteProvider *provider) __asm__("FUN_09340884");
+    void applyRoutes(const CGRouteDescriptor &descriptor, CGRouteProvider *provider) __asm__("FUN_09340510");
 
     CGRouteMapView *m_view;
     CHBMutex m_mutex;

@@ -32,6 +32,7 @@ struct CGSelectedRouteSegment : CGRouteSegment {
 
 struct CGRouteSegmentList {
     ~CGRouteSegmentList();
+    CGRouteSegmentList &operator=(const CGRouteSegmentList &other) __asm__("FUN_09341b60");
     CGSelectedRouteSegment &at(int index) __asm__("FUN_09338a84");
     void remove(int first, int last) __asm__("FUN_093415f0");
     int count() const { return m_count; }
@@ -42,12 +43,29 @@ struct CGRouteSegmentList {
     int m_default[7];
 };
 
-class CGRouteSetting {
-public:
+struct CGRouteAttributes {
     int m_visible;
     int m_color;
     int m_style;
     int m_enabled;
+};
+
+class CGRouteSetting {
+public:
+    CGRouteSetting &operator=(const CGRouteSetting &other)
+    {
+        m_attributes = other.m_attributes;
+        m_priority = other.m_priority;
+        m_width = other.m_width;
+        m_segments = other.m_segments;
+        m_references = other.m_references;
+        m_number = other.m_number;
+        m_changed = other.m_changed;
+        m_pending = other.m_pending;
+        return *this;
+    }
+
+    CGRouteAttributes m_attributes;
     int m_priority;
     int m_width;
     CGRouteSegmentList m_segments;
@@ -63,6 +81,7 @@ public:
     ~CGRouteSettingHolder();
     CGRouteSettingHolder &operator=(const CGRouteSettingHolder &other) __asm__("FUN_09341404");
     void setAttributes(int visible, int color, int style, int enabled) __asm__("FUN_09341038");
+    void copySetting(const CGRouteSettingHolder &other) __asm__("FUN_09341ba0");
     void setPriority(int priority) __asm__("FUN_093410c4");
     void setWidth(int width) __asm__("FUN_0934112c");
     void removeUnselected() __asm__("FUN_09341774");
