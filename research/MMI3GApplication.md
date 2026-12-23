@@ -1251,7 +1251,6 @@ Parked:
 
 - Matched (6): `eng/CEngBt35A.cc` `08919e14`, `CEngBt35B.cc` `0891e0bc`, `CEngBt35D.cc` `089204dc`, `CEngBt35E.cc` `0891aa8c`, `CEngBt35G.cc` `089249e0`, `usb/CUsbBt35A.cc` `089c24a8`.
 - Shapes: siblings of `0891e3b8` (`switch (*a)` cases 38/39 or `*a == 1`, an `X` ctor/dtor member for the `+64+44`/`+64+36` vcall, `register int k __asm__("r0") = 0xbc` after `char *q = *(char **)(self + 60)` for the `@(r0,r1)` field read, `(l8 = 1, &l8)` comma arguments store the locals after the `add #-4,r15` and keep r1; with a `CHBString` temporary arg `const CHBString &` and `(l8 = 6, &l8)` for the stack argument); `tst; subc; add #1` is `int l = -(x == 0); l += 1;`; a local `register char *self __asm__("r10") = self0;` swaps `self` with a byte-table value register; `switch (*a)` with `case 1: case 16:` stops GCC hoisting the constants `0` and `16` into callee-saved registers that `||` gives; a dispatch `switch (r) { case 0: l = r; goto done; case 1: l = r; done: s = 0; break; default: s = 0; }` gives the `bt.s`/`bt.s` ladder with a shared tail; the constructor `Y(char *)` needs `_ZN..C1EPc` in asmtree-syms (wrong mangling only changes a pool word); `fl` declared before `key` swaps `self`/`fl` registers (`089c24a8`).
-- Parked: `0892aecc` (blocks match with `register int k1 __asm__("r1")`/`r0` pins; the tail `mov r8,r1; add #64,r1` for the stack argument is r9 or merged here and the `mov #1,r1` goes before `add #-4,r15`).
 - Left in asm and untried: `0892875c` (2066 insns), `089c68c8`, `089c6588`, plus the others in the round 34 list.
 
 ## SMS FSM, CBths and browser, round 32 (mmi-bt32)
@@ -3076,8 +3075,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     byte in `r1` and fourth in `r2`, swapped in ours. Ruled out: about 100 forms of the reader.
   - `089015a8` (database default buffer value): the second table's address is computed early in `r12` and `this` is
     spilled in the original. Ruled out: pointer locals, separate counts, orders, `memcpy` forms.
-  - `0892aecc` (Sdars `requestReadInt`): the original keeps the tuner in `r7` with `mov r7,r0` in the delay slots;
-    closest is 44 lines.
   - `0892a884`, `0892a2f8` (Most `requestReadInt` and allocation event): the copied registry object's address gets a
     higher register priority than in the original. Ruled out: copy-init, by-value getter, bound reference, client
     local, block shapes, flags.
