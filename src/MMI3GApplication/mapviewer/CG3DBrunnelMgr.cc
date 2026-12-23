@@ -15,7 +15,7 @@ template <> void CHBList<SGBrunnelVertex>::insert(int index, int count, const SG
 template <> CHBList<SGBrunnelSegment>::CHBList();
 template <> CHBList<SGBrunnelSegment>::~CHBList();
 
-CG3DBrunnelMgr::CG3DBrunnelMgr(void *context) : m_context(context), m_24(0), m_104(0), m_scale(1), m_112(0), m_116(0)
+CG3DBrunnelMgr::CG3DBrunnelMgr(void *context) : m_context(context), m_is3D(0), m_maximumScale(0), m_scale(1), m_previousLayer(0), m_layer(0)
 {
 }
 
