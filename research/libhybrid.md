@@ -230,10 +230,7 @@ generated from the firmware file.
   `hgfloat.c` runs on to `0x42598` with the floor and ceiling conversions (`vgiFtoi`, `vgiFtoiCeil`) and
   `hgFloatScale`. `hgfloatsquare.c` continues with `hgFixedToBits` (`0x420cc`) and `hgtrig.c` starts at
   `hgIntToFloat` (`0x42a8c`); both normalise with the leading-zero ladder and shift with `m = a; if (sh < 0) m <<=
-  -sh; else m = a >> sh;`. Parked in asm: `0x41e54` (float multiply): with the `hgFloatSquare` union and pins (`ma`
-  `r2`, the constant `r3`, `hi` `r0`, `(unsigned long long)mb * ma`) and the exponent reusing `a`, everything matches but
-  the sign `a ^ b`, which the original keeps in `r7` and ours in a saved `r8`; pinned to `r7` it pushes the product
-  pair to `r8:r9`, and the highpart form adds a `nop` after `sts mach`. Also parked: `hgFixedToBits`, `hgFontName`, `hgHeapInit`, `hgHeapFind`, `hgSetBits` (register
+  -sh; else m = a >> sh;`. Parked in asm: Also parked: `hgFixedToBits`, `hgFontName`, `hgHeapInit`, `hgHeapFind`, `hgSetBits` (register
   allocation or `sts mach` reads differ), `vguRect`, `vguPolygon`, `vgiUnk371e8`. Parked in the fourth pass: `0x45d90`
 (`vgiChainAdd(l, x0, y0, unused, x1, y1)`: the stack arguments `x1`/`y1` are read from their slots at each use,
 ours cache them in `r9`-`r13`; as a by-value struct or through a pointer it does not change),

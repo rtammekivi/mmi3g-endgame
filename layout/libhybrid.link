@@ -311,6 +311,7 @@ object hgjheaprun .text 00040d9c 00040dc0
 object vgheapcall .text 00040ec4 00040ee4
 object hgjpool .text 00041b98 00041cb0
 object vgfill .text 00041cb0 00041d14
+object hgfloatmul .text 00041e54 00041ed0
 object hgfloatsquare .text 00042074 00042190
 object hgunittobyte .text 0004229c 000422f8
 object hgfloattofixed .text 000422f8 00042358
