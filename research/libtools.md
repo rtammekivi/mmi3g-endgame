@@ -97,8 +97,6 @@ firmware file.
   later; the frame-count writer, the predictor choice and the two bit-width estimates are inlined helpers whose
   parameters live in the frame (44 to 68); the five divisions by constants leave their 64-bit products in the frame
   (72 to 108); the four predictor loops mirror `ans_decode.c` and call `ans_put_bits` with `~d * 2 | 1` or `d * 2`.
-- `FUN_00015e00` (TEF open core): an early draft had 1323 of 1332 halfwords; the column definition checks are written out
-  per column (ID, Ortho, Pho, Pseudo) and differ in branch layout.
 - `StarRec_CC_InputProcessing` (`0x2b54c`) and `StarRec_CC_OutputProcessing` (`0x2c9c4`): early drafts had 2541 of 2620
   and 2479 of 2584 halfwords, made before the `volatile` and `long long` fields of `cc.h` and the function-scope log
   buffers of `cc_log.h` were known. Draft them again from the firmware with those.

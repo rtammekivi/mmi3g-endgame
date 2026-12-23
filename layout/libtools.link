@@ -528,6 +528,7 @@ object tef_put .text 00015644 00015a58
 object tef_get_header .text 00015a58 00015afc
 object tef_set_header .text 00015afc 00015d74
 object tef_close .text 00015d74 00015e00
+object tef_open_core .text 00015e00 00016868
 object tef_open .text 00016868 00016978
 object tef_hdr .text 00016978 00016a34
 object tef_byte_args .text 00016a34 00016a70

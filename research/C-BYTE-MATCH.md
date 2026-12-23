@@ -10099,3 +10099,9 @@ from the final code.
   temporary in r1 (`tef_get.c`).
 - Frame slots of spilled locals follow declaration order; a permutation scan of the declarations settles them
   (`ans_decode.c`).
+- An error code stored again before every test, in the delay slot of the branch, is `if (p == 0) rc = 4; else {`:
+  the store is filled from the failing arm because the other arm sets `rc` before reading it. `rc = 4; if (p != 0) {`
+  stores it once and the later ones are dropped. The same holds for the initial value (`if (io == 0) rc = 3; else {`
+  instead of `int rc = 3`) (`tef_open_core.c`, 1088 to 112).
+- A store followed by a test whose branch has an empty delay slot has a label between the two: the store closes the
+  conditional block before the test (`if (v > 2) { ...; rc = 9; } if (r == 0)`), it is not a statement of its own.
