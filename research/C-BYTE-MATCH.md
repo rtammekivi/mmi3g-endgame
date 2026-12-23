@@ -10473,8 +10473,8 @@ from the final code.
   are a chained assignment (`p->a = p->b = 0xe5`); two statements load the constant into the other register.
 - Stores of zero in a loop come out in a different order than written when their addresses are too far for one
   displacement: permute the statements instead of reshaping the loop (multicored `multicons_init`).
-- A block above the loop body holding one store and the loop test, jumped over on entry and repeated at the end of
-  the arm, is the `for` increment: `for (; room - esc > n; mc->escaped = 0) { ...; if (c == esc && !mc->escaped) {...} }`
+- A block above the loop body holding one store and the loop test, jumped over on entry and repeated at the end of the
+  arm, is the `for` increment: `for (; room - esc > n; mc->escaped = 0) { ...; if (c == esc && !mc->escaped) {...} }`
   with a positive `if` and no else. The store written in both arms keeps the registers but puts the arm out of line.
 - `cmp/eq` operand order between two loaded bytes: read the first into a `char` local and compare the local.
 - Two locals swapping call-saved registers with equal weight: swap their declarations.
