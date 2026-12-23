@@ -5392,3 +5392,5 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   the stack. Ruled out: an early point declaration, an inline helper for the brunnel half.
 - `092acea0` (light direction for the 3D models): the addresses of the matrix and the rotated vector swap `r8` and
   `r9`. Ruled out: reference and by-value results, an inline setter, all flag sets.
+- `092a03e0` (map redrawer constructor): matches apart from the order of the parameter spills and the first store at the
+  top. Ruled out: reference and pointer parameters, a const styles member, all flag sets.
