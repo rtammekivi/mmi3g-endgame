@@ -17,6 +17,7 @@ enum {
     UNREACHED_DISTANCE = 0x7d01,
     EXPAND_LIMIT = 0x7cfd,
     MAX_LEVEL = 4,
+    ALL_PARTS = 0x13d8,
     MAX_ATTEMPTS = 4
 };
 
@@ -48,6 +49,15 @@ int freeUnusedChunks(int isSingle) __asm__("FUN_08ea5658");
 int getMinimumCorridorSize(int chunk, int layer) __asm__("FUN_08ea57c4");
 int getNormalCorridorSize(int chunk, int layer) __asm__("FUN_08ea58c4");
 int useFirstLayer(CScoutRouteCursor *cursor, SNavWay *way) __asm__("FUN_08ea59c4");
+int isLayerInMemory(int chunk, int layer) __asm__("FUN_08235bd4");
+int hasCenter(int chunk) __asm__("FUN_08235b8c");
+int hasHouseNumbers(int chunk) __asm__("FUN_08235b44");
+int hasCategories(int chunk) __asm__("FUN_08235afc");
+int hasPoi(int chunk) __asm__("FUN_08235ab4");
+int releaseChunkCorridor(int chunk) __asm__("FUN_08eb6550");
+int getLoadedSize(int chunk, short layer, int parts) __asm__("FUN_08eb609c");
+int unloadChunk(int chunk, int layer, int parts) __asm__("FUN_08ec4430");
+int freeOffRoute(int level) __asm__("FUN_08ea6bf8");
 int freeForCorridor(int level, int distance) __asm__("FUN_08ea5e64");
 void stopLoadingCorridor(int level) __asm__("FUN_08ea628c");
 int isCorridorStopped(int bit) __asm__("FUN_08ea63cc");
@@ -60,6 +70,7 @@ void expandCorridorChunk(SNavRoute *route, int chunk, int kind, int options) __a
 extern const char freeNamesLock[] __asm__("d_098831e8");
 extern const char freeCenterLock[] __asm__("d_09883224");
 extern const char freePoiLock[] __asm__("d_09883230");
+extern const char offRouteLock[] __asm__("d_098832dc");
 extern const short stopMasks[] __asm__("d_098832ac");
 extern short isLongCorridor __asm__("d_09d22594");
 extern int corridorLevel __asm__("d_09d22598");
@@ -87,6 +98,8 @@ extern const char loadKorridorStoppedErrText[] __asm__("s_09881784");
 extern const char loadLayerFailedErrInText[] __asm__("s_098817a4");
 extern const char fatalCouldNotLoadKorridorText[] __asm__("s_098817d8");
 extern const char loadingOfAdditionalFEsStoppedText[] __asm__("s_09881858");
+extern const char removeL234OffRouteUnknownText[] __asm__("s_09881b68");
+extern const char freeForCorridorLayer1234Text[] __asm__("s_09881b90");
 
 int freeCorridorNames()
 {
@@ -418,4 +431,54 @@ void expandCorridorChunk(SNavRoute *route, int chunk, int kind, int options)
     int distance = getCorridorDistance(route, chunk);
     if ((unsigned short)(distance - 2) > EXPAND_LIMIT)
         expandChunk(chunk, kind, 32);
+}
+
+inline int isAnyPartLoaded(int chunk)
+{
+    if (chunk < 0 || xacHeader->m_chunkCount <= chunk)
+        return 0;
+    if (findStreet(chunk, 1) || isLayerInMemory(chunk, 1) || hasCenter(chunk) || hasHouseNumbers(chunk) || hasCategories(chunk)
+        || hasPoi(chunk))
+        return 1;
+    return 0;
+}
+
+int freeOffRoute(int level)
+{
+    int limit;
+    int reduction;
+    if (!level) {
+        limit = 32100;
+        reduction = 4;
+    } else if (level == 1) {
+        limit = 32002;
+        reduction = 2;
+    } else {
+        limit = 32001;
+        reduction = 2;
+    }
+    int size = 0;
+    if (corridorRoute) {
+        lockNdl(offRouteLock);
+        for (short chunk = 0; chunk < xacHeader->m_chunkCount; chunk++) {
+            int distance = getCorridorDistance(corridorRoute, chunk);
+            if (__builtin_expect(distance >= limit && distance <= 32100, 0)) {
+                size += releaseChunkCorridor(chunk);
+                if (isAnyPartLoaded(chunk)) {
+                    size += getLoadedSize(chunk, 1, ALL_PARTS);
+                    unloadChunk(chunk, 1, ALL_PARTS);
+                }
+            } else if (__builtin_expect(distance > 32000 && distance < limit, 0)) {
+                if (findStreet(chunk, 1))
+                    size += reduceChunk(chunk, reduction);
+            }
+        }
+        unlockNdl(offRouteLock, 1851);
+    } else {
+        navTrace(navInfo, removeL234OffRouteUnknownText);
+    }
+    navTrace(navInfo, freeForCorridorLayer1234Text, level, size);
+    if (size > 0)
+        setDatabaseEvent(1);
+    return size;
 }
