@@ -5480,6 +5480,10 @@ split src/MMI3GApplication/isdb/CGdbRawRoute.cc
 split src/MMI3GApplication/isdb/CGdbRouteTile.cc
 split src/MMI3GApplication/isdb/CGdbRouteTileContent.cc
 split src/MMI3GApplication/isdb/CGdbContentPointIterator_points.cc
+split src/MMI3GApplication/isdb/CHeapMemory.cc
+split src/MMI3GApplication/isdb/CHeapLoadableMemory.cc
+split src/MMI3GApplication/isdb/CLitPoiTileAccessor.cc
+split src/MMI3GApplication/isdb/CTrailTileAccessor.cc
 split src/MMI3GApplication/isdb/CGdbRouteTileList.cc
 split src/MMI3GApplication/isdb/CGdbRouteTileCreator.cc
 split src/MMI3GApplication/isdb/CGdbConvRoute.cc
