@@ -49,16 +49,46 @@ struct FlashSector {
 
 class AtmelGpsUpdate : public GpsUpdate {
 public:
-    enum State { ST_IDLE = 0, ST_START = 1, ST_WAIT = 24 };
+    enum State {
+        ST_IDLE,
+        ST_START,
+        ST_ENTER_STUB,
+        ST_ROM_BAUDRATE,
+        ST_SET_BAUDRATE,
+        ST_SYNC,
+        ST_LOADER_HEADER,
+        ST_LOADER_DATA,
+        ST_LOADER_SYNC,
+        ST_LOADER_EXEC,
+        ST_LOADER_BAUDRATE,
+        ST_LOGIN_SYNC,
+        ST_LOGIN,
+        ST_FAST_BAUDRATE,
+        ST_DETECT_FLASH,
+        ST_FLASH_DETECTED,
+        ST_WRITE_START,
+        ST_QUERY_QUEUE,
+        ST_WRITE_BLOCK,
+        ST_BLOCK_WRITTEN,
+        ST_FLUSH,
+        ST_CHECK_CRC,
+        ST_QUERY_PENDING,
+        ST_CHECK_PENDING,
+        ST_WAIT,
+        ST_ABORTED,
+        ST_COMPLETED
+    };
     AtmelGpsUpdate();
     void start(const void *loader, int loaderLen, const void *fw, int fwLen, int hw);
     int run();
     int getProgress();
-    void waitString(unsigned int ms, int next, const char *expect, int n);
-    void waitBytes(unsigned int ms, int next, int count, int n);
+    void waitString(unsigned int ms, State next, const char *expect, int n);
+    void waitBytes(unsigned int ms, State next, int count, int n);
     void send(const void *buf, int len);
     void command(char c, int addr, int len);
     void command(int addr);
+    void sendByte(const char &c);
+    void sendInt(int v);
     void writeBlock();
 
     State m_state;

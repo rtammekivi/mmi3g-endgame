@@ -10486,3 +10486,11 @@ from the final code.
   changes `x`. An address set up before the first test and shared by the second arm and the code after it means two `if`s.
 - Two stores in the wrong order although the source order is right: the scheduler may swap them when their types do not
   alias. An `enum` variable among `int` fields does that.
+- A field load repeated at a join although one path already has it in a register: GCC 3.4 has no GCSE after reload, so at
+  GCSE time a path without the load (or with a call) still led there and was folded later. Two sources do that: a loop
+  flag (`while (!done && ...) { ... else done = true; }` instead of `break`), and an inline byte-order helper
+  (`if (!isLittleEndian()) swap32(&v);`) whose dead arm calls an out-of-line function. `__asm__ __volatile__("" : : :
+  "memory")` in one place at a time finds where the kill belongs (`AtmelGpsUpdate::run`, 2628 to 0 with the next two).
+- Block-scoped arrays of one size share a stack slot when their types are the same. `const char x[] = {...}` without a
+  size makes a new type each time, so each array keeps its own slot.
+- `a[0] = 0; a[1] = 0;` and `a[0] = a[1] = 0;` give the same instructions but another register renaming cycle.
