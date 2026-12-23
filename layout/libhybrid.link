@@ -189,6 +189,7 @@ object fontname .text 000063f4 0000652c
 object fontfileread .text 00006628 00006724 .rodata 00047918 0004791c
 object fontfacedestroy .text 00006838 00006944
 object fontfaceinit .text 00006944 00006c0c .rodata 0004791c 00047940
+object fontmanagerinit .text 00006c0c 00006dd4 .rodata 00047940 00047948
 object fontface .text 00006dd4 00007124
 object fontkerning .text 00007124 00007278
 object fontpurge .text 00007538 0000758c
