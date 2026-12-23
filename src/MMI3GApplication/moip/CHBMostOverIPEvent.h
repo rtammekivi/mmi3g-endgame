@@ -25,10 +25,30 @@ struct CMoipShutdownState {
     int result;
 };
 
+struct CMoipSyncChannel {
+    CMoipSyncChannel() : count(0), error(0) {}
+
+    int action;
+    unsigned char fblockId;
+    unsigned char instanceId;
+    unsigned char count;
+    unsigned char error;
+};
+
+struct CMoipVersion {
+    unsigned short major;
+    unsigned short minor;
+};
+
 class CHBMostOverIPEvent {
 public:
     enum EType { REGISTRATION = 1, MOST_MESSAGE, NETWORK_STATUS, DEVICE_ID };
 
+    CHBMostOverIPEvent(const CMoipRegistration &registration);
+    CHBMostOverIPEvent(const CHBMostOutMessage &message);
+    CHBMostOverIPEvent(const CMoipDeviceId &deviceId);
+    CHBMostOverIPEvent(const CMoipSyncChannel &channel, const CHBMessageStream &channels);
+    CHBMostOverIPEvent(const CMoipVersion &version);
     CHBMostOverIPEvent(const CMoipNetworkState &state);
     CHBMostOverIPEvent(const CMoipShutdownState &state);
     ~CHBMostOverIPEvent();

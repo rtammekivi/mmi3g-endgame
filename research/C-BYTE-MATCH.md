@@ -8817,3 +8817,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   first in a compare, both sides are `short` and the second is a call result.
 - **A global's address reloaded for the default of a choice**: write `if (c) kind = K; else kind = p->kind;`, not `?:`.
 - **A byte getter that returns `const unsigned char &`** gives the original's load order where a by-value getter loads too early.
+- **Fields read back from memory although they were just stored, from one store on**: that store goes through a reference
+  (`unsigned char &operation = message.opType; operation = value;`); plain member stores let cse forward the values. One spilled variable and swapped
+  call-saved registers all over the function came from this alone (MMI3GApplication `receive()`, 3.5 KB, matched by such single steps).
+- **A spill store in a branch's delay slot instead of before the loads above it**: read the packet through a `const CHeader &header`.

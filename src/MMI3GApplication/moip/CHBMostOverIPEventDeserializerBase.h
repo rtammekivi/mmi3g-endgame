@@ -37,6 +37,7 @@ private:
     const char *messageTypeName(unsigned type) const __asm__("FUN_08df4264");
     void dumpStatistics() __asm__("FUN_08df42d4");
     void reset() __asm__("FUN_08df4364");
+    void receive() __asm__("FUN_08df45e0");
     void onShutdownStart(int state, int length, const CMoipHeader *header, const unsigned char *data)
         __asm__("FUN_08df43f4");
     void onShutdownResult(int state, int length, const CMoipHeader *header, const unsigned char *data)
