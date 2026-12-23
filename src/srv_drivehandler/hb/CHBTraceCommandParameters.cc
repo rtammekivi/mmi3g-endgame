@@ -60,6 +60,7 @@ private:
 class CHBTraceParameter {
 public:
     void text(int id, CHBString &text) __asm__("FUN_080526dc");
+    void value(int id, int *value) __asm__("FUN_0805275c");
     int find(int id, const char **data, unsigned short *size) __asm__("FUN_08052648");
     void clear() __asm__("FUN_08052914");
     void read(CHBInputStream &stream, unsigned short id) __asm__("FUN_08052a98");
@@ -162,13 +163,17 @@ public:
     void sendResults(unsigned short index) __asm__("FUN_08053128");
     void sendParameters(unsigned short index) __asm__("FUN_080531f4");
     void readParameters(CHBInputStream &stream) __asm__("FUN_08053324");
+    void setGroup(unsigned short group) __asm__("FUN_08052e64");
+    void value(CHBTraceParameter *parameter, int *value) const __asm__("FUN_08052e78");
+    void text(CHBTraceParameter *parameter, CHBString &text) const __asm__("FUN_08052e98");
 
     int (*m_handler)(int value);
     const char *m_name;
     const char *m_help;
     CHBTraceParameterList *m_parameters;
     CHBTraceResultList *m_results;
-    int m_20;
+    unsigned short m_callId;
+    unsigned short m_group;
     unsigned short m_valueCount;
 };
 
@@ -259,3 +264,19 @@ int CHBTraceCommandRunner::run(CHBTraceCommand *command, CHBInputStream &stream)
     return result;
 }
 
+void CHBTraceCommand::setGroup(unsigned short group)
+{
+    m_group = group;
+}
+
+void CHBTraceCommand::value(CHBTraceParameter *parameter, int *value) const
+{
+    *value = 0;
+    parameter->value(m_callId, value);
+}
+
+void CHBTraceCommand::text(CHBTraceParameter *parameter, CHBString &text) const
+{
+    text = noText;
+    parameter->text(m_callId, text);
+}

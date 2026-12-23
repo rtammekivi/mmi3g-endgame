@@ -21,9 +21,8 @@ srv_drivehandler` links firmware asm with the C objects of `layout/srv_drivehand
   compare loop. A ported `asmtree-syms` line names no import and no libc.a function (`slogf`): the link has no
   unit at those addresses.
 - `QNX_usage` is `srv_drivehandler.use`, packed with `qnx_info.py --usage-raw`.
-- The asm count misses code hidden in literal pools: 59 units still carry about 100 raw function bodies after their
-  pool words (`FUN_08050ddc` holds `CHBTraceStream`'s `writeLong` at `08050e20`), most with dev-irc,
-  dev-mv2trace or MMI3GApplication twins. Convert each with its unit and name it at its own address.
+- Code hidden in literal pools (a function only a vtable or a pool word names) counts as part of the unit before it;
+  each one is named at its own address.
 
 ## Parked
 
@@ -43,10 +42,3 @@ srv_drivehandler` links firmware asm with the C objects of `layout/srv_drivehand
   `fread` into a 256-byte buffer, `break` on 0, the buffer's `CHBStream` base `write(data, n) != n` traced as an
   error, `fclose`): the code is the same but the firmware also saves `r12`, which nothing uses. A `char *p = data`
   pointer, `n` outside the loop, `while`/`> 0` forms and a `written` local do not add it.
-- `FUN_08049010`: the lifted twin's body list has stray extra ranges; the port diffs throughout.
-- `FUN_08062980` (ctor: base `FUN_080718cc(name, 13)`, vptr, `m2f8 = 0`, an 8-byte member zeroed): the firmware
-  stores the second member's low word as `mov.l r2,@(0,r1)`; two `int` stores, a pair struct with an inline ctor
-  give `@r1`, a `long long` member gives `@(0,rN)` but its own zero registers and the high word first.
-- `FUN_0805d42c` (`int Q::append(N *n)`: assert `*tail == 0` at line 60, `n->next = *tail; *tail = n; tail =
-  &n->next; return ++count;`): matches except that the firmware keeps `this` in `r8` and `n` in `r9` and builds
-  `&n->next` in `r1`; ours swaps them and steps `r8`. A free function, a `nx` local and statement orders keep ours.

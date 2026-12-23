@@ -46,6 +46,7 @@ struct CSPLoaderInfo {
 
 struct CSPDiscInfo {
     char m_0[0x17c];
+    bool operator==(const CSPDiscInfo &info) const __asm__("FUN_0806cbd8");
     void set(const CSPDiscInfo &info) { memcpy(this, &info, sizeof(info)); }
 };
 
@@ -96,6 +97,9 @@ public:
     void onNotify(const CSPLoaderRequest &request) __asm__("FUN_080632b8");
     CSPLoaderReply *createReply(const CHBStubClient *client) __asm__("FUN_08062b38");
     void attributesOf(const CHBProcess &process, int *ids, int &count) __asm__("FUN_08071958");
+    void setDiscInfo(const CSPDiscInfo &info) __asm__("FUN_08062e94");
+    void setDoor(const int &door) __asm__("FUN_08062e54");
+    void notifyAttribute(unsigned id) __asm__("FUN_08062d10");
     void deliver(CSPLoaderReply *reply) __asm__("FUN_080714a4");
 
 private:
@@ -207,5 +211,21 @@ void CSPLoaderControlStub::onNotify(const CSPLoaderRequest &request)
         }
         if (reply)
             deliver(reply);
+    }
+}
+
+void CSPLoaderControlStub::setDoor(const int &door)
+{
+    if (m_valid[2] != 2 || m_door != door) {
+        m_door = door;
+        notifyAttribute(0xc0000002);
+    }
+}
+
+void CSPLoaderControlStub::setDiscInfo(const CSPDiscInfo &info)
+{
+    if (m_valid[1] != 2 || !(m_disc == info)) {
+        m_disc.set(info);
+        notifyAttribute(0xc0000001);
     }
 }
