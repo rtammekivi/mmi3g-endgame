@@ -759,6 +759,7 @@ object bitarray .text 00029268 00029400
 object crypto .text 00029400 000294c8 .data 00081e00 00081f00 .bss 00093284 00093384
 object dynarray .text 000294c8 0002971c
 object avn_init .text 0002971c 0002978c
+object avn_max .text 0002978c 00029838
 object avn_scale_fact .text 00029838 000298dc
 object avn_scale .text 000298dc 00029984
 object avn_deinit .text 00029984 00029a00
