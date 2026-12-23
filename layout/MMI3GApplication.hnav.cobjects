@@ -9835,6 +9835,7 @@ split src/MMI3GApplication/mapviewer/CG3DModel_dtor.cc
 split src/MMI3GApplication/mapviewer/CGTextureManager_ctor.cc
 split src/MMI3GApplication/mapviewer/CGMapRedrawer_console.cc
 split src/MMI3GApplication/mapviewer/CGMapDrawContext_ctor.cc
+split src/MMI3GApplication/mapviewer/CGMapDrawContext_begin.cc
 split src/MMI3GApplication/mapviewer/CGModelShadow.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnelMgr_car.cc
 split src/MMI3GApplication/mapviewer/CGMapTextDecoder.cc
