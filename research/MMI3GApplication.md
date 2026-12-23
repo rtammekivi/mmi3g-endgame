@@ -3123,6 +3123,10 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     leaves no instruction behind.
     A never-running loop (`while (false) { }`) before, between or after the id and length reads gives 8 lines, a block
     around the three statements and a two-step `received` 4.
+    Retry 881ex, read only: the firmware's order is what an unfolded argument gives (`id = sext(data[0])` in its own
+    pseudo tied to `r5`, so its instruction keeps the lower number). `0887e638`/`0887e744` show the same: the data
+    address there is not folded into the `r6` load either. Combine links a use only to a set in the same basic block
+    and refuses a set with a second use, so look for one of the two between the argument's evaluation and the call.
 - Not functions: `088f16f0` (static initialiser), `08926694` (tail of `08926644`).
   - `0890fd28` (`processResponseDataSetReadBuffer`, 1704 instructions) and `089157b4` (`processResponse`, 1642): read,
     not written. `0890fd28` has a function-static `CPersistenceData` (guard `d_09d03c1c`, object `d_09d03c4c`, `atexit`
