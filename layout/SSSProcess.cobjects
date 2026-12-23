@@ -819,6 +819,7 @@
 080a8028 src/SSSProcess/EncoderWbe11_1497.c
 080a8040 src/SSSProcess/gdmres/GdmRes_GetResult.c
 080a8224 src/SSSProcess/gdmres/GdmRes_SetEvent.c
+080a8278 src/SSSProcess/gdmres/GdmRes_Destroy.c
 080a859c src/SSSProcess/gdmres/GdmRes_StartEvent.c
 080a85dc src/SSSProcess/EncoderWbe11_1504.c
 080a8d7c src/SSSProcess/starrec/Text_Invert.c
@@ -1210,6 +1211,7 @@
 080e65b4 src/SSSProcess/dsrservice/SSDsr_RegisterDSRCallbackEventChange.c
 080e6790 src/SSSProcess/dsrservice/SSDsr_CallWhenIdle.c
 080e6804 src/SSSProcess/dsrservice/SSDsr_FreeList.c
+080e6844 src/SSSProcess/dsrservice/SSDsr_GetStringListFromGCFStruct.c
 080e699c src/SSSProcess/dsrservice/SSDsr_StopAudio.c
 080e6a1c src/SSSProcess/dsrservice/SSDSR_GetConfigMMAPDirectory.c
 080e8898 src/SSSProcess/dsrservice/SSDsr_IsRecogResultActive.c
@@ -1506,7 +1508,10 @@
 08107b44 src/SSSProcess/starrec/DynBuf_InitString.c
 08107b98 src/SSSProcess/starrec/DynBuf_AddString.c
 08107c08 src/SSSProcess/starrec/DynBuf_AddStringInclNull.c
+08107c88 src/SSSProcess/starrec/LexNet_Free.c
+08107d98 src/SSSProcess/starrec/Lexicon_Free.c
 0810816e src/SSSProcess/DsrParam_2487.c
+08108184 src/SSSProcess/starrec/PNet_AddText.c
 0810835c src/SSSProcess/starrec/PNet_GetBit.c
 08108370 src/SSSProcess/starrec/PNet_AddConverted.c
 08108488 src/SSSProcess/starrec/PNet_SameText.c
@@ -1559,6 +1564,7 @@
 0810d93c src/SSSProcess/DsrPhase_GetF8.c
 0810d94c src/SSSProcess/starrec/Frames_Shift.c
 0810d9a4 src/SSSProcess/starrec/Decoder_Free.c
+0810da0c src/SSSProcess/starrec/Decoder_Create.c
 0810db54 src/SSSProcess/starrec/Feat_Free.c
 0810dc28 src/SSSProcess/DsrPhase_2568.c
 0810df00 src/SSSProcess/starrec/Decoder_ResetHyps.c
