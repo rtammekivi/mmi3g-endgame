@@ -4768,3 +4768,9 @@ Differences are the number of instructions of the best draft that differ.
     arrays, a value initialised struct of two or three words, nested structs.
   - `08eef930` (`CSensorAdapter`: address and size of a part of the shared navigation memory): `*data = 0` is stored before the arguments are set
     up in the firmware, here after them. Ruled out: every order of the four initialisations.
+  - `08ef577c` (`mostFillTexts` of mmi_most_strlist, prototype in `mmiMostOrder.h`): `next->m_previous = 0` is stored before the two list
+    words in the firmware, after them here. Ruled out: every order and chain of the three clears, start pointer shapes.
+  - `08ef5b7c` (copy of a `SMostGuidance` out of a `SMostTarget`): the amount is stored right after its load in the firmware, after the loop
+    test here. Ruled out: `while`, outer index, test on the source amount, a source pointer.
+  - `08ef6008` (`mostSetState`): `state == 4 && value > 0` lands in r7 and is reused for the zero stores at 16, 20 and 52, with a zero of its own for the
+    byte at 36; here one zero in r2 serves all four. Ruled out: orders of the stores, `strcpy(x, "")`, one byte `memset`.

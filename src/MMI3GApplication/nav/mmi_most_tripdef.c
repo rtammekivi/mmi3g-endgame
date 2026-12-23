@@ -57,25 +57,25 @@ int mostIsSameLocation(const SMostLocation *first, const SMostLocation *second)
     return 1;
 }
 
-static inline int readArea(SMostArea *area, const SMostLocation *location)
+static inline int readArea(SMostArea *area, const SMostTarget *target)
 {
     const char *name = 0;
     area->m_kind = 0;
-    int kind = location->m_kind;
+    int kind = target->m_guidance.m_type;
     switch (kind) {
     case 130:
     case 131:
-        if (!mostReadGeoPosition(&area->m_first, location)) {
+        if (!mostReadGeoPosition(&area->m_first, &target->m_location)) {
             if (kind == 131) {
                 memcpy(area->m_name, s_name, 5);
             } else {
-                name = mostFindEntry(location, 260, 0, 0);
+                name = mostFindEntry(&target->m_location, 260, 0, 0);
                 if (name) {
                     strncpy(area->m_name, name, sizeof(area->m_name));
                     area->m_name[31] = 0;
                 }
             }
-            const char *radius = mostFindEntry(location, 259, 0, 0);
+            const char *radius = mostFindEntry(&target->m_location, 259, 0, 0);
             if (radius && *radius)
                 area->m_radius = atoi(radius);
             else
@@ -86,10 +86,10 @@ static inline int readArea(SMostArea *area, const SMostLocation *location)
         }
         break;
     case 2:
-        name = mostFindEntry(location, 260, 0, 0);
-        if (!name && !mostReadGeoPosition(&area->m_first, location)) {
+        name = mostFindEntry(&target->m_location, 260, 0, 0);
+        if (!name && !mostReadGeoPosition(&area->m_first, &target->m_location)) {
             area->m_radius = 50;
-            const char *radius = mostFindEntry(location, 123, 0, 0);
+            const char *radius = mostFindEntry(&target->m_location, 123, 0, 0);
             if (radius && *radius)
                 area->m_radius = atoi(radius) * 10;
             area->m_kind = 3;
@@ -98,12 +98,12 @@ static inline int readArea(SMostArea *area, const SMostLocation *location)
     case 0:
         area->m_radius = 0;
         if (!name)
-            name = mostFindEntry(location, 260, 0, 0);
+            name = mostFindEntry(&target->m_location, 260, 0, 0);
         if (name) {
             strncpy(area->m_name, name, sizeof(area->m_name));
             area->m_name[31] = 0;
             int corners;
-            if (mostReadCorners(location, &corners, &area->m_first, &area->m_second) == 2 && corners == 3) {
+            if (mostReadCorners(&target->m_location, &corners, &area->m_first, &area->m_second) == 2 && corners == 3) {
                 area->m_kind = 2;
                 break;
             }
@@ -117,13 +117,13 @@ static inline int readArea(SMostArea *area, const SMostLocation *location)
     return area->m_kind;
 }
 
-int mostAddDestination(SMostTrip *trip, const SMostLocation *location, int id)
+int mostAddDestination(SMostTrip *trip, const SMostTarget *target, int id)
 {
     if (!trip) {
         navTrace(&mostError, s_file, 230, 0);
         return -1;
     }
-    if (!location) {
+    if (!target) {
         navTrace(&mostError, s_file, 231, 1);
         return -2;
     }
@@ -138,7 +138,7 @@ int mostAddDestination(SMostTrip *trip, const SMostLocation *location, int id)
     trip->m_id = id ? id : 1;
     SMostArea area;
     memset(&area, 0, sizeof(area));
-    int areaKind = readArea(&area, location);
+    int areaKind = readArea(&area, target);
     trip->m_serial++;
     if (areaKind > 1) {
         if (trip->m_areas.m_amount > 7) {
@@ -151,7 +151,7 @@ int mostAddDestination(SMostTrip *trip, const SMostLocation *location, int id)
     }
     int i;
     for (i = 0; i < 30; i++) {
-        if (trip->m_entries[i].m_destination != -1 && mostIsSameLocation(location, &trip->m_entries[i].m_location)
+        if (trip->m_entries[i].m_destination != -1 && mostIsSameLocation(&target->m_location, &trip->m_entries[i].m_target.m_location)
             && trip->m_entries[i].m_areas.m_amount <= 0)
             break;
     }
@@ -171,9 +171,9 @@ int mostAddDestination(SMostTrip *trip, const SMostLocation *location, int id)
             (29 - trip->m_amount) * sizeof(SMostTripEntry));
         trip->m_entries[trip->m_amount].m_destination = -1;
     }
-    memcpy(&trip->m_entries[trip->m_amount].m_location, location, sizeof(*location));
+    memcpy(&trip->m_entries[trip->m_amount].m_target, target, sizeof(*target));
     memcpy(&trip->m_entries[trip->m_amount].m_areas, &trip->m_areas, sizeof(trip->m_areas));
-    trip->m_entries[trip->m_amount++].m_location.m_serial = trip->m_serial;
+    trip->m_entries[trip->m_amount++].m_target.m_guidance.m_serial = trip->m_serial;
     trip->m_areas.m_amount = 0;
     return 0;
 }
@@ -256,7 +256,7 @@ int mostGetProgress(SMostTrip *trip, int *serial, int *areaSerial)
         if (destination == trip->m_entries[index].m_destination) {
             int table = currentTable();
             if (serial)
-                *serial = trip->m_entries[index].m_location.m_serial;
+                *serial = trip->m_entries[index].m_target.m_guidance.m_serial;
             if (table == -1)
                 return 0;
             int mask;

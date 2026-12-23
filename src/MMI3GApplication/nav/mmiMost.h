@@ -27,11 +27,22 @@ typedef struct SMostLocationEntry {
 
 typedef struct SMostLocation {
     SMostLocationEntry m_entries[8];
-    int m_1088[2];
-    int m_kind;
-    char m_1100[136];
-    int m_serial;
+    int m_1088;
+    int m_1092;
 } SMostLocation;
+
+typedef struct SMostGuidance {
+    int m_type;
+    int m_amount;
+    int m_values[32];
+    int m_136;
+    int m_serial;
+} SMostGuidance;
+
+typedef struct SMostTarget {
+    SMostLocation m_location;
+    SMostGuidance m_guidance;
+} SMostTarget;
 
 typedef struct SMostDestination {
     STmcPosition m_position;
@@ -46,7 +57,7 @@ typedef struct SMostDestination {
     int m_120;
     short m_124;
     short m_126;
-    SMostLocationEntry m_entries[8];
+    SMostLocation m_location;
 } SMostDestination;
 
 typedef struct SMostArea {
@@ -65,7 +76,7 @@ typedef struct SMostAreas {
 
 typedef struct SMostTripEntry {
     int m_destination;
-    SMostLocation m_location;
+    SMostTarget m_target;
     SMostAreas m_areas;
 } SMostTripEntry;
 
@@ -121,7 +132,7 @@ void mostResetMemory(SMostMemory *memory) __asm__("FUN_08ef0d8c");
 SMostMemory *mostGetMemory(unsigned *size) __asm__("FUN_08ef0e44");
 void mostResetTrip(SMostTrip *trip, int hasEntries) __asm__("FUN_08ef0edc");
 int mostIsSameLocation(const SMostLocation *first, const SMostLocation *second) __asm__("FUN_08ef0f44");
-int mostAddDestination(SMostTrip *trip, const SMostLocation *location, int id) __asm__("FUN_08ef0ffc");
+int mostAddDestination(SMostTrip *trip, const SMostTarget *target, int id) __asm__("FUN_08ef0ffc");
 int mostIsTripComplete(const SMostTrip *trip) __asm__("FUN_08ef1408");
 int mostCleanTrips(SMostTrip *trip, int *unused) __asm__("FUN_08ef1468");
 int mostGetProgress(SMostTrip *trip, int *serial, int *areaSerial) __asm__("FUN_08ef157c");

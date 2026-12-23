@@ -37,7 +37,7 @@ void mostClearDestination(SMostDestination *destination)
     destination->m_secondCorner = tmcNoPosition;
     destination->m_124 = 0;
     destination->m_126 = 0;
-    destination->m_entries[0].m_kind = 0;
+    destination->m_location.m_entries[0].m_kind = 0;
 }
 
 const char *mostFindEntry(const SMostLocation *location, int kind, const SMostLocationEntry **entry,
@@ -72,7 +72,7 @@ const char *mostFindEntry(const SMostLocation *location, int kind, const SMostLo
 
 void mostSetCountry(SMostDestination *destination, const char *text, int value)
 {
-    SMostLocationEntry *entry = destination->m_entries;
+    SMostLocationEntry *entry = destination->m_location.m_entries;
     strcpy(entry->m_text, text);
     entry->m_kind = 1;
     entry->m_value = value;
@@ -83,10 +83,10 @@ void mostSetCountry(SMostDestination *destination, const char *text, int value)
 int mostSetCity(SMostDestination *destination, const char *text, const char *addition, int value)
 {
     SMostLocationEntry *entry;
-    if (destination->m_entries[0].m_kind == 1)
-        entry = &destination->m_entries[1];
+    if (destination->m_location.m_entries[0].m_kind == 1)
+        entry = &destination->m_location.m_entries[1];
     else
-        entry = &destination->m_entries[0];
+        entry = &destination->m_location.m_entries[0];
     strcpy(entry->m_text, text);
     entry->m_kind = 2;
     entry->m_value = value;
@@ -112,7 +112,7 @@ int mostCutDestination(SMostDestination *destination, int kind, int isComplete)
         destination->m_52 = 0;
     }
     int i;
-    for (i = 0; i < 8 && destination->m_entries[i].m_kind && destination->m_entries[i].m_kind != kind; i++)
+    for (i = 0; i < 8 && destination->m_location.m_entries[i].m_kind && destination->m_location.m_entries[i].m_kind != kind; i++)
         ;
     if (i > 7) {
         navTrace(&mostError, s_file, 534, i);
@@ -120,7 +120,7 @@ int mostCutDestination(SMostDestination *destination, int kind, int isComplete)
     }
     i++;
     if (i <= 7)
-        destination->m_entries[i].m_kind = 0;
+        destination->m_location.m_entries[i].m_kind = 0;
     return 0;
 }
 
@@ -183,13 +183,13 @@ int mostSetPosition(SMostDestination *destination, const STmcPosition *position,
         destination->m_secondCorner = tmcNoPosition;
     }
     int i;
-    for (i = 0; i < 8 && destination->m_entries[i].m_kind && destination->m_entries[i].m_kind != 124; i++)
+    for (i = 0; i < 8 && destination->m_location.m_entries[i].m_kind && destination->m_location.m_entries[i].m_kind != 124; i++)
         ;
     if (i > 7) {
         navTrace(&mostError, s_file, 720, i);
         return -2;
     }
-    SMostLocationEntry *entry = &destination->m_entries[i];
+    SMostLocationEntry *entry = &destination->m_location.m_entries[i];
     int x;
     int y;
     toScreen(position, &x, &y);
@@ -197,7 +197,7 @@ int mostSetPosition(SMostDestination *destination, const STmcPosition *position,
     entry->m_kind = 124;
     i++;
     if (i <= 7)
-        destination->m_entries[i].m_kind = 0;
+        destination->m_location.m_entries[i].m_kind = 0;
     return 0;
 }
 
