@@ -263,6 +263,7 @@ object vgpathquery .text 000295a8 00029b24
 object vgpaintapi .text 00029b24 0002a150
 object vgformat .text 0002a150 0002a6ec
 object vgcontext .text 0002a6ec 0002af58
+object vgcontextcreate .text 0002af58 0002b424
 object vgapicontext .text 0002b424 0002bda0
 object vgbackend .text 0002bda0 0002c720
 object vgimage .text 0002c720 0002cb60
