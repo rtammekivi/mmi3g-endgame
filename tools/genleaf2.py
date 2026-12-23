@@ -4,7 +4,7 @@ sys.path.insert(0, "tools")
 import clscheck
 import liftsimple
 
-d = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+d = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 out = {}
 for f in sorted(glob.glob(d + "FUN_*.S")):
     name = os.path.basename(f)[:-2]

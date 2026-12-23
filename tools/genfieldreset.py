@@ -10,7 +10,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ""))
 import clscheck
 
-D = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+D = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 HEAD = ("/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing "
         "-fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */\n"
         "/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */\n"

@@ -15,7 +15,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import funcheck
 
-ASM = os.environ.get('GEN_ASM', 'out/build/SSSProcess/asm/seg0/')
+ASM = os.environ.get('GEN_ASM', 'out/build-hnav/SSSProcess/asm/seg0/')
 FLAGS = '-gcc=3.4 -Os -fno-gcse -fno-omit-frame-pointer'
 HEAD = '/* cflags: %s */\n#define F(p, o, t) (*(t *)((char *)(p) + (o)))\n' % FLAGS
 SIZES = {'int': 4, 'unsigned short': 2, 'short': 2}

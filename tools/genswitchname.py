@@ -4,7 +4,7 @@ sys.path.insert(0, "tools")
 import clscheck
 from classdb import fw, off
 
-d = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+d = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 only = set(open(sys.argv[2]).read().split()) if len(sys.argv) > 2 else None
 HEAD = "/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */\n\n"
 

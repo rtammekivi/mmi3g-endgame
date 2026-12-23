@@ -3,7 +3,7 @@ import re, sys, os, pickle, subprocess
 sys.path.insert(0, "tools")
 import clscheck
 
-D = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
+D = os.environ.get("GEN_ASM", "out/build-hnav/MMI3GApplication/asm/seg0/")
 out = sys.argv[1]
 lo, hi = sys.argv[2], sys.argv[3]
 s, f = pickle.load(open('out/asmindex.pkl', 'rb'))
