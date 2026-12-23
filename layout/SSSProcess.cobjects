@@ -1568,6 +1568,7 @@
 08104684 src/SSSProcess/starrec/Rps_AppendParam.c .rodata=08179fb0
 081047b4 src/SSSProcess/starrec/Rps_Concat.c
 08104878 src/SSSProcess/starrec/Rps_GetParams.c
+08104c0c src/SSSProcess/starrec/Rps_SetParams.c
 08105208 src/SSSProcess/DsrParam_2434.c
 08105230 src/SSSProcess/DsrParam_2435.c
 08105264 src/SSSProcess/DsrParam_2436.c
