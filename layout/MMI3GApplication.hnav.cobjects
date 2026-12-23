@@ -10350,6 +10350,7 @@ split src/MMI3GApplication/mapviewer/CGCollector_processPendingLayers.cc
 split src/MMI3GApplication/mapviewer/CGCollector_updateLayers.cc
 split src/MMI3GApplication/mapviewer/CGCollector_lifetime.cc
 split src/MMI3GApplication/mapviewer/CGCollector_setZoomLevels.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleHandler_dtor.cc
 split src/MMI3GApplication/nav/CCollationTablePool.cc
 split src/MMI3GApplication/nav/CCollationTables.cc
 split src/MMI3GApplication/nav/collationCharacters.cc

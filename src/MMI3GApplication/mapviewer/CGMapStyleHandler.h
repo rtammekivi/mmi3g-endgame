@@ -6,7 +6,9 @@
 #include "CGMapStyleAreaHandler.h"
 #include "CGMapStylePOI.h"
 #include "CGMapStylePOIHandler.h"
+#include "CGMapStyle3DMarker.h"
 #include "CGMapStyleCity.h"
+#include "CGMapStyleManeuver.h"
 #include "CGMapStyleRouteTraces.h"
 #include "CGMapStyleStreetHandler.h"
 #include "CGMapStyleStreetSignHandler.h"
@@ -80,6 +82,31 @@ public:
 
 private:
     int m_reserved[6];
+};
+
+class CGMapStyleContainer : public CGMapStylePoint {
+public:
+    CGMapStyleContainer(CGMapPointContext *context);
+
+private:
+    int m_reserved[6];
+};
+
+class CGMapStyleScales {
+public:
+    ~CGMapStyleScales();
+
+private:
+    int m_reserved[35];
+};
+
+class CGMapStyleScrolling : public CGMapStyle {
+public:
+    CGMapStyleScrolling(CGMapPointContext *context);
+    virtual ~CGMapStyleScrolling();
+
+private:
+    int m_reserved[4];
 };
 
 class CGMapStyleHandler : public CGMapPointContext {
@@ -190,14 +217,13 @@ private:
     int m_bothSidesEventCount;
     CGMapStyleEvent *m_bothSidesRouteEvents;
     int m_bothSidesRouteEventCount;
-    int m_maneuver[13];
+    CGMapStyleManeuver m_maneuver;
     CGMapStyle *m_1532;
     int m_1536;
     int m_isRouteStyleForced;
     int m_1544[39];
     CGMapStylePOI m_tunnelPoint;
-    CGMapStyle m_defaultStyle;
-    int m_1788[6];
+    CGMapStyleContainer m_defaultStyle;
     CGMapStylePOI *m_eventPoints;
     unsigned m_eventPointCount;
     const unsigned *m_eventMap;
@@ -216,18 +242,22 @@ private:
     CGMapStyleEventLine *m_bothSidesRouteEventLines;
     int m_bothSidesRouteEventLineCount;
     CGMapStyleStreetSignHandler m_signs;
-    int m_2044[49];
+    CGMapStyleScales m_defaultScales;
+    CGMapStyleCrosshair3D m_crosshair;
+    CGMapStyleCarsor3D m_carsor;
     CGMapStyleRouteTraces m_defaultTraces;
     int m_isCarsorVisible;
     int m_namingAttributes[NamingCount];
     unsigned m_maximumScale;
-    int m_2336[10];
+    int m_2336;
+    int m_2340;
+    int m_2344[8];
     int m_targetMode;
     int m_2380[2];
     float m_density;
     int m_isReloadNeeded;
     int m_2396[3];
-    int m_scrolling[7];
+    CGMapStyleScrolling m_scrolling;
     int m_isScaleChanged;
     int m_isStyleChanged;
 };
