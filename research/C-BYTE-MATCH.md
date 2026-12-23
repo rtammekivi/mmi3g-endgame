@@ -10930,3 +10930,9 @@ from the final code.
 - **Stack parameter copied to an own frame slot**: a parameter passed on the stack that is loaded at entry, stored to a
   frame slot and read back from there is `T *const`: a `const` parameter gets no equivalence with its home slot, so
   reload spills it anew. Without `const` it is read from the home slot (`CGGRImageInstanceGroup::drawShadows`).
+- Stack slots tell which temporaries are named and which type they have. A slot is reused after its statement only when the
+  type has a destructor (even an empty inline one); nested inline calls allocate the outer result first
+  (`shadow = moved(moved(area, offset), shadowOffset)`), and an inline helper swaps registers a written-out call does not.
+- Two uses of a member at a large offset, both loaded through r0 instead of sharing a base: `-fno-cse-skip-blocks`.
+- The check skips functions without an address: a virtual or template function needs its mangled name in asmtree-syms, or
+  it is neither compared nor linked.
