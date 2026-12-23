@@ -10927,3 +10927,6 @@ from the final code.
   the prologue copies the parameters in declaration order. Move it through the list (after the limits, before the flags) before trying
   casts, unions or wrapper classes. The order of the members a constructor stores hints at the original list.
 - An `add #64,r10` on a pointer parameter's last use where the original copies it first (`mov r10,r1; add #64,r1`) is a `*const` parameter.
+- **Stack parameter copied to an own frame slot**: a parameter passed on the stack that is loaded at entry, stored to a
+  frame slot and read back from there is `T *const`: a `const` parameter gets no equivalence with its home slot, so
+  reload spills it anew. Without `const` it is read from the home slot (`CGGRImageInstanceGroup::drawShadows`).

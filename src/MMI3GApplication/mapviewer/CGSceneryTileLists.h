@@ -70,6 +70,12 @@ struct CScreenPoint {
     ~CScreenPoint() {}
     int x() const { return m_x; }
     int y() const { return m_y; }
+    CScreenPoint &operator+=(const CScreenPoint &other)
+    {
+        m_x += other.m_x;
+        m_y += other.m_y;
+        return *this;
+    }
     CScreenPoint operator+(const CScreenPoint &other) const
     {
         return CScreenPoint(m_x + other.m_x, m_y + other.m_y);
@@ -99,6 +105,7 @@ struct CScreenSize {
     CScreenSize(int width, int height) : m_width(width), m_height(height) {}
     CScreenSize() {}
     ~CScreenSize() {}
+    bool isEmpty() const { return m_width == 0 || m_height == 0; }
     int width() const { return m_width; }
     int height() const { return m_height; }
 
@@ -112,6 +119,7 @@ struct CScreenRect {
     CScreenRect intersect(const CScreenRect &other) const __asm__("FUN_08cfd3e4");
     const CScreenPoint &origin() const { return m_origin; }
     const CScreenSize &size() const { return m_size; }
+    bool isEmpty() const { return m_size.isEmpty(); }
     int x() const { return m_origin.x(); }
     int y() const { return m_origin.y(); }
     int right() const { return m_origin.x() + m_size.width(); }

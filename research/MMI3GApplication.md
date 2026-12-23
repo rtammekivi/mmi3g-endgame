@@ -5838,3 +5838,5 @@ Differences are the number of instructions of the best draft that differ. The fl
   the scale's address in r11, the next scale's in r8, shrink in r12, raise in r13.
 - 092fa2e4 (`CG3DRenderer::heightAt` with a hint): 12 lines: the place of the first trace's text load, and `add #-4,r15`
   ahead of the nested `tileIndex` call.
+- 0931e8a8 (`CGGRBitmapInstance` constructor): 11 of 216 lines: r8 and r9 swapped for the addresses of the temporary point
+  and of the shadow's rect. Ruled out: named points, sizes and rects, the sum's order, the corner loop's forms.
