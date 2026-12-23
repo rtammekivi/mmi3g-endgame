@@ -40,7 +40,7 @@ typedef struct {
 } O;
 
 extern char *StarRec_PAL_strncpy(char *, const char *, unsigned);
-extern int get_global_param(O *, int, int, void *, void *) __asm__("FUN_000049e8");
+extern int get_global_param(O *, int, int, void *, void *);
 extern int get_range_param(void *, int, void *, void *),
     get_reduction_param(void *, int, void *, void *) __asm__("FUN_00022c48"),
     get_delay_param(void *, int, void *, void *), get_coupling_param(void *, int, void *, void *),

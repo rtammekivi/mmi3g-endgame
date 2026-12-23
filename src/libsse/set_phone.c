@@ -35,7 +35,7 @@ typedef struct {
 extern unsigned int StarRec_PAL_strlen(const char *s);
 extern int StarRec_PAL_strncmp(const char *a, const char *b, unsigned int n);
 extern int sseSetData(SseHandle *h, int id, int channel, int size, const void *buf);
-extern const char g_no_bsd[] __asm__("d_000340d8") __attribute__((visibility("hidden")));
+extern const char g_no_bsd[] __attribute__((visibility("hidden")));
 
 int set_phone(SseHandle *h, const char *id, unsigned int size)
 {
