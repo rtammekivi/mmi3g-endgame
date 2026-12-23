@@ -3977,6 +3977,11 @@ Parked functions, with the best attempt and what was ruled out:
 
 - Parked: `083bd4c8` (`CHBEZWorkerThread::setDefaultPreferences`, 45 lines differ: the shared zero is spilled and rematerialised in `r9` in
   the firmware, in `r1`/`r2` in ours. About 200 statement orders, `int` locals for the zero and grouped assignments ruled out).
+  Retry 881: the firmware loads the zero into `r9` in the delay slot of the call before its use both times (`readStyle`
+  for the three style stores, the trace call for the focus width) and uses `r9` for the `preferences + 0x47c` address in
+  between, so it has two zero pseudos that each cross a call. Ours has one for all four stores (cse joins them over the
+  whole body, 5 calls), which gets no register and is reloaded into `r2` and `r1`. Ruled out: a zero local set before
+  `readStyle`, a `panel` local passed to both read calls and stored, a width local set before the trace (all the same code).
 - Parked: `083b703c` (`CHBEZUIObserver::openTextEditor(int, const CBrowserTextEditEvent *)`, 34 of 285 lines differ, all in the argument
   setup of the first trace: the firmware loads `m_height`, `m_x`, `m_y` before `m_width` and keeps the width in `r4`. Which values are
   locals and in what order, about 440 combinations, ruled out).
