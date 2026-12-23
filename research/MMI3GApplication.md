@@ -5449,9 +5449,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - `092b38f0` (`CGGRLineRenderer::joinNormal`, 11 of 202 lines). The copy of 1.0 for `1 - projection` is loaded before the
   first subtraction in ours, right before the use in the firmware. Moving the cross product, scalar or class
   operands, a separate zero and other operand orders were tried.
-- `092bdb00`, `092be59c`, `092bf1d4`, `092c8dc8`, `092c9888` and `092ca45c` (`CGGRLineRenderer::drawStrip<Walker, 0, Kind,
-  eJoinMitered>`, the six rounded mitered instances; the template is `CGGRLineRenderer_strips.cc`, which instantiates the 30
-  matching ones).
 - `092cc240` (`CGGRLineRenderer::addLine<CGGRPointWalker, eVertexStart, 1>`) and `092cd498` (the same with 0): 19 of 386 lines. In
   the loop of the uncollected branch the firmware keeps the address of `x` in r13 and reaches `y` through r0; ours is the other way
   round. The template is `CGGRLineRenderer_lines.cc`, all its other instances match. Ruled out: declaration order, initialised

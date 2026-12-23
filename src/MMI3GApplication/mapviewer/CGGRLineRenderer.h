@@ -185,16 +185,14 @@ private:
     template <int Kind, int IsShort>
     void addVertex(const CGGRValue &x, const CGGRValue &y, const CGGRValue &position)
     {
-        put(x.value());
-        put(y.value());
         if (Kind == eVertexStart) {
+            put(x.value());
+            put(y.value());
             put(position.value());
             if (!IsShort)
                 put(position.value());
-        } else if (!IsShort || Kind == eVertexTextured) {
-            put(x.value());
-            put(y.value());
-        }
+        } else
+            addVertex(x, y, IsShort ? Kind : (int)eVertexTextured);
     }
 
     void put(const float &value)
