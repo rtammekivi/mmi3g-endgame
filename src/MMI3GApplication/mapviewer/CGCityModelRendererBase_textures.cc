@@ -42,7 +42,7 @@ int CGCityModelRendererBase::activateTexture(int index, int array, int isAlphaTe
     if (memcmp(&material.m_texture, &m_texture, sizeof(m_texture)) != 0) {
         m_isTextureActive = isActive;
         m_texture = material.m_texture;
-        if ((material.m_49 >> 1 & 1) != 0 && m_textures.bind(material.m_texture, &material.m_textureSlot) != 0) {
+        if ((material.m_flags >> 1 & 1) != 0 && m_textures.bind(material.m_texture, &material.m_textureSlot) != 0) {
             m_isTextureActive = 1;
             trace.info(textBound, material.m_texture.m_layer, material.m_texture.m_tile, material.m_texture.m_index,
                        index, array);

@@ -33,14 +33,22 @@ private:
 typedef CGSceneryContainerPointer<CGSceneryContainer> CGSceneryTilePointer;
 typedef CGSceneryContainerPointer<CGSceneryImageContainer> CGSceneryImagePointer;
 
-class CGCityVertexRanges {
-public:
-    CGCityVertexRanges(int isSorted);
-    ~CGCityVertexRanges();
+struct CGCityTransparentBuilding {
+    CGCityTransparentBuilding() __asm__("FUN_09362724");
 
-private:
-    int m_0[8];
+    int m_tile;
+    int m_building;
+    float m_distance;
 };
+
+struct CGCityCompareDistances {
+    int operator()(const CGCityTransparentBuilding &a, const CGCityTransparentBuilding &b) const;
+};
+
+typedef CHBSortedList<CGCityTransparentBuilding, CGCityCompareDistances> CGCityTransparentBuildings;
+template <> CGCityTransparentBuildings::CHBSortedList(int allowsDuplicates);
+template <> CGCityTransparentBuildings::~CHBSortedList();
+template <> const CGCityTransparentBuilding &CHBList<CGCityTransparentBuilding>::operator[](int index) const;
 
 class CGCityTileAreas {
 public:
@@ -76,10 +84,10 @@ public:
     virtual void setVisibleSpots(const CGCitySpotPositions &positions) __asm__("FUN_09364124");
     virtual void v7();
     virtual void v8();
-    virtual void v9();
+    virtual void render() __asm__("FUN_093670a4");
     virtual void v10();
-    virtual void v11();
-    virtual void v12();
+    virtual void renderPlane(const CScreenRect &area, const CScreenPoint &transition) __asm__("FUN_09366700");
+    virtual void renderBuilding(unsigned long long id) __asm__("FUN_09367584");
     virtual void drawSides(const CGSceneryScreenPoint &direction) __asm__("FUN_0936434c");
     virtual void v14();
     virtual int findBuilding(unsigned long long id, CGCityBuildingSize &size) __asm__("FUN_09363424");
@@ -101,6 +109,7 @@ public:
     virtual void setTextureCoordinatePointer(int index, int array) = 0;
 
 protected:
+    void renderTransparentBuildings() __asm__("FUN_09366c70");
     int detailLevel(unsigned levels, unsigned alternateLevels, float distance) const __asm__("FUN_0936478c");
     float visibility(unsigned type, const float *position, float radius, float distance, float fadeLength) const
         __asm__("FUN_09363150");
@@ -115,7 +124,7 @@ protected:
 
     CGCityMaterialColors m_defaultMaterial;
     CGCityMaterialColors m_defaultLandUseMaterial;
-    CGCityVertexRanges m_ranges;
+    CGCityTransparentBuildings m_transparentBuildings;
     CGSceneryImageManager m_textures;
     float m_292;
     CGSceneryPoint m_scale;

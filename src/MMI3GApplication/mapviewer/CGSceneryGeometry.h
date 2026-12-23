@@ -33,6 +33,7 @@ struct CGSceneryPoint;
 struct CGSceneryBox {
     CGSceneryBox() __asm__("FUN_093c6244");
     CGSceneryPoint size() const __asm__("FUN_093c6360");
+    CGSceneryPoint centre() const __asm__("FUN_093c6324");
 
     float m_minimum[3];
     float m_maximum[3];
@@ -89,6 +90,7 @@ struct CGSceneryPoint {
     float y() const { return m_y; }
     float z() const { return m_z; }
     int isSame(const CGSceneryPoint &other, float tolerance) const __asm__("FUN_093c73d4");
+    CGSceneryPoint operator+(const CGSceneryPoint &other) const __asm__("FUN_093c7390");
 
     float m_x;
     float m_y;
@@ -108,8 +110,8 @@ struct CGSceneryObject {
     CGSceneryPoint m_size;
     CGSceneryBox m_box;
     int m_60[2];
-    float m_top;
-    int m_72;
+    float m_alpha;
+    int m_level;
     float m_elevation;
     CGSceneryNamingHint m_hint;
 };
@@ -128,10 +130,13 @@ struct CGSceneryBuilding {
     CGSceneryOutlines m_outlines;
 };
 
+struct CScreenRect;
+
 struct CGSceneryArea {
     CGSceneryArea();
     ~CGSceneryArea() {}
     CGSceneryArea &operator=(const CGSceneryArea &other) __asm__("FUN_080bbd40");
+    CScreenRect intersect(const CScreenRect &other) const __asm__("FUN_08cfd3e4");
 
     int m_x;
     int m_y;
@@ -140,10 +145,12 @@ struct CGSceneryArea {
 };
 
 struct CGSceneryImage {
-    CGSceneryImage() : m_layer(0), m_tile(0) {}
+    CGSceneryImage() : m_x(0), m_y(0) {}
+    int x() const { return m_x; }
+    int y() const { return m_y; }
 
-    int m_layer;
-    int m_tile;
+    int m_x;
+    int m_y;
     CGSceneryArea m_area;
     int m_texture;
 };
@@ -175,11 +182,11 @@ struct CGSceneryMaterial {
         m_shininess = other.m_shininess;
         m_texture = other.m_texture;
         m_textureSlot = other.m_textureSlot;
-        m_36 = other.m_36;
-        m_40 = other.m_40;
-        m_44 = other.m_44;
-        m_48 = other.m_48;
-        m_49 = other.m_49;
+        m_level = other.m_level;
+        m_pass = other.m_pass;
+        m_landUse = other.m_landUse;
+        m_mode = other.m_mode;
+        m_flags = other.m_flags;
         return *this;
     }
 
@@ -189,11 +196,11 @@ struct CGSceneryMaterial {
     unsigned char m_shininess;
     CGSceneryTextureId m_texture;
     mutable int m_textureSlot;
-    int m_36;
-    int m_40;
-    int m_44;
-    unsigned char m_48;
-    unsigned char m_49;
+    int m_level;
+    int m_pass;
+    int m_landUse;
+    unsigned char m_mode;
+    unsigned char m_flags;
 };
 
 struct CGSceneryRange {
@@ -204,17 +211,24 @@ struct CGSceneryRange {
 struct CGSceneryRangeEntry {
     CGSceneryRangeEntry();
     CGSceneryRangeEntry(const CGSceneryRangeEntry &other);
-    ~CGSceneryRangeEntry() {}
+    CGSceneryRangeEntry(const int &key, const CGSceneryRange &value);
+    ~CGSceneryRangeEntry();
     CGSceneryRangeEntry &operator=(const CGSceneryRangeEntry &other);
 
     int m_key;
     CGSceneryRange m_value;
 };
 
+template <> const CGSceneryRangeEntry &CHBList<CGSceneryRangeEntry>::operator[](int index) const;
+template <>
+int CHBSortedList<CGSceneryRangeEntry, CHBCompareEntries<CGSceneryRangeEntry, CHBCompareKeys<int> > >::find(
+    const CGSceneryRangeEntry &value) const;
+
 struct CGSceneryRangeMap
     : CHBSortedList<CGSceneryRangeEntry, CHBCompareEntries<CGSceneryRangeEntry, CHBCompareKeys<int> > > {
     CGSceneryRangeMap();
     ~CGSceneryRangeMap();
+    int indexOf(const int &key) const { return find(CGSceneryRangeEntry(key, CGSceneryRange())); }
 };
 
 struct CGSceneryMesh {

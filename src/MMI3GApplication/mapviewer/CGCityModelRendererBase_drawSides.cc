@@ -51,7 +51,7 @@ void CGCityModelRendererBase::drawSides(const CGSceneryScreenPoint &direction)
         const CGSceneryBuildings &buildings = tile.buildings();
         for (int j = 0; j < buildings.count(); j++) {
             const CGSceneryBuilding &building = buildings[j];
-            if (building.m_object.m_top > 0) {
+            if (building.m_object.m_alpha > 0) {
                 glPushMatrix();
                 glTranslatef(building.m_object.m_0[0], building.m_object.m_0[1],
                              building.m_object.m_0[2] + building.m_object.m_elevation);

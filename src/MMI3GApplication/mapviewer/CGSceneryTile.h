@@ -37,6 +37,8 @@ struct CGSceneryFigures : CHBList<CGSceneryFigure> {
     ~CGSceneryFigures();
 };
 
+template <> const CGSceneryImage &CHBList<CGSceneryImage>::operator[](int index) const;
+
 struct CGSceneryImages : CHBList<CGSceneryImage> {
     CGSceneryImages();
     ~CGSceneryImages();
@@ -59,6 +61,11 @@ public:
     const CGSceneryBuildings &buildings() const { return m_buildings; }
     int hasSides() const { return m_hasSides; }
     const CGSceneryBuffers &buffers() const { return m_buffers; }
+    const CGSceneryMeshes &meshes() const { return m_meshes; }
+    const CGSceneryImages &images() const { return m_images; }
+    const CGSceneryPoint &origin() const { return m_origin; }
+    const CGSceneryBox &box() const { return m_box; }
+    const float &height() const { return m_height; }
     const CGSceneryMesh &mesh(int array) const { return m_meshes[array]; }
 
 protected:
