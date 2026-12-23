@@ -9767,6 +9767,7 @@ split src/MMI3GApplication/mapviewer/CGMapName.cc
 split src/MMI3GApplication/mapviewer/CGMapCollision_entries.cc
 split src/MMI3GApplication/mapviewer/CGMapCollision_check.cc
 split src/MMI3GApplication/mapviewer/CGMapNameLineBase_candidates.cc
+split src/MMI3GApplication/mapviewer/CGMapNameLineBase_findPlaces.cc
 split src/MMI3GApplication/mapviewer/CGMapNameTopTargetTMC_release.cc
 split src/MMI3GApplication/mapviewer/CGMapNameArea.cc
 split src/MMI3GApplication/mapviewer/CGMapNamingTileCollection_marks.cc
