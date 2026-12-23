@@ -10627,3 +10627,14 @@ from the final code.
 - **Which of two independent insns fills the delay slot of a loop guard** (`bt.s skip` with a load, ours with a
   store): sched2 breaks the tie by source order and dbr takes the last one, so the statement the firmware has in the
   slot is the later one in the source (`a[j] = 0.0f; w = r->w;`, libsse `band_extend`).
+- **Two registers for one constant, with a copy** (`fmov @r0+,fr3; fmov fr3,fr2`, the store using `fr3`) where ours
+  loads once and uses one register: cse keeps the first variable as the canonical one only when it is mentioned later
+  in the function than the copy. The original reused that variable further down as a temporary (`v = 0.0f; x = v; ...
+  v = x / (x + 300.0f) - level; if (NONZERO(v))`), which also puts the later value in its register (libsse `level_detect`).
+- **A field store scheduled ahead of the address set-up of the next statement** where ours has it after: sched2 gave it
+  the priority of the loads behind it, so it may alias them. A store written as `s->peak = f(...)` is a known member and
+  conflicts with no other member; the original stored through a pointer (`f(..., &s->peak)` with `*out = x` in the
+  inline helper). `-dR -fsched-verbose=6` prints the priority and the dependents of each insn (libsse `level_detect`).
+- **The constant load of an inlined helper's accumulator ahead of the caller's last argument load and copy**: the
+  accumulator is declared in the outer helper ahead of the copy (`float x = 0.0f; float r = old;` with the loop written
+  there), not inside a nested helper that is expanded after `r = old` (libsse `level_detect`).

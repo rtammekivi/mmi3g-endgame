@@ -283,6 +283,7 @@ object release_slots .text 00028f34 00028fdc
 object clamp_adapt .text 00028fdc 0002907c
 object init_adapt .text 0002907c 00029140
 object adapt_new .text 00029140 00029578 .rodata 0003cf60 0003cf78
+object level_detect .text 00029578 00029920
 object get_coupling_param .text 00029fa8 0002a098
 object set_level_pair .text 0002a098 0002a170
 object field_ptr_190 .text 0002a170 0002a1a0
