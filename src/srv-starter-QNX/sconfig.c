@@ -1,159 +1,135 @@
 #include "srv-starter.h"
 
-struct sconfig {
-    unsigned pad00[7];
-    unsigned value1c;
-    unsigned pad20[2];
-    unsigned value28;
-    unsigned count2c;
-    unsigned count30;
-    unsigned value34;
-    unsigned value38;
-    unsigned value3c;
-    unsigned block40[2];
-    unsigned block48[2];
-    unsigned block50[2];
-    unsigned block58[2];
-    unsigned pad60;
-    unsigned value64;
-    unsigned value68;
-    unsigned index6c;
-    unsigned pad70;
-    unsigned value74;
-    unsigned value78;
-    unsigned index7c;
-};
-
 extern struct sconfig *sconfig __asm__("d_0804e600");
 
-unsigned *sconfig_block40(void)
+interface_tab *sconfig_interfaceTab(void)
 {
-    return sconfig->block40;
+    return &sconfig->interfaces;
 }
 
-unsigned *sconfig_block48(void)
+process_tab *sconfig_processTab(void)
 {
-    return sconfig->block48;
+    return &sconfig->processes;
 }
 
-unsigned *sconfig_block50(void)
+package_tab *sconfig_packageTab(void)
 {
-    return sconfig->block50;
+    return &sconfig->packages;
 }
 
-unsigned *sconfig_block58(void)
+environment_tab *sconfig_environmentTab(void)
 {
-    return sconfig->block58;
+    return &sconfig->environments;
 }
 
-unsigned sconfig_value1c(void)
+unsigned sconfig_version(void)
 {
-    return sconfig->value1c;
+    return sconfig->version;
 }
 
-unsigned sconfig_value28(void)
+unsigned sconfig_configId(void)
 {
-    return sconfig->value28;
+    return sconfig->configId;
 }
 
-unsigned sconfig_value3c(void)
+int sconfig_restartMax(void)
 {
-    return sconfig->value3c;
+    return sconfig->restartMax;
 }
 
-unsigned sconfig_count2c(void)
+unsigned sconfig_processCount(void)
 {
-    return sconfig->count2c;
+    return sconfig->processCount;
 }
 
-unsigned sconfig_count30(void)
+unsigned sconfig_interfaceCount(void)
 {
-    return sconfig->count30;
+    return sconfig->interfaceCount;
 }
 
-unsigned sconfig_value38(void)
+unsigned sconfig_packageCount(void)
 {
-    return sconfig->value38;
+    return sconfig->packageCount;
 }
 
-unsigned sconfig_value34(void)
+unsigned sconfig_environmentCount(void)
 {
-    return sconfig->value34;
+    return sconfig->environmentCount;
 }
 
-void sconfig_setValue64(unsigned value)
+void sconfig_setWatchList(watch_entry *entry)
 {
-    sconfig->value64 = value;
+    sconfig->watchList = entry;
 }
 
-void sconfig_setValue68(unsigned value)
+void sconfig_setWatchFree(watch_entry *entry)
 {
-    sconfig->value68 = value;
+    sconfig->watchFree = entry;
 }
 
-unsigned sconfig_value64(void)
+watch_entry *sconfig_watchList(void)
 {
-    return sconfig->value64;
+    return sconfig->watchList;
 }
 
-unsigned sconfig_value68(void)
+watch_entry *sconfig_watchFree(void)
 {
-    return sconfig->value68;
+    return sconfig->watchFree;
 }
 
-unsigned sconfig_index6c(void)
+unsigned sconfig_watchCount(void)
 {
-    return sconfig->index6c;
+    return sconfig->watchCount;
 }
 
-void sconfig_setValue74(unsigned value)
+void sconfig_setCtrlList(ctrl_entry *entry)
 {
-    sconfig->value74 = value;
+    sconfig->ctrlList = entry;
 }
 
-void sconfig_setValue78(unsigned value)
+void sconfig_setCtrlFree(ctrl_entry *entry)
 {
-    sconfig->value78 = value;
+    sconfig->ctrlFree = entry;
 }
 
-unsigned sconfig_value74(void)
+ctrl_entry *sconfig_ctrlList(void)
 {
-    return sconfig->value74;
+    return sconfig->ctrlList;
 }
 
-unsigned sconfig_value78(void)
+ctrl_entry *sconfig_ctrlFree(void)
 {
-    return sconfig->value78;
+    return sconfig->ctrlFree;
 }
 
-unsigned sconfig_next6c(void)
+unsigned sconfig_incWatchCount(void)
 {
-    if (sconfig->index6c < sconfig->count30) {
-        sconfig->index6c++;
+    if (sconfig->watchCount < sconfig->interfaceCount) {
+        sconfig->watchCount++;
     }
-    return sconfig->index6c;
+    return sconfig->watchCount;
 }
 
-unsigned sconfig_prev6c(void)
+unsigned sconfig_decWatchCount(void)
 {
-    if (sconfig->index6c != 0) {
-        sconfig->index6c--;
+    if (sconfig->watchCount != 0) {
+        sconfig->watchCount--;
     }
-    return sconfig->index6c;
+    return sconfig->watchCount;
 }
 
-unsigned sconfig_next7c(void)
+unsigned sconfig_incCtrlCount(void)
 {
-    if (sconfig->index7c < sconfig->count2c) {
-        sconfig->index7c++;
+    if (sconfig->ctrlCount < sconfig->processCount) {
+        sconfig->ctrlCount++;
     }
-    return sconfig->index7c;
+    return sconfig->ctrlCount;
 }
 
-unsigned sconfig_prev7c(void)
+unsigned sconfig_decCtrlCount(void)
 {
-    if (sconfig->index7c != 0) {
-        sconfig->index7c--;
+    if (sconfig->ctrlCount != 0) {
+        sconfig->ctrlCount--;
     }
-    return sconfig->index7c;
+    return sconfig->ctrlCount;
 }

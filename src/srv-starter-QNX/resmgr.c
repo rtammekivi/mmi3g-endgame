@@ -7,42 +7,27 @@
 #include <sys/slog.h>
 #include "srv-starter.h"
 
-struct resmgr_info {
-    char pad00[12];
-    int coid;
-    int ifAvailCode;
-    int pkgChangedCode;
-    int changedPackage;
-    char pad1c[84];
-    struct dispatch_info {
-        dispatch_t *dpp;
-        dispatch_context_t *ctp;
-    } disp;
-};
-
-extern struct resmgr_info *resmgr_info __asm__("d_0804e438");
-
-int srv_running(void) __asm__("FUN_08045034");
+extern struct resmgr *resmgr __asm__("d_0804e438");
 
 void resmgr_interfaceAvail(void)
 {
-    MsgSendPulse(resmgr_info->coid, -1, resmgr_info->ifAvailCode, 0);
+    MsgSendPulse(resmgr->coid, -1, resmgr->ifAvailCode, 0);
 }
 
 void resmgr_packageChanged(int package)
 {
-    resmgr_info->changedPackage = package;
-    MsgSendPulse(resmgr_info->coid, -1, resmgr_info->pkgChangedCode, 0);
+    resmgr->changedPackage = package;
+    MsgSendPulse(resmgr->coid, -1, resmgr->pkgChangedCode, 0);
 }
 
-void resmgr_start(struct resmgr_info *info)
+void resmgr_start(struct starter_info *info)
 {
-    struct dispatch_info *disp;
+    struct resmgr *disp;
 
     if (info != NULL) {
-        disp = &info->disp;
+        disp = &info->resmgr;
         disp->ctp = dispatch_context_alloc(disp->dpp);
-        while (srv_running()) {
+        while (startmgr_running()) {
             if ((disp->ctp = dispatch_block(disp->ctp)) != NULL) {
                 dispatch_handler(disp->ctp);
             } else {
