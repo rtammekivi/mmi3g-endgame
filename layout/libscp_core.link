@@ -257,6 +257,7 @@ object gcfrouter_setdefault .text 0000b91c 0000b99c
 object gcfrouter_config .text 0000b99c 0000bb68
 object gcfrouter_checkmsg .text 0000bb68 0000bc10
 object gcfrouter_routectrlmsg .text 0000bc10 0000bcb8
+object gcfrouter_deinit .text 0000bcb8 0000be80
 object hash131 .text 0000be80 0000beac
 object hashlist_find2 .text 0000beac 0000bf54
 object hashlist_find3 .text 0000bf54 0000bffc
@@ -404,6 +405,7 @@ object paco_storearray .text 00025144 00025194
 object paco_storeinfo .text 000252ec 0002539c
 object paco_releasearray .text 0002539c 000253ec
 object paco_releasesamples .text 000253ec 00025550
+object scfservice_sendgcfresp .text 000257c8 00025984 .rodata 0004a3f4 0004a598
 object scfservice_setheaderinfocb .text 00025984 00025a0c .rodata 0004a598 0004a644
 object scfservice_setcolumndefcb .text 00026688 00026710 .rodata 0004affc 0004b0a4
 object scfservice_setkeyinfocb .text 00026c5c 00026ce4 .rodata 0004b5f4 0004b680

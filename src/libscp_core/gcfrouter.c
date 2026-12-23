@@ -187,3 +187,5 @@ static void sGCFRouter_Free(GCFRouterIf **router)
         *router = NULL;
     }
 }
+
+void sGCFRouter_FreePub(GCFRouterIf **router) __attribute__((alias("sGCFRouter_Free")));
