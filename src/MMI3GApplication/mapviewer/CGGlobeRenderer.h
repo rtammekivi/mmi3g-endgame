@@ -109,6 +109,7 @@ class CGGlobeProjection {
 public:
     void toMap(SGGlobePosition &position) const __asm__("FUN_093359b4");
     void fromMap(SGGlobePosition &position) const __asm__("FUN_093359cc");
+    float height() const __asm__("FUN_09335018");
 };
 
 class CGGlobeMutex {
@@ -365,6 +366,7 @@ public:
     void setVisible(const SGGlobeWindow &window) __asm__("FUN_092e0bb8");
     int heightAt(float &height, const SGGlobeVector &position, const SGGlobeTile &tile) const __asm__("FUN_092e1524");
     int heightAt(float &height, const SGGlobeVector &position) const __asm__("FUN_092e1894");
+    int levelFor(double scale) const __asm__("FUN_092e0c14");
     void cellAt(int &x, int &y, const SGGlobeVector &position, int level) const __asm__("FUN_092e091c");
     void toMap(SGGlobePoint &point) const __asm__("FUN_092e1fd8");
     void fromMap(SGGlobePoint &point) const __asm__("FUN_092e204c");
@@ -381,7 +383,8 @@ private:
 
     CGGlobeSurfaces m_surfaces;
     CGGlobeIds m_ids;
-    int m_3364[6];
+    int m_3364[5];
+    int m_viewHeight;
     int m_textureLength;
     int m_3392;
     SGGlobeTile m_tiles[TileCount];
