@@ -10261,3 +10261,14 @@ from the final code.
 - Two adjacent members indexed with constants (`m_retries[2]`) keep the member address out of the prologue.
 - Sweep per-file flags on a parked draft before source variants: single HB files need `-fstrict-aliasing`
   (`CHBProxyBase`) or `-fno-cse-follow-jumps` (trace scope list).
+- Extra `mov`s before two-operand instructions all over a GCC 3.4 file (`mov r4,rN; mov.w =const,r1; add r1,rN`) are
+  `-fno-regmove`; repeated call or epilogue tails with it are `-fno-crossjumping` (devc-ser8250hb uses both). Check that the
+  files already matched still match with the flags.
+- `xor #1; and #1; tst` is `(x & BIT) == 0`; `!(x & BIT)` compiles to the plain `tst`.
+- `sett; movt rN` for a constant 1 is a status test that combine folded: an inline helper returns 0 on every path and
+  the caller has `if (helper() == 0) { ... }`.
+- Scratch registers that rotate differently across the blocks of a `switch`: reload hands them out in source order,
+  before the blocks are reordered. Permute the cases (`options` of devc-ser8250hb: 23 halfwords to 0).
+- A store scheduled across a table load (`port[LC]` after a lock store): the table's element type decides the alias
+  set, `volatile uint8_t *port[]` and `uintptr_t port[]` differ.
+- `buf = alloc(dev->size = init->size)` keeps the size in the argument register; two statements load it again.
