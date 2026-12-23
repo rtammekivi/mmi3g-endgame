@@ -1640,6 +1640,7 @@
 0810da0c src/SSSProcess/starrec/Decoder_Create.c
 0810db54 src/SSSProcess/starrec/Feat_Free.c
 0810dc28 src/SSSProcess/DsrPhase_2568.c
+0810dc48 src/SSSProcess/starrec/Srec_GetTripleScore.c
 0810df00 src/SSSProcess/starrec/Decoder_ResetHyps.c
 0810e340 src/SSSProcess/DsrPhase_Nop.c
 0810e350 src/SSSProcess/starrec/IntSqrt.c
