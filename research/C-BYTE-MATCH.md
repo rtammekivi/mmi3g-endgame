@@ -9601,3 +9601,13 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   through an accessor returning a reference (`m_phone->getCallDurations()[j]`), not as a member
   (`m_phone->m_callDurations[j]`). With the member form the pointer pseudo prefers `R0_REGS` from the indexed count
   load and the inlined `operator[]`'s `this` is unchanging, so regmove cannot tie them.
+- The firmware saves one callee-saved register more than ours and skips one in the middle (`this` in r10, the
+  others in r11 to r13, r9 only holding a short-lived call result): that result is one function-scope variable
+  assigned in two places (`int error;` set from `error()` in two arms). A pseudo with two ranges is not
+  block-local, so global-alloc gives it a register early (few insns, high priority) and everything live in either
+  range must avoid it; two block-scope variables are handled by local-alloc and share with the rest.
+- A switch value loaded into an argument register (`mov.l @(4,r14),r6` before the bounds check, ours r2) is passed
+  to a call in one arm, usually the default arm's trace (`trace.info(fmt, state)`), which then sets no `r6`.
+- Read a byte jump table from the bytes, not from a little-endian long: `0x64643464` is cases 0x64, 0x34, 0x64, 0x64.
+- A parked note can be out of date: rewriting the function from the disassembly against today's headers before
+  reading the ruled-out list matched two of them at the first try.
