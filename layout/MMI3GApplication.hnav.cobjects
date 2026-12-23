@@ -10873,3 +10873,7 @@ split src/MMI3GApplication/diag/CRBDiagSubmit.cc
 split src/MMI3GApplication/diag/CRBDiagTable.cc
 split src/MMI3GApplication/diag/CRBDiagTableNames.cc
 split src/MMI3GApplication/diag/CRBDiagTimerImpl.cc
+split src/MMI3GApplication/nav/mmilib_memstack.c
+split src/MMI3GApplication/nav/mmilib_dbm.c
+split src/MMI3GApplication/nav/mmilib_country.c
+split src/MMI3GApplication/nav/mmilib_filejobs.c
