@@ -5325,6 +5325,7 @@ split src/MMI3GApplication/isdb/CGdbLevelHeader.cc
 split src/MMI3GApplication/isdb/CGdbMrdRootProcess.cc
 split src/MMI3GApplication/isdb/CGdbMrdTripProcess.cc
 split src/MMI3GApplication/isdb/CGdbMrdWayEnd.cc
+split src/MMI3GApplication/isdb/CGdbPositionMatching.cc
 split src/MMI3GApplication/isdb/CGdbRefTable.cc
 split src/MMI3GApplication/isdb/CGdbRefTableDirectory.cc
 split src/MMI3GApplication/isdb/CGdbRefTableMainDirectory.cc

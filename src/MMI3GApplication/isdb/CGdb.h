@@ -13,8 +13,16 @@
 class CBlockIterator;
 class CGdbBlobDirectory;
 class CGdbLevel;
+class CGdbLineRefCache;
 class CGdbPointer;
 class CGdbRefTableMainDirectory;
+
+struct TGdbRefFinderLine;
+
+struct TGdbPosition {
+    int m_x;
+    int m_y;
+};
 
 class CGdb : public CHeapObject {
 public:
@@ -46,11 +54,14 @@ public:
     CGdbTilePointer getTileForId(int id, int loadAndWait, int isRelative) __asm__("FUN_08cb2fc4");
     CGdbClusterPointer getClusterForTileId(int id, int loadAndWait) __asm__("FUN_08cb2a40");
     CGdbTilePointer getTileAtPosition(int level, int x, int y, int loadAndWait) __asm__("FUN_08cb2bf4");
+    int matchPosition(const TGdbRefFinderLine &line, short level, int &x, int &y, short &direction, char *name,
+                      int loadAndWait, CGdbLineRefCache *cache, TGdbPosition *precise) __asm__("FUN_08cb337c");
     int getTileIdAtPosition(int level, int x, int y, int loadAndWait, int *bounds) __asm__("FUN_08cb2dbc");
 
     unsigned getRefCounterUnsafe() const { return *(const short *)&m_references; }
     CGdbLoader *getLoader() const { return m_loader; }
     int isExternal() const { return m_flags >> 4 & 1; }
+    int hasLongNames() const { return (unsigned)m_flags >> 1 & 1; }
     int hasLoader() const { return m_loader != 0; }
     unsigned short getLevelAmount() const { return m_levelAmount; }
     CHeapManagement *getManagement() const { return m_management; }
