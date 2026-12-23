@@ -339,6 +339,7 @@ object hashlist_find .text 00012524 000125bc
 object entry_add .text 000125bc 00012630
 object idlist_find .text 00012630 00012674
 object cdispatcher_addstdnotification .text 00012674 00012868
+object cdispatcher_deinitservices .text 00012868 00012b20 .rodata 00041d50 00041e04
 object cdispatcher_sendctrlrack .text 00013810 00013914 .rodata 0004293c 000429c4
 object cdispatcher_callctrlcb .text 00013914 000139cc .rodata 000429c4 000429f0
 object cdispatcher_send .text 000141d0 000143a4 .rodata 00042f40 00043098
