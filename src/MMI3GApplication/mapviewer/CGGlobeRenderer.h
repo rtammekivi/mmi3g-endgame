@@ -303,12 +303,13 @@ public:
     virtual void unused77();
     virtual void unused78();
     virtual void unused79();
-    virtual void unused80();
 
 protected:
     int m_4[110];
     SGGlobeContext m_context;
-    int m_476[28];
+    int m_476[25];
+    int m_hasStencil;
+    int m_580[2];
     CGGlobeModels *m_models;
     int m_592[30];
     int m_overlay;
@@ -429,6 +430,7 @@ struct SGGlobeLayers {
 class CGGlobeRenderer : public CGGlobeRendererBase, public CGGlobeListener {
 public:
     virtual ~CGGlobeRenderer();
+    virtual void unused80();
     virtual int scroll(const SGGlobeVector &distance);
     virtual void scroll(const SGGlobePoint &distance, float &height) __asm__("FUN_092e14a0");
 

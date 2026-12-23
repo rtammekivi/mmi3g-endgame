@@ -1,0 +1,192 @@
+#ifndef CG3DRENDERER_H
+#define CG3DRENDERER_H
+
+#pragma interface
+
+#include "CGGlobeRenderer.h"
+
+struct SG3DCell {
+    SG3DCell(int x, int y) : m_x(x), m_y(y) {}
+    SG3DCell(const SG3DCell &other) : m_x(other.m_x), m_y(other.m_y) {}
+
+    int m_x;
+    int m_y;
+};
+
+struct SG3DTilePosition {
+    int m_x;
+    int m_y;
+    int m_level;
+};
+
+struct SG3DPoint {
+    SG3DPoint() : m_x(0), m_y(0) {}
+    SG3DPoint(int x, int y) : m_x(x), m_y(y) {}
+    SG3DPoint &operator=(const SG3DPoint &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        return *this;
+    }
+
+    int m_x;
+    int m_y;
+};
+
+struct SG3DVertex {
+    SG3DVertex(double x, double y, double z)
+    {
+        m_values[0] = x;
+        m_values[1] = y;
+        m_values[2] = z;
+        m_values[3] = 1;
+    }
+    SG3DVertex(double x, double y, double z, double w)
+    {
+        m_values[0] = x;
+        m_values[1] = y;
+        m_values[2] = z;
+        m_values[3] = w;
+    }
+    SG3DVertex(const SG3DVertex &other);
+    SG3DVertex operator-(const SG3DVertex &other) const __asm__("FUN_092f503c");
+
+    double m_values[4];
+};
+
+struct SG3DTile {
+    enum { Loaded = 1, Visible = 2, Hidden = 4, Locked = 16 };
+
+    int isUnlocked() const { return !(m_flags >> 4 & 1); }
+
+    SGGlobePosition m_position;
+    unsigned m_flags;
+    int m_20;
+    void *m_vertices;
+    int m_28;
+    int m_32;
+    int m_36[3];
+    SG3DPoint m_cell;
+    int m_level;
+    int m_60;
+    int m_64;
+};
+
+class CG3DTileList {
+public:
+    SG3DTile &operator[](int index) __asm__("FUN_092f759c");
+
+private:
+    int m_count;
+    int m_capacity;
+    SG3DTile *m_data;
+    SG3DTile m_default;
+};
+
+class CG3DTextureIds {
+public:
+    int count() const { return m_count; }
+    unsigned &operator[](int index) __asm__("FUN_0806baf8");
+
+private:
+    int m_count;
+    int m_capacity;
+    unsigned *m_data;
+    unsigned m_default;
+};
+
+class CG3DCamera {
+public:
+    float angle() const __asm__("FUN_09334eea");
+    const SGGlobePoint &size() const { return m_size; }
+
+    int m_0[43];
+    SGGlobePoint m_size;
+};
+
+struct SG3DGrid {
+    int columns() const { return m_columns; }
+    int rows() const { return m_rows; }
+    int count() const { return m_columns * m_rows; }
+
+    int m_columns;
+    int m_rows;
+};
+
+struct SG3DHeights {
+    float at(int x, int y) const { return m_heights[(x & m_maskX) + (y & m_maskY) * m_rowLength]; }
+
+    int m_rowLength;
+    int m_4[8];
+    float *m_heights;
+    int m_maskX;
+    int m_maskY;
+};
+
+class CG3DRenderer : public CGGlobeRendererBase, public CGGlobeListener {
+public:
+    virtual ~CG3DRenderer();
+    virtual int scroll(const SGGlobeVector &distance);
+    virtual void scroll(const SGGlobePoint &distance, float &height) __asm__("FUN_092f5d78");
+
+    void tileSize(double &width, double &height, int level) const __asm__("FUN_092f4b84");
+    SGGlobeVector toTile(const SGGlobeVector &position, const SG3DTilePosition &tile) const __asm__("FUN_092f4c08");
+    SG3DCell cellAt(const SGGlobeVector &position, int level) const __asm__("FUN_092f4c94");
+    void reset(SG3DTile &tile) const __asm__("FUN_092f4dec");
+    int wrap(int value, int count) const __asm__("FUN_092f4e3c");
+    SG3DVertex vertexAt(const SGGlobePoint &point, int step) const __asm__("FUN_092f4f40");
+    float cameraDistance(const CG3DCamera &camera) const __asm__("FUN_092f50a4");
+    int tileIndex(const SGGlobePoint &cell) const __asm__("FUN_092f5dfc");
+    void clear() __asm__("FUN_092f64cc");
+    void toMap(SGGlobePoint &point) const __asm__("FUN_092f6630");
+    void fromMap(SGGlobePoint &point) const __asm__("FUN_092f66a4");
+    void unitsToMap(SGGlobePoint &point) const __asm__("FUN_092f6718");
+    void unitsFromMap(SGGlobePoint &point) const __asm__("FUN_092f67c0");
+    void setViewType(unsigned type) __asm__("FUN_092f68b8");
+    void setVisible(const SGGlobePosition &topLeft, const SGGlobePosition &bottomRight, int isVisible) __asm__("FUN_092f75d4");
+    void setVisible(const SGGlobeWindow &window) __asm__("FUN_092f76ec");
+    void unlockTiles() __asm__("FUN_092f7748");
+    void deleteTextures() __asm__("FUN_092f77f0");
+    void freeGraphicMemory() __asm__("FUN_092f78b0");
+    void allocateGraphicMemory() __asm__("FUN_092f88e0");
+    void sleep() __asm__("FUN_092f7a24");
+    void wakeUp() __asm__("FUN_092f8b38");
+
+private:
+    CGGlobeSurfaces m_surfaces;
+    CG3DTextureIds m_ids;
+    int m_3364[5];
+    int m_textureLength;
+    SG3DGrid m_grid;
+    int m_3396[4];
+    CG3DTileList m_tiles;
+    int m_3492[2];
+    CGGlobeProjection *m_projection;
+    CGGlobeCamera m_camera;
+    double m_tileWidth;
+    double m_tileHeight;
+    int m_3796[6];
+    SGGlobeHeightArea m_heightArea;
+    int m_3836[6];
+    float m_scale;
+    int m_level;
+    int m_3868;
+    unsigned m_shadowTexture;
+    int m_3876[5];
+    CGGlobeBufferedRect m_bufferedRect;
+    int m_3912[14];
+    int m_isPerspective;
+    int m_3972[73];
+    SGGlobeTarget m_target;
+    int m_4296[29];
+    int m_4412;
+    int m_surface;
+    int m_4420[4];
+    float m_heightFactor;
+    int m_4440[3];
+    SG3DHeights m_heights;
+    int m_4500[154];
+    float m_heightScale;
+};
+
+#endif
