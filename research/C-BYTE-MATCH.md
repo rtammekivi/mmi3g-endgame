@@ -11007,3 +11007,18 @@ from the final code.
   ahead of the call instead of behind it and ahead of `ret = ...` (a register dead at an assignment is free for the
   renamer, 57 to 0). Priorities are truncated to integers and ties go to the lower pseudo: one more block on a path can
   flip two registers.
+- **A conditional branch followed by a lone `bra exit`** (`bf.s next; mov #-11,r0; bra exit; nop`) is no block of its
+  own: the branch target is out of the 256 byte range and the assembler output inverts it. The cause is where the nearest
+  exit copy sits, so look for the trace end that copies the epilogue in ours and jumps in the firmware (or the reverse).
+- **A trace end that jumps to another arm's `mov rN,r0` where ours copies the epilogue**: both arms return the same
+  variable from the same register and the two `return ret` blocks were merged after reload. Get the other arm's `ret`
+  into that register first: in `res_filedef_if_ctl` `ret = -20` behind the arm's first call instead of ahead of it
+  shortened its life, gave it `r8` and turned 894 halfwords into 87.
+- **Two values in each other's callee-saved registers in a cold `switch` arm**: there every block counts 1, the
+  priorities come out equal and the lower pseudo wins. A variable declared in the arm's own block (`int ret = -22;`)
+  has a lower number than the arm's address temporaries; the function-wide one, split by `-fweb`, has a higher one.
+- **Which `switch` arm is misplaced**: the renamer hands out the least recently given register, block by block in
+  source order, so the chains are a queue. List them with both registers (asm lines by `-dp` uid, firmware line by
+  aligning the mnemonics): the arms are in the right order up to the first chain that differs, and that chain's
+  firmware register tells which registers were given out in between.
+
