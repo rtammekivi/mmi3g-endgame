@@ -428,6 +428,7 @@ object sam_sendctrlmsg2router .text 00021130 000211ac
 object sam_stop .text 000211ac 00021208
 object sam_deinit .text 00021208 00021324
 object sharedlock_init .text 00021324 00021398
+object sssconfigmgr_find .text 00021398 00021560 
 object sssconfigmgr_free .text 00021560 00021688
 object sssconfigmgr_requestex .text 00021688 000218c4 .rodata 000486c0 000486c4
 object dynstring .text 000218c4 00021de4

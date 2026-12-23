@@ -11222,3 +11222,6 @@ from the final code.
   the pool shows how many bytes are missing (monitorSvcInit).
 - `(ret == 0) & (rc != 0) && rc != 9` arithmetic on every step while the next call runs after an error too:
   `if (ret == 0 && rc != 0 && rc != 9) { error } else { rc = next(); }` in a row.
+- `||` chain of parameter checks tested one at a time where ours folds two into `movt; or`, and the callee-saved
+  registers of `ret` and the parameters rotated: every check is an `else if` of its own with the same `ret = 2`. The
+  merged assignments still count as references of `ret` for the allocation order (sSSSConfigMgr_Find).
