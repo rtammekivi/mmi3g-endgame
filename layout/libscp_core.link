@@ -649,6 +649,7 @@ object rmss_deinit .text 0003bb7c 0003bd2c .rodata 00056bb4 00056cc8
 object rmss_chsetrouter .text 0003c400 0003c634 .rodata 00057288 0005758c
 object rmss_chrun .text 0003c634 0003c6ec .rodata 0005758c 00057640
 object rmss_msgtryget .text 0003c6ec 0003c7f8 .rodata 00057640 000576e0
+object rmss_subchstop .text 0003c7f8 0003ca08 .rodata 000576e0 000578a8
 object rmss_msgsynchread .text 0003ca08 0003cc58 .rodata 000578a8 00057ab8
 object rmss_subchsendmsg .text 0003cc58 0003ceb4 .rodata 00057ab8 00057ce8
 object rmss_subdeinit .text 0003ceb4 0003d070 .rodata 00057ce8 00057e50

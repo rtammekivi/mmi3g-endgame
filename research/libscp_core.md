@@ -263,7 +263,6 @@ Parked drafts (instruction count ours/original, main difference):
 
 - `SysCallMgr_RecvResp` (`0x34e28`): 1 halfword left. Shape that gets there: else-if chain with `ret = N;` ahead of each `CDispatcher_SendError2Router`, the slot search with its own `found` pointer and `id = resp->id` local (`for (i = 0, found = NULL; i < m->count; i++) if (id == m->entries[i].id) { found = &m->entries[i]; i = m->count; }`, then `entry = found`), `text[0] = empty[0]; memset(text + 1, 0, 127)` with `empty` (`d_00054710`, 128 bytes, also used by `syscallmgr_abortsyscall.c`) defined after the function so the read is not folded, strings as arrays in rodata order. Open: the loop pretest is `cmp/hs r3,r7` (`i`) in the original and `cmp/hs r3,r11` in ours, cse takes `ret` for the zero. An inline lookup with `RespMgr *const m`, `i` initialised at its declaration, `ret = MutexWait()`, `int i` and `m->count > i` do not change it.
 - `SysCallMgr_Init` (0x34b20): 358/363; original spills both the `a4` and `startId` arguments to the frame and shares a zero register for the slot-init stores.
-- `FUN_0003c7f8` (0x3c7f8, `sRmssSub_ChStop`): 204/214; original keeps sub in r9, ret r11, rc r10 and an extra r13, spills the `CDM_ThrowMsg` first argument.
 - `FUN_0003ab44` (0x3ab44, `sRmss_RmDispatchThread`): 262/259; original keeps the pulse type as an unsigned short in r8 across the errno/strerror calls and one fewer callee-saved register.
 
 Patterns: a shared zero between `ret` and a loop index is `i = ret;` with the guard written `if (i < count)` (`cmp/hs count,ret`), not `count != 0` (`SysCallMgr_DeInit`); a test of `*pp` followed by `m = *pp` in the else block copies the load into the callee-saved register after the test.
@@ -321,3 +320,6 @@ Patterns: a shared zero between `ret` and a loop index is `i = ret;` with the gu
   config manager as a parameter (with `sub->config` the helper's `ret` gets `r11` instead of the frame slot); the
   interface struct has real function pointer types, `void *privateData` and a `struct ConfigMgr *` config field, or the
   reads are repeated after the stores. The order of the ten field stores came from a search.
+- `sRmssSub_ChStop` (`0x3c7f8`): the two extra copies of the sub pointer are source variables: `cdm = p;` in the caller
+  for the `CDM_ThrowMsg` handle (spilled) and `RmssStopSub *q = p;` in the inlined `sRmssSub_MsgsRelease` for the router
+  call and its throw; the release loop is `do { switch (ret) { case 0: ... case 4: ret = 0; default: throw } } while (ret == 4)`.
