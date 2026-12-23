@@ -34,7 +34,7 @@ void endCorridorLoad() __asm__("FUN_08ead938");
 void waitForMemory() __asm__("FUN_08eb4a34");
 int fitsMemory(int chunk, int size) __asm__("FUN_08f4a8fc");
 int loadLayers(int chunk, int part, int required, int optional) __asm__("FUN_08eb6678");
-int loadCorridorNames(int chunk, int part) __asm__("FUN_08ea5f44");
+int reduceChunkToLayer(int chunk, int part) __asm__("FUN_08ea5f44");
 void expandChunk(int chunk, int kind, int options) __asm__("FUN_08eb631c");
 void clearCorridor(CScoutRouteCursor *cursor) __asm__("FUN_08ea9d38");
 int getSegment(CScoutRouteCursor *cursor) __asm__("FUN_08eccd98");
@@ -402,7 +402,7 @@ int loadAdditionalChunk(int chunk)
             result = loadChunkAsCorridor(chunk);
             if (!result) {
                 if (NAV_BIT(navDatabase->m_flags, 6))
-                    loadCorridorNames(chunk, part);
+                    reduceChunkToLayer(chunk, part);
             } else {
                 navTrace(navInfo, loadingOfAdditionalFEsStoppedText);
             }
