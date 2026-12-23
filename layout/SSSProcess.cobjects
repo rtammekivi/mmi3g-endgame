@@ -842,6 +842,7 @@
 080a8278 src/SSSProcess/gdmres/GdmRes_Destroy.c
 080a859c src/SSSProcess/gdmres/GdmRes_StartEvent.c
 080a85dc src/SSSProcess/EncoderWbe11_1504.c
+080a8628 src/SSSProcess/gdmres/GdmRes_Lookup.c
 080a8d7c src/SSSProcess/starrec/Text_Invert.c
 080a8da0 src/SSSProcess/starrec/Text_JoinInverted.c
 080a8e68 src/SSSProcess/starrec/DsrF_ReportState.c
