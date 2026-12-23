@@ -285,7 +285,6 @@ Facts from the fifth pass:
 
 Parked in the sixth pass:
 
-- 0x2e7e4 (normalize two ints to a shared exponent, 12-byte struct returned through r2): the ladder `if (v <= N) n += k; else v >>= k;` with `n` pinned to `r7`, `v = ((x >> 31) ^ x) | ((y >> 31) ^ y)`, `l = e & ~(e >> 31)`, `r = -e; r &= ~(r >> 31)` and the pair stored through a `{ int e; int x; int y; }` stack struct gets to 13 of 90 halfwords: the original keeps `l` in `r6` (ours `r3`), shifts `y` first and copies `x` to `r8` after it, and stores straight into the struct at 12/16 where ours stores a `VGIVec` at 0/4 and reloads it; `x` after `y` in a block and a packed `VGIVec` member in the struct are worse (24-27)
 - `0x46e04` (`hgs` command 5: copy `n` words after a two-word header into a `malloc`ed message): matches under GCC 3.4.4 but
   for the copy loop: the original counts it down with `mov r9,r5; add #0,r5` (a doloop count with an unfolded `+ 0`) and
   computes `len` from the copy of `n` (`mov r9,r10`); `unsigned` or `int` counters, `<`, `!=`, `<=`, offset starts and
