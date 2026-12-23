@@ -11478,3 +11478,59 @@ from the final code.
   slot is reloaded through `r1`, and no form of that first statement changes it. Fix the body from the other
   differences up, here the copy loop: `if (n <= msglen - (ctp->offset + (off = cnt + sizeof(msg->i))))`, then
   `src = (unsigned char *)ctp->msg; src += ctp->offset; src += off;` as three statements.
+
+## A parameter's local copy decides whether stack arguments alias its fields (GCC 3.4)
+
+- `add #-8,r15` for stack arguments pushed from callee-saved registers issued before the callee's pool load, where ours
+  issues it after: the stack stores must be ordered before a later `mov.l @rN,r4` (`h->disp`), which raises the priority
+  of the `add`. A parameter copied to `rN` by the prologue itself keeps its argument base, so sched2 knows that `h->...`
+  cannot be a stack slot and drops the dependence. `T *m = h;` in the source copies it after the function-begin note,
+  the base is unknown and the dependence is there. Compare the `dep` columns of `-fsched-verbose=6 -dR`
+  (`sMonitorSvc_CBStopLogToFile` 10 to 0, `sMonitorSvc_CBDeleteLogToFile` 12 to 0, libscp_core).
+- A search loop whose entry test compares the index's own zero (`mov #0,r7; cmp/hs r3,r7`) where ours compares `ret`,
+  the older zero that lives to the `return`: `register unsigned int none __asm__ ("r7"); none = 0; for (i = none, ...)`,
+  pinned to the register the index has anyway. cse keeps the hard register as the source and reload coalesces the copy; an
+  empty `asm` on `ret` or on the index changes their priorities instead (`SysCallMgr_RecvResp`, `SysCallMgr_Send`).
+- Zero stores in a loop that pass the reload of the loop bound (`mov.l @r8,r1` between them): the fields behind it are
+  pointers, not integers; the bound is an integer load and waits for the integer stores (`SysCallMgr_Init`).
+- One function-wide result variable for many calls takes a call-saved register and pushes a parameter to the stack: give
+  each call its own block-local `int rc = f(...)`, or test the call directly (`EventMgr_Send`, 312 halfwords to 0).
+- An error variable living in a frame slot while the function's `ret` sits in a register is the `err` of an inlined static
+  function: its parameters are fresh copies (one of them also in a slot) and its result is loaded into `ret` at the end.
+  Split the body there. `len = strlen(a) + strlen(b)` uses a block-local temporary register; a sum built in the variable's
+  own register is `len = strlen(a); len += strlen(b);` (`FUN_0003958c`).
+- Which register cse uses for a known zero: after `rc == 0` the last register compared with zero heads its class. Reusing one
+  `rc` for the next calls makes it die and an older zero register win; and a loop index is not taken for that zero (`cmp/hi
+  rc,n` at the entry test) when `rc` is used again after the loop. Loads of the loop's operands behind the entry test
+  mean the loop is open-coded, not an inlined compare function (`SpeechApiServer_Init`).
+- A `bt case; cmp; bt case; <default body>` chain is a `switch` with `default` last, not an `if` chain.
+- `if (a != 0 && p != NULL)` folds into `negc`/`tst` arithmetic; two branches with nothing between them are nested `if`s
+  (`ISCore_Init`). A zero store that leaves its place among other zero stores and moves up has a type of its own alias set
+  (`void *` among `int`s).
+- Argument registers loaded in the order r4, r6, r5 (the address of a local ahead of a field load or a zero):
+  `register T *m __asm__ ("r4") = c; register U **out __asm__ ("r6") = &local;` ahead of the call; pinning r6 alone moves it in
+  front of r4 (`ConfigMgr_StoreFile`). Spill slots follow the declaration order, so two swapped slots are two swapped
+  declarations.
+- `cmp/pl rN` on a comparison result with its zero reused through `movt`: the source tests the comparison again,
+  `s == NULL || (config == NULL) != 0` (`SCFService_Init`).
+- `mov.l P,r0; bsrf r0` at some calls where ours always takes `r1`: the callee returns `void`; with an implicit `int`
+  declaration the result register keeps the reload away from `r0` (`CDC_ThrowMsg` in `monitorSvcDeInit`).
+- A load in a branch's delay slot that only one arm uses may stand ahead of the `if` in the source.
+- **First constant pool one arm later than the firmware's, and an empty delay slot at a later far `bt`**: ours was
+  shorter before dbr. Error arms that reach a later `if (ret == 0)` share one `ret = 1` through crossjumping; with the
+  test nested in the last `else` they leave for the end directly and keep their own. A row of empty `__asm__` ahead of
+  the pool shows how many bytes are missing (monitorSvcInit).
+- `(ret == 0) & (rc != 0) && rc != 9` arithmetic on every step while the next call runs after an error too:
+  `if (ret == 0 && rc != 0 && rc != 9) { error } else { rc = next(); }` in a row.
+- `||` chain of parameter checks tested one at a time where ours folds two into `movt; or`, and the callee-saved
+  registers of `ret` and the parameters rotated: every check is an `else if` of its own with the same `ret = 2`. The
+  merged assignments still count as references of `ret` for the allocation order (sSSSConfigMgr_Find).
+- **Zero stores ahead of a `memset` in another order**: with equal scheduler priority the declaration order decides, and
+  the constant that loads a far frame offset (`mov.w #292,r0`) ranks at the place of its own declaration. Sweep the
+  order of the initialized locals and score only the lines of that block.
+- **Constants and call addresses in r1, r2, r3 rotated by one from some point on**: reload hands the registers out in
+  insn order before the blocks are reordered, so an arm stands elsewhere in the source or is written twice (two
+  `found = 1;` arms, `default:` last instead of first).
+- `(ret == 0) & (done ^ 1)` where ours tests `ret | done`: the two have different types (`unsigned int done`).
+- A flag's `mov #0,r10` missing in ours (the flag shares r8 with an earlier zero): the call result it is set from is
+  assigned to a variable first, `rc = f(...); switch (rc)` (sSAM_Run).

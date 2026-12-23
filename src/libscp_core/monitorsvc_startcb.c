@@ -1,8 +1,8 @@
 #include "scp.h"
 
-extern const char monitorOk[] __asm__("d_00043f08") __attribute__((visibility("hidden")));
-extern const char monitorErrorText[] __asm__("d_00043fcc") __attribute__((visibility("hidden")));
-extern const char monitorErrorKey[] __asm__("d_00043fdc") __attribute__((visibility("hidden")));
+extern const char monitorOk[] __attribute__((visibility("hidden")));
+extern const char monitorError[] __attribute__((visibility("hidden")));
+extern const char monitorErrorKey[] __attribute__((visibility("hidden")));
 extern const char monitorInvalidValue[] __asm__("d_00045ba0") __attribute__((visibility("hidden")));
 extern const char logToFile[] __attribute__((visibility("hidden")));
 extern const char logToCom[] __attribute__((visibility("hidden")));
@@ -59,7 +59,7 @@ int sMonitorSvc_CBStart(MonSvc *s, int *msg)
             d->cfg->mode = d->mode;
         } else {
             CDispatcher_SendError2Router(d->disp, "monitorStartCb(): GCFStruct_GetIdentifier(LogMode) failed.");
-            result = monitorErrorText;
+            result = monitorError;
         }
         if (ret == 0 && sMonitor_SendFVResp(d, msg, monitorErrorKey, result, 0, 0) != 0) {
             CDispatcher_SendError2Router(d->disp, "monitorStartCb(): monitorSvcSendFVResp() failed.");

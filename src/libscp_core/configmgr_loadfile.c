@@ -18,6 +18,8 @@ int sConfig_ParseLine(const char *text, char ***prefix, char ***key, char ***val
 int sConfig_Add(ConfigMgr *c, char ***prefix, char ***key, char ***value, void **entry) __asm__("FUN_0000e428");
 int sConfig_RemoveChain(ConfigMgr *c, void *entry) __asm__("FUN_0000e980");
 
+const char defaultConfigFile[] __attribute__((visibility("hidden"), aligned(4))) = "default.cfg";
+
 int ConfigMgr_LoadFile(ConfigMgr *c, const char *file, const char *prefix)
 {
     int ret = 0;
@@ -40,7 +42,7 @@ int ConfigMgr_LoadFile(ConfigMgr *c, const char *file, const char *prefix)
         if (file != NULL && *file != 0) {
             rc = StarRec_IoFileInit(&io, file, 1, 2);
         } else {
-            rc = StarRec_IoFileInit(&io, "default.cfg", 1, 2);
+            rc = StarRec_IoFileInit(&io, defaultConfigFile, 1, 2);
         }
         if (rc != 0) {
             ret = 5;
