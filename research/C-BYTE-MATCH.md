@@ -11199,3 +11199,8 @@ from the final code.
   function: its parameters are fresh copies (one of them also in a slot) and its result is loaded into `ret` at the end.
   Split the body there. `len = strlen(a) + strlen(b)` uses a block-local temporary register; a sum built in the variable's
   own register is `len = strlen(a); len += strlen(b);` (`FUN_0003958c`).
+- Which register cse uses for a known zero: after `rc == 0` the last register compared with zero heads its class. Reusing one
+  `rc` for the next calls makes it die and an older zero register win; and a loop index is not taken for that zero (`cmp/hi
+  rc,n` at the entry test) when `rc` is used again after the loop. Loads of the loop's operands behind the entry test
+  mean the loop is open-coded, not an inlined compare function (`SpeechApiServer_Init`).
+- A `bt case; cmp; bt case; <default body>` chain is a `switch` with `default` last, not an `if` chain.

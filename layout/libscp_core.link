@@ -633,6 +633,7 @@ object strstore_send .text 00037788 00037818
 object speechapiserver_jobthread .text 00037818 00037980
 object speechapiserver_acceptthread .text 00037980 00037b20
 object speechapiserver_free .text 00037b20 00037c44
+object speechapiserver_init .text 00037c44 0003801c .rodata 000559d0 00055a2c
 object speechapiserver_deinit .text 0003801c 00038110
 object speechapiserver_setrouter .text 00038110 00038130
 object speechapiserver_run .text 00038130 000381e8
