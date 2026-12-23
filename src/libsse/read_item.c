@@ -17,7 +17,7 @@ typedef int (*ReadFn)(MStream *s, void *dst, int n);
 
 static int check_fields(Rd *c, int k, int m);
 static int check_size(Rd *c, int len);
-extern int fn_1ead4(Rd *c, void *p) __asm__("FUN_0001ead4");
+extern int reader_check(Rd *c, void *p);
 
 int read_item(Rd *c, void *p, int a, int b, ReadFn cb)
 {
@@ -34,7 +34,7 @@ int read_item(Rd *c, void *p, int a, int b, ReadFn cb)
         if (cb(&c->s, p, n) != n)
             ret = 0x309;
         else {
-            ret = fn_1ead4(c, p);
+            ret = reader_check(c, p);
             c->ff4 = 1;
         }
         c->ff0 = ret;

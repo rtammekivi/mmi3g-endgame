@@ -9779,3 +9779,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   loop condition's `ret == 0` around the back edge into the body's own `if (ret == 0)`; the source has no flag variable.
   GCC skips that step once an earlier jump of the function was folded, so an early `return ret` before the loop removes
   it: put the rest of the function inside `if (ret == 0) { ... }`.
+- A pointer copied from a parameter (`mov r10,r5`) shows which way it walks. In front of the loop's entry test it is a
+  walked local (`*w++`); behind the test, in the loop preheader, it is an indexed one (`rows[i]`) that strength
+  reduction turned into a pointer.
+- A block's locals that only swap registers with a loop counter: move the pointer's initialiser behind the count's
+  (`words = len >> 2; w = data;`), not only the declarations' order.

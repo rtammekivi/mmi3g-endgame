@@ -158,6 +158,7 @@ object table_free .text 0001e7d8 0001e848
 object check_params .text 0001e848 0001e88c
 object reader_tell .text 0001e88c 0001e8c8
 object mask_a .text 0001ea94 0001ead4
+object reader_check .text 0001ead4 0001ec34
 object reader_magic .text 0001ec34 0001ecc0
 object check_fields .text 0001ecc0 0001ed44
 object check_size .text 0001ed44 0001edb4
