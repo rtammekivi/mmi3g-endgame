@@ -3,8 +3,13 @@
 
 struct CGraIZVector {
     CGraIZVector() __asm__("FUN_08f303e2");
+    unsigned short flags() const __asm__("FUN_08f30414");
+    int direction() const __asm__("FUN_08f2dbf0");
 
     enum { None = 0xffff };
+
+    int hasFlag(int flag) const { return (m_flags & flag) != 0; }
+    void setFlag(int flag) { m_flags |= flag; }
 
     int m_way;
     int m_length;
@@ -33,6 +38,8 @@ public:
     CGraIZVector *findNext(const CGraIZVector *vector) const __asm__("FUN_08f3298c");
     CGraIZVector *items() const __asm__("FUN_08f329e0");
     unsigned int count() const __asm__("FUN_08f329f0");
+    CGraIZVector *vector(unsigned int index) const __asm__("FUN_08f30428");
+    unsigned short indexOf(const CGraIZVector *vector) const { return vector - m_items; }
 
 private:
     CGraIZVector *at(const unsigned short &index) const
@@ -84,6 +91,10 @@ public:
     CGraIZPoint *point(unsigned int index) const __asm__("FUN_08f303ac");
     unsigned int count() const __asm__("FUN_08f2dbd0");
     CGraIZPoint *items() const __asm__("FUN_08f2dbe0");
+    unsigned short *vectorsOf(CGraIZPoint *point) const
+    {
+        return point->m_count == 1 ? &point->m_vector : m_links + point->m_vector;
+    }
 
 private:
     CGraIZPoint *at(unsigned short index) const

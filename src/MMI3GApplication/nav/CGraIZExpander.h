@@ -43,6 +43,7 @@ public:
     int findWay(CGraIZRoute *route, int way) __asm__("FUN_08f32ae0");
     int expand(CGraIZRoute *route, unsigned int from, unsigned int to) __asm__("FUN_08f32b34");
     int isInside(const CGraIZArea *area, unsigned int way, int isStart) __asm__("FUN_08f32c9c");
+    void rewind() __asm__("FUN_08f32f3c");
     int next(CGraIZVector *vector) __asm__("FUN_08f32f50");
     const SGraIZRoutePoint *points(int *count) const __asm__("FUN_08f32fe8");
 
