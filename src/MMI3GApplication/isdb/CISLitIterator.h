@@ -107,6 +107,8 @@ public:
     CISLitLocation getFirstTarget() const { return m_target; }
     CISLitLocation getCategory() const { return m_category; }
     CISLitLocation getAddress() const { return m_address; }
+    CISLitLocation getPhoneText() const { return m_phone; }
+    CISLitLocation getPostalCode() const { return m_postalCode; }
     CISLitLocation getState() const { return m_state1; }
     CISLitLocation getTargetText() const { return m_targetText; }
     CISLitLocation getFirstChild() const { return m_firstChild; }

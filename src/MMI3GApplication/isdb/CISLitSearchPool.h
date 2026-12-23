@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "CISLitCodeTable.h"
 #include "CISLitColumns.h"
 #include "CISLitSearch.h"
 
@@ -56,8 +57,9 @@ struct CISLitSearchMatch {
     char m_name[240];
     CISLitLocation m_first;
     CISLitLocation m_last;
-    int m_reserved[4];
-    unsigned m_flags[6];
+    int m_state;
+    int m_isNumber;
+    char m_suffix[32];
     CISLitSearchSlot *m_slot;
     int m_index;
 };
@@ -75,8 +77,8 @@ public:
     int getResultAmount() const __asm__("FUN_08ccbe80");
     int isRootOpen() const __asm__("FUN_08ccbee0");
     CISLitDecodeTree *getTree() const __asm__("FUN_08ccc460");
-    int find(int first, int last, int isExact, const char *text, void *results, int *isMore, char *extra, void *context) __asm__("FUN_08ccbff8");
-    int findOne(int index, int isExact, const char *text, void *results, int *isMore, void *context) __asm__("FUN_08ccc35c");
+    int find(int first, int last, int isExact, const char *text, CISLitSearchMatch *matches, int *isMore, CISLitCodeTable *codes, void *context) __asm__("FUN_08ccbff8");
+    int findOne(int index, int isExact, const char *text, CISLitSearchMatch *matches, int *isMore, void *context) __asm__("FUN_08ccc35c");
     int getResults(int first, int last, CISLitSearchResult *results, int *isMore) __asm__("FUN_08ccc38c");
     int prepare(const CISLitColumns *columns, int mode) __asm__("FUN_08ccb6cc");
     int fillColumns(CISLitSearchSlot *slot, CISLitColumns *columns, int isComplete) __asm__("FUN_08ccc784");

@@ -40,7 +40,7 @@ public:
     int m_filter;
     int m_isFinished;
     int m_isRestricted;
-    int m_reserved;
+    unsigned short m_resultAmount;
     int m_amount;
     int m_position;
     int m_total;
@@ -62,7 +62,7 @@ public:
     CISLitDatabaseIterator *getFirstRange(CISLitDatabaseIterator *iterator) __asm__("FUN_08cd324c");
     CISLitSearchEntry *addEntry(int parent, const CISLitLocation &location, int type, int kind) __asm__("FUN_08cd1f94");
     int positionTarget(const CISLitLocation *location) __asm__("FUN_08cd2044");
-    void open(const int *index, int mode) __asm__("FUN_08cd17b8");
+    int open(int *index, int mode) __asm__("FUN_08cd17b8");
     int addLocation() __asm__("FUN_08cd258c");
     int addLocations(int isSingle) __asm__("FUN_08cd26ac");
     void copyChildren(int index) __asm__("FUN_08cd2644");
@@ -78,6 +78,7 @@ public:
     const char *getTexts(CISLitDatabaseIterator *iterator, unsigned size, char *text) __asm__("FUN_08cd31ac");
     int findAncestorChild(int index) const __asm__("FUN_08cd3200");
     int readTarget() __asm__("FUN_08cd3334");
+    int addTargetDetails(int isDetailed) __asm__("FUN_08cd2814");
     int openTarget(CISLitLocation location) __asm__("FUN_08cd3620");
     int isStreetSearch() const __asm__("FUN_08cd3a90");
     int getNextCharacters(short *characters, int maximum, int isComplete) __asm__("FUN_08cd4800");
@@ -89,6 +90,7 @@ public:
     int hasNext() const __asm__("FUN_08cd4fe6");
     const CISLitSearchEntry *getEntry(int index) const __asm__("FUN_08cd2610");
     int getType() const __asm__("FUN_08ccb4c0");
+    int isNumberOpen() const __asm__("FUN_08ccb4d8");
     int isDirectory() const __asm__("FUN_08cd501e");
     unsigned getSides() __asm__("FUN_08cd524c");
     int openName(int isFirst, int mode) __asm__("FUN_08cda624");

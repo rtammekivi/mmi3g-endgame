@@ -8,6 +8,8 @@ extern "C" char *strcpy(char *target, const char *source);
 extern "C" char *strncpy(char *target, const char *source, unsigned size);
 extern "C" int sprintf(char *target, const char *format, ...);
 extern const char s_number[] __asm__("s_09827a9c");
+extern const char s_open[] __asm__("s_09827a94");
+extern const char s_close[] __asm__("s_09827a98");
 extern const char s_noName[] __asm__("s_09827a80");
 extern const char s_comma[] __asm__("s_09827a84");
 extern const char s_noPrefix[] __asm__("s_09827aa0");
@@ -97,9 +99,9 @@ CISLitDecodeTree *CISLitSearchPool::getTree() const
     return active ? active->m_search.m_tree : 0;
 }
 
-int CISLitSearchPool::findOne(int index, int isExact, const char *text, void *results, int *isMore, void *context)
+int CISLitSearchPool::findOne(int index, int isExact, const char *text, CISLitSearchMatch *matches, int *isMore, void *context)
 {
-    return find(index, index, isExact, text, results, isMore, 0, context) == 1;
+    return find(index, index, isExact, text, matches, isMore, 0, context) == 1;
 }
 
 CISLitDatabaseIterator *CISLitSearchPool::openIterator()
@@ -542,4 +544,95 @@ int CISLitSearchPool::readColumns(CISLitSearchSlot *slot, CISLitColumns *columns
         slot->m_search.getRangeTexts(columns->m_text, sizeof(columns->m_text));
     }
     return 1;
+}
+
+static inline int isBefore(int order) { return order < 0; }
+
+int CISLitSearchPool::find(int first, int last, int isExact, const char *text, CISLitSearchMatch *matches, int *isMore, CISLitCodeTable *codes, void *context)
+{
+    if (!matches || !m_database)
+        return 0;
+    CISLitSearchSlot *active = getActive();
+    if (active) {
+        if (!isExact) {
+            if (isMore) {
+                int hasMore = 0;
+                if (!first && active->m_search.hasNext())
+                    hasMore = 1;
+                *isMore = hasMore;
+            }
+            for (int i = first; i <= last; i++) {
+                int amount = i - first;
+                CISLitSearchMatch *match = &matches[amount];
+                const char *name = active->m_search.readText(i, &match->m_first, &match->m_last, context ? sizeof(match->m_name) : 0, match->m_name, match->m_suffix);
+                if (!name || m_database->isCancelled())
+                    return amount;
+                strcpy(match->m_text, name);
+                match->m_state = active->m_search.getState(&match->m_first);
+                match->m_isNumber = active->m_search.isNumberOpen();
+                match->m_slot = active;
+                match->m_index = i;
+                if (codes)
+                    codes->findText(match->m_first, match->m_text);
+            }
+            return last - first + 1;
+        }
+    }
+    if (isMore)
+        *isMore = !first;
+    int i;
+    for (i = 0; i < SlotAmount && m_slots[i]; i++) {
+        if (m_slots[i]->m_isUsed && m_slots[i]->m_isActive) {
+            if (m_slots[i]->openText(0, isExact ? this : 0)) {
+                if (isMore && *isMore)
+                    *isMore = m_slots[i]->m_search.hasNext();
+            } else {
+                m_slots[i]->m_index = -1;
+            }
+        } else {
+            m_slots[i]->m_index = -1;
+        }
+    }
+    int position = -1;
+    while (position < last) {
+        CISLitSearchSlot *best = 0;
+        for (i = 0; i < SlotAmount && m_slots[i]; i++) {
+            if (m_slots[i]->m_isUsed && m_slots[i]->m_isActive && m_slots[i]->m_index >= 0) {
+                int order = 0;
+                if (best)
+                    order = compareLitText(m_slots[i]->m_text, best->m_text);
+                if (isMissing(best) | isBefore(order)) {
+                    best = m_slots[i];
+                } else if (!isMissing(best) & !order) {
+                    best->m_isDuplicate = 1;
+                    m_slots[i]->m_isDuplicate = 1;
+                }
+            }
+        }
+        if (!best || m_database->isCancelled())
+            break;
+        position++;
+        if (position >= first) {
+            CISLitSearchMatch *match = &matches[position - first];
+            strcpy(match->m_text, best->m_text);
+            match->m_first = best->m_first;
+            match->m_last = best->m_last;
+            match->m_state = best->m_state;
+            match->m_isNumber = best->m_search.isNumberOpen();
+            match->m_slot = best;
+            match->m_index = best->m_index;
+            if (best->m_isDuplicate) {
+                appendLitText(match->m_text, s_open);
+                appendLitText(match->m_text, best->m_name);
+                appendLitText(match->m_text, s_close);
+            }
+            if (codes)
+                codes->findText(match->m_first, match->m_text);
+        }
+        best->openText(best->m_index + 1, isExact ? this : 0);
+    }
+    releaseFinished();
+    if (position < first)
+        return 0;
+    return position - first + 1;
 }
