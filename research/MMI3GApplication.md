@@ -2708,10 +2708,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Record destructors: the complete one needs `-fno-optimize-sibling-calls`, the deleting one normal flags (its
   `delete` is a sibcall).
 - Parked:
-  - `092d5a30` (`CGGROpenGL::knownTiles`): 42 of 176 lines differ, 404 bytes instead of 408. The original keeps the tile array in
-  `r13` and `this` on the stack, and tests the last loop's entry as `count != 0`; returning through the parameter, declaring the
-  index earlier and value accessors do not change that.
-- `092d546c` family (6, and `092747ac` 5 with 8-byte elements): binary search returning `lo`; all matches but the
+  - `092d546c` family (6, and `092747ac` 5 with 8-byte elements): binary search returning `lo`; all matches but the
     second compare's `bf`: GCC fills its slot with the loop's `cmp/pl` from the target, the original leaves it
     unfilled (32 forms).
   - `09229394`: the handle's zero comes from a fresh `mov #0`, ours reuses the result register (6 orders).
@@ -5453,6 +5450,9 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - `092de61c` (`CG3DBrunnel::prepare`): 62 of 88 lines differ, frame 52 instead of 36. The original keeps the loop index in a
   register and has no third corner copy on the stack; passing the corners as locals, temporaries or through value accessors
   and `-fno-gcse` do not give that.
+- `092d5a30` (`CGGROpenGL::knownTiles`): 42 of 176 lines differ, 404 bytes instead of 408. The original keeps the tile array in
+  `r13` and `this` on the stack, and tests the last loop's entry as `count != 0`; returning through the parameter, declaring the
+  index earlier and value accessors do not change that.
 - `092df6ec` (`CG3DBrunnel::removeRoads`): 3 of 226 lines differ. In the prologue the original stores the second half of the
   tile (`r7`) before `add #100,r8` (the segment list address), ours after it. Shared loop counters, a reference to the
   list, `segmentCount()` and other orders of the key test do not move it.
