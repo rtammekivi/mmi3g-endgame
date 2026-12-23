@@ -98,3 +98,254 @@ int CLwtLocDescTransform::getMatchState(CISLitColumns *columns, int isStreet)
     columns->m_columns[ColumnCrossing].m_text[0] = crossing;
     return state;
 }
+
+int CLwtLocDescTransform::alterStreet(CISLitColumns *columns)
+{
+    enum { MatchAmount = 5 };
+
+    int result = 0;
+    CISLitColumns search = *columns;
+    for (int i = ColumnCrossing; i < ColumnAmount; i++)
+        search.m_columns[i].m_text[0] = 0;
+    search.m_type = ColumnStreet;
+    if ((columns->m_columns[1].m_text[0] || search.m_columns[0].m_text[0]) && columns->m_columns[ColumnCity].m_text[0]
+        && columns->m_columns[ColumnStreet].m_text[0] && m_pool->prepare(&search, 1)) {
+        CISLitSearchMatch matches[MatchAmount];
+        int amount = m_pool->getResultAmount();
+        int x;
+        int y;
+        convertCoordinates(LwtFormatSDS, columns->m_areas[2].m_values[0], columns->m_areas[2].m_values[1], LwtFormatStored, &x, &y);
+        for (int i = 0; i < amount; i++) {
+            if (i % MatchAmount == 0) {
+                copyLitText(search.m_columns[ColumnStreet].m_text, columns->m_columns[ColumnStreet].m_text, CISLitColumns::TextSize);
+                search.m_type = ColumnStreet;
+                if (!m_pool->prepare(&search, 1) || m_pool->find(i, i + MatchAmount - 1, 0, 0, matches, 0, 0, 0) <= 0)
+                    return 0;
+            }
+            copyLitText(search.m_columns[ColumnStreet].m_text, matches[i % MatchAmount].m_text, CISLitColumns::TextSize);
+            search.m_type = ColumnStreet;
+            unsigned long long types;
+            if (m_pool->prepare(&search, 1) && m_pool->openResult(0, &search, &types, 1, 1) && search.m_areas[2].contains(x, y)) {
+                copyLitText(columns->m_columns[ColumnStreet].m_text, search.m_columns[ColumnStreet].m_text, CISLitColumns::TextSize);
+                columns->m_columns[ColumnCrossing].m_text[0] = 0;
+                columns->m_type = ColumnStreet;
+                result = m_pool->prepare(columns, 1);
+                break;
+            }
+        }
+    }
+    return result;
+}
+
+int CLwtLocDescTransform::alterCity(CISLitColumns *columns, int isStreetUsed)
+{
+    enum { MatchAmount = 10 };
+
+    int result = 0;
+    CISLitColumns search = *columns;
+    for (int i = ColumnRefinement; i < ColumnAmount; i++)
+        search.m_columns[i].m_text[0] = 0;
+    search.m_type = ColumnCity;
+    if ((columns->m_columns[1].m_text[0] || search.m_columns[0].m_text[0]) && columns->m_columns[ColumnCity].m_text[0]
+        && m_pool->prepare(&search, 1)) {
+        int nearest = Unlimited;
+        int nearestIndex = 0;
+        CISLitSearchMatch matches[MatchAmount];
+        int amount = m_pool->getResultAmount();
+        int x;
+        int y;
+        convertCoordinates(LwtFormatSDS, columns->m_areas[2].m_values[0], columns->m_areas[2].m_values[1], LwtFormatStored, &x, &y);
+        for (int i = 0; i < amount; i++) {
+            if (i % MatchAmount == 0) {
+                copyLitText(search.m_columns[ColumnCity].m_text, columns->m_columns[ColumnCity].m_text, CISLitColumns::TextSize);
+                search.m_columns[ColumnStreet].m_text[0] = 0;
+                search.m_type = ColumnCity;
+                if (!m_pool->prepare(&search, 1) || m_pool->find(i, i + MatchAmount - 1, 0, 0, matches, 0, 0, 0) <= 0)
+                    return 0;
+            }
+            copyLitText(search.m_columns[ColumnCity].m_text, matches[i % MatchAmount].m_text, CISLitColumns::TextSize);
+            copyLitText(search.m_columns[ColumnStreet].m_text, columns->m_columns[ColumnStreet].m_text, CISLitColumns::TextSize);
+            search.m_type = ColumnStreet;
+            unsigned long long types;
+            if (isStreetUsed && search.m_columns[ColumnStreet].m_text[0] && m_pool->prepare(&search, 1)) {
+                search.m_type = ColumnCity;
+                search.m_columns[ColumnStreet].m_text[0] = 0;
+                if (m_pool->prepare(&search, 1) && m_pool->openResult(0, &search, &types, 1, 1) && search.m_areas[1].contains(x, y)) {
+                    copyLitText(columns->m_columns[ColumnCity].m_text, search.m_columns[ColumnCity].m_text, CISLitColumns::TextSize);
+                    columns->m_columns[ColumnRefinement].m_text[0] = 0;
+                    result = 1;
+                    break;
+                }
+            } else {
+                search.m_columns[ColumnStreet].m_text[0] = 0;
+                search.m_type = ColumnCity;
+                if (m_pool->prepare(&search, 1) && m_pool->openResult(0, &search, &types, 1, 1)) {
+                    int distance = ((const CISLitRectangle *)&search.m_areas[1])->getDistance(x, y);
+                    if (distance < nearest) {
+                        nearest = distance;
+                        nearestIndex = i;
+                    }
+                }
+            }
+        }
+        if (!result) {
+            if (nearest != Unlimited) {
+                copyLitText(search.m_columns[ColumnCity].m_text, columns->m_columns[ColumnCity].m_text, CISLitColumns::TextSize);
+                search.m_type = ColumnCity;
+                if (m_pool->prepare(&search, 1)) {
+                    m_pool->find(nearestIndex, nearestIndex + 1, 0, 0, matches, 0, 0, 0);
+                    copyLitText(columns->m_columns[ColumnCity].m_text, matches[0].m_text, CISLitColumns::TextSize);
+                    columns->m_columns[ColumnRefinement].m_text[0] = 0;
+                    result = 1;
+                }
+            }
+        }
+    }
+    return result;
+}
+
+int CLwtLocDescTransform::alterCrossing(CISLitColumns *columns)
+{
+    enum { MatchAmount = 10 };
+
+    int result = 1;
+    if ((columns->m_columns[1].m_text[0] || columns->m_columns[0].m_text[0]) && columns->m_columns[ColumnCity].m_text[0]
+        && columns->m_columns[ColumnStreet].m_text[0] && getMatchState(columns, 1)) {
+        char saved[ColumnAmount - ColumnCrossing];
+        result = 0;
+        for (int i = ColumnCrossing; i < ColumnAmount; i++) {
+            saved[i - ColumnCrossing] = columns->m_columns[i].m_text[0];
+            columns->m_columns[i].m_text[0] = 0;
+        }
+        columns->m_type = ColumnCrossing;
+        if (m_pool->prepare(columns, 1)) {
+            int amount;
+            int index = 0;
+            int found;
+            CISLitSearchMatch matches[MatchAmount];
+            amount = getResultAmount(m_pool);
+            while (amount > index & !result) {
+                found = m_pool->find(index, index + MatchAmount - 1, 0, 0, matches, 0, 0, 0);
+                index += found;
+                columns->m_columns[ColumnCrossing].m_text[0] = saved[0];
+                for (int i = 0; i < found; i++) {
+                    if (isSameName(columns->m_columns[ColumnCrossing].m_text, matches[i].m_text)) {
+                        strcpy(columns->m_columns[ColumnCrossing].m_text, matches[i].m_text);
+                        result = 1;
+                        break;
+                    }
+                }
+            }
+            if (!result) {
+                int x;
+                int y;
+                convertCoordinates(LwtFormatSDS, columns->m_areas[2].m_values[0], columns->m_areas[2].m_values[1], LwtFormatStored, &x, &y);
+                index = 0;
+                int nearest = Unlimited;
+                int nearestIndex = 0;
+                columns->m_columns[ColumnCrossing].m_text[0] = 0;
+                while (!result & amount > index) {
+                    found = m_pool->find(index, index + MatchAmount - 1, 0, 0, matches, 0, 0, 0);
+                    index += found;
+                    for (int i = 0; i < found; i++) {
+                        CISLitColumns search = *columns;
+                        strcpy(search.m_columns[ColumnCrossing].m_text, matches[i].m_text);
+                        unsigned long long types;
+                        if (m_pool->prepare(&search, 1) && m_pool->openResult(0, &search, &types, 1, 1)) {
+                            int distance = ((const CISLitRectangle *)&search.m_areas[2])->getDistance(x, y);
+                            if (distance == 0) {
+                                strcpy(columns->m_columns[ColumnCrossing].m_text, matches[i].m_text);
+                                result = 1;
+                                break;
+                            }
+                            if (distance < nearest) {
+                                nearest = distance;
+                                nearestIndex = index + i - found;
+                            }
+                        }
+                    }
+                    if (!m_pool->prepare(columns, 1))
+                        break;
+                }
+                if (!result) {
+                    m_pool->find(nearestIndex, nearestIndex + 1, 0, 0, matches, 0, 0, 0);
+                    strcpy(columns->m_columns[ColumnCrossing].m_text, matches[0].m_text);
+                    result = 1;
+                }
+            }
+        }
+        for (int i = ColumnCrossing + 1; i < ColumnAmount; i++)
+            columns->m_columns[i].m_text[0] = saved[i - ColumnCrossing];
+    } else {
+        columns->m_columns[ColumnCrossing].m_text[0] = 0;
+    }
+    return result;
+}
+
+int CLwtLocDescTransform::alterCityRefinement(CISLitColumns *columns)
+{
+    enum { MatchAmount = 10 };
+
+    int result = 1;
+    if ((columns->m_columns[1].m_text[0] || columns->m_columns[0].m_text[0]) && getMatchState(columns, 0)) {
+        result = 0;
+        int x;
+        int y;
+        convertCoordinates(LwtFormatSDS, columns->m_areas[2].m_values[0], columns->m_areas[2].m_values[1], LwtFormatStored, &x, &y);
+        char refinement[CISLitColumns::TextSize];
+        copyLitText(refinement, columns->m_columns[ColumnRefinement].m_text, CISLitColumns::TextSize);
+        char saved[ColumnAmount - ColumnRefinement - 1];
+        columns->m_columns[ColumnRefinement].m_text[0] = 0;
+        for (int i = ColumnRefinement + 1; i < ColumnAmount; i++) {
+            saved[i - ColumnRefinement - 1] = columns->m_columns[i].m_text[0];
+            columns->m_columns[i].m_text[0] = 0;
+        }
+        columns->m_type = ColumnRefinement;
+        if (m_pool->prepare(columns, 1)) {
+            char nearestText[CISLitColumns::TextSize];
+            CISLitSearchMatch matches[MatchAmount];
+            int amount = getResultAmount(m_pool);
+            int nearest = Unlimited;
+            int i = 0;
+            nearestText[0] = 0;
+            CISLitArea area = columns->m_areas[2];
+            for (; amount > i; i++) {
+                int match = i % MatchAmount;
+                if (match == 0) {
+                    columns->m_columns[ColumnRefinement].m_text[0] = 0;
+                    if (!m_pool->prepare(columns, 1))
+                        break;
+                    m_pool->find(i, i + MatchAmount - 1, 0, 0, matches, 0, 0, 0);
+                }
+                columns->m_type = ColumnRefinement;
+                copyLitText(columns->m_columns[ColumnRefinement].m_text, matches[match].m_text, CISLitColumns::TextSize);
+                if (isSameName(columns->m_columns[ColumnRefinement].m_text, refinement)) {
+                    result = 1;
+                    break;
+                }
+                unsigned long long types;
+                if (m_pool->prepare(columns, 1) && m_pool->openResult(0, columns, &types, 1, 1)) {
+                    const CISLitRectangle *rectangle = (const CISLitRectangle *)columns->getArea(ColumnAmount);
+                    if (rectangle) {
+                        int distance = rectangle->getDistance(x, y);
+                        if (distance < nearest) {
+                            nearest = distance;
+                            copyLitText(nearestText, columns->m_columns[ColumnRefinement].m_text, CISLitColumns::TextSize);
+                        }
+                    }
+                }
+            }
+            if (!result & nearest != Unlimited) {
+                lwtTrace(lwtTraceInfo, s_refinementByDistance, nearest);
+                copyLitText(columns->m_columns[ColumnRefinement].m_text, nearestText, CISLitColumns::TextSize);
+                result = 1;
+            }
+            columns->m_areas[2] = area;
+        }
+        for (int i = ColumnRefinement + 1; i < ColumnAmount; i++)
+            columns->m_columns[i].m_text[0] = saved[i - ColumnRefinement - 1];
+    } else {
+        columns->m_columns[ColumnRefinement].m_text[0] = 0;
+    }
+    return result;
+}
