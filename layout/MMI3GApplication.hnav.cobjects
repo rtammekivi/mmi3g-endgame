@@ -6163,6 +6163,7 @@ split src/MMI3GApplication/lwt/CLwtLocDescTransform.cc
 split src/MMI3GApplication/lwt/lwtColumnsPosition.cc
 split src/MMI3GApplication/lwt/CLwtManager.cc
 split src/MMI3GApplication/lwt/CLwtManager_requests.cc
+split src/MMI3GApplication/lwt/addTextBlocks.cc
 split src/MMI3GApplication/nav/CLwtGeoIndexSearch_dtor.cc
 split src/MMI3GApplication/nav/CNavRISegmentInfo_getters.cc
 split src/MMI3GApplication/nav/CRGOptionAccess_dtor.cc
