@@ -3340,10 +3340,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     value's flag only before the first `writeLine`; ours zeroes both cleanup flags before the first call and keeps the
     failure flag in `r9`. Ruled out: `int isFailed = (!a || !b) ? 1 : 0` and the other `||`, `&&` and `?:` forms,
     helpers with by-value, `const char *` or `CHBString` parameters, implicit conversions (key first), shared counters.
-  - `086465b4` (`CASWDLFileCopyManager::setCheckResult`): 128 lines differ, all from the second string temporary's address,
-    which ours keeps in `r13` and the firmware recomputes, with `~CHBString` in `r13` instead. The firmware also evaluates
-    `versions[n]` before `device + ":"`; without a local for it everything but that order matches. Ruled out: a reference or
-    pointer local, inline join helpers, nested `operator+` calls, no gcse.
 - Parked `08656d1c` (`CASWDLSummaryContainer::updateSummary`): 56 lines differ, all in the bootloader half: ours keeps the
   address of its `entry` (which lies in the slot of the `find` temporaries, `r14 + 24`) in `r11`, the firmware forms it
   again at every use and has the `c_str()` result in `r11`. gcse leaves that address alone because two computations

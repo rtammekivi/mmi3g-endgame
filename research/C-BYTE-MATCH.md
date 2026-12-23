@@ -9921,3 +9921,8 @@ from the final code.
   means the original mixed the two; a plain member struct never gives the folded form.
 - One `mov #-1,r0; bra` block that several error branches jump into behind the `mov` is one shared `fail:` label; separate `return -1`
   statements are if-converted one by one.
+- Empty asms where both pseudos are live favour the longer one: `log2(refs) * refs / (length + k)` falls slower for it. A
+  hoisted destructor address (10 refs over 384 insns) lost its callee-saved register to a shared temporary's frame address
+  (7 over 178) by the third digit; two `__asm__ volatile ("");` between the two statements that use the temporary, inside
+  both ranges, gave the firmware's registers (`CASWDLFileCopyManager::setCheckResult`, 223 lines to 0). Solve the
+  inequality for k from the `.lreg` numbers before sweeping.
