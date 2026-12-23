@@ -11193,3 +11193,5 @@ from the final code.
   empty `asm` on `ret` or on the index changes their priorities instead (`SysCallMgr_RecvResp`, `SysCallMgr_Send`).
 - Zero stores in a loop that pass the reload of the loop bound (`mov.l @r8,r1` between them): the fields behind it are
   pointers, not integers; the bound is an integer load and waits for the integer stores (`SysCallMgr_Init`).
+- One function-wide result variable for many calls takes a call-saved register and pushes a parameter to the stack: give
+  each call its own block-local `int rc = f(...)`, or test the call directly (`EventMgr_Send`, 312 halfwords to 0).
