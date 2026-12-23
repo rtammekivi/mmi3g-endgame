@@ -5353,6 +5353,7 @@ split src/MMI3GApplication/isdb/CISGdbLitDirectory.cc
 split src/MMI3GApplication/isdb/CISGdbLitBlock.cc
 split src/MMI3GApplication/isdb/CISGdbLitDirectoryLoading.cc
 split src/MMI3GApplication/isdb/CISGdbLitMainDirectory.cc
+split src/MMI3GApplication/isdb/CISGdbLitMainDirectoryOpening.cc
 split src/MMI3GApplication/isdb/CISLitLinkedName.cc
 split src/MMI3GApplication/isdb/CISLitMatchCount.cc
 split src/MMI3GApplication/isdb/CISLitNextCharacters.cc

@@ -23,6 +23,8 @@ public:
     CISGdbLitMainDirectory(int blockAmount, short entrySize, int offset, int size, unsigned type,
                            CGdbLoader *loader, CHeapJobQueue *jobQueue);
     virtual ~CISGdbLitMainDirectory();
+    static CISGdbLitMainDirectory *openLit(CGdbLoader *loader, CHeapJobQueue *queue, int &error,
+                                           unsigned long long fileSize) __asm__("FUN_08cc4f58");
     virtual void getDescription(char *description);
     virtual void destroy();
     virtual CHeapManagement *getManagement();
@@ -49,11 +51,11 @@ public:
     CISGdbLitTables m_tables;
     int m_numberOfLitBlocks;
     short m_entrySize;
-    char m_levelAmount;
-    char m_formatVersion;
-    char m_codePage;
-    char m_compression;
-    char m_isExternal;
+    char m_skippedSize;
+    char m_offsetFormat;
+    char m_compressedSizeFormat;
+    char m_sizeFormat;
+    char m_flagsFormat;
     int m_offset;
     int m_lockedBlocks[LockedBlockAmount];
     int m_lockedBlockAmount;
