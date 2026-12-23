@@ -1277,6 +1277,7 @@
 080e9bc0 src/SSSProcess/dsrservice/SSDsr_Reset.c
 080ea25c src/SSSProcess/dsrservice/DSR_GetRecogResult.c
 080ea668 src/SSSProcess/dsrservice/SSDsr_ResultTimeout.c
+080eaea0 src/SSSProcess/dsrservice/DSR_RecogFromFile.c
 080eb27c src/SSSProcess/dsrservice/DSR_SetStarRecParams.c
 080eb3fc src/SSSProcess/dsrservice/SSDsr_GetStarRecParam.c
 080eb60c src/SSSProcess/dsrservice/DSR_GetStarRecParam.c
