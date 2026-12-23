@@ -3,8 +3,6 @@
 #include "SotTrace.h"
 #include "CCISSotGpsMost.h"
 
-extern const char s_noHistory[] __asm__("s_09925730");
-extern const char s_updateTime[] __asm__("s_09925758");
 
 int tickCount() __asm__("FUN_08e882c4");
 int triggerPort(int id) __asm__("FUN_08ea1dc4");

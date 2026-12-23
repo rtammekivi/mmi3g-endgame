@@ -149,7 +149,7 @@ int SotMostCommand::save(const SotSaveRequest *request, SotFileWriter *writer)
                 isOpen = writer->write(&reply);
         }
         unselect();
-        m_tracer->updateRange();
+        m_tracer->markExtract();
         if (isOpen) {
             writer->close();
             return 1;
@@ -297,7 +297,7 @@ int SotMostCommand::get(const SotGetRequest *request, SotGetReply *reply)
             m_removedCount = 0;
         }
         getSelected(request, reply);
-        m_tracer->updateRange();
+        m_tracer->markExtract();
     }
     if (reply->m_count)
         sotTrace(&sotDebug, s_getReply, reply->m_count, reply->m_records[0].m_time, reply->m_records[reply->m_count - 1].m_time);

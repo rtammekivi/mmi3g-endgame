@@ -5,9 +5,6 @@
 
 extern "C" int abs(int value);
 
-extern STraceChannel traceGraArea __asm__("d_09d669f8");
-extern const char s_area[] __asm__("s_099241e8");
-extern const char s_file[] __asm__("s_09924218");
 
 int convertCoordinates(int from, int x, int y, int to, int *longitude, int *latitude) __asm__("FUN_08e81000");
 void navAssertFailed(int level, const char *file, int line) __asm__("FUN_08e8ba78");

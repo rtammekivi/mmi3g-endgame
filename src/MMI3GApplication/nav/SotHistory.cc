@@ -3,8 +3,6 @@
 #include "SotTrace.h"
 #include "SotHistory.h"
 
-extern const char s_notSaved[] __asm__("s_09924a90");
-extern const char s_noMemory[] __asm__("s_09924ae0");
 
 int startState() __asm__("FUN_08f3dc70");
 int getSharedRegion(int id, SotSharedState **region, unsigned int *size) __asm__("FUN_08e82a30");

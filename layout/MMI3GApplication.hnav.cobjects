@@ -4338,6 +4338,16 @@ split src/MMI3GApplication/nav/mainLoopDynaps.cc
 split src/MMI3GApplication/nav/maneuverScreen.cc
 split src/MMI3GApplication/nav/mostStreetSend.cc
 split src/MMI3GApplication/nav/rerouteInfo.cc
+split src/MMI3GApplication/nav/SotWayPointTracer_reduce.cc
+split src/MMI3GApplication/nav/SotWayPointTracer_notify.cc
+split src/MMI3GApplication/nav/SotWayPointTracer_enter.cc
+split src/MMI3GApplication/nav/SotWayPointTracer_create.cc
+split src/MMI3GApplication/nav/SotWayPointTracer_command.cc
+split src/MMI3GApplication/nav/SotWayPoint_position.cc
+split src/MMI3GApplication/nav/SotMostCommand_notify.cc
+split src/MMI3GApplication/nav/SotMostCommand_mode.cc
+split src/MMI3GApplication/nav/SotMostCommand_getData.cc
+split src/MMI3GApplication/nav/CNavTreeReader.cc
 split src/MMI3GApplication/nav/CCISSotGpsMost_raw.cc
 split src/MMI3GApplication/nav/CCISSotGpsMost_carPosition.cc
 split src/MMI3GApplication/nav/CCISSotGpsMost_sensor.cc

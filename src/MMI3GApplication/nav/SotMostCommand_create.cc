@@ -35,7 +35,7 @@ int SotMostCommand::createWayPoint(const void *request, SotWayPointRecord *recor
     return 0;
 }
 
-int SotMostCommand::cleanAttributes(const SotCleanAttributesRequest *request)
+int SotMostCommand::cleanAttributes(const SotCleanAttributesRequest *request, void *)
 {
     int removed = 0;
     int isMarked = 0;

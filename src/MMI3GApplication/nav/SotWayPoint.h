@@ -4,6 +4,7 @@
 #pragma interface
 
 struct SNavPoint;
+struct SNavPosition;
 
 class SotPosition {
 public:
@@ -27,10 +28,12 @@ class SotWayPoint : public SotPosition {
 public:
     SotWayPoint() __asm__("FUN_08f35a2c");
     SotWayPoint &operator=(const SotWayPoint &other) __asm__("FUN_08f35a64");
+    SotWayPoint &operator=(const SNavPosition &position) __asm__("FUN_08f40850");
     virtual int isEqual(const SotPosition &other) const;
     virtual int isValid() const;
     virtual void reset() __asm__("FUN_08f35ab4");
     int time() const __asm__("FUN_08f35afc");
+    void setTime(int time) __asm__("FUN_08f41118");
     int distance() const __asm__("FUN_08f35b1e");
     void setDistance(int distance) __asm__("FUN_08f35b0c");
     int direction() const __asm__("FUN_08f39424");
@@ -40,6 +43,10 @@ public:
     int isSelected() const __asm__("FUN_08f38f1c");
     void setSelected() __asm__("FUN_08f38c98");
     void clearSelected() __asm__("FUN_08f38cae");
+    int isLengthReduced() const __asm__("FUN_08f3f26c");
+    int isTimeReduced() const __asm__("FUN_08f3fc40");
+    void setLengthReduced() __asm__("FUN_08f3f282");
+    void setTimeReduced() __asm__("FUN_08f456dc");
     int isPinned() const __asm__("FUN_08f39894");
     void clearPinned() __asm__("FUN_08f38f34");
     int isOnRoad() const __asm__("FUN_08f393f0");
@@ -72,6 +79,12 @@ public:
     int remove(int index) __asm__("FUN_08f39150");
     void rewind() __asm__("FUN_08f38e48");
     SotWayPoint *next() __asm__("FUN_08f38e5a");
+    SotWayPoint *previous() __asm__("FUN_08f3f2bc");
+    void rewindToEnd() __asm__("FUN_08f3f2a8");
+    int setPosition(int index) __asm__("FUN_08f408b8");
+    int isFull() const __asm__("FUN_08f400de");
+    int freeCount() const __asm__("FUN_08f408e4");
+    int usedCount() const __asm__("FUN_08f37208");
     int position() const __asm__("FUN_08f398ac");
     int isNearlyFull() const __asm__("FUN_08f3721e");
 

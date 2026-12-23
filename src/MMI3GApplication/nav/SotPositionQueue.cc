@@ -9,10 +9,6 @@ struct SCountryBasket {
 };
 
 extern const char s_nullPointer[] __asm__("s_099255a8");
-extern const char s_noNavigation[] __asm__("s_099254f8");
-extern const char s_loaded[] __asm__("s_09925520");
-extern const char s_initialized[] __asm__("s_09925540");
-extern const char s_noMemory[] __asm__("s_09925560");
 extern const char s_invalidTime[] __asm__("s_099256b0");
 extern const char s_invalidPoint[] __asm__("s_099256d4");
 

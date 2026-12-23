@@ -62,6 +62,8 @@ public:
     int mode() const __asm__("FUN_08f35b7a");
     int spacing(int inMetres) const __asm__("FUN_08f37ebc");
     void setInactive() __asm__("FUN_08f37efc");
+    void suspend() __asm__("FUN_08f37fd4");
+    void resume() __asm__("FUN_08f3800c");
     void setAutomatic() __asm__("FUN_08f37f10");
     void setEquidistant(int spacing) __asm__("FUN_08f37f68");
 
@@ -78,6 +80,9 @@ public:
     void set(int first, int last) __asm__("FUN_08f38158");
     void begin(int time) __asm__("FUN_08f3816e");
     void extend(int time) __asm__("FUN_08f381b8");
+    int isSet() const __asm__("FUN_08f411c4");
+    int first() const __asm__("FUN_08f411d4");
+    int last() const __asm__("FUN_08f411e4");
 
 private:
     int m_first;
@@ -153,9 +158,22 @@ public:
     void addToTrack(SotWayPoint *point) __asm__("FUN_08f364e8");
     int isFarEnough(const SotWayPoint *point) const __asm__("FUN_08f36588");
     int isSamePlace(const SotWayPoint *left, const SotWayPoint *right) const __asm__("FUN_08f36658");
+    int isNear(const SotWayPoint *left, const SotWayPoint *right) const __asm__("FUN_08f365fc");
+    int distanceBetween(const SotWayPoint *from, const SotWayPoint *to) const __asm__("FUN_08f3669c");
+    int keepAll() __asm__("FUN_08f3f298");
+    int reduceByLength() __asm__("FUN_08f3f95c");
+    int reduceByTime() __asm__("FUN_08f456f4");
+    int isStraight(int first, int last) __asm__("FUN_08f3f2f0");
+    void removeBetween(int first, int last, int kind) __asm__("FUN_08f3f7e8");
+    void traceInfo() __asm__("FUN_08f3fdd4");
+    int countMarked() __asm__("FUN_08f400f4");
+    void flushTrack() __asm__("FUN_08f408f8");
+    int enterEquidistant(const SotWayPoint *point) __asm__("FUN_08f40a0c");
     int isBendReached() __asm__("FUN_08f36700");
     void closeTrack() __asm__("FUN_08f36a9c");
     void setRecording(int isRecording) __asm__("FUN_08f36d0c");
+    int isRecording() const __asm__("FUN_08f411f4");
+    void addExamples() __asm__("FUN_08f41128");
     int isMarking() const __asm__("FUN_08f35ba8");
     void setMarking(int isMarking) __asm__("FUN_08f3730e");
     int trackSize() const __asm__("FUN_08f35b8a");
@@ -167,7 +185,7 @@ public:
     int notify(int kind) __asm__("FUN_08f3fc58");
     void notifyAll() __asm__("FUN_08f35bbc");
     SotWayPoint *createPoint(int *isChanged, int *removedCount) __asm__("FUN_08f404c8");
-    void updateRange() __asm__("FUN_08f3fb58");
+    void markExtract() __asm__("FUN_08f3fb58");
     void flushPending() __asm__("FUN_08f40cb0");
     void getRange(int *first, int *last) __asm__("FUN_08f40168");
     int publish(int first, int last) __asm__("FUN_08f3fd80");
@@ -204,8 +222,8 @@ private:
     SotTimeSpan m_removed;
     SotWayPoint m_start;
     SotWayPoint m_current;
-    int m_184;
-    int m_188;
+    int m_reduceTime;
+    int m_isTimeReduced;
     int m_192;
     int m_acceptTime;
     short m_futureCount;

@@ -5,7 +5,6 @@
 extern "C" void *memset(void *s, int c, unsigned int n);
 extern "C" void *memcpy(void *d, const void *s, unsigned int n);
 
-extern const char sendAllVectors __asm__("d_0987496f");
 
 CGraIZVector::CGraIZVector()
     : m_way(0), m_length(0), m_id(0), m_from(None), m_to(None), m_fromNext(None), m_toNext(None), m_flags(0), m_next(None)
