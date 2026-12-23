@@ -6,24 +6,9 @@
 #include "CGGRDrawContext.h"
 #include "CGGRTile.h"
 #include "CGColor.h"
+#include "CGGROffset.h"
 
 class CGGRTextureImage;
-
-class CGGROffset {
-public:
-    CGGROffset(short x, short y) : m_x(x), m_y(y) {}
-    ~CGGROffset() {}
-    CGGROffset &operator=(const CGGROffset &other)
-    {
-        m_x = other.m_x;
-        m_y = other.m_y;
-        return *this;
-    }
-
-private:
-    short m_x;
-    short m_y;
-};
 
 struct CGFloatColor : public CGColor {
     CGFloatColor(float red, float green, float blue, float alpha);

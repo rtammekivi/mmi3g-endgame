@@ -63,15 +63,34 @@ struct SGGRShortPoint {
     short m_flags;
 };
 
+class CGColor;
+class CGGROffset;
+
+struct SGGROutline {
+    SGGROutline(unsigned short *indices) : m_indices(indices), m_count(0), m_isEdge(1) {}
+
+    unsigned short *m_indices;
+    int m_count;
+    int m_isEdge;
+};
+
 class CGGRPolygon : public CGGRPrimitive {
 public:
     CGGRPolygon(const CHBList<SGGRPosition> &points, int type, CGGRPrimitiveOwner *owner, const SGGRColor &color);
     void updateBounds() __asm__("FUN_092f442c");
+    void drawOutline(SGGRDrawContext *context, const CGColor &fill, const CGColor &border, const CGColor &shadow,
+                     const CGGROffset &offset) const __asm__("FUN_092f407c");
 
 private:
+    enum { Triangles = 4, TriangleStrip = 5, TriangleFan = 6 };
+
+    static int isEdge(const SGGRShortPoint *point) { return ((unsigned short)point->m_flags >> 7) & 1; }
+    void addOutlinePoint(SGGRDrawContext *context, unsigned short index, int isEdge, SGGROutline &outline, const CGColor &fill,
+                         const CGColor &border, const CGColor &shadow, const CGGROffset &offset) const __asm__("FUN_092f3e2c");
+
     SGGRShortPoint *m_points;
     unsigned m_count;
-    int m_type;
+    unsigned m_type;
     int m_isOwner;
 };
 

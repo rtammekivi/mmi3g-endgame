@@ -90,7 +90,7 @@ public:
     virtual void disable(unsigned capability);
     virtual void disableClient(unsigned array);
     virtual void draw(int mode, int first, int count);
-    virtual void unused8();
+    virtual void drawElements(int mode, int count, int type, const void *indices);
     virtual void enable(unsigned capability);
     virtual void enableClient(unsigned array);
     virtual void unused11();
@@ -199,7 +199,7 @@ struct SGGRDrawContext {
     unsigned m_borderColor;
     CGGRTransform m_modelView;
     int m_isMitered;
-    int m_changes;
+    unsigned short *m_indices;
     int m_pass;
     CGGRValue m_longest;
     unsigned m_features;
