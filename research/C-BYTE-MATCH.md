@@ -9379,3 +9379,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   label and then turns the copy back into a constant load, which the uses behind the label keep. The pointer gets no
   register and reload loads the constant at each such use. Without a label in between (straight fallthrough from the
   declaration to the use) nothing changes; an `else` arm has one (MMI3GApplication `zfsc_start_scout`).
+  The same reload without any pointer: the use sits in an `else if` arm. `int ok; if (!was) ok = 1; else if (forced) {
+  trace(); flag = 0; ok = 1; } else { trace(); ok = 0; }` puts the `else` label between the read of `flag` and the
+  store, and jump bypassing later removes the `ok = 1` block so the arm becomes a plain fallthrough; `int ok = 1;
+  if (was) { if (forced) { ...; flag = 0; } else { ...; ok = 0; } }` gives the same block order without the label and
+  shares the register (MMI3GApplication `runNavigation`).

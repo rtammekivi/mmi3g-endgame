@@ -4643,20 +4643,6 @@ Parked functions, each complete in logic; the differences are what is left after
   order and the slot of `announcement = 15`; 37 lines. `08296fc0` (find junction): frame 4 bytes too large.
 - `082a570c` (announce next): the tail only; the original keeps `add #-4,r15` in the slot, ours `mov #0,r0`. Ternary, `else`, result variable and
   `-fno-if-conversion` do not change it.
-- `082ba4f8` (navigation main): one global's address is reloaded (`mustBeQuiet = 0`) where
-  ours keeps it in `r11`. Setters, `volatile`, references, pointer locals, loops and the cse flags do not change it.
-  Mechanism, seen in the `-dG` dump: cse gives the far use the address pseudo of an earlier read on the same path; the `-Os`
-  gcse turns that pseudo's load into a copy of the first load, and its second cprop pass (local first, then global) turns the
-  copy back into a constant load after replacing the uses it can reach. The local step stops at every `CODE_LABEL`, the
-  global one no longer sees a copy, so a use behind a label keeps the pseudo, which gets no register and is loaded again
-  at the use. `082ba4f8` with the forced arm as the `else` arm (`if (!isSpeechForced) { quiet } else { forced }`) gives
-  exactly the original's `mov.l addr,r1; mov #0,r2; mov.b r2,@r1`, but with the two arms in the opposite order. Wanted: a
-  shape with a label ahead of the forced arm that is still there during gcse and with the forced arm first. Ruled out
-  (all leave the label gone by gcse or change nothing): `while (isSpeechForced) { ...; goto }`, `do { } while (0)` with
-  `break`, `switch`, `if (!wasQuiet || isSpeechForced)` and `&&` forms, an `isForced` flag with the store after the join,
-  two-return inline tests, a branchy setter, pointer and reference locals for the flag, the flag written as byte 1 of its
-  neighbour `d_09cb88b0` (right code, second pool entry). `zfsc_start_scout` had the same symptom and matched with a
-  pointer local set after the first direct access and used on both sides of a join (see `research/C-BYTE-MATCH.md`).
 - `082a5db0` (announce next street): the original adds 64 to the position pointer and takes the part address from the frame; 78 lines.
 - `082a3464` (`zfsc_look4scout`): `r11`/`r12` swapped around `scoutBreak` and the caller string.
 - `0829e6d4` (`trystart_newweg`): 556 instructions against 554. The original reloads `08298d18` and `0829908c` at each call and keeps the kind in
