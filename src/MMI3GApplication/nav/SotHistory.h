@@ -1,6 +1,7 @@
 #ifndef SOTHISTORY_H
 #define SOTHISTORY_H
 
+#pragma interface
 #include "SotPositionQueue.h"
 
 struct SotSharedState {
@@ -16,16 +17,16 @@ struct SotSharedState {
 
 typedef void (*TSotPrint)(const char *text, void *stream);
 
-class SotHistory {
+class SotHistory : public SotMessageBase {
 public:
+    SotHistory();
+    virtual ~SotHistory();
     int restore() __asm__("FUN_08f37450");
     void update() __asm__("FUN_08f37684");
     int sendChange() __asm__("FUN_08f37598");
-    int handleCommand(int id, const char *command, void *output, void *stream) __asm__("FUN_08f3774c");
+    int handleCommand(int id, const char *command, char *output, int size) __asm__("FUN_08f3774c");
 
 private:
-    int m_0;
-    SotNavigation *m_navigation;
     SotWayPointTracer m_tracer;
     SNavPosition m_position;
 };

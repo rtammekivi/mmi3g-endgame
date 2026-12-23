@@ -107,15 +107,6 @@ struct SGpsRawData {
     int m_84[87];
 };
 
-class SotMessageBase {
-public:
-    SotMessageBase() __asm__("FUN_08f37284");
-    virtual ~SotMessageBase();
-
-protected:
-    SotNavigation *m_navigation;
-};
-
 class CCISSotGpsMost : public SotMessageBase {
 public:
     CCISSotGpsMost();

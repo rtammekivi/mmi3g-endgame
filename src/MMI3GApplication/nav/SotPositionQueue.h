@@ -1,13 +1,24 @@
 #ifndef SOTPOSITIONQUEUE_H
 #define SOTPOSITIONQUEUE_H
 
+#pragma interface
 #include "SotWayPointTracer.h"
 
 class SotPositionQueue;
 
-class SotNavigation {
+class SotNavigation;
+
+class SotMessageBase {
 public:
-    SotPositionQueue *positions() __asm__("FUN_08f3e00c");
+    SotMessageBase() __asm__("FUN_08f37284");
+    virtual ~SotMessageBase();
+    virtual int start(SotNavigation *navigation);
+    virtual int finish();
+    virtual void publish();
+    virtual void process();
+
+protected:
+    SotNavigation *m_navigation;
 };
 
 class SotPositionRing {
@@ -70,25 +81,27 @@ private:
     int m_isEnabled;
 };
 
-class SotPositionQueue {
+class SotPositionQueue : public SotMessageBase {
 public:
+    SotPositionQueue();
+    virtual ~SotPositionQueue();
     int init(SotNavigation *navigation) __asm__("FUN_08f3acb4");
     int read(const SNavPosition *last, SNavPosition *position) __asm__("FUN_08f3ae64");
     int readLatest(const SNavPosition *last, SNavPosition *position) __asm__("FUN_08f3af48");
     int handleCommand(int id, const char *command, char *output, int size) __asm__("FUN_08f3afd0");
     int checkPosition(int time, const SNavPoint *point) __asm__("FUN_08f3b214");
     void getCurrent(SNavPosition *position) __asm__("FUN_08f3b4b4");
+    int finishState() __asm__("FUN_08f3dce4");
     int startState(SotNavigation *navigation) __asm__("FUN_08f3dc70");
 
 private:
-    int m_0;
-    SotNavigation *m_navigation;
     SotPositionRing m_ring;
     SNavPosition m_predicted;
     SNavPosition m_current;
     int m_invalidCount;
     int m_isPredicting;
     SotPlotOutput m_plot;
+    int m_208;
 };
 
 #endif

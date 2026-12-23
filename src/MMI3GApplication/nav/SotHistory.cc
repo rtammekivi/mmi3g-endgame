@@ -1,8 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/nav */
 /* asmtree-syms: _ZN12SNavPositionC1Ev=0x08f3e364 memset=0x0804b7cc */
 #include "SotTrace.h"
-#include "SotHistory.h"
-
+#include "SotNavigation.h"
 
 int startState() __asm__("FUN_08f3dc70");
 int getSharedRegion(int id, SotSharedState **region, unsigned int *size) __asm__("FUN_08e82a30");

@@ -4338,6 +4338,15 @@ split src/MMI3GApplication/nav/mainLoopDynaps.cc
 split src/MMI3GApplication/nav/maneuverScreen.cc
 split src/MMI3GApplication/nav/mostStreetSend.cc
 split src/MMI3GApplication/nav/rerouteInfo.cc
+split src/MMI3GApplication/nav/SotTimeReducer.cc
+split src/MMI3GApplication/nav/SotPositionQueue_state.cc
+split src/MMI3GApplication/nav/SotNavigation.cc
+split src/MMI3GApplication/nav/SotLwdbIndex.cc
+split src/MMI3GApplication/nav/SotInput.cc
+split src/MMI3GApplication/nav/SotAcdSotChunkInfo.cc
+split src/MMI3GApplication/nav/SotAcdChunkCache.cc
+split src/MMI3GApplication/nav/SNavPosition_match.cc
+split src/MMI3GApplication/nav/SNavPosition.cc
 split src/MMI3GApplication/nav/SotWayPointTracer_reduce.cc
 split src/MMI3GApplication/nav/SotWayPointTracer_notify.cc
 split src/MMI3GApplication/nav/SotWayPointTracer_enter.cc

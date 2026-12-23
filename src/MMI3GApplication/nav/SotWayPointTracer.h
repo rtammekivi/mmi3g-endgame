@@ -179,6 +179,7 @@ public:
     int trackSize() const __asm__("FUN_08f35b8a");
     SotWayPoint *trackPoint(int index) __asm__("FUN_08f38094");
     int setTrackPoint(int index, const SotWayPoint *point) __asm__("FUN_08f380d4");
+    int maxDeviation() const __asm__("FUN_08f45918");
     void setMinDistance(int metres) __asm__("FUN_08f372e6");
     void setTolerance(int metres) __asm__("FUN_08f372fc");
     int reorganize(int kind) __asm__("FUN_08f3fb00");
