@@ -76,10 +76,6 @@ struct SLimMatchMessage {
     char m_data[1024];
 };
 
-struct SLimEntries {
-    SLimEntry m_entries[8];
-};
-
 struct SLimStateMessage {
     SLwtMessage m_header;
     int m_error;

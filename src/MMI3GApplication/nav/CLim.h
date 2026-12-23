@@ -151,6 +151,10 @@ struct SLimEntry {
     int m_value;
 };
 
+struct SLimEntries {
+    SLimEntry m_entries[8];
+};
+
 class CLimFilter : public CLimJobId {
 public:
     CLimFilter();
