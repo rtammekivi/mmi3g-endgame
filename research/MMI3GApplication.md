@@ -2908,10 +2908,16 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `087e31e4` (waveband info, 10 of 218): only `isEnabled` and the list append address swap `r12`/`r13`. Both have five
     uses; ours gives the append address the shorter life by one instruction (the `1000` load between the two sets).
     Ruled out: field orders, `stub` or the list bound earlier, per-band references.
-- Parked: `087d4058` (`CPMMEBaseDBLCtrl::setActiveMedia`, 43 of 462 halfwords differ): the filename pointer and the
-  `isEmpty()` result swap r1/r2, and the delay slot of the `entryId == 0` branch is filled from the target instead of
-  the fall-through. Copying the media struct matches only with 64-bit fields at 8, 16 and 32. Ruled out: `||` for the
-  negated `&&`, `isEmpty()` before or after `c_str()`, `int` for `bool`, references for the name and the folder path, `c_str()` in each arm.
+- Parked: `087d4058` (`CPMMEBaseDBLCtrl::setActiveMedia`, 4 of 462 halfwords differ, draft
+  `out/drafts/CPMMEBaseDBLCtrl_activeMedia.cc`): only the argument loads of `m_player->playFile(key.mediaId, 0, filename)`
+  are in another order. The original loads `key.mediaId` into `r5`, then `0`, then `m_player` into `r4`; ours loads
+  `m_player` first. sched2 orders them by LUID, so in the original the media id load was not merged by combine into the
+  `r5` move and kept its place ahead of the `r4` move (a second use of the value, or a store between its load and the
+  call, would do that). What fixed the rest: `if (!(entryId != 0 && folderPath.size() > 1)) {...} else {ready}`,
+  `bool isEmpty` taken before `const char *filename = c_str()` with both used in the two arms, and
+  `!m_isRecorder ? sPlayer : sRecorder`. Copying the media struct matches only with 64-bit fields at 8, 16 and 32.
+  Ruled out for the last difference: a local for the media id (`int`, `unsigned`, `const int &`), a local for the
+  player, inline wrappers taking the key, the id or the player last, `*&key.mediaId`.
 - Parked: `087d3ae4` (`CPMMEBaseDBLCtrl::vcSelectList`, 33 of 576): only the reload registers are one step off, from the
   `start = 0` store on and again after the `index < 0` arm, with `start`, `count` and `flags` declared before the list;
   with the list first (as the original calls its constructor first) 85 differ. The original seems to pick the zero's
