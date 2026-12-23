@@ -641,6 +641,7 @@ object ipc_mqueue_init .text 0003a2c8 0003a338
 object ipc_mqueue_deinit .text 0003a338 0003a3c0
 object rmss_setrouter .text 0003a6d8 0003a910 .rodata 00055bf8 00055ed4
 object rmss_chsendmsg .text 0003a910 0003ab44 .rodata 00055ed4 00056098
+object rmss_rmdispatchthread .text 0003ab44 0003ad84 .rodata 00056098 00056294
 object rmss_subdestroy .text 0003ad84 0003af94 .rodata 00056294 0005640c
 object rmss_rmclose .text 0003af94 0003b11c .rodata 0005640c 00056538
 object rmss_detach .text 0003b474 0003b63c .rodata 000567a4 0005688c
