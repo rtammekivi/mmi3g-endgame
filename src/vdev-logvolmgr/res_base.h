@@ -121,13 +121,16 @@ typedef struct res_filedef {
     char dbc_path[0x401];
     char reserved3[0x412];
     int check_level;
-    int reserved0;
+    int refs;
     res_filedef_config_t config;
     pthread_mutex_t mutex;
-    char reserved[0x1c];
+    int links;
+    int locks;
+    char *area[4];
+    int area_count;
     char dbc_running;
     int dbc_pid;
-    int reserved2;
+    int area_flags;
 } res_filedef_t;
 
 typedef struct res_package_config {

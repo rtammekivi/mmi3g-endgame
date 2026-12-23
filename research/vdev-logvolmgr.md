@@ -34,6 +34,23 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   `return 0` of the inner exit. Needed: the `sem_wait` loop and the read loop inside an outer loop whose condition can
   never hold (`do { while (sem_wait...) ; do {...} while (c >= 0); } while (c >= 0)`), which hoists both buffer
   addresses to the entry. Ruled out: no outer loop, `do {} while (0)`, a local pointer to the input buffer.
+- `res_filedef_check_integrity` (`0x08052120`): the frame matches, the registers do not: the firmware keeps `ret` on the
+  stack and the two check flags in `r13`/`r14`, ours has `ret` in `r14` and one flag on the stack; everything else that
+  differs follows from it. An `asm` that keeps `ret` live over the check area loops gives the firmware's allocation, so
+  the original reads `ret` there in a way that leaves no code. Needed: a chain of `if (ret == 0)` blocks (`dir != NULL
+  && ret == 0` first, `(checks & 0x40) && ret == 0` last), both flags `= 0` at the top, set by the two strings and cleared
+  with `if (!(checks & 2))`, `percent = done; if (total / 100 != 0) percent = done / (total / 100)`, the limit read three
+  times, `areas[i][k++] = strtol(...)` with `j += 2`. Ruled out: ten loop forms, 48 ways to set and mask the flags.
+- `res_filedef_if_ctl` (`0x080531e0`): about 190 of 1410 instructions, nearly all block layout; registers and frame match.
+  Needed: `return X` in every case and `return -1` behind the switch, `owner->ctl` in the write enable/disable arm with a
+  `break` for no owner, `ret = trylock; if (ret != 0) {...} if (ret == 0) locks++`, `if (ok) return 0; return -8` after the
+  chunk check. Left: the exits of the thorough check, the position of the digest and `0x8055` arms, the polarity of
+  `0x8055`, `0x4395`, `0x8058` and `0x1010`. Ruled out: about 10000 mixes of case order, arm order and `break` exits.
+- `res_filedb_if_ctl` (`0x0804f4c0`): frame 4 bytes too large (3212 against 3208), about 70 of 243 blocks differ. The
+  firmware keeps `from` of the `WRITE_ENABLE` arm in `r14` and `to` on the stack, ours the reverse; its package helper keeps
+  the signature target in `r8`, ours spills it. Needed: four inlined static helpers (unload by name, unload, integrate
+  foreign package, integrate foreign filedef), `ret = 0` before the buffers, `to`/`from`/`dir` local to the arm. Ruled
+  out: order of the declarations, assignments inside the tests, order and form of the type `switch`, about 5000 case orders.
 - `res_get_objects_by_specification` (08056180), `res_find_resource_by_name` (08056540): the inlined `res_get_name`
   puts its valid-name arm before the loop's main path in the firmware, after it in the draft (195 halfwords in the
   second). Ruled out: `continue` against nested tests for the empty slot and the lock, five shapes of the name compare.
