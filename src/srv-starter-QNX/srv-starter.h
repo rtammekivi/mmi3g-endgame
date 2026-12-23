@@ -306,9 +306,9 @@ int stopProcess(process_t *processToStop);
 void childHandler(int sig);
 void controlPackages(void);
 void controlInterfaces(void);
-int startProcess(process_t *process) __asm__("FUN_080463e8");
-void terminateProcess(process_t *process, int exitCode) __asm__("FUN_0804667c");
-void childInterrupted(siginfo_t *pInfo) __asm__("FUN_080468dc");
+int startProcess(process_t *process);
+void terminateProcess(process_t *process, int exitCode);
+void childInterrupted(siginfo_t *pInfo);
 
 void sconfig_init(struct sconfig *config, const char *path);
 interface_tab *sconfig_interfaceTab(void);

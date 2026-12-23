@@ -142,8 +142,9 @@ int startmgr_requestPackages(int command, const int *packages, unsigned count)
                     }
                     break;
                 default:
-                    utils_error(_SLOG_CRITICAL, "startmgr_requestPackages: invalid comand [%d] received for package: %d",
-                                command, package);
+                    utils_error(_SLOG_CRITICAL,
+                                "startmgr_requestPackages: invalid comand [%d] received for package: %d", command,
+                                package);
                 }
             } else {
                 failed = 1;
@@ -184,7 +185,8 @@ int processInterfacesUp(int process)
         up += itab->tab[ptab->tab[process].provides[i]].state == 1;
     }
     if (config.verbose > 5) {
-        utils_debug("cntIF(%d) == upIF(%d) ProcState: %d (provProcess=%d)", count, up, ptab->tab[process].state, process);
+        utils_debug("cntIF(%d) == upIF(%d) ProcState: %d (provProcess=%d)", count, up, ptab->tab[process].state,
+                    process);
     }
     return count == up;
 }
@@ -614,7 +616,7 @@ void destroyEnvironment(char **env)
     }
 }
 
-char **generateEnvironment(process_t *process)
+char **generateEnvironment(process_t *process, char **current)
 {
     char buf[512];
     char **dst;
@@ -669,7 +671,8 @@ char **generateEnvironment(process_t *process)
                     if (strcmp(label, entry->label) == 0) {
                         if (config.verbose > 5) {
                             utils_debug("generateEnvironment: label '%s' found in current environment '%s' - value "
-                                        "will be added", entry->label, env[j]);
+                                        "will be added",
+                                        entry->label, env[j]);
                         }
                         found = 1;
                         snprintf(buf, sizeof(buf), "%s=%s", entry->label, entry->value);
@@ -699,6 +702,411 @@ char **generateEnvironment(process_t *process)
         }
         *dst = NULL;
         return env;
+    }
+    return NULL;
+}
+
+int startProcess(process_t *process)
+{
+    char **env = NULL;
+    interface_tab *itab = sconfig_interfaceTab();
+    int avail = 1;
+    int i;
+
+    if (process != NULL) {
+        for (i = 0; process->requires[i] != -1 && avail; i++) {
+            avail = itab->tab[process->requires[i]].state == 1;
+        }
+        if (avail && process != NULL && process->pid == -1 && process->state != 3) {
+            int silent;
+            int background;
+            int detached;
+
+            silent = 0;
+            if (process->startParam == 1 || process->startParam == 3 || process->startParam == 5 ||
+                process->startParam == 7) {
+                silent = 1;
+            }
+            background = process->startParam == 0 || process->startParam == 1 || process->startParam == 6 ||
+                         process->startParam == 7;
+            detached = process->startParam == 6 || process->startParam == 7;
+            if (process->environmentCount != 0) {
+                env = generateEnvironment(process, env);
+            }
+            if (process->providesCount != 0) {
+                switchNotify(1);
+            }
+            process->startCount++;
+            process->pid =
+                utils_spawnProcess(process->name, process->startCount == 1 ? process->args : process->resArgs, env,
+                                   process->prio, silent, background, detached);
+            if (env != NULL) {
+                destroyEnvironment(env);
+            }
+            if (process->pid != -1) {
+                if (process->provides[0] != -1) {
+                    process->state = process->startCount == 1 ? 1 : 2;
+                    utils_trace(0x30000020, process->state == 1 ? 112 : 122, process->name);
+                    for (i = 0; process->provides[i] != -1; i++) {
+                        int interface = process->provides[i];
+
+                        if (config.verbose > 5) {
+                            __asm__ ("" : : "r" (i * 4));
+                            utils_debug("startProcess: Process(%d) %s which provides interface '%s' is %s now",
+                                        process->number, process->name, itab->tab[interface].name,
+                                        process->state == 1 ? "STARTING" : "RESTARTING");
+                        }
+                        AddIFtoWatchlist(interface, process->number);
+                        itab->tab[interface].process = process->number;
+                        if (itab->tab[interface].checkInterval == 0) {
+                            switchNotify(1);
+                            __asm__ ("");
+                        }
+                        itab->tab[interface].checkState = 1;
+                        utils_trace(0x30000020, 123, itab->tab[interface].name);
+                    }
+                } else {
+                    process->state = 4;
+                    utils_trace(0x30000020, 124, process->name);
+                    if (config.verbose > 2) {
+                        utils_debug("startProcess: Process %s running", process->name);
+                    }
+                }
+            } else {
+                process->state = 3;
+            }
+            return process->pid != -1;
+        }
+    }
+    return 0;
+}
+
+static __inline__ int isDaemon(unsigned startParam)
+{
+    return startParam >= 4 && startParam <= 7;
+}
+
+void terminateProcess(process_t *process, int exitCode)
+{
+    int restart = 0;
+    int i;
+
+    if (process == NULL) {
+        return;
+    }
+    process->pid = -1;
+    if (process->state != 7) {
+        if (process->onTerminate == 1) {
+            controlInterfaces();
+        } else {
+            process->state = exitCode == 0 ? 5 : 6;
+            switch (process->onTerminate) {
+            case 0:
+                process->state = 9;
+                break;
+            case 2:
+                restart = exitCode == 0;
+                if (config.verbose > 1) {
+                    utils_debug("process '%s' should 'Restart no error': restart=%s", process->name,
+                                restart ? "TRUE" : "FALSE");
+                }
+                break;
+            case 3:
+                restart = exitCode != 0;
+                if (config.verbose > 1) {
+                    utils_debug("process '%s' should 'Restart on error': restart=%s", process->name,
+                                restart ? "TRUE" : "FALSE");
+                }
+                break;
+            case 4:
+                restart = 1;
+                if (config.verbose > 1) {
+                    utils_debug("process '%s' should 'Restart always': restart=%s", process->name,
+                                restart ? "TRUE" : "FALSE");
+                }
+                break;
+            case 5:
+                if (config.verbose != 0) {
+                    utils_debug("Shut down System cause of terminated %s", process->name);
+                }
+                printf("Shut down System cause of terminated %s", process->name);
+                shutdownSystem();
+                break;
+            default:
+                utils_error(_SLOG_CRITICAL, "Invalid terminate action");
+                exit(EXIT_FAILURE);
+            }
+        }
+    }
+    if (process->provides[0] != -1 && process->onTerminate != 1) {
+        interface_tab *itab = sconfig_interfaceTab();
+
+        for (i = 0; process->provides[i] != -1; i++) {
+            itab->tab[process->provides[i]].state = 2;
+            itab->tab[process->provides[i]].checkState = 2;
+            utils_trace(0x30000020, 115, itab->tab[process->provides[i]].name);
+        }
+        resmgr_interfaceAvail();
+    }
+    if (restart) {
+        if (sconfig_restartMax() > process->startCount) {
+            startProcess(process);
+            if (config.verbose > 1) {
+                utils_debug("Restart terminated %s", process->name);
+            }
+        } else {
+            if (config.verbose != 0) {
+                utils_debug("Shut down System cause of %d restarts of %s\n", sconfig_restartMax(), process->name);
+            }
+            printf("Shut down System cause of %d restarts of %s\n", sconfig_restartMax(), process->name);
+            shutdownSystem();
+        }
+    }
+}
+
+void childInterrupted(siginfo_t *pInfo)
+{
+    int found = 0;
+    char path[1024];
+    unsigned i;
+    int pid;
+
+    if (pInfo != NULL) {
+        pid = pInfo->si_pid;
+        if (info->pid == pid) {
+            info->triggered = 0;
+            if (config.verbose > 4) {
+                utils_debug("Observed Child interrupted, retriggered, value = %d", pInfo->si_value.sival_int);
+            }
+            if (pInfo->si_value.sival_int != 0) {
+                process_tab *ptab = sconfig_processTab();
+
+                for (i = 0; i < ptab->count; i++) {
+                    process_t *process = &ptab->tab[i];
+
+                    if (process->pid != -1 && isDaemon(process->startParam)) {
+                        sprintf(path, "/proc/%d", process->pid);
+                        if (!utils_fileExists(path)) {
+                            terminateProcess(&ptab->tab[i], -1);
+                            if (config.verbose > 4) {
+                                utils_debug("Daemon %s terminated", process->name);
+                            }
+                            utils_trace(0x30000020, 113, process->name);
+                        }
+                    }
+                }
+            }
+        } else {
+            process_tab *ptab = sconfig_processTab();
+
+            for (i = 0; i < ptab->count && !found; i++) {
+                process_t *process = &ptab->tab[i];
+
+                if (process->pid == pid) {
+                    int code;
+
+                    found = 1;
+                    code = utils_joinProcess(pid);
+                    if (config.verbose > 4) {
+                        utils_debug("%s terminated with code %d. Process state is now: %d\n", process->name, code,
+                                    process->state);
+                    }
+                    terminateProcess(&ptab->tab[i], code);
+                    utils_trace(0x30000020, 113, process->name);
+                }
+            }
+            if (!found) {
+                if (config.verbose > 5) {
+                    utils_debug("%s", "Child went into daemon mode");
+                }
+            }
+        }
+    }
+}
+
+void controlProcesses(void)
+{
+    package_tab *pkgtab = sconfig_packageTab();
+    process_tab *ptab = sconfig_processTab();
+    interface_tab *itab = sconfig_interfaceTab();
+    ctrl_entry *entry = sconfig_ctrlList();
+
+    while (entry != NULL && entry->process != -1) {
+        ctrl_entry *next = entry->next;
+
+        if (entry->request == 4) {
+            if (ptab->tab[entry->process].state == 0 || ptab->tab[entry->process].state == 7) {
+                startProcess(&ptab->tab[entry->process]);
+                if (config.verbose > 5) {
+                    utils_debug("controlProcesses: %s started", ptab->tab[entry->process].name);
+                }
+            }
+            if (ptab->tab[entry->process].state == 4) {
+                pkgtab->tab[entry->package].running++;
+                RemoveFromCtrlProcList(entry->process);
+            }
+        }
+        if (entry->request == 7) {
+            if (ptab->tab[entry->process].state == 1 || ptab->tab[entry->process].state == 4) {
+                if (stopProcess(&ptab->tab[entry->process])) {
+                    process_t *process;
+                    unsigned i;
+
+                    pkgtab->tab[entry->package].running = 0;
+                    process = &ptab->tab[entry->process];
+                    for (i = 0; i < process->providesCount; i++) {
+                        itab->tab[process->provides[i]].state = 2;
+                        itab->tab[process->provides[i]].checkState = 2;
+                    }
+                }
+                RemoveFromCtrlProcList(entry->process);
+            }
+        }
+        entry = next;
+    }
+}
+
+static __inline__ struct timespec *checkTimeout(struct timespec *ts)
+{
+    struct timespec *timeout = NULL;
+    int interval = 0;
+    int watching = 0;
+    interface_tab *itab = sconfig_interfaceTab();
+    watch_entry *entry = sconfig_watchList();
+
+    if (itab->count != 0) {
+        while (entry != NULL && entry->interface != -1) {
+            interface_t *interface = &itab->tab[entry->interface];
+
+            if (interface->checkState == 1 && interface->state != 1) {
+                if ((interval == 0 && interface->checkInterval != 0) || interface->checkInterval < interval) {
+                    interval = interface->checkInterval;
+                }
+                watching = 1;
+            }
+            entry = entry->next;
+        }
+    }
+    if (interval > 0) {
+        nsec2timespec(ts, interval * 1000000);
+        timeout = ts;
+        if (config.verbose > 5) {
+            utils_debug("Interface Check Interval %d", interval);
+        }
+    }
+    if (!watching) {
+        switchNotify(0);
+    }
+    return timeout;
+}
+
+static __inline__ int timedWait(siginfo_t *pInfo)
+{
+    struct timespec ts;
+    sigset_t set;
+    int waitResult;
+    int result;
+    struct timespec *timeout;
+    timeout = checkTimeout(&ts);
+    result = NOTIFY_NO_CHANGE;
+
+    if (pInfo != NULL) {
+        sigemptyset(&set);
+        sigaddset(&set, SIGCHLD);
+        memset(pInfo, 0, sizeof(*pInfo));
+        waitResult = sigtimedwait(&set, pInfo, timeout);
+        if (config.verbose > 4) {
+            utils_debug("timedWait: waitResult=%d,  si_signo=%d, si_code=%d", waitResult, pInfo->si_signo,
+                        pInfo->si_code);
+        }
+        if (waitResult == SIGCHLD) {
+            if (info->pid == pInfo->si_pid) {
+                info->triggered = 0;
+                if (config.verbose > 4) {
+                    utils_debug("timedWait: observed Child interrupted, retriggered, value = %d",
+                                pInfo->si_value.sival_int);
+                }
+                if (pInfo->si_value.sival_int != 0) {
+                    result = pInfo->si_code;
+                }
+            } else {
+                result = NOTIFY_CHILD_DEATH;
+            }
+        } else {
+            result = NOTIFY_TIMEOUT_IF_WATCH;
+            if (waitResult != -1) {
+                result = pInfo->si_code;
+            }
+        }
+    }
+    return result;
+}
+
+void *starterThread(void *arg)
+{
+    struct sigaction act;
+    siginfo_t siginfo;
+    int reason;
+
+    utils_blockSignal(SIGTERM, 1);
+    utils_blockSignal(SIGCHLD, 0);
+    act.sa_handler = childHandler;
+    sigemptyset(&act.sa_mask);
+    act.sa_flags = SA_SIGINFO;
+    sigaction(SIGCHLD, &act, NULL);
+    controlPackages();
+    while (info->running) {
+        reason = timedWait(&siginfo);
+        switch (reason) {
+        case NOTIFY_PATHSPACE_CHANGED:
+            if (config.verbose > 5) {
+                utils_debug("timedWait: [%d] NOTIFY_PATHSPACE_CHANGED\n", reason);
+            }
+            controlInterfaces();
+            controlProcesses();
+            controlPackages();
+            break;
+        case NOTIFY_CHILD_DEATH:
+            if (config.verbose > 5) {
+                utils_debug("timedWait: [%d] NOTIFY_CHILD_DEATH\n", reason);
+            }
+            childInterrupted(&siginfo);
+            controlPackages();
+            break;
+        case NOTIFY_DAEMON_DEATH:
+            if (config.verbose > 5) {
+                utils_debug("timedWait: [%d] NOTIFY_DAEMON_DEATH\n", reason);
+            }
+            childInterrupted(&siginfo);
+            controlInterfaces();
+            controlProcesses();
+            controlPackages();
+            break;
+        case NOTIFY_REQUEST_PACKAGES:
+            if (config.verbose > 5) {
+                utils_debug("timedWait: [%d] NOTIFY_REQUEST_PACKAGES\n", reason);
+            }
+            controlPackages();
+            controlProcesses();
+            controlInterfaces();
+            break;
+        case NOTIFY_TIMEOUT_IF_WATCH:
+            if (config.verbose > 5) {
+                utils_debug("timedWait: [%d] NOTIFY_TIMEOUT_IF_WATCH\n", reason);
+            }
+            controlInterfaces();
+            controlProcesses();
+            controlPackages();
+            break;
+        case NOTIFY_NO_CHANGE:
+            if (config.verbose > 5) {
+                utils_debug("timedWait: [%d] NOTIFY_NO_CHANGE\n", reason);
+            }
+            break;
+        default:
+            utils_error(_SLOG_ERROR, "timedWait: [%d] - unkown result", reason);
+            break;
+        }
     }
     return NULL;
 }
