@@ -42,8 +42,10 @@ public:
     void invalidate() __asm__("FUN_09321180");
     void create(class CG2DRenderer *renderer, int isCleared) __asm__("FUN_09321198");
 
-private:
-    int m_0[9];
+    enum { Covered = 1 };
+
+    int m_0[8];
+    unsigned m_state;
 };
 
 struct CG2DVertices {
@@ -100,6 +102,7 @@ public:
     void createSurface() __asm__("FUN_09312cb8");
     void render(const CGGRTileList &tiles, const CScreenRect &area, CGGlobeProjection *projection, int mode, CHBList<CG3DRectangle> &plain, CHBList<CG3DRectangle> &shadowed) __asm__("FUN_0931aa40");
     void renderTiles(const CGGRTileList &tiles, CG3DRectangleSet &plain, CG3DRectangleSet &shadowed, const CScreenRect &area, CGGlobeProjection *projection, int mode) __asm__("FUN_0931a3f0");
+    unsigned checkCoverage(const SGPolygonTile *const *tiles, unsigned count) __asm__("FUN_093147e8");
     int invalidate(unsigned changes) __asm__("FUN_09313270");
 
 private:
