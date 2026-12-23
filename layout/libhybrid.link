@@ -317,6 +317,7 @@ object hgunittobyte .text 0004229c 000422f8
 object hgfloattofixed .text 000422f8 00042358
 object hgfloat .text 00042440 00042598
 object hgfloatsqrt .text 0004269c 000427d0
+object hgtrigreduce .text 000429ec 00042a8c
 object hgtrig .text 00042a8c 00042bbc
 object hgacos .text 00042bbc 00042ea8
 object hgfloatclean .text 00042ea8 00042f20

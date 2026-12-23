@@ -1,4 +1,4 @@
-extern int hgTrigReduce(int x) __asm__("FUN_000429ec");
+extern int hgTrigReduce(int x);
 extern int hgSinCore(int x) __asm__("FUN_000427d0");
 extern int hgCosCore(int x) __asm__("FUN_000428d4");
 
