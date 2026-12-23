@@ -96,10 +96,6 @@ generated from the firmware file.
   `write_selected_IDs` and `check_uio_*`.
 - Tenth pass: drafts compiled and parked (one difference each; the C is not kept):
   - `FUN_0001f73c` (line and column count over UTF-8): the firmware keeps the cursor in r6 with `&p` spilled to the stack; ours keeps it in memory.
-  - `StarRec_CC_Reset` (`0x2a2ec`): with `int ok = h != 0; if (ok) {...; return 0;} return 4;`, a nested struct at 64
-    of the record and the channel (`c->x.w48 = c->w40 * 100`, `add #60` for the fields from 124) and `src_queue_clear`
-    called directly, the flow and offsets match; the firmware loads the zero constant afresh for most stores (`mov #0`
-    into r1, r2 and r7 in turn), ours keeps one zero in r0/r1, the same difference as `ControlConfig_Normal`.
 - `FUN_00024598` (SRC pad-after-read, `0x24598`): body and branches match; ours loads the `v` fill value after the `@(4,r1)` counter update and ends the fill loop on `cmp/ge`/`tst` where the firmware has `cmp/hi` with a copied counter and `r4 = s` for the counter base. It calls `FUN_00024f88(p76, in, n, &cnt)`.
 - `StarRecSML_GetColumnSubentries` (`0x1f344`): same body as `GetColumnSubentriesByIndex` with the column looked up by name and the split flag set by `strcmp` against the `.rodata` names at `0x3e9f0`/`0x3e9f4`; the firmware keeps `out` and the status in the stack struct next to the two `GetColumnDataByName` results and reloads them, ours keeps them in registers (a `volatile` `out` field did not move it) and the frame loads/ stores come out in another order.
 - `StarRec_SRC_Write_process` (`0x23b6c`): calls (`FUN_00024e44`, `FUN_000259cc`, `FUN_00025124`, `FUN_00025e58`), the `0x10003`/`0x18002` statuses and the `h->w60`/`q->w0` update are in the draft; the firmware tests `in`, `n` and `h` in an interleaved order with the `mov r1,@r4` store of the zero/one flag in the `bt` slot, and keeps `res` and the two counts in separate stack words (`@(12,r14)`, `@(0,r14)`, `@(4,r14)`); ours is 5 instructions shorter and reorders the entry tests.
