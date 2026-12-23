@@ -4,10 +4,16 @@
 #include "CHBString.h"
 
 struct CDmsStringList {
+    CDmsStringList();
     CDmsStringList(int capacity);
     CDmsStringList(const CDmsStringList &list);
     ~CDmsStringList();
     CDmsStringList &operator=(const CDmsStringList &list) __asm__("FUN_080b1208");
+    void append(const CHBString &text) __asm__("FUN_08064d54");
+    int indexOf(const CHBString &text) const __asm__("FUN_080af8b8");
+    const CHBString &at(int index) const __asm__("FUN_0806c590");
+    CHBString &operator[](int index) __asm__("FUN_080643b4");
+    int count() const { return m_0[0]; }
 
     int m_0[4];
 };
@@ -39,6 +45,7 @@ private:
 class CDmsSelectOptions {
 public:
     void get(CDmsStringList &columns, CDmsWhere &where, CDmsOrder &order) const __asm__("FUN_08332488");
+    void columns(CDmsStringList &columns) const __asm__("FUN_083321b4");
 };
 
 class CDmsSelect {
@@ -50,6 +57,7 @@ public:
                const CDmsOrder &order, int flags);
     ~CDmsSelect();
     unsigned flags() const { return m_0[0]; }
+    const CHBString &query() const { return *(const CHBString *)&m_0[1]; }
 
 private:
     int m_0[13];
@@ -205,6 +213,12 @@ public:
     const int &view() const __asm__("FUN_08315d78");
     int tableCount() const __asm__("FUN_08315d18");
     void setNotify(int notify) __asm__("FUN_0831637c");
+    int firstRow() const __asm__("FUN_08315d38");
+    int row() const __asm__("FUN_08315cf8");
+    void setFirstRow(int row) __asm__("FUN_08316508");
+    void setRowCount(int count) __asm__("FUN_08316484");
+    void setRow(int row) __asm__("FUN_08316400");
+    void addTables(const CDmsStringList &tables) __asm__("FUN_0831658c");
     void add(const CDmsSelect &select) __asm__("FUN_08316648");
 
 private:
