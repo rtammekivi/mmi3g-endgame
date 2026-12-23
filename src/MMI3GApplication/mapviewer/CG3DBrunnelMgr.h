@@ -220,6 +220,7 @@ public:
     }
     void prepare(SGBrunnelVertex first, SGBrunnelVertex last, float scale, int height, void *view) __asm__("FUN_092db6cc");
     void setTextureCoords(int layer, int width) __asm__("FUN_092daf20");
+    void copyCorners(int step, int index) __asm__("FUN_092db568");
     void release(int isAll)
     {
         if (m_useCount)
