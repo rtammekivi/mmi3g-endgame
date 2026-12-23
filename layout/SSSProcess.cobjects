@@ -1469,6 +1469,7 @@
 08100e88 src/SSSProcess/starrec/StarRecTree_Create.c
 081017c4 src/SSSProcess/starrec/StarRecCodes_Length.c
 081017dc src/SSSProcess/starrec/StarRecCodes_Swap.c
+0810180c src/SSSProcess/starrec/StarRecCodes_Rotate.c
 0810218c src/SSSProcess/starrec/StarRecTree_CountLinks.c
 08102262 src/SSSProcess/starrec/StarRecNet_SetActive.c
 081022c8 src/SSSProcess/starrec/StarRecTree_Reset.c
