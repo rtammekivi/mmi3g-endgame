@@ -317,6 +317,7 @@ object hgfloat .text 00042440 00042598
 object hgtrig .text 00042a8c 00042bbc
 object hgacos .text 00042bbc 00042ea8
 object hgfloatclean .text 00042ea8 00042f20
+object hgfloor .text 0004306c 000430c4
 object vgfont .text 000431d4 00043290
 object vgpixelcolor .text 00043290 000432fc
 object texelrow .text 000448d0 0004499c

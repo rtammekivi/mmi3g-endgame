@@ -238,10 +238,7 @@ generated from the firmware file.
   pair to `r8:r9`, and the highpart form adds a `nop` after `sts mach`. Also parked: `hgFixedToBits`, `hgFontName`, `hgHeapInit`, `hgHeapFind`, `hgSetBits` (register
   allocation or `sts mach` reads differ), `vguRect`, `vguPolygon`, `vgiUnk371e8`. Parked in the fourth pass: `0x45d90`
 (`vgiChainAdd(l, x0, y0, unused, x1, y1)`: the stack arguments `x1`/`y1` are read from their slots at each use,
-ours cache them in `r9`-`r13`; as a by-value struct or through a pointer it does not change), `0x4306c` (`hgFloor`
-over the float bits; one statement per step with a copy `r = x` and the mask pinned to `r4` leaves only the exponent:
-the original subtracts 126 in `r3` and copies it to the clamped shift in `r2`, ours computes in `r2` and copies back,
-with the clamp written five ways and `e` pinned to `r3`),
+ours cache them in `r9`-`r13`; as a by-value struct or through a pointer it does not change),
 `0x281b8` (`vgMultMatrix`: same nine cleaned values as `vgLoadMatrix` but the local `float[9]` changes which of them
 spill and which stay in `r10`, `r9`, `r8`). Not tried: `0x3f8f0`, `0x41268`, `0x41ab0`, `0x41d14`, `0x42190`, `0x42358`, `vgClear` (`0x28390`), most of the engine at `0x25xxx`-`0x3exxx`.
 
