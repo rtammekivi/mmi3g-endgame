@@ -44810,27 +44810,6 @@ L4:
     FUN_092f2fa4_v(t10);
 }
 
-int f_0936df8c(int a0, int a1) __asm__("FUN_0936df8c");
-int f_0936df8c(int a0, int a1)
-{
-    if ((a0 == a1))
-        goto L2;
-    F(a0, 0, int) = F(a1, 0, int);
-    F(a0, 4, int) = F(a1, 4, int);
-    F(a0, 8, int) = F(a1, 8, int);
-    F(a0, 12, char) = F(a1, 12, char);
-    FUN_08049910((a0 + 16), (a1 + 16), 16);
-    F(a0, 32, int) = F(a1, 32, int);
-    F(a0, 36, int) = F(a1, 36, int);
-    F(a0, 40, int) = F(a1, 40, int);
-    F(a0, 44, int) = F(a1, 44, int);
-    F(a0, 48, char) = F(a1, 48, char);
-    F(a0, 49, char) = F(a1, 49, char);
-    F(a0, 52, int) = F(a1, 52, int);
-L2:
-    return a0;
-}
-
 int f_09370c7c(void) __asm__("FUN_09370c7c");
 int f_09370c7c(void)
 {

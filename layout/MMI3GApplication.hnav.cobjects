@@ -10727,3 +10727,4 @@ split src/MMI3GApplication/mapviewer/CGGRLineContainer_drawThinLines.cc
 split src/MMI3GApplication/mapviewer/CGDrawJob_generateRouteTile.cc
 split src/MMI3GApplication/mapviewer/CGDrawJob_processTileInfo.cc
 split src/MMI3GApplication/mapviewer/CGTmcRenderer_update.cc
+split src/MMI3GApplication/mapviewer/CGSceneryTile_lists.cc
