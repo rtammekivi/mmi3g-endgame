@@ -3,27 +3,99 @@
 
 #pragma interface
 
-#include "CGGlobeRenderer.h"
+#include "CG2DOverlay.h"
 
-struct SG25DTarget {
-    int isOffscreen() const { return m_isOffscreen != 0; }
-    int isValid() const { return isOffscreen() && m_size->m_x && m_size->m_y; }
+extern const char fileCG25DRenderer2[] __asm__("s_09a0c034");
+extern const CHBString rendererName __asm__("d_09d8a160");
 
-    int m_0[7];
-    int m_isOffscreen;
-    SGGlobePoint *m_size;
+class CG25DImageInstanceGroup : public CGGRImageInstanceGroup {
+public:
+    CG25DImageInstanceGroup(int kind);
+    virtual ~CG25DImageInstanceGroup();
+    const CScreenPoint &position() const { return m_position; }
+    void setPosition(const CScreenPoint &position) { m_position = position; }
+    void setPriority(int priority) { m_priority = priority; }
+    const int &priority() const { return m_priority; }
+
+private:
+    CScreenPoint m_position;
+    int m_priority;
 };
 
-class CG25DRenderer2 : public CGGlobeRendererBase, public CGGlobeListener {
+class CG25DHighlight {
 public:
+    ~CG25DHighlight();
+    void release() __asm__("FUN_09326840");
+
+private:
+    int m_0[15];
+};
+
+struct SG25DTarget {
+    static int isValid(int isSet, const CGSurfaceQnx *surface) { return isSet && surface->size().width() && surface->size().height(); }
+    int hasSurface() const { return isValid(m_surface != 0, m_surface); }
+    int isSet() const { return m_surface != 0; }
+    int isValid() const { return isSet() && m_buffer->size().width() && m_buffer->size().height(); }
+
+    CG2DOverlayList m_overlays;
+    int m_kind;
+    CGSurfaceQnx *m_surface;
+    CGSurfaceQnx *m_buffer;
+};
+
+class CG25DRenderer2 : public CGGlobeRendererBase {
+public:
+    virtual ~CG25DRenderer2();
+    CG2DOverlay *createOverlay(int x, int y) __asm__("FUN_09307970");
+    void addOverlayImage(CGImage *image, const CGSurfaceColor &color, int x, int y, int originX, int originY, int width, int height, int isImage) __asm__("FUN_09308334");
+    void addBitmap(CGImage *image, const CGSurfaceColor &color, const CScreenPoint &position, float rotation, const CScreenPoint &shadowOffset, const CGSurfaceColor &shadowColor, int originX, int originY, unsigned width, unsigned height, const CScreenPoint &centre) __asm__("FUN_09308464");
+    void drawGroups() __asm__("FUN_093086c4");
+    void clearGroups() __asm__("FUN_0930b9a0");
+    void removeGroup(CGGRImageInstanceGroup *group) __asm__("FUN_0930bae8");
+    void endGroup() __asm__("FUN_0930beb0");
+    void endMapDrawing() __asm__("FUN_09307380");
+    void releaseSurface() __asm__("FUN_09306fe0");
+    void createSurface(const CScreenSize &size) __asm__("FUN_09307b70");
     void fromMap(SGGlobePoint &point) const __asm__("FUN_093078f4");
     void unitsFromMap(SGGlobePoint &point) const __asm__("FUN_0930785c");
     void transform(SGGlobePosition &position) const __asm__("FUN_09307624");
     void cleanupSurface() __asm__("FUN_09306f20");
 
 private:
-    int m_828[784];
+    enum { Offscreen = 2 };
+
+    static int isEmpty(const CScreenSize &size) { return !size.width() || !size.height(); }
+
+    CGSurfaceQnx *renderSurface() const
+    {
+        if (m_target.m_kind == Offscreen) {
+            if (m_target.m_surface)
+                return m_target.m_surface;
+            hbAssertFailed(1088, fileCG25DRenderer2);
+        }
+        return (CGSurfaceQnx *)m_context.m_device;
+    }
+    CScreenPoint viewOffset() const { return CScreenPoint((int)m_camera.viewMatrix()[2], (int)m_camera.viewMatrix()[5]); }
+
+    int m_824;
+    CGGlobeSurfaces m_surfaces;
+    int m_3348[8];
+    int m_horizon;
+    int m_3384[33];
+    CScreenPoint m_corners[4];
+    int m_3548[2];
+    CGGlobeCamera m_camera;
+    int m_3832;
+    CG25DImageInstanceGroup *m_group;
+    CG2DGroupMap m_groups;
+    int m_3880;
+    CG25DHighlight m_highlight;
+    CGGlobeBufferedRect m_bufferedRect;
+    CG2DOverlay *m_overlay;
     SG25DTarget m_target;
+    int m_4000[2];
+    CScreenRect m_surfaceArea;
+    int m_hasSurface;
 };
 
 #endif

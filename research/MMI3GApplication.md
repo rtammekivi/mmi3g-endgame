@@ -5838,5 +5838,8 @@ Differences are the number of instructions of the best draft that differ. The fl
   the scale's address in r11, the next scale's in r8, shrink in r12, raise in r13.
 - 092fa2e4 (`CG3DRenderer::heightAt` with a hint): 12 lines: the place of the first trace's text load, and `add #-4,r15`
   ahead of the nested `tileIndex` call.
+- `0930e688` (CG25DRenderer::drawGroups, draft: view offset, area of (0, 0) and the device size, `draw` per group): 24
+  lines. The firmware's (0, 0) is one `clrt; movt` value stored twice, apart from `i = 0`, and `&area` is recomputed in
+  the loop. Ruled out: a named origin, `CScreenPoint()`, compares of the offset's address, the cse/gcse/loop flags.
 - 0931cda8 (`CGGlobeRendererBase::invertCorners`): 35 of 166 lines: r8 and r9 swapped for the addresses of the point and of
   the result, all else equal. Ruled out: float, reference and body constructors of the point, result locals, single flags.

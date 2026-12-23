@@ -10936,3 +10936,7 @@ from the final code.
 - Two uses of a member at a large offset, both loaded through r0 instead of sharing a base: `-fno-cse-skip-blocks`.
 - The check skips functions without an address: a virtual or template function needs its mangled name in asmtree-syms, or
   it is neither compared nor linked.
+- **An inverted flag kept in a callee-saved register instead of a stack slot**: `int isHidden = f(); isHidden ^= 1;` in
+  two statements gives `mov r0,r11; xor r2,r11`; `f() ^ 1` in one goes through r0 and may spill.
+- **Every member access indexed by `@(r0,rN)` with its own constant, no shared base**: `-fno-cse-follow-jumps
+  -fno-cse-skip-blocks` together; a list element read before the object it is passed to is a `const int &` local.

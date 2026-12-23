@@ -25,6 +25,23 @@ struct CScreenRect;
 extern "C" int pthread_mutex_lock(CHBMutex *mutex);
 extern "C" int pthread_mutex_unlock(CHBMutex *mutex);
 
+class CGMapPainter {
+public:
+    virtual void unused0();
+    virtual void unused1();
+    virtual void unused2();
+    virtual void unused3();
+    virtual void unused4();
+    virtual void unused5();
+    virtual void unused6();
+    virtual void unused7();
+    virtual void unused8();
+    virtual void unused9();
+    virtual void unused10();
+    virtual void unused11();
+    virtual void finish();
+};
+
 struct SGGlobePoint {
     SGGlobePoint(int x, int y) : m_x(x), m_y(y) {}
     SGGlobePoint &operator=(const SGGlobePoint &other)
@@ -393,7 +410,9 @@ protected:
     CGGlobeModels *m_models;
     int m_592[30];
     SGGlobeStyles *m_styles;
-    int m_716[24];
+    int m_716[10];
+    CGMapPainter *m_painter;
+    int m_760[13];
     const CHBList<int> *m_configurations;
     int m_816[2];
 };
@@ -423,6 +442,7 @@ class CGGlobeCamera {
 public:
     ~CGGlobeCamera();
     const double *matrix() const __asm__("FUN_09334d38");
+    const double *viewMatrix() const __asm__("FUN_09334d26");
 
 private:
     int m_0[69];

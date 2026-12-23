@@ -25,10 +25,18 @@ struct SG25DUpdateArea {
 
 struct SG25DOffset {
     SG25DOffset() : m_x(0), m_y(0) {}
+    SG25DOffset(int x, int y) : m_x(x), m_y(y) {}
     SG25DOffset &operator=(const SG25DOffset &other)
     {
         m_x = other.m_x;
         m_y = other.m_y;
+        return *this;
+    }
+
+    SG25DOffset &operator=(const CScreenPoint &point)
+    {
+        m_x = point.x();
+        m_y = point.y();
         return *this;
     }
 
@@ -49,16 +57,44 @@ struct SG25DInstanceGroup {
     int m_36;
 };
 
+class CG25DProjection : public CGGlobeProjection {
+public:
+    ~CG25DProjection();
+    const double *matrix() const __asm__("FUN_09334d26");
+
+private:
+    int m_0[69];
+};
+
+class CG25DBuffers {
+public:
+    ~CG25DBuffers();
+
+private:
+    int m_0[38];
+};
+
+typedef CHBList<SG25DInstanceGroup> CG25DInstanceGroups;
+
+template <> CG25DInstanceGroups::~CHBList();
+template <> SG25DInstanceGroup &CG25DInstanceGroups::operator[](int index);
+template <> void CG25DInstanceGroups::resize(int count, const SG25DInstanceGroup &fill);
+template <> CHBList<int>::~CHBList();
+
 class CG25DTileCache {
 public:
+    ~CG25DTileCache();
     void setArea(const SG25DUpdateArea &area) __asm__("FUN_09324304");
 
 private:
-    int m_0[126];
+    int m_0[102];
 };
 
-class CG25DRenderer : public CGGlobeRendererBase, public CGGlobeListener {
+class CG25DRenderer : public CGGlobeRendererBase {
 public:
+    virtual ~CG25DRenderer();
+    void clearGroups() __asm__("FUN_09311628");
+    void addBitmap(CGImage *image, const CGSurfaceColor &color, const CScreenPoint &position, float rotation, const CScreenPoint &shadowOffset, const CGSurfaceColor &shadowColor, int originX, int originY, unsigned width, unsigned height, const CScreenPoint &centre) __asm__("FUN_0930e4e4");
     void toMap(SGGlobePoint &point) const __asm__("FUN_0930d540");
     void fromMap(SGGlobePoint &point) const __asm__("FUN_0930d5a4");
     void unitsToMap(SGGlobePoint &point) const __asm__("FUN_0930d610");
@@ -69,15 +105,26 @@ public:
     void cycleFade(int isEnabled) __asm__("FUN_0930c528");
 
 private:
-    int m_828[668];
+    static int isEmpty(const CScreenSize &size) { return !size.width() || !size.height(); }
+    CScreenPoint viewOffset() const { return CScreenPoint((int)m_projection.matrix()[2], (int)m_projection.matrix()[5]); }
+
+    int m_824;
+    CGGlobeSurfaces m_surfaces;
+    CG25DBuffers m_buffers;
     CG25DTileCache m_tiles;
-    CGGlobeProjection m_projection;
-    int m_4008[133];
-    int m_4540[14];
+    CScreenPoint m_corners[4];
+    CScreenPoint m_textureCorners[4];
+    int m_3972[8];
+    CG25DProjection m_projection;
+    SGGlobeLayers m_layers;
+    int m_4496[21];
+    CHBList<int> m_visibleTiles;
     SG25DInstanceGroup m_newGroup;
     CHBList<SG25DInstanceGroup> m_groups;
     int m_isAreaChanged;
     int m_fade;
+    int m_4696[7];
+    CGGlobeBufferedRect m_bufferedRect;
 };
 
 #endif

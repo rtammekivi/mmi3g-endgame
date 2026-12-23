@@ -118,7 +118,6 @@ public:
     int width() const { return m_width; }
     int height() const { return m_height; }
 
-private:
     int m_width;
     int m_height;
 };
@@ -172,6 +171,11 @@ class CGSurface {
 public:
     CGSurface();
     const CScreenSize &size() const { return reinterpret_cast<const CScreenSize &>(m_size); }
+    void setSize(const CScreenSize &size)
+    {
+        m_size.m_width = size.width();
+        m_size.m_height = size.height();
+    }
 
     CGSurfaceSize m_size;
     CGRenderTarget m_target;

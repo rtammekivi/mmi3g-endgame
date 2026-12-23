@@ -10675,3 +10675,11 @@ split src/MMI3GApplication/mapviewer/CG2DRenderer_surface.cc
 split src/MMI3GApplication/mapviewer/CG2DRenderer_instances.cc
 split src/MMI3GApplication/mapviewer/CG2DRenderer_groupMap.cc
 split src/MMI3GApplication/mapviewer/CG2DRenderer_view.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer2_createSurface.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer2_overlays.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer2_groups.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer2_endGroup.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer2_dtor.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer_dtor.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer_instances.cc
+split src/MMI3GApplication/mapviewer/CG2DRenderer_removeGroup.cc
