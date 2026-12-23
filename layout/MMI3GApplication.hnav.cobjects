@@ -6193,7 +6193,7 @@ split src/MMI3GApplication/car/CCarKombiBAPHandler_capabilities.cc
 split src/MMI3GApplication/car/CCarKombiBAPHandler_charisma.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_siaDaten.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_sia.cc
-split src/MMI3GApplication/car/CCarKombiCDEFHandler_statusBordcomputer.cc
+split src/MMI3GApplication/car/CCarKombiBAPHandler_bordcomputer.cc
 split src/MMI3GApplication/car/kombiLanguageName.cc
 split src/MMI3GApplication/car/kombiTraceHelpers.cc
 split src/MMI3GApplication/car/lightTraceHelpers.cc

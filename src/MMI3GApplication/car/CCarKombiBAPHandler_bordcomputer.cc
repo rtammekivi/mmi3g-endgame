@@ -65,7 +65,7 @@ class CCarKombiModel;
 
 char *bordcomputerRecord(CCarKombiModel *model) __asm__("FUN_091e457e");
 
-class CCarKombiCDEFHandler {
+class CCarKombiBAPHandler {
 public:
     void processStatusBordcomputer(int pos, int error) __asm__("FUN_08864244");
     int handleBit(unsigned char *which, unsigned char e) __asm__("FUN_08862f6c");
@@ -81,7 +81,7 @@ public:
     unsigned char m_bits[4];
 };
 
-inline int CCarKombiCDEFHandler::dispatchBordcomputer(char *rec, unsigned int idx)
+inline int CCarKombiBAPHandler::dispatchBordcomputer(char *rec, unsigned int idx)
 {
     const SBits *bits = bordcomputerBits(rec + 0x1ac);
     unsigned char e = propByte(rec + 0x1f0);
@@ -98,7 +98,7 @@ static inline int isEitherPos(int pos, int a, int b)
     return pos == a || pos == b;
 }
 
-void CCarKombiCDEFHandler::processStatusBordcomputer(int pos, int error)
+void CCarKombiBAPHandler::processStatusBordcomputer(int pos, int error)
 {
     CHBTrace trace(&traceBordcomputer);
     if (error == 0) {
