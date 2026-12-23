@@ -120,6 +120,7 @@ extern const char dbmTlpUnloadPartUnknownText[] __asm__("s_09885d54");
 extern const char dbmTlpUnloadPartFreeText[] __asm__("s_09885dd8");
 extern const char helpRemoveDynTmcTablesText[] __asm__("s_09885c68");
 extern const char helpRemoveDynTmcTablesText2[] __asm__("s_09885d14");
+extern const char dbmTlpRequestMinimumFreeText[] __asm__("s_09886114");
 extern const char noFileinfosForOnDiscText[] __asm__("s_098861c8");
 extern const char dbmTlpLoadPartListText[] __asm__("s_098861ec");
 extern const char dbmTlpLoadPartListText2[] __asm__("s_0988623c");
@@ -266,6 +267,7 @@ int loadGlobalTables()
     return 0;
 }
 
+
 inline int unloadParts(short country, short table, int parts)
 {
     int result = -1;
@@ -316,6 +318,60 @@ int removeTable(const STmcPriorityList *list, int limit, int parts)
         getPreviousTable(list, &index, &request);
     }
     return -1;
+}
+
+inline short releaseTables(int count)
+{
+    int mandatory = tableManager.m_mandatory;
+    int optional = tableManager.m_optional;
+    int limit = count;
+    if (optional >= count)
+        limit = optional;
+    if (!removeTable(&tableManager.m_list, limit, 6))
+        return 0;
+    if (count > optional)
+        return -1;
+    if (!removeTable(&tableManager.m_list, limit, 14))
+        return 0;
+    if (mandatory < count)
+        limit = count;
+    else
+        limit = mandatory;
+    if (!removeTable(&tableManager.m_list, limit, 6))
+        return 0;
+    if (getLoadedParts() != 8)
+        return -1;
+    if (!removeTable(&tableManager.m_list, mandatory, 6))
+        return 0;
+    if (!removeTable(&tableManager.m_list, count, 6))
+        return 0;
+    return -1;
+}
+
+void requestTableMemory(const char *reason, int size)
+{
+    SMemoryBlock *block;
+    unsigned int index;
+    if (allocateBlock(1, size, &block, 0))
+        return;
+    freeTables(&tableManager.m_list, -1);
+    if (allocateBlock(1, size, &block, 0))
+        return;
+    freeTables(&tableManager.m_list, 0);
+    if (allocateBlock(1, size, &block, 0))
+        return;
+    initTableIndex(&index);
+    int state = 0;
+    int count = getTablePosition(&index);
+    if (count < 0) {
+        XAC_TRACE(dbmTlpRequestMinimumFreeText, -1, 885, count);
+        return;
+    }
+    while (!allocateBlock(1, size, &block, 0)) {
+        if (state < 0)
+            break;
+        state = releaseTables(count);
+    }
 }
 
 int loadTable(short table, short country, const char *name, int parts)
