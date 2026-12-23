@@ -192,6 +192,7 @@ object read_value .text 00020d0c 0002153c
 object index_get .text 0002153c 00021580
 object format_list .text 00021638 000217d8 .rodata 0003ce78 0003ce7c
 object export_rate_pair .text 000217d8 00021958
+object init_types28 .text 00021958 00021bec
 object release_obj14 .text 00021bec 00021d18
 object reset_gains .text 00021d18 00021e04
 object set_reduction_param .text 00023114 00023a90
@@ -265,6 +266,7 @@ object init_types14 .text 0002a294 0002a420
 object field_ptr_5c .text 0002a420 0002a44c
 object gain_apply .text 0002a44c 0002a54c
 object init_obj_b .text 0002a54c 0002a5b8
+object gain_control_new .text 0002a5b8 0002a820
 object release_obj4 .text 0002a820 0002a8c0
 object get_group_param .text 0002ab50 0002ae44
 object set_group_param .text 0002ae44 0002b14c
