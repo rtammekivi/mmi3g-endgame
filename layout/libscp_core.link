@@ -325,6 +325,7 @@ object hash_name .text 000121fc 0001222c
 object hashlist_find4 .text 0001222c 000122d4
 object array_set .text 000122d4 00012314
 object hashlist_find .text 00012524 000125bc
+object entry_add .text 000125bc 00012630
 object idlist_find .text 00012630 00012674
 object cdispatcher_addstdnotification .text 00012674 00012868
 object cdispatcher_sendctrlrack .text 00013810 00013914 .rodata 0004293c 000429c4

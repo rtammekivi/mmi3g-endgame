@@ -219,8 +219,6 @@ generated from the firmware file.
   != NULL) { last = cur = pool->head; while (cur != NULL) { prev = last; last = cur; cur = cur->next; } if (last !=
   pool->head) prev->next = cur; else pool->head = cur; }` (the `cmp/eq` operand order needs `last != pool->head`);
   pinning `cur` to `r2` or `last` to `r9` and a barrier on the `cur` copy did not reorder the two copies.
-- `FUN_000125bc` (entry add, calloc 16): original `o` in `r13`, `c` in `r11`; field store permutations match either
-  the registers or the store order, not both.
 - `FUN_00038cb4` (pool post, calloc 12, calls `FUN_000384e4`): 4 bytes; original `mov.l r9,@r0` precedes `mov r0,r5`. Field store orders, `item->a0 = ret`, a block-local pointer copy for the stores, a memory clobber and an `__asm__ ("" : "+r" (item))` before the push do not move the copy behind the first store.
 - `FUN_0002d148` (`svc_setmode`): the zero stored to the stack local lands in `r1`, the original uses `r0`; the
   `mov r4,r8` / `mov r6,r9` order differs.
