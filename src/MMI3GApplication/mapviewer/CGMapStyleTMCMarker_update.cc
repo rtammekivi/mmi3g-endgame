@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: sprintf=0x0804bf58 memset=0x0804b7cc _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN14CGMapStylePath3setEPKcj=0x08d1c220 _ZN14CGMapStylePath7setHashEij=0x08d1c288 _ZNK20CGMapStyleProperties4flagERK14CGMapStylePathPi=0x08d1db64 _ZN15CGMapLayerColorC1Ej=0x08cf939e _ZN7CHBListI11CShortPointE6resizeEiRKS0_=0x0926ad94 _ZN7CHBListI11CShortPointE6insertEiiPKS0_=0x0926ae0c _ZN19CGMapTmcMarkerEntryC1Ev=0x09278d9c _ZN19CGMapTmcMarkerEntryD1Ev=0x09278922 _ZN7CHBListI19CGMapTmcMarkerEntryE6resizeEiRKS0_=0x092796f0 */
+/* asmtree-syms: sprintf=0x0804bf58 memset=0x0804b7cc _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN14CGMapStylePath3setEPKcj=0x08d1c220 _ZN14CGMapStylePath7setHashEij=0x08d1c288 _ZNK20CGMapStyleProperties4flagERK14CGMapStylePathPi=0x08d1db64 _ZN15CGMapLayerColorC1Ej=0x08cf939e _ZN7CHBListI11CShortPointE6resizeEiRKS0_=0x0926ad94 _ZN7CHBListI11CShortPointE6insertEiiPKS0_=0x0926ae0c _ZN19CGMapTmcMarkerEntryC1Ev=0x09278d9c _ZN19CGMapTmcMarkerEntryD1Ev=0x09278922 _ZN7CHBListI19CGMapTmcMarkerEntryE6resizeEiRKS0_=0x092796f0 .rodata=0x099fcca0 */
 #include "CHBTrace.h"
 #include "CGMapStyleStreet.h"
 #include "CGMapStyleTMCMarker.h"

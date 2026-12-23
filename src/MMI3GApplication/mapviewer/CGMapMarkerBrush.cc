@@ -5,6 +5,7 @@
 
 extern const char mapStyleTmcStreetFile[] __asm__("s_099fcad4");
 
+#pragma interface
 class CGMapPathBrush {
 public:
     virtual ~CGMapPathBrush();
