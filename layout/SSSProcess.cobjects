@@ -1603,6 +1603,7 @@
 0810b4ae src/SSSProcess/DsrPhase_2518.c
 0810b4cc src/SSSProcess/DsrPhase_GetF4.c
 0810b4dc src/SSSProcess/starrec/MemBlock_FreeAll.c
+0810b530 src/SSSProcess/starrec/ScoreBlock_Reset.c
 0810b858 src/SSSProcess/starrec/ScoreBlock_Create.c
 0810b914 src/SSSProcess/DsrPhase_GetF16.c
 0810b924 src/SSSProcess/DsrPhase_2524.c
