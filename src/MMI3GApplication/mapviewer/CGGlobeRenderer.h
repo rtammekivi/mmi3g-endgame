@@ -1,0 +1,199 @@
+#ifndef CGGLOBERENDERER_H
+#define CGGLOBERENDERER_H
+
+#pragma interface
+
+#include "CGGlobeGeometry.h"
+
+struct SGGlobePoint {
+    SGGlobePoint(int x, int y) : m_x(x), m_y(y) {}
+    SGGlobePoint &operator=(const SGGlobePoint &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        return *this;
+    }
+
+    int m_x;
+    int m_y;
+};
+
+struct SGGlobeWindow {
+    int m_x;
+    int m_y;
+    int m_width;
+    int m_height;
+};
+
+struct SGGlobeCorner {
+    void set(long long id, int x, int y)
+    {
+        m_id = id;
+        m_x = x;
+        m_y = y;
+    }
+
+    long long m_id;
+    int m_x;
+    int m_y;
+};
+
+struct SGGlobeVector {
+    SGGlobeVector(float x, float y) : m_x(x), m_y(y) {}
+
+    float m_x;
+    float m_y;
+};
+
+struct SGGlobeRange {
+    SGGlobePosition m_position;
+    int m_16;
+    int m_count;
+    int m_24;
+    int m_level;
+};
+
+extern "C" int atomic_set(unsigned *flags, unsigned bits) __asm__("FUN_08049e6c");
+extern "C" int atomic_clr(unsigned *flags, unsigned bits) __asm__("FUN_0804b36c");
+
+struct SGGlobeTile {
+    enum { Pending = 2, Hidden = 4, Locked = 16 };
+
+    int isLocked() const { return m_flags >> 4 & 1; }
+    void setFlags(unsigned flags) { atomic_set(&m_flags, flags); }
+    void clearFlags(unsigned flags) { atomic_clr(&m_flags, flags); }
+
+    SGGlobePosition m_position;
+    int m_16;
+    unsigned m_flags;
+    signed char m_state;
+    signed char m_visibility;
+    signed char m_26[2];
+    int m_vertexCount;
+    void *m_vertices;
+    int m_36[3];
+    int m_level;
+    int m_52;
+    signed char m_isChanged;
+};
+
+class CGGlobeProjection {
+public:
+    void toMap(SGGlobePosition &position) const __asm__("FUN_093359b4");
+    void fromMap(SGGlobePosition &position) const __asm__("FUN_093359cc");
+};
+
+class CGGlobeRenderer {
+public:
+    virtual void unused0();
+    virtual void unused1();
+    virtual void unused2();
+    virtual void unused3();
+    virtual void unused4();
+    virtual void unused5();
+    virtual void unused6();
+    virtual void unused7();
+    virtual void unused8();
+    virtual void unused9();
+    virtual void unused10();
+    virtual void unused11();
+    virtual void unused12();
+    virtual void unused13();
+    virtual void unused14();
+    virtual void unused15();
+    virtual void unused16();
+    virtual void unused17();
+    virtual void unused18();
+    virtual void unused19();
+    virtual void unused20();
+    virtual void unused21();
+    virtual void unused22();
+    virtual void unused23();
+    virtual void unused24();
+    virtual void unused25();
+    virtual void unused26();
+    virtual void unused27();
+    virtual void unused28();
+    virtual void unused29();
+    virtual void unused30();
+    virtual void unused31();
+    virtual void unused32();
+    virtual void unused33();
+    virtual void unused34();
+    virtual void unused35();
+    virtual void unused36();
+    virtual void unused37();
+    virtual void unused38();
+    virtual void unused39();
+    virtual void unused40();
+    virtual void unused41();
+    virtual void unused42();
+    virtual void unused43();
+    virtual void unused44();
+    virtual void unused45();
+    virtual void unused46();
+    virtual void unused47();
+    virtual void unused48();
+    virtual void unused49();
+    virtual void unused50();
+    virtual void unused51();
+    virtual void unused52();
+    virtual void unused53();
+    virtual void unused54();
+    virtual void unused55();
+    virtual void unused56();
+    virtual void unused57();
+    virtual void unused58();
+    virtual void unused59();
+    virtual void unused60();
+    virtual void unused61();
+    virtual void unused62();
+    virtual void unused63();
+    virtual void unused64();
+    virtual void unused65();
+    virtual void unused66();
+    virtual void unused67();
+    virtual void unused68();
+    virtual void unused69();
+    virtual void unused70();
+    virtual void unused71();
+    virtual void unused72();
+    virtual void unused73();
+    virtual void unused74();
+    virtual void unused75();
+    virtual void unused76();
+    virtual void unused77();
+    virtual void unused78();
+    virtual void unused79();
+    virtual void unused80();
+    virtual int scroll(const SGGlobeVector &distance);
+
+    void resetRange(SGGlobeRange &range) const __asm__("FUN_092e0e64");
+    int wrap(int value, int count) const __asm__("FUN_092e0ef0");
+    void stepSpiral(int &x, int &y, int &stepX, int &stepY, int &remaining, int &length) const __asm__("FUN_092e0f24");
+    void setVisible(const SGGlobePosition &topLeft, const SGGlobePosition &bottomRight, int isVisible) __asm__("FUN_092e0a94");
+    void setVisible(const SGGlobeWindow &window) __asm__("FUN_092e0bb8");
+    void scroll(const SGGlobePoint &distance, float &height) __asm__("FUN_092e14a0");
+    int heightAt(float &height, const SGGlobeVector &position, const SGGlobeTile &tile) const __asm__("FUN_092e1524");
+    int heightAt(float &height, const SGGlobeVector &position) const __asm__("FUN_092e1894");
+    void toMap(SGGlobePoint &point) const __asm__("FUN_092e1fd8");
+    void fromMap(SGGlobePoint &point) const __asm__("FUN_092e204c");
+    void unitsToMap(SGGlobePoint &point) const __asm__("FUN_092e20c0");
+    void unitsFromMap(SGGlobePoint &point) const __asm__("FUN_092e2168");
+    static void corners(SGGlobeCorner *corners, unsigned quadrant, unsigned size) __asm__("FUN_092e03ec");
+
+private:
+    enum { TileCount = 64 };
+
+    int m_4[848];
+    SGGlobeTile m_tiles[TileCount];
+    int m_7236[3];
+    CGGlobeProjection *m_projection;
+    int m_7252[69];
+    double m_tileWidth;
+    double m_tileHeight;
+    int m_7544[27];
+    int m_level;
+};
+
+#endif

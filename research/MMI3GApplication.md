@@ -5453,6 +5453,11 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - `092dcba8` (`CG3DBrunnel::addStrip`): 7 of 154 lines differ. The original keeps an `isInside` flag in `r13` that is set to 0
   in the prologue and tested after both `contains` calls; ours threads the jumps past the test. An inline helper with
   named positions, `|=`, `++`, `!= 0` and `-fno-gcse` (31 lines) do not keep it.
+- `092e0a94` (`CGGlobeRenderer::setVisible` for a tile range): the original keeps the tile, its visibility and its changed
+  flag in three walking pointers and forms the flag address from the tile; ours walks the flag address too, runs out of
+  registers and spills the counter (94 of 131 lines).
+- `092e1894` (`CGGlobeRenderer::heightAt`): 21 of 79 lines, only the order in which the tile's `y` and the position's `y`
+  are loaded and the float registers that follow. No comparison form gives tile first there and position first for `x`.
 - `09282374` (`CGMapNameCollection::nextPresorted`): 2 of 1690 lines: in the line case the firmware reloads `view` before it stores `to.m_y`, ours
   after it. The candidate source of `startTile` (`CGMapNameCollection_sorted.cc`) is shared with an `isStarted` argument of 1, the
   first `describe` goes through `CGNamingTileDataPtr::describe`, and the style's `textSize` returns an `int`. Ruled out: 40 forms of the two

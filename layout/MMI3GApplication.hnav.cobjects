@@ -9869,6 +9869,10 @@ split src/MMI3GApplication/mapviewer/CGGROpenGL_styles.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnel.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnelSegment.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnelSegment_lists.cc
+split src/MMI3GApplication/mapviewer/CGGlobeGeometry.cc
+split src/MMI3GApplication/mapviewer/CGGlobeArea.cc
+split src/MMI3GApplication/mapviewer/CGGlobeRenderer_commands.cc
+split src/MMI3GApplication/mapviewer/CGGlobeRenderer_tiles.cc
 split src/MMI3GApplication/mapviewer/CGTextureAreaList.cc
 split src/MMI3GApplication/mapviewer/CGTextureAreaList_copy.cc
 split src/MMI3GApplication/mapviewer/CGMapNameIconContainer_lists.cc
