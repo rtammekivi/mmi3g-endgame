@@ -10466,3 +10466,6 @@ from the final code.
 - An indexed byte store whose address is built as `mov index; add base; add #offset` is an array member
   (`p->out[n] = c`). Indexing a pointer to the first byte (`(&p->first)[n]`) starts from the base register instead.
   An anonymous union lays the array over members other functions already name.
+- The `movt`/`or` result of an entry test kept in its register and stored later as a zero is a named local
+  (`int full = room <= 0 || p == NULL; if (full) return 0; ... p->pending = full;`). The local also frees the
+  parameter register, so a `char` parameter is sign-extended into a call-saved one (multicored `multicons_switch`).

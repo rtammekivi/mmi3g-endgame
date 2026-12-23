@@ -225,6 +225,32 @@ int multicons_putc(conn_t *conn, char c, char channel)
     return 1;
 }
 
+int multicons_switch(multicons_t *mc, char channel, buffer_t *buf)
+{
+    int used = buf->used;
+    int room = buf->size - used;
+    char *data = buf->data;
+    int full = room <= 0 || mc == NULL;
+
+    if (full)
+        return 0;
+    if (mc->out_channel != channel || mc->command == channel) {
+        if (!mc->pending) {
+            data[buf->used] = mc->escape;
+            buf->used = used + 1;
+            room--;
+        }
+        if (room == 0) {
+            mc->pending = 1;
+            return 0;
+        }
+        mc->pending = full;
+        mc->out_channel = channel;
+        data[buf->used++] = channel;
+    }
+    return channel;
+}
+
 multifile_t *multifile_init(multifile_t *mf)
 {
     if (mf == NULL) {
