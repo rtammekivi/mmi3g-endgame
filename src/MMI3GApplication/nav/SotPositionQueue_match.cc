@@ -14,7 +14,7 @@ int readSegmentEnds(int segment, char isReverse, SSegmentEnds *ends) __asm__("FU
 void interpolatePoint(const SNavPoint *from, const SNavPoint *to, int whole, int part, SNavPoint *result)
     __asm__("FUN_0827c844");
 
-int SotPositionQueue::isMatched(const SMapMatches *const matches) const
+int SotPlotOutput::isMatched(const SMapMatches *const matches) const
 {
     int isRoad = (matches->m_matches[0].m_kind == 1) | (matches->m_matches[0].m_kind == 3);
     if (isRoad) {
@@ -24,7 +24,7 @@ int SotPositionQueue::isMatched(const SMapMatches *const matches) const
     return 0;
 }
 
-int SotPositionQueue::matchedPoint(const SMapMatches *matches, int index, SNavPoint *point, int *segment) const
+int SotPlotOutput::matchedPoint(const SMapMatches *matches, int index, SNavPoint *point, int *segment) const
 {
     SSegmentEnds ends;
     if (index < 0 || index >= matches->m_count)

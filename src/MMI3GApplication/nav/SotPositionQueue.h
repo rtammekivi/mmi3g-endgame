@@ -71,10 +71,36 @@ struct SMapMatches {
     int m_304[2];
 };
 
+struct SotDrivePosition {
+    enum { Simulated = 1 };
+
+    int m_state;
+    SNavPoint m_point;
+    int m_16[3];
+    short m_28;
+    short m_heading;
+    short m_speed;
+    short m_34;
+    int m_ticks;
+    int m_rightTicks;
+    int m_leftTicks;
+    int m_48;
+    short m_52;
+    short m_54;
+    int m_56[8];
+    short m_country;
+    short m_region;
+};
+
 class SotPlotOutput {
 public:
     void setEnabled(int isEnabled) __asm__("FUN_08f3abb0");
     int isEnabled() const __asm__("FUN_08f3abc0");
+    int isMatched(const SMapMatches *matches) const __asm__("FUN_08f3b53c");
+    int matchedPoint(const SMapMatches *matches, int index, SNavPoint *point, int *segment) const
+        __asm__("FUN_08f3b56c");
+    int predict(const SMapMatches *matches, const SotDrivePosition *drive, SNavPosition *position)
+        __asm__("FUN_08f3b608");
 
 private:
     int m_0;
@@ -89,10 +115,8 @@ public:
     int read(const SNavPosition *last, SNavPosition *position) __asm__("FUN_08f3ae64");
     int readLatest(const SNavPosition *last, SNavPosition *position) __asm__("FUN_08f3af48");
     int handleCommand(int id, const char *command, char *output, int size) __asm__("FUN_08f3afd0");
+    void readInput() __asm__("FUN_08f3b280");
     int checkPosition(int time, const SNavPoint *point) __asm__("FUN_08f3b214");
-    int isMatched(const SMapMatches *matches) const __asm__("FUN_08f3b53c");
-    int matchedPoint(const SMapMatches *matches, int index, SNavPoint *point, int *segment) const
-        __asm__("FUN_08f3b56c");
     void getCurrent(SNavPosition *position) __asm__("FUN_08f3b4b4");
     int finishState() __asm__("FUN_08f3dce4");
     int startState(SotNavigation *navigation) __asm__("FUN_08f3dc70");
