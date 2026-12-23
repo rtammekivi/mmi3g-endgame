@@ -7,6 +7,8 @@
 #include "CLwtJobBase.h"
 #include "CLwtNameList.h"
 
+class CLocationDescription;
+
 class CAbbreviationList {
 public:
     CAbbreviationList(void *configuration);
@@ -78,6 +80,7 @@ public:
     int fillRankingListCities(const char *name, unsigned cost, unsigned maximum, SLwtRankedLocation location) __asm__("FUN_08f11878");
     int goToItem(int index) __asm__("FUN_08f11cd8");
     void createRanking() __asm__("FUN_08f12f8c");
+    void describeLocation(CISLitColumns *columns, void *result, CLocationDescription *description) __asm__("FUN_08f1348c");
     void swapRankings() __asm__("FUN_08f1082c");
 
 private:

@@ -6176,6 +6176,7 @@ split src/MMI3GApplication/lwt/CLwtTryBestMatchPlus_city.cc
 split src/MMI3GApplication/lwt/CLwtTryBestMatchPlus_street.cc
 split src/MMI3GApplication/lwt/CLwtTryBestMatchPlus_createRanking.cc
 split src/MMI3GApplication/lwt/CVidSearch_find.cc
+split src/MMI3GApplication/lwt/CLwtTryBestMatchPlus_describe.cc
 split src/MMI3GApplication/nav/CLwtGeoIndexSearch_dtor.cc
 split src/MMI3GApplication/nav/CNavRISegmentInfo_getters.cc
 split src/MMI3GApplication/nav/CRGOptionAccess_dtor.cc
