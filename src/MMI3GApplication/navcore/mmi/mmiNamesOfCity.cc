@@ -1,4 +1,4 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fno-defer-pop -fno-builtin */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fno-defer-pop */
 /* asmtree-syms: strcmp=0x0804bcd4 */
 #include "mmiLibrary.h"
 
@@ -8,6 +8,7 @@ extern "C" int strcmp(const char *first, const char *second);
 int readFullName(unsigned name, char *text) __asm__("FUN_08279de8");
 unsigned parentName(unsigned name, int level, int language, int flags) __asm__("FUN_08eda128");
 int keepNamesOfCity(unsigned name, unsigned *names, int count) __asm__("FUN_08eda600");
+
 int keepNamesOfCity(unsigned name, unsigned *names, int count)
 {
     char cityText[MAX_TEXT];
