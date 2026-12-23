@@ -4051,10 +4051,6 @@ Parked functions, with the best attempt and what was ruled out:
 - `08071a84` (`CHBProxyMux::proxy(name, known)`): the format string of the failed check and the index searched for in the other
   arm have separate stack slots (268 byte frame), ours share one (256); `known` is tested without `extu.b`, which only
   `(address == noThread) ^ 1` gives. 30 forms tried (temporaries, early return, inline report and lookup helpers).
-- `08073024` (`CHBComponentMux::receive`): 37 lines off; the firmware keeps the event name in r13 across `load` and spills
-  the application name, ours the other way round.
-- `08073264` (`CHBComponentMux`, install a component): the firmware keeps the found index in r12 and rebuilds the address of
-  the temporary at sp+16; ours keeps that address in r12 and spills the index.
 
 
   The slot at fp + 16 holds three temporaries in turn (the thread address before the loop, the one behind it, the
