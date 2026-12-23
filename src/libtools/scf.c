@@ -116,8 +116,45 @@ static int FUN_000123c4(struct SCF *h, struct SCFCol *c, const char *s)
 
 static int FUN_00012618(struct SCF *h, int idx, const char *name, int flags)
 {
-    __asm__ volatile ("");
-    return 0;
+    int rc = 0;
+    if ((unsigned)(idx - 1) > 31) {
+        rc = 12;
+        StarRec_PAL_sprintf(h->e.msg, s_column_index_d_out, idx, 32);
+    } else {
+        unsigned old = h->e.cols;
+        if ((unsigned)idx > old) {
+            unsigned add = (idx - old) * sizeof(struct SCFCol);
+            h->e.cols = idx;
+            h->e.tbl = internStarRec_PAL_realloc(h->e.tbl, idx * sizeof(struct SCFCol));
+            if (h->e.tbl == 0) {
+                rc = 7;
+                StarRec_PAL_strcpy(h->e.msg, s_not_enough_memory);
+            } else {
+                StarRec_PAL_memset(h->e.tbl + old, 0, add);
+            }
+        }
+        if (rc == 0) {
+            int i;
+            idx--;
+            for (i = idx; i >= 0; i--) {
+                if (h->e.tbl[i].name != 0 && StarRec_PAL_strcmp(h->e.tbl[i].name, name) == 0) {
+                    rc = 13;
+                    StarRec_PAL_sprintf(h->e.msg, s_column_name_s_is, name, i + 1);
+                    break;
+                }
+            }
+            if (h->e.tbl[idx].name != 0) {
+                rc = 13;
+                StarRec_PAL_sprintf(h->e.msg, s_column_d_s_in, idx + 1, name, h->line, h->e.tbl[idx].name, h->e.tbl[idx].w3);
+            } else {
+                h->e.tbl[idx].name = name;
+                h->e.tbl[idx].w3 = h->line;
+                h->e.tbl[idx].w4 = idx + 1;
+                h->e.tbl[idx].w1 = flags;
+            }
+        }
+    }
+    return rc;
 }
 
 static int FUN_00012794(struct SCF *h, const char *s)
@@ -319,7 +356,6 @@ static int FUN_00012c10(struct SCF *h, const char *key, const char *value, char 
 
 extern void free_buf_a(void *p) __asm__("FUN_00017548");
 extern void stringpool_free(void *p);
-extern void StarRecUniConv_Deinit(void *p);
 
 int StarRecSCF_Close(struct SCF *h)
 {
@@ -667,7 +703,86 @@ int StarRecSCF_GetHeaderInformation(struct SCF *h, int *a, int *b, int *c, int *
     return rc;
 }
 
-PARK(StarRecSCF_SetHeaderInformation);
+int StarRecSCF_SetHeaderInformation(struct SCF *h, int a, int b, int c, const char *enc, const char *d, const char *e)
+{
+    int rc = 2;
+    unsigned short w;
+    if (h != 0) {
+        if (h->kind28 != 1) {
+            rc = 3;
+            StarRec_PAL_strcpy(h->e.msg, s_state_violation);
+        } else {
+            unsigned len = StarRec_PAL_strlen(d) + StarRec_PAL_strlen(e) + 3;
+            int st = StarRecUniConv_Init(&h->e.conv, enc, h->f60, 0, h->e.e4);
+            if (st != 0) {
+                if (st == 0x510) {
+                    rc = 7;
+                    StarRec_PAL_strcpy(h->e.msg, s_not_enough_memory);
+                } else {
+                    rc = 16;
+                    StarRec_PAL_sprintf(h->e.msg, s_unknown_character_encoding_s, enc);
+                }
+            } else if (StarRecUniConv_CharsetWidth(h->e.conv, &w) == 0) {
+                int r = 0;
+
+                rc = 0;                switch (w) {
+                case 1:
+                    r = StarRec_IoFormatSetCharSize(h->io, 0);
+                    h->csize = 0;
+                    break;
+                case 2:
+                    StarRec_IoFormatSetCharSize(h->io, 1);
+                    r = StarRec_IoFormatWriteBOM(h->io, 1);
+                    h->csize = 1;
+                    break;
+                case 4:
+                    StarRec_IoFormatSetCharSize(h->io, 2);
+                    r = StarRec_IoFormatWriteBOM(h->io, 1);
+                    h->csize = 2;
+                    break;
+                default:
+                    rc = 16;
+                    StarRec_PAL_sprintf(h->e.msg, s_unknown_character_encoding_s2, enc);
+                    break;
+                }
+                if (r != 0) {
+                    rc = 4;
+                    StarRec_PAL_strcpy(h->e.msg, s_unable_to_write_the);
+                }
+                if (rc == 0) {
+                    char *buf = internStarRec_PAL_malloc(len);
+                    if (buf == 0) {
+                        rc = 7;
+                        StarRec_PAL_strcpy(h->e.msg, s_not_enough_memory);
+                    } else {
+                        *buf = 0;
+                        if (d != 0 && *d != 0) {
+                            StarRec_PAL_strcpy(buf, d);
+                            if (e != 0 && *e != 0) {
+                                StarRec_PAL_strcat(buf, s_underscore);
+                                StarRec_PAL_strcat(buf, e);
+                            }
+                        }
+                        r = StarRec_IoHeaderSet(h->io, a, b, c, enc, buf);
+                        internStarRec_PAL_free(buf);
+                        if (r == 0) {
+                            rc = 0;
+                            h->kind28 = 2;
+                        } else {
+                            rc = 4;
+                            StarRec_PAL_strcpy(h->e.msg, s_unable_to_write_header);
+                        }
+                    }
+                } else {
+                    rc = 16;
+                    StarRec_PAL_sprintf(h->e.msg, s_unknown_character_encoding_s, enc);
+                    StarRecUniConv_Deinit(&h->e.conv);
+                }
+            }
+        }
+    }
+    return rc;
+}
 
 int StarRecSCF_SetColumnDefinition(struct SCF *h, int idx, const char *value, int flags)
 {

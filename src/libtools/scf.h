@@ -53,3 +53,5 @@ extern int StarRecUniConv_CharsetWidth(int conv, unsigned short *w);
 extern int StarRec_IoFormatSetCharSize(int io, int size);
 extern int StarRec_IoFormatWriteBOM(int io, int on);
 extern int StarRec_IoHeaderSet(int io, int a, int b, int c, const char *enc, const char *s);
+extern int StarRecUniConv_Init(int *conv, const char *enc, void *tab, int f, int e);
+extern int StarRecUniConv_Deinit(void *p);

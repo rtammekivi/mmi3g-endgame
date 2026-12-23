@@ -694,7 +694,7 @@ object ident_copy .text 0002691c 00026bb0
 object sml_write_ids .text 00026e28 00026f1c
 object write_header .text 00026f1c 00027310
 object read_cmr_header .text 00027310 00027370 .rodata 00078d70 00078d88
-object uio .text 00027504 00029038 .data 00081df4 00081e00 .rodata 00078dbc 00078e28 .bss 00092784 00093284
+object uio .text 00027504 00029038 .data 00081df4 00081e00 .rodata 00078dbc 00078e80 .bss 00092784 00093284
 object io_wrap .text 00029038 00029268
 object bitarray .text 00029268 00029400
 object crypto .text 00029400 000294c8 .data 00081e00 00081f00 .bss 00093284 00093384

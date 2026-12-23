@@ -52,11 +52,9 @@ generated from the firmware file.
   stub: `@half` ranges of the firmware body with every PLT `bsrf` word written as
   `.long <sym>@PLT-(<fn>+<bsrf address+4-fn start>-(.))` and every GOT slot load word as `.long <sym>@GOT`, because a
   raw word no C code references would drop its PLT entry or GOT slot and shift the image. Parked and unmatched:
-  `FUN_0002791c` (header reader: the magic is a `switch`, the error store and the `ok` flag share a tail; ours lays the
-  `n != 84` error block and the register of the index copy out differently), `uio_open` and
-  `openfile` (`0x27d68`, `0x27f38`, `0x2880c`: 236 to 304 lines each, the init loop over the 64 records, the string
-  literals at `0x78dbc`-`0x78e88` and `FUN_0002791c`/`FUN_0002766c` calls; not attempted beyond reading). The
-  `.rodata` span of the object grows with each function that gets its strings (`closed` so far).
+  `openfile` (`0x2880c`): the body matches, the firmware spills `a` and keeps `name` in r11 and the zero of the
+  write path in r13; ours keeps `a` in r11. The
+  `.rodata` span of the object grows with each function that gets its strings (up to `openfile`'s `opened`).
 - Channel controller (`0x29a00`-`0x2a038`): `cc_ring` object holds the ring buffer statics (`.bss` `0x93384`-`0x9339c`,
   the `DATA CUT` pointer at `.data` `0x81f00` and its string) with `FUN_00029ae4` (put) and `FUN_00029b94` (get) in C;
   the read and write cursors are `volatile` (the firmware reloads them after every store). `FUN_00029a00` (init)
@@ -83,8 +81,8 @@ generated from the firmware file.
   build replaces with their `layout/libtools.park` bodies; a parked callee reached by direct `bsrf` is a `static`
   stub with a `noinline` declaration and an `__asm__ volatile ("")` body (without it GCC drops calls whose result
   is unused); one called through the PLT (`StarRecSCF_CheckNextLine`, `GetKeyInfo`) is a global stub with the real
-  prototype. Parked: `FUN_00012618`, `FUN_00012c10`, `FUN_000123c4`, `FUN_00012e2c`, `StarRecSCF_CheckNextLine`,
-  `StarRecSCF_SetHeaderInformation` and `StarRecSCF_WriteDataLine`.
+  prototype. Parked: `FUN_00012c10`, `FUN_000123c4`, `FUN_00012e2c`, `StarRecSCF_CheckNextLine`,
+  and `StarRecSCF_WriteDataLine`.
 - SRC process (`FUN_00025124`, `0x25124`): 95 of 224 differ. The stack argument `count` is read in the firmware as `mov #64,r1; add r14,r1; mov.l @(12,r1)`, ours as `mov #76,r0; mov.l @(r0,r14)`, which shifts everything after it by a halfword; the tail schedules the `memcpy` arguments differently.
 - `FUN_0001a21c` (Io get one character, `0x1a21c`): everything matches (size switch with the default block first, then cases 0, 2, 1) except the one-byte case, where the firmware keeps the pointer in r2 and the byte in r1 and ours swaps them (`*s->ptr++`, a pointer local and a value local all give ours).
 - `read_lex_header` (`0x27370`): untried; the same shape as `check_uio_ident` (four `free; return -1` tails ahead of
@@ -95,7 +93,6 @@ generated from the firmware file.
 - `StarRec_ANS_Encoder_DeInit` (`0x34f54`): the free cascade (fields 56, 52, 64, 0, 8, 60, then the record) matches; the firmware tests `*h` in r4 and copies it to r8 afterwards (the first field load is `@(56,r4)`), ours loads `*h` straight into r8 (`||`, `else if` and a separate `e = *h` tried).
 - `StarRec_BStrWriteInt16Array` (`0x193fc`; `WriteInt32Array` `0x19548` is the same shape, not tried): every instruction matches except the status and the `n * 2` copy swap r9/r10 (firmware status r9, length r10; ours the reverse; declaration order and a `len` local did not move them) and one `bf` where ours has `bf.s` after the `IoWrite`; it calls `FUN_00017ca4` (swap, parked asm), `internStarRec_PAL_malloc`, `StarRec_PAL_memcpy`, `internStarRec_PAL_free`.
 - `FUN_00012c10` (`0x12c10`): the firmware keeps the `added` flag and the key array pointer in stack slots and the count pointer in r13; ours uses registers and a smaller frame.
-- `FUN_00012618` (`0x12618`): the table growth with `add = (idx - cols) * 20` computed ahead of the `realloc` matches; the firmware keeps `idx` in r8, the table pointer in r9, `cols` in r10 and 20 in r11 with a 16-byte frame, ours r11/r8/r9/r10 and 20 bytes.
 - `StarRec_HexCodecEncode` (`0x2e008`) and `Decode` (`0x2e0cc`): Encode (the digits as a 17-byte struct copy of the hidden
   `s_00079710`, `in == 0` and `outlen == 0` as two `else if` arms, `n != 0` before the `n == 0` block, a `len = n`
   copy for the loop) is 20 halfwords off: n/outlen in r8/r9 (firmware r9/r8) and `*outlen = n * 2 + 1` computed in
@@ -179,10 +176,8 @@ generated from the firmware file.
   - `FUN_00015644` (TEF line writer, `0x15644`: joins the two word lists with spaces into `h->buf`, `illegal space in %d. phonetic description (%s) detected`): complete draft with the join loop written twice as a macro, ours 503 against 522; the firmware's frame is 24 bytes (ours 16: `n1`/`flag` are spilled at `@(8,r14)`/`@(12,r14)`) and the arguments take r10/r8 where ours has r8/r11.
   - `StarRecUniConv_Init2` (`0x1fa68`, name tables `ISO_8859-1:1987`...`UCS-2`, iana file lookup through the vtable at `+24`): complete draft, ours 571 against 576; the firmware's frame is 24 bytes (ours 20) with `name` in r9, `ver` zero-extended into r8 and `vt`/`logf` loaded into r11/r13 from the caller's frame slots; the `strcmp` chains match.
   - `Unicode_Data_Load` (`0x21fa8`, UnicodeData.txt parser: `;` field split, `First>`/`Last>` range flags, category flags 4/8/0x10/0x40/0x80, simple case maps in fields 12/13): rough draft of the filter merge against the second table, ours 609 against 634; the range/filter tail is the part not understood.
-  - `uio_open` (`0x27f38`): flat draft with the init loop on `i` and the `done:` tail at the end of the function (`goto done` from both paths, `bad:` before it) matches the firmware to the write path's `FUN_0002766c` call, where the firmware loads the call address into r0 after the `fd` store and ours uses r1 (ours 261 against 262); `kind` is tested as `if (kind != 1) { m = "wb"; if (kind != 2) goto bad; } else m = "ab";`. `openfile` (`0x2880c`) is not retried.
   - `openfile` (`0x2880c`): same draft with the header skip loop (`read_i4`/`skip_ni4` while the version byte is above 1) and the `write_i4` header for writing, ours 295 against 300; same difference.
   - `StarRecSCF_WriteDataLine` (`0x14a54`): complete draft (column check loop with the two status 6 messages, join with the separator into `wbuf` growing by `((len + n) * 12 + 24) / 5 >> 1`, then `FUN_0001285c`, clear of the column strings), ours 263 against 258; the firmware forms `h + 64` once into r1 and compares the column count with `cmp/hs` in the loop head, ours keeps the count in r1 and orders the pointer set-up otherwise.
-  - `StarRecSCF_SetHeaderInformation` (`0x1448c`): the firmware uses one variable for the status and the encoding flag (`rc` r11 starts at 2, `*p = rc`, `rc = 4` on a BOM failure) and ends every path with one `return rc`; written that way the frame (20) and the entry match (311 against 320), but ours keeps `h + 64` in a register for the whole function (firmware: r8 `h`, r9 `h + 64` only up to the `CharsetWidth` call, `mov r8,r1; add #64,r1` after) and puts `st` in r8 where the firmware has r10; declaration orders do not move them.
   - `FUN_000123c4` (SCF column value store, `0x123c4`: quoting test, buffer growth by `realloc` with pointer rebase of the column table, quoted copy): complete draft, ours 309 against 298; the firmware keeps `h` in r10 and the value in r13 (ours r11/r13 and an extra copy), and shares the `h + 0x80` offset load.
   - `FUN_00012e2c` (SCF open core, `0x12e2c`: 0x90-byte record, `IoModeGet`/`IoFormatGetCharSize`/`IoHeaderGet`, the `_` split of the first header word, `UniConv_Init`): complete draft with the firmware's error messages, ours 561 against 520; the firmware returns through one `StarRecSCF_Close` tail with the status flag recomputed (`bVar = rc == 0`) at each join, ours duplicates several of the joins.
   - `StarRec_ANS_Decoder_Decode` (`0x347d4`, state word at `h[13]`, bit reader `FUN_000345f8`): complete draft as a `for (;;) switch (state)` with the four predictor cases (order 0..3) written out with one macro, the header cases 4/5/7, the shift case 6 and the zero block case 8, then the block flush with `realloc`, the 16-bit clamp and the `GetEndianess` swap; ours 819 against 828; the firmware tests the entry arguments with a `movt`/`or` chain ahead of the GOT set-up (`mova` first), ours branches.
