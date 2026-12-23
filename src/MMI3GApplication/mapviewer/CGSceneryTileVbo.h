@@ -22,7 +22,13 @@ public:
     CGSceneryTileVbo();
     virtual ~CGSceneryTileVbo();
 
+    void read(void *accessor, float height) __asm__("FUN_0936f06c");
     int load(CGVertexBufferManager *manager) __asm__("FUN_0936ab48");
+    void release(CGVertexBufferManager *manager) __asm__("FUN_0936a418");
+    unsigned buffer() const __asm__("FUN_0936a448");
+    int vertexOffset(int array) const __asm__("FUN_0936a80c");
+    int normalOffset(int array) const __asm__("FUN_0936a82c");
+    int textureCoordinateOffset(int array) const __asm__("FUN_0936a86c");
 
 private:
     CGSceneryBufferParts m_parts;
