@@ -3,7 +3,7 @@
 extern void FUN_0001920c(int frames, const float *in, float *power, float *smooth, float *level, int *hold,
     float *peaks, float *floors, int n, float speed);
 extern void FUN_0001959c(short low, short high, float *power0, float *smooth0, float *power1, float *smooth1,
-    float *out, float *outLow, float *outHigh, int scratch, float ratio);
+    float *out, float *outLow, float *outHigh, void *scratch, float ratio);
 extern void vec_cmp(int n, const float *a, const float *b, char *out, float limit);
 
 #define NOTIFY(k, p) \

@@ -40,6 +40,7 @@ object ring_correct .text 0000fb90 0000fcf0
 object ring_adapt .text 0000fcf0 0000fdd4
 object leak_adapt .text 0000ffa0 000100d0
 object follow_peak .text 000100d0 000101a8
+object filter_swap .text 000101a8 00010458
 object coupling_track .text 00010458 00010598
 object gather_diff .text 00010598 00010668
 object follow_min .text 00010668 00010710
@@ -52,6 +53,7 @@ object export_state .text 000110d4 00011150
 object init_types4 .text 00011150 00011248
 object release_obj10 .text 00011248 0001131c
 object init_limits .text 0001131c 00011344
+object frame_step .text 00011774 0001196c
 object field_ptr_50 .text 00011c08 00011c34
 object init_types5 .text 00011d9c 00011e84
 object release_obj12 .text 00011e84 00011f8c
@@ -68,6 +70,7 @@ object reset_levels .text 00013f64 00014164
 object call_17b60 .text 000140e8 00014164
 object export_thresholds .text 00014d20 00014e20
 object init_types10 .text 00014e20 00014f84
+object beam_reset .text 00014f84 00015158
 object release_obj15 .text 00015488 00015618
 object field_ptr_8c .text 00015924 00015952
 object field_ptr_100 .text 00015952 00015980
@@ -75,6 +78,7 @@ object copy_info2 .text 00015980 000159ec
 object init_types3 .text 000159ec 00015ab0
 object release_obj8 .text 00015ab0 00015bc4
 object clear_rows .text 00015bc4 00015c74
+object band_monitor_new .text 00015c74 00015e68
 object band_monitor .text 00015e68 0001602c
 object field_ptr_28 .text 0001602c 00016058
 object export_modes .text 00016058 00016128

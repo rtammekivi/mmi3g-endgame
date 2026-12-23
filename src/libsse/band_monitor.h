@@ -30,7 +30,7 @@ typedef struct {
     float limits[2];
     short low;
     short high;
-    int scratch;
+    void *scratch;
     Hooks *hooks;
 } BandMonitor;
 
