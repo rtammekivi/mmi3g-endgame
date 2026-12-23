@@ -10,11 +10,16 @@ class CHBMutex;
 class CGGRTile;
 class CGGRTransform;
 struct SGGRPoint;
+struct SGGRPosition;
+struct SGRendererImage;
+class CGSurfaceQnx;
+class CGGlobeRendererBase;
 struct SGPolygonTile;
 struct SGPolygonVertex;
 class CGImageFactory;
 class CGAGLQnx;
 class CGGRImageInstanceGroup;
+struct CScreenPoint;
 struct CScreenRect;
 
 extern "C" int pthread_mutex_lock(CHBMutex *mutex);
@@ -203,7 +208,8 @@ struct SGGlobeContext {
 
     CGImageFactory *m_factory;
     CGGlobeSurface *m_surface;
-    int m_8[2];
+    CHBList<SGRendererImage *> *m_images;
+    int m_12;
     int priority() const { return m_priority; }
 
     SGGlobeDevice *m_device;
@@ -232,6 +238,11 @@ struct SGGlobeStyle {
     unsigned m_fogAngle;
 };
 
+class CGGlobeOverlay {
+public:
+    void draw(CGGlobeRendererBase *renderer, CGAGLQnx *graphics, CGSurfaceQnx *surface, const CScreenRect &area) __asm__("FUN_09333208");
+};
+
 struct SGGlobeStyles {
     void toView(SGGlobePosition &position) const __asm__("FUN_09335c20");
     int isZooming() const { return m_mode & 6 || m_mode >> 4 & 1; }
@@ -241,7 +252,8 @@ struct SGGlobeStyles {
     SGGlobePosition m_position;
     int m_328[4];
     short m_direction;
-    int m_348[18];
+    int m_348[17];
+    CGGlobeOverlay *m_overlay;
     SGGlobeStyle *m_style;
     int m_424[27];
     unsigned m_mode;
@@ -285,12 +297,12 @@ class CGGlobeRendererBase {
 public:
     virtual ~CGGlobeRendererBase();
     virtual void unused2();
-    virtual void convertFromMap(SGGlobePoint &point) const;
+    virtual void convertFromMap(CScreenPoint &point) const;
     virtual void unused4();
     virtual void unused5();
-    virtual void convertFromScreen(SGGlobePoint &point) const;
+    virtual void convertFromScreen(CScreenPoint &point) const;
     virtual void unused7();
-    virtual void convertToScreen(SGGlobePoint &point) const;
+    virtual void convertToScreen(CScreenPoint &point) const;
     virtual void unused9();
     virtual void unused10();
     virtual void unused11();
@@ -364,6 +376,12 @@ public:
     virtual void unused79();
     void clipPolygon(SGPolygonVertex *&polygon, const SGPolygonTile *tile) const __asm__("FUN_0931d0e8");
     int isCovered(const SGPolygonVertex *polygon, const SGPolygonTile *const *tiles, unsigned count) const __asm__("FUN_0931d274");
+    void drawTile(CGGRTile *tile, int context) __asm__("FUN_0931b5a4");
+    void touchTile(CGGRTile *tile, int index, const SGGRPosition &position, int vector, int mode) __asm__("FUN_0931ba9c");
+    void addImage(SGRendererImage *image) __asm__("FUN_0931d34c");
+    void transformCorners(SGGRPoint *corners, const CScreenRect &area, const CGGRTransform &transform) const __asm__("FUN_0931b808");
+    void mapCorners(CScreenPoint *corners) const __asm__("FUN_0931b3e2");
+    void drawStyle(CGSurfaceQnx *surface, const CScreenRect &area) __asm__("FUN_0931be30");
     float polygonArea(const SGPolygonVertex *polygon) const __asm__("FUN_0931cd08");
 
 protected:
