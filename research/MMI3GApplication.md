@@ -2624,12 +2624,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `COnOffPresCtrl_ctor.cc`. `COnOffPresCtrl_kombi.cc` still declares its own view of the class; its date/time at
   `+2028`/`+2032` are the header's `date`/`time`, and its `clockActive`/`timeValid`/`dateValid` at `+2040..2048`
   the header's `networkPending`/`networkUp`/`networkReady`.
-- Parked: `088d955c` (MME event, `UPD_ID_requestRestartMME` / persistence done and the DB delete flag): with `id` and
-  `type` in locals, nested ifs and `p ? p->backupState == 2 && p->getBackupOk() : (t.warning(null), false)` only two
-  spots differ: the firmware fills the null test's delay slot from the target (`mov r11,r0`) where ours takes the
-  `add #64,r1`, and in the second block it forms `p+112` as `(p+64)+48` with `tst; bt KEPT; bra DEL` where ours
-  copies `p` and ends `bf DEL; bra KEPT`. Locals for the second block's fields, an `int done` flag, `goto`, an
-  inline `bool` method and `== 1`/`!!` don't give it.
 - Parked: `088d8398` (`COnOffDevCtrl` attribute events: system state, IOC bolo mode, HW sample/variant ident): all
   but the `0xc0000006` case match; there the `&hwSample` pseudo takes r8 and `info` r10 where the firmware has r10
   and r11 (the `0xc0000007` twin matches). A shared inline ident writer, a function-scope `ident`, a status

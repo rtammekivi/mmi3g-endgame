@@ -6826,6 +6826,7 @@ split src/MMI3GApplication/car/COnOffPresCtrl_hdd.cc
 split src/MMI3GApplication/car/COnOffPresCtrl_initNetwork.cc
 split src/MMI3GApplication/car/COnOffPresCtrl_ctor.cc
 split src/MMI3GApplication/car/COnOffPresCtrl_telephonyStates.cc
+split src/MMI3GApplication/car/COnOffPresCtrl_mmeEvent.cc
 split src/MMI3GApplication/car/COnOffFSMHandler.cc
 split src/MMI3GApplication/car/CStarterHandler.cc
 split src/MMI3GApplication/car/CStarterHandler_ctor.cc
