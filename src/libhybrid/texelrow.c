@@ -15,7 +15,7 @@ typedef struct VGITexelFormat {
     int type;
 } VGITexelFormat;
 
-extern VGIColor16 vgiTexelMip(int src, int x, int y, int shift, unsigned short t, int type, int flag) __asm__("FUN_00043c2c");
+extern VGIColor16 vgiTexelMip(const unsigned short *row, int u, int n, int level, unsigned short t, int mode, int border);
 
 __attribute__((visibility("hidden"))) void vgiTexelRow(void *unused, VGITexelFormat *f, VGITexelSpan *s)
 {
@@ -37,7 +37,7 @@ __attribute__((visibility("hidden"))) void vgiTexelRow(void *unused, VGITexelFor
                 v ^= 0xc0000000;
             }
         }
-        out[i] = vgiTexelMip(s->src, v, unit, level, t, f->type, 1);
+        out[i] = vgiTexelMip((const unsigned short *)s->src, v, unit, level, t, f->type, 1);
         pos += s->step;
     }
 }

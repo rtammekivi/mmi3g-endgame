@@ -1,6 +1,6 @@
-extern int hgTrigReduce(int x) __asm__("FUN_000429ec");
-extern int hgSinCore(int x) __asm__("FUN_000427d0");
-extern int hgCosCore(int x) __asm__("FUN_000428d4");
+extern int hgTrigReduce(int x);
+extern int hgSinCore(int x);
+extern int hgCosCore(int x);
 
 unsigned hgIntToFloat(int x)
 {

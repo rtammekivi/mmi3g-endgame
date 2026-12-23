@@ -23,7 +23,7 @@ typedef struct HWGCompositeBase {
 
 extern int hgFloatClean(int x);
 extern int hgUnitToByte(int x);
-extern int hgFloor(int x) __asm__("FUN_0004306c");
+extern int hgFloor(int x);
 extern int *hgjArrayIntsRW(HGJArray *a, int i, int n);
 extern float *hgjArrayFloatsRW(HGJArray *a, int i, int n);
 extern void HWGComposite_render(HWGDrawable *c, HWGRenderState *s);

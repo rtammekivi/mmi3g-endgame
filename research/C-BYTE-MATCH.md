@@ -11316,3 +11316,86 @@ from the final code.
   aligning the mnemonics): the arms are in the right order up to the first chain that differs, and that chain's
   firmware register tells which registers were given out in between.
 
+
+## Pair structs and soft-float helpers (GCC 3.3 `-O`, libhybrid)
+
+- `mov #0,rA; mov #0,rB` at function entry followed by stores of that pair into frame slots that are written again before
+  any read: every slot is an 8-byte struct local (`struct { int x, y; }`, DImode) that is set field by field. Flow
+  zero-initialises such a pseudo at entry; the ones that get no register pair become the frame slots. They are the
+  result variables of inline helpers (`static __inline__ VGIPair vgiPairSub(VGIPair a, VGIPair b) { VGIPair r; r.x =
+  ...; r.y = ...; return r; }`), one slot per call: the words are stored and loaded straight back into the caller's pair
+  (`mov.l r2,@(40,r14); ...; mov.l @(40,r14),r5`). Write the helpers, do not open-code the fields (`vgiEdgeFinish`,
+  `vgiChainLine`, 162 to 0).
+- The slots are numbered in pseudo order: a caller's own field-set pair declared at the top takes the first slot, one
+  declared in the block that uses it comes after the helpers' results expanded before that block.
+- An inline helper's scalar parameter is a pseudo of its own that holds a register through reload even when its copy is
+  deleted later. When reload's scratch registers are one off in a block that only shifts by a pair's field, do the
+  field arithmetic in the caller (`p.x = a.x << sh.x;`) instead of through a helper with an `int s` parameter.
+- A pair that is copied once (`v = s;`) and read through the copy: cse reads the older `s` in the block of the copy and
+  `v` after the next label. One word of a pair read from another register than the other shows such a copy.
+- A constant loaded again at each use in different blocks (`mov.l #0x8000` three times, once followed by `add #-1`) is a
+  local (`int limit = 0x8000;`) that got no register: reload rematerialises it. One that did get a register shifts by
+  register where a literal would have folded (`int k = 4; ... 0x400 << k`).
+- A stack argument read from its slot at every use, with call-saved registers left over: it is an 8-byte struct by value
+  and no register pair was free (`r11` alone, `r12` is the PIC register). `f(l, VGIPair a, VGIPair b)` also explains an
+  unused `r7`: the second pair does not fit and goes to the stack whole.
+- `add #8,r15` after a call that is followed only by the jump to the epilogue: the call sits in an `if`/`else` arm. With
+  `return;` after it the pop is dropped.
+- A saved `r8`/`r9` pair of which only `r8` is used, holding a value that is stored at once: one field of a pair local
+  that is otherwise unset. cse forwards the value past it; `__asm__("" : "+r" (t.x));` between the set and the store keeps
+  it (`vgiScaleVec`).
+- Soft-float helpers that use `r1`, `r2`, `r3` as a scratch chain: pin only the chain (`register unsigned t
+  __asm__("r1")`) and leave the values that must not be tied to it unpinned. A pinned register is not combined (`neg
+  rX,rX` in place is `s = -s; m >>= -s;`), but constants are still propagated into it unless it is an in-out asm
+  operand. A second role of the same register is a second pinned variable, not a reuse of the first.
+- The high word of a 32x32 product without a `long long` pair: `#define hgMulHigh(hi, a, b) __asm__("dmulu.l
+  %1,%2\n\tsts mach,%0" : "=r" (hi) : "r" (a), "r" (b))`. The C product puts the pair in `r8:r9` or adds a copy. An
+  asm input is excluded as that statement's output register, so the multiply and its `sts` are one statement. Equal
+  one-output asm statements are cse'd.
+- Reload gives the first reload of a function `r0` and goes round from the last one used, so a later output register is
+  moved by adding or removing an earlier reload (a constant shift count that is loaded, a `"=&z"` output).
+- ifcvt hoists a `then` arm above the branch only when it sets pseudos, not pinned registers; copy the pinned value to
+  an unpinned one for the arm (`q = m; if ((int)v < 0) q <<= -v; else q = x >> v;`).
+- **FPU code whose compare is materialised** (`fcmp/gt; mov #-1,rN; negc rN,rM; tst rM,rM; bt`) tests the `int` result of an
+  inline helper (`static __inline__ int hgLessEqual(float a, float b) { return a <= b; }`); `<=`, `!(a > b)` and `int` locals
+  written in place all fold into the branch.
+- **`fmul`/`fadd` destination on the loaded operand** (`fmov @r10,fr1; fmul fr2,fr1` where ours has `fmul fr1,fr2`): the
+  operation is an inline value helper (`hgMul(a->x, s)`), whose parameter copies make both operands registers in source order;
+  infix `a->x * s` has a `MEM` operand that expand swaps behind the register.
+- **A value kept in its register across later float stores** (`out->x` forwarded, `out->y` reloaded through `out + 4`): the
+  vectors are `struct { float x, y; }` passed by pointer to inline helpers, the temporary a local struct whose address is
+  passed. `float *` with `[0]`/`[1]` reloads both; value locals for a two-`float` array get a zeroed `DImode` slot.
+- **Parameter copies in the prologue come in declaration order**, whatever the register class: `fmov fr5,fr13` ahead of
+  `mov r4,r8` is `(float a, float b, float c, float *r0, float *r1)`.
+- **A one-byte local at a higher frame offset than an earlier array, with its address hoisted**, is itself an array
+  (`unsigned char seg[1]`); a scalar whose address is taken is laid out first.
+- **A loop-invariant register copy ahead of a loop** (`mov r9,r4` of a base that is already in a register) plus a per-iteration
+  copy of the loop variable are the parameters of an inline helper called in the loop body (`hgHeapLink(t, n)`).
+- **A flag spilled to the frame while short-lived values share a callee-saved register**: local-alloc gives block-local
+  pseudos that register first, and global evicts them for a long-lived pseudo unless a multi-block pseudo also sits there.
+  A separate variable for each role (`old` for the evicted node, `e` for the new one) keeps the register; declaring the
+  tail's locals in a nested block numbers their pseudos later, which orders the spill slots.
+- **`@(0,rN)` after a branch on a base built before it**: the stored value is one expression holding the branch
+  (`c->started = (c->flags & 1) == 0 && vgiMapPoint(c, c->first) != 0;`), not an `if` around a store.
+- **`add #-4,r1; mov.l @r1,r1` for the word before a pointer** (ours `add #-64,r1; mov.l @(60,r1),r1`): the address is the
+  argument of an inline helper (`hgBlockPool((int *)p - 1)`), so it is a pseudo before the load is expanded.
+- **A reset placed after field-by-field pair sets** (`m.x = ..; m.y = ..; inside = 0;`) moves the pair to the next register
+  pair; `x = p.x; x -= lo;` against `x = p.x - lo` changes local-alloc's order. Sweep statement shapes before pinning.
+- **An int after stacked struct arguments still takes `r7`**: `f(c, p, a, b, depth)` with 8-byte structs `a`, `b` on the stack.
+- **Which side of a float compare is loaded after a call** tells the helper: `fcmp/gt fr2,fr1` with `lo[0]` loaded after the
+  call that makes `fr2` is `hgLess(f(x), lo[0])`, not `hgGreater(lo[0], f(x))`, which loads it first into a callee-saved
+  register. `if (a || b || c || d) return 0; return 1;` over such helpers gives the shared `mov #0,r0` exit.
+- **A parameter spilled to the frame while a later value keeps the callee-saved register**: a loop walks a block-scope copy
+  of another parameter (`const float *f = data;`); the short hot copy is allocated first and the parameter it copies
+  joins it, which leaves no register for the long-lived one.
+- **Values loaded before any store, arguments of a setter**: `vgiVec3Set(&p[1], o->minX, o->maxY, 1.0f)` as an inline
+  computes the target address, then loads, then stores; the same fields written directly interleave.
+- **An unsigned range test kept in its value form** (`cmp/hs r6,r1; mov #2,r0; bf` for `n <= 32`, ours `cmp/hi r1,r6; bt`) is
+  an inline `int` helper (`vgiAtMost(n, 32)`): the `movt` folds into the branch but the compare keeps its direction.
+- **Two large constants loaded before a run of stores** are the parameters of an inline setter called with constants
+  (`vgiBoxSet(&j->box, 0x3fffffff, -0x3fffffff)`); written as four assignments each constant is loaded at its first store.
+- **Which operand of a float add the result is tied to** (`fadd fr2,fr1` with the first product in `fr1`, ours in `fr2`) follows
+  the source variable: `p = hgMul(p, k); p += hgMul(q, k); return p;` ties it to the first, `return hgAdd(hgMul(p, k), hgMul(q, k));`
+  to the second. Swapping the operands of the add changes nothing.
+- **One component of a stored vector kept in a register while the other is read back**: the kept one is a local assigned
+  alongside the store (`x = f(); o->x = x;`, or `vgiSet(&t, a, y = b)`), the other is read through the struct.
