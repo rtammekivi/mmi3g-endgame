@@ -5353,6 +5353,7 @@ split src/MMI3GApplication/isdb/CISLitNextRange.cc
 split src/MMI3GApplication/isdb/CISLitSearchOpen.cc
 split src/MMI3GApplication/isdb/CISLitText.cc
 split src/MMI3GApplication/isdb/CISLitDecodeTree.cc
+split src/MMI3GApplication/isdb/CISLitTreeCompare.cc
 split src/MMI3GApplication/isdb/CLitPoiTileCollection.cc
 split src/MMI3GApplication/isdb/CLitPoiTileCreation.cc
 split src/MMI3GApplication/isdb/CLitPoiTileDb.cc

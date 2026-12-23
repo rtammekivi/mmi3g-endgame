@@ -43,9 +43,10 @@ public:
     int decode(const unsigned char *text, int maximum, short *characters, int isStart) const __asm__("FUN_08cdce54");
     unsigned long long findNode(const unsigned char **text) const __asm__("FUN_08cdc7a0");
     unsigned long long findCode(unsigned long long key) const __asm__("FUN_08cdc7d8");
+    unsigned long long findCombinedNode(const unsigned char **text) const __asm__("FUN_08cdc840");
     int isTerminal(const unsigned char *text) const __asm__("FUN_08cdcf90");
     int isTerminal(int character) const __asm__("FUN_08cdcfbc");
-    int compare(const char *first, const char *second, int size) const __asm__("FUN_08cdc964");
+    int compare(const unsigned char *first, const unsigned char *second, int size) const __asm__("FUN_08cdc964");
     const unsigned char *match(const char *prefix, const char *text, short *characters, int size) const __asm__("FUN_08cdcc68");
     int getUtf8Length(const char *text) const __asm__("FUN_08cdc4c8");
 
