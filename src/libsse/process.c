@@ -45,7 +45,7 @@ typedef struct {
 } SseOutput;
 
 int process_input(SseHandle *h, int k, short **in0, short **in1, void *opt) __asm__("FUN_0000ae54");
-int process_output(SseHandle *h, int k, short **out0, short **out1) __asm__("FUN_00002474");
+int process_output(SseHandle *h, int k, short **out0, short **out1);
 void resample(const Resampler *s, const short *in, int n, short *out);
 SseInfoSrc *history_frame(SseHandle *h, int k);
 void fill_info(unsigned short n, SseInfoSrc *c, SseInfo *o);

@@ -25,6 +25,7 @@ object create .text 000019ac 00001a14
 object set_error .text 00001a14 00001cdc .rodata 00033238 00033588
 object deinit .text 00001cdc 0000232c
 object frameinfo .text 0000232c 00002474
+object process_output .text 00002474 000027f8
 object export_all .text 000027f8 00002a80
 object in_range3 .text 00002a80 00002a98
 object empty_str .rodata 00033588 0003359c
