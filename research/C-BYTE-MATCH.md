@@ -9586,3 +9586,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   loses the `R0_REGS` index preference and reload moves the object pointer instead. A member at offset 0 of the
   referenced struct, or a plain member, keeps the offset in `r0`. Split the class's members into the sub-struct and
   read through an accessor that returns it by reference.
+- `mov r11,r1; shll2 r1; add r9,r1` at the last use of a parameter, where ours shifts the parameter's own register
+  (`shll2 r11; add r9,r11`), says the parameter is declared `const` in the definition (`access(const int id)`): a
+  `const` variable's pseudo is `RTX_UNCHANGING_P`, and regmove's `fixup_match_1` then refuses to turn the
+  two-address operand into an in-place update, so reload emits the copy. The same holds for `const` locals; the
+  header declaration can stay without the `const`.
