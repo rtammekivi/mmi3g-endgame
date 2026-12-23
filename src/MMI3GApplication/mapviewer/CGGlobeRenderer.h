@@ -197,6 +197,37 @@ struct SGGlobeGradient {
     SGGlobeColorStop m_stops[1];
 };
 
+struct SGGlobeHint {
+    SGGlobeHint();
+
+    int m_tile;
+    int m_index;
+};
+
+class CGGlobeHeights {
+public:
+    virtual ~CGGlobeHeights();
+    virtual int heightAt(const SGGlobeVector &position, float &height, SGGlobeHint &hint) const;
+};
+
+struct SGGlobeStyle;
+
+class CGGlobeLight {
+public:
+    void place(const SGGlobeVector &position, const CGGlobeHeights *heights, float angle, double scale) __asm__("FUN_092f0b24");
+    void draw(float height, SGGlobeStyle *style, int frame) __asm__("FUN_092f011c");
+
+private:
+    int m_0;
+    int m_count;
+    float m_radius;
+    int m_12;
+    SGGlobeVector m_position;
+    float m_height;
+    float m_angle;
+    double m_scale;
+};
+
 class CGSkyRenderer {
 public:
     void draw(const void *style, float left, float right, float top, float scale, float heading, float angle) __asm__("FUN_092ed1c4");
@@ -318,6 +349,12 @@ struct SGGlobeTarget {
 class CGImage;
 class CGGlobeRendererBase;
 
+struct SGGlobeLighting {
+    int m_0[12];
+    int m_ambientColor;
+    int m_diffuseColor;
+};
+
 struct SGGlobeStyle {
     CGImage *markerIcon(int marker, CScreenPoint &anchor, CGGlobeRendererBase *renderer) __asm__("FUN_0926e470");
     const SGGlobeGradient *background() __asm__("FUN_0926d8d8");
@@ -334,7 +371,9 @@ struct SGGlobeStyle {
     unsigned m_carsorCount;
     int m_1408[31];
     void *m_skyStyle;
-    int m_1536[185];
+    int m_1536[127];
+    SGGlobeLighting m_lighting;
+    int m_2100[44];
     int m_isCarsorVisible;
     int m_2280[27];
     float m_loadScale;
@@ -396,7 +435,9 @@ struct SGGlobeStyles {
     CHBList<SGGlobeTargetMarker> m_targets;
     int m_484[12];
     unsigned m_mode;
-    int m_536[7];
+    int m_536[2];
+    int m_isLightVisible;
+    SGGlobePosition m_lightPosition;
     CScreenPoint m_carsorPosition;
     int m_isCarsorFixed;
 };
@@ -553,7 +594,7 @@ protected:
     SGMapStyleTexture m_texture;
     int m_656[14];
     SGGlobeStyles *m_styles;
-    int m_716[10];
+    CGGlobeLight m_light;
     CGMapPainter *m_painter;
     CGSkyRenderer *m_sky;
     CGGlobeStyleStore m_store;

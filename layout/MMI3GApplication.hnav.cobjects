@@ -10709,3 +10709,6 @@ split src/MMI3GApplication/mapviewer/CG25DRenderer_memory.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_neighbours.cc
 split src/MMI3GApplication/mapviewer/CGTexRenderer_ctor.cc
 093147e8 src/MMI3GApplication/mapviewer/CG2DRenderer_coverage.cc .rodata=09a0cdf0
+split src/MMI3GApplication/mapviewer/CG25DRenderer_fog.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer_lights.cc
+split src/MMI3GApplication/mapviewer/CGGlobeLight_place.cc

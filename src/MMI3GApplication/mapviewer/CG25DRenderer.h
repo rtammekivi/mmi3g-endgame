@@ -8,6 +8,24 @@
 
 extern const char fileCG25DRenderer[] __asm__("s_09a0c574");
 
+extern "C" void *memset(void *data, int value, unsigned size);
+
+struct SGLightVector {
+    SGLightVector() { memset(m_values, 0, sizeof m_values); }
+    SGLightVector &operator=(const SGLightVector &other)
+    {
+        (*this)[0] = other[0];
+        (*this)[1] = other[1];
+        (*this)[2] = other[2];
+        (*this)[3] = other[3];
+        return *this;
+    }
+    float &operator[](int index) { return m_values[index]; }
+    const float &operator[](int index) const { return m_values[index]; }
+
+    float m_values[4];
+};
+
 struct SG25DSize {
     int m_width;
     int m_height;
@@ -114,6 +132,9 @@ public:
     void freeGraphicMemory() __asm__("FUN_0930db10");
     void allocateGraphicMemory() __asm__("FUN_0930dc74");
     void beginDrawing() __asm__("FUN_0930c574");
+    void beginFog() __asm__("FUN_0930d0a0");
+    void setLights() __asm__("FUN_0930cbf4");
+    void drawLight() __asm__("FUN_0930d264");
     void cycleFade(int isEnabled) __asm__("FUN_0930c528");
 
 private:
@@ -125,10 +146,13 @@ private:
     CG25DBuffers m_buffers;
     CG25DTileCache m_tiles;
     SG25DUpdateArea m_area;
-    int m_3668[7];
+    int m_3668[2];
+    int m_fogLevel;
+    int m_3680[4];
     float m_projectionMatrix[16];
     float m_viewMatrix[16];
-    int m_3824[21];
+    int m_3824[17];
+    SGLightVector m_lightPosition;
     CScreenPoint m_corners[4];
     CScreenPoint m_textureCorners[4];
     int m_3972[7];

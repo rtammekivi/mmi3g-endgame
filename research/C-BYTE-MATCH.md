@@ -10949,3 +10949,6 @@ function pointer is loaded; behind an inline accessor it is computed before it.
 
 A temporary bound to a const reference (`const Rect &area = Rect(...)`) keeps its address in a register across a loop;
 the same object as a named local is addressed from the frame pointer each time.
+
+`bool isHigher = f(value) && value > limit; if (isHigher) ...` compiles differently from the condition written in the `if`:
+the float compare reloads the `fpscr` address after its branch instead of reusing the register.
