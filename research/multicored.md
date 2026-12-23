@@ -31,8 +31,7 @@ Halfwords that differ in brackets.
   (283; `int err = 0` shares the zero).
 - `multicons_output` `08045f40` (130): `r12`/`r13`/`r14` rotated between verbosity address, switched flag and next
   pointer.
-- `multicons_input_buffer` `08046fc0` (74), `multicons_fill` `08047820` (104): the firmware's else block sits at the
-  loop top.
+- `multicons_fill` `08047820` (104): the firmware's else block sits at the loop top.
 - `log_index_open` `08048160` (67): the index words are read through a walking pointer. `log_toggle_open` `08048ce0`
   (107): two zero registers, 12-byte frame. `log_check_wrap` `08049ce0` (139): `last_offset` in `r5`, copied for the sum.
 - `console_parse` `08058020` (98): the firmware strength-reduces the command loop (pointers into `names` and

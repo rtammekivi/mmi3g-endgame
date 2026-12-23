@@ -20,6 +20,56 @@ int multicons_fill(multicons_t *mc, const char *data, int size, buffer_t *buf) _
 void multicons_set_state(multicons_t *mc, unsigned int level) __asm__("FUN_08047fc0");
 int notify_channel(conn_t *conn, int channel, void *ocb) __asm__("FUN_08053600");
 
+buffer_t *multicons_input_buffer(conn_t *conn)
+{
+    buffer_t *last = NULL;
+    buffer_t *buf;
+
+    if (conn->multicons->channels[conn->multicons->in_channel].buffer == NULL) {
+        buf = sbuff_list_find_by_channel((sbuff_list_t *)conn->buffers->in_mutex, conn->multicons->in_channel << 24);
+        if (buf != NULL) {
+            last = buf;
+            for (;;) {
+                if (buf->size > buf->used)
+                    break;
+                if (buf->link == last) {
+                    last = buf;
+                    buf = NULL;
+                    break;
+                }
+                buf = buf->link;
+            }
+        }
+    } else {
+        buf = conn->multicons->channels[conn->multicons->in_channel].buffer;
+        if (buf->size <= buf->used) {
+            last = buf;
+            buf = NULL;
+        }
+    }
+    if (buf != NULL) {
+        pthread_mutex_lock(&buf->mutex);
+        return buf;
+    }
+    buf = sbuff_init(NULL, 0x400);
+    if (buf == NULL) {
+        MC_DEBUG(0, 0x40, "FAILED to allocate input buffer for channel %08x\n", conn->multicons->in_channel << 24);
+        return NULL;
+    }
+    pthread_mutex_lock(&buf->mutex);
+    buf->channel = conn->multicons->in_channel << 24;
+    if (rdbufflist_push(conn, last, buf) == NULL) {
+        MC_DEBUG(0, 0x40, "FAILED: to push buffer for channel %c (chid %08x) to list\n", conn->multicons->in_channel,
+                 buf->channel);
+        sbuff_free(buf);
+        return NULL;
+    }
+    if (conn->multicons->channels[conn->multicons->in_channel].buffer == NULL)
+        conn->multicons->channels[conn->multicons->in_channel].buffer = buf;
+    conn->multicons->channels[conn->multicons->in_channel].count++;
+    return buf;
+}
+
 void multicons_flush(conn_t *conn, const char *data)
 {
     multicons_t *mc;

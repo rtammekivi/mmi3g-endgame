@@ -10446,3 +10446,7 @@ from the final code.
   `multicons_flush`).
 - A value tested and then found in an argument register instead of `r1` (`mov.l @(48,r9),r6`, `cmp/pl r6`) is passed
   to the next call: the callee has one more parameter than the draft gives it.
+- A loop entered in the middle with no null test after the advance (`buf = next; size test; bf top`) is `for (;;)` with
+  both exits as `break`, not `while (cond)` with a `break`. A value loaded into `r0`, tested and copied to its
+  variable's register afterwards is the member tested in the `if` and read again in the arm (`if (p->x == NULL) {...}
+  else { buf = p->x; ...}`), not a variable loaded first (multicored `multicons_input_buffer`).
