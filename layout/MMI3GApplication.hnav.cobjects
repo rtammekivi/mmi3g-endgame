@@ -10631,3 +10631,4 @@ split src/MMI3GApplication/mapviewer/CGGRLineRasterizer.cc
 split src/MMI3GApplication/mapviewer/CGDrawJob_streets.cc
 split src/MMI3GApplication/mapviewer/CGDrawJob_generateManeuverTile.cc
 split src/MMI3GApplication/mapviewer/CGDrawJob_drawTileFrame.cc
+split src/MMI3GApplication/mapviewer/CGDrawJob_generateTempTile.cc

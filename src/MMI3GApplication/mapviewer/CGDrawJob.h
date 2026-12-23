@@ -76,7 +76,8 @@ public:
     virtual void end();
     virtual void release(CGDrawObject *object);
     virtual void select(CGDrawObject *object);
-    virtual void v17();
+    virtual void resume(CGDrawObject *object, float scale, float angle, const CGDrawVector &position, const CGDrawBox &box,
+                        int last);
     virtual void drawRing(const CGDrawPolyline &line, int style, int limit);
     virtual void finish();
 };
@@ -141,7 +142,10 @@ struct CGDrawRouteId {
 
 struct CGDrawTileInfo {
     int m_id;
-    char m_4[96];
+    char m_4[20];
+    int m_firstLevel;
+    int m_lastLevel;
+    char m_32[68];
     int m_isPending;
     int m_routeType;
     CGDrawRouteId m_routeId;
@@ -270,6 +274,14 @@ struct CGDrawArea {
 
 struct CGDrawTileContent {
     int isOutdated() const __asm__("FUN_09262d88");
+    int left() const { return m_area.m_x; }
+    int top() const { return m_area.m_y; }
+    int right() const { return m_area.m_x + m_area.m_width; }
+    int bottom() const { return m_area.m_y + m_area.m_height; }
+    unsigned long long segment() const { return m_segment; }
+    int isPending() const { return m_source->info().m_isPending; }
+    int firstLevel() const { return m_source->info().m_firstLevel; }
+    int lastLevel() const { return m_source->info().m_lastLevel; }
     int id() const { return m_source->info().m_id; }
     CGDrawRouteId routeId() const { return m_source->info().m_routeId; }
     CGDrawLocator *locator() const
@@ -332,6 +344,7 @@ struct CGDrawTile {
 };
 
 struct CGDrawTileObjects {
+    CGDrawTileObjects();
     CGDrawTileObjects(const CGDrawTile &tile, CGDrawObject *objects);
 
     CGDrawTile m_tile;
@@ -341,6 +354,8 @@ struct CGDrawTileObjects {
 struct CGDrawTileObjectsList {
     void insert(int index, int n, const CGDrawTileObjects *tiles) __asm__("FUN_0933aee8");
     void append(const CGDrawTileObjects &tile) { insert(m_count, 1, &tile); }
+    CGDrawTileObjects &at(int index) __asm__("FUN_09338bf0");
+    CGDrawTileObjects &last() { return at(m_count - 1); }
 
     int m_count;
 };
@@ -430,7 +445,18 @@ private:
     unsigned m_entryCount;
 };
 
+struct CGDrawOrigin;
+struct CGDrawBase;
+class CGDrawJobOwner;
+class CGDrawTilePointer;
+
+struct CGDrawTrailStyle {
+    void draw(unsigned short element, const CGDrawOrigin &position, CGDrawJobOwner *owner, const CGDrawTilePointer &tile,
+              const CGDrawBase &base) __asm__("FUN_09271780");
+};
+
 struct CGDrawStreetStyles {
+    CGDrawTrailStyle *trail(int index) const __asm__("FUN_09268ed0");
     CGDrawStreetStyle *find(const CGDrawElement &element) const __asm__("FUN_09268db4");
 
     char m_0[132];
@@ -473,6 +499,7 @@ struct CGDrawCornerList {
 
 struct CGDrawBox {
     CGDrawBox();
+    CGDrawBox(int left, int top, int right, int bottom);
     void extend(const CGDrawPoint &point) __asm__("FUN_08d0ba20");
     CGDrawPoint corner() const { return CGDrawPoint(m_values[0], m_values[1]); }
     int isEmpty() const { return m_values[0] >= m_values[2] || m_values[1] >= m_values[3]; }
@@ -533,12 +560,16 @@ public:
     char m_280[20];
     int m_loadScale;
     CGDrawRoute *m_route;
-    char m_308[104];
+    char m_308[4];
+    CGDrawVector m_carPosition;
+    char m_328[84];
     CGDrawObjectPool *m_pool;
     char m_416[4];
     CGDrawStyles *m_styles;
     CGDrawObjectQueue *m_queue;
-    char m_428[100];
+    char m_428[88];
+    int m_hasNewTiles;
+    char m_520[8];
     int m_isViewChanged;
     char m_532[52];
     CGDrawStreetList *m_streets;
@@ -554,6 +585,7 @@ public:
 int roundToInt(double value) __asm__("FUN_09259a98");
 
 struct CGDrawOrigin : CGDrawPoint {
+    CGDrawOrigin() { memset(this, 0, sizeof(*this)); }
     CGDrawOrigin(int x, int y)
     {
         memset(this, 0, sizeof(*this));
@@ -561,10 +593,17 @@ struct CGDrawOrigin : CGDrawPoint {
         m_y = y;
     }
 
+    CGDrawOrigin &operator=(const CGDrawOrigin &other)
+    {
+        memcpy(this, &other, sizeof(*this));
+        return *this;
+    }
+
     int m_8[2];
 };
 
 struct CGDrawBase {
+    CGDrawBase();
     CGDrawBase(const CGDrawOrigin &origin, unsigned shift) __asm__("FUN_09336a88");
     CGDrawBase &operator=(const CGDrawBase &other)
     {
@@ -572,7 +611,9 @@ struct CGDrawBase {
         return *this;
     }
 
-    int m_0[4];
+    int m_x;
+    int m_y;
+    int m_8[2];
     int m_shift;
 };
 
@@ -679,6 +720,10 @@ public:
     void drawTileFrame(const CGDrawFrameRequest *request, int isReady, int isSelected) __asm__("FUN_09339b00");
     void generateManeuverTile(const CHBList<SGMapManeuverCircle> &maneuvers) __asm__("FUN_0933a8ec");
     void clearManeuverTile() __asm__("FUN_09339280");
+    int processTileInfo(CGDrawTileObjectsList &tiles, const CGDrawTilePointer &content, int index)
+        __asm__("FUN_0933b5a4");
+    void startTile(CGDrawTileObjects &tile, const CGDrawTilePointer &content) __asm__("FUN_0933a2f0");
+    void generateTempTile(const CGDrawTilePointer &tile, CGDrawObject *object) __asm__("FUN_09337fc0");
 
 private:
     int m_0[9];
