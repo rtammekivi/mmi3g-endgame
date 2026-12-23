@@ -219,7 +219,7 @@ struct VGILenCache;
 extern int vgiPathLength(VGIPath *p, struct VGILenCache *cache, int start, int n, float *length);
 extern int vgiPointAlongPath(VGIPath *p, void *cache, int start, int n, float distance, float *point,
     float *tangent) __asm__("FUN_00033fd4");
-extern int vgiPathBounds(VGIPath *p, float *minX, float *minY, float *maxX, float *maxY) __asm__("FUN_00032918");
+extern int vgiPathBounds(VGIPath *p, float *minX, float *minY, float *maxX, float *maxY);
 extern void *vgiPaintCreate(void) __asm__("FUN_0002f2ac");
 extern void vgiPaintDestroy(void *p) __asm__("FUN_0002f2f8");
 extern VGPaint vgiRegisterPaint(VGIContext *ctx, void *p) __asm__("FUN_0002bc04");
