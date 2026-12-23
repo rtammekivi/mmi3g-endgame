@@ -212,6 +212,8 @@ public:
     void collectArea(CGMapProjection *projection, CGMapNameContext *view, CGMapObjectSelection &selection, const SGMapNamePoint &position,
                      const SGMapNameSize &size, CGMapViewSurface &surface, unsigned kinds, int style) __asm__("FUN_0928b664");
 
+    int selectPoi(CGMapNameDrawContext *context, int globalHigh, int globalLow, unsigned long long tile, unsigned short element, int x, int y,
+                  int kind, unsigned short subKind, int isAreaSelected) __asm__("FUN_0928d3dc");
     int selectElement(const CNavLocation &location, int kind, CGMapNameElements *elements) __asm__("FUN_0928fd08");
 
 private:
