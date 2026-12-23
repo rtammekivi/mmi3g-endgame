@@ -1621,6 +1621,7 @@
 0810f534 src/SSSProcess/DsrPhase_2602.c
 0810f594 src/SSSProcess/starrec/Search_MarkRecord.c
 0810f5fc src/SSSProcess/DsrPhase_2604.c
+0810f638 src/SSSProcess/starrec/Chart_PredictRules.c
 0810f76c src/SSSProcess/DsrPhase_2606.c
 0810f7a8 src/SSSProcess/starrec/Search_Clear.c
 0810f81c src/SSSProcess/starrec/Search_Free.c
