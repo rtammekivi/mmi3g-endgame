@@ -10305,6 +10305,10 @@ split src/MMI3GApplication/nav/CLimListTracers.cc
 split src/MMI3GApplication/nav/CLimLocation.cc
 split src/MMI3GApplication/nav/CLimLocationTargets.cc
 split src/MMI3GApplication/nav/CLimLocationSearch.cc
+split src/MMI3GApplication/nav/SLimJob.cc
+split src/MMI3GApplication/nav/CLimJobTable.cc
+split src/MMI3GApplication/nav/limTrace.cc
+split src/MMI3GApplication/nav/CLimNote.cc
 split src/MMI3GApplication/navcore/acbs/CNavCoreWorkerThread.cc
 split src/MMI3GApplication/navcore/acbs/acbsChecksum.cc
 split src/MMI3GApplication/navcore/acbs/acbsTime.c

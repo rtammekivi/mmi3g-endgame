@@ -91,18 +91,6 @@ inline void setError(SLimError *error, unsigned number, int type)
     error->m_type = type;
 }
 
-struct SLimJob;
-
-class CLimJobTable {
-public:
-    CLimJobTable();
-    SLimJob *find(unsigned short job) __asm__("FUN_08f05114");
-    SLimJob *takeFree() __asm__("FUN_08f050d4");
-
-private:
-    char m_jobs[30412];
-};
-
 class CRequestItem;
 
 class CLimIterator {
@@ -164,8 +152,13 @@ struct SLimEntry {
 class CLimFilter : public CLimJobId {
 public:
     CLimFilter();
+    ~CLimFilter();
     CLimFilter &operator=(const CLimFilter &other) __asm__("FUN_08efd1e8");
     int getState() const __asm__("FUN_08efa0e6");
+    int isStart() const __asm__("FUN_08f0331e");
+    int isForward() const __asm__("FUN_08f0330a");
+    int getCategory(int kind) const __asm__("FUN_08efd450");
+    void setState(int state) __asm__("FUN_08f04f90");
     int hasName() const __asm__("FUN_08efdbc4");
     void reset() __asm__("FUN_08efd1c0");
     int has(int kind) const __asm__("FUN_08efd294");
@@ -277,6 +270,7 @@ struct SLimJob {
     int m_messageSize;
     SLwtMessage *m_message;
 
+    SLimJob();
     void reset(int hasData) __asm__("FUN_08f05050");
     int getColumn(const CISLitColumns *columns, const char *text, int kind, int lastKind) __asm__("FUN_08f0513c");
     int readFilter(int isEmptyAllowed) __asm__("FUN_08f053b8");
@@ -284,6 +278,22 @@ struct SLimJob {
     int readType(const char **text, int separator) __asm__("FUN_08f0586c");
     int readList() __asm__("FUN_08f058e0");
     int setFilter(const CLimFilter *filter, int isRead, int isEmptyAllowed) __asm__("FUN_08f05dc4");
+};
+
+class CLimJobTable {
+public:
+    CLimJobTable();
+    ~CLimJobTable();
+    SLimJob *find(unsigned short job) __asm__("FUN_08f05114");
+    SLimJob *takeFree() __asm__("FUN_08f050d4");
+
+private:
+    enum { JobAmount = 8 };
+
+    SLimJob m_jobs[JobAmount];
+    int m_first;
+    int m_last;
+    int m_unused[9];
 };
 
 class CLwtSender {
