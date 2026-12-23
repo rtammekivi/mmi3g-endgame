@@ -10375,3 +10375,18 @@ from the final code.
   `if ((a && b) != 0)` keeps an int and drops it.
 - Template code behind a constant false condition is still expanded: its temporaries count in the frame, so write the
   body for all instances before judging the frame size.
+- **A point read through value accessors on both sides of a comparison** (`tile.position().x() <= position.x()`) fixes the load order and the
+  float registers that no order of plain fields gives. `&target->m_view` as an argument shares a base register with
+  `&target->m_screen`; `target->view()` returning the same pointer computes each from the object.
+- An `add #N,r15` that follows a trace call one instruction early or late, with everything else equal, is the
+  `do { ... } while (0)` of the trace macro: try it before any loop form.
+- Stack arguments loaded ahead of stores to the object, but only some of them: only those parameters are `const`. Making all of them `const`
+  moves the rest too, so drop it from the last ones one at a time.
+- Two words loaded and compared pairwise (`cmp/eq r4,r2; bf.s; cmp/eq r3,r1`) and then stored without a reload are a `long long`
+  comparison and copy of an eight-byte key.
+- `size * width * height` and `width * height * size` give different `mul.l` operand orders.
+- An allocation passed to a virtual call is evaluated before the object's vtable is loaded only when it is a local (`T *t = new T; p->f(t)`).
+- GCC 3.4 ignores `__asm__` labels on constructors and destructors: map the mangled `C1`/`D1`/`D0` and thunk names instead.
+- `delete p` on a type without a destructor has no null test; a `tst` in front of it means `if (p)` or a class destructor.
+- A member array whose elements have an empty written destructor leaves a countdown loop. As a direct member it compares the object with
+  `-offset`; inside a member struct with its own empty destructor the struct's address is tested with `tst`.

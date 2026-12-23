@@ -5455,8 +5455,9 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   index earlier and value accessors do not change that.
 - `092dacf0` (`CGBrunnelRouteSegment::updateHeights`): 72 of 263 lines. The original keeps `0.0f` for the zeroed point in
   `fr12` and the address of `m_start` in `r9` through the distance; a `height` started at zero gives only the first part.
-- `092d5c4c` (`CGGROpenGL::createTile`): 41 lines, 336 bytes instead of 332. The angle argument goes from `fr5` to an
-  integer register at once (`flds; sts fpul,r8`), so it is no plain `float` there.
+- `092d5c4c` (`CGGROpenGL::createTile`): 6 of 129 lines. The original moves the angle from `fr5` to `r8` before it copies the other
+  arguments. Copying its bits (`value.m_bits = *(int *)&angle`) gives the register, but two instructions later; a union parameter
+  is passed in an integer register, and a `float` or class parameter stays in `fr12`.
 - `092dcba8` (`CG3DBrunnel::addStrip`): 7 of 154 lines differ. The original keeps an `isInside` flag in `r13` that is set to 0
   in the prologue and tested after both `contains` calls; ours threads the jumps past the test. An inline helper with
   named positions, `|=`, `++`, `!= 0` and `-fno-gcse` (31 lines) do not keep it.
