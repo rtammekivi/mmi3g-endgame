@@ -5501,3 +5501,8 @@ Differences are the number of instructions of the best draft that differ. The fl
   clock readings and one `difference` all three differences, else a spilled product takes their registers. The original keeps the address of `icbTrace` in `r10`
   from the UTC line to the `difflast` line and loads it again for the last error, but loads the 100 of the second product again; ours shares both or
   neither. The spilled zeros are in `r3` instead of `r2`. Ruled out: inline range tests, nested tests, `do { } while (0)` traces, path length, all flag sets.
+- `0929f1fc` (`CGMapNameArea::addPoints`, uses `mapviewer/CGMapNameArea.h`, flags of `CGMapNameArea.cc`): 111 lines left with registers ignored, one cause. The
+  original keeps `&triangleBuffer` in `r8` from the first use to the corners, across the bounds test; that moves `index` to `r9`, `lower` to `r11` and `upper`
+  to `r13` and leaves `points` in the frame. A reference local gives the shared pointer, but it has 3 references over 148 insns and ranks below `index` (6 over
+  91), so it gets no register; a diagnostic with more references puts `count`, `points` and `index` right. Ruled out: places and types of the reference, type of `index`,
+  the corner forms, copies of the display size.
