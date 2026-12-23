@@ -4,6 +4,19 @@
 #pragma interface
 
 #include "CHBList.h"
+#include "CGColor.h"
+
+class CGGRLineStyle;
+class CGBrunnelLimits;
+class CGVertexBufferManager;
+class CGBrunnelRouteSegment;
+
+struct SGBrunnelNamingHint {
+    SGBrunnelNamingHint();
+
+    CGBrunnelRouteSegment *m_segment;
+    int m_kind;
+};
 
 struct SGBrunnelVertex {
     SGBrunnelVertex() : m_x(0), m_y(0), m_z(0) {}
@@ -15,6 +28,8 @@ struct SGBrunnelVertex {
     float m_y;
     float m_z;
 };
+
+template <> SGBrunnelVertex &CHBList<SGBrunnelVertex>::operator[](int index) __asm__("FUN_092a007c");
 
 struct SGBrunnelPoint {
     int x() const { return m_x; }
@@ -66,35 +81,6 @@ private:
     const SGBrunnelTileData *m_data;
 };
 
-class CGBrunnelRouteSegment {
-public:
-    const CHBList<SGBrunnelVertex> &points() const { return m_points; }
-    void draw(int flags) __asm__("FUN_092daa48");
-    void setRoute(int route) __asm__("FUN_092dbb58");
-    void setIsRoute(int isRoute)
-    {
-        if (m_isRoute != isRoute) {
-            m_isRoute = isRoute;
-            m_isChanged = 1;
-        }
-    }
-    void setHasBeenPassed(int hasBeenPassed)
-    {
-        if (m_hasBeenPassed != hasBeenPassed) {
-            m_hasBeenPassed = hasBeenPassed;
-            m_isChanged = 1;
-        }
-    }
-
-private:
-    int m_0[5];
-    CHBList<SGBrunnelVertex> m_points;
-    int m_44[93];
-    int m_isRoute;
-    int m_hasBeenPassed;
-    int m_isChanged;
-};
-
 struct SGBrunnelSegment {
     int partCount() const { return m_partCount; }
 
@@ -128,18 +114,9 @@ private:
     int m_0[4];
 };
 
-class CGBrunnelInterval {
-public:
-    CGBrunnelInterval();
-
-private:
-    int m_from;
-    int m_to;
-};
-
 struct SGBrunnelRoute {
     SGBrunnelVertex m_position;
-    CGBrunnelInterval m_interval;
+    SGBrunnelNamingHint m_hint;
     CGBrunnelIndexList m_first;
     int m_36;
     CGBrunnelHeightList m_heights;
@@ -163,12 +140,123 @@ struct SGBrunnelStrip {
     SGBrunnelStripInfo m_info;
 };
 
+class CGBrunnelColor : public CGColor {
+public:
+    CGBrunnelColor &operator=(const CGBrunnelColor &other)
+    {
+        m_value = other.m_value;
+        return *this;
+    }
+};
+
+struct SGBrunnelCorner {
+    SGBrunnelCorner() : m_u(0), m_v(0) {}
+
+    SGBrunnelVertex m_position;
+    CGBrunnelColor m_color;
+    float m_u;
+    float m_v;
+};
+
+struct SGBrunnelKey {
+    int m_level;
+    unsigned long long m_tile;
+    int m_element;
+};
+
+struct SGBrunnelPosition {
+    SGBrunnelPosition(double x, double y) : m_x(x), m_y(y) {}
+
+    double x() const { return m_x; }
+    double y() const { return m_y; }
+
+    double m_x;
+    double m_y;
+};
+
+struct SGBrunnelBounds {
+    int contains(const SGBrunnelPosition &position) const __asm__("FUN_092a6510");
+
+    float m_left;
+    float m_bottom;
+    float m_right;
+    float m_top;
+};
+
+class CGBrunnelBuffer {
+public:
+    ~CGBrunnelBuffer();
+
+    void *m_textures;
+    int m_buffer;
+    CGVertexBufferManager *m_manager;
+    int m_isChanged;
+};
+
+class CGBrunnelRouteSegment {
+public:
+    ~CGBrunnelRouteSegment();
+    const CHBList<SGBrunnelVertex> &points() const { return m_strip.m_left; }
+    void draw(CGVertexBufferManager *manager) __asm__("FUN_092daa48");
+    void setStyle(const CGGRLineStyle *style) __asm__("FUN_092dbb58");
+    int isOnRoad(float x, float y, float angle, const CGBrunnelLimits &limits, SGBrunnelNamingHint *hint) __asm__("FUN_092da51c");
+    int addStrip(CHBList<SGBrunnelVertex> points, int options) __asm__("FUN_092da174");
+    SGBrunnelKey key() const { return m_key; }
+    int isRoute() const { return m_isRoute; }
+    const SGBrunnelBounds &bounds() const { return m_bounds; }
+    void setIsRoute(int isRoute)
+    {
+        if (m_isRoute != isRoute) {
+            m_isRoute = isRoute;
+            m_isChanged = 1;
+        }
+    }
+    void setHasBeenPassed(int hasBeenPassed)
+    {
+        if (m_hasBeenPassed != hasBeenPassed) {
+            m_hasBeenPassed = hasBeenPassed;
+            m_isChanged = 1;
+        }
+    }
+    void release(int isAll)
+    {
+        if (m_useCount)
+            m_useCount--;
+        if (isAll)
+            m_useCount = 0;
+    }
+
+    enum { LayerCount = 6 };
+
+    SGBrunnelKey m_key;
+    int m_useCount;
+    SGBrunnelStrip m_strip;
+    int m_options;
+    SGBrunnelBounds m_bounds;
+    CHBList<SGBrunnelCorner> m_layers[LayerCount];
+    CHBList<SGBrunnelCorner> m_corners;
+    SGBrunnelVertex m_start;
+    SGBrunnelVertex m_end;
+    int m_396[4];
+    signed char m_412;
+    int m_isRoute;
+    int m_hasBeenPassed;
+    int m_isChanged;
+    int m_428;
+    const CGGRLineStyle *m_style;
+    float m_436;
+    int m_isNew;
+    CGBrunnelBuffer m_buffer;
+};
+
 class CGBrunnelRoadList {
 public:
     CGBrunnelRoadList();
     ~CGBrunnelRoadList();
     int count() const { return m_count; }
     CGBrunnelRouteSegment *&operator[](int index) __asm__("FUN_092a6764");
+    void insert(int index, int count, CGBrunnelRouteSegment *const *values) __asm__("FUN_092df5ec");
+    void append(CGBrunnelRouteSegment *const &segment) { insert(m_count, 1, &segment); }
 
 private:
     int m_count;
@@ -177,20 +265,50 @@ private:
     CGBrunnelRouteSegment *m_default;
 };
 
+struct SGBrunnelEdge {
+    CGBrunnelRouteSegment *m_segment;
+    int m_first;
+    int m_last;
+};
+
+template <> SGBrunnelEdge &CHBList<SGBrunnelEdge>::operator[](int index) __asm__("FUN_092a6564");
+template <> const SGBrunnelEdge &CHBList<SGBrunnelEdge>::operator[](int index) const __asm__("FUN_092dcb28");
+template <> void CHBList<SGBrunnelEdge>::resize(int count, const SGBrunnelEdge &fill) __asm__("FUN_092a7718");
+
 class CG3DBrunnel {
 public:
     ~CG3DBrunnel();
     int layer() const __asm__("FUN_092dcb60");
     void addStrips(CHBList<SGBrunnelStrip> &strips) __asm__("FUN_092df94c");
     void prepare(float scale, float height, int layer, int isLayerUnchanged, void *view) __asm__("FUN_092de61c");
-    void draw(int flags, CGBrunnelRoadList &roads) __asm__("FUN_092df8b0");
+    void draw(CGVertexBufferManager *manager, CGBrunnelRoadList &roads) __asm__("FUN_092df8b0");
     void removeRoads(int layerHandle, unsigned long long containerHandle, CGBrunnelRoadList &roads, int isAll)
         __asm__("FUN_092df6ec");
     int segmentCount() const { return m_segments.count(); }
+    void collectKeys(CHBList<SGBrunnelKey> &keys) __asm__("FUN_092df50c");
+    int findSegment(float x, float y, float angle, const CGBrunnelLimits &limits) const __asm__("FUN_092dce4c");
+    int checkSegment(unsigned long long tile, int element, const CGBrunnelLimits &limits, SGBrunnelNamingHint *hint, float x, float y)
+        const __asm__("FUN_092dcd08");
+    CGBrunnelRouteSegment *addStrip(CHBList<SGBrunnelVertex> &points, int options) const __asm__("FUN_092dcba8");
 
 private:
-    char m_0[100];
-    CHBList<SGBrunnelSegment> m_segments;
+    int containsEnds(CHBList<SGBrunnelVertex> &points) const
+    {
+        int isInside = 0;
+        SGBrunnelPosition first(points[0].m_x, points[0].m_y);
+        if (m_bounds.contains(first)) {
+            SGBrunnelPosition last(points[points.count() - 1].m_x, points[points.count() - 1].m_y);
+            if (m_bounds.contains(last))
+                isInside = 1;
+        }
+        return isInside;
+    }
+    CGBrunnelRouteSegment *&segment(int index) { return m_segments[index].m_segment; }
+    CGBrunnelRouteSegment *const &segment(int index) const { return m_segments[index].m_segment; }
+
+    SGBrunnelBounds m_bounds;
+    CHBList<SGBrunnelRoute> m_routes;
+    CHBList<SGBrunnelEdge> m_segments;
 };
 
 class CGBrunnelPointers {
@@ -235,10 +353,10 @@ public:
     virtual ~CG3DBrunnelMgr();
 
     void draw(CHBList<SGBrunnelStrip> &strips, int layer) __asm__("FUN_092a659c");
-    void setRoute(int level, unsigned long long tile, int element, int route) __asm__("FUN_092a6998");
+    void setStyle(int level, unsigned long long tile, int element, const CGGRLineStyle *style) __asm__("FUN_092a6998");
     void setHasBeenPassed(int level, unsigned long long tile, int element, int index, const SGBrunnelPoint &position)
         __asm__("FUN_092a6a50");
-    void drawAll(float scale, int layer, int mode, int flags, CGBrunnelTextures *textures, void *view) __asm__("FUN_092a6798");
+    void drawAll(float scale, int layer, int mode, CGVertexBufferManager *manager, CGBrunnelTextures *textures, void *view) __asm__("FUN_092a6798");
     void removeBrunnels(float scale, const CGBrunnelTile &tile, int layerHandle, int isTileOnly,
                         unsigned long long containerHandle) __asm__("FUN_092a9084");
     void removeSegments(const CGBrunnelTile &tile, int level, unsigned long long id) __asm__("FUN_092a71a0");

@@ -5447,6 +5447,12 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - `092d0dc8` (`CGGRTile::touch`): 28 of 116 instructions, registers only. The copy of the position on the stack is written
   through a saved pointer (`r9`), which spills the vector argument; `operator=`, copy constructors, plain structs, arrays
   and inline helpers returning a point all store straight to the frame.
+- `092df6ec` (`CG3DBrunnel::removeRoads`): 3 of 226 lines differ. In the prologue the original stores the second half of the
+  tile (`r7`) before `add #100,r8` (the segment list address), ours after it. Shared loop counters, a reference to the
+  list, `segmentCount()` and other orders of the key test do not move it.
+- `092dcba8` (`CG3DBrunnel::addStrip`): 7 of 154 lines differ. The original keeps an `isInside` flag in `r13` that is set to 0
+  in the prologue and tested after both `contains` calls; ours threads the jumps past the test. An inline helper with
+  named positions, `|=`, `++`, `!= 0` and `-fno-gcse` (31 lines) do not keep it.
 - `09282374` (`CGMapNameCollection::nextPresorted`): 2 of 1690 lines: in the line case the firmware reloads `view` before it stores `to.m_y`, ours
   after it. The candidate source of `startTile` (`CGMapNameCollection_sorted.cc`) is shared with an `isStarted` argument of 1, the
   first `describe` goes through `CGNamingTileDataPtr::describe`, and the style's `textSize` returns an `int`. Ruled out: 40 forms of the two

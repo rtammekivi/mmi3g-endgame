@@ -34,6 +34,8 @@ public:
 
 class CGMapLineFlags {
 public:
+    CGMapLineFlags();
+    CGMapLineFlags(const CGMapLineFlags &other);
     ~CGMapLineFlags();
 
     signed char m_value[2];
