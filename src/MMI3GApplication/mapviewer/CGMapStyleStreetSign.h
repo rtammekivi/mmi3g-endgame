@@ -6,15 +6,21 @@
 #include "CGMapStyleOutline.h"
 
 struct SGMapStyleShadow;
+class CGNamingText;
+
+struct SGMapSignShadow {
+    CGNamePoint m_offset;
+    unsigned m_color;
+};
 
 struct SGMapStyleSignIcon {
     unsigned m_icon;
     SGMapStylePosition m_textPosition;
-    int m_12[2];
-    int m_textWidth;
-    int m_24;
+    CScreenPoint m_textOrigin;
+    CScreenSize m_textSize;
     int m_font;
-    int m_32[2];
+    unsigned m_textColor;
+    int m_36;
 };
 
 class CGMapStyleRoadSign : public CGMapStylePoint {
@@ -23,14 +29,18 @@ public:
     virtual ~CGMapStyleRoadSign();
     int iconSize(const unsigned *text, SGMapStyleIconSize *size, SGMapStylePosition *textPosition)
         __asm__("FUN_0927b8dc");
+    void addImages(CGMapStyleImageInitializer *initializer, const CGNamingText &text, unsigned char variant) __asm__("FUN_0927b2c0");
+    void addImages(CGMapStyleImageInitializer *initializer, const CGNamingText *text, unsigned char variant) __asm__("FUN_0927b2c0");
+    CGMapDrawTarget *draw(const unsigned *text, CGMapDrawContext *context, const CGNamePoint &position, unsigned char variant)
+        __asm__("FUN_0927b4d4");
 
 private:
-    enum { IconCount = 5, NoIcon = 255 };
+    enum { IconCount = 5, NoIcon = 255, ShadowBit = 2, LayerSign = 2, MaximumLength = 15 };
 
     struct Entry {
         unsigned m_from;
         unsigned m_to;
-        int m_8;
+        unsigned m_flags;
         SGMapStyleSignIcon m_icons[IconCount];
     };
 
@@ -44,7 +54,7 @@ private:
     unsigned m_scale;
     int m_colorScheme;
     int m_variant;
-    const SGMapStyleShadow **m_shadow;
+    const SGMapSignShadow **m_shadow;
 };
 
 #endif

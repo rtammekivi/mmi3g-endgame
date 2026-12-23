@@ -87,12 +87,17 @@ public:
 };
 
 class CGMapPointContext;
+class CGNamingText;
+struct CScreenRect;
 
 class CGMapStyleImageInitializer {
 public:
     CGMapStyleImageInitializer(CGMapPointContext *context, CGMapStyleTexture &texture, const SGMapStyleSize &size);
     void *operator new(unsigned size) throw() __asm__("FUN_0807e738");
     void addImage(unsigned key, const SGMapStylePosition &position) __asm__("FUN_09271134");
+    void setText(const CGNamingText &text) __asm__("FUN_09270b54");
+    void addText(const CGMapFont *font, unsigned color, const CScreenRect &area, int horizontal, int vertical, int first, int last,
+                 int isOpaque) __asm__("FUN_09271168");
 
 private:
     int m_reserved[9];

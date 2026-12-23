@@ -4,6 +4,8 @@
 #pragma interface
 
 class CGNamingText {
+    friend class CGMapStyleRoadSign;
+
 public:
     CGNamingText();
     void *operator new(unsigned size) throw() __asm__("FUN_0807e738");

@@ -5372,6 +5372,10 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   loop's `mulu.w` into `mul.l`. Ruled out: `unsigned` parameter, range helpers, all accessor forms of `m_nextName`.
 - `0927da5c` (`CGMapStyleArea::load`): 6 of 182 lines. The type is loaded into `r1` in the delay slot of the `m_isHeight` test, ours loads it
   into `r0` before the test. `isForced` is a `bool`. Ruled out: type accessors by value and by reference, local copies, name buffer scopes.
+- `0927b394` (`joinSignNumber`): 2 of 119 lines. The second loop (drop spaces, stop at the first other character after one) is
+  `for (i = 0; number[i] && (isSignCode(number[i]) || isSpace(number[i]) || !hasSpace); i++)`. The branch for a space goes to a repeated
+  `cmp/eq #32` with the next test in its delay slot, ours goes behind it with an empty slot. Ruled out: order of the conditions and of the
+  body's branches, `continue`, flags.
 
 - `08cdcc68` tree match 4: only the spill of the `characters` parameter, which the firmware puts in the first branch's delay slot.
   Parameter copies, typed copies and the order of the checks were tried. `08cc6af8` directory load 6: loader and its vtable are loaded
