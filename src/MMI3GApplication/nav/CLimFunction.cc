@@ -18,6 +18,8 @@ extern const char s_skipRoute[] __asm__("s_0991d640");
 extern const char s_filterValue[] __asm__("s_0991d650");
 extern const char litSeparator __asm__("d_09a5c14c");
 
+class CLimPathReader;
+
 class CLimLocation : public CISLitColumns {
 public:
     CLimLocation();
@@ -29,6 +31,9 @@ int guidanceLanguage() __asm__("FUN_08edb268");
 void clearSearch(SLimSearch *search) __asm__("FUN_08f06468");
 void setJob(SLimSearch *search, const SLimJob *job) __asm__("FUN_08f03ef0");
 void readPoiFlags(SLimSearch *search, const SLimJob *job) __asm__("FUN_08f06490");
+CLimPathReader *getPathReader() __asm__("FUN_08efcf20");
+int readPath(CLimPathReader *reader, const CLimFilter *filter) __asm__("FUN_08efd000");
+int hasTypeSearch(const CLimPoiSearcher *searcher) __asm__("FUN_08f03f04");
 
 static inline int isNameCharacter(int character)
 {
@@ -428,4 +433,90 @@ int CLimFunction::getKind(int index)
         break;
     }
     return kind;
+}
+
+int CLimFunction::readList(const SLimJob *job, SLimSearch *search)
+{
+    CLimFilter *filter = (CLimFilter *)&job->m_filter;
+    int result = 1;
+    char text[120];
+    int kind;
+    search->m_isExact = 1;
+    filter->rewind();
+    while (filter->next(&kind, text, sizeof(text))) {
+        if (kind == 4096)
+            break;
+        if (kind == 4097)
+            result = 0;
+    }
+    if (result) {
+        int hasName = 0;
+        int hasLast = 0;
+        int hasType = 0;
+        int isRunning = 1;
+        do {
+            switch (kind) {
+            case 4096:
+                if (search->m_5252[1] == 4) {
+                    if (readPath(getPathReader(), &job->m_filter) < 0)
+                        result = 0;
+                    isRunning = 0;
+                    hasName = 0;
+                    search->m_5252[0] = 0;
+                } else {
+                    result = search->m_5252[0] ? 0 : updateState(search, text);
+                    if (result) {
+                        search->m_5252[0] = 1;
+                        hasName = *text != 0;
+                    }
+                    search->m_names[0][0] = 0;
+                }
+                break;
+            case 4097:
+                result = search->m_5252[0];
+                if (result) {
+                    search->m_5252[0] = 0;
+                    if (search->m_5252[1] == 4)
+                        copyLitTextRotated(text, search->m_names[0], sizeof(search->m_names[0]), litSeparator);
+                    else
+                        copyLitText(search->m_names[0], text, sizeof(search->m_names[0]));
+                    if (search->m_5252[1] == 1) {
+                        search->m_type = cutNumber(search->m_names[0]);
+                        hasType = 1;
+                    } else if (search->m_5252[1] == 2) {
+                        search->m_first = cutNumber(search->m_names[0]);
+                    } else if (search->m_5252[1] == 3) {
+                        search->m_last = cutNumber(search->m_names[0]);
+                        hasLast = 1;
+                    }
+                }
+                break;
+            }
+        } while (((CLimFilter *)&job->m_filter)->next(&kind, text, sizeof(text)) && isRunning);
+        if (result) {
+            result = 0;
+            if (!hasType || hasTypeSearch(m_searcher)) {
+                result = 1;
+                if (search->m_5252[0]) {
+                    if (hasName) {
+                        switch (search->m_5252[1]) {
+                        case 1:
+                            search->m_5252[1] = 0;
+                            break;
+                        case 2:
+                            search->m_5252[1] = hasType;
+                            break;
+                        case 3:
+                            search->m_5252[1] = 2;
+                            break;
+                        case 4:
+                            search->m_5252[1] = hasLast ? 3 : 2;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return result;
 }
