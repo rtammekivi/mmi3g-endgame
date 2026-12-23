@@ -287,7 +287,7 @@ int MsgQueue_ReceiveMsg(void *queue, void **msg);
 int MsgQueue_DeInit(void **queue);
 extern struct Stts *d_0817f9f0;
 int STTS_SynthText(struct Stts *stts, void *handle, const char *text) __asm__("FUN_080de6c4");
-int STTS_SynthBlock(struct Stts *stts, void *handle, void *data, int size) __asm__("FUN_080ddf2c");
+int STTS_GetOptions(struct SttsEngine *engine, struct Stts *stts, char *text, int size) __asm__("FUN_080ddf2c");
 int ShiftStream_Run(struct ShiftStream *stream) __asm__("FUN_08112b10");
 int ShiftStream_GetFlags(struct ShiftStream *stream) __asm__("FUN_080db244");
 void internStarRec_PAL_free(void *p);

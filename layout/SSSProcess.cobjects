@@ -1148,6 +1148,7 @@
 080dde18 src/SSSProcess/stts/STTS_GetMinMaxPitch.c
 080dde58 src/SSSProcess/STTS_ReadF16.c
 080ddf08 src/SSSProcess/stts/STTS_LoadDecoders.c
+080ddf2c src/SSSProcess/stts/STTS_GetOptions.c
 080de394 src/SSSProcess/stts/STTS_PutSamples.c
 080de3f0 src/SSSProcess/stts/STTS_OpenVoice.c
 080deb74 src/SSSProcess/stts/STTS_OpenChannel.c

@@ -55,7 +55,7 @@ int STTS_FreeEngine(void *engine) __asm__("FUN_080dd5cc");
 int STTS_Open(const char *voice, void *engine, void **stts) __asm__("FUN_080deb74");
 int STTS_Release(void *engine, void *stts) __asm__("FUN_080dd3bc");
 int STTS_SetCallback(void *engine, void *stts, void (*call)(char *text, void *arg), void *arg) __asm__("FUN_080df3e8");
-int STTS_SynthBlock(void *engine, void *stts, char *data, int size) __asm__("FUN_080ddf2c");
+int STTS_GetOptions(void *engine, void *stts, char *data, int size) __asm__("FUN_080ddf2c");
 void STTS_FireText(char *text, void *callback) __asm__("FUN_080dcc70");
 void *DecoderTts_Thread(void *arg) __asm__("FUN_080db738");
 int DecoderTts_Create(struct DecoderTts **out, struct TtsCodecConfig *config) __asm__("FUN_080dbc5c");
@@ -118,7 +118,7 @@ int DecoderTts_Create(struct DecoderTts **out, struct TtsCodecConfig *config)
                                 d_0817f9ec++;
                                 if (STTS_SetCallback(d_0817f9f0, codec->stts, STTS_FireText, codec) != 0) {
                                     ret = 10;
-                                } else if (STTS_SynthBlock(d_0817f9f0, codec->stts, text, sizeof(text)) != 0) {
+                                } else if (STTS_GetOptions(d_0817f9f0, codec->stts, text, sizeof(text)) != 0) {
                                     ret = 10;
                                 } else {
                                     n = StarRec_PAL_strlen("SampleRate");
