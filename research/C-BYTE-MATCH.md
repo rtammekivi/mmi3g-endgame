@@ -10780,3 +10780,11 @@ from the final code.
   The probabilities also set the block frequencies that rank pseudos for global alloc, so the spelling can swap two
   registers far from the test. Sweep `> 0`, `== 1`, `!= 0` and the plain flag on every use, and `(a == 1 && b == 1)`
   against `(a & b)` for a pair, before declaration orders (`089a446c`).
+- **A constant kept in a callee-saved register over one call, twice, with another value in that register in between**
+  (`mov #0,r9` in the slot of the call before each use, ours one spilled zero loaded at every store): one scratch
+  variable written again between the uses, `value = 0; a = value; b = value; value = 1; c = value; value = 0; f();
+  d = value;`. cse folds a second `value = 0` away while the variable still holds 0, so it needs the other value in
+  between; the uses of that one go to the older constant register and the assignment dies, which leaves a pseudo with
+  two sets and a hole. A variable set once and used once after the call does not do it: local-alloc moves a single-use
+  constant load behind the call (`REG_N_REFS == 2`), and plain `= 0` stores share one zero that is live over the whole
+  body (`083bd4c8`).

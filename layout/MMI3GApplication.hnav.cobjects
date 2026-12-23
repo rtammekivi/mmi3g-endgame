@@ -398,6 +398,7 @@ split src/MMI3GApplication/browser/CBrowserHttpLoginData.cc
 split src/MMI3GApplication/browser/CHBEZWorkerThread_ctor.cc
 split src/MMI3GApplication/browser/CHBEZWorkerThread_execute.cc
 split src/MMI3GApplication/browser/CHBEZWorkerThread_start.cc
+split src/MMI3GApplication/browser/CHBEZWorkerThread_setDefaultPreferences.cc
 split src/MMI3GApplication/browser/CBrowserSourceSinkList.cc
 split src/MMI3GApplication/browser/CBrowserWindowSessionRef.cc
 split src/MMI3GApplication/browser/CHBBrowserProgress.cc
