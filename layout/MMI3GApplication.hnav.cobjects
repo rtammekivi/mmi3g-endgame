@@ -9218,6 +9218,7 @@ split src/MMI3GApplication/swdl/CASWDLDeviceInfoSelection.cc
 split src/MMI3GApplication/swdl/CASWDLDeviceInfoSelection_bolo.cc
 split src/MMI3GApplication/swdl/CASWDLDeviceInfoSelection_devices.cc
 split src/MMI3GApplication/swdl/CASWDLDeviceInfoSelection_infoFile.cc
+split src/MMI3GApplication/swdl/CASWDLDeviceInfoSelection_languages.cc
 split src/MMI3GApplication/swdl/CASWDLDeviceInfoSummary.cc
 split src/MMI3GApplication/swdl/CASWDLDeviceInfoSummary_fileDetails.cc
 split src/MMI3GApplication/swdl/CASWDLDeviceInfoSummary_infoFile.cc

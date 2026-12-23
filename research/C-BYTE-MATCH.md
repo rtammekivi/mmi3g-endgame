@@ -9799,3 +9799,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A result flag in a callee-saved register (`mov #1,r12` first in the prologue) where ours spills it**: declare it
   later, just before its first use. sched2 hoists the constant load to the top of the block either way, but the
   shorter life raises its allocation priority over the parameters (`CACtrlSoftwareDownload_deviceInfo.cc`).
+- **A fresh `mov #0,r1` for a store inside an `if` body where ours reuses a zeroed local from before the `if`**: the
+  condition went through a flag set in both arms (`bool hasDevice; if (s.isEmpty()) hasDevice = false; else
+  hasDevice = true; if (hasDevice) {`), or an inline helper with two `return`s. The join label ends the cse block, so
+  the zero in the body is a new constant (`CASWDLDeviceInfoSelection_languages.cc`).
