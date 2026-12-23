@@ -123,8 +123,8 @@ void hddMgrThreadBuffDestroy(void *buf)
         hddMgrLogError(0, "Failed to set thread_buff_ptr_key to NULL for thread #%d.", pthread_self());
 }
 
-extern volatile unsigned hddMgrFlags __asm__("d_08057080");
-extern char hddMgrQueue[] __asm__("d_08056e30");
+static msg_queue_t hddMgrQueue;
+static ctp_pool_t hddMgrEventQueue;
 
 int hddMgrIoInit(hddmgr_t *mgr) __asm__("FUN_08043454");
 int hddMgrIoInit(hddmgr_t *mgr)
@@ -203,7 +203,7 @@ int hddMgrIoInit(hddmgr_t *mgr)
     memset(&mgr->resmgrAttr, 0, sizeof(mgr->resmgrAttr));
     mgr->resmgrAttr.nparts_max = 1;
     mgr->resmgrAttr.msg_max_size = 0x82c;
-    if ((ret = hddMgrQueueInit(hddMgrQueue, 0x200, 0, 500000000)) != EOK)
+    if ((ret = hddMgrQueueInit(&hddMgrQueue, 0x200, 0, 500000000)) != EOK)
         return ret;
     if ((mgr->dpp = dispatch_create()) == NULL)
         return errno;
@@ -251,7 +251,6 @@ int hddMgrInit(void)
     return hddMgrIoInit(&hddMgr);
 }
 
-extern char hddMgrEventQueue[] __asm__("d_08056e64");
 
 int hddMgrAttach(void)
 {
@@ -337,7 +336,7 @@ int hddMgrAttach(void)
         hddMgrLogError(0, "Unable to attach resmgr's _FTYPE_MOUNT mountpoint. Error <%s>.", strerror(errno));
         return 1;
     }
-    if ((ret = hddMgrEventInit(hddMgrEventQueue, mgr->dpp, 0)) != EOK)
+    if ((ret = hddMgrEventInit(&hddMgrEventQueue, mgr->dpp, 0)) != EOK)
         return 1;
     memset(&mgr->timerEvent, 0, sizeof(mgr->timerEvent));
     if ((mgr->timerEvent.sigev_code = pulse_attach(mgr->dpp, MSG_FLAG_ALLOC_PULSE, 0, hddMgrTimerPulse, NULL)) == -1) {
@@ -776,7 +775,7 @@ THREAD_POOL_PARAM_T *hddMgrIoBlock(THREAD_POOL_PARAM_T *ctp)
     int done = 0;
     int err;
 
-    if ((c = hddMgrEventGetContext(hddMgrEventQueue)) == NULL) {
+    if ((c = hddMgrEventGetContext(&hddMgrEventQueue)) == NULL) {
         hddMgrLogError(0, "Fatal: error allocating dispatch context <%s>.", strerror(errno));
         hddMgrEndProcess(1);
     }
@@ -788,7 +787,7 @@ THREAD_POOL_PARAM_T *hddMgrIoBlock(THREAD_POOL_PARAM_T *ctp)
             }
         } else {
             if (n != c)
-                hddMgrEventFreeContext(hddMgrEventQueue, c);
+                hddMgrEventFreeContext(&hddMgrEventQueue, c);
             done++;
             c = n;
         }
@@ -804,9 +803,9 @@ THREAD_POOL_PARAM_T *hddMgrBlock(THREAD_POOL_PARAM_T *ctp)
     int ret;
 
     for (;;) {
-        if ((ret = hddMgrQueueGet(hddMgrQueue, &c, &arg, &type)) == EOK) {
+        if ((ret = hddMgrQueueGet(&hddMgrQueue, &c, &arg, &type)) == EOK) {
             if (type == 1) {
-                hddMgrEventFreeContext(hddMgrEventQueue, c);
+                hddMgrEventFreeContext(&hddMgrEventQueue, c);
                 continue;
             }
             if (type == 2)
@@ -830,7 +829,7 @@ int hddMgrHandler(THREAD_POOL_PARAM_T *ctp)
     atomic_add(&hddMgrFlags, 1);
     ret = dispatch_handler(ctp);
     atomic_sub(&hddMgrFlags, 1);
-    hddMgrEventFreeContext(hddMgrEventQueue, ctp);
+    hddMgrEventFreeContext(&hddMgrEventQueue, ctp);
     return ret;
 }
 
@@ -1877,26 +1876,26 @@ int hddMgrDispatch(hddmgr_t *mgr, dispatch_context_t *ctp)
         return EINVAL;
     if (ctp->resmgr_context.rcvid == 0) {
         ret = dispatch_handler(ctp);
-        hddMgrEventFreeContext(hddMgrEventQueue, ctp);
+        hddMgrEventFreeContext(&hddMgrEventQueue, ctp);
         return ret;
     }
     if (ctp->resmgr_context.info.msglen < 2) {
         hddMgrLogError(0, "Received msg length is too short. Rejecting message.");
         if ((ret = MsgError_r(ctp->resmgr_context.rcvid, EINVAL)) != EOK)
             hddMgrLogError(0, "MsgError_r returned <%s>.", strerror(ret));
-        hddMgrEventFreeContext(hddMgrEventQueue, ctp);
+        hddMgrEventFreeContext(&hddMgrEventQueue, ctp);
         return ret;
     }
     type = *(unsigned short *)ctp->resmgr_context.msg;
     if ((unsigned short)(type - _IO_BASE) > 26) {
         ret = dispatch_handler(ctp);
-        hddMgrEventFreeContext(hddMgrEventQueue, ctp);
+        hddMgrEventFreeContext(&hddMgrEventQueue, ctp);
         return ret;
     }
     rc = hddMgrCheckBlock(mgr, &ctp->resmgr_context, &block, &self, path, sizeof(path));
     if (self) {
         ret = dispatch_handler(ctp);
-        hddMgrEventFreeContext(hddMgrEventQueue, ctp);
+        hddMgrEventFreeContext(&hddMgrEventQueue, ctp);
         return ret;
     }
     put = hddMgrQueueHandoff;
@@ -1907,19 +1906,19 @@ int hddMgrDispatch(hddmgr_t *mgr, dispatch_context_t *ctp)
                 hddMgrLogError(0, "Error rejecting msg. MsgError_r returned <%s>.", strerror(rc));
             else
                 hddMgrTrace(mgr, 5, &ctp->resmgr_context, path, "<%s> denied.", hddMgrMsgName(type));
-            hddMgrEventFreeContext(hddMgrEventQueue, ctp);
+            hddMgrEventFreeContext(&hddMgrEventQueue, ctp);
             return rc;
         }
     }
     do
-        ret = put(hddMgrQueue, ctp, 92, 0);
+        ret = put(&hddMgrQueue, ctp, 92, 0);
     while (ret == EINTR);
     if (ret == EOK)
         return EOK;
     hddMgrLogError(0, "Error putting message to queue <%s>.", strerror(ret));
     if ((rc = MsgError_r(ctp->resmgr_context.rcvid, ret)) != EOK)
         hddMgrLogError(0, "MsgError_r returned <%s>.", strerror(rc));
-    hddMgrEventFreeContext(hddMgrEventQueue, ctp);
+    hddMgrEventFreeContext(&hddMgrEventQueue, ctp);
     return ret;
 }
 
@@ -2001,7 +2000,7 @@ int hddMgrWaitQueueIdle(int tries)
     int ret = ETIMEDOUT;
 
     do {
-        if (hddMgrQueueQuery(hddMgrQueue, 2, &n) == EOK && n == 0) {
+        if (hddMgrQueueQuery(&hddMgrQueue, 2, &n) == EOK && n == 0) {
             ret = EOK;
             break;
         }
@@ -2122,7 +2121,7 @@ int hddMgrSetAccess(int sup, int adv, int def, int unblock)
     hddMgrLogInfo(0, "Set access. Sup:%u Adv:%u Def:%u.", sup, adv, def);
     tries = 0;
     for (;;) {
-        ret = hddMgrQueueBlock(hddMgrQueue, !unblock);
+        ret = hddMgrQueueBlock(&hddMgrQueue, !unblock);
         if (ret == EOK)
             return 0;
         if (ret != ETIMEDOUT)
@@ -2849,7 +2848,7 @@ int hddMgrMountUnblock(resmgr_context_t *ctp, io_pulse_t *msg, RESMGR_OCB_T *ocb
     mgr = (hddmgr_t *)ocb->hdr.attr->attr.mount;
     if (iofunc_unblock_default(ctp, msg, &ocb->hdr) == _RESMGR_DEFAULT) {
         for (;;) {
-            ret = hddMgrQueueForEach(hddMgrQueue, ctp, (void *)hddMgrUnblockMatch);
+            ret = hddMgrQueueForEach(&hddMgrQueue, ctp, (void *)hddMgrUnblockMatch);
             if (ret != EOK) {
                 if (ret == -5) {
                     state = UNBLOCK_QUEUE;

@@ -7,27 +7,6 @@
 
 #define QUEUE_BLOCKED 1
 
-typedef struct queue_entry {
-    int type;
-    int size;
-    void *msg;
-    int pad;
-} queue_entry_t;
-
-typedef struct msg_queue {
-    queue_entry_t *entries;
-    unsigned size;
-    unsigned count;
-    unsigned head;
-    int directSize;
-    void *directMsg;
-    int directType;
-    unsigned flags;
-    pthread_mutex_t mutex;
-    pthread_cond_t cond;
-    unsigned timeout;
-} msg_queue_t;
-
 int hddMgrQueueInit(void *queue, int count, int arg, int timeout)
 {
     msg_queue_t *q = queue;

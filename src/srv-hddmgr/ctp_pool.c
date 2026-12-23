@@ -7,18 +7,6 @@
 #define CTP_POOL_GROW 7
 #define CTP_POOL_SHRINK 5
 
-typedef struct ctp_item {
-    struct ctp_item *next;
-} ctp_item_t;
-
-typedef struct ctp_pool {
-    ctp_item_t *head;
-    dispatch_t *dpp;
-    pthread_mutex_t mutex;
-    int count;
-    int arg;
-} ctp_pool_t;
-
 int ctpPoolGrow(ctp_pool_t *pool, int n) __asm__("FUN_0805076c");
 int ctpPoolGrow(ctp_pool_t *pool, int n)
 {

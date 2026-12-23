@@ -214,9 +214,43 @@ typedef struct hddmgr {
     int fcf4;
 } hddmgr_t;
 
+typedef struct queue_entry {
+    int type;
+    int size;
+    void *msg;
+    int pad;
+} queue_entry_t;
+
+typedef struct msg_queue {
+    queue_entry_t *entries;
+    unsigned size;
+    unsigned count;
+    unsigned head;
+    int directSize;
+    void *directMsg;
+    int directType;
+    unsigned flags;
+    pthread_mutex_t mutex;
+    pthread_cond_t cond;
+    unsigned timeout;
+} msg_queue_t;
+
+typedef struct ctp_item {
+    struct ctp_item *next;
+} ctp_item_t;
+
+typedef struct ctp_pool {
+    ctp_item_t *head;
+    dispatch_t *dpp;
+    pthread_mutex_t mutex;
+    int count;
+    int arg;
+} ctp_pool_t;
+
 extern hddmgr_t hddMgr __asm__("d_08057088");
 extern hddmgr_cfg_t hddMgrCfg __asm__("d_08056a74");
 extern hddmgr_persistency_t hddMgrPersistency __asm__("d_08056b84");
+extern volatile unsigned hddMgrFlags __asm__("d_08057080");
 extern int hddMgrDaemon __asm__("d_08056850");
 extern int hddMgrTraceLevel __asm__("d_08056858");
 extern unsigned char hddMgrVerbosity __asm__("d_0805685c");

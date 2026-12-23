@@ -9,7 +9,7 @@ static const char *const vendorSeagate = "st";
 static const char *const vendorHitachi = "he";
 static const char *const vendorToshiba = "toshiba";
 
-extern unsigned char smartData[EIDE_SECTOR_SIZE] __asm__("d_08056e7c");
+static unsigned char smartData[EIDE_SECTOR_SIZE];
 
 int smartReadAttr(unsigned id, void *raw, unsigned format, unsigned *value, const void *data, unsigned size)
 {
