@@ -36,6 +36,8 @@ void *copyMemory(void *target, const void *source, unsigned size) __asm__("FUN_0
 int waitForData(int socket, int timeout) __asm__("FUN_08c7afd4");
 int controlDevice(int socket, unsigned request, ...) __asm__("FUN_08048eac");
 
+extern const char s_removeIncomplete[] __asm__("s_095c6660");
+extern const char s_removeGarbage[] __asm__("s_095c6684");
 extern const CHBTraceInfo s_trace __asm__("d_09ce5144");
 extern const char s_rejectLength[] __asm__("s_095c65d8");
 extern const char s_rejectSum[] __asm__("s_095c6608");
@@ -79,6 +81,45 @@ bool CCOMReceiver::checkMessage(int position, int size)
     if (length < size)
         trace.warning(s_messageGarbage, size - length);
     return true;
+}
+
+bool CCOMReceiver::removeIncomplete()
+{
+    CHBTrace trace(&s_trace);
+    if (m_size <= 15)
+        return false;
+    int found = 0;
+    int start = 0;
+    for (int i = m_offset; i < m_size - 15; i++) {
+        const unsigned char *data = m_buffer + i;
+        if (__builtin_expect(isMarker(data), 0)) {
+            if (!found) {
+                found = 1;
+                start = i;
+            } else {
+                int count = i - start;
+                if (!checkMessage(start, count - 17)) {
+                    trace.info(s_removeIncomplete, start, count);
+                    for (int j = start; j < m_size - count; j++)
+                        m_buffer[j] = m_buffer[j + count];
+                    m_size -= count;
+                    m_offset = start;
+                    return true;
+                }
+                start = i;
+            }
+            i += 7;
+        } else {
+            if (isEscapedMarker(data))
+                i += 15;
+        }
+    }
+    if (!found) {
+        trace.warning(s_removeGarbage, m_size);
+        m_size = 0;
+        m_offset = 0;
+    }
+    return false;
 }
 
 bool CCOMReceiver::dispatch()

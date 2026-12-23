@@ -185,7 +185,7 @@ void CSwdlDvdClient::requestDownload()
     if (!binaryExists()) {
         trace.info(s_binaryMissing);
         m_writer.makeDirectory(directory());
-        openSystemFile(0, 1);
+        openSystemFile(0, true);
     } else {
         trace.info(s_binaryPresent);
         triggerUpdate();

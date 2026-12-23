@@ -53,8 +53,9 @@ public:
     CPOSIXNode *createNode(CPOSIXMount *mount, CPOSIXNode *parent, const char *name, const char *path, int mode)
         __asm__("FUN_08518938");
 
-private:
     CPOSIXMount m_mount;
+
+private:
     int m_168[50];
     int m_mountFunctions;
 };

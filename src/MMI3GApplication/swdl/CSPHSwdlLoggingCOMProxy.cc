@@ -90,3 +90,15 @@ void CSPHSwdlLoggingCOMProxy::processRequest(CCOMInput &input)
         trace.error(s_unknownRequest, id);
     }
 }
+
+void CSPHSwdlLoggingCOMProxy::request4(const int id, const CHBString &device, const CHBString &module, const CHBString &version, bool success, int code)
+{
+    CCOMConnection *connection = this->connection();
+    if (connection) {
+        CASWDLCheckedSocketStream message(connection, CASWDLCheckedSocketStream::Request);
+        CCOMStream &stream = message;
+        stream << m_name;
+        stream << Request4 << id << device << module << version << success << code;
+        message.send(0);
+    }
+}

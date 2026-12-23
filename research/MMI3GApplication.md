@@ -1232,6 +1232,12 @@ Parked:
 
 - Matched (6): `eng/CEngBt31A.cc` (`0891826c` trace + stack-argument vcall, `register char *s __asm__("r10") = self` swaps the `self`/`a` registers), `CEngBt31B.cc` (`0892a24c` byte counter, `int a = c != 112; int b = c != 0xf0; if (a & b)` gives the `negc`/`tst` pair), `CEngBt31C.cc` (`08928188` search over `CHBList<E32>` with a 32-byte local element: ctor/dtor/`operator=` as `089280f8`/`08928110`/`08928138`, `at()` is `08777728`), `CEngBt31D.cc` (`0892824c` loop `i <= n` with a 24-byte `memcpy` element copy, needs `memcpy=0x08049910` in asmtree-syms), `CEngBt31E.cc` (`0891fa9c`: `((int *)self)[16]` for the `@(0,r8)` store), `usb/CUsbBt31A.cc` (`089c48d0`: `write(self->fd, itoa(N, buf, 10), strlen(buf) + 1)` nine times).
 - Parked: `0891849c` (constructor: `p + 16` copy kept in r12 and three separate zero registers in the firmware).
+  Retry 881ex, read only (no source written): bases at 0 (`080b44a4`) and 16 (`0808581c`), `m_32 = arg`, `m_36 = 084dff14(1, this, 0)`,
+  `memset(this + 40, 0, 16)`, a member at 56 (`08905b54`), zeros at 108/112 (one register), 116 and 120 (one each), `08917f38(this)`,
+  then `for (unsigned char i = 0; i <= 1; i++) m_116[i] = new (16 bytes) X(this + 16)`. The loop counter's zero sits in r11 from the
+  first instruction while the four stores load their own, the same picture as the cursor destructor `08cdf710` (stores next to
+  each other share, others reload): the zeros are separate pseudos after cse, not one spilled constant (reload would inherit r1
+  between neighbours). Untested idea: values read back from an address-taken temporary, which a store through `this` invalidates.
 - Not functions: the 37-instruction USB leftovers (`089c2eb0 089c3268 089c347c 089c3910 089c42dc 089c4838 089c626c 089c63a4 089c75e0 089c7e30`) start inside another body.
 - Left in asm and untried: about 110 in eng `088fe000-08930000` and USB `089c0000-089c8000`, all over 100 instructions apart from the pool leftovers above; no instruction-signature twins remain.
 ## eng and USB, round 34 (mmi-bt34)
@@ -1469,7 +1475,7 @@ Parked:
 - Matched (`media/CMed29A.cc`, `CMed29C.cc`): `08785644` (`else { error; return; }` before the shared `vf16` tail; `int t; f(.., t = 2)` gives the receiver load before the temp store; a `struct { char pad[0x198]; int pm; }` cast gives `@(r0,r1)` with the base in r1), `0877d520` (`switch` with the `0x80000001` case first; `int *p = store + 124` and `char *b = store + 64` through an empty `+r` asm keep the `add #124`/`add #64`; `char *vp = *(char **)o` before `int z = 0` fixes the vcall setup).
 - Parked: `0878097c` (`fileNotFound`: the firmware puts the found block after the search loop (`bt` forward, loop exit `bra` to the end); `for (..) if (match) { ..; break; }` gives everything else but the found block inline; `goto found` after the loop and an inline `find()` returning the index give the layout but spill `this`; `__builtin_expect` does not move it), `08775c34` (`CPMMEMediaRecorderPresCtrl::onMediaStoreEvent`; 3 instructions left: after the 64-bit id compare the firmware tests a constant, `mov #1,r1; tst r1,r1; bt`). Everything else comes from: the ignored-event trace as the `if (event.id != ...)` arm; the media store pointer read through a handle object at `this + 0x220` with an inline `operator->` (a plain inherited `m_mediaStore` shares `this + 0x1e8` or `this + 0x1fc` in a callee-saved register); `const int &stateRef = store->mediaState; int state = stateRef; const unsigned long long &idRef = store->mediaID; unsigned long long id = idRef;` in that order; `const unsigned &eventRef = store->event; int eventState = store->eventState; unsigned storeEvent = eventRef;` after the test. The id test has to be a flag pseudo with two definitions (`bool isHdd = false; if (state == 2 && id == hddMediaID()) isHdd = true; if (isHdd)` or an inline predicate with two `return`s), which ends the cse block so that `this + 0x220` is loaded again; gcse's jump bypass then proves the flag 1 on the fall-through edge and removes the test (`Bypass edge from 4->5 to 6` in the `.bypass` dump), and the firmware kept it. A hard register flag (`register int f __asm__("r1")`) keeps the test but not the join. Ruled out for the flag: `int`/`bool`/`char`, `&&` value, ternary, nested ifs, all-arms assignment, a copy of the flag, inline predicates by value, by reference, with a result local and with two returns
 - Parked: `08778ab4` (set-active-media request: the firmware keeps the `CHBTrace::info` address in `r10` for the content filter, directed sync and CDDA traces, ours reloads it; macro traces, ternary/if forms, an inline volume check, `-fno-gcse` and `-O2` ruled out).
-- Parked: `08785260` (`CPIPodPlayerPresCtrl::onPositionUpdate`, matches except `this` and the played track position swap `r10`/`r9`; the playlist request takes the entry count as its argument; one more read of the played position gives the firmware's registers, but local references and pointers for its fields did not).
+- Parked: `08785260` (`CPIPodPlayerPresCtrl::onPositionUpdate`, matches except `this` and the played track position swap `r10`/`r9`; the playlist request takes the entry count as its argument; one more read of the played position gives the firmware's registers, but local references and pointers for its fields did not); 38 flags and 30 branch weights change nothing).
 - Parked: `08770adc` (`CPMediaListCtrl::onMediastores`, matches except the order around `readMedium(rows, device, slot, medium)`: the firmware loads `rows` before it stores the 64-bit temporary of `slot`, ours after; named locals, an inline conversion, pointer and reference arguments did not change it).
 - Parked: `0878097c` (`CPMMEPlayerPresCtrl::onFileNotFound`, matches except the search loop: the firmware tests the count against a separate zero before the loop and has the found block after it; a `goto` out of the loop gives the block but not the zero, a flag, an index helper and `break` give neither). Retry: the zero is its own register (`mov #0,r1; cmp/ge r2,r1` with `mov #0,r12` for the counter in the slot), so the entry test does not read the counter; `if (media.size() > 0)` around the loop gives `cmp/pl`. Also ruled out: `do`/`while` with the pre-test, a search loop followed by `if (i < media.size())` or by `if (i >= media.size()) return;`, an early `return` inside the loop, an index local set at the match, a found flag in the loop condition.
 - Parked: `08770adc` (`CPMediaListCtrl::onMediastores`, 24 of 376 halfwords): everything matches with
@@ -1489,6 +1495,13 @@ Parked:
   (`if (..) return true; return false;`) gives `bt.s; mov #1,r1; mov #0,r1`. A compare-only helper for the ids and a
   `do`/`while (0)` or `while (..) { ..; break; }` around the flag fold the test away. An `int` predicate folds it away too;
   a `bool` local for the predicate's result, `== true` and an inverted call test change nothing for the better.
+- `08775c34` second retry: the original is `cmp/eq r1,r9; bf; cmp/eq r0,r8; bf.s end; mov #1,r1; tst r1,r1; bt end`, with
+  the state test also branching straight to the end: both zero paths are threaded and only the 1 keeps its test. The
+  closest without a handle object (27 lines, right length and loads) is the plain `&&` passed to
+  `static inline bool isTrue(const bool value) { if (value) return true; return false; }`; it keeps `mov #0,r1` on the
+  zero paths and jumps over the `mov #1,r1`. Its other bodies (`!value` first, ternary, result local, `else`) and
+  `bool`/`int`/reference parameters give the same or worse; `!= false`, `== true` and `(first & 1)` under the state
+  test fold the test away (59 to 89).
 - Parked: `08785260` (`CPIPodPlayerPresCtrl::onPositionUpdate`, 32 of 354 halfwords): the body matches (status at
   `m_player->m_118`, `m_entryCount = position.m_count` passed on to `requestPlaylistUpdate`, the file change trace as
   `info(fmt, m_entryID, entryID)` under `entryID != m_entryID`, `playPosition.m_id` set before `m_time`) but `this`
@@ -1592,7 +1605,9 @@ Parked:
 - Matched (about 155; `fam8_l-t.cc` are more trace wrappers, singleton getters and twin pairs): all of the older `tools/famtpl` templates re-run with `GEN_ONLY` on the still-asm list gave 19 twins (`fam8_fam*.cc`, `fam8_stub.cc` void `g();` stubs with `-fno-optimize-sibling-calls`), the rest by hand in `fam8_a-k.cc`: trace wrappers (`CHBTrace t; t.info(s, *a + 17); g(self + K, ...)`), `vptr` store constructors (`s[i] = (int)vt + n` then `g(s)`), `new T` factories, small getters, `R(self + K)` struct returns with a `mov.w` offset, and the CHBString bodies. Shapes that paid off: a `CHBString(lit)` temporary inside the argument list of the final call reserves the outgoing stack area before the ctor call (`g(self, o, CHBString(s), k, -1)`); `R44k(...CHBString(s), CHBString(s)...).get()->v3()` keeps the strings and `R` alive to the end of one full expression (dtors R, b, a); `Rq r((CHBString(lit)))` (extra parentheses against the vexing parse) destroys the temporary right after `Rq`; `char *o = self + K;` or `*(char **)(self + 4) + 20` written before the `CHBString` local reproduces the firmware hoisting (also `char *vt = *(char **)o;` before it for a vcall); a scope block around the string puts later stores after its dtor; `jsr @r0` means the callee is declared `int`; string getters with up to 11 cases are an if-chain `if (k == n) return CHBString(lit);` ending in `CHBString t; t.format(fmt, k); return t;` (a `switch` gives a jump table), the 4-case one with `braf` is a real `switch`.
 - Read, not tried: `085ca5ec 0856009c 08560168` (CHBString bodies), `0863a1b0 0863b440`.
 
-- Read, not tried: `085ca5ec 085caf7c 085cd394 085ce958 085cebc4 085e38b4 085c0d20 0856009c 08560168` (CHBString bodies), `0863a1b0 0863b440`.
+- Read, not tried: `085ca5ec` (CHBString bodies), `0863a1b0 0863b440`.
+
+- Read, not tried: `085ca5ec 085caf7c 085cd394 085ce958 085cebc4 085e38b4 085c0d20` (CHBString bodies), `0863a1b0 0863b440`.
 - Untried left: about 3430 functions of 0x850-0x870 (1020 under 50 instructions, mostly fragments that start mid-function with `jmp @r` or an uninitialised `r1`/`r2`; 1150 of 50-99; 1300 above), 326 of them call `08078040` (CHBString).
 ## Round mmi-med35 (iPod autoplay, fresh media list, eng, ext-media, USB hand matching)
 
@@ -2312,8 +2327,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   find-or-insert (`-fno-optimize-sibling-calls`), struct returns through a vcall or a two-pair constructor, and
   small forwarders.
 - Parked:
-  - `08dfcaf4` and `08dfd988` families (14 + 14): GCC keeps the sub-callee `FUN_0809e138` in `r11` (cse) and
-    assigns the parameters other registers; `-fno-function-cse`, a second declaration and `volatile` did not help.
   - `08de656c` constructor family (16): the first stores are scheduled differently (`mov r8,r2; add #16` before
     `mov #0,r3`); an `r0` pin and a laundered offset fix the indexed store but not the order.
   - `08f51f6c` family (7): the vcall block sits after the early return with its own epilogue and uses `r3`/`r2`.
@@ -2506,6 +2519,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - `082caf38` (reads a crossing from the route): all blocks and calls are known, frame and stack slots agree. The original keeps the
   reader object in `r13` and the route position on the stack; ours does the reverse as soon as the address of the tree's own way gets
   its slot, without that slot 228 lines differ. Separate counters for the tree and the way loops and `short` helpers are needed.
+  A later draft gets the reader into `r13` with the frame intact, about 360 lines left: one `position` for all three loops, a
+  pointer walk in the first fork loop, a `lanesOf(&m_tree.m_way)` helper in both switches, a `bool isRoad` in the two arm loops,
+  sequential `if`s for `from` and the flag test written out as `(m_flags & 7168) == 5120`. Reader and position are one reference
+  apart in the allocator. Left: the value of `start` in `r0` against `r1`, slot address forms, the argument order of the counter
+  way read, the way id as a direct member and the first `to` kind test, which the original branches on.
 - `082c0418` (what the cluster shows as speed display): about 19 instructions left. At the entry the original computes the index
   address, the flags address and the mask before the mask test; in the totals switch cases 1 and 2 go through a second pointer
   register (`r11`) beside `r10`. Closest with an inline `isPendingAt(&s_flags, &status->m_index)`, a `data` pointer for the
@@ -2537,30 +2555,12 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   read through inline `const int &` accessors (`mov.w #K,r0; mov.l @(r0,rN)` per field, where plain members share an
   `add` base); a `CVMValue` returned by value bound to a `const CVMValue &` keeps the virtual call; byte compares of
   several fields merge into one masked word compare when written as `a.x != b.x || ...` in the `if` itself.
-- Parked: `08867fb4` (`CCarLightCDEFHandler` ComingLeavingTime). With `const int &` accessors for `+0xc4`/`+0xc8` and
-  the getter values in locals, only the record registers swap: the firmware puts the first getter's record in r11 and
-  the second in r10, ours the other way. Local-alloc gives the first record the higher priority (6 refs over 88 insns
-  against 3 over 49); one more reference to the second record flips it (`__asm__("" : : "r"(fl))` after `a5 = 0`
-  fixes the registers but moves two scheduled instructions). An inline fill helper and reordered declarations don't help.
-- Parked: `0884c67c` (`obj = resolve(m20); SAuxState st(m16->state)` (copy ctor `09144720`); `handleSeatBit(this,
-  &m36, propByte(obj + 0x1f0))`; `st.front = dispatchSeatBit(this, &m36, 39, propBits(obj + 0x1ac), (uchar)propByte(..))`,
-  `st.rear = 0`, `st.left` the same with 40, `st.right = 0`; `trace.info(s, name(front), name(rear), name(left),
-  name(right))`; `m16->vt[34](m16, st)`). With `name` const, `dispatchSeatBit` pure (as in the matched sibling
-  `0884c34c`) or called through an inline helper, everything but two registers matches: the firmware has `&m36` in r12
-  and `obj`/`bits`/0 in r13, ours the reverse. With `bits` and the byte in block locals, `propBits`/`propByte` pure and
-  `dispatchSeatBit` plain the registers match, but the stack pop after the first dispatch is missing (6 lines). Ruled
-  out: const/pure on every helper in all combinations, a `which` pointer or reference local, four helper shapes.
 - Parked: `0887e638`, `0887e744` (`c = this->f548 (f544); if (c) c->vt[15](c); else 0887e5bc (0887e67c)(this, 3 by
   reference, this + 0x4fc);`): the firmware keeps `this` in r2 and copies it to r6 for the third argument, ours puts it
   in r6 from the start. A local `this` copy, an inline helper, `(char *)this + 0x4fc` and no `c` local give the same.
   Also ruled out: the third argument as a real member by reference, through a reference or pointer local, an inline
   getter, a base class at `+0x4fc` passed as `*this`, a static callee taking `this`, a `const int` local for the 3, an
   early `return`. The callees are `ViewResult2nd`/`ViewResult(const int &, const T &)`.
-- Parked: `0886f908` (seat status push: `which == -1 || which == 3/4/5` groups, listener `vt[14]`/`vt[15]` with
-  0/1, three bits of propByte(obj+0x250) into listener+0xcc, notify `0915d290` `0xc000000c`). An inline
-  `int seatGroup(which, g) { return which == -1 || which == g; }` removes the `extu.b`, and `(unsigned)` gives the
-  `shlr`. Left: the firmware recomputes `obj + 0x250` into r4 before each propByte, with obj in r10 and the flags
-  base in r8. Ours keeps the address in r8, obj in r9 and the flags base in r10.
 - Parked: `0887f664` and its 64-bit twin `0887f428` (`unsigned collectColumnValues(rs, const CHBString &name, list &out)`: rows = rs->count(),
   meta = rs->vfn36 (assert 1999 if null), `out.resize(0, 0)` (0814b1e0), per row `rs->row(i, row)` and per column
   `if (SColumnStatus(0) != meta->column(c, info))` assert 2015, `if (info.name == name) out.append(row.get(c).toUInt())`).
@@ -2569,29 +2569,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   returned status into r2 (`cmp/eq r2,r1`), while ours swaps them. Ruled out: `code != o.code` (loads swap too),
   `!(a == b)` forms, a free `operator!=` with either argument order, an `unsigned` code, and a named `ok` local
   (grows the frame by 8).
-- Parked: `0884c4e8` (`processStatusStandheizung(self, int which, int error)`: on error `trace.warning`, else
-  `received = 1` and, with a sink, per record position (`which == -1 || which == pos`, an inline returning `int`):
-  1 or 0 calls 0884c34c, 2 and 5 pass `propByte(091e43da(handle) + 0x208/0x250) & 1` to sink vt[27]/vt[28], 3 passes
-  the byte at +0x220 to vt[32] and traces the sink's +0x198, and 8..26 calls 0884b3bc). Ours computes
-  `which == -1` once into r13 and reuses it in every test. The firmware recomputes it per block and shares it only
-  between the last two tests, so its register use differs throughout. Ruled out: `-fno-gcse` in a separate unit (same
-  output), and bool `||` spelled inline (adds `extu.b`).
-  Retry 881e, not tried yet: a test recomputed per block is what a loop note between the blocks gives (cse does not
-  carry the value across it, see "a loop that never runs" in `research/C-BYTE-MATCH.md`); no source is kept for this
-  function, so it has to be rewritten from the dump first.
-- Parked: `08872fd4` (DrivingState signal, `SSubOwner` in `forwarders.cc`: on no error, `switch` on the byte at
-  `091f7a4e(state.handle) + 0x1d8` (1 and 2 call listener vt[13] with 0 and 1), an `isEnabled(64)` debug of
-  +0x1a8 (word), +0x1d8, +0x1c0, (uchar)+0x1f0 and (uchar)+0x208, then listener vt[19]/vt[20] with
-  `(uchar)byte != 0` of +0x208/+0x1f0, and `state+36 = 1`). All matches except the last block's three callee-saved
-  registers: the firmware has the listener in r10, the resolver in r11 and the byte reader in r12, while ours has
-  the resolver, the reader and the listener. Ruled out: no listener local, a reference or pointer inline helper,
-  swapping the `state`/listener locals, and `bool` or uncached arguments.
-- Parked: `0885baa8` processStatusZeitLuecke (sets sink zeit@0xb0 system/warning/gap from propValue +0x1d8/+0x1ec/+0x200,
-  notify 0xc000000a, gap switch on propByte +0x1a8, program switch +0x1c0 (0->0, 1->2, else 1), AWV state from
-  +0x228/+0x23c and +0x264/+0x278, notify 0xc000000b, then setSystemOff/setWarningOff from +0x214/+0x250 (vtable slots
-  18/19) with awvSystemName(+0xd4)/awvWarningName(+0xd8)). Firmware shares `mov #-1,r8` for two `negc` (`!= 0`) and loads
-  0xd4/0xd8 with `mov.w X,r0; mov.l @(r0,r1)`. With `!= 0` ours keeps self in r12 (fw r11) and CSEs the 0xbc base of both
-  loads into r9; if/else gets the registers close but branches instead of `negc`. Inline accessors did not help.
 - Parked: `0884c93c` climate Process Capabilities (trace d_09cfdb98; rec = 091e43b4(@20); a local
   `ACCapabilities caps(sink@16 + 120)` through the copy ctor 091442c8; 0884a1c8(self, &which@36, propByte(+0x1f0));
   econ/airCirculation/rearHandling/solar = 0884c288(self, &which, 26/25/47/27, 0809baa4(+0x1ac), propByte(+0x1f0))
@@ -2603,7 +2580,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   the firmware loads the field into r5 before `mov r12,r4` (ours keeps the prototype order, the r5 load lands in
   the delay slot), and it loads rec ahead of `mov #1,r8` before the present stores. Member-function name helpers,
   `throw()` on them, a `const ACCapabilities &` alias, inline trace helpers, `int one`, a loop for present and moving
-  z[9] were ruled out.
+  z[9] were ruled out. Rebuilt on the matched seat capabilities source (0884c67c) the trace calls now agree and only
+  the present stores differ: the firmware has `add r14,r0; mov.l r1,@(36,r13); mov.l @(44,r0),r4; mov #1,r8; mov.w`,
+  ours `mov.l r1,@(36,r13); add r14,r0; mov.w; mov #1,r8; mov.l @(44,r0),r4`. Best form declares `int *zone =
+  caps.zone` ahead of the idx 50 block and stores `caps.zone[0] = 1` directly; z[9] after the present stores and a
+  never-running loop before or after them are worse, three other orders of v/w and the present stores change nothing.
 - Parked: `088551e4` CCarComfortBAPHandler::processStatusSeat (trace d_09cfdf30; rec = 091e45ba(m_model@44);
   info s_0966dc48 pos; @60 = 1; 08854994(&m_seat@67, propByte(+0x1f0)); with the listener@32: for pos -1..2, 4, 5, 6
   (`(unsigned)(pos + 1) <= 3` then pairs) eight caps at listener+0x6c from 088550f0 dispatches gated on bits of
@@ -2636,14 +2617,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   (`((radio != 0) & (gps != 0)) != 0`, `!((radio == 0) | (gps == 0))`, `if (int both = ...)`, int helpers) swaps `this` and
   `pos` in r12/r13 (global alloc puts pos first). No effect: `!!`, `(bool)`, `(unsigned)` casts, `? 1 : 0`, `*`, `&&`,
   merged else, `pos >= -1 && pos <= 2`, `m_service != 0`; `unsigned char radio/gps` adds more extu.
-- Parked: `0885a6b8` (`if (!v) { obj = 091e4770(f24); info(a); f44 = 1; if (f16 && (unsigned)(a + 1) <= 2)
-  { checkKey(this, 21, 0809baa4(obj + 0x1ac), &(uchar)propByte(obj + 0x1f0), &f16->fe4, 1); 091512f0(f16,
-  0xc0000012); if (a == -1 || a == 2) f16->vt[23](f16, propByte(obj + 0x208) >> 4 & 1); } else warning(a) }`): the
-  firmware keeps `this` in r10, `obj` in r12, the constant 1 in r13 (set right after the `v` test) and loads every
-  `propByte` call into r0 with no `extu.b` on the `||`; ours `this` r11, `obj` r13, 1 rematerialised, the `propByte`
-  address CSE'd into r1. An `on = !v` local, an asm-pinned 1, `|`/`+` for the `||` and a second `propByte` declaration
-  give the same or worse. Const/pure on the record, bits, byte and key helpers in every combination
-  (216 builds) stays 33 lines or more away.
 - Parked: `08874414` (`CCarServicePresCtrl` constructor; bases at 0, 20, 0x1a0 (named "OnOffPresCtrl", second vptr
   at 0x1b0), 0x1bc, 0x1cc, 0x1dc, 0x1ec, 0x1fc as in `car/CCarServicePresCtrl_dtor.cc`; models at 0x20c/0x210/0x214
   from 087ea540/08874308/0884d544 with the `+0x1cc` listener, nine zero words, zero 0x23c/0x240, persistence and key
@@ -2834,13 +2807,14 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `view == m_viewIndices[0]` branch: the original fills it with the else arm's `mov #0,r6` (a needless last
     argument of the warning), ours with `mov r14,r4` of the first arm. Ruled out: named and by-reference operands,
     `__builtin_expect`, `switch`, argument types, eleven flags.
+    Retry: an `int error = 0;` local as the warning argument, declared before the test, before the trace object or before
+    `trace.info`, leaves the slot as it is; 38 flags and 30 branch weights too.
   - `08577e4c` (`CSPHNavAudiNG3Impl::checkRouteData`): only r8/r9 swapped (`this` and `this + 2492`). Ruled out: loop forms,
     local order, a zero local, 14 flag variants.
-  - `085753ac` (`CSPHNavAudiNG3Impl::responsePoiValueList`): only the second validity flag differs, the original branches on
-    `status == 2` with 1 in the delay slot, ours uses `movt`. Ruled out: `&&`, `&` and `&=` in every order, `bool` and `int`
-    locals, getters, helpers, flags.
-  - `08580bf4` (`CPNavDBChecker::waitForActivation`): only `mov r14,r4` and `mov.l @(48,r9),r7` swapped in the "activate next
-    packet" trace. Ruled out: value and reference accessors for the index, the set index and the count in every combination.
+    Retry from a fresh draft: needs `unsigned char i = 0` before the trace (its zero is stored as the reset index), a
+    local for the copy's current index and `critical` for the wrong index. Ruled out too: a `const` local, `count()`,
+    a reference to the index, a chained assignment, a `this` alias, the inverted compare, a `while` loop and
+    `__builtin_expect` on the three conditions (18 combinations).
   - `085802a8` (`CPNavDBChecker::errorBits`): the original spills the result and keeps `isFound` in `r13`, ours the reverse.
     With a reference bound to the result only its return differs (loaded before the trace destructor). Ruled out: flag
     types, scopes and tests, `?:`, `volatile`, casts, a union. Retry: with
@@ -2850,6 +2824,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `085814b4` (`CPNavDBChecker::finishFinalize`): the search for the previous packet tests `0 >= count` with its own zero and
     ends in `mov #-1` on the index itself; ours goes through the return register. Ruled out: an inline function by value and
     by reference, `goto`, a loop with the index tested after it.
+    Retry: the firmware also keeps `this` in a stack slot and the index in `r12` (not by reference) and computes `this + 76`
+    again in every block; a draft rebuilt against the current headers is 257 lines off, so the loop shape is still unknown.
   - `08560ca8` (`MapPresCtrl::responseShowLandmark(int objectId, float aspectRatio)`, virtual at 364): the original
     saves `r10` without using it and keeps `this` in `r11`. Ruled out: copies of each parameter, a reference.
     Retry: `register int keep __asm__("r10"); __asm__ ("" : "+r" (objectId) : "r" (keep));` as the first statement gives
@@ -2864,18 +2840,9 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     local, and `-fno-regmove`, `-fno-cse-follow-jumps`, `-fno-if-conversion`, `-fno-thread-jumps`.
   - `0858d218` (`CPNavUpdateCtrl`, class in `nav/CPNavUpdateCtrl.h`): only `r8` and `r10` are swapped between the
     `hasAciosDbIni` result and `&m_foundPaths`. Reference locals, declaration order and the usual flags do not move them.
-  - `0858c310` (`CPNavUpdateCtrl::sendCheckResultsToSwdl`): only the loop optimiser's choice differs: ours moves the
-    constant 2 out of the loop into `r13`, the original keeps `&names` there. Ruled out: references and pointers to the
-    lists, a `while` loop, 12 flags.
-  - `0858d43c` (`CPNavUpdateCtrl::responseReadInt(int device, long long key, int value, const int &status)`): the
-    original copies the stack argument `value` to its own slot at entry, ours reads it in place, which moves the frame
-    by 4. A local copy, a changed parameter and an inline minimum by reference do not give it.
-  - `0858a7c4` (`CPNavUpdateCtrl::rewriteAciosFile`): right calls and order; the original keeps the temporaries of
-    `left(position)`/`mid(position)` in their own slot, ours reuses the one of `line.end()`, and the clean-up flags of
-    the `||` sit in other registers. Ruled out: an `int` or `bool` local, a plain `if`, an `if` that sets the flag.
-  - `08589958` (`CPNavUpdateCtrl::calculateStateOfOperation`): the original keeps the error bits in `r2` from the
-    `== 0` test through the `isSet` chain and reloads them only before `eFscFailed`; ours reloads them after the test.
-    A bit copy, a reference and an `else if` chain do not keep the register.
+    Retry: the result's register is the zero stored to the error bits. Ruled out: the call inside the `if`, `bool`,
+    `const` and `unsigned` results, the result written as the stored bits or the list index, both store orders,
+    `count()`/`count() > 0` tests and `__builtin_expect` on the three conditions.
   - `09236508` (`Ctemicphoneapi::getCallList`): right size and registers with 16 `r0` zeroes, `calls = 0` just before
     the trace and a non-builtin `strcmp`; loops `fv = list->value, i = 0; fv && i < nameCount`. In every loop but the
     first the original loads `nameCount` into `r2` before the `fv` test and fills the `bt.s` slot with it. Ruled out:
@@ -2980,6 +2947,13 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `int value = isOn() ? subChannel : 0; const unsigned char subChannel = value;`, except that the value takes `r5` (the
     register of the narrowed copy) instead of `r1`. A `short` value gives `r1` but adds one `exts.w`. Ruled out: getters,
     `if`/`else`, a reused variable, enum, struct and 64-bit values.
+    Retry: the original also loads the HD state byte again after the value's join (`mov.b @r10,r0`) and keeps
+    `mov #0,r1` although `r1` is zero on that path, so its cse block ends at the join; ours reads the byte once in
+    every form. `int value = state.isOn(); if (value) value = device.subChannel; else value = 0;` (or the same through
+    an `int &` out parameter of an inline) gives `r1` and `extu.b r1,r5` but drops the `mov #0` (24 lines). Ruled out
+    too: an inline returning the value as `int` or `unsigned char`, a `const int` narrowing helper, a value local read
+    through `const int &` (keeps the `mov #0`, copies the byte from a register), a wrapper struct, a `volatile` byte,
+    an inline `set` wrapper, and the arguments written in the call (8 bytes shorter).
   - `087e0eb4` (constructor): the base constructors, vtables, initialiser list and the calls match; the original keeps
     the `0x4fc` member base in `r11` from the initialiser list to the timers and loads `0x47c` again at the fourth
     assert, ours loads `0x4fc` again at the fifth. Needs `-fcheck-new`; `if (!x) if (!x) assert` on the second or third
@@ -3110,6 +3084,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - `0878c764` (iPod autoplay constructor): every call matches with typed listener members and extern member function
   constants; the first parameter's spill comes one pair of instructions earlier and its reload later. Reference
   parameters, a context struct, a base class and a self accessor do not change it.
+  Retry: the class is `CPIPodAutoplayStrategy` of `mme/CPIPodAutoplay.h`, the constants start at `d_095f5174`. With
+  `-fsched-verbose` ours gives the spill store priority 268 (it depends on the vtable store) and schedules it first; a
+  `const` parameter gives the firmware's early reload but priority 263, the store last before `mov r8,r5`; the firmware
+  has it after `add #4,r4`, ahead of the event literal. Ruled out: `const` or `volatile` on either parameter, body
+  assignments, an inline identity for `data`, 38 flags.
 - `087add94` (`CPMMEFactorySettingsHandler::processEvent` of `media/CPMMEFactorySettingsHandler.cc`: trace, slot 2 of
   the object at `this + 32` with the event's 64-bit id at +20, then the close and thread cancel of the destructor and
   `destroy()`; 3 instructions): the firmware loads the id into `r2`/`r3` and then moves it to `r5`/`r6`, ours loads
@@ -3142,6 +3121,12 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     - `088d5dcc` (`processDeviceInfoGeneral`, 6 lines): only sched2's order of the two argument set-ups around the byte
       copies differs. Ruled out: member-wise and `operator=` copies, a stub or `this` local, a reference or pointer to the
       local, the assignment as the argument, an inline pass helper, regmove and gcse flags.
+      Retry 881ex (source: `validity`/`general` locals as in `processCommunicationState`, `SDeviceInfo info; info = general;
+      updateDeviceInfo(info);`): the firmware orders `mov r10,r4; mov r8,r5` and leaves `add #20,r4` for the delay slot, ours
+      has the `add` second and `mov r8,r5` in the slot, so its `&info` load comes before the base adjustment in insn order.
+      Ruled out as well: the copy returned by value from an inline helper (as argument or bound to a reference), a
+      never-running loop before or after the copy (5 and 15 lines worse), `static_cast`, inline `update(stub, info)` helpers
+      with pointer or reference, a `sent` pointer local, an inline stub getter and a member pointer call (both worse).
     - `088d6518` (`processDeviceInfo`, 18 lines) and `088d6e58` (`processReadBuffer`, 48 lines): the last validity is
       tested in `r1` and copied to a saved register that later stands for the literal 2; ours keeps one register.
       Validities are read as `int` locals before the reference to the value, tested by nested `if`s. Ruled out: inline
@@ -3270,6 +3255,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `086031a8`, `08603330` (`CDiagnoseSpeechApi::onReadIntegrityVersion`, `onReadDialogVersion`, 10 lines each): delay slot
     filling (`tst r1,r1`) and the place of the `CHBString` constructor's address load. Ruled out: inline helpers, nested
     `if`s, `continue`, a by-value parameter, shared variables, loop forms.
+    Retry on `086031a8` from a fresh draft (21 lines): the original zeroes the three locals through `r0` and loads
+    the trace constructor's address first, ours zeroes through `r1` and loads the address last. `result` declared after
+    the zeroed locals keeps its zero apart from theirs (before them it shares the register, 30 lines); a separate
+    `next` variable for the second field is needed. Ruled out: every order and late assignment of the four locals,
+    `unsigned` counts, a cursor struct, a `bool` result, a named version string, a text local.
   - `08613164` (`CSWDLDevCtrlSelection::updatePhase`, 77 lines): register naming only.
   - `08613404` (`CSWDLDevCtrlSelection::onMetaInfo`, 52): the original's frame is 8 bytes bigger.
   - `08616bc8` (`CSWDLDevCtrlSelection::beginDownload`, 31): the frame and the slots of the two name temporaries. A named
@@ -3277,7 +3267,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     helpers returning the file, loops as cse breaks.
   - `0861a634` (`CSWDLDevCtrlSelection::checkConsistency`, 19): the original loads a new 0 for `number`, ours stores the zero
     of `isExpected` (cse). Ruled out: flag types, declaration order and scope, inline zeros, a cse break before it.
-  - `0861d0e0` (`CSWDLDevCtrlProgress::requestUserInput`, 18): the original copies the stack parameter to its own slot.
   - `0861f2cc` (`CSWDLDevCtrlProgress::onFlashEvent`, 218): r13 holds `m_job` instead of the address of `m_button`.
     - `08628188` (`CSWDLDevCtrl::onPersistenceBuffer`, 33): r10/r11 for the `operator[]` address.
 - Skipped: `0860064c`, `08608b68`, `08608eb4`, `08622dec` (static-initialiser glue, the layout entry starts too late).
@@ -3286,10 +3275,17 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
 - Class and method names come from the trace infos (`project_dsi_CDSI..._method`). `CDSIStream(short, ...)` needs strict aliasing
   (`dsi/CDSIStream_request_ctor.cc`), the rest of the class does not match with it.
-- `08701874` (`CDSISocketChannelThread::execute`): all but 19 lines; the `FD_ISSET` loop recomputes `&readable` (`mov r14,r1; add #4,r1`),
-  ours keeps it in r10 from the `select` argument. Ruled out: separate or shared loop counters, `-fno-gcse`.
 - `08704e5c` (`CDSIShellSA::sendSetNotificationsEvent`): the store of the pointer member is `mov.l r9,@(8,r14)` before the type store, ours
   `@(4,r8)` in the `clientId()` delay slot. Ruled out: every store order, a union, an inline setter, a nested struct.
+  Retry: with `int first = notifications[0];` before the trace everything else matches (`name()` is `FUN_086fcfd8`). Each
+  member access computes `&event` anew; in ours classic gcse replaces the copy in the pointer store by the constructor's
+  pseudo (`r8`), in the firmware it stays a pseudo of its own that reload replaces by its `r14 + 4` equivalent, as it does
+  for the type store. Ruled out: `0x9000 + !set`, `!set + 0x9000`, `0x9001 - set`, `if`/`else` for the type in all six
+  orders of the three stores, 38 flags (`-fno-gcse` keeps `@(4,r8)` and adds a second `r14 + 4`).
+  Classic gcse leaves a computation alone when two earlier ones reach it (see `CDSISocketChannelThread::execute` in the
+  playbook), so the original probably has a second `&event` in one arm of a branch between the constructor and the
+  pointer store; a `short` or `int` type local, `m_type = 0x9001; if (set) m_type = 0x9000;` and the client id read first
+  do not give one.
 
 ## MOST devices, media clients and HMI clients (0x8706000-0x876ffff)
 
@@ -3372,44 +3368,20 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
 ## Software download logs and containers (`swdl/`), 0x8680000-0x86cffff
 
-- Parked: `0869be34`, `0869bf7c`, `0869c08c` (`CASWDLDigitalRightsManager` destructors): ours keeps `this + 16` and
-  `this + 52` in registers from the vtable store to the base destructor, the firmware computes them again.
-  Untried: a null-checked base conversion in the body (`subSystemOf` in `most/CGSpeechIOImpl.cc`). Ruled out: casts, local base pointers, twelve cse/gcse/scheduling flags.
 - Parked: `0869c670` (`reportStatusOfSwIds`): the firmware extends `bytes[4]` once more (`extu.b`) for the trace call,
   which also swaps r10 and r11 (`id`, `this`). Ruled out: about 60 byte/word split forms, inline helpers, local order.
-- Parked: `0869f13c` (`CASWDLDigitalRight::read`, about 20 lines left): the order is `int count = 0;` before the fill
-  of the 202 byte buffer and `unsigned char next = 0;` after it (the firmware shares one zero in `r10`), which fixes
-  the first half. The firmware tests `complete && count == 202 && atEnd` with three branches, and `atEnd` is an `int`
-  made with `xor` (`reader.read(next) ^ 1`, kept in `r3` and passed to the format call as it is). With an `int atEnd`
-  `fold_truthop` merges the last two tests into `movt`/`negc`/`and`; a `bool atEnd` keeps the three branches but costs
-  an `extu.b` (`!read()`) or a `cmp/eq #1` (`read() ^ 1`). Missing: a form where the third operand is an int value
-  that `simple_operand_p` rejects. The byte swap registers follow from `atEnd`'s. Ruled out: ternaries, nested ifs
-  (they store through `@(r0,r12)` and thread the following test), inline helpers, `(bool)atEnd`, five forms of the
-  swap.
-- Parked: `0869147c` (`CASWDLLogPostConditionWriter::writeRemaining`): one instruction: the loop's entry test compares
-  the count with a fresh zero (`mov #0,r1`), ours with the loop index in `r9`. Ruled out: loop forms, index and count
-  types, declaration order, a second counter (becomes a `dt` loop), an inline compare, an earlier zero `result` or
-  `first` variable (cse folds it into the index), `-fno-gcse`, `-fno-loop-optimize`, `-fno-strength-reduce`,
-  `-fno-regmove`, `-fno-cprop-registers`.
+  Retry: plain shifts of `id` (`id >> 24`, `id >> 16`, `id >> 8`) have the right size and the `extu.b` (17 lines) but
+  no `extu.w` for the low word and compute the high word twice. Ruled out too: an `unsigned short` or masked low word
+  with an `unsigned` high word, the low word shifted in place (`low >>= 8`), a cast in the shift.
 - `086a6608` (`CASWDLSource` constructor, 194 of 194 instructions): only the block that initialises the mount thread id
   (`m_80 = 0x7fff`) schedules differently. The firmware stores the handler and loads the `CSWString()` address before
   it loads `32767`; ours loads `32767` first. Ruled out: a plain `short` or a class with every constructor form, handler
   or device set in the body, and all single flag changes.
-- `086b2a78` (`CASWDLClient::openSystemFile`, 12 lines): with `const CSWString &name = CSWString(...)` and a local
-  `type` everything matches but the `partial` argument: fw saves `r13` without using it and keeps `partial` in a spill
-  slot allocated last (`@(28,r14)`, stored at entry, reloaded for `tst`/`movt`); ours keeps it in `r12` and `this` in
-  `r13`. So fw's allocator gave `partial` no register, or took it back. Ruled out: named locals against temporaries,
-  the flag sweep, an inline `isZero(const int &)`, a reference local, `volatile` (slot allocated first, wrong
-  offsets), a `bool complete` local in either scope, `partial == 0`, `partial ? false : true`, the type inline.
 - `086b1158` (`CSwdlDvd` constructor): after the inlined `new CSwdlDvdClient` fw recomputes the drive control base
   (`this + 128`) but keeps the timer address; ours keeps both, one more saved register and two instructions fewer.
   cse1 shares both through its skip of the `new` block (`cse_skip_blocks`); `-fno-cse-skip-blocks` recomputes the
   base as fw does, but the timer address too (41 lines). Ruled out: inline helpers, locals, member order, the flag
   sweep, qualified and cast forms of `request`, `new CSwdlDvdClient()`, each with and without that flag.
-- `086b69d8` (`CSPHSwdlLoggingCOMProxy`, request 4): only the spill of `id` moves; fw loads the first stack argument with
-  a post-increment before it, ours after. Ruled out: `char`, `short` and `unsigned char` for the flag, the flag sweep.
-- `086bde0c` (`CCOMReceiver::removeIncomplete`): one delay slot; after `isMarker` fw fills it from the branch target
-  (`mov r10,r4`), ours from the fall-through. Ruled out: six loop and branch forms, `continue`, the flag sweep.
 - `086c6060` (`CASWDLSvmManager::writeLog`): 440/444; fw reloads the `CSWString` callees and spills two more values.
 - `086c4ca8` (`CASWDLCrc::update(unsigned char)`): 55/55, scheduling only; fw saves `r14` first and stores the value
   before it loads the bit count. Ruled out: mask and value locals, the flag sweep.
@@ -3422,9 +3394,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   addresses spilled locals as `r14 + 380` plus an offset where the firmware indexes each with `r0`. Shared `i`/`j`,
   inline setters, `isSame(a, b)` returning `b == a` and an int `state() == 0 || state() == 4` argument each removed
   differences; count accessors, loop forms and flags did not change the rest.
-- `086aeb98` (`CSWDLITClient::responseVersionList`): 324/324; only the load of `m_type` for the first
-  `trace.info(s_versionInfo, ...)` is scheduled later than in the firmware. Ruled out: value, reference, enum, struct
-  and pointer accessors, `c_str` forms, casts, flags.
 - `086c0d0c` (`CSPSwdlDevCtrlClientBase::onMessage`): 715/715, only the head differs: the firmware keeps `msg` in `r1`
   (`mov r5,r1`) and gives `type` `r5`. The body is an outer `switch (type)` (514/515 attribute, 516/517 failure,
   512/513 response); a response case loads each validity into an int, takes the value by reference, then folds
@@ -3465,27 +3434,13 @@ Parked:
   - `0850ab34` (`CMostArrayc5d` constructor, class in `most/CMostArrayProperties.h`; 9 differences): the only array property
     with one row. The firmware loads the member offset 0x1a8 after the function id and the operation types, ours before.
     Same body as the ten matched constructors; 1600 orders of the eight member stores ruled out.
-  - `CPersistencyRegistration` (class in `persistence/CPersistencyRegistration.h`): `08516d28` (`setProfileDataOfProfile`)
-    swaps the registers of `this` and `&m_profile`; `08517028` (`getProfileDataOfProfile`) matches with
-    `const unsigned char current = m_profile` but for `cmp/eq r7,r1`
-    against our `cmp/eq r1,r7`. Ruled out: declaration order, local copies and swapped sides of the compared profiles.
-    Retry on `08517028`: fold puts a variable second (`tree_swap_operands_p`), so `current == profile` and
-    `profile == current` are the same compare. Forms without that swap (`m_profile == profile`, two `const` locals,
-    a cast, `!(a != b)`) give the firmware's operand order, but then the two byte loads swap `r1`/`r2`; using the
-    copied profile in the later constructor calls is far worse.
-    Retry on `08516d28` (13 lines, body as `setGeneralDataOfRole` inside `if (response.m_profile == m_profile)`):
-    global-alloc ranks `this` (5 refs over 58 insns) just before the shared `&m_profile` (3 refs over 18 insns), the
-    firmware the other way round; one more reference to `&m_profile` or a longer life of `this` would flip it. Ruled
-    out: swapped compare sides, a `const` copy or a reference local of the profile at five places, `temporary`
-    declared first, the inverted test, early returns, the client assigned inside the test.
+    Retry: the operation types last (after `m_1ac`) gives the firmware's tail but moves the 0x1a8 load ahead of the
+    `m_14` store (12 lines); 38 flags and 30 branch weights change neither form.
   - `08515608` (`CPersistencySysCtrl` constructor, class in `persistence/CPersistencySysCtrl.h`): everything matches but
     `&m_transactionConsumer`, which gcse shares between its constructor and the final `subscribe()` call (a spilled slot)
     and the firmware computes twice. Ruled out: `-fno-gcse`, inline and free-function `subscribe`, copies of `this`. Retry: it is cse1 that
     merges the two `this + 300` (one left in the `.cse` dump); `-fno-cse-skip-blocks` and `-fno-cse-follow-jumps` cost
     more elsewhere, and ternary, `||`, `&&`, `do/while (0)` and empty-then forms of the second-instance check change nothing.
-  - `08518430` (`CPOSIXDevice::createDirectory`, class in `persistence/CPOSIXDevice.h`): `CHBString path(parent ?
-    parent->m_path : "")`, `/` and the name appended, then `createNode(...)`; only the place of `add #17` (`c_str()`) in
-    the call block differs. Ruled out: local for the path, inline wrappers, `const` parameters.
   - `08519730` (`CPersistencyFileIO::writeData`, class in `persistence/CPersistencyFileIO.h`): write loop with retries,
     `EINTR`/`EAGAIN` switch and `fstatvfs` report; all code matches except that `error` and `data` swap `r10`/`r11`.
     Ruled out: declaration orders, helper or named flags, `do/while (0)` around the traces, local copy of `data`.
@@ -3509,15 +3464,32 @@ Parked:
   - `08547b44`, `085478a0` (`CGWavePlayerDevImpl::processWaveSetUpCurrent`, `processWaveSetUpNext`): four values read from the
     property are stored to stack slots before they are copied to a `CWaveSetUp`. The addresses of the second and third
     slot take `r8`/`r9` in the original, `r9`/`r8` in ours. Ruled out: a by-value and by-reference `set`, single setters, named
-    locals, reference locals in all mixes and declaration orders.
+    locals, reference locals in all mixes and declaration orders. Retry: the original's third slot address is live before the
+    first getter call (so it cannot share `r8` with the getter's address, and the second slot's takes it); ours computes
+    each address at its store. Ruled out: all 16 mixes of by-value and `const` reference parameters of an inline `set`
+    (all by value is the closest; any reference costs 70 lines or more).
   - `0854c6ec` (`CHBGWavePlayer::fillContinous`): only `r9` (`this`) and `r10` (sample byte count) are swapped. Ruled out:
     size types, scopes and arithmetic forms, stream and synthesizer references, setters.
-  - `0854dda8` (`CHBGWavePlayer::validateData` of a set-up, 31 lines): in the first branch the original reads the configuration
-    through `@(r0,this)` and keeps the limits in `r2`; ours reuses the `this + 252` base and `r4`. Ruled out: inline range
-    checks, a configuration getter, value and result orders, cse, gcse flags.
+  - `0854dda8` (`CHBGWavePlayer::validate` of a set-up): matches except that `this` (`r9` in the original) and the address of
+    the set-up's index, which shares its register with the result (`r8`), are swapped. In the PCM branch the configuration
+    is read through a reference (`CHBWaveConfig *const &config = m_config;` inside `if (setUp.pauseTime() == 0)`, or an
+    inline accessor returning that reference), which gives the original's `mov.w 0x134,r0; mov.l @(r0,this),r4` where a
+    plain `m_config` reuses the `this + 252` base; the other two reads are plain. Ruled out for the swap: branch weights
+    on every condition, the declaration order of result, index and trace, `unsigned char` and `const` index, an
+    initialised result, a result copy, a `self` local, a flag local for `isValidIndex`. Global alloc
+    takes `this` (7 references over 49 insns) before the index address (4 over 31); the two priorities are close.
   - `0854e22c` (`CHBGWavePlayer` play loop, 78 lines): the original loads the retry function's address at each call and
     computes the job base before the `isEnabled` test; ours keeps the address in `r13`. Ruled out: loop forms, gcse and
-    loop flags.
+    loop flags. Retry: the original is 4 bytes longer. Its base `this + 0x1fc` for the buffer and its size sits in `r11`,
+    a call-saved register, so it is computed before the `isEnabled` call and only used in the silence scan; the scan is
+    strength-reduced there (size / 4 in `r7`, a walking pointer `add #4,r2; mov.l @r2,r1`), ours reloads the buffer and
+    indexes it in every pass. So something ahead of the trace test already addresses the buffer. Ruled out for the scan:
+    a words pointer local (80), a separate index (77, right length, but the retry counter then goes to the stack and
+    `setUp` to `r13`), a `break` body (97 and 118), `while`, an empty block, a count local (101), `sizeof(int)`.
+  - `0854c6ec` retry: only the allocation order of `this` against the configuration base and the size differs; the
+    original gives `this` the lower register. Ruled out: branch weights on all eight conditions, `const` parameter and
+    size, declaration order of result and trace, a `written` local, a `self` local, the wave branch as an inline
+    helper (115).
   - `0854d110` (`CHBGWavePlayer::computeFragSize`, 20 lines): the original stores the `div` result to the stack and reloads the
     quotient, and halves the size in `r0`. Ruled out: `div_t` as `volatile`, with constructors, arrays, a union or a
     reference, and forms of the halving.
@@ -3547,12 +3519,13 @@ Parked:
     skip the null test. A plain zero local is single-set and its load moves to the first use. Ruled out for the swap:
     `number` declared at the top, explicit `result` in the three zero places, store order, swapped arms, `goto done` and
     early `return` forms (all worse).
-  - `08534540` (`CHddMgrJob::getStrategy`): all code is equal but the three replies (two early returns, the end) have their own
-    stack slot in the original (frame 372) and share one in ours (340). Ruled out: named locals, temporaries, reference and
-    by-value senders, a copy constructor.
   - `08534b90` (`CHddMgrJob::setDebugMode`, 18 lines): the original loads 0 again for the `info` argument of the first
     `hddMgrDeviceControl` call, ours reuses the 0 of the debug state local. Ruled out: `bool`, `int` and `unsigned` locals,
-    a struct, reference setters, declaration orders.
+    a struct, reference setters, declaration orders. On retry: cse replaces the argument's own zero register with the
+    `wasDebug` one, since both are in one block; the original kept them apart. Ruled out: a null `int *info` local in five
+    places (folds the same way, or takes `r13` when used by all three calls), the two locals as one `long long` union (they
+    move to registers and the constant to the pool), redundant `else` arms setting them again (cse deletes them), `volatile`
+    on either or both (81 to 119 lines).
   - `08533efc` (`readPartitionInfo`): only `r8` (the mounted state) and `r9` (the result) are swapped. Ruled out: a local for
     the state, `switch`, inverted branches, a name reference, cse, gcse and regmove flags.
   - `08557254` (`getStyleArchive`): matches with `const char archivePath[] = "/database/MMI3G_MapArchive.xar"` and the like as
@@ -3592,6 +3565,9 @@ Parked:
   7 bit fields, a local struct or union.
 - `08cdf710` (deleting destructor of a database cursor): the firmware loads zero again for field 20, for 28 with 36 and for 24, ours shares
   one register. Ruled out: `const T &` and pointer setters, pointer objects assigned from a temporary, one-pass loops, inline clears.
+  Retry 881ex, ruled out as well: tests that fold (`if (!m_record)` after `m_record = 0`, early `return`s), never-running loops between
+  the stores, handle members with inline constructors and `operator=` (by reference, by value, with a destructor) assigned from
+  temporaries, and one local set to zero again before each group. The draft is `out/drafts/starts1/CGdbCursor_dtor.cc` (8 lines).
 - `08f7898c` (`CSmsPdu::findElement`): only the registers of `count` (r7) and `position` (r6) are swapped. Ruled out: signed
   and unsigned types of both, declaration order, `for` and `while`, one or two additions, element pointer reused or stepped.
   Retry 881e: a search over 4992 sources (both declaration orders, `int`/`unsigned` for each, `while`/`for`/`do`, the
@@ -3628,15 +3604,24 @@ Parked:
   - `086ed3e8` (`CASWDLMountWorker` run): one scratch register left, the last `trace.info` goes through `r1` in the original
     and `r3` in ours. A `const` member in the packed-file class gives the three objects their own stack slots, an inline
     `setServer()` the string assignment; 30 forms of the tail, the event and the count do not move the register.
+    Retry: the `trace.info` address is one gcse pseudo with 15 uses across 45 calls and no hard register, so each use is a
+    reload, and reload hands out its spill registers round-robin: an earlier reload more or less in the function moves the
+    last one from `r3` to `r1`. 38 flags and 30 branch weights do not.
   - `086f8224` (read files into the writable ranges): the matched sibling `CDiagHandler_readFiles.cc` with two fallback
     directories. The original keeps `position` in `r12` and reloads the third directory's address, ours gives that address
     `r13` and spills `position`; declaration, array and flag variants keep it.
   - `086e264c`: the generated scanner (flex `yylex` with its tables), not tried.
-  - `086f31d0` (engineering persistence event): one instruction left. The second `index > -1` is `mov #-1` and `cmp/gt` in
-    the original, ours `cmp/pz`; about 40 forms of the comparison and of the `-1` before it.
 - `086d2864` (`saveIgnoredImages`): a `const` member in both file classes gives all stack slots. Left: in the loop the
   original works out `&checksum` after the argument, ours keeps it in `r8` across it, which rotates `r8`, `r9` and `r10`.
   Ruled out: inline wrappers, references and pointers to the checksum, loop forms, pure string getters.
+  Retry: the original's `&checksum` has no register at all (reload rebuilds it at the call, `mov.w; mov r14,r4; add r1,r4`),
+  the first `operator[]` result has `r8` and the `~CHBString` address is loaded before the conversion. Ours gives the
+  address `r8` (4 references over 60 insns, all in the loop block) and the `operator[]` result `r12`. A named
+  `CASWDLString text(...)` or a `const` reference to it in a block gives the original's registers (23 lines) but
+  destroys the two `CHBString` temporaries before `add`; the original destroys them after `~CASWDLString`. Named locals
+  for the entry, the newline and the line move the slots (105 to 246). An inline `addText`, a by-value parameter,
+  `self().add` and `operator<<` change nothing. The draft depends on `-fno-cse-skip-blocks` (216 lines without it: ours
+  then shares the slot addresses the original rebuilds), so the real source has cse cuts the draft lacks.
 - `086ede64`: a generated bison parser (`yyparse` with its tables and actions), not tried.
 
 ## Round mmi-hmi902 (0x9020000-0x904ffff: infotainment recorder client, resource manager, sync sources; `irc/`, `most/`)
@@ -3888,6 +3873,11 @@ Parked functions, with the best attempt and what was ruled out:
 - Parked:
   - `085ab8f4` (`CWndClient::requestWindowPane`): only the registers of `this` and `m_busy` are swapped (`r9`/`r8`). Ruled out:
     a named or temporary empty list, both branch orders, an early return, zero constants or `m_busy` as arguments, all flags.
+    Retry: `this` and `m_busy` both have five references over 20 insns, so global-alloc's priorities tie and the lower
+    pseudo (`this`) takes `r8`; under `-Os` branch weights do not enter. Named `int` locals for the three zeros make `this`
+    live longer and give the firmware's registers but store the zeros before the reply base's vtable load (15 lines).
+    Ruled out: one or two named zeros, the locals before the list, `switch`, base pointer locals for either call, a
+    `const` copy of `m_busy` or of the window id, swapped member stores, `__builtin_expect` both ways.
   - `085aba00` (`CWndClient::receiveWindowPane`): the address of the second `isEnabled` in the event loop is shared with the
     first (`r8`) and the inner loop compares a separate zero with the count; ours loads the address again and compares the
     counter. Ruled out: counter scopes, `while`, an event reference, `int` for `bool`, the cse, gcse, jump and loop flags.
@@ -3896,11 +3886,13 @@ Parked functions, with the best attempt and what was ruled out:
     Everything else of the first two matches in C++; in the block the stores of the two ints come later than ours. One inline
     setter per time field gives the registers. Ruled out: all orders of the assignments, wrapper classes, temporaries, one
     setter for the filter, bitfields, all flags.
-  - `085966a0` (`CPNavStreetIconTest::onTimer`): the firmware computes `this + 80` again at its use, ours keeps it in a stack
-    slot. Ruled out: references or pointers for the text and road strings, inline setters, store orders, an inline list `add`.
   - `085cbd70` (`CVoiceNameWriter::write`): only `r1`/`r2` are rotated in the reloads from the first `buildLine` call on. Needs
     `isWritten = true` at the start and `int result = written; if (!isWritten) result = -1;`. Ruled out: const pointers, a
-    static or `bool` `buildLine`, the declaration order of the voice tag ID, pointer parameters.
+    static or `bool` `buildLine`, the declaration order of the voice tag ID, pointer parameters. Retry: at the first
+    `buildLine` call the original has the callee address in `r1` and the reload of `secondReading` for the stack argument in
+    `r2`, ours the other way round, and the same swap at `written++` and the final `info`. In ours the callee address is one
+    pseudo for both calls (3 uses over 104 insns, no register, reloaded per call) and the argument store is reloaded first.
+    Branch weights on all conditions change nothing.
 - Skipped: `085c0540 085d1acc` start inside the previous function; `085cb1d0 085e4e34` are static initialiser glue.
 
 ## Display, key panel, audio and diagnosis device controllers (0x85d0000-0x85fffff)
@@ -3975,9 +3967,6 @@ Parked functions, with the best attempt and what was ruled out:
 
 ## Browser integration (0x839-0x83c, `browser/CHBEZWorkerThread_*.cc`)
 
-- Parked: `083adecc` (`CHBEZWorkerThread::processHighlight`, 9 of 191 differ: the horizontal bar's hidden flag is `tst; subc; add #1` in the
-  firmware, `mov #-1; negc` in ours; `!= 0`, `!!`, `?:`, other parameter types, inline helpers and references ruled out, an `if/else`
-  local gives the `subc` but moves the highlight store).
 - Parked: `083bd4c8` (`CHBEZWorkerThread::setDefaultPreferences`, 45 lines differ: the shared zero is spilled and rematerialised in `r9` in
   the firmware, in `r1`/`r2` in ours. About 200 statement orders, `int` locals for the zero and grouped assignments ruled out).
 - Parked: `083b4260` (`CHBEZUIObserver::updateLayout`, 22 of 580 lines, both `CBrowserScrollbar::update` calls: the hidden flag is again
@@ -4033,6 +4022,13 @@ Parked functions, with the best attempt and what was ruled out:
   `int` or a reference) all keep the same seven lines.
 - `0807e0fc` (heap check thread): scheduling of 4 instructions; the first end tag byte is loaded before the argument area is
   reserved. Ruled out: locals, `|=` chains, unsigned casts, an inline reader, reversed operands.
+  Retry 881ex (rewritten: `int *info = &block->m_size; startTag = info[1]; endTag = (unsigned char *)info + block->m_size + 8`,
+  the tag as `endTag[0] | endTag[1] << 8 | endTag[2] << 16 | endTag[3] << 24` in the `hbLog` call): sched2 takes our second
+  byte (`mov.b @r8+,r1`) ahead of the stack reserve and the first one after it, the firmware the reverse, so its first byte
+  has at least the priority of the post-increment chain. Ruled out: `unsigned char`, `char`, `int` and reference locals for the
+  first byte or the whole tag, a `*p++` chain, `+` for `|`, `*endTag`, a never-running loop before the call or after the local
+  (20 lines worse), a packed-struct read (other registers); the expected tag in a local moves the first byte up but holds the
+  tag in r2 across the reserve.
 - `0807e4a8` (`startHeapCheck`): all instructions match, only two registers are swapped (12 lines): the flag of the first and
   third test belongs in r10, the second one's in r11. Shape: `if (error || (result = pthread_attr_...()) != 0) second = 1;` as
   in `HBTimerServerCreate.cc`, last test `error || (error = result)`. With a plain `error || result` the registers are right
@@ -4042,8 +4038,6 @@ Parked functions, with the best attempt and what was ruled out:
   instructions (`mov #-1,r1; negc; extu.b; tst`). Every form without that store (`third || result`, `rejected(result)`,
   `result = result`) rotates the three registers, and `int` flags give the `or` or the swap. So the flag needs one more
   reference than a plain test gives it. Searched: 7776 two-flag forms, 2880 three-flag forms, 1372 type combinations.
-- `0807b634` (`CHBTraceRequest` constructor: reads type and length, then appends the payload while data arrives): ours fills
-  the slot of the `bra` past the reset with a copy of `mov #0,r1`, the firmware has `nop` (6 lines). 20 loop and exit forms tried.
 - `08071a84` (`CHBProxyMux::proxy(name, known)`): the format string of the failed check and the index searched for in the other
   arm have separate stack slots (268 byte frame), ours share one (256); `known` is tested without `extu.b`, which only
   `(address == noThread) ^ 1` gives. 30 forms tried (temporaries, early return, inline report and lookup helpers).
@@ -4589,17 +4583,19 @@ Lines that differ in the best draft are in brackets.
 Parked functions, each complete in logic; the differences are what is left after the tries named.
 
 - `0829df80`: which of two globals sits in `r13`. `08298c68`: `bt L` against `bt.s L; cmp/eq r10,r8`. 32 flag combinations on both.
-- `0829e4ac`: `bf.s L; mov #3,r5` against `bf L`. `0829d470`: load and copy order of a short count. `082a4758`: the mode literal is hoisted once.
-- `082b5e74` (`r3` and a reload against `r10`), `082baa14` (`r9`/`r10`), `082b044c` and `082b063c` (`r8`/`r9`), `082ac780` (`r5`/`r8` around the
-  constant 9), `082b3f74`: register allocation only.
+- `0829e4ac`: `bf.s L; mov #3,r5` against `bf L`. `0829d470`: load and copy order of a short count: the original loads
+  the count, sign extends it and copies it to `r6`, the mask result is in `r3`. A `volatile` count gives the extension but not the
+  copy; count and index types, an inline `size()`, mask forms, parameter types and loop forms (450 combinations) stay at 19 lines.
+- `082b5e74` (`r3` and a reload against `r10`), `082b044c` and `082b063c` (`r8`/`r9`), `082b3f74`: register allocation only.
 - `0829bb60`: `mov #-1,r0` in the first branch's delay slot. `0829be48`: 12 lines. `0829dd64`: the third `isScoutRunning` call does not
   share `r9`. `082a1a10`: 7 lines. `082a1c28`: 46 lines, the address of the route list getter.
-- `082b0860`: `mov.l r3,@(0,r7)` against `@r7`; still to be tried as a member of the large struct at `09cb7c9c`.
 - `082a65b0`: `isSpeechPending = 0` takes a fresh zero. `08294454`: temporary copy in the flags constructor. `08295dac`: the parameter's stack
-  home. `08295fec`: `xor #1` on a member-pointer test. `08299418`: not close.
+  home. `08295fec`: `xor #1` on a member-pointer test.
 - `0829cd70` (store against address load, 6 lines), `082a6ab8` (delay slot), `082b0178` (result checked twice, 3 instructions).
-- `082b005c`: order of two moves. `082bba4c`: `subc; add` against `mov #-1; negc`. `08296634`: operand order. `082b5d20`: a mask in place of a
-  branch. `082afc48`: the `return 0` block is not merged.
+- `082b005c`: order of two moves. `082bba4c`: `subc; add` against `mov #-1; negc`. `082b5d20`: a mask in place of a
+  branch. `082afc48`: the `return 0` block is not merged: the `!news` test jumps over a
+  `bra` to the epilogue with `add #12,r14` in its slot, ours shares the label of the other returns. One result variable for the first
+  three returns and one combined condition in three groupings change nothing.
 - `082bb208` (send arrival): the original shares the address of `state->m_id` in `r3`; 13 lines. `082a86c0` (announce destination): argument
   order and the slot of `announcement = 15`; 37 lines. `08296fc0` (find junction): frame 4 bytes too large.
 - `082a570c` (announce next): the tail only; the original keeps `add #-4,r15` in the slot, ours `mov #0,r0`. Ternary, `else`, result variable and
@@ -5059,3 +5055,27 @@ Differences are the number of instructions of the best draft that differ.
 - The bodies layout is wrong for `08da15dc` (event handler of the navigation device listener): the `case` blocks `08da168c..08da1748` are in
   no range. Under `08da90c8` it lists ten more functions that
   start at `08da8824 08da8864 08da887c 08da8894 08da88ec 08da8924 08da89e0 08da8a44 08da8b58 08da9028`.
+
+- `082a2414` (`restartRoute`, 24 lines): the original keeps the address of the local position in `r8` across `readTwidPosition`. Scope, reference,
+  pointer and inline forms, loop forms and `-fno-cse-follow-jumps` were tried.
+- `082ad0f4` (announcement update, 12): in the `UNIT_NONE` case the original clears `isArrival` before `isDistance` but uses the known-zero
+  register for `isDistance`. Statement and case order, chained assignment, flag types and setters were tried.
+
+## MOST subsystem (0x8dd0000-0x8dfffff, `nav/CGMOST*`, `nav/CHBMOST*`, `nav/CGDevice*`)
+
+Parked functions, each complete in logic; the number is the differing lines.
+
+- Constructors: `08defd28` (`CMostHandle`: masks with `0xffff` and copies `this` to `r0`; no GCC 2.95, 3.3 or 3.4 level and no parameter type
+  gives it), `08dd7688` (`CHBMOSTDiagnostics`, 9: the first timer's listener is computed in `r0`).
+- Net block and registry: `08dd7c00` (`findRequest`, 40), `08dd7f44` (`requestNetBlockInformation`, 54), `08dd8144`
+  (`processDeviceInfoResult`, 28: only `r10`/`r11` swapped), `08dd9260` (`onConfigInvalidMsg`, 51).
+- Device scanner: `08ddbe98` (`checkForConflict`, 73), `08ddc308` (`sendConfiguration`, 17: counter and text pointer swap `r10`/`r11`),
+  `08ddcdbc` (`onAnswerFromIgnoredDevice`, 18).
+- Net service wrapper: `08ddf650` (service status event, 15), `08ddf898` (`onSyncInitResourceCompleted`, 6: `r8`/`r9`).
+- Packetizer, monitor and routing: `08de073c` (`checkForPacketizerActions`, 10: `r8`/`r9`), `08de1d14` (`onInicMsg`, 30),
+  `08de3744` (`removeEntries`, 7: a zero store to the key before it is filled, and the operand order of the key compare is
+  `fblockKey != ...`), `08de419c` (`addSession`, 28).
+- MOST message transport: `08df2d68` (`sendMOSTMessageToClient`, 34), `08df2ee0` (`changeInstanceId`, 36), `08df30ac`
+  (`processMOSTMessage`, 35), `08df321c` (`sendMOSTMessageToClients`, 62), `08df3630` (`sendMostMessage`, 22), `08df38a0` (`sendDeviceId`, 7).
+  The header words are built in another order; value, const reference and word helpers, `-fno-regmove`, `-fno-gcse`, `-O2` and
+  `-fforce-addr` were tried.

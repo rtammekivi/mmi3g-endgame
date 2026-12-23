@@ -845,8 +845,6 @@ E<12> *FUN_08ddc214(L<12> *l, int i) { if (hbListCheckIndex(l, i, 872)) return &
 E<52> *FUN_08de0704(L<52> *l, int i) { if (hbListCheckIndex(l, i, 851)) return &l->d[i]; return &l->dflt; }
 E<52> *FUN_08de1bc4(L<52> *l, int i) { if (hbListCheckIndex(l, i, 851)) return &l->d[i]; return &l->dflt; }
 E<52> *FUN_08de1cc8(L<52> *l, int i) { if (hbListCheckIndex(l, i, 872)) return &l->d[i]; return &l->dflt; }
-E<8> *FUN_08de2c08(L<8> *l, int i) { if (hbListCheckIndex(l, i, 872)) return &l->d[i]; return &l->dflt; }
-E<8> *FUN_08de2c40(L<8> *l, int i) { if (hbListCheckIndex(l, i, 851)) return &l->d[i]; return &l->dflt; }
 E<24> *FUN_08de2d7c(L<24> *l, int i) { if (hbListCheckIndex(l, i, 872)) return &l->d[i]; return &l->dflt; }
 E<24> *FUN_08de2e34(L<24> *l, int i) { if (hbListCheckIndex(l, i, 851)) return &l->d[i]; return &l->dflt; }
 E<32> *FUN_08e30294(L<32> *l, int i) { if (hbListCheckIndex(l, i, 851)) return &l->d[i]; return &l->dflt; }

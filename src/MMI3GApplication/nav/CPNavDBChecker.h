@@ -25,6 +25,7 @@ public:
 
     int isSet(int bit) const { return (m_bits >> bit) & 1; }
     int isClear(int bit) const { return ((m_bits >> bit) & 1) == 0; }
+    int has(const int bit) const { return (m_bits >> bit) & 1; }
 
     unsigned int m_bits;
 };
