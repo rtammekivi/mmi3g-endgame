@@ -44,6 +44,8 @@ public:
     virtual void summary() = 0;
     virtual ~CGIrcLogBase();
     void notify(const CGIrcLogEntry *e) __asm__("FUN_08061ed4");
+    unsigned short type() const { return m_type; }
+    int id() const { return m_id; }
 
 private:
     int m_4[4];

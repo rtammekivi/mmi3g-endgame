@@ -8,18 +8,13 @@ extern const char ircSourceFile[] __asm__("s_08070534");
 
 #include "GIrcLogEntries.h"
 #include "GIrcLogEntryFields.h"
+#include "irc.h"
 
-extern unsigned short ircSource __asm__("d_08074d28");
 extern int ircTelDropCount __asm__("d_08074d24");
 extern CHBMutex ircTriggerMutex __asm__("d_080761ec");
 extern unsigned char ircTriggerState __asm__("d_08074d2a");
 extern int ircTriggerActive[64] __asm__("d_08074c24");
 extern unsigned long long ircTriggered __asm__("d_08074d2c");
-
-class CGIrcJob {
-public:
-    void trigger() __asm__("FUN_08066068");
-};
 
 extern unsigned int ircSimapStart1 __asm__("d_08074c20");
 extern unsigned int ircSimapStart2 __asm__("d_08074c1c");
@@ -27,9 +22,6 @@ extern unsigned int ircSimapStartMobile __asm__("d_08074c18");
 extern unsigned int ircHfpStart __asm__("d_08074c14");
 extern unsigned int ircA2dpStart1 __asm__("d_08074c10");
 extern unsigned int ircA2dpStart2 __asm__("d_08074c0c");
-extern CGIrcJob *ircJob __asm__("d_08074b9c");
-CGIrcLogBase *ircLogByType(int type) __asm__("FUN_080480dc");
-unsigned int ircSlogTime() __asm__("FUN_08067978");
 void ircHexDump(const unsigned char *data, int length, int width) __asm__("FUN_080677d4");
 void ircWatchdogTriggered(const CGIrcLogEntryFields &e) __asm__("FUN_0804e8a0");
 

@@ -157,6 +157,7 @@ sort -u extern.txt | awk 'NR==FNR {def[$1]=1; next} FILENAME=="undefined.txt" {u
     defined.txt undefined.txt - > need.txt
 python3 "$root/tools/linkasm.py" --objects objs --placement placement.txt --need-file need.txt \
     "$image" "$gen" link.txt units
+awk '$1=="namepos" && $3=="08042f3c" {print "\t.global " $2}' "$link" >> units/unit0.s
 for u in units/unit*.s; do
     "${as[@]}" --isa=sh4 --no-pad-sections -o "${u%.s}.o" "$u"
 done
