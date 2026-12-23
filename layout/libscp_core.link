@@ -287,6 +287,7 @@ object list3_freeall .text 0000df2c 0000df90
 object keylist_find .text 0000df90 0000e050
 object prefixlist_find .text 0000e050 0000e0f8
 object keylist_lookup .text 0000e0f8 0000e1b8
+object configmgr_numvalueelems .text 0000e264 0000e320
 object chain_append .text 0000e320 0000e3a0
 object chain4_append .text 0000e3a0 0000e428
 object config_removeentry .text 0000e598 0000e6a0
