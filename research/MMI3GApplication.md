@@ -2763,8 +2763,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `liftauto.py` added one (`famr7/liftCalls.cc`). `gendtormembers.py`, `genstaticany.py`, `genfsmarms.py` and
   `genbssobj.py` matched nothing here.
 - Parked:
-  - `08f56e24` family (4): forwards a 20-byte stack argument; the original keeps the callee address in `r9`.
-    `08f56c54` family (4): `va_start` wrapper calling through `*(fn *)0x09a5c460`.
   - The MOST function constructors calling `080ab738`/`084f4cc0`/`08098884` do not match as lifted C (zero register,
     order of the `@8` stores) but do as real classes with the items as members (`most/CMost{Telephone,Microphone,Mme,
     ObjectPush,Phonebook}Functions.cc`, 58 constructors).
@@ -2775,10 +2773,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `08f71310` family (3): `(p != 0) & (name != 0)` gives `and` plus `extu.b` where the original has `tst r1,r2`
     (6 variants).
   - `09039a50` family (3): the original keeps `this` in `r8` instead of reusing it.
-  - `08f577b8`, `08f54a90` (constants loaded into `r0`), `08f589d4` (branch layout)
-    families of two; `08f53370` (zero register `r2` against `r1`); `08f582ec`, `08f573e8` (duplicated epilogue
-    tails); `0904cd4c` (pool load scheduled into the prologue); `08f46648` (`-1` path layout); `08f5c7d4` (`s + 72` kept in `r8`).
-  - `09019fb0` family (2): one stack byte reload and store the original does not have.
+  - `0904cd4c` (pool load scheduled into the prologue); `08f46648` (`-1` path layout).
   - `09149030` (switch misdecoded in the asm tree, skipped).
 ## Round mmi-r8 (0x915a0cc and up, `famtop/`, `tools/famtpl/top_*.in`)
 
@@ -5027,7 +5022,7 @@ Differences are the number of instructions of the best draft that differ.
 
 The library is also linked into the `ndr` binary, so `src/ndr/` holds most of its classes. Its objects are built with `-O3 -fno-regmove
 -fno-strict-aliasing -fno-gcse -fno-rerun-cse-after-loop`, most of them with `-fno-builtin` too (copy the `cflags` line of `ndr/CSocketBase.cc`).
-`CLibSocket` (vtable `0992e9a0`) and `CLibResMgr` (`0992eca0`) implement `Ndr::CNdrConnection` of `ndr/CLibNdr.h`.
+`CLibSocket` (vtable `0992e9a0`) and `CLibResMgr` (`0992eca0`) implement `Ndr::CNdrConnection` of `ndr/CNdrConnection.h`.
 
 - Parked `08f52558` (`CValue::updateValue`): only the order of the switch blocks differs; the firmware has zero, Int/Long/ULong, UShort, Float,
   SByte, UByte, Short. 720 case orders and forms of guard and break ruled out.
@@ -5050,3 +5045,24 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   variants ruled out.
 - Parked `08f518dc`, `08f51998` (write and read a `CValue` through the InfoX stream): only scratch registers and one more copy of the data
   pointer (`mov r0,r2; mov r2,r5`). Inline wrappers and pointer types ruled out.
+- Parked `08f54434` (`CLibSocket::command`) and `08f55a04` (`CLibResMgr::command`): the layout is right with the cases in the order 41 to 27
+  (odd), 17, 25, 23, 21, 19, 7, 5, 3, 1, 13, 9, 15, default. Only the registers of the reloaded addresses differ (`setType` in `r1`, `setId`
+  in `r13`, the destructor in `r9`), and `08f55a04` spills the id where the firmware does not. Default first, const locals, one shared
+  `setId` and early returns ruled out.
+- Parked `08f54b60`, `08f54d5c` (`CLibSocket::readNotification`, `readReply`): scratch registers rotated from the first `message.value()`
+  on. Arm orders and places of the result ruled out (500 variants).
+- Parked `08f5636c` (`CLibResMgr::wait`): ours keeps 16100 and the address of the set in registers and spills the result.
+- Parked `08f565b0` (`CLibResMgr::receive`): the firmware has the `errno` block before the loop test. Loop forms and case orders ruled out.
+
+## Telephone and phonebook function blocks (0x9001ab8-0x901e000, `most/`)
+
+- Parked `09011fc0` (function 0x491): the store of `m_e0` is scheduled one place early. All places in the constructor body ruled out.
+- Parked `0900c728` (`CPhonebookDeviceBlock::registerProperties`): the calls are right, but the firmware keeps the map at `+92` in `r13` and spills
+  `&m_function091`, ours the other way round. References to the maps taken at every statement ruled out. Functions 0x080 to 0x094 are attached to the
+  block, put into the map at `+32` in the order 080, 081, 090, 091, 092, 093 list, 094, then 093 to 0xd00 are registered, and the seven entry lists go
+  with their records (`+516`) into the maps at `+92` and `+64`.
+
+## SQL client (0x8f5a000-0x8f5fe72, `hb/CHBDms*`)
+
+- Parked `08f5e1f8` (`CHBDmsViewClient::update` of `hb/CHBDmsSqlClientView.h`): only the entry of the loop over the tables differs. The firmware
+  compares with a zero of its own (`mov #0,r2; cmp/ge r1,r2`) before it clears the counter in `r10`. 20 loop forms ruled out.

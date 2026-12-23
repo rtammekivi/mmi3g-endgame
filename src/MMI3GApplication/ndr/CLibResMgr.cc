@@ -3,21 +3,6 @@
 #include "CLibResMgr.h"
 #include "ndrTrace.h"
 
-struct FileStatus {
-    int m_node[2];
-    int m_size;
-    int m_rest[15];
-};
-
-struct DescriptorSet {
-    int m_bits[8];
-};
-
-struct TimeValue {
-    int m_seconds;
-    int m_microseconds;
-};
-
 extern "C" {
 void *memcpy(void *target, const void *source, unsigned size);
 int open(const char *path, int flags, ...);
@@ -47,10 +32,10 @@ extern const char sLibraryTooOld[] __asm__("s_0992f150");
 
 namespace Ndr {
 
-enum { MemorySize = 16100, SetSize = 256, TelegramStart = 8, ShortestTelegram = 20 };
+enum { MemorySize = 16100, TelegramStart = 8, ShortestTelegram = 20 };
 enum { ReadTelegram = 0, WriteTelegram = 1, VersionTelegram = 3 };
 enum { ReadWrite = 2, WriteCommand = 0xc0040507, ReadCommand = 0xc0040508, VersionCommand = 0xc004050a };
-enum { Interrupted = 4, BadDescriptor = 9, Again = 11, InvalidArgument = 22 };
+enum { Interrupted = 4, Again = 11 };
 
 CLibResMgr::CLibResMgr()
     : m_isOpen(0), m_major(-1), m_minor(-1), m_date(0), m_input(0), m_message(0), m_position(0), m_available(0), m_received(0), m_hasStamps(0)

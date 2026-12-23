@@ -9192,3 +9192,11 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   call's result in a local first.
 - `return i == n ? 0 : -1` style results (`cmp/eq; subc; not; and`) come from `result = -1; if (call() == n) result = 0;`.
 - When `size` is evaluated before `data` in a virtual call and the receiver's vtable is loaded last, both arguments were locals.
+- A `-1` set in the delay slot of a trace call (`jsr; mov #-1,rX`) is assigned before the call: `result = -1; trace(...)`.
+- A compare with the exact constant (`cmp/hs` 0x2000002) where GCC would write `> 0x2000001` gets the constant through an inline helper's parameter.
+- **A long function that differs only in where the scheduler put stores** may have a `const` pointer or value parameter: loads of a `const`
+  parameter's stack slot do not conflict with stores through pointers. Compiling once without `-fno-strict-aliasing` shows whether it is that.
+- A field addressed as `mov.w =140,r0; mov.l r1,@(r0,r9)` instead of over `+124` is set by an inline `operator=` or constructor of a small class.
+- Two copies of a loop body for one invariant test at `-O3` come from the test written inside the loop with both arms spelled out.
+- A `bool` result whose first null test jumps straight to `mov #1,r0` is `if (null) { create; if (null) return false; } return true;`.
+- GCC 3.4 crashes on a thunk of the first function in a file. Put a function without thunks before it.
