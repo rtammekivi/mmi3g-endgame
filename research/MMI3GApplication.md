@@ -5242,3 +5242,55 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 
 - Parked `08f5e1f8` (`CHBDmsViewClient::update` of `hb/CHBDmsSqlClientView.h`): only the entry of the loop over the tables differs. The firmware
   compares with a zero of its own (`mov #0,r2; cmp/ge r1,r2`) before it clears the counter in `r10`. 20 loop forms ruled out.
+
+## Literature application, SDS lists (0x8f16000-0x8f24000, `lwt/`)
+
+- `08f20fe0` (`CLwtSDSDataCollectorStrTiles::readTileSize`): right size, only the header pointer and the row amount swap `r3` and `r7`.
+  Ruled out: a header reference, a separate index or offset, the other term orders.
+- `08f21044` (`readTileHeaderFromBinary` of the same class): 115 instructions against 121. The firmware keeps the header pointer in `r10` and
+  builds the address of the second corner again for each call, ours keeps that address and spills the header. Ruled out: ternary, `if` and
+  inline helper for the larger extent.
+- `08f209a4` (`CLwtSDSDataCollectorSpellchars::moveToFirst`): 144 against 136. The firmware spills the statistics address and the character
+  pointer to the stack and derives the end of the text from the former. Ruled out: index and pointer loops, a separate end pointer.
+- `08f21964` (`CLwtSDSDataCollectorStrList::getData`): right size, 12 lines. For the arguments of the "Seek failed" trace the firmware copies
+  the address of the location and reads it with a post-increment; a reference to the location reads the index first.
+  Needs a nested test of a flag for the positioned record and `_Ctype` declared as a constant pointer.
+- `08f22cb8` (`CLwtSDSRowData` constructor): 105 against 99. The firmware has the zero of the first loop test in its own register and so keeps
+  the created flag on the stack. Ruled out: `bool`, a guard before the loop, `do`, unsigned index.
+- `08f22e18` (`CLwtSDSFileHeader` constructor): only the store order and address registers differ (31 lines after permuting the statements);
+  the firmware stores the last member first.
+- `08f23f70` (`CLwtSDSFileIO::convertLocationName`): the firmware loads and tests the first character again at the loop entry and compares the
+  lower case range unsigned. Ruled out: `int` range helpers, an assignment in the loop condition, an early return.
+- `08f18210` (`CLwtSDSPrepareList::handleResult`): the firmware frame is 200 bytes larger, because the search and collector objects of the
+  four result blocks have their own stack slots; ours share them. Ruled out: a request reference, an inline helper for the blocks.
+- `08f19240` (`CLwtSDSGetListInfo::getPoiInfo`): only the address of the country differs, the firmware copies the request pointer before it
+  adds the offset. Ruled out: a local country, a reference to the columns or to the country, an `int` access.
+- `08f19cb8` (`CLwtSDSGetListInfo::handleRequest`): the firmware reads the search type once for the index and the comparison but loads a new 1
+  for the size flag; a local type matches the former and then shares the 1 of the option strings.
+- `08f168ac` (`CLwtSDSTranslateList::setFileOptions`): the firmware keeps the second test of the valid flag, ours is threaded away. Nested
+  `else` blocks give the shared zero register.
+- `08f16a1c` (`handleRequest` of the same class): 458 against 448. The firmware spills `this` and the request and keeps 1024 in `r11`.
+- `08f1ae5c` (`CLwtPoiCategorieSpeller::isSameSearch`): the loop condition is joined with `and` in ours, two branches in the firmware.
+- `08f1cc3c` (`CLwtPoiSearchManager::handleRequest`), 13 lines: the virtual-bit test of the member pointer is a plain `and #1` in the firmware, `xor`/`and` in ours. Ruled out: `!= 0`, `*this.*`, a copy of `this`.
+- `08f1d84c` (`CLwtPoiSearchManager::startSearch`), 395 instructions against 388: the same/sorted/change tests are separate branches in the firmware and joined in ours. Ruled out: `bool` flags, reordered condition.
+- `08f1dc1c` (`CLwtPoiSearchManager::startNameSearch`), 9 lines: the firmware loads the width into a scratch register and copies it. Ruled out: ternary forms, inline helper.
+- `08f1ee08` (`CLwtListRequest::prepare`), 7 lines: `types >> 7 & 1 ? 1 : 0` on the 64-bit column flags adds an `extu.b`. Ruled out: `int` casts, an `int` local, `if`.
+- `08f1ef58` (`CLwtListRequest::select`), 18 lines: register and order of -1 and the amount, order of the bases of the members at 3708 and 3738.
+- `08f1f168` (`CLwtListRequest::request`): as `08f19240`, the firmware copies the columns pointer before adding the offset at the second use.
+- `08f1f5a0` (`CLwtNameList::searchAll`), 118 instructions against 119: the firmware computes the base of the columns once per block and keeps the pool in a register.
+- `08f1f834` (`CLwtNameList::searchBackward`), 16 lines: `isIncluded ? last : last - 1` as an argument is a branch in the firmware and `movt`/`sub` in ours. Ruled out: inline helper, `if` before the call, other arithmetic forms.
+- `08f1fbcc` (`CLwtNameList::search`), 153 instructions against 161: the firmware spills the address of the member at 4476.
+- `08f1c374` (`CLwtPoiResultHandlers::add`), 6 lines: the firmware enters the loop with `bf` to its test and a `bra` to the end, ours with `bt` to the end and a `bra` to the test. Ruled out: early return, `goto`, inline search helper, `for (;;)`.
+- `08f1d154` (`CLwtPoiSearchManager::getAttributeTypes`), 300 instructions against 299: address of the second entry in the naming block at the end. Ruled out: entry pointers, inline helper, type locals.
+- `08f1ab20` (`CLwtPoiCategorieWriter::addEntry`), 2 lines: `mov r10,r1` before the last branch and not in its slot. Ruled out: flags local, second `if`, reference to the category.
+- `08f1a860` (`CLwtPhonemeReader::read`), 158 instructions against 157: the firmware tests the block of the copied location before storing the copy. Ruled out: test of the source, copy as `long long`, by-value accessor.
+- `08f1e85c` (`CLwtNameListRequest::writeEntry`), 4 lines: the entry flag is `subc`/`add #1` in the firmware, `mov #-1`/`negc` in ours. Ruled out: ternary in both directions, `!= 0`, `bool`.
+- `08f1e9bc` (`CLwtNameListRequest::verify`), 6 lines: the 64-bit `types & finalTypes` has a constant 0 as high word in the firmware.
+- `08f14fc4` (`CLwtCountryDetails::fillResult`), 2 lines: the firmware loads the lower edge of the area before it stores the x position. Ruled out: operand order, locals for either edge, inline helper for the centre.
+- `08f1519c` (`CLwtCountryDetails::splitFields`), 7 lines: the firmware reads the first character between the stores of the four field pointers and keeps it in one register. Ruled out: a `char` local, `for` in place of `while`, reading it before the pointers.
+- `08f15c28` (`CLwtCountryDetails::findByAbbreviation`), 2 lines: `mov r10,r4` comes before the store of the column type in the last call. Ruled out: a local or reference for the columns, comma expression, `return` in the branch.
+- `08f11150` (`CLwtTryBestMatchPlus::splitHouseNumber`), 220 instructions against 221: the firmware sign-extends the saved separator (`exts.b r8,r8`) before the second copy and gives it r8. Ruled out: `unsigned char`, `int` and `short` separator, loop over a character local.
+- `08f10e18` (`CLwtTryBestMatchPlus::resolveHouseNumber`), 2 instructions: the final `isFound = 1` uses r1 in the firmware, r2 in ours. Ruled out: order of the locals, `bool`, comparison forms.
+- `08f141e8` (`CLwtTBMRankingList::containsLocation`), 118 instructions against 117: the default case of the switch jumps to the test of the result in the firmware, straight to the return in ours. Ruled out: `do`/`while` loops, result in the loop condition, explicit default.
+- `CLwtPoiResultList::add` (08f2bbd0): 38 lines differ, only the last branch: the firmware reads both `m_index` values as `@(r0,r3)` with 524 in r3, ours reuses the entry + 508 base left by the `find` arguments. Local, reference, helper and accessor forms and inverted branches were tried.
+- `08f2ce78` (`CLwtPoiSearch::run`): 13 lines. The firmware zero-extends the list amount again before passing it to the handle constructor and clears the result before that call instead of after the notification; comma, helper and early assignment forms did not give both.
