@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/nav -Isrc/MMI3GApplication/tmc */
-/* asmtree-syms: _ZN12CLimFunctionC2EP13SNavDataQueueS1_iiP15CLimPoiSearcher=0x08f03f14 _ZN16CLimDescriptionsC1Ev=0x0938bff4 _ZN16CLimDescriptionsD1Ev=0x0938c01c strcpy=0x08048cd0 strlen=0x0804cc08 sprintf=0x0804bf58 _ZN13CLimDetailGetC1EP13SNavDataQueueS1_iiP15CLimPoiSearcher=0x08f01584 _ZTV13CLimDetailGet=0x0991cd6c */
+/* asmtree-syms: _ZN12CLimFunctionC2EP13SNavDataQueueS1_iiP15CLimPoiSearcher=0x08f03f14 _ZN16CLimDescriptionsC1Ev=0x0938bff4 _ZN16CLimDescriptionsD1Ev=0x0938c01c strcpy=0x08048cd0 memset=0x0804b7cc sscanf=0x0804b4d8 __movstrSI12_i4=0x0804d180 strlen=0x0804cc08 sprintf=0x0804bf58 _ZN13CLimDetailGetC1EP13SNavDataQueueS1_iiP15CLimPoiSearcher=0x08f01584 _ZTV13CLimDetailGet=0x0991cd6c */
 #pragma interface
 #include "CLim.h"
 #include "../isdb/CISLitColumns.h"
@@ -7,6 +7,8 @@
 extern "C" char *strcpy(char *target, const char *source);
 extern "C" unsigned strlen(const char *text);
 extern "C" int sprintf(char *text, const char *format, ...);
+extern "C" int sscanf(const char *text, const char *format, ...);
+extern "C" void *memset(void *target, int value, unsigned size);
 
 extern const char s_position[] __asm__("s_0991cdb0");
 extern const char s_area[] __asm__("s_0991cdb8");
@@ -17,6 +19,16 @@ extern const char s_noDetails[] __asm__("s_0991cdd8");
 extern const char s_errorSent[] __asm__("s_0991cdf0");
 extern const char s_init[] __asm__("s_0991ce30");
 extern const char s_noResult[] __asm__("s_0991cf2c");
+extern const char s_poiSendError[] __asm__("s_0991ce6c");
+extern const char s_noPoiResult[] __asm__("s_0991cea8");
+extern const char s_houseRange[] __asm__("s_0991cee4");
+extern const char s_noSpecialResult[] __asm__("s_0991ceec");
+extern const char s_noText[] __asm__("s_0991cf68");
+extern const char s_areaFormat[] __asm__("s_0991cfe8");
+extern const char s_empty[] __asm__("s_0991cff4");
+extern const char s_navIdSendError[] __asm__("s_0991cff8");
+extern const char s_noNavIdResult[] __asm__("s_0991d030");
+extern const char s_requestError[] __asm__("s_0991d068");
 extern char litSeparator __asm__("d_09a5c14c");
 
 struct STmcPosition {
@@ -25,20 +37,10 @@ struct STmcPosition {
     int m_8;
 };
 
-struct SLimPosition {
-    int m_x;
-    int m_y;
-};
-
 struct SLimArea {
     int m_0[2];
     SLimPosition m_first;
     SLimPosition m_last;
-};
-
-struct SLimRoad {
-    int m_0;
-    unsigned short m_4;
 };
 
 struct SLimNames {
@@ -57,12 +59,50 @@ struct SLimPlaceMessage {
 struct SLimPart {
     short m_0;
     unsigned short m_next;
+    char m_name[120];
+    char m_text[120];
+};
+
+struct SLimEntryMessage {
+    SLwtMessage m_header;
+    int m_error;
+    int m_isValid;
+    union {
+        char m_text[256];
+        struct {
+            char m_from[16];
+            char m_to[16];
+        };
+        struct {
+            char m_country[120];
+            char m_town[120];
+            char m_code[16];
+            char m_secondCode[16];
+            char m_district[16];
+            char m_house[16];
+            char m_name[256];
+            char m_secondName[1536];
+            SLimArea m_area;
+        };
+        char m_names[2][256];
+    };
 };
 
 struct SLimMostError {
     unsigned m_number;
 };
 
+extern const STmcPosition tmcNoPosition __asm__("d_0943586c");
+
+int readNoteText(char *text, int size, unsigned short kind, const SLimPosition *position, const char *name, int fifth, int sixth,
+                 int seventh, int eighth, int ninth) __asm__("FUN_08eddfa4");
+void writePositionNote(char *text, int kind, const STmcPosition *position, const char *name, int fifth, int sixth, int seventh,
+                      int eighth, int ninth) __asm__("FUN_08eddb34");
+int convertNote(const char *note, char *text, int size) __asm__("FUN_08eddc3c");
+int updatePosition(STmcPosition *position) __asm__("FUN_0827c314");
+unsigned getUsed(const CLimDescriptions *builder) __asm__("FUN_08f014f4");
+unsigned getSpace(const CLimDescriptions *builder) __asm__("FUN_08f014e0");
+unsigned getLength(const SLimPart *part) __asm__("FUN_08f01534");
 int convertCoordinates(int format, int longitude, int latitude, int targetFormat, int *x, int *y) __asm__("FUN_08e81000");
 void clearPhone(SLimSearch *search) __asm__("FUN_08f01568");
 const SLimPart *getNextPart(const SLimPart *part) __asm__("FUN_08f01514");
@@ -88,6 +128,9 @@ public:
     int sendResult() __asm__("FUN_08f01e50");
     void handlePoi(SLimJob *job, const SLwtMessage *message) __asm__("FUN_08f01e94");
     void handleEntry(const SLwtMessage *message, SLimJob *job) __asm__("FUN_08f0217c");
+    void addNumber(int kind, int number) __asm__("FUN_08f018dc");
+    void sendNavId(const SLimMostRequest *request, SLimJob *job) __asm__("FUN_08f02558");
+    int handleRequest(const SLimMostRequest *request, SLimJob *job) __asm__("FUN_08f02818");
     int handleLwtResult(SLimJob *job) __asm__("FUN_08f023a8");
 
 private:
@@ -333,4 +376,150 @@ int CLimDetailGet::handleLwtResult(SLimJob *job)
         cancel(job->m_filter.getNumber());
     }
     return 1;
+}
+
+void CLimDetailGet::handlePoi(SLimJob *job, const SLwtMessage *lwtMessage)
+{
+    const SLimPoiMessage *message = (const SLimPoiMessage *)lwtMessage;
+    if (initResult(job->m_filter.getNumber())) {
+        if (message->m_isValid) {
+            addPoint(message->m_position.m_x, message->m_position.m_y);
+            addDirection(message->m_distance, message->m_angle);
+            const char *street = message->m_street;
+            const char *town = message->m_town;
+            const char *house = message->m_house;
+            const char *fullName = message->m_name;
+            char name[120];
+            copyLitText(name, fullName, sizeof(name));
+            char *end = name;
+            while ((*end && *end != '\t') != 0)
+                end++;
+            *end = 0;
+            if (*town && *street && *house) {
+                m_builder.add(street, 4096, 0, 1);
+                m_builder.add(house, 4097, 0, 1);
+                m_builder.add(town, 4096, 0, 1);
+                if (job->m_filter.getState() == 4 || job->m_filter.getState() == 5)
+                    m_builder.add(name, 4097, 0, 1);
+                else
+                    m_builder.add(fullName, 4097, 0, 1);
+            }
+            addRoad(&message->m_road);
+            addNumber(282, message->m_region);
+            addNumber(520, message->m_category);
+            addLines(message->m_text, ~128);
+            char note[64];
+            readNoteText(note, sizeof(note), message->m_category + 1281, &message->m_position, name, 0, 0, 0, 0, 0);
+            m_builder.add(note, 121, 0, 1);
+            if (message->m_hasParts) {
+                const SLimPart *part = (const SLimPart *)message->m_parts;
+                unsigned used = getUsed(&m_builder) * 2 + 6;
+                for (; part; part = getNextPart(part)) {
+                    if (used + getLength(part) <= getSpace(&m_builder)) {
+                        m_builder.add(part->m_name, 4096, 0, 1);
+                        m_builder.add(part->m_text, 4097, 0, 1);
+                    }
+                }
+            }
+        }
+        if (!sendResult()) {
+            navTrace(&limTrace, 0, s_poiSendError);
+            cancel(job->m_filter.getNumber());
+        }
+    } else {
+        navTrace(&limTrace, 0, s_noPoiResult);
+        cancel(job->m_filter.getNumber());
+    }
+}
+
+void CLimDetailGet::handleEntry(const SLwtMessage *lwtMessage, SLimJob *job)
+{
+    const SLimEntryMessage *message = (const SLimEntryMessage *)lwtMessage;
+    if (message->m_isValid && initResult(job->m_filter.getNumber())) {
+        char text[100];
+        switch (job->m_values[0]) {
+        case 1:
+            m_builder.add(message->m_country, 271, 0, 0);
+            m_builder.add(message->m_town, 1, 0, 0);
+            m_builder.add(message->m_code, 263, 0, 0);
+            m_builder.add(message->m_secondCode, 262, 0, 0);
+            m_builder.add(message->m_district, 279, 0, 0);
+            m_builder.add(message->m_house, 8, 0, 0);
+            addPosition((const SLimPosition *)&message->m_area);
+            if (job->m_filter.has(385))
+                addArea(&message->m_area);
+            m_builder.add(message->m_name, 518, 0, 0);
+            m_builder.add(message->m_secondName, 519, 0, 0);
+            break;
+        case 2:
+            sprintf(text, s_houseRange, message->m_from, message->m_to);
+            m_builder.add(text, 5, 0, 1);
+            break;
+        case 3:
+            m_builder.add(message->m_text, 280, 0, 1);
+            break;
+        case 4:
+            m_builder.add(message->m_text, 516, 0, 1);
+            break;
+        case 5:
+            m_builder.add(message->m_text, 518, 0, 1);
+            if (job->m_filter.has(519))
+                m_builder.add(message->m_names[1], 519, 0, 1);
+            break;
+        }
+        sendResult();
+    } else {
+        if (message->m_isValid)
+            navTrace(&limTrace, 0, s_noSpecialResult);
+        cancel(job->m_filter.getNumber());
+    }
+}
+
+void CLimDetailGet::sendNavId(const SLimMostRequest *request, SLimJob *job)
+{
+    if (initResult(job->m_filter.getNumber())) {
+        CISLitColumns *columns = job->m_data->getColumns();
+        char text[128];
+        SLimPosition corners[2];
+        text[0] = *s_noText;
+        memset(text + 1, 0, sizeof(text) - 1);
+        if (job->m_filter.getText(385, text, sizeof(text))) {
+            if (sscanf(text, s_areaFormat, &corners[0].m_x, &corners[0].m_y, &corners[1].m_x, &corners[1].m_y) == 4) {
+                int x, y, lastX, lastY;
+                convertCoordinates(5, corners[0].m_x, corners[0].m_y, 3, &x, &y);
+                convertCoordinates(5, corners[1].m_x, corners[1].m_y, 3, &lastX, &lastY);
+                columns->m_areas[2].m_values[2] = x;
+                columns->m_areas[2].m_values[4] = lastX;
+                columns->m_areas[2].m_values[3] = y;
+                columns->m_areas[2].m_values[5] = lastY;
+            }
+        }
+        STmcPosition position = tmcNoPosition;
+        job->m_filter.getPosition(&position.m_x, &position.m_y, 124, 0);
+        updatePosition(&position);
+        int isFound;
+        if (job->m_filter.getLastKind() == 124) {
+            char note[64];
+            writePositionNote(note, 124, &position, s_empty, 0, 0, 0, 0, 0);
+            isFound = convertNote(note, text, sizeof(text)) > 0;
+        } else {
+            int column = 34;
+            if (job->m_filter.hasEmpty(5))
+                column = 27;
+            else if (job->m_filter.hasEmpty(4))
+                column = 26;
+            isFound = writeColumnNote(columns, text, sizeof(text), position.m_x, position.m_y, litSeparator, column);
+        }
+        if (isFound)
+            m_builder.add(text, 121, 0, 1);
+        if (job->m_filter.getText(124, text, sizeof(text)))
+            m_builder.add(text, 124, 0, 1);
+        if (!sendResult()) {
+            navTrace(&limTrace, 0, s_navIdSendError);
+            cancel(job->m_filter.getNumber());
+        }
+    } else {
+        navTrace(&limTrace, 0, s_noNavIdResult);
+        cancel(job->m_filter.getNumber());
+    }
 }

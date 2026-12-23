@@ -220,6 +220,13 @@ struct SLimLwtOptions {
             char m_text[120];
             char m_format[24];
         };
+        struct {
+            int m_trip;
+            int m_pointAmount;
+            int m_points[32];
+            int m_first;
+            int m_last;
+        };
     };
     char m_name[112];
 };
@@ -296,6 +303,36 @@ private:
     int m_first;
     int m_last;
     int m_unused[9];
+};
+
+struct SLimRoad {
+    int m_0;
+    unsigned short m_4;
+};
+
+struct SLimPosition {
+    int m_x;
+    int m_y;
+};
+
+struct SLimPoiMessage {
+    SLwtMessage m_header;
+    int m_error;
+    int m_category;
+    SLimPosition m_position;
+    int m_24;
+    int m_distance;
+    short m_angle;
+    char m_name[120];
+    char m_text[256];
+    char m_town[120];
+    char m_street[120];
+    char m_house[120];
+    SLimRoad m_road;
+    int m_region;
+    int m_isValid;
+    int m_hasParts;
+    char m_parts[4];
 };
 
 class CLwtSender {
@@ -505,6 +542,7 @@ private:
     int m_isMediumNeeded;
 };
 
+int sendLimRequest(const SLimRequest *request) __asm__("FUN_09393f04");
 extern SLimTrace limTrace __asm__("d_09d46a54");
 extern SLaneConfig laneConfig __asm__("d_098749e8");
 
