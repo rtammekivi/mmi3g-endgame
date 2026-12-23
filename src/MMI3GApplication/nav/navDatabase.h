@@ -68,4 +68,14 @@ extern SNavJob navJob __asm__("d_09d22aa4");
 extern int isNavJobActive __asm__("d_09d2360c");
 extern const CNavTraceChannel navInfo __asm__("d_09a5be28");
 
+inline int getDatabaseChunkCount()
+{
+    return xacHeader->m_chunkCount;
+}
+
+inline int getStartChunk()
+{
+    return navJob.m_chunk;
+}
+
 #endif

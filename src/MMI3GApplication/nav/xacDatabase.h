@@ -9,7 +9,7 @@ struct SXacRecord {
     int m_size;
     int m_12[3];
     char m_24;
-    char m_kind;
+    unsigned char m_kind;
     short m_id;
     short m_part;
     short m_30;
@@ -78,10 +78,13 @@ struct SXacPlaces {
 };
 
 struct SXacHeader {
-    char m_0[156];
+    char m_0[132];
+    char m_name[24];
     short m_chunkCount;
     unsigned short m_blockCount;
-    char m_160[500];
+    char m_160[76];
+    SXacRecord m_layers[4];
+    char m_364[296];
     int m_groups;
     char m_664[28];
     int m_groupInfos;
