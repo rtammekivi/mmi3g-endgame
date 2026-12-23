@@ -58,6 +58,7 @@ public:
     void endGroup() __asm__("FUN_0930beb0");
     void beginMapDrawing() __asm__("FUN_093070a4");
     void beginModelDrawing(const SGGlobeStyle *style) __asm__("FUN_09307cd4");
+    void drawTexturedFaces() __asm__("FUN_093099c0");
     void endMapDrawing() __asm__("FUN_09307380");
     void releaseSurface() __asm__("FUN_09306fe0");
     void createSurface(const CScreenSize &size) __asm__("FUN_09307b70");

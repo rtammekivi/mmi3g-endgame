@@ -160,6 +160,8 @@ public:
     SGFacePosition &operator[](int index) __asm__("FUN_092a007c");
 };
 
+class CGTextureManager;
+
 class CGFaceRenderer {
 public:
     SGWindowPosition windowPosition(const SGFacePosition &position) const __asm__("FUN_092adefc");
@@ -224,6 +226,7 @@ public:
     int project(CGCornerPoints &points, const CGFaceRenderer &renderer) const __asm__("FUN_092aefa8");
     void setDepth(float depth) __asm__("FUN_092acf60");
     void drawOn(CGFaceRenderer *renderer) const __asm__("FUN_092ae844");
+    void draw(CGTextureManager *textures, float yaw, float pitch, int isShadow) __asm__("FUN_092accb0");
     void draw(CGFaceRenderer *renderer, float yaw, float pitch, const SGFacePosition &position, int isShadow) __asm__("FUN_092acaa8");
     void drawFading(CGFaceRenderer *renderer, float yaw, float pitch, const SGFacePosition &eye, const SGFaceCenter &center, float radius, int isShadow)
         __asm__("FUN_092acce4");

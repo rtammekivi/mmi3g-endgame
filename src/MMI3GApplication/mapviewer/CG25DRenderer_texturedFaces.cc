@@ -1,7 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: __fpscr_values=0x09a61230 memset=0x0804b7cc _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN7CHBListIP14CGTexturedFaceEixEi=0x092e4228 _ZN11CGFaceOrderC1ERKS_=0x092ad08c _ZN11CGFaceOrderC1ERK13SGGlobeVector=0x092ad074 */
 #include "CG25DRenderer.h"
-#include "CGFaceRenderer.h"
+#include "CGTexturedFaceList.h"
 #include "CHBTrace.h"
 
 extern "C" double sqrt(double value) __asm__("FUN_08048dcc");
@@ -35,32 +35,7 @@ enum {
 extern const CHBTraceInfo traceRenderTexturedFaces __asm__("d_09d8a2ec");
 extern int screenFaceDepth __asm__("d_09a5f688");
 
-template <> CGTexturedFace *&CHBList<CGTexturedFace *>::operator[](int index);
-
-typedef CHBList<CGTexturedFace *> CGTexturedFaceList;
-
-class CGFaceOrder {
-public:
-    explicit CGFaceOrder(const SGGlobeVector &direction);
-    CGFaceOrder(const CGFaceOrder &other);
-
-private:
-    float m_x;
-    float m_y;
-};
-
-void sortFaces(CGTexturedFaceList &faces, const CGFaceOrder &order) __asm__("FUN_092fb988");
 void placeShadows(const SGLightVector &light, float yaw, float pitch) __asm__("FUN_092acea0");
-
-static inline CGTexturedFaceList &faces(const SGGlobeContext &context)
-{
-    return reinterpret_cast<CGTexturedFaceList &>(*context.m_images);
-}
-
-static inline double radians(double degrees)
-{
-    return degrees * 3.14159265358979323846 / 180;
-}
 
 void CG25DRenderer::drawTexturedFaces()
 {
