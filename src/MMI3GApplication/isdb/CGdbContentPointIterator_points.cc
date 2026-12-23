@@ -10,16 +10,6 @@ extern const char s_false[] __asm__("s_099f5008");
 extern const char s_illegalState[] __asm__("s_099f507c");
 extern const char s_defaultCase[] __asm__("s_099f50cc");
 
-#define READ_POINT(x, y) \
-    do { \
-        ReadFunction function; \
-        if (m_reader.m_function & 1) \
-            function = *reinterpret_cast<ReadFunction *>(*reinterpret_cast<char **>(reinterpret_cast<char *>(this) + m_reader.m_offset) + m_reader.m_function - 1); \
-        else \
-            function = reinterpret_cast<ReadFunction>(m_reader.m_function); \
-        function(reinterpret_cast<char *>(this) + m_reader.m_offset, x, y); \
-    } while (0)
-
 void CGdbContentPointIterator::nextTriangleState(int edge)
 {
     switch (m_triangleState * 2 | edge) {
@@ -280,10 +270,10 @@ void CGdbContentPointIterator::calculateBounds()
             if (top < y)
                 top = y;
         }
-        m_left = (left << m_shift) + m_xOffset;
-        m_bottom = (bottom << m_shift) + m_yOffset;
-        m_right = (right << m_shift) + m_xOffset;
-        m_top = (top << m_shift) + m_yOffset;
+        m_lowerLeft.m_x = (left << m_shift) + m_xOffset;
+        m_lowerLeft.m_y = (bottom << m_shift) + m_yOffset;
+        m_upperRight.m_x = (right << m_shift) + m_xOffset;
+        m_upperRight.m_y = (top << m_shift) + m_yOffset;
         m_pointIndex = m_pointAmount;
     }
 }

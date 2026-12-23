@@ -5106,6 +5106,8 @@ split src/MMI3GApplication/hydra/CGTaskQueueCreate.cc
 split src/MMI3GApplication/hydra/CGTaskQueueBase.cc
 split src/MMI3GApplication/hydra/CGTaskWorkerThread.cc
 split src/MMI3GApplication/hydra/CGTestOpenFromFileTask.cc
+split src/MMI3GApplication/hydra/CGdbTmcRangeReader.cc
+split src/MMI3GApplication/hydra/CBlockIterator_packedPoint.cc
 split src/MMI3GApplication/nav/CStreetInfoList.cc
 split src/MMI3GApplication/tuner/CGAMFMTunerConfig.cc
 split src/MMI3GApplication/tuner/CGAMFMTunerDevCtrl.cc
@@ -5822,6 +5824,8 @@ split src/MMI3GApplication/isdb/CGdbRoutePosition.cc
 split src/MMI3GApplication/isdb/CGdbRefFinder.cc
 split src/MMI3GApplication/isdb/CISLitCodeTable.cc
 split src/MMI3GApplication/isdb/CGdbCursor_dtor.cc
+split src/MMI3GApplication/isdb/CGdbContentPointIterator_reset.cc
+split src/MMI3GApplication/isdb/CGdbContentPointIterator_open.cc
 split src/MMI3GApplication/nav/CRGLaneInfoCalc_dtor.cc
 split src/MMI3GApplication/nav/CRGRPE_state_dtors.cc
 split src/MMI3GApplication/nav/CRGXacMap_dtor.cc

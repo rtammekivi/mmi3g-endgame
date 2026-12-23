@@ -5450,3 +5450,16 @@ Differences are the number of instructions of the best draft that differ. The fl
 - `08f2f5e4` (`CGraIZServer::measureArms`): same instructions and size, but `xx`, `yy` and the first eigenvalue sum use `r10`, `r11`,
   `r9` in the firmware and `r9`, `r10`, `r12` in ours. The variables are reused through the function (the coordinate offsets are
   `xx`/`yy`, the axis is the last loop's difference). Ruled out: separate variables, declaration orders.
+
+## Tile geometry (0x9250000-0x9253fff, `isdb/`, `hydra/`)
+
+- `0925001c`, `092500e4`, `092501b0` (`CGdbBagContent::setElements`, `setStrings`, `setAdditionalNames`): the code of
+  `setText` with a second check in the else branch; only r9/r10 (trace info, offset) are swapped (8 lines). Ruled out:
+  both trace header styles, declaration places, early return, inverted branches.
+- `09250d54` (`get_lbits`): `count = -end & 7`, `255 >> (position & 7)` in every case; 19 lines differ, all from
+  `position & 7` staying a second register instead of r5.
+- `09250f64` (`readExtra`): only the default case differs (29 lines), registers of the rest count and the addresses.
+- `09252490` (`CGdbTmcRangeReader::next`): 7 lines. The reader address is hoisted either above the list test or into the
+  sub-branches; the firmware computes it once per arm.
+- `09253334` (`open`): 3 lines, `m_pointBits` keeps `extu.b` before the store. `09253418` (`close`): 9 lines, the
+  order of the reader copy among the zero stores.
