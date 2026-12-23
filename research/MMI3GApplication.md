@@ -2973,9 +2973,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked: `08945b68` (TV tuner `requestReadBuffer`, 876 bytes): one delay slot. The branch to the "UNDEFINED" arm of
   the station list keeps its slot empty in the original, ours moves `mov r14,r10` from the arm into it. Ruled out: type
   and place of the count and the index, list and element references, a temporary or named string, `do`/`while`.
-- Parked: `08950664` (version information `requestReadString`, 2968 bytes): only case `0x100d` differs, by registers. The
-  original has `line` in `r8`, `position` in `r9` and `file` in `r10` and stores `file` as the zero status of the open error; ours
-  rotates the three. Ruled out: order and place of `found`, `position` and `file`, `continue`, `found` in the loop condition.
 - Parked: `08944048` (system, `requestReadString`): only the two address loops differ, the list reference and the
   `part` string swap `r11` and `r12`. Ruled out: `do`/`while`, `i` or a reference to `part` declared outside, the list as a
   pointer or bound after the state test, `int` casts of the bytes.

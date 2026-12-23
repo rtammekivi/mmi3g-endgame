@@ -7187,6 +7187,7 @@ split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlAmFmRadio_factor.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlBase_ctor.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlRadioUnit_request.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlVersionInfos_readBuffer.cc
+split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlVersionInfos_readString.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlVersionInfos_events.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlBluetooth_request.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlHdd_reportPath.cc

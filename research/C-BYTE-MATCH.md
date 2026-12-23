@@ -9970,3 +9970,20 @@ from the final code.
   first in insn order and the scheduler hoists that one. Plain member assignments in field order (`time.m_hour = 13;
   time.m_minute = 1; ...`) gave the firmware's loads; the order of the neighbouring int stores then followed from the
   source order alone (MMI3GApplication `CSPHTmcShmPresCtl::requestSetDeactivated`).
+- **After `if (p == 0)` the zero stored in that arm is `p`'s register in the firmware, ours stores another zero
+  variable's**: cse merges the tested register with every register known to be zero and keeps as the canonical one the
+  register whose last mention comes latest in insn order. Earlier zero-initialised locals that are used after `p`'s
+  last use win over `p`, whatever the source passes. A mention of `p` behind their last uses (`file = 0;` at the end
+  of the block, dead and removed later) makes `p` the stored register and fixed the rotation of three callee-saved
+  registers (MMI3GApplication `CEngineeringAccessPresCtrlVersionInfos::requestReadString`).
+- **A small local buffer at a lower frame offset than a large one declared before it**: freed temp slots of earlier
+  blocks are merged when adjacent (two 4-byte string slots of an earlier `case` give one 8-byte slot), and a `char`
+  array reuses any free slot that is large enough. Declare the buffer in the block that uses it, after the earlier
+  blocks' temporaries are freed; declared at the top of the case it takes the merged slot before the first string
+  of the case can reuse it (same function).
+- **`p + 10` used twice comes out in `p`'s own register with no copy**: the source advanced the variable (`p += 10;`
+  then `p` twice). Two `p + 10` make a block-local pseudo that local-alloc gives the first free callee-saved register
+  before the global `p` has one (same function).
+- **Which of two masks is loaded once and which for every use** (`mov #15,r2` once, `mov.w 0xf0` three times): the
+  statement order. `x10 = (x & 0xf0) >> 4; x1 = x & 15;` per value gave the firmware's loads, all ones digits first
+  and all tens after gave the opposite (same function).
