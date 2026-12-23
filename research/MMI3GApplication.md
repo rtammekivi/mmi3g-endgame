@@ -3184,21 +3184,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     calls in separate blocks. The firmware also stores `name[5] = 0` from its own constant although the
     available count is zeroed just before. Ruled out: the count declared after the name store (8 bytes
     longer).
-  - `089256c8` (Bluetooth debug `processEvent`, 1274 instructions): drafted, 89 lines differ, all register choice and
-    one store order. Shape: `EngKey key = ((long long)event.m_source << 32) + event.m_id`, `switch (event.m_id)` with
-    `case 0x80000001` (device list: `find`/`at`/`remove` loop over the pending requests, a jump table on the request
-    key `0x180000`-`0x180005`) before `case 0x80000000` (remote device info: `findAll` range `08925270` with destructor
-    `081135f0`, an inner loop choosing the request by address, then keys `0x180003`, `0x180004`, `0x180005`, default).
-    What matched it this far: the proxy result read through an inline `const int &result() const` (`mov.w #0x80,r0;
-    mov.l @(r0,r5)`), `int i; int infoResult; int listResult;` at function level in that order (slots 108, 112,
-    116), no reference locals for `m_bt` and `m_request`, `unsigned char` info fields appended to the `char` list
-    through temporaries, `0832bf24` for the byte lists and `09079034` taking `const unsigned char &`, the info arm of
-    `0x180003` as `if (r == 1) else if (r != 0) error else`. Left: the request key sits in r6/r7 (ours r3/r4, tied to
-    the range subtraction), `&m_pending` and the index are r8/r9 swapped, the address compare is `cmp/eq r2,r1` with
-    the member loaded first, and every `i` store stays ahead of the following count load (ours sinks it into the
-    branch's delay slot). Ruled out: a `const int &` index parameter and `(void)&i` (both fix the store order but
-    rotate the second loop's index load), a key accessor by reference or value, one function-level key variable,
-    `-fno-gcse`, swapped compare operands (loads match, operands reversed).
   - `0898b7ec` (`CTelephonyCallListsImpl::updateMELists`, the call list response, 1457 instructions): drafted, same
     size and frame, about 200 lines differ once r0-r3 are ignored, nearly all of it which scratch register reload
     takes. The firmware's reload registers go round r1, r2, r3; the draft never needs a third one, so its ring is

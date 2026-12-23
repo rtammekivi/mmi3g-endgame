@@ -10367,3 +10367,17 @@ from the final code.
 - A store left in one arm only (`bf` without delay slot, then the store) where ours has it in the slot of `bf.s`:
   the firmware assigns the constant in the arm (`if (m == 0) { value = 0; ... } else { value = 1; ... }`), ours
   copied the member first (`value = m; if (value == 0)`).
+- A key held in `r6`/`r7` through a 64-bit `switch` (ours `r3`/`r4`), and the range subtraction tied to the constant
+  (`mov.l const,r3; ... addc r6,r3`): the default arm passes the same key to a variadic trace
+  (`trace.error("... (%llx) ...", m_request.key)`), so the pseudo is preferred into the third argument pair and stays
+  live past the subtraction. The copy into `r6`/`r7` is a no-op and leaves no instruction: read the format string of
+  every trace call for arguments the listing does not show (`089256c8`).
+- Two callee-saved registers swapped between a hoisted address and a short-lived index: the index is one function-level
+  variable shared by two `case` blocks (`index` in one, the found position in the other), which lowers its priority
+  below the address. Two values in the same register in different arms are probably one variable (`089256c8`).
+- A store to a spilled local kept ahead of the next frame load (`add #1,r2; mov.l r2,@(r0,r14); mov.l @(8,r14),r1;
+  cmp/ge`) where ours loads first and sinks the store into the branch's delay slot: the loaded value is read through
+  an inline accessor (`devices.count()`, `range.end()`), whose `this->m_count` cannot be told apart from the local's
+  slot, so the scheduler keeps the order. A direct `devices.m_count` is known not to overlap (`089256c8`).
+- `cmp/eq r2,r1` with the left operand loaded first where ours has `cmp/eq r1,r2`: the compare is in an inline
+  function taking both by value and comparing them the other way round (`089256c8`).
