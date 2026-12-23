@@ -22,6 +22,9 @@ public:
     unsigned readNumberOfPoints(unsigned elementIndex) const __asm__("FUN_0924c0d0");
     unsigned readNumberOfNames(unsigned elementIndex) const __asm__("FUN_0924cbf4");
 
+    bool readNamedElement(unsigned index, unsigned short &element, unsigned short &name, unsigned short *count) const
+        __asm__("FUN_0924ca4c");
+
     int m_4;
     const void *m_tile;
     const CGdbTileElements *m_elements;

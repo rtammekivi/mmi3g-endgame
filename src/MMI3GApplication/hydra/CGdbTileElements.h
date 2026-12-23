@@ -43,7 +43,10 @@ struct SGdbTileElement {
 enum { GdbArea = 0, GdbWay = 1, GdbPoint = 2 };
 
 struct SGdbTileIndexEntry {
-    int m_0[3];
+    unsigned short m_element;
+    unsigned short m_text;
+    int m_4;
+    unsigned char m_name;
 };
 
 int compareNameParts(const char *first, const char *second) __asm__("FUN_0924f828");
@@ -53,9 +56,14 @@ public:
     const SGdbTileElement *getElement(unsigned index) const __asm__("FUN_0924b600");
     const SGdbTileIndexEntry *getIndexEntry(unsigned index) const __asm__("FUN_0924b688");
     const char *getString(unsigned index) const __asm__("FUN_0925043c");
-    int compareNames(const SGdbTileElement *element, int name, const CGdbTileElements *otherElements,
-                     const SGdbTileElement *otherElement, int otherName) const __asm__("FUN_0924f878");
+    int compareNames(const SGdbTileElement *element, unsigned short name, const CGdbTileElements *otherElements,
+                     const SGdbTileElement *otherElement, unsigned short otherName) const __asm__("FUN_0924f878");
 
+    unsigned short getNamedElement(unsigned index) const
+    {
+        const char *elements = reinterpret_cast<const char *>(this) + m_nameOrderOffset;
+        return reinterpret_cast<const unsigned short *>(elements)[index];
+    }
     int hasPoints() const { return m_numberOfPoints != 0; }
     int hasWays() const { return m_numberOfWays != 0; }
     int hasAreas() const { return m_numberOfAreas != 0; }
@@ -64,7 +72,7 @@ public:
     unsigned char m_version;
     unsigned char m_5;
     unsigned short m_numberOfElements;
-    unsigned short m_8;
+    unsigned short m_numberOfNamedElements;
     unsigned short m_numberOfIndexEntries;
     unsigned short m_firstPoint;
     unsigned short m_firstWay;
@@ -81,7 +89,9 @@ public:
     unsigned short m_numberOfBridges;
     unsigned short m_38[27];
     unsigned short m_elementOffset;
-    int m_96[4];
+    int m_96;
+    int m_nameOrderOffset;
+    int m_104[2];
     int m_indexOffset;
 };
 
