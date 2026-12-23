@@ -296,7 +296,6 @@ Patterns: a shared zero between `ret` and a loop index is `i = ret;` with the gu
 - `sISCore_CBGetVersionList` (`0x2e7b0`): ours/original 374/369 insns, 75 diff blocks; Ghidra-shaped draft, frame 28 vs 44 and `movt`/`or` where the original has `negc` state tests.
 - `ISCore_Init` (`0x2f0bc`): ours/original 577/589 insns, 71 diff blocks; Ghidra-shaped draft, 12 insns short (inlined helper calls without arguments in the decompile).
 - `ISCore_DeInit` (`0x2f578`): ours/original 295/298 insns, 51 diff blocks; Ghidra-shaped draft, frame 8 vs 4 and `s = *pp` held in `r9` against `r8`.
-- `ISCore_SetNeedVerStr` (`0x2ff80`): ours/original 216/217 insns, 48 diff blocks; hand draft, block order matches (`switch` on the parse result with `default` last), the original re-tests `ver != NULL` inside the inlined helper (`tst r11,r11`) and `mov r4,r8` sits after the saves. Seventeenth pass: the remaining differences are the epilogue copies GCC puts into the first error arms where the original branches to one shared epilogue (`bra`), not only the `ver` re-test.
 
 ## Sixteenth pass A
 

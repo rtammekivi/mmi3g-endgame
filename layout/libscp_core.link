@@ -498,6 +498,7 @@ object iscore_addcheck .text 0002fa3c 0002fb78 .rodata 00051d84 00051e9c
 object iscore_setcheckresult .text 0002fb78 0002fd1c .rodata 00051e9c 0005200c
 object iscore_addpostcheck .text 0002fd1c 0002fe70 .rodata 0005200c 0005214c
 object iscore_setdefvernum .text 0002fe70 0002ff80 .rodata 0005214c 0005224c
+object iscore_setneedverstr .text 0002ff80 00030198 .rodata 0005224c 000523bc
 object iscore_setneedvernum .text 00030198 000302a8 .rodata 000523bc 000524bc
 object iscore_checkneedvernum .text 000302a8 000303e4 .rodata 000524bc 000525a8
 object iscore_checkdefvernum .text 000303e4 00030540 .rodata 000525a8 0005268c
