@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: strcmp=0x0804bcd4 strchr=0x0804a550 stricmp=0x0804a764 */
+/* asmtree-syms: strcmp=0x0804bcd4 strrchr=0x0804a550 stricmp=0x0804a764 */
 #include "SotAcdCDConfig.h"
 #include "SotTrace.h"
 
@@ -25,7 +25,7 @@ extern const char s_old[] __asm__("s_09925c24");
 extern const char s_configured[] __asm__("s_09925c28");
 
 extern "C" {
-char *strchr(const char *text, int character);
+char *strrchr(const char *text, int character);
 int strcmp(const char *a, const char *b);
 int stricmp(const char *a, const char *b);
 }
@@ -63,7 +63,7 @@ int SotAcdCDConfig::configure()
             return 0;
         }
         if (count < MaxFiles) {
-            char *extension = strchr(name, '.');
+            char *extension = strrchr(name, '.');
             if (extension && !stricmp(extension + 1, s_extension)) {
                 if (time != m_files[count].time() || size != m_files[count].size()
                     || strcmp(m_files[count].name(), name)) {
