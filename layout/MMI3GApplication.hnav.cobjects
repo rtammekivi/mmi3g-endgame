@@ -9554,6 +9554,7 @@ split src/MMI3GApplication/navcore/dbm/dbmBlockRelease.cc
 split src/MMI3GApplication/navcore/dbm/dbmFeDistance.cc
 split src/MMI3GApplication/navcore/dbm/dbmCorridorLayers.cc
 split src/MMI3GApplication/navcore/dbm/dbmLayerWalk.cc
+split src/MMI3GApplication/navcore/dbm/dbmLayerLoading.cc
 split src/MMI3GApplication/navcore/dbm/dbmNextBlock.cc
 split src/MMI3GApplication/navcore/dbm/dbmOpenDatabase.cc
 split src/MMI3GApplication/navcore/dbm/dbmHandle.cc

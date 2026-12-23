@@ -9765,3 +9765,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   fetch stops the copy of both loop tests; in a loop without an inner loop the macro compiles like the plain form.
 - An inline helper returning `short` (or `bool`) instead of `int` keeps the caller's `tst` of a constant result; returned as `int` the jump is threaded.
 - An index that is sign-extended at every use (`add #1,r7; exts.w r7,r0`) instead of once per step is a one-member struct (`struct { short m_index; }`).
+- **Callee addresses loaded again halfway through one condition chain** (`if (a() && b() && !c()) d();` with `a`'s address fetched twice) are the seams of
+  inlined predicates: write each as an inline returning 1/0 at every exit; the joined labels end cse's path there (dbmLayerLoading.cc, 63 to 12).
+- **`mov.w =off,rN; mov.l =sym,r1; add r1,rN` where ours loads the folded `sym+off`**: combine folds the sum only inside one basic block, so the base pointer is a
+  local set in an earlier block (before a loop) that gets no hard register and is rematerialised at its use.
