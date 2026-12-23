@@ -74,8 +74,6 @@ firmware file.
   are swapped, which reorders the prologue, and the firmware moves `text` through r0.
 - `FUN_00012c10` (SCF): 131 halfwords differ. The firmware keeps the `added` flag and the key array pointer in stack
   slots and the count pointer in r13.
-- `FUN_00014f94` (TEF line reader): 854 of 856 halfwords, 417 differ. The firmware has `mov.l @(36,r14),r0` in the `bt.s`
-  slots at `0x1527e` and `0x15466`; in the raw phonetic arm `text` is in r2 and `*ortho` in r1.
 - `StarRec_IoHeaderGet` (`0x1c134`): only a distant draft.
 - `StarRec_ANS_Encoder_Encode` (`0x3559c`): an early draft had 1061 of 1112 halfwords; the statuses of its early returns
   were guesses.
