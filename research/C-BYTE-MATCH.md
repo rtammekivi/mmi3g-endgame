@@ -10642,3 +10642,11 @@ from the final code.
   as the last statement of a `while` on the same condition.
 - Four pointer parameters tested with one branch each to a shared `ret = 2` are four `else if` arms; `a == NULL ||
   b == NULL || ...` is folded into `movt`/`or` pairs.
+- **A function reading another C object's `char buf[11] = ""` image or its string literals**: it was in the same
+  source file. Add it to that file and widen the object's `.text`/`.rodata` span in the link layout; the 11-byte
+  initialiser image and equal literals are then shared as in the original.
+- **A preset result (`ret = 5`) scheduled into the middle of a block that is repeated at two places, with the
+  failure writing `ret = 3` straight into the caller's variable**: the block is written out at both places (or is a
+  macro), not an inlined helper; a helper's own result variable keeps a `tst`/`mov #3` pair behind it.
+- A failure jump that goes straight to the epilogue past the `if (ret != 0 && msg != NULL)` cleanup: the cleanup
+  sits inside the `if (ret == 0)` block that allocates.
