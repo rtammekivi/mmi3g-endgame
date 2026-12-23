@@ -11187,3 +11187,9 @@ from the final code.
   cannot be a stack slot and drops the dependence. `T *m = h;` in the source copies it after the function-begin note,
   the base is unknown and the dependence is there. Compare the `dep` columns of `-fsched-verbose=6 -dR`
   (`sMonitorSvc_CBStopLogToFile` 10 to 0, `sMonitorSvc_CBDeleteLogToFile` 12 to 0, libscp_core).
+- A search loop whose entry test compares the index's own zero (`mov #0,r7; cmp/hs r3,r7`) where ours compares `ret`,
+  the older zero that lives to the `return`: `register unsigned int none __asm__ ("r7"); none = 0; for (i = none, ...)`,
+  pinned to the register the index has anyway. cse keeps the hard register as the source and reload coalesces the copy; an
+  empty `asm` on `ret` or on the index changes their priorities instead (`SysCallMgr_RecvResp`, `SysCallMgr_Send`).
+- Zero stores in a loop that pass the reload of the loop bound (`mov.l @r8,r1` between them): the fields behind it are
+  pointers, not integers; the bound is an integer load and waits for the integer stores (`SysCallMgr_Init`).

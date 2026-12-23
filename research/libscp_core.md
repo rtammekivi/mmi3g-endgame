@@ -239,9 +239,6 @@ generated from the firmware file.
 
 Matched: `sEventMgr_NewEvtItem` (`FUN_000363e0`, 0x363e0), `SysCallMgr_DeInit` (0x34930).
 
-Parked drafts (instruction count ours/original, main difference):
-
-- `SysCallMgr_RecvResp` (`0x34e28`): 1 halfword left. Shape that gets there: else-if chain with `ret = N;` ahead of each `CDispatcher_SendError2Router`, the slot search with its own `found` pointer and `id = resp->id` local (`for (i = 0, found = NULL; i < m->count; i++) if (id == m->entries[i].id) { found = &m->entries[i]; i = m->count; }`, then `entry = found`), `text[0] = empty[0]; memset(text + 1, 0, 127)` with `empty` (`d_00054710`, 128 bytes, also used by `syscallmgr_abortsyscall.c`) defined after the function so the read is not folded, strings as arrays in rodata order. Open: the loop pretest is `cmp/hs r3,r7` (`i`) in the original and `cmp/hs r3,r11` in ours, cse takes `ret` for the zero. An inline lookup with `RespMgr *const m`, `i` initialised at its declaration, `ret = MutexWait()`, `int i` and `m->count > i` do not change it.
 
 Patterns: a shared zero between `ret` and a loop index is `i = ret;` with the guard written `if (i < count)` (`cmp/hs count,ret`), not `count != 0` (`SysCallMgr_DeInit`); a test of `*pp` followed by `m = *pp` in the else block copies the load into the callee-saved register after the test.
 
@@ -259,7 +256,6 @@ Patterns: a shared zero between `ret` and a loop index is `i = ret;` with the gu
 
 ## Sixteenth pass A
 
-- `SysCallMgr_Send` (`0x35318`): ours/original 453/453 insns, 73 diff blocks; hand draft from the decompile, the original keeps `ret` in `r13` while ours spills it to a frame slot behind `text[256]` (`mov.l r1,@(r0,r14)`), `id` in `r8` in ours. Seventeenth pass: `register int ret __asm__("r13")` drops the function to 412 insns (the pinned register is treated as live across the calls and the compare folds change); not a way to keep `ret` out of the frame.
 - `EventMgr_Send` (`0x366e8`): ours/original 368/375 insns, 56 diff blocks; hand draft, the large-frame slot offsets reach through `r8` in the original and `r9`/`r13` in ours, and ours adds a `bra`/`nop` pair plus a duplicated `getNext` failure tail.
 - `SpeechApiServer_Init` (`0x37c44`): ours/original 391/400 insns, 77 diff blocks; hand draft with the object split into header plus `SrvD data`, the original holds `d` in `r9`, spills `out` to `@(16,r14)` and returns the zero register (`mov r11,r0`), ours holds `d` in `r10`, `out` in `r13` and ends `mov #0,r0`.
 - `FUN_0003958c` (`0x3958c`, `sPosixQ_Setup(p, key, mode)`; Ghidra dropped `key`): ours/original 352/359 insns, 70 diff blocks; hand draft, the original keeps `err` in frame slot `@(16,r14)` (frame 20, reloaded into `r10` at the return) and preloads `ret = 4` in `r10`, ours keeps `err` in `r13` with frame 24. Eighteenth pass: `__asm__ ("" : "+m" (err));` after `err = 0` forces the slot (358 insns, 68 blocks, frame 24, `err` stored via `movt`), `volatile int err` gives 352 insns and 55 blocks; `ret` still sits in `r11` against `r10`.

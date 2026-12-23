@@ -598,11 +598,13 @@ object isrecognizer_deinit .text 00034874 00034930 .rodata 00054188 00054234
 object syscallmgr_deinit .text 00034930 00034b20 .rodata 00054234 00054390
 object syscallmgr_init .text 00034b20 00034e04 .rodata 00054390 0005466c
 object refcount_inc .text 00034e04 00034e28
+object syscallmgr_recvresp .text 00034e28 00034fc4 .rodata 0005466c 00054878
 object syscallmgr_processthread .text 00034fc4 00035134 .rodata 00054878 00054960
 object syscallmgr_resp .text 00035134 00035160
 object syscallmgr_abortall .text 00035160 00035208 .rodata 00054960 00054994
 object gcfstruct_build .text 00035208 000352c0
 object syscallmgr_header .text 000352c0 00035318
+object syscallmgr_send .text 00035318 000356c0 .rodata 00054994 00054d84
 object syscallmgr_callid .text 000356c0 00035728
 object syscallmgr_abortsyscall .text 00035728 00035864 .rodata 00054d84 00054dc4
 object gcfmsgmgr_discardall .text 00035864 000358ec
