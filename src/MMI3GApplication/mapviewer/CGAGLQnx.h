@@ -261,12 +261,16 @@ extern CHBMutex graphicsMutex __asm__("d_09d0c908");
 struct CGClearColor {
     CGClearColor(float red, float green, float blue, float alpha) __asm__("FUN_08cf9324");
 
-    unsigned char m_channels[4];
+    union {
+        unsigned m_value;
+        unsigned char m_channels[4];
+    };
 };
 
 class CGShadowImageMap {
 public:
     CGShadowImageMap() __asm__("FUN_08d0e4b0");
+    CGShadowImageMap(const CGShadowImageMap &other);
 
 private:
     int m_0[7];

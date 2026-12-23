@@ -10707,3 +10707,4 @@ split src/MMI3GApplication/mapviewer/CG3DRenderer_mesh.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer2_background.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer_memory.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_neighbours.cc
+split src/MMI3GApplication/mapviewer/CGTexRenderer_ctor.cc
