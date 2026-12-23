@@ -3717,8 +3717,6 @@ Parked:
   - A sweep of 29 optimisation flags improved none of `08fc5b34`, `08fd1080`, `08fd837c`, `08fe3bf8`, `08fe3c98`, `08fe3d38`,
     `08fe75e4`; `08fd54ac` only went from 43 to 41 lines with `-fforce-addr`.
 
-- `08c75524` (`CHBPOSIXDevice::find`): 10 instructions; `r11` and `r12` are swapped between the result and the index
-  parameter. Ruled out: about 50 forms of the loop, result variable, parameter types and declaration order.
 - `08c7c6b8` (time of day with a zone from microseconds): 28 instructions. Needs the literal `zone * 3600000000ULL`
   (a constant at `09808108`, so its own file with `.rodata=09808108`), a separate u64 `local`, and
   `remainder(local, 1000000)` before `seconds = local / 1000000`. The firmware keeps a second copy of `zone` in `r6`.
