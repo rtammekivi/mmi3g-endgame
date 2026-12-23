@@ -10701,3 +10701,6 @@ split src/MMI3GApplication/mapviewer/CG25DRenderer2_markers.cc
 0930c574 src/MMI3GApplication/mapviewer/CG25DRenderer_beginDrawing.cc .rodata=09a0c554
 split src/MMI3GApplication/mapviewer/CG25DRenderer_sky.cc
 split src/MMI3GApplication/mapviewer/CGRenderer_icons.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer_options.cc
+split src/MMI3GApplication/mapviewer/CG3DRenderer_coverage.cc
+split src/MMI3GApplication/mapviewer/CG3DRenderer_mesh.cc

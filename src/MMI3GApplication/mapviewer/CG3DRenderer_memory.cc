@@ -1,16 +1,8 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -fcheck-new -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZNK7CHBListIiEixEi=0x080d3950 _ZN7CG3DFogC1Ei=0x09353dd8 _Znwj=0x0807e738 pthread_mutex_lock=0x0804c770 pthread_mutex_unlock=0x0804bd28 __fpscr_values=0x09a61230 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN16SGGlobePixelRectC1Ev=0x080bbd60 */
+/* asmtree-syms: _ZNK7CHBListIiEixEi=0x080d3950 _ZN11CG3DTerrainC1Ei=0x09353dd8 _Znwj=0x0807e738 pthread_mutex_lock=0x0804c770 pthread_mutex_unlock=0x0804bd28 __fpscr_values=0x09a61230 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN16SGGlobePixelRectC1Ev=0x080bbd60 */
 #include "CG3DRenderer.h"
 #include "CGGMemTracker.h"
 #include "CHBTrace.h"
-
-class CG3DFog {
-public:
-    CG3DFog(int configuration);
-
-private:
-    int m_0[47];
-};
 
 struct SGStandardFile {
     int m_0;
@@ -181,9 +173,9 @@ void CG3DRenderer::prepareSurface()
     }
 }
 
-void CG3DRenderer::createFog(int configuration)
+void CG3DRenderer::createTerrain(int configuration)
 {
-    m_fog = new CG3DFog(configuration);
+    m_terrain = new CG3DTerrain(configuration);
 }
 
 void CG3DRenderer::createBuffer()

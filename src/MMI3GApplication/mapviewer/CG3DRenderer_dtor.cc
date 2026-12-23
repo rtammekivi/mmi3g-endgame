@@ -6,6 +6,6 @@ CG3DRenderer::~CG3DRenderer()
 {
     m_projection = 0;
     m_styles = 0;
-    if (m_vertices)
-        operator delete(m_vertices);
+    if (m_meshSource)
+        operator delete(m_meshSource);
 }

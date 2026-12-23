@@ -63,6 +63,11 @@ struct CG2DScrollState {
 
 class CGGRTextureName;
 
+struct CG3DRectangle;
+class CG3DRectangleSet;
+class CGGRTileList;
+template <class T> class CHBList;
+
 class CG2DRenderer : public CGGlobeRendererBase {
 public:
     virtual ~CG2DRenderer();
@@ -93,6 +98,8 @@ public:
     void drawGroup(CGGRImageInstanceGroup *group, const CScreenRect &area) __asm__("FUN_09312e70");
     void drawGroupShadows(CGGRImageInstanceGroup *group, const CScreenRect &area) __asm__("FUN_09312ed0");
     void createSurface() __asm__("FUN_09312cb8");
+    void render(const CGGRTileList &tiles, const CScreenRect &area, CGGlobeProjection *projection, int mode, CHBList<CG3DRectangle> &plain, CHBList<CG3DRectangle> &shadowed) __asm__("FUN_0931aa40");
+    void renderTiles(const CGGRTileList &tiles, CG3DRectangleSet &plain, CG3DRectangleSet &shadowed, const CScreenRect &area, CGGlobeProjection *projection, int mode) __asm__("FUN_0931a3f0");
     int invalidate(unsigned changes) __asm__("FUN_09313270");
 
 private:

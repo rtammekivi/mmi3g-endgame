@@ -5846,6 +5846,12 @@ Differences are the number of instructions of the best draft that differ. The fl
   `context` into `r9` ahead of `glShadeModel(GL_SMOOTH)` and compares the loop bound ahead of the moves of the two
   buffers. Points indexed through an inline `pointAt(i, outline)` and the count in a local are needed; accessor,
   reference and local forms of the graphics, loop forms and flags were tried.
+- `CG2DRenderer::render` (`0931aa40`, draft `CG2DRenderer_render.cc`): 16 of 140 lines, only the order of the last call:
+  the firmware loads its last stack argument ahead of the stack adjustment. Ruled out: other types for it, locals,
+  single flags.
+- `CG3DRenderer::fillMissing` (`092ffea8`, draft `CG3DRenderer_fillMissing.cc`): 39 lines. The firmware keeps the 0/1 of
+  `fillArrays(fine) && isCoarseFilled` in r10 and tests it again; all forms are threaded into two jumps. `-fno-gcse`
+  keeps the test but loses the function address in r11.
 - `0930e688` (CG25DRenderer::drawGroups, draft: view offset, area of (0, 0) and the device size, `draw` per group): 24
   lines. The firmware's (0, 0) is one `clrt; movt` value stored twice, apart from `i = 0`, and `&area` is recomputed in
   the loop. Ruled out: a named origin, `CScreenPoint()`, compares of the offset's address, the cse/gcse/loop flags.

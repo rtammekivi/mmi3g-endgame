@@ -53,9 +53,17 @@ struct SG3DMeshIndex {
         return *this;
     }
 
+    int isValid() const __asm__("FUN_093524c4");
+    int x() const { return m_cell.m_x; }
+    int y() const { return m_cell.m_y; }
+    int level() const { return m_level; }
+    void coarsen(int levels) __asm__("FUN_0935241e");
+
     SG3DPoint m_cell;
     int m_level;
 };
+
+template <> const SG3DMeshIndex &CHBList<SG3DMeshIndex>::operator[](int index) const;
 
 class CG3DMeshIndexList : public CHBList<SG3DMeshIndex> {
 public:
@@ -178,7 +186,29 @@ public:
     SGGlobePosition m_offset;
 };
 
-class CG3DFog;
+class CG3DTerrain {
+public:
+    CG3DTerrain(int configuration);
+    int levelCount(unsigned short &count) const __asm__("FUN_09353844");
+
+private:
+    int m_0[47];
+};
+
+typedef CHBList<SG3DTile *> CG3DTilePointers;
+
+template <> void CG3DTilePointers::insert(int index, int count, SG3DTile *const *values);
+int findTile(const CG3DTilePointers *tiles, SG3DTile *const *tile) __asm__("FUN_092f4f10");
+
+struct SG3DHeights;
+
+class CG3DMeshSource {
+public:
+    void fill(SG3DHeights &heights, const SG3DMeshIndex &index) __asm__("FUN_093549fc");
+
+    int m_0[66];
+    int m_isFilled;
+};
 
 class CG3DVertexCounts {
 public:
@@ -268,6 +298,9 @@ struct SG3DGrid {
 
 struct SG3DHeights {
     ~SG3DHeights();
+    int isValid(const SG3DMeshIndex &index) const __asm__("FUN_093535c4");
+    void prepare(const SG3DMeshIndex &index) __asm__("FUN_09353640");
+    void setValid(const SG3DMeshIndex &index) __asm__("FUN_093536c4");
     float at(int x, int y) const { return m_heights[(x & m_maskX) + (y & m_maskY) * m_rowLength]; }
 
     int m_rowLength;
@@ -318,7 +351,7 @@ public:
     void freeGraphicMemory() __asm__("FUN_092f78b0");
     void allocateGraphicMemory() __asm__("FUN_092f88e0");
     void prepareSurface() __asm__("FUN_092f4940");
-    void createFog(int configuration) __asm__("FUN_092f4a84");
+    void createTerrain(int configuration) __asm__("FUN_092f4a84");
     void createBuffer() __asm__("FUN_092f4adc");
     void initialize() __asm__("FUN_092f8c3c");
     void createTiles() __asm__("FUN_092f836c");
@@ -330,6 +363,9 @@ public:
         __asm__("FUN_092f5c00");
     void sleep() __asm__("FUN_092f7a24");
     void wakeUp() __asm__("FUN_092f8b38");
+    int fillArrays(const CG3DMeshIndexList &indices) __asm__("FUN_092fa7fc");
+    void selectTiles(CG3DTilePointers &tiles, CG3DMeshIndexList &indices) __asm__("FUN_09300690");
+    int isAreaCovered(const SGPolygonTile *const *tiles, unsigned count) const __asm__("FUN_092f69c0");
     void addImage(SGRendererImage *image) __asm__("FUN_09301870");
     void removeImage(SGRendererImage *image) __asm__("FUN_092ff834");
     int allocateTexture(const SGTextureSize &size) __asm__("FUN_092f6ab4");
@@ -356,13 +392,13 @@ private:
     int m_level;
     int m_viewScale;
     unsigned m_shadowTexture;
-    void *m_vertices;
+    CG3DMeshSource *m_meshSource;
     int m_3880;
     int m_isRectChanged;
     int m_3888[2];
     CGGlobeBufferedRect m_bufferedRect;
     int m_3912;
-    CG3DFog *m_fog;
+    CG3DTerrain *m_terrain;
     float m_lightX;
     float m_lightY;
     float m_lightZ;
