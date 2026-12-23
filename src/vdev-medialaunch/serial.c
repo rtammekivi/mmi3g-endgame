@@ -50,8 +50,8 @@ int serial_start_driver(struct ml_dev *dev)
     ml_log(0x8000, 1, 4, "Starting %s driver - Vendor 0x%x ( %s ) - Device 0x%x (%s)", cfg->driver, dev->vid,
            dev->manufacturer ? dev->manufacturer : "", dev->did, dev->product ? dev->product : "");
     argv[argc++] = cfg->driver;
-    if (drvopts != NULL && drvopts->serial_default == 0) {
-        argv[argc++] = drvopts->serial_args;
+    if (drvopts != NULL && drvopts->serial.set == 0) {
+        argv[argc++] = drvopts->serial.args;
     } else {
         sprintf(args, "%s", cfg != NULL && cfg->args != NULL ? cfg->args : "");
         argv[argc++] = args;
@@ -82,8 +82,8 @@ int serial_stop_driver(struct ml_dev *dev)
     struct ml_interest *n;
     int ret;
 
-    LIST_FOREACH(c, &clients, link) {
-        LIST_FOREACH(n, &c->interests, link) {
+    TAILQ_FOREACH(c, &clients, link) {
+        TAILQ_FOREACH(n, &c->interests, link) {
             if (n->dev == dev) {
                 if ((ret = add_removal_event(n, dev)) != 0)
                     ml_log(0x8000, 1, 2, "%s: add_removal_event failed! : <%s>", progname, strerror(ret));

@@ -20,3 +20,21 @@ int CLwtPhonemeReader::setTexts(SLwtPhonemeReply *reply, int country)
     }
     return size;
 }
+
+void SLwtPhonemeReply::init()
+{
+    m_type = 0;
+    m_isFound = 0;
+    m_index = 0;
+    m_language = 0;
+    m_hasPhonemes = 0;
+    m_amount = 0;
+    m_details[0] = 0;
+    m_name[0] = 0;
+    m_typeText[0] = 0;
+    m_groupText[0] = 0;
+    m_categoryText[0] = 0;
+    m_items->m_next = 0;
+    m_items->m_text[0] = 0;
+    m_items->m_phoneme[0] = 0;
+}

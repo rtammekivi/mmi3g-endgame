@@ -26,6 +26,10 @@ public:
     int m_validSize;
     int m_copiedSize;
     CSWDownloadRetryList m_retries;
+    char m_52[44];
+    CSWString m_oldVersion;
+    int m_108;
+    CSWString m_newVersion;
 };
 
 class CSWDownloadEventList {

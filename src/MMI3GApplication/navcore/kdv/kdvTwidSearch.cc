@@ -54,6 +54,10 @@ int pointDistance(const SKdvPoint *first, const SKdvPoint *second) __asm__("FUN_
 int sortedLevel(const STwidSort *sort) __asm__("FUN_08ed3734");
 int sortedCount(const STwidSort *sort) __asm__("FUN_08ed3774");
 void clearSort(STwidSort *sort) __asm__("FUN_08ed3802");
+int hasNoPoint(const SKdvPoint *point) __asm__("FUN_0827c2f0");
+int storeTwid(void *context, unsigned twid) __asm__("FUN_08ed3cc0");
+int twidsNear(const SKdvPoint *point, int distance, int bestDistance, unsigned *twids, int size,
+              int (*limitDistance)(int count, int nearest, int distance), const STwidFilter *filter) __asm__("FUN_08ed4734");
 int addTwidsNear(STwidSort *sort, const SKdvPoint *point, int distance, const STwidFilter *filter) __asm__("FUN_08ed420c");
 
 static inline int areBoth(int first, int second)
@@ -229,4 +233,41 @@ int findTwids(STwidSort *sort, int *result, const SKdvPoint *start, const SKdvPo
     if (result)
         *result = reason;
     return reason != 0;
+}
+
+struct STwidSortBuffer {
+    STwidSort m_sort;
+    SSortedTwid m_moreEntries[SORT_DEFAULT_COUNT - 1];
+};
+
+struct STwidStore {
+    int m_size;
+    int m_count;
+    unsigned *m_twids;
+};
+
+int twidsNear(const SKdvPoint *point, int distance, int bestDistance, unsigned *twids, int size,
+              int (*limitDistance)(int count, int nearest, int distance), const STwidFilter *filter)
+{
+    STwidSortBuffer buffer;
+    STwidStore store;
+    int reason;
+    STwidSort *sort = &buffer.m_sort;
+    if (isEither(!twids, !point) || hasNoPoint(point) || !size)
+        return -1;
+    initSort(sort, point, size);
+    findTwids(sort, &reason, point, 0, 0, distance, bestDistance, filter);
+    if (limitDistance && sort->m_count) {
+        int nearest = nearestDistance(sort, ENOUGH_TWIDS);
+        int limit = limitDistance(sort->m_count, nearest, distance);
+        if (limit < distance)
+            reduceToNearest(sort, limit, ENOUGH_TWIDS);
+    }
+    store.m_count = 0;
+    store.m_size = size;
+    store.m_twids = twids;
+    int error = finishSort(sort, storeTwid, &store);
+    if (error < 0)
+        return error;
+    return store.m_count;
 }

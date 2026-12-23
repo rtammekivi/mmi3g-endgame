@@ -1,126 +1,146 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-omit-frame-pointer -fno-defer-pop */
-#include "../../xaclib/xacEndian.h"
-#include "dbmLayers.h"
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fno-defer-pop */
+#include "dbmData.h"
 #include "dbmTrace.h"
 
-enum { BASE_LAYER = 1, MAX_LAYER = 4, NO_INDEX = 0xffff };
-enum { TYPE_REDUCED = 44, TYPE_LOADED = 45 };
-enum { PART_VIRTUAL = 0x40, PARTS_COMPLETE = 0x48 };
+enum { BASE_LAYER = 1, MAX_LAYER = 4 };
 
-struct SGroupBlock {
-    int m_unknown0[4];
-    unsigned m_size;
-    int m_unknown20[8];
-    unsigned short m_number;
+struct SLoadedLayer {
+    char *m_data;
+    unsigned short m_views;
 };
 
-extern STraceChannel traceDbmWarning __asm__("d_09a5be58");
-extern const char s_illegalType[] __asm__("s_09899a6c");
-extern const char s_illegalTypeBlock[] __asm__("s_09899a94");
-extern const char s_wrongNumber[] __asm__("s_09899aa4");
-extern const char s_outOfBounds[] __asm__("s_09899adc");
+extern SLoadedLayer *s_layers __asm__("d_09a5beac");
+extern short s_currentFe __asm__("d_09d22b98");
+extern const char s_addVirtualLayer[] __asm__("s_09899d2c");
+extern const char s_blockOutOfRange[] __asm__("s_09899d68");
+extern const char s_addBaseName[] __asm__("d_0989a1e8");
+extern const char s_addName[] __asm__("d_0989a214");
 
 int feIndex(int fe) __asm__("FUN_08eb5bf4");
-int isVirtualLoaded(int fe, int layer, short *found) __asm__("FUN_08ec448c");
+void getLayerBlocks(int fe, int layer, short *count, short *first) __asm__("FUN_08ea4090");
+int areNeighbours(int first, int second) __asm__("FUN_08278248");
+int isBaseLayerOnDisc(int fe, int views) __asm__("FUN_08ec499c");
+int isLayerOnDisc(int fe, short layer, int views) __asm__("FUN_08ec48a0");
+int hasViews(int views, unsigned short wanted) __asm__("FUN_08ead3b0");
+int removeViews(int views, unsigned short *current) __asm__("FUN_08ead470");
+int addViews(int views, unsigned short *current) __asm__("FUN_08ead4b0");
+void lockNdl(const char *name) __asm__("FUN_08ea3cac");
+void unlockNdl(const char *name, int line) __asm__("FUN_08ea3d14");
+void dropChecksum(SMemoryBlock *block) __asm__("FUN_08eae600");
+void updateChecksum(SMemoryBlock *block) __asm__("FUN_08eae668");
+int addVirtualLayer(int fe, short layer, int views, int loadedViews) __asm__("FUN_08ec4a44");
 
-static inline unsigned short swapShort(short value)
+static inline void addBaseLayer(int fe, int views)
 {
-    __asm__("swap.b %0,%0" : "+r"(value));
-    return value;
-}
-
-static inline int areDifferent(int first, int second)
-{
-    return first != second;
-}
-
-static inline short layerOfOffset(int fe, int offset)
-{
-    if (feIndex(fe))
-        return -1;
-    if (offset == -1)
-        return 1;
-    if (offset >= (int)s_dbmFes[fe].m_offsets[1])
-        return 2;
-    if (offset >= (int)s_dbmFes[fe].m_offsets[3])
-        return 3;
-    return offset >= s_dbmFes[fe].m_unknown16[1] ? 4 : -1;
-}
-
-static inline short loadedBaseLayer(int fe, int layer)
-{
-    int offset = 0;
-    unsigned short last = NO_INDEX;
-    if (feIndex(fe))
-        return -1;
-    const SMemoryBlock *memory = (const SMemoryBlock *)s_dbmFes[(short)fe].m_unknown104;
-    if (!memory->m_data)
-        return 0;
-    if (memory->m_type == TYPE_REDUCED)
-        return memory->m_unknown28 == 1 ? 1 : -1;
-    if (memory->m_type != TYPE_LOADED) {
-        dbmTrace(&traceDbmWarning, s_illegalType, fe);
-        traceBlock(s_illegalTypeBlock, memory);
-        return -1;
-    }
-    unsigned short count;
-    unsigned short first;
-    const char *block = memory->m_data;
-    unsigned size = memory->m_size;
-    getLayerBlocks(fe, BASE_LAYER, (short *)&count, (short *)&first);
+    short count;
+    short first;
+    short last;
+    if (feIndex(fe) < 0)
+        return;
+    getLayerBlocks(fe, BASE_LAYER, &count, &first);
+    unsigned short end = first + count;
+    lockNdl(s_addBaseName);
+    dropChecksum(&s_dbmData->m_layerBlock);
     unsigned short i;
-    for (i = 0; i < count; i++) {
-        if (!s_layers[first + i].m_data)
-            break;
-        last = i;
+    for (i = first; i < end; i++) {
+        if (s_layers[i].m_data)
+            addViews(views, &s_layers[i].m_views);
+        else
+            removeViews(views, &s_layers[i].m_views);
     }
-    if (i == NO_INDEX)
-        return 0;
-    if (i + 1 == count)
-        return 1;
-    i = 0;
-    do {
-        const SGroupBlock *group = (const SGroupBlock *)block;
-        int length = xacSwap32(group->m_size) + 20;
-        if (areDifferent(i + first, swapShort(group->m_number))) {
-            dbmTrace(&traceDbm, s_wrongNumber, i + first, swapShort(group->m_number));
-            break;
-        }
-        offset += length;
-        block += length;
-        if ((unsigned)offset > size) {
-            dbmTrace(&traceDbm, s_outOfBounds);
-            offset = size;
-            break;
-        }
-        i++;
-    } while (i <= last);
-    short found = layerOfOffset(fe, offset);
-    return !isEither(found == -1, found > layer);
+    getLayerBlocks(fe, MAX_LAYER, &count, &last);
+    last += count;
+    for (i = end; i < (unsigned short)last; i++)
+        removeViews(views, &s_layers[i].m_views);
+    updateChecksum(&s_dbmData->m_layerBlock);
+    unlockNdl(s_addBaseName, 828);
 }
 
-int isVirtualLoaded(int fe, int layer, short *found)
+static inline short addFromNeighbour(int fe, short layer, int views, int loadedViews)
 {
-    if (!found)
+    if (feIndex(fe) < 0)
         return -1;
-    *found = layer;
-    if ((unsigned short)(layer - 1) > MAX_LAYER - 1)
+    if (layer < BASE_LAYER || layer > MAX_LAYER)
         return -1;
     if (layer == BASE_LAYER)
+        return -1;
+    if (areNeighbours(fe, s_currentFe) > 0) {
+        if (isBaseLayerOnDisc(fe, views) > 0)
+            return 0;
+        if (isBaseLayerOnDisc(fe, loadedViews) > 0) {
+            addBaseLayer(fe, views);
+            return 0;
+        }
+    }
+    return -1;
+}
+
+static inline void addLayer(int fe, short layer, int views)
+{
+    short first;
+    short count;
+    short baseFirst;
+    short lastFirst;
+    short lastCount;
+    dbmTrace(0, s_addVirtualLayer, fe, layer, views);
+    if (feIndex(fe) < 0)
+        return;
+    if (layer < BASE_LAYER || layer > MAX_LAYER)
+        return;
+    getLayerBlocks(fe, layer, &count, &first);
+    getLayerBlocks(fe, BASE_LAYER, 0, &baseFirst);
+    getLayerBlocks(fe, MAX_LAYER, &lastCount, &lastFirst);
+    unsigned short total = lastFirst + lastCount - baseFirst;
+    unsigned short begin = first;
+    unsigned short blockCount = count;
+    unsigned short base = baseFirst;
+    unsigned short end = blockCount + begin;
+    unsigned short last = base + total;
+    if (end > (unsigned short)s_dbmHeader->m_groupCount || last > (unsigned short)s_dbmHeader->m_groupCount) {
+        dbmTrace(&traceNavError, s_blockOutOfRange, -1, 606, end, last, (unsigned short)s_dbmHeader->m_groupCount);
+        return;
+    }
+    lockNdl(s_addName);
+    dropChecksum(&s_dbmData->m_layerBlock);
+    if (begin > base) {
+        for (unsigned short i = base; i < begin; i++) {
+            if (hasViews(views, s_layers[i].m_views))
+                removeViews(views, &s_layers[i].m_views);
+        }
+    }
+    if (blockCount) {
+        for (unsigned short i = begin; i < end; i++) {
+            if (views != hasViews(views, s_layers[i].m_views))
+                addViews(views, &s_layers[i].m_views);
+        }
+    }
+    if (last > end) {
+        for (unsigned short i = end; i < last; i++) {
+            if (hasViews(views, s_layers[i].m_views))
+                removeViews(views, &s_layers[i].m_views);
+        }
+    }
+    updateChecksum(&s_dbmData->m_layerBlock);
+    unlockNdl(s_addName, 647);
+}
+
+int addVirtualLayer(int fe, short layer, int views, int loadedViews)
+{
+    if (feIndex(fe) < 0)
+        return -1;
+    if (layer < BASE_LAYER || layer > MAX_LAYER)
+        return -1;
+    if (isLayerOnDisc(fe, layer, views) > 0)
         return 0;
-    short i;
-    for (i = BASE_LAYER; i < layer; i++) {
-        if (i == BASE_LAYER) {
-            if ((~(unsigned)loadedParts(-1, fe, BASE_LAYER) >> 6 ^ 1) & 1) {
-                *found = i;
-                if (loadedBaseLayer(fe, layer))
-                    return 1;
-                break;
-            }
-        } else if (!(~loadedParts(-1, fe, i) & PARTS_COMPLETE)) {
-            *found = i;
+    short found = layer;
+    for (short i = BASE_LAYER; i < layer; i++) {
+        if (isLayerOnDisc(fe, i, loadedViews) > 0) {
+            found = i;
             break;
         }
     }
+    if (!addFromNeighbour(fe, found, views, loadedViews))
+        return 0;
+    addLayer(fe, found, views);
     return 0;
 }

@@ -146,11 +146,6 @@ behind the asm-first link (ndr's layout); C++ goes to source unit by unit (`rese
 Harman's process launch manager, C (GCC 3.4.4 `-O2`, srv-starter-ClientQNX's flags), 93 functions behind the
 asm-first link; functions go to C one file each (`research/srv-starter-QNX.md`).
 
-## vdev-medialaunch
-
-Harman's USB media device launcher, GCC 3.4.4 `-m4a`, 98 functions behind the asm-first link; functions go to C one
-file each (`research/vdev-medialaunch.md`).
-
 ## dev-mv2trace
 
 Harman's MV2 trace resource manager, C++ (libecpp-ne), 601 functions behind the asm-first link; functions go to C++

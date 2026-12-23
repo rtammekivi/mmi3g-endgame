@@ -38,7 +38,7 @@ extern "C" void *memset(void *to, int value, unsigned size);
 int sharedRegion(int region, void **address, unsigned *size) __asm__("FUN_08e82a30");
 int prepareMutex(SNavMutex *mutex) __asm__("FUN_08e88e3c");
 int isTraceActive(STraceChannel *channel) __asm__("FUN_08e8319c");
-void initSubArrays(SKdvData *data) __asm__("FUN_08ed68a8");
+void initSubArrays() __asm__("FUN_08ed68a8");
 void initTarget(SKdvTarget *target, int capacity, unsigned *twids) __asm__("FUN_08ecb88c");
 void initJobs(SKdvJob *jobs) __asm__("FUN_08ecffb4");
 void initTroubleLists(SKdvData *data) __asm__("FUN_08ed1e2e");
@@ -61,6 +61,69 @@ SAreaList *openAreaMemory() __asm__("FUN_08ed6468");
 void initMemoryKind()
 {
     s_isSmallMemory = ndlConfig.m_memoryKind == 2;
+}
+
+void initKdvData(SKdvData *data)
+{
+    int i;
+    unsigned *twids = 0;
+    memset(data, 0, sizeof(*data));
+    data->m_journey = 0;
+    data->m_hasGuidance = 0;
+    data->m_guidance.m_values[0] = 0;
+    data->m_guidance.m_values[1] = 0;
+    data->m_guidance.m_values[2] = 0;
+    data->m_guidance.m_values[3] = 0;
+    data->m_guidance.m_values[4] = 0;
+    data->m_guidance.m_values[5] = 0;
+    data->m_guidance.m_values[6] = 0;
+    data->m_guidance.m_values[7] = 0;
+    data->m_target = -1;
+    data->m_start = -1;
+    data->m_viaList = -1;
+    data->m_navOption = -1;
+    data->m_currentWay = -1;
+    data->m_currentTrip = -1;
+    data->m_way = 0;
+    initSubArrays();
+    for (i = 0; i < NAME_TARGET_COUNT; i++)
+        clearNameTarget(&data->m_nameTargets[i]);
+    twids = data->m_bigTwids[0];
+    for (i = 0; i < TARGET_COUNT; i++) {
+        initTarget(&data->m_targets[i], i < 60 ? 256 : i < 65 ? 16 : 1, twids);
+        if (i >= 60) {
+            if (i < 65)
+                twids += 16;
+            else
+                twids++;
+        } else
+            twids += 256;
+        data->m_references[i] = 0;
+    }
+    initJobs(data->m_jobs);
+    for (i = 0; i < NAV_OPTION_COUNT; i++)
+        initNavOption(&data->m_navOptions[i]);
+    initTroubleLists(data);
+    for (i = 0; i < 2; i++)
+        initRoute(&data->m_routes[i]);
+    for (i = 0; i < FIRST_FREE_WAY; i++)
+        initWay(&data->m_ways[i], 0);
+    for (i = FIRST_FREE_WAY; i < FIRST_SPARE_WAY; i++) {
+        data->m_wayUsages[i - FIRST_FREE_WAY] = 0;
+        data->m_unblockInfos[i - FIRST_FREE_WAY].m_way = -1;
+        data->m_wayOptions[i - FIRST_FREE_WAY] = 0;
+        initWay(&data->m_ways[i], 0);
+    }
+    for (i = FIRST_SPARE_WAY; i < WAY_COUNT; i++)
+        initWay(&data->m_ways[i], 0);
+    for (i = 0; i < 2; i++) {
+        memset(data->m_timestamps[i].m_name, 0, 14);
+        clearTimestampName(data->m_timestamps[i].m_name);
+        data->m_timestamps[i].m_state = 0;
+    }
+    data->m_base = data;
+    data->m_endMagic = KDV_END_MAGIC;
+    data->m_magic = KDV_MAGIC;
 }
 
 static inline void relocateKdvData(SKdvData *data)

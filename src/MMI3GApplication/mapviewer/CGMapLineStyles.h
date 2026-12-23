@@ -4,6 +4,7 @@
 #pragma interface
 #include "CGMapDrawContext.h"
 #include "CHBList.h"
+#include "CShortPoint.h"
 
 class CGMapLineDirection {
 public:
@@ -26,25 +27,23 @@ struct SGMapLineStyle {
     int m_isRounded;
 };
 
-class CGMapLineRange {
+class CGMapLineRange : public CHBList<CShortPoint> {
 public:
     ~CGMapLineRange();
-
-private:
-    char m_value[22];
 };
 
 class CGMapLineFlags {
 public:
     ~CGMapLineFlags();
 
-private:
-    char m_value[2];
+    signed char m_value[2];
 };
 
 struct SGMapLineEnd {
     int m_id[2];
     CGMapLineRange m_range;
+    int m_width;
+    short m_size;
     CGMapLineFlags m_flags;
 };
 

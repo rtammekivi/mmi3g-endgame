@@ -13,6 +13,7 @@ public:
     int readUInt24() __asm__("FUN_080b6138");
     unsigned readUInt32() __asm__("FUN_080b615c");
     unsigned long long readUInt64() __asm__("FUN_080b6198");
+    void readPackedPoint(int &x, int &y) __asm__("FUN_09250d18");
     void readSafe(void *data, unsigned size, unsigned maximumSize) __asm__("FUN_080b62a8");
     void readString(char &type, const char *&text, unsigned &length) __asm__("FUN_080b6370");
 

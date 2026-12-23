@@ -66,3 +66,4 @@
 - `MMI3GPerfLoad`: free memory and CPU load logger
 - `mme-update`: MME database symlink updater
 - `dev-nvram`: NVRAM resource manager
+- `vdev-medialaunch`: USB media device launcher

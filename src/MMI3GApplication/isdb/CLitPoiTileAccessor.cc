@@ -8,6 +8,7 @@ extern const CGnTraceContext traceGetNumberOfElementsOfForm __asm__("d_099f5d50"
 extern const CGnTraceContext traceGetFirstIndexOfForm __asm__("d_099f5d5c");
 extern const CGnTraceContext traceGetLastIndexOfForm __asm__("d_099f5d68");
 extern const CGnTraceContext traceGetForm __asm__("d_099f5d74");
+extern const CGnTraceContext traceGetBasicAttributes __asm__("d_099f5d80");
 extern const CGnTraceContext traceGetAttribute __asm__("d_099f5d8c");
 extern const CGnTraceContext traceGetBoundings __asm__("d_099f5d98");
 extern const CGnTraceContext traceGetPoints __asm__("d_099f5da4");
@@ -71,6 +72,40 @@ EElementForm CLitPoiTileAccessor::getForm(unsigned short elementIndex) const
         return ElementForm_Point;
     GN_ASSERT(&traceGetForm, GnWarning, 155, s_isIndexValid, (s_empty));
     return ElementForm_Undefined;
+}
+
+void CLitPoiTileAccessor::getBasicAttributes(unsigned short elementIndex, TElementAttributes &attributes) const
+{
+    CGnTraceScope trace(&traceGetBasicAttributes);
+    if (elementIndex < m_numberOfPoi) {
+        const SLitPoi &poi = m_content.getPoi(m_firstRecord + elementIndex);
+        attributes.m_kind = TElementAttributes::Kind_Poi;
+        attributes.m_category = poi.m_8;
+        if (poi.m_12 == 0) {
+            reinterpret_cast<unsigned short &>(attributes.m_4) = poi.m_10;
+            attributes.m_6 = 0;
+        } else {
+            attributes.m_4 = poi.m_12;
+            attributes.m_6 = poi.m_10;
+        }
+        attributes.m_8 = 0;
+        attributes.m_12 = poi.m_18 * 1000;
+        attributes.m_pointAmount = 1;
+        attributes.m_18 = 1;
+        attributes.m_priority = 128 - poi.m_14;
+        attributes.m_20 = poi.m_16;
+        attributes.m_22 = 1;
+        attributes.m_23 = 0;
+        attributes.m_25 = 0;
+        attributes.m_24 = 0;
+        attributes.m_28 = 0;
+        attributes.m_26 = 0;
+        attributes.m_27 = 0;
+        attributes.m_29 = -1;
+        attributes.m_30 = poi.m_13;
+    } else {
+        GN_ASSERT(&traceGetBasicAttributes, GnError, 392, s_isIndexValid, (s_empty));
+    }
 }
 
 int CLitPoiTileAccessor::getAttribute(unsigned short elementIndex, int attribute) const

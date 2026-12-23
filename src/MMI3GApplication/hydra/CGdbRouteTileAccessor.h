@@ -42,6 +42,7 @@ struct SGdbRouteLine {
     unsigned short m_to;
     unsigned char m_flags;
     unsigned char m_kind;
+    unsigned short m_14;
 };
 
 class CGdbRouteTileElements {
@@ -49,7 +50,7 @@ public:
     const SGdbRouteLine *getLine(unsigned index) const __asm__("FUN_09250a28");
     int getPoint(unsigned index, int *x, int *y) const __asm__("FUN_09250b14");
 
-    int isConnected(unsigned index) const __asm__("FUN_09250bbc");
+    int hasGap(unsigned index) const __asm__("FUN_09250bbc");
     unsigned getFirstUnconverted() const { return static_cast<unsigned short>(m_firstUnconverted); }
     unsigned getFirstVector() const { return m_firstVector; }
     unsigned getEndVector() const { return m_endVector; }
@@ -62,6 +63,7 @@ public:
     unsigned short m_firstVector;
     unsigned short m_endVector;
     unsigned short m_numberOfLines;
+    int m_linesOffset;
 };
 
 class CGdbRouteTileAccessor : public CTileAccessor {

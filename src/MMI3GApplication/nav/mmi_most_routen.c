@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -std=gnu99 -Os -fdelayed-branch -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/nav -Isrc/MMI3GApplication/tmc */
-/* asmtree-syms: strncpy=0x0804b1ac malloc=0x0805e5e0 __movstrSI12_i4=0x0804d180 */
+/* asmtree-syms: memcpy=0x08049910 strncpy=0x0804b1ac malloc=0x0805e5e0 __movstrSI12_i4=0x0804d180 */
 #include "mmiMostOrder.h"
 
 void *memcpy(void *target, const void *source, unsigned size);
@@ -41,6 +41,25 @@ typedef struct SMostDetailPage {
     int m_36[2];
 } SMostDetailPage;
 
+typedef struct SMostListOrder {
+    int m_selection;
+    unsigned m_options;
+    int m_addition;
+    int m_sort;
+    int m_limit;
+    SMostLocation m_location;
+} SMostListOrder;
+
+typedef struct SMostRouteFilter {
+    int m_0[4];
+} SMostRouteFilter;
+
+typedef struct SMostRouteWork {
+    short m_area;
+    SMostRouteFilter m_filter;
+    SMostDetailPage m_detail;
+} SMostRouteWork;
+
 typedef struct SMostCdmEvent {
     int m_0[9];
     int m_error;
@@ -74,6 +93,17 @@ extern const char s_format[] __asm__("s_09919b4c");
 extern const char s_noResult[] __asm__("s_09919bb4");
 extern const char s_noDetail[] __asm__("s_09919bcc");
 extern const char s_noPosition[] __asm__("s_09919bf4");
+extern const char s_error[] __asm__("s_09919cac");
+extern const char s_loaded[] __asm__("s_09919cd4");
+extern const char s_noDirectory[] __asm__("s_09919cf4");
+extern const char s_noRoutes[] __asm__("s_09919d14");
+extern const char s_noText[] __asm__("s_09919d28");
+extern const char s_noCountries[] __asm__("s_09919d2c");
+extern const char s_noTwids[] __asm__("s_09919d44");
+extern const char s_noTwid[] __asm__("s_09919d60");
+extern const char s_routeReady[] __asm__("s_09919d7c");
+extern const char s_rot[] __asm__("s_09919b20");
+extern const SMostDetailPage detailPage __asm__("s_09919c28");
 extern const char s_rod[] __asm__("s_09919d8c");
 extern const char s_noFileInfo[] __asm__("s_09919db0");
 extern const char s_noRouteName[] __asm__("s_09919dd4");
@@ -86,9 +116,21 @@ int setupCdmJob(SMostCdmJob *job, SMostOwner *owner, int page, const char *event
 int startCdmJob(SMostCdmJob *job) __asm__("FUN_09390ebc");
 int closeRoute(SMostOwner *owner, int page) __asm__("FUN_08ef68f8");
 int navLinkLayer(int page) __asm__("FUN_08ea44cc");
+const char *mostSendText(SMostOwner *owner, int value, int id, int kind, const char *text) __asm__("FUN_08ef5d3c");
 int categoryOfId(int page) __asm__("FUN_08ea44f4");
 int xacNameId(unsigned kind, int area, int number) __asm__("FUN_082828dc");
 int readSegmentInfo(unsigned segment, unsigned direction, SMostSegmentInfo *info) __asm__("FUN_082731d4");
+
+int readDirectory(const char *data, int size, const char **names, int amount, int kind, int flags) __asm__("FUN_0938e3c8");
+int readTwids(const char *data, int size, const SMostRouteFilter *filter, int (*add)(int page, unsigned link), int flags)
+    __asm__("FUN_0938e450");
+int initRouteFilter(SMostRouteFilter *filter) __asm__("FUN_08ef6428");
+int readRouteName(const char *data, SMostText *text) __asm__("FUN_08ef67d0");
+int showDetail(SMostOwner *owner, const SMostDetailPage *page) __asm__("FUN_0938d238");
+int sendRouteEvent(SMostOwner *owner, int page, const char *event, const short *areas, int amount, const SMostRouteFilter *filter,
+    const SMostRouteFilter *result) __asm__("FUN_08ef9ac8");
+int loadNextFile(SMostOwner *owner, int page, int state) __asm__("FUN_08ef6720");
+int sendRouteDetail(SMostOwner *owner, int page, int state, SMostEvent *event) __asm__("FUN_08ef6a98");
 
 const char *mostFindFile(const char *name, int isFirst) __asm__("FUN_08ef6308");
 void mostClearRoute(void) __asm__("FUN_08ef6480");
@@ -96,6 +138,7 @@ int mostLoadFile(SMostOwner *owner, int page, const char *file, int state, int i
 int mostAddRouteName(int page, unsigned link) __asm__("FUN_08ef67fc");
 int mostSetRouteSegment(int page, unsigned link) __asm__("FUN_08ef68c8");
 int mostSendRoutePosition(SMostOwner *owner, int page, SMostEvent *event) __asm__("FUN_08ef6964");
+int mostHandleRouteLoaded(SMostOwner *owner, int page, const SMostCdmEvent *event) __asm__("FUN_08ef6b94");
 int mostCheckRoute(const void *route) __asm__("FUN_08ef6a80");
 int mostLoadRoutes(SMostOwner *owner, int page) __asm__("FUN_08ef6ff4");
 int mostGetRouteStart(unsigned *segment, STmcPosition *position) __asm__("FUN_08ef7138");
@@ -262,6 +305,148 @@ int mostSendRoutePosition(SMostOwner *owner, int page, SMostEvent *event)
 int mostCheckRoute(const void *route)
 {
     return route ? 0 : -1;
+}
+
+static inline int isReversed(unsigned options)
+{
+    return options >> 6 & 1;
+}
+
+static inline void sendNoText(SMostOwner *owner, int value, int id)
+{
+    mostSendText(owner, value, id, -1, s_noText);
+}
+
+static inline int readRouteNames(void)
+{
+    routeNames[0] = 0;
+    if (readDirectory(cdmBuffer, cdmUsed, routeNames, 255, 0x6465, 0)) {
+        navTrace(&mostNotice, s_noDirectory);
+        return -1;
+    }
+    return 0;
+}
+
+static inline int sendRouteNames(SMostOwner *owner)
+{
+    SMostContext *context = owner->m_context;
+    SMostOrder *result = mostOpenResult(owner);
+    const SMostListOrder *order = (const SMostListOrder *)&owner->m_context->m_order->m_data;
+    const char *name = mostFindEntry(&order->m_location, 272, 0, 0);
+    int direction = order->m_addition < 0 || isReversed(order->m_options) ? -1 : 1;
+    if (!result) {
+        navTrace(&mostError, s_format, 625, s_noResult);
+        return -4;
+    }
+    result->m_type = 33;
+    result->m_id = context->m_9276;
+    context->m_9276 = -1;
+    if (readRouteNames()) {
+        navTrace(&mostNotice, s_noRoutes);
+        mostCancelResult();
+        sendNoText(owner, result->m_type, result->m_id);
+        return 0;
+    }
+    int amount = 0;
+    int first;
+    while (routeNames[amount])
+        amount++;
+    clearTexts(&result->m_texts);
+    if (name && *name)
+        first = mostFindText((char *)routeNames, sizeof(routeNames[0]), amount, name, readRouteName);
+    else
+        first = 0;
+    int used = mostFillTexts(&result->m_texts, (char *)routeNames, sizeof(routeNames[0]), amount, first, order->m_limit, direction,
+        readRouteName);
+    if (used > 0 || first >= 0) {
+        mostSendResult(owner);
+    } else {
+        navTrace(&mostNotice, s_noCountries);
+        mostCancelResult();
+        sendNoText(owner, result->m_type, result->m_id);
+    }
+    return 0;
+}
+
+static inline int showRouteDetail(SMostOwner *owner, int page, SMostRouteWork *work)
+{
+    memcpy(&work->m_detail, &detailPage, sizeof(work->m_detail));
+    if (mostLoadFile(owner, page, mostFindFile(s_rot, 0), 3, 1)) {
+        if (initRouteFilter(&work->m_filter))
+            return -3;
+        if (readTwids(cdmBuffer, cdmUsed, &work->m_filter, mostAddRouteName, 0)) {
+            navTrace(&mostNotice, s_noTwids);
+            return -3;
+        }
+        memcpy(&work->m_detail.m_color, &route.m_color, sizeof(work->m_detail.m_color));
+        showDetail(owner, &work->m_detail);
+    }
+    return 0;
+}
+
+static inline int selectRouteArea(SMostOwner *owner, int page, SMostRouteWork *work)
+{
+    if (initRouteFilter(&work->m_filter))
+        return -3;
+    int error = readTwids(cdmBuffer, cdmUsed, &work->m_filter, mostSetRouteSegment, 0);
+    if (error) {
+        navTrace(&mostNotice, s_noTwids);
+        return -3;
+    }
+    if (!mostLoadFile(owner, page, mostFindFile(s_rot, 0), 5, 1))
+        return 0;
+    if (!route.m_segment) {
+        navTrace(&mostNotice, s_noTwid);
+        return -3;
+    }
+    work->m_area = categoryOfId(route.m_segment >> 16);
+    if (sendRouteEvent(owner, page, s_routeReady, &work->m_area, 1, 0, 0))
+        return -3;
+    return 0;
+}
+
+int mostHandleRouteLoaded(SMostOwner *owner, int page, const SMostCdmEvent *event)
+{
+    int result = 0;
+    unsigned state = event->m_state;
+    SMostRouteWork work;
+    if (event->m_error) {
+        navTrace(&mostNotice, s_error, event->m_error);
+        mostClearRoute();
+        return -3;
+    }
+    if (isTraced())
+        navTrace(&mostInfo, s_loaded, state);
+    switch (state) {
+    case 0:
+        break;
+    case 1:
+        result = sendRouteNames(owner);
+        break;
+    case 4:
+        result = loadNextFile(owner, page, 5);
+        break;
+    case 5:
+        result = selectRouteArea(owner, page, &work);
+        break;
+    case 2:
+        result = loadNextFile(owner, page, 3);
+        break;
+    case 3:
+        result = showRouteDetail(owner, page, &work);
+        break;
+    case 6:
+        result = sendRouteDetail(owner, page, 6, 0);
+        break;
+    default:
+        goto end;
+    }
+    if (result) {
+        if (state == 5)
+            closeRoute(owner, page);
+    }
+end:
+    return result;
 }
 
 int mostLoadRoutes(SMostOwner *owner, int page)

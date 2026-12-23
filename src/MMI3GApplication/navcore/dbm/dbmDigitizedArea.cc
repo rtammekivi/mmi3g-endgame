@@ -9,6 +9,14 @@ extern int s_areaPart __asm__("d_09a5bec4");
 extern int s_areaType __asm__("d_09a5bec0");
 extern const char s_illegalFe[] __asm__("s_09897660");
 
+extern int s_isAreaInitialized __asm__("d_09a5becc");
+extern const char s_putFe[] __asm__("s_098976f0");
+extern const char s_putArea[] __asm__("s_09897738");
+extern const char s_areaChanged[] __asm__("s_0989777c");
+
+const char *feName(int fe) __asm__("FUN_08eb5ba4");
+void signalAreaChanged(int isInside, int isWhole) __asm__("FUN_08ea2c04");
+int isWholeArea(int fe, int part, int type) __asm__("FUN_08ec1e0c");
 int strippedParts() __asm__("FUN_08f4a7ec");
 int requestedPart(int *part, int disc) __asm__("FUN_08eb1928");
 void putArea(int fe, int part, int type) __asm__("FUN_08ec1e9c");
@@ -26,6 +34,34 @@ void readArea(short *fe, int *part, int *type)
     if (type)
         *type = s_areaType;
     leaveNav();
+}
+
+void putArea(int fe, int part, int type)
+{
+    short oldFe;
+    int oldPart;
+    int oldType;
+    enterNav();
+    int wasInitialized = s_isAreaInitialized;
+    if (!wasInitialized)
+        s_isAreaInitialized = 1;
+    leaveNav();
+    if (areBoth(s_isDbmValid != 0, fe >= 0) && s_dbmHeader->m_feCount > fe)
+        dbmTrace(&traceDbm, s_putFe, feName(fe), fe, part, type);
+    else
+        dbmTrace(&traceDbm, s_putArea, fe, part, type);
+    int isInside = isInsideArea(fe, part, type);
+    int isWhole = isWholeArea(fe, part, type);
+    readArea(&oldFe, &oldPart, &oldType);
+    enterNav();
+    s_areaFe = fe;
+    s_areaPart = part;
+    s_areaType = type;
+    leaveNav();
+    if (isInside != isInsideArea(oldFe, oldPart, oldType) || isWhole != isWholeArea(oldFe, oldPart, oldType) || !wasInitialized) {
+        dbmTrace(&traceDbm, s_areaChanged, isInside, isWhole);
+        signalAreaChanged(isInside, isWhole);
+    }
 }
 
 static inline int isInsideType(int type)

@@ -9,6 +9,7 @@ class CISLitColumns {
 public:
     enum { ColumnAmount = 34, FirstAttribute = 7, TextSize = 120 };
 
+    CISLitColumns();
     int isSorted() const __asm__("FUN_08ccb52c");
     int isAttribute() const __asm__("FUN_08ccb530");
     int getValueIndex() const __asm__("FUN_08ccb53c");

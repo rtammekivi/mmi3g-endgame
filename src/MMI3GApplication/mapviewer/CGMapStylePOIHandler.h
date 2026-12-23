@@ -17,6 +17,7 @@ public:
     void updateShadow(int isStyleChanged) __asm__("FUN_092729d4");
     CGMapStylePOI *find(int id, unsigned subId) __asm__("FUN_09273004");
     CGMapStylePOI *findGdbStyle(int type) __asm__("FUN_092732d8");
+    int count() const { return m_count; }
     void dumpTypes() __asm__("FUN_092730f4");
 
 private:

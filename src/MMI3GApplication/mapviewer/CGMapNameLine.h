@@ -14,6 +14,9 @@ public:
 };
 
 class CGMapNameLineCandidate;
+struct SGMapNameLetter;
+class CGMapNameTileSource;
+struct SGMapNamePlaces;
 
 void releaseLineCandidates(CGMapNameLineCandidate *candidates) __asm__("FUN_09294000");
 
@@ -52,9 +55,10 @@ public:
     virtual void style6();
     virtual void style7();
     virtual void style8();
-    virtual void style9();
+    virtual CGMapStyleTexture *iconTexture(CGMapNameDrawContext *context);
     virtual void resetImages(CGMapNameDrawContext *context);
     void textExtent(SGMapNamePoint *from, SGMapNamePoint *size, SGMapNamePoint *anchor) __asm__("FUN_0926a310");
+    int layoutText(const unsigned *text, SGMapNameLetter *letters, int mode) __asm__("FUN_0926a498");
 
     int isDecorated() const { return (m_font && m_font->isFramed()) || (m_font && m_font->isTextured()); }
 
@@ -64,19 +68,30 @@ public:
 };
 
 struct SGMapNameLetter {
+    SGMapNameLetter() : m_32(0), m_36(0), m_44(0)
+    {
+        m_flags.m_all = 0;
+        m_56 = 0;
+    }
     ~SGMapNameLetter() {}
 
     SGMapNamePoint m_position;
-    int m_8[2];
+    SGMapNamePoint m_8;
     SGMapNamePoint m_offset;
     short m_width;
     short m_height;
-    int m_28[6];
+    int m_28;
+    float m_32;
+    float m_36;
+    int m_40;
+    int m_44;
+    int m_48;
     short m_52;
-    struct {
+    union {
         int isRotated() const { return m_isRotated; }
 
         unsigned char m_isRotated : 1;
+        unsigned char m_all;
     } m_flags;
     int m_56;
 
@@ -146,6 +161,7 @@ public:
     CGMapNameLineBase();
     virtual ~CGMapNameLineBase() {}
     virtual unsigned id();
+    int findPlaces(CGMapNameContext *view, CGMapNameTileSource *source, SGMapNamePlaces *places, int isMostCentral) __asm__("FUN_09294104");
     void clearCandidates() __asm__("FUN_09294064");
 
 protected:
@@ -158,7 +174,7 @@ public:
     CGMapNameLine(SGMapNameLineSource *source);
     virtual ~CGMapNameLine();
     virtual void addCollisions(CGMapCollision *collision) __asm__("FUN_0929556c");
-    virtual void draw(CGMapNameDrawContext *context, int pass, int isAll, void *target);
+    virtual void draw(CGMapNameDrawContext *context, int pass, int isAll, void *target) __asm__("FUN_09294f74");
     virtual void move(const SGMapNamePoint &offset) __asm__("FUN_092957c0");
     virtual int name5() __asm__("FUN_092962ec");
     virtual void boundingRect(CGMapNameRect &rect, CGMapNameContext *view) __asm__("FUN_092953cc");
@@ -174,9 +190,9 @@ public:
     virtual int describe(CGMapPoiInfo *info, const SGMapNamePoint &point, int index) __asm__("FUN_092959ac");
     int update(CGMapNameContext *view, int changes, SGMapNameLineSource *source, CGMapNameDrawContext *context, int mode) __asm__("FUN_092989e4");
     int collectHits(const SGMapNamePoint &point, int radius, SGMapNameHits *hits) __asm__("FUN_09298b14");
-    void updateTextured(CGMapNameContext *view, int changes) __asm__("FUN_0929696c");
+    void updateTextured(CGMapNameContext *view, CGMapNameTileSource *source) __asm__("FUN_0929696c");
     void updateLetters(CGMapNameContext *view, int changes, CGMapNameDrawContext *context) __asm__("FUN_09297748");
-    void updateFaces(CGMapNameContext *view, int changes) __asm__("FUN_09295cf0");
+    void updateFaces(CGMapNameContext *view, CGMapNameTileSource *source) __asm__("FUN_09295cf0");
     int checkCollisions(CGMapCollision *collision) __asm__("FUN_092953e8");
     void updateBounds() __asm__("FUN_09298860");
     int isElementVisible(CGMapNameContext *view, const SGMapNameLineElement &element) __asm__("FUN_09296304");
@@ -187,7 +203,7 @@ public:
         __asm__("FUN_09294cf4");
     int moveLetters(CGMapNameContext *view, const SGMapNamePoint &position, const SGMapNameSize &size, const SGMapNamePoint &target,
                     const SGMapNamePoint &origin, SGMapNameLineElement *&element, SGMapNameLetter *&letters) __asm__("FUN_09296718");
-    void updateScale(const SGMapNameLineFont *font) __asm__("FUN_09295b14");
+    void updateScale(CGMapNameContext *view) __asm__("FUN_09295b14");
 
 private:
     CGMapNameLineText *m_text;

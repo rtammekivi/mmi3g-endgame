@@ -35,13 +35,18 @@ public:
     virtual int contains(unsigned long long tile);
 };
 
+struct SGMapNameShapeInfo;
+struct SGMapNamePlaces;
+class CGMapNameTileSource;
+
 class CGMapNameLineBase : public CGMapName {
 public:
     void removeSections(CGMapNameSectionFilter *filter) __asm__("FUN_09294088");
     CGMapNameLineBase();
     virtual ~CGMapNameLineBase();
     virtual int indexOf(const SGMapNamePoint &from, const SGMapNamePoint &to) = 0;
-    virtual int line19();
+    virtual int isShown(const SGMapNameShapeInfo &info, CGMapNameContext *view);
+    int findPlaces(CGMapNameContext *view, CGMapNameTileSource *source, SGMapNamePlaces *places, int isMostCentral) __asm__("FUN_09294104");
 
 protected:
     void clearSections() __asm__("FUN_09294064");

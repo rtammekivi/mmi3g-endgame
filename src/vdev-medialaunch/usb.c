@@ -12,8 +12,8 @@ int remove_device_interests(struct ml_dev *dev)
     struct ml_interest *n;
     int rc;
 
-    LIST_FOREACH(c, &clients, link) {
-        LIST_FOREACH(n, &c->interests, link) {
+    TAILQ_FOREACH(c, &clients, link) {
+        TAILQ_FOREACH(n, &c->interests, link) {
             if (n->dev == dev) {
                 if ((rc = add_removal_event(n, dev)) != 0)
                     ml_log(0x8000, 1, 2, "%s: add_removal_event failed! : <%s>", progname, strerror(rc));
@@ -79,7 +79,7 @@ int check_duplicate(usbd_device_instance_t *inst)
                        "<upstream_device:%d>",
                        progname, inst->ident.vendor, inst->ident.device, inst->path, inst->devno,
                        topo.ports[inst->devno].upstream_port, topo.ports[inst->devno].upstream_devno);
-                TAILQ_FOREACH(d, &devs, link) {
+                TAILQ_FOREACH(d, &ml_state.devs, link) {
                     if (d->vid == inst->ident.vendor && d->did == inst->ident.device && d->iface == inst->iface &&
                         d->hub_port == topo.ports[inst->devno].upstream_port &&
                         d->hub_devno == topo.ports[inst->devno].upstream_devno && d->devno == inst->devno &&
@@ -133,12 +133,12 @@ void usb_device_insertion(struct usbd_connection *conn, usbd_device_instance_t *
                     get_topology(conn, inst, dev);
                 }
                 if (ml_attr.ctrl.dev_ign_off) {
-                    LIST_FOREACH(c, &clients, link) {
+                    TAILQ_FOREACH(c, &clients, link) {
                         if ((c->flags >> 12) & 1)
                             c->flags |= 1;
                     }
                 } else if (dev->hub_devno == 0) {
-                    LIST_FOREACH(c, &clients, link) {
+                    TAILQ_FOREACH(c, &clients, link) {
                         if ((c->flags >> 12) & 1)
                             c->flags |= 1;
                     }
@@ -156,7 +156,7 @@ void usb_device_insertion(struct usbd_connection *conn, usbd_device_instance_t *
                     ml_log(0x8000, 1, 1, "%s: usb_device_insertion(): MassCtrl_mutex lock failed %d <%s>", progname,
                            rc, strerror(rc));
                 TAILQ_INIT(&dev->mounts);
-                TAILQ_INSERT_TAIL(&devs, dev, link);
+                TAILQ_INSERT_TAIL(&ml_state.devs, dev, link);
                 if (ml_attr.ctrl.dev_ign_off == 0 && dev->hub_devno != 0) {
                     report_event(16, 7, dev, 0, "ADD_USB_DEV_IGN_%d_BUS_%d_DEV_%d", 8, dev->busno, dev->devno);
                 } else if (pfs) {
@@ -179,7 +179,7 @@ void usb_device_insertion(struct usbd_connection *conn, usbd_device_instance_t *
                 if ((rc = pthread_mutex_unlock(&massctrl_mutex)) != 0)
                     ml_log(0x8000, 1, 1, "%s: usb_device_insertion() : MassCtrl_mutex unlock failed %d <%s>",
                            progname, rc, strerror(rc));
-                LIST_FOREACH(c, &clients, link) {
+                TAILQ_FOREACH(c, &clients, link) {
                     if (c->flags & 0x1001)
                         c->flags &= 0x1000;
                 }
@@ -191,4 +191,118 @@ void usb_device_insertion(struct usbd_connection *conn, usbd_device_instance_t *
         } while (retry < 10);
     }
     __asm__("");
+}
+
+int start_device(struct ml_dev *dev)
+{
+    struct ml_cfg *cfg;
+    int ret = 0;
+    usbd_device_instance_t *inst = (usbd_device_instance_t *)&dev->busno;
+    struct ml_mnt *m;
+
+    while ((m = TAILQ_FIRST(&dev->mounts)) != NULL) {
+        TAILQ_REMOVE(&dev->mounts, m, link);
+        if (m != NULL) {
+            free(m);
+            m = NULL;
+        }
+    }
+    if (clock_gettime(CLOCK_REALTIME, &dev->inserted) == -1)
+        ml_log(0x8000, 1, 4, "%s: clock_gettime() : %s", progname, strerror(errno));
+    if ((cfg = find_config(dev->vid, dev->did, type_name(dev->type))) != NULL) {
+        dev->cfg = cfg;
+        if (inst->ident.dclass == 8) {
+            dev->type = 1;
+            if (ml_attr.umass_ignore) {
+                report_event(16, 1, dev, 0, "ADD_USB_MSD_IGN_%d_BUS_%d_DEV_%d", 2, dev->busno, dev->devno);
+            } else {
+                if ((ret = umass_start_driver(dev)) != 0)
+                    ml_log(0x8000, 1, 2, "%s: umass_start_driver(): <%s>", progname, strerror(ret));
+            }
+        } else if (cfg->type != NULL && cfg->driver != NULL && strcmp(cfg->type, "SER") == 0) {
+            dev->type = 6;
+            if (ml_attr.serial_ignore) {
+                report_event(16, 6, dev, 0, "ADD_USB_SER_IGN_%d_BUS_%d_DEV_%d", 2, dev->busno, dev->devno);
+            } else {
+                if ((ret = serial_start_driver(dev)) == 0)
+                    ml_log(0x8000, 5, 4, "%s: Started serial driver successfully!", progname);
+            }
+        } else if (cfg->type != NULL && cfg->driver != NULL && strcmp(cfg->type, "ETH") == 0) {
+            dev->type = 3;
+            if (ml_attr.net_ignore) {
+                report_event(16, 3, dev, 0, "ADD_USB_ETH_IGN_%d_BUS_%d_DEV_%d", 2, dev->busno, dev->devno);
+            } else {
+                if (ml_attr.net_free == 0) {
+                    report_event(16, 3, dev, 0, "ADD_USB_ETH_IGN_%d_BUS_%d_DEV_%d", 1, dev->busno, dev->devno);
+                    ret = -1;
+                } else {
+                    if ((ret = usb_net_mount(dev)) == 0)
+                        ml_log(0x8000, 5, 4, "%s: Mounted network driver in io-net stack!", progname);
+                }
+            }
+        } else if (dev->type == 8) {
+            if ((ret = pfs_start_driver(dev)) != 0)
+                ml_log(0x8000, 1, 2, "%s: pfs_start_driver(): <%s>", progname, strerror(ret));
+        } else {
+            report_event(16, 7, dev, 0, "ADD_USB_DEV_IGN_%d_BUS_%d_DEV_%d", 2, dev->busno, dev->devno);
+            ret = -1;
+        }
+    } else if (dev->type == 8) {
+        if ((ret = pfs_start_driver(dev)) != 0)
+            ml_log(0x8000, 1, 2, "%s: pfs_start_driver(): <%s>", progname, strerror(ret));
+    } else if (inst->ident.dclass == 8) {
+        dev->type = 1;
+        if (ml_attr.umass_ignore) {
+            report_event(16, 1, dev, 0, "ADD_USB_MSD_IGN_%d_BUS_%d_DEV_%d", 2, dev->busno, dev->devno);
+        } else {
+            if (hub_start_driver(dev) == 0) {
+                if ((ret = umass_start_driver(dev)) != 0)
+                    ml_log(0x8000, 1, 2, "%s: umass_start_driver(): <%s>", progname, strerror(ret));
+            } else {
+                ml_log(0x8000, 1, 4, "Device 0x%x ( %s ) - Vendor 0x%x (%s) not suitable for use", dev->vid,
+                       dev->manufacturer ? dev->manufacturer : "", dev->did, dev->product ? dev->product : "");
+                report_event(16, 1, dev, 0, "ADD_USB_MSD_IGN_%d_BUS_%d_DEV_%d", 2, dev->busno, dev->devno);
+                ret = -1;
+            }
+        }
+    } else {
+        ml_log(0x8000, 1, 4, "%s: Unsupported device: vendor <0x%04X> device <0x%04X>\n", progname, dev->vid,
+               dev->did);
+        report_event(16, 7, dev, 0, "ADD_USB_DEV_IGN_%d_BUS_%d_DEV_%d", 2, dev->busno, dev->devno);
+        ret = -1;
+    }
+    return ret;
+}
+
+void restart_ignored_devices(void)
+{
+    struct ml_dev *dev;
+    struct ml_interest *n;
+    struct ml_client *c;
+    struct usbd_device *device;
+
+    TAILQ_FOREACH(dev, &ml_state.devs, link) {
+        if (dev->type == 1 && !(dev->flags & 0x40)) {
+            if (usbd_attach(ml_state.conn, (usbd_device_instance_t *)&dev->busno, 0, &device) == 0) {
+                if (usbd_detach(device) == 0)
+                    ml_log(0x8000, 1, 4, "%s: Reconfiguring device ignored earlier due to MAX device constraint",
+                           progname);
+                if (ml_attr.umass_free != 0) {
+                    if (dev->flags & 0x10)
+                        dev->flags ^= 0x10;
+                    TAILQ_FOREACH(c, &clients, link) {
+                        TAILQ_FOREACH(n, &c->interests, link) {
+                            if (n->dev == dev) {
+                                if (add_removal_event(n, dev) != 0)
+                                    ml_log(0x8000, 1, 2, "%s: add_removal_event failed!", progname);
+                                break;
+                            }
+                        }
+                    }
+                    ml_attr.umass_ignored--;
+                    start_device(dev);
+                }
+            }
+        }
+    }
 }

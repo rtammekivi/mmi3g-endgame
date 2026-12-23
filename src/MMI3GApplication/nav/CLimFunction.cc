@@ -1,29 +1,39 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/nav -Isrc/MMI3GApplication/tmc */
-/* asmtree-syms: _ZN12CLimLocationC1Ev=0x08ccdc4c sscanf=0x0804b4d8 strncpy=0x0804b1ac memcpy=0x08049910 */
+/* asmtree-syms: _ZN12CLimLocationC1Ev=0x08ccdc4c sscanf=0x0804b4d8 sprintf=0x0804bf58 strncpy=0x0804b1ac memcpy=0x08049910 */
 #pragma interface
 #include "CLim.h"
 #include "../isdb/CISLitColumns.h"
 
 extern "C" int sscanf(const char *text, const char *format, ...);
+extern "C" int sprintf(char *text, const char *format, ...);
 extern "C" char *strncpy(char *target, const char *source, unsigned size);
 
 inline void *operator new(unsigned, void *memory) throw() { return memory; }
 
 extern const char s_convertError[] __asm__("s_0991d590");
+extern const char s_useCenter[] __asm__("s_0991d5d0");
+extern const char s_position[] __asm__("s_0991d634");
 extern const char s_number[] __asm__("s_0991d63c");
 extern const char s_skipRoute[] __asm__("s_0991d640");
 extern const char s_filterValue[] __asm__("s_0991d650");
+extern const char litSeparator __asm__("d_09a5c14c");
+
+class CLimPathReader;
 
 class CLimLocation : public CISLitColumns {
 public:
     CLimLocation();
 };
 
-int readName(const CLimFilter *filter, char *name, int size, unsigned index) __asm__("FUN_08efd78c");
+int convertCoordinates(int format, int longitude, int latitude, int targetFormat, int *x, int *y) __asm__("FUN_08e81000");
+void copyLitTextRotated(const char *source, char *target, int size, int separator) __asm__("FUN_08cd0238");
 int guidanceLanguage() __asm__("FUN_08edb268");
 void clearSearch(SLimSearch *search) __asm__("FUN_08f06468");
 void setJob(SLimSearch *search, const SLimJob *job) __asm__("FUN_08f03ef0");
 void readPoiFlags(SLimSearch *search, const SLimJob *job) __asm__("FUN_08f06490");
+CLimPathReader *getPathReader() __asm__("FUN_08efcf20");
+int readPath(CLimPathReader *reader, const CLimFilter *filter) __asm__("FUN_08efd000");
+int hasTypeSearch(const CLimPoiSearcher *searcher) __asm__("FUN_08f03f04");
 
 static inline int isNameCharacter(int character)
 {
@@ -72,6 +82,84 @@ int CLimFunction::run(SLimMostRequest *request, CLimFilter *filter)
             releaseRequest();
     }
     return result;
+}
+
+int CLimFunction::writeEntries(const CISLitColumns *columns, SLimEntry *entries, int hasCountry, int isFull, int isCenterAllowed)
+{
+    SLimEntries *list = (SLimEntries *)entries;
+    int lastKind = 0;
+    unsigned short amount;
+    for (amount = 0; amount < 8; amount++) {
+        list->m_entries[amount].m_kind = 0;
+        list->m_entries[amount].m_text[0] = 0;
+        list->m_entries[amount].m_value = 0;
+    }
+    amount = 0;
+    if (hasCountry && columns->m_columns[1].m_text[0]) {
+        list->m_entries[amount].m_kind = 1;
+        lastKind = 1;
+        copyLitText(list->m_entries[amount].m_text, columns->m_columns[1].m_text, sizeof(list->m_entries[0].m_text));
+        list->m_entries[amount].m_value = 0;
+        amount++;
+    }
+    const CISLitArea *area = columns->getArea(34);
+    if (area) {
+        int longitude = area->m_values[0];
+        int latitude = area->m_values[1];
+        if (!longitude && !latitude) {
+            if (isCenterAllowed) {
+                longitude = (area->m_values[2] + area->m_values[4]) / 2;
+                latitude = (area->m_values[3] + area->m_values[5]) / 2;
+                navTrace(&limTrace, 1, s_useCenter, longitude, latitude);
+            }
+        }
+        int x, y;
+        if (!convertCoordinates(3, longitude, latitude, 5, &x, &y) && (x || y)) {
+            list->m_entries[amount].m_kind = 124;
+            lastKind = 124;
+            sprintf(list->m_entries[amount].m_text, s_position, x, y);
+            list->m_entries[amount].m_value = 0;
+            amount++;
+        }
+    }
+    if (isFull) {
+        if (columns->m_columns[3].m_text[0]) {
+            list->m_entries[amount].m_kind = 2;
+            lastKind = 2;
+            copyLitTextRotated(columns->m_columns[3].m_text, list->m_entries[amount].m_text, sizeof(entries->m_text), litSeparator);
+            list->m_entries[amount].m_value = 0;
+            amount++;
+        }
+        if (columns->m_columns[6].m_text[0]) {
+            list->m_entries[amount].m_kind = 16;
+            lastKind = 16;
+            copyLitTextRotated(columns->m_columns[6].m_text, list->m_entries[amount].m_text, sizeof(entries->m_text), litSeparator);
+            list->m_entries[amount].m_value = 0;
+            amount++;
+        }
+    }
+    if (columns->m_columns[24].m_text[0]) {
+        list->m_entries[amount].m_kind = 3;
+        lastKind = 3;
+        copyLitTextRotated(columns->m_columns[24].m_text, list->m_entries[amount].m_text, sizeof(entries->m_text), litSeparator);
+        list->m_entries[amount].m_value = 0;
+        amount++;
+    }
+    if (columns->m_columns[26].m_text[0]) {
+        list->m_entries[amount].m_kind = 4;
+        lastKind = 4;
+        copyLitTextRotated(columns->m_columns[26].m_text, list->m_entries[amount].m_text, sizeof(entries->m_text), litSeparator);
+        list->m_entries[amount].m_value = 0;
+        amount++;
+    }
+    if (columns->m_columns[27].m_text[0]) {
+        list->m_entries[amount].m_kind = 5;
+        lastKind = 5;
+        copyLitTextRotated(columns->m_columns[27].m_text, list->m_entries[amount].m_text, sizeof(entries->m_text), litSeparator);
+        list->m_entries[amount].m_value = 0;
+        amount++;
+    }
+    return lastKind;
 }
 
 void CLimFunction::readEntries(CLimFilter *filter, SLimEntry *entries)
@@ -183,8 +271,8 @@ int CLimFunction::readFilter(const SLimJob *job, SLimSearch *search)
     filter->getText(513, search->m_names[2], sizeof(search->m_names[2]));
     if (filter->isList())
         return readList(job, search);
-    search->m_first = readName(filter, search->m_names[0], sizeof(search->m_names[0]), 0);
-    search->m_last = readName(filter, search->m_names[0], sizeof(search->m_names[0]), 1);
+    search->m_first = filter->readName(search->m_names[0], sizeof(search->m_names[0]), 0);
+    search->m_last = filter->readName(search->m_names[0], sizeof(search->m_names[0]), 1);
     return 1;
 }
 
@@ -345,4 +433,90 @@ int CLimFunction::getKind(int index)
         break;
     }
     return kind;
+}
+
+int CLimFunction::readList(const SLimJob *job, SLimSearch *search)
+{
+    CLimFilter *filter = (CLimFilter *)&job->m_filter;
+    int result = 1;
+    char text[120];
+    int kind;
+    search->m_isExact = 1;
+    filter->rewind();
+    while (filter->next(&kind, text, sizeof(text))) {
+        if (kind == 4096)
+            break;
+        if (kind == 4097)
+            result = 0;
+    }
+    if (result) {
+        int hasName = 0;
+        int hasLast = 0;
+        int hasType = 0;
+        int isRunning = 1;
+        do {
+            switch (kind) {
+            case 4096:
+                if (search->m_5252[1] == 4) {
+                    if (readPath(getPathReader(), &job->m_filter) < 0)
+                        result = 0;
+                    isRunning = 0;
+                    hasName = 0;
+                    search->m_5252[0] = 0;
+                } else {
+                    result = search->m_5252[0] ? 0 : updateState(search, text);
+                    if (result) {
+                        search->m_5252[0] = 1;
+                        hasName = *text != 0;
+                    }
+                    search->m_names[0][0] = 0;
+                }
+                break;
+            case 4097:
+                result = search->m_5252[0];
+                if (result) {
+                    search->m_5252[0] = 0;
+                    if (search->m_5252[1] == 4)
+                        copyLitTextRotated(text, search->m_names[0], sizeof(search->m_names[0]), litSeparator);
+                    else
+                        copyLitText(search->m_names[0], text, sizeof(search->m_names[0]));
+                    if (search->m_5252[1] == 1) {
+                        search->m_type = cutNumber(search->m_names[0]);
+                        hasType = 1;
+                    } else if (search->m_5252[1] == 2) {
+                        search->m_first = cutNumber(search->m_names[0]);
+                    } else if (search->m_5252[1] == 3) {
+                        search->m_last = cutNumber(search->m_names[0]);
+                        hasLast = 1;
+                    }
+                }
+                break;
+            }
+        } while (((CLimFilter *)&job->m_filter)->next(&kind, text, sizeof(text)) && isRunning);
+        if (result) {
+            result = 0;
+            if (!hasType || hasTypeSearch(m_searcher)) {
+                result = 1;
+                if (search->m_5252[0]) {
+                    if (hasName) {
+                        switch (search->m_5252[1]) {
+                        case 1:
+                            search->m_5252[1] = 0;
+                            break;
+                        case 2:
+                            search->m_5252[1] = hasType;
+                            break;
+                        case 3:
+                            search->m_5252[1] = 2;
+                            break;
+                        case 4:
+                            search->m_5252[1] = hasLast ? 3 : 2;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return result;
 }

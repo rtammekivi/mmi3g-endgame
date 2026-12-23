@@ -1,11 +1,25 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN10CTmcIdListD1Ev=0x0804d504 _ZN19CTmcStorageIdUpdateC1Eiii=0x080f8880 _ZN20CTmcStorageIdUpdatesC1Ev=0x080f84ec _ZN20CTmcStorageIdUpdatesD1Ev=0x080f84b4 _ZN13CTmcEventPartC1Ev=0x080f7c6c _ZN15CTmcEventPhraseC1Ev=0x080f7d0c _ZN15CTmcStretchListC1Ev=0x080d47d4 _ZN15CTmcStretchListD1Ev=0x080d5254 _ZN11CTmcStretchC1Ev=0x080f7e24 _ZN18CTmcQuantifierListC1Ev=0x080d47b4 _ZN18CTmcQuantifierListD1Ev=0x080d522c _ZN14CTmcQuantifierC1Ev=0x080f7dac _ZN18CHBConvertedStringC1EPKcPK8CHBCodeci=0x081b0848 _ZN18CHBConvertedStringD1Ev=0x081b086c _Znaj=0x0807e760 _ZdaPv=0x0807e79c memcpy=0x08049910 */
+/* asmtree-syms: strncpy=0x0804b1ac _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN10CTmcIdListD1Ev=0x0804d504 _ZN19CTmcStorageIdUpdateC1Eiii=0x080f8880 _ZN20CTmcStorageIdUpdatesC1Ev=0x080f84ec _ZN20CTmcStorageIdUpdatesD1Ev=0x080f84b4 _ZN13CTmcEventPartC1Ev=0x080f7c6c _ZN15CTmcEventPhraseC1Ev=0x080f7d0c _ZN15CTmcStretchListC1Ev=0x080d47d4 _ZN15CTmcStretchListD1Ev=0x080d5254 _ZN11CTmcStretchC1Ev=0x080f7e24 _ZN18CTmcQuantifierListC1Ev=0x080d47b4 _ZN18CTmcQuantifierListD1Ev=0x080d522c _ZN14CTmcQuantifierC1Ev=0x080f7dac _ZN18CHBConvertedStringC1EPKcPK8CHBCodeci=0x081b0848 _ZN18CHBConvertedStringD1Ev=0x081b086c _Znaj=0x0807e760 _ZdaPv=0x0807e79c memcpy=0x08049910 */
 #include "CGTmcMsgQueueManager.h"
 #include "CTmcStorageIdUpdates.h"
 #include "tmcMsgs.h"
 
 extern "C" void *memcpy(void *, const void *, unsigned);
 extern void *clearMemory(void *destination, int value, unsigned size) __asm__("FUN_0804b7cc");
+
+extern "C" char *strncpy(char *, const char *, unsigned);
+
+struct CTmcSourceSettingData {
+    enum { FIRST = 1, LAST = 2, HEADER_SIZE = 20 };
+
+    char m_flags;
+    int m_selMask;
+    int m_sourceMask;
+    char m_uni;
+    char m_sourceTmc[3];
+    char m_decTmc[3];
+    char m_para[257];
+};
 
 class CHBCodec;
 
@@ -117,6 +131,34 @@ void CGTmcMsgQueueManager::selectTmcSources(const int &tmcSources)
     clearMemory(data, 0, sizeof data);
     data[0] = tmcSources;
     send(CTmcMsg::SELECT_SOURCES, m_jobId++, data, sizeof data);
+}
+
+int CGTmcMsgQueueManager::setTmcSourceTable(const CTmcSourceTable &table)
+{
+    CTmcSourceSettingData data;
+    int result = -7;
+    for (int i = 0; i < table.count(); i++) {
+        const CTmcSourceSetting &setting = table[i];
+        clearMemory(&data, 0, sizeof data);
+        data.m_decTmc[0] = setting.m_decTmc[0];
+        data.m_decTmc[1] = setting.m_decTmc[1];
+        data.m_decTmc[2] = setting.m_decTmc[2];
+        data.m_sourceTmc[0] = setting.m_sourceTmc[0];
+        data.m_sourceTmc[1] = setting.m_sourceTmc[1];
+        data.m_sourceTmc[2] = setting.m_sourceTmc[2];
+        data.m_flags = (i == 0 ? CTmcSourceSettingData::FIRST : 0) | (i == table.count() - 1 ? CTmcSourceSettingData::LAST : 0);
+        strncpy(data.m_para, setting.m_para.c_str(), setting.m_para.length());
+        data.m_selMask = setting.m_selMask;
+        data.m_sourceMask = setting.m_sourceMask;
+        data.m_uni = setting.m_uni;
+        unsigned size = setting.m_para.length() + CTmcSourceSettingData::HEADER_SIZE;
+        if (size > sizeof data)
+            size = sizeof data;
+        result = send(CTmcMsg::SOURCE_SETTING, m_jobId++, &data, size);
+        if (result < 0)
+            break;
+    }
+    return result;
 }
 
 void CGTmcMsgQueueManager::readUpdates(const CTmcMsgStream *stream, CTmcStorageIdUpdates &updates)

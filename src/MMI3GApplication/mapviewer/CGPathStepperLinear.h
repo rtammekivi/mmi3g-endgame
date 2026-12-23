@@ -168,6 +168,7 @@ public:
     const CGPathPoint *points() const { return m_points; }
     int pointCount() const { return m_pointCount; }
     int isForward() const { return m_isForward; }
+    void setSmoothing(int smoothing) { m_smoothing = smoothing; }
 
 protected:
     int setPath(const CGPathPoint *points, int count, CGPathBuffer &buffer, const CGFixedValue &offset,
@@ -204,7 +205,7 @@ struct CGPathBox {
 class CGPathStepperLinear : public CGPathStepperBase {
 public:
     CGPathStepperLinear();
-    virtual ~CGPathStepperLinear();
+    virtual ~CGPathStepperLinear() {}
     virtual int start(const CGPathPoint *points, int count, CGPathBuffer &buffer, const CGFixedValue &offset,
                       CGPathAngleCorrection *correction, int isForward);
     virtual CGFloatValue step(const CGFloatValue &length);

@@ -9,6 +9,8 @@ struct SRtlSection {
     unsigned m_flags;
 };
 
+enum { SECTION_COUNT = 201 };
+
 enum {
     SECTION_FIRST_BIT = 28,
     SECTION_LAST_BIT = 29,
@@ -55,6 +57,16 @@ static inline int isEither(int first, int second)
 static inline int hasBit(unsigned flags, int bit)
 {
     return flags >> bit & 1;
+}
+
+int nextFreeSection(int index, int count)
+{
+    short next = index + count;
+    if (next < 0)
+        next += SECTION_COUNT;
+    else if (next >= SECTION_COUNT)
+        next -= SECTION_COUNT;
+    return next;
 }
 
 int getSectionRange(short *count, short *newest)

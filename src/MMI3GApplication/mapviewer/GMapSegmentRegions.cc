@@ -30,3 +30,45 @@ int mapRegionsRisingBack(const TGMapPoint &min, const TGMapPoint &from, const TG
 {
     return computeRisingBack(min, from, to, max);
 }
+
+int mapRegionsAboveMinimumBetween15(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max) __asm__("FUN_09256276");
+int mapRegionsAboveMinimumBetween15(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max)
+{
+    return computeAboveMinimum(min, from, to);
+}
+
+int mapRegionsAboveMinimumBetween1D(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max) __asm__("FUN_09256314");
+int mapRegionsAboveMinimumBetween1D(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max)
+{
+    return computeAboveMinimum(min, from, to);
+}
+
+int mapRegionsBelowMaximumBetween7D(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max) __asm__("FUN_09256642");
+int mapRegionsBelowMaximumBetween7D(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max)
+{
+    return computeBelowMaximum(from, to, max);
+}
+
+int mapRegionsBelowMaximumBetween7E(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max) __asm__("FUN_09256690");
+int mapRegionsBelowMaximumBetween7E(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max)
+{
+    return computeBelowMaximum(from, to, max);
+}
+
+int mapRegionsBelowMaximumBackBetweenC8(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max) __asm__("FUN_092567d6");
+int mapRegionsBelowMaximumBackBetweenC8(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max)
+{
+    return computeBelowMaximum(to, from, max);
+}
+
+int mapRegionsBelowMaximumBackBetweenD4(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max) __asm__("FUN_09256874");
+int mapRegionsBelowMaximumBackBetweenD4(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max)
+{
+    return computeBelowMaximum(to, from, max);
+}
+
+int mapRegionsBelowMaximumBackBetweenD8(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max) __asm__("FUN_09256912");
+int mapRegionsBelowMaximumBackBetweenD8(const TGMapPoint &min, const TGMapPoint &from, const TGMapPoint &to, const TGMapPoint &max)
+{
+    return computeBelowMaximum(to, from, max);
+}

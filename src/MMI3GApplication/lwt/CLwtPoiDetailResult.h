@@ -13,7 +13,7 @@ struct SLwtPoiDetailJob : public SLwtPoiResultJob {
 
 class CLwtPoiDetailResult : public CLwtPoiMultiSearchResult {
 public:
-    CLwtPoiDetailResult(CNavDataQueue *queue);
+    CLwtPoiDetailResult();
     virtual ~CLwtPoiDetailResult();
     virtual int isFinished(const SLwtPoiRequest &request, int isActive) __asm__("FUN_08f25100");
     virtual int handleResult(const CLwtPoiResultHandle &handle) __asm__("FUN_08f25384");

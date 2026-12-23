@@ -27,6 +27,7 @@ struct SGraIZAreaCorner {
 
 class CGraIZArea {
 public:
+    CGraIZArea() __asm__("FUN_08f31844");
     int create(const SGraIZPosition *corners) __asm__("FUN_08f31868");
     int contains(int x, int y) const __asm__("FUN_08f319a8");
     int contains(const SGraIZPosition *position) const __asm__("FUN_08f31a20");

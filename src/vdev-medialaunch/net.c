@@ -59,8 +59,8 @@ int usb_net_mount(struct ml_dev *dev)
         memset(ifname, 0, 10);
         flags = _MFLAG_OCB | _MOUNT_IMPLIED;
         argc = 0;
-        if (drvopts != NULL && drvopts->net_custom == 1) {
-            snprintf(params, 100, drvopts->net_args);
+        if (drvopts != NULL && drvopts->qnx.set == 1) {
+            snprintf(params, 100, drvopts->net.args);
         } else {
             sprintf(params, "vid=0x%x,did=0x%x,busnum=%d,devnum=%d,lan=%d,%s", dev->vid, dev->did, dev->busno,
                     dev->devno, lan = dev->unit = net_free_index(cfg->en_start),
@@ -150,9 +150,9 @@ int net_remove_pending(struct ml_dev *dev)
 {
     struct ml_pending *p;
 
-    TAILQ_FOREACH(p, &pending, link) {
+    TAILQ_FOREACH(p, &ml_attr.pending, link) {
         if (p->dev == dev) {
-            TAILQ_REMOVE(&pending, p, link);
+            TAILQ_REMOVE(&ml_attr.pending, p, link);
             if (p != NULL) {
                 free(p);
                 p = NULL;
@@ -176,8 +176,8 @@ int usb_net_unmount(struct ml_dev *dev)
         if ((ret = net_remove_pending(dev)) == 1)
             ml_log(0x8000, 1, 4, "%s: usb device pending configuration removed!", progname);
     } else {
-        LIST_FOREACH(c, &clients, link) {
-            LIST_FOREACH(n, &c->interests, link) {
+        TAILQ_FOREACH(c, &clients, link) {
+            TAILQ_FOREACH(n, &c->interests, link) {
                 if (n->dev == dev) {
                     if ((err = add_removal_event(n, dev)) != 0)
                         ml_log(0x8000, 1, 2, "%s: add_removal_event failed! : <%s>", progname, strerror(err));
