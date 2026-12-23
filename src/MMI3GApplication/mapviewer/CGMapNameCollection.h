@@ -321,6 +321,8 @@ public:
     void startPresorted(int areCitiesSorted, unsigned kinds) __asm__("FUN_09280310");
     SGMapFoundName *nextPresorted(CGMapNameContext *view, void *isPlaced, int isForced, const CGMapNameRect &area, int hasShownMode, unsigned kinds)
         __asm__("FUN_09282374");
+    void startPois(int isAll, const CGMapNameRect &area) __asm__("FUN_0927ed54");
+    SGMapNameSource *nextPoi(CGMapNameContext *view, int isAll, const CGMapNameRect &area) __asm__("FUN_09283aa0");
     void clearMarks(int type) __asm__("FUN_092837f4");
     void beginTargets(int type) __asm__("FUN_09285514");
     void beginManeuvers() __asm__("FUN_09284700");

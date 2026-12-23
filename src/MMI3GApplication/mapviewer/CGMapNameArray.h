@@ -10,6 +10,7 @@ class CGMapNameArray {
 public:
     CGMapNameArray();
     CGMapName *first() const { return m_first; }
+    int count() const { return m_count; }
     unsigned shownCount() const { return m_shownCount; }
     void clear() __asm__("FUN_092a1bea");
     void setSorted(int isSorted) __asm__("FUN_092a1b88");

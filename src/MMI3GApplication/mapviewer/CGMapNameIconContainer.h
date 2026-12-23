@@ -27,6 +27,7 @@ struct SGMapNameIconEntry {
 
 class CGMapNameIconContainer : public CGMapNameIcon {
 public:
+    CGMapNameIconContainer();
     virtual ~CGMapNameIconContainer();
     virtual void draw(CGMapNameDrawContext *context, int pass, int isAll, void *target) __asm__("FUN_0929bf08");
     virtual void release(CGMapNameDrawContext *context) __asm__("FUN_0929c68c");
@@ -37,6 +38,7 @@ public:
     virtual void displayBounds(SGMapNamePoint *from, SGMapNamePoint *to) __asm__("FUN_0929ca20");
     virtual int isElement(unsigned long long tile, unsigned short element) __asm__("FUN_0929c878");
     virtual void drawEntries(CGMapNameDrawContext *context, int pass, int index, void *target);
+    void setStyle(CGMapStylePOI *style) __asm__("FUN_0929c0d0");
     CGMapStylePOI *firstStyle() const __asm__("FUN_0929c290");
     void addIcon(CGMapNameContext *view, CGMapNameIcon *icon, int isPlaced) __asm__("FUN_0929d1a4");
     int indexOf(int globalHigh, int globalLow) const __asm__("FUN_0929c8f0");

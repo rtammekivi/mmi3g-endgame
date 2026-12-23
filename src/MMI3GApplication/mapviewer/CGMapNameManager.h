@@ -218,6 +218,7 @@ public:
                   int kind, unsigned short subKind, int isAreaSelected) __asm__("FUN_0928d3dc");
     void collectShapes(CGMapProjection *projection, CGMapNameContext *view, CGMapObjectSelection &selection, int width, const SGMapNamePoint &position,
                        const SGMapNamePoint &geoPosition) __asm__("FUN_0928bbd0");
+    int findPoiPositions(CGMapNameContext *view) __asm__("FUN_0928a564");
     void collectItems(CGMapNameContext *view, SGMapNameKinds kinds) __asm__("FUN_0928c1e4");
     int selectNearest(CGMapProjection *projection, CGMapViewSurface &surface, const SGMapNamePoint &position, int size, unsigned kinds)
         __asm__("FUN_0928ce90");
@@ -267,6 +268,14 @@ private:
         name->m_flag1 = 1;
     }
 
+    static inline int isCombinable(const CGMapNameIcon *icon, const CGMapNameIcon *other, const CGMapNameIconContainer *container);
+    void markHidden(CGMapName *name)
+    {
+        if (name->isShown())
+            m_names[name->m_type].m_shownCount--;
+        name->m_flag1 = 0;
+    }
+
     int m_vtables[4];
     CGMapNameArray m_names[TypeCount];
     int m_328[2];
@@ -299,7 +308,8 @@ private:
     State m_requestedState;
     int m_isDensityChanged;
     int m_density;
-    int m_1292[2];
+    int m_margin;
+    int m_isPoiSearchLimited;
     CGMapNameRect m_1300;
     int m_1316[2];
     int m_language;

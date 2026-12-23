@@ -7,7 +7,9 @@
 struct SGMapNameZoomRange {
     unsigned m_minimum;
     unsigned m_maximum;
-    int m_8[16];
+    int m_8[5];
+    int m_isGrouped;
+    int m_32[10];
     int m_priority;
 };
 
@@ -28,11 +30,18 @@ public:
     virtual void poi12();
     virtual int layout();
     void selectEntry() __asm__("FUN_0927a4c4");
+    int maximumIconCount() __asm__("FUN_0927ac6c");
     int isInRange(unsigned zoom) const { return m_range && m_range->m_minimum <= zoom && m_range->m_maximum >= zoom; }
     int isVisibleAt(unsigned zoom)
     {
         selectEntry();
         return m_range && m_range->m_minimum <= zoom && m_range->m_maximum >= zoom;
+    }
+
+    int isGrouped()
+    {
+        selectEntry();
+        return m_range && m_range->m_isGrouped;
     }
 
     int m_4[4];
