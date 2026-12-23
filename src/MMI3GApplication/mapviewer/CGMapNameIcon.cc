@@ -39,7 +39,7 @@ void CGMapNameIcon::removeFrom(CGMapCollision *collision, void *names)
 
 void CGMapNameIcon::addCollisions(CGMapCollision *collision)
 {
-    if (m_size.isEmpty())
+    if (m_size.isUnset())
         updateBounds(&m_size, &m_anchor);
     SGMapNamePoint from;
     SGMapNamePoint to;
@@ -110,7 +110,8 @@ int CGMapNameIcon::collect(CGMapNameContext *view, const SGMapNamePoint &point, 
             SGMapNamePoint corner = position - m_anchor;
             from = corner;
             to = corner;
-            to += m_size;
+            to.m_x += m_size.m_width;
+            to.m_y += m_size.m_height;
         } else {
             displayBounds(&from, &to);
         }
@@ -177,4 +178,11 @@ void CGMapNameIcon::screenRect(CGMapNameRect *rect, CGMapNameDrawContext *contex
     rect->m_origin = position;
     rect->setWidth(to.x() - from.x() + 1);
     rect->setHeight(to.y() - from.y() + 1);
+}
+
+void CGMapNameIcon::displayBounds(SGMapNamePoint *from, SGMapNamePoint *to)
+{
+    *from = m_position - m_anchor;
+    to->m_x = from->m_x + m_size.m_width;
+    to->m_y = from->m_y + m_size.m_height;
 }

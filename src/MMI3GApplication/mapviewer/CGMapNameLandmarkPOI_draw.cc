@@ -1,12 +1,12 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fcheck-new -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: __fpscr_values=0x09a61230 _Znwj=0x0807e738 _ZN14CGTexturedFaceC1Eifffffifi=0x092ac270 _ZN11CGNameColorC1Ej=0x08cf939e _ZN11CGNameColorC1Effff=0x08cf9324 _ZN26CGMapStyleImageInitializerC1EP19CGMapLandmarkSourceR17CGMapStyleTextureRK14SGMapNamePoint=0x09270a44 */
+/* asmtree-syms: __fpscr_values=0x09a61230 _Znwj=0x0807e738 _ZN14CGTexturedFaceC1Eifffffifi=0x092ac270 _ZN11CGNameColorC1Ej=0x08cf939e _ZN11CGNameColorC1Effff=0x08cf9324 _ZN26CGMapStyleImageInitializerC1EP19CGMapLandmarkSourceR17CGMapStyleTextureRK13SGMapNameSize=0x09270a44 */
 #define MAPNAME_FILE "s_09a00b90"
 #include "CGMapNameLandmarkPOI.h"
 #include "CGMapDrawContext.h"
 
 class CGMapStyleImageInitializer {
 public:
-    CGMapStyleImageInitializer(CGMapLandmarkSource *source, CGMapStyleTexture &texture, const SGMapNamePoint &size);
+    CGMapStyleImageInitializer(CGMapLandmarkSource *source, CGMapStyleTexture &texture, const SGMapNameSize &size);
     void addImage(unsigned id, const SGMapNamePoint &position) __asm__("FUN_09271134");
 
 private:
@@ -15,7 +15,7 @@ private:
 
 class CGMapTextureManager : public CGMapNameTextureManager {
 public:
-    int allocate(const SGMapNamePoint &size, CGMapStyleTexture &texture) __asm__("FUN_092b12b4");
+    int allocate(const SGMapNameSize &size, CGMapStyleTexture &texture) __asm__("FUN_092b12b4");
     void initialize(CGMapStyleImageInitializer *initializer) __asm__("FUN_092b0a7c");
 };
 
@@ -41,7 +41,7 @@ void CGMapNameLandmarkPOI::draw(CGMapNameDrawContext *context, int pass, int, vo
             return;
         CGNamePoint center(0, 0);
         CGNameColor background(0, 0, 0, 0.5f);
-        SGMapNamePoint size;
+        SGMapNameSize size;
         SGMapNamePoint anchor;
         updateBounds(&size, &anchor);
         painter->drawImage(reinterpret_cast<class CGMapNameIcon *>(image), CGNameColor(0),
@@ -50,7 +50,7 @@ void CGMapNameLandmarkPOI::draw(CGMapNameDrawContext *context, int pass, int, vo
         m_target.setImage(drawing, 137);
     }
     if (pass == 1 && !m_target.image()) {
-        SGMapNamePoint size;
+        SGMapNameSize size;
         SGMapNamePoint anchor;
         updateBounds(&size, &anchor);
         CGMapTextureManager *textures = static_cast<CGMapTextureManager *>(context->m_textures);
