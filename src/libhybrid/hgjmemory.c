@@ -19,7 +19,7 @@ extern void *hgHeapCreate(void *(*alloc)(int), void *ctx, void (*free)(void *));
 extern void hgHeapDestroy(void *h);
 extern void *hgHeapAlloc(void *h, int size) __asm__("FUN_00041268");
 extern void hgHeapFree(void *h, void *p) __asm__("FUN_00041778");
-extern void *hgHeapRealloc(void *h, void *p, int size) __asm__("FUN_00041ab0");
+extern void *hgHeapRealloc(void *h, void *p, unsigned int size);
 extern void *hgSysMalloc(int size);
 extern void hgSysFree(void *p);
 
