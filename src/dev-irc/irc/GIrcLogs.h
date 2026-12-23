@@ -33,7 +33,9 @@ class CGIrcLogBase;
 
 class CGIrcLogListener {
 public:
-    virtual void logged(CGIrcLogBase *log, const CGIrcLogEntry *e) = 0;
+    CGIrcLogListener();
+    virtual void logged(CGIrcLogBase *log, CGIrcLogEntry *e) = 0;
+    virtual ~CGIrcLogListener();
 };
 
 class CGIrcLogListenerList {
@@ -55,7 +57,7 @@ private:
 class CGIrcLogBase {
 public:
     CGIrcLogBase(short type, int id, unsigned char flags);
-    virtual int decode(const unsigned char *data, int length, int level) = 0;
+    virtual int decode(const unsigned char *data, int length) = 0;
     virtual int read(CGIrcStream &s) = 0;
     virtual int write(CGIrcStream &s) = 0;
     virtual void reset() = 0;
@@ -73,6 +75,7 @@ public:
     int store(int index) __asm__("FUN_08061b60");
     unsigned short type() const { return m_type; }
     int id() const { return m_id; }
+    const unsigned char &lastFile() const { return m_flags; }
 
 private:
     CGIrcLogListenerList m_listeners;
@@ -286,7 +289,7 @@ public:
         : CGIrcLogBase(type, T::s_logId, flags), m_buffer(name, size, fileName, ircFileNameFormat)
     {
     }
-    int decode(const unsigned char *data, int length, int level);
+    int decode(const unsigned char *data, int length);
     int read(CGIrcStream &s);
     int write(CGIrcStream &s);
     void reset();

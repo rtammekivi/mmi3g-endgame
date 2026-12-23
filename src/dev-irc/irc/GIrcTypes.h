@@ -8,6 +8,7 @@
 class CGIrcOutputStream {
 public:
     virtual int write(const void *data, int size) = 0;
+    int writeShort(unsigned short value) { return write(&value, sizeof(value)); }
     int writeBuffer(const CHBBuffer &buffer, unsigned int size) __asm__("FUN_0804634c");
 };
 
@@ -22,6 +23,9 @@ public:
     CGIrcMemoryStream() __asm__("FUN_08046594");
     virtual int write(const void *data, int size);
     virtual ~CGIrcMemoryStream();
+    void reset() { m_size = 0; }
+    const char *data() const { return m_data; }
+    int size() const { return m_size; }
 
 private:
     char *m_data;

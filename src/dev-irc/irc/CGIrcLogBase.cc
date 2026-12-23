@@ -41,7 +41,7 @@ void CGIrcLogBase::notify(const CGIrcLogEntry *e)
         if (listener) {
             if (ircTraceLevel > 9)
                 ircTrace("Report new log entry %p to callback %p\n", e, listener);
-            listener->logged(this, e);
+            listener->logged(this, (CGIrcLogEntry *)e);
         }
     }
 }

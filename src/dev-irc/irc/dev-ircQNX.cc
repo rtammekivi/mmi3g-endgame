@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-builtin -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/dev-irc/hb */
-/* asmtree-syms: _ZN15CGIrcRingBufferI9E08043d44E3addEPKS0_=0x08044330 _ZN8CGIrcLogI9E08043d44E3addERKS0_=0x080443d8 _ZN9E08043d44aSERKS_=0x0806251c _ZN9E08043d44C1Ev=0x08043d44 _ZN9E08043d44D1Ev=0x08043d5c _ZN8CGIrcJobC1Ev=0x08065d3c _ZN9CHBStringC1EPKc=0x08068150 _ZN9CHBStringD1Ev=0x08067e04 */
+/* asmtree-syms: _ZN15CGIrcRingBufferI9E08043d44E3addEPKS0_=0x08044330 _ZN8CGIrcLogI9E08043d44E3addERKS0_=0x080443d8 _ZN9E08043d44aSERKS_=0x0806251c _ZN9E08043d44C1Ev=0x08043d44 _ZN9E08043d44D1Ev=0x08043d5c _ZN15CGIrcControlJobC1Ev=0x08065d3c _ZN9CHBStringC1EPKc=0x08068150 _ZN9CHBStringD1Ev=0x08067e04 */
 struct Ocb;
 #define IOFUNC_OCB_T struct Ocb
 #define RESMGR_OCB_T struct Ocb
@@ -51,7 +51,7 @@ struct Pending {
 struct Ocb {
     iofunc_ocb_t base;
     CGIrcClient client;
-    CGIrcJob *job;
+    CGIrcControlJob *job;
     int unused;
     Pending pending;
 };
@@ -210,10 +210,10 @@ int writeHandler(resmgr_context_t *ctp, io_write_t *msg, Ocb *ocb)
     if (ocb->job)
         ircJob = ocb->job;
     else
-        ircJob = new CGIrcJob;
+        ircJob = new CGIrcControlJob;
     if (ircJob) {
         ocb->job = ircJob;
-        CGIrcJob *none = 0;
+        CGIrcControlJob *none = 0;
         ircJob->execute(&ocb->client);
         if (ircJob->idle()) {
             if (ircTraceLevel > 9)
@@ -387,7 +387,6 @@ int unblockHandler(resmgr_context_t *ctp, io_pulse_t *msg, Ocb *ocb)
     return status;
 }
 
-void notifyBlockedClients(CGIrcClient *client) __asm__("FUN_08043c08");
 void notifyBlockedClients(CGIrcClient *client)
 {
     if (client) {

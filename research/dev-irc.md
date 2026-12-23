@@ -28,7 +28,7 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
 - The entries' `read`/`write`/`operator=` (a base call plus per-field stream calls or copies) are in
   `GIrcLogEntryStreams.cc` on per-type field structs; `char *` offset access gives post-increment loads. The stream
   primitives they call are in `GIrcStream.cc`. The entry constructors and destructors are in
-  `CGIrcLogEntry.cc`, except `E0804883c` and `E08048bb0`. Their members are typed in `GIrcLogEntryStreams.cc`: a
+  `CGIrcLogEntry.cc`, except `E08048bb0`. Their members are typed in `GIrcLogEntryStreams.cc`: a
   byte buffer (`IrcBuffer`, assigned by `FUN_08068824`) and an older `CHBList<unsigned short>` (`operator[]` assert
   line 353, `resize` 330), whose own members are still asm.
 - `QNX_usage` is `dev-irc.use`, packed with `qnx_info.py --usage-raw`.
@@ -72,3 +72,10 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
   entry into `set`, `hbLog` plus `trace.info`/`trace.error` on a size of 0 or a wrong size. The firmware keeps
   `this` and `id` in r12/r13 and spills `n` (`mov.w @(32,r14)` for the `mulu.w`); ours spills `this` and `id`.
   `int`/`unsigned`/`unsigned short` `n` and recomputing the size did not change the allocation.
+
+- `CGIrcControlJob::sendLogFile` (`FUN_080663e4`, `irc/CGIrcControlJob.cc`, 16 diffs): `for (int i = 0; !found && i <
+  ircLogCount(); i++) { log = ircLogAt(i); if (log && function == log->type()) { found = log; trace; fileName =
+  found->fileName(instance); } }`, then open, seek by 2048-byte blocks and a read loop into `&reply.data + length`.
+  Everything matches but the loop's registers: the firmware makes the virtual call through `found` (r10), ours through
+  `log`, because GCSE's copy propagation replaces it (`-da` shows it). Other loop forms, a reused `log`, `while (0)`
+  notes and testing `found` again did not stop that.
