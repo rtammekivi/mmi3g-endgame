@@ -5472,8 +5472,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - `092e28c4` (`CGGlobeRenderer::releaseTextures`): 6 of 168 lines differ. The original clears the name state with
   `mov.w #0x5fc,r1; add r1,r8; mov.l @(12,r8)`; a plain store gives `mov.l r1,@(r0,r8)` with `0x608`. A volatile member gives the
   address but keeps the store out of the call's delay slot.
-- `092e1894` (`CGGlobeRenderer::heightAt`): 21 of 79 lines, only the order in which the tile's `y` and the position's `y`
-  are loaded and the float registers that follow. No comparison form gives tile first there and position first for `x`.
 - `092b38f0` (`CGGRLineRenderer::joinNormal`, 11 of 202 lines). The copy of 1.0 for `1 - projection` is loaded before the
   first subtraction in ours, right before the use in the firmware. Moving the cross product, scalar or class
   operands, a separate zero and other operand orders were tried.

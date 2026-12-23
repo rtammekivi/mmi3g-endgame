@@ -33,3 +33,15 @@ void CGGlobeRenderer::cellAt(int &x, int &y, const SGGlobeVector &position, int 
             y--;
     }
 }
+
+int CGGlobeRenderer::heightAt(float &height, const SGGlobeVector &position) const
+{
+    for (int i = 0; i < TileCount; i++) {
+        const SGGlobeTile &tile = m_tiles[i];
+        if (tile.m_level == m_level && tile.m_state <= 1 && tile.m_position.x() <= position.x() && tile.m_position.y() <= position.y() && tile.m_position.x() + m_tileWidth >= position.x() && tile.m_position.y() + m_tileHeight >= position.y()) {
+            SGGlobeVector found(position);
+            return heightAt(height, found, tile);
+        }
+    }
+    return 0;
+}
