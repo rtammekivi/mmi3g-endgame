@@ -142,6 +142,7 @@ object ring_mac_conj .text 00019964 000199d0
 object release_obj11 .text 000199d0 00019ac4
 object clear_flags .text 00019ac4 00019ae0
 object clear_bufs .text 00019ae0 00019b40
+object bufs_new .text 00019b40 00019e1c .rodata 0003abe4 0003ac2c
 object init_state .text 0001a1f0 0001a228
 object mode_update .text 0001a778 0001a850
 object get_rate_param .text 0001a850 0001a974
