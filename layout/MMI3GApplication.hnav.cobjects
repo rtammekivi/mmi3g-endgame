@@ -9417,6 +9417,7 @@ split src/MMI3GApplication/navcore/dbm/dbmNextBlock.cc
 split src/MMI3GApplication/navcore/dbm/dbmOpenDatabase.cc
 split src/MMI3GApplication/navcore/dbm/dbmHandle.cc
 split src/MMI3GApplication/navcore/dbm/dbmCorridorFilling.cc
+split src/MMI3GApplication/navcore/dbm/dbmStartJob.cc
 split src/MMI3GApplication/navcore/mmi/CMmiDataSupplierVect.cc
 split src/MMI3GApplication/navcore/mmi/mmiNameLanguage.cc
 split src/MMI3GApplication/navcore/mmi/mmiNames.cc
