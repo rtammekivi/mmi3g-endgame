@@ -527,6 +527,83 @@ int confParseFile(const char *path, const conf_entry_t *table)
     return count == 0 ? -1 : 0;
 }
 
+int persistencyStore(const char *path, const hddmgr_persistency_t *data)
+{
+    char buf[128];
+    int fd;
+    int len;
+    int total;
+    int written;
+    int n;
+
+    if (path == NULL || data == NULL)
+        return EINVAL;
+    fd = open(path, O_RDWR | O_CREAT | O_TRUNC, 0666);
+    if (fd == -1)
+        return errno;
+    total = snprintf(buf, sizeof(buf), "  [ %s  ] \n", confProgramName);
+    written = write(fd, buf, total);
+    if (written == -1) {
+        close(fd);
+        return errno;
+    }
+    len = snprintf(buf, sizeof(buf), "\n%s = %s;", "persistency_request", confRequestName(data->request));
+    total += len;
+    n = write(fd, buf, len);
+    written += n;
+    if (n == -1) {
+        close(fd);
+        return errno;
+    }
+    len = snprintf(buf, sizeof(buf), "\n%s = %u;", "persistency_timestamp", data->timestamp);
+    total += len;
+    n = write(fd, buf, len);
+    written += n;
+    if (n == -1) {
+        close(fd);
+        return errno;
+    }
+    len = snprintf(buf, sizeof(buf), "\n%s = %d;", "persistency_height", data->height);
+    total += len;
+    n = write(fd, buf, len);
+    written += n;
+    if (n == -1) {
+        close(fd);
+        return errno;
+    }
+    len = snprintf(buf, sizeof(buf), "\n%s = %d;", "persistency_temperature", data->temperature);
+    total += len;
+    n = write(fd, buf, len);
+    written += n;
+    if (n == -1) {
+        close(fd);
+        return errno;
+    }
+    len = snprintf(buf, sizeof(buf), "\n%s = %s;", "persistency_debug_mode", hddMgrFsmStateName(data->debugMode));
+    total += len;
+    n = write(fd, buf, len);
+    written += n;
+    if (n == -1) {
+        close(fd);
+        return errno;
+    }
+    len = snprintf(buf, sizeof(buf), "\n  [ end ] \n");
+    total += len;
+    n = write(fd, buf, len);
+    written += n;
+    if (n == -1) {
+        close(fd);
+        return errno;
+    }
+    if (written < total)
+        n = -1;
+    if (close(fd) == -1)
+        return errno;
+    if (written < total)
+        return EIO;
+    return EOK;
+}
+
 int hddMgrConfigure(int argc, char **argv)
 {
     char fmt[] = "Error parsing %s file.";

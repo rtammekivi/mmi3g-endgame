@@ -459,6 +459,59 @@ int hddMgrRcvidListCheckRemove(rcvid_list_t *list, int rcvid, unsigned id)
     return flags;
 }
 
+int hddMgrRcvidListMark(rcvid_list_t *list, int rcvid)
+{
+    rcvid_item_t *item;
+    int flags = 0;
+    int count;
+    int ret;
+
+    if (list == NULL)
+        return -EINVAL;
+    if ((ret = pthread_mutex_lock(&list->mutex)) != EOK) {
+        hddMgrLogError(0, "hddMgrRcvidListMark: error locking mutex <%s>", strerror(ret));
+        return -ret;
+    }
+    count = 0;
+    for (item = list->head; item != NULL; item = item->next) {
+        if (item->rcvid == rcvid && !(item->flags & 2)) {
+            item->flags |= 2;
+            flags = item->flags;
+            count++;
+        }
+    }
+    if (count > 1)
+        hddMgrLogError(0, "hddMgrRcvidListMark: eitemsCnt <%d> possible message overrun!", count);
+    if ((ret = pthread_mutex_unlock(&list->mutex)) != EOK)
+        hddMgrLogError(0, "hddMgrRcvidListMark: error unlocking mutex <%s>", strerror(ret));
+    return flags;
+}
+
+int hddMgrRcvidListCleanup(rcvid_list_t *list)
+{
+    rcvid_item_t *item;
+    int count;
+    int ret;
+
+    if (list == NULL)
+        return EINVAL;
+    if ((ret = pthread_mutex_lock(&list->mutex)) != EOK) {
+        hddMgrLogError(0, "hddMgrRcvidListCleanup: error locking mutex <%s>", strerror(ret));
+        return -ret;
+    }
+    count = 0;
+    while (list->head != NULL) {
+        item = list->head;
+        list->head = item->next;
+        free(item);
+        count++;
+    }
+    if ((ret = pthread_mutex_unlock(&list->mutex)) != EOK)
+        hddMgrLogError(0, "hddMgrRcvidListCleanup: error unlocking mutex <%s>", strerror(ret));
+    if ((ret = pthread_mutex_destroy(&list->mutex)) != EOK)
+        hddMgrLogError(0, "hddMgrRcvidListCleanup: error destroying mutex <%s>", strerror(ret));
+    return count;
+}
 
 IOFUNC_OCB_T *hddMgrOcbCalloc(resmgr_context_t *ctp, IOFUNC_ATTR_T *attr)
 {
