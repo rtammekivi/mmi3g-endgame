@@ -10,6 +10,11 @@ void internStarRec_PAL_free(void *ptr);
 
 typedef struct SSE SSE;
 
+typedef struct {
+    float re;
+    float im;
+} Complex;
+
 int sseGetErrorMessage(SSE *h, char *buf);
 int sseCreate(SSE **ph, char *errbuf);
 

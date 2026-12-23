@@ -71,6 +71,8 @@ object mul_rows .text 00019180 0001920c
 object vec_cmp .text 000197d4 00019828
 object blend_complex .text 00019828 000198cc
 object call_30dc0 .text 000198cc 000198f8
+object ring_mac .text 000198f8 00019964
+object ring_mac_conj .text 00019964 000199d0
 object release_obj11 .text 000199d0 00019ac4
 object clear_flags .text 00019ac4 00019ae0
 object clear_bufs .text 00019ae0 00019b40
@@ -177,8 +179,13 @@ object vec_mag2 .text 00030a24 00030a74
 object vec_mag2_acc .text 00030a74 00030ac8
 object mag2_sum .text 00030ac8 00030b1c
 object copy_complex .text 00030b1c 00030b50
+object complex_sub .text 00030b50 00030bc0
+object complex_add .text 00030bc0 00030c30
+object complex_mul .text 00030c30 00030cb4
+object complex_mac .text 00030cb4 00030d40
 object fill_float .text 00030d40 00030d64
 object complex_scale .text 00030d64 00030dc0
+object complex_mac_conj .text 00030dc0 00030e4c
 object vec_sum .text 00030e4c 00030e94
 object fill_one .text 00030e94 00030eb4
 object spec_new .text 00030eb4 00030f44

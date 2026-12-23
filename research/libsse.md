@@ -98,15 +98,10 @@ Parked (a few tries each; drafts matched the structure, not the registers or sch
   `@(r0,r9)`; `*(void **)(a + j)` with `j += 4` spills `a` but loses the loop rotation.
 - `0x198f8` and `0x10940` ring loops (`fill_float(c, 0.0f, e)`, then `n` times `0x30cb4(c, a[d], *b++, e)` with `d = (d == 0 ? n : d) - 1`): the original spills `a` and `e` (copied from the stack argument into a slot) and keeps `b` in `r10`, `n` in `r11`; ours spills `a` and `b` and keeps `e` in `r11`. `int k = e`, `int m = n`, pointer copies of `a` and ternary forms of the wrap did not move it.
   matches the first function but not the `b` spill; both parked functions need `e` and `a` spilled with `b` in `r13`.
-- `0x30bc0` complex add: the original loads `b[2 * i + 1]` before the store of the first sum and `a[2 * i + 1]` after;
-  operand order and temporaries do not move the load.
 - `0x1e7d8` table release (40 entries from `+0x50`, `*p++`): same shape, registers rotated (`pp` in `r8` in the
   original, `r9` here); the declaration orders tried did not move them.
 - `0x28514` rational (`o->f4 + o->f12 / (o->f16 * (t * t) + 1.0f)`, `t = o->f20 * x`): every operand order gives the right
   loads but `fr1`/`fr2` swapped for the first product and the `1.0f` register.
-- `0x30c30` complex multiply (`dst[2i] = b0*a0 - b1*a1`, `dst[2i+1] = a0*b1 + a1*b0`, indexed): the original loads `b`
-  first into `fr1`, `a` into `fr2`, `b1`/`a1` into `fr3`/`fr4` and reloads `a0`/`b0` for the second sum; all 64
-  operand and name orders give the pointers in the other registers.
 - `0x2815c` three-point smoothing (`a[i] = (prev + p[0] + p[1]) / 3`, ends `(c + a[k]) * 0.5f`): matches except the
   first load sits in the delay slot of the `n > 2` test and `r7 = k - 1` comes after the constant load.
 - `0x1c448` double release (`0x1e7d8(a, p + 44)`, `0x27180(a, p)`, then four `0x27180` calls of the second pointer's
@@ -130,8 +125,6 @@ Parked (a few tries each; drafts matched the structure, not the registers or sch
 - `0x1b028` release function with a 12-byte entry loop: the original spills both `p` and `q` and keeps `a` in `r10`; the same source as `release_obj5.c` keeps `p` in a register here.
 - `0x13da4` release function (`free_all` calls with `r5`/`r6` from the object, `0x252` array, `0x188` block): matches except for the branch layout around the second pointer test (`tst r13,r13` in the delay slot of the first `bt.s`, `bt` straight to the final `mov #0,r0`).
 - `0x20010` integer to string (uses the digit string of `table_lookup`'s `.rodata` through `@GOTOFF`): needs the string in the same object, which `0x20b7c` and this function (`0x20010`) cannot share; same constraint as `0x200b8`.
-- `0x30b50` complex subtract `o[i] = a[i] - b[i]` over `n` pairs: loads in the original run `b0`, `a0`, `b1` before the first store; ours stores earlier or swaps `r2`/`r3` for the two pointers; temporaries and operand order tried.
-- `0x30dc0` complex multiply-accumulate with conjugate (`o += a * conj(b)`): the original keeps `a`, `b`, `o` in `r8`, `r9`, `r4`-`r7` with two row pointers per iteration; ours keeps a single index and a different register assignment.
 - `0x10668` min-follow smoother (`t = x[i] > y[i] ? y[i] : x[i]`, `s[i] += (t - s[i]) * b` for `mode <= 9`, else
   `d = t - s[i]; s[i] = d > 0.0f ? s[i] * a : s[i] + d * b`, indexed, one loop per arm): matches except that `x[i]` loads into
   `fr2` and the minimum lands in `fr3` (`fr3` and `fr2` in the original); seven spellings of the minimum did not swap them.
@@ -160,7 +153,6 @@ Parked (a few tries each; drafts matched the structure, not the registers or sch
 - `0x1ead4` (through `0x1ec1c`, with the entry `0x1eafe` inside it) is one checksum function over the 36-byte info (word loop with four byte adds per word, then a byte tail; a second arm multiplies the count by `0x32`-sized entries); read only. 
 - `0x28b74` rate export (`out->f0 = in->fe2`, floats from `+0xd4`/`+0xd0`, halfword runs at `+32`, `+48`, `+76`, three `mode == 2` tests): the original loads `mode` before the first constant store and keeps `ret` in `r7` with `0x1800` in `r3`; ours loads `mode` after them, `ret` in `r3`; a shared `int a = 0x1800` did not move it.
 - `0x483c` sseDeRegisterCallback (`id` as `int`, `0x4258(h, (unsigned short)id)`, `cnt--`, 20-slot loop with `i = 20` after the release, free the array at `cnt == 0`): matches until the loop; the original has `mov #0,r9` (`i`) before the `0x4258` call with `r11 = i << 2` copied in the loop and `p + 0x2bc` in `r8`; ours puts `i` in `r11` and the offset in `r8`; `int i = 0` at the top did not move it.
-- `0x19964` ring apply (`0x30dc0(*a++, c, b[d], e)` `n` times, `if (d == 0) d = n; d--`): matches except that the original copies the stack argument `e` into a second frame slot (`@(4,r14)`, 8-byte frame); ours reads it from the caller slot (4-byte frame); same as the `0x198f8` ring loops.
 - `0x2d444` rate export (`out->h0 = in->h22`, `h6 = in->h20`, four `!= 1` flags, `f32` the float table at `0x3d048` through `@GOTOFF`): the table is inside the shared `.rodata` blob at `0x3d020`, which no object span can own.
 - `0x3096c` parameter query for type `0x4000` (`g_entries[idx]` at `0x3b2a0`, `size * table_lookup(e->f36)` stored to `*cnt`, errors `0x102`/`0x101`/`0x119a`/`0x10e`, `*out = o->f8`, else `0x10b`): body and registers match; the original pushes `r13` after the `sts macl,r2`, ours before it; operand order of the product and the order of the `type`/`size` loads did not move it.
 - `0x3dfc` field pointer dispatcher (`x & 0xfc00` switch over 19 case values calling the `field_ptr_*` objects, `(x & 0x3c0) >> 6` index below a `ushort` count, `0x10c`/`0x102`/`0x200`/`0x201` errors, `*out = 0` first): every call, offset and constant matches and the code is the same size; the original keeps `out` in `r8` (saved) and `ret` in `r7`, ours keeps `out` in `r7` and `ret` in `r3`, with the prologue and the first compare scheduled differently; `ret = *out = 0`, `*out = ret` and the unsigned `x & 63` test did not move it.
@@ -315,10 +307,6 @@ Parked (a few tries each; drafts matched the structure, not the registers or sch
 - `0x30f44` retry: `/ 2 * 2 * 4`, `<< 3`, `sizeof(double)`, an `unsigned` product, a constant in a local and separate
   `h *= 2` statements all fold to the same `shar` + `shld 3`; the `n > 0x200`/`out == 0` ladder as two `if` arms
   matches the rest.
-- `0x30cb4` complex multiply-accumulate (`o[2i] += a0 * b0 - a1 * b1`, `o[2i+1] += a[2i] * b1 + b[2i] * a1`, `(o, a, b, n)`
-  with `b0, a0, b1, a1` read into locals in that order): 18 halfwords off; only the three address registers differ (the
-  original has `o` in `r7`, `b` in `r3`, `a` in `r6`); pointer locals, a struct of pairs and a `k = 2 * i` index did not move
-  them (same as `0x30c30`).
 - `0x5770` row reset (`0x5770`-`0x5968` with the `0x5812` fragment: `c = &h->cfg` at `+4` kept in a frame slot, `n = h->s1e + 1`,
   `h->f214 = -1`, per 96-byte row of `h->f110` shorts, flags `== 2` from `c->f84`, `f124`, `f128`, seven zero bytes, `5000`,
   `-1`, `0x7d00`, `2500.0f`, `memset` of 4 and 1 bytes; then rows `1..n-1` through `fill_float`/`fill_one` with `c->se0`/`c->se2`,
