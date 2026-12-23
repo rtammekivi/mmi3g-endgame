@@ -387,6 +387,7 @@ object msghdr_build .text 0001ef68 0001f12c .rodata 00048550 0004857c
 object sssmonitor_receive .text 0001f12c 0001f1c0
 object sssmonitor_newmsg .text 0001f1c0 0001f2d0
 object sssmonitor_freemsg .text 0001f2d0 0001f39c
+object sssmonitor_send .text 0001f39c 0001f4dc .rodata 0004857c 0004858c
 object sssmonitor_dispatch .text 0001f7c0 0001f8c0
 object sssmonitor_write .text 0001f8c0 0001f91c
 object sssmonitor_deinit .text 0001f91c 0001fa5c

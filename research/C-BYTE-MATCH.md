@@ -10253,3 +10253,8 @@ from the final code.
   function with fewer than ten branches runs to its last block. Long functions keep the copy on their own
   (`monitorsvc_reinitcb.c`); in short ones no choice of `s` or `d` per access changes it, and
   `register T *d __asm__ ("rN");` is what holds it (`monitorsvc_stopcb.c`).
+- A `bt.s` slot filled from the fall-through (`mov r12,r5`) where ours takes the first insn of the branch target
+  (`tst r13,r13`): reorg tries the likelier side first, and the guess comes from the type of the tested value. A null
+  test of a pointer predicts the body taken, which outweighs "a block with a call is unlikely"; the same test of an
+  `int` leaves only the call rule. Typing the tested parameter as the pointer it is passed on as fixes the slot
+  (`sssmonitor_send.c`).
