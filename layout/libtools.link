@@ -669,6 +669,7 @@ object tf_read_line .text 00020660 0002073c
 object te_hex .text 0002073c 000207bc
 object utf8_code .text 000207bc 00020948
 object latin1_cmp .text 00020948 000209fc
+object convert_malloc .text 000209fc 00020a7c
 object latin1 .text 00020a7c 00020c1c
 object latin1_size .text 00020c1c 00020cd4
 object ucs2 .text 00020cd4 00020e6c
