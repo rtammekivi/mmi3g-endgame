@@ -11,6 +11,9 @@ public:
     void removeListener(CHBListener_093d4d2c *listener) __asm__("FUN_0871b820");
     void request(int id, CHBClient_0871c598 *client) __asm__("FUN_0871b868");
     void cancel(int id, CHBClient_0871c598 *client) __asm__("FUN_0871b87c");
+
+    int m_0[46];
+    int m_serviceState;
 };
 
 class CHBClient_0871c598 {
@@ -50,6 +53,7 @@ public:
     virtual void notify2() __asm__("FUN_0871b4e0");
 
     void request(int id, bool start) __asm__("FUN_0871b330");
+    const int &serviceState() const { return m_broker->m_serviceState; }
 
 private:
     CSPHSDARSTunerClientBaseBroker *m_broker;

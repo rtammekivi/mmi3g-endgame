@@ -5232,6 +5232,7 @@ split src/MMI3GApplication/nav/CLiPoiFSM_poiResult.cc
 split src/MMI3GApplication/nav/CLiPoiFSM_liResult.cc
 split src/MMI3GApplication/nav/CTmcEventFormatter_texts.cc
 split src/MMI3GApplication/nav/CSPHTmcShmPresCtl_window.cc
+split src/MMI3GApplication/nav/CSPHTmcShmPresCtl_filters.cc
 split src/MMI3GApplication/nav/CPNavStreetIconFrame.cc
 split src/MMI3GApplication/nav/CSPHNavSDSCtrl_event.cc
 split src/MMI3GApplication/nav/CSPHNavSDSCtrl_poi.cc

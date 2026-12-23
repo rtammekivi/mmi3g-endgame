@@ -9965,3 +9965,8 @@ from the final code.
 - **`x |= 1` done as a branch around `or #1` with one store, not `movt`/`or`**: an inline helper `if (!c) flags |= 1;
   return flags;` assigned back. `flags | (c == 0 ? 1 : 0)` and `c ? flags : flags | 1` both fold to the store-flag
   form; for other bits (`|= c == 0 ? 2 : 0`) the ternary already gives the branch (same function).
+- **Constants shared across calls land in each other's callee-saved registers, and the one loaded early is the wrong
+  one**: an inline setter (`time.set(13, 1, -1)`) makes its parameters in an order of its own, so another constant is
+  first in insn order and the scheduler hoists that one. Plain member assignments in field order (`time.m_hour = 13;
+  time.m_minute = 1; ...`) gave the firmware's loads; the order of the neighbouring int stores then followed from the
+  source order alone (MMI3GApplication `CSPHTmcShmPresCtl::requestSetDeactivated`).

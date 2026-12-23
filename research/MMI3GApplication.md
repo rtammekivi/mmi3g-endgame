@@ -3912,11 +3912,6 @@ Parked functions, with the best attempt and what was ruled out:
     live longer and give the firmware's registers but store the zeros before the reply base's vtable load (15 lines).
     Ruled out: one or two named zeros, the locals before the list, `switch`, base pointer locals for either call, a
     `const` copy of `m_busy` or of the window id, swapped member stores, `__builtin_expect` both ways.
-  - `085ae464`, `085ae00c`, `085adbf0` (`CSPHTmcShmPresCtl`: shared memory start, `responseReadInt`, set deactivated) share one block
-    that appends three 24-byte filters (two ints, a mask byte, two 3-byte times, a name) built in locals `filter`, `from`, `to`.
-    Everything else of the first two matches in C++; in the block the stores of the two ints come later than ours. One inline
-    setter per time field gives the registers. Ruled out: all orders of the assignments, wrapper classes, temporaries, one
-    setter for the filter, bitfields, all flags.
   - `085cbd70` (`CVoiceNameWriter::write`): only `r1`/`r2` are rotated in the reloads from the first `buildLine` call on. Needs
     `isWritten = true` at the start and `int result = written; if (!isWritten) result = -1;`. Ruled out: const pointers, a
     static or `bool` `buildLine`, the declaration order of the voice tag ID, pointer parameters. Retry: at the first
