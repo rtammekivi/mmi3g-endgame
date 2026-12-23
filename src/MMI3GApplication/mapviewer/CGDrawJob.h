@@ -446,7 +446,39 @@ struct CGDrawRoute {
     int m_backwardStyle;
 };
 
-class CGDrawRouteStyle;
+struct CGDrawSegments {
+    CGDrawTileContent *m_content;
+    int m_style;
+    int m_symbol;
+    int m_12;
+    int m_element;
+    int m_20[11];
+};
+
+struct CGDrawSegmentsList {
+    CGDrawSegmentsList(int capacity);
+    ~CGDrawSegmentsList();
+    const CGDrawSegments &at(int index) const __asm__("FUN_09338c28");
+
+    int m_count;
+    int m_capacity;
+    CGDrawSegments *m_data;
+    CGDrawSegments m_default;
+};
+
+struct CGDrawRange {
+    int m_0[3];
+    int m_direction;
+};
+
+struct CGDrawBase;
+class CGDrawJobOwner;
+
+class CGDrawRouteStyle {
+public:
+    void draw(const CGDrawTilePointer &content, CGDrawJobOwner *owner, int target, int symbol,
+              const CGDrawSegments &segments, const CGDrawBase &base) __asm__("FUN_0927c624");
+};
 
 struct CGDrawStreetStyle {
     int m_0[3];
@@ -465,8 +497,6 @@ private:
 };
 
 struct CGDrawOrigin;
-struct CGDrawBase;
-class CGDrawJobOwner;
 class CGDrawTilePointer;
 
 struct CGDrawTrailStyle {
@@ -728,6 +758,10 @@ public:
     int findTileIndex(const CGDrawTilePointer &content) const __asm__("FUN_09337154");
     CGDrawRouteStyle *getRouteStyle(const CGDrawTilePointer &content, CGDrawJobOwner *owner, int style,
                                     int element, int isBackward) const __asm__("FUN_0933728c");
+    void collectSegments(const CGDrawTilePointer &content, int width, const CGDrawRange &range,
+                         CGDrawSegmentsList &segments) const __asm__("FUN_0933bb84");
+    void drawSegments(const CGDrawTilePointer &content, int target, int width, const CGDrawRange &range,
+                      const CGDrawBase &base) const __asm__("FUN_0933c1a8");
     void collectTiles(CGDrawObjectQueue &queue, CGDrawTileObjectsList &tiles, int context) const
         __asm__("FUN_0933b844");
     CGDrawTilePointer findContent(unsigned long long segment, int id, CGDrawTileRequest *const *requests, int count) const
