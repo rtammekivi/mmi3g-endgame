@@ -22,7 +22,7 @@ class CLwtPoiSearchListResult : public CLwtPoiMultiSearchResult {
 public:
     enum ListState { ListFailed = 1, ListSearching = 2, ListFinished = 3 };
 
-    CLwtPoiSearchListResult(CNavDataQueue *queue);
+    CLwtPoiSearchListResult();
     virtual ~CLwtPoiSearchListResult();
     virtual int isFinished(const SLwtPoiRequest &request, int isActive) __asm__("FUN_08f25b64");
     virtual int handleResult(const CLwtPoiResultHandle &handle) __asm__("FUN_08f263c4");

@@ -19,7 +19,6 @@ public:
     enum { TextSize = 120 };
 
     CLwtTBMRankingList();
-    void reset() __asm__("FUN_08f14328");
     int containsLocation(const SLwtRankedLocation &location, int column) const __asm__("FUN_08f141e8");
     int goToItem(int index, int first, int last, int isFinal) __asm__("FUN_08f14404");
     int insertText(const char *text, const char *refinement, unsigned cost, SLwtRankedLocation location) __asm__("FUN_08f14368");

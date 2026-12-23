@@ -6149,6 +6149,15 @@ split src/MMI3GApplication/lwt/CLwtPoiSearchFilter.cc
 split src/MMI3GApplication/lwt/CLwtPoiDetailBuilder.cc
 split src/MMI3GApplication/lwt/CLwtPoiDetailResult.cc
 split src/MMI3GApplication/lwt/CLwtPoiDetailSearch.cc
+split src/MMI3GApplication/lwt/CLwtPoiResultHandlers_init.cc
+split src/MMI3GApplication/lwt/CLwtSDSFileHeader_language.cc
+split src/MMI3GApplication/lwt/SLwtPoiRequest_ctor.cc
+split src/MMI3GApplication/lwt/CLwtTBMRankingList_ctor.cc
+split src/MMI3GApplication/lwt/LocationDescriptionTransformer.cc
+split src/MMI3GApplication/lwt/CLwtPhonemeItem.cc
+split src/MMI3GApplication/lwt/CLwtPoiSearcher_ctors.cc
+split src/MMI3GApplication/lwt/CLwtPoiRouteSearcher_ctors.cc
+split src/MMI3GApplication/lwt/CLwtPoiSearcher_position.cc
 split src/MMI3GApplication/nav/CLwtGeoIndexSearch_dtor.cc
 split src/MMI3GApplication/nav/CNavRISegmentInfo_getters.cc
 split src/MMI3GApplication/nav/CRGOptionAccess_dtor.cc

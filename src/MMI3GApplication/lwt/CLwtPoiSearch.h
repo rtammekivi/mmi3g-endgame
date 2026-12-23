@@ -54,6 +54,7 @@ public:
 
     void setPosition(int x, int y) __asm__("FUN_08f2856c");
     void setCenterPosition(int x, int y) __asm__("FUN_08f2866c");
+    void setEntryPosition(int x, int y) __asm__("FUN_08f28550");
     void measure(int x, int y, unsigned *distance, short *direction) __asm__("FUN_08f28688");
     int getPoiDistance(int x, int y) __asm__("FUN_08f286c4");
     int getCategoryTable(int category) __asm__("FUN_08f286fc");
