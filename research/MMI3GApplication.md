@@ -3228,8 +3228,14 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     the second is `add #4,r9` and the event data takes r10. Ours shares one pseudo for the slot (6 refs over 106
     insns, global), so `this` gets r9. Not: the two texts as an array, `do/while (0)` around the error trace, a
     two-return predicate on the flag.
-  - `0861a634` (`CSWDLDevCtrlSelection::checkConsistency`, 19): the original loads a new 0 for `number`, ours stores the zero
-    of `isExpected` (cse). Ruled out: flag types, declaration order and scope, inline zeros, a cse break before it.
+  - `0861a634` (`CSWDLDevCtrlSelection::checkConsistency`, 22 lines, one block): the original loads a new 0 for `number`, ours
+    stores the zero of the section flag. Rewritten (the old draft is gone): both line tests are `if ((a && b) != 0)` with the
+    string literals as temporaries (a plain `if (a && b)` tests the flag through `extu.b`; an `int` local for it moves the
+    temporaries' slots). cse1 does the store: `insert_regs` puts the temporary zero in the quantity of the flag's pseudo,
+    which is the older `SImode` register of the constant's class, and `canon_reg` then uses the flag. So the firmware has
+    no `SImode` pseudo equal to 0 in the table when `number = 0` is expanded. Ruled out: flag types (promoted to `SImode`),
+    declaration order and scope, inline zeros, the two as a `for` initialiser, the flag set or read through an inline helper
+    by reference or pointer and `*&flag` (the address is folded away before cse).
   - `0861f2cc` (`CSWDLDevCtrlProgress::onFlashEvent`, 218): r13 holds `m_job` instead of the address of `m_button`.
     - `08628188` (`CSWDLDevCtrl::onPersistenceBuffer`, 33): r10/r11 for the `operator[]` address.
 - Skipped: `0860064c`, `08608b68`, `08608eb4`, `08622dec` (static-initialiser glue, the layout entry starts too late).
@@ -3594,7 +3600,11 @@ Parked:
 
 - Parked:
   - `086f6f48` (parse address ranges): the original loads the first byte to `r3` through `r2`, ours to `r0` through
-    `r3`; about 100 shapes. Combining the first two bytes inside the constructor call, not before it, is closer.
+    `r3`; about 130 shapes. `unsigned id = entry[1] | entry[0] << 8;` before the length gives the firmware's copy of the
+    pointer with `add #1` for the second byte (the address of byte 1 is formed before byte 0 is loaded, so flow makes no
+    post-increment) and the size; 29 lines are left. local-alloc gives the bytes 3 and 4 of the length `r1` and `r2`
+    before the pointer, which then takes `r3` and leaves `r0` for the first byte; the firmware places the pointer before
+    them. Extra references to the pointer and read helpers do not change that; no `-fno-gcse`.
   - `086e08e8` (find the image layout section): only `add r14,r1` and `mov #0,r12` swap before the two flags; 9 shapes.
     Retry: also not the condition without the stored flag, a `bool` flag, `== 0`, De Morgan, or
     `-fno-cse-skip-blocks`, `-fno-force-mem`, `-fno-peephole2`, `-fno-thread-jumps` (others make it worse).
