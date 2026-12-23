@@ -10697,3 +10697,7 @@ split src/MMI3GApplication/mapviewer/CG3DRenderer_images.cc
 split src/MMI3GApplication/mapviewer/CGLetterSource_convert.cc
 split src/MMI3GApplication/mapviewer/CGRenderer_checkTiles.cc
 split src/MMI3GApplication/mapviewer/SG3DTextureTransform_copy.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer2_markers.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer_beginDrawing.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer_sky.cc
+split src/MMI3GApplication/mapviewer/CGRenderer_icons.cc

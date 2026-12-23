@@ -61,9 +61,12 @@ class CG25DProjection : public CGGlobeProjection {
 public:
     ~CG25DProjection();
     const double *matrix() const __asm__("FUN_09334d26");
+    const SGGlobePose &pose() const { return m_pose; }
 
 private:
-    int m_0[69];
+    int m_0[28];
+    SGGlobePose m_pose;
+    int m_140[34];
 };
 
 class CG25DBuffers {
@@ -87,7 +90,7 @@ public:
     void setArea(const SG25DUpdateArea &area) __asm__("FUN_09324304");
 
 private:
-    int m_0[102];
+    int m_0[38];
 };
 
 class CG25DRenderer : public CGGlobeRendererBase {
@@ -102,6 +105,8 @@ public:
     void updateArea(const SG25DUpdateArea &area) __asm__("FUN_0930d76c");
     CGGRImageInstanceGroup *beginGroup(int kind) __asm__("FUN_0930c694");
     void endGroup() __asm__("FUN_09311828");
+    void drawSky() __asm__("FUN_0930cb14");
+    void beginDrawing() __asm__("FUN_0930c574");
     void cycleFade(int isEnabled) __asm__("FUN_0930c528");
 
 private:
@@ -112,9 +117,15 @@ private:
     CGGlobeSurfaces m_surfaces;
     CG25DBuffers m_buffers;
     CG25DTileCache m_tiles;
+    SG25DUpdateArea m_area;
+    int m_3668[7];
+    float m_projectionMatrix[16];
+    float m_viewMatrix[16];
+    int m_3824[21];
     CScreenPoint m_corners[4];
     CScreenPoint m_textureCorners[4];
-    int m_3972[8];
+    int m_3972[7];
+    float m_skyScale;
     CG25DProjection m_projection;
     SGGlobeLayers m_layers;
     int m_4496[21];

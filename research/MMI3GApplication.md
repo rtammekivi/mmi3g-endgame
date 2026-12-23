@@ -5842,7 +5842,10 @@ Differences are the number of instructions of the best draft that differ. The fl
   draft before them. Ruled out: other orders, a point struct, an array, strict aliasing, single flags.
 - `092f2c04` (CGGRPolygonContainer::drawFill, draft): 11 lines, only r3 and r7 swapped: the height and the address of the
   matrix's second offset. Ruled out: every order of the statements, int and double sizes, helpers, single flags.
-`CGGRPolygon::addOutlinePoint` (`092f3e2c`, draft `CGGRPolygon_addOutlinePoint.cc`): 14 lines. The firmware loads `context` into `r9` ahead of `glShadeModel(GL_SMOOTH)` and compares the loop bound ahead of the moves of the two buffers. Points indexed through an inline `pointAt(i, outline)` and the count in a local are needed; accessor, reference and local forms of the graphics, loop forms and flags were tried.
+- `CGGRPolygon::addOutlinePoint` (`092f3e2c`, draft `CGGRPolygon_addOutlinePoint.cc`): 14 lines. The firmware loads
+  `context` into `r9` ahead of `glShadeModel(GL_SMOOTH)` and compares the loop bound ahead of the moves of the two
+  buffers. Points indexed through an inline `pointAt(i, outline)` and the count in a local are needed; accessor,
+  reference and local forms of the graphics, loop forms and flags were tried.
 - `0930e688` (CG25DRenderer::drawGroups, draft: view offset, area of (0, 0) and the device size, `draw` per group): 24
   lines. The firmware's (0, 0) is one `clrt; movt` value stored twice, apart from `i = 0`, and `&area` is recomputed in
   the loop. Ruled out: a named origin, `CScreenPoint()`, compares of the offset's address, the cse/gcse/loop flags.

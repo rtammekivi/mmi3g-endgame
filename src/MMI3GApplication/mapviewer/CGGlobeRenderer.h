@@ -6,6 +6,7 @@
 #include "CGGlobeGeometry.h"
 #include "CHBList.h"
 #include "CGTextureManager.h"
+#include "CGSceneryTileLists.h"
 
 class CHBMutex;
 class CGGRTile;
@@ -140,6 +141,18 @@ struct SGGlobeTile {
     ~SGGlobeTile() {}
 };
 
+struct SGGlobePose {
+    const short &heading() const { return m_heading; }
+
+    int m_0[6];
+    short m_heading;
+};
+
+class CGSkyRenderer {
+public:
+    void draw(const void *style, float left, float right, float top, float scale, float heading, float angle) __asm__("FUN_092ed1c4");
+};
+
 class CGGlobeProjection {
 public:
     void toMap(SGGlobePosition &position) const __asm__("FUN_093359b4");
@@ -245,12 +258,25 @@ struct SGGlobeTarget {
     int m_bottom;
 };
 
+class CGImage;
+class CGGlobeRendererBase;
+
 struct SGGlobeStyle {
+    CGImage *markerIcon(int marker, CScreenPoint &anchor, CGGlobeRendererBase *renderer) __asm__("FUN_0926e470");
+    int carsorCount() __asm__("FUN_0926d930");
+    CGImage *carsorIcon(unsigned index, CScreenPoint &anchor) __asm__("FUN_0926d990");
+
     int m_0[247];
     float m_lightRatio;
     int m_992;
     int m_lightAngle;
-    int m_1000[347];
+    int m_1000[101];
+    unsigned m_carsorCount;
+    int m_1408[31];
+    void *m_skyStyle;
+    int m_1536[185];
+    int m_isCarsorVisible;
+    int m_2280[27];
     float m_loadScale;
     int m_2392[3];
     unsigned m_fogAngle;
@@ -261,20 +287,58 @@ public:
     void draw(CGGlobeRendererBase *renderer, CGAGLQnx *graphics, CGSurfaceQnx *surface, const CScreenRect &area) __asm__("FUN_09333208");
 };
 
+class CGGlobeCamera {
+public:
+    ~CGGlobeCamera();
+    const double *matrix() const __asm__("FUN_09334d38");
+    const double *viewMatrix() const __asm__("FUN_09334d26");
+
+    const SGGlobePose &pose() const { return m_pose; }
+
+private:
+    int m_0[28];
+    SGGlobePose m_pose;
+    int m_140[34];
+};
+
+struct SGGlobeMarker {
+    CScreenPoint m_position;
+    int m_kind;
+};
+
+struct SGGlobeTargetMarker {
+    CScreenPoint m_position;
+    int m_kind;
+};
+
+template <> SGGlobeMarker &CHBList<SGGlobeMarker>::operator[](int index);
+template <> SGGlobeTargetMarker &CHBList<SGGlobeTargetMarker>::operator[](int index);
+
 struct SGGlobeStyles {
+    CScreenPoint carPosition() const { return CScreenPoint((int)m_position.x(), (int)m_position.y()); }
     void toView(SGGlobePosition &position) const __asm__("FUN_09335c20");
     int isZooming() const { return m_mode & 6 || m_mode >> 4 & 1; }
     int isSteady() const { return !(m_mode & 6) && !(m_mode >> 4 & 1); }
 
-    int m_0[78];
+    CGGlobeCamera m_camera;
+    int m_276[9];
     SGGlobePosition m_position;
     int m_328[4];
     short m_direction;
-    int m_348[17];
+    int m_348[14];
+    int m_hasCarsor;
+    int m_408;
+    CGGlobeRendererBase *m_renderer;
     CGGlobeOverlay *m_overlay;
     SGGlobeStyle *m_style;
-    int m_424[27];
+    int m_424[3];
+    CHBList<SGGlobeMarker> m_markers;
+    CHBList<SGGlobeTargetMarker> m_targets;
+    int m_484[12];
     unsigned m_mode;
+    int m_536[7];
+    CScreenPoint m_carsorPosition;
+    int m_isCarsorFixed;
 };
 
 class CGGlobeTunnels {
@@ -352,7 +416,7 @@ public:
     virtual void unused27();
     virtual void unused28();
     virtual void unused29();
-    virtual void unused30();
+    virtual void drawImage(CGImage *image, const CScreenPoint &position, int color, int width, int height, int isBlended);
     virtual void unused31();
     virtual void unused32();
     virtual void unused33();
@@ -408,6 +472,8 @@ public:
     void touchTile(CGGRTile *tile, int index, const SGGRPosition &position, int vector, int mode) __asm__("FUN_0931ba9c");
     void addImage(SGRendererImage *image) __asm__("FUN_0931d34c");
     void checkTiles() __asm__("FUN_0931d384");
+    void drawTemporaryIcons(SGGlobeStyles *styles) __asm__("FUN_0931c348");
+    void drawCarsor(SGGlobeStyles *styles) __asm__("FUN_0931bca4");
     void transformCorners(SGGRPoint *corners, const CScreenRect &area, const CGGRTransform &transform) const __asm__("FUN_0931b808");
     void mapCorners(CScreenPoint *corners) const __asm__("FUN_0931b3e2");
     void drawStyle(CGSurfaceQnx *surface, const CScreenRect &area) __asm__("FUN_0931be30");
@@ -429,7 +495,8 @@ protected:
     SGGlobeStyles *m_styles;
     int m_716[10];
     CGMapPainter *m_painter;
-    int m_760[13];
+    CGSkyRenderer *m_sky;
+    int m_764[12];
     const CHBList<int> *m_configurations;
     int m_816[2];
 };
@@ -453,16 +520,6 @@ public:
 
 private:
     int m_0[4];
-};
-
-class CGGlobeCamera {
-public:
-    ~CGGlobeCamera();
-    const double *matrix() const __asm__("FUN_09334d38");
-    const double *viewMatrix() const __asm__("FUN_09334d26");
-
-private:
-    int m_0[69];
 };
 
 class CGGlobeLabels {
