@@ -10724,3 +10724,4 @@ split src/MMI3GApplication/mapviewer/CG2DRenderer_visibleArea.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer2_visibleArea.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer_visibleArea.cc
 split src/MMI3GApplication/mapviewer/CGTexturedFace_sort.cc
+split src/MMI3GApplication/mapviewer/CGGRTemporaryLine_draw.cc

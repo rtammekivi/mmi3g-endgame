@@ -8,6 +8,7 @@
 class CGGRDisplayList;
 class CGMapRenderTarget;
 class CGColor;
+class CGGRLineRenderer;
 
 class CGGRMutex {
 public:
@@ -110,7 +111,7 @@ public:
     virtual void setVertexPointer(int components, int type, int stride, const void *pointer);
     virtual void unused26();
     virtual int hasShortVertices();
-    virtual void unused28();
+    virtual void setClipping(int isClipped);
     virtual void unused29();
     virtual void unused30();
     virtual void unused31();
@@ -170,7 +171,7 @@ struct SGGRDrawContext {
     int m_16;
     CGGRTransform m_transform;
     CGGRTransform m_screenTransform;
-    int m_116;
+    CGGRLineRenderer *m_lineRenderer;
     int m_isSmooth;
     int m_isBlended;
     unsigned char m_textureKind;

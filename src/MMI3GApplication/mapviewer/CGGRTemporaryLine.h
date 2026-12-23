@@ -39,8 +39,13 @@ struct SGGRLineBounds {
     SGGRPosition m_to;
 };
 
+struct SGGRColor;
+class CGGRPrimitiveOwner;
+
 class CGGRLine {
 public:
+    CGGRLine(const SGGRLinePoint *points, unsigned count, CGGRPrimitiveOwner *owner, const SGGRColor &color, const SGGRLineBounds &bounds);
+    ~CGGRLine();
     unsigned count() const { return m_count; }
     SGGRLinePoint *points() const
     {
@@ -48,12 +53,22 @@ public:
             hbAssertFailed(321, fileCGGRTemporaryLineContainer);
         return m_points;
     }
+    const SGGRLinePoint &point(unsigned index) const
+    {
+        if (index >= m_count)
+            hbAssertFailed(321, fileCGGRTemporaryLineContainer);
+        return m_points[index];
+    }
 
 private:
     int m_0[9];
     SGGRLinePoint *m_points;
     int m_count;
+    int m_isOwner;
+    float m_longest;
 };
+
+class CGGRTile;
 
 class CGGRInvalidArea {
 public:
@@ -68,6 +83,7 @@ public:
         __asm__("FUN_092f1f18");
     void setPassedStyle(CGGRLineStyle *style, const CGGRTransform &transform, CGGRInvalidArea *area) __asm__("FUN_092f2100");
     void setStyle(CGGRLineStyle *style, const CGGRTransform &transform, CGGRInvalidArea *area) __asm__("FUN_092f21d8");
+    int draw(SGGRDrawContext *context) const __asm__("FUN_092f1ae8");
     virtual ~CGGRTemporaryLine();
 
 private:
@@ -75,7 +91,8 @@ private:
     CGGRLine *m_line;
     int m_12[4];
     int m_priority;
-    int m_32[2];
+    const CGGRTile *m_tile;
+    int m_36;
     CGGRLineStyle *m_style;
     CGGRLineStyle *m_passedStyle;
     int m_position;

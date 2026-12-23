@@ -53,6 +53,7 @@ public:
     void apply(SGGRDrawContext *context) const __asm__("FUN_092d1e74");
     int isBlended(const SGGRDrawContext *context) const __asm__("FUN_092d1fcc");
     void end(int isTextured, SGGRDrawContext *context) const __asm__("FUN_092d2040");
+    void finish(SGGRDrawContext *context) const __asm__("FUN_092d20c4");
     int largestBorderWidth() const __asm__("FUN_092d212c");
     int isEnabled(unsigned part) const __asm__("FUN_092d2154");
     void updateLine(int line, SGMapLineStyle &style, const SGMapLineStyle &previous) __asm__("FUN_092d1cd0");
