@@ -55,7 +55,7 @@ public:
     virtual void style6();
     virtual void style7();
     virtual void style8();
-    virtual void style9();
+    virtual CGMapStyleTexture *iconTexture(CGMapNameDrawContext *context);
     virtual void resetImages(CGMapNameDrawContext *context);
     void textExtent(SGMapNamePoint *from, SGMapNamePoint *size, SGMapNamePoint *anchor) __asm__("FUN_0926a310");
     int layoutText(const unsigned *text, SGMapNameLetter *letters, int mode) __asm__("FUN_0926a498");
@@ -174,7 +174,7 @@ public:
     CGMapNameLine(SGMapNameLineSource *source);
     virtual ~CGMapNameLine();
     virtual void addCollisions(CGMapCollision *collision) __asm__("FUN_0929556c");
-    virtual void draw(CGMapNameDrawContext *context, int pass, int isAll, void *target);
+    virtual void draw(CGMapNameDrawContext *context, int pass, int isAll, void *target) __asm__("FUN_09294f74");
     virtual void move(const SGMapNamePoint &offset) __asm__("FUN_092957c0");
     virtual int name5() __asm__("FUN_092962ec");
     virtual void boundingRect(CGMapNameRect &rect, CGMapNameContext *view) __asm__("FUN_092953cc");
