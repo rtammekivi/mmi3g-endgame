@@ -2,6 +2,7 @@
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08050968 _ZN8CHBTraceD1Ev=0x0805091c _ZN14CHBApplicationC1Ei=0x0805b420 _ZN18CHBWatchdogOptionsC1EiPPc=0x08047770 _ZN13CHBAbortTimerC1Ev=0x08055238 _ZN13CHBAbortTimerD1Ev=0x08055274 _ZN12CHBSharedKeyC1Ev=0x0805b5ac _ZN12CHBSharedKeyD1Ev=0x0805b610 _ZN14CHBTimerServerC1EP14CHBTimerStatusiP13CHBTimerTableiPKcP14CHBApplication=0x08048278 _ZN14CHBTimerServerD1Ev=0x08048320 _ZN8CHBMutexD2Ev=0x080583c4 _ZN16CHBErrorReceiverC1Eii=0x08047160 _ZN7CHBListIiEC1Ei=0x08044970 _ZN7CHBListIiED1Ev=0x08043bc4 _ZN14CHBTraceConfigC1Ev=0x08049038 _ZN14CHBTraceConfigD1Ev=0x08049138 _ZN19CHBTraceEnvironmentC1EiPPcPKcPKv=0x08048918 _ZN19CHBTraceEnvironmentD1Ev=0x0804893c _ZN16CHBQueueNotifierC1Eitttttt=0x08046c98 _ZN16CHBQueueNotifierD1Ev=0x08046ea0 _ZN16CHBThreadAddressC1Eti=0x0804c9a4 _ZN15CHBStateRequestC1EtPi=0x08048630 _ZN15CHBStateRequestD1Ev=0x08048668 */
 #pragma interface
 #include "CHBTrace.h"
+#include "HBSingleProcess.h"
 
 extern "C" {
 unsigned __stackavail();
@@ -13,31 +14,6 @@ int ConnectDetach(int connection);
 }
 
 enum { THREAD_CURRENT = 0xffff, THREAD_NONE = 0x7fff };
-
-struct CHBThreadEntry {
-    const char *m_name;
-    void *m_create;
-    int m_count;
-};
-
-struct CHBProcessConfig {
-    const char *m_mainThread;
-    int m_4;
-    int m_8;
-    int m_12;
-    const char *m_watchdogThread;
-    const char *m_20;
-    const char *m_traceThread;
-    int m_28;
-    int m_32;
-    int m_threads;
-    int m_contexts;
-    const CHBThreadEntry *m_entries;
-    unsigned short m_process;
-    unsigned short m_instance;
-    unsigned m_checksum;
-    int m_shutdownTime;
-};
 
 extern const char enabledText[] __asm__("s_080753bc");
 extern const char disabledText[] __asm__("s_080753c4");
@@ -333,7 +309,6 @@ static inline int attach(int &connection, int channel)
 #define ALLOCATE(size) ((size) < __stackavail() ? __builtin_alloca(size) : 0)
 #define CONTEXTS_SIZE(config) ((config).m_contexts * sizeof(CHBThreadContext))
 
-int hbRunProcess(const CHBProcessConfig &config, int count, char **arguments) __asm__("FUN_08044ad8");
 
 int hbRunProcess(const CHBProcessConfig &config, int count, char **arguments)
 {

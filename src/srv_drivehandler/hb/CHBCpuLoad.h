@@ -34,6 +34,7 @@ private:
 struct CHBThreadLoadResult {
     CHBThreadLoadResult();
     ~CHBThreadLoadResult();
+    CHBThreadLoadResult &operator=(const CHBThreadLoadResult &other) __asm__("FUN_0805a7f4");
 
     int m_processId;
     int m_threadId;

@@ -137,6 +137,10 @@ CHBComponentMap *createComponents()
     return components;
 }
 
+#ifndef PROCESS_CHECKSUM
+#define PROCESS_CHECKSUM 0xd42ab065
+#endif
+
 struct CServiceEntry {
     int m_0;
     void *(*m_create)();
@@ -146,14 +150,35 @@ int main(int count, char **arguments)
 {
     CHBComponentMap *components = hbComponents = createComponents();
     CServiceEntry root[] = {{0, createRootService}};
+    CHBThreadEntry threads[3];
+    CHBProcessConfig config;
+    threads[0].m_name = "RootThread";
+    threads[0].m_count = 2;
+    threads[0].m_create = root;
     CServiceEntry driveHandler[] = {{0, createDriveHandler}};
+    threads[1].m_name = "DCS1";
+    threads[1].m_count = 2;
+    threads[1].m_create = driveHandler;
     CServiceEntry loaderControl[] = {{0, createLoaderControl}};
-    CHBThreadEntry threads[] = {
-        CHBThreadEntry("RootThread", root, 2),
-        CHBThreadEntry("DCS1", driveHandler, 2),
-        CHBThreadEntry("DCS2", loaderControl, 2)
-    };
-    CHBProcessConfig config("MainThread", "Watchdog", "OnOff", "Trace", 3, 4, threads, 2, 1, 0xd42ab065, -1);
+    threads[2].m_name = "DCS2";
+    threads[2].m_count = 2;
+    threads[2].m_create = loaderControl;
+    config.m_mainThread = "MainThread";
+    config.m_threads = 3;
+    config.m_20 = "OnOff";
+    config.m_traceThread = "Trace";
+    config.m_28 = 0;
+    config.m_32 = 0;
+    config.m_contexts = 4;
+    config.m_entries = threads;
+    config.m_8 = 0;
+    config.m_12 = 0;
+    config.m_4 = 0;
+    config.m_watchdogThread = "Watchdog";
+    config.m_process = 2;
+    config.m_instance = 1;
+    config.m_shutdownTime = -1;
+    config.m_checksum = PROCESS_CHECKSUM;
     int result = hbRunProcess(config, count, arguments);
     for (int i = components->count() - 1; i >= 0; i--) {
         CHBComponent *component = (*components)[i].m_component;

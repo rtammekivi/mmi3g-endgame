@@ -20,6 +20,15 @@ public:
     virtual int read(void *data, unsigned size);
 };
 
+class CHBOutputStream {
+public:
+    virtual ~CHBOutputStream();
+    virtual void vf8();
+    virtual void vf12();
+    virtual void vf16();
+    virtual int write(const void *data, unsigned size);
+};
+
 struct CHBVersionNumbers {
     unsigned short m_major;
     unsigned short m_minor;
@@ -32,7 +41,9 @@ public:
 
     bool isType(int type) const { return m_type == type; }
     void readHeader(CHBInputStream &stream) __asm__("FUN_08071058");
+    CHBOutputStream &writeAddress(CHBOutputStream &stream, int withAddress) const __asm__("FUN_0804c1ac");
     void setInterfaceVersion(const CHBVersionNumbers &version) __asm__("FUN_080711d8");
+    CHBOutputStream &write(CHBOutputStream &stream, int withAddress) const __asm__("FUN_08071290");
     CInterfaceVersion interfaceVersion() const __asm__("FUN_08071200");
 
 private:
@@ -64,4 +75,16 @@ void CHBStubMessage::setInterfaceVersion(const CHBVersionNumbers &version)
     numbers[0] = version.m_major;
     numbers[1] = version.m_minor;
     numbers[2] = version.m_revision;
+}
+
+CHBOutputStream &CHBStubMessage::write(CHBOutputStream &stream, int withAddress) const
+{
+    if (withAddress)
+        writeAddress(stream, withAddress);
+    stream.write(&m_28, 16);
+    if (isType(RequestError) || isType(AttributeError) || isType(RequestRejected))
+        stream.write(&m_error, 4);
+    if (m_id == -2 && m_type == Attribute)
+        stream.write(&m_version, 8);
+    return stream;
 }

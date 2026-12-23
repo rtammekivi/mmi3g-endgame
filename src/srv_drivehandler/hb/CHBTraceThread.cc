@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: _ZTV14CHBTraceThread=0x08076178 _ZN9CHBThreadC2EiiiPKvi=0x0804dedc _ZN14CHBTraceThreadC1EiPK14CHBTraceConfigi=0x08048970 _ZN9CHBStringC1EPKc=0x08050088 _ZN9CHBStringD1Ev=0x0804fd4c */
+/* asmtree-syms: _ZTV14CHBTraceThread=0x08076178 _ZN9CHBThreadC2EiiiPKvi=0x0804dedc _ZN14CHBTraceThreadC1EiPK14CHBTraceConfigi=0x08048970 _ZN9CHBStringC1EPKc=0x08050088 _ZN9CHBStringD1Ev=0x0804fd4c _ZTV14CHBTraceDevice=0x08076194 _ZN14CHBTraceDeviceD0Ev=0x08048c14 _ZN14CHBTraceDeviceD1Ev=0x08048c6c _ZN11CHBIODeviceD1Ev=0x080568d4 _ZN16CHBTraceSinkBaseD2Ev=0x08050788 _ZdlPv=0x08054dcc */
 #pragma interface
 #include "CHBString.h"
 
@@ -71,8 +71,9 @@ CHBTraceThread::CHBTraceThread(int priority, const CHBTraceConfig *config, int t
 
 class CHBIODevice {
 public:
+    ~CHBIODevice();
     int open(const char *path, int mode) __asm__("FUN_080568f8");
-    void close() __asm__("FUN_080569a4");
+    int close() __asm__("FUN_080569a4");
     int write(const void *data, int size, int timeout) __asm__("FUN_08056b04");
 
 private:
@@ -83,16 +84,30 @@ extern const char traceRegister[] __asm__("s_080761b4");
 extern const char removeCommand[] __asm__("s_080761cc");
 extern const char removeFailed[] __asm__("s_080761d0");
 
-class CHBTraceDevice {
+class CHBTraceSinkBase {
 public:
+    virtual void vf0();
+    virtual ~CHBTraceSinkBase();
+};
+
+class CHBTraceDevice : public CHBTraceSinkBase {
+public:
+    virtual void vf0();
+    virtual ~CHBTraceDevice();
     void close() __asm__("FUN_08048b5c");
 
 private:
-    int m_0;
     int m_registered;
     CHBIODevice m_device;
     const char *m_name;
 };
+
+CHBTraceDevice::~CHBTraceDevice()
+{
+    m_device.close();
+    close();
+    m_name = 0;
+}
 
 void CHBTraceDevice::close()
 {

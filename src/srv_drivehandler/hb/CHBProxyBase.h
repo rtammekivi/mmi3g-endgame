@@ -65,6 +65,7 @@ private:
 class CHBProxySubscriptions {
 public:
     CHBProxySubscriptions(int allowDuplicates, int capacity);
+    ~CHBProxySubscriptions();
     int count() const { return m_count; }
     const CHBProxySubscription &at(int index) const __asm__("FUN_08072440");
     int find(const CHBProxySubscription &subscription) const __asm__("FUN_080723ac");
@@ -85,6 +86,7 @@ public:
     CHBChannel(const CHBChannel &other);
     bool operator!=(const CHBChannel &other) const __asm__("FUN_080490a0");
     int isLocal() const __asm__("FUN_08049064");
+    int isKnown() const __asm__("FUN_0804af60");
 
 private:
     int m_0[2];
@@ -102,6 +104,7 @@ private:
 class CInterfaceVersion {
 public:
     CInterfaceVersion(const CInterfaceVersion &other);
+    ~CInterfaceVersion();
 
     short m_major;
     short m_minor;

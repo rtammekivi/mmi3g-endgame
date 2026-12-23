@@ -1,14 +1,23 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer */
-/* asmtree-syms: _ZN20CHBProxySubscriptionC1EjiP16CHBProxyListener=0x08071a54 _ZN24CHBProxySubscriptionCopyC1Ev=0x08071d40 _ZN24CHBProxySubscriptionCopyD1Ev=0x08071ffc _ZN20CHBProxyNotificationC1ERK15CHBProxyAddressii=0x08070f60 _Znwj=0x080550a0 _ZN9CHBStringC1Ej=0x08050494 _ZN9CHBStringC1ERKS_=0x08050474 _ZN9CHBStringD1Ev=0x0804fd4c */
+/* asmtree-syms: _ZN20CHBProxySubscriptionC1EjiP16CHBProxyListener=0x08071a54 _ZN24CHBProxySubscriptionCopyC1Ev=0x08071d40 _ZN24CHBProxySubscriptionCopyD1Ev=0x08071ffc _ZN20CHBProxyNotificationC1ERK15CHBProxyAddressii=0x08070f60 _Znwj=0x080550a0 _ZN9CHBStringC1Ej=0x08050494 _ZN9CHBStringC1ERKS_=0x08050474 _ZN9CHBStringD1Ev=0x0804fd4c _ZTV12CHBProxyBase=0x0807dc00 _ZN12CHBProxyBaseD0Ev=0x0807203c _ZN12CHBProxyBaseD1Ev=0x080720a0 _ZN13CHBProxyEntryD2Ev=0x0804c1f8 _ZN21CHBProxySubscriptionsD1Ev=0x08072024 _ZN17CInterfaceVersionD1Ev=0x0805b37e _ZdlPv=0x08054dcc _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08050968 _ZN8CHBTraceD1Ev=0x0805091c */
 #define CHBSTRING_CAPACITY_CTOR
 #include "CHBProxyBase.h"
+#include "CHBTrace.h"
 
 extern "C" size_t strlen(const char *text);
 
-class CHBProcess;
+class CHBProcess {
+public:
+    const char *name() const { return m_name; }
+
+private:
+    const char *m_name;
+};
+
 CHBProcess *currentProcess() __asm__("FUN_08043804");
 const char *hbServerName(CHBProcess *process, const char *name) __asm__("FUN_0804d16c");
 
+extern const CHBTraceInfo traceStopNotification __asm__("d_08080d18");
 extern const char proxyFile[] __asm__("s_0807dc1c");
 extern const char proxyKeyFormat[] __asm__("s_0807dc30");
 extern const char unknownRequest[] __asm__("s_0807dd08");
@@ -75,6 +84,22 @@ void CHBProxyBase::dispatch(unsigned id, unsigned request, unsigned type, int se
             }
             i++;
         } while (i < m_subscriptions.count() && m_subscriptions.at(i).m_id == id);
+    }
+}
+
+CHBProxyBase::~CHBProxyBase()
+{
+    if (m_channel.isKnown())
+        requestVersion(1, 1);
+}
+
+void CHBProxyBase::stopNotification(unsigned id)
+{
+    if (m_connected) {
+        requestVersion(258, id);
+    } else {
+        CHBTrace trace(&traceStopNotification);
+        trace.error("Component '%s': cannot stop notification id %d  because proxy is not connected!", currentProcess()->name(), id);
     }
 }
 

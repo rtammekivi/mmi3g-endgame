@@ -1,7 +1,11 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop */
 /* asmtree-syms: _ZN15CHBMemoryStreamC1Ev=0x080546d4 _ZN16CHBParameterListC1Ev=0x0805257c _ZN15CHBTraceMessageC1Eiij=0x08050d38 _ZN15CHBTraceMessageD1Ev=0x08050d1c _Znwj=0x080550a0 */
+void hbAssertFailed(int line, const char *file) __asm__("FUN_0805b30c");
+
 #pragma interface
+#include "CHBString.h"
 #include "CHBTraceStream.h"
+extern const CHBString noText __asm__("d_08080614");
 int hbProcessId() __asm__("FUN_080571a0");
 
 class CHBInputStream {
@@ -55,6 +59,7 @@ private:
 
 class CHBTraceParameter {
 public:
+    void text(int id, CHBString &text) __asm__("FUN_080526dc");
     int find(int id, const char **data, unsigned short *size) __asm__("FUN_08052648");
     void clear() __asm__("FUN_08052914");
     void read(CHBInputStream &stream, unsigned short id) __asm__("FUN_08052a98");
@@ -64,6 +69,19 @@ public:
     const char *m_name;
     unsigned char m_type;
 };
+
+void CHBTraceParameter::text(int id, CHBString &text)
+{
+    text = noText;
+    if (m_type != 2) {
+        hbAssertFailed(132, "CHBTraceCallbackParam.cpp");
+    } else {
+        const char *data = 0;
+        unsigned short size = 0;
+        if (find(id, &data, &size))
+            text = data;
+    }
+}
 
 int CHBTraceParameter::find(int id, const char **data, unsigned short *size)
 {

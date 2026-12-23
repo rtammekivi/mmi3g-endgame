@@ -37,6 +37,7 @@ sdk_obj crtbegin abs "${pic[@]}" "${variant[@]}" --defsym SHARED=1
 sdk_obj crtend abs "${pic[@]}" "${variant[@]}" --defsym SHARED=1
 "${as[@]}" --isa=sh4 -o slog.o "$sdk/slog-1.17-nopic.s"
 qnxdefs=(-D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__)
+case $2 in bnav) qnxdefs+=(-DPROCESS_CHECKSUM=0xb799ff54) ;; esac
 inc=$QNX_INCLUDE
 libgcc=()
 for f in movstr_i4 sdivsi3_i4 udivsi3_i4 set_fpscr; do

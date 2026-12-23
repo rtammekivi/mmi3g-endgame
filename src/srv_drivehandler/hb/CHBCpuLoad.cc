@@ -206,3 +206,16 @@ void CHBCpuLoad::collect(CHBThreadLoadResultList &results, int count)
     }
     addThreadNames(results);
 }
+
+CHBThreadLoadResult &CHBThreadLoadResult::operator=(const CHBThreadLoadResult &other)
+{
+    if (this != &other) {
+        m_processId = other.m_processId;
+        m_threadId = other.m_threadId;
+        m_load = other.m_load;
+        m_processName = other.m_processName;
+        m_threadName = other.m_threadName;
+        m_priority = other.m_priority;
+    }
+    return *this;
+}
