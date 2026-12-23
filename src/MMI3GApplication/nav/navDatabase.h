@@ -89,7 +89,7 @@ struct SDatabaseJob {
 struct SNavJob : public SDatabaseJob {
     unsigned int m_status;
     int m_error;
-    char m_232[4];
+    int m_232;
     short m_hasNavCd;
     int m_navCd;
     short m_chunk;
@@ -102,7 +102,8 @@ struct SNavJob : public SDatabaseJob {
     short m_destinationChunk;
     SChunkList m_destinations;
     int m_destinationTime;
-    char m_364[4];
+    short m_364;
+    short m_366;
     int m_version;
     int m_part;
 };
