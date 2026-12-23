@@ -73,8 +73,6 @@
 - `.rodata` of the objects is laid out in the order of the `object` lines, so an object that owns strings has to stand after the previous owner; `version_table` is the last one.
 
 Parked (a few tries each; drafts matched the structure, not the registers or schedule):
-- `0x30f44` scratch size: `(n + 2) / 2 * 8 + 16` always compiles to `shar` + `shld 3`; the original is `shll2` then
-  `and #-8` after the sign fix-up (`((n + 2) + sign) << 2 & -8`).
 - `0x215d8` has no `r4`: it takes its argument in `r0` (bit tests of `r0` against constants, returns 0 to 2); not a C function.
 - `0x2b14c` rate export (`out->s6 = in->s20`, `s12 = in->s22`, `s14`/`s8`/`s10` from `+0xde`/`+0xe2`/`+0xe0` through `@(r0,r4)` with `r0` stepped `add #4`, `add #-2`, `add #-20`, `s18 = 2 * e2 - 2` from the `r3` already holding `e2`, `i0 = (int)(f * 1000.0f)`, `s4 = (int)(f + 0.5f)`, two constant sets of halfwords for `mode == 2`): the stored values and branch layout are right; the original keeps `e2` in `r3` (loaded once, stored, then `extu.w`) and indexes `0xde`/`0xe2`/`0xe0` from one `r0`; ours reloads `e2` through a separate address register and steps `r0` by 2; a temporary `unsigned short t` extends before the store.
 - `0x147e8` complex mean over row pointers (copy_complex(dst + 2k, src[0] + 2k, n), 1.0f / cnt, cnt - 1 times complex_add(d, d, *src++ + 2k, n), complex_scale(d, d, n, inv)): structure and loop match; the original spills only n into a fresh slot and keeps cnt in r9 with the counter in r8; ours spills dst and swaps r8/r9.
@@ -155,9 +153,6 @@ Parked (a few tries each; drafts matched the structure, not the registers or sch
 - `0x29578` (936 B): 864 B ours; complete draft (max of the row `+12` column, 300.0 ratio, hysteresis on `+104`, three-sample history, `f48` ramp, three hook calls); the original handles `f88 == 0` and the `mode <= 2` case as separate stores to `+104`, the prologue keeps `ctx` in `r4`, ours moves it
 - `0x29920` (1672 B): 1584 B ours; complete draft of the tracker (shift register `memmove`, 12-tap table sums, polynomial square root `0.1985`/`0.8801`/`0.3176` with `sqrt(2)` fix-up for odd exponents, weighted mean over the table rows, clamp to `1e-15..1`, `clamp_adapt`, short scaling by 32768, one hook call); register allocation and field order of the many `+N` bytes differ
 - `0x2f9a8` (828 B): 812 B ours; complete draft (`a`, `b` short, `c` clears the 12-byte entries, `sqrt` of the blended squares with floors `0.0` and `1.0`, decay by `+40`, ring index, `1500`/`500`/`5000` clamp, 400.0 and 599/150 gate); the original loads the two `short`s of the ring before the clear loop (ours `cur`/`n` locals matched that) and orders the float loads differently
-- `0x30f44` retry: `/ 2 * 2 * 4`, `<< 3`, `sizeof(double)`, an `unsigned` product, a constant in a local and separate
-  `h *= 2` statements all fold to the same `shar` + `shld 3`; the `n > 0x200`/`out == 0` ladder as two `if` arms
-  matches the rest.
 - `0x28c8c` (`0x28c8c`-`0x28f34` with the `0x28d6a` entry) `init_types` member for 22 or 23 entries (`type` 3 gives 22,
   4 adds `set_type(22, 2, ...)` first; `0x302` otherwise, `0x118` arm last): the values are address differences
   (`(char *)&a->fNN - base`, `base` a copy of `a` made after the `strcmp`), which the original keeps as `a - base` in

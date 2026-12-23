@@ -295,6 +295,7 @@ object complex_mac_conj .text 00030dc0 00030e4c
 object vec_sum .text 00030e4c 00030e94
 object fill_one .text 00030e94 00030eb4
 object spec_new .text 00030eb4 00030f44
+object fft_workspace_size .text 00030f44 00030f80
 object pool_init .text 00030f80 00030fec
 object spec_free .text 00030fec 00031044
 object get_word .text 00031044 00031060
