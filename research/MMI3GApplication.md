@@ -5450,9 +5450,9 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - `092de61c` (`CG3DBrunnel::prepare`): 62 of 88 lines differ, frame 52 instead of 36. The original keeps the loop index in a
   register and has no third corner copy on the stack; passing the corners as locals, temporaries or through value accessors
   and `-fno-gcse` do not give that.
-- `092d5a30` (`CGGROpenGL::knownTiles`): 42 of 176 lines differ, 404 bytes instead of 408. The original keeps the tile array in
-  `r13` and `this` on the stack, and tests the last loop's entry as `count != 0`; returning through the parameter, declaring the
-  index earlier and value accessors do not change that.
+- `092d5a30` (`CGGROpenGL::knownTiles`): 38 of 176 lines, 404 bytes instead of 408. With `result[found++]` in the last loop all loops
+  match; the original keeps the tile array in `r13` and `this` on the stack, ours the other way round, and reads the tile's data
+  before the level. `do {} while (0)` around the array's uses and assignments to the parameter do not swap them.
 - `092dacf0` (`CGBrunnelRouteSegment::updateHeights`): 72 of 263 lines. The original keeps `0.0f` for the zeroed point in
   `fr12` and the address of `m_start` in `r9` through the distance; a `height` started at zero gives only the first part.
 - `092dcba8` (`CG3DBrunnel::addStrip`): 7 of 154 lines differ. The original keeps an `isInside` flag in `r13` that is set to 0
