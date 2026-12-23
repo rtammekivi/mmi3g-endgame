@@ -10591,3 +10591,13 @@ from the final code.
   after reload rewrites its uses to the source and the dead copy goes, leaving only the save. A variable the allocator
   seems to place one register too high sits above such a copy (libscp_core `sSasSub_Init`, `p`/`h`).
 
+- **`xor #1` on a flag in one loop test, `cmp/eq #1; negc` on the same flag in a later one**: the flag is a `_Bool`
+  tested as `!found` in the first (`TRUTH_NOT_EXPR` expands to the `xor`) and as `found != 1` in the second. With
+  `found != 1` in both, cse2 replaces the later loop's `-1` with the first one's, the shared `-1` stops combine and
+  moves the scratch registers in between (libscp_core `Tracer_DeleteElem`).
+- Frame slots zeroed from two registers (`mov.l r8,@(24,r14)` next to `mov.l r11,@(4,r14)`): locals whose address is
+  taken are stores that cse feeds from the first zero register, locals that merely got no register are set by reload
+  from the newest one. The split gives the order of the initialisers (`ret`, `rc`, `index`, `found` against `ret`,
+  `found`, `rc`, `index`).
+- A variable that needs `__asm__("" : "+r" (rc))` to reach a register has too few uses: the author kept every call
+  result in it (`rc = DeleteKey(...); if (rc == 0)`) where the draft tests the call directly.
