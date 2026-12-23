@@ -10660,3 +10660,7 @@ from the final code.
 - **A flag bit read once into a local**: `busy = cfg->flags & 1; if (busy == 0) { ... index = busy; }` keeps the
   masked value in a callee-saved register and stores it as the zero. `(flags & 1) == 0` inline gave `xor #1; and #1`
   where the original has `and #1; tst`; `!(flags & 1)` gives the plain form (libscp_core `monitorSetConfigCb`).
+- **Two result variables swapped between two callee-saved registers**: the one with more assignments wins the
+  higher register. One `else if` arm with its own `ret = 3` per failing call in the outer function, and
+  `int ret; ... ret = 0;` as a statement in the inlined helper, swapped `r10`/`r11` back (libscp_core
+  `SSSMonitor_Init`). A statement that the failure paths skip belongs inside the last `else`, not after the chain.
