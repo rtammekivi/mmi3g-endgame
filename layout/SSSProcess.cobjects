@@ -1057,6 +1057,7 @@
 080d2720 src/SSSProcess/spellm/Spellm_NormalizeText.c
 080d2c70 src/SSSProcess/spellm/Spellm_HasRule.c
 080d2cdc src/SSSProcess/TtsUtil_1825.c
+080d2cf8 src/SSSProcess/spellm/Spellm_CheckLanguage.c
 080d2e18 src/SSSProcess/TtsUtil_1827.c
 080d3110 src/SSSProcess/starrec/WideText_Compare.c
 080d3140 src/SSSProcess/starrec/WideText_CompareLength.c
