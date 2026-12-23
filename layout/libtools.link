@@ -583,6 +583,8 @@ object io_fmt_default .text 0001ab38 0001ab94
 object io_init .text 0001adcc 0001ae9c
 object io_buf .text 0001ae9c 0001aef4
 object io_write .text 0001b33c 0001b71c
+object io_line_get .text 0001b71c 0001bc04
+object io_line_put .text 0001bc04 0001c000
 object io_tell .text 0001c0ec 0001c134
 object io_fmt_getset .text 0001c670 0001c7c4
 object io_fmt_endian .text 0001c7c4 0001c810
