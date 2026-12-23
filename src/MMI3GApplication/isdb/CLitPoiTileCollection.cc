@@ -10,16 +10,16 @@ static inline int isPresent(int value) { return value >= 0; }
 
 static inline int isTouching(const CISLitArea &area, const TLitRectangle &rect)
 {
-    return area.m_values[4] >= rect.m_left && area.m_values[5] >= rect.m_bottom && area.m_values[2] < rect.m_right &&
-        area.m_values[3] < rect.m_top;
+    return area.m_values[4] >= rect.m_lower.m_x && area.m_values[5] >= rect.m_lower.m_y && area.m_values[2] < rect.m_upper.m_x &&
+        area.m_values[3] < rect.m_upper.m_y;
 }
 
 static inline void copyArea(TLitRectangle &rect, const CISLitArea &area)
 {
-    rect.m_left = area.m_values[2];
-    rect.m_bottom = area.m_values[3];
-    rect.m_right = area.m_values[4];
-    rect.m_top = area.m_values[5];
+    rect.m_lower.m_x = area.m_values[2];
+    rect.m_lower.m_y = area.m_values[3];
+    rect.m_upper.m_x = area.m_values[4];
+    rect.m_upper.m_y = area.m_values[5];
 }
 
 int collectLitPoiTiles(const TLitRectangle &rect, CISLitDatabaseIterator &iterator, const CISLitLocation &first, const CISLitLocation &last,

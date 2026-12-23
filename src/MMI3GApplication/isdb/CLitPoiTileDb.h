@@ -6,11 +6,14 @@
 
 #pragma interface
 
+struct TLitPoint {
+    int m_x;
+    int m_y;
+};
+
 struct TLitRectangle {
-    int m_left;
-    int m_bottom;
-    int m_right;
-    int m_top;
+    TLitPoint m_lower;
+    TLitPoint m_upper;
 };
 
 struct CLitPoiLayer {
@@ -26,9 +29,10 @@ struct CLitPoiType {
     unsigned short m_type;
     unsigned short m_maxScale;
     unsigned short m_layer;
-    unsigned short m_6;
+    unsigned short m_iconAmount;
     char m_priority;
-    char m_name[15];
+    CISLitLocation m_nameLocation;
+    short m_nameLength;
 };
 
 class CLitPoiTileDbPointer;
@@ -65,7 +69,7 @@ public:
     int m_isEncoded;
     int m_52;
     CISLitLocation m_nameLocation;
-    short m_version;
+    short m_nameLength;
     TLitRectangle m_boundRect;
     unsigned short m_subDirectoryAmount;
     CHeapObjectBasePointer *m_subDirectories;
