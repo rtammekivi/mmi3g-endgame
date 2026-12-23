@@ -8613,6 +8613,7 @@ split src/MMI3GApplication/navcore/tmc/tmcStorageInstance.c
 split src/MMI3GApplication/navcore/tmc/tmcDataChannels.c
 split src/MMI3GApplication/navcore/tmc/tmcDataMessages.c
 split src/MMI3GApplication/navcore/tmc/tmcDataGroups.cc
+split src/MMI3GApplication/navcore/tmc/tmcDataDecode.cc
 split src/MMI3GApplication/navcore/tmc/tmcDataEvents.cc
 split src/MMI3GApplication/navcore/tmc/tmcDataUpdate.c
 split src/MMI3GApplication/navcore/tmc/tmcDataReview.cc
