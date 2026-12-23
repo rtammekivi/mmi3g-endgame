@@ -1474,6 +1474,85 @@ int hddMgrAccessMode(hddmgr_t *mgr, resmgr_context_t *ctp, const char *path, uns
 }
 
 int hddMgrCheckBlock(hddmgr_t *mgr, resmgr_context_t *ctp, int *block, int *self, char *path, int size) __asm__("FUN_08046370");
+int hddMgrCheckBlock(hddmgr_t *mgr, resmgr_context_t *ctp, int *block, int *self, char *path, int size)
+{
+    struct _io_connect *connect;
+    IOFUNC_ATTR_T *dev;
+    RESMGR_OCB_T *ocb;
+    unsigned flags;
+    int ret;
+    unsigned short type;
+
+    if (path == NULL || size == 0)
+        return EINVAL;
+    if (mgr == NULL || ctp == NULL || block == NULL || self == NULL)
+        return EINVAL;
+    type = *(unsigned short *)ctp->msg;
+    ret = EOK;
+    *block = 0;
+    *path = 0;
+    *self = 0;
+    if ((unsigned short)(type - _IO_BASE) > 26)
+        return EOK;
+    switch (type) {
+    case _IO_CONNECT:
+        connect = (struct _io_connect *)ctp->msg;
+        if (connect->handle == mgr->resmgrId) {
+            *self = 1;
+            break;
+        }
+        if (((connect->ioflag - 1) & 3) != 0)
+            break;
+        if (connect->subtype != _IO_CONNECT_READLINK)
+            *block = (connect->ioflag & O_NONBLOCK) == 0;
+        if ((dev = hddMgrGetDev(mgr, ((struct _io_connect *)ctp->msg)->handle)) == NULL) {
+            hddMgrLogInfo(0, "Error searching for attr record. Assuming granted access. pid: %u, handle: %u ",
+                          ctp->info.pid, ((struct _io_connect *)ctp->msg)->handle);
+            break;
+        }
+        if (hddMgrConnectPath(dev, (struct _io_connect *)ctp->msg, path, size) == NULL) {
+            hddMgrLogInfo(0, "Error constructing file original name. Assuming granted access. pid: %u ",
+                          ctp->info.pid);
+            break;
+        }
+        ret = hddMgrAccessMode(mgr, ctp, path, &flags);
+        if (flags & 2)
+            *block = 0;
+        else if (mgr->accessAdv || mgr->accessSup)
+            *block = 0;
+        break;
+    case _IO_NOTIFY:
+    case _IO_MMAP:
+    case _IO_SYNC:
+        break;
+    default:
+        ocb = _resmgr_ocb(ctp, &ctp->info);
+        if (ocb != NULL) {
+            if (((struct hddmgr_attr *)ocb->hdr.attr)->id == mgr->resmgrId) {
+                *self = 1;
+                break;
+            }
+            if (((ocb->hdr.ioflag - 1) & 3) != 0)
+                break;
+        } else {
+            hddMgrLogInfo(0, "Failed ocb search. msg <%s>. Assuming non-blocked for pid: %u.", hddMgrMsgName(type),
+                          ctp->info.pid);
+            break;
+        }
+        if (ocb->name != NULL)
+            strncpy(path, ocb->name, size);
+        ret = hddMgrProcAccess(mgr, ctp, ocb, &flags);
+        if (!(flags & 2))
+            *block = 0;
+        else if (mgr->accessAdv || mgr->accessSup)
+            *block = 0;
+        else
+            *block = (ocb->hdr.ioflag & O_NONBLOCK) == 0;
+        break;
+    }
+    return ret;
+}
+
 int hddMgrDispatch(hddmgr_t *mgr, dispatch_context_t *ctp) __asm__("FUN_08046590");
 int hddMgrDispatch(hddmgr_t *mgr, dispatch_context_t *ctp)
 {
