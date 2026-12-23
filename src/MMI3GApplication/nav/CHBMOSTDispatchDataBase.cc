@@ -57,6 +57,17 @@ template CHBList<CHBDispatchTarget>::CHBList(const CHBList &other);
 template void CHBList<CHBDispatchTarget>::insert(int index, int n, const CHBDispatchTarget *values);
 template CHBList<CHBDispatchTarget>::CHBList();
 
+template <> void CHBList<CHBDispatchTarget>::remove(int first, int last)
+{
+    if (hbListCheckRemove(this, first, last, 779)) {
+        int from = last + 1;
+        int to = first;
+        while (from < m_count)
+            m_data[to++] = m_data[from++];
+        m_count += first - last - 1;
+    }
+}
+
 int findLast(const CHBList<CHBDispatchTarget> &list, const CHBDispatchTarget &value)
 {
     int i = -1;
