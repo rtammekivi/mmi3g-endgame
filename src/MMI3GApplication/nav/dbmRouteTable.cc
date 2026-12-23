@@ -1,6 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin */
 /* asmtree-syms: memset=0x0804b7cc */
 #include "dbmRouteTable.h"
+#include "navLists.h"
 
 char *allocatePool(SMemoryBlock *block, int size) __asm__("FUN_08ec43cc");
 void requestRouteMemory(const char *name, int size) __asm__("FUN_08ec4408");
@@ -12,7 +13,14 @@ int readWayBuffer(int way, char *buffer, int size, int *length) __asm__("FUN_082
 int storeRouteTable(SRouteTable *table, int index) __asm__("FUN_08ebf504");
 extern "C" void *memset(void *target, int value, unsigned int size);
 
+int findStreetPart(int chunk, int part) __asm__("FUN_08ea3760");
+int firstNeighbour(int chunk, int *cursor) __asm__("FUN_08278188");
+int nextNeighbour(int *cursor) __asm__("FUN_08278138");
+void finishRouteVectors(SRouteTable *table) __asm__("FUN_08ebedd8");
+
 extern const char closeRouteLock[] __asm__("d_09895d3c");
+
+enum { FIRST_RING = 0x7d01, LAST_RING = 0x7d05, OUTSIDE_RINGS = 0x7d64 };
 
 extern const char ltInitHandlePtrIsText[] __asm__("s_09894550");
 extern const char ltAllocRouteMemoryHandleText[] __asm__("s_098945d0");
@@ -23,6 +31,11 @@ extern const char dBMLTLtAllocMemoryText[] __asm__("s_09894768");
 extern const char ltStoreVectorHandlePtrText[] __asm__("s_098949a8");
 extern const char fatalRouteIndexText[] __asm__("s_09894a2c");
 extern const char dBMLTLtStoreVectorText[] __asm__("s_09894aa8");
+extern const char ltAllVectorsStoredHandleText[] __asm__("s_0989479c");
+extern const char dBMLTLtAllVectorsText[] __asm__("s_09894828");
+extern const char nurVonTWIDsGespeichertText[] __asm__("s_09894848");
+extern const char ltAllVectorsStoredProtectsText[] __asm__("s_098948cc");
+extern const char ltAllVectorsStoredMissesText[] __asm__("s_09894904");
 extern const char ltStoreViaFlagsHandleText[] __asm__("s_09894ae0");
 extern const char ltAllTablesStoredHandleText[] __asm__("s_09894b68");
 extern const char shrinkFailedText[] __asm__("s_09894bf4");
@@ -144,6 +157,55 @@ int storeRouteVector(SRouteTable *table, unsigned int id)
     navTrace(*(const CNavTraceChannel *)0, dBMLTLtStoreVectorText, id, vector->m_chunk, vector->m_layer);
     table->m_count++;
     return 0;
+}
+
+void finishRouteVectors(SRouteTable *table)
+{
+    if (!table) {
+        navTrace(xacTraceChannel, ltAllVectorsStoredHandleText, -1, 199);
+        return;
+    }
+    if (table->m_phase != ROUTE_STORING)
+        XAC_TRACE(illegalPhaseText, -1, 205, table->m_phase);
+    table->m_phase = ROUTE_TABLES;
+    navTrace(*(const CNavTraceChannel *)0, dBMLTLtAllVectorsText);
+    if (table->m_count < table->m_limit) {
+        XAC_TRACE(nurVonTWIDsGespeichertText, -1, 223, table->m_count, table->m_limit);
+        table->m_limit = table->m_count;
+    }
+    short *numbers = (short *)(table->m_route->m_data + table->m_numberOffset);
+    SListIndex i;
+    for (i.m_value = 0; i.m_value < navDatabase->m_kept.m_count; i.m_value++) {
+        short chunk = navDatabase->m_kept.m_chunks[i.m_value];
+        if (!numbers[chunk]) {
+            if (findStreetPart(chunk, 1)) {
+                navTrace(navInfo, ltAllVectorsStoredProtectsText, chunk);
+                numbers[chunk] = 1;
+            } else {
+                XAC_TRACE(ltAllVectorsStoredMissesText, -1, 252, chunk);
+            }
+        }
+    }
+    numbers = (short *)(table->m_route->m_data + table->m_numberOffset);
+    short chunk;
+    for (short ring = FIRST_RING; ring <= LAST_RING; ring++) {
+        for (chunk = 0; chunk < xacHeader->m_chunkCount; chunk++) {
+            int number = numbers[chunk];
+            if (number
+                && ((ring == FIRST_RING && (unsigned short)(numbers[chunk] - 1) <= FIRST_RING - 3)
+                    || (ring > FIRST_RING && ring - 1 == number))) {
+                int cursor;
+                for (int next = firstNeighbour(chunk, &cursor); next != -1; next = nextNeighbour(&cursor)) {
+                    if (!numbers[next])
+                        numbers[next] = ring;
+                }
+            }
+        }
+    }
+    for (chunk = 0; chunk < xacHeader->m_chunkCount; chunk++) {
+        if (!numbers[chunk])
+            numbers[chunk] = OUTSIDE_RINGS;
+    }
 }
 
 void storeViaFlags(SRouteTable *table, unsigned int flags)
