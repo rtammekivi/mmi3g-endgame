@@ -1063,6 +1063,7 @@
 080db21c src/SSSProcess/TtsUtil_Wrap.c
 080db258 src/SSSProcess/stts/ShiftStream_Process.c
 080db2e4 src/SSSProcess/TtsUtil_FireCallback.c
+080db31c src/SSSProcess/stts/SttsJob_Finish.c
 080db444 src/SSSProcess/stts/SttsOutput_Close.c
 080dc018 src/SSSProcess/stts/SttsJob_Start.c
 080dc170 src/SSSProcess/STTS_Return0.c
@@ -1070,6 +1071,7 @@
 080dc240 src/SSSProcess/stts/SttsJob_Abort.c
 080dc30c src/SSSProcess/stts/SttsJob_Stop.c
 080dcab8 src/SSSProcess/STTS_Return02.c
+080dcac8 src/SSSProcess/stts/SttsJob_Free.c
 080dcce8 src/SSSProcess/stts/STTS_CheckEngine.c
 080dcd10 src/SSSProcess/stts/STTS_LoadConfig.c
 080dced0 src/SSSProcess/STTS_1900.c
@@ -1143,7 +1145,9 @@
 080e0b5c src/SSSProcess/stts/Tag_ReadIdAttribute.c
 080e0be8 src/SSSProcess/stts/Tag_ReadElement.c
 080e0cbc src/SSSProcess/stts/Tag_IsClose.c
+080e0cfc src/SSSProcess/stts/Tag_ReadPhoneme.c
 080e0eb4 src/SSSProcess/stts/Tag_IsEmptyClose.c
+080e0efc src/SSSProcess/stts/Tag_ReadBreak.c
 080e1404 src/SSSProcess/stts/Svox_SetState.c
 080e144c src/SSSProcess/stts/SttsIo_Free.c
 080e14bc src/SSSProcess/stts/Svox_CloseDecoder.c
@@ -1174,6 +1178,7 @@
 080e3c38 src/SSSProcess/stts/ExportChannel_CreateMsg.c
 080e3f5c src/SSSProcess/stts/ExportConfig_Expand.c
 080e408c src/SSSProcess/stts/ExportConfig_GetString.c
+080e4114 src/SSSProcess/stts/ExportChannel_RegisterRemote.c
 080e4250 src/SSSProcess/stts/ExportChannel_RegisterLocal.c
 080e4348 src/SSSProcess/stts/ExportChannel_Connect.c
 080e4714 src/SSSProcess/stts/ExportChannel_Create.c
