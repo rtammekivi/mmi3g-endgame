@@ -2,7 +2,9 @@
 /* asmtree-syms: strcpy=0x08048cd0 strcat=0x0804a8ec strncmp=0x0804b0cc memcpy=0x08049910 */
 #include "navDatabase.h"
 
-enum { TASK_RUNNING = 2, CENTER_PARTS = 136, CORRIDOR_PARTS = 66, CORRIDOR_CHUNK = 5, ALL_PARTS = 0x13d8, KEEP_LAYERS = 0x1380, GRID_PART = 128, HEADER_ID_SIZE = 16 };
+enum { TASK_RUNNING = 2, TASK_GENERAL_SCOUT = 4, MAX_STEPS = 126, CENTER_PARTS = 136, CORRIDOR_PARTS = 66, CORRIDOR_CHUNK = 5, ALL_PARTS = 0x13d8, KEEP_LAYERS = 0x1380, GRID_PART = 128, HEADER_ID_SIZE = 16 };
+
+struct STargetList;
 
 int xacAreNeighbours(int chunk, int other) __asm__("FUN_08278248");
 int firstNeighbour(int region, int *iterator) __asm__("FUN_08278188");
@@ -55,6 +57,18 @@ const char *getChunkCategories(int chunk) __asm__("FUN_08eb3c48");
 const char *getChunkCityPoi(int chunk) __asm__("FUN_08eb3c5c");
 const char *getChunkRoadPoi(int chunk) __asm__("FUN_08eb3c70");
 int removeUnusedChunks(const SDestinationList *list, short count) __asm__("FUN_08eb3d94");
+void initDestinationList(SDestinationList *list, const STargetList *targets) __asm__("FUN_08ea987c");
+void printDestinationList(const SDestinationList *list, char *text, int size, const char *caller) __asm__("FUN_08ea997c");
+int unloadCorridor() __asm__("FUN_08eb5868");
+int removeExternalPoi(SExternalPoi *poi) __asm__("FUN_08eb6f90");
+void extendDestinations(SDestinationList *list, const STargetList *targets, int mode) __asm__("FUN_08ec9302");
+int getMaximumSteps() __asm__("FUN_08ec8544");
+int getSingleChunk(const SChunkList *list) __asm__("FUN_08ea9308");
+int getChunkSteps(int chunk, int target, int limit) __asm__("FUN_08ec8824");
+int countChunkSteps(int chunk, int target) __asm__("FUN_08ec86d8");
+int freeChunkPages() __asm__("FUN_08eaf88c");
+int loadBinaryScout(const SChunkList *start, const SChunkList *destination) __asm__("FUN_08eb3e6c");
+int prepareGeneralScout(const STargetList *targets) __asm__("FUN_08eb41d8");
 int loadGeneralScout(int error, int state) __asm__("FUN_08eb411c");
 void unloadDestinations(int size) __asm__("FUN_08eb454c");
 int createFreeMemory(int size, int *total, int isCurrent, int isForced) __asm__("FUN_08eb4a54");
@@ -68,6 +82,7 @@ extern int isFullScoutEnabled __asm__("d_09a5be04");
 extern short checkedChunk __asm__("d_09a5be08");
 extern short checkedState __asm__("d_09a5be0a");
 extern int savedState __asm__("d_09d22d68");
+extern short isScoutStopped __asm__("d_09a5beb4");
 extern short usedDestinations __asm__("d_09a5be0c");
 extern SDestinationList scoutDestinations __asm__("d_09d22d6c");
 extern const CNavTraceChannel navError __asm__("d_09a5be58");
@@ -107,6 +122,21 @@ extern const char idleJobCanceledDueToText2[] __asm__("s_0988cbf8");
 extern const char idleJobAlreadyDoneForText[] __asm__("s_0988cc1c");
 extern const char idleModePrepareFullSOText[] __asm__("s_0988cc44");
 extern const char idleModeFakingFullSoText[] __asm__("s_0988cc74");
+extern const char layer1WalkFromStartText[] __asm__("s_0988d0b8");
+extern const char noLayer1WalkFromText[] __asm__("s_0988d0f8");
+extern const char acdbmLoadGeneralScoutAufgerufenText[] __asm__("s_0988d150");
+extern const char acdbmLoadGeneralScout1Text[] __asm__("s_0988d178");
+extern const char acdbmLoadGeneralScoutNonText[] __asm__("s_0988d1bc");
+extern const char acdbmLoadGeneralScoutUsingText[] __asm__("s_0988d204");
+extern const char longDistanceCorridorFESText[] __asm__("s_0988d128");
+extern const char reserveStrategieFakesUnusedFEText[] __asm__("s_0988d238");
+extern const char reserveStrategieRemovesUnusedFEText[] __asm__("s_0988d260");
+extern const char acdbmLoadGeneralScout2Text[] __asm__("s_0988d28c");
+extern const char acdbmPrepareGeneralScoutText[] __asm__("s_0988d068");
+extern const char acdbmPrepareGeneralScoutRemoveText[] __asm__("s_0988d084");
+extern const char acdbmPrepareGeneralScoutAcdbmText[] __asm__("s_0988d2d0");
+extern const char acdbmPrepareGeneralScoutCanceledText[] __asm__("s_0988d318");
+extern const char errorInAcdbmPrepareGeneralText[] __asm__("s_0988d34c");
 
 int requestMemory(int size)
 {
@@ -418,4 +448,116 @@ int loadNeighbours()
     }
     endFullScout();
     return error;
+}
+
+inline int isDestinationFar()
+{
+    int limit = getMaximumSteps();
+    int start = getSingleChunk(&scoutDestinations.m_lists[0]);
+    int target = getSingleChunk(&scoutDestinations.m_lists[1]);
+    if (__builtin_expect(start == -1 || target == -1, 0))
+        return 0;
+    if (limit < getChunkSteps(start, target, limit))
+        return 1;
+    return 0;
+}
+
+inline int isWalkMissing()
+{
+    int start = getSingleChunk(&scoutDestinations.m_lists[0]);
+    int target = getSingleChunk(&scoutDestinations.m_lists[1]);
+    if (__builtin_expect(start == -1 || target == -1, 0))
+        return 0;
+    int steps = countChunkSteps(start, target);
+    if (steps <= MAX_STEPS) {
+        navTrace(navInfo, layer1WalkFromStartText, start, target, steps);
+        return 0;
+    }
+    navTrace(navInfo, noLayer1WalkFromText, start, target);
+    return 1;
+}
+
+inline int loadGeneralScoutChunks()
+{
+    int error = 0;
+    short i = 0;
+    SDestinationList *list = &scoutDestinations;
+    prepareStartChunk();
+    navTrace(navInfo, acdbmLoadGeneralScoutAufgerufenText);
+    int state = navDatabase->m_96;
+    navDatabase->m_96 = TASK_GENERAL_SCOUT;
+    isScoutStopped = 0;
+    for (i = 0; i < list->m_count - 1; i++) {
+        navTrace(navInfo, acdbmLoadGeneralScout1Text, i, i + 1);
+        usedDestinations = i + 1;
+        error = loadBinaryScout(&list->m_lists[i], &list->m_lists[i + 1]);
+        if (error) {
+            navTrace(navInfo, acdbmLoadGeneralScoutNonText, i, i + 1);
+            break;
+        }
+    }
+    if (!error && !isScoutStopped)
+        return loadGeneralScout(0, state);
+    if (!getLoadError(0)) {
+        navTrace(navInfo, acdbmLoadGeneralScoutUsingText);
+        int removed = removeUnusedChunks(list, list->m_count);
+        navTrace(navInfo, longDistanceCorridorFESText, removed);
+        if (isScoutStopped) {
+            if (!removed) {
+            removed = 1;
+            navTrace(navInfo, reserveStrategieFakesUnusedFEText, removed);
+            }
+        }
+        if (removed > 0) {
+            navTrace(navInfo, reserveStrategieRemovesUnusedFEText, removed);
+            freeChunkPages();
+            isScoutStopped = 0;
+            for (i = 0; i < list->m_count - 1; i++) {
+                navTrace(navInfo, acdbmLoadGeneralScout2Text, i, i + 1);
+                usedDestinations = i + 1;
+                error = loadBinaryScout(&list->m_lists[i], &list->m_lists[i + 1]);
+                if (error) {
+                    navTrace(navInfo, acdbmLoadGeneralScoutNonText, i, i + 1);
+                    break;
+                }
+            }
+            if (getLoadError(error == 0))
+                return loadGeneralScout(error, state);
+        }
+    }
+    if (!error)
+        error = -1;
+    return loadGeneralScout(error, state);
+}
+
+int prepareGeneralScout(const STargetList *targets)
+{
+    char text[40];
+    int error;
+    initDestinationList(&scoutDestinations, targets);
+    printDestinationList(&scoutDestinations, text, 40, acdbmPrepareGeneralScoutText);
+    do {
+        error = unloadCorridor();
+        if (error || getLoadError(0))
+            break;
+        navTrace(navInfo, acdbmPrepareGeneralScoutRemoveText);
+        removeExternalPoi(&navDatabase->m_poi);
+        extendDestinations(&scoutDestinations, targets, 0);
+        if (isDestinationFar() && isWalkMissing())
+            navTrace(navInfo, longDistanceCorridorFESText, removeUnusedChunks(&scoutDestinations, scoutDestinations.m_count));
+        error = (short)loadGeneralScoutChunks();
+        if (error) {
+            navTrace(navInfo, acdbmPrepareGeneralScoutAcdbmText, error);
+            break;
+        }
+        if (getLoadError(0))
+            return getLoadError(-1);
+        return getLoadError(0);
+    } while (0);
+    if (getLoadError(0)) {
+        navTrace(navInfo, acdbmPrepareGeneralScoutCanceledText, error);
+        return getLoadError(-1);
+    }
+    navTrace(xacTraceChannel, errorInAcdbmPrepareGeneralText, -1, 144);
+    return getLoadError(error);
 }
