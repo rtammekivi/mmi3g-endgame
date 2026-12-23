@@ -18,10 +18,8 @@ asm with the C objects of `layout/multicored.cobjects`.
 
 Halfwords that differ in brackets.
 
-- `file_watch_test` `08045a80` (65), `console_input`
-  `08058600` (73), `cb_timeout` `0804ad40` (59), `cb_receive` `0804abc0` (117),
-  `starter_expand` `0804e640` (119), `starter_start_pending` `0804f080` (138): drafted, registers and block order
-  differ.
+- `file_watch_test` `08045a80` (65), `console_input` `08058600` (73), `cb_receive` `0804abc0` (117), `starter_expand`
+  `0804e640` (119), `starter_start_pending` `0804f080` (138): drafted, registers and block order differ.
 - `multicons_init` `08046ea0`, `multicons_write` `080474a0`, `multicons_putc` `08047640`, `multicons_switch`
   `08047700`, `log_set_path` `080487c0`: drafted, no match.
 - `io_close_ocb` `08053a20` (119): the 64-bit inode compare reads its zero high word before channel and connection.
@@ -104,3 +102,11 @@ Halfwords that differ in brackets.
   switch (c) {...} if (single) break; options++; } return *flags;` matches when the message prints `c`, but the
   firmware reads `*options` again there (`mov.b @r9,r6` in the call's slot). With `*options` in the message gcse keeps
   the byte in a register for both (`exts.b`). Ruled out: `char c`, `for` forms, the load at the loop end, `do`.
+- `cb_timeout` `0804ad40`: the two offsets only. Structure found: `unsigned int elapsed = 0; if (config == NULL || sock
+  == NULL) return -1; conn = sock->conn; if (conn != NULL) { last = conn->last_receive; elapsed = now - last; if
+  (conn->flags & 8) { if (conn->flags & 0x400) { conn->flags |= 0x800; return 0; } if (elapsed > 3999) { MC_DEBUG(0,
+  0x40000, ..., now, last, elapsed, mc_signals, config->overrun, conn->flags); mc_print(0, "closing ...",
+  conn->desc->name); conn_close(conn, 0x800); return 0; } } } return elapsed;`. The firmware has 0xf8 in `r1` with
+  `conn` copied to `r0` for the indexed load and makes 0xe4 from it (`add #-20,r1`), and loads `last_receive` before
+  the flags; ours has 0xf8 in `r0`, 0xe4 separately in `r1` and the flags first. Ruled out: no `last` local, early
+  returns instead of nesting (other size).
