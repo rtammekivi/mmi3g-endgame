@@ -1,5 +1,4 @@
 /* cflags: -Os -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: getFreeMem=0x08042e5c getTotalMem=0x08042f10 get_name_for_pid=0x08042fa8 get_pid_for_name=0x08043098 crc32=0x080431cc proc_info=0x08043204 num_pages=0x08043244 get_mapinfo=0x08043284 get_so_info=0x08043324 so_string=0x08043524 print_so_fd=0x080435f0 print_so=0x08043704 backtrace_fd=0x08043720 backtrace=0x08043ad4 get_num_threads=0x08043b00 get_tls_name=0x08043c14 get_thread_name=0x08043d74 get_thread_names=0x08043e54 err=0x08047380 in_backtrace=0x08047384 map=0x08047388 crc_table=0x08046dc8 errtable=0x08046da8 */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

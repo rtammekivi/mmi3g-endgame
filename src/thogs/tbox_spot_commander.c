@@ -1,5 +1,4 @@
 /* cflags: -Os -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: spot_thread=0x08043f60 io_read=0x080440fc io_write=0x08044158 _tbox_spot_commander_initialize=0x080442c8 connect_funcs=0x08047498 io_funcs=0x080474bc _tbox_log_severity=0x08042dcc */
 #include <errno.h>
 #include <pthread.h>
 #include <stdio.h>

@@ -10214,3 +10214,13 @@ from the final code.
   reduction turned into a pointer.
 - A block's locals that only swap registers with a loop counter: move the pointer's initialiser behind the count's
   (`words = len >> 2; w = data;`), not only the declarations' order.
+- **The second reference argument evaluated first** (`get(m)` kept in `r9`, then `get(i)`, for `cmp(get(i), get(m))`), or
+  an index copied to a register of its own that only the loop test reads: the accessor is an inline wrapper round the
+  out-of-line one (`T &operator[](int i) { return get(i); }`), whose parameter is the copy (thogs `THBVector::sort`).
+- **A 3-way `switch` whose lowest case goes where the default goes, yet keeps its `cmp/gt`**: that case has a body cse
+  deletes later, such as assigning a variable the value it already holds (`case 0: name = ""; break;`). An empty case
+  is dropped at expand and leaves only the `cmp/eq`s (thogs `THogs::printLoad`).
+- **Order of comdat members under 3.4 unit-at-a-time**: a template member's call-graph node dates from the first call
+  parsed, so an in-class inline helper of the derived class (`void sortByLoad() { sort(...); }`, an inline destructor,
+  an inline `operator>` using `operator<`) moves what it calls ahead. Of two members calling the same inline, the one
+  defined later comes out first: swap their definitions. Search orders with `-S | grep @function` alone (thogs).

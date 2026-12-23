@@ -1,5 +1,4 @@
 /* cflags: -Os -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-exceptions -fno-rtti -fno-builtin -fcheck-new */
-/* asmtree-syms: _ZN13THBVectorBaseC2Ei=0x08042c2c _ZN13THBVectorBaseC1Ei=0x08042c48 _ZNK13THBVectorBase11checkInsertEiPKvi=0x08042c64 _ZNK13THBVectorBase11checkRemoveEiii=0x08042c8c _ZNK13THBVectorBase8checkPutEii=0x08042cb2 _ZNK13THBVectorBase8checkGetEii=0x08042cc6 _ZNK13THBVectorBase17calculateCapacityEi=0x08042cfc _ZN13THBVectorBase8exchangeERS_S0_=0x08042d22 */
 #include <stdio.h>
 #include <stdlib.h>
 #include "THBVector.h"

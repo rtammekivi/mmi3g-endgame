@@ -186,11 +186,6 @@ link; functions go to C one file each (`research/dev-videoctrl.md`).
 The SPOT filesystem activity monitor, GCC 3.4.4 C++ against libecpp-ne behind the asm-first link; functions go to C++ one file
 each (`research/snoopy.md`).
 
-## thogs
-
-The SPOT top CPU thread monitor, GCC 3.4.4 C++ against libecpp-ne behind the asm-first link; functions go to C++ one file
-each (`research/thogs.md`).
-
 ## proc_tracker
 
 The thread tracker over direct serial output, GCC 3.4.4 `-O2` with the frame pointer, against libecpp-ne,

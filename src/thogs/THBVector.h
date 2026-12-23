@@ -47,7 +47,8 @@ public:
     THBVector();
     ~THBVector();
 
-    T &operator[](int index);
+    T &operator[](int index) { return get(index); }
+    T &get(int index);
     void sort(int from, int to, THBCompare<T> compare);
     void resize(int size, const T &value);
     void clear();
@@ -60,12 +61,6 @@ private:
     static void move(T *to, const T *from, int n);
     static void copy(T *to, const T *from, int n);
     static void assign(T *to, const T *from, int n);
-    int compareElements(int a, int b, const THBCompare<T> &compare)
-    {
-        const T &second = (*this)[b];
-
-        return compare.compare((*this)[a], second);
-    }
     void reserve(int capacity);
     void put(int index, const T *elements, int count);
 
@@ -83,7 +78,7 @@ template <class T> THBVector<T>::~THBVector()
     m_elements = 0;
 }
 
-template <class T> T &THBVector<T>::operator[](int index)
+template <class T> T &THBVector<T>::get(int index)
 {
     if (checkGet(index, 853))
         return m_elements[index];
@@ -128,12 +123,12 @@ template <class T> void THBVector<T>::sort(int from, int to, THBCompare<T> compa
         hi = to;
         middle = (from + to) >> 1;
         do {
-            while (lo != middle && compareElements(lo, middle, compare) < 0)
+            while (lo != middle && compare.compare((*this)[lo], (*this)[middle]) < 0)
                 lo++;
-            while (hi != middle && compareElements(hi, middle, compare) > 0)
+            while (hi != middle && compare.compare((*this)[hi], (*this)[middle]) > 0)
                 hi--;
             if (lo < hi) {
-                if (compareElements(lo, hi, compare) != 0) {
+                if (compare.compare((*this)[lo], (*this)[hi]) != 0) {
                     T tmp = (*this)[hi];
                     (*this)[hi] = (*this)[lo];
                     (*this)[lo] = tmp;
@@ -147,7 +142,7 @@ template <class T> void THBVector<T>::sort(int from, int to, THBCompare<T> compa
             }
         } while (lo < hi);
         if (lo == hi) {
-            if (lo != middle && compareElements(lo, middle, compare) > 0)
+            if (lo != middle && compare.compare((*this)[lo], (*this)[middle]) > 0)
                 hi = lo - 1;
             else
                 lo++;
@@ -161,12 +156,12 @@ template <class T> void THBVector<T>::sort(int from, int to, THBCompare<T> compa
         hi = from;
         middle = (from + to) >> 1;
         do {
-            while (lo != middle && compareElements(lo, middle, compare) > 0)
+            while (lo != middle && compare.compare((*this)[lo], (*this)[middle]) > 0)
                 lo++;
-            while (hi != middle && compareElements(hi, middle, compare) < 0)
+            while (hi != middle && compare.compare((*this)[hi], (*this)[middle]) < 0)
                 hi--;
             if (lo < hi) {
-                if (compareElements(lo, hi, compare) != 0) {
+                if (compare.compare((*this)[lo], (*this)[hi]) != 0) {
                     T tmp = (*this)[hi];
                     (*this)[hi] = (*this)[lo];
                     (*this)[lo] = tmp;
@@ -180,7 +175,7 @@ template <class T> void THBVector<T>::sort(int from, int to, THBCompare<T> compa
             }
         } while (lo < hi);
         if (lo == hi) {
-            if (lo != middle && compareElements(lo, middle, compare) < 0)
+            if (lo != middle && compare.compare((*this)[lo], (*this)[middle]) < 0)
                 hi = lo - 1;
             else
                 lo++;

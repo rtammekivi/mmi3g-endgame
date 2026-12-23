@@ -13,17 +13,33 @@ struct ThreadInfo {
     char processName[64];
 };
 
-int operator<(const ThreadInfo &a, const ThreadInfo &b);
+template <class T> int operator<(const T &a, const T &b)
+{
+    return b.load < a.load;
+}
+
+inline int operator>(const ThreadInfo &a, const ThreadInfo &b)
+{
+    return b < a;
+}
 
 class THogs : public THBVector<ThreadInfo> {
 public:
     THogs();
+    ~THogs() {}
 
     void usage();
     int parseOptions(int argc, char **argv);
     void run();
 
 private:
+    void sortByLoad()
+    {
+        THBCompare<ThreadInfo> compare;
+
+        sort(0, m_size - 1, compare);
+    }
+    void reset() { clear(); }
     void printLoad();
     void readTimes();
     void readThreads();

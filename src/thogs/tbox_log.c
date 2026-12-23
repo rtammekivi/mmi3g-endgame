@@ -1,5 +1,4 @@
 /* cflags: -Os -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: _tbox_log=0x08042d40 _tbox_log_severity=0x08042dcc vslogf=0x08044fe0 */
 #include <stdarg.h>
 #include <string.h>
 #include <sys/slog.h>

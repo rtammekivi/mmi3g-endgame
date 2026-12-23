@@ -1,5 +1,4 @@
 /* cflags: -Os -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: _tbox_get_number_of_partitions=0x080443cc _tbox_get_name_by_partitionid=0x0804442c _tbox_get_partitionid_by_name=0x080444a8 */
 #include <stdio.h>
 #include <string.h>
 #include <sys/neutrino.h>
