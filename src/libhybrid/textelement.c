@@ -12,7 +12,7 @@ typedef struct HWGTextElement {
 } HWGTextElement;
 
 extern int hgFontKerning(void *face, short a, short b, float *kx, float *ky);
-extern int hgFrac(int x) __asm__("FUN_00042f20") __attribute__((const));
+extern int hgFrac(int x) __attribute__((const));
 extern int hgFloor(int x) __attribute__((const));
 extern int hgFloatToInt(int x);
 extern int hgObjectReplace(void *owner, void *old, void *obj);
