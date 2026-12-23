@@ -10303,3 +10303,8 @@ from the final code.
   body the likely side (64% with a call in it, slot filled); the same test of an integer leaves the call rule only
   (31%, slot left). The handle was read into an integer and cast: `unsigned int t; if (agent != NULL && (t =
   (unsigned int)agent->data) != 0) { d = (HaData *)t;` (`hostagent_receivethread.c`).
+- Zero stores of address-taken locals out of frame order (`@(16)`, `@(4)`, `@r14`, `@(8)`, `@(12)`): the frame
+  slots follow the declarations, the stores follow the statements, so some locals have no initialiser and are
+  cleared by assignments after the declarations (`char *id = NULL; void *msg; void *out; HaGcf *gcf = NULL; char
+  *text = NULL; ... out = NULL; msg = NULL; done = 0;`). The later first assignment also shortens `done`'s life
+  enough to change which of two pseudos is spilled (`hostagent_msgthread.c`).
