@@ -10397,3 +10397,8 @@ from the final code.
   counts as unlikely, and a `return` in an inlined function has no prediction at all. `-db` (`.bp`) prints them.
 - An array one entry longer than the loop bound that walks it (`i < MAX - 1`, a terminator kept at the end) matches in
   code either way; only the link shows it, as everything behind `.data` moved by one entry.
+- **Several error paths end `bra L; nop` and `L` stands behind one path's `jsr`/`mov #-1` pair**: cross-jumping merged
+  their common `ret = -1; break;` tails and reorg copied the `mov` back into each `jsr` slot. A path that jumps to the
+  loop with a filled slot instead has its statements the other way round (`ret = -1; error(...)`). Which block keeps
+  the shared tail follows the block numbers, so the order of the `case`s; try the option string's order
+  (dev-sysregs `parse_options`).
