@@ -1,0 +1,72 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'emu/**', 'research/**']
+  pull_request:
+    paths-ignore: ['**.md', 'docs/**', 'emu/**', 'research/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  toolchain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+        with:
+          primary-key: nix-${{ hashFiles('flake.nix', 'flake.lock', 'nix/**', 'patches/**', 'qnx/**') }}
+          restore-prefixes-first-match: nix-
+          gc-max-store-size-linux: 1G
+      - run: nix develop --profile .cache/devshell -c true
+
+  zip:
+    needs: toolchain
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - fw: hnav
+            out: out/build
+          - fw: bnav
+            out: out/build-bnav
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+        with:
+          primary-key: nix-${{ hashFiles('flake.nix', 'flake.lock', 'nix/**', 'patches/**', 'qnx/**') }}
+          save: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .cache/src
+            .cache/mbedtls
+            .cache/aasdk
+          key: sources-${{ matrix.fw }}-${{ hashFiles('src/*/build.sh', 'tools/aa_deps.sh') }}
+          restore-keys: sources-${{ matrix.fw }}-
+      - run: nix develop -c tools/stock_release.sh ${{ matrix.fw }} "$RUNNER_TEMP/stock"
+      - run: nix develop -c make -j4 release ${{ matrix.fw }} FW_PKG="$RUNNER_TEMP/stock"
+      - id: name
+        run: echo "name=$(basename ${{ matrix.out }}/*_endgame_*.zip .zip)-$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.name.outputs.name }}
+          path: ${{ matrix.out }}/*_endgame_*.zip
+          if-no-files-found: error
+          retention-days: 30

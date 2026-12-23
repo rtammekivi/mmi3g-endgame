@@ -15,3 +15,10 @@ make fw bnav           # the same for the 3G Basic, in out/build-bnav/fw/card: m
 - A changed function in a binary that is still partly in asm only takes effect when its object is listed in
   `layout/<binary>.pinned` and the stock function gets a `#: patch FUN_<addr>` line there (`research/WHOLE-BINARY.md`
   section 9).
+
+## CI
+
+`.github/workflows/build.yml` runs `make release` for both units on every pull request and every push to `main`, and
+attaches the zips to the run as `<release>-<commit>`. The stock updates come from the
+[stock release](https://github.com/rtammekivi/mmi3g-endgame/releases/tag/stock) (`tools/stock_release.sh <firmware>
+<dir>`, then `FW_PKG=<dir>`), so that release has to stay.
