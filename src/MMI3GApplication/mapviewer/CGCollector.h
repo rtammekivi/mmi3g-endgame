@@ -1,0 +1,417 @@
+#ifndef CGCOLLECTOR_H
+#define CGCOLLECTOR_H
+
+#pragma interface
+
+#define CHBLIST_CTOR_OUT_OF_LINE
+#include "CHBList.h"
+#include "CHBTrace.h"
+#include "CGSceneryTileLists.h"
+
+extern const char s_CGCollector_cpp[] __asm__("s_099f7d48");
+
+int lockMutex(int *mutex) __asm__("FUN_0804c770");
+int unlockMutex(int *mutex) __asm__("FUN_0804bd28");
+
+class CGMutexGuard {
+public:
+    CGMutexGuard(int *mutex) : m_mutex(mutex) { lockMutex(m_mutex); }
+    ~CGMutexGuard() { unlockMutex(m_mutex); }
+
+private:
+    int *m_mutex;
+};
+
+template <class T> class TGReference {
+public:
+    TGReference() : m_object(0) {}
+    TGReference(T *object) : m_object(object) { m_object->addReference(); }
+    ~TGReference()
+    {
+        if (m_object)
+            m_object->release();
+    }
+    TGReference &operator=(const TGReference &other)
+    {
+        T *object = other.m_object;
+        if (m_object != object) {
+            if (m_object)
+                m_object->release();
+            m_object = object;
+            if (object)
+                object->addReference();
+        }
+        return *this;
+    }
+    bool operator==(const TGReference &other) const { return m_object == other.m_object; }
+    T *operator->() const { return m_object; }
+    T *get() const { return m_object; }
+    void clear()
+    {
+        if (m_object) {
+            m_object->release();
+            m_object = 0;
+        }
+    }
+
+private:
+    T *m_object;
+};
+
+class IGTileLayer;
+
+class CGTile {
+public:
+    void release() __asm__("FUN_09262e50");
+    unsigned long long id() const { return m_id; }
+    IGTileLayer *layer() const { return m_layer; }
+    const CScreenRect &bounds() const { return m_bounds; }
+
+private:
+    void *m_source;
+    unsigned long long m_id;
+    IGTileLayer *m_layer;
+    void *m_owner;
+    int m_event;
+    CScreenRect m_bounds;
+};
+
+typedef TGReference<CGTile> CGTilePointer;
+typedef CHBList<CGTilePointer> CGTileList;
+
+struct CGScaleRange {
+    int minScale() const { return m_minScale; }
+    int maxScale() const { return m_maxScale; }
+
+    int m_id;
+    int m_values[5];
+    int m_minScale;
+    int m_maxScale;
+};
+
+struct CGTileGrid {
+    CGTileGrid(const CGTileGrid &other)
+    {
+        m_type = other.m_type;
+        m_x = other.m_x;
+        m_y = other.m_y;
+        m_width = other.m_width;
+        m_height = other.m_height;
+    }
+
+    int m_x;
+    int m_y;
+    int m_width;
+    int m_height;
+    char m_type;
+};
+
+struct CGLayerDescription : public CGScaleRange {
+    int id() const { return m_id; }
+    int type() const { return m_type; }
+
+    int m_reserved[17];
+    int m_type;
+    int m_dataSet;
+    CGTileGrid m_grid;
+    int m_level;
+};
+
+class IGTileLayer {
+public:
+    virtual void slot0();
+    virtual void slot1();
+    virtual void addReference();
+    virtual void slot3();
+    virtual void release();
+    virtual void slot5();
+    virtual void slot6();
+    virtual void slot7();
+    virtual void slot8();
+    virtual void slot9();
+    virtual int id();
+    virtual int isInScale(int scale);
+    virtual int dataType();
+    virtual const CGLayerDescription *description();
+    virtual void cancelUpdate();
+    virtual void slot15();
+    virtual void slot16();
+    virtual int isValid();
+    virtual void collectTiles(CGTileList &tiles);
+    virtual void removeTiles();
+    virtual void slot20();
+    virtual int isObsolete();
+    virtual void setZoomLevel(const int &level);
+    virtual unsigned zoomLevel();
+    virtual void setPitchAngle(const int &angle);
+};
+
+typedef TGReference<IGTileLayer> CGTileLayerPointer;
+typedef CHBList<CGTileLayerPointer> CGTileLayerList;
+
+class IGHydraClientEvents {
+public:
+    virtual void processEvent(const int *event);
+};
+
+class IGHydraClient {
+public:
+    virtual void slot0();
+    virtual void slot1();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
+    virtual void releaseTile(int tile);
+    virtual void slot7();
+    virtual void slot8();
+    virtual void *layerDescriptions();
+    virtual void slot10();
+    virtual void addListener(unsigned layer, IGHydraClientEvents *listener);
+    virtual void removeListener(unsigned layer, IGHydraClientEvents *listener);
+    virtual const void *statistics();
+};
+
+struct CGArea {
+    CGArea();
+    ~CGArea();
+    int isIntersecting(int x1, int y1, int x2, int y2, int x3, int y3, int x4, int y4) const __asm__("FUN_09261d50");
+    void setScale(unsigned scale) __asm__("FUN_092620f8");
+    void setScale(unsigned scale, CScreenPoint &center) __asm__("FUN_09261ef4");
+    int isCongruent(const CGArea &other) const __asm__("FUN_092622ac");
+    int contains(int x, int y) const __asm__("FUN_09262344");
+    CHBList<CGSceneryMapPoint> points() __asm__("FUN_0926242c");
+    const CScreenPoint &center() const { return m_center; }
+    const unsigned &scale() const { return m_scale; }
+    const int &level() const { return m_level; }
+    int count() const { return m_points.count(); }
+    CScreenPoint &operator[](int index) { return m_points[index]; }
+    void append(const CScreenPoint &point) { m_points.insert(m_points.count(), 1, &point); }
+
+    CHBList<CScreenPoint> m_points;
+    CScreenPoint m_center;
+    unsigned m_scale;
+    int m_level;
+};
+
+class CGGdbTileAccessor {
+public:
+    CGGdbTileAccessor();
+    CGGdbTileAccessor(CGTile *tile);
+    ~CGGdbTileAccessor();
+    CGGdbTileAccessor &operator=(const CGGdbTileAccessor &other) __asm__("FUN_0925a66c");
+    CGTile *operator->() const { return m_tile; }
+
+private:
+    CGTile *m_tile;
+};
+
+class CGPoiTileAccessor {
+public:
+    CGPoiTileAccessor();
+    CGPoiTileAccessor(CGTile *tile);
+    ~CGPoiTileAccessor();
+    CGPoiTileAccessor &operator=(const CGPoiTileAccessor &other) __asm__("FUN_0925a66c");
+    CGTile *operator->() const { return m_tile; }
+
+private:
+    CGTile *m_tile;
+};
+
+class CGRouteTileAccessor {
+public:
+    CGRouteTileAccessor();
+    CGRouteTileAccessor(CGTile *tile);
+    ~CGRouteTileAccessor();
+    CGRouteTileAccessor &operator=(const CGRouteTileAccessor &other) __asm__("FUN_0925a66c");
+    CGTile *operator->() const { return m_tile; }
+
+private:
+    CGTile *m_tile;
+};
+
+class CGTrailTileAccessor {
+public:
+    CGTrailTileAccessor();
+    CGTrailTileAccessor(CGTile *tile);
+    ~CGTrailTileAccessor();
+    CGTrailTileAccessor &operator=(const CGTrailTileAccessor &other) __asm__("FUN_0925a66c");
+    CGTile *operator->() const { return m_tile; }
+
+private:
+    CGTile *m_tile;
+};
+
+class IGTileConsumer {
+public:
+    virtual void slot0();
+    virtual void slot1();
+    virtual void updateStarted();
+    virtual void tilesChanged();
+    virtual void layerChanged(int dataSet, const CGTileGrid &grid, int level);
+    virtual void layerRemoved(int dataSet, const CGTileGrid &grid, int level);
+};
+
+class IGStatisticsListener {
+public:
+    virtual void slot0();
+    virtual void slot1();
+    virtual void statisticsChanged(const struct CGStatistics &statistics);
+};
+
+class IGRequestListener {
+public:
+    virtual void slot0();
+    virtual void slot1();
+    virtual void slot2();
+    virtual void requestStarted();
+};
+
+template <class T> class CGListenerList {
+public:
+    int count() const { return m_count; }
+    T *operator[](int index) const { return at(index); }
+    void remove(T *const &listener);
+
+private:
+    T *const &at(int index) const;
+
+    int m_count;
+    int m_capacity;
+    T **m_listeners;
+    T *m_default;
+};
+
+class IGCollector {
+public:
+    virtual ~IGCollector();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
+    virtual void slot6();
+    virtual void slot7();
+    virtual void slot8();
+    virtual void slot9();
+    virtual void slot10();
+    virtual void slot11();
+    virtual void slot12();
+    virtual void slot13();
+    virtual void tilesUpdated(const CGTileLayerPointer &layer);
+};
+
+class IGTileCache {
+public:
+    virtual ~IGTileCache();
+};
+
+class CGLayerUpdateReceiver {
+public:
+    virtual ~CGLayerUpdateReceiver();
+
+private:
+    int m_receiver[3];
+};
+
+class IGLayerUpdate {
+public:
+    virtual ~IGLayerUpdate();
+};
+
+class CGLayerUpdate : public IGLayerUpdate {
+};
+
+class CGRetryTimer {
+public:
+    void start() __asm__("FUN_0926394c");
+
+private:
+    int m_timer[2];
+};
+
+class CGCollector : public IGCollector, public IGTileCache, public IGHydraClientEvents, public CGLayerUpdateReceiver {
+public:
+    enum { Layer_Static, Layer_Poi, Layer_Route, Layer_Trail, DataTypes };
+
+    int hasConsumers(unsigned dataType) const __asm__("FUN_0925bc64");
+    void removeAllTiles() __asm__("FUN_0925be84");
+    CGTileLayerPointer &findLayer(const int &id) __asm__("FUN_0925c40c");
+    void updateZoomLevels() __asm__("FUN_0925c4b4");
+    int updateCenter(const CScreenPoint &center) __asm__("FUN_0925ca40");
+    void addLayer(const CGTileLayerPointer &layer) __asm__("FUN_0925cccc");
+    void addPendingLayer(CGTileLayerList &pending, const CGTileLayerPointer &layer, int level, int &currentCount) __asm__("FUN_0925cda0");
+    void notifyLayerRemoved(const CGTileLayerPointer &layer) __asm__("FUN_0925d784");
+    void updateStatistics() __asm__("FUN_0925e470");
+    void updateConsumers() __asm__("FUN_0925df9c");
+    void notifyRequest() __asm__("FUN_0925e4dc");
+    void updateLayers() __asm__("FUN_0925e540");
+    void connect() __asm__("FUN_0925ebf0");
+    void restartUpdate() __asm__("FUN_0925ce40");
+    void tilesLoaded(const CGTileLayerPointer &layer, int isNotifying) __asm__("FUN_0925dbd8");
+    virtual void tilesUpdated(const CGTileLayerPointer &layer) __asm__("FUN_0925e0b0");
+    void handleErrors(const CGTileLayerList &failed) __asm__("FUN_0925d880");
+    void layerUpdateTerminated(CGLayerUpdate *update) __asm__("FUN_092613fc");
+    void processPendingLayers(CGTileLayerList &pending, const int currentCount, int &processed) __asm__("FUN_0925bef8");
+    void removeLayer(const CGTileLayerPointer &layer) __asm__("FUN_0925d858");
+    void processLayerEvent(const int *event) __asm__("FUN_0925ec5c");
+    const struct CGStatistics *statistics() const __asm__("FUN_0925a764");
+
+    int getGdbTiles(CHBList<CGGdbTileAccessor> &tiles) __asm__("FUN_0925f810");
+    int getPoiTiles(CHBList<CGPoiTileAccessor> &tiles) __asm__("FUN_0925ffe4");
+    int getRouteTiles(CHBList<CGRouteTileAccessor> &tiles) __asm__("FUN_09260a40");
+    int getTrailTiles(CHBList<CGTrailTileAccessor> &tiles) __asm__("FUN_09261214");
+
+private:
+    template <class T> int restoreTiles(CHBList<T> &tiles, const CHBList<T> &notified);
+    template <class T> void collectTiles(CHBList<T> &tiles, CHBList<T> &duplicates, int dataType);
+    template <class T> int storeTiles(CHBList<T> &tiles, CHBList<T> &notified);
+    const CGTileLayerList &layers(int dataType) const { return m_layers[dataType]; }
+
+    IGHydraClient *m_client;
+    int m_mutex[2];
+    int m_scale;
+    int m_level;
+    int m_centerLevel;
+    CHBList<int> m_zoomLevels;
+    CHBList<int> m_optimizedZoomLevels;
+    CHBList<int> m_pitchAngles;
+    CGArea m_drawArea;
+    CGArea m_notifiedArea;
+    CGArea m_prefetchArea;
+    CGArea m_scaledDrawArea;
+    CGArea m_centeredArea;
+    CGArea m_allowedArea;
+    CHBList<CGGdbTileAccessor> m_gdbTiles;
+    CHBList<CGRouteTileAccessor> m_routeTiles;
+    int m_consumerFlags;
+    CGTileLayerList m_layers[DataTypes];
+    CGTileLayerList m_pendingLayers;
+    CGTileLayerPointer m_currentLayer;
+    int m_processedLayers;
+    int m_currentPendingLayers;
+    CGListenerList<IGLayerUpdate> m_layerUpdates;
+    CGListenerList<IGTileConsumer> m_poiConsumers;
+    CGListenerList<IGTileConsumer> m_routeConsumers;
+    CGListenerList<IGTileConsumer> m_staticConsumers;
+    CGListenerList<IGTileConsumer> m_trailConsumers;
+    CGListenerList<IGRequestListener> m_requestListeners;
+    CGListenerList<IGStatisticsListener> m_statisticsListeners;
+    CGTileLayerList m_removedLayers;
+    int m_isUpdating;
+    int m_isScrolling;
+    int m_isPrefetching;
+    int m_restartUpdate;
+    int m_useScaledAreas;
+    int m_isRequestNotified;
+    int m_isPrefetchNotified;
+    int m_messages[4];
+    int m_isScrollingFinished;
+    int m_notification;
+    int m_isTileRemovalDone;
+    CGRetryTimer m_retryTimer;
+    int m_requestNotifications;
+    int m_poiNotifications;
+    int m_routeNotifications;
+};
+
+#endif

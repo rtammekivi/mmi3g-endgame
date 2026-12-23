@@ -15,6 +15,7 @@ struct CGNavAppAttributeK {
     int count() const { return m_count; }
     CGRouteSegment &operator[](int index) { return segment(index); }
     CGRouteSegment &segment(int index) __asm__("FUN_08162d44");
+    void append(const CGRouteSegment &segment) __asm__("FUN_08164530");
 
     int m_count;
     int m_data[94];
@@ -42,17 +43,21 @@ public:
     CGRouteTreeNode(const CGRouteSegment &segment, int level);
     virtual ~CGRouteTreeNode();
     virtual void v8();
-    virtual void v12();
+    virtual int traverse(CGRouteNodeVisitor &visitor);
     virtual CHBString toString() const;
     virtual void clearChildren();
     virtual void removeChild(CGRouteTreeNode *child);
     virtual void addChild(CGRouteTreeNode *child);
+    virtual int childLevel() const;
+    CGRouteTreeNode *at(int index) __asm__("FUN_08d87b80");
     int accept(CGRouteNodeVisitor &visitor) __asm__("FUN_08d87918");
     void append(CGRouteTreeNode *child) __asm__("FUN_08d87fe0");
     void clear() __asm__("FUN_08d87c70");
     const CGSegmentId &id() const { return m_segment.segmentId(); }
     CGRouteSegment &segment() { return m_segment; }
     CGRouteTreeNode *child(int index) { return m_children[index]; }
+    void removeLast() { m_children.remove(m_children.count() - 1, m_children.count() - 1); }
+    int isExpandable() const { return m_segment.m_isExpandable; }
     void setExpandable(int isExpandable) { m_segment.m_isExpandable = isExpandable; }
     void setId(const CGSegmentId &id) { m_segment.setId(id); }
     int distance() const { return m_segment.m_distance; }
@@ -64,6 +69,16 @@ public:
     CGRouteTreeNode *m_parent;
 };
 
+class CGRouteLevel3List : public CGRouteTreeNode {
+public:
+    CGRouteLevel3List();
+};
+
+class CGRouteLevelList : public CGRouteTreeNode {
+public:
+    CGRouteLevelList(int level);
+};
+
 class CGRouteTrailCollector : public CGRouteNodeVisitor {
 public:
     CGRouteTrailCollector();
@@ -72,6 +87,23 @@ public:
     CGNavAppAttributeK m_segments;
     int m_isFound;
     int m_isExpandable;
+};
+
+class CGRouteSectionCollector : public CGRouteNodeVisitor {
+public:
+    CGRouteSectionCollector();
+    ~CGRouteSectionCollector();
+
+    CGNavAppAttributeK m_segments;
+};
+
+class CGRouteStreetCollector : public CGRouteNodeVisitor {
+public:
+    CGRouteStreetCollector(int level);
+    ~CGRouteStreetCollector();
+
+    CGNavAppAttributeK m_segments;
+    int m_level;
 };
 
 class CGRouteCollector : public CGRouteNodeVisitor {
@@ -120,8 +152,6 @@ class CGRouteTreeDumper : public CGRouteNodeVisitor {
 public:
     CGRouteTreeDumper();
     ~CGRouteTreeDumper();
-
-    int m_8[7];
 };
 
 class CGRouteDestinationCollector : public CGRouteNodeVisitor {
@@ -132,12 +162,37 @@ public:
     CGNavAppAttributeK m_segments;
 };
 
+class CGRouteUnloadedFinder : public CGRouteNodeVisitor {
+public:
+    CGRouteUnloadedFinder(int level);
+    ~CGRouteUnloadedFinder();
+
+    int m_isFound;
+    CGRouteTreeNode *m_node;
+};
+
 class CGRouteUnexpandedFinder : public CGRouteNodeVisitor {
 public:
     CGRouteUnexpandedFinder(int level);
     ~CGRouteUnexpandedFinder();
 
     int m_isFound;
+    CGRouteTreeNode *m_node;
+};
+
+class CGRouteLevel3Finder : public CGRouteNodeVisitor {
+public:
+    CGRouteLevel3Finder();
+    ~CGRouteLevel3Finder();
+
+    CGRouteTreeNode *m_node;
+};
+
+class CGRouteLevelFinder : public CGRouteNodeVisitor {
+public:
+    CGRouteLevelFinder(int level);
+    ~CGRouteLevelFinder();
+
     CGRouteTreeNode *m_node;
     int m_level;
 };
@@ -175,15 +230,40 @@ public:
     int m_index;
 };
 
+class CNavManeuverElements;
+
+void navManeuver(const CNavManeuverElements &elements, CGManeuverDescriptor &maneuver) __asm__("FUN_08d89d34");
+
+class CNavManeuverElements {
+public:
+    explicit CNavManeuverElements(int capacity);
+    ~CNavManeuverElements();
+    void copyTo(CGManeuverDescriptor &maneuver) const { navManeuver(*this, maneuver); }
+
+private:
+    int m_0[11];
+};
+
 class CGMostRouteSection {
 public:
     int isExpandable() const __asm__("FUN_08e34ce8");
     int level(int &level) const __asm__("FUN_08e35b68");
     int value(int kind, int &value) const __asm__("FUN_08e357d4");
+    int turnToStreet(CHBString &street) const __asm__("FUN_08e35908");
+    int intersection(CHBString &intersection, int options) const __asm__("FUN_08e35bf0");
+    int icon(CHBMemoryStream &icon) const __asm__("FUN_08e356b8");
 };
 
 class CGMostRouteSectionEntry {
 public:
+    int eta(int &eta, int &time) const __asm__("FUN_08d6b414");
+    void status(CHBString &street, int &distance, int &remainingDistance, int &status, int &isExpandable) const
+        __asm__("FUN_08d6b3fc");
+    int maneuver(unsigned char &direction, unsigned char &angle, CNavManeuverElements &elements) const
+        __asm__("FUN_08d6b42c");
+    int boundingBox(int &west, int &south, int &east, int &north) const __asm__("FUN_08d6b444");
+    int position(int kind, int &longitude, int &latitude) const __asm__("FUN_08d6b470");
+
     int m_0;
     CGSegmentId m_id;
     CGMostRouteSection m_section;
@@ -384,7 +464,7 @@ public:
     virtual void onDestinations(const CGNavAppAttributeK &segments);
     virtual void onActualDestination(int index);
     virtual void onDistanceToDestination(int distance);
-    virtual void v528();
+    virtual void onSections(const CGNavAppAttributeK &segments);
     virtual void onActualDestinationIndex(int index);
     virtual void onDistanceToSection(int distance);
     virtual void onStreetSegments(const CGNavAppAttributeK &segments);
@@ -408,10 +488,17 @@ public:
     CGNavDevMostClient m_most;
 };
 
-struct CGNavDevEvent {
-    int m_0[6];
-    short m_24;
+struct CGNavDevEventMessage {
+    int m_0;
+    short m_4;
     unsigned short m_function;
+    int m_8[2];
+    int m_value;
+};
+
+struct CGNavDevEvent {
+    int m_0[5];
+    CGNavDevEventMessage m_message;
 };
 
 const char *mostFunctionName(int function) __asm__("FUN_08d883f8");
@@ -483,10 +570,10 @@ public:
     virtual void receiveRootNode() __asm__("FUN_08d6bbd0");
     virtual void receiveLevel0() __asm__("FUN_08d6bcd4");
     virtual int receiveTrails() __asm__("FUN_08d6d9a8");
-    virtual void receiveLevel1() __asm__("FUN_08d6d644");
-    virtual void receiveLevel3() __asm__("FUN_08d6d1e4");
-    virtual void receiveLevel4() __asm__("FUN_08d6f8b8");
-    virtual void receiveSpecialList() __asm__("FUN_08d6f2b0");
+    virtual int receiveLevel1() __asm__("FUN_08d6d644");
+    virtual int receiveLevel3() __asm__("FUN_08d6d1e4");
+    virtual int receiveLevel4() __asm__("FUN_08d6f8b8");
+    virtual int receiveSpecialList() __asm__("FUN_08d6f2b0");
     virtual int receiveUpdateNode() __asm__("FUN_08d6be9c");
     virtual int updateNextNode() __asm__("FUN_08d6ded8");
     virtual void requestSections(int level, CGRouteTreeNode *node, int maximumCount, int isSingle, int withParent, int withLists,
@@ -502,7 +589,7 @@ public:
     virtual int isExpectedSession(int session) __asm__("FUN_08d6c784");
 
     CGNavDevApplication *application() const __asm__("FUN_08d6889c");
-    void registerFunction(unsigned short function, int isOnce) __asm__("FUN_08d68860");
+    int registerFunction(unsigned short function, int isOnce) __asm__("FUN_08d68860");
     int unregisterFunction(unsigned short function) __asm__("FUN_08d68880");
     void requestStreetSegments(const CGRouteSegment &segment, const int &maximumSize, const int &maximumDistance)
         __asm__("FUN_08d6b5d0");
@@ -521,7 +608,7 @@ protected:
     int m_636[7];
     int m_session;
     CGSegmentId m_trailId;
-    int m_688[5];
+    CGSegmentId m_listId;
     CGSegmentId m_updateId;
     CGSegmentId m_trailsId;
     CGSegmentIdList m_updateQueue;
@@ -539,7 +626,7 @@ protected:
     int m_specialDistance;
     int m_specialLevel;
     int m_specialReturnState;
-    int m_1956;
+    int m_areStreetsRequested;
 };
 
 #endif

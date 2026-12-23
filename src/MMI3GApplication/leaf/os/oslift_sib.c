@@ -7905,20 +7905,6 @@ L2:
     ;
 }
 
-void f_08f26664(int a0, int a1, int a2) __asm__("FUN_08f26664");
-void f_08f26664(int a0, int a1, int a2)
-{
-    int t1, t2;
-    t1 = FUN_08f16f24(a1);
-    t2 = FUN_081fbdb8(t1, a2);
-    if ((t2 == 0))
-        goto L2;
-    FUN_08f0c568((int)d_09d5e734, (int)s_09922a1c);
-    return;
-L2:
-    ;
-}
-
 int f_08f27b58(int a0) __asm__("FUN_08f27b58");
 int f_08f27b58(int a0)
 {

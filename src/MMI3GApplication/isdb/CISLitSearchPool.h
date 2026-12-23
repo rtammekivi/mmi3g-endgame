@@ -61,6 +61,8 @@ public:
     CISLitSearchSlot *getActive() const __asm__("FUN_08ccbe40");
     int getResultAmount() const __asm__("FUN_08ccbe80");
     int isRootOpen() const __asm__("FUN_08ccbee0");
+    int prepareTexts(const CISLitColumns *columns, int mode) __asm__("FUN_08ccc7c4");
+    CISLitSearch *getSearch() const __asm__("FUN_08ccc444");
     CISLitDecodeTree *getTree() const __asm__("FUN_08ccc460");
     int find(int first, int last, int isExact, const char *text, int *isMore, void *results, char *extra, void *context) __asm__("FUN_08ccbff8");
     int findOne(int index, int isExact, const char *text, int *isMore, void *results, void *context) __asm__("FUN_08ccc35c");
@@ -78,6 +80,7 @@ public:
 
     long long getCategoryFlags(CISLitDatabaseIterator *iterator) __asm__("FUN_08cccce8");
     int getCategoryLevel(int category, int *tile, int *level, int *size, CISLitDatabaseIterator *iterator) __asm__("FUN_08cccfb4");
+    int getSuperTypes(int maximum, int *types, CISLitDatabaseIterator *iterator) __asm__("FUN_08cccd70");
     int getCategories(int type, int maximum, int *categories, CISLitDatabaseIterator *iterator) __asm__("FUN_08cccea0");
 
     CISLitDatabase *m_database;

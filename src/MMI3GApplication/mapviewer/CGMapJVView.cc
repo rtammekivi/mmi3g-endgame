@@ -80,7 +80,7 @@ void CGMapJVView::requestNextIntersection(CHBTimer *timer)
     for (tile = TileAmount;;) {
         if (--tile < 0)
             break;
-        if (!m_tiles[tile].m_0[0])
+        if (!m_tiles[tile].m_isLoaded)
             break;
     }
     if ((m_navigation != 0 && tile >= 0) != 0) {

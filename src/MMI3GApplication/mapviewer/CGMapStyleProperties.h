@@ -3,6 +3,7 @@
 class CGMapStylePath {
 public:
     void set(const char *name, unsigned index);
+    void setHash(int hash, unsigned index);
     const int *names() const __asm__("FUN_08d1c2d4");
     int depth() const __asm__("FUN_08d1c30c");
 
@@ -73,6 +74,12 @@ struct CGHighwaySign;
 struct CGHighwayBigSign;
 struct CGHighwayExitSign;
 class CScreenRect;
+struct SGMapStyleSky;
+struct SGMapStyleSkyLayer;
+struct SGMapStyleManeuverEntry;
+struct SGMapStyleModel;
+struct SGMapStyleLight;
+struct SGMapStyleAnimationFrame;
 
 class CGMapStyleProperties {
 public:
@@ -103,6 +110,12 @@ public:
     unsigned screenArea(const CGMapStylePath &path, const CScreenRect **area) const __asm__("FUN_08d1cf90");
     int number(const CGMapStylePath &path, int *value) const __asm__("FUN_08d1dab4");
     int width(const CGMapStylePath &path, int *value) const __asm__("FUN_08d1dae0");
+    int skies(const CGMapStylePath &path, const SGMapStyleSky **skies) const __asm__("FUN_08d1d1c0");
+    unsigned skyLayers(const CGMapStylePath &path, const SGMapStyleSkyLayer **layers) const __asm__("FUN_08d1ce6c");
+    unsigned maneuvers(const CGMapStylePath &path, const SGMapStyleManeuverEntry **entries) const __asm__("FUN_08d1ca60");
+    unsigned models(const CGMapStylePath &path, const SGMapStyleModel **models) const __asm__("FUN_08d1c87c");
+    unsigned animation(const CGMapStylePath &path, const SGMapStyleAnimationFrame **frames) const __asm__("FUN_08d1cd4c");
+    unsigned light(const CGMapStylePath &path, const SGMapStyleLight **light) const __asm__("FUN_08d1c8c8");
 
 private:
     CGMapStylePropertyTree m_tree;

@@ -40,18 +40,18 @@ void CGIZManeuverArray::load(const CHBByteArray &data)
         for (unsigned i = 0; i < count; i++) {
             CGManeuver &maneuver = m_maneuvers[i];
             maneuver.m_id = stream.readShort();
-            maneuver.m_positions[0].m_y = stream.readInt();
-            maneuver.m_positions[0].m_x = stream.readInt();
+            maneuver.m_pointY = stream.readInt();
+            maneuver.m_pointX = stream.readInt();
             stream.readInt();
             stream.readInt();
-            maneuver.m_positions[1].m_y = stream.readInt();
-            maneuver.m_positions[1].m_x = stream.readInt();
-            maneuver.m_positions[2].m_y = stream.readInt();
-            maneuver.m_positions[2].m_x = stream.readInt();
-            maneuver.m_positions[3].m_y = stream.readInt();
-            maneuver.m_positions[3].m_x = stream.readInt();
-            maneuver.m_2c = stream.readShort();
-            maneuver.m_24 = stream.readShort();
+            maneuver.m_entryY = stream.readInt();
+            maneuver.m_entryX = stream.readInt();
+            maneuver.m_exitY = stream.readInt();
+            maneuver.m_exitX = stream.readInt();
+            maneuver.m_centreY = stream.readInt();
+            maneuver.m_centreX = stream.readInt();
+            maneuver.m_radius = stream.readShort();
+            maneuver.m_length = stream.readShort();
             maneuver.m_distanceToNext = stream.readInt();
             maneuver.m_flags = stream.readInt();
             trace.info(s_maneuver, i, maneuver.m_id, maneuver.m_distanceToNext, maneuver.m_flags & 7);

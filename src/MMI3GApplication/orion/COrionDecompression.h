@@ -15,6 +15,8 @@ enum EType {
     Type_UInt16,
     Type_UInt32,
     Type_UInt64,
+    Type_UInt128,
+    Type_UInt256,
     Type_Int1 = 48,
     Type_Int2,
     Type_Int4,
@@ -22,8 +24,15 @@ enum EType {
     Type_Int16,
     Type_Int32,
     Type_Int64,
-    Type_Float32 = 69,
-    Type_Float64
+    Type_Int128,
+    Type_Int256,
+    Type_Float16 = 68,
+    Type_Float32,
+    Type_Float64,
+    Type_Float128,
+    Type_Float256,
+    Type_Float80 = 79,
+    Type_Reference
 };
 
 template <EType Type>
