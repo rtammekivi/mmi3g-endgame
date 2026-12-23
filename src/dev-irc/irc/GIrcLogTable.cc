@@ -31,8 +31,8 @@ CGIrcLogBase *ircLogByType(int type)
     return 0;
 }
 
-void ircRemoveListener(void *listener) __asm__("FUN_08048a64");
-void ircRemoveListener(void *listener)
+void ircRemoveListener(CGIrcLogListener *listener) __asm__("FUN_08048a64");
+void ircRemoveListener(CGIrcLogListener *listener)
 {
     for (int i = 0; i < ircLogsCount; i++) {
         if (ircLogs[i])

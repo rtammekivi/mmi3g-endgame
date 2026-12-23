@@ -8,11 +8,13 @@
 class CGIrcOutputStream {
 public:
     virtual int write(const void *data, int size) = 0;
+    int writeBuffer(const CHBBuffer &buffer, unsigned int size) __asm__("FUN_0804634c");
 };
 
 class CGIrcInputStream {
 public:
     virtual int read(void *data, int size) = 0;
+    int readBuffer(CHBBuffer &buffer, unsigned int size) __asm__("FUN_08046510");
 };
 
 class CGIrcMemoryStream : public CGIrcOutputStream {

@@ -9,6 +9,8 @@ split src/dev-irc/irc/dev-ircQNX.cc
 split src/dev-irc/irc/GIrcSLogFilters.cc
 split src/dev-irc/irc/ircUSBSDReader.cc
 split src/dev-irc/irc/ircSLogReader.cc
+split src/dev-irc/irc/CGIrcLogBase.cc
+split src/dev-irc/irc/CGIrcSLogFilterBase.cc
 split src/dev-irc/irc/ircDRIVEReader.cc
 split src/dev-irc/staticInitObjects.cc
 split src/dev-irc/smallFunctions.cc

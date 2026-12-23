@@ -29,6 +29,29 @@ public:
     virtual ~CGIrcLogEntry();
 };
 
+class CGIrcLogBase;
+
+class CGIrcLogListener {
+public:
+    virtual void logged(CGIrcLogBase *log, const CGIrcLogEntry *e) = 0;
+};
+
+class CGIrcLogListenerList {
+public:
+    CGIrcLogListenerList();
+    int count() const { return m_count; }
+    void *&operator[](int index) __asm__("FUN_08061ea0");
+    void append(void *const &listener) __asm__("FUN_08062044");
+    void remove(int first, int last) __asm__("FUN_08061e00");
+    int indexOf(void *const &listener) const __asm__("FUN_08061ca8");
+
+private:
+    int m_count;
+    int m_capacity;
+    void **m_data;
+    void *m_default;
+};
+
 class CGIrcLogBase {
 public:
     CGIrcLogBase(short type, int id, unsigned char flags);
@@ -44,13 +67,15 @@ public:
     virtual void summary() = 0;
     virtual ~CGIrcLogBase();
     void notify(const CGIrcLogEntry *e) __asm__("FUN_08061ed4");
-    void removeListener(void *listener) __asm__("FUN_08061e60");
+    int hasListener(CGIrcLogListener *listener) const __asm__("FUN_08061cd8");
+    void addListener(CGIrcLogListener *listener) __asm__("FUN_08062060");
+    void removeListener(CGIrcLogListener *listener) __asm__("FUN_08061e60");
     int store(int index) __asm__("FUN_08061b60");
     unsigned short type() const { return m_type; }
     int id() const { return m_id; }
 
 private:
-    int m_4[4];
+    CGIrcLogListenerList m_listeners;
     short m_type;
     int m_id;
     unsigned char m_flags;

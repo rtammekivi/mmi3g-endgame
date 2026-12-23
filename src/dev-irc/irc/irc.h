@@ -7,6 +7,7 @@ class CHBConfig {
 public:
     int value(const char *name, int fallback) __asm__("FUN_08067348");
     void section(const char *name) __asm__("FUN_08066d80");
+    void missing(const char *name) __asm__("FUN_080672c4");
     int priority() __asm__("FUN_080674ec");
     const CHBString &value(const char *name, const CHBString &fallback) __asm__("FUN_08067520");
     const CHBString &value(const CHBString &name, const CHBString &fallback) __asm__("FUN_0806754c");

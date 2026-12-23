@@ -36,11 +36,17 @@ public:
     int write(const CHBString &v) __asm__("FUN_08045f24");
 };
 
+struct CGIrcLogEntryHeader {
+    unsigned int time;
+    unsigned short source;
+} __attribute__((packed, aligned(2)));
+
 struct CGIrcLogEntryFields : CGIrcLogEntry {
     int read(IrcStream &s) __asm__("FUN_080620f4");
     int write(IrcStream &s) __asm__("FUN_080621bc");
     CGIrcLogEntryFields &operator=(const CGIrcLogEntryFields &o) __asm__("FUN_08062260");
     void set(const unsigned char *p) __asm__("FUN_08047f38");
+    CGIrcLogEntryHeader &header() { return *(CGIrcLogEntryHeader *)&m_time; }
     unsigned int m_time;
     unsigned short m_source;
 };
@@ -96,6 +102,8 @@ struct E08044da4Fields : CGIrcLogEntryFields {
 };
 
 struct E08046e1cFields : CGIrcLogEntryFields {
+    E08046e1cFields();
+    ~E08046e1cFields();
     int read(IrcStream &s) __asm__("FUN_08062ca0");
     int write(IrcStream &s) __asm__("FUN_08062ce8");
     E08046e1cFields &operator=(const E08046e1cFields &o) __asm__("FUN_08062d30");
@@ -517,6 +525,8 @@ struct E08047ef4Fields : E08047e74Fields {
 };
 
 struct E08046f00Fields : CGIrcLogEntryFields {
+    E08046f00Fields();
+    ~E08046f00Fields();
     int read(IrcStream &s) __asm__("FUN_08062e50");
     int write(IrcStream &s) __asm__("FUN_08062e8c");
     E08046f00Fields &operator=(const E08046f00Fields &o) __asm__("FUN_08062ec8");

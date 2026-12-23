@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-builtin -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/dev-irc/hb */
-/* asmtree-syms: _ZN13CGIrcTextFileC1EPKc=0x08046020 _ZN13CGIrcTextFileD1Ev=0x0804615c _ZN9CHBBufferC1Ei=0x080686c0 _ZN9CHBBufferD1Ev=0x080686d4 _ZN17CGIrcMemoryStream5writeEPKvi=0x08046610 _ZN17CGIrcFileIOStream5writeEPKvi=0x08046d60 _ZN17CGIrcFileIOStream4readEPvi=0x08046cbc _ZN17CGIrcFileIOStreamD1Ev=0x080466d8 _ZN17CGIrcFileIOStreamD0Ev=0x08046740 _ZTV17CGIrcFileIOStream=0x0806f564 */
+/* asmtree-syms: _ZN13CGIrcTextFileC1EPKc=0x08046020 _ZN13CGIrcTextFileD1Ev=0x0804615c _ZN9CHBBufferC1Ei=0x080686c0 _ZN9CHBBufferD1Ev=0x080686d4 _ZN17CGIrcMemoryStream5writeEPKvi=0x08046610 _ZN17CGIrcFileIOStream5writeEPKvi=0x08046d60 _ZN17CGIrcFileIOStream4readEPvi=0x08046cbc _ZN17CGIrcFileIOStreamD1Ev=0x080466d8 _ZN17CGIrcFileIOStreamD0Ev=0x08046740 _ZTV17CGIrcFileIOStream=0x0806f564 _Znaj=0x0806a498 _ZdlPv=0x0806a364 */
 #include <alloca.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -267,4 +267,32 @@ int CGIrcFileIOStream::write(const void *data, int size)
     if (n < size && ircTraceLevel > 0)
         ircError("CGIrcFileIOStream(): Error writing to file: %d of %d bytes written\n", n, size);
     return n;
+}
+
+int CGIrcOutputStream::writeBuffer(const CHBBuffer &buffer, unsigned int size)
+{
+    char *data = new char[size];
+    if (!data) {
+        if (ircTraceLevel > 0)
+            ircTrace("GIrcTypes.cpp: writeMOST(CHBBuffer): Not enough memory\n");
+        return 0;
+    }
+    buffer.read(data, size, 0);
+    int written = write(data, size);
+    delete data;
+    return written;
+}
+
+int CGIrcInputStream::readBuffer(CHBBuffer &buffer, unsigned int size)
+{
+    char *data = new char[size];
+    if (!data) {
+        if (ircTraceLevel > 0)
+            ircTrace("GIrcTypes.cpp: readMOST(CHBBuffer): Not enough memory\n");
+        return 0;
+    }
+    unsigned int received = read(data, size);
+    buffer.write(data, received < size ? received : size, 0);
+    delete data;
+    return received;
 }

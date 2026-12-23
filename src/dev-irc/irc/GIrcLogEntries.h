@@ -2,6 +2,7 @@
 #define GIRCLOGENTRIES_H
 
 #include "GIrcLogs.h"
+#include "CHBBuffer.h"
 #include "CHBString.h"
 
 struct E08047e74 : CGIrcLogEntry {
@@ -270,7 +271,12 @@ struct E0804883c : CGIrcLogEntry {
     ~E0804883c();
     E0804883c &operator=(const E0804883c &e);
     static const int s_logId;
-    char m_data[36];
+    char m_pad0[8];
+    CHBString m_s12;
+    char m_pad16[12];
+    CHBBuffer m_b28;
+    char m_pad32[4];
+    CHBBuffer m_b36;
 };
 
 struct E08048bb0 : CGIrcLogEntry {

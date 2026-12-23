@@ -4,6 +4,7 @@
 
 extern const char ircSourceFile[] __asm__("d_0806f548");
 
+#include "GIrcSLogFilters.h"
 #include "GIrcTypes.h"
 #include "irc.h"
 
@@ -12,13 +13,6 @@ extern int slogEventCount __asm__("d_08074bf8");
 extern int slogByteCount __asm__("d_08074bfc");
 extern CGIrcFileIOStream slogStream __asm__("d_080761c0");
 
-struct CGIrcSlogFilter {
-    virtual ~CGIrcSlogFilter();
-    virtual int accepts(int minor, int major, int severity);
-    virtual int handle(const int *event, int length);
-};
-CGIrcSlogFilter *ircFindSlogFilter(int minor, int major, int severity) __asm__("FUN_08046f50");
-int ircSetupSlogFilters(CHBConfig *config) __asm__("FUN_0804723c");
 void ircExit(int code) __asm__("FUN_08067920");
 
 int readSlog(int timeout) __asm__("FUN_08045b9c");
@@ -41,7 +35,7 @@ int readSlog(int)
             severity = event[0] & 7;
             length = (event[0] >> 16 & 0xff) + 3;
             data = event + 3;
-            CGIrcSlogFilter *filter = ircFindSlogFilter(minor, major, severity);
+            CGIrcSLogFilterBase *filter = ircFindSlogFilter(minor, major, severity);
             if (!filter) {
                 if (ircTraceLevel > 9)
                     ircTrace("slogrdr - ignored %d,%d,%d\n", severity, minor, major);
