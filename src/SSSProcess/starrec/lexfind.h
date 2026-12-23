@@ -69,8 +69,8 @@ struct LexFind {
     unsigned short defaultLeft;
     short f250;
     unsigned short extraLeft;
-    short f254;
-    int f256[26];
+    char prefix[102];
+    int prefixLen;
     int f360;
 };
 
@@ -106,10 +106,14 @@ int Rps_CopyText(void *value, const char *text, int len) __asm__("FUN_08104598")
 int StarRecPhone_IsClass(short code, short cls) __asm__("FUN_08100bbc");
 int LexFind_Open(struct LexFind *find, int a, int b, int c, int d, int e, int f, int g, void *h) __asm__("FUN_081067b8");
 void LexFind_LoadNext(struct LexFind *find) __asm__("FUN_08107110");
-int LexFind_Read(struct LexFind *find, void *a, void **out, void *b, void *c) __asm__("FUN_08107324");
+int LexFind_Read(struct LexFind *find, void **a, void **out, unsigned short *b, unsigned short *c) __asm__("FUN_08107324");
 int LexFind_Get(struct LexFind *find, const unsigned short *word, int len, int *found, void *a, void *b, void *c, void *d, int compound)
     __asm__("FUN_081075f8");
-int LexFind_GetText(struct LexFind *find, char *text, int *found, void *a, void *b, void *c, void *d) __asm__("FUN_08106dc0");
+int LexFind_GetText(struct LexFind *find, const char *text, int *found, unsigned short *left, unsigned short *right, int *partial, unsigned short *extra) __asm__("FUN_08106dc0");
+extern int crypto_ready __asm__("d_0817fe1c");
+void CRYPTO_InitData(void);
+void CRYPTO_EnCodeString(const void *src, void *dst);
+void CRYPTO_DeCodeString(const void *src, void *dst);
 int UTF8_Code(unsigned short code, char **out, int *left);
 int Rps_SetText(struct Rps *rps, const char *name, const char *text) __asm__("FUN_08104608");
 void Rps_Concat(struct Rps *rps, const char *text, ...) __asm__("FUN_081047b4");
