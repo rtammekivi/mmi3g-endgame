@@ -18,7 +18,7 @@ asm with the C objects of `layout/multicored.cobjects`.
 
 Halfwords that differ in brackets.
 
-- `file_watch_test` `08045a80` (65), `verbose_parse` `0804bb60` (48), `console_input`
+- `file_watch_test` `08045a80` (65), `console_input`
   `08058600` (73), `io_attr_init` `08054060` (76), `cb_timeout` `0804ad40` (59), `cb_receive` `0804abc0` (117),
   `starter_expand` `0804e640` (119), `starter_start_pending` `0804f080` (138): drafted, registers and block order
   differ.
@@ -99,3 +99,8 @@ Halfwords that differ in brackets.
   r10,r0` before `lds.l`, in the slots of the debug branches; ours fills neither. Ruled out: `continue` for the null
   test (other layout), a local counter with `*pos = n` at four places, early `return NULL` forms (they set `r0` before
   the first branch).
+- `verbose_parse` `0804bb60`: only the message's argument left. The cases stand in the order `v 0 B L M T b c d g i l
+  m n o p r s t u` with `default` (the "not supported" message) anywhere; `int c; while ((c = *options) != '\0') {
+  switch (c) {...} if (single) break; options++; } return *flags;` matches when the message prints `c`, but the
+  firmware reads `*options` again there (`mov.b @r9,r6` in the call's slot). With `*options` in the message gcse keeps
+  the byte in a register for both (`exts.b`). Ruled out: `char c`, `for` forms, the load at the loop end, `do`.
