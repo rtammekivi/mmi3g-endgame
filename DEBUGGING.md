@@ -130,7 +130,7 @@ exits for any reason the script runs the flashed adblink in the same loop as the
 hangs costs the link, and a restart of the unit brings back the flashed one in every case.
 
 ```sh
-tools/mmi.sh push out/build/fw/adblink-ram /fs/tmpfs/adblink
+tools/mmi.sh push out/build-hnav/fw/adblink-ram /fs/tmpfs/adblink
 tools/mmi.sh push tools/adblink-ram.sh /tmp/adblink-ram.sh
 tools/mmi.sh run 'sh /tmp/adblink-ram.sh /fs/tmpfs/adblink > /dev/null 2>&1 < /dev/null &'
 ```

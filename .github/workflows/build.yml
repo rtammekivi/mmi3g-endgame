@@ -33,7 +33,7 @@ jobs:
       matrix:
         include:
           - fw: hnav
-            out: out/build
+            out: out/build-hnav
           - fw: bnav
             out: out/build-bnav
     steps:

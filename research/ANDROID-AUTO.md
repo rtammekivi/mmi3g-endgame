@@ -12,7 +12,7 @@ knob as Android Auto rotary input. Moved here from the separate `mmi3g-aa` proje
 | `tools/aa_deps.sh` | Fetches pinned mbedTLS 3.6.7 and aasdk (head unit certificate) into `.cache/`, patches `x509.c` |
 
 ```sh
-nix develop -c make aad lsd       # out/build/aad/{aad,iomplay}, out/build/lsd/lsd.jxe
+nix develop -c make aad lsd       # out/build-hnav/aad/{aad,iomplay}, out/build-hnav/lsd/lsd.jxe
 tools/aa-host.sh all test         # out/aa-host/{aa-host,aa_loop,adbfwd}, then runs the self-test
 ```
 
@@ -213,7 +213,7 @@ phone's `tcp:5277` for each connection (`adb_connect`: OPEN, then the same pump 
 With no phone session it closes the connection. `aad -c 127.0.0.1:37005` uses it:
 
 ```sh
-mmi push out/build/aad/aad /tmp/
+mmi push out/build-hnav/aad/aad /tmp/
 mmi run '/tmp/aad -c 127.0.0.1:37005 -v > /tmp/aad.log 2>&1 &'
 mmi pull /tmp/aad.log
 ```
@@ -1021,7 +1021,7 @@ block 9.
    no empty page. Navigation page: the stock page with the media header.
 9. Traces off. `rm /HBpersistence/iom_dbg /HBpersistence/a2dp_dbg /HBpersistence/hmi_trace`, restart: the two
    trace files are not written, Android Auto and Bluetooth play as in 2 and 7.
-10. The new `adblink` from RAM ("adblink from RAM" in `DEBUGGING.md`): push `out/build/fw/adblink-ram` and
+10. The new `adblink` from RAM ("adblink from RAM" in `DEBUGGING.md`): push `out/build-hnav/fw/adblink-ram` and
    `tools/adblink-ram.sh`, start it, check that the relay answers again and `/tmp/adblink.log` has `idle:
    waiting for a USB device` only when the state changes, not every 200 ms. Unplug and plug the phone: `woken for
    devno <n> gen <n>`. A restart of the unit returns to the flashed one.
@@ -1528,7 +1528,7 @@ fps; `-E` publishes the whole DSP backlog as `in_buf`, so `aa_vbuf` bounds all o
 needed). Every picture is decrypted on the SH4, and in portable 32-bit C AES-128-GCM is slow: on the laptop with
 `-m32` 33 MB/s against 238 MB/s for ChaCha20-Poly1305, 52 MB/s with mbedTLS's large GCM tables, which `aad` is
 built with since. `tlsbench` (built next to `aad`, not flashed) checks both ciphers against known sums on the unit
-and prints their speed there: `mmi push out/build/aad/tlsbench /fs/tmpfs/`, `mmi run /fs/tmpfs/tlsbench`.
+and prints their speed there: `mmi push out/build-hnav/aad/tlsbench /fs/tmpfs/`, `mmi run /fs/tmpfs/tlsbench`.
 
 The first picture after play re-anchors, which drops the time between the first picture and play. Every second
 io-media logs `vid stat now N host N dsp N ptm N pts N in N/s out N skip N drop N anchor N pull N latein N late N`

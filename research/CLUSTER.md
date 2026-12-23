@@ -92,7 +92,7 @@ tools/mmi.sh log
   counterclockwise × 256 / 360, steps of 16), the rest arms.
 - `/tmp/aa-hmi.log`: `aad connected`, the `NAV...` lines, `cluster screen 190019` (190020 with media as the audio
   source), `aad disconnected`. `nav failed: ...` means a line was rejected by the HMI.
-- If the unit's `aaudio` has no `hmi` mode (it prints its usage): `tools/mmi.sh push out/build/aad/aaudio
+- If the unit's `aaudio` has no `hmi` mode (it prints its usage): `tools/mmi.sh push out/build-hnav/aad/aaudio
   /fs/tmpfs/aaudio` and use that path.
 - Nothing shown: MODE on the wheel to the navigation page; check `pidin -p aad` is empty during the test and that no
   stock route is active.

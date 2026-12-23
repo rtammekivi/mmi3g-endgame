@@ -188,7 +188,7 @@ case ${1:-} in
             reboot=0
             shift
         fi
-        fw=${1:-$root/out/build/fw}
+        fw=${1:-$root/out/build-hnav/fw}
         ifs=$fw/card/MU9308/ifs-root/41/default/ifs-root.ifs
         build=$fw/efs/efs.build
         stage=/mnt/persistence/endgame
