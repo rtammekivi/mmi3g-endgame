@@ -701,6 +701,7 @@ object src_queue_ctl .text 00023ec4 00023f94
 object src_set_rate .text 00023f94 000240e8
 object src_setparam .text 000240e8 00024148
 object src_close .text 00024148 00024244
+object src_create .text 00024244 000244e0
 object src_open .text 000244e0 00024598
 object src_write_getdata .text 00024658 00024690
 object src_read_process .text 00024690 0002480c
