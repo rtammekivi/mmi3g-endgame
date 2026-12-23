@@ -10479,3 +10479,6 @@ split src/MMI3GApplication/mapviewer/CGMapNameManager_update.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleArea.cc
 split src/MMI3GApplication/mapviewer/CGMapSignText.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleStreetSign_draw.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleEventLine.cc
+split src/MMI3GApplication/mapviewer/CGMapMarkerBrush.cc
+split src/MMI3GApplication/mapviewer/CGMapVector_normalize.cc
