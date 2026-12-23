@@ -169,6 +169,7 @@ public:
     virtual void context12();
     virtual const CGMapNameRect &bufferRect();
     virtual unsigned short rotation();
+    virtual int isTimeLeft();
 
     float scale() const { return m_scale; }
     void toMap(const CGMapNameRect &from, CGMapNameRect *to) __asm__("FUN_092a22f8");

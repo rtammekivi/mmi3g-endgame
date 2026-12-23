@@ -5361,11 +5361,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - `09286ed8` (`CGMapNameManager::selectTiles`): 11 of 178 lines, `r2` and `r3` swapped between the tile's bounds and the view's left edge in
   the inlined `overlaps`. The count test needs `(short)(count + 0) >= 150`, so that it is not merged with `i >= 0`. Ruled out: helpers on
   the tile collection, named references and pointers, by-value bounds.
-- `092875a4` (`CGMapNameManager::placeTargets`): 9 of 142 lines. Ours shares one `1` in `r13` between the last argument of `show` and
-  `m_isPlaced`; the firmware loads it twice, as ours does in `placeManeuvers`. Ruled out: setters, `true`, store orders, mode accessors.
-- `09287700` (`CGMapNameManager::placeTmcSigns`): 2 of 161 lines, the factor 24 of `m_names[type]` before `append` is in `r2` instead of
-  `r1`. The mode must come from an accessor returning a reference and the device from an accessor. Ruled out: accessors and helpers for
-  the array, pointer arithmetic.
 - `09285854` (`CGMapNameCollection::setTargets`): 42 of 361 lines. The firmware tests the old `m_areTargetsChanged` and the new flag
   separately, ours merges them with `or`, which also shifts the registers. Ruled out: `||`, `?:`, `if` forms, `bool`, inline helpers.
 - `0927f8a4` (`CGMapNameCollection::nextName`): 14 of 135 lines. The first range check needs an unsigned copy of the index, which turns the
@@ -5388,9 +5383,15 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - 09281c9c (`CGMapNameCollection` constructor): 9 of 240 lines, order only. The store of the member at 4 comes before the spill of
   the handler parameter, and in the last loop the store through the 16-byte step comes earlier. A base at offset 4, a base with
   an argument and all single moves of the loop's nine statements were tried.
-- `092881d8` (`CGMapNameManager`, places a landmark icon): 22 of 165 lines. Ours shares the base `this + 316` between `m_drawnTypes` (372)
-  and `m_collection` (376); the firmware uses each offset directly, so the view stays in r13. Ruled out: marking through the collection,
-  the manager or open-coded, accessors for the two members, `const` parameters, `-fno-gcse`, `-fno-cse-skip-blocks`.
+- `09287700` (`CGMapNameManager::placeTmcSigns`): 3 of 161 lines, with the `appendName` of `placeTargets`: in the inlined `markShown`
+  the type and the factor 24 swap `r1` and `r2`. A plain `return append(...)` fixes that but moves the first 24 to `r2`. Ruled out: other
+  forms of both helpers, array accessors.
+- `09287888` (`CGMapNameManager::placeStreetSign`): 22 of 237 lines, 12 (registers) with `-fno-gcse`. gcse bypasses the test of `isPlaced`
+  after `update`, the firmware keeps it. Ruled out: `&&` with `addName`, `bool`, `?:`, an inner variable, inline helpers.
+- `09287f20` (`CGMapNameManager::placeLine`): 88 of 312 lines, 15 with `-fno-gcse`: as `placeStreetSign`; `isPlaced` is on the stack in
+  the firmware.
+- `09288344` (`CGMapNameManager::placePresorted`): 20 of 301 lines: the null test of the cast before `placeCity`, and name and count of the
+  list search swap `r8` and `r9`.
 
 - `08cdcc68` tree match 4: only the spill of the `characters` parameter, which the firmware puts in the first branch's delay slot.
   Parameter copies, typed copies and the order of the checks were tried. `08cc6af8` directory load 6: loader and its vtable are loaded

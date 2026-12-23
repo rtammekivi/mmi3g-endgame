@@ -9,10 +9,14 @@
 #include "CHBTrace.h"
 
 struct CGMapObjectSelection;
+struct SGMapNameAreaSource;
+struct SGMapNameLineSource;
+struct SGMapStreetSignSource;
 class CGMapDrawContext;
 class CGMapNameCollection;
 class CGMapNamingTileCollection;
 class CGMapNameTopTargetTMC;
+class CGMapNameIconWithText;
 class CGMapNameValidator;
 class CGMapStyleHandler;
 class CGMapViewSurface;
@@ -117,6 +121,23 @@ struct SGMapNameKey {
 
 class CGMapSelectionLookup;
 
+typedef unsigned SGMapNameKinds;
+
+static inline bool hasKind(unsigned kinds, int kind) { return (kinds >> kind) & 1; }
+static inline int hasInt(unsigned kinds, int kind) { return (kinds >> kind) & 1; }
+
+struct SGMapNameKindFlags {
+    unsigned m_0 : 5;
+    unsigned m_hasAreas : 1;
+};
+
+struct SGMapCollisionState {
+    void setSignsPlaced(int areSignsPlaced) { m_areSignsPlaced = areSignsPlaced; }
+
+    int m_0[6];
+    int m_areSignsPlaced;
+};
+
 struct SGMapNameMutex {
     int m_0[2];
 };
@@ -165,6 +186,12 @@ public:
     void selectTmc(CGMapObjectSelection &selection, CGMapSelectionListener *listener, int request) __asm__("FUN_09288ff8");
     int isBelowLimit(const CGMapNameRect &area, int category, unsigned limit) __asm__("FUN_092887cc");
     int isLandmarkAllowed(int x, int y) __asm__("FUN_09288680");
+    void placeArea(CGMapNameContext *view, SGMapNameAreaSource *source) __asm__("FUN_09287d40");
+    void placeStreetSign(CGMapNameContext *view, SGMapStreetSignSource *source) __asm__("FUN_09287888");
+    CGMapNameIconWithText *placeCity(CGMapNameContext *view, SGMapNameSource *source, int isSelected, int isChecked) __asm__("FUN_09287a90");
+    void placeLine(CGMapNameContext *view, SGMapNameLineSource *source, int type) __asm__("FUN_09287f20");
+    void placeLandmark(CGMapNameContext *view, const SGMapNameSource &source, int type) __asm__("FUN_092881d8");
+    int placePresorted(CGMapNameContext *view) __asm__("FUN_09288344");
     int step(CGMapNameContext *view) __asm__("FUN_0928e954");
     int findPositions(CGMapNameContext *view) __asm__("FUN_0928ab14");
     void finishPositions(CGMapNameContext *view) __asm__("FUN_0928db8c");
@@ -185,6 +212,33 @@ private:
         m_visibleKinds[VisibleAny] = m_visibleKinds[2] || m_visibleKinds[3] || m_visibleKinds[4] || m_visibleKinds[5] || m_visibleKinds[7];
     }
     const int &modeOf(int type) const { return m_modes[type]; }
+    void showName(CGMapName *name)
+    {
+        name->addCollisions(collisions());
+        markShown(name);
+    }
+    int appendName(CGMapName *name, int type)
+    {
+        if (!m_names[type].append(name))
+            return 0;
+        return 1;
+    }
+    int addName(CGMapName *name, int type)
+    {
+        if (!m_names[type].append(name))
+            return 0;
+        showName(name);
+        return 1;
+    }
+    int addName(CGMapName *name, int type, int isNew)
+    {
+        if (isNew && !m_names[type].append(name))
+            return 0;
+        showName(name);
+        return 1;
+    }
+    inline void markSource(const SGMapNameSource &source, int isPlaced);
+    SGMapCollisionState &collisionState() { return *(SGMapCollisionState *)m_384; }
     CGMapNameDrawContext *device() const { return m_device; }
     void markShown(CGMapName *name)
     {
@@ -231,7 +285,10 @@ private:
     int m_language;
     CGMapStyleHandler *m_styles;
     CGMapNameDrawContext *m_device;
-    int m_1336[5];
+    SGMapNameKinds m_changes;
+    int m_1340;
+    SGMapNameKinds m_progress;
+    int m_1348[2];
     int m_priority;
     int m_isFinished;
     unsigned m_subStep;
@@ -239,7 +296,9 @@ private:
     int m_areModesChanged;
     int m_hasShownMode;
     int m_hasHiddenMode;
-    int m_1432[6];
+    SGMapNameKinds m_updatedKinds;
+    SGMapNameKinds m_newKinds;
+    int m_1440[4];
     int m_isLookupActive;
     int m_visibleKinds[TypeCount];
     CHBList<CGMapName *> m_items;

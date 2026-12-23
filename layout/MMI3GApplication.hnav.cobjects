@@ -10495,3 +10495,5 @@ split src/MMI3GApplication/mapviewer/CGMapNameCollection_cities.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_locate.cc
 split src/MMI3GApplication/mapviewer/CGMapNameCollection_streets.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_select.cc
+split src/MMI3GApplication/mapviewer/CGMapNameManager_presorted.cc
+split src/MMI3GApplication/mapviewer/CGMapNameManager_targets.cc

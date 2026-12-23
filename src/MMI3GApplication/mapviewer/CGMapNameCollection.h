@@ -67,6 +67,18 @@ struct SGMapNameMarker {
     int m_isPlaced;
 };
 
+struct SGMapSourceHead {
+    int m_0;
+};
+
+struct SGMapFoundName {
+    unsigned m_id;
+    unsigned m_type;
+};
+
+struct SGMapFoundSource : SGMapSourceHead, SGMapFoundName {
+};
+
 struct SGMapNamePlace {
     const int &x() const { return m_x; }
     int y() const { return m_y; }
@@ -295,6 +307,16 @@ public:
     virtual int isAvailable(unsigned long long tile);
     virtual void globalId(unsigned long long tile, unsigned short element, int &low, int &high);
 
+    void markSource(const SGMapNameSource &source, int isPlaced)
+    {
+        if (source.m_state == 1)
+            markPoi(source, isPlaced);
+        else
+            mark(source.m_tile, source.m_element, source.m_type, isPlaced);
+    }
+    void startPresorted(int areCitiesSorted, unsigned kinds) __asm__("FUN_09280310");
+    SGMapFoundName *nextPresorted(CGMapNameContext *view, void *isPlaced, int isForced, const CGMapNameRect &area, int hasShownMode, unsigned kinds)
+        __asm__("FUN_09282374");
     void clearMarks(int type) __asm__("FUN_092837f4");
     void beginTargets(int type) __asm__("FUN_09285514");
     void beginManeuvers() __asm__("FUN_09284700");
