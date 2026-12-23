@@ -864,6 +864,7 @@
 080af6c4 src/SSSProcess/starrec/Text_AppendNumber.c
 080afa84 src/SSSProcess/starrec/DsrF_Abort.c
 080b018c src/SSSProcess/starrec/DsrF_GetUtterance.c
+080b026c src/SSSProcess/starrec/DsrF_RegisterCallbackEx.c
 080b1450 src/SSSProcess/starrec/DsrF_StartSpeakerTraining.c
 080b1554 src/SSSProcess/starrec/DsrF_ContinueTraining.c
 080b1824 src/SSSProcess/starrec/DsrF_SetTrainingWord.c
