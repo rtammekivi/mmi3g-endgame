@@ -847,6 +847,7 @@
 080a908c src/SSSProcess/starrec/DsrF_IsBusy.c
 080a90d0 src/SSSProcess/EncoderWbe11_1511.c
 080a90e6 src/SSSProcess/starrec/StarRecSession_IsClosed.c
+080a9100 src/SSSProcess/starrec/DsrF_ReportParam.c .rodata=0815eb98
 080a98b4 src/SSSProcess/starrec/DsrF_ApplyParams.c
 080a99f8 src/SSSProcess/starrec/DsrF_LoadConfig.c
 080a9ad8 src/SSSProcess/starrec/DsrParam_SetInt.c
