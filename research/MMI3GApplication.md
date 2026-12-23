@@ -2976,9 +2976,15 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     case's property its own register (r11, r8, r10) or slot and reloads the string address and constructor/destructor
     addresses at every use, ours keeps those in r8/r9. Ruled out: named strings, temporaries, entry
     reference/pointer, range per case, loop counter per case, download reference.
-  - `089dcc30` (`RespGetProperties`): one register: the firmware loads a new 0 for `setPending`, ours stores the known-zero
-    error in r0. With `pending` assigned in two places the store is right, but the loop's entry compare then uses it
-    instead of the index. Ruled out: 1100 combinations of doubly assigned `pending` and index.
+  - `089dcc30` (`RespGetProperties`): one register: the firmware loads a new 0 for `setPending` and another for the
+    index, ours stores the known-zero error (r0) and compares the count against it. The second test
+    (`startDownload(api) == 0`, zero arm on the fall-through path) does use its known zero in both builds, so in the
+    firmware cse did not follow the taken branch of the first test into the zero arm. Testing `(unsigned char)error`
+    gives both zeros but leaves an `extu.b`. Ruled out: 1100 combinations of doubly assigned `pending` and index,
+    `!succeeded(error)`, `ok`/`failed` flags, `error != 0`, `(unsigned)error > 0`, a `switch` on the error in both
+    orders, zero arm first, two separate `if`s, an early `return`, `mapResult` returning `unsigned char`, `bool`,
+    `unsigned short`, `signed char` or `unsigned` with `int`, `unsigned char`, `unsigned` and `bool` error variables.
+    Draft (54 lines off, most of them pool): `out/drafts/retry881ex/CtemicphonebookmostdeviceCtrl_properties.cc`.
   - `089e0544` (`onChangeCode`): prologue only: the firmware spills `msg`, `this`, `api` and sets r5 and r4 late, ours
     `api`, `msg`, `this`. Ruled out: declaration order (2600 random ones), aliases of the parameters, types.
 
