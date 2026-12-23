@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/hydra */
-/* asmtree-syms: _ZNK13CTileAccessor18getBasicAttributesEjR20STileBasicAttributes=0x09246a10 _ZNK13CTileAccessor7getFormEj=0x09246868 _ZNK13CTileAccessor14getDisplayNameEjjPvjPcPtPb=0x09246954 _ZNK13CTileAccessor20getExtendedAttributeEj=0x09246af0 _ZNK13CTileAccessor12getBoundingsEjR9STileRect=0x09246b74 _ZNK13CTileAccessor17getNumberOfPointsEj=0x09246c04 _ZNK13CTileAccessor9getPointsEjtjR15IPointsReceiver=0x09246c88 _ZNK13CTileAccessor12getTmcRangesEj=0x09246d24 _ZNK13CTileAccessor10readPointsEjtjtP10STilePoint=0x09246dc0 _ZN19CPointArrayReceiver8addPointEtiist=0x09246f1a _ZN19CPointArrayReceiverC1EttP10STilePoint=0x09246da8 _ZTV19CPointArrayReceiver=0x099f1644 */
+/* asmtree-syms: _ZNK13CTileAccessor18getBasicAttributesEjR20STileBasicAttributes=0x09246a10 _ZNK13CTileAccessor7getFormEj=0x09246868 _ZNK13CTileAccessor14getDisplayNameEjjPvjPcPtPb=0x09246954 _ZNK13CTileAccessor20getExtendedAttributeEj=0x09246af0 _ZNK13CTileAccessor12getBoundingsEjR9STileRect=0x09246b74 _ZNK13CTileAccessor17getNumberOfPointsEj=0x09246c04 _ZNK13CTileAccessor9getPointsEjtjR15IPointsReceiver=0x09246c88 _ZNK13CTileAccessor12getTmcRangesEj=0x09246d24 _ZNK13CTileAccessor10readPointsEjtjtP10STilePoint=0x09246dc0 _ZN19CPointArrayReceiver8addPointEtiis=0x09246e7c _ZN19CPointArrayReceiver8addPointEtiit=0x09246eca _ZN19CPointArrayReceiver8addPointEtiist=0x09246f1a _ZN19CPointArrayReceiverC1EttP10STilePoint=0x09246da8 _ZTV19CPointArrayReceiver=0x099f1644 */
 #include "CTileAccessor.h"
 
 extern const CGnTraceContext traceForm __asm__("d_099f1918");
@@ -99,6 +99,34 @@ unsigned CTileAccessor::readPoints(unsigned elementIndex, unsigned short first, 
 CPointArrayReceiver::CPointArrayReceiver(unsigned short first, unsigned short size, STilePoint *points)
     : m_first(first), m_size(size), m_points(points)
 {
+}
+
+int CPointArrayReceiver::addPoint(unsigned short index, int x, int y, short height)
+{
+    unsigned short position = index - m_first;
+    if (position < m_size) {
+        m_points[position].m_x = x;
+        m_points[position].m_y = y;
+        m_points[position].m_height = static_cast<signed char>(height);
+        m_points[position].m_12 = 0;
+        m_points[position].m_identifier = 0;
+        return true;
+    }
+    return index < m_first;
+}
+
+int CPointArrayReceiver::addPoint(unsigned short index, int x, int y, unsigned short flags)
+{
+    unsigned short position = index - m_first;
+    if (position < m_size) {
+        m_points[position].m_x = x;
+        m_points[position].m_y = y;
+        m_points[position].m_height = 0;
+        m_points[position].m_12 = static_cast<unsigned char>(flags);
+        m_points[position].m_identifier = 0;
+        return true;
+    }
+    return index < m_first;
 }
 
 int CPointArrayReceiver::addPoint(unsigned short index, int x, int y, short height, unsigned short identifier)
