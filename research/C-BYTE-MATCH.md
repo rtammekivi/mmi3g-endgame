@@ -9838,3 +9838,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - The copy of the second parameter ahead of the first one's in the prologue (`mov r5,r9` before `mov r4,r8`): the first
   parameter is used through a local (`ISGcfGdm *s = c;`), whose copy is emitted after the parameter setup
   (`isgcfgdm_requestgddname.c`).
+- Two copies of one loaded value in the wrong order ahead of a list walk (`mov r1,r9; mov r1,r2` for the original's
+  `bt.s skip; mov r1,r2` then `mov r1,r9`): cse turns `cur = head; last = cur;` into `last = head; cur = last;` when the
+  longer-lived `last` heads the class and the setter of `cur` is the insn right before. An assignment in between stops
+  it: `last = prev = cur = pool->head;`, whose `prev` store is dead and deleted by flow (`pool_poptail.c`).

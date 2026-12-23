@@ -197,13 +197,6 @@ generated from the firmware file.
   guards is two `if (...) return 2;` statements, `||` puts the return block between them.
 ## Parked
 
-- `FUN_00038470` (pool pop-tail under the mutex): 3 bytes; the original has `mov r1,r2` in the `bt.s` slot before
-  `mov r1,r9`, ours has the two swapped; source order did not change it. Draft: early `return NULL`s, `if (pool->head
-  != NULL) { last = cur = pool->head; while (cur != NULL) { prev = last; last = cur; cur = cur->next; } if (last !=
-  pool->head) prev->next = cur; else pool->head = cur; }` (the `cmp/eq` operand order needs `last != pool->head`);
-  pinning `cur` to `r2` or `last` to `r9` and a barrier on the `cur` copy did not reorder the two copies. cse swaps
-  the destinations of `last = cur = head` so that `last`, which lives longer, is set first; ten walk forms (`for`,
-  `do`/`while`, `prev` assigned in the test) and a separate result variable give the same order.
 - `FUN_00038cb4` (pool post, calloc 12, calls `FUN_000384e4`): 4 bytes; original `mov.l r9,@r0` precedes `mov r0,r5`. Field store orders, `item->a0 = ret`, a block-local pointer copy for the stores, a memory clobber and an `__asm__ ("" : "+r" (item))` before the push do not move the copy behind the first store. In sched2 the stores and the copy have one priority; the copy wins on dependents (three, the `SemaSignal` call clobbers `r5` too, against two), so the original's block must have ended at the push. `static __inline__` fill helpers and a pointer copy passed as the argument give the same order.
 - `FUN_0000e1b8` (`csv field`, calls `FUN_0000e0f8(o, prefix, key, outA, outB)`, then walks `*outA` for the `idx`-th
   comma separated field and returns it through `outA`/`outB`): the draft with a `done` flag has the right blocks but `ret`
