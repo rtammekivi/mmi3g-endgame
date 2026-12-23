@@ -6411,6 +6411,7 @@ split src/MMI3GApplication/nav/CISPosPathStaticInit.cc
 split src/MMI3GApplication/nav/CISPosDemo_create.cc
 split src/MMI3GApplication/nav/CISPosSerpentine.cc
 split src/MMI3GApplication/nav/CISPosDemo.cc
+split src/MMI3GApplication/nav/CISPosDemo_update.cc
 split src/MMI3GApplication/nav/CISPosStream.cc
 split src/MMI3GApplication/nav/CISPosPossibility.cc
 split src/MMI3GApplication/nav/CISPosPHGeometry.cc
