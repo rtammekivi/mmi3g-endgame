@@ -3923,6 +3923,10 @@ Parked functions, with the best attempt and what was ruled out:
   Strings: `traceDebug` d_09cd9e9c, slots s_094f6700, idle s_094f66e0, processing s_094f66e8, last s_094f6750, true
   s_094f6740, false s_094f6748.
   A never-running loop before the test (6 lines), `do { } while (false)` around it and an `else return` form (4) too.
+  Retry 881ex: `__builtin_expect` on the test (0 and 1), an empty `asm` statement and a label before it leave the
+  same three lines. The pop is the pending stack adjust flushed at the branch and sched2 lifts it above the load, so
+  nothing written before the test sits between the two; the search that fills the slot from before the branch must be
+  stopped by something after the pop that leaves no code.
 - Parked: `083b7948` (`CHBEZUIObserver::preCallback(CBrowserRequest *, CBrowserReply *)`, 3059 instructions, only registers in cases 13 and 17,
   the script prompts: the zero stored into the copied request is in `r9` and the `CHBString` constructor in `r12`, ours the other way
   round, and case 13 passes a fresh zero to the prompt data. The other 16 cases match: named data objects in their own blocks, one
