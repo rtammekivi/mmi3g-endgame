@@ -2,6 +2,7 @@
 #define CGMAPPROJECTION_H
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+extern "C" void *memset(void *to, int value, unsigned size);
 double tangent(double angle) __asm__("FUN_0804bd44");
 double arcTangent(double value) __asm__("FUN_0804bee8");
 double _Sin(double angle, unsigned quadrant) __asm__("FUN_080490c0");
@@ -14,6 +15,7 @@ const double Pi = 3.14159265358979323846;
 struct CGProjectionPoint {
     CGProjectionPoint() : m_x(0.0), m_y(0.0) {}
     CGProjectionPoint(double x, double y) : m_x(x), m_y(y) {}
+    CGProjectionPoint(const CGProjectionPoint &other) : m_x(other.m_x), m_y(other.m_y) {}
     CGProjectionPoint &operator=(const CGProjectionPoint &other)
     {
         m_x = other.m_x;
@@ -55,6 +57,7 @@ struct CGProjectionScale {
 
 struct CGProjectionViewport {
     CGProjectionViewport();
+    CGProjectionViewport(const CGProjectionViewport &other);
     CGProjectionViewport &operator=(const CGProjectionViewport &other) __asm__("FUN_080bbd40");
     int width() const { return m_size.width(); }
     int height() const { return m_size.height(); }
@@ -92,30 +95,30 @@ struct CGProjectionVector {
 
 struct CGMapTransform {
     CGMapTransform();
+    CGMapTransform(const CGMapTransform &other)
+    {
+        memset(this, 0, sizeof(*this));
+        *this = other;
+    }
     CGMapTransform &operator=(const CGMapTransform &other)
     {
-        m_xx = other.m_xx;
-        m_xy = other.m_xy;
-        m_x = other.m_x;
-        m_yx = other.m_yx;
-        m_yy = other.m_yy;
-        m_y = other.m_y;
+        m_values[0][0] = other.m_values[0][0];
+        m_values[0][1] = other.m_values[0][1];
+        m_values[0][2] = other.m_values[0][2];
+        m_values[1][0] = other.m_values[1][0];
+        m_values[1][1] = other.m_values[1][1];
+        m_values[1][2] = other.m_values[1][2];
         return *this;
     }
-
     void apply(CGProjectionPoint &point) const __asm__("FUN_08d5999c");
 
-    double m_xx;
-    double m_xy;
-    double m_x;
-    double m_yx;
-    double m_yy;
-    double m_y;
+    double m_values[2][3];
 };
 
 class CGProjectionCamera {
 public:
     CGProjectionCamera();
+    CGProjectionCamera(const CGProjectionCamera &other);
     CGProjectionCamera &operator=(const CGProjectionCamera &other) __asm__("FUN_08d30b2a");
     const CGProjectionPoint &center() const { return m_center; }
     void setOffset(const CGProjectionSize &offset) __asm__("FUN_08d30c50");

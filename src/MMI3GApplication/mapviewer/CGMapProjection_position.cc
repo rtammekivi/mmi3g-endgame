@@ -6,7 +6,7 @@ CGProjectionVector CGMapProjection::position() const
 {
     double height = m_viewport.height();
     double distance = height / (2.0 * tangent(m_fovy * Pi / 360.0));
-    distance /= squareRoot(m_transform.m_xx * m_transform.m_xx + m_transform.m_yx * m_transform.m_yx);
+    distance /= squareRoot(m_transform.m_values[0][0] * m_transform.m_values[0][0] + m_transform.m_values[1][0] * m_transform.m_values[1][0]);
     CGProjectionVector direction = this->direction();
     return CGProjectionVector(m_camera.center().x() - direction.x() * distance, m_camera.center().y() - direction.y() * distance,
         -direction.z() * distance);
