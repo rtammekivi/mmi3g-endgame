@@ -73,33 +73,33 @@ CInfoXMessage CLibNdr::command(const CInfoXMessage &message)
     return result;
 }
 
-int CLibNdr::getDescriptors(int *read, int *write, int *except)
+int CLibNdr::getLibraryVersion(int *major, int *minor, const char **date)
 {
     int result = 0;
     m_mutex.lock(-1);
     if (m_connection != 0) {
-        result = m_connection->getDescriptors(read, write, except);
+        result = m_connection->getLibraryVersion(major, minor, date);
     } else {
-        *read = 0;
-        *write = 0;
-        if (except != 0)
-            *except = 0;
+        *major = 0;
+        *minor = 0;
+        if (date != 0)
+            *date = 0;
     }
     m_mutex.unlock();
     return result;
 }
 
-int CLibNdr::getSignals(int *read, int *write, int *except)
+int CLibNdr::getServerVersion(int *major, int *minor, const char **date)
 {
     int result = 0;
     m_mutex.lock(-1);
     if (m_connection != 0) {
-        result = m_connection->getSignals(read, write, except);
+        result = m_connection->getServerVersion(major, minor, date);
     } else {
-        *read = 0;
-        *write = 0;
-        if (except != 0)
-            *except = 0;
+        *major = 0;
+        *minor = 0;
+        if (date != 0)
+            *date = 0;
     }
     m_mutex.unlock();
     return result;

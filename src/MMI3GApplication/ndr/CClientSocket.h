@@ -15,7 +15,7 @@ struct SocketAddress {
 
 class CClientSocket : public CSocketBase {
 public:
-    CClientSocket();
+    CClientSocket(int host = 0, int port = 0, int timeout = 0);
     virtual ~CClientSocket();
 
     int write(int id, const void *data, int length) __asm__("FUN_08f553f8");
@@ -24,7 +24,7 @@ public:
     int connect(const unsigned *address, int port, int timeout) __asm__("FUN_08f554bc");
     int connect(const char *host, int port, int timeout) __asm__("FUN_08f55574");
     int init() __asm__("FUN_08f555e4");
-    int open(const char *name) __asm__("FUN_08f55648");
+    int open(const char *name, int port = 0, int timeout = 0) __asm__("FUN_08f55648");
     int waitForData(int timeout) __asm__("FUN_08f5574c");
 
 private:

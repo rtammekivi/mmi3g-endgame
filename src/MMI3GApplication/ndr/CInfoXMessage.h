@@ -28,7 +28,7 @@ public:
     virtual void vf15();
     virtual void vf16();
     virtual void vf17();
-    virtual void vf18();
+    virtual unsigned long toULong() const __asm__("FUN_08f516d8");
     virtual void vf19();
     virtual void vf20();
     virtual void vf21();

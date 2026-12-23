@@ -20,7 +20,7 @@ public:
     int id() __asm__("FUN_08f57d28");
     int resize(int length) __asm__("FUN_08f57d58");
     int type() __asm__("FUN_08f57e00");
-    int index() __asm__("FUN_08f57e30");
+    const char *value() __asm__("FUN_08f57e30");
     int length() __asm__("FUN_08f57e50");
     int append(int length, const char *data) __asm__("FUN_08f57e80");
 

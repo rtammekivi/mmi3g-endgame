@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -O3 -fno-regmove -fdelayed-branch -fno-strict-aliasing -falign-functions=2 -falign-jumps=1 -falign-loops=1 -falign-labels=1 -fno-exceptions -fno-rtti -fno-inline-functions -fno-gcse -fno-rerun-cse-after-loop -fno-builtin */
-/* asmtree-syms: _ZdlPv=0x0807e414 memset=0x0804b7cc memcpy=0x08049910 htons=0x0804c6ac ntohs=0x0804b9e0 connect=0x0804baf8 gethostbyname=0x0804c540 _ZTV13CClientSocket=0x0992eb04 _ZN13CClientSocketC1Ev=0x08f55348 _ZN13CClientSocketD1Ev=0x08f55390 _ZN13CClientSocketD0Ev=0x08f553c0 _ZN11CSocketBaseC2Eiii=0x08f57160 _ZN11CSocketBaseD2Ev=0x08f57434 */
+/* asmtree-syms: _ZdlPv=0x0807e414 memset=0x0804b7cc memcpy=0x08049910 htons=0x0804c6ac ntohs=0x0804b9e0 connect=0x0804baf8 gethostbyname=0x0804c540 _ZTV13CClientSocket=0x0992eb04 _ZN13CClientSocketC1Eiii=0x08f55348 _ZN13CClientSocketD1Ev=0x08f55390 _ZN13CClientSocketD0Ev=0x08f553c0 _ZN11CSocketBaseC2Eiii=0x08f57160 _ZN11CSocketBaseD2Ev=0x08f57434 */
 #include "CClientSocket.h"
 #include "ndrTrace.h"
 
@@ -26,7 +26,7 @@ extern const char sConnectFailed[] __asm__("s_0992eb5c");
 
 enum { StreamSocket = 1, InternetFamily = 2, TcpProtocol = 6, ConnectTimeout = 5000 };
 
-CClientSocket::CClientSocket()
+CClientSocket::CClientSocket(int, int, int)
     : CSocketBase(0, StreamSocket, TcpProtocol), m_port(0)
 {
     m_host[0] = 0;
