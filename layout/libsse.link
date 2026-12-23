@@ -36,6 +36,7 @@ object field_ptr .text 00003dfc 00004168
 object cb_register .text 00004168 00004258
 object release_callback .text 00004258 00004334
 object get_version .text 00004388 000043d8 .rodata 000340b0 000340d8
+object callback_stub .text 000043d8 000046ac
 object register_callback .text 000046ac 0000483c
 object deregister_callback .text 0000483c 000048e8
 object merge_limits .text 000048e8 000049e8
