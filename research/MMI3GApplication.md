@@ -2588,20 +2588,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   caps block; the firmware rematerialises it per call (spilled hoist) and keeps `rec + 0x1f0` in r13 up to the first
   dispatch, self in r10. A `zone` local for `rec + 0x1f0` (also in the first dispatch), an `unsigned char`
   propByte and `-fno-gcse` were tried.
-- Parked: `08864244` CCarKombiCDEFHandler::processStatusBordcomputer (trace d_09cfe5e8; rec = 091e457e(m_model@24);
-  info s_09673fdc pos; @28 = 1; with m_service@16: for pos -1..1, 3, 1 (`(unsigned)(pos + 1) <= 2` and a two-constant
-  helper) 08862f6c(&bits@80, propByte(+0x1f0)), BC caps at service+0x130 = 088632e8 dispatches 27, 26, then 24 gated on
-  bits 0 and 1 of +0x220 as `cond ? dispatch : 0`, 0xc0000011, 088658ec(s_09674014, caps), menue caps at +0x188 = 2 in
-  source order 8, 10, 0, 4, 1, 5, 12, 9, 11, 2, 6, 3, 7 and 13-15 = 0, 0xc0000014; for -1, 4, 5, 6 sixteen words at
-  +0xbc = bits 1-6 of +0x238/+0x250 and 0-2 of +0x268 written `(((uchar)propByte(..) >> n) & 1) ? 1 : 0` (the ternary
-  keeps cse from sharing `rec + 0x238`), [12] = 0, 0xc0000005, 08865620; for -1, 7, 8 the speed warning at +0xfc
-  (active bit 0 of +0x280, km/h = !bit 1, an `int speed` byte of +0x298 rounded up to 5 (max 150) or 10 (max 240)),
-  0xc0000008, 08865858; for -1, 9 slot 11 with a local `propByte(+0x2b0) != 0` and the info s_09674030 with
-  08865220(service@0x108) through a `const int &` accessor). Left: the caps block swaps r10/r13 between `this + 80`
-  and `rec + 0x1ac`, and the speed block keeps `rec + 0x280` cse'd with propByte in r9 where the firmware reloads the
-  offset, holds propByte in r8 and computes `&w->speed` into r9 before the first call; the rounding subtracts the
-  extended remainder (`sub r1`) where the firmware subtracts the raw one (`sub r3`). A `&w->speed` pointer local,
-  ternaries on the two flag words and `w->speed`-based rounding forms were tried.
 - Parked: `08863d60` processStatusClock (kombi). All but one instruction match: the caps `clockSource` test
   `else if ((radio != 0) & (gps != 0))` keeps one `extu.b r2,r2` the firmware lacks. Every spelling that drops it
   (`((radio != 0) & (gps != 0)) != 0`, `!((radio == 0) | (gps == 0))`, `if (int both = ...)`, int helpers) swaps `this` and

@@ -9221,3 +9221,20 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   lookupState(&m_state, state);` put `&m_state` in r12 and the record in r13 in MMI3GApplication
   `processSeatCapabilities`, where the call as the argument gave them the other way round (parked for several rounds
   on attributes and helper shapes). Try it on every call whose argument is itself a call before anything else.
+- **`mov #-1,rN` of a `tst; negc` flag loaded into a saved register ahead of the call it tests:** a never-running
+  loop before the statement (`while (false) { } int on = propByte(rec + 0x2b0) != 0; p->update(on);`) keeps the
+  constant behind the call and in the argument register (`mov #-1,r5; negc r5,r5`). Behind the call, or between the
+  local and its use, it does not (MMI3GApplication `processStatusBordcomputer`).
+- **Rounding a byte up to a multiple (`dmulu.l`, remainder subtracted in place, `extu.b r3,r1; tst r1,r1`, then
+  `sub r3,r7`):** the remainder lives in one `unsigned int` declared ahead of both arms and is updated in place:
+  `unsigned int rest = (unsigned char)value; if (kmh == 1) { rest %= 5; if ((unsigned char)rest != 0)
+  *speed = value - rest + 5; } else { rest %= 10; .. }`. An `unsigned char` remainder subtracts the extended copy
+  (`sub r1`); a remainder local per arm, the modulo repeated in the expression or an inline helper leave a copy
+  (`mov r7,r2; sub r1,r2`) and swap the value and byte registers, because the hoisted extension and the remainder
+  are then two pseudos and the value outranks both in global allocation. `-da` and the `.lreg`/`.greg` dumps show
+  which pseudo is hoisted and the allocation order.
+- **`extu.b r7,r3` in a branch's delay slot where ours extends r0 ahead of the compare:** read the tested member
+  into an `int` local before the extension (`int kmh = w->kmh; unsigned int rest = (unsigned char)value;
+  if (kmh == 1)`); the load into r0 then precedes the extension, which has to take the saved copy.
+- **`mov r0,r7` of a call result behind the byte store instead of ahead of it:** store through the member
+  (`w->speed = value;`) and not through a pointer local to it, even when later stores use the pointer.
