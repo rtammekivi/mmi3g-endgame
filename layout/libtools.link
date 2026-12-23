@@ -528,6 +528,7 @@ object tef_hdr .text 00016978 00016a34
 object tef_byte_args .text 00016a34 00016a70
 object tef_state .text 00016a70 00016afc
 object tef_data .text 00016afc 00016d9c .rodata 0003e6b4 0003e6b8
+object hash_prime .text 00016ee8 00016f70
 object hash_str .text 00016f70 00016fdc
 object hash_find .text 00016fdc 000170a4
 object ptr_value .text 00017184 000171bc
@@ -537,6 +538,7 @@ object hash_grow .text 00017270 00017368
 object new_hash_a .text 000174b0 00017548
 object free_buf_a .text 00017548 00017588
 object ptr_value_b .text 00017588 000175c0
+object hash_resize .text 0001770c 00017804
 object add_rec_b .text 00017804 00017868
 object dec_count_b .text 00017868 000178b8
 object new_hash_b .text 000178b8 00017950
@@ -572,6 +574,7 @@ object bstr_ptr32 .text 0001a0a8 0001a178
 object bstr_overhead .text 0001a178 0001a1a4
 object io_put_char .text 0001a1a4 0001a21c
 object io_count_cb .text 0001a3c8 0001a440
+object io_get_char .text 0001a5b0 0001a6a0
 object io_fmt .text 0001a880 0001a8d4
 object io_bom_detect .text 0001a8d4 0001aa38
 object io_fmt_get .text 0001aa38 0001aa90
@@ -599,6 +602,7 @@ object io_pipe .text 0001d4ac 0001d55c
 object io_stub .text 0001d55c 0001d5a4
 object io_pipe_init .text 0001d5a4 0001d69c
 object io_pipe_connect .text 0001d69c 0001d6dc
+object io_pipe_close .text 0001d6dc 0001d750
 object linked_list .text 0001d750 0001ddec
 object sml_err .text 0001ddec 0001de6c
 object sml_wordcount .text 0001de6c 0001df24
@@ -621,6 +625,7 @@ object uniconv_close .text 0001fa04 0001fa68
 object uniconv_init .text 0001fee8 0001ff60
 object uniconv_info .text 0002049c 00020514
 object te_realloc .text 00020514 000205c4
+object str_trim .text 000205c4 00020660
 object te_hex .text 0002073c 000207bc
 object utf8_code .text 000207bc 00020948
 object latin1_cmp .text 00020948 000209fc
@@ -686,6 +691,7 @@ object ident_strerror .text 000266b8 000266dc .rodata 00078d38 00078d50
 object ident_free .text 000266dc 000267b0
 object ident_read_b .text 000267b0 0002691c
 object ident_copy .text 0002691c 00026bb0
+object sml_write_ids .text 00026e28 00026f1c
 object write_header .text 00026f1c 00027310
 object read_cmr_header .text 00027310 00027370 .rodata 00078d70 00078d88
 object uio .text 00027504 00029038 .data 00081df4 00081e00 .rodata 00078dbc 00078e28 .bss 00092784 00093284
@@ -711,6 +717,7 @@ object cc_input_processed .text 0002a800 0002a8a4
 object base64 .text 0002ddf4 0002e008
 object codec_none_decode .text 0002e210 0002e268
 object strcodec_deinit .text 0002e268 0002e2ac
+object codec_mgr_init .text 0002e2ac 0002e394
 object codec_find .text 0002e394 0002e404
 object strcodec_mgr .text 0002e404 0002e4cc
 object adler32 .text 0002e4cc 0002e5ec
