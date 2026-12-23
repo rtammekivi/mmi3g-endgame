@@ -10584,7 +10584,7 @@ split src/MMI3GApplication/mapviewer/CGProvider.cc
 split src/MMI3GApplication/mapviewer/CGSurfaceData.cc
 split src/MMI3GApplication/mapviewer/CGMapHydraClient.cc
 split src/MMI3GApplication/mapviewer/CGTmcEntryPairs.cc
-split src/MMI3GApplication/mapviewer/CGGRJobGeometry.cc
+split src/MMI3GApplication/mapviewer/CGGRLineContainerVBO.cc
 split src/MMI3GApplication/mapviewer/CGGRJobModelAsync.cc
 split src/MMI3GApplication/mapviewer/CG25DNamingCtrl.cc
 split src/MMI3GApplication/mapviewer/CGDrawTiles.cc
@@ -10596,3 +10596,8 @@ split src/MMI3GApplication/mapviewer/CGSurfaceData_lifetime.cc
 split src/MMI3GApplication/mapviewer/CGGRPositionJobs.cc
 split src/MMI3GApplication/mapviewer/CGGRChangeLineStyleJob.cc
 split src/MMI3GApplication/mapviewer/CGTmcRangeSearches.cc
+split src/MMI3GApplication/mapviewer/CGGRLineContainer.cc
+split src/MMI3GApplication/mapviewer/CGGRRasterLine.cc
+split src/MMI3GApplication/mapviewer/CGGRVertexLayout.cc
+split src/MMI3GApplication/mapviewer/CGGRResetBufferJob.cc
+split src/MMI3GApplication/mapviewer/CGGRMutexOperations.cc
