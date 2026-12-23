@@ -103,6 +103,8 @@ struct CGMapTransform {
         return *this;
     }
 
+    void apply(CGProjectionPoint &point) const __asm__("FUN_08d5999c");
+
     double m_xx;
     double m_xy;
     double m_x;
@@ -135,6 +137,11 @@ public:
     float horizontalAngle() const __asm__("FUN_093355ec");
     void setScale(float scale) __asm__("FUN_09335698");
     void setRotation(int rotation) __asm__("FUN_093356e0");
+    float pitch() const __asm__("FUN_09334eda");
+    float fovy() const __asm__("FUN_09334eea");
+    float distance() const __asm__("FUN_09335018");
+    void toMap(CGProjectionPoint &point) const __asm__("FUN_093359cc");
+    void toMap(CGProjectionPoint &point, int isFlat) const __asm__("FUN_093359e4");
     CGProjectionScale scale() const __asm__("FUN_09335788");
     void setViewport(const CGProjectionViewport &viewport) __asm__("FUN_093357d0");
     void setArea(const CGProjectionSize &size, const CGProjectionSize &offset) __asm__("FUN_0933586c");
