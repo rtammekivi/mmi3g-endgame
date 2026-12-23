@@ -71,6 +71,7 @@ public:
     int addDetails() __asm__("FUN_08cd2118");
     int restoreAddress(int isKept) __asm__("FUN_08cd9434");
     int enterTarget(int isKept) __asm__("FUN_08cd9988");
+    int enterParentTarget(int index, int isKept) __asm__("FUN_08cda408");
     int enter(int index) __asm__("FUN_08cd72e0");
     void openNext() __asm__("FUN_08cd277c");
     int findChild(int index, int type) const __asm__("FUN_08cd27a4");
@@ -111,7 +112,7 @@ public:
     int getRangeTexts(char *text, int size) __asm__("FUN_08cd50e0");
     CISLitLocation getSideLocation(int side) __asm__("FUN_08cd51b0");
     int openEntry(int index, int isNew) __asm__("FUN_08cd8f78");
-    int search(int value, int mode) __asm__("FUN_08cd7490");
+    int search(int value, int isKept) __asm__("FUN_08cd7490");
     int searchText(const char *text, int size, int mode, int isExact) __asm__("FUN_08cd5360");
     int enterValue(int type, int value) __asm__("FUN_08cd92d4");
     int enterText(int type, const char *text) __asm__("FUN_08cd9360");
