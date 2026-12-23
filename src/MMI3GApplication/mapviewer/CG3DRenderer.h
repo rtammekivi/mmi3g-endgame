@@ -178,6 +178,8 @@ private:
 class CG3DCamera : public CGGlobeProjection {
 public:
     float angle() const __asm__("FUN_09334eea");
+    const double *viewMatrix() const __asm__("FUN_09334d26");
+    float visibleLength() const __asm__("FUN_09335c4c");
     float nearDistance() const __asm__("FUN_09334ec8");
     const SGGlobeWindow &window() const { return m_window; }
     const SGGlobePosition &offset() const { return m_offset; }
@@ -346,6 +348,11 @@ private:
 };
 
 struct SG3DGrid {
+    void set(int columns, int rows)
+    {
+        m_columns = columns;
+        m_rows = rows;
+    }
     int columns() const { return m_columns; }
     int rows() const { return m_rows; }
     int count() const { return m_columns * m_rows; }
@@ -418,12 +425,14 @@ public:
     void resetTiles() __asm__("FUN_092f7798");
     float tilt(const CG3DCamera *camera) const __asm__("FUN_092f4ee4");
     void setLight() __asm__("FUN_092f621c");
+    void drawModels() __asm__("FUN_092fdd34");
     void enableFog() __asm__("FUN_092f5940");
     void disableFog() __asm__("FUN_092f5ab0");
     void calculateFrustum(const CG3DCamera &camera, float &distance, float &left, float &right, float &bottom, float &top, float &near, float &far) const
         __asm__("FUN_092f5c00");
     void updateTextureArea(const CG3DCamera &camera, float distance, float bottom, float top, float near, float far) __asm__("FUN_092f9278");
     void beginProjection(int isScaled, float distance, float left, float right, float bottom, float top, float near, float far) __asm__("FUN_092f9d74");
+    int levelFor(const CG3DCamera &camera) __asm__("FUN_092f8e5c");
     void sleep() __asm__("FUN_092f7a24");
     void wakeUp() __asm__("FUN_092f8b38");
     void addNeighbours(const CG3DMeshIndexList &indices, CG3DMeshIndexList &neighbours) const __asm__("FUN_0930098c");
@@ -441,7 +450,7 @@ private:
     int m_nearWidth;
     int m_textureLength;
     SG3DGrid m_grid;
-    int m_3396[4];
+    SGGlobePosition m_stripeSize;
     CG3DTileList m_tiles;
     int m_3492;
     float m_scaledHeight;
@@ -501,7 +510,8 @@ private:
     int m_isFlat;
     int m_isDrawing;
     int m_isImageListChanged;
-    int m_5108[2];
+    int m_stripeCount;
+    int m_5112;
     float m_heightScale;
     float m_nextHeightScale;
     float m_tunnelHeight;
