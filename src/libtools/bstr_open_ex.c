@@ -37,7 +37,6 @@ extern int bstr_read_header(BStr *h, int check) __asm__("FUN_00018264");
 
 int StarRec_BStrOpenEx(BStr **out, void *io, int mode, int id, int version, unsigned int check)
 {
-    
     int rc = 0;
     int tag = 0;
     int v = 0;
