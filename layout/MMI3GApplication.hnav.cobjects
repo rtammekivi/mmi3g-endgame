@@ -8631,6 +8631,8 @@ split src/MMI3GApplication/navcore/scout/scoutTree.c
 split src/MMI3GApplication/navcore/scout/scoutRemoveWaiting.c
 split src/MMI3GApplication/navcore/scout/scoutTraffic.cc
 split src/MMI3GApplication/navcore/scout/scoutCosts.cc
+split src/MMI3GApplication/navcore/scout/scoutEnterLink.cc
+split src/MMI3GApplication/navcore/scout/scoutChangeCost.c
 split src/MMI3GApplication/navcore/scout/scoutEnds.c
 split src/MMI3GApplication/navcore/scout/scoutKnownWay.c
 split src/MMI3GApplication/navcore/scout/scoutRegionMap.c

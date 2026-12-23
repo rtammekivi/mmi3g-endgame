@@ -34,7 +34,8 @@ enum {
 enum { OPERATION_STATE_RUNNING = 2 };
 
 void CGNavDevRTSM::onStatus(const CGNavDevEvent &event)
-{    CHBTrace trace(&traceInfo);
+{
+    CHBTrace trace(&traceInfo);
     const CGNavDevEventMessage &message = event.m_message;
     const unsigned short &function = message.m_function;
     if (function == FUNCTION_OPERATION_STATE) {
