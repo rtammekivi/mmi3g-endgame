@@ -367,6 +367,7 @@ object monitorsvc_cmp .text 0001887c 000189a0 .rodata 00043a3c 00043b60
 object monitorsvc_gcfgetstrvalue .text 000189a0 00018b84 .rodata 00043b60 00043d50
 object monitorsvc_setcomstatus .text 00018b84 00018c04 .rodata 00043d50 00043dc8
 object sssmonitor_gcftext .text 000191dc 00019240 .rodata 00044164 0004416c
+object monitorsvc_drainlist .text 00019a40 00019b70
 object monitorsvc_sendfvresp .text 0001afb0 0001b108 .rodata 00045870 00045998
 object monitorsvc_removeroutercb .text 0001c7f4 0001c8ec .rodata 000467e0 000468d4
 object monitorsvc_setroutercb .text 0001c8ec 0001c9f0 .rodata 000468d4 000469c0
