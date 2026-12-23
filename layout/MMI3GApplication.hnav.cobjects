@@ -1609,6 +1609,7 @@ split src/MMI3GApplication/mme/CPIPodAutoplay_optimisticLastMode.cc
 split src/MMI3GApplication/mme/CPIPodAutoplay_completed.cc
 split src/MMI3GApplication/mme/CPIPodAutoplay_lastModeTitle.cc
 split src/MMI3GApplication/mme/CPIPodAutoplay_folderInfo.cc
+split src/MMI3GApplication/mme/CPIPodAutoplay_folderEntries.cc
 split src/MMI3GApplication/mme/CPIPodAutoplay_noFilesFound.cc
 split src/MMI3GApplication/mme/CPIPodAutoplay_lastModeStarted.cc
 split src/MMI3GApplication/mme/CPIPodAutoplay_childFolder.cc
@@ -3532,6 +3533,7 @@ split src/MMI3GApplication/swdl/CHBListInst.cc
 split src/MMI3GApplication/swdl/CSWIllegalFscList_ctor.cc
 split src/MMI3GApplication/swdl/CASWDLLogPostConditionWriter.cc
 split src/MMI3GApplication/swdl/CASWDLLogPostConditionWriter_writeDevice.cc
+split src/MMI3GApplication/swdl/CASWDLLogPostConditionWriter_writeDevices.cc
 split src/MMI3GApplication/swdl/CASWDLLogPostConditionWriter_writeRemaining.cc
 split src/MMI3GApplication/swdl/CSWSecureSilicon.cc
 split src/MMI3GApplication/swdl/CASWDLProcessTimerEvent.cc
@@ -7071,6 +7073,7 @@ split src/MMI3GApplication/swdl/CSWDLDevCtrl_error.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_devices.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_selection.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_persistence.cc
+split src/MMI3GApplication/swdl/CSWDLDevCtrl_persistenceBuffer.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_timer.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_event.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrlDeviceInfo.cc
@@ -7111,6 +7114,7 @@ split src/MMI3GApplication/swdl/CHBSWDLMMI3GFileData.cc
 split src/MMI3GApplication/swdl/CHBSWDLModule.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrlSelection_installation.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrlSelection_metaInfo.cc
+split src/MMI3GApplication/swdl/CSWDLDevCtrlSelection_phase.cc
 split src/MMI3GApplication/hb/CSPSwdlConfigProxy.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechApi_parse.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechApi_register.cc
@@ -9179,6 +9183,8 @@ split src/MMI3GApplication/swdl/CASWDLFileCopyInfo_ctor.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_ctor.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_currentVersion.cc
+split src/MMI3GApplication/swdl/CASWDLFileCopyManager_dependencies.cc
+split src/MMI3GApplication/swdl/CASWDLFileCopyManager_devices.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_dtor.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_versions.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyThread_run.cc
@@ -9190,6 +9196,7 @@ split src/MMI3GApplication/swdl/CASWDLFileCopyManager_export.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_import.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_preSpeechJob.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_recheck.cc
+split src/MMI3GApplication/swdl/CASWDLFileCopyManager_remountNext.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_remountResponse.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_targetSize.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_event.cc
@@ -9201,6 +9208,7 @@ split src/MMI3GApplication/swdl/CASWDLFileCopyEventCreator.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyInfoContainer_modules.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyInfoContainer_readFile.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyThread_reportError.cc
+split src/MMI3GApplication/swdl/CASWDLFileCopyThread_resume.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopy_blocks.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopy_checkpoint.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopy_checkpointCrc.cc
@@ -9216,6 +9224,7 @@ split src/MMI3GApplication/swdl/CASWDLDeviceInfoSelection.cc
 split src/MMI3GApplication/swdl/CASWDLDeviceInfoSelection_bolo.cc
 split src/MMI3GApplication/swdl/CASWDLDeviceInfoSelection_devices.cc
 split src/MMI3GApplication/swdl/CASWDLDeviceInfoSelection_infoFile.cc
+split src/MMI3GApplication/swdl/CASWDLDeviceInfoSelection_languages.cc
 split src/MMI3GApplication/swdl/CASWDLDeviceInfoSummary.cc
 split src/MMI3GApplication/swdl/CASWDLDeviceInfoSummary_fileDetails.cc
 split src/MMI3GApplication/swdl/CASWDLDeviceInfoSummary_infoFile.cc
@@ -9254,6 +9263,8 @@ split src/MMI3GApplication/swdl/CACtrlSoftwareDownload.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_devices.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_files.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_retry.cc
+split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_ctor.cc
+split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_abort.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_applications.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_openFinished.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_start.cc
@@ -9262,6 +9273,7 @@ split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_openSystemFile.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_timeouts.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_continue.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_errorInfo.cc
+split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_downloadState.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_finished.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_configuration.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_deviceTable.cc
@@ -9274,6 +9286,7 @@ split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_devices.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_open.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_updatePhase.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_checksum.cc
+split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_metaInfoChecksum.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_muInfoFlash.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_read.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_readBlock.cc
@@ -9286,6 +9299,7 @@ split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_nextDevice.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_unlocked.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_blockFinished.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_description.cc
+split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_deviceInfo.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_errorDecision.cc
 split src/MMI3GApplication/swdl/CASWDLAutoRun_medium.cc
 split src/MMI3GApplication/swdl/CASWDLDeviceInfoPostCondition_fileDetails.cc

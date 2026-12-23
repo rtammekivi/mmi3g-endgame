@@ -9817,3 +9817,74 @@ later one. If the firmware's second `else` has its own pseudo, the first `else` 
 was replaced there, and its entry keeps blocking the next one): the cse block ended before the first `if`. A
 null-checked upcast of a pointer local does that (`T *self = this; Listener *listener = self;`): its label is gone
 from the final code.
+- **A call-saved address in a block's last free register and the long-lived registers rotated with it** (the address of
+  a member for `a.x = f(); a.y = a.x;` in `r11` where the firmware has it in `r9`, and `this`/list/index rotated): the
+  address is formed before `f()` is called because the assignment's left side is expanded first. An inline setter
+  (`setTitle(entry, f())`) forms it after the call, its life drops from 38 to 12 insns, local-alloc ranks it ahead of
+  the callee address, and the global pass then finds other registers free (`CPIPodAutoplay_folderEntries.cc`). Check
+  the block-local registers before forcing the global ranks: with extra references alone the globals matched and the
+  block did not.
+- **An `if`/`else` whose two arms have the callee address (or an object's address) in swapped registers, and a cleanup that
+  recomputes `r14+n` where ours reuses the register**: the firmware set a flag in the arms and tested it afterwards
+  (`bool isKnown = false; if (in range) { isKnown = true; } else { warn(); } if (isKnown) { ... }`). The jump on the
+  flag is only threaded after gcse, so the layout is that of the plain `if`/`else`, but at cse1 the second `if` starts
+  a new block: it gets its own address pseudos, and gcse then leaves two computations reaching the cleanup. Setting the
+  flag before the test and clearing it in the failing arm is threaded early and gives the plain code
+  (`CSWDLDevCtrl_persistenceBuffer.cc`).
+- **A byte for a call argument loaded and extended in `r6` (the argument's register) where the firmware uses `r0`**, with
+  the extended value in a stack slot: the conversion went through an inline helper taking a reference
+  (`static inline unsigned char toByte(const signed char &c) { return c; }`). By value, with a cast or with a local
+  the byte's pseudo takes the argument register as its preference.
+- **A `bool` result negated before the destructor of a temporary** (`mov #1,r3; mov r0,r9; jsr dtor; xor r3,r9` in
+  the slot, then `tst r9,r9` with no `extu.b`): `int isDifferent = (a == CSwdlString(x)) ^ 1; if (isDifferent)`. The
+  `^ 1` is done in `SImode` on the promoted return value inside the full expression; `!(a == b)` tests after the
+  destructor, and `bool` or `!` forms xor in `QImode` and extend (`CASWDLFileCopyManager_devices.cc`).
+- **Two stores of the same reloaded member, the address of the far one (`r8+64`) formed first in `r1` and both values
+  in `r2`**: the second store is an inline setter by value (`module.m_a = info.m_x; module.setState(info.m_x);`). Two
+  plain assignments give the second value `r1` and the address `r2`, after the load; a setter for both, or by
+  reference, reads the member once or orders the stores differently.
+- **The firmware recomputes `this + K` and frame addresses after a flag, where ours keeps them in registers**: write
+  the flag as an if/else assignment to a `bool` (`bool mode; if (m == 0) mode = true; else mode = false;`), not
+  `int mode = m == 0`. ce1 turns it into `tst; movt` only after gcse, so at cse1 its join label ends the block and
+  the code after it forms its addresses again. A base-class pointer the call needs is a local declared before the
+  flag (`CBase *client = this;`), which forms `this + K` next to the `tst` (`CASWDLFileCopyManager_remountNext.cc`).
+- **A flag kept in the frame (`mov.l r1,@(12,r14)`) while the callee address after it is loaded again per call**: the
+  flag has its address taken, through a reference local (`int &unlocked = isUnlocked; ... unlocked = 1;`). Its
+  stores stay memory until after cse, and a plain `a || flag` argument then gives the firmware's two tests where a
+  register flag gives `or`.
+- **A pointer parameter that the firmware copies before `add #K` (`mov r10,r1; add #16,r1; mov.b @r1,r1`) where ours
+  adds in place (`add #16,r8`)**: declare it `T *const p`. regmove's `fixup_match_1` leaves an unchanging source
+  alone, which also moves the parameter to another register.
+- **Stack parameters copied into new frame slots at entry (`mov.l @(r0,r14),r2; mov.l r2,@(16,r1)`) while another
+  one is read from its incoming slot at each use**: the copied ones are `const` value parameters (`const int busId`).
+  An unallocated pseudo that is unchanging gets its own slot; a plain one keeps its incoming home, as a reference
+  parameter shows in the same function.
+- **A result flag in a callee-saved register (`mov #1,r12` first in the prologue) where ours spills it**: declare it
+  later, just before its first use. sched2 hoists the constant load to the top of the block either way, but the
+  shorter life raises its allocation priority over the parameters (`CACtrlSoftwareDownload_deviceInfo.cc`).
+- **A fresh `mov #0,r1` for a store inside an `if` body where ours reuses a zeroed local from before the `if`**: the
+  condition went through a flag set in both arms (`bool hasDevice; if (s.isEmpty()) hasDevice = false; else
+  hasDevice = true; if (hasDevice) {`), or an inline helper with two `return`s. The join label ends the cse block, so
+  the zero in the body is a new constant (`CASWDLDeviceInfoSelection_languages.cc`).
+- **The cleanup block of a `return 0` inside a loop sits early in the firmware, right after the first error return,
+  and ours has it in the loop**: the return is the last `else if` of its chain (`if (later) { ... } else if
+  (!recurse(...)) { return 0; }`), not `if (!recurse(...)) return 0;` as the first statement of a branch. Block
+  reordering places the block by its predicted frequency; a wrong position shows as hundreds of differing lines, so
+  compare the order of calls first (`CASWDLFileCopyThread_resume.cc`).
+- **One call inside the last arm of an `if`/`else if` chain reloads its callee address (`mov.l ...,r0; jsr @r0`)
+  while the calls around it share a register**: that statement stands after the chain with the arm's condition again
+  (`if (reason == 2 && !devices()->count())`). Jump threading puts it into the arm, but at cse1 it starts a block of
+  its own, and gcse leaves it alone because two computations reach it (`CACtrlSoftwareDownload_abort.cc`). The dumps
+  show it: list the insns that load the callee's `symbol_ref` in `.rtl`, `.cse` and `.gcse`.
+- **After `m_a(new T(x))` the firmware reloads values it already has in registers (the member just stored, a base
+  address, a parameter) and ours keeps them**: cse1 carries its knowledge around the constructor call of a `new`
+  (`if (p) T::T(p, x)`) only when the skipped block holds no label. A pointer converted to a base class at a
+  non-zero offset has a null check there unless it is `this`, and the check is deleted only after cse1. So the object
+  is created in an inline helper that takes the derived pointer and converts it in the call:
+  `static inline T *create(Owner *owner) { return new T(owner); }` with `m_a(create(this))`. Passing the already
+  converted base pointer, or `new T(this)` directly, has no check and no label (`CACtrlSoftwareDownload_ctor.cc`).
+- **The delay slot of the first call holds the store of an incoming argument register in the firmware and
+  `mov r14,r4` in ours**: the frame slot of a reference parameter (or a `*const` one) is unchanging memory, and the
+  delay slot filler does not move such a store past the constant pool load before the call. A class parameter passed
+  by value (`CSwdlString name`: the callee still gets a pointer) is not unchanging, so its store is taken. Look at
+  the caller: it builds a temporary for that argument (`CASWDLSummaryContainer::updateSummary`).
