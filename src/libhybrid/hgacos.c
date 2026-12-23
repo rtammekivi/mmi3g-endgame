@@ -4,7 +4,7 @@ extern unsigned hgFloatMul(unsigned a, unsigned b);
 extern unsigned hgFloatSquare(unsigned a);
 extern unsigned hgFloatScale(unsigned a, int n);
 extern unsigned hgFloatDiv(unsigned a, unsigned b) __asm__("FUN_00042598");
-extern unsigned hgFloatSqrt(unsigned a) __asm__("FUN_00042738");
+extern unsigned hgFloatSqrt(unsigned a);
 unsigned hgAcos(unsigned x) __asm__("FUN_00042bbc");
 
 unsigned hgAcos(unsigned x)

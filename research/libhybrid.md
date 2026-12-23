@@ -239,10 +239,6 @@ spill and which stay in `r10`, `r9`, `r8`). Not tried: `0x3f8f0`, `0x41268`, `0x
 
 Parked in the fifth pass:
 
-- `0x4269c` and `0x42738` (table square roots): the original uses no callee-saved register, ours five. Retried
-  `0x42738` with the `hgFloatSquare` union for both `dmuls.l` high words: everything else lines up, but the two
-  `long long` pairs land in `r8:r9` (the original reads `sts mach,r1` and `sts mach,r3`); pinning the high words to
-  `r1`/`r3` does not move the pairs.
 - `0x3188c` (quadratic roots): `negc` on the sign test and the square root result reloaded from `fpul`.
 - `0x40ee4` (heap lookup by key): the key is copied to `r11` after the bucket test, ours holds it in `r10` from the
   start, with a `kk = key` local, an inline equality helper or both. `0x3bed4`: the original reuses `r10`/`r11` for the
