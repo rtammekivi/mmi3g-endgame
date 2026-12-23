@@ -45,7 +45,7 @@ void CGGRPositionedJob::draw(const CGGRJobPair &offset, int target, int state) c
     } while (0);
 }
 
-CGGRPositionJobs::CGGRPositionJobs(const CGGRJobVector &position) : m_position(position), m_isDrawn(0)
+CGGRPositionJobs::CGGRPositionJobs(const CGGRJobVector &position) : m_position(position), m_shownImage(0)
 {
 }
 

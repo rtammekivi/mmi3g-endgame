@@ -117,18 +117,24 @@ struct CGGRJobList {
     CGGRPositionedJob *m_default;
 };
 
+struct CGGRJobTransform {
+    CGGRJobVector transform(const CGGRJobVector &point) const __asm__("FUN_092b2114");
+};
+
 class CGGRPositionJobs {
 public:
     CGGRPositionJobs(const CGGRJobVector &position);
     ~CGGRPositionJobs();
     void addText(CGGRPositionedJob *job) __asm__("FUN_09321c28");
     void addImage(CGGRPositionedJob *job) __asm__("FUN_09321c54");
+    int showNextImage() __asm__("FUN_093218cc");
+    int draw(const CGGRJobTransform &view, int target, int state) __asm__("FUN_0932198c");
 
 private:
     CGGRJobVector m_position;
     CGGRJobList m_images;
     CGGRJobList m_texts;
-    int m_isDrawn;
+    int m_shownImage;
 };
 
 #endif

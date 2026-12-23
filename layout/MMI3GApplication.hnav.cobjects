@@ -10593,3 +10593,6 @@ split src/MMI3GApplication/mapviewer/CGSurfaceTextureContainer.cc
 split src/MMI3GApplication/mapviewer/CGSurfaceData_requests.cc
 split src/MMI3GApplication/mapviewer/CGSurfaceData_processEvent.cc
 split src/MMI3GApplication/mapviewer/CGSurfaceData_lifetime.cc
+split src/MMI3GApplication/mapviewer/CGGRPositionJobs.cc
+split src/MMI3GApplication/mapviewer/CGGRChangeLineStyleJob.cc
+split src/MMI3GApplication/mapviewer/CGTmcRangeSearches.cc

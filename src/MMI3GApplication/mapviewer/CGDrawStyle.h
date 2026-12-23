@@ -12,6 +12,7 @@ struct CGDrawColor {
 
 struct CGDrawColorPair {
     CGDrawColorPair(const signed char &first, const signed char &second);
+    CGDrawColorPair(const CGDrawColorPair &other);
     ~CGDrawColorPair();
 
     signed char m_first;
@@ -20,6 +21,7 @@ struct CGDrawColorPair {
 
 struct CGDrawFont {
     CGDrawFont();
+    CGDrawFont(const CGDrawFont &other);
     ~CGDrawFont();
 
     int m_family;
@@ -31,6 +33,7 @@ struct CGDrawFont {
 
 struct CGDrawOffset {
     CGDrawOffset(int offset = 0) : m_offset(offset) {}
+    CGDrawOffset(const CGDrawOffset &other) : m_offset(other.m_offset) {}
 
     float m_offset;
 };
