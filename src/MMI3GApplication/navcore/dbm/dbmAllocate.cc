@@ -4,12 +4,6 @@
 
 enum { STEP_FREE, STEP_COLLECT, STEP_COMPACT, TRACE_TEXT_SIZE = 30, REDUCE_FACTOR = 8, ALIGNMENT = 512 };
 
-struct SFreeChain {
-    int m_unknown0;
-    SMemoryBlock *m_first;
-    SMemoryBlock *m_last;
-};
-
 extern int s_isHighAllowed __asm__("d_09a5bed0");
 extern const char s_noTotal[] __asm__("s_098994ac");
 extern const char s_noBlock[] __asm__("s_09899588");
@@ -29,7 +23,7 @@ int formatText(char *text, int size, const char *format, ...) __asm__("FUN_08e85
 int freeMemory(int area, int *total) __asm__("FUN_08eae370");
 void compactMemory(int area) __asm__("FUN_08ec3f84");
 void reduceMemory(int area, int size) __asm__("FUN_08ec3f58");
-int getChain(int area, SFreeChain *chain) __asm__("FUN_08eadee0");
+int getChain(int area, SMemoryChain *chain) __asm__("FUN_08eadee0");
 int gapAfter(const SMemoryBlock *block) __asm__("FUN_08eae8d8");
 char *insertBlock(SMemoryBlock *memory, int size, SMemoryBlock *after) __asm__("FUN_08eba160");
 char *insertBlockHigh(SMemoryBlock *memory, int size, SMemoryBlock *before) __asm__("FUN_08eba51c");
@@ -68,7 +62,7 @@ int createFreeBlock(int area, int size, int *total, int isMeasured, int isReduce
 
 char *allocateMemory(int area, SMemoryBlock *memory, int size, int limit)
 {
-    SFreeChain chain;
+    SMemoryChain chain;
     if (!memory) {
         dbmTrace(&traceNavError, s_noBlock, -1, 103);
         return 0;
@@ -123,7 +117,7 @@ char *allocateMemory(int area, SMemoryBlock *memory, int size, int limit)
 
 static inline char *allocateFromEnd(int area, SMemoryBlock *memory, int size)
 {
-    SFreeChain chain;
+    SMemoryChain chain;
     char text[32];
     int total;
     if (!memory) {

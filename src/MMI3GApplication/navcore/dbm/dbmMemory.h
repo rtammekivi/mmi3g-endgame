@@ -10,7 +10,8 @@ struct SMemoryBlock {
     int m_unknown20;
     char m_isLocked;
     unsigned char m_type;
-    char m_unknown26[6];
+    short m_area;
+    char m_unknown28[4];
 };
 
 struct SMemoryChain {

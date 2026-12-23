@@ -19,6 +19,19 @@ struct SAreaIterator {
     short m_index;
 };
 
+enum { UNICODE_BLOCK_COUNT = 4, LAYER_COUNT = 4, TMC_BLOCK_COUNT = 4, FONT_COUNT = 128 };
+
+struct SFontBlocks {
+    SMemoryBlock m_index;
+    SMemoryBlock m_table;
+    SMemoryBlock m_data;
+};
+
+struct SFontRange {
+    short m_first;
+    short m_count;
+};
+
 struct SDbmHeader {
     char m_unknown0[100];
     char m_version[16];
@@ -26,10 +39,37 @@ struct SDbmHeader {
     char m_name[24];
     short m_feCount;
     short m_groupCount;
-    char m_unknown160[272];
-    SMemoryBlock m_unicodeBlocks[4];
+    short m_unknown160;
+    char m_sizes[12];
+    SMemoryBlock m_unknown176;
+    SMemoryBlock m_unknown208;
+    SMemoryBlock m_layerBlocks[LAYER_COUNT];
+    SMemoryBlock m_unknown368;
+    SMemoryBlock m_unknown400;
+    SMemoryBlock m_unicodeBlocks[UNICODE_BLOCK_COUNT];
     int m_unicodeHandle;
-    char m_unknown564[13544];
+    SMemoryBlock m_unknown564;
+    SMemoryBlock m_unknown596;
+    SMemoryBlock m_unknown628;
+    SMemoryBlock m_unknown660;
+    SMemoryBlock m_unknown692;
+    SMemoryBlock m_unknown724;
+    SMemoryBlock m_unknown756;
+    SMemoryBlock m_unknown788;
+    SMemoryBlock m_unknown820;
+    SMemoryBlock m_unknown852;
+    SMemoryBlock m_tmcTables[TMC_BLOCK_COUNT];
+    SMemoryBlock m_tmcRows[TMC_BLOCK_COUNT];
+    SMemoryBlock m_unknown1140;
+    SMemoryBlock m_unknown1172;
+    SFontBlocks m_fonts[FONT_COUNT];
+    SFontRange m_fontRanges[FONT_COUNT];
+    short m_fontCount;
+    short m_rangeCount;
+    int m_unknown14008;
+    SMemoryBlock m_unknown14012;
+    SMemoryBlock m_unknown14044;
+    SMemoryBlock m_unknown14076;
 };
 
 struct SCachedSector {
