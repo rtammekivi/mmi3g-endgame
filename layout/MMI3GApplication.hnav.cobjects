@@ -10664,3 +10664,11 @@ split src/MMI3GApplication/mapviewer/CGRenderer_commands.cc
 split src/MMI3GApplication/mapviewer/CGRenderer_tiles.cc
 split src/MMI3GApplication/mapviewer/CGRenderer_corners.cc
 split src/MMI3GApplication/mapviewer/CGRenderer_lists.cc
+split src/MMI3GApplication/mapviewer/CG3DRectangleSet_clip.cc
+split src/MMI3GApplication/mapviewer/CG3DRectangleList_copy.cc
+split src/MMI3GApplication/mapviewer/CG2DOverlayList.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer2_groupList.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleListCopies.cc
+split src/MMI3GApplication/mapviewer/CG2DRenderer_dtor.cc
+split src/MMI3GApplication/mapviewer/CG2DRenderer_overlays.cc
+split src/MMI3GApplication/mapviewer/CG2DRenderer_surface.cc

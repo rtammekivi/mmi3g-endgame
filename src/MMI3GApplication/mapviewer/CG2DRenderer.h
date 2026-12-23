@@ -5,6 +5,7 @@
 
 #include "CGGlobeRenderer.h"
 #include "CGGRImageInstance.h"
+#include "CGSyncMutex.h"
 
 extern const char fileCG2DRenderer[] __asm__("s_09a0ccec");
 
@@ -25,6 +26,9 @@ struct SG2DSharedTiles {
 
 class CG2DBuffer {
 public:
+    ~CG2DBuffer();
+    void beginDrawing(CGSurfaceQnx *surface) __asm__("FUN_09321150");
+    void endDrawing(CGSurfaceQnx *surface) __asm__("FUN_09321168");
     void invalidate() __asm__("FUN_09321180");
     void create(class CG2DRenderer *renderer, int isCleared) __asm__("FUN_09321198");
 
@@ -32,8 +36,51 @@ private:
     int m_0[9];
 };
 
-class CG2DRenderer : public CGGlobeRendererBase, public CGGlobeListener {
+class CG2DOverlay {
 public:
+    CG2DOverlay(const SGGlobePosition &position);
+    ~CG2DOverlay();
+
+private:
+    int m_0[13];
+};
+
+class CG2DOverlayList {
+public:
+    ~CG2DOverlayList();
+    int find(CG2DOverlay *const &overlay) const __asm__("FUN_0930a134");
+    void remove(int first, int last) __asm__("FUN_0930a198");
+
+private:
+    int m_0[6];
+};
+
+struct CG2DTileCache {
+    ~CG2DTileCache();
+
+    int m_0[12];
+    CGGlobeProjection *m_projection;
+    int m_52[2];
+    int m_hasTiles;
+};
+
+struct CG2DVertices {
+    ~CG2DVertices() { operator delete(m_vertices); }
+
+    int m_0;
+    void *m_vertices;
+    int m_8;
+};
+
+class CGGRTextureName;
+
+class CG2DRenderer : public CGGlobeRendererBase {
+public:
+    virtual ~CG2DRenderer();
+    CG2DOverlay *createOverlay(int x, int y) __asm__("FUN_09313ab4");
+    void releaseOverlay(CG2DOverlay *overlay) __asm__("FUN_0931741c");
+    void releaseTexture(CGGRTextureName *texture) __asm__("FUN_09312f34");
+    void beginDrawing(int isReset) __asm__("FUN_09312ff8");
     enum { SurfaceChange = 1, StyleChange, TileChange = 2068 };
 
     void fromMap(SGGlobePoint &point) const __asm__("FUN_09313c88");
@@ -51,16 +98,24 @@ public:
 private:
     CScreenPoint viewOffset() const { return CScreenPoint((int)m_view.x(), (int)m_view.y()); }
 
-    int m_828[12];
+    int m_824[13];
     CG2DTransform m_view;
     CG2DTransform m_inverse;
-    int m_972[682];
+    int m_972[10];
+    CGGlobeSurfaces m_surfaces;
+    int m_3532[36];
+    CGGlobeTileList m_visibleTiles;
+    int m_3692[2];
     CGSurfaceQnx m_surface;
-    int m_3852[17];
-    int m_hasTiles;
-    int m_3924[13];
+    CGSyncMutex m_tileMutex;
+    CG2DTileCache m_tiles;
+    CGGlobeBufferedRect m_bufferedRect;
+    CG2DOverlayList m_overlays;
+    CGSyncMutex m_mutex;
+    CG2DOverlay *m_overlay;
     CGGRImageInstanceGroup *m_group;
-    int m_3980[17];
+    int m_3980[14];
+    CG2DVertices m_vertices;
     CG2DBuffer m_buffer;
     int m_groupCount;
 };
