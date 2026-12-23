@@ -36,11 +36,18 @@ struct SGRawRoutePoints {
     int m_offset;
 };
 
+struct SGRawRoutePosition {
+    int m_isValid;
+    int m_offset;
+};
+
 class CGGdbRawPath {
 public:
     void calculateArea() __asm__("FUN_08ca90ec");
     int isTransferring() const { return m_isTransferring; }
     int isObsolete() const { return m_isObsolete; }
+    int getRouteId() const { return m_routeId; }
+    int getLastPoint() const { return m_points.count() - 1; }
 
     int m_0;
     int m_routeId;
@@ -52,6 +59,8 @@ public:
     SGRawRoutePoints m_points;
     int m_isAreaValid;
     SGArea m_area;
+    int m_168;
+    SGRawRoutePosition m_position;
 };
 
 class CGGdbRawRoute : public CHeapObject {
@@ -67,8 +76,11 @@ public:
     CGGdbConvertedRoute();
     void copy(CGGdbConvertedRoute *other) __asm__("FUN_08cc12c4");
     void complete() __asm__("FUN_08cc20f0");
+    int getLineAmount() const { return m_lineAmount; }
+
     int m_pointAmount;
-    int m_32[2];
+    int m_lineAmount;
+    int m_36;
     int m_isComplete;
 };
 
@@ -78,6 +90,7 @@ public:
     CGGdbRawRouteReference(const CGGdbRawRouteReference &other);
     CGGdbRawRouteReference &operator=(const CGGdbRawRouteReference &other) __asm__("FUN_08cbbe0c");
     int isValid() const { return m_object != 0; }
+    int operator!=(const CGGdbRawRouteReference &other) const { return m_object != other.m_object; }
     CGGdbRawRoute *operator->() const { return static_cast<CGGdbRawRoute *>(m_object); }
 };
 
@@ -99,6 +112,8 @@ struct SGGdbRouteConversion {
     SGGdbRouteConversion();
     void reset() __asm__("FUN_08c90204");
     void resetReusedRoute() __asm__("FUN_08c901bc");
+    int getRouteId() const { return m_rawRouteId; }
+    short getLevel() const { return m_level; }
 
     int m_0;
     int m_4;
@@ -168,7 +183,8 @@ public:
     virtual bool requestSetPreferredScale(unsigned scale) __asm__("FUN_08c90844");
     virtual bool requestSetPositionUpdateFrequency(unsigned interval) __asm__("FUN_08c90864");
     virtual void getLayers(unsigned type, CHBList<CGLayerInfo> &layers) __asm__("FUN_08c93780");
-    virtual void slot20() __asm__("FUN_08c917d4");
+    virtual bool getMatchedPositionOnRoute(int token, unsigned layer, const SGMatchedPosition &position)
+        __asm__("FUN_08c917d4");
     virtual bool onRouteChanged(const SGRouteKey &key, int state) __asm__("FUN_08c933c8");
 
     static void create(CGHydraServer *server, CGGdbController *gdbController, CGGdbRouteController *&controller)
@@ -188,10 +204,13 @@ public:
     void checkProviders() __asm__("FUN_08c90944");
     void removeConversionTask(int index) __asm__("FUN_08c9219c");
     void handleConversionTasks() __asm__("FUN_08c922e8");
+    void addConversionTasks(CGGdbDatabase *gdb, const SGRouteKey &key, const CGGdbRawRouteReference &rawRoute,
+                            const CGGdbRawRouteReference &previousRoute) __asm__("FUN_08c92e70");
 
     void completeConvertRoute(SGGdbRouteConversion &conversion, CGGdbRawRouteReference &rawRoute)
         __asm__("FUN_08c9270c");
 
+    int isConversionRunning() const { return m_isConversionRunning; }
     CGGdbRouteReceiver *getRouteReceiver() { return this; }
 
     CGTaskQueue *m_convertTaskQueue;

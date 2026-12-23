@@ -109,9 +109,15 @@ public:
     CHBMOSTServiceAttributes m_attributes;
     int m_registryState;
     int m_instanceState;
-    char m_452[16];
+    int m_changesState;
+    int m_verificationState;
+    int m_pendingState;
+    int m_suspendedState;
     int m_powerState;
-    char m_472[16];
+    int m_nodeStatesState;
+    int m_availableState;
+    int m_registeredState;
+    int m_rejectedState;
     CHBMOSTServiceReplies m_replies;
 
 private:

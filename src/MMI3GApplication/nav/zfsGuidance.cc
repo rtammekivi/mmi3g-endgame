@@ -40,6 +40,8 @@ struct SAnnouncementPlan {
     short m_lane;
 };
 
+extern signed char isMostGuidance __asm__("d_09cb86f1");
+extern SGuidanceState guidanceState __asm__("d_09cb8888");
 extern SSpeechState speechState __asm__("d_09cb8d9c");
 extern signed char wasTurnAround __asm__("d_09cb88b0");
 extern signed char turnAroundCount __asm__("d_09cb88ae");
@@ -51,6 +53,7 @@ int laneAttributes(const SManeuverState *state) __asm__("FUN_082a421a");
 int hasAttribute(int attributes, int attribute) __asm__("FUN_0828b3e2");
 
 int isSignpostAnnounced(const SManeuverState *state) __asm__("FUN_082a41c0");
+int announcementPhrase() __asm__("FUN_082a4758");
 void copySpeechDetails(SSpeechDetails *target, const SManeuverState *state) __asm__("FUN_082a4a70");
 void countTurnAround(const SManeuverState *state) __asm__("FUN_082a4be0");
 void rememberDistance(unsigned int flags, SManeuverState *state, int distance, int roundedDistance) __asm__("FUN_082a4cd8");
@@ -62,6 +65,15 @@ int isSignpostAnnounced(const SManeuverState *state)
     if (hasStreetName(state) && state->m_hasSignpost > 0)
         announced = 1;
     return announced;
+}
+
+int announcementPhrase()
+{
+    if (isMostGuidance && guidanceState.m_mode == 2)
+        return 4;
+    if (guidanceState.m_mode == 2)
+        return 3;
+    return isMostGuidance ? 2 : 1;
 }
 
 void copySpeechDetails(SSpeechDetails *target, const SManeuverState *state)

@@ -26,6 +26,10 @@ public:
     int advance(int distance) __asm__("FUN_08ecfb84");
     int seekIndex(int index) __asm__("FUN_08ecccf4");
     int isValid() __asm__("FUN_08ecd214");
+    int getLink() __asm__("FUN_08ecd214");
+    int getNextLink() __asm__("FUN_08ecd2a8");
+    int getLastLink() __asm__("FUN_08ecd180");
+    int getOffset() __asm__("FUN_08ecd380");
 
 private:
     int m_number;

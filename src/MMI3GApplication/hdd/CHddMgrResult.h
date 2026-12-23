@@ -132,7 +132,7 @@ public:
     void send() __asm__("FUN_08534520");
 
 private:
-    int m_strategy;
+    const int m_strategy;
     int m_error;
     CHddMgrRequester m_requester;
 };

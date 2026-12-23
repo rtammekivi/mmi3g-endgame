@@ -186,6 +186,14 @@ struct SGMatchedPosition {
     SGPoint m_76;
 };
 
+struct SGContainerChange {
+    int m_type;
+    unsigned m_layer;
+    unsigned long long m_first;
+    unsigned long long m_last;
+    SGArea m_area;
+};
+
 struct SGNavigableRange {
     bool operator==(const SGNavigableRange &other) const __asm__("FUN_08c8bba0");
 

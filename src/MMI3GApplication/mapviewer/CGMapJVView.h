@@ -174,7 +174,7 @@ struct CGMapJVIntersections {
     CGManeuverTile *tileOf(int maneuver)
     {
         for (int i = TileAmount - 1; i >= 0; i--) {
-            if (m_tiles[i].m_0[0] && m_tiles[i].hasManeuver(maneuver))
+            if (m_tiles[i].m_isLoaded && m_tiles[i].hasManeuver(maneuver))
                 return &m_tiles[i];
         }
         return 0;

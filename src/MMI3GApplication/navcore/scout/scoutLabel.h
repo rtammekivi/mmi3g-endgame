@@ -38,7 +38,10 @@ typedef struct ScoutLabel {
         unsigned m_options;
         struct {
             unsigned m_roadClass : 3;
-            unsigned m_reservedOption3 : 21;
+            unsigned m_reservedOption3 : 18;
+            unsigned m_isBackward : 1;
+            unsigned m_isMeeting : 1;
+            unsigned m_isJoined : 1;
             unsigned m_isInherited : 1;
             unsigned m_reservedOption25 : 7;
         };
@@ -49,7 +52,8 @@ typedef struct ScoutLabel {
             unsigned m_reservedFlag0 : 1;
             unsigned m_isTurn : 1;
             unsigned m_isPenalised : 1;
-            unsigned m_reservedFlag3 : 29;
+            unsigned m_restrictionState : 2;
+            unsigned m_reservedFlag5 : 27;
         };
     };
     int m_limit;

@@ -1,8 +1,8 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: memset=0x0804b7cc memcpy=0x08049910 _ZN5CTwidC1Ev=0x082866dc _ZN10CRGSegInfoC1Ev=0x08296530 _ZN10CRGSegInfoC1ERK5CTwid=0x082964e4 _ZN10CRGSegInfoC1ERK5CTwidc=0x082962b0 _ZN10CRGSegInfoC1ERK5CTwidRK14SSegmentRecord=0x08296454 _ZN10CRGSegInfoC1ERKS_=0x0829635c */
+/* asmtree-syms: memset=0x0804b7cc memcpy=0x08049910 _ZN5CTwidC1Ev=0x082866dc _ZN10CRGSegInfoC1Ev=0x08296530 _ZN10CRGSegInfoC1ERK5CTwid=0x082964e4 _ZN10CRGSegInfoC1ERK5CTwidh=0x082962b0 _ZN10CRGSegInfoC1ERK5CTwidRK14SSegmentRecord=0x08296454 _ZN10CRGSegInfoC1ERKS_=0x0829635c */
 #include "CRGSegInfo.h"
 
-CRGSegInfo::CRGSegInfo(const CTwid &twid, char mode) : m_twid(twid), m_valid(1)
+CRGSegInfo::CRGSegInfo(const CTwid &twid, unsigned char mode) : m_twid(twid), m_valid(1)
 {
     SSegmentQuery query;
     query.m_id = twid.m_id;

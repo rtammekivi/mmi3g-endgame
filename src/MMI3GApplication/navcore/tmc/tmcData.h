@@ -121,7 +121,8 @@ typedef struct TmcDataListener {
     int (*m_added)(int isSelected, unsigned handle, const TmcMessageData *message, int validity);
     int (*m_removed)(unsigned selection, unsigned handle, const TmcMessageData *message, int notify);
     int (*m_changed)(unsigned selection, unsigned handle, const TmcMessageData *message, int validity);
-    int m_reserved16;
+    int (*m_renamed)(unsigned selection, unsigned oldHandle, unsigned handle, const TmcMessageData *message,
+                     int validity);
     void (*m_selectionChanged)(unsigned channel);
 } TmcDataListener;
 
@@ -246,7 +247,7 @@ unsigned tmcExpireList(TmcData *data, unsigned channel, int age, unsigned list) 
 unsigned tmcExpireLists(TmcData *data, int exceptChannel, int age, unsigned list) __asm__("FUN_08253364");
 unsigned tmcExpireStale(TmcData *data, int channel, int age) __asm__("FUN_082533d4");
 unsigned tmcExpireChannel(TmcData *data, int channel) __asm__("FUN_082533ec");
-unsigned tmcReviewMessages(TmcData *data, int channel, int list) __asm__("FUN_0825389c");
+unsigned tmcReviewMessages(TmcData *data, int exceptChannel, int age) __asm__("FUN_0825389c");
 unsigned tmcRemoveOldest(TmcData *data, int channel) __asm__("FUN_08253d9c");
 int tmcResetData(int keep) __asm__("FUN_08252ff8");
 unsigned tmcCollectGarbage(TmcData *data, int needed, int channel) __asm__("FUN_08253dd8");

@@ -1,0 +1,291 @@
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin */
+/* asmtree-syms: strcpy=0x08048cd0 strcat=0x0804a8ec strncmp=0x0804b0cc memcpy=0x08049910 */
+#include "navDatabase.h"
+
+enum { TASK_RUNNING = 2, CORRIDOR_CHUNK = 5, ALL_PARTS = 0x13d8, KEEP_LAYERS = 0x1380, GRID_PART = 128, HEADER_ID_SIZE = 16 };
+
+int xacAreNeighbours(int chunk, int other) __asm__("FUN_08278248");
+int firstNeighbour(int region, int *iterator) __asm__("FUN_08278188");
+int nextNeighbour(int *iterator) __asm__("FUN_08278138");
+int xacGetCorridorKind(int group) __asm__("FUN_08ea49f8");
+int isChunkInDestinations(const SDestinationList *list, short chunk, int count) __asm__("FUN_08ea9904");
+int isListEmpty(const SChunkList *list) __asm__("FUN_08ea91d0");
+int reduceChunk(int chunk, int level) __asm__("FUN_08ea5abc");
+int unloadChunk(int chunk, int layer, int parts) __asm__("FUN_08ec4430");
+int isNeighbourLoaded(short chunk) __asm__("FUN_08ec33d4");
+int hasFreeMemory(int size, int *total, int isCurrent) __asm__("FUN_08eb4ae8");
+int getFreeMemory(int *total) __asm__("FUN_08ebe7b4");
+void collectGarbage(int size) __asm__("FUN_08eb4a08");
+void waitForMemory() __asm__("FUN_08eb4a34");
+int getLoadError(int error) __asm__("FUN_08ebdc9c");
+int lockGeneralScout() __asm__("FUN_08eac4b4");
+int getScoutKind() __asm__("FUN_08eac484");
+int loadScoutChunks(SDestinationList *list, int error, int kind) __asm__("FUN_08ec4e0c");
+int prepareStartChunk() __asm__("FUN_08eac30c");
+void updateStartChunk() __asm__("FUN_08ec144c");
+void startFullScout() __asm__("FUN_08ec92f4");
+int loadDestinationChunks() __asm__("FUN_08ec1388");
+int loadUpperLayers(int layers) __asm__("FUN_08ec8c24");
+const char *loadGlobalData(const char *text, const char *name, int offset, int size) __asm__("FUN_08ec00b8");
+int waitForXac() __asm__("FUN_08ec6834");
+int requestMemory(int size) __asm__("FUN_08eb31c8");
+int checkFullScout(int error) __asm__("FUN_08eb334c");
+int loadRasterHeader(int offset, int size, void *buffer) __asm__("FUN_08eb36b4");
+int getLayerMemory(int layer) __asm__("FUN_08eb37e8");
+const char *getChunkData(int chunk, unsigned int kind) __asm__("FUN_08eb3d0c");
+const char *getChunkCenter(int chunk) __asm__("FUN_08eb3bfc");
+const char *getChunkMmiCenter(int chunk) __asm__("FUN_08eb3c10");
+const char *getChunkCity(int chunk) __asm__("FUN_08eb3c24");
+const char *getChunkNumbers(int chunk) __asm__("FUN_08eb3c38");
+const char *getChunkCategories(int chunk) __asm__("FUN_08eb3c48");
+const char *getChunkCityPoi(int chunk) __asm__("FUN_08eb3c5c");
+const char *getChunkRoadPoi(int chunk) __asm__("FUN_08eb3c70");
+int removeUnusedChunks(const SDestinationList *list, short count) __asm__("FUN_08eb3d94");
+int loadGeneralScout(int error, int state) __asm__("FUN_08eb411c");
+void unloadDestinations(int size) __asm__("FUN_08eb454c");
+int createFreeMemory(int size, int *total, int isCurrent, int isForced) __asm__("FUN_08eb4a54");
+int prepareFullScout() __asm__("FUN_08eb4b00");
+extern "C" char *strcpy(char *target, const char *source);
+extern "C" char *strcat(char *target, const char *source);
+extern "C" int strncmp(const char *left, const char *right, unsigned int size);
+extern "C" void *memcpy(void *target, const void *source, unsigned int size);
+
+extern int isFullScoutEnabled __asm__("d_09a5be04");
+extern short usedDestinations __asm__("d_09a5be0c");
+extern SDestinationList scoutDestinations __asm__("d_09d22d6c");
+extern const CNavTraceChannel navError __asm__("d_09a5be58");
+
+extern const char requestMemoryFullSoModeText[] __asm__("s_0988c930");
+extern const char requestMemoryInternalErrorWhileText[] __asm__("s_0988c958");
+extern const char requestMemoryRemoveRemoteFEsText[] __asm__("s_0988c9f4");
+extern const char requestMemoryReduceNeighbourFEsText[] __asm__("s_0988ca18");
+extern const char noMemoryForPrepareFullText[] __asm__("s_0988ca40");
+extern const char acdbmCheckForAbortOfText[] __asm__("s_0988cae8");
+extern const char acdbmCheckForAbortOfText2[] __asm__("s_0988cb20");
+extern const char acdbmCheckForAbortOfText3[] __asm__("s_0988cb64");
+extern const char rasText[] __asm__("s_0988cd84");
+extern const char globalGridText[] __asm__("s_0988cd8c");
+extern const char dBRASTERINFOSText[] __asm__("s_0988cd98");
+extern const char rasterHeaderInvalidFileFormatText[] __asm__("s_0988cdac");
+extern const char acdbmRemoveFesUnlessDestinationText[] __asm__("s_0988cdd4");
+extern const char acdbmRemoveFesUnlessDestinationText2[] __asm__("s_0988ce18");
+extern const char acdbmLoadGeneralScoutFertigText[] __asm__("s_0988cf9c");
+extern const char acdbmLoadGeneralScoutFailedText[] __asm__("s_0988cfbc");
+extern const char acdbmLoadGeneralScoutFailedText2[] __asm__("s_0988d048");
+extern const char prepareFullScoutPrepareStartText[] __asm__("s_0988d714");
+extern const char prepareFullScoutStartFeText[] __asm__("s_0988d748");
+extern const char prepareFullScoutKeineStartText[] __asm__("s_0988d77c");
+extern const char prepareFullScoutKeineZielText[] __asm__("s_0988d7a8");
+extern const char prepareFullScoutKannZielText[] __asm__("s_0988d7d8");
+extern const char prepareFullScoutLoadLayerText[] __asm__("s_0988d810");
+extern const char prepareFullScoutCanceledWithText[] __asm__("s_0988d844");
+extern const char errorInPrepareFullScoutText[] __asm__("s_0988d870");
+
+int requestMemory(int size)
+{
+    int total;
+    int neighbours;
+    short chunk;
+    if (!isFullScoutEnabled) {
+        navTrace(*(const CNavTraceChannel *)0, requestMemoryFullSoModeText);
+        return -1;
+    }
+    if (navDatabase->m_96 != TASK_RUNNING) {
+        navTrace(xacTraceChannel, requestMemoryInternalErrorWhileText, -1, 504);
+        return -1;
+    }
+    if (!size)
+        return 0;
+    navTrace(navInfo, requestMemoryRemoveRemoteFEsText);
+    for (chunk = 0; chunk < xacHeader->m_chunkCount; chunk++) {
+        if (isNeighbourLoaded(chunk) <= 0)
+            continue;
+        if (navJob.m_chunk == chunk)
+            continue;
+        if (isChunkListed(&navDatabase->m_kept, chunk) || xacAreNeighbours(chunk, navJob.m_chunk))
+            continue;
+        unloadChunk(chunk, 1, ALL_PARTS);
+    }
+    if (hasFreeMemory(size, &total, 0))
+        return 0;
+    navTrace(navInfo, requestMemoryReduceNeighbourFEsText);
+    for (int neighbour = firstNeighbour(navJob.m_chunk, &neighbours); neighbour != -1; neighbour = nextNeighbour(&neighbours)) {
+        reduceChunk(neighbour, 2);
+        unloadChunk(chunk, 1, GRID_PART);
+    }
+    if (hasFreeMemory(size, &total, 0))
+        return 0;
+    navTrace(xacTraceChannel, noMemoryForPrepareFullText, -1, 578);
+    return 0;
+}
+
+int checkFullScout(int error)
+{
+    if (error) {
+        navTrace(*(const CNavTraceChannel *)0, acdbmCheckForAbortOfText, error);
+        return error;
+    }
+    error = getLoadError(0);
+    if (error) {
+        navTrace(*(const CNavTraceChannel *)0, acdbmCheckForAbortOfText2, error);
+        return error;
+    }
+    if (navJob.m_status == 1) {
+        navTrace(navInfo, acdbmCheckForAbortOfText3);
+        return -1;
+    }
+    return 0;
+}
+
+int loadRasterHeader(int offset, int size, void *buffer)
+{
+    char name[24];
+    if (!isXacLoaded)
+        return -1;
+    strcpy(name, xacHeader->m_name);
+    strcat(name, rasText);
+    const char *data = loadGlobalData(globalGridText, name, offset, size);
+    if (!data)
+        return -1;
+    if (!offset && strncmp(data, dBRASTERINFOSText, HEADER_ID_SIZE)) {
+        navTrace(navError, rasterHeaderInvalidFileFormatText, 1);
+        return -1;
+    }
+    if (buffer)
+        memcpy(buffer, data, size);
+    return 0;
+}
+
+int getLayerMemory(int layer)
+{
+    if (!isXacLoaded && !waitForXac())
+        return 0;
+    if ((short)layer < 1 || (short)layer > 4)
+        return 0;
+    return xacHeader->m_layers[layer - 1].m_memory;
+}
+
+const char *getChunkData(int chunk, unsigned int kind)
+{
+    switch (kind) {
+    case 0:
+        return getChunkCenter(chunk);
+    case 1:
+        return getChunkMmiCenter(chunk);
+    case 2:
+        return getChunkCity(chunk);
+    case 3:
+        return getChunkCityPoi(chunk);
+    case 4:
+        return getChunkRoadPoi(chunk);
+    case 5:
+        return getChunkNumbers(chunk);
+    case 6:
+        return getChunkCategories(chunk);
+    case 7:
+        return 0;
+    }
+    return 0;
+}
+
+int removeUnusedChunks(const SDestinationList *list, short count)
+{
+    int removed = 0;
+    if (!list) {
+        navTrace(navInfo, acdbmRemoveFesUnlessDestinationText);
+        return 0;
+    }
+    if (count <= 0 || list->m_count < count) {
+        navTrace(navInfo, acdbmRemoveFesUnlessDestinationText2, count, list->m_count);
+        return 0;
+    }
+    for (short chunk = 0; chunk < xacHeader->m_chunkCount; chunk++) {
+        if (xacGetCorridorKind(chunk) == CORRIDOR_CHUNK && !isChunkInDestinations(list, chunk, count)
+            && !isChunkListed(&navJob.m_chunks, chunk)) {
+            unloadChunk(chunk, 1, ALL_PARTS);
+            removed++;
+        }
+    }
+    return removed;
+}
+
+int loadGeneralScout(int error, int state)
+{
+    int previous = lockGeneralScout();
+    int result = loadScoutChunks(&scoutDestinations, previous, getScoutKind());
+    if (error)
+        error = result;
+    if (!error) {
+        navTrace(navInfo, acdbmLoadGeneralScoutFertigText);
+    } else {
+        error = getLoadError(error);
+        if (navDatabase->m_96 == TASK_RUNNING) {
+            if (error)
+                navTrace(xacTraceChannel, acdbmLoadGeneralScoutFailedText, error, 558);
+        } else {
+            navTrace(navInfo, acdbmLoadGeneralScoutFailedText2);
+        }
+    }
+    navDatabase->m_96 = state;
+    return error;
+}
+
+inline int getUsedCount()
+{
+    return scoutDestinations.m_count;
+}
+
+inline int getListedCount(int index)
+{
+    return scoutDestinations.m_lists[index].m_count;
+}
+
+int prepareFullScout()
+{
+    char text[40];
+    int error;
+    do {
+        error = prepareStartChunk();
+        if (error) {
+            navTrace(navInfo, prepareFullScoutPrepareStartText, error);
+            break;
+        }
+        short start = navJob.m_chunk;
+        updateStartChunk();
+        navTrace(navInfo, prepareFullScoutStartFeText, start, getChunkListText(&navDatabase->m_kept, text, 40));
+        if (start < 0) {
+            navTrace(navInfo, prepareFullScoutKeineStartText);
+            error = -1;
+            break;
+        }
+        if (isListEmpty(&navDatabase->m_kept)) {
+            navTrace(navInfo, prepareFullScoutKeineZielText);
+            error = -1;
+            break;
+        }
+        if (getLoadError(0))
+            return getLoadError(-1);
+        startFullScout();
+        error = loadDestinationChunks();
+        if (error) {
+            navTrace(navInfo, prepareFullScoutKannZielText, error);
+            break;
+        }
+        if (getLoadError(0))
+            return getLoadError(-1);
+        error = loadUpperLayers(4);
+        if (error) {
+            navTrace(navInfo, prepareFullScoutLoadLayerText, error);
+            break;
+        }
+        if (getLoadError(0))
+            return getLoadError(-1);
+        return getLoadError(0);
+    } while (0);
+    if (getLoadError(0)) {
+        navTrace(navInfo, prepareFullScoutCanceledWithText, error);
+        return getLoadError(-1);
+    }
+    navTrace(xacTraceChannel, errorInPrepareFullScoutText, -1, 183);
+    return getLoadError(error);
+}

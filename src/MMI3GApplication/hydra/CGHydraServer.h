@@ -56,8 +56,8 @@ public:
     virtual void slot2() = 0;
     virtual void slot3() = 0;
     virtual void slot4() = 0;
-    virtual void slot5() = 0;
-    virtual void slot6() = 0;
+    virtual void sendMatchedPosition(const SGMatchedPosition &position) = 0;
+    virtual void sendContainerChange(const SGContainerChange &change) = 0;
     virtual void slot7() = 0;
     virtual void slot8() = 0;
     virtual void slot9() = 0;

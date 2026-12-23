@@ -90,6 +90,28 @@ private:
     float m_degrees;
 };
 
+class CGPRFFloat {
+public:
+    CGPRFFloat(int value) : m_value(value) {}
+    CGPRFFloat(float value) : m_value(value) {}
+    CGPRFFloat(const CGPRFFloat &other) : m_value(other.m_value) {}
+    CGPRFFloat &operator=(const CGPRFFloat &other)
+    {
+        m_value = other.m_value;
+        return *this;
+    }
+    CGPRFFloat operator*(const CGPRFFloat &other) const { return CGPRFFloat(m_value * other.m_value); }
+    CGPRFFloat operator+(const CGPRFFloat &other) const { return CGPRFFloat(m_value + other.m_value); }
+    CGPRFFloat operator-(const CGPRFFloat &other) const { return CGPRFFloat(m_value - other.m_value); }
+    CGPRFFloat operator-() const { return CGPRFFloat(-m_value); }
+    int round() const { return m_value < 0 ? static_cast<int>(m_value - 0.5) : static_cast<int>(m_value + 0.5); }
+    int toInt() const { return static_cast<int>(m_value); }
+    float value() const { return m_value; }
+
+private:
+    float m_value;
+};
+
 class CGPRFont {
 public:
     enum { FullCircle = 360, QuarterCircle = 90 };
@@ -103,7 +125,7 @@ public:
     bool overlaps(const CGPRFGlyph &first, const CGPRFGlyph &second, int isExact) const __asm__("FUN_08cfe374");
     bool placeGlyph(CGPRFGlyph &glyph) const __asm__("FUN_08cfe4f8");
     void getBaseline(unsigned code, CScreenPoint &baseline) const __asm__("FUN_08cfe670");
-    bool rotateGlyph(unsigned code, CGPRFGlyph &glyph, int angle, int rotation, int isDirectionWanted, int *advance) const __asm__("FUN_08cfe6f0");
+    int rotateGlyph(unsigned code, CGPRFGlyph &glyph, int angle, int rotation, int isDirectionWanted, int *advance) const __asm__("FUN_08cfe6f0");
     bool loadGlyph(CGPRFGlyph &glyph) const __asm__("FUN_08cfec84");
     bool createGlyph(unsigned code, CGPRFGlyph &glyph, int angle, int isDirectionWanted, int *advance, int isExact) const __asm__("FUN_08cfed3c");
     static bool areCrossing(const CGPRFGlyph &first, const CGPRFGlyph &second) __asm__("FUN_08cfef10");

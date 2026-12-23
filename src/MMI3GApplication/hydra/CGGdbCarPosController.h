@@ -19,6 +19,9 @@ struct SGCarMovement {
     unsigned char m_isAbsolute;
 };
 
+class CGPositionGdbReference : public CHeapReference {
+};
+
 struct SGCarPositionConversion {
     SGPoint m_position;
     short m_direction;
@@ -26,7 +29,7 @@ struct SGCarPositionConversion {
     int m_32;
     SGCarMovement m_movement;
     int m_60;
-    CHeapReference m_gdb;
+    CGPositionGdbReference m_gdb;
     int m_defaultLayerIndex;
     int m_routeLayerIndex;
     int m_76;

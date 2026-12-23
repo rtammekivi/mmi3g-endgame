@@ -1,14 +1,10 @@
 #ifndef CGIZMANEUVERARRAY_H
 #define CGIZMANEUVERARRAY_H
 
+struct FILE;
 class CHBByteArray;
 struct CGManeuverTile;
 struct CGManeuverPath;
-
-struct CGManeuverPosition {
-    int m_x;
-    int m_y;
-};
 
 struct CGManeuver {
     enum Kind { TurnLeft = 1, TurnRight = 2, Roundabout = 3, Destination = 4 };
@@ -22,10 +18,17 @@ struct CGManeuver {
     int isCombined() const { return isCombinedBefore() || isCombinedAfter(); }
 
     unsigned short m_id;
-    CGManeuverPosition m_positions[4];
-    unsigned short m_24;
+    int m_pointX;
+    int m_pointY;
+    int m_entryX;
+    int m_entryY;
+    int m_exitX;
+    int m_exitY;
+    int m_centreX;
+    int m_centreY;
+    unsigned short m_length;
     unsigned m_distanceToNext;
-    unsigned short m_2c;
+    unsigned short m_radius;
     unsigned m_flags;
     int m_34;
     unsigned char m_state;
@@ -38,6 +41,7 @@ public:
     int contains(unsigned short id) const __asm__("FUN_08d56644");
     void select(const CGManeuverTile *tiles, unsigned amount, unsigned maxDistance, unsigned char mode,
                 int withRoundabouts, int ignoreInfo) __asm__("FUN_08d56834");
+    void write(unsigned id, FILE *file, unsigned char amount) const __asm__("FUN_08d56f94");
     int findNextIntersection(const CGManeuverTile *tiles, int amount, int &bottom, int &top, int &left, int &right,
                              unsigned short *ids, unsigned char &combination, const CGManeuverPath &path,
                              unsigned minimumRadius) const __asm__("FUN_08d56b3c");

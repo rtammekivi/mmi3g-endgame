@@ -131,6 +131,7 @@ private:
     void processRequestEvent(const CGHydraEvent &event) __asm__("FUN_08c84170");
     void processResponseEvent(const CGHydraEvent &event) __asm__("FUN_08c84398");
     void processAttributeEvent(const CGHydraEvent &event) __asm__("FUN_08c85944");
+    int getNavigablePosition(int &position) const __asm__("FUN_08c8415e");
     Request &addRequest(CGClientConsumer *consumer)
     {
         Request &request = m_requests[m_requestIndex++];

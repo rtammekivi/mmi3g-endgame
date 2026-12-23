@@ -8,6 +8,8 @@
 class CGHeapHandle;
 class CGHeapRequest;
 
+int gdbHeapTime() __asm__("FUN_080b6a08");
+
 class CGHeapObject {
 public:
     CGHeapObject();
@@ -18,7 +20,7 @@ public:
     virtual void object4();
     virtual void object5(CGHeapObject *next);
     virtual void object6();
-    virtual void object7();
+    virtual void object7(CGHeapRequest *request);
     virtual void object8();
     virtual void object9();
     virtual void object10();
@@ -26,7 +28,9 @@ public:
     static void operator delete(void *object) __asm__("FUN_080b6afc");
     void unlock() __asm__("FUN_080b6ffc");
     void setLoaded() __asm__("FUN_080b6ef0");
+    void shrink(unsigned size, int owner) __asm__("FUN_080b744c");
     void moveTo(CGHeapHandle &handle) __asm__("FUN_080b7354");
+    void touch() { m_4[0] = gdbHeapTime(); }
     char *end() { return reinterpret_cast<char *>(this) + m_objectSize; }
 
 private:
@@ -59,6 +63,7 @@ class CGHeapReference {
 public:
     CGHeapReference() : m_object(0) {}
     CGHeapReference(CGHeapObject *object) : m_object(0) { set(object); }
+    explicit CGHeapReference(const CGHeapObject *object);
     CGHeapReference(const CGHeapReference &other);
     CGHeapReference(CGHeapHandle &handle);
     CGHeapReference(CGHeapHandle &handle, CGHeapListener *listener, int owner, int index);
@@ -81,6 +86,9 @@ public:
     int startRequest(CGHeapRequest *request, int owner, CGHeapObject *object) __asm__("FUN_080b8f90");
     int waitForRequest(int owner) __asm__("FUN_080b91d4");
     void finishRequest() __asm__("FUN_080b8ccc");
+    void lock() __asm__("FUN_080b8ccc");
+    void unlock() __asm__("FUN_080b8cdc");
+    void assign(CGHeapObject *object) __asm__("FUN_080b8dbc");
     CGHeapObject *object() const { return m_object; }
     int isPending() const { return m_token != 0; }
 
