@@ -19,7 +19,7 @@ int CGGRLineContainer::draw(CGGRLineContext *context)
             if (index <= 2)
                 drawLines(index, context);
             else
-                drawThinLines(index, context);
+                drawThinLines(index, *context);
             if (m_transform)
                 m_transform->resetScale(context, 1);
         }

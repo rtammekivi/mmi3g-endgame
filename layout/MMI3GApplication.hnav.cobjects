@@ -10643,3 +10643,4 @@ split src/MMI3GApplication/mapviewer/CGDrawJob_drawSegments.cc
 split src/MMI3GApplication/mapviewer/CGDrawJob_findCarPoint.cc
 split src/MMI3GApplication/mapviewer/CGDrawJob_determineCarPos.cc
 split src/MMI3GApplication/mapviewer/CGGRNamingJob.cc
+split src/MMI3GApplication/mapviewer/CGGRLineContainer_drawThinLines.cc

@@ -106,6 +106,8 @@ struct CGGRTexturePoint {
 };
 
 struct CGGRLine {
+    const CGGRLine *nextThin() const { return m_nextThin; }
+
     int m_0;
     CGGRLine *m_next;
     CGGRLine *m_nextThin;
@@ -248,7 +250,7 @@ public:
     virtual void build(CGGRLineContext *context);
     virtual void moveOffsets(int distance);
     virtual void drawLines(int index, CGGRLineContext *context) __asm__("FUN_09320c9c");
-    virtual void drawThinLines(int index, CGGRLineContext *context) __asm__("FUN_09320e48");
+    virtual void drawThinLines(int index, CGGRLineContext &context) __asm__("FUN_09320e48");
 
 protected:
     int m_4;
