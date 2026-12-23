@@ -21,9 +21,7 @@ as=("$bu/gas/as-new" -little)
 ld=$bu/ld/ld-new
 
 if [ ! -d "$sqlite" ]; then
-    mkdir -p "$root/.cache/src"
-    [ -f "$sqlite_tgz" ] || curl -sSfL -o "$sqlite_tgz" "$sqlite_url"
-    echo "$sqlite_sha  $sqlite_tgz" | sha256sum -c --quiet
+    "$root/tools/fetch_src.sh" "$sqlite_tgz" "$sqlite_sha" "$sqlite_url"
     t=$sqlite.tmp
     rm -rf "$t"
     mkdir -p "$t/top"
