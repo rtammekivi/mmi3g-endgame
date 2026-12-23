@@ -9580,3 +9580,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   (`0x214` against `0x1d4`), which no source shape could have fixed (MMI3GApplication recorder `processCarKombiEvent`).
   An argument register that already holds a value read earlier (`mov.l @(28,r8),r6` for the id of a `switch`) says
   that value is a variadic argument of a later trace call (`trace.error(text, msg->m_id)`).
+- An indexed load `mov.w OFF,r1; mov r7,r0; mov.l @(r0,r1),r1` (offset in `r1`, the object pointer copied to `r0`)
+  against ours `mov.w OFF,r0; mov.l @(r0,r7),r1` says the member sits at a nonzero offset inside a struct that the
+  source reached through a reference: `ref().field` makes the offset pseudo a pointer variable (`reg/v/f`), so it
+  loses the `R0_REGS` index preference and reload moves the object pointer instead. A member at offset 0 of the
+  referenced struct, or a plain member, keeps the offset in `r0`. Split the class's members into the sub-struct and
+  read through an accessor that returns it by reference.
