@@ -71,6 +71,7 @@ private:
 
 class CGAccessorMap {
 public:
+    CGAccessorMap();
     virtual ~CGAccessorMap();
 
     int getAccessorToLoad(unsigned long long &index) __asm__("FUN_0935609c");
