@@ -43,10 +43,32 @@ struct SGGlobeCorner {
 };
 
 struct SGGlobeVector {
+    float x() const { return m_x; }
+    float y() const { return m_y; }
+    SGGlobeVector() {}
     SGGlobeVector(float x, float y) : m_x(x), m_y(y) {}
+    SGGlobeVector(const SGGlobeVector &other) : m_x(other.m_x), m_y(other.m_y) {}
+    SGGlobeVector &operator=(const SGGlobeVector &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        return *this;
+    }
 
     float m_x;
     float m_y;
+};
+
+struct SGGlobeHeightArea {
+    float x() const { return m_x; }
+    float y() const { return m_y; }
+    float width() const { return m_width; }
+    float height() const { return m_height; }
+
+    float m_x;
+    float m_y;
+    float m_width;
+    float m_height;
 };
 
 struct SGGlobeRange {
@@ -343,6 +365,7 @@ public:
     void setVisible(const SGGlobeWindow &window) __asm__("FUN_092e0bb8");
     int heightAt(float &height, const SGGlobeVector &position, const SGGlobeTile &tile) const __asm__("FUN_092e1524");
     int heightAt(float &height, const SGGlobeVector &position) const __asm__("FUN_092e1894");
+    void cellAt(int &x, int &y, const SGGlobeVector &position, int level) const __asm__("FUN_092e091c");
     void toMap(SGGlobePoint &point) const __asm__("FUN_092e1fd8");
     void fromMap(SGGlobePoint &point) const __asm__("FUN_092e204c");
     void unitsToMap(SGGlobePoint &point) const __asm__("FUN_092e20c0");
@@ -369,9 +392,13 @@ private:
     double m_tileHeight;
     int m_7544[2];
     CGGlobeLabels m_labels;
-    int m_7568[9];
+    int m_7568;
+    SGGlobeHeightArea m_heightArea;
+    int m_7588[4];
     CGGlobeTileList m_visibleTiles;
-    int m_7620[8];
+    int m_7620[6];
+    float m_heightScale;
+    int m_7648;
     int m_level;
     int m_7656[2];
     void *m_vertices;
