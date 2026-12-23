@@ -30,6 +30,11 @@ private:
 
 typedef CGSceneryContainerPointer<CGSceneryContainer> CGSceneryTilePointer;
 
+struct CGCityOrigin {
+    int m_x;
+    int m_y;
+};
+
 struct CGCityBuildingSize {
     float m_radius;
     float m_height;
@@ -50,7 +55,7 @@ public:
     virtual void v10();
     virtual void v11();
     virtual void v12();
-    virtual void v13();
+    virtual void drawSides(const CGSceneryScreenPoint &direction) __asm__("FUN_0936434c");
     virtual void v14();
     virtual int findBuilding(unsigned long long id, CGCityBuildingSize &size) __asm__("FUN_09363424");
     virtual int hasFreeMemory() const = 0;
@@ -88,7 +93,7 @@ protected:
     CGCityTextures m_textures;
     int m_292;
     CGSceneryPoint m_scale;
-    int m_308[2];
+    CGCityOrigin m_origin;
     CGSceneryTextureId m_texture;
     int m_isTextureActive;
     CGCityMaterialColors m_material;

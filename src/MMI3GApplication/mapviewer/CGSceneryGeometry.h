@@ -49,6 +49,17 @@ struct CGSceneryBuffer {
 
 struct CGSceneryScreenPoint {
     CGSceneryScreenPoint() : m_x(0), m_y(0) {}
+    CGSceneryScreenPoint(float x, float y) : m_x(x), m_y(y) {}
+    float x() const { return m_x; }
+    float y() const { return m_y; }
+    CGSceneryScreenPoint operator-(const CGSceneryScreenPoint &other) const
+    {
+        return CGSceneryScreenPoint(m_x - other.m_x, m_y - other.m_y);
+    }
+    CGSceneryScreenPoint operator*(float factor) const
+    {
+        return CGSceneryScreenPoint(m_x * factor, m_y * factor);
+    }
     CGSceneryScreenPoint(const CGSceneryScreenPoint &other) : m_x(other.m_x), m_y(other.m_y) {}
     ~CGSceneryScreenPoint() {}
     CGSceneryScreenPoint &operator=(const CGSceneryScreenPoint &other)
@@ -62,6 +73,8 @@ struct CGSceneryScreenPoint {
     float m_y;
 };
 
+template <> const CGSceneryScreenPoint &CHBList<CGSceneryScreenPoint>::operator[](int index) const;
+
 struct CGSceneryOutline {
     CGSceneryOutline();
     ~CGSceneryOutline() {}
@@ -72,6 +85,9 @@ struct CGSceneryOutline {
 
 struct CGSceneryPoint {
     CGSceneryPoint() : m_x(0), m_y(0), m_z(0) {}
+    float x() const { return m_x; }
+    float y() const { return m_y; }
+    float z() const { return m_z; }
     int isSame(const CGSceneryPoint &other, float tolerance) const __asm__("FUN_093c73d4");
 
     float m_x;
@@ -91,9 +107,14 @@ struct CGSceneryObject {
     CGSceneryPoint m_centre;
     CGSceneryPoint m_size;
     CGSceneryBox m_box;
-    int m_60[5];
+    int m_60[2];
+    float m_top;
+    int m_72;
+    float m_elevation;
     CGSceneryNamingHint m_hint;
 };
+
+template <> const CGSceneryOutline &CHBList<CGSceneryOutline>::operator[](int index) const;
 
 struct CGSceneryOutlines : CHBList<CGSceneryOutline> {
     CGSceneryOutlines();
