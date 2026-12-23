@@ -3,6 +3,7 @@
 
 #pragma interface
 #include "CGMapNameIcon.h"
+#include "CGMapNameManagerLists.h"
 #include "CGMapNamingTileCollection.h"
 #include "CHBList.h"
 #include "CHBString.h"
@@ -11,6 +12,7 @@
 class CGMapStyleHandler;
 class CGMapStyles;
 class CGMapStyleTopTarget;
+class CNavLocation;
 
 struct SGMapTargetReference {
     SGMapTargetReference() : m_x(0), m_y(0), m_type(1), m_number(0), m_id(0) {}
@@ -313,6 +315,7 @@ public:
                               SGMapNameShapeInfo &info) __asm__("FUN_0927f1f0");
     SGMapNameSource *findCity(unsigned long long tile, unsigned element) __asm__("FUN_0927fda8");
     SGMapNameSource *findCity(const CHBString &text) __asm__("FUN_09280008");
+    void findStreet(const CNavLocation &location, CGMapNameElements *elements) __asm__("FUN_0928603c");
     void traceTmcSigns() __asm__("FUN_0928216c");
     int nextName(unsigned short tile) __asm__("FUN_0927f8a4");
     SGMapNameCandidate *takeCandidates(int isSorted) __asm__("FUN_0927f9cc");

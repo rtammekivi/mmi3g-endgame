@@ -4,6 +4,7 @@
 #pragma interface
 #include "CGMapNameArray.h"
 #include "CGMapNameIconContainer.h"
+#include "CGMapNameManagerLists.h"
 #include "CHBList.h"
 #include "CHBTrace.h"
 
@@ -15,6 +16,7 @@ class CGMapNameValidator;
 class CGMapStyleHandler;
 class CGMapViewSurface;
 class CHBString;
+class CNavLocation;
 
 class CGMapSelectionListener {
 public:
@@ -164,6 +166,8 @@ public:
                     const SGMapNameSize &size, CGMapViewSurface *surface, int color, int style) __asm__("FUN_0928f8dc");
     void collectArea(void *texts, const CGMapDrawContext &context, CGMapObjectSelection &selection, const SGMapNamePoint &position,
                      const SGMapNameSize &size, CGMapViewSurface *surface, int color, int style) __asm__("FUN_0928b664");
+
+    int selectElement(const CNavLocation &location, int kind, CGMapNameElements *elements) __asm__("FUN_0928fd08");
 
 private:
     CGMapNameValidator *validator() { return (CGMapNameValidator *)&m_vtables[2]; }

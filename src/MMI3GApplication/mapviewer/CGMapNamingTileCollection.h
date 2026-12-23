@@ -72,6 +72,7 @@ public:
     int flags(unsigned short index) const { return m_count > index ? m_tiles[index].m_flags : m_tiles[0].m_flags; }
     int isMap(unsigned short index) const { return index < m_count && m_tiles[index].m_kind == SGMapNamingTile::KindMap; }
     const int &isLoaded(unsigned short index) const { return m_count > index ? m_tiles[index].m_4 : m_tiles[MaxTiles - 1].m_4; }
+    const int &level(unsigned short index) const { return m_tiles[index].m_level; }
     unsigned long long id(unsigned short index) const { return m_tiles[index].m_id; }
     int isPoi(unsigned short index) const { return index < m_count && m_tiles[index].m_kind == SGMapNamingTile::KindPoi; }
     unsigned firstElement(unsigned short index) const { return index < m_count ? m_tiles[index].m_first[0] : 0xffffffff; }

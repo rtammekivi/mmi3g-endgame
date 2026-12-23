@@ -6,11 +6,12 @@
 
 struct SGMapNameElement {
     int operator>(const SGMapNameElement &other) const __asm__("FUN_0927e108");
-    SGMapNameElement() : m_tile(0), m_8(0), m_12(0) {}
+    SGMapNameElement() : m_tile(0), m_level(0), m_element(0) {}
+    SGMapNameElement(unsigned long long tile, int level, int element) : m_tile(tile), m_level(level), m_element(element) {}
 
     unsigned long long m_tile;
-    int m_8;
-    int m_12;
+    int m_level;
+    int m_element;
 };
 
 struct CGMapNameElementCompare : CHBCompareKeys<SGMapNameElement> {
@@ -18,5 +19,7 @@ struct CGMapNameElementCompare : CHBCompareKeys<SGMapNameElement> {
     CGMapNameElementCompare(const CGMapNameElementCompare &) {}
     ~CGMapNameElementCompare() {}
 };
+
+typedef CHBSortedList<SGMapNameElement, CGMapNameElementCompare> CGMapNameElements;
 
 #endif
