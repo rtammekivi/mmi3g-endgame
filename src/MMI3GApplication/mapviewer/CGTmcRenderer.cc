@@ -7,7 +7,7 @@ extern const CHBTraceInfo traceCreate __asm__("d_09d8a82c");
 extern const char workerThreadName[] __asm__("s_09a0f5c0");
 
 CGTmcRenderer::CGTmcRenderer()
-    : m_40(0), m_hasNewRoads(0), m_hasNewSigns(0), m_thread(workerThreadName, 1), m_source(0), m_level(0)
+    : m_40(0), m_hasNewRoads(0), m_hasNewSigns(0), m_thread(workerThreadName, 1), m_source(0), m_styles(0)
 {
     CHBTrace trace(&traceCreate);
 }
@@ -19,7 +19,7 @@ int CGTmcRenderer::updateRoads(const int *isAborted)
         CGTmcRoadList roads;
         m_isAborted = isAborted;
         m_isUpdated = 0;
-        m_source->findRoads(m_tiles, m_level, roads, m_filter);
+        m_source->findRoads(m_tiles, m_styles, roads, m_filter);
         if (!*isAborted) {
             CGSyncMutexLock lock(&m_roadMutex);
             m_hasNewRoads = roads.count() > 0 || m_roads.count() > 0;
@@ -38,7 +38,7 @@ int CGTmcRenderer::updateSigns(const int *isAborted)
         CGTmcArea area;
         for (int i = 0; i < m_tiles.count(); i++)
             area.unite(m_tiles.at(i)->m_area);
-        m_source->findSigns(area, m_level, signs);
+        m_source->findSigns(area, m_styles, signs);
         if (!*isAborted) {
             CGSyncMutexLock lock(&m_signMutex);
             m_hasNewSigns = m_signs.count() > 0 || signs.count() > 0;

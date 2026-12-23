@@ -10603,3 +10603,5 @@ split src/MMI3GApplication/mapviewer/CGGRResetBufferJob.cc
 split src/MMI3GApplication/mapviewer/CGGRMutexOperations.cc
 split src/MMI3GApplication/mapviewer/CGGRLineContainerVBOTextured.cc
 split src/MMI3GApplication/mapviewer/CGTmcRenderer.cc
+split src/MMI3GApplication/mapviewer/CGTmcRoad.cc
+split src/MMI3GApplication/mapviewer/CGTmcRenderer_drawRoads.cc

@@ -32,6 +32,7 @@ struct CGTmcTileList {
 struct CGTmcRoadList {
     CGTmcRoadList();
     ~CGTmcRoadList();
+    const struct CGTmcRoad &at(int index) const __asm__("FUN_09333020");
     void swap(CGTmcRoadList &other) __asm__("FUN_09332aa8");
     int count() const { return m_count; }
 
@@ -59,12 +60,18 @@ private:
     int m_0[5];
 };
 
+class CGTmcStyles {
+public:
+    const class CGTmcRoadStyle *findStyle(const unsigned short *events, int count, int start, int end) const
+        __asm__("FUN_0926e240");
+};
+
 class CGTmcSource {
 public:
     int isEnabled() const __asm__("FUN_093496e0");
-    void findRoads(const CGTmcTileList &tiles, int level, CGTmcRoadList &roads, CGTmcRoadFilter &filter)
+    void findRoads(const CGTmcTileList &tiles, const CGTmcStyles *styles, CGTmcRoadList &roads, CGTmcRoadFilter &filter)
         __asm__("FUN_0935162c");
-    void findSigns(const CGTmcArea &area, int level, CGTmcSignList &signs) __asm__("FUN_0934ddd0");
+    void findSigns(const CGTmcArea &area, const CGTmcStyles *styles, CGTmcSignList &signs) __asm__("FUN_0934ddd0");
 };
 
 class CGTmcWorkerThread {
@@ -100,6 +107,7 @@ public:
     ~CGTmcRenderer();
     int updateRoads(const int *isAborted) __asm__("FUN_09332ad4");
     int updateSigns(const int *isAborted) __asm__("FUN_09332c08");
+    void drawRoads(class CGTmcRoadProjection *projection, int target, int state) __asm__("FUN_09333208");
     int takeSigns(CGTmcSignList &signs) __asm__("FUN_09334994");
 
 private:
@@ -116,7 +124,7 @@ private:
     int m_264[32];
     int m_isUpdated;
     CGTmcSource *m_source;
-    int m_level;
+    const CGTmcStyles *m_styles;
     CGSyncMutex m_roadMutex;
     CGSyncMutex m_signMutex;
 };
