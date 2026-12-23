@@ -9136,7 +9136,13 @@ split src/MMI3GApplication/mapviewer/CGMapColorTools_conversions.cc
 split src/MMI3GApplication/mapviewer/GMapFloatTools.cc
 split src/MMI3GApplication/mapviewer/GMapSegmentRegions.cc
 split src/MMI3GApplication/mapviewer/GMapTriangleTools.cc
+split src/MMI3GApplication/mapviewer/GMapGeometryTools_areas.cc
+split src/MMI3GApplication/mapviewer/GMapGeometryTools_points.cc
 split src/MMI3GApplication/mapviewer/GScenerySegmentRegions.cc
+split src/MMI3GApplication/mapviewer/CGSceneryArea_intersection.cc
+split src/MMI3GApplication/mapviewer/CGCollector_layerLists.cc
+split src/MMI3GApplication/mapviewer/CGCollector_layers.cc
+split src/MMI3GApplication/mapviewer/CGCollector_tiles.cc
 split src/MMI3GApplication/mapviewer/NG3D.cc
 split src/MMI3GApplication/mapviewer/CGLetterImageCache.cc
 split src/MMI3GApplication/mapviewer/CGLetterImageCreator_pixels.cc
