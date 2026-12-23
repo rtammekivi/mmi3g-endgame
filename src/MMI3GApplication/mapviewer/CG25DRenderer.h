@@ -119,6 +119,7 @@ public:
     void beginFog() __asm__("FUN_0930d0a0");
     void setLights() __asm__("FUN_0930cbf4");
     void drawLight() __asm__("FUN_0930d264");
+    void visibleArea(CHBList<SGVisibleCorner> &corners, int &scale, const CGGlobeCamera &camera) const __asm__("FUN_093106b0");
     void cycleFade(int isEnabled) __asm__("FUN_0930c528");
 
 private:

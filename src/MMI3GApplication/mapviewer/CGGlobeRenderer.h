@@ -18,6 +18,8 @@ class CGSurfaceQnx;
 class CGGlobeRendererBase;
 struct SGPolygonTile;
 struct SGPolygonVertex;
+struct SGPolygonVector;
+struct SGFacePosition;
 class CGImageFactory;
 class CGAGLQnx;
 class CGGRImageInstanceGroup;
@@ -178,6 +180,7 @@ struct SGGlobeTile {
 struct SGGlobePose {
     const short &heading() const { return m_heading; }
     const SGGlobePosition &center() const { return m_center; }
+    const SGGlobePosition &position() const __asm__("FUN_08d30c80");
     const float &zoom() const { return m_zoom; }
 
     SGGlobePosition m_center;
@@ -406,6 +409,9 @@ public:
     float angle() const __asm__("FUN_09334eea");
     void toMap(SGGlobePosition &position, int isPerspective) const __asm__("FUN_093359e4");
     float distance() const __asm__("FUN_09334eda");
+    SGFacePosition eye() const __asm__("FUN_09335e7c");
+    SGFacePosition direction() const __asm__("FUN_093358c0");
+    void visibleCorners(SGPolygonVector *corners, int isFlat) const __asm__("FUN_09335f64");
 
     const SGGlobePose &pose() const { return m_pose; }
     const SGGlobePosition &offset() const { return m_offset; }
@@ -461,6 +467,15 @@ struct SGGlobeStyles {
     SGGlobePosition m_lightPosition;
     CScreenPoint m_carsorPosition;
     int m_isCarsorFixed;
+};
+
+struct SGVisibleCorner {
+    SGVisibleCorner();
+    SGVisibleCorner(const CScreenPoint &position, const float &scale);
+    ~SGVisibleCorner();
+
+    CScreenPoint m_position;
+    float m_scale;
 };
 
 class CGGlobeTunnels {

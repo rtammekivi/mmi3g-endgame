@@ -63,6 +63,7 @@ public:
     void fromMap(SGGlobePoint &point) const __asm__("FUN_093078f4");
     void unitsFromMap(SGGlobePoint &point) const __asm__("FUN_0930785c");
     void transform(SGGlobePosition &position) const __asm__("FUN_09307624");
+    void visibleArea(CHBList<SGVisibleCorner> &corners, int &scale, const CGGlobeCamera &camera) const __asm__("FUN_0930a254");
     void cleanupSurface() __asm__("FUN_09306f20");
 
 private:
