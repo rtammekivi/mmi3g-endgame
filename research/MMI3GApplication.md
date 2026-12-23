@@ -3192,7 +3192,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     own pseudo), and one reload register (`r1` for ours `r3`) in the trace of case 2, probably a consequence.
     Ruled out for that: `data[size - 1]` instead of `end[-1]` (15 to 25), `end` set in two steps or inside the
     CRC expression (9), the CRC read in two statements (31), eight orders of `end`, `received`, `payload`,
-    `length` (9 to 19).
+    `length` (9 to 19), `data` as a local copy of the parameter (9). In our build both slots carry their
+    variable (`data+0`, `end+0` in the flow2 dump) and the load is first in line order only after sched2.
   - `0898b7ec` (`CTelephonyCallListsImpl::updateMELists`, the call list response, 1457 instructions): drafted, same
     size and frame, about 200 lines differ once r0-r3 are ignored, nearly all of it which scratch register reload
     takes. The firmware's reload registers go round r1, r2, r3; the draft never needs a third one, so its ring is
