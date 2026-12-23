@@ -8507,11 +8507,6 @@ split src/MMI3GApplication/ndr/CNdrInfoEvent.cc
 split src/MMI3GApplication/ndr/CNdrPresCtrl.cc
 split src/MMI3GApplication/ndr/CNdrServiceClientBase_onMessage.cc
 split src/MMI3GApplication/ndr/CNdrServiceProxy.cc
-split src/MMI3GApplication/most/CRACFunctionBlock.cc
-split src/MMI3GApplication/most/CPhonebookDeviceBlock.cc
-split src/MMI3GApplication/most/CObjectPushDeviceBlock.cc
-split src/MMI3GApplication/most/CMmeRemoteBlock.cc
-split src/MMI3GApplication/most/CTelephoneRemoteBlock.cc
 split src/MMI3GApplication/ndr/CLibResMgr.cc
 split src/MMI3GApplication/ndr/CLibSocket.cc
 split src/MMI3GApplication/ndr/CLibNdr.cc
@@ -9047,6 +9042,11 @@ split src/MMI3GApplication/most/CMostSequencef46.cc
 split src/MMI3GApplication/moip/CMoipServerThread_shutdown.cc
 split src/MMI3GApplication/most/CNavigationFblock.cc
 split src/MMI3GApplication/most/CNavigationRemoteDevice.cc
+split src/MMI3GApplication/most/CTelephoneRemoteBlock.cc
+split src/MMI3GApplication/most/CMmeRemoteBlock.cc
+split src/MMI3GApplication/most/CObjectPushDeviceBlock.cc
+split src/MMI3GApplication/most/CPhonebookDeviceBlock.cc
+split src/MMI3GApplication/most/CRACFunctionBlock.cc
 split src/MMI3GApplication/most/CNavRecordLists.cc
 split src/MMI3GApplication/mme/CMixerGraph.cc
 split src/MMI3GApplication/most/CMostMethoddf3.cc
