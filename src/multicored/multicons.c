@@ -303,6 +303,45 @@ multifile_t *multifile_init(multifile_t *mf)
     return mf;
 }
 
+int multicons_fill(multicons_t *mc, const char *data, int size, buffer_t *buf)
+{
+    int room = buf->size - buf->used;
+    int n = 0;
+    int out = 0;
+    int esc = 0;
+    char c;
+    char *dst = buf->data;
+
+    if (mc != NULL) {
+        if (size <= room)
+            room = size;
+        for (; room - esc > n; mc->escaped = 0) {
+            n++;
+            c = data[out + n - esc - 1];
+            if (c == (char)mc->escape && !mc->escaped) {
+                memcpy(&dst[buf->used + out], &data[out - esc], n);
+                out += n;
+                room -= n;
+                n = 0;
+                if (buf->size - (buf->used + out) <= 0) {
+                    buf->used += out;
+                    mc->escaped = 1;
+                    return out - 1;
+                }
+                dst[buf->used + out] = mc->escape;
+                room--;
+                esc++;
+                out++;
+            }
+        }
+        memcpy(&dst[buf->used + out], &data[out - esc], n);
+        out += n;
+        buf->used += out;
+        mc->escaped = 0;
+    }
+    return out - esc;
+}
+
 void multicons_set_state(multicons_t *mc, unsigned int level)
 {
     if (mc == NULL)
