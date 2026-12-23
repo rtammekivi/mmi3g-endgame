@@ -230,6 +230,8 @@ object nearest .text 0002be48 0002bec8
 object init_types_multi .text 0002d174 0002d444
 object release_obj13 .text 0002d540 0002d66c
 object reset_filter .text 0002d66c 0002d714
+object get_gain_param .text 0002df48 0002e214
+object set_gain_param .text 0002e214 0002e4b4
 object field_ptr_2c .text 0002e4b4 0002e4e0
 object periodogram_step .text 0002e4e0 0002e654
 object release_tree .text 0002e654 0002e6e8
