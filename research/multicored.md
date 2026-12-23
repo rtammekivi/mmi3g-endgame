@@ -42,7 +42,17 @@ Halfwords that differ in brackets.
 - `multicons_output` `08045f40` (130): `r12`/`r13`/`r14` rotated between verbosity address, switched flag and next
   pointer.
 - `log_index_open` `08048160` (67): the index words are read through a walking pointer. `log_toggle_open` `08048ce0`
-  (107): two zero registers, 12-byte frame. `log_check_wrap` `08049ce0` (139): `last_offset` in `r5`, copied for the sum.
+  (107): two zero registers, 12-byte frame.
+- `log_check_wrap` `08049ce0`: the code up to the first debug print matches with `if (log->index_fd < 0 || log->fd <
+  0) return -1; if (log->size >= log->last_offset + log->block_size) { block = log_get_block_no(log,
+  log->last_offset); if (log->flags & 0x1000000) return -1; MC_DEBUG(0, 0x20000, ..., log->last_offset,
+  log->last_block, block); if (log->last_block == block) { next = (log->size > log->last_offset + log->block_size ||
+  log->size == 0) ? log->last_offset + log->block_size : 0; if (log_get_block_no(log, next) <= block) { log->flags |=
+  1; return 0; } } } else { MC_DEBUG(0, 0x20000, ..., log->size, log->last_offset + log->block_size); } if (log->flags
+  & 1) log->flags ^= 1; return -1;`. Left: the firmware keeps the `last_block == block` arm inline and has the
+  flag-clearing tail last with its own epilogue, ours puts the tail inline and the arm behind it; and the firmware
+  copies `log` to `r8` right after the second push with `mov #-1,r0` in the slot of the first branch, ours has the
+  copy in that slot. Ruled out: the size test inverted, `goto` to the tail, a success flag tested after the if/else.
 - `console_parse` `08058020` (98): the firmware strength-reduces the command loop (pointers into `names` and
   `handlers`), ours recomputes `commands + i * 4`. Needed: the new length in a local, stored in each arm. Ruled out:
   `for`, `while` and `do` forms, a pointer to `commands`, a local handler pointer, plain `if` traces.
