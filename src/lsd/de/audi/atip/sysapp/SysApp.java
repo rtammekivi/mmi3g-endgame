@@ -671,14 +671,10 @@ HMIApplication {
             this.logSysAppMain.log(10000000, "SysApp.updateRevolution( %1 )", (long)n);
             this.getEngineState().setValue(n > 0 ? 1 : 0);
             this.getEngineState().setStatus(n > 0 ? 1 : 0);
-            AndroidAutoLink.revolution(n);
         }
     }
 
     public void updateAudioParkingSystemActive(boolean bl, int n) {
-        if (n == 1) {
-            AndroidAutoLink.parkingAid(bl);
-        }
     }
 
     public void updateServiceCapabilities(SServiceCapabilities sServiceCapabilities, int n) {

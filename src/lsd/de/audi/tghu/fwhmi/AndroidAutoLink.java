@@ -60,8 +60,6 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     private static boolean driving;
     private static int moving = -1;
     private static int speed = -1;
-    private static int rpm = -1;
-    private static int parkingAid = -1;
     private volatile Socket client;
     private volatile boolean session;
     private volatile boolean browse = true;
@@ -467,18 +465,6 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
         }
     }
 
-    public static void revolution(int n) {
-        if (n != rpm) {
-            rpm = n;
-            AndroidAutoLink.post("RPM " + n);
-        }
-    }
-
-    public static void parkingAid(boolean bl) {
-        parkingAid = bl ? 1 : 0;
-        AndroidAutoLink.post("APS " + parkingAid);
-    }
-
     static void post(String string) {
         AndroidAutoLink link = instance;
         if (link != null) {
@@ -505,12 +491,6 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
         }
         if (speed >= 0) {
             this.send("SPEED " + speed);
-        }
-        if (rpm >= 0) {
-            this.send("RPM " + rpm);
-        }
-        if (parkingAid >= 0) {
-            this.send("APS " + parkingAid);
         }
     }
 

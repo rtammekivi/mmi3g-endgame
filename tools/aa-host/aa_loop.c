@@ -740,8 +740,17 @@ static int ch5_test(void)
 {
 	static const uint8_t single[] = { 12, 0, 1, 0, 1, 0x34, 0x12 };
 	static const uint8_t list[] = { 0, 2, 16, 0, 8, 0, 1, 0, 0x5a, 0x01, 0x00, 12, 0, 1, 0, 0, 0x02, 0x00 };
+	static const uint8_t back[] = { 3, 1, 4, 0, 2, 0, 0, 0, 0x34, 0x12 };
+	static const uint8_t ahead[] = { 3, 1, 4, 0, 1, 0, 0, 0, 0x34, 0x12 };
 	struct ch5 c;
 	int a, b;
+
+	memset(&c, 0, sizeof(c));
+	if (ch5_record(&c, ahead, sizeof(ahead)) != (CH5_REVERSE | CH5_RAW) || c.reverse ||
+	    ch5_record(&c, back, sizeof(back)) != (CH5_REVERSE | CH5_RAW) || !c.reverse ||
+	    ch5_record(&c, back, sizeof(back)) != 0 ||
+	    ch5_record(&c, ahead, sizeof(ahead)) != (CH5_REVERSE | CH5_RAW) || c.reverse)
+		return 0;
 
 	memset(&c, 0, sizeof(c));
 	a = ch5_record(&c, single, sizeof(single));

@@ -2265,7 +2265,7 @@ HMI release everything `aad` requested.
 
 ## Car data
 
-None of this has run on the car. `aa_loop` checks the sensor encoding and the `/dev/flexgps` record parser;
+What the car showed is under "Seen on the car 2026-12-23" below. `aa_loop` checks the sensor encoding and the `/dev/flexgps` record parser;
 `aa-host -g <lat>,<lon>` sends a fake car (location driving north, speed, RPM, headlights, low fuel, gear; keys `d` driving status,
 `l` headlights, `f` low fuel, `r` reverse, `+`/`-` speed) to a phone.
 
@@ -2309,7 +2309,7 @@ Tags: 1 gyro, 2 wheel ticks (RIZ), 3 wheel direction, 4 steering angle, 5 extern
 7 traction/brake, 8 outside temperature, 9 rain sensor, 10 wiper, 11 Curvetronic, 12 reverse gear, 13 speedo pulses,
 14 gear position, 15 gyro temperature, 16 3D acceleration, 0xf0 time/date, 0xff protocol.
 
-`aad` (`src/aad/ch5.c`) takes tag 12 (reverse gear, byte 0 nonzero) for the gear sensor and logs tag 8's raw byte
+`aad` (`src/aad/ch5.c`) takes tag 3 (wheel direction, any byte 2) and tag 12 (reverse gear, byte 0 nonzero) for the gear sensor and logs tag 8's raw byte
 (`ch5: outside temperature raw 0x..`), whose scale is unknown: `ndr` itself ignores it and stores -80.
 
 Unlike `/dev/flexgps`, the channel takes several readers. `dev-ipc` (asm, K0257) gives each read open its own
@@ -2317,9 +2317,9 @@ cursor into the channel's receive ring: its OCB allocator (0x8049f00) calls 0x80
 reader slot and starts it at the ring's write position; `io_read` (0x8049c60) returns the message at that cursor
 (0x8048160) and advances only that cursor (0x80481e0). No open is refused for a second client ("Client count
 changed (ch:%u, old:%u, new:%u)" is its trace). On the car `aad` logs `ch5: reading /dev/ipc/ioc/ch5` at every
-start with `ndr` running (all logs of 2026-12-16) and never an open or read error. It has not logged `ch5: reverse`
-or the temperature yet, so either this car's IOC does not send tags 8 and 12 (`ndr` runs with `-rev=wheel`, the
-direction from tag 3) or the second reader gets no data: not told apart yet.
+start with `ndr` running (all logs of 2026-12-16) and never an open or read error. The second
+reader gets the data, and this car's IOC does not send tags 8 and 12 (`ndr` runs with `-rev=wheel`, the direction
+from tag 3).
 
 What `ndr` does with the gear and brake tags (data offsets after the 4-byte header):
 
@@ -2362,18 +2362,17 @@ model is `MMI 3G High`.
 ### Sensors
 
 `AndroidAutoLink` forwards car data to `aad` on the control socket; `aad` keeps the last values and hands them to each
-new session. Service discovery advertises driving status and night always, and location, speed, RPM, lights, low fuel and gear once
+new session. Service discovery advertises driving status and night always, and location, speed, lights, low fuel and gear once
 `aad` has a source for them (the GPS device or channel 5 opened, or a line received).
 
 | Android Auto sensor | Source | Line |
 |---|---|---|
 | 1 location | `/dev/flexgps` (above, altitude from `hMSL`); else `DSINavigationListener.updateSoPosPosition` (needs the navigation running), altitude from `updateSoHeight` | `POS <lat> <lon>`, `ALT <m>` |
 | 3 speed | `PosPosition.speed` (cm/s) with each position; `DSICarServiceListener.updateVelocity` in `SysApp` instead once it sends a value, which it never did on the car | `POS`, `SPEED <n>` |
-| 4 RPM | `DSICarServiceListener.updateRevolution` in `SysApp` | `RPM <n>` |
 | 6 fuel | `DSICarServiceListener.updateFuelWarning` in `SysApp`: only `low_fuel` (field 3); level and range are not on the HMI side | `FUEL 0\|1` |
 | 10 night | headlights on, the same rule as the stock map's automatic day/night (`switchMapAccordingToExternLight`) | `LIGHT 0\|1` |
 | 13 driving status | `SysApp.updateTVVelocityThreshold`: the speed threshold of the stock TV/DVD lock; above it, all restrictions (31) | `DRIVE 0\|1` |
-| 8 gear | IOC channel 5 tag 12: reverse (102) while engaged; else park (101) below the car menu's speed threshold, drive (100) above it | (`aad`), `MOVING 0\|1` |
+| 8 gear | IOC channel 5 tag 3 (a wheel at 2, backwards) or tag 12: reverse (102); else park (101) below the car menu's speed threshold, drive (100) above it | (`aad`), `MOVING 0\|1` |
 | 7 parking brake | `SysApp.updateCarVelocityThreshold`: the speed threshold that locks the stock seat and car menus on the move; below it, true | `MOVING 0\|1` |
 | 17 light | `DSICarServiceListener.updateExternLightActive` (`SysAppActivator` now subscribes CarService attribute 18): headlight 2 on, 1 off | `LIGHT 0\|1` |
 
@@ -2423,17 +2422,14 @@ fb returns the same values with the door open and closed), indicators and hazard
 satellites (sensor 21) and compass (2) are left out: aasdk has no event field for 21, and the location carries the
 bearing.
 
-Drive test (branch `aa-car-data`, all in `/tmp/aad.log`; nothing below is sent to the phone differently yet, except speed):
+Seen on the car 2026-12-23:
 
-- Speed: `sensors 0x...` has bit 3 (`0x2015a`) once a position arrived, `pos:` shows `car <10 x speed>`, and the value
-  matches the speedometer.
-- RPM: `car: RPM <n>` at engine off, idle and 3000 rpm. The emulator's 0 or 1 comes from reading MMI3GApplication;
-  no car log has the value.
-- Reverse: `car: APS <0|1>` (`updateAudioParkingSystemActive`, CarService attribute 13) and `ch5: tag 3 ...` (2 =
-  backwards) in R standing, in R rolling, back in D, and with the parking aid button pressed in D.
-- Tag 15: `ch5: tag 15 ...` once a minute, two s16 LE in 0.1 degrees C. Compare with the cluster's outside temperature
-  right after a cold start and 20 minutes later. Logs so far: 28 to 54, the second always 1 to 3 above the first,
-  rising from 51.1 to 54.3 over 20 minutes of one boot.
+- Speed: the first position on the move had speed 1416 (51 km/h), and the session's sensor mask had speed (bit 3).
+- Reverse: tag 3 went to `02 00 00 00` for 16 s of reversing and back to 01. CarService's
+  `updateAudioParkingSystemActive` (attribute 13) went true 0.8 s earlier and false 0.5 s later; it is the parking aid's
+  state, so `aad` uses tag 3. Whether tag 3 already says 2 in R before the car rolls is not known.
+- `updateRevolution` is 1 while the engine runs, at 51 km/h too, so there is no RPM to send.
+- Tag 15 is the unit's own temperature: 29.2 to 34.2 C in the first 5 minutes with 5.5 C outside.
 
 On the car, check: `/tmp/aad.log` shows `sensors 0x...` per session and, with `ndr` stopped, `gps: fix ...` lines;
 Android Auto's Maps follows the car position (stand still with the phone's own GPS off); whether `SPEED` matches the

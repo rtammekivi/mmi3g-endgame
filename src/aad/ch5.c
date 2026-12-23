@@ -5,7 +5,7 @@
 #define HDR 4
 #define TRAILER 2
 
-enum { TAG_OUTSIDE_TEMP = 8, TAG_REV_GEAR = 12 };
+enum { TAG_DIRECTION = 3, TAG_OUTSIDE_TEMP = 8, TAG_REV_GEAR = 12 };
 
 static unsigned le16(const uint8_t *p)
 {
@@ -29,17 +29,26 @@ static unsigned raw(struct ch5 *c, int tag, const uint8_t *msg, unsigned len)
 	return CH5_RAW;
 }
 
+static unsigned set_reverse(struct ch5 *c)
+{
+	int rev = c->reverse_gear || c->backwards;
+	unsigned changed = !(c->have & CH5_REVERSE) || rev != c->reverse ? CH5_REVERSE : 0;
+
+	c->reverse = rev;
+	c->have |= CH5_REVERSE;
+	return changed;
+}
+
 static unsigned item(struct ch5 *c, int tag, const uint8_t *msg, unsigned len)
 {
 	unsigned changed = raw(c, tag, msg, len);
 
 	if (tag == TAG_REV_GEAR && len >= 1) {
-		int rev = msg[0] != 0;
-
-		if (!(c->have & CH5_REVERSE) || rev != c->reverse)
-			changed |= CH5_REVERSE;
-		c->reverse = rev;
-		c->have |= CH5_REVERSE;
+		c->reverse_gear = msg[0] != 0;
+		changed |= set_reverse(c);
+	} else if (tag == TAG_DIRECTION && len >= 1 && len <= 4) {
+		c->backwards = memchr(msg, 2, len) != NULL;
+		changed |= set_reverse(c);
 	} else if (tag == TAG_OUTSIDE_TEMP && len >= 1) {
 		if (!(c->have & CH5_OUTSIDE_TEMP) || msg[0] != c->outside_temp_raw)
 			changed |= CH5_OUTSIDE_TEMP;

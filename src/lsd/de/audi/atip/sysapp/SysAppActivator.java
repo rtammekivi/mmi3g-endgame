@@ -155,7 +155,7 @@ extends AbstractFrameworkActivator {
                 if (this.deviceName.equals((org.dsi.ifc.carservice.DSICarService.class).getName())) {
                     DSICarService dSICarService = (DSICarService)SysAppActivator.this.bundleContext.getService(serviceReference);
                     SysAppActivator.this.dsiCarService = dSICarService;
-                    short[] sArray = new short[]{2, 8, 7, 9, 3, 7, 8, 9, 10, 11, 12, 13, 17, 16, 18};
+                    short[] sArray = new short[]{2, 8, 7, 9, 3, 7, 8, 9, 10, 11, 12, 17, 16, 18};
                     try {
                         SysAppActivator.this.dsiCarService.setNotification(sArray, (DSIListener)SysApp.getInstance());
                     }

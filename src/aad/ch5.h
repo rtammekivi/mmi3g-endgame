@@ -13,6 +13,8 @@ enum { CH5_REVERSE = 1 << 0, CH5_OUTSIDE_TEMP = 1 << 1, CH5_RAW = 1 << 2 };
 
 struct ch5 {
 	int reverse;
+	int reverse_gear;
+	int backwards;
 	int outside_temp_raw;
 	unsigned have;
 	unsigned seen;
