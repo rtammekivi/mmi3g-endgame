@@ -17,15 +17,19 @@ the asm-first link (ld 2.16.1, `hashorder split`).
 
 ## Parked
 
-- `io_devctl_starter` (`0x08043c74`, 1964 bytes), the only Harman function left in asm. The closest draft is 8 bytes
-  long with about 110 halfwords off: the prologue, argument checks and the switch's compare tree match, the case bodies
+- `io_devctl_starter` (`0x08043c74`, 1964 bytes), the only Harman function left in asm. The closest draft has the exact
+  size and 97 differing lines: the prologue, argument checks and the switch's compare tree match, the case bodies
   differ in scratch registers and in which cases share their `status = ...` tail.
-  - Best case order: PACKAGE_COUNT, INTERFACE_COUNT, GET_CONFIGID, WAIT_INTERFACES, GET_PACKAGE_INFO, COMMAND, VERSION,
+  - Best case order: INTERFACE_COUNT, PACKAGE_COUNT, GET_CONFIGID, WAIT_INTERFACES, GET_PACKAGE_INFO, COMMAND, VERSION,
     GET_PACKAGE_INFO_BLK, WAIT_ALL_PKG_STATE, GET_PKG_INTERFACE_INFO, `default`. GET_PKG_INTERFACE_INFO behind the others
     is what counts (166 to 120).
   - Best local order: `pOcb info res cfg changed dcp interface processes itab packages status ret ptab`; `status`
     is spilled. `changed`, `interface` or the three tables declared inside their case are worse.
-  - The "Package not avail" debug block of GET_PACKAGE_INFO_BLK stands inline in the firmware and out of line in ours:
-    forcing that one branch to 50% or less in a diagnosis compiler gives the exact size. The spelling is not found.
-  - No effect or worse: swapped `if`/`else` arms, `EOK` against `status` for `ret_val`, store order of the wait state,
-    `i++` in the `startmgr_updatePackage` argument, an early return for the NULL checks.
+  - The "Package not avail" debug of GET_PACKAGE_INFO_BLK stands inline in the firmware, so its branch has even odds:
+    `if (config.verbose > 5) { utils_debug(...); } else goto wait; wait:` gives that and the exact size.
+  - `mov #-1,r2` for `status` right after another use of `r2` was not renamed, so its store was already a shared tail
+    before regrename: PACKAGE_COUNT, VERSION, GET_PACKAGE_INFO and one EINVAL of GET_PKG_INTERFACE_INFO reload `status`
+    in `r2`, `default` in `r1`. Ours differ in PACKAGE_COUNT (`r3`), VERSION (`r1`) and `default` (`r0`).
+  - No effect or worse: swapped `if`/`else` arms, `EOK` against `status` for `ret_val`, `SETIOV` against `_RESMGR_PTR`,
+    any order of the stores behind the `memset`s and of the wait state, `i++` in the `startmgr_updatePackage`
+    argument, an early return for the NULL checks, another probability for any single branch.
