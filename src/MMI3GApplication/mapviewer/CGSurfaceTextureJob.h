@@ -22,9 +22,12 @@ struct SGSurfaceTextureArea {
 class CGSurfaceTextureJob {
 public:
     CGSurfaceTextureJob(int priority);
+    int render(struct SGGRDrawContext &context) __asm__("FUN_093614d0");
 
 private:
-    int m_0[10];
+    int m_0[2];
+    class CGSurfaceTexturePrimitive *m_first;
+    int m_12[7];
 };
 
 class CGSurfaceTexturePrimitive {

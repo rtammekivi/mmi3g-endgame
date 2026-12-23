@@ -10853,3 +10853,4 @@ split src/MMI3GApplication/mapviewer/CGXmlWriter_begin.cc
 split src/MMI3GApplication/mapviewer/CGSurfaceTexManager.cc
 split src/MMI3GApplication/mapviewer/CGSurfaceTexManager_textures.cc
 split src/MMI3GApplication/mapviewer/CGSurfaceAreaList_copy.cc
+split src/MMI3GApplication/mapviewer/CGSurfaceTextureJob.cc
