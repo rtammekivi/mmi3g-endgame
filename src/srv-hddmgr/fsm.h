@@ -174,7 +174,7 @@ extern int fsmGradientReported __asm__("d_08056a68");
 
 int hddMgrCountDevs(void) __asm__("FUN_08044270");
 int hddMgrDetachAll(void) __asm__("FUN_08044464");
-int hddMgrFindServer(const char *path, pid_t pid, char *buf, int size, void *arg) __asm__("FUN_080455c4");
+int hddMgrFindServer(const char *name, pid_t pid, char *buf, unsigned size, pid_t *server) __asm__("FUN_080455c4");
 int hddMgrAttachPaths(void) __asm__("FUN_08045a5c");
 int hddMgrWaitForPartitions(int timeout, int *pending) __asm__("FUN_08045b14");
 int hddMgrMountPartitions(int mode, int *mounted, unsigned *mask) __asm__("FUN_08045cd8");

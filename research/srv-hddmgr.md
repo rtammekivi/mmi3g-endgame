@@ -28,17 +28,15 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
 
 ## Parked
 
-- The device array grow (`0x80454cc`): the original's second loop strength-reduces `&devs[i].id` and
-  `&devs[i].ocbList` into two pointers (`@r3`, `@r2`, `@(4,r2)` for `attached`), and `realloc`'s result and `idx`
-  sit in `r9` and `r10`. Mine either multiplies every pass (`devs[i]`) or walks one `dev` pointer with `dev + 64`
-  bases; a `head = &devs[i].ocbList` pointer does match the original's `+ 92` stores in the first loop and the
-  in-range path.
-- The `/proc/mount` server lookup (`0x80455c4`): the original puts "Hasn't found server" after "Linked name is too
-  long", far from the `readdir` test, and the success `sprintf` behind both; it loads every call address from the
-  pool. Mine keeps the error blocks in source order and holds `hddMgrLogError` and `closedir` in `r9`/`r10` (a
-  `for (;;)` or `goto` loop; `while` rotates the `readdir` test to the bottom). The strings and argument order
-  match (`*path != '/' ? "/" : ""`).
-
+- `hddMgrFindServer` (`0x80455c4`, the `/proc/mount` server lookup): both `sprintf` prefixes, the head and the tail match
+  (`if (strlen(path) < size) { strncpy(...); return EOK; } return ENAMETOOLONG;` after the loop). The original's loop pass
+  moves "Linked name is too long" and then "Hasn't found server" into the barrier between the two arms of the last
+  `sprintf`'s `?:`, so both sit in the loop, in that order, and no barrier may follow the `?:`. Closest: `while (!found)`
+  with `if (entry == NULL) { if (count == 0) {error; return errno;} } else count++;`, then `if (entry != NULL) { if (name,
+  sscanf and pid fit) found = 1; if (found) { *server = pid; length check } } else { hasn't found; return ENOENT; }`,
+  which keeps the length error in place and computes `entry->d_name` again after the loop. With the `count != 0` error
+  first and `if (found)` at the end of the loop both errors move, but in the wrong order, and the hoisting pass shares
+  `hddMgrLogError` and `closedir`. Ruled out: `for (;;)` with `break`s, `entry = NULL` for rejected names, a name pointer.
 - `hddMgrMountUnblock` (`0x8048344`): all matches but `ctp` and `err`, which swap `r10` and `r9`. The shape is `int err =
   EOK;`, one `||` check, a `for (;;)` over `hddMgrQueueForEach` with `ret != EOK` first (`-5`: `state = 2; err =
   MsgError_r(...); break;`, not `EINTR`: log and count) and `state = 3; err = EOK; break;`, `else state = 1`, then a

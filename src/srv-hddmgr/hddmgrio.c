@@ -1229,7 +1229,57 @@ void hddMgrClientCred(hddmgr_t *mgr, resmgr_context_t *ctp, int ioflag)
 }
 
 int hddMgrDevAlloc(hddmgr_t *mgr, int id) __asm__("FUN_080454cc");
-int hddMgrFindServer(const char *path, pid_t pid, char *buf, int size, void *arg) __asm__("FUN_080455c4");
+int hddMgrDevAlloc(hddmgr_t *mgr, int id)
+{
+    struct hddmgr_attr *devs;
+    struct hddmgr_attr *old;
+    int count;
+    int size;
+    int i;
+    struct hddmgr_ocb **head;
+
+    if (mgr == NULL)
+        return 0;
+    count = mgr->f4a8[0].f0;
+    old = mgr->f4a8[0].devs;
+    if (id < 0)
+        return 0;
+    if (count <= id) {
+        size = (id + 1) * sizeof(*devs);
+        devs = realloc(old, size);
+        if (devs == NULL)
+            return 0;
+        if (old == NULL) {
+            memset(devs, 0, size);
+            for (i = 0; i <= id; i++) {
+                devs[i].id = -1;
+                devs[i].attached = 0;
+                head = &devs[i].ocbList;
+                *head = NULL;
+            }
+        }
+        mgr->f4a8[0].devs = devs;
+        mgr->f4a8[0].f0 = id;
+        for (i = 0; i <= id; i++) {
+            if (i > count) {
+                devs[i].id = -1;
+                devs[i].attached = 0;
+                devs[i].ocbList = NULL;
+            } else if (devs != old) {
+                head = &devs[i].ocbList;
+                if (*head != NULL)
+                    (*head)->prev = head;
+            }
+        }
+    } else {
+        if (old[id].attached != 0)
+            return 0;
+        old[id].id = -1;
+        head = &old[id].ocbList;
+        *head = NULL;
+    }
+    return 1;
+}
 
 int hddMgrAttachPath(hddmgr_t *mgr, const char *name, int attached, int lookup) __asm__("FUN_08045858");
 int hddMgrAttachPath(hddmgr_t *mgr, const char *name, int attached, int lookup)
