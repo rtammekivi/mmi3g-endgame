@@ -2850,6 +2850,12 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `replaced = 1` is set through r2. Ruled out: `||`, inverted `&&` with swapped blocks, `continue`, a stored flag,
   split `if`s, both orders of the loop locals, a ternary chain, an `else if` chain, nested `if`s, a `while` loop and
   a `break` out of the tests. The `||` form matches everything else.
+  Cause, from the dumps: classic gcse makes the simulated-storage trace call use the pseudo of the first trace call's
+  address (`Replacing the source in insn 212 with reg 189`), as in the firmware, but ours also replaces the address of
+  the "replaced" trace inside the `j` loop (insn 288). That stretches the pseudo over the loop (4 refs, 156 insns), it
+  loses its register and reload loads the address at every use. In the firmware the loop's trace loads its own address,
+  so a second computation of that address must reach it, or it is not available on one path into the loop.
+  `-fno-gcse` is not it (33 lines). Draft (16 lines): `out/drafts/retry881ex/CPhonebookDeviceClient_switch.cc`.
 - **`089a291c`** (`CPhonebookDownloadCtrl` constructor): the temporary names for the two device clients share one stack
   slot in the firmware (frame 8), ours get one each (frame 12). Ruled out: implicit conversion, explicit
   `CHBString(...)`, by-value and `const &` name parameter.
