@@ -48,6 +48,9 @@ extern const char addDirectoryFiles2ListIgnoreFileText[] __asm__("s_0987b0dc");
 extern const char canTAddFilesFromText[] __asm__("s_0987b104");
 extern const char removeEntryFromListIdxOutOfBoundsText[] __asm__("s_0987b144");
 extern const char removeEntryFromListNumberOfDatabasesOutText[] __asm__("s_0987b174");
+extern const char removeDirectoryFromListAndText[] __asm__("s_0987b1c8");
+extern const char couldNotOpenFileText[] __asm__("s_0987b1b0");
+extern const char openedFileFdSizeText[] __asm__("s_0987b248");
 extern const char setDatabaseNameNameIs0Text[] __asm__("s_0987b26c");
 extern const char cannotSetDbNameBecauseText[] __asm__("s_0987b288");
 extern const char setDatabaseNameNameIsNotAText[] __asm__("s_0987b2b8");
@@ -97,8 +100,9 @@ static inline long long seekCdmFile(int file, long long offset, int origin)
 {
     CDM_ERRNO = 0;
     long long result = lseek64(file, offset, origin);
+    int error = CDM_ERRNO;
     if (result < 0)
-        CDM_TRACE(cdmError, cdmLseek64ErrorText, file, offset, origin, strerror(CDM_ERRNO));
+        CDM_TRACE(cdmError, cdmLseek64ErrorText, file, offset, origin, strerror(error));
     return result;
 }
 
@@ -364,6 +368,49 @@ void CCdmDatabaseFiles::removeFile(int index)
     } else {
         CDM_TRACE(cdmError, removeEntryFromListNumberOfDatabasesOutText, m_count);
     }
+}
+
+int CCdmDatabaseFiles::openFiles()
+{
+    int i;
+    const char *name;
+    if (getCdmJobManager()->m_queue.isPending())
+        return m_count;
+    if (m_count > 0 && m_count <= MAX_FILES) {
+        for (i = 0; i < m_count; i++) {
+            name = m_files[i].m_name;
+            if (getCdmPathType(name) == CDM_PATH_DIRECTORY) {
+                CDM_TRACE(cdmInfo, removeDirectoryFromListAndText, name);
+                removeFile(i);
+                addDirectoryFiles(m_files[i].m_name);
+            }
+        }
+        if (checkConsistency() == 1) {
+            switch (m_kind) {
+            case KIND_SINGLE:
+            case KIND_MULTIPLE:
+            case KIND_IMAGE:
+                for (i = 0; i < m_count; i++) {
+                    m_files[i].m_size = -1;
+                    name = m_files[i].m_name;
+                    m_files[i].m_file = openCdmFile(name);
+                    if (m_files[i].m_file == -1) {
+                        CDM_TRACE(cdmError, couldNotOpenFileText, m_files[i].m_name);
+                        sleepTicks(50);
+                        return -1;
+                    }
+                    SFile *file = &m_files[i];
+                    updateSize(file);
+                    file->m_size = seekCdmFile(m_files[i].m_file, 0, 2);
+                    readCdmFile(m_files[i].m_file, &m_files[i].m_region, REGION_SIZE, REGION_OFFSET);
+                    CDM_TRACE(cdmInfo, openedFileFdSizeText, m_files[i].m_name, m_files[i].m_file, m_files[i].m_size);
+                }
+                break;
+            }
+        }
+    }
+    m_current = -1;
+    return m_count;
 }
 
 int CCdmDatabaseFiles::areFilesReadable()
