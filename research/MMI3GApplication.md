@@ -5823,3 +5823,18 @@ Differences are the number of instructions of the best draft that differ. The fl
   the first arm (limits at 4, size at 24), and most other lines are offsets that follow from it. The top also sets `r12` to 0 before the branch, which the
   second arm stores into its size. Settled: the counters set after `displaySize`, the display area as a pointer passed to inline tests returning `int`,
   `first` as two ints, one `m_signs` reload before the three loops. Ruled out: strict aliasing and seven other flags.
+
+## Map renderers (0x92f0000-0x931ffff, `mapviewer/CGGR*`, `mapviewer/CG3DRenderer*`)
+
+- 092f1f18 (`CGGRTemporaryLine::setPosition`): 10 of 246 lines. The firmware keeps the point size 12 in r11 from before
+  the `next == previous` test to `points[previous]`, ours loads it into r1 at each use. Ruled out: forms of the
+  same-place test, a const size local, 30 single flags.
+- 092f5e4c (`CG3DRenderer::heightAt` over a mesh): 8 of 406 lines. The smallest area `1e-7f` is loaded as a float and
+  widened at run time, ours is a double constant. Ruled out: literal, inline function or parameter, const, volatile
+  and plain float locals (a local in the loop does widen, but shifts the registers: 263 lines).
+- 092f97bc (`CG3DRenderer::heightOffset`): 8 of 332 lines. The tunnel lookup as an inline helper copies the trace
+  pointer into r9 once more than the firmware; written in place with a `goto` the copy goes but the flat test differs.
+- 092f9a54 (`CG3DRenderer::updateHeightScale`): 74 lines, registers only: the firmware keeps the widened offset in dr12,
+  the scale's address in r11, the next scale's in r8, shrink in r12, raise in r13.
+- 092fa2e4 (`CG3DRenderer::heightAt` with a hint): 12 lines: the place of the first trace's text load, and `add #-4,r15`
+  ahead of the nested `tileIndex` call.
