@@ -68,7 +68,7 @@ firmware file.
   stub with a `noinline` declaration and an `__asm__ volatile ("")` body (without it GCC drops calls whose result
   is unused); one called through the PLT (`StarRecSCF_CheckNextLine`, `GetKeyInfo`) is a global stub with the real
   prototype.
-- `FUN_00012c10` (SCF): size right, 50 instructions differ. Structure: `return 7` in all three failures (`*cnt = 0;
+- `FUN_00012c10` (SCF): size right, 48 instructions differ. Structure: `return 7` in all three failures (`*cnt = 0;
   return 7;` after the `realloc`, no `else`). The firmware has `cnt` in r13, `v` in r9, `k` r10, `h` r11 and `value`,
   `rc`, `added` and the array pointer in the frame (0, 4, 8, 12). That allocation needs `v`'s variable to be set once
   more while `cnt`, the array pointer and the first `h + 64` are live: with `v = stringpool_add(h->e.spool, k); if (v ==
@@ -76,6 +76,9 @@ firmware file.
   `mov r0,r9` and the copy `mov r9,r10` and stores r9 into the array, the firmware has only `mov r0,r10` in the branch's
   slot and stores r10 (the set of `v` was dead by flow2, so the copy read r0 in the same block as the call); and
   `key` stays in r1 up to `k = key` in the firmware (`mov r5,r1` ... `mov r1,r5; mov r1,r10`), ours copies r5 to r10.
+  With `v = stringpool_add(...); r = 0; k = v; if (k == 0)` (a dead store keeps cse from swapping the two sets) the
+  copy is in the call's block and comes out as the firmware's `mov r0,r10` in the slot, but `mov r0,r9` stays ahead of
+  the branch because the register copy pass makes the array store read r9, the older copy (48 instructions).
   Ruled out: the copy directly behind the call or in the test (`k = v = ...`, `v = ...; k = v; if (k == 0)`: cse folds
   it and the allocation is the plain one, array pointer in r13 and a 12-byte frame), `v` for the `realloc` result
   (takes r8), `v = value` or `v = 0` in the declaration, `value` reused, any declaration order, a `volatile` array
