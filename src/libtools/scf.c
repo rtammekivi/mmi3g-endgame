@@ -110,8 +110,86 @@ static int FUN_000122f0(struct SCF *h)
 
 static int FUN_000123c4(struct SCF *h, struct SCFCol *c, const char *s)
 {
-    __asm__ volatile ("");
-    return 0;
+    int rc = 0;
+    unsigned n;
+    if (c->str != 0) {
+        StarRec_PAL_sprintf(h->e.msg, s_column_s_is_already, c->name);
+        rc = 14;
+    } else {
+        n = 0;
+        if (StarRecUniConv_UTF8ToX(h->e.conv, s, 0, &n) != 0) {
+            StarRec_PAL_sprintf(h->e.msg, s_data_are_not_in);
+            rc = 17;
+        } else {
+            int quote = 0;
+            unsigned len = StarRec_PAL_strlen(s);
+            const unsigned char *p = (const unsigned char *)s;
+            unsigned extra = 0;
+            if (*p == ' ' || *p == '\t' || *p == '"' || *p == '\\' || (c->w4 == 1 && *p == '#')) {
+                quote = 1;
+                if (*p == '"' || *p == '\\')
+                    extra = 1;
+                p++;
+            }
+            if (*p != 0) {
+                unsigned cnt = 0;
+                while (*p != 0) {
+                    switch (*p) {
+                    case '"':
+                    case '\\':
+                        cnt++;
+                        break;
+                    default:
+                        if (*p == (unsigned char)h->sep)
+                            quote = 1;
+                        break;
+                    }
+                    p++;
+                }
+                p--;
+                if (*p == ' ' || *p == '\n')
+                    quote = 1;
+                if (quote == 1)
+                    extra += cnt;
+            }
+            if (h->e.cap - h->e.e64 < len + extra + 3) {
+                unsigned size = (h->e.e64 + len + extra + 128) / 4 * 4;
+                char *q = internStarRec_PAL_realloc(h->e.e68, size);
+                if (q != 0) {
+                    unsigned i;
+                    for (i = 0; i < h->e.cols; i++) {
+                        if (h->e.tbl[i].str != 0)
+                            h->e.tbl[i].str = q + (h->e.tbl[i].str - h->e.e68);
+                    }
+                    h->e.e68 = q;
+                    h->e.cap = size;
+                    h->e.e72 = size;
+                    if (h->csize == 1)
+                        h->e.e72 = size / 2;
+                    else if (h->csize == 2)
+                        h->e.e72 = size / 4;
+                } else {
+                    StarRec_PAL_strcpy(h->e.msg, s_not_enough_memory);
+                    rc = 7;
+                }
+            }
+            c->str = h->e.e68 + h->e.e64;
+            if (quote == 1)
+                h->e.e68[h->e.e64++] = '"';
+            p = (const unsigned char *)s;
+            while (*p != 0) {
+                if (quote == 1) {
+                    if (*p == '"' || *p == '\\')
+                        h->e.e68[h->e.e64++] = '\\';
+                }
+                h->e.e68[h->e.e64++] = *p++;
+            }
+            if (quote == 1)
+                h->e.e68[h->e.e64++] = '"';
+            h->e.e68[h->e.e64++] = 0;
+        }
+    }
+    return rc;
 }
 
 static int FUN_00012618(struct SCF *h, int idx, const char *name, int flags)
@@ -880,7 +958,73 @@ int StarRecSCF_WriteOrgDataLine(struct SCF *h, const char *line)
     return rc;
 }
 
-PARK(StarRecSCF_WriteDataLine);
+static inline int scf_check_line(struct SCF *h)
+{
+    int err = 0;
+    unsigned i;
+    for (i = 0; i < h->e.cols; i++) {
+        struct SCFCol *c = &h->e.tbl[i];
+        if (c->str == 0) {
+            err = 6;
+            StarRec_PAL_sprintf(h->e.msg, s_column_d_s_is, i + 1, c->name);
+            break;
+        }
+        if ((*(unsigned char *)c->str == 0 || *(unsigned char *)c->str == *(unsigned char *)&h->sep) && ((c->w1 ^ 1) & 1)) {
+            err = 6;
+            StarRec_PAL_sprintf(h->e.msg, s_missing_data_for_column, i + 1, c->name);
+            break;
+        }
+    }
+    return err;
+}
+
+int StarRecSCF_WriteDataLine(struct SCF *h)
+{
+    int rc = 2;
+    char sep[2];
+    if (h != 0) {
+        if (h->kind8 == 4) {
+            unsigned j;
+
+            rc = scf_check_line(h);
+            if (rc == 0) {
+                unsigned len;
+                unsigned n = 0;
+                *h->e.wbuf = 0;
+                sep[0] = h->sep;
+                sep[1] = 0;
+                for (j = 0; j < h->e.cols; j++) {
+                    len = StarRec_PAL_strlen(h->e.tbl[j].str);
+                    if (n + len + 2 >= h->e.wcap) {
+                        h->e.wcap = (n + len + 2) * 12 / 10;
+                        h->e.wbuf = internStarRec_PAL_realloc(h->e.wbuf, h->e.wcap);
+                        if (h->e.wbuf == 0) {
+                            h->e.wcap = 0;
+                            rc = 7;
+                        }
+                    }
+                    if (rc == 0) {
+                        StarRec_PAL_strcat(h->e.wbuf, h->e.tbl[j].str);
+                        n += len;
+                        if (j < h->e.cols - 1) {
+                            StarRec_PAL_strcat(h->e.wbuf, sep);
+                            n++;
+                        }
+                    }
+                }
+                if (rc == 0)
+                    rc = FUN_0001285c(h);
+            }
+            for (j = 0; j < h->e.cols; j++)
+                h->e.tbl[j].str = 0;
+            h->e.e64 = 0;
+        } else {
+            rc = 3;
+            StarRec_PAL_strcpy(h->e.msg, s_unable_to_write_in);
+        }
+    }
+    return rc;
+}
 
 int StarRecSCF_SetColumnDataByIndex(struct SCF *h, unsigned idx, const char *s)
 {
