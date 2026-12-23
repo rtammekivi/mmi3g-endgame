@@ -1488,6 +1488,10 @@ Parked:
   fields in the order playlist, name, entry, content filter, track, flat. Ruled out for `r10`: a local or `if`/`else`
   for the filter string (shares the register from the browse mode trace on), two calls, `!= 0` in the ternary, the
   volume check as an inline function, inline accessors for `findMedium` (by reference, by value, with a local).
+  Retry: the gcse dump of ours has the chain (browse mode trace from the first trace, content filter from browse mode,
+  directed sync from content filter). Classic gcse replaces a set only when exactly one computation reaches it
+  (`computing_insn`), so in the firmware two reached the content filter trace or the browse mode one was not a
+  computation of its own; no source form that does it was found.
 - Parked: `08785260` (`CPIPodPlayerPresCtrl::onPositionUpdate`, matches except `this` and the played track position swap `r10`/`r9`; the playlist request takes the entry count as its argument; one more read of the played position gives the firmware's registers, but local references and pointers for its fields did not); 38 flags and 30 branch weights change nothing).
 - Parked: `08770adc` (`CPMediaListCtrl::onMediastores`, matches except the order around `readMedium(rows, device, slot, medium)`: the firmware loads `rows` before it stores the 64-bit temporary of `slot`, ours after; named locals, an inline conversion, pointer and reference arguments did not change it).
 - Parked: `0878097c` (`CPMMEPlayerPresCtrl::onFileNotFound`, matches except the search loop: the firmware tests the count against a separate zero before the loop and has the found block after it; a `goto` out of the loop gives the block but not the zero, a flag, an index helper and `break` give neither). Retry: the zero is its own register (`mov #0,r1; cmp/ge r2,r1` with `mov #0,r12` for the counter in the slot), so the entry test does not read the counter; `if (media.size() > 0)` around the loop gives `cmp/pl`. Also ruled out: `do`/`while` with the pre-test, a search loop followed by `if (i < media.size())` or by `if (i >= media.size()) return;`, an early `return` inside the loop, an index local set at the match, a found flag in the loop condition.
@@ -2608,6 +2612,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   tested as `started == 1` gives the `cmp/pl`, and `((started == 1) & (state != 1)) || (((started != 1) & (state == 1)) != 0)`
   the rest; `!= 0` on the first half too drops the `extu.b` but folds `and; tst` into one `tst`. Result variables, inline
   helpers, variable types, about 700 spellings of the first half and single flags don't give `and; tst` alone.
+  Retry: 54 more forms of the first half (operands in place, named `int` and `bool` halves, `> 0`, which gives
+  `cmp/pl` for the state test too) ruled out.
 - `COnOffPresCtrl` (`car/COnOffPresCtrl.h`): the class layout shared by the `COnOffPresCtrl_*.cc` units: 23 direct
   bases (vtable group `0x96a69f0`, the `COnOffProxy` MOST client at `+748` has its second vptr at `+764`), the
   proxies from `+1140`, the FSM at `+1204`. The pointer at `+1140` is the `COnOffDevCtrl` (`worker`, read as
@@ -3293,6 +3299,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     no `SImode` pseudo equal to 0 in the table when `number = 0` is expanded. Ruled out: flag types (promoted to `SImode`),
     declaration order and scope, inline zeros, the two as a `for` initialiser, the flag set or read through an inline helper
     by reference or pointer and `*&flag` (the address is folded away before cse).
+    Retry: the pair as a two-`int` struct lives in one `DImode` pseudo, and then the zero for `number` is the
+    firmware's fresh one, but the pair is stored as two word sets with the constants in `r0`/`r3` (60 lines; the
+    firmware's `r1`/`r2` with base `r0` is what two spilled `int` pseudos give). The members assigned one by one are
+    zeroed at function entry (78), a brace initialiser of constants is copied from `.rodata`, a struct with a constructor
+    or three members lives in the frame (206, 242), a `volatile` flag is 93. So the flag is a plain `int`.
   - `0861f2cc` (`CSWDLDevCtrlProgress::onFlashEvent`): rewritten from the listing, 188 lines, 14 with one empty asm. The
     second branch is a rank tie: the job reference (4 refs over 98 insns) takes `r13` from the address of `m_button` (6 over
     148), which the firmware keeps there with the job in a frame slot. One more insn in the job's range, or three in the
@@ -3945,6 +3956,8 @@ Parked functions, with the best attempt and what was ruled out:
     tested as `if (sameOpacity(displayable.getRestoredOpacity(screen.getID()), opacity) != 0)`: that gives the firmware's
     `movt; tst`. Ruled out: other `bool`, `int` and helper forms of the comparison and of `contains() != 1`, a do-while around
     the lock block, the display name helper by value and by reference.
+    Retry: the firmware uses `r0` as a reload register at the `getID` call of the debug block, ours never does; 44
+    spellings of the `isEnabled`, `contains` and `sameOpacity` tests change nothing.
   - `085f5834 085f58e0 085f598c 085f5a38` (`CSGDisplayManagementProxy` requests 10 to 13): the store of the value goes into the
     delay slot of the call, ours puts `mov r0,r5` there. Ruled out: store orders, inline setters by value and by reference,
     local copies, a separate event pointer, an `int` result.
@@ -3982,6 +3995,9 @@ Parked functions, with the best attempt and what was ruled out:
   (the argument), `r0` is a plain preference through the `plus` with the call result. Copy preferences are taken in
   register number order, so the firmware's pseudo also has `r0` as a copy preference (the result itself copied to
   it) or `r4` conflicts with it. The second upcast (offset not yet in a register) is the same in both.
+  Retry: also ruled out an inline function or inline member doing the upcast, a listener local (declared with or
+  before the call), a `CSGUSBSDC *` local for one or both calls, a reference wrapper and a `reinterpret_cast` done in
+  place (`r0`, but the null arm goes and `r11`/`r12` swap). Without if-conversion the value is still in `r4`.
 
 ## Browser integration (0x839-0x83c, `browser/CHBEZWorkerThread_*.cc`)
 
