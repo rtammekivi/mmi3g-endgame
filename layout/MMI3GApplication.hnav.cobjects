@@ -3546,6 +3546,7 @@ split src/MMI3GApplication/swdl/CSPHSwdlDeviceInfoCOMProxy.cc
 split src/MMI3GApplication/swdl/CASWDLSvmDtcInfo.cc
 split src/MMI3GApplication/swdl/CASWDLSvmManager_ackValue.cc
 split src/MMI3GApplication/swdl/CASWDLSvmManager.cc
+split src/MMI3GApplication/swdl/CASWDLSvmManager_reportStatus.cc
 split src/MMI3GApplication/swdl/CASWDLSendDlModeList.cc
 split src/MMI3GApplication/swdl/CASWDLStartAppList.cc
 split src/MMI3GApplication/swdl/CASWDLStartAppListUnfinishedDL.cc

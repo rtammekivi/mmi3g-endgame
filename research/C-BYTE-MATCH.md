@@ -9242,3 +9242,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **Post-increment reads folded onto a base that stays live** (`@(8,r4)` for `@r3+`): cse knows the copy; an empty
   `__asm__("" : "+r"(position))` right after it keeps the walk.
 - **A spilled local whose slot lies above that of an inlined helper's result**: declare it after the helper call (`xacGetName`, `mark`).
+- **Two argument moves swapped before a call whose result is unused** (`mov r0,r6; mov r8,r5` for `mov r8,r5; mov r0,r6`, the
+  last argument in the delay slot): the callee returns a value. Declare it `int`, not `void`
+  (`CASWDLSvmManager::reportStatus`, the error data `write`).
