@@ -9,7 +9,7 @@ extern unsigned table_lookup(int i);
 extern float level_log(float);
 extern short float_to_short(float);
 extern int float_to_int(float);
-extern int get_group_param(void *, int, unsigned *, void *) __asm__("FUN_0002ab50");
+extern int get_group_param(void *, int, unsigned *, void *);
 
 typedef struct {
     char p[12];
