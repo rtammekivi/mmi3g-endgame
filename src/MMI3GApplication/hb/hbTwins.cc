@@ -188,16 +188,3 @@ struct D0931b9e0 { ~D0931b9e0() {} int m_d[4]; };
 template CHBList<D0931b9e0>::~CHBList();
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
-
-extern const char sourceFile0936a5f4[] __asm__("d_09a183d0");
-struct E0936a5f4 { int m[3]; };
-void hbListCopy0936a5f4(E0936a5f4 *dst, const E0936a5f4 *src, int n) __asm__("FUN_0936a5f4");
-void hbListCopy0936a5f4(E0936a5f4 *dst, const E0936a5f4 *src, int n)
-{
-    if ((dst == 0 || src == 0 || n < 0) != 0) {
-        hbAssertFailed(51, sourceFile0936a5f4);
-        return;
-    }
-    while (n-- > 0)
-        dst[n] = src[n];
-}

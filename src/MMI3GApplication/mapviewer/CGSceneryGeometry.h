@@ -122,7 +122,8 @@ struct CGSceneryImage {
 };
 
 struct CGSceneryBufferPart {
-    CGSceneryBufferPart() __asm__("FUN_0936a3ac");
+    CGSceneryBufferPart();
+    CGSceneryBufferPart(int offset, int size, int count);
 
     int m_words[3];
 };
@@ -134,6 +135,10 @@ struct CGSceneryTextureId {
 
 struct CGSceneryMaterial {
     CGSceneryMaterial();
+    int isInvisible() const __asm__("FUN_0936b150");
+    int compareColors(const CGSceneryMaterial &other) const __asm__("FUN_0936af00");
+    int compare(const CGSceneryMaterial &other) const;
+    bool operator>(const CGSceneryMaterial &other) const __asm__("FUN_0936af50");
     CGSceneryMaterial &operator=(const CGSceneryMaterial &other)
     {
         m_ambient = other.m_ambient;
@@ -153,14 +158,14 @@ struct CGSceneryMaterial {
     int m_ambient;
     int m_diffuse;
     int m_specular;
-    char m_shininess;
+    unsigned char m_shininess;
     CGSceneryTextureId m_texture;
     int m_32;
     int m_36;
     int m_40;
     int m_44;
-    char m_48;
-    char m_49;
+    unsigned char m_48;
+    unsigned char m_49;
 };
 
 struct CGSceneryRange {
