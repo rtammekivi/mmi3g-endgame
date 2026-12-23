@@ -336,7 +336,6 @@ Eighth pass (sweep: `fontfileread.c` `0x6628`, `hgssend.c` `0x47570`):
 
 Parked in the eighth pass (tried, one main difference each):
 
-- `0x6724` (font stream read through a 1 KB cache): the original keeps len in r8 and the copy count in r9 (ours the reverse), and tests a constant 1 at the loop top and bottom (mov #1,r1; tst r1,r1); an ok flag local spills it
 - `0x3773c`: final boolean comes out double-negated
 
 Ninth pass (breadth sweep, `vgpathreserve.c` `0x32bf0`):
