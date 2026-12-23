@@ -127,6 +127,7 @@ public:
     int addTargets() __asm__("FUN_08cd23a4");
     int findCrossing(const CISLitLocation *location, int isDistrict, int index, char *text) __asm__("FUN_08cd2ce8");
     int readCharacter(const unsigned char **text, int *size) const __asm__("FUN_08cd4090");
+    int searchRemaining(const char *text, int size) __asm__("FUN_08cd408c");
     int openLocation(unsigned index) __asm__("FUN_08cd38c0");
     int nextRange(CISLitDatabaseIterator *iterator) __asm__("FUN_08cd4400");
     const char *getIteratorText(CISLitDatabaseIterator *iterator) __asm__("FUN_08cd31a0");
