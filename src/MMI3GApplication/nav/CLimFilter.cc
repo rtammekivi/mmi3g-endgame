@@ -377,3 +377,45 @@ CLimFilter::CLimFilter()
 {
     reset();
 }
+
+int CLimFilter::readName(char *name, int size, unsigned index) const
+{
+    int result = 0;
+    unsigned short amount = 0;
+    if (m_isList) {
+        for (CLimIterator iterator = m_list.begin(); iterator != m_list.end(); ++iterator) {
+            int kind;
+            readNameId(*iterator, &kind);
+            int category = kind;
+            if (isCategory(category)) {
+                if (amount == index) {
+                    if (category >= 17 && category <= 97) {
+                        int criterion = findCriterion(category);
+                        kind = criterion == -1 ? 1280 : criterion + 1281;
+                    }
+                    result = kind;
+                    if ((name && size) != 0) {
+                        CGtmText text;
+                        readNameText(*iterator, &text);
+                        copyLitText(name, text.getText(), size);
+                    }
+                    break;
+                }
+                amount++;
+            }
+        }
+    } else {
+        const SLimEntry *entry = m_entries;
+        for (unsigned short i = 0; (i < m_amount && !result) != 0; i++, entry++) {
+            int kind = entry->m_kind;
+            if (((kind > 1280 && kind < 4096) || (kind >= 0x4000 && kind < 0x5000)) != 0) {
+                if (amount == index) {
+                    result = m_entries[i].m_kind;
+                    copyLitText(name, entry->m_text, size);
+                }
+                amount++;
+            }
+        }
+    }
+    return result;
+}

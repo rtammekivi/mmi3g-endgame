@@ -25,7 +25,6 @@ public:
 
 int convertCoordinates(int format, int longitude, int latitude, int targetFormat, int *x, int *y) __asm__("FUN_08e81000");
 void copyLitTextRotated(const char *source, char *target, int size, int separator) __asm__("FUN_08cd0238");
-int readName(const CLimFilter *filter, char *name, int size, unsigned index) __asm__("FUN_08efd78c");
 int guidanceLanguage() __asm__("FUN_08edb268");
 void clearSearch(SLimSearch *search) __asm__("FUN_08f06468");
 void setJob(SLimSearch *search, const SLimJob *job) __asm__("FUN_08f03ef0");
@@ -267,8 +266,8 @@ int CLimFunction::readFilter(const SLimJob *job, SLimSearch *search)
     filter->getText(513, search->m_names[2], sizeof(search->m_names[2]));
     if (filter->isList())
         return readList(job, search);
-    search->m_first = readName(filter, search->m_names[0], sizeof(search->m_names[0]), 0);
-    search->m_last = readName(filter, search->m_names[0], sizeof(search->m_names[0]), 1);
+    search->m_first = filter->readName(search->m_names[0], sizeof(search->m_names[0]), 0);
+    search->m_last = filter->readName(search->m_names[0], sizeof(search->m_names[0]), 1);
     return 1;
 }
 

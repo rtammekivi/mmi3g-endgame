@@ -61,6 +61,8 @@ class CLimJobId {
 public:
     unsigned getNumber() const __asm__("FUN_08efa0a6");
     int getType() const __asm__("FUN_08efa0b6");
+    void setNumber(unsigned number) __asm__("FUN_08efa0c6");
+    void setType(int type) __asm__("FUN_08efa0d6");
 
 protected:
     unsigned m_number;
@@ -99,12 +101,14 @@ public:
     ~CLimIterator();
     CRequestItem *operator*() const __asm__("FUN_08211ab4");
     CLimIterator &operator++() __asm__("FUN_0820ed24");
+    CLimIterator operator++(int) __asm__("FUN_08efc3d4");
     int operator!=(const CLimIterator &other) const __asm__("FUN_08211210");
     int operator==(const CLimIterator &other) const __asm__("FUN_082111ec");
     CLimIterator &operator=(const CLimIterator &other) __asm__("FUN_08efd278");
 
 private:
-    int m_0[2];
+    int m_0;
+    int m_4;
 };
 
 class CLimTracer;
@@ -185,6 +189,9 @@ public:
     int next(int *kind, char *text, int size) __asm__("FUN_08efe050");
     int getLastKind() const __asm__("FUN_08efe1bc");
     int isList() const __asm__("FUN_08effb94");
+    int hasList() const __asm__("FUN_08efbfec");
+    const CLimList &getList() const __asm__("FUN_08efc000");
+    int readName(char *name, int size, unsigned index) const __asm__("FUN_08efd78c");
 
 private:
     SLimEntry m_entries[8];
@@ -406,6 +413,10 @@ struct SLimSearch {
     SLimJob *m_job;
 };
 
+struct SLimCriterionEntry {
+    int m_0[3];
+};
+
 struct SLimPoiRequest {
     SNavDataQueue *m_queue;
     int m_4;
@@ -413,10 +424,36 @@ struct SLimPoiRequest {
     short m_type;
     int m_12;
     int m_kind;
-    int m_20[7];
+    int m_x;
+    int m_y;
+    int m_nearArea;
+    int m_limit;
+    int m_skipRoute;
+    short m_40;
+    int m_language;
     int m_flags;
-    int m_52[478];
-    int m_area;
+    int m_52;
+    char m_names[3][120];
+    SLimCriterionEntry m_criteria[64];
+    short m_criterionAmount;
+    int m_1188;
+    int m_isNear;
+    char m_1196[2][120];
+    int m_1436[3];
+    char m_text[2][256];
+    int m_1960;
+    union {
+        struct {
+            int m_area;
+            int m_last;
+            int m_filterValue;
+            int m_state;
+        };
+        struct {
+            int m_1964;
+            char m_columns[34][120];
+        };
+    };
 };
 
 class CLimPoiSearcher {
@@ -433,7 +470,12 @@ public:
 
 private:
     SNavDataQueue *m_writer;
-    int m_4[6];
+    SNavDataQueue *m_results;
+    int m_8;
+    int m_12;
+    int m_area;
+    int m_isPassive;
+    int m_24;
     int m_size;
     int m_nearSize;
 };
@@ -515,6 +557,7 @@ public:
     void convertFromMost(SLimMostRequest *request) __asm__("FUN_08efaa3c");
     void convertRequest(SLimRequest *request) __asm__("FUN_08efae8c");
     int getRequest() __asm__("FUN_08efb1f8");
+    void createFunctions() __asm__("FUN_08efb584");
     void convertToMostStart() __asm__("FUN_08efb2fc");
     int handleRequest() __asm__("FUN_08efb394");
 

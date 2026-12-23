@@ -10309,6 +10309,8 @@ split src/MMI3GApplication/nav/SLimJob.cc
 split src/MMI3GApplication/nav/CLimJobTable.cc
 split src/MMI3GApplication/nav/limTrace.cc
 split src/MMI3GApplication/nav/CLimNote.cc
+split src/MMI3GApplication/nav/CLimIterator.cc
+split src/MMI3GApplication/nav/CLim_functions.cc
 split src/MMI3GApplication/navcore/acbs/CNavCoreWorkerThread.cc
 split src/MMI3GApplication/navcore/acbs/acbsChecksum.cc
 split src/MMI3GApplication/navcore/acbs/acbsTime.c
