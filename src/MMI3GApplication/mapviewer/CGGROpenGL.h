@@ -267,7 +267,7 @@ public:
     operator int *() { return m_0; }
 
 private:
-    int m_0[3];
+    int m_0[2];
 };
 
 class CGGRGraphicsState {
@@ -493,6 +493,7 @@ private:
     int m_surfaceCount;
     int m_1004;
     CGGRMutexData m_mutex;
+    int m_1016;
     CGGRGraphicsState m_plainState;
     CGGRGraphicsState m_texturedState;
     CGGRGraphicsState m_smoothState;
@@ -512,7 +513,7 @@ private:
     int m_1352;
     CGGRMutexData m_captureMutex;
     CGGRCaptureTarget *m_capture;
-    int m_1368[6];
+    int m_1368[7];
     CGGRCaptureList m_captures;
 };
 
