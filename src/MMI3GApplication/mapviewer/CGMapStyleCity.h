@@ -35,6 +35,8 @@ public:
     virtual void releaseTexture(SGMapPointDrawing *drawing);
     unsigned layoutLabels(int kind, const unsigned *text, unsigned length, SGMapCityLabel *labels, unsigned char maximalCount)
         __asm__("FUN_09277998");
+    void addText(CGMapStyleImageInitializer *initializer, const CGNamingText &text, const SGMapCityLabel *labels, unsigned char count)
+        __asm__("FUN_092784c4");
     int iconHeight() __asm__("FUN_092775ac");
     void update(int isStyleChanged, int isForced) __asm__("FUN_0927791c");
 

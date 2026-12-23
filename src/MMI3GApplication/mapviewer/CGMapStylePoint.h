@@ -98,6 +98,8 @@ public:
     void setText(const CGNamingText &text) __asm__("FUN_09270b54");
     void addText(const CGMapFont *font, unsigned color, const CScreenRect &area, int horizontal, int vertical, int first, int last,
                  int isOpaque) __asm__("FUN_09271168");
+    void addOutline(const CGMapFont *font, unsigned color, int isOpaque) __asm__("FUN_092711c4");
+    void setBackground(unsigned color) __asm__("FUN_09271210");
 
 private:
     int m_reserved[9];

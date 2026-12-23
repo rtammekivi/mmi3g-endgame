@@ -10488,3 +10488,4 @@ split src/MMI3GApplication/mapviewer/CGMapStyleCityModel.cc
 split src/MMI3GApplication/mapviewer/CGMapPrimitiveSize.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleTMCMarker.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleCity_labels.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleCity_addText.cc

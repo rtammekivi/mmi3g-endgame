@@ -7,6 +7,13 @@ struct CScreenPoint {
     CScreenPoint() {}
     CScreenPoint(int x, int y) : m_x(x), m_y(y) {}
     ~CScreenPoint() {}
+    CScreenPoint &operator=(const CScreenPoint &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        return *this;
+    }
+    CScreenPoint operator+(const CScreenPoint &other) const { return CScreenPoint(m_x + other.m_x, m_y + other.m_y); }
 
     int m_x;
     int m_y;
