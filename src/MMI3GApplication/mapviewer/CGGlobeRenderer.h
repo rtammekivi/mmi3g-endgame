@@ -64,6 +64,7 @@ struct SGGlobeHeightArea {
     float y() const { return m_y; }
     float width() const { return m_width; }
     float height() const { return m_height; }
+    SGGlobeVector size() const __asm__("FUN_092e3c3c");
 
     float m_x;
     float m_y;
@@ -362,12 +363,55 @@ private:
     int m_0[4];
 };
 
-class CGGlobeTimer {
-public:
-    ~CGGlobeTimer();
+struct SGGlobePixelOffset {
+    SGGlobePixelOffset(int x, int y) : m_x(x), m_y(y) {}
+    ~SGGlobePixelOffset() {}
+    int x() const { return m_x; }
+    int y() const { return m_y; }
 
-private:
-    int m_0[4];
+    int m_x;
+    int m_y;
+};
+
+struct SGGlobePixelRect {
+    SGGlobePixelRect(const SGGlobePixelOffset &position, const SGGlobePixelOffset &size);
+    SGGlobePixelRect(const SGGlobePixelRect &other);
+    SGGlobePixelRect &operator=(const SGGlobePixelRect &other) __asm__("FUN_080bbd40");
+    SGGlobePixelRect operator|(const SGGlobePixelRect &other) const __asm__("FUN_08d526e0");
+    int operator!=(const SGGlobePixelRect &other) const __asm__("FUN_080bc200");
+    void normalize() __asm__("FUN_080bc260");
+    SGGlobePixelRect &moveBack(const SGGlobePixelOffset &offset) __asm__("FUN_08d563fc");
+    void setPosition(int x, int y)
+    {
+        m_position.m_x = x;
+        m_position.m_y = y;
+    }
+    void setWidth(int width)
+    {
+        m_size.m_x = width;
+        normalize();
+    }
+    void setHeight(int height)
+    {
+        m_size.m_y = height;
+        normalize();
+    }
+    int width() const { return m_size.x(); }
+    int height() const { return m_size.y(); }
+
+    SGGlobePixelOffset m_position;
+    SGGlobePixelOffset m_size;
+};
+
+class CGGlobeBufferedRect : public SGGlobePixelRect {
+public:
+    CGGlobeBufferedRect();
+    ~CGGlobeBufferedRect();
+    CGGlobeBufferedRect &operator=(const SGGlobePixelRect &other)
+    {
+        SGGlobePixelRect::operator=(other);
+        return *this;
+    }
 };
 
 struct SGGlobeLayer {
@@ -401,6 +445,7 @@ public:
     void fromMap(SGGlobePoint &point) const __asm__("FUN_092e204c");
     void unitsToMap(SGGlobePoint &point) const __asm__("FUN_092e20c0");
     void unitsFromMap(SGGlobePoint &point) const __asm__("FUN_092e2168");
+    void updateBufferedRect(const SGGlobeHeightArea &area) __asm__("FUN_092e40dc");
     void drawModels() __asm__("FUN_092e38ec");
     void prepareSurface() __asm__("FUN_092e07e4");
     void createTextures() __asm__("FUN_092e2564");
@@ -437,8 +482,10 @@ private:
     int m_level;
     int m_7656[2];
     void *m_vertices;
-    int m_7668[4];
-    CGGlobeTimer m_timer;
+    int m_7668;
+    int m_isRectChanged;
+    int m_7676[2];
+    CGGlobeBufferedRect m_bufferedRect;
     int m_7700[6];
     int m_hasBuffer;
     int m_7728;
