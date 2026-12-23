@@ -10426,3 +10426,5 @@ from the final code.
 - **A global's address keeps a register although it is used twice**: it had more references at allocation. Two exits with the
   same tail (`if (ret < 0) { flag = 0; unlock(); return ret; } flag = 0; unlock(); return ret;`) merge after reload and leave
   no code, only the higher priority. Prove it first with any extra reference (`flag |= 1`).
+- **A call-saved register that is saved but only holds a scratch value**: something lived in it until after reload. An
+  otherwise unused parameter tested with two identical arms (`if (mode) f(x); else f(x);`) does that: the arms merge late.

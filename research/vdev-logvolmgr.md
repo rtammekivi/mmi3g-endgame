@@ -66,11 +66,6 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   and `to != NULL` nested with `return -1` last, both `lseek` on the written file, `from_fd > -1` but `to_fd >= 0`, both
   `close` arms first. Ruled out: arm orders, loop forms, declaration orders, a separate read count, other forms of the store
   and of the tests.
-- `tool_fsys_dismount` (08060e40): about 10 instructions. `neg r1,r0; add #0,r0` is if-conversion after combine: `int r = -1;
-  if (system(cmd) == 0) r = 0; if (r != 0) ret = -1; else ret = 0;`. Left: `memset`'s address sits in `r10`, so a pseudo
-  that crosses the `stat` call had `r10` and went away after reload. A single `ret = -28` returned at the end (`goto out`
-  behind the failed `stat`) gives that, but keeps `ret` in `r10` through the result. Ruled out: `?:`, `ret--`, `-!!x`,
-  early returns, `= { 0 }` for the buffer, pointer locals for the buffer and `st`.
 - `main` (08064200): 157 halfwords, all registers and the entry of the third inlined label lookup loop. Needed: the
   lookup's `end` after its `strlen`, a separate index for the `W` option. The switch in flag order matches.
 - `res_storagedev_if_ctl` (0805c780): 3264 bytes, drafted to about 0.91 similarity, registers and block order differ.
