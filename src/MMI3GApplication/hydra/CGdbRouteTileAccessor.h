@@ -28,6 +28,8 @@ struct SGdbRouteLine {
     int hasVectors() const { return m_element == RouteVectors; }
     int hasPoints() const { return m_element == RoutePoints; }
     int hasElement() const { return m_element >= 0; }
+    int isStartMoved() const { return m_flags & 1; }
+    int isEndMoved() const { return m_flags >> 1 & 1; }
 
     unsigned short m_first;
     unsigned short m_last;
@@ -57,6 +59,8 @@ public:
     void readBasicAttributes(unsigned elementIndex, STileBasicAttributes &attributes) const __asm__("FUN_0924d844");
     void readBoundings(unsigned elementIndex, STileRect &rect) const __asm__("FUN_0924da54");
     unsigned short readNumberOfPoints(unsigned elementIndex) const __asm__("FUN_0924dd34");
+    unsigned short copyPoints(unsigned elementIndex, unsigned short first, unsigned step,
+                              IPointsReceiver &receiver) const __asm__("FUN_0924ddf8");
 
     int m_4;
     const void *m_tile;
