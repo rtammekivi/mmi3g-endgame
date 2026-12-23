@@ -227,6 +227,7 @@ object float_round .text 00025b30 00025c24
 object frame_rms .text 00025c24 00025ca8
 object release_obj .text 00025ca8 00025d10
 object deref_call .text 00025d10 00025d40
+object resampler_ratio .text 00025d40 00025fac .rodata 0003ce7c 0003cf60
 object resample .text 00025fac 00026164
 object tone_bin .text 00026164 000262e8
 object spectral_overlap .text 000262e8 000264f4
