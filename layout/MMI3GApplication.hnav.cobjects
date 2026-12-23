@@ -5478,6 +5478,7 @@ split src/MMI3GApplication/isdb/CGdbMrdWay.cc
 split src/MMI3GApplication/isdb/CGdbRouteAdministration.cc
 split src/MMI3GApplication/isdb/CGdbRawRoute.cc
 split src/MMI3GApplication/isdb/CGdbRouteTile.cc
+split src/MMI3GApplication/isdb/CGdbRouteTileContent.cc
 split src/MMI3GApplication/isdb/CGdbRouteTileList.cc
 split src/MMI3GApplication/isdb/CGdbRouteTileCreator.cc
 split src/MMI3GApplication/isdb/CGdbConvRoute.cc
@@ -5654,6 +5655,7 @@ split src/MMI3GApplication/nav/CGdbVectorRun_merge.cc
 split src/MMI3GApplication/nav/CGdbCluster_index.cc
 split src/MMI3GApplication/nav/CGdbCluster_readTable.cc
 split src/MMI3GApplication/nav/CGdbTileElementBag_create.cc
+split src/MMI3GApplication/nav/CGdbBagContent_sections.cc
 split src/MMI3GApplication/nav/CGdbTile_stringSizes.cc
 split src/MMI3GApplication/nav/CGdbTileElementBag_names.cc
 split src/MMI3GApplication/nav/CGdbTile_indexStrings.cc
