@@ -33,7 +33,9 @@ struct Spellm {
     char r16[4];
     int numLangs;
     char *langs;
-    char r28[28];
+    char r28[16];
+    int f44;
+    char r48[8];
     int charset;
     char r60[4];
     short f64;
@@ -56,7 +58,7 @@ struct Spellm {
     void *f140;
     void *f144;
     struct SpellmRules rules;
-    char r160[4];
+    int f160;
     short f164;
     char r166[22];
     void *f188;
@@ -68,7 +70,10 @@ struct Spellm {
     void *f216;
     char r220[516];
     void **f736;
-    char r740[16];
+    char r740[4];
+    int f744;
+    int f748;
+    int f752;
     void *f756;
     void *f760;
     void *f764;

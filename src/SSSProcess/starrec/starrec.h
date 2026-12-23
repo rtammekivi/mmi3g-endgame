@@ -100,6 +100,8 @@ struct StarRecNet {
     int f84;
     int f88;
     struct StarRecHist **hist;
+    int f96;
+    void *f100;
 };
 
 struct StarRecHeader {

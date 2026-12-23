@@ -53,6 +53,20 @@ HBHashNode *HBHashTable::link(HBHashNode *bucket, int key, int value)
     return bucket;
 }
 
+void HBHashTable::init(const unsigned size)
+{
+    m_mask = size - 1;
+    m_size = size;
+    m_shrink = size > 0x400 ? size >> 1 : 0;
+    m_grow = size * 2;
+    HBHashNode *buckets = new HBHashNode[m_size];
+    m_buckets = buckets;
+    HBHashNode *stop = buckets + m_size;
+    for (HBHashNode *b = buckets; b < stop; b++)
+        b->next = 0;
+    m_count = 0;
+}
+
 HBHashNode *HBHashTable::bucket(int key)
 {
     return m_buckets + (hash(key) & m_mask);

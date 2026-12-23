@@ -8,7 +8,7 @@ typedef struct AliveGsSvc {
     void *disp;
 } AliveGsSvc;
 
-extern const char kErrorCallList[] __asm__("d_0004f790") __attribute__((visibility("hidden")));
+extern const char kErrorCallList[] __attribute__((visibility("hidden")));
 
 int CDispatcher_SendError2Router(void *d, const char *text);
 int CDispatcher_SendGCFStruct2Router(void *d, void *gcf);

@@ -29,10 +29,35 @@ public:
     virtual ~CGIrcLogEntry();
 };
 
+class CGIrcLogBase;
+
+class CGIrcLogListener {
+public:
+    CGIrcLogListener();
+    virtual void logged(CGIrcLogBase *log, CGIrcLogEntry *e) = 0;
+    virtual ~CGIrcLogListener();
+};
+
+class CGIrcLogListenerList {
+public:
+    CGIrcLogListenerList();
+    int count() const { return m_count; }
+    void *&operator[](int index) __asm__("FUN_08061ea0");
+    void append(void *const &listener) __asm__("FUN_08062044");
+    void remove(int first, int last) __asm__("FUN_08061e00");
+    int indexOf(void *const &listener) const __asm__("FUN_08061ca8");
+
+private:
+    int m_count;
+    int m_capacity;
+    void **m_data;
+    void *m_default;
+};
+
 class CGIrcLogBase {
 public:
-    CGIrcLogBase(short type, int id, unsigned char flags);
-    virtual int decode(const unsigned char *data, int length, int level) = 0;
+    CGIrcLogBase(unsigned short type, int id, unsigned char flags);
+    virtual int decode(const unsigned char *data, int length) = 0;
     virtual int read(CGIrcStream &s) = 0;
     virtual int write(CGIrcStream &s) = 0;
     virtual void reset() = 0;
@@ -44,10 +69,17 @@ public:
     virtual void summary() = 0;
     virtual ~CGIrcLogBase();
     void notify(const CGIrcLogEntry *e) __asm__("FUN_08061ed4");
+    int hasListener(CGIrcLogListener *listener) const __asm__("FUN_08061cd8");
+    void addListener(CGIrcLogListener *listener) __asm__("FUN_08062060");
+    void removeListener(CGIrcLogListener *listener) __asm__("FUN_08061e60");
+    int store(int index) __asm__("FUN_08061b60");
+    unsigned short type() const { return m_type; }
+    int id() const { return m_id; }
+    const unsigned char &lastFile() const { return m_flags; }
 
 private:
-    int m_4[4];
-    short m_type;
+    CGIrcLogListenerList m_listeners;
+    unsigned short m_type;
     int m_id;
     unsigned char m_flags;
 };
@@ -84,6 +116,7 @@ public:
     void lock();
     void unlock();
     T *next(T *e);
+    T *previous(T *e);
     int add(const T *e);
     int changed() const { return m_changed; }
     void clearChanged() { m_changed = 0; }
@@ -196,6 +229,35 @@ template <class T> T *CGIrcRingBuffer<T>::next(T *e)
     return e;
 }
 
+template <class T> T *CGIrcRingBuffer<T>::previous(T *e)
+{
+    m_mutex.lock();
+    int i = -1;
+    if (m_capacity > m_free) {
+        if (e == 0) {
+            i = m_first - 1;
+            if (i < 0)
+                i += m_capacity;
+        } else {
+            i = e - m_entries;
+            if (i >= 0 && i < m_capacity) {
+                i--;
+                if (i < 0)
+                    i += m_capacity;
+                if (i == m_first + m_free - 1)
+                    i = -1;
+            } else
+                i = -1;
+        }
+    }
+    if (i >= 0)
+        e = &m_entries[i];
+    else
+        e = 0;
+    m_mutex.unlock();
+    return e;
+}
+
 template <class T> int CGIrcRingBuffer<T>::add(const T *e)
 {
     int ok = 0;
@@ -223,11 +285,8 @@ template <class T> int CGIrcRingBuffer<T>::add(const T *e)
 
 template <class T> class CGIrcLog : public CGIrcLogBase {
 public:
-    CGIrcLog(short type, const CHBString &name, int size, const CHBString &fileName, unsigned char flags)
-        : CGIrcLogBase(type, T::s_logId, flags), m_buffer(name, size, fileName, ircFileNameFormat)
-    {
-    }
-    int decode(const unsigned char *data, int length, int level);
+    CGIrcLog(unsigned short type, const CHBString &name, int size, const CHBString &fileName, unsigned char flags);
+    int decode(const unsigned char *data, int length);
     int read(CGIrcStream &s);
     int write(CGIrcStream &s);
     void reset();
@@ -241,6 +300,12 @@ public:
 
     CGIrcRingBuffer<T> m_buffer;
 };
+
+template <class T>
+CGIrcLog<T>::CGIrcLog(unsigned short type, const CHBString &name, int size, const CHBString &fileName, unsigned char flags)
+    : CGIrcLogBase(type, T::s_logId, flags), m_buffer(name, size, fileName, ircFileNameFormat)
+{
+}
 
 template <class T> int CGIrcLog<T>::write(CGIrcStream &s)
 {

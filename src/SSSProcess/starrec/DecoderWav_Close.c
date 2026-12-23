@@ -6,19 +6,7 @@ struct QueueStatus {
     int f4[2];
 };
 
-struct WavFormat {
-    int f0;
-    int rate;
-};
-
-struct DecoderWavInstance {
-    struct DecoderWav codec;
-    int f60[2];
-    void *converter;
-    struct WavFormat *format;
-};
-
-int StarRec_SRC_Write_open(void **converter, struct WavFormat *format);
+int StarRec_SRC_Write_open(void **converter, struct CodecRates *rates);
 int StarRec_SRC_Write_close(void **converter);
 int StarRec_PAL_SemaTryWait(void *sema);
 int MsgQueue_GetStatus(void *queue, struct QueueStatus *status);
@@ -35,7 +23,6 @@ int DecoderWav_Close(struct DecoderWav *codec)
     void *msg = 0;
     int i;
     int rate;
-    struct DecoderWavInstance *instance;
 
     memset(&status, 0, sizeof(status));
     if (codec == 0)
@@ -70,17 +57,16 @@ int DecoderWav_Close(struct DecoderWav *codec)
                 codec->f8[1] = 0;
                 while (StarRec_PAL_SemaTryWait(codec->sema) != 1)
                     ;
-                instance = (struct DecoderWavInstance *)codec;
-                if (instance->converter != 0) {
-                    rate = instance->format->rate;
+                if (codec->src != 0) {
+                    rate = codec->rates->input;
                     if (rate != 11025) {
-                        instance->format->rate = 11025;
-                        if (StarRec_SRC_Write_close(&instance->converter) != 0)
+                        codec->rates->input = 11025;
+                        if (StarRec_SRC_Write_close(&codec->src) != 0)
                             ret = 10;
-                        else if (StarRec_SRC_Write_open(&instance->converter, instance->format) != 0) {
+                        else if (StarRec_SRC_Write_open(&codec->src, codec->rates) != 0) {
                             ret = 10;
-                            instance->format->rate = rate;
-                            StarRec_SRC_Write_open(&instance->converter, instance->format);
+                            codec->rates->input = rate;
+                            StarRec_SRC_Write_open(&codec->src, codec->rates);
                         }
                     }
                 }

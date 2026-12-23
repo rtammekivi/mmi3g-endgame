@@ -18,11 +18,20 @@ struct Svox {
     void *decoder;
     void *decoderMutex;
     int state;
-    int f24[6];
+    char *text;
+    unsigned int textSize;
+    char *item;
+    unsigned int itemLen;
+    unsigned int itemSize;
+    struct DynString *memName;
     struct DynString *name;
     int f52[3];
     int playing;
-    void *playMutex;
+    int playMutex;
+    struct PlayItem *playItem;
+    char voiceFile[512];
+    char voiceDir[1024];
+    int sendInfo;
 };
 
 struct GcfMessage {
@@ -92,13 +101,25 @@ struct SttsJob {
     void *callback;
     void *arg;
     int kind;
-    int f24[3];
+    int f24[2];
+    void *thread;
     void *mutex;
-    int f40[6];
+    void *textMutex;
+    void *textSema;
+    void *dataMutex;
+    void *buffer;
+    void *data;
+    int f60;
     void *sema;
     int f68;
     unsigned int state;
-    int f76[7];
+    int f76;
+    int f80;
+    void *doneSema;
+    int f88;
+    void *text;
+    void *voice;
+    int f100;
     int active;
 };
 

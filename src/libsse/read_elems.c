@@ -19,7 +19,7 @@ static int check_fields(Rd *c, int k, int m);
 static int check_size(Rd *c, int len);
 static int mem_alloc(SseMem *m, int size, int count, void **out);
 static void pool_free(SseMem *m, void *b);
-extern int fn_1ead4(Rd *c, void *p) __asm__("FUN_0001ead4");
+extern int reader_check(Rd *c, void *p);
 
 int read_elems(SseMem *pool, Rd *c, void **pp, int size, int a, int b, ReadFn cb)
 {
@@ -42,7 +42,7 @@ int read_elems(SseMem *pool, Rd *c, void **pp, int size, int a, int b, ReadFn cb
                         __asm__ volatile ("" : : "r"(size));
                         ret = 0x309;
                         if (cb(&c->s, *pp, n) == n) {
-                            ret = fn_1ead4(c, *pp);
+                            ret = reader_check(c, *pp);
                             c->ff4 = 1;
                         }
                         if (ret != 0) {

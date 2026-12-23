@@ -9,17 +9,21 @@ typedef struct {
 extern const char g_empty[] __attribute__((visibility("hidden")));
 extern const char g_unknown[] __attribute__((visibility("hidden")));
 
+const char g_not_allowed[] __attribute__((visibility("hidden"))) = "parameter change is not allowed";
+const char g_bad_data[] __attribute__((visibility("hidden"))) = "invalid parameter data";
+const char g_bad_id[] __attribute__((visibility("hidden"))) = "invalid parameter ID";
+
 void set_error(SSE *h, int code)
 {
     switch (code) {
     case 0x108:
-        StarRec_PAL_strncpy(((SseHandle *)h)->msg, "parameter change is not allowed", 200);
+        StarRec_PAL_strncpy(((SseHandle *)h)->msg, g_not_allowed, 200);
         break;
     case 0x10f:
-        StarRec_PAL_strncpy(((SseHandle *)h)->msg, "invalid parameter data", 200);
+        StarRec_PAL_strncpy(((SseHandle *)h)->msg, g_bad_data, 200);
         break;
     case 0x10b:
-        StarRec_PAL_strncpy(((SseHandle *)h)->msg, "invalid parameter ID", 200);
+        StarRec_PAL_strncpy(((SseHandle *)h)->msg, g_bad_id, 200);
         break;
     case 0x10e:
         StarRec_PAL_strncpy(((SseHandle *)h)->msg, "buffer/string size does not match data type", 200);

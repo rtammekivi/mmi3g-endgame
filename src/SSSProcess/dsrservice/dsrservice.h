@@ -50,27 +50,45 @@ struct DsrComponent {
     const char *name;
 };
 
+struct DsrGrammar {
+    const char *name;
+    int id;
+    int loaded;
+    int f12;
+};
+
 struct SSDsr {
     void *router;
     int f4;
     int f8;
     int handle;
-    int f16[7];
+    int f16[4];
+    int eventValue;
+    short f36;
+    u16 event;
+    short f40;
+    u16 paramSize;
     int started;
     int resultState;
     struct AudioStream *audio;
     int f56[2];
     void *sema;
-    int f68;
+    void *resetSema;
     void *lock;
     void *audioLock;
     void *eventLock;
-    int f84[5];
+    void *fileLock;
+    void *respLock;
+    void *sdtLock;
+    int f96;
+    void *resetLock;
     void *timerLock;
     void *response;
     struct DynString *errorMsg;
     struct DynString *id;
-    int f120[7];
+    void *file;
+    void *paramFile;
+    int f128[5];
     void *vqv;
     int f152;
     void *timer;
@@ -80,10 +98,13 @@ struct SSDsr {
     int confirmed;
     int closed;
     int busy;
-    int f188[2];
+    int training;
+    int f192;
     int audioState;
     int f200[3];
     struct DsrComponent *params;
+    struct DsrGrammar *grammars;
+    void *pdb;
 };
 
 void internStarRec_PAL_free(void *p);

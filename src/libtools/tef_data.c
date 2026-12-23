@@ -10,6 +10,7 @@ typedef struct TEFX {
     int msgsize;
 } TEFX;
 
+extern const char s_none[] __asm__("s_0003e6b4") __attribute__((visibility("hidden")));
 extern int StarRecSCF_GetColumnDataByName(void *scf, int b, int c);
 extern const char *StarRecSCF_GetErrorMessage(void *scf);
 extern char *StarRec_PAL_strncpy(char *dst, const char *src, unsigned int n);
@@ -37,7 +38,7 @@ int StarRecTEF_GetTEFData2(int a, int b, int c, const char **out)
     int rc = tef_get(a, b, c, (int)&q.type, (int)&q, 0, 0, 1);
 
     if (rc == 0)
-        *out = q.type == 1 ? *q.p : "";
+        *out = q.type == 1 ? *q.p : s_none;
     return rc;
 }
 
@@ -65,8 +66,8 @@ int StarRecTEF_GetTEF33Data2(int a, int b, int c, const char **o1, const char **
     int rc = tef_get(a, b, c, (int)&q.t1, (int)&q.p1, (int)&q.t2, (int)&q.p2, 1);
 
     if (rc == 0) {
-        *o1 = q.t1 == 1 ? *q.p1 : "";
-        *oo = q.t2 == 1 ? *q.p2 : "";
+        *o1 = q.t1 == 1 ? *q.p1 : s_none;
+        *oo = q.t2 == 1 ? *q.p2 : s_none;
     }
     return rc;
 }
