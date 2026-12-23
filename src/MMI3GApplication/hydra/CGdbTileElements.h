@@ -12,6 +12,8 @@ public:
     unsigned m_value;
 };
 
+class CGdbTileElements;
+
 struct SGdbTileElement {
     int left() const __asm__("FUN_08cb3d04");
     int bottom() const __asm__("FUN_08cb3d08");
@@ -21,6 +23,10 @@ struct SGdbTileElement {
     unsigned getAreaAttributes() const __asm__("FUN_0924f5d0");
     CGdbElementType getPointAttributes() const __asm__("FUN_0924f608");
     unsigned getClass() const __asm__("FUN_0924f634");
+    const char *getText(const CGdbTileElements *elements) const __asm__("FUN_0924f6ec");
+    const char *getName(const CGdbTileElements *elements, char &type) const __asm__("FUN_0924f710");
+    char *copyName(const CGdbTileElements *elements, int language, char *name, int size, char &type) const
+        __asm__("FUN_0924f74c");
 
     unsigned char m_type;
     int m_4[2];
@@ -37,6 +43,8 @@ struct SGdbTileIndexEntry {
     int m_0[3];
 };
 
+int compareNameParts(const char *first, const char *second) __asm__("FUN_0924f828");
+
 class CGdbTileElements {
 public:
     const SGdbTileElement *getElement(unsigned index) const __asm__("FUN_0924b600");
@@ -49,7 +57,9 @@ public:
     int hasWays() const { return m_numberOfWays != 0; }
     int hasAreas() const { return m_numberOfAreas != 0; }
 
-    unsigned short m_0[3];
+    unsigned short m_0[2];
+    unsigned char m_version;
+    unsigned char m_5;
     unsigned short m_numberOfElements;
     unsigned short m_8;
     unsigned short m_numberOfIndexEntries;
