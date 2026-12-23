@@ -210,6 +210,7 @@ public:
     void completeConvertRoute(SGGdbRouteConversion &conversion, CGGdbRawRouteReference &rawRoute)
         __asm__("FUN_08c9270c");
 
+    int isConversionRunning() const { return m_isConversionRunning; }
     CGGdbRouteReceiver *getRouteReceiver() { return this; }
 
     CGTaskQueue *m_convertTaskQueue;
