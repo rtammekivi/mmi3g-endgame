@@ -1,4 +1,3 @@
-#define PARK(n) void n(void) {}
 #define HIDDEN __attribute__((visibility("hidden"), nocommon))
 
 int log_level HIDDEN;
@@ -9,10 +8,29 @@ long long (*log_clock)(void) HIDDEN;
 char *ring_buf HIDDEN;
 static const char *ring_cut = "\n\n***** DATA CUT *****\n\n";
 
+extern void *internStarRec_PAL_malloc(unsigned n);
+extern void internStarRec_PAL_free(void *p);
+
+int ring_init(int rate, unsigned size, void *cb) __asm__("FUN_00029a00");
 void ring_put(const char *s) __asm__("FUN_00029ae4");
 void ring_get(char **p, int *n) __asm__("FUN_00029b94");
 
-PARK(FUN_00029a00);
+int ring_init(int rate, unsigned size, void *cb)
+{
+    if (cb == 0 || rate <= 0)
+        return 2;
+    if (size < 1024)
+        size = 1024;
+    ring_buf = internStarRec_PAL_malloc(size);
+    if (ring_buf == 0)
+        return 1;
+    log_level = rate;
+    log_clock = cb;
+    ring_size = size;
+    ring_write = ring_read = 0;
+    return 0;
+}
+
 void FUN_00029aa0(void)
 {
     char *b = ring_buf;
