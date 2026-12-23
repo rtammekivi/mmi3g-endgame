@@ -4117,8 +4117,6 @@ Parked functions, with the best attempt and what was ruled out:
   `const int id` brings it from 32 to 18 differing lines.
 - Parked `08080380` (`CHBSemaphore::create`): the firmware tests `created` again after the successful `pthread_cond_init`, ours threads
   the jump. An inline helper that returns the flag keeps the test, but then the flag gets r9 instead of r11.
-- Parked `08080908` (signal mask change with the previous mask as a list): one `tst` of the `ok` flag after the `sigismember` switch is
-  missing with a `do ... while (ok && ++signal <= 64)` loop; `for` loops with a `break` are further off.
 - `080875b8` (`CHBMOSTServiceRegistry::onInstanceChanged`): everything matches except two stores at the top; the
   original stores `this + 64` before the `instance` parameter. A local copy of the parameter as `unsigned char`, `int`
   or `unsigned`, before or after the other locals, does not change it.
