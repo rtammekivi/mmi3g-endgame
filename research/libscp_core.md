@@ -298,7 +298,6 @@ Patterns: a shared zero between `ret` and a loop index is `i = ret;` with the gu
 - `FUN_0003d070` (`0x3d070`, `StarRec_RmssSub_Init`): ours/original 343/355 insns, 19 diff blocks; the three guard failures end `bra join; mov #1,r10` in the original (`ret` in `r10`, shared `add #8,r15` join), ours puts `add #8,r15` in the `bra` slot and sets `ret` at the join.
 - `FUN_0003d5c8` (`0x3d5c8`, `sRmssSub_RmWrite`): ours/original 367/377 insns, 64 diff blocks; every else-if block present, the original has `ret` `r9`, `ctx` `r10`, `io` `r8`, `ocb` `r13`, `p` `r11`, ours `ret` `r10`, `ctx` `r11`, `p` `r9`.
 - `FUN_0003d8e4` (`0x3d8e4`, `sRmssSub_RmDevCtl` with `sRmssSub_MsgLen` inlined): ours/original 367/377 insns, 67 diff blocks; the original spills `ctx`, `ret` and `len` to the frame (frame 12 vs 4), ours keeps them in registers.
-- `FUN_000393c8` (`0x393c8`, version split `(a, b, out, major, minor, mode)` over `FUN_000391d8` fields): ours/original 196/198 insns, 27 diff blocks; every block present (`b != NULL` arm first, right-nested `ret = 4` ahead of the `v1`/`v0` tests), the original loads `r6 = r14` ahead of the field call and puts `mov #4,r8` in the `v1` test slot, ours hoists it, and its `mode == 2` store pair is laid out the other way round.
 - `FUN_00039e60` (`0x39e60`, queue block send: 11-byte length header, `PosixQueuesSend` per chunk): ours/original 239/265 insns, 17 diff blocks; the state sits in a local struct in the frame (`o`, `data`, `len`, `written`, `ret`, `p` at `r14+12`), the original reloads it more often and keeps the digit loop in `r13`/`r7`, ours `n` in `r3`/`r13`.
 - `FUN_00038dc4` (`0x38dc4`, `sSasSub_Init`, read and work threads): ours/original 216/215 insns, 49 diff blocks; `||` guard and the `cmp/pl` reuse of the `params == NULL` flag match, the original keeps `p` in `r13` with `out` and the flag spilled (frame 12) and `&p->readThread` in `r8`, ours has frame 4 and `params` in `r11`.
 
@@ -311,3 +310,9 @@ Patterns: a shared zero between `ret` and a loop index is `i = ret;` with the gu
 - A field past offset 255 read twice through `mov.w #304,r0; mov.l @(r0,r9)` where ours hoists `p + 252` into a callee-saved
   register: the two tests are two statements with the same guard (`if (p->config != NULL && p->name != NULL) {...}` then
   `if (p->config != NULL && SSSConfigMgr_Free(&p->config) != 0)`), not one block nested in the other (`StarRec_Rmss_DeInit`).
+- `sQueue_SplitName` (`0x393c8`): the two last `sField_Copy(name, 1, &maj)` calls load `mov r14,r6` ahead of `r4`/`r5` and
+  add the 8 in the `bsrf` slot. The arguments all have the same scheduling priority, so sched2 keeps the insn order: the
+  frame address was in a register before the other arguments were loaded and the offset added last. The source holds
+  that with `char **pm = &base; __asm__ ("" : "+r" (pm)); sField_Copy(name, 1, pm + 2);`; a plain `&maj`, an inline
+  wrapper, a pinned `r6` and the three strings as an array all give `r4`, `r5`, `r6` or put the add ahead of `r5`. The
+  natural source of that order is not known.
