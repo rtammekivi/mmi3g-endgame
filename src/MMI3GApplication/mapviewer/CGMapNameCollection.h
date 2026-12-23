@@ -214,7 +214,10 @@ public:
     virtual void globalId(unsigned long long tile, unsigned short element, int &low, int &high);
 
     void clearMarks(int type) __asm__("FUN_092837f4");
-    void beginTargets() __asm__("FUN_09285514");
+    void beginTargets(int type) __asm__("FUN_09285514");
+    void beginManeuvers() __asm__("FUN_09284700");
+    void beginTmcSigns(int type) __asm__("FUN_0928079c");
+    CGMapPlacedTmcSign *nextTmcSign(CGMapNameContext *view, int type, int isUnplaced, const CGMapNameRect &area) __asm__("FUN_092822a8");
     CGMapPlacedTarget *findTarget(const SGMapNamePoint &position, int type, int number) __asm__("FUN_09285578");
     int setTargets(const CHBList<SGMapTargetReference> &targets) __asm__("FUN_09285ba0");
     int setTargets(const CHBList<SGMapTargetReference> &targets, int types) __asm__("FUN_09285854");

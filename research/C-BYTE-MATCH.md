@@ -9937,3 +9937,14 @@ from the final code.
 - `T &list = find(); append(list, make());` calls `find` first, passing `find()` directly evaluates `make()` first.
 - A leftover free stack slot shows scopes: a block-scoped struct reuses the start of a freed larger slot, and a function-scoped one
   used after it keeps later structs behind it.
+- A reference parameter passed on the stack is copied into the frame at entry, a pointer parameter stays in its incoming slot: a
+  function that first copies its stack arguments to locals takes them by reference.
+- Trace or call arguments loaded strictly left to right are all inline accessors. One returning `const int &` loads late, one returning
+  by value loads early. An inline wrapper around the call evaluates the arguments before the object.
+- `const T id = x; if (a == id)` fixes the operand order of a 64-bit compare without changing the load order.
+- Address offsets `((n + 4) & ~60) - 4` (1084, 1148, ..., 1404) are how GCC splits a large displacement, not nested structs.
+- `while (T *x = next())` tests at the top; `T *x; while ((x = next()))` enters with a jump to the test at the bottom.
+- `if (length) { do ... while (i < length && ...); }` gives `tst` for the first test where a `for` from 0 gives `cmp/hs` against the
+  zero register.
+- `int i = 0; member = i; for (; ...; i++)` stores the member from the loop counter's register.
+- `index < count ? tiles[index].x : tiles[last].x` returned as a reference selects the address first and loads once.

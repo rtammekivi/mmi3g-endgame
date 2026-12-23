@@ -53,6 +53,7 @@ public:
     int contains(const unsigned &index) const { return index < m_count; }
     void setFactor(unsigned short index, float factor) { m_tiles[index].m_factor = factor; }
     const CGNamingTileDataPtr &data(unsigned short index) const { return m_data[index]; }
+    const CGMapNameRect &bounds(unsigned short index) const { return m_tiles[index].m_bounds; }
     const SGMapNamingTile &tile(unsigned short index) const { return m_tiles[index]; }
     SGMapNamingTile &tile(unsigned short index) { return m_tiles[index]; }
     int name(unsigned tile, unsigned index, int language, SGMapNamingItem *item) const { return m_data[tile].geometry()->name(index, language, 0, 0, item); }
@@ -66,6 +67,9 @@ public:
             index = NotFound;
         return index;
     }
+    int isMap(unsigned short index) const { return index < m_count && m_tiles[index].m_kind == SGMapNamingTile::KindMap; }
+    const int &isLoaded(unsigned short index) const { return m_count > index ? m_tiles[index].m_4 : m_tiles[MaxTiles - 1].m_4; }
+    unsigned long long id(unsigned short index) const { return m_tiles[index].m_id; }
     int isPoi(unsigned short index) const { return index < m_count && m_tiles[index].m_kind == SGMapNamingTile::KindPoi; }
     unsigned firstElement(unsigned short index) const { return index < m_count ? m_tiles[index].m_first[0] : 0xffffffff; }
     unsigned lastElement(unsigned short index) const { return index < m_count ? m_tiles[index].m_last[0] : 0xffffffff; }

@@ -286,7 +286,7 @@ public:
     virtual void draw47();
     virtual void draw48();
     virtual void draw49();
-    virtual void draw50();
+    virtual void draw50(int category);
     virtual void draw51();
     virtual void draw52();
     virtual void draw53();

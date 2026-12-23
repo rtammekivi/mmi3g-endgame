@@ -106,7 +106,7 @@ void CGMapNameCollection::clearMarks(int type)
     }
 }
 
-void CGMapNameCollection::beginTargets()
+void CGMapNameCollection::beginTargets(int type)
 {
     applyTargets();
     m_targetIndex = 0;

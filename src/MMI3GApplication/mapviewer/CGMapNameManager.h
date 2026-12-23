@@ -8,7 +8,11 @@
 #include "CHBTrace.h"
 
 struct CGMapObjectSelection;
-class CGMapNamingTiles;
+class CGMapNameCollection;
+class CGMapNamingTileCollection;
+class CGMapNameValidator;
+class CGMapStyleHandler;
+class CHBString;
 
 class CGMapSelectionListener {
 public:
@@ -18,11 +22,13 @@ public:
     virtual void listener3();
     virtual void listener4();
     virtual void selected(const CGMapObjectSelection &selection);
-    virtual void listener6();
+    virtual void unpacked(int request, int isOpen, const CGMapNameRect &rect);
     virtual void clear();
 };
 
 struct SGMapSelectionPosition {
+    unsigned long long containerId() const { return *(const unsigned long long *)this; }
+
     int m_x;
     int m_y;
 };
@@ -72,6 +78,14 @@ struct SGMapNameKey {
         m_type = type;
     }
 
+    void clear()
+    {
+        m_type = 9;
+        m_tile = 0;
+        m_element = 0;
+        m_20 = 0;
+    }
+
     union {
         struct {
             unsigned long long m_tile;
@@ -102,6 +116,7 @@ public:
     enum { TypeCount = 13, CategoryPoi = 6 };
     enum State { StateNone, StatePoi, StateTarget, StateRoute = 4 };
     enum { KindTarget = 4, KindNone = 9 };
+    enum { VisiblePoi = 5, VisibleAny = 8 };
 
     void releaseNames(CGMapNameDrawContext *context) __asm__("FUN_09286728");
     void printPlacedNames(int mask) __asm__("FUN_092867b0");
@@ -120,8 +135,39 @@ public:
     void setSelectedItem(int index) __asm__("FUN_09289330");
     void notifySelection(CGMapSelectionListener *listener) __asm__("FUN_0928d87c");
     void unpackContainer(int *isChanged, const SGMapSelectionRequest &request) __asm__("FUN_0928884c");
+    void packContainer(int *isChanged, const SGMapSelectionRequest &request, unsigned short rotation) __asm__("FUN_092888ec");
+    void processRequests(CGMapNameContext *view) __asm__("FUN_0928c0b0");
+    void updateContainer(CGMapNameContext *view) __asm__("FUN_09288a48");
+    void redraw(int category) __asm__("FUN_092871a4");
+    void projectTiles(CGMapNameContext *view) __asm__("FUN_09287134");
+    void releaseImages(CGMapNameContext *view, CGMapNameDrawContext *context, const SGMapNamePoint &offset) __asm__("FUN_092870a0");
+    CGMapName *find(const CHBString &text, int category) __asm__("FUN_09288b50");
+    void setModes(const int *modes) __asm__("FUN_09286b90");
+    void setMode(int mode) __asm__("FUN_09286cb8");
+    int selectTiles(int category, CGMapNameContext &view) __asm__("FUN_09286ed8");
+    void placeManeuvers(CGMapNameContext *view) __asm__("FUN_09287428");
+    void placeTargets(CGMapNameContext *view) __asm__("FUN_092875a4");
+    void placeTmcSigns(int type, CGMapNameContext *view) __asm__("FUN_09287700");
+    void selectArea(CGMapObjectSelection &selection, CGMapSelectionListener *listener, int mode) __asm__("FUN_0928cdc8");
+    void selectTmc(CGMapObjectSelection &selection, CGMapSelectionListener *listener, int mode) __asm__("FUN_09288ff8");
 
 private:
+    CGMapNameValidator *validator() { return (CGMapNameValidator *)&m_vtables[2]; }
+    CGMapCollision *collisions() { return (CGMapCollision *)m_384; }
+    void setKindVisible(int kind, int isVisible)
+    {
+        m_visibleKinds[kind] = isVisible;
+        m_visibleKinds[VisibleAny] = m_visibleKinds[2] || m_visibleKinds[3] || m_visibleKinds[4] || m_visibleKinds[5] || m_visibleKinds[7];
+    }
+    const int &modeOf(int type) const { return m_modes[type]; }
+    CGMapNameDrawContext *device() const { return m_device; }
+    void markShown(CGMapName *name)
+    {
+        if (!name->isShown())
+            m_names[name->m_type].m_shownCount++;
+        name->m_flag1 = 1;
+    }
+
     int m_vtables[4];
     CGMapNameArray m_names[TypeCount];
     int m_328[2];
@@ -129,9 +175,11 @@ private:
     int m_344[2];
     SGMapSelectionCircle m_circle;
     int *m_drawnTypes;
-    void *m_painter;
-    CGMapNamingTiles *m_tiles;
-    int m_collisions[177];
+    CGMapNameCollection *m_collection;
+    CGMapNamingTileCollection *m_tiles;
+    int m_384[6];
+    int m_areTmcSignsPlaced;
+    int m_412[170];
     int m_1092;
     int m_selectedItem;
     int m_containerItem;
@@ -155,12 +203,15 @@ private:
     int m_1292[2];
     CGMapNameRect m_1300;
     int m_1316[3];
-    void *m_view;
+    CGMapStyleHandler *m_styles;
     CGMapNameDrawContext *m_device;
     int m_1336[7];
     int m_1364;
     int m_modes[TypeCount];
-    int m_1420[10];
+    int m_areModesChanged;
+    int m_hasShownMode;
+    int m_hasHiddenMode;
+    int m_1432[7];
     int m_visibleKinds[TypeCount];
     CHBList<CGMapName *> m_items;
     int m_1528;
