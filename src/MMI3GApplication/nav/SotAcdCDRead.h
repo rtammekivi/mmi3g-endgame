@@ -68,18 +68,17 @@ public:
     int needsReload(const SotAcdPosition *position, int limit) const __asm__("FUN_08f45440");
     int isInside(const SotAcdPosition *position) const __asm__("FUN_08f455fc");
     void trace() __asm__("FUN_08f45688");
-    void startExternal() __asm__("FUN_08f44394");
+    int startExternal() __asm__("FUN_08f44394");
     int state() const __asm__("FUN_08f3d028");
     int isComplete() const __asm__("FUN_08f3d048");
     void setComplete(int isComplete) __asm__("FUN_08f3d038");
     int reloadReason() const __asm__("FUN_08f3d058");
     int setReloadReason(int reason) __asm__("FUN_08f3d06c");
     int isTraced() const __asm__("FUN_08f3d084");
-    void setInterrupted(int isInterrupted) { m_isInterrupted = isInterrupted; }
-    int isInterrupted() const { return m_isInterrupted; }
+
+    int m_isInterrupted;
 
 private:
-    int m_isInterrupted;
     signed char m_file;
     int m_state;
     int m_isComplete;

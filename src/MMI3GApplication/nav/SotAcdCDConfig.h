@@ -31,6 +31,8 @@ private:
     int m_kind;
 };
 
+struct SotAcdMemory;
+
 class SotAcdCDConfig {
 public:
     enum { MaxFiles = 8 };
@@ -41,6 +43,10 @@ public:
     int update() __asm__("FUN_08f3ceb0");
     int hasFiles() const __asm__("FUN_08f3cf80");
     unsigned int count() const __asm__("FUN_08f3cad6");
+    void init(SotAcdMemory *memory) __asm__("FUN_08f3cb68");
+    void load(SotAcdMemory *memory) __asm__("FUN_08f3cb7e");
+    void clearNew() __asm__("FUN_08f3d0a8");
+    int isForeignCd() const __asm__("FUN_08f3d0ca");
     int isReady() const __asm__("FUN_08f3d098");
     int isForeign() const __asm__("FUN_08f440fe");
     int isInserted() const __asm__("FUN_08f3d0ba");

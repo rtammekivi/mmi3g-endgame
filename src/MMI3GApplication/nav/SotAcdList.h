@@ -66,6 +66,8 @@ public:
 
     explicit SotAcdList(int size);
     void clear() __asm__("FUN_08f430d0");
+    void init(SotAcdListMemory *memory) __asm__("FUN_08f43178");
+    unsigned int count() const __asm__("FUN_08f3d014");
     void load(SotAcdListMemory *memory) __asm__("FUN_08f43190");
     void save(SotAcdListMemory *memory) const __asm__("FUN_08f431f0");
     int position(SotAcdPosition *position) const __asm__("FUN_08f432a4");

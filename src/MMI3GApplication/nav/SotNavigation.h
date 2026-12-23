@@ -5,6 +5,7 @@
 #include "CCISSotGpsMost.h"
 #include "SotHistory.h"
 #include "SotMatchMessage.h"
+#include "AcdTrip.h"
 
 class SotTraceStream {
 public:
@@ -35,19 +36,11 @@ private:
     int m_0;
 };
 
-class AcdTrip : public SotMessageBase {
-public:
-    AcdTrip();
-    virtual ~AcdTrip();
-
-private:
-    int m_8[154];
-};
-
 class SotNavigation : public SotTask {
 public:
     SotNavigation();
     virtual ~SotNavigation();
+    const SotInput *input() const __asm__("FUN_08f3ac26");
     SotPositionQueue *positions() __asm__("FUN_08f3e00c");
     void start() __asm__("FUN_08f3df7c");
     void configureTraces() __asm__("FUN_08f3dee0");
