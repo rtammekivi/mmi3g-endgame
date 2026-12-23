@@ -145,10 +145,17 @@ struct sconfig {
     unsigned ctrlCount;
 };
 
+typedef struct {
+    int major;
+    int minor;
+    int configMajor;
+    int configMinor;
+} version_info;
+
 struct resmgr {
     dispatch_t *dpp;
     dispatch_context_t *ctp;
-    int pad08;
+    struct starter_ocb *ocbs;
     int coid;
     int ifAvailCode;
     int pkgChangedCode;
@@ -157,7 +164,7 @@ struct resmgr {
     int deathCode;
     struct sigevent pathspaceEvent;
     struct sigevent deathEvent;
-    int version[4];
+    version_info version;
     char *statusMsg;
 };
 
@@ -172,6 +179,84 @@ struct starter_info {
     struct resmgr resmgr;
     struct sconfig sconfig;
 };
+
+typedef struct starter_ocb {
+    iofunc_ocb_t hdr;
+    int rcvid;
+    int state;
+    int *packageRunning;
+    int *package;
+    char *interfaceStates;
+    char *waitingInterfaces;
+    int pad30;
+    struct starter_ocb *next;
+    struct starter_ocb **prev;
+    int pad3c;
+} starter_ocb;
+
+typedef struct {
+    iofunc_attr_t attr;
+    int number;
+    package_t *package;
+    struct starter_info *info;
+    int pad64;
+} package_attr;
+
+typedef struct {
+    int requested;
+    int state;
+    char name[256];
+    int entryAction;
+    char entryArg[256];
+    int exitAction;
+    char exitArg[256];
+} package_info;
+
+typedef struct {
+    int interface;
+    int state;
+    char name[256];
+    int checkInterval;
+} interface_info;
+
+typedef struct {
+    unsigned package;
+    unsigned interface;
+} interface_request;
+
+typedef struct {
+    unsigned package;
+    unsigned char blocking;
+} package_request;
+
+typedef struct {
+    int command;
+    int count;
+    int packages[1];
+} package_command;
+
+typedef union {
+    unsigned interfaces[1];
+    package_command command;
+    package_request request;
+    package_info info;
+    interface_request interfaceRequest;
+    interface_info interface;
+    version_info version;
+    unsigned configId;
+    int count;
+} devctl_data;
+
+#define DCMD_HBSRVSTR_VERSION 0x40100501
+#define DCMD_HBSRVSTR_WAIT_INTERFACES 0x80040502
+#define DCMD_HBSRVSTR_GET_CONFIGID 0x40040503
+#define DCMD_HBSRVSTR_PACKAGE_COUNT 0x40040504
+#define DCMD_HBSRVSTR_INTERFACE_COUNT 0x40040505
+#define DCMD_HBSRVSTR_COMMAND 0x800c0506
+#define DCMD_HBSRVSTR_GET_PACKAGE_INFO 0xc3100507
+#define DCMD_HBSRVSTR_GET_PKG_INTERFACE_INFO 0xc10c0508
+#define DCMD_HBSRVSTR_WAIT_ALL_PKG_STATE 0x40040509
+#define DCMD_HBSRVSTR_GET_PACKAGE_INFO_BLK 0xc310050b
 
 void utils_debug(const char *fmt, ...) __asm__("FUN_080421b0");
 void utils_error(int severity, const char *fmt, ...) __asm__("FUN_08042294");
@@ -189,7 +274,7 @@ void utils_setPriority(int priority);
 void status_create(char *buf, int package) __asm__("FUN_08042b4c");
 void status_print(const char *requester) __asm__("FUN_08043570");
 
-void resmgr_init(struct starter_info *info) __asm__("FUN_080435f0");
+void resmgr_init(struct starter_info *info);
 void resmgr_interfaceAvail(void);
 void resmgr_packageChanged(int package);
 void resmgr_start(struct starter_info *info);
@@ -201,6 +286,7 @@ int startmgr_running(void);
 void startmgr_shutdown(void);
 void startmgr_retrigger(int reason);
 int startmgr_requestPackages(int command, const int *packages, unsigned count);
+int startmgr_updatePackage(struct starter_ocb *ocb, int index);
 int startmgr_daemonDeathPulse(message_context_t *ctp, int code, unsigned flags, void *handle);
 int startmgr_pathspacePulse(message_context_t *ctp, int code, unsigned flags, void *handle);
 

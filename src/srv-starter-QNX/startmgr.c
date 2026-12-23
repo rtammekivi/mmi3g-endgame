@@ -67,15 +67,7 @@ int startmgr_interfacesAvail(char *wanted)
     return avail;
 }
 
-typedef struct {
-    iofunc_ocb_t hdr;
-    int rcvid;
-    int state;
-    int *packageRunning;
-    int *package;
-} ocb_t;
-
-int startmgr_updatePackage(ocb_t *ocb, int index)
+int startmgr_updatePackage(starter_ocb *ocb, int index)
 {
     int changed = 0;
     package_tab *ptab = sconfig_packageTab();

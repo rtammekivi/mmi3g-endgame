@@ -9,8 +9,9 @@ the asm-first link (ld 2.16.1, `hashorder split`).
 - libsocket's stub drops `_DYNAMIC` (`soshdr.py --drop`): `.dynstr` has it after `libecpp-ne.so.4`, as
   srv-starter-ClientQNX, whose single function shows the compiler: GCC 3.4.4 C `-O2 -fno-omit-frame-pointer
   -falign-*=1 -fno-regmove -frename-registers -fno-gcse -fno-rerun-cse-after-loop` (`src/srv-starter-ClientQNX/build.sh`). The state-name tables in `.data` are the client's `hbsrvstr.h` arrays.
-- The C units take those flags plus `-fno-cse-follow-jumps -fno-unit-at-a-time` (`layout/srv-starter-QNX.cobjects`);
-  they compile the same without `-fno-cse-follow-jumps`. `utils.c` is one
+- The C units take those flags plus `-fweb -fno-unit-at-a-time -fno-strict-aliasing -funswitch-loops
+  -ffunction-sections` (`layout/srv-starter-QNX.cobjects`); the last shows in the zero padding after the 14-byte
+  `childHandler`. `utils.c` is one
   source in the original (`utils_*` strings from `0x08049720` to `0x08049a40`); its matched runs are separate objects
   for now, and `process.c` reaches spawnProcess's `"???"` as `s_08049888`.
 
@@ -48,10 +49,3 @@ the asm-first link (ld 2.16.1, `hashorder split`).
   == ' '; return n; }` (its copy of `args` is the firmware's `mov r11,r3`), `ALLOCA(s) ((s) ? alloca(s) : NULL)`,
   `switch` on `utils_joinProcess` with cases 0, 1 and default. Tried for `argc`: `argc = 0` before the `if`, before
   `strcpy`, `argv[argc++]` through an inline `addArg(argv, &argc, ...)`; `-fcse-follow-jumps`, `-fno-cse-skip-blocks`.
-- `io_read_starter`/`io_write_starter` (`0x08043a54`/`0x08043b54`, after `resmgr.c`, whose unit takes
-  `-fno-strict-aliasing`: `resmgr_packageChanged` reloads `resmgr_info` after its field store): 95 and 106
-  halfwords. `io_read_starter` keeps the firmware's flow (`nbytes` from the attr at 264 before
-  `iofunc_read_verify`, `_RESMGR_NOREPLY` after the reply or the blocked `rcvid`, `MsgError(ENOSYS)` otherwise) but
-  allocates ctp/status/ocb to r10/r11/r9 against the firmware's r9/r10/r11, which also keeps `ocb` in r5 before r11;
-  a separate `pOcb` local did not change it. `io_write_starter` additionally lays the xtype failure and the
-  `FUN_08045144` call the other way round.
