@@ -63,11 +63,11 @@ enum {
 typedef struct fsm_iface {
     pthread_rwlock_t lock;
     smart_info_t smart;
-    unsigned lastConditions;
+    int state;
     unsigned conditions;
     unsigned timestamp;
-    int state;
     int nextState;
+    unsigned lastConditions;
     int timeLeft;
     unsigned powerMode;
     int temp;
@@ -135,9 +135,9 @@ typedef struct fsm {
     unsigned recovery;
     unsigned conditions;
     unsigned detachCond;
-    int lastState;
     int reportState;
     int reportNext;
+    unsigned lastConditions;
     int timeLeft;
     unsigned retries;
     int pollErrors;
@@ -165,6 +165,8 @@ extern eide_t hddMgrEide __asm__("d_08057edc");
 extern hddmgr_ctl_t hddMgrCheckCtl __asm__("d_08057d80");
 extern int hddMgrServerId __asm__("d_08056a54");
 extern int hddMgrPulseCount __asm__("d_08056a58");
+extern int hddMgrEnable __asm__("d_08056854");
+extern unsigned char hddMgrPowerModes[4] __asm__("d_08056b64");
 extern int fsmConnectionErrors __asm__("d_08056a5c");
 extern int fsmHeightErrors __asm__("d_08056a60");
 extern int fsmTempErrors __asm__("d_08056a64");
@@ -185,7 +187,7 @@ int helperPerformDiskChecks(unsigned mask, hddmgr_ctl_t *ctl) __asm__("FUN_08048
 int helperGetDiskChecksState(hddmgr_ctl_t *ctl) __asm__("FUN_08048e90");
 unsigned helperGetArg(hddmgr_ctl_t *ctl) __asm__("FUN_08048f10");
 
-int fsmAttachDelay(fsm_t *fsm) __asm__("FUN_0804b450");
+int fsmAttachDelay(fsm_t *fsm, unsigned timer) __asm__("FUN_0804b450");
 unsigned fsmEvaluate(fsm_t *fsm) __asm__("FUN_0804b464");
 int fsmDefault(fsm_t *fsm) __asm__("FUN_0804b534");
 int fsmStateInit(fsm_t *fsm) __asm__("FUN_0804b5e4");

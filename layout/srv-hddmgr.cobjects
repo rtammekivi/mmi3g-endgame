@@ -7,3 +7,4 @@ split src/srv-hddmgr/eide.c
 split src/srv-hddmgr/smart.c
 split src/srv-hddmgr/confparser.c
 split src/srv-hddmgr/fsm_util.c
+split src/srv-hddmgr/fsm.c
