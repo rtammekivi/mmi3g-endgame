@@ -440,6 +440,7 @@ object tracer_gettraceobject .text 00023bd8 00023ca8
 object tracer_getcurrtraceobject .text 00023ca8 00023e70
 object tracer_deletetraceobject .text 00023e70 00023f84
 object tracer_deleteelemsoftraceobject .text 00023f84 00024138
+object tracer_addelem .text 00024138 00024390
 object tracer_getelem .text 00024390 000244c0
 object tracer_deleteelem .text 000244c0 00024680
 object tracer_save .text 00024680 00024778 .rodata 000486f4 00048720
