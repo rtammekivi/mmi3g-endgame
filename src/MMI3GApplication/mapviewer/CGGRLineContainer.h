@@ -70,6 +70,41 @@ public:
     virtual void setRecording(int isRecording);
 };
 
+class CGCoordinate {
+public:
+    CGCoordinate() {}
+    CGCoordinate(const float &value) : m_value(value) {}
+    CGCoordinate(const CGCoordinate &other) : m_value(other.m_value) {}
+    CGCoordinate &operator=(const CGCoordinate &other)
+    {
+        m_value = other.m_value;
+        return *this;
+    }
+    CGCoordinate operator*(const CGCoordinate &other) const { return CGCoordinate(m_value * other.m_value); }
+    CGCoordinate operator/(const CGCoordinate &other) const { return CGCoordinate(m_value / other.m_value); }
+    CGCoordinate &operator*=(const CGCoordinate &other)
+    {
+        m_value *= other.m_value;
+        return *this;
+    }
+    float value() const { return m_value; }
+    void setValue(float value) { m_value = value; }
+
+private:
+    float m_value;
+};
+
+struct CGGRTexturePoint {
+    void set(float x, float y)
+    {
+        m_x.setValue(x);
+        m_y.setValue(y);
+    }
+
+    CGCoordinate m_x;
+    CGCoordinate m_y;
+};
+
 struct CGGRLine {
     int m_0;
     CGGRLine *m_next;
@@ -109,16 +144,9 @@ private:
     int m_0[4];
 };
 
-struct CGGRLineScale {
-    CGGRLineScale(const float &scale) : m_scale(scale) {}
-    CGGRLineScale(const CGGRLineScale &other) : m_scale(other.m_scale) {}
-
-    float m_scale;
-};
-
 class CGGRThinLineRenderer {
 public:
-    void draw(const CGGRLine *line, const float *color, CGGRLineScale scale, CGGLState *state) const
+    void draw(const CGGRLine *line, const float *color, CGCoordinate scale, CGGLState *state) const
         __asm__("FUN_09321ed4");
 };
 
@@ -128,7 +156,7 @@ public:
     void draw(const CGGRLine *line, struct CGGRLineContext *context, CGGRLineCaps &starts, CGGRLineCaps &ends)
         __asm__("FUN_092ce150");
 
-    void drawThin(const CGGRLine *line, const float *color, CGGRLineScale scale, CGGLState *state) const
+    void drawThin(const CGGRLine *line, const float *color, CGCoordinate scale, CGGLState *state) const
     {
         m_thinLines.draw(line, color, scale, state);
     }
@@ -157,11 +185,11 @@ struct CGGRLineContext {
     int m_isBlended;
     char m_128;
     signed char m_width;
-    float m_scaleX;
-    float m_scaleY;
-    float m_scaledX;
-    float m_scaledY;
-    float m_pixelSize;
+    CGCoordinate m_scaleX;
+    CGCoordinate m_scaleY;
+    CGCoordinate m_scaledX;
+    CGCoordinate m_scaledY;
+    CGCoordinate m_pixelSize;
     float m_minimumLength;
     CGGLState *m_state;
     int m_buffer;
@@ -169,9 +197,10 @@ struct CGGRLineContext {
     int m_flags;
     int m_isHalved;
     int m_isTextured;
-    float m_textureCorners[4][2];
+    CGGRTexturePoint m_textureCorners[4];
     void *m_texture;
-    float m_radius[2];
+    CGCoordinate m_radiusX;
+    CGCoordinate m_radiusY;
     int m_236[4];
     int m_index;
     int m_256[12];
@@ -258,8 +287,9 @@ public:
     virtual void drawLines(int index, CGGRLineContext *context) __asm__("FUN_093204d0");
 
 private:
+    int hasTriangles() const { return m_count != 0; }
     void setTextureCorners(CGGRLineContext *context, int width) const __asm__("FUN_09320154");
-    void toTexture(const float *point, float &x, float &y) const __asm__("FUN_09320104");
+    void toTexture(const CGGRTexturePoint &point, CGCoordinate &x, CGCoordinate &y) const __asm__("FUN_09320104");
     void buildLines(CGGRLineContext *context) __asm__("FUN_09320280");
 
     int m_width;
