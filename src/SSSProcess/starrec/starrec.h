@@ -170,15 +170,15 @@ struct StarRecDict {
     int f32;
     int f36;
     int f40;
-    void *f44;
-    void *f48;
+    char *words;
+    int *wordOffsets;
     void *f52;
-    int f56;
-    int f60;
-    int f64;
-    void *f68;
+    int nlocal;
+    int nglobal;
+    int nshared;
+    struct StarRecName *names;
     int f72;
-    void *f76;
+    char *text;
 };
 
 struct StarRecModel {

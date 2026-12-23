@@ -1489,6 +1489,7 @@
 0810230c src/SSSProcess/starrec/StarRecNet_SetMaxCands.c
 081026a8 src/SSSProcess/SAIPDevCBData_2396.c
 081027fc src/SSSProcess/starrec/StarRecNodes_GetLength.c
+081032d4 src/SSSProcess/starrec/StarRecDict_ParseWord.c
 081036d0 src/SSSProcess/starrec/StarRecNet_FreeHistory.c
 08103778 src/SSSProcess/starrec/StarRecNet_Free.c
 08103ccc src/SSSProcess/starrec/StarRecNet_ResetRules.c
