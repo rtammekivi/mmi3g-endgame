@@ -1557,6 +1557,7 @@
 0810a1d4 src/SSSProcess/DsrPhase_GetF0.c
 0810a1e4 src/SSSProcess/starrec/Udp_TraceActivated.c
 0810a218 src/SSSProcess/starrec/Udp_FreeNames.c
+0810a234 src/SSSProcess/starrec/Phonetizer_SetError.c
 0810a3f4 src/SSSProcess/starrec/Phonetizer_Next.c
 0810b13c src/SSSProcess/DsrPhase_2513.c
 0810b150 src/SSSProcess/DsrPhase_2514.c
