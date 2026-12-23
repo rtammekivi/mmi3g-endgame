@@ -9388,6 +9388,7 @@ split src/MMI3GApplication/navcore/kdv/CBlockMessage.cc
 split src/MMI3GApplication/navcore/kdv/kdvTwidSearch.cc
 split src/MMI3GApplication/navcore/kdv/rtlSectionTexts.cc
 split src/MMI3GApplication/navcore/kdv/kdvTargetPosition.cc
+split src/MMI3GApplication/navcore/kdv/kdvNameTwids.cc
 split src/MMI3GApplication/navcore/dbm/dbmCorridorLoader.cc
 split src/MMI3GApplication/navcore/dbm/dbmCorridorRoute.cc
 split src/MMI3GApplication/navcore/dbm/dbmCorridorUpdate.cc
