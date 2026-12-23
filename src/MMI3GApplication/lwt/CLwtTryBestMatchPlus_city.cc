@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -fno-implicit-templates -Isrc/MMI3GApplication/isdb */
-/* asmtree-syms: _ZN14CISLitLocationC1Ev=0x0822c3c6 _ZN15CLwtRankingListI18SLwtRankedLocationE6insertERKS0_RKj=0x08f10848 _ZNK15CLwtRankingListI18SLwtRankedLocationE9getAmountEv=0x08f1081c _ZNK15CLwtRankingListI18SLwtRankedLocationE7getCostEi=0x08f11838 _ZNK15CLwtRankingListI18SLwtRankedLocationE8getValueEi=0x08f11c90 memcpy=0x08049910 */
+/* asmtree-syms: _ZN14CISLitLocationC1Ev=0x0822c3c6 _ZN14SLwtNameResultC1Ev=0x08301d88 _ZN15CLwtRankingListI18SLwtRankedLocationE6insertERKS0_RKj=0x08f10848 _ZNK15CLwtRankingListI18SLwtRankedLocationE9getAmountEv=0x08f1081c _ZNK15CLwtRankingListI18SLwtRankedLocationE7getCostEi=0x08f11838 _ZNK15CLwtRankingListI18SLwtRankedLocationE8getValueEi=0x08f11c90 memcpy=0x08049910 */
 #include "CLwtLitAccess.h"
 #include "CLwtTryBestMatchPlus.h"
 #include "lwtTracing.h"
@@ -9,6 +9,13 @@ enum { StateIdle = 34, TickMilliseconds = 10 };
 int navTime() __asm__("FUN_08e882c4");
 
 extern int lwtTraceLevel __asm__("d_09a5c158");
+extern const char s_0991f09c[] __asm__("s_0991f09c");
+extern const char s_0991f0f0[] __asm__("s_0991f0f0");
+extern const char s_0991f128[] __asm__("s_0991f128");
+extern const char s_0991f338[] __asm__("s_0991f338");
+extern const char s_0991f364[] __asm__("s_0991f364");
+extern const char s_0991f3a0[] __asm__("s_0991f3a0");
+extern const char s_0991f3f0[] __asm__("s_0991f3f0");
 extern int isUmlautSearched __asm__("d_09a5c154");
 
 int CLwtTryBestMatchPlus::findCity()
@@ -18,7 +25,7 @@ int CLwtTryBestMatchPlus::findCity()
     int isFound = 0;
     int start = navTime();
     m_startTicks = isFound;
-    lwtTrace(lwtTraceInfo, "CLwtTryBestMatchPlus::findCities() start"@0991f338);
+    lwtTrace(lwtTraceInfo, s_0991f338);
     swapRankings();
     if (m_instance->m_search.m_type == StateIdle && (m_instance->m_request.m_columns[ColumnPostalCode].m_text[0] || m_instance->m_search.m_columns[ColumnCity].m_text[0])) {
         unsigned limit = 0xffffffff;
@@ -34,7 +41,7 @@ int CLwtTryBestMatchPlus::findCity()
         }
         int separator = m_matcher->m_separator;
         int index = 0;
-        if (m_pool->getLowestValue(0) >> 5 & 1 && !isList(m_instance->m_request.m_columns[ColumnPostalCode].m_text))
+        if ((unsigned)m_pool->getLowestValue(0) >> 5 & 1 && !isList(m_instance->m_request.m_columns[ColumnPostalCode].m_text))
             m_matcher->m_separator = ',';
         do {
             SLwtRankedLocation location;
@@ -56,7 +63,9 @@ int CLwtTryBestMatchPlus::findCity()
                     isSelected = 1;
             }
             if (isSelected) {
-                if (cost > firstCost && !isUmlautSearched) {
+                if (cost <= firstCost || isUmlautSearched) {
+                    m_instance->m_search.m_columns[ColumnPostalCode].m_text[0] = 0;
+                } else {
                     switch (m_instance->m_request.m_columns[ColumnPostalCode].m_text[0]) {
                     case '\xc4':
                         m_instance->m_search.m_columns[ColumnPostalCode].m_text[0] = 'A';
@@ -72,8 +81,6 @@ int CLwtTryBestMatchPlus::findCity()
                         break;
                     }
                     m_instance->m_search.m_columns[ColumnPostalCode].m_text[1] = 0;
-                } else {
-                    m_instance->m_search.m_columns[ColumnPostalCode].m_text[0] = 0;
                 }
                 m_ranking->setPostalCode(m_instance->m_search.m_columns[ColumnPostalCode].m_text);
                 m_nextRanking->setPostalCode(m_instance->m_search.m_columns[ColumnPostalCode].m_text);
@@ -93,12 +100,12 @@ int CLwtTryBestMatchPlus::findCity()
             m_instance->m_result.m_type = ColumnPostalCode;
         }
         m_cityTicks = navTime() - start;
-        lwtTrace(lwtTraceInfo, "CLwtTryBestMatchPlus::findCities() complete (took %ld ms)"@0991f364, m_cityTicks * TickMilliseconds);
+        lwtTrace(lwtTraceInfo, s_0991f364, m_cityTicks * TickMilliseconds);
         m_instance->m_search.m_type = StateIdle;
     } else if (m_instance->m_search.m_type != StateIdle) {
-        lwtTrace(lwtTraceInfo, "ERROR state"@0991f3a0);
+        lwtTrace(lwtTraceInfo, s_0991f3a0);
     } else {
-        lwtTrace(lwtTraceInfo, "ERROR less"@0991f3f0);
+        lwtTrace(lwtTraceInfo, s_0991f3f0);
     }
     return isFound;
 }
@@ -106,12 +113,12 @@ int CLwtTryBestMatchPlus::findCity()
 int CLwtTryBestMatchPlus::fillRankingListCities(const char *name, unsigned cost, unsigned maximum, SLwtRankedLocation location)
 {
     int isInserted = 0;
+    const char *text;
+    int amount;
     if (m_instance && m_nextRanking && m_ranking && m_expander) {
         int index = 0;
-        int first = 0;
-        if (!m_instance->m_search.m_columns[ColumnCity].m_text[0])
-            first = m_instance->m_search.m_columns[ColumnPostalCode].m_text[0];
-        int amount = m_pool->getResultAmount();
+        int first = m_instance->m_search.m_columns[ColumnCity].m_text[0] ? 0 : m_instance->m_search.m_columns[ColumnPostalCode].m_text[0];
+        amount = m_pool->getResultAmount();
         m_matcher->reset();
         unsigned textAmount = m_expander->expand(name);
         m_matcher->m_isPrefix = 1;
@@ -119,18 +126,18 @@ int CLwtTryBestMatchPlus::fillRankingListCities(const char *name, unsigned cost,
         if (search) {
             int hasRefinements = 0;
             int hasNextRefinements = 0;
-            const char *text = search->getFirstText(&hasRefinements, 0, 0, 0, 0, 0);
+            text = search->getFirstText(&hasRefinements, 0, 0, 0, 0, 0);
             char city[TextSize];
             copyLitText(city, text, TextSize);
             text = search->getNextText(&hasNextRefinements, 0, 0, 0, 0, 0);
             while (index < amount) {
-                unsigned distance = maximum;
+                unsigned best = maximum;
                 for (unsigned i = 0; i < textAmount; i++) {
                     unsigned value = m_matcher->getDistance(m_expander->getText(i), city, text, i, maximum);
-                    if (value < distance)
-                        distance = value;
+                    if (value < best)
+                        best = value;
                 }
-                distance += cost;
+                unsigned distance = best + cost;
                 if (distance < maximum) {
                     unsigned limit = m_nextRanking->m_list.getAmount() >= CLwtRankingList<SLwtRankedLocation>::MaximumAmount ? m_nextRanking->m_list.getCost(CLwtRankingList<SLwtRankedLocation>::MaximumAmount - 1) : distance + 1;
                     if (distance < limit) {
@@ -143,17 +150,17 @@ int CLwtTryBestMatchPlus::fillRankingListCities(const char *name, unsigned cost,
                                 int refinements = m_pool->getResultAmount();
                                 if (refinements > 0) {
                                     for (int i = 0; i < refinements; i++) {
-                                        SLwtNameResult result;
                                         location.m_street = i;
+                                        SLwtNameResult result;
                                         if (getLwtLitAccess()->getText(i, 0, 0, &result, 0, 0)) {
                                             if (m_nextRanking->insertText(city, result.m_name, distance, location))
                                                 isInserted = 1;
                                         } else {
-                                            lwtTrace(lwtTraceInfo, "Error"@0991f09c, i, city);
+                                            lwtTrace(lwtTraceInfo, s_0991f09c, i, city);
                                         }
                                     }
                                     if (lwtTraceLevel > 2)
-                                        lwtTrace(lwtTraceInfo, "inserted city '%s' (%d) with %d refinements (cost %d)"@0991f0f0, city, index, refinements, distance);
+                                        lwtTrace(lwtTraceInfo, s_0991f0f0, city, index, refinements, distance);
                                 }
                             }
                             m_instance->m_search.m_columns[ColumnRefinement].m_text[0] = 0;
@@ -168,7 +175,7 @@ int CLwtTryBestMatchPlus::fillRankingListCities(const char *name, unsigned cost,
                             location.m_street = -1;
                             if (m_nextRanking->insertText(city, 0, distance, location)) {
                                 if (lwtTraceLevel > 2)
-                                    lwtTrace(lwtTraceInfo, "inserted city '%s' (%d) (cost %d)"@0991f128, city, index, distance);
+                                    lwtTrace(lwtTraceInfo, s_0991f128, city, index, distance);
                                 isInserted = 1;
                             }
                         }

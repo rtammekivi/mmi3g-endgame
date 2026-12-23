@@ -20,6 +20,8 @@ class CInputExpander {
 public:
     CInputExpander();
     ~CInputExpander();
+    unsigned expand(const char *text) __asm__("FUN_093855e0");
+    const char *getText(unsigned index) __asm__("FUN_09385178");
 
 private:
     char m_data[1044];
@@ -28,7 +30,7 @@ private:
 class CLevenshteinMatcher {
 public:
     void reset() __asm__("FUN_09385ac6");
-    unsigned getDistance(const char *name, const char *text, int row, int column, unsigned maximum) __asm__("FUN_09385f20");
+    unsigned getDistance(const char *name, const char *text, const char *nextText, int index, unsigned maximum) __asm__("FUN_09385f20");
 
     int m_values[2894];
     char m_isExact;
@@ -42,7 +44,7 @@ public:
 class CLwtTryBestMatchPlus : public CLwtJobBase {
 public:
     enum { ListAmount = 2, ResultAmount = 20, PageSize = 10, TextSize = 120 };
-    enum { ColumnCountry = 1, ColumnCity = 2, ColumnPostalCode = 3, ColumnCountryCode = 8, ColumnDialCode = 10, ColumnStreet = 24, ColumnHouseNumber = 27 };
+    enum { ColumnCountry = 1, ColumnCity = 2, ColumnPostalCode = 3, ColumnRefinement = 5, ColumnCountryCode = 8, ColumnDialCode = 10, ColumnStreet = 24, ColumnHouseNumber = 27 };
 
     CLwtTryBestMatchPlus();
     virtual ~CLwtTryBestMatchPlus();
@@ -64,9 +66,9 @@ public:
     int fillRankingListCountries(CLwtRankingList<int> &ranking, const char *name, unsigned maximum) __asm__("FUN_08f103f8");
     int findCountry() __asm__("FUN_08f12cfc");
     int findPostalCode() __asm__("FUN_08f10954");
-    int findCity(int maximum) __asm__("FUN_08f12f8c");
-    int findStreet() __asm__("FUN_08f128a4");
-    int fillRankingListStreets(const char *name, unsigned cost, unsigned maximum, SLwtRankedLocation location) __asm__("FUN_08f11878");
+    int findStreet() __asm__("FUN_08f12f8c");
+    int findCity() __asm__("FUN_08f128a4");
+    int fillRankingListCities(const char *name, unsigned cost, unsigned maximum, SLwtRankedLocation location) __asm__("FUN_08f11878");
     int goToItem(int index) __asm__("FUN_08f11cd8");
     void swapRankings() __asm__("FUN_08f1082c");
 
