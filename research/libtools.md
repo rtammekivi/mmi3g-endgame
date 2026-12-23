@@ -77,7 +77,10 @@ firmware file.
   the pre-shift and used from there on; the coding loops are indexed and call through `r = ...; if (r != 0) rc = 3`.
   Open: the zero stores of `width` and `shift` at the entry use the reload register of `allocated = 0` (r0); with
   `int width = 0` they get a pseudo in r1 and the `rc = 1` arms merge differently. `shift = width = allocated;` gives
-  the firmware's chain but the stores in the order 36, 40, 8, 12 instead of 8, 12, 36, 40. In the predictor loop the
+  the firmware's chain but the stores in the order 36, 40, 8, 12 instead of 8, 12, 36, 40. `width = 0; shift = 0;
+  allocated = 0; rc = 0;` as statements (or one chain ending in `width = 0`) gives the order 8, 12, 36, 40 but all
+  four from a zero pseudo in r1 and 1060 halfwords off: the firmware's zero is rematerialised by reload (r0), so its
+  pseudo did not get a register, which a zero shared by later stores on the same path would explain. In the predictor loop the
   firmware keeps `s0`, `s1` and the walking pointer in the frame, the counter in r0, `s2` r4, `d1` r5, `s3` r8, `p0`
   r9, `d2` r13; the natural statement orders give a frame of 112 instead of 116 for every declaration order, only
   scrambled orders reach 116.
