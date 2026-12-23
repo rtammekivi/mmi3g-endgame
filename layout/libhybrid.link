@@ -308,6 +308,7 @@ object vgstrokeedge .text 0003bdf8 0003bf88
 object vgstrokeline .text 0003c6d8 0003c8a0
 object vgstrokecap .text 0003ca18 0003cc84
 object vgmappoint .text 0003cc84 0003ccf0
+object vgstrokeround .text 0003ddc8 0003df00
 object vgtargetcall .text 0003df00 0003df40
 object vguappendf .text 0003df40 0003e178
 object vgu .text 0003e178 0003e220

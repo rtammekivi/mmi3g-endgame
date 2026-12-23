@@ -33,7 +33,7 @@ typedef struct VGIStroker {
 } VGIStroker;
 
 extern void vgiForwardTarget(VGIStroker *c, VGIPair a, VGIPair b);
-extern void vgiStrokeRound(VGIStroker *c, VGIPair m, VGIPair a, VGIPair n, VGIPair b) __asm__("FUN_0003ddc8");
+extern void vgiStrokeRound(VGIStroker *c, VGIPair m, VGIPair a, VGIPair n, VGIPair b);
 
 static __inline__ VGIPair vgiPairNeg(VGIPair a)
 {
