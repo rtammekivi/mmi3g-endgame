@@ -18,8 +18,17 @@ asm with the C objects of `layout/multicored.cobjects`.
 
 Halfwords that differ in brackets.
 
-- `cb_receive` `0804abc0` (117), `starter_expand` `0804e640` (119), `starter_start_pending` `0804f080` (138):
-  drafted, registers and block order differ.
+- `starter_expand` `0804e640` (119), `starter_start_pending` `0804f080` (138): drafted, registers and block order
+  differ.
+- `cb_receive` `0804abc0`: instructions and registers come out with `char buf[0x1000]; int n = -1; if (config == NULL
+  || sock == NULL) return -1; conn = sock->conn; if (conn != NULL) { if (conn->flags & 0x400) { conn->flags |= 0x800;
+  return 0; } n = read(sock->fd, buf, sizeof(buf)); if (n == 0) { if (sock->closing) { mc_print(...); conn_close(conn,
+  0x800); } return 0; } if (n < 0) { if (errno == EINTR || errno == EAGAIN) return 0; mc_print(...); conn_close(conn,
+  0x800); return -1; } conn->last_receive = mc_time_ms(); MC_DEBUG(2, 0x20, ..., conn, conn->multicons, buf, n);
+  conn_demux(conn, buf, n); } return n;`. Left: block order. The firmware puts the `n != 0` code (`cmp/pz`, time,
+  debug, demux, `return n`) before the `read` block, which branches back to it (`bf.s`), with the `n == 0` code inline
+  after the read and the errno block last; ours has read, then the positive path inline. Ruled out: `while ((n =
+  read(...)) != 0) {...; return n; }` (loop.c hoists the call addresses into `r12`/`r13`).
 - `multicons_write` `080474a0`: 53 of 144 halfwords, all of them call-saved register numbers. The shape that gives the
   firmware's instructions: `start`, `p`, `n = 0`, `i = 0`, `total = 0` initialised in their declarations, the body
   nested in `if (conn != NULL) { mc = conn->multicons; if (mc != NULL) {...} } return total;`, `for (; i < size; i++)`
