@@ -9132,7 +9132,10 @@ split src/MMI3GApplication/mapviewer/CGGMemMap.cc
 split src/MMI3GApplication/mapviewer/CGGMemTracker.cc
 split src/MMI3GApplication/mapviewer/CGGMemTracker_usage.cc
 split src/MMI3GApplication/mapviewer/CGColor.cc
+split src/MMI3GApplication/mapviewer/CGMapColorTools_conversions.cc
 split src/MMI3GApplication/mapviewer/GMapFloatTools.cc
+split src/MMI3GApplication/mapviewer/GMapSegmentRegions.cc
+split src/MMI3GApplication/mapviewer/GScenerySegmentRegions.cc
 split src/MMI3GApplication/mapviewer/CGLetterImageCache.cc
 split src/MMI3GApplication/mapviewer/CGLetterImageCreator_pixels.cc
 split src/MMI3GApplication/mapviewer/CGPRFont_glyphs.cc
