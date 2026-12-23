@@ -315,6 +315,8 @@ int get_descriptors(struct ml_desc *desc) __asm__("FUN_08047be4");
 int switch_usb_driver(int enable, int hcd) __asm__("FUN_08047e34");
 int card_device_insertion(struct ml_card *card) __asm__("FUN_0804249c");
 int card_device_removal(struct ml_card_info *info) __asm__("FUN_080426c4");
+void usb_device_insertion(struct usbd_connection *conn, usbd_device_instance_t *inst);
+void usb_device_removal(struct usbd_connection *conn, usbd_device_instance_t *inst);
 struct ml_client *ocb_calloc(resmgr_context_t *ctp, struct ml_attr *attr) __asm__("FUN_0804531c");
 
 #endif

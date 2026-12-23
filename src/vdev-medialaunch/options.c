@@ -6,6 +6,13 @@
 #include <pthread.h>
 #include "vdev-medialaunch.h"
 
+struct ml_state ml_state __attribute__((aligned(8))) = { { 0 } };
+pthread_mutex_t massctrl_mutex = { 0 };
+struct ml_attr ml_attr __attribute__((aligned(8))) = { { 0 } };
+struct ml_clients clients = { 0 };
+struct ml_cards cards = { 0 };
+pthread_mutex_t dev_attr_mutex = { 0 };
+
 char *dos_parts[] = {
     "t1", "t4", "t6", "t11", "t12", "t14", "t16",
     "t1.1", "t4.1", "t6.1", "t11.1", "t12.1", "t14.1", "t16.1",

@@ -6,6 +6,13 @@
 #include <sys/wait.h>
 #include "vdev-medialaunch.h"
 
+resmgr_connect_funcs_t connect_funcs = { 0 };
+resmgr_io_funcs_t io_funcs = { 0 };
+char *progname = NULL;
+struct ml_drvopts *drvopts = NULL;
+int terminate = 0;
+unsigned serial_delay = 0;
+
 static void free_cdevice_entries(void);
 static void free_clients(void);
 

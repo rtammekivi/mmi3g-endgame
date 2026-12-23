@@ -9754,3 +9754,15 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   true; error = false; if (second || d) error = true; ... if (error || result)`): its six references put it ahead of
   everything else, which three separate flags can only imitate with a store that leaves code behind. A matched sibling
   with the same call sequence (`startThread` in `HBTimerServerCreate.cc`) shows the shape; look for one first.
+- GCC 3.4 `-O0`, the destination address loaded before a call's result is stored (`mov r14,r8; ...; jsr; mov.l r0,@r8`)
+  or the call first: a variable whose type differs from the function's return type (`int left = delay(left)` with an
+  `unsigned` function, `const char *v = strstr(...)`) gets its address first, one of the same type is stored straight.
+- GCC 3.4 `-O0`, a false `&&` exit that goes straight to the common end instead of a local `bra` behind the block: write
+  the skipped case as an empty arm, `if (cfg != NULL && cfg->mount != NULL) { } else if (f(dev) != 0) { ... }`.
+- Four zero bytes behind a `.rodata` literal that nothing refers to, with the code already identical: the literal
+  carries its own NUL (`strdup("usb\0")`), which the 4-byte alignment turns into a whole word. An unused `""` or
+  `if (0)` arm does not do it: literals are only output when an insn still refers to them.
+- The same literal twice in `.rodata` marks a source file boundary: GCC 3.4 merges equal literals within a file.
+- GCC 3.4 `-O0` puts tentative definitions in `.bss` in order of first use, with `-fno-common` too. `= 0` / `= { 0 }`
+  keeps them in `.bss` in definition order. A gap from an 8-aligned global needs `aligned(8)`, which aligns the whole
+  section: give the globals before it to another object of the link.

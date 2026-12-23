@@ -4,6 +4,22 @@
 #include <sys/neutrino.h>
 #include "vdev-medialaunch.h"
 
+unsigned char ms_os_signature[16] = { 'M', 0, 'S', 0, 'F', 0, 'T', 0, '1', 0, '0', 0, '0', 0, 0, 0 };
+
+usbd_funcs_t usb_funcs = { _USBDI_NFUNCS, usb_device_insertion, usb_device_removal, NULL };
+
+usbd_device_ident_t usb_interest = {
+    USBD_CONNECT_WILDCARD, USBD_CONNECT_WILDCARD, USBD_CONNECT_WILDCARD, USBD_CONNECT_WILDCARD, USBD_CONNECT_WILDCARD,
+};
+
+usbd_connect_parm_t usb_parm = {
+    NULL, USB_VERSION, USBD_VERSION, 0, 0, NULL, 0, &usb_interest, &usb_funcs, USBD_CONNECT_WAIT,
+};
+
+iofunc_funcs_t ocb_funcs = { _IOFUNC_NFUNCS, (void *)ocb_calloc, (void *)ocb_free };
+
+iofunc_mount_t ml_mount = { 0, 0, 0, 0, &ocb_funcs };
+
 int usb_connect(void)
 {
     int rc = 0;

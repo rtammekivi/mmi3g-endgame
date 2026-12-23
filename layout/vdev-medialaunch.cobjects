@@ -1,11 +1,11 @@
 0804249c src/vdev-medialaunch/card.c .rodata=0804f1cc -O0 -fomit-frame-pointer
-080436e0 src/vdev-medialaunch/cleanup.c .rodata=0804f508 -O0 -fomit-frame-pointer
+080436e0 src/vdev-medialaunch/cleanup.c .rodata=0804f508 .bss=080537c4 -O0 -fomit-frame-pointer
 08043b04 src/vdev-medialaunch/hub.c .rodata=0804f678 -O0 -fomit-frame-pointer
-0804428c src/vdev-medialaunch/options.c .rodata=0804f908 .data=0805322c -O0 -fomit-frame-pointer
+0804428c src/vdev-medialaunch/options.c .rodata=0804f908 .data=0805322c .bss=08053868 -O0 -fomit-frame-pointer
 08044e70 src/vdev-medialaunch/resmgr.c .rodata=0804ff78 -O0 -fomit-frame-pointer
 08046a08 src/vdev-medialaunch/util.c .rodata=080504bc -O0 -fomit-frame-pointer
 08048034 src/vdev-medialaunch/config.c .rodata=08050820 .data=0805348c -O0 -fomit-frame-pointer
-080486dc src/vdev-medialaunch/connect.c .rodata=08050940 -O0 -fomit-frame-pointer
+080486dc src/vdev-medialaunch/connect.c .rodata=08050940 .data=080534dc -O0 -fomit-frame-pointer
 08048924 src/vdev-medialaunch/umass.c .rodata=08050a10 -O0 -fomit-frame-pointer
 0804a2fc src/vdev-medialaunch/usb.c .rodata=08050e48 -O0 -fomit-frame-pointer
 0804b6d4 src/vdev-medialaunch/usb_remove.c .rodata=08051418 -O0 -fomit-frame-pointer
