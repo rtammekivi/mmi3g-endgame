@@ -1179,6 +1179,7 @@
 080e14bc src/SSSProcess/stts/Svox_CloseDecoder.c
 080e165c src/SSSProcess/stts/SttsIo_Create.c
 080e16ec src/SSSProcess/stts/STTS_StartOutput.c
+080e175c src/SSSProcess/stts/Stts_DecoderCallback.c
 080e1938 src/SSSProcess/stts/Player_Find.c
 080e1a20 src/SSSProcess/stts/Player_FreeItem.c
 080e1af0 src/SSSProcess/stts/SttsWave_SkipToEnd.c

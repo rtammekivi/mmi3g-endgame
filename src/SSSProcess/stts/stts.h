@@ -417,7 +417,8 @@ int Tag_CopyUntil(const char *end, char *value, const char **pos) __asm__("FUN_0
 int Tag_ReadAttribute(const char *name, char *value, const char **pos) __asm__("FUN_080e0acc");
 int Tag_ReadIdAttribute(const char *name, char *value, const char **pos) __asm__("FUN_080e0b5c");
 int SttsIo_Free(void *io) __asm__("FUN_080e144c");
-int SttsIo_Create(void **buf, void **io, unsigned int size, unsigned int cap) __asm__("FUN_080e165c");
+int SttsIo_Create(void **buf, void **io, unsigned int size, unsigned int cap, int owned)
+    __asm__("FUN_080e165c");
 int Player_Release(struct Player *player, struct PlayItem **item) __asm__("FUN_080e22e0");
 int Tag_AppendPhoneme(struct DynString *s, const char *alphabet, const char *phonemes, const char *text)
     __asm__("FUN_080e377c");
