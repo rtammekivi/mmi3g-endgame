@@ -377,7 +377,7 @@ object sam_stop .text 000211ac 00021208
 object sam_deinit .text 00021208 00021324
 object sharedlock_init .text 00021324 00021398
 object sssconfigmgr_free .text 00021560 00021688
-object sssconfigmgr_requestex .text 00021688 000217b8 .rodata 000486c0 000486c4
+object sssconfigmgr_requestex .text 00021688 000218c4 .rodata 000486c0 000486c4
 object dynstring .text 000218c4 00021de4
 object fileextension_check .text 00021de4 00021e74
 object ucs2strlen .text 00021e74 00021e9c
@@ -458,6 +458,7 @@ object list2_freeall_b .text 000311f8 00031254
 object strnode_push2 .text 00031254 0003131c
 object namelist_find_b .text 0003131c 0003139c
 object list2_freeall_c .text 0003139c 000313f8
+object vernum_push .text 000313f8 000314e8
 object namelist_find_c .text 000314e8 00031568
 object tripletlist_add .text 00031568 000315d4
 object list4_freeall .text 000315d4 00031648
