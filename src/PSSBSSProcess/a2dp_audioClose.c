@@ -75,8 +75,6 @@ static inline unsigned char a2dp_ringOutClose(struct a2dp_conn *c)
         c->encoder->running = 0;
         if (MediaRm_RingFlush(c->encoder->ring) != 0)
             ret = 1;
-        if (MediaRm_RingClose(&c->encoder->ring) != 0)
-            ret = 1;
         if (StarRec_PAL_ThreadWait(c->encoder->thread0, 0) != 0)
             ret = 1;
         if (StarRec_PAL_ThreadDeInit(&c->encoder->thread0) != 0)
@@ -84,6 +82,10 @@ static inline unsigned char a2dp_ringOutClose(struct a2dp_conn *c)
         if (StarRec_PAL_ThreadWait(c->encoder->thread1, 0) != 0)
             ret = 1;
         if (StarRec_PAL_ThreadDeInit(&c->encoder->thread1) != 0)
+            ret = 1;
+        if (MediaRm_RingFlush(c->encoder->ring) != 0)
+            ret = 1;
+        if (MediaRm_RingClose(&c->encoder->ring) != 0)
             ret = 1;
         if (c->encoder->resample != 0) {
             if (c->encoder->src[0] != 0)
@@ -123,11 +125,13 @@ static inline unsigned char a2dp_streamOutClose(struct a2dp_conn *c)
         c->encoder->running = 0;
         if (MediaRm_RingFlush(c->encoder->ring) != 0)
             ret = 1;
-        if (MediaRm_RingClose(&c->encoder->ring) != 0)
-            ret = 1;
         if (StarRec_PAL_ThreadWait(c->encoder->thread2, 0) != 0)
             ret = 1;
         if (StarRec_PAL_ThreadDeInit(&c->encoder->thread2) != 0)
+            ret = 1;
+        if (MediaRm_RingFlush(c->encoder->ring) != 0)
+            ret = 1;
+        if (MediaRm_RingClose(&c->encoder->ring) != 0)
             ret = 1;
         c->encoder->running = 0;
         c->encoder->f40 = 0;
