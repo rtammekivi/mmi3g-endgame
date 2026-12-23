@@ -1,4 +1,4 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/mapviewer -Isrc/MMI3GApplication/mapviewer -Isrc/MMI3GApplication/mapviewer */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c __floatdidf=0x08048fa8 sqrt=0x08048dcc _ZN14CGTmcEventAreaC1Ev=0x080bbd60 _ZN14CGTmcEventAreaC1ERK15CGTmcEventPointRK14CGTmcEventSize=0x080bc2a0 */
 #include "CGTmcEvent.h"
 #include "CHBTrace.h"

@@ -104,6 +104,29 @@ public:
     virtual void setEnabled(int isEnabled);
 };
 
+struct CGTmcStoragePosition {
+    CGTmcStoragePosition();
+
+    unsigned short m_code;
+    int m_x;
+    int m_y;
+};
+
+class CGTmcStorage {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void release(unsigned offset, const CHBString &client);
+    int readOnRoute(unsigned offset, int &value) const __asm__("FUN_080fb0ec");
+    int readOppositeDirection(unsigned offset, int &value) const __asm__("FUN_080fb1dc");
+    int readPosition(unsigned offset, int index, CGTmcStoragePosition &position) const __asm__("FUN_080fb320");
+    int readLocationTable(unsigned offset, unsigned short &table) const __asm__("FUN_080fb468");
+    int readKind(unsigned offset, unsigned short &kind) const __asm__("FUN_080fb49c");
+    int readUnmappedCodes(unsigned offset, unsigned short *codes, int count) const __asm__("FUN_080fb41c");
+    int readQuantifiers(unsigned offset, unsigned count, unsigned short *codes, unsigned char *details) const
+        __asm__("FUN_080fb5b4");
+};
+
 class CGTmcService {
 public:
     CGTmcService(class CGTmcData *data);
@@ -164,7 +187,7 @@ private:
     CGTmcTextList m_descriptions;
     CHBMutex m_mutex;
     CGTmcObserver *m_observer;
-    int m_372;
+    CGTmcStorage *m_storage;
     CGTmcService *m_service;
 };
 

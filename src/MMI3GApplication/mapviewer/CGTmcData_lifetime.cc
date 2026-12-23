@@ -22,7 +22,7 @@ extern const char tmcDeviceName[] __asm__("s_09a13af0");
 
 CGTmcData::CGTmcData(int device)
     : CSGTmcCmdCtrlClientBase((void *)tmcDeviceName), m_uses(200), m_selection(0), m_language(0), m_version(0),
-      m_mutex(1, 0), m_observer(0), m_372(0)
+      m_mutex(1, 0), m_observer(0), m_storage(0)
 {
     if (!tmcData)
         tmcData = this;

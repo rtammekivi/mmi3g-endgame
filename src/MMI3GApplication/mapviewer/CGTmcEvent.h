@@ -45,6 +45,10 @@ struct CGTmcEventCodeList {
 };
 
 struct CGTmcEventLocation {
+    CGTmcEventLocation() {}
+    CGTmcEventLocation(int location, int subType, int table, int country)
+        : m_location(location), m_subType(subType), m_table(table), m_country(country) {}
+
     unsigned short m_location;
     unsigned char m_subType;
     unsigned char m_table;
@@ -184,11 +188,40 @@ struct CGTmcEventLink {
     unsigned m_id;
 };
 
+struct CGTmcEventLinkRange {
+    CGTmcEventLinkRange();
+    CGTmcEventLinkRange(const int &first, const int &last);
+    ~CGTmcEventLinkRange();
+    CGTmcEventLinkRange &operator=(const CGTmcEventLinkRange &other) __asm__("FUN_08121278");
+
+    int m_first;
+    int m_last;
+};
+
+struct CGCompareTmcEventLinks {
+    CGCompareTmcEventLinks() {}
+    CGCompareTmcEventLinks(const CGCompareTmcEventLinks &) {}
+};
+
+int firstEventLink(const CGTmcEventLink *links, int count, const CGTmcEventLink &link, CGCompareTmcEventLinks compare)
+    __asm__("FUN_0934d940");
+int endEventLink(const CGTmcEventLink *links, int count, const CGTmcEventLink &link, CGCompareTmcEventLinks compare)
+    __asm__("FUN_0934d9c4");
+
 struct CGTmcEventLinks {
     CGTmcEventLinks();
     ~CGTmcEventLinks();
     const CGTmcEventLink &at(int index) const __asm__("FUN_0934c244");
     int insert(const CGTmcEventLink &link) __asm__("FUN_0934f6bc");
+    void remove(int first, int last) __asm__("FUN_0934f030");
+    const CGTmcEventLink *data() const { return m_count > 0 ? &at(0) : 0; }
+    CGTmcEventLinkRange range(const CGTmcEventLink &link) const
+    {
+        CGCompareTmcEventLinks compare;
+        int first = firstEventLink(data(), m_count, link, compare);
+        int last = endEventLink(data(), m_count, link, compare);
+        return CGTmcEventLinkRange(first, last);
+    }
     int count() const { return m_count; }
 
     int m_count;
@@ -213,11 +246,30 @@ struct CGTmcChangeList {
     int m_count;
 };
 
+struct CGTmcStreetPart {
+    CGTmcEventPointList m_points;
+    signed char m_direction;
+    signed char m_side;
+    int m_isOnRoute;
+    int m_isBothDirections;
+    CGTmcEventCodeList m_codes;
+    int m_48[8];
+};
+
+struct CGTmcStreetPartList {
+    CGTmcStreetPart &at(int index) __asm__("FUN_09333020");
+    void resize(int n, const CGTmcStreetPart &fill) __asm__("FUN_09333510");
+    int count() const { return m_count; }
+
+    int m_count;
+};
+
 struct CGTmcStreetTable {
     CGTmcStreetTable();
     ~CGTmcStreetTable();
 
-    int m_0[23];
+    CGTmcStreetPartList m_parts;
+    int m_4[22];
 };
 
 struct CGTmcStreets {
@@ -237,6 +289,10 @@ struct CGTmcStreetMap {
     ~CGTmcStreetMap();
     int insert(const CGTmcStreetEntry &entry) __asm__("FUN_0934ea3c");
     int insert(const unsigned &id, CGTmcStreets *const &streets) { return insert(CGTmcStreetEntry(id, streets)); }
+    int find(const CGTmcStreetEntry &entry) const __asm__("FUN_0934d138");
+    int findKey(const unsigned &id) const { return find(CGTmcStreetEntry(id, 0)); }
+    CGTmcStreetEntry &at(int index) __asm__("FUN_0934baa4");
+    void remove(int first, int last) __asm__("FUN_0934ec8c");
 
     int m_0[7];
 };

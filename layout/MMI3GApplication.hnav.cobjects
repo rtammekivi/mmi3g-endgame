@@ -10620,3 +10620,5 @@ split src/MMI3GApplication/mapviewer/CGTmcEvent.cc
 split src/MMI3GApplication/mapviewer/CGTmcData_changes.cc
 split src/MMI3GApplication/mapviewer/CGTmcData_addCacheItem.cc
 split src/MMI3GApplication/mapviewer/CGTmcData_files.cc
+split src/MMI3GApplication/mapviewer/CGTmcData_retrieveMessage.cc
+split src/MMI3GApplication/mapviewer/CGTmcData_readMessages.cc
