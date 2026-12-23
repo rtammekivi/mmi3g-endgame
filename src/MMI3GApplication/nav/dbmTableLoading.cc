@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin */
-/* asmtree-syms: strlen=0x0804cc08 strnicmp=0x0804c2bc __movstrSI12_i4=0x0804d180 */
+/* asmtree-syms: strlen=0x0804cc08 strnicmp=0x0804c2bc __movstrSI12_i4=0x0804d180 strrchr=0x0804a550 stricmp=0x0804a764 strtol=0x0804a400 strcmp=0x0804bcd4 */
 #include "dbmMemory.h"
 #include "navLists.h"
 #include "tmcPriorityList.h"
@@ -7,6 +7,16 @@
 struct SFileDirectory {
     int m_data[19];
 };
+
+struct STableFileRange {
+    int m_offset;
+    int m_size;
+    int m_parts;
+};
+
+struct STableSuffix {
+    char m_text[12];
+} __attribute__((aligned(4)));
 
 struct STableHeader {
     char m_0[22];
@@ -21,6 +31,7 @@ struct STableManager {
 };
 
 enum { PART_LOCATIONS = 2, PART_POSITIONS = 4, PART_BORDERS = 8, NAME_LENGTH = 24, GLOBAL_TABLE = 0x800000 };
+enum { FILE_HEADER = 28, PAGE_MARGIN = 511, LANGUAGE_LENGTH = 4, TABLE_KIND = 102, MAX_RANGES = 3 };
 enum { TABLE_AREA = 1, FIRST_TABLE_MAGIC = 0x12465687, LAST_TABLE_MAGIC = 0x67755665 };
 
 int printText(char *text, int size, const char *format, ...) __asm__("FUN_08e85840");
@@ -49,20 +60,38 @@ int initArea(char *start, char *end, SMemoryBlock *head, SMemoryBlock *tail, int
     __asm__("FUN_08eade4c");
 int initTables(STableMemory *memory) __asm__("FUN_08eaaec0");
 extern "C" unsigned int strlen(const char *text);
+extern "C" char *strrchr(const char *text, int character);
+extern "C" int stricmp(const char *first, const char *second);
+extern "C" int strcmp(const char *first, const char *second);
+extern "C" long strtol(const char *text, char **end, int base);
 extern "C" int strnicmp(const char *first, const char *second, unsigned int size);
 
 void dumpPriorityList(const STmcPriorityList *list, int mandatory, int optional, char *buffer, int size, const char *text)
     __asm__("FUN_08eaa1f4");
+int getTableFileRange(const char *name, int part, int *offset, int *size) __asm__("FUN_08ec54d8");
+void growPageMargins(int size, int offset, int *before, int *after) __asm__("FUN_08eaafe4");
+int getTableParts(short table, short country) __asm__("FUN_08eaae50");
+int getFileInfo(const char *name, int disc, char *path, int *size, void *info) __asm__("FUN_08eb2454");
+char *loadWholeAreaFile(int area, SMemoryBlock *block, const char *file) __asm__("FUN_08ec3b20");
+char *loadAreaFile(int area, SMemoryBlock *block, const char *file, int offset, int size) __asm__("FUN_08ec3ab4");
+char *allocateMemoryHigh(int area, SMemoryBlock *memory, int size) __asm__("FUN_08ec41f0");
+int compareRanges(const void *left, const void *right) __asm__("FUN_08eaafc0");
+void sortEntries(void *entries, unsigned int count, unsigned int size, int (*compare)(const void *, const void *)) __asm__("FUN_09388e40");
 int getTableLanguage(const STableHeader *header, char *text) __asm__("FUN_08eaa6a0");
+void getTableLanguage(char *language) __asm__("FUN_08e84f00");
+const STableHeader *getLoadedTable(unsigned char country, unsigned char table) __asm__("FUN_08ea4518");
+int tmcHasTable(int kind, int country, int table) __asm__("FUN_082560f0");
 int loadGlobalTables() __asm__("FUN_08eaa770");
 int removeTable(const STmcPriorityList *list, int limit, int parts) __asm__("FUN_08eab084");
-void requestTableMemory(int area, int size) __asm__("FUN_08eab3d0");
+void requestTableMemory(const char *reason, int size) __asm__("FUN_08eab3d0");
 int getTableFile(short table, short country, char *name, int size) __asm__("FUN_08ec53ec");
 int loadTable(short table, short country, const char *name, int parts) __asm__("FUN_08eab524");
 int loadDynamicTables(const STmcPriorityList *list, int mandatory, int optional) __asm__("FUN_08eaa4d8");
 int installTables() __asm__("FUN_08eab914");
 
 extern STableManager tableManager __asm__("d_09d22a00");
+extern const CNavTraceChannel navError __asm__("d_09a5be58");
+extern const STableSuffix globalSuffix __asm__("s_09885a70");
 extern const char removeTableLock[] __asm__("d_0988632c");
 
 extern unsigned int tableIndex __asm__("d_09d229c0");
@@ -91,6 +120,10 @@ extern const char dbmTlpUnloadPartUnknownText[] __asm__("s_09885d54");
 extern const char dbmTlpUnloadPartFreeText[] __asm__("s_09885dd8");
 extern const char helpRemoveDynTmcTablesText[] __asm__("s_09885c68");
 extern const char helpRemoveDynTmcTablesText2[] __asm__("s_09885d14");
+extern const char dbmTlpRequestMinimumFreeText[] __asm__("s_09886114");
+extern const char noFileinfosForOnDiscText[] __asm__("s_098861c8");
+extern const char dbmTlpLoadPartListText[] __asm__("s_098861ec");
+extern const char dbmTlpLoadPartListText2[] __asm__("s_0988623c");
 extern const char dbmTlpInitManagerInitText[] __asm__("s_098862c8");
 extern const char dbmTlpInitManagerTlpText[] __asm__("s_098862ec");
 extern const char acdbmInstallTmcLocationTablesText[] __asm__("s_09886254");
@@ -234,6 +267,7 @@ int loadGlobalTables()
     return 0;
 }
 
+
 inline int unloadParts(short country, short table, int parts)
 {
     int result = -1;
@@ -284,6 +318,167 @@ int removeTable(const STmcPriorityList *list, int limit, int parts)
         getPreviousTable(list, &index, &request);
     }
     return -1;
+}
+
+inline short releaseTables(int count)
+{
+    int mandatory = tableManager.m_mandatory;
+    int optional = tableManager.m_optional;
+    int limit = count;
+    if (optional >= count)
+        limit = optional;
+    if (!removeTable(&tableManager.m_list, limit, 6))
+        return 0;
+    if (count > optional)
+        return -1;
+    if (!removeTable(&tableManager.m_list, limit, 14))
+        return 0;
+    if (mandatory < count)
+        limit = count;
+    else
+        limit = mandatory;
+    if (!removeTable(&tableManager.m_list, limit, 6))
+        return 0;
+    if (getLoadedParts() != 8)
+        return -1;
+    if (!removeTable(&tableManager.m_list, mandatory, 6))
+        return 0;
+    if (!removeTable(&tableManager.m_list, count, 6))
+        return 0;
+    return -1;
+}
+
+void requestTableMemory(const char *reason, int size)
+{
+    SMemoryBlock *block;
+    unsigned int index;
+    if (allocateBlock(1, size, &block, 0))
+        return;
+    freeTables(&tableManager.m_list, -1);
+    if (allocateBlock(1, size, &block, 0))
+        return;
+    freeTables(&tableManager.m_list, 0);
+    if (allocateBlock(1, size, &block, 0))
+        return;
+    initTableIndex(&index);
+    int state = 0;
+    int count = getTablePosition(&index);
+    if (count < 0) {
+        XAC_TRACE(dbmTlpRequestMinimumFreeText, -1, 885, count);
+        return;
+    }
+    while (!allocateBlock(1, size, &block, 0)) {
+        if (state < 0)
+            break;
+        state = releaseTables(count);
+    }
+}
+
+int loadTable(short table, short country, const char *name, int parts)
+{
+    STableFileRange ranges[MAX_RANGES];
+    char path[20];
+    int before;
+    int after;
+    int fileSize;
+    int result = 0;
+    int count = 0;
+    int total;
+    int i;
+    before = 0;
+    after = 0;
+    parts &= ~getTableParts(table, country);
+    if (!parts)
+        return 0;
+    total = 0;
+    if (NAV_BIT(parts, 3)) {
+        ranges[count].m_parts = PART_BORDERS;
+        int size = getTableFileRange(name, PART_BORDERS, &ranges[count].m_offset, &ranges[count].m_size);
+        if (size > 0) {
+            total += size;
+            growPageMargins(size, ranges[count].m_offset, &before, &after);
+            count++;
+        }
+    }
+    if (NAV_BIT(parts, 1)) {
+        ranges[count].m_parts = PART_LOCATIONS;
+        int size = getTableFileRange(name, PART_LOCATIONS, &ranges[count].m_offset, &ranges[count].m_size);
+        if (size > 0) {
+            total += size;
+            growPageMargins(size, ranges[count].m_offset, &before, &after);
+            count++;
+        }
+    }
+    if (NAV_BIT(parts, 2)) {
+        ranges[count].m_parts = PART_POSITIONS;
+        int size = getTableFileRange(name, PART_POSITIONS, &ranges[count].m_offset, &ranges[count].m_size);
+        if (size > 0) {
+            total += size;
+            growPageMargins(size, ranges[count].m_offset, &before, &after);
+            count++;
+        }
+    }
+    if (__builtin_expect(!count || !total, 1)) {
+        if (!(parts & (PART_LOCATIONS | PART_POSITIONS)))
+            return 0;
+        if (NAV_BIT(parts, 2) && NAV_BIT(getTableParts(table, country), 1)) {
+            fileSize = 0;
+            result = (short)getFileInfo(name, 1, path, &fileSize, 0);
+            if (result) {
+                navTrace(navError, noFileinfosForOnDiscText, name, 1);
+                return 0;
+            }
+            SMemoryBlock *block = findTableBlock(getLocationTables(), country, table);
+            if (block->m_size >= fileSize - FILE_HEADER) {
+                navTrace(navInfo, dbmTlpLoadPartListText, name, getTableParts(table, country));
+                return 0;
+            }
+        }
+        dropChecksum(&navDatabase->m_3808);
+        if (!loadWholeAreaFile(TABLE_AREA, &navDatabase->m_transfer, name)) {
+            restoreChecksum(&navDatabase->m_3808);
+            return -1;
+        }
+        result = distributeBlock(GLOBAL_TABLE, &navDatabase->m_transfer, 0, -1, -1, -1);
+        unlinkBlock(&navDatabase->m_transfer);
+        restoreChecksum(&navDatabase->m_3808);
+        return result;
+    }
+    dropChecksum(&navDatabase->m_3808);
+    total += before + after;
+    total += PAGE_MARGIN;
+    if (!allocateMemoryHigh(TABLE_AREA, &navDatabase->m_transfer, total)) {
+        requestTableMemory(dbmTlpLoadPartListText2, total);
+        if (!allocateMemoryHigh(TABLE_AREA, &navDatabase->m_transfer, total)) {
+            restoreChecksum(&navDatabase->m_3808);
+            return -1;
+        }
+    }
+    unlinkBlock(&navDatabase->m_transfer);
+    sortEntries(ranges, count, sizeof(STableFileRange), compareRanges);
+    for (i = count - 2; i >= 0; i--) {
+        if (ranges[i].m_offset + ranges[i].m_size == ranges[i + 1].m_offset) {
+            ranges[i].m_parts |= ranges[i + 1].m_parts;
+            ranges[i].m_size += ranges[i + 1].m_size;
+            count--;
+            for (int j = i + 1; j < count; j++)
+                ranges[j] = ranges[j + 1];
+        }
+    }
+    for (i = 0; __builtin_expect(result >= 0 && i < count, 1); i++) {
+        const char *data = loadAreaFile(TABLE_AREA, &navDatabase->m_transfer, name, ranges[i].m_offset, ranges[i].m_size);
+        if (data) {
+            int size = data - navDatabase->m_transfer.m_memory;
+            dropChecksum(&navDatabase->m_3808);
+            result = distributeBlock(GLOBAL_TABLE, &navDatabase->m_transfer, size, -1, -1, -1);
+            restoreChecksum(&navDatabase->m_3808);
+        } else {
+            result = -1;
+        }
+    }
+    unlinkBlock(&navDatabase->m_transfer);
+    restoreChecksum(&navDatabase->m_3808);
+    return result;
 }
 
 inline void initTableManager(STableMemory *memory, char *const &start, char *const &end, SMemoryBlock *block,

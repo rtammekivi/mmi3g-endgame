@@ -34,6 +34,7 @@ unsigned loadedCorridorParts(int fe) __asm__("FUN_08ec3488");
 int findFirstVirtual(const void *route, int layers) __asm__("FUN_08ec46d4");
 int preloadCorridor(const void *route) __asm__("FUN_08ec4830");
 int isBaseLayerOnDisc(int fe, int disc) __asm__("FUN_08ec499c");
+int isLayerOnDisc(int fe, short layer, int disc) __asm__("FUN_08ec48a0");
 
 static inline int isLayerSkipped(int layers, int layer)
 {
@@ -97,7 +98,6 @@ int preloadCorridor(const void *route)
     return 0;
 }
 
-
 int isBaseLayerOnDisc(int fe, int disc)
 {
     short count;
@@ -113,4 +113,50 @@ int isBaseLayerOnDisc(int fe, int disc)
             return 0;
     }
     return 1;
+}
+
+static inline short areBlocksOnDisc(int fe, short layer, const int disc)
+{
+    short first;
+    short count;
+    getLayerBlocks(fe, layer, &count, &first);
+    short isOnDisc = 1;
+    unsigned short begin = first;
+    unsigned short blockCount = count;
+    unsigned short end = begin + blockCount;
+    if (end >= (unsigned short)s_dbmHeader->m_groupCount)
+        return -1;
+    if (!blockCount)
+        return 1;
+    for (unsigned short i = begin; i < end; i++) {
+        if (disc != mergeDisc(disc, s_layers[i].m_disc)) {
+            isOnDisc = 0;
+            break;
+        }
+    }
+    return isOnDisc;
+}
+
+static inline short isPartOnDisc(int fe, short layer, int disc)
+{
+    if (feIndex(fe) < 0)
+        return -1;
+    if (layer < 1 || layer > MAX_LAYER)
+        return -1;
+    return areBlocksOnDisc(fe, layer, disc);
+}
+
+int isLayerOnDisc(int fe, short layer, int disc)
+{
+    int result = 1;
+    if (feIndex(fe) < 0)
+        return -1;
+    if (layer < 1 || layer > MAX_LAYER)
+        return -1;
+    for (short i = layer; i > 0; i--) {
+        result = isPartOnDisc(fe, i, disc);
+        if (result > 0)
+            break;
+    }
+    return result;
 }

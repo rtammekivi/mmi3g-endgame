@@ -35,6 +35,7 @@ public:
     int time() const __asm__("FUN_08f35afc");
     void setTime(int time) __asm__("FUN_08f41118");
     int distance() const __asm__("FUN_08f35b1e");
+    void setDirection(int direction) __asm__("FUN_08f458ec");
     void setDistance(int distance) __asm__("FUN_08f35b0c");
     int direction() const __asm__("FUN_08f39424");
     int isMarked() const __asm__("FUN_08f35ae8");
@@ -75,6 +76,7 @@ public:
     SotWayPoint *first() __asm__("FUN_08f38a88");
     SotWayPoint *last() __asm__("FUN_08f36118");
     int append(const SotWayPoint *point) __asm__("FUN_08f36a54");
+    void set(int index, const SotWayPoint *point) __asm__("FUN_08f45be8");
     int insert(int index, const SotWayPoint *point) __asm__("FUN_08f3a190");
     int remove(int index) __asm__("FUN_08f39150");
     void rewind() __asm__("FUN_08f38e48");

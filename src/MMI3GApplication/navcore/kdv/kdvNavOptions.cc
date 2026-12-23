@@ -4,6 +4,8 @@
 #include "kdvNavOptions.h"
 #include "kdvTrace.h"
 
+extern const char s_file[] __asm__("s_098a0548");
+
 struct SNavConfiguration {
     char m_unknown0[56];
     int m_routeKind;
@@ -121,3 +123,52 @@ int readNavOption(int number, SKdvNavOption *option)
     unlockMutex(&optionMutex);
     return 0;
 }
+
+void initNavOption(SKdvNavOption *option)
+{
+    memset(option, 0, sizeof(*option));
+    option->m_unknown0 = 1;
+    option->m_unknown1 = 25;
+    option->m_unknown2 = 27;
+    option->m_unknown3 = 0;
+    switch (navConfiguration.m_routeKind) {
+    case 1:
+        option->m_routeKind = 5;
+        break;
+    case 2:
+        option->m_routeKind = 5;
+        break;
+    case 3:
+        option->m_routeKind = 4;
+        break;
+    default:
+        navAssert(0, s_file, 120);
+        break;
+    }
+    switch (navConfiguration.m_streetKind) {
+    case 1:
+        option->m_streetKind = 0;
+        break;
+    case 2:
+        option->m_streetKind = 7;
+        break;
+    case 3:
+        option->m_streetKind = 8;
+        break;
+    default:
+        navAssert(0, s_file, 135);
+        break;
+    }
+    switch (ndlConfig.m_ferryKind) {
+    case 1:
+        option->m_ferryKind = 0;
+        break;
+    case 2:
+        option->m_ferryKind = 1;
+        break;
+    default:
+        navAssert(0, s_file, 147);
+        break;
+    }
+}
+

@@ -1,4 +1,4 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fno-defer-pop */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fno-defer-pop -fno-if-conversion */
 /* asmtree-syms: __movstrSI12_i4=0x0804d180 memcpy=0x08049910 memset=0x0804b7cc */
 #include "kdvTargets.h"
 #include "kdvAreas.h"
@@ -196,4 +196,18 @@ void readAreas(int number, SAreaList *areas)
         clearAreas(areas);
     } else
         copyAreas(areas, &target->m_areas);
+}
+
+int isTargetEmpty(const SKdvTarget *target)
+{
+    int result = 1;
+    if (target && target->m_twids) {
+        result = 0;
+        if (!target->m_kind && !target->m_count && !target->m_position.m_x) {
+            result = 1;
+            if (target->m_position.m_y)
+                result = 0;
+        }
+    }
+    return result;
 }

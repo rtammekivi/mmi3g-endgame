@@ -63,3 +63,20 @@ void SotAcdChunkCache::release(unsigned int index)
     m_offsets[index] = -1;
     m_used -= m_chunkSectors;
 }
+
+char *SotAcdChunkCache::address(unsigned int index) const
+{
+    char *chunk;
+    if (!m_data)
+        return 0;
+    if (index == Temporary) {
+        if (!m_reserved)
+            return 0;
+        chunk = m_data + (m_reservedOffset << 11);
+    } else {
+        if (index >= MaxChunks || m_offsets[index] == -1)
+            return 0;
+        chunk = m_data + (m_offsets[index] << 11);
+    }
+    return chunk;
+}

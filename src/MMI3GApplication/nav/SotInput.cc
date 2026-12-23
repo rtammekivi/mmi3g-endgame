@@ -34,6 +34,8 @@ void pointOnSegment(const SNavPoint *start, const SNavPoint *end, int length, in
 int simulatePosition(SotMatchMessage *match, SotPositionMessage *position) __asm__("FUN_0829a528");
 int basketCount(int basket) __asm__("FUN_08e82c70");
 int readBasket(int basket, void *data, unsigned int size) __asm__("FUN_08e82bdc");
+extern const char s_demoFailed[] __asm__("s_09928230");
+extern const char s_failed[] __asm__("s_0992825c");
 
 int SotInput::isNew()
 {
@@ -76,5 +78,41 @@ int SotInput::isNew()
     if (m_positionCount == count)
         return 0;
     m_positionCount = count;
+    return 1;
+}
+
+int SotInput::read()
+{
+    int isMatchRead;
+    int isPositionRead;
+    int isDemo;
+    if (hasSotOption(8)) {
+        isDemo = 1;
+        SotPositionMessage *position = &m_position;
+        isMatchRead = simulatePosition(&m_match, position);
+        m_time = m_match.m_time;
+        if (!isMatchRead && m_position.m_state == 4) {
+            isPositionRead = 1;
+        } else {
+            isPositionRead = readBasket(4, position, sizeof(m_position));
+            isPositionRead = (unsigned short)isPositionRead == sizeof(m_position);
+        }
+    } else {
+        isDemo = 0;
+        isMatchRead = (unsigned short)readBasket(3, &m_match, sizeof(m_match)) == sizeof(m_match);
+        isPositionRead = readBasket(4, &m_position, sizeof(m_position));
+        isPositionRead = (unsigned short)isPositionRead == sizeof(m_position);
+    }
+    if (int isRead = (isMatchRead != 0) & (isPositionRead != 0)) {
+        m_isFailed = 0;
+        return 0;
+    }
+    if (!m_isFailed) {
+        if (isDemo)
+            sotTrace(&sotWarning, s_demoFailed);
+        else
+            sotTrace(&sotWarning, s_failed);
+        m_isFailed = 1;
+    }
     return 1;
 }

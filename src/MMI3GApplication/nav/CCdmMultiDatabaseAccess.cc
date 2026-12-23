@@ -8,6 +8,7 @@ extern "C" unsigned int strlen(const char *text);
 extern const char rewindDirectoryIteratorCalledWithText[] __asm__("s_09879f80");
 extern const char driverInIteratorDoesnotCorrespondText[] __asm__("s_09879fb8");
 extern const char handleNULLText[] __asm__("s_09879fe8");
+extern const char multiDatabaseAccessConfiguredButText[] __asm__("s_0987a06c");
 extern const char getDriverStateText[] __asm__("s_0987a204");
 extern SCdmDriver multiDatabaseDriver __asm__("d_09d1cc68");
 extern int lastStateCheck __asm__("d_09a5bc34");
@@ -53,6 +54,32 @@ int CCdmMultiDatabaseAccess::openRoot(SCdmDriver *driver, SCdmFileHandle *root)
             root->m_entry = 2;
     }
     return result;
+}
+
+int CCdmMultiDatabaseAccess::init(int isForced)
+{
+    if (!isReady() || isForced == 1) {
+        m_files.reset(0);
+        if (m_files.getCount() == 0 || !m_files.isOpen()) {
+            const char *iniFile = m_files.getIniFile();
+            if (iniFile)
+                m_files.readIniFile(iniFile);
+            m_files.openFiles();
+        }
+    }
+    if (m_files.getKind() != 0 && m_files.getKind() != 1 && m_files.getKind() != 2)
+        return 0;
+    m_count = m_files.getCount();
+    if (m_files.getKind() != 0 && m_files.getKind() != 1 && m_files.getKind() != 2) {
+        CDM_TRACE(cdmInfo, multiDatabaseAccessConfiguredButText, m_files.getKind());
+    } else {
+        if (isForced != 1)
+            m_state.reset();
+    m_imageType = m_files.getImageType();
+    m_imageModes = m_files.getImageModes();
+    m_isReady = 1;
+    }
+    return 1;
 }
 
 SCdmDriver *getMultiDatabaseDriver()

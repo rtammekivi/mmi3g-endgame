@@ -5990,8 +5990,6 @@ void FUN_092a1894(int a) { *(int *)a = 161485228; }
 void FUN_092a1b68(int a) { *(int *)a = 0; *(int *)(a + 4) = 0; *(int *)(a + 8) = 0; *(int *)(a + 12) = 0; *(int *)(a + 16) = 13; *(int *)(a + 20) = 0; }
 extern char R_d_09a5f300[] __asm__("d_09a5f300"); int FUN_092a2278() { int t1 = *(int *)(int)R_d_09a5f300; return t1; }
 void FUN_092a3134(int a) { *(int *)a = -1; *(int *)(a + 4) = 13; }
-void FUN_092a3ac8() {  }
-void FUN_092a3af8() {  }
 void FUN_092a60fc(int a) { *(int *)a = 161486776; }
 void FUN_092a6114(int a) { *(int *)a = 161486776; }
 void FUN_092a612c(int a) { *(int *)a = 161486776; }

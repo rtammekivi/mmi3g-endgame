@@ -9068,22 +9068,6 @@ L2:
     FUN_0807e414_v(a0);
 }
 
-int f_092947ac(int a0) __asm__("FUN_092947ac");
-int f_092947ac(int a0)
-{
-    F(a0, 0, int) = (int)d_09a000b4;
-    ((void (*)())F(F(F(a0, 24, int), 0, int), 4, int))(F(a0, 24, int));
-    FUN_09294748_v(a0, 0);
-    FUN_09294064_v(a0);
-    if ((F(a0, 48, int) == 0))
-        goto L2;
-    FUN_08084cfc_v(153, (int)d_09a00120);
-L2:
-    F(a0, 0, int) = (int)d_09a00044;
-    FUN_0929fb34_v(a0);
-    return FUN_0807e414(a0);
-}
-
 int f_092a27d4(int a0) __asm__("FUN_092a27d4");
 int f_092a27d4(int a0)
 {

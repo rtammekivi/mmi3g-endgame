@@ -54,7 +54,16 @@ struct SKdvUnblockInfo {
 };
 
 struct SKdvNavOption {
-    char m_values[23];
+    char m_unknown0;
+    char m_unknown1;
+    char m_unknown2;
+    char m_unknown3;
+    char m_unknown4[9];
+    char m_ferryKind;
+    char m_unknown14;
+    char m_routeKind;
+    char m_streetKind;
+    char m_unknown17[6];
 };
 
 struct SKdvGuidance {

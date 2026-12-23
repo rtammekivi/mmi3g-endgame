@@ -9,6 +9,10 @@ extern int s_areaPart __asm__("d_09a5bec4");
 extern int s_areaType __asm__("d_09a5bec0");
 extern const char s_illegalFe[] __asm__("s_09897660");
 
+int strippedParts() __asm__("FUN_08f4a7ec");
+int requestedPart(int *part, int disc) __asm__("FUN_08eb1928");
+void putArea(int fe, int part, int type) __asm__("FUN_08ec1e9c");
+void signalLoadedArea() __asm__("FUN_08ec20a0");
 void readArea(short *fe, int *part, int *type) __asm__("FUN_08ec1d3c");
 int isInsideArea(int fe, int part, int type) __asm__("FUN_08ec1d94");
 
@@ -51,4 +55,29 @@ int isInsideArea(int fe, int, int type)
         return -1;
     }
     return isInsideType(type);
+}
+
+static inline int partOf(int type)
+{
+    int part;
+    switch (type) {
+    case WHOLE_DATABASE:
+        return 0;
+    case STRIPPED_DATABASE:
+        if (requestedPart(&part, -1) == 0)
+            return part;
+        return -1;
+    case 0:
+        return -1;
+    default:
+        return -1;
+    }
+}
+
+void signalLoadedArea()
+{
+    if (!s_isDbmValid)
+        return;
+    int type = strippedParts() > 0 ? STRIPPED_DATABASE : WHOLE_DATABASE;
+    putArea(NO_FE, partOf(type), type);
 }

@@ -32,6 +32,13 @@ inline CCdmTraceRecord::SValues::SValues()
     memset(m_values, 0, sizeof(m_values));
 }
 
+void SCdmTraceValue::set(const unsigned int value)
+{
+    m_type = INTEGER;
+    m_value = 0;
+    *(unsigned int *)&m_value = value;
+}
+
 void CCdmTraceValues::init(SCdmTraceValue *values, unsigned int size)
 {
     m_values = values;
