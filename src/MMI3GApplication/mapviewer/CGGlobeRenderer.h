@@ -440,6 +440,11 @@ struct SGGlobeTargetMarker {
 template <> SGGlobeMarker &CHBList<SGGlobeMarker>::operator[](int index);
 template <> SGGlobeTargetMarker &CHBList<SGGlobeTargetMarker>::operator[](int index);
 
+struct SGGlobeViewState {
+    int m_0[10049];
+    int m_isRaised;
+};
+
 struct SGGlobeStyles {
     CScreenPoint carPosition() const { return CScreenPoint((int)m_position.x(), (int)m_position.y()); }
     void toView(SGGlobePosition &position) const __asm__("FUN_09335c20");
@@ -460,7 +465,9 @@ struct SGGlobeStyles {
     int m_424[3];
     CHBList<SGGlobeMarker> m_markers;
     CHBList<SGGlobeTargetMarker> m_targets;
-    int m_484[12];
+    int m_484[10];
+    const SGGlobeViewState *m_viewState;
+    int m_528;
     unsigned m_mode;
     int m_536[2];
     int m_isLightVisible;
@@ -711,6 +718,11 @@ struct SGGlobePixelRect {
     int operator!=(const SGGlobePixelRect &other) const __asm__("FUN_080bc200");
     void normalize() __asm__("FUN_080bc260");
     SGGlobePixelRect &moveBack(const SGGlobePixelOffset &offset) __asm__("FUN_08d563fc");
+    void setPosition(const SGGlobePixelOffset &position)
+    {
+        m_position.m_x = position.x();
+        m_position.m_y = position.y();
+    }
     void setPosition(int x, int y)
     {
         m_position.m_x = x;

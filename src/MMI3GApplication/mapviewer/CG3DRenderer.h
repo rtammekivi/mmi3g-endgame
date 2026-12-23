@@ -422,6 +422,8 @@ public:
     void disableFog() __asm__("FUN_092f5ab0");
     void calculateFrustum(const CG3DCamera &camera, float &distance, float &left, float &right, float &bottom, float &top, float &near, float &far) const
         __asm__("FUN_092f5c00");
+    void updateTextureArea(const CG3DCamera &camera, float distance, float bottom, float top, float near, float far) __asm__("FUN_092f9278");
+    void beginProjection(int isScaled, float distance, float left, float right, float bottom, float top, float near, float far) __asm__("FUN_092f9d74");
     void sleep() __asm__("FUN_092f7a24");
     void wakeUp() __asm__("FUN_092f8b38");
     void addNeighbours(const CG3DMeshIndexList &indices, CG3DMeshIndexList &neighbours) const __asm__("FUN_0930098c");
@@ -435,7 +437,8 @@ public:
 private:
     CGGlobeSurfaces m_surfaces;
     CG3DTextureIds m_ids;
-    int m_3364[5];
+    SGGlobePixelRect m_textureArea;
+    int m_nearWidth;
     int m_textureLength;
     SG3DGrid m_grid;
     int m_3396[4];
@@ -446,7 +449,8 @@ private:
     CGGlobeCamera m_camera;
     double m_tileWidth;
     double m_tileHeight;
-    int m_3796[2];
+    int m_3796;
+    float m_depth;
     CG3DVertexCounts m_vertexCounts;
     SGGlobeHeightArea m_heightArea;
     CGGlobeTileList m_visibleTiles;

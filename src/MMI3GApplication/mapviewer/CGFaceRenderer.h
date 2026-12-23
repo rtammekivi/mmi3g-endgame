@@ -7,6 +7,7 @@ struct SGFacePosition {
     SGFacePosition operator-(const SGFacePosition &other) const __asm__("FUN_093c7390");
     SGFacePosition operator+(const SGFacePosition &other) const __asm__("FUN_093c746c");
     SGFacePosition operator*(float factor) const __asm__("FUN_093c7548");
+    SGFacePosition operator-() const __asm__("FUN_093c7584");
     float operator*(const SGFacePosition &other) const __asm__("FUN_093c750c");
     SGFacePosition cross(const SGFacePosition &other) const __asm__("FUN_093c74b0");
     void normalize() __asm__("FUN_093c75f8");

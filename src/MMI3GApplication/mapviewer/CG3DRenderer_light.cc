@@ -15,7 +15,7 @@ extern float terrainAmbientLight __asm__("d_09a5f650");
 extern int terrainLightX __asm__("d_09a5f660");
 extern int terrainLightY __asm__("d_09a5f65c");
 extern int terrainLightZ __asm__("d_09a5f658");
-extern int terrainLightOptions __asm__("d_09a5f67c");
+extern int terrainOptions __asm__("d_09a5f67c");
 
 enum { FixedPosition = 8, FixedIntensity = 16 };
 
@@ -38,7 +38,7 @@ void CG3DRenderer::setLight()
     if (m_styles) {
         float diffuseLight = 1.0f;
         float ambientLight = 0;
-        if ((terrainLightOptions & FixedIntensity) > 0) {
+        if ((terrainOptions & FixedIntensity) > 0) {
             diffuseLight = terrainDiffuseLight;
             ambientLight = terrainAmbientLight;
         }
@@ -55,7 +55,7 @@ void CG3DRenderer::setLight()
             m_lightY = -(float)cosine(radians);
             m_lightZ = height / squareRoot(1.0f - height * height);
         }
-        if ((terrainLightOptions & FixedPosition) > 0) {
+        if ((terrainOptions & FixedPosition) > 0) {
             m_lightX = terrainLightX;
             m_lightY = terrainLightY;
             m_lightZ = terrainLightZ;
