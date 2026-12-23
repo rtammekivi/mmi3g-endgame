@@ -5376,6 +5376,9 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   `for (i = 0; number[i] && (isSignCode(number[i]) || isSpace(number[i]) || !hasSpace); i++)`. The branch for a space goes to a repeated
   `cmp/eq #32` with the next test in its delay slot, ours goes behind it with an empty slot. Ruled out: order of the conditions and of the
   body's branches, `continue`, flags.
+- `09278a4c` (`CGMapStyleTMCMarker::appearance`, 9 of 260, registers only): `CGFloatValue(1.0f) + CGFloatValue(length) / CGFloatValue(width)`. The
+  firmware adds the ratio to the register that holds 1.0, ours adds 1.0 to the ratio. Ruled out: swapped operands, `+=`, by-value and
+  free operators, one conditional expression, a named factor, single compiler flags. The class is in `CGMapStyleTMCMarker.h`.
 
 - `08cdcc68` tree match 4: only the spill of the `characters` parameter, which the firmware puts in the first branch's delay slot.
   Parameter copies, typed copies and the order of the checks were tried. `08cc6af8` directory load 6: loader and its vtable are loaded

@@ -6,6 +6,7 @@
 
 struct SGMapTmcMarkerKey {
     SGMapTmcMarkerKey() : m_type(0), m_scale(0) {}
+    SGMapTmcMarkerKey(signed char type, int scale) : m_type(type), m_scale(scale) {}
     int operator>(const SGMapTmcMarkerKey &other) const
     {
         if (m_type > other.m_type || (m_type == other.m_type && m_scale > other.m_scale))
@@ -19,6 +20,8 @@ struct SGMapTmcMarkerKey {
 
 struct CGMapTmcMarkerEntry {
     CGMapTmcMarkerEntry();
+    CGMapTmcMarkerEntry(const SGMapTmcMarkerKey &key, const int &value);
+    ~CGMapTmcMarkerEntry();
     CGMapTmcMarkerEntry &operator=(const CGMapTmcMarkerEntry &other) __asm__("FUN_09279228");
 
     SGMapTmcMarkerKey m_key;
