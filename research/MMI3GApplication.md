@@ -4566,8 +4566,6 @@ Parked:
 - `0x0823c480` (find scout path, 157): `start` belongs in a slot and `r13` holds the branch offset. Settled: branches and record in one struct,
   the open flag through an `unsigned short` getter, `flags & 256` through an `int` helper.
 
-- `08095794` (trace scope list from persistence, second reader): 3 lines. The last `m_saved = 0` reuses `r9`, the original loads a new
-  `mov #0,r1`. `bool` or `int` flags, an inline that returns 0, a `switch`, a `const` size and another place for the first store do not help.
 - `080ac830` (`CHBFunctionMethod::readABORTACKMessage`): the second `CHBParaTag` local has its own slot in the original (frame 116), ours
   shares the first one's (68), the reverse of `080abecc`. `switch`, `do ... while (0)`, early returns and a cleanup `goto` ruled out.
 - `0809521c` (4 lines), `080af6bc` (6), `08091ec4` (30), `080aef60` (46), `080976a0` (137): drafted, cause not found. `08090970` (`CHBDeviceBase` read notification) is the base twin of `CHBDeviceSWDownloadExReadNotification.cc` with a second
