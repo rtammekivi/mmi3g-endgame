@@ -19,19 +19,25 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   `lvm_loglevel` is an enum: its load moves over `int` stores, which an `unsigned` would not.
 - `LVM_BADPTR` compares with `NULL` and `-1`.
 - Files link in alphabetical order of their source names (`io_close`, `io_dir`, `io_hello`, `io_lseek`, ...), so a new
-  function's neighbours tell which file it belongs to.
+  function's neighbours tell which file it belongs to. The readers between `io_write` and `lvm_term` are `loader_` files:
+  in `res_config.c` the helpers defined ahead of them would be inlined.
+  `res_recalculate_dependencies` has `res_recalc.c` for the same reason: it calls the list lock that `res_list.c` would inline.
 - `-O3` turns on `-frename-registers`: a function that differs only in scratch registers has its if/else arms in the
   other order in the source.
 
 ## Parked
 
-- `res_comm_check_input` (`0x0804cf60`), 71 of 224 halfwords, all register choice (the input buffer's `rd` base in `r9`,
-  `c` in `r11`, the line offset `0x4030` in `r12`; ours `r11`, `r12`, `r9`) plus the `return 0` of the inner exit. Global
-  allocation has to rank the base over `c` over the offset: one more reference to `c` (`if (c > 0 && (c == '\n' ...))`)
-  puts `c` first and leaves 27 halfwords, but with a compare the firmware lacks. Needed: the `sem_wait` loop and the read
-  loop inside an outer loop whose condition can never hold (`do { while (sem_wait...) ; do {...} while (c >= 0); } while (c
-  >= 0)`), which hoists both buffer addresses to the entry. Ruled out: no outer loop, `do {} while (0)`, a local pointer to
-  the input buffer, about 60 loop exits and conditions, inline helpers for the line end, `goto` and `continue` forms.
+- `res_comm_check_input` (`0x0804cf60`), 71 of 224 halfwords: the same instructions, three registers rotated (the input
+  buffer's `rd` base in `r9`, `c` in `r11`, the line offset `0x4030` in `r12`; ours `r11`, `r12`, `r9`) and `mov #0,r0` in
+  two delay slots. Global allocation has to rank base > `comm` > `c` > offset; ours ranks offset (922) > `comm` (891) >
+  base (766) > `c` (711). With the line-end arm predicted at 27 to 34% instead of 50% the order comes out right, but a
+  `goto` in the arm (30%) moves the arm out of line; nothing natural gives it the call prediction, its first block has
+  no call. Needed: the `sem_wait` loop and the read loop inside an outer loop whose condition can never hold (`do { while
+  (sem_wait...) ; do {...} while (c >= 0); } while (c >= 0)`), which hoists both buffer addresses to the entry. Ruled
+  out: no outer loop, `for (;;)` with `continue` for the retry, `goto` and `do` forms of the retry, `continue`, `return 0`
+  and `goto` at `c < 0`, `continue` for the line end, a local pointer to the input buffer, inline helpers for the line end,
+  `if (c >= 0) {...; continue; }` forms of the read loop (78 at best). The firmware's `bf.s`/`bt.s` with `mov #0,r0` say
+  its `c < 0` exit is predicted taken while the loop stays hot; ours predicts it as a loop exit (5%).
 - `res_filedef_check_integrity` (`0x08052120`): the frame matches, the registers do not: the firmware keeps `ret` on the
   stack and the two check flags in `r13`/`r14`, ours has `ret` in `r14` and one flag on the stack; everything else that
   differs follows from it. An `asm` that keeps `ret` live over the check area loops gives the firmware's allocation, so
@@ -39,50 +45,34 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   && ret == 0` first, `(checks & 0x40) && ret == 0` last), both flags `= 0` at the top, set by the two strings and cleared
   with `if (!(checks & 2))`, `percent = done; if (total / 100 != 0) percent = done / (total / 100)`, the limit read three
   times, `areas[i][k++] = strtol(...)` with `j += 2`. Ruled out: ten loop forms, 48 ways to set and mask the flags.
-- `res_filedef_if_ctl` (`0x080531e0`): about 190 of 1410 instructions, nearly all block layout; registers and frame match.
-  Needed: `return X` in every case and `return -1` behind the switch, `owner->ctl` in the write enable/disable arm with a
-  `break` for no owner, `ret = trylock; if (ret != 0) {...} if (ret == 0) locks++`, `if (ok) return 0; return -8` after the
-  chunk check. Left: the exits of the thorough check, the position of the digest and `0x8055` arms, the polarity of
-  `0x8055`, `0x4395`, `0x8058` and `0x1010`. Ruled out: about 10000 mixes of case order, arm order and `break` exits.
+- `res_filedef_if_ctl` (`0x080531e0`): 55 of 2304 halfwords at the exact size, block layout and callee-saved registers
+  match; left are 16 of 263 rename chains, the first in `ACTIVATE`: the address of `basename` in `r9` (ours `r14`), then
+  the trace's `printf` in `r13` (ours `r9`) and `links` in `r14` (ours `r13`), and the same turn carried on to the end.
+  All chains ahead of `ACTIVATE` match, so the case order up to there is right (`SET_CALLBACKS, 0x4395, GET_PATH,
+  GET_STATE, LOCK, UNLOCK, 0x8056, 0x100b, 0xb, ACTIVATE, THOROUGH_CHECK, 4, WRITE_ENABLE, QUICK_CHECK, 0xb001, GET_NAME,
+  DEACTIVATE, ...`); no move of one arm or of two to four neighbours improves it. The firmware's turn says `r14` was
+  given out once more just ahead of that call and the address did not take a call-clobbered register. Needed: `return X`
+  in every case and `return -1` behind the switch, `obj->unmount(obj); ret = -20;` in `DESTROY` (its `return ret` then
+  shares `r8` and the exit with the thorough check's), `if (ret != 0) { trace; state = 3; } return ret;` in the thorough
+  check, `int ret = -22;` local to the `ACTIVATE` block (the lower pseudo wins the tie against the target path's
+  address), `owner->ctl` in the write enable/disable arm with a `break` for no owner, `ret = trylock; if (ret != 0)
+  {...} if (ret == 0) locks++`, `if (ok) return 0; return -8` after the chunk check. Ruled out in `ACTIVATE`: `ret =
+  -8` ahead of the second join or only in the `NULL` arm, a local for `basename`'s result, the first join inside the
+  test, nested tests, doubled statements (they merge before the renamer). The `strcpy` tails of `GET_NAME` and `4` merge
+  after reload and their one chain sits with the later arm, so `GET_NAME` ahead of `ACTIVATE` does not give `r14` out there.
 - `res_filedb_if_ctl` (`0x0804f4c0`): frame 4 bytes too large (3212 against 3208), about 70 of 243 blocks differ. The
   firmware keeps `from` of the `WRITE_ENABLE` arm in `r14` and `to` on the stack, ours the reverse; its package helper keeps
   the signature target in `r8`, ours spills it. Needed: four inlined static helpers (unload by name, unload, integrate
   foreign package, integrate foreign filedef), `ret = 0` before the buffers, `to`/`from`/`dir` local to the arm. Ruled
   out: order of the declarations, assignments inside the tests, order and form of the type `switch`, about 5000 case orders.
-- `res_get_objects_by_specification` (08056180), `res_find_resource_by_name` (08056540): the inlined `res_get_name`
-  puts its valid-name arm before the loop's main path in the firmware, after it in the draft (195 halfwords in the
-  second). Ruled out: `continue` against nested tests for the empty slot and the lock, five shapes of the name compare.
-- `res_recalculate_dependencies` (08056f80): same instructions, but the two `RES_CTL_..._RECALC` arms sit after the
-  second loop in the firmware and inline in the draft. Ruled out: `switch`, `continue` and inverted type tests, three
-  loop headers, inline-function iterators.
-- `res_delete_file_definition_by_name` (0805a360): 26 halfwords, scratch registers from the `ctl(UNLOCK)` address of the
-  "still referenced" arm on: `r9` in the firmware, `r11` in ours, so `r11` (the constant 1) and `r12` (the lookup's address)
-  are live behind that arm there, though nothing reads them. Needed: `if (name != NULL && owner != NULL) return -26;`, the
-  "still referenced" arm first, level `INFO` in its trace. Ruled out: both arm orders, `goto` exits, where `dev` is
-  declared, a separate result, an inline helper for the storage device, a variable for the constant 1, an outer loop that
-  never repeats, two identical exits, any single statement in two identical arms.
 - `main` (08064200): 157 halfwords, all registers and the entry of the third inlined label lookup loop. Needed: the
   lookup's `end` after its `strlen`, a separate index for the `W` option. The switch in flag order matches.
 - `res_storagedev_if_ctl` (0805c780): 3264 bytes, drafted to about 0.91 similarity, registers and block order differ.
-- `loader_filedef_read` (08045400): 566 halfwords at the exact size; stack slots, block order and the calls match, the scratch
+- `loader_filedef_read` (08045400): 521 halfwords at the exact size (dead loop with an empty body); stack slots, block order and the calls match, the scratch
   registers and the loop after `res_config_expand_newlines` differ. The firmware keeps a dead loop there that counts up to
   `len` and tests its entry against a second zero register. Needed: `fopen` in both arms of the global flag test,
   `struct stat` inside the `fd != -1` block, the `case 12` arrays declared without braces, no NULL test in the item
-  lookup. Ruled out for the loop: empty body, sum, xor and count accumulators, an inline counting helper, a test of the sum.
-- `loader_pkgdesc_read` (08046280): 43 halfwords at the exact size, all of them scratch registers from the CRC item (`case
-  15`) on. The firmware's rename pass has given out `r1` once more between the end of `case 14` and `case 15`; no code
-  shows where. Needed: set items in the order 11, 12, 13, 4, the file definition item directly before the CRC list item (`case
-  14`), two copy items between that and `case 15`, `filedefs[nfiledefs++]` in the call, an unused first `malloc`. Ruled
-  out: all other case orders (1100 samples), pointer and length locals in the copy items, the forms of `found`, statement
-  orders and temporaries in `case 15`, a skip flag or a second cleanup in place of the `goto`, any single
-  statement in two identical arms.
-- `res_storagedev_if_mount` (0805d440): 8 halfwords at the exact size, all of them stack slots: the hex dump's `data + size`
-  sits behind two address slots in the firmware (48, 40, 44) and before them in ours (40, 44, 48); every register matches.
-  Needed: the hex dump as an inline function with `while (p < data + size)` and `if (p[i] >= 0x20 && p[i] <= 0xe0)
-  putchar(p[i]); else putchar('.');`; `if (tool_assisted_stat_keyword(...) != 0) ret = -11; else ret = 0; if (ret == -11)
-  {...}` in the loop that ends `while (ret != 0 && tries--)`; `if (dev->base.owner == NULL) { ret = -8; } else {...}` behind
-  `res_filedb_create`; `tries--` before `while (tries > 0 && ret != 0)`, the result in the last event's `f00`,
-  `tool_fsys_check(device, 3)`. Ruled out for the slot: 60 forms of the hex dump and its loop, unused locals.
+  lookup. Ruled out for the loop: sum, xor and count accumulators, an inline counting helper, a test of the sum.
 - `tool_do_qkcp` (080627e0, `tool_copy` in `tool.h`): 3488 of 3552 bytes, 0.80 similarity; prologue, frame, all calls and
   line numbers match. The firmware puts the final error trace in line after the `-18` result, ours after the `-25` one.
   Needed: `env = { 0 }` and the buffers declared after the flags trace, `status` and `shared` set after the `memset`, both

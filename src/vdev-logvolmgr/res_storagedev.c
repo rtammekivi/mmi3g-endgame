@@ -1,9 +1,15 @@
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include "lvm.h"
+#include "lvm_util.h"
+#include "res_config.h"
+#include "res_env.h"
+#include "res_filedb.h"
 #include "res_storagedev.h"
 #include "tool.h"
+#include "tool_persistency.h"
 
 extern res_create_t res_storagedev_on_create __asm__("d_08070930");
 
@@ -69,6 +75,174 @@ int res_storagedev_if_dismount(res_object_t *obj)
         dev->base.info.mounted = 0;
     }
     return 0;
+}
+
+static inline void hexdump(const unsigned char *data, int size)
+{
+    const unsigned char *p = data;
+    unsigned char i = 0;
+
+    while (p < data + size) {
+        printf("%08lX:  ", (unsigned long)p);
+        for (i = 0; i < 16; i++)
+            printf("%02X ", p[i]);
+        printf("  ");
+        for (i = 0; i < 16; i++)
+            if (p[i] >= 0x20 && p[i] <= 0xe0)
+                printf("%c", p[i]);
+            else
+                printf(".");
+        printf("\n");
+        p += i;
+    }
+}
+
+int res_storagedev_if_mount(res_object_t *obj, int arg)
+{
+    res_storagedev_t *dev = (res_storagedev_t *)obj;
+    res_process_t process;
+    int ret = 0;
+
+    if (RES_BADOBJ(obj)) {
+        LVM_TRACE(LVM_LOG_ERROR, 243, "invalid ptr passed\n");
+        return -22;
+    }
+    if (!dev->base.info.mounted) {
+        int clean = -1;
+
+        res_env_process_init(&process, "MOUNT", 7);
+        if (dev->base.callbacks.changing != NULL) {
+            res_cb_change_t change = { 0 };
+
+            change.name = dev->base.info.name;
+            change.obj = obj;
+            dev->base.callbacks.changing(0, 0, &change);
+        }
+        res_env_process_start(&process, dev->base.info.name);
+        res_env_process_next(&process);
+        if (dev->retries <= 2 && tool_persistency_exists("check_fsys_", dev->base.info.name) == 0) {
+            dev->base.info.state = 2;
+            clean = 0;
+        } else {
+            clean = tool_fsys_check(dev->base.info.device, 3);
+        }
+        if (clean == 0)
+            dev->base.info.state = 2;
+        res_env_process_next(&process);
+        if (dev->base.info.flags & RES_FLAG_SYMLINK)
+            ret = tool_fsys_make_symlink(dev->base.info.device, dev->base.info.path);
+        else
+            ret = tool_fsys_mount(dev->base.info.device, dev->base.info.path, dev->base.info.flags, 0);
+        if (!(dev->base.info.flags & RES_FLAG_NODB) && ret == 0) {
+            char config[0x401];
+            char pkgdb[0x401];
+            struct stat st;
+            int tries = 0;
+
+            memset(config, 0, sizeof(config));
+            snprintf(config, 0x400, "%s/config.nfm", dev->base.info.path);
+            lvm_strip_newlines(config);
+            do {
+                memset(pkgdb, 0, sizeof(pkgdb));
+                tries = 1;
+                do {
+                    if (tool_assisted_stat_keyword(config, &st, 3, "storagedev mount #2") != 0)
+                        ret = -11;
+                    else
+                        ret = 0;
+                    if (ret == -11) {
+                        LVM_TRACE(LVM_LOG_ERROR, 361, "Stat failed on %s (err %s), %d retries left\n", config, strerror(errno), tries);
+                        if (dev->base.info.flags & RES_FLAG_SYMLINK) {
+                            if (tool_assisted_stat_keyword(dev->base.info.path, &st, 3, "storagedev mount #1") != 0) {
+                                LVM_TRACE(LVM_LOG_ERROR, 367, "Failed to stat %s too, creating link again\n", dev->base.info.path);
+                                tool_fsys_destroy_symlink(dev->base.info.path);
+                                tool_fsys_make_symlink(dev->base.info.device, dev->base.info.path);
+                            }
+                        }
+                        sleep(1);
+                    }
+                } while (ret != 0 && tries--);
+                if (ret == 0) {
+                    if (loader_config_nfm_read(config, &dev->config) != 0)
+                        ret = -12;
+                }
+                if (ret == -12 || ret == -11) {
+                    LVM_TRACE(LVM_LOG_ERROR, 385, "Failed to find healthy configuration file %s\n", config);
+                    if ((dev->base.info.flags & RES_FLAG_CREATE) && res_storagedev_if_ctl(obj, RES_CTL_WRITE_ENABLE, NULL) != 0) {
+                        if (ret == -12)
+                            unlink(config);
+                        ret = res_storagedev_init_config_nfm(dev, config);
+                        res_storagedev_if_ctl(obj, RES_CTL_WRITE_DISABLE, NULL);
+                        if (ret == 0) {
+                            if (loader_config_nfm_read(config, &dev->config) != 0)
+                                ret = -12;
+                        }
+                    }
+                }
+                if (ret == 0) {
+                    snprintf(pkgdb, 0x400, "%s/%s", dev->base.info.path, dev->config.pkgpath);
+                    lvm_strip_newlines(pkgdb);
+                    if (lvm_has_parent_ref(pkgdb)) {
+                        ret = -10;
+                    } else {
+                        if (stat(pkgdb, &st) != 0) {
+                            LVM_TRACE(LVM_LOG_ERROR, 427, "Required directory [%s] does not exists, creating\n", pkgdb);
+                            if (res_storagedev_if_ctl(obj, RES_CTL_WRITE_ENABLE, NULL) > 0) {
+                                mkdir(pkgdb, 0777);
+                                res_storagedev_if_ctl(obj, RES_CTL_WRITE_DISABLE, NULL);
+                            }
+                        }
+                        if (stat(pkgdb, &st) == 0) {
+                            if (S_ISLNK(st.st_mode)) {
+                                LVM_TRACE(LVM_LOG_ERROR, 445, "Attempt to use symlink %s on storagedev\n", pkgdb);
+                                ret = -10;
+                            }
+                        } else {
+                            ret = -19;
+                        }
+                    }
+                }
+                if (tool_auth_sd(dev->base.info.path, -1, &dev->media) == 0) {
+                    LVM_TRACE(LVM_LOG_ERROR, 483, "Loaded authentication data from SD-Card\n");
+                    hexdump((unsigned char *)dev->media.data, sizeof(dev->media.data));
+                } else {
+                    LVM_TRACE(LVM_LOG_ERROR, 488, "SD-Authentication not available\n");
+                }
+                if (ret == 0) {
+                    res_child_args_t args = { pkgdb, obj };
+
+                    dev->base.owner = res_filedb_create("anon_filedb", &args);
+                    if (dev->base.owner == NULL) {
+                        ret = -8;
+                    } else {
+                        res_env_process_next(&process);
+                        dev->base.owner->ctl(dev->base.owner, 0x8001, (void *)dev->retries);
+                        ret = dev->base.owner->mount(dev->base.owner, 0);
+                        if (ret != 0) {
+                            LVM_TRACE(LVM_LOG_ERROR, 519, "Could not mount file database, result = %d.\n", ret);
+                            dev->base.owner->ctl(dev->base.owner, RES_CTL_FREE, NULL);
+                            dev->base.owner = NULL;
+                        }
+                    }
+                }
+                tries--;
+            } while (tries > 0 && ret != 0);
+        }
+        if (dev->base.callbacks.renamed != NULL) {
+            res_cb_change_t change = { 0 };
+            int result = 0;
+
+            change.name = dev->base.info.name;
+            change.obj = obj;
+            change.f00 = ret;
+            result = dev->base.callbacks.renamed(0, 0, &change);
+            if (ret == 0)
+                ret = result;
+        }
+        res_env_process_stop(&process, ret);
+        dev->base.info.mounted = 1;
+    }
+    return ret;
 }
 
 void res_storagedev_free(void *p)

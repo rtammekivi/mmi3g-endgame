@@ -11257,3 +11257,62 @@ from the final code.
 - A store in the delay slot of the branch that tests a value loaded before it: the load stands before the stores in
   the source (`int fill = h->buf->w16; Io *p = h; int c = 0; if (fill != 0)`), dbr does not move a store over a load.
 - `if (a == 0 && p != 0)` on two locals becomes one branchless test; two branches are `if (a == 0) { if (p != 0)`.
+- **Reload registers off by a step or two in the last of several arms, with an error block copied partly in the firmware**:
+  the test behind the arms was written inside each of them (`if (a) {...; if (id != ID) { error(); return -1; } } else if
+  (b) {...; same test } else {...; same test }`). The copies merge after reload and leave only their reloads' turns in
+  the rotation; two or three part copies of the error block (the call, then a jump into the first) give it away
+  (dev-videoctrl `init7180`, 23 to 6 with the arms reordered, 0 with the test in each arm).
+- **A `NULL` argument's zero register one off from ours**: a pointer local set to `NULL` in a statement behind the other
+  initialisers (`fpga = NULL;`) and assigned in one arm only shares that zero (dev-videoctrl `init7180`).
+- **Only the stack slots of gcse's hoisted addresses differ, every register matches**: the slots follow the pseudo
+  numbers PRE hands out in hash-bucket order, and the table size is the insn count at gcse (`n / 4 | 1`, the insns of the
+  `.07.addressof` dump). Compute for which sizes the buckets of the slotted expressions (`Index N (hash value H)`) come in
+  the firmware's order before trying source forms: one size up was right for any pseudo numbering in
+  `res_storagedev_if_mount`, so the original had 4 to 11 insns more there. Initialisers that flow deletes later add one
+  each (`int tries = 0;`, `unsigned char i = 0;`); `za = zb + 1; zb = za + 1;` in a loop proves the count first.
+- **A `putchar` call in a file that includes `<stdio.h>`** (whose macro would inline the buffer test) is `printf("%c", c)`,
+  `printf(".")` or `printf("\n")`, which GCC turns into `putchar`.
+- **A renamed scratch register that no tick order explains** (`-frename-registers`; an arm's last call through `r9` where
+  ours takes the unused `r11`): that call is not in the arm but in the `else` of a second test of the result, `if (busy)
+  { trace; ret = -5; } if (ret == 0) {...} else { unlock(); }`. Jump threading leaves the same code, but the block now
+  comes behind the other arm in RTL order, where the rename pass meets other ticks and live registers. The sibling
+  functions showed the shape (`res_delete_file_definition_by_name`, 24 to 0).
+- **Rename registers one tick off from a `switch` case on, to the end of the function**: list the rename chains in pass
+  order with ours and the firmware's register (`-dp` asm for the insn uids, the `.rnreg` dump for the order). A register
+  given out once more than ours without code for it is a block that sits earlier in RTL order: the case did not leave
+  through `goto`, it set a flag, and the statement after the switch was `if (!skip) { config->crc = crc; } else { trace
+  }`. Threading removes the flag; the store keeps its place ahead of the case's trace (`loader_pkgdesc_read`, 43 to 0).
+- **`-O3` inlines every earlier function of the file**: a function whose callees sit earlier in our source but in another
+  original file needs a file of its own (the `loader_` functions link between `io_` and `lvm_`).
+- **Same instructions, blocks in another order** (a loop's increment ahead of its body, an arm behind the loop instead of
+  in line, a small block copied or not): block reordering follows the branch predictions, and the source's statements
+  set them. `continue` predicts its branch taken (56%), `goto` and the returns of an inlined function not taken, a
+  guarded block with a call not taken (70%), a pointer variable compared with `NULL` not equal (81%); the predictions of
+  one branch are combined. At 50/50 the block that comes next in the source wins, so `if (x == 0) {...} else {...}`
+  and its inverse differ. The `.bp` dump of `-da` lists the predictions per branch, `.bbro` the traces. In
+  `res_recalculate_dependencies` the loops read `if (res_list[i].obj == NULL) continue; obj = res_list[i].obj;` (the
+  test on the memory, not on the pointer variable: no pointer prediction, so the `continue` path wins and the loop is
+  rotated with its increment first) and `if (lock == 0) {...} else { printf }` (128 to 0).
+- **Two long-lived values in each other's callee-saved registers, everything else equal**: global allocation ranks by
+  `floor_log2(refs) * frequency / live length`, and the frequency is the sum of the predicted block frequencies, so the
+  same predictions decide it. Read the order and the three numbers from `.greg` and `.lreg`, the block frequencies from
+  `.life`, and work out which branch probability has to move. `res_find_resource_by_name` took the nested form `if
+  (res_list[i].obj != NULL) { obj = ...; if (lock == 0) {...} }` without any `continue` (362 to 57), then `found = 0`
+  ahead of the call instead of behind it and ahead of `ret = ...` (a register dead at an assignment is free for the
+  renamer, 57 to 0). Priorities are truncated to integers and ties go to the lower pseudo: one more block on a path can
+  flip two registers.
+- **A conditional branch followed by a lone `bra exit`** (`bf.s next; mov #-11,r0; bra exit; nop`) is no block of its
+  own: the branch target is out of the 256 byte range and the assembler output inverts it. The cause is where the nearest
+  exit copy sits, so look for the trace end that copies the epilogue in ours and jumps in the firmware (or the reverse).
+- **A trace end that jumps to another arm's `mov rN,r0` where ours copies the epilogue**: both arms return the same
+  variable from the same register and the two `return ret` blocks were merged after reload. Get the other arm's `ret`
+  into that register first: in `res_filedef_if_ctl` `ret = -20` behind the arm's first call instead of ahead of it
+  shortened its life, gave it `r8` and turned 894 halfwords into 87.
+- **Two values in each other's callee-saved registers in a cold `switch` arm**: there every block counts 1, the
+  priorities come out equal and the lower pseudo wins. A variable declared in the arm's own block (`int ret = -22;`)
+  has a lower number than the arm's address temporaries; the function-wide one, split by `-fweb`, has a higher one.
+- **Which `switch` arm is misplaced**: the renamer hands out the least recently given register, block by block in
+  source order, so the chains are a queue. List them with both registers (asm lines by `-dp` uid, firmware line by
+  aligning the mnemonics): the arms are in the right order up to the first chain that differs, and that chain's
+  firmware register tells which registers were given out in between.
+

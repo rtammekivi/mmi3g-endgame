@@ -76,6 +76,138 @@ invalid:
     return RES_INVALID_NAME;
 }
 
+int res_get_objects_by_specification(const char *name, const char *owner, int type, int state, int locked, res_result_t *result)
+{
+    int ret = RES_E_NOT_FOUND;
+    int found;
+    int i;
+
+    if (result == NULL)
+        return RES_E_PARAMETER;
+    res_list_lock();
+    for (i = 0; i != -1; i = RES_LIST_NEXT(i)) {
+        res_object_t *obj;
+
+        if (res_list[i].obj != NULL) {
+            const char *match = NULL;
+
+            obj = res_list[i].obj;
+            if (obj->ctl(obj, RES_CTL_LOCK, (void *)__FUNCTION__) == 0) {
+                found = 1;
+                if (name != NULL) {
+                    match = res_get_name(obj);
+                    if (strstr(match, name) == NULL) {
+                        found = 0;
+                        ret = RES_E_NOT_FOUND;
+                    }
+                }
+                if (found && res_ptr_valid(owner)) {
+                    const char *own;
+
+                    found = 0;
+                    own = (const char *)obj->ctl(obj, RES_CTL_GET_OWNER, NULL);
+                    if (res_ptr_valid(own)) {
+                        if (strcmp(own, owner) == 0)
+                            found = 1;
+                    }
+                }
+                if (found) {
+                    int current = obj->ctl(obj, RES_CTL_GET_STATE, NULL);
+
+                    if (current != state) {
+                        found = 0;
+                        ret = RES_E_CONDITION;
+                    }
+                    if (current == state || state == RES_ANY)
+                        found = 1;
+                }
+                if (found) {
+                    if (locked == 0)
+                        obj->ctl(obj, RES_CTL_UNLOCK, (void *)__FUNCTION__);
+                    if (result->count >= result->max)
+                        break;
+                    result->entries[result->count].obj = obj;
+                    result->entries[result->count].name = match;
+                    result->count++;
+                } else {
+                    obj->ctl(obj, RES_CTL_UNLOCK, (void *)__FUNCTION__);
+                }
+            }
+        }
+    }
+    if (result->count > 0)
+        ret = RES_E_NONE;
+    res_list_unlock();
+    return ret;
+}
+
+int res_find_resource_by_name(const char *name, const char *owner, int type, int state, int locked, res_object_t **result)
+{
+    int ret = RES_E_NOT_FOUND;
+    int found = 0;
+    int i;
+
+    if (RES_BADOBJ(name)) {
+        LVM_TRACE(LVM_LOG_ERROR, 281, "Invalid name passed\n");
+        return RES_E_INVALID;
+    }
+    res_list_lock();
+    for (i = 0; i != -1; i = RES_LIST_NEXT(i)) {
+        res_object_t *obj;
+
+        if (res_list[i].obj != NULL) {
+            obj = res_list[i].obj;
+            if (obj->ctl(obj, RES_CTL_LOCK, "fr1") == 0) {
+                found = 1;
+                if (strcmp(res_get_name(obj), name) != 0) {
+                    found = 0;
+                    ret = RES_E_NOT_FOUND;
+                }
+                if (found && res_ptr_valid(owner)) {
+                    const char *own;
+
+                    found = 0;
+                    own = (const char *)obj->ctl(obj, RES_CTL_GET_OWNER, NULL);
+                    if (res_ptr_valid(own)) {
+                        if (strcmp(own, owner) == 0)
+                            found = 1;
+                        else
+                            ret = RES_E_NOT_FOUND;
+                    }
+                }
+                if (found) {
+                    int current = obj->ctl(obj, RES_CTL_GET_STATE, NULL);
+
+                    if (current != state) {
+                        found = 0;
+                        ret = RES_E_CONDITION;
+                    }
+                    if (current == state || state == RES_ANY) {
+                        if (res_ptr_valid(result))
+                            *result = obj;
+                        found = 1;
+                    }
+                    if (found) {
+                        int kind = obj->ctl(obj, RES_CTL_GET_TYPE, NULL);
+
+                        if (kind == type || type == RES_ANY) {
+                            if (locked == 0)
+                                obj->ctl(obj, RES_CTL_UNLOCK, "frn.1");
+                            break;
+                        }
+                        found = 0;
+                    }
+                }
+                obj->ctl(obj, RES_CTL_UNLOCK, "frn.2");
+            }
+        }
+    }
+    if (found)
+        ret = RES_E_NONE;
+    res_list_unlock();
+    return ret;
+}
+
 int res_remove_resource_by_reference(res_object_t *obj)
 {
     int i;
