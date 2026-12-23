@@ -16,7 +16,7 @@ struct CISLitSearchList {
 
 class CISLitSearchEntry {
 public:
-    enum { TextSize = 120, ChildAmount = 8, KindRoot = 1, TypeLocation = 99, TypeStreet = 10, TypeName = 16 };
+    enum { TextSize = 120, ChildAmount = 8, KindRoot = 1, KindRange = 2, TypeRoot = 1, TypeCrossing = 9, TypeStreet = 10, TypeName = 16, TypePoi = 19, TypeLocation = 99 };
 
     CISLitSearchEntry();
     void reset() __asm__("FUN_08cd14a0");
@@ -40,7 +40,7 @@ public:
     int m_filter;
     int m_isFinished;
     int m_isRestricted;
-    int m_reserved;
+    unsigned short m_resultAmount;
     int m_amount;
     int m_position;
     int m_total;
@@ -62,7 +62,7 @@ public:
     CISLitDatabaseIterator *getFirstRange(CISLitDatabaseIterator *iterator) __asm__("FUN_08cd324c");
     CISLitSearchEntry *addEntry(int parent, const CISLitLocation &location, int type, int kind) __asm__("FUN_08cd1f94");
     int positionTarget(const CISLitLocation *location) __asm__("FUN_08cd2044");
-    void open(const int *index, int mode) __asm__("FUN_08cd17b8");
+    int open(int *index, int mode) __asm__("FUN_08cd17b8");
     int addLocation() __asm__("FUN_08cd258c");
     int addLocations(int isSingle) __asm__("FUN_08cd26ac");
     void copyChildren(int index) __asm__("FUN_08cd2644");
@@ -78,11 +78,19 @@ public:
     const char *getTexts(CISLitDatabaseIterator *iterator, unsigned size, char *text) __asm__("FUN_08cd31ac");
     int findAncestorChild(int index) const __asm__("FUN_08cd3200");
     int readTarget() __asm__("FUN_08cd3334");
+    int addTargetDetails(int isDetailed) __asm__("FUN_08cd2814");
     int openTarget(CISLitLocation location) __asm__("FUN_08cd3620");
     int isStreetSearch() const __asm__("FUN_08cd3a90");
+    int getNextCharacters(short *characters, int maximum, int isComplete) __asm__("FUN_08cd4800");
+    int getNumberCharacters(int hasSides, int maximum, short *characters) __asm__("FUN_08cd3abc");
+    int getTextCharacters(short *characters, int maximum, int isComplete) __asm__("FUN_08cd3d10");
+    int countMatches(const char *text, int size) __asm__("FUN_08cd4178");
     int isAccepted(CISLitIterator *iterator) __asm__("FUN_08cd439c");
     int isRootOpen() const __asm__("FUN_08cd4fb8");
     int hasNext() const __asm__("FUN_08cd4fe6");
+    const CISLitSearchEntry *getEntry(int index) const __asm__("FUN_08cd2610");
+    int getType() const __asm__("FUN_08ccb4c0");
+    int isNumberOpen() const __asm__("FUN_08ccb4d8");
     int isDirectory() const __asm__("FUN_08cd501e");
     unsigned getSides() __asm__("FUN_08cd524c");
     int openName(int isFirst, int mode) __asm__("FUN_08cda624");
@@ -105,6 +113,9 @@ public:
     int enterValue(int type, int value) __asm__("FUN_08cd92d4");
     int enterText(int type, const char *text) __asm__("FUN_08cd9360");
     void restart(int value) __asm__("FUN_08cda414");
+    int enterLinkedName(const char *text) __asm__("FUN_08cd9664");
+    void setStreet(int isStreet) __asm__("FUN_08ccb4f8");
+    void setNextIndex(int index) __asm__("FUN_08ccb500");
     int enterStreet() __asm__("FUN_08cda48c");
     int readNames(const CISLitLocation *location, char *street, char *suffix, CISLitLocation &first, CISLitLocation *last, char *city) __asm__("FUN_08cd2e80");
     const char *getFirstText(int *state, int mode, char *prefix, CISLitLocation *last, CISLitLocation *first, char *suffix) __asm__("FUN_08cd68a0");
@@ -122,6 +133,7 @@ public:
     int isCancelled() const __asm__("FUN_08cd15a8");
 
     const CISLitSearchEntry &getCurrent() const { return m_entries[m_current]; }
+    int getCurrentIndex() const { return m_current; }
     CISLitSearchEntry &getCurrent() { return m_entries[m_current]; }
     static int isUnset(CISLitLocation location) { return location.m_block < 0; }
     int getTreeEncoding() const { return m_treeEncoding; }

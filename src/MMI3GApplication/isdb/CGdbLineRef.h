@@ -9,7 +9,6 @@ public:
     enum { FlagRawRoute = 2, FlagUnknownCount = 32 };
 
     CGdbLineRef();
-    ~CGdbLineRef() {}
 
     void clear() __asm__("FUN_08cadd30");
     void setGdbLineReference(int tileId, unsigned short elementIndex, short firstPoint, short lastPoint)

@@ -236,7 +236,7 @@ int CGdbRouteMatcher::findRawRouteElementByCoord(int rawRoutePos, int isMetaRout
 int CGdbRouteMatcher::clipRoutePart(CGdbRoutePartDescription &part)
 {
     if (m_startPosition) {
-        int result = m_startPosition->checkRoutePart(part, m_gdb, m_iterator.getRoutePointer(),
+        int result = m_startPosition->checkRoutePart(part, *this, m_iterator.getRoutePointer(),
                                                      m_iterator.getCurrentUnsortedPosition(), m_iterator.getCurrentRawPos(),
                                                      m_iterator.getNextPosition(), m_references, m_referenceAmount,
                                                      m_currentReference, 1);
@@ -246,7 +246,7 @@ int CGdbRouteMatcher::clipRoutePart(CGdbRoutePartDescription &part)
             part.clipStartPoint(m_startPosition->m_nodeIndex, m_startPosition->m_matchedX, m_startPosition->m_matchedY);
     }
     if (m_endPosition) {
-        int result = m_endPosition->checkRoutePart(part, m_gdb, m_iterator.getRoutePointer(),
+        int result = m_endPosition->checkRoutePart(part, *this, m_iterator.getRoutePointer(),
                                                    m_iterator.getCurrentUnsortedPosition(), m_iterator.getCurrentRawPos(),
                                                    m_iterator.getNextPosition(), m_references, m_referenceAmount,
                                                    m_currentReference, -1);
@@ -268,7 +268,7 @@ void CGdbRouteMatcher::getElementFromRawRoute(int rawRoutePos, CGdbRoutePartDesc
     const TGdbRawRouteVector &first = m_rawRoute->m_data.getVector(rawRoutePos);
     const TGdbRawRouteVector &second = m_rawRoute->m_data.getVector(rawRoutePos + 1);
     part.m_bagElement = 0;
-    part.m_parentBag.clear();
+    part.m_tile.clear();
     part.m_bag.clear();
     part.m_nodeStart = 0;
     part.m_nodeEnd = 1;

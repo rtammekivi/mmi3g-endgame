@@ -5343,3 +5343,33 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   entry (`tst r2,r2; bt.s; mov #0,r1`) takes `frames = 0` from its target in the original, ours leaves the slot empty. The
   rest needs `int` for the inlined container flag with a `bool` local holding it, and constant layers read straight from the
   layer table. Ruled out: `entry` as a default 0, nested tests, `?:`, an icon helper, `frameCount` set first.
+
+- `08cdcc68` tree match 4: only the spill of the `characters` parameter, which the firmware puts in the first branch's delay slot.
+  Parameter copies, typed copies and the order of the checks were tried. `08cc6af8` directory load 6: loader and its vtable are loaded
+  after `getOffset`. `08cc5c70` main directory load 11: delay slot of the last assert. `08cbf82c` distance of a point to a segment
+  130: the address of `abs` is shared in r9 and x/y are spilled.
+- `08cbcd20` route tree way 10, register names only: the address of the bit reader's bit amount is in r7 in the firmware and in r1 in
+  ours. Constructor, reset, setter, base class, reference and separate variables were tried.
+- `08ccd420` search pool range collection 7: the copy of `this` that fills the delay slot of the cancel test, and one `cmp/eq` operand
+  order in the loop test. Helper and pointer forms, both spellings of the test and the declaration orders were tried.
+- `08cc2aa8` checkRoutePart 40: from the test of the best candidate on, the spilled variables are loaded in other registers. All orders
+  of the three best values and five forms of the test were tried.
+- `08ccb6cc` prepare 108: registers rotated (-1 and the column in r12, the columns in r13, the search in r8).
+- The layout has the start of `08cc7224` (complete destructor of the lit block) at 08cc7230.
+
+## NavCore base library (0x8e80000-0x8e8ffff, `navcore/`)
+
+Differences are the number of instructions of the best draft that differ. The flags of the C files are in their `cflags` lines.
+
+- Order or scheduling: `08e80968` xacDistance 2, `08e8471c` setDefaultConfig 4, `08e8dfb0` getNextFile 5, `08e8fe44` CCdmMountJob
+  execute 6, `08e880d8` sleepTicks 7 (the last `TimerTimeout_r` argument is made with `clrt; movt`), `08e801f8` getWeights 8,
+  `08e82044` clearSections 9.
+- Registers swapped: `08e802fc` compareCharacters (r3/r7) 17, `08e823ac` initializeNobss (r9/r10; the settings value is read from
+  0x987496c with `mov #188,r0; mov.l @(r0,r1)` in both branches) 62.
+- `08e8903c` destroyChannelLock 6, `08e83ad4` createChannelLock 14, `08e89d70` openConsole 5, `08e8ab5c` hasConsoleInput 10, `08e8d96c`
+  checkHeader 13, `08e8a190` readDebugLevel 24, `08e8401c` splitSeconds 31.
+- `08e8a2e0` watchDebugLevel 117: a switch with fall-through is right, but the firmware tests a known flag again and computes
+  `r14+64` again.
+- `08e85b40` readBits 53: the firmware jumps into the middle of its loop and does not hoist the mask table.
+- Untried: `08e862b4` (formatter, 3292 bytes), `08e8720c` (scanner, 1968 bytes), `08e8ace0` readBlocks.
+- `08e80f1c` has no `F` line in the layout; `08e88d8c` is the tail of the static initialiser adapter `08e88d7c`, not a function.

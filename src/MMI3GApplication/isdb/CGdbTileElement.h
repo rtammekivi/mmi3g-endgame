@@ -7,6 +7,8 @@
 #pragma interface
 
 struct TGdbLineAttributes {
+    TGdbLineAttributes();
+
     void set(unsigned value) __asm__("FUN_08cb3b54");
 
     unsigned m_category : 6;
@@ -29,6 +31,8 @@ struct TGdbLineAttributes {
 };
 
 struct TGdbAreaAttributes {
+    TGdbAreaAttributes();
+
     void set(unsigned value) __asm__("FUN_08cb3cb0");
 
     unsigned m_category : 6;
@@ -86,8 +90,28 @@ struct TGdbElementInfo {
     int m_top;
 };
 
+class CGdbTileData;
+
+class CGdbDirection {
+public:
+    CGdbDirection() {}
+    ~CGdbDirection() {}
+
+    short m_angle;
+};
+
 class CGdbTileGeometry {
 public:
+    CGdbTileGeometry();
+    CGdbTileGeometry(const CGdbTileData *data);
+    ~CGdbTileGeometry();
+    void open(const CGdbTileElementData *data) __asm__("FUN_09253334");
+    void openTile(const CGdbTileData *data) __asm__("FUN_09253334");
+    void setElement(const TGdbBagElement *element) __asm__("FUN_09253294");
+    int findNearestNode(int firstPoint, int lastPoint, int &x, int &y, CGdbDirection &direction, int &nodeIndex) __asm__("FUN_09251d10");
+    int findPrecisePosition(int x, int y, int nodeIndex, int *preciseX, int *preciseY) __asm__("FUN_0925211c");
+    void start() __asm__("FUN_09250f4c");
+    void close() __asm__("FUN_09253418");
     int getNextPoint(int &x, int &y) __asm__("FUN_0925113c");
 
     int m_0[10];
@@ -99,11 +123,20 @@ public:
     short m_angle;
     int m_height;
     int m_width;
-    int m_124[52];
+    int m_124[5];
 };
 
-class CGdbTileElementIterator {
+class CGdbTilePointIterator {
 public:
+    CGdbTilePointIterator();
+
+    int m_0[47];
+};
+
+class CGdbTileElementIterator : public CBlockIterator {
+public:
+    CGdbTileElementIterator(const CGdbElementBagPointer &bag);
+
     void initialize() __asm__("FUN_08cb3e70");
     int isValid() const __asm__("FUN_08cb3d26");
     int getElementOffset() const __asm__("FUN_08cb3d40");
@@ -111,7 +144,6 @@ public:
     int readSymbol() __asm__("FUN_08cb3f28");
     int next() __asm__("FUN_08cb3f90");
 
-    CBlockIterator m_data;
     char m_form;
     char m_scale;
     char m_minimum;
@@ -142,6 +174,7 @@ public:
     const unsigned char *m_pointStart;
     int m_104[128];
     CGdbTileGeometry m_geometry;
+    CGdbTilePointIterator m_points;
     short m_lastForm;
     int m_lastName;
     int m_lastType;

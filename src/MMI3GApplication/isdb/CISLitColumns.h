@@ -23,7 +23,8 @@ public:
 
     unsigned m_type;
     short m_number;
-    char m_header[10];
+    int m_isStreet;
+    int m_firstIndex;
     CISLitColumnText m_columns[ColumnAmount];
     int m_lastType;
     char m_text[256];

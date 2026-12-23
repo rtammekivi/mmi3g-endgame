@@ -9504,3 +9504,38 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `bool` local tested afterwards (`bool isOnRoad = kind(&p) == 1; if (!isOnRoad) ...`) leaves the branch at even odds
   and the target arm is tried first; combine joins the two tests later, so the compare itself is the same
   (MMI3GApplication `trackRoundabout`).
+- **A loop that starts with `bra` to its bottom test, or a test copied in front of the loop**: GCC 3.4 copies a `for`/`while` test
+  only when it is at most about 20 instructions. An inline predicate in the condition pushes it over; plain comparisons keep it under.
+  After a copied test, cse reuses its values at the top of the body (`mov r1,r4`), if no other local holds the same expression.
+- **A test at the bottom of a loop that ours skips with a direct jump to the top** (the branch threads because the body tested
+  the same value): put the test in an inline predicate, in the `while` condition at least.
+- **A builtin (`strchr`, `atoi`) ignores its `__asm__` label**: bind the real name in the `asmtree-syms` line.
+- **`add #-N,r15; mov r15,rX` in the middle of the argument list**: a conditional argument is written in the call itself, so it is
+  evaluated after the stack arguments are pushed.
+- **A gap in the frame next to a local struct**: the struct has a leading member that this function does not use.
+- **`tst; subc; not` against `add #1; neg` for `if (!x) y = 0;`**: the second is an inline `isUnknown(x)` with two `return`s.
+- **Several tests that jump to one shared `return 0`, then addresses computed again**: one inline 1/0 predicate for all of them, tested once.
+- **`mov.w #off,r0; mov.l @(r0,rN)` for a member test**: the member goes through a `const T &` inline (`isUnset(object.m_x)`).
+- **A run of sign tests that shares one `-31`**: use the same inline helper for every one of them.
+- **`isUnset(x) != 1`** gives `shld #-31; cmp/eq #1`; `(bits & 0x80) != 0` on an unsigned char `exts.b; shld #-31`; `bits >> 7` `shld #-7`.
+- **Compare operands swapped, loads in the right order**: compare in an inline (`isSame(int a, int b) { return b == a; }`), or take a
+  reference to one operand first.
+- **`mulu.w` for an array index**: the index is cast to `unsigned short` in the subscript.
+- **`x = c ? a : 0`** stores once after the join; `if (c) x = a; else x = 0;` stores twice and reuses the tested zero register.
+- **`n * size + this + offset` against `this + offset + n * size`**: `((T *)(offset + (char *)this))[n]` gives the first,
+  `((T *)((char *)this + offset))[n]` the second.
+- **Two registers swapped for the whole function**: swap the declarations of two locals that are computed from the same member, or
+  declare both only after the first check.
+- **A trace scope destructor whose store is missing on every exit**: a void function with the guard around the body, no early `return`.
+- **An increment in the delay slot of a loop's exit branch**: increment before the test (`m_pos++; if (m_pos >= amount)`).
+- **Unused words in the frame between trace slots**: compiled-out trace temporaries (`CGnTraceNull`).
+- **Parameter reloads that move ahead of stores through a pointer, a parameter loaded once for two uses**: the parameter is `const`
+  (`const int level`). GCC marks its stack slot as unchanging, so no store can alias it.
+- **A stack parameter copied to a new slot in the prologue**: it is a reference; a pointer parameter is read from its own slot.
+- **Two joined tests without `extu.b` where the pairs cross the variables** (`a big | b zero`, then `b big | c big`): GCC pairs a long `||`
+  chain that way; write the pairs with `static inline int` helpers and `|`.
+- **A call result that takes r8 and pushes a longer-lived local to r9**: one function-level variable holds the result of every such call.
+- **`a >= b` for the minimum and `a > b` for the maximum of the same two values**: `if (a < b) return a; return b;` in the helper, not `?:`,
+  with both results in locals before the call that uses them.
+- **The null test after an assert done again**: `if (!p) GN_ASSERT(...); if (!p) { ... return 0; }`, not one block; it also stops cse from
+  carrying values past the test.

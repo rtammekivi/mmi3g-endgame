@@ -10,6 +10,8 @@ public:
     CISLitArea();
     void reset() __asm__("FUN_08301d58");
     int isSet() const __asm__("FUN_08ccb49c");
+    int isRectangle() const __asm__("FUN_08cc7368");
+    int contains(int x, int y) const __asm__("FUN_08cd1464");
 
     int m_values[6];
 };
@@ -94,7 +96,7 @@ struct CISLitRecordRange {
     short m_type;
     short m_length;
     int m_first;
-    int m_last;
+    short m_last;
 };
 
 struct CISLitContinuation {

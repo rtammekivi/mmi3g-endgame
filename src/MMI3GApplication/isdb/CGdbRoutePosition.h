@@ -6,6 +6,8 @@
 #include "CGdbConvRoute.h"
 #include "CGdbRoutePartDescription.h"
 
+class CGdbRouteMatcher;
+
 class CGdbRoutePosition {
 public:
     CGdbRoutePosition();
@@ -13,7 +15,7 @@ public:
     void set(int rawPos, int rawRouteId, int x, int y) __asm__("FUN_08cc2880");
     bool isOnRoute(const CGdbConvRoutePointer &route) const __asm__("FUN_08cc2894");
     bool findOnRoute(const CGdbConvRoutePointer &route) __asm__("FUN_08cc28c8");
-    int checkRoutePart(CGdbRoutePartDescription &part, CGdb *const &gdb, const CGdbConvRoutePointer &route, int position,
+    int checkRoutePart(CGdbRoutePartDescription &part, CGdbRouteMatcher &matcher, const CGdbConvRoutePointer &route, int position,
                        int rawPos, int nextPosition, const CGdbLineRef *references, int referenceAmount,
                        int currentReference, int direction) __asm__("FUN_08cc2aa8");
     void set(int rawPos, int rawRouteId, const TGdbRoutePosition &position)
