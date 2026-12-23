@@ -72,6 +72,7 @@ public:
     void merge(const CG3DRectangle &rectangle);
     void subtract(const CG3DRectangle &rectangle) __asm__("FUN_0931a3b8");
     int subtractFrom(CG3DRectangleList &parts);
+    int cut(const CG3DRectangle &rectangle);
     int edgeCollapse();
     int allocate(const CGPixel &size, CGPixel &position);
     int findBest(const CGPixel &size);
