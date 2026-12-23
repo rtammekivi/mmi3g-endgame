@@ -288,7 +288,6 @@ Patterns: a shared zero between `ret` and a loop index is `i = ret;` with the gu
 - `FUN_0002b2b0` (`0x2b2b0`, `sSCFService_GetPhonemeTagCallback`): ours/original 1160/1132 insns, 114 diff blocks; Ghidra-shaped draft, 28 insns long (extra copies and goto tails).
 - `sAlive_CBSetEvent` (`0x2c0b4`): ours/original 522/401 insns, 60 diff blocks; Ghidra-shaped draft, 121 insns long: the event-list insert/replace helper expands where the original calls it, `s = *p` kept in `r9` against `r8`.
 - `FUN_0002d27c` (`0x2d27c`, ISCore thread loop: `GCFParse_Parse`, `sCheckList_AddElem`, `sIntegrity_Send`): ours/original 446/456 insns, 53 diff blocks; Ghidra-shaped draft, `negc`/`and #1` flag tests replace the original's `tst`/`bt` branches, `r10`/`r11` swapped.
-- `sISCore_AbortThread` (`0x2d62c`): ours/original 273/257 insns, 44 diff blocks; Ghidra-shaped draft, frame 16 vs 8 and bVar flag chains (`bVar5 & bVar6`) where the original branches on `ret`.
 - `sISCore_CBCheck` (`0x2de60`): ours/original 688/694 insns, 116 diff blocks; Ghidra-shaped draft, callee-saved register assignment and delay-slot fills differ.
 - `ISCore_Init` (`0x2f0bc`): ours/original 577/589 insns, 71 diff blocks; Ghidra-shaped draft, 12 insns short (inlined helper calls without arguments in the decompile).
 
