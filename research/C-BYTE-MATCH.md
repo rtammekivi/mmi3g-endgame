@@ -11178,3 +11178,12 @@ from the final code.
   higher register. One `else if` arm with its own `ret = 3` per failing call in the outer function, and
   `int ret; ... ret = 0;` as a statement in the inlined helper, swapped `r10`/`r11` back (libscp_core
   `SSSMonitor_Init`). A statement that the failure paths skip belongs inside the last `else`, not after the chain.
+
+## A parameter's local copy decides whether stack arguments alias its fields (GCC 3.4)
+
+- `add #-8,r15` for stack arguments pushed from callee-saved registers issued before the callee's pool load, where ours
+  issues it after: the stack stores must be ordered before a later `mov.l @rN,r4` (`h->disp`), which raises the priority
+  of the `add`. A parameter copied to `rN` by the prologue itself keeps its argument base, so sched2 knows that `h->...`
+  cannot be a stack slot and drops the dependence. `T *m = h;` in the source copies it after the function-begin note,
+  the base is unknown and the dependence is there. Compare the `dep` columns of `-fsched-verbose=6 -dR`
+  (`sMonitorSvc_CBStopLogToFile` 10 to 0, `sMonitorSvc_CBDeleteLogToFile` 12 to 0, libscp_core).
