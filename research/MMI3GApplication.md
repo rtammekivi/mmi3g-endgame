@@ -5464,6 +5464,11 @@ Differences are the number of instructions of the best draft that differ. The fl
 - `09253334` (`open`): 3 lines, `m_pointBits` keeps `extu.b` before the store. `09253418` (`close`): 9 lines, the
   order of the reader copy among the zero stores.
 
+- `09250bbc` (`CGdbRouteTileElements::hasGap`): 2 lines, the last test is `bf` to the shared return with `mov #0,r0` after it, ours
+  `bt.s` with `mov #1,r0` in the slot. Ruled out: `?:`, nested ifs, inline helpers.
+- `09251d10` (`CGdbTileGeometry::findNearestNode`): 10 of 486; the clamp's low value sits in `r3` instead of `r2` and one store
+  moves. Ruled out: min/max helpers by value and by reference, `?:` clamps.
+
 ## Map tiles (0x9254000-0x926ffff, `mapviewer/`)
 
 - `09262fe8` (`CGTile::CGTile`): 3 lines, the firmware stores the origin's y in `m_bounds` before x goes to the
@@ -5482,3 +5487,20 @@ Differences are the number of instructions of the best draft that differ. The fl
   Ruled out: references to the entry or its anchor, result declared after the trace call.
 - `0926da38` (`CGMapStyleHandler::routeTraces`): 17 lines; the class is zero-extended into `r0` before the count is loaded, ours the
   other way round. Ruled out: named type and class, accessors, a `switch`.
+- `09255fde` (`TGeometryPoint` dot product): 2 lines, only the operand order of one `mul.l`. `09255ffe` (its `operator+`): 5 lines,
+  load order. Ruled out: operand orders, temporaries, accessors, flag sets.
+- `09259d64` (`dumpGraphicState`): about 95 of 333 lines, registers of the `CHBTrace::error` pointer and the loops' zero; the
+  physical address minus `0xd0000000` is a `sub` in the firmware.
+- `092541f8` (`CLitCharacterStatistics::open`): 3 of 284; `m_block < 0` is `shld -31; tst` without `extu.b` in two places. About
+  500 forms and flag sets tried.
+- `08f21308` (`CLwtSDSDataCollectorStrTiles`, the ring's turn direction): 6 of 208, load order of corner and ring in the first and
+  the last block.
+- `08f14404` (`CLwtTBMRankingList::goToItem`): 13 lines; copying the found text loads `m_columns` through `this + 10724` instead of
+  the cached base, and a zero is in `r2` instead of `r1`. About 150 forms tried.
+- `08f11cd8` (`CLwtTryBestMatchPlus::getMatchingLocation`): 17 of 369; the text pointer is computed again in the second conversion
+  branch, and one indexed load has its registers the other way round.
+- `08f2b198` (`CLwtPoiDatabase`, shifting numbers): 2 lines, the load of the `amount` pointer comes before the increment.
+  `08f2b448`: 1 line, operand order of the `cmp/eq` on the short index. Ruled out: about 25 loop and 120 compare forms.
+- `08f1375c` (`CLwtTryBestMatchPlus::request`): all 885 instructions agree, but the branch on an empty house number skips the
+  `nearest < 0` test in the firmware and goes to it in ours. A plain `nearest < 0` has the right target and loses the `not; cmp/pz`.
+  It needs `allocate()` (`FUN_08f140c8`) in `CLwtBestMatchInstancePool`. About 60 forms tried.

@@ -9754,3 +9754,19 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   true; error = false; if (second || d) error = true; ... if (error || result)`): its six references put it ahead of
   everything else, which three separate flags can only imitate with a store that leaves code behind. A matched sibling
   with the same call sequence (`startThread` in `HBTimerServerCreate.cc`) shows the shape; look for one first.
+- A `*const` pointer parameter gets its own stack slot, copied at entry, and changes which reloads are kept: try it when the
+  firmware copies a spilled parameter, or when only a reload before a call or the order of stores through output parameters
+  differs.
+- `mov.l @r10,r6` in the firmware against `mov.l @(4,r9),r6` in ours for the same member: the compiler no longer knew that
+  `r10` is `r9 + 4`, so a join lies in between. An inline comparison taking its operands by value plus a named reference to
+  the member, used only after the join, gives it.
+- An address split such as `248 + 268` for a stack object's member at 516 is an inline method of a nested object at 248; a full
+  `r14 + 236` beside `@(40,r7)` for the same member is a setter called on the member itself.
+- gcse replaces a repeated address only when exactly one earlier computation reaches it: a late recomputation of `this + n` means
+  the last block is a separate `if`, not an `else`.
+- When all instructions agree, compare branch targets too: a branch that skips a later test of a known value is only visible there.
+- One loop index declared for several loops, or one text pointer reused by a later loop, keeps its register in all of them; one
+  variable per loop does not.
+- `T &list = find(); append(list, make());` calls `find` first, passing `find()` directly evaluates `make()` first.
+- A leftover free stack slot shows scopes: a block-scoped struct reuses the start of a freed larger slot, and a function-scoped one
+  used after it keeps later structs behind it.
