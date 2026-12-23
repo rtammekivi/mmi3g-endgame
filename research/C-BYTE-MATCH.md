@@ -9814,3 +9814,11 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   first gives one shared copy of the loads (SSSProcess `DsrF_RegisterCallbackEx`).
 - **`bra exit; mov r12,r0` after a failed first check where ours has `bra; nop`**: the body sat under `if (ret == 0)
   { ... }` with a single `return ret`, not behind an early `return ret` (SSSProcess `DsrF_RegisterCallbackEx`).
+- **Two guards sharing one `bra exit; mov #1,r0` where ours loads `#1` ahead of the first test**: one `||` condition,
+  with the pointer the second guard reads assigned inside it (`if (handle >= 64 || *(dsr = &DSR_handles[handle]) ==
+  0) return 1;`). Two `if`s give the hoisted constant, and the `||` without the assignment spills a parameter
+  (SSSProcess `DsrResult_Get`).
+- **One callee-saved register for the first result and a later pointer** (`mov r0,r8` after the first check, then
+  `r8` as a table slot, then `mov #9,r8` in a `switch`): the call result tested in between (`cmp/pz r0; cmp/eq #5,r0`)
+  is its own variable, so `ret` is dead over the slot's range; with `ret` reused for it ours needs a seventh register
+  and spills a parameter (SSSProcess `DsrF_CheckUtterances`).
