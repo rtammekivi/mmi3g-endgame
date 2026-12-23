@@ -3938,14 +3938,6 @@ Parked functions, with the best attempt and what was ruled out:
   `unsigned char fb` with `m_instanceId | fb << 8` gives the same 4. Ruled out on top: `+`, `* 256`, `& 0xff00`, casts
   of either operand, `int`/`unsigned` wide locals, two-step `|=`, an address variable declared before the test,
   references and pointers to the two bytes (19 to 26 lines).
-- `08068134` (`CHBLogDevAdmin::registerListener`): register choice; the original keeps `this` in `r8` and the block id in
-  `r11`, ours is the other way round. An address computed before `findListener` gives the registers but shifts too early.
-  Ruled out: inline notify and send helpers, const, int and short copies of the id, a named event, reversed branches.
-  Retry 881e: the firmware gives `this` and the indication `r8`, the event `r9` and the id `r11` on its own, so the id
-  has the lowest priority there and the highest in ours. Two searches (4320 sources: copy const, plain, absent or a
-  reference; `add` or `insert`; the shift from the parameter or the copy; the event as temporary, local or const
-  reference; three branch orders; a list reference; parameter types `int`, `unsigned`, `short`; `findListener` taking
-  `int` or a reference) all keep the same seven lines.
 - `0807e0fc` (heap check thread): scheduling of 4 instructions; the first end tag byte is loaded before the argument area is
   reserved. Ruled out: locals, `|=` chains, unsigned casts, an inline reader, reversed operands.
   Retry 881ex (rewritten: `int *info = &block->m_size; startTag = info[1]; endTag = (unsigned char *)info + block->m_size + 8`,

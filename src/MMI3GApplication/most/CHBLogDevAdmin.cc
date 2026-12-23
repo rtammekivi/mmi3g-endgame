@@ -5,6 +5,8 @@
 template <> void CHBList<unsigned char>::resize(int n, const unsigned char &fill) __asm__("FUN_08066840");
 template <> void CHBList<unsigned char>::append(const unsigned char &value) __asm__("FUN_08066ae0");
 
+extern const char registeredTwice[] __asm__("s_093d39cc");
+
 #define HB_CHECK(condition, line) ((condition) ? true : (hbAssertFailed(line, logDevAdminFile), false))
 
 void CHBLogDevAdmin::disconnectLocal(const CHBMOSTDevices &devices)
@@ -255,5 +257,18 @@ void CHBLogDevAdmin::getNodes(unsigned char fblockId, CHBMOSTNodeMap &nodes)
             instanceId = m_devices->at(i++).address();
             nodes.insert(instanceId, nodeId);
         }
+    }
+}
+
+void CHBLogDevAdmin::registerListener(unsigned char fblock, CHBEventHandler *listener)
+{
+    unsigned char fblockId = fblock;
+    if (findListener(fblock, listener) < 0) {
+        m_listeners.add(fblock, listener);
+        CHBLogFuncIndication *indication = CHBLogFuncIndication::create(CHBLogFuncEvent(13, fblockId << 8, 0, 0xffff));
+        indication->m_receiver = listener;
+        indication->send();
+    } else {
+        hbAssertFailed(354, logDevAdminFile, registeredTwice);
     }
 }

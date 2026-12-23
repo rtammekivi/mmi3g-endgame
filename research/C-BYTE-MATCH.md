@@ -9642,3 +9642,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   calls; an inline `interfaceOf(const CHBThreadAddress &address, const CHBComponentRegistry &registry)` taking the object
   as its last parameter computes it after them, which shortens its life by those insns and lifts its priority over the
   other address. sched2 hoists the `mov`/`add` back to the block top, so the final code does not show the order.
+- A parameter whose pseudo has one reference too many (it wins a register it should lose): check whether a by-reference
+  call takes a local copy where the original took the parameter. `unsigned char id = param; list.add(id, ...)` stores the
+  copy from the parameter's pseudo (4 references); `list.add(param, ...)` homes the parameter on the stack, stored straight
+  from the argument register at entry, and a local copy used for the later value read (`id << 8`) keeps that read in a
+  register with 3 references. Both give `mov.b r5,@r14`, so the final code does not tell them apart.
