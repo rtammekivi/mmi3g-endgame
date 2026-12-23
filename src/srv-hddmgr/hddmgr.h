@@ -175,7 +175,13 @@ typedef struct hddmgr {
         char *type;
         char *data;
         int datalen;
-        char pad20[0xb4 - 0x20];
+        int checkArgc;
+        char *checkPath;
+        char *checkArgv[16];
+        int mountArgc;
+        char *mountPath;
+        char *mountArgv[16];
+        unsigned options;
         unsigned flags;
     };
     struct hddmgr_f4a8 {
@@ -210,6 +216,7 @@ typedef struct hddmgr {
 extern hddmgr_t hddMgr __asm__("d_08057088");
 extern hddmgr_cfg_t hddMgrCfg __asm__("d_08056a74");
 extern hddmgr_persistency_t hddMgrPersistency __asm__("d_08056b84");
+extern int hddMgrDaemon __asm__("d_08056850");
 extern int hddMgrTraceLevel __asm__("d_08056858");
 extern unsigned char hddMgrVerbosity __asm__("d_0805685c");
 extern int hddMgrEnable __asm__("d_08056854");

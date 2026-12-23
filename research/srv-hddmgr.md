@@ -22,7 +22,9 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
   `__asm__("FUN_<address>")` in `hddmgr.h`.
 - `layout/srv-hddmgr.cobjects` `split` lines compile one object per function (as ndr), so C functions can sit
   between asm ones. `main` is an export: `splitfuncs.py` names a split function after the export at its address.
-  `namepos` must point at a function still in asm.
+  `namepos` must point at a function still in asm (now `0x8050224`: move it when that one goes to C).
+- A local table of pointers (`const char *names[] = {...}`) fails the literal check of the link: declare the
+  firmware's table `extern` and `memcpy` it into the local array, which gives the same code.
 
 ## Parked
 
@@ -117,3 +119,7 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
   `__get_errno_ptr` again for `ret = errno`, mine reuses the first pointer; `val` sits in `r11`, mine `r12`.
   Ruled out: `volatile` (worse), `(void)&ret` (addressof is purged), `while`/`do` loop forms, a `for` stat loop,
   declaration order (only swaps the slots).
+- The persistency store (`0x8050224`): all but the last write's error block matches, with `total`/`written` set by the
+  first `snprintf`/`write` directly and `written += n` before each `n == -1` check. The code hoisting pass shares
+  one `close` pointer (`r1`) between that block and the `close(fd) == -1` test after it; the original loads it twice.
+  Ruled out: `else`/`switch`/`do while (0)`/`goto` forms of the last check, a status flag, one exit through `ret`.
