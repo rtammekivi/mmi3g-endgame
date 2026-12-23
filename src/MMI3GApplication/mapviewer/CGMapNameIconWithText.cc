@@ -10,7 +10,21 @@ extern const char textName[] __asm__("s_09a008d8");
 extern const char textNameId[] __asm__("s_09a008c4");
 extern const char textPositions[] __asm__("s_09a008dc");
 
+extern char iconTextBuffer[] __asm__("d_09d85d9c");
+
 const char *iconTextName(const unsigned *name) __asm__("FUN_0929a3c0");
+
+const char *iconTextName(const unsigned *name)
+{
+    iconTextBuffer[0] = 0;
+    if (name) {
+        char *to = iconTextBuffer;
+        while (*name)
+            *to++ = *name++;
+        *to = 0;
+    }
+    return iconTextBuffer;
+}
 
 CGMapNameIconWithText::CGMapNameIconWithText(SGMapNameSource *source)
     : m_isWithoutFace(0), m_text(source->m_text), m_labelCount(0), m_id(0), m_textPriority(-1), m_textScale(0), m_texture(0),

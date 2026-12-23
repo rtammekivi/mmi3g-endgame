@@ -828,38 +828,6 @@ L6:
     FUN_0807e414_v(t9);
 }
 
-void f_0929ea24(int a0) __asm__("FUN_0929ea24");
-void f_0929ea24(int a0)
-{
-    int t3, t4, t5, t7;
-    F(a0, 0, int) = (int)d_09a00d7c;
-    F(a0, 16, int) = 0;
-    FUN_0929e9e8_v();
-    if ((F(a0, 28, int) == 0)) {
-        t7 = a0;
-        goto L6;
-    }
-    t3 = a0;
-L1:
-    t4 = F(t3, 28, int);
-    t5 = F(F(t3, 28, int), 16, int);
-    if ((F(t3, 28, int) == 0))
-        goto L5;
-    if ((F(t4, 0, int) == 0))
-        goto L4;
-    FUN_08084cfc_v(120, (int)d_09a00dc4);
-L4:
-    FUN_0807e414_v(t4);
-L5:
-    F(t3, 28, int) = t5;
-    if (!(t5 == 0))
-        goto L1;
-    t7 = t3;
-L6:
-    FUN_0929fb34_v(t7);
-    FUN_0807e414_v(t7);
-}
-
 void f_092a0c40(int a0) __asm__("FUN_092a0c40");
 void f_092a0c40(int a0)
 {

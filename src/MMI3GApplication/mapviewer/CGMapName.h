@@ -133,6 +133,7 @@ public:
     virtual int check(int left, int top, int right, int bottom, short type, short priority, short element, int ignored,
                       int isExact, unsigned id);
     virtual void removeName(unsigned long long tile, unsigned short element, int type, void *names);
+    void remove(const CGMapName *name) __asm__("FUN_092a13c4");
     void removeGlobal(int low, int high, int type, void *names, const SGMapNamePoint *position) __asm__("FUN_09283408");
     void begin(int type, CGMapName *name, int isBlocking, short element, int layer) __asm__("FUN_092a0e3c");
     void addRect(int left, int top, int right, int bottom) __asm__("FUN_092a0ec0");
@@ -151,7 +152,7 @@ public:
     virtual void context7();
     virtual void toBuffer(SGMapNamePoint &position);
     virtual void displaySize(SGMapNamePoint &size);
-    virtual void context10();
+    virtual void bufferSize(SGMapNamePoint &size);
     virtual int isPerspective();
     virtual void context12();
     virtual const CGMapNameRect &bufferRect();
@@ -352,6 +353,7 @@ public:
     virtual int name17();
 
     void projectScale(CGMapNameContext *view, float *scale, float *anchorX, float *anchorY, SGMapNamePoint *position) __asm__("FUN_0929fedc");
+    double angle(const SGMapNamePoint &point) __asm__("FUN_0929fcec");
     int projectFace(CGMapNameContext *view, void *face, SGMapNamePoint *from, SGMapNamePoint *to) __asm__("FUN_092a00b4");
 
     CGMapName *m_next;
