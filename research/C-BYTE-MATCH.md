@@ -10224,3 +10224,16 @@ from the final code.
   inside the loop (`if (len <= 255) { ...; break; }` and the error behind it), with no block motion.
 - `hoist_code` shares an address between two blocks only while one block dominates both; `continue` in the other arm and
   `if (!found)` around the error give the second a path of its own and each its own load.
+- **Finding the one mispredicted branch** (GCC 3.4): build a cc1 for diagnosis only that overrides a branch's
+  probability by jump uid, and sweep every branch over a few values. Block order, renaming and allocation all follow
+  the frequencies, so the right one drops hundreds of differences at once; then respell only that test in the source and
+  match with the stock compiler (srv-starter-QNX sconfig_init, startProcess).
+- `if (verbose) { debug(...); goto fail; }` right before `fail:` changes no insn but adds the goto prediction to the call
+  prediction (84% instead of 70%), which moves cold blocks.
+- A dead `mov rN,r5` in the slot of a `bra` to a call: the callee takes an argument it does not use.
+- A single-use `i * 4` address is never strength-reduced (benefit 4 minus add cost 4); an `add #4` pointer there means
+  a second use of the same product.
+- With `-frename-registers` a cold block that reuses the register just freed by another block stands behind it in the
+  source: swap the `if`/`else` arms so the source order of the blocks fits, before touching locals.
+- A large `switch` with registers off in every case: score all moves of one `case` and all arm swaps by script (about 100
+  compiles, under a minute) before reading any single case.
