@@ -49,7 +49,7 @@ typedef struct {
 } Out;
 
 extern void smooth_bins(const Obj *const o, float *const a);
-extern void FUN_0002829c(const Obj *const o, const Bands *const b, const unsigned n, const float *const level, const float *p, const float *floor, const float *acc);
+extern void band_tracks(const Obj *const o, const Bands *const b, const unsigned n, const float *const level, const float *p, const float *floor, const float *acc);
 extern void blend_ramp(const int start, const int end, const float *const a, const float *const b, float *const dst, const int whole, const float gain0, const float gain1, const float lo, const float hi, const float pull, const float step);
 extern void vec_exp(const float *const src, float *const dst, const int n);
 static float rolloff_gain(float freq, const Rolloff *r)
@@ -79,7 +79,7 @@ static __inline__ void warm_up(Obj *const o, Bands *const b, const unsigned n, c
         floor[i] += (level[i] - floor[i]) * k;
     smooth_bins(o, floor);
     smooth_bins(o, floor);
-    FUN_0002829c(o, b, n, level, p, floor, acc);
+    band_tracks(o, b, n, level, p, floor, acc);
 }
 
 static __inline__ float quad(const float x, const float a, const float b)
@@ -221,7 +221,7 @@ int suppress_run(unsigned n, In *in, Obj *o, Out *out)
     if (n <= o->f40)
         warm_up(o, &o->f20, n, in->f20, in->f16, o->f0, o->f8);
     else {
-        FUN_0002829c(o, &o->f20, n, in->f20, in->f16, o->f0, o->f8);
+        band_tracks(o, &o->f20, n, in->f20, in->f16, o->f0, o->f8);
         band_gains(o, &o->f20);
         band_votes(o, &o->f20, in->f20, o->f0);
         band_blend(o, &o->f20, in->f20, o->f0);
