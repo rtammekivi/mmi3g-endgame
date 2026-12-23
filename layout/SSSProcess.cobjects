@@ -1150,6 +1150,7 @@
 080ddf08 src/SSSProcess/stts/STTS_LoadDecoders.c
 080de394 src/SSSProcess/stts/STTS_PutSamples.c
 080de3f0 src/SSSProcess/stts/STTS_OpenVoice.c
+080deb74 src/SSSProcess/stts/STTS_OpenChannel.c
 080def78 src/SSSProcess/stts/STTS_Abort.c
 080df200 src/SSSProcess/stts/STTS_SynthesizeFile.c
 080df348 src/SSSProcess/stts/STTS_SynthToFile.c
