@@ -282,6 +282,11 @@ struct CGDrawTileContent {
     int lastLevel() const { return m_source->info().m_lastLevel; }
     int id() const { return m_source->info().m_id; }
     CGDrawRouteId routeId() const { return m_source->info().m_routeId; }
+    unsigned short readPoint(unsigned short element, unsigned short index, CGDrawShapePoint &point) const
+    {
+        const CGDrawTileData *data = m_data;
+        return readPoints(data, element, index, 0, 1, &point);
+    }
     CGDrawLocator *locator() const
     {
         CGDrawLocator *locator = m_data->locator();

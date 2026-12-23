@@ -8,7 +8,6 @@ extern const char s_noCarPosition[] __asm__("s_09a0fc58");
 extern const char s_rawRoute[] __asm__("s_09a0fc68");
 extern const char s_oldRoute[] __asm__("s_09a0fca4");
 
-
 int CGDrawJob::findCarPoint(const CGDrawTilePointer &tile, unsigned short &element, unsigned short &first,
                             unsigned short &second, CGDrawShapePoint &position) const
 {
