@@ -10730,3 +10730,10 @@ from the final code.
 - Classic gcse replaces a repeated address load only where one computing block reaches it; a second computation on
   another path (even never taken) keeps both loads. `do { } while (0)` is no cse barrier in C++, `while (0) { }` is.
 - `(void)&x` and passing `x` by reference to an inlined function do not put `x` in memory; an `asm` `"m"` operand does.
+- **A pointer in the frame and its neighbour in r13 where ours has both in registers, while a later variable has a
+  register to itself that nothing writes in that part**: the later variable also took an earlier call result that is
+  only tested (`v = lookup(tab, key); if (v == 0) { ... }` ... `v = add(pool, value);`). Its set conflicts with
+  everything live there, the test reads r0 after the register copy pass and the set is deleted. Which temporaries
+  were live at that call tells which call it was (libtools SCF key store).
+- cse turns `v = f(); k = v;` into `k = f()` when the copy follows the call directly, whatever is tested afterwards.
+

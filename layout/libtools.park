@@ -251,25 +251,3 @@
 	.long	StarRec_PAL_memset@PLT-(.Lpark39c14+2-(.))
 @word 39cc8
 @half 39ccc 39cf4
-== park/FUN_00012c10
-@half 12c10 12c68
-.Lplt12c68:
-@half 12c68 12c7a
-.Lplt12c7a:
-@half 12c7a 12c92
-.Lplt12c92:
-@half 12c92 12cbe
-.Lplt12cbe:
-@half 12cbe 12cd0
-.Lplt12cd0:
-@half 12cd0 12d0a
-.Lplt12d0a:
-@half 12d0a 12d2c
-	.long stringpool_add@PLT-(.Lplt12c68+2-(.))
-@half 12d30 12d34
-	.long StarRec_PAL_strcpy@PLT-(.Lplt12c7a+2-(.))
-	.long internStarRec_PAL_realloc@PLT-(.Lplt12c92+2-(.))
-	.long stringpool_add@PLT-(.Lplt12cbe+2-(.))
-	.long StarRec_PAL_strcpy@PLT-(.Lplt12cd0+2-(.))
-@half 12d44 12d50
-	.long StarRec_PAL_sprintf@PLT-(.Lplt12d0a+2-(.))
