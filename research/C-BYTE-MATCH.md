@@ -9358,3 +9358,16 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   before it is unknown after it, and without a second cse pass the `movt` that if-conversion makes later is never
   folded into the branch. A reload copy `mov rBase,rN; add rTmp,rN` against the original's `mov.w const,rN; add rBase,rN`
   in the same function is `-fno-regmove` set where the original had regmove on (MMI3GApplication `appendStreetWords`).
+- **A copy of the frame pointer in a saved register (`mov r14,r11`) used by one far store only**: the local struct is
+  reached through a pointer from that statement on (`SData *out = &data;`, then `out->` up to the end of the block). cse
+  folds the pointer back into frame addressing wherever its path reaches, so only the use behind a join label keeps the
+  register; gcse does not propagate a hard register copy. The extra saved register also takes the one that held a
+  function address, which is then loaded again at each call. A record inside the struct read through a cast of an
+  `int` array member keeps its address in a register from the first read; declare it with its own type instead.
+- **`a && b` with two plain `int` flags compiles to `negc; negc; and; extu.b`** (fold joins two comparisons with simple
+  operands); the original's two branches need one of them not to be a comparison: a `bool` local
+  (`bool isNumbered = (x == 6) | (x == 2);`). A leftover `(flag != 0) & 1` (`negc; and #1`) is the joined form of
+  `flag && !other` on a path where `other` is known zero.
+- **One `phrase = 14` block reached both by the outer `else` and the inner fallthrough** (no crossjumping): a
+  `do { if (a) { phrase = 14; if (!b) break; if (c) { phrase = 13; break; } } phrase = 14; } while (0);`
+  (MMI3GApplication `zfsage_folgen`).

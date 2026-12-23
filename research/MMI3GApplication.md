@@ -4649,8 +4649,6 @@ Parked functions, each complete in logic; the differences are what is left after
 - `082a3464` (`zfsc_look4scout`): `r11`/`r12` swapped around `scoutBreak` and the caller string.
 - `0829e6d4` (`trystart_newweg`): 556 instructions against 554. The original reloads `08298d18` and `0829908c` at each call and keeps the kind in
   `r13`; `-fno-gcse` gives the matching prologue and 150 lines.
-- `082a7e10` (`zfsage_folgen`): logic complete, 136 lines. The original addresses the announcement's street record from the frame and reloads
-  `0829908c`; ours keeps the record's address in `r9` and the getter in `r13`, so the maneuver lands in `r12`.
 - `08290fac` (`get_triangle_val`): only the inner search's registers (`r10`, `r11`, `r12` rotated between index, inner index and object
   pointer), 30 lines. Loop forms, `goto`, reference parameters and nine flags do not change it.
 - `082adcbc` (`zfdoit_mache_ggf_zielansage`): 31 lines. The trace function sits in `r11` where ours takes `r8`, and the announcement flags

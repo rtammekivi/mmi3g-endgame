@@ -4268,6 +4268,7 @@ split src/MMI3GApplication/nav/CManeuverScreenList.cc
 split src/MMI3GApplication/nav/CTmcWayListener.cc
 split src/MMI3GApplication/nav/lastVector.cc
 split src/MMI3GApplication/nav/leavingAnnouncement.cc
+split src/MMI3GApplication/nav/followingAnnouncement.cc
 split src/MMI3GApplication/nav/mainSymbolTrace.cc
 split src/MMI3GApplication/nav/maneuverAnnouncement.cc
 split src/MMI3GApplication/nav/maneuverItems.cc
