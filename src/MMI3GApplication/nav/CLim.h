@@ -20,16 +20,129 @@ struct SLimResult {
     char m_8[1240];
 };
 
+struct SLimEntry {
+    char m_text[128];
+    int m_kind;
+    int m_value;
+};
+
+struct SLimEntries {
+    SLimEntry m_entries[8];
+};
+
+struct SLimListOptions {
+    int m_getOption;
+    int m_c;
+    int m_sortOption;
+    int m_limit;
+};
+
+struct SLimTripOptions {
+    int m_x;
+    int m_y;
+    char m_name[128];
+    int m_kind;
+    int m_flags;
+};
+
+struct SLimBestMatchRequest {
+    int m_0;
+    int m_4;
+    int m_8;
+    int m_c;
+    int m_10;
+    int m_14;
+};
+
 struct SLimRequest {
     unsigned m_number;
     int m_type;
-    char m_8[1608];
+    union {
+        char m_8[1608];
+        SLimEntries m_entries;
+        struct {
+            int m_kind;
+            SLimEntries m_entries;
+            int m_44c[2];
+            int m_limit;
+        } m_names;
+        struct {
+            int m_8;
+            SLimListOptions m_options;
+            SLimEntries m_entries;
+        } m_list;
+        struct {
+            SLimEntries m_entries;
+            int m_448[2];
+            int m_x;
+            int m_y;
+            char m_name[128];
+            int m_kind;
+            int m_flags;
+        } m_trip;
+        struct {
+            SLimEntries m_entries;
+            int m_448[2];
+            char m_texts[2][256];
+        } m_sds;
+        struct {
+            int m_0;
+            int m_4;
+            int m_8;
+            int m_c;
+            int m_10;
+            int m_14;
+            SLimEntries m_entries;
+        } m_bestMatch;
+        struct {
+            int m_handle;
+            int m_destination;
+        } m_route;
+    };
 };
 
 struct SLimMostRequest {
     unsigned m_number;
     int m_type;
-    char m_8[1288];
+    union {
+        char m_8[1288];
+        int m_names[1];
+        struct {
+            SLimListOptions m_options;
+            int m_names[1];
+        } m_list;
+        struct {
+            int m_limit;
+            int m_names[1];
+        } m_count;
+        struct {
+            SLimTripOptions m_trip;
+            int m_names[1];
+        } m_trip;
+        struct {
+            char m_options[256];
+            int m_names[1];
+        } m_sdsPrepare;
+        struct {
+            char m_ids[256];
+            char m_options[256];
+            int m_names[1];
+        } m_sdsInfo;
+        struct {
+            char m_8[904];
+            char m_from[128];
+            char m_to[128];
+            char m_options[128];
+        } m_sdsTranslate;
+        struct {
+            SLimBestMatchRequest m_options;
+            int m_names[1];
+        } m_bestMatch;
+        struct {
+            int m_handle;
+            int m_destination;
+        } m_route;
+    };
 };
 
 struct SLwtRequest {
@@ -147,16 +260,6 @@ public:
 
 private:
     int m_0[66];
-};
-
-struct SLimEntry {
-    char m_text[128];
-    int m_kind;
-    int m_value;
-};
-
-struct SLimEntries {
-    SLimEntry m_entries[8];
 };
 
 class CLimFilter : public CLimJobId {

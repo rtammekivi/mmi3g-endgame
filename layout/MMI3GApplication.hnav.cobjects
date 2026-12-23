@@ -10314,6 +10314,7 @@ split src/MMI3GApplication/nav/CLim_functions.cc
 split src/MMI3GApplication/nav/mmi_most_dump_orders.cc
 split src/MMI3GApplication/nav/mmi_most_corners.c
 split src/MMI3GApplication/nav/mmi_most_name_search.c
+split src/MMI3GApplication/nav/CLim_convert.cc
 split src/MMI3GApplication/navcore/acbs/CNavCoreWorkerThread.cc
 split src/MMI3GApplication/navcore/acbs/acbsChecksum.cc
 split src/MMI3GApplication/navcore/acbs/acbsTime.c
