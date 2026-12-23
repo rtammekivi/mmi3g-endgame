@@ -1,8 +1,15 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin */
+/* asmtree-syms: stricmp=0x0804a764 strnicmp=0x0804c2bc atoi=0x0804c9d8 atomic_clr_value=0x08049e6c */
 #include "navDatabase.h"
 #include "navLists.h"
 
 struct SFileDirectory;
+
+struct SStartPlace {
+    int m_id;
+    const char *m_name;
+    int m_position[3];
+};
 
 struct SSensorData {
     unsigned short m_status;
@@ -54,9 +61,39 @@ void abortSpeech() __asm__("FUN_082f1df4");
 int isSpeaking() __asm__("FUN_082f1d28");
 const char *findDatabaseFile(int key) __asm__("FUN_08eba83c");
 const char *runRouteCommand(int key) __asm__("FUN_08eba914");
-const char *getGpsText() __asm__("FUN_08ebb20c");
-const char *getSensorText() __asm__("FUN_08ebb358");
+const char *getGpsText(int) __asm__("FUN_08ebb20c");
+const char *getSensorText(int) __asm__("FUN_08ebb358");
 const char *runSpeechCommand(int key) __asm__("FUN_08ebb3f8");
+const char *switchSensorLines(int key) __asm__("FUN_08ebb0f8");
+const char *runCommand(const char *command, int key) __asm__("FUN_08ebb4e4");
+int isEventSet(unsigned int event) __asm__("FUN_08eba7e4");
+int clearEvent(unsigned int event) __asm__("FUN_08eba810");
+const char *getModemText(const char *text, int size) __asm__("FUN_08e8542c");
+void setDemoPlace(int place) __asm__("FUN_08eac3c0");
+int getStartPlace(int index, SStartPlace *place) __asm__("FUN_08edb370");
+void clearDatabaseMemory() __asm__("FUN_08ebe370");
+int getInstallState(int isForced) __asm__("FUN_08eb2664");
+void sendGpsLine(const char *line, int isForced) __asm__("FUN_08eca2cc");
+void saveSystemConfig() __asm__("FUN_08e84f40");
+void clearSystemConfig() __asm__("FUN_08e85058");
+void loadSystemConfig() __asm__("FUN_08e85038");
+void saveSpeechLanguage(const char *code) __asm__("FUN_08e84bfc");
+void saveDataLanguage(const char *code) __asm__("FUN_08e84c3c");
+void readDataLanguage(char *code) __asm__("FUN_08e84ec0");
+void readSpeechLanguage(char *code) __asm__("FUN_08e84f00");
+extern "C" int stricmp(const char *first, const char *second);
+extern "C" int strnicmp(const char *first, const char *second, unsigned int size);
+extern "C" int atoi(const char *text);
+extern "C" unsigned int atomic_clr_value(volatile unsigned int *target, unsigned int bits);
+
+typedef const char *(*KeyCommand)(int key);
+
+extern KeyCommand repeatedCommand __asm__("d_09d23094");
+extern char commandInput[32] __asm__("d_09d23130");
+extern volatile unsigned int databaseEvents __asm__("d_09d11b3c");
+extern short isPanicForced __asm__("d_09a5beb8");
+extern short isCorridorSplit __asm__("d_09a5beb6");
+extern const char modemCommand[] __asm__("d_0989207c");
 
 extern const char *currentFile __asm__("d_09d23150");
 extern SFileDirectory databaseDirectory __asm__("d_09d23154");
@@ -101,8 +138,58 @@ extern const char toggleAbortText[] __asm__("s_0989201c");
 extern const char aclineDispeech3RepeatSpeechOutputText[] __asm__("s_0989202c");
 extern const char toggleRepeatText[] __asm__("s_09892054");
 extern const char sPEECHSpkMuteText[] __asm__("s_09892064");
+extern const char mDM0Text[] __asm__("s_09892080");
+extern const char mDM1Text[] __asm__("s_09892088");
+extern const char dbmText[] __asm__("s_09892090");
+extern const char gruessDichText[] __asm__("s_09892094");
+extern const char digpsText[] __asm__("s_098920a4");
+extern const char disensorText[] __asm__("s_098920ac");
+extern const char dispeechText[] __asm__("s_098920b8");
+extern const char drtlText[] __asm__("s_098920c4");
+extern const char dsiText[] __asm__("s_098920cc");
+extern const char dsdText[] __asm__("s_098920d0");
+extern const char demoOffText[] __asm__("s_098920d4");
+extern const char demoOnText[] __asm__("s_098920e0");
+extern const char demoOnText2[] __asm__("s_098920e8");
+extern const char demoStartUnknownText[] __asm__("s_098920f4");
+extern const char demoOnText3[] __asm__("s_0989210c");
+extern const char dkillText[] __asm__("s_0989211c");
+extern const char killDbmMemText[] __asm__("s_09892124");
+extern const char dmemsizeText[] __asm__("s_09892134");
+extern const char dbmMemsize0xText[] __asm__("s_09892140");
+extern const char dbmMemsizeNotFullyOperableText[] __asm__("s_0989215c");
+extern const char dgcaText[] __asm__("s_09892184");
+extern const char pSTMCLRALMSText[] __asm__("s_0989218c");
+extern const char aLMANACSCLEAREDText[] __asm__("s_0989219c");
+extern const char dgceText[] __asm__("s_098921b0");
+extern const char ePHEMERISCLEAREDText[] __asm__("s_098921b8");
+extern const char dcdText[] __asm__("s_098921cc");
+extern const char dcreadText[] __asm__("s_098921d0");
+extern const char cdReadNyiText[] __asm__("s_098921d8");
+extern const char ddpText[] __asm__("s_098921e4");
+extern const char activatePanikRoutineNextTimeText[] __asm__("s_098921e8");
+extern const char ddpPanikOnText[] __asm__("s_0989220c");
+extern const char ddkeText[] __asm__("s_0989221c");
+extern const char ladeKorridorEinzelnText[] __asm__("s_09892224");
+extern const char ddkeKorrEinzelnText[] __asm__("s_0989223c");
+extern const char ddknText[] __asm__("s_09892250");
+extern const char ladeKorridorNormalText[] __asm__("s_09892258");
+extern const char ddknKorrNormalText[] __asm__("s_09892270");
+extern const char dssaveText[] __asm__("s_09892284");
+extern const char aclineSavesSysconfigText[] __asm__("s_0989228c");
+extern const char dsSaveFlashText[] __asm__("s_098922a4");
+extern const char dsclearText[] __asm__("s_098922b4");
+extern const char aclineClearsSysconfigText[] __asm__("s_098922bc");
+extern const char dsClearFlashText[] __asm__("s_098922d8");
+extern const char dsloadText[] __asm__("s_098922e8");
+extern const char aclineLoadsSysconfigText[] __asm__("s_098922f0");
+extern const char dsLoadFlashText[] __asm__("s_09892308");
+extern const char dsText[] __asm__("s_09892318");
+extern const char dbmNixText[] __asm__("s_0989231c");
+extern const char aclineSetsLanguageToText[] __asm__("s_09892328");
+extern const char dsText2[] __asm__("s_09892348");
 
-enum { MAX_UPDATES = 100000 };
+enum { MAX_UPDATES = 100000, EVENT_DEMO = 8, STATE_INSTALLED = 3 };
 
 const char *findDatabaseFile(int key)
 {
@@ -220,7 +307,7 @@ end:
     return text;
 }
 
-const char *getGpsText()
+const char *getGpsText(int)
 {
     const char *text;
     SGpsData data;
@@ -242,7 +329,7 @@ const char *getGpsText()
     return text;
 }
 
-const char *getSensorText()
+const char *getSensorText(int)
 {
     SSensorData data;
     int result = peekSensorData(&data);
@@ -280,4 +367,161 @@ const char *runSpeechCommand(int key)
         printText(commandText, sizeof(commandText), sPEECHSpkMuteText, speaking, 0);
         return commandText;
     }
+}
+
+const char *runCommand(const char *command, int key)
+{
+    const char *text;
+    if (command) {
+        repeatedCommand = 0;
+        commandInput[0] = 0;
+        if (!stricmp(command, modemCommand)) {
+            if (isEventSet(EVENT_DEMO))
+                return getModemText(mDM0Text, 0);
+            return getModemText(mDM1Text, 0);
+        }
+        if (!stricmp(command, dbmText))
+            return gruessDichText;
+        if (!stricmp(command, digpsText)) {
+            repeatedCommand = getGpsText;
+            return getGpsText(0);
+        }
+        if (!stricmp(command, disensorText)) {
+            repeatedCommand = getSensorText;
+            return getSensorText(0);
+        }
+        if (!strnicmp(command, dispeechText, 8)) {
+            command += 8;
+            repeatedCommand = runSpeechCommand;
+            return runSpeechCommand(*command);
+        }
+        if (!strnicmp(command, drtlText, 4)) {
+            command += 4;
+            int key = *command;
+            if (!key)
+                key = '1';
+            repeatedCommand = runRouteCommand;
+            return runRouteCommand(key);
+        }
+        if (!strnicmp(command, dsiText, 3)) {
+            command += 3;
+            repeatedCommand = switchSensorLines;
+            int key = *command;
+            if (!key)
+                key = 's';
+            return switchSensorLines(key);
+        }
+        if (!strnicmp(command, dsdText, 3)) {
+            const char *number = command + 3;
+            if (!*number) {
+                if (isEventSet(EVENT_DEMO)) {
+                    atomic_clr_value(&databaseEvents, EVENT_DEMO);
+                    return demoOffText;
+                }
+                clearEvent(EVENT_DEMO);
+                return demoOnText;
+            }
+            int place = atoi(number);
+            if (!place)
+                place = 1;
+            if (place < 0) {
+                setDemoPlace(place);
+                clearEvent(EVENT_DEMO);
+                printText(commandText, sizeof(commandText), demoOnText2, place);
+            } else {
+                SStartPlace start;
+                if (getStartPlace(place, &start) < 0) {
+                    printText(commandText, sizeof(commandText), demoStartUnknownText, place);
+                } else {
+                    setDemoPlace(place);
+                    clearEvent(EVENT_DEMO);
+                    printText(commandText, sizeof(commandText), demoOnText3, place, start.m_name);
+                }
+            }
+            return commandText;
+        }
+        if (!stricmp(command, dkillText)) {
+            clearDatabaseMemory();
+            return killDbmMemText;
+        }
+        if (!stricmp(command, dmemsizeText)) {
+            if (getInstallState(0) == STATE_INSTALLED) {
+                const SMemoryChain *chain = &navDatabase->m_memory;
+                int size = chain->m_tail.m_memory - chain->m_head.m_memory;
+                printText(commandText, sizeof(commandText), dbmMemsize0xText, size, size);
+            } else {
+                printText(commandText, sizeof(commandText), dbmMemsizeNotFullyOperableText);
+            }
+            return commandText;
+        }
+        if (!stricmp(command, dgcaText)) {
+            sendGpsLine(pSTMCLRALMSText, 1);
+            return aLMANACSCLEAREDText;
+        }
+        if (!stricmp(command, dgceText)) {
+            sendGpsLine(pSTMCLRALMSText, 1);
+            return ePHEMERISCLEAREDText;
+        }
+        if (!strnicmp(command, dcdText, 3)) {
+            command += 3;
+            int key = *command;
+            if (!key)
+                key = '3';
+            repeatedCommand = findDatabaseFile;
+            return findDatabaseFile(key);
+        }
+        if (!stricmp(command, dcreadText)) {
+            printText(commandText, sizeof(commandText), cdReadNyiText);
+            return commandText;
+        }
+        if (!stricmp(command, ddpText)) {
+            navTrace(navInfo, activatePanikRoutineNextTimeText);
+            isPanicForced = 1;
+            return ddpPanikOnText;
+        }
+        if (!stricmp(command, ddkeText)) {
+            navTrace(navInfo, ladeKorridorEinzelnText);
+            isCorridorSplit = 1;
+            return ddkeKorrEinzelnText;
+        }
+        if (!stricmp(command, ddknText)) {
+            navTrace(navInfo, ladeKorridorNormalText);
+            isCorridorSplit = 0;
+            return ddknKorrNormalText;
+        }
+        if (!stricmp(command, dssaveText)) {
+            navTrace(navInfo, aclineSavesSysconfigText);
+            saveSystemConfig();
+            return dsSaveFlashText;
+        }
+        if (!stricmp(command, dsclearText)) {
+            navTrace(navInfo, aclineClearsSysconfigText);
+            clearSystemConfig();
+            return dsClearFlashText;
+        }
+        if (!stricmp(command, dsloadText)) {
+            navTrace(navInfo, aclineLoadsSysconfigText);
+            loadSystemConfig();
+            return dsLoadFlashText;
+        }
+        if (strnicmp(command, dsText, 2))
+            return dbmNixText;
+        char data[4];
+        char speech[4];
+        command += 2;
+        if (*command) {
+            navTrace(navInfo, aclineSetsLanguageToText, command);
+            saveSpeechLanguage(command);
+            saveDataLanguage(command);
+        }
+        readDataLanguage(data);
+        readSpeechLanguage(speech);
+        printText(commandText, sizeof(commandText), dsText2, data, speech);
+        text = commandText;
+    } else {
+        text = 0;
+        if (repeatedCommand)
+            text = repeatedCommand(key);
+    }
+    return text;
 }

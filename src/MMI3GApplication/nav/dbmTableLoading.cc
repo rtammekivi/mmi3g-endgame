@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin */
-/* asmtree-syms: strlen=0x0804cc08 strnicmp=0x0804c2bc __movstrSI12_i4=0x0804d180 */
+/* asmtree-syms: strlen=0x0804cc08 strnicmp=0x0804c2bc __movstrSI12_i4=0x0804d180 strrchr=0x0804a550 stricmp=0x0804a764 strtol=0x0804a400 strcmp=0x0804bcd4 */
 #include "dbmMemory.h"
 #include "navLists.h"
 #include "tmcPriorityList.h"
@@ -14,6 +14,10 @@ struct STableFileRange {
     int m_parts;
 };
 
+struct STableSuffix {
+    char m_text[12];
+} __attribute__((aligned(4)));
+
 struct STableHeader {
     char m_0[22];
     unsigned char m_language;
@@ -27,7 +31,7 @@ struct STableManager {
 };
 
 enum { PART_LOCATIONS = 2, PART_POSITIONS = 4, PART_BORDERS = 8, NAME_LENGTH = 24, GLOBAL_TABLE = 0x800000 };
-enum { FILE_HEADER = 28, PAGE_MARGIN = 511, MAX_RANGES = 3 };
+enum { FILE_HEADER = 28, PAGE_MARGIN = 511, LANGUAGE_LENGTH = 4, TABLE_KIND = 102, MAX_RANGES = 3 };
 enum { TABLE_AREA = 1, FIRST_TABLE_MAGIC = 0x12465687, LAST_TABLE_MAGIC = 0x67755665 };
 
 int printText(char *text, int size, const char *format, ...) __asm__("FUN_08e85840");
@@ -56,6 +60,10 @@ int initArea(char *start, char *end, SMemoryBlock *head, SMemoryBlock *tail, int
     __asm__("FUN_08eade4c");
 int initTables(STableMemory *memory) __asm__("FUN_08eaaec0");
 extern "C" unsigned int strlen(const char *text);
+extern "C" char *strrchr(const char *text, int character);
+extern "C" int stricmp(const char *first, const char *second);
+extern "C" int strcmp(const char *first, const char *second);
+extern "C" long strtol(const char *text, char **end, int base);
 extern "C" int strnicmp(const char *first, const char *second, unsigned int size);
 
 void dumpPriorityList(const STmcPriorityList *list, int mandatory, int optional, char *buffer, int size, const char *text)
@@ -70,6 +78,9 @@ char *allocateMemoryHigh(int area, SMemoryBlock *memory, int size) __asm__("FUN_
 int compareRanges(const void *left, const void *right) __asm__("FUN_08eaafc0");
 void sortEntries(void *entries, unsigned int count, unsigned int size, int (*compare)(const void *, const void *)) __asm__("FUN_09388e40");
 int getTableLanguage(const STableHeader *header, char *text) __asm__("FUN_08eaa6a0");
+void getTableLanguage(char *language) __asm__("FUN_08e84f00");
+const STableHeader *getLoadedTable(unsigned char country, unsigned char table) __asm__("FUN_08ea4518");
+int tmcHasTable(int kind, int country, int table) __asm__("FUN_082560f0");
 int loadGlobalTables() __asm__("FUN_08eaa770");
 int removeTable(const STmcPriorityList *list, int limit, int parts) __asm__("FUN_08eab084");
 void requestTableMemory(const char *reason, int size) __asm__("FUN_08eab3d0");
@@ -80,6 +91,7 @@ int installTables() __asm__("FUN_08eab914");
 
 extern STableManager tableManager __asm__("d_09d22a00");
 extern const CNavTraceChannel navError __asm__("d_09a5be58");
+extern const STableSuffix globalSuffix __asm__("s_09885a70");
 extern const char removeTableLock[] __asm__("d_0988632c");
 
 extern unsigned int tableIndex __asm__("d_09d229c0");

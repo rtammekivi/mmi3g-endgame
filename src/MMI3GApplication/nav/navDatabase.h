@@ -45,7 +45,10 @@ struct SNavDatabase {
     SMemoryBlock m_3828;
     SMemoryBlock m_transfer;
     SMemoryBlock m_3868;
-    char m_3888[128];
+    SMemoryBlock m_3888;
+    SMemoryBlock m_38a8;
+    SMemoryBlock m_38c8;
+    SMemoryBlock m_mount;
     SMemoryBlock m_fallback;
     SNavResource m_resources[16];
     SExternalPoi m_poi;
