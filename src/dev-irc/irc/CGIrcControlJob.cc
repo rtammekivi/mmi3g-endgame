@@ -1,7 +1,10 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-builtin -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/dev-irc/hb */
 /* asmtree-syms: _ZN15CGIrcControlJobC1Ev=0x08065d3c _ZN15CGIrcControlJobD1Ev=0x08065db4 _ZN15CGIrcControlJobD0Ev=0x08065e00 _ZN15CGIrcControlJob6loggedEP12CGIrcLogBaseP13CGIrcLogEntry=0x080667c8 _ZTV15CGIrcControlJob=0x08072018 _ZN16CGIrcLogListenerC2Ev=0x08061afc _ZN16CGIrcLogListenerD2Ev=0x08061b14 _ZN17CGIrcMemoryStreamC1Ev=0x08046594 _ZN17CGIrcMemoryStreamD1Ev=0x080465b4 _ZN17CGIrcMemoryStream5writeEPKvi=0x08046610 _ZN8CHBMutexC1Eii=0x0806b4fc _ZN8CHBMutexD1Ev=0x0806b510 _ZN17CGIrcFileIOStreamC1Ev=0x080466b0 _ZN17CGIrcFileIOStreamD1Ev=0x080466d8 _ZN9CHBStringD1Ev=0x08067e04 _ZdlPv=0x0806a364 _ZN15E08046e78FieldsC1Ev=0x08046e78 _ZN15E08046e78FieldsD1Ev=0x08046e90 _ZN8CGIrcLogI9E08046e78E3addERKS0_=0x080474f8 */
+#include <errno.h>
+#include <fcntl.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 extern const char ircSourceFile[] __asm__("s_08070534");
 
@@ -33,6 +36,13 @@ struct BlockInfo {
     unsigned int fileSize;
     unsigned short blockSize;
     unsigned short blockCount;
+};
+
+struct LogFileBlock {
+    unsigned short function;
+    unsigned char instance;
+    unsigned short block;
+    char data[2048];
 };
 
 struct Request {
@@ -229,6 +239,87 @@ void CGIrcControlJob::sendBlockInfo()
         if (ircTraceLevel > 3)
             ircTrace("Session is NOT started!!!\n");
         reportError(BLOCK_INFO, 3);
+    }
+}
+
+void CGIrcControlJob::sendLogFile(int function, int instance, int block)
+{
+    if (ircTraceLevel > 3)
+        ircTrace("***get_log_file\n");
+    CGIrcLogBase *found = 0;
+    CHBString unused;
+    CGIrcFileIOStream file;
+    CHBString fileName;
+    if (m_active) {
+        if (ircTraceLevel > 3)
+            ircTrace("Session is started!!!...\n");
+        for (int i = 0; !found && i < ircLogCount(); i++) {
+            CGIrcLogBase *log = ircLogAt(i);
+            if (log && function == log->type()) {
+                if (ircTraceLevel > 3)
+                    ircTrace("found FunctionID.\n");
+                found = log;
+                fileName = found->fileName(instance);
+            }
+        }
+        if (!fileName.isEmpty()) {
+            if (ircTraceLevel > 3)
+                ircTrace("found file %s...\n", fileName.c_str());
+            int fd = open(fileName.c_str(), O_RDONLY);
+            if (fd != -1) {
+                if (ircTraceLevel > 3)
+                    ircTrace("file opened ...\n");
+                m_header.command = REPLY;
+                m_header.function = LOG_FILE;
+                int position = block << 11;
+                if (ircTraceLevel > 3)
+                    ircTrace("Seeking to Position: %d...\n", position);
+                if (lseek(fd, position, SEEK_CUR) != -1) {
+                    if (ircTraceLevel > 3)
+                        ircTrace("Reading......\n");
+                    if (!eof(fd)) {
+                        LogFileBlock reply;
+                        reply.function = function;
+                        reply.instance = instance;
+                        reply.block = block;
+                        unsigned int length = 0;
+                        int count;
+                        int error;
+                        do {
+                            error = 0;
+                            count = read(fd, &reply.data + length, sizeof(reply.data) - length);
+                            if (count >= 0)
+                                length += count;
+                            else
+                                error = errno;
+                        } while ((length < sizeof(reply.data) && count != 0) != 0 && (error == EINTR || error == 0) != 0);
+                        close(fd);
+                        m_stream.write(&reply, length + 6);
+                    } else {
+                        close(fd);
+                        if (ircTraceLevel > 3)
+                            ircTrace("Error or End of file reached.\n");
+                        reportError(LOG_FILE, 4);
+                    }
+                } else {
+                    if (ircTraceLevel > 3)
+                        ircTrace("File pos out of Range...\n");
+                    reportError(LOG_FILE, 4);
+                }
+            } else {
+                if (ircTraceLevel > 3)
+                    ircTrace("Read Error...\n");
+                reportError(LOG_FILE, 1);
+            }
+        } else {
+            if (ircTraceLevel > 3)
+                ircTrace("Buffer not found or has no persistence!\n");
+            reportError(LOG_FILE, 2);
+        }
+    } else {
+        if (ircTraceLevel > 3)
+            ircTrace("Session is NOT started!!!...\n");
+        reportError(LOG_FILE, 3);
     }
 }
 

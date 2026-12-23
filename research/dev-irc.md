@@ -30,7 +30,7 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
   primitives they call are in `GIrcStream.cc`. The entry constructors and destructors are in
   `CGIrcLogEntry.cc`, except `E08048bb0`. Their members are typed in `GIrcLogEntryStreams.cc`: a
   byte buffer (`IrcBuffer`, assigned by `FUN_08068824`) and an older `CHBList<unsigned short>` (`operator[]` assert
-  line 353, `resize` 330), whose own members are still asm.
+  line 353, `resize` 330).
 - A log type that only derives from another (`E08051b08`, `E08051cbc`) inherits `read` and `operator=`; its log then
   calls the base entry's directly.
 - Static initializers match as `if (int c = priority == 0xffff && initialize == 1)` per object (`hb/hbStaticInitGuards.cc`).
@@ -56,10 +56,3 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
   firmware keeps `__builtin_return_address(0)` in r13 and copies it to a spilled `caller`; ours merges both into one
   register, which moves the rest. A volatile `caller`, a struct with `start`/`caller`/`end`, asm and separate declarations
   were ruled out. The line test is `70 >= strlen(line) + strlen(word)`, with the 70 on the left.
-
-- `CGIrcControlJob::sendLogFile` (`FUN_080663e4`, `irc/CGIrcControlJob.cc`, 16 diffs): `for (int i = 0; !found && i <
-  ircLogCount(); i++) { log = ircLogAt(i); if (log && function == log->type()) { found = log; trace; fileName =
-  found->fileName(instance); } }`, then open, seek by 2048-byte blocks and a read loop into `&reply.data + length`.
-  Everything matches but the loop's registers: the firmware makes the virtual call through `found` (r10), ours through
-  `log`, because GCSE's copy propagation replaces it (`-da` shows it). Other loop forms, a reused `log`, `while (0)`
-  notes and testing `found` again did not stop that.
