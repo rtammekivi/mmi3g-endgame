@@ -15,6 +15,7 @@ public:
 class CGdbTileElements;
 
 struct SGdbTileElement {
+    void clear() __asm__("FUN_0924f568");
     int left() const __asm__("FUN_08cb3d04");
     int bottom() const __asm__("FUN_08cb3d08");
     int right() const __asm__("FUN_08cb3d0c");
@@ -53,6 +54,7 @@ int compareNameParts(const char *first, const char *second) __asm__("FUN_0924f82
 
 class CGdbTileElements {
 public:
+    void clear(int isFilled) __asm__("FUN_0924fe60");
     const SGdbTileElement *getElement(unsigned index) const __asm__("FUN_0924b600");
     const SGdbTileIndexEntry *getIndexEntry(unsigned index) const __asm__("FUN_0924b688");
     const char *getString(unsigned index) const __asm__("FUN_0925043c");
@@ -64,11 +66,12 @@ public:
         const char *elements = reinterpret_cast<const char *>(this) + m_nameOrderOffset;
         return reinterpret_cast<const unsigned short *>(elements)[index];
     }
+    unsigned getNumberOfElements() const { return m_numberOfElements; }
     int hasPoints() const { return m_numberOfPoints != 0; }
     int hasWays() const { return m_numberOfWays != 0; }
     int hasAreas() const { return m_numberOfAreas != 0; }
 
-    unsigned short m_0[2];
+    int m_0;
     unsigned char m_version;
     unsigned char m_5;
     unsigned short m_numberOfElements;
@@ -87,12 +90,25 @@ public:
     unsigned short m_numberOfAreas;
     unsigned short m_numberOfRoads;
     unsigned short m_numberOfBridges;
-    unsigned short m_38[27];
+    unsigned short m_38;
+    int m_40;
+    int m_44;
+    int m_48;
+    unsigned short m_52;
+    unsigned short m_54;
+    unsigned short m_56;
+    unsigned short m_58;
+    int m_60[4];
+    int m_76;
+    int m_80;
+    int m_84;
+    int m_88;
     unsigned short m_elementOffset;
-    int m_96;
+    unsigned m_paintOrderOffset;
     int m_nameOrderOffset;
     int m_104[2];
     int m_indexOffset;
+    int m_116[17];
 };
 
 #endif
