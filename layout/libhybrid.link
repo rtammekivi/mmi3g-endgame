@@ -335,7 +335,7 @@ object vgfreeobj .text 00045b58 00045b88
 object vgchainops .text 00045b88 00045c24
 object vgchain .text 00045c24 00045d40
 object vgchainreset .text 00045d40 00045d90
-object vgchainadd .text 00045d90 00045e48
+object vgchainadd .text 00045d90 0004604c
 object objflag .text 0004604c 0004606c
 object vgchaintake .text 0004606c 00046118
 object wordbits .text 00046118 000461e4
