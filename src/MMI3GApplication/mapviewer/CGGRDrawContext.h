@@ -125,6 +125,11 @@ public:
     virtual void beginList(CGGRDisplayList *list);
     virtual void setRepeated(int isRepeated);
     int hasAlpha() const { return m_flags & 1; }
+    void setLevel(int level)
+    {
+        m_4[0] = level;
+        m_4[1] = -level;
+    }
     int hasStipples() const
     {
         int flag = m_flags & 16;

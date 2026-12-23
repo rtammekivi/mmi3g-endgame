@@ -218,6 +218,7 @@ public:
             m_isChanged = 1;
         }
     }
+    void prepare(SGBrunnelVertex first, SGBrunnelVertex last, float scale, int height, void *view) __asm__("FUN_092db6cc");
     void release(int isAll)
     {
         if (m_useCount)
@@ -275,6 +276,8 @@ template <> SGBrunnelEdge &CHBList<SGBrunnelEdge>::operator[](int index) __asm__
 template <> const SGBrunnelEdge &CHBList<SGBrunnelEdge>::operator[](int index) const __asm__("FUN_092dcb28");
 template <> void CHBList<SGBrunnelEdge>::resize(int count, const SGBrunnelEdge &fill) __asm__("FUN_092a7718");
 
+template <> SGBrunnelRoute &CHBList<SGBrunnelRoute>::operator[](int index) __asm__("FUN_092dc770");
+
 class CG3DBrunnel {
 public:
     ~CG3DBrunnel();
@@ -292,6 +295,7 @@ public:
     CGBrunnelRouteSegment *addStrip(CHBList<SGBrunnelVertex> &points, int options) const __asm__("FUN_092dcba8");
 
 private:
+    void updateHeights(float height, int layer, int isLayerUnchanged) __asm__("FUN_092dda30");
     int containsEnds(CHBList<SGBrunnelVertex> &points) const
     {
         int isInside = 0;
@@ -309,6 +313,8 @@ private:
     SGBrunnelBounds m_bounds;
     CHBList<SGBrunnelRoute> m_routes;
     CHBList<SGBrunnelEdge> m_segments;
+    int m_124;
+    int m_128;
 };
 
 class CGBrunnelPointers {

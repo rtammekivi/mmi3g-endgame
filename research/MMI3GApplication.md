@@ -5447,6 +5447,9 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - `092d0dc8` (`CGGRTile::touch`): 28 of 116 instructions, registers only. The copy of the position on the stack is written
   through a saved pointer (`r9`), which spills the vector argument; `operator=`, copy constructors, plain structs, arrays
   and inline helpers returning a point all store straight to the frame.
+- `092de61c` (`CG3DBrunnel::prepare`): 62 of 88 lines differ, frame 52 instead of 36. The original keeps the loop index in a
+  register and has no third corner copy on the stack; passing the corners as locals, temporaries or through value accessors
+  and `-fno-gcse` do not give that.
 - `092df6ec` (`CG3DBrunnel::removeRoads`): 3 of 226 lines differ. In the prologue the original stores the second half of the
   tile (`r7`) before `add #100,r8` (the segment list address), ours after it. Shared loop counters, a reference to the
   list, `segmentCount()` and other orders of the key test do not move it.

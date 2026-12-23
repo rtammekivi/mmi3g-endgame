@@ -53,6 +53,7 @@ public:
     void end(int isTextured, SGGRDrawContext *context) const __asm__("FUN_092d2040");
     int largestBorderWidth() const __asm__("FUN_092d212c");
     int isEnabled(unsigned part) const __asm__("FUN_092d2154");
+    void updateLine(int line, SGMapLineStyle &style, const SGMapLineStyle &previous) __asm__("FUN_092d1cd0");
     void loadBits(int line) __asm__("FUN_092d21bc");
     void loadTexture(int, int line) __asm__("FUN_092d2284");
     void prepareTexture(int device, int line) __asm__("FUN_092d22fc");

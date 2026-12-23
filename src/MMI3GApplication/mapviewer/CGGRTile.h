@@ -445,6 +445,7 @@ public:
     void addPolyline(const CHBList<TGeometryPoint> &points, const CGGRLineStyle *style, unsigned priority) __asm__("FUN_092d0c6c");
     void sortJobs() __asm__("FUN_092cfe04");
     int hasJobs() const { return m_lastJob != 0; }
+    void updateLevel(SGGRDrawContext &context) __asm__("FUN_092d0eb8");
     void drawBounds(CGGRPainter *painter, SGGRColor color, int width) const __asm__("FUN_092d0664");
 
     int m_0;

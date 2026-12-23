@@ -10,6 +10,8 @@ void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 extern const char fileCGGRTileRenderer[] __asm__("s_09a06910");
 
 class CGGRDrawContext;
+class CGGRTileOverlay;
+class CGGRTileSource;
 class CGGRTextureImage;
 
 inline int minimum(int a, int b)
@@ -148,6 +150,10 @@ public:
     void drawJob(CGGRTileJob *job) __asm__("FUN_092b224c");
     void collectJobs() __asm__("FUN_092b2cd8");
     void collectJobs(CGGRTileJobList &jobs) __asm__("FUN_092b2d5c");
+    void draw(CGGRDrawContext *context, CGGRTileOverlay *overlay, int isMarked, CGGRTileSource *source)
+        __asm__("FUN_092b32bc");
+    void drawOverlay(CGGRDrawContext *context, CGGRTileSource *source, CGGRTileOverlay *overlay, unsigned char isMarked, CGGRTileJobList *jobs)
+        __asm__("FUN_092b2e2c");
     void drawNextJobs() __asm__("FUN_092b3190");
     void setTiles(const CGGRTileList &tiles) __asm__("FUN_092b35e0");
 
