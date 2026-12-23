@@ -25,8 +25,8 @@ int GCFStruct_AddGCFAddr(void **addr, const char *name);
 int GCFStruct_FreeGCFStruct(CheckGcf *gcf);
 int CDispatcher_SendGCFStruct2Router(void *d, CheckGcf *gcf);
 int sISGcfGdm_AbortCheck(ISGcfGdm *s) __asm__("FUN_00032400");
-extern const char gdmName[] __asm__("d_00053090") __attribute__((visibility("hidden")));
-extern const char gdmGetDlgVerInfo[] __asm__("d_0005307c") __attribute__((visibility("hidden")));
+extern const char gdmName[] __attribute__((visibility("hidden")));
+extern const char gdmGetDlgVerInfo[] __attribute__((visibility("hidden")));
 
 int sISGcfGdm_AbortCheck(ISGcfGdm *s)
 {

@@ -9835,3 +9835,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - `ret` in the frame while an inlined helper's flag holds the last callee-saved register (the original keeps `ret` there
   and saves the flag around the call from `r3`): look for a merged test that adds references, here `if (ret != 0 && s !=
   NULL)` for the original's `if (ret != 0) { if (s != NULL) { ... } }` (`configsvc_init.c`).
+- The copy of the second parameter ahead of the first one's in the prologue (`mov r5,r9` before `mov r4,r8`): the first
+  parameter is used through a local (`ISGcfGdm *s = c;`), whose copy is emitted after the parameter setup
+  (`isgcfgdm_requestgddname.c`).

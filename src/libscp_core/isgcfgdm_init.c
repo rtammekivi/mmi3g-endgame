@@ -28,8 +28,8 @@ int sISGcfGdm_CbDummy(void *c) __asm__("FUN_00032764") __attribute__((visibility
 int sISGcfGdm_CheckComp(void *c) __asm__("FUN_00032260") __attribute__((visibility("hidden")));
 int sISGcfGdm_AbortCheck(void *c) __asm__("FUN_00032400") __attribute__((visibility("hidden")));
 int sISGcfGdm_CbGetDlgVerInfo(void *c) __asm__("FUN_000324e4") __attribute__((visibility("hidden")));
-extern const char gdmName[] __asm__("d_00053090") __attribute__((visibility("hidden")));
-extern const char gdmGetDlgVerInfo[] __asm__("d_0005307c") __attribute__((visibility("hidden")));
+extern const char gdmName[] __attribute__((visibility("hidden")));
+extern const char gdmGetDlgVerInfo[] __attribute__((visibility("hidden")));
 
 static __inline__ int sISGcfGdm_RegisterToISCore(ISGcfGdm *s)
 {
