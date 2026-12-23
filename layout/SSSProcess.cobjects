@@ -857,6 +857,7 @@
 080aba54 src/SSSProcess/starrec/DsrF_GetAdaptiveParams.c
 080abad8 src/SSSProcess/starrec/DsrTree_Free.c
 080abb38 src/SSSProcess/starrec/DsrLists_Free.c
+080abf04 src/SSSProcess/starrec/DsrF_FreeBuffers.c
 080ad894 src/SSSProcess/starrec/DsrF_AbortRecog.c
 080ad950 src/SSSProcess/starrec/DsrF_SetData.c
 080ada44 src/SSSProcess/starrec/IdNames_Get.c

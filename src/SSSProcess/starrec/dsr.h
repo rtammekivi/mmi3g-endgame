@@ -6,13 +6,20 @@
 
 struct Dsr {
     unsigned int state;
-    char message[520];
+    char message[516];
+    int memory;
     struct DsrConfig *config;
     void *srec;
     int f532;
     void *param;
-    int f540[132];
+    int f540[130];
+    void *search;
+    int f1064;
     void *mutex;
+    int f1072[66];
+    void *f1336;
+    int lastState;
+    int mode;
 };
 
 struct DsrSwitch {
