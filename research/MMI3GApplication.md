@@ -3262,7 +3262,16 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     no `SImode` pseudo equal to 0 in the table when `number = 0` is expanded. Ruled out: flag types (promoted to `SImode`),
     declaration order and scope, inline zeros, the two as a `for` initialiser, the flag set or read through an inline helper
     by reference or pointer and `*&flag` (the address is folded away before cse).
-  - `0861f2cc` (`CSWDLDevCtrlProgress::onFlashEvent`, 218): r13 holds `m_job` instead of the address of `m_button`.
+  - `0861f2cc` (`CSWDLDevCtrlProgress::onFlashEvent`): rewritten from the listing, 188 lines, 14 with one empty asm. The
+    second branch is a rank tie: the job reference (4 refs over 98 insns) takes `r13` from the address of `m_button` (6 over
+    148), which the firmware keeps there with the job in a frame slot. One more insn in the job's range, or three in the
+    common one, flips it, but that range is one scheduling block: a volatile asm there becomes a dependent of every earlier
+    register copy and turns three `r4`/`r5` argument ties (14 lines left), and an asm with an input operand (`this`, the
+    button address) moves the ranks elsewhere. Found on the way: `m_updateTarget.length() == 0` (the inline `isEmpty()`
+    keeps its flag for the zero store), an `unsigned char button` local read before `int id = 3`, the byte list
+    append taking `notification.m_button` itself (a named byte local gets its slot before the string temporaries), the job
+    reference declared after `updatePath()`. Left in the first branch: the firmware forms the name address (`r9`) before the
+    job (`r12`, from `r8`), ours the job first from `r5`.
 - Skipped: `0860064c`, `08608b68`, `08608eb4`, `08622dec` (static-initialiser glue, the layout entry starts too late).
 
 ## DSI channel and shell adapter (0x8700000-0x8706000, `dsi/`)
