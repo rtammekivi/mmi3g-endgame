@@ -8574,6 +8574,7 @@ split src/MMI3GApplication/navcore/tmc/tmcLocationText.c
 split src/MMI3GApplication/navcore/tmc/tmcAffectedLocations.c
 split src/MMI3GApplication/navcore/tmc/tmcRouteTotals.c
 split src/MMI3GApplication/navcore/tmc/tmcNextMessage.c
+split src/MMI3GApplication/navcore/tmc/tmcRomanNumber.cc
 split src/MMI3GApplication/navcore/scout/scoutLinkMarks.c
 split src/MMI3GApplication/navcore/scout/scoutQueue.c
 split src/MMI3GApplication/navcore/scout/scoutTree.c
@@ -8621,6 +8622,7 @@ split src/MMI3GApplication/navcore/kdv/kdvNameSearch.cc
 split src/MMI3GApplication/navcore/kdv/rtlSections.cc
 split src/MMI3GApplication/navcore/kdv/kdvTripTrace.cc
 split src/MMI3GApplication/navcore/kdv/CBlockMessage.cc
+split src/MMI3GApplication/navcore/kdv/kdvTwidSearch.cc
 split src/MMI3GApplication/navcore/dbm/dbmCorridorLoader.cc
 split src/MMI3GApplication/navcore/dbm/dbmCorridorRoute.cc
 split src/MMI3GApplication/navcore/dbm/dbmCorridorUpdate.cc
@@ -8656,6 +8658,8 @@ split src/MMI3GApplication/navcore/mmi/mmiGroupNames.cc
 split src/MMI3GApplication/navcore/mmi/mmiNearestWayNames.cc
 split src/MMI3GApplication/navcore/mmi/mmiNearestListName.cc
 split src/MMI3GApplication/navcore/mmi/mmiHouseNumbers.cc
+split src/MMI3GApplication/navcore/mmi/mmiTargetName.cc
+split src/MMI3GApplication/navcore/mmi/mmiWayNames.cc
 split src/MMI3GApplication/navcore/names/countryCapitals.cc
 split src/MMI3GApplication/navcore/names/navNote.cc
 split src/MMI3GApplication/navcore/names/navNoteText.cc
