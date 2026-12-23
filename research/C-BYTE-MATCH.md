@@ -10272,3 +10272,9 @@ from the final code.
 - A store scheduled across a table load (`port[LC]` after a lock store): the table's element type decides the alias
   set, `volatile uint8_t *port[]` and `uintptr_t port[]` differ.
 - `buf = alloc(dev->size = init->size)` keeps the size in the argument register; two statements load it again.
+- **`add #4,r15` (argument pop) before the store of a call's result**: the call sits in a `static inline` wrapper that
+  returns it; the end of the inlined body flushes the deferred pop. Written directly, the store is expanded first.
+- **A loop and its error exits placed in an odd order, blocks not duplicated**: `return -1` inside a `static inline`
+  body has no return prediction, so its frequencies (and with them block order, block copying and global register
+  priority) differ from the same code written in the caller.
+- **`bra` to a shared `mov #0,r0` instead of a hoisted one**: the conditions are one `||` expression with one `return`.
