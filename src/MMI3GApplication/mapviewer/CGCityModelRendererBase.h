@@ -3,6 +3,8 @@
 
 #pragma interface
 
+#include "CGCityMaterialColors.h"
+#include "CGCityTextures.h"
 #include "CGSceneryTile.h"
 #include "CGSceneryTileLists.h"
 
@@ -60,18 +62,38 @@ public:
     virtual void bindBuffer(int index) = 0;
     virtual void unbindBuffer() = 0;
     virtual const CGSceneryTile &tile(int index) const = 0;
-    virtual CGSceneryTile &tile(int index) = 0;
+    virtual CGSceneryTile &editableTile(int index) = 0;
     virtual int tileCount() const = 0;
     virtual void setVertexPointer(int index, int array) = 0;
     virtual void setNormalPointer(int index, int array) = 0;
     virtual void setTextureCoordinatePointer(int index, int array) = 0;
 
 protected:
-    int m_4[73];
+    void setScale(const CGSceneryPoint &scale) __asm__("FUN_09362c48");
+    void resetState() __asm__("FUN_09362cbc");
+    int activateTexture(int index, int array, int isAlphaTested) __asm__("FUN_09362db0");
+    void setMaterial(const CGCityMaterialColors &material, float alpha) __asm__("FUN_093628ac");
+    void setMaterial(const CGCityMaterialColors &material, int isHighlighted, float alpha) __asm__("FUN_09362b58");
+    const CGCityMaterialColors &landUseMaterial(unsigned type) const __asm__("FUN_0936660c");
+    void setLandUseMaterial(const CGCityMaterialColors &material, unsigned type) __asm__("FUN_09366680");
+
+    CGCityMaterialColors m_defaultMaterial;
+    CGCityMaterialColors m_defaultLandUseMaterial;
+    int m_36[8];
+    CGCityTextures m_textures;
+    int m_292;
     CGSceneryPoint m_scale;
-    int m_308[53];
+    int m_308[2];
+    CGSceneryTextureId m_texture;
+    int m_isTextureActive;
+    CGCityMaterialColors m_material;
+    float m_alpha;
+    int m_356;
+    CGCityLandUseMaterials m_landUseMaterials;
+    int m_400[30];
     CGCityModelSemaphore m_semaphore;
-    int m_552[8];
+    CHBList<CGSceneryTilePointer> m_containers;
+    CHBList<CGSceneryContainerPointer<CGSceneryImageContainer> > m_imageContainers;
     CGCityModelTerrain *m_terrain;
     int m_588;
 };

@@ -10855,3 +10855,5 @@ split src/MMI3GApplication/mapviewer/CGSurfaceTexManager_textures.cc
 split src/MMI3GApplication/mapviewer/CGSurfaceAreaList_copy.cc
 split src/MMI3GApplication/mapviewer/CGSurfaceTextureJob.cc
 split src/MMI3GApplication/mapviewer/CGCityModelRendererVbo.cc
+split src/MMI3GApplication/mapviewer/CGCityModelRendererBase_materials.cc
+split src/MMI3GApplication/mapviewer/CGCityModelRendererBase_textures.cc

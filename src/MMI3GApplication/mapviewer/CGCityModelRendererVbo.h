@@ -54,7 +54,7 @@ public:
     virtual void bindBuffer(int index);
     virtual void unbindBuffer();
     virtual const CGSceneryTile &tile(int index) const;
-    virtual CGSceneryTile &tile(int index);
+    virtual CGSceneryTile &editableTile(int index);
     virtual int tileCount() const;
     virtual void setVertexPointer(int index, int array);
     virtual void setNormalPointer(int index, int array);

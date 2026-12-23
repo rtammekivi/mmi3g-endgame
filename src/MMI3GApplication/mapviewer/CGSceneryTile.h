@@ -5,6 +5,8 @@
 
 #include "CGSceneryGeometry.h"
 
+template <> const CGSceneryMesh &CHBList<CGSceneryMesh>::operator[](int index) const;
+
 struct CGSceneryMeshes : CHBList<CGSceneryMesh> {
     CGSceneryMeshes();
     ~CGSceneryMeshes();
@@ -50,6 +52,7 @@ public:
 
     void clear() __asm__("FUN_0936dc7c");
     void setScale(const CGSceneryPoint &scale) __asm__("FUN_0936bc84");
+    const CGSceneryMesh &mesh(int array) const { return m_meshes[array]; }
 
 protected:
     CGSceneryMeshes m_meshes;

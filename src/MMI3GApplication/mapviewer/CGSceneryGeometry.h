@@ -129,8 +129,9 @@ struct CGSceneryBufferPart {
 };
 
 struct CGSceneryTextureId {
-    unsigned long long m_high;
-    unsigned long long m_low;
+    unsigned m_layer;
+    unsigned long long m_tile;
+    unsigned m_index;
 };
 
 struct CGSceneryMaterial {
