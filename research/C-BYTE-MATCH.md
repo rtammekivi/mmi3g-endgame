@@ -11553,3 +11553,31 @@ from the final code.
   assigned afterwards, keeps the temporary (`092c6d7c`).
 - **A table read again after a call where ours keeps the first value**: the table is not `const` in the firmware (its
   address is in `.data`); `extern const` makes the read unchanging and cse carries it over the call (`092b82dc`).
+- **Stack parameter copied to an own frame slot**: a parameter passed on the stack that is loaded at entry, stored to a
+  frame slot and read back from there is `T *const`: a `const` parameter gets no equivalence with its home slot, so
+  reload spills it anew. Without `const` it is read from the home slot (`CGGRImageInstanceGroup::drawShadows`).
+- Stack slots tell which temporaries are named and which type they have. A slot is reused after its statement only when the
+  type has a destructor (even an empty inline one); nested inline calls allocate the outer result first
+  (`shadow = moved(moved(area, offset), shadowOffset)`), and an inline helper swaps registers a written-out call does not.
+- Two uses of a member at a large offset, both loaded through r0 instead of sharing a base: `-fno-cse-skip-blocks`.
+- The check skips functions without an address: a virtual or template function needs its mangled name in asmtree-syms, or
+  it is neither compared nor linked.
+- **An inverted flag kept in a callee-saved register instead of a stack slot**: `int isHidden = f(); isHidden ^= 1;` in
+  two statements gives `mov r0,r11; xor r2,r11`; `f() ^ 1` in one goes through r0 and may spill.
+- **Every member access indexed by `@(r0,rN)` with its own constant, no shared base**: `-fno-cse-follow-jumps
+  -fno-cse-skip-blocks` together; a list element read before the object it is passed to is a `const int &` local.
+
+`a || b` of two plain local variables is folded into an `or`. Two separate tests (`tst a; bf; tst b; bt`) that end in the
+same 0/1 value come from an inline function that takes them as `const int &`.
+
+A comparison passed as an argument and written in place (`draw(a, b, style->m_kind == 1)`) is computed after the virtual
+function pointer is loaded; behind an inline accessor it is computed before it.
+
+A temporary bound to a const reference (`const Rect &area = Rect(...)`) keeps its address in a register across a loop;
+the same object as a named local is addressed from the frame pointer each time.
+
+`bool isHigher = f(value) && value > limit; if (isHigher) ...` compiles differently from the condition written in the `if`:
+the float compare reloads the `fpscr` address after its branch instead of reusing the register.
+
+The registers do not tell where a float parameter stands among integer ones, but the order in which the caller computes
+the arguments does: when only that order differs, move the float ones in the prototype.

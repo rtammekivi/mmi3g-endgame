@@ -118,7 +118,6 @@ public:
     int width() const { return m_width; }
     int height() const { return m_height; }
 
-private:
     int m_width;
     int m_height;
 };
@@ -172,6 +171,12 @@ class CGSurface {
 public:
     CGSurface();
     const CScreenSize &size() const { return reinterpret_cast<const CScreenSize &>(m_size); }
+    const CScreenSize &visibleSize() const { return reinterpret_cast<const CScreenSize &>(m_visibleSize); }
+    void setSize(const CScreenSize &size)
+    {
+        m_size.m_width = size.width();
+        m_size.m_height = size.height();
+    }
 
     CGSurfaceSize m_size;
     CGRenderTarget m_target;
@@ -257,12 +262,16 @@ extern CHBMutex graphicsMutex __asm__("d_09d0c908");
 struct CGClearColor {
     CGClearColor(float red, float green, float blue, float alpha) __asm__("FUN_08cf9324");
 
-    unsigned char m_channels[4];
+    union {
+        unsigned m_value;
+        unsigned char m_channels[4];
+    };
 };
 
 class CGShadowImageMap {
 public:
     CGShadowImageMap() __asm__("FUN_08d0e4b0");
+    CGShadowImageMap(const CGShadowImageMap &other);
 
 private:
     int m_0[7];
@@ -291,6 +300,7 @@ public:
     void disableClipping(CGSurface *surface) __asm__("FUN_08d0e2e0");
     void initState() __asm__("FUN_08d0e188");
     void *buffer() const { return m_buffer; }
+    CGImage *shadowCorner(CGImageFactory *factory, unsigned char radius, unsigned char opacity) __asm__("FUN_08d0e858");
 
 protected:
     CGClearColor m_clearColor;
@@ -304,6 +314,7 @@ class CGAGLQnx : public CGAGLBase {
 public:
     void setConfiguration(int configuration) __asm__("FUN_08d075c4");
     void activate() __asm__("FUN_08d075d2");
+    int pixelFormat() __asm__("FUN_08d0ddd4");
     gf_dev_t device() const __asm__("FUN_08d07e28");
     int clientVersion() const __asm__("FUN_08d0e108");
     int displayFormat() const __asm__("FUN_08d0829c");
@@ -319,6 +330,7 @@ public:
     void makeUncurrent() __asm__("FUN_08d07e38");
     CGImage *createImage(int width, int height, int id, CGImageSource *source);
     void initSurface(CGSurfaceQnx *surface);
+    void createPbuffer(CGSurfaceQnx *surface) __asm__("FUN_08d08cd4");
     void recreateSurface(CGSurfaceQnx *surface, int isGrowing);
     int colorFormat(const CGSurfaceQnx *surface) const;
     int colorDepth(const CGSurfaceQnx *surface) const;

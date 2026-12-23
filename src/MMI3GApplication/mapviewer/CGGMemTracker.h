@@ -7,8 +7,8 @@
 #include "CHBString.h"
 #include "CHBList.h"
 
-extern "C" int pthread_mutex_lock(void *mutex);
-extern "C" int pthread_mutex_unlock(void *mutex);
+extern "C" int pthread_mutex_lock(class CHBMutex *mutex);
+extern "C" int pthread_mutex_unlock(class CHBMutex *mutex);
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 void **hbThreadSlot(int key) __asm__("FUN_08080f34");
@@ -121,6 +121,7 @@ class CGGMemTracker : public CGGMemThreadData {
 public:
     void pushConsumer(const CHBString &consumer) __asm__("FUN_08cf74ac");
     void popConsumer() __asm__("FUN_08cf67f4");
+    void setBuffer(int buffer) __asm__("FUN_08cf65b8");
     void setTexture(unsigned texture) __asm__("FUN_08cf64c4");
     int getSurfaceMemory(const CHBString &consumer, int isFullName) __asm__("FUN_08cf6924");
     int getEglSurfaceMemory(const CHBString &consumer, int isFullName) __asm__("FUN_08cf6a00");
@@ -145,6 +146,6 @@ public:
     CGGMemMap<SGGMemSurfaceKey> m_eglSurfaces;
 };
 
-extern int memTrackerMutex __asm__("d_09d0b50c");
+extern CHBMutex memTrackerMutex __asm__("d_09d0b50c");
 
 #endif

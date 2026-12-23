@@ -63,6 +63,10 @@ public:
     CG3dBounds();
     void clear() __asm__("FUN_080cd688");
     void extend(const CG3dPoint2 &point) __asm__("FUN_080cd5ec");
+    float left() const { return m_minimum.m_coordinates[0]; }
+    float top() const { return m_minimum.m_coordinates[1]; }
+    float right() const { return m_maximum.m_coordinates[0]; }
+    float bottom() const { return m_maximum.m_coordinates[1]; }
 
 private:
     CG3dPoint2 m_minimum;

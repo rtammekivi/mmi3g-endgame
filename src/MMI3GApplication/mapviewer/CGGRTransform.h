@@ -6,6 +6,12 @@ extern "C" double sqrt(double value) __asm__("FUN_08048dcc");
 struct SGGRPoint {
     SGGRPoint() {}
     SGGRPoint(double x, double y) : m_x(x), m_y(y) {}
+    SGGRPoint &operator=(const SGGRPoint &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        return *this;
+    }
     double x() const { return m_x; }
     double y() const { return m_y; }
     double operator[](int axis) const __asm__("FUN_092b25a8");
@@ -41,6 +47,8 @@ struct SGGRPosition {
         m_y = other.m_y;
         return *this;
     }
+    int x() const { return m_x; }
+    int y() const { return m_y; }
 
     int m_x;
     int m_y;

@@ -5781,3 +5781,42 @@ Differences are the number of instructions of the best draft that differ. The fl
   - `09347aa0` (`CGSurfaceData` constructor, class in `CGSurfaceData.h`): 8 lines; the client cast of `self()` stays in
     `r0` until after the null test. Ruled out: casts, inline accessors, a reference parameter of the timer.
   - `0934abcc` (`CGTmcData::printEvent`): 1 line; the loop end reads the point count through `@r11`.
+
+
+## Map renderers (0x92f0000-0x931ffff, `mapviewer/CGGR*`, `mapviewer/CG3DRenderer*`)
+
+- 092f1f18 (`CGGRTemporaryLine::setPosition`): 10 of 246 lines. The firmware keeps the point size 12 in r11 from before
+  the `next == previous` test to `points[previous]`, ours loads it into r1 at each use. Ruled out: forms of the
+  same-place test, a const size local, 30 single flags.
+- 092f5e4c (`CG3DRenderer::heightAt` over a mesh): 8 of 406 lines. The smallest area `1e-7f` is loaded as a float and
+  widened at run time, ours is a double constant. Ruled out: literal, inline function or parameter, const, volatile
+  and plain float locals (a local in the loop does widen, but shifts the registers: 263 lines).
+- 092f97bc (`CG3DRenderer::heightOffset`): 8 of 332 lines. The tunnel lookup as an inline helper copies the trace
+  pointer into r9 once more than the firmware; written in place with a `goto` the copy goes but the flat test differs.
+- 092f9a54 (`CG3DRenderer::updateHeightScale`): 74 lines, registers only: the firmware keeps the widened offset in dr12,
+  the scale's address in r11, the next scale's in r8, shrink in r12, raise in r13.
+- 092fa2e4 (`CG3DRenderer::heightAt` with a hint): 12 lines: the place of the first trace's text load, and `add #-4,r15`
+  ahead of the nested `tileIndex` call.
+- `092f00bc` (CGGRLight constructor, draft): 2 lines: the firmware stores the third coordinate after the first two, the
+  draft before them. Ruled out: other orders, a point struct, an array, strict aliasing, single flags.
+- `092f2c04` (CGGRPolygonContainer::drawFill, draft): 11 lines, only r3 and r7 swapped: the height and the address of the
+  matrix's second offset. Ruled out: every order of the statements, int and double sizes, helpers, single flags.
+- `CGGRPolygon::addOutlinePoint` (`092f3e2c`, draft `CGGRPolygon_addOutlinePoint.cc`): 14 lines. The firmware loads
+  `context` into `r9` ahead of `glShadeModel(GL_SMOOTH)` and compares the loop bound ahead of the moves of the two
+  buffers. Points indexed through an inline `pointAt(i, outline)` and the count in a local are needed; accessor,
+  reference and local forms of the graphics, loop forms and flags were tried.
+- `CG2DRenderer::render` (`0931aa40`, draft `CG2DRenderer_render.cc`): 16 of 140 lines, only the order of the last call:
+  the firmware loads its last stack argument ahead of the stack adjustment. Ruled out: other types for it, locals,
+  single flags.
+- `CG3DRenderer::fillMissing` (`092ffea8`, draft `CG3DRenderer_fillMissing.cc`): 39 lines. The firmware keeps the 0/1 of
+  `fillArrays(fine) && isCoarseFilled` in r10 and tests it again; all forms are threaded into two jumps. `-fno-gcse`
+  keeps the test but loses the function address in r11.
+- `0931e3c8` (`CGGRRectangleInstance::drawShadow`): the firmware keeps the address of the image rectangle and the image in registers (frame 56), ours recomputes the address, keeps a zero in a register and spills the image (frame 60). Ruled out: const reference corners, named origins, one image rectangle for all blocks, no gcse, the cse follow/skip flags.
+- `092f9278` (`CG3DRenderer::updateTextureArea`): the firmware keeps the constant 0 in fr13 and the near and top parameters on the stack; ours gives near a register, because regmove negates it in place. Setting the angle twice brings it into fr12 as in the firmware; `0 - near` puts the zero right but subtracts. Ruled out: named zero, negated locals, an inline mirrored vector, the usual flags.
+- `092f9d74` (`CG3DRenderer::beginProjection`): everything matches except the last two `CGDrawMatrix::set` calls of the near plane change, where the firmware loads the value (fr12, fr15) into fr5 ahead of the row and ours puts it into the delay slot. Ruled out: every order of the computed values, values changed in place, const parameters, the usual flags.
+- 092f8e5c `CG3DRenderer::levelFor` (draft `CG3DRenderer_level.cc`, 12 of 464 lines): everything in place but the level and the address of the area width swap r9 and r12. Assigning the level ahead of `m_grid.set` gives those two registers and puts the second level in r1. Ruled out: order of the row and column defaults, ternaries, a grid or area reference, a separate result variable, both spellings of the decrement.
+- `0930e688` (CG25DRenderer::drawGroups, draft: view offset, area of (0, 0) and the device size, `draw` per group): 24
+  lines. The firmware's (0, 0) is one `clrt; movt` value stored twice, apart from `i = 0`, and `&area` is recomputed in
+  the loop. Ruled out: a named origin, `CScreenPoint()`, compares of the offset's address, the cse/gcse/loop flags.
+- 0931cda8 (`CGGlobeRendererBase::invertCorners`): 35 of 166 lines: r8 and r9 swapped for the addresses of the point and of
+  the result, all else equal. Ruled out: float, reference and body constructors of the point, result locals, single flags.

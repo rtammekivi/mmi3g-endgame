@@ -65,10 +65,14 @@ template <> void CG3DRectangleList::reserve(int n);
 class CG3DRectangleSet : public CG3DRectangleList {
 public:
     CG3DRectangleSet();
+    CG3DRectangleSet(const CG3DRectangleSet &other);
+    ~CG3DRectangleSet();
     bool isEmpty() const { return m_count == 0; }
     void add(const CG3DRectangle &rectangle);
     void merge(const CG3DRectangle &rectangle);
+    void subtract(const CG3DRectangle &rectangle) __asm__("FUN_0931a3b8");
     int subtractFrom(CG3DRectangleList &parts);
+    int cut(const CG3DRectangle &rectangle);
     int edgeCollapse();
     int allocate(const CGPixel &size, CGPixel &position);
     int findBest(const CGPixel &size);
