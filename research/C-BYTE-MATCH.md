@@ -11534,3 +11534,22 @@ from the final code.
 - `(ret == 0) & (done ^ 1)` where ours tests `ret | done`: the two have different types (`unsigned int done`).
 - A flag's `mov #0,r10` missing in ours (the flag shares r8 with an earlier zero): the call result it is set from is
   assigned to a variable first, `rc = f(...); switch (rc)` (sSAM_Run).
+- **The same frame address in separate short-lived registers per region (`mov r14,r1; add #24,r1; fmov @r1,fr1`),
+  ours one `mov #24,r0; fmov @(r0,r14)` everywhere**: classic GCSE (`-Os`) replaces a later `r14 + N` only when one
+  computation reaches it, and a pseudo it unifies lives too long to get a register. The firmware had a label there
+  when cse1 ran: a choice made by an inline function's parameter (`shift(..., Join == eJoinShifted)` with `if
+  (isScaled)` inside, `addVertex(x, y, kind)` with `if (kind == ...)`), which cse1 folds only after it has cut the
+  block. A template constant tested in place (`if (Join == eJoinShifted)`) leaves no label, and a flag set at the top
+  of the function is folded by GCSE's cprop instead, which lets code hoisting pull address sums and loads out of both
+  arms (`add #12` and `add #16` from one base where the firmware has `@r+`). `-fno-gcse` on a scratch copy shows
+  whether a region is of this kind (`092b681c`).
+- **Two frame addresses swapped between a register and the `r0` form, or one value read before another's address is
+  formed**: an inline helper that takes the destinations by reference (`endOf(walker, x, y)`, `miter(firstX, firstY,
+  secondX, secondY, normalX, normalY, outer, inner)`) forms every address before the first read, which decides which
+  one flow can turn into an auto-increment and which pseudo is born first. Try the helper per call site: one site can
+  need it and its neighbours not (`092bbafc`, `092cc240`).
+- **A value copied through a stack temporary before it reaches a local with a constructor** (`x = walker.startX()` for
+  a by-value return): `new (&x) Value(walker.startX())` builds it in place. The opposite, a default constructed local
+  assigned afterwards, keeps the temporary (`092c6d7c`).
+- **A table read again after a call where ours keeps the first value**: the table is not `const` in the firmware (its
+  address is in `.data`); `extern const` makes the read unchanging and cse carries it over the call (`092b82dc`).
