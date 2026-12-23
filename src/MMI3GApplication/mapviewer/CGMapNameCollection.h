@@ -318,6 +318,7 @@ public:
         else
             mark(source.m_tile, source.m_element, source.m_type, isPlaced);
     }
+    void setMinimumRank(unsigned rank) { m_minimumRank = rank; }
     void initTile(CGMapNameContext *view, unsigned short index) __asm__("FUN_092807b0");
     int nextStepSetTiles(CGMapNameContext *view, short *loadedCount, short *removedCount) __asm__("FUN_092809e8");
     void writeStreet(const CHBString &name, const CHBString &fileName) __asm__("FUN_0928135c");

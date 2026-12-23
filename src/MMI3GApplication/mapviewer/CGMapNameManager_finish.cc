@@ -229,10 +229,10 @@ void CGMapNameManager::finishPositions(CGMapNameContext *view)
                 if (m_collection->findCity(m_selection.m_tile, m_selection.m_element, m_selection.m_20, m_selection.m_position, info)) {
                     SGMapNameSource *source = m_collection->findCity(m_selection.m_tile, m_selection.m_element);
                     if (source) {
-                        SGMapNameKinds kinds = m_modes[UpdatedKinds];
-                        m_modes[UpdatedKinds] |= 1 << 4;
+                        SGMapNameKinds kinds = m_newKinds;
+                        m_newKinds |= 1 << 4;
                         city = (CGMapName *)placeCity(view, source, 1, isHandled);
-                        m_modes[UpdatedKinds] = kinds;
+                        m_newKinds = kinds;
                         isHandled = city != 0;
                     }
                 }

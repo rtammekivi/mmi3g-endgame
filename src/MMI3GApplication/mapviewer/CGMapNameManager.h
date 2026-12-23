@@ -184,7 +184,7 @@ struct SGMapNameMutex {
 
 class CGMapNameManager {
 public:
-    enum { TypeCount = 13, CategoryPoi = 6, UpdatedKinds = 17 };
+    enum { TypeCount = 13, CategoryPoi = 6 };
     enum State { StateNone, StatePoi, StateTarget, StateRoute = 4 };
     enum { KindTarget = 4, KindNone = 9 };
     enum { VisiblePoi = 5, VisibleAny = 8 };
@@ -233,6 +233,8 @@ public:
     void placeLine(CGMapNameContext *view, SGMapNameLineSource *source, int type) __asm__("FUN_09287f20");
     void placeLandmark(CGMapNameContext *view, const SGMapNameSource &source, int type) __asm__("FUN_092881d8");
     int placePresorted(CGMapNameContext *view) __asm__("FUN_09288344");
+    int beginPositions(CGMapNameContext *context, unsigned reasons, const SGMapNamePoint &offset, unsigned scale, int areTilesAdded,
+                       int areTilesRemoved, SGMapNameKinds kinds, int isLast) __asm__("FUN_0928ff1c");
     int step(CGMapNameContext *view) __asm__("FUN_0928e954");
     int findPositions(CGMapNameContext *view) __asm__("FUN_0928ab14");
     void finishPositions(CGMapNameContext *view) __asm__("FUN_0928db8c");
@@ -312,8 +314,8 @@ private:
 
     int m_vtables[4];
     CGMapNameArray m_names[TypeCount];
-    int m_328[2];
-    int m_336[2];
+    SGMapNamePoint m_size;
+    SGMapNamePoint m_offset;
     SGMapNamePoint m_center;
     SGMapSelectionCircle m_circle;
     int *m_drawnTypes;
@@ -328,8 +330,8 @@ private:
     SGMapNameKey m_selection;
     SGMapNameKey m_target;
     SGMapNameMutex m_mutex;
-    int m_1200[2];
-    int m_1208[2];
+    SGMapNamePoint m_1200;
+    SGMapNamePoint m_1208;
     int m_isSelectionChanged;
     int m_1220;
     CGMapSelectionListener *m_listener;
@@ -344,8 +346,9 @@ private:
     int m_density;
     int m_margin;
     int m_isPoiSearchLimited;
-    CGMapNameRect m_1300;
-    int m_1316[2];
+    CGMapNameRect m_area;
+    int m_isPerspective;
+    int m_isZoomingOut;
     int m_language;
     CGMapStyleHandler *m_styles;
     CGMapNameDrawContext *m_device;
@@ -353,7 +356,7 @@ private:
     int m_1340;
     SGMapNameKinds m_progress;
     int m_isJustRotated;
-    int m_1352;
+    int m_areTilesChanged;
     int m_priority;
     int m_isFinished;
     unsigned m_subStep;
