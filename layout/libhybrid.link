@@ -289,6 +289,7 @@ object vgpaintinit .text 0002f4a4 0002f580
 object vgpaintopaque .text 0002f580 0002f650
 object vgobject .text 0002fcb8 0002fdbc
 object vglineadvance .text 00030ab4 00030bb4
+object vgcubicarc .text 00031144 00031328
 object vgpathcreate .text 00031328 00031470
 object vgarray .text 00031470 00031598
 object vgbounds .text 00031598 000316ec

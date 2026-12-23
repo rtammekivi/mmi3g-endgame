@@ -11592,3 +11592,6 @@ the arguments does: when only that order differs, move the float ones in the pro
 - `if (x == K) v = 0;` becomes `movt; add #-1; and` when the test is an inline helper (`vgiIsFull(x)`); written out it becomes
   `tst; movt; neg; and`. `if (a && b) r = 1; else r = 0; return r;` gives a double negation where `return a && b;` gives one `and`.
 - `mov #1,r1; tst r1,r1` at the top and bottom of an endless loop is `int ok = 1; while (ok)` with `ok` never changed.
+- Stores to a local that vanish although calls stand between them and the next store, and values reloaded only where a local was not
+  kept, mean the callees are declared `__attribute__((const))`: only then does flow drop dead stores across a call. `pure` is not
+  enough. libhybrid's soft-float helpers (`hgFloatSqrt`, `hgFloatCleanFinite`) are such functions (`vgcubicarc.c`).
