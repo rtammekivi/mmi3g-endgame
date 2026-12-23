@@ -22,7 +22,7 @@ int tto(TTYDEV *ttydev, int action, int arg)
 {
 	TTYBUF *bup = &ttydev->obuf;
 	DEV8250 *dev = (DEV8250 *)ttydev;
-	const uintptr_t *port = dev->port;
+	volatile uint8_t **port = dev->port;
 	uint8_t lsr, msr;
 	unsigned c;
 	int i;
@@ -41,9 +41,9 @@ int tto(TTYDEV *ttydev, int action, int arg)
 			set_port(port[REG_MC], 2, arg & _SERCTL_RTS ? 2 : 0);
 		return 0;
 	case TTO_LINESTATUS:
-		msr = in8(port[REG_MS]);
-		out8(port[REG_MS], msr);
-		return ((msr << 8) | in8(port[REG_MC])) & 0xf003;
+		msr = in8(PORT(REG_MS));
+		out8(PORT(REG_MS), msr);
+		return ((msr << 8) | in8(PORT(REG_MC))) & 0xf003;
 	case TTO_DATA:
 		break;
 	default:
@@ -53,19 +53,19 @@ int tto(TTYDEV *ttydev, int action, int arg)
 		return 0;
 	dev_lock(&dev->tty);
 	if (bup->cnt > 0) {
-		lsr = in8(port[REG_LS]);
-		out8(port[REG_LS], lsr);
+		lsr = in8(PORT(REG_LS));
+		out8(PORT(REG_LS), lsr);
 		if ((lsr & 0x20) || (dev->tx_fifo && (arg & 0x80))) {
 			if (arg & 0x100) {
 				data = 0;
 				for (i = 0; i < 4; i++)
 					data |= tto_getchar(&dev->tty, bup) << (i * 8);
 				dev->tty.un.s.tx_tmr = 3;
-				out32(port[REG_FIFO32], data);
+				out32(PORT(REG_FIFO32), data);
 			} else {
 				c = tto_getchar(&dev->tty, bup);
 				dev->tty.un.s.tx_tmr = 3;
-				out8(port[REG_TX], c);
+				out8(PORT(REG_TX), c);
 			}
 		}
 	}
@@ -76,12 +76,12 @@ int tto(TTYDEV *ttydev, int action, int arg)
 int drain_check(TTYDEV *ttydev, uintptr_t *cnt)
 {
 	DEV8250 *dev = (DEV8250 *)ttydev;
-	const uintptr_t *port;
+	volatile uint8_t **port;
 
 	if (dev == NULL)
 		exit(1);
 	port = dev->port;
-	if (dev->tty.obuf.cnt == 0 && (in8(port[REG_LS]) & 0x40))
+	if (dev->tty.obuf.cnt == 0 && (in8(PORT(REG_LS)) & 0x40))
 		return 1;
 	if (cnt)
 		*cnt = 240u / dev->tty.baud + 1;

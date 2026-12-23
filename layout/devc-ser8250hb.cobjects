@@ -5,7 +5,7 @@
 08043e80 src/devc-ser8250hb/uptime_ms.c -O2 -fomit-frame-pointer -fno-regmove -fno-crossjumping
 08044700 src/devc-ser8250hb/build_info.c .rodata=08051614 -O2 -fomit-frame-pointer -fno-regmove -fno-crossjumping
 08044920 src/devc-ser8250hb/stackdump.c .rodata=0805176c -O2 -fomit-frame-pointer -fno-regmove -fno-crossjumping
-08044b00 src/devc-ser8250hb/set_defaults.c -O2 -fomit-frame-pointer -fno-regmove -fno-crossjumping
+08044b00 src/devc-ser8250hb/ser_stty.c .rodata=080517f4 -O2 -fomit-frame-pointer -fno-regmove -fno-crossjumping
 080450e0 src/devc-ser8250hb/tto.c -O2 -fomit-frame-pointer -fno-regmove -fno-crossjumping
 080454e0 src/PSSBSSProcess/io-char/ttc.c .data=080537c0 .rodata=08051828
 08046160 src/PSSBSSProcess/io-char/iochar_send_event.c

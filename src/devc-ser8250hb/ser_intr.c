@@ -11,7 +11,7 @@ int ser_ls(DEV8250 *dev, uint8_t lsr)
 		return 0;
 	dev->tty.oband_data |= (lsr >> 1) & 0xf;
 	atomic_set(&dev->tty.flags, OBAND_DATA);
-	key = in16(dev->port[REG_RX]) & 0xff;
+	key = in16((uintptr_t)dev->port[REG_RX]) & 0xff;
 	if (lsr & 0x10)
 		key |= TTI_BREAK;
 	else if (lsr & 0x02)
@@ -27,9 +27,9 @@ int ser_ls(DEV8250 *dev, uint8_t lsr)
 
 #define DLAB_READ(n, expr) do { \
 	InterruptLock(&ttyctrl.lock); \
-	set_port((uintptr_t)port[REG_LC], 0x80, 0x80); \
+	set_port(port[REG_LC], 0x80, 0x80); \
 	n = expr; \
-	set_port((uintptr_t)port[REG_LC], 0x80, 0); \
+	set_port(port[REG_LC], 0x80, 0); \
 	InterruptUnlock(&ttyctrl.lock); \
 } while (0)
 
@@ -47,27 +47,27 @@ const struct sigevent *ser_intr(void *area, int id)
 	if (list == NULL)
 		return event;
 	for (dev = list->device; dev != NULL; dev = dev->next) {
-		port = (volatile uint8_t **)dev->port;
+		port = dev->port;
 		status = 0;
-		lsr = in8((uintptr_t)port[REG_LS]);
-		out8((uintptr_t)port[REG_LS], lsr);
+		lsr = in8(PORT(REG_LS));
+		out8(PORT(REG_LS), lsr);
 		if (lsr & 0x1e)
 			status |= ser_ls(dev, lsr);
-		iir = in16((uintptr_t)port[REG_II]);
-		out16((uintptr_t)port[REG_II], iir);
+		iir = in16(PORT(REG_II));
+		out16(PORT(REG_II), iir);
 		if (iir & 0x11) {
 			if (dev->fifo_counter == 0) {
-				lsr = in8((uintptr_t)port[REG_LS]);
-				out8((uintptr_t)port[REG_LS], lsr);
+				lsr = in8(PORT(REG_LS));
+				out8(PORT(REG_LS), lsr);
 				status |= ser_ls(dev, lsr);
 				while (lsr & 1) {
-					status |= tti(&dev->tty, in8((uintptr_t)port[REG_RX]));
-					lsr = in8((uintptr_t)port[REG_LS]);
-					out8((uintptr_t)port[REG_LS], lsr);
+					status |= tti(&dev->tty, in8(PORT(REG_RX)));
+					lsr = in8(PORT(REG_LS));
+					out8(PORT(REG_LS), lsr);
 					status |= ser_ls(dev, lsr);
 				}
 			} else {
-				DLAB_READ(n, in16((uintptr_t)port[REG_LS]) & 0x3ff);
+				DLAB_READ(n, in16(PORT(REG_LS)) & 0x3ff);
 				do {
 					if (dev->access32 && n > 3) {
 						*(volatile uint16_t *)port[REG_FIFO32_COUNT] = n >> 2;
@@ -83,13 +83,13 @@ const struct sigevent *ser_intr(void *area, int id)
 						}
 					}
 					while (n) {
-						status |= tti(&dev->tty, in8((uintptr_t)port[REG_RX]));
+						status |= tti(&dev->tty, in8(PORT(REG_RX)));
 						n--;
 					}
-					lsr = in8((uintptr_t)port[REG_LS]);
-					out8((uintptr_t)port[REG_LS], lsr);
+					lsr = in8(PORT(REG_LS));
+					out8(PORT(REG_LS), lsr);
 					status |= ser_ls(dev, lsr);
-					DLAB_READ(n, in16((uintptr_t)port[REG_LS]) & 0x3ff);
+					DLAB_READ(n, in16(PORT(REG_LS)) & 0x3ff);
 				} while (n);
 			}
 		}
@@ -102,7 +102,7 @@ const struct sigevent *ser_intr(void *area, int id)
 					i++;
 				} while (i < dev->tx_fifo && dev->tty.obuf.cnt > 0);
 			} else {
-				DLAB_READ(space, dev->tx_fifo_size - (in16((uintptr_t)port[REG_MC]) & 0x3ff));
+				DLAB_READ(space, dev->tx_fifo_size - (in16(PORT(REG_MC)) & 0x3ff));
 				do {
 					dev->tty.un.s.tx_tmr = 0;
 					if (dev->access32 && space > 3 && dev->tty.obuf.cnt > 3) {
@@ -115,9 +115,9 @@ const struct sigevent *ser_intr(void *area, int id)
 				} while (space && dev->tty.obuf.cnt > 0);
 			}
 		}
-		msr = in8((uintptr_t)port[REG_MS]);
-		out8((uintptr_t)port[REG_MS], msr & 0xf);
-		ms = in8((uintptr_t)port[REG_MS]);
+		msr = in8(PORT(REG_MS));
+		out8(PORT(REG_MS), msr & 0xf);
+		ms = in8(PORT(REG_MS));
 		if ((msr & 0xf) && ((msr & 8) || (ms & 8))) {
 			status |= tti(&dev->tty, ms & 0x80 ? TTI_CARRIER : TTI_HANGUP);
 			dev->tty.oband_data |= 0x20;

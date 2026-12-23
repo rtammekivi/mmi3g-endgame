@@ -59,7 +59,7 @@ typedef struct dev_8250 {
 	int clocal;
 	int dbg_enable;
 	struct dbg_ring **dbg_ring;
-	uintptr_t port[REG_COUNT];
+	volatile uint8_t *port[REG_COUNT];
 } DEV8250;
 
 struct intr_list {
@@ -83,7 +83,8 @@ struct fpga_type {
 	int flags;
 };
 
-#define LOG(sev, ...) slogf(_SLOG_SETCODE(0x712 + (sev), 20002), sev, ## __VA_ARGS__)
+#define PORT(reg) ((uintptr_t)port[reg])
+#define LOG(sev, ...) slogf(_SLOG_SETCODE(20002, 0x712 + (sev)), sev, ## __VA_ARGS__)
 
 extern char *progname __asm__("d_08053b30");
 extern uint64_t start_cycles __asm__("d_08053b88");
@@ -94,12 +95,13 @@ extern uint8_t fpga_reg(volatile uint8_t *port, uint8_t reg);
 extern char *fpga_info(volatile uint8_t *port);
 extern char *fpga_version(volatile uint8_t *port);
 extern const struct fpga_type *fpga_type(volatile uint8_t *port, unsigned major, unsigned minor);
-extern void set_port(uintptr_t port, unsigned mask, unsigned data);
+extern void set_port(volatile uint8_t *port, unsigned mask, unsigned data);
 extern int dbg_get(DEV8250 *dev, uint32_t *val);
 extern void *dbg_thread(void *arg);
 extern const char *qnx_info_get(const char *name);
 extern int ser_ls(DEV8250 *dev, uint8_t lsr);
-extern void ser_stty(DEV8250 *dev) __asm__("FUN_08044b20");
+extern void ser_stty(DEV8250 *dev);
+extern void set_defaults(TTYINIT *dip);
 extern void stackdump_init(const int *sigs);
 extern int tto_checkclients(TTYDEV *dev) __asm__("FUN_08047e60");
 extern uint64_t uptime_ms(void);
