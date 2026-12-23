@@ -138,3 +138,11 @@ int CLwtLitAccess::isOpen(int isNameOptional) const
 {
     return m_directory && m_pool && m_iterator && m_textQuery && (isNameOptional || m_namePool);
 }
+
+int CLwtLitAccess::getResult(int index, int isExact, const char *text, CISLitSearchMatch *const match, int *isMore, void *context)
+{
+    m_activity |= ReadingResult;
+    int result = m_pool->findOne(index, isExact, text, match, isMore, context);
+    m_activity &= ~ReadingResult;
+    return result;
+}

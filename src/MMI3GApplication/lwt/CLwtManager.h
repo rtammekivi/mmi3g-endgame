@@ -42,6 +42,16 @@ struct SLwtColumnsRequest : public SLwtManagerRequest {
     unsigned m_flags;
 };
 
+struct SLwtTripRequest : public SLwtColumnsRequest {
+    enum { OptionAmount = 33 };
+
+    char m_116c[136];
+    int m_optionAmount;
+    int m_options[OptionAmount];
+    int m_handle;
+    char m_target[1];
+};
+
 struct SLwtStatus {
     enum { Initialize, Cancel, Stop };
 
@@ -153,7 +163,7 @@ public:
     int getText(const SLwtColumnsRequest *request) __asm__("FUN_08f082a8");
     int countResults(const SLwtColumnsRequest *request) __asm__("FUN_08f08364");
     int getPhonemes(const SLwtColumnsRequest *request) __asm__("FUN_08f07e6c");
-    int startTrip(const SLwtColumnsRequest *request) __asm__("FUN_08f08954");
+    int startTrip(const SLwtTripRequest *request) __asm__("FUN_08f08954");
 
 private:
     void *m_source;
@@ -164,7 +174,7 @@ private:
     unsigned short m_poiAmount;
     CLwtPoiSearchManager m_searchManager;
     CLwtJobBase *m_jobs[JobAmount];
-    CLwtColumns m_columns;
+    CISLitColumns m_columns;
     CLwtPoiCategorieSpeller m_speller;
     CLwtTryBestMatch m_bestMatch;
     CLwtTripStarter m_trip;
