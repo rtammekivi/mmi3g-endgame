@@ -309,6 +309,7 @@ object vgstrokeline .text 0003c6d8 0003c8a0
 object vgstrokemove .text 0003c8a0 0003ca18
 object vgstrokecap .text 0003ca18 0003cc84
 object vgmappoint .text 0003cc84 0003ccf0
+object vgstrokejoin .text 0003d550 0003d904
 object vgstrokeround .text 0003ddc8 0003df00
 object vgtargetcall .text 0003df00 0003df40
 object vguappendf .text 0003df40 0003e178
