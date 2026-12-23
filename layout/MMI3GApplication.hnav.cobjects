@@ -8900,6 +8900,7 @@ split src/MMI3GApplication/telephony/CPhonebookDeviceClient_availability.cc
 split src/MMI3GApplication/telephony/CPhonebookDeviceClient_download.cc
 split src/MMI3GApplication/telephony/CPhonebookDeviceClient_storages.cc
 split src/MMI3GApplication/telephony/CPhonebookDownloadCtrl_client.cc
+split src/MMI3GApplication/telephony/CPhonebookDownloadCtrl_ctor.cc
 split src/MMI3GApplication/telephony/CProfileManagerClient_response.cc
 split src/MMI3GApplication/telephony/CPhonebookStorageDeviceList.cc
 split src/MMI3GApplication/tuner/CTVTunerNotificationConsumer_event.cc

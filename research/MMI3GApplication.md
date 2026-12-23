@@ -2860,10 +2860,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   loses its register and reload loads the address at every use. In the firmware the loop's trace loads its own address,
   so a second computation of that address must reach it, or it is not available on one path into the loop.
   `-fno-gcse` is not it (33 lines). Draft (16 lines): `out/drafts/retry881ex/CPhonebookDeviceClient_switch.cc`.
-- **`089a291c`** (`CPhonebookDownloadCtrl` constructor): the temporary names for the two device clients share one stack
-  slot in the firmware (frame 8), ours get one each (frame 12). Ruled out: implicit conversion, explicit
-  `CHBString(...)`, by-value and `const &` name parameter.
-
 - AM/FM tuner presentation control (`tuner/CAMFMTunerPresCtrl.h`), parked:
   - `087de7f8` (field strength status): register allocation only. The original spills half the station count to
     `@(8,r14)` and keeps the `0x43c` base in `r13`, ours the other way round (all local declaration orders).
