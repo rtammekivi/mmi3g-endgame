@@ -849,6 +849,7 @@
 080a90e6 src/SSSProcess/starrec/StarRecSession_IsClosed.c
 080a98b4 src/SSSProcess/starrec/DsrF_ApplyParams.c
 080a99f8 src/SSSProcess/starrec/DsrF_LoadConfig.c
+080a9ad8 src/SSSProcess/starrec/DsrParam_SetInt.c
 080a9b38 src/SSSProcess/EncoderWbe11_1517.c
 080aa10c src/SSSProcess/starrec/DsrParam_ParseValues.c
 080aa180 src/SSSProcess/starrec/DsrF_SetParam.c
