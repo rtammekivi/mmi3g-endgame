@@ -11,7 +11,7 @@ extern const char s_chunk[] __asm__("s_0992962c");
 SotAcdSotChunkInfo::SotAcdSotChunkInfo()
 {
     for (unsigned int i = 0; i < MaxChunks; i++) {
-        m_chunks[i].m_isLoaded = 0;
+        m_chunks[i].m_isPending = 0;
         m_chunks[i].m_number = -1;
         m_chunks[i].m_cacheIndex = -1;
         m_chunks[i].m_distance = -1;
@@ -41,7 +41,7 @@ void SotAcdSotChunkInfo::trace() const
 {
     sotTrace(&sotDebug, s_position, m_x, m_y);
     for (unsigned int i = 0; i < count(); i++)
-        sotTrace(&sotDebug, s_chunk, i, m_chunks[i].m_number, m_chunks[i].m_isLoaded ? s_yes : s_no,
+        sotTrace(&sotDebug, s_chunk, i, m_chunks[i].m_number, m_chunks[i].m_isPending ? s_yes : s_no,
                  m_chunks[i].m_cacheIndex, m_chunks[i].m_distance);
 }
 

@@ -4338,6 +4338,11 @@ split src/MMI3GApplication/nav/mainLoopDynaps.cc
 split src/MMI3GApplication/nav/maneuverScreen.cc
 split src/MMI3GApplication/nav/mostStreetSend.cc
 split src/MMI3GApplication/nav/rerouteInfo.cc
+split src/MMI3GApplication/nav/SotAcdCDRead_areas.cc
+split src/MMI3GApplication/nav/SotAcdCDRead_chunks.cc
+split src/MMI3GApplication/nav/SotAcdCDRead_medium.cc
+split src/MMI3GApplication/nav/SotAcdCDRead_memory.cc
+split src/MMI3GApplication/nav/SotAcdCDRead.cc
 split src/MMI3GApplication/nav/SotAcdCDConfig_configure.cc
 split src/MMI3GApplication/nav/SotAcdCDConfig.cc
 split src/MMI3GApplication/nav/SotAcdCDFile.cc

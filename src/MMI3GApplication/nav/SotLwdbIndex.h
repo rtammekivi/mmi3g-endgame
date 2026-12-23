@@ -1,6 +1,8 @@
 #ifndef SOTLWDBINDEX_H
 #define SOTLWDBINDEX_H
 
+struct SotAcdPosition;
+
 struct SotLwdbChunk {
     int m_x;
     int m_y;
@@ -24,9 +26,11 @@ struct SotLwdbHeader {
 class SotLwdbIndex {
 public:
     const SotLwdbHeader *header() const __asm__("FUN_08f44070");
+    void setHeader(char *header) __asm__("FUN_08f44060");
     int isValid() const __asm__("FUN_08f46460");
     void trace() const __asm__("FUN_08f46498");
     int count() const __asm__("FUN_08f465b8");
+    int chunkArea(int index, SotAcdPosition *low, SotAcdPosition *high) const __asm__("FUN_08f465e4");
     int chunkPosition(int index) const __asm__("FUN_08f46648");
     int chunkSize(int index) const __asm__("FUN_08f4669c");
 

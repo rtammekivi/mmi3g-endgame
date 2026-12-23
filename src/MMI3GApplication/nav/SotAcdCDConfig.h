@@ -12,6 +12,9 @@ public:
     unsigned int size() const __asm__("FUN_08f3ca78");
     int time() const __asm__("FUN_08f3ca8a");
     const char *name() const __asm__("FUN_08f3ca9c");
+    int kind() const __asm__("FUN_08f43dec");
+    void setFirstCountry(char country) __asm__("FUN_08f43dc8");
+    void setLastCountry(char country) __asm__("FUN_08f43dda");
     int isPresent() const __asm__("FUN_08f3caac");
 
 private:
@@ -38,8 +41,11 @@ public:
     int update() __asm__("FUN_08f3ceb0");
     int hasFiles() const __asm__("FUN_08f3cf80");
     unsigned int count() const __asm__("FUN_08f3cad6");
+    int isReady() const __asm__("FUN_08f3d098");
+    int isForeign() const __asm__("FUN_08f440fe");
+    int isInserted() const __asm__("FUN_08f3d0ba");
     int isNew() const __asm__("FUN_08f3caea");
-    const SotAcdCDFile *file(int index) const __asm__("FUN_08f3cf58");
+    SotAcdCDFile *file(unsigned char index) const __asm__("FUN_08f3cf58");
 
 private:
     int m_isReady;
