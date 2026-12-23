@@ -33,6 +33,7 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
   line 353, `resize` 330), whose own members are still asm.
 - A log type that only derives from another (`E08051b08`, `E08051cbc`) inherits `read` and `operator=`; its log then
   calls the base entry's directly.
+- Static initializers match as `if (int c = priority == 0xffff && initialize == 1)` per object (`hb/hbStaticInitGuards.cc`).
 - `QNX_usage` is `dev-irc.use`, packed with `qnx_info.py --usage-raw`.
 - `objend` lines list the functions that end an original object (zero fill after them).
 - HB framework code ports from srv_drivehandler, dev-mv2trace and MMI3GApplication (`src/dev-irc/hb/hb*`, `mmi*`).
@@ -55,23 +56,6 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
   firmware keeps `__builtin_return_address(0)` in r13 and copies it to a spilled `caller`; ours merges both into one
   register, which moves the rest. A volatile `caller`, a struct with `start`/`caller`/`end`, asm and separate declarations
   were ruled out. The line test is `70 >= strlen(line) + strlen(word)`, with the 70 on the left.
-
-- Static initializers `FUN_08052eb8`, `FUN_08069364`, `FUN_0806cc08`, `FUN_0806b434` (their `_GLOBAL__I/D` thunks are
-  in C): the last init call has constant arguments (`FUN_0806b4fc(obj, 1, 0)`, `FUN_0806bc90(obj, 1, 0, 0)`,
-  `FUN_0806b270` with stack arguments) and the firmware fills its `bt.s` slot from the fallthrough (`mov #1,r5`, or
-  leaves a plain `bt`), where ours steals the fini part's `tst rI,rI` from the target: dbr predicted that branch
-  not taken. `bool`/`int` return or parameter types, default arguments and an `if (g == 0) goto` did not move it.
-
-- `HBHashTable::init` (`FUN_0806b790`, `hb/hbHashTable.cc`): `m_mask = size - 1; m_size = size; m_shrink = size >
-  0x400 ? size >> 1 : 0; m_grow = m_size * 2;` then `new HBHashNode[m_size]` and a `next = 0` loop to a hoisted end
-  differs only in `m_grow`'s copy: the firmware takes `mov r5,r1` (the parameter), ours the reloaded `m_size` in r8.
-  `size * 2`, `size << 1`, `2 * size`, a `grow` local, `if`/`else` and reordered stores reschedule the whole block.
-
-- `HBColorTable::read` (`FUN_0806ca3c`, next to `write`/`set` in `hb/hbColorTable.cc`): a `CHBTrace`, a
-  `V08076fb8 buf(n * 3 + 1)` filled by the source's third virtual, then `buf >> valid` and `buf >> r >> g >> b` per
-  entry into `set`, `hbLog` plus `trace.info`/`trace.error` on a size of 0 or a wrong size. The firmware keeps
-  `this` and `id` in r12/r13 and spills `n` (`mov.w @(32,r14)` for the `mulu.w`); ours spills `this` and `id`.
-  `int`/`unsigned`/`unsigned short` `n` and recomputing the size did not change the allocation.
 
 - `CGIrcControlJob::sendLogFile` (`FUN_080663e4`, `irc/CGIrcControlJob.cc`, 16 diffs): `for (int i = 0; !found && i <
   ircLogCount(); i++) { log = ircLogAt(i); if (log && function == log->type()) { found = log; trace; fileName =
