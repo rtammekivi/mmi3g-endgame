@@ -2398,7 +2398,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   the kept-directory assert tests `name == ...` as `mov #1,r3; mov r0,r8; xor r3,r8; tst r8,r8` after the temporaries
   die where ours has `xor r0,r11; extu.b` (`!`, `!= 1`, `!= true`, `== false`, `^ 1` and an `int` local all give ours);
   the loop flag is tested from r0, ours r3. Ruled out: the reference declared before `entry` (72) or at the loop top (176),
-  an inline `isDefault(name)` helper for the comparisons (215 to 336), the arms in Ghidra's order.
+  an inline `isDefault(name)` helper for the comparisons (215 to 336), the arms in Ghidra's order, the comparison
+  declared as returning `int` (74 to 81), its result kept in `other` or a `bool`/`int` local (81 to 169).
 
   - `0834d40c 08973334 088eca98`: two arms test the same field first; the original's failed test jumps to the next
     arm's start, ours past that arm's identical test (GCC threads the jump).
@@ -3115,7 +3116,9 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     same 13 lines. A long-lived or twice-set variable for the fourth byte is what the original has to have: an
     `unsigned char` shared with the block size's low byte gives the size reader exactly, but a promoted variable's
     second set is not tied to its load (`mov.b @r12,r1; extu.b r1,r2`), with the block count's low byte too (7
-    lines). Inline `be16`/byte readers taking `const unsigned char *&` change nothing.
+    lines). Inline `be16`/byte readers taking `const unsigned char *&` change nothing, an inline
+    `makeWord(low, high)` taking both by value neither (13, or 22 with a byte local), and a `char` or
+    `signed char` variable shared with the block size and count low bytes gives 23 to 25.
   - `089015a8` (database default buffer value): the second table's address is computed early in `r12` and `this` is
     spilled in the original. Ruled out: pointer locals, separate counts, orders, `memcpy` forms.
     Retry 881 (written from the listing: tables `d_096bba28` 9 x `{ns, key, const char *text}` and `d_096bba94` 3 x
@@ -3176,14 +3179,18 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `operator=` `0890fc68`, and the two trailing bytes appended as `end -= 4; append(*end++); append(*end);`; the
     three multi-part data sets take a `static SIOCRequest request` each, in the order 2, 6, 37 (`__tcf_1` to
     `__tcf_3`), and need `m_e4`, `m_fblockOffset` and `m_languagesOffset` of the class as three `CPersistenceData`
-    members. `0890e334` drops the last element, `09079178` is the list's CRC. Left, all in `case 37`: the firmware
-    keeps the entry offset in r12 and builds the address of the language string anew for every call; ours has
-    classic gcse reuse the constructor's address register for the two calls in the loop, which takes r12 and
-    sends the offset to the stack (4 bytes of frame). Gcse only does that when one computation reaches the
-    loop block, so the firmware has a second one somewhere between the constructor and the loop or the two
-    calls in separate blocks. The firmware also stores `name[5] = 0` from its own constant although the
-    available count is zeroed just before. Ruled out: the count declared after the name store (8 bytes
-    longer).
+    members. `0890e334` drops the last element, `09079178` is the list's CRC. The language list builder of
+    `case 37` is one counter for two jobs: `unsigned short offset = 1; CPersistenceData languages; char name[6];
+    name[5] = 0; CHBString text(5u); unsigned char n = 0; if (m_languageData.m_count > 2) n = (m_count - 3) / 5;
+    unsigned char count = n; if (n != 0 && at(0) < n) count = at(0); for (n = 0; n < count; n++, offset += 5)`,
+    the count read as the member, not through `size()`. Left (32 lines with the body written
+    `languages.appendString(text = name)`, 153 as two statements): the firmware builds the address of `text`
+    anew for the constructor, `operator=` and `appendString` (`mov #20,r5; add r14,r5`). As two statements ours
+    hoists the address into r12 ahead of the `languages` constructor, which sends the offset to the stack; the
+    one-statement form avoids that but passes `operator=`'s result in r0 and is 2 bytes short. Also open: two
+    frame slots (0xf4/0xf8, `@(56)`/`@(60)`) are swapped in the earlier cases, one `shar` for the firmware's
+    `shlr` in the `m_languageRequests >> 1` test, and two load orders. Ruled out: `name` initialised as an
+    array, `text` declared before `name`, `size()` for the count (90 and up).
   - `0898b7ec` (`CTelephonyCallListsImpl::updateMELists`, the call list response, 1457 instructions): drafted, same
     size and frame, about 200 lines differ once r0-r3 are ignored, nearly all of it which scratch register reload
     takes. The firmware's reload registers go round r1, r2, r3; the draft never needs a third one, so its ring is
