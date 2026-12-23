@@ -6,7 +6,7 @@ int CGDrawJob::splitRoute(const CGDrawTilePointer &tile, int index, const CGDraw
 {
     int splitElement;
     int splitPoint;
-    int relation = findSplitPoint(tile, index, &splitElement, &splitPoint);
+    int relation = findSplitPoint(tile, index, splitElement, splitPoint);
     if (relation == -1)
         return 1;
     if (relation == 1)

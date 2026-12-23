@@ -114,29 +114,27 @@ struct CGDrawRouteId {
     CGDrawRouteId()
     {
         m_kind = 0xee;
-        m_0 = 0;
-        m_4 = 0;
-        m_8 = 0;
-        m_12 = 0;
+        m_words[0] = 0;
+        m_words[1] = 0;
+        m_words[2] = 0;
+        m_words[3] = 0;
     }
     CGDrawRouteId(const CGDrawRouteId &other)
     {
         m_kind = other.m_kind;
-        m_0 = other.m_0;
-        m_4 = other.m_4;
-        m_8 = other.m_8;
-        m_12 = other.m_12;
+        m_words[0] = other.m_words[0];
+        m_words[1] = other.m_words[1];
+        m_words[2] = other.m_words[2];
+        m_words[3] = other.m_words[3];
     }
     int operator==(const CGDrawRouteId &other) const
     {
-        return m_kind == other.m_kind && m_0 == other.m_0 && m_4 == other.m_4 && m_8 == other.m_8 && m_12 == other.m_12;
+        return m_kind == other.m_kind && m_words[0] == other.m_words[0]
+            && m_words[1] == other.m_words[1] && m_words[2] == other.m_words[2] && m_words[3] == other.m_words[3];
     }
     const char *toString(char *text) const __asm__("FUN_08ca8c50");
 
-    int m_0;
-    int m_4;
-    int m_8;
-    int m_12;
+    int m_words[4];
     unsigned char m_kind;
 };
 
@@ -189,8 +187,8 @@ public:
     virtual void v32();
     virtual void v33();
     virtual void v34();
-    virtual int locate(int index, const CGDrawShapePoint &position, unsigned short *element, unsigned short *first,
-                       unsigned short *second, int *distance) const;
+    virtual int locate(int index, const CGDrawShapePoint &position, unsigned short &element, unsigned short &first,
+                       unsigned short &second, int *distance) const;
 };
 
 class CGDrawTileSource {
@@ -290,6 +288,11 @@ struct CGDrawTileContent {
         if (!locator)
             hbAssertFailed(78, drawJobFile);
         return locator;
+    }
+    int locate(int index, const CGDrawShapePoint &position, unsigned short &element, unsigned short &first,
+               unsigned short &second) const
+    {
+        return locator()->locate(index, position, element, first, second, 0);
     }
 
     CGDrawTileData *m_data;
@@ -742,11 +745,11 @@ class CGDrawJob {
 public:
     int calcBaseShift(const CGDrawTilePointer &tile, const CGDrawPoint &point, unsigned shift, CGDrawBase *base) const
         __asm__("FUN_09337e78");
-    int findCarPoint(const CGDrawTilePointer &tile, unsigned short *element, unsigned short *first,
-                     unsigned short *second, CGDrawShapePoint *position) const __asm__("FUN_093373b4");
-    int determineCarPos(const CGDrawTilePointer &tile, int *element, int *point, CGDrawShapePoint *position) const
+    int findCarPoint(const CGDrawTilePointer &tile, unsigned short &element, unsigned short &first,
+                     unsigned short &second, CGDrawShapePoint &position) const __asm__("FUN_093373b4");
+    int determineCarPos(const CGDrawTilePointer &tile, int &element, int &point, CGDrawShapePoint &position) const
         __asm__("FUN_09337568");
-    int findSplitPoint(const CGDrawTilePointer &tile, int index, int *element, int *point) const
+    int findSplitPoint(const CGDrawTilePointer &tile, int index, int &element, int &point) const
         __asm__("FUN_09337758");
     int splitRoute(const CGDrawTilePointer &tile, int index, const CGDrawRouteRange &range, CGDrawRouteRange &current,
                    CGDrawRouteRangeList &ranges) const __asm__("FUN_0933ba74");

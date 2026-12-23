@@ -10640,3 +10640,4 @@ split src/MMI3GApplication/mapviewer/CGGRFixedTriangleRasterizer.cc
 split src/MMI3GApplication/mapviewer/CG25DNamingCtrl_doNaming.cc
 split src/MMI3GApplication/mapviewer/CG25DNamingCtrl_init.cc
 split src/MMI3GApplication/mapviewer/CGDrawJob_drawSegments.cc
+split src/MMI3GApplication/mapviewer/CGDrawJob_findCarPoint.cc
