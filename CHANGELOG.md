@@ -2,8 +2,10 @@
 
 ## 2003
 
-- Stock restore zips
+- Android Auto gets speed, gear and parking brake
+- Bluetooth stability fixes
 - Can be installed over a newer release or over itself
+- Stock restore zips
 
 ## 2002
 
