@@ -1535,6 +1535,7 @@
 08100e08 src/SSSProcess/starrec/StarRecRules_ReleaseSlots.c
 08100e50 src/SSSProcess/SAIPDevCBData_2380.c
 08100e88 src/SSSProcess/starrec/StarRecTree_Create.c
+08100f74 src/SSSProcess/starrec/StarRecTree_Add.c
 081014a0 src/SSSProcess/starrec/StarRecTree_Finish.c
 081017c4 src/SSSProcess/starrec/StarRecCodes_Length.c
 081017dc src/SSSProcess/starrec/StarRecCodes_Swap.c
