@@ -4,7 +4,7 @@ Harman's code is built with `-O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-t
 library is `-O2 -fpic`, the FPGA version code (`fmod.c`) the same plus `-fno-unit-at-a-time`. `-fno-crossjumping` shows as repeated epilogues and log calls,
 `-fno-unit-at-a-time` as tables and strings in definition order.
 
-In C: `bitmask.c`, `dx.c`, `module.c`, `info.c`, `sdc_hw.c`, `sdc_card.c`, the identification object (`sdc_ident.c`,
+In C: `bitmask.c`, `dx.c`, `module.c`, `info.c`, `sdc_hw.c`, `sdc_init.c`, `sdc_card.c`, the identification object (`sdc_ident.c`,
 also `-fno-trapping-math`), the driver
 object (`main.c`, `attach.c`, `sim.c`) and the PCI DMA library. The driver object was one file; it is split around the
 parked `sdc_enumerate`. It sees `options` writable (`OPTIONS_OWNER`), every other object `const`.
@@ -28,14 +28,6 @@ bound, a start value from an inline function, the counter preset at its declarat
 
 Ruled out before: all orders and nestings of the `changed` and `present` tests, `continue` against `else`, one inline
 helper for the slot, for creation and for removal with every return value, `__builtin_expect`.
-
-## Parked: `sdc_init` (`0x08046ce0`)
-
-654 of 1472 halfwords in `sdc_init.c`, by position; the instructions are mostly the same. Two causes: the original
-loads the PCI base address into r3/r4 and copies it to r8/r9, and it places the `pciDma_init` branch (DMA channel up
-to 255) far away at `0x080473a0` with the invalid-channel log near at `0x08046fa0`. Ruled out: both `if`/`else`
-orders, range tests, signed casts, a switch with ranges, gotos and a single-pass loop. Unchecked: which value of
-`known->status` is deprecated, problematic and buggy.
 
 ## Parked: `_pcidma_setup_fpga` (`0x080540c0`)
 

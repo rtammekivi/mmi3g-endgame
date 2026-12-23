@@ -10457,3 +10457,12 @@ from the final code.
   sets the result register, if-conversion hoists that set above the test, and the hard-register copy chain r0/`v` ends
   there. In the firmware the path jumps to the one shared `return v;` at the end (`if (v == 0 || v->status != 0) { ... }
   return v;`); the branch target ahead of `mov rN,r0` instead of behind it shows the same (`fmod.c`).
+- **Same instructions, cold blocks in another order** (GCC 3.4 block reordering): the traces are placed by block frequency, so
+  the order of the firmware's cold blocks bounds each branch's probability. Compile with `-dB -db`: `.bbro` lists the trace
+  starts with their keys (the frequency, negated), `.bp` the predictors behind each branch, `predict.def` their rates. Work
+  out which frequency has to change and pick the source that adds or drops that predictor, instead of permuting arms. In
+  `sdc_init` (devb-sdc-hbfpga) one error block stood later than ours, so its test was rarer: the callee's result went
+  through a pointer variable (`p = f(); if (p == NULL)` adds the pointer heuristic, `if (f() == NULL)` does not). That moved
+  every later frequency, and the unrelated-looking swap of two other blocks went away with it.
+- `base + offset` in 64 bits that copies `base` to a new pair and adds the offset to it has the offset in a 64-bit
+  variable of its own (`uint64_t offset = opt->id; pa = base + offset;`).
