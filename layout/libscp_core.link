@@ -487,6 +487,7 @@ object cfgholder_collect .text 0002d8b0 0002d988
 object iscore_sendlistfvresp .text 0002d988 0002da90
 object iscore_sendnestedlistfvresp .text 0002da90 0002dbd0
 object iscore_cbdummy .text 0002dbd0 0002dc10 .rodata 000505d0 000505fc
+object iscore_setdefverstr .text 0002dc10 0002de60 .rodata 000505fc 0005076c
 object iscore_cbcheckabrt .text 0002e438 0002e51c .rodata 00050a78 00050b54
 object iscore_cbgeterrorlist .text 0002eb3c 0002ece8 .rodata 00050efc 000510ac
 object iscore_cbgetwarninglist .text 0002ece8 0002ee94 .rodata 000510ac 00051274
