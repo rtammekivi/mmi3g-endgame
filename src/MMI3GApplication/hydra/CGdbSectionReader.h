@@ -16,6 +16,14 @@ public:
 
 private:
     enum { NoElement = 0xffff };
+    enum {
+        FieldPriority = 0,
+        FieldNameIds = 1,
+        FieldKind = 2,
+        FieldElement = 3,
+        FieldLanguage = 4,
+        FieldEnd = 15
+    };
 
     const char *m_start;
     unsigned short m_count;

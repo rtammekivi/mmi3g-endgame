@@ -29,7 +29,10 @@ struct SGdbTileElement {
         __asm__("FUN_0924f74c");
 
     unsigned char m_type;
-    int m_4[2];
+    short m_2;
+    short m_order;
+    short m_6;
+    int m_8;
     unsigned short m_numberOfPoints;
     short m_nameIndex;
     unsigned char m_nameKind;
