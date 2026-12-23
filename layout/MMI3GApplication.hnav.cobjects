@@ -4408,6 +4408,7 @@ split src/MMI3GApplication/xaclib/xacCountryText.c
 split src/MMI3GApplication/nav/SotPositionQueue_match.cc
 split src/MMI3GApplication/nav/navDebugCommands.cc
 split src/MMI3GApplication/nav/navDebugger.cc
+split src/MMI3GApplication/nav/navVersionMenu.cc
 split src/MMI3GApplication/nav/navModuleStartup.cc
 split src/MMI3GApplication/nav/CNavModuleLauncher.cc
 split src/MMI3GApplication/nav/SotAcdSign.cc
