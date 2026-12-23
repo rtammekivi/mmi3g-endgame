@@ -108,6 +108,7 @@ public:
     CISLitLocation getElementStart() const { return m_elementStart; }
     CISLitLocation getNestedStart() const { return m_nestedStart; }
     CISLitLocation getTextStart() const { return m_textStart; }
+    CISLitLocation getParentLocation() const { return m_parentLocation; }
     CISLitLocation getGroup() const { return m_groupLocation; }
     CISLitLocation getCountry() const { return m_country; }
     CISLitLocation getCity() const { return m_city; }
