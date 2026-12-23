@@ -762,6 +762,7 @@ object cc_init .text 0002a094 0002a220
 object cc_final_error .text 0002a220 0002a2ec
 object cc_reset .text 0002a2ec 0002a3dc
 object cc_deinit .text 0002a3dc 0002a4b0
+object cc_channel_add .text 0002a4b0 0002a788
 object cc_control_value .text 0002a788 0002a7e0
 object cc_sel_value .text 0002a7e0 0002a800
 object cc_input_processed .text 0002a800 0002a8a4
