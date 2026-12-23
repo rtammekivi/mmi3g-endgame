@@ -6,7 +6,7 @@
 #include "CHBList.h"
 
 struct SGMapNameIconEntry {
-    SGMapNameIconEntry() : m_element(0), m_tile(0), m_globalLow(0), m_globalHigh(0), m_priority(0), m_style(0), m_36(0), m_40(0), m_icon(0) {}
+    SGMapNameIconEntry() : m_element(0), m_tile(0), m_globalLow(0), m_globalHigh(0), m_priority(0), m_style(0), m_offset(0, 0), m_icon(0) {}
 
     unsigned short m_element;
     unsigned long long m_tile;
@@ -15,8 +15,7 @@ struct SGMapNameIconEntry {
     int m_globalHigh;
     int m_priority;
     CGMapStylePOI *m_style;
-    int m_36;
-    int m_40;
+    SGMapNamePoint m_offset;
     CGMapNameIcon *m_icon;
 };
 
