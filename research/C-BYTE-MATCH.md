@@ -9808,3 +9808,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   (!recurse(...)) { return 0; }`), not `if (!recurse(...)) return 0;` as the first statement of a branch. Block
   reordering places the block by its predicted frequency; a wrong position shows as hundreds of differing lines, so
   compare the order of calls first (`CASWDLFileCopyThread_resume.cc`).
+- **One call inside the last arm of an `if`/`else if` chain reloads its callee address (`mov.l ...,r0; jsr @r0`)
+  while the calls around it share a register**: that statement stands after the chain with the arm's condition again
+  (`if (reason == 2 && !devices()->count())`). Jump threading puts it into the arm, but at cse1 it starts a block of
+  its own, and gcse leaves it alone because two computations reach it (`CACtrlSoftwareDownload_abort.cc`). The dumps
+  show it: list the insns that load the callee's `symbol_ref` in `.rtl`, `.cse` and `.gcse`.
