@@ -43,10 +43,9 @@ firmware file.
   `0x78dbc`. Functions still raw sit in the C file as `PARK(name);` stubs and `layout/libtools.park` holds one section per
   stub: `@half` ranges of the firmware body with every PLT `bsrf` word written as
   `.long <sym>@PLT-(<fn>+<bsrf address+4-fn start>-(.))` and every GOT slot load word as `.long <sym>@GOT`, because a
-  raw word no C code references would drop its PLT entry or GOT slot and shift the image. Parked and unmatched:
-  `openfile` (`0x2880c`): the body matches, the firmware spills `a` and keeps `name` in r11 and the zero of the
-  write path in r13; ours keeps `a` in r11. The
-  `.rodata` span of the object grows with each function that gets its strings (up to `openfile`'s `opened`).
+  raw word no C code references would drop its PLT entry or GOT slot and shift the image. The
+  `.rodata` span of the object grows with each function that gets its strings (up to `openfile`'s `opened`). The
+  trace helper `FUN_00027568` is `static`: `closefile` matches either way, `openfile` only with it.
 - Channel controller (`0x29a00`-`0x2dcf4`): `cc_ring` holds the ring buffer globals (`.bss` `0x93384`-`0x9339c`, hidden and
   `nocommon` in the firmware's order, because `microsec_diff` and the log macro read `log_level` and `log_clock`). `cc.h`
   has the full layouts with the `volatile` fields, `cc_log.h` the log macro. A 64-bit division is declared

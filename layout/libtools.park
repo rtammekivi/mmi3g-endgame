@@ -251,21 +251,6 @@
 	.long	StarRec_PAL_memset@PLT-(.Lpark39c14+2-(.))
 @word 39cc8
 @half 39ccc 39cf4
-== park/openfile
-@half 2880c 28a08
-	.long	StarRec_PAL_fopen@PLT-(openfile+138-(.))
-@half 28a0c 28a18
-	.long	closefile@PLT-(openfile+210-(.))
-@half 28a1c 28a20
-	.long	read_i4@PLT-(openfile+242-(.))
-@half 28a24 28a28
-	.long	skip_ni4@PLT-(openfile+264-(.))
-	.long	closefile@PLT-(openfile+284-(.))
-@half 28a30 28a40
-	.long	StarRec_PAL_fopen@PLT-(openfile+356-(.))
-@half 28a44 28a50
-	.long	write_i4@PLT-(openfile+426-(.))
-@half 28a54 28a64
 == park/FUN_00012c10
 @half 12c10 12c68
 .Lplt12c68:
