@@ -633,6 +633,8 @@ object utf8_units .text 0001f924 0001f950
 object utf8_count_ucs2 .text 0001f950 0001fa04
 object uniconv_close .text 0001fa04 0001fa68
 object uniconv_init .text 0001fee8 0001ff60
+object uniconv_to_utf8 .text 0001ff60 000201bc
+object uniconv_from_utf8 .text 000201bc 0002049c
 object uniconv_info .text 0002049c 00020514
 object te_realloc .text 00020514 000205c4
 object str_trim .text 000205c4 00020660
