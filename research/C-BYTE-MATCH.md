@@ -9766,3 +9766,13 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   (`bool valid = (a == -1) & (b == -1); if (valid) {...} else if (range test) { valid = true; store(0); ...`). The
   dead assignment leaves no code, but it frees the zero and makes the flag local to its block, which also fixes
   the `movt`/`and` registers. A probe `(flag = 1, cond)` in the `else if` condition shows it at once.
+- Reload registers one step behind the firmware's from some point on (r1, r2, r0 where ours has r2, r0, r1), all code
+  before it equal: ours has one reload more, usually a call address that is a spilled shared pseudo (`mov.l pool,rN`
+  through a reload register) where the firmware's is local to its block. Classic gcse (`-Os`) replaces a second
+  `symbol_ref` load by the first one's register when the first dominates it and is the only one reaching
+  ("GCSE: Replacing the source in insn N with reg M" in the `.gcse` dump). The firmware's first call does not
+  dominate: a flag set in its block and tested afterwards (`bool converted = false; if (length == 6 && scan == 1) {
+  ...; trace.info(...); converted = true; } if (converted) { ... trace.info(...) } else { ... }`) gives a join at gcse
+  time that the bypass pass threads away later, so the final layout is that of the nested form. The first visible
+  sign may be a sched2 swap in the block before (`add #-4,r15` against an `extu.b`): the reload at the block's end
+  uses another register and changes the dependence counts (`-dR -fsched-verbose=6` shows them).

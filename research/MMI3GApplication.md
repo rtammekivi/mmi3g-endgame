@@ -3945,9 +3945,6 @@ Parked functions, with the best attempt and what was ruled out:
 
 ## Bluetooth controller and media services (0x89b0000-0x89cffff)
 
-- createServiceListStream (089cf8e0), 25 words: `add #-4,r15` comes before the `extu.b` of the second UUID byte passed on
-  the stack, and the reload registers rotate from there on. Tried: every spelling of the two byte stores, the bytes passed as
-  expressions, other widths for value/length/index, nested ifs for the length and scan tests.
 - `CMediaLauncherWorker` constructor (089c50dc, `/dev/medialauncher`), 4 words: the base register for the two stores after
   the first `FD_ZERO` (`m_running = 1`, the word after it = 0) is r3 where GCC reloads r2. An inline `FD_SET` helper is right.
   Tried: `timeval`-like structs, initialiser lists, store order, inline `FD_ZERO`, the file handle set in the body.
