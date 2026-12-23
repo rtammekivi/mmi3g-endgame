@@ -3504,6 +3504,10 @@ Parked:
     the result. cse must not know the result is 0 there. Ruled out: `i = 0`, `== 0`, two-return predicates and
     `negate()` on the test, a bool local, empty `do/while (0)` in either branch or before the loop, a reference to the
     result, volatile.
+    A pointer local to the result (`int *status = &result; *status = -3;`) does give the late load, but makes the
+    result a real stack variable ahead of the spilled job pointer (slots 12 and 16 swapped). Reading the result
+    through its address only for the final store (cast, `memcpy` of one byte, inline helpers by pointer or by
+    reference) changes nothing.
   - `08521f3e` (`dataSetChecksum(data, size)`): sum of the bytes, every second one times 13; the toggled flag and the next
     pointer are computed at the top and copied at the bottom, with the sum in `r7`; ours updates them in place with the
     sum in `r0`. Ruled out: old/new flag locals, `for` steps, `bool`/`int` flag, conditional expression, `switch`.
