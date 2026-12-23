@@ -5,6 +5,7 @@
 extern const char dbmGetFirstTmcPrioText[] __asm__("s_09884ea0");
 extern const char dbmGetLastTmcPrioText[] __asm__("s_09884f50");
 extern const char dbmGetNextTmcPrioText[] __asm__("s_09885000");
+extern const char dbmGetReverseNextTmcText[] __asm__("s_098850b0");
 extern const char dbmAddEntryToTmcText[] __asm__("s_09885338");
 
 int getFirstTable(const STmcPriorityList *list, unsigned int *index, STmcTableRequest *request)
@@ -44,6 +45,23 @@ int getNextTable(const STmcPriorityList *list, unsigned int *index, STmcTableReq
         *index = next;
         *request = list->m_requests[next];
         return 0;
+    }
+    return -1;
+}
+
+int getPreviousTable(const STmcPriorityList *list, unsigned int *index, STmcTableRequest *request)
+{
+    if (__builtin_expect(!list || !index || !request, 0)) {
+        navTrace(xacTraceChannel, dbmGetReverseNextTmcText, -1, 139);
+        return -1;
+    }
+    if (*index) {
+        unsigned int previous = *index - 1;
+        *index = previous;
+        if (previous < MAX_REQUESTS && previous < list->m_count) {
+            *request = list->m_requests[previous];
+            return 0;
+        }
     }
     return -1;
 }
