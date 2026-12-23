@@ -551,6 +551,7 @@ object strstore_send .text 00037788 00037818
 object speechapiserver_free .text 00037b20 00037c44
 object speechapiserver_deinit .text 0003801c 00038110
 object speechapiserver_setrouter .text 00038110 00038130
+object speechapiserver_run .text 00038130 000381e8
 object speechapiserver_stop .text 00038358 00038400
 object msg_dispose .text 00038400 00038470
 object pool_push .text 000384e4 00038540

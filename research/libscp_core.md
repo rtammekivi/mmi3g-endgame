@@ -207,9 +207,6 @@ generated from the firmware file.
   comma separated field and returns it through `outA`/`outB`): the draft with a `done` flag has the right blocks but `ret`
   sits in `r5` and the counters in `r4`/`r9`, where ours put them in callee-saved registers; the original's `*pp = NULL;
   *len = 0;` at the end is a `clrt; movt r0` zero.
-- `SpeechApiServer_Run` (`0x38130`): matches except that the original has `ret` in `r11` with a `mov r9,r10` copy of
-  the server loaded from for `data`, and the `mov #5,r1` failure flag set ahead of the load; ours has `ret` in `r10`
-  and `srv` in `r11` (`srv` declared first, `__asm__ ("" : "+r" (srv))` and a `goto` out of the loop tried).
 - `FUN_0000c5e4`: only read, not matched. Parameters and loop counters in the frame (`mov.l r5,@(4,r14)`) are spills of a function that uses all six callee-saved registers; plain locals reproduce them (`ConfigMgr_GetPrefixElem`).
 - `CDChannel_Init` (`0x11d5c`): every block matches (`CiRouter` fields `0`..`28`, hidden `FUN_00011b0c`/`b44`/`c20`/`c94` addresses as `@GOTOFF`); the original stores `ident` (`@24`) before `state` (`@28`) and `a14` (`@20`) in the `SSSConfigMgr_Request` call's slots, ours emits `state`, `a14`, `ident` for any source order and for a `long ident` field.
 - `GCFRouter_RemoveChannel` (`0xb6e4`), `ConfigMgr_GetValueArrayEx`, `FUN_000108c4` (jump table over the `ConfigMgr_LoadFile` result): read, not drafted (callees in other objects, recursion or a result switch).
