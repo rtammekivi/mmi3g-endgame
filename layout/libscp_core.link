@@ -336,6 +336,7 @@ object cdispatcher_send .text 000141d0 000143a4 .rodata 00042f40 00043098
 object cdispatcher_addcallmsglistener .text 000143a4 000145ec .rodata 00043098 00043150
 object cdispatcher_addcallmsgnotification .text 000145ec 00014730 .rodata 00043150 000431e0
 object cdispatcher_listen .text 00014730 000148a4 .rodata 000431e0 0004326c
+object cdispatcher_addctrlmsglistener .text 000148a4 0001497c .rodata 0004326c 00043330
 object cdispatcher_predeinit .text 0001497c 00014a20 .rodata 00043330 000433ac
 object cdispatcher_getsvcconfig .text 00014a20 00014b30 .rodata 000433ac 00043470
 object cdispatcher .text 0001516c 000152c8

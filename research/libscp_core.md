@@ -197,10 +197,6 @@ generated from the firmware file.
   guards is two `if (...) return 2;` statements, `||` puts the return block between them.
 ## Parked
 
-- `CDispatcher_AddCtrlMsgListener` (`0x148a4`): block order (calloc failure, `service not registered`, the list insert
-  falling into the epilogue) comes out with `goto add;` / `goto done;`, but the original's `bt.s` slot holds the
-  calloc's `mov #1,r4` and its not-registered block loads the string before `mov r12,r5`; ours puts `mov r12,r5` in the
-  slot (35 bytes differ).
 - `ConfigMgr_DeInit` (`0x1068c`): all but the section loop matches; the original keeps the chain in `r1` with
   `mov.l @r1,r5` ahead of the pool load, ours uses `r5` for the section and the load lands in the `bsrf` slot.
 - `FUN_00038470` (pool pop-tail under the mutex): 3 bytes; the original has `mov r1,r2` in the `bt.s` slot before
