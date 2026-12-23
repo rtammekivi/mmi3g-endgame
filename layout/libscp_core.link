@@ -547,6 +547,7 @@ object eventmgr_newevtitem .text 000363e0 00036620 .rodata 0005522c 00055404
 object eventmgr_registerevent .text 00036620 000366e8 .rodata 00055404 000554cc
 object eventmgr_removedest .text 00036a08 00036b4c .rodata 00055654 00055794
 object eventmgr_chkremoveevt .text 00036b4c 00036c40 .rodata 00055794 000558bc
+object eventmgr_deregisterevent .text 00036c40 00036d70 .rodata 000558bc 000559d0
 object gcfstrarray .text 00036d70 000376b8
 object free_if_empty .text 000376b8 000376f4
 object waitpool_add .text 000376f4 00037788
