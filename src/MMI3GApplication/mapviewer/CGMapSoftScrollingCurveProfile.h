@@ -28,6 +28,15 @@ public:
     void setAngle(const double &angle) __asm__("FUN_0935fb3c");
     void setSpeed(const unsigned short &speed) __asm__("FUN_0935fc08");
     void setAcceleration(double acceleration) __asm__("FUN_0935fcfc");
+    double angle() const { return m_angle; }
+    void setInterval(double interval) { m_interval = interval; }
+    void reset()
+    {
+        m_time = 0;
+        m_isFullSpeed = 0;
+        m_offset.m_x = 0;
+        m_offset.m_y = 0;
+    }
 
 protected:
     double m_angle;
@@ -43,6 +52,7 @@ protected:
 
 class CGMapSoftScrollingCurveProfileParabola : public CGMapSoftScrollingCurveProfile {
 public:
+    CGMapSoftScrollingCurveProfileParabola();
     virtual ~CGMapSoftScrollingCurveProfileParabola();
     virtual const CGMapScrollOffset &getOffset() __asm__("FUN_0935f800");
 };

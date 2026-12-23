@@ -10744,3 +10744,7 @@ split src/MMI3GApplication/mapviewer/CGMapViewportHandler.cc
 split src/MMI3GApplication/mapviewer/CGMapViewportTransition.cc
 split src/MMI3GApplication/mapviewer/CGMapTransitionProfile.cc
 split src/MMI3GApplication/mapviewer/CGMapSoftScrollingCurveProfile.cc
+split src/MMI3GApplication/mapviewer/CGMapSoftScrollingCurveController.cc
+split src/MMI3GApplication/mapviewer/CGMapRotation.cc
+split src/MMI3GApplication/mapviewer/CGMapRotator.cc
+split src/MMI3GApplication/mapviewer/CGMapRedrawer_startRedraw.cc
