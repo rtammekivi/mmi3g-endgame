@@ -9763,3 +9763,25 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   call and again on its skip path, `mov #0,r1` in the delay slot of the success branch): the helper has `int ret;`
   without an initialiser, `ret = 3;` as the last statement of every failing arm and `else ret = 0;`. `int ret = 0;`
   at its top keeps `ret` live across the calls and costs a callee-saved register (SSSProcess `DSR_SetStarRecParams`).
+- **A store placed before the copy of a call's result** (`tst r0,r0; mov.l r0,@(8,r8); bt.s L; mov r0,r9` where ours has
+  the `mov` first, or the field's base register taken from r0 before the call instead of from the saved pointer after
+  it): the result is assigned to the field and the local is read back from it, `codec->rates = calloc(...); rates =
+  codec->rates;`, not `rates = calloc(...); codec->rates = rates;` (SSSProcess `EncoderWav_Create`, `FrameStore_Create`).
+- **A field reloaded after each defaulted value** (`mov.l @(52,r9),r1` again behind every `x > 0 ? x : default`): each
+  default is an `if`/`else` with the store in both arms, which ends the cse path; `?:` keeps one store and one load
+  (SSSProcess `DecoderWav_Create`).
+- **Small constants shared between `mov.l` and `mov.w` stores** (`mov #1,r7` feeding both): cse reuses an SImode
+  constant register for a later HImode store but not the other way round, so in the source the `int` fields come first.
+  The firmware's order of the stores is sched2's and does not show it: search the block orders with `funcheck`, then
+  the order inside the block that carries the constants (SSSProcess `FrameStore_Create`: 1680 orders, then 720).
+- **A parameter that loses its callee-saved register to a shorter-lived pseudo**: move its last use up. Its live length
+  is counted before sched2, which sinks plain stores (`store->size = size`) to the end of the block either way, so
+  the source position does not show in the code. The same holds for an error exit used once: two source copies of
+  `Destroy(out); return ERR;` give `out` one reference more and are crossjumped after reload.
+- **Sibling guards differ in their grouping.** `if (a == 0 || b == 0) ret = 1;` (`tst; movt; tst; movt; or`) and one
+  `else if` arm per test (`bt`/`bf` chain) both occur among the codec wrappers, and so do `codec = 0; *out = codec;`
+  and `*out = 0;` at the end of the cleanup (`mov #0,r9; mov.l r9,@r12` against `mov #0,r1`). The grouping also sets
+  the order `ret` and the object get their registers: with the joined guard `int ret = 0;` is declared first.
+- **A redundant `mov #1,r8` kept ahead of a call** when the delay slot of the previous branch already set it: ce2 has
+  speculated `ret = 1` of two failed checks above their branches. postreload removes the second unless a label or a
+  clobber separates them, so a draft that loses it differs in what reaches that block, not in the assignment.
