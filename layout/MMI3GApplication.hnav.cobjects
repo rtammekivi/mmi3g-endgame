@@ -9454,6 +9454,7 @@ split src/MMI3GApplication/navcore/names/streetNameText.cc
 split src/MMI3GApplication/navcore/names/roadShieldAdd.cc
 split src/MMI3GApplication/navcore/names/navNoteDecode.cc
 split src/MMI3GApplication/navcore/names/wayNameFormat.cc
+split src/MMI3GApplication/navcore/names/navNoteCode.cc
 split src/MMI3GApplication/navcore/sop/CISPosKernelData.cc
 split src/MMI3GApplication/navcore/sop/CISPosKernelMotion.cc
 split src/MMI3GApplication/navcore/sop/CISPosKernelStates.cc
