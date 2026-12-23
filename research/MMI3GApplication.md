@@ -2818,6 +2818,15 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   and keeps `timeChanged` in `r4`; ours swaps `r4`/`r5`. The last call needs `int sent = 1; sent &= attribute.send(0, -1);`,
   the two validity tests separate `if`s. Ruled out: operand order, by-value, by-reference and pointer getters, `== 1`/`> 0`
   tests, `bool`/`unsigned` flags, all declaration orders.
+  Retry 881 (rewritten from the listing, 14 lines): both validities are read into locals before the first test (date
+  validity, date reference, time validity, time reference; any other order costs 2 to 30 lines). `&time.m_minute` is gcse's
+  own pseudo for the minute compare and the `!= 0` test (3 references over 52 instructions), `timeChanged` has 4 over 98.
+  Global alloc hands out `r7`, `r6`, `r5`, `r4` in priority order: the firmware ranks the address above `timeChanged`,
+  ours below. The firmware also copies the `cmp/pl` of `dateChanged` into the slots of both branches before it, ours
+  fills neither, so its branch probabilities there differ (ours: `timeChanged > 0` 79% true, minute test 50%). Ruled
+  out: 162 spellings of the minute and hour compares (members, getters, a reference local, swapped operands), 64 ways
+  to set the two flags (`if`, `if`/`else`, `?:`, the condition itself, inverted, `++`), the reference locals in three
+  places, the condition as an early `return`, with De Morgan, as an `int` local, with `!= 0` and `>= 1`.
 - `089995fc` (`CTelephonyActionHandlerImpl::check_lockState`): in the `else` path the original reloads the device's status
   pointer from `m_device`, ours keeps it from the first test. A `volatile` read of the pointer in both blocks leaves only the
   schedule of the validity load. Ruled out: device and status locals and references, getters, reassigned status pointer.
