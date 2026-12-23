@@ -63,3 +63,12 @@ extern int StarRecUniConv_XToUTF8(int conv, const char *s, char **out, unsigned 
 extern int StarRecUniConv_GetErrorPosition(int conv, int *line, int *pos);
 extern int StarRec_PAL_strncmp(const char *a, const char *b, unsigned n);
 extern int StarRec_PAL_atoi32(const char *s);
+extern int StarRec_IoModeGet(int io, int *mode);
+extern int StarRec_IoFormatGetCharSize(int io, int *size);
+extern int StarRec_IoHeaderGet(int io, int *a, int *b, int *c, const char **enc, char **s);
+extern void *internStarRec_PAL_calloc(unsigned n, unsigned size);
+extern void *hash_new(int a, int b) __asm__("FUN_000174b0");
+extern void *stringpool_newEx(int a, int b);
+extern char *StarRec_PAL_strncat(char *d, const char *s, unsigned n);
+extern char *StarRec_PAL_strchr(const char *s, int c);
+extern int StarRecSCF_Close(struct SCF *h);

@@ -468,7 +468,157 @@ int StarRecSCF_Close(struct SCF *h)
     return rc;
 }
 
-PARK(FUN_00012e2c);
+#define SCF_OPEN_ERROR(msg, size, text)              \
+    do {                                             \
+        if (msg != 0) {                              \
+            if (size != 0) {                         \
+                StarRec_PAL_strncpy(msg, text, size); \
+                msg[size - 1] = 0;                   \
+            }                                        \
+        }                                            \
+    } while (0)
+
+static inline int scf_read_header(struct SCF *h)
+{
+    int rc = 6;
+
+    if (StarRec_IoHeaderGet(h->io, &h->h36, &h->h40, &h->h44, (const char **)&h->h48, (char **)&h->h52) == 0) {
+        rc = 0;
+        h->h56 = 0;
+        h->line++;
+        if (h->h52 != 0) {
+            char *p = (char *)h->h52 + StarRec_PAL_strlen((char *)h->h52) - 1;
+
+            while ((*p == ' ' || *p == '\t') && p != (char *)h->h52)
+                *p-- = 0;
+            p = (char *)stringpool_add(h->e.spool, (char *)h->h52);
+            if (p == 0) {
+                rc = 7;
+                StarRec_PAL_strcpy(h->e.msg, s_not_enough_memory);
+            } else {
+                h->h52 = (int)p;
+                p = StarRec_PAL_strchr(p, '_');
+                if (p != 0) {
+                    *p++ = 0;
+                    h->h56 = (int)p;
+                }
+            }
+        }
+    }
+    return rc;
+}
+
+int FUN_00012e2c(struct SCF **out, int io, const char *tab, char *msg, int size, int e)
+{
+    int rc;
+    struct SCF *h = 0;
+    int st;
+
+    if (io == 0) {
+        SCF_OPEN_ERROR(msg, size, s_invalid_io_handle);
+        rc = 2;
+    } else {
+        struct SCF *n = internStarRec_PAL_calloc(1, 144);
+
+        rc = 7;
+        h = n;
+        if (n != 0) {
+            h->io = io;
+            h->e.e4 = e;
+            h->kind28 = 0;
+            h->e.wcap = 1024;
+            h->e.wbuf = internStarRec_PAL_calloc(1024, 1);
+            if (h->e.wbuf != 0) {
+                rc = 0;
+                if (tab != 0) {
+                    h->f60 = internStarRec_PAL_malloc(StarRec_PAL_strlen(tab) + 1);
+                    if (h->f60 == 0)
+                        rc = 7;
+                    else
+                        StarRec_PAL_strcpy(h->f60, tab);
+                }
+                if (rc == 0) {
+                    st = StarRec_IoModeGet(h->io, &h->kind8);
+                    if (st != 0) {
+                        SCF_OPEN_ERROR(msg, size, s_unable_to_get_open);
+                        rc = 6;
+                    } else {
+                        if (h->kind8 == 1) {
+                            st = StarRec_IoFormatGetCharSize(h->io, &h->csize);
+                            if (st != 0) {
+                                SCF_OPEN_ERROR(msg, size, s_unable_to_get_character);
+                                rc = 6;
+                            }
+                        }
+                        if (st == 0) {
+                            if (h->kind8 != 1 && h->kind8 != 4) {
+                                SCF_OPEN_ERROR(msg, size, s_invalid_open_mode_detected);
+                                rc = 9;
+                            } else {
+                                int w = 1;
+                                h->e.e72 = 1024;
+                                if (h->csize == 2)
+                                    w = 4;
+                                else if (h->csize == 1)
+                                    w = 2;
+                                h->e.cap = h->e.e72 * w;
+                                h->e.e68 = internStarRec_PAL_calloc(h->e.cap, 1);
+                                if (h->e.e68 == 0) {
+                                    rc = 7;
+                                } else if (h->e.e12 = 1024, (h->e.msg = internStarRec_PAL_calloc(h->e.wcap, 1)) == 0) {
+                                    rc = 7;
+                                } else if ((h->e.w92 = (int)hash_new(3, 1)) == 0) {
+                                    rc = 7;
+                                } else if ((h->e.p96 = hash_new(3, 1)) == 0) {
+                                    rc = 7;
+                                } else if ((h->e.spool = stringpool_newEx(18, 100)) == 0) {
+                                    rc = 7;
+                                } else {
+                                    h->sep = ';';
+                                    if (h->kind8 == 1) {
+                                        st = scf_read_header(h);
+                                        rc = st;
+                                        if (st == 0) {
+                                            st = StarRecUniConv_Init(&h->e.conv, (const char *)h->h48, h->f60, 0, e);
+                                            if (st != 0) {
+                                                if (st == 0x510) {
+                                                    rc = 7;
+                                                } else {
+                                                    if (msg != 0) {
+                                                        if (size != 0) {
+                                                            StarRec_PAL_strncpy(msg, s_invalid_charset, size - 1);
+                                                            StarRec_PAL_strncat(msg, (const char *)h->h48, size - StarRec_PAL_strlen(msg) - 1);
+                                                            StarRec_PAL_strncat(msg, s_specified, size - StarRec_PAL_strlen(msg) - 1);
+                                                            msg[size - 1] = 0;
+                                                        }
+                                                    }
+                                                    rc = 16;
+                                                }
+                                            } else {
+                                                h->kind28 = 2;
+                                            }
+                                        } else {
+                                            SCF_OPEN_ERROR(msg, size, s_invalid_header_definition_in);
+                                        }
+                                    } else if (h->kind8 == 4) {
+                                        h->kind28 = 1;
+                                        rc = 0;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (rc != 0) {
+                StarRecSCF_Close(h);
+                h = 0;
+            }
+        }
+    }
+    *out = h;
+    return rc;
+}
 
 extern int scf_open_core(void *a, int b, int c, int d, int e, int f) __asm__("FUN_00012e2c");
 extern int StarRecUniConv_SetFlag(int h, int f);
