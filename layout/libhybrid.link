@@ -341,6 +341,7 @@ object hgjheaprun .text 00040d9c 00040dc0
 object hgjheapinit .text 00040dc0 00040ec4
 object vgheapcall .text 00040ec4 00040ee4
 object hgjheapfind .text 00040ee4 00040fac
+object hgjheapalloc .text 00041268 00041ab0
 object hgjheaprealloc .text 00041ab0 00041b98
 object hgjpool .text 00041b98 00041cb0
 object vgfill .text 00041cb0 00041d14

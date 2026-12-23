@@ -10,8 +10,8 @@ typedef struct HGBlock {
     int link;
 } HGBlock;
 
-extern void *hgHeapAlloc(void *heap, unsigned int size) __asm__("FUN_00041268");
-extern void hgHeapFree(void *heap, void *p) __asm__("FUN_00041778");
+extern void *hgHeapAlloc(void *heap, unsigned int size);
+extern void hgHeapFree(void *heap, void *p);
 
 static __inline__ HGPool *hgBlockPool(const int *link)
 {
