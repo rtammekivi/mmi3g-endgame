@@ -5435,6 +5435,10 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   block the scratch registers rotate differently, and in the block of the created POI the state is stored before the address of the type is
   computed. Ruled out: store orders, element and tile locals, loop and index types, references, literal zeros in the inline
   `classify`, about 200 variants in all.
+- `09282374` (`CGMapNameCollection::nextPresorted`): 2 of 1690 lines: in the line case the firmware reloads `view` before it stores `to.m_y`, ours
+  after it. The candidate source of `startTile` (`CGMapNameCollection_sorted.cc`) is shared with an `isStarted` argument of 1, the
+  first `describe` goes through `CGNamingTileDataPtr::describe`, and the style's `textSize` returns an `int`. Ruled out: 40 forms of the two
+  points (constructors, fields, helpers, structs), copies of `view`, forms of the difference.
 - `09280c18` (`CGMapNameCollection::setTiles`): first draft only, about 310 of 695 lines (698 instructions against 695). The structure is right: two
   passes over the current tiles and the requests, compared by kind first, then by 64-bit id, with kind 4 as the default for
   an index out of range; `isKept` is `i >= 0` of the inner loop's counter. The frame is 4 bytes too small (`this` in r12, not

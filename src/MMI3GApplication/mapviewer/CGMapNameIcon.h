@@ -79,13 +79,19 @@ struct SGMapNameLocation {
     int m_type;
 };
 
-struct SGMapNameSource {
+struct SGMapSourceHead {
+    int m_0;
+};
+
+struct SGMapFoundName {
+    unsigned m_id;
+    unsigned m_type;
+};
+
+struct SGMapNameSource : SGMapSourceHead, SGMapFoundName {
     SGMapNameSource();
     ~SGMapNameSource();
 
-    int m_0;
-    unsigned m_id;
-    unsigned m_type;
     CGMapStylePOI *m_style;
     CGMapNameText *m_text;
     unsigned m_textPriority;

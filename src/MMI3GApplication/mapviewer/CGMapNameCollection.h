@@ -68,18 +68,6 @@ struct SGMapNameMarker {
     int m_isPlaced;
 };
 
-struct SGMapSourceHead {
-    int m_0;
-};
-
-struct SGMapFoundName {
-    unsigned m_id;
-    unsigned m_type;
-};
-
-struct SGMapFoundSource : SGMapSourceHead, SGMapFoundName {
-};
-
 struct SGMapNamePlace {
     const int &x() const { return m_x; }
     int y() const { return m_y; }
@@ -253,21 +241,22 @@ public:
     ~CGMapVisibleArea();
 };
 
-class CGMapNameTextSource {
+class CGMapNameTextSource : public SGMapFoundName {
 public:
     CGMapNameTextSource();
     ~CGMapNameTextSource();
 
-private:
-    int m_0[5];
+    CGMapNameElementStyle *m_style;
+    CGMapNameText *m_text;
+    SGMapNameCandidate *m_candidates;
 };
 
-class CGMapStyleFilling {
+class CGMapStyleFilling : public SGMapFoundName {
 public:
     virtual ~CGMapStyleFilling();
 
-private:
-    int m_4[4];
+    CGMapNameText *m_text;
+    SGMapNameCandidate *m_candidates;
 };
 
 class CGMapNameIconSource : public CGMapStyleFilling {
@@ -275,9 +264,8 @@ public:
     CGMapNameIconSource();
     virtual ~CGMapNameIconSource() {}
 
-private:
-    int m_20;
-    short m_24;
+    CGMapNameElementStyle *m_style;
+    unsigned short m_signType;
 };
 
 class CGMapNameAreaSource : public CGMapStyleFilling {
@@ -285,8 +273,10 @@ public:
     CGMapNameAreaSource();
     virtual ~CGMapNameAreaSource() {}
 
-private:
-    int m_20[4];
+    CGMapNameElementStyle *m_style;
+    int m_length;
+    int m_28;
+    int m_height;
 };
 
 class CGMapNameMutex {
