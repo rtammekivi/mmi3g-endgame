@@ -35,6 +35,7 @@ object get_data .text 00005674 00005770
 object set_data .text 000078e0 00007a10
 object copy_bufs .text 0000ad78 0000ae54
 object power_step .text 0000f568 0000f5e0
+object set_range_param .text 0000f78c 0000f904
 object field_ptr_218 .text 0000f904 0000f934
 object ring_correct .text 0000fb90 0000fcf0
 object ring_adapt .text 0000fcf0 0000fdd4
