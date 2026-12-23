@@ -771,6 +771,7 @@
 080a4a08 src/SSSProcess/EncoderWbe11_1410.c
 080a4a30 src/SSSProcess/starrec/PdbLayout_Init.c
 080a4b1c src/SSSProcess/EncoderWbe11_ReadF36.c
+080a4b40 src/SSSProcess/starrec/Pdb_Write.c
 080a4ff0 src/SSSProcess/gdmres/GdmRes_StartDebug.c
 080a5070 src/SSSProcess/gdmres/GdmRes_CreateDynamic.c
 080a50c8 src/SSSProcess/gdmres/GdmRes_SetBreaks.c
