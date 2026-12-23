@@ -1118,6 +1118,7 @@
 080db31c src/SSSProcess/stts/SttsJob_Finish.c
 080db444 src/SSSProcess/stts/SttsOutput_Close.c
 080db4f8 src/SSSProcess/stts/SttsOutput_Write.c
+080db738 src/SSSProcess/starrec/DecoderTts_Thread.c
 080dbc5c src/SSSProcess/starrec/DecoderTts_Create.c .rodata=08164848
 080dc018 src/SSSProcess/stts/SttsJob_Start.c
 080dc170 src/SSSProcess/STTS_Return0.c
