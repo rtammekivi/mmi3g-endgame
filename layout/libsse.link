@@ -59,6 +59,7 @@ object init_types4 .text 00011150 00011248
 object release_obj10 .text 00011248 0001131c
 object init_limits .text 0001131c 00011344
 object frame_step .text 00011774 0001196c
+object get_delay_param .text 0001196c 00011ac4
 object set_delay_param .text 00011ac4 00011c08
 object field_ptr_50 .text 00011c08 00011c34
 object init_types5 .text 00011d9c 00011e84
@@ -211,6 +212,7 @@ object field_ptr_9c .text 00028b44 00028b74
 object release_slots .text 00028f34 00028fdc
 object clamp_adapt .text 00028fdc 0002907c
 object init_adapt .text 0002907c 00029140
+object get_coupling_param .text 00029fa8 0002a098
 object set_level_pair .text 0002a098 0002a170
 object field_ptr_190 .text 0002a170 0002a1a0
 object export_shorts .text 0002a1a0 0002a294
@@ -235,6 +237,7 @@ object init_types15 .text 0002f264 0002f404
 object field_ptr_168 .text 0002f7c8 0002f7f8
 object release_obj3 .text 0002f7f8 0002f8b8
 object peak_check .text 0002f8b8 0002f9a8
+object get_mode_param .text 0003096c 00030a24
 object vec_mag2 .text 00030a24 00030a74
 object vec_mag2_acc .text 00030a74 00030ac8
 object mag2_sum .text 00030ac8 00030b1c

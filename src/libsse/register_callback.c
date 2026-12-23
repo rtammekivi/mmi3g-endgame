@@ -1,4 +1,4 @@
-#include "../../src/libsse/sse.h"
+#include "sse.h"
 
 typedef struct {
     void *info;
