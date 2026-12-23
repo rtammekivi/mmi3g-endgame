@@ -9766,3 +9766,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - GCC 3.4 `-O0` puts tentative definitions in `.bss` in order of first use, with `-fno-common` too. `= 0` / `= { 0 }`
   keeps them in `.bss` in definition order. A gap from an 8-aligned global needs `aligned(8)`, which aligns the whole
   section: give the globals before it to another object of the link.
+- **A member pointer kept in a register pair (`mov.l @r1,r9; mov.l @(4,r1),r10`) and called with `mov #1,r1; and rFn,r1`**:
+  hold it as a `long long`, copy it in the call's block into a `const union { long long; struct { int entry, delta; }; }` and
+  write the conditional call on the union's parts. A struct or union variable goes to the frame, shifts of the `long long`
+  or two `int` locals swap the callee-saved registers (srv_drivehandler `hb/CHBWDogCheck.cc`, 28 to 0).

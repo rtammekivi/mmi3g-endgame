@@ -178,3 +178,7 @@ split src/srv_drivehandler/hb/hbOpenTracePersistence.cc
 split src/srv_drivehandler/hb/hbReadLine.cc
 split src/srv_drivehandler/hb/hbTraceScopeSort.cc
 split src/srv_drivehandler/hb/hbTraceToSystemLog.cc
+split src/srv_drivehandler/hb/CHBEventQueue.cc
+split src/srv_drivehandler/hb/CHBRootServiceStub.cc
+split src/srv_drivehandler/hb/CHBWDogCheck.cc
+split src/srv_drivehandler/hb/CIODevice.cc

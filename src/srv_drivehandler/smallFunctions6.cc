@@ -93,7 +93,6 @@ void copy0806cad4(char *d, const char *s)
 
 struct K0805963c { int m0; int m4; int m8; };
 bool valid08059380(int *p) __asm__("FUN_08059380");
-bool valid0805963c(K0805963c *k) __asm__("FUN_0805963c");
 bool valid0805963c(K0805963c *k)
 {
     if (k->m8 == -1)
