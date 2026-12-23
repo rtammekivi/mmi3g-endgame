@@ -31,7 +31,10 @@ struct SMemoryChain {
 };
 
 struct SNavDatabase {
-    int m_0[4];
+    int m_0[2];
+    short m_isValid;
+    short m_10;
+    int m_12;
     char m_language[4];
     SChunkList m_kept;
     SChunkList m_visited;

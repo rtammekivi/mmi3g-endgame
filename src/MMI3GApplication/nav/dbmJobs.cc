@@ -619,7 +619,7 @@ void runDatabaseTask()
             navTrace(*(const CNavTraceChannel *)0, startSpecialJobPrepareFullText);
             prepareTmcTables();
             int usedVersion = databaseVersion();
-            if (!*(short *)&navDatabase->m_0[2])
+            if (!navDatabase->m_isValid)
                 loadDatabaseHeader();
             navTrace(*(const CNavTraceChannel *)0, acdbmPrepareFullStartFeText, loadNeighbours());
             if (usedVersion != databaseVersion()) {
