@@ -29,6 +29,10 @@ public:
     virtual int openDatabase() __asm__("FUN_08f0d9d8");
     virtual void closeDatabase() __asm__("FUN_08f0d928");
     virtual int handleRequest(CNavDataQueue *queue) = 0;
+    virtual int checkRequest(CNavDataQueue *queue);
+    virtual int handleStatus(CNavDataQueue *queue);
+    virtual void cancel();
+    virtual int getDelay();
 
     void *getRequest(CNavDataQueue *queue) __asm__("FUN_08f0cad8");
     void *getNextRequest(CNavDataQueue *queue) __asm__("FUN_08f0da34");

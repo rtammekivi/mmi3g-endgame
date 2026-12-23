@@ -1,10 +1,13 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/nav -Isrc/MMI3GApplication/tmc */
-/* asmtree-syms: _ZN12CLimFunctionC2EP13SNavDataQueueS1_iiP15CLimPoiSearcher=0x08f03f14 _ZN16CLimDescriptionsC1Ev=0x0938bff4 _ZN16CLimDescriptionsD1Ev=0x0938c01c memset=0x0804b7cc strcpy=0x08048cd0 _ZN11CLimListGetC1EP13SNavDataQueueS1_iiP15CLimPoiSearcher=0x08f033b4 _ZTV11CLimListGet=0x0991d3a8 __movstrSI12_i4=0x0804d180 _ZN14CLimPartWriterC1Ev=0x0938ad8c */
+/* asmtree-syms: _ZN12CLimFunctionC2EP13SNavDataQueueS1_iiP15CLimPoiSearcher=0x08f03f14 _ZN16CLimDescriptionsC1Ev=0x0938bff4 _ZN16CLimDescriptionsD1Ev=0x0938c01c memset=0x0804b7cc strcpy=0x08048cd0 sprintf=0x0804bf58 sscanf=0x0804b4d8 _ZN11CLimListGetC1EP13SNavDataQueueS1_iiP15CLimPoiSearcher=0x08f033b4 _ZTV11CLimListGet=0x0991d3a8 __movstrSI12_i4=0x0804d180 _ZN14CLimPartWriterC1Ev=0x0938ad8c */
 #pragma interface
 #include "CLim.h"
+#include "../isdb/CISLitColumns.h"
 
 extern "C" void *memset(void *target, int value, unsigned size);
 extern "C" char *strcpy(char *target, const char *source);
+extern "C" int sprintf(char *text, const char *format, ...);
+extern "C" int sscanf(const char *text, const char *format, ...);
 
 extern const char s_noList[] __asm__("s_0991d3ec");
 extern const char s_errorSent[] __asm__("s_0991d3f4");
@@ -12,6 +15,9 @@ extern const char s_entry[] __asm__("s_0991d434");
 extern const char s_resultSent[] __asm__("s_0991d444");
 extern const char s_init[] __asm__("s_0991d478");
 extern const char s_lwtResult[] __asm__("s_0991d4a0");
+extern const char s_number[] __asm__("s_0991d4cc");
+extern const char s_optionFormat[] __asm__("s_0991d4d0");
+extern const char s_sendError[] __asm__("s_0991d4dc");
 extern const char s_status[] __asm__("s_0991d514");
 
 struct STmcPosition {
@@ -76,6 +82,7 @@ private:
 
 extern const STmcPosition tmcNoPosition __asm__("d_0943586c");
 
+unsigned readMask(const char *text) __asm__("FUN_0938af90");
 const char *getText(const SLimPart *part) __asm__("FUN_08f03332");
 unsigned getFlags(const SLimPart *part) __asm__("FUN_08f03342");
 const SLimPart *getNextPart(const SLimPart *part) __asm__("FUN_08f03354");
@@ -94,6 +101,8 @@ public:
     void sendResult(int options) __asm__("FUN_08f03700");
     int initResult(unsigned number) __asm__("FUN_08f03800");
     int handleLwtResult(SLimJob *job) __asm__("FUN_08f0388c");
+    int getOption(SLimJob *job, int key, char *target, int size) __asm__("FUN_08f03a3c");
+    int handleRequest(const SLimListRequest *request, SLimJob *job) __asm__("FUN_08f03b60");
     void sendListGetStatus(const SLimJob *job, const SLimListInfo *info) __asm__("FUN_08f03e44");
 
 private:
@@ -285,4 +294,96 @@ void CLimListGet::sendListGetStatus(const SLimJob *job, const SLimListInfo *info
         navQueue_commit(m_results, sizeof(SLimListStatusMessage));
         navTrace(&limTrace, 3, s_status, status->m_number, status->m_handle, status->m_direction, status->m_state);
     }
+}
+
+int CLimListGet::getOption(SLimJob *job, int key, char *target, int size)
+{
+    int result = -1;
+    if ((target && size > 0) != 0) {
+        char text[128];
+        if (job->m_filter.getText(267, text, sizeof(text))) {
+            const char *position = text;
+            while (*position) {
+                while (*position && (*position == ' ' || *position == '\t') != 0)
+                    position++;
+                int number;
+                if (sscanf(position, s_number, &number) == 1 && key == number) {
+                    while ((*position && *position != '=') != 0)
+                        position++;
+                    result = 0;
+                    if (*position)
+                        copyLitText(target, position + 1, size);
+                    break;
+                }
+                while ((*position && *position != ' ') != 0 && *position != '\t')
+                    position++;
+            }
+        }
+    }
+    return result;
+}
+
+int CLimListGet::handleRequest(const SLimListRequest *request, SLimJob *job)
+{
+    SLimLwtData *data = job->m_data;
+    CISLitColumns *columns = data->getColumns();
+    int result = 0;
+    data->m_nameFlags = result;
+    if (!request->m_amount || data->m_state == 36 || job->m_childState == 4) {
+        releaseRequest();
+        if (initResult(request->m_number))
+            sendResult(0);
+    } else {
+        job->m_values[0] = request->m_amount;
+        job->m_values[1] = request->m_order;
+        job->m_values[2] = request->m_flags;
+        job->m_values[3] = data->m_state > 1 && !job->m_isNear;
+        job->m_request->m_type = 31;
+        char text[128];
+        if (job->m_filter.getText(267, text, sizeof(text)))
+            data->m_nameFlags = readMask(text);
+        if ((columns->m_type == 21 || columns->m_type == 23) != 0 || (job->m_filter.getState() == 1 && !job->m_isNear)) {
+            if (job->m_isTyped)
+                data->m_nameFlags &= 0x200;
+            else
+                data->m_nameFlags &= 0x6b8f;
+        } else if (columns->m_type <= 1) {
+            data->m_nameFlags &= 0x70;
+        } else if (columns->m_type == 6) {
+            data->m_nameFlags &= 0x407;
+        } else {
+            data->m_nameFlags &= 0x600;
+            if (job->m_filter.isStart() && !job->m_filter.isForward()
+                && ((job->m_kind == 24 || job->m_kind == 26) != 0 || job->m_kind == 27))
+                data->m_nameFlags &= 0x200;
+        }
+        if (columns->m_type == 2 && getOption(job, 2, job->m_data->m_options.m_text, 120) >= 0) {
+            sprintf(job->m_data->m_options.m_format, s_optionFormat, 9, 2);
+            data->m_kind = 30;
+        } else {
+            data->m_kind = 2;
+        }
+        if (job->m_filter.getState() == 1) {
+            if (job->m_isNear) {
+                if (job->m_childState == 2)
+                    data->m_flags |= 0x40;
+                data->m_kind = 8;
+            } else if (job->m_isExact) {
+                data->m_kind = 26;
+                data->m_flags = job->m_values[2] & 1 ? data->m_flags | 0x80 : data->m_flags;
+            } else if (job->m_isSorted) {
+                data->m_kind = 26;
+            }
+        }
+        data->m_options.m_0 = job->m_values[0];
+        data->m_options.m_4 = (unsigned)job->m_values[1] >> 6 & 1;
+        if (job->m_hasName || job->m_isSorted)
+            sortNames(job, !job->m_isExact && !job->m_isSorted, 1);
+        fillLwtData(job, data);
+        if (!sendRequest(job)) {
+            navTrace(&limTrace, 0, s_sendError);
+            result = -1;
+        }
+    }
+    return result;
 }

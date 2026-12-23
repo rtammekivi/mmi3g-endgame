@@ -1,14 +1,19 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/nav -Isrc/MMI3GApplication/tmc */
-/* asmtree-syms: _ZN12CLimFunctionC2EP13SNavDataQueueS1_iiP15CLimPoiSearcher=0x08f03f14 strcpy=0x08048cd0 _ZN21CLimSelectionCriteriaC1EP13SNavDataQueueS1_iiP15CLimPoiSearcher=0x08f00ce4 _ZTV21CLimSelectionCriteria=0x0991cbb8 */
+/* asmtree-syms: _ZN12CLimFunctionC2EP13SNavDataQueueS1_iiP15CLimPoiSearcher=0x08f03f14 strcpy=0x08048cd0 sscanf=0x0804b4d8 _ZN21CLimSelectionCriteriaC1EP13SNavDataQueueS1_iiP15CLimPoiSearcher=0x08f00ce4 _ZTV21CLimSelectionCriteria=0x0991cbb8 */
 #pragma interface
 #include "CLim.h"
+#include "../isdb/CISLitColumns.h"
 
 extern "C" char *strcpy(char *target, const char *source);
+extern "C" int sscanf(const char *text, const char *format, ...);
 
 extern const char s_criterion[] __asm__("s_0991cbfc");
 extern const char s_init[] __asm__("s_0991cc0c");
 extern const char s_poiRequest[] __asm__("s_0991cc40");
 extern const char s_noCategories[] __asm__("s_0991cc68");
+extern const char s_request[] __asm__("s_0991ccb4");
+extern const char s_number[] __asm__("s_0991ccdc");
+extern const char s_noType[] __asm__("s_0991cce0");
 extern const char s_noCriteria[] __asm__("s_0991cd18");
 extern const char s_errorSent[] __asm__("s_0991cd34");
 
@@ -41,6 +46,7 @@ public:
     int sendResult() __asm__("FUN_08f00db0");
     int initResult(unsigned number) __asm__("FUN_08f00e34");
     int handlePoiRequest(const SLimMostRequest *request, SLimJob *job) __asm__("FUN_08f00ec4");
+    int handleRequest(const SLimMostRequest *request, SLimJob *job) __asm__("FUN_08f00fb4");
     void sendErrorMessage(unsigned number) __asm__("FUN_08f01208");
     int contains(int kind) const __asm__("FUN_08f0127c");
     void addIndex(int index) __asm__("FUN_08f012b4");
@@ -147,4 +153,113 @@ void CLimSelectionCriteria::addIndex(int index)
     int kind = getKind(index);
     if (kind && !contains(kind))
         add(kind);
+}
+
+void CLimSelectionCriteria::addMask(unsigned long long mask)
+{
+    unsigned short i = 0;
+    while ((i < 34 && mask) != 0) {
+        if ((int)(mask & 1))
+            addIndex(i);
+        i++;
+        mask >>= 1;
+    }
+}
+
+int CLimSelectionCriteria::handleLwtResult(SLimJob *job)
+{
+    if (job->m_filter.getState() == 1) {
+        if (initResult(job->m_filter.getNumber())) {
+            if (!(((const SLimCriteriaMessage *)job->m_message)->m_mask >> 34 & 1))
+                add(4096);
+            sendResult();
+        }
+    } else if (job->m_values[0]) {
+        if (initResult(job->m_filter.getNumber()))
+            sendResult();
+    } else if (initResult(job->m_filter.getNumber())) {
+        unsigned long long mask = ((const SLimCriteriaMessage *)job->m_message)->m_mask;
+        if (mask) {
+            if (job->m_kind == 4) {
+                unsigned long long hasText = mask >> 5 & 1;
+                if ((int)hasText)
+                    add(127);
+            } else {
+                addMask(mask);
+            }
+        }
+        sendResult();
+    }
+    return 1;
+}
+
+int CLimSelectionCriteria::handleRequest(const SLimMostRequest *request, SLimJob *job)
+{
+    int result = 0;
+    SLimLwtData *data = job->m_data;
+    CISLitColumns *columns = data->getColumns();
+    navTrace(&limTrace, 1, s_request);
+    unsigned type = columns->m_type;
+    if (((type < 34 || type > 0x7fffffff) && type != 21) != 0) {
+        if (type != 19) {
+            if (type != 20) {
+                if (type != 22 && !columns->m_columns[type].m_text[0]) {
+                    releaseRequest();
+                    return -1;
+                }
+            }
+        }
+    }
+    if (job->m_filter.has(517) && columns->m_type != 4) {
+        releaseRequest();
+        m_amount = 0;
+        if (initResult(request->m_number)) {
+            sendResult();
+        } else {
+            cancel(request->m_number);
+        }
+        return 0;
+    }
+    job->m_request->m_type = 48;
+    if ((columns->m_type == 19 || columns->m_type == 21) != 0 || columns->m_type == 22 || columns->m_type == 20) {
+        job->m_values[0] = 1;
+        if (columns->m_type == 21) {
+            if (sscanf(columns->m_columns[19].m_text, s_number, &job->m_values[1]) != 1) {
+                navTrace(&limTrace, 0, s_noType);
+                releaseRequest();
+                return -1;
+            }
+        } else {
+            job->m_values[1] = -1;
+        }
+    } else {
+        job->m_values[0] = 0;
+        job->m_values[1] = -1;
+    }
+    if (job->m_filter.getState() == 1 && job->m_isNear) {
+        releaseRequest();
+        if (initResult(job->m_filter.getNumber())) {
+            add(4097);
+            sendResult();
+        }
+        return 0;
+    }
+    if (columns->m_type == 21) {
+        data->m_kind = 4;
+        columns->m_type = columns->m_columns[21].m_text[0] ? 22 : 20;
+        if (columns->m_type == 20 && columns->m_columns[20].m_text[0]) {
+            releaseRequest();
+            cancel(request->m_number);
+            return 0;
+        }
+    } else {
+        data->m_kind = job->m_filter.hasCategory() && columns->m_type != 23 ? 4 : 3;
+    }
+    if (columns->m_type == 1)
+        data->m_flags |= 1;
+    if (job->m_hasName)
+        sortNames(job, 1, 0);
+    if (!sendRequest(job))
+        result = -1;
+    return result;
 }

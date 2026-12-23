@@ -5322,6 +5322,21 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
     function survives only with the first one in an inline function. Ruled out: `goto`, nested `if`s.
   - `08efddb4` (`CLimFilter::setEntries`): the firmware loads the next kind with `@(r0,r1)` and puts `mov #1,r2` into a delay slot. Ruled out:
     `break`, assignment in the condition, orders of the stores.
+  - `08ef5340` (`mostReadTexts` of mmi_most_strlist), 392 against 390: reload registers rotate. `!iterator->m_current` through an inline
+    helper with an `if` for the first use gives the right size and the separate zero of the first stores, with that zero in r2 for r0. Ruled out:
+    2600 orders of the first statements, 0 or the length for the two sizes.
+  - `08eff93c` (`CLimTryBestMatchPlus::handleLwtResult`), 243 against 242, 63 lines with `if (amount > count) while (count < amount)`: the firmware
+    tests `amount` for zero first and keeps the second test against a zero in r11. Ruled out: loop forms, orders and types of the counters, early
+    returns, a filter pointer.
+  - `08f02818` (`CLimDetailGet::handleRequest`), 309 against 310, 39 lines from one store: `data->m_flags = 0` has the base in r0 and the offset in
+    r1, which makes r0 a reload register for the whole function. Ruled out: orders, chained assignment, `result` as the zero, inline setters and
+    `isSet(0)`, pointer, reference and `job->m_data` as the base.
+  - `08f0930c` (`CLwtManager` constructor), 109 against 111, 6 lines with `CLwtColumns` as the type of the columns: `this + 44` for the database
+    monitor is computed before the call of `getQueue` here, after it in the firmware. Ruled out: reference, `int` or converted queue argument, default
+    argument, inline constructors, a derived class or a member struct around the monitor, `-fcheck-new`.
+  - `08f0db24` (`CLwtBlockTable::add`), 80 against 80, 6 lines with `m_collisions += (entry.m_next = m_hashes[hash]) != -1`: the firmware stores
+    `m_collisions` first and `m_next` after `result = 1`. A `next` local gives that order but moves the hash and the index to other registers.
+    Ruled out: statement orders, types of the hash, the index and the next block, inline helpers, a pointer to the hash head, direct `m_blocks[m_amount]`.
 
 ## Map style and name functions (0x927-0x928, `mapviewer/`)
 

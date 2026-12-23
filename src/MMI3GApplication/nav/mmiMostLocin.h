@@ -11,7 +11,8 @@ typedef struct SMostLocin {
     int m_28;
     int m_amount;
     int m_current;
-    char m_40[24];
+    int m_list;
+    char m_44[20];
     const void *m_names;
     char m_68[28];
     int (*m_expand)(struct SMostLocin *locin, int id, char *text, int size);

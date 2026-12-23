@@ -134,6 +134,7 @@ public:
     CISLitLocation getTileStart() const { return m_tileStart; }
     int getPoiAmount() const { return m_poiAmount; }
     int getAttributeAmount() const { return m_featureAmount; }
+    int getTileWidth() const { return m_tileWidth; }
     int getFirstTile() const { return m_firstTile; }
     int getLastTile() const { return m_lastTile; }
     CISLitLocation getTileEnd() const { return m_tileEnd; }

@@ -9888,3 +9888,36 @@ from the final code.
   delay slot filler does not move such a store past the constant pool load before the call. A class parameter passed
   by value (`CSwdlString name`: the callee still gets a pointer) is not unchanging, so its store is taken. Look at
   the caller: it builds a temporary for that argument (`CASWDLSummaryContainer::updateSummary`).
+- **A small object in an inner block has its own stack slot in the firmware, ours lands in the freed slot of an earlier
+  temporary** (frame smaller by the object's size): its class has a `const` member (`T *const m_columns;`). GCC never
+  reuses a slot for a type with read-only fields, so no declaration order or scope can imitate it.
+- **`if (!flag) { object = create(); flag = true; }` that matches but for the order of the prologue loads**: it is a
+  function-local `static T *object = create();`. Name `_ZGVZ<function>E<n>object` and `_ZZ<function>E<n>object` in
+  `asmtree-syms`.
+- **A parameter's saved copy (`mov r10,r12`) where ours copies the argument register (`mov r6,r12`)**: the statement comes
+  after the first call, which clobbers `r6`; sched2 lifts it above the call. Compute the address at its first use, not in a
+  declaration at the top.
+- **Address offset loaded into `r1` and the base copied to `r0` (`mov r10,r0; mov.l r2,@(r0,r1)`)** for a run of flag
+  stores: the value comes from an inline helper with an `if` (`int isSet(int flag) { if (flag) return 1; return 0; }`),
+  whose labels stay long enough to keep each address on its own.
+- **An address computed again after a one-bit argument**: `int isExact; if (x) isExact = 0; else isExact = 1;` before the
+  call. The labels end the cse block and if-conversion still gives `tst; movt`. `!x` keeps the address in a register.
+  The same helper form splits zeros: stores after it use a new 0, not the variable set to 0 before it.
+- `cmp/pz; movt; neg; and` is `if (f() < 0) result = 0;` followed by the other resets; with `flag = 0;` before the call
+  GCC goes through `not` and `subc`.
+- Two locals tested right after being stored, with the loads in fresh registers (`mov.l @r5,r1; tst r1,r1; mov.l @(4,r5),r2`):
+  the test reads the source object, not the copies (`x = p->x; y = p->y; if (p->x || p->y)`).
+- A loop that reads its bound again on each round although only a neighbouring member is written: the writes go through a
+  plain element pointer (`unsigned short *characters = reply->m_characters;`), which may alias the bound.
+- A single argument register off by one (`r6` for `r7`) in an address passed as second argument: the callee takes the same
+  address as third argument too, and the copy `r6` to `r6` is gone. Look at the callee's prototype in its own file.
+- `a[count - 1].m_kind` through a pointer to the struct that wraps the array gives `add #-8; mov.l @r1`, an element pointer
+  gives `add #-12; mov.l @(4,r1)`.
+- `x / 2 % 2` on an unsigned value gives `shlr; tst #1`, `x & 2` gives `shlr; and #1; tst`.
+- A run of plain stores that differs only in order: a random search over statement orders (move one to three statements,
+  keep the better one) found one in 90 compiles where 500 hand-picked orders had not.
+- A local struct with a base class at an offset: `link.m_field` of that base gives one folded frame offset (`mov.w =1e8; add r14`), a reference
+  `const Base &base = link` gives the address of the struct plus the offset. A field loaded through both addresses in one block
+  means the original mixed the two; a plain member struct never gives the folded form.
+- One `mov #-1,r0; bra` block that several error branches jump into behind the `mov` is one shared `fail:` label; separate `return -1`
+  statements are if-converted one by one.
