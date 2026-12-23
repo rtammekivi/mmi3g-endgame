@@ -1547,6 +1547,7 @@
 081034c0 src/SSSProcess/starrec/StarRecNet_GrowRule.c
 081036d0 src/SSSProcess/starrec/StarRecNet_FreeHistory.c
 08103778 src/SSSProcess/starrec/StarRecNet_Free.c
+08103894 src/SSSProcess/starrec/StarRecNet_Create.c
 08103ccc src/SSSProcess/starrec/StarRecNet_ResetRules.c
 08103db0 src/SSSProcess/starrec/StarRecDict_Free.c
 08103e18 src/SSSProcess/starrec/StarRecNet_ResetRule.c
