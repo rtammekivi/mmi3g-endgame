@@ -27,7 +27,7 @@ public:
     virtual int messageBounds(SGMapNamePoint *size, SGMapNamePoint *anchor, signed char scale);
     void select() __asm__("FUN_092756dc");
     void selectIcon() __asm__("FUN_09279c2c");
-    int isMessageInRange(unsigned zoom) const { return m_messageRange && m_messageRange->m_minimum <= zoom && m_messageRange->m_maximum >= zoom; }
+    int isMessageInRange(unsigned zoom) const { return m_image && m_image->m_range.m_minimum <= zoom && m_image->m_range.m_maximum >= zoom; }
     int isMessageVisible(unsigned zoom)
     {
         select();
@@ -38,10 +38,9 @@ public:
         selectIcon();
         return isMessageInRange(zoom);
     }
-    int isTargetInRange(unsigned zoom) const { return m_image && m_image->m_range.m_minimum <= zoom && m_image->m_range.m_maximum >= zoom; }
+    int isTargetInRange(unsigned zoom) const { return m_targetRange && m_targetRange->m_minimum <= zoom && m_targetRange->m_maximum >= zoom; }
 
     int m_4[4];
-    SGMapTmcZoomRange *m_messageRange;
     struct SGMapTmcImage {
         int isStatic() const { return !m_isAnimated; }
 
@@ -50,6 +49,7 @@ public:
         unsigned m_flags : 4;
         unsigned m_isAnimated : 1;
     } *m_image;
+    SGMapTmcZoomRange *m_targetRange;
 };
 
 class CGMapTopTargetStyle {

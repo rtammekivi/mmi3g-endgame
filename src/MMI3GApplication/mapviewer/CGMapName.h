@@ -320,6 +320,13 @@ public:
         if (m_kind == KindImage)
             m_image = 0;
     }
+    void setImage(void *image, int line)
+    {
+        if (m_image)
+            hbAssertFailed(line, mapNameFile);
+        m_kind = image == 0;
+        m_image = image;
+    }
     void setFace(CGTexturedFace *face, int line)
     {
         if (m_image)
