@@ -1048,6 +1048,7 @@
 080cc328 src/SSSProcess/starrec/Matrix_Substitute.c
 080cc468 src/SSSProcess/starrec/Matrix_Solve.c
 080cc4d8 src/SSSProcess/starrec/Matrix_Load.c
+080cc6a4 src/SSSProcess/starrec/Matrix_Distance.c
 080cc8ae src/SSSProcess/starrec/Candidates_GetBest.c
 080cc964 src/SSSProcess/starrec/LogProbs_Normalize.c
 080cd2bc src/SSSProcess/starrec/Tts_GetMemSize.c
