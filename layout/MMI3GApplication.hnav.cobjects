@@ -9436,6 +9436,7 @@ split src/MMI3GApplication/navcore/mmi/mmiTimeZone.cc
 split src/MMI3GApplication/navcore/mmi/mmiSimilarNames.cc
 split src/MMI3GApplication/navcore/mmi/mmiHousePosition.cc
 split src/MMI3GApplication/navcore/mmi/mmiParentName.cc
+split src/MMI3GApplication/navcore/mmi/mmiDistricts.cc
 split src/MMI3GApplication/navcore/names/countryCapitals.cc
 split src/MMI3GApplication/navcore/names/navNote.cc
 split src/MMI3GApplication/navcore/names/navNoteText.cc
