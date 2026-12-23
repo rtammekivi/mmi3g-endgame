@@ -88,6 +88,13 @@ struct CPhonebookDeleteRequest {
 
 class CPhonebookDownloadCtrlActionHandler;
 
+struct CPhonebookDownloadStatus {
+    int m_0[2];
+    int m_disconnecting;
+    int m_c;
+    int m_downloadState;
+};
+
 class CPhonebookDownloadCtrlFSM {
 public:
     CPhonebookDownloadCtrlFSM(CPhonebookDownloadCtrlActionHandler *actionHandler);
@@ -107,13 +114,12 @@ public:
     void downloadFinished() __asm__("FUN_09220a38");
     void reportDownloadAborted() __asm__("FUN_09220bf0");
 
-    void setDownloadState(int state) { m_downloadState = state; }
+    void setDownloadState(int state) { m_status.m_downloadState = state; }
+    CPhonebookDownloadStatus &getStatus() { return m_status; }
     CPhonebookDeleteRequest &getDeleteRequest() { return m_deleteRequest; }
 
-    char m_0[0xc4];
-    int m_disconnecting;
-    int m_c8;
-    int m_downloadState;
+    char m_0[0xbc];
+    CPhonebookDownloadStatus m_status;
     int m_reload;
     CPhonebookStorageList m_reloadStorages;
     int m_storagesRequested;

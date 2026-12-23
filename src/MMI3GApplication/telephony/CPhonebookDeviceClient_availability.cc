@@ -16,7 +16,7 @@ void CPhonebookDeviceClient::onAvailabilityUpdate(const int &availability, const
 {
     CHBTrace trace(&d_09d078cc);
     if (validity == PHONEBOOK_DATA_VALID && (availability == PHONEBOOK_CACHE_AVAILABLE || availability == PHONEBOOK_AVAILABLE)) {
-        if (m_ctrl->getFSM().m_disconnecting) {
+        if (m_ctrl->getFSM().m_status.m_disconnecting) {
             trace.info(s_0970cf6c);
         } else {
             trace.info(s_0970cf90);

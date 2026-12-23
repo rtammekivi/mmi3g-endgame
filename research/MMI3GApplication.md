@@ -2569,6 +2569,12 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   returned status into r2 (`cmp/eq r2,r1`), while ours swaps them. Ruled out: `code != o.code` (loads swap too),
   `!(a == b)` forms, a free `operator!=` with either argument order, an `unsigned` code, and a named `ok` local
   (grows the frame by 8).
+  Retry 881 (rewritten, 1 line): the firmware has `eq(temp, returned)` with the temp in `r1`. Both loads are single
+  use `REG_EQUIV` memory loads, which local-alloc moves in front of the compare in `REG_DEAD` note order (first
+  operand, then second), so the second operand is always the adjacent one and gets `r1`; sched2 then puts the `r1`
+  load first. The firmware's second operand was not movable or its notes stood the other way round. Ruled out too:
+  a by-value argument, `operator int`, a local or getter for either code, `? 1 : 0`, `- != 0`, `bool`, swapped
+  sides (the temp is then stored after the call).
 - Parked: `08874414` (`CCarServicePresCtrl` constructor; bases at 0, 20, 0x1a0 (named "OnOffPresCtrl", second vptr
   at 0x1b0), 0x1bc, 0x1cc, 0x1dc, 0x1ec, 0x1fc as in `car/CCarServicePresCtrl_dtor.cc`; models at 0x20c/0x210/0x214
   from 087ea540/08874308/0884d544 with the `+0x1cc` listener, nine zero words, zero 0x23c/0x240, persistence and key
@@ -2581,28 +2587,24 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `this + 0x1bc` from the vptr store into the `else` arm and the allocation differs from the first instruction.
   Pointer-copy conversions in the arm, the speed calls, the timers or `notify` and a second `if (p)` test don't
   cut it.
+  Retry 881 (written again: base constructors in class order with `CCarServiceTwo(name)`, the three models, nine
+  zero members, the handles and timers in the initialiser list; `-fcheck-new` for the two timers; same result,
+  136 lines with the normal flags, the second timer store with both flags off). What the firmware needs: the
+  handle load on the constructor's own cse path (it uses the spilled `this + 0x23c` of the initialiser list), the
+  `else` arm not followed (a taken branch is followed when its label has one use and a barrier before it, a
+  skipped block otherwise), and the timers' skipped-block paths kept (the second store shares `r10`). Ruled out
+  too: the arm wrapped in `for (;;) { ...; break; }` or `switch`, the member instead of a local, `self` declared
+  before the `if`, `&& this != 0`, and a null-checked conversion to the speed listener in front of the `if`
+  (leaves `tst r13,r13`).
 - `0887a1d4`, `0887a200`, `0887b710`, `0887d1cc`, `0887d1f4`, `0887d62c`, `0887ec60`, `0887ed24`, `0887f08c` are
   `CAddressbookPresCtrl` code (0x8879d18 up), in `bt/CAddressbookPresCtrl_dtor.cc` and `bt/addressbook*.cc`.
 
-- Parked: `088dd5c4`, `088dd6ac` (`~CStarterHandler` D0/D1: trace, `channel.close()`, assert on `killThread(m_28)`,
-  `for (i = 0; i <= listeners.last; i++) if (*at(i)) delete *at(i);`, members `0807ff4c`/`088dd5ac`, base `088dd1cc`):
-  closest is `if (i <= last) { CPackageListenerMap &map = listeners; do { ... } while (i <= last); }` (or the same with
-  an outer `for`), where only `mov r9,r11` stands after the first `cmp/gt` instead of before it. With the reference
-  before the test the loop matches but the member destructor reuses its register; without a reference `at` leaves
-  the loop. Loop forms, inline helpers, `this` copies and single `-fno-*` flags don't combine the two.
-  Read of the firmware: `mov r9,r11` before the compare and `add #32,r11` in the branch's delay slot is a copy of
-  `this` made before the entry test and an in-place add after it (reorg takes the add from the fall-through), so
-  the map address is not computed before the test. A null-checked `self ? &self->listeners : 0` before the loop
-  gives the reference form again (6 lines: classic gcse hands its register to the member destructor).
 - `COnOffFSMHandler` (`car/COnOffFSMHandler.h`): the FSM data at `+56` (`m_data`, flag names from the
   `FUN_088e4368` attribute dump) is read and written through its inline `const int &` accessors where the firmware
   keeps the `+56` base, plainly where it folds; constant stores the firmware schedules into the destructor's delay
   slot go through those setters too.
 - `CDomain*` (`car/CDomains.h`, one source per startup domain): `construct` clears the package list with a zero of its own,
   pinned to `r1` in `CPackageIdList::clear()`; as a plain temporary cse shares it with the `packages.insert(id, 0)` zeros.
-- Parked: `088e7e94` (`CDomainSwdl::construct`, `CDomainPhone::construct` with packages 20, 15, 1, 4, 13, 21, 8 and a timer): only
-  the callee-saved registers differ, the firmware keeps 15 and 13 in r11/r12, ours 4 and 15. Named locals for one package, by-value
-  `insert`, a zero local, another pinned register and the getInstance position give the same or worse.
   || m_288)`, trace all three): the firmware forms the `m_data` base (`mov r10,r3`, `add #56,r3` in the first test's
   delay slot) before `any = 0` in r7; ours computes `any` into r3 first, or merges the tests with `or` once the
   fields are not read through accessors. `int`/`bool` locals, `?:`, `||`, data setters taking both fields and a
@@ -2812,13 +2814,28 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
 ## Tuner presentation controllers and telephony (0x8990000-0x89affff)
 
-- `089ae87c` (`CTunerAnnouncementPresCtrl` constructor): only the reload register of the role name in the FM-engineering error
-  branch differs (`r1` in the original, ours `r2`). Ruled out: proxy, listener, role, text and component locals, the
-  inverted `if`, a `const` or `volatile` role pointer.
 - `089a446c` (`CTIMTunerPresCtrl::updateDateTime`): the original forms `&time.m_minute` in `r5` before it loads `m_minute`
   and keeps `timeChanged` in `r4`; ours swaps `r4`/`r5`. The last call needs `int sent = 1; sent &= attribute.send(0, -1);`,
   the two validity tests separate `if`s. Ruled out: operand order, by-value, by-reference and pointer getters, `== 1`/`> 0`
   tests, `bool`/`unsigned` flags, all declaration orders.
+  Retry 881 (rewritten from the listing, 14 lines): both validities are read into locals before the first test (date
+  validity, date reference, time validity, time reference; any other order costs 2 to 30 lines). `&time.m_minute` is gcse's
+  own pseudo for the minute compare and the `!= 0` test (3 references over 52 instructions), `timeChanged` has 4 over 98.
+  Global alloc hands out `r7`, `r6`, `r5`, `r4` in priority order: the firmware ranks the address above `timeChanged`,
+  ours below. The firmware also copies the `cmp/pl` of `dateChanged` into the slots of both branches before it, ours
+  fills neither: with `timeChanged > 0` predicted 79% true (positive-value heuristic) the delay-slot pass tries the
+  fall-through first and takes the minute load as an annulled slot, which prints as an unfilled branch. The firmware
+  tried the target first, so its branch past the minute test had a probability of 50% or more: no heuristic matched,
+  so the compare was not yet `x > 0` against a constant when probabilities were set. None of 441 plain variants fills
+  it. An inline `bool isSet(int flag) { return flag > 0; }` for the time flag does (9 lines: the test of a `bool`
+  temporary gets no prediction), but combine then knows the flag is 0 or 1 and merges the pair into `tst` instead of
+  `cmp/pl`; the `r4`/`r5` order stays. Ruled out with the helper: `int`, reference and narrow parameters, `if`/`return`
+  and `?:` bodies, `++`, `+= 1`, `|= 1` and `= true` for the flags, `bool`, `signed char` and `short` flags, the helper
+  for the date flag too (3 lines worse). Ruled out without it: 18 spellings of the test (`0 <`, `!(<= 0)`, `== true`,
+  `?:`, casts, `-x < 0`), pointer-typed flags (folds to `tst`). Ruled
+  out: 162 spellings of the minute and hour compares (members, getters, a reference local, swapped operands), 64 ways
+  to set the two flags (`if`, `if`/`else`, `?:`, the condition itself, inverted, `++`), the reference locals in three
+  places, the condition as an early `return`, with De Morgan, as an `int` local, with `!= 0` and `>= 1`.
 - `089995fc` (`CTelephonyActionHandlerImpl::check_lockState`): in the `else` path the original reloads the device's status
   pointer from `m_device`, ours keeps it from the first test. A `volatile` read of the pointer in both blocks leaves only the
   schedule of the validity load. Ruled out: device and status locals and references, getters, reassigned status pointer.
@@ -2867,10 +2884,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   loses its register and reload loads the address at every use. In the firmware the loop's trace loads its own address,
   so a second computation of that address must reach it, or it is not available on one path into the loop.
   `-fno-gcse` is not it (33 lines). Draft (16 lines): `out/drafts/retry881ex/CPhonebookDeviceClient_switch.cc`.
-- **`089a291c`** (`CPhonebookDownloadCtrl` constructor): the temporary names for the two device clients share one stack
-  slot in the firmware (frame 8), ours get one each (frame 12). Ruled out: implicit conversion, explicit
-  `CHBString(...)`, by-value and `const &` name parameter.
-
 - AM/FM tuner presentation control (`tuner/CAMFMTunerPresCtrl.h`), parked:
   - `087de7f8` (field strength status): register allocation only. The original spills half the station count to
     `@(8,r14)` and keeps the `0x43c` base in `r13`, ours the other way round (all local declaration orders).
@@ -3049,6 +3062,12 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `088d19a4` (`CInfotainmentRecorderPresCtrl` constructor): the original keeps the `0x13c` member base in `r10` past
     the two null checks of the persistence broker, ours loads it again after them, which moves the registers below.
     Ruled out: nested and flat checks, inline assert helpers, attaching in the body, cse, gcse and rerun flags.
+    Retry 881: closest is the nested form with `unsigned short all = 0xfff; functions.append(all);` (31 of 385 lines).
+    The firmware shares `this + 0x13c` across the checks but computes `this + 0x114` again after them; nested checks
+    (the path ends at the shared label) compute both again, flat checks (cse follows the path around) share both.
+    Ruled out too: `?:` and inline assert helpers returning `bool`, `int` or the pointer, `do {} while (0)`, a
+    `noreturn` assert, `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks` (48), `-fno-thread-jumps`,
+    `-fno-delete-null-pointer-checks`, `-fno-if-conversion`, `-fno-regmove`.
   - `CMOSTInfoPresCtrl` (`mostinfo/`), the rest of the class is in C++:
     - `088d6518` (`processDeviceInfo`, 18 lines) and `088d6e58` (`processReadBuffer`, 48 lines): the last validity is
       tested in `r1` and copied to a saved register that later stands for the literal 2; ours keeps one register.
@@ -3079,6 +3098,13 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     byte in `r1` and fourth in `r2`, swapped in ours. Ruled out: about 100 forms of the reader.
   - `089015a8` (database default buffer value): the second table's address is computed early in `r12` and `this` is
     spilled in the original. Ruled out: pointer locals, separate counts, orders, `memcpy` forms.
+    Retry 881 (written from the listing: tables `d_096bba28` 9 x `{ns, key, const char *text}` and `d_096bba94` 3 x
+    `{ns, key, char value, unsigned short count}` copied to locals, one `int count = 9; ... count = 3;`, about 140 of
+    362 lines): the inner fill loop needs the count through an inline `unsigned short count() const` getter
+    (`cmp/hs r1,r8; bf.s`). Left: the firmware keeps the second local table's address (set for its `memcpy`, reused
+    as the loop's start) in `r12`, the count in `r13` with `mov #9,r13` in that `memcpy`'s delay slot, and spills
+    `this`; ours gives `this` `r13`, the count `r12` and forms the address again. Ruled out too: explicit `memcpy`
+    of arrays, an inline respond helper, getters for the other fields, unsigned casts.
   - `0892a884`, `0892a2f8` (Most `requestReadInt` and allocation event): the copied registry object's address gets a
     higher register priority than in the original. Ruled out: copy-init, by-value getter, bound reference, client
     local, block shapes, flags.
@@ -3580,9 +3606,6 @@ Parked:
   `08f6be7c`. The source covers the whole function.
 - `0935fc08` (clamp a point to a radius with sine and cosine): the firmware reads the clamped point back from memory for the copy, ours keeps
   it in registers. Ruled out: struct assignment, inverted test, early return, setters by value and reference.
-- `080ea038` (send message headers): one instruction, a dead `mov #-7,r0` in the prologue, a mask the loop pass moved out before combine
-  dropped its use. The flag byte is `(i == 0) | (last ? 2 : 0)`. Ruled out: `(flags & ~6) | 2` on char, int and unsigned locals, 1, 2 and
-  7 bit fields, a local struct or union.
 - `08f8a608` (`dumpAttributes(int role)`, Bluetooth DevCtrl test): two pairs differ, both before a call to `08f8893c`: for the
   connections count and the passkey device the firmware sets `r4` (state) first and loads `r8` in the delay slot, ours
   the other way round. Everything else matches with one shared `int state` read before each `const T &` attribute.
@@ -3948,24 +3971,26 @@ Parked functions, with the best attempt and what was ruled out:
 
 ## Bluetooth controller and media services (0x89b0000-0x89cffff)
 
-- `CtemicbluetoothmostdeviceCtrl` UpdateDeviceList (089ce57c), 5 words: the two `movt` of `(field == -1) & (index == -1)`
-  have r1/r2 swapped, and the last `setPending` stores r2 where the firmware stores the loop index's register. Tried:
-  `&&`, bool/int helpers, swapped operands, named flags, a `none = -1` local, passing the index or the result, a local
-  for the fblock. `unsigned i = 0;` after the property local is right.
-- createServiceListStream (089cf8e0), 25 words: `add #-4,r15` comes before the `extu.b` of the second UUID byte passed on
-  the stack, and the reload registers rotate from there on. Tried: every spelling of the two byte stores, the bytes passed as
-  expressions, other widths for value/length/index, nested ifs for the length and scan tests.
 - `CMediaLauncherWorker` constructor (089c50dc, `/dev/medialauncher`), 4 words: the base register for the two stores after
   the first `FD_ZERO` (`m_running = 1`, the word after it = 0) is r3 where GCC reloads r2. An inline `FD_SET` helper is right.
   Tried: `timeval`-like structs, initialiser lists, store order, inline `FD_ZERO`, the file handle set in the body.
 - `CSGUSBSDC` constructor (089c07f8), 3 words: the first upcast of `self()` (this + 244) is computed in r0 and moved to r4
   in the delay slot, GCC computes it in r4. Job threads and their `CHBJobId(noJob)` are separate members. Tried: locals of
   either type, inline wrappers, a member or a free function, an explicit `?:`.
+  Retry 881: the upcast result is a pseudo of its own that global alloc places; its only copy preference is `r4`
+  (the argument), `r0` is a plain preference through the `plus` with the call result. Copy preferences are taken in
+  register number order, so the firmware's pseudo also has `r0` as a copy preference (the result itself copied to
+  it) or `r4` conflicts with it. The second upcast (offset not yet in a register) is the same in both.
 
 ## Browser integration (0x839-0x83c, `browser/CHBEZWorkerThread_*.cc`)
 
 - Parked: `083bd4c8` (`CHBEZWorkerThread::setDefaultPreferences`, 45 lines differ: the shared zero is spilled and rematerialised in `r9` in
   the firmware, in `r1`/`r2` in ours. About 200 statement orders, `int` locals for the zero and grouped assignments ruled out).
+  Retry 881: the firmware loads the zero into `r9` in the delay slot of the call before its use both times (`readStyle`
+  for the three style stores, the trace call for the focus width) and uses `r9` for the `preferences + 0x47c` address in
+  between, so it has two zero pseudos that each cross a call. Ours has one for all four stores (cse joins them over the
+  whole body, 5 calls), which gets no register and is reloaded into `r2` and `r1`. Ruled out: a zero local set before
+  `readStyle`, a `panel` local passed to both read calls and stored, a width local set before the trace (all the same code).
 - Parked: `083b703c` (`CHBEZUIObserver::openTextEditor(int, const CBrowserTextEditEvent *)`, 34 of 285 lines differ, all in the argument
   setup of the first trace: the firmware loads `m_height`, `m_x`, `m_y` before `m_width` and keeps the width in `r4`. Which values are
   locals and in what order, about 440 combinations, ruled out).

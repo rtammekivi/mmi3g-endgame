@@ -53,6 +53,7 @@ public:
 class CPackageListenerList {
 public:
     CPackageListenerList();
+    ~CPackageListenerList();
     CPackageListener **at(int i) __asm__("FUN_088dd2a8");
     void insert(int pos, int n, CPackageListener *const &l) __asm__("FUN_088dd40c");
     void append(CPackageListener *const &l) __asm__("FUN_088dd50c");
@@ -65,10 +66,12 @@ public:
 class CPackageListenerMap {
 public:
     CPackageListenerMap();
+    ~CPackageListenerMap();
     int find(const int &package) __asm__("FUN_088ddb14");
     CPackageListenerList **valueAt(int index) __asm__("FUN_088dd3a4");
     int insert(const int &package, CPackageListenerList *const &list) __asm__("FUN_088ddf50");
-    int m_0[7];
+    int m_last;
+    int m_4[6];
 };
 
 class CStarterHandler : public CStarterBase {

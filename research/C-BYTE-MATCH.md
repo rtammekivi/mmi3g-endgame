@@ -9766,3 +9766,54 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - GCC 3.4 `-O0` puts tentative definitions in `.bss` in order of first use, with `-fno-common` too. `= 0` / `= { 0 }`
   keeps them in `.bss` in definition order. A gap from an 8-aligned global needs `aligned(8)`, which aligns the whole
   section: give the globals before it to another object of the link.
+- A dead constant in `r0` in the prologue of a loop function whose callers are sibcalls or ignore the result
+  (`mov #-7,r0`, nothing reads it): the function returns `int`, not `void`. `int result = -7; for (...) { result =
+  post(...); if (result < 0) break; } return result;` leaves the initial value in `r0` for the path that skips the
+  loop, and the loop's own exits already have the call's `r0`. Check the return type before searching the body for
+  the constant's use.
+- A known-zero flag register reused as a literal 0 in the branch its test jumps to (`and r1,r2; tst r2,r2` and later
+  `mov.l r2,@(20,r1)` where the firmware stores another zero register and has the `and` operands the other way
+  round): cse records `flag == 0` on the taken path and, among registers known to be 0, takes the newest. The
+  firmware's flag was no longer known there: it is a named variable assigned again on that path, before the store
+  (`bool valid = (a == -1) & (b == -1); if (valid) {...} else if (range test) { valid = true; store(0); ...`). The
+  dead assignment leaves no code, but it frees the zero and makes the flag local to its block, which also fixes
+  the `movt`/`and` registers. A probe `(flag = 1, cond)` in the `else if` condition shows it at once.
+- Reload registers one step behind the firmware's from some point on (r1, r2, r0 where ours has r2, r0, r1), all code
+  before it equal: ours has one reload more, usually a call address that is a spilled shared pseudo (`mov.l pool,rN`
+  through a reload register) where the firmware's is local to its block. Classic gcse (`-Os`) replaces a second
+  `symbol_ref` load by the first one's register when the first dominates it and is the only one reaching
+  ("GCSE: Replacing the source in insn N with reg M" in the `.gcse` dump). The firmware's first call does not
+  dominate: a flag set in its block and tested afterwards (`bool converted = false; if (length == 6 && scan == 1) {
+  ...; trace.info(...); converted = true; } if (converted) { ... trace.info(...) } else { ... }`) gives a join at gcse
+  time that the bypass pass threads away later, so the final layout is that of the nested form. The first visible
+  sign may be a sched2 swap in the block before (`add #-4,r15` against an `extu.b`): the reload at the block's end
+  uses another register and changes the dependence counts (`-dR -fsched-verbose=6` shows them).
+
+## A member address that classic gcse must not reuse
+
+Classic gcse (`-Os`) replaces a later `this + off` only when exactly one computation of it reaches the use, and its
+tables are not refreshed inside the pass. A loop that takes the member once through a reference made before the loop
+(`T &map = member;`) and once directly (`if (*map.at(i)) delete *member.at(i);`) keeps the loop on the reference's
+register, while the member destructor after the loop computes `this + off` again (`mov r9,r4; add #32,r4`). All uses
+through the reference hand the register to the destructor; all direct lets the loop pass hoist the address behind the
+entry test.
+
+## Which shared constants get the call-saved registers
+
+When a run of calls passes the same constants twice (`ids.insert(1, 15)` ... `packages.insert(15, 0)`), cse shares one
+pseudo per constant and local-alloc hands out the free call-saved registers by shortest life, earliest first; `this`
+then evicts whatever local-alloc put in the last one (`r13`). A constant that also occurs as a literal argument value
+(an index `4` and a package `4`) joins the contest. If the firmware leaves such a constant out (`mov #4,r1` both
+times while its neighbours sit in `r11`/`r12`), the argument was a running counter (`ids.insert(i++, 20);`): the
+value is then first held by `i`, whose equivalence ends with the next `i++`, so each use loads it afresh.
+
+## A symbol address that is shared in one branch and loaded afresh in the next
+
+An address pseudo that loses global alloc is loaded per use into a reload register, which cannot be the insn's own
+destination (`mov.l L,r2; mov.l @r2,r1`); a use with its own pseudo ties to the destination (`mov.l L,r1; mov.l @r1,r1`).
+In a chain of `if (p) ... else error(name);` blocks after an initialiser list that loads `name` too, cse1 carries the
+list's pseudo into the first `else` (taken path or skipped block), so gcse finds one computation and replaces every
+later one. If the firmware's second `else` has its own pseudo, the first `else` still had its load at gcse time (it
+was replaced there, and its entry keeps blocking the next one): the cse block ended before the first `if`. A
+null-checked upcast of a pointer local does that (`T *self = this; Listener *listener = self;`): its label is gone
+from the final code.
