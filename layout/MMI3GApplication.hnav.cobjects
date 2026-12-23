@@ -10720,3 +10720,4 @@ split src/MMI3GApplication/mapviewer/CG3DRenderer_updateHeight.cc
 0930cda0 src/MMI3GApplication/mapviewer/CG25DRenderer_stencil.cc .rodata=09a0c5a4
 split src/MMI3GApplication/mapviewer/CG3DRectangleSet_cut.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_light.cc
+split src/MMI3GApplication/mapviewer/CG2DRenderer_visibleArea.cc

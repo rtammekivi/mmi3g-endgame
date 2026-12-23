@@ -67,7 +67,7 @@ public:
 private:
     int m_0[28];
     SGGlobePose m_pose;
-    int m_140[34];
+    int m_144[33];
 };
 
 class CG25DBuffers {

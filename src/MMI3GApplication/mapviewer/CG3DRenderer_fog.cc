@@ -69,8 +69,8 @@ void CG3DRenderer::disableFog()
 void CG3DRenderer::calculateFrustum(const CG3DCamera &camera, float &distance, float &left, float &right, float &bottom, float &top, float &near, float &far) const
 {
     CHBTrace trace(&traceCalculateFrustum);
-    float width = camera.window().m_width;
-    float height = camera.window().m_height;
+    float width = camera.window().m_size.m_x;
+    float height = camera.window().m_size.m_y;
     distance = cameraDistance(camera);
     float depth = camera.height();
     near = camera.nearDistance();

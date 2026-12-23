@@ -88,10 +88,11 @@ struct SGGlobePoint {
 };
 
 struct SGGlobeWindow {
+    const SGGlobePoint &size() const { return m_size; }
+
     int m_x;
     int m_y;
-    int m_width;
-    int m_height;
+    SGGlobePoint m_size;
 };
 
 struct SGGlobeCorner {
@@ -177,10 +178,12 @@ struct SGGlobeTile {
 struct SGGlobePose {
     const short &heading() const { return m_heading; }
     const SGGlobePosition &center() const { return m_center; }
+    const float &zoom() const { return m_zoom; }
 
     SGGlobePosition m_center;
     int m_16[2];
     short m_heading;
+    float m_zoom;
 };
 
 class CGGlobeStyleStore {
@@ -406,11 +409,14 @@ public:
 
     const SGGlobePose &pose() const { return m_pose; }
     const SGGlobePosition &offset() const { return m_offset; }
+    const SGGlobeWindow &window() const { return m_window; }
 
 private:
     int m_0[28];
     SGGlobePose m_pose;
-    int m_140[26];
+    int m_144[4];
+    SGGlobeWindow m_window;
+    int m_176[17];
     SGGlobePosition m_offset;
     int m_260[4];
 };

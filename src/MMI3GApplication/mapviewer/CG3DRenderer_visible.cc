@@ -75,7 +75,7 @@ void CG3DRenderer::setVisible(const SGGlobePosition &topLeft, const SGGlobePosit
 void CG3DRenderer::setVisible(const SGGlobeWindow &window)
 {
     setVisible(SGGlobePosition(window.m_x, window.m_y),
-               SGGlobePosition(window.m_x + window.m_width, window.m_y + window.m_height), 1);
+               SGGlobePosition(window.m_x + window.m_size.m_x, window.m_y + window.m_size.m_y), 1);
 }
 
 void CG3DRenderer::unlockTiles()

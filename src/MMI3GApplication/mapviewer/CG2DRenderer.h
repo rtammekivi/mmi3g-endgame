@@ -70,6 +70,15 @@ class CG3DRectangleSet;
 class CGGRTileList;
 template <class T> class CHBList;
 
+struct SG2DCorner {
+    SG2DCorner();
+    SG2DCorner(const CScreenPoint &position, const float &scale);
+    ~SG2DCorner();
+
+    CScreenPoint m_position;
+    float m_scale;
+};
+
 class CG2DRenderer : public CGGlobeRendererBase {
 public:
     virtual ~CG2DRenderer();
@@ -95,6 +104,8 @@ public:
     void unitsToMap(SGGlobePoint &point) const __asm__("FUN_09313be4");
     void unitsFromMap(SGGlobePoint &point) const __asm__("FUN_09313b48");
     void toView(SGGlobePoint &point) const __asm__("FUN_0931320c");
+    void computeExtension(const CGGlobeCamera &camera, CScreenPoint &low, CScreenPoint &high, int mode) __asm__("FUN_09314ed8");
+    void visibleArea(CHBList<SG2DCorner> &corners, int &scale, const CGGlobeCamera &camera, int mode) __asm__("FUN_09317594");
     CScreenRect visibleArea() const __asm__("FUN_09313eb8");
     CGGRImageInstanceGroup *beginGroup(int kind) __asm__("FUN_09312b48");
     void endGroup() __asm__("FUN_0931310c");

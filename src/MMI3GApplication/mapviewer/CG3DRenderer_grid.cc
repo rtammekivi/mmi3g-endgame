@@ -89,7 +89,7 @@ SG3DVertex SG3DVertex::operator-(const SG3DVertex &other) const
 
 float CG3DRenderer::cameraDistance(const CG3DCamera &camera) const
 {
-    float height = camera.window().m_height;
+    float height = camera.window().m_size.m_y;
     float angle = camera.angle();
     return height / (2 * tan(angle / 114.59155902616465));
 }
