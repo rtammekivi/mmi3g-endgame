@@ -399,6 +399,7 @@ object tracer_save .text 00024680 00024778 .rodata 000486f4 00048720
 object tracer_gettraceobjects .text 00024778 0002488c
 object index_next .text 00024ad0 00024b04
 object paco_drain .text 00024b04 00024bb8
+object paco_release .text 00024bb8 00024d94
 object paco_init .text 00024efc 00025030
 object paco_reset .text 00025030 00025144
 object paco_storearray .text 00025144 00025194
