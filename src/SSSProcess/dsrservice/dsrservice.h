@@ -10,7 +10,7 @@ struct DsrMessage {
     int type;
     int f4[2];
     struct DynString *id;
-    int f16;
+    struct DynString *name;
 };
 
 struct AudioStream {
