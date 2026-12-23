@@ -29,7 +29,7 @@ void CLwtPoiResultEntry::set(const SLwtPosition &position, const CISLitLocation 
     m_number = number;
     m_index = index;
     m_hasDetails = 0;
-    m_distance = -1;
+    m_detailCountry = -1;
     m_language = language;
     m_kind = type;
     m_source = 0;
@@ -45,7 +45,7 @@ CLwtPoiResultEntry::CLwtPoiResultEntry()
     , m_kind(0)
     , m_elementAmount(0)
     , m_hasDetails(0)
-    , m_distance(-1)
+    , m_detailCountry(-1)
     , m_next(0)
     , m_previous(0)
     , m_source(0)

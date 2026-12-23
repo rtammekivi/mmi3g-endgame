@@ -41,7 +41,13 @@ struct CLwtPoiResultEntry {
         m_number = number;
     }
     const char *getName() const { return m_name; }
+    const int &getType() const { return m_type; }
+    const unsigned &getIndex() const { return m_index; }
+    const short &getLanguage() const { return m_language; }
+    const int &getKind() const { return m_kind; }
+    const int &getElementAmount() const { return m_elementAmount; }
     const CISLitLocation &getLocation() const { return m_location; }
+    const char *getDetails() const __asm__("FUN_08f24fc8");
     void setDetails(const char *details) __asm__("FUN_08f1fe60");
     void setName(const char *name) __asm__("FUN_08f1fe90");
     int isAfter(const CLwtPoiResultEntry &other) const { return m_index > other.m_index; }
@@ -59,7 +65,7 @@ struct CLwtPoiResultEntry {
     int m_elementAmount;
     char m_text[128];
     int m_hasDetails;
-    int m_distance;
+    int m_detailCountry;
     CLwtPoiResultEntry *m_next;
     CLwtPoiResultEntry *m_previous;
     const CISLitDatabaseIterator *m_source;

@@ -51,7 +51,7 @@ CLwtPoiResultEntry &CLwtPoiResultEntry::operator=(const CLwtPoiResultEntry &othe
         m_kind = other.m_kind;
         m_elementAmount = other.m_elementAmount;
         m_hasDetails = other.m_hasDetails;
-        m_distance = other.m_distance;
+        m_detailCountry = other.m_detailCountry;
         m_source = 0;
     }
     return *this;
