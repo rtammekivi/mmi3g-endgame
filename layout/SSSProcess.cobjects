@@ -1169,6 +1169,8 @@
 080e1a20 src/SSSProcess/stts/Player_FreeItem.c
 080e1af0 src/SSSProcess/stts/SttsWave_SkipToEnd.c
 080e22e0 src/SSSProcess/stts/Player_Release.c
+080e2374 src/SSSProcess/stts/Svox_Close.c
+080e2530 src/SSSProcess/stts/Svox_Open.c
 080e2a38 src/SSSProcess/stts/Svox_Init.c
 080e2b20 src/SSSProcess/stts/Svox_SetSpeed.c
 080e2b8c src/SSSProcess/stts/Svox_SetVolume.c

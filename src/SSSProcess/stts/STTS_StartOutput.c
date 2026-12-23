@@ -10,7 +10,7 @@ int STTS_StartOutput(struct Stts *stts)
         ret = 1;
     } else {
         svox = stts->svox;
-        if (StarRec_PAL_MutexWait(svox->playMutex) != 0) {
+        if (StarRec_PAL_MutexWait((void *)svox->playMutex) != 0) {
             ret = 1;
         } else {
             if (svox->playing == 0) {
@@ -18,7 +18,7 @@ int STTS_StartOutput(struct Stts *stts)
                     ret = 1;
                 svox->playing = 1;
             }
-            if (StarRec_PAL_MutexSignal(svox->playMutex) != 0)
+            if (StarRec_PAL_MutexSignal((void *)svox->playMutex) != 0)
                 ret = 1;
         }
     }

@@ -27,7 +27,11 @@ struct Svox {
     struct DynString *name;
     int f52[3];
     int playing;
-    void *playMutex;
+    int playMutex;
+    struct PlayItem *playItem;
+    char voiceFile[512];
+    char voiceDir[1024];
+    int sendInfo;
 };
 
 struct GcfMessage {
