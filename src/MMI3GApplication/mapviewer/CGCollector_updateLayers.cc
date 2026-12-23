@@ -33,9 +33,9 @@ static inline void append(CGTileLayerList &layers, const CGTileLayerPointer &lay
     layers.insert(layers.count(), 1, &layer);
 }
 
-static inline IGTileLayer *createLayer(IGHydraClient *client, CGLayerDescription *description, CGCollector *collector, int consumerFlags, int *mutex, int *statistics)
+static inline IGTileLayer *createLayer(IGHydraClient *client, CGLayerDescription *description, CGCollector *collector, IGLayerConfiguration *configuration, int *mutex, int *statistics)
 {
-    return new CGLayer(client, description, collector, consumerFlags, mutex, statistics);
+    return new CGLayer(client, description, collector, reinterpret_cast<int>(configuration), mutex, statistics);
 }
 
 void CGCollector::updateLayers()
@@ -63,7 +63,7 @@ void CGCollector::updateLayers()
             if (trace.isEnabled(8))
                 trace.info(s_099f8664, this, layer->dataType(), layer->id(), layer->description()->minScale(), layer->description()->maxScale());
         } else {
-            layer = createLayer(m_client, new CGLayerDescription(*source), this, m_consumerFlags, m_mutex, m_tileStatistics->m_values);
+            layer = createLayer(m_client, new CGLayerDescription(*source), this, m_configuration, m_mutex, m_tileStatistics->m_values);
             append(updated[layer->dataType()], layer);
             if (trace.isEnabled(8))
                 trace.info(s_099f8694, this, layer->dataType(), layer->id(), layer->description()->minScale(), layer->description()->maxScale());

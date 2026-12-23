@@ -30,16 +30,6 @@ struct CGLayerChange {
     SGArea m_area;
 };
 
-class CGPointerListBase {
-public:
-    CGPointerListBase();
-    ~CGPointerListBase();
-
-    int m_count;
-    int m_capacity;
-    void **m_data;
-};
-
 template <class T> class CGPointerList : public CGPointerListBase {
 public:
     CGPointerList() : m_default(0) {}

@@ -6,6 +6,7 @@
 #define CHBLIST_CTOR_OUT_OF_LINE
 #include "CHBList.h"
 #include "CGLayerInfo.h"
+#include "CHBString.h"
 #include "CHBTrace.h"
 #include "CGSceneryTileLists.h"
 
@@ -13,6 +14,16 @@ extern const char s_CGCollector_cpp[] __asm__("s_099f7d48");
 
 int lockMutex(int *mutex) __asm__("FUN_0804c770");
 int unlockMutex(int *mutex) __asm__("FUN_0804bd28");
+
+class CHBMutexPair {
+public:
+    CHBMutexPair(int isRecursive, int isLocked);
+    ~CHBMutexPair();
+    operator int *() { return m_mutex; }
+
+private:
+    int m_mutex[2];
+};
 
 class CGMutexGuard {
 public:
@@ -415,8 +426,19 @@ public:
     virtual void requestStarted();
 };
 
-template <class T> class CGListenerList {
+class CGPointerListBase {
 public:
+    CGPointerListBase();
+    ~CGPointerListBase();
+
+    int m_count;
+    int m_capacity;
+    void **m_data;
+};
+
+template <class T> class CGListenerList : public CGPointerListBase {
+public:
+    CGListenerList() : m_default(0) {}
     int count() const { return m_count; }
     T *operator[](int index) const { return at(index); }
     void remove(T *const &listener);
@@ -424,14 +446,12 @@ public:
 private:
     T *const &at(int index) const;
 
-    int m_count;
-    int m_capacity;
-    T **m_listeners;
     T *m_default;
 };
 
 class IGCollector {
 public:
+    IGCollector();
     virtual ~IGCollector();
     virtual void slot2();
     virtual void slot3();
@@ -450,16 +470,25 @@ public:
     virtual void slot16();
     virtual void slot17();
     virtual void handleErrors(const CGTileLayerList &failed) = 0;
+    virtual void slot18();
+    virtual void slot19();
+    virtual void slot20();
+    virtual void slot21();
 };
 
-class IGTileCache {
+class IGHydraConnectListener {
 public:
-    virtual ~IGTileCache();
+    IGHydraConnectListener();
+    virtual ~IGHydraConnectListener();
+    virtual void connected();
 };
 
 class CGLayerUpdateReceiver {
 public:
+    CGLayerUpdateReceiver();
     virtual ~CGLayerUpdateReceiver();
+    void registerReceiver() __asm__("FUN_0925a72c");
+    void unregisterReceiver() __asm__("FUN_0925a748");
 
 private:
     int m_receiver[3];
@@ -475,16 +504,27 @@ class CGLayerUpdate : public IGLayerUpdate {
 
 class CGRetryTimer {
 public:
+    CGRetryTimer(IGHydraClient *client, class CGCollector *collector);
+    ~CGRetryTimer();
     void start() __asm__("FUN_0926394c");
 
 private:
     int m_timer[3];
 };
 
-class CGCollector : public IGCollector, public IGTileCache, public IGHydraClientEvents, public CGLayerUpdateReceiver {
+class IGLayerConfiguration {
+public:
+    virtual ~IGLayerConfiguration();
+    virtual void slot2();
+    virtual void setCollector(CGCollector *collector);
+};
+
+class CGCollector : public IGCollector, public IGHydraConnectListener, public IGHydraClientEvents, public CGLayerUpdateReceiver {
 public:
     enum { Layer_Static, Layer_Poi, Layer_Route, Layer_Trail, DataTypes };
 
+    CGCollector(IGHydraClient *client, IGLayerConfiguration *configuration, CGTileStatistics *statistics);
+    virtual ~CGCollector();
     int hasConsumers(unsigned dataType) const __asm__("FUN_0925bc64");
     void removeAllTiles() __asm__("FUN_0925be84");
     CGTileLayerPointer &findLayer(const int &id) __asm__("FUN_0925c40c");
@@ -523,7 +563,7 @@ private:
     const CGTileLayerList &layers(int dataType) const { return m_layers[dataType]; }
 
     IGHydraClient *m_client;
-    int m_mutex[2];
+    CHBMutexPair m_mutex;
     unsigned m_scale;
     int m_level;
     unsigned m_centerLevel;
@@ -538,7 +578,7 @@ private:
     CGArea m_allowedArea;
     CHBList<CGGdbTileAccessor> m_gdbTiles;
     CHBList<CGRouteTileAccessor> m_routeTiles;
-    int m_consumerFlags;
+    IGLayerConfiguration *m_configuration;
     CGTileLayerList m_layers[DataTypes];
     CGTileLayerList m_pendingLayers;
     CGTileLayerPointer m_currentLayer;
@@ -559,7 +599,7 @@ private:
     int m_useScaledAreas;
     int m_isRequestNotified;
     int m_isPrefetchNotified;
-    int m_messages[4];
+    CHBList<CHBString> m_messages;
     int m_isScrollingFinished;
     int m_notification;
     int m_isTileRemovalDone;

@@ -37,12 +37,6 @@ private:
     CGLayerDescriptionList m_layers;
 };
 
-class IGHydraConnectListener {
-public:
-    virtual ~IGHydraConnectListener();
-    virtual void connected();
-};
-
 class IGHydraClientOwner {
 public:
     virtual void setClient(CGClient *client) = 0;
