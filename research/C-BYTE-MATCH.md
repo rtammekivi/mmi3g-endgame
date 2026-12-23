@@ -9456,3 +9456,13 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   the first stores disappear (MMI3GApplication `mapviewer/CGPRFont_rotate.cc`).
 - **Every reload from one point on takes the next register**: compare which operand the sum lands in. One member read into a local first
   (`int left = p.m_x; p.m_x = 1 - (left + w);`) gives reload its second register and fixes the whole function.
+- **A stack-argument pop in the loop branch's delay slot after the counter and stride increments** (`add #1,r9; add
+  #48,r10; cmp/hs; bf.s; add #4,r15`, ours pops first): the loop is a `while` with `i++` as its last statement. A `for`
+  has a continue label before the increment, and the deferred pop is emitted ahead of it (MMI3GApplication
+  `CGMapStyleAreaHandler::update`).
+- **A pointer that was just found null stays live and supplies the zeros of the `else` branch** (`mov.l r10,@(12,r14)`), where
+  ours loads `mov #0`: no label may come between the test and the zeros. An inline bounds check on a constant index folds
+  but leaves its labels, so read the array directly there (MMI3GApplication `CGMapStyleTopTarget::draw`).
+- **Two member stores that ours moves up between the subtractions before them**: assign them through an inline `set(x, y)`
+  (`CGMapStylePoint::drawAnimated`).
+- **`a || b` on two flag parameters stays two branches, ours `or`s them**: one of the flags is `bool`, the other `int`.
