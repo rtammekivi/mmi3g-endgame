@@ -10738,3 +10738,5 @@ split src/MMI3GApplication/mapviewer/CGSoarTriangle.cc
 split src/MMI3GApplication/mapviewer/CGInterleavedSoarTerrain.cc
 split src/MMI3GApplication/mapviewer/CGStoppedTimeInfo.cc
 split src/MMI3GApplication/mapviewer/CGMapPerformanceCheck.cc
+split src/MMI3GApplication/mapviewer/compareTextIgnoringCase.cc
+split src/MMI3GApplication/mapviewer/sortedLowerBounds.cc
