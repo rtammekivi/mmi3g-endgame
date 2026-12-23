@@ -9416,6 +9416,7 @@ split src/MMI3GApplication/navcore/dbm/dbmLayerWalk.cc
 split src/MMI3GApplication/navcore/dbm/dbmNextBlock.cc
 split src/MMI3GApplication/navcore/dbm/dbmOpenDatabase.cc
 split src/MMI3GApplication/navcore/dbm/dbmHandle.cc
+split src/MMI3GApplication/navcore/dbm/dbmCorridorFilling.cc
 split src/MMI3GApplication/navcore/mmi/CMmiDataSupplierVect.cc
 split src/MMI3GApplication/navcore/mmi/mmiNameLanguage.cc
 split src/MMI3GApplication/navcore/mmi/mmiNames.cc
@@ -9455,6 +9456,7 @@ split src/MMI3GApplication/navcore/sop/CSopTaskChecks.cc
 split src/MMI3GApplication/navcore/sop/CSopTaskCreate.cc
 split src/MMI3GApplication/navcore/sop/CSopTaskRun.cc
 split src/MMI3GApplication/navcore/sop/dbgPrintf.cc
+split src/MMI3GApplication/navcore/sop/CISPosKernelCarpark.cc
 split src/MMI3GApplication/navcore/icb/icbGpsLine.cc
 split src/MMI3GApplication/navcore/icb/icbMain.cc
 split src/MMI3GApplication/navcore/icb/icbPower.cc
