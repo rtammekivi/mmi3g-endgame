@@ -73,12 +73,12 @@ void CGMapNameManager::selectArea(CGMapObjectSelection &selection, CGMapSelectio
     startLookup(new CGMapSelectionLookup(selection, listener, request));
 }
 
-void CGMapNameManager::insertArea(void *texts, CGMapSelectionListener *listener, const CGMapDrawContext &context, int request,
+void CGMapNameManager::insertArea(CGMapProjection *projection, CGMapSelectionListener *listener, CGMapNameContext *view, int request,
                                   const SGMapNamePoint &position, const SGMapNameSize &size, CGMapViewSurface *surface, int color, int style)
 {
     CGMapObjectSelection selection;
     selection.m_language = m_language;
-    collectArea(texts, context, selection, position, size, surface, color, style);
+    collectArea(projection, view, selection, position, size, *surface, color, style);
     selection.m_kind = 2;
     if (style)
         selectArea(selection, listener, request);

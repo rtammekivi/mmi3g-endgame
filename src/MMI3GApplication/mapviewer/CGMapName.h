@@ -84,6 +84,7 @@ public:
     CGMapNameRect(const SGMapNamePoint &origin, const SGMapNameSize &size);
     CGMapNameRect &unite(const CGMapNameRect &other) __asm__("FUN_08cf9dd0");
     CGMapNameRect &operator=(const CGMapNameRect &other) __asm__("FUN_080bbd40");
+    CGMapNameRect &intersect(const CGMapNameRect &other) __asm__("FUN_08d51ac0");
     void normalize() __asm__("FUN_080bc260");
     CGMapNameRect intersected(const CGMapNameRect &other) const __asm__("FUN_08cfd3e4");
     int contains(const SGMapNamePoint &point) const

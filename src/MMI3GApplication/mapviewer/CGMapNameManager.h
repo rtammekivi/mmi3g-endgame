@@ -18,6 +18,7 @@ class CGMapNamingTileCollection;
 class CGMapNameTopTargetTMC;
 class CGMapNameIconWithText;
 class CGMapNameValidator;
+class CGMapProjection;
 class CGMapStyleHandler;
 class CGMapViewSurface;
 class CHBString;
@@ -206,10 +207,10 @@ public:
     int findPositions(CGMapNameContext *view) __asm__("FUN_0928ab14");
     void finishPositions(CGMapNameContext *view) __asm__("FUN_0928db8c");
     void startLookup(CGMapSelectionLookup *lookup) __asm__("FUN_0928c688");
-    void insertArea(void *texts, CGMapSelectionListener *listener, const CGMapDrawContext &context, int request, const SGMapNamePoint &position,
+    void insertArea(CGMapProjection *projection, CGMapSelectionListener *listener, CGMapNameContext *view, int request, const SGMapNamePoint &position,
                     const SGMapNameSize &size, CGMapViewSurface *surface, int color, int style) __asm__("FUN_0928f8dc");
-    void collectArea(void *texts, const CGMapDrawContext &context, CGMapObjectSelection &selection, const SGMapNamePoint &position,
-                     const SGMapNameSize &size, CGMapViewSurface *surface, int color, int style) __asm__("FUN_0928b664");
+    void collectArea(CGMapProjection *projection, CGMapNameContext *view, CGMapObjectSelection &selection, const SGMapNamePoint &position,
+                     const SGMapNameSize &size, CGMapViewSurface &surface, unsigned kinds, int style) __asm__("FUN_0928b664");
 
     int selectElement(const CNavLocation &location, int kind, CGMapNameElements *elements) __asm__("FUN_0928fd08");
 
