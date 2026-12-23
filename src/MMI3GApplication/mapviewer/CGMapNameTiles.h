@@ -95,6 +95,7 @@ public:
     const CGMapNameGeometry *geometry() const { return m_data->m_geometry; }
     const CGMapNameGeometry *operator->() const { return m_data->m_geometry; }
     int name(unsigned index, int language, int size, char *text, SGMapNamingItem *item) const { return geometry()->name(index, language, size, text, item); }
+    void describe(unsigned short element, SGMapNameShapeInfo &info) const { geometry()->describe(element, info); }
     bool isNull() const { return m_data == 0; }
     int isValid() const
     {

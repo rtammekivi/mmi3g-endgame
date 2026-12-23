@@ -5460,6 +5460,65 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   block the scratch registers rotate differently, and in the block of the created POI the state is stored before the address of the type is
   computed. Ruled out: store orders, element and tile locals, loop and index types, references, literal zeros in the inline
   `classify`, about 200 variants in all.
+- `0928ff1c` (`CGMapNameManager::beginPositions`): 82 of 1740 lines, size and frame equal. Registers and load order in the drag case (the
+  firmware keeps `&m_offset` in `r8`), the arguments of three traces, the end test of the scale loop, and `&view->m_displayRect`, which the
+  firmware computes before the call of `geoRect`. `isBoth(!(height > 50), distance < 32000)` as an inline gives the merged loop test.
+- `092b0fe4` (`CGTextureCorners::unite`, as `CG3DRectangle::unite` on 16-bit corners): 12 of 46 lines, only the register of the other
+  corner's value: the firmware loads and extends it in `r2`, ours loads `r3` and extends into `r2`.
+- `092b0cd0` (the texture areas' `edgeCollapse`): 13 of 365 lines. The firmware ends the pass with `mov #1,r1; tst r1,r1; bt` back to the
+  start, a constant done flag, and sets the inner index in the delay slot. An inline `mergeOne()` and `isDone` flags get folded.
+- `092b0790` (`CGTextureManager::update`, writes a picture and its empty border): 145 of 283 lines. The firmware reloads `GL_RGBA` and
+  the type for each `glTexSubImage2D` from the pool, ours keeps them in registers, which spills the pointer to `m_y`. No flag changes it.
+- `092d0dc8` (`CGGRTile::touch`): 28 of 116 instructions, registers only. The copy of the position on the stack is written
+  through a saved pointer (`r9`), which spills the vector argument; `operator=`, copy constructors, plain structs, arrays
+  and inline helpers returning a point all store straight to the frame.
+- `092de61c` (`CG3DBrunnel::prepare`): 62 of 88 lines differ, frame 52 instead of 36. The original keeps the loop index in a
+  register and has no third corner copy on the stack; passing the corners as locals, temporaries or through value accessors
+  and `-fno-gcse` do not give that.
+- `092d5a30` (`CGGROpenGL::knownTiles`): 38 of 176 lines, 404 bytes instead of 408. With `result[found++]` in the last loop all loops
+  match; the original keeps the tile array in `r13` and `this` on the stack, ours the other way round, and reads the tile's data
+  before the level. `do {} while (0)` around the array's uses and assignments to the parameter do not swap them.
+- `092dacf0` (`CGBrunnelRouteSegment::updateHeights`): 72 of 263 lines. The original keeps `0.0f` for the zeroed point in
+  `fr12` and the address of `m_start` in `r9` through the distance; a `height` started at zero gives only the first part.
+- `092dc1d8` (`CGBrunnelRouteSegment` constructor: level, tile, element, options, 16-byte area by value, `signed char` width,
+  strip, textures): same instructions, 16 lines of order. The original loads the strip pointer after widening the width, and
+  the level before it stores the buffer's textures (`@(0,r1)`, which only an assignment in the body gives). Ruled out: `bool`,
+  `char` and `unsigned char` widths, `const` values, strip as a pointer, key by constructor, other store orders.
+- `092dcba8` (`CG3DBrunnel::addStrip`): 7 of 154 lines differ. The original keeps an `isInside` flag in `r13` that is set to 0
+  in the prologue and tested after both `contains` calls; ours threads the jumps past the test. An inline helper with
+  named positions, `|=`, `++`, `!= 0` and `-fno-gcse` (31 lines) do not keep it.
+- `092e1944` (`CGGlobeRenderer::updateHeight`): 19 of 137 lines. The `add #4,r15` that pops the level argument of `cellAt` comes
+  after both `wrap` calls in the original, right after `cellAt` in ours; the other lines are registers that follow. The key
+  is eight bytes that compare as a `long long`. Comma expressions, nested calls and `do {} while (0)` do not defer the pop.
+- `092e0a94` (`CGGlobeRenderer::setVisible` for a tile range): the original keeps the tile, its visibility and its changed
+  flag in three walking pointers and forms the flag address from the tile; ours walks the flag address too, runs out of
+  registers and spills the counter (94 of 131 lines).
+- `092e28c4` (`CGGlobeRenderer::releaseTextures`): 6 of 168 lines differ. The original clears the name state with
+  `mov.w #0x5fc,r1; add r1,r8; mov.l @(12,r8)`; a plain store gives `mov.l r1,@(r0,r8)` with `0x608`. A volatile member gives the
+  address but keeps the store out of the call's delay slot.
+- `092b2e2c` (`CGGRTileRenderer::drawOverlay`): 9 of about 170 lines. The marker argument is zero-extended once on entry, ours twice
+  (`unsigned char`, `bool`) or only at the call (`signed char`); the x of the size is stored after the `lds.l` instead of
+  before it. Ruled out: a local copy of the marker, other parameter types of the virtual `collect`, the size by operator,
+  by named variable or by a class with a destructor.
+- `092b38f0` (`CGGRLineRenderer::joinNormal`, 11 of 202 lines). The copy of 1.0 for `1 - projection` is loaded before the
+  first subtraction in ours, right before the use in the firmware. Moving the cross product, scalar or class
+  operands, a separate zero and other operand orders were tried.
+- `092b4bb8` to `092ca45c` (36 instances of `CGGRLineRenderer::drawStrip<Walker, IsPatterned, Kind, Join>`): one template
+  body fits all; the instances' order is patterned/shifted, patterned/plain, rounded/shifted, rounded/plain,
+  patterned/mitered, rounded/mitered, three kinds each, line walkers first and point walkers from `092bfd60`. The
+  patterned mitered instances (`092bbafc`, `092bd090`) are at 27 of 1246 lines, where only the closing block's x and y
+  addresses swap registers. The patterned plain ones (`092b681c`) are at 73 of 1034: the four corner addresses of the
+  opening block stay in r3, r7, r6, r5 next to a copy for the rest of the function in the firmware, in ours the
+  copy is propagated and all of them are rematerialized. Inline helpers, references, assignment instead of
+  construction and `-fno-cse-skip-blocks` do not change that. The rounded instances are further off (150 to 700).
+- `092cc240` (`CGGRLineRenderer::addLine<CGGRPointWalker, eVertexStart, 1>`) and `092cd498` (the same with 0): 19 of 386 lines. In
+  the loop of the uncollected branch the firmware keeps the address of `x` in r13 and reaches `y` through r0; ours is the other way
+  round. The template is `CGGRLineRenderer_lines.cc`, all its other instances match. Ruled out: declaration order, initialised
+  locals, the order of the `position` sum, a separate `addPoint` for the vertex.
+- `09282374` (`CGMapNameCollection::nextPresorted`): 2 of 1690 lines: in the line case the firmware reloads `view` before it stores `to.m_y`, ours
+  after it. The candidate source of `startTile` (`CGMapNameCollection_sorted.cc`) is shared with an `isStarted` argument of 1, the
+  first `describe` goes through `CGNamingTileDataPtr::describe`, and the style's `textSize` returns an `int`. Ruled out: 40 forms of the two
+  points (constructors, fields, helpers, structs), copies of `view`, forms of the difference.
 - `09280c18` (`CGMapNameCollection::setTiles`): first draft only, about 310 of 695 lines (698 instructions against 695). The structure is right: two
   passes over the current tiles and the requests, compared by kind first, then by 64-bit id, with kind 4 as the default for
   an index out of range; `isKept` is `i >= 0` of the inner loop's counter. The frame is 4 bytes too small (`this` in r12, not

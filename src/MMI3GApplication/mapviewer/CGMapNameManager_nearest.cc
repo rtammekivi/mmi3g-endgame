@@ -50,7 +50,7 @@ int CGMapNameManager::selectNearest(CGMapProjection *projection, CGMapViewSurfac
             m_requestedState = StateTarget;
             m_selection.clear();
             if (selection.m_hits[index].m_type == 6) {
-                (SGMapNamePoint &)m_selection.m_12 = SGMapNamePoint(selection.m_hits[index].m_longitude, selection.m_hits[index].m_latitude);
+                m_selection.m_position = SGMapNamePoint(selection.m_hits[index].m_longitude, selection.m_hits[index].m_latitude);
                 m_selection.m_type = 6;
                 CGMapObjectSelection nearestSelection;
                 nearestSelection.add(selection.m_hits[index]);
@@ -60,7 +60,7 @@ int CGMapNameManager::selectNearest(CGMapProjection *projection, CGMapViewSurfac
             if (selection.m_hits[index].m_type == 0) {
                 m_selection.m_element = selection.m_hits[index].m_element;
                 m_selection.m_tile = selection.m_hits[index].m_tile;
-                (SGMapNamePoint &)m_selection.m_12 = SGMapNamePoint(selection.m_hits[index].m_longitude, selection.m_hits[index].m_latitude);
+                m_selection.m_position = SGMapNamePoint(selection.m_hits[index].m_longitude, selection.m_hits[index].m_latitude);
                 m_selection.m_type = selection.m_hits[index].m_type;
                 CGMapObjectSelection nearestSelection;
                 nearestSelection.add(selection.m_hits[index]);
@@ -70,7 +70,7 @@ int CGMapNameManager::selectNearest(CGMapProjection *projection, CGMapViewSurfac
             if (selection.m_hits[index].m_type == 3) {
                 m_selection.m_element = selection.m_hits[index].m_element;
                 m_selection.m_category = selection.m_hits[index].m_id;
-                (SGMapNamePoint &)m_selection.m_12 = SGMapNamePoint(selection.m_hits[index].m_longitude, selection.m_hits[index].m_latitude);
+                m_selection.m_position = SGMapNamePoint(selection.m_hits[index].m_longitude, selection.m_hits[index].m_latitude);
                 m_selection.m_type = selection.m_hits[index].m_type;
                 CGMapObjectSelection nearestSelection;
                 nearestSelection.add(selection.m_hits[index]);
@@ -80,7 +80,7 @@ int CGMapNameManager::selectNearest(CGMapProjection *projection, CGMapViewSurfac
             if (selection.m_hits[index].m_type == 4) {
                 m_selection.m_element = selection.m_hits[index].m_element;
                 m_selection.m_category = selection.m_hits[index].m_id;
-                (SGMapNamePoint &)m_selection.m_12 = SGMapNamePoint(selection.m_hits[index].m_longitude, selection.m_hits[index].m_latitude);
+                m_selection.m_position = SGMapNamePoint(selection.m_hits[index].m_longitude, selection.m_hits[index].m_latitude);
                 m_selection.m_type = selection.m_hits[index].m_type;
                 CGMapObjectSelection nearestSelection;
                 nearestSelection.add(selection.m_hits[index]);
@@ -95,8 +95,8 @@ int CGMapNameManager::selectNearest(CGMapProjection *projection, CGMapViewSurfac
                 isChanged = 1;
                 m_selection.clear();
             } else {
-                (SGMapNamePoint &)m_selection.m_12 = SGMapNamePoint(0, 0);
-                if ((m_target.m_element && m_target.m_tile) || !((SGMapNamePoint &)m_target.m_12).isEmpty())
+                m_selection.m_position = SGMapNamePoint(0, 0);
+                if ((m_target.m_element && m_target.m_tile) || !m_target.m_position.isEmpty())
                     isChanged = 1;
             }
             m_state = StateNone;

@@ -10897,3 +10897,33 @@ from the final code.
 - Block order can hang on a frequency a hair under a threshold of the reorder pass (`-da`, `.bbro`: a block alone in
   its trace). A null test moved from an `if` around a loop into the loop condition (`for (i = 0; p != NULL && p[i] !=
   NULL; i++)`) changes the frequencies without changing the instructions (multicored `starter_find`).
+- An inline accessor returning `const int &` keeps a member load apart from its neighbours (`mov.l @(r0,rN)` with the full offset); a direct
+  member load shares a `this + K` base with the members next to it. Try both per argument of a call.
+- `x()` / `y()` accessors on a member object address it as an object (`add rN,r8; @r8; @(4,r8)`), its fields read directly use the outer base.
+- A 42-byte struct copied word by word with a trailing `mov.w` is a written-out `operator=`; the implicit one becomes a `memcpy` call.
+- Objects in sibling blocks that each keep their own stack slot (a frame far larger than the largest object) have a
+  read-only field: GCC 3.4 never reuses a slot for such a type. A `const` member (`const int m_isSimplified;`) gives the
+  frame; a destructor, temporaries or `-fstrict-aliasing` do not.
+- `a && b` or `a || b` over int inlines with a class temporary in between ends in `extu.b` of a bool. Writing the condition as
+  `if ((a && b) != 0)` keeps an int and drops it.
+- Template code behind a constant false condition is still expanded: its temporaries count in the frame, so write the
+  body for all instances before judging the frame size.
+- **A point read through value accessors on both sides of a comparison** (`tile.position().x() <= position.x()`) fixes the load order and the
+  float registers that no order of plain fields gives. `&target->m_view` as an argument shares a base register with
+  `&target->m_screen`; `target->view()` returning the same pointer computes each from the object.
+- An `add #N,r15` that follows a trace call one instruction early or late, with everything else equal, is the
+  `do { ... } while (0)` of the trace macro: try it before any loop form.
+- Stack arguments loaded ahead of stores to the object, but only some of them: only those parameters are `const`. Making all of them `const`
+  moves the rest too, so drop it from the last ones one at a time.
+- Two words loaded and compared pairwise (`cmp/eq r4,r2; bf.s; cmp/eq r3,r1`) and then stored without a reload are a `long long`
+  comparison and copy of an eight-byte key.
+- `size * width * height` and `width * height * size` give different `mul.l` operand orders.
+- An allocation passed to a virtual call is evaluated before the object's vtable is loaded only when it is a local (`T *t = new T; p->f(t)`).
+- GCC 3.4 ignores `__asm__` labels on constructors and destructors: map the mangled `C1`/`D1`/`D0` and thunk names instead.
+- `delete p` on a type without a destructor has no null test; a `tst` in front of it means `if (p)` or a class destructor.
+- A member array whose elements have an empty written destructor leaves a countdown loop. As a direct member it compares the object with
+  `-offset`; inside a member struct with its own empty destructor the struct's address is tested with `tst`.
+- **Only the registers or the copy order of `float` arguments differ**: a `float` parameter's place among the integer ones changes no caller, but
+  the prologue copies the parameters in declaration order. Move it through the list (after the limits, before the flags) before trying
+  casts, unions or wrapper classes. The order of the members a constructor stores hints at the original list.
+- An `add #64,r10` on a pointer parameter's last use where the original copies it first (`mov r10,r1; add #64,r1`) is a `*const` parameter.
