@@ -4180,6 +4180,7 @@ split src/MMI3GApplication/nav/CRGManeuverCalc_roundabout.cc
 split src/MMI3GApplication/xaclib/xacNameId.c
 split src/MMI3GApplication/nav/CRGManeuver_checks.cc
 split src/MMI3GApplication/nav/CRGManeuver_setup.cc
+split src/MMI3GApplication/nav/CRGJunctionName.cc
 split src/MMI3GApplication/nav/CRGManeuverCalc_turns.cc
 split src/MMI3GApplication/nav/CRGManeuverCalc_description.cc
 split src/MMI3GApplication/nav/CRGManeuverCalc_directionChange.cc
@@ -4367,6 +4368,7 @@ split src/MMI3GApplication/nav/touchPoint.cc
 split src/MMI3GApplication/nav/wayPosition.cc
 split src/MMI3GApplication/nav/wordFlagText.cc
 split src/MMI3GApplication/nav/spelledItem.cc
+split src/MMI3GApplication/nav/streetNumberSuffix.cc
 split src/MMI3GApplication/nav/spokenNumbers.cc
 split src/MMI3GApplication/nav/tIZManeuverData.cc
 split src/MMI3GApplication/nav/wayMatching.cc

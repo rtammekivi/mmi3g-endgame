@@ -9340,3 +9340,15 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   does not equate with the direct member address, so the jump into the chain carries nothing over. The reload after
   eight more followed jumps is cse's path length limit of ten and confirms the block structure
   (`CPNavUpdateCtrl::calculateStateOfOperation`).
+- **A global's address loaded again in each of two sibling branches where ours loads it once above the test** (GCC 3.4
+  `-Os`, gcse on): the second branch is also entered from the first. `if (a && g.m == 2) return 4; if (g.m == 2) return 3;`
+  keeps one literal load per branch; `if (a) { if (g.m == 2) return 4; } else if (g.m == 2) return 3;` hoists it. Code
+  hoisting (`hoist_code`, `-Os` only) moves an expression up only when every other predecessor of the using block is
+  free of it; here the first test's failing edge still reaches the second test when gcse runs, and jump threading
+  removes that edge afterwards, so the final code has the two plain siblings (MMI3GApplication `announcementPhrase`).
+  `-fno-gcse` gives the same bytes for such a function but breaks its neighbours.
+- **Which of two long-lived values gets the last callee-saved register** is `floor_log2(refs) * refs / live_length`
+  from the `.lreg` dump (`-dl`; at `-Os` every reference weighs the same), compared in the order `-dg` prints as
+  `regs to allocate`. One reference more or less decides close cases: a member read through an inline helper that
+  takes `&self->m_x` is not merged with a direct `self->m_x.m_y` read of the same field, so it adds a reference to
+  `self` and a second load of the field (MMI3GApplication `readCross`, reader object against route position).
