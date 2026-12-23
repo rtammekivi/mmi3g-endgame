@@ -9622,7 +9622,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - sched2 moves a constant load into a callee-saved register (`mov #0,r13`, `mov #1,r11`) up across calls to the
   top of its basic block, so a zero in the prologue does not say the variable is declared first. Its declaration
   can sit anywhere before the block's first branch, and each position gives another live length: sweep the
-  position when the variable's register is off by one priority step (`out`-style `.lreg` numbers show how many
-  insns are missing).
+  position when the variable's register is off by one priority step (the `.lreg` numbers show how many insns
+  are missing).
 - A loop `cmp/hi; movt r1; and r11,r1; tst r1,r1` with a plain entry test is `i < count && flag == 1` on an `int`
   flag; `&& flag` leaves `and #1` and an unfolded entry test.
