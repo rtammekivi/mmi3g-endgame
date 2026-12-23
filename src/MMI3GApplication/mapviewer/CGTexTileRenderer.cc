@@ -7,6 +7,11 @@ extern const CHBTraceInfo traceGetBorderSize __asm__("d_09d8a63c");
 extern const char s_borderSize[] __asm__("s_09a0e2f8");
 extern const CGTilePoint noTilePosition __asm__("d_09d8a624");
 
+int CGTextureTile::isUsed() const
+{
+    return (m_flags.m_flags & 9) != 0;
+}
+
 int CGTexTileRenderer::getBorderSize() const
 {
     CHBTrace trace(&traceGetBorderSize);

@@ -5,20 +5,20 @@
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 extern const char s_CGRouteSetting_cpp[] __asm__("s_09a1179c");
 
-void CGRouteSettingHolder::apply(CGRouteSetting *setting, int visible, int color, int style, int enabled)
+void CGRouteSettingHolder::apply(CGRouteAttributes *attributes, int visible, int color, int style, int enabled)
 {
     if (visible == 1)
-        setting->m_attributes.m_visible = 1;
+        attributes->m_visible = 1;
     else if (visible == 0)
-        setting->m_attributes.m_visible = 0;
+        attributes->m_visible = 0;
     if (enabled == 1)
-        setting->m_attributes.m_enabled = 1;
+        attributes->m_enabled = 1;
     else if (enabled == 0)
-        setting->m_attributes.m_enabled = 0;
+        attributes->m_enabled = 0;
     if (color != -2)
-        setting->m_attributes.m_color = color;
+        attributes->m_color = color;
     if (style != -2)
-        setting->m_attributes.m_style = style;
+        attributes->m_style = style;
 }
 
 void CGRouteSettingHolder::setAttributes(int visible, int color, int style, int enabled)
@@ -26,7 +26,7 @@ void CGRouteSettingHolder::setAttributes(int visible, int color, int style, int 
     CGRouteSettingLock lock;
     if (!m_setting)
         hbAssertFailed(164, s_CGRouteSetting_cpp);
-    apply(m_setting, visible, color, style, enabled);
+    apply(&m_setting->m_attributes, visible, color, style, enabled);
     m_setting->m_changed = 1;
     m_setting->m_pending = 1;
 }

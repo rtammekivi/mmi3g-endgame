@@ -17,10 +17,25 @@ private:
     CHBMutex *m_mutex;
 };
 
+struct CGRouteAttributes {
+    int operator==(const CGRouteAttributes &other) const
+    {
+        return m_visible == other.m_visible && m_color == other.m_color && m_style == other.m_style &&
+               m_enabled == other.m_enabled;
+    }
+
+    int m_visible;
+    int m_color;
+    int m_style;
+    int m_enabled;
+};
+
 struct CGRouteSegment {
     CGRouteSegment(int first, int last, int style, int color, int width, int outline);
 
-    int m_values[6];
+    CGRouteAttributes m_attributes;
+    unsigned m_first;
+    unsigned m_last;
 };
 
 struct CGSelectedRouteSegment : CGRouteSegment {
@@ -34,6 +49,7 @@ struct CGRouteSegmentList {
     ~CGRouteSegmentList();
     CGRouteSegmentList &operator=(const CGRouteSegmentList &other) __asm__("FUN_09341b60");
     CGSelectedRouteSegment &at(int index) __asm__("FUN_09338a84");
+    void insert(int index, int n, const CGSelectedRouteSegment &segment) __asm__("FUN_093414b0");
     void remove(int first, int last) __asm__("FUN_093415f0");
     int count() const { return m_count; }
 
@@ -41,13 +57,6 @@ struct CGRouteSegmentList {
     int m_capacity;
     CGSelectedRouteSegment *m_data;
     int m_default[7];
-};
-
-struct CGRouteAttributes {
-    int m_visible;
-    int m_color;
-    int m_style;
-    int m_enabled;
 };
 
 class CGRouteSetting {
@@ -87,8 +96,12 @@ public:
     void removeUnselected() __asm__("FUN_09341774");
     void clearSelection() __asm__("FUN_09341ab0");
 
+    void setSegment(unsigned first, unsigned last, int visible, int color, int style, int enabled)
+        __asm__("FUN_093417c4");
+    int isDummy() const;
+
 private:
-    void apply(CGRouteSetting *setting, int visible, int color, int style, int enabled) __asm__("FUN_09340ff4");
+    void apply(CGRouteAttributes *attributes, int visible, int color, int style, int enabled) __asm__("FUN_09340ff4");
     void release() __asm__("FUN_093413a0");
 
     CGRouteSetting *m_setting;

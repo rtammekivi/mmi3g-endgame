@@ -80,6 +80,7 @@ struct CGTileFlags {
 
 struct CGTextureTile {
     CGTextureTile();
+    int isUsed() const __asm__("FUN_093233d0");
 
     unsigned m_texture;
     CGTileArea m_area;
