@@ -64,8 +64,20 @@ public:
         getVectors()[index] = vector;
         m_areLengthsValid = 0;
     }
+    void addVector(const TGdbRawRouteVector &vector)
+    {
+        if (m_vectorAmount < m_capacity) {
+            ((TGdbRawRouteVector *)(m_vectorOffset + (char *)this))[m_vectorAmount] = vector;
+            m_areLengthsValid = 0;
+            m_vectorAmount++;
+        }
+    }
     void setLengthsInvalid() { m_areLengthsValid = 0; }
     int getState() const { return m_state; }
+    void setId(int id) { m_0 = id; }
+    void setState(int state) { m_state = state; }
+    void setWayIndex(char index) { m_12 = index; }
+    void setRouteType(char type) { m_13 = type; }
     int getStartId() const { return m_startId; }
     int getDestinationId() const { return m_destinationId; }
     int getDestinationIndex() const { return m_destinationIndex; }
@@ -93,6 +105,8 @@ public:
     void calculateLengths() __asm__("FUN_08ca90ec");
     void setStart(int id, const TGdbRoutePoint &point) __asm__("FUN_08ca94e0");
     void setEntry(const TGdbRoutePoint &point) __asm__("FUN_08ca9534");
+    void setDestination(int index, int id, const TGdbRoutePoint &point) __asm__("FUN_08ca9596");
+    void setExit(const TGdbRoutePoint &point) __asm__("FUN_08ca95fa");
 
     int m_0;
     int m_id;
