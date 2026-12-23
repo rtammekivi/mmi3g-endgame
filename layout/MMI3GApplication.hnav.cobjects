@@ -10636,3 +10636,4 @@ split src/MMI3GApplication/mapviewer/CGTmcRoad_joinLast.cc
 split src/MMI3GApplication/mapviewer/CGDrawObjectQueue_storeTile.cc
 split src/MMI3GApplication/mapviewer/CGMapProjection_fitCamera.cc
 split src/MMI3GApplication/mapviewer/CGMapProjection_toMap.cc
+split src/MMI3GApplication/mapviewer/CGGRFixedTriangleRasterizer.cc
