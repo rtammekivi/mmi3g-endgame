@@ -2328,7 +2328,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `08e34218` family (4): the original loads the count through `r0` (the return value's register) and hoists
     `add #16,r4` into the first branch's delay slot (`&&`, nested `if`s, a named list pointer tried).
   - `08e5b768` family (4): deleting destructor that releases a member; not diffed.
-  - Skipped: `08e8eae2` family and `08de4a0c` (start at `A-4`), `09247250` (unmatched `add #-4,r15`), `08dfc7e8`
+  - Skipped: `08e8eae2` family and `08de4a0c` (start at `A-4`), `08dfc7e8`
     (read as data), the IRC client module `09027604`-`09029ac8` (about 60 functions, still asm in dev-irc too).
 
 ## Round mmi-leaf-os (`tools/hmioslift.py`, `leaf/os/oslift_<set>.c`)
@@ -2794,9 +2794,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `092d546c` family (6, and `092747ac` 5 with 8-byte elements): binary search returning `lo`; all matches but the
     second compare's `bf`: GCC fills its slot with the loop's `cmp/pl` from the target, the original leaves it
     unfilled (32 forms).
-  - `09248dc8` family (LUT pixel converters with stack arguments, `09249564` and its float siblings too): the
-    original loads the destination stride before the destination (9 forms, GCC 3.3/3.4 at -Os/-O1/-O2). The shift
-    converters (`09248b28`, `09248b5c`, `09249154`, `092499be`) load their stack arguments the same way; not tried.
   - `09229394`: the handle's zero comes from a fresh `mov #0`, ours reuses the result register (6 orders).
   - `0922e288`, `09232e5c`: lock, optional out, read, unlock; the original rematerialises `self + 0x94` for the
     unlock, ours keeps it (or the constant) in a register. With `-fno-cse-skip-blocks` only `09232e5c`'s `bt.s`
@@ -2890,16 +2887,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `V2` `operator-`/`operator==` (`09275ddc`, `09275f04`), `V3` `dot`/`operator-`/`operator+`/`normalize`
     (`093c750c`, `093c7390`, `093c746c`, `093c75f8`): the original loads the right operand first; 3 to 7 lines
     apart after about 12 forms.
-  - `09240cc0` family (4): three forwarding calls; the original gives `a`, `b`, `self` `r8`, `r9`, `r10`, ours
-    `self`, `a`, `b` (local copies, a member function, a reference), like famlo's `0839556c`.
-    Not tried: `a`, `b` as one `long long`, which gave this order in `0923b1c8` and `0923b5c4`.
-
-    `self`, `a`, `b` (local copies, a member function, a reference), like `0923b1c8`.
-
-  - `09242448`, `092426b0` (widget constructors over `09244718`, members through `self + 4`): `09242448` differs
-    only in where the byte store's `add #12,r8` lands, `092426b0` in `self`/`parent` taking `r9`/`r8`.
   - Skipped: mid-function entries (`0925641a` family of 12, `09256232` family of 6, `092e0e02`, `09375fc8`,
-    `093c6994`, `093c76b0`), unmatched `add #-4,r15` (`0924726c`, `0924a338`, `0924672c` families, `0922cae4`),
+    `093c6994`, `093c76b0`), unmatched `add #-4,r15` (`0922cae4`),
     calls to odd addresses (`092e0f74`, `092f4ee4`),
     static-initialiser glue (`09211128`, `0921746c`), a mid-function start (`0923fc74`).
 
@@ -5050,3 +5039,23 @@ Differences are the number of instructions of the best draft that differ.
     `mov #-1`; tried nested ifs, `goto`, a result variable, inline helpers, inverted conditions.
   - `08e5fa80` `CConstituentTraversor::resume` (-15 +15): the pending flag is in `r9` and `this + 64` in `r10`, ours swapped; tried a list
     reference and pointer, the flag as counter, late assignment, the depth declared first or counted in the state.
+
+## Hydra accessors, xim bitmaps and the gdb tiles (0x9240000-0x924ffff)
+
+- Function starts: `0924ab36`, `0924ab84`, `0924ac86`, `0924acd4` (78 bytes each) begin 10 bytes before the
+  `sts.l pr`. Without a body in the layout: `0924aa70`, `0924aa86` (first two entries of the packed reader table `09a5d8c8`) and
+  `09246e7c`, `09246eca` (the first two `CPointArrayReceiver::addPoint` overloads, vtable `099f1644`).
+- `0924e6ec` `CGdbRouteTileAccessor::findPosition`: same 1085 instructions and frame (1884 bytes), only the scratch
+  registers of reloads rotate, as `r5` is never picked in ours. `const unsigned vectorIndex` makes the count exact. Ruled out: about 4000
+  combinations of const locals, expression forms and declaration order.
+- `09243a90` `CHBXimNibbleAlphaStream::fill` (4 lines): the order of `mov.l r8,@r5` and `shll2 r4`. `09243b2c`, its unpack (27).
+- `09242efc` `scanAdditionalData` (11) and `09243340` `createAlphaStream` (23): register order; ruled out 41 flags and const
+  parameters and locals on the second.
+- `09245aa0` `initializeGdbClient` (gdb client factories): the addresses of `operator new` and the trace info swap `r9`/`r10`. Ruled out:
+  10 forms, 41 flags, const locals. Its atlas, lit and terrain siblings match.
+- `09246340` `CGLoader::canAddResource`: with the length computed before the loop only `r8`/`r9` (name, length) swap; inside the loop
+  the `add #1` is not hoisted (4 lines). Ruled out: const, helpers, about 600 combinations.
+- `09246434` `CGLoader::startLoadJob` (17): `status` stays in `r5`, the firmware's in `r0`; `CHeapSingleFileJob *const job` is best.
+- `CAtlasSceneryIterator`: `09247510` `getBounds` (16, `r9`/`r10` swap), `092475ec` `nextObject` (34), `09247a50` `nextPrimitive` (16),
+  `09247b2c` `nextMaterial` (222), `09247d74` `readPackedVertices` (110). Not tried: const parameters in the inline helpers of
+  `CAtlasFields.h`.

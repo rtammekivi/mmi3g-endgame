@@ -4874,6 +4874,7 @@ split src/MMI3GApplication/hydra/CGTerrainClient.cc
 split src/MMI3GApplication/hydra/CGLitClient.cc
 split src/MMI3GApplication/hydra/CGGdbClient.cc
 split src/MMI3GApplication/hydra/CGAtlasClient.cc
+0924587c src/MMI3GApplication/hydra/CGAtlasSoarTerrainAccessorFactory.cc .rodata=099f0b98
 split src/MMI3GApplication/hydra/CGLitPoiGetContainerTask.cc
 split src/MMI3GApplication/hydra/GTerrainServer.cc
 split src/MMI3GApplication/hydra/CGTerrainServerController.cc

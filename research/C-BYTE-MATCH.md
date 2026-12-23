@@ -9219,3 +9219,13 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   step instead of one moving pointer.
 - **A copied small class saved with `pr`**: its copy constructor calls an inline copy constructor of the base.
 - "same text" with N-1 of N matching means a different pool entry, branch target or symbol, not a code difference.
+- **Only scheduling, a reload or a copy of an incoming parameter differs**: try `const` on the parameter itself (`T *const p`, `const unsigned count`,
+  `void *const target`), then on locals. Its load from the stack becomes unchanging, so it moves above stores and is loaded again instead of
+  kept. Try this before parking: it matched five functions after 70 to 200 other forms each (`hydra/atlasFieldArrays_float.cc`).
+- **`xor; movt; or` where the firmware branches** in `!isFound || a < b`: make the flag `bool`, not `int`. A side effect in the first operand
+  prevents the folding too.
+- **A height or count that gets an early `extu.w`** from an inline `unsigned short` reader: `readShort(...) + 0`. `(a && b) + 0` drops `extu.b`.
+- **An own 64-bit constant** (`.LC0` with `.long 0; .long 0x50000000`): a file of its own with an explicit `.rodata=<address>` line. `clscheck.py`
+  then says `0 of 1`, so compare with `.LC0` replaced by the address (`hydra/CGAtlasSoarTerrainAccessorFactory.cc`).
+- **`clscheck.py` drops a function whose `asmtree-syms` name is misspelt** and still says "N of N". Count the `.text.FUN_` sections of `-s`
+  against the addresses meant to be covered.

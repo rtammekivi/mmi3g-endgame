@@ -22,6 +22,13 @@ CGLoader::CGLoader() : CHeapObject(Type, 0)
         m_resources[i] = 0;
 }
 
+CGLoader::~CGLoader()
+{
+    CGnTraceNull trace;
+    for (unsigned char i = 0; i < MaximumResourceAmount; i++)
+        m_resources[i] = 0;
+}
+
 bool CGLoader::create(CHeapManagement *heap, CHeapReference &reference)
 {
     CGnTraceScope trace(&traceCreate);
