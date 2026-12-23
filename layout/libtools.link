@@ -601,6 +601,7 @@ object io_bom_detect .text 0001a8d4 0001aa38
 object io_fmt_get .text 0001aa38 0001aa90
 object io_fmt_sync .text 0001aa90 0001ab38
 object io_fmt_default .text 0001ab38 0001ab94
+object io_write_header .text 0001ab94 0001adcc .rodata 0003e97c 0003e990
 object io_init .text 0001adcc 0001ae9c
 object io_buf .text 0001ae9c 0001aef4
 object io_read .text 0001aef4 0001b33c
