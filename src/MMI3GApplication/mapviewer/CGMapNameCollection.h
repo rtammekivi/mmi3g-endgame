@@ -314,6 +314,9 @@ public:
         else
             mark(source.m_tile, source.m_element, source.m_type, isPlaced);
     }
+    void initTile(CGMapNameContext *view, unsigned short index) __asm__("FUN_092807b0");
+    int nextStepSetTiles(CGMapNameContext *view, short *loadedCount, short *removedCount) __asm__("FUN_092809e8");
+    void writeStreet(const CHBString &name, const CHBString &fileName) __asm__("FUN_0928135c");
     void startPresorted(int areCitiesSorted, unsigned kinds) __asm__("FUN_09280310");
     SGMapFoundName *nextPresorted(CGMapNameContext *view, void *isPlaced, int isForced, const CGMapNameRect &area, int hasShownMode, unsigned kinds)
         __asm__("FUN_09282374");

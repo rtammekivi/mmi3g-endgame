@@ -39,6 +39,8 @@ class CGMapNamingTileCollection {
 public:
     enum { MaxTiles = 150, NotFound = 0xffff };
 
+    void remove(unsigned index) __asm__("FUN_092a2b84");
+    void allocateMarks(unsigned index, int type, unsigned first, unsigned last) __asm__("FUN_092a2d88");
     void clearMarks(unsigned index, int type) __asm__("FUN_092a2e94");
     void mark(unsigned index, unsigned element, int type, int isMarked) __asm__("FUN_092a2f38");
     int isMarked(unsigned index, unsigned element, int type) const __asm__("FUN_092a2ff0");
@@ -72,6 +74,10 @@ public:
     int flags(unsigned short index) const { return m_count > index ? m_tiles[index].m_flags : m_tiles[0].m_flags; }
     int isMap(unsigned short index) const { return index < m_count && m_tiles[index].m_kind == SGMapNamingTile::KindMap; }
     const int &isLoaded(unsigned short index) const { return m_count > index ? m_tiles[index].m_4 : m_tiles[MaxTiles - 1].m_4; }
+    int &loaded(unsigned short index) { return m_count > index ? m_tiles[index].m_4 : m_tiles[MaxTiles - 1].m_4; }
+    const int &isRemoved(unsigned short index) const { return m_count > index ? m_tiles[index].m_0 : m_tiles[MaxTiles - 1].m_0; }
+    const int &isPending(unsigned short index) const { return m_count > index ? m_tiles[index].m_8 : m_tiles[MaxTiles - 1].m_8; }
+    int isPoiTile(unsigned index) const { return index < m_count && m_tiles[index].m_kind == SGMapNamingTile::KindPoi; }
     const int &level(unsigned short index) const { return m_tiles[index].m_level; }
     unsigned long long id(unsigned short index) const { return m_tiles[index].m_id; }
     int isPoi(unsigned short index) const { return index < m_count && m_tiles[index].m_kind == SGMapNamingTile::KindPoi; }

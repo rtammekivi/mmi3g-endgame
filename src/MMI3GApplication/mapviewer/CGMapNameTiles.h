@@ -58,8 +58,8 @@ public:
     virtual void geometry13();
     virtual void geometry14();
     virtual void geometry15();
-    virtual void geometry16();
-    virtual void geometry17();
+    virtual unsigned firstElement(int kind) const;
+    virtual unsigned lastElement(int kind) const;
     virtual int elementKind(int element) const;
     virtual void geometry19();
     virtual void geometry20();
