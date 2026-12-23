@@ -9591,3 +9591,13 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `const` variable's pseudo is `RTX_UNCHANGING_P`, and regmove's `fixup_match_1` then refuses to turn the
   two-address operand into an in-place update, so reload emits the copy. The same holds for `const` locals; the
   header declaration can stay without the `const`.
+- A search loop whose skip path still tests the result (`bf.s L; tst r11,r11` landing on the exit branch, with the
+  `j++` in that branch's delay slot) has the result test first in the loop condition: `for (j = 0; seconds == 0 &&
+  j < list.count(); j++)`. With `if (seconds) break;` at the end of the body gcse knows the result is still zero on
+  the skip path and jumps past the test; as the loop's own condition the test block is a loop header, which
+  `bypass_conditional_jumps` leaves alone.
+- An argument `mov.l @(8,r9),r4 ... add r12,r4` (member pointer loaded straight into the argument register and
+  offset in place) against ours `mov.l @(8,r9),r2 ... mov r2,r4; add r12,r4`: the callee's object was reached
+  through an accessor returning a reference (`m_phone->getCallDurations()[j]`), not as a member
+  (`m_phone->m_callDurations[j]`). With the member form the pointer pseudo prefers `R0_REGS` from the indexed count
+  load and the inlined `operator[]`'s `this` is unchanging, so regmove cannot tie them.
