@@ -1,6 +1,6 @@
 #include "band_monitor.h"
 
-extern void FUN_0001920c(int frames, const float *in, float *power, float *smooth, float *level, int *hold,
+extern void band_level(int frames, const float *in, float *power, float *smooth, float *level, int *hold,
     float *peaks, float *floors, int n, float speed);
 extern void channel_balance(short lo, short hi, const float *left, const float *left_floor, const float *right,
     const float *right_floor, float *state, float *gain_left, float *gain_right, char *active, float ratio);
@@ -15,7 +15,7 @@ int band_monitor(const float *const *const in, BandMonitor *s, BandLevels *o)
     int i;
 
     for (i = 0; i < s->bands; i++)
-        FUN_0001920c(s->frames, in[i], s->band[i].power, s->band[i].smooth, &s->band[i].level, &s->band[i].hold,
+        band_level(s->frames, in[i], s->band[i].power, s->band[i].smooth, &s->band[i].level, &s->band[i].hold,
             s->band[i].peaks, s->band[i].floors, s->n, s->speed);
     o->level[0] = s->band[0].level;
     o->level[1] = s->band[1].level;

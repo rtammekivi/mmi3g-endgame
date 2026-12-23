@@ -126,6 +126,7 @@ object row_diff .text 00018974 000189dc
 object echo_update .text 00018d08 00018f78
 object cross_update .text 00018f78 00019180
 object mul_rows .text 00019180 0001920c
+object band_level .text 0001920c 0001959c
 object channel_balance .text 0001959c 000197d4
 object vec_cmp .text 000197d4 00019828
 object blend_complex .text 00019828 000198cc
