@@ -3,8 +3,15 @@
 
 #pragma interface
 
-class CRBDiagBlock;
+#include "CDiagDataBlocks.h"
+#include "CRBDiagBlock.h"
+
 class CRBDiagBlocks;
+
+class CRBDiagServices {
+public:
+    const CRBDiagConnection *first() const __asm__("FUN_093a6e66");
+};
 
 class CRBDiagProcessor {
 public:
@@ -17,6 +24,9 @@ private:
 
 class CRBDiagBlockFactory {
 public:
+    virtual ~CRBDiagBlockFactory();
+    virtual void send(CRBDiagInput *input, CDiagParameters *values);
+    virtual int isBusy();
     CRBDiagBlock *createTimer(const char *name) __asm__("FUN_093a6fe0");
     CRBDiagBlock *createConst(int value, int function, const char *name) __asm__("FUN_093a7034");
     CRBDiagBlock *createSelect(int first, int second, int count, const int *values, int target, const char *name)
@@ -35,15 +45,26 @@ public:
     CRBDiagBlock *createCollector(const char *name) __asm__("FUN_093a75d0");
     CRBDiagBlock *createCollector(const char *text, const char *name) __asm__("FUN_093a7628");
 
+    CRBDiagBlock *createService(int isAsync, int isLittleEndian, const char *name) __asm__("FUN_093a6f68");
+
+    int connect(CRBDiagBlock *block, int output, CRBDiagBlock *target, unsigned short function, int channel,
+                CDiagParameters *connectionValues, CDiagParameters *values) __asm__("FUN_093a5830");
+    int start() __asm__("FUN_093a7934");
+    int submit(CDiagDataBlocks *blocks, const CRBDiagConnection *service, CRBDiagExecInfo *execInfo) __asm__("FUN_093a78d4");
+    int submitBlocks(CDiagDataBlocks *blocks, const CRBDiagConnection *service, CRBDiagExecInfo *execInfo)
+        __asm__("FUN_093a7800");
+    int submitData(CDiagDataBlocks *blocks, const CRBDiagConnection *service, CRBDiagExecInfo *execInfo) __asm__("FUN_093a770c");
+
     void addBlock(CRBDiagBlock *block) __asm__("FUN_093a5d78");
 
 private:
     const char *getProcessorName() const { return m_processor->getName(); }
 
-    int m_0;
+
     CRBDiagBlocks *m_blocks;
     int m_8[2];
     CRBDiagProcessor *m_processor;
+    CRBDiagServices *m_services;
 };
 
 #endif

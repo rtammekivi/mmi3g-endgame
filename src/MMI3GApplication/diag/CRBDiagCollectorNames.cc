@@ -1,4 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
+/* asmtree-syms: _ZNK16CRBDiagCollector10functionIdEPKc=0x093aaa2c */
 #include "CRBDiagCollector.h"
 
 int compareTextIgnoreCase(const char *a, const char *b) __asm__("FUN_0804bcd4");

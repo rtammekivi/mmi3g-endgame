@@ -7,30 +7,30 @@ void setRandomSeed(int seed) __asm__("FUN_0804b8e4");
 
 extern const char textCalculate[] __asm__("s_09a250b4");
 
-CRBDiagCalculate::CRBDiagCalculate(int value, short function, const char *name, const char *processor)
+CRBDiagCalculate::CRBDiagCalculate(int value, short width, const char *name, const char *processor)
     : CRBDiagBlock(name ? name : textCalculate, 26, processor)
     , m_value(value)
-    , m_result(0)
-    , m_48(0)
-    , m_first(value)
-    , m_second(value)
-    , m_third(value)
-    , m_fourth(value)
-    , m_function(function)
+    , m_second(0)
+    , m_hasSecond(0)
+    , m_fromLow(value)
+    , m_fromHigh(value)
+    , m_toLow(value)
+    , m_toHigh(value)
+    , m_width(width)
 {
     setRandomSeed(currentTime(0));
 }
 
-CRBDiagCalculate::CRBDiagCalculate(int value, int second, int third, int fourth, short function, const char *name, const char *processor)
+CRBDiagCalculate::CRBDiagCalculate(int value, int second, int third, int fourth, short width, const char *name, const char *processor)
     : CRBDiagBlock(name, 26, processor)
     , m_value(value)
-    , m_result(0)
-    , m_48(0)
-    , m_first(value)
-    , m_second(second)
-    , m_third(third)
-    , m_fourth(fourth)
-    , m_function(function)
+    , m_second(0)
+    , m_hasSecond(0)
+    , m_fromLow(value)
+    , m_fromHigh(second)
+    , m_toLow(third)
+    , m_toHigh(fourth)
+    , m_width(width)
 {
     setRandomSeed(currentTime(0));
 }

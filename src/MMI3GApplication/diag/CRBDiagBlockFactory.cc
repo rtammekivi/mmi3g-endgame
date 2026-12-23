@@ -1,15 +1,16 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _Znwj=0x0807e738 _ZN12CRBDiagTimerC1EP19CRBDiagBlockFactoryPKcS3_=0x093ad230 _ZN12CRBDiagConstC1EiiPKcS1_=0x093a8f6c _ZN13CRBDiagSelectC1EiiiPKiiPKcS3_=0x093af108 _ZN12CRBDiagIOSubC1EiiiiiP19CRBDiagBlockFactoryPKcS3_=0x093b44d0 _ZN18CRBDiagMessageInfoC1EP19CRBDiagBlockFactoryPKcS3_=0x093b1138 _ZN16CRBDiagCalculateC1EiiiisPKcS1_=0x093abe2c _ZN16CRBDiagCalculateC1EisPKcS1_=0x093abdbc _ZN16CRBDiagComponentC1EP19CRBDiagBlockFactoryiiPKcS3_=0x093aa404 _ZN13CRBDiagFormatC1EiiPKiPKcS3_=0x093b55a8 _ZN11CRBDiagPassC1EP19CRBDiagBlockFactoryPKcS3_=0x093aff24 _ZN12CRBDiagTableC1EP19CRBDiagBlockFactoryiiiPKiPKcS5_=0x093ae13c _ZN16CRBDiagCollectorC1EP19CRBDiagBlockFactoryPKcS3_=0x093ab630 _ZN16CRBDiagCollectorC1EP19CRBDiagBlockFactoryPKcS3_S3_=0x093ab5a0 */
+/* asmtree-syms: _ZN14CRBDiagServiceC1EP19CRBDiagBlockFactoryiRK14CDiagByteOrderPKcS6_=0x093ae988 _ZN14CDiagByteOrderC1E14EDiagByteOrder=0x086f169c _Znwj=0x0807e738 _ZN12CRBDiagTimerC1EP19CRBDiagBlockFactoryPKcS3_=0x093ad230 _ZN12CRBDiagConstC1EiiPKcS1_=0x093a8f6c _ZN13CRBDiagSelectC1EiiiPKiiPKcS3_=0x093af108 _ZN12CRBDiagIOSubC1EiiiiiP19CRBDiagBlockFactoryPKcS3_=0x093b44d0 _ZN18CRBDiagMessageInfoC1EP19CRBDiagBlockFactoryPKcS3_=0x093b1138 _ZN16CRBDiagCalculateC1EiiiisPKcS1_=0x093abe2c _ZN16CRBDiagCalculateC1EisPKcS1_=0x093abdbc _ZN16CHBDiagComponentC1EP19CRBDiagBlockFactoryiiPKcS3_=0x093aa404 _ZN13CRBDiagFormatC1EiiPKiPKcS3_=0x093b55a8 _ZN11CRBDiagPassC1EP19CRBDiagBlockFactoryPKcS3_=0x093aff24 _ZN12CRBDiagTableC1EP19CRBDiagBlockFactoryiiiPKiPKcS5_=0x093ae13c _ZN16CRBDiagCollectorC1EP19CRBDiagBlockFactoryPKcS3_=0x093ab630 _ZN16CRBDiagCollectorC1EP19CRBDiagBlockFactoryPKcS3_S3_=0x093ab5a0 */
 #include "CRBDiagBlockFactory.h"
 #include "CRBDiagCalculate.h"
 #include "CRBDiagCollector.h"
-#include "CRBDiagComponent.h"
+#include "CHBDiagComponent.h"
 #include "CRBDiagConst.h"
 #include "CRBDiagFormat.h"
 #include "CRBDiagIOSub.h"
 #include "CRBDiagMessageInfo.h"
 #include "CRBDiagPass.h"
 #include "CRBDiagSelect.h"
+#include "CRBDiagService.h"
 #include "CRBDiagTable.h"
 #include "CRBDiagTimer.h"
 
@@ -72,7 +73,7 @@ CRBDiagBlock *CRBDiagBlockFactory::createCalculate(int value, int function, cons
 CRBDiagBlock *CRBDiagBlockFactory::createComponent(int component, int function, const char *name)
 {
     const char *processor = getProcessorName();
-    CRBDiagComponent *block = new CRBDiagComponent(this, component, function, name, processor);
+    CHBDiagComponent *block = new CHBDiagComponent(this, component, function, name, processor);
     addBlock(block);
     return block;
 }
@@ -113,6 +114,20 @@ CRBDiagBlock *CRBDiagBlockFactory::createCollector(const char *text, const char 
 {
     const char *processor = getProcessorName();
     CRBDiagCollector *block = new CRBDiagCollector(this, text, name, processor);
+    addBlock(block);
+    return block;
+}
+
+CRBDiagBlock *CRBDiagBlockFactory::createService(int isAsync, int isLittleEndian, const char *name)
+{
+    EDiagByteOrder value;
+    if (isLittleEndian)
+        value = DIAG_LITTLE_ENDIAN;
+    else
+        value = DIAG_BIG_ENDIAN;
+    CDiagByteOrder order(value);
+    const char *processor = getProcessorName();
+    CRBDiagService *block = new CRBDiagService(this, isAsync, order, name, processor);
     addBlock(block);
     return block;
 }

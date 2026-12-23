@@ -10861,3 +10861,15 @@ split src/MMI3GApplication/diag/CRBDiagTable_cell.cc
 split src/MMI3GApplication/diag/CRBDiagTable_ctor.cc
 split src/MMI3GApplication/diag/CRBDiagTimer_ctor.cc
 split src/MMI3GApplication/diag/CRBDiagTimerNames.cc
+split src/MMI3GApplication/diag/CHBDiagComponent.cc
+split src/MMI3GApplication/diag/CRBDiagBlock.cc
+split src/MMI3GApplication/diag/CRBDiagCalculate.cc
+split src/MMI3GApplication/diag/CRBDiagCollector.cc
+split src/MMI3GApplication/diag/CRBDiagPass.cc
+split src/MMI3GApplication/diag/CRBDiagPassNames.cc
+split src/MMI3GApplication/diag/CRBDiagSelect.cc
+split src/MMI3GApplication/diag/CRBDiagService.cc
+split src/MMI3GApplication/diag/CRBDiagSubmit.cc
+split src/MMI3GApplication/diag/CRBDiagTable.cc
+split src/MMI3GApplication/diag/CRBDiagTableNames.cc
+split src/MMI3GApplication/diag/CRBDiagTimerImpl.cc

@@ -3,48 +3,157 @@
 
 #pragma interface
 
-class CDiagParameters;
+#include "CDiagParameters.h"
+#include "CHBString.h"
+
+class CRBDiagExecInfo;
+class CRBDiagBlock;
+class CRBDiagBlockFactory;
+
+void diagError(int line, const char *text) __asm__("FUN_08fd45e0");
+CDiagParameters *createParameters(const CDiagDataBlocks *blocks, int override) __asm__("FUN_08fd6fa4");
+
+class CRBDiagLowerLayer {
+public:
+    virtual ~CRBDiagLowerLayer();
+    virtual int submitResponse(CRBDiagExecInfo *execInfo, CDiagParameters *values, int code);
+    virtual int submitReady(CRBDiagExecInfo *execInfo, CDiagParameters *values, int code);
+    virtual int submitDenial(CRBDiagExecInfo *execInfo, CDiagParameters *values, int code);
+    virtual int submitError(CRBDiagExecInfo *execInfo);
+};
+
+class CRBDiagServiceKey {
+public:
+    CRBDiagServiceKey();
+    ~CRBDiagServiceKey();
+
+private:
+    int m_0[4];
+};
 
 class CRBDiagExecInfo {
 public:
-    CRBDiagExecInfo() __asm__("FUN_093b657c");
+    enum { NoFunction = 255, NoCode = 254 };
+
+    CRBDiagExecInfo();
+    CRBDiagExecInfo(CDiagParameter target, const CRBDiagServiceKey &key, int function);
     virtual ~CRBDiagExecInfo();
     virtual CRBDiagExecInfo *clone() const;
     virtual int isCancelled();
 
-    void copy(CRBDiagExecInfo *source) __asm__("FUN_093aa838");
+    int copy(CRBDiagExecInfo *source) __asm__("FUN_093aa838");
+    CRBDiagLowerLayer *lowerLayer() __asm__("FUN_093b6630");
+    int function() const __asm__("FUN_093ae948");
+    int code() const __asm__("FUN_093ae95e");
+    const CDiagParameter &target() const { return m_target; }
 
 private:
-    int m_4[65];
+    CDiagParameter m_target;
+    int m_28[33];
 };
 
-class CRBDiagValues {
+class CRBDiagConnection {
 public:
-    virtual ~CRBDiagValues();
-    virtual CRBDiagValues *clone() const;
-    virtual const char *getText() const;
+    CRBDiagConnection(CRBDiagBlock *target, int input, int channel, CDiagParameters *values);
+    ~CRBDiagConnection();
+    CDiagParameters *values() const __asm__("FUN_093a5ec0");
+
+private:
+    int m_0[5];
+};
+
+class CRBDiagInput {
+public:
+    CRBDiagInput(CRBDiagExecInfo *execInfo, const CRBDiagConnection &connection, CDiagParameters *values);
+    ~CRBDiagInput();
+    unsigned short function() const { return functionId(); }
+    int functionId() const __asm__("FUN_093a5eac");
+    int channel() const __asm__("FUN_093aaa08");
+    CRBDiagExecInfo *execInfo() const __asm__("FUN_093a55b4");
+    CDiagParameters *values() const __asm__("FUN_093a55c4");
+
+private:
+    int m_0[7];
+};
+
+class CRBDiagInputRef {
+public:
+    CRBDiagInputRef(CRBDiagInput *input);
+    CRBDiagInput *operator->() const { return m_input; }
+
+private:
+    CRBDiagInput *m_input;
+};
+
+class CRBDiagConnectionList {
+public:
+    int count() const { return m_count; }
+    const CRBDiagConnection &at(int index) const __asm__("FUN_093a6064");
+
+private:
+    int m_count;
+};
+
+class CRBDiagConnections {
+public:
+    CRBDiagConnections();
+    const CRBDiagConnectionList &list() const __asm__("FUN_093a5ed0");
+    int add(const CRBDiagConnection &connection) __asm__("FUN_093a6388");
+
+private:
+    int m_0[8];
+};
+
+class CRBDiagOutputs {
+public:
+    enum { NotFound = 0xffff };
+
+    struct Entry {
+        unsigned char m_output;
+        CRBDiagConnections *m_connections;
+    };
+
+    int find(const unsigned char &output) const __asm__("FUN_093a65d8");
+    Entry &at(int index) __asm__("FUN_093a6050");
+    int insert(const unsigned char &output, CRBDiagConnections *const &connections) __asm__("FUN_093a6b30");
+
+private:
+    int m_0[7];
 };
 
 class CRBDiagBlock {
 public:
+    enum { ResultNone, ResultOutput, ResultError };
+    enum { NoOutput = 0xffff, OutputFailed = 0xfffe };
+
     CRBDiagBlock(const char *name, int kind, const char *processor);
     virtual ~CRBDiagBlock();
-    virtual int dispatch(CRBDiagExecInfo *execInfo, CRBDiagValues *values);
-    virtual void unused3();
-    virtual const char *getOutputName(int output) const;
-    virtual const char *getName() const;
-    virtual const char *getInputName(int input) const;
-    virtual void unused7();
+    virtual int inputId(const char *name) const;
+    virtual int outputId(const char *name) const;
+    virtual const char *functionName(int function) const;
+    virtual const char *typeName() const;
+    virtual int dispatch(CRBDiagInput *input, CDiagParameters **result);
+    virtual void onConnect(int function, int channel, CDiagParameters *values);
     virtual void addOutput(int output);
+    virtual int functionId(const char *name) const;
+    virtual int onDispatch(const CRBDiagInputRef &input, CDiagParameters **result);
 
-    void sendOutput(int output, CRBDiagExecInfo *target, CRBDiagExecInfo *source, CRBDiagValues *values)
+    CHBString fullName() const __asm__("FUN_093a5ef0");
+    int process(CRBDiagInput *input, CRBDiagBlockFactory *factory) __asm__("FUN_093a6788");
+    int connect(int output, CRBDiagBlock *target, int function, int channel, CDiagParameters *connectionValues,
+                CDiagParameters *values) __asm__("FUN_093a6b6c");
+    void sendOutput(int output, CRBDiagBlockFactory *factory, CRBDiagExecInfo *execInfo, CDiagParameters *values)
         __asm__("FUN_093a661c");
 
 protected:
     CRBDiagBlock();
+    int error(int line, const char *text) const __asm__("FUN_093ac6a0");
+    int noLowerLayer(int line, const char *text) const __asm__("FUN_093ac750");
 
 private:
-    int m_4[9];
+    CHBString m_name;
+    CHBString m_processor;
+    CRBDiagOutputs m_outputs;
 };
 
 #endif

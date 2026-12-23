@@ -4,15 +4,15 @@
 
 CRBDiagPass::CRBDiagPass(CRBDiagBlockFactory *factory, const char *name, const char *processor)
     : CRBDiagBlock(name, 13, processor)
-    , m_separator('P')
+    , m_format('P')
     , m_factory(factory)
     , m_position(0)
     , m_values(0)
-    , m_56(0)
-    , m_60(0)
-    , m_64(1)
-    , m_66(0)
-    , m_68(0)
+    , m_hasBuffer(0)
+    , m_buffer(0)
+    , m_groupSize(1)
+    , m_received(0)
+    , m_hasDenial(0)
     , m_ranges(3)
 {
 }

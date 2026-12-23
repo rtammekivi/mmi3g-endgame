@@ -55,6 +55,7 @@ public:
     const unsigned char *data(unsigned index) const __asm__("FUN_08fd9e90");
     unsigned char toUInt32(unsigned &value) __asm__("FUN_08fd9d60");
     unsigned short totalSize() const __asm__("FUN_08fd9eb4");
+    const unsigned char *data() const __asm__("FUN_093a6e10");
     void dump() const __asm__("FUN_08fd9f08");
     void freeBuffers() __asm__("FUN_08fda07c");
     unsigned consume(const unsigned &count) __asm__("FUN_08fda190");

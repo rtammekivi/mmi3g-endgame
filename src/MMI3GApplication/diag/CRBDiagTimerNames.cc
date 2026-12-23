@@ -1,4 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
+/* asmtree-syms: _ZNK12CRBDiagTimer10functionIdEPKc=0x093ad020 _ZNK12CRBDiagTimer12functionNameEi=0x093ad074 */
 #include "CRBDiagTimer.h"
 
 int compareTextIgnoreCase(const char *a, const char *b) __asm__("FUN_0804bcd4");
