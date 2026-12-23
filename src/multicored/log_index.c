@@ -14,6 +14,49 @@ int log_toggle_rename(logfile_t *log) __asm__("FUN_08048f40");
 int log_toggle(logfile_t *log) __asm__("FUN_08049140");
 int log_check_wrap(logfile_t *log) __asm__("FUN_08049ce0");
 
+int log_index_open(logfile_t *log)
+{
+    unsigned int index[3] = { 0, 0, 0 };
+    char path[0x100];
+    unsigned int offset;
+    unsigned int block;
+    unsigned int *p;
+
+    snprintf(path, sizeof(path), "%sLOGFILE.INDEX", log->dir);
+    MC_DEBUG(2, 0x20000, "opening index file %s\n", path);
+    log->index_fd = open(path, O_RDWR | O_CREAT | O_EXCL | 0x20, 0644);
+    if (log->index_fd >= 0) {
+        mc_print(0, "Logfile index created\n");
+        log->last_offset = 0;
+        log->last_block = 0;
+        return 0;
+    }
+    if (errno == EEXIST) {
+        log->index_fd = open(path, O_RDWR | 0x20, 0644);
+        if (log->index_fd < 0) {
+            mc_print(0, "Can't open existing logfile index: %s\n", strerror(errno));
+            return -1;
+        }
+        if (read(log->index_fd, index, 8) != 8) {
+            mc_print(0, "Reading logfile index FAILED: %s\n", strerror(errno));
+            return -1;
+        }
+        p = index;
+        offset = *p++;
+        block = *p;
+        log->last_offset = ntohl(offset);
+        log->last_block = ntohl(block);
+        MC_DEBUG(0, 0x20000,
+                 "got from index file :%02x %02x %02x %02x-%02x %02x %02x %02x (off==%08x,block=0x%08x)\n",
+                 ((unsigned char *)index)[0], ((unsigned char *)index)[1], ((unsigned char *)index)[2], ((unsigned char *)index)[3], ((unsigned char *)index)[4], ((unsigned char *)index)[5], ((unsigned char *)index)[6], ((unsigned char *)index)[7], log->last_offset, log->last_block);
+        return 0;
+    }
+    MC_DEBUG(0, 0x20000, "Can't open logfile index:%s\n", strerror(errno));
+    if (log->flags & 0x2000000)
+        log->flags ^= 0x2000000;
+    return -1;
+}
+
 int log_index_write(logfile_t *log)
 {
     unsigned int index[3];
