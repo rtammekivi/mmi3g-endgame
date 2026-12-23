@@ -10705,3 +10705,24 @@ from the final code.
   at the call, the code is behind the loop and the match leaves with `goto`.
 - `a || b || c` becomes `(a | b | c) != 0` only when the operands have the same type; separate tests point to an
   `int`/`unsigned` mix.
+- **Reload registers tell the order of the insns before scheduling**: reload hands them out round robin (r1, r2, r3) over
+  the ones no pseudo holds at that insn. Two spilled loads that come out as r1 then r2 were read in that order whatever
+  sched2 made of them, and the constant of a `!= 0` (`mov #-1,r3`) follows them (libtools SRC write).
+- A constant an insn needs in a register is taken from any register that already holds it: `and r8,r9` where r8 is a
+  variable set to 1 means the `& 1` came after that assignment in sched1's order and after the last `mov #1,r0` was
+  overwritten. Insns of equal priority keep their source order there.
+- The `-1` of several `x != 0` values is one pseudo when cse can follow from one to the next. Its references add up, and
+  at `-Os` the allocation priority is `floor_log2(refs) * refs / live length`, so it can take the last callee-saved
+  register from a variable and is then loaded per use anyway. One insn more or less in either life decides it.
+- An `if` without `else` lets cse carry equalities past it (`q == m`: one `add` for both); an `if`/`else` join stops
+  them (both pointers advanced separately). `else x = 1;` is moved to the end of the block ahead of the branch by ce2,
+  so a `mov #1` that an earlier insn already uses was a real assignment before the `if`. Both at once (the join and
+  the early assignment) is an `else` arm that only holds a dead store (`else buf = 0;`): it lasts through cse2 and
+  life analysis deletes it. A no-op arm (`len += 0`, `x = x`) is gone before cse and is no barrier (libtools
+  `error_text`).
+- Spill slots follow the declaration order and the reload registers of constant stores (r0, then r1) the statement
+  order: slots `found, fatal, text` with `text = 0` stored from r1 ahead of `fatal`'s code mean `int found = 1; int
+  fatal; const char *text = 0;` and `fatal = ...` as a statement below the declarations.
+- Classic gcse replaces a repeated address load only where one computing block reaches it; a second computation on
+  another path (even never taken) keeps both loads. `do { } while (0)` is no cse barrier in C++, `while (0) { }` is.
+- `(void)&x` and passing `x` by reference to an inlined function do not put `x` in memory; an `asm` `"m"` operand does.

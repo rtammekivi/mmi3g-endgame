@@ -71,15 +71,16 @@ firmware file.
 - `StarRec_SRC_Write_process` (`0x23b6c`): 2 halfwords differ: at `0x23c10` the firmware loads `h->out` through r2
   (`mov.l @(16,r8),r2; mov.l r2,@(28,r14)`), the draft through r1. The draft reads `b = h->out` at its declaration
   and `a = h->in` inside the first test (`(q->filter != 0) & ((a = h->in) > b)`), with both smoothing calls written
-  out. r1 has to be live across that load: something read before it and kept in a register. Ruled out: both rates at
-  their declarations or both in the test (50 to 70 differ), a separate local for the input rate, `volatile` or `int`
-  rate fields, an inline smoothing helper, the input rate at its declaration with the output rate read in the test
-  (the mirror image, 6 differ).
-- `FUN_0002480c` (error code to text): size right, 25 halfwords differ. The firmware sets `len` to 1 at the entry
-  (`mov #1,r8`) and masks `sub` with that register (`and r8,r9`), `found` gets its own `mov #1,r0`, and the frame has
-  `found` at 8, `fatal` at 12 and `text` at 16. Ruled out: `len = 1` at the declaration with `len = strlen + 1` or
-  `len += strlen` in the fatal arm (2 to 4 halfwords short: `found` is stored from the `len` register), declarations
-  without initialisers followed by assignments in any order (4 short).
+  out. Reload hands its registers out round robin (r1, r2, r3), so the firmware read `a = h->in` (r1), then `b =
+  h->out` (r2), then tested the filter (`-1` in r3). Written that way (both at their declarations) 52 differ, for one
+  reason: the `-1` of the two `!= 0` tests is one pseudo (5 references over 46 insns) that then outranks `in` (6 over
+  56) and takes r13. One more insn between the first test and the second `negc` gives the firmware's allocation (an
+  empty `__asm__("")` ahead of the convert call leaves 6, all from the asm itself). An inline `smooth(filter, a, b,
+  buf, n)` for both calls has it (the count is read ahead of the second test) and leaves 14: that read then sits in
+  the `bt.s` slot, where the firmware has the `add #4,r15` and reads the count at the call. Ruled out: all `&`/`&&`
+  and declaration spellings of the two tests, the helper for the first call only or with the count or buffer by
+  pointer, the filter in a local, the convert result through a local, the compare ahead of the filter test (4 bytes
+  longer), `volatile` or `int` rate fields.
 - `FUN_00012c10` (SCF): 131 halfwords differ. The firmware has the count pointer in r13, `v` in r9, and `value`, `rc`,
   `added` and the key array pointer in the frame (0, 4, 8, 12); all three failures return 7 directly. In the draft the
   count pointer shares r9 with `v` and the array pointer has r13: in the firmware `v` conflicts with the count pointer,
