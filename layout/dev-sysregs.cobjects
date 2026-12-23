@@ -8,6 +8,7 @@
 080439a0 src/dev-sysregs/devctl.c .rodata=0804bb48 -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=verbose=d_0804f900
 08043d20 src/dev-sysregs/status.c .rodata=0804bc98 -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=status_buffer=d_0804f910 -redefine-sym=status_len=d_0804f914 -redefine-sym=status_size=d_0804f918
 08044060 src/dev-sysregs/shutdown.c .rodata=0804bd38 -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=fpga_handle=d_0804f8ec -redefine-sym=pci_server=d_0804ed08 -redefine-sym=status_buffer=d_0804f910
+08044c00 src/dev-sysregs/dma_error_isr.c -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=dma=d_0804fab4
 08044dc0 src/dev-sysregs/dma_channels.c -O2 -fomit-frame-pointer -fno-regmove
 08044f00 src/dev-sysregs/options.c .rodata=0804c37c -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=verbose=d_0804f900 -redefine-sym=poweron=d_0804f8fc -redefine-sym=foreground=d_0804f8f8 -redefine-sym=dma_delay=d_0804ed0c -redefine-sym=config_file=d_0804f8f4 -redefine-sym=dll_handle=d_0804f8f0
 080452e0 src/dev-sysregs/shadow.c -O2 -fomit-frame-pointer -fno-regmove

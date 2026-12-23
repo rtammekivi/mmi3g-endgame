@@ -10402,3 +10402,9 @@ from the final code.
   loop with a filled slot instead has its statements the other way round (`ret = -1; error(...)`). Which block keeps
   the shared tail follows the block numbers, so the order of the `case`s; try the option string's order
   (dev-sysregs `parse_options`).
+- **A global struct's pointer member is loaded again in each block of a loop while the firmware loads it once ahead**
+  (and reaches the first fields through one walking pointer): the function works on a local pointer to the struct
+  (`state_t *d = &state;`). Each `state.x` makes its own pseudo for the address, so gcse sees the loads behind a
+  `switch` as different expressions; with `d->x` they are one, and loop.c hoists it (dev-sysregs `dma_error_isr`).
+- Blocks behind the loop in another order (the return block before or after out-of-line `case` arms): try one result
+  variable with a single `return` against early returns; the join block gets another frequency.
