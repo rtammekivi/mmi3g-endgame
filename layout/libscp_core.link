@@ -481,6 +481,7 @@ object scfservice_deletedatalinecb .text 00027854 000278dc .rodata 0004bee0 0004
 object scfservice_getlinecountcb .text 000278dc 00027b1c .rodata 0004bf78 0004c1dc
 object strcmp_ref .text 00027b1c 00027b54
 object scfservice_evaluateerror .text 00027b54 00027cc8 .rodata 0004c1dc 0004c324
+object scfservice_free .text 00027cc8 00027ebc 
 object scfservice_unloadfilecb .text 00027ebc 00028020 .rodata 0004c324 0004c428
 object scfservice_deletefile .text 0002ad18 0002aed0 .rodata 0004eb50 0004eda8
 object scfservice_deletetefcb .text 0002aed0 0002aff8 .rodata 0004eda8 0004ef2c

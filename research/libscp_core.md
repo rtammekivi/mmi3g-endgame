@@ -252,7 +252,6 @@ Patterns: a shared zero between `ret` and a loop index is `i = ret;` with the gu
 
 ## Fifteenth pass (mid)
 
-- `sSCFService_Free` (`0x27cc8`, frees six strings, two item lists and an array of arrays): ours/original 198/199 insns, 48 diff blocks; hand draft, the original zeroes the locals through `r0` and keeps a separate `r10` zero for `a = NULL`, ours shares one register (frame 28 vs 24), `bsrf` slots of the frees unfilled. Eighteenth pass: no source form found that splits the zero into two pseudos (declaration-time initialisers against assignments inside the `if` both share one).
 - `FUN_000282b8` (`0x282b8`, `sSCFService_CreateTEFFileCallback`): ours/original 972/1020 insns, 121 diff blocks; Ghidra-shaped draft, 48 insns short, bVar/goto flag chains replace the original's nested else-if error blocks.
 - `FUN_00028ae4` (`0x28ae4`, `sSCFService_LoadFileCallback`): ours/original 2416/2339 insns, 202 diff blocks; Ghidra-shaped draft, 77 insns long (30 gotos and copied cleanup tails).
 - `FUN_00029d6c` (`0x29d6c`, `sSCFService_AddDataLineCallback`): ours/original 616/612 insns, 62 diff blocks; Ghidra-shaped draft, callee-saved register assignment and delay-slot fills differ.
