@@ -9820,3 +9820,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   is created in an inline helper that takes the derived pointer and converts it in the call:
   `static inline T *create(Owner *owner) { return new T(owner); }` with `m_a(create(this))`. Passing the already
   converted base pointer, or `new T(this)` directly, has no check and no label (`CACtrlSoftwareDownload_ctor.cc`).
+- **The delay slot of the first call holds the store of an incoming argument register in the firmware and
+  `mov r14,r4` in ours**: the frame slot of a reference parameter (or a `*const` one) is unchanging memory, and the
+  delay slot filler does not move such a store past the constant pool load before the call. A class parameter passed
+  by value (`CSwdlString name`: the callee still gets a pointer) is not unchanging, so its store is taken. Look at
+  the caller: it builds a temporary for that argument (`CASWDLSummaryContainer::updateSummary`).

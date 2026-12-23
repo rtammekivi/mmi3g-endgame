@@ -16,7 +16,7 @@ public:
         __asm__("FUN_08656670");
     void setModuleToError(CASWDLDownloadState *state, const CSwdlString &device, const CSwdlString &module, int deviceIndex,
                           unsigned char hardware, int isApplication, int error, int detail) __asm__("FUN_08656b44");
-    void updateSummary(CASWDLDownloadState *state, const CSwdlDeviceVector &devices, const CSwdlString &name, int isForced)
+    void updateSummary(CASWDLDownloadState *state, const CSwdlDeviceVector &devices, CSwdlString name, int isForced)
         __asm__("FUN_08656d1c");
     void addSkipped(CASWDLDownloadState *state, const CSwdlString &device, const CSwdlString &module, int deviceIndex,
                     unsigned char hardware, int isApplication) __asm__("FUN_0865729c");
