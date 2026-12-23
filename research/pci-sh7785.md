@@ -107,19 +107,6 @@ pseudo that CSE shares across the `check_range` call, and global alloc gives it 
 `~0xfULL`, `-16LL`, separate variables for the ROM and the final dump loop, or `&dev->res[i]` instead of a pointer
 induction variable. `addr = bar;` before the 64-bit test (not an else) and no `upper = 0` are what the original has.
 
-## Parked: `sh7785_read` and `sh7785_write` (`0x0804d720`, `0x0804d820`)
-
-The SH7785 module's config space `read` and `write` hooks (`pci_hw_funcs` slots 16 and 20): reject `bus > 0xff`,
-device `(devfn >> 3) & 31 > 15` and function `devfn & 7 > 7` with -1, write `0x80000000 | bus << 16 | dev << 11 |
-func << 8 | reg` to PCIPAR (`regs + 0x1c0`) and read or merge PCIPDR (`+ 0x220`) per size 1/2/4; `write` takes the
-value itself as its last argument, shifts it for every size and masks with `0xff`/`0xffff` or all ones. The draft
-has the original's control flow but not its registers (32 and 90 of 128 halfwords): the original computes the
-device in the `devfn` register (`r6`, read) or a copy (`r3`), the function in `r0` with `and #7,r0` in the first
-branch's delay slot, keeps `0xff` in `r8` for both the bus test and the byte mask (write, one saved register where
-ours needs two), and addresses PCIPAR as `@(r0,r2)` with `regs` in `r0`, PCIPDR through one `regs + 0x220` pointer
-(write) or `@(r0,r3)` (read). No change from `in32`/`out32`, separate `func`/`dev` declarations or the function
-number assigned first.
-
 ## Parked: `sh7785_scan` (`0x0804dd80`)
 
 The SH7785 module's bus scan (`hw_funcs` calls it after `sh7785_pcic_init`): probes 16 devices (and functions 1-3

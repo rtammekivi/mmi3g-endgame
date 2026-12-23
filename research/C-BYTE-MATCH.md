@@ -10283,3 +10283,9 @@ from the final code.
   twice and merged later: `if (a) x = b ? c : d; else x = e;` against `x = a ? (b ? c : d) : e` (setup_pci2pci_bridges).
   The `Reloads for insn` list of `-dg` shows where the rotation starts to differ.
 - `hdr != 1 && hdr != 2` and `(unsigned)(hdr - 1) > 1` give the same test but not the same registers.
+- **`@(r0,rN)` with both the base and a 16-bit offset in registers** is a register accessor inlined with the offset as
+  a parameter (`rd(regs, off)`); a constant in the caller becomes `add` or a split displacement. The operand order of
+  the sum and whether the offset or the base has pointer type decide which one lands in r0, and through the r0 conflict
+  every register around it (sh7785_read/write). Fix the accessor before anything else in such a function.
+- A stack argument loaded only at its use (never in a register before): copy it to a local first (`t = val; t <<= n;`).
+  `val << n` on the parameter itself is shifted in place, which gives it enough references for a register of its own.
