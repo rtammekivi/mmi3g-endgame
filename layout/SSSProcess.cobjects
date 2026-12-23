@@ -1073,6 +1073,7 @@
 080cd604 src/SSSProcess/starrec/Tts_ReadInt.c
 080cd632 src/SSSProcess/starrec/TtsData_FindPhone.c
 080cd678 src/SSSProcess/TtsUtil_1807.c
+080cd6cc src/SSSProcess/spellm/Spellm_SortSymbols.c
 080cd990 src/SSSProcess/spellm/Utf8_Write.c
 080d19f8 src/SSSProcess/TtsUtil_1812.c
 080d1a54 src/SSSProcess/starrec/Tts_Compare.c
