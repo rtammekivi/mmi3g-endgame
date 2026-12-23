@@ -299,3 +299,20 @@ CIOSObject *TList2::objectOfKey(int key)
     }
     return m_invalid;
 }
+
+int TList2::removeAll(CIOSObject *object, int argument)
+{
+    int removed = 0;
+    for (int i = m_count - 1; i >= 0; i--) {
+        if (argument != -1) {
+            if (m_entries[i].object == object && m_entries[i].argument == argument) {
+                removeAt(i);
+                removed++;
+            }
+        } else if (m_entries[i].object == object) {
+            removeAt(i);
+            removed++;
+        }
+    }
+    return removed;
+}

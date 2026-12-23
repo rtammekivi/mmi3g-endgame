@@ -99,6 +99,12 @@ split src/MMI3GApplication/hb/CGMap2DClientBase.cc
 split src/MMI3GApplication/hb/CGMapWindowManagerClientBase.cc
 split src/MMI3GApplication/hb/CHBDmsAdministrationClientBase.cc
 split src/MMI3GApplication/hb/CHBDmsSqlClientFacade.cc
+split src/MMI3GApplication/hb/CHBVariantTableBuilderResult.cc
+split src/MMI3GApplication/hb/CHBDmsPendingRequestList.cc
+split src/MMI3GApplication/hb/CHBDmsAdministrationProxyConstructor.cc
+split src/MMI3GApplication/hb/CHBDmsSqlProxyMessage.cc
+split src/MMI3GApplication/hb/CHBDmsAdministrationProxyMessage.cc
+split src/MMI3GApplication/hb/CHBDmsAdministrationClientBaseMessage.cc
 split src/MMI3GApplication/hb/CHBDmsSqlClientViewObject.cc
 split src/MMI3GApplication/hb/CHBDmsSqlClientViewEvents.cc
 split src/MMI3GApplication/hb/CHBDmsSqlClientViewRows.cc
