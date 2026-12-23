@@ -16,6 +16,8 @@ public:
     CISLitDatabaseIterator *getIterator() __asm__("FUN_08f07100");
     CISLitSearchPool *getNamePool() const __asm__("FUN_08f1e720");
     void *getSource() __asm__("FUN_08f09668");
+    int openLocation(const CISLitLocation *location, CISLitColumns *columns) __asm__("FUN_08f09904");
+    int position(const CISLitLocation *location, const CISLitLocationList *list, int mode) __asm__("FUN_08f09958");
 
     CISLitDecodeTree *getTree() const __asm__("FUN_08f1aac0");
 
