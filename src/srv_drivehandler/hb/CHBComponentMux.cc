@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08050968 _ZN8CHBTraceD1Ev=0x0805091c _ZN9CHBStringD1Ev=0x0804fd4c _Znwj=0x080550a0 _ZN14CHBThreadAgentC2Ev=0x0804c80c _ZN14CHBThreadAgentD2Ev=0x0804c830 _ZN16CHBThreadAddressC1Eii=0x0804c9a4 _ZN16CHBThreadAddressC1ERKS_=0x0804c9ca _ZN16CHBComponentListC1Ei=0x0805c258 _ZN13CHBHolderListC1Ei=0x0805c278 _ZN14CHBPointerListD2Ev=0x0804b204 _ZN20CHBComponentRegistryC1ERKS_=0x0804914a _ZN20CHBComponentRegistryD1Ev=0x08049138 _ZTV15CHBComponentMux=0x08077da4 _ZN15CHBComponentMuxC1EPPFP18CHBComponentHoldervEiRK16CHBThreadAddressRK20CHBComponentRegistry=0x0805cd08 _ZN15CHBComponentMuxD1Ev=0x0805c554 _ZN15CHBComponentMuxD0Ev=0x0805c458 */
+/* asmtree-syms: _ZN16CHBThreadAddressC1Ev=0x0804c964 _ZN12CHBIndexListC1Ei=0x0805c200 _ZN12CHBIndexListD1Ev=0x0805c230 _ZN16CHBComponentLinkC1EPKcS1_=0x0805c0b0 _ZN16CHBComponentLinkD1Ev=0x0805c0e0 _ZN20CHBComponentLoadedV2C1EtRK16CHBComponentLink=0x0805eebc _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08050968 _ZN8CHBTraceD1Ev=0x0805091c _ZN9CHBStringD1Ev=0x0804fd4c _Znwj=0x080550a0 _ZN14CHBThreadAgentC2Ev=0x0804c80c _ZN14CHBThreadAgentD2Ev=0x0804c830 _ZN16CHBThreadAddressC1Eii=0x0804c9a4 _ZN16CHBThreadAddressC1ERKS_=0x0804c9ca _ZN16CHBComponentListC1Ei=0x0805c258 _ZN13CHBHolderListC1Ei=0x0805c278 _ZN14CHBPointerListD2Ev=0x0804b204 _ZN20CHBComponentRegistryC1ERKS_=0x0804914a _ZN20CHBComponentRegistryD1Ev=0x08049138 _ZTV15CHBComponentMux=0x08077da4 _ZN15CHBComponentMuxC1EPPFP18CHBComponentHoldervEiRK16CHBThreadAddressRK20CHBComponentRegistry=0x0805cd08 _ZN15CHBComponentMuxD1Ev=0x0805c554 _ZN15CHBComponentMuxD0Ev=0x0805c458 */
 #pragma interface
 #include "CHBString.h"
 #include "CHBTrace.h"
@@ -29,9 +29,27 @@ public:
     CHBThreadAddress();
     CHBThreadAddress(int thread, int process);
     CHBThreadAddress(const CHBThreadAddress &other);
+    CHBThreadAddress &operator=(const CHBThreadAddress &other) __asm__("FUN_0804c9e0");
+    bool operator!=(const CHBThreadAddress &other) const __asm__("FUN_080490a0");
+
+    unsigned short thread() const { return m_thread; }
 
     int m_process;
     unsigned short m_thread;
+};
+
+extern const CHBThreadAddress noThread __asm__("d_08080504");
+
+class CHBIndexList {
+public:
+    explicit CHBIndexList(int capacity);
+    ~CHBIndexList();
+    const int &at(int i) const __asm__("FUN_0805ca94");
+    int count() const { return m_count; }
+
+private:
+    int m_count;
+    int m_4[3];
 };
 
 class CHBComponentRegistry {
@@ -40,6 +58,7 @@ public:
     ~CHBComponentRegistry();
     const char *name(const CHBThreadAddress &address) const __asm__("FUN_08049268");
     int interface(const CHBThreadAddress &address) const __asm__("FUN_080492c0");
+    void componentIndices(CHBIndexList &indices, const char *name, int interface) const __asm__("FUN_0804976c");
 
 private:
     int m_0[2];
@@ -58,6 +77,26 @@ public:
     int m_component;
     unsigned short m_thread;
     unsigned m_sender;
+};
+
+class CHBComponentLink {
+public:
+    CHBComponentLink(const char *name, const char *loader);
+    ~CHBComponentLink();
+
+private:
+    int m_0[2];
+};
+
+class CHBComponentLoadedV2 {
+public:
+    CHBComponentLoadedV2(unsigned short thread, const CHBComponentLink &link);
+    virtual ~CHBComponentLoadedV2();
+    virtual void vf8();
+    virtual void send();
+
+private:
+    int m_4[7];
 };
 
 class CHBComponent {
@@ -155,8 +194,10 @@ public:
                        const CHBComponentRegistry &registry) __asm__("FUN_0805cdb8");
     static void destroy() __asm__("FUN_0805c158");
     static CHBComponent *mainComponent() __asm__("FUN_0805c348");
+    static CHBThreadAddress install(const char *name, CHBComponent *component) __asm__("FUN_0805cac8");
 
 private:
+    int place(const CHBIndexList &indices, CHBComponent *component);
     void load(int index) __asm__("FUN_0805c644");
 
     CHBComponentFactory *m_factories;
@@ -332,6 +373,56 @@ void CHBComponentMux::receive(CHBMessage &message)
         text.format(invalidDestination, event, message.sender(m_registry).c_str());
         hbCheckFailed(292, componentMuxFile, text.c_str());
     }
+}
+
+static inline void sendLoaded(const CHBThreadAddress &address, const CHBComponentLink &link)
+{
+    (new CHBComponentLoadedV2(address.thread(), link))->send();
+}
+
+inline int CHBComponentMux::place(const CHBIndexList &indices, CHBComponent *component)
+{
+    int found = -1;
+    for (int i = 0; i < indices.count(); i++) {
+        int index = indices.at(i);
+        if (((found != -1) & (found != index)) != 0)
+            hbAssertFailed(183, componentMuxFile);
+        if (!m_components.at(index)) {
+            m_components.set(index, component);
+            found = index;
+        }
+        if (component != m_components.at(index))
+            hbAssertFailed(189, componentMuxFile);
+    }
+    return found;
+}
+
+CHBThreadAddress CHBComponentMux::install(const char *name, CHBComponent *component)
+{
+    CHBThreadAddress address;
+    CHBComponentMux *mux = componentMux.get();
+    if (!mux || mux->m_current <= 0) {
+        hbAssertFailed(171, componentMuxFile);
+    } else {
+        CHBIndexList indices(mux->m_components.count());
+        int interface = mux->m_registry.interface(CHBThreadAddress(hbThreadId(), componentMux->m_current));
+        mux->m_registry.componentIndices(indices, name, interface);
+        int found = mux->place(indices, component);
+        if (found == -1) {
+            hbAssertFailed(191, componentMuxFile);
+        } else {
+            address = CHBThreadAddress(hbThreadId(), found);
+            if (mux->m_address != noThread) {
+                const char *interfaceName = mux->m_registry.name(address);
+                if (!interfaceName)
+                    interfaceName = noText;
+                if (!mux->m_loader)
+                    mux->m_loader = noText;
+                sendLoaded(mux->m_address, CHBComponentLink(interfaceName, mux->m_loader));
+            }
+        }
+    }
+    return address;
 }
 
 CHBComponentMux::CHBComponentMux(CHBComponentFactory *factories, int count, const CHBThreadAddress &address,
