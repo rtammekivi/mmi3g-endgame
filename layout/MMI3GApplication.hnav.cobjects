@@ -10633,3 +10633,4 @@ split src/MMI3GApplication/mapviewer/CGDrawJob_generateManeuverTile.cc
 split src/MMI3GApplication/mapviewer/CGDrawJob_drawTileFrame.cc
 split src/MMI3GApplication/mapviewer/CGDrawJob_generateTempTile.cc
 split src/MMI3GApplication/mapviewer/CGTmcRoad_joinLast.cc
+split src/MMI3GApplication/mapviewer/CGDrawObjectQueue_storeTile.cc
