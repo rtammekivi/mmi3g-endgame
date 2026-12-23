@@ -10231,3 +10231,9 @@ from the final code.
   same body. Cross-jumping merges them, but the extra uses already counted for the allocation (snoopy `client_name`).
 - Many constant stores into one structure (`mov #0`/`mov #1`/`mov #-1` registers and their place differ): the order of
   the assignments decides it; a random walk over the lines, keeping what lowers the difference, finds it in a minute.
+- Temporaries numbered in a rotating order (`r1 r7 r6 r5 r4` instead of `r1` again and again) mean
+  `-frename-registers`, so `-O3` or an explicit flag. The renamer keeps its last-used order across the whole function: a
+  register swap in a later block can come from the statement order of an earlier one that already looks right.
+- `-O3 -fno-regmove -fno-gcse -fno-rerun-cse-after-loop` is a real combination (`proc_tracker`).
+  Scan single `-fno-*` flags again after each source fix: a flag that helps a wrong source can be the wrong flag.
+- A loop whose arguments are first copied to fresh callee-saved registers is an inlined helper with those parameters.

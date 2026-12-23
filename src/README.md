@@ -25,6 +25,7 @@
 - `motif`: kernel trace thread names
 - `thogs`: top CPU thread monitor
 - `snoopy`: filesystem activity monitor
+- `proc_tracker`: active thread tracer
 - `getTime`: adjusted system time printer
 - `fileset`: CRC-checked file set copier
 - `testapp-file`: io-media test player
