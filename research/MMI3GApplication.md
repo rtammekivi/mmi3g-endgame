@@ -3062,6 +3062,13 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
       The copy of the last validity that stands for the 2 is there. Ruled out: getter calls with description, data or
       result first, getters mixed with plain accessors, values and validities through separate accessors in eighteen
       orders (38 lines off at best), twelve orders of the local declarations.
+      What the firmware's registers say: the values are loaded in the order result, device id, instance, description
+      (the `add #N,r0` chain), the description validity is block-local and loaded while the `r1` value temporaries
+      live (so it gets `r7`), data and result validities are loaded before the description value, device id and
+      instance validities after the last value temporary dies (`r1`, and `r2` as the base's last use). Five getters in
+      any order pair each validity with its value and cannot give that; plain `int` validity locals read in the test
+      order give the load order but lose the copy of the last validity (with `&&` they are and-combined, nested `if`s
+      keep the branches).
 - Skipped in 0x88d2a00-0x88d55ff: static-initialiser glue `088d2a50 088d2e64 088d30dc 088d3bd0 088d4058 088d43a4
   088d5590` and `088d0d6c`.
 
