@@ -10431,7 +10431,7 @@ split src/MMI3GApplication/nav/mmi_most_dump_orders.cc
 split src/MMI3GApplication/nav/mmi_most_corners.c
 split src/MMI3GApplication/nav/mmi_most_name_search.c
 split src/MMI3GApplication/nav/CLim_convert.cc
-split src/MMI3GApplication/nav/mmi_most_store.cc
+08ef3b48 src/MMI3GApplication/nav/mmi_most_store.cc .rodata=09919298
 split src/MMI3GApplication/nav/CLimTrip.cc
 split src/MMI3GApplication/nav/CGraIZManDescGenerator.cc
 split src/MMI3GApplication/nav/CGraIZServer.cc
