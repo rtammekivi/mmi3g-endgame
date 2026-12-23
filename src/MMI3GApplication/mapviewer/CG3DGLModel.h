@@ -1,0 +1,66 @@
+#ifndef CG3DGLMODEL_H
+#define CG3DGLMODEL_H
+
+#include "CHBList.h"
+#include "CGColor.h"
+
+struct SGModelVector {
+    SGModelVector() : m_x(0), m_y(0), m_z(0) {}
+    SGModelVector(float x, float y, float z) : m_x(x), m_y(y), m_z(z) {}
+    int operator==(const SGModelVector &other) const __asm__("FUN_093c7450");
+    float x() const { return m_x; }
+    float y() const { return m_y; }
+    float z() const { return m_z; }
+
+    float m_x;
+    float m_y;
+    float m_z;
+};
+
+struct SGGLModelVertex {
+    SGModelVector m_position;
+    SGModelVector m_normal;
+    CGColor m_color;
+};
+
+struct SGModelColor {
+    UInt8 m_red;
+    UInt8 m_green;
+    UInt8 m_blue;
+    UInt8 m_alpha;
+};
+
+struct SGGLModelPart {
+    int m_isTransparent;
+    int m_hasNormals;
+    int m_isUniform;
+    CHBList<SGGLModelVertex> m_vertices;
+    CHBList<SGGLModelVertex> m_outline;
+};
+
+template <> SGModelVector &CHBList<SGModelVector>::operator[](int index) __asm__("FUN_092a007c");
+template <> void CHBList<SGModelVector>::resize(int count, const SGModelVector &fill) __asm__("FUN_092a707c");
+template <> void CHBList<SGModelVector>::insert(int index, int count, const SGModelVector *values) __asm__("FUN_092a749c");
+template <> const SGModelVector &CHBList<SGModelVector>::operator[](int index) const __asm__("FUN_092a9d0c");
+template <> const int &CHBList<int>::operator[](int index) const __asm__("FUN_080d3950");
+template <> const UInt8 &CHBList<UInt8>::operator[](int index) const __asm__("FUN_08085ec0");
+template <> SGGLModelVertex &CHBList<SGGLModelVertex>::operator[](int index) __asm__("FUN_092a9b5c");
+template <> void CHBList<SGGLModelVertex>::insert(int index, int count, const SGGLModelVertex *values) __asm__("FUN_092aa11c");
+template <> void CHBList<SGGLModelVertex>::remove(int first, int last) __asm__("FUN_092a9efc");
+template <> SGGLModelPart &CHBList<SGGLModelPart>::operator[](int index) __asm__("FUN_092a9b94");
+
+class CG3DGLModel {
+public:
+    void drawShadow(const SGModelVector &direction, const CGColor &color) __asm__("FUN_092ab690");
+    void removeOutline(int part, SGModelVector from, SGModelVector to) __asm__("FUN_092a9f74");
+    SGModelVector groundPosition(const SGModelVector &position, const SGModelVector &direction) const __asm__("FUN_092a95b4");
+
+    void fillPart(SGGLModelPart &part, const CHBList<int> &indices, const CHBList<SGModelVector> &positions, const CHBList<SGModelVector> &normals, const CHBList<UInt8> &colors,
+                  const CHBList<UInt8> &alphas, const SGModelColor &color) __asm__("FUN_092aaa00");
+
+private:
+    CHBList<SGGLModelPart> m_parts;
+    CHBList<SGModelVector> m_shadow;
+};
+
+#endif
