@@ -10880,3 +10880,4 @@ split src/MMI3GApplication/nav/mmilib_filejobs.c
 split src/MMI3GApplication/nav/pdrStream.c
 split src/MMI3GApplication/nav/pdrTexts.cc
 split src/MMI3GApplication/nav/mostJobWaiting.c
+split src/MMI3GApplication/nav/mostPoiPages.c
