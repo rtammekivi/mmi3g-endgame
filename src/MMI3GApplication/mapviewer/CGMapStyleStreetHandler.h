@@ -78,7 +78,7 @@ public:
     enum { StyleCount = 14, DefaultClass = 11 };
 
     ~CGMapStyleStreetHandler();
-    void update(int isStyleChanged, int scale, int isForced, int isDefault) __asm__("FUN_09268cbc");
+    void update(int isStyleChanged, int scale, bool isForced, int isDefault) __asm__("FUN_09268cbc");
     CGMapStyleStreet *style(const SGMapStreet *street) __asm__("FUN_09268db4");
     CGMapStyleTrail *trail(int index) __asm__("FUN_09268ed0");
     int enableLine(int type, int index, int isEnabled) __asm__("FUN_09268f00");

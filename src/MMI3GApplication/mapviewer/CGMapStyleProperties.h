@@ -83,6 +83,9 @@ struct SGMapStylePerspective;
 struct SGMapStreetRule;
 struct SGMapStyleAnimationFrame;
 struct SGMapStyleTracesEntry;
+struct SGMapStreetName;
+struct SGMapStreetPrimitive;
+struct SGMapStreetPrimitivePoint;
 
 class CGMapStyleProperties {
 public:
@@ -118,6 +121,9 @@ public:
     unsigned maneuvers(const CGMapStylePath &path, const SGMapStyleManeuverEntry **entries) const __asm__("FUN_08d1ca60");
     unsigned models(const CGMapStylePath &path, const SGMapStyleModel **models) const __asm__("FUN_08d1c87c");
     unsigned traces(const CGMapStylePath &path, const SGMapStyleTracesEntry **entries) const __asm__("FUN_08d1cdd4");
+    unsigned streetNames(const CGMapStylePath &path, const SGMapStreetName **names) const __asm__("FUN_08d1cc04");
+    unsigned streetPrimitives(const CGMapStylePath &path, const SGMapStreetPrimitive **primitives) const __asm__("FUN_08d1c4c2");
+    unsigned streetPrimitivePoints(const CGMapStylePath &path, const SGMapStreetPrimitivePoint **points) const __asm__("FUN_08d1c69c");
     unsigned animation(const CGMapStylePath &path, const SGMapStyleAnimationFrame **frames) const __asm__("FUN_08d1cd4c");
     unsigned streetRules(const CGMapStylePath &path, const SGMapStreetRule **rules) const __asm__("FUN_08d1cea8");
     unsigned perspectives(const CGMapStylePath &path, const SGMapStylePerspective **perspectives) const __asm__("FUN_08d1c488");

@@ -33,14 +33,24 @@ struct SGMapStreetName {
     SGMapStylePosition m_imageCenter;
 };
 
-struct SGMapStreetPrimitive {
-    unsigned m_from;
-    unsigned m_to;
-    int m_id[2];
+struct SGMapStreetEnd {
+    int m_width;
+    unsigned m_color;
+    unsigned m_borderColor;
     int m_size;
     int m_points;
     int m_isSecond;
-    int m_28;
+};
+
+struct SGMapStreetPrimitive {
+    unsigned m_from;
+    unsigned m_to;
+    SGMapStreetEnd m_end;
+};
+
+struct SGMapStreetPrimitivePoint {
+    int m_x;
+    int m_y;
 };
 
 class CGMapStyleStreet : public CGMapStyle {
@@ -57,7 +67,7 @@ public:
     virtual CGMapStyleTexture *acquireTexture(SGMapPointDrawing *drawing);
     virtual void releaseTexture(SGMapPointDrawing *drawing);
     void setRule(unsigned rule) __asm__("FUN_0926a272");
-    void update(int isStyleChanged, int scale, int isForced, int isDefault) __asm__("FUN_0926af54");
+    void update(int isStyleChanged, int scale, bool isForced, int isDefault) __asm__("FUN_0926af54");
     int enableLine(int isEnabled) __asm__("FUN_0926b5e0");
     void drawName(CGNamingTexturedInitializer *initializer, const CGMapStreetText *text, int isSelected) __asm__("FUN_0926aa70");
     int arrangeName(const int *text, CGPRFGlyph *glyphs, int isSelected) __asm__("FUN_0926a498");
@@ -79,7 +89,7 @@ private:
     const SGMapStyleTraces *m_line;
     unsigned m_primitiveCount;
     const SGMapStreetPrimitive *m_primitives;
-    const int *m_primitive;
+    const SGMapStreetEnd *m_primitive;
     unsigned m_nameCount;
     const SGMapStreetName *m_names;
     const SGMapStreetName *m_name;

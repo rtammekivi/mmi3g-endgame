@@ -46,7 +46,7 @@ CGMapStyleStreetHandler::~CGMapStyleStreetHandler()
         delete[] m_stylesOfRule;
 }
 
-void CGMapStyleStreetHandler::update(int isStyleChanged, int scale, int isForced, int isDefault)
+void CGMapStyleStreetHandler::update(int isStyleChanged, int scale, bool isForced, int isDefault)
 {
     unsigned i = 0;
     if (m_styles) {
