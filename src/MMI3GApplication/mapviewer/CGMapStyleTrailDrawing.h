@@ -186,6 +186,8 @@ extern template class CHBList<TGeometryPoint>;
 
 class CGMapTrailPointList : public CHBList<TGeometryPoint> {
 public:
+    CGMapTrailPointList() {}
+    CGMapTrailPointList(int capacity) : CHBList<TGeometryPoint>(capacity) {}
     void append(const TGeometryPoint &point) { insert(count(), 1, &point); }
 };
 

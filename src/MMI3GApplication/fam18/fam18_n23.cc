@@ -157,18 +157,6 @@ void f08dbbd88(char *self)
     fill08dbbd88(self + 12, 0, 16);
 }
 
-void base0927be14(char *) __asm__("FUN_0808489c");
-int newa0927be14(int) __asm__("FUN_0807e760");
-int fill0927be14(char *, int, int) __asm__("FUN_0804b7cc");
-void f0927be14(char *self) __asm__("FUN_0927be14");
-void f0927be14(char *self)
-{
-    base0927be14(self);
-    int n = newa0927be14(*(int *)(self + 4) << 4);
-    *(int *)(self + 8) = n;
-    fill0927be14(self + 12, 0, 16);
-}
-
 void base09338abc(char *) __asm__("FUN_0808489c");
 int newa09338abc(int) __asm__("FUN_0807e760");
 int fill09338abc(char *, int, int) __asm__("FUN_0804b7cc");
