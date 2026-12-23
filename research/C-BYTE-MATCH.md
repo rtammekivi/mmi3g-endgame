@@ -10072,3 +10072,30 @@ from the final code.
   firmware loads and tests in r4 and copies to the callee-saved register afterwards (`ans_encoder_deinit.c`).
 - A fill or copy loop whose entry branch lands one instruction off: move it to a `static inline` helper with `int`
   parameters (`src_pull_padded.c`).
+- A callee the firmware reaches with a small pc-relative `bsrf` constant (no PLT) is local: declare it
+  `__attribute__((visibility("hidden")))` or `static`. Its address load is split after reload and sched2 orders the
+  argument loads differently (`bstr_load_header.c`, `uio.c`). `__attribute__((const))` on a pure lookup callee changes
+  the branch prediction and with it the delay slot contents (`tef_key_info.c`).
+- A flag tested as `mov rN,r0; xor #1,r0` is a `_Bool` tested with `!flag`; `(x != 4) & !stop` keeps the `negc`/`and`
+  form in a `while` condition, an `int` flag becomes branches (`ans_decode.c`).
+- Blocks that end the same way but are not cross-jumped in the firmware differ in statement order: crossjump runs
+  before sched2, which then schedules both copies alike (`done = 1; h->index = i;` in one case of `ans_decode.c`).
+- A constant store that uses another variable's register (`mov.l r13,@(44,r8)` for `h->index = 0` after `stop = 0`)
+  fixes the statement order: cse only reuses a register set earlier. A store that gets its own `mov #0` instead comes
+  before that assignment.
+- A loop whose pointer copy is in the entry branch's delay slot ahead of the hoisted constants walks an explicit
+  pointer (`p = first; ... *p = ...; p++;`), an indexed `first[i]` puts the constants first.
+- One `rc = E` in the delay slot and again after the branch is one assignment duplicated by dbr, so the tests are one
+  condition (`(a == 0 || b == 0) || c == 0`), not two arms. Two arms each count as a reference of `rc` and can turn
+  the allocation order; so does a flag set in two arms (`if (..) split = 1; else if (..) split = 1;`,
+  `sml_subentries.c`).
+- `bt.s` to a loop exit with the exit's first instruction in the slot is `if (*p != 0) { ... }` at the end of the body,
+  `if (*p == 0) break;` fills the slot from the fall-through.
+- cprop after reload replaces a register by the older copy it was set from (`mov.l r0,@r13` for `*n = 0` when r0 still
+  holds the tested status). If the firmware keeps the newer register, the older one is overwritten first: swap the two
+  stores so that the one needing an `r0` offset load comes first (`tef_get.c`).
+- A pseudo set from a load through a pointer that dies there inherits that pointer's register preference (the argument
+  register it arrived in). A cast in the second use (`*(unsigned char *)*ortho`) keeps the two reads apart and the
+  temporary in r1 (`tef_get.c`).
+- Frame slots of spilled locals follow declaration order; a permutation scan of the declarations settles them
+  (`ans_decode.c`).

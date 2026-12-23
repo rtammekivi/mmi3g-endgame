@@ -68,15 +68,28 @@ firmware file.
   stub with a `noinline` declaration and an `__asm__ volatile ("")` body (without it GCC drops calls whose result
   is unused); one called through the PLT (`StarRecSCF_CheckNextLine`, `GetKeyInfo`) is a global stub with the real
   prototype.
-- `StarRec_SRC_Write_process` (`0x23b6c`): size right, 14 halfwords differ: the two loads of r7 and `add #4,r15` are
-  scheduled in another order.
-- `FUN_0002480c` (error code to text): size right, 25 halfwords differ: the frame slots of `fatal` (12) and `text` (16)
-  are swapped, which reorders the prologue, and the firmware moves `text` through r0.
-- `FUN_00012c10` (SCF): 131 halfwords differ. The firmware keeps the `added` flag and the key array pointer in stack
-  slots and the count pointer in r13.
+- `StarRec_SRC_Write_process` (`0x23b6c`): 2 halfwords differ: at `0x23c10` the firmware loads `h->out` through r2
+  (`mov.l @(16,r8),r2; mov.l r2,@(28,r14)`), the draft through r1. The draft reads `b = h->out` at its declaration
+  and `a = h->in` inside the first test (`(q->filter != 0) & ((a = h->in) > b)`), with both smoothing calls written
+  out. r1 has to be live across that load: something read before it and kept in a register. Ruled out: both rates at
+  their declarations or both in the test (50 to 70 differ), a separate local for the input rate, `volatile` or `int`
+  rate fields, an inline smoothing helper.
+- `FUN_0002480c` (error code to text): size right, 25 halfwords differ. The firmware sets `len` to 1 at the entry
+  (`mov #1,r8`) and masks `sub` with that register (`and r8,r9`), `found` gets its own `mov #1,r0`, and the frame has
+  `found` at 8, `fatal` at 12 and `text` at 16. Ruled out: `len = 1` at the declaration with `len = strlen + 1` or
+  `len += strlen` in the fatal arm (2 to 4 halfwords short: `found` is stored from the `len` register), declarations
+  without initialisers followed by assignments in any order (4 short).
+- `FUN_00012c10` (SCF): 131 halfwords differ. The firmware has the count pointer in r13, `v` in r9, and `value`, `rc`,
+  `added` and the key array pointer in the frame (0, 4, 8, 12); all three failures return 7 directly. In the draft the
+  count pointer shares r9 with `v` and the array pointer has r13: in the firmware `v` conflicts with the count pointer,
+  the array pointer and `value`, which the draft's `v` (set late, used to the end) does not. Ruled out: `volatile`
+  array pointer, a second `if (rc == 0)` block for the insert.
 - `StarRec_IoHeaderGet` (`0x1c134`): only a distant draft.
-- `StarRec_ANS_Encoder_Encode` (`0x3559c`): an early draft had 1061 of 1112 halfwords; the statuses of its early returns
-  were guesses.
+- `StarRec_ANS_Encoder_Encode` (`0x3559c`): not drafted again. Read from the firmware: a 116-byte frame; the argument
+  checks are an `else if` chain like the decoder's; `n` is compared unsigned with `h->f24` at the entry and signed
+  later; the frame-count writer, the predictor choice and the two bit-width estimates are inlined helpers whose
+  parameters live in the frame (44 to 68); the five divisions by constants leave their 64-bit products in the frame
+  (72 to 108); the four predictor loops mirror `ans_decode.c` and call `ans_put_bits` with `~d * 2 | 1` or `d * 2`.
 - `FUN_00015e00` (TEF open core): an early draft had 1323 of 1332 halfwords; the column definition checks are written out
   per column (ID, Ortho, Pho, Pseudo) and differ in branch layout.
 - `StarRec_CC_InputProcessing` (`0x2b54c`) and `StarRec_CC_OutputProcessing` (`0x2c9c4`): early drafts had 2541 of 2620
