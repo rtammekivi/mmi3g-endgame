@@ -3323,12 +3323,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   does it the other way round. Ruled out: `const` parameters, `name` and `this` through locals, declaration order,
   `-fno-schedule-insns`, `-fno-cse-follow-jumps`, `-fno-gcse`, `-O2`.
 - Parked software download controller functions (`swdl/CACtrlSoftwareDownload.h`):
-  - `0866ddc0` (constructor): 20 lines differ. `CSwdlDownloadStub *const stub` gives the monitor's constructor its
-    arguments in the firmware's order (`stub` in the delay slot) without strict aliasing. What is left is the end of
-    the common subexpressions between `m_ownListener(new ...)` and `m_listener(m_ownListener)`: the firmware reloads
-    `m_ownListener`, `timers` and `this + 0x1bc` there. An inline creator with two `return`s ends them but leaves a
-    `mov #0,r0` for the null arm; a dead `if` on `m_log` or on the new pointer leaves a test or a second store. Ruled
-    out: an unused result or flag after the `new` (removed before cse), the listener by reference, body assignments.
   - `08671f44` (`processDownloadStatusSetGet`): 1536 of 1536 instructions, only the registers of `state`, `id` and `this` are
     permuted (firmware `r10`, `r11`, `r12`; ours `r12`, `r10`, `r11`). Ruled out: literals for the assigned states, other
     condition forms, a copy of `state`, gcse, cse, regmove and branch probability flags.

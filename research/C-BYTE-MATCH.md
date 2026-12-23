@@ -9813,3 +9813,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   (`if (reason == 2 && !devices()->count())`). Jump threading puts it into the arm, but at cse1 it starts a block of
   its own, and gcse leaves it alone because two computations reach it (`CACtrlSoftwareDownload_abort.cc`). The dumps
   show it: list the insns that load the callee's `symbol_ref` in `.rtl`, `.cse` and `.gcse`.
+- **After `m_a(new T(x))` the firmware reloads values it already has in registers (the member just stored, a base
+  address, a parameter) and ours keeps them**: cse1 carries its knowledge around the constructor call of a `new`
+  (`if (p) T::T(p, x)`) only when the skipped block holds no label. A pointer converted to a base class at a
+  non-zero offset has a null check there unless it is `this`, and the check is deleted only after cse1. So the object
+  is created in an inline helper that takes the derived pointer and converts it in the call:
+  `static inline T *create(Owner *owner) { return new T(owner); }` with `m_a(create(this))`. Passing the already
+  converted base pointer, or `new T(this)` directly, has no check and no label (`CACtrlSoftwareDownload_ctor.cc`).
