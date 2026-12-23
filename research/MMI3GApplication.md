@@ -3435,9 +3435,6 @@ Parked:
     and the firmware computes twice. Ruled out: `-fno-gcse`, inline and free-function `subscribe`, copies of `this`. Retry: it is cse1 that
     merges the two `this + 300` (one left in the `.cse` dump); `-fno-cse-skip-blocks` and `-fno-cse-follow-jumps` cost
     more elsewhere, and ternary, `||`, `&&`, `do/while (0)` and empty-then forms of the second-instance check change nothing.
-  - `08519730` (`CPersistencyFileIO::writeData`, class in `persistence/CPersistencyFileIO.h`): write loop with retries,
-    `EINTR`/`EAGAIN` switch and `fstatvfs` report; all code matches except that `error` and `data` swap `r10`/`r11`.
-    Ruled out: declaration orders, helper or named flags, `do/while (0)` around the traces, local copy of `data`.
   - `0851dcd0` (`CPersistencyFileIO::processDeleteFiles`): clear and rescan both file lists, remove every file of the
     profile, rescan; the function pointers around the loops stay in `r10` and the first index starts as a copy of
     `result`, ours reloads them. Ruled out: shared or separate index, inline rescan helper, `^ 1` helper for the check.

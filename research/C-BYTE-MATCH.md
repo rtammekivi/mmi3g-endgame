@@ -9431,4 +9431,11 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A frame 8 bytes bigger with a hole after the last temporary**: slots are handed out in source order and merged when free
   (`-fno-strict-aliasing`), so the hole is an aggregate local that is never used, declared after that temporary (`char reserved[8];`).
   The scalars whose address is taken come last (they move to the stack after expansion).
-
+- **Two call-saved registers swapped between a local that starts at 0 and a parameter, all else equal**: the global rank is
+  refs over live length, and the live length runs from the insn that sets the local. `int error = 0;` written after the trace
+  constructor instead of at the top of the function makes its life shorter by the constructor call and puts it ahead of the
+  parameter; the scheduler still shows the `mov #0` among the pushes. A spilled `result = 0` takes its zero from the register of
+  the zero local set last before it (reload looks backwards), so the order of the zero locals follows from that store
+  (`CPersistencyFileIO::writeData`).
+- **`bt.s` with `add` in the delay slot where ours has `bt` and the `add` on the fallthrough only**: the pointer advance is in
+  front of the test, not in its arm (`data += written; if (written <= size) size -= written; else ...`).
