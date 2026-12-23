@@ -22,6 +22,7 @@ struct SGMapNameLineFont {
     float m_scale;
     int isOutlined() const { return m_kind == 2; }
     int isTextured() const { return m_kind == 3; }
+    int isFramed() const { return m_kind == 4; }
 
     unsigned m_kind : 3;
 };
@@ -54,6 +55,8 @@ public:
     virtual void style9();
     virtual void resetImages(CGMapNameDrawContext *context);
     void textExtent(SGMapNamePoint *from, SGMapNamePoint *size, SGMapNamePoint *anchor) __asm__("FUN_0926a310");
+
+    int isDecorated() const { return (m_font && m_font->isFramed()) || (m_font && m_font->isTextured()); }
 
     CGMapNameLineFontCache *m_fonts;
     int m_8[10];
@@ -154,7 +157,7 @@ class CGMapNameLine : public CGMapNameLineBase {
 public:
     CGMapNameLine(SGMapNameLineSource *source);
     virtual ~CGMapNameLine();
-    virtual void addCollisions(CGMapCollision *collision);
+    virtual void addCollisions(CGMapCollision *collision) __asm__("FUN_0929556c");
     virtual void draw(CGMapNameDrawContext *context, int pass, int isAll, void *target);
     virtual void move(const SGMapNamePoint &offset) __asm__("FUN_092957c0");
     virtual int name5() __asm__("FUN_092962ec");

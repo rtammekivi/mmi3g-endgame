@@ -131,6 +131,8 @@ public:
     }
 
 protected:
+    friend class CGMapNameIconContainer;
+
     int isSameElement(const SGMapNameSource &source) const { return m_element == source.m_element && m_tile == source.m_tile; }
     void init(CGMapNameContext *view, const SGMapNamePoint &position, unsigned short element, int globalLow, int globalHigh, int priority,
               unsigned long long tile, CGMapStylePOI *style)
