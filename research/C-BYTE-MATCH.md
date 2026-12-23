@@ -10946,5 +10946,6 @@ same 0/1 value come from an inline function that takes them as `const int &`.
 
 A comparison passed as an argument and written in place (`draw(a, b, style->m_kind == 1)`) is computed after the virtual
 function pointer is loaded; behind an inline accessor it is computed before it.
-- A temporary bound to a const reference (`const Rect &area = Rect(...)`) keeps its address in a register across a loop;
-  the same object as a named local is addressed from the frame pointer each time.
+
+A temporary bound to a const reference (`const Rect &area = Rect(...)`) keeps its address in a register across a loop;
+the same object as a named local is addressed from the frame pointer each time.
