@@ -195,6 +195,32 @@ struct SGGlobeTarget {
     int m_bottom;
 };
 
+class CGGlobeListener;
+struct SGGlobeLayers;
+
+struct SGGlobeLight {
+    SGGlobeLight(float x, float y, float z) : m_x(x), m_y(y), m_z(z) {}
+
+    float m_x;
+    float m_y;
+    float m_z;
+};
+
+class CGGlobeModels {
+public:
+    virtual void unused0();
+    virtual void unused1();
+    virtual void unused2();
+    virtual void unused3();
+    virtual void unused4();
+    virtual void unused5();
+    virtual void unused6();
+    virtual void draw(const SGGlobeLayers &layers, const SGGlobeLight &light, const SGGlobePoint &offset, float scale,
+                      CGGlobeListener *listener);
+    virtual void unused8();
+    virtual void finish();
+};
+
 class CGGlobeRendererBase {
 public:
     virtual ~CGGlobeRendererBase();
@@ -281,7 +307,9 @@ public:
 protected:
     int m_4[110];
     SGGlobeContext m_context;
-    int m_476[59];
+    int m_476[28];
+    CGGlobeModels *m_models;
+    int m_592[30];
     int m_overlay;
     int m_716[24];
     const CHBList<int> *m_configurations;
@@ -312,6 +340,7 @@ private:
 class CGGlobeCamera {
 public:
     ~CGGlobeCamera();
+    const double *matrix() const __asm__("FUN_09334d38");
 
 private:
     int m_0[69];
@@ -372,6 +401,7 @@ public:
     void fromMap(SGGlobePoint &point) const __asm__("FUN_092e204c");
     void unitsToMap(SGGlobePoint &point) const __asm__("FUN_092e20c0");
     void unitsFromMap(SGGlobePoint &point) const __asm__("FUN_092e2168");
+    void drawModels() __asm__("FUN_092e38ec");
     void prepareSurface() __asm__("FUN_092e07e4");
     void createTextures() __asm__("FUN_092e2564");
     void releaseTextures() __asm__("FUN_092e28c4");
@@ -399,7 +429,9 @@ private:
     SGGlobeHeightArea m_heightArea;
     int m_7588[4];
     CGGlobeTileList m_visibleTiles;
-    int m_7620[6];
+    int m_7620;
+    float m_scale;
+    int m_7628[4];
     float m_heightScale;
     int m_7648;
     int m_level;
