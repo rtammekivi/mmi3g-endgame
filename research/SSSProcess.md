@@ -272,8 +272,7 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
 - Speller (`spellm/`): `Spellm_AddMatch` `080d4f70` (15 of 338 halfwords, size right: r9/r11 swap in the sift-down of
   the heap), `Spellm_LoadData` `080d90fc` (16 aligned, size right: the original has `start` in r6 and computes the size
   argument there, ours r5), `Spellm_Create` `080d4994` (13 aligned, size right).
-- Speech output (`stts/`): `STTS_GetOption` `080dc898` (9 aligned: `out->stts` is reused from r6 where the original
-  loads it again after the null check), `STTS_SynthesizeText` `080defdc` (21 of 274, size right: registers of the UTF-8
+- Speech output (`stts/`): `STTS_SynthesizeText` `080defdc` (21 of 274, size right: registers of the UTF-8
   loop), `ExportRemoteReadThread` `080e4920` (4 aligned: only a `mov #0,r12` for `fail` is missing; initialising it in
   the declaration changes the allocation), `STTS_PlayFile` `080e322c` (60 aligned, size right: the engine and the
   inlined helper's error code swap r9/r10, and the second inline sets its `ret` with its own `mov #0,r10`).
