@@ -10731,3 +10731,4 @@ split src/MMI3GApplication/mapviewer/CGSceneryTile_lists.cc
 split src/MMI3GApplication/mapviewer/CGSceneryTile.cc
 split src/MMI3GApplication/mapviewer/CGSceneryTileVbo.cc
 split src/MMI3GApplication/mapviewer/CGPackedHeightReader.cc
+split src/MMI3GApplication/mapviewer/CGAccessorMap.cc
