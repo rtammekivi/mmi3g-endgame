@@ -542,6 +542,7 @@ object isspm_cbdummy .text 00033028 00033068 .rodata 00053728 00053754
 object isspm_init .text 00033068 00033274 .rodata 00053754 00053838
 object isspm_deinit .text 00033274 00033330 .rodata 00053838 000538c4
 object resource3_reset .text 00033330 00033384
+object isprompter_checkcomp .text 00033384 000335b4 .rodata 000538c4 0005394c
 object isprompter_abortcheck .text 000335b4 00033698
 object isprompter_cbcheckotd .text 00033698 00033918 .rodata 0005394c 00053b60
 object isprompter_cbdummy .text 00033918 00033958 .rodata 00053b60 00053b90
