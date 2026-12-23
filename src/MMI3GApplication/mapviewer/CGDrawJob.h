@@ -4,6 +4,14 @@
 #pragma interface
 
 class CGDrawObject;
+struct CGDrawTileContent;
+
+extern "C" void *memset(void *, int, unsigned);
+extern "C" void *memcpy(void *, const void *, unsigned);
+void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+
+extern const char drawJobFile[] __asm__("s_09a0fb4c");
+extern CGDrawTileContent emptyTileContent __asm__("d_09d838a0");
 
 struct CGDrawObjectList {
     CGDrawObjectList();
@@ -58,10 +66,106 @@ public:
     virtual void release(CGDrawObject *object);
 };
 
+struct CGDrawPoint {
+    CGDrawPoint() {}
+    CGDrawPoint(int x, int y) : m_x(x), m_y(y) {}
+    CGDrawPoint(const CGDrawPoint &other) : m_x(other.m_x), m_y(other.m_y) {}
+    void subtract(const CGDrawPoint &other)
+    {
+        m_x -= other.m_x;
+        m_y -= other.m_y;
+    }
+
+    int m_x;
+    int m_y;
+};
+
+struct CGDrawShapePoint {
+    int x() const { return m_position.m_x; }
+    int y() const { return m_position.m_y; }
+
+    CGDrawPoint m_position;
+    int m_8[2];
+};
+
+struct CGDrawRouteId {
+    CGDrawRouteId()
+    {
+        m_kind = 0xee;
+        m_0 = 0;
+        m_4 = 0;
+        m_8 = 0;
+        m_12 = 0;
+    }
+    CGDrawRouteId(const CGDrawRouteId &other)
+    {
+        m_kind = other.m_kind;
+        m_0 = other.m_0;
+        m_4 = other.m_4;
+        m_8 = other.m_8;
+        m_12 = other.m_12;
+    }
+    int operator==(const CGDrawRouteId &other) const
+    {
+        return m_kind == other.m_kind && m_0 == other.m_0 && m_4 == other.m_4 && m_8 == other.m_8 && m_12 == other.m_12;
+    }
+    const char *toString(char *text) const __asm__("FUN_08ca8c50");
+
+    int m_0;
+    int m_4;
+    int m_8;
+    int m_12;
+    unsigned char m_kind;
+};
+
 struct CGDrawTileInfo {
     int m_id;
-    char m_4[100];
+    char m_4[96];
+    int m_isPending;
     int m_routeType;
+    CGDrawRouteId m_routeId;
+    int m_routeUpdates;
+};
+
+class CGDrawLocator {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void v20();
+    virtual void v21();
+    virtual void v22();
+    virtual void v23();
+    virtual void v24();
+    virtual void v25();
+    virtual void v26();
+    virtual void v27();
+    virtual void v28();
+    virtual void v29();
+    virtual void v30();
+    virtual void v31();
+    virtual void v32();
+    virtual void v33();
+    virtual void v34();
+    virtual int locate(int index, const CGDrawShapePoint &position, unsigned short *element, unsigned short *first,
+                       unsigned short *second, int *distance) const;
 };
 
 class CGDrawTileSource {
@@ -98,7 +202,7 @@ public:
     virtual void v3();
     virtual void v4();
     virtual void v5();
-    virtual void v6();
+    virtual CGDrawLocator *locator() const;
     virtual void v7();
     virtual void v8();
     virtual void v9();
@@ -106,10 +210,10 @@ public:
     virtual void v11();
     virtual void v12();
     virtual void v13();
-    virtual void v14();
+    virtual int hasRoute() const;
     virtual void v15();
-    virtual void v16();
-    virtual void v17();
+    virtual int firstElement(int kind) const;
+    virtual int lastElement(int kind) const;
     virtual void v18();
     virtual void v19();
     virtual void v20();
@@ -121,15 +225,41 @@ public:
     virtual void v26();
     virtual void v27();
     virtual void getElement(unsigned short index, CGDrawElement &element) const;
+    virtual void v29();
+    virtual void v30();
+    virtual int pointCount(unsigned short element) const;
+};
+
+int readPoints(const CGDrawTileData *data, unsigned short element, unsigned short first, int isReversed,
+               unsigned short count, CGDrawShapePoint *points) __asm__("FUN_09246dc0");
+
+struct CGDrawArea {
+    CGDrawArea(const CGDrawPoint &corner, const CGDrawPoint &size);
+    CGDrawArea(const CGDrawArea &other);
+
+    int m_x;
+    int m_y;
+    int m_width;
+    int m_height;
 };
 
 struct CGDrawTileContent {
     int isOutdated() const __asm__("FUN_09262d88");
     int id() const { return m_source->info().m_id; }
+    CGDrawRouteId routeId() const { return m_source->info().m_routeId; }
+    CGDrawLocator *locator() const
+    {
+        CGDrawLocator *locator = m_data->locator();
+        if (!locator)
+            hbAssertFailed(78, drawJobFile);
+        return locator;
+    }
 
     CGDrawTileData *m_data;
     unsigned long long m_segment __attribute__((packed, aligned(4)));
     CGDrawTileSource *m_source;
+    int m_16[2];
+    CGDrawArea m_area;
 };
 
 class CGDrawTilePointer {
@@ -138,6 +268,14 @@ public:
     CGDrawTilePointer(const CGDrawTilePointer &other);
     ~CGDrawTilePointer();
     CGDrawTileContent *operator->() const { return m_content; }
+    int isValid() const
+    {
+        if (!m_content) {
+            hbAssertFailed(527, drawJobFile);
+            return 0;
+        }
+        return m_content != &emptyTileContent;
+    }
     int operator==(const CGDrawTilePointer &other) const
     {
         return m_content->m_segment == other.m_content->m_segment && m_content->id() == other.m_content->id();
@@ -233,8 +371,16 @@ public:
     CGDrawObjectPool *m_pool;
 };
 
+struct CGDrawRoutePosition {
+    int m_x;
+    int m_y;
+};
+
 struct CGDrawRoute {
     int typeStyle(int type) const __asm__("FUN_0933fb48");
+    int carPosition(CGDrawRouteId &id, int &updates, int &index, CGDrawShapePoint &position) const
+        __asm__("FUN_0933e93c");
+    CGDrawRoutePosition point(const CGDrawRouteId &id, int index) const __asm__("FUN_0933ecbc");
 
     char m_0[768];
     int m_backwardStyle;
@@ -246,11 +392,43 @@ struct CGDrawStyles {
     CGDrawRouteStyle *find(const CGDrawElement &element) const __asm__("FUN_0926da38");
 };
 
+struct CGDrawVector {
+    CGDrawVector() {}
+    CGDrawVector(double x, double y) : m_x(x), m_y(y) {}
+    CGDrawVector(const CGDrawVector &other) : m_x(other.m_x), m_y(other.m_y) {}
+    CGDrawVector &operator=(const CGDrawVector &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        return *this;
+    }
+
+    double m_x;
+    double m_y;
+};
+
+struct CGDrawCorner {
+    CGDrawPoint m_position;
+    int m_8;
+};
+
+struct CGDrawCornerList {
+    const CGDrawCorner &at(int index) const __asm__("FUN_08d356b0");
+    int count() const { return m_count; }
+
+    int m_count;
+};
+
 class CGDrawJobOwner {
 public:
     CGDrawObjectQueue &queue() const { return *m_queue; }
 
-    char m_0[304];
+    char m_0[112];
+    CGDrawVector m_position;
+    char m_128[148];
+    CGDrawCornerList m_corners;
+    char m_280[20];
+    int m_loadScale;
     CGDrawRoute *m_route;
     char m_308[104];
     CGDrawObjectPool *m_pool;
@@ -263,25 +441,6 @@ public:
     CGDrawObjectList m_objects;
 };
 
-struct CGDrawVector {
-    CGDrawVector() {}
-    CGDrawVector(double x, double y) : m_x(x), m_y(y) {}
-    CGDrawVector &operator=(const CGDrawVector &other)
-    {
-        m_x = other.m_x;
-        m_y = other.m_y;
-        return *this;
-    }
-
-    double m_x;
-    double m_y;
-};
-
-struct CGDrawPoint {
-    int m_x;
-    int m_y;
-};
-
 class CGDrawCamera {
 public:
     void project(CGDrawVector &point) const __asm__("FUN_093359b4");
@@ -289,8 +448,107 @@ public:
 
 int roundToInt(double value) __asm__("FUN_09259a98");
 
+struct CGDrawOrigin : CGDrawPoint {
+    CGDrawOrigin(int x, int y)
+    {
+        memset(this, 0, sizeof(*this));
+        m_x = x;
+        m_y = y;
+    }
+
+    int m_8[2];
+};
+
+struct CGDrawBase {
+    CGDrawBase(const CGDrawOrigin &origin, unsigned shift) __asm__("FUN_09336a88");
+    CGDrawBase &operator=(const CGDrawBase &other)
+    {
+        memcpy(this, &other, sizeof(*this));
+        return *this;
+    }
+
+    int m_0[4];
+    int m_shift;
+};
+
+struct CGDrawRoutePoint {
+    int operator<(const CGDrawRoutePoint &other) const
+    {
+        return m_element < other.m_element || (m_element == other.m_element && m_point < other.m_point);
+    }
+    int operator>(const CGDrawRoutePoint &other) const
+    {
+        return m_element > other.m_element || (m_element == other.m_element && m_point > other.m_point);
+    }
+
+    int m_element;
+    int m_point;
+};
+
+struct CGDrawRouteEnd {
+    void clear()
+    {
+        m_0 = 0;
+        m_4 = 0;
+        m_8 = 0;
+        m_12 = 0;
+        m_14 = 0;
+    }
+
+    int m_0;
+    int m_4;
+    int m_8;
+    short m_12;
+    short m_14;
+};
+
+struct CGDrawRouteRange {
+    int m_0[4];
+    CGDrawRoutePoint m_first;
+    CGDrawRoutePoint m_last;
+    CGDrawRouteEnd m_begin;
+    CGDrawRouteEnd m_end;
+};
+
+struct CGDrawRouteRangeList {
+    void insert(int index, int n, const CGDrawRouteRange *ranges) __asm__("FUN_0933b95c");
+    void append(const CGDrawRouteRange &range) { insert(m_count, 1, &range); }
+
+    int m_count;
+};
+
+class CGDrawRequest {
+public:
+    int isFixed() const __asm__("FUN_092d0650");
+    int isReady(float scale) const __asm__("FUN_092cfcf0");
+
+    char m_0[120];
+    CGDrawTilePointer m_content;
+};
+
+struct CGDrawRequestList {
+    void insert(int index, int n, CGDrawRequest *const *requests) __asm__("FUN_092d51e0");
+    void append(CGDrawRequest *const &request) { insert(m_count, 1, &request); }
+    int count() const { return m_count; }
+
+    int m_count;
+};
+
 class CGDrawJob {
 public:
+    int calcBaseShift(const CGDrawTilePointer &tile, const CGDrawPoint &point, unsigned shift, CGDrawBase *base) const
+        __asm__("FUN_09337e78");
+    int findCarPoint(const CGDrawTilePointer &tile, unsigned short *element, unsigned short *first,
+                     unsigned short *second, CGDrawShapePoint *position) const __asm__("FUN_093373b4");
+    int determineCarPos(const CGDrawTilePointer &tile, int *element, int *point, CGDrawShapePoint *position) const
+        __asm__("FUN_09337568");
+    int findSplitPoint(const CGDrawTilePointer &tile, int index, int *element, int *point) const
+        __asm__("FUN_09337758");
+    int splitRoute(const CGDrawTilePointer &tile, int index, const CGDrawRouteRange &range, CGDrawRouteRange &current,
+                   CGDrawRouteRangeList &ranges) const __asm__("FUN_0933ba74");
+    int checkTilesReadyToRender(CGDrawRequestList &ready, CGDrawRequestList &pending, CGDrawRequest *const *requests,
+                                int count) const __asm__("FUN_09338fe4");
+    CGDrawArea calcRotationSquare() const __asm__("FUN_09338cb8");
     void releaseObjects() __asm__("FUN_09338e54");
     int validateTileIndex(int index) const __asm__("FUN_09337074");
     int findTileIndex(const CGDrawTilePointer &content) const __asm__("FUN_09337154");
