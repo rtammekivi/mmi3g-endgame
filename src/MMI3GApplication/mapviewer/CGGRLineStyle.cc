@@ -70,6 +70,31 @@ void CGGRLineStyle::apply(SGGRDrawContext *context) const
     }
 }
 
+void CGGRLineStyle::begin(SGGRDrawContext *context)
+{
+    unsigned index = lineOf(context->m_pass);
+    if (index <= 2) {
+        context->m_device->m_mutex.lock();
+        prepareTexture(context, index);
+        const SGMapLineEnd *lineEnd = end(index);
+        const SGMapLineStyle &style = line(index);
+        context->m_isSmooth = !(style.m_isRounded & 1);
+        (float &)context->m_direction = style.m_direction;
+        context->m_isRounded = style.m_isRounded;
+        if (hasFlag(context->graphics()->m_flags, 16)) {
+            context->m_color = (const unsigned &)m_lines[1].m_color;
+            context->m_borderColor = (const unsigned &)m_lines[1].m_borderColor;
+            if (isUsed(m_lines[1].m_width) & isSet(m_lines[1].m_width))
+                context->m_width = m_lines[1].m_width;
+            else
+                context->m_width = 0;
+        }
+        context->m_textureKind = textureKind(index);
+        beginEnd(lineEnd, style, context);
+        context->m_device->m_mutex.unlock();
+    }
+}
+
 int CGGRLineStyle::isBlended(const SGGRDrawContext *context) const
 {
     return ((context->m_flags >> 1) & 1 || context->m_features & 1) && context->m_isSmooth && CGGRDirection(0).value() == context->m_direction.value() && context->m_textureKind != 2;
@@ -98,7 +123,7 @@ int CGGRLineStyle::isEnabled(unsigned part) const
     return 0;
 }
 
-void CGGRLineStyle::prepareTexture(int device, int index)
+void CGGRLineStyle::prepareTexture(SGGRDrawContext *context, int index)
 {
     if (!m_isLoaded[index]) {
         if (!isSet(line(index).m_width)) {
@@ -109,7 +134,7 @@ void CGGRLineStyle::prepareTexture(int device, int index)
         } else {
             if (!m_textures[index])
                 m_textures[index] = new CGGRTextureImage(1, 1, 0);
-            loadTexture(device, index);
+            loadTexture(context, index);
         }
         m_isLoaded[index] = 1;
     }

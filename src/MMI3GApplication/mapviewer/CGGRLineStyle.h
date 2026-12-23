@@ -48,6 +48,8 @@ public:
     const SGMapLineEnd *end(int line) const __asm__("FUN_092d1dcc");
     int textureKind(int line) const __asm__("FUN_092d1e08");
     void applyEnd(const SGMapLineEnd *end, const SGMapLineStyle &style, SGGRDrawContext *context) const __asm__("FUN_092d1e30");
+    void beginEnd(const SGMapLineEnd *end, const SGMapLineStyle &style, SGGRDrawContext *context) const __asm__("FUN_092d24cc");
+    void begin(SGGRDrawContext *context) __asm__("FUN_092d270c");
     void apply(SGGRDrawContext *context) const __asm__("FUN_092d1e74");
     int isBlended(const SGGRDrawContext *context) const __asm__("FUN_092d1fcc");
     void end(int isTextured, SGGRDrawContext *context) const __asm__("FUN_092d2040");
@@ -55,8 +57,8 @@ public:
     int isEnabled(unsigned part) const __asm__("FUN_092d2154");
     void updateLine(int line, SGMapLineStyle &style, const SGMapLineStyle &previous) __asm__("FUN_092d1cd0");
     void loadBits(int line) __asm__("FUN_092d21bc");
-    void loadTexture(int, int line) __asm__("FUN_092d2284");
-    void prepareTexture(int device, int line) __asm__("FUN_092d22fc");
+    void loadTexture(SGGRDrawContext *, int line) __asm__("FUN_092d2284");
+    void prepareTexture(SGGRDrawContext *context, int line) __asm__("FUN_092d22fc");
     const SGMapLineStyle &line(int line) const __asm__("FUN_09336780");
 
     const SGMapLineStyles &styles() const __asm__("FUN_092d1cc0");
