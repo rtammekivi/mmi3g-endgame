@@ -74,7 +74,6 @@
 
 Parked (a few tries each; drafts matched the structure, not the registers or schedule):
 - `0x215d8` has no `r4`: it takes its argument in `r0` (bit tests of `r0` against constants, returns 0 to 2); not a C function.
-- `0x147e8` complex mean over row pointers (copy_complex(dst + 2k, src[0] + 2k, n), 1.0f / cnt, cnt - 1 times complex_add(d, d, *src++ + 2k, n), complex_scale(d, d, n, inv)): structure and loop match; the original spills only n into a fresh slot and keeps cnt in r9 with the counter in r8; ours spills dst and swaps r8/r9.
 - `0x3dfc` field pointer dispatcher (`x & 0xfc00` switch over 19 case values calling the `field_ptr_*` objects, `(x & 0x3c0) >> 6` index below a `ushort` count, `0x10c`/`0x102`/`0x200`/`0x201` errors, `*out = 0` first): every call, offset and constant matches and the code is the same size; the original keeps `out` in `r8` (saved) and `ret` in `r7`, ours keeps `out` in `r7` and `ret` in `r3`, with the prologue and the first compare scheduled differently; `ret = *out = 0`, `*out = ret` and the unsigned `x & 63` test did not move it.
 - `0x10a48`, `0xc468`, `0xf934`: float loops over many stack arguments (96-byte frames, five to nine spilled pointers, ring buffers).
 - `0x2a98`, `0x5eb4`, `0x828c` sseInitialize, `0xa8b0` sseInit, `0xae54`, `0xd234`, `0xe514`: large (1.2 to 9.7 KB) dispatchers and initialisers with 1.8 KB frames; not tried.
