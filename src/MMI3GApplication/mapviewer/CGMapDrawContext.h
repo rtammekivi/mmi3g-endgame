@@ -34,6 +34,7 @@ protected:
 };
 
 class CGMapNameIcon;
+class CGNameRect;
 class CGMapDrawTarget;
 
 class CGMapDrawContext {
@@ -79,7 +80,8 @@ public:
                            const CGNamePoint &center = CGNamePoint(), const CGNameColor &background = CGNameColor(0),
                            int left = 0, int top = 0, int right = 0, int bottom = 0,
                            const CGNamePoint &offset = CGNamePoint()) = 0;
-    virtual void draw38() = 0;
+    virtual void drawPanel(const CGNameColor &fill, const CGNameRect &area, const CGNamePoint &corner, const CGNameColor &border,
+                           const CGNameColor &shadow) = 0;
     virtual void end() = 0;
     virtual void draw40() = 0;
     virtual void draw41() = 0;

@@ -10337,3 +10337,30 @@ from the final code.
 - **A draft whose callees have no address names**: when the code already lines up, pair the literal loads of the
   listing with the draft's own `.long` symbols in order (aligned on the known ones) to get the addresses for
   `asmtree-syms`.
+- A reference parameter passed on the stack is copied into the frame at entry, a pointer parameter stays in its incoming slot: a
+  function that first copies its stack arguments to locals takes them by reference.
+- Trace or call arguments loaded strictly left to right are all inline accessors. One returning `const int &` loads late, one returning
+  by value loads early. An inline wrapper around the call evaluates the arguments before the object.
+- `const T id = x; if (a == id)` fixes the operand order of a 64-bit compare without changing the load order.
+- Address offsets `((n + 4) & ~60) - 4` (1084, 1148, ..., 1404) are how GCC splits a large displacement, not nested structs.
+- `while (T *x = next())` tests at the top; `T *x; while ((x = next()))` enters with a jump to the test at the bottom.
+- `if (length) { do ... while (i < length && ...); }` gives `tst` for the first test where a `for` from 0 gives `cmp/hs` against the
+  zero register.
+- `int i = 0; member = i; for (; ...; i++)` stores the member from the loop counter's register.
+- `index < count ? tiles[index].x : tiles[last].x` returned as a reference selects the address first and loads once.
+- `and #64; tst` or `mov.w =#512; tst` on a member that is also used as a whole `int` is a bitfield in a union with that `int`.
+- Two counters chosen by a flag and zeroed with a `mov #0` each are an array with an initializer:
+  `int positions[2] = {0, 0}; int &next = positions[flag ? 1 : 0];`.
+- `list->m_items[i].field` splits a large displacement (1868 + 4); an accessor returning `T &` for the field uses the whole constant (1872).
+- A constant index passed through an inline parameter gives a split address (`add #120; add #16`), the same index written directly one
+  folded constant.
+- `items[count] = x; count++;` on a `short` counter gives `mov.w; exts.w; add #1`, `items[count++]` does not.
+- `for (;;) { if (!cond) break; ... }` is not rotated, `while (cond)` is.
+- `tst` of two 0/1 values without `extu.b` is `int hasA = a != 0; int hasB = b != 0; if (hasA & hasB)`.
+- `isX = !f(); if (!isX) isX = g();` has a join in between, so addresses are computed again after it; `if (f()) ... else ...` keeps them.
+- One `int i` shared by two loops can swap the registers of the counter and the pointer that walks the array.
+- An inline comparison returning `int` branches directly where one returning `bool` first builds a 0/1 value; `cmp/pl` on that value is the
+  negated form, `(a == b) <= 0`.
+- The order of assignments in both branches of an `if` / `else` decides the reload registers of the rest of the function: try the orders of
+  each branch before anything else when only scratch registers rotate.
+- `unsigned short n = count;` before a call converts the argument ahead of the others; a cast in the argument list does not.

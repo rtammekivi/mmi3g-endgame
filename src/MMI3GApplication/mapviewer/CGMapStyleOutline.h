@@ -7,6 +7,13 @@ struct CScreenPoint {
     CScreenPoint() {}
     CScreenPoint(int x, int y) : m_x(x), m_y(y) {}
     ~CScreenPoint() {}
+    CScreenPoint &operator=(const CScreenPoint &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        return *this;
+    }
+    CScreenPoint operator+(const CScreenPoint &other) const { return CScreenPoint(m_x + other.m_x, m_y + other.m_y); }
 
     int m_x;
     int m_y;
@@ -22,7 +29,20 @@ struct CScreenSize {
 };
 
 struct CScreenRect {
+    CScreenRect();
     CScreenRect(const CScreenPoint &position, const CScreenSize &size);
+    CScreenRect &operator=(const CScreenRect &other) __asm__("FUN_080bbd40");
+    CScreenRect &normalize() __asm__("FUN_080bc260");
+    void setWidth(int width)
+    {
+        m_size.m_width = width;
+        normalize();
+    }
+    void setHeight(int height)
+    {
+        m_size.m_height = height;
+        normalize();
+    }
 
     CScreenPoint m_position;
     CScreenSize m_size;

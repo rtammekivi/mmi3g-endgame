@@ -5380,6 +5380,75 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   entry (`tst r2,r2; bt.s; mov #0,r1`) takes `frames = 0` from its target in the original, ours leaves the slot empty. The
   rest needs `int` for the inlined container flag with a `bool` local holding it, and constant layers read straight from the
   layer table. Ruled out: `entry` as a default 0, nested tests, `?:`, an icon helper, `frameCount` set first.
+- `0927131c` (`CGMapStyleTrail::update`): 2 of 438 lines, the symptom of `0926af54`: without traces the firmware stores
+  `m_lines[1].m_isEnabled` between the address of `m_lines[2]` and its store. Ruled out: all store orders, chained stores, references,
+  pointers, loops, a local zero.
+- `09270c20` (`CGNamingTexturedInitializer::initialize`): 34 of 513 lines. The counter's zero in `r8` is reused for the glyph
+  constructor's zeros (the firmware has a separate `r3`), and the first parameter spill and the arguments of the last `upload` call are
+  ordered differently. Ruled out: about 40 single flags, places and types of the counter, length helpers, `?:`.
+- `09286a5c` (`CGMapNameManager::setVisible`): 4 of 109 lines. When nothing is selected the firmware stores `m_isSelectionChanged` before
+  `m_selection.m_number`. Ruled out: all orders of the five stores, chained assignments, an inline `set` on the key.
+- `09286b90` (`CGMapNameManager::setModes`): 10 of 132 lines, only registers in the first loop: the pointer to `m_modes[i]`, the index and
+  the second flag are in `r6`, `r7`, `r5`, ours `r7`, `r5`, `r6`. Ruled out: orders of the three clears, `|=`, `?:`, mode accessors.
+- `09286ed8` (`CGMapNameManager::selectTiles`): 11 of 178 lines, `r2` and `r3` swapped between the tile's bounds and the view's left edge in
+  the inlined `overlaps`. The count test needs `(short)(count + 0) >= 150`, so that it is not merged with `i >= 0`. Ruled out: helpers on
+  the tile collection, named references and pointers, by-value bounds.
+- `09285854` (`CGMapNameCollection::setTargets`): 42 of 361 lines. The firmware tests the old `m_areTargetsChanged` and the new flag
+  separately, ours merges them with `or`, which also shifts the registers. Ruled out: `||`, `?:`, `if` forms, `bool`, inline helpers.
+- `0927f8a4` (`CGMapNameCollection::nextName`): 14 of 135 lines. The first range check needs an unsigned copy of the index, which turns the
+  loop's `mulu.w` into `mul.l`. Ruled out: `unsigned` parameter, range helpers, all accessor forms of `m_nextName`.
+- `0927da5c` (`CGMapStyleArea::load`): 6 of 182 lines. The type is loaded into `r1` in the delay slot of the `m_isHeight` test, ours loads it
+  into `r0` before the test. `isForced` is a `bool`. Ruled out: type accessors by value and by reference, local copies, name buffer scopes.
+- `0927b394` (`joinSignNumber`): 2 of 119 lines. The second loop (drop spaces, stop at the first other character after one) is
+  `for (i = 0; number[i] && (isSignCode(number[i]) || isSpace(number[i]) || !hasSpace); i++)`. The branch for a space goes to a repeated
+  `cmp/eq #32` with the next test in its delay slot, ours goes behind it with an empty slot. Ruled out: order of the conditions and of the
+  body's branches, `continue`, flags.
+- `09278a4c` (`CGMapStyleTMCMarker::appearance`, 9 of 260, registers only): `CGFloatValue(1.0f) + CGFloatValue(length) / CGFloatValue(width)`. The
+  firmware adds the ratio to the register that holds 1.0, ours adds 1.0 to the ratio. Ruled out: swapped operands, `+=`, by-value and
+  free operators, one conditional expression, a named factor, single compiler flags. The class is in `CGMapStyleTMCMarker.h`.
+- 09277bbc (`CGMapStyleCity::drawLabels`): 486 of 1024 lines. The label loops, the panel's bounds loop and the frame size match
+  with label accessors (`left()`, `bottom()`), bit-fields for the panel byte and the height flag, and an `int` copy of the
+  label count. Left: `100` hoisted out of the layout loop (r12), the order of the outer rectangle's point and size, and the
+  reload registers that follow. A named point and size, a rectangle helper and the operand orders of the sums were tried.
+- 09288680 (`CGMapNameManager::isLandmarkAllowed(x, y)`): 16 of 87 lines, register choice only. The range test loads the spacing
+  into r1 and r2 the other way round. Operand orders, a helper with four bounds, points and local orders were tried.
+- 09281c9c (`CGMapNameCollection` constructor): 9 of 240 lines, order only. The store of the member at 4 comes before the spill of
+  the handler parameter, and in the last loop the store through the 16-byte step comes earlier. A base at offset 4, a base with
+  an argument and all single moves of the loop's nine statements were tried.
+- `09287700` (`CGMapNameManager::placeTmcSigns`): 3 of 161 lines, with the `appendName` of `placeTargets`: in the inlined `markShown`
+  the type and the factor 24 swap `r1` and `r2`. A plain `return append(...)` fixes that but moves the first 24 to `r2`. Ruled out: other
+  forms of both helpers, array accessors.
+- `09287888` (`CGMapNameManager::placeStreetSign`): 22 of 237 lines, 12 (registers) with `-fno-gcse`. gcse bypasses the test of `isPlaced`
+  after `update`, the firmware keeps it. Ruled out: `&&` with `addName`, `bool`, `?:`, an inner variable, inline helpers.
+- `09287f20` (`CGMapNameManager::placeLine`): 88 of 312 lines, 15 with `-fno-gcse`: as `placeStreetSign`; `isPlaced` is on the stack in
+  the firmware.
+- `09288344` (`CGMapNameManager::placePresorted`): 20 of 301 lines: the null test of the cast before `placeCity`, and name and count of the
+  list search swap `r8` and `r9`.
+- `0928135c` (`CGMapNameCollection::writeStreet`): 41 of 264 lines, 27 with an `int` store to the item's last field and a pointer local for the
+  points. The firmware computes the address `r14 + 24` of the item's name count into a register at each use, ours stores through `@(r0,r14)`;
+  the order around the address of the points before `readPoints` differs too. Ruled out: `volatile`, helpers, references,
+  declaration orders, `-fno-gcse`, `-fno-cse-*`, `-O2`.
+- `0928bbd0` (`collectShapes`): 2 of 489 lines: the address for the tile pointer's destructor is `mov r14,r4; add #24,r4`, ours is
+  `mov #24,r4; add r14,r4`. Ruled out: loop shapes, `continue` against nested `if`, forms of the tile declaration, scope of the limits, `const`
+  counters, 40 flag sets.
+- `09283aa0` (`CGMapNameCollection::nextPoi`): 48 of 1011 lines with `-fno-defer-pop`, same control flow. From the test `tile < 150` in the last
+  block the scratch registers rotate differently, and in the block of the created POI the state is stored before the address of the type is
+  computed. Ruled out: store orders, element and tile locals, loop and index types, references, literal zeros in the inline
+  `classify`, about 200 variants in all.
+- `09280c18` (`CGMapNameCollection::setTiles`): first draft only, about 310 of 695 lines (698 instructions against 695). The structure is right: two
+  passes over the current tiles and the requests, compared by kind first, then by 64-bit id, with kind 4 as the default for
+  an index out of range; `isKept` is `i >= 0` of the inner loop's counter. The frame is 4 bytes too small (`this` in r12, not
+  r11: the name count parameter's address is copied to a slot at entry) and the first loop keeps its products in other registers.
+  Reference parameters and loop shapes are not all tried.
+- `0927e24c` (`CGMapNameCollection::dump`): 157 of 1244 lines, same control flow. It is a `switch` over the level with `default` first, then 1, 2
+  and 3; the geometry's virtual functions 14, 23, 24 and 25 are the element count, the count of presorted names, a presorted
+  name and an element's name count; the printed handle is the low half of the tile's 64-bit id. In level 1 the firmware keeps the element
+  counter in r13 and spills the 16-bit tile index, ours does the reverse. Ruled out: counter before or after the
+  trace, accessors against direct calls, signed counts, 30 flag sets. `0927ed2c` in `leaf/goto.cc` calls it.
+- `092871a4` (`CGMapNameManager::redraw`): 106 of 309 lines after a few tries, 68 with `-fno-expensive-optimizations`. Two passes over the
+  icons for the POI category while a selection is pending, otherwise one loop with a `next(name)` helper that restarts at the first name
+  for a null pointer. The firmware spills `category` and keeps the address of the POI mode in r13, ours keeps `category` in r13. Ruled out:
+  forms of the hidden flag, order of the selection compare, locals for the draw arguments. Loop shapes are not all tried.
 
 - `08cdcc68` tree match 4: only the spill of the `characters` parameter, which the firmware puts in the first branch's delay slot.
   Parameter copies, typed copies and the order of the checks were tried. `08cc6af8` directory load 6: loader and its vtable are loaded

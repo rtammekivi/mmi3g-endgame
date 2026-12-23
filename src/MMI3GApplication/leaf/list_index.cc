@@ -996,7 +996,6 @@ E<16> *FUN_092843dc(L<16> *l, int i) { if (hbListCheckIndex(l, i, 851)) return &
 E<16> *FUN_09285e2c(L<16> *l, int i) { if (hbListCheckIndex(l, i, 872)) return &l->d[i]; return &l->dflt; }
 E<4> *FUN_092892c4(L<4> *l, int i) { if (hbListCheckIndex(l, i, 851)) return &l->d[i]; return &l->dflt; }
 E<16> *FUN_092892f8(L<16> *l, int i) { if (hbListCheckIndex(l, i, 851)) return &l->d[i]; return &l->dflt; }
-E<20> *FUN_092893d0(L<20> *l, int i) { if (hbListCheckIndex(l, i, 851)) return &l->d[i]; return &l->dflt; }
 E<48> *FUN_0929c214(L<48> *l, int i) { if (hbListCheckIndex(l, i, 851)) return &l->d[i]; return &l->dflt; }
 E<48> *FUN_0929c840(L<48> *l, int i) { if (hbListCheckIndex(l, i, 872)) return &l->d[i]; return &l->dflt; }
 E<12> *FUN_092a007c(L<12> *l, int i) { if (hbListCheckIndex(l, i, 851)) return &l->d[i]; return &l->dflt; }

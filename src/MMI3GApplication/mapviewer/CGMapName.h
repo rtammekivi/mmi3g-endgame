@@ -84,12 +84,18 @@ public:
     CGMapNameRect(const SGMapNamePoint &origin, const SGMapNameSize &size);
     CGMapNameRect &unite(const CGMapNameRect &other) __asm__("FUN_08cf9dd0");
     CGMapNameRect &operator=(const CGMapNameRect &other) __asm__("FUN_080bbd40");
+    CGMapNameRect &intersect(const CGMapNameRect &other) __asm__("FUN_08d51ac0");
     void normalize() __asm__("FUN_080bc260");
     CGMapNameRect intersected(const CGMapNameRect &other) const __asm__("FUN_08cfd3e4");
     int contains(const SGMapNamePoint &point) const
     {
         return point.x() <= m_origin.x() + m_size.width() && point.x() >= m_origin.x()
                && point.y() <= m_origin.y() + m_size.height() && point.y() >= m_origin.y();
+    }
+    int covers(const SGMapNamePoint &point) const
+    {
+        return m_origin.x() <= point.x() && m_origin.x() + m_size.width() >= point.x()
+               && m_origin.y() <= point.y() && m_origin.y() + m_size.height() >= point.y();
     }
     int intersects(int left, int top, int right, int bottom) const
     {
@@ -141,6 +147,7 @@ public:
                       int isExact, unsigned id);
     virtual void removeName(unsigned long long tile, unsigned short element, int type, void *names);
     void remove(const CGMapName *name) __asm__("FUN_092a13c4");
+    void removeType(int type) __asm__("FUN_092a1420");
     void removeGlobal(int low, int high, int type, void *names, const SGMapNamePoint *position) __asm__("FUN_09283408");
     void begin(int type, CGMapName *name, int isBlocking, short element, int layer) __asm__("FUN_092a0e3c");
     void addRect(int left, int top, int right, int bottom) __asm__("FUN_092a0ec0");
@@ -164,8 +171,10 @@ public:
     virtual void context12();
     virtual const CGMapNameRect &bufferRect();
     virtual unsigned short rotation();
+    virtual int isTimeLeft();
 
     float scale() const { return m_scale; }
+    void toMap(const CGMapNameRect &from, CGMapNameRect *to) __asm__("FUN_092a22f8");
 
     CGMapNameRect m_displayRect;
     CGMapNameStyle *m_style;
@@ -285,7 +294,7 @@ public:
     virtual void draw47();
     virtual void draw48();
     virtual void draw49();
-    virtual void draw50();
+    virtual void draw50(int category);
     virtual void draw51();
     virtual void draw52();
     virtual void draw53();

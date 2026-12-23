@@ -9,6 +9,8 @@ struct SGMapTmcZoomRange {
     unsigned m_maximum;
 };
 
+struct SGMapNameKey;
+
 class CGMapTmcStyle {
 public:
     virtual ~CGMapTmcStyle();
@@ -127,6 +129,10 @@ public:
     int check(CGMapCollision *collision, int ignored, int isExact) __asm__("FUN_092994dc");
 
 private:
+    friend class CGMapNameManager;
+
+    inline int isSelected(const SGMapNameKey &key) const;
+
     inline int isSameTmc(const SGMapTmcSource &source) const;
 
     SGMapNamePoint m_geoPosition;

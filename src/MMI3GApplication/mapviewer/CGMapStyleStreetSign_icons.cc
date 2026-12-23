@@ -51,7 +51,7 @@ int CGMapStyleRoadSign::iconForText(const unsigned *text)
                     outline.measure(text, 1000, &bounds, 0, 0);
                 }
             }
-            if (font && bounds.m_size.m_width <= m_icons[i].m_textWidth) {
+            if (font && bounds.m_size.m_width <= m_icons[i].m_textSize.m_width) {
                 result = i;
                 break;
             }

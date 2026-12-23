@@ -61,6 +61,7 @@ struct SGMapNameAreaSource {
 
 class CGMapNameArea : public CGMapName {
 public:
+    CGMapNameArea();
     virtual ~CGMapNameArea();
     virtual void addCollisions(CGMapCollision *collision) __asm__("FUN_0929ee68");
     virtual void draw(CGMapNameDrawContext *context, int pass, int isAll, void *target) __asm__("FUN_0929eee0");

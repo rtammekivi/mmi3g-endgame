@@ -183,13 +183,15 @@ public:
     virtual void resetImages(CGMapNameDrawContext *context) __asm__("FUN_09294900");
     virtual int releaseImages(CGMapNameContext *view, const SGMapNamePoint &offset, CGMapNameDrawContext *context, void *target, int mode) __asm__("FUN_0929496c");
     virtual void trace() __asm__("FUN_09294940");
-    virtual int isSame(const SGMapNameLineSource &source) __asm__("FUN_0929589e");
+    virtual int elementAt(const SGMapNamePoint &from, const SGMapNamePoint &to) __asm__("FUN_0929645c");
     virtual int isShown(const SGMapStreetClass *street, const CGMapNameContext *view) __asm__("FUN_09294c88");
     virtual void set(const SGMapNameLineSource &source) __asm__("FUN_09294bbc");
-    virtual int elementAt(const SGMapNamePoint &from, const SGMapNamePoint &to) __asm__("FUN_0929645c");
+    virtual int update(CGMapNameContext *view, int changes, SGMapNameLineSource *source, CGMapNameDrawContext *context, int mode) __asm__("FUN_092989e4");
+    virtual int refresh(CGMapNameContext *view, CGMapNameDrawContext *context, CGMapNameTileSource *tiles, int mode, int changes, SGMapNameLineSource *source,
+                        int isForced) __asm__("FUN_0929806c");
     virtual int describe(CGMapPoiInfo *info, const SGMapNamePoint &point, int index) __asm__("FUN_092959ac");
-    int update(CGMapNameContext *view, int changes, SGMapNameLineSource *source, CGMapNameDrawContext *context, int mode) __asm__("FUN_092989e4");
-    int collectHits(const SGMapNamePoint &point, int radius, SGMapNameHits *hits) __asm__("FUN_09298b14");
+    virtual int isSame(const SGMapNameLineSource &source) __asm__("FUN_0929589e");
+    virtual int collectHits(const SGMapNamePoint &point, int radius, SGMapNameHits *hits) __asm__("FUN_09298b14");
     void updateTextured(CGMapNameContext *view, CGMapNameTileSource *source) __asm__("FUN_0929696c");
     void updateLetters(CGMapNameContext *view, int changes, CGMapNameDrawContext *context) __asm__("FUN_09297748");
     void updateFaces(CGMapNameContext *view, CGMapNameTileSource *source) __asm__("FUN_09295cf0");
