@@ -97,6 +97,7 @@ typedef CHBList<CGSceneryTextureImage> CGSceneryTextureImageList;
 template <> CGSceneryTextureImageList::CHBList();
 template <> CGSceneryTextureImageList::~CHBList();
 template <> CGSceneryTextureImage &CGSceneryTextureImageList::operator[](int index);
+template <> const CGSceneryTextureImage &CGSceneryTextureImageList::operator[](int index) const;
 template <> void CGSceneryTextureImageList::swap(CHBList &other);
 
 struct CGSceneryQueuedImages {
@@ -126,6 +127,7 @@ template <> CHBList<CGSceneryLoadedImages>::CHBList();
 template <> CHBList<CGSceneryLoadedImages>::~CHBList();
 template <> CGSceneryLoadedImages &CHBList<CGSceneryLoadedImages>::operator[](int index);
 template <> void CHBList<CGSceneryLoadedImages>::resize(int count, const CGSceneryLoadedImages &fill);
+template <> void CHBList<CGSceneryLoadedImages>::remove(int first, int last);
 
 typedef CHBMapEntry<CGSceneryImageKey, unsigned> CGSceneryImageTexture;
 template <> CGSceneryImageTexture::CHBMapEntry(const CGSceneryImageKey &key, const unsigned &texture);
@@ -133,6 +135,9 @@ template <> CGSceneryImageTexture::~CHBMapEntry();
 typedef CHBSortedList<CGSceneryImageTexture, CHBCompareEntries<CGSceneryImageTexture, CGCompareImageKeys> >
     CGSceneryImageTextureMap;
 template <> const CGSceneryImageTexture &CHBList<CGSceneryImageTexture>::operator[](int index) const;
+template <> void CHBList<CGSceneryImageTexture>::resize(int count, const CGSceneryImageTexture &fill);
+template <> int CGSceneryImageTextureMap::insertSorted(const CGSceneryImageTexture &value);
+template <> CGSceneryImageTexture::CHBMapEntry();
 template <> void CHBList<CGSceneryImageTexture>::remove(int first, int last);
 template <> int CGSceneryImageTextureMap::find(const CGSceneryImageTexture &value) const;
 
@@ -144,6 +149,8 @@ public:
     int addImage(const CGSceneryContainerPointer<CGSceneryImageContainer> &container) __asm__("FUN_09369494");
     int processImages() __asm__("FUN_09368a48");
     int releaseUnused(const CGHydraTileIdList &visible) __asm__("FUN_09368f9c");
+    int createNextTexture() __asm__("FUN_09369b74");
+    void releaseAll() __asm__("FUN_0936a01c");
     int bind(const CGSceneryTextureId &texture, int *slot) __asm__("FUN_0936929c");
 
 private:
