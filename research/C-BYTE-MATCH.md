@@ -10610,3 +10610,10 @@ from the final code.
 - Two failure tests sharing one `ret = 1` with the success loop behind them: the failure arm is written first
   (`if (rc != 0) { if (rc != 9) ret = 1; } else { while ... }`); `if (rc == 0) { loop } else if (rc != 9)` puts
   the arm behind the loop and gives the test its own `ret = 1`.
+- **A helper's `if (ret != 0)` tail jumping straight past the caller's test of the same result** (`bt.s` to the
+  success code, while the path behind the cleanup call still has `tst r8,r8; bt`): the caller tests the inlined
+  helper directly (`else if (sHelper(h, &sub) != 0)`). With `(ret = sHelper(...)) != 0` the two tests are on different
+  pseudos until allocation and the first jump lands on the second test; the later zero arguments then also come from
+  `ret` instead of the newest zero result.
+- Compare block order `cmp/eq big; bt A; tst; bt B; A: ...; default` for a result tested against two constants is a
+  `switch` (cases sorted by value), not an `if`/`else if` pair.
