@@ -7,7 +7,7 @@ object @LIBS .text 08051180 08051180 .rodata 0805575c 0805575c .data 08056ba0 08
 object @LIBE .text 08051180 08051240 .rodata 0805575c 0805575c .data 08056ba0 08056ba8 .bss 08057ef0 08057ef0
 object @LIBC .text 08051240 08051680 .rodata 0805575c 08055768 .data 08056ba8 08056bb4 .bss 08057ef0 08057ef0
 hashorder split
-namepos pthread_cond_destroy 08056850
+namepos pthread_cond_destroy 08051178
 import free 08043104
 import dispatch_block 080430e8
 import pthread_setspecific 080430cc

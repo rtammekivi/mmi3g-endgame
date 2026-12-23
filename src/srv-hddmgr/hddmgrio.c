@@ -23,8 +23,14 @@
 
 int hddMgrConfigure(int argc, char *argv[]) __asm__("FUN_08050444");
 int hddMgrAttach(void) __asm__("FUN_080438a8");
-int hddMgrRun(void *fsm) __asm__("FUN_080448a4");
-extern char hddMgrFsm[] __asm__("d_08056860");
+int hddMgrRun(void *signals) __asm__("FUN_080448a4");
+
+int hddMgrDaemon = 1;
+int hddMgrEnable = 11;
+int hddMgrTraceLevel = 0;
+unsigned char hddMgrVerbosity = 5;
+static int hddMgrSignals[] = { SIGTERM, SIGINT, SIGQUIT, SIGABRT, SIGSEGV, SIGALRM, SIGCHLD, 0 };
+int hddMgrOpenCount = 0;
 
 int main(int argc, char *argv[])
 {
@@ -34,7 +40,7 @@ int main(int argc, char *argv[])
     hddMgrLogWarning(0, "Starting srv-hddmgr [ver. %u.%u.%u]. pid: %u", 1, 0, 24, getpid());
     loadTimestamp();
     if (hddMgrInit() == 0 && hddMgrConfigure(argc, argv) == 0 && hddMgrAttach() == 0 &&
-        (ret = hddMgrRun(hddMgrFsm)) != 1)
+        (ret = hddMgrRun(hddMgrSignals)) != 1)
         how = "normally";
     else
         how = "ABNORMALLY";
@@ -245,8 +251,6 @@ int hddMgrInit(void)
     return hddMgrIoInit(&hddMgr);
 }
 
-extern fsm_t hddMgrFsmState __asm__("d_0805691c");
-extern char hddMgrFsmTable[] __asm__("d_08056b84");
 extern char hddMgrEventQueue[] __asm__("d_08056e64");
 
 int hddMgrAttach(void)
@@ -309,7 +313,7 @@ int hddMgrAttach(void)
     errorLock = hddMgrUnlockMountpt(&hddMgr);
 #line 568
     assert(!errorLock);
-    if ((ret = hddMgrFsmInit(&hddMgrFsmState, hddMgrFsmTable)) != EOK) {
+    if ((ret = hddMgrFsmInit(&hddMgrFsmState, &hddMgrPersistency)) != EOK) {
         hddMgrLogError(0, "Error <%s> initializing FSM.", strerror(ret));
         return 1;
     }
@@ -366,7 +370,6 @@ int hddMgrAttach(void)
     return ret;
 }
 
-extern int hddMgrOpenCount __asm__("d_08056880");
 
 void hddMgrNop(void) __asm__("FUN_08043cc0");
 void hddMgrNop(void)
@@ -831,7 +834,6 @@ int hddMgrHandler(THREAD_POOL_PARAM_T *ctp)
     return ret;
 }
 
-extern int hddMgrPulseCount __asm__("d_08056a58");
 
 int hddMgrSendPulse(void) __asm__("FUN_08044834");
 int hddMgrSendPulse(void)
@@ -901,13 +903,11 @@ int hddMgrSignalLoop(const int *sigs)
     return EOK;
 }
 
-extern struct { int f0; int f4; unsigned time; } hddMgrFsmData __asm__("d_08056998");
-
 int hddMgrTimerPulse(message_context_t *ctp, int code, unsigned flags, void *handle)
 {
     hddmgr_t *mgr = &hddMgr;
 
-    hddMgrFsmData.time = hddMgrTime();
+    hddMgrFsmState.timestamp = hddMgrTime();
     if (hddMgrFsmRun(&hddMgrFsmState) != 0) {
         hddMgrLogError(0, "FSM call failed");
         return -1;
@@ -3159,7 +3159,6 @@ int hddMgrMountSync(resmgr_context_t *ctp, io_sync_t *msg, RESMGR_OCB_T *ocb)
 
 #include "helper.c"
 
-extern fsm_iface_t hddMgrFsmIface __asm__("d_08057e08");
 
 int helperLoadBitmaps(hddmgr_ctl_t *ctl) __asm__("FUN_0804975c");
 int helperRemount(int set, unsigned *mode, const char *path) __asm__("FUN_08049818");

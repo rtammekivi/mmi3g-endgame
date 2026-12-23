@@ -4,6 +4,10 @@
 #include "fsm.h"
 #include "confparser.h"
 
+fsm_t hddMgrFsmState = { &hddMgrFsmIface, &hddMgrSmart };
+int hddMgrServerId = -1;
+int hddMgrPulseCount = 0;
+
 static const char *const incorrectStep = "Incorrect state step in state: %s";
 
 #define FSM_ENTER(fsm, s)                                                                                              \

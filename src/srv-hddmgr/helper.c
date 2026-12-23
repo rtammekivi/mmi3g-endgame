@@ -20,8 +20,6 @@
 #define PART_CHECK_COMMAND 4
 #define PART_FORMAT_COMMAND 8
 
-extern int hddMgrOpenCount __asm__("d_08056880");
-extern fsm_t hddMgrFsmState __asm__("d_0805691c");
 
 void *helperDiskCheckThread(void *arg) __asm__("FUN_08048fac");
 

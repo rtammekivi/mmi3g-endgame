@@ -221,6 +221,7 @@ extern int hddMgrDaemon __asm__("d_08056850");
 extern int hddMgrTraceLevel __asm__("d_08056858");
 extern unsigned char hddMgrVerbosity __asm__("d_0805685c");
 extern int hddMgrEnable __asm__("d_08056854");
+extern int hddMgrOpenCount __asm__("d_08056880");
 
 int hddMgrAddPartition(const struct hddmgr_part *src) __asm__("FUN_08045fd0");
 int hddMgrAddProc(const char *name, unsigned flags) __asm__("FUN_0804688c");

@@ -52,7 +52,7 @@ done
 : > cplace.txt
 awk '$1=="export" {print $2}' "$link" | sort -u > exports.txt
 hddflags=(-Os -fno-omit-frame-pointer -fno-strict-aliasing -fno-unit-at-a-time -fno-crossjumping -fno-rerun-cse-after-loop
-    -ffunction-sections -fdata-sections)
+    -ffunction-sections -fdata-sections -fno-zero-initialized-in-bss)
 while read -r addr file rest; do
     case $addr in ''|'#'*) continue ;; esac
     name=c_$addr

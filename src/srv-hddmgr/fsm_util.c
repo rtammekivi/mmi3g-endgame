@@ -27,6 +27,11 @@ static const state_name_t fsmStateNames[] = {
     { FSM_NONE, "UNKNOWN" },
 };
 
+int fsmConnectionErrors = 0;
+int fsmHeightErrors = 0;
+int fsmTempErrors = 0;
+int fsmGradientReported = 0;
+
 int fsmConnect(eide_t *eide, const char *path, int *server, int *failed)
 {
     char name[256];

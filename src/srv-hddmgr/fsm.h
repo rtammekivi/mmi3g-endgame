@@ -161,11 +161,13 @@ typedef struct fsm {
     int checksDone;
 } fsm_t;
 
+extern fsm_t hddMgrFsmState __asm__("d_0805691c");
+extern fsm_iface_t hddMgrFsmIface __asm__("d_08057e08");
+extern smart_info_t hddMgrSmart __asm__("d_08057db8");
 extern eide_t hddMgrEide __asm__("d_08057edc");
 extern hddmgr_ctl_t hddMgrCheckCtl __asm__("d_08057d80");
 extern int hddMgrServerId __asm__("d_08056a54");
 extern int hddMgrPulseCount __asm__("d_08056a58");
-extern int hddMgrEnable __asm__("d_08056854");
 extern int fsmConnectionErrors __asm__("d_08056a5c");
 extern int fsmHeightErrors __asm__("d_08056a60");
 extern int fsmTempErrors __asm__("d_08056a64");
