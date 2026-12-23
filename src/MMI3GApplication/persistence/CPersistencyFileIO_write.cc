@@ -1,6 +1,9 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN13CHBByteStreamC1Ev=0x0807dd08 _ZN13CHBByteStreamD1Ev=0x0807d524 _ZdaPv=0x0807e3c4 _Znaj=0x0807e3b0 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN13CHBByteStreamC1Ev=0x0807dd08 _ZN13CHBByteStreamD1Ev=0x0807d524 */
 #include "CPersistencyFileIO.h"
+
+void *hbAlloc(unsigned size) __asm__("FUN_0807e3b0");
+void hbFree(void *block) __asm__("FUN_0807e3c4");
 
 extern const CHBTraceInfo tiFileIO __asm__("d_09cdf570");
 extern const char sJournal[] __asm__("s_0954b84c");
@@ -169,8 +172,8 @@ int readContent(int &fd, CPersistencyFileBuffer &buffer, int size)
     CHBTrace trace(&tiFileIO);
     if (buffer.m_size < size) {
         if (buffer.m_data)
-            delete[] buffer.m_data;
-        buffer.m_data = new char[size];
+            hbFree(buffer.m_data);
+        buffer.m_data = (char *)hbAlloc(size);
         if (buffer.m_data) {
             buffer.m_size = size;
         } else {
