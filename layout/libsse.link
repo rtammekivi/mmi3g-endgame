@@ -254,7 +254,7 @@ object clear_pair .text 00027bf4 00027c54
 object band_tracker_new .text 00027c54 0002815c
 object smooth_bins .text 0002815c 000281e4
 object blend_ramp .text 000281e4 0002829c
-object rolloff_gain .text 00028514 00028570
+object suppress_run .text 00028514 00028b44
 object field_ptr_9c .text 00028b44 00028b74
 object export_gates .text 00028b74 00028c8c
 object init_types22 .text 00028c8c 00028f34

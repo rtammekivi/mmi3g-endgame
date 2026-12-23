@@ -113,7 +113,6 @@ Parked (a few tries each; drafts matched the structure, not the registers or sch
 - `0x1c774` (3204 B): 827 vs 1493 insns; call-sequence skeleton only (73 callees in the original order, invented guards and arguments), no inline float or integer code
 - `0x20100` (3084 B): 904 vs 1343 insns; call-sequence skeleton only (80 callees in the original order, invented guards and arguments), no inline float or integer code
 - `0x23ea8` (2032 B): 385 vs 1017 insns; call-sequence skeleton only (33 callees in the original order, invented guards and arguments), no inline float or integer code
-- `0x28570` (1540 B): 154 vs 747 insns; call-sequence skeleton only (12 callees in the original order, invented guards and arguments), no inline float or integer code
 - `0x2b770` (1880 B): 132 vs 753 insns; call-sequence skeleton only (10 callees in the original order, invented guards and arguments), no inline float or integer code
 - `0x2bec8` (5500 B): 165 vs 2391 insns; call-sequence skeleton only (13 callees in the original order, invented guards and arguments), no inline float or integer code
 - `0x2fe98` (2472 B): 176 vs 1237 insns; call-sequence skeleton only (14 callees in the original order, invented guards and arguments), no inline float or integer code
