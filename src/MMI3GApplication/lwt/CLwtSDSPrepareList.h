@@ -19,7 +19,7 @@ public:
 
     CLwtSDSPrepareList(CLwtPoiSearchManager *manager, CLwtPoiCategorieSpeller *speller);
     virtual ~CLwtSDSPrepareList();
-    virtual int handleResult(CLwtPoiResultHandle *handle) __asm__("FUN_08f18210");
+    virtual int handleResult(const CLwtPoiResultHandle &handle) __asm__("FUN_08f18210");
     virtual int openDatabase() __asm__("FUN_08f171e0");
     virtual int handleRequest(CNavDataQueue *queue) __asm__("FUN_08f17d44");
 

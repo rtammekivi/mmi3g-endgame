@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "CLwtPoiResultHandlers.h"
 #include "CLwtPoiSearch.h"
 #include "CLwtPoiSearchResult.h"
 
@@ -10,8 +11,6 @@ class CISLitDatabaseIterator;
 
 class CRouteWay {
 public:
-    CRouteWay() { openCurrent(); }
-
     void openCurrent() __asm__("FUN_08ecdb84");
     int check() __asm__("FUN_08ecce40");
     int getNumber() __asm__("FUN_08ecd500");
@@ -21,16 +20,6 @@ public:
 private:
     int m_values[222];
 };
-
-class CLwtPoiResultHandlers {
-public:
-    int add(const SLwtPoiRequest &request, int isActive) __asm__("FUN_08f1c374");
-    int finish(const SLwtPoiRequest &request, CLwtPoiResultList *list) __asm__("FUN_08f1c284");
-    void clear() __asm__("FUN_08f1c310");
-};
-
-CLwtPoiResultHandlers *getLwtPoiResultHandlers() __asm__("FUN_08f1c4ec");
-int failLwtPoiRequest(const SLwtPoiRequest &request) __asm__("FUN_08f1c530");
 
 struct SLwtPoiCommand {
     int m_values[3];
@@ -48,7 +37,7 @@ public:
     enum { DefaultWidth = 2500, NoRoute = 0 };
 
     int init() __asm__("FUN_08f1c7d8");
-    void allocate() __asm__("FUN_08f1c88c");
+    void allocate(unsigned amount) __asm__("FUN_08f1c88c");
     void release() __asm__("FUN_08f1c91c");
     Handler getHandler(const SLwtPoiMessage *message, SLwtPoiRequest &request) __asm__("FUN_08f1cb60");
     int handleRequest(CNavDataQueue *queue) __asm__("FUN_08f1cc3c");
@@ -56,6 +45,7 @@ public:
     void getTypes(const SLwtPoiRequest &request) __asm__("FUN_08f1cf20");
     int openRoute(CRouteWay *way) __asm__("FUN_08f1d424");
     int getRouteNumber() __asm__("FUN_08f1d47c");
+    void getAttributeTypes(const SLwtPoiRequest &request) __asm__("FUN_08f1d154");
     void startRouteSearch(const SLwtPoiRequest &request) __asm__("FUN_08f1d4a0");
     int findRoutePosition(CRouteWay *way, int distance, int *x, int *y) __asm__("FUN_08f1d7a4");
     void startSearch(const SLwtPoiRequest &request) __asm__("FUN_08f1d84c");
@@ -76,7 +66,6 @@ private:
     SLwtPoiRequest m_request;
     int m_route;
     CLwtPoiResultList m_list;
-    int m_listValues[9];
     int m_hasPositions;
 };
 

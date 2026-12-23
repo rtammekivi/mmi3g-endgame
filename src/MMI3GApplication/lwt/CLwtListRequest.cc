@@ -1,10 +1,12 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -Isrc/MMI3GApplication/isdb */
-/* asmtree-syms: _ZN16SLwtSearchResultC1Ev=0x08f1aa98 memcpy=0x08049910 sprintf=0x0804bf58 */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -fcheck-new -Isrc/MMI3GApplication/isdb */
+/* asmtree-syms: _ZN16SLwtSearchResultC1Ev=0x08f1aa98 _ZN13CLwtListEntryC1EPKct=0x08f1aaf8 _ZN17CLwtListItemValueC1Eii=0x08f1e628 _ZN17CLwtListItemValueD1Ev=0x08f1e66c memcpy=0x08049910 sprintf=0x0804bf58 */
 #pragma interface
 
+#include "CLwtListReply.h"
 #include "CLwtListRequest.h"
 #include "CLwtLitAccess.h"
 #include "CLwtNameTable.h"
+#include "CLwtTextQuery.h"
 #include "lwtTracing.h"
 
 extern "C" {
@@ -17,6 +19,34 @@ struct SLwtSearchResult : public CISLitSearchResult {
 
 extern const char categoryFormat[] __asm__("s_099215f8");
 extern const char indexFormat[] __asm__("s_09921600");
+
+struct SLwtListRequest {
+    CNavDataQueue *m_queue;
+    int m_4;
+    unsigned short m_job;
+    unsigned short m_handle;
+    int m_values[2];
+    CLwtColumns m_columns;
+    unsigned m_sortFlags;
+    unsigned m_flags;
+    char m_text[120];
+    unsigned m_amount;
+    int m_isBackward;
+};
+
+class CLwtListItemValue {
+public:
+    CLwtListItemValue(int kind, int number);
+    ~CLwtListItemValue();
+    unsigned getSize() const __asm__("FUN_08f1e54c");
+
+private:
+    int m_values[4];
+};
+
+int getItemKind() __asm__("FUN_08f1e68c");
+void writeItemValue(const CLwtListItemValue *value, void *entry) __asm__("FUN_0938a14c");
+CLwtListReply *getListReply(CLwtJobBase *job, void *request, int size) __asm__("FUN_08f0da54");
 
 static inline int isDifferent(int first, int second)
 {
@@ -47,3 +77,51 @@ void CLwtListRequest::readItems(const CISLitSearchResult *results, unsigned amou
     }
 }
 
+int CLwtListRequest::addItem(const CLwtListItem *item, CLwtListReply *reply)
+{
+    int space;
+    void *entry = reply->reserveEntry(&space);
+    if (entry) {
+        CLwtListItemValue value(getItemKind(), item->m_number);
+        if ((unsigned)space >= value.getSize()) {
+            new (entry) CLwtListEntry(item->m_text, 0);
+            writeItemValue(&value, entry);
+            reply->commitEntry(value.getSize() + sizeof(CLwtListEntry));
+        } else {
+            entry = 0;
+        }
+    }
+    return entry != 0;
+}
+
+int CLwtListRequest::handleRequest(CNavDataQueue *queue)
+{
+    SLwtListRequest *request = (SLwtListRequest *)getRequest(queue);
+    CLwtListReply *reply = getListReply(this, request, CLwtListReply::getMaximumSize());
+    if (reply) {
+        reply->init(request->m_job, request->m_handle);
+        m_hasPrevious = 0;
+        m_hasNext = 0;
+        if (request->m_sortFlags >> 6 & 1) {
+            if (prepare(&request->m_columns) < 0) {
+                SLwtSearchResult result;
+                result.m_number = 1;
+                readItems(&result, 1, request->m_columns.m_number);
+                addItem(m_items, reply);
+            }
+        } else if (this->request(&request->m_columns, 0, request->m_isBackward) > 0) {
+            short step = request->m_isBackward ? -1 : 1;
+            CLwtListItem *item = &m_items[m_first];
+            while (m_first != m_amount) {
+                if (!addItem(item, reply))
+                    break;
+                m_first += step;
+                item += step;
+            }
+        }
+        reply->setHasNext(m_hasPrevious);
+        reply->setHasPrevious(m_hasNext);
+        releaseResultMessage(request, reply->getSize());
+    }
+    return 1;
+}

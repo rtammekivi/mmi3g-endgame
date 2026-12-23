@@ -36,6 +36,8 @@ public:
     int isMatching(const char *text, const char *name, unsigned short length) __asm__("FUN_08f1f6b4");
     unsigned searchForward(unsigned amount, int isStored, int *isFinished, int isIncluded) __asm__("FUN_08f1f704");
     unsigned searchBackward(unsigned amount, int isStored, int isIncluded) __asm__("FUN_08f1f834");
+    int getHasNext() const __asm__("FUN_08f1e6f8");
+    int getHasPrevious() const __asm__("FUN_08f1e70c");
     int getNext(SLwtNameResult *result) __asm__("FUN_08f1f9e8");
     int openName(const CISLitColumns *columns) __asm__("FUN_08f1fa60");
     void search(CISLitColumns *columns, unsigned amount, int isBackward, void *query, const char *name) __asm__("FUN_08f1fbcc");

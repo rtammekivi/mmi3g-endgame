@@ -58,6 +58,8 @@ public:
     int prepareSearch(const CISLitColumns *columns) __asm__("FUN_08f1b6e8");
     void *getCount(void *request) __asm__("FUN_08f1b770");
     CLwtPoiCategorie **getList(CISLitColumns *columns, unsigned short *amount, int isComplete) __asm__("FUN_08f1b83c");
+    int writeList(void *message) __asm__("FUN_08f1bb58");
+    int spell(void *message) __asm__("FUN_08f1bd88");
 
 private:
     CNavDataQueue *m_queue;

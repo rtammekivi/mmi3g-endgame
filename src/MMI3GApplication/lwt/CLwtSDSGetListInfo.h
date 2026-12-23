@@ -15,7 +15,7 @@ public:
 
     CLwtSDSGetListInfo(CLwtPoiCategorieSpeller *speller);
     virtual ~CLwtSDSGetListInfo();
-    virtual int handleResult(CLwtPoiResultHandle *handle) __asm__("FUN_08f18e74");
+    virtual int handleResult(const CLwtPoiResultHandle &handle) __asm__("FUN_08f18e74");
     virtual int handleRequest(CNavDataQueue *queue) __asm__("FUN_08f19cb8");
 
     int getOption(const char *options, const char *name, char separator, char *value, unsigned size) __asm__("FUN_08f18db4");

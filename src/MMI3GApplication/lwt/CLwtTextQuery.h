@@ -26,6 +26,7 @@ public:
     enum { LanguageSchema = 7000 };
 
     CLwtTextQuery(const char *format, const char *language, ITextSource *source);
+    CLwtTextQuery(const char *format, int schema, void *source);
 
 private:
     int m_values[31];

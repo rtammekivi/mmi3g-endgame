@@ -65,16 +65,16 @@ int CLwtSDSGetListInfo::getOption(const char *options, const char *name, char se
     return isFound;
 }
 
-int CLwtSDSGetListInfo::handleResult(CLwtPoiResultHandle *handle)
+int CLwtSDSGetListInfo::handleResult(const CLwtPoiResultHandle &handle)
 {
     SLwtSDSTranslateResult *result;
     int isHandled = 0;
-    if (handle->getState() != CLwtPoiResultHandle::StateSearching) {
+    if (handle.getState() != CLwtPoiResultHandle::StateSearching) {
         const SLwtPoiRequest &request = m_request;
         result = (SLwtSDSTranslateResult *)getResultMsg(request, 4112, -1);
         if (result) {
             lwtTrace(lwtTraceInfo, searchFinished);
-            switch (handle->getState()) {
+            switch (handle.getState()) {
             case CLwtPoiResultHandle::StateFailed:
                 result->m_error = 1;
                 break;
@@ -94,7 +94,7 @@ int CLwtSDSGetListInfo::handleResult(CLwtPoiResultHandle *handle)
                 CLwtSDSOptionString format(formatName, OptionAssignment, OptionSeparator, 1);
                 CLwtSDSOptionString language(languageName, OptionAssignment, OptionSeparator, 1);
                 CLwtSDSOptionString phonemes(phonemesName, OptionAssignment, OptionSeparator, 1);
-                amount.append(handle->getList()->getAmount());
+                amount.append(handle.getList()->getAmount());
                 language.append(CLwtSDSFileHeader::getLanguageName(request.m_country));
                 format.append(CLwtSDSFileIO::getFormatName(0));
                 phonemes.append(noPhonemes);

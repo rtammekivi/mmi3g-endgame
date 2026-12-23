@@ -125,8 +125,8 @@ public:
     CLwtPoiSearchResultBase();
     virtual ~CLwtPoiSearchResultBase();
     virtual void setRequest(const SLwtPoiRequest &request) __asm__("FUN_08f265b4");
-    virtual int isFinished() __asm__("FUN_08f16f98");
-    virtual int handleResult(CLwtPoiResultHandle *handle) = 0;
+    virtual int isFinished(const SLwtPoiRequest &request, int isActive) __asm__("FUN_08f16f98");
+    virtual int handleResult(const CLwtPoiResultHandle &handle) = 0;
 
     void *getResultMsg(const SLwtPoiRequest &request, int size, int type) __asm__("FUN_08f265d0");
     void sendMessage(const SLwtPoiRequest &request, int size) __asm__("FUN_08f26664");

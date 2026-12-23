@@ -6,6 +6,7 @@
 #include "CLwtPoiSearchResultBase.h"
 
 class CISLitColumns;
+class CISLitDatabaseIterator;
 class CISLitSearchPool;
 class CLwtPoiResultList;
 class CLwtTextSource;
@@ -17,8 +18,12 @@ public:
 
 class CLwtPoiTypeSearcher : public CLwtPoiSearcher {
 public:
+    CLwtPoiTypeSearcher(void *source, CISLitSearchPool *pool, CLwtTextSource *texts);
     void prepare(int type, int number, int x, int y, int width, int country, int isCategory, int isWide) __asm__("FUN_08f2748c");
     void setNumber(int number) __asm__("FUN_08f1c6e6");
+
+private:
+    int m_values[288];
 };
 
 class CLwtPoiGeoSearcher : public CLwtPoiSearcher {
@@ -48,6 +53,7 @@ public:
     enum { Unchanged = 0, FilterChanged = 1, Widened = 2, Different = 3 };
     enum { Finished = 1, Failed = 2 };
 
+    void setIterator(CISLitDatabaseIterator *iterator) __asm__("FUN_08f2c590");
     unsigned compare(const SLwtPoiRequest &request) __asm__("FUN_08f1c5fc");
     int getFilterAmount(const SLwtPoiRequest &request) __asm__("FUN_08f1c614");
     void setMode(int mode) __asm__("FUN_08f1c62c");

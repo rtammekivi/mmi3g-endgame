@@ -9,9 +9,10 @@ class CLwtSpellChars : public CLwtJobBase {
 public:
     CLwtSpellChars();
     virtual ~CLwtSpellChars();
-    virtual int handleRequest(CNavDataQueue *queue);
+    virtual int openDatabase() __asm__("FUN_08f1a254");
+    virtual int handleRequest(CNavDataQueue *queue) __asm__("FUN_08f1a724");
 
-    int openTexts() __asm__("FUN_08f1a254");
+    int findName(CISLitLocation *location, const char *text) __asm__("FUN_08f1a290");
     int isUtf8() const __asm__("FUN_08f20770");
     int getSpellChars(CISLitColumns *columns, char *characters, unsigned size, char *statistics, unsigned statisticsSize) __asm__("FUN_08f1a35c");
 

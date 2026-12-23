@@ -187,16 +187,16 @@ void *CLwtPoiCategorieSpeller::getCount(void *message)
     SLwtPoiCountRequest *request = (SLwtPoiCountRequest *)message;
     SLwtPoiCountReply *reply = (SLwtPoiCountReply *)createLwtReply(m_queue, sizeof *reply, SLwtPoiCountReply::Type);
     if (reply) {
-    reply->m_count = 0;
-    if (prepareSearch(&request->m_columns)) {
-        if (buildList(&request->m_columns, request->m_isComplete)) {
-            short first = findFirst(m_name, 1);
-            if (first >= 0)
-                reply->m_count = findLast(m_name, first, 1) - first + 1;
+        reply->m_count = 0;
+        if (prepareSearch(&request->m_columns)) {
+            if (buildList(&request->m_columns, request->m_isComplete)) {
+                short first = findFirst(m_name, 1);
+                if (first >= 0)
+                    reply->m_count = findLast(m_name, first, 1) - first + 1;
+            }
+        } else {
+            lwtTrace(lwtTraceInfo, noCountCategory);
         }
-    } else {
-        lwtTrace(lwtTraceInfo, noCountCategory);
-    }
     } else {
         lwtTrace(lwtTraceInfo, noCountReply);
     }
