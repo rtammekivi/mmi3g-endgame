@@ -2587,6 +2587,15 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `this + 0x1bc` from the vptr store into the `else` arm and the allocation differs from the first instruction.
   Pointer-copy conversions in the arm, the speed calls, the timers or `notify` and a second `if (p)` test don't
   cut it.
+  Retry 881 (written again: base constructors in class order with `CCarServiceTwo(name)`, the three models, nine
+  zero members, the handles and timers in the initialiser list; `-fcheck-new` for the two timers; same result,
+  136 lines with the normal flags, the second timer store with both flags off). What the firmware needs: the
+  handle load on the constructor's own cse path (it uses the spilled `this + 0x23c` of the initialiser list), the
+  `else` arm not followed (a taken branch is followed when its label has one use and a barrier before it, a
+  skipped block otherwise), and the timers' skipped-block paths kept (the second store shares `r10`). Ruled out
+  too: the arm wrapped in `for (;;) { ...; break; }` or `switch`, the member instead of a local, `self` declared
+  before the `if`, `&& this != 0`, and a null-checked conversion to the speed listener in front of the `if`
+  (leaves `tst r13,r13`).
 - `0887a1d4`, `0887a200`, `0887b710`, `0887d1cc`, `0887d1f4`, `0887d62c`, `0887ec60`, `0887ed24`, `0887f08c` are
   `CAddressbookPresCtrl` code (0x8879d18 up), in `bt/CAddressbookPresCtrl_dtor.cc` and `bt/addressbook*.cc`.
 
