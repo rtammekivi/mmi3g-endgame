@@ -804,6 +804,7 @@ object uncompr .text 00034260 000342f4 .rodata 0007d744 0007d74c
 object zutil .text 000342f4 000343ac .rodata 0007d74c 0007d7d8 .data 00081fb8 00081fe0
 object ans_decoder .text 000343ac 000345f8
 object ans_get_bits .text 000345f8 000347d4
+object ans_decode .text 000347d4 00034e4c
 object ans_hdr .text 00034e4c 00034e9c
 object ans_dec_reset .text 00034e9c 00034f54
 object ans_encoder_deinit .text 00034f54 00035014

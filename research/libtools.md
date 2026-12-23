@@ -79,9 +79,6 @@ firmware file.
 - `FUN_00014f94` (TEF line reader): 854 of 856 halfwords, 417 differ. The firmware has `mov.l @(36,r14),r0` in the `bt.s`
   slots at `0x1527e` and `0x15466`; in the raw phonetic arm `text` is in r2 and `*ortho` in r1.
 - `StarRec_IoHeaderGet` (`0x1c134`): only a distant draft.
-- `StarRec_ANS_Decoder_Decode` (`0x347d4`, state word at `h[13]`, bit reader `FUN_000345f8`): an early draft as
-  `for (;;) switch (state)` had 819 of 828 halfwords; the firmware tests the entry arguments with a `movt`/`or` chain
-  ahead of the GOT set-up.
 - `StarRec_ANS_Encoder_Encode` (`0x3559c`): an early draft had 1061 of 1112 halfwords; the statuses of its early returns
   were guesses.
 - `FUN_00015e00` (TEF open core): an early draft had 1323 of 1332 halfwords; the column definition checks are written out
