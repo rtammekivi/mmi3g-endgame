@@ -11225,3 +11225,12 @@ from the final code.
 - `||` chain of parameter checks tested one at a time where ours folds two into `movt; or`, and the callee-saved
   registers of `ret` and the parameters rotated: every check is an `else if` of its own with the same `ret = 2`. The
   merged assignments still count as references of `ret` for the allocation order (sSSSConfigMgr_Find).
+- **Zero stores ahead of a `memset` in another order**: with equal scheduler priority the declaration order decides, and
+  the constant that loads a far frame offset (`mov.w #292,r0`) ranks at the place of its own declaration. Sweep the
+  order of the initialized locals and score only the lines of that block.
+- **Constants and call addresses in r1, r2, r3 rotated by one from some point on**: reload hands the registers out in
+  insn order before the blocks are reordered, so an arm stands elsewhere in the source or is written twice (two
+  `found = 1;` arms, `default:` last instead of first).
+- `(ret == 0) & (done ^ 1)` where ours tests `ret | done`: the two have different types (`unsigned int done`).
+- A flag's `mov #0,r10` missing in ours (the flag shares r8 with an earlier zero): the call result it is set from is
+  assigned to a variable first, `rc = f(...); switch (rc)` (sSAM_Run).
