@@ -9785,3 +9785,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `int mode = m == 0`. ce1 turns it into `tst; movt` only after gcse, so at cse1 its join label ends the block and
   the code after it forms its addresses again. A base-class pointer the call needs is a local declared before the
   flag (`CBase *client = this;`), which forms `this + K` next to the `tst` (`CASWDLFileCopyManager_remountNext.cc`).
+- **A flag kept in the frame (`mov.l r1,@(12,r14)`) while the callee address after it is loaded again per call**: the
+  flag has its address taken, through a reference local (`int &unlocked = isUnlocked; ... unlocked = 1;`). Its
+  stores stay memory until after cse, and a plain `a || flag` argument then gives the firmware's two tests where a
+  register flag gives `or`.
+- **A pointer parameter that the firmware copies before `add #K` (`mov r10,r1; add #16,r1; mov.b @r1,r1`) where ours
+  adds in place (`add #16,r8`)**: declare it `T *const p`. regmove's `fixup_match_1` leaves an unchanging source
+  alone, which also moves the parameter to another register.

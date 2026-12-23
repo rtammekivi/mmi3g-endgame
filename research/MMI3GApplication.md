@@ -3332,9 +3332,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `0866e518` (`abortDownload`): 487 of 487 instructions, 94 lines differ. Ours keeps the `currentDevices` address in `r13` and
     spills the pointer to the outgoing arguments. Ruled out: a `switch`, an `else` for the default error, a container local,
     `-fno-cse-skip-blocks` (77 lines).
-  - `08671cf4` (`processDeviceSetsDownloadState`): 238 of 238 instructions. Ours keeps the callee address of `instanceOf` in a
-    register and spills `instance`. `isEither(int, const int &)` gives the right branches. Ruled out: `-fno-regmove`, gcse and
-    cse flags, `bool` results, split conditions.
   - `08671f44` (`processDownloadStatusSetGet`): 1536 of 1536 instructions, only the registers of `state`, `id` and `this` are
     permuted (firmware `r10`, `r11`, `r12`; ours `r12`, `r10`, `r11`). Ruled out: literals for the assigned states, other
     condition forms, a copy of `state`, gcse, cse, regmove and branch probability flags.
