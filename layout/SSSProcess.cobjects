@@ -1720,6 +1720,7 @@
 08113de8 src/SSSProcess/starrec/Chart_NewScore.c
 08113e90 src/SSSProcess/DsrPhase_2693.c
 08113eec src/SSSProcess/starrec/ChartValue_New.c
+08113fcc src/SSSProcess/starrec/ChartValue_FromTags.c
 081142f4 src/SSSProcess/starrec/Chart_HasSymbols.c
 0811436c src/SSSProcess/starrec/Chart_SetSymbols.c
 081143d0 src/SSSProcess/starrec/Chart_InitSymbols.c
