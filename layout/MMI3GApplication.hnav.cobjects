@@ -10590,3 +10590,5 @@ split src/MMI3GApplication/mapviewer/CG25DNamingCtrl.cc
 split src/MMI3GApplication/mapviewer/CGDrawTiles.cc
 split src/MMI3GApplication/mapviewer/CGTexTileRenderer_tiles.cc
 split src/MMI3GApplication/mapviewer/CGSurfaceTextureContainer.cc
+split src/MMI3GApplication/mapviewer/CGSurfaceData_requests.cc
+split src/MMI3GApplication/mapviewer/CGSurfaceData_processEvent.cc

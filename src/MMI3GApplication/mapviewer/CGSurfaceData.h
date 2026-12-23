@@ -95,6 +95,11 @@ struct CGSurfaceTileList {
 struct CGSurfaceRequest {
     CGSurfaceRequest() : m_layer(0), m_container(0) {}
     CGSurfaceRequest(const unsigned &layer, const unsigned long long &container) : m_layer(layer), m_container(container) {}
+    void set(const unsigned &layer, const unsigned long long &container)
+    {
+        m_layer = layer;
+        m_container = container;
+    }
     unsigned layer() const { return m_layer; }
     unsigned long long container() const { return m_container; }
     int operator==(const CGSurfaceRequest &other) const
@@ -111,7 +116,8 @@ struct CGSurfaceRequestList {
     void remove(int first, int last) __asm__("FUN_08d145a0");
     void insert(int index, int n, const CGSurfaceRequest *requests) __asm__("FUN_08d15cf8");
     void append(const CGSurfaceRequest &request) { insert(m_count, 1, &request); }
-    void resize(int n, const CGSurfaceRequest &fill) __asm__("FUN_08d143a4");
+    void resize(int n, const CGSurfaceRequest &fill = CGSurfaceRequest()) __asm__("FUN_08d143a4");
+    void clear() { resize(0, CGSurfaceRequest()); }
     void removeLast() __asm__("FUN_09346ecc");
     int find(const CGSurfaceRequest &request) const __asm__("FUN_093485a4");
     int count() const { return m_count; }
@@ -224,17 +230,26 @@ private:
 };
 
 struct CGSurfaceHydraEvent {
+    unsigned code() const { return m_event; }
+
     int m_type;
     unsigned m_event;
 };
 
 class CGSurfaceData;
 
+extern const char surfaceDataSource[] __asm__("s_09a12b7c");
+
 class CGSurfaceDataResponseHandler {
 public:
     CGSurfaceDataResponseHandler(CGSurfaceData *data);
     virtual ~CGSurfaceDataResponseHandler();
     const CGSurfaceRequest &request() const { return m_request; }
+    void setRequest(const CGSurfaceRequest &request, int flags)
+    {
+        m_request = request;
+        m_flags = flags;
+    }
     void processEvent(const CGSurfaceHydraEvent *event) __asm__("FUN_0934844c");
 
     CGSurfaceRequest m_request;
@@ -301,39 +316,48 @@ struct CGSurfaceLayerSources {
     int m_values[3];
 };
 
+struct CGSurfaceResult {
+    CGSurfaceAccessor *takeAccessor()
+    {
+        CGSurfaceAccessor *accessor = m_accessor;
+        m_accessor = 0;
+        m_isTaken = 1;
+        return accessor;
+    }
+
+    int m_0[11];
+    CGSurfaceAccessor *m_accessor;
+    int m_isTaken;
+    CGSurfaceContainerList *m_containers;
+    int m_state;
+};
+
 class CGSurfaceHydra {
 public:
     void release(CGSurfaceAccessor *accessor) __asm__("FUN_08c83e8c");
     void start(CGSurfaceDataResponseHandler *handler, unsigned layer, unsigned long long container) __asm__("FUN_08c83da0");
     void requestContainers(CGSurfaceData *data, unsigned layer, const CGSurfaceTileList &area) __asm__("FUN_08c84eec");
-    CGSurfaceAccessor *takeAccessor()
-    {
-        CGSurfaceAccessor *accessor = m_result.m_accessor;
-        m_result.m_accessor = 0;
-        m_result.m_isTaken = 1;
-        return accessor;
-    }
+    CGSurfaceResult &result() { return m_result; }
+    int hasContainers() const { return (m_result.m_state == 2) & (m_result.m_containers != 0); }
+    int hasLayers() const { return m_layerState == 2; }
     const CGSurfaceContainerList *containers() const
     {
-        int hasContainers = (m_result.m_state == 2) & (m_result.m_containers != 0);
-        return hasContainers ? m_result.m_containers : 0;
+        return m_result.m_containers;
     }
-    CGSurfaceLayerSources *layers() { return m_layerState == 2 ? &m_layers : 0; }
-
-private:
-    struct CGResult {
-        int m_0[11];
-        CGSurfaceAccessor *m_accessor;
-        int m_isTaken;
-        CGSurfaceContainerList *m_containers;
-        int m_state;
-    };
+    CGSurfaceLayerSources &layers() { return m_layers; }
 
     char m_0[4220];
-    CGResult m_result;
+    CGSurfaceResult m_result;
     int m_4280[2];
     CGSurfaceLayerSources m_layers;
     int m_layerState;
+};
+
+struct CGSurfaceSignal {
+    CGSurfaceSignal() : m_target(0) {}
+    void post() __asm__("FUN_09347e90");
+
+    int m_target;
 };
 
 class CGSurfaceData {
@@ -353,6 +377,15 @@ public:
     void requestNext() __asm__("FUN_09347048");
 
 private:
+    int isConnected() const
+    {
+        if (!m_hydra) {
+            hbAssertFailed(440, surfaceDataSource);
+            return 0;
+        }
+        return 1;
+    }
+
     int m_0[6];
     CHBMutex m_mutex;
     CGSurfaceHydra *m_hydra;
