@@ -10634,3 +10634,5 @@ split src/MMI3GApplication/mapviewer/CGMapNameCollection_sorted.cc
 split src/MMI3GApplication/mapviewer/CGMapPointContext_ctor.cc
 split src/MMI3GApplication/mapviewer/CGGRStripList.cc
 split src/MMI3GApplication/mapviewer/CGGRTemporaryLine.cc
+split src/MMI3GApplication/mapviewer/CGGRLine.cc
+split src/MMI3GApplication/mapviewer/CGGRLineWalker.cc
