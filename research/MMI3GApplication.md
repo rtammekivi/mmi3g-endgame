@@ -3323,10 +3323,12 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   does it the other way round. Ruled out: `const` parameters, `name` and `this` through locals, declaration order,
   `-fno-schedule-insns`, `-fno-cse-follow-jumps`, `-fno-gcse`, `-O2`.
 - Parked software download controller functions (`swdl/CACtrlSoftwareDownload.h`):
-  - `0866ddc0` (constructor): 216 of 216 instructions, two swapped. With strict aliasing ours loads `stub` (`r5`) before it
-    sets the error filter (`r6`) for the monitor's constructor; the firmware has `stub` in the delay slot. The common
-    subexpressions end after the second `new`, which a dead `if` around it gives. Ruled out: other aliasing, gcse and cse
-    flags, reference parameters, the filter as a stub, a counter class.
+  - `0866ddc0` (constructor): 20 lines differ. `CSwdlDownloadStub *const stub` gives the monitor's constructor its
+    arguments in the firmware's order (`stub` in the delay slot) without strict aliasing. What is left is the end of
+    the common subexpressions between `m_ownListener(new ...)` and `m_listener(m_ownListener)`: the firmware reloads
+    `m_ownListener`, `timers` and `this + 0x1bc` there. An inline creator with two `return`s ends them but leaves a
+    `mov #0,r0` for the null arm; a dead `if` on `m_log` or on the new pointer leaves a test or a second store. Ruled
+    out: an unused result or flag after the `new` (removed before cse), the listener by reference, body assignments.
   - `0866e518` (`abortDownload`): 487 of 487 instructions, 94 lines differ. Ours keeps the `currentDevices` address in `r13` and
     spills the pointer to the outgoing arguments. Ruled out: a `switch`, an `else` for the default error, a container local,
     `-fno-cse-skip-blocks` (77 lines).
