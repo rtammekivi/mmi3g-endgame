@@ -30,10 +30,16 @@ The C is committed but not in `layout/dev-sysregs.cobjects`.
   uses inside the `movua` `sign_extract`, but rewrites the call), and loop.c hoists them again behind the function
   address, which then lives longest and is allocated last. The firmware's order needs loop.c to hoist all three (body
   order: halves, then function), so the function address was not anticipated at the loop header during gcse.
-  `for (;;) { if (area == NULL) break; ... }` does that and gives the firmware's registers, but then the hoisted code
-  stands before the entry test and the `ret` test stays (92). Ruled out: a cast, operand order, two statements, no
-  `phys`, `-g`, locals declared in the loop, for/do/while with the test rolled to the end (all the same), `for (;;)`
-  under `if (area != NULL)` (the loop turns phony: nothing is hoisted), the same loop in an else branch, the call in the loop condition.
+  `for (;;) { if (area == NULL) break; ... }` gives the firmware's registers: the loop keeps its continue note at
+  the top, so PRE's block lands behind the loop start note and loop.c puts the two halves in front of it. But there
+  the hoists stand before the entry test and the `ret` test stays (92). The firmware has the entry test first, then
+  low half, (high half,) function, then the loop with its test at the bottom and both exits threaded: the stream
+  of `if (area != NULL) { for (;;) { ...; if (area == NULL) { ret = 0; break; } } }`. With ours that loop is "phony"
+  in loop.c (PRE's function address insn sits between the loop notes and the header label), so nothing is hoisted
+  (143). Open: what keeps PRE's insn out of that place, or keeps cprop from putting the halves back.
+  Ruled out: a cast, operand order, two statements, no `phys`, `-g`, locals declared in the loop, for/do/while with
+  the test rolled to the end (all the same), the guarded `for (;;)` as `while (1)`, `do ... while (1)`, with
+  `continue`, in an else branch, the call in the loop condition.
 - `dma_error_thread` (`0x08044180`, `dma_error.c`): 916/1360 by position, because the blocks move; the code of most
   blocks is equal. The CPU lookup is an inline function returning the entry, and the mapping code stands once per CPU.
   Open: the lookup loop keeps an index and a pointer (`@(r0,r6)` and `r7`), the order of the error blocks. A local
