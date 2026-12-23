@@ -8660,6 +8660,8 @@ split src/MMI3GApplication/navcore/mmi/mmiNearestListName.cc
 split src/MMI3GApplication/navcore/mmi/mmiHouseNumbers.cc
 split src/MMI3GApplication/navcore/mmi/mmiTargetName.cc
 split src/MMI3GApplication/navcore/mmi/mmiWayNames.cc
+split src/MMI3GApplication/navcore/mmi/mmiSameNames.cc
+split src/MMI3GApplication/navcore/mmi/mmiTimeZone.cc
 split src/MMI3GApplication/navcore/names/countryCapitals.cc
 split src/MMI3GApplication/navcore/names/navNote.cc
 split src/MMI3GApplication/navcore/names/navNoteText.cc
