@@ -4499,14 +4499,13 @@ Parked functions, each complete in logic; the number is the differing lines.
 - Constructors: `08defd28` (`CMostHandle`: masks with `0xffff` and copies `this` to `r0`; no GCC 2.95, 3.3 or 3.4 level and no parameter type
   gives it), `08dd7688` (`CHBMOSTDiagnostics`, 9: the first timer's listener is computed in `r0`).
 - Net block and registry: `08dd7c00` (`findRequest`, 40), `08dd7f44` (`requestNetBlockInformation`, 54), `08dd8144`
-  (`processDeviceInfoResult`, 28: only `r10`/`r11` swapped), `08dd9260` (`onConfigInvalidMsg`, 51), `08dd9538`
-  (`onNWMCentralRegistryMsg`, 4).
+  (`processDeviceInfoResult`, 28: only `r10`/`r11` swapped), `08dd9260` (`onConfigInvalidMsg`, 51).
 - Device scanner: `08ddbe98` (`checkForConflict`, 73), `08ddc308` (`sendConfiguration`, 17: counter and text pointer swap `r10`/`r11`),
   `08ddcdbc` (`onAnswerFromIgnoredDevice`, 18).
-- Net service wrapper: `08ddf650` (service status event, 15), `08ddf898`
-  (`onSyncInitResourceCompleted`, 6: `r8`/`r9`).
-- Packetizer, monitor and routing: `08de073c` (`checkForPacketizerActions`, 10: `r8`/`r9`), `08de1d14` (`onInicMsg`, 30), `08de2dc8`
-  (`CHBList<CHBDispatchTarget>::remove`, 9), `08de3744` (`removeEntries`, 20), `08de419c` (`addSession`, 28).
+- Net service wrapper: `08ddf650` (service status event, 15), `08ddf898` (`onSyncInitResourceCompleted`, 6: `r8`/`r9`).
+- Packetizer, monitor and routing: `08de073c` (`checkForPacketizerActions`, 10: `r8`/`r9`), `08de1d14` (`onInicMsg`, 30),
+  `08de3744` (`removeEntries`, 7: a zero store to the key before it is filled, and the operand order of the key compare is
+  `fblockKey != ...`), `08de419c` (`addSession`, 28).
 - MOST message transport: `08df2d68` (`sendMOSTMessageToClient`, 34), `08df2ee0` (`changeInstanceId`, 36), `08df30ac`
   (`processMOSTMessage`, 35), `08df321c` (`sendMOSTMessageToClients`, 62), `08df3630` (`sendMostMessage`, 22), `08df38a0` (`sendDeviceId`, 7).
   The header words are built in another order; value, const reference and word helpers, `-fno-regmove`, `-fno-gcse`, `-O2` and

@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBTimerListenerC2Ev=0x0808581c _ZN20CHBMostEventListenerC2Ev=0x08dd5990 _ZN22CHBNetworkMasterShadowC1EP18CHBMOSTInformationP20CHBNetServiceWrapperP18CHBMOSTDiagnostics=0x08dd8c88 _ZTV22CHBNetworkMasterShadow=0x09853f48 _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN7CHBListItEC1Ei=0x0806b5d4 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBTimerListenerC2Ev=0x0808581c _ZN20CHBMostEventListenerC2Ev=0x08dd5990 _ZN22CHBNetworkMasterShadowC1EP18CHBMOSTInformationP20CHBNetServiceWrapperP18CHBMOSTDiagnostics=0x08dd8c88 _ZTV22CHBNetworkMasterShadow=0x09853f48 _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN7CHBListItEC1Ei=0x0806b5d4 _ZN25CHBMOSTServiceAddressListC1Ev=0x080631c8 _ZN25CHBMOSTServiceAddressListD1Ev=0x0806318c _ZN21CHBMOSTServiceAddressC1Ev=0x08063a9c _ZN21CHBMOSTServiceAddressD1Ev=0x08063ade _ZN16CHBContextIdListC1Ei=0x08dd8d30 _ZN16CHBContextIdListD1Ev=0x08dd8d54 */
 #include "CHBNetworkMasterShadow.h"
 
 int hbThreadId() __asm__("FUN_08083014");
@@ -18,6 +18,12 @@ extern const char s_registryTimeout[] __asm__("s_09854178");
 extern const char s_registryNoAnswer[] __asm__("s_098541c0");
 extern const char s_stateOn[] __asm__("s_09854310");
 extern const char s_configuration[] __asm__("s_098543c4");
+extern const CHBTraceInfo traceCentralRegistry __asm__("d_09d0fd50");
+extern const char s_centralRegistry[] __asm__("s_0985441c");
+extern const char s_newEntry[] __asm__("s_0985447c");
+extern const char s_knownEntry[] __asm__("s_098544fc");
+extern const char s_registered[] __asm__("s_09854580");
+extern const char s_contextRemoved[] __asm__("s_098545d0");
 
 enum {
     FBLOCK_NETWORK_MASTER = 2,
@@ -186,5 +192,62 @@ void CHBNetworkMasterShadow::onNWMConfigurationMsg(const CHBMostChipMessage &mes
                 break;
             }
         }
+    }
+}
+
+void CHBNetworkMasterShadow::onNWMCentralRegistryMsg(const CHBMostChipMessage &message)
+{
+    CHBTrace trace(&traceCentralRegistry);
+    trace.info(s_centralRegistry);
+    if (message.fblockId == FBLOCK_NETWORK_MASTER && message.functionId() == FUNCTION_CENTRAL_REGISTRY &&
+        message.opType == OP_STATUS) {
+        m_timer.stop();
+        m_retries = 0;
+        if (m_pendingKeys.count() != 0 && m_pendingKeys[0] == 0xffff)
+            m_pendingKeys.remove(0, 0);
+        CHBMOSTServiceAddressList added;
+        const CHBMOSTServiceAddressList &services = added;
+        CHBContextIdList contexts(0);
+        const CHBMessageStream &data = message.data;
+        const unsigned char *bytes = streamBytes(&data);
+        if (data.m_size % 4 != 0) {
+            hbAssertFailed(158, s_file);
+        } else {
+            const CHBMOSTServiceAddressList &registry = m_broker->registry();
+            CHBMOSTServiceAddressList &pending = m_broker->pending();
+            for (unsigned short i = 0; i < static_cast<unsigned>(data.m_size); i += 4) {
+                CHBMOSTServiceAddress address;
+                const unsigned char *entry = bytes + i;
+                address.setFBlockKey(entry[3] | entry[2] << 8);
+                address.setDeviceId(entry[1] | entry[0] << 8);
+                if (m_pendingKeys.count() != 0) {
+                    int index = indexOf(m_pendingKeys, address.fblockKey());
+                    if (index != -1)
+                        m_pendingKeys.remove(index, index);
+                }
+                int index = pending.find(address);
+                if (index == -1) {
+                    address.setContextId(hbThreadId());
+                    added.insert(address);
+                    trace.info(s_newEntry, address.deviceId(), address.fblockKey(), address.contextId());
+                } else if (registry.find(address) == -1) {
+                    contexts.insert(pending.at(index).contextId());
+                    trace.info(s_knownEntry, address.deviceId(), address.fblockKey(), address.contextId());
+                }
+            }
+            if (added.count() > 0) {
+                m_broker->registerServices(services, 0);
+                contexts.insert(hbThreadId());
+                trace.info(s_registered);
+            }
+            if (contexts.count() > 0) {
+                for (int i = 0; i < contexts.count(); i++) {
+                    unsigned short contextId = contexts.at(i);
+                    m_broker->removeContext(contextId, 1);
+                    trace.info(s_contextRemoved, contextId);
+                }
+            }
+        }
+        requestCentralRegistry();
     }
 }

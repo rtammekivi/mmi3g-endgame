@@ -8821,3 +8821,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   (`unsigned char &operation = message.opType; operation = value;`); plain member stores let cse forward the values. One spilled variable and swapped
   call-saved registers all over the function came from this alone (MMI3GApplication `receive()`, 3.5 KB, matched by such single steps).
 - **A spill store in a branch's delay slot instead of before the loads above it**: read the packet through a `const CHeader &header`.
+- **`mov #4,r5; add r14,r5` for the address of a local, where ours copies `r14` first**: the call goes through a reference declared next to the
+  object (`CList added; const CList &services = added;`), not one declared at the call (MMI3GApplication `onNWMCentralRegistryMsg`).
+- **A list `remove` whose index registers are set up in another order**: `while (from < m_count) m_data[to++] = m_data[from++];`, not a `for`.
