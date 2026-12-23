@@ -188,6 +188,7 @@ export Java_fi_hybrid_commons_NativeProxy_doFinalize 0000c2e8 function 52
 object fontname .text 000063f4 0000652c
 object fontfileread .text 00006628 00006724 .rodata 00047918 0004791c
 object fontfacedestroy .text 00006838 00006944
+object fontfaceinit .text 00006944 00006c0c .rodata 0004791c 00047940
 object fontface .text 00006dd4 00007124
 object fontkerning .text 00007124 00007278
 object fontpurge .text 00007538 0000758c
@@ -262,6 +263,7 @@ object vgpathquery .text 000295a8 00029b24
 object vgpaintapi .text 00029b24 0002a150
 object vgformat .text 0002a150 0002a6ec
 object vgcontext .text 0002a6ec 0002af58
+object vgcontextcreate .text 0002af58 0002b424
 object vgapicontext .text 0002b424 0002bda0
 object vgbackend .text 0002bda0 0002c720
 object vgimage .text 0002c720 0002cb60
@@ -301,6 +303,7 @@ object vgstateequal .text 00037d00 00037ef8
 object vgpathdatacreate .text 00037ef8 00038054
 object vgpathfree .text 00038054 000380c4
 object vgpendingflush .text 000380c4 00038204
+object vgstatefind .text 00038204 000384b4
 object vgpathidentity .text 00038608 000386ac
 object vgclear .text 000386ac 000386d4
 object vgfence .text 000389e0 00038a24
