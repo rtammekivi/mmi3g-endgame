@@ -5479,6 +5479,7 @@ split src/MMI3GApplication/isdb/CGdbRouteAdministration.cc
 split src/MMI3GApplication/isdb/CGdbRawRoute.cc
 split src/MMI3GApplication/isdb/CGdbRouteTile.cc
 split src/MMI3GApplication/isdb/CGdbRouteTileContent.cc
+split src/MMI3GApplication/isdb/CGdbContentPointIterator_points.cc
 split src/MMI3GApplication/isdb/CGdbRouteTileList.cc
 split src/MMI3GApplication/isdb/CGdbRouteTileCreator.cc
 split src/MMI3GApplication/isdb/CGdbConvRoute.cc
