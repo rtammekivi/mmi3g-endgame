@@ -852,3 +852,39 @@ int res_delete_package_by_name(const char *name, const char *owner)
     }
     return ret;
 }
+
+int res_if_replicate_acios_db(const char *path, int remove)
+{
+    int ret = -26;
+    char *from;
+    char *to;
+    int copied;
+
+    LVM_TRACE(LVM_LOG_ERROR, 1623, "replicating files to %s, delete %d\n", path, remove);
+    if (path != NULL) {
+        from = lvm_join_path(path, ACIOS_DB_TEMP);
+        to = lvm_join_path(path, res_env_get_acios_db());
+        if (to == NULL || from == NULL) {
+            ret = -8;
+        } else {
+            copied = tool_copy_file(ACIOS_DB_SOURCE, from, 0, 0, 4);
+            if (lvm_loglevel <= LVM_LOG_ERROR) {
+                LVM_TRACE(LVM_LOG_ERROR, 1647, "copy to %s finished with %d\n", from, copied);
+                LVM_TRACE(LVM_LOG_ERROR, 1649, "Renaming %s to %s\n", from, to);
+            }
+            if (rename(from, to) != 0) {
+                ret = -18;
+                LVM_TRACE(LVM_LOG_ERROR, 1656, "could not rename: %s to %s, errno %s\n", from, to, strerror(errno));
+            } else {
+                ret = res_if_solidify_file_positions(to, path, remove);
+                LVM_TRACE(LVM_LOG_ERROR, 1663, "solidify returns %d\n", ret);
+            }
+        }
+        if (to != NULL) {
+            free(to);
+        }
+        free(from);
+    }
+    LVM_TRACE(LVM_LOG_ERROR, 1677, "replication completed with error code %d\n", ret);
+    return ret;
+}

@@ -10417,3 +10417,6 @@ from the final code.
   that a single `if`/`else` does not. A function address loaded again for a second call means a join in between.
 - Registers that rotate between long-lived values are priorities, `log2(refs) * frequency / length`: crossing 4 or 8
   references moves a value past others. A probe reference tells which value has to move, even if it leaves code.
+- **A constant that is loaded again after a run of traces**: cse shares a constant until a label with two uses. When the
+  firmware loads the same `#5` anew right after two back-to-back traces while the address stays in its register, the
+  traces sit in an outer `if (loglevel <= LEVEL) { TRACE(...); TRACE(...); }`; the skipped outer test is the second use.
