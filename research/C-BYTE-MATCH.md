@@ -10633,3 +10633,7 @@ from the final code.
 - **`neg; cmp/pz; bf.s; shad; mov; shad`:** the shift stands in both arms, `d < 0 ? -d >> 12 : d >> 12`.
 - **A counting loop after `new T[n]`:** `T` has an empty constructor of its own; a struct without one leaves no loop.
 - A check that reports `differs` with no differing line has a wrong symbol, constant or offset.
+- **A pointer reloaded between `p->a || p->b` and the next access:** the handle's `operator->` holds its own null check, and
+  the later access goes through a separate accessor (`CGDrawJob::generateRouteTile`).
+- **A temporary's address kept in a register, or a stack slot far away from an `append(T(a, b))`:** the append sits in a small
+  inline member taking the parts, `append(a, b)`; it changes allocation in the whole function (`CGDrawJob::processTileInfo`).

@@ -5771,7 +5771,6 @@ Differences are the number of instructions of the best draft that differ. The fl
     first and store it before the colour; the first and third copy then match, the second has `r2`/`r3` swapped.
   - `09337758` (`CGDrawJob::findSplitPoint`): 35 lines, `r10`/`r11` swapped between the tile and the split position, the
     rest follows. The helpers are in `CGDrawJob.h` (`locate`, `readPoint`), the outputs are references.
-  - `0933b5a4` (`CGDrawJob::processTileInfo`): 59 lines; the sum `right` gets a stack slot instead of `r9`.
   - `0933fbc4` (`CGProvider::updateArea`): about 200 lines; the original spills `this` and keeps `box.add` in `r13`.
   - `093438d8` (`CGRouteData` blockage markers): 74 lines; the original computes `this + 0x18c` again and has the entry
     and index registers swapped.
