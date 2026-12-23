@@ -4,7 +4,7 @@
 #pragma interface
 
 #include "CGCityMaterialColors.h"
-#include "CGCityTextures.h"
+#include "CGSceneryImageManager.h"
 #include "CGCityVisibleSpots.h"
 #include "CGMapStyleCityModel.h"
 #include "CGSceneryTile.h"
@@ -116,7 +116,7 @@ protected:
     CGCityMaterialColors m_defaultMaterial;
     CGCityMaterialColors m_defaultLandUseMaterial;
     CGCityVertexRanges m_ranges;
-    CGCityTextures m_textures;
+    CGSceneryImageManager m_textures;
     float m_292;
     CGSceneryPoint m_scale;
     CGCityOrigin m_origin;

@@ -174,7 +174,7 @@ struct CGSceneryMaterial {
         m_specular = other.m_specular;
         m_shininess = other.m_shininess;
         m_texture = other.m_texture;
-        m_32 = other.m_32;
+        m_textureSlot = other.m_textureSlot;
         m_36 = other.m_36;
         m_40 = other.m_40;
         m_44 = other.m_44;
@@ -188,7 +188,7 @@ struct CGSceneryMaterial {
     int m_specular;
     unsigned char m_shininess;
     CGSceneryTextureId m_texture;
-    int m_32;
+    mutable int m_textureSlot;
     int m_36;
     int m_40;
     int m_44;

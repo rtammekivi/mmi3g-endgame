@@ -10864,3 +10864,7 @@ split src/MMI3GApplication/mapviewer/CGCityModelRendererBase_style.cc
 split src/MMI3GApplication/mapviewer/CGCityModelRendererBase_findBuilding.cc
 split src/MMI3GApplication/mapviewer/CGCityModelRendererBase_drawSides.cc
 split src/MMI3GApplication/mapviewer/CGCityModelRendererBase_tiles.cc
+split src/MMI3GApplication/mapviewer/CGSceneryImageManager.cc
+09369494 src/MMI3GApplication/mapviewer/CGSceneryImageManager_addImage.cc .rodata=09a180d8
+split src/MMI3GApplication/mapviewer/CGSceneryImageManager_lists.cc
+split src/MMI3GApplication/mapviewer/CGSceneryTextureImageList_copy.cc
