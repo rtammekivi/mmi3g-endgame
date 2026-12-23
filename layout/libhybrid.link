@@ -310,6 +310,7 @@ object vgpathapply .text 000384b4 00038608
 object vgpathidentity .text 00038608 000386ac
 object vgclear .text 000386ac 000386d4
 object vgclipbounds .text 000386d4 00038878
+object vgsegmentdraw .text 00038878 000389e0
 object vgfence .text 000389e0 00038a24
 object vgvec3make .text 00038a24 00038abc
 object vgstatecreate .text 00038abc 00038b4c

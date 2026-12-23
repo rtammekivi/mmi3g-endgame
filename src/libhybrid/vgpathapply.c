@@ -27,7 +27,7 @@ extern int vgiClipBounds(VGIPathOwner *o, VGIClipJob *job, VGIClipBounds *out);
 extern VGIRenderState *vgiRenderStateFind(VGIPathOwner *o, VGIPathCall *c, VGIClipBounds *b);
 extern int vgiPathDataFlush(VGIPathOwner *o);
 extern int vgiFenceSync(VGIClipJob *job);
-extern int vgiSegListDraw(VGIClipJob *job, VGISegList *s, int x, int y) __asm__("FUN_00038878");
+extern int vgiSegListDraw(VGIClipJob *job, VGISegList *s, VGIPoint p);
 extern void vgiRefRelease(VGIRenderState *s);
 
 static __inline__ VGISegList *vgiSegFirst(VGISegHead *h)
@@ -52,11 +52,11 @@ int vgiPathApply(VGIPathOwner *o, VGIPathCall *c, VGIClipJob *job)
     }
     p.x = 0x40000;
     p.y = 0x40000;
-    if (vgiSegListDraw(job, vgiSegFirst(&s->segs), p.x, p.y)) {
+    if (vgiSegListDraw(job, vgiSegFirst(&s->segs), p)) {
         vgiRefRelease(s);
         return 1;
     }
-    if (vgiFenceSync(job) && vgiSegListDraw(job, vgiSegFirst(&s->segs), p.x, p.y)) {
+    if (vgiFenceSync(job) && vgiSegListDraw(job, vgiSegFirst(&s->segs), p)) {
         vgiRefRelease(s);
         return 1;
     }
@@ -64,7 +64,7 @@ int vgiPathApply(VGIPathOwner *o, VGIPathCall *c, VGIClipJob *job)
         int result = 0;
 
         if (vgiPathDataFlush(o))
-            result = vgiSegListDraw(job, vgiSegFirst(&s->segs), p.x, p.y);
+            result = vgiSegListDraw(job, vgiSegFirst(&s->segs), p);
         vgiRefRelease(s);
         return result;
     }
