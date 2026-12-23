@@ -10939,7 +10939,12 @@ from the final code.
   copy comes first (`mov r12,r0; mov.l @r2,r1`).
 - `for (;;)` under an `if` that guards it turns "phony" in loop.c (`.loop` dump) and nothing is hoisted; with the
   test inside the loop the hoists stand before the entry test.
-- A call-saved register left unused until late while a value sits in the caller-saved register below it (`r7`, then
-  `r8` free) is a 64-bit pseudo whose high word died. A high word that is `mov #0` with only low words loaded means
-  both operands are zero-extended 32-bit values. Casts in the expression fold to a 32-bit compare; 64-bit locals
-  keep it (multicored `io_close_ocb`).
+- An 8-byte `.rodata` object between a function's strings, read only by that function and only its low word, is a
+  64-bit constant GCC forced to memory, not a variable: `(inode & 0xff000000) == 0x44000000` on a 64-bit inode
+  loads the mask's low word from the pool, folds the high `and` to `mov #0`, never loads the inode's high word and
+  still keeps the pair (`r7`, with `r8` left free until later). A variable for the mask cannot give that: its
+  zero extension sits in a libcall block cse does not look into, so the high `and` stays (multicored
+  `io_close_ocb`).
+- Which arm of `if (a && b && c && d) x(); else y();` stays inline hangs on the chain's probability: with the last
+  test nested (`if (a && b && c) { if (d) x(); else y(); } else y();`) `x()` falls through and the two `y()` calls
+  are merged again.
