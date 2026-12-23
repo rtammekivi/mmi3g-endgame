@@ -11026,3 +11026,5 @@ from the final code.
 - `movt rN` right after a branch on the same `T` is a variable set to 0 (or 1) at the top of that arm.
 - An error code loaded again (`mov.w #280,r8`) where the variable already holds it: the earlier load is the other arm's assignment, hoisted by if-conversion after cse ran. Write `if (...) ...; else ret = 0x118;` for both instead of a default ahead of the test (libsse `load_params`).
 - `p[n++] = q; q += size` over memory-held `p` and `n` is walked by two pointers only when the store and the bump are separate statements (`t->eq[*n] = q++; (*n)++;`) and `q` is a copy of the address-taken local.
+- An inline helper's null test of an argument that is a local's address folds away, but its branches still count in cse's path (10 jumps): with them the later arms of a long `else if` chain see the copied parameter instead of the original. When the last arms use another register than the firmware, add or drop such a test, or write the caller's guard as one `else if` chain (libsse `0x1d518`).
+- The comparators do not follow a jump table's `braf`: the case bodies behind it are only checked by the build. Compare raw halfwords as well.
