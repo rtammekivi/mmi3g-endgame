@@ -219,6 +219,8 @@ public:
     void collectShapes(CGMapProjection *projection, CGMapNameContext *view, CGMapObjectSelection &selection, int width, const SGMapNamePoint &position,
                        const SGMapNamePoint &geoPosition) __asm__("FUN_0928bbd0");
     void collectItems(CGMapNameContext *view, SGMapNameKinds kinds) __asm__("FUN_0928c1e4");
+    int selectNearest(CGMapProjection *projection, CGMapViewSurface &surface, const SGMapNamePoint &position, int size, unsigned kinds)
+        __asm__("FUN_0928ce90");
     int selectElement(const CNavLocation &location, int kind, CGMapNameElements *elements) __asm__("FUN_0928fd08");
 
 private:
