@@ -9793,3 +9793,11 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A load placed after a store that precedes it in no source order needs the two to alias: `list = fv->sub; fv = NULL;`
   keeps its order once `sub` has the type of `fv`, and `p->ocb = ocb; p->nbytes = msg->nbytes;` once `ocb` is an `int`
   field like `nbytes` (`cdispatcher_getsvcconfig.c`, `rmss_rmread.c`).
+- A zero stored from the register of a guard result (`movt r9; ... or r1,r9; ... mov.l r9,@r10` after a call, with a
+  parameter pushed to the frame for it): the zero-initialised locals are declared in another order. On `if (x == 0)` cse
+  moves the registers known to be zero into `x`'s class, the last initialised first; one that outlives the path goes to
+  the front only when it also outlives the current front. `pos = 0; ret = 0;` leaves `ret, x, pos`, so after `ret = 7`
+  a `*out = 0` takes `x`; `ret = 0; pos = 0;` leaves `ret, pos, x` and it takes `pos` (`mqueue_receivedata.c`).
+- A guard branch without its copy of the shared arm's first test in the slot (`bt fail` among `bt.s after; tst r10,r10`):
+  test the field and assign the pointer in the next operand, `o->sub == NULL || (t = o->sub)->a12 == 0`, in place of
+  `(t = o->sub) == NULL || t->a12 == 0`.
