@@ -6,8 +6,14 @@
 #include "CGGlobeGeometry.h"
 #include "CHBList.h"
 
-extern "C" int pthread_mutex_lock(void *mutex);
-extern "C" int pthread_mutex_unlock(void *mutex);
+class CHBMutex;
+class CGImageFactory;
+class CGAGLQnx;
+class CGGRImageInstanceGroup;
+struct CScreenRect;
+
+extern "C" int pthread_mutex_lock(CHBMutex *mutex);
+extern "C" int pthread_mutex_unlock(CHBMutex *mutex);
 
 struct SGGlobePoint {
     SGGlobePoint(int x, int y) : m_x(x), m_y(y) {}
@@ -156,15 +162,15 @@ public:
 struct SGGlobeNameView {
     void setContext(int context)
     {
-        pthread_mutex_lock(m_mutex);
+        pthread_mutex_lock((CHBMutex *)m_mutex);
         m_names.releaseTextures(context);
-        pthread_mutex_unlock(m_mutex);
+        pthread_mutex_unlock((CHBMutex *)m_mutex);
     }
     void setDevice(SGGlobeDevice *device)
     {
-        pthread_mutex_lock(m_mutex);
+        pthread_mutex_lock((CHBMutex *)m_mutex);
         m_names.setDevice(device);
-        pthread_mutex_unlock(m_mutex);
+        pthread_mutex_unlock((CHBMutex *)m_mutex);
     }
 
     int m_0[8596];
@@ -188,11 +194,16 @@ struct SGGlobeContext {
         }
     }
 
-    int m_0;
+    CGAGLQnx *graphics() const { return (CGAGLQnx *)m_surface; }
+
+    CGImageFactory *m_factory;
     CGGlobeSurface *m_surface;
     int m_8[2];
+    int priority() const { return m_priority; }
+
     SGGlobeDevice *m_device;
-    int m_20[2];
+    int m_20;
+    int m_priority;
     SGGlobeNameView *m_nameView;
 };
 
@@ -217,6 +228,7 @@ struct SGGlobeStyle {
 };
 
 struct SGGlobeStyles {
+    void toView(SGGlobePosition &position) const __asm__("FUN_09335c20");
     int isZooming() const { return m_mode & 6 || m_mode >> 4 & 1; }
     int isSteady() const { return !(m_mode & 6) && !(m_mode >> 4 & 1); }
 
@@ -291,7 +303,7 @@ public:
     virtual void unused23();
     virtual void unused24();
     virtual void unused25();
-    virtual void unused26();
+    virtual void addGroup(CGGRImageInstanceGroup *group);
     virtual void unused27();
     virtual void unused28();
     virtual void unused29();
@@ -343,7 +355,7 @@ public:
     virtual void unused75();
     virtual void unused76();
     virtual void unused77();
-    virtual void unused78();
+    virtual CScreenRect viewArea() const;
     virtual void unused79();
 
 protected:

@@ -25,6 +25,7 @@ struct SG3DTilePosition {
 struct SG3DPoint {
     SG3DPoint() : m_x(0), m_y(0) {}
     SG3DPoint(int x, int y) : m_x(x), m_y(y) {}
+    SG3DPoint(const SG3DPoint &other) : m_x(other.m_x), m_y(other.m_y) {}
     SG3DPoint &operator=(const SG3DPoint &other)
     {
         m_x = other.m_x;
@@ -34,6 +35,31 @@ struct SG3DPoint {
 
     int m_x;
     int m_y;
+};
+
+class CG3DCellList : public CHBList<SG3DPoint> {
+public:
+    int find(const SG3DPoint &cell) const __asm__("FUN_092f4e70");
+};
+
+struct SG3DMeshIndex {
+    SG3DMeshIndex();
+    SG3DMeshIndex(const SG3DPoint &cell, int level);
+    ~SG3DMeshIndex() {}
+    SG3DMeshIndex &operator=(const SG3DMeshIndex &other)
+    {
+        m_cell = other.m_cell;
+        m_level = other.m_level;
+        return *this;
+    }
+
+    SG3DPoint m_cell;
+    int m_level;
+};
+
+class CG3DMeshIndexList : public CHBList<SG3DMeshIndex> {
+public:
+    int insertSorted(const SG3DMeshIndex &index) __asm__("FUN_09300164");
 };
 
 struct SG3DVertex {
@@ -100,6 +126,7 @@ struct SG3DTile {
         m_64 = other.m_64;
         return *this;
     }
+    int isLoaded() const { return m_flags & Loaded; }
     int isUnlocked() const { return !(m_flags >> 4 & 1); }
 
     SGGlobePosition m_position;
@@ -284,6 +311,7 @@ public:
     void updateBufferedRect(const SGGlobeHeightArea &area) __asm__("FUN_092f950c");
     float cameraDistance(const CG3DCamera &camera) const __asm__("FUN_092f50a4");
     int tileIndex(const SG3DCell &cell) const __asm__("FUN_092f5dfc");
+    void loadedTiles(CG3DMeshIndexList &indices) const __asm__("FUN_09300200");
     void clear() __asm__("FUN_092f64cc");
     void toMap(SGGlobePoint &point) const __asm__("FUN_092f6630");
     void fromMap(SGGlobePoint &point) const __asm__("FUN_092f66a4");

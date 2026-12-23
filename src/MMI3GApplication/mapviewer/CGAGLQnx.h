@@ -319,6 +319,7 @@ public:
     void makeUncurrent() __asm__("FUN_08d07e38");
     CGImage *createImage(int width, int height, int id, CGImageSource *source);
     void initSurface(CGSurfaceQnx *surface);
+    void createPbuffer(CGSurfaceQnx *surface) __asm__("FUN_08d08cd4");
     void recreateSurface(CGSurfaceQnx *surface, int isGrowing);
     int colorFormat(const CGSurfaceQnx *surface) const;
     int colorDepth(const CGSurfaceQnx *surface) const;

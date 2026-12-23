@@ -10650,3 +10650,11 @@ split src/MMI3GApplication/mapviewer/CG3DFrustum.cc
 split src/MMI3GApplication/mapviewer/CGGRImageInstance.cc
 split src/MMI3GApplication/mapviewer/CGGRImageInstanceGroup.cc
 split src/MMI3GApplication/mapviewer/CGGR2DRenderJob.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer2_surface.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer2_projection.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer_projection.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer_groups.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer_groupList.cc
+split src/MMI3GApplication/mapviewer/CG3DRenderer_tileList.cc
+split src/MMI3GApplication/mapviewer/CG2DRenderer_projection.cc
+split src/MMI3GApplication/mapviewer/CG2DRenderer_groups.cc
