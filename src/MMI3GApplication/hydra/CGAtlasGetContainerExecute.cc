@@ -69,7 +69,7 @@ bool CGAtlasGetContainerTask::execute()
                     SGSingleContainer container;
                     container.m_type = 8;
                     container.m_offset = data - (const char *)m_controller->m_server->m_heapBase;
-                    container.m_layer = m_database->m_index << 16 | 0x9000000;
+                    container.m_layer = m_database->m_index << 16 | 9 << 24;
                     m_containers.insert(m_containers.count(), 1, &container);
                     m_result = true;
                 }
