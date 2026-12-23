@@ -14,6 +14,9 @@ public:
     CGMapStyleTexture *acquireTexture(SGMapPointDrawing *drawing) __asm__("FUN_09275b1c");
     void releaseTexture(SGMapPointDrawing *drawing) __asm__("FUN_09275c44");
 
+    void draw(CGMapDrawContext *context, CGMapDrawTargetPtr &result, const CGNamePoint &position, int a, int b,
+              int isSelected) __asm__("FUN_092758e0");
+
 private:
     void selectEntry() __asm__("FUN_092756dc");
 

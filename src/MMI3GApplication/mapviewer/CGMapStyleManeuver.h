@@ -2,7 +2,6 @@
 #define CGMAPSTYLEMANEUVER_H
 
 #pragma interface
-#include "CGMapDrawContext.h"
 #include "CGMapStylePoint.h"
 #include "CHBList.h"
 

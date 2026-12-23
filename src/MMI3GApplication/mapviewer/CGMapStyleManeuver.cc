@@ -27,7 +27,7 @@ void CGMapStyleManeuver::draw(CGMapDrawContext *context, CGMapDrawTargetPtr &res
     if (m_icon) {
         CGMapNameIcon *icon = m_context->icon(m_icon->m_key, context);
         if (icon) {
-            CGMapDrawTarget *target = context->begin(m_context->m_layer);
+            CGMapDrawTarget *target = context->begin(m_context->m_layerTable.m_layers[SGMapLayerTable::LayerManeuver]);
             if (target) {
                 CGNamePoint corner(position.m_x, position.m_y);
                 if (m_icon) {

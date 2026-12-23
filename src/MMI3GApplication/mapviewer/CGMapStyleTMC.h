@@ -11,7 +11,11 @@ struct SGMapStyleTmcEntry {
     unsigned m_icon;
     SGMapStylePosition m_grayAnchor;
     unsigned m_grayIcon;
-    int m_32[6];
+    SGMapStylePosition m_selectedAnchor;
+    unsigned m_selectedIcon;
+    int m_animation;
+    unsigned m_flags;
+    int m_52;
 };
 
 class CGMapStyleTMC : public CGMapStylePoint {
@@ -22,7 +26,12 @@ public:
     CGMapStyleTexture *acquireIcon(SGMapPointDrawing *drawing, int isOnRoute) __asm__("FUN_0927a11c");
     void releaseIcon(SGMapPointDrawing *drawing, int isOnRoute) __asm__("FUN_0927a0d0");
 
+    void draw(CGMapDrawContext *context, CGMapDrawTargetPtr &result, const CGNamePoint &position, int isOnRoute,
+              int isSelected) __asm__("FUN_09279dcc");
+
 private:
+    int drawSelected(CGMapDrawContext *context, const CGNamePoint &position, const CGNamePoint &offset,
+                     const CGNameColor &color);
     void selectEntry() __asm__("FUN_09279c2c");
 
     unsigned m_entryCount;
@@ -36,7 +45,7 @@ private:
     CGMapStyleTexture m_grayTexture;
     unsigned short m_textureUsers;
     unsigned short m_grayTextureUsers;
-    int m_68;
+    const SGMapStyleShadow **m_shadow;
     int m_isAlwaysColored;
 };
 

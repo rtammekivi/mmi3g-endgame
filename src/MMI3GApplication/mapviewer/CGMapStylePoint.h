@@ -2,6 +2,7 @@
 #define CGMAPSTYLEPOINT_H
 
 #pragma interface
+#include "CGMapDrawContext.h"
 #include "CGMapStyleContext.h"
 #include "CGMapStyleImages.h"
 
@@ -52,6 +53,8 @@ public:
 };
 
 struct SGMapNameImages {
+    CGMapNameIcon *icon(unsigned key, CGMapDrawContext *context) { return m_cache.find(key, context, m_loader); }
+
     int m_reserved;
     int m_loader[2];
     CGMapNameIconCache m_cache;
@@ -97,6 +100,11 @@ struct SGMapPointDrawing {
 
 class CGMapStylePOI;
 
+struct SGMapStyleAnimationFrame {
+    unsigned m_icon;
+    SGMapStylePosition m_anchor;
+};
+
 struct SGMapStylePointEntry {
     unsigned m_from;
     unsigned m_to;
@@ -104,9 +112,22 @@ struct SGMapStylePointEntry {
     unsigned m_icon;
     SGMapStylePosition m_smallAnchor;
     unsigned m_smallIcon;
-    int m_32[9];
+    SGMapStylePosition m_selectedAnchor;
+    unsigned m_selectedIcon;
+    int m_44[4];
+    int m_animation;
+    int m_64;
     unsigned m_flags;
     int m_72;
+};
+
+struct SGMapLayerTable {
+    enum { LayerRouteMessage, LayerMessage, LayerPOI = 6, LayerTopTarget = 9, LayerManeuver = 10, LayerCount = 13 };
+
+    int layer(unsigned kind) const { return kind < LayerCount ? m_layers[kind] : 0; }
+
+    int m_0[40];
+    int m_layers[LayerCount];
 };
 
 class CGMapPointContext {
@@ -146,8 +167,7 @@ public:
     int m_variant;
     int m_60;
     int m_isMonochrome;
-    int m_68[50];
-    int m_layer;
+    SGMapLayerTable m_layerTable;
 };
 
 class CGMapStyle {
@@ -164,6 +184,33 @@ protected:
     int m_isEnabled;
 };
 
+class CGMapSelectedIconPosition : public CGNamePoint {
+public:
+    CGMapSelectedIconPosition(const CGNamePoint &position, const SGMapStylePosition &anchor)
+        : CGNamePoint(position.m_x - anchor.m_x, position.m_y - anchor.m_y)
+    {
+    }
+    ~CGMapSelectedIconPosition() {}
+
+    int m_8;
+};
+
+struct SGMapSelectableAnchor : SGMapStylePosition {
+    SGMapSelectableAnchor(const SGMapStylePosition &anchor)
+    {
+        m_x = anchor.m_x;
+        m_y = anchor.m_y;
+    }
+    ~SGMapSelectableAnchor() {}
+
+    int m_8;
+};
+
+inline CGNamePoint relativeTo(const CGNamePoint &position, const SGMapStylePosition &anchor)
+{
+    return CGNamePoint(position.m_x - anchor.m_x, position.m_y - anchor.m_y);
+}
+
 class CGMapStylePoint : public CGMapStyle {
 public:
     CGMapStylePoint(CGMapPointContext *context);
@@ -177,6 +224,12 @@ public:
     virtual void point12();
     virtual int isContainer();
 
+protected:
+    void drawAnimated(CGMapDrawContext *context, const CGNamePoint &position, CGMapDrawTargetPtr &result,
+                      const SGMapStyleAnimationFrame *frames, unsigned frameCount, unsigned icon,
+                      const SGMapStylePosition &anchor, unsigned overlayIcon, const SGMapStylePosition &overlayAnchor,
+                      const CGNamePoint *containedPosition, unsigned containedIcon,
+                      const SGMapStylePosition *containedAnchor) __asm__("FUN_0927cdfc");
 };
 
 #endif

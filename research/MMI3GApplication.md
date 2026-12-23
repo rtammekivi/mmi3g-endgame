@@ -5104,3 +5104,7 @@ Parked functions, each complete in logic; the number is the differing lines.
   index + 1 < m_heightCount) index++` keeps its index unreduced in the original (`mov r2,r10; mov r10,r0; shll2 r0`)
   and enters at the test. Ours copies the test ahead of the loop, or with the condition in an inline helper enters at
   the test but walks a pointer. Ruled out: `for`, `break` forms, a `next` local, `int` index, `||`, `?:`.
+- `0927a830` (`CGMapStylePOI::drawIcon`): everything matches but one delay slot. The branch for a container style without an
+  entry (`tst r2,r2; bt.s; mov #0,r1`) takes `frames = 0` from its target in the original, ours leaves the slot empty. The
+  rest needs `int` for the inlined container flag with a `bool` local holding it, and constant layers read straight from the
+  layer table. Ruled out: `entry` as a default 0, nested tests, `?:`, an icon helper, `frameCount` set first.
