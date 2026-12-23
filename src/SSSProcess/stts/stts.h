@@ -209,7 +209,8 @@ struct Chan {
     void *reply;
     int f76[2];
     void *connection;
-    int f88[2];
+    int f88;
+    void *parser;
     void *queue;
     int f100;
 };

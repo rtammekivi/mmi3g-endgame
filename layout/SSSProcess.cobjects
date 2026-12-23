@@ -1213,6 +1213,7 @@
 080e4250 src/SSSProcess/stts/ExportChannel_RegisterLocal.c
 080e4348 src/SSSProcess/stts/ExportChannel_Connect.c
 080e4714 src/SSSProcess/stts/ExportChannel_Create.c
+080e4bf4 src/SSSProcess/stts/ExportRemoteWriteThread.c
 080e4dc4 src/SSSProcess/gdmdb/GdmDb_HexDigit.c
 080e4df8 src/SSSProcess/ExportChannel_2045.c
 080e4e6c src/SSSProcess/gdmdb/GdmDb_Reserve.c
