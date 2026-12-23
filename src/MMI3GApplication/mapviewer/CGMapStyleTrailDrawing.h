@@ -159,8 +159,19 @@ struct SGMapTrailRenderer {
     CGMapTrailDevice *m_device;
 };
 
+struct SGMapTrailCamera {
+    const float &scale() const { return m_scale; }
+
+    int m_0[7];
+    float m_scale;
+};
+
 struct SGMapTrailView {
-    int m_0[95];
+    const SGMapTrailCamera &camera() const { return m_camera; }
+
+    int m_0[28];
+    SGMapTrailCamera m_camera;
+    int m_144[59];
     SGMapTrailRenderer m_renderer;
 };
 
@@ -170,6 +181,7 @@ int readPoints(const CGMapTrailGeometry *geometry, unsigned short shape, unsigne
 template <> TGeometryPoint &CHBList<TGeometryPoint>::operator[](int index) __asm__("FUN_09256cc8");
 template <> void CHBList<TGeometryPoint>::insert(int index, int count, const TGeometryPoint *values) __asm__("FUN_09256f60");
 template <> void CHBList<TGeometryPoint>::reserve(int count) __asm__("FUN_09256e54");
+template <> void CHBList<TGeometryPoint>::resize(int count, const TGeometryPoint &value) __asm__("FUN_09256ee4");
 extern template class CHBList<TGeometryPoint>;
 
 class CGMapTrailPointList : public CHBList<TGeometryPoint> {

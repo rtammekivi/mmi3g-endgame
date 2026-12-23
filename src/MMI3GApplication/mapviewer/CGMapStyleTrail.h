@@ -17,6 +17,9 @@ struct TGeometryPoint {
 };
 
 struct SGMapTrailPoint {
+    const int &x() const { return m_x; }
+    const int &y() const { return m_y; }
+
     int m_x;
     int m_y;
     int m_z;
