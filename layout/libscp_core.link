@@ -434,6 +434,7 @@ object holder_free .text 000230f0 00023144
 object hash_name16 .text 00023144 00023174
 object dynstring_namefmt .text 00023174 00023208 .rodata 000486dc 000486ec
 object tracer_deinit .text 00023208 000232c0
+object tracer_init .text 000232c0 00023730 .rodata 000486ec 000486f4
 object tracer_addtraceobject .text 00023730 00023928
 object tracer_settraceobject .text 00023928 00023bd8
 object tracer_gettraceobject .text 00023bd8 00023ca8

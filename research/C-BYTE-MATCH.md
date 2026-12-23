@@ -10601,3 +10601,12 @@ from the final code.
   `found`, `rc`, `index`).
 - A variable that needs `__asm__("" : "+r" (rc))` to reach a register has too few uses: the author kept every call
   result in it (`rc = DeleteKey(...); if (rc == 0)`) where the draft tests the call directly.
+- **`clrt; movt rN` where a zero is needed** (`rN` then stored to several fields): a comparison that cse folded to
+  false sits right in front of the first zero store, and the zero is taken from the T bit instead of the register
+  that already holds 0. It is a second null check the compiler knows the answer to, written as its own `else if`
+  (`if (t == NULL) ret = 1; else if (n == NULL) ret = 1; else { n->count = 0; ...`); in one `||` fold merges the two
+  tests ahead of the branch and the `clrt` dies. `sett; movt` for a 1 is the same with a test known true. An inlined
+  static helper called with an already checked pointer gives this (libscp_core `Tracer_Init`).
+- Two failure tests sharing one `ret = 1` with the success loop behind them: the failure arm is written first
+  (`if (rc != 0) { if (rc != 9) ret = 1; } else { while ... }`); `if (rc == 0) { loop } else if (rc != 9)` puts
+  the arm behind the loop and gives the test its own `ret = 1`.
