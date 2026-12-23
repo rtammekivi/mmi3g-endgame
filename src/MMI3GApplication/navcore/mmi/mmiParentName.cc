@@ -1,4 +1,4 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fno-defer-pop -fno-regmove */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fno-defer-pop */
 #include "mmiLibrary.h"
 
 enum { ANY_LANGUAGE = -1, IS_LOWER_ALLOWED = 1 };
@@ -7,7 +7,11 @@ int readNameLevel(unsigned name, int *level) __asm__("FUN_0827a0f0");
 int readHigherArea(unsigned name, unsigned *area) __asm__("FUN_0827a864");
 unsigned nameInLanguage(unsigned name, int language, int *foundLanguage) __asm__("FUN_08eda050");
 unsigned parentName(unsigned name, int level, int language, int flags) __asm__("FUN_08eda128");
-static inline int isLowerAllowed(int flags) { return flags & IS_LOWER_ALLOWED; }
+
+static inline int isLowerAllowed(int flags)
+{
+    return flags & IS_LOWER_ALLOWED;
+}
 
 unsigned parentName(unsigned name, int level, int language, int flags)
 {
