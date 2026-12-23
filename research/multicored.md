@@ -19,7 +19,9 @@ asm with the C objects of `layout/multicored.cobjects`.
 Halfwords that differ in brackets.
 
 - `starter_expand` `0804e640` (119), `starter_start_pending` `0804f080` (138): drafted, registers and block order
-  differ.
+  differ. In `starter_expand` the firmware keeps both the name length and the changed counter in memory, next to
+  each other behind the 512-byte buffer (zeroed at entry, `changed++` as load, add, store); a `volatile` counter, a
+  two-`int` struct and an array are all worse than the plain locals.
 - `attr_list_read` `08054820` (259), `log_next_buffer` `08042ee0` (170, loop placement), `get_next_outbuff` `08050360`
   (283; `int err = 0` shares the zero).
 - `multicons_output` `08045f40` (130): `r12`/`r13`/`r14` rotated between verbosity address, switched flag and next
@@ -30,7 +32,8 @@ Halfwords that differ in brackets.
   when the first `open` fails with another errno; `r14` is the terminator after the second `open` and after `read`
   fail; the success path writes `log->dir[len] = 0` with a fresh zero. Ours has one zero register, an 8-byte frame
   and `open` in `r14`. Ruled out: two zero-initialised locals (`int`/`char`, any declaration order, used as the
-  terminators per path or as the result), an 8-byte buffer.
+  terminators per path or as the result), an 8-byte buffer, a 64-bit toggle number local set to zero first and
+  stored at the join or in each arm.
 - `console_parse` `08058020` (98): the firmware strength-reduces the command loop (pointers into `names` and
   `handlers`), ours recomputes `commands + i * 4`. Needed: the new length in a local, stored in each arm. Ruled out:
   `for`, `while` and `do` forms, a pointer to `commands`, a local handler pointer, plain `if` traces.
