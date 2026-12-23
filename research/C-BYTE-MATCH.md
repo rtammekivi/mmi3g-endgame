@@ -9385,3 +9385,17 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   lookupState(&m_state, state);` put `&m_state` in r12 and the record in r13 in MMI3GApplication
   `processSeatCapabilities`, where the call as the argument gave them the other way round (parked for several rounds
   on attributes and helper shapes). Try it on every call whose argument is itself a call before anything else.
+- **A parameter kept in one call-saved register and the address of its member in another** (`mov r8,r12; add #28,r12`, the first read still
+  `@(28,r8)`): `const int &status = event.status;` declared after the first call's object, not before it (MMI3GApplication `CGDeviceScanner::processEvent`).
+- **A byte loaded before the word it is combined with**: compute it in its own statement first (`int isLeft = m.dir == 1; e.a = m.twid | isLeft;`).
+- **A separate `extu.b` when a `char` member is passed**: the parameter is `unsigned char`; when a value is read after a call although it stands
+  first in a compare, both sides are `short` and the second is a call result.
+- **A global's address reloaded for the default of a choice**: write `if (c) kind = K; else kind = p->kind;`, not `?:`.
+- **A byte getter that returns `const unsigned char &`** gives the original's load order where a by-value getter loads too early.
+- **Fields read back from memory although they were just stored, from one store on**: that store goes through a reference
+  (`unsigned char &operation = message.opType; operation = value;`); plain member stores let cse forward the values. One spilled variable and swapped
+  call-saved registers all over the function came from this alone (MMI3GApplication `receive()`, 3.5 KB, matched by such single steps).
+- **A spill store in a branch's delay slot instead of before the loads above it**: read the packet through a `const CHeader &header`.
+- **`mov #4,r5; add r14,r5` for the address of a local, where ours copies `r14` first**: the call goes through a reference declared next to the
+  object (`CList added; const CList &services = added;`), not one declared at the call (MMI3GApplication `onNWMCentralRegistryMsg`).
+- **A list `remove` whose index registers are set up in another order**: `while (from < m_count) m_data[to++] = m_data[from++];`, not a `for`.

@@ -2328,8 +2328,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   find-or-insert (`-fno-optimize-sibling-calls`), struct returns through a vcall or a two-pair constructor, and
   small forwarders.
 - Parked:
-  - `08dfcaf4` and `08dfd988` families (14 + 14): GCC keeps the sub-callee `FUN_0809e138` in `r11` (cse) and
-    assigns the parameters other registers; `-fno-function-cse`, a second declaration and `volatile` did not help.
   - `08de656c` constructor family (16): the first stores are scheduled differently (`mov r8,r2; add #16` before
     `mov #0,r3`); an `r0` pin and a laundered offset fix the indexed store but not the order.
   - `08f51f6c` family (7): the vcall block sits after the early return with its own epilogue and uses `r3`/`r2`.
@@ -5075,3 +5073,27 @@ Differences are the number of instructions of the best draft that differ.
 - The bodies layout is wrong for `08da15dc` (event handler of the navigation device listener): the `case` blocks `08da168c..08da1748` are in
   no range. Under `08da90c8` it lists ten more functions that
   start at `08da8824 08da8864 08da887c 08da8894 08da88ec 08da8924 08da89e0 08da8a44 08da8b58 08da9028`.
+
+- `082a2414` (`restartRoute`, 24 lines): the original keeps the address of the local position in `r8` across `readTwidPosition`. Scope, reference,
+  pointer and inline forms, loop forms and `-fno-cse-follow-jumps` were tried.
+- `082ad0f4` (announcement update, 12): in the `UNIT_NONE` case the original clears `isArrival` before `isDistance` but uses the known-zero
+  register for `isDistance`. Statement and case order, chained assignment, flag types and setters were tried.
+
+## MOST subsystem (0x8dd0000-0x8dfffff, `nav/CGMOST*`, `nav/CHBMOST*`, `nav/CGDevice*`)
+
+Parked functions, each complete in logic; the number is the differing lines.
+
+- Constructors: `08defd28` (`CMostHandle`: masks with `0xffff` and copies `this` to `r0`; no GCC 2.95, 3.3 or 3.4 level and no parameter type
+  gives it), `08dd7688` (`CHBMOSTDiagnostics`, 9: the first timer's listener is computed in `r0`).
+- Net block and registry: `08dd7c00` (`findRequest`, 40), `08dd7f44` (`requestNetBlockInformation`, 54), `08dd8144`
+  (`processDeviceInfoResult`, 28: only `r10`/`r11` swapped), `08dd9260` (`onConfigInvalidMsg`, 51).
+- Device scanner: `08ddbe98` (`checkForConflict`, 73), `08ddc308` (`sendConfiguration`, 17: counter and text pointer swap `r10`/`r11`),
+  `08ddcdbc` (`onAnswerFromIgnoredDevice`, 18).
+- Net service wrapper: `08ddf650` (service status event, 15), `08ddf898` (`onSyncInitResourceCompleted`, 6: `r8`/`r9`).
+- Packetizer, monitor and routing: `08de073c` (`checkForPacketizerActions`, 10: `r8`/`r9`), `08de1d14` (`onInicMsg`, 30),
+  `08de3744` (`removeEntries`, 7: a zero store to the key before it is filled, and the operand order of the key compare is
+  `fblockKey != ...`), `08de419c` (`addSession`, 28).
+- MOST message transport: `08df2d68` (`sendMOSTMessageToClient`, 34), `08df2ee0` (`changeInstanceId`, 36), `08df30ac`
+  (`processMOSTMessage`, 35), `08df321c` (`sendMOSTMessageToClients`, 62), `08df3630` (`sendMostMessage`, 22), `08df38a0` (`sendDeviceId`, 7).
+  The header words are built in another order; value, const reference and word helpers, `-fno-regmove`, `-fno-gcse`, `-O2` and
+  `-fforce-addr` were tried.

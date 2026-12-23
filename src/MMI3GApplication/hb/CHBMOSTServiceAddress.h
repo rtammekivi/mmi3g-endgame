@@ -16,6 +16,7 @@ struct CHBMOSTServiceAddress {
     unsigned short deviceId() const { return m_deviceId; }
     void setContextId(unsigned short contextId) { m_contextId = contextId; }
     void setFBlockKey(unsigned short fblockKey) { m_fblockKey = fblockKey; }
+    void setInstance(unsigned short instance) { m_fblockKey = (instance & 0xff) | (fblock() << 8); }
     void setDeviceId(unsigned short deviceId) { m_deviceId = deviceId; }
 
     unsigned short m_contextId;
@@ -34,6 +35,7 @@ public:
 
     int count() const { return m_count; }
     CHBMOSTServiceAddress &at(int index) __asm__("FUN_08085cd4");
+    const CHBMOSTServiceAddress &at(int index) const __asm__("FUN_08063eb0");
     int find(const CHBMOSTServiceAddress &address) const __asm__("FUN_08066430");
     CHBMOSTServiceAddressList &operator=(const CHBMOSTServiceAddressList &other) __asm__("FUN_08063528");
     int insert(const CHBMOSTServiceAddress &address) __asm__("FUN_080648f0");
