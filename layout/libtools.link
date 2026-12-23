@@ -613,6 +613,7 @@ object io_line_get .text 0001b71c 0001bc04
 object io_line_put .text 0001bc04 0001c000
 object io_seek_buffered .text 0001c000 0001c0ec
 object io_tell .text 0001c0ec 0001c134
+object io_header_get .text 0001c134 0001c5a0
 object io_header_set .text 0001c5a0 0001c670
 object io_fmt_getset .text 0001c670 0001c7c4
 object io_fmt_endian .text 0001c7c4 0001c810

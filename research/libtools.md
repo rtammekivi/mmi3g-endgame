@@ -68,14 +68,6 @@ firmware file.
   stub with a `noinline` declaration and an `__asm__ volatile ("")` body (without it GCC drops calls whose result
   is unused); one called through the PLT (`StarRecSCF_CheckNextLine`, `GetKeyInfo`) is a global stub with the real
   prototype.
-- `StarRec_IoHeaderGet` (`0x1c134`): the draft is 485 halfwords off (93 real lines). Read from the firmware: frame of
-  284 bytes with `line[200]` at 0, `major[20]` at 200, `minor[20]` at 220 (`= {0}`, plain `memset`), `c` at 240, the
-  three out-parameters at 244/248/252, the inlined copy of the handle at 256 and the parser's `line`, `n`, `rc`, `hd`,
-  `pos`, `state` at 260..280; `k` in r8, the read result in r9. The buffer fill and the BOM detection come after the
-  stores of the handle copy and `c = 0` and before `(rc == 0) & (h != 0)`; `done` is a `_Bool` (`(c == '\n') & !done`,
-  loop `(rc == 0) & !done`); the parse loop is `while (state != 5 && rc == 0 && pos < n)`. Ruled out: the preparation
-  merged into the header reader, or called from it as a nested inline (both near 290 real lines, the handle stays in
-  r13 and the `name` slot is reloaded).
 - `StarRec_ANS_Encoder_Encode` (`0x3559c`): a draft has the right size and 745 of 1112 halfwords off. Settled: the
   argument checks are an `else if` chain like the decoder's; four inlined helpers, the frame-count writer (an `else if`
   chain on `h`, `dst`, `n`, then `found`, `rc`, `bit` and `nbits = bit + 1`, the test as `m = 1u << bit; if (n & m)`),

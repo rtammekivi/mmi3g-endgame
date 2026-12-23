@@ -10736,4 +10736,16 @@ from the final code.
   everything live there, the test reads r0 after the register copy pass and the set is deleted. Which temporaries
   were live at that call tells which call it was (libtools SCF key store).
 - cse turns `v = f(); k = v;` into `k = f()` when the copy follows the call directly, whatever is tested afterwards.
-
+- **A parameter in the frame where ours has it in a callee-saved register (or the reverse), same code otherwise**:
+  count what global needs. Priority is `floor_log2(refs) * refs / live length`, so two more references can lift a
+  pseudo over several others. References the final code does not show come from a tail written in both arms of an
+  `if` (`if (state == 0) { ...; if (rc == 0) TAIL; } else TAIL;`): both copies count at allocation, crossjumping
+  merges them after reload, and the arm that already holds a tested value jumps into the middle of the kept copy
+  (`bra` with the `cmp/eq` in its delay slot). The copies merge only when they are insn-identical: a pointer both
+  assign must be one variable of the function (global, so it gets its register after the block's temporaries),
+  not one per copy (libtools `StarRec_IoHeaderGet`).
+- `a[k++] = v` and `{ a[k] = v; k++; }` give the address operands in the other order: the same `mov.b r1,@(r0,r8)`
+  in the listing, base and index swapped in r0, and stores that look identical do not crossjump.
+- A store in the delay slot of the branch that tests a value loaded before it: the load stands before the stores in
+  the source (`int fill = h->buf->w16; Io *p = h; int c = 0; if (fill != 0)`), dbr does not move a store over a load.
+- `if (a == 0 && p != 0)` on two locals becomes one branchless test; two branches are `if (a == 0) { if (p != 0)`.
