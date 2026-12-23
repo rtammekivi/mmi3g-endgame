@@ -5320,8 +5320,9 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   - `08f0aa88` (`fillLinkTarget`), 292 against 291, 33 lines with a function-local static loader and unsigned directions: the firmware builds the
     address of the link attributes from the frame, here it is derived from the link pointer. Ruled out: the reference declared at every
     scope, inline accessors by pointer and reference, casts, a pointer to the link.
-  - `08f0db24` (`CLwtBlockTable::add`), 80 against 82, 36 lines with a pointer to the hash head; `short hash` gives 80 but an `exts.w`.
-    Ruled out: statement orders, types of the index and the next block, `if` for the collision count.
+  - `08f0db24` (`CLwtBlockTable::add`), 80 against 80, 6 lines with `m_collisions += (entry.m_next = m_hashes[hash]) != -1`: the firmware stores
+    `m_collisions` first and `m_next` after `result = 1`. A `next` local gives that order but moves the hash and the index to other registers.
+    Ruled out: statement orders, types of the hash, the index and the next block, inline helpers, a pointer to the hash head, direct `m_blocks[m_amount]`.
 
 ## Map style and name functions (0x927-0x928, `mapviewer/`)
 
