@@ -168,3 +168,58 @@ void CLimSDSPrepareList::sendErrorMessage(unsigned number)
         commitResult(m_size);
     }
 }
+
+int CLimSDSPrepareList::handleRequest(const SLimMostRequest *request, SLimJob *job)
+{
+    int result = 0;
+    SLimLwtData *data = job->m_data;
+    job->m_request->m_type = 4900;
+    copyLitText(data->m_path, request->m_8, sizeof(data->m_path));
+    data->m_kind = 12;
+    if (job->m_filter.getState() == 1) {
+        if (job->m_hasName) {
+            int isExact;
+            if (job->m_isExact)
+                isExact = 0;
+            else
+                isExact = 1;
+            sortNames(job, isExact, 1);
+        }
+        data->m_kind = 13;
+        if (job->m_isNear) {
+            data->m_flags |= 4;
+        } else if (job->m_isExact) {
+            data->m_flags |= 2;
+            switch (job->m_order) {
+            case 2:
+                data->m_flags |= 8;
+                break;
+            case 1:
+                data->m_flags |= 0x108;
+                break;
+            case 3:
+                data->m_flags |= 0x18;
+                break;
+            }
+        } else if (job->m_isSorted) {
+            data->m_flags |= 0x208;
+        }
+    }
+    data->m_number = 0;
+    if (job->m_filter.has(123)) {
+        char text[8];
+        job->m_filter.getText(123, text, sizeof(text));
+        sscanf(text, s_number, &data->m_number);
+    }
+    if (job->m_filter.has(518)) {
+        data->m_nameFlags |= 1;
+        if (job->m_filter.has(519))
+            data->m_nameFlags |= 2;
+    }
+    fillLwtData(job, data);
+    if (!sendRequest(job)) {
+        navTrace(&limTrace, 0, s_sendError);
+        result = -1;
+    }
+    return result;
+}
