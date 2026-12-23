@@ -11178,3 +11178,17 @@ from the final code.
   higher register. One `else if` arm with its own `ret = 3` per failing call in the outer function, and
   `int ret; ... ret = 0;` as a statement in the inlined helper, swapped `r10`/`r11` back (libscp_core
   `SSSMonitor_Init`). A statement that the failure paths skip belongs inside the last `else`, not after the chain.
+- **Working order for a large function**: locals declared in the order of their frame slots, then the callee-saved
+  registers, then the first scratch register that differs. Reload registers rotate through the whole function in
+  statement order, so one wrong statement turns everything after it and fixing the first difference fixes the rest.
+  Apply single edits and keep each only when the aligned diff falls; many at once disturb the allocation (SSSProcess
+  `StarRecPhone_ToModels`, `SearchNet_Link`).
+- **A variable wins a register it should not have (or loses it)**: priority is `floor(log2(refs)) * refs / live length`.
+  One `ret = 6` per call in an else-if chain is cross-jumped to the code of an `||` chain but multiplies the references of
+  `ret`; one variable reused for several jobs raises it, one `int i` per block lowers it (SSSProcess `DsrF_StartRecog`).
+- **A redundant copy or range check of an inlined helper**: tests the caller has already made vanish, but the pairing of the
+  `||` operands that remain (`movt; or`) still shows the order of the helper's checks (SSSProcess `GdmRes_Lookup`).
+- **Two zero stores the scheduler keeps in the wrong order**: two locals of the same pointer type depend on each other
+  through their alias set; declaring one `char *` instead of `void *` breaks the chain (SSSProcess `StarRecPhone_ToModels`).
+- **Operands of an address `add` swapped (`base + index` against `index + base`)**: write `p[i].a` and `p[i].b` in full
+  instead of taking a pointer `q = &p[i]` first; cse finds the shared address itself (SSSProcess `SearchNet_Link`).

@@ -1,10 +1,16 @@
 #include "callback.h"
 
+union GCFValue {
+    struct GCFFV *list;
+    const char *str;
+    int number;
+};
+
 struct GCFFV {
     struct GCFFV *next;
     int f4[3];
     int type;
-    void *value;
+    union GCFValue value;
 };
 
 struct GCFMessage {

@@ -44,7 +44,7 @@ int BuildAndSendGetRecResultResp(void *cdispatcher, unsigned int status, struct 
             else if (GCFStruct_GetNextFV4Name(gcf->values, s_081438b8, &list) != 0)
                 ret = 0;
             else {
-                list->value = 0;
+                list->value.list = 0;
                 list->type = 5;
             }
         }

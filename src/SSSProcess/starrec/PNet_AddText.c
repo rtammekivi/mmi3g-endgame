@@ -38,7 +38,7 @@ int PNet_AddText(struct PNet *net, char *text, int separate, int language, unsig
     item->f20 = 0;
     item->f24 = other;
     alt = net->altCount - 1;
-    item->f28 = (int)span;
+    item->scores = span;
     *PNet_GetAlt(net, alt) = net->textUsed - 1;
     if (StarRec_PAL_strlen(text) != 0) {
         if (language >= 0) {
