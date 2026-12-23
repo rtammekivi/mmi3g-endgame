@@ -7,7 +7,7 @@ extern const CHBTraceInfo traceCreate __asm__("d_09d8a82c");
 extern const char workerThreadName[] __asm__("s_09a0f5c0");
 
 CGTmcRenderer::CGTmcRenderer()
-    : m_40(0), m_hasNewRoads(0), m_hasNewSigns(0), m_thread(workerThreadName, 1), m_source(0), m_styles(0)
+    : m_version(0), m_hasNewRoads(0), m_hasNewSigns(0), m_thread(workerThreadName, 1), m_source(0), m_styles(0)
 {
     CHBTrace trace(&traceCreate);
 }
