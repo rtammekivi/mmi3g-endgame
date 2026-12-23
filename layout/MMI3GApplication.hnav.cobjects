@@ -8931,6 +8931,7 @@ split src/MMI3GApplication/tuner/CTIMTunerAttribute_set.cc
 split src/MMI3GApplication/tuner/CTIMTunerPresCtrl_ctor.cc
 split src/MMI3GApplication/tuner/CTIMTunerPresCtrl_debugCommand.cc
 split src/MMI3GApplication/tuner/CTIMTunerPresCtrl_messageList.cc
+split src/MMI3GApplication/tuner/CTIMTunerPresCtrl_dateTime.cc
 split src/MMI3GApplication/tuner/CTIMTunerList_insert.cc
 split src/MMI3GApplication/telephony/CSGTelephonyClientBaseBTImpl.cc
 split src/MMI3GApplication/telephony/CSGTelephonyClientBaseImpl_convert.cc

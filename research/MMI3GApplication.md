@@ -2803,28 +2803,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
 ## Tuner presentation controllers and telephony (0x8990000-0x89affff)
 
-- `089a446c` (`CTIMTunerPresCtrl::updateDateTime`): the original forms `&time.m_minute` in `r5` before it loads `m_minute`
-  and keeps `timeChanged` in `r4`; ours swaps `r4`/`r5`. The last call needs `int sent = 1; sent &= attribute.send(0, -1);`,
-  the two validity tests separate `if`s. Ruled out: operand order, by-value, by-reference and pointer getters, `== 1`/`> 0`
-  tests, `bool`/`unsigned` flags, all declaration orders.
-  Retry 881 (rewritten from the listing, 14 lines): both validities are read into locals before the first test (date
-  validity, date reference, time validity, time reference; any other order costs 2 to 30 lines). `&time.m_minute` is gcse's
-  own pseudo for the minute compare and the `!= 0` test (3 references over 52 instructions), `timeChanged` has 4 over 98.
-  Global alloc hands out `r7`, `r6`, `r5`, `r4` in priority order: the firmware ranks the address above `timeChanged`,
-  ours below. The firmware also copies the `cmp/pl` of `dateChanged` into the slots of both branches before it, ours
-  fills neither: with `timeChanged > 0` predicted 79% true (positive-value heuristic) the delay-slot pass tries the
-  fall-through first and takes the minute load as an annulled slot, which prints as an unfilled branch. The firmware
-  tried the target first, so its branch past the minute test had a probability of 50% or more: no heuristic matched,
-  so the compare was not yet `x > 0` against a constant when probabilities were set. None of 441 plain variants fills
-  it. An inline `bool isSet(int flag) { return flag > 0; }` for the time flag does (9 lines: the test of a `bool`
-  temporary gets no prediction), but combine then knows the flag is 0 or 1 and merges the pair into `tst` instead of
-  `cmp/pl`; the `r4`/`r5` order stays. Ruled out with the helper: `int`, reference and narrow parameters, `if`/`return`
-  and `?:` bodies, `++`, `+= 1`, `|= 1` and `= true` for the flags, `bool`, `signed char` and `short` flags, the helper
-  for the date flag too (3 lines worse). Ruled out without it: 18 spellings of the test (`0 <`, `!(<= 0)`, `== true`,
-  `?:`, casts, `-x < 0`), pointer-typed flags (folds to `tst`). Ruled
-  out: 162 spellings of the minute and hour compares (members, getters, a reference local, swapped operands), 64 ways
-  to set the two flags (`if`, `if`/`else`, `?:`, the condition itself, inverted, `++`), the reference locals in three
-  places, the condition as an early `return`, with De Morgan, as an `int` local, with `!= 0` and `>= 1`.
 - `089995fc` (`CTelephonyActionHandlerImpl::check_lockState`): in the `else` path the original reloads the device's status
   pointer from `m_device`, ours keeps it from the first test. A `volatile` read of the pointer in both blocks leaves only the
   schedule of the validity load. Ruled out: device and status locals and references, getters, reassigned status pointer.

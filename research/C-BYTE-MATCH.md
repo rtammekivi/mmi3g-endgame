@@ -10775,3 +10775,8 @@ from the final code.
   jump bypass threads an edge only into a block of one compare insn and the jump. `!(failed & 1)` is two insns at that
   point (and, compare), combine makes them the `cmp/pl` later. `!failed`, `== 0`, `!= 1` and `< 1` on `int`, `bool`
   and `unsigned char` flags are all threaded (`083c6e68`).
+- **`cmp/pl` on a 0/1 flag with the branch's delay slot filled from its target, ours unfilled**: `flag > 0` gets the
+  positive-value prediction (79% true), `flag == 1` the equality one (29% true); combine makes both the same `cmp/pl`.
+  The probabilities also set the block frequencies that rank pseudos for global alloc, so the spelling can swap two
+  registers far from the test. Sweep `> 0`, `== 1`, `!= 0` and the plain flag on every use, and `(a == 1 && b == 1)`
+  against `(a & b)` for a pair, before declaration orders (`089a446c`).
