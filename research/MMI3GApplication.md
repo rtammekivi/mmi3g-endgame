@@ -3508,15 +3508,6 @@ Parked:
 - `080ea038` (send message headers): one instruction, a dead `mov #-7,r0` in the prologue, a mask the loop pass moved out before combine
   dropped its use. The flag byte is `(i == 0) | (last ? 2 : 0)`. Ruled out: `(flags & ~6) | 2` on char, int and unsigned locals, 1, 2 and
   7 bit fields, a local struct or union.
-- `08f7898c` (`CSmsPdu::findElement`): only the registers of `count` (r7) and `position` (r6) are swapped. Ruled out: signed
-  and unsigned types of both, declaration order, `for` and `while`, one or two additions, element pointer reused or stepped.
-  Retry 881e: a search over 4992 sources (both declaration orders, `int`/`unsigned` for each, `while`/`for`/`do`, the
-  length as member, `unsigned char` or `unsigned` local, both element forms, `count++`/`++count`, five forms of the
-  advance, both operand orders of the test) gives the same six lines every time: the swap is not in these shapes.
-  A second search (1920 sources: the six orders of count, position and a length local, the length as `unsigned`, `int`,
-  `unsigned char` or the member, four forms of the advance, `for`, a reversed test, a result variable with `break`)
-  ends at the same six lines.
-
 - `08f8a608` (`dumpAttributes(int role)`, Bluetooth DevCtrl test): two pairs differ, both before a call to `08f8893c`: for the
   connections count and the passkey device the firmware sets `r4` (state) first and loads `r8` in the delay slot, ours
   the other way round. Everything else matches with one shared `int state` read before each `const T &` attribute.

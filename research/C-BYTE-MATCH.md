@@ -9632,3 +9632,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `long long` member. An array of two words has DImode, so no union is needed.
 - A `memset(this + n, 0, 16)` between two member constructors of a constructor is a member struct whose inline
   constructor clears itself (`memset(this, 0, sizeof(*this))`).
+- Two loop variables with the same reference count in each other's register (`count` r6 / `position` r7 against
+  r7 / r6): equal priorities go to the lower pseudo number, and a pseudo gets its number at the declaration, its
+  live length from the first assignment. `int count; unsigned position = 0; count = 0;` gives `count` the lower
+  number and both the same length (56 insns each; `int count = 0;` first makes it 58 against 54, the other order
+  hands the tie to `position`). Declaration order alone cannot produce this, so searches over orders miss it.

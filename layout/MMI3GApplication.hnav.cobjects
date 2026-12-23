@@ -7053,6 +7053,7 @@ split src/MMI3GApplication/sms/CSmsSubmitPdu.cc
 split src/MMI3GApplication/sms/CSmsDeliverPdu.cc
 split src/MMI3GApplication/sms/CSmsTextPdu.cc
 split src/MMI3GApplication/sms/CSmsPdu.cc
+split src/MMI3GApplication/sms/CSmsPdu_findElement.cc
 split src/MMI3GApplication/sms/CSmsAddress.cc
 split src/MMI3GApplication/sms/CSmsSubmitMessage.cc
 split src/MMI3GApplication/sms/smsMessageType.cc
