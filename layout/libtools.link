@@ -558,6 +558,7 @@ object bstr_readchar .text 00017ddc 00017e58
 object bstr_readheader .text 00017e58 00017f70
 object bstr_readchunk .text 00017f70 000180b4
 object bstr_scan_block .text 000180b4 00018264
+object bstr_load_header .text 00018264 00018640
 object bstr_writeint32 .text 00018640 000186f0
 object bstr_endblock .text 000186f0 000187d4
 object bstr_startblock .text 000187d4 000188d8

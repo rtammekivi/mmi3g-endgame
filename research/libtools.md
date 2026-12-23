@@ -72,8 +72,6 @@ firmware file.
   stub with a `noinline` declaration and an `__asm__ volatile ("")` body (without it GCC drops calls whose result
   is unused); one called through the PLT (`StarRecSCF_CheckNextLine`, `GetKeyInfo`) is a global stub with the real
   prototype.
-- `FUN_00018264` (BStr header reader): size right, 4 halfwords differ: the load of `h->w24`/`h->start` into r5 comes before
-  `mov r14,r6` in the two `bstr_header_crc` calls. Inline helpers around the version test or the call are worse.
 - `StarRec_SRC_Write_process` (`0x23b6c`): size right, 14 halfwords differ: the two loads of r7 and `add #4,r15` are
   scheduled in another order.
 - `FUN_0001ab94` (Io text header writer): 12 halfwords differ: `i` and `n` swap r11/r13. Its object would own `.rodata`
