@@ -166,6 +166,7 @@ object set_level_param .text 0001b95c 0001bb20
 object get_level_param .text 0001bb20 0001bbf8
 object follow_range .text 0001bbf8 0001bcb8
 object track_level .text 0001bcb8 0001bd98
+object band_extend .text 0001bd98 0001c008
 object row_view_new .text 0001c2e0 0001c448
 object release_reader .text 0001c448 0001c4e4
 object check_match .text 0001c4e4 0001c5a8 .rodata 0003aecc 0003af4c

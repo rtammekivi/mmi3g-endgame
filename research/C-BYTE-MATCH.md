@@ -10620,3 +10620,10 @@ from the final code.
 - **A load in the delay slot where the firmware has the multiply that uses it** (`bt.s; fmul fr4,fr5` against `bt.s;
   fmov @r4+,fr5`): dbr takes the nearest insn ahead of the compare, so the product was written before the clamp that
   branches (`v = tab[i] * g; d = MAX(d, 0.0f);`), not after it (libsse `0x17b60`).
+- **A pseudo one insn short of its place in global's order** (`2/11` where `2/12` is needed, read from "used N times
+  across M insns" in `.lreg`): the lengths are counted at the life pass, before combine, so a copy that combine or the
+  allocator removes still counts. `short from = r->from; ... for (k = from; ...)` put one more insn (the sign extension
+  into `k`) inside the range of a pointer read just before it, with no change to the code (libsse `band_extend`).
+- **Which of two independent insns fills the delay slot of a loop guard** (`bt.s skip` with a load, ours with a
+  store): sched2 breaks the tie by source order and dbr takes the last one, so the statement the firmware has in the
+  slot is the later one in the source (`a[j] = 0.0f; w = r->w;`, libsse `band_extend`).
