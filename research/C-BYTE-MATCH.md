@@ -10224,3 +10224,6 @@ from the final code.
   loop: `i = 0; if (i < n) { const float *g = o->w; for (; i < n; i++) {...} }` (libsse `synthesize`).
 - **The reload register of a `bsrf` or the next load off by one** (`r1`/`r2` for our `r0`/`r1`) after a call whose
   result is unused: declare the callee `int`, not `void` (libsse `synthesize`, the call of `0x26a4c`).
+- **A static function another object needs by direct `bsrf`** while its own file reaches it by a `braf` sibcall: keep it
+  `static` and add `extern int other_name(...) __attribute__((alias("name")));` after it; no bytes change (libsse
+  `numeric.c`, `read_value.c`).

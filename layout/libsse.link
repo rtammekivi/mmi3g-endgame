@@ -177,6 +177,7 @@ object int_to_text .text 00020010 00020100
 object table_lookup .text 00020b7c 00020bb4 .rodata 0003b1b4 0003b1f4
 object numeric .text 00020bb4 00020c5c
 object hex_parse .text 00020c5c 00020d0c
+object read_value .text 00020d0c 0002153c
 object index_get .text 0002153c 00021580
 object format_list .text 00021638 000217d8 .rodata 0003ce78 0003ce7c
 object export_rate_pair .text 000217d8 00021958
