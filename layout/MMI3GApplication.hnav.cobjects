@@ -6169,6 +6169,7 @@ split src/MMI3GApplication/lwt/CLwtPoiRouteSearcher_ctors.cc
 split src/MMI3GApplication/lwt/CLwtPoiSearcher_position.cc
 split src/MMI3GApplication/lwt/CLwtPoiGeoSearcher_dtor.cc
 split src/MMI3GApplication/lwt/CLwtPoiResultList_findName.cc
+split src/MMI3GApplication/lwt/CLwtSpellChars_getSpellChars.cc
 split src/MMI3GApplication/nav/CLwtGeoIndexSearch_dtor.cc
 split src/MMI3GApplication/nav/CNavRISegmentInfo_getters.cc
 split src/MMI3GApplication/nav/CRGOptionAccess_dtor.cc
