@@ -10713,7 +10713,11 @@ from the final code.
   overwritten. Insns of equal priority keep their source order there.
 - The `-1` of several `x != 0` values is one pseudo when cse can follow from one to the next. Its references add up, and
   at `-Os` the allocation priority is `floor_log2(refs) * refs / live length`, so it can take the last callee-saved
-  register from a variable and is then loaded per use anyway. One insn more or less in either life decides it.
+  register from a variable and is then loaded per use anyway. One insn more or less in either life decides it, and
+  the insn can be in another arm: `rc = 0; if (f(in, ...) != 0) rc = E;` has the `mov #0` in `in`'s life, `r = f(in,
+  ...); rc = 0; if (r != 0) rc = E;` does not, and the firmware's `mov #0` behind the call's `tst` says which. Two
+  variables that swap registers are often one such insn apart as well (`buf = h->obuf; q = &h->s;` against the
+  reverse); the `Register N used ... across M insns` lines of the lreg dump give both numbers (libtools SRC write).
 - An `if` without `else` lets cse carry equalities past it (`q == m`: one `add` for both); an `if`/`else` join stops
   them (both pointers advanced separately). `else x = 1;` is moved to the end of the block ahead of the branch by ce2,
   so a `mov #1` that an earlier insn already uses was a real assignment before the `if`. Both at once (the join and
