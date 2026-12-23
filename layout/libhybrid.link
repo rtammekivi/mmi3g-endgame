@@ -267,6 +267,7 @@ object vgcontextcreate .text 0002af58 0002b424
 object vgapicontext .text 0002b424 0002bda0
 object vgbackend .text 0002bda0 0002c720
 object vgimage .text 0002c720 0002cb60
+object vgmipmap .text 0002cb60 0002d034 .rodata 00048e2c 00048e38
 object vgmath .text 0002d034 0002d1f8
 object vgrecip .text 0002d1f8 0002d2f0
 object vgpointmid .text 0002d2f0 0002d514
