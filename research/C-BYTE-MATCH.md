@@ -9653,3 +9653,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   Test the byte as `(signed char)byte != -1` (same `cmp/eq #-1,r0`) and the local's `extu.b` stays in the arm; with
   `int high = other << 8;` declared before it the loads come in the firmware's order and the `or` lands in the byte's
   register.
+- Flags of a chain of checks rotating through callee-saved registers (first and third in r10, second in r11 in the
+  firmware): before searching types and extra references, count the variables. Two registers for three flags is one
+  variable used twice (`bool error = false; if (a || b) error = true; bool second = false; if (error || c) second =
+  true; error = false; if (second || d) error = true; ... if (error || result)`): its six references put it ahead of
+  everything else, which three separate flags can only imitate with a store that leaves code behind. A matched sibling
+  with the same call sequence (`startThread` in `HBTimerServerCreate.cc`) shows the shape; look for one first.

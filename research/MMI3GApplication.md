@@ -3947,15 +3947,6 @@ Parked functions, with the best attempt and what was ruled out:
   first byte or the whole tag, a `*p++` chain, `+` for `|`, `*endTag`, a never-running loop before the call or after the local
   (20 lines worse), a packed-struct read (other registers); the expected tag in a local moves the first byte up but holds the
   tag in r2 across the reserve.
-- `0807e4a8` (`startHeapCheck`): all instructions match, only two registers are swapped (12 lines): the flag of the first and
-  third test belongs in r10, the second one's in r11. Shape: `if (error || (result = pthread_attr_...()) != 0) second = 1;` as
-  in `HBTimerServerCreate.cc`, last test `error || (error = result)`. With a plain `error || result` the registers are right
-  but the test becomes an `or`. Flag types, separate flags and references to the semaphore ruled out.
-  Retry 881e: with three `bool` flags declared where they are tested and `third || (third = result)` as the last test all
-  registers are right (flags r10/r11/r10, semaphore address r12), but the conversion of `result` to `bool` stays as four
-  instructions (`mov #-1,r1; negc; extu.b; tst`). Every form without that store (`third || result`, `rejected(result)`,
-  `result = result`) rotates the three registers, and `int` flags give the `or` or the swap. So the flag needs one more
-  reference than a plain test gives it. Searched: 7776 two-flag forms, 2880 three-flag forms, 1372 type combinations.
 - `08071a84` (`CHBProxyMux::proxy(name, known)`): the format string of the failed check and the index searched for in the other
   arm have separate stack slots (268 byte frame), ours share one (256); `known` is tested without `extu.b`, which only
   `(address == noThread) ^ 1` gives. 30 forms tried (temporaries, early return, inline report and lookup helpers).
