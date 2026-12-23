@@ -3654,7 +3654,7 @@ int hddMgrDevctlHandler(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *o
             value = HDDMGR_STATE_NOT_CHECKED;
             if (hddMgrCheckCtl.f36 != 0 && hddMgrFsmState.checksDone == 0) {
                 value = HDDMGR_STATE_CHECKING;
-                flags = (unsigned)hddMgrCheckCtl.arg;
+                flags = hddMgrCheckCtl.mask;
             } else {
                 flags = hddMgrFsmState.checkMask;
                 value = hddMgrFsmState.checksDone ? HDDMGR_STATE_CHECKED : HDDMGR_STATE_NOT_CHECKED;

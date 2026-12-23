@@ -1,14 +1,20 @@
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
+#include <atomic.h>
 #include <pthread.h>
+#include <sys/mount.h>
+#include <sys/stat.h>
 #include <sys/statvfs.h>
 #include "hddmgr.h"
+#include "confparser.h"
+#include "fsm.h"
+
+extern fsm_t hddMgrFsmState __asm__("d_0805691c");
 
 void *helperDiskCheckThread(void *arg) __asm__("FUN_08048fac");
 
-int helperPerformDiskChecks(void *arg, hddmgr_ctl_t *ctl) __asm__("FUN_08048db4");
-int helperPerformDiskChecks(void *arg, hddmgr_ctl_t *ctl)
+int helperPerformDiskChecks(unsigned mask, hddmgr_ctl_t *ctl)
 {
     pthread_attr_t attr;
     pthread_t tid;
@@ -23,7 +29,7 @@ int helperPerformDiskChecks(void *arg, hddmgr_ctl_t *ctl)
         hddMgrLogError(0, "helperPerformDiskChecks: error locking mutex <%s>", strerror(err));
         return EINVAL;
     }
-    ctl->arg = arg;
+    ctl->mask = mask;
     ctl->f0 = 0;
     ctl->f12[0] = 0;
     ctl->f12[1] = 0;
@@ -43,7 +49,6 @@ int helperPerformDiskChecks(void *arg, hddmgr_ctl_t *ctl)
     return ret;
 }
 
-int helperGetDiskChecksState(hddmgr_ctl_t *ctl) __asm__("FUN_08048e90");
 int helperGetDiskChecksState(hddmgr_ctl_t *ctl)
 {
     int state;
@@ -63,12 +68,11 @@ int helperGetDiskChecksState(hddmgr_ctl_t *ctl)
     return state;
 }
 
-void *helperGetArg(hddmgr_ctl_t *ctl) __asm__("FUN_08048f10");
-void *helperGetArg(hddmgr_ctl_t *ctl)
+unsigned helperGetArg(hddmgr_ctl_t *ctl)
 {
     if (ctl == NULL)
-        return (void *)-1;
-    return ctl->arg;
+        return -1;
+    return ctl->mask;
 }
 
 int helperSetDiskCheckThreadState(hddmgr_ctl_t *ctl, int state) __asm__("FUN_08048f28");
@@ -120,6 +124,100 @@ int helperLoadBitmaps(hddmgr_ctl_t *ctl)
             p = p->next;
         } while (p != NULL);
         ret = (loaded == 0) * 2;
+    }
+    return ret;
+}
+
+int helperRemount(int set, unsigned *mode, const char *path) __asm__("FUN_08049818");
+int helperRemount(int set, unsigned *mode, const char *path)
+{
+    struct stat st;
+    hddmgr_t *mgr = &hddMgr;
+    struct hddmgr_part *p;
+    fsm_t *fsm = &hddMgrFsmState;
+    int ret;
+    unsigned bit = 1;
+    unsigned flags;
+    int mflags;
+    int n;
+    int err;
+
+    if ((ret = path == NULL ? EINVAL : mode == NULL ? EINVAL : ENOENT) == EINVAL)
+        return ret;
+    ret = ENOENT;
+    if (mgr->f4a8[0].parts != NULL) {
+        p = mgr->f4a8[0].parts;
+        do {
+            if (p->dir != NULL && (n = strlen(p->dir)) != 0 && strncmp(path, p->dir, n) == 0) {
+                ret = EOK;
+                break;
+            }
+            bit <<= 1;
+            p = p->next;
+        } while (p != NULL);
+    }
+    if (ret != EOK)
+        return ret;
+    if (p == NULL)
+        return EINVAL;
+    n = 0;
+    while (n < 3) {
+        if (stat(p->dir, &st) == -1) {
+            if (errno != ENOENT)
+                hddMgrLogWarning(0, "helperProcessRemountRequest: stat on <%s> failed with <%s>", p->name,
+                                 strerror(errno));
+        } else {
+            atomic_clr(&p->flags, 4);
+            hddMgrLogInfo(0, "Present path <%s>", p->dir);
+            break;
+        }
+        n++;
+        ret = errno;
+    }
+    if (ret == ENOENT) {
+        hddMgrLogWarning(0, "Not mounted path <%s>", p->dir);
+        atomic_clr(&p->flags, 2);
+    }
+    flags = p->flags;
+    if (set == 0) {
+        *mode = flags & 1;
+    } else if (set == 1) {
+        n = *mode & 1;
+        mflags = (p->mflags & ~_MOUNT_READONLY) | (n ^ 1);
+        if (flags & 2)
+            mflags |= _MOUNT_REMOUNT;
+        ret = mount(p->name, p->dir, mflags, p->type, p->data, p->datalen);
+        if (ret == -1) {
+            hddMgrLogError(0, "Failed (re)mount of <%s> to <%s>, type <%s>, mode <%s>; with <%s>",
+                           p->name != NULL ? p->name : "", p->dir != NULL ? p->dir : "",
+                           p->type != NULL ? p->type : "", mflags & _MOUNT_READONLY ? "r/o" : "r/w", strerror(errno));
+        } else {
+            if (!(mflags & _MOUNT_REMOUNT))
+                atomic_set(&p->flags, 2);
+            if (!(mflags & _MOUNT_READONLY))
+                atomic_set(&p->flags, 1);
+            else
+                atomic_clr(&p->flags, 1);
+            hddMgrLogInfo(0, "%sMounted of <%s> to <%s>, type <%s>, mode <%s>", mflags & _MOUNT_REMOUNT ? "Re" : "",
+                          p->name != NULL ? p->name : "", p->dir != NULL ? p->dir : "",
+                          p->type != NULL ? p->type : "", mflags & _MOUNT_READONLY ? "r/o" : "r/w");
+        }
+        if (!(mflags & _MOUNT_REMOUNT) || (n & 1)) {
+            if ((err = pthread_rwlock_wrlock(&fsm->lock)) != EOK) {
+                hddMgrLogError(0, "Remount: Can't acquire write lock.");
+                return err;
+            }
+            fsm->checkMask &= ~bit;
+            if (n) {
+                fsm->checkMask |= bit;
+                if ((err = eepromWrite(fsm->checkMask)) != EOK)
+                    hddMgrLogError(0, "ERROR <%s> writing EEPROM data (dirty bits update due remount request).",
+                                   strerror(err));
+            }
+            pthread_rwlock_unlock(&fsm->lock);
+        }
+    } else {
+        ret = EINVAL;
     }
     return ret;
 }

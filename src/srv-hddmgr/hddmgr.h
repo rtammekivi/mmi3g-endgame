@@ -126,7 +126,7 @@ typedef struct hddmgr_persistency {
 typedef struct hddmgr_ctl {
     int f0;
     unsigned stop;
-    void *arg;
+    unsigned mask;
     int f12[6];
     int f36;
     int f40;

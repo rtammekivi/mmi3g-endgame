@@ -22,7 +22,7 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
   `__asm__("FUN_<address>")` in `hddmgr.h`.
 - `layout/srv-hddmgr.cobjects` `split` lines compile one object per function (as ndr), so C functions can sit
   between asm ones. `main` is an export: `splitfuncs.py` names a split function after the export at its address.
-  `namepos` must point at a function still in asm (now `0x8049818`: move it when that one goes to C).
+  `namepos` must point at a function still in asm (now `0x80455c4`: move it when that one goes to C).
 - A local table of pointers (`const char *names[] = {...}`) fails the literal check of the link: declare the
   firmware's table `extern` and `memcpy` it into the local array, which gives the same code.
 
@@ -43,12 +43,3 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
   `switch` on an unsigned `state` picking the trace text. `err`'s first set is a constant, which doubles its live length,
   so it loses to `ctp`; `err = EOK` after the check gives the registers but not the delay slot at the top. Ruled out:
   split checks, `err` in a struct, union or by pointer, copies of `ret`, `err = EOK` or `err = ret` in each arm.
-- The remount request (`0x8049818`, `op`, `unsigned *val`, `path`): the branch shape matches with `if (path !=
-  NULL) if (val != NULL) { ...; return ret; } return EINVAL;` (a `||` becomes `movt`/`or`), a `for` over the
-  partitions setting `ret = EOK` on a match behind `if (mgr->parts != NULL)` (the `mov r1,r9` copy), and the
-  rest under `if (ret == EOK)` with one `return ret` (an early `return ret` turns the not-found load into
-  `mov #2`). Still differs: the original reaches the spilled `ret`/`bit` slots (`72`/`76`) with `mov #72,r0;
-  @(r0,r14)` everywhere `r0` is free, mine through a shared `r14+64` base; the stat retry loop calls
-  `__get_errno_ptr` again for `ret = errno`, mine reuses the first pointer; `val` sits in `r11`, mine `r12`.
-  Ruled out: `volatile` (worse), `(void)&ret` (addressof is purged), `while`/`do` loop forms, a `for` stat loop,
-  declaration order (only swaps the slots).
