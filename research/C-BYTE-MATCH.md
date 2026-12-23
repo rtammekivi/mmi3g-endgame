@@ -9451,3 +9451,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - Two copies of a loop body for one invariant test at `-O3` come from the test written inside the loop with both arms spelled out.
 - A `bool` result whose first null test jumps straight to `mov #1,r0` is `if (null) { create; if (null) return false; } return true;`.
 - GCC 3.4 crashes on a thunk of the first function in a file. Put a function without thunks before it.
+- **Every `float` product and sum stored to its own stack slot although only the register copy is used**: the values are a class around one
+  `float` with its own copy constructor, and each result is a named local. Assigning straight from the expression reuses the slots and
+  the first stores disappear (MMI3GApplication `mapviewer/CGPRFont_rotate.cc`).
+- **Every reload from one point on takes the next register**: compare which operand the sum lands in. One member read into a local first
+  (`int left = p.m_x; p.m_x = 1 - (left + w);`) gives reload its second register and fixes the whole function.
