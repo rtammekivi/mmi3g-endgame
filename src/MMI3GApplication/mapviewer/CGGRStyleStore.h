@@ -41,25 +41,33 @@ struct SGGRFillStyleEntry {
 typedef CHBList<SGGRLineStyleEntry> CGGRLineStyleEntries;
 typedef CHBList<SGGRFillStyleEntry> CGGRFillStyleEntries;
 
+template <> CGGRLineStyleEntries::CHBList();
 template <> CGGRLineStyleEntries::~CHBList();
 template <> SGGRLineStyleEntry &CGGRLineStyleEntries::operator[](int index);
 template <> void CGGRLineStyleEntries::resize(int count, const SGGRLineStyleEntry &fill);
+template <> CGGRFillStyleEntries::CHBList();
 template <> CGGRFillStyleEntries::~CHBList();
 template <> SGGRFillStyleEntry &CGGRFillStyleEntries::operator[](int index);
 template <> void CGGRFillStyleEntries::resize(int count, const SGGRFillStyleEntry &fill);
 template <> void CGGRFillStyleEntries::insert(int index, int count, const SGGRFillStyleEntry *values);
 
+class CGGRStyleMutex;
+
+void constructMutex(CGGRStyleMutex *mutex, int isRecursive, int isShared) __asm__("FUN_080847d8");
+
 class CGGRStyleMutex {
 public:
+    CGGRStyleMutex() { constructMutex(this, 1, 0); }
     ~CGGRStyleMutex() __asm__("FUN_080847ec");
     operator int *() { return m_0; }
 
 private:
-    int m_0[4];
+    int m_0[2];
 };
 
 class CGGRStyleStore {
 public:
+    CGGRStyleStore() {}
     ~CGGRStyleStore();
     void restore() __asm__("FUN_092f12cc");
     void add(CGGRMapFillStyle *style) __asm__("FUN_092f16fc");
