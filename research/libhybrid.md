@@ -351,13 +351,12 @@ Parked in the ninth pass (tried, one main difference each):
 - 0x28964 (vgAppendPathData, same wrapper shape as 0x28b38 with the segment loop 'seg & 30 > 24' / 'seg & -32' errors): the same datatype 2/3 test difference
 - 0x2d7c0 (3x3 matrix inverse, cofactor determinant, returns 0 for det == 0, source copied to a 36-byte stack matrix before the stores): formulas and stores are as the original, but it loads m4,m8,m7,m5 up front and computes m4*m8 first (ours multiplies m7*m5 first, loads in a different order, fr12 for the first cofactor); separate product locals did not change it
 - 0x31144 (cubic control-polygon length: three point distances through hgFloatCleanFinite and the soft sqrt 0x42738, chord, tolerance (chord + poly) * 0.5 * 0.001 through hgFloatClean, then 0x30bb4 with depth 0, the eight coordinates, the tolerance bits and FLT_MAX): pointers advance with post-increment loads (*a++) and the result matches in shape, but the original keeps the x difference in a stack slot (12-byte frame, b.x at +8, differences at +0 and +4) where ours keeps everything in float registers; HGFloat unions for the difference and the sum did not force it
-- Looked at, not drafted (many callees on unnamed asm helpers and nested context blocks, each needs a prior pass over its callees): `0x24be8`, `0x3a090`, `0x430c4`
+- Looked at, not drafted (many callees on unnamed asm helpers and nested context blocks, each needs a prior pass over its callees): `0x3a090`, `0x430c4`
 
 Tenth pass: matched vgiTexelRow, vgiPointBisect and hgPatchField. Parked (tried, one main difference each):
 
 - 0x430c4 (block read: check, table entry, 64-bit fetch kept in a volatile stack pair, big-endian word swap guarded by the 0x12345678 byte, write, queue clear): matches except the original keeps idx in r9 and a in r8 (ours reversed) and the loop end in r5 (ours r6)
 - 0x42358 (float bits to 64-bit fixed with exponent offset: clamped shift ladder of 32-bit words, 64-bit add of the sign, saturate through a stack long long, xor sign): transcribed word by word; GCC folds the mask selects and the (s & 31) == 0 test into movt/neg forms and drops the zeroed stack pair
-- 0x24be8 (hgeglConfigPick, the choose-one loop over config ids with the exclusion list): logic and call sequence as the original; the original keeps wanted spilled in fr12 and list in r13 where ours keeps wanted in r13 and spills list, count and pixmap together
 - 0x40468 (vgiRasterPush, append a row to the raster slot table): matches except the four limit stores: the original loads both constants first, stores the first at @(32,r9) and the other three through r1 = p + 32 (ours reloads a constant and addresses all through one base); sub-block pointers through (char *)r + 0xfc recomputed per use matched everything else
 - 0x39f1c (vgiLevelsSetup, per-axis float exponent max over n points, shifts clamped to 26 - exp, hgFloatToFixed 0x422f8 per coordinate, optional low/high split at +0x13c block): shape and the block pointer at +0x13c as in the original; the exponent loop differs in registers (original keeps ex r7, ey r8, the offsets 0x10c/0x110 in r9/r6 and two separate -23 shift constants, ours r3/r7 with one shift constant)
 - 0x375a4 (vgiColorSlotSet, four floats to 14-bit components at +0x2b4 through vgiFtoi): matches except the three fmov saves of fr4/fr7/fr6 into fr12-fr14, which the original schedules after the dirty store and the pointer setup (ours before)
@@ -471,5 +470,5 @@ Fifteenth pass (stroker, soft-float, VGU, keyed cache; drafts in out/drafts):
 
 State after the fifteenth pass: 84 functions (91 kB) are still asm; `out/<build>/libhybrid/asm` lists them. Never tried (no draft):
 `0x38204`, `0x6944`, `0x2af58`, `0x2cb60`, `0x41268`, `0x30bb4`, `0x253fc`, `0x2eaf0`, `0x3b598`, `0x3a598`,
-`0x28390`, `0x47570`, and the looked-at list `0x3f8f0`, `0x24be8`. Every other one has a draft and an
+`0x28390`, `0x47570`, and the looked-at list `0x3f8f0`. Every other one has a draft and an
 entry above.

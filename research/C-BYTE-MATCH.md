@@ -11584,3 +11584,6 @@ the arguments does: when only that order differs, move the float ones in the pro
 - A two-word struct local (`VGIPoint p; p.x = ...; p.y = ...;`) lives in a register pair set through subregs, so flow counts it as
   live from the function entry. The sign: two adjacent registers (`r8`, `r9`) free for the whole first half of a function while a
   parameter sits in `fr12` and short-lived values are spilled to the frame. Two `int` locals never give that (libhybrid `vgiPathApply`).
+- `continue` is predicted by GCC 3.3 and lowers the frequency of everything after it, so early `continue`s and one nested
+  `if (a && b && ...)` around the rest of the loop body give the same code with different allocation priorities. When parameters
+  used late in a loop get the wrong registers or spill, swap the two forms (libhybrid `hgeglConfigPick`).

@@ -238,6 +238,7 @@ object vgilock .text 00024688 0002481c
 object hgegldisplay .text 0002481c 000249a4
 object hgeglcaveat .text 000249a4 000249e2
 object hgeglconformant .text 000249e2 00024be8
+object hgeglpick .text 00024be8 00024cfc
 object hgeglsort .text 00024cfc 00024d80
 object hgeglplat .text 00024d80 000253fc
 object vgimageparam .text 00026a14 00026b08
