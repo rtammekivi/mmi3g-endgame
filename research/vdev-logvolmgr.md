@@ -72,9 +72,6 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   the `write` error and that store fixes all but the store itself (`error |= 1`). Needed: `init == 0` and `to != NULL` nested
   with `return -1` last, both `lseek` on the written file, `from_fd > -1` but `to_fd >= 0`, both `close` arms first. Ruled
   out: arm orders, loop forms, declaration orders, a separate read count, other forms of the store and of the tests.
-- `tool_calc_md5` (08061580): 94 halfwords, only the seek error arm: the firmware returns `ret` from its register, ours the
-  constant -18. Needed: `buf` and a copy of `size` as initialisers, `count = -1` after the seek, `count > -1`, a loop on
-  `count != 0 && (size != 0 && ret == 0)`. A jump to the final `return` fixes the arm but moves two other blocks.
 - `tool_fsys_dismount` (08060e40): 60 halfwords; the firmware ends in `neg r1,r8; add #0,r8` for `-(x != 0)`. Ruled out:
   `?:`, `if`/`else`, early returns, `-!!x`.
 - `tools_copy_status_thread` (08062220): 7 halfwords; `p_env->done` is loaded into `r8` in the firmware, `r7` in the

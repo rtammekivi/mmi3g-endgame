@@ -33,6 +33,7 @@ split src/vdev-logvolmgr/tool_crc.c
 split src/vdev-logvolmgr/tool_dbc.c
 split src/vdev-logvolmgr/tool_fsys.c
 split src/vdev-logvolmgr/tool_link_test.c
+split src/vdev-logvolmgr/tool_md5.c
 split src/vdev-logvolmgr/tool_persistency.c
 split src/vdev-logvolmgr/tool_scramble.c
 split src/vdev-logvolmgr/tool_shmem.c
