@@ -1030,6 +1030,7 @@
 080cc178 src/SSSProcess/TtsUtil_1778.c
 080cc1a4 src/SSSProcess/TtsUtil_GetF0.c
 080cc1c4 src/SSSProcess/starrec/Matrix_Unpack.c
+080cc328 src/SSSProcess/starrec/Matrix_Substitute.c
 080cc468 src/SSSProcess/starrec/Matrix_Solve.c
 080cc8ae src/SSSProcess/starrec/Candidates_GetBest.c
 080cc964 src/SSSProcess/starrec/LogProbs_Normalize.c
