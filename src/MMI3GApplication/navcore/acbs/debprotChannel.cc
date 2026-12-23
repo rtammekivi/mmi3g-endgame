@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fcheck-new */
-/* asmtree-syms: _ZN14CDebprotStreamC2EPK8SDebprot=0x08e83748 _ZN21CDebprotChannelStreamC1EPK8SDebprot=0x08e83bb4 _ZN14CDebprotOutputC1EPK8SDebprot=0x08e83614 _ZN14CDebprotOutputD1Ev=0x08e83698 memcpy=0x08049910 memset=0x0804b7cc strlen=0x0804cc08 strncpy=0x0804b1ac __movstr_i4_even=0x0804d19c _ZTV21CDebprotChannelStream=0x09874fc8 */
+/* asmtree-syms: _ZN14CDebprotStreamC2EPK8SDebprot=0x08e83748 _ZN21CDebprotChannelStreamC1EPK8SDebprot=0x08e83bb4 _ZN14CDebprotOutputC1EPK8SDebprot=0x08e83614 _ZN14CDebprotOutputD1Ev=0x08e83698 memcpy=0x08049910 memset=0x0804b7cc strlen=0x0804cc08 strncpy=0x0804b1ac _ZTV21CDebprotChannelStream=0x09874fc8 */
 #include "debprot.h"
 
 extern "C" void *memset(void *target, int value, unsigned size);
