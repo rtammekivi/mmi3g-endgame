@@ -106,7 +106,7 @@ int CLwtCountryDetails::findItemByName(const char *name, int column)
         SLwtNameResult result;
         CLwtTextQuery query(countryFormat, CLwtTextQuery::LanguageSchema, (void *)m_4);
         int isMore;
-        if (m_pool->find(0, 0, 0, 0, (int *)&result, &isMore, (char *)&query, 0)) {
+        if (m_pool->find(0, 0, 0, 0, (CISLitSearchMatch *)&result, &isMore, (CISLitCodeTable *)&query, 0)) {
             if (compareLitTextUntil(result.m_name, name, '/') == 0 || compareLitTextUntil(result.m_name, name, '|') == 0) {
                 if (splitFields(result.m_name, '|')) {
                     if (column == ColumnCountry)
@@ -136,7 +136,7 @@ int CLwtCountryDetails::translateItemByAbbreviation(int column, short number)
         if (amount > 0) {
             int count;
             do {
-                count = m_pool->find(first, first + PageSize - 1, 0, 0, (int *)results, 0, (char *)&query, 0);
+                count = m_pool->find(first, first + PageSize - 1, 0, 0, (CISLitSearchMatch *)results, 0, (CISLitCodeTable *)&query, 0);
                 for (unsigned short i = 0; i < count; i++) {
                     const char *text = results[i].m_name;
                     while (isDifferent(*text, 0) & isDifferent(*text, '|'))
@@ -201,7 +201,7 @@ int CLwtCountryDetails::findSetByAbbreviation(const char *abbreviation, int kind
         SLwtNameResult result;
         CLwtTextQuery query(countryFormat, CLwtTextQuery::LanguageSchema, (void *)m_4);
         for (short i = 0; i < getLitResultAmount(m_pool); i++) {
-            if (m_pool->find(i, i, 0, 0, (int *)&result, 0, (char *)&query, 0) && isAbbreviation(abbreviation, kind, result.m_name)) {
+            if (m_pool->find(i, i, 0, 0, (CISLitSearchMatch *)&result, 0, (CISLitCodeTable *)&query, 0) && isAbbreviation(abbreviation, kind, result.m_name)) {
                 if (splitFields(result.m_name, '|')) {
                     copyLitText(m_set, result.m_name, TextSize);
                     isFound = 1;
@@ -224,7 +224,7 @@ int CLwtCountryDetails::findInColumns(const CISLitColumns *columns, const char *
         if (amount > 0) {
             int count;
             do {
-                count = m_pool->find(first, first + PageSize - 1, 0, 0, (int *)results, 0, (char *)&query, 0);
+                count = m_pool->find(first, first + PageSize - 1, 0, 0, (CISLitSearchMatch *)results, 0, (CISLitCodeTable *)&query, 0);
                 for (unsigned short i = 0; i < count; i++) {
                     if (isAbbreviation(abbreviation, kind, results[i].m_name)) {
                         if (splitFields(results[i].m_name, '|')) {
@@ -257,7 +257,7 @@ int CLwtCountryDetails::findCountryName(const char *name, char *country, int siz
             if (amount > 0) {
                 int count;
                 do {
-                    count = m_pool->find(first, first + PageSize - 1, 0, 0, (int *)results, 0, (char *)&query, 0);
+                    count = m_pool->find(first, first + PageSize - 1, 0, 0, (CISLitSearchMatch *)results, 0, (CISLitCodeTable *)&query, 0);
                     first += count;
                     for (unsigned short i = 0; i < count; i++) {
                         if (compareLitTextUntil(name, results[i].m_name, '|') == 0 || (m_hasSets && compareLitTextUntil(name, results[i].m_name, '/') == 0)
@@ -295,7 +295,7 @@ void CLwtCountryDetails::findCountrySet(short number)
                 if (amount > 0) {
                     int count;
                     do {
-                        count = m_pool->find(first, first + PageSize - 1, 0, 0, (int *)results, 0, 0, 0);
+                        count = m_pool->find(first, first + PageSize - 1, 0, 0, (CISLitSearchMatch *)results, 0, 0, 0);
                         for (unsigned short i = 0; i < count; i++) {
                             if (isSameLocation(*(const CISLitLocation *)results[i].m_first, set)) {
                                 copyLitText(m_set, results[i].m_name, TextSize);
@@ -319,7 +319,7 @@ void CLwtCountryDetails::findCountrySet(short number)
                 short i = count;
                 columns.m_type = ColumnCountry;
                 if (i > 0) {
-                    if (m_pool->find(0, i - 1, 0, 0, (int *)sets, 0, 0, 0) > 0) {
+                    if (m_pool->find(0, i - 1, 0, 0, (CISLitSearchMatch *)sets, 0, 0, 0) > 0) {
                         for (i--; i >= 0; i--) {
                             copyLitText(columns.m_columns[ColumnSet].m_text, sets[i].m_name, CISLitColumns::TextSize);
                             if (m_pool->prepare(&columns, 1)) {
@@ -330,7 +330,7 @@ void CLwtCountryDetails::findCountrySet(short number)
                                 if (amount > 0) {
                                     int found;
                                     do {
-                                        found = m_pool->find(first, first + PageSize - 1, 0, 0, (int *)results, 0, (char *)&query, 0);
+                                        found = m_pool->find(first, first + PageSize - 1, 0, 0, (CISLitSearchMatch *)results, 0, (CISLitCodeTable *)&query, 0);
                                         for (unsigned short j = 0; j < found; j++) {
                                             const char *text = results[j].m_name;
                                             while (isDifferent(*text, 0) & isDifferent(*text, '|'))

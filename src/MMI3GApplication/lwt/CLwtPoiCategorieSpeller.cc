@@ -88,7 +88,7 @@ int CLwtPoiCategorieSpeller::compare(const void *first, const void *second)
 {
     CISLitDecodeTree *tree = getLwtLitAccess()->getTree();
     if (tree)
-        return tree->compare(*(const char **)first, *(const char **)second, -1);
+        return tree->compare(*(const unsigned char **)first, *(const unsigned char **)second, -1);
     return compareLitText(*(const char **)first, *(const char **)second);
 }
 

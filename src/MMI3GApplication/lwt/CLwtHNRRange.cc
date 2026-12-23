@@ -85,7 +85,7 @@ int CLwtHNRRange::handleRequest(CNavDataQueue *queue)
             SLwtNameResult results[PageSize];
             int amount = getLitResultAmount(m_pool);
             while (first < amount) {
-                int count = m_pool->find(first, first + PageSize - 1, 0, 0, (int *)results, 0, 0, 0);
+                int count = m_pool->find(first, first + PageSize - 1, 0, 0, (CISLitSearchMatch *)results, 0, 0, 0);
                 first += count;
                 for (int i = 0; i < count; i++)
                     addRange(results[i].m_name);

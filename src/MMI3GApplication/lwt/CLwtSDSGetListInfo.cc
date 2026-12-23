@@ -289,7 +289,7 @@ void CLwtSDSGetListInfo::addLanguage(const char *country, CLwtSDSOptionString &l
     copyLitText(columns.m_columns[1].m_text, country, sizeof columns.m_columns[1].m_text);
     if (m_pool && m_pool->prepare(&columns, 1)) {
         int isMore;
-        if (m_pool->find(0, 0, 0, 0, (int *)results, &isMore, (char *)&query, 0)) {
+        if (m_pool->find(0, 0, 0, 0, (CISLitSearchMatch *)results, &isMore, (CISLitCodeTable *)&query, 0)) {
             const char *text = results[0].m_text;
             while (*text != '|')
                 text++;
