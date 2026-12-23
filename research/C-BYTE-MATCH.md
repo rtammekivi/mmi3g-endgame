@@ -10809,3 +10809,43 @@ from the final code.
 - Same instructions, but a literal pool one block off, or `.align 5` ahead of a pool: a cold one-instruction block was
   copied into a delay slot and deleted after the pools were placed, and it stood elsewhere in the original. Compare the raw
   bytes and the size, not only the instructions, then find the block's weight in `.bbro` (`sdc_enumerate`).
+
+## Pair structs and soft-float helpers (GCC 3.3 `-O`, libhybrid)
+
+- `mov #0,rA; mov #0,rB` at function entry followed by stores of that pair into frame slots that are written again before
+  any read: every slot is an 8-byte struct local (`struct { int x, y; }`, DImode) that is set field by field. Flow
+  zero-initialises such a pseudo at entry; the ones that get no register pair become the frame slots. They are the
+  result variables of inline helpers (`static __inline__ VGIPair vgiPairSub(VGIPair a, VGIPair b) { VGIPair r; r.x =
+  ...; r.y = ...; return r; }`), one slot per call: the words are stored and loaded straight back into the caller's pair
+  (`mov.l r2,@(40,r14); ...; mov.l @(40,r14),r5`). Write the helpers, do not open-code the fields (`vgiEdgeFinish`,
+  `vgiChainLine`, 162 to 0).
+- The slots are numbered in pseudo order: a caller's own field-set pair declared at the top takes the first slot, one
+  declared in the block that uses it comes after the helpers' results expanded before that block.
+- An inline helper's scalar parameter is a pseudo of its own that holds a register through reload even when its copy is
+  deleted later. When reload's scratch registers are one off in a block that only shifts by a pair's field, do the
+  field arithmetic in the caller (`p.x = a.x << sh.x;`) instead of through a helper with an `int s` parameter.
+- A pair that is copied once (`v = s;`) and read through the copy: cse reads the older `s` in the block of the copy and
+  `v` after the next label. One word of a pair read from another register than the other shows such a copy.
+- A constant loaded again at each use in different blocks (`mov.l #0x8000` three times, once followed by `add #-1`) is a
+  local (`int limit = 0x8000;`) that got no register: reload rematerialises it. One that did get a register shifts by
+  register where a literal would have folded (`int k = 4; ... 0x400 << k`).
+- A stack argument read from its slot at every use, with call-saved registers left over: it is an 8-byte struct by value
+  and no register pair was free (`r11` alone, `r12` is the PIC register). `f(l, VGIPair a, VGIPair b)` also explains an
+  unused `r7`: the second pair does not fit and goes to the stack whole.
+- `add #8,r15` after a call that is followed only by the jump to the epilogue: the call sits in an `if`/`else` arm. With
+  `return;` after it the pop is dropped.
+- A saved `r8`/`r9` pair of which only `r8` is used, holding a value that is stored at once: one field of a pair local
+  that is otherwise unset. cse forwards the value past it; `__asm__("" : "+r" (t.x));` between the set and the store keeps
+  it (`vgiScaleVec`).
+- Soft-float helpers that use `r1`, `r2`, `r3` as a scratch chain: pin only the chain (`register unsigned t
+  __asm__("r1")`) and leave the values that must not be tied to it unpinned. A pinned register is not combined (`neg
+  rX,rX` in place is `s = -s; m >>= -s;`), but constants are still propagated into it unless it is an in-out asm
+  operand. A second role of the same register is a second pinned variable, not a reuse of the first.
+- The high word of a 32x32 product without a `long long` pair: `#define hgMulHigh(hi, a, b) __asm__("dmulu.l
+  %1,%2\n\tsts mach,%0" : "=r" (hi) : "r" (a), "r" (b))`. The C product puts the pair in `r8:r9` or adds a copy. An
+  asm input is excluded as that statement's output register, so the multiply and its `sts` are one statement. Equal
+  one-output asm statements are cse'd.
+- Reload gives the first reload of a function `r0` and goes round from the last one used, so a later output register is
+  moved by adding or removing an earlier reload (a constant shift count that is loaded, a `"=&z"` output).
+- ifcvt hoists a `then` arm above the branch only when it sets pseudos, not pinned registers; copy the pinned value to
+  an unpinned one for the arm (`q = m; if ((int)v < 0) q <<= -v; else q = x >> v;`).
