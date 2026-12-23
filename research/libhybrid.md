@@ -313,10 +313,6 @@ Parked in the seventh pass:
   `out/drafts/pathmodify-best.c`, 4 of 106 halfwords. `o` is spilled to the frame once the float loop walks a copy of the data pointer
   (`const float *f = data;`): the hot copy takes `r11` first and the parameter joins it. Left: the address registers of the last two
   calls (`memcpy` through `r1`, then `r2`; ours `r2`, then `r7`), one step further in reload's rotation.
-- `0x31328` (`vgiPathCreate`: allocate 104 bytes, clamp both capacities to `0x10000`, floats `0` and `-1` stored without locals, caps in the
-  first stack word): matches except `mov r11,r0` ahead of `tst r11,r11` for the datatype size (`0` gives 1, `1` gives 2, else 4); the
-  copy follows the test in ours with nested `if`s, a ternary, a `switch` and an inline helper (the last is worse). The clamp is
-  `int m = 0x10000; if (m > v) m = v;` and a failed data allocation still stores the header.
 - Looked at, not tried: `0x6944` (font face constructor, 400 bytes), `0x37ef8`,
   `0x40468`, `0x28390` (`vgClear`, 700 bytes).
 

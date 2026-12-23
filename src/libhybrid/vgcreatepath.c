@@ -2,8 +2,7 @@
 #include "vg.h"
 
 extern int hgFloatClean(int bits);
-extern VGIPath *vgiPathCreate(int format, int datatype, float scale, float bias, int segments, int coords, int caps)
-    __asm__("FUN_00031328");
+extern VGIPath *vgiPathCreate(int format, int datatype, float scale, float bias, int segments, int coords, int caps);
 
 typedef union VGIBits {
     float f;
