@@ -55,7 +55,7 @@ struct pci_bridge {
 };
 
 extern int pci_slogf(int code, int severity, const char *fmt, ...) __asm__("FUN_08042980");
-extern struct pci_bus *find_bus(uint8_t bus) __asm__("FUN_080433c0");
+extern struct pci_bus *find_bus(uint8_t bus);
 
 extern int pci_verbose __asm__("d_0805243c");
 extern struct pci_bridge *pci_bridges __asm__("d_08052450");
@@ -114,7 +114,7 @@ struct pci_hw_funcs {
     int (*shutdown)(void *hdl);
     void *r0c;
     int (*read)(void *hdl, uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, void *buf);
-    int (*write)(void *hdl, uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, const void *buf);
+    int (*write)(void *hdl, uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, uint32_t val);
     void *r18[3];
     int (*xlate)(void *hdl, uint64_t addr, uint64_t *out, unsigned flags);
 };
@@ -148,18 +148,12 @@ extern struct pci_window *pci_windows __asm__("d_080524d4");
 extern uint64_t pci_io_alloc_base __asm__("d_080524a8");
 extern uint64_t pci_io_alloc_limit __asm__("d_080524b0");
 
-extern int PCI_read_config8(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, void *buf)
-    __asm__("FUN_08042ac0");
-extern int PCI_read_config16(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, void *buf)
-    __asm__("FUN_08042c20");
-extern int PCI_read_config32(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, void *buf)
-    __asm__("FUN_08042da0");
-extern int PCI_write_config8(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, const void *buf)
-    __asm__("FUN_08042e80");
-extern int PCI_write_config16(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, const void *buf)
-    __asm__("FUN_08043020");
-extern int PCI_write_config32(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, const void *buf)
-    __asm__("FUN_080431c0");
+extern int PCI_read_config8(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, void *buf);
+extern int PCI_read_config16(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, void *buf);
+extern int PCI_read_config32(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, void *buf);
+extern int PCI_write_config8(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, const void *buf);
+extern int PCI_write_config16(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, const void *buf);
+extern int PCI_write_config32(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, const void *buf);
 extern struct pci_bus *alloc_bus(uint8_t pri, uint8_t sec) __asm__("FUN_08043480");
 extern int reserve_resource(uint64_t start, uint64_t end, unsigned flags, uint8_t bus) __asm__("reserve_resource");
 extern int check_range(uint64_t addr, uint64_t size, unsigned flags, uint8_t bus) __asm__("check_range");

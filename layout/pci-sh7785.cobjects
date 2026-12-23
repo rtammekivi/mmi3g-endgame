@@ -4,7 +4,7 @@
 080420c0 src/pci-sh7785/config.c .rodata=0804f120 .data=0805205c -O2 -fomit-frame-pointer
 08042780 src/pci-sh7785/hbinfo.c .rodata=0804f500 -O2 -fomit-frame-pointer
 08042980 src/pci-sh7785/log.c -O2 -fomit-frame-pointer
-080432a0 src/pci-sh7785/pci_command.c -O2 -fomit-frame-pointer
+08042ac0 src/pci-sh7785/config_access.c .rodata=0804f6b0 -O2 -fomit-frame-pointer
 08043720 src/pci-sh7785/make_name.c .rodata=0804f76c -O2 -fomit-frame-pointer
 080438a0 src/pci-sh7785/reserve_resource.c .rodata=0804f7c8 -O2 -fomit-frame-pointer
 080439c0 src/pci-sh7785/check_range.c .rodata=0804f830 -O2 -fomit-frame-pointer
