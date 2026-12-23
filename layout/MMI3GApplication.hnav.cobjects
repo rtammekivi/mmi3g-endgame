@@ -9095,6 +9095,12 @@ split src/MMI3GApplication/mapviewer/CGMapStyleAreaHandler_texture.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleAreaHandler.cc
 split src/MMI3GApplication/mapviewer/CGMapStylePriorityCollisionRule.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleStreetSignHandler.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleCity.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleTopTarget.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleTMC_icons.cc
+split src/MMI3GApplication/mapviewer/CGMapStylePOI_icons.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleManeuver_texture.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleStreetSign_icons.cc
 split src/MMI3GApplication/mapviewer/CGMapViewTransition_steps.cc
 split src/MMI3GApplication/mapviewer/updateLongitudeScale.cc
 split src/MMI3GApplication/mapviewer/CGMapRegionJob_ctor.cc

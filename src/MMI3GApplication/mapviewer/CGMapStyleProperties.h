@@ -3,6 +3,7 @@
 class CGMapStylePath {
 public:
     void set(const char *name, unsigned index);
+    void setHash(int hash, unsigned index);
     const int *names() const __asm__("FUN_08d1c2d4");
     int depth() const __asm__("FUN_08d1c30c");
 
