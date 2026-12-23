@@ -17,7 +17,7 @@ public:
 
 struct SGMapNameSection {
     int m_element;
-    unsigned long long m_tile __attribute__((packed, aligned(4)));
+    unsigned long long m_tile;
     SGMapNamePoint m_from;
     SGMapNamePoint m_to;
     SGMapNameSection *m_next;
@@ -44,7 +44,7 @@ struct SGMapStreetSign {
     SGMapNamePoint m_position;
     SGMapNamePoint m_bufferPosition;
     SGMapStreetSign *m_next;
-    unsigned long long m_tile __attribute__((packed, aligned(4)));
+    unsigned long long m_tile;
     unsigned short m_element;
     unsigned short m_vertex;
     unsigned short m_layer;
@@ -83,7 +83,7 @@ public:
     CGMapNameStreetSign(SGMapStreetSignSource &source);
     virtual ~CGMapNameStreetSign();
     virtual void addCollisions(CGMapCollision *collision) __asm__("FUN_0929251c");
-    virtual void draw(CGMapNameDrawContext *context, int pass, void *target);
+    virtual void draw(CGMapNameDrawContext *context, int pass, int isAll, void *target);
     virtual void move(const SGMapNamePoint &offset) __asm__("FUN_092925a0");
     virtual void boundingRect(CGMapNameRect &rect, CGMapNameContext *view);
     virtual int overlaps(CGMapNameContext *context, const CGMapNameRect &rect) __asm__("FUN_0929293c");

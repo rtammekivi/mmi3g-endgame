@@ -135,22 +135,6 @@ int f_0927dc40(void *a0)
     return t1;
 }
 
-int f_0929c290(void *a0) __asm__("FUN_0929c290");
-int f_0929c290(void *a0)
-{
-    int t1, t3, t4, t5;
-    t1 = (a0 + 124);
-    if ((F(t1, 0, int) == 0)) {
-        t5 = 0;
-        goto L2;
-    }
-    t3 = FUN_0929c214(t1, 0);
-    t4 = F(t3, 32, int);
-    t5 = t4;
-L2:
-    return t5;
-}
-
 void f_092b224c(void *a0, void *a1) __asm__("FUN_092b224c");
 void f_092b224c(void *a0, void *a1)
 {

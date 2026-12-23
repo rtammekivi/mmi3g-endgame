@@ -25,9 +25,6 @@ public:
     virtual void poi11();
     virtual void poi12();
     virtual int layout();
-    virtual int textBounds(SGMapNamePoint *size, SGMapNamePoint *anchor, int variant);
-    virtual void releaseTextTexture(CGMapNameDrawContext *context);
-    int iconHeight() __asm__("FUN_092775ac");
     void selectEntry() __asm__("FUN_0927a4c4");
     int isInRange(unsigned zoom) const { return m_range && m_range->m_minimum <= zoom && m_range->m_maximum >= zoom; }
     int isVisibleAt(unsigned zoom)
@@ -40,6 +37,19 @@ public:
     const SGMapNameZoomRange *m_range;
 };
 
+class CGMapStyleCityIcon : public CGMapStylePOI {
+public:
+    virtual int textBounds(SGMapNamePoint *size, SGMapNamePoint *anchor, int variant);
+    virtual void releaseTextTexture(CGMapNameDrawContext *context);
+    int iconHeight() __asm__("FUN_092775ac");
+};
+
+class CGMapStyleContainerIcon : public CGMapStylePOI {
+public:
+    virtual int icon14();
+    virtual int iconBounds(SGMapNamePoint *size, SGMapNamePoint *anchor, int variant);
+};
+
 class CGMapNameText {
 public:
     virtual void text0();
@@ -48,7 +58,7 @@ public:
 };
 
 struct SGMapNameLocation {
-    unsigned long long m_tile __attribute__((packed, aligned(4)));
+    unsigned long long m_tile;
     unsigned short m_element;
     SGMapNamePoint m_position;
     int m_20;
@@ -69,7 +79,7 @@ struct SGMapNameSource {
     void *m_label;
     int m_priority;
     SGMapNamePoint m_position;
-    unsigned long long m_tile __attribute__((packed, aligned(4)));
+    unsigned long long m_tile;
     unsigned short m_element;
     int m_isWithoutFace;
     int m_state;
@@ -82,7 +92,7 @@ public:
     CGMapNameIcon();
     virtual ~CGMapNameIcon();
     virtual void addCollisions(CGMapCollision *collision) __asm__("FUN_0929de78");
-    virtual void draw(CGMapNameDrawContext *context, int pass, void *target);
+    virtual void draw(CGMapNameDrawContext *context, int pass, int isAll, void *target);
     virtual void move(const SGMapNamePoint &offset) __asm__("FUN_0929e188");
     virtual void boundingRect(CGMapNameRect &rect, CGMapNameContext *view) __asm__("FUN_0929e568");
     virtual int overlaps(CGMapNameContext *context, const CGMapNameRect &rect) __asm__("FUN_0929e500");
@@ -108,6 +118,14 @@ public:
     virtual void updateBounds(SGMapNamePoint *size, SGMapNamePoint *anchor);
     int check(CGMapCollision *collision, int ignored, int isExact) __asm__("FUN_0929ddf2");
     void screenRect(CGMapNameRect *rect, CGMapNameDrawContext *context) __asm__("FUN_0929e5fc");
+
+    void contain(CGMapNameContext *view, const SGMapNamePoint &position, unsigned short element, int globalLow, int globalHigh,
+                 int priority, unsigned long long tile, CGMapStylePOI *style)
+    {
+        m_type = TypeContained;
+        init(view, position, element, globalLow, globalHigh, priority, tile, style);
+        m_flag1 = 1;
+    }
 
 protected:
     int isSameElement(const SGMapNameSource &source) const { return m_element == source.m_element && m_tile == source.m_tile; }
@@ -141,7 +159,7 @@ protected:
     SGMapNamePoint m_anchor;
     SGMapNamePoint m_size;
     unsigned short m_element;
-    unsigned long long m_tile __attribute__((packed, aligned(4)));
+    unsigned long long m_tile;
     int m_globalLow;
     int m_globalHigh;
     CGMapNameTarget m_target;

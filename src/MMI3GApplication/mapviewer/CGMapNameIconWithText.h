@@ -13,7 +13,7 @@ struct SGMapNameLabel {
 };
 
 struct SGMapNameTileEntry {
-    unsigned long long m_tile __attribute__((packed, aligned(4)));
+    unsigned long long m_tile;
     int m_8[26];
 };
 
@@ -59,6 +59,7 @@ public:
     void updateTextScale(CGMapNameContext *view) __asm__("FUN_0929af94");
 
 private:
+    CGMapStyleCityIcon *cityStyle() const { return static_cast<CGMapStyleCityIcon *>(m_style); }
     unsigned char labelCount() const { return m_labelCount; }
 
     int m_isWithoutFace;

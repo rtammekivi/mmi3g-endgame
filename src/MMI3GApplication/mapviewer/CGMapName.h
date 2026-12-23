@@ -335,7 +335,7 @@ public:
     CGMapName();
     virtual ~CGMapName();
     virtual void addCollisions(CGMapCollision *collision) = 0;
-    virtual void draw(CGMapNameDrawContext *context, int pass, void *target) = 0;
+    virtual void draw(CGMapNameDrawContext *context, int pass, int isAll, void *target) = 0;
     virtual void move(const SGMapNamePoint &offset) = 0;
     virtual int name5();
     virtual void boundingRect(CGMapNameRect &rect, CGMapNameContext *view) = 0;

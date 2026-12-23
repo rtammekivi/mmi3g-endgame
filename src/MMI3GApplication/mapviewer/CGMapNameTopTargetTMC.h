@@ -43,7 +43,7 @@ public:
     CGMapNameTopTargetTMC();
     virtual ~CGMapNameTopTargetTMC();
     virtual void addCollisions(CGMapCollision *collision) __asm__("FUN_0929954c");
-    virtual void draw(CGMapNameDrawContext *context, int pass, void *target);
+    virtual void draw(CGMapNameDrawContext *context, int pass, int isAll, void *target);
     virtual void move(const SGMapNamePoint &offset) __asm__("FUN_092998f8");
     virtual void boundingRect(CGMapNameRect &rect, CGMapNameContext *view);
     virtual int overlaps(CGMapNameContext *context, const CGMapNameRect &rect) __asm__("FUN_0929930c");

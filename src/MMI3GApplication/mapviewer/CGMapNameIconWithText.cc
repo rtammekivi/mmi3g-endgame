@@ -50,7 +50,7 @@ void CGMapNameIconWithText::release(CGMapNameDrawContext *context)
             }
         }
         if (m_style)
-            m_style->releaseTextTexture(context);
+            cityStyle()->releaseTextTexture(context);
     }
     CGMapNameIcon::release(context);
 }
@@ -77,7 +77,7 @@ int CGMapNameIconWithText::releaseImages(CGMapNameContext *, int, CGMapNameDrawC
                 }
                 m_target.release(context);
                 if (m_style)
-                    m_style->releaseTextTexture(context);
+                    cityStyle()->releaseTextTexture(context);
             } else {
                 isKept = 1;
             }
@@ -92,7 +92,7 @@ int CGMapNameIconWithText::check(CGMapCollision *collision, int ignored, int isE
     unsigned char i = 0;
     int offset = 0;
     if (m_drawMode == 1 && m_style)
-        offset = -(m_style->iconHeight() / 2);
+        offset = -(cityStyle()->iconHeight() / 2);
     for (; (i < m_labelCount) & (result != CGMapCollision::ResultOccupied); i++) {
         int left = m_labels[i].m_position.x() + m_labels[i].m_rect.x();
         int top = m_labels[i].m_position.y() + offset + m_labels[i].m_rect.y();
@@ -105,7 +105,7 @@ int CGMapNameIconWithText::check(CGMapCollision *collision, int ignored, int isE
 void CGMapNameIconWithText::textBounds(SGMapNamePoint *from, SGMapNamePoint *to, SGMapNamePoint *anchor)
 {
     SGMapNamePoint size;
-    if (m_style && m_style->textBounds(&size, anchor, 0)) {
+    if (m_style && cityStyle()->textBounds(&size, anchor, 0)) {
         *from = m_position - *anchor;
         *to = *from + size;
     }

@@ -5349,9 +5349,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - `09299018` (`CGMapNameTopTargetTMC` constructor): only the stores of `m_80` and `m_style` are swapped, with `m_id`,
   `m_faceScale`, the face anchor, `m_index`, `m_80`, `m_style` assigned in the body. Ruled out: all orders of the
   body, the anchor by constructor, `set()` or chained assignment, member initialisers.
-- `0929d9f0` (`CGMapNameIcon::release`): the second `release` call forms `&m_target` again in its delay slots in the
-  original, here `r4` still holds it. Ruled out: orders of the tests, early returns, a `switch`, a reference to the
-  target, `-fno-optimize-sibling-calls` and the cse flags.
 - `0929dcfc` (`CGMapNameIcon::set`): only the first loads of the source are ordered differently (`globalLow`,
   `globalHigh` before the priority). `init` in `CGMapNameIcon.h` has the argument order that comes closest; all orders
   were tried.
@@ -5359,7 +5356,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   ours `cmp/eq r7,r1`). Ruled out: both operand orders, by-reference helpers, casts, `^`, `-`, `?:`, nested tests.
 - `092928f0`, `09292d3c` (street sign position search): the loop pointer and the loaded coordinate swap registers.
   Ruled out: loop forms, accessors, references, negated comparisons, declaration orders.
-- `0929d71c` (`CGMapNameLandmarkPOI::release`): same second `release` call as `0929d9f0`.
 - `0929a91c` (`CGMapNameIconWithText::addCollisions`): only `r12` and `r13` are swapped (label offset and address of
   `addRect`). Ruled out: declaration orders, loop forms, return types.
 - `0929ad4c` (`CGMapNameIconWithText::move`): `r1` and `r2` are swapped in the offset index. Ruled out: references,
@@ -5367,3 +5363,9 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - `0929aedc` (`CGMapNameIconWithText::textRect`): the loop index is set up before the prologue ends and lives in `r6`,
   the union rectangle's origin is built below its size on the stack. Ruled out: `left`/`top`/`width`/`height` locals
   with named or temporary rectangles in both arms, a `while` loop.
+- `0929c68c` (`CGMapNameIconContainer::release`): the original forms `&m_target` again for the face test, two
+  instructions more. With `-fno-cse-follow-jumps -fno-cse-skip-blocks -fno-gcse -fno-optimize-sibling-calls` (which
+  match the other `release` functions) 12 differ. Ruled out: `switch`, `do`/`while (0)`, an inline for the face.
+- `0929bf7c` (`CGMapNameIconContainer::createIcon`): the null check of `new` and the one before the initialisation are
+  one test in the original, and `m_state` is 0 by `clrt; movt`. Ruled out: early returns, assignment in the condition,
+  a second local; the statement order of `init` is as open as in `0929dcfc`.
