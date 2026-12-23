@@ -1290,6 +1290,7 @@ split src/MMI3GApplication/hb/CHBProxyBaseCtor.cc
 split src/MMI3GApplication/hb/CHBTraceScopeListBinary.cc
 split src/MMI3GApplication/hb/hbSignalMask.cc
 split src/MMI3GApplication/hb/CHBSemaphoreCreate.cc
+split src/MMI3GApplication/hb/CHBProxyStatus.cc
 split src/MMI3GApplication/hb/CHBProxySubscription.cc
 split src/MMI3GApplication/hb/CHBProxySubscriptionList.cc
 split src/MMI3GApplication/hb/CHBFunctionBase.cc
