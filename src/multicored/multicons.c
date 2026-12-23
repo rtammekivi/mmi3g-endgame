@@ -196,6 +196,35 @@ int multicons_write_packet(conn_t *conn, const char *data, int size, int id)
     return size;
 }
 
+int multicons_putc(conn_t *conn, char c, char channel)
+{
+    multicons_t *mc;
+    int n = 0;
+
+    if (conn == NULL || (mc = conn->multicons) == NULL)
+        return 1;
+    if (channel > 0) {
+        if (channel == '!' || channel == '#') {
+            mc->out_command = channel;
+            n = 2;
+        } else if (channel != mc->out_channel) {
+            mc->out_command = channel;
+            mc->out_channel = channel;
+            n = 2;
+        }
+        if (c == mc->escape) {
+            mc->out_command = c;
+            return conn_write(conn, &mc->out_escape, 2);
+        }
+        if (n != 0) {
+            mc->out[n] = c;
+            return conn_write(conn, mc->out, n + 1);
+        }
+    }
+    conn_write(conn, &c, 1);
+    return 1;
+}
+
 multifile_t *multifile_init(multifile_t *mf)
 {
     if (mf == NULL) {

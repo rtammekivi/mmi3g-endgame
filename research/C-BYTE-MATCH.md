@@ -10463,3 +10463,6 @@ from the final code.
 - The same register swap between a counter and a size parameter in a three-way loop body: negate the first test and
   nest the others in it, `if (c != 3) { if (c == 8) {...} else i++; } else {...}`; `if`/`else if`/`else` and `continue`
   forms keep the swap (multicored `console_input`).
+- An indexed byte store whose address is built as `mov index; add base; add #offset` is an array member
+  (`p->out[n] = c`). Indexing a pointer to the first byte (`(&p->first)[n]`) starts from the base register instead.
+  An anonymous union lays the array over members other functions already name.
