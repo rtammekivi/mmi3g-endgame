@@ -30,7 +30,7 @@ extern int StarRec_PAL_strlen(const char *s);
 extern int StarRec_PAL_fopen(const char *name, const char *mode);
 extern int StarRec_PAL_fwrite(const void *p, int size, int n, void *fp);
 
-void FUN_00027568(int a, const char *b, const char *c)
+static void FUN_00027568(int a, const char *b, const char *c)
 {
     int r = StarRec_PAL_strlen(c);
 
@@ -850,7 +850,115 @@ int write_i2_array(int h, short *p, int n)
     return write_ni2(h, p, cnt);
 }
 
-PARK(openfile);
+static inline int uio_skip_header(int h)
+{
+    int v;
+
+    while (1) {
+        if (read_i4(h, &v) != 1)
+            return -1;
+        if (v == 0)
+            return 0;
+        skip_ni4(h, v & 0xffffff);
+    }
+}
+
+int openfile(const char *name, int a, int b, int mode, int kind, const char *what, int trace)
+{
+    int i;
+    const char *m;
+    int fp;
+    int version;
+
+    if (name == 0)
+        return -1;
+    if (uio_inited == 0) {
+        uio_tab[0].fd = uio_inited;
+        for (i = 1; i < 64; i++)
+            uio_tab[i].fd = 0;
+        uio_inited = 1;
+    }
+    switch (kind) {
+    case 4: {
+        struct uio_rec *r;
+
+        UIO_FREE(i);
+        if (i > 63)
+            goto full;
+        fp = StarRec_PAL_fopen(name, "rb");
+        if (fp == 0) {
+            FUN_000275b8(i, 0x8406);
+            return -1;
+        }
+        r = &uio_tab[i];
+        r->type = 1;
+        r->limit = 0;
+        r->remain = 0;
+        r->version = 0;
+        r->fd = fp;
+        r->buf = 0;
+        r->size = 0;
+        r->pos = 0;
+        if (FUN_0002791c(i, (int)name, a, b) == 0) {
+            closefile(i, (int)name, what, 0);
+            return -1;
+        }
+        r->type = 1;
+        if (FUN_00027504(r->version) > 1) {
+            if (uio_skip_header(i) != 0) {
+                closefile(i, (int)name, what, 0);
+                uio_error = 0x8483;
+                return -1;
+            }
+        }
+        break;
+    }
+    case 8: {
+        struct uio_rec *r;
+
+        switch (mode) {
+        case 2:
+            m = "ab";
+            break;
+        case 1:
+            m = "wb";
+            break;
+        default:
+            goto bad;
+        }
+        UIO_FREE(i);
+        if (i > 63) {
+        full:
+            uio_error = 0x840e;
+            return -1;
+        }
+        fp = StarRec_PAL_fopen(name, m);
+        if (fp == 0) {
+            FUN_000275b8(i, 0x8406);
+            return -1;
+        }
+        version = 0;
+        r = &uio_tab[i];
+        r->fd = fp;
+        FUN_0002766c(i, (const char *)a, b, version);
+        r->version = version;
+        r->type = 1;
+        if (FUN_00027504(r->version) > 1) {
+            int v = 0;
+            if (write_i4(i, &v) != 1)
+                return -1;
+        }
+        break;
+    }
+    default:
+    bad:
+        uio_error = 0x8401;
+        return -1;
+    }
+    if (trace != 0)
+        FUN_00027568((int)name, "opened", what);
+    return i;
+}
 int write_i4_array(int h, int *p, int n)
 {
     int cnt = n;

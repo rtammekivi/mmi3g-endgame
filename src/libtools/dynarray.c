@@ -136,7 +136,9 @@ int StarRec_DynArray_GetSize(DynArray *a, unsigned int *size)
     return rc;
 }
 
-static short clamp_abs(int limit, int value)
+short clamp_abs(int limit, int value) __asm__("FUN_000296fa");
+
+short clamp_abs(int limit, int value)
 {
     limit = __builtin_abs(limit);
     if (value > limit)

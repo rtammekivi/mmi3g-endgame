@@ -10416,3 +10416,40 @@ from the final code.
   `memcpy(to, &list[i], n)` forms it in the base register.
 - `not; shld -31; cmp/eq #1` for `i >= 0` is an inline that returns early elsewhere (`if (a()) return 1; ...; return i >= 0;`), so combine can't join the two.
 - A flag cleared before a call and set to 1 after the test of its result (`mov #0,r9; jsr; ...; tst; bt; mov #1,r9`) is an `&&` used as a value: `(call().isValid() && p) != 0`.
+- A callee the firmware reaches with a small pc-relative `bsrf` constant (no PLT) is local: declare it
+  `__attribute__((visibility("hidden")))` or `static`. Its address load is split after reload and sched2 orders the
+  argument loads differently (`bstr_load_header.c`, `uio.c`). `__attribute__((const))` on a pure lookup callee changes
+  the branch prediction and with it the delay slot contents (`tef_key_info.c`).
+- A flag tested as `mov rN,r0; xor #1,r0` is a `_Bool` tested with `!flag`; `(x != 4) & !stop` keeps the `negc`/`and`
+  form in a `while` condition, an `int` flag becomes branches (`ans_decode.c`).
+- Blocks that end the same way but are not cross-jumped in the firmware differ in statement order: crossjump runs
+  before sched2, which then schedules both copies alike (`done = 1; h->index = i;` in one case of `ans_decode.c`).
+- A constant store that uses another variable's register (`mov.l r13,@(44,r8)` for `h->index = 0` after `stop = 0`)
+  fixes the statement order: cse only reuses a register set earlier. A store that gets its own `mov #0` instead comes
+  before that assignment.
+- A loop whose pointer copy is in the entry branch's delay slot ahead of the hoisted constants walks an explicit
+  pointer (`p = first; ... *p = ...; p++;`), an indexed `first[i]` puts the constants first.
+- One `rc = E` in the delay slot and again after the branch is one assignment duplicated by dbr, so the tests are one
+  condition (`(a == 0 || b == 0) || c == 0`), not two arms. Two arms each count as a reference of `rc` and can turn
+  the allocation order; so does a flag set in two arms (`if (..) split = 1; else if (..) split = 1;`,
+  `sml_subentries.c`).
+- `bt.s` to a loop exit with the exit's first instruction in the slot is `if (*p != 0) { ... }` at the end of the body,
+  `if (*p == 0) break;` fills the slot from the fall-through.
+- cprop after reload replaces a register by the older copy it was set from (`mov.l r0,@r13` for `*n = 0` when r0 still
+  holds the tested status). If the firmware keeps the newer register, the older one is overwritten first: swap the two
+  stores so that the one needing an `r0` offset load comes first (`tef_get.c`).
+- A pseudo set from a load through a pointer that dies there inherits that pointer's register preference (the argument
+  register it arrived in). A cast in the second use (`*(unsigned char *)*ortho`) keeps the two reads apart and the
+  temporary in r1 (`tef_get.c`).
+- Frame slots of spilled locals follow declaration order; a permutation scan of the declarations settles them
+  (`ans_decode.c`).
+- An error code stored again before every test, in the delay slot of the branch, is `if (p == 0) rc = 4; else {`:
+  the store is filled from the failing arm because the other arm sets `rc` before reading it. `rc = 4; if (p != 0) {`
+  stores it once and the later ones are dropped. The same holds for the initial value (`if (io == 0) rc = 3; else {`
+  instead of `int rc = 3`) (`tef_open_core.c`, 1088 to 112).
+- A store followed by a test whose branch has an empty delay slot has a label between the two: the store closes the
+  conditional block before the test (`if (v > 2) { ...; rc = 9; } if (r == 0)`), it is not a statement of its own.
+- Observed in the ANS encoder, mechanism not checked in the dumps: a row of `rc = 1` arms on a spilled `rc` loads the
+  constant through r1, r2, r3, r6, r7, r0, r1 in turn, and arms with the same register merge. The zero of the initial
+  `allocated = 0; rc = 0` sits in r0 ahead of that row. `int v = 0` on an address-taken local makes a pseudo for the
+  zero instead (r1, seen in the lreg dump), the later zero stores reuse it and the row pairs up differently.

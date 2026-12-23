@@ -520,17 +520,21 @@ object crc_table .text 00011d6c 00011e0c .data 0007efa0 0007efa4 .bss 0009207c 0
 object crc_wrap .text 00011e0c 00011e38
 object path_split .text 00011e38 00011fc4
 object files_probe .text 00011fc4 00012164 .rodata 0003dcb0 0003dccc
+object files_check_ext .text 00012164 00012224
 object files_makename .text 00012224 000122f0
 object scf .text 000122f0 00014f94 .rodata 0003dcd0 0003e4b4
+object tef_get .text 00014f94 00015644
 object tef_put .text 00015644 00015a58
 object tef_get_header .text 00015a58 00015afc
 object tef_set_header .text 00015afc 00015d74
 object tef_close .text 00015d74 00015e00
+object tef_open_core .text 00015e00 00016868
 object tef_open .text 00016868 00016978
 object tef_hdr .text 00016978 00016a34
 object tef_byte_args .text 00016a34 00016a70
 object tef_state .text 00016a70 00016afc
 object tef_data .text 00016afc 00016d9c
+object tef_key_info .text 00016d9c 00016ee8
 object hash_prime .text 00016ee8 00016f70
 object hash_str .text 00016f70 00016fdc
 object hash_find .text 00016fdc 000170a4
@@ -552,11 +556,13 @@ object free_buf_b .text 00017950 00017990
 object bstr_filecrc .text 00017990 00017ac8
 object bstr_listcrc .text 00017ac8 00017bac
 object bstr_writeheader .text 00017bac 00017ca4
+object bstr_swap .text 00017ca4 00017d2c
 object bstr_readint32 .text 00017d2c 00017ddc
 object bstr_readchar .text 00017ddc 00017e58
 object bstr_readheader .text 00017e58 00017f70
 object bstr_readchunk .text 00017f70 000180b4
 object bstr_scan_block .text 000180b4 00018264
+object bstr_load_header .text 00018264 00018640
 object bstr_writeint32 .text 00018640 000186f0
 object bstr_endblock .text 000186f0 000187d4
 object bstr_startblock .text 000187d4 000188d8
@@ -568,6 +574,7 @@ object bstr_writeint16 .text 00019168 00019204
 object bstr_writestring8 .text 00019204 00019294
 object bstr_writestring16 .text 00019294 00019324
 object bstr_writeint8array .text 00019324 000193fc
+object bstr_writeint16array .text 000193fc 00019548
 object bstr_writeint32array .text 00019548 00019690
 object bstr_version .text 00019690 000196c0
 object bstr_extversion .text 000196c0 00019724
@@ -597,6 +604,7 @@ object io_bom_detect .text 0001a8d4 0001aa38
 object io_fmt_get .text 0001aa38 0001aa90
 object io_fmt_sync .text 0001aa90 0001ab38
 object io_fmt_default .text 0001ab38 0001ab94
+object io_write_header .text 0001ab94 0001adcc .rodata 0003e97c 0003e990
 object io_init .text 0001adcc 0001ae9c
 object io_buf .text 0001ae9c 0001aef4
 object io_read .text 0001aef4 0001b33c
@@ -642,6 +650,7 @@ object sml_set_sorted .text 0001ec7c 0001ede8
 object sml_set_scripts .text 0001ede8 0001f048
 object sml_hdr .text 0001f048 0001f1e4
 object sml_info2 .text 0001f1e4 0001f344
+object sml_subentries .text 0001f344 0001f4f0 .rodata 0003e9f0 0003e9fc
 object sml_subentries_index .text 0001f4f0 0001f640
 object sml_state .text 0001f640 0001f6a0
 object utf8_get .text 0001f6a0 0001f73c
@@ -663,6 +672,7 @@ object tf_read_line .text 00020660 0002073c
 object te_hex .text 0002073c 000207bc
 object utf8_code .text 000207bc 00020948
 object latin1_cmp .text 00020948 000209fc
+object convert_malloc .text 000209fc 00020a7c
 object latin1 .text 00020a7c 00020c1c
 object latin1_size .text 00020c1c 00020cd4
 object ucs2 .text 00020cd4 00020e6c
@@ -747,12 +757,13 @@ object sml_write_ids .text 00026e28 00026f1c
 object write_header .text 00026f1c 00027310
 object read_cmr_header .text 00027310 00027370 .rodata 00078d70 00078d88
 object read_lex_header .text 00027370 00027504
-object uio .text 00027504 00029038 .data 00081df4 00081e00 .rodata 00078dbc 00078e80 .bss 00092784 00093284
+object uio .text 00027504 00029038 .data 00081df4 00081e00 .rodata 00078dbc 00078e88 .bss 00092784 00093284
 object io_wrap .text 00029038 00029268
 object bitarray .text 00029268 00029400
 object crypto .text 00029400 000294c8 .data 00081e00 00081f00 .bss 00093284 00093384
 object dynarray .text 000294c8 0002971c
 object avn_init .text 0002971c 0002978c
+object avn_max .text 0002978c 00029838
 object avn_scale_fact .text 00029838 000298dc
 object avn_scale .text 000298dc 00029984
 object avn_deinit .text 00029984 00029a00
@@ -795,6 +806,8 @@ object trees .text 00032bd0 00034260 .rodata 0007cd14 0007d744 .data 00081f7c 00
 object uncompr .text 00034260 000342f4 .rodata 0007d744 0007d74c
 object zutil .text 000342f4 000343ac .rodata 0007d74c 0007d7d8 .data 00081fb8 00081fe0
 object ans_decoder .text 000343ac 000345f8
+object ans_get_bits .text 000345f8 000347d4
+object ans_decode .text 000347d4 00034e4c
 object ans_hdr .text 00034e4c 00034e9c
 object ans_dec_reset .text 00034e9c 00034f54
 object ans_encoder_deinit .text 00034f54 00035014
