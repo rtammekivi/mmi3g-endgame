@@ -35,12 +35,22 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
 - `objend` lines list the functions that end an original object (zero fill after them).
 - HB framework code ports from srv_drivehandler, dev-mv2trace and MMI3GApplication (`src/dev-irc/hb/hb*`, `mmi*`).
 
+- Combined conditions are never truncated to a byte in this binary (no `extu.b` after `movt`/`or`): write `(a || b) != 0`
+  or use an inline helper that returns `int`.
+- `main` is the first function, so no asm unit precedes it: the `namepos` lines with its address are in `.dynsym` order
+  and `build.sh` writes them into the empty first unit.
+
 ## Parked
 
 - `CGIrcLog<E080489f4>::decode` (`FUN_08051970`, 7 diffs): the only decode not in `GIrcLogDecode.cc`. Written like its
   neighbours it matches up to the last field: the firmware loads `ircTraceLevel` and compares it before `m_16`'s `or`
   and stores `m_16` in the `bf.s` slot, ours stores first. Object or reference access, record pointers, value locals, a
   limit local and argument types did not move it.
+
+- `CGIrcTextFile::CGIrcTextFile(const char *)` (`FUN_08046020`, 12 diffs, `irc/GIrcTypes.cc`): opens (retried on
+  `EINTR`), `fstat`s, reads the whole file into `new char[size]`. Structure and schedule match; the firmware keeps `fd`,
+  `size` and the read count in r10, r11, r9, ours in r9, r10, r11. Declaration order, inline retry helpers for `open`
+  and `read`, swapped compare operands and `&data[size - 1]` do not move them.
 
 - `CGIrcLog<E08051b08>::read` and `CGIrcLog<E08051cbc>::read` (`FUN_08061370`, `FUN_080616a0`): they call an `add`
   of another ring buffer template (`FUN_080612c4`, `FUN_080615f8`, assert line 131 instead of 305); `GIrcLogs.cc`

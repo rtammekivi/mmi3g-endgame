@@ -16,6 +16,8 @@ split src/dev-irc/ctorsDtors.cc
 split src/dev-irc/irc/GIrcLogEntryStreams.cc
 split src/dev-irc/irc/GIrcLogDecode.cc
 split src/dev-irc/irc/GIrcStream.cc
+split src/dev-irc/irc/GIrcTypes.cc
+split src/dev-irc/irc/GIrcLogTable.cc
 split src/dev-irc/hb/CHBList.cc
 split src/dev-irc/hb/hbListInst.cc
 split src/dev-irc/hb/CHBTraceStream.cc
