@@ -4,6 +4,10 @@
 #pragma interface
 
 #include "CGGlobeGeometry.h"
+#include "CHBList.h"
+
+extern "C" int pthread_mutex_lock(void *mutex);
+extern "C" int pthread_mutex_unlock(void *mutex);
 
 struct SGGlobePoint {
     SGGlobePoint(int x, int y) : m_x(x), m_y(y) {}
@@ -83,6 +87,89 @@ class CGGlobeProjection {
 public:
     void toMap(SGGlobePosition &position) const __asm__("FUN_093359b4");
     void fromMap(SGGlobePosition &position) const __asm__("FUN_093359cc");
+};
+
+class CGGlobeMutex {
+public:
+    void lock() __asm__("FUN_08d0f5f0");
+    void unlock() __asm__("FUN_08d0f6b0");
+};
+
+struct SGGlobeDevice {
+    SGGlobePoint m_size;
+    CGGlobeMutex m_mutex;
+};
+
+class CGGlobeSurface {
+public:
+    void prepare(const SGGlobePoint &size) __asm__("FUN_08d08be4");
+    void deactivate() __asm__("FUN_08d07e38");
+    void setConfiguration(int configuration) __asm__("FUN_08d075c4");
+    void create(const SGGlobePoint &size) __asm__("FUN_08d08cd4");
+    void resetConfiguration() __asm__("FUN_08d075d2");
+    void release(const SGGlobePoint &size) __asm__("FUN_08d078dc");
+};
+
+struct SGGlobeNameState {
+    void reset() { m_isLoaded = 0; }
+
+    int m_0[3];
+    int m_isLoaded;
+};
+
+class CGGlobeNames {
+public:
+    void releaseTextures(int context) __asm__("FUN_09286cb8");
+    void reset() { m_state.reset(); }
+
+    int m_0[383];
+    SGGlobeNameState m_state;
+    int m_1548[24];
+};
+
+struct SGGlobeNameView {
+    void releaseTextures()
+    {
+        pthread_mutex_lock(m_mutex);
+        m_names.releaseTextures(0);
+        pthread_mutex_unlock(m_mutex);
+    }
+    void unload()
+    {
+        pthread_mutex_lock(m_mutex);
+        m_names.reset();
+        pthread_mutex_unlock(m_mutex);
+    }
+
+    int m_0[8596];
+    CGGlobeNames m_names;
+    int m_mutex[1];
+};
+
+struct SGGlobeContext {
+    void releaseNames()
+    {
+        if (m_nameView) {
+            m_nameView->releaseTextures();
+            m_nameView->unload();
+        }
+    }
+
+    int m_0;
+    CGGlobeSurface *m_surface;
+    int m_8[2];
+    SGGlobeDevice *m_device;
+    int m_20[2];
+    SGGlobeNameView *m_nameView;
+};
+
+struct SGGlobeTarget {
+    SGGlobePoint m_size;
+    CGGlobeMutex m_mutex;
+    int m_12[2];
+    int m_colorDepth;
+    int m_24;
+    int m_bottom;
 };
 
 class CGGlobeRendererBase {
@@ -169,9 +256,13 @@ public:
     virtual void unused80();
 
 protected:
-    int m_4[177];
+    int m_4[110];
+    SGGlobeContext m_context;
+    int m_476[59];
     int m_overlay;
-    int m_716[27];
+    int m_716[24];
+    const CHBList<int> *m_configurations;
+    int m_816[2];
 };
 
 class CGGlobeListener {
@@ -256,6 +347,10 @@ public:
     void fromMap(SGGlobePoint &point) const __asm__("FUN_092e204c");
     void unitsToMap(SGGlobePoint &point) const __asm__("FUN_092e20c0");
     void unitsFromMap(SGGlobePoint &point) const __asm__("FUN_092e2168");
+    void prepareSurface() __asm__("FUN_092e07e4");
+    void createTextures() __asm__("FUN_092e2564");
+    void releaseTextures() __asm__("FUN_092e28c4");
+    void deleteTextures() __asm__("FUN_092e2804");
     static void corners(SGGlobeCorner *corners, unsigned quadrant, unsigned size) __asm__("FUN_092e03ec");
 
 private:
@@ -263,7 +358,9 @@ private:
 
     CGGlobeSurfaces m_surfaces;
     CGGlobeIds m_ids;
-    int m_3364[8];
+    int m_3364[6];
+    int m_textureLength;
+    int m_3392;
     SGGlobeTile m_tiles[TileCount];
     int m_7236[3];
     CGGlobeProjection *m_projection;
@@ -280,9 +377,21 @@ private:
     void *m_vertices;
     int m_7668[4];
     CGGlobeTimer m_timer;
-    int m_7700[59];
+    int m_7700[6];
+    int m_hasBuffer;
+    int m_7728;
+    unsigned m_buffer;
+    int m_7736[2];
+    int m_bufferData;
+    int m_7748[2];
+    SGGlobeTarget m_target;
+    int m_7788[37];
     SGGlobeLayers m_layers;
-    int m_8152[56];
+    int m_8152[16];
+    SGGlobePoint m_captureSize;
+    int m_8224[36];
+    int m_isCaptured;
+    int m_8372;
     void *m_indices;
 };
 
