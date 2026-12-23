@@ -9410,3 +9410,20 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A buffer address recomputed at each use instead of kept in a register**: the local array is a member of a small class with an inline
   format method.
 - **A dead trace check at the end that ours keeps**: it only disappears with a single exit; nest the `if`s instead of returning early.
+
+## Merged conditions, short counters and getters (GCC 3.4 `-Os`, navigation database)
+
+- **`movt; movt; or; tst` without `extu.b`**: `__builtin_expect(!a || !b, 0)`. `negc; negc; tst r1,r2` is
+  `__builtin_expect(a && b, ...)`; try both 0 and 1, they differ in delay slots. With `extu.b` the condition is plain.
+- **`cmp/pl` on the `movt` of a merged null test**: the same null test repeated as a third term.
+- **`cmp/ge r1,rN` with a zero register at the loop entry, where ours folds to `cmp/pl r1`**: the limit is read through an inline
+  getter that returns `int`. The same getter flips `cmp/eq` operands.
+- **Index kept raw and extended apart (`add #1,r9; exts.w r9,r2`)**: the `short` counter is the member of a one-member struct.
+- **`cmp/eq #N,r0` on a byte loaded in place (`add #25,r0; mov.b @r0,r0`)**: the member is `unsigned char`.
+- **A small result tested as `negc; exts.w; tst` after `and #4`**: an inline `int` test wrapped in an inline `short` function.
+- **`movt r0; add #-1,r0`**: `if (x < 0) return -1; return 0;`. The ternary gives `subc; not`.
+- **`mov #72,r1; and r1,r9; mov r9,r0; cmp/eq`**: `x &= 72; if (x != 72)` on a variable shared by all paths.
+- **Loop with `bra` to an increment behind the return**: `if (n <= 2) { n++; p++; } else return 0;`, with the loop condition an inline
+  `if (p->m) return 1; return 0;`.
+- **Order of independent stores**: move the one constant store that sits elsewhere before touching anything else; it decides which
+  register holds the base address.
