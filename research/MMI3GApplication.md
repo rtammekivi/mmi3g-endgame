@@ -999,6 +999,10 @@ Parked:
 - `0842a274` (`CDiagnoseSpeechAV13R.cc`): the list pointer local after the `CHBTrace`, the loop condition on `self->m_list.m_count`.
 - `FsmAV13A.cc`, `FsmAV13B.cc` (`0836a740`, `0836a704` stays in asm: the third field compare reuses `r1` where ours adds in place): FSM actions `083517f4`/`08353e4c` (the sub-object pointer `self + 64` declared after the `CHBTrace`), `08366240` (`FsmAV13C.cc`: the vtable read before the `int z = 0` local), `0835faac` (the `@(r0,r1)` read through an inline `const int &` getter of a struct with the field at `0xa10`).
 - Parked: `089b5ddc` (1 insn off: `movt r8` vs firmware `movt r0; mov r0,r8`; swept 124+ if/switch/ternary/inline/return-type/r0-pin/flag variants including `-fno-cprop-registers`/`-fno-regmove`/`-O1`/`-O2`, all emit `movt r8` or branches)
+  Retry 881ex (`CTVTunerPresCtrl::toResult(const int &status)`: 2 for 0, else `status == 1`): the firmware has the flag in
+  its own pseudo (r0, where the status died) and a copy to the result; ours folds the two in combine. Ruled out: the status
+  variable reused for the flag (`value = value == 1; result = value;`) with `int` and `unsigned`, a `bool` flag local, the
+  result set before or in both arms. A switch gives branches. The same unfolded copy is parked in `0887e638` and `0890de20`.
 - Untried: about 1060 functions in 0x835-0x836 (FSM trigger bodies), 0x842, 0x860, 0x89b and 0x906-0x911 stay in asm; none of the `tools/gen*.py` generators found a new match in them (run with `GEN_ASM` pointing at a directory of symlinks to just the candidates).
 
 ## Eng/HDD/USB leftovers, round 14 (mmi-usb11)
