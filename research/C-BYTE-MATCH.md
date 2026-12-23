@@ -9256,3 +9256,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A constant passed by address loaded into `r2` where ours reloads it into `r0`**: ours shares one zero pseudo over the whole
   function, which gets no register and is reloaded per use. An empty `while (false) { }` in front of the call starts a block that
   cse does not follow into, so the constant gets its own block-local pseudo (`CPMMERecDBLCtrl::updateAfterFileSelection`).
+- **A product kept in `r7` across the stores of its factors, the last store in the delay slot of the next call**: the product was
+  assigned first, straight to its member, and read back for the second one (`g.m_width = a * b; g.m_chipWidth = b; g.m_interleave = a;
+  g.m_total = g.m_width;`). A local or a chained assignment computes it after the factors are dead and takes `r1`
+  (`CSWSecureSilicon::map`).
