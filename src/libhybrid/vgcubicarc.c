@@ -13,7 +13,7 @@ extern unsigned hgFloatClean(unsigned x);
 extern unsigned hgFloatCleanFinite(unsigned x) __attribute__((const));
 extern unsigned hgFloatSqrt(unsigned x) __attribute__((const));
 extern float vgiCubicLength(float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3,
-    float tolerance, float limit, int depth) __asm__("FUN_00030bb4");
+    float tolerance, float limit, int depth);
 
 static __inline__ float vgiSqrt(float v)
 {

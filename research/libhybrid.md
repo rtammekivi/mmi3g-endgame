@@ -455,6 +455,6 @@ Fifteenth pass (stroker, soft-float, VGU, keyed cache; drafts in out/drafts):
   (unnamed helpers), `0x4499c`, `0x46420`.
 
 State after the fifteenth pass: 84 functions (91 kB) are still asm; `out/<build>/libhybrid/asm` lists them. Never tried (no draft):
-`0x38204`, `0x6944`, `0x2af58`, `0x2cb60`, `0x41268`, `0x30bb4`, `0x253fc`, `0x2eaf0`, `0x3b598`, `0x3a598`,
+`0x38204`, `0x6944`, `0x2af58`, `0x2cb60`, `0x41268`, `0x253fc`, `0x2eaf0`, `0x3b598`, `0x3a598`,
 `0x28390`, `0x47570`, and the looked-at list `0x3f8f0`. Every other one has a draft and an
 entry above.

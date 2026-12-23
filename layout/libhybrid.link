@@ -290,6 +290,7 @@ object vgpaintopaque .text 0002f580 0002f650
 object vgobject .text 0002fcb8 0002fdbc
 object vgcubictangent .text 0002fdbc 0002fe74
 object vglineadvance .text 00030ab4 00030bb4
+object vgcubiclength .text 00030bb4 00031144
 object vgcubicarc .text 00031144 00031328
 object vgpathcreate .text 00031328 00031470
 object vgarray .text 00031470 00031598
