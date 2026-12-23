@@ -10478,3 +10478,7 @@ from the final code.
   with a positive `if` and no else. The store written in both arms keeps the registers but puts the arm out of line.
 - `cmp/eq` operand order between two loaded bytes: read the first into a `char` local and compare the local.
 - Two locals swapping call-saved registers with equal weight: swap their declarations.
+- A byte read twice, once for a `switch` and again in the default case's message, with nothing stored between on that
+  path: the message stands after the switch behind a flag the default case clears (`known = 0`), and the other cases
+  store through a pointer. The stores kill the byte at the join and jump threading moves the message back into the
+  default case (multicored `verbose_parse`).

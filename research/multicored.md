@@ -104,11 +104,15 @@ Halfwords that differ in brackets.
   r10,r0` before `lds.l`, in the slots of the debug branches; ours fills neither. Ruled out: `continue` for the null
   test (other layout), a local counter with `*pos = n` at four places, early `return NULL` forms (they set `r0` before
   the first branch).
-- `verbose_parse` `0804bb60`: only the message's argument left. The cases stand in the order `v 0 B L M T b c d g i l
-  m n o p r s t u` with `default` (the "not supported" message) anywhere; `int c; while ((c = *options) != '\0') {
-  switch (c) {...} if (single) break; options++; } return *flags;` matches when the message prints `c`, but the
-  firmware reads `*options` again there (`mov.b @r9,r6` in the call's slot). With `*options` in the message gcse keeps
-  the byte in a register for both (`exts.b`). Ruled out: `char c`, `for` forms, the load at the loop end, `do`.
+- `verbose_parse` `0804bb60`: 4 halfwords, the entry only. The cases stand in the order `v 0 B L M T b c d g i l m n o
+  p r s t u`; `int c; int known; while ((c = *options) != '\0') { known = 1; switch (c) {...; default: known = 0;
+  break; } if (!known) MC_DEBUG(0, 1, "verbose option '%c' not supported\n", *options); if (single) break; options++;
+  } return *flags;` gives the firmware's second read of `*options` for the message (the stores to `*flags` end the
+  byte's life at the join, and the flag test is threaded into the default case). Left: the firmware pushes `r10` and
+  `pr` before the first `mov.b @r9,r1` and has `mov r6,r10` in the slot of the entry branch; ours loads first, copies
+  `single` right after the push of `r10` and puts `sts.l pr` in the slot. Ruled out: the flag with the other polarity
+  or set in its declaration, a local copy of `single` (declaration, before the loop, in the loop), `c = *options`
+  before the loop and at its end, `for (;;)` with a break, `do` after an entry test, printing `c` (no second read).
 - `cb_timeout` `0804ad40`: the two offsets only. Structure found: `unsigned int elapsed = 0; if (config == NULL || sock
   == NULL) return -1; conn = sock->conn; if (conn != NULL) { last = conn->last_receive; elapsed = now - last; if
   (conn->flags & 8) { if (conn->flags & 0x400) { conn->flags |= 0x800; return 0; } if (elapsed > 3999) { MC_DEBUG(0,
