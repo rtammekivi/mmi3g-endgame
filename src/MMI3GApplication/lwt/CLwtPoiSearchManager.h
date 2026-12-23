@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "CLwtJobBase.h"
 #include "CLwtPoiResultHandlers.h"
 #include "CLwtPoiSearch.h"
 #include "CLwtPoiSearchResult.h"
@@ -26,7 +27,7 @@ struct SLwtPoiCommand {
     unsigned m_kind;
 };
 
-class CLwtPoiSearchManager {
+class CLwtPoiSearchManager : public CLwtJobBase {
 public:
     typedef void (CLwtPoiSearchManager::*Handler)(const SLwtPoiRequest &request);
 
@@ -36,6 +37,8 @@ public:
 
     enum { DefaultWidth = 2500, NoRoute = 0 };
 
+    CLwtPoiSearchManager(CNavDataQueue *queue);
+    virtual ~CLwtPoiSearchManager();
     int init() __asm__("FUN_08f1c7d8");
     void allocate(unsigned amount) __asm__("FUN_08f1c88c");
     void release() __asm__("FUN_08f1c91c");
@@ -54,7 +57,7 @@ public:
     void handleChildRequest(const SLwtPoiRequest &request) __asm__("FUN_08f1dea8");
 
 private:
-    int m_0[5];
+    const SLwtPoiMessage *m_message;
     int m_routeAccess;
     CISLitSearchPool *m_pool;
     CLwtPoiDatabase *m_texts;

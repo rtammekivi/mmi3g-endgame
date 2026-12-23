@@ -30,6 +30,9 @@ public:
     };
     enum Result { Matched = 0, NotFound = 1, Incomplete = 3, Replaced = 4, Ambiguous = 5, Unused = -1 };
 
+    CLwtTryBestMatch(CNavDataQueue *queue);
+    ~CLwtTryBestMatch();
+
     void init() __asm__("FUN_08f147f4");
     void setResult(int column, int result) __asm__("FUN_08f148a2");
     int search(int column) __asm__("FUN_08f148b8");

@@ -44,6 +44,7 @@ public:
     enum { TextOffset = 16, NextTextOffset = 136 };
 
     CLwtPoiCategorieSpeller(CNavDataQueue *queue);
+    ~CLwtPoiCategorieSpeller();
 
     CLwtPoiCategorie *getCategories() const __asm__("FUN_08f1aa84");
     CLwtPoiCategorie **getSortedCategories() const __asm__("FUN_08f1aa70");

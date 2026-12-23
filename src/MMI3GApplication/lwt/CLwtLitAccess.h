@@ -15,6 +15,7 @@ public:
 
     CLwtLitAccess();
     void open() __asm__("FUN_08f099ac");
+    int isOpen(int isNameOptional) const __asm__("FUN_08f07110");
     void close() __asm__("FUN_08f09580");
     bool isUtf8() const __asm__("FUN_08f094f8");
     int goTo(CISLitColumns *columns, int mode) __asm__("FUN_08f096d4");

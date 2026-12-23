@@ -133,3 +133,8 @@ void CLwtLitAccess::open()
         lwtTrace(lwtTraceInfo, s_noDirectory);
     }
 }
+
+int CLwtLitAccess::isOpen(int isNameOptional) const
+{
+    return m_directory && m_pool && m_iterator && m_textQuery && (isNameOptional || m_namePool);
+}

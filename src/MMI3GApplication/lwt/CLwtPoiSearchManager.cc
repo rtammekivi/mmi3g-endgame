@@ -76,7 +76,7 @@ CLwtPoiSearchManager::Handler CLwtPoiSearchManager::getHandler(const SLwtPoiMess
         if (handler)
             request.setCategory(message);
     } else {
-        m_0[4] = (int)message;
+        m_message = message;
         switch (message->m_command) {
         case 5:
             handler = routeHandler.m_handler;
