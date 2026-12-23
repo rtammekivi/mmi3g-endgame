@@ -9777,3 +9777,29 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - An argument evaluated before the object of the call (`device()->write(list[i], ...)` calls `list[i]` first in the
   firmware): the source bound it to a local reference first.
 - A zero kept in one register for a `char` store and a later `int` argument: `int status = 0; char slot = status;`.
+- Wrong callee-saved registers (GCC 3.4, global alloc): read the priorities from the dumps (`-dl -dg`):
+  `floor_log2(refs) * refs / insns`, handed out in the order of `;; N regs to allocate:`. Work out which order the
+  firmware needs, then change references or live range. A parameter copied to a second variable while the original is
+  tested (`int value = count; if (count < 0) value = 0;`), a `result = 0` just before the first call instead of at
+  the declaration, and a search loop in an inline member that returns the index each move one variable.
+- The same variable in two unrelated jobs shows as one callee-saved register that the priorities do not explain: one
+  pointer that first holds the return address, then walks the stack, then is the checksum's start.
+- `cmp/hs rLen,r70` with the constant in a register is `limit >= length` with `limit` still a variable at expansion
+  (an inline parameter); a literal 70 always gives `cmp/hi`.
+- A load of the next call's address scheduled between two instructions that look like one inline asm: only the first
+  was asm (`mov r15,%0`), the `+ 4` and the store are C.
+- `gcse` at `-Os` replaces an address load only when a single computation reaches it (`-dG`: "GCSE: Replacing the
+  source"). Blocks that reload `strlen` or `write` into a fresh register had a second computation or a path around
+  the first one at that time. Reloads of spilled addresses rotate through `r1`, `r2`, `r3`, so a register out of that
+  rotation is a pseudo of its own.
+- A nested member struct (`entry.m_address.thread()`) computes its address from the frame on its own (`mov r14,r1;
+  add #16,r1`); the same field directly in the outer struct is joined with `&entry` by cse.
+- Several byte reads in source order whose first load is also scheduled first are reads of a `volatile` object.
+- `bool done = false; while (!done) { if (n == 0) done = true; else if (!step()) ... }` explains a callee-saved
+  register that is pushed and never used.
+- `names[i]` with 12-byte elements beside `threads[i]` compiles to `mul` by 12 and `shll2`: not a stride of 48.
+- A variable set in two statements (`unsigned index = 0x80000000; index += id;`) is shifted in place, one
+  initialiser expression goes through a second register.
+- Two adjacent members indexed with constants (`m_retries[2]`) keep the member address out of the prologue.
+- Sweep per-file flags on a parked draft before source variants: single HB files need `-fstrict-aliasing`
+  (`CHBProxyBase`) or `-fno-cse-follow-jumps` (trace scope list).

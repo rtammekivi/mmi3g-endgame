@@ -15,7 +15,8 @@ srv_drivehandler` links firmware asm with the C objects of `layout/srv_drivehand
 - Imports in `.dynsym` without a relocation (`clock_gettime`, `waitpid`, `spawnlp`, ...) and `__cxa_pure_virtual`
   (first seen through a vtable ahead of `SyncMutexLock_r`) take `namepos` lines at the padding after `FUN_080437f4`, the first unit that no C fills.
 - Harman's C++ is GCC 3.4.4 `-Os -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop` (MMI3GApplication's
-  HB flags, frame pointer kept), not ndr's `-O2`; some units add `-fno-regmove` like their MMI3GApplication twins. A
+  HB flags, frame pointer kept), not ndr's `-O2`; some units add `-fno-regmove` like their MMI3GApplication twins, `CHBProxyBase`'s constructor needs
+  `-fstrict-aliasing` and the trace scope list `-fno-cse-follow-jumps`. A
   source's `/* cflags: */` line overrides the default. The HB framework sources under `src/MMI3GApplication/hb` port
   with their cflags and only their addresses changed. `tools/ndrcheck.py --bin srv_drivehandler <source>` is the
   compare loop. A ported `asmtree-syms` line names no import and no libc.a function (`slogf`): the link has no
@@ -23,3 +24,23 @@ srv_drivehandler` links firmware asm with the C objects of `layout/srv_drivehand
 - `QNX_usage` is `srv_drivehandler.use`, packed with `qnx_info.py --usage-raw`.
 - Code hidden in literal pools (a function only a vtable or a pool word names) counts as part of the unit before it;
   each one is named at its own address.
+
+## Parked
+
+One Harman function is still asm; the other asm units are runtime and libgcc code.
+
+- `0x080553f4`, the backtrace writer (836 bytes, twin of MMI3GApplication `0x0807ea8c`): opens the file, prints reason
+  and context, freezes the threads (`ThreadCtl(2)`), searches the caller's address on the stack and dumps the stack in
+  lines of 70 characters with a `hbCrc32` each. Best source differs in 33 instructions, registers aside:
+  - Right so far: one `unsigned *entry` first holds `__builtin_return_address(0)`, then walks the stack, then is the
+    first argument of the checksum; `cursor = (unsigned *)&cursor;` and then `asm volatile ("mov r15,%0" : "=r"(stack));
+    cursor = stack + 1;` without clobbers; the line is written through a `char *`; `fits(70, strlen(line) +
+    strlen(word))` as an inline `size >= length`; a do/while whose body ends in `continue` before the flush.
+  - What differs: the "not found" output loads `strlen` and `write` again, and the header block has its own `strlen` (r10)
+    and file address (r11), where ours shares them through gcse. `entry` is in r13 there and in r10 in ours.
+  - Never-taken blocks with `strlen`/`write` calls before the output and at the top of the dump loop give the firmware's
+    code for the first difference and `strlen` in the second, so at gcse time there was a second computation there. No
+    real source for it is known.
+  - Ruled out: all optimisation flags singly and in pairs, output helpers as function, macro, member or with a checked
+    result, `pure`/`const` `strlen`, search and dump as inline helpers with copied parameters, flags for the open
+    result tested again with and without `-fno-thread-jumps`, loop shapes, `asm` clobbers.
