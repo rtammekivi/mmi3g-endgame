@@ -182,6 +182,9 @@ public:
     int maxDeviation() const __asm__("FUN_08f45918");
     void setMinDistance(int metres) __asm__("FUN_08f372e6");
     void setTolerance(int metres) __asm__("FUN_08f372fc");
+    int modeKind() __asm__("FUN_08f37320");
+    void setMode(int isActive, int spacing) __asm__("FUN_08f37338");
+    int modeSpacing() __asm__("FUN_08f37350");
     int reorganize(int kind) __asm__("FUN_08f3fb00");
     int notify(int kind) __asm__("FUN_08f3fc58");
     void notifyAll() __asm__("FUN_08f35bbc");
