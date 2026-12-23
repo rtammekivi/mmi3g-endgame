@@ -16,7 +16,8 @@ struct PNetNode {
 
 struct PNet {
     struct UdpList *langs;
-    int f4[2];
+    int nlangs;
+    int f8;
     char *text;
     int textUsed;
     int textSize;
@@ -26,7 +27,11 @@ struct PNet {
     struct PNetNode *nodes;
     int size;
     int count;
-    int f48[41];
+    int f48[11];
+    char *word;
+    int wordUsed;
+    int wordSize;
+    int f104[27];
     int current;
 };
 

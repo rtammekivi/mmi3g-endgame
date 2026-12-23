@@ -1175,6 +1175,7 @@
 080e381c src/SSSProcess/stts/ExportChannel_Send.c
 080e3878 src/SSSProcess/stts/ExportChannel_SendInfo2Router.c
 080e394c src/SSSProcess/stts/ExportConfig_Free.c
+080e39b8 src/SSSProcess/stts/ExportChannel_Shut.c
 080e3b30 src/SSSProcess/stts/ExportChannel_SendMsg2Router.c
 080e3c38 src/SSSProcess/stts/ExportChannel_CreateMsg.c
 080e3f5c src/SSSProcess/stts/ExportConfig_Expand.c
@@ -1430,6 +1431,7 @@
 080ffd28 src/SSSProcess/SAIPDevCBData_2356.c
 080ffd68 src/SSSProcess/SAIPDevCBData_2357.c
 080fff44 src/SSSProcess/starrec/StarRecFile_GetTypeSize.c
+08100150 src/SSSProcess/starrec/StarRecFile_Read.c
 08100290 src/SSSProcess/SAIPDevCBData_2362.c
 081002f0 src/SSSProcess/starrec/StarRecFile_ReadInts.c
 08100314 src/SSSProcess/starrec/StarRecFile_LoadInts.c
@@ -1453,6 +1455,7 @@
 081026a8 src/SSSProcess/SAIPDevCBData_2396.c
 081027fc src/SSSProcess/starrec/StarRecNodes_GetLength.c
 081036d0 src/SSSProcess/starrec/StarRecNet_FreeHistory.c
+08103778 src/SSSProcess/starrec/StarRecNet_Free.c
 08103ccc src/SSSProcess/starrec/StarRecNet_ResetRules.c
 08103db0 src/SSSProcess/starrec/StarRecDict_Free.c
 08103e18 src/SSSProcess/starrec/StarRecNet_ResetRule.c
@@ -1515,6 +1518,7 @@
 0810835c src/SSSProcess/starrec/PNet_GetBit.c
 08108370 src/SSSProcess/starrec/PNet_AddConverted.c
 08108488 src/SSSProcess/starrec/PNet_SameText.c
+081084b4 src/SSSProcess/starrec/PNet_GetPhoneticWord.c
 08108644 src/SSSProcess/starrec/PNet_NextSibling.c
 08108a1c src/SSSProcess/starrec/PNetPath_Init.c
 08108a44 src/SSSProcess/starrec/NetFile_ReadItems.c
