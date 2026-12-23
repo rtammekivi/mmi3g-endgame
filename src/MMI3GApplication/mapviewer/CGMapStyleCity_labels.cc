@@ -33,8 +33,8 @@ unsigned CGMapStyleCity::layoutLabels(int, const unsigned *text, unsigned length
             int marginWidth = 0;
             int marginHeight = 0;
             if (m_entry->m_effect) {
-                marginWidth = m_entry->m_effectWidth * 2;
-                marginHeight = m_entry->m_effectHeight * 2;
+                marginWidth = m_entry->m_effectOffset.m_x * 2;
+                marginHeight = m_entry->m_effectOffset.m_y * 2;
             }
             CGNameOutline outline;
             CScreenRect area;

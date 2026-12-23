@@ -49,8 +49,8 @@ void CGMapStyleCity::addText(CGMapStyleImageInitializer *const initializer, cons
         unsigned background = toShortColor(effect ? toRgb(m_entry->m_effectColor) : toRgb(m_entry->m_color));
         initializer->setBackground(background << 16 | background);
         initializer->setText(text);
-        int width = m_entry->m_effectWidth;
-        int height = m_entry->m_effectHeight;
+        int width = m_entry->m_effectOffset.m_x;
+        int height = m_entry->m_effectOffset.m_y;
         int hasEffect = effect != 0;
         int isShifted = effect != 4;
         if (hasEffect & isShifted) {

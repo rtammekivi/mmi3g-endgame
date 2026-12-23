@@ -5379,6 +5379,10 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - `09278a4c` (`CGMapStyleTMCMarker::appearance`, 9 of 260, registers only): `CGFloatValue(1.0f) + CGFloatValue(length) / CGFloatValue(width)`. The
   firmware adds the ratio to the register that holds 1.0, ours adds 1.0 to the ratio. Ruled out: swapped operands, `+=`, by-value and
   free operators, one conditional expression, a named factor, single compiler flags. The class is in `CGMapStyleTMCMarker.h`.
+- 09277bbc (`CGMapStyleCity::drawLabels`): 486 of 1024 lines. The label loops, the panel's bounds loop and the frame size match
+  with label accessors (`left()`, `bottom()`), bit-fields for the panel byte and the height flag, and an `int` copy of the
+  label count. Left: `100` hoisted out of the layout loop (r12), the order of the outer rectangle's point and size, and the
+  reload registers that follow. A named point and size, a rectangle helper and the operand orders of the sums were tried.
 
 - `08cdcc68` tree match 4: only the spill of the `characters` parameter, which the firmware puts in the first branch's delay slot.
   Parameter copies, typed copies and the order of the checks were tried. `08cc6af8` directory load 6: loader and its vtable are loaded
