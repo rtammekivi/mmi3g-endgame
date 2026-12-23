@@ -29,7 +29,6 @@ unsigned nearestAreaName(void *list, const SKdvPoint *point, int distance, int k
     SKdvPoint position[2];
     char buffer[MAX_TEXT];
     int length = -1;
-    
     if (text)
         length = strlen(text);
     if (length > MAX_TEXT - 1)
