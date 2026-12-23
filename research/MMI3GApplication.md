@@ -2559,22 +2559,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   returned status into r2 (`cmp/eq r2,r1`), while ours swaps them. Ruled out: `code != o.code` (loads swap too),
   `!(a == b)` forms, a free `operator!=` with either argument order, an `unsigned` code, and a named `ok` local
   (grows the frame by 8).
-- Parked: `0884c93c` climate Process Capabilities (trace d_09cfdb98; rec = 091e43b4(@20); a local
-  `ACCapabilities caps(sink@16 + 120)` through the copy ctor 091442c8; 0884a1c8(self, &which@36, propByte(+0x1f0));
-  econ/airCirculation/rearHandling/solar = 0884c288(self, &which, 26/25/47/27, 0809baa4(+0x1ac), propByte(+0x1f0))
-  through an inline helper with `bits`/`e` locals, setupButton = 0, then 33/28/29; idx 50 written out with the same
-  locals and stored through `int *z = caps.zone` (z[8] = result, `if (z[8] && (propByte(+0x6a0) & 1)) z[8] = 1;`,
-  z[9] = 0); present[0..7] = 1; v/w = propByte +0x238/+0x250, zone[0] = 1, zone[1..7] = `(v & m) == m && (w & m) == m`
-  for 5, 1, 3, bit 1, 6, bit 2, 7 (no `? 1 : 0`); traces s_09669ff8..s_0966a114 through 0884a398 and the Fond ones
-  s_0966a138..s_0966a228 through 0884a2c0; sink vt slot 5 (&caps)). Only scheduling differs: after each trace call
-  the firmware loads the field into r5 before `mov r12,r4` (ours keeps the prototype order, the r5 load lands in
-  the delay slot), and it loads rec ahead of `mov #1,r8` before the present stores. Member-function name helpers,
-  `throw()` on them, a `const ACCapabilities &` alias, inline trace helpers, `int one`, a loop for present and moving
-  z[9] were ruled out. Rebuilt on the matched seat capabilities source (0884c67c) the trace calls now agree and only
-  the present stores differ: the firmware has `add r14,r0; mov.l r1,@(36,r13); mov.l @(44,r0),r4; mov #1,r8; mov.w`,
-  ours `mov.l r1,@(36,r13); add r14,r0; mov.w; mov #1,r8; mov.l @(44,r0),r4`. Best form declares `int *zone =
-  caps.zone` ahead of the idx 50 block and stores `caps.zone[0] = 1` directly; z[9] after the present stores and a
-  never-running loop before or after them are worse, three other orders of v/w and the present stores change nothing.
 - Parked: `08874414` (`CCarServicePresCtrl` constructor; bases at 0, 20, 0x1a0 (named "OnOffPresCtrl", second vptr
   at 0x1b0), 0x1bc, 0x1cc, 0x1dc, 0x1ec, 0x1fc as in `car/CCarServicePresCtrl_dtor.cc`; models at 0x20c/0x210/0x214
   from 087ea540/08874308/0884d544 with the `+0x1cc` listener, nine zero words, zero 0x23c/0x240, persistence and key

@@ -9259,3 +9259,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   byte wide when written in the `if`) and moves `pos` ahead of `this`; writing the bit fields of the last block as
   `!(propByte(rec + 0x208) & 1) ? 0 : 1` instead of `(..) ? 1 : 0` emits the same code from six fewer instructions
   and puts `this` first again.
+- A store whose only difference is its slot in the block (sched2 puts it before or after an address `add`) can depend
+  on how it is written and where: `caps.zone[9] = 0;` through the struct, after the `present[]` stores, scheduled as the
+  firmware does, while `zone[9] = 0;` through the pointer local in the block before them did not, in either place.

@@ -6163,6 +6163,7 @@ split src/MMI3GApplication/car/CCarClimateBAPHandler_configuration.cc
 split src/MMI3GApplication/car/CCarClimateBAPHandler_auxTimerStatus.cc
 split src/MMI3GApplication/car/CCarClimateBAPHandler_standheizung.cc
 split src/MMI3GApplication/car/CCarClimateBAPHandler_seatCapabilities.cc
+split src/MMI3GApplication/car/CCarClimateBAPHandler_capabilities.cc
 split src/MMI3GApplication/car/CCarClimateBAPHandler_seatHeatPopup.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_processCarKombiEvent.cc
 split src/MMI3GApplication/car/CCarLightCDEFHandler_innenLichtConfig.cc
