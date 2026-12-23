@@ -9794,3 +9794,14 @@ then evicts whatever local-alloc put in the last one (`r13`). A constant that al
 (an index `4` and a package `4`) joins the contest. If the firmware leaves such a constant out (`mov #4,r1` both
 times while its neighbours sit in `r11`/`r12`), the argument was a running counter (`ids.insert(i++, 20);`): the
 value is then first held by `i`, whose equivalence ends with the next `i++`, so each use loads it afresh.
+
+## A symbol address that is shared in one branch and loaded afresh in the next
+
+An address pseudo that loses global alloc is loaded per use into a reload register, which cannot be the insn's own
+destination (`mov.l L,r2; mov.l @r2,r1`); a use with its own pseudo ties to the destination (`mov.l L,r1; mov.l @r1,r1`).
+In a chain of `if (p) ... else error(name);` blocks after an initialiser list that loads `name` too, cse1 carries the
+list's pseudo into the first `else` (taken path or skipped block), so gcse finds one computation and replaces every
+later one. If the firmware's second `else` has its own pseudo, the first `else` still had its load at gcse time (it
+was replaced there, and its entry keeps blocking the next one): the cse block ended before the first `if`. A
+null-checked upcast of a pointer local does that (`T *self = this; Listener *listener = self;`): its label is gone
+from the final code.

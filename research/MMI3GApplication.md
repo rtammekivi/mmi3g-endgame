@@ -2805,9 +2805,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
 ## Tuner presentation controllers and telephony (0x8990000-0x89affff)
 
-- `089ae87c` (`CTunerAnnouncementPresCtrl` constructor): only the reload register of the role name in the FM-engineering error
-  branch differs (`r1` in the original, ours `r2`). Ruled out: proxy, listener, role, text and component locals, the
-  inverted `if`, a `const` or `volatile` role pointer.
 - `089a446c` (`CTIMTunerPresCtrl::updateDateTime`): the original forms `&time.m_minute` in `r5` before it loads `m_minute`
   and keeps `timeChanged` in `r4`; ours swaps `r4`/`r5`. The last call needs `int sent = 1; sent &= attribute.send(0, -1);`,
   the two validity tests separate `if`s. Ruled out: operand order, by-value, by-reference and pointer getters, `== 1`/`> 0`
