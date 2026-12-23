@@ -421,6 +421,7 @@ private:
 class CGGRTile {
 public:
     CGGRTile();
+    CGGRTile(CGGROpenGL *openGL, const CGGRTransform &transform, const SGGRLimits &limits, int id);
     virtual void unused0();
     virtual void unused1();
     virtual void unused2();
@@ -503,6 +504,7 @@ public:
     CGGRScale m_scales[2];
     CGGRTransform m_viewTransform;
     CGGRTransform m_screenTransform;
+    int m_504;
 };
 
 #endif

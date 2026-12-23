@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _Z18pthread_mutex_lockPi=0x0804c770 _Z20pthread_mutex_unlockPi=0x0804bd28 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN15CGGRPixelBufferC1EPvii=0x0931f4f0 _Znwj=0x0807e738 _ZN13CGGRTransformC1Ev=0x08d59844 _ZN8SGGRRectC1ERK12SGGRPositionS2_=0x080bc2a0 */
+/* asmtree-syms: _Z18pthread_mutex_lockPi=0x0804c770 _Z20pthread_mutex_unlockPi=0x0804bd28 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN15CGGRPixelBufferC1EPvii=0x0931f4f0 _Znwj=0x0807e738 _ZN8CGGRTileC1EP10CGGROpenGLRK13CGGRTransformRK10SGGRLimitsi=0x092d12b4 _ZN13CGGRTransformC1Ev=0x08d59844 _ZN8SGGRRectC1ERK12SGGRPositionS2_=0x080bc2a0 */
 #include "CGGROpenGL.h"
 #include "CHBString.h"
 
@@ -29,7 +29,9 @@ public:
 extern const CHBTraceInfo traceReadPixels __asm__("d_09d897f4");
 extern const CHBTraceInfo traceStart __asm__("d_09d897e8");
 extern CGGRMemTracker memTracker __asm__("d_09d0b444");
+extern const CHBTraceInfo traceCreateTile __asm__("d_09d89890");
 extern const char fileCGGROpenGL[] __asm__("d_09a070a0");
+extern const char textCreateTile[] __asm__("s_09a07588");
 extern const char textErrorReturned[] __asm__("s_09a07484");
 extern const char textLine[] __asm__("d_09a074a8");
 extern const char textWrongFormat[] __asm__("s_09a074ac");
@@ -87,7 +89,7 @@ void CGGROpenGL::setTransform(int, const SGGRPosition &center, const SGGRLimits 
         return;
     }
     CGGRTransform transform;
-    setTransform(transform, center, angle, scale, size);
+    setTransform(transform, angle, center, scale, size);
     m_tile->setTransform(transform, limits);
 }
 
@@ -98,4 +100,22 @@ void CGGROpenGL::setHighlighted(int isHighlighted)
         if (renderer)
             renderer->setHighlighted(isHighlighted);
     }
+}
+
+CGGRTile *CGGROpenGL::createTile(const SGGRPosition &center, const SGGRLimits &limits, float angle, float scale, int isNew, int id, const SGGRPosition &size)
+{
+    CGGRLock lock(m_mutex);
+    CHBTrace trace(&traceCreateTile);
+    const SGGRPoint &point = (const SGGRPoint &)center;
+    trace.info(textCreateTile, angle, scale, point.x(), point.y());
+    if (m_tile)
+        hbAssertFailed(681, fileCGGROpenGL);
+    CGGRTransform transform;
+    setTransform(transform, angle, center, scale, size);
+    m_tile = new CGGRTile(this, transform, limits, id);
+    m_tileCount++;
+    m_tiles.insertSorted(m_tile);
+    if (isNew)
+        m_newTiles.append(m_tile);
+    return m_tile;
 }

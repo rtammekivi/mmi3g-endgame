@@ -128,6 +128,8 @@ public:
     ~CGGRTileList();
     int count() const { return m_count; }
     CGGRTile *&operator[](int index) __asm__("FUN_092d4d88");
+    void insert(int index, int count, CGGRTile *const *tiles) __asm__("FUN_092d51e0");
+    void append(CGGRTile *const &tile) { insert(m_count, 1, &tile); }
 
 private:
     int m_count;
@@ -140,6 +142,7 @@ class CGGRSortedTileList : public CGGRTileList {
 public:
     ~CGGRSortedTileList();
     int find(CGGRTile *const &tile) const __asm__("FUN_092d59cc");
+    int insertSorted(CGGRTile *const &tile) __asm__("FUN_092d5bc8");
 
 private:
     int m_allowsDuplicates;
@@ -348,11 +351,13 @@ public:
     void start() __asm__("FUN_092d41d4");
     void drawBitmap(const CGGRImage *image, const SGGRPosition &position, int x, int y, int width, int height) __asm__("FUN_092d47ec");
     void setTransform(int, const SGGRPosition &center, const SGGRLimits &limits, float angle, float scale, const SGGRPosition &size) __asm__("FUN_092d4ae4");
-    void setTransform(CGGRTransform &transform, const SGGRPosition &center, float angle, float scale, const SGGRPosition &size) __asm__("FUN_092d3038");
+    void setTransform(CGGRTransform &transform, float angle, const SGGRPosition &center, float scale, const SGGRPosition &size) __asm__("FUN_092d3038");
     void setHighlighted(int isHighlighted) __asm__("FUN_092d5410");
     void capture() __asm__("FUN_092d4b74");
     int finish(int *result) __asm__("FUN_092d36bc");
     CGGRTile *tile(int index) __asm__("FUN_092d5154");
+    CGGRTile *createTile(const SGGRPosition &center, const SGGRLimits &limits, float angle, float scale, int isNew, int id, const SGGRPosition &size)
+        __asm__("FUN_092d5c4c");
     void setMapType(const unsigned &type) __asm__("FUN_092d2dc0");
     CGGRTextureImage *createTexture(int width, int height, int hasAlpha, const void *pixels) __asm__("FUN_092d8740");
     CGGRTile **knownTiles(CGGRTile **tiles, unsigned &count) __asm__("FUN_092d5a30");
@@ -460,7 +465,8 @@ private:
     CLineStyles m_lineStyles;
     CAreaStyles m_areaStyles;
     CGGRTile *m_tile;
-    int m_240[5];
+    int m_tileCount;
+    int m_244[4];
     int m_isDrawing;
     CGGRReleasedTile *m_releasedTiles;
     CGGRTileCache m_tileCache;

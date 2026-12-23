@@ -10390,3 +10390,7 @@ from the final code.
 - `delete p` on a type without a destructor has no null test; a `tst` in front of it means `if (p)` or a class destructor.
 - A member array whose elements have an empty written destructor leaves a countdown loop. As a direct member it compares the object with
   `-offset`; inside a member struct with its own empty destructor the struct's address is tested with `tst`.
+- **Only the registers or the copy order of `float` arguments differ**: a `float` parameter's place among the integer ones changes no caller, but
+  the prologue copies the parameters in declaration order. Move it through the list (after the limits, before the flags) before trying
+  casts, unions or wrapper classes. The order of the members a constructor stores hints at the original list.
+- An `add #64,r10` on a pointer parameter's last use where the original copies it first (`mov r10,r1; add #64,r1`) is a `*const` parameter.
