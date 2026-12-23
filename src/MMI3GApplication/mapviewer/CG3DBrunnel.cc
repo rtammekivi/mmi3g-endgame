@@ -9,6 +9,12 @@ extern const CHBTraceInfo traceCheck __asm__("d_09d89a00");
 extern const char textResult[] __asm__("s_09a0876c");
 extern const char textPosition[] __asm__("s_09a08798");
 extern const char textCheck[] __asm__("s_09a087b4");
+extern const CHBTraceInfo traceRemove __asm__("d_09d89a84");
+extern const char textEdges[] __asm__("s_09a08e60");
+extern const char textReleased[] __asm__("s_09a08e7c");
+extern const char textUseCount[] __asm__("s_09a08eac");
+extern const char textUsed[] __asm__("s_09a08ec0");
+extern const char textErase[] __asm__("s_09a08ee4");
 
 template <> CHBList<SGBrunnelEdge>::~CHBList();
 template <> CHBList<SGBrunnelRoute>::~CHBList();
@@ -78,4 +84,37 @@ int CG3DBrunnel::checkSegment(unsigned long long tile, int element, const CGBrun
         trace.info(textResult, 0, 0);
     }
     return result;
+}
+
+void CG3DBrunnel::removeRoads(int level, const unsigned long long tile, CGBrunnelRoadList &roads, int isAll)
+{
+    CHBTrace trace(&traceRemove);
+    trace.info(textEdges, m_segments.count());
+    for (int i = 0; i < m_segments.count(); i++) {
+        SGBrunnelKey key = segment(i)->key();
+        if (key.m_level == level && key.m_tile == tile) {
+            CGBrunnelRouteSegment *released = segment(i);
+            if (!released->m_isNew)
+                released->m_useCount--;
+            if (isAll)
+                released->m_useCount = 0;
+            trace.info(textReleased, i, segment(i)->m_useCount);
+        }
+    }
+    int i;
+    for (i = 0; i < m_segments.count(); i++) {
+        trace.info(textUseCount, segment(i)->m_useCount);
+        if (segment(i)->m_useCount > 0) {
+            trace.info(textUsed);
+            break;
+        }
+    }
+    if (i == m_segments.count()) {
+        trace.info(textErase);
+        for (int j = 0; j < m_segments.count(); j++) {
+            roads.append(segment(j));
+            delete segment(j);
+        }
+        m_segments.resize(0, SGBrunnelEdge());
+    }
 }

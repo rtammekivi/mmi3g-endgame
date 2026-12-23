@@ -5457,9 +5457,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   `fr12` and the address of `m_start` in `r9` through the distance; a `height` started at zero gives only the first part.
 - `092d5c4c` (`CGGROpenGL::createTile`): 41 lines, 336 bytes instead of 332. The angle argument goes from `fr5` to an
   integer register at once (`flds; sts fpul,r8`), so it is no plain `float` there.
-- `092df6ec` (`CG3DBrunnel::removeRoads`): 3 of 226 lines differ. In the prologue the original stores the second half of the
-  tile (`r7`) before `add #100,r8` (the segment list address), ours after it. Shared loop counters, a reference to the
-  list, `segmentCount()` and other orders of the key test do not move it.
 - `092dcba8` (`CG3DBrunnel::addStrip`): 7 of 154 lines differ. The original keeps an `isInside` flag in `r13` that is set to 0
   in the prologue and tested after both `contains` calls; ours threads the jumps past the test. An inline helper with
   named positions, `|=`, `++`, `!= 0` and `-fno-gcse` (31 lines) do not keep it.
