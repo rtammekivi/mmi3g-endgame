@@ -10368,3 +10368,10 @@ from the final code.
   member load shares a `this + K` base with the members next to it. Try both per argument of a call.
 - `x()` / `y()` accessors on a member object address it as an object (`add rN,r8; @r8; @(4,r8)`), its fields read directly use the outer base.
 - A 42-byte struct copied word by word with a trailing `mov.w` is a written-out `operator=`; the implicit one becomes a `memcpy` call.
+- Objects in sibling blocks that each keep their own stack slot (a frame far larger than the largest object) have a
+  read-only field: GCC 3.4 never reuses a slot for such a type. A `const` member (`const int m_isSimplified;`) gives the
+  frame; a destructor, temporaries or `-fstrict-aliasing` do not.
+- `a && b` or `a || b` over int inlines with a class temporary in between ends in `extu.b` of a bool. Writing the condition as
+  `if ((a && b) != 0)` keeps an int and drops it.
+- Template code behind a constant false condition is still expanded: its temporaries count in the frame, so write the
+  body for all instances before judging the frame size.

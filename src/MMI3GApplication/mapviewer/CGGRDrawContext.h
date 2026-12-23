@@ -57,7 +57,6 @@ inline CGGRValue operator*(const CGGRValue &a, const CGGRValue &b)
     return CGGRValue(a.value() * b.value());
 }
 
-extern "C" double sqrt(double value) __asm__("FUN_08048dcc");
 
 struct SGGRTextureCoord {
     float m_s;
@@ -125,6 +124,7 @@ public:
     virtual void setAlpha(float alpha);
     virtual void beginList(CGGRDisplayList *list);
     virtual void setRepeated(int isRepeated);
+    int hasAlpha() const { return m_flags & 1; }
     int hasStipples() const
     {
         int flag = m_flags & 16;
@@ -142,6 +142,10 @@ struct SGGRDrawContext {
     {
         return sqrt(m_transform.m_values[0][0] * m_transform.m_values[0][0] + m_transform.m_values[1][0] * m_transform.m_values[1][0]);
     }
+    float viewScale() const { return m_modelView.lineScale(); }
+    int isSimplified() const { return (m_flags >> 5) & 1; }
+    int isThin() const { return (m_flags >> 1) & 1; }
+    int isFast() const { return m_features & 1; }
     int isCollected() const { return (m_features >> 2) & 1; }
     int hasStartCap() const { return !((m_flags >> 3) & 1); }
     int hasEndCap() const { return !((m_flags >> 4) & 1); }
@@ -184,10 +188,10 @@ struct SGGRDrawContext {
     unsigned m_color;
     unsigned m_borderColor;
     CGGRTransform m_modelView;
-    int m_296;
+    int m_isMitered;
     int m_changes;
     int m_pass;
-    int m_308;
+    CGGRValue m_longest;
     unsigned m_features;
 };
 

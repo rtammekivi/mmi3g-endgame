@@ -40,10 +40,13 @@ struct SGGRLinePoints {
     int m_0[9];
     SGGRLinePoint *m_points;
     unsigned m_count;
+    int m_44;
+    float m_longest;
 };
 
 class CGGRPointWalker {
 public:
+    CGGRPointWalker(const SGGRLinePoints &line, int isSimplified);
     void restart() __asm__("FUN_092f3708");
     int next() __asm__("FUN_092f37ec");
     CGGRValue startX() const { return CGGRValue(m_previous->m_x); }
@@ -58,12 +61,13 @@ public:
     const SGGRLinePoint *m_end;
     const SGGRLinePoint *m_previous;
     const SGGRLinePoint *m_current;
-    int m_isSimplified;
+    const int m_isSimplified;
     SGGRPointDelta m_delta;
 };
 
 class CGGRLineWalker {
 public:
+    CGGRLineWalker(const SGGRLinePoints &line, int isSimplified, CGGRValue longest);
     void restart() __asm__("FUN_092f3a3c");
     int next() __asm__("FUN_092f3a70");
     const CGGRValue &startX() const { return m_startX; }
@@ -153,6 +157,11 @@ private:
     void setPointers(int stride, const float *vertices, const SGGRDrawContext &context) __asm__("FUN_092b3a90");
     void drawVertices(const SGGRDrawContext &context) __asm__("FUN_092b3b1c");
 
+    void draw(const SGGRLinePoints &line, const SGGRDrawContext &context, CGGRVertexArray &vertices, CGGRVertexArray &joints) __asm__("FUN_092ce150");
+    void drawLines(const SGGRLinePoints &line, const SGGRDrawContext &context, CGGRVertexArray &vertices, CGGRVertexArray &joints) __asm__("FUN_092cdf24");
+    void drawStrips(const SGGRLinePoints &line, const SGGRDrawContext &context) __asm__("FUN_092caff4");
+    template <int IsPatterned, int Join>
+    void drawStrips(const SGGRLinePoints &line, const SGGRDrawContext &context, int kind, int isLong, int isSimplified, const CGGRValue &longest);
     void addTriangle(const CGGRValue &x, const CGGRValue &y, const CGGRValue &nextX, const CGGRValue &nextY, const SGGRDrawContext &context, CGGRVertexArray &vertices) __asm__("FUN_092b3cdc");
     template <class Walker, int Kind>
     void drawLine(const SGGRLinePoints &line, const SGGRDrawContext &context, Walker &walker, CGGRVertexArray &vertices, CGGRVertexArray &joints);

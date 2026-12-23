@@ -1,6 +1,8 @@
 #ifndef CGGRTRANSFORM_H
 #define CGGRTRANSFORM_H
 
+extern "C" double sqrt(double value) __asm__("FUN_08048dcc");
+
 struct SGGRPoint {
     SGGRPoint() {}
     SGGRPoint(double x, double y) : m_x(x), m_y(y) {}
@@ -73,6 +75,8 @@ public:
     double scale() const __asm__("FUN_092cfca4");
     int hasSameScale(const CGGRTransform &other) const __asm__("FUN_092b2072");
     CGGRTransform inverse() const __asm__("FUN_092b2498");
+
+    float lineScale() const { return sqrt(m_values[0][0] * m_values[0][0] + m_values[1][0] * m_values[1][0]); }
 
     double m_values[2][3];
 };
