@@ -52,7 +52,9 @@ jobs:
             .cache/mbedtls
             .cache/aasdk
           key: sources-${{ matrix.fw }}-${{ hashFiles('src/*/build.sh', 'tools/aa_deps.sh') }}
-          restore-keys: sources-${{ matrix.fw }}-
+          restore-keys: |
+            sources-${{ matrix.fw }}-
+            sources-
       - run: nix develop -c tools/stock_release.sh ${{ matrix.fw }} "$RUNNER_TEMP/stock"
       - run: nix develop -c make -j4 release ${{ matrix.fw }} FW_PKG="$RUNNER_TEMP/stock"
       - id: name
