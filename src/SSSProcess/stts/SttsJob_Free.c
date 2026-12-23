@@ -44,7 +44,7 @@ int SttsJob_Free(struct SttsJob **ref)
             }
             if (ret == 0) {
                 if (d_0817f9ec == 0 && d_0817f9f0 != 0) {
-                    if (STTS_FreeEngine((struct SttsEngine *)d_0817f9f0) != 0)
+                    if (STTS_FreeEngine(d_0817f9f0) != 0)
                         ret = 10;
                     d_0817f9f0 = 0;
                 }

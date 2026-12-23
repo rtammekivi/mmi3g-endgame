@@ -1162,6 +1162,7 @@
 080ddf2c src/SSSProcess/stts/STTS_GetOptions.c
 080de394 src/SSSProcess/stts/STTS_PutSamples.c
 080de3f0 src/SSSProcess/stts/STTS_OpenVoice.c
+080de6c4 src/SSSProcess/stts/STTS_SetOptions.c
 080deb74 src/SSSProcess/stts/STTS_OpenChannel.c
 080def78 src/SSSProcess/stts/STTS_Abort.c
 080df200 src/SSSProcess/stts/STTS_SynthesizeFile.c
