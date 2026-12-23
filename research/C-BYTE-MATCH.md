@@ -9769,3 +9769,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   inlined predicates: write each as an inline returning 1/0 at every exit; the joined labels end cse's path there (dbmLayerLoading.cc, 63 to 12).
 - **`mov.w =off,rN; mov.l =sym,r1; add r1,rN` where ours loads the folded `sym+off`**: combine folds the sum only inside one basic block, so the base pointer is a
   local set in an earlier block (before a loop) that gets no hard register and is rematerialised at its use.
+- **64-bit values in even register pairs (`r4:r5`, `r6:r7`, `r8:r9`), each high word made in a scratch register and moved (`subc r2,r2; mov r2,r5`)**:
+  `long long` variables declared at function scope and used by two loops. Locals of one block are allocated by local-alloc and tied to the scratch.
+  An `int` widened first and shifted in a second pair is a variable of its own (`tolerance = m_limit; ... (tolerance << 2) * line`), since `4 *
+  (long long)m_limit * line` is reassociated. Compute in steps (`square = a - b; square *= square;`) to change the references, and so the pair order.

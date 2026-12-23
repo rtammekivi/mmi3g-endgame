@@ -4450,6 +4450,7 @@ split src/MMI3GApplication/nav/SotAcdChunkCache.cc
 split src/MMI3GApplication/nav/SNavPosition_match.cc
 split src/MMI3GApplication/nav/SNavPosition.cc
 split src/MMI3GApplication/nav/SotWayPointTracer_reduce.cc
+split src/MMI3GApplication/nav/SotWayPointTracer_straight.cc
 split src/MMI3GApplication/nav/SotWayPointTracer_notify.cc
 split src/MMI3GApplication/nav/SotWayPointTracer_enter.cc
 split src/MMI3GApplication/nav/SotWayPointTracer_create.cc
