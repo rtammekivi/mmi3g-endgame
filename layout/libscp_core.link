@@ -440,6 +440,7 @@ object scfservice_setkeyinfocb .text 00026c5c 00026ce4 .rodata 0004b5f4 0004b680
 object scfservice_setseparatorcb .text 00026f38 00026fc0 .rodata 0004b864 0004b8f8
 object scfservice_setdatacb .text 00027454 000274dc .rodata 0004bbd0 0004bc54
 object scfservice_deletedatalinecb .text 00027854 000278dc .rodata 0004bee0 0004bf78
+object scfservice_getlinecountcb .text 000278dc 00027b1c .rodata 0004bf78 0004c1dc
 object strcmp_ref .text 00027b1c 00027b54
 object scfservice_evaluateerror .text 00027b54 00027cc8 .rodata 0004c1dc 0004c324
 object scfservice_unloadfilecb .text 00027ebc 00028020 .rodata 0004c324 0004c428

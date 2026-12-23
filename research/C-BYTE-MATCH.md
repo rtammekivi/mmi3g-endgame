@@ -10235,3 +10235,7 @@ from the final code.
 - A function shared with another firmware binary may already be matched there (`grep -rl` the name under `src/`): the
   StarRec helpers of PSSBSSProcess (`itostr`, `StarRec_utf8vsnprintf`) carry over, apart from frame slots, which follow
   the declaration order of the spilled locals (`start`, `go`, `ret` at `@8`, `@12`, `@16`).
+- A status string loaded from the pool next to `ret = 0`: its place among the initialisers moves `ret`'s first set, and
+  with it `ret`'s live length. `const char *status = ok; int ret = 0;` took three insns off `ret`, enough to put it
+  ahead of the copied `s` in a near-tie (39/127 against 72/236), and it also fixed the order of the zero stores
+  (`scfservice_getlinecountcb.c`). Running all orders of the initialised declarations through the compare is cheap.
