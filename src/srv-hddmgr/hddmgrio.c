@@ -1926,6 +1926,34 @@ void *hddMgrThreadBuffer(hddmgr_t *mgr, unsigned size)
     return buf;
 }
 
+int hddMgrMountUnlink(resmgr_context_t *ctp, io_unlink_t *msg, RESMGR_HANDLE_T *handle, void *reserved)
+{
+    hddmgr_t *mgr = (hddmgr_t *)handle;
+    char path[0x400];
+    char name[0x400];
+    IOFUNC_ATTR_T *dev;
+    int err;
+
+    if (ctp == NULL || msg == NULL || handle == NULL)
+        return EINVAL;
+    if (!hddMgrConnectFits(mgr, &msg->connect))
+        return EMSGSIZE;
+    if ((dev = hddMgrGetDev(mgr, ((struct _io_connect *)ctp->msg)->handle)) == NULL)
+        return ENOSYS;
+    if (hddMgrMountPath(dev, &msg->connect, path) == NULL)
+        return ENOMEM;
+    if (hddMgrConnectPath(dev, &msg->connect, name, sizeof(name)) == NULL)
+        return ENOMEM;
+    hddMgrClientCred(mgr, ctp, msg->connect.ioflag);
+    if ((S_ISDIR(msg->connect.mode) ? rmdir(path) : unlink(path)) == -1)
+        err = errno;
+    else
+        err = EOK;
+    hddMgrClientCred(mgr, NULL, 0);
+    hddMgrTrace(mgr, 7, ctp, name, "UNLINK accomplished with: %s.", strerror(err));
+    return err;
+}
+
 int hddMgrMountRename(resmgr_context_t *ctp, io_rename_t *msg, RESMGR_HANDLE_T *handle, io_rename_extra_t *extra)
 {
     hddmgr_t *mgr = (hddmgr_t *)handle;
