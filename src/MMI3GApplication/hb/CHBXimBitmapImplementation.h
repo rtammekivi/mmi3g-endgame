@@ -28,6 +28,7 @@ public:
     virtual CHBColorStream *createColorStream() = 0;
     virtual CHBAlphaStream *createAlphaStream() = 0;
     virtual CHBBitmapImplementation *clone() const = 0;
+    const CHBBitmapSize &size() const { return m_size; }
 
 protected:
     void setFormat(int format, unsigned depth) __asm__("FUN_08c8396c");
@@ -74,6 +75,7 @@ public:
 
     static CHBXimBitmapImplementation *create(const void *data) __asm__("FUN_09243044");
     int colorStreamType() const __asm__("FUN_09242e28");
+    const unsigned char *alphaData() const { return reinterpret_cast<const unsigned char *>(m_alpha); }
     int alphaStreamType() const __asm__("FUN_09242ea0");
 
 private:

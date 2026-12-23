@@ -22,7 +22,9 @@ public:
     enum { REAL_TIME = 0, THREAD_TIME = 1, PROCESS_TIME = 2 };
     enum { IDLE = 0, RUNNING = 1, PAUSED = 2, RESUMED = 3, STOPPED = 4 };
 
+    CHBPerformanceCheck();
     CHBPerformanceCheck(int thread);
+    ~CHBPerformanceCheck();
     void start() __asm__("FUN_09244bb0");
     unsigned long long stop() __asm__("FUN_09244c4c");
 

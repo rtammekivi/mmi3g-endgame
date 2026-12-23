@@ -39,6 +39,7 @@ class CHBMaskOnlyAlphaStream : public CHBMaskedAlphaStream {
 public:
     CHBMaskOnlyAlphaStream(CHBAlphaStream *mask);
     virtual ~CHBMaskOnlyAlphaStream();
+    virtual void read(unsigned *out, unsigned count, unsigned opaque) __asm__("FUN_09245410");
 };
 
 class CHBNibbleAlphaStream : public CHBMaskedAlphaStream {

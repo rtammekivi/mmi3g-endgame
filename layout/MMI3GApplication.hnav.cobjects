@@ -7653,6 +7653,14 @@ split src/MMI3GApplication/hb/CHBWindows_dtor.cc
 split src/MMI3GApplication/hb/CHBXimBitmapImplementation_dtor.cc
 split src/MMI3GApplication/mapviewer/CGFixedValue_squareRoot.cc
 split src/MMI3GApplication/hb/CHBPerformanceCheck.cc
+split src/MMI3GApplication/most/CWindowRequestEvent.cc
+split src/MMI3GApplication/hb/CHBXimStreamFactoryList.cc
+split src/MMI3GApplication/hb/CHBXimAlphaStream_create.cc
+split src/MMI3GApplication/hb/CHBPerformanceCheck_reset.cc
+split src/MMI3GApplication/hb/CHBMaskOnlyAlphaStream_read.cc
+split src/MMI3GApplication/hb/CHBComposite_remove.cc
+split src/MMI3GApplication/hb/CHBBitmapReader.cc
+split src/MMI3GApplication/hb/CHBBitmapDecoder.cc
 split src/MMI3GApplication/hb/CHBXimBitmapImplementation.cc
 split src/MMI3GApplication/hb/CHBXimAlphaStream.cc
 split src/MMI3GApplication/hb/CHBXimRun.cc
