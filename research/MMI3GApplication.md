@@ -4112,8 +4112,6 @@ Parked functions, with the best attempt and what was ruled out:
 
 ## HB framework 08080000..080affff
 
-- `080936c8` (`CHBProxyBase` constructor, class in `hb/CHBProxyBase.h`): one swap left. The original loads `responseStates` before it
-  stores 0 to the last member, ours after it. All orders of the five last assignments were tried, in the body and as initializers.
 - `08093098` (`CHBProxyBase::setAttributeState`): the original keeps the response index times 4 in `r8` and the `m_responses` pointer in `r0`
   (`mov.l @(r0,r8)`), ours has them in `r0` and `r3`. Indexing forms, `index *= 4` on a byte pointer and helpers give the same code;
   `const int id` brings it from 32 to 18 differing lines.
