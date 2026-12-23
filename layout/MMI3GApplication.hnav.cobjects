@@ -9005,6 +9005,7 @@ split src/MMI3GApplication/xac/CXacFe.cc
 split src/MMI3GApplication/xac/XacMorton.cc
 split src/MMI3GApplication/trail/CTrailTile.cc
 split src/MMI3GApplication/terrain/CSoarTerrain.cc
+split src/MMI3GApplication/terrain/CSoarTerrainAccessor.cc
 split src/MMI3GApplication/terrain/CSoarTerrain_loading.cc
 split src/MMI3GApplication/terrain/CSoarTerrainContainer.cc
 split src/MMI3GApplication/terrain/CSoarTerrain_initialize.cc
@@ -9022,6 +9023,7 @@ split src/MMI3GApplication/orion/initializeArrayMemberDescription.cc
 split src/MMI3GApplication/orion/initializeMemberDescription.cc
 split src/MMI3GApplication/orion/COrionDatabase_containers.cc
 split src/MMI3GApplication/orion/COrionIndex.cc
+split src/MMI3GApplication/orion/COrionTypeConversion.cc
 split src/MMI3GApplication/orion/COrionIndexJob.cc
 split src/MMI3GApplication/orion/COrionContainerJob.cc
 split src/MMI3GApplication/orion/COrionContainerObject_create.cc
