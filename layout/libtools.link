@@ -516,8 +516,10 @@ export CSet_UTF8_Encode 0003d6c8 function 116
 export CSet_UTF8hex_To_UTF8 0003d73c function 298
 export CSet_UTF8_To_UTF8hex 0003d866 function 184
 export StarRec_DataBase_GetDataBaseFctPtr 0003d920 function 520
+object crc_table .text 00011d6c 00011e0c .data 0007efa0 0007efa4 .bss 0009207c 0009247c
 object crc_wrap .text 00011e0c 00011e38
 object files_probe .text 00011fc4 00012164 .rodata 0003dcb0 0003dccc
+object files_makename .text 00012224 000122f0
 object scf .text 000122f0 00014f94 .rodata 0003dcd0 0003e4b4
 object tef_get_header .text 00015a58 00015afc
 object tef_close .text 00015d74 00015e00
@@ -575,6 +577,7 @@ object io_bom_detect .text 0001a8d4 0001aa38
 object io_fmt_get .text 0001aa38 0001aa90
 object io_fmt_sync .text 0001aa90 0001ab38
 object io_fmt_default .text 0001ab38 0001ab94
+object io_init .text 0001adcc 0001ae9c
 object io_buf .text 0001ae9c 0001aef4
 object io_write .text 0001b33c 0001b71c
 object io_tell .text 0001c0ec 0001c134
@@ -630,12 +633,14 @@ object utf8_char .text 00021020 000210ac
 object uniconv_pseudo .text 00021b50 00021c04
 object uniconv_grow .text 00021c04 00021cbc
 object uniconv_norm_init .text 00021cbc 00021d08
+object uniconv_normalize .text 00021d08 00021dd8
 object uniconv_norm .text 00021dd8 00021ea0
 object uc_normsupport .text 00021ea0 00021efc
 object str_dup .text 00021efc 00021f64
 object ud_name_code .text 00021f64 00021fa8
 object ud_copy .text 0002249c 0002252c
 object ud_deinit .text 0002264c 00022690
+object ud_find .text 00022690 00022704
 object uc_letter_number .text 00022704 00022764
 object utf8_class .text 00022764 000228e4
 object utf8_map .text 000228e4 000229e4
@@ -666,6 +671,7 @@ object src_get_len .text 000252e4 00025358
 object src_get_f .text 00025358 00025390
 object src_free_pair .text 00025390 00025414
 object src_conv .text 00025414 00025734
+object src_fir .text 00025734 00025878
 object free_rec24 .text 00025878 000258c0
 object src_buf_create .text 000258c0 0002598c
 object src_clear .text 0002598c 000259cc
