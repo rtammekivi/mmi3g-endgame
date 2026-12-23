@@ -13,9 +13,32 @@ struct SGGRPoint {
     double m_y;
 };
 
+class CGGRScale {
+public:
+    CGGRScale() {}
+    ~CGGRScale() {}
+    CGGRScale(double value) : m_value(value) {}
+    CGGRScale &operator=(const CGGRScale &other)
+    {
+        m_value = other.m_value;
+        return *this;
+    }
+    float value() const { return m_value; }
+
+private:
+    float m_value;
+};
+
 struct SGGRPosition {
+    SGGRPosition() {}
     SGGRPosition(int x, int y) : m_x(x), m_y(y) {}
     SGGRPosition(const SGGRPosition &other) : m_x(other.m_x), m_y(other.m_y) {}
+    SGGRPosition &operator=(const SGGRPosition &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        return *this;
+    }
 
     int m_x;
     int m_y;
@@ -32,8 +55,21 @@ struct SGGRBounds {
 class CGGRTransform {
 public:
     CGGRTransform();
+    CGGRTransform &operator=(const CGGRTransform &other)
+    {
+        m_values[0][0] = other.m_values[0][0];
+        m_values[0][1] = other.m_values[0][1];
+        m_values[0][2] = other.m_values[0][2];
+        m_values[1][0] = other.m_values[1][0];
+        m_values[1][1] = other.m_values[1][1];
+        m_values[1][2] = other.m_values[1][2];
+        return *this;
+    }
     SGGRPoint operator*(const SGGRPoint &point) const __asm__("FUN_092b2114");
     SGGRPosition operator*(const SGGRPosition &position) const __asm__("FUN_092cf3d8");
+    CGGRTransform operator*(const CGGRTransform &other) const __asm__("FUN_08d5986c");
+    double scaleX() const __asm__("FUN_092cfc54");
+    double scaleY() const __asm__("FUN_092cfc7c");
     double scale() const __asm__("FUN_092cfca4");
     int hasSameScale(const CGGRTransform &other) const __asm__("FUN_092b2072");
     CGGRTransform inverse() const __asm__("FUN_092b2498");

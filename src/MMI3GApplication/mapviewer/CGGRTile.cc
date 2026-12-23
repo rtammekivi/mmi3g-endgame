@@ -1,4 +1,4 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: __fpscr_values=0x09a61230 _Znwj=0x0807e738 _ZN18CGGRPatternAreaJobC1EjP8CGGRTilePK13CGGRAreaStyle=0x09320674 _ZN17CGGRSmoothAreaJobC1EjP8CGGRTilePK13CGGRAreaStyle=0x0932008c _ZN11CGGRAreaJobC1EjP8CGGRTilePK13CGGRAreaStyle=0x09320a8c _ZN18CGGRSmoothColorJobC1EjP8CGGRTilej=0x092ecbc0 _ZN12CGGRColorJobC1EjP8CGGRTilej=0x092f22dc _ZN9SGGRColorC1Ej=0x092cf2fa _ZN9CGGRStripC1EPK10SGGRVertexjiP12CGGRColorJobRK9SGGRColor=0x092f4544 */
 #include "CGGRTile.h"
 
@@ -90,21 +90,21 @@ SGGRPosition SGGRLimits::corner(unsigned corner) const
     return SGGRPosition((corner >> 1) & 1 ? m_to.m_x : m_from.m_x, corner & 1 ? m_to.m_y : m_from.m_y);
 }
 
-void CGGRTile::bindTextured(SGGRTarget *target)
+void CGGRTile::bindTextured(SGGRDrawContext *context)
 {
-    target->m_device->m_mutex.lock();
+    context->m_device->m_mutex.lock();
     m_context->m_buffer.bind(m_texturedBuffer);
     glVertexPointer(2, GL_FLOAT, 16, m_context->m_buffer.vertices());
     glTexCoordPointer(2, GL_FLOAT, 16, m_context->m_buffer.vertices() + 8);
-    target->m_device->m_mutex.unlock();
+    context->m_device->m_mutex.unlock();
 }
 
-void CGGRTile::bindPlain(SGGRTarget *target)
+void CGGRTile::bindPlain(SGGRDrawContext *context)
 {
-    target->m_device->m_mutex.lock();
+    context->m_device->m_mutex.lock();
     m_context->m_buffer.bind(m_plainBuffer);
     glVertexPointer(2, GL_SHORT, 4, m_context->m_buffer.vertices());
-    target->m_device->m_mutex.unlock();
+    context->m_device->m_mutex.unlock();
 }
 
 void CGGRTile::addStrip(int type, unsigned count, const SGGRVertex *vertices, CGGRColorJob *job, const SGGRColor &color)

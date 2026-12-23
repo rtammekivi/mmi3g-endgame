@@ -3,14 +3,33 @@
 
 #pragma interface
 
-#include "CGGRTransform.h"
+#include "CGGRDrawContext.h"
+#include "CHBList.h"
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 
 extern const char fileCGGRTile[] __asm__("s_09a06b78");
 
+struct TGeometryPoint {
+    TGeometryPoint() : m_x(0), m_y(0) {}
+    TGeometryPoint(const TGeometryPoint &other) : m_x(other.m_x), m_y(other.m_y) {}
+    ~TGeometryPoint() {}
+    TGeometryPoint &operator=(const TGeometryPoint &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        return *this;
+    }
+    TGeometryPoint(int x, int y) : m_x(x), m_y(y) {}
+
+    int m_x;
+    int m_y;
+};
+
 class CGGRTile;
 class CGGRTileData;
+
+class CGGRArea;
 
 class CGGRTileJob {
 public:
@@ -18,7 +37,13 @@ public:
     unsigned priority() const __asm__("FUN_092f30e8");
     void setData(const CGGRTileData &data) __asm__("FUN_092f3044");
     void highlight(int color, const CGGRTransform &transform, int width) __asm__("FUN_092f2100");
+    void add(CGGRArea *area) __asm__("FUN_092f307c");
+    void touch(const SGGRPosition &position, int vector, const CGGRTransform &transform, int mode) __asm__("FUN_092f1f18");
     virtual ~CGGRTileJob();
+    virtual void unused2();
+    virtual void unused3();
+    virtual int pass() const;
+    virtual void draw(SGGRDrawContext *context);
 
 private:
     int m_4[10];
@@ -89,9 +114,15 @@ private:
     SData *m_data;
 };
 
+struct SGGRTileId {
+    int m_level;
+    unsigned long long m_tile;
+};
+
 class CGGRRouteMarker {
 public:
     void setRoute(int level, unsigned long long tile, int element, int color) __asm__("FUN_092a6998");
+    void touch(int level, unsigned long long tile, int element, int vector, const TGeometryPoint &position, const CGGRTransform &transform) __asm__("FUN_092a6a50");
 };
 
 class CGGRTileContext {
@@ -172,21 +203,6 @@ public:
 
     int m_4[293];
     CGGRVertexBuffer m_buffer;
-};
-
-class CGGRMutex {
-public:
-    void lock() __asm__("FUN_08d0f5f0");
-    void unlock() __asm__("FUN_08d0f6b0");
-};
-
-struct SGGRDevice {
-    int m_0[2];
-    CGGRMutex m_mutex;
-};
-
-struct SGGRTarget {
-    SGGRDevice *m_device;
 };
 
 struct SGGRTileState {
@@ -315,18 +331,15 @@ struct SGGRVertex {
 };
 
 struct SGGRColor {
+    SGGRColor();
     SGGRColor(unsigned value);
 
     unsigned m_value;
 };
 
-class CGGRStrip {
-public:
-    CGGRStrip(const SGGRVertex *vertices, unsigned count, int type, CGGRColorJob *job, const SGGRColor &color);
+class CGGRPolygon;
 
-private:
-    int m_0[13];
-};
+class CGGRStrip;
 
 class CGGRStripList {
 public:
@@ -342,30 +355,80 @@ public:
 };
 
 struct SGGRLimits {
+    SGGRLimits(const SGGRPosition &a, const SGGRPosition &b);
+    void unite(const SGGRLimits &other) __asm__("FUN_08d0cfbc");
     SGGRPosition corner(unsigned corner) const __asm__("FUN_092cfd8c");
 
     SGGRPosition m_from;
     SGGRPosition m_to;
 };
 
-struct SGGRTileId {
-    int m_level;
-    unsigned long long m_tile;
+class CGGRStrip {
+public:
+    CGGRStrip(const CGGRPolygon *polygon, int type, CGGRColorJob *job, const SGGRColor &color);
+    CGGRStrip(const SGGRVertex *vertices, unsigned count, int type, CGGRColorJob *job, const SGGRColor &color);
+
+    int m_0[5];
+    SGGRLimits m_limits;
+    int m_36[4];
+};
+
+class CGGRPolygon {
+public:
+    unsigned m_pointCount;
+    int m_4[4];
+    SGGRLimits m_limits;
+};
+
+class CGGRArea {
+public:
+    CGGRArea(const CHBList<TGeometryPoint> *points, CGGRAreaJob *job, const SGGRColor &color);
+
+private:
+    int m_0[13];
+};
+
+class CGGRDisplayList {
+public:
+    CGGRDisplayList();
+    ~CGGRDisplayList()
+    {
+        operator delete(m_indices);
+        operator delete(m_vertices);
+    }
+
+private:
+    void *m_vertices;
+    int m_4;
+    void *m_indices;
+    int m_12;
 };
 
 class CGGRTile {
 public:
+    CGGRTile();
     void releaseJobs() __asm__("FUN_092cf440");
     int addVertex(int, unsigned short x, unsigned short y, unsigned short flags) __asm__("FUN_092cf9d2");
     void addJob(CGGRTileJob *job) __asm__("FUN_092cfa10");
     CGGRAreaJob *areaJob(const CGGRAreaStyle *style, unsigned priority) __asm__("FUN_092cfa44");
+    CGGRAreaJob *polygonJob(const CGGRAreaStyle *style, unsigned priority) __asm__("FUN_092cfb38");
     CGGRColorJob *colorJob(unsigned color, unsigned priority) __asm__("FUN_092cfb9c");
     int isUpToDate(float scale) __asm__("FUN_092cfcf0");
-    void bindTextured(SGGRTarget *target) __asm__("FUN_092d002c");
-    void bindPlain(SGGRTarget *target) __asm__("FUN_092d00f0");
+    void bindTextured(SGGRDrawContext *context) __asm__("FUN_092d002c");
+    void bindPlain(SGGRDrawContext *context) __asm__("FUN_092d00f0");
     void addStrip(int type, unsigned count, const SGGRVertex *vertices, CGGRColorJob *job, const SGGRColor &color) __asm__("FUN_092d0198");
     void addStrips(unsigned color, unsigned count, const SGGRVertex *vertices, const SGGRColor &fill, unsigned priority) __asm__("FUN_092d0214");
     void addBuilding(unsigned index) __asm__("FUN_092d02e4");
+    void addPolygon(int type, const CGGRPolygon *polygon, unsigned color, unsigned priority) __asm__("FUN_092d0bb0");
+    void addArea(const CHBList<TGeometryPoint> &points, const CGGRAreaStyle *style, unsigned priority) __asm__("FUN_092d1620");
+    void loadElements() __asm__("FUN_092d08fc");
+    void prepare() __asm__("FUN_092d0b0c");
+    void setTransform(const CGGRTransform &transform, const SGGRLimits &limits) __asm__("FUN_092d0cec");
+    void touch(int index, const SGGRPosition &position, int vector, int mode) __asm__("FUN_092d0dc8");
+    void begin(SGGRDrawContext *context, int isMatrixLoaded) const __asm__("FUN_092cfe40");
+    void draw(SGGRDrawContext *context) __asm__("FUN_092d0f7c");
+    void drawTextured(SGGRDrawContext *context) __asm__("FUN_092d1108");
+    void buildLists(SGGRDrawContext *context) __asm__("FUN_092d11ec");
     int isReady() const __asm__("FUN_092d0450");
     CGGRTileJob *job(unsigned index) const __asm__("FUN_092d04b8");
     void highlight(int index, int color, int width) __asm__("FUN_092d053c");
@@ -373,7 +436,8 @@ public:
 
     int m_0;
     CGGRTileContext *m_context;
-    int m_8[3];
+    unsigned short *m_indices;
+    int m_12[2];
     CGGRTransform m_transform;
     int m_68;
     SGGRLimits m_limits;
@@ -383,7 +447,8 @@ public:
     CGGRColorJob *m_colorJob;
     CGGRTileJob *m_jobs;
     CGGRTileJob *m_lastJob;
-    int m_112[2];
+    int m_112;
+    int m_isPrepared;
     CGGRTileData m_data;
     SGGRMapStyles *m_styles;
     int m_128[3];
@@ -398,6 +463,13 @@ public:
     int m_plainBuffer;
     int m_texturedBuffer;
     float m_scale;
+    CGGRDisplayList *m_texturedList;
+    CGGRDisplayList *m_plainList;
+    CGGRTransform m_modelView;
+    CGGRScale m_scaleX;
+    CGGRScale m_scaleY;
+    CGGRTransform m_viewTransform;
+    CGGRTransform m_screenTransform;
 };
 
 #endif
