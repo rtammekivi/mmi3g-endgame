@@ -301,6 +301,7 @@ object vgcopy .text 00035ae4 00035b18
 object vgrampbase .text 00035b18 00035d70
 object vgrowbytes .text 000371e8 00037200
 object vgstatesetup .text 00037200 000375a4
+object vgstatecolor .text 000375a4 00037728
 object vgfield .text 00037728 0003773c
 object vgtablecreate .text 00037858 000379c4
 object vgtable .text 000379c4 00037b1c

@@ -244,8 +244,9 @@ Parked in the fifth pass:
   spills `native` to `fr12`. Retried: the code matches with `if (!(draw != read ? B(draw) && B(read) : B(draw)))`
   and `(s == 0) | (f == 0)`; `f` has one more reference than `native` (the test), so it wins the last callee-saved
   register. A local copy `fn = f` frees `r13` for `native` but spills `fn` to a new slot; an inline call helper changes
-  nothing. `0x28618` (`vgCreatePath`): `datatype` and `scale` swap registers, the original tests
-  the range with `cmp/hs`. `0x27e10` (`vgGetParameterVectorSize`): the paint case ladder and the shared `return` differ.
+  nothing. With `void` callbacks and `register void *vg __asm__("r13") = native;` ahead of the other locals 6 of 162 halfwords
+  are left: the copy to `r13` follows the other parameters. Passing `t` and `f` as one struct by value puts `native` in `r13`
+  but addresses `f` through `r14 + 316`; a `volatile` `f` moves the first loads.
 
 Facts from the fourth pass:
 
@@ -357,7 +358,6 @@ Tenth pass: matched vgiTexelRow, vgiPointBisect and hgPatchField. Parked (tried,
 - 0x42358 (float bits to 64-bit fixed with exponent offset: clamped shift ladder of 32-bit words, 64-bit add of the sign, saturate through a stack long long, xor sign): transcribed word by word; GCC folds the mask selects and the (s & 31) == 0 test into movt/neg forms and drops the zeroed stack pair
 - 0x40468 (vgiRasterPush, append a row to the raster slot table): matches except the four limit stores: the original loads both constants first, stores the first at @(32,r9) and the other three through r1 = p + 32 (ours reloads a constant and addresses all through one base); sub-block pointers through (char *)r + 0xfc recomputed per use matched everything else
 - 0x39f1c (vgiLevelsSetup, per-axis float exponent max over n points, shifts clamped to 26 - exp, hgFloatToFixed 0x422f8 per coordinate, optional low/high split at +0x13c block): shape and the block pointer at +0x13c as in the original; the exponent loop differs in registers (original keeps ex r7, ey r8, the offsets 0x10c/0x110 in r9/r6 and two separate -23 shift constants, ours r3/r7 with one shift constant)
-- 0x375a4 (vgiColorSlotSet, four floats to 14-bit components at +0x2b4 through vgiFtoi): matches except the three fmov saves of fr4/fr7/fr6 into fr12-fr14, which the original schedules after the dirty store and the pointer setup (ours before)
 - 0x316ec (vgiBoundsQuad: extend by p0, p2 (and p1 when second), else derivative roots of the quad per axis through vgiQuadAt and vgiBoundsAddX/Y): call sequence and logic follow the original; the original keeps the 16-byte a/t block in memory with a load after every store while ours promotes the float array to registers, and a struct pair instead zero-initialises it
 - 0x6c0c (hgFontManagerInit: scan each path for .ttf, hgFontFaceInit 0x6944 per file, drop duplicates by name and style, count): registers and every call match; the original lays the shared success tail (last = face; n = n->next; count++) after the init-failure block where ours emits it right after the found/not-found test; rodata is the 5-byte ".ttf" at 0x47940
 
