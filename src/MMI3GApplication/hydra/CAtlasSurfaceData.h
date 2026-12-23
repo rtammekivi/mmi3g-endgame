@@ -12,15 +12,14 @@ struct SAtlasSurfaceContainer {
     int m_0[77];
     SAtlasField m_left;
     SAtlasField m_bottom;
-    int m_332[50];
+    int m_332[40];
+    int m_positions;
+    int m_496[9];
     SAtlasField m_width;
     SAtlasField m_height;
-    int m_556;
-    SAtlasField m_redSize;
-    int m_572[4];
-    SAtlasField m_greenSize;
-    int m_600[4];
-    SAtlasField m_blueSize;
+    SAtlasIndexArray m_red;
+    SAtlasIndexArray m_green;
+    SAtlasIndexArray m_blue;
 };
 
 typedef CAtlasPointer<SAtlasSurfaceContainer> CAtlasSurfaceReader;
@@ -40,7 +39,7 @@ struct SAtlasSurfaceBounds {
 struct SAtlasSurfaceData {
     SAtlasSurfaceData();
 
-    enum { NoFormat = 255 };
+    enum { NoFormat = 255, Rgb565 = 98, Rgb888 = 130 };
 
     unsigned long long m_key;
     SAtlasSurfaceBounds m_bounds;

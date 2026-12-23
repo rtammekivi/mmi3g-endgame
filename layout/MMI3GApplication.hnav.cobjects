@@ -4847,6 +4847,7 @@ split src/MMI3GApplication/hydra/CGdbTileContent.cc
 split src/MMI3GApplication/hydra/CGdbRouteTileAccessor.cc
 split src/MMI3GApplication/hydra/CGdbTileElement_names.cc
 split src/MMI3GApplication/hydra/CAtlasSurfaceData_unpack.cc
+split src/MMI3GApplication/hydra/CAtlasSurfaceData_read.cc
 split src/MMI3GApplication/hydra/CGdbSectionReader.cc
 split src/MMI3GApplication/hydra/CGdbRouteAccessor.cc
 split src/MMI3GApplication/hydra/CSqueezer.cc
