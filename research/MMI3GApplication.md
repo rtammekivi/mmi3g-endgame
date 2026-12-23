@@ -2981,9 +2981,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     instead of the index. Ruled out: 1100 combinations of doubly assigned `pending` and index.
   - `089e0544` (`onChangeCode`): prologue only: the firmware spills `msg`, `this`, `api` and sets r5 and r4 late, ours
     `api`, `msg`, `this`. Ruled out: declaration order (2600 random ones), aliases of the parameters, types.
-  - `089e66b4` (`RespLineState`): the loop index and the shared vtable offset 508 swap r13 and r12. Ruled out: index types,
-    declaration orders, second assignments, error-arm and loop forms.
-
 ## Device proxies and stubs (0x08440000-0x0847ffff)
 
 - Parked: `084442e8` (`CHBList<signed char>` copy constructor): the original loads the default byte before it stores

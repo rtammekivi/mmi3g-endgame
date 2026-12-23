@@ -4115,6 +4115,7 @@ split src/MMI3GApplication/most/byteRangeTriple_staticInit.cc
 split src/MMI3GApplication/most/audioSourceRanges_staticInit.cc
 split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_callInfo.cc
 split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_callList.cc
+split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_lineState.cc
 split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_conferenceCall.cc
 split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl.cc
 split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_smsSend.cc
