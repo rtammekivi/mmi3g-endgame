@@ -147,6 +147,7 @@ object init_types6 .text 0001af00 0001affc
 object field_ptr_64 .text 0001affc 0001b028
 object filter_free .text 0001b028 0001b16c
 object clear_buf60 .text 0001b16c 0001b1b8
+object band_filter_new .text 0001b1b8 0001b56c
 object set_level_param .text 0001b95c 0001bb20
 object get_level_param .text 0001bb20 0001bbf8
 object follow_range .text 0001bbf8 0001bcb8
@@ -197,6 +198,7 @@ object release_obj14 .text 00021bec 00021d18
 object reset_gains .text 00021d18 00021e04
 object set_reduction_param .text 00023114 00023a90
 object get_field_ptr2 .text 00023a90 00023afc
+object filter_coherence .text 00023afc 00023ea8
 object level_log .text 00024698 0002474c
 object vec_log .text 0002474c 0002482c
 object level_exp .text 0002482c 000248dc
@@ -280,6 +282,7 @@ object init_types_multi .text 0002d174 0002d444
 object export_rates .text 0002d444 0002d540
 object release_obj13 .text 0002d540 0002d66c
 object reset_filter .text 0002d66c 0002d714
+object filter_new .text 0002d714 0002dabc
 object get_gain_param .text 0002df48 0002e214
 object set_gain_param .text 0002e214 0002e4b4
 object field_ptr_2c .text 0002e4b4 0002e4e0
@@ -289,6 +292,7 @@ object reset_window .text 0002e6e8 0002e7bc
 object export_params .text 0002f184 0002f264
 object init_types15 .text 0002f264 0002f404
 object reset_table .text 0002f404 0002f4a8
+object gain_table_new .text 0002f4a8 0002f7c8
 object field_ptr_168 .text 0002f7c8 0002f7f8
 object release_obj3 .text 0002f7f8 0002f8b8
 object peak_check .text 0002f8b8 0002f9a8
