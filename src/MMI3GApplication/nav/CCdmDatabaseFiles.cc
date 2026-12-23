@@ -12,8 +12,10 @@ extern const char systemSignalsAnErrorWhileText[] __asm__("s_0987ae7c");
 extern const char theErrnoIsText[] __asm__("s_0987aebc");
 extern const char theReasonMightBeAText[] __asm__("s_0987aed4");
 extern const char closeFileText[] __asm__("s_0987af14");
-extern const char c2dText[] __asm__("s_0987aff4");
+extern const char getDatabasesFromDirectoriesInvalidPathText[] __asm__("s_0987af78");
 extern const char noFilesInDirectoryFoundText[] __asm__("s_0987afa4");
+extern const char cdmGetDbFromDirectoriesText[] __asm__("s_0987afc8");
+extern const char c2dText[] __asm__("s_0987aff4");
 extern const char addDirectoryFiles2ListFoundFileText[] __asm__("s_0987b0b4");
 extern const char addDirectoryFiles2ListIgnoreFileText[] __asm__("s_0987b0dc");
 extern const char canTAddFilesFromText[] __asm__("s_0987b104");
@@ -99,6 +101,34 @@ void CCdmDatabaseFiles::reset(int isForced)
         if (locked >= 0)
             releaseCdmMutex(&m_mutex);
     }
+}
+
+int CCdmDatabaseFiles::addPath(const char *path)
+{
+    int result = -1;
+    if (!path || !*path) {
+        CDM_TRACE(cdmInfo, getDatabasesFromDirectoriesInvalidPathText);
+        return -1;
+    }
+    CCdmOSDirectoryIterator iterator(path);
+    int count = 0;
+    const char *name = iterator.getFirstFileName();
+    if (!name) {
+        CDM_TRACE(cdmInfo, noFilesInDirectoryFoundText, path);
+    } else {
+        while (name && strlen(name) && count <= 30) {
+            if (!iterator.isDirectory()) {
+                CDM_TRACE(cdmInfo, cdmGetDbFromDirectoriesText, name);
+                strcpy(m_files[count].m_name, name);
+                count++;
+            }
+            name = iterator.getNextFileName();
+        }
+        if (count > 0) {
+            m_count = result = count;
+        }
+    }
+    return result;
 }
 
 int CCdmDatabaseFiles::getImageContainer()
@@ -289,4 +319,3 @@ int CCdmDatabaseFiles::checkReadability()
     }
     return 0;
 }
-
