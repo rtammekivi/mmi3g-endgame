@@ -368,6 +368,52 @@ int res_if_remove_package(const char *owner, const char *name)
     return ret;
 }
 
+int res_if_show_resources(const char *owner)
+{
+    res_info_t info;
+    char line[0x201];
+    int i = 0;
+    int n = 0;
+    int ret = 0;
+
+    res_list_lock_keyword(__FUNCTION__);
+    res_recalc_blocked = 1;
+    res_env_message(400, "Resources maintained by the LVM:");
+    for (; i != -1; i = RES_LIST_NEXT(i)) {
+        res_object_t *obj = res_list[i].obj;
+
+        if (obj != NULL && obj->ctl(obj, RES_CTL_LOCK, (void *)__FUNCTION__) == 0) {
+            if (obj->ctl(obj, RES_CTL_GET_TYPE, NULL) != LVM_TPE_FILEDB) {
+                ret = obj->ctl(obj, RES_CTL_GET_INFO, &info);
+                if (ret == 0 && (owner == NULL || strcmp(owner, info.owner) == 0)) {
+                    const char *flags = NULL;
+
+                    memset(line, 0, sizeof(line));
+                    if (obj->ctl(obj, RES_CTL_LOCK, (void *)__FUNCTION__) == 0) {
+                        flags = (const char *)obj->ctl(obj, RES_CTL_GET_ERROR_TEXT, NULL);
+                        obj->ctl(obj, RES_CTL_UNLOCK, (void *)__FUNCTION__);
+                    }
+                    if (RES_BADOBJ(flags))
+                        flags = NULL;
+                    snprintf(line, sizeof(line) - 1, "SEQ%02d,%s,%s,%s,%s,%s,%d,%llu,%llu,%s,%s", n++, info.name,
+                        res_objbase_type_name(info.type), info.owner, info.path, info.version, info.state, info.size, info.space,
+                        flags ? flags : "##INVALID##", info.kind);
+                    res_env_message(300, line);
+                }
+            }
+            obj->ctl(obj, RES_CTL_UNLOCK, (void *)__FUNCTION__);
+        }
+    }
+    if (ret < 0) {
+        res_recalc_blocked = 0;
+        res_list_unlock();
+        return ret;
+    }
+    res_recalc_blocked = 0;
+    res_list_unlock();
+    return ret;
+}
+
 int res_if_show_package(const char *owner, const char *name)
 {
     res_info_t info;

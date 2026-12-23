@@ -10423,3 +10423,6 @@ from the final code.
 - **A local lives on the stack in the firmware but in a register in ours**: count the values that cross the same calls. One
   zero more there, live over an inlined callee's `memset`, is a zero-initialised local passed by address (`int length =
   0; read(fd, ..., &length)`), declared in the inner block; its store is gone, its register is not.
+- **A global's address keeps a register although it is used twice**: it had more references at allocation. Two exits with the
+  same tail (`if (ret < 0) { flag = 0; unlock(); return ret; } flag = 0; unlock(); return ret;`) merge after reload and leave
+  no code, only the higher priority. Prove it first with any extra reference (`flag |= 1`).

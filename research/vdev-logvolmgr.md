@@ -73,9 +73,6 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   early returns, `= { 0 }` for the buffer, pointer locals for the buffer and `st`.
 - `main` (08064200): 157 halfwords, all registers and the entry of the third inlined label lookup loop. Needed: the
   lookup's `end` after its `strlen`, a separate index for the `W` option. The switch in flag order matches.
-- `res_if_show_resources` (08058440): 134 halfwords; the firmware recomputes the address of `line` in the loop and keeps
-  `&res_recalc_blocked` in `r14`, ours keeps `line` there. Needed: `char line[0x201] = { 0 }` in the block, `flags = NULL`, `if
-  (RES_BADOBJ(flags)) flags = NULL;`. Ruled out: loop forms, inline helpers, `memset`, condition orders.
 - `res_storagedev_if_ctl` (0805c780): 3264 bytes, drafted to about 0.91 similarity, registers and block order differ.
 - `loader_filedef_read` (08045400): 566 halfwords at the exact size; stack slots, block order and the calls match, the scratch
   registers and the loop after `res_config_expand_newlines` differ. The firmware keeps a dead loop there that counts up to

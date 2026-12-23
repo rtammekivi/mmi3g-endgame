@@ -488,7 +488,7 @@ int res_comm_analyze_line(res_comm_t *comm, const char *line)
             res_comm_keyword(token[5]) == KEYWORD_BE && token[3] != NULL && token[6] != NULL)
             changed++;
         if (res_comm_keyword(token[0]) == KEYWORD_DISPLAY && res_comm_keyword(token[1]) == KEYWORD_RESOURCES)
-            ret = res_if_show_resources(0);
+            ret = res_if_show_resources(NULL);
         if (res_comm_keyword(token[0]) == KEYWORD_REMOVE && res_comm_keyword(token[1]) == KEYWORD_PACKAGE &&
             res_comm_keyword(token[3]) == KEYWORD_FROM && res_comm_keyword(token[4]) == KEYWORD_STORAGE &&
             res_comm_keyword(token[5]) == KEYWORD_DEVICE && token[2] != NULL && token[6] != NULL) {
