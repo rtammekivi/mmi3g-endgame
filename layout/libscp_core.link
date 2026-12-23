@@ -401,6 +401,8 @@ object sssconfigmgr_requestex .text 00021688 000218c4 .rodata 000486c0 000486c4
 object dynstring .text 000218c4 00021de4
 object fileextension_check .text 00021de4 00021e74
 object ucs2strlen .text 00021e74 00021e9c
+object ucs2vsnprintf .text 00021e9c 0002236c .data 00059c54 00059c6c
+object utf8vsnprintf .text 0002236c 00022824 .data 00059c6c 00059c78
 object itostr .text 00022b2c 00022c3c .data 00059c7c 00059c88
 object strtoi .text 00022c3c 00022d7c
 object membuf_read32 .text 00022d7c 00022dd0

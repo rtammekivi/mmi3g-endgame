@@ -10227,3 +10227,11 @@ from the final code.
   tie and the stores keep their source order: `__asm__ ("");` between the calls gives it. A run-once loop around the
   second call (`while (1) { ...; break; }`) is a barrier too, but on the first insn after its note, which pulls a reload
   for the second call ahead of the call address (`pool_post.c`, `sasmsg_event.c`).
+- Two arms that each end in the same indexed load, one of them left in the `bra` slot where the original has one load
+  behind the join: after reload the addresses are `(plus base index)` in one arm and `(plus index base)` in the other,
+  so crossjumping does not see them as equal. The operand order follows the source: `table[-(t % 10)]` against
+  `(-(t % 10))[table]`, `table[t % 10]` against `(t % 10)[table]`; the flow2 dump shows both. Which pair is right
+  differs per function (`ucs2vsnprintf.c`, `utf8vsnprintf.c`).
+- A function shared with another firmware binary may already be matched there (`grep -rl` the name under `src/`): the
+  StarRec helpers of PSSBSSProcess (`itostr`, `StarRec_utf8vsnprintf`) carry over, apart from frame slots, which follow
+  the declaration order of the spilled locals (`start`, `go`, `ret` at `@8`, `@12`, `@16`).
