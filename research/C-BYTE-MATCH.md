@@ -10990,3 +10990,12 @@ from the final code.
   }`. Threading removes the flag; the store keeps its place ahead of the case's trace (`loader_pkgdesc_read`, 43 to 0).
 - **`-O3` inlines every earlier function of the file**: a function whose callees sit earlier in our source but in another
   original file needs a file of its own (the `loader_` functions link between `io_` and `lvm_`).
+- **Same instructions, blocks in another order** (a loop's increment ahead of its body, an arm behind the loop instead of
+  in line, a small block copied or not): block reordering follows the branch predictions, and the source's statements
+  set them. `continue` predicts its branch taken (56%), `goto` and the returns of an inlined function not taken, a
+  guarded block with a call not taken (70%), a pointer variable compared with `NULL` not equal (81%); the predictions of
+  one branch are combined. At 50/50 the block that comes next in the source wins, so `if (x == 0) {...} else {...}`
+  and its inverse differ. The `.bp` dump of `-da` lists the predictions per branch, `.bbro` the traces. In
+  `res_recalculate_dependencies` the loops read `if (res_list[i].obj == NULL) continue; obj = res_list[i].obj;` (the
+  test on the memory, not on the pointer variable: no pointer prediction, so the `continue` path wins and the loop is
+  rotated with its increment first) and `if (lock == 0) {...} else { printf }` (128 to 0).

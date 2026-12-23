@@ -21,6 +21,7 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
 - Files link in alphabetical order of their source names (`io_close`, `io_dir`, `io_hello`, `io_lseek`, ...), so a new
   function's neighbours tell which file it belongs to. The readers between `io_write` and `lvm_term` are `loader_` files:
   in `res_config.c` the helpers defined ahead of them would be inlined.
+  `res_recalculate_dependencies` has `res_recalc.c` for the same reason: it calls the list lock that `res_list.c` would inline.
 - `-O3` turns on `-frename-registers`: a function that differs only in scratch registers has its if/else arms in the
   other order in the source.
 
@@ -53,9 +54,6 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
 - `res_get_objects_by_specification` (08056180), `res_find_resource_by_name` (08056540): the inlined `res_get_name`
   puts its valid-name arm before the loop's main path in the firmware, after it in the draft (195 halfwords in the
   second). Ruled out: `continue` against nested tests for the empty slot and the lock, five shapes of the name compare.
-- `res_recalculate_dependencies` (08056f80): same instructions, but the two `RES_CTL_..._RECALC` arms sit after the
-  second loop in the firmware and inline in the draft. Ruled out: `switch`, `continue` and inverted type tests, three
-  loop headers, inline-function iterators.
 - `main` (08064200): 157 halfwords, all registers and the entry of the third inlined label lookup loop. Needed: the
   lookup's `end` after its `strlen`, a separate index for the `W` option. The switch in flag order matches.
 - `res_storagedev_if_ctl` (0805c780): 3264 bytes, drafted to about 0.91 similarity, registers and block order differ.
