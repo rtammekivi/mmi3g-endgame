@@ -10635,3 +10635,10 @@ from the final code.
   int rc = 0; Svc *d = NULL; ... int idx = 0;` stores `rc` from `ret`'s register and `idx` from `d`'s. A parked
   "Ghidra-shaped draft, register assignment differs" entry is often just this plus a `switch` over the call result
   and `(rc != 9) & !ret` as the loop condition; rewrite it by hand from a matched sibling before trying variants.
+- **`movt` for `ret == 0` and `xor #1` on a flag, `and`ed** (`(ret == 0) & !empty`): combine turns `!flag` into
+  `flag ^ 1` when every store to the flag is 0 or 1. With both operands `int`, fold first merges the two `== 0`
+  tests into `(ret | empty) == 0`; a flag of another type (`unsigned int empty`) keeps them apart.
+- `add rC,rP` in the delay slot of a loop branch, with `rC` the loop condition: `if ((ret == 0) & (done != 1)) p++;`
+  as the last statement of a `while` on the same condition.
+- Four pointer parameters tested with one branch each to a shared `ret = 2` are four `else if` arms; `a == NULL ||
+  b == NULL || ...` is folded into `movt`/`or` pairs.
