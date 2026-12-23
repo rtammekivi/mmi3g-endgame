@@ -122,12 +122,11 @@ void avrcp_connEvent(struct avrcp_bt_ev *ev, struct avrcp_ep_conn *ctx)
             count = avrcp_count[0];
             list = avrcp_ctCfg;
         }
-        i = 0;
         if (arr == 0)
             break;
-        for (; arr[i].active != 0 && i < count; i++)
+        for (i = 0; i < count && arr[i].active != 0; i++)
             ;
-        if (arr[i].active != 0) {
+        if (i >= count) {
             avrcp_connChanClose(ctx->handle);
             break;
         }
