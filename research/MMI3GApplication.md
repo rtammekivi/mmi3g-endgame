@@ -4047,7 +4047,8 @@ Parked functions, with the best attempt and what was ruled out:
   the `false` of case 13's prompt data passed from the zero register where the firmware loads a new zero, and the
   three `return 1` at the start: the firmware's first two are `bra` to the third's far jump, ours are three far
   jumps. Ruled out: the variable declared before or after `result`, initialised at its declaration, `int`, two
-  variables, the assignment further down in the case, a named `bool` for the `false`.
+  variables, the assignment further down in the case, a named `bool` for the `false`; for the start an `else if`
+  chain with one `return result` (the result goes to the stack) and cross-jumping on (240 bytes shorter).
 
 - `0807e0fc` (heap check thread): scheduling of 4 instructions; the first end tag byte is loaded before the argument area is
   reserved. Ruled out: locals, `|=` chains, unsigned casts, an inline reader, reversed operands.
