@@ -82,6 +82,7 @@ object frame_step .text 00011774 0001196c
 object get_delay_param .text 0001196c 00011ac4
 object set_delay_param .text 00011ac4 00011c08
 object field_ptr_50 .text 00011c08 00011c34
+object export_window .text 00011c34 00011d9c
 object init_types5 .text 00011d9c 00011e84
 object release_obj12 .text 00011e84 00011f8c
 object reset_ramps .text 00011f8c 00012004
@@ -141,6 +142,7 @@ object init_state .text 0001a1f0 0001a228
 object mode_update .text 0001a778 0001a850
 object get_rate_param .text 0001a850 0001a974
 object set_rate_param .text 0001a974 0001ad68
+object export_bandwidth .text 0001ad68 0001af00
 object init_types6 .text 0001af00 0001affc
 object field_ptr_64 .text 0001affc 0001b028
 object filter_free .text 0001b028 0001b16c
@@ -247,6 +249,7 @@ object smooth_bins .text 0002815c 000281e4
 object blend_ramp .text 000281e4 0002829c
 object rolloff_gain .text 00028514 00028570
 object field_ptr_9c .text 00028b44 00028b74
+object export_gates .text 00028b74 00028c8c
 object release_slots .text 00028f34 00028fdc
 object clamp_adapt .text 00028fdc 0002907c
 object init_adapt .text 0002907c 00029140
