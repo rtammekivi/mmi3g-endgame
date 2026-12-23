@@ -12,7 +12,8 @@ public:
     unsigned short value() const __asm__("FUN_0809d2a8");
 
 private:
-    int m_0[6];
+    int m_0[5];
+    const void *const m_range;
 };
 
 struct CHBMethodSession {
@@ -20,6 +21,8 @@ struct CHBMethodSession {
     CHBParameterList m_parameters;
     CHBParameterList m_resultParameters;
     CHBParameterList m_statusParameters;
+    CHBParameterList m_64[3];
+    CHBParameterMask m_readMask;
 };
 
 class CHBWindowFunction {

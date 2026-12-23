@@ -9589,3 +9589,13 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A loop counter spilled while an address used four times has the last call-saved register**: work the rank out before trying
   shapes. With 20 refs over 510 insns the counter had 0.157 against 0.160 for the address; `unsigned position = 0;` moved below
   the constructor of the object declared after it took 12 insns off its life and gave it the register (`readWritableFiles`).
+- **Only scheduling, a reload or a copy of an incoming parameter differs**: try `const` on the parameter itself (`T *const p`, `const unsigned count`,
+  `void *const target`), then on locals. Its load from the stack becomes unchanging, so it moves above stores and is loaded again instead of
+  kept. Try this before parking: it matched five functions after 70 to 200 other forms each (`hydra/atlasFieldArrays_float.cc`).
+- **`xor; movt; or` where the firmware branches** in `!isFound || a < b`: make the flag `bool`, not `int`. A side effect in the first operand
+  prevents the folding too.
+- **A height or count that gets an early `extu.w`** from an inline `unsigned short` reader: `readShort(...) + 0`. `(a && b) + 0` drops `extu.b`.
+- **An own 64-bit constant** (`.LC0` with `.long 0; .long 0x50000000`): a file of its own with an explicit `.rodata=<address>` line. `clscheck.py`
+  then says `0 of 1`, so compare with `.LC0` replaced by the address (`hydra/CGAtlasSoarTerrainAccessorFactory.cc`).
+- **`clscheck.py` drops a function whose `asmtree-syms` name is misspelt** and still says "N of N". Count the `.text.FUN_` sections of `-s`
+  against the addresses meant to be covered.

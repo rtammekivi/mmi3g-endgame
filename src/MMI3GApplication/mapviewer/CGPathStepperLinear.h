@@ -66,6 +66,7 @@ public:
     }
     CGFixedValue operator+(const CGFixedValue &other) const __asm__("FUN_09244f4c");
     CGFixedValue operator-(const CGFixedValue &other) const __asm__("FUN_092450d8");
+    CGFixedValue operator-() const __asm__("FUN_09245090");
     CGFixedValue operator/(const CGFixedValue &other) const __asm__("FUN_09245038");
     CGFixedValue operator*(const CGFixedValue &other) const __asm__("FUN_09245064");
     CGFixedValue &operator+=(const CGFixedValue &other)
@@ -78,6 +79,12 @@ public:
     int operator<(const CGFixedValue &other) const { return m_value < other.m_value; }
     int operator==(const CGFixedValue &other) const { return m_value == other.m_value; }
     int operator!=(const CGFixedValue &other) const { return m_value != other.m_value; }
+    static CGFixedValue raw(int value)
+    {
+        CGFixedValue result;
+        result.m_value = value;
+        return result;
+    }
     int sign() const { return m_value < 0 ? -1 : 1; }
     int fraction() const { return m_value >> 8; }
     float toFloat() const { return m_value / 65536.0; }
