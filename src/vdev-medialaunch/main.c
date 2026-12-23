@@ -81,7 +81,7 @@ int main(int argc, char *argv[])
         return 1;
     }
     ml_log(0x8000, 1, 4, "%s: daemon mode set!", progname);
-    if (ml_instance_running() != 0)
+    if (usb_connect() != 0)
         exit(1);
     if ((ml_attr.ctrl.chid = message_connect(dpp, MSG_FLAG_SIDE_CHANNEL)) == -1) {
         ml_log(0x8000, 1, 0, "%s: Unable to attach to channel!", progname);
