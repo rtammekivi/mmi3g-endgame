@@ -113,6 +113,9 @@ public:
     int enterValue(int type, int value) __asm__("FUN_08cd92d4");
     int enterText(int type, const char *text) __asm__("FUN_08cd9360");
     void restart(int value) __asm__("FUN_08cda414");
+    int enterLinkedName(const char *text) __asm__("FUN_08cd9664");
+    void setStreet(int isStreet) __asm__("FUN_08ccb4f8");
+    void setNextIndex(int index) __asm__("FUN_08ccb500");
     int enterStreet() __asm__("FUN_08cda48c");
     int readNames(const CISLitLocation *location, char *street, char *suffix, CISLitLocation &first, CISLitLocation *last, char *city) __asm__("FUN_08cd2e80");
     const char *getFirstText(int *state, int mode, char *prefix, CISLitLocation *last, CISLitLocation *first, char *suffix) __asm__("FUN_08cd68a0");
@@ -130,6 +133,7 @@ public:
     int isCancelled() const __asm__("FUN_08cd15a8");
 
     const CISLitSearchEntry &getCurrent() const { return m_entries[m_current]; }
+    int getCurrentIndex() const { return m_current; }
     CISLitSearchEntry &getCurrent() { return m_entries[m_current]; }
     static int isUnset(CISLitLocation location) { return location.m_block < 0; }
     int getTreeEncoding() const { return m_treeEncoding; }

@@ -96,7 +96,7 @@ struct CISLitRecordRange {
     short m_type;
     short m_length;
     int m_first;
-    int m_last;
+    short m_last;
 };
 
 struct CISLitContinuation {
