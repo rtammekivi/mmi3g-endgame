@@ -347,8 +347,6 @@ Ninth pass (breadth sweep, `vgpathreserve.c` `0x32bf0`):
 
 Parked in the ninth pass (tried, one main difference each):
 
-- 0x28b38 (vgModifyPathCoords: handle, caps & 4, argument range, alignment 2 for datatype 1 / 4 for 2 and 3, vgiPathGet): everything matches except the datatype test, the original loads it twice and tests 'cmp/eq #2; bt; cmp/eq #3' sharing one aligned-4 call and one error block, ours folds the pair to 'add #-2; cmp/hi #1'; separate ifs duplicate the error block, a switch with goto moves it to the end
-- 0x28964 (vgAppendPathData, same wrapper shape as 0x28b38 with the segment loop 'seg & 30 > 24' / 'seg & -32' errors): the same datatype 2/3 test difference
 - 0x2d7c0 (3x3 matrix inverse, cofactor determinant, returns 0 for det == 0, source copied to a 36-byte stack matrix before the stores): formulas and stores are as the original, but it loads m4,m8,m7,m5 up front and computes m4*m8 first (ours multiplies m7*m5 first, loads in a different order, fr12 for the first cofactor); separate product locals did not change it
 - 0x31144 (cubic control-polygon length: three point distances through hgFloatCleanFinite and the soft sqrt 0x42738, chord, tolerance (chord + poly) * 0.5 * 0.001 through hgFloatClean, then 0x30bb4 with depth 0, the eight coordinates, the tolerance bits and FLT_MAX): pointers advance with post-increment loads (*a++) and the result matches in shape, but the original keeps the x difference in a stack slot (12-byte frame, b.x at +8, differences at +0 and +4) where ours keeps everything in float registers; HGFloat unions for the difference and the sum did not force it
 - Looked at, not drafted (many callees on unnamed asm helpers and nested context blocks, each needs a prior pass over its callees): `0x3a090`, `0x430c4`

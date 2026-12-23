@@ -75,9 +75,8 @@ extern void vgClear(int x, int y, int width, int height) __asm__("FUN_00028390")
 extern VGPath vgCreatePath(int format, int datatype, float scale, float bias, int segments, int coords,
     int caps) __asm__("FUN_00028618");
 extern void vgDestroyPath(VGPath path);
-extern void vgAppendPathData(VGPath path, int n, const unsigned char *segments, const void *data)
-    __asm__("FUN_00028964");
-extern void vgModifyPathCoords(VGPath path, int start, int n, const void *data) __asm__("FUN_00028b38");
+extern void vgAppendPathData(VGPath path, int n, const unsigned char *segments, const void *data);
+extern void vgModifyPathCoords(VGPath path, int start, int n, const void *data);
 extern void vgClearPath(VGPath path, int caps);
 extern void vgRemovePathCapabilities(VGPath path, int caps);
 extern float vgPathLength(VGPath path, int start, int n) __asm__("FUN_000295a8");

@@ -11587,3 +11587,5 @@ the arguments does: when only that order differs, move the float ones in the pro
 - `continue` is predicted by GCC 3.3 and lowers the frequency of everything after it, so early `continue`s and one nested
   `if (a && b && ...)` around the rest of the loop body give the same code with different allocation priorities. When parameters
   used late in a loop get the wrong registers or spill, swap the two forms (libhybrid `hgeglConfigPick`).
+- `x == 2 || x == 3` folds to a range check (`add #-2; cmp/hi #1`). Two `cmp/eq` that share one arm come from one of the tests in an
+  inline helper (`vgiIsS32(t) || t == 3`); a helper holding both tests folds again.

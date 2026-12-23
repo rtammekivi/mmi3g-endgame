@@ -178,7 +178,9 @@ typedef struct VGIQueue {
 } VGIQueue;
 
 typedef struct VGIPath {
-    int unk00[7];
+    int unk00[4];
+    int datatype;
+    int unk14[2];
     int caps;
     int unk20;
     int numSegments;
