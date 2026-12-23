@@ -121,3 +121,36 @@ int log_toggle(logfile_t *log)
     mc_print(0, "%s, size %d\n", log->path, log->max_size);
     return open(log->path, log->max_size);
 }
+
+int log_check_wrap(logfile_t *log)
+{
+    unsigned int block;
+    unsigned int next;
+    int ret = -1;
+
+    if (log->index_fd < 0)
+        return ret;
+    if (log->fd < 0)
+        return ret;
+    if (log->size >= log->last_offset + log->block_size) {
+        block = log_get_block_no(log, log->last_offset);
+        if (log->flags & 0x1000000)
+            return ret;
+        MC_DEBUG(0, 0x20000, "offs %08x last %08x block %08x\n", log->last_offset, log->last_block, block);
+        if ((log->last_block ^ block) == 0) {
+            if (log->size <= log->last_offset + log->block_size && log->size != 0)
+                next = 0;
+            else
+                next = log->last_offset + log->block_size;
+            if (log_get_block_no(log, next) <= block) {
+                log->flags |= 1;
+                return 0;
+            }
+        }
+    } else {
+        MC_DEBUG(0, 0x20000, "size %08x < offs %08x\n", log->size, log->last_offset + log->block_size);
+    }
+    if (log->flags & 1)
+        log->flags ^= 1;
+    return -1;
+}
