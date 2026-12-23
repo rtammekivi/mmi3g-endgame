@@ -57,7 +57,7 @@ private:
     int m_0[5];
     int m_routeAccess;
     CISLitSearchPool *m_pool;
-    CLwtTextSource *m_texts;
+    CLwtPoiDatabase *m_texts;
     void *m_source;
     CLwtPoiSearch m_search;
     int m_3196[11];

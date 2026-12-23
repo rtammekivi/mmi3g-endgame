@@ -80,6 +80,7 @@ public:
 
     long long getCategoryFlags(CISLitDatabaseIterator *iterator) __asm__("FUN_08cccce8");
     int getCategoryLevel(int category, int *tile, int *level, int *size, CISLitDatabaseIterator *iterator) __asm__("FUN_08cccfb4");
+    int getSuperTypes(int maximum, int *types, CISLitDatabaseIterator *iterator) __asm__("FUN_08cccd70");
     int getCategories(int type, int maximum, int *categories, CISLitDatabaseIterator *iterator) __asm__("FUN_08cccea0");
 
     CISLitDatabase *m_database;

@@ -25,6 +25,8 @@ struct CLwtPoiResultEntry {
     enum { NameSize = 128, DetailSize = 384 };
 
     CLwtPoiResultEntry();
+    CLwtPoiResultEntry(const SLwtPosition &position, const CISLitLocation &location, int type, int number, int distance, short direction);
+    CLwtPoiResultEntry(const SLwtPosition &position, const CISLitLocation &location, const char *name, const char *details, int type, int number, int distance, short direction);
     CLwtPoiResultEntry &operator=(const CLwtPoiResultEntry &other) __asm__("FUN_08f2b6b8");
     void set(const SLwtPosition &position, const CISLitLocation &location, const char *name, const char *details, int type, int number, int index, short language)
         __asm__("FUN_08f1fd34");
@@ -34,6 +36,7 @@ struct CLwtPoiResultEntry {
         m_type = type;
         m_number = number;
     }
+    const char *getName() const { return m_name; }
     void setName(const char *name) __asm__("FUN_08f1fe90");
     int isAfter(const CLwtPoiResultEntry &other) const { return m_index > other.m_index; }
     void load(CISLitDatabaseIterator *iterator, int isNumbered) __asm__("FUN_08f1feac");
@@ -53,7 +56,7 @@ struct CLwtPoiResultEntry {
     int m_distance;
     CLwtPoiResultEntry *m_next;
     CLwtPoiResultEntry *m_previous;
-    int m_isLoaded;
+    const CISLitDatabaseIterator *m_source;
     int m_isSelected;
 };
 

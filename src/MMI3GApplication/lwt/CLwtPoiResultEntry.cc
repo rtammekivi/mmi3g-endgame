@@ -32,7 +32,7 @@ void CLwtPoiResultEntry::set(const SLwtPosition &position, const CISLitLocation 
     m_distance = -1;
     m_language = language;
     m_kind = type;
-    m_isLoaded = 0;
+    m_source = 0;
 }
 
 CLwtPoiResultEntry::CLwtPoiResultEntry()
@@ -48,7 +48,7 @@ CLwtPoiResultEntry::CLwtPoiResultEntry()
     , m_distance(-1)
     , m_next(0)
     , m_previous(0)
-    , m_isLoaded(0)
+    , m_source(0)
     , m_isSelected(0)
 {
     m_name[0] = 0;

@@ -5593,6 +5593,11 @@ split src/MMI3GApplication/lwt/CLwtPoiResultWriter.cc
 split src/MMI3GApplication/lwt/CLwtPoiSearchListResult.cc
 split src/MMI3GApplication/lwt/CLwtPoiSearchResultBase.cc
 split src/MMI3GApplication/lwt/CLwtPoiSpellResult.cc
+split src/MMI3GApplication/lwt/CLwtIndexSet.cc
+split src/MMI3GApplication/lwt/CLwtPoiAreaSearcher.cc
+split src/MMI3GApplication/lwt/CLwtPoiDatabase.cc
+split src/MMI3GApplication/lwt/CLwtPoiRouteSearcher.cc
+split src/MMI3GApplication/lwt/CLwtPoiTypeSearcher.cc
 split src/MMI3GApplication/nav/CLwtGeoIndexSearch_dtor.cc
 split src/MMI3GApplication/nav/CNavRISegmentInfo_getters.cc
 split src/MMI3GApplication/nav/CRGOptionAccess_dtor.cc

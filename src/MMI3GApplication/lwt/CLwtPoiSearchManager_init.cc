@@ -1,8 +1,9 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -fcheck-new -Isrc/MMI3GApplication/isdb */
-/* asmtree-syms: _Znwj=0x0807e738 _ZdlPv=0x0807e414 _ZN14CLwtTextSourceC1EPv=0x08f2a158 _ZN12CISLitParserD1Ev=0x0822c41c _ZN19CLwtPoiTypeSearcherC1EPvP16CISLitSearchPoolP14CLwtTextSource=0x08f27b00 _ZN18CLwtPoiResultEntryC1Ev=0x08f1fddc _ZN24CLwtPoiAttributeSearcherC1EPvP16CISLitSearchPoolP14CLwtTextSource=0x08f27ce8 _ZN24CLwtPoiAttributeSearcherD1Ev=0x08f27d20 _ZN17CLwtPoiResultListC1EP18CLwtPoiResultEntryPS1_tt=0x08f2b7b4 _ZN17CLwtPoiResultListD1Ev=0x08f2b7e0 memcpy=0x08049910 _ZN23CLwtPoiRouteGeoSearcherC1EP16CISLitSearchPoolP14CLwtTextSourceP9CRouteWayRK14SLwtPoiRequest=0x08f268bc _ZN23CLwtPoiRouteGeoSearcherD1Ev=0x08f26910 _ZN20CLwtPoiRouteSearcherC1EP16CISLitSearchPoolP14CLwtTextSourceP9CRouteWayRK14SLwtPoiRequest=0x08f26b9c _ZN20CLwtPoiRouteSearcherD1Ev=0x08f26bd8 */
+/* asmtree-syms: _Znwj=0x0807e738 _ZdlPv=0x0807e414 _ZN15CLwtPoiDatabaseC1EPv=0x08f2a158 _ZN12CISLitParserD1Ev=0x0822c41c _ZN19CLwtPoiTypeSearcherC1EPvP16CISLitSearchPoolP15CLwtPoiDatabase=0x08f27b00 _ZN18CLwtPoiResultEntryC1Ev=0x08f1fddc _ZN24CLwtPoiAttributeSearcherC1EPvP16CISLitSearchPoolP15CLwtPoiDatabase=0x08f27ce8 _ZN24CLwtPoiAttributeSearcherD1Ev=0x08f27d20 _ZN17CLwtPoiResultListC1EP18CLwtPoiResultEntryPS1_tt=0x08f2b7b4 _ZN17CLwtPoiResultListD1Ev=0x08f2b7e0 memcpy=0x08049910 _ZN23CLwtPoiRouteGeoSearcherC1EP16CISLitSearchPoolP15CLwtPoiDatabaseP9CRouteWayRK14SLwtPoiRequest=0x08f268bc _ZN23CLwtPoiRouteGeoSearcherD1Ev=0x08f26910 _ZN20CLwtPoiRouteSearcherC1EP16CISLitSearchPoolP15CLwtPoiDatabaseP9CRouteWayRK14SLwtPoiRequest=0x08f26b9c _ZN20CLwtPoiRouteSearcherD1Ev=0x08f26bd8 */
 #pragma interface
 
 #include "CLwtLitAccess.h"
+#include "CLwtPoiRouteSearcher.h"
 #include "CLwtPoiSearchManager.h"
 #include "lwtText.h"
 #include "lwtTracing.h"
@@ -14,47 +15,15 @@ public:
     ~CISLitParser();
 };
 
-class CLwtTextSource {
+class CLwtPoiDatabase {
 public:
-    CLwtTextSource(void *source);
-    ~CLwtTextSource() {}
+    CLwtPoiDatabase(void *source);
+    ~CLwtPoiDatabase() {}
 
 private:
     void *m_source;
     CISLitParser m_parser;
     int m_values[660];
-};
-
-class CLwtPoiAttributeSearcher : public CLwtPoiSearcher {
-public:
-    CLwtPoiAttributeSearcher(void *source, CISLitSearchPool *pool, CLwtTextSource *texts);
-    ~CLwtPoiAttributeSearcher();
-    int open(int number) __asm__("FUN_08f1c6b4");
-    void setPosition(int number, int x, int y, int width, int country) __asm__("FUN_08f27d7c");
-    int getType() const __asm__("FUN_08f1c6a0");
-
-private:
-    int m_values[23];
-};
-
-class CLwtPoiRouteGeoSearcher : public CLwtPoiSearcher {
-public:
-    CLwtPoiRouteGeoSearcher(CISLitSearchPool *pool, CLwtTextSource *texts, CRouteWay *way, const SLwtPoiRequest &request);
-    ~CLwtPoiRouteGeoSearcher();
-    CISLitColumns *getColumns() __asm__("FUN_08f1c70c");
-
-private:
-    int m_values[1331];
-};
-
-class CLwtPoiRouteSearcher : public CLwtPoiSearcher {
-public:
-    CLwtPoiRouteSearcher(CISLitSearchPool *pool, CLwtTextSource *texts, CRouteWay *way, const SLwtPoiRequest &request);
-    ~CLwtPoiRouteSearcher();
-    void setNumber(int number) __asm__("FUN_08f1c6f8");
-
-private:
-    int m_values[1328];
 };
 
 int openLitColumns(CISLitSearchPool *pool, int first, unsigned long long *types, int mode) __asm__("FUN_08cccd70");
@@ -79,7 +48,7 @@ int CLwtPoiSearchManager::init()
     m_source = access->getSource();
     m_pool = access->getPool();
     m_iterator = access->getIterator();
-    m_texts = new CLwtTextSource(m_source);
+    m_texts = new CLwtPoiDatabase(m_source);
     m_typeSearcher = new CLwtPoiTypeSearcher(m_source, m_pool, m_texts);
     m_search.setIterator(m_iterator);
     m_list.setIterator(m_iterator);

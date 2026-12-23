@@ -119,6 +119,10 @@ public:
     CISLitLocation getLastCity() const { return m_lastCity; }
     CISLitLocation getBrand() const { return m_brand; }
     CISLitLocation getTileStart() const { return m_tileStart; }
+    int getPoiAmount() const { return m_poiAmount; }
+    int getFirstTile() const { return m_firstTile; }
+    int getLastTile() const { return m_lastTile; }
+    CISLitLocation getTileEnd() const { return m_tileEnd; }
 
     int m_isRestored;
     unsigned m_blockSize;

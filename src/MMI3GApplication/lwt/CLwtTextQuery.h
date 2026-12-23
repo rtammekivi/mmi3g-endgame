@@ -27,6 +27,8 @@ public:
 
     CLwtTextQuery(const char *format, const char *language, ITextSource *source);
     CLwtTextQuery(const char *format, int schema, void *source);
+    int getCodes(int country, int table, int code, int maximum, int *codes) __asm__("FUN_08cce1a4");
+    int convert(int country, int table, char *text) __asm__("FUN_08cce590");
 
 private:
     int m_values[31];
