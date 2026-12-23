@@ -1,10 +1,10 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: strlen=0x0804cc08 strcmp=0x0804bcd4 strncmp=0x0804b44c */
+/* asmtree-syms: strlen=0x0804cc08 strcmp=0x0804bcd4 memcmp=0x0804b44c */
 #include "CRGManeuver.h"
 
 extern "C" unsigned int strlen(const char *s);
 extern "C" int strcmp(const char *a, const char *b);
-extern "C" int strncmp(const char *a, const char *b, unsigned int n);
+extern "C" int memcmp(const void *a, const void *b, unsigned int n);
 
 extern const short *characterTypes __asm__("d_09a610f0");
 
@@ -23,7 +23,7 @@ int CRGJunctionName::isEqual(CRGJunctionName *other)
             if (!result) {
                 if (length > 4) {
                     if (characterTypes[m_data[length - 1 + 7]] & 0x212)
-                        result = strncmp(nameOf(this), nameOf(other), length - 1) == 0;
+                        result = memcmp(nameOf(this), nameOf(other), length - 1) == 0;
                 }
             }
         }
