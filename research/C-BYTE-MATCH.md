@@ -10353,3 +10353,17 @@ from the final code.
   `(unsigned)value > 5` keeps the register.
 - A text buffer slot 4 bytes larger than the 128-byte receive buffer beside it is `char buffer[129]`; the frame size
   and every slot above it show it.
+- A status member stored at its full-object offset (`this+80`) and read back for the test through the base sub-object
+  (`this+20`, `@(60)`) instead of reusing the register: the store went through an inlined proxy getter taking the
+  status by reference, `value = m_player->getMaxDriveTemperature(m_value)` with
+  `const T &getX(int &status) const { status = m_xStatus; return m_x; }`. Writing `m_value = proxy->m_xStatus` keeps the
+  register and is 4 bytes shorter per case (`0892875c`).
+- `cmp/eq #3,r0; bt.s; tst r0,r0; bf` for `x == 3 || x == 0` where ours gives `movt; movt; or; extu.b; tst`: the operands
+  are inline accessor calls (`info.discType() == 3 || info.discType() == 0`), which are not simple operands when the
+  `||` is folded. A member, a reference or a local there gives the `movt` form; a `switch` gives the branches in
+  ascending order. The `movt` form also frees a register, so a pseudo that the firmware spills gets one.
+- `negc; negc; tst rA,rB` for a two-term test where ours has `and; extu.b; tst`: `((v != 0) & (v != 16)) != 0`. Every
+  `&&` form and the bare `&` narrow to a byte.
+- A store left in one arm only (`bf` without delay slot, then the store) where ours has it in the slot of `bf.s`:
+  the firmware assigns the constant in the arm (`if (m == 0) { value = 0; ... } else { value = 1; ... }`), ours
+  copied the member first (`value = m; if (value == 0)`).
