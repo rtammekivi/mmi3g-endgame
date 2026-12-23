@@ -21,7 +21,7 @@ CLwtSDSDataCollectorSpellchars::CLwtSDSDataCollectorSpellchars(CISLitColumns *co
     memset(m_statistics, 0, sizeof m_statistics);
     memset(m_character, 0, sizeof m_character);
     memset(m_statistic, 0, sizeof m_statistic);
-    m_job.openTexts();
+    m_job.openDatabase();
 }
 
 int CLwtSDSDataCollectorSpellchars::getData(int type, char *buffer, int size)

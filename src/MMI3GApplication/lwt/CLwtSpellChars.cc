@@ -9,6 +9,10 @@
 
 extern const char noSpellResult[] __asm__("s_09920bc0");
 
+struct SLwtNameKey {
+    unsigned short m_values[3];
+};
+
 struct SLwtSpellRequest : public SLwtRequest {
     enum { CountingShift = 1 };
 
@@ -38,6 +42,24 @@ int CLwtSpellChars::openDatabase()
     if (m_pool)
         m_isUtf8 = (unsigned)m_pool->getLowestValue(0) >> 28 & 1;
     return isOpen;
+}
+
+int CLwtSpellChars::findName(CISLitLocation *location, const char *text)
+{
+    int isFound = 0;
+    CLwtColumns columns;
+    if (text) {
+        location->reset();
+        isFound = 1;
+        columns.reset();
+        columns.m_type = 1;
+        columns.m_number = 0;
+        copyLitText(columns.m_columns[1].m_text, text, CISLitColumns::TextSize);
+        SLwtNameResult result;
+        if (m_pool->prepare(&columns, 1) && m_pool->findOne(0, 0, 0, (int *)&result, 0, 0))
+            *(SLwtNameKey *)location = *(const SLwtNameKey *)result.m_first;
+    }
+    return isFound;
 }
 
 int CLwtSpellChars::handleRequest(CNavDataQueue *queue)
