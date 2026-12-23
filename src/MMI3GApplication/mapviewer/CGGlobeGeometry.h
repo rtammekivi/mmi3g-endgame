@@ -38,6 +38,12 @@ struct SGGlobeArea {
     SGGlobeArea(const SGGlobePosition &position, const SGGlobePosition &size);
     SGGlobeArea &operator=(const SGGlobeArea &other) __asm__("FUN_092e6a08");
     SGGlobeArea &normalize() __asm__("FUN_092e6944");
+    SGGlobeArea &intersect(const SGGlobeArea &other) __asm__("FUN_092e6a54");
+    int isEmpty() const { return m_size.x() == 0 || m_size.y() == 0; }
+    double left() const { return m_position.x(); }
+    double top() const { return m_position.y(); }
+    double right() const { return m_position.x() + m_size.x(); }
+    double bottom() const { return m_position.y() + m_size.y(); }
 
     SGGlobePosition m_position;
     SGGlobePosition m_size;
