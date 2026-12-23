@@ -96,7 +96,19 @@ struct SGMapNamePlace {
     int m_isHidden;
 };
 
+int operator==(const CHBList<int> &left, const CHBList<int> &right) __asm__("FUN_08474554");
+
 struct SGMapTmcSign {
+    int x() const { return m_position.x(); }
+    int y() const { return m_position.y(); }
+    unsigned short eventCode() const { return m_eventCode; }
+    const int &isOnRoute() const { return m_isOnRoute; }
+    const int &messageId() const { return m_messageId; }
+    int operator==(const SGMapTmcSign &other) const
+    {
+        return m_position == other.m_position && m_text == other.m_text && m_isOnRoute == other.m_isOnRoute && m_messageId == other.m_messageId;
+    }
+
     SGMapNamePoint m_position;
     unsigned short m_eventCode;
     CHBList<int> m_text;
@@ -192,6 +204,7 @@ template <> const SGMapTargetReference &CHBList<SGMapTargetReference>::operator[
 template <> CGMapPlacedTarget &CHBList<CGMapPlacedTarget>::operator[](int index);
 template <> CHBList<CGMapPlacedTarget> &CHBList<CGMapPlacedTarget>::operator=(const CHBList<CGMapPlacedTarget> &other);
 template <> CGMapPlacedTmcSign &CHBList<CGMapPlacedTmcSign>::operator[](int index);
+template <> const SGMapTmcSign &CHBList<SGMapTmcSign>::operator[](int index) const;
 template <> SGMapNameMarker &CHBList<SGMapNameMarker>::operator[](int index);
 template <> const SGMapNameSpot &CHBList<SGMapNameSpot>::operator[](int index) const;
 template <> SGMapNamePlace &CHBList<SGMapNamePlace>::operator[](int index);
@@ -334,6 +347,7 @@ public:
     int setManeuverPoints(const CHBList<SGMapNamePlace> &places) __asm__("FUN_09284760");
     SGMapNamePlace *nextManeuver(int isUnplaced, const CGMapNameRect &area) __asm__("FUN_09281f34");
     CGMapPlacedTarget *nextTarget(CGMapNameContext *view, int isUnplaced, const CGMapNameRect &area) __asm__("FUN_09282028");
+    int setTmcSigns(CGMapNameContext *view, const CHBList<SGMapTmcSign> &signs) __asm__("FUN_09284f78");
     int setMarkers(const CHBList<SGMapNameSpot> &markers) __asm__("FUN_09284aac");
     int findPoi(int high, int low, unsigned short &element, unsigned long long &tile, SGMapNamePoint &position) __asm__("FUN_0927f014");
     void removeGlobal(int low, int high, int type, int isMarked) __asm__("FUN_09283408");
