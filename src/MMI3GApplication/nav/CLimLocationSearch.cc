@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer */
-/* asmtree-syms: _ZN12CLimLocationC1Ev=0x08f09bd8 _ZN12CLimIteratorD1Ev=0x0820ed16 _ZN13CCrossingAreaC1Ev=0x08f0badc _ZN12CHouseSearchC1Ev=0x08f0bb60 _ZN15CCrossingSearchC1Ev=0x08ef37c8 _ZN17CCrossingIteratorD1Ev=0x08272068 __movstrSI12_i4=0x0804d180 memset=0x0804b7cc memcpy=0x08049910 */
+/* asmtree-syms: _ZN12CLimLocationC1Ev=0x08f09bd8 _ZN12CLimIteratorD1Ev=0x0820ed16 _ZN13CCrossingAreaC1Ev=0x08f0badc _ZN12CHouseSearchC1Ev=0x08f0bb60 _ZN15CCrossingSearchC1Ev=0x08ef37c8 _ZN17CCrossingIteratorD1Ev=0x08272068 __movstrSI12_i4=0x0804d180 memset=0x0804b7cc memcpy=0x08049910 _ZGVZ12findCrossingPKjiPKcS2_RK9SNavPointS5_RS3_PjjE14crossingLoader=0x09d5e710 _ZZ12findCrossingPKjiPKcS2_RK9SNavPointS5_RS3_PjjE14crossingLoader=0x09d5e730 */
 #include "CLimLocationSearch.h"
 
 extern "C" {
@@ -101,12 +101,10 @@ extern const SNdlPlace housePlace __asm__("d_0991e614");
 extern const SNdlPlace streetPlace __asm__("d_0991e630");
 extern const SNdlPlace crossingPlace __asm__("d_0991e650");
 extern const SNdlPlace areaPlace __asm__("d_0991e65c");
-extern bool hasCrossingLoader __asm__("d_09d5e710");
 extern bool hasHouseLoader __asm__("d_09d5e718");
 extern bool hasStreetLoader __asm__("d_09d5e720");
 extern CNdlSharedLoader *houseLoader __asm__("d_09d5e728");
 extern CNdlSharedLoader *streetLoader __asm__("d_09d5e72c");
-extern CNdlSharedLoader *crossingLoader __asm__("d_09d5e730");
 extern CNdlContext *houseContext __asm__("d_09a5c164");
 extern CNdlContext *streetContext __asm__("d_09a5c168");
 extern CNdlContext *crossingContext __asm__("d_09a5c16c");
@@ -255,4 +253,47 @@ bool locate(const CLimList *list, CLimArea *area)
         return true;
     }
     return false;
+}
+
+int findCrossing(const unsigned *names, int count, const char *name, const char *street, const SNavPoint &minimum,
+                 const SNavPoint &maximum, SNavPoint &position, unsigned *crossing, unsigned flags)
+{
+    int result = NotFound;
+    static CNdlSharedLoader *crossingLoader = getNdlLoader();
+    if (!crossingContext)
+        crossingContext = crossingLoader->getContext();
+    CCrossingSearch search;
+    position = noPoint;
+    search.setStreet(name, &search.m_kind, &search.m_size);
+    search.setStreet(street, &search.m_crossingKind, &search.m_crossingSize);
+    for (int i = 0; i < count; i++) {
+        search.m_ways.m_street = names[i];
+        crossingLoader->lock(&crossingPlace, crossingContext);
+        int first;
+        int second;
+        int isFound = search.findNext(&first, &second);
+        crossingLoader->unlock(&crossingPlace, 366, crossingContext);
+        if (isFound) {
+            position = search.getPosition();
+            if (crossing)
+                *crossing = search.getCrossing();
+            result = i;
+        }
+    }
+    if (!position.m_x && !position.m_y && flags & 0x7ffe) {
+        CCrossingArea area;
+        area.setStreet(name, &area.m_kind, &area.m_size);
+        area.setStreet(street, &area.m_crossingKind, &area.m_crossingSize);
+        area.setArea(minimum, maximum);
+        crossingLoader->lock(&areaPlace, crossingContext);
+        int isFound = area.search(&flags, 1) != Unlimited;
+        crossingLoader->unlock(&areaPlace, 387, crossingContext);
+        if (isFound) {
+            position = area.getPosition();
+            if (crossing)
+                *crossing = area.getCrossing();
+            result = 0;
+        }
+    }
+    return result;
 }
