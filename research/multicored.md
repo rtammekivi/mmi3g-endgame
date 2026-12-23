@@ -18,7 +18,13 @@ asm with the C objects of `layout/multicored.cobjects`.
 
 Halfwords that differ in brackets.
 
-- `starter_start_pending` `0804f080` (138): drafted, registers and block order differ.
+- `starter_start_pending` `0804f080` (222 from a new draft, an older one had 138): registers and block order differ.
+  Shape: `next = 0xffffffff`, `pending = 0`, `now = mc_time_ms()`, a `for` over `starters.first` with `continue`
+  for the skipped states (`flags & 0x140`, the blocked test on bits 12/28/30/31 against `mc_signals`, the file watch
+  test for `0x2000`), `env = environ` with `flags |= 0x1000000`, then `starter_run_dyna` or `starter_run` when
+  `start_time <= now`, else the "pending" print, the minimum and `pending++`; last the `starters.next_start`
+  update. The firmware keeps `0x800000` in `r14` over the loop and loads `&mc_signals` at each use (ours hoists the
+  address instead), and has the `0x808001` test out of line.
 - `attr_list_read` `08054820` (259), `log_next_buffer` `08042ee0` (170, loop placement), `get_next_outbuff` `08050360`
   (283; `int err = 0` shares the zero).
 - `multicons_output` `08045f40` (130): `r12`/`r13`/`r14` rotated between verbosity address, switched flag and next
