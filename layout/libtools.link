@@ -716,6 +716,7 @@ object src_fir .text 00025734 00025878
 object free_rec24 .text 00025878 000258c0
 object src_buf_create .text 000258c0 0002598c
 object src_clear .text 0002598c 000259cc
+object src_fir4 .text 000259cc 00025b58
 object free_pair_ptr .text 00025b58 00025bb4
 object lowpass_create .text 00025bb4 00025de4
 object src_clear_buf .text 00025de4 00025e58
