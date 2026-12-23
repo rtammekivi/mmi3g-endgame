@@ -10983,3 +10983,10 @@ from the final code.
   { trace; ret = -5; } if (ret == 0) {...} else { unlock(); }`. Jump threading leaves the same code, but the block now
   comes behind the other arm in RTL order, where the rename pass meets other ticks and live registers. The sibling
   functions showed the shape (`res_delete_file_definition_by_name`, 24 to 0).
+- **Rename registers one tick off from a `switch` case on, to the end of the function**: list the rename chains in pass
+  order with ours and the firmware's register (`-dp` asm for the insn uids, the `.rnreg` dump for the order). A register
+  given out once more than ours without code for it is a block that sits earlier in RTL order: the case did not leave
+  through `goto`, it set a flag, and the statement after the switch was `if (!skip) { config->crc = crc; } else { trace
+  }`. Threading removes the flag; the store keeps its place ahead of the case's trace (`loader_pkgdesc_read`, 43 to 0).
+- **`-O3` inlines every earlier function of the file**: a function whose callees sit earlier in our source but in another
+  original file needs a file of its own (the `loader_` functions link between `io_` and `lvm_`).

@@ -19,7 +19,8 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   `lvm_loglevel` is an enum: its load moves over `int` stores, which an `unsigned` would not.
 - `LVM_BADPTR` compares with `NULL` and `-1`.
 - Files link in alphabetical order of their source names (`io_close`, `io_dir`, `io_hello`, `io_lseek`, ...), so a new
-  function's neighbours tell which file it belongs to.
+  function's neighbours tell which file it belongs to. The readers between `io_write` and `lvm_term` are `loader_` files:
+  in `res_config.c` the helpers defined ahead of them would be inlined.
 - `-O3` turns on `-frename-registers`: a function that differs only in scratch registers has its if/else arms in the
   other order in the source.
 
@@ -63,13 +64,6 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   `len` and tests its entry against a second zero register. Needed: `fopen` in both arms of the global flag test,
   `struct stat` inside the `fd != -1` block, the `case 12` arrays declared without braces, no NULL test in the item
   lookup. Ruled out for the loop: empty body, sum, xor and count accumulators, an inline counting helper, a test of the sum.
-- `loader_pkgdesc_read` (08046280): 43 halfwords at the exact size, all of them scratch registers from the CRC item (`case
-  15`) on. The firmware's rename pass has given out `r1` once more between the end of `case 14` and `case 15`; no code
-  shows where. Needed: set items in the order 11, 12, 13, 4, the file definition item directly before the CRC list item (`case
-  14`), two copy items between that and `case 15`, `filedefs[nfiledefs++]` in the call, an unused first `malloc`. Ruled
-  out: all other case orders (1100 samples), pointer and length locals in the copy items, the forms of `found`, statement
-  orders and temporaries in `case 15`, a skip flag or a second cleanup in place of the `goto`, any single
-  statement in two identical arms.
 - `tool_do_qkcp` (080627e0, `tool_copy` in `tool.h`): 3488 of 3552 bytes, 0.80 similarity; prologue, frame, all calls and
   line numbers match. The firmware puts the final error trace in line after the `-18` result, ours after the `-25` one.
   Needed: `env = { 0 }` and the buffers declared after the flags trace, `status` and `shared` set after the `memset`, both
