@@ -7,6 +7,8 @@
 
 struct SGMapNamingTile {
     enum { KindMap, KindPoi };
+    int isTile(unsigned long long tile) const { return tile == m_id; }
+    int isSame(const unsigned long long &tile) const { return tile == m_id; }
 
     int m_0;
     int m_4;
@@ -41,6 +43,9 @@ public:
     void mark(unsigned index, unsigned element, int type, int isMarked) __asm__("FUN_092a2f38");
     int isMarked(unsigned index, unsigned element, int type) const __asm__("FUN_092a2ff0");
     int isValid(unsigned index) const { return index < m_count; }
+    int isInvalid(unsigned short index) const { return index >= m_count; }
+    unsigned count() const { return m_count; }
+    const unsigned short &count2() const { return m_count; }
     unsigned nextName(unsigned short index) const { return m_tiles[index].m_nextName; }
     int hasId(unsigned short index, const unsigned long long &tile) const { return tile == m_tiles[index].m_id; }
     void skipName(unsigned short index) { m_tiles[index].m_nextName++; }

@@ -106,7 +106,7 @@ void CGMapNameCollection::removeGlobal(int low, int high, int type, int isMarked
         unsigned short element = 0;
         unsigned long long tile = 0;
         SGMapNamePoint position;
-        if (findPoi(high, low, &element, &tile, &position))
+        if (findPoi(high, low, element, tile, position))
             mark(tile, element, 6, isMarked);
     }
 }
@@ -298,4 +298,57 @@ SGMapNameCandidate *CGMapNameCollection::collectCandidates(SGMapNameSize &size, 
         size.m_height = first->m_bottom - first->m_top;
     }
     return first;
+}
+
+int CGMapNameCollection::findPoi(int high, int low, unsigned short &element, unsigned long long &tile, SGMapNamePoint &position)
+{
+    unsigned i = 0;
+    int isFound = 0;
+    for (; !isFound && i < m_tiles->m_count; i++) {
+        if (m_tiles->isPoi(i)) {
+            for (unsigned j = m_tiles->firstElement(i); j <= m_tiles->lastElement(i); j++) {
+                unsigned short index = j;
+                int first = m_tiles->geometry((unsigned short)i)->property(index, 5);
+                int second = m_tiles->geometry((unsigned short)i)->property(index, 6);
+                int isHigh = high == first;
+                int isLow = low == second;
+                if (isHigh & isLow) {
+                    SGMapNameShapeLimits limits;
+                    element = j;
+                    m_tiles->geometry((unsigned short)i)->limits((unsigned short)j, limits);
+                    position = SGMapNamePoint(limits.m_left, limits.m_top);
+                    tile = m_tiles->m_tiles[(unsigned short)i].m_id;
+                    isFound = 1;
+                    break;
+                }
+            }
+        }
+    }
+    return isFound;
+}
+
+void CGMapNameCollection::selectTiles(const unsigned long long *tiles, short count, CGMapNameContext &view)
+{
+    m_selectedTileCount = 0;
+    if (tiles) {
+        SGMapNamePoint size;
+        view.displaySize(size);
+        for (short i = count - 1; i >= 0; i--) {
+            for (short j = m_tiles->m_count - 1; j >= 0; j--) {
+                const unsigned long long id = m_tiles->m_tiles[(unsigned short)j].m_id;
+                if (tiles[i] == id) {
+                    const CGMapNameRect &bounds = m_tiles->tile(j).m_bounds;
+                    CGMapNameRect rect;
+                    toMap(&view, bounds, &rect);
+                    const SGMapNameSize &area = rect.m_size;
+                    float factorX = (float)area.width() / (float)size.x();
+                    float factorY = (float)area.height() / (float)size.y();
+                    m_tiles->m_tiles[(unsigned short)j].m_factor = factorX * factorY;
+                    m_selectedTiles[m_selectedTileCount] = j;
+                    m_selectedTileCount++;
+                    break;
+                }
+            }
+        }
+    }
 }

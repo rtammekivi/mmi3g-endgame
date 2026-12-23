@@ -222,7 +222,7 @@ public:
     SGMapNamePlace *nextManeuver(int isUnplaced, const CGMapNameRect &area) __asm__("FUN_09281f34");
     CGMapPlacedTarget *nextTarget(CGMapNameContext *view, int isUnplaced, const CGMapNameRect &area) __asm__("FUN_09282028");
     int setMarkers(const CHBList<SGMapNameSpot> &markers) __asm__("FUN_09284aac");
-    int findPoi(int high, int low, unsigned short *element, unsigned long long *tile, SGMapNamePoint *position) __asm__("FUN_0927f014");
+    int findPoi(int high, int low, unsigned short &element, unsigned long long &tile, SGMapNamePoint &position) __asm__("FUN_0927f014");
     void removeGlobal(int low, int high, int type, int isMarked) __asm__("FUN_09283408");
     int setPois(const CHBList<SGMapTargetPoi> &pois) __asm__("FUN_09285c8c");
     SGMapNameSource *source(CGMapNameIcon *icon, int type) __asm__("FUN_0927fcac");
@@ -230,7 +230,7 @@ public:
     int nextName(unsigned short tile) __asm__("FUN_0927f8a4");
     SGMapNameCandidate *takeCandidates(int isSorted) __asm__("FUN_0927f9cc");
     SGMapNameCandidate *collectCandidates(SGMapNameSize &size, int isSorted, int tile) __asm__("FUN_0927faf4");
-    void selectTiles(const unsigned long long *tiles, short count, CGMapNameContext *view) __asm__("FUN_09281628");
+    void selectTiles(const unsigned long long *tiles, short count, CGMapNameContext &view) __asm__("FUN_09281628");
 
 private:
     void applyTargets()
