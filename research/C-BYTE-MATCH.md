@@ -10275,3 +10275,25 @@ from the final code.
   base. Loads that stay behind stores through an unrelated pointer (`m->type = 1; m->value = s->value;` then
   `mov.l @(24,r8),r6` in the delay slot) show fields of the same alias set, a pointer field against a pointer field
   (`isspm_checkcomp.c`).
+- An error code mapped after a lookup with the compares first, then the default, then the case bodies: `switch (ret)`
+  on the lookup's result, where an `if`/`else if` chain interleaves test and body. A single remap, `if (ret == 6)
+  ret = 0;`, is the `cmp/eq; subc; not; and` form (`configmgr_getvaluearrayex.c`).
+- `bf.s` with `mov r1,r8` in the slot picking one of two pointers, and the loop after it left unrotated: `if (a !=
+  NULL) p = a; else p = b;`. `p = a; if (p == NULL) p = b;` tests the copy and rotates the loop.
+- A zero stored from the "wrong" register among several zeroed locals (`mov.l r10,@(20,r14)` between stores of
+  `r9`): cse replaces a constant by the equivalent pseudo that lives longest at that point, and the stores keep
+  the declaration order. Sweep the order of the zero-initialised declarations before anything else
+  (`tracer_deleteelemsoftraceobject.c`).
+- Strings of one object out of memory order: literals are emitted in first-use order and named arrays in definition
+  order, each group on its own. When a string needs a symbol or the two groups would interleave, make every string
+  of the object a `static const char x[] __attribute__((aligned(4)))` in memory order; an array whose first byte is
+  read (`empty[0]`) is defined after the function, or GCC folds the read (`alive_init.c`,
+  `iscore_cbgetversionlist.c`).
+- `add #1,r5; mov r5,r6; add #1,r5; mov.b r1,@r6` where `*p++ = t[i]` gives `mov.b r1,@r5; add #1,r5`: the right
+  side is an inlined call, `*p++ = sHexDigit(i)`, so the increment is queued before the helper's body and the store
+  goes through a copy of the old pointer.
+- `cmp/eq #1; negc` kept where the original has `xor #1` for `(rc == 0) & (found != 1)` on a 0/1 flag: combine
+  makes the `xor` only when the `-1` of the `negc` dies there. cse1 stops at the end of a loop that has no exit
+  label, cse2 does not, so a later `x != NULL` or `f != 1` store-flag on the same path takes over the loop's `-1`
+  and keeps it alive (`-dc`: the `-1` pseudo is live out of the loop's last block). Unsolved in
+  `Tracer_DeleteElem`.
