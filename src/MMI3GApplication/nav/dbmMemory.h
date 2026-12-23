@@ -4,7 +4,7 @@
 #include "navDatabase.h"
 
 struct SMemoryArea {
-    int m_size;
+    SMemoryBlock *m_block;
     SMemoryBlock *m_first;
     SMemoryBlock *m_last;
 };

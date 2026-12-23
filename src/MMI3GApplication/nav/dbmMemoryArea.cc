@@ -109,7 +109,7 @@ int updateAreaChecksum(SMemoryBlock *block)
         return result;
     if (!block->m_size)
         return 0;
-    if (!area.m_size)
+    if (!area.m_block)
         return -1;
     range.m_first = area.m_first;
     range.m_last = area.m_last;

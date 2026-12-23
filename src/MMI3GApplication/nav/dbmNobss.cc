@@ -131,7 +131,7 @@ int getFreeMemory(int *total)
 void initGlobalArea()
 {
     SMemoryArea area;
-    area.m_size = (int)&navDatabase->m_3828;
+    area.m_block = &navDatabase->m_3828;
     area.m_first = &navDatabase->m_3808;
     if (area.m_first && area.m_first->m_memory)
         area.m_last = (SMemoryBlock *)(area.m_first->m_memory + 12);
