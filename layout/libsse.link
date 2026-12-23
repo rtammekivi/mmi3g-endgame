@@ -287,6 +287,8 @@ object mask_b .text 000316a8 000316e8
 object mask_range .text 00031ddc 00031e04
 object types_size .text 00032000 000320b8
 object write_checksum .text 00032b38 00032c34
+object slot_write .text 00032c34 00032d44
+object write_vectors .text 00033010 0003314c
 object libgcc .text 0003314c 00033180 .rodata 0003d950 0003d950 .data 0003eafc 0003eb04
 got 0003eafc =__fpscr_values
 textalign 2
