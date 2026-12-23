@@ -306,6 +306,7 @@ object configmgr_freekey .text 00010008 0001017c
 object configmgr_freestringarray .text 0001017c 000101e4
 object configmgr_getprefixarray .text 000101e4 00010350
 object configmgr_getvaluearray .text 00010350 0001048c
+object configmgr_deinit .text 0001068c 00010764
 object configmgr_init .text 00010764 000107cc
 object configsvc_sendidentfvresp .text 000107cc 000108c4 .rodata 00040a3c 00040b38
 object configsvc_loadfilecb .text 000108c4 00010a3c .rodata 00040b38 00040cdc

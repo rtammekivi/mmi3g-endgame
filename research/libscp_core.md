@@ -197,8 +197,6 @@ generated from the firmware file.
   guards is two `if (...) return 2;` statements, `||` puts the return block between them.
 ## Parked
 
-- `ConfigMgr_DeInit` (`0x1068c`): all but the section loop matches; the original keeps the chain in `r1` with
-  `mov.l @r1,r5` ahead of the pool load, ours uses `r5` for the section and the load lands in the `bsrf` slot.
 - `FUN_00038470` (pool pop-tail under the mutex): 3 bytes; the original has `mov r1,r2` in the `bt.s` slot before
   `mov r1,r9`, ours has the two swapped; source order did not change it. Draft: early `return NULL`s, `if (pool->head
   != NULL) { last = cur = pool->head; while (cur != NULL) { prev = last; last = cur; cur = cur->next; } if (last !=
