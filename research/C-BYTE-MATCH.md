@@ -10364,3 +10364,36 @@ from the final code.
 - The order of assignments in both branches of an `if` / `else` decides the reload registers of the rest of the function: try the orders of
   each branch before anything else when only scratch registers rotate.
 - `unsigned short n = count;` before a call converts the argument ahead of the others; a cast in the argument list does not.
+- **The second reference argument evaluated first** (`get(m)` kept in `r9`, then `get(i)`, for `cmp(get(i), get(m))`), or
+  an index copied to a register of its own that only the loop test reads: the accessor is an inline wrapper round the
+  out-of-line one (`T &operator[](int i) { return get(i); }`), whose parameter is the copy (thogs `THBVector::sort`).
+- **A 3-way `switch` whose lowest case goes where the default goes, yet keeps its `cmp/gt`**: that case has a body cse
+  deletes later, such as assigning a variable the value it already holds (`case 0: name = ""; break;`). An empty case
+  is dropped at expand and leaves only the `cmp/eq`s (thogs `THogs::printLoad`).
+- **Order of comdat members under 3.4 unit-at-a-time**: a template member's call-graph node dates from the first call
+  parsed, so an in-class inline helper of the derived class (`void sortByLoad() { sort(...); }`, an inline destructor,
+  an inline `operator>` using `operator<`) moves what it calls ahead. Of two members calling the same inline, the one
+  defined later comes out first: swap their definitions. Search orders with `-S | grep @function` alone (thogs).
+- **`status = f() == -1 ? errno : EOK;` against `status = EOK; if (f() == -1) status = errno;`**: the ternary zeroes
+  the variable behind the call's argument setup (often in the `jsr` slot), the preset does it ahead. With a stored
+  result, `status = (p->fd = f()) == -1 ? ...` tests before the store, two statements store first (snoopy's handlers).
+- One register swap between two parameters, with an early `if (a || b) { *p = 0; return p; }`: try two `if`s with the
+  same body. Cross-jumping merges them, but the extra uses already counted for the allocation (snoopy `client_name`).
+- Many constant stores into one structure (`mov #0`/`mov #1`/`mov #-1` registers and their place differ): the order of
+  the assignments decides it; a random walk over the lines, keeping what lowers the difference, finds it in a minute.
+- Temporaries numbered in a rotating order (`r1 r7 r6 r5 r4` instead of `r1` again and again) mean
+  `-frename-registers`, so `-O3` or an explicit flag. The renamer keeps its last-used order across the whole function: a
+  register swap in a later block can come from the statement order of an earlier one that already looks right.
+- `-O3 -fno-regmove -fno-gcse -fno-rerun-cse-after-loop` is a real combination (`proc_tracker`).
+  Scan single `-fno-*` flags again after each source fix: a flag that helps a wrong source can be the wrong flag.
+- A loop whose arguments are first copied to fresh callee-saved registers is an inlined helper with those parameters.
+- **A loop's first test is `tst n,n` while its own test and the one behind it are `cmp/ge n,i`**: combine turned
+  `0 >= n` into `n == 0`. With a non-negative `n` that takes a second local preset to 0 next to `i`, for example the
+  result the loop looks for (`unsigned long start = 0;`), even when the preset is dead (if-test `map_startup_header`).
+- `a < b` between two plain variables gives `cmp/ge b,a; bf`; a converted right operand (an `unsigned short`) is
+  swapped to `cmp/gt; bt`. Load the bound into an `int` first.
+- Code behind a loop laid out in another order, or hoisted pointers in other registers: block frequencies differ.
+  `if (cond) continue;` chains skip GCC 3.4's loop-exit prediction that one `&&` condition gets, a written `goto`
+  counts as unlikely, and a `return` in an inlined function has no prediction at all. `-db` (`.bp`) prints them.
+- An array one entry longer than the loop bound that walks it (`i < MAX - 1`, a terminator kept at the end) matches in
+  code either way; only the link shows it, as everything behind `.data` moved by one entry.

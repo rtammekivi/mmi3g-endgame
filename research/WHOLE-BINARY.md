@@ -411,6 +411,10 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   ld keeps every string of a merge section, also those only gc'd functions use. A literal in the C objects that the
   firmware lacks there was merged into an earlier copy in code still in asm (`tools/extstr.py` points it at that
   copy); one the firmware lacks everywhere means its function was never compiled.
+- An empty literal in such a merge section: cc1 writes `""` behind a `.subsection -1`, so it and the literals after it
+  in the same block come ahead of the object's other strings. The QNX linker (2.13's `bfd/merge.c`) shares `""` between
+  objects but never points it into another string's tail; ld 2.15 does. Give `""` a merge section of its own with a
+  smaller alignment (`.rodata.str1.2`), declared first in the file (`src/if-test/build.sh`).
 - A library can be linked twice from different builds (MMI3GApplication's zlib): check a library's external calls
   against the firmware words before linking them by name.
 - A helper source whose functions and strings sit inside another unit's run, with no duplicated literal at its
@@ -2291,7 +2295,9 @@ A stub that sostub writes and ld links gets ld's own `.dynsym` order, which can 
 (dev-inic-flasher's `iofunc_notify_remove`/`dispatch_context_alloc`), because it reverses each hash bucket: write the
 stub from the spec back to front (`tac layout/so/libc.so.2`). soshdr keeps the library's table as it is.
 A soshdr stub keeps the library's `.gnu.version_d`, so imports of its versioned names (libsocket's `getifaddrs`,
-`freeifaddrs`, `inet_ntoa_r`) get their `.gnu.version_r` entry without more (if-test).
+`freeifaddrs`, `inet_ntoa_r`) get their `.gnu.version_r` entry without more. A sostub stub needs `--version-script`,
+and `.hidden _DYNAMIC` and `.hidden _GLOBAL_OFFSET_TABLE_` with a reference to each when the library keeps them local
+(libsocket), or ld exports them from the stub and they move ahead in `.dynstr` (`src/if-test/build.sh`).
 With `--gc-sections` and `-ffunction-sections` objects, an import whose only references were removed stays in
 `.dynsym`, and a name can come before its first remaining reference in `.dynstr`. `gcname <name> <address> [n]`
 gives such a name a position (the address of the reference to sort it behind, `n`/1000 to order several there) and
