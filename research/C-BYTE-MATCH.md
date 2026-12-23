@@ -11019,3 +11019,54 @@ from the final code.
 - The copy also takes its references away from the original, which reorders global: the two 8-byte pseudos of a division by a constant (`dmuls.l`) count double and are live from the function start, so they take a callee-saved pair ahead of a pointer with fewer than 16 references and push the locals of that region into stack slots.
 - Three loads of neighbouring members through one address register (`@(0,r11)`, `@(4,r11)`, `@(8,r11)`) with the last scheduled behind a later spill store: sched2 ranks equal priorities by position, so that load was written later, in the helper (`work = fft->work` after `pos = 0`), which got the sub-struct by pointer and the other members by value.
 - `x = a <= b ? a : b` folds to a minimum and tests `cmp/gt`; `x = a; if (b < x) x = b;` keeps the firmware's `cmp/ge` and `bt`.
+- **Both operands of a `cmp/eq` loaded from memory, the first one into `r1`** (`mov.l a,r1; mov.l b,r2; cmp/eq r2,r1`,
+  ours the same loads with `cmp/eq r1,r2`): the source compares with xor, `(a ^ b) != 0`. local-alloc moves single-use
+  memory loads in front of their use in the order of the insn's `REG_DEAD` notes, and the load moved last is adjacent,
+  lives shortest and gets `r1`. Flow writes the notes first operand first, so the second operand gets `r1`. When combine
+  folds another insn into the compare (here the xor) it puts the notes back one by one, which reverses them. No spelling
+  of `!=` or `==` does that, also not through helpers or references (`0887f664`).
+- **A branch to an `else` arm with an empty delay slot (plain `bf`) where ours takes the arm's first register copy into
+  the slot (`bf.s`)**: the delay-slot pass fills from the target first when the branch is taken with 50% or more, else
+  from the fall-through, and a fall-through fill is the plain branch. `if (state == 2) {...} else { call(); ... }` has
+  the "opcode values nonequal" prediction (71% taken) against the call prediction (30%), together 51.2%. Without the
+  first one the branch is below 50%: the firmware tests a `bool`, `static inline bool isValid(int state) { return state
+  == 2; }` or a `bool` local. A test of a `bool` against 0 gets no opcode prediction, and combine still folds it into
+  the same `cmp/eq #2; bf`. Read the `.bp` dump (`Predictions for insn`) before trying source orders (`08945b68`).
+- **Error blocks laid out in front of the code that branches back to them** (in source order, right after the previous
+  arm's `bra`, each ending in a `bra` to one flag test): the checks sit in a real loop that runs once, `for (;;) { if
+  (!f) { error(); failed = 1; break; } ...; break; }`. loop.c (`find_and_verify_loops`) moves a block that ends in a
+  jump out of the loop to the nearest barrier in front of the exit target and inverts the test. `do { } while (0)` is
+  a null loop without loop notes and keeps the blocks in line, as do `if/else` chains and nests.
+- **A flag set to 1 and tested right after the jump (`mov #1,r13; bra; cmp/pl r13`) where ours jumps past the test**:
+  jump bypass threads an edge only into a block of one compare insn and the jump. `!(failed & 1)` is two insns at that
+  point (and, compare), combine makes them the `cmp/pl` later. `!failed`, `== 0`, `!= 1` and `< 1` on `int`, `bool`
+  and `unsigned char` flags are all threaded (`083c6e68`).
+- **`cmp/pl` on a 0/1 flag with the branch's delay slot filled from its target, ours unfilled**: `flag > 0` gets the
+  positive-value prediction (79% true), `flag == 1` the equality one (29% true); combine makes both the same `cmp/pl`.
+  The probabilities also set the block frequencies that rank pseudos for global alloc, so the spelling can swap two
+  registers far from the test. Sweep `> 0`, `== 1`, `!= 0` and the plain flag on every use, and `(a == 1 && b == 1)`
+  against `(a & b)` for a pair, before declaration orders (`089a446c`).
+- **A constant kept in a callee-saved register over one call, twice, with another value in that register in between**
+  (`mov #0,r9` in the slot of the call before each use, ours one spilled zero loaded at every store): one scratch
+  variable written again between the uses, `value = 0; a = value; b = value; value = 1; c = value; value = 0; f();
+  d = value;`. cse folds a second `value = 0` away while the variable still holds 0, so it needs the other value in
+  between; the uses of that one go to the older constant register and the assignment dies, which leaves a pseudo with
+  two sets and a hole. A variable set once and used once after the call does not do it: local-alloc moves a single-use
+  constant load behind the call (`REG_N_REFS == 2`), and plain `= 0` stores share one zero that is live over the whole
+  body (`083bd4c8`).
+- **A temporary built before the stack adjustment of the call it is passed to** (`ctor value; add #-4,r15; ctor key;
+  store stack argument`, both destroyed at the end of the statement): the value comes from an inline function that
+  returns the class by value (`toSwdlString(list[i])`). Its body is expanded before `expand_call` allocates the argument
+  block; a constructor written in the argument list is built after it, in argument order, and an inline helper around
+  the call builds all of them before it or destroys its own inside. A failure flag zeroed at the top of the statement
+  and set to 1 before the cleanups is `int failed = !a() || !b();` (`TRUTH_ORIF_EXPR` clears the target first), and two
+  loops on one register are one counter declared before them (`0863cb50`).
+- **Several error blocks that branch to one `mov #1,r0` and far jump at the last of them** (ours a far jump each, and
+  the frame slots shifted): the checks are one condition, `if (!CHECK(a) || !CHECK(b) || !CHECK(c)) return 1;` with
+  `CHECK(p)` as `((p) ? true : (fail(line, file), false))`. The same line number in every call is the hint.
+- **A zero in a callee-saved register from the top of a block, used for the plain `= 0` stores below it, and a fresh
+  zero later** (ours uses the register there too): the register is a local set to 0 at its declaration and assigned
+  again inside the `if` bodies in between (`const char *locked = 0; ... if (h) { locked = lock(h); text =
+  CHBString(locked); }`). cse gives the zero stores the oldest register that holds 0; skipping over an `if` body
+  (`-fcse-skip-blocks`) keeps that knowledge unless the body sets the register. The copy through it does not show in
+  the code (`mov r0,r5`), so only the fresh zero gives it away (`083b7948`).
