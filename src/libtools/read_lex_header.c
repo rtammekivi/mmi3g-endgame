@@ -33,43 +33,43 @@ int read_lex_header(int h, int id, int *found)
         return -1;
     }
     if (uio_hasExtensions(h) != 0) {
-    while ((type = ident_getExtensionType(h, &len)) != 0) {
-        int done = 0;
+        while ((type = ident_getExtensionType(h, &len)) != 0) {
+            int done = 0;
 
-        if (type < 0) {
-            internStarRec_PAL_free(buf);
-            return -1;
-        }
-        if (type == 1)
-            done = 0;
-        else if (type == 2) {
-            if (len > ident_tab[id].key * 2) {
+            if (type < 0) {
                 internStarRec_PAL_free(buf);
                 return -1;
             }
-            if (read_ni4(h, buf, len) != len) {
-                internStarRec_PAL_free(buf);
-                return -1;
-            }
-            StarRec_PAL_strncpy(name, s_SDF, 5);
-            if (ident_get(id, name, &val, &ext) == 0) {
-                int key = ident_str2key(name, ext);
-                int i;
+            if (type == 1)
+                done = 0;
+            else if (type == 2) {
+                if (len > ident_tab[id].key * 2) {
+                    internStarRec_PAL_free(buf);
+                    return -1;
+                }
+                if (read_ni4(h, buf, len) != len) {
+                    internStarRec_PAL_free(buf);
+                    return -1;
+                }
+                StarRec_PAL_strncpy(name, s_SDF, 5);
+                if (ident_get(id, name, &val, &ext) == 0) {
+                    int key = ident_str2key(name, ext);
+                    int i;
 
-                for (i = 0; i * 2 < len; i++) {
-                    if ((key & 0xffffff) == (buf[i * 2] & 0xffffff) && val == buf[i * 2 + 1])
-                        *found = 1;
+                    for (i = 0; i * 2 < len; i++) {
+                        if ((key & 0xffffff) == (buf[i * 2] & 0xffffff) && val == buf[i * 2 + 1])
+                            *found = 1;
+                    }
+                }
+                done = 1;
+            }
+            if (done == 0) {
+                if (skip_ni4(h, len) != len) {
+                    internStarRec_PAL_free(buf);
+                    return -1;
                 }
             }
-            done = 1;
         }
-        if (done == 0) {
-            if (skip_ni4(h, len) != len) {
-                internStarRec_PAL_free(buf);
-                return -1;
-            }
-        }
-    }
     }
     internStarRec_PAL_free(buf);
     return 0;

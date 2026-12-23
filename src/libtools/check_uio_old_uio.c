@@ -26,37 +26,37 @@ int check_uio_old_uio(int h, int x, int id)
         return -1;
     }
     if (uio_hasExtensions(h) != 0) {
-    while ((type = ident_getExtensionType(h, &len)) != 0) {
-        int done = 0;
+        while ((type = ident_getExtensionType(h, &len)) != 0) {
+            int done = 0;
 
-        if (type < 0) {
-            internStarRec_PAL_free(buf);
-            return -1;
+            if (type < 0) {
+                internStarRec_PAL_free(buf);
+                return -1;
+            }
+            if (type == 1)
+                done = 0;
+            else if (type == 2) {
+                if (len > ident_tab[id].key * 2) {
+                    internStarRec_PAL_free(buf);
+                    return -1;
+                }
+                if (read_ni4(h, buf, len) != len) {
+                    internStarRec_PAL_free(buf);
+                    return -1;
+                }
+                if (ident_check(id, buf, len) != 0) {
+                    internStarRec_PAL_free(buf);
+                    return -1;
+                }
+                done = 1;
+            }
+            if (done == 0) {
+                if (skip_ni4(h, len) != len) {
+                    internStarRec_PAL_free(buf);
+                    return -1;
+                }
+            }
         }
-        if (type == 1)
-            done = 0;
-        else if (type == 2) {
-            if (len > ident_tab[id].key * 2) {
-                internStarRec_PAL_free(buf);
-                return -1;
-            }
-            if (read_ni4(h, buf, len) != len) {
-                internStarRec_PAL_free(buf);
-                return -1;
-            }
-            if (ident_check(id, buf, len) != 0) {
-                internStarRec_PAL_free(buf);
-                return -1;
-            }
-            done = 1;
-        }
-        if (done == 0) {
-            if (skip_ni4(h, len) != len) {
-                internStarRec_PAL_free(buf);
-                return -1;
-            }
-        }
-    }
     }
     internStarRec_PAL_free(buf);
     return 0;

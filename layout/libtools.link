@@ -518,6 +518,7 @@ export CSet_UTF8_To_UTF8hex 0003d866 function 184
 export StarRec_DataBase_GetDataBaseFctPtr 0003d920 function 520
 object crc_table .text 00011d6c 00011e0c .data 0007efa0 0007efa4 .bss 0009207c 0009247c
 object crc_wrap .text 00011e0c 00011e38
+object path_split .text 00011e38 00011fc4
 object files_probe .text 00011fc4 00012164 .rodata 0003dcb0 0003dccc
 object files_makename .text 00012224 000122f0
 object scf .text 000122f0 00014f94 .rodata 0003dcd0 0003e4b4
@@ -664,6 +665,8 @@ object ucs2 .text 00020cd4 00020e6c
 object ucs2_size .text 00020e6c 00020f18
 object ucs2_misc .text 00020f18 00021020
 object utf8_char .text 00021020 000210ac
+object uniconv_hangul .text 000210ac 000212b0
+object uniconv_hangul_ucs2 .text 000212b0 00021410
 object uniconv_pseudo .text 00021b50 00021c04
 object uniconv_grow .text 00021c04 00021cbc
 object uniconv_norm_init .text 00021cbc 00021d08
