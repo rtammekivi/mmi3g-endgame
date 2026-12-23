@@ -9782,3 +9782,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - `x / 2 % 2` on an unsigned value gives `shlr; tst #1`, `x & 2` gives `shlr; and #1; tst`.
 - A run of plain stores that differs only in order: a random search over statement orders (move one to three statements,
   keep the better one) found one in 90 compiles where 500 hand-picked orders had not.
+- A local struct with a base class at an offset: `link.m_field` of that base gives one folded frame offset (`mov.w =1e8; add r14`), a reference
+  `const Base &base = link` gives the address of the struct plus the offset. A field loaded through both addresses in one block
+  means the original mixed the two; a plain member struct never gives the folded form.
+- One `mov #-1,r0; bra` block that several error branches jump into behind the `mov` is one shared `fail:` label; separate `return -1`
+  statements are if-converted one by one.

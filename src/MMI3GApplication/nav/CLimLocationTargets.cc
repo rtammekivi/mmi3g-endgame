@@ -1,6 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer */
-/* asmtree-syms: _ZN17CLimPoiCategoriesC1Ev=0x08f0ae44 _ZN17CLimPoiCategoriesD1Ev=0x08f09fbc _ZN8CLimAreaC1Ev=0x08301d74 __movstrSI12_i4=0x0804d180 */
+/* asmtree-syms: _ZN17CLimPoiCategoriesC1Ev=0x08f0ae44 _ZN17CLimPoiCategoriesD1Ev=0x08f09fbc _ZN8CLimAreaC1Ev=0x08301d74 __movstrSI12_i4=0x0804d180 _ZGVZ14fillLinkTargetPK12CLimLocationP10SKdvTargetE10linkLoader=0x09d5e6f8 _ZZ14fillLinkTargetPK12CLimLocationP10SKdvTargetE10linkLoader=0x09d5e708 */
 #include "CLimLocationTargets.h"
+#include "../navcore/kdv/kdvData.h"
 
 enum { NoName = 0x3ffff, FlagsOfName = 0xc0000000 };
 
@@ -452,4 +453,96 @@ int fillPoiTarget(const CLimLocation *location, SLimNameTarget *target)
         return 1;
     }
     return 0;
+}
+
+struct SNearLink : public SKdvPoint, public SKdvAttributes {
+};
+
+struct SNearestLink {
+    unsigned m_distance;
+    int m_link;
+    unsigned m_directions;
+};
+
+struct SLimLinkSearch {
+    int m_0[17];
+};
+
+extern const SNdlPlace linkPlace __asm__("d_0991e4fc");
+extern CNdlContext *linkContext __asm__("d_09a5c15c");
+
+int movePosition(SNavPoint *position, int x, int y) __asm__("FUN_0827c5a4");
+int findFirstLink(SLimLinkSearch *search, SNearLink *link, const SNavPoint *minimum, const SNavPoint *maximum) __asm__("FUN_08272044");
+int findNextLink(SLimLinkSearch *search, SNearLink *link) __asm__("FUN_08271dbc");
+unsigned getLinkDistance(const SNearLink *link, const SNearLink *shape, const SNavPoint *position, int mode) __asm__("FUN_08ed8e64");
+int addTwid(SKdvTarget *target, unsigned twid) __asm__("FUN_08ecb944");
+bool fillLinkTarget(const CLimLocation *location, SKdvTarget *target) __asm__("FUN_08f0aa88");
+
+bool fillLinkTarget(const CLimLocation *location, SKdvTarget *target)
+{
+    enum { MaximumDistance = 10000, Margin = 50, TargetKind = 10 };
+
+    unsigned i = 0;
+    SNearestLink nearest[CLimLocation::MaximumPoints];
+    SNavPoint minimum = *location->getPoint(0);
+    SNavPoint maximum = minimum;
+    unsigned amount = location->getPointAmount();
+    for (; i < amount; i++) {
+        nearest[i].m_distance = MaximumDistance;
+        nearest[i].m_link = 0;
+        nearest[i].m_directions = 0;
+        const SNavPoint *point = location->getPoint(i);
+        if (minimum.m_x > point->m_x)
+            minimum.m_x = point->m_x;
+        if (minimum.m_y > point->m_y)
+            minimum.m_y = point->m_y;
+        if (maximum.m_x < point->m_x)
+            maximum.m_x = point->m_x;
+        if (maximum.m_y < point->m_y)
+            maximum.m_y = point->m_y;
+    }
+    movePosition(&minimum, -Margin, -Margin);
+    movePosition(&maximum, Margin, Margin);
+    static CNdlSharedLoader *linkLoader = getNdlLoader();
+    if (!linkContext)
+        linkContext = linkLoader->getContext();
+    linkLoader->lock(&linkPlace, linkContext);
+    SLimLinkSearch search;
+    SNearLink link;
+    int error = findFirstLink(&search, &link, &minimum, &maximum);
+    while (!error) {
+        for (i = 0; i < amount; i++) {
+            unsigned distance = getLinkDistance(&link, (const SNearLink *)link.m_unknown4, location->getPoint(i), 0);
+            if (distance < nearest[i].m_distance) {
+                const SKdvAttributes &attributes = link;
+                nearest[i].m_distance = distance;
+                nearest[i].m_link = attributes.m_twid;
+                nearest[i].m_directions = 0;
+                int direction = attributes.m_direction;
+                if ((link.m_class >> 3 & 3) - link.m_direction != 1)
+                    nearest[i].m_directions = 1 << direction;
+                if (link.m_direction + (link.m_class >> 3 & 3) != 2) {
+                    int opposite = direction == 0;
+                    nearest[i].m_directions |= 1 << opposite;
+                }
+            }
+        }
+        error = findNextLink(&search, &link);
+    }
+    linkLoader->unlock(&linkPlace, 386, linkContext);
+    for (i = 0; i < amount; i++) {
+        if (nearest[i].m_directions) {
+            for (unsigned k = i + 1; k < amount; k++) {
+                if (nearest[i].m_link == nearest[k].m_link)
+                    nearest[k].m_directions = 0;
+            }
+            if (nearest[i].m_directions & 1)
+                addTwid(target, link.m_twid);
+            if (nearest[i].m_directions >> 1 & 1)
+                addTwid(target, link.m_twid | 1);
+        }
+    }
+    target->m_kind = TargetKind;
+    *(SNavPoint *)&target->m_position = *location->getPoint(0);
+    return target->m_count > 0;
 }
