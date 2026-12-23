@@ -621,6 +621,7 @@ object pool_push .text 000384e4 00038540
 object sassub_workthread .text 00038540 00038624
 object sasmsg_report .text 00038624 00038764 .rodata 00055a44 00055a64
 object sasmsg_event .text 00038764 000388cc .rodata 00055a64 00055ac0
+object sassub_readthread .text 000388cc 00038b2c .rodata 00055ac0 00055b5c
 object speechsvc_release .text 00038b2c 00038c2c
 object setfield28 .text 00038c2c 00038c4c
 object sema_signal2 .text 00038c4c 00038cb4

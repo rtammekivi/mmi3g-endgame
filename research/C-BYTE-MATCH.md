@@ -10580,3 +10580,14 @@ from the final code.
 - Loads repeated after stores through other pointers (`mov.l @r13,r1; mov.l @(44,r1),r8` after a store of the same
   pointer type): GCC 3.4 gives every pointer type its own alias set. Give the fields their real types (function
   pointer types, `void *privateData`, an opaque `struct ConfigMgr *`), then sweep the store order.
+- **Zero taken from an earlier call result, kept in a callee-saved register** (`mov r0,r8` in the delay slot of the
+  `!= 0` branch, `mov.l r8,@(12,r14)` blocks later, where ours copies the newest result, `mov r0,r1`): when two
+  results are both known zero, cse puts them in one quantity and keeps the older register only if it is used again
+  after the newer one's last use and beyond the path. The earlier result's variable is reused for later calls
+  (`ret = get(); if (ret == 0) { rc = recv(); ... ret = Parse(); if (ret != 0)`), the newer one is not
+  (libscp_core `sSasSub_ReadThread`).
+- **Callee-saved register saved but never used, second cause**: a pointer variable copied from another callee-saved
+  one (`p = h` after a call result) is given its own register by global alloc; the hard-register copy propagation
+  after reload rewrites its uses to the source and the dead copy goes, leaving only the save. A variable the allocator
+  seems to place one register too high sits above such a copy (libscp_core `sSasSub_Init`, `p`/`h`).
+
