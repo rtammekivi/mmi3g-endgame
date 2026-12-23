@@ -9864,6 +9864,7 @@ split src/MMI3GApplication/mapviewer/CGGRTile_draw.cc
 split src/MMI3GApplication/mapviewer/CGGRQuad.cc
 split src/MMI3GApplication/mapviewer/CGGRLineStyle.cc
 split src/MMI3GApplication/mapviewer/CGGRLineStyle_ends.cc
+split src/MMI3GApplication/mapviewer/CGGROpenGL.cc
 split src/MMI3GApplication/mapviewer/CGTextureAreaList.cc
 split src/MMI3GApplication/mapviewer/CGTextureAreaList_copy.cc
 split src/MMI3GApplication/mapviewer/CGMapNameIconContainer_lists.cc

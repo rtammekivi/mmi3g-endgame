@@ -30,13 +30,15 @@ class CGGRTile;
 class CGGRTileData;
 
 class CGGRArea;
+class CGGRLineStyle;
+class CGGROpenGL;
 
 class CGGRTileJob {
 public:
     CGGRTileJob *next() const __asm__("FUN_092f306c");
     unsigned priority() const __asm__("FUN_092f30e8");
     void setData(const CGGRTileData &data) __asm__("FUN_092f3044");
-    void highlight(int color, const CGGRTransform &transform, int width) __asm__("FUN_092f2100");
+    void highlight(int color, const CGGRTransform &transform, CGGROpenGL *renderer) __asm__("FUN_092f2100");
     void add(CGGRArea *area) __asm__("FUN_092f307c");
     void touch(const SGGRPosition &position, int vector, const CGGRTransform &transform, int mode) __asm__("FUN_092f1f18");
     virtual ~CGGRTileJob();
@@ -307,6 +309,7 @@ extern SGGRTileData emptyTileData __asm__("d_09d838a0");
 
 class CGGRTileData {
 public:
+    CGGRTileData &operator=(const CGGRTileData &other) __asm__("FUN_0925a66c");
     const SGGRTileData *operator->() const { return m_data; }
     bool isNull() const { return m_data == 0; }
     int isValid() const
@@ -330,13 +333,6 @@ struct SGGRVertex {
     unsigned short m_flags;
 };
 
-struct SGGRColor {
-    SGGRColor();
-    SGGRColor(unsigned value);
-
-    unsigned m_value;
-};
-
 class CGGRPolygon;
 
 class CGGRStrip;
@@ -349,9 +345,17 @@ private:
     int m_0[22];
 };
 
+struct SGGRColor {
+    SGGRColor();
+    SGGRColor(unsigned value);
+    SGGRColor(float red, float green, float blue, float alpha);
+
+    unsigned m_value;
+};
+
 class CGGRPainter {
 public:
-    void drawRectangle(const SGGRPosition &from, const SGGRPosition &to, int color, int width) __asm__("FUN_093c5388");
+    void drawRectangle(const SGGRPosition &from, const SGGRPosition &to, SGGRColor color, int width) __asm__("FUN_093c5388");
 };
 
 struct SGGRLimits {
@@ -429,10 +433,19 @@ public:
     void draw(SGGRDrawContext *context) __asm__("FUN_092d0f7c");
     void drawTextured(SGGRDrawContext *context) __asm__("FUN_092d1108");
     void buildLists(SGGRDrawContext *context) __asm__("FUN_092d11ec");
+    void setData(const CGGRTileData &data, SGGRMapStyles *styles)
+    {
+        m_data = data;
+        m_styles = styles;
+    }
     int isReady() const __asm__("FUN_092d0450");
     CGGRTileJob *job(unsigned index) const __asm__("FUN_092d04b8");
-    void highlight(int index, int color, int width) __asm__("FUN_092d053c");
-    void drawBounds(CGGRPainter *painter, int color, int width) const __asm__("FUN_092d0664");
+    void highlight(int index, int color, CGGROpenGL *renderer) __asm__("FUN_092d053c");
+    void unhighlight(int index, int color, CGGROpenGL *renderer) __asm__("FUN_092d04f0");
+    void addPolyline(const CHBList<TGeometryPoint> &points, const CGGRLineStyle *style, unsigned priority) __asm__("FUN_092d0c6c");
+    void sortJobs() __asm__("FUN_092cfe04");
+    int hasJobs() const { return m_lastJob != 0; }
+    void drawBounds(CGGRPainter *painter, SGGRColor color, int width) const __asm__("FUN_092d0664");
 
     int m_0;
     CGGRTileContext *m_context;

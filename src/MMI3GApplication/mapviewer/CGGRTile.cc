@@ -178,17 +178,17 @@ CGGRTileJob *CGGRTile::job(unsigned index) const
     return job;
 }
 
-void CGGRTile::highlight(int index, int color, int width)
+void CGGRTile::highlight(int index, int color, CGGROpenGL *renderer)
 {
     CGGRRouteMarker *marker = m_context->routeMarker();
     if (marker)
         marker->setRoute(m_id.m_level, m_id.m_tile, index, color);
     CGGRTileJob *highlighted = job(index);
     if (highlighted)
-        highlighted->highlight(color, m_transform, width);
+        highlighted->highlight(color, m_transform, renderer);
 }
 
-void CGGRTile::drawBounds(CGGRPainter *painter, int color, int width) const
+void CGGRTile::drawBounds(CGGRPainter *painter, SGGRColor color, int width) const
 {
     SGGRPosition from = m_transform * m_limits.m_from;
     SGGRPosition to = m_transform * m_limits.m_to;
