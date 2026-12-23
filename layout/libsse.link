@@ -253,6 +253,7 @@ object blend_ramp .text 000281e4 0002829c
 object rolloff_gain .text 00028514 00028570
 object field_ptr_9c .text 00028b44 00028b74
 object export_gates .text 00028b74 00028c8c
+object init_types22 .text 00028c8c 00028f34
 object release_slots .text 00028f34 00028fdc
 object clamp_adapt .text 00028fdc 0002907c
 object init_adapt .text 0002907c 00029140
