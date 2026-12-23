@@ -7,7 +7,6 @@ extern "C" double tan(double value) __asm__("FUN_0804bd44");
 
 extern const CHBTraceInfo traceGetGrid __asm__("d_09d8a0a0");
 extern const char textCell[] __asm__("s_09a0a64c");
-extern const char fileCG3DRenderer[] __asm__("s_09a0a6d0");
 extern const SGGlobePosition viewDistance __asm__("d_09d89d50");
 
 void CG3DRenderer::tileSize(double &width, double &height, int level) const
@@ -58,7 +57,7 @@ void CG3DRenderer::reset(SG3DTile &tile) const
     enum { Maximum = 0x7fffffff };
     tile.m_position = viewDistance;
     tile.m_flags = 0;
-    tile.m_20 = 0;
+    tile.m_state = 0;
     tile.m_vertices = 0;
     tile.m_28 = -1;
     tile.m_32 = -1;
@@ -95,7 +94,7 @@ float CG3DRenderer::cameraDistance(const CG3DCamera &camera) const
     return height / (2 * tan(angle / 114.59155902616465));
 }
 
-int CG3DRenderer::tileIndex(const SGGlobePoint &cell) const
+int CG3DRenderer::tileIndex(const SG3DCell &cell) const
 {
     return wrap(cell.m_x, m_grid.columns()) + wrap(cell.m_y, m_grid.rows()) * m_grid.columns();
 }

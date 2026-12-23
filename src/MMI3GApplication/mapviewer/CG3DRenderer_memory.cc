@@ -69,7 +69,6 @@ extern const CHBTraceInfo traceSleep __asm__("d_09d8a0dc");
 extern const CHBTraceInfo traceWakeUp __asm__("d_09d8a0f4");
 extern SGStandardFile standardError __asm__("d_09a61720");
 extern CGGMemTracker memTracker __asm__("d_09d0b444");
-extern const char fileCG3DRenderer[] __asm__("s_09a0a6d0");
 extern const char textFileError[] __asm__("s_09a0a7ac");
 extern const char textError[] __asm__("s_09a0a7c4");
 extern const char textMap[] __asm__("s_09a0a7dc");

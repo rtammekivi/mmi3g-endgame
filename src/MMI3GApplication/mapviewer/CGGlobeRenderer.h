@@ -217,8 +217,25 @@ struct SGGlobeStyle {
 };
 
 struct SGGlobeStyles {
-    int m_0[105];
+    int isZooming() const { return m_mode & 6 || m_mode >> 4 & 1; }
+    int isSteady() const { return !(m_mode & 6) && !(m_mode >> 4 & 1); }
+
+    int m_0[78];
+    SGGlobePosition m_position;
+    int m_328[4];
+    short m_direction;
+    int m_348[18];
     SGGlobeStyle *m_style;
+    int m_424[27];
+    unsigned m_mode;
+};
+
+class CGGlobeTunnels {
+public:
+    int findHeight(float &height, float x, float y, float direction, float scale) const __asm__("FUN_092a6cf4");
+
+    int m_0[26];
+    float m_largestScale;
 };
 
 class CGGlobeListener;
@@ -333,7 +350,7 @@ protected:
     int m_4[110];
     SGGlobeContext m_context;
     int m_476[25];
-    int m_hasStencil;
+    CGGlobeTunnels *m_tunnels;
     int m_580[2];
     CGGlobeModels *m_models;
     int m_592[30];

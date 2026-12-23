@@ -10644,3 +10644,6 @@ split src/MMI3GApplication/mapviewer/CG3DRenderer_commands.cc
 split src/MMI3GApplication/mapviewer/CG3DTileList.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_dtor.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_fog.cc
+split src/MMI3GApplication/mapviewer/CG3DRenderer_heights.cc
+split src/MMI3GApplication/mapviewer/CG3DRenderer_bufferedRect.cc
+split src/MMI3GApplication/mapviewer/CG3DFrustum.cc

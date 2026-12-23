@@ -4,6 +4,9 @@
 #pragma interface
 
 #include "CGGlobeRenderer.h"
+#include "CHBTrace.h"
+
+extern const char fileCG3DRenderer[] __asm__("s_09a0a6d0");
 
 struct SG3DCell {
     SG3DCell(int x, int y) : m_x(x), m_y(y) {}
@@ -34,6 +37,8 @@ struct SG3DPoint {
 };
 
 struct SG3DVertex {
+    enum { Size = 4 };
+
     SG3DVertex(double x, double y, double z)
     {
         m_values[0] = x;
@@ -49,20 +54,40 @@ struct SG3DVertex {
         m_values[3] = w;
     }
     SG3DVertex(const SG3DVertex &other);
+    SG3DVertex()
+    {
+        for (int i = 0; i < Size; i++)
+            m_values[i] = 0;
+    }
+    SG3DVertex &operator=(const SG3DVertex &other)
+    {
+        if (&other != this) {
+            for (int i = 0; i < Size; i++)
+                m_values[i] = other[i];
+        }
+        return *this;
+    }
+    const double &operator[](unsigned index) const
+    {
+        if (index >= Size)
+            hbAssertFailed(331, fileCG3DRenderer);
+        return m_values[index];
+    }
     SG3DVertex operator-(const SG3DVertex &other) const __asm__("FUN_092f503c");
 
-    double m_values[4];
+    double m_values[Size];
 };
 
 struct SG3DTile {
     enum { Loaded = 1, Visible = 2, Hidden = 4, Locked = 16 };
 
+    SG3DTile() {}
     ~SG3DTile() {}
     SG3DTile &operator=(const SG3DTile &other)
     {
         m_position = other.m_position;
         m_flags = other.m_flags;
-        m_20 = other.m_20;
+        m_state = other.m_state;
         m_vertices = other.m_vertices;
         m_28 = other.m_28;
         m_32 = other.m_32;
@@ -79,7 +104,7 @@ struct SG3DTile {
 
     SGGlobePosition m_position;
     unsigned m_flags;
-    int m_20;
+    int m_state;
     void *m_vertices;
     int m_28;
     int m_32;
@@ -94,7 +119,9 @@ struct SG3DTile {
 
 class CG3DTileList : public CHBList<SG3DTile> {
 public:
+    CG3DTileList();
     ~CG3DTileList();
+    const SG3DTile &operator[](int index) const __asm__("FUN_092f9690");
     SG3DTile &operator[](int index) __asm__("FUN_092f759c");
 };
 
@@ -149,7 +176,7 @@ public:
     ~CG3DMutex();
 
 private:
-    int m_0[3];
+    int m_0[2];
 };
 
 struct SG3DSurface {
@@ -157,16 +184,48 @@ struct SG3DSurface {
     int m_surface;
 };
 
-struct SG3DNameArea {
-    ~SG3DNameArea() {}
+struct SG3DPlane {
+    SG3DPlane() : m_distance(0) {}
+    ~SG3DPlane() {}
 
-    int m_0[18];
+    SG3DVertex m_normal;
+    SG3DVertex m_origin;
+    double m_distance;
 };
 
-struct SG3DNameAreas {
-    ~SG3DNameAreas() {}
+class CG3DFrustum {
+public:
+    enum { PlaneCount = 6 };
 
-    SG3DNameArea m_areas[6];
+    CG3DFrustum();
+    ~CG3DFrustum() {}
+    void setScale(const SG3DVertex &scale) __asm__("FUN_092fa650");
+
+private:
+    SG3DPlane m_planes[PlaneCount];
+    SGGlobePosition m_rotation;
+    SGGlobePosition m_position;
+    double m_width;
+    double m_height;
+    SG3DVertex m_origin;
+    SG3DVertex m_scale;
+    SGGlobePosition m_offset;
+};
+
+struct SG3DHint {
+    long long value() const { return *(const long long *)this; }
+
+    float m_height;
+    short m_tile;
+    signed char m_state;
+    signed char m_level;
+};
+
+struct SG3DHeightVertex {
+    int m_0[5];
+    float m_x;
+    float m_y;
+    float m_z;
 };
 
 class CG3DModelView {
@@ -196,7 +255,7 @@ struct SG3DHeights {
     float *m_heights;
     int m_maskX;
     int m_maskY;
-    int m_48[2];
+    int m_48;
 };
 
 class CG3DRenderer : public CGGlobeRendererBase, public CGGlobeListener {
@@ -211,8 +270,20 @@ public:
     void reset(SG3DTile &tile) const __asm__("FUN_092f4dec");
     int wrap(int value, int count) const __asm__("FUN_092f4e3c");
     SG3DVertex vertexAt(const SGGlobePoint &point, int step) const __asm__("FUN_092f4f40");
+    const float &currentScale() const { return m_heightScale; }
+    float &nextScale() { return m_nextHeightScale; }
+    int isFlat() const { return m_isFlat; }
+    float heightScale() const { return m_scale * m_heightFactor * m_heightScale; }
+    int heightAt(float &height, SGGlobeVector position, const SG3DHeightVertex *vertices, int count) const __asm__("FUN_092f5e4c");
+    int heightAt(float &height, SGGlobeVector position, const SG3DTile &tile, int isCoarse) const __asm__("FUN_092f6174");
+    int heightAt(float &height, SGGlobeVector position) const __asm__("FUN_092f96c8");
+    float heightOffset(float &height, float &tunnelHeight) __asm__("FUN_092f97bc");
+    void updateHeightScale() __asm__("FUN_092f9a54");
+    long long heightHint(const SG3DCell &cell) const __asm__("FUN_092fa234");
+    int heightAt(const SGGlobeVector &position, float &height, SG3DHint &hint) const __asm__("FUN_092fa2e4");
+    void updateBufferedRect(const SGGlobeHeightArea &area) __asm__("FUN_092f950c");
     float cameraDistance(const CG3DCamera &camera) const __asm__("FUN_092f50a4");
-    int tileIndex(const SGGlobePoint &cell) const __asm__("FUN_092f5dfc");
+    int tileIndex(const SG3DCell &cell) const __asm__("FUN_092f5dfc");
     void clear() __asm__("FUN_092f64cc");
     void toMap(SGGlobePoint &point) const __asm__("FUN_092f6630");
     void fromMap(SGGlobePoint &point) const __asm__("FUN_092f66a4");
@@ -259,10 +330,12 @@ private:
     int m_3852[2];
     float m_scale;
     int m_level;
-    int m_3868;
+    int m_viewScale;
     unsigned m_shadowTexture;
     void *m_vertices;
-    int m_3880[4];
+    int m_3880;
+    int m_isRectChanged;
+    int m_3888[2];
     CGGlobeBufferedRect m_bufferedRect;
     int m_3912;
     CG3DFog *m_fog;
@@ -286,15 +359,22 @@ private:
     CG3DIndices m_indices;
     int m_4428[2];
     float m_heightFactor;
-    int m_4440;
+    int m_isStreamed;
     int m_fogTexture;
     int m_4448;
     SG3DHeights m_heights;
+    int m_isCoarse;
     CG3DModelView m_modelView;
     CG3DMutex m_mutex;
-    SG3DNameAreas m_nameAreas;
-    int m_4960[39];
+    int m_4524;
+    CG3DFrustum m_frustum;
+    float m_5088;
+    int m_5092;
+    int m_isFlat;
+    int m_5100[4];
     float m_heightScale;
+    float m_nextHeightScale;
+    float m_tunnelHeight;
 };
 
 #endif

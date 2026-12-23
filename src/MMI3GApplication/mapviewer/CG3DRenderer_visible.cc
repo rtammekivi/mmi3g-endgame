@@ -11,7 +11,6 @@ extern "C" void glDisable(unsigned capability) __asm__("FUN_08049ff4");
 extern const CHBTraceInfo traceSetViewType __asm__("d_09d8a0ac");
 extern const char textBirdView[] __asm__("s_09a0a734");
 extern const char textUnknownView[] __asm__("s_09a0a74c");
-extern const char fileCG3DRenderer[] __asm__("s_09a0a6d0");
 
 enum {
     GL_DEPTH_BUFFER_BIT = 0x100,
@@ -22,7 +21,7 @@ enum {
 
 void CG3DRenderer::clear()
 {
-    if (m_hasStencil) {
+    if (m_tunnels) {
         glClearStencil(0);
         glEnable(GL_STENCIL_TEST);
         glClear(GL_COLOR_BUFFER_BIT | GL_STENCIL_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
