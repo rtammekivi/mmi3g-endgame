@@ -4539,7 +4539,7 @@ Parked:
 
 - `080ac830` (`CHBFunctionMethod::readABORTACKMessage`): the second `CHBParaTag` local has its own slot in the original (frame 116), ours
   shares the first one's (68), the reverse of `080abecc`. `switch`, `do ... while (0)`, early returns and a cleanup `goto` ruled out.
-- `0809521c` (4 lines), `080af6bc` (6), `08091ec4` (30), `080aef60` (46), `080976a0` (137): drafted, cause not found. `08090970` (`CHBDeviceBase` read notification) is the base twin of `CHBDeviceSWDownloadExReadNotification.cc` with a second
+- `0809521c` (4 lines), `080af6bc` (6), `080aef60` (46), `080976a0` (137): drafted, cause not found. `08090970` (`CHBDeviceBase` read notification) is the base twin of `CHBDeviceSWDownloadExReadNotification.cc` with a second
   reply path for wrong functions.
 - `080ab7ac` has no `F` entry in `layout/MMI3GApplication.hnav.bodies`.
 
