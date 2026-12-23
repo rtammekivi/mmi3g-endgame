@@ -20,7 +20,6 @@ Halfwords that differ in brackets.
 
 - `cb_receive` `0804abc0` (117), `starter_expand` `0804e640` (119), `starter_start_pending` `0804f080` (138):
   drafted, registers and block order differ.
-- `multicons_init` `08046ea0`: drafted, no match.
 - `multicons_write` `080474a0`: 53 of 144 halfwords, all of them call-saved register numbers. The shape that gives the
   firmware's instructions: `start`, `p`, `n = 0`, `i = 0`, `total = 0` initialised in their declarations, the body
   nested in `if (conn != NULL) { mc = conn->multicons; if (mc != NULL) {...} } return total;`, `for (; i < size; i++)`

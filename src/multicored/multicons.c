@@ -20,6 +20,45 @@ int multicons_fill(multicons_t *mc, const char *data, int size, buffer_t *buf) _
 void multicons_set_state(multicons_t *mc, unsigned int level) __asm__("FUN_08047fc0");
 int notify_channel(conn_t *conn, int channel, void *ocb) __asm__("FUN_08053600");
 
+int multicons_init(conn_t *conn, multicons_t *mc)
+{
+    unsigned char i = 0;
+    int r = 0;
+
+    if (mc != NULL && conn != NULL) {
+        mc->out_escape = mc->escape = 0xe5;
+        mc->command = 'G';
+        mc->escaped = 0;
+        mc->pending = 0;
+        mc->state = 0;
+        mc->level = conn->desc->init_level;
+        mc->in_channel = 0;
+        mc->out_channel = 'G';
+        mc->f2c = 0;
+        mc->f28 = 0;
+        mc->f1c = 7;
+        mc->nbytes = 0;
+        mc->f34 = 0;
+        mc->f38 = 0;
+        do {
+            mc->channels[i].id = i;
+            mc->channels[i].buffer = NULL;
+            mc->channels[i].handler = NULL;
+            mc->channels[i].count = 0;
+            i++;
+        } while ((char)i >= 0);
+        r = pthread_mutex_init(&mc->mutex, NULL);
+        if (r != 0) {
+            if (r != EBUSY)
+                MC_DEBUG(0, 64, "mutext_init: %s\n", strerror(r));
+        }
+        conn->multicons = mc;
+        return 0;
+    }
+    mc_print(0, "malloc() FAILED in multicons_init(): %s\n", strerror(errno));
+    exit(-1);
+}
+
 buffer_t *multicons_input_buffer(conn_t *conn)
 {
     buffer_t *last = NULL;

@@ -10469,3 +10469,7 @@ from the final code.
 - The `movt`/`or` result of an entry test kept in its register and stored later as a zero is a named local
   (`int full = room <= 0 || p == NULL; if (full) return 0; ... p->pending = full;`). The local also frees the
   parameter register, so a `char` parameter is sign-extended into a call-saved one (multicored `multicons_switch`).
+- Two byte stores of one constant that share the constant's register while the second address is built in another
+  are a chained assignment (`p->a = p->b = 0xe5`); two statements load the constant into the other register.
+- Stores of zero in a loop come out in a different order than written when their addresses are too far for one
+  displacement: permute the statements instead of reshaping the loop (multicored `multicons_init`).
