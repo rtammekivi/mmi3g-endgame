@@ -317,6 +317,7 @@ object gain_table_new .text 0002f4a8 0002f7c8
 object field_ptr_168 .text 0002f7c8 0002f7f8
 object release_obj3 .text 0002f7f8 0002f8b8
 object peak_check .text 0002f8b8 0002f9a8
+object envelope_ring .text 0002f9a8 0002fce4
 object curve_run .text 0002fce4 0002fe98
 object set_smoothing_param .text 00030840 0003096c
 object get_mode_param .text 0003096c 00030a24
