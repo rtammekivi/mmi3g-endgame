@@ -535,6 +535,7 @@ object isgcfgdm_cbdummy .text 00032764 000327a4 .rodata 000532d0 000532fc
 object isgcfgdm_init .text 000327a4 000329b0 .rodata 000532fc 000533f4
 object isgcfgdm_deinit .text 000329b0 00032a6c .rodata 000533f4 00053490
 object resource_clear .text 00032a6c 00032abc
+object isspm_checkcomp .text 00032abc 00032cc4 .rodata 00053490 00053504
 object isspm_abortcheck .text 00032cc4 00032da8
 object isspm_cbgetversioninfo .text 00032da8 00033028 .rodata 00053504 00053728
 object isspm_cbdummy .text 00033028 00033068 .rodata 00053728 00053754

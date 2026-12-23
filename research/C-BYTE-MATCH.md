@@ -10264,3 +10264,14 @@ from the final code.
   differing reload, not at the calls: here a spilled parameter compared as `r->source != chan` (reload into `r2`,
   `cmp/eq r2,r1`) against the original's `chan != r->source` (`r0`, `cmp/eq r1,r0`); swapping the operands fixed 46
   halfwords (`routerctrl_shutmsgreceived.c`).
+- An argument copied to a second register for one call only (`mov r10,r5` ahead of the `*name` test, the callee-saved
+  copy used by the later calls), with a copy of the object pointer (`mov r8,r13`) used on one error path: an inlined
+  `static` helper that repeats the caller's null checks (`if (s == NULL) ... else if (name == NULL) ... else if
+  (*name == 0)`). The checks are deleted after cse1, but their blocks stop cse1 from forwarding the helper's
+  parameter copies (`isspm_checkcomp.c`).
+- A load through the object pointer kept ahead of a stack argument store (`mov.l @(8,r8),r4` before `mov.l r1,@r15`)
+  where ours sinks it into the call's delay slot: sched2 may move a load past a stack store only when the pointer's
+  base is a parameter, and a parameter copy made in the body (`T *s = h;` after the declarations) has no known
+  base. Loads that stay behind stores through an unrelated pointer (`m->type = 1; m->value = s->value;` then
+  `mov.l @(24,r8),r6` in the delay slot) show fields of the same alias set, a pointer field against a pointer field
+  (`isspm_checkcomp.c`).
