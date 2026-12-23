@@ -112,6 +112,7 @@ object clear_flags .text 00019ac4 00019ae0
 object clear_bufs .text 00019ae0 00019b40
 object init_state .text 0001a1f0 0001a228
 object mode_update .text 0001a778 0001a850
+object get_rate_param .text 0001a850 0001a974
 object init_types6 .text 0001af00 0001affc
 object field_ptr_64 .text 0001affc 0001b028
 object filter_free .text 0001b028 0001b16c
