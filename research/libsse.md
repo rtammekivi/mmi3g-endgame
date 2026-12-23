@@ -176,6 +176,4 @@ Parked (a few tries each; drafts matched the structure, not the registers or sch
   end instead of after the `0x101` arm. A `switch` with `case 4:` falling into `case 3:` after `n = 23; if (type == 3)
   n = 22;` matches the rest of the layout; `Rates *o = a`, int casts and `base` at the declaration did not keep the
   first difference.
-- `0x1f32c` (array reader with checksum over `read_i1`/`read_i4` per element, two loops for type 11 and the rest, seven
-  frame slots) and `0x24b40` (biquad cascade with five spilled pointers): read only.
 - `0x12998` channel parameter setter: everything matches except case `0x1005` (curve loop): `k` gets priority over the pointer givs and `b` has one reference too many.

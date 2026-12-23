@@ -168,6 +168,7 @@ object read_item .text 0001edb4 0001ee44
 object read_elems .text 0001ee44 0001ef44
 object read_call .text 0001ef44 0001f16c
 object mask_test .text 0001f16c 0001f194
+object read_type_list .text 0001f32c 0001f54c
 object read_typed .text 0001f54c 0001f750
 object read_types .text 0001f750 0001f85c
 object read_array .text 0001f85c 0001f9f4
