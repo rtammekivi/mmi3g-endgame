@@ -9188,3 +9188,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - `const int hasAll = a && b; if (hasAll)` gives `negc`/`negc`/`tst r1,r2`; `if (a && b)` on the same operands adds `and` and `extu.b`.
 - When only the order in which the prologue stores parameters differs, declare the by-value parameters `const`. Reference parameters on the stack are
   copied into the frame at entry, pointer parameters are read from their slot: a frame that is too small by 4 per parameter means references.
+- `if ((a == x || b == 0) != 0)` keeps the condition as a value (`movt`/`negc`, `or`, `tst`) without `extu.b`. With a call in it, store the
+  call's result in a local first.
+- `return i == n ? 0 : -1` style results (`cmp/eq; subc; not; and`) come from `result = -1; if (call() == n) result = 0;`.
+- When `size` is evaluated before `data` in a virtual call and the receiver's vtable is loaded last, both arguments were locals.

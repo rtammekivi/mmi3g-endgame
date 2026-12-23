@@ -9,7 +9,6 @@ void *hbRealloc(void *memory, unsigned size) __asm__("FUN_0805e680");
 void hbFree(void *memory) __asm__("FUN_0805e7a0");
 
 extern CNdrTelegram invalidTelegram __asm__("d_09d76820");
-extern const char sAppendFailed[] __asm__("s_0992f690");
 extern const char sGrowFailed[] __asm__("s_0992f6cc");
 extern const char sMutexName[] __asm__("s_0992f6fc");
 extern const char sConstructFailed[] __asm__("s_0992f70c");

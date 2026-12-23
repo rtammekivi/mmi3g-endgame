@@ -5,11 +5,9 @@
 
 extern "C" void *memcpy(void *target, const void *source, unsigned size);
 void *hbAlloc(unsigned size) __asm__("FUN_0805e5e0");
-void *hbRealloc(void *memory, unsigned size) __asm__("FUN_0805e680");
 void hbFree(void *memory) __asm__("FUN_0805e7a0");
 
 extern const char sNoMemory[] __asm__("s_0992f5d8");
-extern const char sAppendFailed[] __asm__("s_0992f648");
 
 void CNdrTelegram::setHeader(int version, int size, int type, int id, int index, int length)
 {
