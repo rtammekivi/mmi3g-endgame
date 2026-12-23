@@ -59,6 +59,15 @@ const char *getChunkRoadPoi(int chunk) __asm__("FUN_08eb3c70");
 int removeUnusedChunks(const SDestinationList *list, short count) __asm__("FUN_08eb3d94");
 void initDestinationList(SDestinationList *list, const STargetList *targets) __asm__("FUN_08ea987c");
 void printDestinationList(const SDestinationList *list, char *text, int size, const char *caller) __asm__("FUN_08ea997c");
+int getCurrentTarget() __asm__("FUN_08ed5fd8");
+void getTargetChunks(int target, SChunkList *chunks) __asm__("FUN_08ecbbf0");
+void initChunkList(SChunkList *list, int chunk) __asm__("FUN_08ea9080");
+void addChunk(SChunkList *list, short chunk) __asm__("FUN_08ea9118");
+int getGroupCount() __asm__("FUN_08ec1b6c");
+int xacGetBlockCount(int chunk) __asm__("FUN_08ea4918");
+int xacGetGroupNumber(int index) __asm__("FUN_0827d9d0");
+const char *getChunkName(int chunk) __asm__("FUN_08eb5ba4");
+int isGroupSkipped(int group, const SChunkList *starts, const SChunkList *targets) __asm__("FUN_08ec9248");
 int unloadCorridor() __asm__("FUN_08eb5868");
 int removeExternalPoi(SExternalPoi *poi) __asm__("FUN_08eb6f90");
 void extendDestinations(SDestinationList *list, const STargetList *targets, int mode) __asm__("FUN_08ec9302");
@@ -137,6 +146,19 @@ extern const char acdbmPrepareGeneralScoutRemoveText[] __asm__("s_0988d084");
 extern const char acdbmPrepareGeneralScoutAcdbmText[] __asm__("s_0988d2d0");
 extern const char acdbmPrepareGeneralScoutCanceledText[] __asm__("s_0988d318");
 extern const char errorInAcdbmPrepareGeneralText[] __asm__("s_0988d34c");
+extern const char dbmBinaryFullScoutFlagText[] __asm__("s_0988d9a4");
+extern const char feNumErrorNOFEText[] __asm__("s_0988d928");
+extern const char feLayer1MissingText[] __asm__("s_0988d940");
+extern const char feLayer1LoadedText[] __asm__("s_0988d9e0");
+extern const char feLayer2RingMissingText[] __asm__("s_0988d960");
+extern const char feLayer2RingLoadedText[] __asm__("s_0988da00");
+extern const char l3GroupLayer3MissingText[] __asm__("s_0988d984");
+extern const char l3GroupLayer3LoadedText[] __asm__("s_0988da24");
+extern const char l3GroupLayer4NotText[] __asm__("s_0988da44");
+extern const char l3GroupLayer4LoadedText[] __asm__("s_0988da68");
+extern const char l3GroupLayer4MissingText[] __asm__("s_0988da88");
+extern const char dbmDynamicFullScoutFlagText[] __asm__("s_0988d8f4");
+extern const char dbmDynamicFullScoutFlagText2[] __asm__("s_0988daa8");
 
 int requestMemory(int size)
 {
@@ -560,4 +582,105 @@ int prepareGeneralScout(const STargetList *targets)
     }
     navTrace(xacTraceChannel, errorInAcdbmPrepareGeneralText, -1, 144);
     return getLoadError(error);
+}
+
+inline int getSign(short value)
+{
+    if (value > 0)
+        return 1;
+    if (value == 0)
+        return 0;
+    return -1;
+}
+
+inline void getScoutTargets(int chunk, SChunkList *starts, SChunkList *targets)
+{
+    initChunkList(starts, chunk);
+    initChunkList(targets);
+    if (getCurrentTarget() >= 0)
+        getTargetChunks(-2, targets);
+    else
+        initChunkList(targets, chunk);
+}
+
+inline short isScoutLoaded(const SChunkList *starts, const SChunkList *targets)
+{
+    SChunkList chunks;
+    char startText[40];
+    char targetText[40];
+    short isLoaded;
+    SListIndex i;
+    int groups = getGroupCount();
+    isLoaded = 1;
+    const char *start = getChunkListText(starts, startText, 40);
+    const char *target = getChunkListText(targets, targetText, 40);
+    navTrace(*(const CNavTraceChannel *)0, dbmBinaryFullScoutFlagText, start, target);
+    if (isListEmpty(starts))
+        isLoaded = -1;
+    if (isListEmpty(targets))
+        isLoaded = -1;
+    copyChunkList(&chunks, starts);
+    for (i.m_value = 0; i.m_value < targets->m_count; i.m_value++) {
+        int current = targets->m_chunks[i.m_value];
+        if (!isChunkListed(&chunks, current))
+            addChunk(&chunks, current);
+    }
+    for (i.m_value = 0; i.m_value < chunks.m_count; i.m_value++) {
+        int number = chunks.m_chunks[i.m_value];
+        if (isLoaded <= 0)
+            break;
+        if (number < 0) {
+            navTrace(*(const CNavTraceChannel *)0, feNumErrorNOFEText, number);
+            isLoaded = -1;
+            break;
+        }
+        int hasStreets = NAV_BIT(getLoadedLayers(-1, number, 1), 3);
+        if (!hasStreets) {
+            navTrace(*(const CNavTraceChannel *)0, feLayer1MissingText, getChunkName(number), number);
+            isLoaded = 0;
+            break;
+        }
+        navTrace(*(const CNavTraceChannel *)0, feLayer1LoadedText, getChunkName(number), number);
+        if (!xacChunks[number].m_isSecondLoaded) {
+            navTrace(*(const CNavTraceChannel *)0, feLayer2RingMissingText, getChunkName(number), number);
+            isLoaded = 0;
+            break;
+        }
+        navTrace(*(const CNavTraceChannel *)0, feLayer2RingLoadedText, getChunkName(number), number);
+        number = xacGetBlockCount(number);
+        if (!xacHeader->m_groupStates[number].m_isThirdLoaded) {
+            navTrace(*(const CNavTraceChannel *)0, l3GroupLayer3MissingText, number);
+            isLoaded = 0;
+            break;
+        }
+        navTrace(*(const CNavTraceChannel *)0, l3GroupLayer3LoadedText, number);
+    }
+    for (short j = 0; j < groups; j++) {
+        if (isLoaded <= 0)
+            break;
+        int group = xacGetGroupNumber(j);
+        if (isGroupSkipped(group, starts, targets) == 1) {
+            navTrace(*(const CNavTraceChannel *)0, l3GroupLayer4NotText, group);
+        } else if (xacHeader->m_groupStates[group].m_isFourthLoaded) {
+            navTrace(*(const CNavTraceChannel *)0, l3GroupLayer4LoadedText, group);
+        } else if (xacHeader->m_groupStates[group].m_isThirdLoaded) {
+            navTrace(*(const CNavTraceChannel *)0, l3GroupLayer3LoadedText, group);
+        } else {
+            navTrace(*(const CNavTraceChannel *)0, l3GroupLayer4MissingText, group);
+            isLoaded = 0;
+            break;
+        }
+    }
+    return isLoaded;
+}
+
+int isScoutChunk(int chunk)
+{
+    SChunkList starts;
+    SChunkList targets;
+    navTrace(*(const CNavTraceChannel *)0, dbmDynamicFullScoutFlagText, chunk);
+    getScoutTargets(chunk, &starts, &targets);
+    int result = getSign(isScoutLoaded(&starts, &targets));
+    navTrace(*(const CNavTraceChannel *)0, dbmDynamicFullScoutFlagText2, chunk, result);
+    return (short)result;
 }
