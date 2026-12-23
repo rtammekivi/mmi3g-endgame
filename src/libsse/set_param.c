@@ -46,7 +46,7 @@ extern int set_global_param(O *, int, int, int, const void *) __asm__("FUN_00005
 extern int set_range_param(void *, int, int, const void *), set_reduction_param(void *, int, int, const void *),
     set_delay_param(void *, int, int, const void *),
     set_level_pair(void *, int, int, const void *),
-    set_channel_param(void *, int, int, const void *) __asm__("FUN_00012998"),
+    set_channel_param(void *, int, int, const void *),
     set_gain_param(void *, int, int, const void *), set_level_param(void *, int, int, const void *),
     set_rate_param(void *, int, int, const void *);
 
