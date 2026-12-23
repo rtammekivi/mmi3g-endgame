@@ -49,6 +49,8 @@ public:
     unsigned count() const { return m_count; }
     const unsigned short &count2() const { return m_count; }
     unsigned nextName(unsigned short index) const { return m_tiles[index].m_nextName; }
+    unsigned &nextElement(unsigned short index) { return m_tiles[index].m_nextElement; }
+    const unsigned &nextElement(unsigned short index) const { return m_tiles[index].m_nextElement; }
     int hasId(unsigned short index, const unsigned long long &tile) const { return tile == m_tiles[index].m_id; }
     void skipName(unsigned short index) { m_tiles[index].m_nextName++; }
     int hasName(unsigned short index) const { return m_tiles[index].m_nextName < m_tiles[index].m_endName; }

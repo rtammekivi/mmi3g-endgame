@@ -296,7 +296,7 @@ class CGMapNameCollection : public CGMapNameTileSource, protected SGMapTmcSignPo
 public:
     enum { TypeAll = 13, MaxTiles = 150 };
 
-    CGMapNameCollection(CGMapStyles *styles, CGMapNamingTileCollection &tiles, CGMapStyleHandler *handler, int *pending, int *finished);
+    CGMapNameCollection(CGMapStyles *styles, CGMapNamingTileCollection &tiles, CGMapStyleHandler *handler, int *selectedHigh, int *selectedLow);
     virtual ~CGMapNameCollection();
 
     virtual unsigned short indexOf(unsigned long long tile, unsigned short first, unsigned short index);
@@ -361,6 +361,7 @@ private:
         }
         m_mutex.unlock();
     }
+    void findNextPoi(unsigned tile, const CGMapNameRect &area);
     CGMapPlacedTarget *findNextTarget(const CGMapNameRect &area);
     CGMapPlacedTmcSign *findNextTmcSign(CHBList<CGMapPlacedTmcSign> &signs, const CGMapNameRect &area);
 
@@ -368,13 +369,13 @@ private:
     CHBList<CGMapPlacedTmcSign> m_tmcSigns;
     CHBList<CGMapPlacedTmcSign> m_routeTmcSigns;
     CHBList<SGMapNameMarker> m_markers;
-    int m_172;
+    int m_markerIndex;
     int m_targetIndex;
     CHBList<CGMapPlacedTarget> m_targets;
     CHBList<CGMapPlacedTarget> m_newTargets;
     int m_areTargetsChanged;
     CHBList<SGMapTargetPoi> m_pois;
-    int m_324;
+    int m_poiIndex;
     CGMapStyles *m_328;
     int *m_visibleTypes;
     unsigned m_visibleTypeCount;
@@ -388,9 +389,9 @@ private:
     unsigned short m_candidateTiles[150];
     short m_candidateTileCount;
     SGMapNamingItem m_items[150];
-    int m_4340[150][8];
-    int m_9140[150];
-    int m_9740[150][4];
+    SGMapNameShapeInfo m_poiInfos[150];
+    CGMapStylePOI *m_poiStyles[150];
+    SGMapNameShapeLimits m_poiLimits[150];
     int m_12140[150];
     int m_12740[150];
     int m_13340[150];
@@ -406,8 +407,8 @@ private:
     CGMapStyleHandler *m_styles;
     unsigned m_minimumRank;
     int m_15700[13];
-    int *m_pending;
-    int *m_finished;
+    int *m_selectedHigh;
+    int *m_selectedLow;
     CGMapNameMutex m_mutex;
     int m_language;
     CGMapTargetListener *m_listener;

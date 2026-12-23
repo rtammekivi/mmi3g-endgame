@@ -12,9 +12,10 @@ class CGMapStyleHandler {
 public:
     CGMapStylePOI *findPoi(const SGMapNameShapeInfo &info, unsigned subId)
     {
+        CGMapStylePOI *style = 0;
         if (info.m_type == 6)
-            return m_points.find(info.m_class, subId);
-        return 0;
+            style = m_points.find(info.m_class, subId);
+        return style;
     }
 
     int m_0[268];
@@ -74,4 +75,45 @@ SGMapNameSource *CGMapNameCollection::findPoi(unsigned long long tile, unsigned 
         }
     }
     return source;
+}
+
+inline void CGMapNameCollection::findNextPoi(unsigned tile, const CGMapNameRect &area)
+{
+    if (m_tiles->isValid(tile)) {
+        m_poiStyles[tile] = 0;
+        unsigned short subClass = 0;
+        while (m_tiles->nextElement(tile) <= m_tiles->lastElement(tile) && !m_poiStyles[tile]) {
+            unsigned short element = m_tiles->nextElement(tile);
+            if (!m_tiles->isMarked((unsigned short)tile, element, 6)) {
+                const CGNamingTileDataPtr &data = m_tiles->data(tile);
+                data->limits(element, m_poiLimits[tile]);
+                if (area.contains(SGMapNamePoint(m_poiLimits[tile].m_left, m_poiLimits[tile].m_top))) {
+                    classify(data, element, &subClass);
+                    data->describe(element, m_poiInfos[tile]);
+                    if ((*m_selectedHigh && m_poiInfos[tile].m_rank < m_minimumRank && *m_selectedHigh == data->property(element, 5)
+                         && *m_selectedLow == data->property(element, 6))
+                        || m_poiInfos[tile].m_rank >= m_minimumRank) {
+                        if (isTypeVisible(m_poiInfos[tile].m_class)) {
+                            m_poiStyles[tile] = m_styles->findPoi(m_poiInfos[tile], subClass);
+                            if (m_poiStyles[tile] && !m_poiStyles[tile]->isVisible())
+                                m_poiStyles[tile] = 0;
+                        }
+                    }
+                }
+            }
+            m_tiles->nextElement(tile)++;
+        }
+    }
+}
+
+void CGMapNameCollection::startPois(int, const CGMapNameRect &area)
+{
+    unsigned i = 0;
+    do {
+        m_tiles->nextElement(i) = m_tiles->firstElement(i);
+        m_poiStyles[i] = 0;
+        findNextPoi(i, area);
+    } while (++i < m_tiles->count());
+    m_poiIndex = 0;
+    m_markerIndex = 0;
 }
