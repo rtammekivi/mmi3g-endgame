@@ -138,7 +138,7 @@ behind the asm-first link (ndr's layout); C++ goes to source unit by unit (`rese
 ## srv-starter-QNX
 
 Harman's process launch manager, C (GCC 3.4.4 `-O2`, srv-starter-ClientQNX's flags), 93 functions behind the
-asm-first link; functions go to C one file each (`research/srv-starter-QNX.md`).
+asm-first link; `io_devctl_starter` and the data are left in asm (`research/srv-starter-QNX.md`).
 
 ## dev-mv2trace
 
