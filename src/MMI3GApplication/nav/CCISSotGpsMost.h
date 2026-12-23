@@ -21,11 +21,15 @@ struct SGpsMessage {
     int m_values[21];
 };
 
+struct SGpsRequester {
+    int m_id;
+    int m_context;
+};
+
 struct SFrequencyRequest {
     int m_type;
     int m_id;
-    int m_size;
-    int m_context;
+    SGpsRequester m_requester;
     int m_frequency;
 };
 

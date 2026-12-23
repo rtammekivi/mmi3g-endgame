@@ -4382,6 +4382,7 @@ split src/MMI3GApplication/nav/mainLoopDynaps.cc
 split src/MMI3GApplication/nav/maneuverScreen.cc
 split src/MMI3GApplication/nav/mostStreetSend.cc
 split src/MMI3GApplication/nav/rerouteInfo.cc
+split src/MMI3GApplication/nav/CCISSotGpsMost_frequency.cc
 split src/MMI3GApplication/nav/SotWayPointExtractor_range.cc
 split src/MMI3GApplication/nav/CNavPositionTelegram.cc
 split src/MMI3GApplication/mapviewer/CGPathStepperLinear_label.cc
