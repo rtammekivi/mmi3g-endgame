@@ -5321,6 +5321,8 @@ split src/MMI3GApplication/nav/CGLayer_dtors.cc
 split src/MMI3GApplication/nav/CGdbRefTable_dtor.cc
 split src/MMI3GApplication/isdb/CGdbBlobDirectory.cc
 split src/MMI3GApplication/isdb/CGdbConvRouteRefSearch.cc
+split src/MMI3GApplication/isdb/CGdbMrdRootProcess.cc
+split src/MMI3GApplication/isdb/CGdbMrdTripProcess.cc
 split src/MMI3GApplication/isdb/CGdbRefTable.cc
 split src/MMI3GApplication/isdb/CGdbRefTableDirectory.cc
 split src/MMI3GApplication/isdb/CGdbRefTableMainDirectory.cc
