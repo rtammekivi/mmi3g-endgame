@@ -10863,3 +10863,4 @@ split src/MMI3GApplication/mapviewer/CGCityFrustum.cc
 split src/MMI3GApplication/mapviewer/CGCityModelRendererBase_style.cc
 split src/MMI3GApplication/mapviewer/CGCityModelRendererBase_findBuilding.cc
 split src/MMI3GApplication/mapviewer/CGCityModelRendererBase_drawSides.cc
+split src/MMI3GApplication/mapviewer/CGCityModelRendererBase_tiles.cc

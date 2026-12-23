@@ -29,6 +29,7 @@ private:
 };
 
 typedef CGSceneryContainerPointer<CGSceneryContainer> CGSceneryTilePointer;
+typedef CGSceneryContainerPointer<CGSceneryImageContainer> CGSceneryImagePointer;
 
 struct CGCityOrigin {
     int m_x;
@@ -45,8 +46,10 @@ public:
     CGCityModelRendererBase(int textureLimit, int flags);
     virtual ~CGCityModelRendererBase();
     virtual void setStyle(const CGMapStyleCityModel *style) __asm__("FUN_09366af4");
-    virtual void v3();
-    virtual void v4();
+    virtual void setTiles(const CHBList<CGSceneryTilePointer> &tiles, const CHBList<CGSceneryImagePointer> &images,
+                          const CGHydraTileIdList &tileIds, const CGHydraTileIdList &imageIds)
+        __asm__("FUN_09363914");
+    virtual int processTiles() __asm__("FUN_0936370c");
     virtual int isUpdateNeeded() __asm__("FUN_09362838");
     virtual void setVisibleSpots(const CGCitySpotPositions &positions) __asm__("FUN_09364124");
     virtual void v7();
@@ -79,6 +82,7 @@ protected:
     int detailLevel(unsigned levels, unsigned alternateLevels, float distance) const __asm__("FUN_0936478c");
     float visibility(unsigned type, const float *position, float radius, float distance, float fadeLength) const
         __asm__("FUN_09363150");
+    int addImage(const CGSceneryImagePointer &image) __asm__("FUN_09362d3c");
     void setScale(const CGSceneryPoint &scale) __asm__("FUN_09362c48");
     void resetState() __asm__("FUN_09362cbc");
     int activateTexture(int index, int array, int isAlphaTested) __asm__("FUN_09362db0");
@@ -107,9 +111,9 @@ protected:
     float m_fadeLength;
     CGCityModelSemaphore m_semaphore;
     CHBList<CGSceneryTilePointer> m_containers;
-    CHBList<CGSceneryContainerPointer<CGSceneryImageContainer> > m_imageContainers;
+    CHBList<CGSceneryImagePointer> m_imageContainers;
     const CGMapStyleCityModel *m_style;
-    int m_588;
+    int m_isTextureSpaceLeft;
 };
 
 #endif
