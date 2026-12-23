@@ -5366,3 +5366,70 @@ Differences are the number of instructions of the best draft that differ. The fl
 - `CAtlasSceneryIterator`: `09247510` `getBounds` (16, `r9`/`r10` swap), `092475ec` `nextObject` (34), `09247a50` `nextPrimitive` (16),
   `09247b2c` `nextMaterial` (222), `09247d74` `readPackedVertices` (110). Not tried: const parameters in the inline helpers of
   `CAtlasFields.h`.
+
+## Map name classes (0x929-0x92a, `mapviewer/`)
+
+- `09299018` (`CGMapNameTopTargetTMC` constructor): only the stores of `m_80` and `m_style` are swapped, with `m_id`,
+  `m_faceScale`, the face anchor, `m_index`, `m_80`, `m_style` assigned in the body. Ruled out: all orders of the
+  body, the anchor by constructor, `set()` or chained assignment, member initialisers.
+- `0929dcfc` (`CGMapNameIcon::set`): only the first loads of the source are ordered differently (`globalLow`,
+  `globalHigh` before the priority). `init` in `CGMapNameIcon.h` has the argument order that comes closest; all orders
+  were tried.
+- `0929e3ac` (`isSame`), `0929e49e` (`isElement`): the operands of the element comparison are swapped (`cmp/eq r1,r7`,
+  ours `cmp/eq r7,r1`). Ruled out: both operand orders, by-reference helpers, casts, `^`, `-`, `?:`, nested tests.
+- `092917f0` (`CGMapNameStreetSign`, is a place free): everything matches except the two `isFree = 0` exits of the sign loops, which the
+  firmware moves behind the first loop and we leave inside. `break`, `goto`, `return` and condition variants and all cse flags give the same.
+- `09299d94` (`CGMapNameTopTargetTMC::collect`): one store: the firmware writes `from.y` before it loads the size, we after. Ruled out:
+  temporaries, `set`, compound operators, an inline helper, all cse flags.
+- `0929d1a4` (`CGMapNameIconContainer::addIcon`): instructions and order agree, but the spilled `view`, position and count pointers are
+  reloaded into other registers. Ruled out: `const` parameters, copy forms of the position, all cse flags.
+- `092928f0`, `09292d3c` (street sign position search): the loop pointer and the loaded coordinate swap registers.
+  Ruled out: loop forms, accessors, references, negated comparisons, declaration orders.
+- `0929a91c` (`CGMapNameIconWithText::addCollisions`): only `r12` and `r13` are swapped (label offset and address of
+  `addRect`). Ruled out: declaration orders, loop forms, return types.
+- `0929ad4c` (`CGMapNameIconWithText::move`): `r1` and `r2` are swapped in the offset index. Ruled out: references,
+  local sums, `operator+`, member stores.
+- `0929aedc` (`CGMapNameIconWithText::textRect`): the loop index is set up before the prologue ends and lives in `r6`,
+  the union rectangle's origin is built below its size on the stack. Ruled out: `left`/`top`/`width`/`height` locals
+  with named or temporary rectangles in both arms, a `while` loop.
+- `0929c68c` (`CGMapNameIconContainer::release`): the original forms `&m_target` again for the face test, two
+  instructions more. With `-fno-cse-follow-jumps -fno-cse-skip-blocks -fno-gcse -fno-optimize-sibling-calls` (which
+  match the other `release` functions) 12 differ. Ruled out: `switch`, `do`/`while (0)`, an inline for the face.
+- `0929bf7c` (`CGMapNameIconContainer::createIcon`): the null check of `new` and the one before the initialisation are
+  one test in the original, and `m_state` is 0 by `clrt; movt`. Ruled out: early returns, assignment in the condition,
+  a second local; the statement order of `init` is as open as in `0929dcfc`.
+- `0929496c` (`CGMapNameLine::releaseImages`): the letter index and the address of the centre point swap `r11` and
+  `r12`, and the test of the target fills its delay slot in the original. Ruled out: index types and scopes, a named
+  target or rectangle, the centre built by `set()`, assignment or locals, `goto` and `continue` exits.
+- `092989e4` (`CGMapNameLine` update): `this + 64`, used for the mode and the zoom, is formed before the call of
+  `clearCandidates()` in the original and after it in ours. Ruled out: references to the mode, a state struct, `const`
+  parameters, `setMode()`, all flag sets.
+- `092a2290` (`CGMapNamePainter::boundingRect`): only the order after the loop differs, the original subtracts the
+  height and stores the top first. Ruled out: `set()`, rectangle helpers by corners or sizes, `width`/`height` locals.
+- `09295b14` (`CGMapNameLine` scale from the font height): the original loads `m_length` a second time for the
+  vertical offset; ours reuses the first load. Ruled out: `m_length` as `int` or `unsigned short` local, accessors,
+  `fabsf` helpers, `-fno-gcse`, `-fno-cse-skip-blocks`.
+- `092ae0c8` (`CGFaceRenderer::drawShadow`): the original keeps the address of the rotation matrix in a register and reloads the address of
+  the matrix product function at each call, ours does it the other way round, which costs four bytes of frame. Ruled out: rotation as member or
+  reference, named or temporary corners, assigned or constructed window positions, all single flags.
+- `0929194c`, `09291c98`, `09292ee0` (`CGMapNameStreetSign`: `placeSign`, `placeOnElement`, `placeFirst`): the code is complete, the reload registers
+  rotate differently (r3/r2 for our r2/r1) and the incoming arguments are stored in another order. With `-freorder-blocks
+  -fno-guess-branch-probability` the bodies match, but the early exits and one delay slot move, so the original has another block order before
+  register allocation. Ruled out: early return or nested tests, const parameters, index and element types, `goto` out of the loop, every single flag.
+- `09292df8` (`CGMapNameStreetSign` slot 22, `show`): one swap, the original loads the context argument before the
+  reference to the source. Ruled out: a named offset, late or `const` references, all flag sets.
+- `092a1980` (text decoding): only the delay slot of the UTF-8 test differs, the original stores the zero there and
+  loads the Latin flag later. Ruled out: early returns, inline helpers, `const` parameters, all flag sets.
+- `092aa284` (`CG3DGLModel::updateOutlines`): everything matches except the two copies of an edge's end points: ours keep their frame
+  addresses in `r8`/`r9` across both branches, the firmware keeps `removeOutline` there and forms the addresses at each use. Ruled out:
+  a struct, an array, references, by-value helpers, temporaries, scopes, all cse flags.
+- `092a6510` (brunnel bounds contain a point), `092a95b4` (ground position of a camera ray): register choice of the
+  float loads. Ruled out: operand orders, by-value and by-reference helpers, locals, compound assignments.
+- `092a6bfc` (`CG3DBrunnelMgr::hit`): `this` and the loop index swap `r10` and `r11`. Its last two parameters are
+  `const`. Ruled out: loop forms, declaration orders, `break`.
+- `092acfc4` (`CGTexturedFace` height from the brunnels or the view): the point for the view lies below the height on
+  the stack. Ruled out: an early point declaration, an inline helper for the brunnel half.
+- `092acea0` (light direction for the 3D models): the addresses of the matrix and the rotated vector swap `r8` and
+  `r9`. Ruled out: reference and by-value results, an inline setter, all flag sets.
+- `092a03e0` (map redrawer constructor): matches apart from the order of the parameter spills and the first store at the
+  top. Ruled out: reference and pointer parameters, a const styles member, all flag sets.

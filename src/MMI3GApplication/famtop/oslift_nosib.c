@@ -135,65 +135,6 @@ int f_0927dc40(void *a0)
     return t1;
 }
 
-void f_0929954c(void *a0, void *a1) __asm__("FUN_0929954c");
-void f_0929954c(void *a0, void *a1)
-{
-    int fr[4];
-    F((int)fr, 0, int) = 0;
-    F((int)fr, 4, int) = 0;
-    F((int)fr, 8, int) = 0;
-    F((int)fr, 12, int) = 0;
-    FUN_09299200_v(a0, (int)fr, ((int)fr + 8));
-    FUN_092a0e3c_v(a1, F(a0, 8, int), a0, 1, -1, 0);
-    FUN_092a0ec0_v(a1, F((int)fr, 0, int), F((int)fr, 4, int), F((int)fr, 8, int), F((int)fr, 12, int));
-    FUN_092a0f94_v(a1);
-}
-
-void f_0929a8ac(void *a0, void *a1, void *a2, void *a3) __asm__("FUN_0929a8ac");
-void f_0929a8ac(void *a0, void *a1, void *a2, void *a3)
-{
-    int fr[6];
-    int t1, t4, t5, t6, t7, t8;
-    F((int)fr, 0, int) = 0;
-    F((int)fr, 4, int) = 0;
-    t1 = F(a0, 104, int);
-    if ((F(a0, 104, int) == 0))
-        goto L3;
-    t4 = ((int (*)())F(F(t1, 0, int), 56, int))(t1, (int)fr, a3, 0);
-    if ((t4 == 0))
-        goto L3;
-    t5 = (F(a0, 40, int) - F(a3, 0, int));
-    t6 = (F(a0, 44, int) - F(a3, 4, int));
-    t7 = F((int)fr, 4, int);
-    t8 = F((int)fr, 0, int);
-    F(a1, 0, int) = (F(a0, 40, int) - F(a3, 0, int));
-    F(a1, 4, int) = t6;
-    F((int)fr, 16, int) = t8;
-    F((int)fr, 20, int) = t7;
-    F((int)fr, 8, int) = (t5 + t8);
-    F((int)fr, 12, int) = (t6 + t7);
-    F(a2, 0, int) = (t5 + t8);
-    F(a2, 4, int) = (t6 + t7);
-L3:
-    ;
-}
-
-int f_0929c290(void *a0) __asm__("FUN_0929c290");
-int f_0929c290(void *a0)
-{
-    int t1, t3, t4, t5;
-    t1 = (a0 + 124);
-    if ((F(t1, 0, int) == 0)) {
-        t5 = 0;
-        goto L2;
-    }
-    t3 = FUN_0929c214(t1, 0);
-    t4 = F(t3, 32, int);
-    t5 = t4;
-L2:
-    return t5;
-}
-
 void f_092b224c(void *a0, void *a1) __asm__("FUN_092b224c");
 void f_092b224c(void *a0, void *a1)
 {

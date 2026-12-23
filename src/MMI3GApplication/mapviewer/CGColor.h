@@ -9,7 +9,14 @@ class CGScaledColor;
 
 class CGColor {
 public:
+    CGColor();
     CGColor(UInt8 red, UInt8 green, UInt8 blue, UInt8 alpha);
+    void setComponents(UInt8 red, UInt8 green, UInt8 blue, UInt8 alpha) __asm__("FUN_08cf93ae");
+    void assign(UInt8 red, UInt8 green, UInt8 blue, UInt8 alpha) { setComponents(red, green, blue, alpha); }
+    UInt8 red() const { return m_red; }
+    UInt8 green() const { return m_green; }
+    UInt8 blue() const { return m_blue; }
+    UInt8 alpha() const { return m_alpha; }
     void clear() __asm__("FUN_08cf92cc");
     UInt8 getComponent(float value) const __asm__("FUN_08cf92ec");
     void set(float red, float green, float blue, float alpha) __asm__("FUN_08cf9324");
