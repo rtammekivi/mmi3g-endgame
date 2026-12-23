@@ -349,6 +349,7 @@ object cdispatcher_listen .text 00014730 000148a4 .rodata 000431e0 0004326c
 object cdispatcher_addctrlmsglistener .text 000148a4 0001497c .rodata 0004326c 00043330
 object cdispatcher_predeinit .text 0001497c 00014a20 .rodata 00043330 000433ac
 object cdispatcher_getsvcconfig .text 00014a20 00014b30 .rodata 000433ac 00043470
+object cdispatcher_addroutingaddr .text 00014b30 00014d88 .rodata 00043470 000435fc
 object cdispatcher_removeroutingaddr .text 00014d88 00014fb4 .rodata 000435fc 00043794
 object cdispatcher .text 0001516c 000152c8
 object cdispatcher_deinit .text 000152c8 000153b0 .rodata 000437dc 00043868
