@@ -11211,3 +11211,5 @@ from the final code.
   `register T *m __asm__ ("r4") = c; register U **out __asm__ ("r6") = &local;` ahead of the call; pinning r6 alone moves it in
   front of r4 (`ConfigMgr_StoreFile`). Spill slots follow the declaration order, so two swapped slots are two swapped
   declarations.
+- `cmp/pl rN` on a comparison result with its zero reused through `movt`: the source tests the comparison again,
+  `s == NULL || (config == NULL) != 0` (`SCFService_Init`).
