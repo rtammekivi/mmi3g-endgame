@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer */
-/* asmtree-syms: _ZN8CHBEventD1Ev=0x0805ae70 _ZN8CHBMutexC1Ev=0x080583ac _ZN8CHBMutexD1Ev=0x080583c4 _ZN17CHBThreadIdentityC1ERK17CHBThreadSettingst=0x080597e8 _ZN15CHBCleanupStackD1Ev=0x0805b188 _ZN23CHBThreadWatchdogClientD1Ev=0x0805e354 _ZN7CHBWDogD1Ev=0x0805ea64 _ZN9CHBThreadD1Ev=0x08059b2c _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08050968 _ZN8CHBTraceD1Ev=0x0805091c _ZN16CHBThreadManagerC1EP9CHBThreadPKciiP10CHBChanneliiP16CHBThreadFactory=0x0805e76c _ZN16CHBThreadManagerD1Ev=0x0805e7b0 _ZN8CHBEventC1Eii=0x0805ae2c _ZN15CHBCleanupStackC1Ev=0x0805b0e8 _ZN23CHBThreadWatchdogClientC1EP9CHBThreadi=0x0805e320 _ZN7CHBWDogC1EP10CHBChanneliP23CHBThreadWatchdogClientij=0x0805e9c8 _ZN9CHBThreadC1EPKcRK17CHBThreadSettingsiP10CHBChannelRKiijit=0x080599d0 */
+/* asmtree-syms: _ZN8CHBEventD1Ev=0x0805ae70 _ZN8CHBMutexC1Ev=0x080583ac _ZN8CHBMutexD1Ev=0x080583c4 _ZN17CHBThreadIdentityC1ERK17CHBThreadSettingst=0x080597e8 _ZN15CHBCleanupStackD1Ev=0x0805b188 _ZN23CHBThreadWatchdogClientD1Ev=0x0805e354 _ZN7CHBWDogD1Ev=0x0805ea64 _ZN9CHBThreadD1Ev=0x08059b2c _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08050968 _ZN8CHBTraceD1Ev=0x0805091c _ZN16CHBThreadManagerC1EP9CHBThreadPKciiP10CHBChanneliiP16CHBThreadFactory=0x0805e76c _ZN16CHBThreadManagerD1Ev=0x0805e7b0 _ZdlPv=0x08054dcc _ZN8CHBEventC1Eii=0x0805ae2c _ZN15CHBCleanupStackC1Ev=0x0805b0e8 _ZN23CHBThreadWatchdogClientC1EP9CHBThreadi=0x0805e320 _ZN7CHBWDogC1EP10CHBChanneliP23CHBThreadWatchdogClientij=0x0805e9c8 _ZN9CHBThreadC1EPKcRK17CHBThreadSettingsiP10CHBChannelRKiijit=0x080599d0 */
 #include "CHBThread.h"
 #include "CHBTrace.h"
 #include "CHBThreadInfoVector.h"
@@ -32,6 +32,12 @@ inline int remaining(void **slot, void **end, CHBThreadLocalBase *local)
 {
     int result = slot != end && local != 0;
     return result;
+}
+
+CHBThreadIdentity::CHBThreadIdentity(const CHBThreadSettings &settings, unsigned short id)
+    : m_id(id), m_watchdogTime(settings.m_watchdogTime), m_priority(settings.m_priority), m_stackSize(settings.m_stackSize),
+      m_16(settings.m_12), m_18(settings.m_14)
+{
 }
 
 CHBThread::CHBThread(const char *name, const CHBThreadSettings &settings, int pulse, CHBChannel *const channel, const int &action,

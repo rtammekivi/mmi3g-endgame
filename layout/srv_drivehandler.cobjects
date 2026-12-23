@@ -182,3 +182,7 @@ split src/srv_drivehandler/hb/CHBEventQueue.cc
 split src/srv_drivehandler/hb/CHBRootServiceStub.cc
 split src/srv_drivehandler/hb/CHBWDogCheck.cc
 split src/srv_drivehandler/hb/CIODevice.cc
+split src/srv_drivehandler/hb/CHBTraceScopeManagerStaticInit.cc
+split src/srv_drivehandler/hb/HBMutexAccessQNX.cc
+split src/srv_drivehandler/hb/singletonCallbacks.cc
+split src/srv_drivehandler/hb/staticInitEventAll.cc

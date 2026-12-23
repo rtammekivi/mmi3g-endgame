@@ -3,9 +3,17 @@
 extern "C" void *memset(void *to, int value, unsigned size);
 extern "C" int abs(int value);
 int MsgSend_r(int connection, const void *message, int size, void *reply, int replySize) __asm__("FUN_0804296c");
+int pthread_join(int thread, void **result) __asm__("FUN_0804361c");
+int ConnectDetach(int connection) __asm__("FUN_08042c44");
+int ChannelDestroy(int channel) __asm__("FUN_08043018");
+int TimerDestroy(int timer) __asm__("FUN_08042988");
 int *errnoLocation() __asm__("FUN_08042d78");
+void hbFree(void *data) __asm__("FUN_08054d7c");
+void hbSystemError(int thread, int error, const char *text) __asm__("FUN_08056514") __attribute__((noreturn));
 int hbClockId(int process, int thread) __asm__("FUN_080434cc");
 long long hbClockTime(int clock) __asm__("FUN_080570b8");
+
+extern const char cannotStop[] __asm__("s_08077450");
 
 struct HBTimerCommand {
     enum { Stop, Create, Destroy, Start, StartAt };
@@ -32,6 +40,44 @@ struct HBTimerServer {
     unsigned m_count;
     HBTimer m_timers[1];
 };
+
+int hbStopTimerServer(HBTimerServer *server) __asm__("FUN_08055e08");
+int hbStopTimerServer(HBTimerServer *server)
+{
+    int error = 0;
+    if (server) {
+        HBTimerCommand command;
+        memset(&command, 0, sizeof(command));
+        command.m_command = HBTimerCommand::Stop;
+        do {
+            error = MsgSend_r(server->m_connection, &command, sizeof(command), 0, 0);
+            if (error)
+                error = abs(error);
+        } while (error == 4);
+        if (!error) {
+            do {
+                error = pthread_join(server->m_thread, 0);
+            } while (error == 4);
+        }
+        if (error)
+            hbSystemError(0, error, cannotStop);
+        server->m_thread = 0;
+        if (ConnectDetach(server->m_connection) == -1)
+            error = *errnoLocation();
+        if (ChannelDestroy(server->m_channel) == -1 && !error)
+            error = *errnoLocation();
+        server->m_connection = -1;
+        server->m_channel = -1;
+        for (unsigned i = 0; i < server->m_count; i++) {
+            if (TimerDestroy(server->m_timers[i].m_id) == -1 && !error)
+                error = *errnoLocation();
+            server->m_timers[i].m_id = -1;
+        }
+        hbFree(server);
+    }
+    *errnoLocation() = error;
+    return error == 0;
+}
 
 struct HBThreadClock {
     int m_thread;

@@ -6,6 +6,12 @@ struct CHBSignalSet {
     int m_bits[2];
 };
 
+struct CHBSignalAction {
+    void (*m_handler)(int signal);
+    int m_flags;
+    CHBSignalSet m_mask;
+};
+
 struct CHBSchedulerParameters {
     int m_priority;
     int m_4[9];
@@ -29,6 +35,7 @@ struct CHBSystemTime {
 extern "C" {
 int sigemptyset(CHBSignalSet *set);
 int sigaddset(CHBSignalSet *set, int signal);
+int sigaction(int signal, const CHBSignalAction *action, CHBSignalAction *old);
 int pthread_kill(int thread, int signal);
 int SignalProcmask_r(int process, int thread, int how, const CHBSignalSet *set, CHBSignalSet *old);
 int pthread_getschedparam(int thread, int *policy, CHBSchedulerParameters *parameters);
@@ -48,14 +55,31 @@ struct CHBWatchdogMessage {
 
 void hbSendWatchdogMessage(CHBThreadWatchdogClient *client, const void *message, int size) __asm__("FUN_0805e670");
 void hbLog(int channel, int level, const char *format, ...) __asm__("FUN_08059664");
+void hbWatchdogSignal(int signal) __asm__("FUN_0805e254");
 int hbThreadHandle(CHBThread *thread) __asm__("FUN_0805a690");
 void hbWatchdogExpired() __asm__("FUN_0805ec84");
 int hbPulseArm(CHBChannel *channel, int pulse, int milliseconds, void (*handler)(), void *owner) __asm__("FUN_08056080");
 void hbFatalSystemError(int channel, const char *text) __asm__("FUN_08058d44") __attribute__((noreturn));
+extern int s_signalInstalled __asm__("d_0807faf4");
+extern CHBSignalAction s_previousAction __asm__("d_080807bc");
 extern const CHBSystemPage *const g_systemPage __asm__("d_0807ffa4");
 extern const char watchdogFile[] __asm__("s_08078390");
 extern const char messageExceeded[] __asm__("s_08078368");
 extern const char messageSetWatchdog[] __asm__("s_0807839c");
+
+int hbInstallWatchdogSignal()
+{
+    int result = 0;
+    if (s_signalInstalled == 0) {
+        CHBSignalAction action;
+        action.m_handler = hbWatchdogSignal;
+        action.m_flags = 0;
+        if (sigemptyset(&action.m_mask) == 0 && sigaction(WATCHDOG_SIGNAL, &action, &s_previousAction) != -1)
+            result = 1;
+        s_signalInstalled = result;
+    }
+    return result;
+}
 
 void CHBThreadWatchdogClient::interrupt(CHBWDog *watchdog)
 {

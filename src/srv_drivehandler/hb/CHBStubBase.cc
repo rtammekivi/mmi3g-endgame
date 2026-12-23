@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
-
+/* asmtree-syms: _ZN10CHBProcessC1Ev=0x0804c32c _ZN13CHBStubClientC1EjiRK10CHBProcess=0x0806291c */
 void hbAssertFailed(int line, const char *file) __asm__("FUN_0805b30c");
 extern const char stubBaseFile[] __asm__("s_0807dbd8");
 
@@ -46,6 +46,7 @@ public:
 
 class CHBStubBase {
 public:
+    int findClient(unsigned id) __asm__("FUN_080716e4");
     void sendAttribute(int i, CHBMessage *msg) __asm__("FUN_08071628");
     void removeClients(const CHBProcess &process, unsigned *ids, int &count) __asm__("FUN_08071958");
     void deliver(CHBMessage *msg) __asm__("FUN_080714a4");
@@ -54,6 +55,12 @@ private:
     char m_0[16];
     CHBStubClientList m_clients;
 };
+
+int CHBStubBase::findClient(unsigned id)
+{
+    CHBStubClient client(id, -1, CHBProcess());
+    return m_clients.find(client);
+}
 
 void CHBStubBase::sendAttribute(int i, CHBMessage *msg)
 {

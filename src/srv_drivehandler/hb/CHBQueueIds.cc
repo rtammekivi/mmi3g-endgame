@@ -43,6 +43,17 @@ private:
     unsigned short m_26;
 };
 
+bool CHBQueueIds::closeAll()
+{
+    bool closed = true;
+    for (int i = m_count - 1; i != -1; i--) {
+        if (!close(at(i)))
+            closed = false;
+    }
+    resize(0, 0);
+    return closed;
+}
+
 bool CHBQueueIds::add(const unsigned short id)
 {
     if (((id != QUEUE_NONE) & (id != QUEUE_ALL)) == 0)
