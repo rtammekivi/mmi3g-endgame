@@ -64,6 +64,7 @@ float getDistance(const CISPosXY &from, const CISPosXY &to) __asm__("FUN_08ee97f
 
 class CISPosTwid {
 public:
+    CISPosTwid();
     CISPosTwid(int vid, int isReverse);
     CISPosTwid(const CISPosTwid &other);
     CISPosTwid &operator=(const CISPosTwid &other) __asm__("FUN_08ee60f0");
