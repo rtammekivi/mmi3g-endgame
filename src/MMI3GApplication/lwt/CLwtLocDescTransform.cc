@@ -1,6 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: _ZN17CISLitSearchMatchC1Ev=0x08301d88 _ZN11CLwtColumnsC1Ev=0x08ccdc4c memcpy=0x08049910 strcpy=0x08048cd0 sscanf=0x0804b4d8 strstr=0x0804ae2c */
+/* asmtree-syms: _ZN17CISLitSearchMatchC1Ev=0x08301d88 _ZN11CLwtColumnsC1Ev=0x08ccdc4c _ZN10CNavVectorC2Ev=0x0820ec38 _ZN12CLimTextItemC1EPKc=0x08e9d280 _ZN12CLimTextItemC1ERK10CLimNumber=0x0822ceac _ZN10CLimNumberC1Ev=0x08e7cad4 _ZN17CLwtColumnsFillerC1EP13CISLitColumns=0x08f0ec08 _ZN8CLimListC1Ev=0x08ea0e10 _ZN8CLimListD1Ev=0x08203350 _ZN20CLocationTransformerC1Eii=0x08f28a78 memcpy=0x08049910 strcpy=0x08048cd0 sscanf=0x0804b4d8 strstr=0x0804ae2c */
 #include "CLwtLocDescTransform.h"
+#include "CLwtColumnsFiller.h"
 #include "CLwtTextQuery.h"
 #include "lwtPosition.h"
 #include "lwtTracing.h"
@@ -19,6 +20,84 @@ int getResultAmount(const CISLitSearchPool *pool) __asm__("FUN_08f0dd74");
 extern const char s_aliasMark[] __asm__("s_0991ec44");
 extern const char s_aliasFormat[] __asm__("s_0991ec48");
 extern const char s_refinementByDistance[] __asm__("s_0991ec50");
+
+struct SNavPoint {
+    int m_x;
+    int m_y;
+
+    int isValid() const __asm__("FUN_08cc7354");
+};
+
+class CNavVector {
+public:
+    CNavVector();
+    SNavPoint *point() __asm__("FUN_0820e334");
+
+private:
+    SNavPoint m_point;
+};
+
+class CLimPosition : public CNavVector {
+public:
+    CLimPosition(const int &x, const int &y)
+    {
+        point()->m_x = x;
+        point()->m_y = y;
+    }
+};
+
+class CLimNumber {
+public:
+    CLimNumber();
+    int append(int value) __asm__("FUN_08e7cc5c");
+
+private:
+    int m_0[66];
+};
+
+class CLimTextItem {
+public:
+    CLimTextItem(const char *text);
+    CLimTextItem(const CLimNumber &number);
+
+private:
+    int m_0[66];
+};
+
+class CLimList {
+public:
+    CLimList();
+    ~CLimList();
+    int add(const int &kind, const CLimTextItem &text) __asm__("FUN_08ea10fc");
+    int add(const int &kind, const CLimPosition &position) __asm__("FUN_08ea135c");
+    void clear() __asm__("FUN_0821233c");
+    int getCount() const __asm__("FUN_08206160");
+
+private:
+    int m_0[519];
+};
+
+class CLocationTransformer {
+public:
+    CLocationTransformer(int language, int isUtf8);
+    void transform(const CLimList &criteria, CLimList &location) __asm__("FUN_08f29688");
+
+private:
+    int m_0[95];
+};
+
+struct SLwtLocDescRequest : SLwtRequest {
+    int m_language;
+    int m_number;
+    SNavPoint m_position;
+    int m_32[4];
+    char m_city[CISLitColumns::TextSize];
+    char m_street[CISLitColumns::TextSize];
+};
+
+struct SLwtLocDescReply : SLwtResult {
+    CISLitColumns m_columns;
+};
 
 int CLwtLocDescTransform::openDatabase()
 {
@@ -346,6 +425,64 @@ int CLwtLocDescTransform::alterCityRefinement(CISLitColumns *columns)
             columns->m_columns[i].m_text[0] = saved[i - ColumnRefinement - 1];
     } else {
         columns->m_columns[ColumnRefinement].m_text[0] = 0;
+    }
+    return result;
+}
+
+int CLwtLocDescTransform::handleRequest(CNavDataQueue *queue)
+{
+    enum { CriterionStreet = 3, CriterionCity = 121, CriterionNumber = 123, CriterionPosition = 124 };
+    enum { StateDone = 34, StateFailed = 36 };
+
+    int result = 0;
+    SLwtLocDescRequest *request = (SLwtLocDescRequest *)getNextRequest(queue);
+    SLwtLocDescReply *reply = (SLwtLocDescReply *)getResultMessage(request, sizeof(SLwtLocDescReply), 1);
+    if (reply) {
+        int isFound = 0;
+        CISLitColumns *columns = &reply->m_columns;
+        columns->reset();
+        if (m_pool) {
+            CLimList criteria;
+            CLimList location;
+            CLocationTransformer transformer(request->m_language, m_isUtf8);
+            if (request->m_position.isValid())
+                criteria.add(CriterionPosition, CLimPosition(request->m_position.m_x, request->m_position.m_y));
+            if (request->m_city[0])
+                criteria.add(CriterionCity, CLimTextItem(request->m_city));
+            if (request->m_street[0])
+                criteria.add(CriterionStreet, CLimTextItem(request->m_street));
+            if (request->m_number) {
+                CLimNumber number;
+                number.append(request->m_number);
+                criteria.add(CriterionNumber, CLimTextItem(number));
+            }
+            location.clear();
+            transformer.transform(criteria, location);
+            if (location.getCount() > 0) {
+                CLwtColumnsFiller filler(columns);
+                reply->m_columns.m_type = filler.fillAll(location);
+                reply->m_columns.m_number = request->m_language;
+                replaceAlias(columns);
+                int isAmbiguous = cutAmbiguity(columns, ColumnStreet);
+                if (reply->m_columns.m_columns[ColumnCity].m_text[0]) {
+                    if ((unsigned)m_pool->getLowestValue(0) >> 5 & 1)
+                        isFound = alterCity(columns, isAmbiguous);
+                    else
+                        isFound = alterCityRefinement(columns);
+                } else {
+                    isFound = 1;
+                }
+                if ((unsigned)m_pool->getLowestValue(0) >> 6 & 1) {
+                    if (isAmbiguous)
+                        alterStreet(columns);
+                } else {
+                    alterCrossing(columns);
+                }
+            }
+        }
+        reply->m_columns.m_type = isFound ? StateDone : StateFailed;
+        releaseResultMessage(request, sizeof(SLwtLocDescReply));
+        result = 1;
     }
     return result;
 }

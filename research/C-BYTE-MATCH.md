@@ -9754,3 +9754,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   true; error = false; if (second || d) error = true; ... if (error || result)`): its six references put it ahead of
   everything else, which three separate flags can only imitate with a store that leaves code behind. A matched sibling
   with the same call sequence (`startThread` in `HBTimerServerCreate.cc`) shows the shape; look for one first.
+- **A small object in an inner block has its own stack slot in the firmware, ours lands in the freed slot of an earlier
+  temporary** (frame smaller by the object's size): its class has a `const` member (`T *const m_columns;`). GCC never
+  reuses a slot for a type with read-only fields, so no declaration order or scope can imitate it.

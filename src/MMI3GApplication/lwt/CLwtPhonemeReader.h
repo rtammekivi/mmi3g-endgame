@@ -49,7 +49,7 @@ public:
     int setTexts(SLwtPhonemeReply *reply, int country) __asm__("FUN_08f1a9b8");
 
 private:
-    CISLitDatabaseIterator *m_iterator;
+    CISLitDatabaseIterator *const m_iterator;
     CISLitLocation m_location;
 };
 

@@ -12,7 +12,7 @@ public:
     int fillAll(const CLimList &list) __asm__("FUN_08f0fd2c");
 
 private:
-    CISLitColumns *m_columns;
+    CISLitColumns *const m_columns;
     int m_column;
     int m_lastColumn;
 };
