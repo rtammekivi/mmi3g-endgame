@@ -19,6 +19,21 @@ public:
     CGFloatValue operator-(const CGFloatValue &other) const { return CGFloatValue(m_value - other.m_value); }
     CGFloatValue operator*(const CGFloatValue &other) const { return CGFloatValue(m_value * other.m_value); }
     CGFloatValue operator/(const CGFloatValue &other) const { return CGFloatValue(m_value / other.m_value); }
+    CGFloatValue &operator+=(const CGFloatValue &other)
+    {
+        m_value += other.m_value;
+        return *this;
+    }
+    CGFloatValue &operator-=(const CGFloatValue &other)
+    {
+        m_value -= other.m_value;
+        return *this;
+    }
+    CGFloatValue &operator/=(const CGFloatValue &other)
+    {
+        m_value /= other.m_value;
+        return *this;
+    }
     CGFloatValue operator-() const { return CGFloatValue(-m_value); }
     int operator!=(const CGFloatValue &other) const { return m_value != other.m_value; }
     int operator>(const CGFloatValue &other) const { return m_value > other.m_value; }
@@ -176,6 +191,16 @@ protected:
 
 int angleDifference(int from, int to, int *difference);
 
+struct CGPathBox {
+    int m_0[7];
+    short m_width;
+    short m_height;
+    int m_32[3];
+    int m_angle;
+    int m_48[2];
+    int m_isRotated;
+};
+
 class CGPathStepperLinear : public CGPathStepperBase {
 public:
     CGPathStepperLinear();
@@ -193,6 +218,7 @@ public:
     virtual void save();
     virtual void restore();
     virtual int length() const;
+    int moveLabel(const CGPathBox &label, int distance, CGPathPoint *point, unsigned short *const angle, unsigned char flags) __asm__("FUN_08d02028");
 
 private:
     void setDirection(int deltaX, int deltaY);
