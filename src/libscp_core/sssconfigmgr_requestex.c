@@ -71,3 +71,48 @@ int SSSConfigMgr_RequestEx(const char *name, char **list, void **out)
     }
     return ret;
 }
+
+int SSSConfigMgr_Request(const char *name, void **out)
+{
+    unsigned int ret = 0;
+    RqCfg *cfg = NULL;
+
+    if (out == NULL) {
+        ret = 2;
+    } else if (*out != NULL) {
+        ret = 2;
+    } else if (sharedLock == NULL) {
+        ret = sSharedLock_Init();
+    }
+    if (ret == 0 && out != NULL) {
+        ret = 3;
+        if (StarRec_PAL_MutexWait(sharedLock->mutex) == 0) {
+            ret = sSSSConfigMgr_Find(name, &cfg);
+            if (ret == 0) {
+                if (cfg->loaded == 0 && (ret = ConfigMgr_LoadFile(cfg->cfg, name, "*")) < 10) {
+                    switch (ret) {
+                    case 0:
+                    case 5:
+                    case 9:
+                        ret = 0;
+                        cfg->loaded = 1;
+                        break;
+                    default:
+                        break;
+                    }
+                }
+                if (ret == 0) {
+                    *out = cfg->cfg;
+                }
+            }
+            if (StarRec_PAL_MutexSignal(sharedLock->mutex) != 0) {
+                ret = 3;
+            }
+            if (ret != 0 && cfg != NULL) {
+                *out = cfg->cfg;
+                SSSConfigMgr_Free(out);
+            }
+        }
+    }
+    return ret;
+}
