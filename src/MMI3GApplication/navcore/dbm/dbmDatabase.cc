@@ -43,6 +43,8 @@ extern SCrcConfiguration *const s_crcConfiguration __asm__("d_09874968");
 extern const char s_crcDisabled[] __asm__("s_09896a3c");
 extern const char s_defaultLanguage[] __asm__("s_09896aa8");
 extern const char s_noInfo[] __asm__("s_09896acc");
+extern const char s_closeDatabase[] __asm__("s_09896aac");
+extern const char s_databaseLock[] __asm__("d_098975f0");
 
 extern "C" void *memset(void *to, int value, unsigned size);
 extern "C" char *strncpy(char *to, const char *from, unsigned size);
@@ -53,6 +55,10 @@ void setMemoryState(int state) __asm__("FUN_08ec6578");
 int firstLayer(SLayerHeader **header) __asm__("FUN_08ea3f00");
 int secondLayer(SLayerHeader **header) __asm__("FUN_08ea3ecc");
 int getDatabaseInfo(SDatabaseInfo *info) __asm__("FUN_08ec0e5c");
+void stopLoading() __asm__("FUN_08eb1958");
+int closeNames() __asm__("FUN_08281364");
+void stopWatch() __asm__("FUN_08ebe370");
+int closeDatabase(int level) __asm__("FUN_08ec0c44");
 
 void updateCrcs()
 {
@@ -158,4 +164,55 @@ int getDatabaseInfo(SDatabaseInfo *info)
             info->m_maxY = s_dbmFes[i].m_maxY;
     }
     return 1;
+}
+
+int closeDatabase(int level)
+{
+    dbmTrace(&traceDbm, s_closeDatabase, level);
+    if (level <= 1)
+        stopLoading();
+    if (level == 0) {
+        closeNames();
+        stopWatch();
+        resetWatch();
+        return 0;
+    }
+    resetWatch();
+    if (s_isDbmValid) {
+        stopListeners();
+        signalInvalidArea();
+    }
+    lockDatabase(s_databaseLock);
+    enterNav();
+    if (s_isDbmValid) {
+        resetState();
+        resetTargets();
+        s_dbmData->m_generation++;
+        SBlockIterator iterator;
+        initBlockIterator(&iterator, 1, 0, 0);
+        SMemoryBlock *block;
+        while ((block = nextBlock(&iterator)) != 0) {
+            if (!block->m_address && !block->m_data)
+                continue;
+            unsigned char type = block->m_type;
+            if (isEither(type == 2 || type == 3, type == 0))
+                continue;
+            if (block->m_type == 8 || block->m_type == 9)
+                continue;
+            discardBlock(block);
+        }
+        s_loadedLayers = 0;
+        discardBlock(&s_dbmData->m_layerBlock);
+        s_dbmFes = 0;
+        discardBlock(&s_dbmData->m_feBlock);
+        validateDatabase(0);
+        memset(s_dbmHeader, 0, sizeof(SDbmHeader));
+    }
+    initDatabase();
+    leaveNav();
+    unlockDatabase(s_databaseLock, 1355);
+    closeNames();
+    updateCrcs();
+    checkMemory(0, 0);
+    return 0;
 }
