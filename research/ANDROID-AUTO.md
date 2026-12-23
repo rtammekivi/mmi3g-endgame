@@ -2368,7 +2368,7 @@ new session. Service discovery advertises driving status and night always, and l
 | Android Auto sensor | Source | Line |
 |---|---|---|
 | 1 location | `/dev/flexgps` (above, altitude from `hMSL`); else `DSINavigationListener.updateSoPosPosition` (needs the navigation running), altitude from `updateSoHeight` | `POS <lat> <lon>`, `ALT <m>` |
-| 3 speed | `DSICarServiceListener.updateVelocity` in `SysApp` | `SPEED <n>` |
+| 3 speed | `PosPosition.speed` (cm/s) with each position; `DSICarServiceListener.updateVelocity` in `SysApp` instead once it sends a value, which it never did on the car | `POS`, `SPEED <n>` |
 | 4 RPM | `DSICarServiceListener.updateRevolution` in `SysApp` | `RPM <n>` |
 | 6 fuel | `DSICarServiceListener.updateFuelWarning` in `SysApp`: only `low_fuel` (field 3); level and range are not on the HMI side | `FUEL 0\|1` |
 | 10 night | headlights on, the same rule as the stock map's automatic day/night (`switchMapAccordingToExternLight`) | `LIGHT 0\|1` |
@@ -2379,9 +2379,10 @@ new session. Service discovery advertises driving status and night always, and l
 
 - `PosPosition` coordinates are in 2^32 units per 360° (`Util.wgs84ToDegree`); `aad` converts them to degrees × 10^7.
   `POS <lat> <lon> <heading> <speed> <reliability>`: the location's bearing is `heading` (256 steps, taken as
-  counter-clockwise from north as in `Util.computeAbsoluteDirection`), its speed the car's `SPEED`. `PosPosition.speed`
-  (unit unknown) is only logged: `aad` logs `pos: <lat> <lon> heading <h> speed <s> rel <r> car <mm/s>` on the first
-  position and every 60th, to check the heading's direction and the speed's unit against the speedometer.
+  counter-clockwise from north as in `Util.computeAbsoluteDirection`), its speed the car's.
+  `PosPosition.speed` is in cm/s: the values logged on the car (83, 333, 388, 527, 666, 833, 861, 1083, 1111, 1222,
+  1277, 1305) are whole km/h (3 to 47). `aad` logs `pos: <lat> <lon> heading <h> speed <s> rel <r> car <mm/s>` on the
+  first position and every 60th, about every 3 minutes on a drive, so a new speed comes only about every 3 s.
 - `updateSoHeight` is taken as metres: the navigation's info list and map sidebar show it as a `Distance` of n / 1000
   km (`Util.formatHeight`, `GUIInterface.setHeight`); not confirmed on the car.
 - Velocity is taken as km/h (`aad` sends `n` × 1000 / 3.6 mm/s); `MMI3GApplication`'s CarService logs it as a plain
@@ -2421,6 +2422,18 @@ fb returns the same values with the door open and closed), indicators and hazard
 `DSICarComfort` has tyre pressures and temperatures (RDK), but aasdk has no proto for sensor 18 (tyre). GPS
 satellites (sensor 21) and compass (2) are left out: aasdk has no event field for 21, and the location carries the
 bearing.
+
+Drive test (branch `aa-car-data`, all in `/tmp/aad.log`; nothing below is sent to the phone differently yet, except speed):
+
+- Speed: `sensors 0x...` has bit 3 (`0x2015a`) once a position arrived, `pos:` shows `car <10 x speed>`, and the value
+  matches the speedometer.
+- RPM: `car: RPM <n>` at engine off, idle and 3000 rpm. The emulator's 0 or 1 comes from reading MMI3GApplication;
+  no car log has the value.
+- Reverse: `car: APS <0|1>` (`updateAudioParkingSystemActive`, CarService attribute 13) and `ch5: tag 3 ...` (2 =
+  backwards) in R standing, in R rolling, back in D, and with the parking aid button pressed in D.
+- Tag 15: `ch5: tag 15 ...` once a minute, two s16 LE in 0.1 degrees C. Compare with the cluster's outside temperature
+  right after a cold start and 20 minutes later. Logs so far: 28 to 54, the second always 1 to 3 above the first,
+  rising from 51.1 to 54.3 over 20 minutes of one boot.
 
 On the car, check: `/tmp/aad.log` shows `sensors 0x...` per session and, with `ndr` stopped, `gps: fix ...` lines;
 Android Auto's Maps follows the car position (stand still with the phone's own GPS off); whether `SPEED` matches the

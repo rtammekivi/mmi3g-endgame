@@ -73,7 +73,8 @@ extern const char aa_hu_key[];
 #define STAMP_MOD 100000000L
 
 enum { CAR_POS = 1 << 0, CAR_SPEED = 1 << 1, CAR_RPM = 1 << 2, CAR_LIGHT = 1 << 3, CAR_FUEL = 1 << 4,
-       CAR_GEAR = 1 << 5, CAR_ALT = 1 << 6, CAR_MOVING = 1 << 7 };
+       CAR_GEAR = 1 << 5, CAR_ALT = 1 << 6, CAR_MOVING = 1 << 7,
+       CAR_VELOCITY = 1 << 8 };
 
 static struct {
 	pthread_mutex_t aa_lock;
@@ -1163,11 +1164,17 @@ static void *gps_thread(void *arg)
 
 #define CH5_WATCH (1u << 3 | 1u << 6 | 1u << 7 | 1u << 14)
 #define CH5_LOG_MAX 3000
+#define CH5_TEMPERATURE 15
+#define CH5_TEMP_LOG_US 60000000ULL
+#define CAR_LOG_MAX 1000
+#define POS_SPEED_MAX 10000
 
 static void ch5_log_raw(struct ch5 *c)
 {
 	static unsigned lines;
+	static uint64_t temp_us;
 	char hex[CH5_RAW_MAX * 3 + 1];
+	uint64_t now = now_us(NULL);
 	unsigned tag, i;
 
 	for (tag = 0; tag < CH5_TAGS; tag++) {
@@ -1175,7 +1182,10 @@ static void ch5_log_raw(struct ch5 *c)
 
 		if (!(c->raw_changed & bit))
 			continue;
-		if ((c->raw_new & bit) || ((CH5_WATCH & bit) && lines < CH5_LOG_MAX)) {
+		if ((c->raw_new & bit) || ((CH5_WATCH & bit) && lines < CH5_LOG_MAX) ||
+		    (tag == CH5_TEMPERATURE && now - temp_us >= CH5_TEMP_LOG_US)) {
+			if (tag == CH5_TEMPERATURE)
+				temp_us = now;
 			for (i = 0; i < c->raw_len[tag]; i++)
 				snprintf(hex + i * 3, 4, " %02x", c->raw[tag][i]);
 			hex[i * 3] = 0;
@@ -1247,6 +1257,26 @@ static void *ch5_thread(void *arg)
 	return NULL;
 }
 
+static void hmi_pos_speed(long cms)
+{
+	if (g.car_have & CAR_VELOCITY || cms < 0 || cms > POS_SPEED_MAX)
+		return;
+	g.speed_mms = (int)cms * 10;
+	g.car_have |= CAR_SPEED;
+	if (g.aa)
+		aa_set_speed(g.aa, g.speed_mms);
+}
+
+static void car_log(const char *key, long v)
+{
+	static unsigned lines;
+
+	if (lines < CAR_LOG_MAX) {
+		logmsg("car: %s %ld", key, v);
+		lines++;
+	}
+}
+
 static void hmi_pos(const long *v)
 {
 	static unsigned long n;
@@ -1255,6 +1285,7 @@ static void hmi_pos(const long *v)
 
 	if (!lat && !lon)
 		return;
+	hmi_pos_speed(v[3]);
 	if (!n++ || !(n % 60))
 		logmsg("pos: %d %d heading %d speed %ld rel 0x%lx car %d mm/s (%lu)", lat, lon, heading, v[3],
 		       (unsigned long)v[4], g.car_have & CAR_SPEED ? g.speed_mms : -1, n);
@@ -1305,15 +1336,19 @@ static void car_line(const char *line)
 		if (g.aa)
 			aa_set_driving(g.aa, g.driving);
 	} else if (!strcmp(key, "SPEED")) {
+		car_log(key, v[0]);
 		g.speed_mms = (int)(v[0] * 2500 / 9);
-		g.car_have |= CAR_SPEED;
+		g.car_have |= CAR_SPEED | CAR_VELOCITY;
 		if (g.aa)
 			aa_set_speed(g.aa, g.speed_mms);
 	} else if (!strcmp(key, "RPM")) {
+		car_log(key, v[0]);
 		g.rpm = (int)v[0];
 		g.car_have |= CAR_RPM;
 		if (g.aa)
 			aa_set_rpm(g.aa, g.rpm);
+	} else if (!strcmp(key, "APS")) {
+		car_log(key, v[0]);
 	} else if (!strcmp(key, "FUEL")) {
 		g.low_fuel = v[0] != 0;
 		g.car_have |= CAR_FUEL;

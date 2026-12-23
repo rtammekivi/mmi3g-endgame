@@ -676,6 +676,9 @@ HMIApplication {
     }
 
     public void updateAudioParkingSystemActive(boolean bl, int n) {
+        if (n == 1) {
+            AndroidAutoLink.parkingAid(bl);
+        }
     }
 
     public void updateServiceCapabilities(SServiceCapabilities sServiceCapabilities, int n) {
