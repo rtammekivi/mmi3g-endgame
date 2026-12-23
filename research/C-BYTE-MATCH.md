@@ -10616,3 +10616,20 @@ from the final code.
   source: swap the `if`/`else` arms so the source order of the blocks fits, before touching locals.
 - A large `switch` with registers off in every case: score all moves of one `case` and all arm swaps by script (about 100
   compiles, under a minute) before reading any single case.
+- **Parameter spills out of order or a stack parameter spilled at entry:** before `const int`, try a reference. `const T &`
+  and `T &` parameters count as unchanging just like `const` ones, and object parameters mostly are references (GCC 3.4;
+  `CG25DNamingCtrl::doNaming`, `CGDrawJob::drawSegments`).
+- **Words copied load, store, load, store, where ours loads them all first** (or one tie swapped in a row of member
+  copies): the member is an array. `m_words[0] = other.m_words[0]; ...` keeps the order that `m_a = other.m_a; ...` through
+  a `const` reference loses (`CGDrawRouteId`, `CGMapTransform`).
+- **Arguments of a call load in the wrong order:** put the object's data pointer in a local inside an inline wrapper
+  (`const Data *data = m_data; return read(data, element, ...);`): it is then read before the other arguments.
+- **`add #N,r15` right after a call and before its result is copied:** an inline function wraps the call.
+- **Registers off in a sort of three pointers:** write the full `if`/`else if`/`else` chain with every order spelled out
+  instead of nested corrections of a default (`CGGRFixedTriangleRasterizer::fill`).
+- **A `double` constant shared by two expressions across calls** (one call-saved register pair): it is a non-`const` local
+  `double pi = ...`; written as a constant it is loaded each time. Declared after the first `float` was widened, the load
+  also falls behind the mode switch (`CGMapProjection::toMap`).
+- **`neg; cmp/pz; bf.s; shad; mov; shad`:** the shift stands in both arms, `d < 0 ? -d >> 12 : d >> 12`.
+- **A counting loop after `new T[n]`:** `T` has an empty constructor of its own; a struct without one leaves no loop.
+- A check that reports `differs` with no differing line has a wrong symbol, constant or offset.

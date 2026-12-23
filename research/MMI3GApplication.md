@@ -2791,8 +2791,9 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     first the original loads `nameCount` into `r2` before the `fv` test and fills the `bt.s` slot with it. Ruled out:
     `while`, `do`, scoped counters, swapped tests, 30 flags.
   - `092ad074`, `092ad08c`, `09255f98`: float member copies; GCC moves the first load above the `r14`/`pr` pushes.
-  - `0936bba4`, `09275f3c`, `0932ce24`, `0932cf28`: float stores at two offsets the original reaches from a second
-    base register (`mov r4,r1; add #16,r4; add #12,r1`), ours walks one pointer (all 24 orders for `0932ce24`).
+  - `0936bba4`, `09275f3c`: float stores at two offsets the original reaches from a second base register
+    (`mov r4,r1; add #16,r4; add #12,r1`), ours walks one pointer. `0932ce24` and `0932cf28` had the same and match
+    with the matrix elements written through an inline `float &at(row, column)`.
   - `V2` `operator-`/`operator==` (`09275ddc`, `09275f04`), `V3` `dot`/`operator-`/`operator+`/`normalize`
     (`093c750c`, `093c7390`, `093c746c`, `093c75f8`): the original loads the right operand first; 3 to 7 lines
     apart after about 12 forms.
@@ -5756,3 +5757,24 @@ Differences are the number of instructions of the best draft that differ. The fl
   the first arm (limits at 4, size at 24), and most other lines are offsets that follow from it. The top also sets `r12` to 0 before the branch, which the
   second arm stores into its size. Settled: the counters set after `displaySize`, the display area as a pointer passed to inline tests returning `int`,
   `first` as two ints, one `m_signs` reload before the three loops. Ruled out: strict aliasing and seven other flags.
+- Map viewer 0932....-0934.... (`mapviewer/`, `-Os` flags of the neighbouring files):
+  - `0932d35c` (`CGGR2DFramebufferBackendFloat::drawElements`): 57 lines, register numbers only.
+  - `093358c0` (`CGMapProjection::direction`, class in `CGMapProjection.h`): 14 lines, one cause: the original computes the
+    address of the pitch matrix after the pitch angle, ours before. Ruled out: rotation classes, functions returning the
+    matrix, named matrices, `Pi` in a local, reference and `const` parameters.
+  - `CGGR25DFramebufferBackendFixed`: `09328f04` (`loadMatrix`) 4 lines, one swap before the last `set`; `09329410`
+    (`translate`) has `r9`/`r10` swapped between `this` and the factor; `09329488`, `09329600` (clipping) keep the clip
+    codes in stack slots, about 78 and 130 lines; `09329784` (`drawLine`) about 10; `0932a318` (constructor) about 41.
+  - `0932d06c` (float triangle fill, twin of `CGGRFixedTriangleRasterizer`): 142 lines; the original reads the points' `y`
+    again after the clip codes, ours shares the loads. The codes are `(x < left ? 1 : 0) | ...` in an inline function.
+  - `0933878c` (`CGDrawJob::createStreetLayers`): 10 lines. The style copies read the border colour into a `const` local
+    first and store it before the colour; the first and third copy then match, the second has `r2`/`r3` swapped.
+  - `09337758` (`CGDrawJob::findSplitPoint`): 35 lines, `r10`/`r11` swapped between the tile and the split position, the
+    rest follows. The helpers are in `CGDrawJob.h` (`locate`, `readPoint`), the outputs are references.
+  - `0933b5a4` (`CGDrawJob::processTileInfo`): 59 lines; the sum `right` gets a stack slot instead of `r9`.
+  - `0933fbc4` (`CGProvider::updateArea`): about 200 lines; the original spills `this` and keeps `box.add` in `r13`.
+  - `093438d8` (`CGRouteData` blockage markers): 74 lines; the original computes `this + 0x18c` again and has the entry
+    and index registers swapped.
+  - `09347aa0` (`CGSurfaceData` constructor, class in `CGSurfaceData.h`): 8 lines; the client cast of `self()` stays in
+    `r0` until after the null test. Ruled out: casts, inline accessors, a reference parameter of the timer.
+  - `0934abcc` (`CGTmcData::printEvent`): 1 line; the loop end reads the point count through `@r11`.
