@@ -722,6 +722,7 @@
 080a0f60 src/SSSProcess/starrec/EncoderWav_Destroy.c
 080a1088 src/SSSProcess/DecoderANS_FireCallback.c
 080a10c0 src/SSSProcess/starrec/DecoderAns_Close.c
+080a11c0 src/SSSProcess/starrec/DecoderAns_Thread.c
 080a1704 src/SSSProcess/starrec/DecoderAns_Create.c
 080a18c8 src/SSSProcess/starrec/DecoderAns_Start.c
 080a1b30 src/SSSProcess/starrec/DecoderAns_ReadHeader.c
