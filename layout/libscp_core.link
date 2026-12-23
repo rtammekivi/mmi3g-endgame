@@ -341,6 +341,7 @@ object cfgowner_drain .text 000160c4 00016138
 object cfgdata_free .text 00016138 000161f8
 object strstore_sendall .text 000161f8 000162b4
 object decollator_setcb .text 000162b4 000162d8
+object hostagent_sendmsg .text 0001644c 00016584
 object msgqueue_pump .text 00016bac 00016c4c
 object cdchannel_wake .text 00016c4c 00016c98
 object hostagent_setsamhandle .text 00016dd0 00016df0
