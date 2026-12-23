@@ -12,10 +12,14 @@ struct SMemoryArea {
 enum { MAX_TABLES = 100 };
 
 struct STableMemory {
-    int m_0[11];
+    int m_firstMagic;
+    int m_version;
+    int m_8;
+    SMemoryBlock m_tail;
     SMemoryBlock m_locations[MAX_TABLES];
     SMemoryBlock m_positions[MAX_TABLES];
     SMemoryBlock m_borders[MAX_TABLES];
+    int m_lastMagic;
 };
 
 struct SMemoryCursor {
