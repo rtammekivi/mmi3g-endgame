@@ -290,6 +290,7 @@ object keylist_lookup .text 0000e0f8 0000e1b8
 object configmgr_numvalueelems .text 0000e264 0000e320
 object chain_append .text 0000e320 0000e3a0
 object chain4_append .text 0000e3a0 0000e428
+object config_add .text 0000e428 0000e598
 object config_removeentry .text 0000e598 0000e6a0
 object config_removesection .text 0000e6a0 0000e7bc
 object config_dropentry .text 0000e7bc 0000e980
