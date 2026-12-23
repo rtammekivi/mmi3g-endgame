@@ -6,10 +6,18 @@
 extern "C" __SIZE_TYPE__ strlen(const char *text);
 extern "C" char *strncpy(char *target, const char *text, __SIZE_TYPE__ size);
 char *hbStrcpy(char *target, const char *text) __asm__("FUN_08048cd0");
+int readNameType(const char **name, unsigned char version) __asm__("FUN_09250484");
 
 extern const CGnTraceContext traceCopyName __asm__("d_099f45c0");
 extern const char s_lengthInRange[] __asm__("s_099f44e4");
 extern const char s_lengthOutOfRange[] __asm__("s_099f44f8");
+
+const char *SGdbTileElement::getName(const CGdbTileElements *const elements, char &type) const
+{
+    const char *name = getText(elements);
+    type = name ? readNameType(&name, elements->m_version) : 0;
+    return name;
+}
 
 char *SGdbTileElement::copyName(const CGdbTileElements *elements, int language, char *name, int size, char &type) const
 {

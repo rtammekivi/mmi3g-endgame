@@ -6,6 +6,8 @@
 #include "CGdbTileElements.h"
 #include "CTileAccessor.h"
 
+struct SGdbMapPoint;
+
 struct SGdbRouteVector {
     int m_0;
     int m_x;
@@ -25,6 +27,7 @@ struct SGdbRouteContent {
 struct SGdbRouteLine {
     enum { RouteVectors = -1, RoutePoints = -2 };
 
+    unsigned short getEnd() const __asm__("FUN_08cba868");
     int hasVectors() const { return m_element == RouteVectors; }
     int hasPoints() const { return m_element == RoutePoints; }
     int hasElement() const { return m_element >= 0; }
@@ -46,8 +49,18 @@ public:
     const SGdbRouteLine *getLine(unsigned index) const __asm__("FUN_09250a28");
     int getPoint(unsigned index, int *x, int *y) const __asm__("FUN_09250b14");
 
-    int m_0[7];
-    unsigned short m_28;
+    int isConnected(unsigned index) const __asm__("FUN_09250bbc");
+    unsigned getFirstUnconverted() const { return static_cast<unsigned short>(m_firstUnconverted); }
+    unsigned getFirstVector() const { return m_firstVector; }
+    unsigned getEndVector() const { return m_endVector; }
+    int isUnconverted() const { return m_firstUnconverted != -1; }
+
+    int m_0[4];
+    int m_isOutdated;
+    int m_20;
+    short m_firstUnconverted;
+    unsigned short m_firstVector;
+    unsigned short m_endVector;
     unsigned short m_numberOfLines;
 };
 
@@ -61,6 +74,8 @@ public:
     unsigned short readNumberOfPoints(unsigned elementIndex) const __asm__("FUN_0924dd34");
     unsigned short copyPoints(unsigned elementIndex, unsigned short first, unsigned step,
                               IPointsReceiver &receiver) const __asm__("FUN_0924ddf8");
+    int findPosition(unsigned vectorIndex, STilePoint &position, unsigned short &line, unsigned short &first,
+                     unsigned short &last, SGdbMapPoint *mapPosition) const __asm__("FUN_0924e6ec");
 
     int m_4;
     const void *m_tile;

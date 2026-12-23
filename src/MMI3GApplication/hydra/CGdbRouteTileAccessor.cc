@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/hydra */
-/* asmtree-syms: abs=0x0804cdac */
+/* asmtree-syms: _ZN13CTileAccessorC2Ev=0x093c2ef8 _ZTV21CGdbRouteTileAccessor=0x099f3cd8 _ZN21CGdbRouteTileAccessorC1EPKvPK16CGdbTileElementsPK21CGdbRouteTileElementsPK16SGdbRouteContent=0x0924d734 abs=0x0804cdac */
 #include "CGdbRouteTileAccessor.h"
 
 int absolute(int value) __asm__("abs");
@@ -14,6 +14,13 @@ extern const char s_success[] __asm__("s_099f3f48");
 extern const char s_noPoint[] __asm__("s_099f3f50");
 extern const char s_false[] __asm__("s_099f3f80");
 extern const char s_unknownLine[] __asm__("s_099f3f88");
+
+CGdbRouteTileAccessor::CGdbRouteTileAccessor(const void *tile, const CGdbTileElements *elements,
+                                             const CGdbRouteTileElements *routeTile, const SGdbRouteContent *const route)
+    : m_tile(tile), m_elements(elements), m_routeTile(routeTile), m_route(route),
+      m_numberOfElements(routeTile->m_numberOfLines)
+{
+}
 
 int CGdbRouteTileAccessor::readForm(unsigned elementIndex) const
 {
