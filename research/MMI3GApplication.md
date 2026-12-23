@@ -2508,6 +2508,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - `082caf38` (reads a crossing from the route): all blocks and calls are known, frame and stack slots agree. The original keeps the
   reader object in `r13` and the route position on the stack; ours does the reverse as soon as the address of the tree's own way gets
   its slot, without that slot 228 lines differ. Separate counters for the tree and the way loops and `short` helpers are needed.
+  A later draft gets the reader into `r13` with the frame intact, about 360 lines left: one `position` for all three loops, a
+  pointer walk in the first fork loop, a `lanesOf(&m_tree.m_way)` helper in both switches, a `bool isRoad` in the two arm loops,
+  sequential `if`s for `from` and the flag test written out as `(m_flags & 7168) == 5120`. Reader and position are one reference
+  apart in the allocator. Left: the value of `start` in `r0` against `r1`, slot address forms, the argument order of the counter
+  way read, the way id as a direct member and the first `to` kind test, which the original branches on.
 - `082c0418` (what the cluster shows as speed display): about 19 instructions left. At the entry the original computes the index
   address, the flags address and the mask before the mask test; in the totals switch cases 1 and 2 go through a second pointer
   register (`r11`) beside `r10`. Closest with an inline `isPendingAt(&s_flags, &status->m_index)`, a `data` pointer for the
@@ -4608,7 +4613,9 @@ Lines that differ in the best draft are in brackets.
 Parked functions, each complete in logic; the differences are what is left after the tries named.
 
 - `0829df80`: which of two globals sits in `r13`. `08298c68`: `bt L` against `bt.s L; cmp/eq r10,r8`. 32 flag combinations on both.
-- `0829e4ac`: `bf.s L; mov #3,r5` against `bf L`. `0829d470`: load and copy order of a short count.
+- `0829e4ac`: `bf.s L; mov #3,r5` against `bf L`. `0829d470`: load and copy order of a short count: the original loads
+  the count, sign extends it and copies it to `r6`, the mask result is in `r3`. A `volatile` count gives the extension but not the
+  copy; count and index types, an inline `size()`, mask forms, parameter types and loop forms (450 combinations) stay at 19 lines.
 - `082b5e74` (`r3` and a reload against `r10`), `082b044c` and `082b063c` (`r8`/`r9`), `082b3f74`: register allocation only.
 - `0829bb60`: `mov #-1,r0` in the first branch's delay slot. `0829be48`: 12 lines. `0829dd64`: the third `isScoutRunning` call does not
   share `r9`. `082a1a10`: 7 lines. `082a1c28`: 46 lines, the address of the route list getter.
@@ -4616,7 +4623,9 @@ Parked functions, each complete in logic; the differences are what is left after
   home. `08295fec`: `xor #1` on a member-pointer test.
 - `0829cd70` (store against address load, 6 lines), `082a6ab8` (delay slot), `082b0178` (result checked twice, 3 instructions).
 - `082b005c`: order of two moves. `082bba4c`: `subc; add` against `mov #-1; negc`. `082b5d20`: a mask in place of a
-  branch. `082afc48`: the `return 0` block is not merged.
+  branch. `082afc48`: the `return 0` block is not merged: the `!news` test jumps over a
+  `bra` to the epilogue with `add #12,r14` in its slot, ours shares the label of the other returns. One result variable for the first
+  three returns and one combined condition in three groupings change nothing.
 - `082bb208` (send arrival): the original shares the address of `state->m_id` in `r3`; 13 lines. `082a86c0` (announce destination): argument
   order and the slot of `announcement = 15`; 37 lines. `08296fc0` (find junction): frame 4 bytes too large.
 - `082a570c` (announce next): the tail only; the original keeps `add #-4,r15` in the slot, ours `mov #0,r0`. Ternary, `else`, result variable and
