@@ -10928,3 +10928,18 @@ from the final code.
   `mov #96,r0; @(r0,r15)` (multicored `udp_timeout`).
 - A call result copied to another register before use (`mov r0,r1`) is assigned to a local set several times
   (`len = strlen(...); text[len + 10] = 0;` with `len` holding other results before); the nested call keeps `r0`.
+- A loop that keeps several hoisted constants in call-saved registers (a function address, `&global + n`): their
+  order is the order of the sets before the loop. gcse's PRE moves all of them to the entry edge, cprop puts plain
+  constants back into the loop (not a call's address, which local copy propagation rewrites first; uses inside a
+  `movua` `sign_extract` are skipped), and loop.c hoists those again behind the PRE one, which then lives longest and
+  gets the last register. All of them in body order means PRE left the loop alone: the value was not computed on
+  every path from the loop header (`-da`, `.gcse` "PRE/HOIST" and `.loop` "moved to"; dev-sysregs `fpga_attach`).
+- A `ret = 0` written last in a loop body lands in front of the loop end note, and the code after the loop is
+  scheduled behind the first insn that follows the note (`mov.l addr,r2; mov.l @r2,r1; mov r12,r0`). With the result set after the loop (`if (vaddr != MAP_FAILED) ret = 0;`, which is threaded away) the
+  copy comes first (`mov r12,r0; mov.l @r2,r1`).
+- `for (;;)` under an `if` that guards it turns "phony" in loop.c (`.loop` dump) and nothing is hoisted; with the
+  test inside the loop the hoists stand before the entry test.
+- A call-saved register left unused until late while a value sits in the caller-saved register below it (`r7`, then
+  `r8` free) is a 64-bit pseudo whose high word died. A high word that is `mov #0` with only low words loaded means
+  both operands are zero-extended 32-bit values. Casts in the expression fold to a 32-bit compare; 64-bit locals
+  keep it (multicored `io_close_ocb`).

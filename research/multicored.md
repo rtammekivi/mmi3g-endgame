@@ -20,11 +20,16 @@ Halfwords that differ in brackets.
 
 - `starter_expand` `0804e640` (119), `starter_start_pending` `0804f080` (138): drafted, registers and block order
   differ.
-- `io_close_ocb` `08053a20` (119): the 64-bit inode compare reads its zero high word before channel and connection.
-  Needed: a separate error variable for the early return. The channel test is a 64-bit compare whose high words are
-  both constant zero (`mov #0,r4`, `mov #0,r2; cmp/eq r4,r2`) with only the low word of the inode and of
-  `channel_mask` loaded, and the inode's low word is loaded a second time for `channel`: a 32-bit `&` widened before
-  the compare. A cast in the expression folds to a 32-bit compare, an `unsigned long long` mask loads its high word.
+- `io_close_ocb` `08053a20` (60 of 176, 16 halfwords short): found so far: the lock result is its own variable with
+  an early return (`err = attr_list_lock(conn); if (err != 0) return err;`, it stays in `r0`), `ret` is only the
+  `iofunc_ocb_detach` result. The channel test is a 64-bit compare of two zero-extended 32-bit values: the firmware
+  loads the inode's low word twice (`r7` for the test, `r10` for `channel`), keeps `r8` free until `attr` (the
+  test's value is a 64-bit pseudo in `r7`/`r8` whose high word is never set), and has `mov r7,r1; and r3,r1;
+  mov #0,r2`. Closest: `unsigned long long inode = (unsigned int)ocb->attr->attr.inode;` and `unsigned long long
+  mask = channel_mask;` declared after `conn` and `channel`, tested with `(inode & mask) == 0x44000000`. Open: ours
+  keeps the high `and` (`mov #0,r2; and r4,r2`) and loads the mask into the result register, so `r8` stays usable
+  and `r12` is not needed. Ruled out: casts inside the expression (they fold to a 32-bit compare), a 32-bit `&`
+  stored in a 64-bit local, a 64-bit `channel`, operand order of the `&`.
   The tail is `iofunc_close_ocb` written out (`iofunc_attr_lock`, `iofunc_ocb_detach`, the mount's `ocb_free` or
   `iofunc_ocb_free`, `iofunc_attr_unlock`).
 - `attr_list_read` `08054820` (259), `log_next_buffer` `08042ee0` (170, loop placement), `get_next_outbuff` `08050360`

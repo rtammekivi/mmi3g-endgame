@@ -21,11 +21,19 @@ The C is committed but not in `layout/dev-sysregs.cobjects`.
 
 - `bcmu_attach` (`0x08041b60`, `bcmu.c`): 1/160, `movua.l @r3+` for `movua.l @r3`, the compiler's `movua.l` pattern
   (`dev-i2c-hbfpga.md`). Identical with the diagnostic build. Packed views, bit-fields and 64-bit locals are worse.
-- `fpga_attach` (`0x08046d00`, `fpga_attach.c`): 7/208 around the unaligned BAR read, 2 with the diagnostic build.
-  The loop keeps three hoisted values: the address of `mmap_device_memory` and the addresses of both BAR halves (the
-  high one unused). The firmware gives them `r9`, `r10`, `r14` in that order, ours the halves first (`r9`, `r10`) and
-  the function last: gcse hoists all three, cprop puts the two constants back and loop.c hoists them again behind the
-  function address, which then has the longest life. Ruled out: a cast, operand order, two statements, no `phys`.
+- `fpga_attach` (`0x08046d00`, `fpga_attach.c`): 7/208, 5 with the result set behind the loop (`vaddr = MAP_FAILED`
+  first and `if (vaddr != MAP_FAILED) ret = 0;` after it, or a `goto` past `ret = 0`): the firmware's `mov #0,r12`
+  comes behind the loop end note, so the scheduler does not hold `mov r12,r0` back behind the `pci_handle` load.
+  Left: the loop keeps three hoisted values, the address of `mmap_device_memory` and of both BAR halves (the high one
+  unused). The firmware gives them `r9`, `r10`, `r14`, function first; ours the function last (`r14`). gcse's PRE puts
+  all three on the loop's entry edge, cprop puts the two constants back into the loop (local copy propagation skips
+  uses inside the `movua` `sign_extract`, but rewrites the call), and loop.c hoists them again behind the function
+  address, which then lives longest and is allocated last. The firmware's order needs loop.c to hoist all three (body
+  order: halves, then function), so the function address was not anticipated at the loop header during gcse.
+  `for (;;) { if (area == NULL) break; ... }` does that and gives the firmware's registers, but then the hoisted code
+  stands before the entry test and the `ret` test stays (92). Ruled out: a cast, operand order, two statements, no
+  `phys`, `-g`, locals declared in the loop, for/do/while with the test rolled to the end (all the same), `for (;;)`
+  under `if (area != NULL)` (the loop turns phony: nothing is hoisted), the same loop in an else branch, the call in the loop condition.
 - `dma_error_thread` (`0x08044180`, `dma_error.c`): 916/1360 by position, because the blocks move; the code of most
   blocks is equal. The CPU lookup is an inline function returning the entry, and the mapping code stands once per CPU.
   Open: the lookup loop keeps an index and a pointer (`@(r0,r6)` and `r7`), the order of the error blocks. A local

@@ -18,19 +18,23 @@ behind the asm-first link (ld 2.16.1, `hashorder split`, `--gc-sections`).
 
 ## Parked
 
-- `0804433c` isVideoLayerMoved: 4 instructions off. The original keeps a separate last `mov #0,r1` block behind a plain
-  `bf.s` with `add #64,r2` in the slot; ours puts the `mov #0` in the slot. Ruled out: a result variable (with and
-  without init), a missing else, else-if against separate ifs, the place of the null check.
-  A second predecessor of the final return (a last arm that falls into it) gives the separate `mov #0,r1` block, but
-  then the arms before it change.
-- `08044424` getVideoLayerPosition: the logic matches, 29 instructions off, only in where the `return -1` blocks after
-  the loops sit. Ruled out: a function-level index, a position variable, an inline helper, breaks.
+- `0804433c` isVideoLayerMoved: 21 of 88 halfwords. The original keeps a separate last `mov #0,r1` block behind a
+  plain `bf.s` with `add #64,r2` in the slot; ours puts the `mov #0` in the slot: ifcvt hoists the final `return 0`
+  when it has one predecessor. Empty arms for chips 3 and 6 that fall into it give the separate block, but then the
+  result moves to `r0` (60 of 90). Ruled out: a result variable (with and without init), a missing else, else-if
+  against separate ifs, the place of the null check, every mix of explicit `return 0` and fall-through in the chip 3,
+  chip 4 and chip 6 arms, the EMP test as `!= 2` around the arm or `== 2` with a return.
+- `08044424` getVideoLayerPosition: the logic matches, 129 of 146 halfwords at best, in where the `return -1` blocks
+  after the loops sit and in the counters: the firmware has a different register per loop (`r1` in the first loop,
+  `r7` in the EMP loop, `r3` later), so each loop has its own counter. Ruled out: a function-level index, a position
+  variable, an inline helper, breaks, a block-local `unsigned i` per loop.
 - `0804636c` calculateBounds: the logic matches, register allocation differs (original: node r10, y1 r11, x2 r12, w r13,
   h r6 spilled around the settings lookup, count and x1 on the stack; ours has count in r6 and node on the stack).
   Ruled out: declaration order, w/h order, `count = 1` against `++`, for against while, `continue`, split guards.
 - `08042714` dataWriteHandler: 5 halfwords off. The original ends the buffer with the zero register that initialised
-  `rest`; ours reuses the known-zero xtype. Ruled out: declaration order and dead zero initialisers, switch or a
-  variable for the xtype test, char and int zeros.
+  `rest` (`r10`); ours reuses the known-zero xtype: for a constant in a narrower mode cse takes the newest register
+  of the equal class. Ruled out: declaration order and dead zero initialisers, switch or a variable for the xtype
+  test, char and int zeros, `xtype & MASK` without `!= NONE`, `rest = NULL` as a statement at three places.
 - `0804e6f4` parseOption: 23 instructions off. The original keeps the character in r0 (tested again after the skip loop)
   and returns -1 through r1; the first test of the name scan and the order of the zero and pointer copies in the lookup
   loop differ. Ruled out: `||` against separate guards, while/for/break loops, a switch on the delimiter, an entry
