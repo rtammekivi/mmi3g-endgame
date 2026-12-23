@@ -10617,3 +10617,7 @@ from the final code.
   `ret` instead of the newest zero result.
 - Compare block order `cmp/eq big; bt A; tst; bt B; A: ...; default` for a result tested against two constants is a
   `switch` (cases sorted by value), not an `if`/`else if` pair.
+- **Two tests merged into `negc`/`movt` arithmetic where the original branches on each**: the checks were nested
+  `if (a) if (b) if (c) { ... }` with a result code set between them, not one `a && b && c`.
+- `cmp/eq rA,rB` against `cmp/eq rB,rA` on a field and a call result follows the source operand order
+  (`msg->nbytes != call()`).
