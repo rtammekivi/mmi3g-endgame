@@ -9637,3 +9637,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   live length from the first assignment. `int count; unsigned position = 0; count = 0;` gives `count` the lower
   number and both the same length (56 insns each; `int count = 0;` first makes it 58 against 54, the other order
   hands the tie to `position`). Declaration order alone cannot produce this, so searches over orders miss it.
+- Two member addresses in swapped callee-saved registers, with equal references on both sides: look at where each address
+  is born. `m_registry.interface(CHBThreadAddress(hbThreadId(), index))` computes `&m_registry` before the argument's two
+  calls; an inline `interfaceOf(const CHBThreadAddress &address, const CHBComponentRegistry &registry)` taking the object
+  as its last parameter computes it after them, which shortens its life by those insns and lifts its priority over the
+  other address. sched2 hoists the `mov`/`add` back to the block top, so the final code does not show the order.

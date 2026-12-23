@@ -3967,10 +3967,6 @@ Parked functions, with the best attempt and what was ruled out:
 - `08071a84` (`CHBProxyMux::proxy(name, known)`): the format string of the failed check and the index searched for in the other
   arm have separate stack slots (268 byte frame), ours share one (256); `known` is tested without `extu.b`, which only
   `(address == noThread) ^ 1` gives. 30 forms tried (temporaries, early return, inline report and lookup helpers).
-- `08072de0` (`CHBComponentMux`, load a component by index): equal instructions, but the addresses of `m_components` and
-  `m_registry` get r12/r13 the other way round. Ruled out: references for either list, inline accessors, early returns.
-  Retry 881e: 216 more forms keep the swap (a count local, `!(index > 0 && index < count)`, the component tested
-  without a local or through a reference, name locals for the two error traces, `count() <= first`).
 - `08073024` (`CHBComponentMux::receive`): 37 lines off; the firmware keeps the event name in r13 across `load` and spills
   the application name, ours the other way round.
 - `08073264` (`CHBComponentMux`, install a component): the firmware keeps the found index in r12 and rebuilds the address of
