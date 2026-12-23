@@ -73,7 +73,8 @@ firmware file.
   and `a = h->in` inside the first test (`(q->filter != 0) & ((a = h->in) > b)`), with both smoothing calls written
   out. r1 has to be live across that load: something read before it and kept in a register. Ruled out: both rates at
   their declarations or both in the test (50 to 70 differ), a separate local for the input rate, `volatile` or `int`
-  rate fields, an inline smoothing helper.
+  rate fields, an inline smoothing helper, the input rate at its declaration with the output rate read in the test
+  (the mirror image, 6 differ).
 - `FUN_0002480c` (error code to text): size right, 25 halfwords differ. The firmware sets `len` to 1 at the entry
   (`mov #1,r8`) and masks `sub` with that register (`and r8,r9`), `found` gets its own `mov #1,r0`, and the frame has
   `found` at 8, `fatal` at 12 and `text` at 16. Ruled out: `len = 1` at the declaration with `len = strlen + 1` or
@@ -105,9 +106,15 @@ firmware file.
   firmware keeps `s0`, `s1` and the walking pointer in the frame, the counter in r0, `s2` r4, `d1` r5, `s3` r8, `p0`
   r9, `d2` r13; the natural statement orders give a frame of 112 instead of 116 for every declaration order, only
   scrambled orders reach 116.
-- `StarRec_CC_InputProcessing` (`0x2b54c`) and `StarRec_CC_OutputProcessing` (`0x2c9c4`): early drafts had 2541 of 2620
-  and 2479 of 2584 halfwords, made before the `volatile` and `long long` fields of `cc.h` and the function-scope log
-  buffers of `cc_log.h` were known. Draft them again from the firmware with those.
+- `StarRec_CC_InputProcessing` (`0x2b54c`): a draft from the firmware with `cc.h` and `CC_LOG` has the firmware's
+  frame (1472 bytes) and 2722 of 2620 halfwords; nothing in it is matched yet. Read from the firmware: an empty
+  `for (i = 0; i < c->n; i++)` loop ahead of the first log line; `ch = c->ch` and `n = c->n` are locals in the frame;
+  the overrun count, the loop indices `i`, `j`, `k` and the eight out-parameters of the SRC calls live in the frame;
+  the reference channel is found by an inlined helper that returns -1 when no channel has `w56` set; the reinit and
+  the adjustment passes walk the channels downwards (`for (j = n - 1; j >= 0; j--)`) and the first one leaves both
+  loops with `i = 2; j = -1`; the frequency retry is a `do { ... } while (rc != 0)` around `StarRec_SRC_Read_setParam`.
+- `StarRec_CC_OutputProcessing` (`0x2c9c4`): not drafted again; an early draft had 2479 of 2584 halfwords, made before
+  the `volatile` and `long long` fields of `cc.h` and the function-scope log buffers of `cc_log.h` were known.
 
 ## Build facts for C objects
 
