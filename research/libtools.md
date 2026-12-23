@@ -72,10 +72,6 @@ firmware file.
   scheduled in another order.
 - `FUN_0002480c` (error code to text): size right, 25 halfwords differ: the frame slots of `fatal` (12) and `text` (16)
   are swapped, which reorders the prologue, and the firmware moves `text` through r0.
-- `FUN_000345f8` (ANS bit reader): 237 of 238 halfwords, 31 differ: the firmware has `acc` in r5 and the `h->left`
-  temporary in r7, ours the reverse, and `mov #1,r8` in another slot. `cnt = 1` before the refill, a `next` local, an
-  unsigned `acc` and declaration order had no effect, nor had `volatile` on
-  `left` or `nbits`, presetting `acc` or `cnt++` in place of `cnt = 1`.
 - `StarRecSML_GetColumnSubentries` (`0x1f344`): 182 halfwords differ. The firmware keeps `out` and the status in the
   stack struct next to the two `GetColumnDataByName` results and reloads them.
 - `FUN_00012c10` (SCF): 131 halfwords differ. The firmware keeps the `added` flag and the key array pointer in stack
