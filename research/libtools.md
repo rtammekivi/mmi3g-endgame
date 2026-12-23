@@ -52,11 +52,6 @@ generated from the firmware file.
   stub: `@half` ranges of the firmware body with every PLT `bsrf` word written as
   `.long <sym>@PLT-(<fn>+<bsrf address+4-fn start>-(.))` and every GOT slot load word as `.long <sym>@GOT`, because a
   raw word no C code references would drop its PLT entry or GOT slot and shift the image. Parked and unmatched:
-  `FUN_00027568` and `read_ni1` (non-tail wrappers: the firmware calls through `bsrf` and returns, ours ends in a GOT
-  `jmp` for every `return f(...)`, `void` caller, `volatile` or cast form tried), `FUN_0002773c` (trailing-space trim:
-  the firmware enters the first loop through `bra` into its bottom test and copies with a separate `dt` counter;
-  ours duplicates the loop header and shares the counter), `FUN_0002766c` (header writer: the firmware keeps a pointer
-  to the stack struct in r4 from the start and adds 20 to it in place for `strncpy`; ours folds it into r14),
   `FUN_0002791c` (header reader: the magic is a `switch`, the error store and the `ok` flag share a tail; ours lays the
   `n != 84` error block and the register of the index copy out differently), `uio_open` and
   `openfile` (`0x27d68`, `0x27f38`, `0x2880c`: 236 to 304 lines each, the init loop over the 64 records, the string
@@ -64,10 +59,8 @@ generated from the firmware file.
   `.rodata` span of the object grows with each function that gets its strings (`closed` so far).
 - Channel controller (`0x29a00`-`0x2a038`): `cc_ring` object holds the ring buffer statics (`.bss` `0x93384`-`0x9339c`,
   the `DATA CUT` pointer at `.data` `0x81f00` and its string) with `FUN_00029ae4` (put) and `FUN_00029b94` (get) in C;
-  the read and write cursors are `volatile` (the firmware reloads them after every store). `FUN_00029a00` (init) and
-  `FUN_00029aa0` (free) stay parked: init has the flag in r10 and the size in r9 (ours the reverse) and keeps the
-  cursor reload through one address register; free has `ring_rate = 0` in the `bsrf` delay slot after `mov.l @r8,r4`
-  where ours stores before loading. `FUN_00029c08` and `StarRec_CC_InputGetProcessedSamples` (`0x2a800`, `cc_input_processed`) is in C; the rest (64-bit `dmuls.l`/`subc`, `__divdi3_i4`, function
+  the read and write cursors are `volatile` (the firmware reloads them after every store). `FUN_00029a00` (init)
+  stays parked: the firmware has the flag in r10 and the size in r9, ours the reverse. `FUN_00029c08` and `StarRec_CC_InputGetProcessedSamples` (`0x2a800`, `cc_input_processed`) is in C; the rest (64-bit `dmuls.l`/`subc`, `__divdi3_i4`, function
   pointer calls, a 940 byte frame) are parked or not started. A 64-bit division is declared `extern long long f(long long, long long) __asm__("__divdi3_i4")`.
 - A local `struct uio_rec *base = uio_tab; r = &base[n];` per lookup gives the firmware's constant in r2 and table
   address first; `&uio_tab[n]` directly puts the 40 first. A second lookup after a call needs its own base variable.
@@ -90,9 +83,8 @@ generated from the firmware file.
   build replaces with their `layout/libtools.park` bodies; a parked callee reached by direct `bsrf` is a `static`
   stub with a `noinline` declaration and an `__asm__ volatile ("")` body (without it GCC drops calls whose result
   is unused); one called through the PLT (`StarRecSCF_CheckNextLine`, `GetKeyInfo`) is a global stub with the real
-  prototype. Parked: `StarRecSCF_SetSeparator` (`0x1438c`), `StarRecSCF_RegisterKey` (`0x13384`),
-  `StarRecSCF_SetColumnDefinition` (`0x1470c`), `FUN_000122f0` (`0x122f0`), `FUN_00012794` (`0x12794`),
-  `FUN_0001285c` (`0x1285c`), `FUN_00012618` (`0x12618`), `FUN_00012958` (`0x12958`), `FUN_00012c10` (`0x12c10`).
+  prototype. Parked: `FUN_00012618`, `FUN_00012c10`, `FUN_000123c4`, `FUN_00012e2c`, `StarRecSCF_CheckNextLine`,
+  `StarRecSCF_SetHeaderInformation` and `StarRecSCF_WriteDataLine`.
 - SRC process (`FUN_00025124`, `0x25124`): 95 of 224 differ. The stack argument `count` is read in the firmware as `mov #64,r1; add r14,r1; mov.l @(12,r1)`, ours as `mov #76,r0; mov.l @(r0,r14)`, which shifts everything after it by a halfword; the tail schedules the `memcpy` arguments differently.
 - `FUN_0001a21c` (Io get one character, `0x1a21c`): everything matches (size switch with the default block first, then cases 0, 2, 1) except the one-byte case, where the firmware keeps the pointer in r2 and the byte in r1 and ours swaps them (`*s->ptr++`, a pointer local and a value local all give ours).
 - `read_lex_header` (`0x27370`): untried; the same shape as `check_uio_ident` (four `free; return -1` tails ahead of
@@ -102,13 +94,6 @@ generated from the firmware file.
 - `FUN_00017ca4` (byte swap of a buffer by element size 4 or 2, `0x17ca4`): the firmware tests `cmp/eq #4,r0` on `size` copied to r0 at entry, advances the buffer register r5 in place and swaps through r0; ours copies the buffer to r11 and orders the compares 2 then 4 (`switch` with `default` first, `if` chains and `for` or `do` loops tried). Closest (58 of 66, size 132 against 136): `if (p == 0) rc = 2; else if (h == 0) rc = 1; else if (size == 4) {...} else if (size == 2) {...} else rc = 12;` with the four bytes read into `a`-`d` locals; ours still copies the buffer to r11 (the firmware puts the bytes in r1/r0/r6/r4, ours r1/r4/r6/r5) and cross-jumps the loop exit into the guard's `bt.s` where the firmware returns from each loop on its own.
 - `StarRec_ANS_Encoder_DeInit` (`0x34f54`): the free cascade (fields 56, 52, 64, 0, 8, 60, then the record) matches; the firmware tests `*h` in r4 and copies it to r8 afterwards (the first field load is `@(56,r4)`), ours loads `*h` straight into r8 (`||`, `else if` and a separate `e = *h` tried).
 - `StarRec_BStrWriteInt16Array` (`0x193fc`; `WriteInt32Array` `0x19548` is the same shape, not tried): every instruction matches except the status and the `n * 2` copy swap r9/r10 (firmware status r9, length r10; ours the reverse; declaration order and a `len` local did not move them) and one `bf` where ours has `bf.s` after the `IoWrite`; it calls `FUN_00017ca4` (swap, parked asm), `internStarRec_PAL_malloc`, `StarRec_PAL_memcpy`, `internStarRec_PAL_free`.
-- `StarRecSCF_SetSeparator` (`0x1438c`): the firmware keeps the status in r1 and forms `h + 64` afresh for `wbuf`; ours keeps it in r0 and reuses `h + 12` (`add #52`). `if (h == 0) rc = 2; else` and a nested `e` did not change it.
-- `StarRecSCF_RegisterKey` (`0x13384`): matches except the key and status registers (firmware key r10, status r9; ours the reverse); an `if (h == 0)` chain and a `key` copy did not move them.
-- `StarRecSCF_SetColumnDefinition` (`0x1470c`): the firmware keeps `idx` in r10 and `flags` in r13 and forms `flags & 1` late into r10; ours spills `flags` and holds `h + 64` in r10.
-- `FUN_000122f0` (`0x122f0`): matches except the column table walk: the firmware loads `tbl + off` into r6 and `@r6` where ours uses `@(r0,r10)`; a `name` local did not change it.
-- `FUN_00012794` (`0x12794`): matches except `rc = res != 0 ? 4 : 0`, which the firmware forms as `subc`/`not`/`and #4` and ours as `subc`/`add #1`/`shll2` (`res ? 4 : 0`, `res == 0 ? 0 : 4`, `-(res != 0) & 4` and an `if` gave the same or a branch).
-- `FUN_0001285c` (`0x1285c`): matches except the delay slots: the firmware loads `h->e.msg` into r4 in the `bsrf` slot of each error `sprintf`, ours before the format address; the realloc, convert and `FUN_00012794` calls are as the firmware's.
-- `FUN_00012958` (`0x12958`): the firmware duplicates `tst r11,r11` into the `bra` slots of the error blocks and tests the character size 1, then below 1, then 2; ours differs in both (`switch` with `default` first tried).
 - `FUN_00012c10` (`0x12c10`): the firmware keeps the `added` flag and the key array pointer in stack slots and the count pointer in r13; ours uses registers and a smaller frame.
 - `FUN_00012618` (`0x12618`): the table growth with `add = (idx - cols) * 20` computed ahead of the `realloc` matches; the firmware keeps `idx` in r8, the table pointer in r9, `cols` in r10 and 20 in r11 with a 16-byte frame, ours r11/r8/r9/r10 and 20 bytes.
 - `StarRec_HexCodecEncode` (`0x2e008`) and `Decode` (`0x2e0cc`): Encode (the digits as a 17-byte struct copy of the hidden

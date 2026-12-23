@@ -12,7 +12,13 @@ void ring_put(const char *s) __asm__("FUN_00029ae4");
 void ring_get(char **p, int *n) __asm__("FUN_00029b94");
 
 PARK(FUN_00029a00);
-PARK(FUN_00029aa0);
+void FUN_00029aa0(void)
+{
+    char *b = ring_buf;
+    ring_rate = 0;
+    internStarRec_PAL_free(b);
+    ring_buf = 0;
+}
 
 void ring_put(const char *s)
 {

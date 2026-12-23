@@ -27,9 +27,16 @@ int uio_getSwapFlag(int n)
     return r->swap != 0;
 }
 extern int StarRec_PAL_strlen(const char *s);
+extern int StarRec_PAL_fwrite(const void *p, int size, int n, void *fp);
 
-int FUN_00027568(int a, const char *b, const char *c) {}
-PARK_BODY(FUN_00027568);
+int FUN_00027568(int a, const char *b, const char *c)
+{
+    int r = StarRec_PAL_strlen(c);
+
+    if (r != 0) {
+    }
+    return r;
+}
 
 static void FUN_00027590(char *p)
 {
@@ -73,11 +80,57 @@ static int FUN_000275f8(const void *src, unsigned size, unsigned n, int idx)
 extern char *StarRec_PAL_strncpy(char *d, const char *s, int n);
 
 
-int FUN_0002766c(int idx, int a, int b, int c) {}
-PARK_BODY(FUN_0002766c);
-PARK(FUN_0002773c);
+struct uio_hdr {
+    int magic;
+    int size;
+    int version;
+    int w12;
+    int w16;
+    char text[64];
+};
 
-extern int StarRec_PAL_fwrite(const void *p, int size, int n, void *fp);
+int FUN_0002766c(int idx, const char *s, int n, int ver)
+{
+    struct uio_hdr h;
+    struct uio_hdr *p = &h;
+    struct uio_rec *base;
+    struct uio_rec *r;
+    int i;
+
+    h.text[0] = 0;
+    h.magic = ver != 0 ? 0x3220100 : 0x3020100;
+    p->size = 0;
+    p->version = ver;
+    p->w12 = 0;
+    p->w16 = 0;
+    for (i = 0; i < 64; i++)
+        p->text[i] = 0;
+    if (s != 0)
+        StarRec_PAL_strncpy(p->text, s, n > 63 ? 63 : n);
+    base = uio_tab;
+    r = &base[idx];
+    if (r->size == 0) {
+        if (StarRec_PAL_fwrite(&h, 84, 1, (void *)r->fd) != 84)
+            FUN_000275b8(idx, 0x8407);
+    } else {
+        if (FUN_000275f8(&h, 1, 84, idx) != 84)
+            FUN_000275b8(idx, 0x8407);
+    }
+}
+char *FUN_0002773c(char *d, const char *s, int n)
+{
+    const char *p = s + n;
+    int i;
+
+    while (n > 0 && *--p == ' ')
+        n--;
+    p = d;
+    for (i = 0; i < n; i++)
+        *d++ = *s++;
+    *d = 0;
+    return (char *)p;
+}
+
 extern int StarRec_PAL_fread(void *p, int size, int n, void *fp);
 
 int FUN_00027778(int idx, char *dst, int n)
@@ -129,8 +182,14 @@ int FUN_00027778(int idx, char *dst, int n)
     return rc;
 }
 
-int read_ni1(int idx, char *dst, int n) {}
-PARK_BODY(read_ni1);
+int read_ni1(int idx, char *dst, int n)
+{
+    int r = FUN_00027778(idx, dst, n);
+
+    if (r != 0) {
+    }
+    return r;
+}
 
 int skip_ni1(int idx, int n)
 {
