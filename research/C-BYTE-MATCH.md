@@ -9971,3 +9971,71 @@ from the final code.
 - A limit kept in a non-const local (`int limit = Count - 1;`) stays in one register over a search and an insertion; the folded constant is loaded for each compare.
 - A hole in the frame tells the declaration order: the small local was declared before the large one.
 - A callee declared `__attribute__((const))` lets gcse keep fields of an escaped struct in registers over its calls.
+- **A local's zero loaded on its own ahead of `ret`'s** (`mov #0,r1; ...; mov #0,r12` with the local stored from r1
+  where ours stores `ret`'s register): the local is declared before `ret` (`int count = 0; int ret = 0;`). A zero in
+  a callee-saved register that is overwritten by the handle copy right after the null test (`mov #0,r8; mov.l r8,@r14;
+  ...; mov r4,r8`) is the copy itself initialised first: `T *dsr = 0; void *response = 0; int ret = 0;` then
+  `dsr = handle;` in the `else` (SSSProcess `STTS_Release`, `DSR_EndTraining`).
+- **An inlined helper's `ret` in a caller-saved register, set after each call** (`mov #3,r1` once behind the error
+  call and again on its skip path, `mov #0,r1` in the delay slot of the success branch): the helper has `int ret;`
+  without an initialiser, `ret = 3;` as the last statement of every failing arm and `else ret = 0;`. `int ret = 0;`
+  at its top keeps `ret` live across the calls and costs a callee-saved register (SSSProcess `DSR_SetStarRecParams`).
+- **A store placed before the copy of a call's result** (`tst r0,r0; mov.l r0,@(8,r8); bt.s L; mov r0,r9` where ours has
+  the `mov` first, or the field's base register taken from r0 before the call instead of from the saved pointer after
+  it): the result is assigned to the field and the local is read back from it, `codec->rates = calloc(...); rates =
+  codec->rates;`, not `rates = calloc(...); codec->rates = rates;` (SSSProcess `EncoderWav_Create`, `FrameStore_Create`).
+- **A field reloaded after each defaulted value** (`mov.l @(52,r9),r1` again behind every `x > 0 ? x : default`): each
+  default is an `if`/`else` with the store in both arms, which ends the cse path; `?:` keeps one store and one load
+  (SSSProcess `DecoderWav_Create`).
+- **Small constants shared between `mov.l` and `mov.w` stores** (`mov #1,r7` feeding both): cse reuses an SImode
+  constant register for a later HImode store but not the other way round, so in the source the `int` fields come first.
+  The firmware's order of the stores is sched2's and does not show it: search the block orders with `funcheck`, then
+  the order inside the block that carries the constants (SSSProcess `FrameStore_Create`: 1680 orders, then 720).
+- **A parameter that loses its callee-saved register to a shorter-lived pseudo**: move its last use up. Its live length
+  is counted before sched2, which sinks plain stores (`store->size = size`) to the end of the block either way, so
+  the source position does not show in the code. The same holds for an error exit used once: two source copies of
+  `Destroy(out); return ERR;` give `out` one reference more and are crossjumped after reload.
+- **Sibling guards differ in their grouping.** `if (a == 0 || b == 0) ret = 1;` (`tst; movt; tst; movt; or`) and one
+  `else if` arm per test (`bt`/`bf` chain) both occur among the codec wrappers, and so do `codec = 0; *out = codec;`
+  and `*out = 0;` at the end of the cleanup (`mov #0,r9; mov.l r9,@r12` against `mov #0,r1`). The grouping also sets
+  the order `ret` and the object get their registers: with the joined guard `int ret = 0;` is declared first.
+- **A redundant `mov #1,r8` kept ahead of a call** when the delay slot of the previous branch already set it: ce2 has
+  speculated `ret = 1` of two failed checks above their branches. postreload removes the second unless a label or a
+  clobber separates them, so a draft that loses it differs in what reaches that block, not in the assignment.
+- **Stack arguments read through one shared base** (`mov #64,r0; add r14,r0; mov.l @(8,r0),r13; ...; mov.l @(12,r0),r2;
+  ...; mov.l @(4,r0),r3` where ours has `mov #72,r0; mov.l @(r0,r14),r13` per load): reload inherits the base only
+  while no label intervenes, and postreload turns a base used once into the indexed form. One `else if` arm per guard
+  leaves `ret = 1; goto end` blocks and labels between the tests at that point; a single condition (`(a == 0 || b == 0)
+  || (c == 0 || d == 0) || ... || Call() != 0`) has none (SSSProcess `Svox_Open`).
+- **One zero store through a second base register scheduled last** (`mov.l r0,@(4,r1)` after the other `= 0` stores
+  where the firmware has it in source order): sched2 orders the stores by their dependences, and a store through
+  another base depends only on stores of the same alias set. A field whose declared type no other store in the block
+  shares floats to the end: the field's type is wrong, not the statement order. `void *` at offset 68 failed; `int`
+  (shared with the other zeroed fields) matched, though the field is used as a mutex handle. A cast at the store
+  (`*(int *)&p->f = 0`) does not behave like the declared type; change the struct (SSSProcess `Svox_Open`).
+- **A constant store taken from the wrong known-zero register** (`mov r0,r10` kept behind a call's test and
+  `mov.l r10,@(36,r8)` several calls later, where ours stores the inlined helper's `err`): among the pseudos known to
+  be zero cse makes canonical the one whose last use is latest. The register that wins belongs to the variable used
+  again further down, so the call result here and the last call result of the function share one variable (`rc =
+  SetOutputType(...)` ... `rc = PrepareText(...); if (rc != 0)`), and the helper's `err` is not reused for it
+  (SSSProcess `Svox_SynthToBuffer`). `--param max-cse-path-length` as a diagnosis rules the path length in or out.
+- **Stores through a walking pointer scheduled one step off** (`add #-4,r2` ahead of the next value's `mov #63,r1; and`,
+  and the store right behind its shift): struct members and array elements carry different memory attributes, and
+  sched2's store-to-store dependences follow them. `unsigned short *out` with `out[3] = ...` gave the firmware's order
+  where a struct of `unsigned short` fields did not; try the other form before reordering statements.
+- **Per-case code merged from the wrong point** (every `switch` case keeps its own pointer loads and the shared tail
+  starts at the `add` of a case constant, or ours merges the loads too): crossjumping runs before sched2 and only
+  merges identical trailing insns, so the insn that differs per case marks where the tail began in the source. A
+  constant that sched2 later moved into the middle of the loads was assigned after them (`srec = ...; off =
+  offsetof(...);`, then the common `slot = (char *)srec + off` and its stores written out in every case); the constant
+  first gives one shared copy of the loads (SSSProcess `DsrF_RegisterCallbackEx`).
+- **`bra exit; mov r12,r0` after a failed first check where ours has `bra; nop`**: the body sat under `if (ret == 0)
+  { ... }` with a single `return ret`, not behind an early `return ret` (SSSProcess `DsrF_RegisterCallbackEx`).
+- **Two guards sharing one `bra exit; mov #1,r0` where ours loads `#1` ahead of the first test**: one `||` condition,
+  with the pointer the second guard reads assigned inside it (`if (handle >= 64 || *(dsr = &DSR_handles[handle]) ==
+  0) return 1;`). Two `if`s give the hoisted constant, and the `||` without the assignment spills a parameter
+  (SSSProcess `DsrResult_Get`).
+- **One callee-saved register for the first result and a later pointer** (`mov r0,r8` after the first check, then
+  `r8` as a table slot, then `mov #9,r8` in a `switch`): the call result tested in between (`cmp/pz r0; cmp/eq #5,r0`)
+  is its own variable, so `ret` is dead over the slot's range; with `ret` reused for it ours needs a seventh register
+  and spills a parameter (SSSProcess `DsrF_CheckUtterances`).

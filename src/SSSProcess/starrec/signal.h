@@ -15,11 +15,23 @@ struct PNetNode {
 };
 
 struct PNet {
-    int f0[9];
+    struct UdpList *langs;
+    int nlangs;
+    int f8;
+    char *text;
+    int textUsed;
+    int textSize;
+    int *alts;
+    int altSize;
+    int altCount;
     struct PNetNode *nodes;
     int size;
     int count;
-    int f48[41];
+    int f48[11];
+    char *word;
+    int wordUsed;
+    int wordSize;
+    int f104[27];
     int current;
 };
 
@@ -142,6 +154,23 @@ struct Decoder {
     void *f288;
     void *f292;
     void *f296;
+    int f300;
+    int f304[3];
+};
+
+struct DecoderState {
+    int first;
+    int f4;
+};
+
+struct DecoderInfo {
+    int id;
+    int f4[25];
+    int f104[3];
+    int count;
+    struct DecoderState *states;
+    int f124[8];
+    int f156[3];
 };
 
 struct Feat {
@@ -166,6 +195,7 @@ void *internStarRec_PAL_malloc(int size);
 void *internStarRec_PAL_calloc(int count, int size);
 void internStarRec_PAL_free(void *p);
 void *StarRec_PAL_memcpy(void *dst, const void *src, int size);
+void *StarRec_PAL_memset(void *dst, int value, int size);
 char *StarRec_PAL_strcpy(char *dst, const char *src);
 void StarRec_PAL_FFTDeInit_Float(void *fft);
 int read_ni1(int fd, void *data, int count);

@@ -40,6 +40,11 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
 
 ## Parked
 
+About 250 functions outside this list are still in asm and untried (`out/build-hnav/SSSProcess/asm`): most of the
+recognition service handlers (`080e963c`-`080f1aa4`), speech output (`080dab34`-`080e442c`), the StarRec session and
+lists (`0809f110`-`080b2e38`, `080fe7d4`-`08115bf0`), the spell matcher (`080cbd60`-`080d9d70`) and the larger SPM
+functions (`08074c68`-`0807fa18`).
+
 - `uarSysCallPlayCallback` (`0809dcf8`, `uniaudioreader/`, between `uar_syscalls.c` and `uar_syscalls_wait.c`): 17 of
   496 halfwords. The original stores the zeroed locals from two zero registers in another order, and has the list
   element in r9 and `&msg->u.play.count` in r10 where the draft swaps them. Not moved by: all 60 declaration orders,
@@ -169,6 +174,16 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
 - Spell matcher: `080cc228` (31), `080d23d4` (10), `080d2484` (26), `080d2670` (7), `080d309c` (6), `080d451c` (12), `080d987c`
   (15: r9 and r10 swap between the pivot and `last`).
 
+- `Svox_PrepareText` (`080e1524`, stts: "ITEM"/"STR_" prefix into the fixed or a calloc'd buffer; struct Svox 24 text, 28 textSize, 32 item, 36 itemLen, 40 itemSize): 88 of 154. The original keeps the `strncpy`/`strcpy` result in r8 (shared with `len`) and stores it as the zero of `text`/`textSize` after the free, which leaves r13 for the stack parameter `size`; ours takes the zero from the `len == 0 || text == 0` flag (r10) and reloads `size`. Not moved by: a result pointer `p` (declared anywhere, `= 0`), `len` reused for the results, `||` of the two copies, `-fno-rerun-cse-after-loop`.
+- `Player_GetVoiceState` (`080e35f8`, stts: voice file and dir from the config, compare with the current item at +72 and name at +76, else `Player_Find` under the player mutex): 16 of 174, `ret` r9 and `config`/`strcmp` address r10 swapped. Needs `!= 0 ||` for the two compares with `*state = 0` first and `ret = 0` in the `Player_Find` failure arm. Not moved by: declaration orders, split guard chains, arm orders, `register` pins (r10 on config: 10, moves `current + 64`).
+- `STTS_Release` (`080dd3bc`, stts: `STTS_CheckHandle`, Svox close/free, the frees and resets of `STTS_Reset`, then free unless the owner's magic is 0xc1): 2 of 236 with `int count = 0;` before `ret`, `if (owner->f1040 != 0xc1) {free} else` and the resets in the order `f0[4]`, `f1112[3]`, `type`, `f28`, `f32[0]`, `f0[1]`, `f0[5]`: the original emits them as `f0[4]`, `f1112[3]`, `f0[5]`, `f28`, `f32[0]`, `f0[1]`, `type`, and that source order swaps the base (r1) and the -1 (r2), 9 off. All 5040 orders of the seven stores tried.
+- `StarRecFile_Verify` (`080fff84`, starrec: magic and checksum words via `read_i4`, type and size check against the slot (`d_081809c8`), byte sum over a flat buffer or over rows): 2 of 230. Needs the body inside `if (data != 0) { } return 0;`, `check = 0; rows = data; base = data; ndims = 0;` after the reads, `ndims += used` from an if/else flag, separate `unit`, `width` and `count` locals, and `for (i = 0; bytes--, i < n % 4; i++)`. Left: in the two-row case the original loads `file->type` into r4 before the call and `file->dims[0]` in its delay slot, ours the other way round. Not moved by: `type` through a local, either statement order, countdown or pointer row loops, `width` reused for the unit.
+- `ExportConfig_Load` (`080e3d3c`, stts: `ExportChannel_CreateMsg` for types 13, 7 and 2 into `key`, `value` and `section`, between them an inlined info message with the `GCF_Version`, `INFO`, `VERSION` and `CONFIG` values into `name`): 1 of 272 with the helper's `port == 0` and `GCFStruct_Init` guards as two arms. Left: the first `fv = 0` stores the helper's `ret` (r9), ours the outer `ret` (r11); the three later ones use the call result in both. Not moved by: helper declaration orders, `fv = (void *)ret`, the helper result through a local, one `else if` arm per call in the outer function, the helper with or without its null checks.
+- `LexCols_Create` (`08105564`, starrec: 68-byte index with the three `LexCols_Grow` columns, fields copied from the info block, then a walk over the 4-byte step records up to the first one with `more == 0`): 103 of 148. Known: `info->f28` is a short; the walk is `for (;;) { if (pos >= count) break; if (step->more == 0) { ...; break; } ... }` with the single-step case inside (after the loop the blocks come out in the wrong order); the code index is built on the pointer, `codes + offset`, `+ mid`, `+ 2`, `+ right`, `[left]`. Left: the original shifts the context byte with `shad` by -4 and masks it in r0, ours gets `shlr2` twice even through `int` locals; it keeps the step pointer in two registers (r7 stored, r5 walked); it reloads the index from its stack slot in the single-step case where ours keeps a copy.
+- `Spellm_FreeMatches` (`080d3458`, spellm: tail call to `TtsBuffers_Free` when `f744 == 2`, else free `f780`, clear one cell per row of `f760` and refill the 20-byte match records at `f772`; `f44`, `f160`, `f744`, `f748` and `f752` are in `spellm.h` for it): 3 of 142. Needs `if (f744 != 0)` byte store first, `if (i <= f44)` record first, and the record stores as `f0 = 32000 - (i >> 8); f2 = 32000 - (i >> 8); f4 = -i & 31; f8 = 0xffffff; f12 = 0; f16 = 0;` with the expression written twice. Left: the loop preheader loads `0xffffff`, 0, 32000, then the offset's 0 and -8 last; ours loads -8 second and the zero after 32000. Not moved by: all orders of the six stores, a `short` or `int` local for the value, chained assignments of the value or the zeros (all worse).
+- `DSR_GetVersion` (`080ee0cc`, dsrservice: the `ret` chain of `DSR_StartTraining` around an inlined `SSDsr_GetVersion(dsr, &version, &info)`: guards on the router, `*version`, `*info` and `handle >= 0`, `DsrF_Initialize` (`080ac104`), `DsrI_Info` into `*info` with version `1.5.6`, `DsrF_Abort`, `handle = -1`, both freed on failure; then `080edc90(dsr, response, version, info)` and `getversion_error` `SSS_ERROR`/`SSS_OK` in two arms): 242 of 370, all of it one cse difference. The original's cse path ends after the second guard arm, so from the third on it reloads the `SSDsr_SetErrorMsg` address and uses the helper's own `dsr` (r8) and `info` pointer (r13); ours keeps the outer `dsr` and r12 to the end of the guards, which also swaps r8 and r10. Ruled out: early returns in the guard arms, `dsr == 0 ||` and pointer checks in the first guard. Draft in the handoff as `DSR_GetVersion.c`
+- `080ea360` (dsrservice: the service handler in front of `DSR_GetRecogResult` (`080ea25c`); message type 3 aborts under `audioLock`, type 1 creates the response and, unless a result is already active, takes `respLock` (now in `dsrservice.h`), calls `080ea25c` and parks the response in `dsr->response`): 1 insn of 388. The `getrec_error`/`parseres` reply is sent from two places (result active, and `080ea25c` failing after the unlock) and crossjumped into the second; as an inline helper `(dsr, &response, &fv)` or written out twice it gives the same code. Left: after `CDispatcher_SendGCFStruct2Router` the original has a plain `bt` to the final `mov #0,r0`, ours `bt.s` with that `mov` stolen into the slot. Ruled out: `== 0` test with `return 0` first, clearing `response` on success, testing the helper's result, an r0 keep-alive asm in the failure arm (worse), empty asm statements after the branch. Draft in the handoff as `DSR_GetRecogResultService.c`
+
 ### Near misses
 
 Drafts with the right calls and blocks, by differing lines of the disassembly. For most of them only declaration
@@ -181,6 +196,62 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   matcher as an inlined helper), `Tag_FindSpace` `080e0874` (1: `bt` against `bt.s`), `ExportChannel_SendMsg` `080e38e8`
   (6: a second copy of the channel in r8), `ExportChannel_Close` `080e3be4` (7: r8/r9 swap), `ExportChannel_DeInit`
   `080e482c` (3: the order of the two copies of the channel; not moved by reading it through `(*ref)->chan`).
+- `080dcd74` (registers the configured decoders with the decoder manager and SVOX; 1: the second `mov #1,r8` ahead of
+  the `SttsConfig_GetNumDecoders` call is missing). Structure: `ret = 0` and `i = 0` at the declarations, `stts == 0`,
+  count query, block size query, `StarRec_DecoderMgr_Init`, `itostr`, then `for (; i < count && ret == 0; i++)` with an
+  inlined helper (`stts == 0 || code == 0` gives 1, type not 2 gives 2, else `Svox_AddDecoder`). ce2 hoists `ret = 1` of
+  both failed checks above their branches and postreload drops the second as redundant; the firmware keeps it. Tried:
+  `else if` arms, `ret = 1` before the call, an early `goto`, both checks joined with `||`, `ret == 0` guards, the count
+  query in an inline helper with its own result.
+- `080e6b40` (builds the path of a memory-mapped file from a directory and a file name and probes it with `fopen`;
+  size 528 against 516). Structure: `volatile int ret = 3`, an `else if` chain of `CDispatcher_SendError2Router` for
+  the missing arguments, both lengths, `malloc`, `strcpy`, then four `strcat` arms on whether the directory ends and
+  the file starts with `\` or `/`, each with `ret = 0` on success. The firmware stores a constant 0 at one shared
+  `ret = 0`, reloads `file[0]` into r0 once and has a 4 byte frame; ours stores registers cse knows to be zero (the
+  `*path` test and the two separator tests), which keeps them alive over the calls and spills one. Tried: `file[0]`
+  read in each arm instead of a local, `|` for `||`, `unsigned char` locals; `--param max-cse-path-length` 1-20 as a
+  diagnosis moves the stores but gives no matching length.
+- `0810f2d4` (adds a rule entry to the chart: skips the optional symbols, looks the entry up with `Chart_Find`,
+  allocates it in the `do ... while (d_0817fe64)` loop, fills it and inserts it; size 364 against 360). The head up to
+  the allocation loop matches with the skipping written in place on the `symbol` parameter (helpers inlined for it
+  copy the pointer). The firmware then fills the entry through r0, the call result, while r9 holds the copy used after
+  the next join; with r0 taken, `left` is loaded once through an `r14 + 64` base and reused for the weight test. Ours
+  stores through r9 and reloads `left`. Tried: the stores in an inline helper, a second variable for the call result
+  (copied in the loop before or after the error check, or after the loop), `for (;;)` with `break`, a `while` form,
+  reading `left` back from the entry.
+- `StarRecPhone_Parse` `08100a00` (14 of 176, size right). Structure: `[x]` and `[xy]` codes searched in the table
+  from index 1, an unterminated bracket copied to the error buffer, then `=x`/`x:`/`x~` pairs searched through the
+  index table, `x\` escapes at `x | 0x80`, and single characters. Matches up to the pair loop with one `short` for
+  the bracket code and a second for the pair, and `i = 0` ahead of the pair. Left: the pair sits in r7 and the index
+  byte in r2 (firmware r2 and r7), and the escape arm lacks the firmware's `exts.b` of the first character and builds
+  the doubled index in an extra register. Tried: one variable for all codes (r7 in the bracket arm too), a third for
+  the escape, an index variable per loop, a local for the index byte (`unsigned char`, `int`), a signed index table,
+  `int` and `char` copies of the first character, the index computed before the pair.
+- `DsrF_UpdateState` `080ae7e4` (18 of 194, size right; all of it is the order of the first block). Structure: the
+  slot `&DSR_handles[handle]` and its config, `Srec` lock with id 14, the processing call, on failure the message with
+  the recognizer's error text, else the event from `080adb3c` and a `switch` on its type that falls through from 2/9
+  (also report 11 when the config's flag at 0x428 is set) over 7/11 (report 1 first unless it was the last one) to
+  the report of the event itself; unlock and return. The firmware issues nothing of the body before `mov r15,r14`
+  except the `mov r4,r10` copy of the handle; ours pairs `mov r4,r8`, `shll2 r8` and `mov #14,r5` with the register
+  saves. In ours sched2 sees `r8 = r4` as an insn of its own beside the parameter copy. Tried: the slot as a local,
+  as a repeated `DSR_handles[handle]`, through inline accessors, a copy of the handle, late assignment, a
+  `do ... while (0)` around the body.
+- `GdmRes_RemoveList` `080a74d8` (first draft only, size 380 against 384). Structure: the empty list for a missing or
+  untyped value, a negative position clipped into the count, the value itself when nothing is removed, else a new
+  list of the remaining length filled by two loops (head up to `pos`, tail from `pos + count`; with `GdmRes_AddRef`
+  for type 4), `GdmRes_Release` of an address-taken copy of the value. The firmware keeps the value in r0 from the
+  start, reads its type again from the stack copy for `GdmRes_NewList`, and has `pos` in r10 and `count` in r8; ours
+  keeps the type from the first test in r7 and has `pos`/`count` in r8/r9. Tried: the copy for the later part only,
+  the body nested under the first test with one result variable (both forms worse).
+- `GdmRes_CreateStatic` `080a83e4` (147 of 220, size right). Structure: a `struct GdmRes` header on the stack
+  (cleared, magic `0x473a2d29`, `GdmRes_ReadHeader`), a heap from its two sizes at 52/56, the resource allocated
+  from that heap and copied over, `GdmRes_LoadCode`, then the chain stack, reference bits, value, node and call
+  pools, empty value, temp, argument list and break pool, each stored and tested; any failure frees and gives 1, a
+  load error gives the error. Early returns with the error code in its own zero-initialised variable give the
+  firmware's size; a single result variable keeps it in r11 over the calls. Left: the firmware has that zero in r8
+  only for `*out = 0` and reuses r8 for the `r14 + 124` base, a second zero in r9 for `header.ready` (r9 later holds
+  the resource) and `out` in r13; ours keeps one zero in r11 over the first calls and spills `out`. Tried: `res = 0`
+  behind the first test (444), `*out` and `ready` stored from the two variables, a separate result for the error.
 - Recognition service (`dsrservice/`): `SSDsr_SetId` `080e650c` (2) and `SSDsr_SendEvent2Router` `080e8954` (3): the
   position of one parameter copy; `DSR_GetErrorMsg` `080ec914` (17); `SSDsr_SetTimer` `080e6698` (16: how the
   `call == 0`/`arg == 0` flags combine; `&`, `&&` and `<= 0` forms tried).
@@ -285,3 +356,7 @@ live length` from a `-dl -dg` dump.
   `%s. Line %d: %d` and `SSDsrEnroll_EvaluateTEError`). Every failure site carries its own copy of the tail (code back to
   `SAMPA`, `SSDsr_SetErrorMsg("DSR ", ...)`, TEF and file close, free, parameter 530 reset), with different messages.
 - `081119aa`-`08112fe4`, `08114cbc`, `08114d70` and `081160b0`-`08117a20` are an LPC/LSP speech codec, not Harman's: skip.
+  `080dad38` (unpacks one coded frame into 29 `unsigned short` parameters with `080dad0c`) and its caller `080daef0`
+  (decodes the frame through `081119e4`, `08112208`, `08111d1c` into 240 samples) sit outside those ranges but are
+  the same decoder's entry: left in asm until their scope is decided. `080dad38` matches as plain C once the output
+  is an `unsigned short *` indexed as an array (as struct members the first three stores schedule differently).
