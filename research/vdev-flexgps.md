@@ -62,8 +62,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
 
 ## Open
 
-- Harman C still in asm: the large functions (`FlexGPS_Manager` at `0x08044ca0`, main at `0x0804d3a0`) and the parked
-  ones below.
+- Harman C still in asm: the parked ones below.
 - NavLibs Sensors: all units are in C++ under `src/vdev-flexgps/Sensors/` except `AtmelGpsUpdate::run` (`0x08057820`,
   Parked).
   - `GpsConfigurator.cpp` (`0x0804e720`-`0x0804efa0`) is a whole unit built `-fno-unit-at-a-time` (functions in
@@ -101,13 +100,13 @@ objects plus the asm generated from the firmware file for everything not yet in 
     temporaries in the late slot group interleaved with `command(int)`'s and `sendInt`'s address-taken ints, in the
     original's order (`92`-`124`). `const` arrays change nothing for the sharing.
 - Harman C drafts of the parked functions below are in `src/vdev-flexgps/park/` (not built).
-- `FUN_08044ca0` (`FlexGPS_Manager`, 6592 bytes), 1424 of 3296 (draft `src/vdev-flexgps/park/FlexGPS_Manager.c`, not built): same
-  size, jump tables, case-body order and string order as the original. It inlines static copies of
+- `FUN_08044ca0` (`FlexGPS_Manager`, 6592 bytes), about 20 of 1904 instructions (draft `src/vdev-flexgps/park/FlexGPS_Manager.c`, not
+  built): one register is left. In case 2 the pointer to `cfgUserVersion` (`g_FlexGPS + 444`, live from the
+  `cfgUser == 1` test to `GpsConfAdapt_SetMode(cfgUserVersion + 61)`) is r2 in the original and r4 in ours; the
+  scheduling differences around it follow from that. Global alloc gives it r4 because the loaded value goes to r4. It
+  gets r2 when r1 and r4 are taken while it is live (seen with a store to `cfgUserVersion` in the same arm). Tried
+  without effect: the value in a local, a pointer, a helper block or `volatile`; other field, parameter and return
+  types; no prototype; `switch`. The other arm first, or the value read before the test, is worse.
+  The message after that call really passes `ret` twice without a format for it. The file has static copies of
   `FlexGPS_Timestamp`, `FlexGPS_StateName`, `FlexGPS_setUpdateMode`, `getCoreVersion` and `FlexGPS_Prepare` with
-  `s_<address>` literals. The arm orders that place the out-of-line blocks are `restartCnt <= 4` first in case 7,
-  the `StartAntennaThread() != 0` print first, and in case 4 the reset print before `state = 6`. After both
-  case-0 nanosleeps the original stores `ts.tv_sec = 1`. Left: global alloc gives r14 to `DbgLvlOut`'s address
-  and rematerialises `&DbgLvlInfo` at every call; the original does the reverse (r14 `&DbgLvlInfo`, r13 `&DbgFd`,
-  r12 `ret`, r11 the state). Both pseudos have 56 refs and differ by 4 insns of live length; most other register
-  differences follow from it. `-fno-function-cse` and `-fno-loop-optimize` change nothing. The cse/gcse flags and
-  an asm use of `&DbgLvlInfo` are worse. A statement-swap sweep over call-free statements gained one swap.
+  `s_<address>` literals.

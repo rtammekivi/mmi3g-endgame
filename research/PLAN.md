@@ -89,8 +89,7 @@ libsupc++'s `pure.cc` (QNX GCC 3.3.5 `-O2 -fPIC`) and libgcc between `libecpp-ne
 ## vdev-flexgps
 
 The u-blox GPS driver, a static executable: Harman C (GCC 3.4.4 PSP3 `-O3 -fno-regmove -fno-crossjumping`), NavLibs
-C++, libstdc++/libsupc++, QNX libc. Harman functions go to C one file each; then the C++ adapters and NavLibs
-(`research/vdev-flexgps.md`).
+C++, libstdc++/libsupc++, QNX libc. Left: the parked functions in `research/vdev-flexgps.md`.
 
 ## pci-sh7785
 

@@ -10476,3 +10476,13 @@ from the final code.
   through a parameter (`return *out == NULL`) keeps the test.
 - Reload hands out its registers in turn. If they are swapped from one point on, a value is loaded or missing just before:
   find the place with an `asm("" :: "r"(0))`, then look for the statement that belongs there.
+- **Many wrong registers in an `-O3` function**: `-O3` turns on register renaming, which walks the blocks in source order,
+  the chains of a block last to first, and takes the least recently used free register. One missing or extra chain shifts
+  every later pick. Compare in that order (`-dn` writes the choices to `.rnreg`), fix only the first mismatch and compile again.
+- The renaming order also gives the source order of `switch` cases: the case that follows is the one whose first blocks
+  have no mismatch. A short case fits by chance, so check it against the longer ones. `FlexGPS_Manager` went from 730 to 32
+  differing instructions this way, mostly from case order, `if` arm order and statement order.
+- `if (x == a) {...} else if (x == b) {...}` and two separate `if`s can compile to the same branches when the first arm
+  changes `x`. An address set up before the first test and shared by the second arm and the code after it means two `if`s.
+- Two stores in the wrong order although the source order is right: the scheduler may swap them when their types do not
+  alias. An `enum` variable among `int` fields does that.
