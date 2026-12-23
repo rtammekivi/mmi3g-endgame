@@ -8938,3 +8938,13 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A trace scope destructor whose store is missing on every exit**: a void function with the guard around the body, no early `return`.
 - **An increment in the delay slot of a loop's exit branch**: increment before the test (`m_pos++; if (m_pos >= amount)`).
 - **Unused words in the frame between trace slots**: compiled-out trace temporaries (`CGnTraceNull`).
+- **Parameter reloads that move ahead of stores through a pointer, a parameter loaded once for two uses**: the parameter is `const`
+  (`const int level`). GCC marks its stack slot as unchanging, so no store can alias it.
+- **A stack parameter copied to a new slot in the prologue**: it is a reference; a pointer parameter is read from its own slot.
+- **Two joined tests without `extu.b` where the pairs cross the variables** (`a big | b zero`, then `b big | c big`): GCC pairs a long `||`
+  chain that way; write the pairs with `static inline int` helpers and `|`.
+- **A call result that takes r8 and pushes a longer-lived local to r9**: one function-level variable holds the result of every such call.
+- **`a >= b` for the minimum and `a > b` for the maximum of the same two values**: `if (a < b) return a; return b;` in the helper, not `?:`,
+  with both results in locals before the call that uses them.
+- **The null test after an assert done again**: `if (!p) GN_ASSERT(...); if (!p) { ... return 0; }`, not one block; it also stops cse from
+  carrying values past the test.
