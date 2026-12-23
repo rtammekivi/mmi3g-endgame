@@ -10646,3 +10646,4 @@ from the final code.
 - A store in the delay slot of a switch range check can be the `default:` arm: dbr hoists it when every case overwrites the value.
 - In a chain `a && b && c` only the leftmost pair is folded together. Two compares of one value further right become one range test or one `negc` pair only inside their own parentheses (`a && (x != 118 && x != 128)`, `a && b && (m >= 2 && m <= 3)`); without them each is a branch.
 - A string literal that an earlier object also uses was one merged copy in the firmware; our objects do not merge, so the owner turns it (and its literals behind it) into hidden globals in a `.rodata`-only object and both users take them `extern` (libsse `check_config`, `set_error`).
+- A function that seems to take an argument in `r0` and masks single bytes of it (`and #-256`, `or #1`, ...) reads an uninitialised local: a union of a word and a struct of bytes kept in the return register (libsse `byte_order`).

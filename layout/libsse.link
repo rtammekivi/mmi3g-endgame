@@ -210,6 +210,7 @@ object numeric .text 00020bb4 00020c5c
 object hex_parse .text 00020c5c 00020d0c
 object read_value .text 00020d0c 0002153c
 object index_get .text 0002153c 00021580
+object byte_order .text 000215d8 00021638
 object format_list .text 00021638 000217d8 .rodata 0003ce78 0003ce7c
 object export_rate_pair .text 000217d8 00021958
 object init_types28 .text 00021958 00021bec
