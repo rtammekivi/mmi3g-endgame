@@ -10728,3 +10728,4 @@ split src/MMI3GApplication/mapviewer/CGGRTemporaryLine_draw.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_models.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer_textures.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer_texturedFaces.cc
+09307cd4 src/MMI3GApplication/mapviewer/CG25DRenderer2_beginModelDrawing.cc .rodata=09a0c084

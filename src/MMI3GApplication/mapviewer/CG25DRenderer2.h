@@ -57,6 +57,7 @@ public:
     void removeGroup(CGGRImageInstanceGroup *group) __asm__("FUN_0930bae8");
     void endGroup() __asm__("FUN_0930beb0");
     void beginMapDrawing() __asm__("FUN_093070a4");
+    void beginModelDrawing(const SGGlobeStyle *style) __asm__("FUN_09307cd4");
     void endMapDrawing() __asm__("FUN_09307380");
     void releaseSurface() __asm__("FUN_09306fe0");
     void createSurface(const CScreenSize &size) __asm__("FUN_09307b70");
@@ -80,6 +81,15 @@ private:
         }
         return (CGSurfaceQnx *)m_context.m_device;
     }
+    CGSurfaceQnx *modelSurface() const
+    {
+        if (m_target.m_kind == Offscreen) {
+            if (m_target.m_surface)
+                return m_target.m_surface;
+            hbAssertFailed(993, fileCG25DRenderer2);
+        }
+        return m_context.surface();
+    }
     CScreenPoint viewOffset() const { return CScreenPoint((int)m_camera.viewMatrix()[2], (int)m_camera.viewMatrix()[5]); }
 
     int m_824;
@@ -88,7 +98,7 @@ private:
     int m_3364[3];
     int m_skyHeight;
     int m_horizon;
-    int m_3384[16];
+    float m_perspectiveMatrix[16];
     float m_projectionMatrix[16];
     int m_3512;
     CScreenPoint m_corners[4];
@@ -103,7 +113,7 @@ private:
     CGGlobeBufferedRect m_bufferedRect;
     CG2DOverlay *m_overlay;
     SG25DTarget m_target;
-    int m_4000[2];
+    CScreenPoint m_viewCenter;
     CScreenRect m_surfaceArea;
     int m_hasSurface;
 };
