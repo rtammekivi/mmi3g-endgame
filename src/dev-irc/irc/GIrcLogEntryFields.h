@@ -285,6 +285,8 @@ struct E08048910Fields : CGIrcLogEntryFields {
 };
 
 struct E080489f4Fields : CGIrcLogEntryFields {
+    E080489f4Fields();
+    ~E080489f4Fields();
     int read(IrcStream &s) __asm__("FUN_08064e40");
     int write(IrcStream &s) __asm__("FUN_08064e94");
     E080489f4Fields &operator=(const E080489f4Fields &o) __asm__("FUN_08064edc");

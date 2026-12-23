@@ -31,6 +31,8 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
   `CGIrcLogEntry.cc`, except `E08048bb0`. Their members are typed in `GIrcLogEntryStreams.cc`: a
   byte buffer (`IrcBuffer`, assigned by `FUN_08068824`) and an older `CHBList<unsigned short>` (`operator[]` assert
   line 353, `resize` 330), whose own members are still asm.
+- A log type that only derives from another (`E08051b08`, `E08051cbc`) inherits `read` and `operator=`; its log then
+  calls the base entry's directly.
 - `QNX_usage` is `dev-irc.use`, packed with `qnx_info.py --usage-raw`.
 - `objend` lines list the functions that end an original object (zero fill after them).
 - HB framework code ports from srv_drivehandler, dev-mv2trace and MMI3GApplication (`src/dev-irc/hb/hb*`, `mmi*`).
@@ -42,25 +44,17 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
 
 ## Parked
 
-- `CGIrcLog<E080489f4>::decode` (`FUN_08051970`, 7 diffs): the only decode not in `GIrcLogDecode.cc`. Written like its
-  neighbours it matches up to the last field: the firmware loads `ircTraceLevel` and compares it before `m_16`'s `or`
-  and stores `m_16` in the `bf.s` slot, ours stores first. Object or reference access, record pointers, value locals, a
-  limit local and argument types did not move it.
-
 - `CGIrcTextFile::CGIrcTextFile(const char *)` (`FUN_08046020`, 12 diffs, `irc/GIrcTypes.cc`): opens (retried on
   `EINTR`), `fstat`s, reads the whole file into `new char[size]`. Structure and schedule match; the firmware keeps `fd`,
   `size` and the read count in r10, r11, r9, ours in r9, r10, r11. Declaration order, inline retry helpers for `open`
-  and `read`, swapped compare operands and `&data[size - 1]` do not move them.
+  and `read`, swapped compare operands, `&data[size - 1]`, `goto` or `for (;;)` retries and `if`/`else` nesting do not move
+  them. Global allocation ranks `data`, `fd`, `size`, `n`; the firmware's order needs `n` before `fd`.
 
 - `CHBBacktrace::report(directory, extension)` (`FUN_0806a724`): opens `directory/name.extension`, holds the threads and
   writes the stack as checksummed `*!B` / `*!C` hex blocks. `start` has its address taken, `end` is spilled after it. The
   firmware keeps `__builtin_return_address(0)` in r13 and copies it to a spilled `caller`; ours merges both into one
   register, which moves the rest. A volatile `caller`, a struct with `start`/`caller`/`end`, asm and separate declarations
   were ruled out. The line test is `70 >= strlen(line) + strlen(word)`, with the 70 on the left.
-
-- `CGIrcLog<E08051b08>::read` and `CGIrcLog<E08051cbc>::read` (`FUN_08061370`, `FUN_080616a0`): they call an `add`
-  of another ring buffer template (`FUN_080612c4`, `FUN_080615f8`, assert line 131 instead of 305); `GIrcLogs.cc`
-  declares the two specializations so the template does not emit them.
 
 - Static initializers `FUN_08052eb8`, `FUN_08069364`, `FUN_0806cc08`, `FUN_0806b434` (their `_GLOBAL__I/D` thunks are
   in C): the last init call has constant arguments (`FUN_0806b4fc(obj, 1, 0)`, `FUN_0806bc90(obj, 1, 0, 0)`,
