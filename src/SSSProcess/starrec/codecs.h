@@ -9,6 +9,35 @@ enum CodecState {
     CODEC_ABORTED
 };
 
+struct CodecRates {
+    int f0;
+    int input;
+    int output;
+    int f12;
+    int f16;
+    int f20;
+    int f24;
+    short f28;
+    void *filter;
+};
+
+struct CodecConfig {
+    int queueSize;
+};
+
+struct WavCodecConfig {
+    int rate;
+    int f4;
+    int queueSize;
+    int frameSize;
+};
+
+struct EncoderWavConfig {
+    int f0;
+    int queueSize;
+    unsigned int frameSize;
+};
+
 struct DecoderWav {
     void *queue;
     void *output;
@@ -18,11 +47,16 @@ struct DecoderWav {
     int threaded;
     int readHeader;
     void *header;
-    int f40;
+    void *thread;
     void *mutex;
     void *sema;
-    int f52;
+    struct WavCodecConfig *config;
     enum CodecState state;
+    unsigned int endianess;
+    void *started;
+    void *src;
+    struct CodecRates *rates;
+    short *buffer;
 };
 
 struct EncoderWav {
@@ -33,11 +67,17 @@ struct EncoderWav {
     void *callbackArg;
     int threaded;
     int headerWritten;
-    int f28[2];
+    int f28;
+    void *thread;
     void *mutex;
     void *sema;
-    int f44[2];
+    void *started;
+    struct EncoderWavConfig *config;
     enum CodecState state;
+    unsigned int endianess;
+    void *src;
+    struct CodecRates *rates;
+    short *buffer;
 };
 
 struct DecoderAns {
@@ -47,11 +87,16 @@ struct DecoderAns {
     void *callbackArg;
     int threaded;
     int readHeader;
-    int f24[2];
+    void *thread;
+    int f28;
     void *mutex;
     void *sema;
-    int f40;
+    struct CodecConfig *config;
     enum CodecState state;
+    void *started;
+    void *src;
+    struct CodecRates *rates;
+    short *buffer;
 };
 
 struct EncoderAns {
@@ -62,12 +107,15 @@ struct EncoderAns {
     int threaded;
     int headerWritten;
     int outputSet;
-    int f28;
+    void *thread;
     void *encoder;
     void *mutex;
     void *sema;
-    int f44;
+    struct CodecConfig *config;
     enum CodecState state;
+    void *src;
+    struct CodecRates *rates;
+    void *f60;
 };
 
 struct DecoderWbd11 {
@@ -76,11 +124,15 @@ struct DecoderWbd11 {
     void *callback;
     void *callbackArg;
     int threaded;
-    int f20;
+    void *thread;
     void *mutex;
     void *sema;
-    int f32;
+    struct CodecConfig *config;
     enum CodecState state;
+    void *started;
+    void *src;
+    struct CodecRates *rates;
+    short *buffer;
 };
 
 struct EncoderWbe11 {
@@ -89,11 +141,15 @@ struct EncoderWbe11 {
     void *callback;
     void *callbackArg;
     int threaded;
-    int f20;
+    void *thread;
     void *mutex;
     void *sema;
-    int f32[2];
+    void *started;
+    struct CodecConfig *config;
     enum CodecState state;
+    void *src;
+    struct CodecRates *rates;
+    short *buffer;
 };
 
 int MsgQueue_SendMsg(void *queue, void *msg, int type);
