@@ -3,6 +3,7 @@
 #include "CDomains.h"
 
 extern const CHBTraceInfo tiGetInstance __asm__("d_09d02428");
+extern const CHBTraceInfo tiConstruct __asm__("d_09d0241c");
 extern const CHBTraceInfo tiUpdateDomainState __asm__("d_09d02410");
 extern const CHBTraceInfo tiProcessTimerEvent __asm__("d_09d02404");
 extern const CHBTraceInfo tiSetNotification __asm__("d_09d023f8");
@@ -28,6 +29,40 @@ CDomainSwdl *CDomainSwdl::getInstance()
         s_instance = new CDomainSwdl;
     }
     return s_instance;
+}
+
+int CDomainSwdl::construct(SDomainOwner *newOwner, int newId)
+{
+    CHBTrace t(&tiConstruct);
+    owner = newOwner;
+    id = newId;
+    int i = 0;
+    ids.clear();
+    ids.insert(i++, 20);
+    ids.insert(i++, 15);
+    ids.insert(i++, 1);
+    ids.insert(i++, 4);
+    ids.insert(i++, 13);
+    ids.insert(i++, 21);
+    ids.insert(i++, 8);
+    packages.clear();
+    packages.insert(20, 0);
+    packages.insert(15, 0);
+    packages.insert(1, 0);
+    packages.insert(4, 0);
+    packages.insert(13, 0);
+    packages.insert(21, 0);
+    packages.insert(8, 0);
+    CStarterHandler *starter = CStarterHandler::getInstance();
+    starter->addListener(this, 20);
+    starter->addListener(this, 15);
+    starter->addListener(this, 1);
+    starter->addListener(this, 4);
+    starter->addListener(this, 13);
+    starter->addListener(this, 21);
+    starter->addListener(this, 8);
+    m_timer = new CHBTimer(this);
+    return 0;
 }
 
 void CDomainSwdl::setNotification()

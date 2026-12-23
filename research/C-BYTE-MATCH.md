@@ -9785,3 +9785,12 @@ tables are not refreshed inside the pass. A loop that takes the member once thro
 register, while the member destructor after the loop computes `this + off` again (`mov r9,r4; add #32,r4`). All uses
 through the reference hand the register to the destructor; all direct lets the loop pass hoist the address behind the
 entry test.
+
+## Which shared constants get the call-saved registers
+
+When a run of calls passes the same constants twice (`ids.insert(1, 15)` ... `packages.insert(15, 0)`), cse shares one
+pseudo per constant and local-alloc hands out the free call-saved registers by shortest life, earliest first; `this`
+then evicts whatever local-alloc put in the last one (`r13`). A constant that also occurs as a literal argument value
+(an index `4` and a package `4`) joins the contest. If the firmware leaves such a constant out (`mov #4,r1` both
+times while its neighbours sit in `r11`/`r12`), the argument was a running counter (`ids.insert(i++, 20);`): the
+value is then first held by `i`, whose equivalence ends with the next `i++`, so each use loads it afresh.
