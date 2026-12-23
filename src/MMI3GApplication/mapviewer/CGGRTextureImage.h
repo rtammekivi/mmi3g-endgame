@@ -4,6 +4,7 @@
 class CGGRTextureImage {
 public:
     CGGRTextureImage(int isSmooth, int isRepeated, int isModulated);
+    ~CGGRTextureImage();
     void bind() __asm__("FUN_092cf10c");
     void load(int width, int height, const void *pixels, int internalFormat, int format, int type) __asm__("FUN_092cf16c");
     void load(int width, int height, int hasAlpha, const void *pixels) __asm__("FUN_092cf2a0");

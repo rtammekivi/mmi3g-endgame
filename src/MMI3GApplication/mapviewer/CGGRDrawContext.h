@@ -18,6 +18,16 @@ struct SGGRDevice {
     CGGRMutex m_mutex;
 };
 
+class CGGRDirection {
+public:
+    CGGRDirection(int value) : m_value(value) {}
+    ~CGGRDirection() {}
+    float value() const { return m_value; }
+
+private:
+    float m_value;
+};
+
 class CGGRGraphics {
 public:
     virtual void unused0();
@@ -25,8 +35,8 @@ public:
     virtual void unused2();
     virtual void unused3();
     virtual void unused4();
-    virtual void enable(unsigned capability);
-    virtual void enableClient(unsigned array);
+    virtual void disable(unsigned capability);
+    virtual void disableClient(unsigned array);
     virtual void unused7();
     virtual void unused8();
     virtual void unused9();
@@ -70,6 +80,8 @@ public:
 };
 
 struct SGGRDrawContext {
+    CGGRGraphics *graphics() const { return m_graphics; }
+
     SGGRDevice *m_device;
     int m_4;
     const CGGRTransform *m_view;
@@ -84,10 +96,10 @@ struct SGGRDrawContext {
     CGGRScale m_scaleX;
     CGGRScale m_scaleY;
     int m_140[2];
-    float m_direction;
+    CGGRDirection m_direction;
     float m_scale;
     CGGRGraphics *m_graphics;
-    int m_flags;
+    unsigned m_flags;
     int m_isRounded;
     int m_level;
     int m_scaledLevel;
