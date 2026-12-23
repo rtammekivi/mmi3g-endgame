@@ -10421,3 +10421,6 @@ from the final code.
   overlapping lives different registers. The statement that first needs the far base stands earlier than its store
   suggests: put it before the last statement using the near base and before the last use of a constant register
   (multicored `log_init`: `flags` right behind the `memset`).
+- **A `while (a && b)` loop whose bottom tests `a` and branches back to the `b` test (`bt.s top`, then `bra` out), ours
+  the other way round, with the walked pointer in another register**: write the rotation out,
+  `if (a) { do { if (!b) break; ...; } while (a); }` (multicored `log_first_buffer`).

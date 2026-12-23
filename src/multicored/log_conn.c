@@ -40,6 +40,37 @@ int log_thread_start(void)
     return 0;
 }
 
+buffer_t *log_first_buffer(conn_t *conn, int id)
+{
+    conn_buffers_t *buffers;
+    int steps = 0;
+
+    if (conn == NULL || (buffers = conn->buffers) == NULL)
+        return NULL;
+    if (pthread_mutex_lock((pthread_mutex_t *)buffers->out) == 0) {
+        if (buffers->out->first->next->used != 0) {
+            MC_DEBUG(0, 0x20000,
+                     "get_first_outbuff_file (conn %d): seems overflown. curr(n=%d) used %d, file(n=%d) used %d\n", id,
+                     buffers->out->first->number, buffers->out->first->used, buffers->file->number,
+                     buffers->file->used);
+            steps = 1;
+            buffers->file = buffers->out->first->next;
+        }
+        if (buffers->file->used == 0) {
+            do {
+                if (buffers->file == buffers->out->first)
+                    break;
+                buffers->file = buffers->file->next;
+                steps++;
+            } while (buffers->file->used == 0);
+        }
+    }
+    MC_DEBUG(0, 0x20000, "get_first_outbuff_file (conn %d): steps %04d, n=%04d, %04d bytes\n", id, steps,
+             buffers->file->number, buffers->file->used);
+    pthread_mutex_unlock((pthread_mutex_t *)buffers->out);
+    return buffers->file;
+}
+
 int log_move_old(logfile_t *log)
 {
     char old[0x100];
