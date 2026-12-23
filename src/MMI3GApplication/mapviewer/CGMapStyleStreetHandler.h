@@ -84,6 +84,8 @@ public:
     int enableLine(int type, int index, int isEnabled) __asm__("FUN_09268f00");
     int hasIPDStyles() __asm__("FUN_09268fa4");
     void load() __asm__("FUN_09269068");
+    unsigned styleCount() const { return m_styleCount; }
+    unsigned ruleStyleCount() const { return m_ruleStyleCount; }
 
 private:
     CGMapPointContext *m_context;

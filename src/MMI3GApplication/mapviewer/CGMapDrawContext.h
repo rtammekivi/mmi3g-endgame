@@ -15,6 +15,8 @@ public:
         m_x = x;
         m_y = y;
     }
+    int x() const { return m_x; }
+    int y() const { return m_y; }
     CGNamePoint operator+(const CGNamePoint &other) const { return CGNamePoint(m_x + other.m_x, m_y + other.m_y); }
     CGNamePoint operator-(const CGNamePoint &other) const { return CGNamePoint(m_x - other.m_x, m_y - other.m_y); }
 

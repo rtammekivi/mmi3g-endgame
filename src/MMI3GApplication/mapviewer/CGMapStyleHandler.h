@@ -1,0 +1,235 @@
+#ifndef CGMAPSTYLEHANDLER_H
+#define CGMAPSTYLEHANDLER_H
+
+#pragma interface
+#include "CHBList.h"
+#include "CGMapStyleAreaHandler.h"
+#include "CGMapStylePOI.h"
+#include "CGMapStylePOIHandler.h"
+#include "CGMapStyleCity.h"
+#include "CGMapStyleRouteTraces.h"
+#include "CGMapStyleStreetHandler.h"
+#include "CGMapStyleStreetSignHandler.h"
+#include "CGMapStyleTopTarget.h"
+
+struct CMapPerspective;
+
+class CGMapStyleRgb {
+public:
+    void set(unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha) __asm__("FUN_08cf93ae");
+
+    unsigned char m_blue;
+    unsigned char m_green;
+    unsigned char m_red;
+    unsigned char m_alpha;
+};
+
+class CGMapFontList : public CHBList<const CGMapFont *> {
+public:
+    void append(const CGMapFont *const &font) { insert(count(), 1, &font); }
+};
+
+struct SGMapStyleElement {
+    unsigned short m_type;
+    unsigned short m_class;
+    unsigned char m_4[14];
+    unsigned type() const { return m_class; }
+    int kind() const { return m_type; }
+
+    char m_level;
+    unsigned char m_19[10];
+    char m_flags;
+};
+
+struct SGMapStyleCarsor {
+    unsigned m_icon;
+    SGMapStylePosition m_anchor;
+};
+
+struct SGMapStylePerspective {
+    unsigned m_from;
+    unsigned m_to;
+    int m_values[6];
+};
+
+struct SGMapStyleEvent {
+    unsigned char m_priority;
+    int m_style;
+};
+
+struct SGMapStyleMarker {
+    unsigned m_from;
+    unsigned m_to;
+    unsigned m_icon;
+    SGMapStylePosition m_anchor;
+};
+
+class CGMapStyleEvent : public CGMapStylePoint {
+public:
+    CGMapStyleEvent(CGMapPointContext *context, int name);
+    virtual ~CGMapStyleEvent();
+
+private:
+    int m_reserved[57];
+};
+
+class CGMapStyleEventLine : public CGMapStyle {
+public:
+    CGMapStyleEventLine(CGMapPointContext *context, int name);
+    virtual ~CGMapStyleEventLine();
+
+private:
+    int m_reserved[6];
+};
+
+class CGMapStyleHandler : public CGMapPointContext {
+public:
+    enum { StyleNight, StyleDay, StyleTmc };
+    enum { KindNormal, KindBird };
+    enum { MarkerCount = 5 };
+    enum { TargetsAll, TargetsIntermediate, TargetsByType, TargetsByNumber, TargetsFinalOnly, TargetsFinal, TargetsFixed };
+    enum { KindHidden = 6 };
+    enum {
+        NamingTmc, NamingTmcOnRoute, NamingStreetSign, NamingLine, NamingCity, NamingArea, NamingPOI, NamingWaterLine, NamingPresorted,
+        NamingTopTarget, NamingManeuver, NamingTunnel, NamingMotorwayAccess, NamingCount
+    };
+
+    virtual ~CGMapStyleHandler();
+    virtual const CGMapFont *font(unsigned short id);
+    virtual void adjustColor(CGMapStyleRgb &color);
+    virtual unsigned scaleIndex(unsigned scale);
+
+    void loadNamingAttributes() __asm__("FUN_0926c654");
+    void selectPath() __asm__("FUN_0926c844");
+    void selectKind(int kind, int style) __asm__("FUN_0926c998");
+    void updateCities(int isStyleChanged, int isForced) __asm__("FUN_0926ca80");
+    void update(int isStyleChanged, int isScaleChanged, int isForced, int isMonochromeChanged) __asm__("FUN_0926cae0");
+    void prepare(unsigned scale, int kind, int style, int isTrafficVisible, int isMonochrome, int kinds) __asm__("FUN_0926d794");
+    int carsorCount() __asm__("FUN_0926d930");
+    CGMapNameIcon *carsorIcon(unsigned index, SGMapStylePosition &anchor) __asm__("FUN_0926d990");
+    CGMapStyle *routeTraces(const SGMapStyleElement *street) __asm__("FUN_0926da38");
+    CGMapStyleTopTarget *vcardTarget(unsigned type) __asm__("FUN_0926db34");
+    CGMapStyleTopTarget *alertPoint(unsigned type) __asm__("FUN_0926dbbc");
+    CGMapStyleCity *city(const SGMapStyleElement *element) __asm__("FUN_0926dc44");
+    int eventStyle(unsigned event) __asm__("FUN_0926dcd4");
+    CGMapStylePOI *eventPoint(unsigned event) __asm__("FUN_0926dd00");
+    CGMapStyleTopTarget *intermediateTarget(unsigned number) __asm__("FUN_0926dd7c");
+    CGMapStyleTopTarget *target(int type, unsigned number) __asm__("FUN_0926de0c");
+    int setKindState(int kind, int id, int state) __asm__("FUN_0926dffc");
+    unsigned char eventPriority(unsigned event) __asm__("FUN_0926e0d4");
+    int selectEvent(const unsigned short *events, int count) __asm__("FUN_0926e104");
+    CGMapStyleEventLine *eventLine(const unsigned short *events, int count, int isOnRoute, int isOnBothSides) __asm__("FUN_0926e240");
+    int isLatinStyle(int type, int length) __asm__("FUN_0926e324");
+    CGMapStyleEvent *event(const unsigned short *events, int count, int isOnRoute, int isOnBothSides) __asm__("FUN_0926e370");
+    CGMapNameIcon *markerIcon(int marker, SGMapStylePosition &anchor, void *loader) __asm__("FUN_0926e470");
+    int findPerspective(unsigned scale, CMapPerspective &perspective) __asm__("FUN_0926e828");
+    void dump() __asm__("FUN_0926e918");
+    void loadFonts() __asm__("FUN_0926ec84");
+
+private:
+    enum { FontCount = 50 };
+
+    int m_280[169];
+    int m_956[3];
+    CGMapFontList m_fonts;
+    int m_984;
+    float m_brightness;
+    unsigned m_allKinds;
+    int m_996;
+    int m_isGray;
+    int m_1004;
+    float m_1008;
+    unsigned m_scaleCount;
+    const unsigned *m_scales;
+    unsigned m_mapScale;
+    unsigned m_scaleIndex;
+    const unsigned *m_carsorScales;
+    unsigned m_carsorScaleCount;
+    int m_1036[2];
+    CGMapStyleTopTarget *m_finalTarget;
+    CGMapStyleTopTarget *m_intermediateTargets;
+    unsigned m_intermediateTargetCount;
+    CGMapStyleTopTarget *m_topTargets;
+    unsigned m_topTargetCount;
+    CGMapStyleTopTarget *m_preselectTargets;
+    unsigned m_preselectTargetCount;
+    CGMapStylePOIHandler m_points;
+    CGMapStyleTopTarget *m_vcardTargets;
+    unsigned m_vcardTargetCount;
+    unsigned *m_vcardTargetOfType;
+    unsigned m_firstVcardTarget;
+    unsigned m_lastVcardTarget;
+    CGMapStyleTopTarget *m_alertPoints;
+    unsigned m_alertPointCount;
+    unsigned *m_alertPointOfType;
+    unsigned m_firstAlertPoint;
+    unsigned m_lastAlertPoint;
+    CGMapStyleCity *m_cities;
+    unsigned m_cityCount;
+    CGMapStyleAreaHandler m_areas;
+    CGMapStyleRouteTraces *m_routeTraces;
+    unsigned m_routeTracesCount;
+    CGMapStyleRouteTraces *m_ruleTraces;
+    CGMapStyle **m_tracesOfRule;
+    unsigned m_ruleTracesCount;
+    CGMapStyleStreetRules m_rules;
+    CGMapStyleStreetHandler m_streets;
+    unsigned m_carsorCount;
+    const SGMapStyleCarsor *m_carsors;
+    int m_1408[3];
+    const SGMapStylePerspective *m_perspectives;
+    int m_perspectiveCount;
+    int m_1428[3];
+    const SGMapStyleEvent *m_eventStyles;
+    unsigned m_eventStyleCount;
+    CGMapStyleEvent *m_events;
+    int m_eventCount;
+    CGMapStyleEvent *m_routeEvents;
+    int m_routeEventCount;
+    CGMapStyleEvent *m_bothSidesEvents;
+    int m_bothSidesEventCount;
+    CGMapStyleEvent *m_bothSidesRouteEvents;
+    int m_bothSidesRouteEventCount;
+    int m_maneuver[13];
+    CGMapStyle *m_1532;
+    int m_1536;
+    int m_isRouteStyleForced;
+    int m_1544[39];
+    CGMapStylePOI m_tunnelPoint;
+    CGMapStyle m_defaultStyle;
+    int m_1788[6];
+    CGMapStylePOI *m_eventPoints;
+    unsigned m_eventPointCount;
+    const unsigned *m_eventMap;
+    unsigned m_eventMapCount;
+    int m_eventOrder;
+    const SGMapStyleMarker *m_markers[MarkerCount];
+    unsigned m_markerCounts[MarkerCount];
+    int m_1872[5];
+    CGMapStyleEventLine m_defaultEventLine;
+    CGMapStyleEventLine *m_eventLines;
+    int m_eventLineCount;
+    CGMapStyleEventLine *m_routeEventLines;
+    int m_routeEventLineCount;
+    CGMapStyleEventLine *m_bothSidesEventLines;
+    int m_bothSidesEventLineCount;
+    CGMapStyleEventLine *m_bothSidesRouteEventLines;
+    int m_bothSidesRouteEventLineCount;
+    CGMapStyleStreetSignHandler m_signs;
+    int m_2044[49];
+    CGMapStyleRouteTraces m_defaultTraces;
+    int m_isCarsorVisible;
+    int m_namingAttributes[NamingCount];
+    unsigned m_maximumScale;
+    int m_2336[10];
+    int m_targetMode;
+    int m_2380[2];
+    float m_density;
+    int m_isReloadNeeded;
+    int m_2396[3];
+    int m_scrolling[7];
+    int m_isScaleChanged;
+    int m_isStyleChanged;
+};
+
+#endif

@@ -5468,3 +5468,6 @@ Differences are the number of instructions of the best draft that differ. The fl
 
 - `09262fe8` (`CGTile::CGTile`): 3 lines, the firmware stores the origin's y in `m_bounds` before x goes to the
   temporary point. Ruled out: member and temporary store orders, references, separate x and y locals.
+- `0926a54c` (`CGMapStyleStreet::nameOffset`: anchor `if` chain, 16 the
+  text's bottom, 24 half the line width, 40 offset plus half the line width, 32 the offset): in the third case the halved width is
+  computed in `r0` instead of `r1`. Ruled out: named widths and offsets, a shared local, inline helpers.

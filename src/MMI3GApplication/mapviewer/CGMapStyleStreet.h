@@ -6,6 +6,12 @@
 #include "CGMapStylePoint.h"
 
 struct CGPRFGlyph;
+class CGPRFObstacle;
+class CGNamingTexturedInitializer;
+struct CGMapStreetText;
+class CGFixedValue;
+class CScreenRect;
+struct CGPathPoint;
 
 struct SGMapStreetName {
     enum { OutlineDiagonal = 1, OutlineStraight = 2, OutlineShadow = 3, OutlineFont = 4 };
@@ -53,9 +59,17 @@ public:
     void setRule(unsigned rule) __asm__("FUN_0926a272");
     void update(int isStyleChanged, int scale, int isForced, int isDefault) __asm__("FUN_0926af54");
     int enableLine(int isEnabled) __asm__("FUN_0926b5e0");
+    void drawName(CGNamingTexturedInitializer *initializer, const CGMapStreetText *text, int isSelected) __asm__("FUN_0926aa70");
     int arrangeName(const int *text, CGPRFGlyph *glyphs, int isSelected) __asm__("FUN_0926a498");
+    void nameOffset(const int *text, CGFixedValue &offset, const CGMapFont *font, int isSelected) __asm__("FUN_0926a54c");
+    int layoutName(const CGPathPoint *points, int count, const int *text, CGPRFGlyph *glyphs, CGPRFObstacle *obstacle, int spacing, int alignment,
+                   CScreenRect *bounds, int isSelected) __asm__("FUN_0926a658");
+    int layoutName(const CGNamePoint &from, const CGNamePoint &to, const int *text, CGPRFGlyph *glyphs, CGPRFObstacle *obstacle, int alignment,
+                   CScreenRect *bounds, int isSelected) __asm__("FUN_0926a828");
 
 private:
+    int namePath() const { return m_name ? m_name->m_flags & SGMapStreetName::PathMask : 0; }
+    int lineWidth() const __asm__("FUN_09269a46");
     CGMapLineDevice *lineDevice() { return (CGMapLineDevice *)m_context->m_device; }
     const SGMapStreetName *nameStyle(int isSelected) const { return isSelected && m_selectedName ? m_selectedName : m_name; }
 

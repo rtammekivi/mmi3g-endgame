@@ -1,0 +1,18 @@
+#ifndef CSHORTPOINT_H
+#define CSHORTPOINT_H
+
+struct CShortPoint {
+    CShortPoint() : m_x(0), m_y(0) {}
+    ~CShortPoint() {}
+    CShortPoint &operator=(const CShortPoint &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        return *this;
+    }
+
+    short m_x;
+    short m_y;
+};
+
+#endif

@@ -79,6 +79,7 @@ struct SGMapStyleSkyLayer;
 struct SGMapStyleManeuverEntry;
 struct SGMapStyleModel;
 struct SGMapStyleLight;
+struct SGMapStylePerspective;
 struct SGMapStreetRule;
 struct SGMapStyleAnimationFrame;
 struct SGMapStyleTracesEntry;
@@ -119,6 +120,7 @@ public:
     unsigned traces(const CGMapStylePath &path, const SGMapStyleTracesEntry **entries) const __asm__("FUN_08d1cdd4");
     unsigned animation(const CGMapStylePath &path, const SGMapStyleAnimationFrame **frames) const __asm__("FUN_08d1cd4c");
     unsigned streetRules(const CGMapStylePath &path, const SGMapStreetRule **rules) const __asm__("FUN_08d1cea8");
+    unsigned perspectives(const CGMapStylePath &path, const SGMapStylePerspective **perspectives) const __asm__("FUN_08d1c488");
     unsigned light(const CGMapStylePath &path, const SGMapStyleLight **light) const __asm__("FUN_08d1c8c8");
 
 private:
