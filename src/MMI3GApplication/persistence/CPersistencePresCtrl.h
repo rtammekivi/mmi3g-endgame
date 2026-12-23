@@ -256,6 +256,7 @@ public:
     virtual void s3();
     virtual void s4();
     virtual int write(const void *data, int size);
+    int put(const void *data, int size) { return write(data, size); }
 
     int m_4[2];
     unsigned m_size;
@@ -786,6 +787,30 @@ public:
     void detach(CLogDevClient *client) __asm__("FUN_08c6e32c");
 };
 
+class CIRCLogData {
+public:
+    const CDiagBusData &value() const __asm__("FUN_0809baa4");
+
+private:
+    int m_0[6];
+};
+
+class CIRCLogWord {
+public:
+    int value() const __asm__("FUN_0809d2a8");
+
+private:
+    int m_0[6];
+};
+
+class CIRCLogByte {
+public:
+    int value() const __asm__("FUN_0809d03c");
+
+private:
+    int m_0[6];
+};
+
 class CIRCLogAccess : public CRemoteAccess {
 public:
     int setCommand(int command) __asm__("FUN_088f7824");
@@ -795,6 +820,13 @@ public:
     int selectBlock(unsigned short block) __asm__("FUN_088f77e4");
     int request(int mode) __asm__("FUN_08c5ae20");
     int send(int mode) __asm__("FUN_08c65774");
+
+    int m_4[105];
+    CIRCLogData m_blockInfo;
+    CIRCLogWord m_function;
+    CIRCLogByte m_instance;
+    CIRCLogWord m_block;
+    CIRCLogData m_data;
 };
 
 class CIRCLogDevice {
@@ -839,6 +871,7 @@ public:
     int size() const { return m_count; }
     SIRCLogFile &at(int index) __asm__("FUN_088f835c");
     void resize(int count, const SIRCLogFile &value) __asm__("FUN_088f8c78");
+    void append(const SIRCLogFile &file) __asm__("FUN_088f8be8");
 
 private:
     int m_count;
@@ -849,6 +882,7 @@ private:
 
 struct CIRCLogTransfer {
     CIRCLogTransfer();
+    unsigned short function() const { return m_function; }
 
     unsigned short m_function;
     unsigned m_offset;

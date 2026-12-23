@@ -10261,3 +10261,79 @@ from the final code.
 - Two adjacent members indexed with constants (`m_retries[2]`) keep the member address out of the prologue.
 - Sweep per-file flags on a parked draft before source variants: single HB files need `-fstrict-aliasing`
   (`CHBProxyBase`) or `-fno-cse-follow-jumps` (trace scope list).
+- Empty asms where both pseudos are live favour the longer one: `log2(refs) * refs / (length + k)` falls slower for it. A
+  hoisted destructor address (10 refs over 384 insns) lost its callee-saved register to a shared temporary's frame address
+  (7 over 178) by the third digit; two `__asm__ volatile ("");` between the two statements that use the temporary, inside
+  both ranges, gave the firmware's registers (`CASWDLFileCopyManager::setCheckResult`, 223 lines to 0). Solve the
+  inequality for k from the `.lreg` numbers before sweeping.
+- **`cmp/pl rF; negc` on a spilled 0/1 flag next to a `negc` of another compare, then `tst`**: the flag is not a local.
+  The source repeats the comparison, `if ((s == 1 || s == 2 || s == 0xf0) != 0) { if (... || ((s != 1 && s != 0xf0) != 0)
+  || ...)`: cse replaces the second `s == 0xf0` by the first one's `movt` register, which it keeps over the call in
+  between, and tests it with `cmp/pl`. A local `int f = s == 0xf0` tested as `f < 1`, `!f` or `1 - (f > 0)` folds to
+  `mov #0; cmp/ge; movt` or branches. A temporary bound to a local (`T *p = find(id, CSwdlString(k)); use(id, p);`)
+  instead of nested in the call also moved three callee-saved parameters to the firmware's registers
+  (`CACtrlSoftwareDownload::processDownloadStatusSetGet`).
+- **Reload registers one step off from some point on** (`r7` where ours has `r1`, `r0` where ours has `r7`, for call
+  addresses and reloaded spilled values alike, in code far apart): reload hands out its registers round robin over the
+  whole function (`r0 r1 r2 r3 r7`), so one reload more or earlier shifts every later one. List `reload_reg_rtx` per
+  insn from `.greg` and find the first insn where the cycle differs from the firmware's registers. In
+  `CASWDLDeviceDescriptionMost::update` it was the order of four setter calls: a stack parameter used once is loaded
+  right before its use (the frame base reload came before the `id` reload in the firmware), so `setSoftware(software)`
+  stands before `setId(id)` although sched2 emits the `m_id` stores first (62 lines to 3).
+- **A temporary area 4 bytes larger than ours before a spilled copy of an object**: a member class is larger than the
+  header says. The firmware's frame gave `CASWDLModuleInfo` 80 bytes, not 76: the flag at 76 belongs to the base, not to
+  the derived class that was declared with it.
+- **A trace loop with `if (isEnabled(8)) { dump lines } else if (isEnabled(64)) { one line }` where the firmware shares
+  the `isEnabled` address of both tests in a callee-saved register loaded inside the loop, and tests the inner loop's
+  entry with a separate `mov #0,r2; cmp/ge r1,r2`**: the source is not `else if` but a flag, `bool isShort = true;
+  if (trace.isEnabled(8)) { isShort = false; ... for (int j = 0; ...) } if (isShort && trace.isEnabled(64)) ...`. The
+  flag's zero is set before `j` and referenced after the inner loop, so it stays the head of cse's class of zeros and
+  the copied entry test compares it instead of `j`; its test keeps the second branch off cse's path, so the two address
+  loads stay apart until gcse joins them inside the loop instead of taking the one in front of it. The bypass pass then
+  removes the flag (`CWndClient::receiveWindowPane`, 22 lines to 13).
+- **Two zero stores for `const int &` arguments scheduled between the argument setup** where named locals store them
+  first: the arguments are the literals, `reply(events, 0, 0, m_windowId, total)`.
+- **A loop index spilled although a value with fewer uses keeps its register, and the entry test compares a zero held
+  in a callee-saved register**: a second local set to 0 just before the loop (`int type = 0; for (int j = 0; ...)`,
+  assigned in the body). cse makes the older zero the class head, so the duplicated entry test and the `j = 0` store
+  read it instead of `j`; `j` loses one reference, which drops `floor_log2(refs)` from 3 to 2 and its global priority
+  under the other value's (MMI3GApplication `CPMediaListCtrl::updateNames`).
+- **A `break` arm with its cleanup laid out ahead of the loop, after an earlier unconditional jump**: loop.c moves a
+  block that ends in a jump out of the loop behind the nearest barrier, but only when a conditional jump leads around
+  it. Write the leaving case first as `if (ok) { ...; break; }` and the rest after it, not as the `else` of the error
+  handling (same function).
+- **`x |= 1` done as a branch around `or #1` with one store, not `movt`/`or`**: an inline helper `if (!c) flags |= 1;
+  return flags;` assigned back. `flags | (c == 0 ? 1 : 0)` and `c ? flags : flags | 1` both fold to the store-flag
+  form; for other bits (`|= c == 0 ? 2 : 0`) the ternary already gives the branch (same function).
+- **Constants shared across calls land in each other's callee-saved registers, and the one loaded early is the wrong
+  one**: an inline setter (`time.set(13, 1, -1)`) makes its parameters in an order of its own, so another constant is
+  first in insn order and the scheduler hoists that one. Plain member assignments in field order (`time.m_hour = 13;
+  time.m_minute = 1; ...`) gave the firmware's loads; the order of the neighbouring int stores then followed from the
+  source order alone (MMI3GApplication `CSPHTmcShmPresCtl::requestSetDeactivated`).
+- **After `if (p == 0)` the zero stored in that arm is `p`'s register in the firmware, ours stores another zero
+  variable's**: cse merges the tested register with every register known to be zero and keeps as the canonical one the
+  register whose last mention comes latest in insn order. Earlier zero-initialised locals that are used after `p`'s
+  last use win over `p`, whatever the source passes. A mention of `p` behind their last uses (`file = 0;` at the end
+  of the block, dead and removed later) makes `p` the stored register and fixed the rotation of three callee-saved
+  registers (MMI3GApplication `CEngineeringAccessPresCtrlVersionInfos::requestReadString`).
+- **A small local buffer at a lower frame offset than a large one declared before it**: freed temp slots of earlier
+  blocks are merged when adjacent (two 4-byte string slots of an earlier `case` give one 8-byte slot), and a `char`
+  array reuses any free slot that is large enough. Declare the buffer in the block that uses it, after the earlier
+  blocks' temporaries are freed; declared at the top of the case it takes the merged slot before the first string
+  of the case can reuse it (same function).
+- **`p + 10` used twice comes out in `p`'s own register with no copy**: the source advanced the variable (`p += 10;`
+  then `p` twice). Two `p + 10` make a block-local pseudo that local-alloc gives the first free callee-saved register
+  before the global `p` has one (same function).
+- **Which of two masks is loaded once and which for every use** (`mov #15,r2` once, `mov.w 0xf0` three times): the
+  statement order. `x10 = (x & 0xf0) >> 4; x1 = x & 15;` per value gave the firmware's loads, all ones digits first
+  and all tens after gave the opposite (same function).
+- **The first byte of a big-endian pair loaded through the pointer itself and the second through a `p + 1` copy**
+  (`mov.b @r12,r6; mov r12,r1; add #1,r1; mov.b @r1,r1`) where ours post-increments a copy: `a | b << 8` expands the
+  shifted operand first, so the source is `p[1] | p[0] << 8` (MMI3GApplication `CIRCPresCtrl::processResponse`).
+- **A division by a constant as a `__udivsi3_i4` call**: the divisor is a variable set to the constant
+  (`unsigned sizeOneBlock = 11; count = length / sizeOneBlock;`) that is also passed to a call (same function).
+- **`extu.b` after `movt; movt; or`** for `(a == 1) | (a == 16)` in a condition: a `bool` local assigned from the `||`
+  form and tested gives the plain `or; tst` (MMI3GApplication `CHBEZUIObserver::preCallback`).
+- **A draft whose callees have no address names**: when the code already lines up, pair the literal loads of the
+  listing with the draft's own `.long` symbols in order (aligned on the known ones) to get the addresses for
+  `asmtree-syms`.

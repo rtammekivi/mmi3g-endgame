@@ -1648,6 +1648,7 @@ split src/MMI3GApplication/mme/CPMediaListCtrl_destructor.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrl_readInt.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_mediastoreModel.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_ripModel.cc
+split src/MMI3GApplication/mme/CPMediaListCtrl_updateNames.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_publish.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_cableCode.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_enable.cc
@@ -5239,6 +5240,7 @@ split src/MMI3GApplication/nav/CLiPoiFSM_poiResult.cc
 split src/MMI3GApplication/nav/CLiPoiFSM_liResult.cc
 split src/MMI3GApplication/nav/CTmcEventFormatter_texts.cc
 split src/MMI3GApplication/nav/CSPHTmcShmPresCtl_window.cc
+split src/MMI3GApplication/nav/CSPHTmcShmPresCtl_filters.cc
 split src/MMI3GApplication/nav/CPNavStreetIconFrame.cc
 split src/MMI3GApplication/nav/CSPHNavSDSCtrl_event.cc
 split src/MMI3GApplication/nav/CSPHNavSDSCtrl_poi.cc
@@ -7226,6 +7228,7 @@ split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlAmFmRadio_factor.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlBase_ctor.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlRadioUnit_request.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlVersionInfos_readBuffer.cc
+split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlVersionInfos_readString.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlVersionInfos_events.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlBluetooth_request.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlHdd_reportPath.cc
@@ -9248,6 +9251,7 @@ split src/MMI3GApplication/swdl/CASWDLFileCopyThread_run.cc
 split src/MMI3GApplication/swdl/CASWDLDeviceVersions_list.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyInfo_squeeze.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_checkModes.cc
+split src/MMI3GApplication/swdl/CASWDLFileCopyManager_checkResult.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_compatibility.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_export.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyManager_import.cc
@@ -9331,6 +9335,7 @@ split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_timeouts.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_continue.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_errorInfo.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_downloadState.cc
+split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_downloadStatus.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_finished.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_configuration.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_deviceTable.cc

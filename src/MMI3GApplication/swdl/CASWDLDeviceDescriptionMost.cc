@@ -14,6 +14,43 @@ private:
     int m_0[6];
 };
 
+class CASWDLModuleLog {
+public:
+    void remove(const CSWString &medium, const CSWString &device, const CSWString &module, unsigned char number,
+                int application) __asm__("FUN_08657aa4");
+};
+
+void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+
+extern CASWDLModuleLog *s_moduleLog __asm__("d_09a38464");
+extern const CSWString *s_medium __asm__("d_09a3845c");
+extern const char s_file[] __asm__("s_095c8a5c");
+
+static inline CASWDLModuleLog *moduleLog()
+{
+    return s_moduleLog;
+}
+
+static inline const CSWString &medium()
+{
+    return *s_medium;
+}
+
+static inline int isSame(const CSWString &left, const CSWString &right)
+{
+    return right == left;
+}
+
+static inline int isDifferent(const CSWString &left, const CSWString &right)
+{
+    return right != left;
+}
+
+static inline int isTrue(int value)
+{
+    return value;
+}
+
 CASWDLDeviceDescriptionMost::CASWDLDeviceDescriptionMost(const CSWString &name, unsigned char number, int id,
                                                          int blockSize, int hardware, int software,
                                                          unsigned char count)
@@ -65,6 +102,86 @@ bool CASWDLDeviceDescriptionMost::setModules(const CSWDataList &data)
         return false;
     }
     m_data = data;
+    return true;
+}
+
+bool CASWDLDeviceDescriptionMost::update(int id, int blockSize, int hardware, int software, int count,
+                                         const CSWDataList &data, CASWDLDeviceDescriptionMost *other)
+{
+    CSWDeviceList removed(2, 2);
+    int isChanged = count != m_moduleCount;
+    int i;
+    int j;
+    if (other) {
+        for (i = 0; i < other->m_moduleCount; i++) {
+            CASWDLModuleInfo &module = other->m_modules.at(i);
+            for (j = 0; j < m_moduleCount; j++) {
+                if (isSame(m_modules.at(j).name(), module.name()))
+                    break;
+            }
+            if (j >= m_moduleCount) {
+                CASWDLModuleInfo added;
+                addModule(added);
+                m_moduleCount++;
+            }
+        }
+        for (i = m_moduleCount - 1; i >= 0; i--) {
+            CASWDLModuleInfo &module = m_modules.at(i);
+            for (j = 0; j < other->m_moduleCount; j++) {
+                if (isTrue(isSame(other->m_modules.at(j).name(), module.name()) || module.name().empty()))
+                    break;
+            }
+            if (j >= other->m_moduleCount) {
+                removed.append(module.name());
+                removeModule(i);
+                if (m_moduleCount)
+                    m_moduleCount--;
+            }
+        }
+    } else {
+        if (m_moduleCount)
+            hbAssertFailed(193, s_file);
+        while (count != m_moduleCount) {
+            CASWDLModuleInfo added;
+            addModule(added);
+            m_moduleCount++;
+        }
+    }
+    setBlockSize(blockSize);
+    setHardware(hardware);
+    setSoftware(software);
+    setId(id);
+    if (isChanged || (other && hasOtherModules(other)))
+        m_data = data;
+    if (!other) {
+        if (!readModules(data, count, state() == 0 || state() == 4))
+            return false;
+    } else {
+        CASWDLDeviceDescriptionMost previous(*this);
+        for (j = 0; j < m_modules.count(); j++) {
+            if (isDifferent(other->m_modules.at(j).name(), m_modules.at(j).name())) {
+                int k;
+                for (k = 0; k < previous.m_moduleCount; k++) {
+                    if (previous.m_modules.at(k).name() == other->m_modules.at(j).name()) {
+                        const CASWDLModuleInfo &found = previous.m_modules.at(k);
+                        m_modules.at(j) = found;
+                        break;
+                    }
+                }
+                if (k >= previous.m_moduleCount) {
+                    const CASWDLModuleInfo &module = other->m_modules.at(j);
+                    m_modules.at(j) = module;
+                }
+            }
+        }
+        if (!readModules(data, count, 1))
+            return false;
+        setSelected(true);
+    }
+    if (other && moduleLog()) {
+        for (int k = removed.count() - 1; k >= 0; k--)
+            moduleLog()->remove(medium(), m_name, removed.item(k), number(), 255);
+    }
     return true;
 }
 
