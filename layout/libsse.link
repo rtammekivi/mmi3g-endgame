@@ -92,6 +92,7 @@ object gate_curve .text 00018628 00018730
 object channel_weights .text 00018730 00018888
 object weighted_sum .text 00018888 00018974
 object row_diff .text 00018974 000189dc
+object echo_update .text 00018d08 00018f78
 object cross_update .text 00018f78 00019180
 object mul_rows .text 00019180 0001920c
 object vec_cmp .text 000197d4 00019828
