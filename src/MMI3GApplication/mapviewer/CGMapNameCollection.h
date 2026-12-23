@@ -9,6 +9,7 @@
 #include "CHBTrace.h"
 
 class CGMapStyleHandler;
+class CGMapStyles;
 class CGMapStyleTopTarget;
 
 struct SGMapTargetReference {
@@ -184,6 +185,18 @@ template <> const SGMapNamePlace &CHBList<SGMapNamePlace>::operator[](int index)
 template <> CHBList<SGMapNamePlace> &CHBList<SGMapNamePlace>::operator=(const CHBList<SGMapNamePlace> &other);
 template <> SGMapTargetPoi &CHBList<SGMapTargetPoi>::operator[](int index);
 template <> CGMapNameCollectionListener *&CHBList<CGMapNameCollectionListener *>::operator[](int index);
+template <> CHBList<CGMapPlacedTmcSign>::CHBList(int capacity);
+template <> CHBList<CGMapPlacedTmcSign>::~CHBList();
+template <> CHBList<SGMapNameMarker>::CHBList(int capacity);
+template <> CHBList<SGMapNameMarker>::~CHBList();
+template <> CHBList<CGMapPlacedTarget>::CHBList(int capacity);
+template <> CHBList<CGMapPlacedTarget>::~CHBList();
+template <> CHBList<SGMapTargetPoi>::CHBList(int capacity);
+template <> CHBList<SGMapTargetPoi>::~CHBList();
+template <> CHBList<CGMapNameCollectionListener *>::CHBList(int capacity);
+template <> CHBList<CGMapNameCollectionListener *>::~CHBList();
+template <> CHBList<SGMapNamePlace>::CHBList(int capacity);
+template <> CHBList<SGMapNamePlace>::~CHBList();
 int operator==(const CHBList<SGMapNamePlace> &left, const CHBList<SGMapNamePlace> &right) __asm__("FUN_09283a3c");
 
 #endif
@@ -201,9 +214,76 @@ public:
     virtual void targetsChanged(const CHBList<SGMapTargetReference> &targets);
 };
 
-class CGMapNameCollection : public CGMapNameTileSource {
+class CGMapNameCollectionListeners : public CHBList<CGMapNameCollectionListener *> {
 public:
-    enum { TypeAll = 13 };
+    CGMapNameCollectionListeners(int capacity) : CHBList<CGMapNameCollectionListener *>(capacity) { m_default = 0; }
+};
+
+class CGMapVisibleArea : public CGMapNameRect {
+public:
+    CGMapVisibleArea();
+    ~CGMapVisibleArea();
+};
+
+class CGMapNameTextSource {
+public:
+    CGMapNameTextSource();
+    ~CGMapNameTextSource();
+
+private:
+    int m_0[5];
+};
+
+class CGMapStyleFilling {
+public:
+    virtual ~CGMapStyleFilling();
+
+private:
+    int m_4[4];
+};
+
+class CGMapNameIconSource : public CGMapStyleFilling {
+public:
+    CGMapNameIconSource();
+    virtual ~CGMapNameIconSource() {}
+
+private:
+    int m_20;
+    short m_24;
+};
+
+class CGMapNameAreaSource : public CGMapStyleFilling {
+public:
+    CGMapNameAreaSource();
+    virtual ~CGMapNameAreaSource() {}
+
+private:
+    int m_20[4];
+};
+
+class CGMapNameMutex {
+public:
+    CGMapNameMutex(int isRecursive, int isShared);
+    ~CGMapNameMutex();
+    void lock() { pthread_mutex_lock(m_0); }
+    void unlock() { pthread_mutex_unlock(m_0); }
+
+private:
+    int m_0[2];
+};
+
+struct SGMapTmcSignPosition {
+    SGMapTmcSignPosition() : m_signIndex(0) {}
+
+    int m_signIndex;
+};
+
+class CGMapNameCollection : public CGMapNameTileSource, protected SGMapTmcSignPosition {
+public:
+    enum { TypeAll = 13, MaxTiles = 150 };
+
+    CGMapNameCollection(CGMapStyles *styles, CGMapNamingTileCollection &tiles, CGMapStyleHandler *handler, int *pending, int *finished);
+    virtual ~CGMapNameCollection();
 
     virtual unsigned short indexOf(unsigned long long tile, unsigned short first, unsigned short index);
     virtual void mark(unsigned long long tile, unsigned short element, int type, int isMarked);
@@ -238,17 +318,16 @@ public:
 private:
     void applyTargets()
     {
-        pthread_mutex_lock(m_mutex);
+        m_mutex.lock();
         if (m_areTargetsChanged) {
             m_targets = m_newTargets;
             m_areTargetsChanged = 0;
         }
-        pthread_mutex_unlock(m_mutex);
+        m_mutex.unlock();
     }
     CGMapPlacedTarget *findNextTarget(const CGMapNameRect &area);
     CGMapPlacedTmcSign *findNextTmcSign(CHBList<CGMapPlacedTmcSign> &signs, const CGMapNameRect &area);
 
-    int m_4;
     int m_placeIndex;
     CHBList<CGMapPlacedTmcSign> m_tmcSigns;
     CHBList<CGMapPlacedTmcSign> m_routeTmcSigns;
@@ -260,10 +339,10 @@ private:
     int m_areTargetsChanged;
     CHBList<SGMapTargetPoi> m_pois;
     int m_324;
-    void *m_328;
+    CGMapStyles *m_328;
     int *m_visibleTypes;
     unsigned m_visibleTypeCount;
-    CHBList<CGMapNameCollectionListener *> m_listeners;
+    CGMapNameCollectionListeners m_listeners;
     int m_356;
     CHBList<SGMapNamePlace> m_places;
     CHBList<SGMapNamePlace> m_newPlaces;
@@ -276,20 +355,24 @@ private:
     int m_4340[150][8];
     int m_9140[150];
     int m_9740[150][4];
-    int m_12140[450];
+    int m_12140[150];
+    int m_12740[150];
+    int m_13340[150];
     SGMapNameCandidate *m_candidates[150];
     short m_selectedTiles[150];
     int m_14840[150];
-    CGMapNameRect m_area;
+    CGMapVisibleArea m_area;
     SGMapNameSource m_source;
     SGMapNameSource m_containerSource;
-    int m_15608[21];
+    CGMapNameTextSource m_textSource;
+    CGMapNameIconSource m_iconSource;
+    CGMapNameAreaSource m_areaSource;
     CGMapStyleHandler *m_styles;
     unsigned m_minimumRank;
     int m_15700[13];
     int *m_pending;
     int *m_finished;
-    int m_mutex[2];
+    CGMapNameMutex m_mutex;
     int m_language;
     CGMapTargetListener *m_listener;
 };

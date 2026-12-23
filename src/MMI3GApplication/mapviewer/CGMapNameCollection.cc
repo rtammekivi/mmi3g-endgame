@@ -140,7 +140,7 @@ int CGMapNameCollection::setTargets(const CHBList<SGMapTargetReference> &targets
 
 int CGMapNameCollection::setManeuverPoints(const CHBList<SGMapNamePlace> &places)
 {
-    pthread_mutex_lock(m_mutex);
+    m_mutex.lock();
     CHBTrace trace(&traceSetManeuverPoints);
     if (trace.isEnabled(8)) {
         trace.info(s_099fe064, places.count());
@@ -153,7 +153,7 @@ int CGMapNameCollection::setManeuverPoints(const CHBList<SGMapNamePlace> &places
         m_newPlaces = places;
         m_arePlacesChanged = 1;
     }
-    pthread_mutex_unlock(m_mutex);
+    m_mutex.unlock();
     trace.info(s_099fe0a0, isChanged);
     return isChanged;
 }
@@ -216,17 +216,17 @@ CGMapPlacedTarget *CGMapNameCollection::nextTarget(CGMapNameContext *view, int i
 inline CGMapPlacedTmcSign *CGMapNameCollection::findNextTmcSign(CHBList<CGMapPlacedTmcSign> &signs, const CGMapNameRect &area)
 {
     CGMapPlacedTmcSign *found = 0;
-    while (m_4 < signs.count()) {
-        CGMapPlacedTmcSign *sign = &signs[m_4];
+    while (m_signIndex < signs.count()) {
+        CGMapPlacedTmcSign *sign = &signs[m_signIndex];
         if (sign && area.contains(sign->m_sign.m_position)) {
             sign->m_style = m_styles->eventPoint(sign->m_sign.m_eventCode);
             if (sign->m_style && sign->m_style->isVisible()) {
-                m_4++;
+                m_signIndex++;
                 found = sign;
                 break;
             }
         }
-        m_4++;
+        m_signIndex++;
     }
     return found;
 }

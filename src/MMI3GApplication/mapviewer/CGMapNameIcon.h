@@ -68,6 +68,9 @@ struct SGMapNameLocation {
 };
 
 struct SGMapNameSource {
+    SGMapNameSource();
+    ~SGMapNameSource();
+
     int m_0;
     unsigned m_id;
     unsigned m_type;

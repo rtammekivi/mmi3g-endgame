@@ -108,7 +108,7 @@ struct SGMapNameSource;
 
 class CGMapNameTileSource {
 public:
-    CGMapNameTileSource();
+    CGMapNameTileSource() {}
     virtual ~CGMapNameTileSource();
     virtual unsigned short indexOf(unsigned long long tile, unsigned short first, unsigned short index);
     virtual void mark(unsigned long long tile, unsigned short element, int type, int isMarked);
