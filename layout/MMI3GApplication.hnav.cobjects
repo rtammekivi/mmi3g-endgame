@@ -5828,6 +5828,7 @@ split src/MMI3GApplication/isdb/CISLitColumns.cc
 split src/MMI3GApplication/isdb/CISLitSearchEntry.cc
 split src/MMI3GApplication/isdb/CISLitSearchPosition.cc
 split src/MMI3GApplication/isdb/CISLitSearchText.cc
+split src/MMI3GApplication/isdb/CISLitSearchCharacters.cc
 split src/MMI3GApplication/isdb/CISLitSearchSlot.cc
 split src/MMI3GApplication/isdb/CISLitSearchTargets.cc
 split src/MMI3GApplication/isdb/CISLitSearchRanges.cc
