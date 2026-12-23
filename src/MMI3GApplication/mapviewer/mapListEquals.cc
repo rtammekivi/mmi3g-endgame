@@ -1,14 +1,10 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-#include "CGMapNameManagerLists.h"
-
-struct SGMapNameTarget {
-    int operator==(const SGMapNameTarget &other) const __asm__("FUN_08d310bc");
-
-    int m_0[8];
-};
+#define CGMAPNAMECOLLECTION_LISTS
+#define MAPNAME_FILE "s_099fddbc"
+#include "CGMapNameCollection.h"
 
 int hbListEquals(const SGMapNamePlace *left, const SGMapNamePlace *right, int count) __asm__("FUN_092839b4");
-int hbListEquals(const SGMapNameTarget *left, const SGMapNameTarget *right, int count) __asm__("FUN_0928450c");
+int hbListEquals(const SGMapTargetPoi *left, const SGMapTargetPoi *right, int count) __asm__("FUN_0928450c");
 
 static inline int areValid(const void *left, const void *right)
 {
@@ -29,7 +25,7 @@ int hbListEquals(const SGMapNamePlace *left, const SGMapNamePlace *right, int co
     return equal;
 }
 
-int hbListEquals(const SGMapNameTarget *left, const SGMapNameTarget *right, int count)
+int hbListEquals(const SGMapTargetPoi *left, const SGMapTargetPoi *right, int count)
 {
     int equal = left == right;
     if (!equal && areValid(left, right) && count >= 0) {

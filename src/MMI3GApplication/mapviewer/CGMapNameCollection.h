@@ -1,0 +1,259 @@
+#ifndef CGMAPNAMECOLLECTION_H
+#define CGMAPNAMECOLLECTION_H
+
+#pragma interface
+#include "CGMapNamingTileCollection.h"
+#include "CHBList.h"
+#include "CHBString.h"
+#include "CHBTrace.h"
+
+class CGMapStyleHandler;
+class CGMapStyleTopTarget;
+
+struct SGMapTargetReference {
+    SGMapTargetReference() : m_x(0), m_y(0), m_type(1), m_number(0), m_id(0) {}
+    SGMapTargetReference(const SGMapTargetReference &other) { *this = other; }
+    SGMapTargetReference &operator=(const SGMapTargetReference &other) __asm__("FUN_08d309fc");
+    int operator==(const SGMapTargetReference &other) const __asm__("FUN_08d31294");
+
+    int m_x;
+    int m_y;
+    int m_type;
+    unsigned short m_number;
+    int m_id;
+};
+
+struct SGMapNameSpot {
+    int x() const { return m_x; }
+    int y() const { return m_y; }
+    const int &id() const { return m_id; }
+    int operator==(const SGMapNameSpot &other) const { return m_x == other.m_x && m_y == other.m_y && m_id == other.m_id; }
+    SGMapNameSpot() : m_x(0), m_y(0), m_id(0), m_priority(0) {}
+    SGMapNameSpot &operator=(const SGMapNameSpot &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        m_id = other.m_id;
+        m_priority = other.m_priority;
+        return *this;
+    }
+
+    int m_x;
+    int m_y;
+    int m_id;
+    int m_priority;
+};
+
+struct SGMapNameMarker {
+    SGMapNameMarker() : m_isPlaced(0) {}
+    ~SGMapNameMarker() {}
+    SGMapNameMarker &operator=(const SGMapNameMarker &other)
+    {
+        m_spot = other.m_spot;
+        m_isPlaced = other.m_isPlaced;
+        return *this;
+    }
+
+    SGMapNameSpot m_spot;
+    int m_isPlaced;
+};
+
+struct SGMapNamePlace {
+    const int &x() const { return m_x; }
+    int y() const { return m_y; }
+    int operator==(const SGMapNamePlace &other) const
+    {
+        return m_x == other.m_x && m_y == other.m_y && m_id == other.m_id && m_isHidden == other.m_isHidden && m_iconId == other.m_iconId;
+    }
+    SGMapNamePlace() : m_x(0), m_y(0), m_id(0), m_iconId(0), m_isPlaced(0), m_isHidden(0) {}
+
+    int m_x;
+    int m_y;
+    unsigned short m_id;
+    unsigned short m_iconId;
+    int m_isPlaced;
+    int m_isHidden;
+};
+
+struct SGMapTmcSign {
+    SGMapNamePoint m_position;
+    unsigned short m_eventCode;
+    CHBList<int> m_text;
+    int m_isOnRoute;
+    int m_messageId;
+};
+
+struct SGMapTargetPoi {
+    enum Kind { ByObjectId, ByElement };
+
+    SGMapTargetPoi() : m_type(0), m_number(0), m_kind(ByElement), m_isPlaced(0)
+    {
+        m_high = 0;
+        m_low = 0;
+    }
+    ~SGMapTargetPoi() {}
+    int operator==(const SGMapTargetPoi &other) const __asm__("FUN_08d310bc");
+
+    int m_high;
+    int m_low;
+    int m_type;
+    unsigned short m_number;
+    SGMapNamePoint m_position;
+    int m_kind;
+    int m_isPlaced;
+};
+
+class CGMapPlacedItem {
+public:
+    CGMapPlacedItem();
+    virtual ~CGMapPlacedItem();
+
+    int m_type;
+    int m_isPlaced;
+};
+
+class CGMapPlacedTarget : public CGMapPlacedItem {
+public:
+    CGMapPlacedTarget();
+    CGMapPlacedTarget(const SGMapTargetReference &target);
+    CGMapPlacedTarget(const CGMapPlacedTarget &other) : CGMapPlacedItem(other), m_style(other.m_style), m_target(other.m_target) {}
+    virtual ~CGMapPlacedTarget();
+
+    CGMapStyleTopTarget *m_style;
+    SGMapTargetReference m_target;
+};
+
+class CGMapPlacedTmcSign : public CGMapPlacedItem {
+public:
+    CGMapPlacedTmcSign();
+    virtual ~CGMapPlacedTmcSign();
+
+    void *m_style;
+    SGMapTmcSign m_sign;
+};
+
+class CGMapNameCollection;
+
+class CGMapNameCollectionListener {
+public:
+    virtual ~CGMapNameCollectionListener();
+    virtual void marksCleared(int type, CGMapNameCollection *collection);
+};
+
+#ifndef CGMAPNAMECOLLECTION_LISTS
+template <> void CHBList<CGMapPlacedTarget>::remove(int first, int last);
+template <> void CHBList<CGMapPlacedTarget>::insert(int index, int n, const CGMapPlacedTarget *values);
+template <> void CHBList<CGMapPlacedTmcSign>::remove(int first, int last);
+template <> void CHBList<CGMapPlacedTmcSign>::insert(int index, int n, const CGMapPlacedTmcSign *values);
+template <> void CHBList<SGMapNameMarker>::remove(int first, int last);
+template <> void CHBList<SGMapNameMarker>::insert(int index, int n, const SGMapNameMarker *values);
+template <> CHBList<SGMapTargetReference>::CHBList(int capacity);
+template <> void CHBList<SGMapTargetReference>::insert(int index, int n, const SGMapTargetReference *values);
+template <> CHBList<SGMapTargetReference>::~CHBList();
+template <> const SGMapTargetReference &CHBList<SGMapTargetReference>::operator[](int index) const;
+template <> CGMapPlacedTarget &CHBList<CGMapPlacedTarget>::operator[](int index);
+template <> CHBList<CGMapPlacedTarget> &CHBList<CGMapPlacedTarget>::operator=(const CHBList<CGMapPlacedTarget> &other);
+template <> CGMapPlacedTmcSign &CHBList<CGMapPlacedTmcSign>::operator[](int index);
+template <> SGMapNameMarker &CHBList<SGMapNameMarker>::operator[](int index);
+template <> const SGMapNameSpot &CHBList<SGMapNameSpot>::operator[](int index) const;
+template <> SGMapNamePlace &CHBList<SGMapNamePlace>::operator[](int index);
+template <> const SGMapNamePlace &CHBList<SGMapNamePlace>::operator[](int index) const;
+template <> CHBList<SGMapNamePlace> &CHBList<SGMapNamePlace>::operator=(const CHBList<SGMapNamePlace> &other);
+template <> SGMapTargetPoi &CHBList<SGMapTargetPoi>::operator[](int index);
+template <> CGMapNameCollectionListener *&CHBList<CGMapNameCollectionListener *>::operator[](int index);
+int operator==(const CHBList<SGMapNamePlace> &left, const CHBList<SGMapNamePlace> &right) __asm__("FUN_09283a3c");
+
+#endif
+
+class CGMapTargetListener {
+public:
+    virtual void listener0();
+    virtual void listener1();
+    virtual void listener2();
+    virtual void listener3();
+    virtual void listener4();
+    virtual void listener5();
+    virtual void listener6();
+    virtual void listener7();
+    virtual void targetsChanged(const CHBList<SGMapTargetReference> &targets);
+};
+
+class CGMapNameCollection : public CGMapNameTileSource {
+public:
+    enum { TypeAll = 13 };
+
+    virtual unsigned short indexOf(unsigned long long tile, unsigned short element, int kind);
+    virtual void mark(unsigned long long tile, unsigned short element, int type, int isMarked);
+    virtual void markPoi(const SGMapPlacedPoi &poi, int isMarked);
+    virtual int isMarked(unsigned long long tile, unsigned short element, int type);
+    virtual CGNamingTileDataPtr tile(unsigned long long tile);
+    virtual int isAvailable(unsigned long long tile);
+    virtual void globalId(unsigned long long tile, unsigned short element, int &low, int &high);
+
+    void clearMarks(int type) __asm__("FUN_092837f4");
+    void beginTargets() __asm__("FUN_09285514");
+    CGMapPlacedTarget *findTarget(const SGMapNamePoint &position, int type, int number) __asm__("FUN_09285578");
+    int setTargets(const CHBList<SGMapTargetReference> &targets) __asm__("FUN_09285ba0");
+    int setTargets(const CHBList<SGMapTargetReference> &targets, int types) __asm__("FUN_09285854");
+    int setManeuverPoints(const CHBList<SGMapNamePlace> &places) __asm__("FUN_09284760");
+    SGMapNamePlace *nextManeuver(int isUnplaced, const CGMapNameRect &area) __asm__("FUN_09281f34");
+    CGMapPlacedTarget *nextTarget(CGMapNameContext *view, int isUnplaced, const CGMapNameRect &area) __asm__("FUN_09282028");
+    int setMarkers(const CHBList<SGMapNameSpot> &markers) __asm__("FUN_09284aac");
+    int findPoi(int low, int high, unsigned short *element, unsigned long long *tile, SGMapNamePoint *position) __asm__("FUN_0927f014");
+    void selectTiles(const unsigned long long *tiles, short count, CGMapNameContext *view) __asm__("FUN_09281628");
+
+private:
+    void applyTargets()
+    {
+        pthread_mutex_lock(m_mutex);
+        if (m_areTargetsChanged) {
+            m_targets = m_newTargets;
+            m_areTargetsChanged = 0;
+        }
+        pthread_mutex_unlock(m_mutex);
+    }
+    CGMapPlacedTarget *findNextTarget(const CGMapNameRect &area);
+
+    int m_4;
+    int m_placeIndex;
+    CHBList<CGMapPlacedTmcSign> m_tmcSigns;
+    CHBList<CGMapPlacedTmcSign> m_routeTmcSigns;
+    CHBList<SGMapNameMarker> m_markers;
+    int m_172;
+    int m_targetIndex;
+    CHBList<CGMapPlacedTarget> m_targets;
+    CHBList<CGMapPlacedTarget> m_newTargets;
+    int m_areTargetsChanged;
+    CHBList<SGMapTargetPoi> m_pois;
+    int m_324;
+    void *m_328;
+    int *m_visibleTypes;
+    unsigned m_visibleTypeCount;
+    CHBList<CGMapNameCollectionListener *> m_listeners;
+    int m_356;
+    CHBList<SGMapNamePlace> m_places;
+    CHBList<SGMapNamePlace> m_newPlaces;
+    int m_arePlacesChanged;
+    unsigned short m_selectedTileCount;
+    CGMapNamingTileCollection *m_tiles;
+    short m_436[150];
+    short m_736;
+    SGMapNamingItem m_items[150];
+    int m_4340[150][8];
+    int m_9140[150];
+    int m_9740[150][4];
+    int m_12140[600];
+    short m_selectedTiles[150];
+    int m_14840[150];
+    int m_15440[63];
+    CGMapStyleHandler *m_styles;
+    int m_15696;
+    int m_15700[13];
+    int *m_pending;
+    int *m_finished;
+    int m_mutex[2];
+    int m_language;
+    CGMapTargetListener *m_listener;
+};
+
+#endif

@@ -30,6 +30,12 @@ struct SGMapNameShapeInfo {
     int m_28;
 };
 
+struct SGMapNamingItem {
+    unsigned short m_element;
+    int m_4[4];
+    unsigned short m_20;
+};
+
 class CGMapNameGeometry {
 public:
     virtual void geometry0();
@@ -50,18 +56,18 @@ public:
     virtual void geometry15();
     virtual void geometry16();
     virtual void geometry17();
-    virtual void geometry18();
+    virtual int elementKind(int element) const;
     virtual void geometry19();
     virtual void geometry20();
-    virtual void geometry21();
-    virtual void geometry22();
+    virtual unsigned nameCount() const;
+    virtual int name(unsigned index, int language, int size, char *text, SGMapNamingItem *item) const;
     virtual void geometry23();
     virtual void geometry24();
     virtual void geometry25();
     virtual void geometry26();
     virtual void geometry27();
     virtual void describe(int shape, SGMapNameShapeInfo &info) const;
-    virtual void geometry29();
+    virtual int property(int element, int kind) const;
     virtual void limits(int shape, SGMapNameShapeLimits &limits) const;
     virtual int pointCount(int shape) const;
 };
@@ -77,6 +83,7 @@ extern SGNamingTileData emptyNamingTileData __asm__("d_09d838a0");
 
 class CGNamingTileDataPtr {
 public:
+    CGNamingTileDataPtr();
     ~CGNamingTileDataPtr();
     CGNamingTileDataPtr &operator=(const CGNamingTileDataPtr &other) __asm__("FUN_0925a66c");
     const CGMapNameGeometry *geometry() const { return m_data->m_geometry; }
@@ -94,16 +101,19 @@ private:
     SGNamingTileData *m_data;
 };
 
+struct SGMapPlacedPoi;
+
 class CGMapNameTileSource {
 public:
-    virtual void source0();
-    virtual void source1();
+    CGMapNameTileSource();
+    virtual ~CGMapNameTileSource();
     virtual unsigned short indexOf(unsigned long long tile, unsigned short element, int kind);
-    virtual void source3();
-    virtual void source4();
-    virtual void source5();
+    virtual void mark(unsigned long long tile, unsigned short element, int type, int isMarked);
+    virtual void markPoi(const SGMapPlacedPoi &poi, int isMarked);
+    virtual int isMarked(unsigned long long tile, unsigned short element, int type);
     virtual CGNamingTileDataPtr tile(unsigned long long tile);
     virtual int isAvailable(unsigned long long tile);
+    virtual void globalId(unsigned long long tile, unsigned short element, int &low, int &high);
 };
 
 extern unsigned lineBufferSize __asm__("d_09a5f2f4");
