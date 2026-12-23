@@ -85,3 +85,18 @@ void subtractLengths(SKdvWayInfo *info, const SKdvWayInfo *other)
     info->m_rampLength -= other->m_rampLength;
     info->m_class26Length -= other->m_class26Length;
 }
+
+SKdvWayFlags wayFlags(const SKdvWay *way)
+{
+    SKdvWayFlags flags;
+    memset(&flags, 0, sizeof(flags));
+    flags.m_isValid = 0;
+    if (!way)
+        return flags;
+    if (way->m_journey != currentJourney())
+        return flags;
+    if (way->m_state != WAY_VALID)
+        return flags;
+    setWayFlags(&flags, &way->m_info);
+    return flags;
+}
