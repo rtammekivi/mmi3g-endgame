@@ -29,7 +29,6 @@ struct CStubRequest {
     CHBProcess sender() const { return m_sender; }
 };
 
-
 class S080687fc {
 public:
     virtual void v0();
@@ -53,6 +52,65 @@ void S080687fc::handle(const CStubRequest &msg)
             break;
         case 1:
             v5();
+            break;
+        }
+        m_busy = 0;
+    }
+}
+
+class S0806e738 {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    void handle(const CStubRequest &msg) __asm__("FUN_0806e738");
+    char m_4[96];
+    int m_busy;
+};
+
+void S0806e738::handle(const CStubRequest &msg)
+{
+    CHBStubClient client(msg.m_id, 0, msg.sender());
+    if (msg.m_kind == 0x100) {
+        if (msg.m_id == 0)
+            v4();
+        m_busy = 0;
+    }
+}
+
+class S08dedcb8 {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10(const CStubField &);
+    virtual void v11();
+    int check08dedc58(const CHBStubClient &client, unsigned id, int n);
+    void handle(const CStubRequest &msg);
+    char m_4[96];
+    int m_busy;
+};
+
+void S08dedcb8::handle(const CStubRequest &msg)
+{
+    CHBStubClient client(msg.m_id, 0, msg.sender());
+    if (msg.m_kind == 0x100) {
+        switch (msg.m_id) {
+        case 0:
+            v10(msg.at(56));
+            break;
+        case 1:
+            if (check08dedc58(client, 0x80000000, msg.m_52))
+                v11();
             break;
         }
         m_busy = 0;

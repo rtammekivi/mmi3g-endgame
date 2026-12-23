@@ -1,7 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop */
 /* asmtree-syms: _Znwj=0x080550a0 _ZN12List08053438C1Ev=0x08052f2c _ZN11Key0805f98cC1EPKc=0x080507d4 _ZN11Key0805f98cD1Ev=0x08050870 */
 extern "C" {
-int strcmp(const char *a, const char *b);
 int strncmp(const char *a, const char *b, unsigned int n);
 unsigned int strlen(const char *s);
 int MsgReceive(int chid, void *msg, int bytes, void *info);
@@ -9,23 +8,6 @@ int *__get_errno_ptr();
 }
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_0805b30c");
-
-extern const char file0804ca98[] __asm__("s_08076804");
-int compare0804ca98(void *self, const char *const *a, const char *const *b) __asm__("FUN_0804ca98");
-int compare0804ca98(void *self, const char *const *a, const char *const *b)
-{
-    int r;
-    if (*a && *b) {
-        r = strcmp(*a, *b);
-    } else {
-        hbAssertFailed(199, file0804ca98);
-        if ((unsigned int)*a > (unsigned int)*b)
-            r = -1;
-        else
-            r = (unsigned int)*b > (unsigned int)*a;
-    }
-    return r;
-}
 
 extern const char file0805275c[] __asm__("s_08076e68");
 struct Entry0805275c {

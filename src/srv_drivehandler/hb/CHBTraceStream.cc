@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-regmove -Isrc/srv_drivehandler/hb */
-/* asmtree-syms: _ZN14CHBTraceStreamC1Ev=0x08050cc4 _ZN14CHBTraceStreamD1Ev=0x08050cf8 _ZN15CHBTraceMessageC1Eiij=0x08050d38 _ZN15CHBTraceMessageD1Ev=0x08050d1c __udivdi3_i4=0x08074640 */
+/* asmtree-syms: __udivdi3_i4=0x08074640 _ZN14CHBTraceStreamC1Ev=0x08050cc4 _ZN14CHBTraceStreamD1Ev=0x08050cf8 _ZN15CHBTraceMessageC1Eiij=0x08050d38 _ZN15CHBTraceMessageD1Ev=0x08050d1c */
 #include "CHBTraceStream.h"
 
 extern "C" unsigned strlen(const char *s);
@@ -14,7 +14,7 @@ CHBTraceMessage::CHBTraceMessage(int type, int arg, unsigned length)
     m_header[3] = length >> 8;
 }
 
-void CHBTraceStream::writeByte(char value)
+void CHBTraceStream::writeByte(unsigned char value)
 {
     write(&value, 1);
 }
