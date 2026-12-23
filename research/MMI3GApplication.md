@@ -5097,3 +5097,10 @@ Parked functions, each complete in logic; the number is the differing lines.
   (`processMOSTMessage`, 35), `08df321c` (`sendMOSTMessageToClients`, 62), `08df3630` (`sendMostMessage`, 22), `08df38a0` (`sendDeviceId`, 7).
   The header words are built in another order; value, const reference and word helpers, `-fno-regmove`, `-fno-gcse`, `-O2` and
   `-fforce-addr` were tried.
+
+## Map style and name functions (0x927-0x928, `mapviewer/`)
+
+- `09272200` (`CGMapStyleAreaHandler::area`, height to area): the search loop `while (scaled >= m_heights[index] &&
+  index + 1 < m_heightCount) index++` keeps its index unreduced in the original (`mov r2,r10; mov r10,r0; shll2 r0`)
+  and enters at the test. Ours copies the test ahead of the loop, or with the condition in an inline helper enters at
+  the test but walks a pointer. Ruled out: `for`, `break` forms, a `next` local, `int` index, `||`, `?:`.

@@ -9399,3 +9399,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **`mov #4,r5; add r14,r5` for the address of a local, where ours copies `r14` first**: the call goes through a reference declared next to the
   object (`CList added; const CList &services = added;`), not one declared at the call (MMI3GApplication `onNWMCentralRegistryMsg`).
 - **A list `remove` whose index registers are set up in another order**: `while (from < m_count) m_data[to++] = m_data[from++];`, not a `for`.
+- **A stack-argument pop in the loop branch's delay slot after the counter and stride increments** (`add #1,r9; add
+  #48,r10; cmp/hs; bf.s; add #4,r15`, ours pops first): the loop is a `while` with `i++` as its last statement. A `for`
+  has a continue label before the increment, and the deferred pop is emitted ahead of it (MMI3GApplication
+  `CGMapStyleAreaHandler::update`).
