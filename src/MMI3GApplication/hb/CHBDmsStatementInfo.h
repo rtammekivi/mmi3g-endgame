@@ -4,10 +4,15 @@
 #include "CHBString.h"
 
 struct CDmsStringList {
+    CDmsStringList();
     CDmsStringList(int capacity);
     CDmsStringList(const CDmsStringList &list);
     ~CDmsStringList();
     CDmsStringList &operator=(const CDmsStringList &list) __asm__("FUN_080b1208");
+    void append(const CHBString &text) __asm__("FUN_08064d54");
+    int indexOf(const CHBString &text) const __asm__("FUN_080af8b8");
+    const CHBString &at(int index) const __asm__("FUN_0806c590");
+    int count() const { return m_0[0]; }
 
     int m_0[4];
 };

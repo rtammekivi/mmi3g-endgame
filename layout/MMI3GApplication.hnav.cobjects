@@ -99,6 +99,8 @@ split src/MMI3GApplication/hb/CGMap2DClientBase.cc
 split src/MMI3GApplication/hb/CGMapWindowManagerClientBase.cc
 split src/MMI3GApplication/hb/CHBDmsAdministrationClientBase.cc
 split src/MMI3GApplication/hb/CHBDmsSqlClientFacade.cc
+split src/MMI3GApplication/hb/CHBDmsSqlClientTable.cc
+split src/MMI3GApplication/hb/CHBDmsSqlClientFacadeRequests.cc
 split src/MMI3GApplication/hb/CHBDmsClient.cc
 split src/MMI3GApplication/hb/CHBDmsClientRegistry.cc
 split src/MMI3GApplication/hb/CHBDmsSqlClientTransaction.cc
