@@ -651,6 +651,7 @@ object utf8_count_inc .text 0001f8f0 0001f924
 object utf8_units .text 0001f924 0001f950
 object utf8_count_ucs2 .text 0001f950 0001fa04
 object uniconv_close .text 0001fa04 0001fa68
+object uniconv_open .text 0001fa68 0001fee8 .rodata 0003e9fc 0003eb70
 object uniconv_init .text 0001fee8 0001ff60
 object uniconv_to_utf8 .text 0001ff60 000201bc
 object uniconv_from_utf8 .text 000201bc 0002049c
