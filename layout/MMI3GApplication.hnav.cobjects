@@ -9542,6 +9542,7 @@ split src/MMI3GApplication/navcore/dbm/dbmValidity.cc
 split src/MMI3GApplication/navcore/dbm/mmpLoadData.cc
 split src/MMI3GApplication/navcore/dbm/dbmAllocate.cc
 split src/MMI3GApplication/navcore/dbm/dbmVirtualScout.cc
+split src/MMI3GApplication/navcore/dbm/dbmVirtualLayer.cc
 split src/MMI3GApplication/navcore/dbm/dbmTmcTable.cc
 split src/MMI3GApplication/navcore/dbm/dbmRelocation.cc
 split src/MMI3GApplication/navcore/dbm/dbmPowerDown.cc
