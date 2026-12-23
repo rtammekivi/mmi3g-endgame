@@ -1272,6 +1272,7 @@
 080efbf4 src/SSSProcess/recogresult/RecogResult_SendSnr.c
 080efc84 src/SSSProcess/recogresult/RecogResult_SendEnergy.c
 080efd14 src/SSSProcess/recogresult/RecogResult_SendSignalInfo.c
+080efda8 src/SSSProcess/dsrservice/DSR_SetDebugRecording.c
 080eff84 src/SSSProcess/starrec/SSDSR_SendDebugRecording.c
 080f1594 src/SSSProcess/dsrservice/SetErrorIdentInRespGCFStruct.c
 080f2370 src/SSSProcess/SSDsr_2142.c

@@ -101,7 +101,8 @@ struct SSDsr {
     int training;
     int f192;
     int audioState;
-    int f200[3];
+    int f200[2];
+    int monitorWrite;
     struct DsrComponent *params;
     struct DsrGrammar *grammars;
     void *pdb;
