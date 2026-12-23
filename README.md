@@ -31,15 +31,8 @@ page in Setup. Everything else is for the 3G High.
 
 - **Bluetooth audio (A2DP)**: music from the phone in SBC or AAC, track info on the screen,
   play/pause/next/previous, and volume synced both ways.
-- **Android Auto (wired)**: plug an Android phone into the AMI socket (with an
-  [AMI to USB-A cable](docs/images/ami-usb-cable.jpg)) and Android Auto just starts. Full 800x480 screen, driven
-  with the MMI knob, joystick and keys.
-  - Wireless works through a third-party wireless Android Auto adapter in the AMI socket, since the MMI 3G has no
-    Wi-Fi.
-  - Its audio is a source next to radio, SD and Bluetooth, with title, artist and progress on the screen and in
-    the cluster. Uncompressed 48 kHz 16-bit stereo PCM.
-  - Turn-by-turn from Google Maps or Waze lands in the cluster: arrow, distance to the turn and the street name.
-  - The phone gets the car's GPS, speed, RPM, headlights (night mode), low fuel, reverse gear and driving status.
+- **Android Auto**: plug an Android phone into the AMI socket (with an
+  [AMI to USB-A cable](docs/images/ami-usb-cable.jpg)) and it just starts. See [Android Auto](#android-auto).
 - **adblink**: an ADB server runs on the MMI, and the phone on the USB reaches it through reverse TCP tunnels:
   shell and file transfer, even while Android Auto runs on the same phone.
 - **Display off shortcut**: hold the top-left soft key for 0.8 s on any screen and the display goes dark; hold it
@@ -52,6 +45,59 @@ page in Setup. Everything else is for the 3G High.
 
 The deep dives live in `research/`: `ANDROID-AUTO.md` for Android Auto, `A2DP.md` for Bluetooth audio,
 `CLUSTER.md` for what the cluster can show, `NAV-MAPS.md` for the maps switch.
+
+## Android Auto
+
+Runs on the MMI's own hardware: its screen, video DSP, speakers, microphone and controls.
+
+| | |
+| --- | --- |
+| **Video** | 800x480 at 30 fps, full screen, H.264 decoded on the MMI's DSP. |
+| **Music** | Uncompressed 48 kHz 16-bit stereo PCM over USB. A source next to radio, SD and Bluetooth, with title, artist and progress. |
+| **Navigation prompts** | Through the MMI's dedicated navigation channel: music or radio keeps playing, just quieter. |
+| **Microphone** | The car's microphone, for the Assistant. |
+| **Instrument cluster** | Turn arrow, distance to the turn and street name from Google Maps or Waze. Title, artist and progress of the music. |
+| **Controls** | MMI knob, joystick and keys, and the steering wheel. See [Buttons](#buttons). |
+| **Car status** | GPS, speed, headlights and more go to the phone. See [Car status](#car-status). |
+| **Autostart** | Starts when the phone is plugged in. A checkbox in SETUP MMI turns Android Auto off. |
+| **Wireless** | Through a third-party wireless Android Auto adapter in the AMI socket, since the MMI 3G has no Wi-Fi. |
+
+### Buttons
+
+With a phone connected and Android Auto on the screen:
+
+| Button | Press | Hold (0.8 s) |
+| --- | --- | --- |
+| **Knob** | Turn to scroll, press to select | |
+| **Joystick** | Up, down, left, right | |
+| **BACK** | Back | |
+| **Top-left soft key** | Android Auto home | Display off |
+| **Top-right soft key** | Assistant | |
+| **Bottom-right soft key** | MMI sound menu | |
+| **NAV** | Phone's navigation | Stock navigation |
+| **MEDIA** | Phone's media app, and its audio | Stock media screen |
+| **Push-to-talk (wheel)** | Assistant | Stock voice control |
+| **Previous / next** | Skips in the source that is playing | |
+| **Volume knob** | Stock volume and mute; mute pauses Android Auto music | |
+| **RADIO, NAME, TEL, INFO, CAR, SETUP** | Stock, leaves the Android Auto screen | |
+
+On any other MMI screen NAV, MEDIA and push-to-talk work the same, and NAV and MEDIA bring Android Auto back to the
+front. The other keys are stock there. Without a phone every key is stock, except for the display off shortcut.
+
+### Car status
+
+What the phone gets from the car:
+
+| | |
+| --- | --- |
+| **Location** | GPS position, altitude and heading. |
+| **Speed and RPM** | Vehicle and engine speed. |
+| **Headlights** | On or off; on also switches Android Auto to night mode. |
+| **Fuel** | The low fuel warning, not the level or range. |
+| **Driving status** | Android Auto's driving restrictions, above the speed where the MMI locks TV and DVD video. |
+| **Gear** | Park or drive, judged from speed. Reverse only if the car reports it, which the tested A5 doesn't. |
+| **Parking brake** | Judged from speed: on when the car is stopped. |
+| **Car model** | A4, A5 and Q5 with their S and RS versions, shown as the car's name on the phone. |
 
 ## Docs
 
