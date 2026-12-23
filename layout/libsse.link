@@ -53,14 +53,17 @@ object set_data_string .text 00007748 000078e0
 object set_data .text 000078e0 00007a10
 object set_phone .text 00007a10 00007d5c .rodata 000346b4 000347b4
 object sse_set_param .text 00007d5c 00008090 .rodata 000347b4 000347cc
-object version_table .rodata 00034e7c 00034e8c
 object alloc_rows .text 00008090 0000828c
+object sse_init .text 0000a8b0 0000ad78 .rodata 00034dfc 00034e4c
 object copy_bufs .text 0000ad78 0000ae54
+object process_input .text 0000ae54 0000bf30 .rodata 00034e4c 00034e7c
+object version_table .rodata 00034e7c 00034e8c
 object process .text 0000bf30 0000c1d0
 object default_tuning .text 0000c1d0 0000c468
 object init_types76 .text 0000c468 0000cc18
 object release_core .text 0000cc18 0000cf08
 object reset_core .text 0000cf08 0000d234
+object core_new .text 0000d234 0000e514
 object power_step .text 0000f568 0000f5e0
 object get_range_param .text 0000f5e0 0000f78c
 object set_range_param .text 0000f78c 0000f904
@@ -181,6 +184,7 @@ object map_type .text 0001c5a8 0001c604
 object type_table .text 0001c604 0001c708
 object call_1f750 .text 0001c708 0001c734
 object call_1f85c .text 0001c734 0001c774
+object load_params .text 0001c774 0001d31c .rodata 0003af4c 0003b0a4
 object dispatch_call .text 0001d31c 0001d388
 object dispatch_call2 .text 0001d388 0001d3f8
 object read_table .text 0001d3f8 0001d518
@@ -338,6 +342,7 @@ object release_obj3 .text 0002f7f8 0002f8b8
 object peak_check .text 0002f8b8 0002f9a8
 object envelope_ring .text 0002f9a8 0002fce4
 object curve_run .text 0002fce4 0002fe98
+object line_gains .text 0002fe98 00030840
 object set_smoothing_param .text 00030840 0003096c
 object get_mode_param .text 0003096c 00030a24
 object vec_mag2 .text 00030a24 00030a74

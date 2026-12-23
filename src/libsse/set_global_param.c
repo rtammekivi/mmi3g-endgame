@@ -11,6 +11,7 @@ typedef struct {
 typedef struct {
     int magic;
     Config cfg;
+    char pad272[12];
     short f284;
     int savedMode;
     int f292;
