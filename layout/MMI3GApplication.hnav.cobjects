@@ -10299,6 +10299,7 @@ split src/MMI3GApplication/nav/collationCharacters.cc
 split src/MMI3GApplication/nav/navTrigonometry.cc
 split src/MMI3GApplication/nav/coordinateUnits.cc
 split src/MMI3GApplication/nav/CLimListTracers.cc
+split src/MMI3GApplication/nav/CLimLocation.cc
 split src/MMI3GApplication/navcore/acbs/CNavCoreWorkerThread.cc
 split src/MMI3GApplication/navcore/acbs/acbsChecksum.cc
 split src/MMI3GApplication/navcore/acbs/acbsTime.c
