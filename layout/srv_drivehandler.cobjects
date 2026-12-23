@@ -231,3 +231,4 @@ split src/srv_drivehandler/hb/hbSignalMask.cc
 split src/srv_drivehandler/hb/CHBProxyBaseCtor.cc
 split src/srv_drivehandler/CPTracePersistenceRead.cc
 split src/srv_drivehandler/CPollingThreadCtor.cc
+split src/srv_drivehandler/hb/CHBTraceScopeListBinary.cc
