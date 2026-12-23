@@ -74,7 +74,8 @@ int vgiRasterSetClip(VGIRaster *r, const VGIBox *rects, unsigned n)
     h = s->height;
     if (n == 0) {
         vgiBoxSet(&r->clip[0], 0, 0, w, h);
-        s->clipCount = 1;    } else {
+        s->clipCount = 1;
+    } else {
         out = r->clip;
         for (i = n - 1; i >= 0; i--, rects++) {
             int x0 = vgiMax0(rects->x0);
