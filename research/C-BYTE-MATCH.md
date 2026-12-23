@@ -9948,3 +9948,14 @@ from the final code.
   zero register.
 - `int i = 0; member = i; for (; ...; i++)` stores the member from the loop counter's register.
 - `index < count ? tiles[index].x : tiles[last].x` returned as a reference selects the address first and loads once.
+- `and #64; tst` or `mov.w =#512; tst` on a member that is also used as a whole `int` is a bitfield in a union with that `int`.
+- Two counters chosen by a flag and zeroed with a `mov #0` each are an array with an initializer:
+  `int positions[2] = {0, 0}; int &next = positions[flag ? 1 : 0];`.
+- `list->m_items[i].field` splits a large displacement (1868 + 4); an accessor returning `T &` for the field uses the whole constant (1872).
+- A constant index passed through an inline parameter gives a split address (`add #120; add #16`), the same index written directly one
+  folded constant.
+- `items[count] = x; count++;` on a `short` counter gives `mov.w; exts.w; add #1`, `items[count++]` does not.
+- `for (;;) { if (!cond) break; ... }` is not rotated, `while (cond)` is.
+- `tst` of two 0/1 values without `extu.b` is `int hasA = a != 0; int hasB = b != 0; if (hasA & hasB)`.
+- `isX = !f(); if (!isX) isX = g();` has a join in between, so addresses are computed again after it; `if (f()) ... else ...` keeps them.
+- One `int i` shared by two loops can swap the registers of the counter and the pointer that walks the array.

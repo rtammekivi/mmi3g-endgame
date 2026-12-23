@@ -5392,6 +5392,22 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   the firmware.
 - `09288344` (`CGMapNameManager::placePresorted`): 20 of 301 lines: the null test of the cast before `placeCity`, and name and count of the
   list search swap `r8` and `r9`.
+- `0928135c` (`CGMapNameCollection::writeStreet`): 41 of 264 lines, 27 with an `int` store to the item's last field and a pointer local for the
+  points. The firmware computes the address `r14 + 24` of the item's name count into a register at each use, ours stores through `@(r0,r14)`;
+  the order around the address of the points before `readPoints` differs too. Ruled out: `volatile`, helpers, references,
+  declaration orders, `-fno-gcse`, `-fno-cse-*`, `-O2`.
+- `0928bbd0` (`collectShapes`): 2 of 489 lines: the address for the tile pointer's destructor is `mov r14,r4; add #24,r4`, ours is
+  `mov #24,r4; add r14,r4`. Ruled out: loop shapes, `continue` against nested `if`, forms of the tile declaration, scope of the limits, `const`
+  counters, 40 flag sets.
+- `09283aa0` (`CGMapNameCollection::nextPoi`): 48 of 1011 lines with `-fno-defer-pop`, same control flow. From the test `tile < 150` in the last
+  block the scratch registers rotate differently, and in the block of the created POI the state is stored before the address of the type is
+  computed. Ruled out: store orders, element and tile locals, loop and index types, references, literal zeros in the inline
+  `classify`, about 200 variants in all.
+- `09280c18` (`CGMapNameCollection::setTiles`): first draft only, about 310 of 695 lines (698 instructions against 695). The structure is right: two
+  passes over the current tiles and the requests, compared by kind first, then by 64-bit id, with kind 4 as the default for
+  an index out of range; `isKept` is `i >= 0` of the inner loop's counter. The frame is 4 bytes too small (`this` in r12, not
+  r11: the name count parameter's address is copied to a slot at entry) and the first loop keeps its products in other registers.
+  Reference parameters and loop shapes are not all tried.
 
 - `08cdcc68` tree match 4: only the spill of the `characters` parameter, which the firmware puts in the first branch's delay slot.
   Parameter copies, typed copies and the order of the checks were tried. `08cc6af8` directory load 6: loader and its vtable are loaded
