@@ -23,7 +23,7 @@ struct Svox {
     char *item;
     unsigned int itemLen;
     unsigned int itemSize;
-    int f44;
+    struct DynString *memName;
     struct DynString *name;
     int f52[3];
     int playing;

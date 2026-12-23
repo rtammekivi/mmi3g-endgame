@@ -9796,3 +9796,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   shares floats to the end: the field's type is wrong, not the statement order. `void *` at offset 68 failed; `int`
   (shared with the other zeroed fields) matched, though the field is used as a mutex handle. A cast at the store
   (`*(int *)&p->f = 0`) does not behave like the declared type; change the struct (SSSProcess `Svox_Open`).
+- **A constant store taken from the wrong known-zero register** (`mov r0,r10` kept behind a call's test and
+  `mov.l r10,@(36,r8)` several calls later, where ours stores the inlined helper's `err`): among the pseudos known to
+  be zero cse makes canonical the one whose last use is latest. The register that wins belongs to the variable used
+  again further down, so the call result here and the last call result of the function share one variable (`rc =
+  SetOutputType(...)` ... `rc = PrepareText(...); if (rc != 0)`), and the helper's `err` is not reused for it
+  (SSSProcess `Svox_SynthToBuffer`). `--param max-cse-path-length` as a diagnosis rules the path length in or out.

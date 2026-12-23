@@ -1171,6 +1171,7 @@
 080e22e0 src/SSSProcess/stts/Player_Release.c
 080e2374 src/SSSProcess/stts/Svox_Close.c
 080e2530 src/SSSProcess/stts/Svox_Open.c
+080e27e8 src/SSSProcess/stts/Svox_Free.c
 080e2a38 src/SSSProcess/stts/Svox_Init.c
 080e2b20 src/SSSProcess/stts/Svox_SetSpeed.c
 080e2b8c src/SSSProcess/stts/Svox_SetVolume.c
@@ -1179,6 +1180,7 @@
 080e2d18 src/SSSProcess/stts/Svox_Abort.c
 080e2db0 src/SSSProcess/STTS_2014.c
 080e2de0 src/SSSProcess/stts/Svox_SynthString.c
+080e2e3c src/SSSProcess/stts/Svox_SynthToBuffer.c
 080e2fe0 src/SSSProcess/stts/Svox_SynthToFile.c
 080e30f4 src/SSSProcess/stts/Svox_AddDecoder.c
 080e3208 src/SSSProcess/stts/Svox_OutputCallback.c

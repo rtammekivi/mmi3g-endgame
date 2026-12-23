@@ -49,7 +49,7 @@ int Svox_Close(void *engine, struct Svox **svox)
             internStarRec_PAL_free((*svox)->item);
             (*svox)->item = 0;
         }
-        if ((*svox)->f44 != 0 && dynstring_deInit((struct DynString **)&(*svox)->f44) != 0)
+        if ((*svox)->memName != 0 && dynstring_deInit(&(*svox)->memName) != 0)
             ret = 1;
         if ((*svox)->name != 0 && dynstring_deInit(&(*svox)->name) != 0)
             ret = 1;
