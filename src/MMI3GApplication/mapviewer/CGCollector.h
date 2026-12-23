@@ -60,20 +60,86 @@ private:
 
 class IGTileLayer;
 
+class CGLayerAccessor {
+public:
+    CGLayerAccessor(IGTileLayer *layer);
+    ~CGLayerAccessor();
+    IGTileLayer *operator->() const { return m_layer; }
+    IGTileLayer *get() const { return m_layer; }
+
+private:
+    IGTileLayer *m_layer;
+};
+
+class IGHydraTile {
+public:
+    virtual void slot0();
+    virtual void slot1();
+    virtual void slot2();
+    virtual int isOutdated();
+    virtual void slot4();
+    virtual void slot5();
+    virtual void slot6();
+    virtual void slot7();
+    virtual void slot8();
+    virtual void slot9();
+    virtual void slot10();
+    virtual void slot11();
+    virtual void slot12();
+    virtual void slot13();
+    virtual unsigned elementCount();
+    virtual void slot15();
+    virtual void slot16();
+    virtual void slot17();
+    virtual void slot18();
+    virtual void slot19();
+    virtual void slot20();
+    virtual void slot21();
+    virtual void slot22();
+    virtual void slot23();
+    virtual void slot24();
+    virtual void slot25();
+    virtual void slot26();
+    virtual void slot27();
+    virtual void getAttributes(unsigned element, struct CGTileElementAttributes &attributes);
+    virtual void slot29();
+    virtual void slot30();
+    virtual unsigned pointCount(unsigned element);
+};
+
+class IGHydraClient;
+struct CGTileCorners;
+
 class CGTile {
 public:
+    CGTile(IGHydraTile *source, const unsigned long long &id, const CGTileCorners &corners, IGTileLayer *const &layer, IGHydraClient *client, void *collector);
+    ~CGTile();
+    static CScreenRect emptyBounds() __asm__("FUN_09262fb8");
+    int isReleasable() const __asm__("FUN_09262d88");
     void release() __asm__("FUN_09262e50");
+    void releaseExternal() __asm__("FUN_09263224");
     unsigned long long id() const { return m_id; }
-    IGTileLayer *layer() const { return m_layer; }
+    const unsigned long long &identifier() const { return m_id; }
+    IGTileLayer *layer() const { return m_layer.get(); }
+    IGHydraTile *content() const { return m_source; }
     const CScreenRect &bounds() const { return m_bounds; }
 
 private:
-    void *m_source;
+    int isValid() const { return this != &nullTile; }
+    int removeReference();
+
+    static CGTile nullTile;
+
+    IGHydraTile *m_source;
     unsigned long long m_id;
-    IGTileLayer *m_layer;
-    void *m_owner;
-    int m_event;
+    CGLayerAccessor m_layer;
+    IGHydraClient *m_client;
+    void *m_collector;
     CScreenRect m_bounds;
+    int m_update;
+    int m_references;
+    volatile unsigned m_externalReferences;
+    int m_state;
 };
 
 typedef TGReference<CGTile> CGTilePointer;
@@ -144,6 +210,8 @@ public:
     virtual void setZoomLevel(const int &level);
     virtual unsigned zoomLevel();
     virtual void setPitchAngle(const int &angle);
+    virtual void slot25();
+    virtual int isDiscarded();
 };
 
 typedef TGReference<IGTileLayer> CGTileLayerPointer;
@@ -162,7 +230,7 @@ public:
     virtual void slot3();
     virtual void slot4();
     virtual void slot5();
-    virtual void releaseTile(int tile);
+    virtual void releaseTile(IGHydraTile *tile);
     virtual void slot7();
     virtual void slot8();
     virtual void *layerDescriptions();

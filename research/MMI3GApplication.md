@@ -5463,3 +5463,8 @@ Differences are the number of instructions of the best draft that differ. The fl
   sub-branches; the firmware computes it once per arm.
 - `09253334` (`open`): 3 lines, `m_pointBits` keeps `extu.b` before the store. `09253418` (`close`): 9 lines, the
   order of the reader copy among the zero stores.
+
+## Map tiles (0x9254000-0x926ffff, `mapviewer/`)
+
+- `09262fe8` (`CGTile::CGTile`): 3 lines, the firmware stores the origin's y in `m_bounds` before x goes to the
+  temporary point. Ruled out: member and temporary store orders, references, separate x and y locals.
