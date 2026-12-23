@@ -10297,3 +10297,7 @@ from the final code.
 - A literal that two functions of one unit share while they are still separate objects: define it as a global `const char
   s_x[] __asm__("s_<address>")` in the first, with every literal before it as a global array too. GCC 3.4 writes such
   arrays in reverse order of definition, before the other literals.
+- **The same constant loaded into two registers, once before a search loop and once after it** (`mov #-1,r12` ... `mov
+  #-1,r8`): only the code before the second load is inside the loop (`if (d == dev) { ...; goto out; }`), the rest follows
+  it. Addresses of locals (`&cmd`) kept in registers where ours computes them each time are the same sign: ours were
+  hoisted out of a loop and not allocated.

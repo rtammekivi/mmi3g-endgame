@@ -43,23 +43,23 @@ shared `bt`; about 450 shapes, inline helpers included, did not.
 ## Parked: `detach_device` (`0x080474c0`)
 
 Drops one attach of a device (the `0x114` count, an ocb's `nattach`), and when the last one goes: zeroes its BARs
-and ROM in config space, frees the bridge windows (`0xf8`, `0xc8`, `0xe0` through `pci_free_resource`) and the IRQ
-(unless the parent bus is a CardBus bridge, class `0x60700`), clears the ocb's slots, turns off decoding
-(`pci_disable_decode`, `0x08043340`) and powers the device down through its PM capability (`0x11d`/`0x11e`, logs
-`"Powered down bus %x - devfunc %x"`, `0x08050000`). It returns `0x86` (`PCI_DEVICE_NOT_FOUND`) when `dev` is not in
-the device list. The draft is 501 of 608 halfwords off with the same registers and frame (16 bytes: two command
-copies, the PM word, the zero word, the prefetch accumulator). These shapes fixed parts of it:
+and ROM in config space, frees the bridge windows and the IRQ (unless the parent bus is a CardBus bridge, class
+`0x60700`), clears the ocb's slots, turns off decoding (`pci_disable_decode`) and powers the device down through its PM
+capability. It returns `0x86` (`PCI_DEVICE_NOT_FOUND`) when `dev` is not in the device list. The draft is 5 of 608
+halfwords off: the first copy of `d->attach` (`n`) is in r2, the original has it in r7 (`extu.b r1,r7; tst r7,r7` ...
+`cmp/eq r7,r1; mov r7,r3`). Everything else matches with:
 
-- the body inside the search loop (`for (d = ...) { if (d != dev) continue; ...; return ret; } return ret;` with
-  `int ret = 0x86;` and `ret = 0` before the ocb clear), which gives the duplicated entry test and the shared exit;
-- `!d->r119 && cls && ...` (the right operand plain, so fold merges the first two into `movt`/`negc`/`and`), the same
-  for `!d->r119 && !keep` and `(pm & 3) && (!d->r119 && cls)`;
-- a `struct pci_res *` walking `d->res` beside `i` and `reg` in the BAR loop.
+- `for (d = pci_devices; d; d = d->next) if (d == dev) { ...; goto out; } return ret; out: type = ...`: the attach count,
+  the release and the ocb clear are inside the search loop, the class test and the power-down behind it (two separate
+  `-1` registers, frame addresses not hoisted);
+- `static inline int release(d)` for the BARs, ROM, windows and IRQ, returning 1 for a CardBus parent, else the prefetch
+  flags; the BARs through `struct pci_res *r = &d->res[i]` declared in the loop body, the ROM through a pointer;
+- `static inline int power_down(bus, devfn, cap, pm)` with `uint16_t cmd2, cmd, ctl = pm;`, and a signed 16-bit `pm`;
+- `if (n) { if (ocb && ocb->nattach) { if (force && ocb->nattach == n) dec = n; else dec = 1; ... } else d->attach--; }
+  else if (d->r11b) d->r11b = n;`, `if (type != 0x30000 && type != 0x60000) { if (type == 0xb0000) return ret; ... }`.
 
-What differs is block placement: the original keeps the `attach == 0` path inline and moves the other arm, the BAR
-clearing body (from `zero = 0`), `d->attach--`, the IRQ free, the decode-disable call and the ROM write out of line
-behind the main path; ours keeps the BAR body inline. Swapping the `if (n)` arms and nesting the four conditions
-differently did not move it.
+No difference for `n`: `d->attach` written out, `uint8_t`/`int`, the count update as an inline helper, `dec = 1` first (worse),
+the variable shared with `i`, `type` or `pm` (worse).
 
 ## Parked: `scan_device` (`0x080459a0`)
 
