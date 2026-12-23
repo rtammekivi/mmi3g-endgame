@@ -31,6 +31,7 @@ object in_range3 .text 00002a80 00002a98
 object empty_str .rodata 00033588 0003359c
 object alloc_io .text 000037c0 000038e8 .rodata 00034024 000340b0
 object sse_get_param .text 000038e8 00003dfc
+object field_ptr .text 00003dfc 00004168
 object cb_register .text 00004168 00004258
 object release_callback .text 00004258 00004334
 object get_version .text 00004388 000043d8 .rodata 000340b0 000340d8

@@ -9,7 +9,7 @@ typedef struct {
 } H;
 
 extern const char g_empty[] __attribute__((visibility("hidden")));
-extern int field_ptr(H *, unsigned short, void ****) __asm__("FUN_00003dfc");
+extern int field_ptr(H *, unsigned short, void ****);
 extern void pool_free(void *, void *);
 
 int release_callback(H *h, unsigned short id)

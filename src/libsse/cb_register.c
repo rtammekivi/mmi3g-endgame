@@ -15,7 +15,7 @@ typedef struct {
 } CbHandle;
 
 extern const char g_empty[] __attribute__((visibility("hidden")));
-extern int field_ptr(CbHandle *h, unsigned short id, CbEntry ****out) __asm__("FUN_00003dfc");
+extern int field_ptr(CbHandle *h, unsigned short id, CbEntry ****out);
 extern int mem_ptrs(SseMem *m, int n, void ***out);
 
 int cb_register(CbHandle *h, unsigned short id, void *fn, void *arg)
