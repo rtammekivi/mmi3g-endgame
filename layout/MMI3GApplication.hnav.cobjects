@@ -9940,7 +9940,7 @@ split src/MMI3GApplication/mapviewer/CGGROpenGL_options.cc
 split src/MMI3GApplication/mapviewer/CGGlobeTextureEntryList.cc
 split src/MMI3GApplication/mapviewer/CGSkyRenderer_texture.cc
 split src/MMI3GApplication/mapviewer/CGGlobeArea_intersect.cc
-split src/MMI3GApplication/mapviewer/CGGlobeRenderer_level.cc
+092e0c14 src/MMI3GApplication/mapviewer/CGGlobeRenderer_level.cc .gnu.linkonce.b._ZGVZ9binaryLogdE4base=09d89aa8 .gnu.linkonce.b._ZZ9binaryLogdE4base=09d89cf0
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_models.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_bufferedRect.cc
 split src/MMI3GApplication/mapviewer/CGTextureAreaList.cc
