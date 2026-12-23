@@ -184,6 +184,7 @@ object copy_info .text 00027308 00027350
 object init_types .text 00027350 00027404
 object null_check .text 00027404 0002741c
 object release_obj2 .text 0002755c 00027620
+object spectrum_levels .text 00027620 000277e0
 object field_ptr_18 .text 000277e0 0002780c
 object export_levels .text 0002780c 00027900
 object init_types20 .text 00027900 00027af8
@@ -212,6 +213,7 @@ object init_types_multi .text 0002d174 0002d444
 object release_obj13 .text 0002d540 0002d66c
 object reset_filter .text 0002d66c 0002d714
 object field_ptr_2c .text 0002e4b4 0002e4e0
+object periodogram_step .text 0002e4e0 0002e654
 object release_tree .text 0002e654 0002e6e8
 object export_params .text 0002f184 0002f264
 object init_types15 .text 0002f264 0002f404
