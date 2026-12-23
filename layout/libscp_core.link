@@ -391,6 +391,7 @@ object monitorsvc_cmp .text 0001887c 000189a0 .rodata 00043a3c 00043b60
 object monitorsvc_gcfgetstrvalue .text 000189a0 00018b84 .rodata 00043b60 00043d50
 object monitorsvc_setcomstatus .text 00018b84 00018c04 .rodata 00043d50 00043dc8
 object monitorsvc_tofilecloseelem .text 00018c04 00018da8 .rodata 00043dc8 00043f08
+object monitorsvc_receivethread .text 00018da8 000191dc .rodata 00043f08 00044164
 object sssmonitor_gcftext .text 000191dc 00019240 .rodata 00044164 0004416c
 object monitorsvc_openlogfile .text 000194d8 000198f0 .rodata 00044364 000446c4
 object monitorsvc_gettcpdata .text 000198f0 00019a40 .rodata 000446c4 000447cc .data 00059c48 00059c4c
