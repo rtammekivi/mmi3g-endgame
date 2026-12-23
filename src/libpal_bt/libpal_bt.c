@@ -1259,28 +1259,38 @@ int parseHex(char *text)
 
 static int eventThreadExecute(void *arg)
 {
-    char text[40];
     fd_set readFds;
-    int running = 1;
+    struct timeval tv;
+    struct timeval *timeout;
+    int fd;
+    int n;
 
     uartCallback(UART_EVENT_START);
-    while (running) {
+    for (;;) {
+        /* uartReadPending is 0 after a fatal receive error or without packet buffers: then only
+           stopPipe is watched, with a 2 ms timeout to look at uartReadPending again. */
+        fd = uartFd;
+        tv.tv_sec = 0;
+        tv.tv_usec = 2000;
+        timeout = &tv;
         FD_ZERO(&readFds);
         FD_SET(stopPipe[0], &readFds);
         if (uartReadPending == 1) {
-            FD_SET(uartFd, &readFds);
-            if (select((uartFd >= stopPipe[0] ? uartFd : stopPipe[0]) + 1, &readFds, NULL, NULL, NULL) != -1) {
-                if (FD_ISSET(stopPipe[0], &readFds))
-                    break;
-                if (FD_ISSET(uartFd, &readFds)) {
-                    bssLock();
-                    uartReadPending = 0;
-                    uartCallback(UART_EVENT_READ);
-                    bssUnlock();
-                }
-            }
-        } else {
-            StarRec_PAL_msleep(0);
+            timeout = NULL;
+            FD_SET(fd, &readFds);
+        }
+        n = select((fd >= stopPipe[0] ? fd : stopPipe[0]) + 1, &readFds, NULL, NULL, timeout);
+        if (n == -1) {
+            if (errno == EBADF) /* uartClose has closed uartFd */
+                break;
+        } else if (n != 0) {
+            if (FD_ISSET(stopPipe[0], &readFds))
+                break;
+            /* only two descriptors: it was uartFd, so it was in the set (uartReadPending was 1) */
+            bssLock();
+            uartReadPending = 0;
+            uartCallback(UART_EVENT_READ);
+            bssUnlock();
         }
     }
     close(stopPipe[0]);
