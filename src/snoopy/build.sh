@@ -3,24 +3,22 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 . "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
 fw_place mnt/ifs-root/usr/bin/snoopy
-ifs=$root/firmware/${FW_TREE}ifs-root_41
-original=$ifs/mnt/ifs-root/usr/bin/snoopy
+src=$root/src/snoopy
 sdk=$("$root/tools/qnxsdk.sh")
+inc=$QNX_INCLUDE
 out=${1:?usage: build.sh <outdir> <firmware>}
-gen=$out/gen
-image=$out/image
-link=$root/layout/snoopy.link
-cobjects=$root/layout/snoopy.cobjects
 bu=$BINUTILS_2_16_1
 as=("$bu/gas/as-new" -little)
 ld=$bu/ld/ld-new
-
-rm -rf "$out"
-mkdir -p "$out/units" "$out/c" "$out/objs"
-cd "$out"
-
+g34=$GCC_3_4_4/gcc
 variant=(--defsym VARIANT_a=1 --defsym VARIANT_le=1 --defsym VARIANT_startup=1)
 pic=(--defsym __PIC__=1)
+qnxdefs=(-D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__)
+
+rm -rf "$out"
+mkdir -p "$out"
+cd "$out"
+
 sdk_obj() {
     local name=$1 abs=$2 note=$3
     shift 3
@@ -41,94 +39,28 @@ sdk_obj crtbegin abs note "${pic[@]}" "${variant[@]}" --defsym SHARED=1
 sdk_obj crtend abs note "${pic[@]}" "${variant[@]}" --defsym SHARED=1
 "${as[@]}" --isa=sh4 -o slog.o "$sdk/slog-1.17-nopic.s"
 
-: > members.txt
-: > cobjects.txt
-: > extern.txt
-: > placement.txt
-: > cplace.txt
-qnxdefs=(-D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__)
-inc=$QNX_INCLUDE
-while read -r addr src rest; do
-    case $addr in ''|'#'*) continue ;; esac
-    name=c_$addr
-    sections=
-    flags=
-    for f in $rest; do
-        case $f in
-            .*=*) sections+=" $f" ;;
-            *) flags+=" $f" ;;
-        esac
-    done
-    src=${src//\$OPENQNX/$OPENQNX}
-    case $src in /*) path=$src ;; *) path=$root/$src ;; esac
-    [ -n "$flags" ] || flags=$(sed -n 's|^/\* cflags: \(.*\) \*/$|\1|p' "$path" | head -1)
-    cc=$GCC_3_4_4/gcc
-    cflags=()
-    asflags=()
-    redef=()
-    for f in $flags; do
-        case $f in
-            -gcc=2.95) cc=$GCC_2_95_3/gcc ;;
-            -nopad) asflags=(--no-pad-sections) ;;
-            -redefine-sym=*) redef+=("--redefine-sym=${f#-redefine-sym=}") ;;
-            *) cflags+=("$f") ;;
-        esac
-    done
-    case $path in
-        *.cc) cflags=(-nostdinc -nostdinc++ -I"$inc/cpp/c" -I"$inc/cpp" -I"$inc" "${cflags[@]}") ;;
-        *) cflags=(-nostdinc -I"$inc" -D__LANGUAGE_C -D_LANGUAGE_C "${cflags[@]}") ;;
-    esac
-    "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore "${qnxdefs[@]}" -I"$(dirname "$path")" "${cflags[@]}" \
-        -S -o "c/$name.s" "$path"
-    "${as[@]}" --isa=sh4 "${asflags[@]}" -o "c/$name.o" "c/$name.s"
-    sh4-unknown-linux-gnu-objcopy -R .comment -R .ident "${redef[@]}" "c/$name.o"
-    echo "$name c/$name.o $addr$sections" >> cplace.txt
-done < <(cat "$cobjects" 2>/dev/null || true)
-if [ -s cplace.txt ]; then
-    sh4-unknown-linux-gnu-nm -g --defined-only slog.o | awk 'NF==3 {print $3}' > real.txt
-    python3 -I "$root/tools/cplace.py" --real real.txt "$link" cplace.txt c
-    while read -r name obj rest; do
-        grep '^object ' "c/$name.place" >> cobjects.txt
-        awk '$1=="place" {print $2, $3, $4}' "c/$name.place" >> placement.txt
-        echo "$name $obj" >> members.txt
-        awk '$1=="extern" {print $2, $3}' "c/$name.place" >> extern.txt
-        ln -sf "$out/$obj" objs/
-    done < cplace.txt
-fi
-order=$(python3 -I "$root/tools/link_order.py" "$link" cobjects.txt members.txt link.txt)
-"$root/tools/fwasm.sh" "$original" snoopy link.txt "$out"
-shopt -s nullglob
-objs=(c/*.o)
-: > defined.txt
-: > undefined.txt
-if [ ${#objs[@]} -gt 0 ]; then
-    python3 -I "$root/tools/pss_alias.py" placement.txt extern.txt "${objs[@]}" | while read -r o args; do
-        sh4-unknown-linux-gnu-objcopy $args "$o"
-    done
-    sh4-unknown-linux-gnu-nm --defined-only "${objs[@]}" | awk 'NF==3 {print $3}' | sort -u > defined.txt
-    sh4-unknown-linux-gnu-nm -u "${objs[@]}" | awk 'NF==2 {print $2}' | sort -u > undefined.txt
-fi
-sort -u extern.txt | awk 'NR==FNR {def[$1]=1; next} FILENAME=="undefined.txt" {und[$1]=1; next} ($1 in und) && !($1 in def)' \
-    defined.txt undefined.txt - > need.txt
-python3 "$root/tools/linkasm.py" --objects objs --placement placement.txt --need-file need.txt \
-    "$image" "$gen" link.txt units
-for u in units/unit*.s; do
-    "${as[@]}" --isa=sh4 --no-pad-sections -o "${u%.s}.o" "$u"
+libgcc=()
+for f in sdivsi3_i4 set_fpscr; do
+    "${as[@]}" --isa=sh4 --defsym L_$f=1 -o _$f.o "$sdk/lib1funcs-3.4.s"
+    sh4-unknown-linux-gnu-objcopy --strip-symbol L_$f _$f.o
+    libgcc+=(_$f.o)
+done
+"$bu/binutils/ar" rc libgcc.a "${libgcc[@]}"
+
+echo "resmgr_detach 360" > libc.sizes
+for so in libecpp-ne.so.4 libc.so.2; do
+    tac "$root/layout/so/$so" > "$so.spec"
+    "$root/tools/sostub.py" --sizes-from libc.sizes "$so.spec" "$so.s" > /dev/null
+    "${as[@]}" -o "$so.o" "$so.s" 2> /dev/null
+    "$ld" -EL -m shlelf_nto -shared -soname "$so" -o "$so" "$so.o"
 done
 
-python3 "$root/tools/soshdr.py" --sizes-from "$original" "$ifs/mnt/ifs-root/lib/libecpp-ne.so.4" libecpp-ne.so.4
-python3 "$root/tools/soshdr.py" --sizes-from "$original" "$ifs/proc/boot/libc.so.2" libc.so.2
+read -ra flags < <(sed -n 's|^/\* cflags: \(.*\) \*/$|\1|p' "$src/snoopy.c")
+"$g34/xgcc" -B"$g34/" -m4 -ml -fno-leading-underscore -nostdinc -D__LANGUAGE_C -D_LANGUAGE_C -I"$inc" "${qnxdefs[@]}" \
+    "${flags[@]}" -S -o snoopy.s "$src/snoopy.c"
+"${as[@]}" --isa=sh4 -o snoopy.o snoopy.s
 
-inputs=()
-for x in $order; do
-    case $x in
-        @ECPP) inputs+=(libecpp-ne.so.4) ;;
-        @LIBC) inputs+=(libc.so.2) ;;
-        *) inputs+=("$x") ;;
-    esac
-done
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -o snoopy.elf \
-    crt1.o crti.o crtbegin.o "${inputs[@]}" slog.o crtend.o crtn.o
-python3 "$root/tools/qnx_info.py" --paddr $fw_paddr --size $fw_size --usage "$root/src/snoopy/snoopy.use" \
-    snoopy.elf snoopy \
+    crt1.o crti.o crtbegin.o snoopy.o libecpp-ne.so.4 libgcc.a libc.so.2 slog.o crtend.o crtn.o
+python3 "$root/tools/qnx_info.py" --paddr $fw_paddr --size $fw_size --usage "$src/snoopy.use" snoopy.elf snoopy \
     NAME=snoopy DATE=2008-04-30WEDT-14:14:42 TOOLBOX_VERSION=T08.05 QNX_VERSION=MOMENTICS_6_3_2 'QNX_LABEL=D:\projects\SPOT\Spot_Trunk\Trunk\Toolbox_products\sh4-qnx-m632-3.4.4-osz-ntr-rel' GCC_VERSION=3_4_4 CPU=SH4

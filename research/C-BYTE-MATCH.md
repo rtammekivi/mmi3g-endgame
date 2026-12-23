@@ -10224,3 +10224,10 @@ from the final code.
   parsed, so an in-class inline helper of the derived class (`void sortByLoad() { sort(...); }`, an inline destructor,
   an inline `operator>` using `operator<`) moves what it calls ahead. Of two members calling the same inline, the one
   defined later comes out first: swap their definitions. Search orders with `-S | grep @function` alone (thogs).
+- **`status = f() == -1 ? errno : EOK;` against `status = EOK; if (f() == -1) status = errno;`**: the ternary zeroes
+  the variable behind the call's argument setup (often in the `jsr` slot), the preset does it ahead. With a stored
+  result, `status = (p->fd = f()) == -1 ? ...` tests before the store, two statements store first (snoopy's handlers).
+- One register swap between two parameters, with an early `if (a || b) { *p = 0; return p; }`: try two `if`s with the
+  same body. Cross-jumping merges them, but the extra uses already counted for the allocation (snoopy `client_name`).
+- Many constant stores into one structure (`mov #0`/`mov #1`/`mov #-1` registers and their place differ): the order of
+  the assignments decides it; a random walk over the lines, keeping what lowers the difference, finds it in a minute.

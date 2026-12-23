@@ -181,11 +181,6 @@ functions go to C one file each (`research/videotest.md`).
 Harman's video input resource manager against libgf.so.1, GCC 3.4.4 `-m4a` C, 24 functions behind the asm-first
 link; functions go to C one file each (`research/dev-videoctrl.md`).
 
-## snoopy
-
-The SPOT filesystem activity monitor, GCC 3.4.4 C++ against libecpp-ne behind the asm-first link; functions go to C++ one file
-each (`research/snoopy.md`).
-
 ## proc_tracker
 
 The thread tracker over direct serial output, GCC 3.4.4 `-O2` with the frame pointer, against libecpp-ne,

@@ -24,6 +24,7 @@
 - `HDDSpinDown`: hard disk spin-down
 - `motif`: kernel trace thread names
 - `thogs`: top CPU thread monitor
+- `snoopy`: filesystem activity monitor
 - `getTime`: adjusted system time printer
 - `fileset`: CRC-checked file set copier
 - `testapp-file`: io-media test player
