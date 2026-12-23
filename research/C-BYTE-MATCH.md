@@ -10324,3 +10324,13 @@ from the final code.
   while (p->next); p->next = n; }`. The store has to be written twice; with one store the first test is threaded away.
 - A copy in the delay slot of a compare's branch that the taken side does not need (`bf.s x; mov r0,r9`) was made before
   the compare: `p = p->child; if (p->pri == pri)`, not `if (p->child->pri == pri) { p = p->child;`.
+- **A loop variable in memory at the bottom of the frame where ours keeps it in a register with caller-saves**: one
+  variable for several loops with calls in them, and separate variables for the loops where it has a register.
+- **`movt r1; mov.l r1,@r15; shll2 r1`, the start value of a loop used beside its stored copy and no top test**: `if (c)
+  dev = 1; else dev = 0; for (; dev <= 15; dev++)`. `dev = (c)` leaves one register and `for (dev = (c); ...)` the test.
+- **An error exit whose reload registers are off by one while the code around it matches**: loop.c moved the block
+  (`if (bad) { log; break; }`) out of the loop to the nearest barrier, which can be inside an earlier `if/else`. Put the
+  block behind a `goto` at each statement to find where it was compiled, then give that place its barrier (`if (x) size =
+  0; else { ... }` instead of `size = 0; if (!x) { ... }`) and write the `break` form again (sh7785_scan).
+- Two copies of the same statements scheduled differently: compare the dependences in `-fsched-verbose=6`; a loop note
+  in the block is a barrier, so it tells where the loop ends.
