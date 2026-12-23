@@ -12,6 +12,13 @@ struct CISLitTextIndex {
     int m_isFirst;
 };
 
+struct CISLitFeature {
+    enum { TypeBrand = 22, TypeAddress = 23, TypePhone = 25 };
+
+    short m_type;
+    short m_value;
+};
+
 struct CISLitIndexKey;
 
 class CISLitIterator : public CISLitBlockReader {
@@ -42,6 +49,7 @@ public:
     void start() __asm__("FUN_08cc7794");
     void startFromPage() __asm__("FUN_08cc77cc");
     void restart() __asm__("FUN_08cc7830");
+    void setFeatures(CISLitFeature *features, short maximum) __asm__("FUN_08ccb334");
     void open(const char *text, unsigned blockSize, int block, void *tree, const char *data, const CISLitCursor *cursor) __asm__("FUN_08cc78a8");
     int getEndRecord() const __asm__("FUN_08cce9ec");
     int restoreRange(const CISLitRecordRange *range) __asm__("FUN_08ccac7c");
@@ -123,6 +131,9 @@ public:
     CISLitLocation getLastCity() const { return m_lastCity; }
     CISLitLocation getBrand() const { return m_brand; }
     CISLitLocation getTileStart() const { return m_tileStart; }
+    CISLitLocation getTileEnd() const { return m_tileEnd; }
+    CISLitLocation getTileParent() const { return m_tileParent; }
+    CISLitLocation getTileChild() const { return m_tileChild; }
 
     int m_isRestored;
     unsigned m_blockSize;
@@ -211,9 +222,9 @@ public:
     short m_tileAmount;
     char m_tileKind;
     short m_tileWidth;
-    short m_tileHeight;
-    int m_tileOffset;
-    short m_tileIndex;
+    unsigned short m_featureAmount;
+    CISLitFeature *m_features;
+    short m_featureMaximum;
     CISLitArea m_tileArea;
     CISLitArea m_poiArea;
     char m_text[TextSize];

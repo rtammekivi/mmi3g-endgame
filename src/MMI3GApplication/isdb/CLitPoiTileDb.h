@@ -1,6 +1,7 @@
 #ifndef CLITPOITILEDB_H
 #define CLITPOITILEDB_H
 
+#include "CISLitDatabaseIterator.h"
 #include "CLitPoiTileSubDirectory.h"
 
 #pragma interface
@@ -17,8 +18,7 @@ struct CLitPoiLayer {
     unsigned short m_typeAmount;
     unsigned short m_styleAmount;
     const unsigned short *m_styles;
-    int m_12;
-    int m_16;
+    CISLitLocation m_location;
     TLitRectangle m_boundRect;
 };
 
@@ -47,6 +47,10 @@ public:
         __asm__("FUN_08cdd75c");
     int getNumberOfStylesOfLayer(unsigned short layerIndex) const __asm__("FUN_08cdd888");
     const unsigned short *getStylesOfLayer(unsigned short layerIndex) const __asm__("FUN_08cdd938");
+    int getTilesInRect(unsigned layerIndex, const TLitRectangle &rect, CISLitDatabaseIterator &iterator, unsigned startAt,
+                       unsigned short maxTiles, int *outBlocks, TLitRectangle *outRects, short *outIndices, short *outAmounts) const
+        __asm__("FUN_08cddd1c");
+    CLitPoiTilePointer getTile(int blockIndex, CISLitDatabaseIterator &iterator, CHeapManagement &management) __asm__("FUN_08cdeb70");
     CLitPoiTilePointer getLoadedTile(unsigned tileNumber) const __asm__("FUN_08cdedf0");
 
     int m_28;
@@ -75,5 +79,9 @@ class CLitPoiTileDbPointer : public CHeapObjectPointer {
 public:
     CLitPoiTileDbPointer(const CLitPoiTileDbPointer &other);
 };
+
+int collectLitPoiTiles(const TLitRectangle &rect, CISLitDatabaseIterator &iterator, const CISLitLocation &first, const CISLitLocation &last,
+                       unsigned &startAt, unsigned short maxTiles, int *outBlocks, TLitRectangle *outRects, short *outIndices,
+                       short *outAmounts) __asm__("FUN_08cdd9e4");
 
 #endif

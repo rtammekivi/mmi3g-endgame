@@ -5352,8 +5352,11 @@ split src/MMI3GApplication/isdb/CISLitNextCharacters.cc
 split src/MMI3GApplication/isdb/CISLitSearchOpen.cc
 split src/MMI3GApplication/isdb/CISLitText.cc
 split src/MMI3GApplication/isdb/CISLitDecodeTree.cc
+split src/MMI3GApplication/isdb/CLitPoiTileCollection.cc
+split src/MMI3GApplication/isdb/CLitPoiTileCreation.cc
 split src/MMI3GApplication/isdb/CLitPoiTileDb.cc
 split src/MMI3GApplication/isdb/CLitPoiTile.cc
+split src/MMI3GApplication/isdb/CLitPoiTileDbTiles.cc
 split src/MMI3GApplication/isdb/CLitPoiTileSubDirectory.cc
 split src/MMI3GApplication/isdb/COrionDatabase.cc
 split src/MMI3GApplication/isdb/CISLitReader.cc
