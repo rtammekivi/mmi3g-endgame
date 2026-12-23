@@ -11399,3 +11399,65 @@ from the final code.
   to the second. Swapping the operands of the add changes nothing.
 - **One component of a stored vector kept in a register while the other is read back**: the kept one is a local assigned
   alongside the store (`x = f(); o->x = x;`, or `vgiSet(&t, a, y = b)`), the other is read through the struct.
+- A null test on the member instead of the local (`if (sock->conn != NULL) { conn = sock->conn; ...`) has no pointer
+  predictor: the branch is 50% instead of 81%. That changes three things without changing the test's instructions:
+  reorg fills the slot of a branch at 50% or more from its target (`bt.s` with a copy of the target's first insn)
+  and leaves it plain when the target gives nothing; block order; and global's register priorities, which weigh
+  references by block frequency (multicored `cb_receive`, `cb_timeout`, `multicons_write`).
+- Return predictors come from the `return` statement: `return -1` marks the path as unlikely (96%), `return ret` with
+  `int ret = -1` does not, and gives the same code. A tail block that is copied behind an out-of-line debug print
+  (`.bbro`: "Duplicated bb") where the firmware branches back means the print's edge is above a tenth of the entry
+  frequency: take the predictor off the early returns (multicored `log_check_wrap`).
+- `mov #-1,r0` in the slot of the first of two argument checks comes from two `if (x) return v;` statements (the
+  return block needs one predecessor to be hoisted); `a || b` keeps the move behind the tests.
+- An equality test that keeps its arm inline: the not-equal predictor (71%) does not apply to a compare with zero,
+  so `(a ^ b) == 0` gives `cmp/eq` at 50%. Likewise `x < 0` and `x >= 0` (79%) against `x <= -1` or `x == -1`: pick
+  the form by the layout, the compare is the same (multicored `log_check_wrap`, `main`).
+- `xor #1,r0; and #1,r0; tst r0,r0` for a flag test is `(flags & 1) != 1`; `!(flags & 1)` is a plain `tst`.
+- A loop whose exit copies the pointer to `r0` in the slot of the back branch while the entry returns a constant 0:
+  `if (p == NULL) return NULL; do {...} while (p != NULL); return p;` with `break` for the found element. A result
+  variable or `return p` in the loop gets its own epilogue (multicored `file_watch_test`).
+- One path that reaches the loop's advance with `mov r2,r8` where the others load `p->next` has its own
+  `p = p->next; continue;` after a test that already read `p->next`.
+- A parameter read through a local copy (`const char *p = options;`) loses its known base for alias analysis: the
+  first load stays behind all the pushes instead of moving up between them (multicored `verbose_parse`).
+- A constant offset made with `add #-20,r1` from the register that indexed the previous load (`mov.l @(r0,r1)` with
+  the base copied to `r0`) is postreload's move2add, and it needs the first constant outside `r0`: regclass makes the
+  pointer of a `reg+reg` address the base and the other the index (`r0`), so this hangs on block frequency too.
+- Which of value and address gets `r0` in a store to a spilled local depends on the reload register used last in
+  the insns textually before it (round robin): an error arm written first (`if (len < 0) {...} else {...}`) against
+  an early return changes it. With the address in `r0`, reload_combine turns `mov #64,r0; add r15,r0; @(32,r0)` into
+  `mov #96,r0; @(r0,r15)` (multicored `udp_timeout`).
+- A call result copied to another register before use (`mov r0,r1`) is assigned to a local set several times
+  (`len = strlen(...); text[len + 10] = 0;` with `len` holding other results before); the nested call keeps `r0`.
+- A loop that keeps several hoisted constants in call-saved registers (a function address, `&global + n`): their
+  order is the order of the sets before the loop. gcse's PRE moves all of them to the entry edge, cprop puts plain
+  constants back into the loop (not a call's address, which local copy propagation rewrites first; uses inside a
+  `movua` `sign_extract` are skipped), and loop.c hoists those again behind the PRE one, which then lives longest and
+  gets the last register. All of them in body order means PRE left the loop alone: the value was not computed on
+  every path from the loop header (`-da`, `.gcse` "PRE/HOIST" and `.loop` "moved to"; dev-sysregs `fpga_attach`).
+- A `ret = 0` written last in a loop body lands in front of the loop end note, and the code after the loop is
+  scheduled behind the first insn that follows the note (`mov.l addr,r2; mov.l @r2,r1; mov r12,r0`). With the result set after the loop (`if (vaddr != MAP_FAILED) ret = 0;`, which is threaded away) the
+  copy comes first (`mov r12,r0; mov.l @r2,r1`).
+- `for (;;)` under an `if` that guards it turns "phony" in loop.c (`.loop` dump) and nothing is hoisted; with the
+  test inside the loop the hoists stand before the entry test.
+- An 8-byte `.rodata` object between a function's strings, read only by that function and only its low word, is a
+  64-bit constant GCC forced to memory, not a variable: `(inode & 0xff000000) == 0x44000000` on a 64-bit inode
+  loads the mask's low word from the pool, folds the high `and` to `mov #0`, never loads the inode's high word and
+  still keeps the pair (`r7`, with `r8` left free until later). A variable for the mask cannot give that: its
+  zero extension sits in a libcall block cse does not look into, so the high `and` stays (multicored
+  `io_close_ocb`).
+- Which arm of `if (a && b && c && d) x(); else y();` stays inline hangs on the chain's probability: with the last
+  test nested (`if (a && b && c) { if (d) x(); else y(); } else y();`) `x()` falls through and the two `y()` calls
+  are merged again.
+- A null test on an address that cannot be null (`tst r4,r4` on `&arg[in]`, the value then copied to a second
+  register for a scan) is an inline helper checking its parameter: `n = name_length(&arg[in]);`. The helper's
+  counter is its own pseudo, which also settles which of two caller locals gets the lower register (multicored
+  `starter_expand`).
+- A byte reloaded for a copy right after the loop test read it (`add r10,r1; mov.b @r1,r1`) where the firmware
+  reuses the register: `buf[out++] = arg[in++]` reads through a copy of the old index, a different expression.
+  `buf[out] = arg[in]; in++; out++;` is the test's own expression and gcse removes the load. A `char` local for
+  it changes the loop instead (it is promoted, the firmware's `exts.b` before the compare shows an unpromoted
+  temporary).
+- A local in memory with load, add, store at each use and no address taken is a spilled pseudo, not a `volatile`
+  or a struct: its slot follows the addressed locals. `and #2` on the `_Ctype` word is `isupper`.

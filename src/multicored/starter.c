@@ -120,6 +120,30 @@ void starter_dump(void)
     }
 }
 
+starter_t *starter_find(const char *name, int *pos)
+{
+    starter_t *st;
+    int i;
+
+    if (name != NULL && pos != NULL) {
+        st = starters.first;
+        *pos = 0;
+        while (st != NULL) {
+            if (st->names != NULL) {
+                for (i = 0; st->names[i] != NULL; i++) {
+                    if (st->names[i][0] != '\0' && strcmp(name, st->names[i]) == 0) {
+                        MC_DEBUG(3, 0x10, " -> %02d: %s\n", *pos, st->argv[0]);
+                        return st;
+                    }
+                }
+            }
+            st = st->next;
+            (*pos)++;
+        }
+    }
+    return NULL;
+}
+
 void starter_sort(void)
 {
     starter_t *st = NULL;
@@ -215,4 +239,71 @@ char *starter_getenv(const char *name, int *len, char **env)
         }
     }
     return NULL;
+}
+
+static inline int starter_name_length(const char *p)
+{
+    int n = 0;
+
+    if (p != NULL) {
+        while (isupper(*p) || *p == '_') {
+            p++;
+            n++;
+            if (*p == '\0')
+                break;
+        }
+    }
+    return n;
+}
+
+int starter_expand(char **argv)
+{
+    char buf[0x200];
+    int len = 0;
+    int changed = 0;
+    int out = 0;
+    int i;
+    int n;
+    int in;
+    char *arg;
+    char *p;
+    char *value;
+
+    if (argv != NULL) {
+        for (i = 0; argv[i] != NULL; i++) {
+            arg = argv[i];
+            in = 0;
+            while (arg[in] != '\0') {
+                if (arg[in] != '$') {
+                    buf[out] = arg[in];
+                    in++;
+                    out++;
+                    continue;
+                }
+                in++;
+                n = starter_name_length(&arg[in]);
+                if (n > 0) {
+                    len = n;
+                    value = starter_getenv(&arg[in], &len, NULL);
+                    if (value == NULL)
+                        return -1;
+                    memcpy(&buf[out], value, len);
+                    out += len;
+                    changed++;
+                }
+                in += n;
+            }
+            if (changed) {
+                p = realloc(argv[i], out);
+                if (p == NULL)
+                    return -1;
+                argv[i] = p;
+                buf[out] = '\0';
+                memcpy(p, buf, out + 1);
+                changed = 0;
+            }
+            out = 0;
+        }
+    }
+    return 0;
 }

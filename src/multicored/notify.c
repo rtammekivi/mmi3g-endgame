@@ -9,8 +9,6 @@
 #include "mc_log.h"
 #include "sbuff.h"
 
-extern const unsigned int channel_mask __asm__("d_0805d824");
-
 buffer_t *check_for_rdbuff(file_attr_t *attr, int create) __asm__("FUN_08052440");
 int io_notify(resmgr_context_t *ctp, io_notify_t *msg, buffer_ocb_t *ocb) __asm__("FUN_08052640");
 int reply_blocked(buffer_ocb_t *ocb) __asm__("FUN_08053280");
@@ -157,4 +155,38 @@ int io_unblock(resmgr_context_t *ctp, io_pulse_t *msg, buffer_ocb_t *ocb)
         notify_channel(NULL, ocb->attr->attr.inode, ocb);
     }
     return status;
+}
+
+int io_close_ocb(resmgr_context_t *ctp, void *reserved, buffer_ocb_t *ocb)
+{
+    int channel = ocb->attr->attr.inode;
+    conn_t *conn = ocb->attr->conn;
+    iofunc_attr_t *attr;
+    int err;
+    int ret;
+
+    if ((ocb->attr->attr.inode & 0xff000000) == 0x44000000)
+        line_buffer_flush(conn, ctp->info.pid);
+    notify_channel(conn, channel, ocb);
+    err = attr_list_lock((file_conn_t *)conn);
+    if (err != 0)
+        return err;
+    MC_DEBUG(2, 0x200, "\tio_close_ocb\t\"%s\"\n", ocb->attr->name);
+    if (ocb->attr->attr.inode == conn->fc4)
+        multifile_init(conn->multifile);
+    iofunc_notify_remove(ctp, ocb->notify);
+    attr = &ocb->attr->attr;
+    iofunc_attr_lock(attr);
+    ret = iofunc_ocb_detach(ctp, (iofunc_ocb_t *)ocb);
+    if (attr->mount != NULL && attr->mount->funcs != NULL && attr->mount->funcs->nfuncs >= 2) {
+        if (attr->mount->funcs->ocb_free != NULL)
+            attr->mount->funcs->ocb_free((iofunc_ocb_t *)ocb);
+        else
+            iofunc_ocb_free((iofunc_ocb_t *)ocb);
+    } else {
+        iofunc_ocb_free((iofunc_ocb_t *)ocb);
+    }
+    iofunc_attr_unlock(attr);
+    attr_list_unlock((file_conn_t *)conn);
+    return ret;
 }
