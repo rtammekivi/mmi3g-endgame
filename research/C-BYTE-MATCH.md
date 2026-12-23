@@ -10337,3 +10337,7 @@ from the final code.
 - **One variable in r7 where ours takes a free r2 or r3**: global alloc goes r1, r2, r3, r7, so the original's pseudo also
   lives somewhere those three are taken. Look for a later constant or temporary in the same register and reuse the
   variable for it (`n = d->attach` ... `n = 0;` stored into the slots of a later loop, detach_device).
+- **The caller's error block copied into several places after inlining**: the inlined function has one shared `fail:
+  return -1;` reached by `goto`; separate `return -1;` statements keep one copy (`main` in pci-sh7785).
+- Frame offsets also tell which inlined helper is called inside which: slots are given out in expansion order, so a
+  helper whose slots lie between its caller's own is called from there and not before it.
