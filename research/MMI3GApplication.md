@@ -5370,6 +5370,8 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   separately, ours merges them with `or`, which also shifts the registers. Ruled out: `||`, `?:`, `if` forms, `bool`, inline helpers.
 - `0927f8a4` (`CGMapNameCollection::nextName`): 14 of 135 lines. The first range check needs an unsigned copy of the index, which turns the
   loop's `mulu.w` into `mul.l`. Ruled out: `unsigned` parameter, range helpers, all accessor forms of `m_nextName`.
+- `0927da5c` (`CGMapStyleArea::load`): 6 of 182 lines. The type is loaded into `r1` in the delay slot of the `m_isHeight` test, ours loads it
+  into `r0` before the test. `isForced` is a `bool`. Ruled out: type accessors by value and by reference, local copies, name buffer scopes.
 
 - `08cdcc68` tree match 4: only the spill of the `characters` parameter, which the firmware puts in the first branch's delay slot.
   Parameter copies, typed copies and the order of the checks were tried. `08cc6af8` directory load 6: loader and its vtable are loaded

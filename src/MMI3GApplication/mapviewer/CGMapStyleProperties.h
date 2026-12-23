@@ -86,6 +86,8 @@ struct SGMapStyleTracesEntry;
 struct SGMapStreetName;
 struct SGMapStreetPrimitive;
 struct SGMapStreetPrimitivePoint;
+struct SGMapStyleAreaEntry;
+struct SGMapStyleAreaNameEntry;
 
 class CGMapStyleProperties {
 public:
@@ -128,6 +130,8 @@ public:
     unsigned streetRules(const CGMapStylePath &path, const SGMapStreetRule **rules) const __asm__("FUN_08d1cea8");
     unsigned perspectives(const CGMapStylePath &path, const SGMapStylePerspective **perspectives) const __asm__("FUN_08d1c488");
     unsigned light(const CGMapStylePath &path, const SGMapStyleLight **light) const __asm__("FUN_08d1c8c8");
+    unsigned areaFills(const CGMapStylePath &path, const SGMapStyleAreaEntry **entries) const __asm__("FUN_08d1cd98");
+    unsigned areaNames(const CGMapStylePath &path, const SGMapStyleAreaNameEntry **entries) const __asm__("FUN_08d1c724");
 
 private:
     CGMapStylePropertyTree m_tree;
