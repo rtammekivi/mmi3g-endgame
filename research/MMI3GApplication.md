@@ -4786,3 +4786,15 @@ Differences are the number of instructions of the best draft that differ.
     out: position of `result = -1`, return forms, forms of the `strchr` test.
   - `08ef3520` (loads the ways and vias of an order, internal vias as fallback): placement of the two early `return 0` branches and
     the last trace call, which the firmware loads into r1. Ruled out: nested `if`s, `goto end`, the fallback as an inlined `static` function.
+  - `08ef6720`, `08ef6a98` (route file list and coloured route of mmi_most_routen): the firmware loads a fresh 0 for the last argument of
+    `mostLoadFile` although the result of the call before is known to be 0, and keeps `!isFirst` in `r8`. Ruled out: other return types, `_Bool`, `char`
+    and unsigned parameters, result variables, `else` branches.
+  - `08efa114` (`CLim` constructor): the address of the sender is formed before the size argument is loaded in the firmware. Ruled out: casts,
+    inline function for the size, assignments in the body.
+  - `08efa508` (`CLim::handleLwtStatus`): `extu.w` of the job number placement. Ruled out: signed and unsigned members, inline getter.
+  - `08efa6c4` (`CLim::work`): the flags at 0x13888 and 0x13890 are addressed one by one in the firmware, through one base here; `m_4 = 0` is stored after
+    the address of the commit function is loaded. Ruled out: orders of the stores, `&&`, `? :`, early returns.
+  - `08efb394` (`CLim::handleRequest`): the address of the offline flag stays in `r12` here and is loaded twice in the firmware; the second null check of the
+    function survives only with the first one in an inline function. Ruled out: `goto`, nested `if`s.
+  - `08efddb4` (`CLimFilter::setEntries`): the firmware loads the next kind with `@(r0,r1)` and puts `mov #1,r2` into a delay slot. Ruled out:
+    `break`, assignment in the condition, orders of the stores.
