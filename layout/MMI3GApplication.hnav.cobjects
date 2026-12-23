@@ -10740,3 +10740,4 @@ split src/MMI3GApplication/mapviewer/CGStoppedTimeInfo.cc
 split src/MMI3GApplication/mapviewer/CGMapPerformanceCheck.cc
 split src/MMI3GApplication/mapviewer/compareTextIgnoringCase.cc
 split src/MMI3GApplication/mapviewer/sortedLowerBounds.cc
+split src/MMI3GApplication/mapviewer/CGMapViewportHandler.cc
