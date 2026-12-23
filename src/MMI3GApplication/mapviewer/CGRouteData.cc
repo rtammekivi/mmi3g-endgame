@@ -136,10 +136,10 @@ void CGRouteData::requestNext()
             m_jobs->start(m_priority, entry.m_id, entry.m_segment);
     } else {
         updateRoutes();
-        updateMarkers();
-        updateLayers();
+        collectTrailMarkers();
+        collectBlockageMarkers();
         redraw();
-        updatePlaces();
+        logRouteData();
         changeState(5);
     }
 }
