@@ -1224,10 +1224,13 @@
 080e946c src/SSSProcess/dsrservice/SSDsr_EventCallback.c
 080e95bc src/SSSProcess/dsrservice/SSDsr_RecogCallback.c
 080e9970 src/SSSProcess/dsrservice/SSDsr_Finish.c
+080e9bc0 src/SSSProcess/dsrservice/SSDsr_Reset.c
 080ea25c src/SSSProcess/dsrservice/DSR_GetRecogResult.c
 080ea668 src/SSSProcess/dsrservice/SSDsr_ResultTimeout.c
 080eb27c src/SSSProcess/dsrservice/DSR_SetStarRecParams.c
 080eb60c src/SSSProcess/dsrservice/DSR_GetStarRecParam.c
+080eb79c src/SSSProcess/dsrservice/DSR_Initialize.c
+080ec51c src/SSSProcess/dsrservice/DSR_GetSpeakerParams.c
 080ec7b8 src/SSSProcess/dsrservice/DSR_AbortRecog.c
 080ec9e0 src/SSSProcess/dsrservice/DSR_LoadPhonetics.c
 080ecce4 src/SSSProcess/dsrservice/DSR_StartTraining.c

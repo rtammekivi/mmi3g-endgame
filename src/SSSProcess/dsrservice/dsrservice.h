@@ -73,14 +73,15 @@ struct SSDsr {
     struct AudioStream *audio;
     int f56[2];
     void *sema;
-    int f68;
+    void *resetSema;
     void *lock;
     void *audioLock;
     void *eventLock;
     void *fileLock;
-    int f88;
+    void *respLock;
     void *sdtLock;
-    int f96[2];
+    int f96;
+    void *resetLock;
     void *timerLock;
     void *response;
     struct DynString *errorMsg;
