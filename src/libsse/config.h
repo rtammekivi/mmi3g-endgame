@@ -11,7 +11,7 @@ typedef struct {
     short f2;
     int f4;
     int f8;
-    char pad12[2];
+    unsigned short f12;
     unsigned short mics;
     int recvMask;
     unsigned short rate;
@@ -58,7 +58,7 @@ typedef struct {
     int hfeMode;
     int f176;
     int diag;
-    int f184;
+    Filter *synthFilter;
     Filter *micFilter;
     Filter *refFilter;
     void *inFilterData;
@@ -74,7 +74,7 @@ typedef struct {
     char pad248[12];
     unsigned short refRate;
     unsigned short recvRate;
-    char pad264[16];
+    char pad264[4];
 } Config;
 
 #endif
