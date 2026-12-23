@@ -9550,6 +9550,7 @@ split src/MMI3GApplication/navcore/dbm/dbmBlockIterator.cc
 split src/MMI3GApplication/navcore/dbm/dbmCollection.cc
 split src/MMI3GApplication/navcore/dbm/dbmLoadFe.cc
 split src/MMI3GApplication/navcore/dbm/dbmRelocatedChain.cc
+split src/MMI3GApplication/navcore/dbm/dbmRelocatedCrc.cc
 split src/MMI3GApplication/navcore/dbm/dbmBlockRelease.cc
 split src/MMI3GApplication/navcore/dbm/dbmFeDistance.cc
 split src/MMI3GApplication/navcore/dbm/dbmCorridorLayers.cc
