@@ -31,11 +31,13 @@ object alloc_io .text 000037c0 000038e8 .rodata 00034024 000340b0
 object cb_register .text 00004168 00004258
 object release_callback .text 00004258 00004334
 object get_version .text 00004388 000043d8 .rodata 000340b0 000340d8
-object version_table .rodata 00034e7c 00034e8c
 object register_callback .text 000046ac 0000483c
 object deregister_callback .text 0000483c 000048e8
 object merge_limits .text 000048e8 000049e8
+object get_param .text 00005180 00005490 .rodata 000340f4 00034150
+object version_table .rodata 00034e7c 00034e8c
 object get_data .text 00005674 00005770
+object set_param .text 00007390 00007748
 object set_data .text 000078e0 00007a10
 object copy_bufs .text 0000ad78 0000ae54
 object power_step .text 0000f568 0000f5e0
