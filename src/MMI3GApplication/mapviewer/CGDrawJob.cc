@@ -30,7 +30,7 @@ void CGDrawObjectQueue::releaseAll()
     int count = m_count;
     if (count) {
         count--;
-        CGDrawObject **objects = &m_objects.at(m_first);
+        CGDrawObject **objects = &m_objects.at(m_used.m_count);
         for (unsigned short i = count; i != 0xffff; i--) {
             CGDrawObject *object = objects[i];
             if (!object)

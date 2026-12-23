@@ -10587,3 +10587,4 @@ split src/MMI3GApplication/mapviewer/CGTmcEntryPairs.cc
 split src/MMI3GApplication/mapviewer/CGGRJobGeometry.cc
 split src/MMI3GApplication/mapviewer/CGGRJobModelAsync.cc
 split src/MMI3GApplication/mapviewer/CG25DNamingCtrl.cc
+split src/MMI3GApplication/mapviewer/CGDrawTiles.cc
