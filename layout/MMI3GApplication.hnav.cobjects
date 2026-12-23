@@ -6655,6 +6655,7 @@ split src/MMI3GApplication/swdl/CHBSWDLJobBase.cc
 split src/MMI3GApplication/swdl/CHBSWDLMMI3GFileData.cc
 split src/MMI3GApplication/swdl/CHBSWDLModule.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrlSelection_installation.cc
+split src/MMI3GApplication/swdl/CSWDLDevCtrlSelection_metaInfo.cc
 split src/MMI3GApplication/hb/CSPSwdlConfigProxy.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechApi_parse.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechApi_register.cc

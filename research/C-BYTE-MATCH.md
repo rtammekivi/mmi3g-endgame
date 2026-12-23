@@ -9421,3 +9421,14 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   handlers take the type as their argument (`onRequest13Failed(type)`). The call needs no instruction, as the type already sits in
   `r5`, so a handler without parameters matches the whole body; only the copy preference and the reference count that give the type
   `r5` before the message are missing. Load the type first (`CSPSwdlDevCtrlClientBase::onMessage`).
+- **The address of a local formed again for its destructor call (`mov r14,r4; add #20,r4`) where ours reuses the constructor's
+  register, or `this + offset` formed again after a join**: classic gcse (`-Os`) leaves a computation alone when two earlier ones
+  reach it, so the block between (the `if` arm that passes the local to a call) still had its own computation at gcse time: cse1 did
+  not see that arm in one path with the constructors. A label does that, and the label came from the condition: an inline predicate
+  with two returns (`static inline bool isPhase(unsigned char phase, int wanted) { if (phase == wanted) return true; return false; }`)
+  leaves the join label of its result in front of the arm until the jumps are threaded. `phase == wanted` in the `if`, or the
+  predicate with one `return`, gives the reused registers (`CSWDLDevCtrlSelection::onMetaInfo`).
+- **A frame 8 bytes bigger with a hole after the last temporary**: slots are handed out in source order and merged when free
+  (`-fno-strict-aliasing`), so the hole is an aggregate local that is never used, declared after that temporary (`char reserved[8];`).
+  The scalars whose address is taken come last (they move to the stack after expansion).
+

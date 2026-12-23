@@ -3261,7 +3261,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `next` variable for the second field is needed. Ruled out: every order and late assignment of the four locals,
     `unsigned` counts, a cursor struct, a `bool` result, a named version string, a text local.
   - `08613164` (`CSWDLDevCtrlSelection::updatePhase`, 77 lines): register naming only.
-  - `08613404` (`CSWDLDevCtrlSelection::onMetaInfo`, 52): the original's frame is 8 bytes bigger.
   - `08616bc8` (`CSWDLDevCtrlSelection::beginDownload`, 31): the frame and the slots of the two name temporaries. A named
     `int` result fixes both but swaps r9/r10 (65). Ruled out: `bool`, ternary, statement and `return` forms, inline
     helpers returning the file, loops as cse breaks.
