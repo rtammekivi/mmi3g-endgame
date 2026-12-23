@@ -231,9 +231,7 @@ generated from the firmware file.
   `hgFloatScale`. `hgfloatsquare.c` continues with `hgFixedToBits` (`0x420cc`) and `hgtrig.c` starts at
   `hgIntToFloat` (`0x42a8c`); both normalise with the leading-zero ladder and shift with `m = a; if (sh < 0) m <<=
   -sh; else m = a >> sh;`. Parked in asm: Also parked: `hgFixedToBits`, `hgFontName`, `hgHeapInit`, `hgHeapFind`, `hgSetBits` (register
-  allocation or `sts mach` reads differ), `vguRect`, `vguPolygon`, `vgiUnk371e8`. Parked in the fourth pass: `0x45d90`
-(`vgiChainAdd(l, x0, y0, unused, x1, y1)`: the stack arguments `x1`/`y1` are read from their slots at each use,
-ours cache them in `r9`-`r13`; as a by-value struct or through a pointer it does not change),
+  allocation or `sts mach` reads differ), `vguRect`, `vguPolygon`, `vgiUnk371e8`. Parked in the fourth pass:
 `0x281b8` (`vgMultMatrix`: same nine cleaned values as `vgLoadMatrix` but the local `float[9]` changes which of them
 spill and which stay in `r10`, `r9`, `r8`). Not tried: `0x3f8f0`, `0x41268`, `0x41ab0`, `0x41d14`, `0x42190`, `0x42358`, `vgClear` (`0x28390`), most of the engine at `0x25xxx`-`0x3exxx`.
 
