@@ -19,7 +19,7 @@ asm with the C objects of `layout/multicored.cobjects`.
 Halfwords that differ in brackets.
 
 - `file_watch_test` `08045a80` (65), `console_input`
-  `08058600` (73), `io_attr_init` `08054060` (76), `cb_timeout` `0804ad40` (59), `cb_receive` `0804abc0` (117),
+  `08058600` (73), `cb_timeout` `0804ad40` (59), `cb_receive` `0804abc0` (117),
   `starter_expand` `0804e640` (119), `starter_start_pending` `0804f080` (138): drafted, registers and block order
   differ.
 - `multicons_init` `08046ea0`, `multicons_write` `080474a0`, `multicons_putc` `08047640`, `multicons_switch`

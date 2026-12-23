@@ -10457,3 +10457,6 @@ from the final code.
 - A result compared in `r0` (`cmp/eq #-1,r0`, `cmp/eq #1,r0`) with the arms out of line is a `switch` on the call; the
   case written first is the block placed first behind the function (multicored `console_parse_command`: `case 1` before
   `case -1`).
+- Argument checks that branch one by one to a shared `return -1` (`tst r4,r4`, `bt.s`, `tst r5,r5`, `bt`) are separate
+  `if (x == NULL) return -1;` statements: one `if (a == NULL || b == NULL || ...)` is folded to `movt`/`or` (multicored
+  `io_attr_init`).
