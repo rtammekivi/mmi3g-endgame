@@ -346,7 +346,7 @@ Parked in the eighth pass (tried, one main difference each):
 - `0x3a2a8` (vgiStateSync on the nested 64-byte state blocks at 0xfc..0x1fc of the context: refresh, copy a pair, z = f28 reused as the flag, zero pair, call 0x3cc84): logic is clear and the pair copies match as 8-byte structs; the original keeps the flag in r11 and the two zeros in r9 and r10 (ours flag r10, zero regs differ), and builds the 0x17c block pointer before the zero test; a stack VGPair zero was worse
 - `0x30ab4` (float code): compare materialisation differs and len is copied to fr0
 - `0x3773c`: final boolean comes out double-negated
-- `0x3c8a0` (vgiClipUpdate): stack pair offsets and frame size differ (original saves r8-r12), block pointers sit in different registers
+- `0x3c8a0` (`vgiStrokeMove(c, a, s, b)`: clamp `b` to positive, box test at 0x184..0x190 into an `inside` flag, two or one `vgiChainLine`): 14 of 188 halfwords. With `int x = b.x; int mx = ~(x >> 31); int y = b.y; int my = ~(y >> 31); VGIPair m = { x & mx, y & my };` and the `VGIStroker` fields of `vgstrokeline.c` everything matches except that the original keeps `m` in `r8:r9` and the box base in `r6` (ours `r5:r6` and `r4`); pinning `m` to `r8` moves the rest
 
 Ninth pass (breadth sweep, `vgpathreserve.c` `0x32bf0`):
 
