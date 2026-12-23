@@ -75,9 +75,6 @@ firmware file.
   prototype.
 - `FUN_00018264` (BStr header reader): size right, 4 halfwords differ: the load of `h->w24`/`h->start` into r5 comes before
   `mov r14,r6` in the two `bstr_header_crc` calls. Inline helpers around the version test or the call are worse.
-- `FUN_00016d9c` (TEF key info with the phonetic alphabet fallback): size right, 10 halfwords differ: the first `strcmp`
-  branch is `bf` in the firmware and `bf.s` with `mov r12,r5` in the slot in ours. `do`/`while` wrappers,
-  inline helpers for the lookup and a `const` key did not change it.
 - `StarRec_SRC_Write_process` (`0x23b6c`): size right, 14 halfwords differ: the two loads of r7 and `add #4,r15` are
   scheduled in another order.
 - `FUN_0001ab94` (Io text header writer): 12 halfwords differ: `i` and `n` swap r11/r13. Its object would own `.rodata`

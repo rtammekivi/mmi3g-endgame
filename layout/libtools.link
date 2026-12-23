@@ -531,6 +531,7 @@ object tef_hdr .text 00016978 00016a34
 object tef_byte_args .text 00016a34 00016a70
 object tef_state .text 00016a70 00016afc
 object tef_data .text 00016afc 00016d9c
+object tef_key_info .text 00016d9c 00016ee8
 object hash_prime .text 00016ee8 00016f70
 object hash_str .text 00016f70 00016fdc
 object hash_find .text 00016fdc 000170a4
