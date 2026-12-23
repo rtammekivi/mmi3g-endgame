@@ -40,6 +40,8 @@ struct SLimRoad {
 struct SLimNames {
     int m_0[4];
     char m_names[34][120];
+
+    const char *getName(int index) const { return m_names[index]; }
 };
 
 struct SLimPart {
@@ -152,6 +154,17 @@ void CLimDetailGet::sendErrorMessage(unsigned number)
         strcpy(error->m_text, s_noDetails);
         commitResult(m_size);
         navTrace(&limTrace, 0, s_errorSent, number);
+    }
+}
+
+void CLimDetailGet::addNames(const SLimNames *names)
+{
+    for (unsigned short i = 0; i < 34; i++) {
+        const char *name = names->getName(i);
+        if (*name) {
+            int kind = getKind(i);
+            m_builder.add(name, kind, 0, 1);
+        }
     }
 }
 

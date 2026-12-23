@@ -147,3 +147,13 @@ void CLimNewTrip::sendErrorMessage(unsigned number)
         navTrace(&limTrace, 1, s_errorSent, number);
     }
 }
+
+int CLimNewTrip::accepts(const CLimFilter *filter)
+{
+    int result;
+    if ((isMostRouting() || !filter->has(121)) && !filter->has(272))
+        result = CLimFunction::accepts(filter);
+    else
+        result = 0;
+    return result;
+}

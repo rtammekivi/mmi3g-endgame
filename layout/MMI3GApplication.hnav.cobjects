@@ -6254,6 +6254,7 @@ split src/MMI3GApplication/nav/CRGRoundabout.cc
 split src/MMI3GApplication/nav/navExternalSpeech.cc
 split src/MMI3GApplication/nav/navManeuverCopy.cc
 split src/MMI3GApplication/nav/navRouteMessage.cc
+split src/MMI3GApplication/nav/CLimListGet.cc
 split src/MMI3GApplication/nav/CLim_most.cc
 split src/MMI3GApplication/nav/CLimTryBestMatch.cc
 split src/MMI3GApplication/nav/CLimSelectionCriteria.cc

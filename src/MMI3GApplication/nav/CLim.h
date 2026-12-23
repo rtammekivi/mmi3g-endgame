@@ -373,6 +373,7 @@ public:
     SLimError *reserveResult(int size) __asm__("FUN_08f04f4c");
     void commitResult(int size) __asm__("FUN_08f04f6c");
     int sendRequest(SLimJob *job) __asm__("FUN_08f04120");
+    void releaseRequest() __asm__("FUN_08f03ffc");
 
     void setPositions(SLimJob *job, const void *request) __asm__("FUN_08f0051c");
     int getKind(int index) __asm__("FUN_08f04ec8");
