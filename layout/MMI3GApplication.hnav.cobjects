@@ -6337,6 +6337,8 @@ split src/MMI3GApplication/nav/CISPosJunction.cc
 split src/MMI3GApplication/nav/CISPosPath.cc
 split src/MMI3GApplication/nav/CISPosXY.cc
 split src/MMI3GApplication/nav/CISPosTwid.cc
+split src/MMI3GApplication/nav/CISPosPathStaticInit.cc
+split src/MMI3GApplication/nav/CISPosDemo_create.cc
 split src/MMI3GApplication/nav/CISPosSerpentine.cc
 split src/MMI3GApplication/nav/CISPosDemo.cc
 split src/MMI3GApplication/nav/CISPosStream.cc
@@ -9769,6 +9771,7 @@ split src/MMI3GApplication/mapviewer/CGMapNameIconContainer_lists.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnelMgr_lists.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnelMgr_listCopy.cc
 split src/MMI3GApplication/mapviewer/CG3DGLModel_lists.cc
+split src/MMI3GApplication/mapviewer/CGGLModelVertexList_create.cc
 split src/MMI3GApplication/mapviewer/CG3DGLModel_listCopy.cc
 split src/MMI3GApplication/mapviewer/CGLandmarkIconsStore_lists.cc
 split src/MMI3GApplication/mapviewer/CGLandmarkIconsStore_sortedLists.cc

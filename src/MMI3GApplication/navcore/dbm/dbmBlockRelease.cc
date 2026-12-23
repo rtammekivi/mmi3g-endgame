@@ -7,6 +7,9 @@ enum { BLOCK_LAYER = 44, BLOCK_BASE_LAYER = 45, NO_FE = -1, WAYS_LOADED = 4 };
 extern const char s_checkFailed[] __asm__("s_0989c7cc");
 extern const char s_noLinkBlock[] __asm__("s_0989c8d4");
 extern const char s_illegalType[] __asm__("s_0989c968");
+extern const char s_freeFailed[] __asm__("s_0989c850");
+extern const char s_noBlock[] __asm__("s_0989c9fc");
+extern const char s_wrongLayer[] __asm__("s_0989ca8c");
 extern const char s_illegalBlock[] __asm__("s_0989c9ec");
 
 int checkBlock(SMemoryBlock *block, int options) __asm__("FUN_08eaec54");
@@ -70,6 +73,46 @@ void updateLayerLinks(SMemoryBlock *block, char *address)
         }
     }
     closeBlock(&s_dbmData->m_layerBlock);
+}
+
+int freeLayerBlock(SMemoryBlock *block)
+{
+    updateLayerLinks(block, 0);
+    int error = freeMemoryBlock(block);
+    if (error)
+        dbmTrace(&traceNavError, s_freeFailed, error, 339);
+    if (!block) {
+        dbmTrace(&traceNavError, s_noBlock, -1, 344);
+        return -1;
+    }
+    int layer = 1;
+    if (block->m_type == BLOCK_LAYER)
+        layer = block->m_unknown28;
+    if (block->m_type != BLOCK_BASE_LAYER || block->m_unknown28 > 1) {
+        SAreaIterator iterator;
+        int fe;
+        switch (layer) {
+        case 1:
+        case 2:
+            for (fe = firstFeOfGroup(block->m_area, &iterator); fe != NO_FE; fe = nextFeOfGroup(&iterator))
+                s_dbmFes[fe].m_flags &= ~WAYS_LOADED;
+        case 3: {
+            SGroupLayers *layers = &s_dbmHeader->m_groupLayers[groupIndex(block->m_area)];
+            layers->m_layer3 = 0;
+        }
+        case 4: {
+            int index = groupIndex(block->m_area);
+            s_dbmHeader->m_groupLayers[index].m_layer4 = 0;
+            s_dbmHeader->m_layer4State = 0;
+            break;
+        }
+        default:
+            dbmTrace(&traceNavError, s_wrongLayer, -1, 450, layer);
+            break;
+        }
+    }
+    s_wasLayerFreed = 1;
+    return error;
 }
 
 int discardFeBlock(SMemoryBlock *block)
