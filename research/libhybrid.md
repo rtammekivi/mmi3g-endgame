@@ -241,8 +241,7 @@ Parked in the fifth pass:
 
 - `0x3188c` (quadratic roots): `negc` on the sign test and the square root result reloaded from `fpul`.
 - `0x40ee4` (heap lookup by key): the key is copied to `r11` after the bucket test, ours holds it in `r10` from the
-  start, with a `kk = key` local, an inline equality helper or both. `0x3bed4`: the original reuses `r10`/`r11` for the
-  rectangle after the zero pair. `0x2fdbc` (cubic Bezier tangent): the products go through a dead stack slot.
+  start, with a `kk = key` local, an inline equality helper or both. `0x2fdbc` (cubic Bezier tangent): the products go through a dead stack slot.
 - `0x652c` (case-insensitive substring search over UTF-16): the original keeps six callee-saved registers, with the
   first character folded once per outer iteration; plain loops give two or three.
 - `0x23e30` (`hgeglBindGL`): the stack argument `f` is read from its slot at each use, ours caches it in `r13` and
