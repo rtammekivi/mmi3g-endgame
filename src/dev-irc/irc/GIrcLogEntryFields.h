@@ -54,6 +54,8 @@ struct E08043d44Fields : CGIrcLogEntryFields {
 };
 
 struct E080445ccFields : CGIrcLogEntryFields {
+    E080445ccFields();
+    ~E080445ccFields();
     int read(IrcStream &s) __asm__("FUN_080650c4");
     int write(IrcStream &s) __asm__("FUN_08065150");
     E080445ccFields &operator=(const E080445ccFields &o) __asm__("FUN_080651e4");
@@ -69,6 +71,8 @@ struct E080445ccFields : CGIrcLogEntryFields {
 };
 
 struct E08044d6cFields : CGIrcLogEntryFields {
+    E08044d6cFields();
+    ~E08044d6cFields();
     int read(IrcStream &s) __asm__("FUN_080637c0");
     int write(IrcStream &s) __asm__("FUN_08063838");
     E08044d6cFields &operator=(const E08044d6cFields &o) __asm__("FUN_080638b8");
@@ -81,6 +85,8 @@ struct E08044d6cFields : CGIrcLogEntryFields {
 };
 
 struct E08044da4Fields : CGIrcLogEntryFields {
+    E08044da4Fields();
+    ~E08044da4Fields();
     int read(IrcStream &s) __asm__("FUN_08063914");
     int write(IrcStream &s) __asm__("FUN_0806396c");
     E08044da4Fields &operator=(const E08044da4Fields &o) __asm__("FUN_080639c8");
