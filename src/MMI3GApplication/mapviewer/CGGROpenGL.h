@@ -21,6 +21,7 @@ private:
 };
 
 class CGGRImage;
+class CGGRPixelBuffer;
 
 struct SGGRFillStyle {
     SGGRFillStyle();
@@ -105,7 +106,7 @@ public:
     virtual void unused61();
     virtual void unused62();
     virtual void unused63();
-    virtual void unused64();
+    virtual void setHighlighted(int isHighlighted);
     virtual void unused65();
     virtual void unused66();
     virtual int isVisible(int level, int tile) const;
@@ -121,8 +122,18 @@ private:
     int m_0[24];
 };
 
+class SGGRRect {
+public:
+    SGGRRect(const SGGRPosition &position, const SGGRPosition &size);
+
+private:
+    int m_0[4];
+};
+
 class CGGRSurface {
 public:
+    void drawImage(const SGGRPosition &size, const CGGRImage *image, const SGGRRect &target, const SGGRPosition &origin, const SGGRColor &color, int isBlended) __asm__("FUN_08d09450");
+    void setSize(const SGGRPosition &size) __asm__("FUN_08d07f44");
     int draw(int, int, int, int) __asm__("FUN_08d07f90");
     void finish() __asm__("FUN_08d09418");
 
@@ -143,6 +154,16 @@ public:
     void release() __asm__("FUN_092cf360");
 };
 
+class CGGRRendererList {
+public:
+    int count() const { return m_count; }
+    CGGRRenderer *&operator[](int index) __asm__("FUN_092d53dc");
+
+private:
+    int m_count;
+    int m_4[3];
+};
+
 class CGGROpenGL {
 public:
     int isVisible(int level, int tile) __asm__("FUN_092d3880");
@@ -161,6 +182,12 @@ public:
     void drawText(int, int, int, int, int, int, int, int, int, int) __asm__("FUN_092d405c");
     void drawIcon(int, int, int, int, int) __asm__("FUN_092d409e");
     void drawImage(int, int, int, int image) __asm__("FUN_092d41a8");
+    int readPixels(int width, int height, int format, void *pixels) __asm__("FUN_092d3e90");
+    void start() __asm__("FUN_092d41d4");
+    void drawBitmap(const CGGRImage *image, const SGGRPosition &position, int x, int y, int width, int height) __asm__("FUN_092d47ec");
+    void setTransform(int, const SGGRPosition &center, const SGGRLimits &limits, float angle, float scale, const SGGRPosition &size) __asm__("FUN_092d4ae4");
+    void setTransform(CGGRTransform &transform, const SGGRPosition &center, float angle, float scale, const SGGRPosition &size) __asm__("FUN_092d3038");
+    void setHighlighted(int isHighlighted) __asm__("FUN_092d5410");
     void drawShape(int, int, int, int, int, int, int, int, int) __asm__("FUN_092d460a");
     CGGRRenderer *renderer(int type) const __asm__("FUN_092d4300");
     void finishSurfaces() __asm__("FUN_092d4598");
@@ -178,6 +205,31 @@ public:
     virtual void unused1();
     virtual void unused2();
     virtual void loadLineStyle(CGGRLineStyle *style, const SGMapLineStyles *styles);
+    virtual void unused4();
+    virtual void unused5();
+    virtual void unused6();
+    virtual void unused7();
+    virtual void unused8();
+    virtual void unused9();
+    virtual void unused10();
+    virtual void unused11();
+    virtual void unused12();
+    virtual void unused13();
+    virtual void unused14();
+    virtual void unused15();
+    virtual void beginTransform();
+    virtual void unused17();
+    virtual void unused18();
+    virtual void unused19();
+    virtual void unused20();
+    virtual void unused21();
+    virtual void unused22();
+    virtual void unused23();
+    virtual void unused24();
+    virtual void unused25();
+    virtual void unused26();
+    virtual void unused27();
+    virtual int readPixels(int width, int height, int offset, CGGRPixelBuffer *pixels);
 
 private:
     typedef CHBSortedList<CGGRLineStyle *, CHBCompareKeys<CGGRLineStyle *> > CLineStyles;
@@ -197,7 +249,7 @@ private:
     CImages m_images;
     int m_388[2];
     CGGRSurface m_surface;
-    int m_508[4];
+    CGGRRendererList m_renderers;
     CGGRRenderer *m_flatRenderer;
     CGGRRenderer *m_perspectiveRenderer;
     CGGRRenderer *m_detailRenderer;

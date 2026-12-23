@@ -9885,6 +9885,7 @@ split src/MMI3GApplication/mapviewer/CGGRBreakpoint_find.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_textures.cc
 split src/MMI3GApplication/mapviewer/CGGRNameTable.cc
 split src/MMI3GApplication/mapviewer/SGGRExtent_ctor.cc
+split src/MMI3GApplication/mapviewer/CGGROpenGL_draw.cc
 split src/MMI3GApplication/mapviewer/CGTextureAreaList.cc
 split src/MMI3GApplication/mapviewer/CGTextureAreaList_copy.cc
 split src/MMI3GApplication/mapviewer/CGMapNameIconContainer_lists.cc
