@@ -1579,6 +1579,7 @@
 0810b9bc src/SSSProcess/starrec/ScoreSums_Add.c
 0810c504 src/SSSProcess/DsrPhase_2531.c
 0810c528 src/SSSProcess/starrec/MemBlock_Free.c
+0810c554 src/SSSProcess/srec/Srec_ForEachFrame.c
 0810c694 src/SSSProcess/starrec/NoiseModel_Free.c
 0810c6f0 src/SSSProcess/starrec/NoiseModel_Create.c
 0810c79c src/SSSProcess/starrec/NoiseModel_Update.c
