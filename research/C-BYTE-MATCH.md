@@ -10427,3 +10427,7 @@ from the final code.
 - A parameter copied to its callee-saved register only after an early return test (`mov r4,r13` behind the `bt.s`,
   while the other parameters are copied in the prologue) is a local assigned there: `if (channel == 0) return 0; conn =
   filter;`. The parameter then lives in its argument register up to that point (multicored `notify_channel`).
+- Two out-of-line failure blocks in the wrong order behind the function, or the first one's test inverted (`bf` to a
+  block at the very end): each failure sets the result and returns the variable, `sl = NULL; return sl;`, not `return
+  NULL`. An argument tested in its own register while a second copy is used after it (`mov r4,r8`, `mov r4,r10`) is a
+  local `sl = loop` with the test on the parameter (multicored `sloop_init`).

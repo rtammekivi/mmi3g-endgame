@@ -29,7 +29,6 @@ Halfwords that differ in brackets.
   Needed: a separate error variable for the early return.
 - `attr_list_read` `08054820` (259), `log_next_buffer` `08042ee0` (170, loop placement), `get_next_outbuff` `08050360`
   (283; `int err = 0` shares the zero).
-- `sloop_init` `080560e0` (14): the first failure goes `bf` to a free block at the end, ours `bt`.
 - `multicons_output` `08045f40` (130): `r12`/`r13`/`r14` rotated between verbosity address, switched flag and next
   pointer.
 - `multicons_input_buffer` `08046fc0` (74), `multicons_fill` `08047820` (104): the firmware's else block sits at the
