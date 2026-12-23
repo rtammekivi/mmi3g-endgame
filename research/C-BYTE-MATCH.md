@@ -9217,7 +9217,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   reset();`. An `else reset()` arm, a flag tested at the end and an early `reset(); return;` each lay it out
   differently. A byte and a word cleared from one register (`mov #0,r1; mov.b r1,@r8; mov.l r1,@(4,r8)`) are assigned
   from one `int` local; two literal zeros get a register each (MMI3GApplication `CHBTraceRequest`).
-  The same local also decides a swapped pair of saved registers: `int state = propByte(rec + 0x1f0);
+- **A swapped pair of saved registers around a call whose argument is a call:** `int state = propByte(rec + 0x1f0);
   lookupState(&m_state, state);` put `&m_state` in r12 and the record in r13 in MMI3GApplication
   `processSeatCapabilities`, where the call as the argument gave them the other way round (parked for several rounds
   on attributes and helper shapes). Try it on every call whose argument is itself a call before anything else.
