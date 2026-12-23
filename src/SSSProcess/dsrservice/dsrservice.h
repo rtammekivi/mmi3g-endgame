@@ -14,7 +14,10 @@ struct DsrMessage {
 };
 
 struct AudioStream {
-    int f0[6];
+    int f0[3];
+    int (*release)(struct AudioStream *stream, void *msg);
+    int (*wait)(struct AudioStream *stream, int *type, void **msg, int *more);
+    int (*poll)(struct AudioStream *stream, int *type, void **msg, int *more);
     int (*alloc)(struct AudioStream *stream, int type, void **msg, int size);
     int (*put)(struct AudioStream *stream, void *msg, int timeout);
     int (*control)(struct AudioStream *stream, int command, int arg);
@@ -94,10 +97,11 @@ struct SSDsr {
     void *paramFile;
     int f128[5];
     void *vqv;
-    int f152;
+    void *recording;
     void *timer;
     int timerStarted;
-    int f164[2];
+    int f164;
+    struct WaveHeader *waveHeader;
     int detected;
     int confirmed;
     int closed;
