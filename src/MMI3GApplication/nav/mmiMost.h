@@ -116,7 +116,9 @@ typedef struct SMostGlobals {
 
 typedef struct SMostEvent {
     short m_kind;
-    char m_2[34];
+    char m_2[20];
+    short m_size;
+    int m_24[3];
     int m_state;
     int m_value;
 } SMostEvent;

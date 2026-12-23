@@ -37,13 +37,28 @@ typedef struct SMostState {
     int m_value;
 } SMostState;
 
+typedef struct SMostLanguageId {
+    int m_high;
+    int m_low;
+    int m_country;
+} SMostLanguageId;
+
 typedef struct SMostOrder {
     int m_id;
     int m_type;
     union {
         SMostState m_state;
         SMostTextList m_texts;
-        int m_values[4];
+        int m_values[8];
+        struct {
+            SMostLanguageId m_language;
+            int m_languageResult;
+            char m_languageName[4];
+        };
+        struct {
+            int m_speaker;
+            int m_speakerResult;
+        };
         char m_data[1240];
         struct {
             int m_unused;
@@ -58,7 +73,11 @@ typedef struct SMostContext {
     char m_2988[3964];
     SMostDestination m_destination;
     SMostLocation m_location;
-    char m_9272[96];
+    int m_9272;
+    int m_9276;
+    char m_9280[80];
+    int m_9360;
+    int m_9364;
     int m_state;
     int m_nextState;
     int m_nextValue;
@@ -89,6 +108,8 @@ typedef struct SMostOwner {
     SMostContext *m_context;
 } SMostOwner;
 
+int openPage(SMostOwner *owner, short page, const char *name) __asm__("FUN_0938df84");
+
 void mostClearText(SMostText *text) __asm__("FUN_08ef518c");
 void mostCopyText(SMostText *text, const SMostText *source, int size) __asm__("FUN_08ef51dc");
 int mostInitIterator(SMostTextIterator *iterator, FMostNextText next, int context, const char *prefix, FMostNextText step)
@@ -108,5 +129,7 @@ int mostSendRequest(SMostOwner *owner, SMostOrder *request) __asm__("FUN_08ef5e7
 void mostCancelRequest(void) __asm__("FUN_08ef5ee8");
 SMostOrder *mostOpenRequest(SMostOwner *owner) __asm__("FUN_08ef5f00");
 void mostSetState(SMostOwner *owner, int id, int state, int value) __asm__("FUN_08ef6008");
+
+int mostCheckAnswer(SMostOwner *owner, SMostEvent *event) __asm__("FUN_08ef1e40");
 
 #endif

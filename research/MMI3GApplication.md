@@ -4774,3 +4774,8 @@ Differences are the number of instructions of the best draft that differ.
     test here. Ruled out: `while`, outer index, test on the source amount, a source pointer.
   - `08ef6008` (`mostSetState`): `state == 4 && value > 0` lands in r7 and is reused for the zero stores at 16, 20 and 52, with a zero of its own for the
     byte at 36; here one zero in r2 serves all four. Ruled out: orders of the stores, `strcpy(x, "")`, one byte `memset`.
+  - `08ef7970` (`mostSendSpeakers` of mmi_most_lang): the pointer into the 16 spoken languages lives in r8 and the language code in r9 in the firmware, the
+    other way round here. Ruled out: `if (amount > 0)` guard, pointer loop, forms of the language code.
+  - `08ef7e5c` (language, database language and speaker selection, three `static` functions called once from a `switch` on the order type, which gives the
+    firmware's shared 132 byte frame): only the last answer differs, where the order id is loaded before the speaker is stored. Ruled out: all orders of
+    the four stores, a local id.
