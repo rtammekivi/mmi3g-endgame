@@ -37,7 +37,7 @@ void CGNavDevRTv2SM::initVariables()
 void CGNavDevRTv2SM::onStatus(const CGNavDevEvent &event)
 {
     CHBTrace trace(&traceInfo);
-    unsigned short function = event.m_function;
+    unsigned short function = event.m_message.m_function;
     if (function == FUNCTION_OPERATION_STATE) {
         short state = application()->m_most.m_navigation->operationState()->state().value();
         if (state == OPERATION_STATE_FULLY_OPERABLE) {
@@ -60,7 +60,7 @@ void CGNavDevRTv2SM::onStatus(const CGNavDevEvent &event)
         return;
     }
     const char *name = mostFunctionName(function);
-    int functionId = event.m_function;
+    int functionId = event.m_message.m_function;
     trace.warning(s_notProcessed, name, functionId, stateText().c_str());
 }
 
