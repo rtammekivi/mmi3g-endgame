@@ -4,6 +4,8 @@
 #include "CGraIZCollector.h"
 #include "CGraIZServer.h"
 
+extern "C" void *memset(void *data, int value, unsigned int size);
+
 struct SGraIZRequest {
     int m_client;
     unsigned short m_id;
@@ -18,6 +20,11 @@ struct SGraIZLanes {
     int m_0[2];
     unsigned char m_count;
     unsigned int m_lanes[19];
+};
+
+class CGraIZClearRoute : public CGraIZRoute {
+public:
+    CGraIZClearRoute() { memset(this, 0, sizeof(*this)); }
 };
 
 class CGraIZManDescGenerator : public CGraIZMessageBuffer {
@@ -56,7 +63,7 @@ private:
     CGraIZArea m_area;
     CGraIZPointList m_points;
     CGraIZVectorList m_vectors;
-    CGraIZRoute m_route;
+    CGraIZClearRoute m_route;
     CGraIZCollector m_collector;
     unsigned short m_id;
     unsigned char m_count;

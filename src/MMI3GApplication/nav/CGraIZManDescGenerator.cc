@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fno-builtin -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: memset=0x0804b7cc */
+/* asmtree-syms: memset=0x0804b7cc _ZN22CGraIZManDescGeneratorC1EP12CGraIZServer=0x08f2dc14 _ZN10CGraIZAreaC1Ev=0x08f31844 _ZN15CGraIZCollectorC1EP15CGraIZPointListP16CGraIZVectorListP19CGraIZRouteExpander=0x08f30448 _ZN15CGraIZPointListC1Ejjj=0x08f332a0 _ZN16CGraIZVectorListC1Ejj=0x08f32738 _ZN19CGraIZMessageBufferC2Ev=0x08f3300a */
 #include "CGraIZManDescGenerator.h"
 #include "rgTrace.h"
 
@@ -43,7 +43,6 @@ extern const char s_errorOccuredAfterMs[] __asm__("s_09923834");
 extern const char s_panicCouldnTSend[] __asm__("s_09923860");
 extern const char s_finishedAfterMs[] __asm__("s_09923890");
 
-extern "C" void *memset(void *data, int value, unsigned int size);
 int readWayEnds(unsigned int way, int isReverse, SWayEnds *ends) __asm__("FUN_082731a4");
 int navTime() __asm__("FUN_08e882c4");
 
@@ -51,16 +50,16 @@ CGraIZManDescGenerator::CGraIZManDescGenerator(CGraIZServer *server)
     : m_server(server), m_expander(server->expander()), m_points(1024, 337, 5120), m_vectors(1024, 337),
       m_collector(&m_points, &m_vectors, m_expander)
 {
+    m_id = 0;
+    m_count = 0;
+    m_1215 = 0;
     m_1216 = 0;
     m_error = NoError;
     m_isUpdate = 0;
     m_lastId = 0;
-    m_count = 0;
-    m_1215 = 0;
-    m_id = 0;
     create();
-    m_points.create();
-    m_vectors.create();
+    int isCreated = m_points.create();
+    isCreated &= m_vectors.create();
 }
 
 const char *CGraIZManDescGenerator::errorText()

@@ -129,7 +129,7 @@ public:
     int reserve(unsigned int size) __asm__("FUN_08f33024");
     CGraIZMessageBuffer() __asm__("FUN_08f3300a");
     int begin(unsigned int size) __asm__("FUN_08f3309c");
-    int create() __asm__("FUN_08f330d0");
+    void create() __asm__("FUN_08f330d0");
     int putByte(signed char value) __asm__("FUN_08f330fc");
     int putBytes(const void *data, unsigned int size) __asm__("FUN_08f33124");
     int putShortAt(int value, unsigned int position) __asm__("FUN_08f33198");
