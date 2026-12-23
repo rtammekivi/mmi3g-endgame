@@ -11589,3 +11589,6 @@ the arguments does: when only that order differs, move the float ones in the pro
   used late in a loop get the wrong registers or spill, swap the two forms (libhybrid `hgeglConfigPick`).
 - `x == 2 || x == 3` folds to a range check (`add #-2; cmp/hi #1`). Two `cmp/eq` that share one arm come from one of the tests in an
   inline helper (`vgiIsS32(t) || t == 3`); a helper holding both tests folds again.
+- `if (x == K) v = 0;` becomes `movt; add #-1; and` when the test is an inline helper (`vgiIsFull(x)`); written out it becomes
+  `tst; movt; neg; and`. `if (a && b) r = 1; else r = 0; return r;` gives a double negation where `return a && b;` gives one `and`.
+- `mov #1,r1; tst r1,r1` at the top and bottom of an endless loop is `int ok = 1; while (ok)` with `ok` never changed.

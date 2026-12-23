@@ -332,7 +332,6 @@ Eighth pass (sweep: `fontfileread.c` `0x6628`, `hgssend.c` `0x47570`):
 
 Parked in the eighth pass (tried, one main difference each):
 
-- `0x3773c`: final boolean comes out double-negated
 
 Ninth pass (breadth sweep, `vgpathreserve.c` `0x32bf0`):
 
