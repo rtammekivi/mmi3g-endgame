@@ -6087,6 +6087,7 @@ split src/MMI3GApplication/nav/navObjectStaticInits.cc
 split src/MMI3GApplication/nav/routeListStaticInit.cc
 split src/MMI3GApplication/nav/CG3dJVSegmentBase.cc
 split src/MMI3GApplication/nav/CGtmDestination_dtor.cc
+split src/MMI3GApplication/nav/CLimFunction.cc
 split src/MMI3GApplication/nav/CLimFunctions_accepts.cc
 split src/MMI3GApplication/nav/CLinearizer_dtor.cc
 split src/MMI3GApplication/lwt/CLwtSDSFileHeader.cc
@@ -6297,6 +6298,14 @@ split src/MMI3GApplication/nav/CRGRoundabout.cc
 split src/MMI3GApplication/nav/navExternalSpeech.cc
 split src/MMI3GApplication/nav/navManeuverCopy.cc
 split src/MMI3GApplication/nav/navRouteMessage.cc
+split src/MMI3GApplication/nav/CLimListGet.cc
+split src/MMI3GApplication/nav/CLim_most.cc
+split src/MMI3GApplication/nav/CLimTryBestMatch.cc
+split src/MMI3GApplication/nav/CLimSelectionCriteria.cc
+split src/MMI3GApplication/nav/CLimSdsPrepare.cc
+split src/MMI3GApplication/nav/CLimNewTrip.cc
+split src/MMI3GApplication/nav/CLimDetailGet.cc
+split src/MMI3GApplication/nav/CLimCountGet.cc
 split src/MMI3GApplication/nav/mmi_most_routen.c
 split src/MMI3GApplication/nav/mmi_most_context.c
 split src/MMI3GApplication/nav/mmi_most_locationsave.c

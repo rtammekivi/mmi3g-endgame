@@ -131,7 +131,7 @@ int CLim::handleLwtMessage()
                 if (function)
                     function->handleMessage(job);
                 else
-                    navTrace(&limTrace, 0, s_unknownJob, job->m_id.getNumber());
+                    navTrace(&limTrace, 0, s_unknownJob, job->m_filter.getNumber());
             } else {
                 navTrace(&limTrace, 0, s_noJobData, message->m_job);
             }
@@ -169,7 +169,7 @@ void CLim::emptyLwtRequestQueue(int isCanceling)
             if (isCanceling) {
                 SLimJob *job = m_jobs.find(request->m_job);
                 if (job)
-                    cancelRequest(job->m_id.getNumber(), job->m_id.getType());
+                    cancelRequest(job->m_filter.getNumber(), job->m_filter.getType());
                 else
                     navTrace(&limTrace, 0, s_noJob, request->m_job);
             }
