@@ -523,3 +523,16 @@ void CLimDetailGet::sendNavId(const SLimMostRequest *request, SLimJob *job)
         cancel(job->m_filter.getNumber());
     }
 }
+
+void CLimDetailGet::addPosition(const SLimPosition *position)
+{
+    char text[128];
+    int x, y;
+    x = position->m_x;
+    y = position->m_y;
+    if (position->m_x || position->m_y) {
+        convertCoordinates(3, x, y, 5, &x, &y);
+        sprintf(text, s_position, position->m_x, position->m_y);
+        m_builder.add(text, 124, 0, 1);
+    }
+}
