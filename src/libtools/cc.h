@@ -1,0 +1,4 @@
+typedef struct CCT { int w0; int w4; int w8; int w12; int w16; int w20; int w24; int w28; int w32; long long l36; int w44; int w48; long long l52; int w60; long long l64; int w72; int w76; int w80; int w84; int w88; int w92; } CCT;
+typedef struct CCH { int w0; volatile unsigned char b4; int w8; int w12; int w16; long long l20; void *src; int w32; int w36; int w40; int w44; int w48; int w52; int w56; int w60; CCT t; } CCH;
+typedef struct CCS { int w0, w4, w8, w12, w16, w20, w24, w28, w32; } CCS;
+typedef struct CC { CCH **ch; int n; int w8; int w12; int p16[7]; int w44; int w48; int w52; int p56[2]; CCS s; int p100[64]; int w356; } CC;

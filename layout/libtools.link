@@ -667,6 +667,7 @@ object src_get_f .text 00025358 00025390
 object src_free_pair .text 00025390 00025414
 object src_conv .text 00025414 00025734
 object free_rec24 .text 00025878 000258c0
+object src_buf_create .text 000258c0 0002598c
 object src_clear .text 0002598c 000259cc
 object free_pair_ptr .text 00025b58 00025bb4
 object src_clear_buf .text 00025de4 00025e58
@@ -688,18 +689,23 @@ object crypto .text 00029400 000294c8 .data 00081e00 00081f00 .bss 00093284 0009
 object dynarray .text 000294c8 0002971c
 object avn_init .text 0002971c 0002978c
 object avn_scale_fact .text 00029838 000298dc
+object avn_scale .text 000298dc 00029984
 object avn_deinit .text 00029984 00029a00
 object cc_ring .text 00029a00 00029c08 .rodata 00078e88 00078ea4 .data 00081f00 00081f04 .bss 00093384 0009339c
 object cc_max .text 00029dc0 00029e30
+object cc_accum .text 00029ed8 00029f54
 object cc_time_a .text 00029f54 00029fac
 object cc_time_b .text 00029fac 0002a038
+object cc_config .text 0002a038 0002a094
 object cc_final_error .text 0002a220 0002a2ec
 object cc_deinit .text 0002a3dc 0002a4b0
+object cc_control_value .text 0002a788 0002a7e0
 object cc_sel_value .text 0002a7e0 0002a800
 object cc_input_processed .text 0002a800 0002a8a4
 object base64 .text 0002ddf4 0002e008
 object codec_none_decode .text 0002e210 0002e268
 object strcodec_deinit .text 0002e268 0002e2ac
+object codec_find .text 0002e394 0002e404
 object strcodec_mgr .text 0002e404 0002e4cc
 object adler32 .text 0002e4cc 0002e5ec
 object compress .text 0002e5ec 0002e6c8 .rodata 00079724 0007972c
