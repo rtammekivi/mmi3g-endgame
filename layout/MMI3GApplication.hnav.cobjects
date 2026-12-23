@@ -9203,6 +9203,7 @@ split src/MMI3GApplication/swdl/CASWDLFileCopyEventCreator.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyInfoContainer_modules.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyInfoContainer_readFile.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyThread_reportError.cc
+split src/MMI3GApplication/swdl/CASWDLFileCopyThread_resume.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopy_blocks.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopy_checkpoint.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopy_checkpointCrc.cc

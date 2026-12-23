@@ -3311,8 +3311,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     the key one (an inline helper taking value, key gives that order). The firmware keeps the first loop's cleanup flag in
     `r13` and recomputes the file address, ours keeps the file address in `r13` and spills the flag. Ruled out: shared or
     separate loop counters, `int`/`bool` results, helper parameter orders, pointers for the file and CRC, `continue`.
-  - `0863e870` (`fillTodoFilesForResume`): `r10`/`r11` swapped between `parent` and `&m_source`. Ruled out: a reference or
-    pointer to `m_source`, declaration orders, inline accessors, `do { } while (0)` traces.
   - `086465b4` (`CASWDLFileCopyManager::setCheckResult`): 128 lines differ, all from the second string temporary's address,
     which ours keeps in `r13` and the firmware recomputes, with `~CHBString` in `r13` instead. The firmware also evaluates
     `versions[n]` before `device + ":"`; without a local for it everything but that order matches. Ruled out: a reference or

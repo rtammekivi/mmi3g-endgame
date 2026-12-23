@@ -9803,3 +9803,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   condition went through a flag set in both arms (`bool hasDevice; if (s.isEmpty()) hasDevice = false; else
   hasDevice = true; if (hasDevice) {`), or an inline helper with two `return`s. The join label ends the cse block, so
   the zero in the body is a new constant (`CASWDLDeviceInfoSelection_languages.cc`).
+- **The cleanup block of a `return 0` inside a loop sits early in the firmware, right after the first error return,
+  and ours has it in the loop**: the return is the last `else if` of its chain (`if (later) { ... } else if
+  (!recurse(...)) { return 0; }`), not `if (!recurse(...)) return 0;` as the first statement of a branch. Block
+  reordering places the block by its predicted frequency; a wrong position shows as hundreds of differing lines, so
+  compare the order of calls first (`CASWDLFileCopyThread_resume.cc`).
