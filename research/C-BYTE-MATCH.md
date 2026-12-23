@@ -10345,3 +10345,11 @@ from the final code.
   a 32-bit unsigned value is built in a pseudo pair before the argument registers are loaded, so its low word is
   loaded ahead of `this` and the `0` is its high word: `player->playFile((unsigned)key.mediaId, filename)` for what
   was read as `playFile(mediaId, 0, filename)` (`087d4058`). A signed source gives a sign extension instead.
+- A stack argument popped (`add #4,r15`) between a call and the destructor calls of a following `return` means a jump
+  or label sat between them: `return` right after the call drops the pending pop. A `do { call(...); } while (0);`
+  before the `return` (a statement macro) emits it; a plain block, an empty statement or `(void)0` do not.
+- A local reloaded from its stack slot in the arm after `if (bytes[0] > 5) { ...; return; }` although the register
+  still holds it: the compare was written on the source byte, not on the local (`value = bytes[0]`); comparing
+  `(unsigned)value > 5` keeps the register.
+- A text buffer slot 4 bytes larger than the 128-byte receive buffer beside it is `char buffer[129]`; the frame size
+  and every slot above it show it.

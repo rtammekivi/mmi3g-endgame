@@ -1987,6 +1987,7 @@ split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_readInt.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_timer.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_responseDataSetReadInt.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_writeBuffer.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_response.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlSWVersionInfoIOC_response.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlSWApplication_response.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlBootloaderIOC_response.cc
