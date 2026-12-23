@@ -75,6 +75,7 @@ object copy_info2 .text 00015980 000159ec
 object init_types3 .text 000159ec 00015ab0
 object release_obj8 .text 00015ab0 00015bc4
 object clear_rows .text 00015bc4 00015c74
+object band_monitor .text 00015e68 0001602c
 object field_ptr_28 .text 0001602c 00016058
 object export_modes .text 00016058 00016128
 object init_types16 .text 00016128 000162d8
@@ -145,6 +146,7 @@ object vec_exp .text 000248dc 00024998
 object angle_ratio .text 00024998 00024a28
 object release_box .text 00024a28 00024ac8
 object vec_new .text 00024ac8 00024b40
+object biquad .text 00024b40 00024d64
 object release_box3 .text 00024d64 00024db4
 object clear_vec2 .text 00024db4 00024e04
 object vec_new2 .text 00024e04 00024e7c
@@ -161,9 +163,11 @@ object db_gain .text 00025a40 00025b30
 object float_round .text 00025b30 00025c24
 object release_obj .text 00025ca8 00025d10
 object deref_call .text 00025d10 00025d40
+object resample .text 00025fac 00026164
 object twiddle_init .text 000264f4 000265a4
 object window_apply .text 00026794 00026844
 object init_ramp .text 00026844 000268b0
+object ramp_new .text 000268b0 000269fc
 object release_box2 .text 000269fc 00026a4c
 object mempool .text 00026b80 00026f34
 object memarray .text 00026f34 000270f4
@@ -229,6 +233,7 @@ object spec_free .text 00030fec 00031044
 object get_word .text 00031044 00031060
 object transform_copy .text 000311c4 00031258
 object transform_load .text 00031258 000312e8
+object fft .text 000312e8 00031428
 object slot_free .text 00031428 0003147c .bss 0003edc0 0003eec0
 object mask_b .text 000316a8 000316e8
 object mask_range .text 00031ddc 00031e04
