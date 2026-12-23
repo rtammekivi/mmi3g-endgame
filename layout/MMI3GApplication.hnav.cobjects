@@ -10602,3 +10602,4 @@ split src/MMI3GApplication/mapviewer/CGGRVertexLayout.cc
 split src/MMI3GApplication/mapviewer/CGGRResetBufferJob.cc
 split src/MMI3GApplication/mapviewer/CGGRMutexOperations.cc
 split src/MMI3GApplication/mapviewer/CGGRLineContainerVBOTextured.cc
+split src/MMI3GApplication/mapviewer/CGTmcRenderer.cc
