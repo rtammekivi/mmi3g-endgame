@@ -183,7 +183,8 @@ public:
     virtual bool requestSetPreferredScale(unsigned scale) __asm__("FUN_08c90844");
     virtual bool requestSetPositionUpdateFrequency(unsigned interval) __asm__("FUN_08c90864");
     virtual void getLayers(unsigned type, CHBList<CGLayerInfo> &layers) __asm__("FUN_08c93780");
-    virtual void slot20() __asm__("FUN_08c917d4");
+    virtual bool getMatchedPositionOnRoute(int token, unsigned layer, const SGMatchedPosition &position)
+        __asm__("FUN_08c917d4");
     virtual bool onRouteChanged(const SGRouteKey &key, int state) __asm__("FUN_08c933c8");
 
     static void create(CGHydraServer *server, CGGdbController *gdbController, CGGdbRouteController *&controller)
