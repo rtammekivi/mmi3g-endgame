@@ -9427,3 +9427,15 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `if (p->m) return 1; return 0;`.
 - **Order of independent stores**: move the one constant store that sits elsewhere before touching anything else; it decides which
   register holds the base address.
+- One `mov #0,r0` per exit of a function's guards: a single `||` chain with one `return 0`, a pair of comparisons in it through a
+  `static inline int` helper. Separate `if (...) return 0;` statements preload the result.
+- Tests of `a && b` that fold merges into `movt; and; tst`: pass one operand through an inline identity helper returning int, or nest the
+  ifs around a result variable preset to zero.
+- A loop whose found case is laid out after it: set a flag and `break` in the loop, test the flag behind it.
+- `*const` on a pointer parameter keeps it in its register and orders the parameter copies.
+- `add #n,r15` missing after a call at the end of a function: `if (!isActive) return;` before the call, not `if (isActive) { ... }`.
+- `x &= flag` tests: `~flags & 1` gives `not; and`, `!(flags & 1)` gives `xor`; `flags & 2` on a char gives `shlr; and #1`, a shift
+  of the char gives `shar`.
+- Zero-initialised spilled locals: the declaration order fixes the frame slots, one chained assignment fixes the store order.
+- `cmp/pl` for a clamp to zero: `if (x <= 0) x = 0;`; `x < 0` and `x > 0 ? x : 0` give `cmp/pz`.
+- Byte swaps written as `swap.b; swap.w; swap.b` that the scheduler splits: three separate `__asm__` statements, not one.
