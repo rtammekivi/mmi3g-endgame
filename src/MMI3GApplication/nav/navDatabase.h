@@ -37,7 +37,8 @@ struct SNavDatabase {
     SChunkList m_visited;
     int m_96;
     unsigned int m_flags;
-    char m_104[14100];
+    unsigned int m_removed;
+    char m_108[14096];
     SMemoryChain m_memory;
     SMemoryBlock m_restart;
     SMemoryBlock m_37e8;
