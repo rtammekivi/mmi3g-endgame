@@ -73,8 +73,6 @@ firmware file.
   stub with a `noinline` declaration and an `__asm__ volatile ("")` body (without it GCC drops calls whose result
   is unused); one called through the PLT (`StarRecSCF_CheckNextLine`, `GetKeyInfo`) is a global stub with the real
   prototype.
-- `mempool_newpool` (`0x22dc0`): 6 halfwords differ. The two `movt` flags of `p == NULL || buf == NULL` take r2/r1 where
-  the firmware has r1/r2, and the zero stores follow. Swapped tests, reordered stores and a nested `if` did not change it.
 - `FUN_00018264` (BStr header reader): size right, 4 halfwords differ: the load of `h->w24`/`h->start` into r5 comes before
   `mov r14,r6` in the two `bstr_header_crc` calls.
 - `FUN_00016d9c` (TEF key info with the phonetic alphabet fallback): size right, 10 halfwords differ: the first `strcmp`
@@ -90,7 +88,6 @@ firmware file.
 - `FUN_0002480c` (error code to text): size right, 25 halfwords differ: the frame slots of `fatal` (12) and `text` (16)
   are swapped, which reorders the prologue, and the firmware moves `text` through r0.
 - `StarRec_BStrWriteInt16Array` (`0x193fc`): 28 halfwords differ: r9/r10/r11 rotate, and one `bf` is `bf.s` in ours.
-- `FUN_0001f73c` (line and column count over UTF-8): 31 halfwords differ, register choice only.
 - `FUN_000345f8` (ANS bit reader): 237 of 238 halfwords, 31 differ: the firmware has `acc` in r5 and the `h->left`
   temporary in r7, ours the reverse, and `mov #1,r8` in another slot. `cnt = 1` before the refill, a `next` local, an
   unsigned `acc` and declaration order had no effect; `volatile` fields were not tried.

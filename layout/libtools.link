@@ -645,6 +645,7 @@ object sml_info2 .text 0001f1e4 0001f344
 object sml_subentries_index .text 0001f4f0 0001f640
 object sml_state .text 0001f640 0001f6a0
 object utf8_get .text 0001f6a0 0001f73c
+object utf8_check_text .text 0001f73c 0001f810
 object utf8_put .text 0001f810 0001f8bc
 object utf8_count .text 0001f8bc 0001f8f0
 object utf8_count_inc .text 0001f8f0 0001f924
@@ -691,6 +692,7 @@ object utf8_case .text 000229e4 00022aa4
 object utf8_lower_hashed .text 00022aa4 00022cac
 object ud_hash_deinit .text 00022cac 00022d00
 object mempool .text 00022d00 00022dc0
+object mempool_new .text 00022dc0 00022e78
 object mempool_alloc .text 00022e78 00023214
 object strconv .text 00023214 00023444 .rodata 00077e4c 00077e6c .data 00081b48 00081b50
 object @fixtypes .data 00081dcc 00081dcc
