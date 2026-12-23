@@ -56,7 +56,7 @@ extern void channel_weights(float speed, int channels, int n, const Channel *ch,
     float *const *weights, int *count);
 extern void weighted_sum(int rows, Complex *const *src, Complex *dst, float *const *weight, int n, int total);
 extern void row_diff(Complex *const *dst, Complex *const *src, int n, int len);
-extern void FUN_000189dc(Complex *out, const Complex *in, Complex *const *rows, float a, float b, float c, float d,
+extern void canceller_step(Complex *out, const Complex *in, Complex *const *rows, float a, float b, float c, float d,
     void *e, void *f, int n, int pos, int size, int len, Complex *tmp);
 
 #define NOTIFY(k, t, p) \
@@ -107,7 +107,7 @@ int beam_step(Complex **in, Complex *echo, const unsigned char *flags, Beam *o, 
         rows = in + 1;
     else
         rows = in;
-    FUN_000189dc(p->f0, cur, rows, level, o->f116, o->f120, o->f124, o->f108, o->f112, o->f28 - 1, o->f128, o->f104, o->f4, o->f136);
+    canceller_step(p->f0, cur, rows, level, o->f116, o->f120, o->f124, o->f108, o->f112, o->f28 - 1, o->f128, o->f104, o->f4, o->f136);
     o->f128++;
     if (o->f128 == o->f104)
         o->f128 = 0;
