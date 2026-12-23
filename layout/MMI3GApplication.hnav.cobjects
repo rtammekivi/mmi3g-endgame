@@ -6149,6 +6149,8 @@ split src/MMI3GApplication/lwt/CLwtPoiSearchFilter.cc
 split src/MMI3GApplication/lwt/CLwtPoiDetailBuilder.cc
 split src/MMI3GApplication/lwt/CLwtPoiDetailResult.cc
 split src/MMI3GApplication/lwt/CLwtPoiDetailSearch.cc
+split src/MMI3GApplication/lwt/CLwtLocationInputCache.cc
+split src/MMI3GApplication/lwt/CLwtLitAccess.cc
 split src/MMI3GApplication/nav/CLwtGeoIndexSearch_dtor.cc
 split src/MMI3GApplication/nav/CNavRISegmentInfo_getters.cc
 split src/MMI3GApplication/nav/CRGOptionAccess_dtor.cc
@@ -10287,6 +10289,7 @@ split src/MMI3GApplication/nav/CCollationTables.cc
 split src/MMI3GApplication/nav/collationCharacters.cc
 split src/MMI3GApplication/nav/navTrigonometry.cc
 split src/MMI3GApplication/nav/coordinateUnits.cc
+split src/MMI3GApplication/nav/CLimListTracers.cc
 split src/MMI3GApplication/navcore/acbs/CNavCoreWorkerThread.cc
 split src/MMI3GApplication/navcore/acbs/acbsChecksum.cc
 split src/MMI3GApplication/navcore/acbs/acbsTime.c
