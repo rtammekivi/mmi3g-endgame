@@ -9439,6 +9439,7 @@ split src/MMI3GApplication/navcore/mmi/mmiParentName.cc
 split src/MMI3GApplication/navcore/mmi/mmiDistricts.cc
 split src/MMI3GApplication/navcore/mmi/mmiNamesOfCity.cc
 split src/MMI3GApplication/navcore/mmi/mmiCityPath.cc
+split src/MMI3GApplication/navcore/mmi/mmiNearestAreaName.cc
 split src/MMI3GApplication/navcore/names/countryCapitals.cc
 split src/MMI3GApplication/navcore/names/navNote.cc
 split src/MMI3GApplication/navcore/names/navNoteText.cc
