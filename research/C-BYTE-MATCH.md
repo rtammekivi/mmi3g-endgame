@@ -11257,3 +11257,10 @@ from the final code.
 - A store in the delay slot of the branch that tests a value loaded before it: the load stands before the stores in
   the source (`int fill = h->buf->w16; Io *p = h; int c = 0; if (fill != 0)`), dbr does not move a store over a load.
 - `if (a == 0 && p != 0)` on two locals becomes one branchless test; two branches are `if (a == 0) { if (p != 0)`.
+- **GCC 2.95: the first difference can be caused by the last statement.** Reload inherits a value from a hard
+  register only when that register is a spill register somewhere in the function (`used_spill_regs` is the union
+  over all insns). io-char's `io_write` loads `dev = ocb->attr` straight from the incoming `r6` (`mov.l @r6,r13`
+  after the store of `r6` to its slot) only once a later block needs `r6` as a reload register; until then the
+  slot is reloaded through `r1`, and no form of that first statement changes it. Fix the body from the other
+  differences up, here the copy loop: `if (n <= msglen - (ctp->offset + (off = cnt + sizeof(msg->i))))`, then
+  `src = (unsigned char *)ctp->msg; src += ctp->offset; src += off;` as three statements.
