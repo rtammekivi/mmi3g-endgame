@@ -3110,6 +3110,14 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     lines left) but then the later load goes through `r1` (`extu.b r1,r2`), and a variable live outside the block
     gives it too, so the original's fourth byte is probably not block-local. Ruled out: about 150 forms of the reader
     (byte, short and int variables, casts, one accumulator, `+`, statement orders, the `p += 5` position).
+    Retry (draft in `out/drafts/bigmedia`): in the lreg dump the fourth byte's quantity (load, extend, shift: 6
+    references over 4 instructions) outranks the high half's (8 over 10), so it takes `r1` first; no placement of
+    `p += 5` or of the shift can turn that, and 128 type and expression forms (`unsigned`, `short`, `int`, `long`,
+    `char` for either half, `|=` or `x << 8 | y`, the top byte in the final expression or in a local) all give the
+    same 13 lines. A long-lived or twice-set variable for the fourth byte is what the original has to have: an
+    `unsigned char` shared with the block size's low byte gives the size reader exactly, but a promoted variable's
+    second set is not tied to its load (`mov.b @r12,r1; extu.b r1,r2`), with the block count's low byte too (7
+    lines). Inline `be16`/byte readers taking `const unsigned char *&` change nothing.
   - `089015a8` (database default buffer value): the second table's address is computed early in `r12` and `this` is
     spilled in the original. Ruled out: pointer locals, separate counts, orders, `memcpy` forms.
     Retry 881 (written from the listing: tables `d_096bba28` 9 x `{ns, key, const char *text}` and `d_096bba94` 3 x
