@@ -644,6 +644,7 @@ object rmss_subdestroy .text 0003ad84 0003af94 .rodata 00056294 0005640c
 object rmss_rmclose .text 0003af94 0003b11c .rodata 0005640c 00056538
 object rmss_detach .text 0003b474 0003b63c .rodata 000567a4 0005688c
 object rmss_chstop .text 0003b63c 0003b7a8 .rodata 0005688c 0005698c
+object rmss_deinit .text 0003bb7c 0003bd2c .rodata 00056bb4 00056cc8
 object rmss_chsetrouter .text 0003c400 0003c634 .rodata 00057288 0005758c
 object rmss_chrun .text 0003c634 0003c6ec .rodata 0005758c 00057640
 object rmss_msgtryget .text 0003c6ec 0003c7f8 .rodata 00057640 000576e0

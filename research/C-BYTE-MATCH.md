@@ -10556,3 +10556,11 @@ from the final code.
   into the slot, and the loop's `bf.s` taking it again, where a pointer test leaves both `bt`/`bf` bare. dbr copies
   from a target it does not own only when the branch is not predicted to fall through, and the pointer rule puts the
   skip at 19% (`cdispatcher_removeroutingaddr.c`).
+- A split base (`p + 252`, field at `@(52,rN)`) kept in a callee-saved register for a field that the firmware reads
+  through `mov.w #304,r0; mov.l @(r0,rP)` each time: cse carried the base over a skipped block. It only skips a block
+  whose end label has one use, so the firmware's source repeats the guard in two statements (`if (p->cfg != NULL &&
+  p->name != NULL) {...} if (p->cfg != NULL && f(&p->cfg) != 0)`): the first test's false edge shares the label and
+  each read forms its address again, which combine folds back to `p + 304` (libscp_core `rmss_deinit.c`).
+- Constant `switch` cases whose shared store block sits behind the second case with the later cases jumping back to
+  it: the common tail is longer than the store. With `p++; flag = 0;` written in every case the cases are merged pair
+  by pair from the first; a join behind the `switch` leaves the store in the last case (`gcfstring_unescape.c`).
