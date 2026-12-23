@@ -18,7 +18,7 @@ typedef struct VGIEdge {
     };
 } VGIEdge;
 
-extern int vgiFixedBatch(VGIEdge *dst, VGIEdge *src, int n, int bits, int limit) __asm__("FUN_0002e898");
+extern int vgiFixedBatch(VGIEdge *dst, VGIEdge *src, int n, int bits, int limit);
 extern void vgiEdgeFinish(void *c) __asm__("FUN_0003bed4");
 
 void vgiEdgeSet(char *c, VGIPair p, int unused, VGIPair s)

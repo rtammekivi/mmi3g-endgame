@@ -48,3 +48,60 @@ VGIScaledVec vgiScaleVec(int x, int y)
     r.e = n;
     return r;
 }
+
+int vgiFixedBatch(VGIVec *dst, const VGIVec *src, int count, int bits, int limit)
+{
+    unsigned o = 0;
+    unsigned v;
+    register int n __asm__("r7");
+    int e, i, k;
+
+    for (i = count - 1; i >= 0; i--) {
+        int x = src[i].x;
+        int y = src[i].y;
+
+        n = (x >> 31) ^ x;
+        n |= (y >> 31) ^ y;
+        o |= n;
+    }
+    v = o;
+    hgLeadingZeros(v, n);
+    n += bits;
+    n -= 32;
+    e = limit;
+    if (e > n)
+        e = n;
+    if (e >= 0) {
+        for (i = count - 1; i >= 0; i--) {
+            unsigned off = i * sizeof(VGIVec);
+            VGIVec *d = (VGIVec *)(off + (unsigned)dst);
+            const VGIVec *s = (const VGIVec *)(off + (unsigned)src);
+            int x = s->x;
+            int y = s->y;
+            VGIVec t;
+
+            t.x = x << e;
+            t.y = y << e;
+            *d = t;
+        }
+    } else {
+        register int s __asm__("r2") = -e;
+
+        k = 31;
+        if (k > s)
+            k = s;
+        for (i = count - 1; i >= 0; i--) {
+            unsigned off = i * sizeof(VGIVec);
+            VGIVec *d = (VGIVec *)(off + (unsigned)dst);
+            const VGIVec *s = (const VGIVec *)(off + (unsigned)src);
+            int x = s->x;
+            int y = s->y;
+            VGIVec t;
+
+            t.x = x >> k;
+            t.y = y >> k;
+            *d = t;
+        }
+    }
+    return e;
+}

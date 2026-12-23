@@ -315,8 +315,6 @@ Parked in the seventh pass:
   and `volatile` fields are worse.
 - `0x344a0` (`vgiPathGet`, copy path coordinates, the float type through the cleaner `0x42ea8`, others `memcpy`): the original keeps `o` in
   its stack slot (`mov.l r4,@r14`, reloaded at each use) and `before` in `r10`; ours keeps `o` in `r11` and spills `before`.
-- `0x2e898` (normalise an array of pairs to `bits` and a limit; ladder, min, shift loops all as in `0x42a8c`): the original keeps `n` in
-  `r13`, `bits` in its stack slot and the limit read from its argument slot, `o` in `r0`; ours uses `r8`-`r10` for `n`, `bits`, `limit`.
 - `0x40324` (clip up to 32 rectangles to the surface, bounding box): matches except `cmp/hs r6,r1` (`n <= 32` kept as `mov #2,r0; bf`)
   where ours emits `cmp/hi r1,r6`, the `ctx + 0xfc` base in `r3` (ours `r2`) and the first rectangle address built as `mov.w ..,r1;
   add r4,r1` (ours `mov r4,r0; add r1,r0`); an array of rectangle structs, a pointer set inside the empty branch and an `n <= 32` wrapper
