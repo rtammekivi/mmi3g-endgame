@@ -312,10 +312,6 @@ Parked in the seventh pass:
   `out/drafts/pathmodify-best.c`, 4 of 106 halfwords. `o` is spilled to the frame once the float loop walks a copy of the data pointer
   (`const float *f = data;`): the hot copy takes `r11` first and the parameter joins it. Left: the address registers of the last two
   calls (`memcpy` through `r1`, then `r2`; ours `r2`, then `r7`), one step further in reload's rotation.
-- `0x40324` (clip up to 32 rectangles to the surface, bounding box): `out/drafts/rasterclip-best.c`, 5 of 162 halfwords. `cmp/hs r6,r1`
-  with `bf` is an inline `vgiAtMost(n, 32)` (`return a <= b;`), the `or` of the two empty tests an inline `vgiBoxEmpty`, the stores
-  `vgiBoxSet(b, x0, y0, x1, y1)`, the second loop has its own counter. Left: the `r + 0xfc` base for width, height and the count store
-  is in `r3`, ours `r2`; a `cnt` local, `out` set in the empty branch and `n` as the zero did not move it.
 - `0x31328` (`vgiPathCreate`: allocate 104 bytes, clamp both capacities to `0x10000`, floats `0` and `-1` stored without locals, caps in the
   first stack word): matches except `mov r11,r0` ahead of `tst r11,r11` for the datatype size (`0` gives 1, `1` gives 2, else 4); the
   copy follows the test in ours with nested `if`s, a ternary, a `switch` and an inline helper (the last is worse). The clamp is
@@ -473,7 +469,7 @@ Fifteenth pass (stroker, soft-float, VGU, keyed cache; drafts in out/drafts):
   `job[44]` is the row are unlinked, `0x41cb0` clears `(block[48] + 31) >> 5` words at `ctx + 0x394`, each job gets
   `[20] = 0x3ee78(ctx, job, [20], row)` with `[8]` the running output pointer, the ones with `[12] != 0` are stacked and then called
   last to first as `job[1](row, job[0], [8], [12])`; ends with `block[44] = block[56] = 0`, returns 0.
-- Parked this pass: `0x3c3ec`, `0x3d904`, `0x3a090`, `0x40fac`, `0x42190`, `0x2fdbc`, `0x2d64c`, `0x344a0`, `0x40324` (entries above). Looked at and left: `0x3a598`
+- Parked this pass: `0x3c3ec`, `0x3d904`, `0x3a090`, `0x40fac`, `0x42190`, `0x2fdbc`, `0x2d64c`, `0x344a0` (entries above). Looked at and left: `0x3a598`
   (unnamed helpers), `0x4499c`, `0x46420`.
 
 State after the fifteenth pass: 84 functions (91 kB) are still asm; `out/<build>/libhybrid/asm` lists them. Never tried (no draft):

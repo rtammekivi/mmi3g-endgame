@@ -334,6 +334,7 @@ object vgupolygon .text 0003e220 0003e334
 object vgurect .text 0003e334 0003e42c
 object vguroundrect .text 0003e42c 0003e604
 object vguellipse .text 0003e604 0003e73c
+object vgrasterclip .text 00040324 00040468
 object vgrasterbegin .text 00040468 000405bc
 object vgtargetcheck .text 000405bc 00040618
 object vgraster .text 00040a48 00040bc8
