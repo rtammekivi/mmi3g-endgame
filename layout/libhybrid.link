@@ -281,7 +281,7 @@ object vglineadvance .text 00030ab4 00030bb4
 object vgarray .text 00031470 00031598
 object vgbounds .text 00031598 000316ec
 object vgquadroots .text 0003188c 00031964
-object vgpathbounds .text 00032918 000329d8
+object vgpathbounds .text 00032918 00032bf0
 object vgpathreserve .text 00032bf0 00032d58
 object vgpathcache .text 00032d58 00032de0
 object vgpathlength .text 00033f3c 00033fd4
