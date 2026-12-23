@@ -25,7 +25,6 @@ Halfwords that differ in brackets.
   block order differ.
 - `multicons_init` `08046ea0`, `multicons_write` `080474a0`, `multicons_putc` `08047640`, `multicons_switch`
   `08047700`, `log_set_path` `080487c0`: drafted, no match.
-- `notify_channel` `08053600` (16): `ocb` is copied to `r9` early, ours late. Ruled out: declaration and loop forms.
 - `io_close_ocb` `08053a20` (119): the 64-bit inode compare reads its zero high word before channel and connection.
   Needed: a separate error variable for the early return.
 - `attr_list_read` `08054820` (259), `log_next_buffer` `08042ee0` (170, loop placement), `get_next_outbuff` `08050360`

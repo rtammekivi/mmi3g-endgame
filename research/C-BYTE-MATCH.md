@@ -10424,3 +10424,6 @@ from the final code.
 - **A `while (a && b)` loop whose bottom tests `a` and branches back to the `b` test (`bt.s top`, then `bra` out), ours
   the other way round, with the walked pointer in another register**: write the rotation out,
   `if (a) { do { if (!b) break; ...; } while (a); }` (multicored `log_first_buffer`).
+- A parameter copied to its callee-saved register only after an early return test (`mov r4,r13` behind the `bt.s`,
+  while the other parameters are copied in the prologue) is a local assigned there: `if (channel == 0) return 0; conn =
+  filter;`. The parameter then lives in its argument register up to that point (multicored `notify_channel`).
