@@ -358,6 +358,7 @@ object strstore_sendall .text 000161f8 000162b4
 object decollator_setcb .text 000162b4 000162d8
 object hostagent_start .text 000162d8 0001644c
 object hostagent_sendmsg .text 0001644c 00016584
+object hostagent_stop .text 00016584 00016720
 object msgqueue_pump .text 00016bac 00016c4c
 object cdchannel_wake .text 00016c4c 00016c98
 object hostagent_datareceived .text 00016c98 00016dd0
