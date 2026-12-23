@@ -9776,3 +9776,12 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   time that the bypass pass threads away later, so the final layout is that of the nested form. The first visible
   sign may be a sched2 swap in the block before (`add #-4,r15` against an `extu.b`): the reload at the block's end
   uses another register and changes the dependence counts (`-dR -fsched-verbose=6` shows them).
+
+## A member address that classic gcse must not reuse
+
+Classic gcse (`-Os`) replaces a later `this + off` only when exactly one computation of it reaches the use, and its
+tables are not refreshed inside the pass. A loop that takes the member once through a reference made before the loop
+(`T &map = member;`) and once directly (`if (*map.at(i)) delete *member.at(i);`) keeps the loop on the reference's
+register, while the member destructor after the loop computes `this + off` again (`mov r9,r4; add #32,r4`). All uses
+through the reference hand the register to the destructor; all direct lets the loop pass hoist the address behind the
+entry test.

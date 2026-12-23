@@ -6966,6 +6966,7 @@ split src/MMI3GApplication/car/COnOffPresCtrl_mmeEvent.cc
 split src/MMI3GApplication/car/COnOffFSMHandler.cc
 split src/MMI3GApplication/car/CStarterHandler.cc
 split src/MMI3GApplication/car/CStarterHandler_ctor.cc
+split src/MMI3GApplication/car/CStarterHandler_dtor.cc
 split src/MMI3GApplication/car/CStarterHandler_listener.cc
 split src/MMI3GApplication/car/CStarterHandler_stopPackage.cc
 split src/MMI3GApplication/car/CDomain.cc

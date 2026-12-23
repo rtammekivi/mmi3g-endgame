@@ -2584,16 +2584,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - `0887a1d4`, `0887a200`, `0887b710`, `0887d1cc`, `0887d1f4`, `0887d62c`, `0887ec60`, `0887ed24`, `0887f08c` are
   `CAddressbookPresCtrl` code (0x8879d18 up), in `bt/CAddressbookPresCtrl_dtor.cc` and `bt/addressbook*.cc`.
 
-- Parked: `088dd5c4`, `088dd6ac` (`~CStarterHandler` D0/D1: trace, `channel.close()`, assert on `killThread(m_28)`,
-  `for (i = 0; i <= listeners.last; i++) if (*at(i)) delete *at(i);`, members `0807ff4c`/`088dd5ac`, base `088dd1cc`):
-  closest is `if (i <= last) { CPackageListenerMap &map = listeners; do { ... } while (i <= last); }` (or the same with
-  an outer `for`), where only `mov r9,r11` stands after the first `cmp/gt` instead of before it. With the reference
-  before the test the loop matches but the member destructor reuses its register; without a reference `at` leaves
-  the loop. Loop forms, inline helpers, `this` copies and single `-fno-*` flags don't combine the two.
-  Read of the firmware: `mov r9,r11` before the compare and `add #32,r11` in the branch's delay slot is a copy of
-  `this` made before the entry test and an in-place add after it (reorg takes the add from the fall-through), so
-  the map address is not computed before the test. A null-checked `self ? &self->listeners : 0` before the loop
-  gives the reference form again (6 lines: classic gcse hands its register to the member destructor).
 - `COnOffFSMHandler` (`car/COnOffFSMHandler.h`): the FSM data at `+56` (`m_data`, flag names from the
   `FUN_088e4368` attribute dump) is read and written through its inline `const int &` accessors where the firmware
   keeps the `+56` base, plainly where it folds; constant stores the firmware schedules into the destructor's delay
