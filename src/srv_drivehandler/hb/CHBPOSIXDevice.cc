@@ -132,6 +132,33 @@ CHBPOSIXDevice::~CHBPOSIXDevice()
     m_listener = 0;
 }
 
+CHBPOSIXRequest *CHBPOSIXDevice::find(const CHBDeviceRequestId &id, int *status, unsigned *index)
+{
+    *status = REQUEST_UNKNOWN_DEVICE;
+    CHBPOSIXRequestKey key;
+    key.m_handle = id.m_handle;
+    key.m_message = id.m_message;
+    CHBPOSIXRequest *result = 0;
+    *index = indexOf(key);
+    CHBPOSIXRequest *request = m_requests.at(*index);
+    if (!request || request->m_handle != id.m_handle) {
+        if (*index)
+            request = m_requests.at(*index - 1);
+    }
+    if (request && request->m_handle == id.m_handle) {
+        *status = REQUEST_UNKNOWN;
+        if (request->m_message.m_value == id.m_message.m_value) {
+            *status = REQUEST_REMOVED;
+            result = request;
+            if (result->isOpen())
+                *status = 0;
+        }
+    }
+    if (result && (result->m_handle != id.m_handle || result->m_message.m_value != id.m_message.m_value))
+        hbAssertFailed(1343, sourceFile);
+    return result;
+}
+
 void CHBPOSIXDevice::notify(const int &events)
 {
     m_mutex.lock();
