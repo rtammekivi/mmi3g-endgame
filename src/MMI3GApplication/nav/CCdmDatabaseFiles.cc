@@ -39,6 +39,9 @@ extern const char systemSignalsAnErrorWhileText[] __asm__("s_0987ae7c");
 extern const char theErrnoIsText[] __asm__("s_0987aebc");
 extern const char theReasonMightBeAText[] __asm__("s_0987aed4");
 extern const char closeFileText[] __asm__("s_0987af14");
+extern const char getDatabasesFromIniFileCanTOpenIniText[] __asm__("s_0987af24");
+extern const char aUDIMMI3GText[] __asm__("s_0987af68");
+extern const char aNYText[] __asm__("s_0987af74");
 extern const char getDatabasesFromDirectoriesInvalidPathText[] __asm__("s_0987af78");
 extern const char noFilesInDirectoryFoundText[] __asm__("s_0987afa4");
 extern const char cdmGetDbFromDirectoriesText[] __asm__("s_0987afc8");
@@ -253,6 +256,61 @@ void CCdmDatabaseFiles::reset(int isForced)
         if (locked >= 0)
             releaseCdmMutex(&m_mutex);
     }
+}
+
+static inline int isIniLine(const char *line, const char *key, char *value, unsigned int size)
+{
+    if (matchIniLine(line, key, value, size))
+        return 1;
+    return 0;
+}
+
+int CCdmDatabaseFiles::readIniFile(const char *iniFile)
+{
+    int kind = 0;
+    CDM_ERRNO = 0;
+    lockReader();
+    int file = open(iniFile, 0);
+    unlockReader();
+    if (file == -1) {
+        CDM_TRACE(cdmError, getDatabasesFromIniFileCanTOpenIniText, iniFile, strerror(CDM_ERRNO));
+        sleepTicks(20);
+        return -1;
+    }
+    memset(&iniLines, 0, sizeof(iniLines));
+    int count = 0;
+    char *line;
+    while ((line = readIniLine(file))) {
+        while (isSpace(*line))
+            line++;
+        switch (*line) {
+        case 0:
+        case '!':
+        case '#':
+        case ';':
+            continue;
+        case '/':
+            if (line[2] == '/')
+                continue;
+        }
+        if (isIniLine(line, aUDIMMI3GText, m_files[count].m_name, NAME_SIZE)) {
+            if (kind == 1) {
+                reset(1);
+                count = 0;
+                isIniLine(line, aUDIMMI3GText, m_files[0].m_name, NAME_SIZE);
+            }
+            count++;
+            kind = 2;
+        } else if (!(kind == 2)) {
+            if (isIniLine(line, aNYText, m_files[count].m_name, NAME_SIZE)) {
+                count++;
+                kind = 1;
+            }
+        }
+    }
+    m_count = count;
+    ::close(file);
+    return count;
 }
 
 int CCdmDatabaseFiles::addPath(const char *path)
