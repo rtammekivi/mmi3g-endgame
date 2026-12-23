@@ -358,5 +358,4 @@ live length` from a `-dl -dg` dump.
 - `081119aa`-`08112fe4`, `08114cbc`, `08114d70` and `081160b0`-`08117a20` are an LPC/LSP speech codec, not Harman's: skip.
   `080dad38` (unpacks one coded frame into 29 `unsigned short` parameters with `080dad0c`) and its caller `080daef0`
   (decodes the frame through `081119e4`, `08112208`, `08111d1c` into 240 samples) sit outside those ranges but are
-  the same decoder's entry: left in asm until their scope is decided. `080dad38` matches as plain C once the output
-  is an `unsigned short *` indexed as an array (as struct members the first three stores schedule differently).
+  the same decoder's entry: skip.
