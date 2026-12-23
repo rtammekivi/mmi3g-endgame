@@ -41,7 +41,7 @@ void CGMapNameManager::releaseImages(CGMapNameContext *view, CGMapNameDrawContex
 {
     clearCollisions(collisions());
     int i = 0;
-    m_1092 = i;
+    m_isCollisionKept = i;
     for (; i != TypeCount; i++) {
         m_names[i].releaseImages(view, context, offset, m_tiles, (CGMapCollision *)m_collection, m_modes[i]);
         m_names[i].addCollisions(collisions());

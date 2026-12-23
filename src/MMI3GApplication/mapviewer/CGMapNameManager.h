@@ -128,10 +128,15 @@ typedef unsigned SGMapNameKinds;
 
 static inline bool hasKind(unsigned kinds, int kind) { return (kinds >> kind) & 1; }
 static inline int hasInt(unsigned kinds, int kind) { return (kinds >> kind) & 1; }
+static inline int hasMask(unsigned kinds, unsigned mask) { return kinds & mask; }
 
 struct SGMapNameKindFlags {
     unsigned m_0 : 5;
     unsigned m_hasAreas : 1;
+    unsigned m_hasPois : 1;
+    unsigned m_7 : 1;
+    unsigned m_hasPresorted : 1;
+    unsigned m_hasTargets : 1;
 };
 
 struct SGMapCollisionState {
@@ -219,6 +224,7 @@ public:
     void collectShapes(CGMapProjection *projection, CGMapNameContext *view, CGMapObjectSelection &selection, int width, const SGMapNamePoint &position,
                        const SGMapNamePoint &geoPosition) __asm__("FUN_0928bbd0");
     int findPoiPositions(CGMapNameContext *view) __asm__("FUN_0928a564");
+    int updateNames(int type, CGMapNameContext *view) __asm__("FUN_09289408");
     void collectItems(CGMapNameContext *view, SGMapNameKinds kinds) __asm__("FUN_0928c1e4");
     int selectNearest(CGMapProjection *projection, CGMapViewSurface &surface, const SGMapNamePoint &position, int size, unsigned kinds)
         __asm__("FUN_0928ce90");
@@ -269,6 +275,9 @@ private:
     }
 
     static inline int isCombinable(const CGMapNameIcon *icon, const CGMapNameIcon *other, const CGMapNameIconContainer *container);
+    void releaseHidden(CGMapNameArray &names, CGMapNameDrawContext *context) { names.releaseHidden(context, m_isCollisionKept == 1 ? 0 : collisions()); }
+    void releaseHidden(CGMapNameArray &names) { releaseHidden(names, m_device); }
+    void releaseHidden(int type) { releaseHidden(m_names[type]); }
     void markHidden(CGMapName *name)
     {
         if (name->isShown())
@@ -288,7 +297,7 @@ private:
     int m_384[6];
     int m_areTmcSignsPlaced;
     int m_412[170];
-    int m_1092;
+    int m_isCollisionKept;
     int m_selectedItem;
     int m_containerItem;
     SGMapNameKey m_selection;
@@ -318,7 +327,8 @@ private:
     SGMapNameKinds m_changes;
     int m_1340;
     SGMapNameKinds m_progress;
-    int m_1348[2];
+    int m_isJustRotated;
+    int m_1352;
     int m_priority;
     int m_isFinished;
     unsigned m_subStep;
@@ -327,7 +337,10 @@ private:
     int m_hasShownMode;
     int m_hasHiddenMode;
     SGMapNameKinds m_updatedKinds;
-    SGMapNameKinds m_newKinds;
+    union {
+        SGMapNameKinds m_newKinds;
+        SGMapNameKindFlags m_newFlags;
+    };
     CHBList<CGMapSelectionLookup *> m_lookups;
     int m_isLookupActive;
     int m_visibleKinds[TypeCount];
@@ -335,7 +348,7 @@ private:
     CGMapTextServer *m_textServer;
     int m_isContainerOpen;
     int m_1536;
-    signed char m_redrawSteps;
+    unsigned char m_redrawSteps;
     int m_1544;
     SGMapNamePoint m_landmarkSpacing;
     CGMapSelectionRequests m_requests;

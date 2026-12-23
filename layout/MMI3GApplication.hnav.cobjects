@@ -10508,3 +10508,4 @@ split src/MMI3GApplication/mapviewer/CGMapNameManager_poi.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_items.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_nearest.cc
 split src/MMI3GApplication/mapviewer/CGMapNameManager_pois.cc
+split src/MMI3GApplication/mapviewer/CGMapNameManager_find.cc

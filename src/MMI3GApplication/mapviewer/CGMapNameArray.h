@@ -19,6 +19,7 @@ public:
     int remove(CGMapName *name) __asm__("FUN_092a1d00");
     CGMapName *find(const SGMapNameLineSource &source) __asm__("FUN_092a1d54");
     CGMapName *find(unsigned id) __asm__("FUN_092a1f3c");
+    void beginUpdate() __asm__("FUN_092a1bc4");
     void addCollisions(CGMapCollision *collision) __asm__("FUN_092a1d88");
     void releaseImages(CGMapNameContext *view, CGMapNameDrawContext *context, const SGMapNamePoint &offset, void *target, CGMapCollision *collision, int mode) __asm__("FUN_092a1db8");
     void releaseHidden(CGMapNameDrawContext *context, CGMapCollision *collision) __asm__("FUN_092a1ea0");

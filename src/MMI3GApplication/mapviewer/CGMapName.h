@@ -147,6 +147,7 @@ public:
                       int isExact, unsigned id);
     virtual void removeName(unsigned long long tile, unsigned short element, int type, void *names);
     void remove(const CGMapName *name) __asm__("FUN_092a13c4");
+    void removeType(int type) __asm__("FUN_092a1420");
     void removeGlobal(int low, int high, int type, void *names, const SGMapNamePoint *position) __asm__("FUN_09283408");
     void begin(int type, CGMapName *name, int isBlocking, short element, int layer) __asm__("FUN_092a0e3c");
     void addRect(int left, int top, int right, int bottom) __asm__("FUN_092a0ec0");
