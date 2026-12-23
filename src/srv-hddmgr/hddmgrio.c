@@ -7,6 +7,7 @@
 #include <assert.h>
 #include <fcntl.h>
 #include <devctl.h>
+#include <dirent.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdarg.h>
@@ -1279,6 +1280,86 @@ int hddMgrDevAlloc(hddmgr_t *mgr, int id)
         *head = NULL;
     }
     return 1;
+}
+
+int hddMgrFindServer(const char *name, pid_t pid, char *buf, unsigned size, pid_t *server)
+{
+    char path[256];
+    struct {
+        int nd;
+        int pid;
+        int chid;
+        int handle;
+        int ftype;
+    } link;
+    DIR *dir;
+    struct dirent *entry;
+    int count;
+    int len;
+    int found = 0;
+    char *tail;
+    const char *sep;
+
+    memset(&link, 0, sizeof(link));
+    if (name == NULL || buf == NULL)
+        return EINVAL;
+    len = sprintf(path, "%s%s", "/proc/mount", *name != '/' ? "/" : "");
+    if (len + strlen(name) + 1 > 255)
+        return ENAMETOOLONG;
+    len += sprintf(path + len, "%s%s", *name != '/' ? "/" : "", name);
+    if (access(path, R_OK) != 0) {
+        if (hddMgrTraceLevel > 5)
+            hddMgrLogWarning(0, "Error accessing <%s>, error: %s.\n", path, strerror(errno));
+        return errno;
+    }
+    count = 0;
+    if ((dir = opendir(path)) == NULL) {
+        hddMgrLogError(0, "Error opening directory <%s>, error: %s.\n", path, strerror(errno));
+        return errno;
+    }
+    for (;;) {
+        entry = readdir(dir);
+        if (entry == NULL) {
+            if (count == 0) {
+                hddMgrLogError(0, "Error reading servers for <%s>, error: %s.", path, strerror(errno));
+                closedir(dir);
+                return errno;
+            }
+        } else {
+            count++;
+            if (entry->d_name != NULL && entry->d_name[0] != 0 &&
+                sscanf(entry->d_name, "%d,%d,%d,%d,%d", &link.nd, &link.pid, &link.chid, &link.handle, &link.ftype) == 5 &&
+                link.pid != pid)
+                found = 1;
+            if (found) {
+                if (server != NULL)
+                    *server = link.pid;
+                if (len + strlen(entry->d_name) + 1 <= 255) {
+                    tail = path + len;
+                    sep = "/";
+                    if (entry->d_name[0] == '/')
+                        sep = "";
+                    sprintf(tail, "%s%s", sep, entry->d_name);
+                    closedir(dir);
+                    break;
+                }
+                hddMgrLogError(0, "Linked name is too long");
+                closedir(dir);
+                return ENAMETOOLONG;
+            }
+            continue;
+        }
+        if (!found) {
+            hddMgrLogError(0, "Hasn't found server for <%s>.", name);
+            closedir(dir);
+            return ENOENT;
+        }
+    }
+    if (strlen(path) < size) {
+        strncpy(buf, path, size);
+        return EOK;
+    }
+    return ENAMETOOLONG;
 }
 
 int hddMgrAttachPath(hddmgr_t *mgr, const char *name, int attached, int lookup) __asm__("FUN_08045858");
