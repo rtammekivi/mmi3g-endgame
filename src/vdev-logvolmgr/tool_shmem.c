@@ -2,6 +2,8 @@
 #include <fcntl.h>
 #include <libgen.h>
 #include <process.h>
+#include <signal.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -72,6 +74,60 @@ pid_t tool_spawn(const char *cmd)
     if (pid > 0)
         LVM_TRACE(LVM_LOG_INFO, 146, "invocation of %s has pid %d\n", buf, pid);
     return pid;
+}
+
+void *tools_copy_status_thread(void *arg)
+{
+    tool_copy_env_t *p_env = arg;
+    int count = 0;
+    int last = 0;
+    unsigned int last_percent = 0;
+
+    LVM_TRACE(LVM_LOG_ERROR, 160, "copy status thread started, forwarding progress info\n");
+    if (p_env == NULL) {
+        LVM_TRACE(LVM_LOG_ERROR, 164, "NULL == p_env\n");
+        return NULL;
+    }
+    res_env_attach(p_env->env);
+    while (p_env->done == 0) {
+        unsigned long long done = p_env->progress->done;
+        unsigned long long total = p_env->progress->total;
+
+        lvm_delay(100);
+        if (res_env_is_aborted(p_env->env)) {
+            LVM_TRACE(LVM_LOG_ERROR, 185, "copy operation aborted, raising SIGINT in child process %d\n", p_env->pid);
+            if (kill(-p_env->pid, SIGINT) >= 0)
+                return NULL;
+            LVM_TRACE(LVM_LOG_ERROR, 190, "Could not kill copy process, errno %d\n", errno);
+            sleep(2);
+        }
+        if (++count >= 10) {
+            int rate = done - last;
+
+            LVM_TRACE(LVM_LOG_ERROR, 203, "%llu/%llu done, %ld KByte/s\n", done, total, rate);
+            if (total > 0) {
+                unsigned long long percent = total / 100;
+
+                if (percent > 0)
+                    percent = done / percent;
+                if ((p_env->flags & 4) == 0) {
+                    if (percent != last_percent) {
+                        if (percent - last_percent <= 99) {
+                            unsigned int i;
+
+                            for (i = last_percent; i < percent; i++)
+                                res_env_process_next(p_env->process);
+                        }
+                        last_percent = percent;
+                    }
+                }
+            }
+            last = done;
+            count = 0;
+        }
+    }
+    LVM_TRACE(LVM_LOG_INFO, 238, "copy status thread done\n");
+    return NULL;
 }
 
 int tool_delete_checkpoints(void)

@@ -30,9 +30,9 @@ int res_env_message(int code, const char *text)
     return res_comm_send_line(&env->comm, line);
 }
 
-int res_env_attach(res_env_t *env)
+void res_env_attach(res_env_t *env)
 {
-    return pthread_setspecific(env_key, env);
+    pthread_setspecific(env_key, env);
 }
 
 int res_env_is_aborted(res_env_t *env)
