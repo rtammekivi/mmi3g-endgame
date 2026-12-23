@@ -58,6 +58,8 @@ struct SG25DInstanceGroup {
     int m_36;
 };
 
+class CGFaceRenderer;
+
 class CG25DProjection : public CGGlobeProjection {
 public:
     ~CG25DProjection();
@@ -74,8 +76,12 @@ class CG25DBuffers {
 public:
     ~CG25DBuffers();
 
-private:
-    int m_0[38];
+    int m_0[2];
+    CGGlobeModels *m_models;
+    int m_12;
+    float m_highlightWidth;
+    CHBList<int> m_tiles;
+    int m_36[29];
 };
 
 typedef CHBList<SG25DInstanceGroup> CG25DInstanceGroups;
@@ -89,14 +95,15 @@ class CG25DTileCache {
 public:
     ~CG25DTileCache();
     void setArea(const SG25DUpdateArea &area) __asm__("FUN_09324304");
+    void setArea(const CScreenRect &area) __asm__("FUN_09324304");
     void allocate() __asm__("FUN_0932425c");
     void release() __asm__("FUN_09323cc8");
+    int update(CG25DBuffers *buffers, float zoom, const CScreenPoint *corners, const CScreenPoint *textureCorners, const CScreenPoint &position, const CScreenPoint &size, int &tileCount, int isForced, int fontCache, float minimumScale, int flags, int markers, int tileKind) __asm__("FUN_09325128");
     CGSurfaceQnx *surface() const { return m_surface; }
 
-private:
     int m_0[3];
     CGSurfaceQnx *m_surface;
-    int m_16[34];
+    int m_16[32];
 };
 
 class CG25DRenderer : public CGGlobeRendererBase {
@@ -120,6 +127,7 @@ public:
     void setLights() __asm__("FUN_0930cbf4");
     void drawLight() __asm__("FUN_0930d264");
     void visibleArea(CHBList<SGVisibleCorner> &corners, int &scale, const CGGlobeCamera &camera) const __asm__("FUN_093106b0");
+    void renderTextures() __asm__("FUN_093103e4");
     void cycleFade(int isEnabled) __asm__("FUN_0930c528");
 
 private:
@@ -130,6 +138,8 @@ private:
     CGGlobeSurfaces m_surfaces;
     CG25DBuffers m_buffers;
     CG25DTileCache m_tiles;
+    int m_isTextureUpdated;
+    int m_3648;
     SG25DUpdateArea m_area;
     int m_3668[2];
     int m_fogLevel;
@@ -140,7 +150,9 @@ private:
     SGLightVector m_lightPosition;
     CScreenPoint m_corners[4];
     CScreenPoint m_textureCorners[4];
-    int m_3972[7];
+    CScreenPoint m_texturePosition;
+    CScreenPoint m_textureSize;
+    int m_3988[3];
     float m_skyScale;
     CG25DProjection m_projection;
     SGGlobeLayers m_layers;
@@ -154,6 +166,8 @@ private:
     unsigned m_stencilTexture;
     int m_4708[4];
     CGGlobeBufferedRect m_bufferedRect;
+    int m_tileCount;
+    CGFaceRenderer *m_faceRenderer;
 };
 
 #endif

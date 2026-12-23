@@ -387,7 +387,9 @@ struct SGGlobeStyle {
     void *m_skyStyle;
     int m_1536[127];
     SGGlobeLighting m_lighting;
-    int m_2100[44];
+    int m_2100[13];
+    float m_highlightWidth;
+    int m_2156[30];
     int m_isCarsorVisible;
     int m_2280[27];
     float m_loadScale;
@@ -456,7 +458,8 @@ struct SGGlobeStyles {
     SGGlobePosition m_position;
     int m_328[4];
     short m_direction;
-    int m_348[14];
+    int m_348[13];
+    int m_viewKind;
     int m_hasCarsor;
     int m_408;
     CGGlobeRendererBase *m_renderer;

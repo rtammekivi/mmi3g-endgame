@@ -47,6 +47,8 @@ struct SGGRPosition {
         m_y = other.m_y;
         return *this;
     }
+    int x() const { return m_x; }
+    int y() const { return m_y; }
 
     int m_x;
     int m_y;
