@@ -1654,6 +1654,7 @@
 08110b74 src/SSSProcess/starrec/Tag_MergeLists.c
 08110d28 src/SSSProcess/starrec/Tag_CopyList.c
 08110d8c src/SSSProcess/starrec/Tag_RemoveEmpty.c
+08110dcc src/SSSProcess/starrec/Tag_JoinLists.c
 08110f44 src/SSSProcess/DsrPhase_2636.c
 08110f94 src/SSSProcess/starrec/TagTable_Init.c
 08111978 src/SSSProcess/DsrPhase_2639.c
