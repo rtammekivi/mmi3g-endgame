@@ -9754,3 +9754,5 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   true; error = false; if (second || d) error = true; ... if (error || result)`): its six references put it ahead of
   everything else, which three separate flags can only imitate with a store that leaves code behind. A matched sibling
   with the same call sequence (`startThread` in `HBTimerServerCreate.cc`) shows the shape; look for one first.
+- A zero kept in a callee-saved register across a call and stored into many members can be a pointer or counter that is
+  set to 0 at the top and assigned again in a later block: cse uses its register for every constant 0 in between.
