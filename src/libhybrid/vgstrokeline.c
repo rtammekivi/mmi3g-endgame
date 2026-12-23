@@ -41,7 +41,7 @@ typedef struct VGIScaledVec {
 
 extern VGIScaledVec vgiScaleVec(VGIPair v);
 extern VGIPair vgiNormalize(VGIPair v);
-extern void vgiStrokeMove(VGIStroker *c, VGIPair a, VGIPair s, VGIPair b) __asm__("FUN_0003c8a0");
+extern void vgiStrokeMove(VGIStroker *c, VGIPair a, VGIPair s, VGIPair b);
 extern void vgiStrokeJoin(VGIStroker *c, VGIPair n) __asm__("FUN_0003d550");
 extern void vgiStrokeSegment(VGIStroker *c, VGIPair a, VGIPair s, VGIPair b) __asm__("FUN_0003ccf0");
 
