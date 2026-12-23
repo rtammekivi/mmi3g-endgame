@@ -13,6 +13,39 @@ public:
     void unlock() __asm__("FUN_08d0f6b0");
 };
 
+class CGGRValue {
+public:
+    CGGRValue() : m_value(0) {}
+    CGGRValue(int value) : m_value(value) {}
+    CGGRValue(float value) : m_value(value) {}
+    CGGRValue(const CGGRValue &other) : m_value(other.m_value) {}
+    ~CGGRValue() {}
+    CGGRValue &operator=(const CGGRValue &other)
+    {
+        m_value = other.m_value;
+        return *this;
+    }
+    const float &value() const { return m_value; }
+
+private:
+    float m_value;
+};
+
+inline CGGRValue operator+(const CGGRValue &a, const CGGRValue &b)
+{
+    return CGGRValue(a.value() + b.value());
+}
+
+inline CGGRValue operator*(const CGGRValue &a, const CGGRValue &b)
+{
+    return CGGRValue(a.value() * b.value());
+}
+
+struct SGGRTextureCoord {
+    float m_s;
+    float m_t;
+};
+
 struct SGGRDevice {
     int m_0[2];
     CGGRMutex m_mutex;
@@ -37,9 +70,9 @@ public:
     virtual void unused4();
     virtual void disable(unsigned capability);
     virtual void disableClient(unsigned array);
-    virtual void unused7();
+    virtual void draw(int mode, int first, int count);
     virtual void unused8();
-    virtual void unused9();
+    virtual void enable(unsigned capability);
     virtual void unused10();
     virtual void unused11();
     virtual void unused12();
@@ -53,17 +86,17 @@ public:
     virtual void unused20();
     virtual void pushMatrix();
     virtual void unused22();
-    virtual void unused23();
+    virtual void setTexturePointer(int components, int type, int stride, const void *pointer);
     virtual void unused24();
-    virtual void unused25();
+    virtual void setVertexPointer(int components, int type, int stride, const void *pointer);
     virtual void unused26();
-    virtual void unused27();
+    virtual int hasShortVertices();
     virtual void unused28();
     virtual void unused29();
     virtual void unused30();
     virtual void unused31();
     virtual void unused32();
-    virtual void unused33();
+    virtual void setBlendColors(int width, const unsigned &color, const unsigned &borderColor);
     virtual void bindBuffer(int buffer);
     virtual void nextRanges(int &firstVertex, int &vertexCount, int &firstIndex, int &indexCount, int size);
     virtual void unused36();
@@ -92,10 +125,12 @@ struct SGGRDrawContext {
     int m_116;
     int m_isSmooth;
     int m_isBlended;
-    signed char m_textureKind;
+    unsigned char m_textureKind;
+    signed char m_capWidth;
     CGGRScale m_scaleX;
     CGGRScale m_scaleY;
-    int m_140[2];
+    CGGRValue m_capScaleX;
+    CGGRValue m_capScaleY;
     CGGRDirection m_direction;
     float m_scale;
     CGGRGraphics *m_graphics;
@@ -103,7 +138,14 @@ struct SGGRDrawContext {
     int m_isRounded;
     int m_level;
     int m_scaledLevel;
-    int m_176[15];
+    int m_176[3];
+    int m_isPatterned;
+    SGGRTextureCoord m_sides[2];
+    SGGRTextureCoord m_capStart;
+    SGGRTextureCoord m_capEnd;
+    int m_224;
+    CGGRValue m_halfWidthX;
+    CGGRValue m_halfWidthY;
     int m_width;
     unsigned m_color;
     unsigned m_borderColor;
