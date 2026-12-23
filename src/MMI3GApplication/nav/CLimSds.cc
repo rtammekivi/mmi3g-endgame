@@ -5,18 +5,6 @@
 
 extern "C" char *strcpy(char *target, const char *source);
 
-struct SLimSdsList {
-    int m_amount;
-    int m_4;
-    char m_data[896];
-};
-
-struct SLimSdsResult {
-    unsigned m_number;
-    int m_type;
-    SLimSdsList m_list;
-};
-
 struct SLimSdsMessage {
     SLwtMessage m_header;
     int m_8;
@@ -49,7 +37,6 @@ extern const char s_infoNoResult[] __asm__("s_0991c2e0");
 extern const char s_noTransform[] __asm__("s_0991bcdc");
 extern const char s_transformError[] __asm__("s_0991bd0c");
 
-int copyLitText(char *target, const char *source, int size) __asm__("FUN_08cd01ec");
 void initTransform(SLimTransformRequest *request) __asm__("FUN_08efbf94");
 
 class CLimSDSTranslateList : public CLimFunction {
@@ -64,17 +51,15 @@ public:
 private:
     SLimSdsRequest *m_request;
     CLimDescriptions m_builder;
-    SLimSdsList *m_result;
+    SLimList *m_result;
     int m_listSize;
 };
 
 class CLimSDSGetListInfo : public CLimFunction {
 public:
     CLimSDSGetListInfo(SNavDataQueue *results, SNavDataQueue *writer, int index, int reader, CLimPoiSearcher *searcher);
-    int startList(const SLimMostRequest *request, const CLimFilter *filter) __asm__("FUN_08efe9b4");
-    int startNearList(const SLimMostRequest *request, const CLimFilter *filter) __asm__("FUN_08efea84");
-    int readFilter(const CLimFilter *filter, SLimSearch *search) __asm__("FUN_08f04848");
-    int readNearFilter(const CLimFilter *filter, SLimSearch *search) __asm__("FUN_08f04a70");
+    int startList(const SLimMostRequest *request, const SLimJob *job) __asm__("FUN_08efe9b4");
+    int startNearList(const SLimMostRequest *request, const SLimJob *job, const CISLitColumns *columns) __asm__("FUN_08efea84");
     void sendErrorMessage(unsigned number) __asm__("FUN_08efeb14");
     int initResult(unsigned number) __asm__("FUN_08efeb94");
     void sendResult() __asm__("FUN_08efec20");
@@ -82,7 +67,7 @@ public:
 
 private:
     CLimDescriptions m_builder;
-    SLimSdsList *m_result;
+    SLimList *m_result;
     int m_listSize;
 };
 
@@ -188,7 +173,7 @@ int CLimSDSTranslateList::send(const SLimMostRequest *request, SLimJob *job)
 
 int CLimSDSTranslateList::initResult(unsigned number)
 {
-    SLimSdsResult *result = (SLimSdsResult *)reserveResult(m_listSize);
+    SLimListResult *result = (SLimListResult *)reserveResult(m_listSize);
     if (result) {
         m_result = &result->m_list;
         m_result->m_4 = 0;
@@ -206,8 +191,8 @@ int CLimSDSTranslateList::initResult(unsigned number)
 int CLimSDSTranslateList::handleLwtResult(SLimJob *job)
 {
     int isHandled = 0;
-    navTrace(&limTrace, 3, s_translateResult, job->m_id.getNumber());
-    if (initResult(job->m_id.getNumber())) {
+    navTrace(&limTrace, 3, s_translateResult, job->m_filter.getNumber());
+    if (initResult(job->m_filter.getNumber())) {
         SLimSdsMessage *message = (SLimSdsMessage *)job->m_message;
         const char *text = message->m_text;
         const unsigned short *amount = &message->m_amount;
@@ -234,7 +219,7 @@ int CLimSDSTranslateList::handleLwtResult(SLimJob *job)
         isHandled = 1;
     } else {
         navTrace(&limTrace, 0, s_translateError);
-        cancel(job->m_id.getNumber());
+        cancel(job->m_filter.getNumber());
     }
     return isHandled;
 }
@@ -259,11 +244,11 @@ CLimSDSGetListInfo::CLimSDSGetListInfo(SNavDataQueue *results, SNavDataQueue *wr
     m_result = 0;
 }
 
-int CLimSDSGetListInfo::startList(const SLimMostRequest *request, const CLimFilter *filter)
+int CLimSDSGetListInfo::startList(const SLimMostRequest *request, const SLimJob *job)
 {
     int result = -1;
     SLimSearch search;
-    if (readFilter(filter, &search) && search.m_isExact) {
+    if (readFilter(job, &search) && search.m_isExact) {
         search.m_16 = 5;
         search.m_20 = 4905;
         copyLitText(search.m_text[0], request->m_8, 256);
@@ -283,11 +268,11 @@ int CLimSDSGetListInfo::startList(const SLimMostRequest *request, const CLimFilt
     return result;
 }
 
-int CLimSDSGetListInfo::startNearList(const SLimMostRequest *request, const CLimFilter *filter)
+int CLimSDSGetListInfo::startNearList(const SLimMostRequest *request, const SLimJob *job, const CISLitColumns *columns)
 {
     int result = -1;
     SLimSearch search;
-    if (readNearFilter(filter, &search)) {
+    if (readNearFilter(job, &search, columns)) {
         search.m_16 = 5;
         search.m_20 = 4905;
         copyLitText(search.m_text[0], request->m_8, 256);
@@ -314,7 +299,7 @@ void CLimSDSGetListInfo::sendErrorMessage(unsigned number)
 
 int CLimSDSGetListInfo::initResult(unsigned number)
 {
-    SLimSdsResult *result = (SLimSdsResult *)reserveResult(m_listSize);
+    SLimListResult *result = (SLimListResult *)reserveResult(m_listSize);
     if (result) {
         m_result = &result->m_list;
         m_result->m_4 = 0;
@@ -331,7 +316,7 @@ int CLimSDSGetListInfo::initResult(unsigned number)
 
 void CLimSDSGetListInfo::sendResult()
 {
-    SLimSdsList *list = m_result;
+    SLimList *list = m_result;
     if (list) {
         list->m_amount = m_builder.getAmount();
         CLimDescriptions descriptions;
@@ -347,8 +332,8 @@ void CLimSDSGetListInfo::sendResult()
 int CLimSDSGetListInfo::handleLwtResult(SLimJob *job)
 {
     int isHandled = 0;
-    navTrace(&limTrace, 3, s_infoResult, job->m_id.getNumber());
-    if (initResult(job->m_id.getNumber())) {
+    navTrace(&limTrace, 3, s_infoResult, job->m_filter.getNumber());
+    if (initResult(job->m_filter.getNumber())) {
         SLimSdsMessage *message = (SLimSdsMessage *)job->m_message;
         const char *text = message->m_text;
         const unsigned short *amount = &message->m_amount;
@@ -375,7 +360,7 @@ int CLimSDSGetListInfo::handleLwtResult(SLimJob *job)
         isHandled = 1;
     } else {
         navTrace(&limTrace, 0, s_infoNoResult);
-        cancel(job->m_id.getNumber());
+        cancel(job->m_filter.getNumber());
     }
     return isHandled;
 }

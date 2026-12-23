@@ -80,6 +80,7 @@ struct SGMapStyleManeuverEntry;
 struct SGMapStyleModel;
 struct SGMapStyleLight;
 struct SGMapStyleAnimationFrame;
+struct SGMapStyleTracesEntry;
 
 class CGMapStyleProperties {
 public:
@@ -114,6 +115,7 @@ public:
     unsigned skyLayers(const CGMapStylePath &path, const SGMapStyleSkyLayer **layers) const __asm__("FUN_08d1ce6c");
     unsigned maneuvers(const CGMapStylePath &path, const SGMapStyleManeuverEntry **entries) const __asm__("FUN_08d1ca60");
     unsigned models(const CGMapStylePath &path, const SGMapStyleModel **models) const __asm__("FUN_08d1c87c");
+    unsigned traces(const CGMapStylePath &path, const SGMapStyleTracesEntry **entries) const __asm__("FUN_08d1cdd4");
     unsigned animation(const CGMapStylePath &path, const SGMapStyleAnimationFrame **frames) const __asm__("FUN_08d1cd4c");
     unsigned light(const CGMapStylePath &path, const SGMapStyleLight **light) const __asm__("FUN_08d1c8c8");
 

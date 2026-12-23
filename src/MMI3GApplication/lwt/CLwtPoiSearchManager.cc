@@ -2,6 +2,7 @@
 /* asmtree-syms: _ZN14SLwtPoiRequestC1Ev=0x08f1e0b4 memcpy=0x08049910 _ZN18CLwtPoiGeoSearcherC1EPvP16CISLitSearchPoolP15CLwtPoiDatabase=0x08f27ee8 _ZN18CLwtPoiGeoSearcherD1Ev=0x08f27f44 _ZN19CLwtPoiAreaSearcherC1EPvP16CISLitSearchPoolP15CLwtPoiDatabase=0x08f281a8 _ZN19CLwtPoiAreaSearcherD1Ev=0x08f281e8 */
 #pragma interface
 
+#include "CLwtPoiDetailSearch.h"
 #include "CLwtPoiSearchManager.h"
 #include "lwtTracing.h"
 
@@ -49,13 +50,7 @@ extern const CLwtPoiSearchManager::SHandler detailHandler __asm__("d_09920fec");
 extern const CLwtPoiSearchManager::SHandler nameHandler __asm__("d_09920ff4");
 extern const CLwtPoiSearchManager::SHandler positionHandler __asm__("d_09920ffc");
 
-class CLwtPoiDetailCache {
-public:
-    void sendDetails(const SLwtPoiRequest &request, void *entry) __asm__("FUN_08f249b0");
-};
-
-CLwtPoiDetailCache *getLwtPoiDetailCache() __asm__("FUN_08f24380");
-void *findLwtPoiEntry(CLwtPoiResultList *list, const char *name, int mode) __asm__("FUN_08f2bf54");
+const CLwtPoiResultEntry *findLwtPoiEntry(CLwtPoiResultList *list, const char *name, int mode) __asm__("FUN_08f2bf54");
 
 CLwtPoiSearchManager::Handler CLwtPoiSearchManager::getHandler(const SLwtPoiMessage *message, SLwtPoiRequest &request)
 {
@@ -245,7 +240,7 @@ void CLwtPoiSearchManager::getPositionDetails(const SLwtPoiRequest &request)
 
 void CLwtPoiSearchManager::handleChildRequest(const SLwtPoiRequest &request)
 {
-    CLwtPoiDetailCache *cache = getLwtPoiDetailCache();
+    CLwtPoiDetailSearch *cache = getLwtPoiDetailSearch();
     if (cache) {
         if (!m_request.isEqual(request)) {
             int filterAmount = m_search.getFilterAmount(request);
@@ -270,7 +265,7 @@ void CLwtPoiSearchManager::handleChildRequest(const SLwtPoiRequest &request)
             }
             memcpy(&m_request, &request, sizeof m_request);
         }
-        void *entry = findLwtPoiEntry(&m_list, request.m_name, 1);
+        const CLwtPoiResultEntry *entry = findLwtPoiEntry(&m_list, request.m_name, 1);
         if (entry) {
             cache->sendDetails(request, entry);
             return;
