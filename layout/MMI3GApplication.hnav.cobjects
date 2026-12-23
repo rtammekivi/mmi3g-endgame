@@ -10610,3 +10610,4 @@ split src/MMI3GApplication/mapviewer/CGTmcData_lifetime.cc
 split src/MMI3GApplication/mapviewer/CGRouteData_update.cc
 split src/MMI3GApplication/mapviewer/CGRouteViewControl_cards.cc
 split src/MMI3GApplication/mapviewer/CGRouteData_flags.cc
+split src/MMI3GApplication/mapviewer/CGProvider_viewport.cc

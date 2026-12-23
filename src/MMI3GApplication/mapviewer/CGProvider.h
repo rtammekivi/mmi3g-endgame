@@ -3,6 +3,8 @@
 
 #pragma interface
 
+extern "C" void *memset(void *dst, int value, unsigned size);
+
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 extern const char s_CGProvider_cpp[] __asm__("s_09a10f70");
 
@@ -28,6 +30,7 @@ private:
 };
 
 struct CGMapPosition {
+    CGMapPosition(double x) : m_x(x) {}
     CGMapPosition &operator=(const CGMapPosition &other)
     {
         m_x = other.m_x;
@@ -41,6 +44,19 @@ struct CGProviderClient {
     int m_id;
     void *m_client;
 };
+
+struct CGProviderConfig {
+    int m_areas[5];
+    int m_maxScale;
+    int m_minScale;
+    int m_style;
+    int m_32;
+    int m_mode;
+};
+
+class CGProviderNotifier;
+class CGProviderMap;
+class CGRouteListener;
 
 struct CGProviderClientList {
     CGProviderClient &at(int index) __asm__("FUN_0933fb10");
@@ -57,8 +73,12 @@ class CGPositionedArea;
 class CGAreaHistory {
 public:
     int add(const CGPositionedArea &area) __asm__("FUN_08d2c62c");
+    int count() const { return m_count; }
+
+    int m_count;
 };
 
+const CGMapPosition &positionOf(const CGAreaHistory &history, int index) __asm__("FUN_08d35678");
 const CGMapPosition &positionOf(const CGPositionedArea &area, int index) __asm__("FUN_08d35678");
 
 struct CGProviderPlace {
@@ -128,6 +148,9 @@ struct CGProviderRoute {
 
 class CGProviderRoutes {
 public:
+    CGProviderRoutes(CGRouteListener *listener, CGProviderMap *map, CGProviderNotifier *notifier,
+                     const CGProviderConfig &config);
+    void start() __asm__("FUN_093464fc");
     ~CGProviderRoutes();
     void cancel() __asm__("FUN_093464e4");
     int firstVisible(CGProviderPlace &place) const
@@ -145,39 +168,91 @@ public:
     CGProviderClientList m_clients;
     int m_48[4];
     CGAreaHistory m_history;
-    char m_65[231];
+    int m_68[57];
     CGProviderRoute *m_first;
     int m_300[41];
 };
 
+struct CGProviderPoint {
+    CGProviderPoint() : m_x(0), m_y(0) {}
+    CGProviderPoint(int x, int y) : m_x(x), m_y(y) {}
+    CGProviderPoint(const CGProviderPoint &other) : m_x(other.m_x), m_y(other.m_y) {}
+    int x() const { return m_x; }
+    int y() const { return m_y; }
+
+    int m_x;
+    int m_y;
+};
+
+struct CGProviderCenter {
+    CGProviderCenter() {}
+    double x() const { return m_x; }
+    double y() const { return m_y; }
+
+    double m_x;
+    double m_y;
+};
+
 struct CGProviderArea {
     CGProviderArea();
+    int left() const { return m_x; }
+    int top() const { return m_y; }
+    int right() const { return m_x + m_width; }
+    int bottom() const { return m_y + m_height; }
     int operator==(const CGProviderArea &other) const __asm__("FUN_08d67eac");
 
-    int m_values[4];
+    int m_x;
+    int m_y;
+    int m_width;
+    int m_height;
 };
 
 class CGProviderCamera {
 public:
-    int m_0[9];
+    CGProviderCamera();
+    const CGProviderPoint &position() const __asm__("FUN_08d30c90");
+    void setCenter(const CGProviderCenter &center) __asm__("FUN_08d30bc0");
+    const CGProviderCenter &center() const { return m_center; }
+
+    CGProviderCenter m_center;
+    int m_16[2];
+    short m_24;
+    short m_26;
+    float m_zoom;
 };
 
 struct CGProviderLabel {
+    CGProviderLabel();
     ~CGProviderLabel();
 
-    int m_0[2];
+    int m_0;
 };
 
 struct CGProviderSymbol {
     CGProviderLabel m_label;
-    int m_8[6];
+    int m_4[7];
 };
 
 struct CGProviderFrame {
-    int m_values[4];
+    CGProviderFrame() { memset(this, 0, sizeof(*this)); }
+    void clear()
+    {
+        m_x = 0;
+        m_y = 0;
+        m_8 = 0;
+        m_12 = 0;
+        m_14 = 0;
+    }
+
+    int m_x;
+    int m_y;
+    int m_8;
+    short m_12;
+    short m_14;
 };
 
 struct CGProviderElement {
+    CGProviderElement() : m_first(0), m_last(-1) { m_frame.clear(); }
     ~CGProviderElement() {}
 
     CGProviderPlace m_place;
@@ -186,10 +261,37 @@ struct CGProviderElement {
     CGProviderFrame m_frame;
 };
 
+struct CGProviderRatio {
+    CGProviderRatio(const CGProviderRatio &other);
+
+    float m_x;
+    float m_y;
+};
+
+class CGProviderView {
+public:
+    CGProviderRatio ratio() const __asm__("FUN_09335788");
+    const CGProviderPoint &screen() const __asm__("FUN_09335774");
+    const CGProviderPoint &topLeft() const __asm__("FUN_09335896");
+    const CGProviderPoint &bottomRight() const __asm__("FUN_093358aa");
+    float scale() const { return m_scale; }
+
+    int m_0[40];
+    int m_160;
+    int m_164;
+    int m_168[26];
+    float m_scale;
+};
+
 class CGProviderMap {
 public:
+    const CGProviderCamera &camera() const { return *(const CGProviderCamera *)(m_0 + 39352); }
+    CGProviderView &view() { return *(CGProviderView *)(m_0 + 39856); }
     void setCamera(const CGProviderCamera &camera, int animate) __asm__("FUN_08d34bbc");
     void requestRedraw(int priority) __asm__("FUN_08d3a3e4");
+
+private:
+    char m_0[40400];
 };
 
 class CGProviderInterface {
@@ -205,7 +307,10 @@ public:
 
 class CGProvider : public CGProviderInterface, public CGProviderNotifier {
 public:
+    CGProvider(CGProviderMap *map, CGRouteListener *listener, const CGProviderConfig &config);
     virtual ~CGProvider();
+    void setElement(const CGProviderPlace &place, int first, int last, const CGProviderPoint &position) __asm__("FUN_0933e7fc");
+    const CGProviderCamera &overviewCamera() __asm__("FUN_0933f820");
     void *findClient(int id) __asm__("FUN_0933fb48");
     void setArea(const CGPositionedArea &area) __asm__("FUN_0933fe74");
     bool hasVisibleRoute() __asm__("FUN_0933ee94");
@@ -217,6 +322,13 @@ public:
     void zoomToRoutes(int fromCar, int keepScale) __asm__("FUN_0933fa3c");
 
 private:
+    float resolution() const
+    {
+        CGProviderRatio ratio = m_map->view().ratio();
+        float resolution = ratio.m_x;
+        CGProviderPoint screen = m_map->view().screen();
+        return resolution / screen.x();
+    }
     void updateArea() __asm__("FUN_0933fbc4");
     void updateViewport(const CGProviderArea &box, double scale) __asm__("FUN_0933f0ec");
     double overviewBoxAndScale(CGProviderArea &box, int fromCar) __asm__("FUN_0933f420");
@@ -228,11 +340,13 @@ private:
     CGMapPosition m_position;
     double m_scale;
     CGProviderCamera m_camera;
+    int m_style;
     CGProviderArea m_viewport;
     int m_fromCar;
     CGProviderSymbol m_symbols[3];
     int m_isActive;
     CGProviderLabel m_label;
+    int m_isChanged;
     int m_hasNext;
     CGProviderElement m_elements[2];
     int m_current;
