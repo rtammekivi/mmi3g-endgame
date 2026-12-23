@@ -5110,6 +5110,7 @@ split src/MMI3GApplication/hydra/CGdbTmcRangeReader.cc
 split src/MMI3GApplication/hydra/CBlockIterator_packedPoint.cc
 split src/MMI3GApplication/hydra/atlasLookupValue.cc
 split src/MMI3GApplication/hydra/CGdbTileElements_getString.cc
+split src/MMI3GApplication/hydra/unaccentName.cc
 split src/MMI3GApplication/nav/CStreetInfoList.cc
 split src/MMI3GApplication/tuner/CGAMFMTunerConfig.cc
 split src/MMI3GApplication/tuner/CGAMFMTunerDevCtrl.cc
