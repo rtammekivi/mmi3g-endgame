@@ -1,6 +1,8 @@
 #ifndef CSTARTERHANDLER_H
 #define CSTARTERHANDLER_H
 
+#pragma interface
+
 #include "CHBTrace.h"
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084d14");
