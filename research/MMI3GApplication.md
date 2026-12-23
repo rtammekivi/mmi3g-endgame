@@ -4645,6 +4645,11 @@ Parked functions, each complete in logic; the differences are what is left after
   `-fno-if-conversion` do not change it.
 - `082ba4f8` (navigation main) and `082a3080` (`zfsc_start_scout`): one global's address is reloaded (`mustBeQuiet = 0`, the last trace) where
   ours keeps it in `r11`. Setters, `volatile`, references, pointer locals, loops and the cse flags do not change it.
+  In `082ba4f8` cse gives the store its address from the `wasQuiet` read on the same path and the `-Os` gcse (the classic one:
+  it replaces a recomputation only when exactly one earlier computation reaches it) joins that with the first read. The original's
+  store therefore sat behind a join at cse time and had two computations reaching it at gcse time, or a path without one. Also
+  ruled out: the flag written as byte 1 of its neighbour `d_09cb88b0` (right code, but a second pool entry), two-return inline
+  tests of `isSpeechForced` and of the flag, an `isForced` flag with the store after the join, a branchy setter.
 - `082a5db0` (announce next street): the original adds 64 to the position pointer and takes the part address from the frame; 78 lines.
 - `082a3464` (`zfsc_look4scout`): `r11`/`r12` swapped around `scoutBreak` and the caller string.
 - `0829e6d4` (`trystart_newweg`): 556 instructions against 554. The original reloads `08298d18` and `0829908c` at each call and keeps the kind in
