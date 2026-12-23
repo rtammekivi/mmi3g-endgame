@@ -10220,3 +10220,10 @@ from the final code.
   decides it: an inlined helper that takes the object and reads the field into a local declared after the flag
   (`int found = 0; void *id = job->id;`) starts the flag's life one insn earlier than a helper that is passed
   `job->id` (`speechapiserver_jobthread.c`: 5 refs over 61 insns against 6 over 72, then over 74).
+- An argument copy or reload that sched2 places ahead of field stores which the original issues first (`mov.l r9,@r0`
+  before `mov r0,r5`; the reload of a spilled pointer left for the `bsrf` slot), with a second call right behind the
+  first: the copy wins on its number of dependents, one of which is the second call's set of the same argument register.
+  `-dR -fsched-verbose=9` prints the lists. The original has a scheduling barrier between the two calls, so the counts
+  tie and the stores keep their source order: `__asm__ ("");` between the calls gives it. A run-once loop around the
+  second call (`while (1) { ...; break; }`) is a barrier too, but on the first insn after its note, which pulls a reload
+  for the second call ahead of the call address (`pool_post.c`, `sasmsg_event.c`).
