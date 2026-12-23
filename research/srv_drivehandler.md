@@ -53,3 +53,7 @@ One Harman function is still asm; the other asm units are runtime and libgcc cod
   - Also ruled out: the locals in one struct (frame offsets move), `(void)&caller` and reference parameters (no
     effect), `volatile` `caller`/`cursor`, `do { } while (0)` around the output (no barrier in C++), empty `asm` as
     barrier, `caller` as an `asm` memory operand, `-fno-gcse`.
+  - Untested lead: a `strlen`/`write` address that is loaded again per use can also be one gcse pseudo that global alloc
+    left without a register (it is `REG_EQUIV` to the symbol, so reload loads it at each use). Then the blocks differ by
+    allocation priority, not by what gcse saw: compare the `Register N used R times across M insns` lines of the lreg
+    dump (26 pseudos compete in the draft) with the firmware's registers before looking for a second computation.
