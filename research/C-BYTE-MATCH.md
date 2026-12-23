@@ -10219,3 +10219,8 @@ from the final code.
   f[i] = 1; else if (b > y) f[i] = 1; else continue; n++;` instead of `if (a > x || b > y) { f[i] = 1; n++; }` gave
   `f` its fifth reference for one insn of length; repeating the whole body lengthens the other ranges too much (libsse
   `channel_balance`). Two floats tied within one insn swap back when both loops share function-scope variables.
+- **`mov.l @(0,rN)` where ours has `mov.l @rN`** (field at offset 64, base `add #64`): cse2 folds `(plus reg 0)` only
+  when the load was hoisted out of a loop; the original read the pointer into a local between the loop guard and the
+  loop: `i = 0; if (i < n) { const float *g = o->w; for (; i < n; i++) {...} }` (libsse `synthesize`).
+- **The reload register of a `bsrf` or the next load off by one** (`r1`/`r2` for our `r0`/`r1`) after a call whose
+  result is unused: declare the callee `int`, not `void` (libsse `synthesize`, the call of `0x26a4c`).
