@@ -20,35 +20,30 @@ Android Auto, Bluetooth audio and more for the Audi MMI 3G.
 
 ## Added features
 
-The 3G Basic gets Bluetooth audio (SBC only), the display off shortcut, the unattended update and the MMI 3G endgame
-page in Setup. Everything else is for the 3G High.
-
 <p>
   <img src="docs/images/android-auto.jpg" width="32%" alt="Android Auto on the MMI screen: Spotify and Waze">
   <img src="docs/images/cluster-navigation.jpg" width="32%" alt="Android Auto turn arrow and street in the instrument cluster">
   <img src="docs/images/bluetooth-audio.jpg" width="32%" alt="Bluetooth audio with title, artist and progress on the MMI">
 </p>
 
-- **Bluetooth audio (A2DP)**: music from the phone in SBC or AAC, track info on the screen,
-  play/pause/next/previous, and volume synced both ways.
-- **Android Auto**: plug an Android phone into the AMI socket (with an
-  [AMI to USB-A cable](docs/images/ami-usb-cable.jpg)) and it just starts. See [Android Auto](#android-auto).
-- **adblink**: an ADB server runs on the MMI, and the phone on the USB reaches it through reverse TCP tunnels:
-  shell and file transfer, even while Android Auto runs on the same phone.
-- **Display off shortcut**: hold the top-left soft key for 0.8 s on any screen and the display goes dark; hold it
-  again or press any application key to wake it. The radio's band list in the cluster gets a "Display off" entry
-  too.
-- **Navigation maps off**: a "Navigation maps" checkbox in SETUP MMI > MMI 3G endgame keeps the stock navigation's map database
-  from starting after the next restart, for those who only navigate with Android Auto. The cluster arrows and the
-  car GPS for the phone keep working.
-- **Unattended update**: no more waiting around to press OK; the update runs through and restarts by itself.
+| Feature | 3G Basic (BNav) | 3G High (HNav) | |
+| --- | :---: | :---: | --- |
+| **Bluetooth audio (A2DP)** | SBC | SBC, AAC | Music from the phone with track info, play/pause/next/previous, and volume synced both ways. |
+| **Android Auto** | ❌ | ✅ | Plug an Android phone into the AMI socket (with an [AMI to USB-A cable](docs/images/ami-usb-cable.jpg)) and it just starts. See [Android Auto](#android-auto). |
+| **Navigation maps off** | ❌ | ✅ | Keeps the stock navigation's map database from starting, for those who only navigate with Android Auto. The cluster arrows and the car GPS for the phone keep working. |
+| **adblink** | ❌ | ✅ | Shell and file transfer on the MMI through the phone on the USB, even while Android Auto runs on it. See [`DEBUGGING.md`](DEBUGGING.md). |
+| **Display off shortcut** | ✅ | ✅ | Hold the top-left soft key for 0.8 s on any screen; hold it again or press any application key to wake the display. Also a "Display off" entry in the radio's band list in the cluster. |
+| **MMI 3G endgame page** | ✅ | ✅ | In SETUP MMI: version and project page. The High also has the switches for Android Auto, navigation maps and Bluetooth AAC. |
+| **Unattended update** | ✅ | ✅ | No more waiting around to press OK; the update runs through and restarts by itself. |
+
+✅ included, ❌ not included. The 3G Basic build has only run in the emulator.
 
 The deep dives live in `research/`: `ANDROID-AUTO.md` for Android Auto, `A2DP.md` for Bluetooth audio,
 `CLUSTER.md` for what the cluster can show, `NAV-MAPS.md` for the maps switch.
 
 ## Android Auto
 
-Runs on the MMI's own hardware: its screen, video DSP, speakers, microphone and controls.
+3G High only. Runs on the MMI's own hardware: its screen, video DSP, speakers, microphone and controls.
 
 | | |
 | --- | --- |
