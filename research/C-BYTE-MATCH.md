@@ -9806,3 +9806,5 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `cmp/eq #1,r0; negc` pairs and `a == 1 && b == 1` becomes `and r13,r10` (`iscore_parseverstr.c`).
 - Guards on plain parameters (`c == NULL`, `ver == NULL`) joined by `||` are merged in pairs into `movt; movt; or`; one
   branch per test is an else-if chain with the same arm. A `||` operand that reads memory keeps its own branch.
+- A 0/1 flag used bare in a merged condition (`cmp/ge r2,r1; movt r1; and r11,r1`) is tested `ok == 1`; `&& ok` keeps
+  `tst r11,r11; mov #-1,r3; negc r3,r1` (`strtoi.c`).
