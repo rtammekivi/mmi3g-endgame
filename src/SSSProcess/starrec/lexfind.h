@@ -107,7 +107,10 @@ int StarRecPhone_IsClass(short code, short cls) __asm__("FUN_08100bbc");
 int LexFind_Open(struct LexFind *find, int a, int b, int c, int d, int e, int f, int g, void *h) __asm__("FUN_081067b8");
 void LexFind_LoadNext(struct LexFind *find) __asm__("FUN_08107110");
 int LexFind_Read(struct LexFind *find, void *a, void **out, void *b, void *c) __asm__("FUN_08107324");
-int LexFind_Get(void *a, void *b, void *c, int *d, void *e, void *f, int *g, void *h, void *i) __asm__("FUN_081075f8");
+int LexFind_Get(struct LexFind *find, const unsigned short *word, int len, int *found, void *a, void *b, void *c, void *d, int compound)
+    __asm__("FUN_081075f8");
+int LexFind_GetText(struct LexFind *find, char *text, int *found, void *a, void *b, void *c, void *d) __asm__("FUN_08106dc0");
+int UTF8_Code(unsigned short code, char **out, int *left);
 int Rps_SetText(struct Rps *rps, const char *name, const char *text) __asm__("FUN_08104608");
 void Rps_Concat(struct Rps *rps, const char *text, ...) __asm__("FUN_081047b4");
 void *StarRecMutex_CreateIn(void *mem, int size) __asm__("FUN_081052bc");
@@ -130,7 +133,7 @@ int LexFind_HasNext(struct LexFind *find, int *more) __asm__("FUN_081070d8");
 void LexFind_SkipToMatch(struct LexFind *find) __asm__("FUN_08107208");
 int LexFind_Start(struct LexFind *find, unsigned short left, unsigned short right) __asm__("FUN_081072a8");
 int LexFind_Peek(struct LexFind *find, void *a, void **out, void *b, void *c) __asm__("FUN_08107554");
-int Lex_Get(void *a, void *b, void *c, void *d, void *e, void *f, void *g) __asm__("FUN_081077fc");
+int Lex_Get(struct LexFind *find, const unsigned short *word, int len, void *a, void *b, void *c, int compound) __asm__("FUN_081077fc");
 int LexFind_Next(struct LexFind *find, void *a, void **out, void *b, void *c) __asm__("FUN_0810782c");
 void Lex_Trace(const char *format, ...) __asm__("FUN_081078ac");
 int DynBuf_AddItem(void **data, int *size, int *count, int step, int itemSize, const char *caller)

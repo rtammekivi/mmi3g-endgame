@@ -1546,6 +1546,7 @@
 081072a8 src/SSSProcess/starrec/LexFind_Start.c
 081072f4 src/SSSProcess/starrec/LexFind_StartAll.c
 08107554 src/SSSProcess/starrec/LexFind_Peek.c
+081075f8 src/SSSProcess/starrec/LexFind_Get.c
 081077fc src/SSSProcess/starrec/Lex_Get.c
 0810782c src/SSSProcess/starrec/LexFind_Next.c
 081078ac src/SSSProcess/starrec/Lex_Trace.c
