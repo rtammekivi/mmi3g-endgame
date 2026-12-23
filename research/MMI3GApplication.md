@@ -1232,6 +1232,12 @@ Parked:
 
 - Matched (6): `eng/CEngBt31A.cc` (`0891826c` trace + stack-argument vcall, `register char *s __asm__("r10") = self` swaps the `self`/`a` registers), `CEngBt31B.cc` (`0892a24c` byte counter, `int a = c != 112; int b = c != 0xf0; if (a & b)` gives the `negc`/`tst` pair), `CEngBt31C.cc` (`08928188` search over `CHBList<E32>` with a 32-byte local element: ctor/dtor/`operator=` as `089280f8`/`08928110`/`08928138`, `at()` is `08777728`), `CEngBt31D.cc` (`0892824c` loop `i <= n` with a 24-byte `memcpy` element copy, needs `memcpy=0x08049910` in asmtree-syms), `CEngBt31E.cc` (`0891fa9c`: `((int *)self)[16]` for the `@(0,r8)` store), `usb/CUsbBt31A.cc` (`089c48d0`: `write(self->fd, itoa(N, buf, 10), strlen(buf) + 1)` nine times).
 - Parked: `0891849c` (constructor: `p + 16` copy kept in r12 and three separate zero registers in the firmware).
+  Retry 881ex, read only (no source written): bases at 0 (`080b44a4`) and 16 (`0808581c`), `m_32 = arg`, `m_36 = 084dff14(1, this, 0)`,
+  `memset(this + 40, 0, 16)`, a member at 56 (`08905b54`), zeros at 108/112 (one register), 116 and 120 (one each), `08917f38(this)`,
+  then `for (unsigned char i = 0; i <= 1; i++) m_116[i] = new (16 bytes) X(this + 16)`. The loop counter's zero sits in r11 from the
+  first instruction while the four stores load their own, the same picture as the cursor destructor `08cdf710` (stores next to
+  each other share, others reload): the zeros are separate pseudos after cse, not one spilled constant (reload would inherit r1
+  between neighbours). Untested idea: values read back from an address-taken temporary, which a store through `this` invalidates.
 - Not functions: the 37-instruction USB leftovers (`089c2eb0 089c3268 089c347c 089c3910 089c42dc 089c4838 089c626c 089c63a4 089c75e0 089c7e30`) start inside another body.
 - Left in asm and untried: about 110 in eng `088fe000-08930000` and USB `089c0000-089c8000`, all over 100 instructions apart from the pool leftovers above; no instruction-signature twins remain.
 ## eng and USB, round 34 (mmi-bt34)
@@ -3117,6 +3123,12 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     - `088d5dcc` (`processDeviceInfoGeneral`, 6 lines): only sched2's order of the two argument set-ups around the byte
       copies differs. Ruled out: member-wise and `operator=` copies, a stub or `this` local, a reference or pointer to the
       local, the assignment as the argument, an inline pass helper, regmove and gcse flags.
+      Retry 881ex (source: `validity`/`general` locals as in `processCommunicationState`, `SDeviceInfo info; info = general;
+      updateDeviceInfo(info);`): the firmware orders `mov r10,r4; mov r8,r5` and leaves `add #20,r4` for the delay slot, ours
+      has the `add` second and `mov r8,r5` in the slot, so its `&info` load comes before the base adjustment in insn order.
+      Ruled out as well: the copy returned by value from an inline helper (as argument or bound to a reference), a
+      never-running loop before or after the copy (5 and 15 lines worse), `static_cast`, inline `update(stub, info)` helpers
+      with pointer or reference, a `sent` pointer local, an inline stub getter and a member pointer call (both worse).
     - `088d6518` (`processDeviceInfo`, 18 lines) and `088d6e58` (`processReadBuffer`, 48 lines): the last validity is
       tested in `r1` and copied to a saved register that later stands for the literal 2; ours keeps one register.
       Validities are read as `int` locals before the reference to the value, tested by nested `if`s. Ruled out: inline
