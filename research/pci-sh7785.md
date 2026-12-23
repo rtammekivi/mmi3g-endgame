@@ -1,19 +1,5 @@
 # pci-sh7785
 
-## Parked: `alloc_bus` (`0x08043480`)
-
-Allocates a bus and its resource block (`calloc(1, 16)`, `calloc(1, 0x70)`), links it under `find_bus(pri)` or
-as the root, matches it against the bridge list and names it `bus%02d`. Its literals are `0x0804f74c`-`0x0804f76a`.
-The best draft is 62 of 320 halfwords off: everything matches except the walk to the last sibling
-(`p = p->child; while (p->next) p = p->next; p->next = bus;`). The original keeps the entry test in its own block
-(`mov.l @(8,r0),r1; tst r1,r1; mov r1,r0`) and jumps back to its `bt` from the body, with the exit block placed after
-the not-found branch; every shape here gives the one-block loop `mov r0,r9; mov.l @(8,r0),r0; tst r0,r0; bf`. Tried:
-`for`/`while`/`do`, `goto` loops, `for (;;) { if (...) break; }`, a separate `q`, `-fno-crossjumping` (worse
-elsewhere). `p` is one variable for the root, the parent and the walk (r9), `last_bus + 1` is compared as
-`(uint8_t)(pci_last_bus + 1) < sec` and stored by `pci_last_bus++`. `else { p = p->child; if (p->pri == pri) { while
-(p->next) p = p->next; p->next = bus; } }` gives the original's first iteration and its `mov r1,r0`, but still not the
-shared `bt`; about 450 shapes, inline helpers included, did not.
-
 ## Parked: `detach_device` (`0x080474c0`)
 
 Drops one attach of a device (the `0x114` count, an ocb's `nattach`), and when the last one goes: zeroes its BARs

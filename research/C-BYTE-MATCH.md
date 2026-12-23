@@ -10319,3 +10319,8 @@ from the final code.
   the source and sched2 moved it down.
 - A shared error exit whose reloads (round robin) are one place off from the first branch on: the text of the exit is
   inside the first `if (... == NULL) { fail: ...; return -1; }` and the later failure jumps back to it.
+- **A loop whose latch is `bra` to a bare `bt`/`bf` that the loop entry falls into** (`tst r0,r0` in the slot, the exit
+  block out of line): the first element is tested by its own `if (p->next == NULL) p->next = n; else { do p = p->next;
+  while (p->next); p->next = n; }`. The store has to be written twice; with one store the first test is threaded away.
+- A copy in the delay slot of a compare's branch that the taken side does not need (`bf.s x; mov r0,r9`) was made before
+  the compare: `p = p->child; if (p->pri == pri)`, not `if (p->child->pri == pri) { p = p->child;`.

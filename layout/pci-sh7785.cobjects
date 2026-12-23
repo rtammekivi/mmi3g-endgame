@@ -34,3 +34,4 @@
 0804d720 src/pci-sh7785/hw_access.c -O2 -fomit-frame-pointer
 080443e0 src/pci-sh7785/configure_bridge.c .rodata=0804f9bc -O2 -fomit-frame-pointer
 08044f80 src/pci-sh7785/scan_windows.c .rodata=0804fae0 -O2 -fomit-frame-pointer
+08043480 src/pci-sh7785/alloc_bus.c .rodata=0804f74c -O2 -fomit-frame-pointer
