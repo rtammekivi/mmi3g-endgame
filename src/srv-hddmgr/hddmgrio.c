@@ -987,6 +987,99 @@ found:
     return p;
 }
 
+char *hddMgrProcCacheName(hddmgr_t *mgr, pid_t pid, int nd, unsigned *flags)
+{
+    pid_t ppid;
+    unsigned pflags;
+    int parent;
+    int slot;
+    unsigned oldest;
+    struct hddmgr_pcache *cache;
+    struct hddmgr_proc *proc;
+    char *name;
+    char *result = NULL;
+    int errorLock;
+    int ret;
+    int i;
+
+    if (mgr == NULL || flags == NULL)
+        return NULL;
+    errorLock = hddMgrLockMountpt(mgr);
+#line 2116
+    assert(!errorLock);
+    cache = mgr->pcache;
+    slot = 0;
+    oldest = cache[0].time;
+    for (i = 0; i < 128; i++) {
+        if (cache[i].pid == pid && cache[i].nd == nd) {
+            if (cache[i].time == -1) {
+                cache->proc = NULL;
+                cache->pid = 0;
+                cache->nd = 0;
+                cache->time = 0;
+            } else {
+                *flags = cache[i].proc->flags;
+                result = cache[i].proc->name;
+                cache[i].time = getTimestamp();
+                break;
+            }
+        }
+    }
+    errorLock = hddMgrUnlockMountpt(mgr);
+#line 2145
+    assert(!errorLock);
+    if (result != NULL)
+        return result;
+    parent = 0;
+    if ((name = hddMgrProcName(pid, nd)) == NULL) {
+        if ((ret = hddMgrProcParent(pid, nd, &ppid)) != EOK) {
+            hddMgrLogWarning(0, "Failed getting parent pid for nd: %u, pid: %u. Error <%s>", nd, pid, strerror(ret));
+        } else if ((name = hddMgrProcName(ppid, nd)) == NULL) {
+            hddMgrLogWarning(0, "Process parent (pid: %u) name for (nd: %u, pid: %u) can't be resolved.", ppid, nd, pid);
+        } else {
+            parent = 1;
+            hddMgrLogInfo(0, "Process name for (nd: %u, pid: %u) can't be resolved. Substituting with parent (pid: %u) name <%s> ",
+                          nd, pid, ppid, name);
+        }
+    }
+    if (name != NULL) {
+        errorLock = hddMgrLockMountpt(mgr);
+#line 2183
+        assert(!errorLock);
+        pflags = 0;
+        if ((proc = hddMgrProcFind(mgr, name, &pflags)) == NULL)
+            proc = hddMgrProcAdd(mgr, name, pflags);
+        free(name);
+        result = NULL;
+        if (proc != NULL) {
+            for (i = 0; i < 128; i++) {
+                if (cache[i].pid == 0) {
+                    slot = i;
+                    break;
+                }
+                if (oldest > cache[i].time) {
+                    oldest = cache[i].time;
+                    slot = i;
+                }
+            }
+            oldest = getTimestamp();
+            cache[slot].proc = proc;
+            cache[slot].pid = pid;
+            cache[slot].nd = nd;
+            cache[slot].time = parent ? -1 : oldest;
+            *flags = pflags;
+            hddMgrLogInfo(0, "ADDED process to cache. nd: %u, pid: %u, name: %s, flags: 0x%x.", nd, pid,
+                          result = proc->name, pflags);
+        }
+        errorLock = hddMgrUnlockMountpt(mgr);
+#line 2223
+        assert(!errorLock);
+    } else {
+        result = NULL;
+    }
+    return result;
+}
+
 int hddMgrProcAccess(hddmgr_t *mgr, resmgr_context_t *ctp, struct hddmgr_ocb *ocb, unsigned *pflags) __asm__("FUN_080451d4");
 int hddMgrProcAccess(hddmgr_t *mgr, resmgr_context_t *ctp, struct hddmgr_ocb *ocb, unsigned *pflags)
 {

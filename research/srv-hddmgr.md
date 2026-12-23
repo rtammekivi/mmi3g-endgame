@@ -31,10 +31,6 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
 - `hddMgrRcvidListMark` (`0x8043ee4`), `hddMgrRcvidListCleanup` (`0x8043fa8`): the logic matches, but register
   allocation doesn't, with the current flags too. Mark: the original counts in `r6` and keeps the last flags in `r12`,
   while mine counts in `r9` and starts with `mov r4,r8`. Cleanup: the same kind of register difference.
-- The process-name cache lookup (`0x8044f60`): all but `mgr` and the result name match, which swap `r12` and `r11`.
-  Ruled out: declaration order (it does set the stack slots: `ppid`, `pflags`, `parent`, `slot`, `oldest`, `cache`),
-  a late `name = NULL`, one exit through `name`, a separate hit variable, `register`. The cache loops index
-  `cache[i]` (a pointer walk keeps the slot address in a call-saved register).
 - The device array grow (`0x80454cc`): the original's second loop strength-reduces `&devs[i].id` and
   `&devs[i].ocbList` into two pointers (`@r3`, `@r2`, `@(4,r2)` for `attached`), and `realloc`'s result and `idx`
   sit in `r9` and `r10`. Mine either multiplies every pass (`devs[i]`) or walks one `dev` pointer with `dev + 64`
