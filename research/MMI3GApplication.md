@@ -3209,7 +3209,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `tst r1,r1` delay slot from the `value == 0` branch to the `m_text == 0` branch. Ruled out on top: named temporary
     (57), implicit conversion, text local, casts, every nesting/continue form of the three value checks, value reusing
     item (9).
-  - `08613164` (`CSWDLDevCtrlSelection::updatePhase`, 77 lines): register naming only.
   - `08616bc8` (`CSWDLDevCtrlSelection::beginDownload`, 31): the frame and the slots of the two name temporaries. A named
     `int` result fixes both but swaps r9/r10 (65). Ruled out: `bool`, ternary, statement and `return` forms, inline
     helpers returning the file, loops as cse breaks.
