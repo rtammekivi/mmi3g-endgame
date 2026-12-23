@@ -10381,3 +10381,7 @@ from the final code.
   slot, so the scheduler keeps the order. A direct `devices.m_count` is known not to overlap (`089256c8`).
 - `cmp/eq r2,r1` with the left operand loaded first where ours has `cmp/eq r1,r2`: the compare is in an inline
   function taking both by value and comparing them the other way round (`089256c8`).
+- A callee-saved register going to a hoisted address while a loop variable is spilled (or the reverse): move the
+  variable's declaration. Declared after the object whose address is hoisted, a counter starts later, lives
+  shorter and wins the register; the address is then rematerialised at each use (`mov #20,r5; add r14,r5`)
+  (`0890fd28`).
