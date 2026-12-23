@@ -243,6 +243,15 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   start, reads its type again from the stack copy for `GdmRes_NewList`, and has `pos` in r10 and `count` in r8; ours
   keeps the type from the first test in r7 and has `pos`/`count` in r8/r9. Tried: the copy for the later part only,
   the body nested under the first test with one result variable (both forms worse).
+- `GdmRes_CreateStatic` `080a83e4` (147 of 220, size right). Structure: a `struct GdmRes` header on the stack
+  (cleared, magic `0x473a2d29`, `GdmRes_ReadHeader`), a heap from its two sizes at 52/56, the resource allocated
+  from that heap and copied over, `GdmRes_LoadCode`, then the chain stack, reference bits, value, node and call
+  pools, empty value, temp, argument list and break pool, each stored and tested; any failure frees and gives 1, a
+  load error gives the error. Early returns with the error code in its own zero-initialised variable give the
+  firmware's size; a single result variable keeps it in r11 over the calls. Left: the firmware has that zero in r8
+  only for `*out = 0` and reuses r8 for the `r14 + 124` base, a second zero in r9 for `header.ready` (r9 later holds
+  the resource) and `out` in r13; ours keeps one zero in r11 over the first calls and spills `out`. Tried: `res = 0`
+  behind the first test (444), `*out` and `ready` stored from the two variables, a separate result for the error.
 - Recognition service (`dsrservice/`): `SSDsr_SetId` `080e650c` (2) and `SSDsr_SendEvent2Router` `080e8954` (3): the
   position of one parameter copy; `DSR_GetErrorMsg` `080ec914` (17); `SSDsr_SetTimer` `080e6698` (16: how the
   `call == 0`/`arg == 0` flags combine; `&`, `&&` and `<= 0` forms tried).
