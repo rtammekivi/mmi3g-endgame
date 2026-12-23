@@ -219,6 +219,14 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   stores through r9 and reloads `left`. Tried: the stores in an inline helper, a second variable for the call result
   (copied in the loop before or after the error check, or after the loop), `for (;;)` with `break`, a `while` form,
   reading `left` back from the entry.
+- `StarRecPhone_Parse` `08100a00` (14 of 176, size right). Structure: `[x]` and `[xy]` codes searched in the table
+  from index 1, an unterminated bracket copied to the error buffer, then `=x`/`x:`/`x~` pairs searched through the
+  index table, `x\` escapes at `x | 0x80`, and single characters. Matches up to the pair loop with one `short` for
+  the bracket code and a second for the pair, and `i = 0` ahead of the pair. Left: the pair sits in r7 and the index
+  byte in r2 (firmware r2 and r7), and the escape arm lacks the firmware's `exts.b` of the first character and builds
+  the doubled index in an extra register. Tried: one variable for all codes (r7 in the bracket arm too), a third for
+  the escape, an index variable per loop, a local for the index byte (`unsigned char`, `int`), a signed index table,
+  `int` and `char` copies of the first character, the index computed before the pair.
 - Recognition service (`dsrservice/`): `SSDsr_SetId` `080e650c` (2) and `SSDsr_SendEvent2Router` `080e8954` (3): the
   position of one parameter copy; `DSR_GetErrorMsg` `080ec914` (17); `SSDsr_SetTimer` `080e6698` (16: how the
   `call == 0`/`arg == 0` flags combine; `&`, `&&` and `<= 0` forms tried).
