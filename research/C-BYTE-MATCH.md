@@ -9754,3 +9754,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   true; error = false; if (second || d) error = true; ... if (error || result)`): its six references put it ahead of
   everything else, which three separate flags can only imitate with a store that leaves code behind. A matched sibling
   with the same call sequence (`startThread` in `HBTimerServerCreate.cc`) shows the shape; look for one first.
+- **A call-saved address in a block's last free register and the long-lived registers rotated with it** (the address of
+  a member for `a.x = f(); a.y = a.x;` in `r11` where the firmware has it in `r9`, and `this`/list/index rotated): the
+  address is formed before `f()` is called because the assignment's left side is expanded first. An inline setter
+  (`setTitle(entry, f())`) forms it after the call, its life drops from 38 to 12 insns, local-alloc ranks it ahead of
+  the callee address, and the global pass then finds other registers free (`CPIPodAutoplay_folderEntries.cc`). Check
+  the block-local registers before forcing the global ranks: with extra references alone the globals matched and the
+  block did not.

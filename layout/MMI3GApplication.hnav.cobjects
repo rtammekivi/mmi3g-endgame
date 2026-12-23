@@ -1609,6 +1609,7 @@ split src/MMI3GApplication/mme/CPIPodAutoplay_optimisticLastMode.cc
 split src/MMI3GApplication/mme/CPIPodAutoplay_completed.cc
 split src/MMI3GApplication/mme/CPIPodAutoplay_lastModeTitle.cc
 split src/MMI3GApplication/mme/CPIPodAutoplay_folderInfo.cc
+split src/MMI3GApplication/mme/CPIPodAutoplay_folderEntries.cc
 split src/MMI3GApplication/mme/CPIPodAutoplay_noFilesFound.cc
 split src/MMI3GApplication/mme/CPIPodAutoplay_lastModeStarted.cc
 split src/MMI3GApplication/mme/CPIPodAutoplay_childFolder.cc
