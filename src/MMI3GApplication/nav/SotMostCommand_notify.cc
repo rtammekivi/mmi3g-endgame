@@ -6,6 +6,7 @@
 extern const char s_nullPointer[] __asm__("s_09927e84");
 extern const char s_failedCheck[] __asm__("s_09927f0c");
 extern const char s_latest[] __asm__("s_09927f94");
+extern const char s_update[] __asm__("s_09927fa4");
 
 int SotMostCommand::notifyMemory(SotMemoryNotification *notification)
 {
@@ -106,5 +107,46 @@ int SotMostCommand::notifyMode(SotModeNotification *notification)
         notification->m_spacing = 0;
     }
     notification->m_capacity = points->capacity();
+    return 1;
+}
+
+int SotMostCommand::notifyUpdate(SotUpdateNotification *notification)
+{
+    int count = 0;
+    if (!m_tracer) {
+        sotTrace(&sotError, s_nullPointer, 180);
+        return 0;
+    }
+    SotWayPointList *points = m_tracer->points();
+    if (m_tracer->removedSpan().isSet()) {
+        int first = notification->m_first = m_tracer->removedSpan().first();
+        int last = notification->m_last = m_tracer->removedSpan().last();
+        notification->m_kind = SotUpdateNotification::Removed;
+        notification->m_count = count;
+        sotTrace(&sotDebug, s_update, first, last, count);
+        return 1;
+    }
+    int first = notification->m_first = m_tracer->removedSpan().first();
+    int last = notification->m_last = m_tracer->removedSpan().last();
+    if (first == last) {
+        count = 1;
+    } else {
+        int index = 0;
+        SotWayPoint *point = points->first();
+        while (point && point->time() < first) {
+            point = points->at(++index);
+            if (!point)
+                break;
+        }
+        while (point && point->time() < last) {
+            point = points->at(++index);
+            if (!point)
+                break;
+            count++;
+        }
+    }
+    notification->m_kind = SotUpdateNotification::Changed;
+    notification->m_count = count;
+    sotTrace(&sotDebug, s_update, first, last, count);
     return 1;
 }
