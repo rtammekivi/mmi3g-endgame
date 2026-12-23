@@ -77,6 +77,7 @@ extern SGNamingTileData emptyNamingTileData __asm__("d_09d838a0");
 
 class CGNamingTileDataPtr {
 public:
+    CGNamingTileDataPtr();
     ~CGNamingTileDataPtr();
     CGNamingTileDataPtr &operator=(const CGNamingTileDataPtr &other) __asm__("FUN_0925a66c");
     const CGMapNameGeometry *geometry() const { return m_data->m_geometry; }

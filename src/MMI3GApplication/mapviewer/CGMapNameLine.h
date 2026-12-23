@@ -71,6 +71,8 @@ public:
                    int alignment, CGMapNameRect *bounds, int isSelected) __asm__("FUN_0926a828");
     int layoutText(const unsigned *text, SGMapNameLetter *letters, int mode) __asm__("FUN_0926a498");
 
+    int maximumTurn() __asm__("FUN_09269a36");
+    int kind() const { return m_font ? m_font->m_kind : 0; }
     int isDecorated() const { return (m_font && m_font->isFramed()) || (m_font && m_font->isTextured()); }
 
     CGMapNameLineFontCache *m_fonts;
@@ -217,6 +219,10 @@ public:
     int placeAlong(CGMapNameContext *view, int pointCount, unsigned shape, unsigned long long tile, SGMapNameLineElement *element, int changes,
                     const SGMapNameLineStyle *places, unsigned char placeCount, CGMapNameLineFilter *filter, int isForced, int mode) __asm__("FUN_09296fd4");
     int areLettersShown(CGMapNameContext *view);
+    void placeElement(CGMapNameContext *view, CGMapNameTileSource *source, int isForced) __asm__("FUN_09297748");
+    void removeCandidates(CGMapNameTileSource *source) __asm__("FUN_09294088");
+    int updateElement(CGMapNameContext *view, CGMapNameDrawContext *context, CGMapNameTileSource *tiles, int isMoved, unsigned changes,
+                      SGMapNameLineSource *source, int mode) __asm__("FUN_0929806c");
     void updateScale(CGMapNameContext *view) __asm__("FUN_09295b14");
 
 private:
