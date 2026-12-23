@@ -177,6 +177,7 @@ object read_item .text 0001edb4 0001ee44
 object read_elems .text 0001ee44 0001ef44
 object read_call .text 0001ef44 0001f16c
 object mask_test .text 0001f16c 0001f194
+object skip_data .text 0001f194 0001f32c
 object read_type_list .text 0001f32c 0001f54c
 object read_typed .text 0001f54c 0001f750
 object read_types .text 0001f750 0001f85c
@@ -264,6 +265,7 @@ object init_obj_b .text 0002a54c 0002a5b8
 object release_obj4 .text 0002a820 0002a8c0
 object get_group_param .text 0002ab50 0002ae44
 object set_group_param .text 0002ae44 0002b14c
+object export_frame .text 0002b14c 0002b2a0
 object init_types12 .text 0002b2a0 0002b408
 object field_ptr_21c .text 0002b408 0002b438
 object adapt_params .text 0002b438 0002b520

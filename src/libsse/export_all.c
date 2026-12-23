@@ -23,7 +23,7 @@ extern int export_gates(void *h, void *o);
 extern int default_tuning(void *h, void *o);
 extern int ex_1386c(void *h, void *o, int k) __asm__("FUN_0001386c");
 extern int export_rate_pair(void *h, void *o);
-extern int ex_2b14c(void *h, void *o) __asm__("FUN_0002b14c");
+extern int export_frame(void *h, void *o);
 extern int export_bandwidth(void *h, void *o);
 extern int export_rates(void *h, void *o);
 
@@ -63,7 +63,7 @@ int export_all(Cfg *h, char *o)
     if (r == 0 && h->sf0 != 0)
         r = export_rate_pair(h, o + 0x144);
     if (r == 0 && h->b[2] != 1)
-        r = ex_2b14c(h, o + 0x480);
+        r = export_frame(h, o + 0x480);
     if (r == 0 && h->b[5] != 1)
         r = export_shorts(h, o + 0x4c0);
     if (r == 0 && h->b[3] != 1 && h->b[4] != 2)
