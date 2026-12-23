@@ -3921,10 +3921,6 @@ Parked functions, with the best attempt and what was ruled out:
   later before scheduling. Ruled out: all 5040 orders of the seven stores, 528 forms with `width`/`height` locals (types,
   orders, the trace reading locals or fields, the count stored last), a count local set before the test, a validity flag.
   A never-running loop after any of the stores or before the first does not move the constant either.
-- Parked: `083c8180` (`CHBBrowserVScrollbarAudi::update`, only `this` and the left edge/minimum swapped between `r9` and `r10`, plus an
-  unfilled delay slot after the picture test) and `083c8b58` (the horizontal twin, same cause and a spilled configuration pointer). `this` seems
-  to need one more reference, which would lift its priority. Reusing the ends length for the body length helps the twin; `__builtin_expect`
-  on the picture test gives the delay slot. Early return, `do/while(0)`, inline test helpers and a `wave` local ruled out.
 - Parked: `083c6e68` (`CHBSharedFileManager::open`: the firmware places all error blocks before the code that jumps to them and
   tests the error flag afterwards; an `if/else if` chain puts them in line and threads the test).
 - Parked: `083ccc28` (`CGDriveFsmHandler::processCommand`, 1 instruction: the firmware pops the first trace's stack arguments before it loads

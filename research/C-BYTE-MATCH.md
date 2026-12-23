@@ -9611,3 +9611,11 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - Read a byte jump table from the bytes, not from a little-endian long: `0x64643464` is cases 0x64, 0x34, 0x64, 0x64.
 - A parked note can be out of date: rewriting the function from the disassembly against today's headers before
   reading the ruled-out list matched two of them at the first try.
+- Two callee-saved registers swapped between `this` and a short-lived local: read the priorities from the `.lreg`
+  dump (`Register N used R times across L insns`; global-alloc sorts by `floor_log2(R) * R / L`) instead of
+  guessing. A local a few insns ahead of `this` drops behind it when its declaration moves up one statement
+  (`int minimum` before `int length`): the live range grows, the code after sched2 stays the same. The same goes
+  for a block of independent locals (`y`, `height`, `ends`, `x`): sweep all orders, one of 24 matched.
+- A conditional branch with an empty delay slot where ours fills it from the branch target (`bf L; bra end; nop;
+  L: mov r4,r1` against `bf.s L; mov r4,r1`): `__builtin_expect(cond, 0)` on the test gives the firmware's code.
+- A function that divides needs `__sdivsi3_i4=0x08048e3c` in asmtree-syms, or only the pool differs.

@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN15CBrowserPictureC1ERK9CHBString=0x08f8d004 _ZN15CBrowserPictureD1Ev=0x08f8d2ec _ZN17CBrowserScrollbarC2Ev=0x08f8d490 _ZN17CBrowserScrollbarD2Ev=0x08f8d4a8 _ZN23CBrowserScrollbarConfigC1ERKS_=0x08f66b20 _ZN23CBrowserScrollbarConfigD1Ev=0x08f66b5c _ZN24CHBBrowserHScrollbarAudiC1EP13CHBEZPlusWaveiiRK23CBrowserScrollbarConfig=0x083c86a4 _ZN24CHBBrowserHScrollbarAudiD0Ev=0x083c8498 _ZN24CHBBrowserHScrollbarAudiD1Ev=0x083c83f4 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZTV24CHBBrowserHScrollbarAudi=0x094f53e8 _ZdaPv=0x0807e79c _ZdlPv=0x0807e414 _Znaj=0x0807e760 */
+/* asmtree-syms: _ZN15CBrowserPictureC1ERK9CHBString=0x08f8d004 _ZN15CBrowserPictureD1Ev=0x08f8d2ec _ZN17CBrowserScrollbarC2Ev=0x08f8d490 _ZN17CBrowserScrollbarD2Ev=0x08f8d4a8 _ZN23CBrowserScrollbarConfigC1ERKS_=0x08f66b20 _ZN23CBrowserScrollbarConfigD1Ev=0x08f66b5c _ZN24CHBBrowserHScrollbarAudiC1EP13CHBEZPlusWaveiiRK23CBrowserScrollbarConfig=0x083c86a4 _ZN24CHBBrowserHScrollbarAudiD0Ev=0x083c8498 _ZN24CHBBrowserHScrollbarAudiD1Ev=0x083c83f4 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZTV24CHBBrowserHScrollbarAudi=0x094f53e8 _ZdaPv=0x0807e79c _ZdlPv=0x0807e414 _Znaj=0x0807e760 _ZN24CHBBrowserHScrollbarAudi6updateEiiiii=0x083c8b58 __sdivsi3_i4=0x08048e3c */
 #include "CHBBrowserHScrollbarAudi.h"
 
 extern const char s_file[] __asm__("s_094f5450");
@@ -16,6 +16,9 @@ extern const char s_tailError[] __asm__("s_094f55a4");
 extern const char s_drawHead[] __asm__("s_094f55dc");
 extern const char s_drawTail[] __asm__("s_094f5604");
 extern const char s_drawBody[] __asm__("s_094f562c");
+
+extern const char s_update[] __asm__("s_094f5654");
+extern const char s_noWave[] __asm__("s_094f56ac");
 
 extern const CHBTraceInfo traceBar __asm__("d_09cd9c94");
 extern const CHBTraceInfo traceDraw __asm__("d_09cd9c88");
@@ -166,5 +169,49 @@ void CHBBrowserHScrollbarAudi::drawBody(int x, int y, int length)
         rect.width = picture.m_width * length;
         rect.height = picture.m_height;
         m_wave->bitBlt(1, 0, 0, m_bodyPixels, 0, rect.width, rect.height, &rect);
+    }
+}
+
+void CHBBrowserHScrollbarAudi::update(int position, int size, int range, int highlight, int hidden)
+{
+    CHBTrace trace(&traceBar);
+    if (m_wave) {
+        if (__builtin_expect(m_head.data() && m_body.data() && m_tail.data(), 0)) {
+            int horizontalBar = m_wave->m_barWidth;
+            int verticalBar = m_wave->m_barHeight;
+            m_wave->setHorizontalBar(0);
+            m_wave->setVerticalBar(0);
+            clear(1);
+            if (size > 0) {
+                int ends = m_head.width() + m_tail.width();
+                int minimum = m_minimumBodySize + ends;
+                int length = m_width - m_left - m_right;
+                m_markerLength = (m_screenWidth - verticalBar) * length / size;
+                m_start = length * position / size;
+                trace.info(s_update, position, size, m_markerLength, minimum, length, m_start);
+                if (m_markerLength < minimum)
+                    m_markerLength = minimum;
+                if (m_markerLength > length)
+                    m_markerLength = length;
+                if (m_markerLength < length) {
+                    int y = m_y + m_height - m_head.height() - m_bottom + 1;
+                    int height = m_height - m_top - m_bottom;
+                    ends = m_markerLength - ends;
+                    int x = m_x + m_left + m_start;
+                    drawHead(x, y, m_head.width(), height);
+                    x += m_head.width();
+                    if (ends > 0) {
+                        drawBody(x, y, ends);
+                        x += ends;
+                    }
+                    drawTail(x, y, m_tail.width(), height);
+                }
+            }
+            m_wave->setHorizontalBar(horizontalBar);
+            m_wave->setVerticalBar(verticalBar);
+        }
+    } else {
+        hbAssertFailed(156, s_file);
+        trace.warning(s_noWave);
     }
 }
