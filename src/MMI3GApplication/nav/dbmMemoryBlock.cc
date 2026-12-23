@@ -11,7 +11,7 @@ struct SMemoryRelease {
 
 int isAreaBlock(const SMemoryBlock *block) __asm__("FUN_08eae3e4");
 char *shrinkBlock(SMemoryBlock *block, int size) __asm__("FUN_08eae910");
-int clearPoolBlock(SMemoryBlock *block) __asm__("FUN_08eba620");
+char *allocateHighMemory(SMemoryBlock *block, int size) __asm__("FUN_08eba620");
 int releasePoolBlock(SMemoryBlock *block, int size, short id) __asm__("FUN_08eadd70");
 
 extern const SMemoryRelease memoryReleases[] __asm__("d_0989cb30");
@@ -31,7 +31,7 @@ int releasePoolBlock(SMemoryBlock *block, int size, short id)
         if (block->m_kind == 4 && block->m_size == size)
             result = 0;
         if (block->m_kind == 5 && !block->m_size) {
-            clearPoolBlock(block);
+            allocateHighMemory(block, size);
             block->m_id = id;
             disableMemoryBlock(block);
             dropChecksum(block);

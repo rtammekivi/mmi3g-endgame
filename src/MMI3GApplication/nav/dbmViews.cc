@@ -15,6 +15,12 @@ int setProcessViews(int views) __asm__("FUN_08ead2d4");
 int getProcessViews(unsigned short *views) __asm__("FUN_08ead35c");
 int hasViews(int views, unsigned short wanted) __asm__("FUN_08ead3b0");
 void countViewChange(unsigned int views) __asm__("FUN_08ead3fc");
+int removeViews(unsigned int views, unsigned short *current) __asm__("FUN_08ead470");
+void removeBlockViews(int views) __asm__("FUN_08eac52c");
+void lockNdl(const char *name) __asm__("FUN_08ea3cac");
+void unlockNdl(const char *name, int line) __asm__("FUN_08ea3d14");
+void dropChecksum(SMemoryBlock *block) __asm__("FUN_08eae600");
+void restoreChecksum(SMemoryBlock *block) __asm__("FUN_08eae668");
 int addViews(unsigned int views, unsigned short *current) __asm__("FUN_08ead4b0");
 int nextViewCounter(int views) __asm__("FUN_08ead4ec");
 
@@ -23,6 +29,8 @@ extern unsigned short lastViews __asm__("d_09a5bde0");
 extern int lastViewType __asm__("d_09a5bde4");
 extern const CNavTraceChannel navWarning __asm__("d_09a5be48");
 extern const CNavTraceChannel navError __asm__("d_09a5be58");
+
+extern const char removeViewsLock[] __asm__("d_098867d0");
 
 extern const char dbmViewGetTypeFromText[] __asm__("s_09886f20");
 extern const char dbmSetProcViewText[] __asm__("s_09886f54");
@@ -111,4 +119,37 @@ int nextViewCounter(int views)
     }
     navTrace(navError, dbmViewGetCheckCounterText, views, type);
     return viewCounters[0]++;
+}
+
+int removeViews(unsigned int views, unsigned short *current)
+{
+    if (!current)
+        return 0;
+    unsigned int value = *current;
+    unsigned int removed = views & value;
+    if (removed)
+        countViewChange(removed);
+    *current = value & ~views;
+    return *current;
+}
+
+void removeBlockViews(int views)
+{
+    unsigned short first = xacHeader->m_blockCount;
+    for (unsigned short block = 0; block < xacHeader->m_blockCount; block++) {
+        if (hasViews(views, xacBlocks[block].m_id)) {
+            first = block;
+            break;
+        }
+    }
+    if (first < xacHeader->m_blockCount) {
+        lockNdl(removeViewsLock);
+        dropChecksum(&navDatabase->m_restart);
+        for (unsigned short block = first; block < xacHeader->m_blockCount; block++) {
+            if (hasViews(views, xacBlocks[block].m_id))
+                removeViews(views, &xacBlocks[block].m_id);
+        }
+        restoreChecksum(&navDatabase->m_restart);
+        unlockNdl(removeViewsLock, 448);
+    }
 }

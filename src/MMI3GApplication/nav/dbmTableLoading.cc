@@ -57,10 +57,16 @@ int getTableLanguage(const STableHeader *header, char *text) __asm__("FUN_08eaa6
 int loadGlobalTables() __asm__("FUN_08eaa770");
 int removeTable(const STmcPriorityList *list, int limit, int parts) __asm__("FUN_08eab084");
 void requestTableMemory(int area, int size) __asm__("FUN_08eab3d0");
+int getTableFile(short table, short country, char *name, int size) __asm__("FUN_08ec53ec");
+int loadTable(short table, short country, const char *name, int parts) __asm__("FUN_08eab524");
+int loadDynamicTables(const STmcPriorityList *list, int mandatory, int optional) __asm__("FUN_08eaa4d8");
 int installTables() __asm__("FUN_08eab914");
 
 extern STableManager tableManager __asm__("d_09d22a00");
 extern const char removeTableLock[] __asm__("d_0988632c");
+
+extern unsigned int tableIndex __asm__("d_09d229c0");
+extern int tableParts __asm__("d_09d229c4");
 
 extern const char startOfTMCPrioListText[] __asm__("s_098852a0");
 extern const char entryCcLtnTeilText[] __asm__("s_098852d0");
@@ -68,6 +74,11 @@ extern const char mText[] __asm__("s_098852c4");
 extern const char oText[] __asm__("s_098852c8");
 extern const char emptyText[] __asm__("s_098852cc");
 extern const char endOfTMCPrioListText[] __asm__("s_09885300");
+extern const char acdbmLoadDynTmcLocationText[] __asm__("s_09885540");
+extern const char acdbmLoadDynTmcLocationText2[] __asm__("s_09885574");
+extern const char acdbmLoadDynTmcLocationText3[] __asm__("s_09885598");
+extern const char acdbmLoadDynTmcLocationText4[] __asm__("s_098855e8");
+extern const char acdbmLoadDynTmcLocationText5[] __asm__("s_09885618");
 extern const char helpShrinkCfgLanguageStrText[] __asm__("s_09885720");
 extern const char acdbmGetLanguageOfLocationText[] __asm__("s_09885668");
 extern const char tMCHeaderIllegalLanguageText[] __asm__("s_09885700");
@@ -96,6 +107,64 @@ void dumpPriorityList(const STmcPriorityList *list, int mandatory, int optional,
             i <= mandatory ? mText : i <= optional ? oText : emptyText);
     }
     navTrace(navInfo, endOfTMCPrioListText, text, dbmJobCount(list));
+}
+
+inline int hasTableParts(const STmcTableRequest &request, const int &parts)
+{
+    return parts & request.m_parts;
+}
+
+int loadDynamicTables(const STmcPriorityList *list, int mandatory, int optional)
+{
+    char text[40];
+    char name[NAME_LENGTH];
+    unsigned int index;
+    STmcTableRequest request;
+    int parts = PART_LOCATIONS | PART_POSITIONS | PART_BORDERS;
+    if (!list) {
+        navTrace(navInfo, acdbmLoadDynTmcLocationText);
+        return -1;
+    }
+    int limit = (short)(list->m_count - 1);
+    dumpPriorityList(list, mandatory, optional, text, sizeof(text), acdbmLoadDynTmcLocationText2);
+    int result = getFirstTable(list, &index, &request);
+    while (result >= 0) {
+        tableIndex = index;
+        if (!hasTableParts(request, parts)) {
+            result = getNextTable(list, &index, &request);
+            continue;
+        }
+        result = (short)getTableFile(request.m_table, request.m_country, name, sizeof(name));
+        if (result) {
+            navTrace(navInfo, acdbmLoadDynTmcLocationText3, request.m_country, request.m_table);
+            result = getNextTable(list, &index, &request);
+            continue;
+        }
+        tableParts = parts;
+        if (limit < getTablePosition(&index)) {
+            navTrace(navInfo, acdbmLoadDynTmcLocationText4);
+            result = -1;
+        } else {
+            result = loadTable(request.m_table, request.m_country, name, request.m_parts & parts);
+        }
+        if (result >= 0) {
+            result = getNextTable(list, &index, &request);
+            continue;
+        }
+        if (getTablePosition(&index) > mandatory && parts != PART_BORDERS) {
+            parts = PART_BORDERS;
+            if (getTablePosition(&index) > optional)
+                limit = (short)(list->m_count - 1);
+            else
+                limit = optional;
+            result = 0;
+        }
+    }
+    if (result && mandatory > getTablePosition(&index)) {
+        navTrace(navInfo, acdbmLoadDynTmcLocationText5);
+        return -1;
+    }
+    return 0;
 }
 
 inline int trimLanguage(char *text)

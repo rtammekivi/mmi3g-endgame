@@ -6,6 +6,9 @@ char *allocatePool(SMemoryBlock *block, int size) __asm__("FUN_08ec43cc");
 void requestRouteMemory(const char *name, int size) __asm__("FUN_08ec4408");
 char *shrinkBlock(SMemoryBlock *block, int size) __asm__("FUN_08eae910");
 void xacGetGroupRange(unsigned int block, short *chunk, short *layer) __asm__("FUN_08ea4174");
+char *growBlock(SMemoryBlock *block, int size) __asm__("FUN_08eba504");
+void requestMemory(const char *name, int size) __asm__("FUN_08eb4fa8");
+int readWayBuffer(int way, char *buffer, int size, int *length) __asm__("FUN_0827b84c");
 int storeRouteTable(SRouteTable *table, int index) __asm__("FUN_08ebf504");
 extern "C" void *memset(void *target, int value, unsigned int size);
 
@@ -30,6 +33,21 @@ extern const char dBMLTLtGetFeText[] __asm__("s_09894fbc");
 extern const char ltGetViaFlagsHandleText[] __asm__("s_09894fec");
 extern const char dBMLTLtExitText[] __asm__("s_098950c4");
 extern const char ltExitHandlePtrIsText[] __asm__("s_098950d8");
+extern const char ltRequestMemoryHandlePtrText[] __asm__("s_0989537c");
+extern const char ltRequestMemoryZurZeitText[] __asm__("s_09895404");
+extern const char dBMLTReallocateFailedRequestText[] __asm__("s_09895468");
+extern const char ltRequestMemoryText[] __asm__("s_098954a4");
+extern const char fatalReallocateMemoryFailedText[] __asm__("s_098954b8");
+extern const char dBMLTLtRequestMemoryText[] __asm__("s_09895538");
+extern const char ltRequestMemoryByteFailedText[] __asm__("s_09895578");
+extern const char ltRequestMemoryOKSizeText[] __asm__("s_09895610");
+extern const char storeOneTableHandlePtrText[] __asm__("s_09895154");
+extern const char dBMLTStoreOneTableText[] __asm__("s_098951d8");
+extern const char storeTableCalledTwiceForText[] __asm__("s_09895210");
+extern const char allocateMemoryFailedText[] __asm__("s_09895298");
+extern const char ltTableText[] __asm__("s_09895310");
+extern const char getLayer1TableOfText[] __asm__("s_0989531c");
+extern const char ltStoreVectorRunsOutText[] __asm__("s_0989565c");
 extern const char ltStoreTablesHandlePtrText[] __asm__("s_098956e4");
 extern const char storeOneTableFailedIndexText[] __asm__("s_09895768");
 extern const char noRouteText[] __asm__("s_098958ec");
@@ -229,6 +247,85 @@ int getRouteNumber(const SRouteTable *table, int chunk)
         return 0;
     const short *numbers = (const short *)(data + table->m_numberOffset);
     return numbers[chunk];
+}
+
+inline int requestTableSpace(SRouteTable *table, int size)
+{
+    if (!table) {
+        navTrace(xacTraceChannel, ltRequestMemoryHandlePtrText, -1, 895);
+        return -1;
+    }
+    int newSize = table->m_tables->m_size + size;
+    if (table->m_size + size < table->m_tables->m_size) {
+        navTrace(navInfo, ltRequestMemoryZurZeitText, size, newSize, table->m_tables->m_size, table->m_size);
+        return 0;
+    }
+    if (!growBlock(table->m_tables, newSize)) {
+        navTrace(navInfo, dBMLTReallocateFailedRequestText);
+        requestMemory(ltRequestMemoryText, size);
+        if (!growBlock(table->m_tables, newSize)) {
+            navTrace(xacTraceChannel, fatalReallocateMemoryFailedText, -1, 918);
+            return -1;
+        }
+    }
+    navTrace(*(const CNavTraceChannel *)0, dBMLTLtRequestMemoryText, table->m_tables->m_size);
+    if (table->m_tables->m_size < newSize) {
+        XAC_TRACE(ltRequestMemoryByteFailedText, -1, 926, size);
+        return -1;
+    }
+    navTrace(navInfo, ltRequestMemoryOKSizeText, size, newSize, table->m_tables->m_size, table->m_size);
+    return 0;
+}
+
+int storeRouteTable(SRouteTable *table, int index)
+{
+    if (!table) {
+        navTrace(xacTraceChannel, storeOneTableHandlePtrText, -1, 437);
+        return -1;
+    }
+    SRouteVector *vector = (SRouteVector *)table->m_route->m_data;
+    vector += index;
+    navTrace(*(const CNavTraceChannel *)0, dBMLTStoreOneTableText, vector->m_id, vector->m_chunk, vector->m_layer);
+    if (vector->m_offset >= 0) {
+        XAC_TRACE(storeTableCalledTwiceForText, -1, 448, vector->m_id);
+        return 0;
+    }
+    if (vector->m_layer == 1) {
+        vector->m_offset = 0;
+        return 0;
+    }
+    if (!table->m_tables->m_memory) {
+        int size = table->m_upperCount * 16;
+        if (size <= 9999)
+            size = 10000;
+        allocatePool(table->m_tables, size);
+        if (!table->m_tables->m_memory) {
+            navTrace(xacTraceChannel, allocateMemoryFailedText, -1, 469);
+            requestRouteMemory(ltTableText, 10000);
+            allocatePool(table->m_tables, 10);
+        }
+        disableMemoryBlock(table->m_tables);
+    }
+    int size;
+    int limit;
+    short error;
+    do {
+        vector = (SRouteVector *)table->m_route->m_data;
+        vector += index;
+        limit = table->m_tables->m_size - table->m_size;
+        size = limit + 5000;
+        if (!readWayBuffer(vector->m_id & 0xffff7ffe, table->m_tables->m_memory + table->m_size, limit, &size)
+            && size <= limit) {
+            vector->m_offset = size;
+            vector->m_size = table->m_size;
+            table->m_size += size;
+            return 0;
+        }
+        navTrace(navInfo, getLayer1TableOfText, vector->m_id, limit, size);
+        error = requestTableSpace(table, limit + 5000);
+    } while (!error);
+    navTrace(xacTraceChannel, ltStoreVectorRunsOutText, -1, 512);
+    return -1;
 }
 
 int storeRouteTables(SRouteTable *table)
