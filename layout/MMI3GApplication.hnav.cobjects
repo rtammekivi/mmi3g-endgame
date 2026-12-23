@@ -5836,6 +5836,7 @@ split src/MMI3GApplication/isdb/CGdbTileElement.cc
 split src/MMI3GApplication/isdb/CGdbTileLookup.cc
 split src/MMI3GApplication/isdb/CGdbRoutePosition.cc
 split src/MMI3GApplication/isdb/CGdbRefFinder.cc
+split src/MMI3GApplication/isdb/CGdbRefFinder_findByCoord.cc
 split src/MMI3GApplication/isdb/CISLitCodeTable.cc
 split src/MMI3GApplication/isdb/CGdbCursor_dtor.cc
 split src/MMI3GApplication/isdb/CGdbContentPointIterator_reset.cc

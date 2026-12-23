@@ -22,6 +22,12 @@ public:
 };
 
 struct TGdbTileElement {
+    int isPassable() const __asm__("FUN_0924f5ac");
+    int getLeft() const __asm__("FUN_08cb3d04");
+    int getBottom() const __asm__("FUN_08cb3d08");
+    int getRight() const __asm__("FUN_08cb3d0c");
+    int getTop() const __asm__("FUN_08cb3d10");
+
     unsigned char m_form;
     unsigned char m_1[11];
     unsigned short m_pointAmount;
@@ -36,6 +42,7 @@ public:
         const TGdbBagElement *getElement(int index) const __asm__("FUN_08caabac");
         unsigned short getNumberOfElements() const { return m_numberOfElements; }
         int getFirstLineIndex() const { return m_firstLineIndex; }
+        int getFirstAreaIndex() const { return m_firstAreaIndex; }
         int getLastLineIndex() const { return m_lastLineIndex; }
 
         int m_0;
@@ -44,7 +51,8 @@ public:
         int m_8;
         unsigned short m_12;
         unsigned short m_firstLineIndex;
-        int m_16[2];
+        unsigned short m_firstAreaIndex;
+        unsigned short m_18[3];
         unsigned short m_lastLineIndex;
         int m_28;
     };

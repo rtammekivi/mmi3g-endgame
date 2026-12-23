@@ -12,6 +12,8 @@ public:
     CGdbLineRefCache(int size);
 
     void clear() __asm__("FUN_08cad8f0");
+    int addItem(int twid, const CGdbLineRef *references, int count) __asm__("FUN_08cadbb8");
+    int getItem(int twid, CGdbLineRef *references) __asm__("FUN_08cadcb0");
 
     int m_0[5];
 };
@@ -47,6 +49,7 @@ class CGdbRefFinder {
 public:
     enum { ResultNotLoaded = 1, ResultTooMany = 16, ResultMissing = 256 };
     enum { OptionWaitForData = 1, OptionUseCache = 2, OptionMetaRoute = 4, ResultError = 367, ResultLimitReached = 8 };
+    enum { ResultTileMissing = 2, ResultBagMissing = 4, ResultAmbiguous = 32, ResultNotFound = 64, ResultByCoord = 128 };
 
     CGdbRefFinder(const TGdbRefFinderLine &line, short level, CGdbLineRef *references, int maximumReferences, CGdb *gdb,
                   CGdbLineRefCache *cache);
