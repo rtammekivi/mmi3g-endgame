@@ -18,8 +18,8 @@ asm with the C objects of `layout/multicored.cobjects`.
 
 Halfwords that differ in brackets.
 
-- `file_watch_test` `08045a80` (65), `cb_receive` `0804abc0` (117), `starter_expand` `0804e640` (119),
-  `starter_start_pending` `0804f080` (138): drafted, registers and block order differ.
+- `cb_receive` `0804abc0` (117), `starter_expand` `0804e640` (119), `starter_start_pending` `0804f080` (138):
+  drafted, registers and block order differ.
 - `multicons_init` `08046ea0`, `multicons_write` `080474a0`, `multicons_putc` `08047640`, `multicons_switch`
   `08047700`, `log_set_path` `080487c0`: drafted, no match.
 - `io_close_ocb` `08053a20` (119): the 64-bit inode compare reads its zero high word before channel and connection.
@@ -110,3 +110,11 @@ Halfwords that differ in brackets.
   `conn` copied to `r0` for the indexed load and makes 0xe4 from it (`add #-20,r1`), and loads `last_receive` before
   the flags; ours has 0xf8 in `r0`, 0xe4 separately in `r1` and the flags first. Ruled out: no `last` local, early
   returns instead of nesting (other size).
+- `file_watch_test` `08045a80` (57 with shifts): the entry matches with a result variable, `file_watch_t *w =
+  watch_next; int skipped = 0; file_watch_t *ret = NULL; while (w != NULL) { mc_print(0, "    testing %s\n", w->path);
+  if (w->item == NULL) {...; return NULL;} if ((w->flags & 1) == 0 && (starter->flags & 0x2008) == 0x2008) { if
+  (access(w->path, F_OK) == 0) { print; if (skipped == 0) watch_next = w->next; w->flags |= 1; if (w->next == NULL ||
+  next's starter != starter) { starter->flags ^= 0x2000; return w; } } else skipped++; } w = w->next; ret = w; } return
+  ret;` (`item` is the `starter_t`). Left: the firmware advances `w` in `r8` and copies it to `r0`, ours goes through
+  `r2`; its found path sets `r0` and branches to the loop's epilogue, ours has an own one; the `next == NULL` arm
+  stands last. Ruled out: `for`, `do` with an early return, `break` with `ret = w`, `ret = w = w->next`.
