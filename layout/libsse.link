@@ -40,6 +40,7 @@ object deregister_callback .text 0000483c 000048e8
 object merge_limits .text 000048e8 000049e8
 object get_global_param .text 000049e8 00005180 .rodata 000340d8 000340f4
 object get_param .text 00005180 00005490 .rodata 000340f4 00034150
+object get_data_string .text 00005490 00005674 .rodata 00034150 00034174
 object get_data .text 00005674 00005770
 object reset_rows .text 00005770 00005968
 object sse_reset .text 00005968 00005eb4 .rodata 00034174 000343c8
