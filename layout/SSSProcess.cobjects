@@ -1609,6 +1609,7 @@
 0810b954 src/SSSProcess/starrec/ScoreBlock_SetValues.c
 0810b9ac src/SSSProcess/DsrPhase_SetF20.c
 0810b9bc src/SSSProcess/starrec/ScoreSums_Add.c
+0810ba90 src/SSSProcess/starrec/Matrix_Adapt.c
 0810c504 src/SSSProcess/DsrPhase_2531.c
 0810c528 src/SSSProcess/starrec/MemBlock_Free.c
 0810c554 src/SSSProcess/srec/Srec_ForEachFrame.c
