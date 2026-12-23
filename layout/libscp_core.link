@@ -319,6 +319,7 @@ object configsvc_loadfilecb .text 000108c4 00010a3c .rodata 00040b38 00040cdc
 object configsvc_storefilecb .text 00010a3c 00010be8 .rodata 00040cdc 00040df0
 object configsvc_getvaluecb .text 00010be8 00010e28 .rodata 00040df0 0004101c
 object configsvc_setvalue .text 00010e28 00010f90 .rodata 0004101c 00041120
+object configsvc_getprefixlistcb .text 00010f90 0001123c .rodata 00041120 00041398
 object configsvc_deletekeycb .text 00011524 0001165c .rodata 00041620 00041710
 object configsvc_freekeycb .text 0001165c 00011794 .rodata 00041710 000417f4
 object configsvc_init .text 00011794 00011904 .rodata 000417f4 000418c8
