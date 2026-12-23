@@ -4,6 +4,8 @@
 #pragma interface
 
 #include "CGGRTile.h"
+#include "CGMapLineStyles.h"
+#include "CHBSortedList.h"
 #include "CHBTrace.h"
 
 int pthread_mutex_lock(int *mutex);
@@ -16,6 +18,25 @@ public:
 
 private:
     int *m_mutex;
+};
+
+class CGGRImage;
+
+struct SGGRFillStyle {
+    SGGRFillStyle();
+
+    int m_0;
+    CGGRImage *m_image;
+    int m_8[11];
+};
+
+class CGGRFillStyle {
+public:
+    CGGRFillStyle(const SGGRFillStyle &fill);
+    const SGGRFillStyle &fill() const __asm__("FUN_09320fac");
+
+private:
+    int m_0[15];
 };
 
 class CGGRRenderer {
@@ -68,13 +89,13 @@ public:
     virtual void stop();
     virtual void unused46();
     virtual void unused47();
-    virtual void unused48();
-    virtual void unused49();
-    virtual void unused50();
-    virtual void unused51();
+    virtual void setLineStyle(CGGRLineStyle *style, const SGMapLineStyles *styles);
+    virtual void removeLineStyle(CGGRLineStyle *style);
+    virtual void setAreaStyle(CGGRFillStyle *style, const SGGRFillStyle *fill);
+    virtual void removeAreaStyle(CGGRFillStyle *style);
     virtual void add(CGGRTile *tile);
     virtual void unused53();
-    virtual void unused54();
+    virtual void removeImage(CGGRImage *image);
     virtual void unused55();
     virtual void unused56();
     virtual void unused57();
@@ -97,7 +118,7 @@ public:
     void release() __asm__("FUN_0931dea0");
 
 private:
-    int m_0[32];
+    int m_0[24];
 };
 
 class CGGRSurface {
@@ -144,16 +165,37 @@ public:
     CGGRRenderer *renderer(int type) const __asm__("FUN_092d4300");
     void finishSurfaces() __asm__("FUN_092d4598");
     void ignore(int, const SGGRPosition &position, int value) __asm__("FUN_092d4730");
+    const SGMapLineStyles &lineStyle(CGGRLineStyle *style) __asm__("FUN_092d551c");
+    void setLineStyle(CGGRLineStyle *style, const SGMapLineStyles *styles) __asm__("FUN_092d5610");
+    const SGGRFillStyle &areaStyle(CGGRFillStyle *style) __asm__("FUN_092d580c");
+    void setAreaStyle(CGGRFillStyle *style, const SGGRFillStyle *fill) __asm__("FUN_092d58f0");
+    void removeAreaStyle(CGGRFillStyle *style) __asm__("FUN_092d60e8");
+    void removeLineStyle(CGGRLineStyle *style) __asm__("FUN_092d622c");
+    void removeImage(CGGRImage *image) __asm__("FUN_092d72fc");
+    CGGRLineStyle *createLineStyle(const SGMapLineStyles *styles) __asm__("FUN_092d8240");
+    CGGRFillStyle *createAreaStyle(const SGGRFillStyle &fill) __asm__("FUN_092d8494");
     virtual void unused0();
+    virtual void unused1();
+    virtual void unused2();
+    virtual void loadLineStyle(CGGRLineStyle *style, const SGMapLineStyles *styles);
 
 private:
+    typedef CHBSortedList<CGGRLineStyle *, CHBCompareKeys<CGGRLineStyle *> > CLineStyles;
+    typedef CHBSortedList<CGGRFillStyle *, CHBCompareKeys<CGGRFillStyle *> > CAreaStyles;
+    typedef CHBSortedList<CGGRImage *, CHBCompareKeys<CGGRImage *> > CImages;
+
     int m_4[7];
     CGGRPainter m_painter;
-    int m_33[50];
+    int m_33[38];
+    CLineStyles m_lineStyles;
+    CAreaStyles m_areaStyles;
     CGGRTile *m_tile;
-    int m_240[6];
+    int m_240[5];
+    int m_isDrawing;
     CGGRReleasedTile *m_releasedTiles;
     CGGRTileCache m_tileCache;
+    CImages m_images;
+    int m_388[2];
     CGGRSurface m_surface;
     int m_508[4];
     CGGRRenderer *m_flatRenderer;

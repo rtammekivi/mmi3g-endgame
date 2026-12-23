@@ -58,6 +58,8 @@ public:
     void prepareTexture(int device, int line) __asm__("FUN_092d22fc");
     const SGMapLineStyle &line(int line) const __asm__("FUN_09336780");
 
+    const SGMapLineStyles &styles() const __asm__("FUN_092d1cc0");
+
 private:
     CGGRTextureImage *m_textures[LineCount];
     int m_isLoaded[LineCount];
