@@ -45,6 +45,29 @@ What differs:
   slots are swapped;
 - mem setup: base, bus and devfn in r12, r10, r11, ours has base in r10; add and mask register pairs in the totals loop.
 
-## Not started: message handler (`0x08047a80`)
+## Parked: message handler (`0x08047a80`)
 
-About 3950 halfwords. The attach path is inlined with its 64-bit arithmetic in stack slots.
+The resmgr `io_msg` handler `(ctp, msg, ocb)`, about 3800 instructions with every helper inlined. A draft with the
+structure below has the right frame layout for most slots and about two thirds of the instructions equal in order.
+
+- Frame: `mgrid != _IOMGR_PCI` returns `ENOSYS`; `memcpy(&reply, msg, combine_len)`; locals in the order `bus, devfn,
+  reply, data (msg + 16), d = pci_devices, err, ret, wr, last, version, hardware, size = 0`; `MsgReplyv` and
+  `_RESMGR_NOREPLY` at the end. The reply's device info is packed: `pci_dev_info` with one reserved word, then the
+  I/O, memory base and limit words, 0xf0 bytes.
+- Subtypes: 0-5 config read/write by bus/devfn, 6 and 7 by device handle (the size switch is behind the search loop,
+  `goto found`), 8 and 9 find device/class, 10 present, 11 address translation, 12 version, 13 attach, 14 detach, 15 map
+  irq, 16 rescan, 17 routing, default `ENOSYS`.
+- Inlined helpers: `PCI_attach_device(handle, flags, index, info, ocb, err)`, `addup_resources`, `pci_alloc_irq`, the
+  power-up code, the flag check, the searches by handle, vendor/device and class, rescan and release.
+- Shapes that hold in attach: the `default:` case of the search switch repeats the three searches (gives `d` r10,
+  `info` r11, `ocb` r12, `i` r13, `cmd` r14); `*err = 0` after the handle search and in the search arm; the "Busy" log in
+  the common `if (*err)`; `cmd = 0` after `addup_resources`; `flags >>= 28; if (flags & 1)`.
+- `pci_opt_h ? -1 : 1` in the flag check; `if (parent class != 0x60700) { if (irq valid) free }` in release.
+- Shapes that hold in `addup_resources`: `continue` for an unused BAR, one `i` for the BAR, sort and assign loops, and
+  `for (i = 0, e = ent; i < n; i++, e++)` in the assign loop.
+- Rescan: one variable is both the device count and the index of the match loop (r14, with `p` spilled), set to 0 in its
+  declaration; the match loop leaves with `goto`.
+- Differs: `addup_resources` has `n` in memory (0x3c0) and `bus` in r13, ours the reverse, which shifts the slots of
+  the sums by 4. `n` has 9 references and `bus` 7. Splitting the BAR test, `noinit` tests, the ROM entry, loop and
+  `bus` initializer forms do not change it. Also open: the order of the case blocks (17, 0-10, 13, 11, 15, 16, 14, 12
+  in the firmware), register details of the address translation and size dispatch, the store order in `pci_alloc_irq`.

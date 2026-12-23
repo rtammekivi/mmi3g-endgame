@@ -10341,3 +10341,12 @@ from the final code.
   return -1;` reached by `goto`; separate `return -1;` statements keep one copy (`main` in pci-sh7785).
 - Frame offsets also tell which inlined helper is called inside which: slots are given out in expansion order, so a
   helper whose slots lie between its caller's own is called from there and not before it.
+- **A variable that needs more allocation priority than its visible uses give**: references are counted before
+  cross-jumping, so the source can have repeated the statements in two arms that are one block in the binary. A `goto` to
+  shared code loses the weight (search switch in the pci-sh7785 message handler).
+- **Two counters of different loops in the same callee-saved register, and ours spills one of them**: try one variable
+  for both; the summed references also push the neighbouring pointer to memory as in the original.
+- Code behind a match inside a search loop has its call arguments hoisted out of the loop. If the original loads them
+  at the call, the code is behind the loop and the match leaves with `goto`.
+- `a || b || c` becomes `(a | b | c) != 0` only when the operands have the same type; separate tests point to an
+  `int`/`unsigned` mix.
