@@ -1,3 +1,5 @@
 08050f78 src/srv-hddmgr/timestamp.c .rodata=0805572c .data=08056b9c
 split src/srv-hddmgr/hddmgrio.c
 split src/srv-hddmgr/helper.c
+split src/srv-hddmgr/ctp_pool.c
+split src/srv-hddmgr/msg_queue.c

@@ -1383,9 +1383,6 @@ int hddMgrAccessMode(hddmgr_t *mgr, resmgr_context_t *ctp, const char *path, uns
 }
 
 int hddMgrCheckBlock(hddmgr_t *mgr, resmgr_context_t *ctp, int *block, int *self, char *path, int size) __asm__("FUN_08046370");
-int hddMgrQueuePut(void *queue, void *ctp, int prio, int arg) __asm__("FUN_08050c08");
-int hddMgrQueueHandoff(void *queue, void *ctp, int prio, int arg) __asm__("FUN_08050ce4");
-
 int hddMgrDispatch(hddmgr_t *mgr, dispatch_context_t *ctp) __asm__("FUN_08046590");
 int hddMgrDispatch(hddmgr_t *mgr, dispatch_context_t *ctp)
 {
@@ -1520,8 +1517,6 @@ int hddMgrAddPrefix(const char *path, int value)
     return ret;
 }
 
-int hddMgrQueueQuery(void *queue, int what, int *value) __asm__("FUN_08050a8c");
-
 int hddMgrWaitQueueIdle(int tries) __asm__("FUN_0804698c");
 int hddMgrWaitQueueIdle(int tries)
 {
@@ -1631,8 +1626,6 @@ int hddMgrPathAttached(const char *path)
     assert(!errorLock);
     return ret;
 }
-
-int hddMgrQueueBlock(void *queue, int block) __asm__("FUN_08050b60");
 
 int hddMgrSetAccess(int sup, int adv, int def, int unblock) __asm__("FUN_08046c38");
 int hddMgrSetAccess(int sup, int adv, int def, int unblock)
