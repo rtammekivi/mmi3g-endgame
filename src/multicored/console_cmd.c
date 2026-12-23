@@ -99,6 +99,26 @@ int cmd_list(const char *arg, const char *arg2)
     return 0;
 }
 
+int console_parse_command(console_t *con, char c)
+{
+    switch (console->parser->state(console->parser, c)) {
+    case 1:
+        MC_DEBUG(3, 0x100000, "end parsing command\n");
+        console->current = console_parse;
+        conf_parser_commit(console->parser);
+        console->parser = NULL;
+        mc_signals |= 0x6000;
+        break;
+    case -1:
+        mc_print(0, "ERROR parsing command!\n");
+        console->current = console_parse;
+        free(console->parser);
+        console->parser = NULL;
+        break;
+    }
+    return 0;
+}
+
 int console_init(void)
 {
     console = malloc(sizeof(*console));

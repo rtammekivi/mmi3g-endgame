@@ -10454,3 +10454,6 @@ from the final code.
   is something else): a pointer or counter declared before it with its own `= NULL` or `= 0`, living in that register
   later. `tst r1,r2` then `xor r2,r1` with the global in `r1`: `if (flags & global) global ^= flags`, the operand order
   of the test decides the load order (multicored `cmd_vopts`).
+- A result compared in `r0` (`cmp/eq #-1,r0`, `cmp/eq #1,r0`) with the arms out of line is a `switch` on the call; the
+  case written first is the block placed first behind the function (multicored `console_parse_command`: `case 1` before
+  `case -1`).
