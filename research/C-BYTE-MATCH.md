@@ -11216,3 +11216,9 @@ from the final code.
 - `mov.l P,r0; bsrf r0` at some calls where ours always takes `r1`: the callee returns `void`; with an implicit `int`
   declaration the result register keeps the reload away from `r0` (`CDC_ThrowMsg` in `monitorSvcDeInit`).
 - A load in a branch's delay slot that only one arm uses may stand ahead of the `if` in the source.
+- **First constant pool one arm later than the firmware's, and an empty delay slot at a later far `bt`**: ours was
+  shorter before dbr. Error arms that reach a later `if (ret == 0)` share one `ret = 1` through crossjumping; with the
+  test nested in the last `else` they leave for the end directly and keep their own. A row of empty `__asm__` ahead of
+  the pool shows how many bytes are missing (monitorSvcInit).
+- `(ret == 0) & (rc != 0) && rc != 9` arithmetic on every step while the next call runs after an error too:
+  `if (ret == 0 && rc != 0 && rc != 9) { error } else { rc = next(); }` in a row.

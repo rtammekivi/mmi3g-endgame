@@ -30,9 +30,9 @@ extern const char monitorOk[] __asm__("d_00043f08") __attribute__((visibility("h
 extern const char monitorError[] __asm__("d_00043fcc") __attribute__((visibility("hidden")));
 extern const char monitorErrorKey[] __asm__("d_00043fdc") __attribute__((visibility("hidden")));
 extern const char monitorInvalidValue[] __asm__("d_00045ba0") __attribute__((visibility("hidden")));
-extern const char keyLogFileSize[] __asm__("d_00044b10") __attribute__((visibility("hidden")));
-extern const char keyLogFileCount[] __asm__("d_00044b64") __attribute__((visibility("hidden")));
-extern const char keyLogFileName[] __asm__("d_00044b74") __attribute__((visibility("hidden")));
+extern const char monitorKeyLogFileSize[] __attribute__((visibility("hidden")));
+extern const char monitorKeyLogFileCount[] __attribute__((visibility("hidden")));
+extern const char monitorKeyLogFileName[] __attribute__((visibility("hidden")));
 
 int CDispatcher_SendError2Router(void *d, const char *text);
 int GCFStruct_GetIdentifier(void *gcf, const char *name, const char **out);
@@ -321,10 +321,10 @@ int monitorSetConfigCb(MonitorSvc *s, int *msg)
                     d->fileIndex = busy;
                 }
             }
-            if (ConfigMgr_SetValueString(d->cfg->config, d->owner->section, keyLogFileName, value) != 0) {
+            if (ConfigMgr_SetValueString(d->cfg->config, d->owner->section, monitorKeyLogFileName, value) != 0) {
                 CDispatcher_SendError2Router(d->disp, msgSetString);
                 ret = 1;
-            } else if (ConfigMgr_StoreFile(d->cfg->config, configFile, d->owner->section, keyLogFileName) != 0) {
+            } else if (ConfigMgr_StoreFile(d->cfg->config, configFile, d->owner->section, monitorKeyLogFileName) != 0) {
                 CDispatcher_SendError2Router(d->disp, msgSetStoreFile);
                 ret = 1;
             }
@@ -337,11 +337,12 @@ int monitorSetConfigCb(MonitorSvc *s, int *msg)
                 if (!(d->cfg->flags & 1)) {
                     d->fileSize = num;
                 }
-                if (ConfigMgr_SetValueIntegerList(d->cfg->config, d->owner->section, keyLogFileSize, &num, 1) != 0) {
+                if (ConfigMgr_SetValueIntegerList(d->cfg->config, d->owner->section, monitorKeyLogFileSize, &num,
+                                                  1) != 0) {
                     CDispatcher_SendError2Router(d->disp,
                                                  msgSetIntegerList);
                     ret = 1;
-                } else if (ConfigMgr_StoreFile(d->cfg->config, configFile, d->owner->section, keyLogFileSize) !=
+                } else if (ConfigMgr_StoreFile(d->cfg->config, configFile, d->owner->section, monitorKeyLogFileSize) !=
                            0) {
                     CDispatcher_SendError2Router(d->disp, msgSetStoreFile);
                     ret = 1;
@@ -356,11 +357,12 @@ int monitorSetConfigCb(MonitorSvc *s, int *msg)
                 if (!(d->cfg->flags & 1)) {
                     d->fileCount = num;
                 }
-                if (ConfigMgr_SetValueIntegerList(d->cfg->config, d->owner->section, keyLogFileCount, &num, 1) != 0) {
+                if (ConfigMgr_SetValueIntegerList(d->cfg->config, d->owner->section, monitorKeyLogFileCount, &num,
+                                                  1) != 0) {
                     CDispatcher_SendError2Router(d->disp,
                                                  msgSetIntegerList);
                     ret = 1;
-                } else if (ConfigMgr_StoreFile(d->cfg->config, configFile, d->owner->section, keyLogFileCount) !=
+                } else if (ConfigMgr_StoreFile(d->cfg->config, configFile, d->owner->section, monitorKeyLogFileCount) !=
                            0) {
                     CDispatcher_SendError2Router(d->disp, msgSetStoreFile);
                     ret = 1;
