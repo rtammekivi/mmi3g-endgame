@@ -8,6 +8,8 @@ struct SGMapNameLineSource;
 
 class CGMapNameArray {
 public:
+    CGMapName *first() const { return m_first; }
+    void clear() __asm__("FUN_092a1bea");
     void setSorted(int isSorted) __asm__("FUN_092a1b88");
     int append(CGMapName *name) __asm__("FUN_092a1c26");
     int contains(const CGMapName *name) const __asm__("FUN_092a1ccc");
@@ -19,6 +21,8 @@ public:
     void releaseHidden(CGMapNameDrawContext *context, CGMapCollision *collision) __asm__("FUN_092a1ea0");
 
 private:
+    friend class CGMapNameManager;
+
     CGMapName *m_first;
     CGMapName *m_last;
     int m_count;

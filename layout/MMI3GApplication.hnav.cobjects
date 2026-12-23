@@ -10469,3 +10469,5 @@ split src/MMI3GApplication/mapviewer/CGMapNameManager_lists.cc
 split src/MMI3GApplication/mapviewer/mapListEquals.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleTMCMarker_lists.cc
 split src/MMI3GApplication/mapviewer/mapScaleLowerBound.cc
+split src/MMI3GApplication/mapviewer/CGMapNameManager.cc
+split src/MMI3GApplication/mapviewer/CGMapNameManager_requests.cc

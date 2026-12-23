@@ -43,6 +43,9 @@ public:
     int indexOf(unsigned long long tile, unsigned short element) const __asm__("FUN_0929c94c");
     void rotatedBounds(CGMapNameRect *rect, int angle) __asm__("FUN_0929cb50");
     CGMapNameIcon *createIcon(const SGMapNameIconEntry &entry) __asm__("FUN_0929bf7c");
+    int isOpen() const __asm__("FUN_0929bf68");
+    void close() __asm__("FUN_0929bf52");
+    int iconCount() const { return m_entries.count(); }
 
 private:
     const CHBList<SGMapNameIconEntry> &entries() const { return m_entries; }

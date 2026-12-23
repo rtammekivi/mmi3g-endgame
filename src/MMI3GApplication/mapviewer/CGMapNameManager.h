@@ -1,0 +1,175 @@
+#ifndef CGMAPNAMEMANAGER_H
+#define CGMAPNAMEMANAGER_H
+
+#pragma interface
+#include "CGMapNameArray.h"
+#include "CGMapNameIconContainer.h"
+#include "CHBList.h"
+#include "CHBTrace.h"
+
+struct CGMapObjectSelection;
+class CGMapNamingTiles;
+
+class CGMapSelectionListener {
+public:
+    virtual void listener0();
+    virtual void listener1();
+    virtual void listener2();
+    virtual void listener3();
+    virtual void listener4();
+    virtual void selected(const CGMapObjectSelection &selection);
+    virtual void listener6();
+    virtual void clear();
+};
+
+struct SGMapSelectionPosition {
+    int m_x;
+    int m_y;
+};
+
+struct SGMapSelectionId {
+    SGMapSelectionId(CGMapSelectionListener *listener, int request);
+    SGMapSelectionId(const SGMapSelectionId &other);
+
+    CGMapSelectionListener *m_listener;
+    int m_request;
+};
+
+struct SGMapSelectionRequest {
+    enum Kind { KindClear, KindSelect };
+
+    SGMapSelectionRequest();
+    SGMapSelectionRequest(Kind kind, CGMapSelectionListener *listener, int request, const SGMapSelectionPosition &position);
+    SGMapSelectionRequest(const SGMapSelectionRequest &other);
+
+    Kind m_kind;
+    SGMapSelectionId m_id;
+    SGMapSelectionPosition m_position;
+};
+
+#ifndef CGMAPSELECTIONREQUEST_LISTS
+template <> void CHBList<SGMapSelectionRequest>::insert(int index, int n, const SGMapSelectionRequest *values);
+#endif
+
+class CGMapSelectionRequests : public CHBList<SGMapSelectionRequest> {
+public:
+    void add(const SGMapSelectionRequest &request) { insert(count(), 1, &request); }
+};
+
+struct SGMapSelectionCircle {
+    int m_x;
+    int m_y;
+    int m_8;
+    int m_radius;
+    int m_16;
+};
+
+struct SGMapNameKey {
+    void set(int category, int number, int type)
+    {
+        m_category = category;
+        m_number = number;
+        m_type = type;
+    }
+
+    union {
+        struct {
+            unsigned long long m_tile;
+            unsigned short m_element;
+        };
+        struct {
+            int m_category;
+            int m_4;
+            int m_number;
+        };
+    };
+    int m_12;
+    int m_16;
+    int m_20;
+    int m_type;
+    int m_28;
+    int m_32;
+    int m_36;
+    short m_40;
+};
+
+struct SGMapNameMutex {
+    int m_0[2];
+};
+
+class CGMapNameManager {
+public:
+    enum { TypeCount = 13, CategoryPoi = 6 };
+    enum State { StateNone, StatePoi, StateTarget, StateRoute = 4 };
+    enum { KindTarget = 4, KindNone = 9 };
+
+    void releaseNames(CGMapNameDrawContext *context) __asm__("FUN_09286728");
+    void printPlacedNames(int mask) __asm__("FUN_092867b0");
+    void clearNames() __asm__("FUN_09286b60");
+    void releaseNames(CGMapNameDrawContext *context, int category) __asm__("FUN_09286ea0");
+    void resetImages() __asm__("FUN_09287054");
+    CGMapNameIconContainer *findOpenContainer() __asm__("FUN_09288a00");
+    int clearRoutes() __asm__("FUN_0928d9e8");
+    int clearTraffic() __asm__("FUN_0928da50");
+    int clearAll() __asm__("FUN_0928dadc");
+    int setPriority(int isSelected, const SGMapSelectionCircle &circle) __asm__("FUN_092868d0");
+    int setStyle(int &isSelected, const SGMapSelectionCircle &circle) __asm__("FUN_09286988");
+    int setVisible(const int &type, int number) __asm__("FUN_09286a5c");
+    void removeSelection(CGMapSelectionListener *listener) __asm__("FUN_0928fb50");
+    void insertSelection(CGMapSelectionListener *listener, int request, const SGMapSelectionPosition &position) __asm__("FUN_0928fba0");
+    void setSelectedItem(int index) __asm__("FUN_09289330");
+    void notifySelection(CGMapSelectionListener *listener) __asm__("FUN_0928d87c");
+    void unpackContainer(int *isChanged, const SGMapSelectionRequest &request) __asm__("FUN_0928884c");
+
+private:
+    int m_vtables[4];
+    CGMapNameArray m_names[TypeCount];
+    int m_328[2];
+    int m_336[2];
+    int m_344[2];
+    SGMapSelectionCircle m_circle;
+    int *m_drawnTypes;
+    void *m_painter;
+    CGMapNamingTiles *m_tiles;
+    int m_collisions[177];
+    int m_1092;
+    int m_selectedItem;
+    int m_containerItem;
+    SGMapNameKey m_selection;
+    SGMapNameKey m_target;
+    SGMapNameMutex m_mutex;
+    int m_1200[2];
+    int m_1208[2];
+    int m_isSelectionChanged;
+    int m_1220;
+    CGMapSelectionListener *m_listener;
+    float m_distance;
+    int *m_pending;
+    int *m_finished;
+    int m_1240[8];
+    int m_isStateChanged;
+    State m_state;
+    State m_requestedState;
+    int m_isDensityChanged;
+    int m_density;
+    int m_1292[2];
+    CGMapNameRect m_1300;
+    int m_1316[3];
+    void *m_view;
+    CGMapNameDrawContext *m_device;
+    int m_1336[7];
+    int m_1364;
+    int m_modes[TypeCount];
+    int m_1420[10];
+    int m_visibleKinds[TypeCount];
+    CHBList<CGMapName *> m_items;
+    int m_1528;
+    int m_isContainerOpen;
+    int m_1536;
+    signed char m_redrawSteps;
+    int m_1544[3];
+    CGMapSelectionRequests m_requests;
+    int m_1588;
+};
+
+#endif
