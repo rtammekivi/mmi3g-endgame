@@ -10851,3 +10851,5 @@ split src/MMI3GApplication/mapviewer/CG25DRenderer_texturedFaces.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer2_texturedFaces.cc
 split src/MMI3GApplication/mapviewer/CGXmlWriter_begin.cc
 split src/MMI3GApplication/mapviewer/CGSurfaceTexManager.cc
+split src/MMI3GApplication/mapviewer/CGSurfaceTexManager_textures.cc
+split src/MMI3GApplication/mapviewer/CGSurfaceAreaList_copy.cc
