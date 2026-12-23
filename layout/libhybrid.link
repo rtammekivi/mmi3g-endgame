@@ -324,6 +324,7 @@ object vgtargetcheck .text 000405bc 00040618
 object vgraster .text 00040a48 00040bc8
 object hgjheap .text 00040bc8 00040d9c
 object hgjheaprun .text 00040d9c 00040dc0
+object hgjheapinit .text 00040dc0 00040ec4
 object vgheapcall .text 00040ec4 00040ee4
 object hgjpool .text 00041b98 00041cb0
 object vgfill .text 00041cb0 00041d14
