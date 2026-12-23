@@ -368,7 +368,6 @@ Parked in the ninth pass (tried, one main difference each):
 
 Tenth pass: matched vgiTexelRow, vgiPointBisect and hgPatchField. Parked (tried, one main difference each):
 
-- 0x43c2c (texel mip blend, two vgi fetches at 0x43af0 then vgiColorLerp): matches except t is in r11 and &b in r13 where the original has them swapped; declaration order, an explicit pointer to b did not change it
 - 0x430c4 (block read: check, table entry, 64-bit fetch kept in a volatile stack pair, big-endian word swap guarded by the 0x12345678 byte, write, queue clear): matches except the original keeps idx in r9 and a in r8 (ours reversed) and the loop end in r5 (ours r6)
 - 0x42358 (float bits to 64-bit fixed with exponent offset: clamped shift ladder of 32-bit words, 64-bit add of the sign, saturate through a stack long long, xor sign): transcribed word by word; GCC folds the mask selects and the (s & 31) == 0 test into movt/neg forms and drops the zeroed stack pair
 - 0x24be8 (hgeglConfigPick, the choose-one loop over config ids with the exclusion list): logic and call sequence as the original; the original keeps wanted spilled in fr12 and list in r13 where ours keeps wanted in r13 and spills list, count and pixmap together
