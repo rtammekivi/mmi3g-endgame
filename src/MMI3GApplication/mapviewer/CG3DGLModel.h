@@ -97,6 +97,7 @@ public:
     void removeOutline(int part, SGModelVector from, SGModelVector to) __asm__("FUN_092a9f74");
     SGModelVector groundPosition(const SGModelVector &position, const SGModelVector &direction) const __asm__("FUN_092a95b4");
 
+    void load(const char *data, int size) __asm__("FUN_092abb48");
     void fillPart(SGGLModelPart &part, const CHBList<int> &indices, const CHBList<SGModelVector> &positions, const CHBList<SGModelVector> &normals, const CHBList<UInt8> &colors,
                   const CHBList<UInt8> &alphas, const SGModelColor &color) __asm__("FUN_092aaa00");
 

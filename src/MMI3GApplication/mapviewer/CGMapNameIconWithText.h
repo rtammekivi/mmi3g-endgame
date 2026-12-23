@@ -42,6 +42,7 @@ public:
     CGMapNameIconWithText(SGMapNameSource *source);
     virtual ~CGMapNameIconWithText();
     virtual void addCollisions(CGMapCollision *collision) __asm__("FUN_0929a91c");
+    virtual void draw(CGMapNameDrawContext *context, int pass, int isAll, void *target) __asm__("FUN_0929b018");
     virtual void move(const SGMapNamePoint &offset) __asm__("FUN_0929ad4c");
     virtual void boundingRect(CGMapNameRect &rect, CGMapNameContext *view) __asm__("FUN_0929ae44");
     virtual void release(CGMapNameDrawContext *context) __asm__("FUN_0929a64c");
