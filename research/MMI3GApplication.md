@@ -4817,3 +4817,41 @@ Differences are the number of instructions of the best draft that differ.
   `(*this)[j]` evaluated first; a collapse jumps back to the first loop, and the end keeps `mov #1,r1; tst r1,r1` of the outer
   `do while`. The four cases match (cases in the order top, bottom, left, right; two pixels, the merged rectangle, remove i, remove
   j or j - 1, insert). Tried: a flag as bool, int and char in both senses, in the loop conditions and as breaks, recursion.
+
+## Way points, positions and announcements of the navigation (0x8f30000-0x8f47fff, `nav/Sot*`, `nav/CGraIZ*`, `nav/CCISSotGpsMost*`)
+
+Where only the count of differing lines is given, the function has the right structure and length unless stated.
+
+- `CGraIZVectorList::add` (08f327cc), 4 lines: `m_count | 0x8000` in r3, ours in r1.
+- `CGraIZPointList::link` (08f33394), about 10 lines, registers. `CGraIZArea::intersect` (08f31a44), 2 lines. `CGraIZArea::create`
+  (08f31868), 43, and `contains` (08f319a8), 30: one draft each.
+- `CGraIZRouteExpander::expand` (08f32b34), 47 lines, one draft.
+- `CNavVersionTelegram::encode` (08f34ac4), 50 lines: the string length stays in r13 and the prefix length is spilled.
+- `SotHistory::restore` (08f37450), 2 lines.
+- `SotWayPointExtractor::extractRange` (08f39c44), 19 lines: point and index swap r12 and r13. `int index = first` at the top gives
+  the right registers but copies too early.
+- `SotPositionQueue::init` (08f3acb4), 8 lines: r6 is loaded before r7 and r5 before r4. Tried: locals, flags.
+- `SotWayPointMarker::mark` (08f3c598), 4 lines: the latitude is loaded before the arguments of `colorName`. Tried: locals, const
+  parameters.
+- `squaredLength` (08f3c8ec), 20 lines: the 64-bit sum and its range check. Tried: inline multiply variants.
+- `CCISSotGpsMost::update` (08f3bb10), 3 lines: at the last timer check the frame is popped and pushed again around the branch.
+- `CCISSotGpsMost::handleCommand` (08f3bd4c), 29 lines: the frequency is in r7, ours in r2. `checkFrequency` (08f426e8), 18 lines:
+  frequency and queue swap r8 and r9.
+- `SotWayPointTracer::enterEquidistant` (08f40a0c), 4 lines: `&m_points` is computed again for `at(1)`, ours keeps it in r9 from the
+  loop. Tried: a pointer or reference local after the loop, scopes of the step and distance.
+- `SotWayPointTracer::flushPending` (08f40cb0), 6 lines: the address of `notify` is loaded for each of the last two calls, ours keeps
+  it in r8. Tried: the test of the flag as loop, switch, else branch and helper.
+- `SotWayPointTracer::addExamples` (08f41128), 6 lines: the coordinate pointer and the time swap r9 and r11. Copies up to 601 points
+  from d_09926bbc, times from 100000. Tried: declaration order, an array of pairs of ints, `do while`.
+- `SotMostCommand::notifyUpdate` (08f41470), 18 lines: the first search loop stands before its entry (the step `at(++index)` first,
+  then `first()`), and the registers follow. Tried: `for`, `while`, `for (;;)` and an outer `if`.
+- `SotWayPointTracer::removeBetween` (08f3f7e8), 4 lines: the difference is formed in r8 and copied to r11 before `dt`. Closest is a
+  second variable, `int i = count; while (--i)`.
+- `SotWayPointTracer::reduceByTime` (08f456f4), 44 lines: the backward search for the last reduced point stands before its error
+  returns, ours behind them. Tried: `for (;;)`, `do while`, `while (!index)`.
+- `SNavTreeArea::overlaps` (08f3e7ac), 6 lines: result in r0 and the other area's top in r8, ours swapped. The edges are locals.
+- `CNavTreeReader::selectQuadrant` (08f3ed48), 63 lines: the state is copied member by member (area by `memcpy`, then two widths), the
+  child index lives in a frame slot, and `child <= n && offset` are two branches.
+- `CNavTreeReader::selectPoint` (08f3eaf8), one draft with an asm helper for the bit reader (`add; extu.b; tst; bf.s; swap.b; mov.b @+;
+  bra; rotcl; shlr; movt`); the bit buffer and the data pointer must stay in registers, references put them in the frame.
+- 08f3e800 is a function of its own (`SNavTreeArea::contains`) in the extent of 08f3e830, which only tail-calls it.
