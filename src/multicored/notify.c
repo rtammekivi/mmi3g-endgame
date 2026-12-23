@@ -90,3 +90,23 @@ int io_notify(resmgr_context_t *ctp, io_notify_t *msg, buffer_ocb_t *ocb)
     }
     return ret;
 }
+
+int io_unblock(resmgr_context_t *ctp, io_pulse_t *msg, buffer_ocb_t *ocb)
+{
+    int status = 0;
+
+    MC_DEBUG(3, 0x100, "  io_unblock\t\"%s\"\n", ocb->attr->name);
+    status = iofunc_unblock_default(ctp, msg, (iofunc_ocb_t *)ocb);
+    if (status != _RESMGR_DEFAULT)
+        return status;
+    if (ocb->reply->blocked > 0) {
+        MC_DEBUG(0, 0x400, "io_unblock: rcvid %d\n", ocb->reply->rcvid);
+        if (MsgReply(ocb->reply->rcvid, 0, &status, 0) < 0)
+            MC_DEBUG(0, 0x100, "io_unblock: %s\n", strerror(errno));
+        ocb->reply->rcvid = 0;
+        ocb->reply->blocked = 0;
+    } else {
+        notify_channel(NULL, ocb->attr->attr.inode, ocb);
+    }
+    return status;
+}

@@ -26,8 +26,6 @@ Halfwords that differ in brackets.
 - `multicons_init` `08046ea0`, `multicons_write` `080474a0`, `multicons_putc` `08047640`, `multicons_switch`
   `08047700`, `log_set_path` `080487c0`: drafted, no match.
 - `notify_channel` `08053600` (16): `ocb` is copied to `r9` early, ours late. Ruled out: declaration and loop forms.
-- `io_unblock` `08053860` (8): a zero in `r1` against `r0`, and the parameter copy order. Ruled out: casts,
-  declarations.
 - `io_close_ocb` `08053a20` (119): the 64-bit inode compare reads its zero high word before channel and connection.
   Needed: a separate error variable for the early return.
 - `attr_list_read` `08054820` (259), `log_next_buffer` `08042ee0` (170, loop placement), `get_next_outbuff` `08050360`
@@ -95,3 +93,8 @@ Halfwords that differ in brackets.
 - `io_devctl` `08051280` (34 instructions at the exact size): the stop loop of command `0x520` is not rotated and loads `&mc_config` again
   in each turn, the "no length" error loads `nbytes` into `r7` (ours `r1`), one `bt.s` in the `statvfs` loop, and the base address of
   the start loop. Needed: `mc_config.flags` as `unsigned short`. Ruled out: about 150 forms of the two loops.
+- `log_next_buffer` `08042ee0`, more: the code up to the file loop matches with `while (file != first && file->used ==
+  0) {...} if (file == first) sync = 1;` (the second test is threaded away), but the loop then stands behind the
+  function; `for (;;)` with the two exits keeps `conn` and `steps` swapped. The firmware copies the loop's first test
+  (`first` reloaded, `out` and `file` in registers) ahead of the loop and at its end; ours is too long to copy
+  ("can't be copied because its size = 28" in `.bbro`). Ruled out: operand orders, a found flag, written-out rotations.
