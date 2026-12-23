@@ -41,7 +41,7 @@ typedef struct {
     char *cur;
     char *end;
     char *base;
-    char *f0c;
+    void *f0c;
     char *f10;
     int f14;
     int f18;
