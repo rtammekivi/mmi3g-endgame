@@ -16,6 +16,7 @@ public:
     int isUniform(int first, int last) __asm__("FUN_08f45d38");
     int replace(int first, int last) __asm__("FUN_08f45f94");
     int findCorner() __asm__("FUN_08f46bd8");
+    int findIndex(int *index) __asm__("FUN_08f46de4");
     int isInRange() __asm__("FUN_08f47438");
 
 private:

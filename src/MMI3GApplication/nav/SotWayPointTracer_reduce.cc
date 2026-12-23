@@ -78,3 +78,45 @@ int SotWayPointTracer::reduceByLength()
     }
     return isReduced;
 }
+
+void SotWayPointTracer::removeBetween(int first, int last, int kind)
+{
+    SotWayPointMarker marker(isMarking());
+    int count = last - first;
+    if (count <= 1)
+        return;
+    first++;
+    for (int i = count; --i;) {
+        SotWayPoint *point = m_points.at(first);
+        if (!point) {
+            sotTrace(&sotError, s_nullPointer, 350);
+            return;
+        }
+        if (point->isMarked() || point->isPinned()) {
+            first++;
+            continue;
+        }
+        int distance = point->distance();
+        m_removed.extend(point->time());
+        SotWayPoint *next = m_points.at(first + 1);
+        if (!next) {
+            sotTrace(&sotError, s_nullPointer, 363);
+            return;
+        }
+        next->setDistance(next->distance() + distance);
+        if (isMarking()) {
+            point = m_points.at(first);
+            if (!point) {
+                sotTrace(&sotError, s_nullPointer, 369);
+                return;
+            }
+            if (kind == 1)
+                marker.markPoint(point, 3);
+            else if (kind == 2)
+                marker.markPoint(point, 5);
+            else
+                marker.markPoint(point, 4);
+        }
+        m_points.remove(first);
+    }
+}

@@ -8,6 +8,10 @@ struct SCountryBasket {
     short m_region;
 };
 
+extern const char s_noMemory[] __asm__("s_09925560");
+extern const char s_initialized[] __asm__("s_09925540");
+extern const char s_loaded[] __asm__("s_09925520");
+extern const char s_noNavigation[] __asm__("s_099254f8");
 extern const char s_nullPointer[] __asm__("s_099255a8");
 extern const char s_invalidTime[] __asm__("s_099256b0");
 extern const char s_invalidPoint[] __asm__("s_099256d4");
@@ -15,6 +19,32 @@ extern const char s_invalidPoint[] __asm__("s_099256d4");
 int getSharedRegion(int id, SotSharedState **region, unsigned int *size) __asm__("FUN_08e82a30");
 int isInvalidPoint(const SNavPoint *point) __asm__("FUN_0827c2f0");
 int readBasket(int basket, void *data, unsigned int size) __asm__("FUN_08e82bdc");
+
+int SotPositionQueue::init(SotNavigation *navigation)
+{
+    SotSharedState *region;
+    unsigned int size;
+    if (!navigation) {
+        sotTrace(&sotError, s_noNavigation);
+        return 1;
+    }
+    switch (startState(navigation)) {
+    case 0:
+        getSharedRegion(13, &region, &size);
+        m_ring.load(region->m_positions);
+        sotTrace(&sotDebug, s_loaded, m_ring.capacity(), m_ring.count());
+        break;
+    case 7:
+        getSharedRegion(13, &region, &size);
+        m_ring.init(region->m_positions);
+        sotTrace(&sotDebug, s_initialized, m_ring.capacity(), m_ring.count());
+        break;
+    default:
+        sotTrace(&sotError, s_noMemory);
+        break;
+    }
+    return 0;
+}
 
 int SotPositionQueue::read(const SNavPosition *last, SNavPosition *position)
 {

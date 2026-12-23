@@ -35,6 +35,9 @@ class CGraIZRoute {
 public:
     int first() __asm__("FUN_08ecd214");
     int next() __asm__("FUN_08ecd2a8");
+    int previous() __asm__("FUN_08ecd33c");
+    int position() __asm__("FUN_08eccd98");
+    int seek(int position) __asm__("FUN_08ecccf4");
 };
 
 class CGraIZRouteExpander {
@@ -42,12 +45,19 @@ public:
     int create() __asm__("FUN_08f32a80");
     int findWay(CGraIZRoute *route, int way) __asm__("FUN_08f32ae0");
     int expand(CGraIZRoute *route, unsigned int from, unsigned int to) __asm__("FUN_08f32b34");
+    int expand(CGraIZRoute *route, const CGraIZArea *area, int from, int to) __asm__("FUN_08f32d2c");
     int isInside(const CGraIZArea *area, unsigned int way, int isStart) __asm__("FUN_08f32c9c");
+    void rewind() __asm__("FUN_08f32f3c");
     int next(CGraIZVector *vector) __asm__("FUN_08f32f50");
     const SGraIZRoutePoint *points(int *count) const __asm__("FUN_08f32fe8");
 
 private:
-    int m_0[4];
+    void append(int way);
+
+    int m_firstWay;
+    int m_lastWay;
+    int m_isStartInside;
+    int m_isInside;
     SGraIZRouteVector *m_vectors;
     unsigned int m_capacity;
     unsigned int m_count;

@@ -5,11 +5,13 @@
 extern const char s_areaCodeSource[] __asm__("s_09929e7c");
 #define XAC_SOURCE_FILE s_areaCodeSource
 extern char g_availableMutex[] __asm__("d_09929ed0");
+extern char g_containsMutex[] __asm__("d_09929ef0");
 extern char g_listMutex[] __asm__("d_09929f10");
 
 const char *xacGetAreaCodeChunk(void) __asm__("FUN_08eb3b9c");
 short xacReadAreaCodes(const char *chunk, int area, int *codes, int size, int *count) __asm__("FUN_08f4a830");
 int xacHasAreaCodes(void) __asm__("FUN_08f4a7ec");
+int xacLacksAreaCode(int area, int code) __asm__("FUN_08f4a8fc");
 int xacGetAreaCodes(int area, int *codes, int size, int *count) __asm__("FUN_08f4a9a8");
 
 int xacHasAreaCodes(void)
@@ -96,4 +98,39 @@ int xacGetAreaCodes(int area, int *codes, int size, int *count)
     }
     xacUnlock(g_listMutex, 148);
     return -1;
+}
+
+int xacLacksAreaCode(int area, int code)
+{
+    int codes[16];
+    int count;
+    int i;
+    int found;
+    const char *chunk;
+    int result = -1;
+
+    if (code > 0) {
+        if (area >= 0) {
+            xacLock(g_containsMutex);
+            found = 0;
+            chunk = xacGetAreaCodeChunk();
+            if (chunk) {
+                int read = xacReadAreaCodes(chunk, area, codes, 16, &count);
+                if (read < 0) {
+                    found = read;
+                } else {
+                    found = 1;
+                    for (i = 0; i < count && i < 16; i++) {
+                        if (codes[i] == code) {
+                            found = 0;
+                            break;
+                        }
+                    }
+                }
+            }
+            xacUnlock(g_containsMutex, 213);
+            result = found;
+        }
+    }
+    return result;
 }
