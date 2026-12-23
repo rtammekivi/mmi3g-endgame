@@ -23,7 +23,7 @@ typedef struct PosixQ {
     char *path;
 } PosixQ;
 
-static const char requestConnection[] __attribute__((aligned(4))) = "REQUEST_CONNECTION";
+const char requestConnection[] __attribute__((visibility("hidden"), aligned(4))) = "REQUEST_CONNECTION";
 const char posixQueueWrite[] __attribute__((visibility("hidden"), aligned(4))) = "_WRITE_";
 const char posixQueueRead[] __attribute__((visibility("hidden"), aligned(4))) = "_READ_";
 

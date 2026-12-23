@@ -132,8 +132,9 @@ int SysCallMgr_Send(SysMgr *mgr, RespData *data, unsigned int factor)
                 }
             } else {
                 ret = 1;
-                CDispatcher_SendError2Router(m->disp, "SysCallMgr_Send(), can't wait for \"pSysCallData->pSemaResp\",
-                                             because \"pSysCallData\" is NULL.");
+                CDispatcher_SendError2Router(m->disp,
+                                             "SysCallMgr_Send(), can't wait for \"pSysCallData->pSemaResp\", because "
+                                             "\"pSysCallData\" is NULL.");
             }
         }
         if (m == NULL) {

@@ -11207,3 +11207,7 @@ from the final code.
 - `if (a != 0 && p != NULL)` folds into `negc`/`tst` arithmetic; two branches with nothing between them are nested `if`s
   (`ISCore_Init`). A zero store that leaves its place among other zero stores and moves up has a type of its own alias set
   (`void *` among `int`s).
+- Argument registers loaded in the order r4, r6, r5 (the address of a local ahead of a field load or a zero):
+  `register T *m __asm__ ("r4") = c; register U **out __asm__ ("r6") = &local;` ahead of the call; pinning r6 alone moves it in
+  front of r4 (`ConfigMgr_StoreFile`). Spill slots follow the declaration order, so two swapped slots are two swapped
+  declarations.
