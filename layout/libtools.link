@@ -723,9 +723,12 @@ object ident_strerror .text 000266b8 000266dc .rodata 00078d38 00078d50
 object ident_free .text 000266dc 000267b0
 object ident_read_b .text 000267b0 0002691c
 object ident_copy .text 0002691c 00026bb0
+object check_uio_ident .text 00026bb0 00026cf4
+object check_uio_old_uio .text 00026cf4 00026e28
 object sml_write_ids .text 00026e28 00026f1c
 object write_header .text 00026f1c 00027310
 object read_cmr_header .text 00027310 00027370 .rodata 00078d70 00078d88
+object read_lex_header .text 00027370 00027504
 object uio .text 00027504 00029038 .data 00081df4 00081e00 .rodata 00078dbc 00078e80 .bss 00092784 00093284
 object io_wrap .text 00029038 00029268
 object bitarray .text 00029268 00029400
