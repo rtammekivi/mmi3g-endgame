@@ -32,6 +32,7 @@ object cb_register .text 00004168 00004258
 object release_callback .text 00004258 00004334
 object get_version .text 00004388 000043d8 .rodata 000340b0 000340d8
 object version_table .rodata 00034e7c 00034e8c
+object register_callback .text 000046ac 0000483c
 object deregister_callback .text 0000483c 000048e8
 object merge_limits .text 000048e8 000049e8
 object get_data .text 00005674 00005770
