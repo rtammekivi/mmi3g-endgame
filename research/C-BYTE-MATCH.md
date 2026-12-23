@@ -8900,3 +8900,14 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A store that stays in front of a call and out of its delay slot, with the zero loaded right before it: write the store in the caller, not in
   an inline setter that takes the value.
 - All values read before the first store: read them into named locals (`float x = values[2] * unit;`), then store.
+- **A spilled parameter still read from its incoming register after earlier stores**: it is declared `T *const` (MMI3GApplication
+  `hydra/CGGdbControllerOpen.cc`, `gps/gpsSentences.cc`: 141 lines to 0).
+- **A loop's found or exit block that sits inside an earlier null test**: the inlined check is `if (p) return p->f(); return 0;`, not
+  `return p && p->f();`. The loop pass moves exit blocks to the nearest BARRIER, which only the early return leaves (`hydra/CGnTrace.h`).
+- **`@(r0,rN)` with the full member offset where ours splits off a base**: the member is read through a getter returning `const T &`.
+- **A `mov.w`/`mov.b` address built in r5-r7 that no visible argument needs**: the next call takes that member's address in this position,
+  and the zero stored through it initialises an output parameter.
+- **A loop bound kept in a register of its own**: copy the member into a local before the loop.
+- **A buffer address recomputed at each use instead of kept in a register**: the local array is a member of a small class with an inline
+  format method.
+- **A dead trace check at the end that ours keeps**: it only disappears with a single exit; nest the `if`s instead of returning early.

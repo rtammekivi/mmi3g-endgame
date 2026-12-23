@@ -2251,11 +2251,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   constructors and destructors with non-virtual elements, `g(a, 2147483647.0)`-style double literal calls (`-fno-delayed-branch`).
 - Parked from that pass: `08baf69c` (base register order), `080bbd00` (registers for the zero stores),
   `08a56368` (add operand order), `08e46ea8` (scheduling), `08cbde4c` (unmatched
-  `add #-4,r15`), `08daf050`/`08182ac0` (constructor zero registers), `08e7901e` (one-instruction schedule),
+  `add #-4,r15`), `08daf050`/`08182ac0` (constructor zero registers),
   `080d6c14` (CHBList insert, not tried).
 
   `08a56368` (add operand order), `08e46ea8` (scheduling), `080b0304`/`080b3c9c`/`08cbde4c` (unmatched
-  `add #-4,r15`), `08daf050`/`08182ac0` (constructor zero registers), `08e7901e` (one-instruction schedule).
+  `add #-4,r15`), `08daf050`/`08182ac0` (constructor zero registers).
 
 ## Round mmi-fam20 (non-leaf functions below 0x8de1a7c, `fam20/`, `tools/famtpl/fam20_*.in`)
 
@@ -4652,3 +4652,28 @@ Parked functions, each complete in logic; the differences are what is left after
   table matches; there the two trace calls keep separate stack adjustments and `row * size` multiplies the other way round. Found:
   `transformation` is a `*const` parameter, `findRow` a template over the array size, the old table's values are stored through an
   advancing `float *`. Ruled out: scopes, inline trace helpers, operand orders).
+- Parked: `080bf854` (`CGMapSymbolicJVStyleDB::updateCache`: the store of 0 to `m_178` goes before the one to `m_ec`, ours after it, which
+  also moves the next address load). Found: single exit with nested `if`s, `08d1db38` takes `&m_ec` as a third argument, and the zero in a
+  register of its own needs `unsigned short &type = m_ec; type = 0;` before `m_178 = 0`. Ruled out: all orders of the zero stores,
+  volatile, bit-field, `memset`, struct and chained assignments, `do while (0)`.
+- Parked in the route classes: `08c933c8` (`onRouteChanged`: one stack slot, the tile cache reference in the removal case is at 72, ours
+  at 116; numbers of empty trace objects ruled out), `08c9633c` (`handleNewRawPos`: the first two conversions keep the `long long` x and
+  the int y in spill slots, frame 248, ours 224), `08c917d4` (`getMatchedPositionOnRoute`: `this` and the index swap r13 and r14, the
+  routes and the trace r10 and r11).
+- 64-bit literals (`08c8eefc`, `08c8efdc`, `08c8fbe0`, `08c8fdfc`) can be bound with a file per function and a layout line
+  `<address> <path> .rodata=<literal>`, as `CGAtlasGetContainerExecute.cc` does; not tried on these four.
+- `08c84170` is worth a retry with the changed `CGnTrace::isTraceEnabled` (early return), which solved `08c84398` and `08c922e8`.
+
+## Speech grammar and GPS (0x8e6-0x8e7, `fuf/`, `gps/`)
+
+- Parked in the feature classes: `08e73d2c` (load order of the own and the other key), `08e71080` (`CCurNode`: early exit of the free
+  test, 4 lines), `08e691a8` (`CPatType` rebuild: the item list's address is computed before the call, 7 lines), `08e675f4` (feature
+  count table, register priority), `08e6ae7c` (constituent set members, r9, r10 and r11 rotated), `08e6cd8c` (node unification: the
+  result reference's address is cached, `isUnified` in r12, ours r10). `const` and `*const` parameters ruled out for `08e691a8`,
+  `08e675f4` and `08e6ae7c`.
+- Parked in the text functions: `08e7e500` (UTF-8 check, register of the character read), `08e7c140` (sentence checksums, r11 and r12
+  swapped), `08e7f224` (`latinCompareExpanded`: place of the early exit block), `08e7bff0` (GPS checksum loop shape).
+- Parked: `08e787bc` (`reportError`: `code` and the old flag swap r9 and r10; `const` parameters ruled out), `08e7c660` (`getDay`: one
+  extra `mov r0,r1` before the compare of the month's length).
+- The bodies layout has wrong starts here: `08e7b24c` also covers the functions at `08e7b14c` and `08e7b18c`; `08e7ba90` also covers
+  `08e7b2ac`, `08e7b384`, `08e7b430`, `08e7b4cc`, `08e7b71c` and `08e7b828`.
