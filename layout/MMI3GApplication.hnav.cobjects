@@ -9042,6 +9042,8 @@ split src/MMI3GApplication/most/CMostSequencef46.cc
 split src/MMI3GApplication/moip/CMoipServerThread_shutdown.cc
 split src/MMI3GApplication/most/CNavigationFblock.cc
 split src/MMI3GApplication/most/CNavigationRemoteDevice.cc
+split src/MMI3GApplication/most/CTelephoneRecordLists.cc
+split src/MMI3GApplication/most/CPhonebookRecordLists.cc
 split src/MMI3GApplication/most/CTelephoneArrayFunctions.cc
 split src/MMI3GApplication/most/CTelephoneRecordFunctions.cc
 split src/MMI3GApplication/most/CMostTriggerMethods.cc
