@@ -9352,3 +9352,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `regs to allocate`. One reference more or less decides close cases: a member read through an inline helper that
   takes `&self->m_x` is not merged with a direct `self->m_x.m_y` read of the same field, so it adds a reference to
   `self` and a second load of the field (MMI3GApplication `readCross`, reader object against route position).
+- **A member address computed again after each test of it where ours keeps it in a saved register, with
+  `tst; movt; tst; bt` left unmerged**: the test is an inline with two returns, `if (text->m_text[0]) return 0; return 1;`,
+  not `return text->m_text[0] == 0;`. The join label of the two returns ends cse's path, so the address computed
+  before it is unknown after it, and without a second cse pass the `movt` that if-conversion makes later is never
+  folded into the branch. A reload copy `mov rBase,rN; add rTmp,rN` against the original's `mov.w const,rN; add rBase,rN`
+  in the same function is `-fno-regmove` set where the original had regmove on (MMI3GApplication `appendStreetWords`).

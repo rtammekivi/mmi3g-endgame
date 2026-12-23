@@ -2458,11 +2458,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `082da4e8` (`appendPortugueseNumber`, called by `nav/PortugueseNumberSpeech.cc`): with `-fno-gcse` and one shared
     `ending` only registers differ; the original has ones in r10, tens in r8, ending in r9, ours r8, r9, r10. Ruled
     out: every declaration order of hundreds, tens, ones and ending.
-  - `082ce3f4` (Russian street name, `CRussianSpeech` slot 48 in `nav/navRussianSpeech.h`: before, number and after text
-    into `"%s pnz pvz %s"`): 53 halfwords off; the original computes `&m_street.m_after` again in each branch (r10,
-    r11, first use `mov.b @(r0,r9)`), ours keeps it in r12 across all three. With `-fno-gcse` it is recomputed but
-    the `movt; tst` of each empty test goes. Ruled out: member function, inline `int`/`bool` empty tests by `this`
-    and by reference, `-fno-cse-follow-jumps`, `-fno-regmove`, `-fno-expensive-optimizations`.
   - `082cf9f0`, `082d1448` (phrase dispatch through a member pointer from `082cf95c`/`082d13d0`, `nav/navRussianPhrases.h`):
     5 off with the pair read through a union and the call written out; the original tests with `mov #1,r1; and r2,r1`,
     ours `mov r2,r0; and #1,r0`. Ruled out: `__complex__ int`, `long long`, a real member call, `-fno-regmove`.
