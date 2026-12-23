@@ -27,9 +27,14 @@ struct SFontBlocks {
     SMemoryBlock m_data;
 };
 
-struct SFontRange {
-    short m_first;
-    short m_count;
+struct SGroupLayers {
+    short m_layer3;
+    short m_layer4;
+};
+
+struct SEntrySizes {
+    short m_format;
+    char m_sizes[12];
 };
 
 struct SDbmHeader {
@@ -39,8 +44,7 @@ struct SDbmHeader {
     char m_name[24];
     short m_feCount;
     short m_groupCount;
-    short m_unknown160;
-    char m_sizes[12];
+    SEntrySizes m_sizes;
     SMemoryBlock m_unknown176;
     SMemoryBlock m_unknown208;
     SMemoryBlock m_layerBlocks[LAYER_COUNT];
@@ -63,9 +67,9 @@ struct SDbmHeader {
     SMemoryBlock m_unknown1140;
     SMemoryBlock m_unknown1172;
     SFontBlocks m_fonts[FONT_COUNT];
-    SFontRange m_fontRanges[FONT_COUNT];
-    short m_fontCount;
-    short m_rangeCount;
+    SGroupLayers m_groupLayers[FONT_COUNT];
+    short m_layer4State;
+    short m_unknown14006;
     int m_unknown14008;
     SMemoryBlock m_unknown14012;
     SMemoryBlock m_unknown14044;
@@ -101,7 +105,10 @@ struct SDbmData {
     SMemoryBlock m_feBlock;
     SMemoryBlock m_unknown14344[2];
     SMemoryBlock m_temporaryBlock;
-    SMemoryBlock m_unknown14440[26];
+    SMemoryBlock m_walkBlock;
+    SMemoryBlock m_unknown14472[21];
+    SMemoryBlock m_poiBlock;
+    SMemoryBlock m_unknown15176[3];
     char m_unknown15272[8];
     short m_nextSector;
     SCachedSector m_sectors[SECTOR_COUNT];

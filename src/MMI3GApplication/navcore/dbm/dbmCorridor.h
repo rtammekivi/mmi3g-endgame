@@ -50,6 +50,7 @@ struct SNavState {
     int m_jobStatus;
     char m_unknown228[16];
     short m_startFe;
+    SAreaList m_startFes;
 };
 
 extern SNavState s_navState __asm__("d_09d22aa4");

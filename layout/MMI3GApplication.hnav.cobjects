@@ -8620,6 +8620,7 @@ split src/MMI3GApplication/navcore/kdv/kdvSortOrder.cc
 split src/MMI3GApplication/navcore/kdv/kdvNameSearch.cc
 split src/MMI3GApplication/navcore/kdv/rtlSections.cc
 split src/MMI3GApplication/navcore/kdv/kdvTripTrace.cc
+split src/MMI3GApplication/navcore/kdv/CBlockMessage.cc
 split src/MMI3GApplication/navcore/dbm/dbmCorridorLoader.cc
 split src/MMI3GApplication/navcore/dbm/dbmCorridorRoute.cc
 split src/MMI3GApplication/navcore/dbm/dbmCorridorUpdate.cc
@@ -8640,6 +8641,10 @@ split src/MMI3GApplication/navcore/dbm/dbmBlockIterator.cc
 split src/MMI3GApplication/navcore/dbm/dbmCollection.cc
 split src/MMI3GApplication/navcore/dbm/dbmLoadFe.cc
 split src/MMI3GApplication/navcore/dbm/dbmRelocatedChain.cc
+split src/MMI3GApplication/navcore/dbm/dbmBlockRelease.cc
+split src/MMI3GApplication/navcore/dbm/dbmFeDistance.cc
+split src/MMI3GApplication/navcore/dbm/dbmLayers.cc
+split src/MMI3GApplication/navcore/dbm/dbmLayerWalk.cc
 split src/MMI3GApplication/navcore/mmi/CMmiDataSupplierVect.cc
 split src/MMI3GApplication/navcore/mmi/mmiNameLanguage.cc
 split src/MMI3GApplication/navcore/mmi/mmiNames.cc
@@ -8647,6 +8652,10 @@ split src/MMI3GApplication/navcore/mmi/mmiPositions.cc
 split src/MMI3GApplication/navcore/mmi/mmiVectorBox.cc
 split src/MMI3GApplication/navcore/mmi/mmiWayCosts.cc
 split src/MMI3GApplication/navcore/mmi/mmiNameCosts.cc
+split src/MMI3GApplication/navcore/mmi/mmiGroupNames.cc
+split src/MMI3GApplication/navcore/mmi/mmiNearestWayNames.cc
+split src/MMI3GApplication/navcore/mmi/mmiNearestListName.cc
+split src/MMI3GApplication/navcore/mmi/mmiHouseNumbers.cc
 split src/MMI3GApplication/navcore/names/countryCapitals.cc
 split src/MMI3GApplication/navcore/names/navNote.cc
 split src/MMI3GApplication/navcore/names/navNoteText.cc

@@ -11,7 +11,8 @@ struct SMemoryBlock {
     char m_isLocked;
     unsigned char m_type;
     short m_area;
-    char m_unknown28[4];
+    short m_unknown28;
+    char m_unknown30[2];
 };
 
 struct SMemoryChain {
