@@ -5,6 +5,7 @@
 
 #define CHBLIST_CTOR_OUT_OF_LINE
 #include "CHBList.h"
+#include "CGLayerInfo.h"
 #include "CHBTrace.h"
 #include "CGSceneryTileLists.h"
 
@@ -25,7 +26,16 @@ private:
 template <class T> class TGReference {
 public:
     TGReference() : m_object(0) {}
-    TGReference(T *object) : m_object(object) { m_object->addReference(); }
+    TGReference(T *object) : m_object(object)
+    {
+        if (object)
+            object->addReference();
+    }
+    TGReference(const TGReference &other) : m_object(other.m_object)
+    {
+        if (m_object)
+            m_object->addReference();
+    }
     ~TGReference()
     {
         if (m_object)
@@ -116,6 +126,7 @@ public:
     ~CGTile();
     static CScreenRect emptyBounds() __asm__("FUN_09262fb8");
     int isReleasable() const __asm__("FUN_09262d88");
+    void addReference() { m_references++; }
     void release() __asm__("FUN_09262e50");
     void releaseExternal() __asm__("FUN_09263224");
     unsigned long long id() const { return m_id; }
@@ -145,15 +156,6 @@ private:
 typedef TGReference<CGTile> CGTilePointer;
 typedef CHBList<CGTilePointer> CGTileList;
 
-struct CGScaleRange {
-    int minScale() const { return m_minScale; }
-    int maxScale() const { return m_maxScale; }
-
-    int m_id;
-    int m_values[5];
-    int m_minScale;
-    int m_maxScale;
-};
 
 struct CGTileGrid {
     CGTileGrid(const CGTileGrid &other)
@@ -172,45 +174,57 @@ struct CGTileGrid {
     char m_type;
 };
 
-struct CGLayerDescription : public CGScaleRange {
+class IGLayerSource;
+
+struct CGLayerDescription {
+    CGLayerDescription(IGLayerSource *source);
+    ~CGLayerDescription();
     int id() const { return m_id; }
     int type() const { return m_type; }
+    int dataSet() const { return m_dataSet; }
+    int minScale() const { return m_tile.m_minimumScale; }
+    int maxScale() const { return m_tile.m_maximumScale; }
 
-    int m_reserved[17];
+    int m_id;
+    CGTileLayer m_tile;
     int m_type;
     int m_dataSet;
     CGTileGrid m_grid;
     int m_level;
 };
 
+class CGTile;
+struct CGArea;
+struct SGContainerElement;
+
 class IGTileLayer {
 public:
-    virtual void slot0();
-    virtual void slot1();
+    IGTileLayer();
+    virtual ~IGTileLayer();
     virtual void addReference();
-    virtual void slot3();
+    virtual void addObjectReference();
     virtual void release();
-    virtual void slot5();
-    virtual void slot6();
-    virtual void slot7();
-    virtual void slot8();
-    virtual void slot9();
+    virtual void releaseObject();
+    virtual void requestArea(const CGArea &area, const CGArea &drawArea, int scale, int isUpdate);
+    virtual void setTilesInArea(const CHBList<SGContainerElement> &tiles);
+    virtual void setDummyTilesInArea();
+    virtual void addTile(const TGReference<CGTile> &tile, const unsigned long long &outdated, int mode);
     virtual int id();
     virtual int isInScale(int scale);
     virtual int dataType();
     virtual const CGLayerDescription *description();
     virtual void cancelUpdate();
-    virtual void slot15();
-    virtual void slot16();
+    virtual void tileUpdateDone(class CGTileUpdate *update, int isTileUpdate);
+    virtual void areaUpdateDone(int isSuccessful);
     virtual int isValid();
     virtual void collectTiles(CGTileList &tiles);
     virtual void removeTiles();
-    virtual void slot20();
+    virtual void setObsolete();
     virtual int isObsolete();
     virtual void setZoomLevel(const int &level);
     virtual unsigned zoomLevel();
     virtual void setPitchAngle(const int &angle);
-    virtual void slot25();
+    virtual int pitchAngle();
     virtual int isDiscarded();
 };
 
@@ -234,7 +248,7 @@ public:
     virtual void slot7();
     virtual void slot8();
     virtual void *layerDescriptions();
-    virtual void slot10();
+    virtual const struct CGLayerChange *lastChange();
     virtual void addListener(unsigned layer, IGHydraClientEvents *listener);
     virtual void removeListener(unsigned layer, IGHydraClientEvents *listener);
     virtual const void *statistics();
@@ -363,8 +377,8 @@ public:
     virtual void slot9();
     virtual void slot10();
     virtual void slot11();
-    virtual void slot12();
-    virtual void slot13();
+    virtual void tilesRequested(const CGTileLayerPointer &layer);
+    virtual void layerUpdated(const CGTileLayerPointer &layer, int isUpdated);
     virtual void tilesUpdated(const CGTileLayerPointer &layer);
 };
 

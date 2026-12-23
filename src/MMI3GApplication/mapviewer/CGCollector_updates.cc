@@ -1,4 +1,4 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fcheck-new -fno-implicit-templates -Isrc/MMI3GApplication/hb */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fcheck-new -fno-implicit-templates -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/hydra */
 /* asmtree-syms: memset=0x0804b7cc _ZN14CGListenerListI13IGLayerUpdateE6removeERKPS0_=0x0807bf28 _ZNK14CGListenerListI14IGTileConsumerE2atEi=0x0805f3e4 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN7CHBListI11TGReferenceI11IGTileLayerEEixEi=0x0925be50 _ZNK7CHBListI11TGReferenceI11IGTileLayerEEixEi=0x0925c634 _ZN7CHBListI11TGReferenceI11IGTileLayerEE6insertEiiPKS2_=0x0925cb5c _ZN7CHBListI11TGReferenceI11IGTileLayerEE6removeEii=0x0925c974 _ZN7CHBListI11TGReferenceI11IGTileLayerEE6resizeEiRKS2_=0x0925d670 _ZN7CHBListI11TGReferenceI11IGTileLayerEE7squeezeEv=0x0925bd9c _ZN7CHBListI11TGReferenceI11IGTileLayerEEC1Ei=0x0925bbdc _ZN7CHBListI11TGReferenceI11IGTileLayerEED1Ev=0x0925b2b0 _ZN7CHBListI11TGReferenceI6CGTileEEC1Ev=0x0925d70c _ZN7CHBListI11TGReferenceI6CGTileEED1Ev=0x0925d724 _ZNK7CHBListIP18CGLayerDescriptionEixEi=0x0807193c _ZN7CHBListIP18CGLayerDescriptionEixEi=0x0807193c */
 #include "CGCollector.h"
 
@@ -283,7 +283,7 @@ void CGCollector::handleErrors(const CGTileLayerList &failed)
         const CGTileLayerPointer &layer = failed[i];
         int k = descriptions.count();
         while (--k != -1) {
-            if (layer->id() == descriptions[k]->m_values[0]) {
+            if (layer->id() == descriptions[k]->m_tile.m_0) {
                 int j = m_pendingLayers.count();
                 while (--j != -1) {
                     if (layer->id() == m_pendingLayers[j]->id()) {

@@ -1,4 +1,4 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fcheck-new -fno-implicit-templates -Isrc/MMI3GApplication/hb */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fcheck-new -fno-implicit-templates -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/hydra */
 /* asmtree-syms: _ZN7CHBListI17CGSceneryMapPointEC1Ei=0x08d36118 _ZN7CHBListI17CGSceneryMapPointE6insertEiiPKS0_=0x08d176d8 __divdi3_i4=0x0804ab70 _ZN7CHBListI12CScreenPointEixEi=0x08d136b0 _ZNK7CHBListI12CScreenPointEixEi=0x08d133ec */
 #include "CGCollector.h"
 
