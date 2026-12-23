@@ -5,6 +5,8 @@
 #include "CGMapName.h"
 
 class CGMapNameShape;
+class CGMapNameTileSource;
+struct SGMapNameShapePoint;
 
 class CGMapNameAreaText {
 public:
@@ -18,6 +20,17 @@ public:
 struct SGMapNameTileHandle {
     SGMapNameTileHandle() : m_low(0), m_high(0) {}
     int isNull() const { return !m_low && !m_high; }
+    SGMapNamePoint &position() { return *(SGMapNamePoint *)this; }
+    void set(unsigned low, unsigned high)
+    {
+        m_low = low;
+        m_high = high;
+    }
+    void clear()
+    {
+        m_low = 0;
+        m_high = 0;
+    }
 
     unsigned m_low;
     unsigned m_high;
@@ -59,6 +72,10 @@ public:
     virtual int releaseImages(CGMapNameContext *view, const SGMapNamePoint &offset, CGMapNameDrawContext *context, void *target, int mode) __asm__("FUN_0929ed98");
     void set(SGMapNameAreaSource *source) __asm__("FUN_0929eb08");
     void releaseWithoutTile(CGMapNameDrawContext *context) __asm__("FUN_0929eb88");
+    int update(CGMapNameContext *view, CGMapNameDrawContext *context, unsigned flags, int mode) __asm__("FUN_0929f830");
+    int addElements(CGMapNameContext *view, CGMapNameTileSource *source, int mode) __asm__("FUN_0929f654");
+    void addElement(CGMapNameContext *view, const SGMapNamePoint &margin, const SGMapNamePoint *triangle) __asm__("FUN_0929f010");
+    void addPoints(CGMapNameContext *view, const SGMapNameShapePoint *points, unsigned short count) __asm__("FUN_0929f1fc");
     void removeEmpty() __asm__("FUN_0929ec14");
     int releaseOutside(CGMapNameContext *view, CGMapNameDrawContext *context, int mode) __asm__("FUN_0929ec80");
 

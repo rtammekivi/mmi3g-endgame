@@ -36,6 +36,8 @@ struct SGFaceVertex {
 };
 
 struct SGTextureArea {
+    SGTextureArea(float left, float right, float top, float bottom) : m_left(left), m_right(right), m_top(top), m_bottom(bottom) {}
+
     float m_left;
     float m_right;
     float m_top;
@@ -61,17 +63,19 @@ void setFaceVertices(SGFaceVertex *vertices, const CGFaceTexture &texture, const
         hbAssertFailed(807, texturedFaceFile);
         return;
     }
-    SGTextureArea area;
-    area.m_left = (texture.m_x + 0.5f) / textureWidth;
-    area.m_right = (texture.m_x + texture.m_width - 0.5f) / textureWidth;
-    area.m_top = (texture.m_y + 0.5f) / textureHeight;
-    area.m_bottom = (texture.m_y + texture.m_height - 0.5f) / textureHeight;
-    vertices[0].set(bottomLeft, area.m_left, area.m_bottom, color);
-    vertices[1].set(bottomRight, area.m_right, area.m_bottom, color);
-    vertices[2].set(topRight, area.m_right, area.m_top, color);
-    vertices[3].set(topLeft, area.m_left, area.m_top, color);
+    SGTextureArea area((texture.m_x + 0.5f) / textureWidth, (texture.m_x + texture.m_width - 0.5f) / textureWidth,
+                       (texture.m_y + 0.5f) / textureHeight, (texture.m_y + texture.m_height - 0.5f) / textureHeight);
+    vertices->set(bottomLeft, area.m_left, area.m_bottom, color);
+    vertices++;
+    vertices->set(bottomRight, area.m_right, area.m_bottom, color);
+    vertices++;
+    vertices->set(topRight, area.m_right, area.m_top, color);
+    vertices++;
+    vertices->set(topLeft, area.m_left, area.m_top, color);
     if (isTriangles) {
-        vertices[4].set(bottomLeft, area.m_left, area.m_bottom, color);
-        vertices[5].set(topRight, area.m_right, area.m_top, color);
+        vertices++;
+        vertices->set(bottomLeft, area.m_left, area.m_bottom, color);
+        vertices++;
+        vertices->set(topRight, area.m_right, area.m_top, color);
     }
 }
