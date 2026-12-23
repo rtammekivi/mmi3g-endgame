@@ -9812,6 +9812,7 @@ split src/MMI3GApplication/mapviewer/CGTexturedFace_shadowTexture.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnelMgr_drawAll.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnelMgr_passed.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnelMgr_removeBrunnels.cc
+split src/MMI3GApplication/mapviewer/CG3DBrunnelMgr_addRoutePart.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnelMgr_removeSegments.cc
 split src/MMI3GApplication/mapviewer/CGLandmarkIconsStore_addIcons.cc
 split src/MMI3GApplication/mapviewer/CGLandmarkIconsStore_pictures.cc
