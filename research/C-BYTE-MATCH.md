@@ -10431,3 +10431,12 @@ from the final code.
   block at the very end): each failure sets the result and returns the variable, `sl = NULL; return sl;`, not `return
   NULL`. An argument tested in its own register while a second copy is used after it (`mov r4,r8`, `mov r4,r10`) is a
   local `sl = loop` with the test on the parameter (multicored `sloop_init`).
+- `a || n == 0` as two branches in the firmware, ours one test (`movt`, `or`, `tst`): fold evaluates the right side
+  unconditionally when both its operands are simple (a local and a constant). The firmware's counter is not a plain
+  local: a member of a local struct (`struct { int n; } active`) keeps the short circuit and still lives in a register.
+  With the right side a memory test (`n == 0 || (p->flags & BIT)`) nothing is merged, but the order is the other one.
+- Of two locals initialised to 0, cse uses the one that lives longer as the zero in later compares: put the arm with
+  the last use of the wanted one later in the source (`if (fd < 0) {...} else {loop over i}`).
+- `xor #1,r0`, `and #1,r0`, `tst r0,r0` for a clear bit: `((flags >> 25) & 1) == 0`, not `!(flags & 0x2000000)`.
+- `ccmatch.sh` does not compare relocation targets: a wrong callee or global in an otherwise identical function shows
+  only in `<binary>-verify`; `cmp -l` against the firmware file then gives the pool entry.

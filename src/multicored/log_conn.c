@@ -142,6 +142,51 @@ int log_check_conns(logfile_t *log, char *started)
     return n;
 }
 
+int log_check_open(logfile_t *log)
+{
+    unsigned int i = 0;
+    struct {
+        int n;
+    } active = { 0 };
+
+    if (log->flags & 0x1000000)
+        return -1;
+    for (i = 0; i < mc_config.nconns; i++) {
+        if (mc_config.conns[i]->file_state & 2)
+            active.n++;
+    }
+    if (log->fd < 0) {
+        if (active.n != 0) {
+            if ((mc_config_flags & 0x4000) && ((log->flags >> 25) & 1) == 0)
+                return -1;
+            if (log_wanted == NULL)
+                return -1;
+            if (log_open(log, log_wanted, log_size) < 0) {
+                if (log->flags & 0x2000000)
+                    mc_print(0, "log_open FAILED\n");
+                return -1;
+            }
+        }
+    } else {
+        if ((log->flags & 0x4000000) || active.n == 0) {
+            for (i = 0; i < mc_config.nconns; i++)
+                log_conn_end(log, i, "DIAG_CONN_FILE unset");
+            log_write_block(log);
+            log_index_write(log);
+            log_close(log);
+        }
+        if (log->flags & 0x4000000) {
+            log_move_old(log);
+            return log->fd;
+        }
+    }
+    if (mc_config_flags & 0x4000) {
+        MC_DEBUG(2, 0x20000, "log is open, but waiting, flags %04x ...\n", mc_config_flags);
+        return -1;
+    }
+    return log->fd;
+}
+
 void clock_time_after(struct timespec *ts, unsigned int nsec)
 {
     unsigned int left;
