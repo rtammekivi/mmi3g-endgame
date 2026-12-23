@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: __fpscr_values=0x09a61230 _Znwj=0x0807e738 _ZdlPv=0x0807e414 _ZN15SGMapLineStylesC2Ev=0x09336a00 _ZN14SGGRLevelRangeC1Ev=0x092b2040 _ZN16CGGRTextureImageC1Eiii=0x092cf0a0 _ZN16CGGRTextureImageD1Ev=0x092cf0cc _ZN14CGMapLineFlagsD1Ev=0x0926a286 _ZN14CGMapLineRangeD1Ev=0x0926a294 */
+/* asmtree-syms: _ZN13CGGRLineStyleC1Ev=0x092d2478 _ZN13CGGRLineStyleD1Ev=0x092d23f4 __fpscr_values=0x09a61230 _Znwj=0x0807e738 _ZdlPv=0x0807e414 _ZN15SGMapLineStylesC2Ev=0x09336a00 _ZN14SGGRLevelRangeC1Ev=0x092b2040 _ZN16CGGRTextureImageC1Eiii=0x092cf0a0 _ZN16CGGRTextureImageD1Ev=0x092cf0cc _ZN14CGMapLineFlagsD1Ev=0x0926a286 _ZN14CGMapLineRangeD1Ev=0x0926a294 */
 #include "CGGRLineStyle.h"
 
 static inline int maximum(int a, int b)
@@ -118,8 +118,10 @@ void CGGRLineStyle::prepareTexture(int device, int index)
 CGGRLineStyle::~CGGRLineStyle()
 {
     for (int i = 0; i < LineCount; i++) {
-        delete m_textures[i];
-        m_textures[i] = 0;
+        if (m_textures[i]) {
+            delete m_textures[i];
+            m_textures[i] = 0;
+        }
     }
 }
 
