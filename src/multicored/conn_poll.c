@@ -29,6 +29,42 @@ static inline int conn_open(conn_t *conn)
     return !(conn->flags & 0x400);
 }
 
+int cb_receive(mc_config_t *config, conn_socket_t *sock)
+{
+    char buf[0x1000];
+    conn_t *conn;
+    int n = -1;
+
+    if (config == NULL || sock == NULL)
+        return -1;
+    if (sock->conn != NULL) {
+        conn = sock->conn;
+        if (conn->flags & 0x400) {
+            conn->flags |= 0x800;
+            return 0;
+        }
+        n = read(sock->fd, buf, sizeof(buf));
+        if (n == 0) {
+            if (!sock->closing)
+                return 0;
+            mc_print(0, "closing connection %s (receive), fd %d : closed by peer\n", conn->desc->name, sock->fd);
+            conn_close(conn, 0x800);
+            return 0;
+        }
+        if (n < 0) {
+            if (errno == EINTR || errno == EAGAIN)
+                return 0;
+            mc_print(0, "closing connection %s (receive), fd %d : %s\n", conn->desc->name, sock->fd, strerror(errno));
+            conn_close(conn, 0x800);
+            return -1;
+        }
+        conn->last_receive = mc_time_ms();
+        MC_DEBUG(2, 0x20, "conn 0x%08x multi 0x%08x buff 0x%08x nbytes %d\n", conn, conn->multicons, buf, n);
+        conn_demux(conn, buf, n);
+    }
+    return n;
+}
+
 int cb_closed(mc_config_t *config, conn_socket_t *sock)
 {
     conn_t *conn;
