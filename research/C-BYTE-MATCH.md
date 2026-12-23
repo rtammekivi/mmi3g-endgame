@@ -9987,3 +9987,13 @@ from the final code.
 - **Which of two masks is loaded once and which for every use** (`mov #15,r2` once, `mov.w 0xf0` three times): the
   statement order. `x10 = (x & 0xf0) >> 4; x1 = x & 15;` per value gave the firmware's loads, all ones digits first
   and all tens after gave the opposite (same function).
+- **The first byte of a big-endian pair loaded through the pointer itself and the second through a `p + 1` copy**
+  (`mov.b @r12,r6; mov r12,r1; add #1,r1; mov.b @r1,r1`) where ours post-increments a copy: `a | b << 8` expands the
+  shifted operand first, so the source is `p[1] | p[0] << 8` (MMI3GApplication `CIRCPresCtrl::processResponse`).
+- **A division by a constant as a `__udivsi3_i4` call**: the divisor is a variable set to the constant
+  (`unsigned sizeOneBlock = 11; count = length / sizeOneBlock;`) that is also passed to a call (same function).
+- **`extu.b` after `movt; movt; or`** for `(a == 1) | (a == 16)` in a condition: a `bool` local assigned from the `||`
+  form and tested gives the plain `or; tst` (MMI3GApplication `CHBEZUIObserver::preCallback`).
+- **A draft whose callees have no address names**: when the code already lines up, pair the literal loads of the
+  listing with the draft's own `.long` symbols in order (aligned on the known ones) to get the addresses for
+  `asmtree-syms`.
