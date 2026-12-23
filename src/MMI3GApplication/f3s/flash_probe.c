@@ -1,4 +1,5 @@
 /* asmtree-cflags: -gcc=2.95 -qnx -O1 -fno-delayed-branch -nopad */
+/* asmtree-syms: flashcfg_setup=0x089f7020 */
 #include "f3s_mtd.h"
 
 int f3s_flash_probe(f3s_access_t *access, f3s_flash_t **flash_ptr, f3s_dbase_t *dbase)

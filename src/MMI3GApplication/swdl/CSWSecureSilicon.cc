@@ -53,7 +53,7 @@ void *copyMemory(void *to, const void *from, unsigned size) __asm__("FUN_0804991
 DIR *openDirectory(const char *path) __asm__("FUN_086e8e54");
 dirent *readDirectory(DIR *directory) __asm__("FUN_08049f4c");
 int closeDirectory(DIR *directory) __asm__("FUN_086e8f84");
-void prepareFlash() __asm__("FUN_089f7020");
+void flashcfg_setup() __asm__("FUN_089f7020");
 void *fillMemory(void *memory, int value, unsigned size) __asm__("FUN_0804b7cc");
 void *mapDevice(void *address, unsigned size, int protection, int flags, long long physical) __asm__("FUN_0804b120");
 
@@ -278,7 +278,7 @@ bool CSWSecureSilicon::map(CHBString &error)
     s_geometry.m_chipWidth = info.m_chipWidth;
     s_geometry.m_interleave = info.m_interleave;
     s_geometry.m_total = s_geometry.m_width;
-    prepareFlash();
+    flashcfg_setup();
     m_size = info.m_size > 0x40000 ? 0x40000 : info.m_size;
     m_memory = static_cast<char *>(mapDevice(0, m_size, 0xb00, 0, info.m_address));
     if (m_memory == reinterpret_cast<char *>(-1)) {
