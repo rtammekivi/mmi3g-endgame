@@ -9,7 +9,7 @@ typedef struct {
 typedef __builtin_va_list va_list;
 
 extern const char g_empty[] __attribute__((visibility("hidden")));
-extern const char g_unknown_id[] __asm__("d_0003469c") __attribute__((visibility("hidden")));
+extern const char g_unknown_id[] __attribute__((visibility("hidden")));
 int sseSetData(SSE *h, int id, void *buf, int size, void *e);
 
 int sseSetParam(SSE *h, unsigned int id, ...)

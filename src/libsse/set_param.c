@@ -42,7 +42,7 @@ typedef struct {
     void *f2b4;
 } O;
 
-extern int set_global_param(O *, int, int, int, const void *) __asm__("FUN_00005eb4");
+extern int set_global_param(O *, int, int, int, const void *);
 extern int set_range_param(void *, int, int, const void *), set_reduction_param(void *, int, int, const void *),
     set_delay_param(void *, int, int, const void *),
     set_level_pair(void *, int, int, const void *),

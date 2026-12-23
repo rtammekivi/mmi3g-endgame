@@ -40,6 +40,9 @@ typedef struct {
 } O;
 
 extern char *StarRec_PAL_strncpy(char *, const char *, unsigned);
+
+const char g_no_aec[] __attribute__((visibility("hidden"))) = "Acoustic echo cancellation module is not initialized";
+
 extern int get_global_param(O *, int, int, void *, void *);
 extern int get_range_param(void *, int, void *, void *),
     get_reduction_param(void *, int, void *, void *),
@@ -69,7 +72,7 @@ int get_param(O *ctx, const int idx, int channel, void *size, void *buf)
                 ret = get_range_param(ctx->f28c, idx, size, buf);
             else {
                 ret = 0x102;
-                StarRec_PAL_strncpy(ctx->msg, "Acoustic echo cancellation module is not initialized", 200);
+                StarRec_PAL_strncpy(ctx->msg, g_no_aec, 200);
             }
             break;
         case 0x3000:
