@@ -220,12 +220,6 @@ generated from the firmware file.
   pool->head) prev->next = cur; else pool->head = cur; }` (the `cmp/eq` operand order needs `last != pool->head`);
   pinning `cur` to `r2` or `last` to `r9` and a barrier on the `cur` copy did not reorder the two copies.
 - `FUN_00038cb4` (pool post, calloc 12, calls `FUN_000384e4`): 4 bytes; original `mov.l r9,@r0` precedes `mov r0,r5`. Field store orders, `item->a0 = ret`, a block-local pointer copy for the stores, a memory clobber and an `__asm__ ("" : "+r" (item))` before the push do not move the copy behind the first store.
-- `FUN_000376f4` (pool add waiter, `(arg, owner)`): `arg == NULL || o == NULL` (`movt`/`or` flag reused as the zero
-  for `w->a0`), `p = o->pool` and `p->active` (`@40`) guards, `calloc(1, 12)`, push on `p->waiters` (`@52`) under
-  `p->mutex` (`@48`), then `SemaSignal(p->sema)` (`@44`) even when the calloc failed. Declared `int` with no `return`
-  it keeps the final call (a `void` one is a sibcall), 12 halfwords: pool and waiter registers swapped (ours
-  `r8`/`r9`, original `r9`/`r8`); pinning the pool to `r9` fixes them but loads `p->mutex` into `r1` and copies it
-  (41), pinning the waiter, initialisers, declaration order and a barrier on the pool do not help.
 - `FUN_0000e1b8` (`csv field`, calls `FUN_0000e0f8(o, prefix, key, outA, outB)`, then walks `*outA` for the `idx`-th
   comma separated field and returns it through `outA`/`outB`): the draft with a `done` flag has the right blocks but `ret`
   sits in `r5` and the counters in `r4`/`r9`, where ours put them in callee-saved registers; the original's `*pp = NULL;
