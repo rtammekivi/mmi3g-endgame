@@ -185,6 +185,8 @@ public:
     void writeOutlines(struct FILE *file, CGMapNameContext *view) __asm__("FUN_09296550");
     int placeCentered(CGMapNameContext *view, SGMapNameLineElement *element, int unused, const SGMapNamePoint &from, const SGMapNamePoint &to)
         __asm__("FUN_09294cf4");
+    int moveLetters(CGMapNameContext *view, const SGMapNamePoint &position, const SGMapNameSize &size, const SGMapNamePoint &target,
+                    const SGMapNamePoint &origin, SGMapNameLineElement *&element, SGMapNameLetter *&letters) __asm__("FUN_09296718");
     void updateScale(const SGMapNameLineFont *font) __asm__("FUN_09295b14");
 
 private:

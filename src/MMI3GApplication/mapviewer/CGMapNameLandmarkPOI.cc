@@ -5,7 +5,7 @@
 
 CGMapNameLandmarkPOI::~CGMapNameLandmarkPOI()
 {
-    m_landmark = 0;
+    m_store = 0;
 }
 
 void CGMapNameLandmarkPOI::set(CGMapNameContext *view, const SGMapNameSource &source)
@@ -14,8 +14,8 @@ void CGMapNameLandmarkPOI::set(CGMapNameContext *view, const SGMapNameSource &so
     m_state = StateHidden;
     m_position = m_geoPosition = source.m_position;
     view->toDisplay(m_position);
-    m_image = source.m_image;
-    m_landmark = source.m_label;
+    m_landmark = source.m_image;
+    m_store = static_cast<CGMapLandmarkStore *>(source.m_label);
 }
 
 void CGMapNameLandmarkPOI::resetImages(CGMapNameDrawContext *context)
