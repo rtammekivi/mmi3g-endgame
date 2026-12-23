@@ -82,6 +82,7 @@ object ring_convolve .text 0001363c 000136f8
 object scale_ring .text 000136f8 000137bc
 object clip_shorts .text 000137bc 0001386c
 object init_types_dispatch .text 00013a5c 00013da4
+object filter_release .text 00013da4 00013f64
 object reset_levels .text 00013f64 00014164
 object call_17b60 .text 000140e8 00014164
 object export_thresholds .text 00014d20 00014e20
@@ -244,6 +245,7 @@ object adapt_params .text 0002b438 0002b520
 object release_obj7 .text 0002bd50 0002be48
 object nearest .text 0002be48 0002bec8
 object init_types_multi .text 0002d174 0002d444
+object export_rates .text 0002d444 0002d540
 object release_obj13 .text 0002d540 0002d66c
 object reset_filter .text 0002d66c 0002d714
 object get_gain_param .text 0002df48 0002e214

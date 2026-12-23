@@ -25,7 +25,7 @@ extern int ex_1386c(void *h, void *o, int k) __asm__("FUN_0001386c");
 extern int export_rate_pair(void *h, void *o);
 extern int ex_2b14c(void *h, void *o) __asm__("FUN_0002b14c");
 extern int ex_1ad68(void *h, void *o) __asm__("FUN_0001ad68");
-extern int ex_2d444(void *h, void *o) __asm__("FUN_0002d444");
+extern int export_rates(void *h, void *o);
 
 int export_all(Cfg *h, char *o)
 {
@@ -71,6 +71,6 @@ int export_all(Cfg *h, char *o)
     if (r == 0 && h->b[11] != 1)
         r = ex_1ad68(h, o + 0x56c);
     if (r == 0 && h->se8 != 0)
-        r = ex_2d444(h, o + 0x50c);
+        r = export_rates(h, o + 0x50c);
     return r;
 }
