@@ -913,6 +913,7 @@
 080b2898 src/SSSProcess/starrec/seg_UpdateThreshold.c
 080b2920 src/SSSProcess/starrec/seg_CheckSpeechStart.c
 080b29a0 src/SSSProcess/starrec/seg_AddSpeechFrame.c
+080b2a00 src/SSSProcess/starrec/seg_ProcessFrame.c
 080b2d94 src/SSSProcess/starrec/seg_NextIndex.c
 080b2db4 src/SSSProcess/starrec/seg_CountLevels.c
 080b3308 src/SSSProcess/srec/Srec_001.c
