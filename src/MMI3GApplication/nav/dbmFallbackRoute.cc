@@ -34,6 +34,10 @@ extern const char offRouteLock[] __asm__("d_09894544");
 extern const char ltSetFallbackRoutePhaseText[] __asm__("s_09894324");
 extern const char ltSetFallbackRouteNullText[] __asm__("s_09894344");
 extern const char ltFreeFallbackRouteNr1Text[] __asm__("s_09894368");
+extern const char ltAllocFallbackRouteNr1Text[] __asm__("s_09894390");
+extern const char ltInitFallbackRouteNullText[] __asm__("s_098943b8");
+extern const char ltInitFallbackRouteNoText[] __asm__("s_098943e0");
+extern const char ltInitFallbackRouteNoText2[] __asm__("s_09894400");
 extern const char acdbmRemoveLayer1234OffText[] __asm__("s_0989447c");
 extern const char removeL234OffRouteUnknownText[] __asm__("s_098944b8");
 extern const char freeForCorridorLayer1234Text[] __asm__("s_098944e8");
@@ -80,6 +84,71 @@ void freeFallbackRoute()
     }
     fallbackRoute.m_way = 0;
     fallbackRoute.m_phase = FALLBACK_NONE;
+}
+
+inline int allocateFallback(SFallbackRoute *route)
+{
+    SMemoryBlock *block = &navDatabase->m_fallback;
+    initFallbackBlock(block);
+    dropChecksum(block);
+    route->m_block = block;
+    if (block->m_id || block->m_part)
+        navTrace(navError, ltAllocFallbackRouteNr1Text, block->m_id, block->m_part);
+    block->m_id = 1;
+    block->m_part = 1;
+    resetData(block);
+    return FALLBACK_ALLOCATED;
+}
+
+inline int initFallback(SFallbackRoute *route)
+{
+    CWayStream *way = route->m_way;
+    int previous = -2;
+    SMemoryBlock *block = route->m_block;
+    if (!block) {
+        navTrace(navError, ltInitFallbackRouteNullText);
+        return FALLBACK_READY;
+    }
+    if (!isXacLoaded) {
+        navTrace(navError, ltInitFallbackRouteNoText);
+        return FALLBACK_READY;
+    }
+    int count = xacHeader->m_chunkCount;
+    if (!block->m_data || count > block->m_size) {
+        navTrace(navError, ltInitFallbackRouteNoText2);
+        return FALLBACK_READY;
+    }
+    memset(block->m_data, 127, count);
+    unsigned int link;
+    for (;;) {
+        link = navPathNextLink(way);
+        if (!link)
+            break;
+        int chunk = xacGetBlockChunk(link >> 16);
+        if (chunk != previous) {
+            previous = chunk;
+            setFallbackLevel(&fallbackRoute, chunk, 0);
+        }
+    }
+    return FALLBACK_READY;
+}
+
+SFallbackRoute *getFallbackRoute()
+{
+    SFallbackRoute *result = 0;
+    SFallbackRoute *newRoute = &fallbackRoute;
+    if (newRoute->m_phase == FALLBACK_SET) {
+        newRoute->m_phase = allocateFallback(newRoute);
+        result = &fallbackRoute;
+    }
+    SFallbackRoute *allocatedRoute = &fallbackRoute;
+    if (allocatedRoute->m_phase == FALLBACK_ALLOCATED) {
+        result = &fallbackRoute;
+        allocatedRoute->m_phase = initFallback(allocatedRoute);
+    }
+    if (fallbackRoute.m_phase == FALLBACK_READY)
+        result = &fallbackRoute;
+    return result;
 }
 
 inline unsigned char getFallbackLevel(const SFallbackRoute *route, int chunk)
