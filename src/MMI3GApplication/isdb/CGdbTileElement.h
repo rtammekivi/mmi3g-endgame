@@ -131,7 +131,7 @@ public:
     void open(const CGdbTileElementData *data) __asm__("FUN_09253334");
     void openTile(const CGdbTileData *data) __asm__("FUN_09253334");
     void setElement(const TGdbBagElement *element) __asm__("FUN_09253294");
-    int findNearestNode(int firstPoint, int lastPoint, int &x, int &y, CGdbDirection &direction, int &nodeIndex) __asm__("FUN_09251d10");
+    int findNearestNode(int firstPoint, int lastPoint, int &x, int &y, short &direction, int &nodeIndex) __asm__("FUN_09251d10");
     int findPrecisePosition(int x, int y, int nodeIndex, int *preciseX, int *preciseY) __asm__("FUN_0925211c");
     void start() __asm__("FUN_09250f4c");
     void close() __asm__("FUN_09253418");

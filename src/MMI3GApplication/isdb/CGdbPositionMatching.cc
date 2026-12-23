@@ -104,7 +104,7 @@ int CGdb::matchPosition(const TGdbRefFinderLine &line, short level, int &x, int 
         CGdbDirection nearestDirection;
         nearestDirection.m_angle = oldDirection;
         int nodeIndex;
-        int distance = geometry.findNearestNode(reference.getFirstPoint(), reference.getLastPoint(), nearestX, nearestY, nearestDirection, nodeIndex);
+        int distance = geometry.findNearestNode(reference.getFirstPoint(), reference.getLastPoint(), nearestX, nearestY, nearestDirection.m_angle, nodeIndex);
         if (!(distance >= 0))
             GN_ASSERT(&traceMatchPosition, GnError, 1842, s_newDistance, (s_empty));
         if (distance < 0)
