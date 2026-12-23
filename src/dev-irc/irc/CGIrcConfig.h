@@ -67,6 +67,7 @@ public:
     void load(const char *fileName) __asm__("FUN_080673a0");
     int priority() __asm__("FUN_080674ec");
     const CHBString &value(const char *name, const CHBString &fallback) __asm__("FUN_08067520");
+    int value(const CHBString &name, int fallback) __asm__("FUN_08067508");
     const CHBString &value(const CHBString &name, const CHBString &fallback) __asm__("FUN_0806754c");
 
 private:

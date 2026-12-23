@@ -56,7 +56,7 @@ private:
 
 class CGIrcLogBase {
 public:
-    CGIrcLogBase(short type, int id, unsigned char flags);
+    CGIrcLogBase(unsigned short type, int id, unsigned char flags);
     virtual int decode(const unsigned char *data, int length) = 0;
     virtual int read(CGIrcStream &s) = 0;
     virtual int write(CGIrcStream &s) = 0;
@@ -79,7 +79,7 @@ public:
 
 private:
     CGIrcLogListenerList m_listeners;
-    short m_type;
+    unsigned short m_type;
     int m_id;
     unsigned char m_flags;
 };
@@ -285,10 +285,7 @@ template <class T> int CGIrcRingBuffer<T>::add(const T *e)
 
 template <class T> class CGIrcLog : public CGIrcLogBase {
 public:
-    CGIrcLog(short type, const CHBString &name, int size, const CHBString &fileName, unsigned char flags)
-        : CGIrcLogBase(type, T::s_logId, flags), m_buffer(name, size, fileName, ircFileNameFormat)
-    {
-    }
+    CGIrcLog(unsigned short type, const CHBString &name, int size, const CHBString &fileName, unsigned char flags);
     int decode(const unsigned char *data, int length);
     int read(CGIrcStream &s);
     int write(CGIrcStream &s);
@@ -303,6 +300,12 @@ public:
 
     CGIrcRingBuffer<T> m_buffer;
 };
+
+template <class T>
+CGIrcLog<T>::CGIrcLog(unsigned short type, const CHBString &name, int size, const CHBString &fileName, unsigned char flags)
+    : CGIrcLogBase(type, T::s_logId, flags), m_buffer(name, size, fileName, ircFileNameFormat)
+{
+}
 
 template <class T> int CGIrcLog<T>::write(CGIrcStream &s)
 {

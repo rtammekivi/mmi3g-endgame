@@ -13,6 +13,7 @@ split src/dev-irc/irc/CGIrcLogBase.cc
 split src/dev-irc/irc/CGIrcControlJob.cc
 split src/dev-irc/irc/CGIrcConfig.cc
 split src/dev-irc/irc/ircUtil.cc
+split src/dev-irc/irc/ircSetupLogs.cc
 split src/dev-irc/irc/CGIrcSLogFilterBase.cc
 split src/dev-irc/irc/ircDRIVEReader.cc
 split src/dev-irc/staticInitObjects.cc

@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-builtin -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/dev-irc/hb */
-/* asmtree-syms: _ZN12CGIrcLogBaseC2Esih=0x08061dbc _ZN20CGIrcLogListenerListC1Ev=0x08061d9c _ZTV12CGIrcLogBase=0x08071994 */
+/* asmtree-syms: _ZN12CGIrcLogBaseC2Etih=0x08061dbc _ZN20CGIrcLogListenerListC1Ev=0x08061d9c _ZTV12CGIrcLogBase=0x08071994 */
 extern const char ircSourceFile[] __asm__("s_08070534");
 
 #include "GIrcLogs.h"
@@ -23,7 +23,7 @@ int CGIrcLogBase::hasListener(CGIrcLogListener *listener) const
     return i != -1;
 }
 
-CGIrcLogBase::CGIrcLogBase(short type, int id, unsigned char flags) : m_type(type), m_id(id), m_flags(flags) {}
+CGIrcLogBase::CGIrcLogBase(unsigned short type, int id, unsigned char flags) : m_type(type), m_id(id), m_flags(flags) {}
 
 void CGIrcLogBase::removeListener(CGIrcLogListener *listener)
 {
