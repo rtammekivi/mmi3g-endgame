@@ -13,7 +13,7 @@ typedef struct SaveTracer {
     SaveObj *head;
 } SaveTracer;
 
-static const char kStar[] __attribute__((aligned(4))) = "*";
+const char kStar[] __asm__("d_000486f4") __attribute__((visibility("hidden"), aligned(4))) = "*";
 const char kMaxValue[] __asm__("d_000486f8") __attribute__((visibility("hidden"), aligned(4))) = "MaxValue";
 const char kMaxElemNo[] __asm__("d_00048704") __attribute__((visibility("hidden"), aligned(4))) = "MaxElemNo";
 const char kMaxElemValue[] __asm__("d_00048710") __attribute__((visibility("hidden"), aligned(4))) = "MaxElemValue";

@@ -1,7 +1,7 @@
 /* asmtree-cflags: -gcc=3.4 -Os -fno-gcse -fno-omit-frame-pointer */
 #include "lexfind.h"
 
-extern struct LexFile *LexFile_first __asm__("d_0817fe20");
+extern void *LexFile_first __asm__("d_0817fe20");
 
 int LexFile_Release(struct LexFile *file)
 {

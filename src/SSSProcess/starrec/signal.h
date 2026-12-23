@@ -1,17 +1,25 @@
+struct NodeScores {
+    int f0[11];
+    double scores[1];
+};
+
 struct PNetNode {
     int child;
     int next;
     int f8;
     int f12;
-    short f16;
+    unsigned short f16;
     short f18;
     int f20;
-    short f24;
+    unsigned short f24;
     short f26;
-    int f28;
+    struct NodeScores *scores;
     int first;
     int parent;
-    int f40[11];
+    unsigned short masks[10];
+    short counts[10];
+    short run;
+    unsigned short langs;
 };
 
 struct PNet {
@@ -33,6 +41,8 @@ struct PNet {
     int wordSize;
     int f104[27];
     int current;
+    int f216[7];
+    unsigned short masks[10];
 };
 
 struct PNetPath {

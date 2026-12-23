@@ -26,7 +26,7 @@ extern unsigned int StarRec_PAL_strlen(const char *s);
 extern int parse_name(const char *name, int *idx, int *channel);
 extern void set_error(SseHandle *h, int code);
 extern unsigned int table_lookup(int i);
-extern int write_value(void *buf, int elem, unsigned int count, char *out, int *size, int channels) __asm__("FUN_00020100");
+extern int write_value(void *buf, int elem, unsigned int count, char *out, int *size, int channels);
 const char g_scratch_small[] __attribute__((visibility("hidden"))) = "scratch buffer size is too small";
 static int get_param(SseHandle *h, int idx, int channel, unsigned int *size, void *buf);
 

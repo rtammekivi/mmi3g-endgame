@@ -285,6 +285,7 @@ object gcfchannel_sendctrlregf .text 0000d520 0000d7ac .rodata 0004006c 000402b0
 object gcfchannel_sendctrlrack .text 0000d7ac 0000da38 .rodata 000402b0 000404f0
 object iscore_checkheader .text 0000da38 0000dad4 .rodata 000404f0 000404fc
 object dynstring_readlines .text 0000dad4 0000db70 .rodata 000404fc 00040500
+object config_parseline .text 0000db70 0000de60 .rodata 00040500 00040504
 object cfg_formatline .text 0000de60 0000df2c .rodata 00040504 0004050c
 object list3_freeall .text 0000df2c 0000df90
 object keylist_find .text 0000df90 0000e050
@@ -299,6 +300,7 @@ object config_removesection .text 0000e6a0 0000e7bc
 object config_dropentry .text 0000e7bc 0000e980
 object config_removechain .text 0000e980 0000ea80
 object config_setstate .text 0000ea80 0000eb78
+object configmgr_loadstringarray .text 0000eb78 0000ede8 .rodata 0004050c 00040528
 object configmgr_loadfile .text 0000ede8 0000f0f0 .rodata 00040528 00040534
 object configmgr_get .text 0000f6f8 0000f938
 object configmgr_getvalueinteger .text 0000fba4 0000fca4
@@ -316,7 +318,10 @@ object configmgr_init .text 00010764 000107cc
 object configsvc_sendidentfvresp .text 000107cc 000108c4 .rodata 00040a3c 00040b38
 object configsvc_loadfilecb .text 000108c4 00010a3c .rodata 00040b38 00040cdc
 object configsvc_storefilecb .text 00010a3c 00010be8 .rodata 00040cdc 00040df0
+object configsvc_getvaluecb .text 00010be8 00010e28 .rodata 00040df0 0004101c
 object configsvc_setvalue .text 00010e28 00010f90 .rodata 0004101c 00041120
+object configsvc_getprefixlistcb .text 00010f90 0001123c .rodata 00041120 00041398
+object configsvc_getkeylistcb .text 0001123c 00011524 .rodata 00041398 00041620
 object configsvc_deletekeycb .text 00011524 0001165c .rodata 00041620 00041710
 object configsvc_freekeycb .text 0001165c 00011794 .rodata 00041710 000417f4
 object configsvc_init .text 00011794 00011904 .rodata 000417f4 000418c8
@@ -389,6 +394,7 @@ object sssmonitor_gcftext .text 000191dc 00019240 .rodata 00044164 0004416c
 object monitorsvc_gettcpdata .text 000198f0 00019a40 .rodata 000446c4 000447cc .data 00059c48 00059c4c
 object monitorsvc_drainlist .text 00019a40 00019b70
 object monitorsvc_sendfvresp .text 0001afb0 0001b108 .rodata 00045870 00045998
+object monitorsvc_getconfigcb .text 0001bc00 0001c7f4 .rodata 00046370 000467e0
 object monitorsvc_removeroutercb .text 0001c7f4 0001c8ec .rodata 000467e0 000468d4
 object monitorsvc_setroutercb .text 0001c8ec 0001c9f0 .rodata 000468d4 000469c0
 object monitorsvc_stopcb .text 0001c9f0 0001cb78 .rodata 000469c0 00046a7c
@@ -399,10 +405,11 @@ object msghdr_build .text 0001ef68 0001f12c .rodata 00048550 0004857c
 object sssmonitor_receive .text 0001f12c 0001f1c0
 object sssmonitor_newmsg .text 0001f1c0 0001f2d0
 object sssmonitor_freemsg .text 0001f2d0 0001f39c
-object sssmonitor_send .text 0001f39c 0001f4dc .rodata 0004857c 0004858c
+object sssmonitor_send .text 0001f39c 0001f7c0 .rodata 0004857c 0004859c
 object sssmonitor_dispatch .text 0001f7c0 0001f8c0
 object sssmonitor_write .text 0001f8c0 0001f91c
 object sssmonitor_deinit .text 0001f91c 0001fa5c
+object sssmonitor_init .text 0001fa5c 0001fdd8 .rodata 0004859c 000485f8
 object msgqueue .text 0001fdd8 00020380
 object sam_stopinternal .text 00020d40 00020e70 .rodata 00048638 00048678
 object sam_restart .text 00020e70 00020f10 .rodata 00048678 000486ac
@@ -420,6 +427,7 @@ object fileextension_check .text 00021de4 00021e74
 object ucs2strlen .text 00021e74 00021e9c
 object ucs2vsnprintf .text 00021e9c 0002236c .data 00059c54 00059c6c
 object utf8vsnprintf .text 0002236c 00022824 .data 00059c6c 00059c78
+object gcfstring_unescape .text 000229a8 00022b2c
 object itostr .text 00022b2c 00022c3c .data 00059c7c 00059c88
 object strtoi .text 00022c3c 00022d7c
 object membuf_read32 .text 00022d7c 00022dd0
@@ -433,12 +441,19 @@ object holder_free .text 000230f0 00023144
 object hash_name16 .text 00023144 00023174
 object dynstring_namefmt .text 00023174 00023208 .rodata 000486dc 000486ec
 object tracer_deinit .text 00023208 000232c0
+object tracer_init .text 000232c0 00023730 .rodata 000486ec 000486f4
+object tracer_addtraceobject .text 00023730 00023928
+object tracer_settraceobject .text 00023928 00023bd8
 object tracer_gettraceobject .text 00023bd8 00023ca8
+object tracer_getcurrtraceobject .text 00023ca8 00023e70
 object tracer_deletetraceobject .text 00023e70 00023f84
 object tracer_deleteelemsoftraceobject .text 00023f84 00024138
+object tracer_addelem .text 00024138 00024390
 object tracer_getelem .text 00024390 000244c0
+object tracer_deleteelem .text 000244c0 00024680
 object tracer_save .text 00024680 00024778 .rodata 000486f4 00048720
 object tracer_gettraceobjects .text 00024778 0002488c
+object tracer_getelemsoftraceobject .text 0002488c 00024ad0
 object index_next .text 00024ad0 00024b04
 object paco_drain .text 00024b04 00024bb8
 object paco_release .text 00024bb8 00024d94
@@ -620,6 +635,7 @@ object pool_push .text 000384e4 00038540
 object sassub_workthread .text 00038540 00038624
 object sasmsg_report .text 00038624 00038764 .rodata 00055a44 00055a64
 object sasmsg_event .text 00038764 000388cc .rodata 00055a64 00055ac0
+object sassub_readthread .text 000388cc 00038b2c .rodata 00055ac0 00055b5c
 object speechsvc_release .text 00038b2c 00038c2c
 object setfield28 .text 00038c2c 00038c4c
 object sema_signal2 .text 00038c4c 00038cb4
@@ -629,6 +645,7 @@ object speechsvc_close .text 00038fec 000390f4
 object ptrdist .text 000390c8 000390f4
 object mqueue_create .text 000390f4 000391d8
 object decimal_parse .text 000392fc 000393c8
+object queue_splitname .text 000393c8 0003958c
 object queue_pair .text 000398f0 00039b48 .rodata 00055ba8 00055bcc
 object stub_ret0 .text 00039b48 00039b58
 object mqueue_close .text 00039b58 00039cd8
@@ -639,17 +656,25 @@ object ipc_mqueue_init .text 0003a2c8 0003a338
 object ipc_mqueue_deinit .text 0003a338 0003a3c0
 object rmss_setrouter .text 0003a6d8 0003a910 .rodata 00055bf8 00055ed4
 object rmss_chsendmsg .text 0003a910 0003ab44 .rodata 00055ed4 00056098
+object rmss_rmdispatchthread .text 0003ab44 0003ad84 .rodata 00056098 00056294
 object rmss_subdestroy .text 0003ad84 0003af94 .rodata 00056294 0005640c
 object rmss_rmclose .text 0003af94 0003b11c .rodata 0005640c 00056538
+object rmss_rmopen .text 0003b11c 0003b474 .rodata 00056538 000567a4
 object rmss_detach .text 0003b474 0003b63c .rodata 000567a4 0005688c
 object rmss_chstop .text 0003b63c 0003b7a8 .rodata 0005688c 0005698c
+object rmss_run .text 0003b7a8 0003bb7c .rodata 0005698c 00056bb4
+object rmss_deinit .text 0003bb7c 0003bd2c .rodata 00056bb4 00056cc8
 object rmss_chsetrouter .text 0003c400 0003c634 .rodata 00057288 0005758c
 object rmss_chrun .text 0003c634 0003c6ec .rodata 0005758c 00057640
 object rmss_msgtryget .text 0003c6ec 0003c7f8 .rodata 00057640 000576e0
+object rmss_subchstop .text 0003c7f8 0003ca08 .rodata 000576e0 000578a8
 object rmss_msgsynchread .text 0003ca08 0003cc58 .rodata 000578a8 00057ab8
 object rmss_subchsendmsg .text 0003cc58 0003ceb4 .rodata 00057ab8 00057ce8
 object rmss_subdeinit .text 0003ceb4 0003d070 .rodata 00057ce8 00057e50
+object rmss_subinit .text 0003d070 0003d34c .rodata 00057e50 00058070
 object rmss_rmread .text 0003d34c 0003d5c8 .rodata 00058070 000582d0
+object rmss_rmwrite .text 0003d5c8 0003d8e4 .rodata 000582d0 000585d0
+object rmss_rmdevctl .text 0003d8e4 0003dc0c .rodata 000585d0 000588a0
 object rmss_rmunblock .text 0003dc0c 0003ddd4 .rodata 000588a0 00058a50
 object libgcc .text 0003ddd4 0003de00 .rodata 00058a50 00058a50 .data 00059e10 00059e18
 got 00059e10 =__fpscr_values

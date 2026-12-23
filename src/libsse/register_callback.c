@@ -25,7 +25,7 @@ typedef struct {
 extern int mem_ptrs(SseMem *, int, void *);
 extern int cb_register(H *, unsigned short, void *, void *);
 extern void pool_free(void *, void *);
-extern const char cb_stub[] __asm__("FUN_000043d8") __attribute__((visibility("hidden")));
+extern const char cb_stub[] __attribute__((visibility("hidden")));
 
 int sseRegisterCallback(H *const h, int id, void *const func, void *const arg, void *user)
 {

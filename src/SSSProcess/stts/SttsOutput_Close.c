@@ -12,7 +12,7 @@ int SttsOutput_Close(struct SttsOutput *out)
     } else {
         if (out->text != 0) {
             if (out->stts != 0) {
-                if (STTS_SynthText(d_0817f9f0, out->stts, out->text) != 0)
+                if (STTS_SetOptions(d_0817f9f0, out->stts, out->text) != 0)
                     ret = 10;
             } else {
                 ret = 1;

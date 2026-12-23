@@ -45,7 +45,7 @@ static inline int BuildAndSendGetVersResp(void *cdispatcher, unsigned status, st
             GCFStruct_FreeFV(entry);
             entry = 0;
         } else {
-            entry->value = 0;
+            entry->value.list = 0;
             entry->type = 5;
             if (GCFStruct_AppendListFV(list, entry) != 0) {
                 ret = 0;
@@ -70,7 +70,7 @@ static inline int BuildAndSendGetVersResp(void *cdispatcher, unsigned status, st
             GCFStruct_FreeFV(entry);
             entry = 0;
         } else {
-            entry->value = 0;
+            entry->value.list = 0;
             entry->type = 5;
             if (GCFStruct_AppendListFV(list, entry) != 0) {
                 ret = 0;

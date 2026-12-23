@@ -1,39 +1,9 @@
 /* asmtree-cflags: -gcc=3.4 -Os -fno-gcse -fno-omit-frame-pointer */
 #include "signal.h"
-
-struct RpsWork {
-    float *window;
-    float *f4;
-    float *f8;
-    int half;
-    int nbuffers;
-    int f20;
-    float f24;
-    int step;
-    int length;
-    float *f36;
-    float *f40;
-    float *f44;
-};
-
-struct RpsState {
-    int rate;
-    int size;
-    int order;
-    float *f12;
-    float *f16;
-    float *buffer;
-    struct RpsWork *work;
-};
-
-struct RpsExtra {
-    float *values;
-    int f4;
-};
+#include "rpsstate.h"
 
 void *internStarRec_PAL_calloc(int count, int size);
 void RpsState_Free(struct RpsState **handle, struct RpsExtra **extra) __asm__("FUN_0810e440");
-int Feat_Init(struct RpsState *state, float low) __asm__("FUN_0810e820");
 int Feat_Create(struct RpsState **handle, struct RpsExtra **extra, int rate, int size, int order)
     __asm__("FUN_0810eba4");
 

@@ -390,4 +390,37 @@ live length` from a `-dl -dg` dump.
   `081023b4` (183), `LexFile_BuildMasks` `08105f20` (75), `Lexicon_Create` `08107ec0` (68, size right),
   `Srec_ComputeFeatures` `0810d29c` (220, size right), `Decoder_Transform` `0810d7b0` (104), `Agenda_Push` `081131f8` (49,
   size right), `Chart_FindPath` `08113b40` (35, size right).
-- `08114e14`, `08114f90` and `0811511c` have the shape of the codec's code: look at them as part of it before trying them.
+- `08114e14`, `08114f90`, `0811511c`, `08115390` and `081144a0` call each other and the codec (`08114cbc`, `081164e8`)
+  and do its LPC arithmetic: part of it, skip.
+- `PNet_AddPhases` (`08109a2c`): 1336 for 1328 bytes, frame and flow match. The original spills through r0-r3 and r7, ours
+  through r0-r2, which turns the reload rotation everywhere; the pronunciation loop ends `mov.l; bra test; tst` where ours
+  has the load in the slot. Ruled out: for/while/do forms, volatile, a separate loop variable (closest), types of the mask.
+- `DsrParam_ParseValuesV` (`080a9b4c`): 2 halfwords, size right. After the second lookup the original has `mov #0,r7;
+  cmp/pz r8`, ours the two swapped. Ruled out: declaration order, types of flag, type and value, forms of the sign test,
+  do-while(0), an inner scope.
+- `StarRecTree_Remove` (`08101af4`): 14 halfwords, size right, only the loop that renumbers the free links (`0810205c`):
+  the original holds `i + 1` in r1 and the link pointer in r2, ours r11/r0 and r1. Ruled out: own variable, sharing it
+  with every other index, `links[i].next` as successor, do-while, pointer local.
+- `DsrParam_ScanValuesV` (`080aa4e4`): 1984 for 1996 bytes. The original holds the result in r12 and the list pointer of
+  the pattern query in r13, ours swapped (the list pointer's allocation priority 0.157 must fall below the message
+  pointer's 0.143), and case 7 of the static switch keeps its own va_arg head at `080aabf4`. Ruled out: error variables
+  per arm, `ret = 0` per case, order of the two stores, ident lookup as inline helper, parameter order.
+- `SPMConvertThread` (`08078398`): 98 halfwords, size and flow right. The languages case zeroes `resp` and the helper's
+  first four locals through two registers, cse shares one across the `== 1` branch in ours; `ret`/`state` of the two abort
+  cases are in r8/r9 and the reset helper's `msg`/`conv` copies in r9/r11, ours swapped (equal priority). Ruled out:
+  switch, inverted test, own flag, one variable per case, declaration order.
+- `LexFind_Open` (`081067b8`): 2 halfwords, size right. In the fill loop the original stores `nlayers` before the
+  `last > 0` test, ours after it. Ruled out: alias types of the store, a layer pointer local, `layers[nlayers++]`, types
+  of `last` and `nlayers`, forms of the exit test.
+- `SPMMatch_WriteSML` (`0807ca00`): 6 halfwords, size right. In the second inlined helper sched2 places the zero stores of
+  `column` and `language` in another order. Ruled out: declaration orders, pointer types of the string locals.
+- `Svox_LoadLingware` (`080e1b48`): 31 aligned, 8 bytes short. `value = 0` of the numeric id is built in r0, ours r1 (load
+  and reload case); in the reload arm the original reads `player->pool` through the outer `player` and keeps the
+  `item == 0` test cse drops in ours. Ruled out: types of `value`, shared parse helpers, a zero passed as parameter,
+  extra conditions on the outer `if`, the reload as inline function.
+- `Spellm_MatchWord` (`080d5214`, scores one spelling against the rule graph row by row; `Spellm_SetSpellings.c` calls it
+  `Spellm_AddSpelling`): 356 aligned differences, frame right. All callee-saved registers are right except that the
+  original holds the previous row in r8 and the cell pointer in r9, ours swapped (allocation priority of the cell pointer
+  0.364, has to fall below the row's 0.329); the first row's rule index is in r4, ours r5. Needs `short f66; int f68;` in
+  `spellm.h`. Ruled out: indexing the first row through the row pointer, `MIN` against written-out arms, the order of the
+  statements at the head of the row loop.
