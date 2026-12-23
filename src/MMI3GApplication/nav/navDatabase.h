@@ -4,7 +4,7 @@
 #include "navLists.h"
 #include "xacDatabase.h"
 
-enum { MAX_RESOURCES = 16, NAV_JOB_SIZE = 224 };
+enum { MAX_RESOURCES = 16 };
 
 struct SNavResource {
     const char *m_data;
@@ -43,23 +43,57 @@ struct SNavDatabase {
     SExternalPoi m_poi;
 };
 
-struct SNavJob {
+struct SDatabasePosition {
+    int m_longitude;
+    int m_latitude;
+    int m_height;
+};
+
+struct SScoutParameters {
+    int m_0[21];
+};
+
+struct SDatabaseJob {
     int m_kind;
-    char m_4[6];
+    int m_isAsynchronous;
+    short m_group;
     SChunkList m_request;
-    char m_48[20];
+    short m_layer;
+    SDatabasePosition m_position;
+    int m_64;
     unsigned int m_sections;
     unsigned int m_options;
-    char m_76[148];
+    int m_from;
+    int m_to;
+    char m_name[32];
+    int m_offset;
+    int m_size;
+    unsigned int m_minimum;
+    int m_mode;
+    SScoutParameters m_scout;
+    int m_startTime;
+    int m_endTime;
+};
+
+struct SNavJob : public SDatabaseJob {
     unsigned int m_status;
     int m_error;
     char m_232[4];
-    short m_hasListener;
-    void *m_listener;
+    short m_hasNavCd;
+    int m_navCd;
     short m_chunk;
     SChunkList m_chunks;
-    char m_284[88];
-    void *m_result;
+    int m_time;
+    SDatabasePosition m_start;
+    int m_heading;
+    SDatabasePosition m_destination;
+    int m_destinationId;
+    short m_destinationChunk;
+    SChunkList m_destinations;
+    int m_destinationTime;
+    char m_364[4];
+    int m_version;
+    int m_part;
 };
 
 #define NAV_BIT(value, bit) (((unsigned int)(value) >> (bit)) & 1)

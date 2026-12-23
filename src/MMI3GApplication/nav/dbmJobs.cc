@@ -47,7 +47,7 @@ void initScoutQueue(SScoutQueue *queue) __asm__("FUN_08eb0ff8");
 void finishTmcTableJob(STmcTableQueue *queue) __asm__("FUN_08eb148c");
 void initTmcTableQueue(STmcTableQueue *queue) __asm__("FUN_08eb136c");
 const char *getJobName(int kind) __asm__("FUN_08eb0268");
-int startNavJob(const SNavJob *job) __asm__("FUN_08eb03a4");
+int startNavJob(const SDatabaseJob *job) __asm__("FUN_08eb03a4");
 void checkJobMemory(const char *name) __asm__("FUN_08eb0518");
 int startScoutJob(const SScoutJob *job, SScoutQueue *queue) __asm__("FUN_08eb105c");
 int executeScoutJob(SScoutQueue *queue) __asm__("FUN_08eb1164");
@@ -58,8 +58,8 @@ int isScoutJobActive() __asm__("FUN_08eb1318");
 int startTmcTableJob(const STmcTableJob *job) __asm__("FUN_08eb13d0");
 int executeTmcTableJob() __asm__("FUN_08eb14d0");
 int isTmcTableJobActive() __asm__("FUN_08eb1610");
-void attachJobListener(void *result, void *listener) __asm__("FUN_08eb1664");
-void detachJobListener() __asm__("FUN_08eb16a8");
+void setNavCd(int part, int navCd) __asm__("FUN_08eb1664");
+void clearNavCd() __asm__("FUN_08eb16a8");
 extern "C" void *memcpy(void *target, const void *source, unsigned int size);
 
 extern int databaseTaskSignal __asm__("d_09d229f8");
@@ -198,7 +198,7 @@ const char *getJobName(int kind)
     return name;
 }
 
-int startNavJob(const SNavJob *job)
+int startNavJob(const SDatabaseJob *job)
 {
     char text[40];
     if (!job) {
@@ -214,7 +214,7 @@ int startNavJob(const SNavJob *job)
     }
     navJob.m_error = 0;
     navJob.m_status = JOB_STARTED;
-    memcpy(&navJob, job, NAV_JOB_SIZE);
+    memcpy(&navJob, job, sizeof(SDatabaseJob));
     if (NAV_BIT(navJob.m_sections, 3))
         navJob.m_sections |= 6;
     if (navJob.m_sections & 14)
@@ -429,20 +429,20 @@ int isTmcTableJobActive()
     return state;
 }
 
-void attachJobListener(void *result, void *listener)
+void setNavCd(int part, int navCd)
 {
     navCoreLock();
-    navJob.m_hasListener = 1;
-    navJob.m_result = result;
-    navJob.m_listener = listener;
+    navJob.m_hasNavCd = 1;
+    navJob.m_part = part;
+    navJob.m_navCd = navCd;
     navCoreUnlock();
 }
 
-void detachJobListener()
+void clearNavCd()
 {
     navCoreLock();
-    navJob.m_hasListener = 0;
-    navJob.m_result = 0;
-    navJob.m_listener = 0;
+    navJob.m_hasNavCd = 0;
+    navJob.m_part = 0;
+    navJob.m_navCd = 0;
     navCoreUnlock();
 }
