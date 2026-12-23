@@ -8,23 +8,6 @@
 
 extern const char fileCG25DRenderer[] __asm__("s_09a0c574");
 
-extern "C" void *memset(void *data, int value, unsigned size);
-
-struct SGLightVector {
-    SGLightVector() { memset(m_values, 0, sizeof m_values); }
-    SGLightVector &operator=(const SGLightVector &other)
-    {
-        (*this)[0] = other[0];
-        (*this)[1] = other[1];
-        (*this)[2] = other[2];
-        (*this)[3] = other[3];
-        return *this;
-    }
-    float &operator[](int index) { return m_values[index]; }
-    const float &operator[](int index) const { return m_values[index]; }
-
-    float m_values[4];
-};
 
 struct SG25DSize {
     int m_width;

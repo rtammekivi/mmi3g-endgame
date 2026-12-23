@@ -417,6 +417,7 @@ public:
     void createTiles() __asm__("FUN_092f836c");
     void resetTiles() __asm__("FUN_092f7798");
     float tilt(const CG3DCamera *camera) const __asm__("FUN_092f4ee4");
+    void setLight() __asm__("FUN_092f621c");
     void enableFog() __asm__("FUN_092f5940");
     void disableFog() __asm__("FUN_092f5ab0");
     void calculateFrustum(const CG3DCamera &camera, float &distance, float &left, float &right, float &bottom, float &top, float &near, float &far) const

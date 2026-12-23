@@ -26,6 +26,7 @@ struct CScreenRect;
 
 extern "C" int pthread_mutex_lock(CHBMutex *mutex);
 extern "C" int pthread_mutex_unlock(CHBMutex *mutex);
+extern "C" void *memset(void *data, int value, unsigned size);
 
 class CGMapPainter {
 public:
@@ -466,6 +467,22 @@ public:
 
 struct SGGlobeLayers;
 
+struct SGLightVector {
+    SGLightVector() { memset(m_values, 0, sizeof m_values); }
+    SGLightVector &operator=(const SGLightVector &other)
+    {
+        (*this)[0] = other[0];
+        (*this)[1] = other[1];
+        (*this)[2] = other[2];
+        (*this)[3] = other[3];
+        return *this;
+    }
+    float &operator[](int index) { return m_values[index]; }
+    const float &operator[](int index) const { return m_values[index]; }
+
+    float m_values[4];
+};
+
 struct SGGlobeLight {
     SGGlobeLight(float x, float y, float z) : m_x(x), m_y(y), m_z(z) {}
 
@@ -603,7 +620,14 @@ protected:
     CGGlobeTunnels *m_tunnels;
     int m_580[2];
     CGGlobeModels *m_models;
-    int m_592[13];
+    int m_592;
+    int m_hasTint;
+    int m_600[6];
+    float m_tintRed;
+    float m_tintGreen;
+    float m_tintBlue;
+    float m_tintStrength;
+    int m_640;
     SGMapStyleTexture m_texture;
     int m_656[14];
     SGGlobeStyles *m_styles;
