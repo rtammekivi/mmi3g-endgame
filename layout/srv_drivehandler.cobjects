@@ -234,3 +234,4 @@ split src/srv_drivehandler/CPollingThreadCtor.cc
 split src/srv_drivehandler/hb/CHBTraceScopeListBinary.cc
 split src/srv_drivehandler/hb/CHBApplication.cc
 split src/srv_drivehandler/hb/CHBProxyBaseState.cc
+split src/srv_drivehandler/hb/CHBSemaphoreCreate.cc
