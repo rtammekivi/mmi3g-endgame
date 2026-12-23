@@ -15,7 +15,9 @@ struct SPMConverter {
     char *convertColumn;
     int store;
     void *sml;
-    int f76[4];
+    int f76;
+    int smlSize;
+    int f84[2];
     int dbid;
     int f96[2];
     int stopOnError;

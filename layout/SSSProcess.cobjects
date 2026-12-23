@@ -346,7 +346,7 @@
 08075bd0 src/SSSProcess/SPM_LockedOp.c
 08075c2c src/SSSProcess/spm/SPMTrace_DeleteElem.c
 08075cb8 src/SSSProcess/spm/SPMTrace_AddElem.c
-08075d4c src/SSSProcess/spm/StoreSCLBinStream.c .rodata=0814815c
+08075d4c src/SSSProcess/spm/StoreSCL.c .rodata=0814815c
 08077bb4 src/SSSProcess/SPMConvert_LockedOp.c
 08077c10 src/SSSProcess/SPMConvert_GetF36.c
 08077c28 src/SSSProcess/spm/SPMConvert_Destroy.c
