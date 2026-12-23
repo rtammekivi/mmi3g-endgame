@@ -10608,3 +10608,4 @@ split src/MMI3GApplication/mapviewer/CGTmcRenderer_drawRoads.cc
 split src/MMI3GApplication/mapviewer/CGTmcData_print.cc
 split src/MMI3GApplication/mapviewer/CGTmcData_lifetime.cc
 split src/MMI3GApplication/mapviewer/CGRouteData_update.cc
+split src/MMI3GApplication/mapviewer/CGRouteViewControl_cards.cc

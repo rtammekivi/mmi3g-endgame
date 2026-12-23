@@ -35,10 +35,10 @@ void CGRouteViewControl::applyAttributes(CGRouteDescriptorList &descriptors, int
         provider->beginRoutes();
     for (int i = 0; i < descriptors.count(); i++) {
         const CGRouteDescriptor &descriptor = descriptors.at(i);
-        if (descriptor.m_segmentCount)
-            applySegments(descriptor, provider);
-        if (descriptor.m_routeCount)
-            applyRoutes(descriptor, provider);
+        if (descriptor.m_hasRoute)
+            applyRouteCard(descriptor, provider);
+        if (descriptor.m_hasSegment)
+            applySegmentCard(descriptor, provider);
     }
     if (autoUpdate)
         provider->endRoutes();
