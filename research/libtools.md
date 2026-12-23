@@ -99,7 +99,6 @@ generated from the firmware file.
   `write_selected_IDs` and `check_uio_*`.
 - Tenth pass: drafts compiled and parked (one difference each; the C is not kept):
   - `FUN_0001f73c` (line and column count over UTF-8): the firmware keeps the cursor in r6 with `&p` spilled to the stack; ours keeps it in memory.
-  - `FUN_00023f94` (SRC set rate with ceil division): matches in shape; the firmware keeps `which` in r0 (`mov r5,r0` in a slot) where ours uses r3.
   - `FUN_00011e38` (path split), `FUN_00012164` (extension check): the firmware spills `name` to the stack in the split and orders the frame set-up of `FUN_00012164` differently; the strings `""` (`0x3dcac`) and `"/"` (`0x3dccc`) stay unowned.
   - `StarRec_CC_Reset` (`0x2a2ec`): with `int ok = h != 0; if (ok) {...; return 0;} return 4;`, a nested struct at 64
     of the record and the channel (`c->x.w48 = c->w40 * 100`, `add #60` for the fields from 124) and `src_queue_clear`
