@@ -3020,10 +3020,15 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Skipped: `0847722a` (tail of the function before it). The 74-byte entries here are static-initialiser glue listed 4
   bytes late; `hb/staticInit*.cc` and `audio/staticInitMore.cc` define them.
 
-- `087cbe28` (list handling constructor, `mme/CPMMEDSyncListHandling.h` class; 18 differences): the firmware keeps the tracklist
-  transaction's address (`this + 0x98`) in a frame slot and computes `this + 20` before the `setCreate` calls. An empty
-  one-iteration loop before the last `setObserver` gives the rest; self pointers, an observer local and a cached
-  array element do not.
+- `087cbe28` (list handling constructor, `mme/CPMMEDSyncListHandling.h` class; 59 of 146 lines from a new draft, 25 with
+  the loop below): the firmware keeps the addresses of the two transactions (`this + 80`, `this + 0x98`) in frame slots
+  from their constructors to `setObserver` and computes `this + 20` late, in `this`'s register; ours keeps the `this + 20`
+  of the vptr store alive from the top and spills it. The class is `CDSyncListRequests` (15 slots, vtable `d_09930110`),
+  a timer listener with 12 bytes (+4), `CDSyncTransactionObserver` (+20) and `CDSyncTransactionHandler` (+24), then the
+  members from +28; constructors `087cbd6c(handler)`, `087cbdac(data, handler)`, `087cbc14(handler)` twice, `087cbe00()`,
+  then `setCreate` (`087cbc60`) 0 and 1 and `setObserver` (`087cd058`) twice. An empty one-iteration loop before the first
+  `setObserver` gives the late `this + 20` but ours then recomputes `this + 0x98`. Ruled out: self pointers, an observer
+  local, a cached array element, the observer nested under the timer base, an inline `observer()` accessor of that base.
 - `0878c764` (iPod autoplay constructor): every call matches with typed listener members and extern member function
   constants; the first parameter's spill comes one pair of instructions earlier and its reload later. Reference
   parameters, a context struct, a base class and a self accessor do not change it.
