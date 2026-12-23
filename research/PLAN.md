@@ -170,11 +170,6 @@ code. The configuration line parser and the open functions in `research/dev-sysr
 Harman's dev-videoctrl test tool against libgf.so.1, GCC 3.4.4 C, 15 functions behind the asm-first link;
 functions go to C one file each (`research/videotest.md`).
 
-## dev-videoctrl
-
-Harman's video input resource manager against libgf.so.1, GCC 3.4.4 `-m4a` C, 24 functions behind the asm-first
-link; functions go to C one file each (`research/dev-videoctrl.md`).
-
 ## PrintTime
 
 The boot-time stamp printer, a static executable with QNX's libc linked in, behind the asm-first link; its own

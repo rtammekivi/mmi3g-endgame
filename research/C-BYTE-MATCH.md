@@ -10963,3 +10963,10 @@ from the final code.
 - **"The original has more pseudos"** is often a condition written on the result instead of the call: `if (f() != 0) ret =
   -11; else ret = 0; if (ret == -11) {...}` or `if (p == NULL) { ret = -8; } else {...}` for `ret = -8; if (p != NULL)
   {...}`. Doubling one statement at a time (`if (ret) s; else s;`) finds the place, then look for the natural form there.
+- **Reload registers off by a step or two in the last of several arms, with an error block copied partly in the firmware**:
+  the test behind the arms was written inside each of them (`if (a) {...; if (id != ID) { error(); return -1; } } else if
+  (b) {...; same test } else {...; same test }`). The copies merge after reload and leave only their reloads' turns in
+  the rotation; two or three part copies of the error block (the call, then a jump into the first) give it away
+  (dev-videoctrl `init7180`, 23 to 6 with the arms reordered, 0 with the test in each arm).
+- **A `NULL` argument's zero register one off from ours**: a pointer local set to `NULL` in a statement behind the other
+  initialisers (`fpga = NULL;`) and assigned in one arm only shares that zero (dev-videoctrl `init7180`).
