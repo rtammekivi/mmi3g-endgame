@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "CGGRTransform.h"
 #include "CHBTrace.h"
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
@@ -107,6 +108,8 @@ public:
 
 template <class T> class CGGRList {
 public:
+    CGGRList() {}
+    CGGRList(int growth);
     int count() const { return m_count; }
 
     int m_count;
@@ -124,6 +127,7 @@ public:
 
 class CGGRTileList : public CGGRList<CGGRTile> {
 public:
+    CGGRTileList() : CGGRList<CGGRTile>(1) { m_default = 0; }
     CGGRTile *&operator[](int index) const __asm__("FUN_0805f3e4");
     void clear() { resize(0, 0); }
     void append(CGGRTile *tile) { insert(m_count, 1, &tile); }
@@ -131,6 +135,14 @@ public:
 private:
     void resize(int count, CGGRTile *const &tile) __asm__("FUN_080774b0");
     void insert(int index, int count, CGGRTile *const *tiles) __asm__("FUN_0805f480");
+};
+
+class CGGRLineRenderer {
+public:
+    CGGRLineRenderer();
+
+private:
+    int m_0[583];
 };
 
 class CGGRTextureImage {
@@ -144,6 +156,7 @@ private:
 
 class CGGRTileRenderer {
 public:
+    CGGRTileRenderer();
     CGGRTextureImage *noTexture() __asm__("FUN_092b2174");
     void drawLayers(CGGRDrawContext *context) __asm__("FUN_092b22a8");
     void drawJobs(CGGRTileJob *job) __asm__("FUN_092b2c4c");
@@ -160,8 +173,10 @@ public:
 private:
     float m_scale;
     CGGRTileList m_tiles;
-    int m_20[36];
-    int m_164[583];
+    CGGRTransform m_view;
+    CGGRTransform m_screen;
+    CGGRTransform m_projection;
+    CGGRLineRenderer m_lineRenderer;
     CGGRTextureImage *m_noTexture;
     CGGRTileJobHeap m_jobs;
     CGGRLayerJob *m_firstLayer;
