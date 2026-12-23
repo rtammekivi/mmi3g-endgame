@@ -48,6 +48,31 @@ log_block_t *log_block_create(int size)
     return block;
 }
 
+logfile_t *log_init(logfile_t *log, int conns)
+{
+    if (log == NULL) {
+        log = malloc(sizeof(*log));
+        if (log == NULL) {
+            mc_print(0, "out of memory at log_init()\n");
+            return NULL;
+        }
+    }
+    log->fd = -1;
+    log->index_fd = -1;
+    log->stamp[0] = 0xe6;
+    log->stamp[1] = '1';
+    log->stamp[2] = 'T';
+    log->stamp[3] = 'S';
+    log->f21c = 0xe6;
+    log->f21d = '1';
+    memset(log->sync, 0, conns);
+    log->flags = 0x2000000;
+    log->f21e = '1';
+    log->block_size = 0x200;
+    log->block = log_block_create(log->block_size);
+    return log;
+}
+
 int log_close(logfile_t *log)
 {
     if (log->index_fd != -1) {

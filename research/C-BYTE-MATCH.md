@@ -10417,3 +10417,7 @@ from the final code.
   is allocated first; the scheduler still moves the `mov #0` ahead of the `jsr`.
 - A loop's first compare uses a parameter's register for the zero (`cmp/gt count,argv`) when the loop has no own
   `i = 0` and stands in the `argv == NULL` arm written first: cse then knows both as zero and keeps the older one.
+- Two base registers for one structure (`p + 0x1fc`, `p + 0x23c`) in other registers, or one reused: local-alloc gives
+  overlapping lives different registers. The statement that first needs the far base stands earlier than its store
+  suggests: put it before the last statement using the near base and before the last use of a constant register
+  (multicored `log_init`: `flags` right behind the `memset`).
