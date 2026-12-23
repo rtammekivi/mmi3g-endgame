@@ -369,6 +369,7 @@
 0807933c src/SSSProcess/SPMCheck_872.c
 08079358 src/SSSProcess/spm/SPMMatch_FreeConfig.c
 080795f8 src/SSSProcess/spm/SPMMatch_ConvertString.c
+080796b4 src/SSSProcess/spm/SPMMatch_JoinStrings.c
 080797fc src/SSSProcess/spm/SPMMatch_AppendInfo.c
 08079990 src/SSSProcess/spm/SPMMatch_OpenSML.c
 08079a20 src/SSSProcess/SPMCheck_879.c
@@ -1112,6 +1113,7 @@
 080df58c src/SSSProcess/STTS_1948.c
 080df65c src/SSSProcess/stts/SttsConfig_GetSvoxDir.c
 080df71c src/SSSProcess/stts/SttsConfig_GetBinFile.c
+080df7a4 src/SSSProcess/stts/SttsConfig_FindBinFile.c
 080df8d4 src/SSSProcess/stts/SttsConfig_GetLicenseDir.c
 080df97c src/SSSProcess/stts/SttsConfig_GetDll.c
 080dfa0c src/SSSProcess/stts/SttsConfig_GetVoiceDir.c
@@ -1209,9 +1211,11 @@
 080e8a28 src/SSSProcess/dsrservice/SSDsr_SendClosed.c
 080e8ab4 src/SSSProcess/dsrservice/SSDsr_SendConfirmed.c
 080e8b68 src/SSSProcess/dsrservice/SSDsr_SendDetected.c
+080e946c src/SSSProcess/dsrservice/SSDsr_EventCallback.c
 080e95bc src/SSSProcess/dsrservice/SSDsr_RecogCallback.c
 080ea25c src/SSSProcess/dsrservice/DSR_GetRecogResult.c
 080ea668 src/SSSProcess/dsrservice/SSDsr_ResultTimeout.c
+080ec7b8 src/SSSProcess/dsrservice/DSR_AbortRecog.c
 080eee18 src/SSSProcess/recogresult/RecogResult_AddUtteranceScore.c
 080eeec8 src/SSSProcess/recogresult/RecogResult_SendUtteranceScore.c
 080eefec src/SSSProcess/recogresult/RecogResult_AddWordCount.c

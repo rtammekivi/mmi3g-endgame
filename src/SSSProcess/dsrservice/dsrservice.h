@@ -55,7 +55,11 @@ struct SSDsr {
     int f4;
     int f8;
     int handle;
-    int f16[7];
+    int f16[4];
+    int eventValue;
+    short f36;
+    u16 event;
+    int f40;
     int started;
     int resultState;
     struct AudioStream *audio;
