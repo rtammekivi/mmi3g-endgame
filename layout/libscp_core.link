@@ -505,6 +505,7 @@ object iscore_checkneedvernum .text 000302a8 000303e4 .rodata 000524bc 000525a8
 object iscore_checkdefvernum .text 000303e4 00030540 .rodata 000525a8 0005268c
 object iscore_checkverstr .text 00030540 00030998 .rodata 0005268c 00052950
 object iscore_getdefvernum .text 00030998 00030b28 .rodata 00052950 00052a94
+object iscore_getdefverstr .text 00030b28 00030dac .rodata 00052a94 00052c78
 object list_pushfree .text 00030dac 00030f2c
 object typednode_push .text 00030f2c 00030ff0
 object namelist_find_a .text 00030ff0 00031070
