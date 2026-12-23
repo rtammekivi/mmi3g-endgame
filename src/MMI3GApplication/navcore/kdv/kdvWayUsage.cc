@@ -1,4 +1,4 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fno-defer-pop */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -fno-defer-pop -fno-thread-jumps */
 /* asmtree-syms: memcpy=0x08049910 */
 #include "kdvData.h"
 #include "kdvTrace.h"
@@ -9,6 +9,7 @@ struct SNavLock;
 
 extern SNavLock wayLock __asm__("d_09d2976c");
 extern const char s_noInfo[] __asm__("s_0989f71c");
+extern const char s_invalidInfo[] __asm__("s_0989f754");
 
 extern "C" void *memcpy(void *to, const void *from, unsigned size);
 
@@ -17,6 +18,7 @@ int unlockWays(SNavLock *lock) __asm__("FUN_08e8916c");
 int setUsage(int number, unsigned usage) __asm__("FUN_08ecc7f0");
 int readUsage(int number, int *usage) __asm__("FUN_08ecc86c");
 int writeUnblockInfo(int number, const SKdvUnblockInfo *info) __asm__("FUN_08ecc8d0");
+int readUnblockInfo(int number, SKdvUnblockInfo *info) __asm__("FUN_08ecc958");
 int setWayOption(int number, int option) __asm__("FUN_08ecc9e0");
 int readWayOption(int number, int *option) __asm__("FUN_08ecca38");
 int hasFreeWay() __asm__("FUN_08ecca9c");
@@ -79,6 +81,19 @@ int writeUnblockInfo(int number, const SKdvUnblockInfo *info)
     if (isEither(!data, number < FIRST_USAGE) || number >= FIRST_USAGE + USAGE_COUNT)
         return -1;
     data->m_unblockInfos[number - FIRST_USAGE] = *info;
+    return 0;
+}
+
+int readUnblockInfo(int number, SKdvUnblockInfo *info)
+{
+    if (!info)
+        return -1;
+    SKdvData *data = kdvData();
+    if (!data || isInvalid(number)) {
+        kdvTrace(&traceKdvWay, s_invalidInfo, number, info);
+        return -1;
+    }
+    *info = data->m_unblockInfos[number - FIRST_USAGE];
     return 0;
 }
 
