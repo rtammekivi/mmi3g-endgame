@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -fno-implicit-templates -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN16CGGRLineRenderer9drawStripI14CGGRLineWalkerLi1ELi0ELi1EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092b681c _ZN16CGGRLineRenderer9drawStripI14CGGRLineWalkerLi1ELi1ELi1EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092b70c8 _ZN16CGGRLineRenderer9drawStripI14CGGRLineWalkerLi1ELi2ELi1EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092b7a30 _ZN16CGGRLineRenderer9drawStripI14CGGRLineWalkerLi1ELi0ELi2EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092bbafc _ZN16CGGRLineRenderer9drawStripI14CGGRLineWalkerLi1ELi1ELi2EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092bc56c _ZN16CGGRLineRenderer9drawStripI14CGGRLineWalkerLi1ELi2ELi2EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092bd090 _ZN16CGGRLineRenderer9drawStripI15CGGRPointWalkerLi1ELi0ELi1EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092c1a3c _ZN16CGGRLineRenderer9drawStripI15CGGRPointWalkerLi1ELi1ELi1EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092c2320 _ZN16CGGRLineRenderer9drawStripI15CGGRPointWalkerLi1ELi2ELi1EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092c2c70 _ZN16CGGRLineRenderer9drawStripI15CGGRPointWalkerLi1ELi0ELi2EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092c6d7c _ZN16CGGRLineRenderer9drawStripI15CGGRPointWalkerLi1ELi1ELi2EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092c7818 _ZN16CGGRLineRenderer9drawStripI15CGGRPointWalkerLi1ELi2ELi2EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092c832c __fpscr_values=0x09a61230 */
+/* asmtree-syms: _ZN16CGGRLineRenderer9drawStripI14CGGRLineWalkerLi1ELi0ELi0EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092b4bb8 _ZN16CGGRLineRenderer9drawStripI14CGGRLineWalkerLi1ELi1ELi0EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092b54f0 _ZN16CGGRLineRenderer9drawStripI14CGGRLineWalkerLi1ELi2ELi0EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092b5ee4 _ZN16CGGRLineRenderer9drawStripI14CGGRLineWalkerLi1ELi0ELi1EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092b681c _ZN16CGGRLineRenderer9drawStripI14CGGRLineWalkerLi1ELi1ELi1EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092b70c8 _ZN16CGGRLineRenderer9drawStripI14CGGRLineWalkerLi1ELi2ELi1EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092b7a30 _ZN16CGGRLineRenderer9drawStripI14CGGRLineWalkerLi1ELi0ELi2EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092bbafc _ZN16CGGRLineRenderer9drawStripI14CGGRLineWalkerLi1ELi1ELi2EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092bc56c _ZN16CGGRLineRenderer9drawStripI14CGGRLineWalkerLi1ELi2ELi2EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092bd090 _ZN16CGGRLineRenderer9drawStripI15CGGRPointWalkerLi1ELi0ELi0EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092bfd60 _ZN16CGGRLineRenderer9drawStripI15CGGRPointWalkerLi1ELi1ELi0EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092c06d8 _ZN16CGGRLineRenderer9drawStripI15CGGRPointWalkerLi1ELi2ELi0EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092c10c4 _ZN16CGGRLineRenderer9drawStripI15CGGRPointWalkerLi1ELi0ELi1EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092c1a3c _ZN16CGGRLineRenderer9drawStripI15CGGRPointWalkerLi1ELi1ELi1EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092c2320 _ZN16CGGRLineRenderer9drawStripI15CGGRPointWalkerLi1ELi2ELi1EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092c2c70 _ZN16CGGRLineRenderer9drawStripI15CGGRPointWalkerLi1ELi0ELi2EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092c6d7c _ZN16CGGRLineRenderer9drawStripI15CGGRPointWalkerLi1ELi1ELi2EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092c7818 _ZN16CGGRLineRenderer9drawStripI15CGGRPointWalkerLi1ELi2ELi2EEEvRK14SGGRLinePointsRK15SGGRDrawContextRT_=0x092c832c __fpscr_values=0x09a61230 */
 #include "CGGRLineRenderer.h"
 
 extern const char fileCGGRLineRenderer[] __asm__("s_09a06b30");
@@ -68,14 +68,19 @@ inline void endOf(const Walker &walker, CGGRValue &x, CGGRValue &y)
     y = walker.y();
 }
 
-inline int isShifted(int join)
+inline void shift(CGGRValue &firstX, CGGRValue &firstY, CGGRValue &secondX, CGGRValue &secondY, const CGGRValue *firstPoint, const CGGRValue *secondPoint, const CGGRValue &outer, const CGGRValue &inner, int isScaled)
 {
-    return join == eJoinShifted;
-}
-
-inline int isPlain(int join)
-{
-    return join == eJoinPlain;
+    if (isScaled) {
+        firstX += firstPoint[0] * outer;
+        firstY += firstPoint[1] * outer;
+        secondX += secondPoint[0] * inner;
+        secondY += secondPoint[1] * inner;
+    } else {
+        firstX += firstPoint[0];
+        firstY += firstPoint[1];
+        secondX += secondPoint[0];
+        secondY += secondPoint[1];
+    }
 }
 
 template <class Walker, int IsPatterned, int Kind, int Join>
@@ -127,16 +132,8 @@ void CGGRLineRenderer::drawStrip(const SGGRLinePoints &line, const SGGRDrawConte
         firstY += normalY * outer;
         secondX -= normalX * inner;
         secondY -= normalY * inner;
-    } else if (isShifted(Join)) {
-        firstX += firstPoint[0] * outer;
-        firstY += firstPoint[1] * outer;
-        secondX += secondPoint[0] * inner;
-        secondY += secondPoint[1] * inner;
     } else {
-        firstX += firstPoint[0];
-        firstY += firstPoint[1];
-        secondX += secondPoint[0];
-        secondY += secondPoint[1];
+        shift(firstX, firstY, secondX, secondY, firstPoint, secondPoint, outer, inner, Join == eJoinShifted);
     }
     if (hasCaps && context.hasStartCap()) {
         if (IsPatterned)
@@ -182,12 +179,12 @@ void CGGRLineRenderer::drawStrip(const SGGRLinePoints &line, const SGGRDrawConte
             second = capPoint(capDirections[direction + 6], capDirections[nextDirection + 6], context);
         if (isMirrored[first] != isMirrored[second])
             hbAssertFailed(318, fileCGGRLineRenderer);
-        firstPoint = &m_points[first * 2];
-        secondPoint = &m_points[second * 2];
         firstX = x;
         firstY = y;
         secondX = x;
         secondY = y;
+        firstPoint = &m_points[first * 2];
+        secondPoint = &m_points[second * 2];
         if (Join == eJoinMitered) {
             if (isJoinMirrored)
                 setNormal(previousDelta, normalX, normalY);
@@ -197,16 +194,8 @@ void CGGRLineRenderer::drawStrip(const SGGRLinePoints &line, const SGGRDrawConte
             firstY += normalY * outer;
             secondX -= normalX * inner;
             secondY -= normalY * inner;
-        } else if (Join == eJoinShifted) {
-            firstX += firstPoint[0] * outer;
-            firstY += firstPoint[1] * outer;
-            secondX += secondPoint[0] * inner;
-            secondY += secondPoint[1] * inner;
         } else {
-            firstX += firstPoint[0];
-            firstY += firstPoint[1];
-            secondX += secondPoint[0];
-            secondY += secondPoint[1];
+            shift(firstX, firstY, secondX, secondY, firstPoint, secondPoint, outer, inner, Join == eJoinShifted);
         }
         if (IsPatterned) {
             addPoint(firstX, firstY, context.m_sides[0].m_s, context.m_sides[0].m_t);
@@ -231,17 +220,7 @@ void CGGRLineRenderer::drawStrip(const SGGRLinePoints &line, const SGGRDrawConte
                 firstY = y;
                 secondX = x;
                 secondY = y;
-                if (!isPlain(Join)) {
-                    firstX += firstPoint[0] * outer;
-                    firstY += firstPoint[1] * outer;
-                    secondX += secondPoint[0] * inner;
-                    secondY += secondPoint[1] * inner;
-                } else {
-                    firstX += firstPoint[0];
-                    firstY += firstPoint[1];
-                    secondX += secondPoint[0];
-                    secondY += secondPoint[1];
-                }
+                shift(firstX, firstY, secondX, secondY, firstPoint, secondPoint, outer, inner, Join != eJoinPlain);
                 addTexturedCap(firstX, firstY, secondX, secondY, -delta, context, 1, 0);
                 addPoint(firstX, firstY, context.m_sides[0].m_s, context.m_sides[0].m_t);
                 addPoint(secondX, secondY, context.m_sides[1].m_s, context.m_sides[1].m_t);
@@ -295,16 +274,8 @@ void CGGRLineRenderer::drawStrip(const SGGRLinePoints &line, const SGGRDrawConte
     if (Join == eJoinMitered) {
         setNormal(delta, normalX, normalY);
         miter(firstX, firstY, secondX, secondY, normalX, normalY, outer, inner);
-    } else if (isShifted(Join)) {
-        firstX += firstPoint[0] * outer;
-        firstY += firstPoint[1] * outer;
-        secondX += secondPoint[0] * inner;
-        secondY += secondPoint[1] * inner;
     } else {
-        firstX += firstPoint[0];
-        firstY += firstPoint[1];
-        secondX += secondPoint[0];
-        secondY += secondPoint[1];
+        shift(firstX, firstY, secondX, secondY, firstPoint, secondPoint, outer, inner, Join == eJoinShifted);
     }
     if (IsPatterned) {
         addPoint(firstX, firstY, context.m_sides[0].m_s, context.m_sides[0].m_t);
@@ -327,12 +298,18 @@ void CGGRLineRenderer::drawStrip(const SGGRLinePoints &line, const SGGRDrawConte
     drawBorders(context);
 }
 
+template void CGGRLineRenderer::drawStrip<CGGRLineWalker, 1, eVertexPlain, eJoinShifted>(const SGGRLinePoints &, const SGGRDrawContext &, CGGRLineWalker &);
+template void CGGRLineRenderer::drawStrip<CGGRLineWalker, 1, eVertexStart, eJoinShifted>(const SGGRLinePoints &, const SGGRDrawContext &, CGGRLineWalker &);
+template void CGGRLineRenderer::drawStrip<CGGRLineWalker, 1, eVertexTextured, eJoinShifted>(const SGGRLinePoints &, const SGGRDrawContext &, CGGRLineWalker &);
 template void CGGRLineRenderer::drawStrip<CGGRLineWalker, 1, eVertexPlain, eJoinPlain>(const SGGRLinePoints &, const SGGRDrawContext &, CGGRLineWalker &);
 template void CGGRLineRenderer::drawStrip<CGGRLineWalker, 1, eVertexStart, eJoinPlain>(const SGGRLinePoints &, const SGGRDrawContext &, CGGRLineWalker &);
 template void CGGRLineRenderer::drawStrip<CGGRLineWalker, 1, eVertexTextured, eJoinPlain>(const SGGRLinePoints &, const SGGRDrawContext &, CGGRLineWalker &);
 template void CGGRLineRenderer::drawStrip<CGGRLineWalker, 1, eVertexPlain, eJoinMitered>(const SGGRLinePoints &, const SGGRDrawContext &, CGGRLineWalker &);
 template void CGGRLineRenderer::drawStrip<CGGRLineWalker, 1, eVertexStart, eJoinMitered>(const SGGRLinePoints &, const SGGRDrawContext &, CGGRLineWalker &);
 template void CGGRLineRenderer::drawStrip<CGGRLineWalker, 1, eVertexTextured, eJoinMitered>(const SGGRLinePoints &, const SGGRDrawContext &, CGGRLineWalker &);
+template void CGGRLineRenderer::drawStrip<CGGRPointWalker, 1, eVertexPlain, eJoinShifted>(const SGGRLinePoints &, const SGGRDrawContext &, CGGRPointWalker &);
+template void CGGRLineRenderer::drawStrip<CGGRPointWalker, 1, eVertexStart, eJoinShifted>(const SGGRLinePoints &, const SGGRDrawContext &, CGGRPointWalker &);
+template void CGGRLineRenderer::drawStrip<CGGRPointWalker, 1, eVertexTextured, eJoinShifted>(const SGGRLinePoints &, const SGGRDrawContext &, CGGRPointWalker &);
 template void CGGRLineRenderer::drawStrip<CGGRPointWalker, 1, eVertexPlain, eJoinPlain>(const SGGRLinePoints &, const SGGRDrawContext &, CGGRPointWalker &);
 template void CGGRLineRenderer::drawStrip<CGGRPointWalker, 1, eVertexStart, eJoinPlain>(const SGGRLinePoints &, const SGGRDrawContext &, CGGRPointWalker &);
 template void CGGRLineRenderer::drawStrip<CGGRPointWalker, 1, eVertexTextured, eJoinPlain>(const SGGRLinePoints &, const SGGRDrawContext &, CGGRPointWalker &);
