@@ -10460,3 +10460,6 @@ from the final code.
 - Argument checks that branch one by one to a shared `return -1` (`tst r4,r4`, `bt.s`, `tst r5,r5`, `bt`) are separate
   `if (x == NULL) return -1;` statements: one `if (a == NULL || b == NULL || ...)` is folded to `movt`/`or` (multicored
   `io_attr_init`).
+- The same register swap between a counter and a size parameter in a three-way loop body: negate the first test and
+  nest the others in it, `if (c != 3) { if (c == 8) {...} else i++; } else {...}`; `if`/`else if`/`else` and `continue`
+  forms keep the swap (multicored `console_input`).

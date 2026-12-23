@@ -18,8 +18,8 @@ asm with the C objects of `layout/multicored.cobjects`.
 
 Halfwords that differ in brackets.
 
-- `file_watch_test` `08045a80` (65), `console_input` `08058600` (73), `cb_receive` `0804abc0` (117), `starter_expand`
-  `0804e640` (119), `starter_start_pending` `0804f080` (138): drafted, registers and block order differ.
+- `file_watch_test` `08045a80` (65), `cb_receive` `0804abc0` (117), `starter_expand` `0804e640` (119),
+  `starter_start_pending` `0804f080` (138): drafted, registers and block order differ.
 - `multicons_init` `08046ea0`, `multicons_write` `080474a0`, `multicons_putc` `08047640`, `multicons_switch`
   `08047700`, `log_set_path` `080487c0`: drafted, no match.
 - `io_close_ocb` `08053a20` (119): the 64-bit inode compare reads its zero high word before channel and connection.

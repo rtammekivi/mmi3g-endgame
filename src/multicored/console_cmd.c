@@ -157,6 +157,43 @@ int console_shift(char *buf, int size, int n)
     return rest;
 }
 
+int console_input(console_t *con, char *buf, int size)
+{
+    int i;
+    int n;
+    int back;
+
+    i = 0;
+    while (i < size) {
+        if (buf[i] != 3) {
+            if (buf[i] == 8) {
+                if (i > 0) {
+                    n = 2;
+                    back = 1;
+                } else {
+                    n = 1;
+                    back = 0;
+                }
+                console_shift(&buf[i - back], size - i, n);
+                size -= n;
+                if (i > 0)
+                    i--;
+            } else {
+                i++;
+            }
+        } else {
+            buf += i + 1;
+            size -= i + 1;
+            i = 0;
+        }
+    }
+    for (i = 0; i < size; i++) {
+        MC_DEBUG(3, 0x100000, "! %c\n", buf[i]);
+        console->current(console, buf[i]);
+    }
+    return i;
+}
+
 int console_run_file(const char *path)
 {
     char buf[0x400];
