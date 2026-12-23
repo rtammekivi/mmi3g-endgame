@@ -10334,3 +10334,6 @@ from the final code.
   0; else { ... }` instead of `size = 0; if (!x) { ... }`) and write the `break` form again (sh7785_scan).
 - Two copies of the same statements scheduled differently: compare the dependences in `-fsched-verbose=6`; a loop note
   in the block is a barrier, so it tells where the loop ends.
+- **One variable in r7 where ours takes a free r2 or r3**: global alloc goes r1, r2, r3, r7, so the original's pseudo also
+  lives somewhere those three are taken. Look for a later constant or temporary in the same register and reuse the
+  variable for it (`n = d->attach` ... `n = 0;` stored into the slots of a later loop, detach_device).

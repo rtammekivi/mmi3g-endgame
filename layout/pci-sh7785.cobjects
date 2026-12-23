@@ -28,3 +28,4 @@
 08043480 src/pci-sh7785/alloc_bus.c .rodata=0804f74c -O2 -fomit-frame-pointer
 0804cd20 src/pci-sh7785/sh7785.c .rodata=0805097c -O2 -fomit-frame-pointer
 0804db00 src/pci-sh7785/pcic.c .rodata=08050b54 -O2 -fomit-frame-pointer
+080474c0 src/pci-sh7785/detach_device.c .rodata=08050000 -O2 -fomit-frame-pointer
