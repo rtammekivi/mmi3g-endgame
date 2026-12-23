@@ -6141,6 +6141,7 @@ split src/MMI3GApplication/car/CCarComfortCDEFHandler_sitzMemoryCodierung.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_wischen.cc
 split src/MMI3GApplication/car/CCarComfortBAPHandler_doorLocking.cc
 split src/MMI3GApplication/car/CCarComfortBAPHandler_wiper.cc
+split src/MMI3GApplication/car/CCarComfortBAPHandler_seat.cc
 split src/MMI3GApplication/car/CCarComfortBAPHandler_rdk.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_frontSitze.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_fondSitze.cc

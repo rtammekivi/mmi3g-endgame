@@ -2575,19 +2575,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   ours `mov.l r1,@(36,r13); add r14,r0; mov.w; mov #1,r8; mov.l @(44,r0),r4`. Best form declares `int *zone =
   caps.zone` ahead of the idx 50 block and stores `caps.zone[0] = 1` directly; z[9] after the present stores and a
   never-running loop before or after them are worse, three other orders of v/w and the present stores change nothing.
-- Parked: `088551e4` CCarComfortBAPHandler::processStatusSeat (trace d_09cfdf30; rec = 091e45ba(m_model@44);
-  info s_0966dc48 pos; @60 = 1; 08854994(&m_seat@67, propByte(+0x1f0)); with the listener@32: for pos -1..2, 4, 5, 6
-  (`(unsigned)(pos + 1) <= 3` then pairs) eight caps at listener+0x6c from 088550f0 dispatches gated on bits of
-  +0x238/+0x208 (idx 24, 26, 27 with caps[0], 0, 27 with caps[0], 26, then 26 into [7] or [6] by 08854a00(self)),
-  setAttributeValid(0xc0000000); pos 6: slot 13 (&2 or &1 by +0x268 == 0); pos 5: slot 15 (0/1 by +0x250); pos 7:
-  slot 14 (&mode 0..4 from the first set bit of +0x280); pos -1: listener+0xbc words 0,0,0,0,1,1,1,1 and
-  0xc000000d; pos 2: slot 5 (&3, &1 or &0 by (uchar)+0x328 == 1/2); pos 8, 9, 11, 12: slots 6, 7, 9, 8 with
-  `propByte(..) != 0` (+0x298, +0x2b0, +0x2e0, +0x2f8); pos 10: slots 11, 12, 10 with bits 0-2 of +0x2c8; else
-  warning s_0966dc78). Bit tests are `(unsigned int)propByte(..) >> n & 1` and the caps test a parameterised
-  helper. Ours hoists the propByte address (gcse code hoisting at -Os) into a callee-saved register for the whole
-  caps block; the firmware rematerialises it per call (spilled hoist) and keeps `rec + 0x1f0` in r13 up to the first
-  dispatch, self in r10. A `zone` local for `rec + 0x1f0` (also in the first dispatch), an `unsigned char`
-  propByte and `-fno-gcse` were tried.
 - Parked: `08863d60` processStatusClock (kombi). All but one instruction match: the caps `clockSource` test
   `else if ((radio != 0) & (gps != 0))` keeps one `extu.b r2,r2` the firmware lacks. Every spelling that drops it
   (`((radio != 0) & (gps != 0)) != 0`, `!((radio == 0) | (gps == 0))`, `if (int both = ...)`, int helpers) swaps `this` and

@@ -9238,3 +9238,14 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   if (kmh == 1)`); the load into r0 then precedes the extension, which has to take the saved copy.
 - **`mov r0,r7` of a call result behind the byte store instead of ahead of it:** store through the member
   (`w->speed = value;`) and not through a pointer local to it, even when later stores use the pointer.
+- **A store placed between a call and the pop of its stack argument (`jsr; mov.l r13,@(28,r9); add #4,r15;
+  mov.l r0,@(24,r9)`):** that call is written out in the function, not through the inline helper the other calls
+  use. A call ends an inlined helper with its pop flushed (`jsr; add #4,r15; store`); a direct call leaves the pop
+  pending until the next label, so `caps[6] = dispatchZone(&m_seat, 26, bits, e); caps[7] = 0;` puts the later store
+  ahead of it (MMI3GApplication `processStatusSeat`).
+- **Both arms of a capability test store, the false one from the test's own zero (`bra; mov.l r0,@r9` and
+  `mov.l r0,@r9`):** `if (bit) caps[0] = dispatch(..); else caps[0] = 0;`. The ternary `caps[0] = bit ? dispatch(..) : 0`
+  gives one store behind the join.
+- **A run of straight `if (pos == -1 || pos == n)` blocks whose flag is `tst; mov #-1,r5; negc r5,r5` behind the
+  call, where ours shares one `mov #-1` in a saved register:** a never-running loop ahead of each `int on = ..`
+  local, as in `processStatusBordcomputer`. `pos == -1` then still shares one `movt r8` across the blocks.
