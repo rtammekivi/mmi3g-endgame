@@ -9784,7 +9784,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **Three stack temporaries in the order rect, point, size but filled size first** are one nested expression: `CRect(center - CSize(w, h), size)`.
 - One count that is read, reused for a second result and counted down in the loop is one `int` variable; separate variables cost a callee-saved register and spill others.
 - `T *const param` also stops regmove from adding to the parameter in place (`add #68,r10` becomes `mov r10,r1; add #68,r1`), and moves its reloads ahead of the
-  stores around them: try it on every spilled parameter first (380 to 160 lines in one step).
+  stores around them: try it early on every spilled parameter.
 - A limit kept in a non-const local (`int limit = Count - 1;`) stays in one register over a search and an insertion; the folded constant is loaded for each compare.
 - A hole in the frame tells the declaration order: the small local was declared before the large one.
 - A callee declared `__attribute__((const))` lets gcse keep fields of an escaped struct in registers over its calls.
