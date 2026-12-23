@@ -4701,7 +4701,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   is `in32(base + 0x220)`, while `mov.w 0x1c0,r0; mov.l r1,@(r0,r3)` is a direct `*(volatile uint32_t *)` store; one
   function can mix both. An `out32` whose address is built after the value comes from the value in a variable first
   (`v = ...; out32(addr, v);`). A 16-bit store of a constant loaded with `mov.l` (`0xfa60`, not `mov.w`) is
-  `out16()`, whose promoted `_Uint16t` parameter keeps it positive (pci-sh7785 `hw_config.c`).
+  `out16()`, whose promoted `_Uint16t` parameter keeps it positive (pci-sh7785 `pcic.c`).
 - **One register for several list walks**: three loops over the same list sharing one callee-saved register (and the
   firmware's `this` one register higher than ours) use one function-level iterator, not a `for` declaration each
   (`Ctemicscpapi::executeSACReading`, 168 to 5 halfwords).
