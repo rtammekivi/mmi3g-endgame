@@ -38,6 +38,7 @@ public:
     int nextPoint(int &x, int &y) __asm__("FUN_09251290");
     void skipExtras(int count) __asm__("FUN_09251530");
     void skipPoints(int count) __asm__("FUN_092515d4");
+    int getAverageExtra() const __asm__("FUN_092513b4");
     void calculateBounds() __asm__("FUN_09251be8");
     void readPackedPoint(int &x, int &y) __asm__("FUN_0925183c");
     void readPackedPointWithEdges(int &x, int &y) __asm__("FUN_092518a0");
