@@ -9417,3 +9417,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   assigned first, straight to its member, and read back for the second one (`g.m_width = a * b; g.m_chipWidth = b; g.m_interleave = a;
   g.m_total = g.m_width;`). A local or a chained assignment computes it after the factors are dead and takes `r1`
   (`CSWSecureSilicon::map`).
+- **A client base `onMessage` that copies the message to `r1` at entry (`mov r5,r1`) and keeps the type in `r5`**: the failure
+  handlers take the type as their argument (`onRequest13Failed(type)`). The call needs no instruction, as the type already sits in
+  `r5`, so a handler without parameters matches the whole body; only the copy preference and the reference count that give the type
+  `r5` before the message are missing. Load the type first (`CSPSwdlDevCtrlClientBase::onMessage`).
