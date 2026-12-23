@@ -66,6 +66,7 @@ public:
 
 class CTileAccessor {
 public:
+    CTileAccessor();
     virtual ~CTileAccessor();
     virtual void slot2() = 0;
     virtual void slot3() = 0;

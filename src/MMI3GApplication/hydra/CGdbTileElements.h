@@ -1,0 +1,75 @@
+#ifndef CGDBTILEELEMENTS_H
+#define CGDBTILEELEMENTS_H
+
+#pragma interface
+
+#include "CGnTrace.h"
+
+class CGdbElementType {
+public:
+    CGdbElementType(int value);
+
+    unsigned m_value;
+};
+
+struct SGdbTileElement {
+    int left() const __asm__("FUN_08cb3d04");
+    int bottom() const __asm__("FUN_08cb3d08");
+    int right() const __asm__("FUN_08cb3d0c");
+    int top() const __asm__("FUN_08cb3d10");
+    unsigned getWayAttributes() const __asm__("FUN_0924f574");
+    unsigned getAreaAttributes() const __asm__("FUN_0924f5d0");
+    CGdbElementType getPointAttributes() const __asm__("FUN_0924f608");
+    unsigned getClass() const __asm__("FUN_0924f634");
+
+    unsigned char m_type;
+    int m_4[2];
+    unsigned short m_numberOfPoints;
+    short m_nameIndex;
+    unsigned char m_nameKind;
+    int m_attributes;
+    int m_24[6];
+};
+
+enum { GdbArea = 0, GdbWay = 1, GdbPoint = 2 };
+
+struct SGdbTileIndexEntry {
+    int m_0[3];
+};
+
+class CGdbTileElements {
+public:
+    const SGdbTileElement *getElement(unsigned index) const __asm__("FUN_0924b600");
+    const SGdbTileIndexEntry *getIndexEntry(unsigned index) const __asm__("FUN_0924b688");
+    const char *getString(unsigned index) const __asm__("FUN_0925043c");
+    int compareNames(const SGdbTileElement *element, int name, const CGdbTileElements *otherElements,
+                     const SGdbTileElement *otherElement, int otherName) const __asm__("FUN_0924f878");
+
+    int hasPoints() const { return m_numberOfPoints != 0; }
+    int hasWays() const { return m_numberOfWays != 0; }
+    int hasAreas() const { return m_numberOfAreas != 0; }
+
+    unsigned short m_0[3];
+    unsigned short m_numberOfElements;
+    unsigned short m_8;
+    unsigned short m_numberOfIndexEntries;
+    unsigned short m_firstPoint;
+    unsigned short m_firstWay;
+    unsigned short m_firstArea;
+    unsigned short m_firstRoad;
+    unsigned short m_firstBridge;
+    unsigned short m_pointIndex;
+    unsigned short m_wayIndex;
+    unsigned short m_areaIndex;
+    unsigned short m_numberOfPoints;
+    unsigned short m_numberOfWays;
+    unsigned short m_numberOfAreas;
+    unsigned short m_numberOfRoads;
+    unsigned short m_numberOfBridges;
+    unsigned short m_38[27];
+    unsigned short m_elementOffset;
+    int m_96[4];
+    int m_indexOffset;
+};
+
+#endif

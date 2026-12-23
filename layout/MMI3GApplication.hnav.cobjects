@@ -4833,6 +4833,10 @@ split src/MMI3GApplication/hydra/GLitServer.cc
 split src/MMI3GApplication/hydra/CGLitController.cc
 split src/MMI3GApplication/hydra/CGLoaderRequests.cc
 split src/MMI3GApplication/hydra/CTileAccessor.cc
+split src/MMI3GApplication/hydra/CGdbTileElement_attributes.cc
+split src/MMI3GApplication/hydra/CGdbTileElements.cc
+split src/MMI3GApplication/hydra/CGdbTileAccessor_layers.cc
+split src/MMI3GApplication/hydra/CGdbTileAccessor.cc
 split src/MMI3GApplication/hydra/atlasFieldArrays_short.cc
 split src/MMI3GApplication/hydra/CAtlasSceneryIterator.cc
 split src/MMI3GApplication/hydra/CAtlasSurfaceAccessor.cc
