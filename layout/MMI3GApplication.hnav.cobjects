@@ -10683,3 +10683,4 @@ split src/MMI3GApplication/mapviewer/CG25DRenderer2_dtor.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer_dtor.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer_instances.cc
 split src/MMI3GApplication/mapviewer/CG2DRenderer_removeGroup.cc
+split src/MMI3GApplication/mapviewer/CGGRStyleStore.cc
