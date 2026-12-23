@@ -8623,6 +8623,7 @@ split src/MMI3GApplication/navcore/kdv/rtlSections.cc
 split src/MMI3GApplication/navcore/kdv/kdvTripTrace.cc
 split src/MMI3GApplication/navcore/kdv/CBlockMessage.cc
 split src/MMI3GApplication/navcore/kdv/kdvTwidSearch.cc
+split src/MMI3GApplication/navcore/kdv/rtlSectionTexts.cc
 split src/MMI3GApplication/navcore/dbm/dbmCorridorLoader.cc
 split src/MMI3GApplication/navcore/dbm/dbmCorridorRoute.cc
 split src/MMI3GApplication/navcore/dbm/dbmCorridorUpdate.cc
