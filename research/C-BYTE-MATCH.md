@@ -10621,3 +10621,13 @@ from the final code.
   `if (a) if (b) if (c) { ... }` with a result code set between them, not one `a && b && c`.
 - `cmp/eq rA,rB` against `cmp/eq rB,rA` on a field and a call result follows the source operand order
   (`msg->nbytes != call()`).
+- **A result variable in a caller-saved register with a save and restore around the one call it crosses**, where
+  ours spills it to the same slot: global only takes a call-clobbered register when the pseudo has more than four
+  references per call crossed, counted before cross-jumping. One more `ret = N` gets there: two failure checks with
+  the same code written as `if (a == NULL) ret = 2; else if (*b == NULL) ret = 2;` instead of one `||`.
+- **A spilled variable loaded again for the second of two null tests** (`mov.l @(20,r14),r0; tst; bt.s; mov.l
+  @(20,r14),r2; mov.l @r2,r1`): the tests are separate `else if` arms with the same body; the label between them
+  ends reload inheritance. One `p == NULL || *p == NULL` reuses the first register.
+- `if (flag && ret == 0)` on a plain `int flag` compiles to `movt` and an `and` with the raw flag;
+  `(ret == 0) & flag` is folded into a branch on `ret` and `and #1`. Loop conditions with `negc`/`movt` and
+  `tst rA,rB` are `(p != NULL) & (ret == 0)` written with `&`, the pointer assignment inside the first operand.

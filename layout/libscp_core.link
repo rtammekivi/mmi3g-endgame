@@ -299,6 +299,7 @@ object config_removesection .text 0000e6a0 0000e7bc
 object config_dropentry .text 0000e7bc 0000e980
 object config_removechain .text 0000e980 0000ea80
 object config_setstate .text 0000ea80 0000eb78
+object configmgr_loadstringarray .text 0000eb78 0000ede8 .rodata 0004050c 00040528
 object configmgr_loadfile .text 0000ede8 0000f0f0 .rodata 00040528 00040534
 object configmgr_get .text 0000f6f8 0000f938
 object configmgr_getvalueinteger .text 0000fba4 0000fca4
