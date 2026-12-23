@@ -159,6 +159,7 @@ object format_list .text 00021638 000217d8 .rodata 0003ce78 0003ce7c
 object export_rate_pair .text 000217d8 00021958
 object release_obj14 .text 00021bec 00021d18
 object reset_gains .text 00021d18 00021e04
+object set_reduction_param .text 00023114 00023a90
 object get_field_ptr2 .text 00023a90 00023afc
 object level_log .text 00024698 0002474c
 object vec_log .text 0002474c 0002482c
