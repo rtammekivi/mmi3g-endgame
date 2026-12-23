@@ -8,6 +8,9 @@ void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 extern const char textureManagerFile[] __asm__("s_09a02840");
 
 struct SGTextureSize {
+    SGTextureSize() {}
+    SGTextureSize(int width, int height) : m_width(width), m_height(height) {}
+    SGTextureSize(const SGTextureSize &other) : m_width(other.m_width), m_height(other.m_height) {}
     int width() const { return m_width; }
     int height() const { return m_height; }
 
@@ -15,7 +18,17 @@ struct SGTextureSize {
     int m_height;
 };
 
+struct SGTexturePosition {
+    SGTexturePosition() : m_x(0), m_y(0) {}
+    SGTexturePosition(int x, int y) : m_x(x), m_y(y) {}
+    SGTexturePosition(const SGTexturePosition &other) : m_x(other.m_x), m_y(other.m_y) {}
+
+    int m_x;
+    int m_y;
+};
+
 struct SGTextureArea {
+    SGTextureArea(const SGTexturePosition &position, const SGTextureSize &size);
     int x() const { return m_x; }
     int y() const { return m_y; }
     int m_x;
@@ -48,10 +61,25 @@ struct SGTextureCorner {
     unsigned short m_y;
 };
 
+struct SGTexturePoint {
+    SGTexturePoint(double x, double y) : m_x(x), m_y(y) {}
+    double x() const { return m_x; }
+    double y() const { return m_y; }
+
+    double m_x;
+    double m_y;
+};
+
 class CGTextureCorners {
 public:
+    unsigned short left() const { return m_from.x(); }
+    unsigned short top() const { return m_from.y(); }
+    unsigned short right() const { return m_to.x(); }
+    unsigned short bottom() const { return m_to.y(); }
+    int contains(const SGTexturePoint &position) const __asm__("FUN_092b1388");
     CGTextureCorners();
     CGTextureCorners(unsigned short left, unsigned short top, unsigned short right, unsigned short bottom);
+    CGTextureCorners(const SGTextureArea &area);
     CGTextureCorners(const SGTextureCorner &from, const SGTextureCorner &to) { set(from, to); }
     CGTextureCorners(const CGTextureCorners &other)
     {
@@ -84,15 +112,22 @@ public:
 
 class CGTextureAreaList : public CHBList<CGTextureCorners> {
 public:
+    CGTextureAreaList();
+    ~CGTextureAreaList();
     void splitBeside(const CGTextureCorners &area, const SGTextureSize &size, CGTextureCorners &first, CGTextureCorners &second) __asm__("FUN_092b0244");
     void splitBelow(const CGTextureCorners &area, const SGTextureSize &size, CGTextureCorners &first, CGTextureCorners &second) __asm__("FUN_092b0308");
     unsigned short smaller(const CGTextureCorners &first, const CGTextureCorners &second) __asm__("FUN_092b03d0");
     unsigned short waste(int index, const SGTextureSize &size) __asm__("FUN_092b0424");
     int findBest(const SGTextureSize &size) __asm__("FUN_092b04c0");
+    int isCovered(const CGTextureCorners &outer, const CGTextureCorners &inner) __asm__("FUN_092b13e4");
+    bool isEmpty() const { return m_count == 0; }
+    void release(const CGTextureCorners &area) __asm__("FUN_092b1984");
+    int subtractFrom(CHBList<CGTextureCorners> &parts) __asm__("FUN_092b14fc");
+    CGTextureAreaList &operator=(const CGTextureAreaList &other) __asm__("FUN_092b1ce8");
     int mergeNeighbours() __asm__("FUN_092b0cd0");
     void add(const CGTextureCorners &area) __asm__("FUN_092b1040");
     void split(int index, const SGTextureSize &size) __asm__("FUN_092b116c");
-    int take(const SGTextureSize &size, SGTextureCorner &corner) __asm__("FUN_092b124c");
+    int take(const SGTextureSize &size, SGTexturePosition &position) const __asm__("FUN_092b124c");
 };
 
 struct CGTextureEntry {

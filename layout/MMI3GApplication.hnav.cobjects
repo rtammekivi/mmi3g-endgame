@@ -9854,6 +9854,7 @@ split src/MMI3GApplication/mapviewer/CGLandmarkIconsStore.cc
 split src/MMI3GApplication/mapviewer/CG3DModelStream.cc
 split src/MMI3GApplication/mapviewer/CGTexturedFace.cc
 split src/MMI3GApplication/mapviewer/CGTextureManager_corners.cc
+split src/MMI3GApplication/mapviewer/CGTextureManager_textures.cc
 split src/MMI3GApplication/mapviewer/CGTextureAreaList.cc
 split src/MMI3GApplication/mapviewer/CGTextureAreaList_copy.cc
 split src/MMI3GApplication/mapviewer/CGMapNameIconContainer_lists.cc

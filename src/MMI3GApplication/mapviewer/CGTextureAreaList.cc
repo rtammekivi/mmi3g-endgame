@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _Z16hbListLowerBoundI14CGTextureEntry16CGTextureCompareEiPKT_iRS3_T0_=0x092b004c _Znaj=0x0807e760 _ZdaPv=0x0807e79c _ZN16CGTextureCornersC1Ev=0x092afcc8 _ZN16CGTextureCornersC1Etttt=0x092b00e8 _Z10hbListCopyI16CGTextureCornersEvPT_PKS1_i=0x092b010c _ZN7CHBListI16CGTextureCornersE6insertEiiPKS0_=0x092b0b0c _ZN7CHBListI16CGTextureCornersE6removeEii=0x092b0c54 _ZN7CHBListI16CGTextureCornersEixEi=0x092afea4 */
+/* asmtree-syms: _ZN7CHBListI16CGTextureCornersEC1Ev=0x092afcfc _ZN7CHBListI16CGTextureCornersED1Ev=0x092afba8 _Z16hbListLowerBoundI14CGTextureEntry16CGTextureCompareEiPKT_iRS3_T0_=0x092b004c __fpscr_values=0x09a61230 _Znaj=0x0807e760 _ZdaPv=0x0807e79c _ZN16CGTextureCornersC1Ev=0x092afcc8 _ZN16CGTextureCornersC1Etttt=0x092b00e8 _Z10hbListCopyI16CGTextureCornersEvPT_PKS1_i=0x092b010c _ZN7CHBListI16CGTextureCornersE6insertEiiPKS0_=0x092b0b0c _ZN7CHBListI16CGTextureCornersE6removeEii=0x092b0c54 _ZN7CHBListI16CGTextureCornersEixEi=0x092afea4 */
 #include "CGTextureCorners.h"
 
 extern const unsigned short largestWaste __asm__("d_098336ec");
@@ -15,6 +15,8 @@ template <class T> void hbListCopy(T *to, const T *from, int count)
         to[count] = from[count];
 }
 
+template <> CHBList<CGTextureCorners>::CHBList();
+template <> CHBList<CGTextureCorners>::~CHBList();
 template <> CGTextureCorners &CHBList<CGTextureCorners>::operator[](int i);
 
 SGTextureCorner SGTextureCorner::operator-(const SGTextureCorner &other) const
@@ -154,4 +156,43 @@ void CGTextureAreaList::split(int index, const SGTextureSize &size)
         add(first);
         add(second);
     }
+}
+
+void CGTextureAreaList::release(const CGTextureCorners &area)
+{
+    if (area.left() >= area.right() || area.top() >= area.bottom())
+        return;
+    if (isEmpty()) {
+        insert(0, 1, &area);
+    } else {
+        CHBList<CGTextureCorners> parts;
+        parts.insert(parts.m_count, 1, &area);
+        while (!subtractFrom(parts))
+            ;
+        for (int i = 0; i < parts.m_count; i++)
+            insert(m_count, 1, &parts[i]);
+        mergeNeighbours();
+    }
+}
+
+int CGTextureCorners::contains(const SGTexturePoint &position) const
+{
+    int isInside = 0;
+    if (position.x() >= m_from.x() && position.x() <= m_to.x() && position.y() >= m_from.y() && position.y() <= m_to.y())
+        isInside = 1;
+    return isInside;
+}
+
+int CGTextureAreaList::isCovered(const CGTextureCorners &outer, const CGTextureCorners &inner)
+{
+    if (outer.left() == inner.left() && outer.right() == inner.right() && outer.top() == inner.top() && outer.bottom() == inner.bottom())
+        return 1;
+    SGTexturePoint topLeft(inner.left(), inner.top());
+    SGTexturePoint topRight(inner.right(), inner.top());
+    SGTexturePoint bottomRight(inner.right(), inner.bottom());
+    SGTexturePoint bottomLeft(inner.left(), inner.bottom());
+    int isCovered = 0;
+    if (outer.contains(topLeft) && outer.contains(topRight) && outer.contains(bottomRight) && outer.contains(bottomLeft))
+        isCovered = 1;
+    return isCovered;
 }
