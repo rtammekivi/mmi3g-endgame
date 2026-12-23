@@ -62,6 +62,7 @@ object default_tuning .text 0000c1d0 0000c468
 object init_types76 .text 0000c468 0000cc18
 object release_core .text 0000cc18 0000cf08
 object reset_core .text 0000cf08 0000d234
+object core_new .text 0000d234 0000e514
 object power_step .text 0000f568 0000f5e0
 object get_range_param .text 0000f5e0 0000f78c
 object set_range_param .text 0000f78c 0000f904
