@@ -10627,3 +10627,4 @@ split src/MMI3GApplication/mapviewer/CGTmcData_deleteMessage.cc
 split src/MMI3GApplication/mapviewer/CGDrawJob_calcBaseShift.cc
 split src/MMI3GApplication/mapviewer/CGDrawJob_splitRoute.cc
 split src/MMI3GApplication/mapviewer/CGDrawJob_checkTiles.cc
+split src/MMI3GApplication/mapviewer/CGGRLineRasterizer.cc
