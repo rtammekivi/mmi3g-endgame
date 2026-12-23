@@ -3,6 +3,7 @@
 
 #pragma interface
 #include "CGMapStyleStreet.h"
+#include "CGMapStyleTrail.h"
 
 struct SGMapStreet {
     enum { TypeRoute = 1, TypeStreet = 3 };
@@ -60,16 +61,6 @@ private:
 
     Row *m_rows;
     int m_count;
-};
-
-class CGMapStyleTrail {
-public:
-    CGMapStyleTrail(CGMapPointContext *context, int index);
-    void update(int isStyleChanged, int scale, int isForced, int isDefault) __asm__("FUN_0927131c");
-    int enableLine(int isEnabled) __asm__("FUN_092716cc");
-
-private:
-    int m_0[11];
 };
 
 class CGMapStyleStreetHandler {

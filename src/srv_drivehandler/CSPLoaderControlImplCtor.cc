@@ -3,6 +3,8 @@
 #include "CHBTrace.h"
 
 extern const CHBTraceInfo traceLoaderControlDtor __asm__("d_08080904");
+extern const CHBTraceInfo traceLoaderControlStart __asm__("d_08080910");
+unsigned short startPollingThread(int context, const char *name) __asm__("FUN_08062524");
 int hbThreadJoin(unsigned short id) __asm__("FUN_08059ea8");
 
 class CPMldrWrapper {
@@ -89,6 +91,7 @@ public:
     V08078c38();
     virtual ~V08078c38();
     virtual void f();
+    void connect() __asm__("FUN_08060cb4");
 
 private:
     int m_4[3];
@@ -99,6 +102,7 @@ public:
     V08078c4c();
     virtual ~V08078c4c();
     virtual void f();
+    void connect() __asm__("FUN_08060cd0");
 
 private:
     int m_4[3];
@@ -109,6 +113,7 @@ public:
     V08078c60();
     virtual ~V08078c60();
     virtual void f();
+    void connect() __asm__("FUN_08060cec");
 
 private:
     int m_4[3];
@@ -119,6 +124,7 @@ public:
     V08078c74();
     virtual ~V08078c74();
     virtual void f();
+    void connect() __asm__("FUN_08060d08");
 
 private:
     int m_4[3];
@@ -129,6 +135,7 @@ public:
     V08078c88();
     virtual ~V08078c88();
     virtual void f();
+    void connect() __asm__("FUN_08060d5c");
 
 private:
     int m_4[3];
@@ -139,6 +146,7 @@ public:
     V08078c9c();
     virtual ~V08078c9c();
     virtual void f();
+    void connect() __asm__("FUN_08060d24");
 
 private:
     int m_4[3];
@@ -149,6 +157,7 @@ public:
     V08078cb0();
     virtual ~V08078cb0();
     virtual void f();
+    void connect() __asm__("FUN_08060d40");
 
 private:
     int m_4[3];
@@ -159,6 +168,7 @@ public:
     V08078cc4();
     virtual ~V08078cc4();
     virtual void f();
+    void connect() __asm__("FUN_08060d78");
 
 private:
     int m_4[3];
@@ -169,6 +179,7 @@ public:
     V08078cd8();
     virtual ~V08078cd8();
     virtual void f();
+    void connect() __asm__("FUN_08060d94");
 
 private:
     int m_4[3];
@@ -179,6 +190,7 @@ public:
     virtual void vf2();
     CSPLoaderControlImpl();
     virtual ~CSPLoaderControlImpl();
+    void start(int context) __asm__("FUN_08062558");
 
 private:
     unsigned short m_threadId;
@@ -200,4 +212,21 @@ CSPLoaderControlImpl::~CSPLoaderControlImpl()
         else
             trace.warning("Error joining mPollingThreadID!");
     }
+}
+
+void CSPLoaderControlImpl::start(int context)
+{
+    CHBTrace trace(&traceLoaderControlStart);
+    V08078c38::connect();
+    V08078c4c::connect();
+    V08078c60::connect();
+    V08078c74::connect();
+    V08078c9c::connect();
+    V08078cb0::connect();
+    V08078c88::connect();
+    V08078cc4::connect();
+    V08078cd8::connect();
+    m_threadId = startPollingThread(context, "PollingThread");
+    if (m_threadId == 0x7fff)
+        trace.error("Error starting the polling thread!");
 }

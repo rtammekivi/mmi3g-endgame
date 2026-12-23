@@ -213,6 +213,8 @@ struct SZoneModel {
     void detach(CZoneListener *listener) __asm__("FUN_08458f64");
 };
 
+class CUsbDetector;
+
 class CPMediaListRequests {
 public:
     virtual void requestSlot0();
@@ -220,8 +222,11 @@ public:
     virtual void requestSlot2();
     virtual void requestSlot3();
 
+protected:
+    CUsbDetector *m_usbDetector;
+
 private:
-    int m_4[2];
+    int m_8;
 };
 
 class CPMediaListNotifierBase {

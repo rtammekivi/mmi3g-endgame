@@ -23,7 +23,7 @@ public:
     virtual void slot10();
     virtual int setDownloadStatus(int status, unsigned id);
     virtual void sendDownloadStatus(unsigned id);
-    virtual void slot13();
+    virtual int setDownloadStatusError(unsigned id, int device, int error);
     virtual void slot14();
     virtual void slot15();
     virtual int setMetaInfo(const CSwdlString &value, unsigned id);
@@ -111,7 +111,7 @@ public:
     virtual int stopProcessing(unsigned id);
     virtual void startWaitForDevices();
     virtual void startWaitForDevice(unsigned id);
-    virtual void slot7();
+    virtual void startWaitForReboot(unsigned id);
     virtual void startDelaySendDownloadAvailable(unsigned id);
     virtual void startFlash(int timeout, unsigned id);
     virtual void startWaitForDevicesAfterUnlock(int isCritical);
@@ -425,7 +425,7 @@ public:
     virtual void processDeviceDescriptionSet(const CSwdlString &name, int hwInstance, int busId, int language, int blockSize,
                                              int moduleCount, const CSwdlCodeVector &data, unsigned id)
         __asm__("FUN_086731b0");
-    virtual void processDownloadStatusSetGet() __asm__("FUN_08671f44");
+    virtual void processDownloadStatusSetGet(const CSwdlString &name, int state, unsigned id) __asm__("FUN_08671f44");
     virtual void processDeviceReadyStateSet(const CSwdlString &name, int hwInstance, int state, int id)
         __asm__("FUN_08668f9c");
     virtual void processMetaInfoGet(const CSwdlString &device, const CSwdlString &module, int hardware,

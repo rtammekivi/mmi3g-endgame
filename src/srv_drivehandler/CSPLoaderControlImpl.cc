@@ -6,6 +6,7 @@ extern "C" void *memcpy(void *d, const void *s, unsigned n);
 
 extern const CHBTraceInfo traceLoaderCommands __asm__("d_08080910");
 extern const CHBTraceInfo traceLoaderDoorStatus __asm__("d_080808f8");
+extern const CHBTraceInfo traceLoaderSlotInfo __asm__("d_080808d4");
 extern const CHBTraceInfo traceLoaderMechanicalStatus __asm__("d_080808e0");
 extern const CHBTraceInfo traceLoaderDiscStatus __asm__("d_080808ec");
 extern const CHBTraceInfo traceLoaderDiscInfo __asm__("d_080808bc");
@@ -16,12 +17,14 @@ extern const CHBTraceInfo traceLoaderConnection __asm__("d_08080898");
 
 int lookup0806d160(int key) __asm__("FUN_0806d160");
 int lookup0806d1f0(int key) __asm__("FUN_0806d1f0");
+int lookup0806d238(int key) __asm__("FUN_0806d238");
 int lookup0806d280(int key) __asm__("FUN_0806d280");
 int lookup0806d310(int key) __asm__("FUN_0806d310");
 int lookup0806d358(int key) __asm__("FUN_0806d358");
 const char *name0806da60(int key) __asm__("FUN_0806da60");
 const char *name0806db04(int key) __asm__("FUN_0806db04");
 const char *name0806dbac(int key) __asm__("FUN_0806dbac");
+const char *name0806dc14(int key) __asm__("FUN_0806dc14");
 const char *name0806dc8c(int key) __asm__("FUN_0806dc8c");
 const char *name0806dd04(int key) __asm__("FUN_0806dd04");
 const char *name0806dd9c(int key) __asm__("FUN_0806dd9c");
@@ -49,10 +52,19 @@ struct MldrTemperature {
     int lowest;
 };
 
+struct MldrSlotInfo {
+    int getStatus(unsigned i) const { return status[i]; }
+
+    unsigned char count;
+    unsigned char current;
+    int status[10];
+};
+
 struct LoaderEvent {
     char m_0[20];
     union {
         int value;
+        MldrSlotInfo slots;
         MldrDiscInfo disc;
         MldrDriveInfo drive;
         MldrTemperature temperature;
@@ -88,6 +100,7 @@ struct DriveInfo {
 
 struct LoaderStatus {
     void notify(int mask) __asm__("FUN_08062d10");
+    LoaderInfo &getInfo() { return info; }
 
     char m_0[108];
     LoaderInfo info;
@@ -140,6 +153,7 @@ class CSPLoaderControlImpl {
 public:
     void stop() __asm__("FUN_08060eb8");
     void processEventDoorStatus(const LoaderEvent &ev) __asm__("FUN_08061358");
+    void processEventSlotInfo(const LoaderEvent &ev) __asm__("FUN_08061400");
     void processEventMechanicalStatus(const LoaderEvent &ev) __asm__("FUN_08061508");
     void processEventDiscStatus(const LoaderEvent &ev) __asm__("FUN_080615b0");
     void processEventDiscInfo(const LoaderEvent &ev) __asm__("FUN_08061658");
@@ -260,6 +274,27 @@ void CSPLoaderControlImpl::processEventDoorStatus(const LoaderEvent &ev)
     LoaderInfo &info = status.info;
     info.door = lookup0806d1f0(ev.value);
     info.changed = 2;
+    status.notify(0xc0000000);
+}
+
+void CSPLoaderControlImpl::processEventSlotInfo(const LoaderEvent &ev)
+{
+    CHBTrace trace(&traceLoaderSlotInfo);
+    trace.info("<--Event from polling thread-->");
+    trace.info("Slot info changed");
+    const MldrSlotInfo &slots = ev.slots;
+    const unsigned char &current = slots.current;
+    trace.info("-  Number of slots: %d", slots.count);
+    trace.info("-  Current slot: %d", current);
+    for (unsigned i = 0; i < 10; i++)
+        trace.info("-  Slot %d status: %s", i + 1, name0806dc14(slots.getStatus(i)));
+    LoaderStatus &status = m_status;
+    LoaderInfo &info = status.getInfo();
+    info.currentSlot = current;
+    info.slotCount = slots.count;
+    for (unsigned i = 0; i < 10; i++)
+        status.getInfo().slots[i] = lookup0806d238(slots.status[i]);
+    status.getInfo().changed = 8;
     status.notify(0xc0000000);
 }
 

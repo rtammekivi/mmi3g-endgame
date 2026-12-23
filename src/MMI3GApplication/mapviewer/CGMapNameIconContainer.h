@@ -27,6 +27,7 @@ struct SGMapNameIconEntry {
 
 class CGMapNameIconContainer : public CGMapNameIcon {
 public:
+    CGMapNameIconContainer();
     virtual ~CGMapNameIconContainer();
     virtual void draw(CGMapNameDrawContext *context, int pass, int isAll, void *target) __asm__("FUN_0929bf08");
     virtual void release(CGMapNameDrawContext *context) __asm__("FUN_0929c68c");
@@ -37,14 +38,23 @@ public:
     virtual void displayBounds(SGMapNamePoint *from, SGMapNamePoint *to) __asm__("FUN_0929ca20");
     virtual int isElement(unsigned long long tile, unsigned short element) __asm__("FUN_0929c878");
     virtual void drawEntries(CGMapNameDrawContext *context, int pass, int index, void *target);
+    void setStyle(CGMapStylePOI *style) __asm__("FUN_0929c0d0");
     CGMapStylePOI *firstStyle() const __asm__("FUN_0929c290");
     void addIcon(CGMapNameContext *view, CGMapNameIcon *icon, int isPlaced) __asm__("FUN_0929d1a4");
     int indexOf(int globalHigh, int globalLow) const __asm__("FUN_0929c8f0");
     int indexOf(unsigned long long tile, unsigned short element) const __asm__("FUN_0929c94c");
+    CGMapNameIcon *iconAt(int index) __asm__("FUN_0929c24c");
     void rotatedBounds(CGMapNameRect *rect, int angle) __asm__("FUN_0929cb50");
     CGMapNameIcon *createIcon(const SGMapNameIconEntry &entry) __asm__("FUN_0929bf7c");
+    int isOpen() const __asm__("FUN_0929bf68");
+    void close() __asm__("FUN_0929bf52");
+    void open() __asm__("FUN_0929bf3c");
+    unsigned serial() const __asm__("FUN_0929c050");
+    int iconCount() const { return m_entries.count(); }
 
 private:
+    friend class CGMapNameManager;
+
     const CHBList<SGMapNameIconEntry> &entries() const { return m_entries; }
 
     CHBList<SGMapNameIconEntry> m_entries;

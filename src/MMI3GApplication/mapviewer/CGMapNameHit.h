@@ -14,6 +14,13 @@ struct CGMapNameHit {
     {
     }
 
+    const int &type() const { return m_type; }
+    int high() const { return m_56; }
+    const unsigned short &element() const { return m_element; }
+    const int &globalHigh() const { return m_56; }
+    const int &globalLow() const { return m_60; }
+    const CGMapNameRect &area() const { return m_area; }
+
     int m_type;
     CHBString m_name;
     CHBString m_street;
@@ -38,6 +45,11 @@ class CGMapNameHitList {
 public:
     void insert(int index, int count, const CGMapNameHit *hits) __asm__("FUN_08120480");
 
+    void insert(int index, const CGMapNameHit &hit) __asm__("FUN_08d329bc");
+    CGMapNameHit &operator[](int index) __asm__("FUN_08114348");
+    int count() const { return m_count; }
+    ~CGMapNameHitList();
+
 private:
     int m_count;
     int m_capacity;
@@ -49,6 +61,18 @@ struct SGMapNameHits {
 
     int m_0[3];
     CGMapNameHitList m_hits;
+};
+
+struct CGMapObjectSelection : SGMapNameHits {
+    CGMapObjectSelection();
+    CGMapObjectSelection(const CGMapObjectSelection &other);
+    ~CGMapObjectSelection() {}
+
+    int m_24[22];
+    int m_kind;
+    int m_language;
+    unsigned short m_poiIndex;
+    int m_selectedItem;
 };
 
 int distanceToRect(const SGMapNamePoint &point, const SGMapNamePoint &origin, int width, int height) __asm__("FUN_0929fbaa");

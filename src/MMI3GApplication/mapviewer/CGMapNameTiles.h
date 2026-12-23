@@ -19,8 +19,11 @@ struct SGMapNameShapeLimits {
 
 struct SGMapNameShapeInfo {
     enum { KindRamp = 2, KindTunnel = 3 };
+    enum { FirstCity = 67, LastCity = 84 };
 
-    int m_0[3];
+    unsigned short m_type;
+    unsigned short m_class;
+    int m_4[2];
     unsigned m_rank;
     int m_16[2];
     unsigned char m_24;
@@ -28,6 +31,14 @@ struct SGMapNameShapeInfo {
     unsigned char m_kind;
     unsigned char m_27;
     int m_28;
+};
+
+struct SGMapNamingItem {
+    unsigned short m_element;
+    unsigned short m_signType;
+    unsigned m_id;
+    int m_8[3];
+    unsigned short m_nameCount;
 };
 
 class CGMapNameGeometry {
@@ -48,20 +59,20 @@ public:
     virtual void geometry13();
     virtual void geometry14();
     virtual void geometry15();
-    virtual void geometry16();
-    virtual void geometry17();
-    virtual void geometry18();
+    virtual unsigned firstElement(int kind) const;
+    virtual unsigned lastElement(int kind) const;
+    virtual int elementKind(int element) const;
     virtual void geometry19();
     virtual void geometry20();
-    virtual void geometry21();
-    virtual void geometry22();
+    virtual unsigned nameCount() const;
+    virtual int name(unsigned index, int language, int size, char *text, SGMapNamingItem *item) const;
     virtual void geometry23();
     virtual void geometry24();
     virtual void geometry25();
-    virtual void geometry26();
+    virtual int classify(int element, int, int, int, int, unsigned short *subClass, int) const;
     virtual void geometry27();
     virtual void describe(int shape, SGMapNameShapeInfo &info) const;
-    virtual void geometry29();
+    virtual int property(int element, int kind) const;
     virtual void limits(int shape, SGMapNameShapeLimits &limits) const;
     virtual int pointCount(int shape) const;
 };
@@ -77,9 +88,13 @@ extern SGNamingTileData emptyNamingTileData __asm__("d_09d838a0");
 
 class CGNamingTileDataPtr {
 public:
+    CGNamingTileDataPtr();
+    CGNamingTileDataPtr(const CGNamingTileDataPtr &other);
     ~CGNamingTileDataPtr();
     CGNamingTileDataPtr &operator=(const CGNamingTileDataPtr &other) __asm__("FUN_0925a66c");
     const CGMapNameGeometry *geometry() const { return m_data->m_geometry; }
+    const CGMapNameGeometry *operator->() const { return m_data->m_geometry; }
+    int name(unsigned index, int language, int size, char *text, SGMapNamingItem *item) const { return geometry()->name(index, language, size, text, item); }
     bool isNull() const { return m_data == 0; }
     int isValid() const
     {
@@ -94,16 +109,19 @@ private:
     SGNamingTileData *m_data;
 };
 
+struct SGMapNameSource;
+
 class CGMapNameTileSource {
 public:
-    virtual void source0();
-    virtual void source1();
-    virtual unsigned short indexOf(unsigned long long tile, unsigned short element, int kind);
-    virtual void source3();
-    virtual void source4();
-    virtual void source5();
+    CGMapNameTileSource() {}
+    virtual ~CGMapNameTileSource();
+    virtual unsigned short indexOf(unsigned long long tile, unsigned short first, unsigned short index);
+    virtual void mark(unsigned long long tile, unsigned short element, int type, int isMarked);
+    virtual void markPoi(const SGMapNameSource &poi, int isMarked);
+    virtual int isMarked(unsigned long long tile, unsigned short element, int type);
     virtual CGNamingTileDataPtr tile(unsigned long long tile);
     virtual int isAvailable(unsigned long long tile);
+    virtual void globalId(unsigned long long tile, unsigned short element, int &low, int &high);
 };
 
 extern unsigned lineBufferSize __asm__("d_09a5f2f4");

@@ -74,9 +74,9 @@ public:
     double stopMilliseconds(const char *name)
     {
         const CGMapTestTimer *timer = stop(name);
-        if (!timer)
-            return -1.0;
-        return (unsigned)(timer->elapsed() / 1000) / 1000.0;
+        if (timer)
+            return (unsigned)(timer->elapsed() / 1000) / 1000.0;
+        return -1.0;
     }
 };
 

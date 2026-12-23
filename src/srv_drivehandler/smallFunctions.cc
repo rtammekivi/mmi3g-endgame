@@ -1,18 +1,10 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
 /* asmtree-syms: _ZdlPv=0x08054dcc _ZN9C0804914aC1ERKS_=0x0804914a _ZN9C0804c38e6assignERKS_=0x0804c38e _ZN9C0804c9ca6assignERKS_=0x0804c9ca _ZN9Z0804b1ecC1Ev=0x0804b1ec _ZN9Z0804cb04C1Ev=0x0804cb04 _ZN9Z0805b08cC1Ev=0x0805b08c */
 
-void operator delete(void *p);
-
 int f08043850() __asm__("FUN_08043850");
 int f08043850()
 {
     return 3;
-}
-
-int f080438a8() __asm__("FUN_080438a8");
-int f080438a8()
-{
-    return 10;
 }
 
 int f08060860() __asm__("FUN_08060860");
@@ -58,14 +50,6 @@ void f08044908()
 {
     g08046860(1);
     g0805a508();
-}
-
-extern char d08080248[] __asm__("d_08080248");
-int g0805a910(void *p) __asm__("FUN_0805a910");
-int f08045f5c() __asm__("FUN_08045f5c");
-int f08045f5c()
-{
-    return g0805a910(d08080248);
 }
 
 int g08045648(int n) __asm__("FUN_08045648");

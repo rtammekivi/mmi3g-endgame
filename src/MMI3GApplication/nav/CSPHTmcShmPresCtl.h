@@ -91,6 +91,7 @@ class CTmcWndProxy {
 public:
     static CTmcWndProxy *createProxy(const char *name) __asm__("FUN_09071f0c");
     static void releaseProxy(CTmcWndProxy *proxy) __asm__("FUN_09071f38");
+    void requestNotification(unsigned id, CTmcWndProxyListener *listener) __asm__("FUN_09071f80");
     int requestSetWindow(CTmcWndProxyListener *listener, int windowSize, int offset, const CTmcIdList &msgIds, int windowId)
         __asm__("FUN_090721b4");
     const CTmcEventList &events(int &state) const { state = m_eventsState; return m_events; }
@@ -127,7 +128,8 @@ class CTmcControlServiceBase {
 public:
     CTmcControlServiceBase();
     virtual ~CTmcControlServiceBase();
-    virtual int slot2(); virtual int slot3(); virtual int slot4(); virtual int slot5(); virtual int slot6(); virtual int slot7();
+    virtual int slot2(); virtual int slot3(); virtual int slot4(); virtual int slot5(); virtual int slot6();
+    virtual void updateAvailable(const int &available);
     virtual void updateDeactivated(const int &deactivated);
     virtual int slot9(); virtual int slot10();
 
@@ -212,6 +214,44 @@ private:
     int m_data;
 };
 
+class CTmcRequestFlags {
+public:
+    CTmcRequestFlags();
+
+    int m_flags;
+};
+
+class CTmcFilterTime {
+public:
+    signed char m_hour;
+    signed char m_minute;
+    signed char m_second;
+};
+
+class CTmcFilter {
+public:
+    CTmcFilter();
+
+    int m_type;
+    int m_mode;
+    unsigned char m_mask;
+    char m_9[3];
+    CTmcFilterTime m_from;
+    CTmcFilterTime m_to;
+    CHBString m_name;
+};
+
+class CTmcFilterList {
+public:
+    CTmcFilterList();
+    CTmcFilterList(int count);
+    ~CTmcFilterList();
+    void append(const CTmcFilter &filter) __asm__("FUN_080d6d84");
+
+private:
+    int m_data[9];
+};
+
 class CSDARSServiceStatus {
 public:
     int m_data[6];
@@ -246,17 +286,20 @@ public:
     virtual void requestSetTmcWindowThree(const int &windowSize, const int &offset, const CTmcIdList &msgIds);
     virtual void requestEventInfo();
     virtual void processEvent(const CTmcWndProxyEvent &event);
-    virtual int primary27(); virtual int primary28(); virtual int primary29(); virtual int primary30(); virtual int primary31();
+    virtual int primary27(); virtual int primary28(); virtual int primary29(); virtual int primary30();
+    virtual void requestSetDeactivated(const int &deactivated, const int &persist) __asm__("FUN_085adbf0");
     virtual void requestDeactivated(const int &deactivated) __asm__("FUN_085ac3c4");
     virtual void responseReadArray(int device, long long key, const CByteList &value, const int &error);
-    virtual int primary34(); virtual int primary35();
+    virtual void responseReadInt(int nameSpace, long long key, int value, const int &error) __asm__("FUN_085ae00c");
+    virtual int primary35();
     virtual void updateServiceStatus3(const CSDARSServiceStatus &status) __asm__("FUN_085ac17c");
     virtual void requestTmcDataMemInit(const int &key, const int &size, const int &version, const CHBString &name, const int &flags)
         __asm__("FUN_085ac53c");
     virtual int primary38();
     virtual void updateMessageIds(const CTmcMessageIdUpdates &updates) __asm__("FUN_085aed00");
     virtual int primary40(); virtual int primary41(); virtual int primary42();
-    virtual int primary43(); virtual int primary44();
+    virtual int primary43();
+    virtual void requestUpdates(int enable);
     virtual void processEvent(const CHBTimerEvent &event);
     void dumpState() __asm__("FUN_085ac430");
 
@@ -265,6 +308,9 @@ private:
     void receiveWindow(const CTmcEventList &events, int msgIndex, const int msgId, unsigned windowId, const int &totalEvents) __asm__("FUN_085af334");
     void sendTmcCommand(CTmcCommand *command) __asm__("FUN_085abd78");
     void initializeSharedMemory() __asm__("FUN_085ae464");
+    void requestWindowFilter(const CHBString &name, int windowId, int flags) __asm__("FUN_085abcc4");
+    void requestTmcData(const CTmcRequestFlags &flags) __asm__("FUN_085abc90");
+    int requestFilters(const CTmcFilterList &filters) __asm__("FUN_085abcf8");
 
     int m_maxMessages;
     int m_minMessages;

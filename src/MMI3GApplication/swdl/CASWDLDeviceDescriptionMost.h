@@ -35,14 +35,13 @@ public:
     int m_availableVersion;
     int m_28[11];
     int m_isChecked;
+    int m_isValid;
 };
 
 class CASWDLModuleInfoMost : public CASWDLModuleInfo {
 public:
     CASWDLModuleInfoMost(CSWDataBuffer &buffer);
     virtual ~CASWDLModuleInfoMost();
-
-    int m_isValid;
 };
 
 class CASWDLModuleInfoList {
@@ -85,8 +84,8 @@ public:
     {
         m_blockSize = blockSize;
         if (!m_hasBlockSize) {
-            m_hasBlockSize = 1;
             m_firstBlockSize = blockSize;
+            m_hasBlockSize = 1;
         }
     }
     void setHardware(int hardware) { m_hardware = hardware; }

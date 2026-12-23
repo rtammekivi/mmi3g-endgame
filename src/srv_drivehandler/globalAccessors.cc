@@ -1,5 +1,4 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms:  */
 
 extern char obj0804383c[] __asm__("d_08080018");
 void *get0804383c() __asm__("FUN_0804383c");
@@ -7,13 +6,6 @@ void *get0804383c() __asm__("FUN_0804383c");
 void *get0804383c()
 {
     return obj0804383c;
-}
-
-int get080438b8() __asm__("FUN_080438b8");
-
-int get080438b8()
-{
-    return 0x8000;
 }
 
 extern char obj08047b8c[] __asm__("d_08080304");

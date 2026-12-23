@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/srv_drivehandler/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08050968 _ZN8CHBTraceD1Ev=0x0805091c _ZN9CHBStringD1Ev=0x0804fd4c _ZdlPv=0x08054dcc _ZTV13CPMldrWrapper=0x08079544 _ZN13CPMldrWrapperD1Ev=0x08064148 _ZN13CPMldrWrapperD0Ev=0x080640dc _ZN13CPMldrWrapperC1Ev=0x08063e14 _ZZN13CPMldrWrapper8instanceEvE8instance=0x0808091c _ZGVZN13CPMldrWrapper8instanceEvE8instance=0x08080890 __tcf_0=0x08060c54 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08050968 _ZN8CHBTraceD1Ev=0x0805091c _ZN12MldrSettingsC1Ev=0x08063dfc _ZN9CHBStringD1Ev=0x0804fd4c _ZdlPv=0x08054dcc _ZTV13CPMldrWrapper=0x08079544 _ZN13CPMldrWrapperD1Ev=0x08064148 _ZN13CPMldrWrapperD0Ev=0x080640dc _ZN13CPMldrWrapperC1Ev=0x08063e14 _ZZN13CPMldrWrapper8instanceEvE8instance=0x0808091c _ZGVZN13CPMldrWrapper8instanceEvE8instance=0x08080890 __tcf_0=0x08060c54 */
 #include "CHBTrace.h"
 #include "CHBString.h"
 
@@ -16,6 +16,8 @@ const char *name0806dc8c(int key) __asm__("FUN_0806dc8c");
 const char *name0806de24(int key) __asm__("FUN_0806de24");
 const char *name0806de7c(int key) __asm__("FUN_0806de7c");
 
+extern const CHBTraceInfo traceMldrCtor __asm__("d_08080a3c");
+extern const CHBString noText __asm__("d_08080614");
 extern const CHBTraceInfo traceMldrDtor __asm__("d_08080a30");
 extern const CHBTraceInfo traceMldrShutdown __asm__("d_08080a0c");
 extern const CHBTraceInfo traceMldrState __asm__("d_08080a00");
@@ -53,6 +55,8 @@ struct MldrSpeedArg {
 };
 
 struct MldrSettings {
+    MldrSettings();
+
     CHBString path;
     unsigned char mode;
     int allFlags;
@@ -107,6 +111,18 @@ public:
     int (*m_pollDrive)(void *handle);
     MldrSettings m_settings;
 };
+
+CPMldrWrapper::CPMldrWrapper()
+    : m_state(0), m_drvHandle(0), m_funcHandle(0), m_initDll(0), m_shutdown(0), m_getVersionInfo(0), m_eject(0),
+      m_retract(0), m_load(0), m_selectSlot(0), m_ejectSlot(0), m_closeDoor(0), m_driveAccessSet(0),
+      m_driveSpeedSet(0), m_pollDrive(0)
+{
+    CHBTrace trace(&traceMldrCtor);
+    m_settings.mode = 0;
+    m_settings.path = noText;
+    m_settings.allFlags = 0;
+    m_settings.arg = 0;
+}
 
 CPMldrWrapper::~CPMldrWrapper()
 {
