@@ -29,8 +29,11 @@ object in_range3 .text 00002a80 00002a98
 object empty_str .rodata 00033588 0003359c
 object alloc_io .text 000037c0 000038e8 .rodata 00034024 000340b0
 object cb_register .text 00004168 00004258
+object release_callback .text 00004258 00004334
 object get_version .text 00004388 000043d8 .rodata 000340b0 000340d8
 object version_table .rodata 00034e7c 00034e8c
+object deregister_callback .text 0000483c 000048e8
+object merge_limits .text 000048e8 000049e8
 object get_data .text 00005674 00005770
 object set_data .text 000078e0 00007a10
 object copy_bufs .text 0000ad78 0000ae54
@@ -255,6 +258,7 @@ object slot_free .text 00031428 0003147c .bss 0003edc0 0003eec0
 object mask_b .text 000316a8 000316e8
 object mask_range .text 00031ddc 00031e04
 object types_size .text 00032000 000320b8
+object write_checksum .text 00032b38 00032c34
 object libgcc .text 0003314c 00033180 .rodata 0003d950 0003d950 .data 0003eafc 0003eb04
 got 0003eafc =__fpscr_values
 textalign 2
