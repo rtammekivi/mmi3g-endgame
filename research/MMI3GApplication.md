@@ -4333,6 +4333,9 @@ Parked functions, with the best attempt and what was ruled out:
   size the higher priority. One insn more in the life of `this` or one less in that of the size would do it. Ruled out for
   that: the positions through `int` locals (the address constants leave r8), named `CNetworkLong` objects, the size
   variable passed as the value.
+  Global allocates the stream first (r12), then the tied pair: the first takes r13, the second steals r11 from the local that
+  held the constructor's address. Also ruled out: a stream reference or pointer local, early returns, nested `if`s, inline
+  helpers taking the object or the stream (their copies of `this` are merged back into the parameter's pseudo).
 - Parked `0820f8e0` (`CWhereAmI::describeAhead`): the direction byte is loaded before the frame pointer is set and the latter fills the
   delay slot, ours the other way round. `findNextIntersection` is void with an `int` direction; accessors, `const` and `volatile`
   reads, parameter types and flags ruled out.
