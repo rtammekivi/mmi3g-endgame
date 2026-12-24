@@ -11651,3 +11651,6 @@ test: the call result went into the same variable (`ret = f(); if (ret == 0) ret
   them by output dependences between equal alias sets, so the declared types matter (`char *` vs `unsigned char *`).
 - **One differing halfword with no differing line** is a branch to another of several identical tests: a block is
   nested in an `else` where the original tests `ret == 0` after it.
+- **A helper's spilled `svc` slot before its other parameters' slots** means it uses the parameter itself: a local
+  `s = svc` gets a later slot. When only two callee-saved registers are swapped, one result variable shared by all list
+  calls (instead of a second local) raises its priority (libscp_core StoreFileCallback).
