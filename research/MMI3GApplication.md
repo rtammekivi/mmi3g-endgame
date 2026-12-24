@@ -5245,7 +5245,14 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - `08f1d154` (`CLwtPoiSearchManager::getAttributeTypes`), 300 instructions against 299: address of the second entry in the naming block at the end. Ruled out: entry pointers, inline helper, type locals.
 - `08f1ab20` (`CLwtPoiCategorieWriter::addEntry`), 2 lines: `mov r10,r1` before the last branch and not in its slot. Ruled out: flags local, second `if`, reference to the category.
 - `08f1a860` (`CLwtPhonemeReader::read`), 158 instructions against 157: the firmware tests the block of the copied location before storing the copy. Ruled out: test of the source, copy as `long long`, by-value accessor.
-- `08f1e9bc` (`CLwtNameListRequest::verify`), 6 lines: the 64-bit `types & finalTypes` has a constant 0 as high word in the firmware.
+- `08f1e9bc` (`CLwtNameListRequest::verify`), 4 lines: the 64-bit `types & finalTypes` has a constant 0 as high word in the firmware.
+  Body: `pool = getLwtLitAccess()->getNamePool()`, `copyLitText(columns->m_columns[columns->m_type].m_text, text, 120)`, both
+  results zeroed, `pool->prepare(columns, 0)`, `pool->openResult(0, columns, &types, 1, 0)`, type 34 sets `*isSelectable`, then the
+  mask test with `finalTypes` an `unsigned` at `d_099215e0`. `types && (types & finalTypes)` keeps `and r7,r2` on the zero (5 lines);
+  `types && (types & 0xffffffffULL & finalTypes)` drops it (4 lines) but loads `finalTypes` into the result register, where the
+  firmware copies the low word of `types` (`mov r6,r1`), loads `finalTypes` over its own address and ands that in. Ruled out: a
+  nested `if`, a local for the mask or the widened constant, helpers returning `int` or the 64-bit mask, either operand order, the
+  low-word mask in a helper, a 64-bit `finalTypes`.
 - `08f14fc4` (`CLwtCountryDetails::fillResult`), 2 lines: the firmware loads the lower edge of the area before it stores the x position. Ruled out: operand order, locals for either edge, inline helper for the centre.
 - `08f1519c` (`CLwtCountryDetails::splitFields`), 7 lines: the firmware reads the first character between the stores of the four field pointers and keeps it in one register. Ruled out: a `char` local, `for` in place of `while`, reading it before the pointers.
 - `08f15c28` (`CLwtCountryDetails::findByAbbreviation`), 2 lines: `mov r10,r4` comes before the store of the column type in the last call. Ruled out: a local or reference for the columns, comma expression, `return` in the branch.
