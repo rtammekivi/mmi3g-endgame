@@ -405,7 +405,9 @@ struct SGGlobeStyle {
     float m_highlightWidth;
     int m_2156[30];
     int m_isCarsorVisible;
-    int m_2280[27];
+    int m_2280[19];
+    float m_heightScale;
+    int m_2360[7];
     float m_loadScale;
     int m_2392[3];
     unsigned m_fogAngle;

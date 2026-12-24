@@ -115,7 +115,7 @@ struct SG3DVertex {
 };
 
 struct SG3DTile {
-    enum { Loaded = 1, Visible = 2, Hidden = 4, Locked = 16 };
+    enum { Loaded = 1, Visible = 2, Hidden = 4, Locked = 16, Changed = 32 };
 
     SG3DTile() {}
     ~SG3DTile() {}
@@ -138,6 +138,8 @@ struct SG3DTile {
     }
     int isLoaded() const { return m_flags & Loaded; }
     int isUnlocked() const { return !(m_flags >> 4 & 1); }
+    int isUnloaded() const { return !(m_flags & Loaded); }
+    int isTriangulated() const { return !(m_flags >> 5 & 1); }
 
     SGGlobePosition m_position;
     unsigned m_flags;
@@ -376,7 +378,7 @@ struct SG3DHeights {
     float *m_heights;
     int m_maskX;
     int m_maskY;
-    int m_48;
+    float m_scale;
 };
 
 class CG3DRenderer : public CGGlobeRendererBase, public CGGlobeListener {
@@ -396,6 +398,15 @@ public:
     const float &currentScale() const { return m_heightScale; }
     float &nextScale() { return m_nextHeightScale; }
     int isFlat() const { return m_isFlat; }
+    int isInside(const SG3DTile &tile) const
+    {
+        const SG3DPoint &cell = tile.m_cell;
+        if (cell.m_x < 0 || cell.m_y < 0)
+            return 0;
+        if (tile.m_level < 0)
+            return 0;
+        return !m_isFlat && cell.m_x < 1 << tile.m_level && cell.m_y < 1 << tile.m_level;
+    }
     float heightScale() const { return m_scale * m_heightFactor * m_heightScale; }
     int heightAt(float &height, SGGlobeVector position, const SG3DHeightVertex *vertices, int count) const __asm__("FUN_092f5e4c");
     int heightAt(float &height, SGGlobeVector position, const SG3DTile &tile, int isCoarse) const __asm__("FUN_092f6174");
@@ -449,6 +460,9 @@ public:
     float scaleToLoadData(float scale) const __asm__("FUN_092f6b64");
     int allocateTexture(const SGTextureSize &size) __asm__("FUN_092f6ab4");
     void drawTerrain() __asm__("FUN_092f7fc4");
+    void doTriangulation(const CG3DTilePointers &tiles, int isFast) __asm__("FUN_092ffa20");
+    int makeDummyDrawArrays(SG3DTile *tile, int isCoarse) __asm__("FUN_092f7b28");
+    int makeDrawArraysFromSoar(SG3DTile *tile, int isFast) __asm__("FUN_092faa84");
 
 private:
     CGGlobeSurfaces m_surfaces;
