@@ -3,6 +3,7 @@
 
 class CSensorCorrelation {
 public:
+    CSensorCorrelation();
     void clear() __asm__("FUN_09380fe0");
     void add(float x, float y) __asm__("FUN_09381010");
     float covariance() const __asm__("FUN_09381064");

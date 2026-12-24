@@ -43,7 +43,7 @@ void CSensorPhalanx::initialize()
     m_updateCount = 0;
     m_command[0] = 0;
     trace(TRACE_ALWAYS, formatSensoric, sensorVersion());
-    memset(&m_virtualWheel, 0, 14);
+    memset(&m_virtualWheel, 0, sizeof m_virtualWheel);
     memset(&m_accelerations, 0, sizeof m_accelerations);
     for (int i = 0; i < ValueCount; i++) {
         m_3372[i] = 0;

@@ -11085,3 +11085,4 @@ split src/MMI3GApplication/nav/CSensorPhalanx_report.cc
 split src/MMI3GApplication/nav/CSensorPhalanx_wheelSignal.cc
 split src/MMI3GApplication/nav/CSensorPhalanx_extendedPosition.cc
 split src/MMI3GApplication/nav/CSensorPhalanx_console.cc
+split src/MMI3GApplication/nav/CGyroKalman_constructor.cc

@@ -201,7 +201,7 @@ void CGyroKalman::reset(int isInitial)
     m_wheelGap = 0;
     m_1144 = 0;
     m_1160 = 0;
-    m_position.m_8 = 1.0f;
+    m_1092 = 1.0f;
     if (!isInitial)
         m_state = 0;
     else if (m_state <= 0)

@@ -5945,3 +5945,7 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
   ours. The body: `INT_MAX` for different keys, the difference of the offsets, else the difference of the squared
   distances to `m_route->point(first.m_key, first.m_offset)` in integers. Ruled out: `operator==` and `!=` with either
   operand order, inline type getters and compare helpers by value and by reference.
+- `09378f90` (`CSensorPhalanx::CSensorPhalanx`): 32 lines differ. The member initialiser list in declaration order gives everything except the
+  three heading fields at 3360, 3364 and 3368. The firmware stores the two ints relative to `this + 3324` and the short through that base
+  plus 40, early in the block; ours stores the short through `@(r0,r8)`. Ruled out: a class with an inline constructor, a POD member with `()`
+  (calls memset), a union, a 16-bit bitfield, a one-element array and a one-field struct.

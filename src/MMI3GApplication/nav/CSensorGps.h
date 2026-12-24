@@ -48,8 +48,11 @@ struct CSensorGpsRecord {
     int m_40[4];
 };
 
+class CSensorWheel;
+
 class CSensorGps : public CSensorStorage {
 public:
+    CSensorGps(CSensorWheel *wheel);
     int longitude() const __asm__("FUN_09375e3c");
     int latitude() const __asm__("FUN_09375e64");
     short metresPerSecond() const __asm__("FUN_09375ef8");

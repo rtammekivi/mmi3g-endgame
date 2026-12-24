@@ -66,6 +66,7 @@ struct CSensorOdometerTelegram {
 
 class CSensorGyroQuality : public CSensorStorage {
 public:
+    CSensorGyroQuality();
     void restart() __asm__("FUN_09381e14");
     void initialize() __asm__("FUN_09381f14");
     void addDistance(float distance) __asm__("FUN_093821b0");
@@ -101,7 +102,7 @@ public:
     int next(char *&name, char *&value) __asm__("FUN_09378c1c");
     const char *text() const __asm__("FUN_09377ca0");
     void setText(const void *text) __asm__("FUN_09378794");
-    CSensorConsole() __asm__("FUN_09378f34");
+    CSensorConsole();
     int find(const char *name, char **value) __asm__("FUN_093791f4");
     void remove(const char *name) __asm__("FUN_09379eb4");
     void add(const char *name, const char *value) __asm__("FUN_09379ed0");
@@ -118,7 +119,7 @@ private:
 
 class CSensorTelegramSource {
 public:
-    CSensorTelegramSource() __asm__("FUN_093822b4");
+    CSensorTelegramSource();
     void initialize() __asm__("FUN_093822f4");
     const CSensorPositionTelegram *next(CSensorPositionTelegram *telegram, int size, CSensorPositionTelegram *target) __asm__("FUN_09382ba8");
     void restart() { m_receiver.restart(); }
@@ -147,7 +148,6 @@ private:
 
 class CSensorHeadings {
 public:
-    CSensorHeadings() : m_rate(0), m_time(0), m_8(0) {}
     void setRate(float rate) __asm__("FUN_09376126");
     void setTime(unsigned short time) __asm__("FUN_09376136");
     short degrees() const __asm__("FUN_09376148");
@@ -160,7 +160,7 @@ private:
 
 class CSensorLine {
 public:
-    CSensorLine() __asm__("FUN_09376278");
+    CSensorLine();
 
 private:
     int m_0;
@@ -314,14 +314,14 @@ public:
     char m_argument[40];
     short m_number;
     int m_hasOtherVersion;
-    int m_4240[2];
+    short m_4240;
+    int m_4244;
     int m_updateAge;
     unsigned m_mileage;
     unsigned m_savedMileage;
     unsigned m_mileageInterval;
     unsigned m_nextMileage;
     CSensorWheelData m_virtualWheel;
-    int m_4280;
     int m_isVirtualWheelStopped;
     unsigned short m_gpsAge;
     int m_4292;
