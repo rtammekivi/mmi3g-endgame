@@ -5038,6 +5038,11 @@ CSISAdaptor (`08ea1f38`-`08ea2ac8`) is untried but read: `d_09a5bd8c` isCreated,
 Where only the count of differing lines is given, the function has the right structure and length unless stated.
 
 - `CGraIZVectorList::add` (08f327cc), 4 lines: `m_count | 0x8000` in r3, ours in r1.
+  Draft `out/drafts/08f327cc.cc` (the tree file plus `add`, 7 lines with the ternary). The firmware's entry is in r3 because it is set to `m_count`
+  ahead of the second flag test, while r1 holds the way and r2 the slot address: `unsigned short *slot = &m_sent[m_sentCount++]; unsigned short entry =
+  m_count; if (!flagsOf(...)) entry = m_count | 0x8000; *slot = entry;` gives r3 and the `mov.w` constant but zero-extends the entry and forms the slot
+  address in the base's register (16 lines). Ruled out: `int` entry (`mov.l` constant, 23), `|=`, a reference slot, an index local (address formed
+  late), the inverted ternary, two stores.
 - `CGraIZPointList::link` (08f33394), about 10 lines, registers. `CGraIZArea::intersect` (08f31a44), 2 lines. `CGraIZArea::create`
   (08f31868), 43, and `contains` (08f319a8), 30: one draft each.
 - `CGraIZRouteExpander::expand` (08f32b34), 47 lines, one draft.
