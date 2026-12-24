@@ -4466,9 +4466,6 @@ Parked functions, with the best attempt and what was ruled out:
 
 Parked:
 
-- `0x08225b38` (`CRouteListCalculator::calculateHighLevel`, 4 of 515): only the range check before `isSameCountry` differs; the
-  original fills that branch's delay slot with the call's `mov r11,r4`, ours leaves it empty. Return types, arm order, inline checks
-  and argument forms do not change it. `input`, `receiver` and `iterator` are references, `readManeuverWay` returns `int`.
 - `0x08238070` (`CCdmLoaderThread::run`): literal order in the prologue and the delay slot in `case 3`.
 - `0x08238634` (copy scout path, 149; 193 with the right stack slots): the way count is tested as a byte before the way loop and read again
   for the reversed index, ours keeps it in a register. Settled: the path part is an inline helper with its own copies of both ways, a local
