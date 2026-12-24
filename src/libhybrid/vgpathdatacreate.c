@@ -19,7 +19,7 @@ extern void vgiClearBlock(VGIPathData *d);
 extern void *vgiChainListCreate(void);
 extern void *vgiScratchCreate(void);
 extern void *vgiPathCreate(int format, int datatype, float scale, float bias, int segments, int coords, int caps);
-extern int vgiPathAppend(void *path, const unsigned char *segs, int n, const float *coords) __asm__("FUN_0003430c");
+extern int vgiPathAppend(void *path, const unsigned char *segs, int n, const float *coords);
 extern void vgiPathDataDestroy(void *p);
 
 VGIPathData *vgiPathDataCreate(void)

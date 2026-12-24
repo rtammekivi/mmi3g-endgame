@@ -309,6 +309,7 @@ object vgpathreserve .text 00032bf0 00032d58
 object vgpathcache .text 00032d58 00032de0
 object vgpathlength .text 00033f3c 00033fd4
 object vgpathpoint .text 00033fd4 0003430c
+object vgpathappend .text 0003430c 000344a0
 object vgpathmodify .text 000344a0 00034574
 object vgpathinit .text 00034574 000345ac
 object vgpathfitsrange .text 000345ac 000346e0
