@@ -426,6 +426,7 @@ typedef CHBSortedList<CGHydraTileId, CGCompareTileIds> CGSceneryTileIds;
 class CGSceneryData {
 public:
     int isEnabled() const __asm__("FUN_08d12a18");
+    const CHBList<CScreenPoint> &layerArea(unsigned layer) const __asm__("FUN_08d187d8");
     int hasNewContainers() __asm__("FUN_08d12a28");
     int hasNewImages() __asm__("FUN_08d12a68");
     CGSceneryContainerPointer<CGSceneryContainer> takeContainer() __asm__("FUN_08d13b80");
@@ -442,11 +443,14 @@ struct SGGlobeScaleLevel {
 
 class CGGlobeScaleLevels {
 public:
+    CGGlobeScaleLevels(const CGGlobeScaleLevels &other);
+    ~CGGlobeScaleLevels();
     int count() const { return m_count; }
     const SGGlobeScaleLevel &at(int index) const __asm__("FUN_08d37a70");
 
 private:
     int m_count;
+    int m_4[6];
 };
 
 struct SGGlobeStyle {
@@ -473,7 +477,7 @@ struct SGGlobeStyle {
     int m_2100[13];
     float m_highlightWidth;
     CGGlobeScaleLevels m_modelScales;
-    int m_2160[29];
+    int m_2184[23];
     int m_isCarsorVisible;
     int m_2280[19];
     float m_heightScale;
