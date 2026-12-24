@@ -11183,6 +11183,7 @@ split src/MMI3GApplication/diag/CRBDiagIOSubImpl_notify.cc
 split src/MMI3GApplication/diag/CRBDiagIOSubNames.cc
 split src/MMI3GApplication/diag/CRBDiagPass_dispatch.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer2_finishRender.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer2_render.cc
 split src/MMI3GApplication/mapviewer/CGGRTile_ctor.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnel_ctor.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnel_routeList.cc

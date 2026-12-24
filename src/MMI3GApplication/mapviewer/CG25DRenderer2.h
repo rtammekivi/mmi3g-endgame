@@ -26,6 +26,11 @@ class CG25DHighlight {
 public:
     CG25DHighlight(int kind);
     ~CG25DHighlight();
+    void resetArea() __asm__("FUN_09326810");
+    const CScreenRect &area() const __asm__("FUN_09326d70");
+    void setChanges(unsigned changes, int isChanged, int isIncomplete) __asm__("FUN_09326d82");
+    void doNaming(CGGlobeSurface *graphics, const CGGlobeCamera &camera, const CGGlobeRendererBase *renderer, CGGRTile *const *tiles, unsigned count,
+        const CScreenPoint &offset, unsigned zoom, const CGGlobeSigns &signs, int hasNewSigns) __asm__("FUN_09326e04");
     void release() __asm__("FUN_09326840");
     void draw() __asm__("FUN_09326d54");
 
@@ -43,6 +48,8 @@ struct SG25DMatrix {
 struct SG25DCorner {
     SG25DCorner() : m_x(0), m_y(0) {}
     ~SG25DCorner() {}
+    float x() const { return m_x; }
+    float y() const { return m_y; }
 
     float m_x;
     float m_y;
@@ -85,6 +92,9 @@ public:
     void beginModelDrawing(const SGGlobeStyle *style) __asm__("FUN_09307cd4");
     void drawTexturedFaces() __asm__("FUN_093099c0");
     void finishRender() __asm__("FUN_09309d6c");
+    int render(CGGRTile *const *tiles, unsigned count, const CGGlobeCamera &camera, unsigned changes, int isForced, SGGlobeStyles *styles) __asm__("FUN_0930a688");
+    void setCamera(const CGGlobeCamera &camera) __asm__("FUN_093087e0");
+    void clearBuffer() __asm__("FUN_093085cc");
     void endMapDrawing() __asm__("FUN_09307380");
     void releaseSurface() __asm__("FUN_09306fe0");
     void createSurface(const CScreenSize &size) __asm__("FUN_09307b70");
@@ -148,13 +158,13 @@ private:
     SG25DMatrix m_projectionMatrix;
     float m_3512;
     SG25DCorner m_corners[4];
-    float m_3548;
+    float m_scale;
     float m_skyScale;
     CGGlobeCamera m_camera;
     int m_isFinished;
     CG25DImageInstanceGroup *m_group;
     CG2DGroupMap m_groups;
-    int m_3880;
+    unsigned m_tileCount;
     CG25DHighlight m_highlight;
     SG25DBufferedRect m_bufferedRect;
     CG2DOverlay *m_overlay;
