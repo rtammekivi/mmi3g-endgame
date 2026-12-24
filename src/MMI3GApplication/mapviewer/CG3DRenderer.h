@@ -392,6 +392,9 @@ struct SG3DHeights {
     float m_scale;
 };
 
+class CG3DNamingTiles;
+struct SG3DNamingRequest;
+
 class CG3DRenderer : public CGGlobeRendererBase, public CGGlobeListener {
 public:
     CG3DRenderer(CGImageFactory *factory, CGAGLQnx *graphics, void *images, int unknown, CGSurfaceQnx *device, CGSurfaceQnx *painter,
@@ -472,6 +475,8 @@ public:
     float scaleToLoadData(float scale) const __asm__("FUN_092f6b64");
     int allocateTexture(const SGTextureSize &size) __asm__("FUN_092f6ab4");
     void visibleArea(CHBList<SGVisibleCorner> &corners, int &scale, const CG3DCamera &camera, float stretch) __asm__("FUN_092ff2c0");
+    void doNaming(CG3DNamingTiles *tiles, int count, int width, int height, int isQuickDraw, const SG3DNamingRequest &request,
+        const CGGlobeCamera &camera, int textureSize, int listener, int isShared) __asm__("FUN_09304274");
     void drawTerrain() __asm__("FUN_092f7fc4");
     void doTriangulation(const CG3DTilePointers &tiles, int isFast) __asm__("FUN_092ffa20");
     int makeDummyDrawArrays(SG3DTile *tile, int isCoarse) __asm__("FUN_092f7b28");

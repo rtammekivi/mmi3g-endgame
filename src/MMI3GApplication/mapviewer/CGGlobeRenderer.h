@@ -10,6 +10,8 @@
 
 class CHBMutex;
 class CGGRTile;
+class CGGlobeRendererBase;
+class CGGlobeCamera;
 class CGGRJobQueue;
 class CGGRTransform;
 struct SGGRPoint;
@@ -325,7 +327,14 @@ private:
     int m_0[3944];
 };
 
+class CGGlobeSigns;
+struct SGGlobeNamingTile;
+
 struct SGGlobeNameView {
+    void startNaming(const CGGlobeRendererBase *renderer, const CGGlobeCamera &camera, SGGlobeNamingTile *tiles, int count, int state,
+        const CGGlobeSigns &signs, int hasNewSigns, unsigned flags, int height, int width, int isComplete, const double *matrix) __asm__("FUN_092a0534");
+    int doNamingStep() __asm__("FUN_092a06a0");
+    void finishNaming() { pthread_mutex_unlock((CHBMutex *)m_mutex); }
     void setLandmarks(const CHBList<SGGlobeLandmark> &landmarks)
     {
         pthread_mutex_lock((CHBMutex *)m_mutex);
@@ -752,6 +761,7 @@ public:
     void touchTile(CGGRTile *tile, int index, const SGGRPosition &position, int vector, int mode) __asm__("FUN_0931ba9c");
     void addImage(SGRendererImage *image) __asm__("FUN_0931d34c");
     void updateScenery(CGGRJobQueue *queue) __asm__("FUN_0931d3c8");
+    int takeSigns(CGGlobeSigns &signs) __asm__("FUN_0931b4b0");
     void checkTiles() __asm__("FUN_0931d384");
     void drawTemporaryIcons(SGGlobeStyles *styles) __asm__("FUN_0931c348");
     void drawCarsor(SGGlobeStyles *styles) __asm__("FUN_0931bca4");
