@@ -328,6 +328,7 @@ object vgspansetup .text 00034b48 00034f14
 object vgcopy .text 00035ae4 00035b18
 object vgrampbase .text 00035b18 00035d70
 object vglinearsetup .text 00035d70 00035f30
+object vgsamplersetup .text 00035f30 0003698c
 object vgfillspans .text 0003698c 000371e8
 object vgrowbytes .text 000371e8 00037200
 object vgstatesetup .text 00037200 000375a4

@@ -122,7 +122,7 @@ extern int vgiPaintIsOpaque(VGISpanPaint *p);
 extern int vgiStateIsOpaque(VGISpanState *st);
 extern int vgiLinearSetup(VGISpanState *st, const float *p0, const float *p1, const VGIColor16 *ramp, int mode, const float *m);
 extern void vgiInitFromState(VGISpanState *st);
-extern void vgiSamplerSetup(VGISpanState *st, int *sampler, int *span, VGISpanImage *image, int second) __asm__("FUN_00035f30");
+extern void vgiSamplerSetup(VGISpanState *st, int *sampler, int *span, VGISpanImage *image, int second);
 extern void *hgProgramRun(void *cache, int id, const void *key, int n, void *out, void *buf, int size);
 extern void vgiRampTexelBase(VGISpanState *st, VGIColor16 *out, int x, int count, float dx, float dy, float offset, int y);
 extern int vgiRadialSpan(VGISpanState *st, VGIColor16 *out, int x, int count, int y, const float *center, const float *focus,
