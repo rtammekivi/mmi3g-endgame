@@ -11122,3 +11122,4 @@ split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_changeCode.cc
 split src/MMI3GApplication/nav/predictDistance.cc
 split src/MMI3GApplication/nav/readRouteCrossing.cc
 split src/MMI3GApplication/nav/hasNewsCategory.cc
+split src/MMI3GApplication/mapviewer/CGGRFixedTriangleRasterizer_clipped.cc
