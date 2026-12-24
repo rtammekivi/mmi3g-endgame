@@ -224,7 +224,13 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   the next join; with r0 taken, `left` is loaded once through an `r14 + 64` base and reused for the weight test. Ours
   stores through r9 and reloads `left`. Tried: the stores in an inline helper, a second variable for the call result
   (copied in the loop before or after the error check, or after the loop), `for (;;)` with `break`, a `while` form,
-  reading `left` back from the entry.
+  reading `left` back from the entry, a backward `goto` for the loop, all of these with the stores through the second
+  variable. Known: the first weight as `if (entry->f24 != 0) ... else weight = 1000;` gives the firmware's read-back of
+  `entry->f28` (with the weight preset and one arm cse skips the block and forwards `right`), though the count rises
+  because the entry then outranks `symbol` (12 refs over 66 against 14 over 78) and takes r8; in the firmware the six
+  stores are not the entry's refs. cse1 turns `p = call; entry = p` into `entry = r0; p = entry` and cse2, which
+  follows the path out of the loop, replaces `p` by the longer lived `entry`; copied after the error check the copy
+  sinks below the loop and `p` stays in r0, but the stores still go through the copy.
 - `StarRecPhone_Parse` `08100a00` (14 of 176, size right). Structure: `[x]` and `[xy]` codes searched in the table
   from index 1, an unterminated bracket copied to the error buffer, then `=x`/`x:`/`x~` pairs searched through the
   index table, `x\` escapes at `x | 0x80`, and single characters. Matches up to the pair loop with one `short` for
