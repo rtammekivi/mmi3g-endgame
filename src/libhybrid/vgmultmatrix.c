@@ -2,7 +2,7 @@
 #include "vg.h"
 
 extern float *vgiCurrentMatrix(VGIContext *ctx);
-extern void vgiMatrixMul(float *out, const float *a, const float *b) __asm__("FUN_0002d64c");
+extern void vgiMatrixMul(float *out, const float *a, const float *b);
 extern int hgFloatClean(int bits);
 
 typedef union VGIBits {
