@@ -57,8 +57,8 @@ void CGGlobeRenderer::wakeup()
         glGenBuffersOES(1, &m_buffer);
         memTracker.setBuffer(m_buffer);
         glBindBufferOES(GL_ARRAY_BUFFER, m_buffer);
-        memTracker.allocMglBufferDataOES(m_labels.count() * 4);
-        glBufferDataOES(GL_ARRAY_BUFFER, m_labels.count() * 4, 0, GL_STATIC_DRAW);
+        memTracker.allocMglBufferDataOES(m_vertexData.count() * 4);
+        glBufferDataOES(GL_ARRAY_BUFFER, m_vertexData.count() * 4, 0, GL_STATIC_DRAW);
         checkError(trace, 566);
         glBindBufferOES(GL_ARRAY_BUFFER, 0);
     }
@@ -69,6 +69,6 @@ void CGGlobeRenderer::wakeup()
     if (m_context.m_nameView) {
         m_context.m_nameView->setContext(1);
         m_context.m_nameView->setDevice(m_context.m_device);
-        m_bufferedRect = SGGlobePixelRect();
+        m_rectState.m_rect = SGGlobePixelRect();
     }
 }

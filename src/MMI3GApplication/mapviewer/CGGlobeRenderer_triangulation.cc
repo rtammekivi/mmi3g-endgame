@@ -49,7 +49,7 @@ void CGGlobeRenderer::doTriangulation(const CHBList<SGGlobeTile *> &tiles, int i
     CHBTrace trace(&traceDoTriangulation);
     CHBList<SGGlobeTile *> triangulated;
     CHBList<SGGlobeTile *> removed;
-    m_7568 = 0;
+    m_vertexCount = 0;
     trace.info(textTilesToTriangulate, tiles.count());
     for (int i = 0; i < tiles.count(); i++) {
         if (!isForced) {

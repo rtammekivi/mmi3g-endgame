@@ -289,7 +289,6 @@ private:
 };
 
 struct SG3DSurface {
-    int m_0;
     int m_surface;
 };
 
@@ -492,7 +491,6 @@ private:
     SGGlobeLayers m_layers;
     int m_4200[16];
     SGGlobeTarget m_target;
-    int m_4296[29];
     SG3DSurface m_buffered;
     int m_4420;
     CG3DIndices m_indices;

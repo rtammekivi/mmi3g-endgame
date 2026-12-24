@@ -90,10 +90,10 @@ void CGGlobeRenderer::prepareSurface()
 {
     CHBTrace trace(&tracePrepareSurface);
     if (m_isCaptured) {
-        m_context.m_surface->prepare(m_captureSize);
+        m_context.m_surface->prepare(m_capture.m_size);
         fprintf(&standardError, textPrepare);
-        setViewport(m_captureSize);
-        setProjection(m_captureSize);
+        setViewport(m_capture.m_size);
+        setProjection(m_capture.m_size);
         resetState();
     } else {
         m_context.m_surface->prepare(m_target.m_size);
