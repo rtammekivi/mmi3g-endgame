@@ -3,6 +3,6 @@
 #include "CGTexRenderer.h"
 
 CGTexRenderer::CGTexRenderer(CGSurfaceQnx *device, CGGRTileRenderer *tiles, const CGAGLQnx &graphics)
-    : m_tiles(tiles), m_8(0), m_device(device), m_scale(0), m_graphics(graphics)
+    : m_tiles(tiles), m_pattern(0), m_device(device), m_scale(0), m_graphics(graphics)
 {
 }

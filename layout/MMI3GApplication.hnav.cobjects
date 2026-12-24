@@ -10995,3 +10995,4 @@ split src/MMI3GApplication/mapviewer/CG3DBrunnel_addSegment.cc
 split src/MMI3GApplication/mapviewer/CG2DRenderer_highlight.cc
 split src/MMI3GApplication/mapviewer/CG2DRenderer_finishRender.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer_doNaming.cc
+split src/MMI3GApplication/mapviewer/CGTexRenderer_render.cc
