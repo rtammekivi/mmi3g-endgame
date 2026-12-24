@@ -246,6 +246,7 @@ object hgeglpick .text 00024be8 00024cfc
 object hgeglsort .text 00024cfc 00024d80
 object hgeglplat .text 00024d80 000253fc
 object vgparamwrite .text 000253fc 00025aec
+object vgparamget .text 00025aec 00026410
 object vgpaintparamset .text 00026410 00026a14
 object vgimageparam .text 00026a14 00026b08
 object vgpathparam .text 00026b08 00026ca8
@@ -298,6 +299,7 @@ object vgpaintobj .text 0002f2ac 0002f37c
 object vgpaintcopy .text 0002f37c 0002f4a4
 object vgpaintinit .text 0002f4a4 0002f580
 object vgpaintopaque .text 0002f580 0002f650
+object vgpaintramp .text 0002f650 0002fcb8
 object vgobject .text 0002fcb8 0002fdbc
 object vgcubictangent .text 0002fdbc 0002fe74
 object vgcubicparameter .text 0002fe74 000305c4
@@ -312,9 +314,11 @@ object vgboundsquad .text 000316ec 0003188c
 object vgquadroots .text 0003188c 00031964
 object vgboundscubic .text 00031964 00031cd4
 object vgboundsarc .text 00031cd4 00031e68
+object vgpathupdatebounds .text 00031e68 00032918
 object vgpathbounds .text 00032918 00032bf0
 object vgpathreserve .text 00032bf0 00032d58
 object vgpathcache .text 00032d58 00032de0
+object vgpathcachebuild .text 00032de0 00033f3c
 object vgpathlength .text 00033f3c 00033fd4
 object vgpathpoint .text 00033fd4 0003430c
 object vgpathappend .text 0003430c 000344a0
@@ -326,6 +330,8 @@ object vgspansetup .text 00034b48 00034f14
 object vgcopy .text 00035ae4 00035b18
 object vgrampbase .text 00035b18 00035d70
 object vglinearsetup .text 00035d70 00035f30
+object vgsamplersetup .text 00035f30 0003698c
+object vgfillspans .text 0003698c 000371e8
 object vgrowbytes .text 000371e8 00037200
 object vgstatesetup .text 00037200 000375a4
 object vgstatecolor .text 000375a4 00037728
@@ -349,8 +355,10 @@ object vgfence .text 000389e0 00038a24
 object vgvec3make .text 00038a24 00038abc
 object vgstatecreate .text 00038abc 00038b4c
 object vgfree .text 00038b4c 00038b7c
+object vgstrokesetup .text 00038b7c 000396bc
 object vgchecked .text 000396bc 0003971c
 object vgslotnext .text 0003971c 00039790
+object vgpathstroke .text 00039790 00039f1c
 object vgstrokelevels .text 00039f1c 0003a090
 object vgstrokeflush .text 0003a090 0003a2a8
 object vgstrokestart .text 0003a2a8 0003a3bc
@@ -381,6 +389,7 @@ object vgurect .text 0003e334 0003e42c
 object vguroundrect .text 0003e42c 0003e604
 object vguellipse .text 0003e604 0003e73c
 object vgcovercell .text 0003e73c 0003eb24
+object vgrasterrow .text 0003ee78 0003f8f0
 object vgrasterflush .text 0003f8f0 0003fb74
 object vgedgecut .text 0003fb74 0003fe5c
 object vgrasteredge .text 0003fe5c 00040324
@@ -425,9 +434,11 @@ object vgtexellinear .text 0004350c 00043af0
 object vgtexelwrap .text 00043af0 00043c2c
 object vgtexelmip .text 00043c2c 00043cec
 object vgrowcopy .text 00043cec 00044100
+object vgtexelspan .text 00044100 000448d0
 object texelrow .text 000448d0 0004499c
 
 object vggradienttexels .text 0004499c 00044b70
+object vgdrawspans .text 00044b70 00045b58
 object vgfreeobj .text 00045b58 00045b88
 object vgchainops .text 00045b88 00045c24
 object vgchain .text 00045c24 00045d40
@@ -439,6 +450,7 @@ object wordbits .text 00046118 000461e4
 object hgeval .text 000461e4 000462d0
 object pairfind .text 000462d0 00046304
 object hgpatchfield .text 00046304 00046420
+object fontexec .text 00046420 00046b1c
 object fontrun .text 00046b1c 00046bbc
 object @libimg .text 00046bbc 00046bbc
 object hgsfree .text 00046bbc 00046bf0

@@ -13,7 +13,7 @@ typedef struct VGILenCache {
     float *lengths;
 } VGILenCache;
 
-extern int vgiPathCacheBuild(VGIPath *p, VGILenCache *c) __asm__("FUN_00032de0");
+extern int vgiPathCacheBuild(VGIPath *p, VGILenCache *c);
 
 int vgiPathLength(VGIPath *p, VGILenCache *c, int start, int n, float *length)
 {

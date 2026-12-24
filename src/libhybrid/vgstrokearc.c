@@ -135,7 +135,7 @@ static __inline__ VGIPair vgiVecFixed(VGIVec v)
     return r;
 }
 
-void vgiStrokeArc(VGIStroker *c, VGIVec p0, int op, VGIVec end, float rx, float ry, float angle)
+void vgiStrokeArc(VGIStroker *c, VGIVec p0, float rx, float ry, float angle, int op, VGIVec end)
 {
     VGIMatrix9 m;
     VGIVec pts[16];

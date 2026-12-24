@@ -14,7 +14,7 @@ typedef struct VGIPath {
     float tightMinX, tightMinY, tightMaxX, tightMaxY;
 } VGIPath;
 
-extern void vgiPathUpdateBounds(VGIPath *o, int tight) __asm__("FUN_00031e68");
+extern void vgiPathUpdateBounds(VGIPath *o, int tight);
 extern void vgiMatrixApply(VGIVec3 *out, const VGIMatrix *m, const VGIVec3 *v);
 
 static __inline__ int hgGreater(float a, float b)

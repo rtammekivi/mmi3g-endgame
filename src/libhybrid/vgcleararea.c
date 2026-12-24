@@ -20,7 +20,7 @@ extern VGIState *vgiContextPush(VGIContext *ctx);
 extern void vgiStateSetup(VGIState *st, VGIContext *ctx, VGIImage *target, int c, int d, void *e, int f);
 extern void vgiStateSetColor(VGIState *st, float r, float g, float b, float a);
 extern void vgiSetValue(VGIState *st, int v);
-extern void vgiFillSpans(void) __asm__("FUN_0003698c");
+extern void vgiFillSpans(void);
 extern int vgiPathApplyIdentity(void *o, VGIFillJob *job, VGIVec *points);
 
 void vgClear(int x, int y, int width, int height)
