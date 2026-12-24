@@ -18,7 +18,7 @@ CG3DBrunnel::CG3DBrunnel(int layer, int level, unsigned long long tile, int elem
     edge.m_last = 1;
     m_segments.insert(m_segments.count(), 1, &edge);
     SGBrunnelRoute route;
-    route.m_first.append(0);
+    route.m_edges.append(0);
     route.m_position = strip.m_left[0];
     m_routes.insert(m_routes.count(), 1, &route);
     route.m_position = strip.m_left[strip.m_left.count() - 1];

@@ -5431,6 +5431,10 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   strip, textures): same instructions, 16 lines of order. The original loads the strip pointer after widening the width, and
   the level before it stores the buffer's textures (`@(0,r1)`, which only an assignment in the body gives). Ruled out: `bool`,
   `char` and `unsigned char` widths, `const` values, strip as a pointer, key by constructor, other store orders.
+- `092dd3f8` (`CG3DBrunnel::collectKnots`: walks the edges from a knot, collects the knots in a list, recursive; edge by value):
+  same length and instructions, only callee-saved registers differ: the firmware keeps the address of the edge list's `operator[]`
+  in r13 through the loop and rebuilds `&next` each time, ours keeps `&next`. Ruled out: passing the edge without a local, loop as
+  `while`, condition as `&&`/`continue`/a flag, inline accessors for the edge and the knot.
 - `092dcba8` (`CG3DBrunnel::addStrip`): 7 of 154 lines differ. The original keeps an `isInside` flag in `r13` that is set to 0
   in the prologue and tested after both `contains` calls; ours threads the jumps past the test. An inline helper with
   named positions, `|=`, `++`, `!= 0` and `-fno-gcse` (31 lines) do not keep it.

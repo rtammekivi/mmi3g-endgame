@@ -22,6 +22,9 @@ struct SGBrunnelVertex {
     SGBrunnelVertex() : m_x(0), m_y(0), m_z(0) {}
     SGBrunnelVertex(float x, float y, float z) : m_x(x), m_y(y), m_z(z) {}
 
+    float x() const { return m_x; }
+    float y() const { return m_y; }
+    float z() const { return m_z; }
     int equals(const SGBrunnelVertex &other) const __asm__("FUN_093c7450");
 
     float m_x;
@@ -162,6 +165,10 @@ public:
     ~CGBrunnelIndexList();
     CGBrunnelIndexList &operator=(const CGBrunnelIndexList &other) __asm__("FUN_0832d5f8");
     void insert(int index, int count, const int *values) __asm__("FUN_0806dee8");
+    int &operator[](int index) __asm__("FUN_08073230");
+    int indexOf(const int &value) const __asm__("FUN_08080b28");
+    void remove(int first, int last) __asm__("FUN_08080b58");
+    int count() const { return m_count; }
     void append(const int &value) { insert(m_count, 1, &value); }
 
 private:
@@ -184,8 +191,8 @@ private:
 struct SGBrunnelRoute {
     SGBrunnelVertex m_position;
     SGBrunnelNamingHint m_hint;
-    CGBrunnelIndexList m_first;
-    int m_36;
+    CGBrunnelIndexList m_edges;
+    int m_isUpToDate;
     CGBrunnelHeightList m_heights;
     CGBrunnelIndexList m_last;
 };
@@ -301,6 +308,8 @@ public:
         }
     }
     void prepare(SGBrunnelVertex first, SGBrunnelVertex last, float scale, int height, void *view) __asm__("FUN_092db6cc");
+    void updateHeights() __asm__("FUN_092dacf0");
+    void createLayers(int isShadow, float scale, void *view) __asm__("FUN_092db0cc");
     void setTextureCoords(int layer, int width) __asm__("FUN_092daf20");
     void copyCorners(int step, int index) __asm__("FUN_092db568");
     void release(int isAll)
@@ -382,6 +391,7 @@ public:
         const __asm__("FUN_092dcd08");
 
 private:
+    void collectKnots(int from, CGBrunnelIndexList &knots, SGBrunnelEdge edge) __asm__("FUN_092dd3f8");
     int containsEnds(CHBList<SGBrunnelVertex> &points) const
     {
         int isInside = 0;
