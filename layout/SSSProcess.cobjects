@@ -1143,6 +1143,7 @@
 080d9b3c src/SSSProcess/starrec/Tts_JoinResults.c
 080d9d3c src/SSSProcess/TtsUtil_1866.c
 080dacb4 src/SSSProcess/TtsUtil_1870.c
+080dad0c src/SSSProcess/starrec/Tts_ReadBigEndian.c
 080db1d0 src/SSSProcess/TtsUtil_1875.c
 080db21c src/SSSProcess/TtsUtil_Wrap.c
 080db258 src/SSSProcess/stts/ShiftStream_Process.c
@@ -1688,6 +1689,7 @@
 08108b70 src/SSSProcess/starrec/LangSet_Read.c .rodata=0817a420
 0810947c src/SSSProcess/starrec/PNet_ToUtf8.c
 081094d0 src/SSSProcess/starrec/PNet_ScoreLanguages.c
+08109f5c src/SSSProcess/starrec/Scores_Mask.c
 08109fb4 src/SSSProcess/starrec/PNet_LookUp.c
 0810a148 src/SSSProcess/starrec/UdpList_GetNames.c
 0810a1d4 src/SSSProcess/DsrPhase_GetF0.c
@@ -1812,6 +1814,7 @@
 08113174 src/SSSProcess/starrec/Agenda_Init.c
 081131b8 src/SSSProcess/DsrPhase_2672.c
 081131e0 src/SSSProcess/starrec/Agenda_Reset.c
+08113438 src/SSSProcess/starrec/Agenda_Pop.c
 08113498 src/SSSProcess/DsrPhase_2676.c
 081134c0 src/SSSProcess/starrec/Chart_InitScores.c
 08113690 src/SSSProcess/starrec/Chart_GetRest.c

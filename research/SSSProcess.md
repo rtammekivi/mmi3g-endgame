@@ -165,7 +165,7 @@ lists (`0809f110`-`080b2e38`, `080fe7d4`-`08110d28`), and the spell matcher (`08
 - StarRec lists and scores (`starrec/`): `0810c9e0` (48: address of the second table copy kept in r10; struct copies, `memcpy` and a
   ternary tried), `0810d4e0` (10: `table` and `code` swap r4 and r9), `0810d5ac` (44), `081021c4` (8: the loop variable is copied
   once more), `08110470` (56, one shape tried), `080b2224` (9: `data` in r2 instead of r3), `080b239c` (86, one shape tried),
-  `080fd600` (2), `080b2742` (34: HI and SI zero share r2), `081108a8` (6), `081130cc` (20), `08113438` (4).
+  `080fd600` (2), `080b2742` (34: HI and SI zero share r2), `081108a8` (6), `081130cc` (20).
 - StarRec session (`DsrF_*`, `0809fde4`): `080a8f5c` `DsrF_CheckState` (3: the zero of the counter is loaded two instructions late),
   `080af980` (12: `srec` loaded in the slot of the mode 5 branch), `0809fde4` (15: value, `ret` and the `strcmp` address rotate).
 - Dialog interpreter: `080a9ad8` (8, case order), `080a4c74` (1), `080a4d40` (jump table against bit test), `080a4a5c`, `080a72fc`
@@ -216,9 +216,9 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   handle in r8 for the `GCFStruct_AppendStringFV` failure arm only, ours uses r9 throughout; a `dsr` local in every mix of
   handle/`dsr` uses and three places for the copy, `?:` forms of the text and a shorter cse path tried; draft
   `out/drafts/DSR_GetErrorMsg.c`).
-- Recognizer lists, lexicon and signal code (`starrec/`): `080dad0c` (5: the pointer in r0), `08100b60` (8), `08100bbc` (21),
+- Recognizer lists, lexicon and signal code (`starrec/`): `08100b60` (8), `08100bbc` (21),
   `08100c18` (23), `08103440` (13), `081040ec` (24), `0810793c` (6), `081079c8` (10), `08107ab0` (18), `081080e4` (11),
-  `08108144` (`PNet_GetLastChild`, 11 of 21 shifted, one insn more: the loop is unrotated, `for (;;) { if (i < 0) break; ... }`, and the original has one `mov #84,r3` for the multiply ahead of the loop and the one in it, ours a second for the hoisted one; cse2 keeps the cheap constant, so the first multiply has to come behind the hoisted load to be canonicalised to it; a `do {} while (0)` around both does not do it; draft `out/drafts/fable8/PNet_GetLastChild.c`), `08109f5c` (6), `0810c910` (12), `0810c950` (23), `0810dbc8` (20), `0810e2d8` (20), `0810e6e0` (6).
+  `08108144` (`PNet_GetLastChild`, 11 of 21 shifted, one insn more: the loop is unrotated, `for (;;) { if (i < 0) break; ... }`, and the original has one `mov #84,r3` for the multiply ahead of the loop and the one in it, ours a second for the hoisted one; cse2 keeps the cheap constant, so the first multiply has to come behind the hoisted load to be canonicalised to it; a `do {} while (0)` around both does not do it; draft `out/drafts/fable8/PNet_GetLastChild.c`), `0810c910` (12), `0810c950` (23), `0810dbc8` (20), `0810e2d8` (20), `0810e6e0` (6).
 - Dialog interpreter (`gdmres/`): `080a6fa8` (9), `080a7110` (12), `080a7694` (41), `080a7774` (76),
   `080a78b0` (8), `080fc144` (20), `080fc404` (4), `080fc6e8` (4), `080fca40` (6), `080fcf88` (41).
 - SAIP: `0809ae5c` (10), `0809af90` (29), `0809b258` (12), `0809a570` (12), `0809a98c` (6), `080981b8` (8), `08098a3c` (2),
