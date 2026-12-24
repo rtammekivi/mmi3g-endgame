@@ -12042,3 +12042,12 @@ later object `const`.
 and `== false` give `tst` (`CGTexRenderer::render`).
 An inlined function's argument loads come in parameter order. Addresses of result slots formed before the inputs are loaded mean the
 output references are the leading parameters.
+
+## Zero locals and trace arguments (GCC 3.4 `-Os`, `CGVBOManager`)
+
+- Zero initialisations that stand before a call in the firmware may be declared after it: sched2 lifts `mov #0,rN` of call-saved
+  registers over the call. The later declaration shortens their live ranges, which decides whether a counter or a shared function
+  address is spilled. Sweep the position of the declarations as well as their order.
+- A value loaded into `r7` and copied to a call-saved register at once, where ours uses `r5`: it is also the last argument of a
+  variadic trace call. Count the conversions of the format string; a missing argument leaves the call itself unchanged when the
+  value is already in its register.

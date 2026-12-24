@@ -11199,3 +11199,4 @@ split src/MMI3GApplication/mapviewer/CG2DRenderer_finishRender.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer_doNaming.cc
 split src/MMI3GApplication/mapviewer/CGTexRenderer_render.cc
 split src/MMI3GApplication/mapviewer/CGLineIterator.cc
+split src/MMI3GApplication/mapviewer/CGVBOManager.cc
