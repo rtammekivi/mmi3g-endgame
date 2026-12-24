@@ -3705,8 +3705,14 @@ Parked:
   - `08fcced8` (`CtemicBthsApi::onAddressBookResolve`, 5 lines): the zero of the list and the count is in r0 before the load of
     the parser's address, ours takes r1 after it. Ruled out: declaration orders, a shared zero, chained assignments.
   - `08fe3bf8`, `08fe3c98` (`Ctemicmicrophoneapi::onSendMuteSwitch`, `onModeMicPreProcessing`, 2 lines each) and `08fe3d38`
-    (`onMicClippingStatistic`): the zero stored to the error pointer is in r0, ours in r1 or shared with the flag. Ruled out:
-    declaration orders, `bool` flag, array, struct and volatile pointers, chained assignment.
+    (`onMicClippingStatistic`, 10 lines): the zero stored to the error pointer is in r0, ours in r1 or shared with the flag.
+    Ruled out: declaration orders, `bool` flag, array, struct and volatile pointers, chained assignment.
+    In `08fe3d38`, declaring `error, param, rest, token, it` before `clipped, channel, samples, failed` leaves only the 10-line
+    init-block cascade from `mov #0,r0` vs `mov #0,r1`. This is the same `mov #0,r0` address-taken stack-zero pattern as
+    `08fcced8` and the 22 `r0`-pinned functions in `Ctemicphoneapi`/`Ctemicbluetoothdiagnoseapi`/`CscpObjectPushApi` (in
+    GCC 3.4.4 `sh.h`, `REG_ALLOC_ORDER` tries `r1..r4` before `r0` and `movsi_ie` has no `R0_REGS` preference). Also ruled
+    out: all 280+ GCC 3.4.4 `-f`/`-m` flags, GCC 3.3.5, GCC 3.3 QNX, GCC 3.4.4 SJLJ, `__builtin_memset`, `const char *`,
+    `int` cast, inline zero helper, struct/union/array initialisers.
   - `08fe75e4` (`CGDSPSinkDTCPExchange::processMessage`, 8 lines): the event pointer and the zero of the text buffer have r8 and
     r9 swapped. Ruled out: declaration orders of the buffers and index, message before the trace, an early index.
   - `08fe84c8` (`CGDSPSinkDTCPExchange` constructor, 16 lines): after the open check the original computes `this + 64` again for
