@@ -74,6 +74,10 @@ struct CGTmcTileMap {
     CGTmcTileMap();
     ~CGTmcTileMap();
     int remove(const CGTmcTileUse &use) __asm__("FUN_0934e454");
+    int find(const CGTmcAreaEntry &entry) const __asm__("FUN_0934e334");
+    int findKey(const CGTmcTileUse &use) const { return find(CGTmcAreaEntry(use, CGTmcEventArea())); }
+    int insert(const CGTmcAreaEntry &entry) __asm__("FUN_0934e6b0");
+    int insert(const CGTmcTileUse &use, const CGTmcEventArea &area) { return insert(CGTmcAreaEntry(use, area)); }
 
     int m_0[12];
 };
@@ -156,6 +160,7 @@ private:
 };
 
 struct CGTmcMessageIdEntry {
+    CGTmcMessageIdEntry();
     CGTmcMessageIdEntry(const unsigned &id, const int &value);
     ~CGTmcMessageIdEntry();
 
@@ -168,11 +173,17 @@ struct CGTmcMessageIdSet {
     int findKey(const unsigned &id) const { return find(CGTmcMessageIdEntry(id, 0)); }
     int insert(const CGTmcMessageIdEntry &entry) __asm__("FUN_0807520c");
     int insert(const unsigned &id, const int &value) { return insert(CGTmcMessageIdEntry(id, value)); }
+    const CGTmcMessageIdEntry &at(int index) const __asm__("FUN_08073fb4");
+    void resize(int n, const CGTmcMessageIdEntry &fill) __asm__("FUN_08d18c1c");
+    void clear() { resize(0, CGTmcMessageIdEntry()); }
     int count() const { return m_count; }
 
     int m_count;
     int m_4[6];
 };
+
+struct CGTmcTileList;
+class CGTmcStyles;
 
 struct CGTmcStreetSearch {
     const CGTmcTile *m_tile;
@@ -185,7 +196,7 @@ struct CGTmcStreetSearch {
     int m_tileIndex;
     int m_lastElement;
     int m_firstElement;
-    int m_use96;
+    int m_area;
     int m_text;
     int m_idIndex;
     int m_street;
@@ -236,6 +247,10 @@ public:
     void addCacheItem(CGTmcTileUse use, const CGTmcEvent &event) __asm__("FUN_0934eac0");
     void generatePolylines(const CGTmcTile &tile, const CGTmcEvent &event, const CGTmcRowRangeTable &rows,
                            int segment, CGTmcStreetPartList &parts) const __asm__("FUN_0934badc");
+    void findRoads(const CGTmcTileList &tiles, const CGTmcStyles *styles, CGTmcStreetPartList &roads,
+                   CGTmcStreetSearch &search) __asm__("FUN_0935162c");
+    void reverse(CGTmcStreetPart &road) const __asm__("FUN_09349fe4");
+    void joinLast(int index, CGTmcStreetPartList &roads) const __asm__("FUN_0934a168");
     void collectMessages(CGTmcStreetSearch &search) __asm__("FUN_093507b0");
     void findSigns(const CGTmcEventArea &area, const CGTmcEventStyles *styles, CGTmcMessageList &signs)
         __asm__("FUN_0934ddd0");

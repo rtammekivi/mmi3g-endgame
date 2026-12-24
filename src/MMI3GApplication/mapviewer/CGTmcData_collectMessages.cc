@@ -28,10 +28,7 @@ struct CGTmcMessageRowMap {
     int m_4[12];
 };
 
-void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
-
 extern const CHBTraceInfo traceCollectMessages __asm__("d_09d8ad10");
-extern const char tmcDataSource[] __asm__("s_09a137d0");
 extern const char s_location[] __asm__("s_09a13e94");
 extern const char s_element[] __asm__("s_09a13eb8");
 extern const char s_oldMessage[] __asm__("s_09a13eec");

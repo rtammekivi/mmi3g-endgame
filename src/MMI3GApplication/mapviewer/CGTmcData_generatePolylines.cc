@@ -4,10 +4,7 @@
 #include "CGTmcGeometry.h"
 #include "CHBTrace.h"
 
-void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
-
 extern const CHBTraceInfo traceGeneratePolylines __asm__("d_09d8ac8c");
-extern const char tmcDataSource[] __asm__("s_09a137d0");
 extern const char s_range[] __asm__("s_09a13a70");
 
 void CGTmcData::generatePolylines(const CGTmcTile &tile, const CGTmcEvent &event, const CGTmcRowRangeTable &rows,
