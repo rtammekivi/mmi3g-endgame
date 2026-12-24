@@ -859,6 +859,7 @@
 080a8d7c src/SSSProcess/starrec/Text_Invert.c
 080a8da0 src/SSSProcess/starrec/Text_JoinInverted.c
 080a8e68 src/SSSProcess/starrec/DsrF_ReportState.c
+080a8f5c src/SSSProcess/starrec/DsrF_CheckState.c
 080a908c src/SSSProcess/starrec/DsrF_IsBusy.c
 080a90d0 src/SSSProcess/EncoderWbe11_1511.c
 080a90e6 src/SSSProcess/starrec/StarRecSession_IsClosed.c

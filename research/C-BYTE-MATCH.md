@@ -12478,3 +12478,8 @@ address is kept in a register, with named fields the frame offset is formed at e
   divisor is the parameter of an inline function, `static inline unsigned MaxCount(unsigned size) { return 0x7fffffff
   / size; }` called with `sizeof(int)`; the tree inliner leaves it a register and nothing folds the helper call
   (SSSProcess `GdmRes_NewList`).
+- **A store in a call's delay slot where ours has an unrelated `mov #0`**: reorg cannot move a store over a memory
+  read, so in the original the argument load was scheduled between the stores: it did not depend on them. Alias
+  sets decide that; a `void *` field read conflicts with the `void *` members of `va_list` (and any `void *`
+  store), a `struct X *` field does not (SSSProcess `DsrF_CheckState`: `struct DsrMutex *mutex`).
+  `-fsched-verbose=4` with `-da` prints the ready lists into `.sched2`.

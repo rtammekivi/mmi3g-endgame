@@ -166,8 +166,7 @@ lists (`0809f110`-`080b2e38`, `080fe7d4`-`08110d28`), and the spell matcher (`08
   ternary tried), `0810d4e0` (10: `table` and `code` swap r4 and r9), `0810d5ac` (44), `081021c4` (8: the loop variable is copied
   once more), `08110470` (56, one shape tried), `080b2224` (9: `data` in r2 instead of r3), `080b239c` (86, one shape tried),
   `080fd600` (`GdmResStream_ReadInfo`, 2: sched2 puts the `add #1,r8` for `version[6]` ahead of the `minVersion[1] = 0` store, ours behind it; a pointer walk, a loop for the version bytes and twelve orders of the three constant stores around a held seventh byte tried; draft `out/drafts/GdmResStream_ReadInfo.c`), `080b2742` (34: HI and SI zero share r2), `081108a8` (6), `081130cc` (20).
-- StarRec session (`DsrF_*`, `0809fde4`): `080a8f5c` `DsrF_CheckState` (3: the zero of the counter is loaded two instructions late),
-  `080af980` (12: `srec` loaded in the slot of the mode 5 branch), `0809fde4` (15: value, `ret` and the `strcmp` address rotate).
+- StarRec session (`DsrF_*`, `0809fde4`): `080af980` (12: `srec` loaded in the slot of the mode 5 branch), `0809fde4` (15: value, `ret` and the `strcmp` address rotate).
 - Dialog interpreter: `080a9ad8` (8, case order), `080a4d40` (jump table against bit test), `080a4a5c`, `080a72fc`
   (60), `080a4dd4` (36), `080a7fb4` (11).
 
