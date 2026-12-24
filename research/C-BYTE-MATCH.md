@@ -11611,3 +11611,8 @@ the arguments does: when only that order differs, move the float ones in the pro
 - A named result (`r = f(u.i); return r;`) in an inline helper against a direct return changes the lifetime and swaps float registers
   (`vgmipmap.c`). A separate variable for a copy that is modified later keeps its `mov`.
 - A call argument computed into a local first puts the stack push after it; as an expression in the call the push comes first.
+- A struct pair that is zeroed at entry (`mov #0` into a register pair or its frame slot) is assigned field by field (`n.x = ...; n.y = ...;`
+  or an inline helper's `VGIPair r`); a pair assigned only as a whole is not. The zeroed one is live from the entry, so writing the fields
+  out in the function body instead of calling a helper lowers its priority and pushes it to the frame (`vgstrokedegenerate.c`).
+- When only the register rotation of call-address and constant reloads is off by one from some point on, a spilled variable is read there
+  through an inherited reload. Pass the variable itself (`step`) and drop a copy that lets cse use another register for it.
