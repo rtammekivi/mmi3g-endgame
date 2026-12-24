@@ -12114,3 +12114,8 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
   uses the other parameter (`trace.info(format, index); CGMapNameIcon *result = 0;`). Try every position; a wrapper inline
   around the call that sets the result (`icon(key)` against `m_images->m_cache.find(...)`) hides the effect
   (`CGMapStyleHandler::carsorIcon`).
+- The address of a global loaded once into a saved register in the middle of the function, ahead of the first branch that
+  reads it, where ours loads it again per use (and the firmware threads a jump between two tests of the global that ours
+  keeps): a reference or pointer local declared at that place, behind the statements before it
+  (`const int &mode = sensorMode;` behind the first `if`). Declared at the top it is loaded in the prologue
+  (`CSensorPhalanx::updateMode`).

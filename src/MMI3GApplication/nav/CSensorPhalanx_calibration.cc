@@ -21,6 +21,22 @@ extern const char textManufacturer[] __asm__("s_09a1b43c");
 extern const char textUseChanged[] __asm__("s_09a1b460");
 extern const char textUseOld[] __asm__("s_09a1b480");
 
+extern unsigned short sensorState9ec __asm__("d_09a5f9ec");
+extern unsigned short sensorState9fc __asm__("d_09a5f9fc");
+extern unsigned short sensorState9fe __asm__("d_09a5f9fe");
+
+void CSensorPhalanx::updateMode()
+{
+    if (sensorPhalanx()->m_variant == 1)
+        sensorState9fe = 0;
+    const int &mode = sensorMode;
+    if (sensorState9ec <= 5 && mode != MODE_NORMAL)
+        sensorState9ec = 6;
+    if (mode != MODE_NORMAL || sensorPhalanx()->m_variant == 1)
+        sensorState9fc = 0;
+    setGpsMode(mode != MODE_NORMAL);
+    onCalibrationState(m_calibrationState);
+}
 
 void CSensorPhalanx::raiseCalibration(int state)
 {

@@ -5914,7 +5914,6 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
 - `nalSysLldI2cReceived` (`09372aa0`): 8 lines. The firmware loads the shift count 24 once into r0 for both length
   computations, ours twice. Ruled out: a flag or `goto` for the shared unmask, `bool`, the order of the zero sets.
 - `CSensorWheel::addCounts` 093751f4 (115 of 1204, layout right): `count4` is loaded from the stack once and early where mine loads it late or twice; other store orders, a local copy and inline setters ruled out.
-- `CSensorPhalanx::updateMode` 09376338, 9 lines: the firmware loads the address of the sensor mode (09a5f9e0) once, ahead of the first branch, for all four reads; the draft loads it twice. Ruled out: accessors, a reference, nested ifs, an inline helper.
 - `CSensorPhalanx::encodeCalibration` 09377cb0, 37: the last write loads the function address again instead of keeping it in r10
 - `CGyroKalman::store` 0937bd0c, 130: the write function's address gets r8 instead of r12, all else follows from it
 - `CGyroKalman::addGyro` (`0937f44c`), 17 of 264, registers only: the elapsed periods and the remainder are in r6, the
