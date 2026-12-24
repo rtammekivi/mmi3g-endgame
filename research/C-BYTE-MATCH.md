@@ -11637,3 +11637,6 @@ the arguments does: when only that order differs, move the float ones in the pro
   later. Permute the parameter order of the inline helper used just before it.
 - A value that ends in `mov.l r0,@d` can still be a `float`: `*d++ = vgiClean(*f++)` with the helper returning `u.f` leaves one more deleted
   reload than an `unsigned` return, which turns the round robin of the call address registers after it.
+- `loop.c` never moves a user variable that is used in several blocks, so a helper's parameter copy blocks hoisting what follows it. When the
+  original hoists a computation of an argument, fold the nested helper into the outer one (its own parameters are assigned in one block).
+- Two variables in `r7:r8` or `r8:r9` that get consts allocated before them are one pair struct (`VGIPair e; e.x = ..; e.y = ..`).

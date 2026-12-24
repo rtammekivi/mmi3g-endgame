@@ -53,7 +53,7 @@ typedef struct HGFace {
 } HGFace;
 
 extern int hgFontNameGet(HGFace *f, int id, unsigned short **out, int *outLen);
-extern int hgFontNameContains(const unsigned short *word, const unsigned short *name) __asm__("FUN_0000652c");
+extern int hgFontNameContains(const unsigned short *word, const unsigned short *name);
 extern int hgFontStreamRead(void *f, void *buf, int off, int len) __attribute__((visibility("hidden")));
 extern const char hgFontReadError[] __attribute__((visibility("hidden")));
 extern const char hgFontReadMode[] __attribute__((visibility("hidden")));

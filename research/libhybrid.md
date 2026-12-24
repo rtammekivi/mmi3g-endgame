@@ -234,8 +234,6 @@ spill and which stay in `r10`, `r9`, `r8`).
 
 Parked in the fifth pass:
 
-- `0x652c` (case-insensitive substring search over UTF-16): the original keeps six callee-saved registers, with the
-  first character folded once per outer iteration; plain loops give two or three.
 - `0x23e30` (`hgeglBindGL`): the stack argument `f` is read from its slot at each use, ours caches it in `r13` and
   spills `native` to `fr12`. Retried: the code matches with `if (!(draw != read ? B(draw) && B(read) : B(draw)))`
   and `(s == 0) | (f == 0)`; `f` has one more reference than `native` (the test), so it wins the last callee-saved
