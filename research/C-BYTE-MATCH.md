@@ -12086,3 +12086,8 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
   an inline helper whose body names the parameters in the opposite order to the call
   (`isSame(char expected, char value) { return value == expected; }` called as `isSame(id[i], value)`). The arguments
   are loaded in call order, the compare takes them in body order (`checkDatabaseId`).
+- A branch that goes to a repeated compare with the next test in its delay slot (`bt.s again; tst r5,r5` ... `again: cmp/eq #32,r0; bt`),
+  where ours goes behind the compare with an empty slot, is reorg filling the slot from the fall-through because the branch is predicted
+  not taken. The test is an inline helper with two constant returns (`if (code == ' ') return 1; return 0;`); `return code == ' ';`,
+  `? 1 : 0` and `bool` all predict it taken. `__builtin_expect(test, 0)` gives the same bytes and tells that prediction is the cause
+  (`joinSignNumber`).
