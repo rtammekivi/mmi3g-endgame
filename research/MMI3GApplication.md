@@ -6056,4 +6056,4 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   area at 76, and forms `&m_heights` only after the last constructor. Temporaries in the call give the slots but form
   `&m_heights` early and spill the grid pointer; named offsets give the registers but put the rectangle at 60. The remainder
   of the column is taken from a copy, and the first tests have no `extu.b`. Ruled out: `const` references to the temporaries,
-  the call inside an inline member, helpers for the remainder, the order of the tests.
+  the call inside an inline member, `const` fields in the offsets or the area, helpers for the remainder, the order of the tests.

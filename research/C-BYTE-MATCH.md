@@ -12101,3 +12101,9 @@ constructor call with two sums. `sum(a, b)` and `a += b` differ in the same way 
 `shlr r3; and r1,r3` against `shld` by a register: the shift count is a constant inside its own inline helper
 (`isSecond(flags)`), not an argument of a general `isSet(flags, bit)`. `xor #1; and #1` is an inline `isClear(flags, bit)`.
 `movt; movt; and` is a bitwise `&` of the two comparisons, or `a && b` returned from an inline function.
+
+## Fields or an array in a small float struct
+
+One store of a constructor out of line with the others (`fmov fr1,@r11` one step late): the members are an array,
+`m_values[0] = x; m_values[1] = y`, not named fields. The reverse shows when a returned struct is read twice: with an array the
+address is kept in a register, with named fields the frame offset is formed at each read.
