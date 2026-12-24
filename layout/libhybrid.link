@@ -305,6 +305,7 @@ object vgpathbounds .text 00032918 00032bf0
 object vgpathreserve .text 00032bf0 00032d58
 object vgpathcache .text 00032d58 00032de0
 object vgpathlength .text 00033f3c 00033fd4
+object vgpathpoint .text 00033fd4 0003430c
 object vgpathinit .text 00034574 000345ac
 object vgpathfitsrange .text 000345ac 000346e0
 object vgcopy .text 00035ae4 00035b18

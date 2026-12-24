@@ -382,7 +382,6 @@ Twelfth pass: matched vguAppend (`0x3df40`). Retried and parked (draft compiled;
 
 Thirteenth pass (last sweep; each entry one compiled draft plus at most two shape changes, no match):
 
-- 0x33fd4 (dash walk: skip leading segments whose flag byte `& 0x1e` is 2, 0x32de0 to build the cumulative table, binary search over the lengths with a clz ladder start, per-segment 0x30ab4 or 0x305c4 loop in steps of 3 points, normalise the tangent through 0x42ee4/0x4269c): draft 387 vs 412; the original keeps the zero constants loaded together before the loop (fmov @r0+ twice) and the max(x,0)+base as one test with the add shared, ours splits the add per branch
 - 0x43cec (surface row blit with conversion: flag 0 copies by memcpy of rows or per pixel 0x2c974 fetch, 0x2a40c pattern, 0x2ca00 store; flag 1 reduces each of the four 16-bit channels to the format's bit counts with a 4x4 ordered dither table, replicated bits through a doubling loop): draft 515 vs 522; frame 48 against 44 and the argument loads in the original go through r11/r13 with the flag tested first
 - 0x40618 (edge list build for one cell row: bounds test of the row box, per segment record at +0x150 (16 bytes) two inlined span inserts [clamp to the row, take or grow the 20-byte node pool at +0x124/+0x128 through the allocator at +4, link into the row's bucket at +0x60 with the node offset >> 4, rev flag in bit 31], pool failure through 0x41cb0/0x3f8f0): draft 499 vs 536; the original keeps the segment fields and the node in a 72-byte frame, ours keeps them in registers
 - 0x3bf88 (cubic flatness walk: three 0x2e7e4 normalised vectors, shifted dot and cross products, the 0x1a0 flag choosing the two bound forms, culling against the box at +0x18c, de Casteljau split with a recursive call and the loop on the second half, then 0x3c6d8): draft 547 vs 562; the original zero-initialises 17 words of out-struct locals in a 144-byte frame before the loop, ours has 56 bytes
@@ -430,7 +429,7 @@ Fifteenth pass (stroker, soft-float, VGU, keyed cache; drafts in out/drafts):
   `0x32918` and `0x329d8`, `vgpathfitsrange.c` `0x345ac`, `vguellipse.c`, `vgurect.c`, `vguroundrect.c`, `vgupolygon.c`): the source does its arithmetic through value helpers
   (`hgAdd(a, b)`, `hgMul`, `hgDiv`, `hgNeg`, `hgMax`, `vgiDot3`), compares through `int` helpers (`hgLessEqual`, `hgGreater`, `hgLess`,
   `vguNonPositive`: the `negc`/`tst` after `fcmp/gt`) and vectors through `VGIVec { float x, y; }` pointer helpers. The parked float
-  functions (`0x33fd4`, `0x4499c`) were drafted with infix arithmetic and are worth a retry in this style.
+  functions (`0x4499c`) were drafted with infix arithmetic and are worth a retry in this style.
 - Plain constructors and copies: `vgrasterbegin.c` (`0x40468`: job slot from the raster's `realloc`, the box reset an inline
   `vgiBoxSet(b, lo, hi)` whose constant parameters are loaded before the stores), `vgpaintcopy.c` (`0x2f37c`), `vgpathdatacreate.c` (`0x37ef8`, the 0x62c-byte block `vgiPathDataDestroy`
   frees: chain list, scratch, a four-segment path), `vgrenderstatecreate.c` (`0x37b1c`: key and clip structs copied, the nine matrix
