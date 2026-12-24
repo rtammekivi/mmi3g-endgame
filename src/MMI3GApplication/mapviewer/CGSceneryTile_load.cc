@@ -38,7 +38,7 @@ void CGSceneryTile::load(CGSceneryAccessor *accessor, float height)
         CGSceneryBuffer buffer;
         reinterpret_cast<CGSceneryBuildingInfo &>(buffer) = info;
         for (unsigned part = 0; part < parts; part++) {
-            m_isLoaded |= info.m_levels;
+            m_levels |= info.m_levels;
             CGSceneryLevels levels;
             int available = 0;
             for (unsigned bits = info.m_levels; bits; bits >>= 1) {

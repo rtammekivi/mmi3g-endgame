@@ -11227,3 +11227,4 @@ split src/MMI3GApplication/mapviewer/CGTmcRenderer_draw.cc
 split src/MMI3GApplication/mapviewer/CGSceneryTile_element.cc
 split src/MMI3GApplication/mapviewer/CGTexTileRenderer_renderArea.cc
 split src/MMI3GApplication/mapviewer/CGTexTileRenderer_update.cc
+split src/MMI3GApplication/mapviewer/CGCityModelRendererBase_visibility.cc

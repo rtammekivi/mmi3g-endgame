@@ -19,6 +19,18 @@ struct CGCityVector {
         m_values[2] = z;
         m_values[3] = w;
     }
+    CGCityVector(float x, float y, float z)
+    {
+        m_values[0] = x;
+        m_values[1] = y;
+        m_values[2] = z;
+        m_values[3] = 1.0f;
+    }
+    CGCityVector(const CGCityVector &other)
+    {
+        for (int i = 0; i < 4; i++)
+            (*this)[i] = other.m_values[i];
+    }
     CGCityVector &operator=(const CGCityVector &other)
     {
         if (&other != this) {

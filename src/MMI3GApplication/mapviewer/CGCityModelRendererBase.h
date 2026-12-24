@@ -5,6 +5,7 @@
 
 #include "CGCityMaterialColors.h"
 #include "CGSceneryImageManager.h"
+#include "CGCityFrustum.h"
 #include "CGCityVisibleSpots.h"
 #include "CGMapStyleCityModel.h"
 #include "CGSceneryTile.h"
@@ -35,6 +36,7 @@ typedef CGSceneryContainerPointer<CGSceneryImageContainer> CGSceneryImagePointer
 
 struct CGCityTransparentBuilding {
     CGCityTransparentBuilding() __asm__("FUN_09362724");
+    CGCityTransparentBuilding(int tile, int building, float distance);
 
     int m_tile;
     int m_building;
@@ -48,6 +50,7 @@ struct CGCityCompareDistances {
 typedef CHBSortedList<CGCityTransparentBuilding, CGCityCompareDistances> CGCityTransparentBuildings;
 template <> CGCityTransparentBuildings::CHBSortedList(int allowsDuplicates);
 template <> CGCityTransparentBuildings::~CHBSortedList();
+template <> int CGCityTransparentBuildings::insertSorted(const CGCityTransparentBuilding &value);
 template <> const CGCityTransparentBuilding &CHBList<CGCityTransparentBuilding>::operator[](int index) const;
 
 class CGCityTileAreas {
@@ -110,7 +113,9 @@ public:
 
 protected:
     void renderTransparentBuildings() __asm__("FUN_09366c70");
-    int detailLevel(unsigned levels, unsigned alternateLevels, float distance) const __asm__("FUN_0936478c");
+    int detailLevel(unsigned char levels, unsigned char alternateLevels, float scale) const __asm__("FUN_0936478c");
+    void updateVisibility(int index, const CGCityFrustum &frustum, const CGCityOrigin &offset, CGSceneryTerrain *terrain)
+        __asm__("FUN_09364f10");
     float visibility(unsigned type, const float *position, float radius, float distance, float fadeLength) const
         __asm__("FUN_09363150");
     int addImage(const CGSceneryImagePointer &image) __asm__("FUN_09362d3c");

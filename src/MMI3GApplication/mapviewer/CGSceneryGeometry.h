@@ -132,8 +132,8 @@ struct CGSceneryObject {
     CGSceneryBox m_box;
     float m_radius;
     float m_flatRadius;
-    float m_alpha;
-    int m_level;
+    mutable float m_alpha;
+    mutable int m_level;
     mutable float m_elevation;
     mutable CGSceneryNamingHint m_hint;
 };

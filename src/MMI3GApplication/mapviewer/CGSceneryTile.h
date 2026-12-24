@@ -85,13 +85,17 @@ public:
     void moveBuildingMeshes() __asm__("FUN_0936c548");
     void setScale(const CGSceneryPoint &scale) __asm__("FUN_0936bc84");
     const CGSceneryBuildings &buildings() const { return m_buildings; }
-    int hasSides() const { return m_hasSides; }
+    int hasSides() const { return m_visibility; }
     const CGSceneryBuffers &buffers() const { return m_buffers; }
     const CGSceneryMeshes &meshes() const { return m_meshes; }
     const CGSceneryImages &images() const { return m_images; }
     const CGSceneryPoint &origin() const { return m_origin; }
     const CGSceneryBox &box() const { return m_box; }
     const float &height() const { return m_height; }
+    const CGSceneryPoint &scaledOrigin() const { return m_scaledOrigin; }
+    float radius() const { return m_radius; }
+    int levels() const { return m_levels; }
+    void setVisibility(int visibility) { m_visibility = visibility; }
     const CGSceneryMesh &mesh(int array) const { return m_meshes[array]; }
 
 protected:
@@ -110,10 +114,10 @@ protected:
     CGSceneryPoint m_scaledOrigin;
     CGSceneryBox m_box;
     float m_radius;
-    int m_isLoaded;
+    int m_levels;
     mutable float m_height;
     mutable CGSceneryNamingHint m_hint;
-    int m_hasSides;
+    int m_visibility;
 };
 
 #endif
