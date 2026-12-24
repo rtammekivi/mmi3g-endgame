@@ -13,7 +13,7 @@ class CSensorStorage {
 public:
     virtual void clear() = 0;
     virtual int load(CSensorDataReader &reader) = 0;
-    virtual int save(CSensorDataWriter &writer) const = 0;
+    virtual void save(CSensorDataWriter &writer) const = 0;
 };
 
 template <int N>

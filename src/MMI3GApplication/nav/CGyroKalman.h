@@ -61,7 +61,7 @@ public:
     virtual void multiplyRight();
     virtual void clear() __asm__("FUN_0937c864");
     virtual int load(CSensorDataReader &reader) __asm__("FUN_0937c8b0");
-    virtual int save(CSensorDataWriter &writer) const;
+    virtual void save(CSensorDataWriter &writer) const;
 
     float heading() const __asm__("FUN_093760cc");
     void distance(int longitude, int latitude, float *x, float *y) const __asm__("FUN_09376020");
@@ -83,6 +83,17 @@ public:
     void initializeCovariance(int isInitial) __asm__("FUN_0937c540");
     void initializeVariances() __asm__("FUN_0937c63c");
     void reset(int isInitial) __asm__("FUN_0937c6c0");
+    void clear(int isInitial) __asm__("FUN_09376090");
+    void requestReset() __asm__("FUN_0937e860");
+    float angleNoise() const { return m_angleNoise; }
+    void addMotion(float distance, float angle)
+    {
+        m_912 += distance;
+        m_908 += angle;
+        m_1756 = 0;
+    }
+    void addSensors(const CSensorSampleTelegram &telegram) __asm__("FUN_0937f348");
+    void store(CSensorDataWriter &writer, int isSaved) const __asm__("FUN_0937bd0c");
     void restart() __asm__("FUN_0937c784");
     void updateInitialValues() __asm__("FUN_0937cf14");
     void ignoreReflection() __asm__("FUN_0937d2f0");
@@ -131,9 +142,7 @@ private:
     void predictStep(int time) __asm__("FUN_0937e8ec");
     int addBias(float offset) __asm__("FUN_0937e808");
     void addOffset(float offset, float variance, int isForced) __asm__("FUN_0937e970");
-    void addSensors(const CSensorSampleTelegram &telegram) __asm__("FUN_0937f348");
     int addPosition(int longitude, int latitude) __asm__("FUN_0937f54c");
-    void store(CSensorDataWriter &writer, int isSaved) const __asm__("FUN_0937bd0c");
 
     int m_state;
     int m_660;

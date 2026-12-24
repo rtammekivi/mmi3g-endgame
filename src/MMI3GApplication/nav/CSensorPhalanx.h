@@ -64,7 +64,7 @@ public:
     void report(const CSensorWheelMotion &motion) __asm__("FUN_093820c0");
     virtual void clear() __asm__("FUN_09381e28");
     virtual int load(CSensorDataReader &reader) __asm__("FUN_09381f24");
-    virtual int save(CSensorDataWriter &writer) const;
+    virtual void save(CSensorDataWriter &writer) const;
 
 private:
     enum { SettledCount = 2 };
@@ -84,6 +84,8 @@ class CSensorConsole {
 public:
     void first() __asm__("FUN_093791d4");
     int next(char *&name, char *&value) __asm__("FUN_09378c1c");
+    const char *text() const __asm__("FUN_09377ca0");
+    void setText(const void *text) __asm__("FUN_09378794");
 
 private:
     int m_0[166];
@@ -126,11 +128,19 @@ public:
     const char *gpsUsageText(const char *text) __asm__("FUN_09378d60");
     const char *modeText(const char *text) __asm__("FUN_09379954");
 
+    void encodeCalibration(CSensorDataWriter &writer, int isFfs) __asm__("FUN_09377cb0");
+    void saveCalibration(int isWritten) __asm__("FUN_09377dd8");
+    void checkCalibrationRequest() __asm__("FUN_09379394");
+    void onWheel(const CSensorWheelData &data) __asm__("FUN_093784d4");
+    void onSample(const CSensorSampleTelegram &telegram) __asm__("FUN_09378160");
+    void checkTurnCorrelation() __asm__("FUN_09376c68");
+    void updateTurnRatio() __asm__("FUN_09376d78");
+
     int variant() const { return m_variant; }
 
     virtual void v0();
     virtual void beginLoad();
-    virtual int loadBlock(CSensorDataReader &reader);
+    virtual int loadBlock(CSensorDataReader &reader) __asm__("FUN_093787bc");
     virtual void v3();
     virtual void v4();
     virtual int clock();
@@ -154,8 +164,8 @@ public:
     virtual void v23();
     virtual void v24();
     virtual void setGpsMode(int isGpsMode);
-    virtual void v26();
-    virtual void v27();
+    virtual void onGpsAge(unsigned short age);
+    virtual void onVirtualWheelStop();
     virtual void v28();
     virtual void v29();
     virtual void v30();
@@ -187,7 +197,10 @@ public:
     float m_y;
     int m_3324[4];
     float m_gpsDistance;
-    int m_3344[19];
+    float m_turnCorrelation;
+    float m_3348;
+    float m_turnRatio;
+    int m_3356[16];
     float m_distance;
     short m_gpsUsage;
     unsigned m_gpsUsageTime;
@@ -198,13 +211,25 @@ public:
     short m_4108;
     char m_text[TEXT_SIZE];
     int m_4192[11];
-    int m_4236;
+    int m_hasOtherVersion;
     int m_4240[3];
     unsigned m_mileage;
     unsigned m_savedMileage;
-    int m_4260[9];
+    int m_4260[2];
+    CSensorWheelData m_virtualWheel;
+    int m_4280;
+    int m_isVirtualWheelStopped;
+    unsigned short m_gpsAge;
+    int m_4292;
     unsigned short m_variant;
     short m_temperatureSensor;
+    float m_4300;
+    float m_4304;
+    int m_4308[9];
+    int m_acceleration;
+    int m_lastSpeed;
+    unsigned short m_lastSpeedTime;
+    int m_isWheelSeen;
 };
 
 CSensorPhalanx *sensorPhalanx() __asm__("FUN_09374d28");

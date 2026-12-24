@@ -1,6 +1,8 @@
 #ifndef CSENSORWHEEL_H
 #define CSENSORWHEEL_H
 
+class CSensorWheelMotion;
+
 struct CSensorWheelTelegram {
     unsigned short m_flags;
     unsigned short m_count1;
@@ -21,6 +23,8 @@ struct CSensorWheelData {
 
 class CSensorWheel {
 public:
+    void clear() __asm__("FUN_09374ea2");
+    void update(const CSensorWheelData &data, CSensorWheelMotion &motion) __asm__("FUN_0937583c");
     void initialize() __asm__("FUN_09374dfc");
     void write(CSensorWheelTelegram &telegram) const __asm__("FUN_09374d9c");
     int checkCount(const CSensorWheelData &data) __asm__("FUN_09374eb0");

@@ -9,12 +9,24 @@ public:
     void evaluate(float time) __asm__("FUN_09381984");
 
     int isValid() const { return m_isValid; }
-    float distance() const { return m_isValid ? m_distance : 0; }
-    float angle() const { return m_isValid ? m_angle : 0; }
+    float distance() const
+    {
+        if (m_isValid)
+            return m_distance;
+        return 0;
+    }
+    float angle() const
+    {
+        if (m_isValid)
+            return m_angle;
+        return 0;
+    }
 
     int m_isValid;
     float m_distance;
     float m_angle;
+
+    float speed() const { return m_speed; }
 
 private:
     enum { SampleCount = 10 };

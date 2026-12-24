@@ -66,6 +66,13 @@ public:
     void updateTime() __asm__("FUN_09380528");
     void invalidate() __asm__("FUN_093805a0");
     int hasFix() const __asm__("FUN_09380e60");
+    int clock() const __asm__("FUN_09375e9c");
+    int age() const
+    {
+        if (m_584 > 0)
+            return m_580 - m_584;
+        return 0;
+    }
     int residual() const __asm__("FUN_0937b610");
     int temperature() const
     {
@@ -75,7 +82,7 @@ public:
     }
     virtual void clear();
     virtual int load(CSensorDataReader &reader) __asm__("FUN_09380240");
-    virtual int save(CSensorDataWriter &writer) const;
+    virtual void save(CSensorDataWriter &writer) const;
 
 private:
     enum {
