@@ -22,11 +22,6 @@ asm with the C objects of `layout/multicored.cobjects`.
 
 Halfwords that differ in brackets.
 
-- `starter_start_pending` `0804f080` (46, exact size): the `flags & 0x808001` test block sits inline after the `0x1000` test, in the
-  firmware out of line ahead of the loop's advance. Needed: a `for` with `continue`s, an inline `starter_blocked(st)` with three
-  `return 1` tests of `mc_signals`, the `start_time > now` arm first, `if (flags & 0x40000) { if (console != NULL) ... else if
-  (starter_run_dyna(...)) } else ...`. Ruled out: about 50 ways to join the tests, larger predicates, nested and `while` forms,
-  `switch`, `goto`, `do {} while (0)`, every arm order.
 - `log_next_buffer` `08042ee0` (87, exact size): only the order of the cold blocks behind the function differs: the firmware has the third
   debug print, the `sock == file` jump, the second print, the first print, the `sock = next` arm; ours has the prints in source order,
   then the arm and the jump. Needed: the file loop as `while (1) { if (file != first) { if (file->used == 0) { ...; steps++; continue; } }

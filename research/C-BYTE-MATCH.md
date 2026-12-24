@@ -12027,3 +12027,9 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
   The original named it: one function-level `unsigned int failed = 0x1000000;` used by every arm (`log->flags |=
   failed;`). To find the missing reload, list the `reload_reg_rtx` lines of `.greg` in insn order against the
   firmware's registers (multicored `log_write`).
+- **A loop whose first skip test is not predicted (a block of the body out of line ahead of the advance, the head
+  test after both)**: `if (skip) continue;` gets the continue predictor (56 % to the advance), so bb-reorder's first
+  trace is head, advance and it rotates there. With `if (!skip) { body }` the head test is 50/50, the trace runs on
+  through the body until a `continue` block that falls into the advance, and the rotation puts that block and the
+  advance ahead of the head. In `.bbro` compare `Trace 1` with the firmware's block order before trying other forms
+  of the inner tests (multicored `starter_start_pending`).
