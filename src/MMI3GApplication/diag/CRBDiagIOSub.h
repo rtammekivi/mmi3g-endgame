@@ -81,7 +81,7 @@ public:
         virtual int onRequest(int scope, int id, CDiagParameters *parameters, unsigned char operation);
         virtual void timerExpired();
 
-        int isExternal(int scope, int id) const __asm__("FUN_093b1ba8");
+        int isExternal(int scope, int id) const __asm__("FUN_093b1ba8") __attribute__((pure));
         void addFunction(int function) __asm__("FUN_093b1bc4");
         void addOutput(int output) __asm__("FUN_093b393e");
         int waitForStatus(CRBDiagExecInfo *execInfo) __asm__("FUN_093b1be0");

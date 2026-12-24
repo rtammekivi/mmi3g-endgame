@@ -5858,9 +5858,6 @@ Differences are the number of instructions of the best draft that differ. The fl
   of the declarations, two adds, a sum local, forms of the mask loop, the variables at function scope.
 - `093b6040` (`CRBDiagFormat::reformat`): 8 of 356 lines: `format / 100` ends in `shld #-5; extu.w`, ours is combined into
   `shld #11; shlr16`. Ruled out: inline helpers, casts, unsigned and int quotients, types of the group, no local.
-- `093b2158` (`CRBDiagIOSub::Impl::set`): 2 of 340 lines: the slot of the branch around the local case holds the scope's reload
-  from the branch target, ours the type's copy from the fall-through. Ruled out: `else if`, one exit of the local case, order of
-  the converted values' first assignments, `== 1`.
 - `093b2860` (`CRBDiagIOSub::Impl::readFile`): 27 of 306 lines: the four stacked locals behind the 500 byte buffer go through one
   base register, ours index each one. Ruled out: the buffer and the parameters at function scope, the state declared first.
 - `093b4b78` (`CRBDiagIOSub::Impl::notify`): 31 of 208 lines: the index gets a saved register and the scope the stack, ours the

@@ -12103,3 +12103,9 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
   same register, where ours stores the loaded byte and extends it at the compare: the value comes through an inline accessor
   returning `unsigned char` (`m_pointBits = pointBitsOf(header); if (m_16 && m_pointBits == 32)`). A cast in place or a local
   does not give it (`CGdbContentPointIterator::open`).
+- A branch around a block whose slot the firmware fills from the branch target and ours from the fall-through (or the other
+  way round): reorg asks the branch probability, and without any heuristic it is 50%, which tries the target first. The
+  heuristics come from the source: a block that starts with a call to a function that is not `pure` or `const` is predicted
+  not taken, as are a `return` of a constant other than 0 and 1, a negative `return`, `goto` and `continue`. Here the block
+  behind the skipped one starts with `isExternal(...)`; declared `pure` the call no longer counts and the slot is filled from
+  the target. `__builtin_expect` on the test tells first whether it is the prediction (`CRBDiagIOSub::Impl::set`).
