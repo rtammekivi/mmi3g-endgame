@@ -12430,3 +12430,7 @@ address is kept in a register, with named fields the frame offset is formed at e
   `floor_log2(refs) * refs / live length`, and under `-Os` every reference weighs the same whatever its block. The
   `.lreg` dump gives both numbers (`used 6 times across 16 insns`) and `.greg` the order (`regs to allocate`); a
   pointer whose member stores regmove turns into in-place `add` counts two references more per store.
+- **A store kept ahead of an independent shift and table load, and the branch before it without a delay slot** (`bt L;
+  mov.l r8,@r5; shll2 r4; mov r4,r0; mov.l @(r0,r9),r1` where ours has `bt.s L; shll2 r4; mov.l r8,@r5`): the table is
+  not declared `const` in the original, so its load waits for the store (`CHBXimNibbleAlphaStream::fill`). Try this on
+  any store-order difference with a constant table or global read next to it.
