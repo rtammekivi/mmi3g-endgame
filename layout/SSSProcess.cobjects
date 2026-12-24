@@ -819,6 +819,7 @@
 080a7278 src/SSSProcess/gdmres/GdmRes_NewFields.c
 080a72e4 src/SSSProcess/EncoderWbe11_1457.c
 080a7398 src/SSSProcess/gdmres/GdmRes_InsertList.c
+080a74d8 src/SSSProcess/gdmres/GdmRes_RemoveList.c
 080a7910 src/SSSProcess/gdmres/GdmResPool_Create.c
 080a7988 src/SSSProcess/gdmres/GdmResPool_Destroy.c
 080a79d8 src/SSSProcess/EncoderWbe11_1467.c
@@ -1055,6 +1056,7 @@
 080cbbf8 src/SSSProcess/starrec/WordScores_Create.c
 080cbc64 src/SSSProcess/TtsUtil_1770.c
 080cbca8 src/SSSProcess/starrec/TtsData_Free.c
+080cbd60 src/SSSProcess/starrec/TtsData_Create.c
 080cbf34 src/SSSProcess/starrec/TtsData_Load.c
 080cc048 src/SSSProcess/starrec/Voice_Create.c
 080cc0cc src/SSSProcess/starrec/TtsData_FindVoice.c
@@ -1550,6 +1552,7 @@
 0810041c src/SSSProcess/starrec/StarRecFile_ReadText.c
 08100440 src/SSSProcess/starrec/StarRecFile_IsPacked.c
 0810063c src/SSSProcess/starrec/StarRecPhone_Convert.c
+08100a00 src/SSSProcess/starrec/StarRecPhone_Parse.c
 08100c94 src/SSSProcess/SAIPDevCBData_2375.c
 08100cbc src/SSSProcess/SAIPDevCBData_2376.c
 08100d34 src/SSSProcess/starrec/StarRecLexicon_Free.c
@@ -1740,6 +1743,7 @@
 0810f1e4 src/SSSProcess/starrec/Triples_Create.c
 0810f264 src/SSSProcess/starrec/Triples_FreeAll.c
 0810f2a0 src/SSSProcess/starrec/Triples_Append.c
+0810f2d4 src/SSSProcess/starrec/Chart_AddRule.c
 0810f43c src/SSSProcess/starrec/Window_Init.c
 0810f468 src/SSSProcess/starrec/Chart_Start.c
 0810f534 src/SSSProcess/DsrPhase_2602.c

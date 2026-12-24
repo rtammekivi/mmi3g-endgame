@@ -208,6 +208,12 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   both sets were hoisted by ce2 and postreload did not know r8 was 1 at the second: its cselib forgets only at a code
   label, so a label stood between the `stts` branch and the count call whose jump went away later. An unused named
   label there is a deleted-label note from the start and changes nothing; ce3 does not try IF-CASE.
+- `Wbd11Stream_Create` `080dab34` (26 aligned, size right, only sched2 order). Two `calloc`s, then a run of constant stores into a
+  3540 byte state: `int` at 3404, four 28 byte band records from 3408 (`short mode[5], low, high, shift; int step; short f16, f18,
+  f20, f22`), three table pointers at 3520, two `int`s, the stream's `in`, `out` and `state`. The order of the `short` stores is
+  settled (per band f16, f20, f18, f22, low, high, shift; then all modes, each band's after its table pointer). Left: the places
+  of the word stores among them. Tried: 4600 random placements, the two `0x590b2` stores adjacent, the stream stores ahead of the
+  last band's modes.
 - `080e6b40` (builds the path of a memory-mapped file from a directory and a file name and probes it with `fopen`;
   size 528 against 516). Structure: `volatile int ret = 3`, an `else if` chain of `CDispatcher_SendError2Router` for
   the missing arguments, both lengths, `malloc`, `strcpy`, then four `strcat` arms on whether the directory ends and
@@ -216,38 +222,14 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   `*path` test and the two separator tests), which keeps them alive over the calls and spills one. Tried: `file[0]`
   read in each arm instead of a local, `|` for `||`, `unsigned char` locals; `--param max-cse-path-length` 1-20 as a
   diagnosis moves the stores but gives no matching length.
-- `0810f2d4` (adds a rule entry to the chart: skips the optional symbols, looks the entry up with `Chart_Find`,
-  allocates it in the `do ... while (d_0817fe64)` loop, fills it and inserts it; size 364 against 360). The head up to
-  the allocation loop matches with the skipping written in place on the `symbol` parameter (helpers inlined for it
-  copy the pointer). The firmware then fills the entry through r0, the call result, while r9 holds the copy used after
-  the next join; with r0 taken, `left` is loaded once through an `r14 + 64` base and reused for the weight test. Ours
-  stores through r9 and reloads `left`. Tried: the stores in an inline helper, a second variable for the call result
-  (copied in the loop before or after the error check, or after the loop), `for (;;)` with `break`, a `while` form,
-  reading `left` back from the entry.
-- `StarRecPhone_Parse` `08100a00` (14 of 176, size right). Structure: `[x]` and `[xy]` codes searched in the table
-  from index 1, an unterminated bracket copied to the error buffer, then `=x`/`x:`/`x~` pairs searched through the
-  index table, `x\` escapes at `x | 0x80`, and single characters. Matches up to the pair loop with one `short` for
-  the bracket code and a second for the pair, and `i = 0` ahead of the pair. Left: the pair sits in r7 and the index
-  byte in r2 (firmware r2 and r7), and the escape arm lacks the firmware's `exts.b` of the first character and builds
-  the doubled index in an extra register. Tried: one variable for all codes (r7 in the bracket arm too), a third for
-  the escape, an index variable per loop, a local for the index byte (`unsigned char`, `int`), a signed index table,
-  `int` and `char` copies of the first character, the index computed before the pair.
-- `GdmRes_RemoveList` `080a74d8` (first draft only, size 380 against 384). Structure: the empty list for a missing or
-  untyped value, a negative position clipped into the count, the value itself when nothing is removed, else a new
-  list of the remaining length filled by two loops (head up to `pos`, tail from `pos + count`; with `GdmRes_AddRef`
-  for type 4), `GdmRes_Release` of an address-taken copy of the value. The firmware keeps the value in r0 from the
-  start, reads its type again from the stack copy for `GdmRes_NewList`, and has `pos` in r10 and `count` in r8; ours
-  keeps the type from the first test in r7 and has `pos`/`count` in r8/r9. Tried: the copy for the later part only,
-  the body nested under the first test with one result variable (both forms worse).
-- `GdmRes_CreateStatic` `080a83e4` (147 of 220, size right). Structure: a `struct GdmRes` header on the stack
-  (cleared, magic `0x473a2d29`, `GdmRes_ReadHeader`), a heap from its two sizes at 52/56, the resource allocated
-  from that heap and copied over, `GdmRes_LoadCode`, then the chain stack, reference bits, value, node and call
-  pools, empty value, temp, argument list and break pool, each stored and tested; any failure frees and gives 1, a
-  load error gives the error. Early returns with the error code in its own zero-initialised variable give the
-  firmware's size; a single result variable keeps it in r11 over the calls. Left: the firmware has that zero in r8
-  only for `*out = 0` and reuses r8 for the `r14 + 124` base, a second zero in r9 for `header.ready` (r9 later holds
-  the resource) and `out` in r13; ours keeps one zero in r11 over the first calls and spills `out`. Tried: `res = 0`
-  behind the first test (444), `*out` and `ready` stored from the two variables, a separate result for the error.
+- `GdmRes_CreateStatic` `080a83e4` (21 aligned, 4 bytes short). Structure: a `struct GdmRes` header on the stack, a heap from
+  its two sizes, the resource allocated from it and copied over, `GdmRes_LoadCode`, then nine allocations, each stored
+  and followed by its own `if (x == 0) { GdmRes_Free(res); return 1; }` (cross-jumped into the last one). `int error = 0;` at
+  the declaration, then `error = 0; *out = 0; res = 0;` gives the firmware's two zero registers. Left: the firmware
+  tests `res->error` in r0 and copies it to `error` (r8) in the failure arm; ours loads it straight into `error`, which
+  then takes r10 and gives the shared size constant r8. combine folds `error = tmp; return error` in one block; a
+  `return error` shared with the end of the function keeps the copy but drops the zero of `*out`. Ruled out: an inline
+  failure helper in ten forms, `goto` to a shared failure block, nested `if`s.
 - Recognition service (`dsrservice/`): `SSDsr_SetId` `080e650c` (2) and `SSDsr_SendEvent2Router` `080e8954` (3): the
   position of one parameter copy; `DSR_GetErrorMsg` `080ec914` (17); `SSDsr_SetTimer` `080e6698` (16: how the
   `call == 0`/`arg == 0` flags combine; `&`, `&&` and `<= 0` forms tried).
