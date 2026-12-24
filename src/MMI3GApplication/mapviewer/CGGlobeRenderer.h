@@ -879,6 +879,8 @@ struct SGGlobePixelRect {
     int operator!=(const SGGlobePixelRect &other) const __asm__("FUN_080bc200");
     void normalize() __asm__("FUN_080bc260");
     SGGlobePixelRect &moveBack(const SGGlobePixelOffset &offset) __asm__("FUN_08d563fc");
+    int right() const { return m_position.x() + m_size.x(); }
+    int bottom() const { return m_position.y() + m_size.y(); }
     void setPosition(const SGGlobePixelOffset &position)
     {
         m_position.m_x = position.x();
