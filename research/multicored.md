@@ -29,14 +29,6 @@ Halfwords that differ in brackets.
   (283; `int err = 0` shares the zero).
 - `multicons_output` `08045f40` (130): `r12`/`r13`/`r14` rotated between verbosity address, switched flag and next
   pointer.
-- `log_toggle_open` `08048ce0` (107): the firmware holds zero in `r13` and `r14` from the entry on and has a 12-byte
-  frame: the read buffer at 0, nothing at 4, `&log->dir[len]` (the `strncpy` target) spilled at 8, and `open` loaded
-  afresh for each call. `r13` is stored as the new `toggle_no` and as the terminator byte through the saved pointer
-  when the first `open` fails with another errno; `r14` is the terminator after the second `open` and after `read`
-  fail; the success path writes `log->dir[len] = 0` with a fresh zero. Ours has one zero register, an 8-byte frame
-  and `open` in `r14`. Ruled out: two zero-initialised locals (`int`/`char`, any declaration order, used as the
-  terminators per path or as the result), an 8-byte buffer, a 64-bit toggle number local set to zero first and
-  stored at the join or in each arm.
 - `console_parse` `08058020` (98): the firmware strength-reduces the command loop (pointers into `names` and
   `handlers`), ours recomputes `commands + i * 4`. Needed: the new length in a local, stored in each arm. Ruled out:
   `for`, `while` and `do` forms, a pointer to `commands`, a local handler pointer, plain `if` traces.
@@ -89,3 +81,5 @@ Halfwords that differ in brackets.
   behind the call (five insns ahead of it leave a free slot at issue rate 2). Needed: the console test as `!= NULL`
   first, the clean, nostart and all tests inverted with the rest nested, restart positive. Ruled out: forms of `i + 5`,
   `continue`, `len = 0` in the arms, seven forms of the end-of-text increment, an inline helper, single polarity flips.
+  A sixth insn in the block gives the firmware's order (seen with an extra argument), so one was there at sched2 and
+  went away in reorg; also ruled out: `col` locals, `strlen`/`sizeof` and 64-bit forms of the 5, other `len` types.

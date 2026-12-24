@@ -11747,3 +11747,6 @@ same offset in one flat struct is loaded through r0.
 - Two locals swapped in their registers (`start`/`n`): sweep the declaration order together with the order of the resets at the end of
   the arm. `const char *start; ... start = data;` after the other initialisers with `n = 0;` ahead of `start = p + 1;` changes both live
   lengths; each change alone did nothing (multicored `multicons_write`).
+- Two callee-saved registers that both hold zero from the entry on are two zero-initialised locals of different modes.
+  cse2 merges `int a = 0; char b = 0;` (both promoted to SImode), but a one-element aggregate keeps its own mode:
+  `short b[1] = { 0 };` stays apart from an `int` zero. An 8-byte struct gives a register pair with one priority.

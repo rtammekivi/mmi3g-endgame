@@ -95,6 +95,50 @@ int log_index_write(logfile_t *log)
     return 0;
 }
 
+int log_toggle_open(logfile_t *log)
+{
+    int toggle_no = 0;
+    short term[1] = { 0 };
+    int len;
+    unsigned int value[2];
+
+    if (log->toggle_fd < 0) {
+        len = strlen(log->dir);
+        strncpy(&log->dir[len], "logfile.toggleindex", sizeof(log->dir) - len);
+        log->toggle_fd = open(log->dir, O_RDWR | O_CREAT | O_EXCL | 0x20, 0644);
+        if (log->toggle_fd >= 0) {
+            mc_print(0, "Logfile toggleindex created\n");
+            log->toggle_no = toggle_no;
+        } else {
+            if (errno != EEXIST) {
+                if (log->flags & 0x2000000) {
+                    mc_print(0, "Can't open logfile toggleindex: %s\n", strerror(errno));
+                    log->flags ^= 0x2000000;
+                }
+                log->dir[len] = toggle_no;
+                return -1;
+            }
+            log->toggle_fd = open(log->dir, O_RDWR | 0x20, 0644);
+            if (log->toggle_fd < 0) {
+                mc_print(0, "Can't open existing logfile toggleindex: %s\n", strerror(errno));
+                log->dir[len] = term[0];
+                return -1;
+            }
+            if (read(log->toggle_fd, value, 4) != 4) {
+                mc_print(0, "Reading logfile toggleindex FAILED: %s\n", strerror(errno));
+                log->dir[len] = term[0];
+                return -1;
+            }
+            log->toggle_no = ntohl(value[0]);
+            MC_DEBUG(2, 0x20000, "reading toggle number :%02x %02x %02x %02x (%08d)\n",
+                     ((unsigned char *)value)[0], ((unsigned char *)value)[1], ((unsigned char *)value)[2],
+                     ((unsigned char *)value)[3], log->toggle_no);
+        }
+        log->dir[len] = '\0';
+    }
+    return 0;
+}
+
 int log_toggle_rename(logfile_t *log)
 {
     int len = strlen(log->dir);
