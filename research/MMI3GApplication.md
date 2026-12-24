@@ -5134,8 +5134,6 @@ Where only the count of differing lines is given, the function has the right str
 - `SotWayPointExtractor::extractRange` (08f39c44), 19 lines: point and index swap r12 and r13. `int index = first` at the top gives
   the right registers but copies too early.
 - `SotPositionQueue::init` (08f3acb4), 8 lines: r6 is loaded before r7 and r5 before r4. Tried: locals, flags.
-- `SotWayPointMarker::mark` (08f3c598), 4 lines: the latitude is loaded before the arguments of `colorName`. Tried: locals, const
-  parameters.
 - `squaredLength` (08f3c8ec), 20 lines: the 64-bit sum and its range check. Tried: inline multiply variants.
 - `CCISSotGpsMost::update` (08f3bb10), 3 lines: at the last timer check the frame is popped and pushed again around the branch.
 - `CCISSotGpsMost::handleCommand` (08f3bd4c), 29 lines: the frequency is in r7, ours in r2. `checkFrequency` (08f426e8), 18 lines:

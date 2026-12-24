@@ -16,6 +16,18 @@ void SotWayPointMarker::markPosition(const SNavPosition *position, int color)
     sotTrace(&sotPlot, s_plotPoint, position->m_longitude, position->m_latitude, colorName(color));
 }
 
+void SotWayPointMarker::mark(const SNavPosition *position, const char *text, int color)
+{
+    if (!m_isActive)
+        return;
+    sotTrace(&sotPlot, s_plotPoint, position->m_longitude, position->m_latitude, colorName(color));
+    if (!text) {
+        sotTrace(&sotError, s_nullPointer, 84);
+        return;
+    }
+    sotTrace(&sotPlot, s_plotText, position->m_longitude, position->m_latitude, colorName(color), text);
+}
+
 void SotWayPointMarker::markMatch(const SNavPosition *from, const SNavPosition *to, int color)
 {
     if (!m_isActive)

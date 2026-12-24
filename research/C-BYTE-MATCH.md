@@ -12062,3 +12062,7 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
 - The address of a member object (`add #8,r9` for `&other.m_size`) formed at entry and used as the base of its fields:
   the test is a member function of that object (`other.m_size.isEmpty()`), not a helper reading
   `other.m_size.m_width` through the outer object (`CGProjectionViewport::operator&=`).
+- A load that sits in the delay slot of a call it does not feed, behind the argument moves (ours: load first, an
+  argument move in the slot): the callee is `pure`. A normal call waits for every pending load, which gives the load
+  the call's priority; a pure call does not, so the load ranks below the argument moves
+  (`SotWayPointMarker::colorName`, seen in `mark`).
