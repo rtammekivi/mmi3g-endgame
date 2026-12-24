@@ -40,9 +40,6 @@ Halfwords that differ in brackets.
   left (buffer `r8`, `n` `r9`, `tries` `r10`, `ret` `r11`, sync pointer `r12`, `conn` `r13`, `i` `r14`) and reloads it at each call;
   in ours `n` shares with the sync pointer. Needed: `i = 4` ahead of the unlock, `for (; tries > 0; tries--)`, the `buf->used <= 0`
   arm first. Ruled out: `do` and `while` forms, `goto` and `tries = 0` exits, the unlock behind the loop, inline lock helpers.
-- `io_read_prepare_reply` `08053280` (236): the exit of the buffer list loop sits outside the loop in the firmware, and
-  `conn` and the reply base swap `r10`/`r11`. Needed: a `blocked > 0` body, `if`/`else` on `f2c == NULL` with one
-  shared unlock.
 - `log_write` `08049660` (69, 10 lines, exact size): the last loop test loads `done` and `size` into `r2`/`r0`, the firmware into `r0`/`r1`: one
   reload more comes ahead of it, most likely a hoisted `0x1000000` of the error arm (`r2` in the firmware too) without a hard
   register. Needed: `p` and `left` locals (they push `done` to the stack), the `E6` loop as `for (;;) { if (pos < size) { MC_DEBUG;

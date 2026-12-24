@@ -49,3 +49,4 @@ split src/multicored/main.c
 split src/multicored/slog_thread.c
 split src/multicored/out_buffer.c
 split src/multicored/io_stat.c
+split src/multicored/io_read_reply.c

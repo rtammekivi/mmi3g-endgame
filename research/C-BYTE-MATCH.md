@@ -11777,3 +11777,6 @@ same offset in one flat struct is loaded through r0.
   else have = 0; } if (have) {...}`): jump bypassing threads the flag away, a re-read of the memory it cannot (multicored `io_stat`).
 - `if (a > 0) st.x = a; else st.x = 0;` stays a branch where a local in both arms becomes a mask, and the field takes the refs that would
   have gone to the local. A `continue;` that ends a `while` body changes how the loop's test is copied.
+- A loop entered by `bra` to a test in its middle, with the exit code out of line, was `while (1) { if (more) { ...; continue; } finish; break; }`:
+  the trailing `continue` keeps the test from being copied ahead of the loop, and the finish code inside the loop still knows the
+  values of the test (multicored `io_read_prepare_reply`, 231 halfwords to none).
