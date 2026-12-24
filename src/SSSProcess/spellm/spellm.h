@@ -53,7 +53,8 @@ struct Spellm {
     int charset;
     int f60;
     short f64;
-    char r66[6];
+    short f66;
+    int f68;
     char f72;
     char r73[3];
     int f76;
