@@ -59,14 +59,15 @@ static inline int canInsert(const SMostTrip *trip, const SMostLocation *location
     int kind;
     int isFound = 0;
     mostLastEntry(location, &kind, 0, 0);
-    if (kind == VIA_KIND)
+    if (kind == VIA_KIND) {
         isFound = 1;
-    else
+    } else {
         for (int i = 0; i < trip->m_amount; i++) {
-        if (mostIsSameLocation(location, &trip->m_entries[i].m_target.m_location) == 1) {
-            navTrace(&mostInfo, s_foundVia);
-            isFound = 1;
-            break;
+            if (mostIsSameLocation(location, &trip->m_entries[i].m_target.m_location) == 1) {
+                navTrace(&mostInfo, s_foundVia);
+                isFound = 1;
+                break;
+            }
         }
     }
     if (!isFound)
