@@ -825,6 +825,7 @@
 080a7398 src/SSSProcess/gdmres/GdmRes_InsertList.c
 080a74d8 src/SSSProcess/gdmres/GdmRes_RemoveList.c
 080a7658 src/SSSProcess/gdmres/GdmRes_ResizeList.c
+080a78b0 src/SSSProcess/gdmres/GdmResPool_Grow.c
 080a7910 src/SSSProcess/gdmres/GdmResPool_Create.c
 080a7988 src/SSSProcess/gdmres/GdmResPool_Destroy.c
 080a79d8 src/SSSProcess/EncoderWbe11_1467.c
@@ -1542,6 +1543,7 @@
 080fc7b4 src/SSSProcess/gdmres/GdmRes_OpFieldConfidence.c
 080fc8a8 src/SSSProcess/gdmres/GdmRes_OpFieldRange.c
 080fc944 src/SSSProcess/gdmres/GdmRes_OpConcat.c
+080fca40 src/SSSProcess/gdmres/GdmRes_OpSubString.c
 080fcb0c src/SSSProcess/gdmres/GdmRes_OpCompare.c
 080fcbf0 src/SSSProcess/gdmres/GdmRes_OpToNumber.c
 080fcc90 src/SSSProcess/gdmres/GdmRes_OpSplit.c

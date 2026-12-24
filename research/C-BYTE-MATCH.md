@@ -12463,3 +12463,14 @@ address is kept in a register, with named fields the frame offset is formed at e
   `if (ref->chan == 0 || (chan = ref->chan)->state == 2)`; cse keeps the first load for the rest of its path.
 - **`a == 0 || *a == 0` as two arms**: `if (a == 0) ret = 1; else if (*a == 0) ret = 1; else` gives the same code
   as the `||` but one more set of `ret`, which can lift it over 8 references and ahead of a parameter in global.
+- **Plain `bt` where ours is `bt.s` with an insn stolen from the branch target**: before changing the shape, try
+  `__builtin_expect(cond, 1)` on the `if`: the prediction decides which thread reorg fills the slot from
+  (SSSProcess `GdmRes_OpFieldList`, `GdmRes_OpFieldNumbers`).
+- **A call's result consumed by the same callee in two arms** (`mov.l L,r1; jsr @r1` once, the callee-saved copy of
+  the address loaded beside it): the source calls it in each arm, `if (a) Push(res, f(x)); else Push(res, g(x));`,
+  and crossjumping merges the calls; a result variable and one call loads the address once.
+- **A count-down loop on a copy of the entry-tested count** (`dt r1; bt.s skip; ...; mov r1,r2; ...; dt r2; bf`):
+  an up-counting `for (i = 0; i < n; i++)` with unsigned `i` and `n`, reversed by the loop pass; signed gives
+  `cmp/pl` at the entry, a hand-written count-down has no copy.
+- **A parameter held in a callee-saved register and copied back to a scratch one after a loop**: the tail is an
+  inline helper taking that pointer; its parameter is the copy, and cse uses the caller's register up to the loop.
