@@ -62,6 +62,12 @@ struct CGDrawObjectMap {
 
 struct CGDrawPoint;
 
+class CGDrawTileCache {
+public:
+    void remove(const CGDrawTilePointer &content, int id, int isRoute, unsigned long long segment, float scale)
+        __asm__("FUN_092a9084");
+};
+
 class CGDrawObjectPool {
 public:
     virtual ~CGDrawObjectPool();
@@ -88,6 +94,45 @@ public:
     virtual void v20();
     virtual void setLine(CGDrawObject *object, int index, int line);
     virtual void movePoint(CGDrawObject *object, int index, const CGDrawPoint &position, int point);
+    virtual void v23();
+    virtual void v24();
+    virtual void v25();
+    virtual void v26();
+    virtual void v27();
+    virtual void v28();
+    virtual void v29();
+    virtual void v30();
+    virtual void v31();
+    virtual void v32();
+    virtual void v33();
+    virtual void v34();
+    virtual void v35();
+    virtual void v36();
+    virtual void v37();
+    virtual void v38();
+    virtual void v39();
+    virtual void v40();
+    virtual void v41();
+    virtual void v42();
+    virtual void v43();
+    virtual void v44();
+    virtual void v45();
+    virtual void v46();
+    virtual void v47();
+    virtual void v48();
+    virtual void v49();
+    virtual void v50();
+    virtual void v51();
+    virtual void v52();
+    virtual void v53();
+    virtual void v54();
+    virtual void v55();
+    virtual void v56();
+    virtual void v57();
+    virtual void v58();
+    virtual void v59();
+    virtual void v60();
+    virtual CGDrawTileCache *tileCache() const;
 };
 
 struct CGDrawPoint {
@@ -285,6 +330,12 @@ struct CGDrawArea {
     int top() const { return m_y; }
     int right() const { return m_x + m_width; }
     int bottom() const { return m_y + m_height; }
+    CGDrawArea intersected(const CGDrawArea &other) const __asm__("FUN_08cfd3e4");
+    int isIntersecting(const CGDrawArea &other) const
+    {
+        CGDrawArea common(intersected(other));
+        return common.m_width && common.m_height;
+    }
 
     int m_x;
     int m_y;
@@ -303,6 +354,7 @@ struct CGDrawTileContent {
     int firstLevel() const { return m_source->info().m_firstLevel; }
     int lastLevel() const { return m_source->info().m_lastLevel; }
     int id() const { return m_source->info().m_id; }
+    int updates() const { return m_updates; }
     int lastLayer() const { return m_source->info().m_lastLayer; }
     int isDetailed() const { return m_source->info().m_flags >> 18 & 1; }
     int routeType() const { return m_source->info().m_routeType; }
@@ -336,6 +388,7 @@ struct CGDrawTileContent {
     CGDrawTileSource *m_source;
     int m_16[2];
     CGDrawArea m_area;
+    int m_updates;
 };
 
 class CGDrawTilePointer {
@@ -461,6 +514,7 @@ public:
     ~CGDrawObjectQueue();
     void releaseAll() __asm__("FUN_093389ec");
     void storeTile(const CGDrawTile &tile, unsigned index) __asm__("FUN_09336b70");
+    void storeObject(CGDrawObject *object, unsigned index) __asm__("FUN_09338ec4");
     CGDrawTile &tile(int index) const { return m_tiles[index]; }
 
     CGDrawObjectList m_objects;
@@ -703,6 +757,14 @@ struct CGDrawStreetList {
     int m_count;
 };
 
+struct CGDrawView {
+    const float &scale() const { return m_scale; }
+
+    CGDrawVector m_position;
+    char m_16[12];
+    float m_scale;
+};
+
 class CGDrawJobOwner {
 public:
     CGDrawObjectQueue &queue() const { return *m_queue; }
@@ -710,8 +772,8 @@ public:
     double scale() const __asm__("FUN_0933575c");
 
     char m_0[112];
-    CGDrawVector m_position;
-    char m_128[148];
+    CGDrawView m_view;
+    char m_144[132];
     CGDrawCornerList m_corners;
     char m_280[20];
     int m_loadScale;
@@ -917,6 +979,7 @@ public:
     void drawTileFrame(const CGDrawObject *object, int isReady, int isSelected) __asm__("FUN_09339b00");
     void generateManeuverTile(const CHBList<SGMapManeuverCircle> &maneuvers) __asm__("FUN_0933a8ec");
     void clearManeuverTile() __asm__("FUN_09339280");
+    void updateTileList(CGDrawTileObjectsList &tiles) __asm__("FUN_0933b0b0");
     int processTileInfo(CGDrawTileObjectsList &tiles, const CGDrawTilePointer &content, int index)
         __asm__("FUN_0933b5a4");
     inline void generatePart(const CGDrawTilePointer &content, CGDrawObject *objects, const CGDrawRouteSetting &setting,
