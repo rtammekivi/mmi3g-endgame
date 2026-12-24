@@ -12062,3 +12062,13 @@ uses it, and exits that load `-1` separately per part are one inline function pe
 
 A block at the very end of the function that several distant branches reach through a `bra` in the middle is one shared
 `failed:` label behind the last `return`; exits near enough to reach it need the same `goto`.
+
+A run of bitfields in one word where the original stores and reloads the word after each one: the value comes from an inline
+helper with a branch (`(value >> bit & 1) ? 1 : 0`). The label ends the block, so the load is not forwarded; the branch itself
+folds back to `and #1`.
+
+An address held in `r6` (or another argument register) that no visible call sets up: a call further on takes it as an
+argument, so its prototype has one parameter more than assumed.
+
+A stack pop before an assignment that follows the call in the source: do that assignment ahead of the call.
+A struct local that needs its slot ahead of address-taken scalars: declare it `volatile` and cast at its uses.
