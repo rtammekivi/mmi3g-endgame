@@ -12239,3 +12239,20 @@ Two local tables copied with `memcpy` from `.rodata`, where ours spills or keeps
 initialised local arrays (`SRow rows[] = {{...}};`) instead of a copy of an `extern` struct, and try `const` on each of them on its
 own. A `const` array's address stays in one register from the copy to its loop, a plain one's is formed again or taken over by
 the loop. The strings behind the tables in `.rodata` then belong to the file too (`handleDefaultBufferValue`).
+
+An `==` test on a byte written through an inline `isEqual(const int, const int)` helper predicts the branch the other way round
+from the plain comparison and keeps `a == 255 || a == 0` as two branches. A single delay slot filled from the wrong side, or one
+`movt`/`or` too many in such a chain, is settled by it.
+
+Constant error returns of an inlined function that all branch to one `cmp/pl` (ours threads them past it): the caller tests the
+result through a helper too (`if (isPositive(status))` with `return value > 0;`).
+
+`mov.w #196,r1; mov.l base,r0; mov.l @(r0,r1),r1` for one member of a global struct, where ours loads the address of the member:
+the global is declared `const`.
+
+`movt r1; tst; movt r2; and r2,r1; tst r1,r1` for `x == 0 && y == 0`: both through `isEqual` joined by `&`, in a helper that
+returns 1 from the inner `if` and 0 behind it.
+
+Loops of one function that share `r8` and `r10` for the counter and the sum have these variables at the top of the function; one
+that sits elsewhere in one of the loops only is declared in its block. Moving every variable to the top is as wrong as none
+(`tmcSelectSources`).

@@ -9609,6 +9609,7 @@ split src/MMI3GApplication/navcore/tmc/tmcDataUpdate.c
 split src/MMI3GApplication/navcore/tmc/tmcDataReview.cc
 split src/MMI3GApplication/navcore/tmc/tmcDataCancel.cc
 split src/MMI3GApplication/navcore/tmc/runDriverCommand.cc
+split src/MMI3GApplication/navcore/tmc/tmcSelectSources.cc
 split src/MMI3GApplication/navcore/tmc/tmcEventTable.c
 split src/MMI3GApplication/navcore/tmc/tmcLocationLines.c
 split src/MMI3GApplication/navcore/tmc/tmcLocationCache.c
