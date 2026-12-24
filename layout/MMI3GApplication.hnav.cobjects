@@ -4997,6 +4997,7 @@ split src/MMI3GApplication/mapviewer/CG3dJVSymbolicExit.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicExit_draw.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicTripleExit.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicTripleExit_draw.cc
+080cb1f4 src/MMI3GApplication/mapviewer/CG3dJVSymbolicTripleExit_calculate.cc .rodata=093e1cb0
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicFork.cc
 split src/MMI3GApplication/mapviewer/CGMapJVView.cc
 split src/MMI3GApplication/mapviewer/CGMapJVView_demo.cc

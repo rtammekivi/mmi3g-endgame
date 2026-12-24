@@ -12292,3 +12292,8 @@ register goes depends on what a global of a later block could take; a setter wit
 A pool address `this + K` formed before a pointer test where the firmware forms it after: the test sits in the inline that knows
 the object, not in the member's method (`if (vertex) m_line.getVertex(0, vertex);`). A float product written as three `*=`
 statements keeps its register, one long product goes through a copy (`CG3dJVSymbolicTripleExit::draw`).
+
+A stack parameter the firmware loads in the prologue and then keeps in a frame slot of its own, where ours reads its home slot: the
+parameter is `T *const`. The same field of an array element reached twice through one precomputed pointer, where ours adds an offset
+to the element's address again: the coordinates are written out (`m_arrow[3].m_coordinates[0] = ...`), without a helper that takes
+the elements by reference (`CG3dJVSymbolicTripleExit::calculate`).
