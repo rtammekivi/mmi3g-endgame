@@ -1,8 +1,7 @@
 #include "vgi.h"
 #include "vg.h"
 
-extern void vgiPaintParamSet(VGIContext *ctx, VGIPaint *p, int type, int count, const void *values, int isFloat)
-    __asm__("FUN_00026410");
+extern void vgiPaintParamSet(VGIContext *ctx, VGIPaint *p, int type, int count, const void *values, int isFloat);
 
 static __inline__ int vgiTypeIs(int a, int b)
 {
