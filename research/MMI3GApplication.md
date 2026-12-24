@@ -5525,14 +5525,6 @@ Differences are the number of instructions of the best draft that differ. The fl
   or `m_reader = s_noReader` behind `m_extras` or `m_triangleState` (the loads move down with it, a local kept that long takes
   `r8`), a `const` local, the two words assigned one by one.
 
-- `09250bbc` (`CGdbRouteTileElements::hasGap`): 2 lines, the last test is `bf` to the shared return with `mov #0,r0` after it, ours
-  `bt.s` with `mov #0,r0` in the slot and `mov #1,r0` behind. Body: `m_linesOffset && index + 1 < m_numberOfLines`, the line and
-  the next one, `line->getEnd() < next->m_first` returns 1, either line without points returns 0, then `getPoint(line->m_firstPoint
-  + line->m_to - 1, ...)`, `getPoint(next->m_firstPoint, ...)` and the two points compared. The firmware's `bf` has no slot because
-  reorg looked at the branch target first and found its `mov #1,r0` already done by the slot of the x test; ours looks at the
-  fall-through first, so the y test is predicted the other way. Ruled out: `?:`, nested ifs, `==` and `!=` helpers with one or two
-  returns, a result preset to 1 or 0, an `else` chain with one result variable, early returns throughout, mixes of constant and
-  variable returns. `__builtin_expect` either way on either test changes nothing, so it is not the prediction of these two branches.
 - `09251d10` (`CGdbTileGeometry::findNearestNode`): 10 of 486; the clamp's low value sits in `r3` instead of `r2` and one store
   moves. Ruled out: min/max helpers by value and by reference, `?:` clamps.
 
@@ -5846,11 +5838,6 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
   pointer in r2 in the first group, the other way round in the later ones; ours is the reverse everywhere. Ruled out:
   a named index, a target pointer, reference and template parameters, a nested struct, `m_amount++` in the index.
 - `CMostScreens::showPage` 0938d27c, 7 of 800: the search loop's end jumps to the error without a second test of the found screen; `return 0` after the loop puts the result in r2 instead of r3
-- `readComment` 0938e200, 1 line: the branch behind `getKind() == Positions` is a plain `bf` to the loop head with `mov r14,r9` (the
-  address of the comment stream) behind it, ours takes that move into the slot (`bf.s`). `r9` is dead at the loop head in both, so
-  the firmware's reorg saw something else there. The draft is `drafts/nav935c/routeFileReader.cc`. Ruled out: `!=` with
-  `continue`, a `switch`, a reference for `getStream()`, `textSize != 0` and `> 0`, the size test both ways round, the order of the
-  two updates. `__builtin_expect` either way and a helper with two returns for the kind test change nothing.
 - `readTwids` 0938e450, 31 of 448: the `return 0` block of the outer loop stands before the error blocks at the end
 - `CTaggedBlock::read` 0938e690, 10 of 236: r10 and r11 swapped between the tag and the address of `getAvailable`; the warning's arguments load r6 before r7. Draft `out/parked/CTaggedBlock.cc`
 - `0935d85c` (`CGMapRouteScroller::distanceBetween`): one line: the type compare is `cmp/eq r3,r1` in the firmware, `r1,r3` in
@@ -5924,11 +5911,8 @@ centre coordinates are locals and the first argument is `int isActive; if (m_isA
 - `08241b3c` (`scoutJoinTraffic`), 29 of 570 instructions differ with the lead search in an inline helper: the exits ahead of the loop go to the `tst` of the cost instead of past it. Without the helper, with an empty asm behind the loop, the exits and registers fit, but the comparison of `m_previousLink` with the spilled `link` takes `r6` as a reload register (the firmware `r5`), which rotates every later reload. The kind of the lead is read again from `leads + 72 + index` in the `switch`; only a volatile read gave that so far. Ruled out: `-fno-gcse`, field and local types, order of the comparison operands, a found flag, the link test in an inline function.
 
 
-MOST IPC decoder (`src/MMI3GApplication/most/CHBIpcDecoder.cc`), three members left:
+MOST IPC decoder (`src/MMI3GApplication/most/CHBIpcDecoder.cc`), two members left:
 
-- `093c7f90` `decodeEvent`: 3 halfwords. In the last case, the call of `093719e8`, the length `data[8] << 8 | data[9]` ends in the
-  register of the low byte and `extu.b r7,r7` comes two loads earlier. The event is `unsigned event = data[0] << 8; event |= data[1];`.
-  Ruled out: operand orders, `+`, a helper for the two bytes, `int`, `unsigned` and `short` parameters. Also: 16-bit casts of the whole or of either half (no change or an `extu.w`), the low byte first (the loads change order), `makeWord(high, low)` returning `low | high << 8` with any parameter type (20 bytes more).
 - `093c7d7c` `send`: 44 lines. The firmware loads both address bytes ahead of forming the field pointers, and 5 field pointers
   swap registers. The allocation is not a `malloc` the compiler knows (byte 1 is loaded again after the store of byte 0).
   Ruled out: the address as a local of any type, both comparison orders, order of the locals.
