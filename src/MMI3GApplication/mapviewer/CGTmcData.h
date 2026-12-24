@@ -8,6 +8,7 @@
 
 class CHBString;
 class CGTmcTile;
+class CTmcMessageIdUpdates;
 struct CGTmcRowRangeTable;
 
 struct CGTmcIdList {
@@ -130,6 +131,8 @@ public:
     virtual void v0();
     virtual void v1();
     virtual void release(unsigned offset, const CHBString &client);
+    virtual void use(unsigned offset, const CHBString &client);
+    int messageId(unsigned offset) const __asm__("FUN_080fafd8");
     int readOnRoute(unsigned offset, int &value) const __asm__("FUN_080fb0ec");
     int readOppositeDirection(unsigned offset, int &value) const __asm__("FUN_080fb1dc");
     int readPosition(unsigned offset, int index, CGTmcStoragePosition &position) const __asm__("FUN_080fb320");
@@ -180,6 +183,7 @@ public:
     void update() __asm__("FUN_0934da40");
     void checkDirectoryQueue() __asm__("FUN_0934ff88");
     void queueChanges(const CGTmcChangeList &changes) __asm__("FUN_09350078");
+    void updateMsg(const CTmcMessageIdUpdates &updates) __asm__("FUN_093500c0");
     void checkForChanges(const CGTmcChangeList &changes) __asm__("FUN_0934fe44");
     void retrieveMessage(CGTmcChange change, CGTmcEvent &event) const __asm__("FUN_0934b00c");
     void addMessage(const CGTmcEvent &event) __asm__("FUN_0934f758");

@@ -11101,3 +11101,4 @@ split src/MMI3GApplication/navcore/acbs/sortEntries.c
 split src/MMI3GApplication/lwt/CLwtLanguageList_load.cc
 split src/MMI3GApplication/nav/mapScales.c
 split src/MMI3GApplication/most/HBNalError.cc
+split src/MMI3GApplication/mapviewer/CGTmcData_updateMsg.cc
