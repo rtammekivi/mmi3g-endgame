@@ -26,8 +26,6 @@ Halfwords that differ in brackets.
   update. The firmware keeps `0x800000` in `r14` over the loop and loads `&mc_signals` at each use (ours hoists the
   address instead), and has the `0x808001` test out of line.
 - `log_next_buffer` `08042ee0` (170, loop placement).
-- `multicons_output` `08045f40` (130): `r12`/`r13`/`r14` rotated between verbosity address, switched flag and next
-  pointer.
 - `console_parse` `08058020` (98): the firmware strength-reduces the command loop (pointers into `names` and
   `handlers`), ours recomputes `commands + i * 4`. Needed: the new length in a local, stored in each arm. Ruled out:
   `for`, `while` and `do` forms, a pointer to `commands`, a local handler pointer, plain `if` traces.

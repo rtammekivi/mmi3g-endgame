@@ -11763,3 +11763,5 @@ same offset in one flat struct is loaded through r0.
   frequency and bb-reorder cuts its traces elsewhere. When a cold block sits far from ours, read the frequencies in the `.bbro` dump
   against the round thresholds (20%, 5% of the entry) and change the early test (multicored `get_next_outbuff`).
 - `if (++c->n == -1) c->n = 0;` keeps the branch; the same through a local becomes `subc`/`and`.
+- Reload hands out scratch registers for call addresses in rotation, in RTL order. A run of `r1`/`r2` swapped at every call from one
+  point on, with the pseudos right, means an `if`/`else` there has its arms the other way round in the source (multicored `fill_outbuff`).

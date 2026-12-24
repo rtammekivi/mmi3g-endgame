@@ -30,7 +30,7 @@ sources_t *sources_init(unsigned int count) __asm__("FUN_08045bc0");
 int source_set_thread(pthread_t thread, int source, int limit) __asm__("FUN_080464c0");
 int source_account(unsigned int id, unsigned int now, int size) __asm__("FUN_08045ca0");
 int sources_stats(void) __asm__("FUN_08046340");
-int multicons_output(conn_t *conn, const char *data, int size, int channel, int a, int b) __asm__("FUN_08045f40");
+int fill_outbuff(conn_t *conn, const char *data, int size, int channel, int wait, int source) __asm__("FUN_08045f40");
 int sources_dump(void) __asm__("FUN_08046500");
 
 sources_t *sources_init(unsigned int count)
@@ -144,7 +144,7 @@ int sources_stats(void)
             sources->list[i]->sent = 0;
         }
         if (mc_verbosity > 0)
-            multicons_output(mc_config.conns[0], buf, len, mc_config.conns[0]->fcc[5], 1, 2);
+            fill_outbuff(mc_config.conns[0], buf, len, mc_config.conns[0]->fcc[5], 1, 2);
     }
     return 0;
 }

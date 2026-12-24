@@ -1,9 +1,81 @@
 #include <pthread.h>
 #include <string.h>
+#include <unistd.h>
 #include "conn.h"
 #include "mc_log.h"
 
+int source_account(unsigned int id, unsigned int now, int size) __asm__("FUN_08045ca0");
+int fill_outbuff(conn_t *conn, const char *data, int size, int channel, int wait, int source) __asm__("FUN_08045f40");
+int multicons_switch(multicons_t *mc, char channel, buffer_t *buf) __asm__("FUN_08047700");
+int multicons_fill(multicons_t *mc, const char *data, int size, buffer_t *buf) __asm__("FUN_08047820");
 buffer_t *get_next_outbuff(conn_t *conn, buffer_t *cur) __asm__("FUN_08050360");
+
+int fill_outbuff(conn_t *conn, const char *data, int size, int channel, int wait, int source)
+{
+    int done = 0;
+    int switched = 0;
+    buffer_t *buf;
+    buffer_t *next;
+    unsigned int start = mc_time_ms();
+
+    if (done >= size || data == NULL)
+        return 0;
+    if (wait == 0)
+        wait = 1;
+    source_account(source, start, size);
+    MC_DEBUG(2, 0x4000, " -2- MUTEX on Multiconsole.mutex\n");
+    pthread_mutex_lock(&conn->multicons->mutex);
+    while (size > done) {
+        MC_DEBUG(2, 0x4000, " -2- MUTEX on outBuffs->mutex\n");
+        pthread_mutex_lock((pthread_mutex_t *)conn->buffers->out);
+        buf = conn->buffers->out->first;
+        MC_DEBUG(2, 0x4000, " -2- MUTEX on buff->mutex\n");
+        if (pthread_mutex_trylock(&buf->mutex) == 0) {
+            if (buf->used == 0)
+                buf->channel = channel;
+            if (!switched && multicons_switch(conn->multicons, channel, buf) != 0)
+                switched = 1;
+            if (buf->size - buf->used <= 0) {
+                switched = 0;
+                pthread_mutex_unlock(&buf->mutex);
+                pthread_mutex_unlock((pthread_mutex_t *)conn->buffers->out);
+                next = get_next_outbuff(conn, buf);
+                if (conn->flags & 8) {
+                    MC_DEBUG(1, 0x1080, "t3 buff %03d (%d)\n", buf->number, conn->events & 0x1000);
+                    conn_trigger(conn, conn->events & 0x1000);
+                }
+                if (next == buf) {
+                    if (!conn->overrun_out) {
+                        MC_DEBUG(0, 0x1080, "full buff %03d (%04x,%04x)\n", buf->number, conn->events & 0x1000,
+                                 conn->flags);
+                        conn->overrun_out = 1;
+                    }
+                    delay(wait);
+                } else if (buf->size - buf->used <= 0 && !(conn->flags & 0xa)) {
+                    next->used = 0;
+                }
+            } else {
+                done += multicons_fill(conn->multicons, data + done, size - done, buf);
+                pthread_mutex_unlock((pthread_mutex_t *)conn->buffers->out);
+                if (-done < 0)
+                    switched = 0;
+                pthread_mutex_unlock(&buf->mutex);
+            }
+        } else {
+            pthread_mutex_unlock((pthread_mutex_t *)conn->buffers->out);
+            delay(wait);
+        }
+    }
+    pthread_mutex_unlock(&conn->multicons->mutex);
+    if (conn->flags != 0)
+        conn->events |= 0x2000;
+    if (mc_time_ms() - start > 9) {
+        MC_DEBUG(0, 0x1080, "fill_outbuff() took %03d ms\n", mc_time_ms() - start);
+        if (conn->overrun_out)
+            conn->overrun_out = 0;
+    }
+    return 0;
+}
 
 buffer_t *get_next_outbuff(conn_t *conn, buffer_t *cur)
 {

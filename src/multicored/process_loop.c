@@ -25,7 +25,7 @@ extern char *__progname;
 unsigned long long mc_time_ns(void) __asm__("FUN_080465c0");
 int source_set_thread(pthread_t thread, int source, int limit) __asm__("FUN_080464c0");
 int sources_stats(unsigned int now) __asm__("FUN_08046340");
-int multicons_output(conn_t *conn, const char *data, int size, int channel, int a, int b) __asm__("FUN_08045f40");
+int fill_outbuff(conn_t *conn, const char *data, int size, int channel, int wait, int source) __asm__("FUN_08045f40");
 int sysinfo_update_free(void) __asm__("FUN_0804d220");
 void *process_loop(void *arg) __asm__("FUN_0804d2c0");
 
@@ -171,7 +171,7 @@ void *process_loop(void *arg)
         }
         if (n > 0) {
             MC_DEBUG(2, 0x4000, " - proc_list_check\n");
-            multicons_output(conn, buf, n, conn->fcc[5], 1, 2);
+            fill_outbuff(conn, buf, n, conn->fcc[5], 1, 2);
         }
         if ((mc_signals & 0x4000) && starters.next_start <= now) {
             if (starter_start_pending() == 0)

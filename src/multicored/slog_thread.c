@@ -11,7 +11,7 @@
 extern sigset_t signal_block_mask __asm__("d_080603bc");
 
 int source_set_thread(pthread_t thread, int source, int limit) __asm__("FUN_080464c0");
-int multicons_output(conn_t *conn, const char *data, int size, int channel, int a, int b) __asm__("FUN_08045f40");
+int fill_outbuff(conn_t *conn, const char *data, int size, int channel, int wait, int source) __asm__("FUN_08045f40");
 void *slog_thread(mc_config_t *config) __asm__("FUN_08055320");
 
 void *slog_thread(mc_config_t *config)
@@ -94,7 +94,7 @@ void *slog_thread(mc_config_t *config)
                     line[size] = '\n';
                     size++;
                 }
-                multicons_output(conn, line, size, 0x4c, 8, 1);
+                fill_outbuff(conn, line, size, 0x4c, 8, 1);
                 nints += 4;
                 p += nints;
             }
