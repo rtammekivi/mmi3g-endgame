@@ -161,9 +161,14 @@ public:
     CGBrunnelIndexList();
     ~CGBrunnelIndexList();
     CGBrunnelIndexList &operator=(const CGBrunnelIndexList &other) __asm__("FUN_0832d5f8");
+    void insert(int index, int count, const int *values) __asm__("FUN_0806dee8");
+    void append(const int &value) { insert(m_count, 1, &value); }
 
 private:
-    int m_0[4];
+    int m_count;
+    int m_capacity;
+    int *m_data;
+    int m_default;
 };
 
 class CGBrunnelHeightList {
@@ -237,12 +242,19 @@ struct SGBrunnelPosition {
 };
 
 struct SGBrunnelBounds {
+    SGBrunnelBounds();
+    SGBrunnelBounds(const SGBrunnelBounds &other) : m_left(other.m_left), m_bottom(other.m_bottom), m_right(other.m_right), m_top(other.m_top) {}
+    void include(const SGBrunnelBounds &other) __asm__("FUN_092dc714");
     int contains(const SGBrunnelPosition &position) const __asm__("FUN_092a6510");
 
     float m_left;
     float m_bottom;
     float m_right;
     float m_top;
+};
+
+struct SGBrunnelOffset {
+    int m_0[4];
 };
 
 class CGBrunnelBuffer {
@@ -257,6 +269,8 @@ public:
 
 class CGBrunnelRouteSegment {
 public:
+    CGBrunnelRouteSegment(int level, unsigned long long tile, int element, int options, SGBrunnelOffset offset, unsigned char width, SGBrunnelStrip strip,
+        const CGGRLineStyle *style);
     ~CGBrunnelRouteSegment();
     const CHBList<SGBrunnelVertex> &points() const { return m_strip.m_left; }
     void draw(CGVertexBufferManager *manager) __asm__("FUN_092daa48");
@@ -271,6 +285,7 @@ public:
     SGBrunnelKey key() const { return m_key; }
     int isRoute() const { return m_isRoute; }
     const SGBrunnelBounds &bounds() const { return m_bounds; }
+    SGBrunnelBounds area() const { return m_bounds; }
     void setIsRoute(int isRoute)
     {
         if (m_isRoute != isRoute) {
@@ -307,7 +322,7 @@ public:
     CHBList<SGBrunnelCorner> m_corners;
     SGBrunnelVertex m_start;
     SGBrunnelVertex m_end;
-    int m_396[4];
+    SGBrunnelOffset m_offset;
     signed char m_412;
     int m_isRoute;
     int m_hasBeenPassed;
@@ -343,12 +358,15 @@ struct SGBrunnelEdge {
 
 template <> SGBrunnelEdge &CHBList<SGBrunnelEdge>::operator[](int index) __asm__("FUN_092a6564");
 template <> const SGBrunnelEdge &CHBList<SGBrunnelEdge>::operator[](int index) const __asm__("FUN_092dcb28");
+template <> void CHBList<SGBrunnelEdge>::insert(int index, int count, const SGBrunnelEdge *values) __asm__("FUN_092de6e0");
 template <> void CHBList<SGBrunnelEdge>::resize(int count, const SGBrunnelEdge &fill) __asm__("FUN_092a7718");
 
 template <> SGBrunnelRoute &CHBList<SGBrunnelRoute>::operator[](int index) __asm__("FUN_092dc770");
 
 class CG3DBrunnel {
 public:
+    CG3DBrunnel(int layer, int level, unsigned long long tile, int element, int options, SGBrunnelOffset offset, unsigned char width,
+        SGBrunnelStrip strip, const CGGRLineStyle *style);
     ~CG3DBrunnel();
     int layer() const __asm__("FUN_092dcb60");
     void addStrips(CHBList<SGBrunnelStrip> &strips) __asm__("FUN_092df94c");
