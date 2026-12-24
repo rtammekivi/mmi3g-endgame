@@ -6038,3 +6038,6 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
 - `093c97f0` (packet count from the frame size, returned as `unsigned short`): 6 halfwords. The firmware keeps the smaller of the two sizes
   in `r8` from the start and cuts it to 16 bits there, ours uses `r5` up to the call. Ruled out: `short` parameters or locals,
   a conditional, the frame size as a local ahead of the division.
+- `09325c40` (`CGTexTileRenderer::renderTiles`, splits the tile area and calls `renderArea`): same size, 11 lines, all registers in the
+  loop that finds the outer tiles. The firmware keeps the new `right` in `r2` (ours `r1`), which moves the tile's top to `r3` and its area
+  pointer to `r7`. Ruled out: order of the four statements, delayed stores, helper forms and parameter types, declaration order.
