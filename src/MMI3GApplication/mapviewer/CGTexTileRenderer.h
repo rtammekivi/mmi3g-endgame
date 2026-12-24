@@ -28,6 +28,12 @@ struct CGTilePoint {
 struct CGTileSize {
     CGTileSize() : m_width(0), m_height(0) {}
     CGTileSize(const CGTileSize &other) : m_width(other.m_width), m_height(other.m_height) {}
+    CGTileSize &operator=(const CGTileSize &other)
+    {
+        m_width = other.m_width;
+        m_height = other.m_height;
+        return *this;
+    }
     int width() const { return m_width; }
     int height() const { return m_height; }
     void setWidth(int width) { m_width = width; }
@@ -55,6 +61,12 @@ struct CGTileArea {
     int bottom() const { return m_corner.y() + size().height(); }
     const CGTileSize &size() const { return m_size; }
     void setCorner(const CGTilePoint &corner) { m_corner = corner; }
+    void set(const CGTilePoint &corner, const CGTileSize &size)
+    {
+        m_corner = corner;
+        m_size = size;
+        normalize();
+    }
     void setWidth(int width)
     {
         m_size.setWidth(width);
@@ -82,6 +94,7 @@ struct CGTileFlags {
 struct CGTextureTile {
     CGTextureTile();
     int isUsed() const __asm__("FUN_093233d0");
+    bool isNeeded() const { return m_flags.m_flags & 2; }
 
     unsigned m_texture;
     CGTileArea m_area;
@@ -178,6 +191,15 @@ class CGTexTileRenderer {
 public:
     CGTexTileRenderer(CGOpenGLContext *context, int unused, CGOpenGLSurface *surface);
     virtual ~CGTexTileRenderer();
+    virtual void init() __asm__("FUN_0932503c");
+    virtual void setTileSize(const CGTileSize &size) __asm__("FUN_093232cc");
+    virtual CGTileArea viewArea() const __asm__("FUN_09323a30");
+    virtual void invalidate() __asm__("FUN_09323f20");
+    virtual int update(CGTileContentRenderer *contentRenderer, const CGTileVector *corners, const CGTileVector *prefetchCorners,
+                       const CGTilePoint &position, const CGTilePoint &direction, const int &isCancelled, int limit, float zoom,
+                       float scale, void *styles, int markers, int tileKind, int isForced) __asm__("FUN_09325128");
+    virtual void renderTiles(const CGTileIndexList &indices, const int &isCancelled, int limit, float zoom, float scale, void *styles,
+                             int isPrefetched, int markers, int tileKind, int isForced) __asm__("FUN_09325c40");
     int getBorderSize() const __asm__("FUN_093234e8");
     void copyTexImage(unsigned texture, int x, int y, int width, int height) const __asm__("FUN_09323560");
     static int floorDivide(int value, int size) __asm__("FUN_093239a8");
@@ -186,7 +208,6 @@ public:
     CGTileSize tileSize() const __asm__("FUN_09323a54");
     int tileIndex(const CGTilePoint &tile) const __asm__("FUN_09323a6c");
     void begin(const CGTileArea &viewport) __asm__("FUN_093233e8");
-    void init() __asm__("FUN_0932503c");
     void setView(const CGTileVector *corners, const CGTileVector *borders) __asm__("FUN_09324ca0");
     void update(const CGTileArea &area) __asm__("FUN_09324304");
     const CGTextureTile &getTexTile(const CGTilePoint &tile) const __asm__("FUN_093244f0");
@@ -203,8 +224,6 @@ public:
 private:
     void deleteBufferTextures() __asm__("FUN_09323c28");
     void createBufferTextures() __asm__("FUN_0932407c");
-    void renderTiles(const CGTileIndexList &indices, const int &isCancelled, int limit, float zoom, float scale, void *styles,
-                     int isPrefetched, int markers, int tileKind, int isForced) __asm__("FUN_09325c40");
     void renderArea(const CGTileIndexList &indices, CGTileArea &area, const CGTileVector &pixels, const int &isCancelled,
                     float zoom, float scale, void *styles, int isPrefetched, int markers, int tileKind, int isForced) __asm__("FUN_0932464c");
 
