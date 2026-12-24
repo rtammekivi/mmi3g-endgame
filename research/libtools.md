@@ -84,8 +84,6 @@ firmware file.
   firmware keeps `s0`, `s1` and the walking pointer in the frame, the counter in r0, `s2` r4, `d1` r5, `s3` r8, `p0`
   r9, `d2` r13; the natural statement orders give a frame of 112 instead of 116 for every declaration order, only
   scrambled orders reach 116.
-- `StarRec_CC_OutputProcessing` (`0x2c9c4`): not drafted again; an early draft had 2479 of 2584 halfwords, made before
-  the `volatile` and `long long` fields of `cc.h` and the function-scope log buffers of `cc_log.h` were known.
 
 ## Build facts for C objects
 
