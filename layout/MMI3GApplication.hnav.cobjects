@@ -11098,3 +11098,4 @@ split src/MMI3GApplication/mapviewer/CGSceneryTile_scale.cc
 split src/MMI3GApplication/mapviewer/CGInterleavedSoarTerrain_fillArray.cc
 split src/MMI3GApplication/mapviewer/CGInterleavedSoarTerrain_getError.cc
 split src/MMI3GApplication/navcore/acbs/sortEntries.c
+split src/MMI3GApplication/lwt/CLwtLanguageList_load.cc
