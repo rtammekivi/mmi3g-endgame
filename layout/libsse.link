@@ -68,6 +68,7 @@ object power_step .text 0000f568 0000f5e0
 object get_range_param .text 0000f5e0 0000f78c
 object set_range_param .text 0000f78c 0000f904
 object field_ptr_218 .text 0000f904 0000f934
+object envelope_track .text 0000f934 0000fb90
 object ring_correct .text 0000fb90 0000fcf0
 object ring_adapt .text 0000fcf0 0000fdd4
 object band_coherence .text 0000fdd4 0000ffa0

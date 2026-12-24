@@ -11831,3 +11831,15 @@ test: the call result went into the same variable (`ret = f(); if (ret == 0) ret
   `bsrf r1`)**: reload hands `r1` and `r2` out in turn, one per reloaded insn, so a turn is missing: a block that
   needed a reload stood between them and was merged away afterwards by cross jumping. Write the duplicated block
   (the same error exit under both arms of an `if`/`else`) instead of one shared test (libhybrid `hgeglbindgl.c`).
+- **A sum that takes its own register although one operand dies there (`mov.l @(8,r14),r1; add r2,r1` against ours
+  adding into the reload register of the spilled operand)**: regmove renames the sum to the dying first operand
+  unless that operand is unchanging. Declare the variable `const` (`const short step`): the sum keeps its pseudo,
+  local-alloc gives it the first free register and reload loads the spilled operand straight into it (libsse
+  `envelope_track.c`).
+- **A float constant loaded ahead of an inline helper's parameter copies**: it is an argument, not an initialiser in
+  the body (`helper(..., 0.0f, 0.0f, work, ...)` for two running sums). The tell after reload is an address
+  register that is rebuilt instead of inherited (`mov #64,r1; add r14,r1` where ours reuses `r0`): the `mova` of
+  the constant stood before that parameter's load and took `r0`.
+- **Two locals of equal weight in swapped callee-saved registers**: global-alloc breaks the tie by live length, then
+  by pseudo number. Move one declaration ahead of or behind unrelated ones to change its length by an insn or two
+  (`x, u, v, y` instead of `u, v, x, y`) before reordering the uses.
