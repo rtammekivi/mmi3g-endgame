@@ -286,6 +286,7 @@ object vgrecip .text 0002d1f8 0002d2f0
 object vgpointmid .text 0002d2f0 0002d514
 object vgbisect .text 0002d514 0002d610
 object vgfixed .text 0002d610 0002d64c
+object vgmatrixinvert .text 0002d7c0 0002d958
 object vgmatrixapply .text 0002d958 0002d9f4
 object vgarcsetup .text 0002d9f4 0002e01c
 object vgarctocubics .text 0002e01c 0002e7e4

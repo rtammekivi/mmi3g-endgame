@@ -12174,3 +12174,14 @@ output references are the leading parameters.
   block. With a statement between them (`u += c; v += f; x0 = u; y0 = v;`) or with `t` the return of an inline helper the
   copy stays until combine, and the temporary keeps two more references in the first life pass (see the entry above).
   local-alloc breaks ties in priority by quantity number, the order of first appearance.
+- Some elements of a local copy read back from the frame through an address kept in a register, loaded again after the
+  store to the same element of the output and reused across the stores to other elements, while the other elements stay
+  in registers (GCC 3.3 `-O`): those elements are accessed through a pointer that is set twice (`T *p = out; ... p = &t;`),
+  as named members where the type is a union of the array and a struct of named members. A pointer with two sets has no
+  base for the alias pass, so a frame slot reached through it can alias the output; named members are told apart by
+  field, array elements behind a pointer are not. The stores through the pointer also compute the address before the
+  value is loaded, and the later stores to array elements of the copy drop their values from cse, which gives the first
+  load. The element at offset 0 stays out of it: cse replaces the pointer by the frame pointer (`vgiMatrixInvert`).
+- A sum of three products with the first two added before the third is multiplied (`fmul; fmul; fadd; fmul; fadd`) is
+  the plain expression `a * x + b * y + c * z`; three temporaries multiply first, nested add and multiply helpers change
+  the registers.
