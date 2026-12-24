@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -std=gnu99 -Os -fdelayed-branch -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer */
-/* asmtree-syms: atomic_clr_value=0x0804b36c getenv=0x08049494 memset=0x0804b7cc delay=0x0804be08 */
+/* asmtree-syms: atomic_set_value=0x0804b36c getenv=0x08049494 memset=0x0804b7cc delay=0x0804be08 */
 
 typedef struct SDebprot SDebprot;
 
@@ -27,7 +27,7 @@ extern const char g_usaText[] __asm__("s_09a1cbc4");
 extern const char g_normalText[] __asm__("s_09a1cbf0");
 extern const char g_notRead[] __asm__("s_09a1cc28");
 
-unsigned atomic_clr_value(volatile unsigned *value, unsigned bits);
+unsigned atomic_set_value(volatile unsigned *value, unsigned bits);
 char *getenv(const char *name);
 void *memset(void *target, int value, unsigned size);
 unsigned delay(unsigned time);
@@ -53,7 +53,7 @@ void readCountrySetting()
     unsigned state;
     const char *file;
     do {
-        state = atomic_clr_value(&g_initState, InitPending);
+        state = atomic_set_value(&g_initState, InitPending);
         if (hasState(state, 1))
             return;
         if (hasState(state, 0))
@@ -90,5 +90,5 @@ void readCountrySetting()
         delay(RetryTime);
     }
     applyCountry();
-    atomic_clr_value(&g_initState, InitDone);
+    atomic_set_value(&g_initState, InitDone);
 }
