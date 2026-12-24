@@ -14,7 +14,7 @@ public:
     virtual void multiplyRight();
     virtual void clear() __asm__("FUN_0937a73c");
     virtual int load(CSensorDataReader &reader) __asm__("FUN_0937a854");
-    virtual int save(void *writer) const;
+    virtual int save(CSensorDataWriter &writer) const;
 
     void reset() __asm__("FUN_0937a6a0");
     void initializeCovariance() __asm__("FUN_0937a594");

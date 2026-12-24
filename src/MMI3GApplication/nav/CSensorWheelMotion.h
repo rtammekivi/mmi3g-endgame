@@ -38,6 +38,12 @@ private:
 class CSensorStandstill {
 public:
     void update(const CSensorWheelMotion &motion) __asm__("FUN_09381850");
+    int isActive() const { return m_state != 0; }
+    void countDown()
+    {
+        if (m_state > 0)
+            m_state--;
+    }
 
 private:
     int m_state;

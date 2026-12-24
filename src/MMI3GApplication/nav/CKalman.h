@@ -7,12 +7,13 @@ extern "C" void *memset(void *destination, int value, unsigned size);
 extern "C" void *memcpy(void *destination, const void *source, unsigned size);
 
 class CSensorDataReader;
+class CSensorDataWriter;
 
 class CSensorStorage {
 public:
     virtual void clear() = 0;
     virtual int load(CSensorDataReader &reader) = 0;
-    virtual int save(void *writer) const = 0;
+    virtual int save(CSensorDataWriter &writer) const = 0;
 };
 
 template <int N>

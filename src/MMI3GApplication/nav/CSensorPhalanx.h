@@ -65,6 +65,7 @@ public:
     void readPosition(const char *data) __asm__("FUN_093808b4");
     void read(const CSensorPositionTelegram *telegram) __asm__("FUN_09380ea8");
     void invalidate() __asm__("FUN_09380224");
+    int hasFix() const __asm__("FUN_09380e60");
     int residual() const __asm__("FUN_0937b610");
     int temperature() const
     {
@@ -99,7 +100,7 @@ public:
     void report(const CSensorWheelMotion &motion) __asm__("FUN_093820c0");
     virtual void clear() __asm__("FUN_09381e28");
     virtual int load(CSensorDataReader &reader) __asm__("FUN_09381f24");
-    virtual int save(void *writer) const;
+    virtual int save(CSensorDataWriter &writer) const;
 
 private:
     enum { SettledCount = 2 };
@@ -151,6 +152,7 @@ public:
     void setPositionTime(unsigned short time) __asm__("FUN_09376ea4");
     float speed() const __asm__("FUN_09374d64");
     void update(int isGyro, int isWheel) __asm__("FUN_09377f24");
+    int isWheelMissing() __asm__("FUN_09378e20");
     int isGpsFar();
     int isGpsUsed() __asm__("FUN_0937867c");
 
@@ -167,7 +169,7 @@ public:
     virtual int loadBlock(CSensorDataReader &reader);
     virtual void v3();
     virtual void v4();
-    virtual void v5();
+    virtual int days();
     virtual void readFlash(char *data, int &length);
     virtual void writeFlash(char *data, int length);
     virtual void calibrationBuffer(char *&data, int &length);
@@ -183,8 +185,8 @@ public:
     virtual void v18();
     virtual void v19();
     virtual int isStandstill();
-    virtual void v21();
-    virtual void v22();
+    virtual void onGyroSample(unsigned short angle, unsigned short time);
+    virtual void onGyroOffset(float offset);
     virtual void v23();
     virtual void v24();
     virtual void setGpsMode(int isGpsMode);

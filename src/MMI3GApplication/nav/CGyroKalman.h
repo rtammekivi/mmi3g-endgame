@@ -11,6 +11,13 @@ struct CSensorGyroTelegram {
     unsigned short m_time;
 };
 
+struct CSensorSampleTelegram {
+    unsigned short m_angle;
+    unsigned short m_2;
+    short m_value;
+    unsigned short m_time;
+};
+
 class CSensorSum {
 public:
     CSensorSum(const CSensorSum &other);
@@ -34,6 +41,8 @@ public:
     void add(float gyroOffset, float gyroScale, float wheelScale) __asm__("FUN_0937cdd0");
     unsigned short count() const { return m_count; }
     int release() __asm__("FUN_0937d1ac");
+    float gyroScale() const { return m_gyroScale; }
+    float gyroTolerance() const { return m_gyroTolerance; }
     float wheelScale() const { return m_wheelScale; }
 
     float m_gyroOffset;
@@ -46,13 +55,13 @@ public:
 
 class CGyroKalman : public CKalman<6>, public CSensorStorage {
 public:
-    virtual void applyCorrection(int row);
-    virtual void updateTransition();
+    virtual void applyCorrection(int row) __asm__("FUN_0937e538");
+    virtual void updateTransition() __asm__("FUN_0937e248");
     virtual void multiplyLeft();
     virtual void multiplyRight();
     virtual void clear() __asm__("FUN_0937c864");
     virtual int load(CSensorDataReader &reader) __asm__("FUN_0937c8b0");
-    virtual int save(void *writer) const;
+    virtual int save(CSensorDataWriter &writer) const;
 
     float heading() const __asm__("FUN_093760cc");
     void distance(int longitude, int latitude, float *x, float *y) const __asm__("FUN_09376020");
@@ -81,6 +90,7 @@ public:
     void updateAngleNoise() __asm__("FUN_0937dcec");
     int checkSamples() __asm__("FUN_0937dd58");
 
+    unsigned short angle() const { return m_angle; }
     int hasHeading() const { return m_state != 0; }
     int isSwitchRequested() const { return m_isSwitchRequested; }
     float gyroOffset() const { return m_gyroOffset; }
@@ -90,30 +100,52 @@ public:
 
 private:
     enum {
-        SampleCount = 25,
-        FLAG_RESTARTED = 16
+        SampleCount = 25
+    };
+
+    struct CSample {
+        CSample() {}
+        CSample(unsigned short angle, unsigned short time, short value) : m_angle(angle), m_time(time), m_value(value) {}
+
+        unsigned short m_angle;
+        unsigned short m_time;
+        short m_value;
     };
 
     void setVariances(float x, float y, float heading);
 
-    struct CFlags {
-        unsigned char m_bits;
-        int m_isBiasUsed;
+    enum {
+        FLAG_SCALE_RESET = 1,
+        FLAG_RESTARTED = 16
     };
 
-    struct CSample {
-        short m_angle;
-        unsigned short m_time;
-        short m_value;
-    };
+    void addSample(const CSample &sample) __asm__("FUN_0937dab0");
+    void addMovingSample(const CSample &sample) __asm__("FUN_0937f188");
+    void processSample() __asm__("FUN_0937eac4");
+    void processSamples() __asm__("FUN_0937efe8");
+    void processWithOffset() __asm__("FUN_0937f064");
+    int checkMovement(int isStanding) __asm__("FUN_0937df60");
+    void checkScale() __asm__("FUN_0937e0f8");
+    void checkWheelScale() __asm__("FUN_0937e4ec");
+    void predictPending() __asm__("FUN_0937e928");
+    void predictStep(int time) __asm__("FUN_0937e8ec");
+    int addBias(float offset) __asm__("FUN_0937e808");
+    void addOffset(float offset, float variance, int isForced) __asm__("FUN_0937e970");
+    void addSensors(const CSensorSampleTelegram &telegram) __asm__("FUN_0937f348");
+    int addPosition(int longitude, int latitude) __asm__("FUN_0937f54c");
+    void store(CSensorDataWriter &writer, int isSaved) const __asm__("FUN_0937bd0c");
 
     int m_state;
     int m_660;
     int m_isLoaded;
     float m_668;
-    int m_672[4];
+    int m_672[3];
+    unsigned short m_684;
+    short m_686;
     short m_688;
-    int m_692[2];
+    short m_count690;
+    float m_692;
+    int m_696;
     float m_700;
     float m_travelled;
     float m_708;
@@ -125,12 +157,18 @@ private:
     unsigned short m_sampleCount;
     unsigned short m_nextSample;
     unsigned short m_firstSample;
-    int m_876[3];
+    unsigned short m_movementStart;
+    float m_measuredOffset;
+    int m_offsetCount;
     int m_isSwitchRequested;
-    int m_892[4];
+    int m_movementCount;
+    int m_unmarkedCount;
+    int m_isMovementLeft;
+    int m_isCounted;
     float m_908;
     float m_912;
-    int m_916[2];
+    int m_916;
+    float m_920;
     float m_gyroScale;
     float m_gyroOffset;
     float m_wheelScale;
@@ -166,11 +204,12 @@ private:
     float m_angleNoise;
     int m_1084[2];
     float m_1092;
-    int m_1096;
-    int m_1100;
+    float m_1096;
+    int m_isStandstill;
     float m_1104[6];
     int m_1128;
-    int m_1132[2];
+    int m_standstillCount;
+    int m_isStanding;
     float m_1140;
     int m_1144;
     int m_1148[2];
@@ -185,9 +224,11 @@ private:
     int m_1720[2];
     unsigned short m_reportedAngle;
     int m_1732[6];
-    int m_1756[2];
+    int m_1756;
+    int m_1760;
     CSensorInitialValues m_initial;
-    CFlags m_flags;
+    unsigned char m_flags;
+    int m_isBiasUsed;
     int m_1796;
 };
 

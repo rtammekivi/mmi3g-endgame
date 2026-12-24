@@ -59,7 +59,7 @@ void CGyroKalman::resetScales(float wheelScale)
     if (m_state > 1)
         m_state = 1;
     m_isLoaded = 0;
-    m_flags.m_isBiasUsed = 0;
+    m_isBiasUsed = 0;
     m_668 = 0;
     m_gyroScale = defaultGyroScale(0);
     m_gyroOffset = 0;
@@ -77,7 +77,7 @@ void CGyroKalman::resetScales(float wheelScale)
     }
     if (m_bias.isValid()) {
         m_gyroOffset = m_bias.bias();
-        m_flags.m_isBiasUsed = 1;
+        m_isBiasUsed = 1;
     }
     if (wheelScale != 0)
         m_wheelScale = wheelScale;
@@ -221,8 +221,8 @@ void CGyroKalman::restart()
         sensorState9fc = 0;
     if (sensorPhalanx()->variant() == 1)
         sensorState9fe = 0;
-    if (isRestartMarked && !(m_flags.m_bits >> 4 & 1))
-        m_flags.m_bits |= FLAG_RESTARTED;
+    if (isRestartMarked && !(m_flags >> 4 & 1))
+        m_flags |= FLAG_RESTARTED;
 }
 
 void CGyroKalman::clear()
@@ -359,7 +359,7 @@ int CGyroKalman::checkSamples()
         sensorPhalanx()->trace(6, formatRange, minimum, maximum);
         return 0;
     }
-    if (m_flags.m_isBiasUsed) {
+    if (m_isBiasUsed) {
         int current = (int)(m_gyroOffset * 5.0f / m_gyroScale);
         if (magnitude(maximum - current) > sampleTolerance || magnitude(minimum - current) > sampleTolerance) {
             sensorPhalanx()->trace(6, formatDeviation, current, minimum, maximum);

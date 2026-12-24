@@ -10888,3 +10888,5 @@ split src/MMI3GApplication/nav/CGyroKalman.cc
 split src/MMI3GApplication/nav/CSensorCorrelation.cc
 split src/MMI3GApplication/nav/CSensorWheelMotion.cc
 split src/MMI3GApplication/nav/CSensorGyroQuality.cc
+split src/MMI3GApplication/nav/CGyroKalman_samples.cc
+split src/MMI3GApplication/nav/CGyroKalman_correction.cc

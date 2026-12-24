@@ -27,6 +27,7 @@ public:
     int checkWheels() __asm__("FUN_09374fcc");
     float distance() const __asm__("FUN_0937517c");
     int axisDifference() const __asm__("FUN_0937576c");
+    int updateCount() const __asm__("FUN_09375f48");
     float scale() const __asm__("FUN_09375f58");
     void trace() const __asm__("FUN_09375acc");
     void restore(int isValid) __asm__("FUN_093757ac");
