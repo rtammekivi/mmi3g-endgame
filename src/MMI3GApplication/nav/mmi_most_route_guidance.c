@@ -1,6 +1,6 @@
 /* cflags: -gcc=3.4 -std=gnu99 -Os -fdelayed-branch -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/nav -Isrc/MMI3GApplication/tmc */
 /* asmtree-syms: __movstrSI12_i4=0x0804d180 memset=0x0804b7cc memcpy=0x08049910 strcpy=0x08048cd0 strtol=0x0804a400 */
-#include "mmiMostOrder.h"
+#include "mmiMostJob.h"
 
 typedef struct SMostStart {
     int m_0[4];
@@ -64,9 +64,18 @@ typedef struct SMostRouteLink {
     int m_values[4];
 } SMostRouteLink;
 
+typedef struct SMostLinkPosition {
+    STmcPosition m_position;
+    int m_12[14];
+} SMostLinkPosition;
+
 typedef struct SMostLinkInfo {
     int m_values[13];
 } SMostLinkInfo;
+
+typedef struct SChunkList {
+    int m_values[17];
+} SChunkList;
 
 typedef struct SMostSegment {
     int m_0[2];
@@ -197,7 +206,37 @@ extern const char s_secondStart[] __asm__("s_09a227ec");
 extern const char s_stateChange[] __asm__("s_09a22818");
 extern const char s_changeIgnored[] __asm__("s_09a2285c");
 extern const char s_changeHandled[] __asm__("s_09a2289c");
+extern const char s_wrongOrder[] __asm__("s_09a21f80");
+extern const char s_invalidHandle[] __asm__("s_09a21f8c");
+extern const char s_noHandleTrip[] __asm__("s_09a21fa4");
+extern const char s_emptyTrip[] __asm__("s_09a21fc0");
+extern const char s_incompleteTrip[] __asm__("s_09a21fd8");
+extern const char s_invalidTrip[] __asm__("s_09a22000");
+extern const char s_noTripSegment[] __asm__("s_09a22018");
+extern const char s_on[] __asm__("s_09a22030");
+extern const char s_off[] __asm__("s_09a22034");
+extern const char s_demoMode[] __asm__("s_09a22038");
+extern const char s_noCurrentTrip[] __asm__("s_09a22048");
+extern const char s_noRestart[] __asm__("s_09a22064");
+extern const char s_noCurrentSegment[] __asm__("s_09a22090");
+extern const char s_continueGuidance[] __asm__("s_09a220c4");
+extern const char s_tripChanged[] __asm__("s_09a220d8");
+extern const char s_preventRestart[] __asm__("s_09a22108");
+extern const char s_positionAvailable[] __asm__("s_09a2214c");
+extern const char s_segmentAvailable[] __asm__("s_09a22168");
+extern const char s_useCurrentStart[] __asm__("s_09a22180");
+extern const char s_unknownStart[] __asm__("s_09a2219c");
+extern const char s_onlySegment[] __asm__("s_09a221b4");
+extern const char s_positionCalculated[] __asm__("s_09a221d4");
+extern const char s_cannotCalculate[] __asm__("s_09a221f8");
+extern const char s_onlyStartPosition[] __asm__("s_09a22224");
+extern const char s_startSegment[] __asm__("s_09a22250");
+extern const char s_startPosition[] __asm__("s_09a2226c");
+extern const char s_startJob[] __asm__("s_09a22290");
+extern const char s_noJob[] __asm__("s_09a2229c");
+extern const char s_loadPosition[] __asm__("s_09a222ac");
 extern const SMostDetailPage detailPage __asm__("s_09a22c0c");
+extern unsigned systemState __asm__("d_09d11b3c");
 extern const SNavConfiguration navConfiguration __asm__("d_098749ac");
 
 void *memcpy(void *target, const void *source, unsigned size);
@@ -259,6 +298,14 @@ const char *mostSendText(SMostOwner *owner, int value, int id, int kind, const c
 int mostStartTargetSearch(SMostOwner *owner, SMostEvent *event, const char *name, int size, int isShort) __asm__("FUN_08ef9c4c");
 int mostStartCheck(SMostOwner *owner, SMostEvent *event, const char *name) __asm__("FUN_08ef9da0");
 
+unsigned atomic_set_value(unsigned *value, unsigned bits) __asm__("FUN_0804b36c");
+int getArea(int x, int y) __asm__("FUN_0827fe68");
+void initChunkList(SChunkList *list, int chunk) __asm__("FUN_08ea9080");
+int getChunkCount(const SChunkList *list) __asm__("FUN_08ea92a0");
+const short *getChunks(const SChunkList *list) __asm__("FUN_08ea92d4");
+int areChunksLoaded(int group, int count, const short *chunks) __asm__("FUN_08ebdb94");
+int isTripAvailable(int trip) __asm__("FUN_08ed12e8");
+
 int setModemLines(int lines) __asm__("FUN_0939a5b0");
 int clearModemLines(int lines) __asm__("FUN_0939a5dc");
 int findStartSegment(const STmcPosition *position) __asm__("FUN_0939a660");
@@ -274,6 +321,7 @@ int mostSendRouteLines(SMostOwner *owner) __asm__("FUN_0939ac8c");
 int mostOnJobsReady(SMostOwner *owner, SMostEvent *event, SMostEvent *answer) __asm__("FUN_0939b01c");
 int mostLoadDestination(SMostOwner *owner, SMostEvent *event) __asm__("FUN_0939b16c");
 int mostOnStartSegment(SMostOwner *owner, SMostEvent *event, SMostEvent *answer) __asm__("FUN_0939b220");
+int mostStartRoute(SMostOwner *owner, SMostEvent *event) __asm__("FUN_0939b414");
 int mostStopRoute(SMostOwner *owner, SMostEvent *event) __asm__("FUN_0939ba50");
 int mostAnswerStop(SMostOwner *owner) __asm__("FUN_0939bb34");
 int mostLeaveGuidance(SMostOwner *owner, SMostEvent *event, int isLast) __asm__("FUN_0939bbb0");
@@ -639,6 +687,163 @@ int mostOnStartSegment(SMostOwner *owner, SMostEvent *event, SMostEvent *answer)
             navTrace(&mostInfo, s_demoAnswer, getModemText(s_demoOn, 0));
             navTrace(&mostInfo, s_demoActivated);
         }
+    }
+    return mostLoadDestination(owner, event);
+}
+
+static inline short isDemoMode(int state)
+{
+    return (atomic_set_value(&systemState, 0) & state) != 0;
+}
+
+static inline int isFlagClear(unsigned flags, int flag)
+{
+    return !((flags >> flag) & 1);
+}
+
+int mostStartRoute(SMostOwner *owner, SMostEvent *event)
+{
+    event->m_size = sizeof(SMostRoute);
+    SMostRoute *route = getEventData(event->m_24, sizeof(SMostRoute));
+    SMostContext *context = owner->m_context;
+    if (mostInitRoute(owner, event, 1)) {
+        navTrace(&mostError, s_line, 619, s_wrongOrder);
+        return -3;
+    }
+    if (route->m_handle <= 0 || (route->m_handle & 0xff) > 8) {
+        navTrace(&mostError, s_line, 628, s_invalidHandle);
+        return -3;
+    }
+    if (!mostGlobals.m_memory->m_tripStates[(route->m_handle & 0xff) - 1]) {
+        navTrace(&mostError, s_line, 631, s_noHandleTrip);
+        return -3;
+    }
+    mostGlobals.m_memory->m_state = route->m_handle & 0xff;
+    int trip = (mostGlobals.m_memory->m_state & 0xff) - 1;
+    if (mostGlobals.m_memory->m_trips[trip].m_amount <= 0) {
+        navTrace(&mostError, s_line, 639, s_emptyTrip);
+        return -3;
+    }
+    if (!mostIsTripComplete(&mostGlobals.m_memory->m_trips[trip])) {
+        navTrace(&mostError, s_line, 642, s_incompleteTrip);
+        return -3;
+    }
+    if (!isTripAvailable(trip)) {
+        navTrace(&mostError, s_line, 644, s_invalidTrip);
+        return -3;
+    }
+    if (segmentCount(trip) <= 0) {
+        navTrace(&mostError, s_line, 646, s_noTripSegment);
+        return -3;
+    }
+    route->m_16 = isDemoMode(8) != 0;
+    navTrace(&mostInfo, s_demoMode, route->m_16 ? s_on : s_off);
+    route->m_serial = -1;
+    if (currentTrip() < 0) {
+        navTrace(&mostInfo, s_noCurrentTrip);
+        if (isFlagClear(context->m_6948, 0)) {
+            navTrace(&mostNotice, s_noRestart);
+            context->m_6948 |= 1;
+        }
+        if (startSegment(trip, 0, 1)) {
+            navTrace(&mostError, s_line, 663, s_wrongSegment);
+            return -3;
+        }
+    } else if (currentTripIndex() < 0) {
+        navTrace(&mostInfo, s_noCurrentSegment);
+        if (isFlagClear(context->m_6948, 0)) {
+            navTrace(&mostNotice, s_noRestart);
+            context->m_6948 |= 1;
+        }
+        if (startSegment(trip, 0, 1)) {
+            navTrace(&mostError, s_line, 678, s_wrongSegment);
+            return -3;
+        }
+    } else if (currentTrip() == trip) {
+        navTrace(&mostInfo, s_continueGuidance);
+    } else {
+        navTrace(&mostInfo, s_tripChanged);
+        if (isFlagClear(context->m_6948, 0)) {
+            navTrace(&mostInfo, s_preventRestart);
+            context->m_6948 |= 1;
+        }
+        if (startSegment(trip, 0, 1)) {
+            navTrace(&mostError, s_line, 695, s_wrongSegment);
+            return -3;
+        }
+    }
+    mostGetProgress(&mostGlobals.m_memory->m_trips[trip], &route->m_trip, &route->m_segment);
+    mostSendTripInfo(owner, route->m_trip, route->m_flags, route->m_segment, route->m_84);
+    if (route->m_trip <= 0) {
+        navTrace(&mostError, s_line, 705, s_noTarget);
+        return -4;
+    }
+    if (!route->m_16 && isFlagClear(context->m_6948, 0))
+        return mostOnJobsReady(owner, event, 0);
+    resetTargets();
+    deleteTarget(START_LIST);
+    waitForStart(60);
+    clearModemLines(128);
+    setModemLines(2);
+    if (!context->m_isTracked) {
+        if (context->m_startPosition.m_x || context->m_startPosition.m_y) {
+            navTrace(&mostInfo, s_positionAvailable);
+            route->m_position = context->m_startPosition;
+        }
+        if (context->m_startSegment & 0x7ffe) {
+            navTrace(&mostInfo, s_segmentAvailable);
+            route->m_32 = context->m_startSegment;
+        }
+    }
+    if (route->m_16 && !route->m_position.m_x && !route->m_position.m_y) {
+        SMostLinkPosition link;
+        navTrace(&mostInfo, s_useCurrentStart);
+        switch (mostReadStart((const SMostStart *)route, &route->m_32, &route->m_position) & 3) {
+        default:
+            navTrace(&mostWarning, s_unknownStart);
+            route->m_position = tmcNoPosition;
+            route->m_32 = 0;
+            break;
+        case 1:
+            navTrace(&mostNotice, s_onlySegment, route->m_32);
+            if (!readSegmentLink(route->m_32 & SEGMENT_MASK, route->m_32 & 1, (SMostRouteLink *)&link)) {
+                route->m_position = link.m_position;
+                navTrace(&mostInfo, s_positionCalculated, route->m_position.m_x, route->m_position.m_y);
+            } else {
+                route->m_position = tmcNoPosition;
+                navTrace(&mostWarning, s_cannotCalculate, route->m_32);
+            }
+            break;
+        case 2:
+            navTrace(&mostInfo, s_onlyStartPosition, route->m_position.m_x, route->m_position.m_y);
+            route->m_32 = 0;
+            break;
+        case 3:
+            navTrace(&mostInfo, s_startSegment, route->m_32);
+            navTrace(&mostInfo, s_startPosition, route->m_position.m_x, route->m_position.m_y);
+            break;
+        }
+    }
+    if (route->m_position.m_x || route->m_position.m_y) {
+        SChunkList list;
+        SMostJob job;
+        const STmcPosition *position = &route->m_position;
+        initChunkList(&list, getArea(position->m_x, position->m_y));
+        int count = getChunkCount(&list);
+        if (areChunksLoaded(-1, count, getChunks(&list)) != 1) {
+            initJob(&job, owner, event, s_startJob, 4, 2);
+            memcpy(&job.m_position, position, sizeof(STmcPosition));
+            job.m_hasPosition = 1;
+            job.m_84 = 392;
+            job.m_88 = 5080;
+            if (startJob(jobQueue, &job) != 1) {
+                navTrace(&mostError, s_status, 789, s_noJob);
+                return -3;
+            }
+            navTrace(&mostInfo, s_loadPosition, route->m_position.m_x, route->m_position.m_y);
+            return 0;
+        }
+        return mostOnStartSegment(owner, event, 0);
     }
     return mostLoadDestination(owner, event);
 }
