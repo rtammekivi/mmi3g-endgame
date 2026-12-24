@@ -20,8 +20,8 @@ the zeroed `rsrc_alloc_t` fields (original: name in r2, both high words in r4, v
 
 ## Parked: `main` (`0x0804a660`)
 
-The best draft has 2768 of about 3250 instructions equal in order and the right frame (`0x394`), but is about 100
-instructions longer. Everything is inlined into `main`; the helper names are in the log texts. Shapes that hold:
+The best draft (`out/drafts/pci-sh7785/main.c`) has 2712 of 3483 instructions equal in order, 2945 without the registers, and
+the right frame (`0x394`); 3207 halfwords off, 80 instructions short. Everything is inlined into `main`; the helper names are in the log texts. Shapes that hold:
 
 - options in the order `B b c d h m p v w x default`; `rattr.msg_max_size = 0` after `nparts_max`;
 - `find_bridges` is the first statement of `scan_all`. It tests `hdr & 0x80` on a `uint8_t hdr` and has `switch (hdr &
@@ -36,13 +36,15 @@ instructions longer. Everything is inlined into `main`; the helper names are in 
 
 What differs:
 
-- `find_ranges`: the original keeps `0x80000002` in r12 over the loop, ours the address of `pci_cpu_base`. Ruled out:
-  statement orders, swapped operands, chained assignments;
+- `find_ranges`: the original keeps `0x80000002` in r12 over the loop, ours the address of `pci_cpu_base`. Both are
+  hoisted; the address wins in `global.c` with 4 references over 270 insns (2.07) against 3 over 216 (1.53). One reference
+  less to the hoisted address, or one more to the constant, would turn it. Ruled out: statement orders, swapped operands,
+  chained assignments, a local or an inline helper for the constant, a `while` loop;
 - `find_bridges`: `and` with `0xff0000`, then `shlr16` on the same register (r8) in a branch's delay slot; ours merges
   the two or ends in r2. Ruled out: signed and unsigned types, a scratch copy of the register value, every order of the
-  three bus numbers;
+  three bus numbers, `sub >>= 16` ahead of the log, `(v & 0xff0000) >> 16` in one statement (combine makes `extu.b` of it);
 - the two copies of the "Low/High port" blocks are in another order (block frequencies), and the I/O and memory size
-  slots are swapped;
+  slots are swapped (no order of the totals' declarations or of their initialisation changes that);
 - mem setup: base, bus and devfn in r12, r10, r11, ours has base in r10; add and mask register pairs in the totals loop.
 
 ## Parked: message handler (`0x08047a80`)
