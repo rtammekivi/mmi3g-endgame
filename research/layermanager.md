@@ -18,25 +18,6 @@ behind the asm-first link (ld 2.16.1, `hashorder split`, `--gc-sections`).
 
 ## Parked
 
-- `0804433c` isVideoLayerMoved: 21 of 88 halfwords with every arm as `if (x != y) return 1; return 0;` and a
-  `return 0` in each empty arm (all of them 2-byte shifts but one spot). Every compare arm is the flag form
-  (`subc r1,r1; add #1,r1`, noce in ce1, which needs the arm's own `return 0`), and ce2 hoists the single-predecessor
-  `return 0` of the null check, chip 3, the EMP test, `nlayers <= 2` and chip 6 above their branches (`mov #0,r1` in
-  the slot). Only the last `return 0` after the chip 9 test stays a block of its own (`bf.s` to it with `add #64,r2`
-  in the slot); ours hoists that one too (find_if_case_2). Giving the last block a second predecessor stops the
-  hoist but costs elsewhere: the chip 9 arm falling into it loses its flag form (7 halfwords), `nlayers <= 2` falling
-  into it loses the inner flag form or takes `add #64,r2` in its slot (8), the EMP test jumping to it leaves a plain
-  `bt` (the trapping load after it fills an annulled slot, 2 bytes short), chips 3 or 6 take the next `cmp/eq` in the
-  slot, the null check moves the result to `r0`. reorg does not copy `mov #0,r1` from a shared block when the other
-  path touches `r1`, so the second predecessor is not one of the visible branches. Open: what keeps ce2 from
-  hoisting a one-instruction `return 0` there (two predecessors, more than one insn, or a set that is live).
-  Only the null check can be that second predecessor in the final code (reorg copies `mov #0,r1` into its slot, the
-  other branches would take an instruction of their fall-through path), but then no `result = 0` is hoisted at the top,
-  the result's live length drops from 72 to 34 insns and global gives it `r0` ahead of `chip` (priority 2.8 against
-  1.5). A block with a call-clobbered hard register set, a memory reference or more than two insns is not hoisted
-  either (dead_or_predicable, `BRANCH_COST` 2).
-  Ruled out besides: a result variable in every style, an inline helper, `do { } while (0)`, narrower return types,
-  `chip == 4 && empOption == 2` as its own arm, the last arm as `!= 9`, as `&&` or outside the chain.
 - `08044424` getVideoLayerPosition: the logic matches, 129 of 146 halfwords at best, in where the `return -1` blocks
   after the loops sit and in the counters: the firmware has a different register per loop (`r1` in the first loop,
   `r7` in the EMP loop, `r3` later), so each loop has its own counter. Ruled out: a function-level index, a position
