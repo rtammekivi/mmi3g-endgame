@@ -5941,11 +5941,8 @@ centre coordinates are locals and the first argument is `int isActive; if (m_isA
 - `08241b3c` (`scoutJoinTraffic`), 29 of 570 instructions differ with the lead search in an inline helper: the exits ahead of the loop go to the `tst` of the cost instead of past it. Without the helper, with an empty asm behind the loop, the exits and registers fit, but the comparison of `m_previousLink` with the spilled `link` takes `r6` as a reload register (the firmware `r5`), which rotates every later reload. The kind of the lead is read again from `leads + 72 + index` in the `switch`; only a volatile read gave that so far. Ruled out: `-fno-gcse`, field and local types, order of the comparison operands, a found flag, the link test in an inline function.
 
 
-MOST IPC decoder (`src/MMI3GApplication/most/CHBIpcDecoder.cc`), three members left:
+MOST IPC decoder (`src/MMI3GApplication/most/CHBIpcDecoder.cc`), two members left:
 
-- `093c7f90` `decodeEvent`: 3 halfwords. In the last case, the call of `093719e8`, the length `data[8] << 8 | data[9]` ends in the
-  register of the low byte and `extu.b r7,r7` comes two loads earlier. The event is `unsigned event = data[0] << 8; event |= data[1];`.
-  Ruled out: operand orders, `+`, a helper for the two bytes, `int`, `unsigned` and `short` parameters. Also: 16-bit casts of the whole or of either half (no change or an `extu.w`), the low byte first (the loads change order), `makeWord(high, low)` returning `low | high << 8` with any parameter type (20 bytes more).
 - `093c7d7c` `send`: 44 lines. The firmware loads both address bytes ahead of forming the field pointers, and 5 field pointers
   swap registers. The allocation is not a `malloc` the compiler knows (byte 1 is loaded again after the store of byte 0).
   Ruled out: the address as a local of any type, both comparison orders, order of the locals.
