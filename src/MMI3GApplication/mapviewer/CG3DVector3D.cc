@@ -38,6 +38,11 @@ CG3DVector3D CG3DVector3D::operator*(float factor) const
     return CG3DVector3D(m_x * factor, m_y * factor, m_z * factor);
 }
 
+CG3DVector3D CG3DVector3D::operator-() const
+{
+    return CG3DVector3D(-m_x, -m_y, -m_z);
+}
+
 float CG3DVector3D::length() const
 {
     return sqrtf(m_x * m_x + m_y * m_y + m_z * m_z);

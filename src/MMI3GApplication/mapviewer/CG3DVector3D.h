@@ -11,6 +11,7 @@ public:
     CG3DVector3D cross(const CG3DVector3D &other) const __asm__("FUN_093c74b0");
     float dot(const CG3DVector3D &other) const __asm__("FUN_093c750c");
     CG3DVector3D operator*(float factor) const __asm__("FUN_093c7548");
+    CG3DVector3D operator-() const __asm__("FUN_093c7584");
     float x() const { return m_x; }
     float y() const { return m_y; }
     float z() const { return m_z; }
