@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -std=gnu99 -Os -fdelayed-branch -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/nav -Isrc/MMI3GApplication/tmc */
-/* asmtree-syms: __movstrSI12_i4=0x0804d180 */
+/* asmtree-syms: __movstrSI12_i4=0x0804d180 strncpy=0x0804b1ac */
 #include "mmiMostJob.h"
 
 typedef struct SMostNewTrip {
@@ -78,6 +78,13 @@ typedef struct SMostTrackOrder {
     const SMostTrackPoint *(*m_read)(int index);
 } SMostTrackOrder;
 
+typedef struct SMostTripStart {
+    int m_0;
+    int m_areaAmount;
+    char m_8[92];
+    short m_areas[2];
+} SMostTripStart;
+
 typedef struct SMostDetailPage SMostDetailPage;
 
 enum { OFF_MAP = -2, AREA_AMOUNT = 16, ANY_NAME = 0x3ffff };
@@ -103,6 +110,10 @@ extern const char s_wrongOrder[] __asm__("s_09a234b0");
 extern const char s_wrongSegment[] __asm__("s_09a236f8");
 extern const char s_noSegment[] __asm__("s_09a23710");
 extern const char s_notAdded[] __asm__("s_09a23724");
+extern const char s_startSearch[] __asm__("s_09a237a0");
+extern const char s_startFailed[] __asm__("s_09a237b0");
+extern const char s_colorList[] __asm__("s_09a237d0");
+extern const char s_loadFailed[] __asm__("s_09a237e0");
 extern const SMostDetailPage detailPage __asm__("s_09a239f4");
 
 SMostNewTrip *getEventData(void *data, int size) __asm__("FUN_0938cdb0");
@@ -125,6 +136,13 @@ int convertCoordinates(int from, int x, int y, int to, int *longitude, int *lati
 int initScale(STrackPosition *position) __asm__("FUN_0827c314");
 int addTrackPoint(int number, const STrackPoint *point) __asm__("FUN_08ed0438");
 const char *mostSendText(SMostOwner *owner, int value, int id, int kind, const char *text) __asm__("FUN_08ef5d3c");
+int readStart(SMostTripStart **start) __asm__("FUN_08ef7120");
+int mostStartSearch(SMostOwner *owner, SMostEvent *event, const char *name, const short *areas, int amount, int size, int isShort)
+    __asm__("FUN_08ef9ac8");
+int storeStart(SMostOwner *owner, const void *start) __asm__("FUN_08ef3520");
+int findFreeNumbers(int trip, int *target, int *viaList, int *option) __asm__("FUN_08ed1628");
+char *strncpy(char *target, const char *source, unsigned size);
+int mostStartNameSearch(SMostOwner *owner, SMostEvent *event, const char *name) __asm__("FUN_08ef72e0");
 int mostViaType(int type) __asm__("FUN_09393388");
 int mostSetRouteOptions(const void *options, int trip) __asm__("FUN_0939383c");
 int mostStoreDestination(SMostOwner *owner, int number) __asm__("FUN_08ef3b48");
@@ -142,6 +160,8 @@ int mostFinishNewTrip(SMostOwner *owner, SMostEvent *event) __asm__("FUN_0939f39
 int mostAddNextDestination(SMostOwner *owner, SMostEvent *event, SMostEvent *answer) __asm__("FUN_0939f4f0");
 int mostStartNewTrip(SMostOwner *owner, SMostEvent *event, SMostEvent *answer) __asm__("FUN_093a04c4");
 int mostAddTrackPoints(SMostOwner *owner) __asm__("FUN_093a0570");
+int mostLoadTripStart(SMostOwner *owner, SMostEvent *event) __asm__("FUN_093a0964");
+int mostOnTripStartLoaded(SMostOwner *owner, SMostEvent *event, SMostEvent *answer) __asm__("FUN_093a09d8");
 
 static inline void sendError(SMostOwner *owner, int type, int id, const char *text)
 {
@@ -384,5 +404,49 @@ int mostAddTrackPoints(SMostOwner *owner)
         }
     }
     mostSendResult(owner);
+    return 0;
+}
+
+int mostLoadTripStart(SMostOwner *owner, SMostEvent *event)
+{
+    SMostTripStart *start;
+    readStart(&start);
+    if (start && mostStartSearch(owner, event, s_startSearch, start->m_areas, start->m_areaAmount, 0, 0)) {
+        navTrace(&mostNotice, s_startFailed);
+        return -3;
+    }
+    return 0;
+}
+
+int mostOnTripStartLoaded(SMostOwner *owner, SMostEvent *event, SMostEvent *answer)
+{
+    char name[16];
+    event->m_size = sizeof(SMostNewTrip);
+    SMostNewTrip *trip = getEventData(event->m_24, sizeof(SMostNewTrip));
+    if (answer) {
+        switch (mostCheckAnswer(owner, answer)) {
+        default:
+            return -4;
+        case 0:
+            break;
+        case 1:
+        case 2:
+        case 3:
+            return 1;
+        }
+    }
+    mostClearDestination(&owner->m_context->m_destination);
+    mostAddEntry(&owner->m_context->m_destination, trip->m_832 + 8, 0, 272);
+    int number = (mostGlobals.m_memory->m_434636 & 0xff) - 1;
+    if (storeStart(owner, trip->m_options + 144)) {
+        navTrace(&mostError, s_file, 1519, -1);
+        return -1;
+    }
+    findFreeNumbers(number, 0, &trip->m_via, &trip->m_selection);
+    strncpy(name, s_colorList, sizeof(name));
+    if (mostStartNameSearch(owner, event, name)) {
+        navTrace(&mostNotice, s_loadFailed);
+        return -3;
+    }
     return 0;
 }

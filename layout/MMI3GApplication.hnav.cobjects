@@ -10902,3 +10902,5 @@ split src/MMI3GApplication/nav/mostClearStations.c
 split src/MMI3GApplication/lwt/CLwtSpellSearch_add.cc
 split src/MMI3GApplication/nav/mmi_most_setposition.c
 09398b3c src/MMI3GApplication/nav/mostVersionText.c .rodata=09a21318
+split src/MMI3GApplication/nav/CMostTrail.cc
+split src/MMI3GApplication/nav/mmi_most_mainloop.c
