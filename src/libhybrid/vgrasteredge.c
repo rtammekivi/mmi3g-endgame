@@ -39,7 +39,7 @@ typedef struct VGIRaster {
     int busy;
 } VGIRaster;
 
-extern int vgiEdgeCut(int y0, int x0, int y1, int x1, int x) __asm__("FUN_0003fb74");
+extern int vgiEdgeCut(int y0, int x0, int y1, int x1, int x);
 extern void vgiWordFill(int *p, int v, unsigned n);
 extern int vgiRasterFlush(VGIRaster *r);
 
