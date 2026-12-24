@@ -94,6 +94,30 @@ public:
         unsigned *pixel = m_buffer + y * m_pitch + x;
         *pixel = mixNeighbour(*pixel, m_color, coverage >> 8);
     }
+    void blendStippled(int x, int y, unsigned short coverage)
+    {
+        if (!m_stippleColor->m_isTransparent) {
+            unsigned *pixel = m_buffer + y * m_pitch + x;
+            *pixel = mix(*pixel, m_stippleColor->m_color, coverage >> 8);
+        }
+    }
+    void blendNeighbourStippled(int x, int y, unsigned short coverage)
+    {
+        if (!m_stippleColor->m_isTransparent) {
+            unsigned *pixel = m_buffer + y * m_pitch + x;
+            *pixel = mix(*pixel, m_stippleColor->m_color, coverage >> 8);
+        }
+    }
+    void advanceStipple()
+    {
+        if (--m_stippleCount) {
+            m_stippleColor = &m_stippleColors[m_stippleBits & 1];
+            m_stippleBits >>= 1;
+        } else {
+            m_stippleCount = 32;
+            m_stippleBits = m_stipple;
+        }
+    }
     void plotStippled(int x, int y)
     {
         if (!m_stippleColor->m_isTransparent)
@@ -225,7 +249,10 @@ public:
     void drawStippledLine(const CGGRPoint &from, const CGGRPoint &to) __asm__("FUN_09330440");
     void drawLine(const CGGRPointF &from, const CGGRPointF &to) __asm__("FUN_09330508");
     void drawStippledLine(const CGGRPointF &from, const CGGRPointF &to) __asm__("FUN_093305c0");
+    void drawSmoothLine(const CGGRPointF &from, const CGGRPointF &to) __asm__("FUN_093306fc");
+    void drawSmoothStippledLine(const CGGRPointF &from, const CGGRPointF &to) __asm__("FUN_09331600");
     void drawSmoothLine(const CGGRPoint &from, const CGGRPoint &to) __asm__("FUN_09330e9c");
+    void drawSmoothStippledLine(const CGGRPoint &from, const CGGRPoint &to) __asm__("FUN_09331ea4");
 
 protected:
     CGGRRaster m_raster;
