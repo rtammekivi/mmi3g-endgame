@@ -12441,3 +12441,9 @@ field loaded for the test or stored just before it: reorg moves nothing across a
   (`ringBufferWrite.c`, the write index). Look at how a matched neighbour declares the same struct first.
 - A 64-bit bit test without `extu.b`: keep the bit in an `unsigned long long` local and test `if ((int)bit)`
   (`CLwtListRequest::prepare`).
+- An empty slot no field explains: an empty `__asm__ volatile ("");` at the head of the fall-through block keeps reorg from
+  stealing its first instruction (`readComment`). Try the `volatile` field first.
+- `bf` to a shared return with `mov #0,r0` behind it where ours has `bt.s`: nest the last tests inside a positive `if` whose
+  arm falls into its own `return 0;`, so that block has several predecessors and ce2 keeps the branch (`hasGap`).
+- Two bytes joined in the register of the low one: read them through an advancing cursor, `readWord(const unsigned char
+  *&cursor)` returning `low | (high << 8)` (`CHBIpcDecoder::decodeEvent`).
