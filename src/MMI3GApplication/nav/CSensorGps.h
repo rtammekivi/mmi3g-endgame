@@ -106,6 +106,7 @@ public:
     void updateTime() __asm__("FUN_09380528");
     void invalidate() __asm__("FUN_093805a0");
     int hasFix() const __asm__("FUN_09380e60");
+    void discard() __asm__("FUN_0937b63e");
     int clock() const __asm__("FUN_09375e9c");
     int age() const
     {
