@@ -11650,3 +11650,8 @@ same offset in one flat struct is loaded through r0.
   field is an `enum` with a negative member. Such an enum is signed and keeps an alias set of its own, so the store
   does not depend on the `int` stores around it and sched2 moves it freely; an `int` field stays in source order
   (`STTS_Release`, `enum SttsType`).
+- **Insns after a call left in source order where sched2 would sort them by priority** (a `mov #0,rN` or a store
+  ahead of the pool load of the next call's address, a zero ahead of the compare it does not feed): a loop note
+  stands between them and the rest of the block, and sched2 moves nothing across one. The body after the
+  initialisers is `for (;;) { ...; break; }` with `break` for the early exits. `do { } while (0)` leaves no note
+  and changes nothing (`Rps_DeclareParameter`, `DsrParam_ParseValuesV`).

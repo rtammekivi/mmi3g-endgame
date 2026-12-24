@@ -856,6 +856,7 @@
 080a99f8 src/SSSProcess/starrec/DsrF_LoadConfig.c
 080a9ad8 src/SSSProcess/starrec/DsrParam_SetInt.c
 080a9b38 src/SSSProcess/EncoderWbe11_1517.c
+080a9b4c src/SSSProcess/starrec/DsrParam_ParseValuesV.c
 080aa10c src/SSSProcess/starrec/DsrParam_ParseValues.c
 080aa180 src/SSSProcess/starrec/DsrF_SetParam.c
 080aa298 src/SSSProcess/starrec/DsrF_LoadParams.c
@@ -1590,6 +1591,7 @@
 081047b4 src/SSSProcess/starrec/Rps_Concat.c
 08104878 src/SSSProcess/starrec/Rps_GetParams.c
 08104c0c src/SSSProcess/starrec/Rps_SetParams.c
+08105054 src/SSSProcess/starrec/Rps_DeclareParameter.c
 08105208 src/SSSProcess/DsrParam_2434.c
 08105230 src/SSSProcess/DsrParam_2435.c
 08105264 src/SSSProcess/DsrParam_2436.c

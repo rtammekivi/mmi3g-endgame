@@ -277,8 +277,7 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   inlined helper's error code swap r9/r10, and the second inline sets its `ret` with its own `mov #0,r10`).
 - DSR (`starrec/`, `dsrservice/`): `SSDsr_StartRecog` `080e8be8` (7 of 816, size right), `DsrF_LoadParams` `080aaf0c` (16
   aligned, 4 bytes long: the address of the switch parser is in r2, ours r0), `DsrF_GetAdaptedModel` `080b1628` (7 of
-  254, size right: schedule of the loads of the pointer arguments), `Rps_DeclareParameter` `08105054` (3 of 218, size
-  right: schedule of `ret = 0`), `Phones_AddLength` `081026ec` (6 of 136, size right: r1/r2 and the operand order of an
+  254, size right: schedule of the loads of the pointer arguments), `Phones_AddLength` `081026ec` (6 of 136, size right: r1/r2 and the operand order of an
   add), `GrammarList_Select` `08110578` (6 of 360, size right: r1/r2), `CepstralTransform_Run` `0810b230` (14 aligned,
   size right), `StarRecTree_Reopen` `08101650` (13 aligned, 4 bytes short), `Feat_Compute` `0810e4fc` (25 aligned, 4
   bytes short).
@@ -394,9 +393,6 @@ live length` from a `-dl -dg` dump.
 - `PNet_AddPhases` (`08109a2c`): 1336 for 1328 bytes, frame and flow match. The original spills through r0-r3 and r7, ours
   through r0-r2, which turns the reload rotation everywhere; the pronunciation loop ends `mov.l; bra test; tst` where ours
   has the load in the slot. Ruled out: for/while/do forms, volatile, a separate loop variable (closest), types of the mask.
-- `DsrParam_ParseValuesV` (`080a9b4c`): 2 halfwords, size right. After the second lookup the original has `mov #0,r7;
-  cmp/pz r8`, ours the two swapped. Ruled out: declaration and statement order, types of flag, type and value, forms
-  of the sign test, do-while(0), an inner scope.
 - `StarRecTree_Remove` (`08101af4`): 14 halfwords, size right, only the loop that renumbers the free links (`0810205c`):
   the original holds `i + 1` in r1 and the link pointer in r2, ours r11/r0 and r1. Ruled out: own variable, sharing it
   with every other index, `links[i].next` as successor, do-while, pointer local.
