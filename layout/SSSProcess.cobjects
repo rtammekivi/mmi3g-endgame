@@ -608,6 +608,7 @@
 08098884 src/SSSProcess/saip/SAIP_SetSSEData.c
 080988e0 src/SSSProcess/saip/SAIP_GetSSEData.c
 080989a4 src/SSSProcess/SAIP_AddEvent.c
+08098a3c src/SSSProcess/saip/SaipEvent_CreateParamFV.c
 08098ad0 src/SSSProcess/SAIP_1204.c
 08098b0c src/SSSProcess/saip/SAIPConfData_Reset.c
 08098b64 src/SSSProcess/saip/SAIPConfData_DeInit.c
