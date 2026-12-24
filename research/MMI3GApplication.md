@@ -5824,6 +5824,10 @@ Differences are the number of instructions of the best draft that differ. The fl
   zero of the later members in the prologue and loads the images argument in the call's delay slot, ours the other way
   round. It needs the light vector set by a loop, the corners as float points and the face renderer in a wrapper with a
   constructor. Ruled out: pointer and int types of the third argument, the zero member inside its neighbours, single flags.
+- `092e3c98` (`CGGlobeRenderer::updateVisibleArea`): 89 of 306 lines from one register: the firmware keeps the zero of the
+  three vectors in fr13 and the far parameter on the stack, ours the reverse, which also puts the lower width in r11. The
+  height is the `else` value of the upper limit and the width is converted ahead of `1.0f - width / total`. Ruled out:
+  vector constructors by value and by reference or with their own zero, a named zero, inline compares, single flags.
 
 ## Diagnosis blocks (0x93a5000-0x93affff, `diag/CRBDiag*`)
 
