@@ -333,7 +333,6 @@ Parked in the ninth pass (tried, one main difference each):
 
 Tenth pass: matched vgiTexelRow, vgiPointBisect and hgPatchField. Parked (tried, one main difference each):
 
-- 0x42358 (float bits to 64-bit fixed with exponent offset: clamped shift ladder of 32-bit words, 64-bit add of the sign, saturate through a stack long long, xor sign): transcribed word by word; GCC folds the mask selects and the (s & 31) == 0 test into movt/neg forms and drops the zeroed stack pair
 
 - `fontrun.c` (`0x46b1c`-`0x46bbc`) wraps the font bytecode interpreter `0x46420` with its two work areas carved from
   one buffer; the interpreter returns `long long` (the `bsrf` address takes `r2`).
@@ -353,7 +352,11 @@ Twelfth pass: matched vguAppend (`0x3df40`). Retried and parked (draft compiled;
 
 Thirteenth pass (last sweep; each entry one compiled draft plus at most two shape changes, no match):
 
-- 0x346e0 (edge setup for one texel row/column: out[14] and out[15] from the second object, six matrix words scaled by 2n+1, kind 4 or wrap 0x1d02/0x1d03 takes the plain 32-bit products, else eight 64-bit products with the leading-zero ladder on the abs of the sums, exponents from ctx+0x27c/0x280 clamped to 2..31, shifted words stored at out[4..9], vtable call at +0x20): draft 413 vs 564; the 64-bit shifts compile to libgcc calls where the original shifts word by word with shld and masks, and keeps the products as zeroed pair locals in a 144-byte frame
+- 0x346e0 (span setup for clamped and repeated texels, sibling of `vgspansetup.c`): `out/drafts/vgrepeatsetup-best.c`,
+  557 vs 553 insns, frame and stack slots equal, code equal up to the second leading-zero count; from there registers only.
+  The original has the second `abs` pair in `r7:r8`, `nx` in `r4`, `dx` in `r8` and `dy` in `r0`; ours `r3:r4`, `r9`, `r4`
+  and `r1`. Ruled out: shift helper or macro, two-variable shifts, `long long` for the sign-extended slopes, the forms of
+  the count's return, exponent updates in two steps.
 - 0x3aefc (stroke cap/join emit: 0x2d9f4 setup, trivial case through 0x39f1c/0x3a598, else 0x2e01c fills the point buffer, two cross products of the unit vectors with exponent from the float bits, 0x2d1b4 scale, 0x2e9b0 normalise, 0x3ce70 or 0x3d550/0x3d904, per segment four points copied to +0x10c, 0x39f1c, 0x3bed4 or 0x3b384): draft 515 vs 580; the original zero-initialises the pair locals in a 284-byte frame, ours 240 bytes
 - 0x2d9f4 (arc setup, ellipse radii and rotation in degrees through 0x5610 abs, 0x42b7c/0x42b24 sine and cosine, unit-circle centre test of the half chord, two direction pairs normalised through 0x42ee4/0x4269c, nine-float matrix out): draft 553 vs 788; first third read from the asm, the matrix and direction tail approximated, original frame 44 bytes with pair spills
 - 0x2f650 (colour ramp table build: 0x24d8c allocation of 0xff8 bytes with the stop offsets and 14-bit colours at +0xf70/+0xe60, stops clamped and kept monotonic, default transparent to opaque pair when empty, 256 entries by 0x2a300 lerps, box-filtered levels, premultiply loop down from entry 0x1fe): draft 731 vs 820; the middle (segment search, level loop) approximated
