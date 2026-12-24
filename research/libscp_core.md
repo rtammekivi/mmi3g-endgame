@@ -218,7 +218,6 @@ generated from the firmware file.
 - `FUN_00019240` (`0x19240`, `readFileThread` of the monitor log file reader with `monitorSvcLogFileRead_read_pal(m, &ctx)` inlined): one instruction off. Shape: `memset(&ctx, 0, sizeof(ctx))` ahead of the `m == NULL` test, six explicit zero stores, `StarRec_PAL_FdSetInit(&ctx)` tested through `StarRec_PAL_getErrNo()`; the helper returns `char`, copies `fd`, `readSet` and `writeSet` into locals and declares `int ret = 0;` ahead of `int nfds = 0;`; the loop is `rc = read(); if (rc != 0) { send; msleep } ret = rc; if (ret != 0) m->run = 0;`; the `NewData` test is `rc != 0 && rc != 1`. Left: the fifth `select` argument is a fresh `mov #0,r1`, ours stores the helper's `ret` (`r13`), found by cse across the `if (fd >= 0) nfds = fd + 1;`. Ruled out: other forms of that `if` (extra folded tests, `goto`, `do`/`while (0)`, `?:`, `switch`), a `timeout` local, other `select` prototypes.
 - `FUN_0001b108` (`0x1b108`, strings and calls `CDispatcher_SendError2Router`, `monitorSetMsgEventCb`, `GCFStruct_GetIdentifier`): ours/original 1391/1332 insns, 137 diff blocks; Ghidra-shaped draft compiles, ours is 59 insns long (extra copies and temporaries).
 - `FUN_0001cd04` (`0x1cd04`, `sMonitorSvc_SendThread`, 4788 bytes): hand draft at the same size, 44/2394 halfwords off, every block right but one. Shape: the ToFileLog, LogToFile, DeleteLogFiles and report parts are `static inline` helpers. Left: ToFileLog loads `item` into r5 (original r1, three instructions); `ret` of LogToFile and `f` of DeleteLogFiles are swapped between r13 and r10; the first guard branches straight to the error block at `0x1da26`, where ours shares the inner checks' `tst ret`. Ruled out: splitting the helpers, separate variables, flat `if`s, asm register markers, every guard/return form tried, the write part as a nested inline function or on a block-local `ret`, the report body in the thread behind a `goto` (593 off), hidden callees.
-- `sSCFService_GetDataCallback` (`0x26fc0`): a hand draft modelled on `scfservice_searchdatacb.c` gives every instruction, only four callee-saved registers rotate: original line limit `r8`, `ret` `r9`, status `r10`, service `r11`; ours `ret` `r8`, limit `r9`, service `r10`, status `r11`. The loops are predicted almost never reached, so the limit cannot outrank `ret`; something else must keep `r8` from `ret`, status and service. Ruled out: forms and types of the limit, an inline helper for it, loop forms, separate locals for service and message, `NULL` initialisers, test polarity. With priority `log2(refs) * refs / live` ours has `ret` 5*35/604, limit 3*8/85, service 4*23/334, status 4*28/662: the original needs `ret` just below the limit and the service below status, as if its live length were doubled (a constant set of it). The locals keep initialisers in store order (`name`, `columnName`, `lineNumber`, `lineCount`, `file`, `size`, `line`, `cell`, `list`, `fv`, `column`); both loops need `i = ..., count = 0`.
 
 
 ## Fourteenth pass (high)
@@ -227,10 +226,6 @@ Matched: `sEventMgr_NewEvtItem` (`FUN_000363e0`, 0x363e0), `SysCallMgr_DeInit` (
 
 
 Patterns: a shared zero between `ret` and a loop index is `i = ret;` with the guard written `if (i < count)` (`cmp/hs count,ret`), not `count != 0` (`SysCallMgr_DeInit`); a test of `*pp` followed by `m = *pp` in the else block copies the load into the callee-saved register after the test.
-
-## Fifteenth pass (mid)
-
-- `sISCore_CBCheck` (`0x2de60`): ours/original 688/694 insns, 116 diff blocks; Ghidra-shaped draft, callee-saved register assignment and delay-slot fills differ.
 
 ## Sixteenth pass A
 

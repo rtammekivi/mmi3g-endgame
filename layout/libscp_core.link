@@ -493,6 +493,7 @@ object scfservice_getkeyinfocb .text 000269c0 00026c5c .rodata 0004b394 0004b5f4
 object scfservice_setkeyinfocb .text 00026c5c 00026ce4 .rodata 0004b5f4 0004b680
 object scfservice_getseparatorcb .text 00026ce4 00026f38 .rodata 0004b680 0004b864
 object scfservice_setseparatorcb .text 00026f38 00026fc0 .rodata 0004b864 0004b8f8
+object scfservice_getdatacb .text 00026fc0 00027454 .rodata 0004b8f8 0004bbd0
 object scfservice_setdatacb .text 00027454 000274dc .rodata 0004bbd0 0004bc54
 object scfservice_searchdatacb .text 000274dc 00027854 .rodata 0004bc54 0004bee0
 object scfservice_deletedatalinecb .text 00027854 000278dc .rodata 0004bee0 0004bf78

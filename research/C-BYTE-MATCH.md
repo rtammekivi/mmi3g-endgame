@@ -11659,3 +11659,6 @@ test: the call result went into the same variable (`ret = f(); if (ret == 0) ret
   LoadFileCallback).
 - **`tst ret; movt; neg; and rX` on a list pointer** is `if (ret != 0) it = NULL;` at the end of a `while (it != NULL)`
   body. One long branch that skips a final `if (ret != 0)` test means the test is inside that `else`.
+- **Only the callee-saved registers rotate and an `||` chain of getters leads to the same status store**: write one
+  `else if` with its own `status = ...` per getter. The jumps merge again, but the variable's refs and live length count
+  them all, which moves its priority (libscp_core GetDataCallback). Declaring `status` first then fixed the prologue.
