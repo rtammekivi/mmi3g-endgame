@@ -11605,3 +11605,12 @@ not share the base, one of them is set by a constructor of its own, for example 
 
 Variants that change a parameter type also change the mangled name: update it in asmtree-syms in the same
 variant, or the function goes uncompared and looks like a match.
+
+A pointer set to 0 or to a call's result and then used in a loop takes the callee-saved register ahead of an address when it
+is written as one `?:`; as `p = 0; if (...) p = f();` the address may win the register.
+
+Several exits that share one destructor call come from flags, not `return`: `return` inside the scope of an object with a
+destructor inlines the call once per exit, `int isDone = 0; ... if (!isDone && p)` is threaded into jumps to one call.
+
+An add pair `add #112,rN; add #28,rN` ahead of a float load is an accessor of a member object (`info->view().scale()`); the
+same offset in one flat struct is loaded through r0.

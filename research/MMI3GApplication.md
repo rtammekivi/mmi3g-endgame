@@ -5828,6 +5828,10 @@ Differences are the number of instructions of the best draft that differ. The fl
   three vectors in fr13 and the far parameter on the stack, ours the reverse, which also puts the lower width in r11. The
   height is the `else` value of the upper limit and the width is converted ahead of `1.0f - width / total`. Ruled out:
   vector constructors by value and by reference or with their own zero, a named zero, inline compares, single flags.
+- `092b33a4` (`CGGRTileRenderer`, draws all tiles through `createContext`, `loadBuffers`, `updateLevel` and `draw`): 9 of 286
+  lines, only the schedule of the mask in `if (flags & 1) level = 0;` against the stack arguments, one slot earlier in the
+  firmware. Two loops from one `int last = m_tiles.count() - 1` are needed. Ruled out: `?:`, `&= -!`, inline and bool forms
+  of the test, the mask in the argument, single flags.
 
 ## Diagnosis blocks (0x93a5000-0x93affff, `diag/CRBDiag*`)
 
