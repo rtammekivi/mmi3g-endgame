@@ -12037,3 +12037,28 @@ A class with a constructor and a plain struct with the same fields can swap thei
 A stack slot that is not reused by a later object of the same size, with the stores and loads in the order of
 `-fno-strict-aliasing`: the C++ front end never shares the slot of a type with `const` fields. Declare the fields of the
 later object `const`.
+
+Every reload register of a function rotated against the original: compare the sets of `Using reg N for reload` in the
+`.greg` dump with the scratch registers the original uses. If ours has one the original never uses, the `Spilling for insn`
+line above it names the one insn to change, often a comparison of two spilled values far from the first difference.
+
+An address constant in a callee-saved register at the start of a function and loaded from the pool again at its end: two
+pointer locals to the same global, one for the early uses and one for the late ones.
+
+`base + index * size` where the base is loaded first and added to the product: step an `int` offset
+(`offset = i * sizeof(T); offset += (int)base;`), a pointer sum adds the product to the base.
+
+An argument address built ahead of the other arguments: hold it in a local that passes an empty
+`__asm__ ("" : "=r" (p) : "0" (p))`.
+
+`and #1` written back to the stack slot of a spilled value before it goes into a bitfield: the field has the full width
+type (`unsigned`), an `unsigned short` field zero extends first.
+
+Two aggregates of inlined functions share a frame slot when each is declared inside the inline function or in the block that
+uses it, and exits that load `-1` separately per part are one inline function per part.
+
+`cmp/hi` on a sign extended byte: a `char` compared by `x != 0 && x != 1`, which folds to one unsigned test. An
+`unsigned char` adds `extu.b`.
+
+A block at the very end of the function that several distant branches reach through a `bra` in the middle is one shared
+`failed:` label behind the last `return`; exits near enough to reach it need the same `goto`.
