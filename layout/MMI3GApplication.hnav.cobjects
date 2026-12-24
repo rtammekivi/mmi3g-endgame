@@ -10922,3 +10922,22 @@ split src/MMI3GApplication/navcore/acbs/CConsoleClients.cc
 split src/MMI3GApplication/navcore/acbs/debprotBinary.cc
 split src/MMI3GApplication/navcore/acbs/taskSeverity.c
 split src/MMI3GApplication/navcore/acbs/appendText.c
+split src/MMI3GApplication/nav/CMostHistory.cc
+split src/MMI3GApplication/nav/CMostScreens.cc
+0938d6f0 src/MMI3GApplication/nav/CMostScreens_handle.cc .rodata=09a1e77c
+split src/MMI3GApplication/nav/CMostScreens_init.cc
+split src/MMI3GApplication/nav/CMostScreens_timer.cc
+split src/MMI3GApplication/nav/CNavTelegramWriter.cc
+split src/MMI3GApplication/nav/CStreamData_sections.cc
+split src/MMI3GApplication/nav/CTaggedBlock.cc
+split src/MMI3GApplication/nav/dataBuffer.c
+split src/MMI3GApplication/nav/mostCriterion.c
+split src/MMI3GApplication/nav/mostParserCalls.cc
+split src/MMI3GApplication/nav/mostPositionList.cc
+split src/MMI3GApplication/nav/mostScreenLookup.cc
+split src/MMI3GApplication/nav/nameCache.c
+0938f830 src/MMI3GApplication/nav/nameCacheFind.c .rodata=09a1ecf0
+split src/MMI3GApplication/nav/nameCacheMerge.c
+split src/MMI3GApplication/nav/nameCacheSort.c
+split src/MMI3GApplication/nav/nameCacheText.c
+split src/MMI3GApplication/nav/routeFileReader.cc
