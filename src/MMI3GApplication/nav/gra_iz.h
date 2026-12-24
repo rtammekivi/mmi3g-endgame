@@ -219,6 +219,7 @@ int findRoundabout(SGraPlot *plot, int way, int direction) __asm__("FUN_093a23bc
 int collectWays(SGraPlot *plot) __asm__("FUN_093a277c");
 int extendWay(int way, int amount, int direction, int length, char flags) __asm__("FUN_093a2b8c");
 int addTargetWays(SGraPlot *plot, int length) __asm__("FUN_093a2e18");
+int addSideWays(SGraPlot *plot, const SGraSettings *settings) __asm__("FUN_093a2f50");
 int gra_plot_iz(const SGraManeuvers *maneuvers, int index, const SGraSettings *settings, SGraLine *lines, int *amount)
     __asm__("FUN_093a34e0");
 void writeByte(int value) __asm__("FUN_093a3e2c");

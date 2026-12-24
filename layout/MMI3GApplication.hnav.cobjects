@@ -11233,3 +11233,4 @@ split src/MMI3GApplication/nav/CGyroKalman_gps.cc
 split src/MMI3GApplication/mapviewer/CGMapProjection_update.cc
 split src/MMI3GApplication/mapviewer/CGCityModelRendererBase_update.cc
 split src/MMI3GApplication/nav/gra_iz_intersection.cc
+split src/MMI3GApplication/nav/gra_plot_sides.c
