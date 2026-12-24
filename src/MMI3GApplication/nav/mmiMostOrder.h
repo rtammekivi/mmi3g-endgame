@@ -87,7 +87,7 @@ typedef struct SMostContext {
     char m_9392[296];
     char m_9688[40];
     char m_9728[404];
-    int m_10132;
+    void *m_updates;
     void *m_results;
     void *m_requests;
     SMostOrder *m_order;
