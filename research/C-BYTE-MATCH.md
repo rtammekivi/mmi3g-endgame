@@ -12052,3 +12052,6 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
 - Two values read from one object in swapped registers (`dr8` and `dr0`): read them through the accessors
   (`point.x()`, `point.y()`) at each use instead of the fields or locals. The inlined accessor gives each read its own
   temporary, and cse picks which one survives (`CGMapTransform::apply`).
+- A field read again behind a `strlen` call where ours keeps the first read in a callee-saved register: GCC knows
+  `strlen` as a pure builtin. Declare the callee under another name (`hbStrlen` with the `FUN_` label) and the field is
+  reloaded (`CGHydraServer::requestCreate`).

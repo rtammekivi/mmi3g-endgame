@@ -1,20 +1,57 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN17CInterfaceVersionC1Eii=0x08084d62 _ZN12CHydraIdListC1ERKS_=0x080aff70 _ZN12CHydraIdListD1Ev=0x080afab8 _ZN14CHydraNameListC1Ev=0x08073e7c _ZN14CHydraNameListD1Ev=0x0804d504 _ZN12CHydraStatusC1Ev=0x080af630 _ZN12CHydraStatusD1Ev=0x080af978 */
+/* asmtree-syms: _ZN17CInterfaceVersionC1Eii=0x08084d62 _ZN12CHydraIdListC1ERKS_=0x080aff70 _ZN12CHydraIdListD1Ev=0x080afab8 _ZN14CHydraNameListC1Ev=0x08073e7c _ZN14CHydraNameListD1Ev=0x0804d504 _ZN12CHydraStatusC1Ev=0x080af630 _ZN12CHydraStatusD1Ev=0x080af978 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 */
 #include "CGHydraContainerServer.h"
 
+unsigned hbStrlen(const char *text) __asm__("FUN_0804cc08");
+
+extern const CGTraceInfo traceCreate __asm__("d_093dc6d4");
 extern const CGTraceInfo traceErrorInArea __asm__("d_093dc6e0");
 extern const CGTraceInfo traceErrorSingle __asm__("d_093dc6ec");
 extern const CGTraceInfo traceErrorMultiple __asm__("d_093dc6f8");
 extern const CGTraceInfo tracePositionFrequency __asm__("d_093dc704");
 extern const CGTraceInfo traceDeregister __asm__("d_093dc728");
 extern const CGTraceInfo traceStartTimer __asm__("d_093dc734");
+extern const char msgCreate[] __asm__("s_093db93c");
 extern const char msgInterval[] __asm__("s_093dbb84");
 extern const char msgStartTimer[] __asm__("s_093dbcf8");
+extern const char *memoryPrefix __asm__("d_09a58fd4");
 
 CInterfaceVersion CGHydraServer::interfaceVersion()
 {
     CGTraceMark mark;
     return CInterfaceVersion(1, 0);
+}
+
+static inline const char *nameOf(const CHydraMemory *memory)
+{
+    if (memory->m_name)
+        return hbStrlen(memoryPrefix) + memory->m_name;
+    return 0;
+}
+
+static inline int isValid(const CHydraMemory *memory)
+{
+    return memory->m_address != 0;
+}
+
+static inline int sizeOf(const CHydraMemory *memory)
+{
+    if (isValid(memory))
+        return memory->m_size;
+    return 0;
+}
+
+void CGHydraServer::requestCreate(const int &client)
+{
+    CGTraceScope scope(&traceCreate);
+    CGTRACE(CGTRACE_CALL, &traceCreate, (msgCreate));
+    if (m_memory) {
+        CHBString name(nameOf(m_memory));
+        int size = sizeOf(m_memory);
+        responseCreate(client, name, size);
+    } else {
+        sendError(HYDRA_ERROR_NO_MEMORY);
+    }
 }
 
 void CGHydraServer::requestGetContainersInArea(const int &client, const unsigned &id, const int &area)
