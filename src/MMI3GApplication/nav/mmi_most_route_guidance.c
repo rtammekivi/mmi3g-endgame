@@ -498,6 +498,74 @@ int mostUpdateRouteInfo(SMostOwner *owner, SMostEvent *event)
     return 0;
 }
 
+int mostSendRouteLines(SMostOwner *owner)
+{
+    short count;
+    short first;
+    short flags;
+    char text[224];
+    int distance;
+    SMostTextList *texts;
+    SMostContext *context = owner->m_context;
+    SMostText *previous = 0;
+    const SMostLinesOrder *order = (const SMostLinesOrder *)context->m_order->m_values;
+    SMostOrder *request = context->m_order;
+    SMostLines *result = (SMostLines *)mostOpenResult(owner);
+    if (!result) {
+        navTrace(&mostError, s_line, 1180, s_full);
+        return -4;
+    }
+    result->m_type = 62;
+    result->m_id = context->m_order->m_id;
+    texts = &result->m_texts;
+    texts->m_flags = 0;
+    texts->m_amount = 0;
+    getRouteLineRange(&count, &first);
+    result->m_first = first;
+    result->m_amount = count;
+    result->m_handle = request->m_values[0];
+    memcpy(result->m_924, &order->m_first, sizeof(result->m_924));
+    navTrace(&mostInfo, s_lines, order->m_first);
+    if (order->m_first - first >= count) {
+        if (order->m_first)
+            navTrace(&mostError, s_status, 1203, order->m_first);
+    } else if (order->m_first >= first) {
+        int i;
+        void *table = createNameTable(5, sizeof(text));
+        int amount = 40;
+        if (order->m_amount < amount)
+            amount = order->m_amount;
+        short line = stepRouteLine(first, (short)(order->m_first - first));
+        navTrace(&mostInfo, s_lineIndex, line);
+        for (i = 0, previous = 0; i < amount; i++) {
+            switch (order->m_kinds[i]) {
+            case 1:
+                if (getRouteLine(line, &distance, &flags)) {
+                    navTrace(&mostError, s_status, 1223, line);
+                    distance = 0;
+                }
+                distance = (distance + 5) / 10;
+                formatText(text, sizeof(text), s_number, distance);
+                previous = mostAddText(texts, text, 1, distance, previous);
+                previous->m_flags = flags;
+                break;
+            case 2:
+                if (getRouteLineName(line, text, table, sizeof(text), 0, 0, 1, s_separator, 0, 0, 0)) {
+                    navTrace(&mostError, s_status, 1237, line);
+                    text[0] = 0;
+                }
+                previous = mostAddText(texts, text, 2, 0, previous);
+                navTrace(&mostInfo, s_lineName, text);
+                break;
+            default:
+                navTrace(&mostError, s_status, 1248, order->m_kinds[i]);
+            }
+        }
+    }
+    mostSendResult(owner);
+    return 0;
+}
+
 int mostLoadDestination(SMostOwner *owner, SMostEvent *event)
 {
     int error;

@@ -10898,3 +10898,5 @@ split src/MMI3GApplication/nav/mostCountryChange.c
 split src/MMI3GApplication/nav/mmi_most_triggercmd.c
 split src/MMI3GApplication/nav/mmi_most_route_capabilities.c
 split src/MMI3GApplication/nav/mmi_most_new_trip.c
+split src/MMI3GApplication/nav/mostClearStations.c
+split src/MMI3GApplication/lwt/CLwtSpellSearch_add.cc
