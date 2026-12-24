@@ -19,6 +19,8 @@ public:
     void reset() __asm__("FUN_0937a6a0");
     void initializeCovariance() __asm__("FUN_0937a594");
     void evaluate() __asm__("FUN_0937a75c");
+    void setCoefficients(float c0, float c1, float c2, float c3, int count, short temperature, short from, short to)
+        __asm__("FUN_0937a80c");
     void trace() const __asm__("FUN_0937aa5c");
     int check() __asm__("FUN_0937ac24");
     int addBias(float bias) __asm__("FUN_0937b0c0");
@@ -31,7 +33,7 @@ public:
     short temperature() const { return m_temperature; }
 
 private:
-    enum { SettledCount = 100 };
+    enum { SettledCount = 100, ValidCount = 9 };
 
     float polynomial(float temperature) const
     {
