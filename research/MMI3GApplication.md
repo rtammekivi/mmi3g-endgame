@@ -5972,3 +5972,4 @@ uses the same `findPoint` (line 274) and waits for it.
 and in the trace call the firmware has the outgoing stack pointer in `r2` and `this + 64` in `r3` (ours `r1` and `r2`). The four
 centre coordinates are locals and the first argument is `int isActive; if (m_isAnimating) isActive = 1; else isActive = 0;`
 (the only form with `subc; add #1`). Ruled out: rotation, scale and time as locals, their order, forms of `changes`.
+- `CGSceneryTile::collectLanduse` (`0936ed0c`): 11 lines, size equal, only scheduling. The firmware stores the fourth parameter before `mov r14,r4` of the trace constructor and loads the accessor earlier ahead of the `getLanduse` call. Ruled out: declaration order of the locals, reference or pointer for the accessor and the land use, a copy of the accessor, int or unsigned counters, the usual `-f` switches.
