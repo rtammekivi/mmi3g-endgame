@@ -11811,9 +11811,19 @@ test: the call result went into the same variable (`ret = f(); if (ret == 0) ret
 - **A fresh `mov #0,rN` for one argument where cse finds a zeroed register**: the value is a variable of the caller
   passed into the inlined helper (`void *timeout = NULL;`). It gets no hard register, so reload rebuilds the constant
   (libscp_core readFileThread).
-- **A pointer copied before each `*p++ = f(x)` and an extra or missing `extu.b`**: the bytes are appended by an inlined
-  helper that takes `char **q` and an `unsigned` value (libscp_core GCFString_Escape).
+- **A pointer copied before each `*p++ = f(x)` (`mov r5,r6; add #1,r5; mov.b r1,@r6`, the same copy register twice)**:
+  each store goes through one temporary of the function itself (`t = p++; *t = digits[hi];`). A helper that takes
+  `char **q` makes `p` address-taken, cse then feeds the second copy from the first increment and the two copies
+  overlap (libscp_core GCFString_Escape).
 - **A stack parameter loaded late (after the first computations instead of in the prologue)**: the code uses a local copy
   of it everywhere (`float *const w1 = w;`, then only `w1`), not the parameter. The copy has its own live range and its
   own place in the allocation order, which also settles a register swap with another parameter (libsse
   `limit_spectrum.c`).
+- **Two pseudos swap registers and their priorities are close**: global sorts by `floor_log2(refs) * freq / live
+  length`, so between 8 and 15 references only the frequency sum over the length counts. Count the references of both
+  in the `.lreg` dump (a set and a use in one insn are two) and take a few off the one that must lose with a
+  temporary that cse keeps as its own pseudo: a float copy of a union member (`w = u.f;` ahead of a polynomial in `w`)
+  removes the union's references without moving code (libsse `band_filter_init.c`).
+- **A pointer takes an argument register (`r5`) where the original has the first free one (`r1`)**: the pseudo dies
+  in the insn that sets a pseudo with a hard register preference (a call argument), and `expand_preferences` passes
+  that preference on to whatever dies there. It is passed one step only, in insn order.
