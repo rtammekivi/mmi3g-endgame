@@ -12082,3 +12082,7 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
   (`a.m_x * b.x()`). The accessor's load is emitted when it is expanded, the field's only when the operation needs a
   register. A member function reading its own fields and the other object's accessors gives exactly this
   (`TGeometryPoint` dot product, `operator+`, `operator==`).
+- `cmp/eq` with its two registers the other way round and no source order of `a != b` that gives it: the compare is
+  an inline helper whose body names the parameters in the opposite order to the call
+  (`isSame(char expected, char value) { return value == expected; }` called as `isSame(id[i], value)`). The arguments
+  are loaded in call order, the compare takes them in body order (`checkDatabaseId`).

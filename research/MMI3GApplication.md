@@ -5937,7 +5937,6 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
   pointer in r2 in the first group, the other way round in the later ones; ours is the reverse everywhere. Ruled out:
   a named index, a target pointer, reference and template parameters, a nested struct, `m_amount++` in the index.
 - `CMostScreens::showPage` 0938d27c, 7 of 800: the search loop's end jumps to the error without a second test of the found screen; `return 0` after the loop puts the result in r2 instead of r3
-- `checkDatabaseId` 0938e01c, 2 of 124: `cmp/eq r2,r1` where the source gives `r1,r2`; twelve orders and types of the comparison ruled out
 - `readComment` 0938e200, 2 of 280: one `bf` where the source gives `bf/s`
 - `readTwids` 0938e450, 31 of 448: the `return 0` block of the outer loop stands before the error blocks at the end
 - `CTaggedBlock::read` 0938e690, 10 of 236: r10 and r11 swapped between the tag and the address of `getAvailable`; the warning's arguments load r6 before r7. Draft `out/parked/CTaggedBlock.cc`
