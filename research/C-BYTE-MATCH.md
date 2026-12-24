@@ -11842,3 +11842,25 @@ the global is not `const`; `extern const` puts the store first.
 
 A call-saved register that is saved but never used, or a pure call whose memory operands are not read again: the original
 does not use the builtin (`-fno-builtin-strlen`, `-fno-builtin-memcpy`).
+
+A spilled register parameter whose reloads move across stores, or only its spill and reload order differs: declare it
+`const` in the definition (`const int x`, `T *const p`). Its home then counts as unchanging memory. Try every parameter
+separately, not only all at once.
+
+Reload registers that rotate through a whole loop body with the same instructions: copy the narrowed value into a local
+(`unsigned short next = element;`) and use that for every read, instead of narrowing the `int` at each call.
+
+`this` spilled where ours keeps it in a register: some block needs more values at once. Hold the arguments of a call made of
+several getter calls in named locals.
+
+The callee-saved registers of consecutive loops: one index declared ahead of them gives all the same register; a loop
+whose index has another one declares its own.
+
+Tests of spilled `int` flags that branch one by one where `a && b && c` gives `negc`/`and`: nested `if`s. An inline
+`bool` helper around each flag keeps the branches too but adds an `extu.b`.
+
+`x()`/`y()` accessors as call arguments are loaded ahead of the other arguments, the members themselves late. Likewise a
+`count()` accessor and `m_count` in a loop test.
+
+The slots of scalars whose address is taken come after all others; a struct declared ahead of the temporaries comes first.
+A class with a constructor and a plain struct with the same fields can swap their slots.
