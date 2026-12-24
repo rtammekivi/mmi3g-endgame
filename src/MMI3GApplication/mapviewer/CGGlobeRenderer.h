@@ -385,6 +385,25 @@ struct SGGlobeLighting {
     int m_diffuseColor;
 };
 
+class CGSceneryData {
+public:
+    int isEnabled() const __asm__("FUN_08d12a18");
+};
+
+struct SGGlobeScaleLevel {
+    float m_scale;
+    int m_level;
+};
+
+class CGGlobeScaleLevels {
+public:
+    int count() const { return m_count; }
+    const SGGlobeScaleLevel &at(int index) const __asm__("FUN_08d37a70");
+
+private:
+    int m_count;
+};
+
 struct SGGlobeStyle {
     CGImage *markerIcon(int marker, CScreenPoint &anchor, CGGlobeRendererBase *renderer) __asm__("FUN_0926e470");
     const SGGlobeGradient *background() __asm__("FUN_0926d8d8");
@@ -406,7 +425,8 @@ struct SGGlobeStyle {
     SGGlobeLighting m_lighting;
     int m_2100[13];
     float m_highlightWidth;
-    int m_2156[30];
+    CGGlobeScaleLevels m_modelScales;
+    int m_2160[29];
     int m_isCarsorVisible;
     int m_2280[19];
     float m_heightScale;
@@ -506,7 +526,9 @@ struct SGGlobeStyles {
     SGGlobePosition m_position;
     int m_328[4];
     short m_direction;
-    int m_348[13];
+    int m_348[11];
+    CGSceneryData *m_scenery;
+    int m_396;
     int m_viewKind;
     int m_hasCarsor;
     int m_408;
@@ -579,7 +601,7 @@ public:
     virtual void unused4();
     virtual void unused5();
     virtual void unused6();
-    virtual void draw(const SGGlobeLayers &layers, const SGGlobeLight &light, const SGGlobePoint &offset, float scale,
+    virtual void draw(const SGGlobeLayers &layers, const SGGlobeLight &light, const CScreenPoint &offset, float scale,
                       CGGlobeListener *listener);
     virtual void unused8();
     virtual void finish();

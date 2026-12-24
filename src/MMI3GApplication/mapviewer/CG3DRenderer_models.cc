@@ -24,11 +24,6 @@ enum { HideModels = 0x800, ModelConfiguration = 3 };
 
 template <> const int &CHBList<int>::operator[](int index) const;
 
-class CGSceneryData {
-public:
-    int isEnabled() const __asm__("FUN_08d12a18");
-};
-
 struct SG3DScaleLevel {
     float m_scale;
     int m_level;
@@ -119,7 +114,7 @@ void CG3DRenderer::drawModels()
         glEnable(GL_LIGHTING);
         int configuration = (*m_configurations)[ModelConfiguration];
         context.m_surface->setConfiguration(configuration);
-        reinterpret_cast<SG3DResources &>(m_textures).m_models->draw(m_layers, SGGlobeLight(0.0072f, 1.0f / 90, 0.01f), SGGlobePoint(0, 0), m_mapScale / length, this);
+        reinterpret_cast<SG3DResources &>(m_textures).m_models->draw(m_layers, SGGlobeLight(0.0072f, 1.0f / 90, 0.01f), CScreenPoint(0, 0), m_mapScale / length, this);
         context.m_surface->resetConfiguration();
         glEnable(GL_CULL_FACE);
         reinterpret_cast<SG3DResources &>(m_textures).m_models->finish();

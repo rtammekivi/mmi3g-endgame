@@ -38,7 +38,7 @@ void CGGlobeRenderer::drawModels()
     glShadeModel(GL_SMOOTH);
     const double *matrix = m_camera.matrix();
     float length = sqrt(matrix[0] * matrix[0] + matrix[3] * matrix[3]);
-    m_models->draw(m_layers, SGGlobeLight(0.0072f, 1.0f / 90, 0.01f), SGGlobePoint(0, 0), m_scale / length, this);
+    m_models->draw(m_layers, SGGlobeLight(0.0072f, 1.0f / 90, 0.01f), CScreenPoint(0, 0), m_scale / length, this);
     m_models->finish();
     glShadeModel(GL_FLAT);
     glDisable(GL_NORMALIZE);

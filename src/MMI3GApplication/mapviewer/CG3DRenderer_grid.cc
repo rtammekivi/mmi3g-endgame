@@ -75,7 +75,7 @@ int CG3DRenderer::wrap(int value, int count) const
     return result;
 }
 
-SG3DVertex CG3DRenderer::vertexAt(const SGGlobePoint &point, int step) const
+SG3DVertex CG3DRenderer::vertexAt(const SG3DPoint &point, int step) const
 {
     float height = m_heights.at(point.m_x * step, point.m_y * step);
     return SG3DVertex(point.m_x * m_tileWidth + m_heightArea.x(), point.m_y * m_tileHeight + m_heightArea.y(),

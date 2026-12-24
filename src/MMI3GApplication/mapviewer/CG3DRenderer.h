@@ -405,7 +405,7 @@ public:
     SG3DCell cellAt(const SGGlobeVector &position, int level) const __asm__("FUN_092f4c94");
     void reset(SG3DTile &tile) const __asm__("FUN_092f4dec");
     int wrap(int value, int count) const __asm__("FUN_092f4e3c");
-    SG3DVertex vertexAt(const SGGlobePoint &point, int step) const __asm__("FUN_092f4f40");
+    SG3DVertex vertexAt(const SG3DPoint &point, int step) const __asm__("FUN_092f4f40");
     const float &currentScale() const { return m_heightScale; }
     float &nextScale() { return m_nextHeightScale; }
     int isFlat() const { return m_isFlat; }
@@ -465,6 +465,7 @@ public:
     void addNeighbours(const CG3DMeshIndexList &indices, CG3DMeshIndexList &neighbours) const __asm__("FUN_0930098c");
     int fillArrays(const CG3DMeshIndexList &indices) __asm__("FUN_092fa7fc");
     void selectTiles(CG3DTilePointers &tiles, CG3DMeshIndexList &indices) __asm__("FUN_09300690");
+    void checkDilation(CG3DTilePointers &tiles, CG3DMeshIndexList &meshes, const CG3DMeshIndexList &indices, const CG3DFrustum &frustum) __asm__("FUN_0930027c");
     int isAreaCovered(const SGPolygonTile *const *tiles, unsigned count) const __asm__("FUN_092f69c0");
     void addImage(SGRendererImage *image) __asm__("FUN_09301870");
     void removeImage(SGRendererImage *image) __asm__("FUN_092ff834");

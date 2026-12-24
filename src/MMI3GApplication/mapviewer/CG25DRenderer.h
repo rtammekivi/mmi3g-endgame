@@ -141,6 +141,7 @@ public:
     void visibleArea(CHBList<SGVisibleCorner> &corners, int &scale, const CGGlobeCamera &camera) const __asm__("FUN_093106b0");
     void renderTextures() __asm__("FUN_093103e4");
     void drawTextures() __asm__("FUN_0930c71c");
+    void renderCityModel() __asm__("FUN_0930fbe0");
     void drawTexturedFaces() __asm__("FUN_0931003c");
     int render(CGGRTile *const *tiles, unsigned count, const CGGlobeCamera *camera, int, int isForced, SGGlobeStyles *styles) __asm__("FUN_09311080");
     int setCamera(const CGGlobeCamera *camera) __asm__("FUN_0930e7d4");
@@ -158,7 +159,8 @@ private:
     int m_isTextureUpdated;
     int m_3648;
     SG25DUpdateArea m_area;
-    int m_3668[2];
+    int m_3668;
+    float m_mapScale;
     int m_fogLevel;
     int m_3680[4];
     float m_projectionMatrix[16];
