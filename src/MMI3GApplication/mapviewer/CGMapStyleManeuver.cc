@@ -63,21 +63,21 @@ void CGMapStyleManeuver::update(int isStyleChanged)
         }
         if (m_entry != previous && m_entry) {
             SGMapLineStyles styles;
-            styles.m_lines[1].m_width = m_entry->m_arrow.m_width;
-            styles.m_lines[1].m_borderWidth = m_entry->m_arrow.m_borderWidth;
-            styles.m_lines[1].m_color = CGNameColor(m_entry->m_arrow.m_color);
-            styles.m_lines[1].m_borderColor = CGNameColor(m_entry->m_arrow.m_borderColor);
-            styles.m_lines[1].m_isEnabled = 1;
-            styles.m_lines[0].m_width = m_entry->m_line.m_width;
-            styles.m_lines[0].m_borderWidth = m_entry->m_line.m_borderWidth;
-            styles.m_lines[0].m_color = CGNameColor(m_entry->m_line.m_color);
-            styles.m_lines[0].m_borderColor = CGNameColor(m_entry->m_line.m_borderColor);
-            styles.m_lines[0].m_isEnabled = 1;
-            styles.m_lines[2].m_width = m_entry->m_circle.m_width;
-            styles.m_lines[2].m_borderWidth = m_entry->m_circle.m_borderWidth;
-            styles.m_lines[2].m_color = CGNameColor(m_entry->m_circle.m_color);
-            styles.m_lines[2].m_borderColor = CGNameColor(m_entry->m_circle.m_borderColor);
-            styles.m_lines[2].m_isEnabled = 1;
+            styles.m_middleLine.m_width = m_entry->m_arrow.m_width;
+            styles.m_middleLine.m_borderWidth = m_entry->m_arrow.m_borderWidth;
+            styles.m_middleLine.m_colors[0] = CGNameColor(m_entry->m_arrow.m_color);
+            styles.m_middleLine.m_colors[1] = CGNameColor(m_entry->m_arrow.m_borderColor);
+            styles.m_middleLine.m_isEnabled = 1;
+            styles.m_bottomLine.m_width = m_entry->m_line.m_width;
+            styles.m_bottomLine.m_borderWidth = m_entry->m_line.m_borderWidth;
+            styles.m_bottomLine.m_colors[0] = CGNameColor(m_entry->m_line.m_color);
+            styles.m_bottomLine.m_colors[1] = CGNameColor(m_entry->m_line.m_borderColor);
+            styles.m_bottomLine.m_isEnabled = 1;
+            styles.m_topLine.m_width = m_entry->m_circle.m_width;
+            styles.m_topLine.m_borderWidth = m_entry->m_circle.m_borderWidth;
+            styles.m_topLine.m_colors[0] = CGNameColor(m_entry->m_circle.m_color);
+            styles.m_topLine.m_colors[1] = CGNameColor(m_entry->m_circle.m_borderColor);
+            styles.m_topLine.m_isEnabled = 1;
             lineDevice()->setLineStyle(m_lineStyle, styles);
             m_isLineShown = 1;
             if (!m_entry->m_arrow.m_borderWidth && !m_entry->m_line.m_borderWidth && !m_entry->m_circle.m_borderWidth)

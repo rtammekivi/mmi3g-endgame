@@ -68,8 +68,8 @@ void CGGRLineStyle::beginEnd(const SGMapLineEnd *end, const SGMapLineStyle &styl
             glMatrixMode(GL_MODELVIEW);
         }
     } else {
-        context->graphics()->setColor((const CGColor &)style.m_borderColor);
-        context->m_isBlended = isSet(((const signed char *)&style.m_borderColor)[3]);
+        context->graphics()->setColor((const CGColor &)style.m_colors[1]);
+        context->m_isBlended = isSet(((const signed char *)&style.m_colors[1])[3]);
     }
     if (isBlended(context))
         context->graphics()->setAlpha(context->m_capWidth);
