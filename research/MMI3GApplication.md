@@ -3984,19 +3984,6 @@ Parked functions, with the best attempt and what was ruled out:
   again. Ruled out: that local with and without `barWidth`/`barHeight`/`width` locals, an inline setter taking
   count, width and height (the constant is then loaded last), an inline `capCount()`. Open: a second use or set of the
   count that leaves no code.
-- Parked: `083ccc28` (`CGDriveFsmHandler::processCommand`, 1 instruction: the firmware pops the first trace's stack arguments before it loads
-  `m_loaderInfoReceived`, ours fills the branch's delay slot with the pop. Block and `do/while(0)` wrappers, getters by value and
-  reference, `switch`, and an `else` body ruled out).
-  Retry 881e: without `-fdelayed-branch` ours is the firmware's order (constant, pop, load, test), so the pop is not
-  flushed late: the firmware's delay-slot pass leaves the `bf` empty where ours takes the pop from before it. Ruled out:
-  an empty inline call before the test, flag helpers with a local, statement expressions, a block local, `true &&`.
-  Strings: `traceDebug` d_09cd9e9c, slots s_094f6700, idle s_094f66e0, processing s_094f66e8, last s_094f6750, true
-  s_094f6740, false s_094f6748.
-  A never-running loop before the test (6 lines), `do { } while (false)` around it and an `else return` form (4) too.
-  Retry 881ex: `__builtin_expect` on the test (0 and 1), an empty `asm` statement and a label before it leave the
-  same three lines. The pop is the pending stack adjust flushed at the branch and sched2 lifts it above the load, so
-  nothing written before the test sits between the two; the search that fills the slot from before the branch must be
-  stopped by something after the pop that leaves no code.
 
 - `08071a84` (`CHBProxyMux::proxy(name, known)`): the format string of the failed check and the index searched for in the other
   arm have separate stack slots (268 byte frame), ours share one (256); `known` is tested without `extu.b`, which only
