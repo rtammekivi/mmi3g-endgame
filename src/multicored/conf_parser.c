@@ -8,6 +8,91 @@
 
 int conf_options(conf_parser_t *p, const char *text, int size) __asm__("FUN_08044580");
 
+int conf_options(conf_parser_t *p, const char *text, int size)
+{
+    int len = 0;
+    const char *start = text;
+    int i = 0;
+
+    for (; i < size; i++) {
+        if (text[i] == ' ' || text[i] == ',' || text[i] == '\0' || i == size - 1) {
+            if (i == size - 1 && len != 0)
+                len++;
+            if (len != 0) {
+                if (*start == '/') {
+                    if (p->first->console != NULL) {
+                        MC_DEBUG(1, 2, "console path already set.\n");
+                    } else {
+                        p->first->console = malloc(len + 1);
+                        strncpy(p->first->console, start, len);
+                        p->first->console[len] = '\0';
+                        p->first->flags |= 0x40000;
+                    }
+                } else {
+                    if (strncmp("clean", start, len) != 0) {
+                        if (strncmp("nostart", start, len) != 0) {
+                            if (strncmp("restart", start, len) == 0) {
+                                if (p->first->flags & 1)
+                                    p->first->flags ^= 1;
+                                p->first->flags |= 2;
+                            } else {
+                                if (strncmp("wcpu", start, len) != 0) {
+                                    if (strncmp("wmem", start, len) != 0) {
+                                        if (strncmp("stdin", start, len) != 0) {
+                                            if (strncmp("stderr", start, len) != 0) {
+                                                if (strncmp("stdout", start, len) != 0) {
+                                                    if (strncmp("inet", start, len) != 0) {
+                                                        if (strncmp("loopback", start, len) != 0) {
+                                                            if (strncmp("outgoing", start, len) != 0) {
+                                                                if (strncmp("network", start, len) != 0) {
+                                                                    MC_DEBUG(1, 2, "unknown option at col %d\n", i + 5);
+                                                                    while (0) {}
+                                                                } else {
+                                                                    p->first->flags |= 0xd0000000;
+                                                                }
+                                                            } else {
+                                                                p->first->flags |= 0x50000000;
+                                                            }
+                                                        } else {
+                                                            p->first->flags |= 0x30000000;
+                                                        }
+                                                    } else {
+                                                        p->first->flags |= 0x10000000;
+                                                    }
+                                                } else {
+                                                    p->first->flags |= 0x400000;
+                                                }
+                                            } else {
+                                                p->first->flags |= 0x200000;
+                                            }
+                                        } else {
+                                            p->first->flags |= 0x120000;
+                                        }
+                                    } else {
+                                        p->first->flags |= 0x20;
+                                    }
+                                } else {
+                                    p->first->flags |= 0x10;
+                                }
+                            }
+                        } else {
+                            p->first->flags |= 0x40;
+                        }
+                    } else {
+                        p->first->flags |= 4;
+                    }
+                }
+                len = 0;
+            }
+        } else {
+            if (len == 0)
+                start = text + i;
+            len++;
+        }
+    }
+    return 0;
+}
+
 int conf_value(conf_parser_t *p, char c)
 {
     int i;
