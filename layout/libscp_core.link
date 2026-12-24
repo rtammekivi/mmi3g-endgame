@@ -446,6 +446,7 @@ object fileextension_check .text 00021de4 00021e74
 object ucs2strlen .text 00021e74 00021e9c
 object ucs2vsnprintf .text 00021e9c 0002236c .data 00059c54 00059c6c
 object utf8vsnprintf .text 0002236c 00022824 .data 00059c6c 00059c78
+object gcfstring_escape .text 00022824 000229a8 .rodata 000486c4 000486dc .data 00059c78 00059c7c
 object gcfstring_unescape .text 000229a8 00022b2c
 object itostr .text 00022b2c 00022c3c .data 00059c7c 00059c88
 object strtoi .text 00022c3c 00022d7c
