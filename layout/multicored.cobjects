@@ -47,3 +47,4 @@ split src/multicored/log_find_end.c
 split src/multicored/resmgr_run.c
 split src/multicored/main.c
 split src/multicored/slog_thread.c
+split src/multicored/out_buffer.c

@@ -11759,3 +11759,7 @@ same offset in one flat struct is loaded through r0.
   function that keeps the first sum in a local (multicored `attr_list_read`).
 - `p = dir` in the declarations is dead once `for (p = dir->children; ...)` follows, but it still changes which register `dir` gets:
   try a dead initial copy when one parameter is the only register that differs.
+- `if (p == NULL) return p;` compiles like `return NULL;` but lacks the null-return heuristic, so every later block gets a lower
+  frequency and bb-reorder cuts its traces elsewhere. When a cold block sits far from ours, read the frequencies in the `.bbro` dump
+  against the round thresholds (20%, 5% of the entry) and change the early test (multicored `get_next_outbuff`).
+- `if (++c->n == -1) c->n = 0;` keeps the branch; the same through a local becomes `subc`/`and`.
