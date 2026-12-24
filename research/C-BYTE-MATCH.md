@@ -12074,3 +12074,30 @@ the fields' own narrow types. With `int` parameters each value is computed next 
 
 `mov.l @r8,r7; cmp/pl r7` ahead of a trace call: the value is also that call's argument. A `long long` that does not fit in
 `r7` goes to the stack and a later `int` argument still takes `r7`. The format string shows the missing argument.
+
+## One scratch variable for errors and later values
+
+Several `x = f(); if (x) return x;` in a row whose value sits in `r2` (`exts.w r0,r2; tst r2,r2; mov r2,r10`) where ours
+takes `r1`: the `short` is declared once for the function and used again much later for something else. The conflicts of
+the later use move the early register. The copy into a call-saved register comes from `if ((x = f()) != 0)`; a separate
+assignment statement drops it.
+
+`bt over; bra end; mov #0,r0` for an early exit, where `return 0` gives one `bf.s end`: `goto done` to the last `return 0`. The delay
+slot is filled from the target.
+
+## `ceilf`, `tanf` and other const builtins
+
+Members read again after the call, or fewer call-saved floats than ours: the firmware called an ordinary function. GCC 3.4
+takes `ceilf` and `tanf` as const builtins and keeps memory across them. Declare the function under another name
+with `__asm__`.
+
+## A stored sum whose first field is written before the second addition
+
+Both operand loads first, then `add; store; add; store`: `operator+` on a by-value point type with a copy constructor, not a
+constructor call with two sums. `sum(a, b)` and `a += b` differ in the same way in their address registers.
+
+## Bit tests kept as values
+
+`shlr r3; and r1,r3` against `shld` by a register: the shift count is a constant inside its own inline helper
+(`isSecond(flags)`), not an argument of a general `isSet(flags, bit)`. `xor #1; and #1` is an inline `isClear(flags, bit)`.
+`movt; movt; and` is a bitwise `&` of the two comparisons, or `a && b` returned from an inline function.
