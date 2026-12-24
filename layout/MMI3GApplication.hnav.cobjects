@@ -10935,3 +10935,5 @@ split src/MMI3GApplication/mapviewer/CGGRLineStyle_beginEnd.cc
 split src/MMI3GApplication/diag/CRBDiagMessageInfo.cc
 split src/MMI3GApplication/diag/CRBDiagLength.cc
 split src/MMI3GApplication/diag/CRBDiagNextLayer.cc
+split src/MMI3GApplication/diag/CRBDiagFormat.cc
+split src/MMI3GApplication/diag/CRBDiagDebug.cc
