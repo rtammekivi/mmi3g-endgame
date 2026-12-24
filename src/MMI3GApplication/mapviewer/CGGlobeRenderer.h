@@ -563,6 +563,8 @@ struct SGGlobeViewState {
 struct SGGlobeStyles {
     CScreenPoint carPosition() const { return CScreenPoint((int)m_position.x(), (int)m_position.y()); }
     void toView(SGGlobePosition &position) const __asm__("FUN_09335c20");
+    int isStyleChanged() const __asm__("FUN_09312c6c");
+    unsigned changes() const __asm__("FUN_09336de2");
     int isZooming() const { return m_mode & 6 || m_mode >> 4 & 1; }
     int isSteady() const { return !(m_mode & 6) && !(m_mode >> 4 & 1); }
 
@@ -842,9 +844,12 @@ class CGGlobeTileList {
 public:
     CGGlobeTileList();
     ~CGGlobeTileList();
+    int count() const { return m_count; }
+    CGGRTile *&operator[](int index) __asm__("FUN_092d4900");
 
 private:
-    int m_0[4];
+    int m_count;
+    int m_4[3];
 };
 
 struct SGGlobePixelOffset {

@@ -57,8 +57,12 @@ struct CG2DVertices {
 
 struct SG2DBounds {
     SG2DBounds();
+    int hasExtent() const { return m_from.x() < m_to.x() || m_from.y() < m_to.y(); }
+    SGGRPosition corner(unsigned corner) const __asm__("FUN_092cfd8c");
+    void clear() __asm__("FUN_092d3674");
 
-    int m_0[4];
+    SGGRPosition m_from;
+    SGGRPosition m_to;
 };
 
 struct CG2DScrollState {
@@ -116,6 +120,8 @@ public:
     void render(const CGGRTileList &tiles, const CScreenRect &area, CGGlobeProjection *projection, int mode, CHBList<CG3DRectangle> &plain, CHBList<CG3DRectangle> &shadowed) __asm__("FUN_0931aa40");
     void renderTiles(const CGGRTileList &tiles, CG3DRectangleSet &plain, CG3DRectangleSet &shadowed, const CScreenRect &area, CGGlobeProjection *projection, int mode) __asm__("FUN_0931a3f0");
     unsigned checkCoverage(const SGPolygonTile *const *tiles, unsigned count) __asm__("FUN_093147e8");
+    void includeTile(CGGRTile *tile, CG3DRectangle &area) const;
+    void newTilesArea(CG3DRectangle &readyArea, CG3DRectangle &area, unsigned &changes) __asm__("FUN_09318244");
     int invalidate(unsigned changes) __asm__("FUN_09313270");
 
 private:
