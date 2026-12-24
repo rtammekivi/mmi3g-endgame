@@ -1084,6 +1084,7 @@
 080cd990 src/SSSProcess/spellm/Utf8_Write.c
 080d19f8 src/SSSProcess/TtsUtil_1812.c
 080d1a54 src/SSSProcess/starrec/Tts_Compare.c
+080d1a84 src/SSSProcess/spellm/Spellm_UpdateList.c .rodata=081623f0
 080d2340 src/SSSProcess/spellm/Utf8_Read.c
 080d25a0 src/SSSProcess/spellm/Text_FromAscii.c
 080d2624 src/SSSProcess/starrec/TtsData_ReadPhone.c
