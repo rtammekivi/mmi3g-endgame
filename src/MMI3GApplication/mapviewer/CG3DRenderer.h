@@ -117,6 +117,7 @@ struct SG3DVertex {
     inline SG3DVertex cross(const SG3DVertex &other) const;
     inline double dot(const SG3DVertex &other) const;
     inline void normalize();
+    inline SG3DVertex negated() const;
 
     double m_values[Size];
 };
@@ -308,6 +309,7 @@ struct SG3DSurface {
 struct SG3DPlane {
     SG3DPlane() : m_distance(0) {}
     ~SG3DPlane() {}
+    inline void set(const SG3DVertex &normal, const SG3DVertex &origin);
     void set(const SG3DVertex &first, const SG3DVertex &origin, const SG3DVertex &second) __asm__("FUN_092fc170");
 
     SG3DVertex m_normal;
@@ -323,6 +325,7 @@ public:
     ~CG3DFrustum() {}
     int isVisible(const SG3DVertex &point, double margin) const __asm__("FUN_092fc10c");
     void setScale(const SG3DVertex &scale) __asm__("FUN_092fa650");
+    void setDepthPlanes(const SG3DVertex &direction, const SG3DVertex &farPoint) __asm__("FUN_092fd9b0");
 
 private:
     SG3DPlane m_planes[PlaneCount];

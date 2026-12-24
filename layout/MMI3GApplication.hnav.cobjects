@@ -10970,3 +10970,4 @@ split src/MMI3GApplication/mapviewer/CG3DRenderer_triangulation.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer_drawTextures.cc
 split src/MMI3GApplication/mapviewer/SG3DPlane.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_setView.cc
+split src/MMI3GApplication/mapviewer/CG3DFrustum_depthPlanes.cc
