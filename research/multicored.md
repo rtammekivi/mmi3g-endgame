@@ -72,11 +72,3 @@ Halfwords that differ in brackets.
 - `io_devctl` `08051280` (34 instructions at the exact size): the stop loop of command `0x520` is not rotated and loads `&mc_config` again
   in each turn, the "no length" error loads `nbytes` into `r7` (ours `r1`), one `bt.s` in the `statvfs` loop, and the base address of
   the start loop. Needed: `mc_config.flags` as `unsigned short`. Ruled out: about 150 forms of the two loops.
-- `conf_options` `08044580` (5): the last debug print. The firmware has `jsr; add #5,r6` and `bra` to the loop increment
-  with `mov #0,r8` in the slot, ours merges `len = 0` into the print's block and sched2 places it before the call. The
-  far-branch stub at `08044828` shows the firmware's block did end in its own `r8 = 0; bra`, so the zero was held back
-  behind the call (five insns ahead of it leave a free slot at issue rate 2). Needed: the console test as `!= NULL`
-  first, the clean, nostart and all tests inverted with the rest nested, restart positive. Ruled out: forms of `i + 5`,
-  `continue`, `len = 0` in the arms, seven forms of the end-of-text increment, an inline helper, single polarity flips.
-  A sixth insn in the block gives the firmware's order (seen with an extra argument), so one was there at sched2 and
-  went away in reorg; also ruled out: `col` locals, `strlen`/`sizeof` and 64-bit forms of the 5, other `len` types.

@@ -4,6 +4,7 @@
 08042fa4 src/layermanager/main.c .rodata=08051634
 08043798 src/layermanager/display.c .rodata=080518e4
 0804419c src/layermanager/displayable.c
+0804433c src/layermanager/videolayermoved.c
 080443ec src/layermanager/layerposition.c
 08044568 src/layermanager/buffers.c .rodata=08051a08
 080449e8 src/layermanager/alphasurface.c .rodata=08051b14

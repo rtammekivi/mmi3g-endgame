@@ -12430,3 +12430,27 @@ address is kept in a register, with named fields the frame offset is formed at e
   `floor_log2(refs) * refs / live length`, and under `-Os` every reference weighs the same whatever its block. The
   `.lreg` dump gives both numbers (`used 6 times across 16 insns`) and `.greg` the order (`regs to allocate`); a
   pointer whose member stores regmove turns into in-place `add` counts two references more per store.
+
+## An empty delay slot next to a load or store of a `volatile` field (GCC 3.4 `-Os`)
+
+When every instruction agrees but the firmware leaves a branch's slot empty, or fills it from another place, look at the
+field loaded for the test or stored just before it: reorg moves nothing across a `volatile` access and doesn't put one in a slot.
+- `mov.l @(field),r1; tst; bf` with a stack pop ahead of the load that ours puts in the slot: the tested field is
+  `volatile int` (`CGDriveImpl::m_loaderInfoReceived`).
+- A store that ours puts in the slot of the next test while the firmware has `mov #0,r0` there: the stored field is `volatile`
+  (`ringBufferWrite.c`, the write index). Look at how a matched neighbour declares the same struct first.
+- A 64-bit bit test without `extu.b`: keep the bit in an `unsigned long long` local and test `if ((int)bit)`
+  (`CLwtListRequest::prepare`).
+- An empty slot no field explains: an empty `__asm__ volatile ("");` at the head of the fall-through block keeps reorg from
+  stealing its first instruction (`readComment`). Try the `volatile` field first.
+- `bf` to a shared return with `mov #0,r0` behind it where ours has `bt.s`: nest the last tests inside a positive `if` whose
+  arm falls into its own `return 0;`, so that block has several predecessors and ce2 keeps the branch (`hasGap`).
+- Two bytes joined in the register of the low one: read them through an advancing cursor, `readWord(const unsigned char
+  *&cursor)` returning `low | (high << 8)` (`CHBIpcDecoder::decodeEvent`).
+- A plain `bt` to the final `mov #0,r0` where ours steals that `mov` into the slot: let every arm of the function fall through to
+  one trailing `return 0;` instead of returning in each arm (`DSR_GetRecogResultCb`).
+- The last `return 0` of an `else if` chain hoisted into the slot of the test before it: the original chain had more arms that
+  also return 0. They fold away, but keep ce2 from hoisting (`isVideoLayerMoved`, the full chip list of `display.c`).
+- A zero for the next block that sched2 moves ahead of the last call: `while (0) {}` behind the call holds it back (`conf_options`).
+- The next list node loaded to `r0`, tested and copied to its own register in the slot: advance it through an inline helper
+  taking the pointer by reference and returning it, `do { ... } while (nextChild(child));` (`improveTree`).

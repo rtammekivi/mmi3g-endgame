@@ -22,6 +22,7 @@ int ipcWaitException(unsigned handle, unsigned milliseconds);
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 void hbSleep(int milliseconds) __asm__("FUN_08080784");
 const char *ipcDevicePrefix() __asm__("FUN_092176c4");
+void handleMostPacket(int deviceId, int fblock, int functionId, int operation, int length, const unsigned char *payload) __asm__("FUN_093719e8");
 
 enum {
     SUCCESS = 0,
@@ -42,6 +43,7 @@ struct CGNalHeaderStream : CGNalStream {
 
 extern const CHBTraceInfo traceReceived __asm__("d_09da9d0c");
 extern const CHBTraceInfo traceAssemble __asm__("d_09da9d18");
+extern const CHBTraceInfo traceEvent __asm__("d_09da9d24");
 extern const CHBTraceInfo traceInitResource __asm__("d_09da9d30");
 extern const CHBTraceInfo traceWrite __asm__("d_09da9d3c");
 extern const CHBTraceInfo traceInit __asm__("d_09da9d48");
@@ -55,11 +57,26 @@ extern const char textBadChannel[] __asm__("s_09a2784c");
 extern const char textInterrupted[] __asm__("s_09a2788c");
 extern const char textWriteError[] __asm__("s_09a278d8");
 extern const char textAdditionalDataTooLong[] __asm__("s_09a27914");
+extern const char textNetReadyWorkaround[] __asm__("s_09a27980");
+extern const char textNetOn[] __asm__("s_09a279bc");
+extern const char textNetOff[] __asm__("s_09a279c8");
+extern const char textStart[] __asm__("s_09a279d4");
+extern const char textNetReady[] __asm__("s_09a279e0");
+extern const char textNetNotReady[] __asm__("s_09a279f0");
+extern const char textUnknownEvent[] __asm__("s_09a27a00");
 extern const char textOutOfOrder[] __asm__("s_09a27a48");
 extern const char textIncompleteFrame[] __asm__("s_09a27a9c");
 extern const char textUnknownFragment[] __asm__("s_09a27ad4");
 extern const char textIncompleteMessage[] __asm__("s_09a27cd8");
+extern int netReadySent __asm__("d_09a60644");
 extern CGNalMessage *receivedMessage __asm__("d_09a60648");
+
+static inline unsigned readWord(const unsigned char *&cursor)
+{
+    unsigned high = *cursor++;
+    unsigned low = *cursor++;
+    return low | (high << 8);
+}
 
 static inline int isPresent(const void *data)
 {
@@ -203,6 +220,99 @@ void CHBIpcDecoder::decodeStatus(unsigned short size, const unsigned char *data)
             break;
         case 4:
             m_listener->onStatus(data[1], data[2], data[3]);
+            break;
+        }
+    }
+}
+
+void CHBIpcDecoder::decodeEvent(unsigned short size, const unsigned char *data)
+{
+    CHBTrace trace(&traceEvent);
+    if (data && m_listener) {
+        unsigned event = data[0] << 8;
+        event |= data[1];
+        if (m_eventCallback)
+            m_eventCallback(event, size - 2, data + 2);
+        if (!netReadySent) {
+            trace.info(textNetReadyWorkaround);
+            m_listener->onEvent(2, 0, 0);
+            netReadySent = 1;
+        }
+        switch (event) {
+        case 2:
+            switch (data[2]) {
+            case 0:
+                trace.info(textNetOn);
+                m_listener->onEvent(4, 3, data + 3);
+                break;
+            case 1:
+                trace.info(textNetOff);
+                m_listener->onEvent(5, 0, 0);
+                break;
+            case 3:
+                trace.info(textStart);
+                m_listener->onEvent(3, 0, 0);
+                break;
+            }
+            break;
+        case 4:
+            switch (data[2]) {
+            case 0:
+                m_listener->onEvent(7, 0, 0);
+                break;
+            case 1:
+                m_listener->onEvent(8, 0, 0);
+                break;
+            case 2:
+                m_listener->onEvent(6, 0, 0);
+                break;
+            }
+            break;
+        case 8:
+            m_nodeAddress = (data[2] << 8) + data[3];
+            m_listener->onNodeAddress(m_nodeAddress);
+            m_listener->onNodePosition(data[4]);
+            break;
+        case 32:
+            m_allocation[0] = data[2];
+            m_allocation[1] = data[3];
+            m_listener->onEvent(9, 2, data + 2);
+            break;
+        case 33:
+            m_listener->onAllocation(size - 2, data + 2);
+            break;
+        case 17:
+            m_listener->onEvent(15, size - 2, data + 2);
+            break;
+        case 18:
+            m_listener->onEvent(16, size - 2, data + 2);
+            break;
+        case 21:
+            m_listener->onEvent(17, data[3] + 2, data + 2);
+            break;
+        case 22: {
+            const unsigned char *cursor = data + 2;
+            unsigned deviceId = readWord(cursor);
+            unsigned fblock = *cursor++;
+            unsigned functionId = readWord(cursor);
+            unsigned operation = *cursor++;
+            unsigned length = readWord(cursor);
+            handleMostPacket(deviceId, fblock, functionId, operation, length, cursor);
+            break;
+        }
+        case 24:
+            trace.info(textNetReady);
+            m_listener->onEvent(2, 0, 0);
+            break;
+        case 25:
+            trace.info(textNetNotReady);
+            m_listener->onEvent(1, 0, 0);
+            break;
+        case 34:
+            m_listener->onEvent(24, 1, data + 3);
+            break;
+        default:
+            trace.warning(textUnknownEvent, event);
             break;
         }
     }

@@ -4846,6 +4846,7 @@ split src/MMI3GApplication/nav/CTtiFormatter_text.cc
 split src/MMI3GApplication/most/CHBWindowTableProperty_get.cc
 split src/MMI3GApplication/xaclib/xacNextFilteredPoi.c
 split src/MMI3GApplication/xaclib/xacSearchName.c
+split src/MMI3GApplication/xaclib/xacSearchTypedName.c
 split src/MMI3GApplication/xaclib/xacGridLayer.c
 split src/MMI3GApplication/xaclib/xacOpenDatabase.c
 split src/MMI3GApplication/xaclib/xacCorrectionTable.c
@@ -11097,6 +11098,7 @@ split src/MMI3GApplication/nav/keyCommand.cc
 split src/MMI3GApplication/nav/readConsoleLine.c
 split src/MMI3GApplication/nav/ringBufferRead.c
 split src/MMI3GApplication/nav/ringBufferReserve.c
+split src/MMI3GApplication/nav/ringBufferWrite.c
 split src/MMI3GApplication/nav/sortedInsert.c
 split src/MMI3GApplication/lwt/CAbbreviationList_head.cc
 split src/MMI3GApplication/nav/CSensorTelegramText.cc
@@ -11279,3 +11281,6 @@ split src/MMI3GApplication/nav/gra_iz_intersection.cc
 split src/MMI3GApplication/nav/gra_plot_sides.c
 split src/MMI3GApplication/nav/gra_plot_iz.c
 split src/MMI3GApplication/mapviewer/CG3DRenderer_texturedFaces.cc
+split src/MMI3GApplication/nav/scoutTreeImprove.cc
+split src/MMI3GApplication/navcore/scout/scoutReadBranch.cc
+split src/MMI3GApplication/nav/CGtmTourImport.cc

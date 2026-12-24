@@ -209,7 +209,7 @@ public:
     int m_request;
     int m_error;
     CGMappingTable m_mappingTable;
-    int m_loaderInfoReceived;
+    volatile int m_loaderInfoReceived;
     int m_mechanicalStatus;
     int m_mappingState;
     int m_commandState;

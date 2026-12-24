@@ -3998,19 +3998,6 @@ Parked functions, with the best attempt and what was ruled out:
   again. Ruled out: that local with and without `barWidth`/`barHeight`/`width` locals, an inline setter taking
   count, width and height (the constant is then loaded last), an inline `capCount()`. Open: a second use or set of the
   count that leaves no code.
-- Parked: `083ccc28` (`CGDriveFsmHandler::processCommand`, 1 instruction: the firmware pops the first trace's stack arguments before it loads
-  `m_loaderInfoReceived`, ours fills the branch's delay slot with the pop. Block and `do/while(0)` wrappers, getters by value and
-  reference, `switch`, and an `else` body ruled out).
-  Retry 881e: without `-fdelayed-branch` ours is the firmware's order (constant, pop, load, test), so the pop is not
-  flushed late: the firmware's delay-slot pass leaves the `bf` empty where ours takes the pop from before it. Ruled out:
-  an empty inline call before the test, flag helpers with a local, statement expressions, a block local, `true &&`.
-  Strings: `traceDebug` d_09cd9e9c, slots s_094f6700, idle s_094f66e0, processing s_094f66e8, last s_094f6750, true
-  s_094f6740, false s_094f6748.
-  A never-running loop before the test (6 lines), `do { } while (false)` around it and an `else return` form (4) too.
-  Retry 881ex: `__builtin_expect` on the test (0 and 1), an empty `asm` statement and a label before it leave the
-  same three lines. The pop is the pending stack adjust flushed at the branch and sched2 lifts it above the load, so
-  nothing written before the test sits between the two; the search that fills the slot from before the branch must be
-  stopped by something after the pop that leaves no code.
 
 - `08071a84` (`CHBProxyMux::proxy(name, known)`): the format string of the failed check and the index searched for in the other
   arm have separate stack slots (268 byte frame), ours share one (256); `known` is tested without `extu.b`, which only
@@ -5174,17 +5161,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - `08f1cc3c` (`CLwtPoiSearchManager::handleRequest`), 13 lines: the virtual-bit test of the member pointer is a plain `and #1` in the firmware, `xor`/`and` in ours. Ruled out: `!= 0`, `*this.*`, a copy of `this`.
 - `08f1d84c` (`CLwtPoiSearchManager::startSearch`), 395 instructions against 388: the same/sorted/change tests are separate branches in the firmware and joined in ours. Ruled out: `bool` flags, reordered condition.
 - `08f1dc1c` (`CLwtPoiSearchManager::startNameSearch`), 9 lines: the firmware loads the width into a scratch register and copies it. Ruled out: ternary forms, inline helper.
-- `08f1ee08` (`CLwtListRequest::prepare`), 2 instructions: the test of bit 7 of the 64-bit column flags is `and #1,r0; tst r0,r0`
-  with `subc`, ours has an `extu.b` between them (the `bool` of a 64-bit `x & 1`). Body: `int result = 0; CISLitColumns copy =
-  *columns; unsigned type = copy.m_type; copy.m_columns[type].m_text[0] = 0; int isSearching = 1; if (type == 7) { short i; for
-  (i = columns->m_type - 1; i >= 0; i--) if (columns->m_columns[i].m_text[0]) break; if (i >= 0) copy.m_type = i; else { result
-  = hasNumbers(getLwtLitAccess()->getColumnFlags()); isSearching = 0; } } else copy.m_type = type - 1; if (isSearching &&
-  m_pool->prepare(&copy, 1)) { unsigned long long types; if (m_pool->openResult(0, &copy, &types, 1, 0)) { unsigned long long
-  mask = 0; for (unsigned short bit = 7; bit <= 17; bit += 2) mask |= 1ULL << bit; if (types & mask) result = 1; else if
-  (types & 0xc00000) result = -1; } } return result;` with `hasNumbers` an inline of two returns on `flags >> 7 & 1`; a `goto`
-  to the return in place of the flag gives the same. Ruled out for the test: `?:` in place, `!= 0`, `== 1`, `% 2`, a mask
-  `1ULL << 7`, a signed parameter, a 64-bit local or helper for the bit (7 to 18 lines); every form with an `int` or `unsigned`
-  cast, local or helper folds the result to `and r0,r11` (12 lines).
 - `08f1ef58` (`CLwtListRequest::select`), 18 lines: register and order of -1 and the amount, order of the bases of the members at 3708 and 3738.
 - `08f1f168` (`CLwtListRequest::request`): as `08f19240`, the firmware copies the columns pointer before adding the offset at the second use.
 - `08f1f5a0` (`CLwtNameList::searchAll`), 118 instructions against 119: the firmware computes the base of the columns once per block and keeps the pool in a register.
@@ -5563,14 +5539,6 @@ Differences are the number of instructions of the best draft that differ. The fl
   or `m_reader = s_noReader` behind `m_extras` or `m_triangleState` (the loads move down with it, a local kept that long takes
   `r8`), a `const` local, the two words assigned one by one.
 
-- `09250bbc` (`CGdbRouteTileElements::hasGap`): 2 lines, the last test is `bf` to the shared return with `mov #0,r0` after it, ours
-  `bt.s` with `mov #0,r0` in the slot and `mov #1,r0` behind. Body: `m_linesOffset && index + 1 < m_numberOfLines`, the line and
-  the next one, `line->getEnd() < next->m_first` returns 1, either line without points returns 0, then `getPoint(line->m_firstPoint
-  + line->m_to - 1, ...)`, `getPoint(next->m_firstPoint, ...)` and the two points compared. The firmware's `bf` has no slot because
-  reorg looked at the branch target first and found its `mov #1,r0` already done by the slot of the x test; ours looks at the
-  fall-through first, so the y test is predicted the other way. Ruled out: `?:`, nested ifs, `==` and `!=` helpers with one or two
-  returns, a result preset to 1 or 0, an `else` chain with one result variable, early returns throughout, mixes of constant and
-  variable returns. `__builtin_expect` either way on either test changes nothing, so it is not the prediction of these two branches.
 - `09251d10` (`CGdbTileGeometry::findNearestNode`): 10 of 486; the clamp's low value sits in `r3` instead of `r2` and one store
   moves. Ruled out: min/max helpers by value and by reference, `?:` clamps.
 
@@ -5879,22 +5847,11 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
 - `CNavTelegramWriter` 09387980, 9 of 300: the first character of the loop is loaded to r1 and copied, the one at its end to r3; the source gives the reverse
 - `serializeMessage` (`09387b64`), 43 of 524, registers only: the message and the offset swap r8 and r10, and the head
   pointer is in r2 instead of r1. Ruled out: no local for the identifier, the offset set late, `buffer[0]` first.
-- `093895cc` (ring buffer: finish a write), 3 of 236 with `buffer->m_writeIndex = next; if (buffer->m_callback) { ... } return 0;`
-  (draft `nav935b-parked/ringBufferWrite.c`): the firmware has `mov #0,r0` twice, in the slot of the callback test and behind the
-  call, and the store of the index ahead of the test; ours has one `mov #0,r0` at the shared end and the store in the slot. With
-  `if (!buffer->m_callback) return 0; else { ... } return 0;` ours has both zeros (4 lines), but the first one stands at the head
-  of the block and is taken into the slot of the branch before it. Ruled out: a result variable set behind the store, a local
-  for the callback, `do { } while (0)`, `return 0` in both arms, locals for the three arguments.
 - `09389800` (navigation database mutex): the second pool lookup keeps the pool in `r0` and puts the 0x18f18 offset in `r1`; ours swaps them. Tried getters, locals, a nested struct and both forms of the conditional.
 - `CLwtDetailsWriter::select` (`0938b124`), 81 of 496, registers only: the index of each appended detail is in r1 and its
   pointer in r2 in the first group, the other way round in the later ones; ours is the reverse everywhere. Ruled out:
   a named index, a target pointer, reference and template parameters, a nested struct, `m_amount++` in the index.
 - `CMostScreens::showPage` 0938d27c, 7 of 800: the search loop's end jumps to the error without a second test of the found screen; `return 0` after the loop puts the result in r2 instead of r3
-- `readComment` 0938e200, 1 line: the branch behind `getKind() == Positions` is a plain `bf` to the loop head with `mov r14,r9` (the
-  address of the comment stream) behind it, ours takes that move into the slot (`bf.s`). `r9` is dead at the loop head in both, so
-  the firmware's reorg saw something else there. The draft is `drafts/nav935c/routeFileReader.cc`. Ruled out: `!=` with
-  `continue`, a `switch`, a reference for `getStream()`, `textSize != 0` and `> 0`, the size test both ways round, the order of the
-  two updates. `__builtin_expect` either way and a helper with two returns for the kind test change nothing.
 - `readTwids` 0938e450, 31 of 448: the `return 0` block of the outer loop stands before the error blocks at the end
 - `CTaggedBlock::read` 0938e690, 10 of 236: r10 and r11 swapped between the tag and the address of `getAvailable`; the warning's arguments load r6 before r7. Draft `out/parked/CTaggedBlock.cc`
 - `0935d85c` (`CGMapRouteScroller::distanceBetween`): one line: the type compare is `cmp/eq r3,r1` in the firmware, `r1,r3` in
@@ -5940,11 +5897,8 @@ centre coordinates are locals and the first argument is `int isActive; if (m_isA
   already on the path stays inside the loop (`bf.s; add #1; add #-1`), ours moves it behind the loop, and the entry test of the
   next loop has no slot stolen. Nearest: `return none()` with a helper of `for (;;) return 0;`. Ruled out: inline helper with a
   flag, `goto`, nesting the rest, `do {} while (0)`. The draft `scoutWaySearch_searchWay.cc` (hmileft) needs `CSearchWay::isForward` and other members that `scoutWaySearch.cc` in the tree does not have yet.
-- `08239958` (improve all scout nodes): 4 instructions; the next node is loaded to r0, tested, and copied to r8 in the slot.
-  Ruled out: `for`, `while`, `do`, a separate next variable, assignment in the condition. `for (;;) { ...; next = node->m_next; if (!next) break; node = next; }` behind an entry test gives the copy, but the next node in r4 (copy preference of the node to the first argument) and `bt; bra` at the end. Draft: `out/drafts/scoutTreeImprove.cc`.
 - `08226c30` (way flag reader, append): 17 instructions; `tst r12,r12` stays before each loop and one zero serves both entry tests.
   Ruled out: types and copies of the flag, `-fno-gcse`, `-fno-thread-jumps`, an inline append.
-- `0822fda0` (tour import): 2 instructions; `message.m_value = 0` has its own zero, ours takes `result`'s. Ruled out: types, `set()` inline. cse makes the result the canonical zero because it lives longest; with `isSent = 0` behind the store, or the send as one expression, the zero of `m_id` is taken instead, gets r10 and the request is spilled. Also ruled out: an own zero variable, the value as the send priority, a second `if (isSent)`, an early return. Draft: `out/drafts/CGtmTourVisibility.cc`.
 - `0822fec0` (delete tours): 97 lines; the firmware keeps the target name (`@(3188) + 4`) in r11 and loads the trace function per call.
 - `08236158` (`CNdlLoader::openDatabases`): 6 instructions; `error = 0` takes r0 ahead of the loader thread's address. Ruled out:
   both orders of the locals, a getter, the database as a local.
@@ -5954,25 +5908,18 @@ centre coordinates are locals and the first argument is `int isActive; if (m_isA
   the type test addresses the frame while the rest goes through a branch pointer. Settled: `(isForward != 0) & (next != way)` in an
   `if (... != 0)`, `limit > type`, an `int` best level, a branch pointer in the first loop. Ruled out: a joined read test (then the whole
   address is reduced), getters, `bool` failure flag, launders of the flag (it gets a register).
-- `0824a030` (`scoutReadBranch`, a scout branch from a crossing): 4 instructions; `mov #1,r0` fills two `bf.s` slots ours leaves empty,
-  and `crossing->m_length` is loaded before the part's length. Settled: the reverse bit as one `if (cond ? a : b)` with an inline
-  `if (x == 1) return 1; return 0;`. Ruled out: `__builtin_expect`, operand order, helpers for the link and the cost. The constant 1 of both arms is a reload register (`link |= 1` keeps the constant up to reload); the firmware takes r0 in both arms, ours r0 then r1, and only with r0 in the second arm is the first slot filled. Also ruled out: the bit as one value ored in behind both arms, a shared bit variable, the compared value as the bit. Draft: `out/drafts/scoutReadBranch.cc` with `scoutRoadLink.h` (belongs in `navcore/scout`).
 - `0827eb98` (`xacFillPoiTables`, xac_dbm.c), 18 of 490 differ: GCSE hoists the zero of the version 7 letter and brand fields into `r10`; the firmware reloads `mov #0,r1` at each store. Everything else follows from the rotated reload registers. Ruled out: order of the zero stores, `!= 5` return first, shared zero variables, laundered zeros.
 - `082802e0` (`xacGetAreaNames`), 56 of 396 differ: the walked `data` pointer gets `r12` and the pointer to the area bits `r11`, the firmware has them the other way round, and the first `goto found` does not share the inner loop's `bra`. Needed so far: laundered pointers to the two bit counts, `length` reused as the result. Ruled out: separate chunk pointer, extra references to `data`, declaration order.
 - `08275ac8` (`xacFindRegion`, C++ in the xaclib): 261 of 466 instructions differ, almost all by register. The first
   corner is in r3 where the firmware has r4, and the bitmap pointer holds a register where the firmware spills it
   at 52. Tried without effect: declaration order, conditional expressions for the clipping, a separate header pointer,
   the order of the rounded ends.
-- `082837ac` (`xacSearchTypedName`, sibling of `xacSearchName.c`), 1 of 480 differs: the branch on the name kind (`name & 0xc0000000`) has its delay slot filled with the following `type > -1` compare; the firmware leaves the slot empty. Ruled out: `&&`/`||` forms, inline kind test, `switch`, `__builtin_expect`, empty asm between the two tests (that moves the reload of the name or the register of the type). These are two separate differences: the literal pool sits one barrier earlier in the firmware (its length estimate ahead of the pool is at least 2 bytes larger; an `__asm__("")` ahead of the version test moves it and leaves only the slot), and the slot. The `.mach` dump gives the kind branch 51.2% and the others 50%. A bare `__asm__("")` between the two tests gives pool and slot but stops reload_combine from turning the name's frame address into `@(r0,r14)`. Also ruled out: `return -1` in place of the shared label, `-fno-builtin`. Draft: `out/drafts/xacSearchTypedName.c` (worktree `t3-d0674d92-148e829d7c5f3efc`).
 - `08284240` (`xacGetPoiLinks`), 20 of 880 instructions differ: the pointer to the local tables struct is spilled in the firmware and the base `tables + 124` of the version 5 branch has `r13`, `tables + 64` has `r7` (ours `r4`). Needs two launders of the pointer so far, one of them after the links assertion. Ruled out: extra assertions, order of the offset, last and count computations, loop forms, split of the packed data reads.
 - `08241b3c` (`scoutJoinTraffic`), 29 of 570 instructions differ with the lead search in an inline helper: the exits ahead of the loop go to the `tst` of the cost instead of past it. Without the helper, with an empty asm behind the loop, the exits and registers fit, but the comparison of `m_previousLink` with the spilled `link` takes `r6` as a reload register (the firmware `r5`), which rotates every later reload. The kind of the lead is read again from `leads + 72 + index` in the `switch`; only a volatile read gave that so far. Ruled out: `-fno-gcse`, field and local types, order of the comparison operands, a found flag, the link test in an inline function.
 
 
-MOST IPC decoder (`src/MMI3GApplication/most/CHBIpcDecoder.cc`), three members left:
+MOST IPC decoder (`src/MMI3GApplication/most/CHBIpcDecoder.cc`), two members left:
 
-- `093c7f90` `decodeEvent`: 3 halfwords. In the last case, the call of `093719e8`, the length `data[8] << 8 | data[9]` ends in the
-  register of the low byte and `extu.b r7,r7` comes two loads earlier. The event is `unsigned event = data[0] << 8; event |= data[1];`.
-  Ruled out: operand orders, `+`, a helper for the two bytes, `int`, `unsigned` and `short` parameters. Also: 16-bit casts of the whole or of either half (no change or an `extu.w`), the low byte first (the loads change order), `makeWord(high, low)` returning `low | high << 8` with any parameter type (20 bytes more).
 - `093c7d7c` `send`: 44 lines. The firmware loads both address bytes ahead of forming the field pointers, and 5 field pointers
   swap registers. The allocation is not a `malloc` the compiler knows (byte 1 is loaded again after the store of byte 0).
   Ruled out: the address as a local of any type, both comparison orders, order of the locals.
