@@ -10,7 +10,7 @@ template <> void CHBList<SGBrunnelRoute>::insert(int index, int count, const SGB
 
 CG3DBrunnel::CG3DBrunnel(int layer, int level, unsigned long long tile, int element, int options, SGBrunnelOffset offset, unsigned char width,
     SGBrunnelStrip strip, const CGGRLineStyle *style)
-    : m_124(layer), m_128(0)
+    : m_heightSource((const CGBrunnelHeightSource *)layer), m_isHeightMissing(0)
 {
     SGBrunnelEdge edge;
     edge.m_segment = new CGBrunnelRouteSegment(level, tile, element, options, offset, width, strip, style);

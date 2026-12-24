@@ -183,9 +183,26 @@ public:
     CGBrunnelHeightList();
     ~CGBrunnelHeightList();
     CGBrunnelHeightList &operator=(const CGBrunnelHeightList &other) __asm__("FUN_081152c8");
+    float &operator[](int index) __asm__("FUN_081139e0");
+    void insert(int index, int count, const float *values) __asm__("FUN_08120f3c");
+    void append(const float &value) { insert(m_count, 1, &value); }
 
 private:
-    int m_0[4];
+    int m_count;
+    int m_4[3];
+};
+
+struct SGBrunnelPlace {
+    SGBrunnelPlace(float x, float y) : m_x(x), m_y(y) {}
+
+    float m_x;
+    float m_y;
+};
+
+class CGBrunnelHeightSource {
+public:
+    virtual ~CGBrunnelHeightSource();
+    virtual int heightAt(const SGBrunnelPlace &position, float &height, SGBrunnelNamingHint &hint) const;
 };
 
 struct SGBrunnelRoute {
@@ -396,6 +413,7 @@ private:
     void collectKnots(int from, CGBrunnelIndexList &knots, SGBrunnelEdge edge) __asm__("FUN_092dd3f8");
     SGBrunnelRoute &route(CGBrunnelIndexList &knots, int index) { return m_routes[knots[index]]; }
     void interpolateHeights(CGBrunnelIndexList &knots) __asm__("FUN_092dc7a8");
+    void updateHeight(int knot, int zoom, int unused, float scale, CGBrunnelIndexList &found, CGBrunnelIndexList &missing) __asm__("FUN_092dd678");
     int isConnected(CHBList<SGBrunnelVertex> &points, int options) __asm__("FUN_092dd05c");
     int containsEnds(CHBList<SGBrunnelVertex> &points) const
     {
@@ -414,8 +432,8 @@ private:
     SGBrunnelBounds m_bounds;
     CHBList<SGBrunnelRoute> m_routes;
     CHBList<SGBrunnelEdge> m_segments;
-    int m_124;
-    int m_128;
+    const CGBrunnelHeightSource *m_heightSource;
+    int m_isHeightMissing;
 };
 
 class CGBrunnelPointers {
