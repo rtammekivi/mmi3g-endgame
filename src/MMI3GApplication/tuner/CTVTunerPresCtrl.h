@@ -583,7 +583,7 @@ public:
     void responseStopAutostore() __asm__("FUN_089b350c");
     void processAutostoreStatus() __asm__("FUN_089b3594");
     void processEvent(const CTVTunerEvent &event) __asm__("FUN_089b5260");
-    int toResult(const int &status) __asm__("FUN_089b5ddc");
+    int convertVideoFormat(const int &status) __asm__("FUN_089b5ddc");
     void stopVideo() __asm__("FUN_089b22c4");
 
 private:
