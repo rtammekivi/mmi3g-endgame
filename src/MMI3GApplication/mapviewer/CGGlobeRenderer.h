@@ -780,7 +780,8 @@ public:
     float polygonArea(const SGPolygonVertex *polygon) const __asm__("FUN_0931cd08");
 
 protected:
-    int m_4[5];
+    int m_4[4];
+    SGGlobeStyle *m_style;
     CGGlobeLoader *m_loader;
     int m_28[104];
     SGGlobeContext m_context;
@@ -855,8 +856,13 @@ public:
     ~CGGlobeTileList();
     int count() const { return m_count; }
     CGGRTile *&operator[](int index) __asm__("FUN_092d4900");
+    void clear() { resize(0, 0); }
+    void append(CGGRTile *const &tile) { insert(m_count, 1, &tile); }
 
 private:
+    void resize(int count, CGGRTile *const &tile) __asm__("FUN_09317cd0");
+    void insert(int index, int count, CGGRTile *const *tiles) __asm__("FUN_092d51e0");
+
     int m_count;
     int m_4[3];
 };
