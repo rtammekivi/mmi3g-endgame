@@ -49,13 +49,13 @@ void CG3DRenderer::drawTerrain()
         glDisable(GL_LIGHTING);
     for (int i = 0; i < m_grid.count(); i++) {
         SG3DTile &tile = m_tiles[i];
-        if (m_5112 || tile.isLoaded()) {
+        if (m_isDrawingUnloaded || tile.isLoaded()) {
             trace.info(textTilesDrawn, drawn);
             drawn++;
             int isCoarse = m_isCoarse;
             if (tile.m_28 == -1)
                 continue;
-            if (m_buffered.m_surface) {
+            if (m_buffered) {
                 glBindTexture(GL_TEXTURE_2D, m_4420);
             } else {
                 int stripe = 0;
@@ -64,14 +64,14 @@ void CG3DRenderer::drawTerrain()
                     int columns = m_grid.columns();
                     stripe = wrap(tile.m_cell.m_x, columns) / (columns / stripeCount);
                 }
-                int texture = (m_3972[2] + 1) * stripe;
+                int texture = (m_lastLevel + 1) * stripe;
                 if (tile.m_textureState == 1) {
-                    glBindTexture(GL_TEXTURE_2D, m_ids[texture + m_3972[1]]);
+                    glBindTexture(GL_TEXTURE_2D, m_ids[texture + m_firstLevel]);
                     setTextureParameter(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
                 } else if (tile.m_textureState == 2) {
                     glBindTexture(GL_TEXTURE_2D, m_ids[texture]);
                     setTextureParameter(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-                } else if (m_3972[0]) {
+                } else if (m_hasLevels) {
                     glBindTexture(GL_TEXTURE_2D, m_ids[texture + tile.m_60]);
                 } else {
                     glBindTexture(GL_TEXTURE_2D, m_ids[texture]);

@@ -125,7 +125,7 @@ struct SG3DVertex {
 struct SG3DTile {
     enum { Loaded = 1, Visible = 2, Hidden = 4, Locked = 16, Changed = 32 };
 
-    SG3DTile() {}
+    SG3DTile() : m_position(0, 0) {}
     ~SG3DTile() {}
     SG3DTile &operator=(const SG3DTile &other)
     {
@@ -174,6 +174,8 @@ public:
 
 class CG3DTextureIds {
 public:
+    CG3DTextureIds();
+    void resize(int count, const unsigned &id) __asm__("FUN_0814b1e0");
     ~CG3DTextureIds();
     int count() const { return m_count; }
     unsigned &operator[](int index) __asm__("FUN_0806baf8");
@@ -285,6 +287,9 @@ public:
 
 class CG3DVertexCounts {
 public:
+    CG3DVertexCounts();
+    void reserve(int count) __asm__("FUN_0816950c");
+    void resize(int count, const float &value) __asm__("FUN_0855f058");
     ~CG3DVertexCounts();
     int count() const { return m_count; }
     float &operator[](int index) __asm__("FUN_081139e0");
@@ -296,15 +301,13 @@ private:
 
 class CG3DIndices {
 public:
+    CG3DIndices(unsigned size);
     ~CG3DIndices() { operator delete(m_data); }
 
 private:
     void *m_data;
 };
 
-struct SG3DSurface {
-    int m_surface;
-};
 
 struct SG3DPlane {
     SG3DPlane() : m_distance(0) {}
@@ -347,6 +350,12 @@ struct SG3DHint {
     signed char m_level;
 };
 
+struct SG3DViewChanges {
+    SG3DViewChanges() : m_flags(0) {}
+
+    unsigned m_flags;
+};
+
 struct SG3DHeightVertex {
     int m_0[5];
     float m_x;
@@ -356,14 +365,16 @@ struct SG3DHeightVertex {
 
 class CG3DModelView {
 public:
+    CG3DModelView(void *mutex);
     ~CG3DModelView();
     void close() __asm__("FUN_09321094");
 
 private:
-    int m_0[2];
+    int m_0;
 };
 
 struct SG3DGrid {
+    SG3DGrid(int columns, int rows) : m_columns(columns), m_rows(rows) {}
     void set(int columns, int rows)
     {
         m_columns = columns;
@@ -378,6 +389,7 @@ struct SG3DGrid {
 };
 
 struct SG3DHeights {
+    SG3DHeights(const SG3DPoint &size, int cellSize);
     ~SG3DHeights();
     int isValid(const SG3DMeshIndex &index) const __asm__("FUN_093535c4");
     void prepare(const SG3DMeshIndex &index) __asm__("FUN_09353640");
@@ -396,8 +408,9 @@ struct SG3DNamingRequest;
 
 class CG3DRenderer : public CGGlobeRendererBase, public CGGlobeListener {
 public:
-    CG3DRenderer(CGImageFactory *factory, CGAGLQnx *graphics, void *images, int unknown, CGSurfaceQnx *device, CGSurfaceQnx *painter,
-        CGSurfaceQnx *listener, const CHBList<int> *configurations, CGSurfaceQnx *owner);
+    CG3DRenderer(CGImageFactory *factory, void *bufferMutex, CGAGLQnx *graphics, void *images, int bufferKind, int unknown, CGSurfaceQnx *device,
+        SGGlobeTarget *target, CGSurfaceQnx *painter, CGSurfaceQnx *listener, const CHBList<int> *configurations, CGSurfaceQnx *owner,
+        int textureLength, int stripeCount, int isDrawingUnloaded);
     virtual ~CG3DRenderer();
     virtual int scroll(const SGGlobeVector &distance);
     virtual void scroll(const SGGlobePoint &distance, float &height) __asm__("FUN_092f5d78");
@@ -490,7 +503,7 @@ private:
     SG3DGrid m_grid;
     SGGlobePosition m_stripeSize;
     CG3DTileList m_tiles;
-    int m_3492;
+    float m_3492;
     float m_scaledHeight;
     CG3DCamera *m_projection;
     CGGlobeCamera m_camera;
@@ -508,30 +521,33 @@ private:
     int m_viewScale;
     unsigned m_shadowTexture;
     CG3DMeshSource *m_meshSource;
-    int m_3880;
-    int m_isRectChanged;
-    int m_3888[2];
-    CGGlobeBufferedRect m_bufferedRect;
+    SGGlobeRectState m_rectState;
     int m_3912;
     CG3DTerrain *m_terrain;
     float m_lightX;
     float m_lightY;
     float m_lightZ;
-    int m_3932[3];
+    float m_lightW;
+    int m_cornerCount;
+    int m_borderCount;
     int m_buffer;
     int m_fogKind;
     int m_hasBuffer;
-    int m_3956[2];
+    float m_3956;
+    float m_3960;
     SGGlobeTarget *m_device;
     int m_isPerspective;
-    int m_3972[3];
+    int m_hasLevels;
+    int m_firstLevel;
+    int m_lastLevel;
     SGGlobeLayers m_layers;
     int m_4200[16];
     SGGlobeTarget m_target;
-    SG3DSurface m_buffered;
+    int m_buffered;
     int m_4420;
     CG3DIndices m_indices;
-    int m_4428[2];
+    int m_4428;
+    int m_4432;
     float m_heightFactor;
     int m_isStreamed;
     int m_fogTexture;
@@ -539,19 +555,22 @@ private:
     SG3DHeights m_heights;
     int m_isCoarse;
     CG3DModelView m_modelView;
+    void *m_bufferMutex;
     CGSyncMutex m_mutex;
     int m_4524;
     CG3DFrustum m_frustum;
     float m_5088;
-    int m_5092;
+    int m_bufferKind;
     int m_isFlat;
     int m_isDrawing;
     int m_isImageListChanged;
     int m_stripeCount;
-    int m_5112;
+    int m_isDrawingUnloaded;
     float m_heightScale;
     float m_nextHeightScale;
     float m_tunnelHeight;
+    int m_5128;
+    SG3DViewChanges m_viewChanges;
 };
 
 #endif

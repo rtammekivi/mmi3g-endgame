@@ -10982,3 +10982,4 @@ split src/MMI3GApplication/mapviewer/CG3DRenderer_visibleArea.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnelSegment_layers.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_doNaming.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_doNaming.cc
+split src/MMI3GApplication/mapviewer/CG3DRenderer_ctor.cc
