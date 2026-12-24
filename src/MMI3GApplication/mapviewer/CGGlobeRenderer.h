@@ -52,8 +52,8 @@ public:
     virtual void unused17();
     virtual void loadMatrix(const float *matrix);
     virtual void unused19();
-    virtual void unused20();
-    virtual void unused21();
+    virtual void popMatrix();
+    virtual void pushMatrix();
     virtual void unused22();
     virtual void unused23();
     virtual void translate(float x, float y, float z);
@@ -607,8 +607,8 @@ public:
     virtual void unused53();
     virtual void unused54();
     virtual void unused55();
-    virtual void unused56();
-    virtual void unused57();
+    virtual void renderTemporaryIcons(SGGlobeStyles *styles);
+    virtual void draw3DCarsor(SGGlobeStyles *styles, float x, float y, int isOffscreen);
     virtual void unused58();
     virtual void unused59();
     virtual void unused60();
@@ -652,7 +652,8 @@ protected:
     int m_476[24];
     CGTextureManager *m_textures;
     CGGlobeTunnels *m_tunnels;
-    int m_580[2];
+    int m_redrawDelay;
+    int m_584;
     CGGlobeModels *m_models;
     int m_592;
     int m_hasTint;

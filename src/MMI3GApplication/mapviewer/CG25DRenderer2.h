@@ -27,6 +27,7 @@ public:
     CG25DHighlight(int kind);
     ~CG25DHighlight();
     void release() __asm__("FUN_09326840");
+    void draw() __asm__("FUN_09326d54");
 
 private:
     int m_0[12];
@@ -83,6 +84,7 @@ public:
     void beginMapDrawing() __asm__("FUN_093070a4");
     void beginModelDrawing(const SGGlobeStyle *style) __asm__("FUN_09307cd4");
     void drawTexturedFaces() __asm__("FUN_093099c0");
+    void finishRender() __asm__("FUN_09309d6c");
     void endMapDrawing() __asm__("FUN_09307380");
     void releaseSurface() __asm__("FUN_09306fe0");
     void createSurface(const CScreenSize &size) __asm__("FUN_09307b70");
@@ -125,6 +127,13 @@ private:
         }
         return m_context.surface();
     }
+    void beginScreen()
+    {
+        m_context.surface()->m_target.lock();
+        m_context.graphics()->makeCurrent(m_context.surface());
+        CScreenRect viewport(nullScreenPoint, m_context.surface()->size());
+        m_context.graphics()->setViewport(m_context.surface(), viewport);
+    }
     CScreenPoint viewOffset() const { return CScreenPoint((int)m_camera.viewMatrix()[2], (int)m_camera.viewMatrix()[5]); }
 
     int m_824;
@@ -142,7 +151,7 @@ private:
     float m_3548;
     float m_skyScale;
     CGGlobeCamera m_camera;
-    int m_3832;
+    int m_isFinished;
     CG25DImageInstanceGroup *m_group;
     CG2DGroupMap m_groups;
     int m_3880;
