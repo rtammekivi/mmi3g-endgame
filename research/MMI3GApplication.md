@@ -5199,6 +5199,11 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   `and`.
 - `08f14fc4` (`CLwtCountryDetails::fillResult`), 2 lines: the firmware loads the lower edge of the area before it stores the x position. Ruled out: operand order, locals for either edge, inline helper for the centre.
 - `08f1519c` (`CLwtCountryDetails::splitFields`), 7 lines: the firmware reads the first character between the stores of the four field pointers and keeps it in one register. Ruled out: a `char` local, `for` in place of `while`, reading it before the pointers.
+  Draft `out/drafts/08f1519c.cc` (7 lines, loop test `isBoth(*text != 0, count <= 3)`). The character has r2 because it is read while the address chain
+  of the stores holds r1: `char c = *text;` behind `fields[0] = ...`, `c` in the outer test and `c = *text` at the end of the body gives the entry
+  exactly (`out/drafts/08f1519c_early.cc`, 9 lines), but then the skip loop reads its first character again. Ruled out with it: the skip loop on `c`
+  (`c = *++text`, or an `if` on `c` ahead of a `do` or pre-increment loop: the two tests merge into `negc`/`and`), the assignment inside the outer
+  condition (the early read is dropped), a hand-rotated `if`/`do`/`while`.
 - `08f15c28` (`CLwtCountryDetails::findByAbbreviation`), 2 lines: `mov r10,r4` comes before the store of the column type in the last call. Ruled out: a local or reference for the columns, comma expression, `return` in the branch.
 - `08f11150` (`CLwtTryBestMatchPlus::splitHouseNumber`), 220 instructions against 221: the firmware sign-extends the saved separator (`exts.b r8,r8`) before the second copy and gives it r8. Ruled out: `unsigned char`, `int` and `short` separator, loop over a character local.
 - `08f10e18` (`CLwtTryBestMatchPlus::resolveHouseNumber`), 2 instructions: the final `isFound = 1` uses r1 in the firmware, r2 in ours. Ruled out: order of the locals, `bool`, comparison forms.
@@ -5582,8 +5587,6 @@ Differences are the number of instructions of the best draft that differ. The fl
 
 ## Map tiles (0x9254000-0x926ffff, `mapviewer/`)
 
-- `09262fe8` (`CGTile::CGTile`): 3 lines, the firmware stores the origin's y in `m_bounds` before x goes to the
-  temporary point. Ruled out: member and temporary store orders, references, separate x and y locals.
 - `0926a54c` (`CGMapStyleStreet::nameOffset`: anchor `if` chain, 16 the
   text's bottom, 24 half the line width, 40 offset plus half the line width, 32 the offset): in the third case the halved width is
   computed in `r0` instead of `r1`. Ruled out: named widths and offsets, a shared local, inline helpers.
