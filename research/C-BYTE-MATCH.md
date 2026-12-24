@@ -11654,3 +11654,8 @@ test: the call result went into the same variable (`ret = f(); if (ret == 0) ret
 - **A helper's spilled `svc` slot before its other parameters' slots** means it uses the parameter itself: a local
   `s = svc` gets a later slot. When only two callee-saved registers are swapped, one result variable shared by all list
   calls (instead of a second local) raises its priority (libscp_core StoreFileCallback).
+- **`switch` on a call result with `cmp/hs #1` and a loop test `or state,ret; tst`** next to stores that sched2 keeps
+  apart from the `int` ones: the state is an `enum` (its own alias set) and `ret` an `unsigned int` (libscp_core
+  LoadFileCallback).
+- **`tst ret; movt; neg; and rX` on a list pointer** is `if (ret != 0) it = NULL;` at the end of a `while (it != NULL)`
+  body. One long branch that skips a final `if (ret != 0)` test means the test is inside that `else`.

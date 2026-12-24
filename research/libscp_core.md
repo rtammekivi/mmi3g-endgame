@@ -230,7 +230,6 @@ Patterns: a shared zero between `ret` and a loop index is `i = ret;` with the gu
 
 ## Fifteenth pass (mid)
 
-- `FUN_00028ae4` (`0x28ae4`, `sSCFService_LoadFileCallback`): ours/original 2416/2339 insns, 202 diff blocks; Ghidra-shaped draft, 77 insns long (30 gotos and copied cleanup tails).
 - `sISCore_CBCheck` (`0x2de60`): ours/original 688/694 insns, 116 diff blocks; Ghidra-shaped draft, callee-saved register assignment and delay-slot fills differ.
 
 ## Sixteenth pass A
