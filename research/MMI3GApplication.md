@@ -4764,9 +4764,6 @@ Differences are the number of instructions of the best draft that differ.
 - `CGMapLaneRecommendation::laneImage` (08d05088), registers only: the lane type and the image swap r3/r7. The image id is an int that also counts
   the type loop, the lane is a `* const` parameter, the types 128 and 129 give the two line images. Tried: the type as int, byte,
   const, before the switch, read again from the lane, a `do` loop.
-- `CGMapLaneRecommendation::project` (08d05160), 7 lines, float registers: `x *= 1/65536; y *= 1/65536` in two steps, `y` as the sum and
-  `x -= centre` before the offset give the original order, but the sum belongs in the register of the converted distance.
-  Tried: the sum as its own variable, one expression, a conversion helper.
 - `operator-(CGPixel, CGPixel)` (08d0ba98) and `operator+(CGVector, CGVector)` (08d0f2f0), registers: the return slot in r2 is copied
   to r0 first and `b` is loaded before `a`. Tried: locals, members, a named result, the sums in the constructor body, const
   references, a destructor, a copy constructor, swapped operands.

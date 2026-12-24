@@ -21,6 +21,25 @@ static inline void appendVertex(CHBList<CGLaneVertex> &vertices, const CGLaneVer
     vertices.insert(vertices.count(), 1, &vertex);
 }
 
+void CGMapLaneRecommendation::project(CGLanePoint *point, const CGLaneSpacing &spacing) const
+{
+    if (spacing.m_distance) {
+        int horizon = 10;
+        float x = point->m_x;
+        x *= 1.0f / 65536;
+        float y = point->m_y;
+        y *= 1.0f / 65536;
+        if (m_shapeStyle)
+            horizon = m_shapeStyle->m_horizon;
+        float centre = spacing.m_vanishingX * (1.0f / 65536);
+        float depth = spacing.m_distance;
+        depth += y;
+        x -= centre;
+        depth -= horizon;
+        point->m_x = (int)((depth * x / spacing.m_distance + centre) * 65536.0f);
+    }
+}
+
 void CGMapLaneRecommendation::buildShape(CGLaneShape *shape, const CGLaneFigure &figure, const CGLaneSpacing &spacing,
                                          const CGLaneElement &element, int x) const
 {
