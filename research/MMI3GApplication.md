@@ -5876,11 +5876,6 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
   pointer in r2 in the first group, the other way round in the later ones; ours is the reverse everywhere. Ruled out:
   a named index, a target pointer, reference and template parameters, a nested struct, `m_amount++` in the index.
 - `CMostScreens::showPage` 0938d27c, 7 of 800: the search loop's end jumps to the error without a second test of the found screen; `return 0` after the loop puts the result in r2 instead of r3
-- `readComment` 0938e200, 1 line: the branch behind `getKind() == Positions` is a plain `bf` to the loop head with `mov r14,r9` (the
-  address of the comment stream) behind it, ours takes that move into the slot (`bf.s`). `r9` is dead at the loop head in both, so
-  the firmware's reorg saw something else there. The draft is `drafts/nav935c/routeFileReader.cc`. Ruled out: `!=` with
-  `continue`, a `switch`, a reference for `getStream()`, `textSize != 0` and `> 0`, the size test both ways round, the order of the
-  two updates. `__builtin_expect` either way and a helper with two returns for the kind test change nothing.
 - `readTwids` 0938e450, 31 of 448: the `return 0` block of the outer loop stands before the error blocks at the end
 - `CTaggedBlock::read` 0938e690, 10 of 236: r10 and r11 swapped between the tag and the address of `getAvailable`; the warning's arguments load r6 before r7. Draft `out/parked/CTaggedBlock.cc`
 - `0935d85c` (`CGMapRouteScroller::distanceBetween`): one line: the type compare is `cmp/eq r3,r1` in the firmware, `r1,r3` in
