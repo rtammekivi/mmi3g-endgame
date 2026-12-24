@@ -155,9 +155,11 @@ extern "C" int atomic_set(unsigned *flags, unsigned bits) __asm__("FUN_08049e6c"
 extern "C" int atomic_clr(unsigned *flags, unsigned bits) __asm__("FUN_0804b36c");
 
 struct SGGlobeTile {
-    enum { Pending = 2, Hidden = 4, Locked = 16 };
+    enum { Visible = 1, Pending = 2, Hidden = 4, Locked = 16, Uploaded = 32 };
 
+    int isVisible() const { return m_flags & 1; }
     int isLocked() const { return m_flags >> 4 & 1; }
+    int hasVertices() const { return m_flags >> 5 & 1; }
     void setFlags(unsigned flags) { atomic_set(&m_flags, flags); }
     void clearFlags(unsigned flags) { atomic_clr(&m_flags, flags); }
 
@@ -169,7 +171,8 @@ struct SGGlobeTile {
     signed char m_26[2];
     int m_vertexCount;
     void *m_vertices;
-    int m_36[3];
+    unsigned m_vertexOffset;
+    int m_40[2];
     int m_level;
     int m_52;
     signed char m_isChanged;
@@ -804,6 +807,11 @@ public:
     void setLight() __asm__("FUN_092e1c38");
     void updateVisibleArea(float distance, float bottom, float top, float near, float far, float height) __asm__("FUN_092e3c98");
     float switchRenderToScreen() __asm__("FUN_092e3efc");
+    void triangulate(SGGlobeTile *tile) __asm__("FUN_092e2b1c");
+    void doTriangulation(const CHBList<SGGlobeTile *> &tiles, int isForced) __asm__("FUN_092e775c");
+    void bindBuffer();
+    void unbindBuffer();
+    void upload(SGGlobeTile *tile);
     void drawModels() __asm__("FUN_092e38ec");
     void prepareSurface() __asm__("FUN_092e07e4");
     void createTextures() __asm__("FUN_092e2564");
@@ -852,13 +860,16 @@ private:
     int m_hasBuffer;
     int m_7728;
     unsigned m_buffer;
-    int m_7736[2];
+    int m_isTriangulated;
+    int m_7740;
     int m_bufferData;
     int m_7748[2];
     SGGlobeTarget m_target;
     int m_7788[30];
     int m_isFlat;
-    int m_7912[6];
+    int m_7912[3];
+    unsigned long long m_deadline;
+    int m_7932;
     SGGlobeLayers m_layers;
     int m_8152[16];
     SGGlobePoint m_captureSize;
