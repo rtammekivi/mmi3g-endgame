@@ -4568,7 +4568,7 @@ Parked functions, each complete in logic; the differences are what is left after
 - `082a65b0`: `isSpeechPending = 0` takes a fresh zero. `08294454`: temporary copy in the flags constructor. `08295dac`: the parameter's stack
   home. `08295fec`: `xor #1` on a member-pointer test.
 - `0829cd70` (store against address load, 6 lines), `082a6ab8` (delay slot), `082b0178` (result checked twice, 3 instructions).
-- `082b005c`: order of two moves. `082bba4c`: `subc; add` against `mov #-1; negc`. `082b5d20`: a mask in place of a
+- `082bba4c`: `subc; add` against `mov #-1; negc`. `082b5d20`: a mask in place of a
   branch. `082afc48`: the `return 0` block is not merged: the `!news` test jumps over a
   `bra` to the epilogue with `add #12,r14` in its slot, ours shares the label of the other returns. One result variable for the first
   three returns and one combined condition in three groupings change nothing.
