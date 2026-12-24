@@ -5592,9 +5592,6 @@ Differences are the number of instructions of the best draft that differ. The fl
 - `0926a54c` (`CGMapStyleStreet::nameOffset`: anchor `if` chain, 16 the
   text's bottom, 24 half the line width, 40 offset plus half the line width, 32 the offset): in the third case the halved width is
   computed in `r0` instead of `r1`. Ruled out: named widths and offsets, a shared local, inline helpers.
-- `0926aa70` (`CGMapStyleStreet::drawName`): 3 lines, in the outline loop the firmware sets `r7` (the rectangle) before the
-  `initializer` load in the delay slot of `addText`, ours after it. Ruled out: named rectangle, origin and size, loop forms, return
-  and parameter types of `addText`.
 - `092695e0` (`CGMapStyleStreetRules::add`): same instructions and size; for each `mask` bit `first = 0; last = maximum; if (bit)
   first = last = field`, then eight nested loops, the outer one on `firstClass` itself; the single rule call (`mask & 63 == 63`) is the
   `else` branch. The firmware stores `m_count - 1` at once, ours keeps it in `r9`, which shifts the constants from `r1`/`r2`. Ruled

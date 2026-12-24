@@ -12434,3 +12434,8 @@ address is kept in a register, with named fields the frame offset is formed at e
   mov.l r8,@r5; shll2 r4; mov r4,r0; mov.l @(r0,r9),r1` where ours has `bt.s L; shll2 r4; mov.l r8,@r5`): the table is
   not declared `const` in the original, so its load waits for the store (`CHBXimNibbleAlphaStream::fill`). Try this on
   any store-order difference with a constant table or global read next to it.
+- **The reload of a spilled parameter in a call's delay slot, behind the stores of the stack arguments** (`mov.l
+  r1,@(12,r15); mov.l L,r1; jsr @r1; mov.l @(r0,r14),r4`, ours has a register copy in the slot and the load ahead of the
+  last store): reorg moves a load over a store only when its memory is unchanging, so the parameter is `T *const` in
+  the definition (`CGMapStyleStreet::drawName`). The same holds in a loop that reloads a spilled pointer parameter
+  ahead of a store through another pointer (`CLwtPoiDatabase::searchNumbers`, `int *const amount`).

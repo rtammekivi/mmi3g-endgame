@@ -10536,6 +10536,7 @@ split src/MMI3GApplication/mapviewer/CGMapStyleStreetHandler.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleStreetRules.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleStreet.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleStreet_names.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleStreet_drawName.cc
 split src/MMI3GApplication/mapviewer/CAreaStyleContext.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleStreet_points.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleHandler_find.cc
