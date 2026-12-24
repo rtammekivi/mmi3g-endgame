@@ -11691,3 +11691,9 @@ same offset in one flat struct is loaded through r0.
   nothing visible supplies it, duplicate a statement into the arms before it; a short call moves the ratio more than a
   long one (`ExportRemoteReadThread`: the copy of `RegisterLocal(chan)` gives `fail` its register and puts `chan`
   ahead of a temp at 0.698, where the copy of the three-argument `Connect` call left it at 0.697).
+- **A local pointer that the loop loads from the frame, post-increments and stores back on every pass
+  (`mov.l @r14,r2; mov.l @r2+,r1; mov.l r2,@r14`)** is not address-taken: it is a pseudo global-alloc left on the
+  stack, and reload loads and stores it around each use. A helper taking `&cursor` gives the same slot but the loop
+  pass hoists the load; `volatile` gives the loads but takes r1 for the temp. Write the loop in the function with the
+  cursor as a plain local initialised in its declaration at the top, which makes its life the whole function and its
+  priority the lowest (`CepstralTransform_Run`).

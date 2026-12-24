@@ -283,8 +283,7 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   Ruled out before: all 576 statement orders of the two arms, the id through a union (94), a `for (;;)` body), `Phones_AddLength` `081026ec` (6 of 136, size right: the index of `trans[k]` is in r2 and
   its factor 6 in r1, ours r1/r2 with the table in r0. In ours loop moves the 6 out of the inner loop (47 insns,
   the threshold is about 67, 3 less per moved insn) and reload brings it back into the free r2; a longer loop
-  keeps it inside but the index still takes r1. A `for (;;)` with `break`, a label loop: no change), `CepstralTransform_Run` `0810b230` (14 aligned,
-  size right), `StarRecTree_Reopen` `08101650` (13 aligned, 4 bytes short), `Feat_Compute` `0810e4fc` (25 aligned, 4
+  keeps it inside but the index still takes r1. A `for (;;)` with `break`, a label loop: no change), `StarRecTree_Reopen` `08101650` (13 aligned, 4 bytes short), `Feat_Compute` `0810e4fc` (25 aligned, 4
   bytes short).
 
 ### Drafts with the right structure
