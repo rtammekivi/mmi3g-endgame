@@ -484,6 +484,7 @@ object scfservice_init .text 00025550 000257c8 .rodata 0004a184 0004a3f4
 object scfservice_sendgcfresp .text 000257c8 00025984 .rodata 0004a3f4 0004a598
 object scfservice_setheaderinfocb .text 00025984 00025a0c .rodata 0004a598 0004a644
 object scfservice_getcolumnnamescb .text 00025a0c 00025cbc .rodata 0004a644 0004a9b4
+object scfservice_getheaderinfocb .text 00025cbc 00026330 .rodata 0004a9b4 0004ad34
 object scfservice_getcolumndefcb .text 00026330 00026688 .rodata 0004ad34 0004affc
 object scfservice_setcolumndefcb .text 00026688 00026710 .rodata 0004affc 0004b0a4
 object scfservice_getkeynamescb .text 00026710 000269c0 .rodata 0004b0a4 0004b394
