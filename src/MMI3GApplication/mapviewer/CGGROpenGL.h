@@ -356,7 +356,7 @@ public:
     void capture() __asm__("FUN_092d4b74");
     int finish(int *result) __asm__("FUN_092d36bc");
     CGGRTile *tile(int index) __asm__("FUN_092d5154");
-    CGGRTile *createTile(const SGGRPosition &center, const SGGRLimits &limits, float angle, float scale, int isNew, int id, const SGGRPosition &size)
+    CGGRTile *createTile(const SGGRPosition &center, const SGGRLimits &limits, float angle, float scale, int isNew, const SGGRTileInfo *info, const SGGRPosition &size)
         __asm__("FUN_092d5c4c");
     void setMapType(const unsigned &type) __asm__("FUN_092d2dc0");
     CGGRTextureImage *createTexture(int width, int height, int hasAlpha, const void *pixels) __asm__("FUN_092d8740");

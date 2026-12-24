@@ -1,6 +1,7 @@
 #ifndef CGGRTRANSFORM_H
 #define CGGRTRANSFORM_H
 
+extern "C" void *memset(void *data, int value, unsigned size);
 extern "C" double sqrt(double value) __asm__("FUN_08048dcc");
 
 struct SGGRPoint {
@@ -23,7 +24,7 @@ struct SGGRPoint {
 
 class CGGRScale {
 public:
-    CGGRScale() {}
+    CGGRScale() : m_value(0) {}
     ~CGGRScale() {}
     CGGRScale(double value) : m_value(value) {}
     CGGRScale &operator=(const CGGRScale &other)
@@ -73,6 +74,11 @@ struct SGGRVector {
 class CGGRTransform {
 public:
     CGGRTransform();
+    CGGRTransform(const CGGRTransform &other)
+    {
+        memset(m_values, 0, sizeof(m_values));
+        *this = other;
+    }
     CGGRTransform &operator=(const CGGRTransform &other)
     {
         m_values[0][0] = other.m_values[0][0];

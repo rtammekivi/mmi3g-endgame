@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _Z18pthread_mutex_lockPi=0x0804c770 _Z20pthread_mutex_unlockPi=0x0804bd28 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN15CGGRPixelBufferC1EPvii=0x0931f4f0 _Znwj=0x0807e738 _ZN8CGGRTileC1EP10CGGROpenGLRK13CGGRTransformRK10SGGRLimitsi=0x092d12b4 _ZN13CGGRTransformC1Ev=0x08d59844 _ZN8SGGRRectC1ERK12SGGRPositionS2_=0x080bc2a0 */
+/* asmtree-syms: _Z18pthread_mutex_lockPi=0x0804c770 _Z20pthread_mutex_unlockPi=0x0804bd28 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN15CGGRPixelBufferC1EPvii=0x0931f4f0 _Znwj=0x0807e738 _ZN8CGGRTileC1EP10CGGROpenGLRK13CGGRTransformRK10SGGRLimitsPK12SGGRTileInfo=0x092d12b4 _ZN13CGGRTransformC1Ev=0x08d59844 _ZN8SGGRRectC1ERK12SGGRPositionS2_=0x080bc2a0 */
 #include "CGGROpenGL.h"
 #include "CHBString.h"
 
@@ -102,7 +102,7 @@ void CGGROpenGL::setHighlighted(int isHighlighted)
     }
 }
 
-CGGRTile *CGGROpenGL::createTile(const SGGRPosition &center, const SGGRLimits &limits, float angle, float scale, int isNew, int id, const SGGRPosition &size)
+CGGRTile *CGGROpenGL::createTile(const SGGRPosition &center, const SGGRLimits &limits, float angle, float scale, int isNew, const SGGRTileInfo *info, const SGGRPosition &size)
 {
     CGGRLock lock(m_mutex);
     CHBTrace trace(&traceCreateTile);
@@ -112,7 +112,7 @@ CGGRTile *CGGROpenGL::createTile(const SGGRPosition &center, const SGGRLimits &l
         hbAssertFailed(681, fileCGGROpenGL);
     CGGRTransform transform;
     setTransform(transform, angle, center, scale, size);
-    m_tile = new CGGRTile(this, transform, limits, id);
+    m_tile = new CGGRTile(this, transform, limits, info);
     m_tileCount++;
     m_tiles.insertSorted(m_tile);
     if (isNew)
