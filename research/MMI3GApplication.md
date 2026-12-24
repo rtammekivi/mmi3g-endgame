@@ -5960,3 +5960,10 @@ command, 4 text, 21 message, 28 saved solution, 5 again): 16 lines differ. Same 
 firmware computes `telegram + 4` and `telegram + 6` from a pointer that stays live, ours turns them into an
 auto-increment because `telegram` dies there. Ruled out: `else if` chains, one `return`, a text struct, casts and
 locals for the identifier and the text, compiler flags.
+
+`0935411c` `CGInterleavedSoarTerrain::setHeight` (sibling of `CGInterleavedSoarTerrain_fillArray.cc`, own file with
+`.rodata=0x09a14d4c` for the container key): size equal, 29 lines differ, all scheduling at the start (the firmware loads the
+proxy and the address of `find` ahead of the key's shifts) and `r2`/`r3` swapped in the two attribute reads. The stack slots
+need the read result to be a plain struct without a constructor. Ruled out: key as a class, a function or built in steps, order of the
+key and the accessor, the proxy or the map as parameter, `dataOf`/`tableOf` helpers in either order. `09354c80` `getHeight`
+uses the same `findPoint` (line 274) and waits for it.

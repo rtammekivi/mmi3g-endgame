@@ -6,10 +6,16 @@
 
 class CGSoarTerrainProxy;
 
+struct CGSoarCoordinate {
+    float m_x;
+    float m_y;
+};
+
 class CGInterleavedSoarTerrain {
 public:
     void fillArray(CGMeshIndexCache &heights, const CGMeshIndex &index) __asm__("FUN_093549fc");
     int getHeight(unsigned short &height, const CGMeshIndex &index) __asm__("FUN_09354c80");
+    float getError(const CGSoarCoordinate &position, const CGMeshIndex &index) __asm__("FUN_09355058");
 
 private:
     void setHeight(CGMeshIndexCache &heights, const CGSoarVertex &vertex) __asm__("FUN_0935411c");
