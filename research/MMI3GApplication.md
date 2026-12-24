@@ -4339,6 +4339,7 @@ Parked functions, with the best attempt and what was ruled out:
   into `cmp/pl` when the register holding 1 has no second use. `int result = 1;` at the top gives that second use (and the firmware's
   compare) but keeps the 1 in `r8` across the calls. Ruled out besides: range helper, `if` chain, case ranges, case order, an explicit
   case 0, `result = 1` at the head of the arm, a `for (;;) { ... break; }` around the switch or the arm.
+  The 1 has to stay live behind the range test without crossing a call; the call-free paths (default, null message, case 4) have no use for it.
 - Parked: `0824cecc` (adds a link's delay, 29 of 162): the firmware spills the key pointer and keeps the pace in `r13`. Key list as a struct or as
   array and count, index or pointer loop and inline key helpers ruled out.
 - Parked: `082408fc` (rates a label, 12 of 103): one inline rating function called for near and far labels gives the shape; the remaining length
@@ -5186,6 +5187,9 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   firmware copies the low word of `types` (`mov r6,r1`), loads `finalTypes` over its own address and ands that in. Ruled out: a
   nested `if`, a local for the mask or the widened constant, helpers returning `int` or the 64-bit mask, either operand order, the
   low-word mask in a helper, a 64-bit `finalTypes`.
+  Draft `out/drafts/08f1e9bc.cc` (the body sits in `if (pool)`). Also ruled out: a zero-extended 32-bit `and` (folds to one `tst`), in-place masking of
+  a 64-bit local, inline helpers taking the low word or returning the widened mask, a shift pair for the low word, six associations of the three-way
+  `and`.
 - `08f14fc4` (`CLwtCountryDetails::fillResult`), 2 lines: the firmware loads the lower edge of the area before it stores the x position. Ruled out: operand order, locals for either edge, inline helper for the centre.
 - `08f1519c` (`CLwtCountryDetails::splitFields`), 7 lines: the firmware reads the first character between the stores of the four field pointers and keeps it in one register. Ruled out: a `char` local, `for` in place of `while`, reading it before the pointers.
 - `08f15c28` (`CLwtCountryDetails::findByAbbreviation`), 2 lines: `mov r10,r4` comes before the store of the column type in the last call. Ruled out: a local or reference for the columns, comma expression, `return` in the branch.
@@ -5261,6 +5265,8 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   ordered differently. Ruled out: about 40 single flags, places and types of the counter, length helpers, `?:`.
 - `09286a5c` (`CGMapNameManager::setVisible`): 4 of 109 lines. When nothing is selected the firmware stores `m_isSelectionChanged` before
   `m_selection.m_number`. Ruled out: all orders of the five stores, chained assignments, an inline `set` on the key.
+  Draft `out/drafts/09286a5c.cc`. Also ruled out: the result assigned from `m_isStateChanged` or `m_isSelectionChanged` behind the stores, both in one
+  chained assignment, returning the member.
 - `09286b90` (`CGMapNameManager::setModes`): 10 of 132 lines, only registers in the first loop: the pointer to `m_modes[i]`, the index and
   the second flag are in `r6`, `r7`, `r5`, ours `r7`, `r5`, `r6`. Ruled out: orders of the three clears, `|=`, `?:`, mode accessors.
 - `09286ed8` (`CGMapNameManager::selectTiles`): 11 of 178 lines, `r2` and `r3` swapped between the tile's bounds and the view's left edge in
@@ -5309,6 +5315,11 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   firmware computes before the call of `geoRect`. `isBoth(!(height > 50), distance < 32000)` as an inline gives the merged loop test.
 - `092b0fe4` (`CGTextureCorners::unite`, as `CG3DRectangle::unite` on 16-bit corners): 12 of 46 lines, only the register of the other
   corner's value: the firmware loads and extends it in `r2`, ours loads `r3` and extends into `r2`.
+  Draft `out/drafts/092b0fe4.cc` (direct member compares, `-fno-omit-frame-pointer`). The load, load, extend, extend order is sched2's and follows from
+  the registers: the firmware extends the other corner's value in its own register and stores the extended register, so the loaded short dies at the
+  extension. Ruled out: the accessor form of `CG3DRectangle::unite`, `unsigned short` locals, the stored value through an accessor or an inline setter
+  (stores the extended register, but the load takes `r1`), by-value inline compare helpers, combined lower/raise helpers, the corners read as signed
+  shorts.
 - `092b0cd0` (the texture areas' `edgeCollapse`): 13 of 365 lines. The firmware ends the pass with `mov #1,r1; tst r1,r1; bt` back to the
   start, a constant done flag, and sets the inner index in the delay slot. An inline `mergeOne()` and `isDone` flags get folded.
 - `092b0790` (`CGTextureManager::update`, writes a picture and its empty border): 145 of 283 lines. The firmware reloads `GL_RGBA` and
@@ -5612,11 +5623,16 @@ Differences are the number of instructions of the best draft that differ. The fl
   `-1` is in `r1` and the join has `mov r0,r1; mov r1,r0`: the helper's result and the function's are two pseudos. Ruled out: one
   result variable, nested tests, a `switch` in the function itself (24), the trace arm inside the helper (10), `else return`, a
   helper for the legal test, nested helpers for the stripped case, inline helpers for type and part count, all flag sets.
+  Draft `out/drafts/08ec1e0c.cc` (inline `fullState`/`fullType`): 2 lines, `subc r1,r1; not r1,r0` where ours has `subc r0,r0; not r0,r0`: the flag
+  temporary takes the dying state register. Ruled out for the state result: the state reassigned, a result preset to 0, `if`/`else` statements, three
+  returns, `-(state != 0) | 1`, a flag local.
 - `08ed7204` (`CKdvMetaArray::add`): `r11`-`r13` rotate and the original loads the twid before the member offset. Ruled out: declaration
   orders, all flag sets.
 - `08ed3e6c` (`addWay`): level and distance compete for `r13` (12 lines). Ruled out: declaration orders, inline level helpers, spellings of `kind > 4`.
 - `08ed96dc` (`nearestWayName`): the store of the name goes through a frame address instead of `@(r0,r14)` (5 lines). Ruled out: copies,
   references, pointer forms, loop forms, all flag sets.
+  Draft `out/drafts/08ed96dc.cc`. Ours is reload's displacement split (`0xfc + 40`), chosen because the loaded name is in `r0`; the original loads it
+  into `r1` and has `r0` free for the index. Also ruled out: a volatile name local, the name local used in the tests or in the assignment.
 - `08f45d38`, `08f46bd8`, `08f47438` (`SotTriangleSubstitution`: tracer, five points, first and last index; replaces a run of way points by one
   corner): the code is complete.
   - `08f45d38` (37 lines, registers only): the products are compared as `long long` locals, the limit is a `long long` local set before them, and
@@ -5630,9 +5646,14 @@ Differences are the number of instructions of the best draft that differ. The fl
 - `08ec60c8` (`checkRelocatedDatabase`: checks the database header and every block of the chain at its new address): all errors leave through one
   `failed: return error;`. 2 lines are left in the block for the unaligned next pointer: the original loads the offset into `r5` before it copies the
   pointer to `r4`. Ruled out: locals for the pointer and the offset, `else if`, helpers for the alignment test, all flag sets.
+  Draft `out/drafts/08ec60c8.cc` (worktree t3-00744a6a). The unaligned test has one predecessor, so the slot load is taken from the unaligned block,
+  where the original sets `r5` before `r4`. Also ruled out: the offset in a local assigned ahead of the test (the outside test becomes a 0/1 flag in
+  `r7`, 8 bytes more), an unused offset parameter on the predicate, re-reading `block->m_next` in the test or in the call.
 - `08ec5a94` (`relocateMemoryBlocks`: relocates the block chain, then the pointers of the layer block table through an inline returning `short`):
   5 lines left. The original loads the table size before the shift constant and tests `0 < count` with a zero of its own before the loop.
   Ruled out: `count` and index types, loop forms, inline loops, size locals, all flag sets.
+  Draft `out/drafts/08ec5a94.cc`: one place is left, the entry test (`mov #0,r1; cmp/hs r10,r1` against our `cmp/hs r10,r9`). Also ruled out: the index
+  declared ahead of the lock call, `if (0 < count) do ... while` (gives `tst` and takes the index init out of the lock call's delay slot).
 - `08f32d2c` (`CGraIZRouteExpander::expand` from one way to another inside an area): 9 lines left. The loops are `while (way && (m_isInside = isInside(...)))`,
   the results go through one `result` and a `failed:` label. The original keeps the blocks `result = 7` and `isComplete = isFound` behind the last
   `result = 1` and stores the spilled `area` later in the prologue. Ruled out: forms of the found test, all flag sets.
@@ -5648,6 +5669,7 @@ Differences are the number of instructions of the best draft that differ. The fl
 - `08ec6590` (`initMemory` of the database header): 5 lines, all in clearing the last three size bytes. The original stores byte 11, 9, 10 with
   10 reached as `add #1,r2` from 9; `m_sizes[10] = m_sizes[9] = m_sizes[11] = 0` gives the store order but takes 10 from the previous address (`add #2,r3`).
   Ruled out: every order, chain and split of the three stores, a running pointer, stores through the header, all flag sets.
+  Draft `out/drafts/08ec6590.cc`. Also ruled out: bytes 9 and 10 as a packed unaligned short behind a char (shift code, 12 bytes more).
 - `08f43408` (`SotAcdList::insert`): one cause left, 18 lines with the registers it swaps. The address of `position->m_layer` in the block for new entries is
   `mov r12,r1; add #10,r1` in the original; ours adds to the dying `position` register itself. Reading the layer through a pointer made before `m_y`
   gives 5 lines. Ruled out: orders of the three copies, references, inline setters, all flag sets.
