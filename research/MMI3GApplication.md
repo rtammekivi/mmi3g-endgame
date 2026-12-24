@@ -4564,7 +4564,7 @@ Parked functions, each complete in logic; the differences are what is left after
   copy; count and index types, an inline `size()`, mask forms, parameter types and loop forms (450 combinations) stay at 19 lines.
 - `082b5e74` (`r3` and a reload against `r10`), `082b044c` and `082b063c` (`r8`/`r9`), `082b3f74`: register allocation only.
 - `0829bb60`: `mov #-1,r0` in the first branch's delay slot. `0829be48`: 12 lines. `0829dd64`: the third `isScoutRunning` call does not
-  share `r9`. `082a1a10`: 7 lines. `082a1c28`: 46 lines, the address of the route list getter.
+  share `r9`. `082a1c28`: 46 lines, the address of the route list getter.
 - `082a65b0`: `isSpeechPending = 0` takes a fresh zero. `08294454`: temporary copy in the flags constructor. `08295dac`: the parameter's stack
   home. `08295fec`: `xor #1` on a member-pointer test.
 - `0829cd70` (store against address load, 6 lines), `082a6ab8` (delay slot), `082b0178` (result checked twice, 3 instructions).
@@ -5849,8 +5849,6 @@ Differences are the number of instructions of the best draft that differ. The fl
 
 ## MOST modules (0x9392000-0x93a4800, `nav/mmi_most_*`)
 
-- `0939c578` (progress of the route guidance): 2 lines: the firmware copies the guidance state's address ahead of the test of
-  its short at 8, ours adds 8 to the register itself. Ruled out: inline helper, `?:`, `&&`, `||`, switch, a pointer local.
 - `09394860` (editing a route): 5 lines: the order of the loads of the memory's address and of the spilled trip ahead of the
   two stores of 434636. Ruled out: locals, unsigned and char trips, an inline setter, a pointer.
 - `09395040` (debug string): 5 lines: the size and target of the `strncpy` of the answer are set up around the load of the
