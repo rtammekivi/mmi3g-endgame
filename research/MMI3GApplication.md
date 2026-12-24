@@ -5398,9 +5398,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - `092e0a94` (`CGGlobeRenderer::setVisible` for a tile range): the original keeps the tile, its visibility and its changed
   flag in three walking pointers and forms the flag address from the tile; ours walks the flag address too, runs out of
   registers and spills the counter (94 of 131 lines).
-- `092e28c4` (`CGGlobeRenderer::releaseTextures`): 6 of 168 lines differ. The original clears the name state with
-  `mov.w #0x5fc,r1; add r1,r8; mov.l @(12,r8)`; a plain store gives `mov.l r1,@(r0,r8)` with `0x608`. A volatile member gives the
-  address but keeps the store out of the call's delay slot.
 - `092b2e2c` (`CGGRTileRenderer::drawOverlay`): 9 of about 170 lines. The marker argument is zero-extended once on entry, ours twice
   (`unsigned char`, `bool`) or only at the call (`signed char`); the x of the size is stored after the `lds.l` instead of
   before it. Ruled out: a local copy of the marker, other parameter types of the virtual `collect`, the size by operator,
@@ -5554,6 +5551,11 @@ Differences are the number of instructions of the best draft that differ. The fl
   the chunk start are declared first. Ruled out: declaration orders, `if` and `?:` forms of the `isBuilt` updates.
 - `08f2e23c` (`CGraIZManDescGenerator::buildVectorChunk`): 5 lines; the test that a roundabout vector is not the start vector is
   `(isRoundabout ^ 1) | (start != i)` without a branch in the firmware, ours branches. Ruled out: `!= 0`, `?:` and negated forms.
+  Draft `out/drafts/08f2e23c.cc`: an inline `isDifferent(int, int)` for `start != i` (or `isEither(a, b)` returning `a | b`) gives the branch-free
+  test, but then the vector pointer and the chunk size swap r10/r11 (22 lines): in `.lreg` the vector has 17 references across 213 insns (211 with the
+  branch) against 4 across 25 for the size, and it needs 212 or less, or the size 26, to be allocated first. `reached = 0` behind the size gives the
+  registers and moves its store (5 lines). Ruled out: `bool` and `unsigned` helper parameters, swapped operands (worse), `!isSame()`, a local for the
+  comparison, casts, a `bool` roundabout flag.
 - `08f2f5e4` (`CGraIZServer::measureArms`): same instructions and size, but `xx`, `yy` and the first eigenvalue sum use `r10`, `r11`,
   `r9` in the firmware and `r9`, `r10`, `r12` in ours. The variables are reused through the function (the coordinate offsets are
   `xx`/`yy`, the axis is the last loop's difference). Ruled out: separate variables, declaration orders.
@@ -5826,8 +5828,13 @@ Differences are the number of instructions of the best draft that differ. The fl
 
 - `09394860` (editing a route): 5 lines: the order of the loads of the memory's address and of the spilled trip ahead of the
   two stores of 434636. Ruled out: locals, unsigned and char trips, an inline setter, a pointer.
+  Draft `out/drafts/09394860.c` (the request is the tree's `SMostTarget` with the mode in `m_guidance.m_serial`, offset 0x4d4). Without sched2 ours has
+  memory, constant, trip at both stores, which is the firmware's order at the second; the firmware's first is memory, trip, constant. Ruled out:
+  `mostGlobals` read as `const` (the pointer is then kept in a register over the calls), no `-fno-strict-aliasing` (other registers).
 - `09395040` (debug string): 5 lines: the size and target of the `strncpy` of the answer are set up around the load of the
   order's id. Ruled out: locals, size types, no prototype, an inline copy, swapped statements.
+  Draft `out/drafts/09395040.c`. Without sched2 ours has the id copy, then r4, r6, the callee and r5; the firmware schedules r4, r5, the id load, the
+  callee and r6 last.
 - `09396264` (`mostSearchPosition`): 157 lines: the firmware keeps the distance in r5, not in a saved register, and does not
   hoist the station loop's 15 and amount. Ruled out: station helpers, `else`, short and context forms of the step helper.
 - `09396620` (`findPlaceName`): 27 lines: refinement, name and error rotate through r12, r10, r11. Ruled out: copies of the
