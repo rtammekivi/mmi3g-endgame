@@ -83,16 +83,6 @@ Halfwords that differ in brackets.
   (`first` reloaded, `out` and `file` in registers) ahead of the loop and at its end; ours is too long to copy
   ("can't be copied because its size = 28" in `.bbro`). Ruled out: operand orders, a found flag, written-out rotations.
 
-- `multicons_write` `080474a0` (18): only `start` and `n` swapped (`r10`/`r11`). Shape: `start`, `n = 0`, `mc`, `i = 0`,
-  `total = 0`, `p` declared in that order with their initialisers, `if (conn != NULL) { if (conn->multicons != NULL) {
-  mc = conn->multicons; if (mc->out_channel != channel) multicons_select(conn, channel); for (; i < size; i++) { n++;
-  if (*p == (char)0xe5) { mc->out_command = mc->escape; if (n == 1) { if (conn_write(conn, &mc->out_escape, 2) == -1)
-  return -1; } else { if (conn_write(conn, start, n - 1) == -1) return -1; conn_write(conn, &mc->out_escape, 2); }
-  total += n; start = p + 1; n = 0; } p++; } total += conn_write(conn, start, n); } } return total;`. Global's
-  priority (`floor_log2(refs) * freq / live_length`) is about 92 for `n` (8 refs, 120 insns) and 84 for `start` (6
-  refs, 44 insns), with `conn` at 97: the firmware has `start` between the two. Ruled out: all declaration orders,
-  the three tail statements in any order, `while`, `p++` in the `for`, `start = p; start++`, `continue` forms,
-  `n - 1 == 0`, a length local, `(*p ^ 0xe5) == 0` (other code).
 - `conf_options` `08044580` (5): the last debug print. The firmware has `jsr; add #5,r6` and `bra` to the loop increment
   with `mov #0,r8` in the slot, ours merges `len = 0` into the print's block and sched2 places it before the call. The
   far-branch stub at `08044828` shows the firmware's block did end in its own `r8 = 0; bra`, so the zero was held back

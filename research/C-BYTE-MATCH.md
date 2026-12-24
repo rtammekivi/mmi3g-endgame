@@ -11744,3 +11744,6 @@ same offset in one flat struct is loaded through r0.
   when expanded, two registers are not. Read the field into a local first.
 - A varargs `double` expression evaluated before the address and size arguments is a local assigned on the line before the call.
 - Spill slots follow the order of declaration, so `@(n,r15)` offsets give the order of the spilled locals.
+- Two locals swapped in their registers (`start`/`n`): sweep the declaration order together with the order of the resets at the end of
+  the arm. `const char *start; ... start = data;` after the other initialisers with `n = 0;` ahead of `start = p + 1;` changes both live
+  lengths; each change alone did nothing (multicored `multicons_write`).

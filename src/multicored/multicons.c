@@ -219,6 +219,45 @@ int multicons_select(conn_t *conn, char channel)
     return channel;
 }
 
+int multicons_write(conn_t *conn, const char *data, int size, char channel)
+{
+    const char *start;
+    int n = 0;
+    multicons_t *mc;
+    int i = 0;
+    int total = 0;
+    const char *p = data;
+
+    start = data;
+    if (conn != NULL) {
+        if (conn->multicons != NULL) {
+            mc = conn->multicons;
+            if (mc->out_channel != channel)
+                multicons_select(conn, channel);
+            for (; i < size; i++) {
+                n++;
+                if (*p == (char)0xe5) {
+                    mc->out_command = mc->escape;
+                    if (n == 1) {
+                        if (conn_write(conn, &mc->out_escape, 2) == -1)
+                            return -1;
+                    } else {
+                        if (conn_write(conn, start, n - 1) == -1)
+                            return -1;
+                        conn_write(conn, &mc->out_escape, 2);
+                    }
+                    total += n;
+                    n = 0;
+                    start = p + 1;
+                }
+                p++;
+            }
+            total += conn_write(conn, start, n);
+        }
+    }
+    return total;
+}
+
 int multicons_write_packet(conn_t *conn, const char *data, int size, int id)
 {
     unsigned int value = htonl(id);
