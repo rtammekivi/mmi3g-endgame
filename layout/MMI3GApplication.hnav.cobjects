@@ -10873,6 +10873,7 @@ split src/MMI3GApplication/mapviewer/CG2DRenderer_coverage.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer_fog.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer_lights.cc
 split src/MMI3GApplication/mapviewer/CGGlobeLight_place.cc
+092f011c src/MMI3GApplication/mapviewer/CGGlobeLight_draw.cc .rodata=09a0a21c
 split src/MMI3GApplication/mapviewer/CG25DRenderer2_beginMapDrawing.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer2_transform.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_terrain.cc
