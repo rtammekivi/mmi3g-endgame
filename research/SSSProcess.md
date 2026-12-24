@@ -214,14 +214,6 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   settled (per band f16, f20, f18, f22, low, high, shift; then all modes, each band's after its table pointer). Left: the places
   of the word stores among them. Tried: 4600 random placements, the two `0x590b2` stores adjacent, the stream stores ahead of the
   last band's modes.
-- `GdmRes_CreateStatic` `080a83e4` (21 aligned, 4 bytes short). Structure: a `struct GdmRes` header on the stack, a heap from
-  its two sizes, the resource allocated from it and copied over, `GdmRes_LoadCode`, then nine allocations, each stored
-  and followed by its own `if (x == 0) { GdmRes_Free(res); return 1; }` (cross-jumped into the last one). `int error = 0;` at
-  the declaration, then `error = 0; *out = 0; res = 0;` gives the firmware's two zero registers. Left: the firmware
-  tests `res->error` in r0 and copies it to `error` (r8) in the failure arm; ours loads it straight into `error`, which
-  then takes r10 and gives the shared size constant r8. combine folds `error = tmp; return error` in one block; a
-  `return error` shared with the end of the function keeps the copy but drops the zero of `*out`. Ruled out: an inline
-  failure helper in ten forms, `goto` to a shared failure block, nested `if`s.
 - Recognition service (`dsrservice/`): `SSDsr_SetId` `080e650c` (2) and `SSDsr_SendEvent2Router` `080e8954` (3): the
   position of one parameter copy; `DSR_GetErrorMsg` `080ec914` (17); `SSDsr_SetTimer` `080e6698` (16: how the
   `call == 0`/`arg == 0` flags combine; `&`, `&&` and `<= 0` forms tried).

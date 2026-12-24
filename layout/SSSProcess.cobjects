@@ -846,6 +846,7 @@
 080a80e4 src/SSSProcess/gdmres/GdmRes_FinishExtern.c
 080a8224 src/SSSProcess/gdmres/GdmRes_SetEvent.c
 080a8278 src/SSSProcess/gdmres/GdmRes_Destroy.c
+080a83e4 src/SSSProcess/gdmres/GdmRes_CreateStatic.c
 080a859c src/SSSProcess/gdmres/GdmRes_StartEvent.c
 080a85dc src/SSSProcess/EncoderWbe11_1504.c
 080a8628 src/SSSProcess/gdmres/GdmRes_Lookup.c

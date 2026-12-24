@@ -302,7 +302,7 @@ void GdmRes_PushCopy(struct GdmRes *res, int no) __asm__("FUN_080a7b98");
 union GdmResSlot *GdmRes_Reserve(struct GdmRes *res, int count) __asm__("FUN_080a7c20");
 void *GdmRes_calloc(unsigned int n, unsigned int size) __asm__("FUN_080a7d14");
 void GdmRes_free(void *p) __asm__("FUN_080a7d28");
-void *GdmRes_memset(void *p, int c, unsigned int n) __asm__("FUN_080a7d3c");
+void GdmRes_memset(void *p, int c, unsigned int n) __asm__("FUN_080a7d3c");
 int GdmRes_FreeCalls(struct GdmRes *res, int sp) __asm__("FUN_080a7d64");
 void GdmRes_FinishCall(struct GdmRes *res) __asm__("FUN_080a7dc0");
 void GdmRes_SaveFrame(struct GdmRes *res) __asm__("FUN_080a7e88");

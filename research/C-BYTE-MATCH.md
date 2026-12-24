@@ -12205,3 +12205,8 @@ output references are the leading parameters.
   insns in that order and only lifts pool loads. So the first round saw a longer body: write what cse folds only
   between the rounds, here the element address per store (`p->list[i].a = ...; p->list[i].b = ...`) for a `rec = &p->list[i]`
   local (SSSProcess `Spellm_FreeMatches`).
+- **A loaded field tested in r0 and then copied** (`mov.l @(8,r8),r0; tst r0,r0; bt; mov r0,r8` where ours loads into
+  r1): r1 is first in the allocation order, so r0 means a preference, and a loaded value has none of its own. It is
+  one variable with an earlier call result: `status = f(); if (status != 0) return 4; ... status = p->error;
+  if (status != 0) { error = status; ... }`. The call's copy from r0 gives the whole variable the preference
+  (SSSProcess `GdmRes_CreateStatic`).
