@@ -5606,7 +5606,7 @@ Differences are the number of instructions of the best draft that differ. The fl
 - `09250f64` (`readExtra`): only the default case differs (29 lines), registers of the rest count and the addresses.
 - `09252490` (`CGdbTmcRangeReader::next`): 7 lines. The reader address is hoisted either above the list test or into the
   sub-branches; the firmware computes it once per arm.
-- `09253334` (`open`): 3 lines, `m_pointBits` keeps `extu.b` before the store. `09253418` (`close`): 9 lines, the
+- `09253418` (`CGdbContentPointIterator::close`): 9 lines, the
   order of the reader copy among the zero stores.
 
 - `09250bbc` (`CGdbRouteTileElements::hasGap`): 2 lines, the last test is `bf` to the shared return with `mov #0,r0` after it, ours

@@ -25,3 +25,38 @@ void CGdbContentPointIterator::setElement(const SGdbTileElement *element)
     }
     setPoints(type, offset, count, geometry, hasEdges, isFace);
 }
+
+inline unsigned char pointBitsOf(const SGdbTileHeader *header)
+{
+    return header->m_16;
+}
+
+void CGdbContentPointIterator::open(const SGdbTileHeader *header)
+{
+    m_12 = header->m_8[6];
+    m_16 = header->m_18[0] != 0;
+    m_8 = reinterpret_cast<int>(header) + header->m_size + header->m_dataSize;
+    m_32 = 2;
+    m_pointAmount = 0;
+    m_extraBits = 0;
+    m_points = 0;
+    m_bits = 0;
+    m_extras = 0;
+    m_pointSize = 0;
+    m_56 = 0;
+    m_lowerLeft.clear();
+    m_upperRight.clear();
+    m_pointBits = pointBitsOf(header);
+    if (m_16 && m_pointBits == 32) {
+        m_shift = 0;
+        m_xOffset = 0;
+        m_yOffset = 0;
+    } else {
+        m_shift = header->m_shift;
+        m_xOffset = header->m_left;
+        m_yOffset = header->m_bottom;
+    }
+    m_pointIndex = 0xffff;
+    m_angle = -1;
+    m_reader = s_noReader;
+}

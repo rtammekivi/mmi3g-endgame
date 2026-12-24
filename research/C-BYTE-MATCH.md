@@ -12099,3 +12099,7 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
   `1 - flag`): two levels of two constant returns, `if (isDone(flag)) return 0; return 1;` with
   `isDone(int flag) { if (flag == 1) return 1; return 0; }`. One level, in place or in a helper, is folded
   (`CRBDiagIOSub::Impl::onRequest`).
+- A byte field that is zero-extended before it is stored (`mov.b @r1,r1; extu.b r1,r0; mov.b r0,@r2`) and then compared in the
+  same register, where ours stores the loaded byte and extends it at the compare: the value comes through an inline accessor
+  returning `unsigned char` (`m_pointBits = pointBitsOf(header); if (m_16 && m_pointBits == 32)`). A cast in place or a local
+  does not give it (`CGdbContentPointIterator::open`).
