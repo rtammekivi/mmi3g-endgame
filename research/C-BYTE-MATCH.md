@@ -11737,3 +11737,10 @@ same offset in one flat struct is loaded through r0.
 - `x |= (t = *s << 24)` through an `unsigned int` local loads the high word of a 64-bit `x` before the shift; the cast alone does not.
 - A cold error block shared by an early `*err = E; return NULL` and the last `return NULL` is an `if`/`else` around the whole body with
   one `return` at the end and the failing arm of the last test first.
+- **A constant hoisted out of a loop only in ours (or only in the firmware)**: `loop.c` moves it when `threshold * savings * life` reaches
+  the loop's insn count, and `.loop` prints that count (`Loop from .. : 262 real insns`) and every `savings`/`life`. A condition written
+  as an inline predicate adds the few insns that tip it, and they vanish afterwards (multicored `process_loop`, 783 halfwords to 47).
+- `cmp/hs mem,x; bt` against `cmp/hi x,mem; bf` for the same `x < g->field`: a register compared with a memory operand is swapped
+  when expanded, two registers are not. Read the field into a local first.
+- A varargs `double` expression evaluated before the address and size arguments is a local assigned on the line before the call.
+- Spill slots follow the order of declaration, so `@(n,r15)` offsets give the order of the spilled locals.
