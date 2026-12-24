@@ -2981,9 +2981,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     orders, zero arm first, two separate `if`s, an early `return`, `mapResult` returning `unsigned char`, `bool`,
     `unsigned short`, `signed char` or `unsigned` with `int`, `unsigned char`, `unsigned` and `bool` error variables.
     Draft (54 lines off, most of them pool): `out/drafts/retry881ex/CtemicphonebookmostdeviceCtrl_properties.cc`.
-  - `089e0544` (`onChangeCode`): prologue only: the firmware spills `msg`, `this`, `api` and sets r5 and r4 late, ours
-    `api`, `msg`, `this` (6 lines, the rest reproduces). Ruled out: declaration order (2600 random ones), 540 forms of
-    parameter aliases, types and copies, 38 flags.
 
 ## Device proxies and stubs (0x08440000-0x0847ffff)
 
@@ -5950,16 +5947,11 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
   plus 40, early in the block; ours stores the short through `@(r0,r8)`. Ruled out: a class with an inline constructor, a POD member with `()`
   (calls memset), a union, a 16-bit bitfield, a one-element array and a one-field struct.
 
-`09380610` `CSensorGps::readRecord(const CSensorGpsRecord *)` (reads the 56-byte receiver record; sibling of `readPosition`
-in `nav/CSensorGps_read.cc`): 6 lines differ, one place. The firmware loads `record->m_status` through a copy of the record
-pointer (`mov r10,r1; add #50,r1`), ours adds to the pointer itself, because it is dead after that load. Ruled out: bit
-fields, accessors, casts, a second pointer variable, a `default` case, the condition inside the `switch`.
-
 `09382ba8` `CSensorTelegramSource::next(telegram, size, target)` (sibling of `nav/CSensorTelegramSource.cc`; blocks by telegram type: 5
-command, 4 text, 21 message, 28 saved solution, 5 again): 16 lines differ. Same shape as `09380610`: in the text block the
-firmware computes `telegram + 4` and `telegram + 6` from a pointer that stays live, ours turns them into an
-auto-increment because `telegram` dies there. Ruled out: `else if` chains, one `return`, a text struct, casts and
-locals for the identifier and the text, compiler flags.
+command, 4 text, 21 message, 28 saved solution, 5 again): 7 lines differ with `telegram` declared `*const`: the failed `readText`
+leaves through `bf; bra; mov #0,r0`, the failed `readMessage` jumps to the shared `return 0` with `mov r9,r4` in the slot, and
+`mov #0,r6` and `mov r14,r4` swap in the last block. Ruled out: `else if` chains, one `return`, the success path inside the
+`if`, `target` or `size` as `const`, locals for the text, compiler flags.
 
 `0935411c` `CGInterleavedSoarTerrain::setHeight` (sibling of `CGInterleavedSoarTerrain_fillArray.cc`, own file with
 `.rodata=0x09a14d4c` for the container key): size equal, 29 lines differ, all scheduling at the start (the firmware loads the
@@ -5973,4 +5965,3 @@ and in the trace call the firmware has the outgoing stack pointer in `r2` and `t
 centre coordinates are locals and the first argument is `int isActive; if (m_isAnimating) isActive = 1; else isActive = 0;`
 (the only form with `subc; add #1`). Ruled out: rotation, scale and time as locals, their order, forms of `changes`.
 - `CGCityModelRendererBase::getBuildings` (`09365ce8`, virtual slot 14 of the city model renderer): 77 lines, size equal (1356). Overlap tests, hit and the three float traces match; the firmware reloads the area parameter from the stack for its width in the first trace, ours copies it from r3, and every later reload register is one step off. Ruled out: all argument orders and by-value or by-reference helpers for the first trace, the area's members instead of its getters, a separate buffers reference. Coordinates reach the trace as (west value, east reference, north value, south reference).
-- `CGSceneryTile::collectLanduse` (`0936ed0c`): 11 lines, size equal, only scheduling. The firmware stores the fourth parameter before `mov r14,r4` of the trace constructor and loads the accessor earlier ahead of the `getLanduse` call. Ruled out: declaration order of the locals, reference or pointer for the accessor and the land use, a copy of the accessor, int or unsigned counters, the usual `-f` switches.

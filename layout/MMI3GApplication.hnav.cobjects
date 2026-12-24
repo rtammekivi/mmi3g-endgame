@@ -11117,3 +11117,4 @@ split src/MMI3GApplication/lwt/expandWords.c
 split src/MMI3GApplication/nav/CCrossingSearch_distance.cc
 split src/MMI3GApplication/mapviewer/CGMapDrawSurface.cc
 split src/MMI3GApplication/mapviewer/CGSceneryTile_landuse.cc
+split src/MMI3GApplication/nav/CSensorGps_readRecord.cc
