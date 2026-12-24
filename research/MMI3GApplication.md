@@ -6029,3 +6029,12 @@ IPC protocol (`src/MMI3GApplication/most/CHBIpcProtocol.cc`), two members left:
 - `093ca680` `transmitThread`: the code is the same but for registers. The firmware has `&telegram->m_size` in `r13` and forms the
   address of the frame at each use, ours the other way round. Ruled out: `goto` or a flag for leaving the inner loop, wider types,
   helpers for appending to the frame, order of the locals.
+
+MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmware's `ns_cb_mh.cpp`), two functions left:
+
+- `093c8aec` `mhpTxStatus`: 2 halfwords. In the header copied for `093b91d8` the firmware loads the block after the store of the
+  address, ours ahead of it. The release at the end is `if (isPresent(telegram->m_data) & 1)`. Ruled out: orders of the five
+  fields, a copy, constructor or setter for the header, types of the second argument.
+- `093c97f0` (packet count from the frame size, returned as `unsigned short`): 6 halfwords. The firmware keeps the smaller of the two sizes
+  in `r8` from the start and cuts it to 16 bits there, ours uses `r5` up to the call. Ruled out: `short` parameters or locals,
+  a conditional, the frame size as a local ahead of the division.

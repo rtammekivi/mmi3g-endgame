@@ -43,6 +43,9 @@ struct CGNalMessage {
         m_deviceId[0] = deviceId >> 8;
         m_deviceId[1] = deviceId;
     }
+    void setFblock(unsigned char fblock) { m_fblock = fblock; }
+    void setInstance(unsigned char instance) { m_instance = instance; }
+    void setOperation(unsigned char operation) { m_operation = operation; }
     void setFunctionId(unsigned short functionId)
     {
         m_functionId[0] = functionId >> 8;
