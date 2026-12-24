@@ -4466,10 +4466,6 @@ Parked functions, with the best attempt and what was ruled out:
 
 Parked:
 
-- `0x08238634` (copy scout path, 149; 193 with the right stack slots): the way count is tested as a byte before the way loop and read again
-  for the reversed index, ours keeps it in a register. Settled: the path part is an inline helper with its own copies of both ways, a local
-  link instead of the parameter, all locals declared up front in the order index, reversed, root, count. An `else` around the body and an
-  `int` count ruled out.
 - `0x082399f4` (update scout link, 84): the flag mask `0x200000` is hoisted out of the branch loop into `r10`, which spills the length.
   Settled: a `short levels[2]`, a branch reference inside the loop, way id and direction split before the call. Testing the flag twice in the
   match condition is worse.
