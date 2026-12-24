@@ -25,7 +25,7 @@ extern const int vgiStrokeCoords[] __asm__("d_00049af0") __attribute__((visibili
 extern void vgiChainListReset(void *l);
 extern int hgObjMarked(void *o);
 extern void *vgiChainTake(void *l);
-extern int vgiStrokeSetup(VGIStroker *c, VGIStrokeKey *key, void *clip) __asm__("FUN_00038b7c");
+extern int vgiStrokeSetup(VGIStroker *c, VGIStrokeKey *key, void *clip);
 extern float vgiArrayGet(VGIPath *p, int i);
 extern void vgiStrokeLevels(VGIStroker *c, int n);
 extern void vgiStrokeStart(VGIStroker *c, int closed);

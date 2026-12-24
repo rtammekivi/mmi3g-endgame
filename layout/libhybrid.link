@@ -353,6 +353,7 @@ object vgfence .text 000389e0 00038a24
 object vgvec3make .text 00038a24 00038abc
 object vgstatecreate .text 00038abc 00038b4c
 object vgfree .text 00038b4c 00038b7c
+object vgstrokesetup .text 00038b7c 000396bc
 object vgchecked .text 000396bc 0003971c
 object vgslotnext .text 0003971c 00039790
 object vgpathstroke .text 00039790 00039f1c

@@ -196,11 +196,6 @@ static __inline__ int vgiExponentShift(unsigned a)
     return 127 - (a >> 24);
 }
 
-static __inline__ int vgiIsZero(int v)
-{
-    return v == 0;
-}
-
 static __inline__ int vgiIsAffine(const VGISamplerState *st, int second)
 {
     return second == 0 || (st->imageMatrix.g == 0.0f && st->imageMatrix.h == 0.0f);
