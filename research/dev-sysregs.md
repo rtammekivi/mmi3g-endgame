@@ -52,15 +52,13 @@ The C is committed but not in `layout/dev-sysregs.cobjects`.
   `cpus[i].name` in the print give the index, and the firmware's unused `add #-36,r0` behind the second test, but
   cost a third register for `cpus + i * 36`. Ruled out: `p = &cpus[i]` in the body or the step (the pointer alone),
   the `pvr` in a local, unsigned and narrower index types, `while` forms, the found test behind the loop.
-- `parse_line` (`0x08045340`, draft `src/dev-sysregs/parse_line.c` in commit `606a8be6b1`, 5568 bytes): about three quarters of the instructions line up, the frame is
-  116 bytes for 112. Found so far: the keyword table is a `const` list in `.rodata` (id, opening tag, closing tag, next)
-  and the loop keeps the id for a `switch`; the frame gives the declaration order (name buffer, three 4-byte word
-  buffers, `p`; then type, vendor, version, access, init, negate, visible, ack, shift, value, error and last the three
-  results preset to `NULL`); the word reader is written out per use with a buffer pointer, a `char` and the name-length
-  counter as index, and its first use in each case stores `*p` where the later ones store the `char`; the device type
-  is a `switch`; the range checks share one `width * 8`; the area test is `pci != NULL && type == DEV_PCI`, from which
-  GCC makes the `xor`; each failed check has its own "format error" statement. Open: one spill slot too many (the BCMU
-  interrupt line is in a register in the firmware, which reuses the registers of the device case: offset/base `r14`,
-  bits/irq/mask `r11`, name/retry/reg `r10`, prio/size `r9`, so the cases probably share variables), the name copy
-  loop (index in `r0`, `p` reloaded after the store), `function[n]` indexed the other way round, the block order of the
-  `dlsym` part. An inline word reader taking `&p` is worse: `p` is then read through a pointer.
+- `parse_line` (`0x08045340`, draft `out/drafts/dev-sysregs/parse_line.c` in worktree `t3-0382d8a3-53df48a2ced04629`):
+  44 halfwords off, one place. The BCMU case loads `error` for `if (!error)` behind the priority check as `mov #64,r2;
+  add r15,r2; mov.l @(32,r2),r2`, ours as `mov #96,r0; mov.l @(r0,r15),r2`; the rest is the 4 bytes this moves.
+  `reload_combine` makes ours because `r0` is free there; in the firmware `r0` (the `sched_get_priority_max` result)
+  still counts as used behind the test, by an insn that is gone in the final code. `prio > max ? max : prio` as the
+  last argument of `bcmu_attach` keeps the pair but leaves its own compare. Ruled out: another variable for the
+  maximum, its type and scope, the types and scopes of the case's other variables, a local for the result or the
+  level, the other nestings of the attach and its messages, repeating any of the checks in the condition.
+  The order of the cases (device, cpurange, fpgaid, bcmu, rsrcdb, remark, default) and which of them test `key != NULL`
+  first follow from the reload registers and are certain.

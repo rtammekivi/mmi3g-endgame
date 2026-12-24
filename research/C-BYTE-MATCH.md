@@ -12176,3 +12176,17 @@ output references are the leading parameters.
   needs the test's block free of live sets: `if (*line == '\0') return -1; text = line;`, not the assignment first.
   The block's `bra` is also what far conditional branches of the same return use (`bt` to a `bra` in range instead
   of `bf .+4; bra`), a second sign of it (layermanager `parseOption`, 33 to 14).
+- **Reload registers as a map of the source order**: reload hands out `r0` to `r3` in turn over the whole function, in
+  insn order, which is source order whatever the final block layout is. List `reload_reg_rtx` per insn from `.greg` and
+  write the firmware's registers beside it; the first one that is a step off says that a spilled-variable access is
+  missing or extra before it, or that a block stands elsewhere in the source. An error block between two loads that the
+  firmware does not count is the `else` part (`if (key != NULL) { ... } else error`), an uncounted `case` comes later
+  in the `switch`: the predecessor of every case is fixed by the register it starts with. A reload that needs `r0`
+  itself starts the count again. This took `parse_line` of dev-sysregs from 2300 to 2503 of 2509 insns.
+- When variants are cheap (0.1 s per compile and compare in one process), score them by the address of the first insn
+  that differs and by the exact insns inside one region, not by the total: a correct change far up often lowers the
+  total because the registers below it rotate.
+- A priority tie in global-alloc goes to the lower pseudo number, so to the earlier declaration: two variables that the
+  firmware allocates behind all others are declared in an inner block (`uint16_t vid = vendor;` at its use).
+- A flag tested twice in a row without the second test being threaded away is `volatile`; a spilled pointer reloaded
+  behind every store through it is assigned more than once (`char *name = NULL;` ahead of the `malloc`).
