@@ -263,7 +263,10 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   `0808306c` (70), `08082918` (28), `0806a3c4` (9), `08078c64` (6), `080812a0` (5), `08077d68` (14), `08082768` (34),
   `0807d830` (52), `08083934` (10).
 - Speller (`spellm/`): `Spellm_AddMatch` `080d4f70` (15 of 338 halfwords, size right: r9/r11 swap in the sift-down of
-  the heap), `Spellm_LoadData` `080d90fc` (16 aligned, size right: the original has `start` in r6 and computes the size
+  the heap. The original allocates `child` before the two heap values; ours has `child` at 7 references across 83
+  insns (0.169), `a` 7 across 78 (0.179) and `b` 4 across 39 (0.205), so `b` takes r9. Ruled out: the comparison as
+  inline function, the swap repeated in one arm per comparison (not cross-jumped, 16 to 48 bytes long), a `next`
+  variable, the break as else arm), `Spellm_LoadData` `080d90fc` (16 aligned, size right: the original has `start` in r6 and computes the size
   argument there, ours r5).
 - Speech output (`stts/`): `STTS_SynthesizeText` `080defdc` (21 of 274, size right: registers of the UTF-8
   loop: the first byte's pointer and its zero-extended value are in r4 and the `&c` argument of the inlined reader in
@@ -284,7 +287,9 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   its factor 6 in r1, ours r1/r2 with the table in r0. In ours loop moves the 6 out of the inner loop (47 insns,
   the threshold is about 67, 3 less per moved insn) and reload brings it back into the free r2; a longer loop
   keeps it inside but the index still takes r1. A `for (;;)` with `break`, a label loop: no change), `Feat_Compute` `0810e4fc` (25 aligned, 4
-  bytes short).
+  bytes short: the original loads the shift count 3 twice, for `first[i]` and for `count[i]`, ours once. Combine
+  folds a count into its shift only when it has one use, so cse did not share the two in the original: a block
+  boundary stands between the two statements).
 
 ### Drafts with the right structure
 
@@ -402,6 +407,8 @@ live length` from a `-dl -dg` dump.
   with every other index, `links[i].next` as successor, do-while, pointer local, block-local successor, explicit loop
   exits (about 35 forms, none under 14). In ours the successor is copied to `i` and so prefers r0 in regclass pass 2;
   the original has it in r1, loads the rule into r0 first and compares on the temp, and shifts with `mov #3,r0; shld`.
+  `j` is one pseudo for all its loops (9 references across 36 insns, 0.75) and loses r1 to the link pointer; fresh
+  variables for the loop change the code after it (167).
 - `DsrParam_ScanValuesV` (`080aa4e4`): 1984 for 1996 bytes. The original holds the result in r12 and the list pointer of
   the pattern query in r13, ours swapped (the list pointer's allocation priority 0.157 must fall below the message
   pointer's 0.143), and case 7 of the static switch keeps its own va_arg head at `080aabf4`. Ruled out: error variables
