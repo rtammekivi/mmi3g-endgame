@@ -4,15 +4,15 @@
 
 int CSensorGps::longitude() const
 {
-    return m_longitude / 10;
+    return m_data.m_longitude / 10;
 }
 
 int CSensorGps::latitude() const
 {
-    return m_latitude / 10;
+    return m_data.m_latitude / 10;
 }
 
-short CSensorGps::altitude() const
+short CSensorGps::metresPerSecond() const
 {
-    return m_altitude / 100;
+    return m_data.m_speed / 100;
 }

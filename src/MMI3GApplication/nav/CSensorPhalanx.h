@@ -6,6 +6,7 @@
 typedef __builtin_va_list va_list;
 #include "CGyroKalman.h"
 #include "CSensorDataReader.h"
+#include "CSensorGps.h"
 #include "CSensorWheel.h"
 #include "CSensorWheelMotion.h"
 
@@ -51,43 +52,6 @@ struct CSensorOdometerTelegram {
     int m_8;
     short m_speed;
     short m_isReverse;
-};
-
-class CSensorGps {
-public:
-    int longitude() const __asm__("FUN_09375e3c");
-    int latitude() const __asm__("FUN_09375e64");
-    short altitude() const __asm__("FUN_09375ef8");
-    int fix() const __asm__("FUN_09375e8c");
-    short time() const __asm__("FUN_09375eb2");
-    float heading() const __asm__("FUN_09375ec8");
-    int speed() const __asm__("FUN_09375f20");
-    void readPosition(const char *data) __asm__("FUN_093808b4");
-    void read(const CSensorPositionTelegram *telegram) __asm__("FUN_09380ea8");
-    void invalidate() __asm__("FUN_09380224");
-    int hasFix() const __asm__("FUN_09380e60");
-    int residual() const __asm__("FUN_0937b610");
-    int temperature() const
-    {
-        if (m_20 > 0)
-            return m_20;
-        return m_temperature;
-    }
-
-private:
-    int m_0[5];
-    int m_20;
-    int m_24[10];
-    int m_64;
-    int m_latitude;
-    int m_longitude;
-    int m_76[2];
-    int m_altitude;
-    int m_88[77];
-    int m_residual;
-    int m_400[44];
-    short m_temperature;
-    int m_580[3];
 };
 
 class CSensorGyroQuality : public CSensorStorage {
@@ -169,7 +133,7 @@ public:
     virtual int loadBlock(CSensorDataReader &reader);
     virtual void v3();
     virtual void v4();
-    virtual int days();
+    virtual int clock();
     virtual void readFlash(char *data, int &length);
     virtual void writeFlash(char *data, int length);
     virtual void calibrationBuffer(char *&data, int &length);
@@ -180,7 +144,7 @@ public:
     virtual void manufacturerCalibration(int &data);
     virtual void onCalibrationState(int state);
     virtual void v15();
-    virtual void v16();
+    virtual void onPositionData(const CSensorGpsData &data);
     virtual void onDirection(short gear, short direction);
     virtual void v18();
     virtual void v19();

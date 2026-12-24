@@ -105,7 +105,7 @@ void CSensorPhalanx::resetCalibration()
     m_4236 = 0;
     m_quality.initialize();
     m_calibration.clear();
-    m_gps.invalidate();
+    m_gps.forgetHeight();
 }
 
 void CSensorPhalanx::checkManufacturerCalibration()

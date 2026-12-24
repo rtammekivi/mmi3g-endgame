@@ -76,7 +76,7 @@ void CGyroKalman::addMovingSample(const CSample &sample)
         m_sampleCount++;
     m_isStanding = sensorPhalanx()->m_standstill.isActive() == 0 || m_isStandstill;
     sensorPhalanx()->m_standstill.countDown();
-    if (!m_isStanding && sensorPhalanx()->m_gps.hasFix() && sensorPhalanx()->m_gps.altitude() > 4)
+    if (!m_isStanding && sensorPhalanx()->m_gps.hasFix() && sensorPhalanx()->m_gps.metresPerSecond() > 4)
         m_isStanding = 1;
     if (m_isStanding && m_standstillCount < standstillLimit)
         m_standstillCount = standstillLimit;
