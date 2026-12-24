@@ -36,9 +36,6 @@ Halfwords that differ in brackets.
   instead of `movua.l`. Needed: both `accepted` arms falling into one `free(client); return 0;`. Ruled out: declaration
   orders and initialisers, a `volatile` address, own packed types.
 - `addr_trace_add` `08055700` (283): same `movua.l` problem, only a first draft.
-- `slog_thread` `08055320` (110): registers from the header decode on. Needed: a 24-byte date buffer with `strftime`
-  size 20, `if (!(flags & 10)) { delay(2000); continue; }`. Ruled out: four orders of the header fields, four forms of
-  the length scan.
 - `log_loop` `08043640` (257): ours hoists `pthread_mutex_unlock` into a register for the buffer loop, the firmware
   loads it at each call. Ruled out: `do`, `for` and `while` forms, one `break` for both arms, plain `if` traces.
 - `io_read_prepare_reply` `08053280` (240): the exit of the buffer list loop sits outside the loop in the firmware, and

@@ -11750,3 +11750,8 @@ same offset in one flat struct is loaded through r0.
 - Two callee-saved registers that both hold zero from the entry on are two zero-initialised locals of different modes.
   cse2 merges `int a = 0; char b = 0;` (both promoted to SImode), but a one-element aggregate keeps its own mode:
   `short b[1] = { 0 };` stays apart from an `int` zero. An 8-byte struct gives a register pair with one priority.
+- A buffer address that is one pool constant with the pushed argument bytes folded in (`16400`), where ours adds the frame offset
+  through a register shared with other uses, was `line + size` with `size` known zero: `int size = 0; size += snprintf(line + size,
+  sizeof(line) - size, ...)` (multicored `slog_thread`).
+- Register names that depend on the order of many field decodes and locals are found faster by a random search over both orders at
+  once (score: halfwords + 3 * lines + 2 * lines without registers, about 80 compiles a second) than by hand.
