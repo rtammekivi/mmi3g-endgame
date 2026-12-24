@@ -53,7 +53,7 @@ typedef struct {
     unsigned char *flags;
 } Frame;
 
-extern void FUN_00017574(Complex **, int, int, float *, float, float, int, float, float, float *, float *, float *, float *, float *, float *, float *, float *, float *, float *, float *, float *, int, float *);
+extern void gain_track(Complex **, int, int, float *, float, float, int, float, float, float *, float *, float *, float *, float *, float *, float *, float *, float *, float *, float *, float *, int, float *);
 extern void mul_rows(int, float **, Complex **, Complex **, int, int);
 extern void mix_rows(Complex *, Complex *const *, int, int, int);
 extern void copy_complex(Complex *, const Complex *, int);
@@ -88,7 +88,7 @@ int suppressor_step(Complex **rows, int track, Suppressor *o, Frame *s, float me
     int i;
 
     if (track)
-        FUN_00017574(rows, o->channels, o->low, o->track, o->track1, o->track2, o->track3, o->track4, o->track5, o->ptr[0], o->ptr[1], o->ptr[2], o->ptr[3], o->ptr[4], o->ptr[5], &o->state[0], &o->state[1], &o->state[2], &o->state[3], &o->state[4], &o->state[5], o->value, o->work);
+        gain_track(rows, o->channels, o->low, o->track, o->track1, o->track2, o->track3, o->track4, o->track5, o->ptr[0], o->ptr[1], o->ptr[2], o->ptr[3], o->ptr[4], o->ptr[5], &o->state[0], &o->state[1], &o->state[2], &o->state[3], &o->state[4], &o->state[5], o->value, o->work);
     if (o->bypass == 0) {
         mul_rows(o->channels, o->weights, rows, s->rows, o->low, o->size);
         sum_rows(o->channels, o->mix, s->rows, s->sum, o->low, o->size);
