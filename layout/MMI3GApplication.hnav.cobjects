@@ -5164,6 +5164,8 @@ split src/MMI3GApplication/audio/CGAudioManagementFiles_tagInfo.cc
 split src/MMI3GApplication/audio/CGAudioManagementFiles_diskInfo.cc
 split src/MMI3GApplication/audio/CGAudioManagementFiles_deck.cc
 split src/MMI3GApplication/audio/CGAudioManagementFiles_event.cc
+split src/MMI3GApplication/audio/CGAudioManagementFiles_posixPath.cc
+split src/MMI3GApplication/audio/CGAudioManagementFiles_driveInfo.cc
 split src/MMI3GApplication/mme/CMediaLauncherReader_ctor.cc
 split src/MMI3GApplication/mme/CMlDeviceInfoQuery.cc
 split src/MMI3GApplication/mme/CPMmeDevCtrlConfig_ctor.cc
