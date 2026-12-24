@@ -1535,8 +1535,10 @@
 080fc268 src/SSSProcess/gdmres/GdmRes_StrChr.c
 080fc294 src/SSSProcess/gdmres/GdmRes_Join.c
 080fc364 src/SSSProcess/gdmres/GdmRes_GetNumber.c
+080fc404 src/SSSProcess/gdmres/GdmRes_OpFieldNumber.c
 080fc4e4 src/SSSProcess/gdmres/GdmRes_OpFieldText.c
 080fc5b0 src/SSSProcess/gdmres/GdmRes_OpFieldNumbers.c
+080fc6e8 src/SSSProcess/gdmres/GdmRes_OpFieldList.c
 080fc7b4 src/SSSProcess/gdmres/GdmRes_OpFieldConfidence.c
 080fc8a8 src/SSSProcess/gdmres/GdmRes_OpFieldRange.c
 080fc944 src/SSSProcess/gdmres/GdmRes_OpConcat.c
