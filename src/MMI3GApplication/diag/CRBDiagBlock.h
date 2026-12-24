@@ -106,6 +106,7 @@ private:
 
 class CRBDiagOutputs {
 public:
+    CRBDiagOutputs();
     enum { NotFound = 0xffff };
 
     struct Entry {

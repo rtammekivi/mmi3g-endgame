@@ -10912,3 +10912,7 @@ split src/MMI3GApplication/nav/mmi_most_read_order.c
 split src/MMI3GApplication/nav/setdest.c
 split src/MMI3GApplication/nav/mmi_most_track_data.c
 split src/MMI3GApplication/nav/xacText.c
+split src/MMI3GApplication/diag/CRBDiagConst.cc
+split src/MMI3GApplication/diag/CRBDiagBlock_ctor.cc
+split src/MMI3GApplication/diag/CRBDiagOutputs_compare.cc
+split src/MMI3GApplication/diag/CRBDiagMemoryKey.cc
