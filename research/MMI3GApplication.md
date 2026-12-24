@@ -3733,9 +3733,6 @@ Parked:
 - `08c7cdf4` (`CHBCrc::update(unsigned char)`): scheduling only, the same difference as its twin `086c4ca8`; the
   firmware saves `r14` and `pr` first and stores the value before it loads the width. Ruled out: order of the final
   xor, an unsigned char index, mask and value locals.
-- `08c78038` (`CHBJob` constructor): 3 instructions, scheduling only; the firmware loads the vtable address and the 1
-  before it saves `r14`, and stores `m_stopped` first. Best: assignments in the body with `m_stopped` first. Ruled out:
-  initialiser lists, every position of `m_stoppable`, an empty or assigning `CHBJobId` constructor.
 - Not functions of their own: `08c74f84`, `08c77fd4` and `08c7d6e0` are static-init glue. The bodies layout starts three
   character comparers four bytes late: `08c7a19c`, `08c7a1b2` and `08c7a1de` should be `08c7a198`, `08c7a1ae` and
   `08c7a1da`.

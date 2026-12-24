@@ -12038,3 +12038,7 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
   keeps `r0` while an operand goes to a callee-saved register: one `if (!(a > b)) return false;` per test and the last
   compare as the return value. `a && b && c && d` and a result variable set in a nested `if` give the result the
   callee-saved register (`SNavTreeArea::overlaps`).
+- A constructor whose constant loads sit ahead of the register saves, with one store out of offset order: those fields
+  are `volatile`. A volatile store waits for every earlier memory access and holds every later one, so the chain behind
+  the loads is long and sched2 takes them first. `CHBJob` has two (`m_cancelled`, `m_stoppable`), the constructor
+  assigns them in the body.
