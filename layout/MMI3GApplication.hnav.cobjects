@@ -11093,3 +11093,4 @@ split src/MMI3GApplication/nav/CDeadReckoningTelegram.cc
 split src/MMI3GApplication/nav/dumpData.cc
 split src/MMI3GApplication/mapviewer/CGSceneryTile_heights.cc
 split src/MMI3GApplication/mapviewer/CGSceneryTile_move.cc
+split src/MMI3GApplication/nav/swapSensorTelegram.cc
