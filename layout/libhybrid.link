@@ -437,6 +437,7 @@ object vgtexelspan .text 00044100 000448d0
 object texelrow .text 000448d0 0004499c
 
 object vggradienttexels .text 0004499c 00044b70
+object vgdrawspans .text 00044b70 00045b58
 object vgfreeobj .text 00045b58 00045b88
 object vgchainops .text 00045b88 00045c24
 object vgchain .text 00045c24 00045d40

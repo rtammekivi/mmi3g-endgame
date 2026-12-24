@@ -5,7 +5,7 @@ extern void vgiRowCopy(void) __attribute__((visibility("hidden")));
 extern void vgiTexelSpan(void) __attribute__((visibility("hidden")));
 extern void vgiTexelRow(void) __attribute__((visibility("hidden")));
 extern void vgiGradientTexels(void) __attribute__((visibility("hidden")));
-extern void vgiFn5(void) __asm__("FUN_00044b70") __attribute__((visibility("hidden")));
+extern void vgiDrawSpans(void) __attribute__((visibility("hidden")));
 
 typedef struct VGIOps {
     const void *table;
@@ -29,7 +29,7 @@ VGIOps *vgiChainOpsCreate(void)
         p->fn[2] = vgiTexelSpan;
         p->fn[3] = vgiTexelRow;
         p->fn[4] = vgiGradientTexels;
-        p->fn[5] = vgiFn5;
+        p->fn[5] = vgiDrawSpans;
         r = p;
     }
     return r;
