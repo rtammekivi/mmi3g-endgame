@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -fcheck-new -Isrc/MMI3GApplication/isdb */
-/* asmtree-syms: _ZN16SLwtSearchResultC1Ev=0x08f1aa98 _ZN13CLwtListEntryC1EPKct=0x08f1aaf8 _ZN17CLwtListItemValueC1Eii=0x08f1e628 _ZN17CLwtListItemValueD1Ev=0x08f1e66c memcpy=0x08049910 sprintf=0x0804bf58 */
+/* asmtree-syms: _ZN16SLwtSearchResultC1Ev=0x08f1aa98 _ZN13CLwtListEntryC1EPKct=0x08f1aaf8 _ZN17CLwtListItemValueC1Eii=0x08f1e628 _ZN17CLwtListItemValueD1Ev=0x08f1e66c __ashldi3=0x08048cec memcpy=0x08049910 sprintf=0x0804bf58 */
 #pragma interface
 
 #include "CLwtListReply.h"
@@ -51,6 +51,50 @@ CLwtListReply *getListReply(CLwtJobBase *job, void *request, int size) __asm__("
 static inline int isDifferent(int first, int second)
 {
     return first != second;
+}
+
+static inline int hasNumbers(unsigned long long flags)
+{
+    unsigned long long bit = flags >> 7 & 1;
+    if ((int)bit)
+        return 1;
+    return 0;
+}
+
+int CLwtListRequest::prepare(const CISLitColumns *columns)
+{
+    int result = 0;
+    CISLitColumns copy = *columns;
+    unsigned type = copy.m_type;
+    copy.m_columns[type].m_text[0] = 0;
+    int isSearching = 1;
+    if (type == 7) {
+        short i;
+        for (i = columns->m_type - 1; i >= 0; i--)
+            if (columns->m_columns[i].m_text[0])
+                break;
+        if (i >= 0) {
+            copy.m_type = i;
+        } else {
+            result = hasNumbers(getLwtLitAccess()->getColumnFlags());
+            isSearching = 0;
+        }
+    } else {
+        copy.m_type = type - 1;
+    }
+    if (isSearching && m_pool->prepare(&copy, 1)) {
+        unsigned long long types;
+        if (m_pool->openResult(0, &copy, &types, 1, 0)) {
+            unsigned long long mask = 0;
+            for (unsigned short bit = 7; bit <= 17; bit += 2)
+                mask |= 1ULL << bit;
+            if (types & mask)
+                result = 1;
+            else if (types & 0xc00000)
+                result = -1;
+        }
+    }
+    return result;
 }
 
 void CLwtListRequest::readItems(const CISLitSearchResult *results, unsigned amount, short country)
