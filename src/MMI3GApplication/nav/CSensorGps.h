@@ -68,7 +68,8 @@ struct CSensorGpsRecord {
     short m_24;
     short m_heading;
     short m_speed;
-    short m_30[3];
+    short m_30;
+    int m_32;
     int m_36;
     int m_40;
     short m_positionError;

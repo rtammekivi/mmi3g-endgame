@@ -11102,3 +11102,5 @@ split src/MMI3GApplication/lwt/CLwtLanguageList_load.cc
 split src/MMI3GApplication/nav/mapScales.c
 split src/MMI3GApplication/most/HBNalError.cc
 split src/MMI3GApplication/mapviewer/CGTmcData_updateMsg.cc
+split src/MMI3GApplication/nav/CSensorGpsWriter.cc
+split src/MMI3GApplication/mapviewer/CGMapTestSettings.cc

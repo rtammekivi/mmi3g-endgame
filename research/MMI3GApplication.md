@@ -5967,3 +5967,8 @@ proxy and the address of `find` ahead of the key's shifts) and `r2`/`r3` swapped
 need the read result to be a plain struct without a constructor. Ruled out: key as a class, a function or built in steps, order of the
 key and the accessor, the proxy or the map as parameter, `dataOf`/`tableOf` helpers in either order. `09354c80` `getHeight`
 uses the same `findPoint` (line 274) and waits for it.
+
+`0935c650` `CGMapViewportHandler::update`: size equal, 43 lines differ. `changes` and the address of `center()` swap `r11`/`r12`,
+and in the trace call the firmware has the outgoing stack pointer in `r2` and `this + 64` in `r3` (ours `r1` and `r2`). The four
+centre coordinates are locals and the first argument is `int isActive; if (m_isAnimating) isActive = 1; else isActive = 0;`
+(the only form with `subc; add #1`). Ruled out: rotation, scale and time as locals, their order, forms of `changes`.
