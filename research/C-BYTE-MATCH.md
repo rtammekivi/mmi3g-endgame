@@ -12288,3 +12288,7 @@ Base pointers shifted by one register with one spilled differently: global-alloc
 (`find_reg`, r13 first, only while no global holds them), and the evicted pseudos get another turn in priority order. Which
 register goes depends on what a global of a later block could take; a setter with a `const int &` parameter instead of `int`
 (`setState(const int &state)`) changed that and nothing else.
+
+A pool address `this + K` formed before a pointer test where the firmware forms it after: the test sits in the inline that knows
+the object, not in the member's method (`if (vertex) m_line.getVertex(0, vertex);`). A float product written as three `*=`
+statements keeps its register, one long product goes through a copy (`CG3dJVSymbolicTripleExit::draw`).

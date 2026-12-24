@@ -4996,6 +4996,7 @@ split src/MMI3GApplication/mapviewer/CG3dJVSegmentFactory.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicExit.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicExit_draw.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicTripleExit.cc
+split src/MMI3GApplication/mapviewer/CG3dJVSymbolicTripleExit_draw.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicFork.cc
 split src/MMI3GApplication/mapviewer/CGMapJVView.cc
 split src/MMI3GApplication/mapviewer/CGMapJVView_demo.cc
