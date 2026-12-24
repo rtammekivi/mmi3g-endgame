@@ -6009,3 +6009,14 @@ centre coordinates are locals and the first argument is `int isActive; if (m_isA
   formed (`add #2,r2`) ahead of the store of `x` in the firmware and after it in ours. Ruled out: every order of the
   five stores, chained assignments, pointer and by-value forms of the clear, and the forms of the flag around it.
 - `CGCityModelRendererBase::getBuildings` (`09365ce8`, virtual slot 14 of the city model renderer): 77 lines, size equal (1356). Overlap tests, hit and the three float traces match; the firmware reloads the area parameter from the stack for its width in the first trace, ours copies it from r3, and every later reload register is one step off. Ruled out: all argument orders and by-value or by-reference helpers for the first trace, the area's members instead of its getters, a separate buffers reference. Coordinates reach the trace as (west value, east reference, north value, south reference).
+
+MOST IPC decoder (`src/MMI3GApplication/most/CHBIpcDecoder.cc`), three members left:
+
+- `093c7f90` `decodeEvent`: 3 halfwords. In the last case, the call of `093719e8`, the length `data[8] << 8 | data[9]` ends in the
+  register of the low byte and `extu.b r7,r7` comes two loads earlier. The event is `unsigned event = data[0] << 8; event |= data[1];`.
+  Ruled out: operand orders, `+`, a helper for the two bytes, `int`, `unsigned` and `short` parameters.
+- `093c7d7c` `send`: 44 lines. The firmware loads both address bytes ahead of forming the field pointers, and 5 field pointers
+  swap registers. The allocation is not a `malloc` the compiler knows (byte 1 is loaded again after the store of byte 0).
+  Ruled out: the address as a local of any type, both comparison orders, order of the locals.
+- `093c84e0` `handleTransmitStatus`: size equal, 12 halfwords. The last trace loads the block and the instance right after the
+  low address byte, ours after the function. Best form: all arguments but the block as locals. Ruled out: all orders of the locals.
