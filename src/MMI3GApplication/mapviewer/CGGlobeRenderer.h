@@ -23,6 +23,7 @@ struct SGPolygonTile;
 struct SGPolygonVertex;
 struct SGPolygonVector;
 struct SGFacePosition;
+struct SGFaceCenter;
 class CGImageFactory;
 class CGAGLQnx;
 class CGGRImageInstanceGroup;
@@ -975,6 +976,7 @@ public:
     void unbindBuffer();
     void upload(SGGlobeTile *tile);
     void drawModels() __asm__("FUN_092e38ec");
+    void drawTexturedFaces(const SGFaceCenter &center, float radius) __asm__("FUN_092e425c");
     void doNaming(CGGRTile *const *tiles, int count, const SGGlobePoint &offset) __asm__("FUN_092e49f0");
     void setView(const SGGlobeHeightArea &area, unsigned count, CGGRTile *const *tiles, const CGGlobeCamera &camera, int changes) __asm__("FUN_092e5074");
     void prepareSurface() __asm__("FUN_092e07e4");
@@ -1034,7 +1036,7 @@ private:
     int m_verticesPerTile;
     unsigned m_buffer;
     int m_isTriangulated;
-    int m_7740;
+    int m_fogMode;
     int m_hasBufferObjects;
     float m_7748;
     float m_7752;
