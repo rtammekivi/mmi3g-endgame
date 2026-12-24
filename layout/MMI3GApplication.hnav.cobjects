@@ -4827,6 +4827,7 @@ split src/MMI3GApplication/nav/scoutInterpolate.cc
 split src/MMI3GApplication/nav/scoutErrorText.cc
 split src/MMI3GApplication/nav/scoutWaySearch.cc
 split src/MMI3GApplication/nav/findOnlyLink.cc
+split src/MMI3GApplication/navcore/tmc/tmcDetailNames.c
 split src/MMI3GApplication/navcore/tmc/tmcScoutWork.cc
 split src/MMI3GApplication/nav/routeAdvice.cc
 split src/MMI3GApplication/nav/CBitWriter.cc
