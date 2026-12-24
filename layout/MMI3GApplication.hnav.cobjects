@@ -11097,3 +11097,4 @@ split src/MMI3GApplication/nav/swapSensorTelegram.cc
 split src/MMI3GApplication/mapviewer/CGSceneryTile_scale.cc
 split src/MMI3GApplication/mapviewer/CGInterleavedSoarTerrain_fillArray.cc
 split src/MMI3GApplication/mapviewer/CGInterleavedSoarTerrain_getError.cc
+split src/MMI3GApplication/navcore/acbs/sortEntries.c
