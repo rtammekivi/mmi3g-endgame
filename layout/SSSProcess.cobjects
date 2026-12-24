@@ -501,6 +501,7 @@
 0808a534 src/SSSProcess/memorecorder/recorder_requests.c
 0808af30 src/SSSProcess/memorecorder/recorder_memos.c
 0808c7f0 src/SSSProcess/memorecorder/recorder_deinit.c
+0808cdb0 src/SSSProcess/memorecorder/recorder_init.c
 0808e138 src/SSSProcess/saop/Saop_PreModeSwitchCallBack.c
 0808e19c src/SSSProcess/saop/SaopSvcComp_SendIdentFVResp.c
 0808e258 src/SSSProcess/saop/SaopSvcComp_AppendVersionInfo.c

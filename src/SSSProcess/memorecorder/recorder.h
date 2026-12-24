@@ -7,7 +7,7 @@ struct GCFStruct {
 struct sRecorder;
 
 struct sRecorderAmx {
-    int (*setModeSwitchCb)(struct sRecorderAmx *amx, void *pre, void *post, void *data, int enable);
+    int (*setModeSwitchCb)(struct sRecorderAmx *amx, void *pre, void *data, void *post, int off);
     int (*setModeNotification)(struct sRecorderAmx *amx, const char *mode, int enable);
     int (*f8)();
     int (*releaseMsgBuffer)(struct sRecorderAmx *amx, void *buffer);
@@ -58,11 +58,23 @@ struct sSeg {
     short minLength;
 };
 
+struct sRecorderEncoder {
+    const char *name;
+    void *ops;
+    void *param;
+};
+
+struct sRecorderParams {
+    const char *name;
+    const char *amxName;
+    struct sRecorderEncoder *encoders;
+};
+
 struct sRecorder {
     void *cdispatcher;
     void *configMgr;
     void *persDataConfigMgr;
-    int f12;
+    struct sRecorderParams *params;
     void *matrix;
     struct sRecorderAmx *amx;
     void *encoderMgr;
@@ -75,7 +87,8 @@ struct sRecorder {
     void *semaThread;
     void *thread;
     char *resPersDataFile;
-    int f64[2];
+    int threadPrio;
+    int queueDepth;
     unsigned int segBlockTime;
     unsigned int fillLevelStep;
     unsigned int maxListMemos;
@@ -84,7 +97,7 @@ struct sRecorder {
     unsigned int blockTime;
     unsigned int warnTimeMemo;
     unsigned int maxGroupMemos;
-    int f104;
+    int sampleRate;
     int directWrite;
     char *amxMode;
     char *encoderName;
@@ -176,11 +189,15 @@ int sRecorder_CBGetMemos(void *param, struct GCFStruct *call) __asm__("FUN_0808b
 int sRecorder_CBGetVersion(void *param, struct GCFStruct *call) __asm__("FUN_0808bdf8");
 int Recorder_MemoAccessRequest(void *param, const char *name, const char **dec, void **file) __asm__("FUN_0808c0b4");
 int Recorder_MemoAccessRelease(void *param) __asm__("FUN_0808c7f0");
+int Recorder_Init(struct sRecorder **handle, void *cdispatcher, void *configMgr, struct sRecorderParams *params)
+    __asm__("FUN_0808cdb0");
 int Recorder_DeInit(struct sRecorder **handle) __asm__("FUN_0808c988");
 
 int SS_GetMemoPath(void *cdispatcher, const char *key, const char *def, char **path) __asm__("FUN_0806d624");
 int AmxSvcComp_SetMatrixNodeByName(void *matrix, const char *input, const char *output,
                                    int off) __asm__("FUN_0806fbf4");
+int AmxSvcComp_AddOutputChannel(void *matrix, const char *name, int depth, struct sRecorderAmx **amx)
+    __asm__("FUN_0806fa5c");
 int AmxSvcComp_RemoveOutputChannel(void *matrix, struct sRecorderAmx *amx) __asm__("FUN_0806fad0");
 int seg_GrobFein(struct sSeg *seg, void *result, void *audio) __asm__("FUN_080b2e38");
 int seg_DeInit(struct sSeg **seg) __asm__("FUN_080b24dc");
@@ -190,6 +207,8 @@ int seg_ResetUtterance(struct sSeg *seg) __asm__("FUN_080b2742");
 void **seg_RingNext(void **pos, struct sSeg *seg, int count) __asm__("FUN_080b2478");
 void seg_ItemEvaluate(struct sSegItem *item, struct sSeg *seg) __asm__("FUN_080b2a00");
 int StarRec_Pdb_GetPartOfPDBlock(void *block, int type, void *part, unsigned short *size) __asm__("FUN_080a4d40");
+int StarRec_EncoderMgr_Init(void **mgr) __asm__("FUN_0809ebe0");
+int StarRec_EncoderMgr_Add(void *mgr, const char *name, void *ops, void *param) __asm__("FUN_0809ec60");
 int StarRec_EncoderMgr_DeInit(void **mgr) __asm__("FUN_0809ef04");
 int StarRec_EncoderMgr_SetParam(void *mgr, const char *encoder, const char *name,
                                 const char *value) __asm__("FUN_0809eea4");
@@ -202,6 +221,11 @@ int StarRec_EncoderMgr_Abort(void *mgr, const char *name) __asm__("FUN_0809ee24"
 
 int ConfigMgr_GetValueString(void *mgr, const char *prefix, const char *key, const char **value, unsigned int *len);
 int ConfigMgr_SetValueString(void *mgr, const char *prefix, const char *key, const char *value);
+int ConfigMgr_Init(void **mgr);
+int ConfigMgr_LoadFile(void *mgr, const char *file, const char *prefix);
+int ConfigMgr_FreeKey(void *mgr, const char *prefix, const char *key);
+int ConfigMgr_GetPrefixArray(void *mgr, const char *key, const char ***prefixes);
+int ConfigMgr_FreeStringArray(void *mgr, const char ***strings);
 int ConfigMgr_DeInit(void **mgr);
 int ConfigMgr_StoreFile(void *mgr, const char *file, const char *prefix, int flags);
 int ConfigMgr_DeleteKey(void *mgr, const char *prefix, const char *key);
@@ -212,6 +236,9 @@ int ConfigMgr_GetValueStringElem(void *mgr, const char *prefix, const char *key,
                                  unsigned int *len);
 int ConfigMgr_GetValueIntegerElemDef(void *mgr, const char *prefix, const char *key, int elem, int min, int max,
                                      int def, void *value);
+int CDispatcher_GetSvcCompHandle(void *cdispatcher, const char *name, void **handle);
+int CDispatcher_AddCallMsgListener(void *cdispatcher, const char *svc, const char *name, const char *params,
+                                   const char *resp, void *fn, void *arg);
 int CDispatcher_SendGCFStruct2Router(void *cdispatcher, struct GCFStruct *gcf);
 int GCFStruct_CreateRespHeader(struct GCFStruct *call, struct GCFStruct **resp);
 int GCFStruct_GetIdentifier(struct GCFStruct *gcf, const char *name, const char **value);
@@ -234,8 +261,12 @@ int StarRec_IoSeek(void *file, int offset, int whence);
 int StarRec_IoPtrGet(void *file, void **ptr);
 int StarRec_IoMemInit(void **file, void *buf, unsigned int size, unsigned int used, int flags, int mode);
 int StarRec_IoMemClose(void **file);
+int StarRec_PAL_ThreadInit(void **thread, const char *name, int prio);
+int StarRec_PAL_ThreadCreate(void *thread, int (*fn)(), void *arg);
 int StarRec_PAL_ThreadWait(void *thread, void **status);
 int StarRec_PAL_ThreadDeInit(void **thread);
+int StarRec_PAL_MutexInit(void **mutex);
+int StarRec_PAL_SemaInit(void **sema, int count);
 int StarRec_PAL_MutexDeInit(void **mutex);
 int StarRec_PAL_SemaDeInit(void **sema);
 int StarRec_PAL_MutexWait(void *mutex);
@@ -249,6 +280,7 @@ void *internStarRec_PAL_calloc(unsigned int n, unsigned int size);
 void internStarRec_PAL_free(void *p);
 unsigned int StarRec_PAL_strlen(const char *s);
 char *StarRec_PAL_strcpy(char *d, const char *s);
+char *StarRec_PAL_strcat(char *d, const char *s);
 char *StarRec_PAL_strncpy(char *d, const char *s, unsigned int n);
 int StarRec_PAL_strcmp(const char *a, const char *b);
 int dynstring_init(void *str);
