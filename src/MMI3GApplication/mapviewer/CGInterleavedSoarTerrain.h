@@ -17,7 +17,7 @@ private:
         __asm__("FUN_09354310");
     void select(CGSoarTriangle &bottom, CGSoarTriangle &right, CGSoarTriangle &top, CGSoarTriangle &left,
                 const CGMeshIndex &index) __asm__("FUN_09354548");
-    void refineAll(CGMeshIndexCache &heights, unsigned char isRefined, const CGSoarTriangle &bottom,
+    void refineAll(CGMeshIndexCache &heights, int isRefined, const CGSoarTriangle &bottom,
                    const CGSoarTriangle &right, const CGSoarTriangle &top, const CGSoarTriangle &left, int depth,
                    unsigned char level) __asm__("FUN_09354948");
 
