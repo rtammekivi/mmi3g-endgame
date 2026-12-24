@@ -8,7 +8,7 @@ typedef struct VGIMatrix9 {
 
 typedef struct VGIPathBox VGIPathBox;
 
-extern int vgiArcSetup(const VGIVec *p0, const VGIVec *args, VGIVec *from, VGIVec *to, VGIMatrix9 *m, int op) __asm__("FUN_0002d9f4");
+extern int vgiArcSetup(float rx, float ry, float angle, const VGIVec *p0, const VGIVec *args, VGIVec *from, VGIVec *to, VGIMatrix9 *m, int op) __asm__("FUN_0002d9f4");
 extern int vgiArcToCubics(VGIVec *out, const VGIVec *p0, const VGIVec *args, const VGIVec *from, const VGIVec *to,
     const VGIMatrix9 *m, int flip) __asm__("FUN_0002e01c");
 extern void vgiBoundsCubic(VGIPathBox *b, int tight, const VGIVec *p0, const VGIVec *p1, const VGIVec *p2, const VGIVec *p3);
@@ -36,7 +36,7 @@ static __inline__ void vgiMatrixIdentity(VGIMatrix9 *m)
     m->m[8] = one;
 }
 
-void vgiBoundsArc(VGIPathBox *b, int tight, const VGIVec *p0, const VGIVec *args, int op)
+void vgiBoundsArc(VGIPathBox *b, int tight, const VGIVec *p0, const VGIVec *args, float rx, float ry, float angle, int op)
 {
     VGIMatrix9 m;
     VGIVec pts[16];
@@ -44,7 +44,7 @@ void vgiBoundsArc(VGIPathBox *b, int tight, const VGIVec *p0, const VGIVec *args
     VGIVec to;
 
     vgiMatrixIdentity(&m);
-    if (vgiArcSetup(p0, args, &from, &to, &m, op)) {
+    if (vgiArcSetup(rx, ry, angle, p0, args, &from, &to, &m, op)) {
         int flip = 0;
         int n, i;
 

@@ -30,7 +30,7 @@ typedef struct VGIStroker {
     int started;
 } VGIStroker;
 
-extern int vgiArcSetup(const VGIVec *p0, const VGIVec *args, VGIVec *from, VGIVec *to, VGIMatrix9 *m, int op) __asm__("FUN_0002d9f4");
+extern int vgiArcSetup(float rx, float ry, float angle, const VGIVec *p0, const VGIVec *args, VGIVec *from, VGIVec *to, VGIMatrix9 *m, int op) __asm__("FUN_0002d9f4");
 extern int vgiArcToCubics(VGIVec *out, const VGIVec *p0, const VGIVec *args, const VGIVec *from, const VGIVec *to,
     const VGIMatrix9 *m, int flip) __asm__("FUN_0002e01c");
 extern int vgiFloatToFixed(float v, int frac);
@@ -135,7 +135,7 @@ static __inline__ VGIPair vgiVecFixed(VGIVec v)
     return r;
 }
 
-void vgiStrokeArc(VGIStroker *c, VGIVec p0, int op, VGIVec end, VGIVec radii, VGIVec angle)
+void vgiStrokeArc(VGIStroker *c, VGIVec p0, int op, VGIVec end, float rx, float ry, float angle)
 {
     VGIMatrix9 m;
     VGIVec pts[16];
@@ -148,7 +148,7 @@ void vgiStrokeArc(VGIStroker *c, VGIVec p0, int op, VGIVec end, VGIVec radii, VG
     int j;
     int k;
 
-    if (!vgiArcSetup(&p0, &end, &from, &to, &m, op)) {
+    if (!vgiArcSetup(rx, ry, angle, &p0, &end, &from, &to, &m, op)) {
         vgiVecCopy(&c->points[0], &p0);
         vgiVecAdd(&c->points[1], &p0, &end);
         vgiStrokeLevels(c, 2);
