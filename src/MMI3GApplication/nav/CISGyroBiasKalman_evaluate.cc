@@ -43,7 +43,7 @@ void CISGyroBiasKalman::evaluate()
     m_isValid = m_count > ValidCount && m_temperature > 0;
 }
 
-void CISGyroBiasKalman::setCoefficients(float c0, float c1, float c2, float c3, int count, short temperature, short from, short to)
+void CISGyroBiasKalman::setCoefficients(int count, short temperature, short from, short to, float c0, float c1, float c2, float c3)
 {
     m_count = count;
     m_from = from;

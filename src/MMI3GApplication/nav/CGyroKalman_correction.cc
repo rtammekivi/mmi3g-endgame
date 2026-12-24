@@ -26,9 +26,9 @@ int CGyroKalman::position(float &x, float &y) const
         y = m_latitude.value() * 57.2957763671875f;
         return 1;
     }
-    if (m_1008[0] && m_1008[1]) {
-        x = m_1008[0] * 1e-5f;
-        y = m_1008[1] * 1e-5f;
+    if (m_1008 && m_1012) {
+        x = m_1008 * 1e-5f;
+        y = m_1012 * 1e-5f;
         return 1;
     }
     x = 0;
@@ -127,7 +127,7 @@ int CGyroKalman::addPosition(int longitude, int latitude)
         m_noise[2] = (m_noise[2] * 49.0f + m_1180) * 0.02f;
         float x;
         distance(longitude, latitude, &x, 0);
-        correct(5, x, m_position.m_12 * m_1064);
+        correct(5, x, m_1096 * m_1064);
         m_reportedAngle = m_angle;
         m_692 = 0;
         m_count690 = 0;

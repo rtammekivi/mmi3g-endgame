@@ -31,7 +31,7 @@ void CGyroKalman::processSamples()
         while (m_isStanding && m_sampleCount);
         if (!m_isStanding) {
             m_isBiasUsed = 1;
-            if (!m_position.m_isStandstill)
+            if (!m_isStandstill)
                 addBias(m_gyroOffset);
         }
     }
@@ -50,7 +50,7 @@ void CGyroKalman::processWithOffset()
                     if (m_offsetCount <= 9)
                         m_offsetCount++;
                     m_measuredOffset = (m_measuredOffset * m_offsetCount + rate) / (m_offsetCount + 1);
-                    if (!m_position.m_isStandstill && m_offsetCount > 3)
+                    if (!m_isStandstill && m_offsetCount > 3)
                         addBias(m_measuredOffset);
                 }
             }
@@ -74,7 +74,7 @@ void CGyroKalman::addMovingSample(const CSample &sample)
     m_nextSample = (m_nextSample + 1) % sampleCapacity;
     if (m_sampleCount < sampleCapacity)
         m_sampleCount++;
-    m_isStanding = sensorPhalanx()->m_standstill.isActive() == 0 || m_position.m_isStandstill;
+    m_isStanding = sensorPhalanx()->m_standstill.isActive() == 0 || m_isStandstill;
     sensorPhalanx()->m_standstill.countDown();
     if (!m_isStanding && sensorPhalanx()->m_gps.hasFix() && sensorPhalanx()->m_gps.metresPerSecond() > 4)
         m_isStanding = 1;

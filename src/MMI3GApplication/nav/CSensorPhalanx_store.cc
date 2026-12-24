@@ -37,7 +37,7 @@ enum {
 void CSensorPhalanx::saveCalibration(int isWritten)
 {
     if (sensorMode == MODE_GPS_ONLY || sensorMode == MODE_GPS_ONLY_PLUS)
-        m_calibration.setPosition((int)(m_x * 100000.0f), (int)(m_y * 100000.0f), m_heading);
+        m_calibration.setPosition((int)(m_data.m_y * 100000.0f), (int)(m_data.m_x * 100000.0f), m_data.m_heading);
     char *buffer = 0;
     int size = 0;
     calibrationBuffer(buffer, size);

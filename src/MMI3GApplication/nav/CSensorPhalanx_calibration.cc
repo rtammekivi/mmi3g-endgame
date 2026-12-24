@@ -90,7 +90,7 @@ void CSensorPhalanx::loadCalibration()
         float y;
         m_calibration.position(x, y);
         setPosition(y, x);
-        m_heading = (int)(m_calibration.heading() + 0.5f);
+        m_data.m_heading = (int)(m_calibration.heading() + 0.5f);
         m_calibrationState = CALIBRATION_COMPLETE;
         m_isCalibrated = 1;
     }

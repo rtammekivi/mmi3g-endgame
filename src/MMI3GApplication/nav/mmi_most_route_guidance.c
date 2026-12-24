@@ -1202,6 +1202,48 @@ int mostSetDeviation(SMostOwner *owner, SMostEvent *event)
     return 0;
 }
 
+int mostUpdateProgress(SMostOwner *owner, SMostEvent *event, const SMostGuidanceState *const state)
+{
+    int trip;
+    int segment;
+    if (!state)
+        assertFailed(s_state, s_file, 0, 1944);
+    event->m_size = sizeof(SMostRoute);
+    SMostRoute *route = getEventData(event->m_24, sizeof(SMostRoute));
+    int flags = 0;
+    int isIdle;
+    int number = (mostGlobals.m_memory->m_state & 0xff) - 1;
+    mostGetProgress(&mostGlobals.m_memory->m_trips[number], &trip, &segment);
+    if (state->m_state == STATE_ARRIVED || route->m_88)
+        flags = 4;
+    if (route->m_serial < 0) {
+        if (state->m_isJammed)
+            flags |= 2;
+    } else {
+        flags |= 2;
+        if (route->m_serial == state->m_answered)
+            route->m_serial = -1;
+    }
+    isIdle = 1;
+    if (state->m_state) {
+        isIdle = 0;
+        if (state->m_isActive)
+            isIdle = 1;
+    }
+    if (trip != route->m_trip || segment != route->m_segment || flags != route->m_flags || isIdle != route->m_84) {
+        route->m_trip = trip;
+        route->m_segment = segment;
+        route->m_flags = flags;
+        route->m_84 = isIdle;
+        mostSendTripInfo(owner, trip, flags, segment, isIdle);
+        if (route->m_trip <= 0) {
+            navTrace(&mostError, s_line, 1982, s_noTarget);
+            return -4;
+        }
+    }
+    return 0;
+}
+
 int mostCheckGuidance(SMostOwner *owner, SMostEvent *event)
 {
     SMostGuidanceState state;

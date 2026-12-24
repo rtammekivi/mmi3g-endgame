@@ -3,6 +3,10 @@
 
 struct CGSoarVertex {
     CGSoarVertex() : m_index(0), m_x(0), m_y(0) {}
+    CGSoarVertex(const CGSoarVertex &other) : m_index(other.index()), m_x(other.x()), m_y(other.y()) {}
+    const unsigned long long &index() const { return m_index; }
+    int x() const { return m_x; }
+    int y() const { return m_y; }
     void copyTo(CGSoarVertex &target) const
     {
         if (this != &target) {

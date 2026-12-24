@@ -41,7 +41,7 @@ private:
     int m_0[8];
 };
 
-const char *CSensorPhalanx::temperatureText()
+const char *CSensorPhalanx::temperatureText(const char *, int)
 {
     formatText(m_text, TEXT_SIZE, formatTemperature, m_gps.temperature());
     return m_text;
@@ -84,7 +84,7 @@ const char *CSensorPhalanx::statusText(const char *text, int key)
     return m_text;
 }
 
-const char *CSensorPhalanx::mileageText(const char *text)
+const char *CSensorPhalanx::mileageText(const char *text, int)
 {
     if (text) {
         int mileage = atoi(text + 2);
@@ -95,7 +95,7 @@ const char *CSensorPhalanx::mileageText(const char *text)
     return m_text;
 }
 
-const char *CSensorPhalanx::gpsUsageText(const char *text)
+const char *CSensorPhalanx::gpsUsageText(const char *text, int)
 {
     if (text) {
         m_gpsUsage = atoi(text + 3);
@@ -143,7 +143,7 @@ void CSensorPhalanx::traceSetup()
     trace(TRACE_ALWAYS, textGpsUsage, m_gpsUsage);
 }
 
-const char *CSensorPhalanx::modeText(const char *text)
+const char *CSensorPhalanx::modeText(const char *text, int)
 {
     if (text) {
         CTextInput input(text, 0, 0);

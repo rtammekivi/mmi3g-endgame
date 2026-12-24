@@ -77,7 +77,7 @@ void readMounting(void *sensors, SMounting *mounting) __asm__("FUN_09374d9c");
 void SSensorData::clear()
 {
     m_time = 0;
-    m_8 = 0;
+    m_clock = 0;
     m_direction = 0;
     m_way = 0;
     m_heading = 0;

@@ -1,5 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -Isrc/MMI3GApplication/isdb */
 /* asmtree-syms: _ZN23CLwtPoiSearchResultBaseC2Ev=0x08f16f68 _ZN23CLwtPoiSearchResultBaseD2Ev=0x08f264c0 _ZN11CLwtJobBaseC2Ev=0x08f0d8fc _ZN11CLwtJobBaseD2Ev=0x08f0d940 _ZTV18CLwtSDSPrepareList=0x09920078 _ZN18CLwtSDSPrepareListC1EP20CLwtPoiSearchManagerP23CLwtPoiCategorieSpeller=0x08f170c8 _ZN18CLwtSDSPrepareListD1Ev=0x08f17130 _ZN18CLwtSDSPrepareListD0Ev=0x08f17184 _ZThn6060_N18CLwtSDSPrepareListD1Ev=0x08f17120 _ZThn6060_N18CLwtSDSPrepareListD0Ev=0x08f17174 _ZdlPv=0x0807e414 _ZN14CLwtSDSRowDataC1ER17CLwtSDSFileHeaderR20ILwtSDSDataCollector=0x08f22cb8 _ZN14CLwtSDSRowDataD1Ev=0x08f22db0 _ZN30CLwtSDSDataCollectorSpellcharsC1EP13CISLitColumnsii=0x08f20810 _ZN30CLwtSDSDataCollectorSpellcharsD1Ev=0x08f208a8 _ZN23CLwtSDSDataCollectorPoiC1EP13CISLitColumnsP16CISLitSearchPoolP22CISLitDatabaseIteratorP23CLwtPoiCategorieSpelleriiii=0x08f22224 _ZN23CLwtSDSDataCollectorPoiD1Ev=0x08f22318 _ZN26CLwtSDSDataCollectorSearchC1EP12CISLitSearchPKci=0x08f22988 _ZN26CLwtSDSDataCollectorSearchD1Ev=0x08f229f0 _ZN28CLwtSDSDataCollectorStrTilesC1ERK12SLwtPositionPKcii=0x08f20be0 _ZN28CLwtSDSDataCollectorStrTilesD1Ev=0x08f20cf0 _ZN16CLwtLanguageListC1Ev=0x08f17070 _ZN16CLwtLanguageListD1Ev=0x08f170a8 _ZN13CLwtSDSFileIOC1Ev=0x08f238a4 _ZN13CLwtSDSFileIOD1Ev=0x08f23978 _ZN17CLwtSDSFileHeaderC1Ev=0x08f22e18 _ZN17CLwtSDSFileHeaderD1Ev=0x08f22e8c _ZN19CLwtPoiSearchResultC1EP17CLwtPoiResultList=0x08f181ac _ZN19CLwtPoiSearchResultD1Ev=0x08f181f0 _ZN29CLwtSDSDataCollectorPoiSearchC1EP19CLwtPoiSearchResultisii=0x08f2214c _ZN29CLwtSDSDataCollectorPoiSearchD1Ev=0x08f21d40 strlen=0x0804cc08 strstr=0x0804ae2c memcpy=0x08049910 */
+#include "CLwtLanguageList.h"
 #include "CLwtLitAccess.h"
 #include "CLwtPoiSearchResult.h"
 #include "CLwtSDSDataCollectorPoi.h"
@@ -20,18 +21,6 @@ int scanText(const char *text, const char *format, ...) __asm__("FUN_0804b4d8");
 struct SLwtConfiguration {
     int m_reserved[7];
     int m_iconSource;
-};
-
-class CLwtLanguageList {
-public:
-    CLwtLanguageList();
-    ~CLwtLanguageList();
-    void load(const char *text, CISLitSearchPool *pool, void *source) __asm__("FUN_09389d00");
-    unsigned getAmount() const __asm__("FUN_09389cd0");
-    const char *getLanguage(unsigned index) const __asm__("FUN_09389ce0");
-
-private:
-    int m_values[14];
 };
 
 extern const SLwtConfiguration lwtConfiguration __asm__("d_098749ac");

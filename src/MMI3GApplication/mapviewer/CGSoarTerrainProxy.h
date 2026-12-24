@@ -132,6 +132,7 @@ public:
     virtual void processEvent(const CGAccessorMapNotification &event) __asm__("FUN_093539c0");
 
     CGAccessorMap &accessors() { return m_accessors; }
+    int getLevelCount(unsigned short &count) __asm__("FUN_09353844");
 
 private:
     CGSoarAccessor *takeAccessor() __asm__("FUN_093538cc");
