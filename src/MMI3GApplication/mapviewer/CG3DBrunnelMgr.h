@@ -223,6 +223,7 @@ public:
     CGBrunnelVertexList();
     ~CGBrunnelVertexList();
     CGBrunnelVertexList &operator=(const CGBrunnelVertexList &other) __asm__("FUN_092a6e60");
+    SGBrunnelVertex &last() { return (*this)[m_count - 1]; }
 };
 
 struct SGBrunnelStripInfo {
@@ -302,6 +303,9 @@ public:
     ~CGBrunnelRouteSegment();
     const CHBList<SGBrunnelVertex> &points() const { return m_strip.m_left; }
     CHBList<SGBrunnelVertex> strip() const { return m_strip.m_left; }
+    SGBrunnelStrip wholeStrip() const { return m_strip; }
+    SGBrunnelVertex start() const { return m_start; }
+    SGBrunnelVertex end() const { return m_end; }
     int options() const { return m_options; }
     void draw(CGVertexBufferManager *manager) __asm__("FUN_092daa48");
     void setStyle(const CGGRLineStyle *style) __asm__("FUN_092dbb58");
@@ -401,6 +405,7 @@ public:
         SGBrunnelStrip strip, const CGGRLineStyle *style);
     ~CG3DBrunnel();
     int layer() const __asm__("FUN_092dcb60");
+    void addSegment(CGBrunnelRouteSegment *segment) __asm__("FUN_092de9f8");
     void addStrips(CHBList<SGBrunnelStrip> &strips) __asm__("FUN_092df94c");
     void prepare(float scale, float height, int layer, int isLayerUnchanged, int isCarmine) __asm__("FUN_092de61c");
     void draw(CGVertexBufferManager *manager, CGBrunnelRoadList &roads) __asm__("FUN_092df8b0");
