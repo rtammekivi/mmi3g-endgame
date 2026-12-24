@@ -794,6 +794,9 @@ public:
     void unitsToMap(SGGlobePoint &point) const __asm__("FUN_092e20c0");
     void unitsFromMap(SGGlobePoint &point) const __asm__("FUN_092e2168");
     void updateBufferedRect(const SGGlobeHeightArea &area) __asm__("FUN_092e40dc");
+    void drawGround() __asm__("FUN_092e1c38");
+    void updateVisibleArea(float distance, float bottom, float top, float near, float far, float height) __asm__("FUN_092e3c98");
+    float switchRenderToScreen() __asm__("FUN_092e3efc");
     void drawModels() __asm__("FUN_092e38ec");
     void prepareSurface() __asm__("FUN_092e07e4");
     void createTextures() __asm__("FUN_092e2564");
