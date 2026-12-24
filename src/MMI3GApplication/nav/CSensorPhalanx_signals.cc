@@ -64,10 +64,10 @@ void CSensorPhalanx::checkDistance()
 
 void CSensorPhalanx::setDirection(float speed, float heading)
 {
-    m_speed = speed;
-    m_heading = 90 - (int)(heading + 0.5f);
-    if (m_heading < 0)
-        m_heading += 360;
+    m_data.m_52 = speed;
+    m_data.m_heading = 90 - (int)(heading + 0.5f);
+    if (m_data.m_heading < 0)
+        m_data.m_heading += 360;
 }
 
 void CSensorPhalanx::onPosition(const CSensorPositionTelegram *telegram)
@@ -78,7 +78,7 @@ void CSensorPhalanx::onPosition(const CSensorPositionTelegram *telegram)
     }
     m_gps.readPosition(telegram->m_data);
     unsigned short time = m_gps.time();
-    unsigned short elapsed = time - m_positionTime;
+    unsigned short elapsed = time - m_data.m_time;
     if (elapsed > 300)
         elapsed = 0;
     if ((m_gps.fix() & 3) > 1) {
@@ -87,7 +87,7 @@ void CSensorPhalanx::onPosition(const CSensorPositionTelegram *telegram)
             float distance = m_gps.speed() * 2.7777776e-5f * elapsed;
             m_gpsDistance += distance;
         } else {
-            m_speed = 0.0f;
+            m_data.m_52 = 0.0f;
         }
         setPosition(m_gps.longitude() * 1e-5f, m_gps.latitude() * 1e-5f);
     }

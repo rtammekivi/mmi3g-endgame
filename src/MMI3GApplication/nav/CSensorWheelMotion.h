@@ -28,6 +28,7 @@ public:
 
     float speed() const { return m_speed; }
     float acceleration() const { return m_acceleration; }
+    float turnRate() const { return m_turnRate; }
 
 private:
     enum { SampleCount = 10 };

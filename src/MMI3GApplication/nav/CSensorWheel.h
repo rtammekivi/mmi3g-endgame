@@ -23,6 +23,7 @@ struct CSensorWheelData {
 
 class CSensorWheel {
 public:
+    void restart() __asm__("FUN_09374e78");
     void clear() __asm__("FUN_09374ea2");
     void update(const CSensorWheelData &data, CSensorWheelMotion &motion) __asm__("FUN_0937583c");
     void initialize() __asm__("FUN_09374dfc");

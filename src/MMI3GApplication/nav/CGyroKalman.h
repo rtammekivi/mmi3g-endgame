@@ -107,6 +107,13 @@ public:
     void setWheelGap(float seconds) { m_wheelGap = seconds; }
     int invertedCount() const { return m_invertedCount; }
     int isSwitchRequested() const { return m_isSwitchRequested; }
+    float compensatedOffset() const __asm__("FUN_09375f88");
+    float degreesPerSecond() const __asm__("FUN_09375fc4");
+    int readSimulation(const char *text) __asm__("FUN_0937c498");
+    float headingVariance() const { return m_covariance[3][3]; }
+    float variance(int index) const { return m_covariance[index][index]; }
+    int isStanding() const { return m_isStanding; }
+    float angleStep() const { return m_speed; }
     float gyroOffset() const { return m_gyroOffset; }
     float gyroScale() const { return m_gyroScale; }
     float wheelScale() const { return m_wheelScale; }

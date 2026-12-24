@@ -5,33 +5,7 @@
 
 typedef __builtin_va_list va_list;
 #include "CISPos.h"
-
-struct SSensorData {
-    void clear() __asm__("FUN_08eef2b0");
-
-    short m_time;
-    short m_2;
-    int m_4;
-    short m_8;
-    short m_direction;
-    int m_way;
-    short m_heading;
-    float m_20;
-    float m_24;
-    float m_28;
-    float m_32;
-    float m_speed;
-    float m_40;
-    float m_44;
-    float m_48;
-    float m_52;
-    float m_y;
-    float m_x;
-    float m_64;
-    float m_68;
-    float m_72;
-    float m_76;
-};
+#include "SSensorData.h"
 
 struct SSensorRates {
     float m_first;
