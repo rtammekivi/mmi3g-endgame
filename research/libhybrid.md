@@ -301,10 +301,6 @@ Seventh pass (`vgchaintake.c`, `vgstrokeedge.c`, `fontfacedestroy.c`, `hgeval.c`
 
 Parked in the seventh pass:
 
-- `0x344a0` (coordinate update of a path range: count through `vgiPathCoordCount`, floats through `hgFloatClean`, others `memcpy`):
-  `out/drafts/pathmodify-best.c`, 4 of 106 halfwords. `o` is spilled to the frame once the float loop walks a copy of the data pointer
-  (`const float *f = data;`): the hot copy takes `r11` first and the parameter joins it. Left: the address registers of the last two
-  calls (`memcpy` through `r1`, then `r2`; ours `r2`, then `r7`), one step further in reload's rotation.
 
 Eighth pass (sweep: `fontfileread.c` `0x6628`, `hgssend.c` `0x47570`):
 

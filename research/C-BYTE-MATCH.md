@@ -11635,3 +11635,5 @@ the arguments does: when only that order differs, move the float ones in the pro
   twice from a pair escapes cse, and combine moves the shifts down to the stores. An `int s` parameter shares one `neg`.
 - When only the reload registers of one spot differ (`r3, r4, r0` for `r0, r1, r1`), the round robin was turned by reloads that were deleted
   later. Permute the parameter order of the inline helper used just before it.
+- A value that ends in `mov.l r0,@d` can still be a `float`: `*d++ = vgiClean(*f++)` with the helper returning `u.f` leaves one more deleted
+  reload than an `unsigned` return, which turns the round robin of the call address registers after it.

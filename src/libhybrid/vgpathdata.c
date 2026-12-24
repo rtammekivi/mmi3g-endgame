@@ -6,7 +6,7 @@ static __inline__ int vgiIsS32(int t)
 }
 
 extern int vgiPathAppend(VGIPath *p, const unsigned char *segments, int n, const void *data) __asm__("FUN_0003430c");
-extern int vgiPathModify(VGIPath *p, int start, int n, const void *data) __asm__("FUN_000344a0");
+extern int vgiPathModify(VGIPath *p, int start, int n, const void *data);
 
 void vgAppendPathData(VGPath path, int n, const unsigned char *segments, const void *data)
 {
