@@ -378,9 +378,6 @@
 08079ba8 src/SSSProcess/spm/SPMMatch_InsertResult.c
 08079cd8 src/SSSProcess/spm/SPMMatch_AppendResult.c
 08079e30 src/SSSProcess/spm/SPMMatch_ResBufferUpdate.c .rodata=081492a0
-0807a78c src/SSSProcess/spm/SPMCompareInts.c
-0807a7bc src/SSSProcess/spm/SPMSortStrings.c
-0807a7f4 src/SSSProcess/spm/SPMCompareStringPtrs.c
 0807ba7c src/SSSProcess/SPMCheck_LockedOp.c
 0807bad8 src/SSSProcess/spm/SPMMatch_TracerAddElem.c
 0807c874 src/SSSProcess/spm/SPMMatch_TracerDeleteElem.c

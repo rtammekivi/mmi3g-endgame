@@ -2,7 +2,8 @@
 #include "convert.h"
 
 struct SCL;
-int StarRecSML_GetHeaderInformation(void *sml, int *version, int *entries, int *length, char **language, char **region);
+int StarRecSML_GetHeaderInformation(void *sml, int *version, int *entries, char **language,
+                                    char **encoding, char **region);
 int StarRecSML_GetSeparator(void *sml, char *separator);
 int StarRec_IoFileInit(void **file, const char *name, int mode, int flags);
 int StarRec_IoFileClose(void **file);
@@ -87,7 +88,7 @@ static inline int StoreDBIDSCLBinStream(struct SPMConverter *conv, const char *n
     void *bstr = 0;
     int entries = 0;
     int version = 0;
-    int length = 0;
+    char *smlLanguage = 0;
     char *region = 0;
     char *encoding = 0;
     char separator = ';';
@@ -101,7 +102,7 @@ static inline int StoreDBIDSCLBinStream(struct SPMConverter *conv, const char *n
             && dynstring_append(conv->text, "StoreDBIDSCLBinStream(): StarRec_IoFileInit(%s) failed.\n", file) == 0)
             CDispatcher_SendError2Router(conv->cdispatcher, conv->text->str);
         ret = 6;
-    } else if (StarRecSML_GetHeaderInformation(conv->sml, &version, &entries, &length, &encoding, &region) != 0) {
+    } else if (StarRecSML_GetHeaderInformation(conv->sml, &version, &entries, &smlLanguage, &encoding, &region) != 0) {
         CDispatcher_SendError2Router(conv->cdispatcher, "StoreDBIDSCLBinStream(): StarRecSML_GetHeaderInformation() failed");
         ret = 6;
     } else if (StarRecSML_GetSeparator(conv->sml, &separator) != 0) {
@@ -272,14 +273,14 @@ int StoreDBIDSCL(struct SPMConverter *conv, const char *name, const char *file, 
     char separator = ';';
     int entries = 0;
     int version = 0;
-    int length = 0;
+    char *smlLanguage = 0;
     char *region = 0;
     char *encoding = 0;
 
     if (conv == 0 || name == 0 || language == 0 || data == 0 || size == 0 || title == 0 || file == 0
         || Spellm_GetDataInfo(data, &words, &lines) != 0) {
         ret = 6;
-    } else if (StarRecSML_GetHeaderInformation(conv->sml, &version, &entries, &length, &encoding, &region) != 0) {
+    } else if (StarRecSML_GetHeaderInformation(conv->sml, &version, &entries, &smlLanguage, &encoding, &region) != 0) {
         CDispatcher_SendError2Router(conv->cdispatcher, "StoreSCLBinStream(): StarRecSML_GetHeaderInformation() failed");
         ret = 6;
     } else if (StarRecSML_GetSeparator(conv->sml, &separator) != 0) {
@@ -338,7 +339,7 @@ static inline int StoreSCLBinStream(struct SPMConverter *conv, const char *name,
     void *bstr = 0;
     int entries = 0;
     int version = 0;
-    int length = 0;
+    char *smlLanguage = 0;
     char *region = 0;
     char *encoding = 0;
     char separator = ';';
@@ -352,7 +353,7 @@ static inline int StoreSCLBinStream(struct SPMConverter *conv, const char *name,
             && dynstring_append(conv->text, "StoreSCLBinStream(): StarRec_IoFileInit(%s) failed.\n", file) == 0)
             CDispatcher_SendError2Router(conv->cdispatcher, conv->text->str);
         ret = 6;
-    } else if (StarRecSML_GetHeaderInformation(conv->sml, &version, &entries, &length, &encoding, &region) != 0) {
+    } else if (StarRecSML_GetHeaderInformation(conv->sml, &version, &entries, &smlLanguage, &encoding, &region) != 0) {
         CDispatcher_SendError2Router(conv->cdispatcher, "StoreSCLBinStream(): StarRecSML_GetHeaderInformation() failed");
         ret = 6;
     } else if (StarRecSML_GetSeparator(conv->sml, &separator) != 0) {
@@ -566,20 +567,20 @@ static inline int isOpen(const struct SPMConverter *conv)
     return conv != 0;
 }
 
-static inline int OpenSMLFile(struct SPMConverter *conv, const char *path, int *size)
+static inline int OpenSMLFile(struct SPMConverter *conv, const char *path, char **language)
 {
     int err = 0;
     int ret = 1;
     int version = 0;
     int entries = 0;
-    int length = 0;
-    char *language = 0;
+    char *smlLanguage = 0;
+    char *encoding = 0;
     char *region = 0;
     int column = 0;
     int multiple = 0;
     char *text = 0;
 
-    if (path != 0 && size != 0 && conv != 0) {
+    if (path != 0 && language != 0 && conv != 0) {
         if ((err = StarRec_IoFileCRCInit(&conv->io, path, 1, 2)) != 0) {
             if (dynstring_reset(conv->text) == 0 && dynstring_append(conv->text, "OpenSMLFile(): StarRec_IoFileCRCInit(%s) failed.\n", path) == 0)
                 CDispatcher_SendError2Router(conv->cdispatcher, conv->text->str);
@@ -597,8 +598,8 @@ static inline int OpenSMLFile(struct SPMConverter *conv, const char *path, int *
             conv->sml = 0;
             ret = 0;
         } else {
-            if (StarRecSML_GetHeaderInformation(conv->sml, &version, &entries, &length, &language, &region) == 0) {
-                *size = length;
+            if (StarRecSML_GetHeaderInformation(conv->sml, &version, &entries, &smlLanguage, &encoding, &region) == 0) {
+                *language = smlLanguage;
                 err = StarRecSML_CheckNextLine(conv->sml);
                 if (err != 0) {
                     if (err == 1)
@@ -991,7 +992,7 @@ int ConverterConvert(struct SPMConverter *conv, struct SPMMsg *msg)
     char *smlPath = 0;
     int size = 0;
     char *data = 0;
-    int length = 0;
+    char *language = 0;
     int p2p = 0;
     int err = 0;
     int deleted;
@@ -1038,7 +1039,7 @@ int ConverterConvert(struct SPMConverter *conv, struct SPMMsg *msg)
         }
     }
     if (isOpen(conv) & ret) {
-        if (OpenSMLFile(conv, smlPath, &length) == 0) {
+        if (OpenSMLFile(conv, smlPath, &language) == 0) {
             CDispatcher_SendError2Router(conv->cdispatcher, "ConverterConvert(): OpenSMLFile() failed");
             conv->state = 4;
             conv->error = 4;
@@ -1070,7 +1071,7 @@ int ConverterConvert(struct SPMConverter *conv, struct SPMMsg *msg)
                 if (StarRec_PAL_strncmp(conv->convertColumn, "Ortho_", StarRec_PAL_strlen("Ortho_")) == 0)
                     conv->convertColumn = "Ortho";
                 if (conv->hasDbid == 1) {
-                    err = StoreDBIDSCL(conv, name, path, title, length, data, size);
+                    err = StoreDBIDSCL(conv, name, path, title, language, data, size);
                     if (err != 1) {
                         CDispatcher_SendError2Router(conv->cdispatcher, "ConverterConvert(): StoreSCL() failed");
                         conv->state = 4;
@@ -1078,7 +1079,7 @@ int ConverterConvert(struct SPMConverter *conv, struct SPMMsg *msg)
                         ret = 0;
                     }
                 } else {
-                    err = StoreSCL(conv, name, path, title, length, data, size);
+                    err = StoreSCL(conv, name, path, title, language, data, size);
                     if (err != 1) {
                         CDispatcher_SendError2Router(conv->cdispatcher, "ConverterConvert(): StoreSCL() failed");
                         conv->state = 4;
