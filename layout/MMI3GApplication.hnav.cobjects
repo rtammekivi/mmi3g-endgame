@@ -10959,3 +10959,4 @@ split src/MMI3GApplication/mapviewer/CGGROpenGL_transform.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_visibleArea.cc
 split src/MMI3GApplication/mapviewer/CG2DRenderer_ctor.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_ctor.cc
+split src/MMI3GApplication/mapviewer/CGGlobeGeometry_plane.cc
