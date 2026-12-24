@@ -12340,3 +12340,11 @@ address is kept in a register, with named fields the frame offset is formed at e
   second `if` (`int isDone = 0; if (...) { ...; set(143); isDone = 1; } if (!isDone) { ... }`) puts the flag's store
   between the call and the block end when the sibling calls are chosen; jump bypassing removes flag and test later
   (`CManeuverTarget::setManeuver`).
+- A `bf`/`bt` with an empty slot where ours takes the first insn of the target (or the reverse): the branch is
+  predicted the other way. The `.bp` dump lists the heuristics per jump. One of them counts a call in the block a branch
+  leads to (`call heuristics`, 30% taken), but not const or pure calls, and the `strncmp`, `strlen` and `memcmp`
+  builtins are pure. When `__builtin_expect` around a string compare repairs the slot, the file was built with
+  `-fno-builtin` (`CScoutVignette::isExcluded`).
+- Exits that reach a `bra end; mov #0,r0` behind the loop instead of going to the end themselves, with the last
+  `return 1` block between it and the epilogue: one `return 0` for the whole function and the hit behind it
+  (`return 0; found: ...; return 1;`).

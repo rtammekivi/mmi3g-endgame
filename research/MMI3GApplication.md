@@ -5926,8 +5926,6 @@ centre coordinates are locals and the first argument is `int isActive; if (m_isA
   already on the path stays inside the loop (`bf.s; add #1; add #-1`), ours moves it behind the loop, and the entry test of the
   next loop has no slot stolen. Nearest: `return none()` with a helper of `for (;;) return 0;`. Ruled out: inline helper with a
   flag, `goto`, nesting the rest, `do {} while (0)`.
-- `0823a7a4` (vignette way test): 3 instructions; `bf` instead of `bf.s` after the two `strncmp` needs `__builtin_expect(... == 0, 1)`,
-  then the failed name read jumps to the shared `return 0` in the firmware with `add #8,r15` in the slot, to the end in ours.
 - `08239958` (improve all scout nodes): 4 instructions; the next node is loaded to r0, tested, and copied to r8 in the slot.
   Ruled out: `for`, `while`, `do`, a separate next variable, assignment in the condition.
 - `08226c30` (way flag reader, append): 17 instructions; `tst r12,r12` stays before each loop and one zero serves both entry tests.

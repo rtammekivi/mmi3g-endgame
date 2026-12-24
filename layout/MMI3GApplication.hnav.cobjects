@@ -4689,6 +4689,7 @@ split src/MMI3GApplication/nav/scoutNodeCreate.cc
 split src/MMI3GApplication/nav/CManeuverPair_ways.cc
 split src/MMI3GApplication/nav/CMRDCalcRgTrail_calculate.cc
 split src/MMI3GApplication/nav/CManeuverTarget_setManeuver.cc
+split src/MMI3GApplication/nav/CScoutVignette.cc
 split src/MMI3GApplication/nav/CWayFlagReader_select.cc
 split src/MMI3GApplication/nav/CNdlJobQueue_finish.cc
 split src/MMI3GApplication/nav/CNdlManager_handles.cc
