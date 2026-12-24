@@ -46,10 +46,14 @@ public:
     int function() const __asm__("FUN_093ae948");
     int code() const __asm__("FUN_093ae95e");
     const CDiagParameter &target() const { return m_target; }
+    void setHead(CDiagParameters values) { m_head = values; }
+    void setTail(CDiagParameters values) { m_tail = values; }
 
 private:
     CDiagParameter m_target;
-    int m_28[33];
+    CDiagParameters m_head;
+    CDiagParameters m_tail;
+    int m_140[5];
 };
 
 class CRBDiagConnection {
@@ -57,6 +61,7 @@ public:
     CRBDiagConnection(CRBDiagBlock *target, int input, int channel, CDiagParameters *values);
     ~CRBDiagConnection();
     CDiagParameters *values() const __asm__("FUN_093a5ec0");
+    CRBDiagBlock *block() const __asm__("FUN_093a55a4");
 
 private:
     int m_0[5];
