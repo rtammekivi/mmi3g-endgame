@@ -45863,25 +45863,6 @@ L2:
     return a0;
 }
 
-int f_093aabc0(int a0, int a1) __asm__("FUN_093aabc0");
-int f_093aabc0(int a0, int a1)
-{
-    int t1, t2;
-    if ((a1 == 0))
-        goto L3;
-    t1 = FUN_08fd67a4(a1);
-    if ((t1 == 0))
-        goto L4;
-    t2 = FUN_08fd6760(a1, 0);
-    F(a0, 40, int) = t2;
-    goto L5;
-L3:
-L4:
-    F(a0, 40, int) = 0;
-L5:
-    return 1;
-}
-
 int f_093ab7c4(int a0, int a1, int a2) __asm__("FUN_093ab7c4");
 int f_093ab7c4(int a0, int a1, int a2)
 {
@@ -45928,27 +45909,6 @@ void f_093ad1c0(int a0, int a1, int a2)
     FUN_08094968_v(t1, (a0 + 36));
 L2:
     F(a0, 68, int) = t1;
-}
-
-void f_093ad230(int a0, int a1, int a2) __asm__("FUN_093ad230");
-void f_093ad230(int a0, int a1, int a2)
-{
-    int t1, t2;
-    if (!(a2 == 0)) {
-        t1 = a2;
-        goto L2;
-    }
-    t1 = (int)s_09a254dc;
-L2:
-    FUN_093ac814_v(a0, t1, 3);
-    F(a0, 0, int) = (int)d_09a25320;
-    F(a0, 40, int) = 0;
-    t2 = FUN_0807e738(72);
-    if ((t2 == 0))
-        goto L4;
-    FUN_093ad1c0_v(t2, a1, a0);
-L4:
-    F(a0, 40, int) = t2;
 }
 
 int f_093af21c(int a0, int a1) __asm__("FUN_093af21c");

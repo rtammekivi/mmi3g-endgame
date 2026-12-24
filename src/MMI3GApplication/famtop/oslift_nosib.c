@@ -680,25 +680,6 @@ int f_093a8f00(void *a0, void *a1, void *a2, void *a3, short a4)
     return t2;
 }
 
-int f_093acaf4(void *a0, void *a1, void *a2, void *a3, void *a4) __asm__("FUN_093acaf4");
-int f_093acaf4(void *a0, void *a1, void *a2, void *a3, void *a4)
-{
-    int t2, t5, t6;
-    t6 = 0;
-    FUN_093a661c_v(a4, a1, F(a0, 4, int), a2, a3);
-    t2 = F(a0, 4, int);
-    if ((F(a0, 4, int) == 0)) {
-        t6 = 0;
-        goto L3;
-    }
-    t5 = ((int (*)())F(F(t2, 0, int), 12, int))(t2);
-    if ((t5 == 0))
-        goto L3;
-    t6 = 1;
-L3:
-    return t6;
-}
-
 void f_093c5ce0(void *a0, void *a1) __asm__("FUN_093c5ce0");
 void f_093c5ce0(void *a0, void *a1)
 {
