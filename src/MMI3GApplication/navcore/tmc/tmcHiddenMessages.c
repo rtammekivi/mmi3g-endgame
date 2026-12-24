@@ -2,6 +2,8 @@
 /* asmtree-syms: __movstrSI12_i4=0x0804d180 */
 #include "tmcDataManager.h"
 
+extern const char s_noHidden[] __asm__("s_0942d23c");
+extern const char s_unhide[] __asm__("s_0942d258");
 extern const char s_copyHidden[] __asm__("s_0942d1dc");
 extern const char s_noHiding[] __asm__("s_0942d26c");
 extern const char s_deleteHidden[] __asm__("s_0942d2a0");
@@ -136,6 +138,64 @@ int tmcFindHiding(TmcMessageStorage *const storage, const int list, const unsign
             }
         }
         message = tmcMessageAt(storage, message->m_next);
+    }
+    return 0;
+}
+
+int tmcUnhideMessage(TmcMessageStorage *const storage, const unsigned storageId)
+{
+    int onRoute = 0;
+    TmcMessageHeader *header;
+    const TmcHiddenKey *key;
+    unsigned best;
+    TmcStoredMessage *found;
+    int count;
+    TmcStoredMessage *message;
+    tmcGetOnRoute(storage, storageId, &onRoute);
+    header = tmcHeaderAt(storage, storageId);
+    if (header && storage->m_update.m_hasHidden)
+        key = &header->m_key;
+    else
+        key = 0;
+    best = 0;
+    found = 0;
+    count = 0;
+    if (header && key) {
+        if (tmcHasFlag(header, TMC_HEADER_HIDING)) {
+            message = tmcFirstMessage(storage, TMC_LIST_HIDDEN);
+            if (!message)
+                goto none;
+            do {
+                const TmcHiddenKey *const other = tmcKeyOf(storage, message);
+                if (other && other->m_location == key->m_location) {
+                    count++;
+                    if (other->m_priority > best) {
+                        best = other->m_priority;
+                        found = message;
+                    }
+                }
+                message = tmcMessageAt(storage, message->m_next);
+            } while (message);
+            if (!found) {
+            none:
+                tmcTrace(&tmcTraceInfo, s_noHidden);
+                return -1;
+            }
+            {
+                const unsigned id = tmcStorageIdOf(storage, found);
+                TmcMessageHeader *hiding;
+                tmcTrace(&tmcTraceInfo, s_unhide, id);
+                if (onRoute)
+                    header->m_flags |= TMC_HEADER_ON_ROUTE;
+                tmcMoveMessage(storage, TMC_LIST_NEW, TMC_LIST_HIDDEN, id, 0);
+                hiding = tmcHeaderAt(storage, id);
+                if (hiding) {
+                    if (count > 1)
+                        hiding->m_flags |= TMC_HEADER_HIDING;
+                }
+            }
+            return 1;
+        }
     }
     return 0;
 }

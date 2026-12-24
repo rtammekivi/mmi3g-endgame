@@ -4358,9 +4358,6 @@ Parked functions, with the best attempt and what was ruled out:
   a range test. A struct with a leading marker character is worse.
 - Parked: `0825d778` (parses the `PI`, `SEK` and `MGS` parameters of a source update, 28 of 176): the firmware has three zero registers before the
   loop and keeps the index only in `r0`. The loop reads `parameters[i]` everywhere; initialisation orders and an extra zero variable tried.
-- Parked: `082599b4` (brings a hidden message back, 8 of 145): the firmware sets the counter to 0 in the first branch's delay slot, ours
-  before the `negc` of the key test, and the two `return 0` paths share one block in ours. Ruled out: the order of the initialisations, the
-  counter set inside the block, a result variable, early returns. `if (!message) goto corrupt; do ... while` keeps the trace address uncached.
 - Parked: `0825deb0` (`CTmcLocationDecoder::getLocation`, 33 of 112) and `0825e360` (`getAffectedLocations`, 2 of 135): both read the
   message id, a stack argument, from its slot at every use, before the job type constant. `long long`, struct, reference and pointer forms
   and all store orders ruled out. In `0825e360` the job is filled and sent by inline functions taking a pointer.
