@@ -12376,3 +12376,40 @@ address is kept in a register, with named fields the frame offset is formed at e
   label between. The original has `if (x == A) return f(); if (x == B) return g();` where a two-case `switch` puts a label.
 - `break` to the `return -1` behind a `switch` and `return -1` in the arm differ in the branch prediction, and with it in
   the order of the whole dispatch.
+- **Values loaded one after the other at the top in rotated saved registers (`fr14`, `fr15`, `fr13` for `fr13`, `fr14`,
+  `fr15`)**: with the same references their priorities differ only by the live length, which grows by the insns between
+  the loads, and the integer truncation of `floor_log2(refs) * 1000 * refs * 10 / length` decides which of them tie (ties
+  go out in pseudo order). Compute the three values from `.lreg` and count how many insns more or fewer make them
+  equal; a statement that leaves no code (`__asm__("");`) anywhere in the common range, away from delay slots, adds
+  one (libsse `wind_detect.c`).
+- **Hoisted constants of a loop in another order in the preheader (`mov #0`, `mov.w K`, `mov #0`, `mov #-8` for `mov #-8`,
+  `mov.w K`, `mov #0`, `mov #0`), registers and loop body equal**: loop.c runs twice and hoists a one-use constant only
+  while `threshold * savings * life >= insns of the loop`, the threshold dropping by 3 with each move. Constants the first
+  round leaves are hoisted by the second, behind the givs' initial values, in body order. `-dL` shows it (`not desirable`
+  in the first `Loop from`, `moved to` in the second), and `-dR -fsched-verbose=6` shows that sched2 keeps equal
+  insns in that order and only lifts pool loads. So the first round saw a longer body: write what cse folds only
+  between the rounds, here the element address per store (`p->list[i].a = ...; p->list[i].b = ...`) for a `rec = &p->list[i]`
+  local (SSSProcess `Spellm_FreeMatches`).
+- **A loaded field tested in r0 and then copied** (`mov.l @(8,r8),r0; tst r0,r0; bt; mov r0,r8` where ours loads into
+  r1): r1 is first in the allocation order, so r0 means a preference, and a loaded value has none of its own. It is
+  one variable with an earlier call result: `status = f(); if (status != 0) return 4; ... status = p->error;
+  if (status != 0) { error = status; ... }`. The call's copy from r0 gives the whole variable the preference
+  (SSSProcess `GdmRes_CreateStatic`).
+- **A parameter copied to its saved register only after its null check** (`tst r4,r4; bt; ...; mov r4,r9` where ours
+  has the `mov r4,r9` among the pushes): the original's local copy is its own pseudo and the parameter dies in it. With
+  `struct S *dsr; if (handle == 0) return 0; dsr = handle;` cse puts both in one quantity and keeps the parameter,
+  which then lives across the calls and is copied at entry. `struct S *dsr = 0;` at the declaration makes the copy the
+  canonical register: `make_regs_eqv` prefers the new one when it is first set before the block cse is in or last used
+  after it, and the zero is that earlier set; it is dead and leaves no code. Reload's cse still rewrites the first
+  uses after the copy to the parameter register (`mov r4,r9; add #64,r9; mov r4,r10`) (SSSProcess `SSDsr_SetId`,
+  `SSDsr_SendEvent2Router`).
+- **Two independent loads in the other order among the pushes** (`mov.l @r5,r2; mov.l @(12,r4),r1` for ours swapped),
+  whatever the statement order: sched2 ranks equal-priority insns by their relation to the last scheduled one, here a
+  push, and a load whose alias set cannot touch the stack counts as independent and goes first. Read the other one
+  through a type with the same standing: `char **ref = item; it = (struct Item *)*ref;` for `void ***` or
+  `struct Item **` made both loads equal and left the source order (SSSProcess `GdmResPool_Put`).
+- **A chain of `bt` to the call with `bra; mov #0,r0` between** (`tst; bt.s L; cmp/eq #3; bt.s L; cmp/eq #4; bt L;
+  bra end; mov #0,r0; L:`), which the null check ahead also jumps to: `a == 0 || a == 3 || a == 4` becomes
+  `movt`/`or` or `negc`, a `switch` a bit test, and a plain `goto` chain has its last branch inverted over the
+  `return 0`. The block stays when the null check shares it: `if (v != 0) { if (t == 0) goto call; if (t == 3) goto
+  call; if (t == 4) goto call; } return 0; call: ...` (SSSProcess `GdmRes_ResizeList`).

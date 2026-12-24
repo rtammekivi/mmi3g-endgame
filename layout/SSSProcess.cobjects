@@ -823,10 +823,12 @@
 080a72e4 src/SSSProcess/EncoderWbe11_1457.c
 080a7398 src/SSSProcess/gdmres/GdmRes_InsertList.c
 080a74d8 src/SSSProcess/gdmres/GdmRes_RemoveList.c
+080a7658 src/SSSProcess/gdmres/GdmRes_ResizeList.c
 080a7910 src/SSSProcess/gdmres/GdmResPool_Create.c
 080a7988 src/SSSProcess/gdmres/GdmResPool_Destroy.c
 080a79d8 src/SSSProcess/EncoderWbe11_1467.c
 080a7a14 src/SSSProcess/EncoderWbe11_1468.c
+080a7a4c src/SSSProcess/gdmres/GdmResPool_Put.c
 080a7a66 src/SSSProcess/EncoderWbe11_1470.c
 080a7aec src/SSSProcess/EncoderWbe11_1474.c
 080a7b6c src/SSSProcess/gdmres/GdmRes_MoveStack.c
@@ -846,6 +848,7 @@
 080a80e4 src/SSSProcess/gdmres/GdmRes_FinishExtern.c
 080a8224 src/SSSProcess/gdmres/GdmRes_SetEvent.c
 080a8278 src/SSSProcess/gdmres/GdmRes_Destroy.c
+080a83e4 src/SSSProcess/gdmres/GdmRes_CreateStatic.c
 080a859c src/SSSProcess/gdmres/GdmRes_StartEvent.c
 080a85dc src/SSSProcess/EncoderWbe11_1504.c
 080a8628 src/SSSProcess/gdmres/GdmRes_Lookup.c
@@ -1112,6 +1115,7 @@
 080d328c src/SSSProcess/TtsUtil_1833.c
 080d3300 src/SSSProcess/spellm/Spellm_GrowUnits.c
 080d3404 src/SSSProcess/starrec/TtsBuffers_Free.c
+080d3458 src/SSSProcess/spellm/Spellm_FreeMatches.c
 080d3574 src/SSSProcess/spellm/Spellm_Reset.c
 080d35fc src/SSSProcess/TtsUtil_1841.c
 080d3614 src/SSSProcess/spellm/Spellm_FreeData.c
@@ -1304,6 +1308,7 @@
 080e6418 src/SSSProcess/dsr/SSDsr_MapLevel.c
 080e6468 src/SSSProcess/SSDsr_GetF12.c
 080e6480 src/SSSProcess/dsr/SSDsr_SetErrorMsg.c
+080e650c src/SSSProcess/dsrservice/SSDsr_SetId.c
 080e6580 src/SSSProcess/dsrservice/FrameBuffer_SetParams.c
 080e65b4 src/SSSProcess/dsrservice/SSDsr_RegisterDSRCallbackEventChange.c
 080e6790 src/SSSProcess/dsrservice/SSDsr_CallWhenIdle.c
@@ -1315,6 +1320,7 @@
 080e6d44 src/SSSProcess/dsrservice/SSDsr_Destroy.c
 080e70a0 src/SSSProcess/dsrservice/SSDsr_Init.c
 080e8898 src/SSSProcess/dsrservice/SSDsr_IsRecogResultActive.c
+080e8954 src/SSSProcess/dsrservice/SSDsr_SendEvent2Router.c
 080e8a28 src/SSSProcess/dsrservice/SSDsr_SendClosed.c
 080e8ab4 src/SSSProcess/dsrservice/SSDsr_SendConfirmed.c
 080e8b68 src/SSSProcess/dsrservice/SSDsr_SendDetected.c
