@@ -243,7 +243,6 @@ Patterns: a shared zero between `ret` and a loop index is `i = ret;` with the gu
 
 ## Sixteenth pass A
 
-- `FUN_0003a3c0` (`0x3a3c0`, `sMq_Fn8`): ours/original 317/322 insns, 37 diff blocks; hand draft, the original keeps `ret` at `@(12,r14)` and the `out` copy in the frame (frame 24 vs 20), ours holds `ret` at `@(8,r14)` and the time stamp in a register.
 
 ## Sixteenth pass B
 
