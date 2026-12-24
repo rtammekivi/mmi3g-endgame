@@ -11,7 +11,11 @@ void atomic_sub(volatile unsigned *value, unsigned amount) __asm__("FUN_0804bb68
 void atomic_add(volatile unsigned *value, unsigned amount) __asm__("FUN_0804992c");
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 
-extern const char s_CGSceneryData_cpp[] __asm__("s_09830bb0");
+#ifndef CGSCENERY_FILE
+#define CGSCENERY_FILE "s_09830bb0"
+#endif
+
+extern const char s_CGSceneryData_cpp[] __asm__(CGSCENERY_FILE);
 
 struct CGHydraTileId {
     CGHydraTileId() : m_layer(0), m_tile(0) {}

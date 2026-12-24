@@ -10,6 +10,7 @@
 
 class CHBMutex;
 class CGGRTile;
+class CGGRJobQueue;
 class CGGRTransform;
 struct SGGRPoint;
 struct SGGRPosition;
@@ -307,7 +308,30 @@ public:
     int m_1548[24];
 };
 
+struct SGGlobeLandmark {
+    int m_0[4];
+};
+
+class CGGlobeLandmarks {
+public:
+    void place(CHBList<SGGlobeLandmark> &landmarks) __asm__("FUN_092a4390");
+};
+
+class CGGlobeNameCollection {
+public:
+    int setLandmarks(const CHBList<SGGlobeLandmark> &landmarks) __asm__("FUN_09284aac");
+
+private:
+    int m_0[3944];
+};
+
 struct SGGlobeNameView {
+    void setLandmarks(const CHBList<SGGlobeLandmark> &landmarks)
+    {
+        pthread_mutex_lock((CHBMutex *)m_mutex);
+        m_collection.setLandmarks(landmarks);
+        pthread_mutex_unlock((CHBMutex *)m_mutex);
+    }
     void setContext(int context)
     {
         pthread_mutex_lock((CHBMutex *)m_mutex);
@@ -328,7 +352,8 @@ struct SGGlobeNameView {
         pthread_mutex_unlock((CHBMutex *)m_mutex);
     }
 
-    int m_0[8596];
+    int m_0[4652];
+    CGGlobeNameCollection m_collection;
     CGGlobeNames m_names;
     int m_mutex[1];
 };
@@ -385,9 +410,18 @@ struct SGGlobeLighting {
     int m_diffuseColor;
 };
 
+typedef CHBSortedList<CGHydraTileId, CGCompareTileIds> CGSceneryTileIds;
+
 class CGSceneryData {
 public:
     int isEnabled() const __asm__("FUN_08d12a18");
+    int hasNewContainers() __asm__("FUN_08d12a28");
+    int hasNewImages() __asm__("FUN_08d12a68");
+    CGSceneryContainerPointer<CGSceneryContainer> takeContainer() __asm__("FUN_08d13b80");
+    CGSceneryContainerPointer<CGSceneryImageContainer> takeImage() __asm__("FUN_08d13ff8");
+    void collectTileIds(CGSceneryTileIds *tiles, CGSceneryTileIds *images) __asm__("FUN_08d15ef8");
+    void discardSceneryTiles() __asm__("FUN_08d1ad0c");
+    void discardImageTiles() __asm__("FUN_08d1a1ac");
 };
 
 struct SGGlobeScaleLevel {
@@ -592,19 +626,31 @@ struct SGGlobeLight {
     float m_z;
 };
 
+struct SGRendererTile;
+
 class CGGlobeModels {
 public:
     virtual void unused0();
     virtual void unused1();
-    virtual void unused2();
-    virtual void unused3();
+    virtual void setLighting(const SGGlobeLighting &lighting);
+    virtual void update(const CHBList<CGSceneryContainerPointer<CGSceneryContainer> > &containers,
+                        const CHBList<CGSceneryContainerPointer<CGSceneryImageContainer> > &images, const CGSceneryTileIds &tiles,
+                        const CGSceneryTileIds &imageTiles);
     virtual void unused4();
-    virtual void unused5();
-    virtual void unused6();
+    virtual int isUpdating();
+    virtual void setTiles(const CHBList<SGRendererTile> &tiles);
     virtual void draw(const SGGlobeLayers &layers, const SGGlobeLight &light, const CScreenPoint &offset, float scale,
                       CGGlobeListener *listener);
     virtual void unused8();
     virtual void finish();
+    virtual void unused10();
+    virtual void unused11();
+    virtual void unused12();
+    virtual void unused13();
+    virtual void unused14();
+    virtual void unused15();
+    virtual int hasTiles();
+    virtual int hasImageTiles();
 };
 
 class CGGlobeLoader {
@@ -705,6 +751,7 @@ public:
     void drawTile(CGGRTile *tile, int context) __asm__("FUN_0931b5a4");
     void touchTile(CGGRTile *tile, int index, const SGGRPosition &position, int vector, int mode) __asm__("FUN_0931ba9c");
     void addImage(SGRendererImage *image) __asm__("FUN_0931d34c");
+    void updateScenery(CGGRJobQueue *queue) __asm__("FUN_0931d3c8");
     void checkTiles() __asm__("FUN_0931d384");
     void drawTemporaryIcons(SGGlobeStyles *styles) __asm__("FUN_0931c348");
     void drawCarsor(SGGlobeStyles *styles) __asm__("FUN_0931bca4");
@@ -741,7 +788,8 @@ protected:
     CGSkyRenderer *m_sky;
     CGGlobeStyleStore m_store;
     const CHBList<int> *m_configurations;
-    int m_816[2];
+    int m_816;
+    CGGlobeLandmarks *m_landmarks;
 };
 
 class CGGlobeSurfaces {
