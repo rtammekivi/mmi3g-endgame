@@ -34,6 +34,7 @@ struct CGSceneryBox {
     CGSceneryBox() __asm__("FUN_093c6244");
     CGSceneryPoint size() const __asm__("FUN_093c6360");
     CGSceneryPoint centre() const __asm__("FUN_093c6324");
+    void add(const CGSceneryBox &other) __asm__("FUN_093c62f4");
 
     float m_minimum[3];
     float m_maximum[3];

@@ -42,6 +42,7 @@ template <> const CGSceneryImage &CHBList<CGSceneryImage>::operator[](int index)
 struct CGSceneryImages : CHBList<CGSceneryImage> {
     CGSceneryImages();
     ~CGSceneryImages();
+    void append(const CGSceneryImage &image) { insert(m_count, 1, &image); }
 };
 
 struct CGSceneryTileId {
@@ -65,6 +66,11 @@ public:
     virtual int findHeight(const CGSceneryPlace &place, float &height, CGSceneryNamingHint &hint);
 };
 
+struct CGSceneryMaterialIndex;
+struct CGSceneryLocation;
+class CGSceneryAccessor;
+class CGSceneryShapeReader;
+
 class CGSceneryTile {
 public:
     CGSceneryTile();
@@ -85,6 +91,11 @@ public:
     const CGSceneryMesh &mesh(int array) const { return m_meshes[array]; }
 
 protected:
+    void collectLanduse(CGSceneryAccessor *accessor, CGSceneryMaterialIndex *materials, CGSceneryMeshes *meshes) __asm__("FUN_0936ed0c");
+    void collectElement(unsigned index, int kind, int landUse, float height, int level, CGSceneryShapeReader *reader,
+                        CGSceneryMeshes *meshes, CGSceneryMaterialIndex *materials, CGSceneryLocation *location,
+                        CGSceneryBox *box, CGSceneryOutlines *outlines) __asm__("FUN_0936e284");
+
     CGSceneryMeshes m_meshes;
     CGSceneryBuffers m_buffers;
     CGSceneryBuildings m_buildings;
