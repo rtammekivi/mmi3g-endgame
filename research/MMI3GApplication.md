@@ -5928,7 +5928,6 @@ centre coordinates are locals and the first argument is `int isActive; if (m_isA
   flag, `goto`, nesting the rest, `do {} while (0)`. The draft `scoutWaySearch_searchWay.cc` (hmileft) needs `CSearchWay::isForward` and other members that `scoutWaySearch.cc` in the tree does not have yet.
 - `08226c30` (way flag reader, append): 17 instructions; `tst r12,r12` stays before each loop and one zero serves both entry tests.
   Ruled out: types and copies of the flag, `-fno-gcse`, `-fno-thread-jumps`, an inline append.
-- `0822fda0` (tour import): 2 instructions; `message.m_value = 0` has its own zero, ours takes `result`'s. Ruled out: types, `set()` inline. cse makes the result the canonical zero because it lives longest; with `isSent = 0` behind the store, or the send as one expression, the zero of `m_id` is taken instead, gets r10 and the request is spilled. Also ruled out: an own zero variable, the value as the send priority, a second `if (isSent)`, an early return. Draft: `out/drafts/CGtmTourVisibility.cc`.
 - `0822fec0` (delete tours): 97 lines; the firmware keeps the target name (`@(3188) + 4`) in r11 and loads the trace function per call.
 - `08236158` (`CNdlLoader::openDatabases`): 6 instructions; `error = 0` takes r0 ahead of the loader thread's address. Ruled out:
   both orders of the locals, a getter, the database as a local.

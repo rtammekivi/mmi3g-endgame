@@ -11281,3 +11281,4 @@ split src/MMI3GApplication/nav/gra_plot_iz.c
 split src/MMI3GApplication/mapviewer/CG3DRenderer_texturedFaces.cc
 split src/MMI3GApplication/nav/scoutTreeImprove.cc
 split src/MMI3GApplication/navcore/scout/scoutReadBranch.cc
+split src/MMI3GApplication/nav/CGtmTourImport.cc
