@@ -70,7 +70,8 @@ typedef struct SMostOrder {
 typedef struct SMostContext {
     int m_0;
     char m_4[2984];
-    char m_2988[3964];
+    char m_2988[3960];
+    int m_6948;
     SMostDestination m_destination;
     SMostLocation m_location;
     int m_9272;
