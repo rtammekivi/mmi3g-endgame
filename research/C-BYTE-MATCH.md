@@ -11675,3 +11675,8 @@ test: the call result went into the same variable (`ret = f(); if (ret == 0) ret
   another local first (`SvcDesc *desc = NULL;`), which then holds the shared zero.
 - **A load moved above a store the original keeps in order**: the two accesses have different pointer types and so
   different alias sets. Give the fields one type (`void *`).
+- **A fresh `mov #0,rN` for one argument where cse finds a zeroed register**: the value is a variable of the caller
+  passed into the inlined helper (`void *timeout = NULL;`). It gets no hard register, so reload rebuilds the constant
+  (libscp_core readFileThread).
+- **A pointer copied before each `*p++ = f(x)` and an extra or missing `extu.b`**: the bytes are appended by an inlined
+  helper that takes `char **q` and an `unsigned` value (libscp_core GCFString_Escape).
