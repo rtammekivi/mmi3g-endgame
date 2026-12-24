@@ -329,7 +329,7 @@ public:
             m_isChanged = 1;
         }
     }
-    void prepare(SGBrunnelVertex first, SGBrunnelVertex last, float scale, int height, void *view) __asm__("FUN_092db6cc");
+    void prepare(SGBrunnelVertex first, SGBrunnelVertex last, float scale, int height, int isCarmine) __asm__("FUN_092db6cc");
     void updateHeights() __asm__("FUN_092dacf0");
     void createLayers(int isRoute, float scale, int isCarmine) __asm__("FUN_092db0cc");
     void setTextureCoords(int layer, int width) __asm__("FUN_092daf20");
@@ -401,7 +401,7 @@ public:
     ~CG3DBrunnel();
     int layer() const __asm__("FUN_092dcb60");
     void addStrips(CHBList<SGBrunnelStrip> &strips) __asm__("FUN_092df94c");
-    void prepare(float scale, float height, int layer, int isLayerUnchanged, void *view) __asm__("FUN_092de61c");
+    void prepare(float scale, float height, int layer, int isLayerUnchanged, int isCarmine) __asm__("FUN_092de61c");
     void draw(CGVertexBufferManager *manager, CGBrunnelRoadList &roads) __asm__("FUN_092df8b0");
     void removeRoads(int layerHandle, unsigned long long containerHandle, CGBrunnelRoadList &roads, int isAll)
         __asm__("FUN_092df6ec");
@@ -486,7 +486,7 @@ public:
     void setStyle(int level, unsigned long long tile, int element, const CGGRLineStyle *style) __asm__("FUN_092a6998");
     void setHasBeenPassed(int level, unsigned long long tile, int element, int index, const SGBrunnelPoint &position)
         __asm__("FUN_092a6a50");
-    void drawAll(float scale, int layer, int mode, CGVertexBufferManager *manager, CGBrunnelTextures *textures, void *view) __asm__("FUN_092a6798");
+    void drawAll(float scale, int layer, int mode, CGVertexBufferManager *manager, CGBrunnelTextures *textures, int isCarmine) __asm__("FUN_092a6798");
     void removeBrunnels(float scale, const CGBrunnelTile &tile, int layerHandle, int isTileOnly,
                         unsigned long long containerHandle) __asm__("FUN_092a9084");
     void removeSegments(const CGBrunnelTile &tile, int level, unsigned long long id) __asm__("FUN_092a71a0");

@@ -26,7 +26,7 @@ void glDisableClientState(int array);
 void glShadeModel(int mode);
 }
 
-void CG3DBrunnelMgr::drawAll(float scale, int layer, int, CGVertexBufferManager *manager, CGBrunnelTextures *textures, void *view)
+void CG3DBrunnelMgr::drawAll(float scale, int layer, int, CGVertexBufferManager *manager, CGBrunnelTextures *textures, int isCarmine)
 {
     CHBTrace trace(&traceBrunnelDrawAll);
     trace.info(textScale, m_is3D, layer, m_maximumScale);
@@ -39,7 +39,7 @@ void CG3DBrunnelMgr::drawAll(float scale, int layer, int, CGVertexBufferManager 
         glEnable(GL_BLEND);
         glShadeModel(GL_FLAT);
         for (int i = 0; i < m_brunnels.count(); i++)
-            m_brunnels[i]->prepare(scale, m_scale, layer, m_previousLayer != layer, view);
+            m_brunnels[i]->prepare(scale, m_scale, layer, m_previousLayer != layer, isCarmine);
         textures->shadow()->bind();
         CGBrunnelRoadList roads;
         for (int i = 0; i < m_brunnels.count(); i++)

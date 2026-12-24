@@ -12,7 +12,7 @@ extern const char textHeights[] __asm__("s_09a08438");
 extern const char textRebuild[] __asm__("s_09a08448");
 extern const char textGeometry[] __asm__("s_09a08468");
 
-void CGBrunnelRouteSegment::prepare(SGBrunnelVertex first, SGBrunnelVertex last, float scale, int isElevated, void *view)
+void CGBrunnelRouteSegment::prepare(SGBrunnelVertex first, SGBrunnelVertex last, float scale, int isElevated, int isCarmine)
 {
     CHBTrace trace(&tracePrepare);
     trace.info(textStart, first.x(), first.y(), first.z(), m_start.x(), m_start.y(), m_start.z());
@@ -32,7 +32,7 @@ void CGBrunnelRouteSegment::prepare(SGBrunnelVertex first, SGBrunnelVertex last,
     if (m_isChanged || m_436 != scale) {
         trace.info(textRebuild);
         for (int i = 0; i < 2; i++) {
-            createLayers(i != 0, scale, view);
+            createLayers(i != 0, scale, isCarmine);
             copyCorners(i * 3, i * (m_layers[0].count() * 3 + 6));
         }
         m_436 = scale;
