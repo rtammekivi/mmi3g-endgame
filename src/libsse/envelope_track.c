@@ -12,7 +12,7 @@ typedef struct {
     float ratio;
 } Tuning;
 
-extern void follow_mag(const Complex *src, float *dst, float up, int n, float down);
+extern void follow_mag(const Complex *src, float *dst, float up, float down, int n);
 extern void fill_one(float *p, float v, int n);
 
 static __inline__ void floor_update(short *active, short step, float *const floor, float level, float ref, float *out,
@@ -63,7 +63,7 @@ void envelope_track(const Complex *in, float *fast, float *inverse, float *slow,
     const float fast_down = k->fast_down;
     const float slow_down = k->slow_down;
 
-    follow_mag(in, fast, fast_up, n, fast_down);
+    follow_mag(in, fast, fast_up, fast_down, n);
     fast[0] = fast[1];
     if (!state[94]) {
         for (i = 0; i < n; i++) {
@@ -74,7 +74,7 @@ void envelope_track(const Complex *in, float *fast, float *inverse, float *slow,
         inverse[0] = inverse[1];
     } else
         fill_one(inverse, 0.0f, n);
-    follow_mag(in, slow, slow_up, n, slow_down);
+    follow_mag(in, slow, slow_up, slow_down, n);
     if (frames > 10)
         floor_update(active, step, floor, 0.0f, 0.0f, work, n, fast, k);
     if (*active > 0)

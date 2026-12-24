@@ -1,8 +1,16 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
 /* asmtree-syms: _ZN9CTourTimeC1Ev=0x08213d3c __movstrSI12_i4=0x0804d180 */
+#pragma interface
 #include "CNavTrace.h"
 
 extern const CNavTraceChannel tourTrace __asm__("d_09b0dac8");
+extern const CNavTraceChannel tourWarningTrace __asm__("d_09b0dad8");
+extern const CNavTraceChannel tourErrorTrace __asm__("d_09b0dae8");
+extern const char s_initIteration[] __asm__("s_0942424c");
+extern const char s_noPoints[] __asm__("s_09424284");
+extern const char s_displayInfo[] __asm__("s_09424330");
+extern const char s_calculationFailed[] __asm__("s_0942436c");
+extern const char s_noTour[] __asm__("s_094243b4");
 extern const char s_iterateStarted[] __asm__("s_094242c0");
 extern const char s_iterateFinished[] __asm__("s_094242f4");
 
@@ -26,7 +34,33 @@ struct CTourPoint {
     int m_segment;
 };
 
-class CGtmTourAccess;
+class CGtmTourAccess {
+public:
+    virtual int isAvailable();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void v20();
+    virtual unsigned int getPoints(int tour, CTourPoint **points);
+};
+
+CGtmTourAccess *getTourAccess() __asm__("FUN_08230edc");
 
 class ICalcResultReceiver {
 public:
@@ -51,6 +85,7 @@ public:
 
 class CTourTarget {
 public:
+    void setPositions(const int *positions, const int &offset) __asm__("FUN_08222240");
     void setManeuver(CTourManeuver *maneuver) __asm__("FUN_082221b0");
     void *getResult() __asm__("FUN_0821bf9e");
 };
@@ -64,6 +99,8 @@ struct CTourInput {
 
 class CMRDCalcGuidedTour {
 public:
+    int calculateMapRouteDisplayInfo(CTourInput *input, ICalcResultReceiver *receiver) __asm__("FUN_0822e020");
+    int hasFailed(int state) __asm__("FUN_0822dc18");
     void iterateThroughPoints(CTourInput *input, ICalcResultReceiver *receiver, CGtmTourAccess *access) __asm__("FUN_0822df44");
     void readPoints(CTourInput *input, ICalcResultReceiver *receiver, CGtmTourAccess *access) __asm__("FUN_0822ddf8");
     void calculatePoint(CTourInput *input, ICalcResultReceiver *receiver, CGtmTourAccess *access) __asm__("FUN_0822dd14");
@@ -118,4 +155,58 @@ void CMRDCalcGuidedTour::calculatePoint(CTourInput *input, ICalcResultReceiver *
     m_distance = 0;
     if (receiver->send(m_target->getResult()) == -1)
         m_state = 3;
+}
+
+void CMRDCalcGuidedTour::readPoints(CTourInput *input, ICalcResultReceiver *receiver, CGtmTourAccess *access)
+{
+    m_pointCount = access->getPoints(input->m_tour, &m_points);
+    if (m_pointCount) {
+        if (!input->m_firstPoint) {
+            m_index++;
+            m_distance = 1;
+            m_current.set(m_points[0].m_way, m_points[0].m_segment);
+            if (m_pointCount > 1) {
+                m_next.set(m_points[1].m_way, m_points[1].m_segment);
+            } else {
+                m_next = m_current;
+                m_isLast = 1;
+            }
+        } else {
+            m_index = input->m_firstPoint;
+            if (m_index < m_pointCount) {
+                m_previous.clear();
+                m_current.clear();
+                m_next.clear();
+                if (m_index)
+                    m_current.set(m_points[m_index].m_way, m_points[m_index].m_segment);
+                if (m_index < m_pointCount - 1)
+                    m_next.set(m_points[m_index + 1].m_way, m_points[m_index + 1].m_segment);
+                else
+                    m_isLast = 1;
+            }
+        }
+        navTrace(tourTrace, s_initIteration, m_index, m_pointCount);
+        calculatePoint(input, receiver, access);
+    } else {
+        navTrace(tourWarningTrace, s_noPoints);
+    }
+}
+
+int CMRDCalcGuidedTour::calculateMapRouteDisplayInfo(CTourInput *input, ICalcResultReceiver *const receiver)
+{
+    navTrace(tourTrace, s_displayInfo);
+    int isCalculated = 0;
+    if (getTourAccess()->isAvailable()) {
+        m_target->setPositions(input->m_positions, 0);
+        m_state = 0;
+        m_maneuver->setTime(CTourTime());
+        iterateThroughPoints(input, receiver, getTourAccess());
+        if (hasFailed(m_state))
+            navTrace(tourErrorTrace, s_calculationFailed);
+        else
+            isCalculated = 1;
+    } else {
+        navTrace(tourErrorTrace, s_noTour, input->m_tour);
+    }
+    return isCalculated;
 }

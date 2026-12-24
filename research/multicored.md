@@ -22,21 +22,27 @@ asm with the C objects of `layout/multicored.cobjects`.
 
 Halfwords that differ in brackets.
 
-- `starter_start_pending` `0804f080` (46, exact size): the `flags & 0x808001` test block sits inline after the `0x1000` test, in the
-  firmware out of line ahead of the loop's advance. Needed: a `for` with `continue`s, an inline `starter_blocked(st)` with three
-  `return 1` tests of `mc_signals`, the `start_time > now` arm first, `if (flags & 0x40000) { if (console != NULL) ... else if
-  (starter_run_dyna(...)) } else ...`. Ruled out: about 50 ways to join the tests, larger predicates, nested and `while` forms,
-  `switch`, `goto`, `do {} while (0)`, every arm order.
 - `log_next_buffer` `08042ee0` (87, exact size): only the order of the cold blocks behind the function differs: the firmware has the third
   debug print, the `sock == file` jump, the second print, the first print, the `sock = next` arm; ours has the prints in source order,
   then the arm and the jump. Needed: the file loop as `while (1) { if (file != first) { if (file->used == 0) { ...; steps++; continue; } }
   else sync = 1; break; }`. Ruled out: 13 forms of that loop, nine of the `sock` loop, five of the last arm, seven of the debug prints,
   the `buffers` initialisers, split `flags` tests, every arm swap.
+  In `.bbro` ours takes the cold blocks in round 3 as first, second, third print (key `-1070902`: 702 from the end of
+  a trace), `sock = next` arm, `sock == file` jump (both `-1068579`). The firmware's order needs the third print and
+  the jump with such a trace-end key and the first two prints and the arm without one (`-702`, `-679`), so the
+  scope test blocks of the first two prints and the `sock == first->next` test did not end a trace there: their
+  fall-through edge (1638 of 4680) passed the 50 % threshold of round 1, or the tail was laid out in round 2.
 - `console_parse` `08058020` (74): the firmware strength-reduces the command loop: `commands + i * 4` is carried round it (`r8`, `r11`)
   with a second pointer into `handlers` (`r12`). With plain indexing gcse moves `i * 4` alone and loop.c finds no giv worth it; a
   byte offset gives the second pointer but folds `names` into the symbol. Needed: the new length in a local, stored in each
   arm, the `argv[1] == NULL` arm first, the `argv[2] != NULL` arm ahead of the `NULL` one, `commands.handlers[i]` at each call.
   Ruled out: about 700 forms of the loop test, body, index and pointers.
+  loop.c (`-dL`) finds `i * 4`, `base + i * 4` and the address, but leaves all three: a `DEST_REG` giv with one use may
+  not combine, so each has benefit 4 against an add cost of 4. The firmware's `mov r8,r11` at the loop end is the copy
+  gcse's PRE leaves when `base + i * 4` as a whole is redundant at the loop top; that copy is the second use which lets
+  the address combine. Ours has PRE on `i * 4` alone, since the sum's operand is set anew at each site. `handler++`
+  as a second counter gives `add #4,r12` but starts at the folded `commands + 136` (the firmware adds 136 to the base
+  register); `-fno-gcse` does not give the firmware's loop either.
 - `listener_receive` `08057600` (33 with the diagnostic build): `client` and `new` swap `r11`/`r12`. Needed: both `accepted` arms
   falling into one `free(client); return 0;`. Ruled out: declaration orders and initialisers.
 - `addr_trace_add` `08055700` (298 with the diagnostic build): only a first draft.
@@ -44,11 +50,6 @@ Halfwords that differ in brackets.
   left (buffer `r8`, `n` `r9`, `tries` `r10`, `ret` `r11`, sync pointer `r12`, `conn` `r13`, `i` `r14`) and reloads it at each call;
   in ours `n` shares with the sync pointer. Needed: `i = 4` ahead of the unlock, `for (; tries > 0; tries--)`, the `buf->used <= 0`
   arm first. Ruled out: `do` and `while` forms, `goto` and `tries = 0` exits, the unlock behind the loop, inline lock helpers.
-- `log_write` `08049660` (69, 10 lines, exact size): the last loop test loads `done` and `size` into `r2`/`r0`, the firmware into `r0`/`r1`: one
-  reload more comes ahead of it, most likely a hoisted `0x1000000` of the error arm (`r2` in the firmware too) without a hard
-  register. Needed: `p` and `left` locals (they push `done` to the stack), the `E6` loop as `for (;;) { if (pos < size) { MC_DEBUG;
-  break; } ... }`, `if (escape < 0) continue;` inside the `pos < size` test, `data[pos] = x; pos++;` for the mark. Ruled out:
-  every form of the error arm but `done = -1; break;`, which fixes the test and stores `done`; loop forms, declaration orders.
 - `conn_demux` `08047ae0` (443, same size): block order (the firmware has the `'!'` case inline and the alphanumeric
   range test later), one more zero extension before the range test, and the state test after the level switch is
   threaded in ours. Needed: void `multicons_flush`, an if-chain on the state, `f28 = 0` in each level case. Ruled out:

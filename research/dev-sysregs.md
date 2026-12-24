@@ -44,6 +44,14 @@ The C is committed but not in `layout/dev-sysregs.cobjects`.
   blocks is equal. The CPU lookup is an inline function returning the entry, and the mapping code stands once per CPU.
   Open: the lookup loop keeps an index and a pointer (`@(r0,r6)` and `r7`), the order of the error blocks. A local
   pointer to the state, which matched `dma_error_isr`, changes little here (906).
+  The lookup: `for (i = 0, p = cpus; cpus[i].pvr != 0; i++, p++)` with the masks and `prr` through `p`, the first
+  comparison as `(pvr & p->pvr_mask) == (cpus[i].pvr & p->pvr_mask)` and `cpu = p` gives the firmware's loop body
+  and found block. Left there: ours reduces the test's address to a second pointer (`@r6`, `add #36,r6`), the firmware
+  keeps `i * 36` in `r0` and reads `@(r0,r6)`. loop.c lets an address giv join the `i * 36` giv only when that
+  register has more than one use (`single_usage` in combine_givs). `cpu = &cpus[i]` behind the loop or
+  `cpus[i].name` in the print give the index, and the firmware's unused `add #-36,r0` behind the second test, but
+  cost a third register for `cpus + i * 36`. Ruled out: `p = &cpus[i]` in the body or the step (the pointer alone),
+  the `pvr` in a local, unsigned and narrower index types, `while` forms, the found test behind the loop.
 - `parse_line` (`0x08045340`, draft `src/dev-sysregs/parse_line.c` in commit `606a8be6b1`, 5568 bytes): about three quarters of the instructions line up, the frame is
   116 bytes for 112. Found so far: the keyword table is a `const` list in `.rodata` (id, opening tag, closing tag, next)
   and the loop keeps the id for a `switch`; the frame gives the declaration order (name buffer, three 4-byte word

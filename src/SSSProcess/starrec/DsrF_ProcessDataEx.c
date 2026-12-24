@@ -23,7 +23,7 @@ int Srec_IsOffline(void *srec) __asm__("FUN_080c114c");
 int Srec_SetBusy(void *srec, int state) __asm__("FUN_080c11ac");
 void Srec_RestoreState(void *srec, int state) __asm__("FUN_080c1248");
 int DsrF_UpdateState(int handle) __asm__("FUN_080ae7e4");
-int DsrF_GetWords(int handle, unsigned short **words) __asm__("FUN_080adb3c");
+int DsrF_GetEvent(int handle, unsigned short **words) __asm__("FUN_080adb3c");
 int DsrF_ProcessDataEx(int handle, void *data, unsigned int size, void *reference, unsigned int referenceSize) __asm__("FUN_080aea40");
 
 static inline int DsrF_RunRecorded(int handle, struct DsrConfig *config)
@@ -51,7 +51,7 @@ static inline int DsrF_RunRecorded(int handle, struct DsrConfig *config)
     }
     if (config->notify == 0)
         return 0;
-    ret = DsrF_GetWords(handle, &words);
+    ret = DsrF_GetEvent(handle, &words);
     if (ret != 0)
         return ret;
     count = *words;

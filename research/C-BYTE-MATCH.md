@@ -12149,3 +12149,88 @@ output references are the leading parameters.
   keeps): a reference or pointer local declared at that place, behind the statements before it
   (`const int &mode = sensorMode;` behind the first `if`). Declared at the top it is loaded in the prologue
   (`CSensorPhalanx::updateMode`).
+- **A zero byte stored from a saved register that was set to zero at the entry, where ours reuses the register of a
+  test that just proved zero (`extu.b r1,r10; tst r10,r10` against `extu.b r1,r1` and `mov #0,r10` at the top)**: when
+  cse learns `x == 0` from a branch it joins `x` with the registers already known to be zero, and the one that
+  stays canonical is the one whose last use is latest and beyond the current extended block. A temporary's zero dies
+  at its store; a zero-initialised variable that is assigned again far below wins. The register's later contents name
+  the variable: here one function-level `int id = 0;` declared ahead of `char *rest = NULL;` and assigned by all three
+  `strtol` calls, instead of an `int` per block (layermanager `dataWriteHandler`).
+- **Reload registers one step round in a loop with spilled variables (`done`, `size` reloaded into `r0`, `r1`, ours
+  `r2`, `r0`) while a large constant nearby loads into the register that was skipped (`mov.l K,r2; or r2,r1`)**: the
+  constant is a pseudo without a hard register, loaded by reload at each use, and that reload takes one turn of the
+  round-robin; a constant set right before its use is local and takes none. loop.c hoists a constant only when
+  `threshold * uses * lifetime >= insns`, which a single use next to its set never reaches in a big loop with calls.
+  The original named it: one function-level `unsigned int failed = 0x1000000;` used by every arm (`log->flags |=
+  failed;`). To find the missing reload, list the `reload_reg_rtx` lines of `.greg` in insn order against the
+  firmware's registers (multicored `log_write`).
+- **A loop whose first skip test is not predicted (a block of the body out of line ahead of the advance, the head
+  test after both)**: `if (skip) continue;` gets the continue predictor (56 % to the advance), so bb-reorder's first
+  trace is head, advance and it rotates there. With `if (!skip) { body }` the head test is 50/50, the trace runs on
+  through the body until a `continue` block that falls into the advance, and the rotation puts that block and the
+  advance ahead of the head. In `.bbro` compare `Trace 1` with the firmware's block order before trying other forms
+  of the inner tests (multicored `starter_start_pending`).
+- **One early `return` that keeps its own block (`mov #-1,r1; bra` behind the test) where its neighbours have the value
+  in the branch's slot**: ce2 hoists a one-insn return block only when it has a single predecessor. Here the loop before
+  it exits on the same condition (`*line == '\0'`) and cfgcleanup threads those exits straight to the return, which
+  needs the test's block free of live sets: `if (*line == '\0') return -1; text = line;`, not the assignment first.
+  The block's `bra` is also what far conditional branches of the same return use (`bt` to a `bra` in range instead
+  of `bf .+4; bra`), a second sign of it (layermanager `parseOption`, 33 to 14).
+- **Two loops or inlined blocks: shared or separate variables**: blocks that use the same registers for the same roles
+  share function-level variables (one pseudo, references and life add up). A loop whose counter sits in another
+  register than the function's other loops has its own variable: that lowers the shared one's priority and can settle
+  hundreds of halfwords (libsse `mixer_step.c`, SSSProcess `Spellm_MatchWord`).
+- **A float temporary in the wrong `fr` register after a product**: local-alloc's pick for a one-block pseudo becomes a
+  preference through the first operand of the product; swap the operands (`w * a` for `a * w`, `mixer_step.c`).
+- **Parameter order of a helper**: scratch registers reloaded for a call's arguments are handed out in parameter order.
+  A wrong order of mixed float and integer parameters can match the callee and one caller; check it at all callers
+  (`follow_mag`, seen only in `core_step.c`).
+- fold distributes an operation over `MAX`, `ABS` and `?:`: one arithmetic insn per arm is `x / MAX(y, 1.0f)` or
+  `(c + MAX(a, b)) * 0.5f`, not a result local.
+- `c[k].f` in a loop gives one strength-reduced pointer per field and array; an inline helper taking struct pointers
+  gives one pointer with offsets.
+- cse clears its table after 1000 insns of an extended block. A value reloaded for no reason far into a long function
+  means that point lies elsewhere: a one-pass `while (error == 0) { ...; break; }` moves it (`DsrF_Initialize`).
+Every reload register of a function rotated against the original: compare the sets of `Using reg N for reload` in the
+`.greg` dump with the scratch registers the original uses. If ours has one the original never uses, the `Spilling for insn`
+line above it names the one insn to change, often a comparison of two spilled values far from the first difference.
+
+An address constant in a callee-saved register at the start of a function and loaded from the pool again at its end: two
+pointer locals to the same global, one for the early uses and one for the late ones.
+
+`base + index * size` where the base is loaded first and added to the product: step an `int` offset
+(`offset = i * sizeof(T); offset += (int)base;`), a pointer sum adds the product to the base.
+
+An argument address built ahead of the other arguments: hold it in a local that passes an empty
+`__asm__ ("" : "=r" (p) : "0" (p))`.
+
+`and #1` written back to the stack slot of a spilled value before it goes into a bitfield: the field has the full width
+type (`unsigned`), an `unsigned short` field zero extends first.
+
+Two aggregates of inlined functions share a frame slot when each is declared inside the inline function or in the block that
+uses it, and exits that load `-1` separately per part are one inline function per part.
+
+`cmp/hi` on a sign extended byte: a `char` compared by `x != 0 && x != 1`, which folds to one unsigned test. An
+`unsigned char` adds `extu.b`.
+
+A block at the very end of the function that several distant branches reach through a `bra` in the middle is one shared
+`failed:` label behind the last `return`; exits near enough to reach it need the same `goto`.
+
+A run of bitfields in one word where the original stores and reloads the word after each one: the value comes from an inline
+helper with a branch (`(value >> bit & 1) ? 1 : 0`). The label ends the block, so the load is not forwarded; the branch itself
+folds back to `and #1`.
+
+An address held in `r6` (or another argument register) that no visible call sets up: a call further on takes it as an
+argument, so its prototype has one parameter more than assumed.
+
+A stack pop before an assignment that follows the call in the source: do that assignment ahead of the call.
+A struct local that needs its slot ahead of address-taken scalars: declare it `volatile` and cast at its uses.
+
+Error exits of an inlined function that load `-1`, branch to one common `tst` and are not threaded to the caller's failure
+path: the inline function returns `short`.
+
+A trace call takes more arguments than it seems to when a value already sits in its argument register: a pseudo in `r6` or
+`r7` with lower registers free, or an argument on the stack while `r7` looks unused.
+
+`bt.s` over a `bra` at the end of a loop where the original has one `bf.s`: the length estimate counts every `;` and newline of
+an `asm` as one more insn. Drop the trailing `;` or an empty `asm` in the loop.

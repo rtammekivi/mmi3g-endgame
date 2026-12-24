@@ -5,7 +5,7 @@ extern const unsigned char s_081617e0[];
 
 int Tts_Compare(const unsigned char *a, const unsigned char *b, int size) __asm__("FUN_080d1a54");
 int Spellm_SetPackedSpellings(struct Spellm *spellm, const unsigned char *data, int *ids) __asm__("FUN_080d90fc");
-int Spellm_AddSpelling(struct Spellm *spellm, int id, unsigned int symbol, int size) __asm__("FUN_080d5214");
+int Spellm_MatchWord(struct Spellm *spellm, int id, unsigned int symbol, int size) __asm__("FUN_080d5214");
 int Spellm_SetSpellings(struct Spellm *spellm, const unsigned char *data, int *ids) __asm__("FUN_080d93fc");
 
 int Spellm_SetSpellings(struct Spellm *spellm, const unsigned char *data, int *ids)
@@ -63,7 +63,7 @@ int Spellm_SetSpellings(struct Spellm *spellm, const unsigned char *data, int *i
             ;
         if (*in == 0xff)
             done = 1;
-        ret = Spellm_AddSpelling(spellm, ids != 0 ? *ids : 0, symbol, n);
+        ret = Spellm_MatchWord(spellm, ids != 0 ? *ids : 0, symbol, n);
         if (ret != 0)
             return ret;
         if (ids != 0)

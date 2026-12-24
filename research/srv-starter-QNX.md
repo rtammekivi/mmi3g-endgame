@@ -32,6 +32,8 @@ the asm-first link (ld 2.16.1, `hashorder split`).
     is what counts (166 to 120).
   - Best local order: `pOcb info res cfg changed dcp interface processes itab packages status ret ptab`; `status`
     is spilled. `changed`, `interface` or the three tables declared inside their case are worse.
+  - The scratch register of each `status = -1` store shows the renamer's ticks: the firmware has `r2` in INTERFACE_COUNT,
+    VERSION and GET_PACKAGE_INFO and `r1` in GET_PACKAGE_INFO_BLK and GET_PKG_INTERFACE_INFO, that draft `r3 r1 r1 r3 r2`.
   - The "Package not avail" debug of GET_PACKAGE_INFO_BLK stands inline in the firmware, so its branch has even odds:
     `if (config.verbose > 5) { utils_debug(...); } else goto wait; wait:` gives that and the exact size.
   - `mov #-1,r2` for `status` right after another use of `r2` was not renamed, so its store was already a shared tail

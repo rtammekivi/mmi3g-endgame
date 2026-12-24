@@ -4,7 +4,7 @@
 int playerIsTep(const char *name) __asm__("FUN_080654d0");
 int DSR_GetState(void *handle, unsigned short *state) __asm__("FUN_080aee18");
 int DsrF_AbortEnroll(void *handle) __asm__("FUN_080af980");
-int SSDsr_HandleTimeout(void *dsr) __asm__("FUN_080e963c");
+int SSDsr_AbortRecog(void *dsr) __asm__("FUN_080e963c");
 int DSR_AbortEnroll(void *data, struct GCFStruct *msg) __asm__("FUN_0806aa50");
 
 extern char s_08136344[], s_081364d4[], s_081364dc[], s_0813b5ec[], s_0813b61c[], s_0813b648[], s_0813b670[],
@@ -20,7 +20,7 @@ static inline const char *AbortEnroll(struct SSDsrEnroll *enroll)
         return s_081364dc;
     }
     if (s.state == 12 || s.state == 10) {
-        if (SSDsr_HandleTimeout(enroll->dsr) != 0)
+        if (SSDsr_AbortRecog(enroll->dsr) != 0)
             return s_081364dc;
     }
     if (DSR_GetState(SSDsr_GetF12(enroll->dsr), &s.state) != 0) {

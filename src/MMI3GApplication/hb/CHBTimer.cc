@@ -114,6 +114,8 @@ int hbPulseArm(CHBChannel *channel, int pulse, int ms, void (*handler)(), void *
 extern const char sourceFileClock[] __asm__("s_093d5f08");
 extern const char msgDisarmFailed[] __asm__("s_093d7a60");
 extern int s_clockStarted __asm__("d_09a318ac");
+extern unsigned long long s_timeBase __asm__("d_09a6b8fc");
+void hbStartTimeBase() __asm__("FUN_0809677c");
 extern unsigned long long s_clockStart __asm__("d_09a6b904");
 void hbTimerPulse() __asm__("FUN_0809446c");
 void hbFatal(int code, const char *fmt, ...) __asm__("FUN_08082470") __attribute__((noreturn));
@@ -363,4 +365,9 @@ void CHBTimerManager::expire()
         if (expired)
             hbTimersExpired(m_receiver);
     }
+}
+
+void hbStartTimeBase()
+{
+    s_timeBase = hbClockStart(0);
 }

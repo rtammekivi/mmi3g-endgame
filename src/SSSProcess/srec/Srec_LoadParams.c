@@ -51,7 +51,7 @@ void StarRec_PAL_UnmapFile(void **file, int *size);
 void *internStarRec_PAL_calloc(unsigned int count, unsigned int size);
 void Srec_006(struct Srec *srec) __asm__("FUN_080b3718");
 int Srec_009(void **file, const char *name, int *size, void **data) __asm__("FUN_080b3a30");
-int Params_Load(void *data, const char *name, void *ident, struct Srec *srec) __asm__("FUN_080fe7d4");
+int HwDsr_ReadBrdFile(void *data, const char *name, void *ident, struct Srec *srec) __asm__("FUN_080fe7d4");
 int Srec_GetMelParams(void *ident, int *rate, int *high, int *order, int *flag4, int *flag0,
                       int *flag8) __asm__("FUN_080c0068");
 void DsrPhase_2550(struct SrecPcm **pcm) __asm__("FUN_0810cfac");
@@ -88,7 +88,7 @@ int Srec_LoadParams(struct Srec *srec, const char *name, int mapped, int mode)
     if (!name || !StarRec_PAL_strlen(name)) {
         name = s_08161124;
     } else if (!mapped) {
-        error = Params_Load(0, name, ident, srec);
+        error = HwDsr_ReadBrdFile(0, name, ident, srec);
         params = srec->params;
     } else {
         void *file = 0;
@@ -96,7 +96,7 @@ int Srec_LoadParams(struct Srec *srec, const char *name, int mapped, int mode)
         void *data = 0;
 
         if (!Srec_009(&file, name, &size, &data)) {
-            error = Params_Load(data, (const char *)size, ident, srec);
+            error = HwDsr_ReadBrdFile(data, (const char *)size, ident, srec);
             params = srec->params;
             StarRec_PAL_UnmapFile(&file, &size);
         }

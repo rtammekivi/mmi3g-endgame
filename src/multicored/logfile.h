@@ -52,6 +52,7 @@ void log_start(logfile_t *log) __asm__("FUN_08048b00");
 int log_put_toggle_num(logfile_t *log) __asm__("FUN_08048bc0");
 int log_find_escape(const char *data, int size) __asm__("FUN_080492a0");
 int log_write_block(logfile_t *log) __asm__("FUN_08049300");
+int log_write(logfile_t *log, int id, const char *data, int size) __asm__("FUN_08049660");
 unsigned int log_get_block_no(logfile_t *log, int offset) __asm__("FUN_08049900");
 
 #endif

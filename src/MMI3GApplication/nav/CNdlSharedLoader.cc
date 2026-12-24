@@ -1,9 +1,16 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: atomic_add=0x0804992c atomic_sub=0x0804bb68 */
+/* asmtree-syms: atomic_add=0x0804992c atomic_sub=0x0804bb68 realloc=0x0805e680 */
 #include "CNdlHandle.h"
 
 extern "C" void atomic_add(volatile unsigned *value, unsigned amount);
 extern "C" void atomic_sub(volatile unsigned *value, unsigned amount);
+
+extern "C" void *realloc(void *block, unsigned size);
+
+inline void *operator new(unsigned, void *place)
+{
+    return place;
+}
 
 class CNdlHandleList {
 public:
@@ -128,4 +135,24 @@ void CNdlSharedLoader::waitForAccess()
             logState(s_waiting);
     }
     atomic_add(&m_userCount, 1);
+}
+
+void CNdlHandleList::append(const CNdlHandle &handle)
+{
+    if (m_count >= m_capacity) {
+        unsigned int capacity = m_growth + m_capacity;
+        CNdlHandle *handles = (CNdlHandle *)realloc(m_handles, capacity * sizeof(CNdlHandle));
+        if (handles) {
+            m_handles = handles;
+            m_capacity = capacity;
+        }
+    }
+    if (m_handles && m_count < m_capacity) {
+        CNdlHandle *place = &m_handles[m_count];
+        place = new (place) CNdlHandle;
+        if (place) {
+            place->assign(handle);
+            m_count++;
+        }
+    }
 }

@@ -10,6 +10,7 @@ public:
     CADBSpellerResult();
     virtual ~CADBSpellerResult();
     void clear() __asm__("FUN_08889f94");
+    void setValidCharacters(const CHBString &characters) __asm__("FUN_08889ff8");
     const CHBString &text() const __asm__("FUN_0888a05a");
     const CHBString &validCharacters() const __asm__("FUN_0888a06c");
     long long hits() const __asm__("FUN_0888a07e");
