@@ -3659,7 +3659,6 @@ Parked:
     Retry: the `trace.info` address is one gcse pseudo with 15 uses across 45 calls and no hard register, so each use is a
     reload, and reload hands out its spill registers round-robin: an earlier reload more or less in the function moves the
     last one from `r3` to `r1`. 38 flags and 30 branch weights do not.
-  - `086e264c`: the generated scanner (flex `yylex` with its tables), not tried.
 - `086d2864` (`saveIgnoredImages`): a `const` member in both file classes gives all stack slots. Left: in the loop the
   original works out `&checksum` after the argument, ours keeps it in `r8` across it, which rotates `r8`, `r9` and `r10`.
   Ruled out: inline wrappers, references and pointers to the checksum, loop forms, pure string getters.
@@ -3671,7 +3670,11 @@ Parked:
   for the entry, the newline and the line move the slots (105 to 246). An inline `addText`, a by-value parameter,
   `self().add` and `operator<<` change nothing. The draft depends on `-fno-cse-skip-blocks` (216 lines without it: ours
   then shares the slot addresses the original rebuilds), so the real source has cse cuts the draft lacks.
-- `086ede64`: a generated bison parser (`yyparse` with its tables and actions), not tried.
+- `086ede64` (`yyparse` of the ini parser): the bison 1.3x skeleton (`bison.simple`, pure parser, `alloca` stacks, returns instead of
+  exit labels) with a string class as `YYSTYPE`, `YYFLAG` 32768 and `yysetstate`; 47 lines left in two places. The jump to `yysetstate`
+  takes its delay slot from the target (ours from the block before), and in the stack growth the firmware leaves `r8` free, so
+  `memcpy`'s address gets no register. Ruled out: `yyfree_stacks`, `yynerrs`, loop notes, `__builtin_memcpy`, forms of `alloca`,
+  declaration orders, 38 flags.
 
 ## Round mmi-hmi902 (0x9020000-0x904ffff: infotainment recorder client, resource manager, sync sources; `irc/`, `most/`)
 
@@ -4007,9 +4010,6 @@ Parked functions, with the best attempt and what was ruled out:
 
 ## Browser integration (0x839-0x83c, `browser/CHBEZWorkerThread_*.cc`)
 
-- Parked: `083b703c` (`CHBEZUIObserver::openTextEditor(int, const CBrowserTextEditEvent *)`, 34 of 285 lines differ, all in the argument
-  setup of the first trace: the firmware loads `m_height`, `m_x`, `m_y` before `m_width` and keeps the width in `r4`. Which values are
-  locals and in what order, about 440 combinations, ruled out).
 - Parked: `083c17e0` (`CHBEZPlusWave::getCaps`, only the register of the first store's constant 1: `r3` in the firmware, `r1` in ours.
   Statement orders, locals before and after the null test, `const` and an `else` arm ruled out).
   Retry 881e: `r3` means the constant is alive while `this + 64` (r2) and the bar width (r1) are set, so its store came

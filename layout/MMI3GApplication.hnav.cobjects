@@ -11070,3 +11070,4 @@ split src/MMI3GApplication/nav/CGyroKalman_odometer.cc
 split src/MMI3GApplication/lwt/CAbbreviationList_line.cc
 split src/MMI3GApplication/nav/integerRootLong.c
 split src/MMI3GApplication/nav/CLimListSlots.cc
+split src/MMI3GApplication/browser/CHBEZUIObserver_openTextEditor.cc
