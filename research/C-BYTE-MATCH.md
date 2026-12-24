@@ -11614,3 +11614,11 @@ destructor inlines the call once per exit, `int isDone = 0; ... if (!isDone && p
 
 An add pair `add #112,rN; add #28,rN` ahead of a float load is an accessor of a member object (`info->view().scale()`); the
 same offset in one flat struct is loaded through r0.
+
+## A load hoisted out of the arms of a switch (GCC 3.4 `-Os`)
+
+The firmware fills each call's delay slot with `mov.l @r9,r4` and leaves the `braf` or `bf` in front of it without one; ours
+loads `r4` in the branch's slot and has `nop` after the call. The object pointer goes through an inlined `operator->`, whose
+result is a pseudo that code hoisting moves ahead of the branch. Reading the member itself (`input.m_input->values()`) loads the
+argument register directly, which is not hoisted: all diagnosis `onDispatch` functions, one of them parked before.
+An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the arm.

@@ -5847,9 +5847,11 @@ Differences are the number of instructions of the best draft that differ. The fl
   temporaries, the count as an argument, the flag set in a helper.
 - `093a0b68`: the 0 of the last entry is made with `clrt; movt` and stored through a pointer to the entries. Ruled out:
   `!result`, `end == 0`, comparisons of stored values, pointer, inline, loop and index forms of the fill.
-- `093aef08` (`CRBDiagService::onDispatch`): 17 lines: the firmware loads the callee's address ahead of `mov.l @r9,r4` and fills
-  the slot after each call. Ruled out: value, pointer and reference input, inline getters, locals, frame pointer and cse
-  flags, the switch operand's forms.
+- `093b599c` (`CRBDiagFormat::format`): 4 of 786 lines: the sum of the field's start and width is added into the start's
+  register, ours into the width's (`bit += from + width` gives the add but swaps the mask and the start). Ruled out: order
+  of the declarations, two adds, a sum local, forms of the mask loop, the variables at function scope.
+- `093b6040` (`CRBDiagFormat::reformat`): 8 of 356 lines: `format / 100` ends in `shld #-5; extu.w`, ours is combined into
+  `shld #11; shlr16`. Ruled out: inline helpers, casts, unsigned and int quotients, types of the group, no local.
 
 ## MOST modules (0x9392000-0x93a4800, `nav/mmi_most_*`)
 
