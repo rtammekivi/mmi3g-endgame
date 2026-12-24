@@ -11658,3 +11658,6 @@ the arguments does: when only that order differs, move the float ones in the pro
 - The number of lines in an `asm` string counts for the insn length: a trailing `\n` can move a literal pool one barrier earlier.
 - Float arguments that a caller only passes on (`fr5`, `fr4`, `fr7`) leave no trace in the caller. Read the callee's entry before
   fixing a signature; the match cannot show that they are missing.
+- A dead store to a local survives when its address is in a pointer variable that is set more than once (`p = a; p++; *p = v;`):
+  flow only drops frame stores whose address it can resolve. `x = 1.0f / x` on the same variable and on a new one differ in the
+  register of the quotient.

@@ -327,9 +327,17 @@ Ninth pass (breadth sweep, `vgpathreserve.c` `0x32bf0`):
 Parked in the ninth pass (tried, one main difference each):
 
 - 0x2d7c0 (3x3 matrix inverse, cofactor determinant, returns 0 for det == 0): the source is copied to a 36-byte local before the stores.
-  With `vgiDet2(a, d, b, c)` as `float t = b * c; return a * d - t;` the operations are those of the original. Left: the original keeps
-  no register for elements 1 and 2 of the copy (it reads them back through `r2` and `r3`) although `fr13`-`fr15` are free, ours keeps
-  them and uses `fr13` and `fr14`. The same two stores survive in `0x2d64c`; nine ways of filling and copying the local did not give them.
+  With `vgiDet2(a, d, b, c)` as `float t = b * c; return a * d - t;` the operations are those of the original, and `det = 1.0f / det`
+  (no second variable) gives its division. Left (101 of 204 halfwords): the original reads elements 1 and 2 of the copy back through
+  `r2` and `r3`, each twice. One `float x` that carries both into the copy and is reassigned gives the address registers, the
+  re-reads and the prologue, but each is read once and `x` stays out of `fr1`. Plain, helper, cast and row-pointer copies, two
+  temporaries and temporaries on every subset of the later reads did not give the second read.
+- 0x2d64c (3x3 matrix product into a local, then copied to `out`): the original keeps the stores of elements 1 and 2 of the local
+  (`r2`, `r3`), all other stores to it are dead. Storing those two through pointers that are set twice (`p++`, `q += 2`) and filling
+  `out` from the scalars leaves 6 of 186 halfwords: both addresses land in `r1`. Such a pointer with one use is moved down to that
+  use. Reading them back through `p` and `q` into `out`, with only these two stored in the local, gives `r2` and `r3` too, but
+  the values then come from memory through `fr1` (188 halfwords for 186) where the original uses `fr10` and
+  `fr0`; making the variables locals of the function, reading by field and every mix of the two did not forward both. Field, row, cast and stepped-pointer copies were tried.
 
 Tenth pass: matched vgiTexelRow, vgiPointBisect and hgPatchField. Parked (tried, one main difference each):
 
