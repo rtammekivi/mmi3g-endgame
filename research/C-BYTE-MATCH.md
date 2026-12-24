@@ -11662,3 +11662,8 @@ same offset in one flat struct is loaded through r0.
   condition before the store as separate `else if` arms (`ExportConfig_Load`; the `.04.jump` dump shows the count).
   A register that loses the reference may then drop in allocation priority; a separate `ret = 5` arm per call in
   the caller gives it back.
+- **A memory load ahead of a call that the original puts in the call's delay slot (or after the argument load)
+  while ours schedules it first**: the callee is const or pure. A normal call depends on every pending load, a
+  const/pure one on none, so the load loses its priority and sched2 places it last. GCC 3.4 marks a function const
+  by itself when its body precedes the caller in the same file (a switch returning a size); with one function per
+  file, redeclare the callee with `__attribute__((const))` in the caller (`StarRecFile_Verify`).

@@ -1535,6 +1535,7 @@
 080ffd28 src/SSSProcess/SAIPDevCBData_2356.c
 080ffd68 src/SSSProcess/SAIPDevCBData_2357.c
 080fff44 src/SSSProcess/starrec/StarRecFile_GetTypeSize.c
+080fff84 src/SSSProcess/starrec/StarRecFile_Verify.c
 08100150 src/SSSProcess/starrec/StarRecFile_Read.c
 08100290 src/SSSProcess/SAIPDevCBData_2362.c
 081002f0 src/SSSProcess/starrec/StarRecFile_ReadInts.c
