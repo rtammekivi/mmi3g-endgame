@@ -10945,3 +10945,4 @@ split src/MMI3GApplication/diag/CRBDiagIOSubImpl.cc
 split src/MMI3GApplication/diag/CRBDiagIOSubImpl_files.cc
 split src/MMI3GApplication/diag/CRBDiagIOSubImpl_notify.cc
 split src/MMI3GApplication/diag/CRBDiagIOSubNames.cc
+split src/MMI3GApplication/diag/CRBDiagPass_dispatch.cc

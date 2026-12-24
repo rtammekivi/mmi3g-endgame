@@ -35,6 +35,8 @@ public:
     virtual const char *functionName(int function) const;
     virtual void addOutput(int output);
     virtual int functionId(const char *name) const;
+    virtual void onConnect(int function, int channel, CDiagParameters *values);
+    virtual int onDispatch(const CRBDiagInputRef &input, CDiagParameters **result);
 
     int clear(CRBDiagExecInfo *execInfo, CDiagParameters **result) __asm__("FUN_093af6fc");
     int getNext(CRBDiagExecInfo *execInfo, CDiagParameters *values, CDiagParameters **result) __asm__("FUN_093af74c");
@@ -46,6 +48,9 @@ public:
     int connectValues(CDiagParameters *values, CDiagParameters **result) __asm__("FUN_093afcd4");
     int connectParameters(CDiagParameters *values, CDiagParameters **result) __asm__("FUN_093afd90");
     int setAt(CDiagParameters *values, int index, CDiagParameters **result) __asm__("FUN_093aff88");
+
+    int get(CDiagParameters **result) __asm__("FUN_093afbbc");
+    int copyToBuffer(CDiagParameters *values, CDiagParameters **result) __asm__("FUN_093afe58");
 
 private:
     char m_format;
