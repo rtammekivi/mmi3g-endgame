@@ -14,6 +14,23 @@ void CACAsyncJobList::releaseAll()
     m_last = 0;
 }
 
+IJob *CACAsyncJobList::popFront()
+{
+    IJob *job = m_first;
+    if (job) {
+        m_count--;
+        IJob *next = job->m_link.getNext();
+        m_first->m_link.setNext(0);
+        m_first->m_link.setPrevious(0);
+        m_first = next;
+        if (!next)
+            m_last = 0;
+        else
+            next->m_link.setPrevious(0);
+    }
+    return job;
+}
+
 void CACAsyncJobList::insert(IJob *job)
 {
     if (job) {

@@ -4781,6 +4781,7 @@ split src/MMI3GApplication/nav/CNdlSharedLoader.cc
 split src/MMI3GApplication/nav/CNdlManager_load.cc
 split src/MMI3GApplication/nav/CNdlImage.cc
 split src/MMI3GApplication/nav/CACAsyncExecRequestPolicy.cc
+split src/MMI3GApplication/nav/CACAsyncExecRequestPolicy_requests.cc
 split src/MMI3GApplication/nav/CACAsyncJobList.cc
 split src/MMI3GApplication/nav/CGtmDirectory.cc
 split src/MMI3GApplication/nav/CManeuverPair.cc

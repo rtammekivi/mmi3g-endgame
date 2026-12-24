@@ -69,8 +69,8 @@ public:
                     const CWayRecord &current, const CManeuverRoad *following) __asm__("FUN_08224918");
     int isLinkContinued(const CManeuverRoad *road, const CManeuverRoad *next, const CManeuverRoad *following)
         __asm__("FUN_0822481c");
-    int hasSideChanged(const CWayRecord &previous, const CWayRecord &current) __asm__("FUN_08224868");
-    int hasLevelChanged(const CWayRecord &previous, const CWayRecord &current) __asm__("FUN_082248ec");
+    int hasSideChanged(const CWayRecord &previous, const CWayRecord &current) __asm__("FUN_08224868") __attribute__((pure));
+    int hasLevelChanged(const CWayRecord &previous, const CWayRecord &current) __asm__("FUN_082248ec") __attribute__((pure));
     int getLength(int distance, const CWayRecord &current) __asm__("FUN_08224744");
     int hasFlag(unsigned int flag) const { return (m_flags & flag) != 0; }
     CManeuver *getCurrent() __asm__("FUN_082240b4");
@@ -80,6 +80,22 @@ private:
     int m_value;
     unsigned int m_flags;
 };
+
+int CManeuverPair::isSameSide(const CManeuverRoad *road, const CWayRecord &previous, const CManeuverRoad *next,
+                              const CWayRecord &current, const CManeuverRoad *following)
+{
+    if (hasSideChanged(previous, current))
+        return isLinkContinued(road, next, following);
+    return 0;
+}
+
+int CManeuverPair::isSameLevel(const CManeuverRoad *road, const CWayRecord &previous, const CManeuverRoad *next,
+                               const CWayRecord &current, const CManeuverRoad *following)
+{
+    if (hasLevelChanged(previous, current))
+        return isLinkContinued(road, next, following);
+    return 0;
+}
 
 bool CManeuverPair::isSameTurn(const CManeuverRoad *road, const CManeuverRoad *next, int distance,
                                const CWayRecord &previous, const CWayRecord &current)
