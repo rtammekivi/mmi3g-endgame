@@ -12454,3 +12454,90 @@ field loaded for the test or stored just before it: reorg moves nothing across a
 - A zero for the next block that sched2 moves ahead of the last call: `while (0) {}` behind the call holds it back (`conf_options`).
 - The next list node loaded to `r0`, tested and copied to its own register in the slot: advance it through an inline helper
   taking the pointer by reference and returning it, `do { ... } while (nextChild(child));` (`improveTree`).
+- **Two symmetric loop variables with another variable's register between them** (`from` r8, `pivot` r9, `to` r10 for
+  `from`, `to`, `pivot`): one of the two has a reference less than the source shows. A rotated `while (from < to)` has
+  its test twice until crossjumping merges the copies after reload, so each bound counts two references; a function
+  that ends in a self tail call (`sort(first, last); sort(from, to);` behind `if (from >= to) return;`) has one test,
+  and `floor_log2` of 8 references against 9 drops `to` below the pivot (SSSProcess `Tts_Sort`).
+- **`shld`/`movt`/`or`/`tst` for `x < 0 || x > 1` where ours has one `cmp/hi`**: fold merges two range tests of one
+  variable only when they are the two operands of one `||`. As the tail of a longer chain (`(n != 0 && (p == 0 ||
+  *p == 0)) || n < 0 || n > 1`) the left operand of the last `||` is the whole chain, nothing is merged, and the
+  two simple tests become flag values that are or'ed (SSSProcess `Spellm_BiCompressLanguages`).
+- **A store of 0 from a register that held 0 since the function top, across a join**: cse skips a block that a
+  single jump goes around (`-fcse-skip-blocks`) and keeps its table, so the zero of `int i = 0` is still known
+  behind an `if` whose body only leaves by `return`. The join label needs exactly one use: the same chain as above
+  gives it, separate `if`s for the range tests do not.
+- **The bound of a copy loop in the counter's register, the counter in the bound's**: with `for (j = 0; j < count - 2;
+  j++)` the bound is computed for the entry test and again by loop.c for the reversed counter. `j = 0; count = len -
+  n - 2; while (j < count)` computes it once, and the temporary of `len - n` then outranks `j`, whose life starts
+  one insn earlier (SSSProcess `WideText_Replace`).
+- **A loop whose first iteration stands alone with the counter set to 1 behind it** (`tst n; bt; cmp in[1]; bf.s;
+  mov #1,r8` and then a loop with its test at the top): no unrolling, the source has `i = 1; if (in[1] == *p++) {
+  for (;;) { if (i == n) goto matched; i++; if (in[i] != *p++) break; } }`. A `for (; i != n; i++)` is rotated and
+  gets a `cmp/eq #1` entry copy of the test.
+- **String converters with one arm per character set and a shared terminator**: when the unknown-set path jumps to
+  the `mov #0,r0` behind the terminating store instead of having its own, every arm ends with its own `*out = 0;`
+  (crossjumped into one) and the function ends in a single `return 0;` (SSSProcess `Text_ToWide`).
+- **Two null tests as flags, one reused with `cmp/pl`**: `tst a,a; movt rX` for `a == 0 && b == 0` followed by `cmp/pl rX`
+  for a later `a != 0` means fold did not merge the pair into `(a | b) == 0`, which it does when both have one type.
+  Test one of them through another pointer type (`(Callback)call == 0 && arg == 0`).
+- **A scan loop whose entry copy of the test exists but a `while (a && b && c && d)` on `text[n]` is not rotated**:
+  the exit test is over the 20 insns `duplicate_loop_exit_test` copies. The original read the character once for
+  part of the test, through an inline predicate (`while (NotBlank(text[n]) && text[n] != '\n' && text[n] != 0)`):
+  its two compares on the argument merge into one `negc` pair and the rest stay branches. Writing the copy out by
+  hand (`if (...) do ... while (...)`) leaves a `bt.s` with a stolen insn where the original has a plain `bt`.
+- **A second word read ahead of a store it cannot follow** (`*a = e->x; *b = e->y; *c = e->z >> 8`, with the load of
+  `z` scheduled before the store to `*b`): the store cannot alias the load, so `*b` and `y` are pointers, not ints.
+- **A pointer parameter copied to r0 at entry and advanced there**: the function returns the advanced pointer.
+- **`mask & (1 << i)` with the 1 kept in a register and `shld`**: fold turns the plain test into
+  `(mask >> i) & 1`; a narrowing cast on the bit, `mask & (unsigned short)(1 << i)`, keeps the shift of 1.
+- **A giv initialised behind the loop's entry test that the loop pass will not make** (`i * 8` added to a base
+  inside an inner loop: the pass reduces `base + i * 8` as one pointer): a second counter written by hand,
+  `i = 0; if (i < n) { off = 0; do { ...; i++; off += 8; } while (i < n); }` (SSSProcess `Spellm_BiCompressScripts`).
+- **A parameter spilled for `&param` whose first read still goes through the incoming register** (`mov.l r4,@r14;
+  mov.b @r4,r1`, ours copies r4 to another register first): the address is taken of a local copy
+  (`const char *pos = text;`), not of the parameter, so the parameter has a pseudo of its own that ties to r4.
+- **Two pseudos tied in priority** (same `refs / live length` in `.lreg`) go to the lower pseudo number first; one
+  insn more or less inside one of the lives breaks the tie, such as the order of two statements in an `if` body.
+- **A second copy of a pointer made between two tests of one condition** (`tst r4,r4; bt; mov.l @(16,r4),r0; cmp/eq;
+  bf.s; mov r4,r8`, then r4 still used up to the next call): the variable is assigned inside the condition,
+  `if (ref->chan == 0 || (chan = ref->chan)->state == 2)`; cse keeps the first load for the rest of its path.
+- **`a == 0 || *a == 0` as two arms**: `if (a == 0) ret = 1; else if (*a == 0) ret = 1; else` gives the same code
+  as the `||` but one more set of `ret`, which can lift it over 8 references and ahead of a parameter in global.
+- **Plain `bt` where ours is `bt.s` with an insn stolen from the branch target**: before changing the shape, try
+  `__builtin_expect(cond, 1)` on the `if`: the prediction decides which thread reorg fills the slot from
+  (SSSProcess `GdmRes_OpFieldList`, `GdmRes_OpFieldNumbers`).
+- **A call's result consumed by the same callee in two arms** (`mov.l L,r1; jsr @r1` once, the callee-saved copy of
+  the address loaded beside it): the source calls it in each arm, `if (a) Push(res, f(x)); else Push(res, g(x));`,
+  and crossjumping merges the calls; a result variable and one call loads the address once.
+- **A count-down loop on a copy of the entry-tested count** (`dt r1; bt.s skip; ...; mov r1,r2; ...; dt r2; bf`):
+  an up-counting `for (i = 0; i < n; i++)` with unsigned `i` and `n`, reversed by the loop pass; signed gives
+  `cmp/pl` at the entry, a hand-written count-down has no copy.
+- **A parameter held in a callee-saved register and copied back to a scratch one after a loop**: the tail is an
+  inline helper taking that pointer; its parameter is the copy, and cse uses the caller's register up to the loop.
+- **A constant quotient computed by the divide helper** (`mov.l L,r4 ! 7fffffff; mov #4,r5; jsr __udivsi3_i4`): the
+  divisor is the parameter of an inline function, `static inline unsigned MaxCount(unsigned size) { return 0x7fffffff
+  / size; }` called with `sizeof(int)`; the tree inliner leaves it a register and nothing folds the helper call
+  (SSSProcess `GdmRes_NewList`).
+- **A store in a call's delay slot where ours has an unrelated `mov #0`**: reorg cannot move a store over a memory
+  read, so in the original the argument load was scheduled between the stores: it did not depend on them. Alias
+  sets decide that; a `void *` field read conflicts with the `void *` members of `va_list` (and any `void *`
+  store), a `struct X *` field does not (SSSProcess `DsrF_CheckState`: `struct DsrMutex *mutex`).
+  `-fsched-verbose=4` with `-da` prints the ready lists into `.sched2`.
+- **A field load in a `bt.s` slot although a store stands right before the branch** (ours puts the store there):
+  reorg takes the nearest insn before the branch, so the load was already ahead of the test: the source reads the
+  field into a local before the `if` (`count = info->count; if (table != 0) ... calloc(count + 1, 4)`). The same
+  move puts the `add` ahead of the constant argument in the arm (SSSProcess `RpsTable_Create`).
+- **A small constant loaded again for a repeated test while a larger one stays shared** (`mov #31,r1` twice, the
+  `0xff` once): cse follows a taken branch only to a label with one use, so the path ended at a join between the
+  two tests. An arm in between that ends in the statement following it, written in both arms
+  (`if (c > 0xff) { text[n++] = c >> 8; text[n++] = c; } else text[n++] = c;`), gives that join two uses; cross
+  jumping merges the stores afterwards (SSSProcess `StarRecPhone_Print`).
+- **A loop variable in a far register with a copy for each shift** (`mov r2,r4` in a branch slot, `mov r4,r1; shld
+  r5,r1` in the loop, ours one register): the variable was set before the test ahead of the loop,
+  `link = i; if (link < tree->nlinks) for (; link != -1; ...)`. cse puts `i` into the test, but the variable is
+  live across the temporary of that test and cannot share its register; reorg then moves the copy into the slot.
+- **`add base,product` where ours adds the product to the base** (the two registers swapped): the element is
+  indexed at each use, `net->cands[rule].node; net->cands[rule].end`, not through a pointer local; with a local the
+  parameter's own rule register is also reused when a field is assigned back to it, so give that field a variable
+  (SSSProcess `StarRecNet_CountCands`).

@@ -264,6 +264,16 @@ void Decoder_ResetHyps(struct DecoderHyps *decoder) __asm__("FUN_0810df00");
 int LogAdd(int a, int b) __asm__("FUN_0810e2d8");
 int IntSqrt(int value) __asm__("FUN_0810e350");
 int IntLog2(int value) __asm__("FUN_0810e410");
+struct RpsInfo {
+    int f0[2];
+    int count;
+};
+
+struct RpsTable {
+    int *values;
+    int f4;
+};
+
 int RpsTable_Create(struct RpsTable **handle, struct RpsInfo *info) __asm__("FUN_0810e6e0");
 
 #define SIG_FREE(p) (internStarRec_PAL_free(p), (p) = 0)

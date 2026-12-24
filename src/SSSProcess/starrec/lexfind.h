@@ -170,7 +170,7 @@ int LexFind_Peek(struct LexFind *find, void *a, void **out, void *b, void *c) __
 int Lex_Get(struct LexFind *find, const unsigned short *word, int len, void *a, void *b, void *c, int compound) __asm__("FUN_081077fc");
 int LexFind_Next(struct LexFind *find, void *a, void **out, void *b, void *c) __asm__("FUN_0810782c");
 void Lex_Trace(const char *format, ...) __asm__("FUN_081078ac");
-int DynBuf_AddItem(void **data, int *size, int *count, int step, int itemSize, const char *caller)
+int DynBuf_AddItem(void **data, int *size, int *count, int itemSize, int step, const char *caller)
     __asm__("FUN_0810793c");
 int DynBuf_SetCount(void **data, int *size, int *count, int itemSize, int n, int spare, const char *caller)
     __asm__("FUN_081079c8");
