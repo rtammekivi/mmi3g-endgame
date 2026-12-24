@@ -3984,19 +3984,6 @@ Parked functions, with the best attempt and what was ruled out:
   again. Ruled out: that local with and without `barWidth`/`barHeight`/`width` locals, an inline setter taking
   count, width and height (the constant is then loaded last), an inline `capCount()`. Open: a second use or set of the
   count that leaves no code.
-- Parked: `083ccc28` (`CGDriveFsmHandler::processCommand`, 1 instruction: the firmware pops the first trace's stack arguments before it loads
-  `m_loaderInfoReceived`, ours fills the branch's delay slot with the pop. Block and `do/while(0)` wrappers, getters by value and
-  reference, `switch`, and an `else` body ruled out).
-  Retry 881e: without `-fdelayed-branch` ours is the firmware's order (constant, pop, load, test), so the pop is not
-  flushed late: the firmware's delay-slot pass leaves the `bf` empty where ours takes the pop from before it. Ruled out:
-  an empty inline call before the test, flag helpers with a local, statement expressions, a block local, `true &&`.
-  Strings: `traceDebug` d_09cd9e9c, slots s_094f6700, idle s_094f66e0, processing s_094f66e8, last s_094f6750, true
-  s_094f6740, false s_094f6748.
-  A never-running loop before the test (6 lines), `do { } while (false)` around it and an `else return` form (4) too.
-  Retry 881ex: `__builtin_expect` on the test (0 and 1), an empty `asm` statement and a label before it leave the
-  same three lines. The pop is the pending stack adjust flushed at the branch and sched2 lifts it above the load, so
-  nothing written before the test sits between the two; the search that fills the slot from before the branch must be
-  stopped by something after the pop that leaves no code.
 
 - `08071a84` (`CHBProxyMux::proxy(name, known)`): the format string of the failed check and the index searched for in the other
   arm have separate stack slots (268 byte frame), ours share one (256); `known` is tested without `extu.b`, which only
@@ -5160,17 +5147,6 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - `08f1cc3c` (`CLwtPoiSearchManager::handleRequest`), 13 lines: the virtual-bit test of the member pointer is a plain `and #1` in the firmware, `xor`/`and` in ours. Ruled out: `!= 0`, `*this.*`, a copy of `this`.
 - `08f1d84c` (`CLwtPoiSearchManager::startSearch`), 395 instructions against 388: the same/sorted/change tests are separate branches in the firmware and joined in ours. Ruled out: `bool` flags, reordered condition.
 - `08f1dc1c` (`CLwtPoiSearchManager::startNameSearch`), 9 lines: the firmware loads the width into a scratch register and copies it. Ruled out: ternary forms, inline helper.
-- `08f1ee08` (`CLwtListRequest::prepare`), 2 instructions: the test of bit 7 of the 64-bit column flags is `and #1,r0; tst r0,r0`
-  with `subc`, ours has an `extu.b` between them (the `bool` of a 64-bit `x & 1`). Body: `int result = 0; CISLitColumns copy =
-  *columns; unsigned type = copy.m_type; copy.m_columns[type].m_text[0] = 0; int isSearching = 1; if (type == 7) { short i; for
-  (i = columns->m_type - 1; i >= 0; i--) if (columns->m_columns[i].m_text[0]) break; if (i >= 0) copy.m_type = i; else { result
-  = hasNumbers(getLwtLitAccess()->getColumnFlags()); isSearching = 0; } } else copy.m_type = type - 1; if (isSearching &&
-  m_pool->prepare(&copy, 1)) { unsigned long long types; if (m_pool->openResult(0, &copy, &types, 1, 0)) { unsigned long long
-  mask = 0; for (unsigned short bit = 7; bit <= 17; bit += 2) mask |= 1ULL << bit; if (types & mask) result = 1; else if
-  (types & 0xc00000) result = -1; } } return result;` with `hasNumbers` an inline of two returns on `flags >> 7 & 1`; a `goto`
-  to the return in place of the flag gives the same. Ruled out for the test: `?:` in place, `!= 0`, `== 1`, `% 2`, a mask
-  `1ULL << 7`, a signed parameter, a 64-bit local or helper for the bit (7 to 18 lines); every form with an `int` or `unsigned`
-  cast, local or helper folds the result to `and r0,r11` (12 lines).
 - `08f1ef58` (`CLwtListRequest::select`), 18 lines: register and order of -1 and the amount, order of the bases of the members at 3708 and 3738.
 - `08f1f168` (`CLwtListRequest::request`): as `08f19240`, the firmware copies the columns pointer before adding the offset at the second use.
 - `08f1f5a0` (`CLwtNameList::searchAll`), 118 instructions against 119: the firmware computes the base of the columns once per block and keeps the pool in a register.
@@ -5865,12 +5841,6 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
 - `CNavTelegramWriter` 09387980, 9 of 300: the first character of the loop is loaded to r1 and copied, the one at its end to r3; the source gives the reverse
 - `serializeMessage` (`09387b64`), 43 of 524, registers only: the message and the offset swap r8 and r10, and the head
   pointer is in r2 instead of r1. Ruled out: no local for the identifier, the offset set late, `buffer[0]` first.
-- `093895cc` (ring buffer: finish a write), 3 of 236 with `buffer->m_writeIndex = next; if (buffer->m_callback) { ... } return 0;`
-  (draft `nav935b-parked/ringBufferWrite.c`): the firmware has `mov #0,r0` twice, in the slot of the callback test and behind the
-  call, and the store of the index ahead of the test; ours has one `mov #0,r0` at the shared end and the store in the slot. With
-  `if (!buffer->m_callback) return 0; else { ... } return 0;` ours has both zeros (4 lines), but the first one stands at the head
-  of the block and is taken into the slot of the branch before it. Ruled out: a result variable set behind the store, a local
-  for the callback, `do { } while (0)`, `return 0` in both arms, locals for the three arguments.
 - `09389800` (navigation database mutex): the second pool lookup keeps the pool in `r0` and puts the 0x18f18 offset in `r1`; ours swaps them. Tried getters, locals, a nested struct and both forms of the conditional.
 - `CLwtDetailsWriter::select` (`0938b124`), 81 of 496, registers only: the index of each appended detail is in r1 and its
   pointer in r2 in the first group, the other way round in the later ones; ours is the reverse everywhere. Ruled out:
