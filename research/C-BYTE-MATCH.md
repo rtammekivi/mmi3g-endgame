@@ -11626,3 +11626,8 @@ the arguments does: when only that order differs, move the float ones in the pro
   the zero stores shows where): use the plain field-by-field helper, not an initialiser.
 - `x = (v.x << l) >> n; y = (v.y << l) >> n; r.x = x; r.y = y;` gives `shld x; neg n; load y; shld y; shad x; store; shad y; store`.
 - `vgiPairMake(-v.x, -v.y)` and `vgiPairNeg(v)` give the same instructions but other registers for the base address.
+- A constant or address the original reloads all the time while ours keeps it in a callee-saved register means another variable outranks it.
+  `len = l0; len += l1; ...` counts more references than one sum, and `if (done) break;` at the loop exit gives the loop body a higher
+  frequency than `if (more) { ...; continue; } break;`. Both raise the variables computed in the loop.
+- Which copies `loop.c` hoists tells the shape of an inline helper: it moves a copy when threshold * uses * life reaches the insn count of
+  the loop (`cc1 -dL`), and the threshold drops by 3 per move, so of three equal copies only the first two may move.

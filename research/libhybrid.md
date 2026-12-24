@@ -402,7 +402,6 @@ Fifteenth pass (stroker, soft-float, VGU, keyed cache; drafts in out/drafts):
   `0xa8` miter, `0x100`/`0x104`/`0x108` dash start, phase, flag, `0x160` first, `0x180` firstExp, `0x184`..`0x190` box, `0x18c`/`0x194`
   lo/size, `0x19c` exp, `0x1a0` mode, `0x1a4` fill, `0x1a8` turn, `0x1bc` flags, `0x1f0` last, `0x1f8` lastExp, `0x1fc` started, `0x200` dir,
   `0x208` startNormal, `0x210`/`0x218` startLeft/startRight, `0x220` count, `0x224` closed. Callees still in asm:
-  `0x3b598` `vgiStrokeCurve`,
   `0x2eaf0` `vgiLineSplit`. The zeroed register pairs all over this code are inline
   pair helpers (`vgiPairAdd`, `vgiPairSub`, `vgiPairZero`) that fill a `VGIPair r` field by field.
 - Soft-float: `hgfloatadd.c`, `hgfloatmul.c`, `hgfloatmuladd.c`, `hgfloatdiv.c`, `hgfloatsqrt.c`, `hgtrigreduce.c`, `hgtrigcore.c`,
@@ -430,4 +429,4 @@ Fifteenth pass (stroker, soft-float, VGU, keyed cache; drafts in out/drafts):
   `[20] = 0x3ee78(ctx, job, [20], row)` with `[8]` the running output pointer, the ones with `[12] != 0` are stacked and then called
   last to first as `job[1](row, job[0], [8], [12])`; ends with `block[44] = block[56] = 0`, returns 0.
 
-Never drafted: `0x253fc`, `0x2eaf0`, `0x3b598`, `0x3f8f0`, `0x46420`. Every other function in asm has a draft and an entry above.
+Never drafted: `0x253fc`, `0x2eaf0`, `0x3f8f0`, `0x46420`. Every other function in asm has a draft and an entry above.

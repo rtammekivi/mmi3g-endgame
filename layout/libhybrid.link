@@ -343,6 +343,7 @@ object vgstrokedegenerate .text 0003a598 0003a980
 object vgstrokequad .text 0003a980 0003ac50
 object vgstrokecubic .text 0003ac50 0003aefc
 object vgstrokebegin .text 0003b384 0003b598
+object vgstrokecurve .text 0003b598 0003bdf8
 object vgstrokeedge .text 0003bdf8 0003bf88
 object vgcubicwalk .text 0003bf88 0003c3ec
 object vgquadwalk .text 0003c3ec 0003c6d8
