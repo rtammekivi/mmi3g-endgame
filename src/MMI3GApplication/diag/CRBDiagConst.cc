@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZNK12CRBDiagConst10functionIdEPKc=0x093a8fa8 */
+/* asmtree-syms: _ZN12CRBDiagConst10onDispatchERK15CRBDiagInputRefPP15CDiagParameters=0x093a91ec _ZNK12CRBDiagConst10functionIdEPKc=0x093a8fa8 */
 #include "CRBDiagConst.h"
 
 int compareTextIgnoreCase(const char *a, const char *b) __asm__("FUN_0804bcd4");
@@ -14,6 +14,7 @@ extern const char textIsLessEqual[] __asm__("s_09a24ac8");
 extern const char textIsGreaterEqual[] __asm__("s_09a24ad0");
 extern const char textNoParameters[] __asm__("s_09a24aec");
 extern const char textNoFunction[] __asm__("s_09a24b10");
+extern const char textUnknownFunction[] __asm__("s_09a24b34");
 
 int CRBDiagConst::functionId(const char *name) const
 {
@@ -73,4 +74,26 @@ int CRBDiagConst::compare(int function, CDiagParameters *values, CDiagParameters
     }
     *result = values->clone();
     return ResultOutput;
+}
+
+int CRBDiagConst::onDispatch(const CRBDiagInputRef &input, CDiagParameters **result)
+{
+    switch (input->function()) {
+    case FunctionGet:
+        return get(result);
+    case FunctionIsEqual:
+        return compare(FunctionIsEqual, input->values(), result);
+    case FunctionIsNotEqual:
+        return compare(FunctionIsNotEqual, input->values(), result);
+    case FunctionIsLess:
+        return compare(FunctionIsLess, input->values(), result);
+    case FunctionIsGreater:
+        return compare(FunctionIsGreater, input->values(), result);
+    case FunctionIsLessEqual:
+        return compare(FunctionIsLessEqual, input->values(), result);
+    case FunctionIsGreaterEqual:
+        return compare(FunctionIsGreaterEqual, input->values(), result);
+    default:
+        return error(1025, textUnknownFunction);
+    }
 }
