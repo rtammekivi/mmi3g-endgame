@@ -342,7 +342,6 @@ Thirteenth pass (last sweep; each entry one compiled draft plus at most two shap
 
 Fourteenth pass (the twelve entries without a draft; drafts in out/wip/hyb14/d):
 
-- 0x46420 (font bytecode interpreter: opcode byte loop, operand count from the nibble table at 0x4a7c8, a 57-way switch for branches, locals and storage, call and return with 12-byte frames, copies through 0x5878, callees 0x46118..0x46304): Ghidra transliteration compiled, 897 vs 894 insns; the original zeroes the pair locals first and keeps the frame at 0x234 with array bases off r14, ours stores the arguments first; not tuned
 - 0x34f14 (radial gradient span, `vgiRadialSpan`): the first half (centre == focus) is nearly exact, the second has every code shape but 443 of 1388 insns off (registers and spills; 32 bytes longer). The original keeps `fx`, `ff` (then `g0`), `radius` (then `v0`) and `sx` in fr15, fr13, fr12, fr14 and spills `x1`, `y1` and both temporaries of `x1`; ours gives fr12-fr14 to `x1`/`y1`. Ruled out: ten forms of `-(2 * (radius * fx))`, new or shared variables for the scaled `fx`/`fy`/`ff`/`radius` (288 combinations), `g0` shared with `ff`, `v` with `v0`, `const` on the conversion helpers. Draft `out/drafts/vgradialspan-best.c` (worktree t3-28ac45fd)
 - 0x28cbc (`vgDrawPath`): `out/drafts/vgdrawpath-best.c` has the whole function, 947 vs 918 insns; the diff is the
   first matrix. The original copies `matrices[0]` elements 0 to 5, sets 0, 0, 1 and cleans 0 to 8 in order, and there it
@@ -379,4 +378,4 @@ Fifteenth pass (stroker, soft-float, VGU, keyed cache; drafts in out/drafts):
   `hgAverage(p, q)` written `p = hgMul(p, 0.5f); p += hgMul(q, 0.5f);`, a setter `vgiSet(&t, x, y = ...)` whose second value is
   also kept in a local, the first output component kept in a local and the second read back, `hgNotEqual` for the zero test.
 
-Never drafted: `0x46420`. Every other function in asm has a draft and an entry above.
+Every function still in asm has a draft and an entry above.

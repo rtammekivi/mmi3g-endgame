@@ -449,6 +449,7 @@ object wordbits .text 00046118 000461e4
 object hgeval .text 000461e4 000462d0
 object pairfind .text 000462d0 00046304
 object hgpatchfield .text 00046304 00046420
+object fontexec .text 00046420 00046b1c
 object fontrun .text 00046b1c 00046bbc
 object @libimg .text 00046bbc 00046bbc
 object hgsfree .text 00046bbc 00046bf0
