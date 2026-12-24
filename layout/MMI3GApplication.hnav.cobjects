@@ -11235,3 +11235,4 @@ split src/MMI3GApplication/mapviewer/CGCityModelRendererBase_update.cc
 split src/MMI3GApplication/nav/gra_iz_intersection.cc
 split src/MMI3GApplication/nav/gra_plot_sides.c
 split src/MMI3GApplication/nav/gra_plot_iz.c
+split src/MMI3GApplication/mapviewer/CG3DRenderer_texturedFaces.cc

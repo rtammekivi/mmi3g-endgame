@@ -405,6 +405,7 @@ struct SG3DHeights {
 };
 
 struct SG3DNamingRequest;
+class CGFaceRenderer;
 
 class CG3DRenderer : public CGGlobeRendererBase, public CGGlobeListener {
 public:
@@ -493,6 +494,7 @@ public:
     void doTriangulation(const CG3DTilePointers &tiles, int isFast) __asm__("FUN_092ffa20");
     int makeDummyDrawArrays(SG3DTile *tile, int isCoarse) __asm__("FUN_092f7b28");
     int makeDrawArraysFromSoar(SG3DTile *tile, int isFast) __asm__("FUN_092faa84");
+    int drawTexturedFaces(const SGFaceCenter &center, float radius, float depth) __asm__("FUN_092fb9c8");
 
 private:
     CGGlobeSurfaces m_surfaces;
@@ -560,7 +562,7 @@ private:
     int m_4524;
     CG3DFrustum m_frustum;
     float m_5088;
-    int m_bufferKind;
+    CGFaceRenderer *m_faceRenderer;
     int m_isFlat;
     int m_isDrawing;
     int m_isImageListChanged;
