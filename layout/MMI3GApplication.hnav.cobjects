@@ -10549,6 +10549,7 @@ split src/MMI3GApplication/mapviewer/CGTileAccessor.cc
 split src/MMI3GApplication/mapviewer/CGCollector_restoreTiles.cc
 split src/MMI3GApplication/mapviewer/CGCollector_deleteTile.cc
 split src/MMI3GApplication/mapviewer/CGMapColorTools_notImplemented.cc
+split src/MMI3GApplication/mapviewer/CGMapColorTools_convert.cc
 split src/MMI3GApplication/mapviewer/GMapTriangleTools_isOnLine.cc
 split src/MMI3GApplication/mapviewer/CGCollector_setArea.cc
 split src/MMI3GApplication/mapviewer/CGCollector_processPendingLayers.cc
