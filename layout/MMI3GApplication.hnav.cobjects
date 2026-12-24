@@ -10972,3 +10972,6 @@ split src/MMI3GApplication/nav/readConsoleLine.c
 split src/MMI3GApplication/nav/ringBufferRead.c
 split src/MMI3GApplication/nav/ringBufferReserve.c
 split src/MMI3GApplication/nav/sortedInsert.c
+split src/MMI3GApplication/lwt/CAbbreviationList_head.cc
+split src/MMI3GApplication/nav/CSensorTelegramText.cc
+split src/MMI3GApplication/nav/CDatabaseMatch.cc
