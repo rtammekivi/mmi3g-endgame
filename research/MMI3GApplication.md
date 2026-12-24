@@ -2622,10 +2622,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `COnOffPresCtrl_ctor.cc`. `COnOffPresCtrl_kombi.cc` still declares its own view of the class; its date/time at
   `+2028`/`+2032` are the header's `date`/`time`, and its `clockActive`/`timeValid`/`dateValid` at `+2040..2048`
   the header's `networkPending`/`networkUp`/`networkReady`.
-- Parked: `088d8398` (`COnOffDevCtrl` attribute events: system state, IOC bolo mode, HW sample/variant ident): all
-  but the `0xc0000006` case match; there the `&hwSample` pseudo takes r8 and `info` r10 where the firmware has r10
-  and r11 (the `0xc0000007` twin matches). A shared inline ident writer, a function-scope `ident`, a status
-  pointer local, a reference for the byte and store-before-test don't move it.
 - Parked: `088dbebc` (`COnOffPresCtrl` persistence response switch on `0x80000000..5` by key): all but three spots
   match: the firmware holds `&hwIndex`/`&variant` in r11/r9 (ours r10/r11, reference locals in either order), the
   production-mode byte in r9 (ours r8), and the `struct stat` slots differ (firmware: mount branch `r14+108`, link loop
