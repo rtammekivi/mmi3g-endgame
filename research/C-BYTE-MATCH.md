@@ -12447,3 +12447,10 @@ field loaded for the test or stored just before it: reorg moves nothing across a
   arm falls into its own `return 0;`, so that block has several predecessors and ce2 keeps the branch (`hasGap`).
 - Two bytes joined in the register of the low one: read them through an advancing cursor, `readWord(const unsigned char
   *&cursor)` returning `low | (high << 8)` (`CHBIpcDecoder::decodeEvent`).
+- A plain `bt` to the final `mov #0,r0` where ours steals that `mov` into the slot: let every arm of the function fall through to
+  one trailing `return 0;` instead of returning in each arm (`DSR_GetRecogResultCb`).
+- The last `return 0` of an `else if` chain hoisted into the slot of the test before it: the original chain had more arms that
+  also return 0. They fold away, but keep ce2 from hoisting (`isVideoLayerMoved`, the full chip list of `display.c`).
+- A zero for the next block that sched2 moves ahead of the last call: `while (0) {}` behind the call holds it back (`conf_options`).
+- The next list node loaded to `r0`, tested and copied to its own register in the slot: advance it through an inline helper
+  taking the pointer by reference and returning it, `do { ... } while (nextChild(child));` (`improveTree`).
