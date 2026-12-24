@@ -12,6 +12,7 @@ extern const char fileCG2DRenderer[] __asm__("s_09a0ccec");
 
 class CG2DTransform : public CGGRTransform {
 public:
+    CG2DTransform();
     CG2DTransform &operator=(const CGGRTransform &other)
     {
         CGGRTransform::operator=(other);
@@ -32,6 +33,7 @@ struct SG2DSharedTiles {
 
 class CG2DBuffer {
 public:
+    CG2DBuffer(void *mutex);
     ~CG2DBuffer();
     void lock(CGSyncMutex &mutex) __asm__("FUN_093210c0");
     void unlock(CGSyncMutex &mutex) __asm__("FUN_09321118");
@@ -42,17 +44,21 @@ public:
     void invalidate() __asm__("FUN_09321180");
     void create(class CG2DRenderer *renderer, int isCleared) __asm__("FUN_09321198");
 
-    enum { Covered = 1 };
-
-    int m_0[8];
-    unsigned m_state;
+private:
+    void *m_mutex;
 };
 
 struct CG2DVertices {
+    CG2DVertices(int size);
     ~CG2DVertices() { operator delete(m_vertices); }
 
     void *m_vertices;
-    int m_4;
+};
+
+struct SG2DBounds {
+    SG2DBounds();
+
+    int m_0[4];
 };
 
 struct CG2DScrollState {
@@ -72,8 +78,9 @@ template <class T> class CHBList;
 
 class CG2DRenderer : public CGGlobeRendererBase {
 public:
-    CG2DRenderer(CGImageFactory *factory, CGAGLQnx *graphics, void *images, int unknown, CGSurfaceQnx *device, CGSurfaceQnx *painter,
-        CGSurfaceQnx *listener, const CHBList<int> *configurations, CGSurfaceQnx *owner);
+    CG2DRenderer(CGImageFactory *factory, void *bufferMutex, CGAGLQnx *graphics, void *images, int bufferWidth, int margin, int bufferKind, int unknown,
+        CGSurfaceQnx *device, CGSurfaceQnx *painter, CGSurfaceQnx *listener, const CHBList<int> *configurations, CGSurfaceQnx *owner, int isBuffered,
+        float tileScale);
     virtual ~CG2DRenderer();
     CG2DOverlay *createOverlay(int x, int y) __asm__("FUN_09313ab4");
     void releaseOverlay(CG2DOverlay *overlay) __asm__("FUN_0931741c");
@@ -90,6 +97,7 @@ public:
     void render(const CScreenRect &area) __asm__("FUN_093165d0");
     int isDrawn(CGGRImageInstanceGroup *group) __asm__("FUN_09319de8");
     void addGroup(CGGRImageInstanceGroup *group) __asm__("FUN_0931ab58");
+    enum { Covered = 1 };
     enum { SurfaceChange = 1, StyleChange, TileChange = 2068 };
 
     void copyBufferToScreen(const CG2DTransform &view) __asm__("FUN_09313f14");
@@ -113,33 +121,55 @@ public:
 private:
     CScreenPoint viewOffset() const { return CScreenPoint((int)m_view.x(), (int)m_view.y()); }
 
-    int m_824[13];
+    int m_bufferWidth;
+    CG2DTransform m_target;
     CG2DTransform m_view;
     CG2DTransform m_inverse;
-    int m_972[2];
+    CScreenPoint m_972;
     CScreenRect m_validRect;
     CScreenRect m_updateRect;
     CGGlobeSurfaces m_surfaces;
-    int m_3532[36];
+    int m_3532;
+    int m_3536;
+    CG2DTransform m_3540;
+    CG2DTransform m_3588;
+    int m_3636;
+    CScreenPoint m_3640;
+    int m_3648;
+    int m_halfWidth;
+    CScreenPoint m_3656;
+    CScreenPoint m_3664;
+    int m_margin;
     CGGlobeTileList m_visibleTiles;
-    int m_3692[2];
+    CScreenPoint m_3692;
     CGSurfaceQnx m_surface;
     CGSyncMutex m_tileMutex;
     CG2DGroupMap m_groups;
     CScreenPoint m_scroll;
     CGGlobeProjection *m_projection;
-    int m_3912[2];
+    int m_3912;
+    int m_isBuffered;
     int m_hasTiles;
     CGGlobeBufferedRect m_bufferedRect;
     CG2DOverlayList m_overlays;
     CGSyncMutex m_mutex;
     CG2DOverlay *m_overlay;
     CGGRImageInstanceGroup *m_group;
-    int m_3980[5];
+    SG2DBounds m_drawnBounds;
+    int m_3996;
     CG2DScrollState m_scrollState;
     CG2DVertices m_vertices;
+    int m_areVerticesEmpty;
     CG2DBuffer m_buffer;
+    int m_4052;
+    int m_4056;
+    int m_bufferKind;
+    SGGlobeVector m_offset;
+    float m_scale;
+    float m_tileScale;
+    unsigned m_coverage;
     int m_groupCount;
+    CScreenPoint m_4088;
 };
 
 #endif

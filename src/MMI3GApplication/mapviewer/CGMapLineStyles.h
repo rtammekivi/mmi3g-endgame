@@ -9,7 +9,13 @@
 class CGMapLineDirection {
 public:
     CGMapLineDirection(float value) : m_value(value) {}
+    CGMapLineDirection(const CGMapLineDirection &other) : m_value(other.m_value) {}
     ~CGMapLineDirection() {}
+    CGMapLineDirection &operator=(const CGMapLineDirection &other)
+    {
+        m_value = other.m_value;
+        return *this;
+    }
     float value() const { return m_value; }
 
 private:
@@ -19,17 +25,18 @@ private:
 struct SGMapLineStyle {
     int m_width;
     int m_borderWidth;
-    CGNameColor m_color;
-    CGNameColor m_borderColor;
+    CGNameColor m_colors[2];
     int m_isEnabled;
     int m_pattern;
-    float m_direction;
+    CGMapLineDirection m_direction;
     int m_isRounded;
 };
 
 class CGMapLineRange : public CHBList<CShortPoint> {
 public:
+    CGMapLineRange(const CGMapLineRange &other);
     ~CGMapLineRange();
+    CGMapLineRange &operator=(const CGMapLineRange &other) __asm__("FUN_092d2848");
 };
 
 class CGMapLineFlags {
@@ -37,12 +44,14 @@ public:
     CGMapLineFlags();
     CGMapLineFlags(const CGMapLineFlags &other);
     ~CGMapLineFlags();
+    CGMapLineFlags &operator=(const CGMapLineFlags &other) __asm__("FUN_092d1d4c");
 
     signed char m_value[2];
 };
 
 struct SGMapLineEnd {
-    int m_id[2];
+    int m_id;
+    int m_4;
     CGMapLineRange m_range;
     int m_width;
     short m_size;
@@ -52,9 +61,12 @@ struct SGMapLineEnd {
 struct SGMapLineStyles {
     SGMapLineStyles();
 
-    SGMapLineStyle m_lines[3];
+    SGMapLineStyle m_bottomLine;
+    SGMapLineStyle m_middleLine;
+    SGMapLineStyle m_topLine;
     SGMapLineEnd m_ends[2];
-    int m_160[2];
+    int m_160;
+    CGNameColor m_shadowColor;
 };
 
 class CGMapLineDevice {

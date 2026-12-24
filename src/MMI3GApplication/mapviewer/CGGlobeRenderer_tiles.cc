@@ -46,11 +46,11 @@ void CGGlobeRenderer::setVisible(const SGGlobeWindow &window)
                SGGlobePosition(window.m_x + window.m_size.m_x, window.m_y + window.m_size.m_y), 1);
 }
 
-void CGGlobeRenderer::resetRange(SGGlobeRange &range) const
+void CGGlobeRenderer::resetTile(SGGlobeTile &tile) const
 {
-    range.m_position = viewDistance;
-    range.m_count = 0;
-    range.m_level = -1;
+    tile.m_position = viewDistance;
+    tile.m_flags = 0;
+    tile.m_vertexCount = -1;
 }
 
 int CGGlobeRenderer::wrap(int value, int count) const

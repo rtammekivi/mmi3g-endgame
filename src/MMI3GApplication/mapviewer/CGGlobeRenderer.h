@@ -10,6 +10,9 @@
 
 class CHBMutex;
 class CGGRTile;
+class CGGlobeRendererBase;
+class CGGlobeCamera;
+class CGGRJobQueue;
 class CGGRTransform;
 struct SGGRPoint;
 struct SGGRPosition;
@@ -20,10 +23,12 @@ struct SGPolygonTile;
 struct SGPolygonVertex;
 struct SGPolygonVector;
 struct SGFacePosition;
+struct SGFaceCenter;
 class CGImageFactory;
 class CGAGLQnx;
 class CGGRImageInstanceGroup;
 struct CScreenPoint;
+struct CMapPerspective;
 struct CScreenRect;
 
 extern "C" int pthread_mutex_lock(CHBMutex *mutex);
@@ -52,8 +57,8 @@ public:
     virtual void unused17();
     virtual void loadMatrix(const float *matrix);
     virtual void unused19();
-    virtual void unused20();
-    virtual void unused21();
+    virtual void popMatrix();
+    virtual void pushMatrix();
     virtual void unused22();
     virtual void unused23();
     virtual void translate(float x, float y, float z);
@@ -78,6 +83,7 @@ public:
 
 struct SGGlobePoint {
     SGGlobePoint(int x, int y) : m_x(x), m_y(y) {}
+    int operator!=(const SGGlobePoint &other) const { return m_x != other.m_x || m_y != other.m_y; }
     SGGlobePoint &operator=(const SGGlobePoint &other)
     {
         m_x = other.m_x;
@@ -90,6 +96,7 @@ struct SGGlobePoint {
 };
 
 struct SGGlobeWindow {
+    SGGlobeWindow &operator=(const SGGlobeWindow &other) __asm__("FUN_080bbd40");
     const SGGlobePoint &size() const { return m_size; }
 
     int m_x;
@@ -127,6 +134,14 @@ struct SGGlobeVector {
     float m_y;
 };
 
+struct SGGlobeExtent {
+    SGGlobeExtent(float width, float height) : m_width(width), m_height(height) {}
+    SGGlobeExtent(const SGGlobeExtent &other) : m_width(other.m_width), m_height(other.m_height) {}
+
+    float m_width;
+    float m_height;
+};
+
 struct SGGlobeHeightArea {
     float x() const { return m_x; }
     float y() const { return m_y; }
@@ -134,7 +149,7 @@ struct SGGlobeHeightArea {
     float height() const { return m_height; }
     SGGlobeVector size() const __asm__("FUN_092e3c3c");
     SGGlobeHeightArea();
-    SGGlobeHeightArea(const SGGlobeVector &position, const SGGlobeVector &size);
+    SGGlobeHeightArea(const SGGlobeVector &position, const SGGlobeExtent &size);
     SGGlobeHeightArea &operator=(const SGGlobeHeightArea &other) __asm__("FUN_092e27d0");
 
     float m_x;
@@ -143,21 +158,15 @@ struct SGGlobeHeightArea {
     float m_height;
 };
 
-struct SGGlobeRange {
-    SGGlobePosition m_position;
-    int m_16;
-    int m_count;
-    int m_24;
-    int m_level;
-};
-
 extern "C" int atomic_set(unsigned *flags, unsigned bits) __asm__("FUN_08049e6c");
 extern "C" int atomic_clr(unsigned *flags, unsigned bits) __asm__("FUN_0804b36c");
 
 struct SGGlobeTile {
-    enum { Pending = 2, Hidden = 4, Locked = 16 };
+    enum { Visible = 1, Pending = 2, Hidden = 4, Locked = 16, Uploaded = 32 };
 
+    int isVisible() const { return m_flags & 1; }
     int isLocked() const { return m_flags >> 4 & 1; }
+    int hasVertices() const { return m_flags >> 5 & 1; }
     void setFlags(unsigned flags) { atomic_set(&m_flags, flags); }
     void clearFlags(unsigned flags) { atomic_clr(&m_flags, flags); }
 
@@ -169,19 +178,22 @@ struct SGGlobeTile {
     signed char m_26[2];
     int m_vertexCount;
     void *m_vertices;
-    int m_36[3];
+    unsigned m_vertexOffset;
+    CScreenPoint m_40;
     int m_level;
-    int m_52;
+    int m_textureLevel;
     signed char m_isChanged;
 
     ~SGGlobeTile() {}
 };
 
 struct SGGlobePose {
+    const SGGlobePoint &pixel() const __asm__("FUN_08d30c90");
     const short &heading() const { return m_heading; }
     const SGGlobePosition &center() const { return m_center; }
     const SGGlobePosition &position() const __asm__("FUN_08d30c80");
     const float &zoom() const { return m_zoom; }
+    SGGlobePose &operator=(const SGGlobePose &other) __asm__("FUN_08d30b2a");
 
     SGGlobePosition m_center;
     int m_16[2];
@@ -266,6 +278,7 @@ struct SGGlobeDevice {
 
 class CGGlobeSurface {
 public:
+    void setBuffered(int isBuffered) { m_isBuffered = isBuffered; }
     void prepare(const SGGlobePoint &size) __asm__("FUN_08d08be4");
     void deactivate() __asm__("FUN_08d07e38");
     int createBuffer(const SGGlobePoint &size, const SGGlobePoint *share) __asm__("FUN_08d07798");
@@ -273,7 +286,12 @@ public:
     void setConfiguration(int configuration) __asm__("FUN_08d075c4");
     void create(const SGGlobePoint &size) __asm__("FUN_08d08cd4");
     void resetConfiguration() __asm__("FUN_08d075d2");
+    void bind(const struct SGGlobeTarget &target) __asm__("FUN_08d075e0");
     void release(const SGGlobePoint &size) __asm__("FUN_08d078dc");
+
+private:
+    int m_0[2];
+    int m_isBuffered;
 };
 
 struct SGGlobeNameState {
@@ -294,7 +312,37 @@ public:
     int m_1548[24];
 };
 
+struct SGGlobeLandmark {
+    int m_0[4];
+};
+
+class CGGlobeLandmarks {
+public:
+    void place(CHBList<SGGlobeLandmark> &landmarks) __asm__("FUN_092a4390");
+};
+
+class CGGlobeNameCollection {
+public:
+    int setLandmarks(const CHBList<SGGlobeLandmark> &landmarks) __asm__("FUN_09284aac");
+
+private:
+    int m_0[3944];
+};
+
+class CGGlobeSigns;
+struct SGGRTileInfo;
+
 struct SGGlobeNameView {
+    void startNaming(const CGGlobeRendererBase *renderer, const CGGlobeCamera &camera, SGGRTileInfo *tiles, int count, int state,
+        const CGGlobeSigns &signs, int hasNewSigns, unsigned flags, unsigned zoom, const SGGlobePoint &offset, int isComplete, const double *matrix) __asm__("FUN_092a0534");
+    int doNamingStep() __asm__("FUN_092a06a0");
+    void finishNaming() { pthread_mutex_unlock((CHBMutex *)m_mutex); }
+    void setLandmarks(const CHBList<SGGlobeLandmark> &landmarks)
+    {
+        pthread_mutex_lock((CHBMutex *)m_mutex);
+        m_collection.setLandmarks(landmarks);
+        pthread_mutex_unlock((CHBMutex *)m_mutex);
+    }
     void setContext(int context)
     {
         pthread_mutex_lock((CHBMutex *)m_mutex);
@@ -315,7 +363,8 @@ struct SGGlobeNameView {
         pthread_mutex_unlock((CHBMutex *)m_mutex);
     }
 
-    int m_0[8596];
+    int m_0[4652];
+    CGGlobeNameCollection m_collection;
     CGGlobeNames m_names;
     int m_mutex[1];
 };
@@ -352,12 +401,15 @@ struct SGGlobeContext {
 };
 
 struct SGGlobeTarget {
+    SGGlobeTarget();
+
     SGGlobePoint m_size;
     CGGlobeMutex m_mutex;
     int m_12[2];
     int m_colorDepth;
     int m_24;
     int m_bottom;
+    int m_32[30];
 };
 
 class CGImage;
@@ -369,9 +421,38 @@ struct SGGlobeLighting {
     int m_diffuseColor;
 };
 
+typedef CHBSortedList<CGHydraTileId, CGCompareTileIds> CGSceneryTileIds;
+
+class CGSceneryData {
+public:
+    int isEnabled() const __asm__("FUN_08d12a18");
+    int hasNewContainers() __asm__("FUN_08d12a28");
+    int hasNewImages() __asm__("FUN_08d12a68");
+    CGSceneryContainerPointer<CGSceneryContainer> takeContainer() __asm__("FUN_08d13b80");
+    CGSceneryContainerPointer<CGSceneryImageContainer> takeImage() __asm__("FUN_08d13ff8");
+    void collectTileIds(CGSceneryTileIds *tiles, CGSceneryTileIds *images) __asm__("FUN_08d15ef8");
+    void discardSceneryTiles() __asm__("FUN_08d1ad0c");
+    void discardImageTiles() __asm__("FUN_08d1a1ac");
+};
+
+struct SGGlobeScaleLevel {
+    float m_scale;
+    int m_level;
+};
+
+class CGGlobeScaleLevels {
+public:
+    int count() const { return m_count; }
+    const SGGlobeScaleLevel &at(int index) const __asm__("FUN_08d37a70");
+
+private:
+    int m_count;
+};
+
 struct SGGlobeStyle {
     CGImage *markerIcon(int marker, CScreenPoint &anchor, CGGlobeRendererBase *renderer) __asm__("FUN_0926e470");
     const SGGlobeGradient *background() __asm__("FUN_0926d8d8");
+    int findPerspective(unsigned scale, CMapPerspective &perspective) const __asm__("FUN_0926e828");
     int carsorCount() __asm__("FUN_0926d930");
     CGImage *carsorIcon(unsigned index, CScreenPoint &anchor) __asm__("FUN_0926d990");
 
@@ -389,9 +470,12 @@ struct SGGlobeStyle {
     SGGlobeLighting m_lighting;
     int m_2100[13];
     float m_highlightWidth;
-    int m_2156[30];
+    CGGlobeScaleLevels m_modelScales;
+    int m_2160[29];
     int m_isCarsorVisible;
-    int m_2280[27];
+    int m_2280[19];
+    float m_heightScale;
+    int m_2360[7];
     float m_loadScale;
     int m_2392[3];
     unsigned m_fogAngle;
@@ -402,6 +486,21 @@ public:
     void draw(CGGlobeRendererBase *renderer, CGAGLQnx *graphics, CGSurfaceQnx *surface, const CScreenRect &area) __asm__("FUN_09333208");
 };
 
+struct SGGlobeTransform {
+    SGGlobeTransform &operator=(const SGGlobeTransform &other)
+    {
+        m_values[0][0] = other.m_values[0][0];
+        m_values[0][1] = other.m_values[0][1];
+        m_values[0][2] = other.m_values[0][2];
+        m_values[1][0] = other.m_values[1][0];
+        m_values[1][1] = other.m_values[1][1];
+        m_values[1][2] = other.m_values[1][2];
+        return *this;
+    }
+
+    double m_values[2][3];
+};
+
 class CGGlobeCamera : public CGGlobeProjection {
 public:
     CGGlobeCamera(const SGGlobePoint &size, float scale);
@@ -410,6 +509,7 @@ public:
     const double *viewMatrix() const __asm__("FUN_09334d26");
 
     float angle() const __asm__("FUN_09334eea");
+    using CGGlobeProjection::toMap;
     void toMap(SGGlobePosition &position, int isPerspective) const __asm__("FUN_093359e4");
     float distance() const __asm__("FUN_09334eda");
     SGFacePosition eye() const __asm__("FUN_09335e7c");
@@ -421,13 +521,25 @@ public:
     const SGGlobeWindow &window() const { return m_window; }
 
 private:
-    int m_0[28];
+    float m_pitch;
+    float m_heading;
+    float m_fieldOfView;
+    float m_nearPlane;
+    SGGlobeTransform m_transform;
+    SGGlobeTransform m_inverse;
     SGGlobePose m_pose;
-    int m_144[4];
+    double m_pixelSize;
+    SGGlobePoint m_size;
     SGGlobeWindow m_window;
-    int m_176[17];
+    SGGlobePoint m_areaSize;
+    SGGlobePoint m_areaOffset;
+    SGGlobeTransform m_translation;
+    float m_scale;
     SGGlobePosition m_offset;
-    int m_260[4];
+    float m_farPlane;
+    float m_distance;
+    float m_height;
+    float m_longitudeScale;
 };
 
 struct SGGlobeMarker {
@@ -455,11 +567,14 @@ struct SGGlobeStyles {
     int isSteady() const { return !(m_mode & 6) && !(m_mode >> 4 & 1); }
 
     CGGlobeCamera m_camera;
-    int m_276[9];
+    int m_276[8];
+    int m_mapStyle;
     SGGlobePosition m_position;
     int m_328[4];
     short m_direction;
-    int m_348[13];
+    int m_348[11];
+    CGSceneryData *m_scenery;
+    int m_396;
     int m_viewKind;
     int m_hasCarsor;
     int m_408;
@@ -523,19 +638,31 @@ struct SGGlobeLight {
     float m_z;
 };
 
+struct SGRendererTile;
+
 class CGGlobeModels {
 public:
     virtual void unused0();
     virtual void unused1();
-    virtual void unused2();
-    virtual void unused3();
+    virtual void setLighting(const SGGlobeLighting &lighting);
+    virtual void update(const CHBList<CGSceneryContainerPointer<CGSceneryContainer> > &containers,
+                        const CHBList<CGSceneryContainerPointer<CGSceneryImageContainer> > &images, const CGSceneryTileIds &tiles,
+                        const CGSceneryTileIds &imageTiles);
     virtual void unused4();
-    virtual void unused5();
-    virtual void unused6();
-    virtual void draw(const SGGlobeLayers &layers, const SGGlobeLight &light, const SGGlobePoint &offset, float scale,
+    virtual int isUpdating();
+    virtual void setTiles(const CHBList<SGRendererTile> &tiles);
+    virtual void draw(const SGGlobeLayers &layers, const SGGlobeLight &light, const CScreenPoint &offset, float scale,
                       CGGlobeListener *listener);
     virtual void unused8();
     virtual void finish();
+    virtual void unused10();
+    virtual void unused11();
+    virtual void unused12();
+    virtual void unused13();
+    virtual void unused14();
+    virtual void unused15();
+    virtual int hasTiles();
+    virtual int hasImageTiles();
 };
 
 class CGGlobeLoader {
@@ -607,8 +734,8 @@ public:
     virtual void unused53();
     virtual void unused54();
     virtual void unused55();
-    virtual void unused56();
-    virtual void unused57();
+    virtual void renderTemporaryIcons(SGGlobeStyles *styles);
+    virtual void draw3DCarsor(SGGlobeStyles *styles, float x, float y, int isOffscreen);
     virtual void unused58();
     virtual void unused59();
     virtual void unused60();
@@ -636,6 +763,8 @@ public:
     void drawTile(CGGRTile *tile, int context) __asm__("FUN_0931b5a4");
     void touchTile(CGGRTile *tile, int index, const SGGRPosition &position, int vector, int mode) __asm__("FUN_0931ba9c");
     void addImage(SGRendererImage *image) __asm__("FUN_0931d34c");
+    void updateScenery(CGGRJobQueue *queue) __asm__("FUN_0931d3c8");
+    int takeSigns(CGGlobeSigns &signs) __asm__("FUN_0931b4b0");
     void checkTiles() __asm__("FUN_0931d384");
     void drawTemporaryIcons(SGGlobeStyles *styles) __asm__("FUN_0931c348");
     void drawCarsor(SGGlobeStyles *styles) __asm__("FUN_0931bca4");
@@ -649,10 +778,12 @@ protected:
     CGGlobeLoader *m_loader;
     int m_28[104];
     SGGlobeContext m_context;
-    int m_476[24];
+    int m_mapStyle;
+    int m_480[23];
     CGTextureManager *m_textures;
     CGGlobeTunnels *m_tunnels;
-    int m_580[2];
+    int m_redrawDelay;
+    short m_heading;
     CGGlobeModels *m_models;
     int m_592;
     int m_hasTint;
@@ -670,7 +801,8 @@ protected:
     CGSkyRenderer *m_sky;
     CGGlobeStyleStore m_store;
     const CHBList<int> *m_configurations;
-    int m_816[2];
+    int m_816;
+    CGGlobeLandmarks *m_landmarks;
 };
 
 class CGGlobeSurfaces {
@@ -684,22 +816,31 @@ private:
 
 class CGGlobeIds {
 public:
+    CGGlobeIds();
+    void resize(int count, const int &id) __asm__("FUN_0814b1e0");
+    unsigned &operator[](int index) __asm__("FUN_0806baf8");
     ~CGGlobeIds();
 
 private:
     int m_0[4];
 };
 
-class CGGlobeLabels {
+class CGGlobeVertexList {
 public:
-    ~CGGlobeLabels();
+    CGGlobeVertexList();
+    ~CGGlobeVertexList();
+    void resize(int count, const float &value) __asm__("FUN_0855f058");
+    float &operator[](int index) __asm__("FUN_081139e0");
+    int count() const { return m_count; }
 
 private:
-    int m_0[4];
+    int m_count;
+    int m_4[3];
 };
 
 class CGGlobeTileList {
 public:
+    CGGlobeTileList();
     ~CGGlobeTileList();
 
 private:
@@ -770,9 +911,35 @@ struct SGGlobeLayer {
 };
 
 struct SGGlobeLayers {
+    SGGlobeLayers();
     ~SGGlobeLayers() {}
 
     SGGlobeLayer m_layers[6];
+};
+
+struct CGGlobeBuffer {
+    CGGlobeBuffer(unsigned size);
+    ~CGGlobeBuffer() { operator delete(m_data); }
+    unsigned size() const { return m_data ? *m_data : 0; }
+    void *data() const { return m_data ? m_data + 1 : 0; }
+    void swap(CGGlobeBuffer &other)
+    {
+        unsigned *data = other.m_data;
+        other.m_data = m_data;
+        m_data = data;
+    }
+
+    unsigned *m_data;
+};
+
+struct SGGlobeRectState {
+    SGGlobeRectState();
+
+    int m_changes;
+    int m_isChanged;
+    int m_isTileChanged;
+    int m_12;
+    CGGlobeBufferedRect m_rect;
 };
 
 class CGGlobeRenderer : public CGGlobeRendererBase, public CGGlobeListener {
@@ -784,15 +951,16 @@ public:
     virtual int scroll(const SGGlobeVector &distance);
     virtual void scroll(const SGGlobePoint &distance, float &height) __asm__("FUN_092e14a0");
 
-    void resetRange(SGGlobeRange &range) const __asm__("FUN_092e0e64");
+    void resetTile(SGGlobeTile &tile) const __asm__("FUN_092e0e64");
     int wrap(int value, int count) const __asm__("FUN_092e0ef0");
     void stepSpiral(int &x, int &y, int &stepX, int &stepY, int &remaining, int &length) const __asm__("FUN_092e0f24");
     void setVisible(const SGGlobePosition &topLeft, const SGGlobePosition &bottomRight, int isVisible) __asm__("FUN_092e0a94");
     void setVisible(const SGGlobeWindow &window) __asm__("FUN_092e0bb8");
-    int heightAt(float &height, const SGGlobeVector &position, const SGGlobeTile &tile) const __asm__("FUN_092e1524");
+    int heightAt(float &height, SGGlobeVector position, const SGGlobeTile &tile) const __asm__("FUN_092e1524");
     int heightAt(float &height, const SGGlobeVector &position) const __asm__("FUN_092e1894");
     int levelFor(double scale) const __asm__("FUN_092e0c14");
     float tilt(const CGGlobeProjection *projection) const __asm__("FUN_092e0f74");
+    void updateTextureLevels(double scale, const CGGlobeCamera &camera) __asm__("FUN_092e0fa0");
     void beginProjection(float distance, float left, float right, float bottom, float top, float near, float far) __asm__("FUN_092e1a6c");
     void cellAt(int &x, int &y, const SGGlobeVector &position, int level) const __asm__("FUN_092e091c");
     void toMap(SGGlobePoint &point) const __asm__("FUN_092e1fd8");
@@ -800,11 +968,22 @@ public:
     void unitsToMap(SGGlobePoint &point) const __asm__("FUN_092e20c0");
     void unitsFromMap(SGGlobePoint &point) const __asm__("FUN_092e2168");
     void updateBufferedRect(const SGGlobeHeightArea &area) __asm__("FUN_092e40dc");
-    void drawGround() __asm__("FUN_092e1c38");
+    void setLight() __asm__("FUN_092e1c38");
     void updateVisibleArea(float distance, float bottom, float top, float near, float far, float height) __asm__("FUN_092e3c98");
     float switchRenderToScreen() __asm__("FUN_092e3efc");
+    void triangulate(SGGlobeTile *tile) __asm__("FUN_092e2b1c");
+    void doTriangulation(const CHBList<SGGlobeTile *> &tiles, int isForced) __asm__("FUN_092e775c");
+    void bindBuffer();
+    void unbindBuffer();
+    void upload(SGGlobeTile *tile);
     void drawModels() __asm__("FUN_092e38ec");
+    void drawTexturedFaces(const SGFaceCenter &center, float radius) __asm__("FUN_092e425c");
+    void doNaming(CGGRTile *const *tiles, int count, const SGGlobePoint &offset) __asm__("FUN_092e49f0");
+    void setView(const SGGlobeHeightArea &area, unsigned count, CGGRTile *const *tiles, const CGGlobeCamera &camera, int changes) __asm__("FUN_092e5074");
     void prepareSurface() __asm__("FUN_092e07e4");
+    void createTiles() __asm__("FUN_092e3180");
+    void visibleArea(CHBList<SGVisibleCorner> &corners, int &scale, const CGGlobeCamera &camera) const __asm__("FUN_092e6edc");
+    void wakeup() __asm__("FUN_092e3614");
     void createTextures() __asm__("FUN_092e2564");
     void releaseTextures() __asm__("FUN_092e28c4");
     void deleteTextures() __asm__("FUN_092e2804");
@@ -815,52 +994,67 @@ private:
 
     CGGlobeSurfaces m_surfaces;
     CGGlobeIds m_ids;
-    int m_3364[5];
+    CScreenRect m_visibleRect;
+    int m_3380;
     int m_viewHeight;
     int m_textureLength;
     int m_3392;
     SGGlobeTile m_tiles[TileCount];
-    int m_7236[3];
-    CGGlobeProjection *m_projection;
+    int m_7236;
+    float m_7240;
+    float m_7244;
+    CGGlobeCamera *m_projection;
     CGGlobeCamera m_camera;
     double m_tileWidth;
     double m_tileHeight;
-    int m_7544[2];
-    CGGlobeLabels m_labels;
-    int m_7568;
+    int m_7544;
+    float m_7548;
+    CGGlobeVertexList m_vertexData;
+    int m_vertexCount;
     SGGlobeHeightArea m_heightArea;
-    int m_7588[4];
+    SGGlobePosition m_7588;
     CGGlobeTileList m_visibleTiles;
-    int m_7620;
+    float m_7620;
     float m_scale;
-    int m_7628[4];
+    int m_7628;
+    float m_7632;
+    float m_7636;
+    float m_7640;
     float m_heightScale;
-    int m_7648;
+    float m_7648;
     int m_level;
-    int m_7656[2];
+    float m_7656;
+    unsigned m_shadowTexture;
     void *m_vertices;
-    int m_7668;
-    int m_isRectChanged;
-    int m_7676[2];
-    CGGlobeBufferedRect m_bufferedRect;
-    int m_7700[6];
+    SGGlobeRectState m_rectState;
+    int m_tileCount;
+    int m_7704;
+    float m_lightX;
+    float m_lightY;
+    float m_lightZ;
+    float m_lightW;
     int m_hasBuffer;
-    int m_7728;
+    int m_verticesPerTile;
     unsigned m_buffer;
-    int m_7736[2];
-    int m_bufferData;
-    int m_7748[2];
+    int m_isTriangulated;
+    int m_fogMode;
+    int m_hasBufferObjects;
+    float m_7748;
+    float m_7752;
     SGGlobeTarget m_target;
-    int m_7788[30];
     int m_isFlat;
-    int m_7912[6];
+    int m_hasLevels;
+    int m_firstLevel;
+    int m_lastLevel;
+    unsigned long long m_deadline;
+    int m_7932;
     SGGlobeLayers m_layers;
     int m_8152[16];
-    SGGlobePoint m_captureSize;
-    int m_8224[36];
+    SGGlobeTarget m_capture;
     int m_isCaptured;
-    int m_8372;
-    void *m_indices;
+    unsigned m_captureTexture;
+    CGGlobeBuffer m_namingTiles;
+    int m_isQuickDraw;
 };
 
 #endif

@@ -182,7 +182,7 @@ void CGGRTile::highlight(int index, int color, CGGROpenGL *renderer)
 {
     CGGRRouteMarker *marker = m_context->routeMarker();
     if (marker)
-        marker->setRoute(m_id.m_level, m_id.m_tile, index, color);
+        marker->setRoute(m_info.m_level, m_info.m_tile, index, color);
     CGGRTileJob *highlighted = job(index);
     if (highlighted)
         highlighted->highlight(color, m_transform, renderer);

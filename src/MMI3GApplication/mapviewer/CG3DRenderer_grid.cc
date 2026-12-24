@@ -58,7 +58,7 @@ void CG3DRenderer::reset(SG3DTile &tile) const
     tile.m_position = viewDistance;
     tile.m_flags = 0;
     tile.m_state = 0;
-    tile.m_vertices = 0;
+    tile.m_textureState = 0;
     tile.m_28 = -1;
     tile.m_32 = -1;
     tile.m_cell = SG3DPoint(Maximum, Maximum);
@@ -75,7 +75,7 @@ int CG3DRenderer::wrap(int value, int count) const
     return result;
 }
 
-SG3DVertex CG3DRenderer::vertexAt(const SGGlobePoint &point, int step) const
+SG3DVertex CG3DRenderer::vertexAt(const SG3DPoint &point, int step) const
 {
     float height = m_heights.at(point.m_x * step, point.m_y * step);
     return SG3DVertex(point.m_x * m_tileWidth + m_heightArea.x(), point.m_y * m_tileHeight + m_heightArea.y(),

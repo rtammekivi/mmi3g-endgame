@@ -38,16 +38,16 @@ void CGGRLineStyle::updateLine(int line, SGMapLineStyle &style, const SGMapLineS
 {
     if (!style.m_width) {
         style.m_width = -1;
-        CGNameColor color = style.m_color;
-        style.m_color = style.m_borderColor;
-        style.m_borderColor = color;
+        CGNameColor color = style.m_colors[0];
+        style.m_colors[0] = style.m_colors[1];
+        style.m_colors[1] = color;
     }
-    if (isEqual(style.m_color, style.m_borderColor))
+    if (isEqual(style.m_colors[0], style.m_colors[1]))
         style.m_width = -1;
     if (!isSet(style.m_width)) {
         if (m_textures[line])
             m_isLoaded[line] = 0;
-    } else if (style.m_width != previous.m_width || (const int &)style.m_color != (const int &)previous.m_color || (const int &)style.m_borderColor != (const int &)previous.m_borderColor || style.m_borderWidth != previous.m_borderWidth) {
+    } else if (style.m_width != previous.m_width || (const int &)style.m_colors[0] != (const int &)previous.m_colors[0] || (const int &)style.m_colors[1] != (const int &)previous.m_colors[1] || style.m_borderWidth != previous.m_borderWidth) {
         m_isLoaded[line] = 0;
     }
 }

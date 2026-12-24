@@ -39,8 +39,8 @@ void CG25DRenderer::renderTextures()
         CGGRTile *tile = reinterpret_cast<CGGRTile *>(m_visibleTiles[i]);
         if (!tile || !tile->isReady() || tile->m_68)
             continue;
-        const SGGRTileId &id = tile->m_id;
-        trace.info(textNewTile, i, id.m_level, id.m_tile, tile->m_isEmpty, tile);
+        const SGGRTileInfo &id = tile->m_info;
+        trace.info(textNewTile, i, id.m_level, id.m_tile, tile->m_info.m_isEmpty, tile);
         const CGGRTransform &transform = tile->m_transform;
         SGGRPoint from = transform * SGGRPoint(tile->m_limits.m_from.x(), tile->m_limits.m_from.y());
         SGGRPoint to = transform * SGGRPoint(tile->m_limits.m_to.x(), tile->m_limits.m_to.y());

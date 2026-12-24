@@ -11842,3 +11842,11 @@ the global is not `const`; `extern const` puts the store first.
 
 A call-saved register that is saved but never used, or a pure call whose memory operands are not read again: the original
 does not use the builtin (`-fno-builtin-strlen`, `-fno-builtin-memcpy`).
+
+## A load hoisted out of the arms of a switch (GCC 3.4 `-Os`)
+
+The firmware fills each call's delay slot with `mov.l @r9,r4` and leaves the `braf` or `bf` in front of it without one; ours
+loads `r4` in the branch's slot and has `nop` after the call. The object pointer goes through an inlined `operator->`, whose
+result is a pseudo that code hoisting moves ahead of the branch. Reading the member itself (`input.m_input->values()`) loads the
+argument register directly, which is not hoisted: all diagnosis `onDispatch` functions, one of them parked before.
+An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the arm.

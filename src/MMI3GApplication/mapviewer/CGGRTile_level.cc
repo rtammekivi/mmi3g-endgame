@@ -11,11 +11,11 @@ void CGGRTile::updateLevel(SGGRDrawContext &context)
         context.m_scaledLevel = (int)(context.m_level * scale.value());
         if (context.m_scaledLevel < 0)
             context.m_scaledLevel = -context.m_scaledLevel;
-        if (m_236[2] != context.m_scaledLevel)
-            m_236[2] = context.m_scaledLevel;
+        if (m_shownLevel != context.m_scaledLevel)
+            m_shownLevel = context.m_scaledLevel;
         else
             context.m_scaledLevel = 0;
     }
     context.m_176[0] = -context.m_scaledLevel;
-    context.graphics()->setLevel(context.isSimplified() ? m_236[2] : 0);
+    context.graphics()->setLevel(context.isSimplified() ? m_shownLevel : 0);
 }

@@ -5427,6 +5427,34 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   strip, textures): same instructions, 16 lines of order. The original loads the strip pointer after widening the width, and
   the level before it stores the buffer's textures (`@(0,r1)`, which only an assignment in the body gives). Ruled out: `bool`,
   `char` and `unsigned char` widths, `const` values, strip as a pointer, key by constructor, other store orders.
+- `092d1880` (`CGGRTile::prepare(SGGRDrawContext *, const SGGRPoint *)`: model view, view and screen transform, the two scales, the
+  quad of the visible corners and the strips inside it): same instructions, 42 of 358 lines are order and two registers. The firmware
+  has the quad address in r10 and the constant 1 in r11, ours the other way round, and it loads the spilled context earlier. Ruled
+  out: accessors, const context or members, an early visible flag, the `if` and loop forms, inline helpers, aliasing flags.
+- `092d5df8` (`CGGROpenGL::deleteTile`): 29 of 328 lines. The firmware keeps `this` in r12, the tile transform in r13 and the
+  `operator*` address in r11, ours has them in r13, r11 and r12, and the address of the top left point is computed earlier for the
+  rectangle constructor. `-fno-builtin` (for `floor` and `ceil`) and a local for the shown tile are needed. Ruled out: inline
+  helpers for the area, the points, the rounding and the size, a limits object, members instead of accessors.
+- `092dbed0` (`CGBrunnelRouteSegment::createCorners`: for each point of the left strip the normalized direction to the next one,
+  its cross product with (0, 0, 1) times 0.5 is appended to the right strip, point plus and minus normal go to all six layers;
+  then `setTextureCoords(layer, 31)` and the size of `m_corners`): same instructions, 67 of 384 lines are registers. The firmware
+  keeps the point index and index + 1 on the stack and rebuilds `&m_strip.m_left` after each layer loop. Best: a reference to the
+  left strip and one counter shared by all layer loops. Ruled out: accessors, reference per block, strip reference, `while`.
+- `0930027c` (`CG3DRenderer::checkDilation`: loads the tiles of the given cells whose corners the frustum shows): 2 of 522 lines, the
+  register of the flag test (r2, ours r1). Four corner tests in one `||` inside the `if`, cells as `SG3DPoint` by copy constructor and
+  a local column count give the frame. The firmware tests the spilled integer flag itself; ours needs `(...) & 1` to keep it an
+  integer, a plain `if` keeps a byte (36 lines), a separate `int` is threaded away (232). Ruled out: inline helpers, `bool`, comma,
+  conditional and `switch` forms, dead values beside the test, `-fno-gcse`.
+- `092f7b28` (`CG3DRenderer::makeDummyDrawArrays`: triangle strips of an empty tile): 78 of 588 lines, registers only. The firmware
+  keeps the address of the tile's cell in r11 and spills the column, ours keeps the column and spills the corner pointer. Ruled out:
+  about 3500 combinations of the cell as a reference or direct reads, counter types and places, and orders of the stores.
+- `0930fbe0` (`CG25DRenderer::renderCityModel`): everything but the projection matrix matches, 82 of 560 lines are order and registers
+  of its float arithmetic. The firmware computes the third row before the second and spills one value, ours two. Ruled out: about
+  3500 orders of the statements, locals or direct matrix reads, named quotients and sums, compound assignments.
+- `092dd3f8` (`CG3DBrunnel::collectKnots`: walks the edges from a knot, collects the knots in a list, recursive; edge by value):
+  same length and instructions, only callee-saved registers differ: the firmware keeps the address of the edge list's `operator[]`
+  in r13 through the loop and rebuilds `&next` each time, ours keeps `&next`. Ruled out: passing the edge without a local, loop as
+  `while`, condition as `&&`/`continue`/a flag, inline accessors for the edge and the knot.
 - `092dcba8` (`CG3DBrunnel::addStrip`): 7 of 154 lines differ. The original keeps an `isInside` flag in `r13` that is set to 0
   in the prologue and tested after both `contains` calls; ours threads the jumps past the test. An inline helper with
   named positions, `|=`, `++`, `!= 0` and `-fno-gcse` (31 lines) do not keep it.
@@ -5784,9 +5812,6 @@ Differences are the number of instructions of the best draft that differ. The fl
 - 092f1f18 (`CGGRTemporaryLine::setPosition`): 10 of 246 lines. The firmware keeps the point size 12 in r11 from before
   the `next == previous` test to `points[previous]`, ours loads it into r1 at each use. Ruled out: forms of the
   same-place test, a const size local, 30 single flags.
-- 092f5e4c (`CG3DRenderer::heightAt` over a mesh): 8 of 406 lines. The smallest area `1e-7f` is loaded as a float and
-  widened at run time, ours is a double constant. Ruled out: literal, inline function or parameter, const, volatile
-  and plain float locals (a local in the loop does widen, but shifts the registers: 263 lines).
 - 092f97bc (`CG3DRenderer::heightOffset`): 8 of 332 lines. The tunnel lookup as an inline helper copies the trace
   pointer into r9 once more than the firmware; written in place with a `goto` the copy goes but the flat test differs.
 - 092f9a54 (`CG3DRenderer::updateHeightScale`): 74 lines, registers only: the firmware keeps the widened offset in dr12,
@@ -5843,9 +5868,20 @@ Differences are the number of instructions of the best draft that differ. The fl
   temporaries, the count as an argument, the flag set in a helper.
 - `093a0b68`: the 0 of the last entry is made with `clrt; movt` and stored through a pointer to the entries. Ruled out:
   `!result`, `end == 0`, comparisons of stored values, pointer, inline, loop and index forms of the fill.
-- `093aef08` (`CRBDiagService::onDispatch`): 17 lines: the firmware loads the callee's address ahead of `mov.l @r9,r4` and fills
-  the slot after each call. Ruled out: value, pointer and reference input, inline getters, locals, frame pointer and cse
-  flags, the switch operand's forms.
+- `093b599c` (`CRBDiagFormat::format`): 4 of 786 lines: the sum of the field's start and width is added into the start's
+  register, ours into the width's (`bit += from + width` gives the add but swaps the mask and the start). Ruled out: order
+  of the declarations, two adds, a sum local, forms of the mask loop, the variables at function scope.
+- `093b6040` (`CRBDiagFormat::reformat`): 8 of 356 lines: `format / 100` ends in `shld #-5; extu.w`, ours is combined into
+  `shld #11; shlr16`. Ruled out: inline helpers, casts, unsigned and int quotients, types of the group, no local.
+- `093b2158` (`CRBDiagIOSub::Impl::set`): 2 of 340 lines: the slot of the branch around the local case holds the scope's reload
+  from the branch target, ours the type's copy from the fall-through. Ruled out: `else if`, one exit of the local case, order of
+  the converted values' first assignments, `== 1`.
+- `093b2860` (`CRBDiagIOSub::Impl::readFile`): 27 of 306 lines: the four stacked locals behind the 500 byte buffer go through one
+  base register, ours index each one. Ruled out: the buffer and the parameters at function scope, the state declared first.
+- `093b4b78` (`CRBDiagIOSub::Impl::notify`): 31 of 208 lines: the index gets a saved register and the scope the stack, ours the
+  other way round. Ruled out: a short index, order of the declarations, locals for the type and the answer, forms of the count.
+- `093b5268` (`CRBDiagIOSub::Impl::onRequest`): 5 of 404 lines: `result == 1 ? 0 : 1` stays `cmp/eq #1; subc; add #1`, ours is
+  folded to `movt; xor` or `1 - result` as the flag is known to be 0 or 1. Ruled out: `if`, `?:`, narrower types.
 
 ## MOST modules (0x9392000-0x93a4800, `nav/mmi_most_*`)
 

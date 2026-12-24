@@ -30,11 +30,11 @@ int CGGRLineStyle::borderWidth(int line) const
 {
     switch (line) {
     case 0:
-        return m_lines[0].m_borderWidth;
+        return m_bottomLine.m_borderWidth;
     case 1:
-        return m_lines[1].m_borderWidth;
+        return m_middleLine.m_borderWidth;
     case 2:
-        return m_lines[2].m_borderWidth;
+        return m_topLine.m_borderWidth;
     }
     return 1;
 }
@@ -55,13 +55,13 @@ void CGGRLineStyle::apply(SGGRDrawContext *context) const
         const SGMapLineEnd *lineEnd = end(index);
         const SGMapLineStyle &style = line(index);
         context->m_isSmooth = !(style.m_isRounded & 1);
-        (float &)context->m_direction = style.m_direction;
+        (float &)context->m_direction = style.m_direction.value();
         context->m_isRounded = style.m_isRounded;
         if (hasFlag(context->graphics()->m_flags, 16)) {
-            context->m_color = (const unsigned &)m_lines[1].m_color;
-            context->m_borderColor = (const unsigned &)m_lines[1].m_borderColor;
-            if (isUsed(m_lines[1].m_width) & isSet(m_lines[1].m_width))
-                context->m_width = m_lines[1].m_width;
+            context->m_color = (const unsigned &)m_middleLine.m_colors[0];
+            context->m_borderColor = (const unsigned &)m_middleLine.m_colors[1];
+            if (isUsed(m_middleLine.m_width) & isSet(m_middleLine.m_width))
+                context->m_width = m_middleLine.m_width;
             else
                 context->m_width = 0;
         }
@@ -79,13 +79,13 @@ void CGGRLineStyle::begin(SGGRDrawContext *context)
         const SGMapLineEnd *lineEnd = end(index);
         const SGMapLineStyle &style = line(index);
         context->m_isSmooth = !(style.m_isRounded & 1);
-        (float &)context->m_direction = style.m_direction;
+        (float &)context->m_direction = style.m_direction.value();
         context->m_isRounded = style.m_isRounded;
         if (hasFlag(context->graphics()->m_flags, 16)) {
-            context->m_color = (const unsigned &)m_lines[1].m_color;
-            context->m_borderColor = (const unsigned &)m_lines[1].m_borderColor;
-            if (isUsed(m_lines[1].m_width) & isSet(m_lines[1].m_width))
-                context->m_width = m_lines[1].m_width;
+            context->m_color = (const unsigned &)m_middleLine.m_colors[0];
+            context->m_borderColor = (const unsigned &)m_middleLine.m_colors[1];
+            if (isUsed(m_middleLine.m_width) & isSet(m_middleLine.m_width))
+                context->m_width = m_middleLine.m_width;
             else
                 context->m_width = 0;
         }
@@ -102,18 +102,18 @@ int CGGRLineStyle::isBlended(const SGGRDrawContext *context) const
 
 int CGGRLineStyle::largestBorderWidth() const
 {
-    return maximum(maximum(m_lines[0].m_borderWidth, m_lines[1].m_borderWidth), m_lines[2].m_borderWidth);
+    return maximum(maximum(m_bottomLine.m_borderWidth, m_middleLine.m_borderWidth), m_topLine.m_borderWidth);
 }
 
 int CGGRLineStyle::isEnabled(unsigned part) const
 {
     switch (part) {
     case 0:
-        return m_lines[0].m_isEnabled;
+        return m_bottomLine.m_isEnabled;
     case 1:
-        return m_lines[1].m_isEnabled;
+        return m_middleLine.m_isEnabled;
     case 2:
-        return m_lines[2].m_isEnabled;
+        return m_topLine.m_isEnabled;
     case 3:
         return ((const CGGRLinePattern *)&m_ends[0])->isEnabled();
     case 4:

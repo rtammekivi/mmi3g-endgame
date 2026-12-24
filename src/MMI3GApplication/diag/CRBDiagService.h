@@ -21,6 +21,7 @@ public:
 
     CRBDiagService(CRBDiagBlockFactory *factory, int isAsync, const CDiagByteOrder &order, const char *name, const char *processor);
     virtual const char *functionName(int function) const;
+    virtual int onDispatch(const CRBDiagInputRef &input, CDiagParameters **result);
     virtual void onConnect(int function, int channel, CDiagParameters *values);
     virtual int functionId(const char *name) const;
 

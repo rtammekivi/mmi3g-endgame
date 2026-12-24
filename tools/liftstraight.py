@@ -381,6 +381,15 @@ def same(got, want):
     return got is not None and (got == want or len(want) - len(got) == 2 and want.startswith(got) and (len(got) % 4 == 0 or want.endswith(b"\0\0")))
 
 
+def got():
+    from classdb import ROOT, word
+    a = next(int(line.split()[3], 16) for line in open(os.path.join(ROOT, "layout/MMI3GApplication.hnav.link"))
+             if line.startswith("# linker _DYNAMIC "))
+    while word(a) != 3:
+        a += 8
+    return word(a + 4)
+
+
 def sections(obj, objdump):
     res = subprocess.run([objdump, "-s", "-r", obj], capture_output=True, text=True)
     if res.returncode:
@@ -407,11 +416,20 @@ def sections(obj, objdump):
         for off, kind, val in relocs.get(name, []):
             sym, _, add = val.partition("+")
             m = ADDR_NAME.match(sym)
-            if kind != "R_SH_DIR32" or not m:
+            o = int(off, 16)
+            here = ADDR_NAME.match(name)
+            if sym == "_GLOBAL_OFFSET_TABLE_" and kind == "R_SH_GOTPC" and here:
+                target = got()
+            elif m and (kind == "R_SH_DIR32" or here and kind in ("R_SH_PLT32", "R_SH_REL32", "R_SH_GOTOFF")):
+                target = int(m.group(1), 16)
+            else:
                 b = None
                 break
-            o = int(off, 16)
-            v = int(m.group(1), 16) + (int(add, 16) if add else 0) + int.from_bytes(b[o:o + 4], "little")
+            if kind == "R_SH_GOTOFF":
+                target -= got()
+            elif kind != "R_SH_DIR32":
+                target -= int(here.group(1), 16) + o
+            v = target + (int(add, 16) if add else 0) + int.from_bytes(b[o:o + 4], "little")
             b[o:o + 4] = (v & 0xffffffff).to_bytes(4, "little")
         if b is not None:
             out[name] = bytes(b)

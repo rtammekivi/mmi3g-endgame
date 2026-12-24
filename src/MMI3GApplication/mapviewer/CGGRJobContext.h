@@ -10,9 +10,13 @@ extern "C" void *memset(void *data, int value, unsigned size);
 class CGMapRenderTarget {
 public:
     CGMapRenderTarget();
+    int width() const { return m_width; }
+    int height() const { return m_height; }
 
 private:
-    int m_0[38];
+    int m_width;
+    int m_height;
+    int m_8[36];
 };
 
 struct SGGRJobTransform {

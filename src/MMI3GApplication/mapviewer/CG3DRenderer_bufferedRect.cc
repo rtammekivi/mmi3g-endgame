@@ -5,7 +5,7 @@
 void CG3DRenderer::updateBufferedRect(const SGGlobeHeightArea &area)
 {
     SGGlobePixelRect rect(SGGlobePixelOffset((int)area.x(), (int)area.y()), SGGlobePixelOffset((int)area.size().m_x, (int)area.size().m_y));
-    SGGlobePixelRect buffered(m_bufferedRect);
+    SGGlobePixelRect buffered(m_rectState.m_rect);
     if (buffered != (rect | buffered)) {
         int length = rect.width() > rect.height() ? rect.width() : rect.height();
         int margin = (length + 9) / 10;
@@ -13,7 +13,7 @@ void CG3DRenderer::updateBufferedRect(const SGGlobeHeightArea &area)
         buffered.setHeight(rect.height() + 2 * margin);
         buffered.setPosition(rect.m_position.x(), rect.m_position.y());
         buffered.moveBack(SGGlobePixelOffset(margin, margin));
-        m_isRectChanged = 1;
-        m_bufferedRect = buffered;
+        m_rectState.m_isChanged = 1;
+        m_rectState.m_rect = buffered;
     }
 }

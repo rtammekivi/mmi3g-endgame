@@ -63,6 +63,8 @@ public:
     unsigned short headSize() const { return m_headSize; }
     const unsigned char *tail() const { return m_tail; }
     unsigned short tailSize() const { return m_tailSize; }
+    void setHead(unsigned char *data, unsigned short size) { m_headSize = size; m_head = data; }
+    void setTail(unsigned char *data, unsigned short size) { m_tail = data; m_tailSize = size; }
     int append(const unsigned char *data, unsigned size, int copied) __asm__("FUN_08fda578");
     void load(const CDiagParameters *parameters) __asm__("FUN_08fda5ac");
 

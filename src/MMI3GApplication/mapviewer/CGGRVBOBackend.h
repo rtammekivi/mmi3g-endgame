@@ -66,6 +66,7 @@ private:
 
 class CGGRVBOBackend : public CGGRBackend {
 public:
+    CGGRVBOBackend(CGVertexBufferManager *manager);
     virtual ~CGGRVBOBackend();
     virtual void nextRanges(int &firstVertex, int &vertexCount, int &firstIndex, int &indexCount, int size) __asm__("FUN_092eea3c");
 
@@ -74,6 +75,7 @@ public:
     int upload() __asm__("FUN_092eeaa0");
     void setTexturePointer(int components, int type, int stride, const void *data) __asm__("FUN_092eebac");
     void setVertexPointer(int components, int type, int stride, const void *data) __asm__("FUN_092eec38");
+    void drawElements(int mode, int count, int type, const unsigned short *indices) __asm__("FUN_092eed5c");
     void reserve(CGGRBlock &block, unsigned used, unsigned size) __asm__("FUN_092eecb4");
     int sizeOf(int type) __asm__("FUN_092eeb64");
 

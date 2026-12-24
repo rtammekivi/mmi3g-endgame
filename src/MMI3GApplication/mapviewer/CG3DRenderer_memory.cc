@@ -125,9 +125,9 @@ void CG3DRenderer::freeGraphicMemory()
     deleteTextures();
     m_context.m_surface->deactivate();
     m_device->m_mutex.unlock();
-    if (m_buffered.m_surface) {
+    if (m_buffered) {
         m_context.m_surface->release(m_target.m_size);
-        m_buffered.m_surface = 0;
+        m_buffered = 0;
     }
 }
 
@@ -149,14 +149,14 @@ void CG3DRenderer::wakeUp()
         allocateGraphicMemory();
     if (m_context.m_nameView) {
         m_context.loadNames();
-        m_bufferedRect = SGGlobePixelRect();
+        m_rectState.m_rect = SGGlobePixelRect();
     }
 }
 
 void CG3DRenderer::prepareSurface()
 {
     CHBTrace trace(&tracePrepareSurface);
-    if (m_buffered.m_surface) {
+    if (m_buffered) {
         m_context.m_surface->prepare(m_target.m_size);
         setViewport(m_target.m_size);
         setProjection(m_target.m_size);
@@ -185,7 +185,7 @@ void CG3DRenderer::createBuffer()
     target.m_size.m_x = m_textureLength;
     target.m_size.m_y = m_textureLength;
     target.m_colorDepth = CGOpenGLConfiguration::instance().value(CHBString(textColorDepth));
-    m_buffered.m_surface = m_context.m_surface->createBuffer(target.m_size, &m_device->m_size);
+    m_buffered = m_context.m_surface->createBuffer(target.m_size, &m_device->m_size);
 }
 
 void CG3DRenderer::allocateGraphicMemory()
