@@ -95,7 +95,6 @@ public:
         m_d = toFixed(matrix.at(1, 1));
     }
 
-private:
     int m_a;
     int m_b;
     int m_c;
@@ -159,11 +158,45 @@ public:
     void disable(int capability) __asm__("FUN_0932e040");
     void loadMatrix(const CGMatrix3 &matrix) __asm__("FUN_0932e13c");
     void multMatrix(const CGMatrix3 &matrix) __asm__("FUN_0932e204");
+    void drawArrays(int mode, int first, int count) __asm__("FUN_0932e778");
 
 private:
     void selectLineDrawer()
     {
         m_drawLine = s_lineDrawers[m_flags.isSet(8) * 2 + m_flags.isSet(16)];
+    }
+
+    typedef void (*LineFunction)(void *backend, const CGGRPoint &from, const CGGRPoint &to);
+    struct LineTarget {
+        int m_function;
+        int m_offset;
+    };
+    void drawSegment(const CGGRPoint &from, const CGGRPoint &to)
+    {
+        (reinterpret_cast<const LineTarget &>(m_drawLine).m_function & 1 ? *(LineFunction *)(*(int *)((char *)this + reinterpret_cast<const LineTarget &>(m_drawLine).m_offset) + reinterpret_cast<const LineTarget &>(m_drawLine).m_function - 1) : (LineFunction)reinterpret_cast<const LineTarget &>(m_drawLine).m_function)((char *)this + reinterpret_cast<const LineTarget &>(m_drawLine).m_offset, from, to);
+    }
+
+    void projectFloat(CGGRPoint &point) const
+    {
+        int x = CGGRFixedMatrix2D::toFixed(reinterpret_cast<const CGGRPointF &>(point).m_x);
+        int y = CGGRFixedMatrix2D::toFixed(reinterpret_cast<const CGGRPointF &>(point).m_y);
+        long long transformedX = m_matrix.m_x;
+        transformedX += (long long)m_matrix.m_a * x >> 16;
+        transformedX += (long long)m_matrix.m_c * y >> 16;
+        long long transformedY = m_matrix.m_y;
+        transformedY += (long long)m_matrix.m_b * x >> 16;
+        transformedY += (long long)m_matrix.m_d * y >> 16;
+        point.set(transformedX, transformedY);
+    }
+    void project(CGGRPoint &point) const
+    {
+        long long transformedX = m_matrix.m_x;
+        transformedX += (long long)m_matrix.m_a * point.m_x >> 16;
+        transformedX += (long long)m_matrix.m_c * point.m_y >> 16;
+        long long transformedY = m_matrix.m_y;
+        transformedY += (long long)m_matrix.m_b * point.m_x >> 16;
+        transformedY += (long long)m_matrix.m_d * point.m_y >> 16;
+        point.set(transformedX, transformedY);
     }
 
     static const LineDrawer s_lineDrawers[4];

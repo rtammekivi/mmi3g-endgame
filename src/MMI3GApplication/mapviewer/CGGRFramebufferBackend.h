@@ -14,6 +14,7 @@ enum {
     GL_SHORT = 0x1402,
     GL_UNSIGNED_SHORT = 0x1403,
     GL_FLOAT = 0x1406,
+    GL_FIXED = 0x140c,
     GL_MODELVIEW = 0x1700,
     GL_PROJECTION = 0x1701
 };
@@ -148,6 +149,7 @@ public:
         m_stippleBits = stipple;
         m_stippleCount = 32;
     }
+    void fillTriangle(const CGGRPoint &first, const CGGRPoint &second, const CGGRPoint &third, const CGGRClipRect &clip) __asm__("FUN_0932e3ec");
     void fillTriangle(const CGGRPointF &first, const CGGRPointF &second, const CGGRPointF &third, const CGGRClipRect &clip) __asm__("FUN_0932d06c");
     void setLineWidth(int width) { m_lineWidth = width; }
     void setColor(const CGColor &color) { m_color = *(const unsigned *)&color; }
