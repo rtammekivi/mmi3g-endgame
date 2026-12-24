@@ -4846,6 +4846,7 @@ split src/MMI3GApplication/nav/CTtiFormatter_text.cc
 split src/MMI3GApplication/most/CHBWindowTableProperty_get.cc
 split src/MMI3GApplication/xaclib/xacNextFilteredPoi.c
 split src/MMI3GApplication/xaclib/xacSearchName.c
+split src/MMI3GApplication/xaclib/xacSearchTypedName.c
 split src/MMI3GApplication/xaclib/xacGridLayer.c
 split src/MMI3GApplication/xaclib/xacOpenDatabase.c
 split src/MMI3GApplication/xaclib/xacCorrectionTable.c
