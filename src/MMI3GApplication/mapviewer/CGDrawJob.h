@@ -302,6 +302,7 @@ struct CGDrawTileContent {
     int lastLayer() const { return m_source->info().m_lastLayer; }
     int isDetailed() const { return m_source->info().m_flags >> 18 & 1; }
     int routeType() const { return m_source->info().m_routeType; }
+    int routeUpdates() const { return m_source->info().m_routeUpdates; }
     CGDrawRouteId routeId() const { return m_source->info().m_routeId; }
     unsigned short readPoint(unsigned short element, unsigned short index, CGDrawShapePoint &point) const
     {
@@ -551,6 +552,8 @@ struct CGDrawRoute {
     int typeStyle(int type) const __asm__("FUN_0933fb48");
     int carPosition(CGDrawRouteId &id, int &updates, int &index, CGDrawShapePoint &position) const
         __asm__("FUN_0933e93c");
+    int previousPosition(CGDrawRouteId &id, int &updates, int &index, CGDrawShapePoint &position) const
+        __asm__("FUN_0933e9cc");
     CGDrawRoutePosition point(const CGDrawRouteId &id, int index) const __asm__("FUN_0933ecbc");
 
     char m_0[668];
