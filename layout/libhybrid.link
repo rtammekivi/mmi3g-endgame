@@ -313,6 +313,7 @@ object vgboundsquad .text 000316ec 0003188c
 object vgquadroots .text 0003188c 00031964
 object vgboundscubic .text 00031964 00031cd4
 object vgboundsarc .text 00031cd4 00031e68
+object vgpathupdatebounds .text 00031e68 00032918
 object vgpathbounds .text 00032918 00032bf0
 object vgpathreserve .text 00032bf0 00032d58
 object vgpathcache .text 00032d58 00032de0
