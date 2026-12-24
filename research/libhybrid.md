@@ -337,7 +337,7 @@ Parked in the ninth pass (tried, one main difference each):
   `out` from the scalars leaves 6 of 186 halfwords: both addresses land in `r1`. Such a pointer with one use is moved down to that
   use. Reading them back through `p` and `q` into `out`, with only these two stored in the local, gives `r2` and `r3` too, but
   the values then come from memory through `fr1` (188 halfwords for 186) where the original uses `fr10` and
-  `fr0`; making the variables locals of the function, reading by field and every mix of the two did not forward both. Field, row, cast and stepped-pointer copies were tried.
+  `fr0`; making the variables locals of the function, reading by field and every mix of the two did not forward both. Field, row, cast and stepped-pointer copies were tried. What the listing says about the registers: the two address pseudos take `r2` and `r3` because their lives overlap each other and the `r1` address of `out + 4`, so both are still used at or after the store to `out->m[0][1]`, and that use leaves no instruction. A read-back there (`out->m[0][1] = *p`) has the registers but its load stays: reload_cse only turns it into a register copy, and no pass after reload at `-O` joins a load and a store. The seven other stores to the local go because flow drops frame stores of the last block whose address is `fp + const` or a pseudo set once to that; a pointer set twice is what keeps the two.
 
 Tenth pass: matched vgiTexelRow, vgiPointBisect and hgPatchField. Parked (tried, one main difference each):
 
