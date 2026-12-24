@@ -1612,6 +1612,7 @@
 081053f8 src/SSSProcess/starrec/StarRecCodes_Delete.c
 08105444 src/SSSProcess/starrec/StarRecCodes_MarkContexts.c
 08105518 src/SSSProcess/starrec/LexCols_Free.c
+08105564 src/SSSProcess/starrec/LexCols_Create.c
 08105690 src/SSSProcess/starrec/StarRecCodeBook_Free.c
 081056d4 src/SSSProcess/starrec/StarRecPhone_ToModels.c
 08105e44 src/SSSProcess/starrec/LexTab_ReadOffset.c
