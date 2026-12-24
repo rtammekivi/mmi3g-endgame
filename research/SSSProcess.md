@@ -409,9 +409,6 @@ live length` from a `-dl -dg` dump.
   first four locals through two registers, cse shares one across the `== 1` branch in ours; `ret`/`state` of the two abort
   cases are in r8/r9 and the reset helper's `msg`/`conv` copies in r9/r11, ours swapped (equal priority). Ruled out:
   switch, inverted test, own flag, one variable per case, declaration order.
-- `LexFind_Open` (`081067b8`): 2 halfwords, size right. In the fill loop the original stores `nlayers` before the
-  `last > 0` test, ours after it. Ruled out: alias types of the store, a layer pointer local, `layers[nlayers++]`, types
-  of `last` and `nlayers`, forms of the exit test.
 - `SPMMatch_WriteSML` (`0807ca00`): 3 halfwords, size right, with the second inlined helper declaring `i, lines, list,
   column, columns, language, io, region`. The zero stores there go to slots 80, 56, 60 in the original. Ruled out: about
   2000 declaration orders, statement orders, helper parameter orders, pointer types of the string locals.

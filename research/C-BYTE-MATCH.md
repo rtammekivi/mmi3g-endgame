@@ -11635,3 +11635,7 @@ same offset in one flat struct is loaded through r0.
   header, one walked by pointer has.
 - **Declaration and statement orders can be searched**: hill-climb over swaps of neighbouring lines with the differing
   halfwords as cost. It settles spill slots and zero stores, not register priorities.
+- **`cmp/pl rN` on a 0/1 flag, scheduled one place later than a compare would be** (a store that follows it in the
+  source stands ahead of it): it is not a compare but the move `T = flag` (`movsi_ie`, alternative `t,r`), which has
+  no scheduling type and so no latency towards its branch. combine makes it from two insns when it knows the flag
+  is 0 or 1: `if ((last ^ 1) == 0)`. `if (last)` gives `tst`/`bf`, `if (last > 0)` the real compare (`LexFind_Open`).

@@ -1607,6 +1607,7 @@
 08106140 src/SSSProcess/starrec/LexFind_ReadBits.c
 081061f8 src/SSSProcess/starrec/LexFile_Release.c
 08106280 src/SSSProcess/starrec/LexFile_Open.c
+081067b8 src/SSSProcess/starrec/LexFind_Open.c
 08106c68 src/SSSProcess/starrec/LexFind_Init.c
 08106cbc src/SSSProcess/starrec/LexFind_Close.c
 08106d40 src/SSSProcess/starrec/LexFind_Free.c
