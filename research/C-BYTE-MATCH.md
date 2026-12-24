@@ -12197,3 +12197,11 @@ output references are the leading parameters.
   go out in pseudo order). Compute the three values from `.lreg` and count how many insns more or fewer make them
   equal; a statement that leaves no code (`__asm__("");`) anywhere in the common range, away from delay slots, adds
   one (libsse `wind_detect.c`).
+- **Hoisted constants of a loop in another order in the preheader (`mov #0`, `mov.w K`, `mov #0`, `mov #-8` for `mov #-8`,
+  `mov.w K`, `mov #0`, `mov #0`), registers and loop body equal**: loop.c runs twice and hoists a one-use constant only
+  while `threshold * savings * life >= insns of the loop`, the threshold dropping by 3 with each move. Constants the first
+  round leaves are hoisted by the second, behind the givs' initial values, in body order. `-dL` shows it (`not desirable`
+  in the first `Loop from`, `moved to` in the second), and `-dR -fsched-verbose=6` shows that sched2 keeps equal
+  insns in that order and only lifts pool loads. So the first round saw a longer body: write what cse folds only
+  between the rounds, here the element address per store (`p->list[i].a = ...; p->list[i].b = ...`) for a `rec = &p->list[i]`
+  local (SSSProcess `Spellm_FreeMatches`).

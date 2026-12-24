@@ -1112,6 +1112,7 @@
 080d328c src/SSSProcess/TtsUtil_1833.c
 080d3300 src/SSSProcess/spellm/Spellm_GrowUnits.c
 080d3404 src/SSSProcess/starrec/TtsBuffers_Free.c
+080d3458 src/SSSProcess/spellm/Spellm_FreeMatches.c
 080d3574 src/SSSProcess/spellm/Spellm_Reset.c
 080d35fc src/SSSProcess/TtsUtil_1841.c
 080d3614 src/SSSProcess/spellm/Spellm_FreeData.c
