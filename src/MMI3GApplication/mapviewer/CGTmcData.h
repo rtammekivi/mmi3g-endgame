@@ -10,6 +10,8 @@ class CHBString;
 class CGTmcTile;
 class CTmcMessageIdUpdates;
 struct CGTmcRowRangeTable;
+struct CGTmcMessageList;
+class CGTmcEventStyles;
 
 struct CGTmcIdList {
     CGTmcIdList(int allowsDuplicates);
@@ -194,6 +196,8 @@ public:
     void addCacheItem(CGTmcTileUse use, const CGTmcEvent &event) __asm__("FUN_0934eac0");
     void generatePolylines(const CGTmcTile &tile, const CGTmcEvent &event, const CGTmcRowRangeTable &rows,
                            int segment, CGTmcStreetPartList &parts) const __asm__("FUN_0934badc");
+    void findSigns(const CGTmcEventArea &area, const CGTmcEventStyles *styles, CGTmcMessageList &signs)
+        __asm__("FUN_0934ddd0");
     void writeMessages(const CHBString &name) const __asm__("FUN_0934b43c");
     void readMessages(const CHBString &name) __asm__("FUN_0934fa04");
 

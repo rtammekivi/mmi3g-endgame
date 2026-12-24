@@ -12012,3 +12012,28 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
 - **Two locals of equal weight in swapped callee-saved registers**: global-alloc breaks the tie by live length, then
   by pseudo number. Move one declaration ahead of or behind unrelated ones to change its length by an insn or two
   (`x, u, v, y` instead of `u, v, x, y`) before reordering the uses.
+A spilled register parameter whose reloads move across stores, or only its spill and reload order differs: declare it
+`const` in the definition (`const int x`, `T *const p`). Its home then counts as unchanging memory. Try every parameter
+separately, not only all at once.
+
+Reload registers that rotate through a whole loop body with the same instructions: copy the narrowed value into a local
+(`unsigned short next = element;`) and use that for every read, instead of narrowing the `int` at each call.
+
+`this` spilled where ours keeps it in a register: some block needs more values at once. Hold the arguments of a call made of
+several getter calls in named locals.
+
+The callee-saved registers of consecutive loops: one index declared ahead of them gives all the same register; a loop
+whose index has another one declares its own.
+
+Tests of spilled `int` flags that branch one by one where `a && b && c` gives `negc`/`and`: nested `if`s. An inline
+`bool` helper around each flag keeps the branches too but adds an `extu.b`.
+
+`x()`/`y()` accessors as call arguments are loaded ahead of the other arguments, the members themselves late. Likewise a
+`count()` accessor and `m_count` in a loop test.
+
+The slots of scalars whose address is taken come after all others; a struct declared ahead of the temporaries comes first.
+A class with a constructor and a plain struct with the same fields can swap their slots.
+
+A stack slot that is not reused by a later object of the same size, with the stores and loads in the order of
+`-fno-strict-aliasing`: the C++ front end never shares the slot of a type with `const` fields. Declare the fields of the
+later object `const`.
