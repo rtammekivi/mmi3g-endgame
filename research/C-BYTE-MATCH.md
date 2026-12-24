@@ -12413,3 +12413,20 @@ address is kept in a register, with named fields the frame offset is formed at e
   `movt`/`or` or `negc`, a `switch` a bit test, and a plain `goto` chain has its last branch inverted over the
   `return 0`. The block stays when the null check shares it: `if (v != 0) { if (t == 0) goto call; if (t == 3) goto
   call; if (t == 4) goto call; } return 0; call: ...` (SSSProcess `GdmRes_ResizeList`).
+- A call ahead of an early exit that stays `jsr; nop` with the whole epilogue behind it, while the last call of the
+  function is a sibling call: the exit is no `return`, `goto` or `else`. A flag set after the call and tested by a
+  second `if` (`int isDone = 0; if (...) { ...; set(143); isDone = 1; } if (!isDone) { ... }`) puts the flag's store
+  between the call and the block end when the sibling calls are chosen; jump bypassing removes flag and test later
+  (`CManeuverTarget::setManeuver`).
+- A `bf`/`bt` with an empty slot where ours takes the first insn of the target (or the reverse): the branch is
+  predicted the other way. The `.bp` dump lists the heuristics per jump. One of them counts a call in the block a branch
+  leads to (`call heuristics`, 30% taken), but not const or pure calls, and the `strncmp`, `strlen` and `memcmp`
+  builtins are pure. When `__builtin_expect` around a string compare repairs the slot, the file was built with
+  `-fno-builtin` (`CScoutVignette::isExcluded`).
+- Exits that reach a `bra end; mov #0,r0` behind the loop instead of going to the end themselves, with the last
+  `return 1` block between it and the epilogue: one `return 0` for the whole function and the hit behind it
+  (`return 0; found: ...; return 1;`).
+- Two call-saved registers swapped between two values that cross the same call: global orders by
+  `floor_log2(refs) * refs / live length`, and under `-Os` every reference weighs the same whatever its block. The
+  `.lreg` dump gives both numbers (`used 6 times across 16 insns`) and `.greg` the order (`regs to allocate`); a
+  pointer whose member stores regmove turns into in-place `add` counts two references more per store.
