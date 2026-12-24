@@ -11120,3 +11120,4 @@ split src/MMI3GApplication/mapviewer/CGSceneryTile_landuse.cc
 split src/MMI3GApplication/nav/CSensorGps_readRecord.cc
 split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_changeCode.cc
 split src/MMI3GApplication/nav/predictDistance.cc
+split src/MMI3GApplication/nav/readRouteCrossing.cc
