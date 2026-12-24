@@ -4,6 +4,7 @@
 
 extern TmcDataListener *s_listeners[3] __asm__("d_09a32bc0");
 extern int s_dataUsers __asm__("d_09c8e0ec");
+extern const char s_reservedLocation[] __asm__("s_09428678");
 extern short s_dataTraceLevel __asm__("d_09c909a0");
 extern const char s_time[] __asm__("s_094285e0");
 extern const char s_unusedChannel[] __asm__("s_094285ec");
@@ -222,6 +223,27 @@ int tmcStoreTermination(int id)
     if (!data->m_channels[id & 63].m_lists[12])
         return -1;
     return tmcStoreMessage(data, id, 12, 0, 31, 0, 0);
+}
+
+int tmcIsMessageKind(unsigned kind) __attribute__((pure));
+
+static __inline__ int isHigh(const unsigned location)
+{
+    return location > 0xfbff;
+}
+
+int tmcStoreReceived(TmcData *data, int id, int time, unsigned kind, unsigned event, unsigned location)
+{
+    int result;
+    if (tmcIsMessageKind(kind)) {
+        result = tmcStoreMessage(data, id, 12, time, kind, event, location);
+    } else if (isHigh(location) && location <= 0xfffc) {
+        tmcTrace(&tmcTraceEvent, s_reservedLocation, location);
+        result = -1;
+    } else {
+        result = tmcAppendMessage(data, id & 63, 5, time, kind, event, location);
+    }
+    return result;
 }
 
 int tmcNextInterroadMessage(int id, int handle, TmcMessageData *message)
