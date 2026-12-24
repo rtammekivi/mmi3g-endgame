@@ -12042,3 +12042,6 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
   are `volatile`. A volatile store waits for every earlier memory access and holds every later one, so the chain behind
   the loads is long and sched2 takes them first. `CHBJob` has two (`m_cancelled`, `m_stoppable`), the constructor
   assigns them in the body.
+- Two loads ahead of a compare in the wrong order: negate the test and swap the arms (`if (a != b->a) return X(0);
+  return X(this);`). Swapping the operands does not do it, the jump direction does: the loads are scheduled by the arm
+  that follows (`CGrammarTerminal::unify`).

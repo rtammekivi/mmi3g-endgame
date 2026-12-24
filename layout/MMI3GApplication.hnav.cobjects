@@ -6089,6 +6089,7 @@ split src/MMI3GApplication/nav/navStreamValues.cc
 split src/MMI3GApplication/nav/CConstituentTraversor_features.cc
 split src/MMI3GApplication/nav/CFeatureDescription.cc
 split src/MMI3GApplication/nav/CGrammarConverter_rules.cc
+split src/MMI3GApplication/nav/CGrammarTerminal_unify.cc
 split src/MMI3GApplication/nav/CGrammarFile_state.cc
 split src/MMI3GApplication/nav/CGrammarNodeRef_list.cc
 split src/MMI3GApplication/nav/CGrammarReader_rules.cc
