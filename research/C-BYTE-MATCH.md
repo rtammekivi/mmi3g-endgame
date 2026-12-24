@@ -12190,3 +12190,16 @@ output references are the leading parameters.
   firmware allocates behind all others are declared in an inner block (`uint16_t vid = vendor;` at its use).
 - A flag tested twice in a row without the second test being threaded away is `volatile`; a spilled pointer reloaded
   behind every store through it is assigned more than once (`char *name = NULL;` ahead of the `malloc`).
+- **Equal code, blocks in another order: work the reorder pass backwards.** `.bbro` prints the key (frequency) of every
+  trace start and `.bp` the heuristics per jump. From the firmware's order get the condition (this arm under 20 %, that
+  block at least as frequent as the other), then look which heuristics give it: `x != -1` on an integer 71 %, on a
+  pointer 81 % (the pointer heuristic replaces the opcode one), a `goto` in an arm 30 %, `continue` 44 %, a guarded call
+  70 % when only one arm has one. The frequencies are scaled to the hottest block, so one probability at the top
+  moves every block and every `global.c` priority below it: `uint8_t *base` instead of `uintptr_t base` for the first
+  mapping of `dma_error_thread` (dev-sysregs) set two registers and three block positions 700 insns further down.
+- A register per phase that all hold the address of one global do not mean pointer variables: plain `state.field`
+  everywhere gives them, one per extended basic block, when the tests are nested the way the original had them
+  (`if (state.cpu != NULL) { ... } else error;` around the rest instead of an early `return`). Two tests of one value
+  followed directly by the default block are a `switch`, also for two cases.
+- A table lookup that tests `table[i]` by index and reads the rest through one pointer is `i = 0; while (table[i].id != 0)
+  { ...; i++; }`; the `for` form reduces the index away.

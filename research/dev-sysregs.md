@@ -40,18 +40,6 @@ The C is committed but not in `layout/dev-sysregs.cobjects`.
   Ruled out: a cast, operand order, two statements, no `phys`, `-g`, locals declared in the loop, for/do/while with
   the test rolled to the end (all the same), the guarded `for (;;)` as `while (1)`, `do ... while (1)`, with
   `continue`, in an else branch, the call in the loop condition.
-- `dma_error_thread` (`0x08044180`, `dma_error.c`): 916/1360 by position, because the blocks move; the code of most
-  blocks is equal. The CPU lookup is an inline function returning the entry, and the mapping code stands once per CPU.
-  Open: the lookup loop keeps an index and a pointer (`@(r0,r6)` and `r7`), the order of the error blocks. A local
-  pointer to the state, which matched `dma_error_isr`, changes little here (906).
-  The lookup: `for (i = 0, p = cpus; cpus[i].pvr != 0; i++, p++)` with the masks and `prr` through `p`, the first
-  comparison as `(pvr & p->pvr_mask) == (cpus[i].pvr & p->pvr_mask)` and `cpu = p` gives the firmware's loop body
-  and found block. Left there: ours reduces the test's address to a second pointer (`@r6`, `add #36,r6`), the firmware
-  keeps `i * 36` in `r0` and reads `@(r0,r6)`. loop.c lets an address giv join the `i * 36` giv only when that
-  register has more than one use (`single_usage` in combine_givs). `cpu = &cpus[i]` behind the loop or
-  `cpus[i].name` in the print give the index, and the firmware's unused `add #-36,r0` behind the second test, but
-  cost a third register for `cpus + i * 36`. Ruled out: `p = &cpus[i]` in the body or the step (the pointer alone),
-  the `pvr` in a local, unsigned and narrower index types, `while` forms, the found test behind the loop.
 - `parse_line` (`0x08045340`, draft `out/drafts/dev-sysregs/parse_line.c` in worktree `t3-0382d8a3-53df48a2ced04629`):
   44 halfwords off, one place. The BCMU case loads `error` for `if (!error)` behind the priority check as `mov #64,r2;
   add r15,r2; mov.l @(32,r2),r2`, ours as `mov #96,r0; mov.l @(r0,r15),r2`; the rest is the 4 bytes this moves.
