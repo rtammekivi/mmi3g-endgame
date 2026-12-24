@@ -1,8 +1,26 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-builtin -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: _ZN12CXacAdvFlagsC1Ev=0x08287284 memset=0x0804b7cc */
+/* asmtree-syms: _ZN13CNavRouteListD1Ev=0x0821e9f4 _ZN14CManeuverTextsC1Ev=0x0828b29c _ZN12CXacAdvFlagsC1Ev=0x08287284 memset=0x0804b7cc */
 #pragma interface
 
 extern "C" void *memset(void *to, int value, unsigned int size);
+
+class CNavRouteList {
+public:
+    ~CNavRouteList();
+
+private:
+    int m_values[82];
+};
+
+class CManeuverTexts {
+public:
+    CManeuverTexts();
+    CManeuverTexts &set(const int *place) __asm__("FUN_0828b14c");
+
+private:
+    int m_values[4];
+    CNavRouteList m_routes;
+};
 
 struct CXacAdvFlags {
     CXacAdvFlags();
@@ -27,6 +45,7 @@ struct CXacRouteState {
 
 class CXacAdviceList {
 public:
+    void clear() __asm__("FUN_0828767c");
     void add(CXacAdvice *advice, int segment) __asm__("FUN_08287140");
     void addStart() __asm__("FUN_08287668");
     void addSide(int isRight) __asm__("FUN_08287a38");
@@ -82,6 +101,7 @@ public:
 };
 
 int addAdvice(CRouteCalculator *calculator, CXacAdviceList *list) __asm__("FUN_08288c44");
+void addNextAdvice(CRouteCalculator *calculator, CXacAdviceList *list) __asm__("FUN_08289138");
 
 extern CXacRouteState adviceRoute __asm__("d_09c9aec4");
 
@@ -292,4 +312,170 @@ int addAdvice(CRouteCalculator *calculator, CXacAdviceList *list)
         break;
     }
     return 0;
+}
+
+static inline int isActive(const CRouteStep *steps, int index)
+{
+    if (steps[index].m_state == 1 || steps[index].m_state == 2)
+        return 1;
+    return 0;
+}
+
+static inline const CRouteStep *at(const CRouteStep *steps, int index, int stride)
+{
+    return (const CRouteStep *)((const char *)steps + index * stride);
+}
+
+void addNextAdvice(CRouteCalculator *calculator, CXacAdviceList *list)
+{
+    const CRouteStep *steps = calculator->m_steps;
+    int isRight = calculator->m_isRight;
+    int type = calculator->m_type;
+    int error = addAdvice(calculator, list);
+    int index = 1;
+    if (type >= 50 && type <= 57 && type == steps[1].m_type)
+        index = 2;
+    if (((index <= 4) & (error == 0)) == 0)
+        return;
+    int stride;
+    __asm__ ("" : "=r" (stride) : "0" (sizeof(CRouteStep)), "r" (index), "r" (index), "r" (index));
+    if (!isActive(at(steps, index, stride), 0))
+        return;
+    const CRouteStep *step = at(steps, index, stride);
+    adviceRoute.m_way = step->m_way & 0xffff7ffe;
+    int isSmall = 0;
+    switch (step->m_type) {
+    case 11:
+        list->clear();
+        list->addRoundabout(0xe0);
+        break;
+    case 10:
+    case 34:
+        list->clear();
+        list->addRoundabout(0xc0);
+        break;
+    case 12:
+        list->clear();
+        list->addRoundabout(0xa0);
+        break;
+    case 16:
+        list->clear();
+        list->addRoundabout(0x20);
+        break;
+    case 15:
+    case 35:
+        list->clear();
+        list->addRoundabout(0x40);
+        break;
+    case 17:
+        list->clear();
+        list->addRoundabout(0x60);
+        break;
+    case 20:
+        list->clear();
+        list->addRoundabout(0);
+        break;
+    case 5:
+    case 14:
+        list->clear();
+        list->addSide(1);
+        break;
+    case 6:
+    case 19:
+        list->clear();
+        list->addSide(0);
+        break;
+    case 7:
+        list->clear();
+        list->addDirection(0);
+        break;
+    case 8:
+        list->clear();
+        list->addDirection(2);
+        break;
+    case 9:
+        list->clear();
+        list->addDirection(1);
+        break;
+    case 3:
+    case 47: {
+        list->clear();
+        CManeuverTexts place;
+        place.set(step->m_place);
+        if (!addTurns(isRight == 1, &place, list, 0, 0))
+            addSegment(calculator, list, 0);
+        break;
+    }
+    case 45: {
+        CManeuverTexts place;
+        place.set(step->m_place);
+        list->clear();
+        addRoundaboutExits(isRight == 1, &place, list, 0, 0);
+        break;
+    }
+    case 56:
+        isSmall = 1;
+    case 50:
+        list->clear();
+        list->addUTurn(1, isSmall);
+        break;
+    case 57:
+        isSmall = 1;
+    case 51:
+        list->clear();
+        list->addUTurn(0, isSmall);
+        break;
+    case 13:
+    case 52:
+    case 54:
+        list->clear();
+        list->addExits(1, 0);
+        break;
+    case 18:
+    case 53:
+    case 55:
+        list->clear();
+        list->addExits(0, 0);
+        break;
+    case 2:
+        list->clear();
+        list->addTurn(isRight, 0);
+        break;
+    case 21:
+    case 27:
+        list->clear();
+        list->addRightExit();
+        break;
+    case 22:
+    case 28:
+        list->clear();
+        list->addLeftExit();
+        break;
+    case 43:
+        list->clear();
+        list->addRamp(isRight);
+        break;
+    case 23:
+        list->clear();
+        list->addFork(isRight);
+        break;
+    case 24:
+        list->clear();
+        list->addTurn(isRight, calculator->m_length == -2);
+        break;
+    case 26:
+        list->clear();
+        addSegment(calculator, list, 0);
+        break;
+    case 25:
+    case 30:
+    case 31:
+    case 32:
+    case 33:
+    case 44:
+        list->clear();
+        list->addStraight();
+        break;
+    }
+    adviceRoute.m_way = 0;
 }

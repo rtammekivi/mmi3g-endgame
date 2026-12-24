@@ -5986,6 +5986,3 @@ centre coordinates are locals and the first argument is `int isActive; if (m_isA
   both orders of the locals, a getter, the database as a local.
 - `08236550` (`CNdlLoader::useSharedHeap`): 23 lines; recovery as an inline helper with one result, whose last value the firmware
   tests in r10 and copies to r8.
-- `08289138` (`addNextAdvice`, the second advice; twin of `routeAdvice.cc`): 6 instructions; the firmware keeps one 36 for both
-  `&steps[index]` and drops the second `mul.l`, ours loads 36 again. A free function, `steps` taken before the call of `addAdvice`.
-  Ruled out: `const` locals, getters, pointer arithmetic, the state test as `switch`, `if` or inline helper, the body inside the `if`.
