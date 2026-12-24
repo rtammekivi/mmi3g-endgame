@@ -27,11 +27,22 @@ Halfwords that differ in brackets.
   then the arm and the jump. Needed: the file loop as `while (1) { if (file != first) { if (file->used == 0) { ...; steps++; continue; } }
   else sync = 1; break; }`. Ruled out: 13 forms of that loop, nine of the `sock` loop, five of the last arm, seven of the debug prints,
   the `buffers` initialisers, split `flags` tests, every arm swap.
+  In `.bbro` ours takes the cold blocks in round 3 as first, second, third print (key `-1070902`: 702 from the end of
+  a trace), `sock = next` arm, `sock == file` jump (both `-1068579`). The firmware's order needs the third print and
+  the jump with such a trace-end key and the first two prints and the arm without one (`-702`, `-679`), so the
+  scope test blocks of the first two prints and the `sock == first->next` test did not end a trace there: their
+  fall-through edge (1638 of 4680) passed the 50 % threshold of round 1, or the tail was laid out in round 2.
 - `console_parse` `08058020` (74): the firmware strength-reduces the command loop: `commands + i * 4` is carried round it (`r8`, `r11`)
   with a second pointer into `handlers` (`r12`). With plain indexing gcse moves `i * 4` alone and loop.c finds no giv worth it; a
   byte offset gives the second pointer but folds `names` into the symbol. Needed: the new length in a local, stored in each
   arm, the `argv[1] == NULL` arm first, the `argv[2] != NULL` arm ahead of the `NULL` one, `commands.handlers[i]` at each call.
   Ruled out: about 700 forms of the loop test, body, index and pointers.
+  loop.c (`-dL`) finds `i * 4`, `base + i * 4` and the address, but leaves all three: a `DEST_REG` giv with one use may
+  not combine, so each has benefit 4 against an add cost of 4. The firmware's `mov r8,r11` at the loop end is the copy
+  gcse's PRE leaves when `base + i * 4` as a whole is redundant at the loop top; that copy is the second use which lets
+  the address combine. Ours has PRE on `i * 4` alone, since the sum's operand is set anew at each site. `handler++`
+  as a second counter gives `add #4,r12` but starts at the folded `commands + 136` (the firmware adds 136 to the base
+  register); `-fno-gcse` does not give the firmware's loop either.
 - `listener_receive` `08057600` (33 with the diagnostic build): `client` and `new` swap `r11`/`r12`. Needed: both `accepted` arms
   falling into one `free(client); return 0;`. Ruled out: declaration orders and initialisers.
 - `addr_trace_add` `08055700` (298 with the diagnostic build): only a first draft.

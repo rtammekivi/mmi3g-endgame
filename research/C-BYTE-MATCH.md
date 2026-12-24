@@ -12033,3 +12033,9 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
   through the body until a `continue` block that falls into the advance, and the rotation puts that block and the
   advance ahead of the head. In `.bbro` compare `Trace 1` with the firmware's block order before trying other forms
   of the inner tests (multicored `starter_start_pending`).
+- **One early `return` that keeps its own block (`mov #-1,r1; bra` behind the test) where its neighbours have the value
+  in the branch's slot**: ce2 hoists a one-insn return block only when it has a single predecessor. Here the loop before
+  it exits on the same condition (`*line == '\0'`) and cfgcleanup threads those exits straight to the return, which
+  needs the test's block free of live sets: `if (*line == '\0') return -1; text = line;`, not the assignment first.
+  The block's `bra` is also what far conditional branches of the same return use (`bt` to a `bra` in range instead
+  of `bf .+4; bra`), a second sign of it (layermanager `parseOption`, 33 to 14).
