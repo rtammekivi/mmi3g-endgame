@@ -11596,3 +11596,8 @@ or a repeated `tst` differs, try the other one.
 `bt fail; bra loop; fail: ...` where every `if`/`else` gives a single `bf loop`: the condition had more `||` terms that cse
 folded, tests of locals just copied from the tested parameter (`start = text; end = text;` then `start == NULL ||
 end == NULL || text == NULL`, `field_copy.c`).
+
+Two late fixes when every block is right (`cdispatcher_init.c`). A run of stores scheduled in another order: check the field
+types, since an `int` store aliases an address-taken `int` local and is scheduled first, a pointer store is not. One pseudo
+in the wrong callee-saved register: write a tested call result into the function's `rc` (`rc = f(); if (rc != 0)`); the
+copy disappears but `rc` then occupies its register there.
