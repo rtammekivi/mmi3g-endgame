@@ -535,6 +535,7 @@ object iscore_sendlistfvresp .text 0002d988 0002da90
 object iscore_sendnestedlistfvresp .text 0002da90 0002dbd0
 object iscore_cbdummy .text 0002dbd0 0002dc10 .rodata 000505d0 000505fc
 object iscore_setdefverstr .text 0002dc10 0002de60 .rodata 000505fc 0005076c
+object iscore_cbcheck .text 0002de60 0002e438 .rodata 0005076c 00050a78
 object iscore_cbcheckabrt .text 0002e438 0002e51c .rodata 00050a78 00050b54
 object iscore_cbgetchecklist .text 0002e51c 0002e7b0 .rodata 00050b54 00050d04
 object iscore_cbgetversionlist .text 0002e7b0 0002eb3c .rodata 00050d04 00050efc
