@@ -12274,3 +12274,8 @@ passed -1 (a filter with "all" as -1); the tests on it fold away.
 Pairs of floats stored to a stack array in source order, constants not hoisted: the pairs are arrays (`float t[4][2]`, or a point
 class holding `float m_coordinates[2]`); struct fields let sched2 move the stores. A loop counter in a different register per
 branch was declared once in each branch (`CG3dJVSymbolicFork::drawTunnel`).
+
+A temporary's address is kept in a register across the arguments of its call where the firmware stores to its slot directly and
+forms the address again after the arguments: the object is a named local (`CGnTraceMessage message(context); message.print(...)`),
+not a temporary with a chained call. A member read again after `strlen`: `strlen` was not the builtin, so declare it under
+another name (`CGHydraServer::CGHydraServer`).
