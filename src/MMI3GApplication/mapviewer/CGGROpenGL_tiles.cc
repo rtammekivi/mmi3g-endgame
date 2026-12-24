@@ -119,10 +119,10 @@ void CGGROpenGL::setMapType(const unsigned &type)
     if (m_renderer && m_renderer != renderer) {
         CGGRNameView *view = (CGGRNameView *)m_renderer->view();
         if (view) {
-            pthread_mutex_lock(view->m_names.m_mutex);
+            pthread_mutex_lock((CHBMutex *)view->m_names.m_mutex);
             CGGRNameContext &names = view->m_names;
             names.releaseNames(names.m_context);
-            pthread_mutex_unlock(view->m_names.m_mutex);
+            pthread_mutex_unlock((CHBMutex *)view->m_names.m_mutex);
         }
     }
     m_lastRenderer = m_renderer;
@@ -137,12 +137,12 @@ CGGRTextureImage *CGGROpenGL::createTexture(int width, int height, int hasAlpha,
     CGGRTextureImage *image = new CGGRTextureImage(0, 1, 0);
     m_images.insertSorted((CGGRImage *const &)image);
     if (image) {
-        m_drawMutex.lock();
-        m_surface.prepare(m_textureSize);
+        m_texture.m_mutex.lock();
+        m_surface.prepare(m_texture.m_size);
         CGGRMemScope scope(textOpenGL);
         image->load(width, height, hasAlpha, pixels);
         m_surface.deactivate();
-        m_drawMutex.unlock();
+        m_texture.m_mutex.unlock();
     }
     trace.info(textCreated, image);
     return image;
@@ -155,13 +155,13 @@ void CGGROpenGL::capture()
         return;
     }
     const CGGRCapture &target = m_capture->m_capture;
-    if (m_size != target.size()) {
-        m_size = target.size();
-        m_surface.setSize(m_size);
+    if (m_frame.m_size != target.size()) {
+        m_frame.m_size = target.size();
+        m_surface.setSize(m_frame.m_size);
     }
     CGGRMemScope scope(textOpenGL);
     m_surface.beginCapture(m_captureSurfaces[1]);
-    m_surface.capture(m_size, target);
+    m_surface.capture(m_frame.m_size, target);
     m_surface.endCapture();
 }
 
@@ -174,15 +174,15 @@ int CGGROpenGL::finish(int *result)
         hbAssertFailed(1053, fileCGGROpenGL);
     *result = 0;
     int isUnfinished = 0;
-    if (isValid(m_size)) {
+    if (isValid(m_frame.m_size)) {
         drawFrame(result);
-        m_frameMutex.lock();
+        m_frame.m_mutex.lock();
         if (m_surface.kind() == 3 || !m_surface.kind())
             glFinish();
         CGGRSurface &surface = m_surface;
         surface.deactivate();
-        m_frameMutex.unlock();
-        surface.swap(m_size);
+        m_frame.m_mutex.unlock();
+        surface.swap(m_frame.m_size);
         if (m_surfaceCount > 0 && m_capture && m_capture->m_isEnabled) {
             if (m_semaphore.isSignaled())
                 surface.finish();

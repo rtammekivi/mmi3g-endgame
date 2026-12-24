@@ -45,6 +45,7 @@ public:
     void draw(CGMapDrawContext *context, CGMapDrawTargetPtr &result, const CGNamePoint &position)
         __asm__("FUN_092739a8");
     void update(int isStyleChanged) __asm__("FUN_09273ab8");
+    void update(int isStyleChanged, int isScaleChanged) __asm__("FUN_09273ab8");
     void drawCircles(const CHBList<SGMapManeuverCircle> &circles, const CGNamePoint &origin, float scale)
         __asm__("FUN_09273ca4");
 

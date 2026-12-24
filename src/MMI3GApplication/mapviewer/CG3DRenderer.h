@@ -89,7 +89,11 @@ struct SG3DVertex {
         m_values[2] = z;
         m_values[3] = w;
     }
-    SG3DVertex(const SG3DVertex &other);
+    SG3DVertex(const SG3DVertex &other)
+    {
+        for (int i = 0; i < Size; i++)
+            m_values[i] = other[i];
+    }
     SG3DVertex()
     {
         for (int i = 0; i < Size; i++)
@@ -118,6 +122,8 @@ struct SG3DVertex {
     inline double dot(const SG3DVertex &other) const;
     inline void normalize();
     inline SG3DVertex negated() const;
+    inline SG3DVertex operator+(const SG3DVertex &other) const;
+    inline SG3DVertex operator*(double factor) const;
 
     double m_values[Size];
 };
@@ -187,6 +193,8 @@ private:
     unsigned m_default;
 };
 
+struct SGFogStyle;
+
 class CG3DCamera : public CGGlobeProjection {
 public:
     float angle() const __asm__("FUN_09334eea");
@@ -224,6 +232,8 @@ class CG3DTerrain {
 public:
     CG3DTerrain(int configuration);
     int levelCount(unsigned short &count) const __asm__("FUN_09353844");
+    void setLocked(int isLocked) __asm__("FUN_09353a54");
+    int reset() __asm__("FUN_09353a3c");
     int area(CScreenRect &area) const
     {
         int error = 1;
@@ -328,14 +338,16 @@ public:
     ~CG3DFrustum() {}
     int isVisible(const SG3DVertex &point, double margin) const __asm__("FUN_092fc10c");
     void setScale(const SG3DVertex &scale) __asm__("FUN_092fa650");
+    void setView(const SG3DVertex &eye, const SG3DVertex &direction, const SG3DVertex &up) __asm__("FUN_092fc498");
+    inline void setPerspective(double angle, double aspect, double nearPlane, double farPlane);
     void setDepthPlanes(const SG3DVertex &direction, const SG3DVertex &farPoint) __asm__("FUN_092fd9b0");
 
 private:
     SG3DPlane m_planes[PlaneCount];
-    SGGlobePosition m_rotation;
-    SGGlobePosition m_position;
-    double m_width;
-    double m_height;
+    SGGlobePosition m_nearSize;
+    SGGlobePosition m_farSize;
+    double m_near;
+    double m_far;
     SG3DVertex m_origin;
     SG3DVertex m_scale;
     SGGlobePosition m_offset;
@@ -469,6 +481,10 @@ public:
     float tilt(const CG3DCamera *camera) const __asm__("FUN_092f4ee4");
     void setLight() __asm__("FUN_092f621c");
     void drawModels() __asm__("FUN_092fdd34");
+    void triangulateTerrain(const CGGlobeCamera &camera) __asm__("FUN_09300ab4");
+    void updateFrustum(const CGGlobeCamera &camera);
+    void selectMeshTiles(CG3DTilePointers &tiles, CG3DMeshIndexList &meshes, const CG3DMeshIndexList &indices) __asm__("FUN_092ffea8");
+    void setupFog(float distance) __asm__("FUN_092f5104");
     void enableFog() __asm__("FUN_092f5940");
     void disableFog() __asm__("FUN_092f5ab0");
     void calculateFrustum(const CG3DCamera &camera, float &distance, float &left, float &right, float &bottom, float &top, float &near, float &far) const
@@ -490,6 +506,8 @@ public:
     void visibleArea(CHBList<SGVisibleCorner> &corners, int &scale, const CG3DCamera &camera, float stretch) __asm__("FUN_092ff2c0");
     void doNaming(CGGlobeBuffer *tiles, int count, const SGGlobePoint &offset, unsigned zoom, int isQuickDraw, const SG3DNamingRequest &request,
         const CGGlobeCamera &camera, int textureSize, int listener, int isShared) __asm__("FUN_09304274");
+    void render(const SGGlobeHeightArea &area, unsigned count, CGGRTile *const *tiles, const CGGlobeCamera *camera, unsigned changes)
+        __asm__("FUN_09304784");
     void drawTerrain() __asm__("FUN_092f7fc4");
     void doTriangulation(const CG3DTilePointers &tiles, int isFast) __asm__("FUN_092ffa20");
     int makeDummyDrawArrays(SG3DTile *tile, int isCoarse) __asm__("FUN_092f7b28");
@@ -497,6 +515,8 @@ public:
     int drawTexturedFaces(const SGFaceCenter &center, float radius, float depth) __asm__("FUN_092fb9c8");
 
 private:
+    int isNaming() const { return const_cast<const volatile int &>(m_4524); }
+
     CGGlobeSurfaces m_surfaces;
     CG3DTextureIds m_ids;
     SGGlobePixelRect m_textureArea;
@@ -548,12 +568,12 @@ private:
     int m_buffered;
     unsigned m_4420;
     CG3DIndices m_indices;
-    int m_4428;
+    CGGlobeBuffer *m_4428;
     int m_4432;
     float m_heightFactor;
     int m_isStreamed;
-    int m_fogTexture;
-    int m_4448;
+    unsigned m_fogTexture;
+    const SGFogStyle *m_fogStyle;
     SG3DHeights m_heights;
     int m_isCoarse;
     CG3DModelView m_modelView;

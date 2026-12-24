@@ -15,6 +15,7 @@
 #include "CGMapStyleTopTarget.h"
 
 struct CMapPerspective;
+class CGMapStylePriorityCollisionRule;
 
 class CGMapStyleRgb {
 public:
@@ -54,6 +55,20 @@ struct SGMapStylePerspective {
     int m_values[6];
 };
 
+struct SGMapStyleScaleRange {
+    int contains(unsigned scale) const { return scale >= m_from && scale <= m_to; }
+
+    unsigned m_from;
+    unsigned m_to;
+    int m_value;
+};
+
+struct SGMapStyleOverlapRule {
+    int m_mayOverlap;
+    unsigned m_first;
+    unsigned m_second;
+};
+
 struct SGMapStyleEvent {
     unsigned char m_priority;
     int m_style;
@@ -69,6 +84,7 @@ struct SGMapStyleMarker {
 class CGMapStyleEvent : public CGMapStylePoint {
 public:
     CGMapStyleEvent(CGMapPointContext *context, int name);
+    void update(int isStyleChanged, int isScaleChanged, int isForced) __asm__("FUN_09279770");
     virtual ~CGMapStyleEvent();
 
 private:
@@ -78,6 +94,7 @@ private:
 class CGMapStyleEventLine : public CGMapStyle {
 public:
     CGMapStyleEventLine(CGMapPointContext *context, int name);
+    void update(int isStyleChanged, int isScaleChanged) __asm__("FUN_09276040");
     virtual ~CGMapStyleEventLine();
 
 private:
@@ -95,6 +112,7 @@ private:
 class CGMapStyleScales {
 public:
     ~CGMapStyleScales();
+    void update(int isStyleChanged, int isScaleChanged) __asm__("FUN_09275138");
 
 private:
     int m_reserved[35];
@@ -103,6 +121,7 @@ private:
 class CGMapStyleScrolling : public CGMapStyle {
 public:
     CGMapStyleScrolling(CGMapPointContext *context);
+    void update(int isStyleChanged) __asm__("FUN_09268928");
     virtual ~CGMapStyleScrolling();
 
 private:
@@ -156,23 +175,25 @@ public:
 private:
     enum { FontCount = 50 };
 
+    CGMapStylePriorityCollisionRule &collisionRule() { return reinterpret_cast<CGMapStylePriorityCollisionRule &>(m_layerTable); }
+
     int m_280[169];
     int m_956[3];
     CGMapFontList m_fonts;
     int m_984;
     float m_brightness;
     unsigned m_allKinds;
-    int m_996;
+    int m_lightAngle;
     int m_isGray;
-    int m_1004;
-    float m_1008;
+    float m_heightParameters[2];
     unsigned m_scaleCount;
     const unsigned *m_scales;
     unsigned m_mapScale;
     unsigned m_scaleIndex;
     const unsigned *m_carsorScales;
     unsigned m_carsorScaleCount;
-    int m_1036[2];
+    const int *m_namingDistances;
+    unsigned m_namingDistanceCount;
     CGMapStyleTopTarget *m_finalTarget;
     CGMapStyleTopTarget *m_intermediateTargets;
     unsigned m_intermediateTargetCount;
@@ -203,10 +224,14 @@ private:
     CGMapStyleStreetHandler m_streets;
     unsigned m_carsorCount;
     const SGMapStyleCarsor *m_carsors;
-    int m_1408[3];
+    const SGMapStyleScaleRange *m_overlapRanges;
+    unsigned m_overlapRangeCount;
+    const SGMapStyleOverlapRule *m_overlapRules;
     const SGMapStylePerspective *m_perspectives;
     int m_perspectiveCount;
-    int m_1428[3];
+    const SGMapStyleScaleRange *m_orderRanges;
+    unsigned m_orderRangeCount;
+    const unsigned *m_order;
     const SGMapStyleEvent *m_eventStyles;
     unsigned m_eventStyleCount;
     CGMapStyleEvent *m_events;
@@ -221,7 +246,9 @@ private:
     CGMapStyle *m_1532;
     int m_1536;
     int m_isRouteStyleForced;
-    int m_1544[39];
+    int m_zOrders[NamingCount];
+    unsigned m_zOrderRangeCounts[NamingCount];
+    const SGMapStyleScaleRange *m_zOrderRanges[NamingCount];
     CGMapStylePOI m_tunnelPoint;
     CGMapStyleContainer m_defaultStyle;
     CGMapStylePOI *m_eventPoints;
@@ -231,7 +258,8 @@ private:
     int m_eventOrder;
     const SGMapStyleMarker *m_markers[MarkerCount];
     unsigned m_markerCounts[MarkerCount];
-    int m_1872[5];
+    float m_faceFadeOut[4];
+    float m_minimumNamingScale;
     CGMapStyleEventLine m_defaultEventLine;
     CGMapStyleEventLine *m_eventLines;
     int m_eventLineCount;
@@ -251,7 +279,11 @@ private:
     unsigned m_maximumScale;
     int m_2336;
     int m_2340;
-    int m_2344[8];
+    int m_2344[4];
+    unsigned m_shadowScale;
+    const SGMapStyleShadowRange *m_shadowRanges;
+    int m_shadowRangeCount;
+    const SGMapStyleShadow *m_shadow;
     int m_targetMode;
     int m_2380[2];
     float m_density;

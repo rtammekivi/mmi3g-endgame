@@ -26,6 +26,7 @@ class CGBatchRenderer : public CGVertexList {
 public:
     void start();
     void stop();
+    void cancel() __asm__("FUN_08d10e94");
     void flush(int isSmooth);
     void add(const CGVector *corners, const CGTextureCoordinates &coordinates, unsigned color, int isSmooth);
 

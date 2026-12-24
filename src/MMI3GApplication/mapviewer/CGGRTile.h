@@ -439,8 +439,10 @@ struct SGGRColor {
 
 class CGGRPainter {
 public:
+    CGGRPainter();
     void drawRectangle(const SGGRPosition &from, const SGGRPosition &to, SGGRColor color, int width) __asm__("FUN_093c5388");
     void drawRectangle(const SGGRPoint &from, const SGGRPoint &to, SGGRColor color, int width) __asm__("FUN_093c53c0");
+    void finish() __asm__("FUN_093c5420");
 
 private:
     template <class T> void traceCorners(const T &from, const T &to, SGGRColor color, int width) const;
@@ -589,6 +591,7 @@ public:
     void highlight(int index, int color, CGGROpenGL *renderer) __asm__("FUN_092d053c");
     void unhighlight(int index, int color, CGGROpenGL *renderer) __asm__("FUN_092d04f0");
     void addPolyline(const CHBList<TGeometryPoint> &points, const CGGRLineStyle *style, unsigned priority) __asm__("FUN_092d0c6c");
+    void finishJobs() __asm__("FUN_092cfdc4");
     void sortJobs() __asm__("FUN_092cfe04");
     int hasJobs() const { return m_lastJob != 0; }
     void updateLevel(SGGRDrawContext &context) __asm__("FUN_092d0eb8");

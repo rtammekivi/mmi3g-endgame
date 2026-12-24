@@ -6029,3 +6029,29 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   channel's own key, of the store block after it and of the comparison in the loop over list 11 are rotated by one
   (`r0`/`r1` swapped). Ruled out: operand orders, helper signatures and types, statement orders in the change blocks,
   C instead of C++. Draft: `out/drafts/tmcDataWork.cc` (C++; needs the flags of `tmcDataDecode.cc`).
+
+## Large navigation functions (0x9250000-0x93ab000, second pass)
+
+- `092d8898` (`CGGROpenGL::displayVRAMUsage`): same size, 89 lines, all from one place: the firmware keeps `&info` of
+  `gf_surface_get_info` in a saved register (`r8`, so the zero result moves to `r9`) and copies `info.paddr` before the base is
+  subtracted. Ruled out: a pointer or class around `info`, packed, volatile or 64 bit fields, helpers for offset and size. The 2D
+  vertex needs a destructor (all vertices share one slot). Draft `out/drafts/CGGROpenGL_displayVRAMUsage.cc` with its `.patch`.
+- `0931c4dc` `CGGlobeRendererBase::draw3DCarsor` (draft `CGRenderer_draw3DCarsor.cc` with its header patch): same size
+  (2092), 4 lines differ. The firmware stores the depth of the bitmap face two instructions later and loads
+  `styles->m_direction` before the constant 180. Ruled out: every order of the four statements around it, setters by
+  value and by reference, a face or point local, `short`/`int`/`const` angles, accessors for the direction.
+- `09314ed8` `CG2DRenderer::computeExtension` (draft `CG2DRenderer_computeExtension.cc` with its header patch): same size
+  (2740), 25 lines differ in three places. The firmware's cse forgets addresses after every condition: `&m_surface.m_visibleSize` and the
+  second `&area` are computed again, and `&m_3640` is in `r2`, not `r0`. The draft needs `-fno-cse-follow-jumps`, probably not
+  the original flag. Ruled out: helpers for the flag tests, nested `if`, helpers for the size compare and for
+  `right()`, the other cse/gcse/jump flags.
+- `093187d8` `CG2DRenderer::renderChanges` (draft `CG2DRenderer_renderChanges.cc` with its header patch): same size (2956),
+  27 to 30 lines differ. In the part that redraws around the centre of the buffer the firmware reads `margin.m_y` again from
+  the stack (`mov.l @(4,r8),r7`) while `margin.m_x` stays in its register; the first call of `extendedArea` has `&m_3664` and
+  `m_3656.m_x` in swapped registers. Ruled out: `const` margin, helpers and operators for the subtraction, the order of the two
+  parameters, the size as one expression or in steps, the calculation written out in the caller.
+- `0931598c` `CG2DRenderer::scroll` (draft `CG2DRenderer_scroll.cc` with its header patch): blocks, calls and frame agree and
+  the size too (3140), but about 460 lines differ in registers. In the four strip loops the firmware keeps `this` in `r10`, `step` in
+  `r11` and the scrolled area in `r12`, and copies the loop value in the delay slot of the bottom test; the draft has `this` in `r11`.
+  The y offset for `translate` is loaded and converted after the x offset. Ruled out: `translate` with `int`, `double`,
+  `const double &` and point parameters (the point gives the size), offsets in locals.

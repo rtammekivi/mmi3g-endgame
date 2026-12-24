@@ -6,6 +6,7 @@
 #include "CDiagDataBlocks.h"
 #include "CRBDiagBlock.h"
 
+class CDiagNextLayer;
 class CRBDiagBlocks;
 
 class CRBDiagServices {
@@ -44,6 +45,10 @@ public:
     CRBDiagBlock *createPass(const char *name) __asm__("FUN_093a74ac");
     CRBDiagBlock *createTable(int rowCount, int columnCount, int cellCount, const int *cells, const char *name)
         __asm__("FUN_093a7560");
+    CRBDiagBlock *createDebug(int level, const char *name) __asm__("FUN_093a7110");
+    CRBDiagBlock *createNextLayer(CDiagNextLayer *next, const char *name) __asm__("FUN_093a723c");
+    CRBDiagBlock *createLength(int length, const char *name) __asm__("FUN_093a744c");
+    CRBDiagBlock *createQueue(int size, const char *name) __asm__("FUN_093a7500");
     CRBDiagBlock *createCollector(const char *name) __asm__("FUN_093a75d0");
     CRBDiagBlock *createCollector(const char *text, const char *name) __asm__("FUN_093a7628");
 
@@ -51,6 +56,9 @@ public:
 
     int connect(CRBDiagBlock *block, int output, CRBDiagBlock *target, unsigned short function, int channel,
                 CDiagParameters *connectionValues, CDiagParameters *values) __asm__("FUN_093a5830");
+    int mapService(unsigned id, unsigned char size, CRBDiagBlock *block, unsigned short function) __asm__("FUN_093a8f00");
+    int setDefaultTrigger(CRBDiagBlock *block, unsigned short function) __asm__("FUN_093a76cc");
+    int setInitialTrigger(CRBDiagBlock *block, unsigned short function) __asm__("FUN_093a768c");
     int start() __asm__("FUN_093a7934");
     int submit(CDiagDataBlocks *blocks, const CRBDiagConnection *service, CRBDiagExecInfo *execInfo) __asm__("FUN_093a78d4");
     int submitBlocks(CDiagDataBlocks *blocks, const CRBDiagConnection *service, CRBDiagExecInfo *execInfo)

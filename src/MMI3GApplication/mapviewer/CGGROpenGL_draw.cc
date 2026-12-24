@@ -70,7 +70,7 @@ void CGGROpenGL::start()
         m_renderer->stop();
     CGGRMemScope scope(textOpenGL);
     if (!CGOpenGLConfiguration::instance().value(CHBString(textKeepSurfaces)))
-        m_surface.setSize(m_size);
+        m_surface.setSize(m_frame.m_size);
     m_isStarted = 1;
 }
 
@@ -78,7 +78,7 @@ void CGGROpenGL::drawBitmap(const CGGRImage *image, const SGGRPosition &position
 {
     CGGRLock lock(m_mutex);
     if (m_renderer)
-        m_surface.drawImage(m_size, image, SGGRRect(position, SGGRPosition(width, height)), SGGRPosition(x, y), *(const SGGRColor *)m_renderer->scale(), 1);
+        m_surface.drawImage(m_frame.m_size, image, SGGRRect(position, SGGRPosition(width, height)), SGGRPosition(x, y), *(const SGGRColor *)m_renderer->scale(), 1);
 }
 
 void CGGROpenGL::setTransform(int, const SGGRPoint &center, const SGGRLimits &limits, float scale, float angle, int coordinateSystem)

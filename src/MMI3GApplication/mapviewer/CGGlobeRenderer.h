@@ -40,11 +40,11 @@ public:
     virtual void unused0();
     virtual void unused1();
     virtual void begin(CGSurfaceQnx *surface);
-    virtual void unused3();
+    virtual void setColor(float red, float green, float blue, float alpha);
     virtual void unused4();
     virtual void disable(unsigned capability);
     virtual void unused6();
-    virtual void unused7();
+    virtual void drawArrays(unsigned mode, int first, int count);
     virtual void unused8();
     virtual void unused9();
     virtual void unused10();
@@ -56,13 +56,13 @@ public:
     virtual void setMatrixMode(unsigned mode);
     virtual void unused17();
     virtual void loadMatrix(const float *matrix);
-    virtual void unused19();
+    virtual void multiplyMatrix(const float *matrix);
     virtual void popMatrix();
     virtual void pushMatrix();
     virtual void unused22();
     virtual void unused23();
     virtual void translate(float x, float y, float z);
-    virtual void unused25();
+    virtual void setVertexPointer(int size, unsigned type, int stride, const void *pointer);
     virtual void setViewport(int x, int y, int width, int height);
     virtual void unused27();
     virtual void unused28();
@@ -426,6 +426,7 @@ typedef CHBSortedList<CGHydraTileId, CGCompareTileIds> CGSceneryTileIds;
 class CGSceneryData {
 public:
     int isEnabled() const __asm__("FUN_08d12a18");
+    const CHBList<CScreenPoint> &layerArea(unsigned layer) const __asm__("FUN_08d187d8");
     int hasNewContainers() __asm__("FUN_08d12a28");
     int hasNewImages() __asm__("FUN_08d12a68");
     CGSceneryContainerPointer<CGSceneryContainer> takeContainer() __asm__("FUN_08d13b80");
@@ -442,11 +443,14 @@ struct SGGlobeScaleLevel {
 
 class CGGlobeScaleLevels {
 public:
+    CGGlobeScaleLevels(const CGGlobeScaleLevels &other);
+    ~CGGlobeScaleLevels();
     int count() const { return m_count; }
     const SGGlobeScaleLevel &at(int index) const __asm__("FUN_08d37a70");
 
 private:
     int m_count;
+    int m_4[6];
 };
 
 struct SGGlobeStyle {
@@ -473,11 +477,13 @@ struct SGGlobeStyle {
     int m_2100[13];
     float m_highlightWidth;
     CGGlobeScaleLevels m_modelScales;
-    int m_2160[29];
+    int m_2184[23];
     int m_isCarsorVisible;
     int m_2280[19];
     float m_heightScale;
-    int m_2360[7];
+    int m_2360[5];
+    unsigned m_terrainLevels;
+    int m_2384;
     float m_loadScale;
     int m_2392[3];
     unsigned m_fogAngle;
@@ -514,6 +520,7 @@ public:
     using CGGlobeProjection::toMap;
     void toMap(SGGlobePosition &position, int isPerspective) const __asm__("FUN_093359e4");
     float distance() const __asm__("FUN_09334eda");
+    float farPlane() const __asm__("FUN_09335018");
     SGFacePosition eye() const __asm__("FUN_09335e7c");
     SGFacePosition direction() const __asm__("FUN_093358c0");
     void visibleCorners(SGPolygonVector *corners, int isFlat) const __asm__("FUN_09335f64");
@@ -567,6 +574,7 @@ struct SGGlobeStyles {
     void toView(SGGlobePosition &position) const __asm__("FUN_09335c20");
     int isStyleChanged() const __asm__("FUN_09312c6c");
     unsigned changes() const __asm__("FUN_09336de2");
+    void setPois(int pois) __asm__("FUN_09336daa");
     int isZooming() const { return m_mode & 6 || m_mode >> 4 & 1; }
     int isSteady() const { return !(m_mode & 6) && !(m_mode >> 4 & 1); }
 
@@ -779,7 +787,8 @@ public:
     float polygonArea(const SGPolygonVertex *polygon) const __asm__("FUN_0931cd08");
 
 protected:
-    int m_4[5];
+    int m_4[4];
+    SGGlobeStyle *m_style;
     CGGlobeLoader *m_loader;
     int m_28[104];
     SGGlobeContext m_context;
@@ -854,8 +863,13 @@ public:
     ~CGGlobeTileList();
     int count() const { return m_count; }
     CGGRTile *&operator[](int index) __asm__("FUN_092d4900");
+    void clear() { resize(0, 0); }
+    void append(CGGRTile *const &tile) { insert(m_count, 1, &tile); }
 
 private:
+    void resize(int count, CGGRTile *const &tile) __asm__("FUN_09317cd0");
+    void insert(int index, int count, CGGRTile *const *tiles) __asm__("FUN_092d51e0");
+
     int m_count;
     int m_4[3];
 };
