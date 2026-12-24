@@ -290,7 +290,7 @@ public:
         m_isChanged = 1;
     }
     int isOnRoad(float x, float y, float angle, const CGBrunnelLimits &limits, SGBrunnelNamingHint *hint) __asm__("FUN_092da51c");
-    int addStrip(CHBList<SGBrunnelVertex> points, int options) __asm__("FUN_092da174");
+    int addStrip(CHBList<SGBrunnelVertex> points, const CGGRLineStyle *style) __asm__("FUN_092da174");
     SGBrunnelKey key() const { return m_key; }
     int isRoute() const { return m_isRoute; }
     const SGBrunnelBounds &bounds() const { return m_bounds; }
