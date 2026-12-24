@@ -12154,3 +12154,12 @@ output references are the leading parameters.
   call. The register copy pass sees the argument register killed by the call and keeps the copy, and sched2 then moves the
   computation over the call (after reload a call only holds back what uses call-clobbered registers). Declare it behind
   the call (`int *t = pthread_getspecific(key); int len = n * 4 + 8;`, `hgsCmd05`).
+- Parameters read back from their frame slots right behind the prologue and a copy made before it is changed, as if a
+  block started there, with no branch in the listing (GCC 3.3 `-O`): a constant set under a test stood there
+  (`unsigned m; if (count != 0) m = 0x7f7f7f7f;`). When the pseudo gets no hard register reload deletes the set of the
+  equivalent constant and flow2 the empty branch, but reload inheritance was reset at the label (`vgiRasterCoverage`,
+  parked).
+- A sign as `cmp/pz; movt r0; ...; mov #1,rN; or r0,rN` style code with the flag in its own register, where ours computes
+  it in the variable: the value is the return of an inline helper with two constant returns
+  (`if ((int)e->span < 0) return -1; return 1;`). With two returns of which one is computed, the return written first is
+  the arm ifcvt hoists ahead of the branch (`if (y <= top + 15) return y & 15; return 16;`).
