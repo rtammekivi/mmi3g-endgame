@@ -12019,3 +12019,11 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
   at its store; a zero-initialised variable that is assigned again far below wins. The register's later contents name
   the variable: here one function-level `int id = 0;` declared ahead of `char *rest = NULL;` and assigned by all three
   `strtol` calls, instead of an `int` per block (layermanager `dataWriteHandler`).
+- **Reload registers one step round in a loop with spilled variables (`done`, `size` reloaded into `r0`, `r1`, ours
+  `r2`, `r0`) while a large constant nearby loads into the register that was skipped (`mov.l K,r2; or r2,r1`)**: the
+  constant is a pseudo without a hard register, loaded by reload at each use, and that reload takes one turn of the
+  round-robin; a constant set right before its use is local and takes none. loop.c hoists a constant only when
+  `threshold * uses * lifetime >= insns`, which a single use next to its set never reaches in a big loop with calls.
+  The original named it: one function-level `unsigned int failed = 0x1000000;` used by every arm (`log->flags |=
+  failed;`). To find the missing reload, list the `reload_reg_rtx` lines of `.greg` in insn order against the
+  firmware's registers (multicored `log_write`).

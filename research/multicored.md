@@ -44,11 +44,6 @@ Halfwords that differ in brackets.
   left (buffer `r8`, `n` `r9`, `tries` `r10`, `ret` `r11`, sync pointer `r12`, `conn` `r13`, `i` `r14`) and reloads it at each call;
   in ours `n` shares with the sync pointer. Needed: `i = 4` ahead of the unlock, `for (; tries > 0; tries--)`, the `buf->used <= 0`
   arm first. Ruled out: `do` and `while` forms, `goto` and `tries = 0` exits, the unlock behind the loop, inline lock helpers.
-- `log_write` `08049660` (69, 10 lines, exact size): the last loop test loads `done` and `size` into `r2`/`r0`, the firmware into `r0`/`r1`: one
-  reload more comes ahead of it, most likely a hoisted `0x1000000` of the error arm (`r2` in the firmware too) without a hard
-  register. Needed: `p` and `left` locals (they push `done` to the stack), the `E6` loop as `for (;;) { if (pos < size) { MC_DEBUG;
-  break; } ... }`, `if (escape < 0) continue;` inside the `pos < size` test, `data[pos] = x; pos++;` for the mark. Ruled out:
-  every form of the error arm but `done = -1; break;`, which fixes the test and stores `done`; loop forms, declaration orders.
 - `conn_demux` `08047ae0` (443, same size): block order (the firmware has the `'!'` case inline and the alphanumeric
   range test later), one more zero extension before the range test, and the state test after the level switch is
   threaded in ours. Needed: void `multicons_flush`, an if-chain on the state, `f28 = 0` in each level case. Ruled out:
