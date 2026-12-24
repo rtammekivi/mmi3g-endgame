@@ -1,4 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
+/* asmtree-syms: _ZN18CNavStatisticsSlotC2Ev=0x08182f60 _ZTV19CNavEventStatistics=0x09a1a728 _ZN19CNavEventStatisticsC2Ev=0x09374ae8 */
+#pragma interface
+
 struct SNavEventSource {
     unsigned short m_id;
     int m_instance;
@@ -19,12 +22,23 @@ public:
     SNavEventData m_data;
 };
 
-class CNavEventStatistics {
+class CNavStatisticsSlot {
 public:
+    CNavStatisticsSlot();
+    virtual ~CNavStatisticsSlot();
+    virtual void count(const CNavStatisticsEvent *event);
+
+private:
+    int m_4[3];
+};
+
+class CNavEventStatistics : public CNavStatisticsSlot {
+public:
+    CNavEventStatistics();
     virtual ~CNavEventStatistics();
     virtual void count(const CNavStatisticsEvent *event) __asm__("FUN_093748a8");
 
-    int m_4[3];
+private:
     int m_total;
     int m_lastTime;
     int m_type0;
@@ -62,6 +76,15 @@ public:
     SNavEventSource m_lastSource;
     unsigned short m_lastSourceId;
 };
+
+CNavEventStatistics::CNavEventStatistics()
+    : m_total(0), m_lastTime(0x7fff), m_type0(0), m_type1(0), m_type2(0), m_type3(0), m_type4(0), m_type5(0),
+      m_type6(0), m_type7(0), m_type8(0), m_type9(0), m_type10(0), m_type11(0), m_type12(0), m_type13(0),
+      m_type14(0), m_type15(0), m_type16(0), m_type17(0), m_type18(0), m_type21(0), m_type22(0), m_type23(0),
+      m_type30(0), m_type24(0), m_type25(0), m_type26(0), m_type27(0), m_type28(0), m_type29(0), m_unknown(0),
+      m_lastFirst(-1), m_lastSecond(-1), m_lastSource(), m_lastSourceId(0)
+{
+}
 
 void CNavEventStatistics::count(const CNavStatisticsEvent *event)
 {
