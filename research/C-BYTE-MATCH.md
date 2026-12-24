@@ -11581,3 +11581,27 @@ the float compare reloads the `fpscr` address after its branch instead of reusin
 
 The registers do not tell where a float parameter stands among integer ones, but the order in which the caller computes
 the arguments does: when only that order differs, move the float ones in the prototype.
+
+Struct copies into `a[n].m_x` in a loop: `memcpy(&a[n].m_x, &from, sizeof from)` gives one stepped pointer per copy, struct
+assignment one pointer with offsets for all of them.
+
+One loop variable shared by two loops (`int i;` ahead of both) or one per loop decides which value keeps the callee-saved
+register: the reversed counter or the array offset.
+
+`mov.l @(0,rN)` for the first element is an index variable that is 0 there (`int count = 0; a[count] = x; count++;`).
+
+A search followed by a long body is written with the body inside the loop and a flag after it (`if (!same) continue; ...
+isCopied = 1; break;` then `if (!isCopied) return 0;`): the flag threads away and the error block lands behind the loop.
+
+A result stored through its own small struct type instead of the big one it lies in is not moved across loads from the big
+one: fields of the same struct are known not to overlap, those of two structs are not.
+
+A nested call as the argument of a call (`f(a, b, g(a, b), c)`) pushes the stack argument ahead of the inner call; with the
+inner result in a local the push comes after it.
+
+`@(8,rN)` with rN = `this + 3964` for members at 3992 and 3996 says that they were addressed from the outer object (offsets
+are rounded to a shared base); a member of an inlined constructor's object uses that object's own `this`. When neighbours do
+not share the base, one of them is set by a constructor of its own, for example a pointer in a wrapper.
+
+Variants that change a parameter type also change the mangled name: update it in asmtree-syms in the same
+variant, or the function goes uncompared and looks like a match.
