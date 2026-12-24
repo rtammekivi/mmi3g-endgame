@@ -27,7 +27,11 @@ Halfwords that differ in brackets.
   `return 1` tests of `mc_signals`, the `start_time > now` arm first, `if (flags & 0x40000) { if (console != NULL) ... else if
   (starter_run_dyna(...)) } else ...`. Ruled out: about 50 ways to join the tests, larger predicates, nested and `while` forms,
   `switch`, `goto`, `do {} while (0)`, every arm order.
-- `log_next_buffer` `08042ee0` (170, loop placement).
+- `log_next_buffer` `08042ee0` (87, exact size): only the order of the cold blocks behind the function differs: the firmware has the third
+  debug print, the `sock == file` jump, the second print, the first print, the `sock = next` arm; ours has the prints in source order,
+  then the arm and the jump. Needed: the file loop as `while (1) { if (file != first) { if (file->used == 0) { ...; steps++; continue; } }
+  else sync = 1; break; }`. Ruled out: 13 forms of that loop, nine of the `sock` loop, five of the last arm, seven of the debug prints,
+  the `buffers` initialisers, split `flags` tests, every arm swap.
 - `console_parse` `08058020` (74): the firmware strength-reduces the command loop: `commands + i * 4` is carried round it (`r8`, `r11`)
   with a second pointer into `handlers` (`r12`). With plain indexing gcse moves `i * 4` alone and loop.c finds no giv worth it; a
   byte offset gives the second pointer but folds `names` into the symbol. Needed: the new length in a local, stored in each
@@ -58,21 +62,15 @@ Halfwords that differ in brackets.
   and the `i + 1` of the session parse loop is spilled in the firmware. Needed: `data`, `conn`, `nbytes` first and the
   parse pointer last in the declarations, a `goto` from the closed level to the last exit, `waited = 0` in both lock
   arms, `total == 0` tested first. Ruled out: about 200 forms of the parse loop.
-- `send_loop` `08043a40` (195, 1856 of 1888 bytes): the `events & 0x1000` arm with `pending[i] = 0` sits inline in the
-  firmware and out of the loop in ours, and the escape failure keeps its own unlock block, which ours merges with the
-  `n == 0` one. Needed: the success arm of the lock ahead of the error,
-  the `ETIMEDOUT` test inverted, `n = 0` in the declarations (it gives the entry stores), the wrap step in the `for` increment,
-  `for (;;)` ended by `if (count < 3) continue; break;`, `NO CLIENT` last. Ruled out: all exit forms, nestings and
-  outer arm orders, eight forms of the last arm with seven escape tests and four `switched` tests.
+- `send_loop` `08043a40` (170, exact size): the `events & 0x1000` arm with `pending[i] = 0` sits out of line behind the `NOT TIMED OUT`
+  arm in the firmware, the `n < 0`, `n == 0` and `switched` blocks stand in another order, and one scratch register rotates. Needed: the
+  success arm of the lock ahead of the error, the `ETIMEDOUT` test inverted, `n = 0` in the declarations (it gives the entry stores), the
+  wrap step in the `for` increment, the `conn->state == 1` test nested, the `sock` advance arm first, `switched` tested first with
+  `if (++count < 3) continue; break;`, `NO CLIENT` last. Ruled out: all exit forms, nestings and outer arm orders, eight forms of the
+  last arm with seven escape tests and four `switched` tests.
 - `io_devctl` `08051280` (34 instructions at the exact size): the stop loop of command `0x520` is not rotated and loads `&mc_config` again
   in each turn, the "no length" error loads `nbytes` into `r7` (ours `r1`), one `bt.s` in the `statvfs` loop, and the base address of
   the start loop. Needed: `mc_config.flags` as `unsigned short`. Ruled out: about 150 forms of the two loops.
-- `log_next_buffer` `08042ee0`, more: the code up to the file loop matches with `while (file != first && file->used ==
-  0) {...} if (file == first) sync = 1;` (the second test is threaded away), but the loop then stands behind the
-  function; `for (;;)` with the two exits keeps `conn` and `steps` swapped. The firmware copies the loop's first test
-  (`first` reloaded, `out` and `file` in registers) ahead of the loop and at its end; ours is too long to copy
-  ("can't be copied because its size = 28" in `.bbro`). Ruled out: operand orders, a found flag, written-out rotations.
-
 - `conf_options` `08044580` (5): the last debug print. The firmware has `jsr; add #5,r6` and `bra` to the loop increment
   with `mov #0,r8` in the slot, ours merges `len = 0` into the print's block and sched2 places it before the call. The
   far-branch stub at `08044828` shows the firmware's block did end in its own `r8 = 0; bra`, so the zero was held back
