@@ -12335,3 +12335,8 @@ address is kept in a register, with named fields the frame offset is formed at e
 - A sum of three products with the first two added before the third is multiplied (`fmul; fmul; fadd; fmul; fadd`) is
   the plain expression `a * x + b * y + c * z`; three temporaries multiply first, nested add and multiply helpers change
   the registers.
+- A call ahead of an early exit that stays `jsr; nop` with the whole epilogue behind it, while the last call of the
+  function is a sibling call: the exit is no `return`, `goto` or `else`. A flag set after the call and tested by a
+  second `if` (`int isDone = 0; if (...) { ...; set(143); isDone = 1; } if (!isDone) { ... }`) puts the flag's store
+  between the call and the block end when the sibling calls are chosen; jump bypassing removes flag and test later
+  (`CManeuverTarget::setManeuver`).

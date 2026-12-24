@@ -5930,8 +5930,6 @@ centre coordinates are locals and the first argument is `int isActive; if (m_isA
   then the failed name read jumps to the shared `return 0` in the firmware with `add #8,r15` in the slot, to the end in ours.
 - `08239958` (improve all scout nodes): 4 instructions; the next node is loaded to r0, tested, and copied to r8 in the slot.
   Ruled out: `for`, `while`, `do`, a separate next variable, assignment in the condition.
-- `082220a8` (`setManeuver` of the maneuver target): 3 instructions; the call of `set(143)` before the early return is no sibling
-  call. Ruled out: an `int` result without a value, `return set()`, wrappers.
 - `08226c30` (way flag reader, append): 17 instructions; `tst r12,r12` stays before each loop and one zero serves both entry tests.
   Ruled out: types and copies of the flag, `-fno-gcse`, `-fno-thread-jumps`, an inline append.
 - `0822fda0` (tour import): 2 instructions; `message.m_value = 0` has its own zero, ours takes `result`'s. Ruled out: types, `set()` inline.
