@@ -41,7 +41,7 @@ void CSensorPhalanx::onSample(const CSensorSampleTelegram &telegram)
     if (sensorMode) {
         m_updateCount++;
         isWheel = 1;
-        m_virtualWheel.m_0 = telegram.m_angle;
+        m_virtualWheel.m_time = telegram.m_angle;
         if (m_gps.age() <= 19999) {
             unsigned short time = m_gps.clock();
             int speed = m_gps.speed();
@@ -97,8 +97,8 @@ void CSensorPhalanx::onSample(const CSensorSampleTelegram &telegram)
 void CSensorPhalanx::onWheel(const CSensorWheelData &data)
 {
     m_isWheelSeen = 1;
-    m_elapsedTime += (unsigned short)(data.m_0 - m_lastTime);
-    m_lastTime = data.m_0;
+    m_elapsedTime += (unsigned short)(data.m_time - m_lastTime);
+    m_lastTime = data.m_time;
     m_quality.detect((short)data.m_2 >= 0);
     if (sensorMode == MODE_NORMAL) {
         m_updateCount++;

@@ -68,8 +68,8 @@ void CGyroKalman::processWithOffset()
 
 void CGyroKalman::addMovingSample(const CSample &sample)
 {
-    if (m_916 > 0 && m_684 > 299)
-        m_916--;
+    if (m_invertedCount > 0 && m_684 > 299)
+        m_invertedCount--;
     m_samples[m_nextSample] = sample;
     m_nextSample = (m_nextSample + 1) % sampleCapacity;
     if (m_sampleCount < sampleCapacity)

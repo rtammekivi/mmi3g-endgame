@@ -73,7 +73,7 @@ void CSensorPhalanx::setDirection(float speed, float heading)
 void CSensorPhalanx::onPosition(const CSensorPositionTelegram *telegram)
 {
     if (telegram->m_type != 23) {
-        m_gps.read(telegram);
+        m_gps.checkTimeout();
         return;
     }
     m_gps.readPosition(telegram->m_data);

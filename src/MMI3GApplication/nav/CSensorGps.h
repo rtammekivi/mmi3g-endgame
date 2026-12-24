@@ -58,7 +58,7 @@ public:
     float heading() const __asm__("FUN_09375ec8");
     int speed() const __asm__("FUN_09375f20");
     void readPosition(const char *data) __asm__("FUN_093808b4");
-    void read(const CSensorPositionTelegram *telegram) __asm__("FUN_09380ea8");
+    void checkTimeout() __asm__("FUN_09380ea8");
     void forgetHeight() __asm__("FUN_09380224");
     void initialize() __asm__("FUN_0938018c");
     int checkHeight() __asm__("FUN_093802c4");
@@ -115,7 +115,7 @@ private:
     int m_sameTimeCount;
     int m_lastClock;
     int m_fixClock;
-    int m_512;
+    int m_watchdogCount;
     CSensorGpsRecord m_record;
     int m_572;
     short m_temperature;

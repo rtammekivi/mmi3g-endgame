@@ -33,7 +33,7 @@ void CSensorGps::initialize()
     m_sameTimeCount = 0;
     m_lastClock = 0;
     m_fixClock = 0;
-    m_512 = 0;
+    m_watchdogCount = 0;
     m_572 = 0;
     m_temperature = 0;
     m_580 = 0;

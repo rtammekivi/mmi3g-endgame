@@ -19,7 +19,7 @@ void CSensorWheelMotion::initialize()
     m_isValid = 0;
     m_distance = 0;
     m_angle = 0;
-    m_12 = 0;
+    m_ignoredCount = 0;
     m_speed = 0;
     m_lastSpeed = 0;
     m_acceleration = 0;
@@ -32,7 +32,7 @@ void CSensorWheelMotion::initialize()
     memset(m_times, 0, sizeof(m_times));
     m_sampleCount = 0;
     m_nextSample = 0;
-    m_168 = 0;
+    m_lastWheelSpeed = 0;
 }
 
 void CSensorWheelMotion::evaluate(float time)

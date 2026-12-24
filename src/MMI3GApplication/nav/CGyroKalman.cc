@@ -198,7 +198,7 @@ void CGyroKalman::reset(int isInitial)
     setScales(isInitial);
     initializeVariances();
     m_angleNoise = 0;
-    m_1140 = 0;
+    m_wheelGap = 0;
     m_1144 = 0;
     m_1160 = 0;
     m_position.m_8 = 1.0f;

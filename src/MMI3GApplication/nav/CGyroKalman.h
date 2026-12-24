@@ -104,6 +104,8 @@ public:
 
     unsigned short angle() const { return m_angle; }
     int hasHeading() const { return m_state != 0; }
+    void setWheelGap(float seconds) { m_wheelGap = seconds; }
+    int invertedCount() const { return m_invertedCount; }
     int isSwitchRequested() const { return m_isSwitchRequested; }
     float gyroOffset() const { return m_gyroOffset; }
     float gyroScale() const { return m_gyroScale; }
@@ -192,7 +194,7 @@ private:
     int m_isCounted;
     float m_908;
     float m_912;
-    int m_916;
+    int m_invertedCount;
     float m_920;
     float m_gyroScale;
     float m_gyroOffset;
@@ -232,7 +234,7 @@ private:
     int m_1128;
     int m_standstillCount;
     int m_isStanding;
-    float m_1140;
+    float m_wheelGap;
     int m_1144;
     int m_1148[2];
     int m_isOffsetForced;

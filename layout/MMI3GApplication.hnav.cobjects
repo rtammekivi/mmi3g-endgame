@@ -10894,3 +10894,8 @@ split src/MMI3GApplication/nav/CSensorGps_position.cc
 split src/MMI3GApplication/nav/CSensorPhalanx_store.cc
 split src/MMI3GApplication/nav/CSensorPhalanx_motion.cc
 split src/MMI3GApplication/nav/CGyroKalman_trace.cc
+split src/MMI3GApplication/nav/CSensorWheel_update.cc
+split src/MMI3GApplication/nav/CSensorWheelMotion_add.cc
+split src/MMI3GApplication/nav/CSensorPhalanx_gyro.cc
+split src/MMI3GApplication/nav/CSensorGps_timeout.cc
+split src/MMI3GApplication/nav/CSensorGyroQuality_distance.cc

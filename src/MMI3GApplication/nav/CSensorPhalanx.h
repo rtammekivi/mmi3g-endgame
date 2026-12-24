@@ -5,6 +5,7 @@
 
 typedef __builtin_va_list va_list;
 #include "CGyroKalman.h"
+#include "CSensorCorrelation.h"
 #include "CSensorDataReader.h"
 #include "CSensorGps.h"
 #include "CSensorWheel.h"
@@ -43,6 +44,14 @@ struct CSensorPositionTelegram {
     char m_data[1];
 };
 
+struct CSensorMotionTelegram {
+    unsigned short m_0;
+    unsigned short m_flags;
+    int m_4;
+    int m_acceleration;
+    int m_turnRate;
+};
+
 struct CSensorOdometerTelegram {
     short speed() const { return m_speed; }
     int isReverse() const { return m_isReverse != 0; }
@@ -57,9 +66,11 @@ struct CSensorOdometerTelegram {
 class CSensorGyroQuality : public CSensorStorage {
 public:
     void initialize() __asm__("FUN_09381f14");
+    void addDistance(float distance) __asm__("FUN_093821b0");
     int quality() const __asm__("FUN_09381f84");
     void trace() const __asm__("FUN_09381e44");
     void detect(int isReverse) __asm__("FUN_09381fc4");
+    int changeCount() const { return m_changeCount; }
     int isInverted() const __asm__("FUN_09382088");
     void report(const CSensorWheelMotion &motion) __asm__("FUN_093820c0");
     virtual void clear() __asm__("FUN_09381e28");
@@ -72,7 +83,7 @@ private:
     short m_direction;
     int m_changeCount;
     int m_isChanged;
-    float m_16;
+    float m_distance;
     int m_isReverse;
     int m_counter;
     int m_wasReverse;
@@ -133,6 +144,7 @@ public:
     void checkCalibrationRequest() __asm__("FUN_09379394");
     void onWheel(const CSensorWheelData &data) __asm__("FUN_093784d4");
     void onSample(const CSensorSampleTelegram &telegram) __asm__("FUN_09378160");
+    void checkGyro(const CSensorMotionTelegram &telegram) __asm__("FUN_0937642c");
     void checkTurnCorrelation() __asm__("FUN_09376c68");
     void updateTurnRatio() __asm__("FUN_09376d78");
 
@@ -161,7 +173,7 @@ public:
     virtual int isStandstill();
     virtual void onGyroSample(unsigned short angle, unsigned short time);
     virtual void onGyroOffset(float offset);
-    virtual void v23();
+    virtual void onWheelSample(unsigned short count, unsigned short time);
     virtual void v24();
     virtual void setGpsMode(int isGpsMode);
     virtual void onGpsAge(unsigned short age);
@@ -170,6 +182,9 @@ public:
     virtual void v29();
     virtual void v30();
     virtual void onDistance();
+    virtual void onBadGyro();
+
+    enum { AccelerationCount = 5 };
 
 public:
     int m_isCalibrationRequested;
@@ -195,10 +210,12 @@ public:
     float m_speed;
     float m_x;
     float m_y;
-    int m_3324[4];
+    int m_3324;
+    float m_slope;
+    int m_3332[2];
     float m_gpsDistance;
     float m_turnCorrelation;
-    float m_3348;
+    float m_turnRate;
     float m_turnRatio;
     int m_3356[16];
     float m_distance;
@@ -225,11 +242,14 @@ public:
     short m_temperatureSensor;
     float m_4300;
     float m_4304;
-    int m_4308[9];
+    int m_4308[3];
+    float m_accelerations[AccelerationCount];
+    short m_accelerationIndex;
     int m_acceleration;
     int m_lastSpeed;
     unsigned short m_lastSpeedTime;
     int m_isWheelSeen;
+    CSensorCorrelation m_correlation;
 };
 
 CSensorPhalanx *sensorPhalanx() __asm__("FUN_09374d28");

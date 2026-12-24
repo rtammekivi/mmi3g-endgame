@@ -13,7 +13,7 @@ struct CSensorWheelTelegram {
 };
 
 struct CSensorWheelData {
-    unsigned short m_0;
+    unsigned short m_time;
     unsigned short m_2;
     unsigned short m_count1;
     unsigned short m_count2;
@@ -34,7 +34,11 @@ public:
     int updateCount() const __asm__("FUN_09375f48");
     float scale() const __asm__("FUN_09375f58");
     void trace() const __asm__("FUN_09375acc");
-    void restore(int isValid) __asm__("FUN_093757ac");
+    void restore(int isValid, const CSensorWheelMotion &motion) __asm__("FUN_093757ac");
+    int addCounts(unsigned short count1, unsigned short count2, unsigned short count3, unsigned short count4) __asm__("FUN_093751f4");
+    void correctJitter(unsigned short *time) __asm__("FUN_093756a4");
+    float period() const __asm__("FUN_09374d14");
+    float metresPerCount() const __asm__("FUN_09374d78");
     unsigned short count(unsigned index) const __asm__("FUN_09375a58");
 
 private:
@@ -62,9 +66,9 @@ private:
     unsigned short m_oldTime;
     int m_52;
     int m_updateCount;
-    float m_60;
+    float m_period;
     int m_invalidCount;
-    int m_68;
+    unsigned m_jitterCount;
 };
 
 #endif

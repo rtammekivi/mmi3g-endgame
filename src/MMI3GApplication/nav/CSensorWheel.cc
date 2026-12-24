@@ -89,9 +89,9 @@ void CSensorWheel::initialize()
     m_oldTime = 0;
     m_52 = 0;
     m_updateCount = 0;
-    m_60 = 10.0f;
+    m_period = 10.0f;
     m_invalidCount = 0;
-    m_68 = 0;
+    m_jitterCount = 0;
 }
 
 int CSensorWheel::checkCount(const CSensorWheelData &data)
@@ -195,7 +195,7 @@ int CSensorWheel::axisDifference() const
     return result;
 }
 
-void CSensorWheel::restore(int isValid)
+void CSensorWheel::restore(int isValid, const CSensorWheelMotion &)
 {
     if (!isValid) {
         m_count1 = m_lastCount1;
