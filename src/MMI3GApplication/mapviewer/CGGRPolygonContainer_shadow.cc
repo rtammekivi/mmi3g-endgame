@@ -4,8 +4,6 @@
 
 enum { GL_LINE_SMOOTH = 0xb20, GL_BLEND = 0xbe2 };
 
-extern "C" double _Sin(double angle, unsigned quadrant);
-
 void CGGRPolygonContainer::drawShadow(SGGRDrawContext *context)
 {
     int hasOutline = m_style->fill().m_hasOutline;

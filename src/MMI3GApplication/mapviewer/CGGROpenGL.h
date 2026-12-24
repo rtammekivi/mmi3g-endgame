@@ -350,13 +350,13 @@ public:
     int readPixels(int width, int height, int format, void *pixels) __asm__("FUN_092d3e90");
     void start() __asm__("FUN_092d41d4");
     void drawBitmap(const CGGRImage *image, const SGGRPosition &position, int x, int y, int width, int height) __asm__("FUN_092d47ec");
-    void setTransform(int, const SGGRPosition &center, const SGGRLimits &limits, float angle, float scale, const SGGRPosition &size) __asm__("FUN_092d4ae4");
-    void setTransform(CGGRTransform &transform, float angle, const SGGRPosition &center, float scale, const SGGRPosition &size) __asm__("FUN_092d3038");
+    void setTransform(int, const SGGRPoint &center, const SGGRLimits &limits, float scale, float angle, int coordinateSystem) __asm__("FUN_092d4ae4");
+    void setTransform(CGGRTransform &transform, float scale, const SGGRPoint &center, float angle, int coordinateSystem) __asm__("FUN_092d3038");
     void setHighlighted(int isHighlighted) __asm__("FUN_092d5410");
     void capture() __asm__("FUN_092d4b74");
     int finish(int *result) __asm__("FUN_092d36bc");
     CGGRTile *tile(int index) __asm__("FUN_092d5154");
-    CGGRTile *createTile(const SGGRPosition &center, const SGGRLimits &limits, float angle, float scale, int isNew, const SGGRTileInfo *info, const SGGRPosition &size)
+    CGGRTile *createTile(const SGGRPoint &center, const SGGRLimits &limits, float scale, float angle, int isNew, const SGGRTileInfo *info, int coordinateSystem)
         __asm__("FUN_092d5c4c");
     void setMapType(const unsigned &type) __asm__("FUN_092d2dc0");
     CGGRTextureImage *createTexture(int width, int height, int hasAlpha, const void *pixels) __asm__("FUN_092d8740");

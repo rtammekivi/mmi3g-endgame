@@ -81,7 +81,7 @@ void CGGROpenGL::drawBitmap(const CGGRImage *image, const SGGRPosition &position
         m_surface.drawImage(m_size, image, SGGRRect(position, SGGRPosition(width, height)), SGGRPosition(x, y), *(const SGGRColor *)m_renderer->scale(), 1);
 }
 
-void CGGROpenGL::setTransform(int, const SGGRPosition &center, const SGGRLimits &limits, float angle, float scale, const SGGRPosition &size)
+void CGGROpenGL::setTransform(int, const SGGRPoint &center, const SGGRLimits &limits, float scale, float angle, int coordinateSystem)
 {
     beginTransform();
     if (!m_tile) {
@@ -89,7 +89,7 @@ void CGGROpenGL::setTransform(int, const SGGRPosition &center, const SGGRLimits 
         return;
     }
     CGGRTransform transform;
-    setTransform(transform, angle, center, scale, size);
+    setTransform(transform, scale, center, angle, coordinateSystem);
     m_tile->setTransform(transform, limits);
 }
 
@@ -102,16 +102,15 @@ void CGGROpenGL::setHighlighted(int isHighlighted)
     }
 }
 
-CGGRTile *CGGROpenGL::createTile(const SGGRPosition &center, const SGGRLimits &limits, float angle, float scale, int isNew, const SGGRTileInfo *info, const SGGRPosition &size)
+CGGRTile *CGGROpenGL::createTile(const SGGRPoint &center, const SGGRLimits &limits, float scale, float angle, int isNew, const SGGRTileInfo *info, int coordinateSystem)
 {
     CGGRLock lock(m_mutex);
     CHBTrace trace(&traceCreateTile);
-    const SGGRPoint &point = (const SGGRPoint &)center;
-    trace.info(textCreateTile, angle, scale, point.x(), point.y());
+    trace.info(textCreateTile, scale, angle, center.x(), center.y());
     if (m_tile)
         hbAssertFailed(681, fileCGGROpenGL);
     CGGRTransform transform;
-    setTransform(transform, angle, center, scale, size);
+    setTransform(transform, scale, center, angle, coordinateSystem);
     m_tile = new CGGRTile(this, transform, limits, info);
     m_tileCount++;
     m_tiles.insertSorted(m_tile);
