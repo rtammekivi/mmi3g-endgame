@@ -5537,9 +5537,6 @@ Differences are the number of instructions of the best draft that differ. The fl
 - `09299018` (`CGMapNameTopTargetTMC` constructor): only the stores of `m_80` and `m_style` are swapped, with `m_id`,
   `m_faceScale`, the face anchor, `m_index`, `m_80`, `m_style` assigned in the body. Ruled out: all orders of the
   body, the anchor by constructor, `set()` or chained assignment, member initialisers.
-- `0929dcfc` (`CGMapNameIcon::set`): only the first loads of the source are ordered differently (`globalLow`,
-  `globalHigh` before the priority). `init` in `CGMapNameIcon.h` has the argument order that comes closest; all orders
-  were tried.
 - `0929e3ac` (`isSame`), `0929e49e` (`isElement`): the operands of the element comparison are swapped (`cmp/eq r1,r7`,
   ours `cmp/eq r7,r1`). Ruled out: both operand orders, by-reference helpers, casts, `^`, `-`, `?:`, nested tests.
 - `092917f0` (`CGMapNameStreetSign`, is a place free): everything matches except the two `isFree = 0` exits of the sign loops, which the
@@ -5562,7 +5559,7 @@ Differences are the number of instructions of the best draft that differ. The fl
   match the other `release` functions) 12 differ. Ruled out: `switch`, `do`/`while (0)`, an inline for the face.
 - `0929bf7c` (`CGMapNameIconContainer::createIcon`): the null check of `new` and the one before the initialisation are
   one test in the original, and `m_state` is 0 by `clrt; movt`. Ruled out: early returns, assignment in the condition,
-  a second local; the statement order of `init` is as open as in `0929dcfc`.
+  a second local.
 - `0929496c` (`CGMapNameLine::releaseImages`): the letter index and the address of the centre point swap `r11` and
   `r12`, and the test of the target fills its delay slot in the original. Ruled out: index types and scopes, a named
   target or rectangle, the centre built by `set()`, assignment or locals, `goto` and `continue` exits.
