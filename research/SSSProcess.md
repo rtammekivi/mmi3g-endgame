@@ -203,7 +203,10 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   inlined helper (`stts == 0 || code == 0` gives 1, type not 2 gives 2, else `Svox_AddDecoder`). ce2 hoists `ret = 1` of
   both failed checks above their branches and postreload drops the second as redundant; the firmware keeps it. Tried:
   `else if` arms, `ret = 1` before the call, an early `goto`, both checks joined with `||`, `ret == 0` guards, the count
-  query in an inline helper with its own result.
+  query in an inline helper with its own result, the `stts != 0` arm first with `ret = 1` in the else (ce2 hoists it
+  as IF-CASE-2), `ret = 1` ahead of `stts != 0 && ...`, `int ret = 1` (344). postreload's cselib forgets r8 only at a
+  code label, so the firmware had a label between the `stts` branch and the count call, or its first `mov #1,r8` was
+  not hoisted and dbr took it from the branch target; joined with `||` neither set is hoisted (344).
 - `080e6b40` (builds the path of a memory-mapped file from a directory and a file name and probes it with `fopen`;
   size 528 against 516). Structure: `volatile int ret = 3`, an `else if` chain of `CDispatcher_SendError2Router` for
   the missing arguments, both lengths, `malloc`, `strcpy`, then four `strcat` arms on whether the directory ends and
