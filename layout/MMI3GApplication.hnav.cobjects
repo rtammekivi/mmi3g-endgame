@@ -10895,3 +10895,4 @@ split src/MMI3GApplication/nav/countrySide.c
 split src/MMI3GApplication/nav/mmi_most_devseg.c
 split src/MMI3GApplication/nav/mmi_most_diskinfo.c
 split src/MMI3GApplication/nav/mostCountryChange.c
+split src/MMI3GApplication/nav/mmi_most_triggercmd.c
