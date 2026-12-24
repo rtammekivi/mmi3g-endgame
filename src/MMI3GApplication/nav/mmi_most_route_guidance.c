@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -std=gnu99 -Os -fdelayed-branch -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/nav -Isrc/MMI3GApplication/tmc */
-/* asmtree-syms: __movstrSI12_i4=0x0804d180 memset=0x0804b7cc strcpy=0x08048cd0 strtol=0x0804a400 */
+/* asmtree-syms: __movstrSI12_i4=0x0804d180 memset=0x0804b7cc memcpy=0x08049910 strcpy=0x08048cd0 strtol=0x0804a400 */
 #include "mmiMostOrder.h"
 
 typedef struct SMostStart {
@@ -75,6 +75,24 @@ typedef struct SMostSegment {
     char m_text[128];
 } SMostSegment;
 
+typedef struct SMostLinesOrder {
+    int m_handle;
+    int m_kinds[40];
+    int m_amount;
+    int m_first;
+    int m_172[3];
+} SMostLinesOrder;
+
+typedef struct SMostLines {
+    int m_id;
+    int m_type;
+    int m_handle;
+    SMostTextList m_texts;
+    int m_first;
+    int m_amount;
+    int m_924[4];
+} SMostLines;
+
 typedef struct SMostDetailPage SMostDetailPage;
 
 typedef struct SNavConfiguration {
@@ -113,6 +131,11 @@ extern const char s_updatePage[] __asm__("s_09a21c80");
 extern const char s_watchPage[] __asm__("s_09a21c8c");
 extern const char s_line[] __asm__("s_09a21c9c");
 extern const char s_full[] __asm__("s_09a21d0c");
+extern const char s_lines[] __asm__("s_09a21d24");
+extern const char s_lineIndex[] __asm__("s_09a21db4");
+extern const char s_number[] __asm__("s_09a21dc4");
+extern const char s_separator[] __asm__("s_09a21dc8");
+extern const char s_lineName[] __asm__("s_09a21dcc");
 extern const char s_status[] __asm__("s_09a21d38");
 extern const char s_owner[] __asm__("s_09a21ddc");
 extern const char s_noDestination[] __asm__("s_09a21de4");
@@ -171,9 +194,13 @@ extern const char s_startWhileRunning[] __asm__("s_09a22758");
 extern const char s_startWhileStopping[] __asm__("s_09a2278c");
 extern const char s_newHandle[] __asm__("s_09a227b8");
 extern const char s_secondStart[] __asm__("s_09a227ec");
+extern const char s_stateChange[] __asm__("s_09a22818");
+extern const char s_changeIgnored[] __asm__("s_09a2285c");
+extern const char s_changeHandled[] __asm__("s_09a2289c");
 extern const SMostDetailPage detailPage __asm__("s_09a22c0c");
 extern const SNavConfiguration navConfiguration __asm__("d_098749ac");
 
+void *memcpy(void *target, const void *source, unsigned size);
 void *memset(void *target, int value, unsigned size);
 char *strcpy(char *target, const char *source);
 long strtol(const char *text, char **end, int base);
@@ -198,6 +225,13 @@ void startGuidance(unsigned short handle, unsigned char segment, unsigned short 
 unsigned takeChanges(short *added, short *removed, short *unread) __asm__("FUN_08ed2c64");
 int getRouteLineRange(short *count, short *first) __asm__("FUN_08ed2080");
 void mostSendAnswer(SMostOwner *owner, int first, int second) __asm__("FUN_08ef6298");
+void *createNameTable(int type, int size) __asm__("FUN_08edb474");
+short stepRouteLine(short line, int step) __asm__("FUN_08ed20bc");
+int getRouteLine(short line, int *distance, short *flags) __asm__("FUN_08ed2cb0");
+int getRouteLineName(short line, char *text, void *table, int size, int a, int b, int c, const char *separator, int d, int e,
+    const char *unknown) __asm__("FUN_08ed2d3c");
+int formatText(char *buffer, unsigned size, const char *format, ...) __asm__("FUN_08e85840");
+int setUserState(int state) __asm__("FUN_08ef9fa0");
 int readBasket(int basket, void *data, unsigned size) __asm__("FUN_08e82bdc");
 int getBasketCounter(int basket) __asm__("FUN_08e82c70");
 int navigationState(void) __asm__("FUN_082b9448");
@@ -236,6 +270,7 @@ int mostSetJam(SMostOwner *owner, SMostRoute *route, int length) __asm__("FUN_09
 int mostSendRouteInfo(SMostOwner *owner) __asm__("FUN_0939a940");
 int mostInitRoute(SMostOwner *owner, SMostEvent *event, int isNew) __asm__("FUN_0939aa8c");
 int mostUpdateRouteInfo(SMostOwner *owner, SMostEvent *event) __asm__("FUN_0939ab5c");
+int mostSendRouteLines(SMostOwner *owner) __asm__("FUN_0939ac8c");
 int mostOnJobsReady(SMostOwner *owner, SMostEvent *event, SMostEvent *answer) __asm__("FUN_0939b01c");
 int mostLoadDestination(SMostOwner *owner, SMostEvent *event) __asm__("FUN_0939b16c");
 int mostOnStartSegment(SMostOwner *owner, SMostEvent *event, SMostEvent *answer) __asm__("FUN_0939b220");
@@ -251,6 +286,7 @@ int mostOnKillRoute(SMostOwner *owner, SMostEvent *event) __asm__("FUN_0939d098"
 int mostCheckStop(SMostOwner *owner, SMostEvent *event) __asm__("FUN_0939d1c4");
 int mostOnNewTrip(SMostOwner *owner) __asm__("FUN_0939d240");
 int mostRestartGuidance(SMostOwner *owner, SMostEvent *event) __asm__("FUN_0939d2bc");
+int mostOnStateChange(SMostOwner *owner) __asm__("FUN_0939d3c4");
 
 static inline int isInformationChanged(unsigned changes)
 {
@@ -970,4 +1006,19 @@ int mostRestartGuidance(SMostOwner *owner, SMostEvent *event)
     mostSendResult(owner);
     mostSendAnswer(owner, 128, 1);
     return 0;
+}
+
+int mostOnStateChange(SMostOwner *owner)
+{
+    if (!owner)
+        assertFailed(s_owner, s_file, 0, 2660);
+    navTrace(&mostInfo, s_stateChange, owner->m_context->m_order->m_values[0]);
+    if (owner->m_context->m_order->m_values[0] == 2 && owner->m_context->m_nextState == 2) {
+        navTrace(&mostInfo, s_changeIgnored);
+        setUserState(2);
+        mostSetState(owner, owner->m_context->m_order->m_id, 2, 0);
+        return 0;
+    }
+    navTrace(&mostInfo, s_changeHandled);
+    return 1;
 }
