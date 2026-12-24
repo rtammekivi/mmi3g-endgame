@@ -12072,3 +12072,12 @@ argument, so its prototype has one parameter more than assumed.
 
 A stack pop before an assignment that follows the call in the source: do that assignment ahead of the call.
 A struct local that needs its slot ahead of address-taken scalars: declare it `volatile` and cast at its uses.
+
+Error exits of an inlined function that load `-1`, branch to one common `tst` and are not threaded to the caller's failure
+path: the inline function returns `short`.
+
+A trace call takes more arguments than it seems to when a value already sits in its argument register: a pseudo in `r6` or
+`r7` with lower registers free, or an argument on the stack while `r7` looks unused.
+
+`bt.s` over a `bra` at the end of a loop where the original has one `bf.s`: the length estimate counts every `;` and newline of
+an `asm` as one more insn. Drop the trailing `;` or an empty `asm` in the loop.
