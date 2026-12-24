@@ -74,7 +74,7 @@ extern void vgiStrokeBegin(VGIStroker *c, VGIPair a, VGIPair p1, VGIPair p2, VGI
 extern void vgiStrokeFlush(VGIStroker *c, int n);
 extern void vgiQuadWalk(VGIStroker *c, VGIPair o, VGIPair a, VGIPair b, int depth);
 extern void vgiStrokeJoin(VGIStroker *c, VGIPair n);
-extern void vgiStrokeJoinEnd(VGIStroker *c) __asm__("FUN_0003d904");
+extern void vgiStrokeJoinEnd(VGIStroker *c);
 
 static __inline__ VGIPair vgiPairSub(VGIPair a, VGIPair b)
 {
