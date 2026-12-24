@@ -91,6 +91,10 @@ template <> SG25DInstanceGroup &CG25DInstanceGroups::operator[](int index);
 template <> void CG25DInstanceGroups::resize(int count, const SG25DInstanceGroup &fill);
 template <> CHBList<int>::~CHBList();
 
+struct CGTextureTile;
+struct CGTileArea;
+struct CGTilePoint;
+
 class CG25DTileCache {
 public:
     ~CG25DTileCache();
@@ -99,6 +103,9 @@ public:
     void allocate() __asm__("FUN_0932425c");
     void release() __asm__("FUN_09323cc8");
     int tileSize() const __asm__("FUN_09323a20");
+    int borderSize() const __asm__("FUN_093234e8");
+    CGTileArea viewArea() const __asm__("FUN_09323a30");
+    const CGTextureTile &tile(const CGTilePoint &tile) const __asm__("FUN_093244f0");
     void setTileSize(const CScreenPoint &size) __asm__("FUN_093232cc");
     void invalidate() __asm__("FUN_09323f20");
     int update(CG25DBuffers *buffers, float zoom, const CScreenPoint *corners, const CScreenPoint *textureCorners, const CScreenPoint &position, const CScreenPoint &size, int &tileCount, int isForced, int fontCache, float minimumScale, int flags, int markers, int tileKind) __asm__("FUN_09325128");
@@ -133,6 +140,7 @@ public:
     void drawLight() __asm__("FUN_0930d264");
     void visibleArea(CHBList<SGVisibleCorner> &corners, int &scale, const CGGlobeCamera &camera) const __asm__("FUN_093106b0");
     void renderTextures() __asm__("FUN_093103e4");
+    void drawTextures() __asm__("FUN_0930c71c");
     void drawTexturedFaces() __asm__("FUN_0931003c");
     int render(CGGRTile *const *tiles, unsigned count, const CGGlobeCamera *camera, int, int isForced, SGGlobeStyles *styles) __asm__("FUN_09311080");
     int setCamera(const CGGlobeCamera *camera) __asm__("FUN_0930e7d4");
