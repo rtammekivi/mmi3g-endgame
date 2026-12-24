@@ -5613,7 +5613,13 @@ Differences are the number of instructions of the best draft that differ. The fl
   order of the reader copy among the zero stores.
 
 - `09250bbc` (`CGdbRouteTileElements::hasGap`): 2 lines, the last test is `bf` to the shared return with `mov #0,r0` after it, ours
-  `bt.s` with `mov #1,r0` in the slot. Ruled out: `?:`, nested ifs, inline helpers.
+  `bt.s` with `mov #0,r0` in the slot and `mov #1,r0` behind. Body: `m_linesOffset && index + 1 < m_numberOfLines`, the line and
+  the next one, `line->getEnd() < next->m_first` returns 1, either line without points returns 0, then `getPoint(line->m_firstPoint
+  + line->m_to - 1, ...)`, `getPoint(next->m_firstPoint, ...)` and the two points compared. The firmware's `bf` has no slot because
+  reorg looked at the branch target first and found its `mov #1,r0` already done by the slot of the x test; ours looks at the
+  fall-through first, so the y test is predicted the other way. Ruled out: `?:`, nested ifs, `==` and `!=` helpers with one or two
+  returns, a result preset to 1 or 0, an `else` chain with one result variable, early returns throughout, mixes of constant and
+  variable returns.
 - `09251d10` (`CGdbTileGeometry::findNearestNode`): 10 of 486; the clamp's low value sits in `r3` instead of `r2` and one store
   moves. Ruled out: min/max helpers by value and by reference, `?:` clamps.
 
