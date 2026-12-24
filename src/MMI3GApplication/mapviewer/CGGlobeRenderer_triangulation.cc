@@ -24,20 +24,20 @@ enum { SplitTriangulation = 0x40 };
 
 inline void CGGlobeRenderer::bindBuffer()
 {
-    if (m_hasBuffer && m_bufferData)
+    if (m_hasBuffer && m_hasBufferObjects)
         glBindBufferOES(GL_ARRAY_BUFFER, m_buffer);
 }
 
 inline void CGGlobeRenderer::unbindBuffer()
 {
-    if (m_hasBuffer && m_bufferData)
+    if (m_hasBuffer && m_hasBufferObjects)
         glBindBufferOES(GL_ARRAY_BUFFER, 0);
 }
 
 inline void CGGlobeRenderer::upload(SGGlobeTile *tile)
 {
     if (tile && m_hasBuffer && tile->hasVertices() && tile->m_vertexCount) {
-        if (m_bufferData)
+        if (m_hasBufferObjects)
             glBufferSubDataOES(GL_ARRAY_BUFFER, tile->m_vertexOffset * 4, tile->m_vertexCount * 32, tile->m_vertices);
         if (--tile->m_state == 0)
             tile->setFlags(SGGlobeTile::Uploaded);

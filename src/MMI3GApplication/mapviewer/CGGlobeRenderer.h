@@ -697,9 +697,11 @@ private:
 class CGGlobeLabels {
 public:
     ~CGGlobeLabels();
+    int count() const { return m_count; }
 
 private:
-    int m_0[4];
+    int m_count;
+    int m_4[3];
 };
 
 class CGGlobeTileList {
@@ -814,6 +816,8 @@ public:
     void upload(SGGlobeTile *tile);
     void drawModels() __asm__("FUN_092e38ec");
     void prepareSurface() __asm__("FUN_092e07e4");
+    void createTiles() __asm__("FUN_092e3180");
+    void wakeup() __asm__("FUN_092e3614");
     void createTextures() __asm__("FUN_092e2564");
     void releaseTextures() __asm__("FUN_092e28c4");
     void deleteTextures() __asm__("FUN_092e2804");
@@ -862,7 +866,7 @@ private:
     unsigned m_buffer;
     int m_isTriangulated;
     int m_7740;
-    int m_bufferData;
+    int m_hasBufferObjects;
     int m_7748[2];
     SGGlobeTarget m_target;
     int m_7788[30];

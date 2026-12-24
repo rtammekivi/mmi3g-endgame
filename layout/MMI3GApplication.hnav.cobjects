@@ -10954,3 +10954,4 @@ split src/MMI3GApplication/mapviewer/CG3DBrunnel_routeList.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnelSegment_prepare.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_light.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_triangulation.cc
+split src/MMI3GApplication/mapviewer/CGGlobeRenderer_wakeup.cc
