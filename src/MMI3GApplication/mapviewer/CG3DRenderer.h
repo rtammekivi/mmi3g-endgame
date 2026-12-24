@@ -490,6 +490,8 @@ public:
     void visibleArea(CHBList<SGVisibleCorner> &corners, int &scale, const CG3DCamera &camera, float stretch) __asm__("FUN_092ff2c0");
     void doNaming(CGGlobeBuffer *tiles, int count, const SGGlobePoint &offset, unsigned zoom, int isQuickDraw, const SG3DNamingRequest &request,
         const CGGlobeCamera &camera, int textureSize, int listener, int isShared) __asm__("FUN_09304274");
+    void render(const SGGlobeHeightArea &area, unsigned count, CGGRTile *const *tiles, const CGGlobeCamera *camera, unsigned changes)
+        __asm__("FUN_09304784");
     void drawTerrain() __asm__("FUN_092f7fc4");
     void doTriangulation(const CG3DTilePointers &tiles, int isFast) __asm__("FUN_092ffa20");
     int makeDummyDrawArrays(SG3DTile *tile, int isCoarse) __asm__("FUN_092f7b28");
@@ -497,6 +499,8 @@ public:
     int drawTexturedFaces(const SGFaceCenter &center, float radius, float depth) __asm__("FUN_092fb9c8");
 
 private:
+    int isNaming() const { return const_cast<const volatile int &>(m_4524); }
+
     CGGlobeSurfaces m_surfaces;
     CG3DTextureIds m_ids;
     SGGlobePixelRect m_textureArea;
@@ -548,7 +552,7 @@ private:
     int m_buffered;
     unsigned m_4420;
     CG3DIndices m_indices;
-    int m_4428;
+    CGGlobeBuffer *m_4428;
     int m_4432;
     float m_heightFactor;
     int m_isStreamed;
