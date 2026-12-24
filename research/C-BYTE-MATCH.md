@@ -11592,6 +11592,8 @@ the arguments does: when only that order differs, move the float ones in the pro
 - **One register swap between two variables of nearly equal priority** (`floor_log2(refs) * refs / life`): separate
   `else if` arms that each assign the flag give it more references than `a || b`, and crossjumping hides the difference.
   Moving an unrelated statement into or out of the shorter life also turns it.
+  So does the parameter order of an inlined helper: the arguments are copied in that order, and one passed later lives
+  one instruction longer (`Tag_Build`).
 - **A loop counter zeroed before a test that stands ahead of the loop** (`mov #0,r0` in the delay slot of the test): write
   `j = 0;` before the test and `for (; j < n; j++)`. It takes r0 from the operands of the test and shifts the reload
   registers of everything after it (`Spellm_UpdateList`).

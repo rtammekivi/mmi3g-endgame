@@ -437,8 +437,4 @@ live length` from a `-dl -dg` dump.
   out: about 25 forms of the zeroes around it, declaration and statement orders.
 - `SpeakerStats_Adapt` (`0810bd30`): size right, registers differ (554 aligned). The original has the offset pointer in
   r11, `score`, `ret` and the line pointer in r12, the shift in r7 (ours r5) and the line in r6.
-- `Tag_Build` (`08111018`): 3 halfwords, size right. With `to = range & 0xff` before the first weight is read, only r9 and
-  r10 are swapped (`tag` priority 0.3717, `score` 0.3750: one instruction less in the life of `tag` is enough); with it
-  after, the registers are right and that `extu.b` is scheduled 1 to 3 instructions late. Ruled out: forms of the weight
-  loop, a score helper, separate variables for the early returns, `from`/`to` types.
 - `080d5784` (14712 bytes, spell matcher): untried.
