@@ -61,11 +61,35 @@ typedef struct SMostOrder {
         };
         char m_data[1240];
         struct {
+            char m_1232[1232];
+            int m_tracking;
+        };
+        struct {
             int m_unused;
             SMostLocation m_location;
         };
     };
 } SMostOrder;
+
+typedef struct SMostVersion {
+    int m_type;
+    char m_major[16];
+    char m_full[16];
+    int m_flags;
+} SMostVersion;
+
+typedef struct SMostVersions {
+    char m_disc[128];
+    char m_updateDisc[128];
+    SMostVersion m_map;
+    SMostVersion m_navigation;
+    SMostVersion m_unit;
+    SMostVersion m_modem;
+    SMostVersion m_update;
+    char m_456[116];
+    int m_572;
+    int m_isUpdate;
+} SMostVersions;
 
 typedef struct SMostContext {
     int m_0;
@@ -92,9 +116,11 @@ typedef struct SMostContext {
     int m_9380;
     int m_diskState;
     int m_diskValue;
-    char m_9392[296];
-    char m_9688[40];
-    char m_9728[404];
+    SMostVersions m_versions;
+    SMostVersion m_oldNavigation;
+    SMostVersion m_oldMap;
+    SMostVersion m_oldUpdate;
+    char m_10092[40];
     void *m_updates;
     void *m_results;
     void *m_requests;
