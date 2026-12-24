@@ -342,7 +342,6 @@ Tenth pass: matched vgiTexelRow, vgiPointBisect and hgPatchField. Parked (tried,
 Eleventh pass (sweep; each entry one draft plus at most two shape changes, no match):
 
 - 0x42190 (long long to float bits with exponent: sign, negate through `negc`, clz ladder, shift split on the 31 test): ours folds the 64-bit abs and the sign copy into other registers (`mov r4,r9` first, `or` on a zero pair); a branch on `hi < 0` form is closer but still copies the pair
-- 0x432fc (texel fetch with wrap modes `0x1d00`-`0x1d02`, border colour copied to a return buffer, `vgiPixelColor`): 259 against 264, the original builds the border in the frame before loading the constants
 
 Twelfth pass: matched vguAppend (`0x3df40`). Retried and parked (draft compiled; the original keeps pair locals and out structs in the frame, ours promotes them) or untried before, now drafted (compiled, not matching):
 

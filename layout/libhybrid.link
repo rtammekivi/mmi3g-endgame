@@ -407,6 +407,7 @@ object hgfloor .text 0004306c 000430c4
 object hgprogramrun .text 000430c4 000431d4
 object vgfont .text 000431d4 00043290
 object vgpixelcolor .text 00043290 000432fc
+object vgtexelpoint .text 000432fc 0004350c
 object vgtexelwrap .text 00043af0 00043c2c
 object vgtexelmip .text 00043c2c 00043cec
 object texelrow .text 000448d0 0004499c
