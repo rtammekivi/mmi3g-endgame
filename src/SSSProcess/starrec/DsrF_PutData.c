@@ -48,7 +48,7 @@ int Srec_GetWordCount(void *srec) __asm__("FUN_080bf4e0");
 int Srec_GetWordType(void *srec, int word) __asm__("FUN_080c0034");
 int Srec_SetStage(void *srec, int stage, unsigned short size, void *data) __asm__("FUN_080c0790");
 int Srec_ProcessFrame(void *srec, int type, int mode, int word) __asm__("FUN_080b7b50");
-int DsrF_GetWords(int handle, unsigned short **words) __asm__("FUN_080adb3c");
+int DsrF_GetEvent(int handle, unsigned short **words) __asm__("FUN_080adb3c");
 int DsrF_PutData(int handle, unsigned int type, void *data) __asm__("FUN_080b03dc");
 
 static inline int DsrF_SetText(struct Parser *parser, struct DsrText *text, void *srec, char *message)
@@ -169,7 +169,7 @@ static inline int DsrF_SetData(int handle, unsigned int type, struct DsrData *da
         }
         config = DSR_handles[handle]->config;
         if (config->notify != 0) {
-            ret = DsrF_GetWords(handle, &words);
+            ret = DsrF_GetEvent(handle, &words);
             if (ret == 0) {
                 count = *words;
                 if (config->nwords != count && count != 0) {

@@ -880,6 +880,7 @@
 080ad894 src/SSSProcess/starrec/DsrF_AbortRecog.c
 080ad950 src/SSSProcess/starrec/DsrF_SetData.c
 080ada44 src/SSSProcess/starrec/IdNames_Get.c
+080adb3c src/SSSProcess/starrec/DsrF_GetEvent.c
 080ae600 src/SSSProcess/starrec/DsrResult_Get.c
 080ae7e4 src/SSSProcess/starrec/DsrF_UpdateState.c
 080ae968 src/SSSProcess/starrec/DsrF_ProcessData.c
