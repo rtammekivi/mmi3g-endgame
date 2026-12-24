@@ -273,10 +273,15 @@ Facts from the fifth pass:
 
 Parked in the sixth pass:
 
-- `0x46e04` (`hgs` command 5: copy `n` words after a two-word header into a `malloc`ed message): matches under GCC 3.4.4 but
-  for the copy loop: the original counts it down with `mov r9,r5; add #0,r5` (a doloop count with an unfolded `+ 0`) and
-  computes `len` from the copy of `n` (`mov r9,r10`); `unsigned` or `int` counters, `<`, `!=`, `<=`, offset starts and
-  five ways of writing the length did not give the `add #0`.
+- `0x46e04` (`hgs` command 5: copy `n` words after a two-word header into a `malloc`ed message): one instruction off as
+  the first function of `hgscmd.c` (`hgsCmd05(const int *src, unsigned n, int a)`, object range from `0x46e04`). The
+  `mov r9,r5; add #0,r5` is loop reversal of a counter that has no givs (`check_dbra_loop` emits `count = n + 0` with
+  a raw add insn): the copy has a counter and a separate index, `j = 0; for (i = 0; i < n; i++) { m[j + 2] = src[j];
+  j++; }`, `n` unsigned for the `tst` entry test. The second cse pass folds the `+ 0`, so the unit needs
+  `-fno-rerun-cse-after-loop`; the other functions of `hgscmd.c` still match with it. Left: `len = n * 4 + 8` starts
+  with `mov r9,r10` in the original and `mov r5,r10` in ours. That is `cprop-registers` taking the older copy;
+  `-fno-cprop-registers` keeps `r9` but then loses the original's `tst r0,r0` after `malloc`, so the pass ran and did
+  not see `r5` there, as if a basic block started after the parameter moves (the same sign as `0x3eb24`).
 - Not tried: `0x47570` (send with timeout, 64-bit time math).
 
 Seventh pass (`vgchaintake.c`, `vgstrokeedge.c`, `fontfacedestroy.c`, `hgeval.c`, `fontname.c`):
