@@ -12,7 +12,7 @@ int isNameId(int name) __asm__("FUN_08282790");
 
 int initNameCache(SNameCache *cache, char *data, int size, int textSize, int options,
     int (*read)(SNameCache *cache, int name, char *text, int size)) __asm__("FUN_0938ea50");
-void setNameContext(SNameCache *cache, int name, int area, int context, int (*order)(int name)) __asm__("FUN_0938eb40");
+void setNameContext(SNameCache *cache, int name, int area, int (*filter)(int name), int (*order)(int name)) __asm__("FUN_0938eb40");
 char *splitRefinement(char *text, int *length, int *refinementLength) __asm__("FUN_0938f774");
 
 int initNameCache(SNameCache *cache, char *data, int size, int textSize, int options,
@@ -34,7 +34,7 @@ int initNameCache(SNameCache *cache, char *data, int size, int textSize, int opt
     cache->m_data = data;
     cache->m_size = size;
     cache->m_textSize = textSize;
-    cache->m_100 = options;
+    cache->m_options = options;
     cache->m_state = 0;
     cache->m_current = (SNameEntry *)data;
     cache->m_second = (SNameEntry *)(data + entrySize);
@@ -53,7 +53,7 @@ int initNameCache(SNameCache *cache, char *data, int size, int textSize, int opt
     cache->m_56 = 0;
     cache->m_prefix = 0;
     cache->m_64 = 0;
-    cache->m_context = 0;
+    cache->m_filter = 0;
     cache->m_order = 0;
     cache->m_refinement = NoName;
     cache->m_area = -1;
@@ -67,7 +67,7 @@ int initNameCache(SNameCache *cache, char *data, int size, int textSize, int opt
     return 0;
 }
 
-void setNameContext(SNameCache *cache, int name, int area, int context, int (*order)(int name))
+void setNameContext(SNameCache *cache, int name, int area, int (*filter)(int name), int (*order)(int name))
 {
     if (!cache) {
         printDebprotLine(&g_error, g_file, 121, 0);
@@ -76,7 +76,7 @@ void setNameContext(SNameCache *cache, int name, int area, int context, int (*or
     cache->m_text = 0;
     cache->m_name = name;
     cache->m_area = isNameId(name) ? (name & AreaMask) >> AreaShift : area;
-    cache->m_context = context;
+    cache->m_filter = filter;
     cache->m_order = order;
 }
 
