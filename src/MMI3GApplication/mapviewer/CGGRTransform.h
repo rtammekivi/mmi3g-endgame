@@ -9,6 +9,7 @@ double _Sin(double angle, unsigned quadrant) __asm__("FUN_080490c0");
 struct SGGRPoint {
     SGGRPoint() {}
     SGGRPoint(double x, double y) : m_x(x), m_y(y) {}
+    SGGRPoint(const SGGRPoint &other) : m_x(other.m_x), m_y(other.m_y) {}
     SGGRPoint &operator=(const SGGRPoint &other)
     {
         m_x = other.m_x;
@@ -84,6 +85,17 @@ public:
         m_values[1][0] = d;
         m_values[1][1] = e;
         m_values[1][2] = f;
+    }
+    enum LinearPart { Linear };
+    CGGRTransform(const CGGRTransform &other, LinearPart)
+    {
+        memset(m_values, 0, sizeof(m_values));
+        m_values[0][0] = other.m_values[0][0];
+        m_values[0][1] = other.m_values[0][1];
+        m_values[1][0] = other.m_values[1][0];
+        m_values[1][1] = other.m_values[1][1];
+        m_values[0][2] = 0;
+        m_values[1][2] = 0;
     }
     CGGRTransform(const CGGRTransform &other)
     {
