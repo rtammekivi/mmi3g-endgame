@@ -5606,8 +5606,11 @@ Differences are the number of instructions of the best draft that differ. The fl
 - `09250f64` (`readExtra`): only the default case differs (29 lines), registers of the rest count and the addresses.
 - `09252490` (`CGdbTmcRangeReader::next`): 7 lines. The reader address is hoisted either above the list test or into the
   sub-branches; the firmware computes it once per arm.
-- `09253418` (`CGdbContentPointIterator::close`): 9 lines, the
-  order of the reader copy among the zero stores.
+- `09253418` (`CGdbContentPointIterator::close`): 9 lines with `SReader reader = s_noReader; m_reader = reader;` ahead of
+  `m_8 = 0` (draft `nav8f1-925/CGdbContentPointIterator_open.full.cc`): the firmware loads both words there but stores them
+  behind `m_extras = 0`, the function word, then `m_triangleState = 0`, then the offset word. Ruled out: `m_reader = reader`
+  or `m_reader = s_noReader` behind `m_extras` or `m_triangleState` (the loads move down with it, a local kept that long takes
+  `r8`), a `const` local, the two words assigned one by one.
 
 - `09250bbc` (`CGdbRouteTileElements::hasGap`): 2 lines, the last test is `bf` to the shared return with `mov #0,r0` after it, ours
   `bt.s` with `mov #0,r0` in the slot and `mov #1,r0` behind. Body: `m_linesOffset && index + 1 < m_numberOfLines`, the line and
