@@ -14,22 +14,33 @@ public:
     unsigned getCharacterSize(const char *text) const __asm__("FUN_09385b20");
     unsigned getCharacter(const char *text, unsigned size) const __asm__("FUN_09385be4");
 
-    enum { TextAmount = 8, TextSize = 256 };
+    int countCharacters(const char *text, int *reason) __asm__("FUN_09385dd8");
+    int isPair(const char *text, unsigned size, unsigned nextSize, const char *other, unsigned otherSize, unsigned otherNextSize) const __asm__("FUN_09385c40");
 
-    int m_0[1537];
+    enum { TextAmount = 8, TextSize = 256, PairAmount = 4, NoPrefix = 0xffff };
+
+    unsigned char m_rows[TextAmount][2][TextSize];
+    unsigned char m_columns[TextAmount][TextSize];
+    int m_6144;
     int m_lengths[TextAmount];
     char m_6180[TextAmount];
     char m_texts[TextAmount][TextSize];
     int m_8236[TextAmount];
     int m_8268[TextAmount];
-    int m_8300[819];
+    int m_8300[802];
+    unsigned m_pairAmount;
+    unsigned m_pairs[PairAmount][4];
     char m_isExact;
     char m_separator;
-    unsigned m_editCost;
+    char m_wordSeparatorText[2];
+    char m_separatorText[2];
     unsigned m_insertionCost;
-    int m_11588;
+    int m_hasPairs;
     int m_isUtf8;
-    int m_11596[4];
+    unsigned m_gapCost;
+    unsigned m_replaceCost;
+    int m_11604;
+    int m_separatorReason;
     int m_isPrefix;
 };
 
