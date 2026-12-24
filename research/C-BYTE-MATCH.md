@@ -11864,3 +11864,7 @@ Tests of spilled `int` flags that branch one by one where `a && b && c` gives `n
 
 The slots of scalars whose address is taken come after all others; a struct declared ahead of the temporaries comes first.
 A class with a constructor and a plain struct with the same fields can swap their slots.
+
+A stack slot that is not reused by a later object of the same size, with the stores and loads in the order of
+`-fno-strict-aliasing`: the C++ front end never shares the slot of a type with `const` fields. Declare the fields of the
+later object `const`.
