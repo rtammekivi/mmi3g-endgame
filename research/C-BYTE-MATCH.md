@@ -11667,3 +11667,11 @@ test: the call result went into the same variable (`ret = f(); if (ret == 0) ret
   initializers**: the first zero stored to an address-taken local gets its own register, later ones use the next
   zeroed register variable. Order the statements so (`EventElem *e = NULL; int ok = 1; ... empty = 0;`) and keep the
   declaration order for the slots (libscp_core monitorSetMsgEventCb).
+- **Gaps in the line numbers passed to a throw/log macro** (2828, 2840, 2866 with six lines per check) are checks the
+  compiler folded away. Write them back: they cost no code, but each lengthens the cse path (at most 10 jumps), and a
+  constant such as `ret == 0` no longer reaches a loop entry. An unused message must stay a plain literal, an array
+  would be emitted (libscp_core sCDispatcher_InitService).
+- **An inlined helper's local zero takes the register of an earlier result known to be 0**: the original initialized
+  another local first (`SvcDesc *desc = NULL;`), which then holds the shared zero.
+- **A load moved above a store the original keeps in order**: the two accesses have different pointer types and so
+  different alias sets. Give the fields one type (`void *`).
