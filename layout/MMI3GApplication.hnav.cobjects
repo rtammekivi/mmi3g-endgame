@@ -10872,3 +10872,5 @@ split src/MMI3GApplication/mapviewer/CGCityModelRendererBase_render.cc
 split src/MMI3GApplication/mapviewer/CGSceneryTile_meshes.cc
 split src/MMI3GApplication/mapviewer/CGCityTransparentBuildings.cc
 split src/MMI3GApplication/most/HBNalSys.cc
+split src/MMI3GApplication/most/HBNal.cc
+split src/MMI3GApplication/most/HBNalCallbacks.cc
