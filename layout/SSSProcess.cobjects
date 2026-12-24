@@ -1754,6 +1754,7 @@
 0811041c src/SSSProcess/starrec/Grammar_Enable.c
 08110528 src/SSSProcess/DsrPhase_2622.c
 08110540 src/SSSProcess/DsrPhase_2623.c
+08110578 src/SSSProcess/starrec/GrammarList_Select.c
 08110848 src/SSSProcess/DsrPhase_2625.c
 08110924 src/SSSProcess/starrec/Tag_New.c
 08110980 src/SSSProcess/starrec/Tag_Combine.c

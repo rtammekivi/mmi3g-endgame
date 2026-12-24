@@ -275,7 +275,7 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   That needs the `id` store above the `last` store in priority while `last` is stored first; no order of the four
   statements with `score` as `int *` or as the union gives it, `first`/`last` through the union is worse (88).
   Ruled out before: all 576 statement orders of the two arms, the id through a union (94), a `for (;;)` body), `Phones_AddLength` `081026ec` (6 of 136, size right: r1/r2 and the operand order of an
-  add), `GrammarList_Select` `08110578` (6 of 360, size right: r1/r2), `CepstralTransform_Run` `0810b230` (14 aligned,
+  add), `CepstralTransform_Run` `0810b230` (14 aligned,
   size right), `StarRecTree_Reopen` `08101650` (13 aligned, 4 bytes short), `Feat_Compute` `0810e4fc` (25 aligned, 4
   bytes short).
 

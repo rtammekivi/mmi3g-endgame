@@ -11667,3 +11667,9 @@ same offset in one flat struct is loaded through r0.
   const/pure one on none, so the load loses its priority and sched2 places it last. GCC 3.4 marks a function const
   by itself when its body precedes the caller in the same file (a switch returning a size); with one function per
   file, redeclare the callee with `__attribute__((const))` in the caller (`StarRecFile_Verify`).
+- **r1 and r2 exchanged between a product's operand and its constant (`mov.w 400,r1; mul.l r1,r2` for ours
+  `mul.l r2,r1`), nothing else**: local-alloc gives r1 to the operand unless something already holds r1 when it is
+  born, here the address temp of a later array load. An inline helper that takes the loaded values evaluates every
+  load first, so the temp is dead by then; pass the structures and indices instead and read the fields in the
+  helper's expressions, with the divisor's sum as a second local so its adds stay ahead of the multiply
+  (`GrammarList_Select`, `GetMargin(h, g, i, j)`).
