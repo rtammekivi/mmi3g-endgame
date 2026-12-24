@@ -11,6 +11,7 @@ struct CGSceneryMeshes : CHBList<CGSceneryMesh> {
     CGSceneryMeshes();
     ~CGSceneryMeshes();
     void removeAll() { resize(0, CGSceneryMesh()); }
+    void append(const CGSceneryMesh &mesh) { insert(m_count, 1, &mesh); }
 };
 
 template <> const CGSceneryBuffer &CHBList<CGSceneryBuffer>::operator[](int index) const;
@@ -18,6 +19,7 @@ template <> const CGSceneryBuffer &CHBList<CGSceneryBuffer>::operator[](int inde
 struct CGSceneryBuffers : CHBList<CGSceneryBuffer> {
     CGSceneryBuffers();
     ~CGSceneryBuffers();
+    void append(const CGSceneryBuffer &buffer) { insert(m_count, 1, &buffer); }
 };
 
 template <> const CGSceneryBuilding &CHBList<CGSceneryBuilding>::operator[](int index) const;
@@ -25,6 +27,7 @@ template <> const CGSceneryBuilding &CHBList<CGSceneryBuilding>::operator[](int 
 struct CGSceneryBuildings : CHBList<CGSceneryBuilding> {
     CGSceneryBuildings();
     ~CGSceneryBuildings();
+    void append(const CGSceneryBuilding &building) { insert(m_count, 1, &building); }
 };
 
 struct CGSceneryFigure {
@@ -77,6 +80,7 @@ public:
     virtual ~CGSceneryTile();
 
     void clear() __asm__("FUN_0936dc7c");
+    void load(CGSceneryAccessor *accessor, float height) __asm__("FUN_0936f06c");
     void updateHeights(CGSceneryTerrain *terrain) const __asm__("FUN_0936be90");
     void moveBuildingMeshes() __asm__("FUN_0936c548");
     void setScale(const CGSceneryPoint &scale) __asm__("FUN_0936bc84");

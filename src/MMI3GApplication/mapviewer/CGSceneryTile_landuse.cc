@@ -3,6 +3,7 @@
 #define CHBLIST_CTOR_OUT_OF_LINE
 #include "CGSceneryTile.h"
 #include "CGSceneryAccessor.h"
+#include "CGSceneryLevels.h"
 #include "CGSceneryTileLists.h"
 #include "CHBTrace.h"
 
@@ -15,14 +16,7 @@ extern const char loadingLanduse[] __asm__("s_09a185fc");
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 
-extern template class CHBList<int>;
 extern template class CHBList<CGSceneryImage>;
-
-struct CGSceneryLevels : CHBList<int> {
-    CGSceneryLevels();
-    ~CGSceneryLevels();
-    void append(int level) { insert(m_count, 1, &level); }
-};
 
 void CGSceneryTile::collectLanduse(CGSceneryAccessor *const accessor, CGSceneryMaterialIndex *materials, CGSceneryMeshes *const meshes)
 {

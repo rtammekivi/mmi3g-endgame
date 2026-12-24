@@ -11221,3 +11221,4 @@ split src/MMI3GApplication/mapviewer/CGGRFramebufferBackend_smoothLine.cc
 split src/MMI3GApplication/mapviewer/CGGRFramebufferBackend_smoothStippledLine.cc
 split src/MMI3GApplication/mapviewer/CGGRFramebufferBackend_smoothLineFloat.cc
 split src/MMI3GApplication/mapviewer/CGGRFramebufferBackend_smoothStippledLineFloat.cc
+split src/MMI3GApplication/mapviewer/CGSceneryTile_load.cc

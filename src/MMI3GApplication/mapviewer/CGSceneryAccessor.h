@@ -16,6 +16,12 @@ struct CGSceneryLanduse {
     int m_type;
 };
 
+struct CGSceneryBuildingInfo {
+    unsigned long long m_id;
+    unsigned char m_levels;
+    unsigned char m_alternateLevels;
+};
+
 class CGSceneryShapeReader {
 public:
     virtual ~CGSceneryShapeReader();
@@ -38,11 +44,11 @@ public:
     virtual void v12();
     virtual void v13();
     virtual void v14();
-    virtual void v15();
-    virtual void v16();
-    virtual void v17();
+    virtual unsigned getBuildingCount();
+    virtual void getBuilding(unsigned index, CGSceneryBuildingInfo &building);
+    virtual unsigned getPartCount(unsigned index);
     virtual void v18();
-    virtual void v19();
+    virtual int openPart(unsigned index, unsigned part, int level, CGSceneryShapeReader **reader);
     virtual void v20();
     virtual void v21();
     virtual void v22();
