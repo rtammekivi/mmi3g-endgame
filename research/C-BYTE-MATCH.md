@@ -11614,3 +11614,24 @@ destructor inlines the call once per exit, `int isDone = 0; ... if (!isDone && p
 
 An add pair `add #112,rN; add #28,rN` ahead of a float load is an accessor of a member object (`info->view().scale()`); the
 same offset in one flat struct is loaded through r0.
+## Large functions with inlined helpers (GCC 3.4 `-Os`, SSSProcess)
+
+- **Error tails that stay separate although they are identical**: a function with more than 100 jumps to its end is not
+  crossjumped (`max-crossjump-edges`). Below that, the order in an error arm (`err = 6; ok = 0;` or the reverse) decides
+  which tail it is merged with.
+- **Only the zero stores rotate**: a local set to 0 and declared first (`int stop = 0`) supplies the zero register for the
+  stores after it. Moving that one declaration can fix hundreds of differences.
+- **One register swap between two variables of nearly equal priority** (`floor_log2(refs) * refs / life`): separate
+  `else if` arms that each assign the flag give it more references than `a || b`, and crossjumping hides the difference.
+  Moving an unrelated statement into or out of the shorter life also turns it.
+  So does the parameter order of an inlined helper: the arguments are copied in that order, and one passed later lives
+  one instruction longer (`Tag_Build`).
+- **A loop counter zeroed before a test that stands ahead of the loop** (`mov #0,r0` in the delay slot of the test): write
+  `j = 0;` before the test and `for (; j < n; j++)`. It takes r0 from the operands of the test and shifts the reload
+  registers of everything after it (`Spellm_UpdateList`).
+- **A delay slot filled from the branch target where ours takes the fallthrough**: the branch is predicted taken.
+  `__builtin_expect(x, 0)` on that test alone reproduces it.
+- `for (;;) { if (error) return 0; ... }` keeps the test at the loop head; a table walked by index has no copied loop
+  header, one walked by pointer has.
+- **Declaration and statement orders can be searched**: hill-climb over swaps of neighbouring lines with the differing
+  halfwords as cost. It settles spill slots and zero stores, not register priorities.

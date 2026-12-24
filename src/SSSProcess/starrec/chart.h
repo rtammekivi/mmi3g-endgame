@@ -100,6 +100,9 @@ struct GrammarInfo {
     int f20[5];
     int firstSymbol;
     int lastSymbol;
+    int emptySymbol;
+    int f52[2];
+    const unsigned int *actions;
 };
 
 struct Chart {

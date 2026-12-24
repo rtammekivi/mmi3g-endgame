@@ -396,8 +396,8 @@ live length` from a `-dl -dg` dump.
   through r0-r2, which turns the reload rotation everywhere; the pronunciation loop ends `mov.l; bra test; tst` where ours
   has the load in the slot. Ruled out: for/while/do forms, volatile, a separate loop variable (closest), types of the mask.
 - `DsrParam_ParseValuesV` (`080a9b4c`): 2 halfwords, size right. After the second lookup the original has `mov #0,r7;
-  cmp/pz r8`, ours the two swapped. Ruled out: declaration order, types of flag, type and value, forms of the sign test,
-  do-while(0), an inner scope.
+  cmp/pz r8`, ours the two swapped. Ruled out: declaration and statement order, types of flag, type and value, forms
+  of the sign test, do-while(0), an inner scope.
 - `StarRecTree_Remove` (`08101af4`): 14 halfwords, size right, only the loop that renumbers the free links (`0810205c`):
   the original holds `i + 1` in r1 and the link pointer in r2, ours r11/r0 and r1. Ruled out: own variable, sharing it
   with every other index, `links[i].next` as successor, do-while, pointer local.
@@ -412,8 +412,9 @@ live length` from a `-dl -dg` dump.
 - `LexFind_Open` (`081067b8`): 2 halfwords, size right. In the fill loop the original stores `nlayers` before the
   `last > 0` test, ours after it. Ruled out: alias types of the store, a layer pointer local, `layers[nlayers++]`, types
   of `last` and `nlayers`, forms of the exit test.
-- `SPMMatch_WriteSML` (`0807ca00`): 6 halfwords, size right. In the second inlined helper sched2 places the zero stores of
-  `column` and `language` in another order. Ruled out: declaration orders, pointer types of the string locals.
+- `SPMMatch_WriteSML` (`0807ca00`): 3 halfwords, size right, with the second inlined helper declaring `i, lines, list,
+  column, columns, language, io, region`. The zero stores there go to slots 80, 56, 60 in the original. Ruled out: about
+  2000 declaration orders, statement orders, helper parameter orders, pointer types of the string locals.
 - `Svox_LoadLingware` (`080e1b48`): 31 aligned, 8 bytes short. `value = 0` of the numeric id is built in r0, ours r1 (load
   and reload case); in the reload arm the original reads `player->pool` through the outer `player` and keeps the
   `item == 0` test cse drops in ours. Ruled out: types of `value`, shared parse helpers, a zero passed as parameter,
@@ -424,3 +425,17 @@ live length` from a `-dl -dg` dump.
   0.364, has to fall below the row's 0.329); the first row's rule index is in r4, ours r5. Needs `short f66; int f68;` in
   `spellm.h`. Ruled out: indexing the first row through the row pointer, `MIN` against written-out arms, the order of the
   statements at the head of the row loop.
+- `MatcherGetResult` (`0807d9cc`, inlines the text and TEF store helpers): size right (6184), main body and text helpers
+  match. In the two TEF helpers the original spills the `matcher + 64` pointer (slot 320) and keeps `&ortho` in r13,
+  `&language` in r12 and `&region` in r9; ours keeps `matcher + 64` in r12 (priority 0.125, must fall below about 0.08).
+  `stop = 0` is declared first. Ruled out: a sub-struct pointer as parameter or local, `||` chain, nested and two-step
+  open tests, switch and ternary forms of the `f112` test, a shared open helper, declaration orders, parameter orders of
+  the TEF helpers.
+- `MatcherPrepareOneSCL` (`0807bb70`): 3 halfwords, size right. In the inlined SML helper the store of `title` (slot 84)
+  comes at `0807c06c`, in the original after the load of r8 at `0807c074`. Ruled out: declaration, statement and
+  helper parameter orders, order of the null tests, merged failure arms, types.
+- `Phonetizer_Start` (`0810a508`): 1 halfword, size right: `0810a9c6` is `mov r5,r9` where ours has `mov #0,r9`. Ruled
+  out: about 50 forms of the zeroes around it, declaration, statement and helper parameter orders.
+- `SpeakerStats_Adapt` (`0810bd30`): size right, registers differ (554 aligned). The original has the offset pointer in
+  r11, `score`, `ret` and the line pointer in r12, the shift in r7 (ours r5) and the line in r6.
+- `080d5784` (14712 bytes, spell matcher): untried.
