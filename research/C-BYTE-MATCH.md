@@ -11597,3 +11597,17 @@ the arguments does: when only that order differs, move the float ones in the pro
   enough. libhybrid's soft-float helpers (`hgFloatSqrt`, `hgFloatCleanFinite`) are such functions (`vgcubicarc.c`).
 - Float code that computes the second operand first and repeats a product it already had: `s = tt + 1; k = t + t; k -= s;`, one
   variable per value. The compound assignment overwrites the first operand, so cse cannot share it with a later equal product.
+- `add #8,r15` right after a call but before the arithmetic on its result (`return f(...) + g(...)`): the sum goes through a value
+  helper (`return hgAdd(f(...), g(...));`). Written infix, the pop is merged into the epilogue (`vgcubiclength.c`).
+- Soft-float vector code: every operator and every accessor is a value helper (`hgMul(a, b)`, `hgHypot(x, y)`), because the helper's
+  parameters load both operands before the first operation. An infix `a->x * a->x + a->y * a->y` loads the second one late.
+- The first of two equally short float values gets the lower register when it is tied to a later one: `l0 += l1; sum = l0 + l2;` or
+  `hgAdd(hgAdd(l0, l1), l2)` instead of `l0 + l1 + l2` when the sum outlives its block (`vgcubicparameter.c`).
+- A large constant loaded into a rotating register (`r2`, then `r0`, then `r1`) inside a loop was moved out of the loop and
+  rematerialised by reload. loop.c moves a constant only when it is set some instructions before its use: make it a parameter of the
+  inline helper or a local set at its top, and keep the constants that sit in a normal register as literals (`vggradienttexels.c`).
+  `cc1 -dL` prints `move-insn savings 1 not desirable` for the ones that stay.
+- `cmp/pl; movt; neg; and` is `if (x <= 0) x = 0;`. `x & -(x > 0)` and `x > 0 ? x : 0` are turned into `cmp/pz`.
+- A named result (`r = f(u.i); return r;`) in an inline helper against a direct return changes the lifetime and swaps float registers
+  (`vgmipmap.c`). A separate variable for a copy that is modified later keeps its `mov`.
+- A call argument computed into a local first puts the stack push after it; as an expression in the call the push comes first.

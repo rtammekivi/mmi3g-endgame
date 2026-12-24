@@ -361,7 +361,6 @@ Eleventh pass (sweep; each entry one draft plus at most two shape changes, no ma
 - 0x2430c (path coordinate append: allocate segments, size by datatype 0/1/other, copy, cleaner loop for floats, free old, `FUN_0003157e`): the original keeps its seven locals in the frame (16 bytes) with coords in `fr12`; ours promotes them
 - 0x432fc (texel fetch with wrap modes `0x1d00`-`0x1d02`, border colour copied to a return buffer, `vgiPixelColor`): 259 against 264, the original builds the border in the frame before loading the constants
 - 0x3a090 (`vgiStrokeFlush(c, n)`: `e = min(limit, min(srcExp.y + exp.y, srcExp.x + exp.x) - 34)` kept at frame 4, the pair of `min(31, srcExp + exp - e - 32)` at frame 8, `{tx >> k, ty >> k}` at 16 then `r4:r5`; loop from `n - 1` over `src[i]` (0x12c) into `pts[i]` (0x160) with the rows 0x38/0x3c and 0x44/0x48 each a pair of `mulhi(p, row) >> s` in `r10:r11` and `r8:r9` and the invariants hoisted to frame 24..48; then `vgiFixedBatch(pts, pts, n, 29, range - e)`, the clip box 0x184.. from 0x60.. shifted, its size pair and the width): with `int a, b` locals and `vgiMin` the head matches up to the shifted pair; ours has a 108-byte frame against 72, `k` and the row pairs spilled
-- 0x4499c (texel mip fetch loop, hgFrac, float to fixed, `0x43c2c`): 203 against 234, the original keeps the argument pair in the frame
 
 Twelfth pass: matched vguAppend (`0x3df40`). Retried and parked (draft compiled; the original keeps pair locals and out structs in the frame, ours promotes them) or untried before, now drafted (compiled, not matching):
 
@@ -449,7 +448,7 @@ Fifteenth pass (stroker, soft-float, VGU, keyed cache; drafts in out/drafts):
   `[20] = 0x3ee78(ctx, job, [20], row)` with `[8]` the running output pointer, the ones with `[12] != 0` are stacked and then called
   last to first as `job[1](row, job[0], [8], [12])`; ends with `block[44] = block[56] = 0`, returns 0.
 - Parked this pass: `0x3c3ec`, `0x3d904`, `0x3a090`, `0x40fac`, `0x42190`, `0x2fdbc`, `0x2d64c`, `0x344a0` (entries above). Looked at and left: `0x3a598`
-  (unnamed helpers), `0x4499c`, `0x46420`.
+  (unnamed helpers), `0x46420`.
 
 State after the fifteenth pass: 84 functions (91 kB) are still asm; `out/<build>/libhybrid/asm` lists them. Never tried (no draft):
 `0x38204`, `0x6944`, `0x2af58`, `0x2cb60`, `0x41268`, `0x253fc`, `0x2eaf0`, `0x3b598`, `0x3a598`,

@@ -391,6 +391,7 @@ object vgtexelwrap .text 00043af0 00043c2c
 object vgtexelmip .text 00043c2c 00043cec
 object texelrow .text 000448d0 0004499c
 
+object vggradienttexels .text 0004499c 00044b70
 object vgfreeobj .text 00045b58 00045b88
 object vgchainops .text 00045b88 00045c24
 object vgchain .text 00045c24 00045d40
