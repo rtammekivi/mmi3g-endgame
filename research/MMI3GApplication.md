@@ -5431,6 +5431,10 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
   strip, textures): same instructions, 16 lines of order. The original loads the strip pointer after widening the width, and
   the level before it stores the buffer's textures (`@(0,r1)`, which only an assignment in the body gives). Ruled out: `bool`,
   `char` and `unsigned char` widths, `const` values, strip as a pointer, key by constructor, other store orders.
+- `092d5df8` (`CGGROpenGL::deleteTile`): 29 of 328 lines. The firmware keeps `this` in r12, the tile transform in r13 and the
+  `operator*` address in r11, ours has them in r13, r11 and r12, and the address of the top left point is computed earlier for the
+  rectangle constructor. `-fno-builtin` (for `floor` and `ceil`) and a local for the shown tile are needed. Ruled out: inline
+  helpers for the area, the points, the rounding and the size, a limits object, members instead of accessors.
 - `092dbed0` (`CGBrunnelRouteSegment::createCorners`: for each point of the left strip the normalized direction to the next one,
   its cross product with (0, 0, 1) times 0.5 is appended to the right strip, point plus and minus normal go to all six layers;
   then `setTextureCoords(layer, 31)` and the size of `m_corners`): same instructions, 67 of 384 lines are registers. The firmware
