@@ -5825,6 +5825,11 @@ Differences are the number of instructions of the best draft that differ. The fl
 
 The drafts named `out/parked/` are not in the repository; the notes say what they had.
 
+- `CGTmcData::checkDirectoryQueue` (`0934ff88`), 38 of 240: the firmware loads the list's offset 324 in the loop twice,
+  ours keeps the list's address; `count()`, a named list and the loop flags do not change it.
+- `CGSoarTerrainProxy::processEvent(const CGClientNotification &)` (`09353c0c`), 22 of 460: both `default` branches read the
+  identifier and the type again although r6 and r7 hold them, and the layer and `CHBTrace::info` swap r12 and r13. Ruled
+  out: the cse and gcse flags, a local identifier, the warnings without arguments.
 - `CGSurfaceTexManager::getUpdatedAreas` (`09360e7c`): 25 lines, order only, where the box's two corners are copied into
   points and subtracted. Ruled out: both orders of the points, coordinates in locals, corner, extent and area helpers by
   value, copies through references.
@@ -5849,6 +5854,9 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
 - `CSensorPhalanx::updateMode` 09376338, 9 lines: the firmware loads the address of the sensor mode (09a5f9e0) once, ahead of the first branch, for all four reads; the draft loads it twice. Ruled out: accessors, a reference, nested ifs, an inline helper.
 - `CSensorPhalanx::encodeCalibration` 09377cb0, 37: the last write loads the function address again instead of keeping it in r10
 - `CGyroKalman::store` 0937bd0c, 130: the write function's address gets r8 instead of r12, all else follows from it
+- `CGyroKalman::addGyro` (`0937f44c`), 17 of 264, registers only: the elapsed periods and the remainder are in r6, the
+  amount and the quotient in r7, ours the reverse. A telegram of the same period sets the known flag again (`goto` past the
+  store); `||` folds the two tests. The last telegram is a 12-byte copy at 1736.
 - `CSensorInitialValues::set` 0937c10c, 12 lines: the firmware copies the gyro scale to fr5 before the multiply by 0.1; the draft multiplies in fr4 and copies later. Ruled out: order of the four stores, accessors, tolerance helper by value or by reference, a local for the tolerance.
 - `CGyroKalman::trace` 0937c29c (95 of 504): the standstill flag is computed after the call of `sensorPhalanx()` as `subc; add #1`; with a getter it is computed before the call, with `? 1 : 0`, `!= 0` or a cast it is `negc` with the -1 shared with `hasHeading()`. The reference to the counters at 1084 is right.
 - `CGyroKalman::load` 0937c8b0, 9 lines: the last `load() ? 1 : 0` is a branch in the firmware and a `negc` or `subc` in the draft, and one delay slot is filled from the epilogue. Ruled out: a result variable, an else-if chain, `!= 0`, inverted test.
