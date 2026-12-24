@@ -1,13 +1,13 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: __fpscr_values=0x09a61230 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN17CGSceneryOutlinesC1Ev=0x0936bbcc _ZN17CGSceneryOutlinesD1Ev=0x0936baf4 _ZN12CGSceneryBoxC1Ev=0x093c6244  _ZN13CGSceneryAreaC1Ev=0x080bbd60 _ZN15CGSceneryLevelsC1Ev=0x0936b000 _ZN15CGSceneryLevelsD1Ev=0x0936b1ac _ZN7CHBListIiE6insertEiiPKi=0x0936cce4 _ZN7CHBListIiEixEi=0x0936be5c _ZN7CHBListI14CGSceneryImageE6insertEiiPKS0_=0x0936ce68 */
+/* asmtree-syms: floorf=0x0804cde4 ceilf=0x0804c594 __fpscr_values=0x09a61230 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN17CGSceneryOutlinesC1Ev=0x0936bbcc _ZN17CGSceneryOutlinesD1Ev=0x0936baf4 _ZN12CGSceneryBoxC1Ev=0x093c6244  _ZN13CGSceneryAreaC1Ev=0x080bbd60 _ZN15CGSceneryLevelsC1Ev=0x0936b000 _ZN15CGSceneryLevelsD1Ev=0x0936b1ac _ZN7CHBListIiE6insertEiiPKi=0x0936cce4 _ZN7CHBListIiEixEi=0x0936be5c _ZN7CHBListI14CGSceneryImageE6insertEiiPKS0_=0x0936ce68 */
 #define CHBLIST_CTOR_OUT_OF_LINE
 #include "CGSceneryTile.h"
 #include "CGSceneryAccessor.h"
 #include "CGSceneryTileLists.h"
 #include "CHBTrace.h"
 
-float roundDown(float value) __asm__("FUN_0804cde4");
-float roundUp(float value) __asm__("FUN_0804c594");
+float roundDown(float value) __asm__("floorf");
+float roundUp(float value) __asm__("ceilf");
 
 extern const CHBTraceInfo landuseTraceInfo __asm__("d_09d8c45c");
 extern const char fileName[] __asm__("s_09a1851c");

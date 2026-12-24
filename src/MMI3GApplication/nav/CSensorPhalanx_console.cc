@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-builtin-strlen -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer */
-/* asmtree-syms: _ZN10CTextInputC1EPKcii=0x08e7d8d0 strncpy=0x0804b1ac strcpy=0x08048cd0 strlen=0x0804cc08 */
+/* asmtree-syms: snprintf=0x080492f0 _ZN10CTextInputC1EPKcii=0x08e7d8d0 strncpy=0x0804b1ac strcpy=0x08048cd0 strlen=0x0804cc08 */
 #include "CSensorPhalanx.h"
 
 extern "C" {
@@ -8,7 +8,7 @@ char *strcpy(char *target, const char *source);
 unsigned strlen(const char *text);
 }
 
-int formatText(char *text, unsigned size, const char *format, ...) __asm__("FUN_080492f0");
+int formatText(char *text, unsigned size, const char *format, ...) __asm__("snprintf");
 int compareIgnoringCase(const char *left, const char *right) __asm__("FUN_08e7c9e4");
 int compareStart(const char *left, const char *right, int size) __asm__("FUN_08e7ca38");
 int decodeText(const char *text, char *target, int size) __asm__("FUN_09387260");
