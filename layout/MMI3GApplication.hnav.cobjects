@@ -5905,6 +5905,7 @@ split src/MMI3GApplication/isdb/CGdbContentPointIterator_open.cc
 split src/MMI3GApplication/isdb/CLitCharacterStatistics.cc
 split src/MMI3GApplication/isdb/CGdbTileGeometry_precise.cc
 split src/MMI3GApplication/isdb/CGdbContentPointIterator_average.cc
+split src/MMI3GApplication/isdb/CGdbContentPointIterator_setPoints.cc
 split src/MMI3GApplication/nav/CRGLaneInfoCalc_dtor.cc
 split src/MMI3GApplication/nav/CRGRPE_state_dtors.cc
 split src/MMI3GApplication/nav/CRGXacMap_dtor.cc

@@ -28,7 +28,7 @@ public:
     void setElement(const SGdbTileElement *element) __asm__("FUN_09253294");
     void open(const SGdbTileHeader *header) __asm__("FUN_09253334");
     void close() __asm__("FUN_09253418");
-    void setPoints(unsigned type, unsigned offset, unsigned count, int geometry, int hasEdges, int isFace)
+    void setPoints(unsigned type, unsigned offset, unsigned count, char heightFormat, int hasHeights, int isFace)
         __asm__("FUN_092526f0");
     void start() __asm__("FUN_09250f4c");
     void reset() __asm__("FUN_09250eac");
@@ -48,6 +48,8 @@ public:
 private:
     typedef void (*ReadFunction)(void *iterator, int &x, int &y);
 
+    typedef void (CGdbContentPointIterator::*ReadMember)(int &x, int &y);
+
     struct SReader {
         int m_function;
         int m_offset;
@@ -58,6 +60,17 @@ private:
     static const SReader s_stepReaderWithEdges __asm__("d_099f5034");
     static const SReader s_firstStepReaderWithEdges __asm__("d_099f503c");
     static const SReader s_noReader __asm__("d_099f5328");
+    static const ReadMember s_noMember __asm__("d_099f5328");
+    static const ReadMember s_firstStep __asm__("d_099f502c");
+    static const ReadMember s_firstStepWithEdges __asm__("d_099f503c");
+    static const ReadMember s_reader8 __asm__("d_099f5330");
+    static const ReadMember s_reader12 __asm__("d_099f5338");
+    static const ReadMember s_reader16 __asm__("d_099f5340");
+    static const ReadMember s_reader24 __asm__("d_099f5348");
+    static const ReadMember s_reader32 __asm__("d_099f5350");
+    static const ReadMember s_pointReaderWithEdges __asm__("d_099f53c8");
+    static const ReadMember s_twoPointReader __asm__("d_099f5404");
+    static const ReadMember s_pointReader __asm__("d_099f5448");
 
     static int isSet(const unsigned char *bits, int position)
     {
@@ -83,11 +96,11 @@ private:
     short m_56;
     unsigned short m_pointSize;
     const unsigned char *m_bits;
-    char m_64;
+    unsigned char m_64;
     unsigned char m_firstBit;
     unsigned char m_xBits;
     unsigned char m_yBits;
-    int m_68;
+    unsigned char m_68;
     int m_xBase;
     int m_yBase;
     SGdbTileCorner m_lowerLeft;
@@ -104,7 +117,10 @@ private:
     int m_x;
     int m_y;
     int m_triangleState;
-    SReader m_reader;
+    union {
+        SReader m_reader;
+        ReadMember m_readMember;
+    };
 };
 
 #define READ_POINT(x, y) \
