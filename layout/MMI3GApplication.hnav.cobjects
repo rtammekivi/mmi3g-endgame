@@ -10885,3 +10885,10 @@ split src/MMI3GApplication/nav/sensorReading.cc
 split src/MMI3GApplication/nav/mostUpdateState.c
 split src/MMI3GApplication/nav/mmi_most_kdv.c
 split src/MMI3GApplication/nav/mmi_most_interface.c
+split src/MMI3GApplication/nav/mostDemoMode.c
+split src/MMI3GApplication/nav/mmi_most_via.c
+split src/MMI3GApplication/nav/mostJobLock.c
+split src/MMI3GApplication/nav/mmi_most_swupdate.c
+split src/MMI3GApplication/nav/mmi_most_selcrit.c
+split src/MMI3GApplication/nav/mmi_most_route_guidance.c
+split src/MMI3GApplication/nav/countrySide.c

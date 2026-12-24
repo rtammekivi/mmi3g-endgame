@@ -118,7 +118,7 @@ int mostFindText(char *data, int size, int amount, const char *name, int (*read)
     __asm__("FUN_08ef56b8");
 int mostFillTexts(SMostTextList *list, char *data, int size, int amount, int first, int maximum, int direction,
     int (*read)(const char *data, SMostText *text)) __asm__("FUN_08ef577c");
-void mostClearTexts(SMostTextList *list) __asm__("FUN_08ef59a0");
+int mostClearTexts(SMostTextList *list) __asm__("FUN_08ef59a0");
 SMostText *mostAddText(SMostTextList *list, const char *name, int kind, int value, SMostText *previous) __asm__("FUN_08ef59d8");
 SMostText *mostAddPosition(SMostTextList *list, const STmcPosition *position, SMostText *previous) __asm__("FUN_08ef5ad4");
 
