@@ -12218,3 +12218,13 @@ output references are the leading parameters.
   after it, and the zero is that earlier set; it is dead and leaves no code. Reload's cse still rewrites the first
   uses after the copy to the parameter register (`mov r4,r9; add #64,r9; mov r4,r10`) (SSSProcess `SSDsr_SetId`,
   `SSDsr_SendEvent2Router`).
+- **Two independent loads in the other order among the pushes** (`mov.l @r5,r2; mov.l @(12,r4),r1` for ours swapped),
+  whatever the statement order: sched2 ranks equal-priority insns by their relation to the last scheduled one, here a
+  push, and a load whose alias set cannot touch the stack counts as independent and goes first. Read the other one
+  through a type with the same standing: `char **ref = item; it = (struct Item *)*ref;` for `void ***` or
+  `struct Item **` made both loads equal and left the source order (SSSProcess `GdmResPool_Put`).
+- **A chain of `bt` to the call with `bra; mov #0,r0` between** (`tst; bt.s L; cmp/eq #3; bt.s L; cmp/eq #4; bt L;
+  bra end; mov #0,r0; L:`), which the null check ahead also jumps to: `a == 0 || a == 3 || a == 4` becomes
+  `movt`/`or` or `negc`, a `switch` a bit test, and a plain `goto` chain has its last branch inverted over the
+  `return 0`. The block stays when the null check shares it: `if (v != 0) { if (t == 0) goto call; if (t == 3) goto
+  call; if (t == 4) goto call; } return 0; call: ...` (SSSProcess `GdmRes_ResizeList`).

@@ -823,10 +823,12 @@
 080a72e4 src/SSSProcess/EncoderWbe11_1457.c
 080a7398 src/SSSProcess/gdmres/GdmRes_InsertList.c
 080a74d8 src/SSSProcess/gdmres/GdmRes_RemoveList.c
+080a7658 src/SSSProcess/gdmres/GdmRes_ResizeList.c
 080a7910 src/SSSProcess/gdmres/GdmResPool_Create.c
 080a7988 src/SSSProcess/gdmres/GdmResPool_Destroy.c
 080a79d8 src/SSSProcess/EncoderWbe11_1467.c
 080a7a14 src/SSSProcess/EncoderWbe11_1468.c
+080a7a4c src/SSSProcess/gdmres/GdmResPool_Put.c
 080a7a66 src/SSSProcess/EncoderWbe11_1470.c
 080a7aec src/SSSProcess/EncoderWbe11_1474.c
 080a7b6c src/SSSProcess/gdmres/GdmRes_MoveStack.c
