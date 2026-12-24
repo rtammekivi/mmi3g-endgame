@@ -5989,3 +5989,8 @@ centre coordinates are locals and the first argument is `int isActive; if (m_isA
   `if (x == 1) return 1; return 0;`. Ruled out: `__builtin_expect`, operand order, helpers for the link and the cost.
 - `0827eb98` (`xacFillPoiTables`, xac_dbm.c), 18 of 490 differ: GCSE hoists the zero of the version 7 letter and brand fields into `r10`; the firmware reloads `mov #0,r1` at each store. Everything else follows from the rotated reload registers. Ruled out: order of the zero stores, `!= 5` return first, shared zero variables, laundered zeros.
 - `082802e0` (`xacGetAreaNames`), 56 of 396 differ: the walked `data` pointer gets `r12` and the pointer to the area bits `r11`, the firmware has them the other way round, and the first `goto found` does not share the inner loop's `bra`. Needed so far: laundered pointers to the two bit counts, `length` reused as the result. Ruled out: separate chunk pointer, extra references to `data`, declaration order.
+- `08275ac8` (`xacFindRegion`, C++ in the xaclib): 261 of 466 instructions differ, almost all by register. The first
+  corner is in r3 where the firmware has r4, and the bitmap pointer holds a register where the firmware spills it
+  at 52. Tried without effect: declaration order, conditional expressions for the clipping, a separate header pointer,
+  the order of the rounded ends.
+- `082837ac` (`xacSearchTypedName`, sibling of `xacSearchName.c`), 1 of 480 differs: the branch on the name kind (`name & 0xc0000000`) has its delay slot filled with the following `type > -1` compare; the firmware leaves the slot empty. Ruled out: `&&`/`||` forms, inline kind test, `switch`, `__builtin_expect`, empty asm between the two tests (that moves the reload of the name or the register of the type).
