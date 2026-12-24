@@ -12430,3 +12430,14 @@ address is kept in a register, with named fields the frame offset is formed at e
   `floor_log2(refs) * refs / live length`, and under `-Os` every reference weighs the same whatever its block. The
   `.lreg` dump gives both numbers (`used 6 times across 16 insns`) and `.greg` the order (`regs to allocate`); a
   pointer whose member stores regmove turns into in-place `add` counts two references more per store.
+
+## An empty delay slot next to a load or store of a `volatile` field (GCC 3.4 `-Os`)
+
+When every instruction agrees but the firmware leaves a branch's slot empty, or fills it from another place, look at the
+field loaded for the test or stored just before it: reorg moves nothing across a `volatile` access and doesn't put one in a slot.
+- `mov.l @(field),r1; tst; bf` with a stack pop ahead of the load that ours puts in the slot: the tested field is
+  `volatile int` (`CGDriveImpl::m_loaderInfoReceived`).
+- A store that ours puts in the slot of the next test while the firmware has `mov #0,r0` there: the stored field is `volatile`
+  (`ringBufferWrite.c`, the write index). Look at how a matched neighbour declares the same struct first.
+- A 64-bit bit test without `extu.b`: keep the bit in an `unsigned long long` local and test `if ((int)bit)`
+  (`CLwtListRequest::prepare`).
