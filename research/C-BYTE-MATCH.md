@@ -11640,3 +11640,21 @@ the arguments does: when only that order differs, move the float ones in the pro
 - `loop.c` never moves a user variable that is used in several blocks, so a helper's parameter copy blocks hoisting what follows it. When the
   original hoists a computation of an argument, fold the nested helper into the outer one (its own parameters are assigned in one block).
 - Two variables in `r7:r8` or `r8:r9` that get consts allocated before them are one pair struct (`VGIPair e; e.x = ..; e.y = ..`).
+- A store that is read back from memory instead of being forwarded has lost its register before the read: the variable was assigned
+  again after the store (`m[1] = s; s = ns; m[3] = s;`, `ns = zero; m[2] = ns;`), or the struct is written through a pointer helper and
+  read by field (`vgiVecHalf(&h, end)`, then `h.x`, `h.y`). The same split decides whether `&h.y` is computed once or per access.
+- `a->y == b->y` computes both addresses, then loads; when the original loads the first operand before the second address, the test is a
+  value helper (`hgEqual(a->y, b->y)`). Likewise `d = u.x; d *= d; d += u.y * u.y;` accumulates in the first term's register.
+- 64-bit values built from halves are a union of `long long q` and `{lo, hi}` returned by value from an inline helper. A partly set pair
+  is zeroed at function entry, one stack slot per helper call; store `hi` first or `lo` first as the original does. A 64-bit parameter
+  that the helper changes stays in a register pair (`mov #-1,r8; mov #-1,r9`), a copy of it is folded into constants, and the pair marks
+  `r8` as used, which shifts every later allocation.
+- A `long long` shift by a constant above 32 keeps the result in a pair; read the high word through the union and shift that.
+- `if (limit < n) n = limit;` in a helper with the constant as first argument gives `cmp/ge n,limit; bt`; a literal gives `cmp/gt; bf`.
+- Clamps: `if (v > max) v = max; v &= ~(v >> 31);` makes a temporary per clamp, `return v & ~(v >> 31)` does not. `x > 0 ? x : 0` folds to
+  `cmp/pz`; `cmp/pl; movt; neg; and` is `s = x > 0; return x & -s;`.
+- A large inline helper is only inlined in GCC 3.3 with `__attribute__((always_inline))` on a prototype. A new `sts.l pr`, `mova` and
+  `bsrf` in the diff mean a helper was left out of line.
+- The number of lines in an `asm` string counts for the insn length: a trailing `\n` can move a literal pool one barrier earlier.
+- Float arguments that a caller only passes on (`fr5`, `fr4`, `fr7`) leave no trace in the caller. Read the callee's entry before
+  fixing a signature; the match cannot show that they are missing.
