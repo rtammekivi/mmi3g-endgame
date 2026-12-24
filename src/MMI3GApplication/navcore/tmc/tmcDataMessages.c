@@ -562,6 +562,21 @@ short tmcAllocateChannel(int kind, int country, int service, int table, unsigned
     return allocateChannel(s_data, kind, country, service, table, selection, source);
 }
 
+int tmcChannelIdOf(TmcData *data, int kind, int country, int service, int table, const TmcChannelKey *const source)
+{
+    TmcChannelKey decoder;
+    int index;
+    short result;
+    if (!data)
+        return -1;
+    setKey(&decoder, country, service, table);
+    result = 0;
+    index = tmcFindChannel(data, 0, kind, &decoder, source);
+    if (index >= 0)
+        result = data->m_channels[index].m_id;
+    return result;
+}
+
 int tmcChannelId(int kind, int country, int service, int table, const TmcChannelKey *source)
 {
     int result;

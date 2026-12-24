@@ -1256,6 +1256,7 @@ split src/MMI3GApplication/hb/CHBLogger.cc
 split src/MMI3GApplication/hb/CHBTimer.cc
 split src/MMI3GApplication/hb/CHBPOSIXInterface.cc
 split src/MMI3GApplication/hb/CHBJobThread.cc
+split src/MMI3GApplication/hb/CHBJob.cc
 split src/MMI3GApplication/hb/CHBJobThreadAddDefault.cc
 split src/MMI3GApplication/hb/CHBSharedMemoryQNX.cc
 split src/MMI3GApplication/hb/CHBIcuCollator.cc
@@ -1469,6 +1470,7 @@ split src/MMI3GApplication/hb/fsmSingleArmInst.cc
 split src/MMI3GApplication/hb/staticInitMultiInst.cc
 split src/MMI3GApplication/hb/listEqInst.cc
 split src/MMI3GApplication/hb/listCopyCtorInst.cc
+split src/MMI3GApplication/hb/listCopyCtorScalars.cc
 split src/MMI3GApplication/hb/dsiStubNotifyInst.cc
 split src/MMI3GApplication/tuner/ctorAV6.cc
 split src/MMI3GApplication/tuner/dtorAV6.cc
@@ -4293,6 +4295,7 @@ split src/MMI3GApplication/hb/hbOpenTracePersistence.cc
 split src/MMI3GApplication/hb/CHBMOSTFunctionListBlock.cc
 split src/MMI3GApplication/hb/CHBDeviceBaseMessage.cc
 split src/MMI3GApplication/hb/CHBTraceScopeListLoad.cc
+split src/MMI3GApplication/hb/CHBTraceScopeListSave.cc
 split src/MMI3GApplication/xaclib/xacCheckBits.c
 split src/MMI3GApplication/xaclib/xacProjectOnLine.c
 split src/MMI3GApplication/xaclib/xacRepeatedName.cc
@@ -4350,6 +4353,7 @@ split src/MMI3GApplication/nav/turnPhrase.cc
 split src/MMI3GApplication/nav/arrivalEstimate.cc
 split src/MMI3GApplication/nav/maneuverChain.cc
 split src/MMI3GApplication/nav/routeElementSearch.cc
+split src/MMI3GApplication/nav/startVectorSelect.cc
 split src/MMI3GApplication/nav/announcementData.cc
 split src/MMI3GApplication/nav/signpostText.cc
 split src/MMI3GApplication/nav/announcementChoice.cc
@@ -6087,6 +6091,7 @@ split src/MMI3GApplication/nav/navStreamValues.cc
 split src/MMI3GApplication/nav/CConstituentTraversor_features.cc
 split src/MMI3GApplication/nav/CFeatureDescription.cc
 split src/MMI3GApplication/nav/CGrammarConverter_rules.cc
+split src/MMI3GApplication/nav/CGrammarTerminal_unify.cc
 split src/MMI3GApplication/nav/CGrammarFile_state.cc
 split src/MMI3GApplication/nav/CGrammarNodeRef_list.cc
 split src/MMI3GApplication/nav/CGrammarReader_rules.cc
@@ -6164,6 +6169,7 @@ split src/MMI3GApplication/lwt/CLwtListRequest.cc
 split src/MMI3GApplication/lwt/CLwtPoiResultEntry.cc
 split src/MMI3GApplication/lwt/CLwtHNRRange.cc
 split src/MMI3GApplication/lwt/CLwtNameListRequest.cc
+split src/MMI3GApplication/lwt/CLwtNameListRequest_writeEntry.cc
 split src/MMI3GApplication/lwt/CLwtPhonemeReader.cc
 split src/MMI3GApplication/lwt/CLwtPoiCategorieList.cc
 split src/MMI3GApplication/lwt/CLwtPoiCategorieSpeller_request.cc
@@ -10278,6 +10284,7 @@ split src/MMI3GApplication/mapviewer/GMapTriangleTools.cc
 split src/MMI3GApplication/mapviewer/GMapGeometryTools_areas.cc
 split src/MMI3GApplication/mapviewer/GMapGeometryTools_points.cc
 split src/MMI3GApplication/mapviewer/GMapGeometryTools_rounding.cc
+split src/MMI3GApplication/mapviewer/TGeometryPoint.cc
 split src/MMI3GApplication/mapviewer/GMapGeometryTools_collect.cc
 split src/MMI3GApplication/mapviewer/GScenerySegmentRegions.cc
 split src/MMI3GApplication/mapviewer/CGSceneryArea_intersection.cc
@@ -10422,6 +10429,7 @@ split src/MMI3GApplication/mapviewer/CGManeuverTile_clear.cc
 split src/MMI3GApplication/mapviewer/CGManeuverTile_connections.cc
 split src/MMI3GApplication/mapviewer/CGManeuverTile_laneAmount.cc
 split src/MMI3GApplication/mapviewer/CGManeuverTile_nextStreet.cc
+split src/MMI3GApplication/mapviewer/CGManeuverTile_startPosition.cc
 split src/MMI3GApplication/mapviewer/CGManeuverTile_symbol.cc
 split src/MMI3GApplication/mapviewer/CGMapLayerManagerImpl.cc
 split src/MMI3GApplication/mapviewer/CGMapLayerManagerImpl_clear.cc
@@ -10439,6 +10447,8 @@ split src/MMI3GApplication/mapviewer/CGMapVisibleRoutesListener.cc
 split src/MMI3GApplication/mapviewer/CGMapLabelIconWidth.cc
 split src/MMI3GApplication/mapviewer/CGMapSignLabel_draw.cc
 split src/MMI3GApplication/mapviewer/CGMapTransform.cc
+split src/MMI3GApplication/mapviewer/CGMapTransform_apply.cc
+split src/MMI3GApplication/mapviewer/CGProjectionViewport_intersect.cc
 split src/MMI3GApplication/mapviewer/CGMapViewTestWrapper_statistics.cc
 split src/MMI3GApplication/mapviewer/CGManeuverTile_angleBetween.cc
 split src/MMI3GApplication/mapviewer/CGManeuverTile_lanes.cc
@@ -10805,6 +10815,7 @@ split src/MMI3GApplication/mapviewer/CG25DRenderer_instances.cc
 split src/MMI3GApplication/mapviewer/CG2DRenderer_removeGroup.cc
 split src/MMI3GApplication/mapviewer/CGGRStyleStore.cc
 split src/MMI3GApplication/mapviewer/CGRenderer_ctor.cc
+split src/MMI3GApplication/mapviewer/CGGRLight.cc
 split src/MMI3GApplication/mapviewer/CGRenderer_dtor.cc
 split src/MMI3GApplication/mapviewer/CGGRPolygonContainer.cc
 split src/MMI3GApplication/mapviewer/CGGRPolygonContainer_draw.cc
@@ -11115,6 +11126,7 @@ split src/MMI3GApplication/mapviewer/splitText.c
 split src/MMI3GApplication/navcore/acbs/debprotBinaryPrefix.cc
 split src/MMI3GApplication/mapviewer/drawPath.cc
 split src/MMI3GApplication/lwt/expandWords.c
+split src/MMI3GApplication/lwt/CTaggedText_getLine.cc
 split src/MMI3GApplication/nav/CCrossingSearch_distance.cc
 split src/MMI3GApplication/mapviewer/CGMapDrawSurface.cc
 split src/MMI3GApplication/mapviewer/CGSceneryTile_landuse.cc

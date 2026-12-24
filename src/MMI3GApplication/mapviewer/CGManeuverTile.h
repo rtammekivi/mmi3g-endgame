@@ -165,6 +165,7 @@ struct CGManeuverTile {
     int streetType(int index) const { return m_streets ? m_streets[index].m_streetType : 1; }
     const CGManeuverSymbol *symbol(unsigned short maneuver) const __asm__("FUN_08d58e00");
     int nextStreet(int street, int *direction) const __asm__("FUN_08d57e54");
+    int startPosition(int *x, int *y, int maneuver) const __asm__("FUN_08d57ee8");
     const CGIZIndex *lane(unsigned short index) const
     {
         const CGIZIndex *lane = 0;

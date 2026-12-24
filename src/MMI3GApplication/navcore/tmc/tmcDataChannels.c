@@ -326,6 +326,38 @@ int tmcNextChannel(int id)
     return result;
 }
 
+static __inline__ int isStarted(void)
+{
+    return s_dataState > 0;
+}
+
+int tmcSetChannelName(int id, const char *name)
+{
+    TmcData *const data = s_data;
+    unsigned length;
+    unsigned i;
+    if (!data)
+        return -1;
+    if (!name)
+        return -4;
+    if (id <= 0)
+        return -2;
+    while (*name == ' ')
+        name++;
+    length = 1;
+    for (i = 0; name[i]; i++) {
+        if (name[i] != ' ')
+            length = i + 2;
+    }
+    if (!isStarted())
+        return -3;
+    i = id & 63;
+    if (length > 16)
+        length = 16;
+    copyName(data->m_channels[i].m_name, name, length);
+    return 1;
+}
+
 int tmcGetChannelName(int id, char *name, unsigned size)
 {
     TmcData *const data = s_data;

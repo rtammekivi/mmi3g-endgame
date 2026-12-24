@@ -23,6 +23,29 @@ int CLwtPoiResultHandlers::finish(const SLwtPoiRequest &request, CLwtPoiResultLi
     return result;
 }
 
+int CLwtPoiResultHandlers::add(const SLwtPoiRequest &request, int isActive)
+{
+    int result = 0;
+    CLwtPoiSearchResultBase *handler = getHandler(request.m_1204);
+    if (handler) {
+        int isKnown = 0;
+        for (unsigned i = 0; i < m_active.getAmount(); i++) {
+            if (*m_active.getHandler(i) == handler) {
+                isKnown = 1;
+                break;
+            }
+        }
+        if (isKnown) {
+            result = handler->isFinished(request, isActive);
+        } else {
+            m_active.add(handler);
+            result = 1;
+            handler->setRequest(request);
+        }
+    }
+    return result;
+}
+
 void CLwtPoiResultHandlers::clear()
 {
     m_active.clear();

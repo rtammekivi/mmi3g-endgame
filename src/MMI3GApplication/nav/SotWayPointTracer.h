@@ -120,7 +120,7 @@ public:
     void markLine(const SotWayPoint *from, const SotWayPoint *to, int color) __asm__("FUN_08f3c818");
 
 private:
-    const char *colorName(int color) const __asm__("FUN_08f3c4c0");
+    const char *colorName(int color) const __asm__("FUN_08f3c4c0") __attribute__((pure));
 
     int m_isActive;
 };
