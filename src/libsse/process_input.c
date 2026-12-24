@@ -280,7 +280,7 @@ int filter_step(const short *in, const short *mic, const Complex **frames, int l
                 int loudness, void *o, short **out);
 int estimate_delay(short **in, short **recv, short **ref, void *o, void *p);
 void power_step(void *o, const Complex *src);
-int core_step(Complex **spec, Complex **ref, SseFrame *f, void *o, CoreOut *out) __asm__("FUN_0000e514");
+int core_step(Complex **spec, Complex **ref, SseFrame *f, void *o, CoreOut *out);
 int band_monitor(Complex **in, void *s, BandLevels *o);
 int suppressor_step(Complex **rows, int track, void *o, BeamOut *s, float mean, float excess);
 int beam_step(Complex **in, Complex *echo, const void *flags, void *o, float rate, float level, Complex **p);
