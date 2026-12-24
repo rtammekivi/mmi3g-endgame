@@ -392,6 +392,8 @@ public:
 
 private:
     void collectKnots(int from, CGBrunnelIndexList &knots, SGBrunnelEdge edge) __asm__("FUN_092dd3f8");
+    SGBrunnelRoute &route(CGBrunnelIndexList &knots, int index) { return m_routes[knots[index]]; }
+    void interpolateHeights(CGBrunnelIndexList &knots) __asm__("FUN_092dc7a8");
     int containsEnds(CHBList<SGBrunnelVertex> &points) const
     {
         int isInside = 0;
