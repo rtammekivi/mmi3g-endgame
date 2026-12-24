@@ -289,6 +289,8 @@ object vgpaintinit .text 0002f4a4 0002f580
 object vgpaintopaque .text 0002f580 0002f650
 object vgobject .text 0002fcb8 0002fdbc
 object vgcubictangent .text 0002fdbc 0002fe74
+object vgcubicparameter .text 0002fe74 000305c4
+object vgcubicpoint .text 000305c4 00030ab4
 object vglineadvance .text 00030ab4 00030bb4
 object vgcubiclength .text 00030bb4 00031144
 object vgcubicarc .text 00031144 00031328
