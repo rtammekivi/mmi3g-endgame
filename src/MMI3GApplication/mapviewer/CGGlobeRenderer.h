@@ -477,7 +477,9 @@ struct SGGlobeStyle {
     int m_isCarsorVisible;
     int m_2280[19];
     float m_heightScale;
-    int m_2360[7];
+    int m_2360[5];
+    unsigned m_terrainLevels;
+    int m_2384;
     float m_loadScale;
     int m_2392[3];
     unsigned m_fogAngle;
@@ -514,6 +516,7 @@ public:
     using CGGlobeProjection::toMap;
     void toMap(SGGlobePosition &position, int isPerspective) const __asm__("FUN_093359e4");
     float distance() const __asm__("FUN_09334eda");
+    float farPlane() const __asm__("FUN_09335018");
     SGFacePosition eye() const __asm__("FUN_09335e7c");
     SGFacePosition direction() const __asm__("FUN_093358c0");
     void visibleCorners(SGPolygonVector *corners, int isFlat) const __asm__("FUN_09335f64");

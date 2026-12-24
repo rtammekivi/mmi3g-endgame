@@ -11285,3 +11285,4 @@ split src/MMI3GApplication/nav/gra_plot_iz.c
 split src/MMI3GApplication/mapviewer/CG3DRenderer_texturedFaces.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_render.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_setupFog.cc
+split src/MMI3GApplication/mapviewer/CG3DRenderer_triangulateTerrain.cc
