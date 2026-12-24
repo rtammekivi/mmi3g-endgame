@@ -16,8 +16,8 @@ enum {
 
 void CG25DRenderer2::cleanupSurface()
 {
-    if (m_target.isValid())
-        m_context.graphics()->cleanup(m_target.m_buffer);
+    if (hasBuffer())
+        m_context.graphics()->cleanup(m_buffer);
 }
 
 void CG25DRenderer2::releaseSurface()

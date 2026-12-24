@@ -404,6 +404,7 @@ public:
 
 class CGGlobeCamera : public CGGlobeProjection {
 public:
+    CGGlobeCamera(const SGGlobePoint &size, float scale);
     ~CGGlobeCamera();
     const double *matrix() const __asm__("FUN_09334d38");
     const double *viewMatrix() const __asm__("FUN_09334d26");
@@ -549,6 +550,8 @@ public:
 
 class CGGlobeRendererBase {
 public:
+    CGGlobeRendererBase(CGImageFactory *factory, CGAGLQnx *graphics, void *images, int unknown, CGSurfaceQnx *device, CGSurfaceQnx *painter,
+        CGSurfaceQnx *listener, const CHBList<int> *configurations, CGSurfaceQnx *owner);
     virtual ~CGGlobeRendererBase();
     virtual void unused2();
     virtual void convertFromMap(CScreenPoint &point) const;
@@ -672,6 +675,7 @@ protected:
 
 class CGGlobeSurfaces {
 public:
+    CGGlobeSurfaces();
     ~CGGlobeSurfaces();
 
 private:
@@ -773,6 +777,8 @@ struct SGGlobeLayers {
 
 class CGGlobeRenderer : public CGGlobeRendererBase, public CGGlobeListener {
 public:
+    CGGlobeRenderer(CGImageFactory *factory, CGAGLQnx *graphics, void *images, int unknown, CGSurfaceQnx *device, CGSurfaceQnx *painter,
+        CGSurfaceQnx *listener, const CHBList<int> *configurations, CGSurfaceQnx *owner);
     virtual ~CGGlobeRenderer();
     virtual void unused80();
     virtual int scroll(const SGGlobeVector &distance);
