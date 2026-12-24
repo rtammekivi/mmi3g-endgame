@@ -5883,11 +5883,8 @@ centre coordinates are locals and the first argument is `int isActive; if (m_isA
   already on the path stays inside the loop (`bf.s; add #1; add #-1`), ours moves it behind the loop, and the entry test of the
   next loop has no slot stolen. Nearest: `return none()` with a helper of `for (;;) return 0;`. Ruled out: inline helper with a
   flag, `goto`, nesting the rest, `do {} while (0)`. The draft `scoutWaySearch_searchWay.cc` (hmileft) needs `CSearchWay::isForward` and other members that `scoutWaySearch.cc` in the tree does not have yet.
-- `08239958` (improve all scout nodes): 4 instructions; the next node is loaded to r0, tested, and copied to r8 in the slot.
-  Ruled out: `for`, `while`, `do`, a separate next variable, assignment in the condition. `for (;;) { ...; next = node->m_next; if (!next) break; node = next; }` behind an entry test gives the copy, but the next node in r4 (copy preference of the node to the first argument) and `bt; bra` at the end. Draft: `out/drafts/scoutTreeImprove.cc`.
 - `08226c30` (way flag reader, append): 17 instructions; `tst r12,r12` stays before each loop and one zero serves both entry tests.
   Ruled out: types and copies of the flag, `-fno-gcse`, `-fno-thread-jumps`, an inline append.
-- `0822fda0` (tour import): 2 instructions; `message.m_value = 0` has its own zero, ours takes `result`'s. Ruled out: types, `set()` inline. cse makes the result the canonical zero because it lives longest; with `isSent = 0` behind the store, or the send as one expression, the zero of `m_id` is taken instead, gets r10 and the request is spilled. Also ruled out: an own zero variable, the value as the send priority, a second `if (isSent)`, an early return. Draft: `out/drafts/CGtmTourVisibility.cc`.
 - `0822fec0` (delete tours): 97 lines; the firmware keeps the target name (`@(3188) + 4`) in r11 and loads the trace function per call.
 - `08236158` (`CNdlLoader::openDatabases`): 6 instructions; `error = 0` takes r0 ahead of the loader thread's address. Ruled out:
   both orders of the locals, a getter, the database as a local.
@@ -5897,9 +5894,6 @@ centre coordinates are locals and the first argument is `int isActive; if (m_isA
   the type test addresses the frame while the rest goes through a branch pointer. Settled: `(isForward != 0) & (next != way)` in an
   `if (... != 0)`, `limit > type`, an `int` best level, a branch pointer in the first loop. Ruled out: a joined read test (then the whole
   address is reduced), getters, `bool` failure flag, launders of the flag (it gets a register).
-- `0824a030` (`scoutReadBranch`, a scout branch from a crossing): 4 instructions; `mov #1,r0` fills two `bf.s` slots ours leaves empty,
-  and `crossing->m_length` is loaded before the part's length. Settled: the reverse bit as one `if (cond ? a : b)` with an inline
-  `if (x == 1) return 1; return 0;`. Ruled out: `__builtin_expect`, operand order, helpers for the link and the cost. The constant 1 of both arms is a reload register (`link |= 1` keeps the constant up to reload); the firmware takes r0 in both arms, ours r0 then r1, and only with r0 in the second arm is the first slot filled. Also ruled out: the bit as one value ored in behind both arms, a shared bit variable, the compared value as the bit. Draft: `out/drafts/scoutReadBranch.cc` with `scoutRoadLink.h` (belongs in `navcore/scout`).
 - `0827eb98` (`xacFillPoiTables`, xac_dbm.c), 18 of 490 differ: GCSE hoists the zero of the version 7 letter and brand fields into `r10`; the firmware reloads `mov #0,r1` at each store. Everything else follows from the rotated reload registers. Ruled out: order of the zero stores, `!= 5` return first, shared zero variables, laundered zeros.
 - `082802e0` (`xacGetAreaNames`), 56 of 396 differ: the walked `data` pointer gets `r12` and the pointer to the area bits `r11`, the firmware has them the other way round, and the first `goto found` does not share the inner loop's `bra`. Needed so far: laundered pointers to the two bit counts, `length` reused as the result. Ruled out: separate chunk pointer, extra references to `data`, declaration order.
 - `08275ac8` (`xacFindRegion`, C++ in the xaclib): 261 of 466 instructions differ, almost all by register. The first
