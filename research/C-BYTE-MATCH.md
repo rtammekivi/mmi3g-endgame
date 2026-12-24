@@ -12541,3 +12541,22 @@ field loaded for the test or stored just before it: reorg moves nothing across a
   indexed at each use, `net->cands[rule].node; net->cands[rule].end`, not through a pointer local; with a local the
   parameter's own rule register is also reused when a field is assigned back to it, so give that field a variable
   (SSSProcess `StarRecNet_CountCands`).
+- **A store kept ahead of an independent shift and table load, and the branch before it without a delay slot** (`bt L;
+  mov.l r8,@r5; shll2 r4; mov r4,r0; mov.l @(r0,r9),r1` where ours has `bt.s L; shll2 r4; mov.l r8,@r5`): the table is
+  not declared `const` in the original, so its load waits for the store (`CHBXimNibbleAlphaStream::fill`). Try this on
+  any store-order difference with a constant table or global read next to it.
+- **The reload of a spilled parameter in a call's delay slot, behind the stores of the stack arguments** (`mov.l
+  r1,@(12,r15); mov.l L,r1; jsr @r1; mov.l @(r0,r14),r4`, ours has a register copy in the slot and the load ahead of the
+  last store): reorg moves a load over a store only when its memory is unchanging, so the parameter is `T *const` in
+  the definition (`CGMapStyleStreet::drawName`). The same holds in a loop that reloads a spilled pointer parameter
+  ahead of a store through another pointer (`CLwtPoiDatabase::searchNumbers`, `int *const amount`).
+- **A float parameter copied to another register before its first use** (`fmov fr6,fr5` ahead of the multiply, ours
+  multiplies in place and copies later): the parameter is `const float` in the definition
+  (`CSensorInitialValues::set`). A sweep over the parameters (each pointer `*const`, all scalars `const`) is
+  cheap and worth running on every near miss with a load, copy or store order difference.
+- **A value in an argument register (r6, r5) with no call near it, where ours takes r1**: global-alloc's
+  `expand_preferences` hands hard register preferences on through any insn `A = op(B, C)` in which `B` or `C` dies and
+  does not conflict with `A`. `available = levels | alternateLevels` gives `available` the parameters' incoming r5 and
+  r6; `available &= enabled` passes nothing on (the two conflict), but a new variable `mask = available & enabled`
+  takes r5 and gives `enabled` r6 (`CGCityModelRendererBase::detailLevel`). The `.greg` dump lists them (`188
+  preferences: 5 6`); an operand swap alone does not help.

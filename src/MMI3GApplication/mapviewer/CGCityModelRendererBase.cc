@@ -33,3 +33,21 @@ void CGCityModelRendererBase::setScale(const CGSceneryPoint &scale)
             editableTile(i).setScale(scale);
     }
 }
+
+int CGCityModelRendererBase::detailLevel(unsigned char levels, unsigned char alternateLevels, float distance) const
+{
+    int level = 0;
+    if (m_style) {
+        unsigned enabled = m_style->detailLevels().levelsAt(distance);
+        unsigned available = levels | alternateLevels;
+        if (!available)
+            available = 1;
+        unsigned mask = available & enabled;
+        level = -1;
+        while (mask) {
+            mask >>= 1;
+            level++;
+        }
+    }
+    return level;
+}

@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: __fpscr_values=0x09a61230 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZNK7CHBListIiEixEi=0x080d3950 */
+/* asmtree-syms: pthread_mutex_lock=0x0804c770 pthread_mutex_unlock=0x0804bd28 __fpscr_values=0x09a61230 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZNK7CHBListIiEixEi=0x080d3950 */
 #include "CGGlobeRenderer.h"
 #include "CGGMemTracker.h"
 #include "CHBTrace.h"
@@ -26,7 +26,8 @@ enum {
     GL_MODELVIEW = 0x1700,
     GL_PROJECTION = 0x1701,
     GL_FLAT = 0x1d00,
-    GL_VERTEX_ARRAY = 0x8074
+    GL_VERTEX_ARRAY = 0x8074,
+    GL_ARRAY_BUFFER = 0x8892
 };
 
 class CGOpenGLConfiguration {
@@ -37,8 +38,11 @@ public:
 
 extern const CHBTraceInfo tracePrepareSurface __asm__("d_09d89ca0");
 extern const CHBTraceInfo traceCreateTextures __asm__("d_09d89c94");
+extern const CHBTraceInfo traceReleaseTextures __asm__("d_09d89c64");
 extern SGStandardFile standardError __asm__("d_09a61720");
 extern CGGMemTracker memTracker __asm__("d_09d0b444");
+extern void (*glBindBuffer)(unsigned target, unsigned buffer) __asm__("d_09a5af78");
+extern void (*glDeleteBuffers)(int count, const unsigned *buffers) __asm__("d_09a5af6c");
 extern const char textPrepare[] __asm__("d_09a094d4");
 extern const char textColorDepth[] __asm__("s_09a094dc");
 extern const char textGlobeTextures[] __asm__("s_09a09650");
@@ -124,4 +128,29 @@ void CGGlobeRenderer::createTextures()
     checkError(trace, 468);
     resetState();
     m_context.m_device->m_mutex.unlock();
+}
+
+void CGGlobeRenderer::releaseTextures()
+{
+    CHBTrace trace(&traceReleaseTextures);
+    m_target.m_mutex.lock();
+    m_context.m_surface->prepare(m_target.m_size);
+    checkError(trace, 612);
+    CGGMemScope scope(textGlobeTextures);
+    if (m_hasBuffer && m_hasBufferObjects) {
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
+        memTracker.freeMglDeleteBuffersOES(1, (const int *)&m_buffer);
+        glDeleteBuffers(1, &m_buffer);
+    }
+    deleteTextures();
+    if (m_context.m_nameView) {
+        m_context.m_nameView->setContext(0);
+        m_context.m_nameView->setDevice(0);
+    }
+    m_context.m_surface->deactivate();
+    m_target.m_mutex.unlock();
+    if (m_isCaptured) {
+        m_context.m_surface->release(m_capture.m_size);
+        m_isCaptured = 0;
+    }
 }
