@@ -98,7 +98,7 @@ __attribute__((always_inline)) inline int CG2DRenderer::renderOverlapped(CGGRIma
 }
 
 void CG2DRenderer::renderTiles(const CGGRTileList &tiles, CG3DRectangleSet &plain, CG3DRectangleSet &shadowed, const CScreenRect &area,
-    const CGGRCancelFlag &cancelFlag, unsigned &changes)
+    const CGGRCancelFlag &cancelFlag, SGGRRenderOptions &options)
 {
     CHBTrace trace(&traceDoRender);
     reinterpret_cast<CGGRTileRenderer &>(m_surfaces).setTiles(tiles);
@@ -108,8 +108,8 @@ void CG2DRenderer::renderTiles(const CGGRTileList &tiles, CG3DRectangleSet &plai
     for (int i = 0; i < tileAreaCount; i++) {
         CScreenRect tileArea;
         setArea(tileArea, tileAreas[i]);
-        drawTiles(tiles, changes, tileArea);
-        changes &= ~16;
+        doNaming(tiles, options, tileArea);
+        options.m_flags &= ~16;
     }
     CG3DRectangleSet remaining;
     CG3DRectangleSet &areas = remaining;

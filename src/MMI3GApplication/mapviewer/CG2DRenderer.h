@@ -48,11 +48,8 @@ private:
     void *m_mutex;
 };
 
-struct CG2DVertices {
-    CG2DVertices(int size);
-    ~CG2DVertices() { operator delete(m_vertices); }
-
-    void *m_vertices;
+struct CG2DNamingTiles : CGGlobeBuffer {
+    CG2DNamingTiles(int size);
 };
 
 struct SG2DBounds {
@@ -79,6 +76,7 @@ struct CG3DRectangle;
 class CG3DRectangleSet;
 class CGGRTileList;
 class CGGRCancelFlag;
+struct SGGRRenderOptions;
 template <class T> class CHBList;
 
 class CG2DRenderer : public CGGlobeRendererBase {
@@ -119,11 +117,11 @@ public:
     void drawGroup(CGGRImageInstanceGroup *group, const CScreenRect &area) __asm__("FUN_09312e70");
     void drawGroupShadows(CGGRImageInstanceGroup *group, const CScreenRect &area) __asm__("FUN_09312ed0");
     void createSurface() __asm__("FUN_09312cb8");
-    void render(const CGGRTileList &tiles, const CScreenRect &area, const CGGRCancelFlag &cancelFlag, unsigned &changes, CHBList<CG3DRectangle> &plain, CHBList<CG3DRectangle> &shadowed) __asm__("FUN_0931aa40");
-    void renderTiles(const CGGRTileList &tiles, CG3DRectangleSet &plain, CG3DRectangleSet &shadowed, const CScreenRect &area, const CGGRCancelFlag &cancelFlag, unsigned &changes) __asm__("FUN_0931a3f0");
+    void render(const CGGRTileList &tiles, const CScreenRect &area, const CGGRCancelFlag &cancelFlag, SGGRRenderOptions &options, CHBList<CG3DRectangle> &plain, CHBList<CG3DRectangle> &shadowed) __asm__("FUN_0931aa40");
+    void renderTiles(const CGGRTileList &tiles, CG3DRectangleSet &plain, CG3DRectangleSet &shadowed, const CScreenRect &area, const CGGRCancelFlag &cancelFlag, SGGRRenderOptions &options) __asm__("FUN_0931a3f0");
     void renderGroupsWithoutRedraw(const CG3DRectangleSet &areas, const CHBList<CGGRImageInstanceGroup *> &groups);
     int renderOverlapped(CGGRImageInstanceGroup *group, int kind, const CScreenRect &area, CG3DRectangleSet &areas);
-    void drawTiles(const CGGRTileList &tiles, unsigned &changes, const CScreenRect &area) __asm__("FUN_09316e78");
+    void doNaming(const CGGRTileList &tiles, SGGRRenderOptions &options, const CScreenRect &area) __asm__("FUN_09316e78");
     unsigned checkCoverage(const SGPolygonTile *const *tiles, unsigned count) __asm__("FUN_093147e8");
     void includeTile(CGGRTile *tile, CG3DRectangle &area) const;
     void newTilesArea(CG3DRectangle &readyArea, CG3DRectangle &area, unsigned &changes) __asm__("FUN_09318244");
@@ -171,7 +169,7 @@ private:
     SG2DBounds m_drawnBounds;
     int m_3996;
     CG2DScrollState m_scrollState;
-    CG2DVertices m_vertices;
+    CG2DNamingTiles m_namingTiles;
     int m_areVerticesEmpty;
     CG2DBuffer m_buffer;
     int m_4052;

@@ -11,7 +11,7 @@ static inline int hasExtent(const CScreenRect &area)
     return area.size().width() && area.size().height();
 }
 
-void CG2DRenderer::render(const CGGRTileList &tiles, const CScreenRect &area, const CGGRCancelFlag &cancelFlag, unsigned &changes,
+void CG2DRenderer::render(const CGGRTileList &tiles, const CScreenRect &area, const CGGRCancelFlag &cancelFlag, SGGRRenderOptions &options,
     CG3DRectangleList &plain, CG3DRectangleList &shadowed)
 {
     CG3DRectangleSet plainAreas;
@@ -25,5 +25,5 @@ void CG2DRenderer::render(const CGGRTileList &tiles, const CScreenRect &area, co
     CG3DRectangleSet shadowedAreas(plainAreas);
     addRectangles(plainAreas, plain);
     addRectangles(shadowedAreas, shadowed);
-    renderTiles(tiles, plainAreas, shadowedAreas, visibleArea, cancelFlag, changes);
+    renderTiles(tiles, plainAreas, shadowedAreas, visibleArea, cancelFlag, options);
 }
