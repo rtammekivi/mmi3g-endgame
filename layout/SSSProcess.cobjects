@@ -819,6 +819,7 @@
 080a6fa8 src/SSSProcess/gdmres/GdmRes_Release.c
 080a7064 src/SSSProcess/gdmres/GdmRes_FreeNodes.c
 080a70d8 src/SSSProcess/EncoderWbe11_1452.c
+080a7110 src/SSSProcess/gdmres/GdmRes_NewList.c
 080a71d4 src/SSSProcess/gdmres/GdmRes_NewString.c
 080a7240 src/SSSProcess/EncoderWbe11_1455.c
 080a7278 src/SSSProcess/gdmres/GdmRes_NewFields.c

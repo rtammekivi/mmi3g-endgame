@@ -12474,3 +12474,7 @@ address is kept in a register, with named fields the frame offset is formed at e
   `cmp/pl` at the entry, a hand-written count-down has no copy.
 - **A parameter held in a callee-saved register and copied back to a scratch one after a loop**: the tail is an
   inline helper taking that pointer; its parameter is the copy, and cse uses the caller's register up to the loop.
+- **A constant quotient computed by the divide helper** (`mov.l L,r4 ! 7fffffff; mov #4,r5; jsr __udivsi3_i4`): the
+  divisor is the parameter of an inline function, `static inline unsigned MaxCount(unsigned size) { return 0x7fffffff
+  / size; }` called with `sizeof(int)`; the tree inliner leaves it a register and nothing folds the helper call
+  (SSSProcess `GdmRes_NewList`).
