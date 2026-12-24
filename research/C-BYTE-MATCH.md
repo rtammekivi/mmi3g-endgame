@@ -12045,3 +12045,7 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
 - Two loads ahead of a compare in the wrong order: negate the test and swap the arms (`if (a != b->a) return X(0);
   return X(this);`). Swapping the operands does not do it, the jump direction does: the loads are scheduled by the arm
   that follows (`CGrammarTerminal::unify`).
+- A result variable in a register of its own (`mov #0,r6` ... `mov r6,r0` at every exit, a parameter moved to `r8` to
+  make room) where ours has it in `r0`: the failing arm is an `else return result;` behind the positive test
+  (`if (a && b) { ...; result = 1; } else return result;`), not `if (!a || !b) return result;` in front
+  (`CGManeuverTile::startPosition`).
