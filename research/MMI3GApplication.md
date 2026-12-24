@@ -5987,11 +5987,8 @@ MOST IPC decoder (`src/MMI3GApplication/most/CHBIpcDecoder.cc`), three members l
 - `093c84e0` `handleTransmitStatus`: size equal, 12 halfwords. The last trace loads the block and the instance right after the
   low address byte, ours after the function. Best form: all arguments but the block as locals. Ruled out: all orders of the locals.
 
-IPC protocol (`src/MMI3GApplication/most/CHBIpcProtocol.cc`), two members left:
+IPC protocol (`src/MMI3GApplication/most/CHBIpcProtocol.cc`), one member left:
 
-- `093ca110` `init`: 12 halfwords. The firmware copies the transmit priority from its argument slot to a slot of its own ahead of the
-  trace; ours reads the argument slot at each use. `result = 0` stands behind the second `startThread`. Ruled out: a local copy at
-  each place, narrow parameter types, order of the locals.
 - `093ca680` `transmitThread`: the code is the same but for registers. The firmware has `&telegram->m_size` in `r13` and forms the
   address of the frame at each use, ours the other way round. Ruled out: `goto` or a flag for leaving the inner loop, wider types,
   helpers for appending to the frame, order of the locals.

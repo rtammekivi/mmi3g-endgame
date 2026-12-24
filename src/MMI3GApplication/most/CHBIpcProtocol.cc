@@ -17,6 +17,7 @@ struct SchedulingParameter {
 extern "C" {
 int *__get_errno_ptr() __attribute__((const));
 void *memcpy(void *to, const void *from, unsigned size);
+int sprintf(char *text, const char *format, ...);
 char *strerror(int error);
 int pthread_attr_init(ThreadAttributes *attributes);
 int pthread_attr_setinheritsched(ThreadAttributes *attributes, int mode);
@@ -24,11 +25,13 @@ int pthread_attr_setschedpolicy(ThreadAttributes *attributes, int policy);
 int pthread_attr_getschedparam(const ThreadAttributes *attributes, SchedulingParameter *parameter);
 int pthread_attr_setschedparam(ThreadAttributes *attributes, const SchedulingParameter *parameter);
 int pthread_create(int *thread, const ThreadAttributes *attributes, void *(*start)(CHBIpcProtocol *), void *argument);
+int ipcOpen(const char *device, int flags);
 int ipcRead(int handle, void *data, int size);
 int ipcWrite(int handle, const void *data, int size);
 }
 
 void hbSleep(int milliseconds) __asm__("FUN_08080784");
+const char *ipcDevicePrefix() __asm__("FUN_092176c4");
 
 enum {
     SUCCESS = 0,
@@ -49,9 +52,15 @@ enum {
 extern const CHBTraceInfo traceReceiveThread __asm__("d_09da9e44");
 extern const CHBTraceInfo traceStartThread __asm__("d_09da9e50");
 extern const CHBTraceInfo traceTransmitFrame __asm__("d_09da9e5c");
+extern const CHBTraceInfo traceInit __asm__("d_09da9e68");
 extern const char textInterrupted[] __asm__("s_09a297a8");
 extern const char textWriteError[] __asm__("s_09a297f4");
 extern const char textNoThread[] __asm__("s_09a2983c");
+extern const char textDevice[] __asm__("s_09a29874");
+extern const char textStartReceive[] __asm__("s_09a2987c");
+extern const char textStartTransmit[] __asm__("s_09a298a4");
+extern const char textNotOpened[] __asm__("s_09a298d0");
+extern const char textNoListener[] __asm__("s_09a29908");
 extern const char textReadError[] __asm__("s_09a29934");
 extern const char textWrongCounter[] __asm__("s_09a29970");
 extern const char textRetriesFailed[] __asm__("s_09a299bc");
@@ -113,6 +122,32 @@ int CHBIpcProtocol::startThread(void *(*thread)(CHBIpcProtocol *), int priority,
     if (errno != 0)
         trace.error(textNoThread);
     return id;
+}
+
+int CHBIpcProtocol::init(int channel, int frameSize, CHBIpcProtocolClient *client, const int transmitPriority,
+                         int receivePriority)
+{
+    CHBTrace trace(&traceInit);
+    int result = NO_MEMORY;
+    m_client = client;
+    m_frameSize = frameSize;
+    if (client) {
+        char device[100];
+        sprintf(device, textDevice, ipcDevicePrefix(), channel);
+        m_channel = ipcOpen(device, 0x2002);
+        if (m_channel != -1) {
+            trace.info(textStartReceive, receivePriority);
+            m_receiveThread = startThread(receiveThread, receivePriority, this);
+            trace.info(textStartTransmit, transmitPriority);
+            m_transmitThread = startThread(transmitThread, transmitPriority, this);
+            result = SUCCESS;
+        } else {
+            trace.error(textNotOpened);
+        }
+    } else {
+        trace.error(textNoListener);
+    }
+    return result;
 }
 
 void *CHBIpcProtocol::receiveThread(CHBIpcProtocol *protocol)
