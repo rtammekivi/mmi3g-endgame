@@ -72,7 +72,7 @@ void CTVTunerPresCtrl::processTunedProgram()
             setNorm(getNorm(service.m_norm));
         program.m_service = service;
         program.m_info = data.m_info;
-        program.m_format = toResult(data.m_format);
+        program.m_format = convertVideoFormat(data.m_format);
         program.m_stereo = data.m_stereo;
         program.setAudio(convertAudio(data.m_audio));
         if (data.m_videotext)

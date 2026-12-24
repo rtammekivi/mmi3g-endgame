@@ -23,6 +23,12 @@ extern const char sOnSendMuteSwitchUnableToAppendTheFvTo[] __asm__("s_09970c28")
 extern const char sSseParam[] __asm__("s_09970c80");
 extern const char sOnSendMuteSwitchErrorSendingTheSystemcall[] __asm__("s_09970c8c");
 extern const char sOnSendMuteSwitchUnableToFreeTheGCFStruct[] __asm__("s_09970cd4");
+extern const char sSaipError[] __asm__("s_09970d1c");
+extern const char sSaipOk[] __asm__("s_09970d28");
+extern const char sSaipErr[] __asm__("s_09970d30");
+extern const char sError[] __asm__("s_09970d3c");
+extern const char sAudioMatrixErrorNone[] __asm__("s_09970d44");
+extern const char sAudioMatrixErrorDefault[] __asm__("s_09970d5c");
 extern const char sMapGCFMessageToApi[] __asm__("s_09970d7c");
 extern const char sMapGCFMessageToApiUnknownAddress[] __asm__("s_09970dac");
 
@@ -108,6 +114,44 @@ int Ctemicmicrophoneapi::sendMuteSwitch(CtemicscpCallback *callback, const CHBSt
         }
     }
     return failed;
+}
+
+void Ctemicmicrophoneapi::onSendMuteSwitch(CtemicmicrophoneapiListener *listener, GCFStruct *gcf,
+                                           CtemicscpCallback *callback)
+{
+    CHBTrace trace(&traceModeMicPreProcessing);
+    register int zero __asm__("r0") = 0;
+    char *error = (char *)zero;
+    int failed = 0;
+    if (!gcf)
+        failed = 1;
+    else if (GCFStruct_GetIdentifier(gcf, sSaipError, &error))
+        failed = 1;
+    else if (StarRec_PAL_strcmp(sSaipOk, error)) {
+        StarRec_PAL_strcmp(sSaipErr, error);
+        failed = 1;
+    }
+    if (listener)
+        listener->onSendMuteSwitch(failed, callback);
+}
+
+void Ctemicmicrophoneapi::onModeMicPreProcessing(CtemicmicrophoneapiListener *listener, GCFStruct *gcf,
+                                                 CtemicscpCallback *callback)
+{
+    CHBTrace trace(&traceModeMicPreProcessing);
+    register int zero __asm__("r0") = 0;
+    char *error = (char *)zero;
+    int failed = 0;
+    if (!gcf)
+        failed = 1;
+    else if (GCFStruct_GetIdentifier(gcf, sError, &error))
+        failed = 1;
+    else if (StarRec_PAL_strcmp(sAudioMatrixErrorNone, error)) {
+        StarRec_PAL_strcmp(sAudioMatrixErrorDefault, error);
+        failed = 1;
+    }
+    if (listener)
+        listener->onModeMicPreProcessing(failed, callback);
 }
 
 void Ctemicmicrophoneapi::mapGCFMessageToApi(CtemicscpapiListener *source, const CHBString &name, GCFStruct *gcf,

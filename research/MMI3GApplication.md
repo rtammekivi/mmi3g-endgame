@@ -998,7 +998,6 @@ Parked:
 - `tools/genproxysend.py` now also reads `add rA,rB` address arithmetic and `@(r0,rK)` indexed stores (large message offsets): `ProxySendAV13A.cc` (`09065458`), `ProxySendAV13B.cc` run with `EXTRA_FLAGS=-fno-optimize-sibling-calls` (`090656f0`, `09065830`); by hand `0906xxxx` senders with a short/char value parameter (`putW(msg + 0x1cc, p1)`, `CDiagnoseSpeechAV13Q.cc`: `09065540`, `090656b8`) and `086083d0` (`CDiagnoseSpeechAV13P.cc`: the stack argument's store comes first).
 - `0842a274` (`CDiagnoseSpeechAV13R.cc`): the list pointer local after the `CHBTrace`, the loop condition on `self->m_list.m_count`.
 - `FsmAV13A.cc`, `FsmAV13B.cc` (`0836a740`, `0836a704` stays in asm: the third field compare reuses `r1` where ours adds in place): FSM actions `083517f4`/`08353e4c` (the sub-object pointer `self + 64` declared after the `CHBTrace`), `08366240` (`FsmAV13C.cc`: the vtable read before the `int z = 0` local), `0835faac` (the `@(r0,r1)` read through an inline `const int &` getter of a struct with the field at `0xa10`).
-- Parked: none (`089b5ddc` matched in `tuner/CTVTunerPresCtrlConv.cc`).
 - Untried: about 1060 functions in 0x835-0x836 (FSM trigger bodies), 0x842, 0x860, 0x89b and 0x906-0x911 stay in asm; none of the `tools/gen*.py` generators found a new match in them (run with `GEN_ASM` pointing at a directory of symlinks to just the candidates).
 
 ## Eng/HDD/USB leftovers, round 14 (mmi-usb11)
@@ -1183,7 +1182,7 @@ Parked:
 
 - Matched (45) under `misc24/`: FSM triggers `FsmAV24A/B.cc` (`tools/genfsmn.py`, N check arms with optional exit/owner slot/enter and state store, optional `int` parameter: `08420028 08420174 08420348 0842051c 08420c38 08420ddc 08420f80 08421124 08421308 0842162c 0842178c 08421930`), traced forwarders `FwdAV24A/B.cc` (`tools/genfwdtrace.py`, `p = this->m_p; if (p) p->slot(args) else this->vslot(&p)`: 14 plus `0842647c 08426500` by hand), devctl setters `DevctlAV24A.cc` (`08430e54 0843117c 08431264`), `HelpAV24B/C.cc`, `TraceAV24A.cc` (`08427138 08426b00 08438564 08436eb4 089b4d04`, `0842f22c 08436888 0842a2d8 0842ac5c 0842aae8 0842aa1c 0842acf4 0842a924`).
 - Shapes: `mov r14,r5` in the `bt.s` delay slot of the forwarders needs `struct { CHBTrace t; char *p; }`, `register char *b __asm__("r5") = (char *)&l;` before the test and `b += 4; __asm__ volatile("" : "+r"(b));` plus a pinned `register int k __asm__("r1") = V; __asm__ volatile("" : "+r"(k));` in the else arm; a `bool ok = 0` zero kept apart from other zeros by `__asm__("" : "+r"(ok))` right after it (`08430e54`); `register int ok __asm__("r9") = 0` fixes the result register of a bounds-checked table read (`08427138`); the compare-tree enum-name switch (13 cases, no jump table) is a plain `switch` with the default string preloaded (`08426b00`); `register int k __asm__("r0") = 0x3c4; ... k -= 88;` gives the `@(r0,r8)` chain and `register char *o __asm__("r5")` pins the argument (`089b4d04`); a field read `*(int *)(self + k)` with `register int k __asm__("r0") = 0x80` for `mov.w 0x80,r0` (`0842f22c`).
-- Parked: none. (`084353fc`, `0842bcf0`, `08438ec0 084396b4 0843989c`, `089b8948`, `0842f0b0`, `08430f14`, `08432cb4`, `0842a64c`, `08433a90`, `0842ab90`, `089b318c`, `08429c48`, `0842a0f4`, `089b5ddc` matched.)
+- Matched since: (`084353fc`, `0842bcf0`, `08438ec0 084396b4 0843989c`, `089b8948`, `0842f0b0`, `08430f14`, `08432cb4`, `0842a64c`, `08433a90`, `0842ab90`, `089b318c`, `08429c48`, `0842a0f4`, `089b5ddc` matched.)
 - Left in asm and untried: about 228 functions in the area (0x8420000-0x8430000 ~60 list/handler bodies of 60-480 instructions, 0x8430000-0x8439fff ~70 traced handlers of 70-520 instructions, 0x8600000-0x8610000 ~60, 0x89b0000-0x89c0000 ~65); no other repeated instruction signature was found.
 - More shapes (av24): a loop-invariant `char *lp = self + 68;` declared before the loop gives the hoisted `add #68` (`0842a924`, `0842ac5c`), a `self + 68` used only after the loop stays a recompute from `self`; locals declared after the first `t.info` (list/struct ctors) put their `add #8` after the trace call (`0842acf4`); a copy `char *y = x; f(&y)` keeps `x` in its register (`0842ac5c`); three separate `list[i].field` reads give three `jsr` calls (`0842aa1c`, `0842a924`); `-fcheck-new` for `new` results tested before the constructor call (`HelpAV24E.cc`).
 
@@ -3704,21 +3703,17 @@ Parked:
     and times, `%` against a subtraction.
   - `08fcced8` (`CtemicBthsApi::onAddressBookResolve`, 5 lines): the zero of the list and the count is in r0 before the load of
     the parser's address, ours takes r1 after it. Ruled out: declaration orders, a shared zero, chained assignments.
-  - `08fe3bf8`, `08fe3c98` (`Ctemicmicrophoneapi::onSendMuteSwitch`, `onModeMicPreProcessing`, 2 lines each) and `08fe3d38`
-    (`onMicClippingStatistic`, 10 lines): the zero stored to the error pointer is in r0, ours in r1 or shared with the flag.
-    Ruled out: declaration orders, `bool` flag, array, struct and volatile pointers, chained assignment.
-    In `08fe3d38`, declaring `error, param, rest, token, it` before `clipped, channel, samples, failed` leaves only the 10-line
-    init-block cascade from `mov #0,r0` vs `mov #0,r1`. This is the same `mov #0,r0` address-taken stack-zero pattern as
-    `08fcced8` and the 22 `r0`-pinned functions in `Ctemicphoneapi`/`Ctemicbluetoothdiagnoseapi`/`CscpObjectPushApi` (in
-    GCC 3.4.4 `sh.h`, `REG_ALLOC_ORDER` tries `r1..r4` before `r0` and `movsi_ie` has no `R0_REGS` preference). Also ruled
-    out: all 280+ GCC 3.4.4 `-f`/`-m` flags, GCC 3.3.5, GCC 3.3 QNX, GCC 3.4.4 SJLJ, `__builtin_memset`, `const char *`,
-    `int` cast, inline zero helper, struct/union/array initialisers.
+  - `08fe3d38` (`Ctemicmicrophoneapi::onMicClippingStatistic`, 10 lines): the zero stored to the error pointer is in r0, ours in
+    r1 or shared with the flag. Declaring `error, param, rest, token, it` before `clipped, channel, samples, failed` leaves only
+    the initialisation block. The pinned zero that matched its siblings `08fe3bf8` and `08fe3c98` in `gcf/Ctemicmicrophoneapi.cc`
+    does not match here for either pointer or both, with all orders of the counters and three places of `failed`. Also ruled out:
+    all GCC 3.4.4 `-f`/`-m` flags, GCC 3.3, `__builtin_memset`, an inline zero helper, struct, union and array initialisers.
   - `08fe75e4` (`CGDSPSinkDTCPExchange::processMessage`, 8 lines): the event pointer and the zero of the text buffer have r8 and
     r9 swapped. Ruled out: declaration orders of the buffers and index, message before the trace, an early index.
   - `08fe84c8` (`CGDSPSinkDTCPExchange` constructor, 16 lines): after the open check the original computes `this + 64` again for
     `m_config` and `m_source`, ours keeps the register of the timer listener base. Ruled out: inline helpers, a local copy of
     `this`, a reference to `m_config`, inverted condition, `-fno-gcse`, `-frerun-cse-after-loop`, the `-fno-cse-*` flags.
-  - A sweep of 29 optimisation flags improved none of `08fc5b34`, `08fd1080`, `08fd837c`, `08fe3bf8`, `08fe3c98`, `08fe3d38`,
+  - A sweep of 29 optimisation flags improved none of `08fc5b34`, `08fd1080`, `08fd837c`, `08fe3d38`,
     `08fe75e4`; `08fd54ac` only went from 43 to 41 lines with `-fforce-addr`.
 
 - `08c7c6b8` (time of day with a zone from microseconds): 28 instructions. Needs the literal `zone * 3600000000ULL`
