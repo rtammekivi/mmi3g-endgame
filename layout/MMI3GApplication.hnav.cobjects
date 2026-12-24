@@ -10977,3 +10977,5 @@ split src/MMI3GApplication/nav/CSensorTelegramText.cc
 split src/MMI3GApplication/nav/CDatabaseMatch.cc
 0938a580 src/MMI3GApplication/lwt/CLwtAddressDetail_print.cc .rodata=09a1e480
 split src/MMI3GApplication/nav/readCategories.c
+split src/MMI3GApplication/nav/findNearLinks.c
+split src/MMI3GApplication/nav/CNameScore.cc
