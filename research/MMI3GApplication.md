@@ -5926,8 +5926,6 @@ centre coordinates are locals and the first argument is `int isActive; if (m_isA
   already on the path stays inside the loop (`bf.s; add #1; add #-1`), ours moves it behind the loop, and the entry test of the
   next loop has no slot stolen. Nearest: `return none()` with a helper of `for (;;) return 0;`. Ruled out: inline helper with a
   flag, `goto`, nesting the rest, `do {} while (0)`. The draft `scoutWaySearch_searchWay.cc` (hmileft) needs `CSearchWay::isForward` and other members that `scoutWaySearch.cc` in the tree does not have yet.
-- `08239958` (improve all scout nodes): 4 instructions; the next node is loaded to r0, tested, and copied to r8 in the slot.
-  Ruled out: `for`, `while`, `do`, a separate next variable, assignment in the condition. `for (;;) { ...; next = node->m_next; if (!next) break; node = next; }` behind an entry test gives the copy, but the next node in r4 (copy preference of the node to the first argument) and `bt; bra` at the end. Draft: `out/drafts/scoutTreeImprove.cc`.
 - `08226c30` (way flag reader, append): 17 instructions; `tst r12,r12` stays before each loop and one zero serves both entry tests.
   Ruled out: types and copies of the flag, `-fno-gcse`, `-fno-thread-jumps`, an inline append.
 - `0822fda0` (tour import): 2 instructions; `message.m_value = 0` has its own zero, ours takes `result`'s. Ruled out: types, `set()` inline. cse makes the result the canonical zero because it lives longest; with `isSent = 0` behind the store, or the send as one expression, the zero of `m_id` is taken instead, gets r10 and the request is spilled. Also ruled out: an own zero variable, the value as the send priority, a second `if (isSent)`, an early return. Draft: `out/drafts/CGtmTourVisibility.cc`.
