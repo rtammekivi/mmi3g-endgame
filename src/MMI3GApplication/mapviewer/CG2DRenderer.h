@@ -119,6 +119,7 @@ public:
     void createSurface() __asm__("FUN_09312cb8");
     void render(const CGGRTileList &tiles, const CScreenRect &area, const CGGRCancelFlag &cancelFlag, SGGRRenderOptions &options, CHBList<CG3DRectangle> &plain, CHBList<CG3DRectangle> &shadowed) __asm__("FUN_0931aa40");
     void renderTiles(const CGGRTileList &tiles, CG3DRectangleSet &plain, CG3DRectangleSet &shadowed, const CScreenRect &area, const CGGRCancelFlag &cancelFlag, SGGRRenderOptions &options) __asm__("FUN_0931a3f0");
+    void renderGroups(const CScreenRect &area, const CGGRCancelFlag &cancelFlag);
     void renderGroupsWithoutRedraw(const CG3DRectangleSet &areas, const CHBList<CGGRImageInstanceGroup *> &groups);
     int renderOverlapped(CGGRImageInstanceGroup *group, int kind, const CScreenRect &area, CG3DRectangleSet &areas);
     void doNaming(const CGGRTileList &tiles, SGGRRenderOptions &options, const CScreenRect &area) __asm__("FUN_09316e78");
