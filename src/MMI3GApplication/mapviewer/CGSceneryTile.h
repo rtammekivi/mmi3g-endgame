@@ -96,9 +96,9 @@ public:
 
 protected:
     void collectLanduse(CGSceneryAccessor *accessor, CGSceneryMaterialIndex *materials, CGSceneryMeshes *meshes) __asm__("FUN_0936ed0c");
-    void collectElement(unsigned index, int kind, int landUse, float height, int level, CGSceneryShapeReader *reader,
-                        CGSceneryMeshes *meshes, CGSceneryMaterialIndex *materials, CGSceneryLocation *location,
-                        CGSceneryBox *box, CGSceneryOutlines *outlines) __asm__("FUN_0936e284");
+    void collectElement(int index, int kind, int landUse, float height, int level, CGSceneryShapeReader *reader,
+                        CGSceneryMeshes &meshes, CGSceneryMaterialIndex &materials, CGSceneryLocation &location,
+                        CGSceneryBox &box, CGSceneryOutlines &outlines) __asm__("FUN_0936e284");
 
     CGSceneryMeshes m_meshes;
     CGSceneryBuffers m_buffers;

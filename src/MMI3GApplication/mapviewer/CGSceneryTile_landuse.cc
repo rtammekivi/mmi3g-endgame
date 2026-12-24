@@ -45,7 +45,7 @@ void CGSceneryTile::collectLanduse(CGSceneryAccessor *const accessor, CGSceneryM
                 hbAssertFailed(379, fileName);
             } else {
                 const int &collectedLevel = levels[level];
-                collectElement(i, 2, landuse.m_type, 0, collectedLevel, reader, meshes, materials, &location, &box, &outlines);
+                collectElement(i, 2, landuse.m_type, 0, collectedLevel, reader, *meshes, *materials, location, box, outlines);
                 reader->release();
             }
         }

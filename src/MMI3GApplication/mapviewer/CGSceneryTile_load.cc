@@ -4,6 +4,7 @@
 #include "CGSceneryTile.h"
 #include "CGSceneryAccessor.h"
 #include "CGSceneryLevels.h"
+#include "CGSceneryMaterialIndex.h"
 #include "CHBTrace.h"
 
 extern const CHBTraceInfo loadTraceInfo __asm__("d_09d8c468");
@@ -17,16 +18,6 @@ void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 extern template class CHBList<CGSceneryMesh>;
 extern template class CHBList<CGSceneryBuffer>;
 extern template class CHBList<CGSceneryBuilding>;
-
-struct CGSceneryMaterialIndex {
-    CGSceneryMaterialIndex();
-    ~CGSceneryMaterialIndex();
-    const CGSceneryMaterialEntry &operator[](int index) const __asm__("FUN_0936c220");
-    int count() const { return m_count; }
-
-    int m_count;
-    int m_4[18];
-};
 
 void CGSceneryTile::load(CGSceneryAccessor *accessor, float height)
 {
@@ -67,7 +58,7 @@ void CGSceneryTile::load(CGSceneryAccessor *accessor, float height)
                     hbAssertFailed(206, fileName);
                 } else {
                     const int &collectedLevel = levels[level];
-                    collectElement(number, 0, 0, height, collectedLevel, reader, &meshes, &materials, &location, &box, &outlines);
+                    collectElement(number, 0, 0, height, collectedLevel, reader, meshes, materials, location, box, outlines);
                     reader->release();
                 }
             }

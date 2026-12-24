@@ -92,6 +92,7 @@ struct CGSceneryOutline {
 
 struct CGSceneryPoint {
     CGSceneryPoint() : m_x(0), m_y(0), m_z(0) {}
+    CGSceneryPoint(float x, float y, float z) : m_x(x), m_y(y), m_z(z) {}
     float x() const { return m_x; }
     float y() const { return m_y; }
     float z() const { return m_z; }
@@ -189,6 +190,11 @@ struct CGSceneryTextureId {
     unsigned m_index;
 };
 
+static inline void setColor(int &color, const int &other)
+{
+    color = other;
+}
+
 struct CGSceneryMaterial {
     CGSceneryMaterial();
     int isInvisible() const __asm__("FUN_0936b150");
@@ -197,9 +203,9 @@ struct CGSceneryMaterial {
     bool operator>(const CGSceneryMaterial &other) const __asm__("FUN_0936af50");
     CGSceneryMaterial &operator=(const CGSceneryMaterial &other)
     {
-        m_ambient = other.m_ambient;
-        m_diffuse = other.m_diffuse;
-        m_specular = other.m_specular;
+        setColor(m_ambient, other.m_ambient);
+        setColor(m_diffuse, other.m_diffuse);
+        setColor(m_specular, other.m_specular);
         m_shininess = other.m_shininess;
         m_texture = other.m_texture;
         m_textureSlot = other.m_textureSlot;
@@ -244,6 +250,9 @@ template <> const CGSceneryRangeEntry &CHBList<CGSceneryRangeEntry>::operator[](
 template <>
 int CHBSortedList<CGSceneryRangeEntry, CHBCompareEntries<CGSceneryRangeEntry, CHBCompareKeys<int> > >::find(
     const CGSceneryRangeEntry &value) const;
+template <>
+int CHBSortedList<CGSceneryRangeEntry, CHBCompareEntries<CGSceneryRangeEntry, CHBCompareKeys<int> > >::insertSorted(
+    const CGSceneryRangeEntry &value);
 
 struct CGSceneryRangeMap
     : CHBSortedList<CGSceneryRangeEntry, CHBCompareEntries<CGSceneryRangeEntry, CHBCompareKeys<int> > > {

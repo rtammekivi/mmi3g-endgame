@@ -11224,3 +11224,4 @@ split src/MMI3GApplication/mapviewer/CGGRFramebufferBackend_smoothStippledLineFl
 split src/MMI3GApplication/mapviewer/CGSceneryTile_load.cc
 split src/MMI3GApplication/lwt/CLevenshteinMatcher_distance.cc
 split src/MMI3GApplication/mapviewer/CGTmcRenderer_draw.cc
+split src/MMI3GApplication/mapviewer/CGSceneryTile_element.cc
