@@ -10956,3 +10956,4 @@ split src/MMI3GApplication/mapviewer/CGGlobeRenderer_light.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_triangulation.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_wakeup.cc
 split src/MMI3GApplication/mapviewer/CGGROpenGL_transform.cc
+split src/MMI3GApplication/mapviewer/CGGlobeRenderer_visibleArea.cc

@@ -817,6 +817,7 @@ public:
     void drawModels() __asm__("FUN_092e38ec");
     void prepareSurface() __asm__("FUN_092e07e4");
     void createTiles() __asm__("FUN_092e3180");
+    void visibleArea(CHBList<SGVisibleCorner> &corners, int &scale, const CGGlobeCamera &camera) const __asm__("FUN_092e6edc");
     void wakeup() __asm__("FUN_092e3614");
     void createTextures() __asm__("FUN_092e2564");
     void releaseTextures() __asm__("FUN_092e28c4");
@@ -828,7 +829,8 @@ private:
 
     CGGlobeSurfaces m_surfaces;
     CGGlobeIds m_ids;
-    int m_3364[5];
+    CScreenRect m_visibleRect;
+    int m_3380;
     int m_viewHeight;
     int m_textureLength;
     int m_3392;
