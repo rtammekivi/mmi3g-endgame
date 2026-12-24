@@ -128,7 +128,7 @@ extern void vgiRampTexelBase(VGISpanState *st, VGIColor16 *out, int x, int count
 extern int vgiRadialSpan(VGISpanState *st, VGIColor16 *out, int x, int count, int y, const float *center, const float *focus,
     const VGIColor16 *ramp, const float *m, float radius) __asm__("FUN_00034f14");
 extern void vgiTexelRepeatSetup(VGISpanState *st, void *program, int *sampler, int *span, VGIColor16 *out, int x, int count, int y,
-    VGISpanImage *image, const float *m) __asm__("FUN_000346e0");
+    VGISpanImage *image, const float *m) __asm__("vgiRepeatSpanSetup");
 extern void vgiTexelSpanSetup(VGISpanState *st, void *program, int *sampler, int *span, VGIColor16 *out, int x, int count, int y,
     VGISpanImage *image);
 
