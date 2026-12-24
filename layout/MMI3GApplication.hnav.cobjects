@@ -10979,3 +10979,4 @@ split src/MMI3GApplication/mapviewer/CG3DBrunnelSegment_addStrip.cc
 split src/MMI3GApplication/mapviewer/CG3DBrunnel_updateHeight.cc
 split src/MMI3GApplication/mapviewer/CGRenderer_scenery.cc
 split src/MMI3GApplication/mapviewer/CG3DRenderer_visibleArea.cc
+split src/MMI3GApplication/mapviewer/CG3DBrunnelSegment_layers.cc

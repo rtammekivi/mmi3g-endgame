@@ -26,6 +26,9 @@ struct SGBrunnelVertex {
     float y() const { return m_y; }
     float z() const { return m_z; }
     int equals(const SGBrunnelVertex &other) const __asm__("FUN_093c7450");
+    SGBrunnelVertex operator+(const SGBrunnelVertex &other) const __asm__("FUN_093c746c");
+    SGBrunnelVertex operator-(const SGBrunnelVertex &other) const __asm__("FUN_093c7390");
+    SGBrunnelVertex &operator*=(float factor) __asm__("FUN_093c76ac");
 
     float m_x;
     float m_y;
@@ -328,7 +331,7 @@ public:
     }
     void prepare(SGBrunnelVertex first, SGBrunnelVertex last, float scale, int height, void *view) __asm__("FUN_092db6cc");
     void updateHeights() __asm__("FUN_092dacf0");
-    void createLayers(int isShadow, float scale, void *view) __asm__("FUN_092db0cc");
+    void createLayers(int isRoute, float scale, int isCarmine) __asm__("FUN_092db0cc");
     void setTextureCoords(int layer, int width) __asm__("FUN_092daf20");
     void copyCorners(int step, int index) __asm__("FUN_092db568");
     void release(int isAll)
