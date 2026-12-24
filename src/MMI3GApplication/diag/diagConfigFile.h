@@ -15,6 +15,8 @@ int diagReadDigitSuffix(const char *name, const char *prefix, unsigned short bas
     __asm__("FUN_08fd41a0");
 int diagReadLongs(unsigned **values, unsigned short *count, FILE *file) __asm__("FUN_08fd4250");
 int diagReadShorts(unsigned short **values, unsigned short *count, FILE *file) __asm__("FUN_08fd42cc");
+int diagReadLongs(int **values, unsigned short *count, FILE *file) __asm__("FUN_08fd42b8");
+int diagReadShorts(short **values, unsigned short *count, FILE *file) __asm__("FUN_08fd4334");
 int diagReadShort(unsigned short *value, FILE *file) __asm__("FUN_08fd43b4");
 int diagReadString(char **text, FILE *file) __asm__("FUN_08fd4348");
 
