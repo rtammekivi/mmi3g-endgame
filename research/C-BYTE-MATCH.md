@@ -12191,3 +12191,9 @@ output references are the leading parameters.
   gives one pointer with offsets.
 - cse clears its table after 1000 insns of an extended block. A value reloaded for no reason far into a long function
   means that point lies elsewhere: a one-pass `while (error == 0) { ...; break; }` moves it (`DsrF_Initialize`).
+- **Values loaded one after the other at the top in rotated saved registers (`fr14`, `fr15`, `fr13` for `fr13`, `fr14`,
+  `fr15`)**: with the same references their priorities differ only by the live length, which grows by the insns between
+  the loads, and the integer truncation of `floor_log2(refs) * 1000 * refs * 10 / length` decides which of them tie (ties
+  go out in pseudo order). Compute the three values from `.lreg` and count how many insns more or fewer make them
+  equal; a statement that leaves no code (`__asm__("");`) anywhere in the common range, away from delay slots, adds
+  one (libsse `wind_detect.c`).

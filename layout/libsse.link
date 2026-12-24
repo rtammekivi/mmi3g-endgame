@@ -83,6 +83,7 @@ object power_update .text 00010710 00010858
 object ring_gather .text 00010858 00010940
 object ring_filter .text 00010940 000109c0
 object follow_mag .text 000109c0 00010a48
+object wind_detect .text 00010a48 00011020
 object gain_curve .text 00011020 000110d4
 object export_state .text 000110d4 00011150
 object init_types4 .text 00011150 00011248
