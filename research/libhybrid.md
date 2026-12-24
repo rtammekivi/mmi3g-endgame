@@ -234,13 +234,11 @@ spill and which stay in `r10`, `r9`, `r8`).
 
 Parked in the fifth pass:
 
-- `0x23e30` (`hgeglBindGL`): the stack argument `f` is read from its slot at each use, ours caches it in `r13` and
-  spills `native` to `fr12`. Retried: the code matches with `if (!(draw != read ? B(draw) && B(read) : B(draw)))`
-  and `(s == 0) | (f == 0)`; `f` has one more reference than `native` (the test), so it wins the last callee-saved
-  register. A local copy `fn = f` frees `r13` for `native` but spills `fn` to a new slot; an inline call helper changes
-  nothing. With `void` callbacks and `register void *vg __asm__("r13") = native;` ahead of the other locals 6 of 162 halfwords
-  are left: the copy to `r13` follows the other parameters. Passing `t` and `f` as one struct by value puts `native` in `r13`
-  but addresses `f` through `r14 + 316`; a `volatile` `f` moves the first loads.
+- `hgeglBindGL` (`0x23e30`, `hgeglbindgl.c`) was parked here and matches with two failure blocks: `if (draw != read)
+  { if (!B(draw) || !B(read)) { destroy; return 0; } } else if (!B(draw)) { destroy; return 0; }`. Cross jumping
+  merges them after reload, and the block that is gone still took its turn of the reload registers: the third
+  `bsrf` has `r1` after an `r1`. `native` sits in `r13` through `register void *vg __asm__("r13") = native;`
+  followed by local copies of `draw`, `read` and `on`, which gives the order of the parameter moves.
 
 Facts from the fourth pass:
 

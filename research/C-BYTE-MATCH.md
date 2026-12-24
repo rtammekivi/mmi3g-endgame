@@ -11827,3 +11827,7 @@ test: the call result went into the same variable (`ret = f(); if (ret == 0) ret
 - **A pointer takes an argument register (`r5`) where the original has the first free one (`r1`)**: the pseudo dies
   in the insn that sets a pseudo with a hard register preference (a call argument), and `expand_preferences` passes
   that preference on to whatever dies there. It is passed one step only, in insn order.
+- **GCC 3.3 `-O`: one call loads its address into the same scratch register as the call before it (`bsrf r1` after
+  `bsrf r1`)**: reload hands `r1` and `r2` out in turn, one per reloaded insn, so a turn is missing: a block that
+  needed a reload stood between them and was merged away afterwards by cross jumping. Write the duplicated block
+  (the same error exit under both arms of an `if`/`else`) instead of one shared test (libhybrid `hgeglbindgl.c`).
