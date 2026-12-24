@@ -5616,7 +5616,7 @@ Differences are the number of instructions of the best draft that differ. The fl
   reorg looked at the branch target first and found its `mov #1,r0` already done by the slot of the x test; ours looks at the
   fall-through first, so the y test is predicted the other way. Ruled out: `?:`, nested ifs, `==` and `!=` helpers with one or two
   returns, a result preset to 1 or 0, an `else` chain with one result variable, early returns throughout, mixes of constant and
-  variable returns.
+  variable returns. `__builtin_expect` either way on either test changes nothing, so it is not the prediction of these two branches.
 - `09251d10` (`CGdbTileGeometry::findNearestNode`): 10 of 486; the clamp's low value sits in `r3` instead of `r2` and one store
   moves. Ruled out: min/max helpers by value and by reference, `?:` clamps.
 
@@ -5944,7 +5944,7 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
   address of the comment stream) behind it, ours takes that move into the slot (`bf.s`). `r9` is dead at the loop head in both, so
   the firmware's reorg saw something else there. The draft is `drafts/nav935c/routeFileReader.cc`. Ruled out: `!=` with
   `continue`, a `switch`, a reference for `getStream()`, `textSize != 0` and `> 0`, the size test both ways round, the order of the
-  two updates.
+  two updates. `__builtin_expect` either way and a helper with two returns for the kind test change nothing.
 - `readTwids` 0938e450, 31 of 448: the `return 0` block of the outer loop stands before the error blocks at the end
 - `CTaggedBlock::read` 0938e690, 10 of 236: r10 and r11 swapped between the tag and the address of `getAvailable`; the warning's arguments load r6 before r7. Draft `out/parked/CTaggedBlock.cc`
 - `0935d85c` (`CGMapRouteScroller::distanceBetween`): one line: the type compare is `cmp/eq r3,r1` in the firmware, `r1,r3` in
