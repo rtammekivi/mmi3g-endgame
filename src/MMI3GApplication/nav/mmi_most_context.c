@@ -23,10 +23,10 @@ void mostInitContext(SMostContext *context)
         context->m_0 = 1;
     }
     initDestination(&context->m_destination);
-    context->m_10132 = openStore();
+    context->m_updates = openStore();
     context->m_results = openResults();
     context->m_requests = openRequests();
-    if (!context->m_10132)
+    if (!context->m_updates)
         navTrace(&mostError, s_file, 167, 0);
     if (!context->m_results)
         navTrace(&mostError, s_file, 168, 0);
