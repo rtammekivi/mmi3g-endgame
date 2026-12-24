@@ -48,8 +48,12 @@ struct CGTmcEventCodeList {
 
 struct CGTmcEventLocation {
     CGTmcEventLocation() {}
-    CGTmcEventLocation(int location, int subType, int table, int country)
+    CGTmcEventLocation(unsigned short location, unsigned char subType, unsigned char table, unsigned char country)
         : m_location(location), m_subType(subType), m_table(table), m_country(country) {}
+    int location() const { return m_location; }
+    int subType() const { return m_subType; }
+    int table() const { return m_table; }
+    int country() const { return m_country; }
 
     unsigned short m_location;
     unsigned char m_subType;

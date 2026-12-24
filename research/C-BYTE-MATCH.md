@@ -12063,3 +12063,14 @@ the later loads behind the store, the store went through an `int &` or `int *` (
 Reload picks its registers in rotation, so one operand order much earlier (`base + product` against `product + base` in
 an inlined helper) shows as a different register in a later copy of the same helper. Try the helper's operand orders
 before the control flow around it.
+
+## Constructor parameter types order the field stores
+
+A small key object built from bitfields (`location(code.a, 1 << code.b, code.c, code.d)`): when the firmware computes all
+values first and then stores them through one stepping base (`mov.b; add #1; mov.b; add #1; mov.b`), the constructor takes
+the fields' own narrow types. With `int` parameters each value is computed next to its store.
+
+## A value in `r7` that nothing seems to use
+
+`mov.l @r8,r7; cmp/pl r7` ahead of a trace call: the value is also that call's argument. A `long long` that does not fit in
+`r7` goes to the stack and a later `int` argument still takes `r7`. The format string shows the missing argument.

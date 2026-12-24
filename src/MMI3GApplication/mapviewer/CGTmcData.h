@@ -155,6 +155,46 @@ private:
     int m_4[10];
 };
 
+struct CGTmcMessageIdEntry {
+    CGTmcMessageIdEntry(const unsigned &id, const int &value);
+    ~CGTmcMessageIdEntry();
+
+    unsigned m_id;
+    int m_value;
+};
+
+struct CGTmcMessageIdSet {
+    int find(const CGTmcMessageIdEntry &entry) const __asm__("FUN_08074bc4");
+    int findKey(const unsigned &id) const { return find(CGTmcMessageIdEntry(id, 0)); }
+    int insert(const CGTmcMessageIdEntry &entry) __asm__("FUN_0807520c");
+    int insert(const unsigned &id, const int &value) { return insert(CGTmcMessageIdEntry(id, value)); }
+    int count() const { return m_count; }
+
+    int m_count;
+    int m_4[6];
+};
+
+struct CGTmcStreetSearch {
+    const CGTmcTile *m_tile;
+    CGTmcTileUse m_use;
+    int m_element;
+    const int *m_isAborted;
+    CGTmcStreetMap *m_streets;
+    CGTmcMessageIdSet m_newIds;
+    CGTmcMessageIdSet m_oldIds;
+    int m_tileIndex;
+    int m_lastElement;
+    int m_firstElement;
+    int m_use96;
+    int m_text;
+    int m_idIndex;
+    int m_street;
+    int m_partCount;
+    unsigned m_id;
+    int m_120;
+    CGTmcMessageIdSet m_ids;
+};
+
 class CGTmcData : public CSGTmcCmdCtrlClientBase,
                   public CGTmcSelectionListener,
                   public CGTmcWindowListener,
@@ -196,6 +236,7 @@ public:
     void addCacheItem(CGTmcTileUse use, const CGTmcEvent &event) __asm__("FUN_0934eac0");
     void generatePolylines(const CGTmcTile &tile, const CGTmcEvent &event, const CGTmcRowRangeTable &rows,
                            int segment, CGTmcStreetPartList &parts) const __asm__("FUN_0934badc");
+    void collectMessages(CGTmcStreetSearch &search) __asm__("FUN_093507b0");
     void findSigns(const CGTmcEventArea &area, const CGTmcEventStyles *styles, CGTmcMessageList &signs)
         __asm__("FUN_0934ddd0");
     void writeMessages(const CHBString &name) const __asm__("FUN_0934b43c");
