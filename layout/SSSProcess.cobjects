@@ -1293,6 +1293,7 @@
 080e4348 src/SSSProcess/stts/ExportChannel_Connect.c
 080e442c src/SSSProcess/stts/ExportChannel_Open.c
 080e4714 src/SSSProcess/stts/ExportChannel_Create.c
+080e482c src/SSSProcess/stts/ExportChannel_DeInit.c
 080e4920 src/SSSProcess/stts/ExportRemoteReadThread.c
 080e4bf4 src/SSSProcess/stts/ExportRemoteWriteThread.c
 080e4dc4 src/SSSProcess/gdmdb/GdmDb_HexDigit.c

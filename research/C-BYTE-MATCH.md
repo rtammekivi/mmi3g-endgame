@@ -12458,3 +12458,8 @@ address is kept in a register, with named fields the frame offset is formed at e
   (`const char *pos = text;`), not of the parameter, so the parameter has a pseudo of its own that ties to r4.
 - **Two pseudos tied in priority** (same `refs / live length` in `.lreg`) go to the lower pseudo number first; one
   insn more or less inside one of the lives breaks the tie, such as the order of two statements in an `if` body.
+- **A second copy of a pointer made between two tests of one condition** (`tst r4,r4; bt; mov.l @(16,r4),r0; cmp/eq;
+  bf.s; mov r4,r8`, then r4 still used up to the next call): the variable is assigned inside the condition,
+  `if (ref->chan == 0 || (chan = ref->chan)->state == 2)`; cse keeps the first load for the rest of its path.
+- **`a == 0 || *a == 0` as two arms**: `if (a == 0) ret = 1; else if (*a == 0) ret = 1; else` gives the same code
+  as the `||` but one more set of `ret`, which can lift it over 8 references and ahead of a parameter in global.
