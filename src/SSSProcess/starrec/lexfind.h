@@ -131,7 +131,8 @@ void *memset(void *p, int c, unsigned int size);
 void *Rps_GetValue(struct Rps *rps, const char *name) __asm__("FUN_081045e4");
 int Rps_CopyText(void *value, const char *text, int len) __asm__("FUN_08104598");
 int StarRecPhone_IsClass(short code, short cls) __asm__("FUN_08100bbc");
-int LexFind_Open(struct LexFind *find, int a, int b, int c, int d, int e, int f, int g, void *h) __asm__("FUN_081067b8");
+int LexFind_Open(struct LexFind *find, const char *dir, char *message, int messageSize, int old, int len, const char *names,
+    int nameSize, int *nlangs) __asm__("FUN_081067b8");
 void LexFind_LoadNext(struct LexFind *find) __asm__("FUN_08107110");
 int LexFind_Read(struct LexFind *find, void **a, void **out, unsigned short *b, unsigned short *c) __asm__("FUN_08107324");
 int LexFind_Get(struct LexFind *find, const unsigned short *word, int len, int *found, void *a, void *b, void *c, void *d, int compound)

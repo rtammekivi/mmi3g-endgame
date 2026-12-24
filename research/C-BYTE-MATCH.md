@@ -11850,3 +11850,74 @@ loads `r4` in the branch's slot and has `nop` after the call. The object pointer
 result is a pseudo that code hoisting moves ahead of the branch. Reading the member itself (`input.m_input->values()`) loads the
 argument register directly, which is not hoisted: all diagnosis `onDispatch` functions, one of them parked before.
 An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the arm.
+- **`cmp/pl rN` on a 0/1 flag, scheduled one place later than a compare would be** (a store that follows it in the
+  source stands ahead of it): it is not a compare but the move `T = flag` (`movsi_ie`, alternative `t,r`), which has
+  no scheduling type and so no latency towards its branch. combine makes it from two insns when it knows the flag
+  is 0 or 1: `if ((last ^ 1) == 0)`. `if (last)` gives `tst`/`bf`, `if (last > 0)` the real compare (`LexFind_Open`).
+- **One zero store among a row of them a place or two off, the rest in order**: with equal priority sched2 takes the
+  store with more dependents first, and a store's dependents are the later stores of the same alias set whose
+  address is in another register. The local has a pointer type of its own (`unsigned char *title` among `char *`):
+  compare the dependents after the colon in the table of `-dR -fsched-verbose=7` (`MatcherPrepareOneSCL`).
+- **Stores through one walking register (`add #80,r1`, `add #-12,r1`, `add #4,r1`) that visit the slots in another
+  order**: the slots of address-taken locals follow the order in which their addresses are first passed, the stores
+  the order of the declarations; swap the declarations, not the calls (`SPMMatch_WriteSML`).
+- **A store of -1 (or another enumerator) that no order of the statements puts in its place among `int` stores**: the
+  field is an `enum` with a negative member. Such an enum is signed and keeps an alias set of its own, so the store
+  does not depend on the `int` stores around it and sched2 moves it freely; an `int` field stays in source order
+  (`STTS_Release`, `enum SttsType`).
+- **Insns after a call left in source order where sched2 would sort them by priority** (a `mov #0,rN` or a store
+  ahead of the pool load of the next call's address, a zero ahead of the compare it does not feed): a loop note
+  stands between them and the rest of the block, and sched2 moves nothing across one. The body after the
+  initialisers is `for (;;) { ...; break; }` with `break` for the early exits. `do { } while (0)` leaves no note
+  and changes nothing (`Rps_DeclareParameter`, `DsrParam_ParseValuesV`).
+- **A zero store that takes its zero from another register than ours (an inlined helper's `ret` instead of the
+  caller's), everything else equal**: cse follows at most 10 taken branches from the start of an extended block
+  (`max-cse-path-length`), so a store deeper than that is reached only by a path starting later, which no longer
+  knows the caller's zero. Each `else if` arm is one taken branch, a `||` of several tests only one: write the
+  condition before the store as separate `else if` arms (`ExportConfig_Load`; the `.04.jump` dump shows the count).
+  A register that loses the reference may then drop in allocation priority; a separate `ret = 5` arm per call in
+  the caller gives it back.
+- **A memory load ahead of a call that the original puts in the call's delay slot (or after the argument load)
+  while ours schedules it first**: the callee is const or pure. A normal call depends on every pending load, a
+  const/pure one on none, so the load loses its priority and sched2 places it last. GCC 3.4 marks a function const
+  by itself when its body precedes the caller in the same file (a switch returning a size); with one function per
+  file, redeclare the callee with `__attribute__((const))` in the caller (`StarRecFile_Verify`).
+- **r1 and r2 exchanged between a product's operand and its constant (`mov.w 400,r1; mul.l r1,r2` for ours
+  `mul.l r2,r1`), nothing else**: local-alloc gives r1 to the operand unless something already holds r1 when it is
+  born, here the address temp of a later array load. An inline helper that takes the loaded values evaluates every
+  load first, so the temp is dead by then; pass the structures and indices instead and read the fields in the
+  helper's expressions, with the divisor's sum as a second local so its adds stay ahead of the multiply
+  (`GrammarList_Select`, `GetMargin(h, g, i, j)`).
+- A run of constant stores into one structure comes out in another order (`Spellm_Init`): sched2 moves the stores
+  freely, so the asm order is not the source order. What it keeps are the hard register chains: two indexed stores
+  load r0 in source order, a value's scratch register is free only after the store before it, and a zero register
+  that later holds a base address had its last store before that base's first use. Read these constraints off the
+  original and sweep the permutations that satisfy them, instead of moving one statement at a time.
+- **Two callee-saved registers swapped, nothing else**: compute the global allocation order instead of guessing. With
+  `-Os` every reference weighs the same, so a pseudo's priority is `floor(log2(refs)) * refs / live_length`, with both
+  numbers in the `.lreg` dump (`Register N used R times across L insns`); pseudos take the lowest free register from
+  r8 in falling priority. A result variable gains a reference per assignment: a guard chain whose failures all set
+  it wants one `else if (...) ret = 1;` arm per assignment the original had, and splitting or joining arms moves it
+  across a power of two (`Player_GetVoiceState`: 15 references lose to `config`, 16 win). Arms that only set the
+  same value are cross-jumped after reload and leave no other trace.
+- A call repeated at the end of both arms of an `if` (`if (a() != 0) { b(); x = c(p); } else { x = c(p); }`) is
+  cross-jumped into one copy after reload, but global-alloc still counted both: one more reference for `x` and `p` at
+  the cost of the call's few insns of live length. When the priorities say a variable is one reference short and
+  nothing visible supplies it, duplicate a statement into the arms before it; a short call moves the ratio more than a
+  long one (`ExportRemoteReadThread`: the copy of `RegisterLocal(chan)` gives `fail` its register and puts `chan`
+  ahead of a temp at 0.698, where the copy of the three-argument `Connect` call left it at 0.697).
+- **A local pointer that the loop loads from the frame, post-increments and stores back on every pass
+  (`mov.l @r14,r2; mov.l @r2+,r1; mov.l r2,@r14`)** is not address-taken: it is a pseudo global-alloc left on the
+  stack, and reload loads and stores it around each use. A helper taking `&cursor` gives the same slot but the loop
+  pass hoists the load; `volatile` gives the loads but takes r1 for the temp. Write the loop in the function with the
+  cursor as a plain local initialised in its declaration at the top, which makes its life the whole function and its
+  priority the lowest (`CepstralTransform_Run`).
+- **`mov r10,r2; add #64,r2` where ours has `add #64,r10`, the pointer being dead after it**: regmove rewrites
+  `tmp = p + 64` into `p += 64` when `p` dies there, except when `p` is unchanging. Declare the parameter or local
+  `const` (`struct StarRecTree *const tree`); the `.regmove` dump lists each `Fixed operand 1 of insn N`
+  (`StarRecTree_Reopen`).
+- **A zero stored after a failed call comes from the register holding that call's result, and a store of an
+  allocation is scheduled after the branch on it**: the original kept each result in a local. Assign the copy's
+  result to a pointer and store that pointer as the zero (`svox->text = p; svox->textSize = (unsigned int)p;`), and
+  test the allocation in its own local before storing it in the else arm (`buf = calloc(...); if (buf == 0) ...
+  else { svox->text = buf; ...`), instead of testing the member (`Svox_PrepareText`).

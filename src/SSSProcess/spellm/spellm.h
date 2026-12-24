@@ -124,6 +124,7 @@ struct Spellm {
     char r868[4];
     int f872;
     int f876;
+    int f880;
 };
 
 void *internStarRec_PAL_malloc(int size);

@@ -380,8 +380,10 @@
 08079e30 src/SSSProcess/spm/SPMMatch_ResBufferUpdate.c .rodata=081492a0
 0807ba7c src/SSSProcess/SPMCheck_LockedOp.c
 0807bad8 src/SSSProcess/spm/SPMMatch_TracerAddElem.c
+0807bb70 src/SSSProcess/spm/MatcherPrepareOneSCL.c
 0807c874 src/SSSProcess/spm/SPMMatch_TracerDeleteElem.c
 0807c904 src/SSSProcess/spm/SPMMatch_TraceSMLSize.c
+0807ca00 src/SSSProcess/spm/SPMMatch_WriteSML.c
 0807d168 src/SSSProcess/Matcher_LockedOp.c
 0807d1c4 src/SSSProcess/Matcher_GetF36.c
 0807d1dc src/SSSProcess/Matcher_896.c
@@ -854,6 +856,7 @@
 080a99f8 src/SSSProcess/starrec/DsrF_LoadConfig.c
 080a9ad8 src/SSSProcess/starrec/DsrParam_SetInt.c
 080a9b38 src/SSSProcess/EncoderWbe11_1517.c
+080a9b4c src/SSSProcess/starrec/DsrParam_ParseValuesV.c
 080aa10c src/SSSProcess/starrec/DsrParam_ParseValues.c
 080aa180 src/SSSProcess/starrec/DsrF_SetParam.c
 080aa298 src/SSSProcess/starrec/DsrF_LoadParams.c
@@ -876,6 +879,7 @@
 080ad950 src/SSSProcess/starrec/DsrF_SetData.c
 080ada44 src/SSSProcess/starrec/IdNames_Get.c
 080ae600 src/SSSProcess/starrec/DsrResult_Get.c
+080ae7e4 src/SSSProcess/starrec/DsrF_UpdateState.c
 080ae968 src/SSSProcess/starrec/DsrF_ProcessData.c
 080aea40 src/SSSProcess/starrec/DsrF_ProcessDataEx.c
 080aed48 src/SSSProcess/starrec/DsrResult_GetWordText.c
@@ -1109,6 +1113,7 @@
 080d4250 src/SSSProcess/spellm/Spellm_AddSpelling.c
 080d45d0 src/SSSProcess/spellm/Spellm_SetParam.c
 080d4924 src/SSSProcess/spellm/Spellm_Deinit.c
+080d4994 src/SSSProcess/spellm/Spellm_Init.c
 080d4b3c src/SSSProcess/TtsUtil_1851.c
 080d93fc src/SSSProcess/spellm/Spellm_SetSpellings.c
 080d9574 src/SSSProcess/spellm/Spellm_GetSpelling.c
@@ -1148,6 +1153,7 @@
 080dd1c8 src/SSSProcess/stts/STTS_FreeVoice.c
 080dd264 src/SSSProcess/STTS_1908.c
 080dd2a4 src/SSSProcess/stts/STTS_Reset.c
+080dd3bc src/SSSProcess/stts/STTS_Release.c
 080dd594 src/SSSProcess/STTS_1911.c
 080dd5cc src/SSSProcess/stts/STTS_FreeEngine.c
 080dd6ac src/SSSProcess/stts/STTS_CreateEngine.c
@@ -1223,6 +1229,7 @@
 080e1404 src/SSSProcess/stts/Svox_SetState.c
 080e144c src/SSSProcess/stts/SttsIo_Free.c
 080e14bc src/SSSProcess/stts/Svox_CloseDecoder.c
+080e1524 src/SSSProcess/stts/Svox_PrepareText.c
 080e165c src/SSSProcess/stts/SttsIo_Create.c
 080e16ec src/SSSProcess/stts/STTS_StartOutput.c
 080e175c src/SSSProcess/stts/Stts_DecoderCallback.c
@@ -1245,6 +1252,7 @@
 080e2fe0 src/SSSProcess/stts/Svox_SynthToFile.c
 080e30f4 src/SSSProcess/stts/Svox_AddDecoder.c
 080e3208 src/SSSProcess/stts/Svox_OutputCallback.c
+080e35f8 src/SSSProcess/stts/Player_GetVoiceState.c
 080e3754 src/SSSProcess/ExportChannel_ReadF24.c
 080e377c src/SSSProcess/stts/Tag_AppendPhoneme.c
 080e37e4 src/SSSProcess/ExportChannel_2024.c
@@ -1254,12 +1262,14 @@
 080e39b8 src/SSSProcess/stts/ExportChannel_Shut.c
 080e3b30 src/SSSProcess/stts/ExportChannel_SendMsg2Router.c
 080e3c38 src/SSSProcess/stts/ExportChannel_CreateMsg.c
+080e3d3c src/SSSProcess/stts/ExportConfig_Load.c
 080e3f5c src/SSSProcess/stts/ExportConfig_Expand.c
 080e408c src/SSSProcess/stts/ExportConfig_GetString.c
 080e4114 src/SSSProcess/stts/ExportChannel_RegisterRemote.c
 080e4250 src/SSSProcess/stts/ExportChannel_RegisterLocal.c
 080e4348 src/SSSProcess/stts/ExportChannel_Connect.c
 080e4714 src/SSSProcess/stts/ExportChannel_Create.c
+080e4920 src/SSSProcess/stts/ExportRemoteReadThread.c
 080e4bf4 src/SSSProcess/stts/ExportRemoteWriteThread.c
 080e4dc4 src/SSSProcess/gdmdb/GdmDb_HexDigit.c
 080e4df8 src/SSSProcess/ExportChannel_2045.c
@@ -1298,6 +1308,7 @@
 080e8a28 src/SSSProcess/dsrservice/SSDsr_SendClosed.c
 080e8ab4 src/SSSProcess/dsrservice/SSDsr_SendConfirmed.c
 080e8b68 src/SSSProcess/dsrservice/SSDsr_SendDetected.c
+080e8be8 src/SSSProcess/dsrservice/SSDsr_StartRecog.c
 080e9248 src/SSSProcess/dsrservice/DSR_StartRecog.c
 080e946c src/SSSProcess/dsrservice/SSDsr_EventCallback.c
 080e95bc src/SSSProcess/dsrservice/SSDsr_RecogCallback.c
@@ -1529,6 +1540,7 @@
 080ffd28 src/SSSProcess/SAIPDevCBData_2356.c
 080ffd68 src/SSSProcess/SAIPDevCBData_2357.c
 080fff44 src/SSSProcess/starrec/StarRecFile_GetTypeSize.c
+080fff84 src/SSSProcess/starrec/StarRecFile_Verify.c
 08100150 src/SSSProcess/starrec/StarRecFile_Read.c
 08100290 src/SSSProcess/SAIPDevCBData_2362.c
 081002f0 src/SSSProcess/starrec/StarRecFile_ReadInts.c
@@ -1547,6 +1559,7 @@
 08100e88 src/SSSProcess/starrec/StarRecTree_Create.c
 08100f74 src/SSSProcess/starrec/StarRecTree_Add.c .rodata=08179f0c
 081014a0 src/SSSProcess/starrec/StarRecTree_Finish.c
+08101650 src/SSSProcess/starrec/StarRecTree_Reopen.c
 081017c4 src/SSSProcess/starrec/StarRecCodes_Length.c
 081017dc src/SSSProcess/starrec/StarRecCodes_Swap.c
 0810180c src/SSSProcess/starrec/StarRecCodes_Rotate.c
@@ -1587,6 +1600,7 @@
 081047b4 src/SSSProcess/starrec/Rps_Concat.c
 08104878 src/SSSProcess/starrec/Rps_GetParams.c
 08104c0c src/SSSProcess/starrec/Rps_SetParams.c
+08105054 src/SSSProcess/starrec/Rps_DeclareParameter.c
 08105208 src/SSSProcess/DsrParam_2434.c
 08105230 src/SSSProcess/DsrParam_2435.c
 08105264 src/SSSProcess/DsrParam_2436.c
@@ -1607,6 +1621,7 @@
 08106140 src/SSSProcess/starrec/LexFind_ReadBits.c
 081061f8 src/SSSProcess/starrec/LexFile_Release.c
 08106280 src/SSSProcess/starrec/LexFile_Open.c
+081067b8 src/SSSProcess/starrec/LexFind_Open.c
 08106c68 src/SSSProcess/starrec/LexFind_Init.c
 08106cbc src/SSSProcess/starrec/LexFind_Close.c
 08106d40 src/SSSProcess/starrec/LexFind_Free.c
@@ -1653,6 +1668,7 @@
 0810b13c src/SSSProcess/DsrPhase_2513.c
 0810b150 src/SSSProcess/DsrPhase_2514.c
 0810b19c src/SSSProcess/starrec/PartModel_Create.c
+0810b230 src/SSSProcess/starrec/CepstralTransform_Run.c
 0810b438 src/SSSProcess/starrec/PartModel_Reset.c
 0810b4ae src/SSSProcess/DsrPhase_2518.c
 0810b4cc src/SSSProcess/DsrPhase_GetF4.c
@@ -1745,6 +1761,7 @@
 0811041c src/SSSProcess/starrec/Grammar_Enable.c
 08110528 src/SSSProcess/DsrPhase_2622.c
 08110540 src/SSSProcess/DsrPhase_2623.c
+08110578 src/SSSProcess/starrec/GrammarList_Select.c
 08110848 src/SSSProcess/DsrPhase_2625.c
 08110924 src/SSSProcess/starrec/Tag_New.c
 08110980 src/SSSProcess/starrec/Tag_Combine.c

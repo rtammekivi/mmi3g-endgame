@@ -41,6 +41,11 @@ struct GcfMessage {
     char *address;
 };
 
+enum SttsType {
+    STTS_TYPE_NONE = -1,
+    STTS_TYPE_SVOX = 2
+};
+
 struct Stts {
     int f0[6];
     void *mutex;
@@ -58,7 +63,7 @@ struct Stts {
     int ansiSize;
     void *queue;
     int f1112[4];
-    int type;
+    enum SttsType type;
     struct Svox *svox;
 };
 
@@ -469,4 +474,3 @@ int STTS_SynthToFile(const char *text, const char *file, void *handle, struct St
 int STTS_Reset(struct SttsEngine *engine, struct Stts *stts) __asm__("FUN_080dd2a4");
 int ExportChannel_Connect(struct Chan *chan, unsigned int retries, int delay) __asm__("FUN_080e4348");
 
-#define STTS_TYPE_SVOX 2
