@@ -98,6 +98,9 @@ public:
     void setArea(const CScreenRect &area) __asm__("FUN_09324304");
     void allocate() __asm__("FUN_0932425c");
     void release() __asm__("FUN_09323cc8");
+    int tileSize() const __asm__("FUN_09323a20");
+    void setTileSize(const CScreenPoint &size) __asm__("FUN_093232cc");
+    void invalidate() __asm__("FUN_09323f20");
     int update(CG25DBuffers *buffers, float zoom, const CScreenPoint *corners, const CScreenPoint *textureCorners, const CScreenPoint &position, const CScreenPoint &size, int &tileCount, int isForced, int fontCache, float minimumScale, int flags, int markers, int tileKind) __asm__("FUN_09325128");
     CGSurfaceQnx *surface() const { return m_surface; }
 
@@ -131,6 +134,9 @@ public:
     void visibleArea(CHBList<SGVisibleCorner> &corners, int &scale, const CGGlobeCamera &camera) const __asm__("FUN_093106b0");
     void renderTextures() __asm__("FUN_093103e4");
     void drawTexturedFaces() __asm__("FUN_0931003c");
+    int render(CGGRTile *const *tiles, unsigned count, const CGGlobeCamera *camera, int, int isForced, SGGlobeStyles *styles) __asm__("FUN_09311080");
+    int setCamera(const CGGlobeCamera *camera) __asm__("FUN_0930e7d4");
+    void drawTiles(CGGRTile *const *tiles, unsigned count, const CScreenPoint &offset) __asm__("FUN_0930ddc0");
     void cycleFade(int isEnabled) __asm__("FUN_0930c528");
 
 private:
@@ -155,19 +161,25 @@ private:
     CScreenPoint m_textureCorners[4];
     CScreenPoint m_texturePosition;
     CScreenPoint m_textureSize;
-    int m_3988[3];
+    int m_3988[2];
+    float m_textureScale;
     float m_skyScale;
     CG25DProjection m_projection;
     SGGlobeLayers m_layers;
-    int m_4496[21];
+    int m_4496[20];
+    int m_isRendering;
     CHBList<int> m_visibleTiles;
     SG25DInstanceGroup m_newGroup;
     CHBList<SG25DInstanceGroup> m_groups;
     int m_isAreaChanged;
     int m_fade;
-    int m_4696[2];
+    int m_isFading;
+    int m_4700;
     unsigned m_stencilTexture;
-    int m_4708[4];
+    unsigned m_changes;
+    int m_4712;
+    int m_hasMissingTiles;
+    int m_isRedrawNeeded;
     CGGlobeBufferedRect m_bufferedRect;
     int m_tileCount;
     CGFaceRenderer *m_faceRenderer;

@@ -182,6 +182,7 @@ struct SGGlobeTile {
 };
 
 struct SGGlobePose {
+    const SGGlobePoint &pixel() const __asm__("FUN_08d30c90");
     const short &heading() const { return m_heading; }
     const SGGlobePosition &center() const { return m_center; }
     const SGGlobePosition &position() const __asm__("FUN_08d30c80");
@@ -468,7 +469,8 @@ struct SGGlobeStyles {
     int isSteady() const { return !(m_mode & 6) && !(m_mode >> 4 & 1); }
 
     CGGlobeCamera m_camera;
-    int m_276[9];
+    int m_276[8];
+    int m_mapStyle;
     SGGlobePosition m_position;
     int m_328[4];
     short m_direction;
@@ -662,11 +664,12 @@ protected:
     CGGlobeLoader *m_loader;
     int m_28[104];
     SGGlobeContext m_context;
-    int m_476[24];
+    int m_mapStyle;
+    int m_480[23];
     CGTextureManager *m_textures;
     CGGlobeTunnels *m_tunnels;
     int m_redrawDelay;
-    int m_584;
+    short m_heading;
     CGGlobeModels *m_models;
     int m_592;
     int m_hasTint;
