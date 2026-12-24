@@ -292,7 +292,7 @@ int high_step(Complex *in, Complex *spec, SseFrame *f, Stage *s, void *o, HighOu
 void copy_bufs(SseHandle *h, SseFrame *d, Stage *s, Complex *x);
 int level_detect(SseFrame *f, void *s, DetectOut *o);
 int pitch_step(Complex *spec, SseFrame *f, void *o, PitchOut *out, char a, char b) __asm__("FUN_0002bec8");
-int detect_step(SseFrame *f, void *s, DetectOut *o) __asm__("FUN_00029920");
+int adapt_step(SseFrame *f, void *s, DetectOut *o);
 
 #define ROUND(x) ((x) < 0.0f ? (x) - 0.5f : (x) + 0.5f)
 
@@ -651,7 +651,7 @@ int process_input(SseHandle *h, int k, short **in0, short **in1, short **opt)
             f->f54 = h->f294->f14;
             f->f2c = h->f294->f0;
         }
-        detect_step(f, h->f244, h->f248);
+        adapt_step(f, h->f244, h->f248);
         f->f4c = h->f248->fc;
         f->f52 = h->f248->f16;
         f->f53 = h->f248->f14;

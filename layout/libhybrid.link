@@ -321,6 +321,7 @@ object vgpathappend .text 0003430c 000344a0
 object vgpathmodify .text 000344a0 00034574
 object vgpathinit .text 00034574 000345ac
 object vgpathfitsrange .text 000345ac 000346e0
+object vgrepeatsetup .text 000346e0 00034b48
 object vgspansetup .text 00034b48 00034f14
 object vgcopy .text 00035ae4 00035b18
 object vgrampbase .text 00035b18 00035d70
