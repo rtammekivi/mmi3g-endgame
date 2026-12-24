@@ -336,7 +336,6 @@ Parked in the ninth pass (tried, one main difference each):
 Tenth pass: matched vgiTexelRow, vgiPointBisect and hgPatchField. Parked (tried, one main difference each):
 
 - 0x42358 (float bits to 64-bit fixed with exponent offset: clamped shift ladder of 32-bit words, 64-bit add of the sign, saturate through a stack long long, xor sign): transcribed word by word; GCC folds the mask selects and the (s & 31) == 0 test into movt/neg forms and drops the zeroed stack pair
-- 0x39f1c (vgiLevelsSetup, per-axis float exponent max over n points, shifts clamped to 26 - exp, hgFloatToFixed 0x422f8 per coordinate, optional low/high split at +0x13c block): shape and the block pointer at +0x13c as in the original; the exponent loop differs in registers (original keeps ex r7, ey r8, the offsets 0x10c/0x110 in r9/r6 and two separate -23 shift constants, ours r3/r7 with one shift constant)
 
 - `fontrun.c` (`0x46b1c`-`0x46bbc`) wraps the font bytecode interpreter `0x46420` with its two work areas carved from
   one buffer; the interpreter returns `long long` (the `bsrf` address takes `r2`).

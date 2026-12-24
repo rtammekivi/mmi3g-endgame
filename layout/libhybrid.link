@@ -341,6 +341,7 @@ object vgstatecreate .text 00038abc 00038b4c
 object vgfree .text 00038b4c 00038b7c
 object vgchecked .text 000396bc 0003971c
 object vgslotnext .text 0003971c 00039790
+object vgstrokelevels .text 00039f1c 0003a090
 object vgstrokeflush .text 0003a090 0003a2a8
 object vgstrokestart .text 0003a2a8 0003a3bc
 object vgstrokeend .text 0003a3bc 0003a598
