@@ -12299,3 +12299,39 @@ constructor call with two sums. `sum(a, b)` and `a += b` differ in the same way 
 One store of a constructor out of line with the others (`fmov fr1,@r11` one step late): the members are an array,
 `m_values[0] = x; m_values[1] = y`, not named fields. The reverse shows when a returned struct is read twice: with an array the
 address is kept in a register, with named fields the frame offset is formed at each read.
+- A copy of a saved parameter that is not forwarded to the incoming register (`mov r5,r9; mov r9,r10` where ours has
+  `mov r5,r10`) although it sits in the prologue, ahead of the first call: in the source the statement stands behind that
+  call. The register copy pass sees the argument register killed by the call and keeps the copy, and sched2 then moves the
+  computation over the call (after reload a call only holds back what uses call-clobbered registers). Declare it behind
+  the call (`int *t = pthread_getspecific(key); int len = n * 4 + 8;`, `hgsCmd05`).
+- Parameters read back from their frame slots right behind the prologue and a copy made before it is changed, as if a
+  block started there, with no branch in the listing (GCC 3.3 `-O`): a constant set under a test stood there
+  (`unsigned m; if (count != 0) m = 0x7f7f7f7f;`). When the pseudo gets no hard register reload deletes the set of the
+  equivalent constant and flow2 the empty branch, but reload inheritance was reset at the label (`vgiRasterCoverage`,
+  parked).
+- A sign as `cmp/pz; movt r0; ...; mov #1,rN; or r0,rN` style code with the flag in its own register, where ours computes
+  it in the variable: the value is the return of an inline helper with two constant returns
+  (`if ((int)e->span < 0) return -1; return 1;`). With two returns of which one is computed, the return written first is
+  the arm ifcvt hoists ahead of the branch (`if (y <= top + 15) return y & 15; return 16;`).
+- GCC 3.3 never clears `REG_FREQ` between life passes, so the priority of a pseudo in local-alloc and global
+  (`floor_log2(refs) * freq / length`) counts its references before combine once more: two blocks with the same RTL after
+  combine can allocate differently. `r |= low; return r;` against `return r | low;` is the same insn after combine
+  (`dst = r | low`) but gives `r` two more references before it, enough to swap `r` and `low` between two registers
+  (`vgiTexelRepeatSetup`, parked). Count references in the `.life` dump as well as in `.lreg` when two priorities are close.
+- An inline helper's parameters are copied in parameter order: when the firmware copies the shift count before the value
+  (`mov r9,r0; mov r10,r7`), the count is the first parameter.
+- cse folds `t = expr; x = t;` into `x = expr` only when the copy directly follows the set of `t` and `x` lives past the
+  block. With a statement between them (`u += c; v += f; x0 = u; y0 = v;`) or with `t` the return of an inline helper the
+  copy stays until combine, and the temporary keeps two more references in the first life pass (see the entry above).
+  local-alloc breaks ties in priority by quantity number, the order of first appearance.
+- Some elements of a local copy read back from the frame through an address kept in a register, loaded again after the
+  store to the same element of the output and reused across the stores to other elements, while the other elements stay
+  in registers (GCC 3.3 `-O`): those elements are accessed through a pointer that is set twice (`T *p = out; ... p = &t;`),
+  as named members where the type is a union of the array and a struct of named members. A pointer with two sets has no
+  base for the alias pass, so a frame slot reached through it can alias the output; named members are told apart by
+  field, array elements behind a pointer are not. The stores through the pointer also compute the address before the
+  value is loaded, and the later stores to array elements of the copy drop their values from cse, which gives the first
+  load. The element at offset 0 stays out of it: cse replaces the pointer by the frame pointer (`vgiMatrixInvert`).
+- A sum of three products with the first two added before the third is multiplied (`fmul; fmul; fadd; fmul; fadd`) is
+  the plain expression `a * x + b * y + c * z`; three temporaries multiply first, nested add and multiply helpers change
+  the registers.
