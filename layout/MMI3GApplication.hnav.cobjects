@@ -10875,3 +10875,8 @@ split src/MMI3GApplication/most/HBNalSys.cc
 split src/MMI3GApplication/most/HBNal.cc
 split src/MMI3GApplication/most/HBNalCallbacks.cc
 split src/MMI3GApplication/nav/CSensorWheel.cc
+split src/MMI3GApplication/nav/CSensorGps.cc
+split src/MMI3GApplication/nav/CSensorPhalanx_calibration.cc
+split src/MMI3GApplication/nav/CSensorPhalanx_signals.cc
+split src/MMI3GApplication/nav/CSensorPhalanx_texts.cc
+split src/MMI3GApplication/nav/sensorTrace.cc
