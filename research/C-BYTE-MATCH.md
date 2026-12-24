@@ -11673,3 +11673,8 @@ same offset in one flat struct is loaded through r0.
   load first, so the temp is dead by then; pass the structures and indices instead and read the fields in the
   helper's expressions, with the divisor's sum as a second local so its adds stay ahead of the multiply
   (`GrammarList_Select`, `GetMargin(h, g, i, j)`).
+- A run of constant stores into one structure comes out in another order (`Spellm_Init`): sched2 moves the stores
+  freely, so the asm order is not the source order. What it keeps are the hard register chains: two indexed stores
+  load r0 in source order, a value's scratch register is free only after the store before it, and a zero register
+  that later holds a base address had its last store before that base's first use. Read these constraints off the
+  original and sweep the permutations that satisfy them, instead of moving one statement at a time.
