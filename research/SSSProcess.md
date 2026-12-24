@@ -409,9 +409,6 @@ live length` from a `-dl -dg` dump.
   first four locals through two registers, cse shares one across the `== 1` branch in ours; `ret`/`state` of the two abort
   cases are in r8/r9 and the reset helper's `msg`/`conv` copies in r9/r11, ours swapped (equal priority). Ruled out:
   switch, inverted test, own flag, one variable per case, declaration order.
-- `SPMMatch_WriteSML` (`0807ca00`): 3 halfwords, size right, with the second inlined helper declaring `i, lines, list,
-  column, columns, language, io, region`. The zero stores there go to slots 80, 56, 60 in the original. Ruled out: about
-  2000 declaration orders, statement orders, helper parameter orders, pointer types of the string locals.
 - `Svox_LoadLingware` (`080e1b48`): 31 aligned, 8 bytes short. `value = 0` of the numeric id is built in r0, ours r1 (load
   and reload case); in the reload arm the original reads `player->pool` through the outer `player` and keeps the
   `item == 0` test cse drops in ours. Ruled out: types of `value`, shared parse helpers, a zero passed as parameter,
@@ -428,9 +425,6 @@ live length` from a `-dl -dg` dump.
   `stop = 0` is declared first. Ruled out: a sub-struct pointer as parameter or local, `||` chain, nested and two-step
   open tests, switch and ternary forms of the `f112` test, a shared open helper, declaration orders, parameter orders of
   the TEF helpers.
-- `MatcherPrepareOneSCL` (`0807bb70`): 3 halfwords, size right. In the inlined SML helper the store of `title` (slot 84)
-  comes at `0807c06c`, in the original after the load of r8 at `0807c074`. Ruled out: declaration, statement and
-  helper parameter orders, order of the null tests, merged failure arms, types.
 - `Phonetizer_Start` (`0810a508`): 1 halfword, size right: `0810a9c6` is `mov r5,r9` where ours has `mov #0,r9`. Ruled
   out: about 50 forms of the zeroes around it, declaration, statement and helper parameter orders.
 - `SpeakerStats_Adapt` (`0810bd30`): size right, registers differ (554 aligned). The original has the offset pointer in

@@ -380,8 +380,10 @@
 08079e30 src/SSSProcess/spm/SPMMatch_ResBufferUpdate.c .rodata=081492a0
 0807ba7c src/SSSProcess/SPMCheck_LockedOp.c
 0807bad8 src/SSSProcess/spm/SPMMatch_TracerAddElem.c
+0807bb70 src/SSSProcess/spm/MatcherPrepareOneSCL.c
 0807c874 src/SSSProcess/spm/SPMMatch_TracerDeleteElem.c
 0807c904 src/SSSProcess/spm/SPMMatch_TraceSMLSize.c
+0807ca00 src/SSSProcess/spm/SPMMatch_WriteSML.c
 0807d168 src/SSSProcess/Matcher_LockedOp.c
 0807d1c4 src/SSSProcess/Matcher_GetF36.c
 0807d1dc src/SSSProcess/Matcher_896.c

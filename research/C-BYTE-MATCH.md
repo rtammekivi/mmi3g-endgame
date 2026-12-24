@@ -11639,3 +11639,10 @@ same offset in one flat struct is loaded through r0.
   source stands ahead of it): it is not a compare but the move `T = flag` (`movsi_ie`, alternative `t,r`), which has
   no scheduling type and so no latency towards its branch. combine makes it from two insns when it knows the flag
   is 0 or 1: `if ((last ^ 1) == 0)`. `if (last)` gives `tst`/`bf`, `if (last > 0)` the real compare (`LexFind_Open`).
+- **One zero store among a row of them a place or two off, the rest in order**: with equal priority sched2 takes the
+  store with more dependents first, and a store's dependents are the later stores of the same alias set whose
+  address is in another register. The local has a pointer type of its own (`unsigned char *title` among `char *`):
+  compare the dependents after the colon in the table of `-dR -fsched-verbose=7` (`MatcherPrepareOneSCL`).
+- **Stores through one walking register (`add #80,r1`, `add #-12,r1`, `add #4,r1`) that visit the slots in another
+  order**: the slots of address-taken locals follow the order in which their addresses are first passed, the stores
+  the order of the declarations; swap the declarations, not the calls (`SPMMatch_WriteSML`).
