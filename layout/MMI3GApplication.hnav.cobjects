@@ -10930,3 +10930,4 @@ split src/MMI3GApplication/nav/mmi_most_order_event.c
 split src/MMI3GApplication/nav/mmi_most_change_trip.c
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_projection.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer2_ctor.cc
+split src/MMI3GApplication/mapviewer/CGGRTile_elements.cc

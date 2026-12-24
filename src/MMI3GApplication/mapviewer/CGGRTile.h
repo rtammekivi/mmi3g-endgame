@@ -32,10 +32,12 @@ class CGGRTileData;
 class CGGRArea;
 class CGGRLineStyle;
 class CGGROpenGL;
+class CGGRRenderer;
 
 class CGGRTileJob {
 public:
     CGGRTileJob *next() const __asm__("FUN_092f306c");
+    void setNext(CGGRTileJob *job) __asm__("FUN_092f305c");
     unsigned priority() const __asm__("FUN_092f30e8");
     void setData(const CGGRTileData &data) __asm__("FUN_092f3044");
     void highlight(int color, const CGGRTransform &transform, CGGROpenGL *renderer) __asm__("FUN_092f2100");
@@ -183,7 +185,7 @@ public:
     virtual void unused48();
     virtual void unused49();
     virtual void unused50();
-    virtual void unused51();
+    virtual CGGRRenderer *activeRenderer() const;
     virtual void unused52();
     virtual void unused53();
     virtual void unused54();
@@ -205,6 +207,7 @@ public:
     virtual void unused70();
     virtual void unused71();
     virtual int isSmooth() const;
+    CGGRRenderer *renderer(int type) const __asm__("FUN_092d4300");
 
     int m_4[293];
     CGGRVertexBuffer m_buffer;
@@ -245,6 +248,10 @@ struct SGGRElementAttribute {
     int m_20[3];
 };
 
+struct SGGRTilePlacement {
+    int m_values[4];
+};
+
 class CGGRTileGeometry {
 public:
     virtual void unused0();
@@ -263,9 +270,9 @@ public:
     virtual void unused13();
     virtual void unused14();
     virtual void unused15();
-    virtual void unused16();
-    virtual void unused17();
-    virtual void unused18();
+    virtual int firstElement(int type) const;
+    virtual int lastElement(int type) const;
+    virtual int elementType(unsigned short element) const;
     virtual void unused19();
     virtual void unused20();
     virtual void unused21();
@@ -278,8 +285,9 @@ public:
     virtual void describe(unsigned short element, SGGRElementAttribute *attribute) const;
     virtual int property(unsigned short element, int property) const;
     virtual void unused30();
-    virtual void unused31();
+    virtual int pointCount(unsigned short element) const;
     virtual int points(unsigned short element, int from, int step, CGGRTile *tile) const;
+    virtual void readPlacement(SGGRTilePlacement *placement, unsigned char *shift) const;
 };
 
 class CGGRPolygonStyle {
@@ -437,6 +445,7 @@ public:
     void bindPlain(SGGRDrawContext *context) __asm__("FUN_092d00f0");
     void addStrip(int type, unsigned count, const SGGRVertex *vertices, CGGRColorJob *job, const SGGRColor &color) __asm__("FUN_092d0198");
     void addStrips(unsigned color, unsigned count, const SGGRVertex *vertices, const SGGRColor &fill, unsigned priority) __asm__("FUN_092d0214");
+    void addLine(int element, CGGRRouteMarker *marker, const SGGRTilePlacement *placement, unsigned char shift) __asm__("FUN_092d06cc");
     void addBuilding(unsigned index) __asm__("FUN_092d02e4");
     void addPolygon(int type, const CGGRPolygon *polygon, unsigned color, unsigned priority) __asm__("FUN_092d0bb0");
     void addArea(const CHBList<TGeometryPoint> &points, const CGGRAreaStyle *style, unsigned priority) __asm__("FUN_092d1620");
@@ -476,7 +485,7 @@ public:
     int m_68;
     SGGRLimits m_limits;
     CGGRTileJob *m_changedJobs;
-    int m_92;
+    CGGRTileJob *m_lastChangedJob;
     CGGRAreaJob *m_areaJob;
     CGGRColorJob *m_colorJob;
     CGGRTileJob *m_jobs;
@@ -485,7 +494,9 @@ public:
     int m_isPrepared;
     CGGRTileData m_data;
     SGGRMapStyles *m_styles;
-    int m_128[3];
+    void *m_lineVertices;
+    void *m_nextLineVertex;
+    SGGRVertex *m_firstVertex;
     SGGRVertex *m_vertices;
     CGGRStripList m_strips;
     CGGRStripList m_texturedStrips;
