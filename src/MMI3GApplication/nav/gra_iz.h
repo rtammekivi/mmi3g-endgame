@@ -1,33 +1,34 @@
 #ifndef GRA_IZ_H
 #define GRA_IZ_H
 
+#ifdef __cplusplus
 #include "rgTrace.h"
-#include "CGraIZExpander.h"
+#endif
 
-struct SGraOrder {
+typedef struct SGraOrder {
     int m_way;
     int m_size;
     unsigned short m_request;
     char m_kind;
-};
+} SGraOrder;
 
-struct SGraWay {
+typedef struct SGraWay {
     int m_id;
     int m_4[3];
     int m_access;
     int m_class;
     char m_24[30];
     char m_isReverse;
-};
+} SGraWay;
 
-struct SGraPosition {
+typedef struct SGraPosition {
     int m_request;
     int m_distance;
     int m_y;
     int m_x;
-};
+} SGraPosition;
 
-struct SGraManeuver {
+typedef struct SGraManeuver {
     int m_0;
     int m_distance;
     int m_8;
@@ -35,16 +36,16 @@ struct SGraManeuver {
     int m_endWay;
     int m_20[3];
     int m_type;
-};
+} SGraManeuver;
 
-struct SGraManeuvers {
+typedef struct SGraManeuvers {
     int m_0[18];
     int m_details[14];
     SGraManeuver m_maneuvers[5];
     int m_308;
-};
+} SGraManeuvers;
 
-struct SGraSettings {
+typedef struct SGraSettings {
     int m_start;
     int m_startLength;
     int m_end;
@@ -57,9 +58,9 @@ struct SGraSettings {
     int m_36;
     int m_distance;
     int m_armAmount;
-};
+} SGraSettings;
 
-struct SGraPlot {
+typedef struct SGraPlot {
     char m_endPart;
     char m_startPart;
     int m_4;
@@ -71,9 +72,9 @@ struct SGraPlot {
     short m_diameter;
     int m_exitWay;
     int m_entryWay;
-};
+} SGraPlot;
 
-struct SGraLine {
+typedef struct SGraLine {
     int m_way;
     int m_startX;
     int m_startY;
@@ -84,15 +85,15 @@ struct SGraLine {
     unsigned char m_nextEnd;
     char m_part;
     char m_isTarget;
-};
+} SGraLine;
 
-struct SGraWayPoint {
+typedef struct SGraWayPoint {
     int m_x;
     int m_y;
     int m_z;
-};
+} SGraWayPoint;
 
-struct SGraWayInfo {
+typedef struct SGraWayInfo {
     SGraWayPoint m_start;
     int m_way;
     SGraWayPoint m_end;
@@ -103,33 +104,39 @@ struct SGraWayInfo {
     int m_60;
     short m_level;
     char m_direction;
-};
+} SGraWayInfo;
 
-struct SGraWayLinks {
+typedef struct SGraWayLinks {
     char m_0[68];
     short m_amount;
     SGraWay m_ways[12];
-};
+} SGraWayLinks;
 
-struct SGraVector {
+typedef struct SGraRoute {
+    int m_data[222];
+} SGraRoute;
+
+typedef struct SGraVector {
     int m_x;
     int m_y;
     int m_length;
-};
+} SGraVector;
 
-struct SGraPoint {
+typedef struct SGraPoint {
     int m_x;
     int m_y;
-};
+} SGraPoint;
 
-struct SGraReply;
+typedef struct SGraReply SGraReply;
 
 enum { DISTANCE_ORDER = 120, ZOOM_ORDER, SPLIT_ZOOM_ORDER, CANCEL_ORDER };
 enum { WAY_MASK = ~0x8001, DIRECTION_MASK = 1, KIND_MASK = 63, WAY_AMOUNT = 200, LINE_AMOUNT = 50 };
 enum { MAXIMUM_VECTORS = 200, UNKNOWN_MANEUVER = 32, UNKNOWN_LENGTH = -128 };
 enum { ALL_WAYS = 1, REPLACED = 8, NO_CLASS = 0x1c00000, ACCESS_MASK = 0x18 };
 
+#ifdef __cplusplus
 extern STraceChannel graWarning __asm__("d_09d669f8");
+#endif
 extern SGraReply graReply __asm__("d_09da344c");
 extern SGraPoint graPoint __asm__("d_09da0cfc");
 extern char graPicture[] __asm__("d_09da0d07");
@@ -160,11 +167,19 @@ extern int *routeWays __asm__("d_09a60618");
 extern char *sideDirections __asm__("d_09a6061c");
 extern int *sideWays __asm__("d_09a60620");
 
-extern "C" void *memset(void *data, int value, unsigned int size);
+#ifdef __cplusplus
+extern "C"
+#endif
+void *memset(void *data, int value, unsigned int size);
 void debugPrint(const char *format, ...) __asm__("FUN_08e830f0");
 void navAssertFailed(int level, const char *file, int line) __asm__("FUN_08e8ba78");
 int graSleep(unsigned short ticks) __asm__("FUN_08e880d8");
 int convertCoordinates(int from, int x, int y, int to, int *longitude, int *latitude) __asm__("FUN_08e81000");
+int firstWay(SGraRoute *route) __asm__("FUN_08ecd214");
+int nextWay(SGraRoute *route) __asm__("FUN_08ecd2a8");
+int previousWay(SGraRoute *route) __asm__("FUN_08ecd33c");
+void openRoute(SGraRoute *route) __asm__("FUN_08ecdb84");
+int isInvalidRoute(SGraRoute *route) __asm__("FUN_08ecce40");
 int readWayLinks(int way, int direction, SGraWayLinks *links) __asm__("FUN_082700f0");
 int readWay(int way, int direction, SGraWayInfo *info) __asm__("FUN_082731a4");
 int readWayLength(int way, int direction, SGraWayInfo *info) __asm__("FUN_082731d4");
@@ -198,7 +213,7 @@ int allocateVectors() __asm__("FUN_093a1e40");
 int squareRoot(unsigned int value) __asm__("FUN_093a29d4");
 int isPassable(const SGraWay *way, int origin) __asm__("FUN_093a2a08");
 int addVector(int way, int direction, int length, unsigned int flags) __asm__("FUN_093a2a68");
-int collectRoute(const SGraManeuvers *maneuvers, int index, const SGraSettings *settings, CGraIZRoute *route, SGraPlot *plot)
+int collectRoute(const SGraManeuvers *maneuvers, int index, const SGraSettings *settings, SGraRoute *route, SGraPlot *plot)
     __asm__("FUN_093a1f90");
 int findRoundabout(SGraPlot *plot, int way, int direction) __asm__("FUN_093a23bc");
 int collectWays(SGraPlot *plot) __asm__("FUN_093a277c");
