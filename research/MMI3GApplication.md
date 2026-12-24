@@ -4947,8 +4947,6 @@ Differences are the number of instructions of the best draft that differ.
   inline functions; `m_streets[street]` written out and references to the street ruled out.
 - Parked `08d59110` (`CGManeuverTile`: symbol for a fork, one insn): the delay slot of the first ramp test holds the next comparison, ours
   a copy of the branch target. Needs the bit fields of `CGManeuverStreet`; five bodies for `isRamp` ruled out.
-- Parked `08d51ac0` (`CGMapRect::operator&=`, 5 lines): the store of `left` comes before the subtraction of the width. Setting the position
-  as one point and the order of the locals ruled out.
 - Parked `08d58b0c` (`CGManeuverTile::classifyFork`, 21 lines): only registers differ (`street` in `r12`, step counter in `r13`, ours swapped).
   The class is an `int` cast to `unsigned short` in each comparison, the angle a `short`, and offset 12 of the node two `unsigned short` streets.
   Ruled out: separate variables per loop, order of the initial values, accessor and parameter types, casts.

@@ -12059,3 +12059,6 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
   inline helper with two returns (`if (m_enabled) return 1; return 0;`), which ifcvt turns into a store flag plus one.
   Every expression form (`x != 0`, `!!x`, `x ? 1 : 0`, `1 - !x`) is folded by the front end into the `negc` form
   (`CHBTraceScopeList::save`).
+- The address of a member object (`add #8,r9` for `&other.m_size`) formed at entry and used as the base of its fields:
+  the test is a member function of that object (`other.m_size.isEmpty()`), not a helper reading
+  `other.m_size.m_width` through the outer object (`CGProjectionViewport::operator&=`).
