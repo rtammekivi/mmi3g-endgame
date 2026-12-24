@@ -11611,3 +11611,8 @@ status variable that loses its register to a shorter-lived pseudo by a small mar
 *p == 0) { if (n == index) ... else { *value = NULL; ...`), and cse takes the known-false flag as the zero. Two plain locals
 joined with `||` become an `or`; a memory operand in one of them keeps the branches. Two swapped registers between an inline
 helper's parameter and its locals: try the helper's parameter order (`configmgr_getstringelem.c`).
+
+A function registered as a callback often takes `void *` and copies it into a typed local declared last (`Svc *s = p;`); the
+extra copy swaps the two parameter moves in the prologue. Two callee-saved registers swapped with nearly equal priority
+(`log2(refs) * refs / live length`): one insn more in a live range is enough, and an inline helper's argument order moves one
+(`alive_cbstate.c`).
