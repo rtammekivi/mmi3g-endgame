@@ -411,6 +411,7 @@ object vgpixelcolor .text 00043290 000432fc
 object vgtexelpoint .text 000432fc 0004350c
 object vgtexelwrap .text 00043af0 00043c2c
 object vgtexelmip .text 00043c2c 00043cec
+object vgrowcopy .text 00043cec 00044100
 object texelrow .text 000448d0 0004499c
 
 object vggradienttexels .text 0004499c 00044b70
