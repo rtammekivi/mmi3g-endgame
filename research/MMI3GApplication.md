@@ -2982,7 +2982,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `unsigned short`, `signed char` or `unsigned` with `int`, `unsigned char`, `unsigned` and `bool` error variables.
     Draft (54 lines off, most of them pool): `out/drafts/retry881ex/CtemicphonebookmostdeviceCtrl_properties.cc`.
   - `089e0544` (`onChangeCode`): prologue only: the firmware spills `msg`, `this`, `api` and sets r5 and r4 late, ours
-    `api`, `msg`, `this`. Ruled out: declaration order (2600 random ones), aliases of the parameters, types.
+    `api`, `msg`, `this` (6 lines, the rest reproduces). Ruled out: declaration order (2600 random ones), 540 forms of
+    parameter aliases, types and copies, 38 flags.
 
 ## Device proxies and stubs (0x08440000-0x0847ffff)
 
