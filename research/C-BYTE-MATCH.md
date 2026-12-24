@@ -12012,3 +12012,10 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
 - **Two locals of equal weight in swapped callee-saved registers**: global-alloc breaks the tie by live length, then
   by pseudo number. Move one declaration ahead of or behind unrelated ones to change its length by an insn or two
   (`x, u, v, y` instead of `u, v, x, y`) before reordering the uses.
+- **A zero byte stored from a saved register that was set to zero at the entry, where ours reuses the register of a
+  test that just proved zero (`extu.b r1,r10; tst r10,r10` against `extu.b r1,r1` and `mov #0,r10` at the top)**: when
+  cse learns `x == 0` from a branch it joins `x` with the registers already known to be zero, and the one that
+  stays canonical is the one whose last use is latest and beyond the current extended block. A temporary's zero dies
+  at its store; a zero-initialised variable that is assigned again far below wins. The register's later contents name
+  the variable: here one function-level `int id = 0;` declared ahead of `char *rest = NULL;` and assigned by all three
+  `strtol` calls, instead of an `int` per block (layermanager `dataWriteHandler`).
