@@ -4693,6 +4693,7 @@ split src/MMI3GApplication/nav/CManeuverWayCheck.cc
 split src/MMI3GApplication/nav/CGtmTourDescription.cc
 split src/MMI3GApplication/nav/scoutTroubleNext.cc
 split src/MMI3GApplication/nav/CNdlFileScan.cc
+split src/MMI3GApplication/nav/CNdlFileList.cc
 split src/MMI3GApplication/nav/CGtmDirAccess_deleteSubDir.cc
 split src/MMI3GApplication/nav/CScoutRules.cc
 split src/MMI3GApplication/nav/CGtmVPPreloader.cc

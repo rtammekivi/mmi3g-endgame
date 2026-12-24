@@ -1,4 +1,4 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav -Isrc/MMI3GApplication/nav */
 /* asmtree-syms: _ZN14CGtmTourReaderC1Ei=0x08232d52 _ZN14CGtmTourReaderD1Ev=0x08232d74 strncpy=0x0804b1ac */
 #include "CNavTrace.h"
 #include "CGtmFileReader.h"
@@ -13,6 +13,18 @@ extern const char s_nextTourFound[] __asm__("s_094253b0");
 extern const char s_tourFound[] __asm__("s_09425378");
 
 int formatText(char *text, unsigned int size, const char *format, ...) __asm__("FUN_08e85840");
+
+struct CGtmPaths {
+    int m_values[4];
+    const char *m_fixedPath;
+    const char *m_importPath;
+};
+
+extern const CGtmPaths gtmPaths __asm__("d_09874a68");
+
+extern const char s_firstTourFound[] __asm__("s_094253e8");
+extern const char s_importPath[] __asm__("s_09425300");
+extern const char s_fixedPath[] __asm__("s_0942532c");
 
 class CGtmDirAccess {
 public:
@@ -31,6 +43,9 @@ public:
 
 class CGtmDirectory {
 public:
+    int getFirstGuidedTour(int isSelected) __asm__("FUN_082328fc");
+    static const char *getGTImportPath() __asm__("FUN_082324b8");
+    static const char *getGTFixedPath() __asm__("FUN_082324ec");
     int getNextGuidedTour(int isSelected) __asm__("FUN_08232760");
     int getGuidedTourId(const char *name) __asm__("FUN_0823271c");
     bool findAndSelectGT(int id) __asm__("FUN_082325e4");
@@ -107,4 +122,52 @@ int CGtmDirectory::getNextGuidedTour(int isSelected)
             m_paths[i]->closeDir();
     }
     return id;
+}
+
+int CGtmDirectory::getFirstGuidedTour(int isSelected)
+{
+    int id = 0;
+    m_tourName = 0;
+    m_tourId = 0;
+    m_pathIndex = 0;
+    for (unsigned int i = 0; i < m_pathCount; i++)
+        m_paths[i]->closeDir();
+    if (m_pathIndex < m_pathCount && m_paths[m_pathIndex]->openDir()) {
+        m_tourName = m_paths[m_pathIndex]->getFirstName();
+        if (m_tourName && (m_tourId = getGuidedTourId(m_tourName)))
+            id = m_tourId;
+        else
+            id = getNextGuidedTour(isSelected);
+        if (id) if (isSelected) {
+            CGtmTourReader reader(1);
+            reader.setPath(s_tourFile, m_tourName, s_noDirectory);
+            if (reader.open() && reader.close()) {
+                m_id = id;
+                m_reader = reader;
+                strncpy(m_path, m_tourName, sizeof(m_path));
+                navTrace(guidedTourTrace, s_firstTourFound, m_path);
+            } else {
+                id = getNextGuidedTour(isSelected);
+            }
+        }
+    }
+    if (!id) {
+        for (unsigned int i = 0; i < m_pathCount; i++)
+            m_paths[i]->closeDir();
+    }
+    return id;
+}
+
+const char *CGtmDirectory::getGTImportPath()
+{
+    const char *path = gtmPaths.m_importPath;
+    navTrace(guidedTourTrace, s_importPath, path);
+    return path;
+}
+
+const char *CGtmDirectory::getGTFixedPath()
+{
+    const char *path = gtmPaths.m_fixedPath;
+    navTrace(guidedTourTrace, s_fixedPath, path);
+    return path;
 }

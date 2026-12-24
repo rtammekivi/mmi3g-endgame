@@ -1,15 +1,27 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: _ZN10CPoiRecordC1Ev=0x08ccdc4c _ZN12CPoiDatabaseC1EPK14IDatabaseTable=0x08ccb574 _ZN12CPoiPositionC1Ev=0x0820827c _ZN14CPoiTextBufferC1EPK14IDatabaseTable=0x08ccea40 _ZN8CPoiTextC1Ev=0x08e7cad4 _ZN9CPoiLabelC1EPKc=0x08e9d280 _ZN9CPoiLabelC1ERK8CPoiText=0x0822ceac _ZN9CPoiQueryC1Ev=0x0822c3c6 _ZTV8CPoiText=0x0986f5cc _Znwj=0x0807e738 __movstrSI12_i4=0x0804d180 strlen=0x0804cc08 */
+/* asmtree-syms: _ZN10CPoiRecordC1Ev=0x08ccdc4c _ZN12CPoiDatabaseC1EPK14IDatabaseTable=0x08ccb574 _ZN12CPoiPositionC1Ev=0x0820827c _ZN14CPoiTextBufferC1EPK14IDatabaseTable=0x08ccea40 _ZN8CPoiTextC1Ev=0x08e7cad4 _ZN9CPoiLabelC1EPKc=0x08e9d280 _ZN9CPoiLabelC1ERK8CPoiText=0x0822ceac _ZN9CPoiQueryC1Ev=0x0822c3c6 _ZTV8CPoiText=0x0986f5cc _Znwj=0x0807e738 __movstrSI12_i4=0x0804d180 strlen=0x0804cc08 __udivsi3_i4=0x0804a33c */
 #include "CNavTrace.h"
 
+extern const CNavTraceChannel poiErrorTrace __asm__("d_09b9e784");
+extern const CNavTraceChannel poiInfoTrace __asm__("d_09b9e774");
 extern const CNavTraceChannel poiSearchTrace __asm__("d_09b9e794");
 extern const char s_poi[] __asm__("s_09423f34");
 extern const char s_seekFailed[] __asm__("s_09423f38");
 extern const char s_numberFormat[] __asm__("s_09423f88");
 extern const char s_emptyLocation[] __asm__("s_094241e0");
+extern const char s_noDatabase[] __asm__("s_09423fec");
+extern const char s_readFailed[] __asm__("s_09423f8c");
+extern const char s_decreasePoints[] __asm__("s_094240f4");
+extern const char s_tooManyPois[] __asm__("s_09424140");
+extern const char s_increasePoints[] __asm__("s_09424180");
+extern const char s_notReady[] __asm__("s_0942408c");
+extern const char s_goToFailed[] __asm__("s_094240b4");
 extern const char s_transformFailed[] __asm__("s_09424024");
 
 struct CPoiKey {
+    const int &getLongitude() const { return m_first; }
+    int getLatitude() const { return m_second; }
+
     int m_first;
     int m_second;
 };
@@ -29,7 +41,7 @@ public:
 };
 
 struct CPoiEntry {
-    void setQuery(const CPoiQuery *query) __asm__("FUN_0822db14");
+    void setQuery(const CPoiQuery *query) const __asm__("FUN_0822db14");
     void setName(const char *name) __asm__("FUN_0822daec");
     void setPhone(const char *phone) __asm__("FUN_0822dabc");
 
@@ -109,6 +121,8 @@ public:
     CPoiDatabase(const IDatabaseTable *table);
     void close() __asm__("FUN_08ccb614");
     int read(const CPoiQuery *query, CPoiRecord *record) __asm__("FUN_08ccd33c");
+    int seek(CPoiRecord *record, int longitude, int latitude, class CPorPoiSearcher *searcher)
+        __asm__("FUN_08ccd298");
 
 private:
     int m_values[9];
@@ -151,6 +165,7 @@ public:
     void clear() __asm__("FUN_0822c3a8");
     bool append(char character) __asm__("FUN_08e7cbf0");
     bool append(int value) __asm__("FUN_08e7cc24");
+    bool append(unsigned int value) __asm__("FUN_08e7cc5c");
     bool append(unsigned short value) __asm__("FUN_08e7cc5c");
 
 private:
@@ -207,7 +222,8 @@ public:
     int appendStreet(const CPoiEntry *entry, CLocationDescription *description) __asm__("FUN_0822cb70");
     int appendNumber(const CPoiEntry *entry, CLocationDescription *description) __asm__("FUN_0822d22c");
     void setQuery(const CPoiQueryText *text, int first) __asm__("FUN_0822c82c");
-    bool startSearch() __asm__("FUN_0822d508");
+    int getPoiCount(const CPoiQueryText *text, int first) __asm__("FUN_0822d58c");
+    int startSearch() __asm__("FUN_0822d508");
     void updatePoiDetails() __asm__("FUN_0822c978");
     int appendPhone(const CPoiEntry *entry, CLocationDescription *description) __asm__("FUN_0822cc00");
 
@@ -219,7 +235,8 @@ private:
     CPoiRecord *m_record;
     int m_values[2];
     short m_table;
-    CPoiPoint m_center;
+    CPoiKey m_center;
+    int m_radius;
     unsigned int m_maximum;
     int m_count;
     int m_first;
@@ -231,7 +248,7 @@ private:
     unsigned int m_readCount;
     unsigned int m_values3[3];
     int m_wayCount;
-    int m_state;
+    int m_searchCount;
     int m_startTime;
 };
 
@@ -296,7 +313,7 @@ int CPorPoiSearcher::init()
     m_maximumDistance = 0;
     m_readCount = 0;
     m_values3[0] = 0;
-    m_state = 0;
+    m_searchCount = 0;
     m_first = -1;
     m_entryCount = 0;
     m_count = 0;
@@ -444,3 +461,102 @@ int CPorPoiSearcher::appendNumber(const CPoiEntry *entry, CLocationDescription *
     return isAppended;
 }
 
+int CPorPoiSearcher::appendCity(const CPoiEntry *entry, CLocationDescription *description)
+{
+    unsigned int distance = (unsigned int)(entry->m_distance + 5) / 10;
+    CPoiText text;
+    bool isAppended = text.append(distance);
+    isAppended = isAppended && appendLabel(description, 123, CPoiLabel(text)) >= 0;
+    return isAppended;
+}
+
+int CPorPoiSearcher::appendName(const CPoiEntry *const entry, CLocationDescription *description)
+{
+    bool isAppended = false;
+    if (m_database) {
+        CPoiQuery query;
+        entry->setQuery(&query);
+        CPoiRecord record;
+        record.m_table = m_table;
+        if (m_database->read(&query, &record)) {
+            if (record.m_country[0])
+                isAppended = appendLabel(description, 1, CPoiLabel(record.m_country)) >= 0;
+            if (record.m_state[0]) {
+                isAppended = isAppended && appendLabel(description, 2, CPoiLabel(record.m_state)) >= 0;
+                if (record.m_city[0])
+                    isAppended = isAppended && appendLabel(description, 127, CPoiLabel(record.m_city)) >= 0;
+            }
+        } else {
+            navTrace(poiSearchTrace, s_readFailed, entry->m_label, entry->m_language, entry->m_position.m_id,
+                     entry->m_position.m_type, entry->m_name);
+        }
+    } else {
+        navTrace(poiErrorTrace, s_noDatabase);
+    }
+    return isAppended;
+}
+
+int CPorPoiSearcher::startSearch()
+{
+    if (getNdlLoader()->getState() != 2 || !m_database || !m_record) {
+        navTrace(poiErrorTrace, s_notReady);
+        return 0;
+    }
+    m_searchCount++;
+    int result = m_database->seek(m_record, m_center.getLongitude(), m_center.getLatitude(), this);
+    if (!result)
+        navTrace(poiErrorTrace, s_goToFailed);
+    return result;
+}
+
+int CPorPoiSearcher::getPoiCount(const CPoiQueryText *text, int first)
+{
+    if (!m_count || first < m_first || first >= m_count + m_first) {
+        int result;
+        if (!m_maximum)
+            m_maximum = 4;
+        int tries = 0;
+        do {
+            tries++;
+            setQuery(text, first);
+            result = startSearch();
+            if (m_readCount > m_values3[0])
+                m_values3[0] = m_readCount;
+            if (m_readCount > 20) {
+                unsigned int factor = m_readCount / 20 + 1;
+                if (factor > m_maximum && m_maximum > 1)
+                    m_maximum = 1;
+                else
+                    m_maximum /= factor;
+                if (m_maximum) {
+                    m_values3[1] -= m_readCount;
+                    navTrace(poiInfoTrace, s_decreasePoints, m_maximum, m_readCount);
+                } else {
+                    navTrace(poiSearchTrace, s_tooManyPois, m_readCount);
+                }
+            }
+        } while (result && m_maximum && m_readCount > 20);
+        if (m_database)
+            m_database->close();
+        if (areBoth(m_maximum < 120, tries == 1) && m_readCount * 2 < 20) {
+            m_maximum *= 2;
+            if (m_maximum > 120)
+                m_maximum = 120;
+            navTrace(poiInfoTrace, s_increasePoints, m_maximum, m_readCount);
+        }
+        while (result) {
+            updatePoiDetails();
+            break;
+        }
+        if (!result)
+            return -1;
+    }
+    int count = -1;
+    if (m_count && first >= m_first && first < m_count + m_first) {
+        count = 0;
+        int index = first - m_first;
+        for (unsigned int i = 0; i < m_entryCount; i++)
+            count += m_entries[i].m_index == index;
+    }
+    return count;
+}

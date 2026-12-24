@@ -6002,3 +6002,12 @@ centre coordinates are locals and the first argument is `int isActive; if (m_isA
   formed (`add #2,r2`) ahead of the store of `x` in the firmware and after it in ours. Ruled out: every order of the
   five stores, chained assignments, pointer and by-value forms of the clear, and the forms of the flag around it.
 - `CGCityModelRendererBase::getBuildings` (`09365ce8`, virtual slot 14 of the city model renderer): 77 lines, size equal (1356). Overlap tests, hit and the three float traces match; the firmware reloads the area parameter from the stack for its width in the first trace, ours copies it from r3, and every later reload register is one step off. Ruled out: all argument orders and by-value or by-reference helpers for the first trace, the area's members instead of its getters, a separate buffers reference. Coordinates reach the trace as (west value, east reference, north value, south reference).
+- `08231c5c` (`CGtmHeaderChunk::readHeader`): 2 instructions; the store of the low word of the start (12) comes before the
+  zero stores in the firmware, after the vtable load in ours. The chunk's end (12), next (20) and start (28) are 64-bit
+  (the firmware clears the high word first). Ruled out: `long long`, a struct of two words, an inline reset, all store orders.
+- `0822f304` (`CMRDCalcRgTrail::calculateMapRouteDisplayInfo`): 2 instructions; `m_state = 0` and `mov r14,r4` of `source.begin()`
+  swapped. Ruled out: both store orders, an inline wrapper with the source by reference, `const` source.
+- `08232200` (hard destinations, next viewpoint): 3 instructions; `m_type <= 1` has the 1 in r0 and the type in r1, ours r1 and
+  r2. The nested form with one `return point` gives the rest. Ruled out: `switch`, `== 0 || == 1`, enum, getters.
+- `082320a8` (hard destinations, fill the viewpoint buffer): `size = 0` after the read error gives the loop; the firmware
+  computes `this + 64` again after the count, ours keeps it.
