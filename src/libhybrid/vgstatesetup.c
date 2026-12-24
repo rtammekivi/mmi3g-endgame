@@ -3,7 +3,7 @@
 
 extern const int vgiConvertFlags[] __asm__("d_00049a4c") __attribute__((visibility("hidden")));
 extern int vgiPaintRamp(VGIPaint *p) __asm__("FUN_0002f650");
-extern int vgiImageReady(VGIImage *img) __asm__("FUN_0002cb60");
+extern int vgiImageReady(VGIImage *img);
 
 typedef struct VGIMatrix9 {
     float a, b, c, d, e, f, g, h, i;

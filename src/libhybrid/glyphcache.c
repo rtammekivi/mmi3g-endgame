@@ -2,7 +2,7 @@
 #include <string.h>
 #include "hwg.h"
 
-extern int hgFontRender(void *face, short ch, void **bitmap, HWGGlyph *g) __asm__("FUN_00007278");
+extern int hgFontRender(void *face, short ch, void **bitmap, HWGGlyph *g);
 extern void hgFontFreeBitmap(void *face);
 
 static void *hwgGlyphAlloc(void *ctx, int size)

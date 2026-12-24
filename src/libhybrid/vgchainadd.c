@@ -53,7 +53,7 @@ void vgiChainAdd(VGISpanList *l, VGIPair a, VGIPair b)
     s->y1 = b.y;
 }
 
-extern int vgiLineSplit(VGIPair *out, VGIPair a, int sa, VGIPair b, int sb, int limit, int flag) __asm__("FUN_0002eaf0");
+extern int vgiLineSplit(VGIPair *out, VGIPair a, int sa, VGIPair b, int sb, int limit, int flag);
 
 static __inline__ int vgiClampShift(int v)
 {

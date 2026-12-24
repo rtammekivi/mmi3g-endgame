@@ -253,7 +253,7 @@ extern int hgeglConfigMatches(const int *config, const int *wanted) __asm__("FUN
 extern int hgeglPixmapMatches(EGLConfig config, void *pixmap) __asm__("FUN_00024fb8");
 extern void hgeglConfigSort(EGLConfig *list, int count, const int *wanted, HGEGLState *s);
 extern EGLConfig hgeglConfigPick(const int *wanted, EGLConfig *configs, int count, void *pixmap, HGEGLState *s,
-    int n) __asm__("FUN_00024be8");
+    int n);
 extern int hgeglDisplayInit(HGEGLDisplay *d) __asm__("FUN_00022d5c");
 extern int hgeglBindGL(void *native, HGEGLSurface *draw, HGEGLSurface *read, int on, HGEGLThread *t,
     HGEGLFuncs *f) __asm__("FUN_00023e30");

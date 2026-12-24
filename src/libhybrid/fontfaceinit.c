@@ -53,9 +53,9 @@ typedef struct HGFace {
 } HGFace;
 
 extern int hgFontNameGet(HGFace *f, int id, unsigned short **out, int *outLen);
-extern int hgFontNameContains(const unsigned short *word, const unsigned short *name) __asm__("FUN_0000652c");
-extern int hgFontStreamRead(void *f, void *buf, int off, int len)
-    __asm__("FUN_00006724") __attribute__((visibility("hidden")));
+extern int hgFontNameContains(const unsigned short *word, const unsigned short *name);
+extern int hgFontStreamRead(void *f, void *buf, int off, int len) __attribute__((visibility("hidden")));
+extern const char hgFontReadError[] __attribute__((visibility("hidden")));
 extern const char hgFontReadMode[] __attribute__((visibility("hidden")));
 extern const unsigned short hgFontItalic[] __asm__("d_00047948") __attribute__((visibility("hidden")));
 extern const unsigned short hgFontBold[] __asm__("d_00047956") __attribute__((visibility("hidden")));
@@ -103,7 +103,7 @@ int hgFontFaceInit(void *manager, HGFace *f, const char *path)
     f->file = fopen(f->path, hgFontReadMode);
     if (f->file == 0)
         {
-        hgError(f->manager->ctx, 6, "Read error while reading font file");
+        hgError(f->manager->ctx, 6, hgFontReadError);
         return;
     }
     fseek(f->file, 0, 2);

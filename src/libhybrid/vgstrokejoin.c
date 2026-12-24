@@ -23,7 +23,7 @@ typedef struct VGIStroker {
 } VGIStroker;
 
 extern void vgiForwardTarget(VGIStroker *c, VGIPair a, VGIPair b);
-extern void vgiStrokeJoinEnd(VGIStroker *c) __asm__("FUN_0003d904");
+extern void vgiStrokeJoinEnd(VGIStroker *c);
 
 static __inline__ VGIPair vgiPairAdd(VGIPair a, VGIPair b)
 {

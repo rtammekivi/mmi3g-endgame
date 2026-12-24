@@ -11635,3 +11635,83 @@ same offset in one flat struct is loaded through r0.
   header, one walked by pointer has.
 - **Declaration and statement orders can be searched**: hill-climb over swaps of neighbouring lines with the differing
   halfwords as cost. It settles spill slots and zero stores, not register priorities.
+- A two-word struct local (`VGIPoint p; p.x = ...; p.y = ...;`) lives in a register pair set through subregs, so flow counts it as
+  live from the function entry. The sign: two adjacent registers (`r8`, `r9`) free for the whole first half of a function while a
+  parameter sits in `fr12` and short-lived values are spilled to the frame. Two `int` locals never give that (libhybrid `vgiPathApply`).
+- `continue` is predicted by GCC 3.3 and lowers the frequency of everything after it, so early `continue`s and one nested
+  `if (a && b && ...)` around the rest of the loop body give the same code with different allocation priorities. When parameters
+  used late in a loop get the wrong registers or spill, swap the two forms (libhybrid `hgeglConfigPick`).
+- `x == 2 || x == 3` folds to a range check (`add #-2; cmp/hi #1`). Two `cmp/eq` that share one arm come from one of the tests in an
+  inline helper (`vgiIsS32(t) || t == 3`); a helper holding both tests folds again.
+- `if (x == K) v = 0;` becomes `movt; add #-1; and` when the test is an inline helper (`vgiIsFull(x)`); written out it becomes
+  `tst; movt; neg; and`. `if (a && b) r = 1; else r = 0; return r;` gives a double negation where `return a && b;` gives one `and`.
+- `mov #1,r1; tst r1,r1` at the top and bottom of an endless loop is `int ok = 1; while (ok)` with `ok` never changed.
+- Stores to a local that vanish although calls stand between them and the next store, and values reloaded only where a local was not
+  kept, mean the callees are declared `__attribute__((const))`: only then does flow drop dead stores across a call. `pure` is not
+  enough. libhybrid's soft-float helpers (`hgFloatSqrt`, `hgFloatCleanFinite`) are such functions (`vgcubicarc.c`).
+- Float code that computes the second operand first and repeats a product it already had: `s = tt + 1; k = t + t; k -= s;`, one
+  variable per value. The compound assignment overwrites the first operand, so cse cannot share it with a later equal product.
+- `add #8,r15` right after a call but before the arithmetic on its result (`return f(...) + g(...)`): the sum goes through a value
+  helper (`return hgAdd(f(...), g(...));`). Written infix, the pop is merged into the epilogue (`vgcubiclength.c`).
+- Soft-float vector code: every operator and every accessor is a value helper (`hgMul(a, b)`, `hgHypot(x, y)`), because the helper's
+  parameters load both operands before the first operation. An infix `a->x * a->x + a->y * a->y` loads the second one late.
+- The first of two equally short float values gets the lower register when it is tied to a later one: `l0 += l1; sum = l0 + l2;` or
+  `hgAdd(hgAdd(l0, l1), l2)` instead of `l0 + l1 + l2` when the sum outlives its block (`vgcubicparameter.c`).
+- A large constant loaded into a rotating register (`r2`, then `r0`, then `r1`) inside a loop was moved out of the loop and
+  rematerialised by reload. loop.c moves a constant only when it is set some instructions before its use: make it a parameter of the
+  inline helper or a local set at its top, and keep the constants that sit in a normal register as literals (`vggradienttexels.c`).
+  `cc1 -dL` prints `move-insn savings 1 not desirable` for the ones that stay.
+- `cmp/pl; movt; neg; and` is `if (x <= 0) x = 0;`. `x & -(x > 0)` and `x > 0 ? x : 0` are turned into `cmp/pz`.
+- A named result (`r = f(u.i); return r;`) in an inline helper against a direct return changes the lifetime and swaps float registers
+  (`vgmipmap.c`). A separate variable for a copy that is modified later keeps its `mov`.
+- A call argument computed into a local first puts the stack push after it; as an expression in the call the push comes first.
+- A struct pair that is zeroed at entry (`mov #0` into a register pair or its frame slot) is assigned field by field (`n.x = ...; n.y = ...;`
+  or an inline helper's `VGIPair r`); a pair assigned only as a whole is not. The zeroed one is live from the entry, so writing the fields
+  out in the function body instead of calling a helper lowers its priority and pushes it to the frame (`vgstrokedegenerate.c`).
+- When only the register rotation of call-address and constant reloads is off by one from some point on, a spilled variable is read there
+  through an inherited reload. Pass the variable itself (`step`) and drop a copy that lets cse use another register for it.
+- A copy before a shift (`mov r2,r8; shad r1,r8`) is a separate temporary (`d = x * y - z * w; cross = d >> 14;`); a shift in place is
+  the same variable or one expression. Which products share the temporary changes the registers of everything after them, so try each
+  subset. A sibling function that matches gives the shapes: `vgcubicwalk.c` gave the last registers of `vgquadwalk.c`.
+- Spilled locals get their frame slots in declaration order (pseudo number), so the slots of the original give the order of the
+  declarations, also for a loop-hoisted pointer: declare first, assign later when the two orders differ.
+- Pairs zeroed at entry are the inline helpers' `VGIPair r`, one frame slot each in expansion order. A pair the original computes in
+  registers with none of the others getting `r8:r9` was zeroed too and won the pair registers (a fresh `mov #0` pair in the middle of
+  the zero stores shows where): use the plain field-by-field helper, not an initialiser.
+- `x = (v.x << l) >> n; y = (v.y << l) >> n; r.x = x; r.y = y;` gives `shld x; neg n; load y; shld y; shad x; store; shad y; store`.
+- `vgiPairMake(-v.x, -v.y)` and `vgiPairNeg(v)` give the same instructions but other registers for the base address.
+- A constant or address the original reloads all the time while ours keeps it in a callee-saved register means another variable outranks it.
+  `len = l0; len += l1; ...` counts more references than one sum, and `if (done) break;` at the loop exit gives the loop body a higher
+  frequency than `if (more) { ...; continue; } break;`. Both raise the variables computed in the loop.
+- Which copies `loop.c` hoists tells the shape of an inline helper: it moves a copy when threshold * uses * life reaches the insn count of
+  the loop (`cc1 -dL`), and the threshold drops by 3 per move, so of three equal copies only the first two may move.
+- Two equal `neg`s (the second a `mov r1,r2`) set before both shifts of a pair come from `vgiPairMake(v.x >> n.x, v.y >> n.x)`: the count read
+  twice from a pair escapes cse, and combine moves the shifts down to the stores. An `int s` parameter shares one `neg`.
+- When only the reload registers of one spot differ (`r3, r4, r0` for `r0, r1, r1`), the round robin was turned by reloads that were deleted
+  later. Permute the parameter order of the inline helper used just before it.
+- A value that ends in `mov.l r0,@d` can still be a `float`: `*d++ = vgiClean(*f++)` with the helper returning `u.f` leaves one more deleted
+  reload than an `unsigned` return, which turns the round robin of the call address registers after it.
+- `loop.c` never moves a user variable that is used in several blocks, so a helper's parameter copy blocks hoisting what follows it. When the
+  original hoists a computation of an argument, fold the nested helper into the outer one (its own parameters are assigned in one block).
+- Two variables in `r7:r8` or `r8:r9` that get consts allocated before them are one pair struct (`VGIPair e; e.x = ..; e.y = ..`).
+- A store that is read back from memory instead of being forwarded has lost its register before the read: the variable was assigned
+  again after the store (`m[1] = s; s = ns; m[3] = s;`, `ns = zero; m[2] = ns;`), or the struct is written through a pointer helper and
+  read by field (`vgiVecHalf(&h, end)`, then `h.x`, `h.y`). The same split decides whether `&h.y` is computed once or per access.
+- `a->y == b->y` computes both addresses, then loads; when the original loads the first operand before the second address, the test is a
+  value helper (`hgEqual(a->y, b->y)`). Likewise `d = u.x; d *= d; d += u.y * u.y;` accumulates in the first term's register.
+- 64-bit values built from halves are a union of `long long q` and `{lo, hi}` returned by value from an inline helper. A partly set pair
+  is zeroed at function entry, one stack slot per helper call; store `hi` first or `lo` first as the original does. A 64-bit parameter
+  that the helper changes stays in a register pair (`mov #-1,r8; mov #-1,r9`), a copy of it is folded into constants, and the pair marks
+  `r8` as used, which shifts every later allocation.
+- A `long long` shift by a constant above 32 keeps the result in a pair; read the high word through the union and shift that.
+- `if (limit < n) n = limit;` in a helper with the constant as first argument gives `cmp/ge n,limit; bt`; a literal gives `cmp/gt; bf`.
+- Clamps: `if (v > max) v = max; v &= ~(v >> 31);` makes a temporary per clamp, `return v & ~(v >> 31)` does not. `x > 0 ? x : 0` folds to
+  `cmp/pz`; `cmp/pl; movt; neg; and` is `s = x > 0; return x & -s;`.
+- A large inline helper is only inlined in GCC 3.3 with `__attribute__((always_inline))` on a prototype. A new `sts.l pr`, `mova` and
+  `bsrf` in the diff mean a helper was left out of line.
+- The number of lines in an `asm` string counts for the insn length: a trailing `\n` can move a literal pool one barrier earlier.
+- Float arguments that a caller only passes on (`fr5`, `fr4`, `fr7`) leave no trace in the caller. Read the callee's entry before
+  fixing a signature; the match cannot show that they are missing.
+- A dead store to a local survives when its address is in a pointer variable that is set more than once (`p = a; p++; *p = v;`):
+  flow only drops frame stores whose address it can resolve. `x = 1.0f / x` on the same variable and on a new one differ in the
+  register of the quotient.
