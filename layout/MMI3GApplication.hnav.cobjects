@@ -11087,3 +11087,5 @@ split src/MMI3GApplication/nav/CSensorPhalanx_extendedPosition.cc
 split src/MMI3GApplication/nav/CSensorPhalanx_console.cc
 split src/MMI3GApplication/nav/CGyroKalman_constructor.cc
 split src/MMI3GApplication/nav/CSensorGps_read.cc
+split src/MMI3GApplication/nav/CSensorTelegramSource.cc
+split src/MMI3GApplication/nav/CSensorTelegramSource_command.cc

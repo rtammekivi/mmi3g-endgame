@@ -67,9 +67,9 @@ void CSensorGps::readPosition(const char *data)
             }
         }
         m_fixClock = sensorPhalanx()->clock();
-        if (position.m_300 && m_572 < 10)
+        if (position.m_hasResiduals && m_572 < 10)
             m_572++;
-        else if (!position.m_300 && m_572 > 0)
+        else if (!position.m_hasResiduals && m_572 > 0)
             m_572--;
     }
     case FIX_TIME:

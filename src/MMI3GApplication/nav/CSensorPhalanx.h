@@ -40,9 +40,17 @@ struct CSensorTemperatureTelegram {
     unsigned short m_sensor;
 };
 
+class CSentenceReader;
+
 struct CSensorPositionTelegram {
     int m_type;
-    char m_data[432];
+    union {
+        char m_data[432];
+        struct {
+            unsigned short m_identifier;
+            char m_text[430];
+        };
+    };
 };
 
 struct CSensorMotionTelegram {
@@ -68,6 +76,12 @@ class CSensorGyroQuality : public CSensorStorage {
 public:
     CSensorGyroQuality();
     void restart() __asm__("FUN_09381e14");
+    void setDirection(int direction)
+    {
+        m_direction = direction;
+        if (direction)
+            m_changeCount = 10;
+    }
     void initialize() __asm__("FUN_09381f14");
     void addDistance(float distance) __asm__("FUN_093821b0");
     int quality() const __asm__("FUN_09381f84");
@@ -123,27 +137,50 @@ public:
     void initialize() __asm__("FUN_093822f4");
     const CSensorPositionTelegram *next(CSensorPositionTelegram *telegram, int size, CSensorPositionTelegram *target) __asm__("FUN_09382ba8");
     void restart() { m_receiver.restart(); }
+    virtual void trace(const char *format, ...) __asm__("FUN_093823f0");
 
 private:
     class CReceiver {
     public:
         void restart()
         {
-            m_512 = 0;
+            m_hasSatellites = 0;
             m_496 = 2;
         }
+        int hasSatellites() const { return m_hasSatellites; }
+        int checksum(const char *text) __asm__("FUN_08e792c8");
+        int readRecord(CSentenceReader *reader, CSensorGpsRecord *record) __asm__("FUN_08e79cd0");
+        int readText(const char *text, CSensorGpsData *data, int time) __asm__("FUN_09382250");
+        int readMessage(const char *message, CSensorGpsData *data, int isChecked) __asm__("FUN_08e7bb2c");
 
     private:
         int m_0[124];
         int m_496;
         int m_500[3];
-        int m_512;
-        int m_516[3];
+        int m_hasSatellites;
+        int m_516;
     };
 
-    int m_0;
-    int m_4;
+    class CText {
+    public:
+        CText() __asm__("FUN_0938369c");
+        int decode(CSentenceReader *reader, CSensorPositionTelegram *telegram, int *size) __asm__("FUN_09383c60");
+
+    private:
+        int m_0;
+    };
+
+    void log(const CSensorPositionTelegram *telegram, int size) __asm__("FUN_09382484");
+    void logSatellites(const CSensorGpsData *data) __asm__("FUN_09382518");
+    int execute(CSentenceReader *reader) __asm__("FUN_09382654");
+    int simulate(CSentenceReader *reader) __asm__("FUN_09382318");
+    const CSensorPositionTelegram *finish(const CSensorPositionTelegram *telegram, int size, CSensorPositionTelegram *target)
+        __asm__("FUN_09382290");
+
+    CText m_text;
     CReceiver m_receiver;
+    int m_isCoded;
+    int m_532;
 };
 
 class CSensorHeadings {
@@ -178,6 +215,7 @@ public:
     void onGpsData(const char *data) __asm__("FUN_093780c4");
     void onExtendedPosition(const CSensorPositionTelegram *telegram) __asm__("FUN_093770c0");
     void restart() __asm__("FUN_09376244");
+    void clear() __asm__("FUN_093785f0");
     void updateMode() __asm__("FUN_09376338");
     void raiseCalibration(int state) __asm__("FUN_09376b20");
     void resetCalibration() __asm__("FUN_09377c44");
@@ -228,6 +266,7 @@ public:
     void updateTurnRatio() __asm__("FUN_09376d78");
 
     int variant() const { return m_variant; }
+    void debug(const char *format, va_list arguments) { traceList(0, format, arguments); }
     unsigned short reportAge() const { return m_lastTime - m_data.m_time; }
 
     virtual void v0();
@@ -254,7 +293,7 @@ public:
     virtual void onGyroSample(unsigned short angle, unsigned short time);
     virtual void onGyroOffset(float offset);
     virtual void onWheelSample(unsigned short count, unsigned short time);
-    virtual void v24();
+    virtual void setReverse(int isReverse);
     virtual void setGpsMode(int isGpsMode);
     virtual void onGpsAge(unsigned short age);
     virtual void onVirtualWheelStop();

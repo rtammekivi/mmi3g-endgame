@@ -5954,3 +5954,9 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
 in `nav/CSensorGps_read.cc`): 6 lines differ, one place. The firmware loads `record->m_status` through a copy of the record
 pointer (`mov r10,r1; add #50,r1`), ours adds to the pointer itself, because it is dead after that load. Ruled out: bit
 fields, accessors, casts, a second pointer variable, a `default` case, the condition inside the `switch`.
+
+`09382ba8` `CSensorTelegramSource::next(telegram, size, target)` (sibling of `nav/CSensorTelegramSource.cc`; blocks by telegram type: 5
+command, 4 text, 21 message, 28 saved solution, 5 again): 16 lines differ. Same shape as `09380610`: in the text block the
+firmware computes `telegram + 4` and `telegram + 6` from a pointer that stays live, ours turns them into an
+auto-increment because `telegram` dies there. Ruled out: `else if` chains, one `return`, a text struct, casts and
+locals for the identifier and the text, compiler flags.

@@ -81,6 +81,7 @@ public:
     void addGyro(const CSensorGyroTelegram *telegram) __asm__("FUN_0937f44c");
     void addOdometer(int, int, short, int isReverse) __asm__("FUN_0937f660");
     void resetScales(float wheelScale) __asm__("FUN_0937b4d4");
+    void setScales(float gyroScale, float gyroOffset, int isInitial) __asm__("FUN_0937c520");
     void setScales(int isInitial) __asm__("FUN_0937b5e0");
     void initializeNoise() __asm__("FUN_0937bb80");
     void clearSamples() __asm__("FUN_0937bc88");
@@ -127,6 +128,7 @@ public:
     float gyroScale() const { return m_gyroScale; }
     float wheelScale() const { return m_wheelScale; }
     const CISGyroBiasKalman &compensation() const { return m_bias; }
+    CISGyroBiasKalman &compensation() { return m_bias; }
 
 private:
     enum {
