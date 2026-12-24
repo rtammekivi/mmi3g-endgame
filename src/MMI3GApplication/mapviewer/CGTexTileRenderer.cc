@@ -54,7 +54,7 @@ int CGTexTileRenderer::tileIndex(const CGTilePoint &tile) const
 }
 
 CGTexTileRenderer::CGTexTileRenderer(CGOpenGLContext *context, int, CGOpenGLSurface *surface)
-    : m_context(context), m_isReady(0), m_surface(surface), m_textureSize(256), m_nextTile(0), m_maxTiles(70),
+    : m_context(context), m_contentRenderer(0), m_surface(surface), m_textureSize(256), m_nextTile(0), m_maxTiles(70),
       m_gridSize(40), m_grid(m_gridSize * m_gridSize), m_borderBits(0), m_borderTexture(0), m_state(0), m_isStarted(0),
       m_isInitialized(0)
 {

@@ -44,7 +44,7 @@ struct CGTileArea {
     CGTileArea &operator=(const CGTileArea &other) __asm__("FUN_080bbd40");
     CGTileArea &moveBy(const CGTilePoint &offset) __asm__("FUN_08d563fc");
     CGTileArea &intersect(const CGTileArea &other) __asm__("FUN_08d51ac0");
-    void normalize() __asm__("FUN_080bc260");
+    CGTileArea &normalize() __asm__("FUN_080bc260");
     CGTilePoint corner() const { return m_corner; }
     CGTilePoint end() const { return CGTilePoint(right(), bottom()); }
     int width() const { return m_size.m_width; }
@@ -71,6 +71,7 @@ struct CGTileArea {
 };
 
 struct CGTileFlags {
+    int set(int value) __asm__("FUN_0804b36c");
     int reset(int value) __asm__("FUN_08049e6c");
     int isFree() const { return !(m_flags & 1); }
     int isLocked() const { return m_flags >> 3 & 1; }
@@ -110,6 +111,7 @@ struct CGTileIndexList {
     const int &operator[](int index) const { return at(index); }
     void insert(int index, int n, const int *values) __asm__("FUN_0806dee8");
     void append(const int &value) { insert(m_count, 1, &value); }
+    int count() const { return m_count; }
 
     int m_count;
     int m_values[3];
@@ -144,10 +146,18 @@ public:
 
 class CGOpenGLSurface {
 public:
-    char m_0[8];
+    CGTilePoint m_size;
     int m_lock;
 };
 class CGOpenGLContext;
+class CGGRTransform;
+
+class CGTileContentRenderer {
+public:
+    virtual void render(const CGGRTransform &transform, const CGTileArea &area,
+                        CGOpenGLSurface *surface, float zoom, float scale, const int &isCancelled, void *styles, int markers,
+                        int tileKind, int isForced) = 0;
+};
 
 extern CGOpenGLState openGLState __asm__("d_09d0b444");
 extern const char s_25DMap[] __asm__("d_09d8a62c");
@@ -193,9 +203,13 @@ public:
 private:
     void deleteBufferTextures() __asm__("FUN_09323c28");
     void createBufferTextures() __asm__("FUN_0932407c");
+    void renderTiles(const CGTileIndexList &indices, const int &isCancelled, int limit, float zoom, float scale, void *styles,
+                     int isPrefetched, int markers, int tileKind, int isForced) __asm__("FUN_09325c40");
+    void renderArea(const CGTileIndexList &indices, CGTileArea &area, const CGTileVector &pixels, const int &isCancelled,
+                    float zoom, float scale, void *styles, int isPrefetched, int markers, int tileKind, int isForced) __asm__("FUN_0932464c");
 
     CGOpenGLContext *m_context;
-    int m_isReady;
+    CGTileContentRenderer *m_contentRenderer;
     CGOpenGLSurface *m_surface;
     int m_textureSize;
     CGTileSize m_tileSize;
