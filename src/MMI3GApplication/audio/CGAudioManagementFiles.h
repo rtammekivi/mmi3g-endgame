@@ -378,6 +378,33 @@ struct CLoaderSlots {
     CSlotNameList m_names;
 };
 
+struct CAudioDriveInfo {
+    CAudioDriveInfo();
+    ~CAudioDriveInfo();
+    void setMedium(const CHBString &medium) { m_medium = medium; }
+    void setVendor(const CHBString &vendor) { m_vendor = vendor; }
+    void setDrive(const CHBString &drive) { m_drive = drive; }
+    void setTitle(const CHBString &title) { m_title = title; }
+    void setArtist(const CHBString &artist) { m_artist = artist; }
+    void setSlots(int slots) { m_slots = slots; }
+    void setGenre(const CHBString &genre) { m_genre = genre; }
+    void setVersion(const CHBString &version) { m_version = version; }
+    void setSerial(const CHBString &serial) { m_serial = serial; }
+    void setType(int type) { m_type = type; }
+
+    int m_0;
+    CHBString m_medium;
+    CHBString m_vendor;
+    CHBString m_drive;
+    CHBString m_title;
+    CHBString m_artist;
+    int m_slots;
+    CHBString m_genre;
+    CHBString m_version;
+    CHBString m_serial;
+    int m_type;
+};
+
 class CLoaderInfoListener {
 public:
     virtual void slot0();
@@ -399,6 +426,8 @@ public:
     virtual void slot16();
     virtual void mediaReady();
     virtual void loaderInfo(const int &mechanicalStatus, const int &discStatus, const int &doorStatus, const CLoaderSlots &slots);
+    virtual void slot19();
+    virtual void driveInfo(const CAudioDriveInfo &info);
 };
 
 class CGAudioManagementDevCtrl {
@@ -454,9 +483,11 @@ public:
     void handleFolderInfo() __asm__("FUN_085da7e8");
     void handlePOSIXGetFolderEntry(const int &entry) __asm__("FUN_085d939c");
     void handlePOSIXGetPath(const int &id) __asm__("FUN_085d903c");
+    void requestDriveInfo() __asm__("FUN_085d50e0");
 
 
 private:
+    CHBString activeMediumName();
     CLoaderInfoListener *m_loaderListener;
     CMediaFileReplies *m_replies;
     int m_12[8];

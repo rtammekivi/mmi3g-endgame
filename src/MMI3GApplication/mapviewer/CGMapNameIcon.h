@@ -147,7 +147,7 @@ public:
                  int priority, unsigned long long tile, CGMapStylePOI *style)
     {
         m_type = TypeContained;
-        init(view, position, element, globalLow, globalHigh, priority, tile, style);
+        init(view, position, globalLow, globalHigh, element, priority, tile, style);
         m_flag1 = 1;
     }
 
@@ -157,7 +157,7 @@ protected:
     friend class CGMapNameManager;
 
     int isSameElement(const SGMapNameSource &source) const { return m_element == source.m_element && m_tile == source.m_tile; }
-    void init(CGMapNameContext *view, const SGMapNamePoint &position, unsigned short element, int globalLow, int globalHigh, int priority,
+    void init(CGMapNameContext *view, const SGMapNamePoint &position, int globalLow, int globalHigh, unsigned short element, int priority,
               unsigned long long tile, CGMapStylePOI *style)
     {
         m_priority = priority;

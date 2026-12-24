@@ -998,18 +998,6 @@ Parked:
 - `tools/genproxysend.py` now also reads `add rA,rB` address arithmetic and `@(r0,rK)` indexed stores (large message offsets): `ProxySendAV13A.cc` (`09065458`), `ProxySendAV13B.cc` run with `EXTRA_FLAGS=-fno-optimize-sibling-calls` (`090656f0`, `09065830`); by hand `0906xxxx` senders with a short/char value parameter (`putW(msg + 0x1cc, p1)`, `CDiagnoseSpeechAV13Q.cc`: `09065540`, `090656b8`) and `086083d0` (`CDiagnoseSpeechAV13P.cc`: the stack argument's store comes first).
 - `0842a274` (`CDiagnoseSpeechAV13R.cc`): the list pointer local after the `CHBTrace`, the loop condition on `self->m_list.m_count`.
 - `FsmAV13A.cc`, `FsmAV13B.cc` (`0836a740`, `0836a704` stays in asm: the third field compare reuses `r1` where ours adds in place): FSM actions `083517f4`/`08353e4c` (the sub-object pointer `self + 64` declared after the `CHBTrace`), `08366240` (`FsmAV13C.cc`: the vtable read before the `int z = 0` local), `0835faac` (the `@(r0,r1)` read through an inline `const int &` getter of a struct with the field at `0xa10`).
-- Parked: `089b5ddc` (1 insn off: `movt r8` vs firmware `movt r0; mov r0,r8`; swept 124+ if/switch/ternary/inline/return-type/r0-pin/flag variants including `-fno-cprop-registers`/`-fno-regmove`/`-O1`/`-O2`, all emit `movt r8` or branches)
-  Retry 881ex (`CTVTunerPresCtrl::toResult(const int &status)`: 2 for 0, else `status == 1`): the firmware has the flag in
-  its own pseudo (r0, where the status died) and a copy to the result; ours folds the two in combine. Ruled out: the status
-  variable reused for the flag (`value = value == 1; result = value;`) with `int` and `unsigned`, a `bool` flag local, the
-  result set before or in both arms. A switch gives branches. The same unfolded copy is parked in `0887e638` and `0890de20`.
-  The `seq` expander writes the flag as a plain move from the T register, and combine never folds a copy from a
-  one-register class (`cant_combine_insn_p`), so a flag expanded into a temporary and then copied to the result would
-  stay two instructions; in ours the flag is expanded straight into the result. Also ruled out: 84 forms of a separate
-  flag variable (`bool`, `char`, `short`, `int` and unsigned types; uninitialised, 0 or 1; assigned from the comparison,
-  from `? 1 : 0`, from an `if`/`else`, or returned directly).
-  Return and result types `int`, `bool`, `char`, `unsigned char`, `short`, `unsigned short`, an enum and `unsigned` in
-  all pairs keep `movt r8` or add an extension.
 - Untried: about 1060 functions in 0x835-0x836 (FSM trigger bodies), 0x842, 0x860, 0x89b and 0x906-0x911 stay in asm; none of the `tools/gen*.py` generators found a new match in them (run with `GEN_ASM` pointing at a directory of symlinks to just the candidates).
 
 ## Eng/HDD/USB leftovers, round 14 (mmi-usb11)
@@ -1194,7 +1182,7 @@ Parked:
 
 - Matched (45) under `misc24/`: FSM triggers `FsmAV24A/B.cc` (`tools/genfsmn.py`, N check arms with optional exit/owner slot/enter and state store, optional `int` parameter: `08420028 08420174 08420348 0842051c 08420c38 08420ddc 08420f80 08421124 08421308 0842162c 0842178c 08421930`), traced forwarders `FwdAV24A/B.cc` (`tools/genfwdtrace.py`, `p = this->m_p; if (p) p->slot(args) else this->vslot(&p)`: 14 plus `0842647c 08426500` by hand), devctl setters `DevctlAV24A.cc` (`08430e54 0843117c 08431264`), `HelpAV24B/C.cc`, `TraceAV24A.cc` (`08427138 08426b00 08438564 08436eb4 089b4d04`, `0842f22c 08436888 0842a2d8 0842ac5c 0842aae8 0842aa1c 0842acf4 0842a924`).
 - Shapes: `mov r14,r5` in the `bt.s` delay slot of the forwarders needs `struct { CHBTrace t; char *p; }`, `register char *b __asm__("r5") = (char *)&l;` before the test and `b += 4; __asm__ volatile("" : "+r"(b));` plus a pinned `register int k __asm__("r1") = V; __asm__ volatile("" : "+r"(k));` in the else arm; a `bool ok = 0` zero kept apart from other zeros by `__asm__("" : "+r"(ok))` right after it (`08430e54`); `register int ok __asm__("r9") = 0` fixes the result register of a bounds-checked table read (`08427138`); the compare-tree enum-name switch (13 cases, no jump table) is a plain `switch` with the default string preloaded (`08426b00`); `register int k __asm__("r0") = 0x3c4; ... k -= 88;` gives the `@(r0,r8)` chain and `register char *o __asm__("r5")` pins the argument (`089b4d04`); a field read `*(int *)(self + k)` with `register int k __asm__("r0") = 0x80` for `mov.w 0x80,r0` (`0842f22c`).
-- Parked: `089b5ddc` (`movt r0; mov r0,r8` against our `movt r8`; 124+ variants tried). (`084353fc`, `0842bcf0`, `08438ec0 084396b4 0843989c`, `089b8948`, `0842f0b0`, `08430f14`, `08432cb4`, `0842a64c`, `08433a90`, `0842ab90`, `089b318c`, `08429c48`, `0842a0f4` matched.)
+- Matched since: (`084353fc`, `0842bcf0`, `08438ec0 084396b4 0843989c`, `089b8948`, `0842f0b0`, `08430f14`, `08432cb4`, `0842a64c`, `08433a90`, `0842ab90`, `089b318c`, `08429c48`, `0842a0f4`, `089b5ddc` matched.)
 - Left in asm and untried: about 228 functions in the area (0x8420000-0x8430000 ~60 list/handler bodies of 60-480 instructions, 0x8430000-0x8439fff ~70 traced handlers of 70-520 instructions, 0x8600000-0x8610000 ~60, 0x89b0000-0x89c0000 ~65); no other repeated instruction signature was found.
 - More shapes (av24): a loop-invariant `char *lp = self + 68;` declared before the loop gives the hoisted `add #68` (`0842a924`, `0842ac5c`), a `self + 68` used only after the loop stays a recompute from `self`; locals declared after the first `t.info` (list/struct ctors) put their `add #8` after the trace call (`0842acf4`); a copy `char *y = x; f(&y)` keeps `x` in its register (`0842ac5c`); three separate `list[i].field` reads give three `jsr` calls (`0842aa1c`, `0842a924`); `-fcheck-new` for `new` results tested before the constructor call (`HelpAV24E.cc`).
 
@@ -1536,7 +1524,7 @@ Parked:
 ## Round mmi-med31 (external media 0x85d2000-0x85df000, USB)
 
 - Nothing matched. `085d5d8c` (struct-return path builder; the 0x10000 loop of `outer(0xec list, i)`/`inner`/`at(j)` over a `CHBString name + format` prefix) differs only in loop tests: the firmware compares `i < count` with the zero held in the register shared with `found` (`cmp/ge r1,r9`, short-circuit branches), ours folds to `cmp/pl` and an and-form; `for`/`while`/`i = found = 0` variants gave the same code.
-- Parked near misses: `085d52d8` (all but one schedule: the firmware has `tst r8,r8` before `add #124,r1` ahead of the `self[128] = cf` store; `cf = *(int*)(self+0x130)` is the dead stack store, nested `if (state != 3) { int a = state != 0, b = mode != 1; if (a & b)` gives the `tst r1,r2` form, `h(...)` returns `int` with `(unsigned short)` casts, `index ? (cnt ? list[index-1].m_10 : 0) : 0` as if/else), `085d903c` (sibling of `CExtMed7F` `f085d8600` with the `085d5d8c` path name; all but `*ev` in r7 instead of r2 in the prologue; the size is `(unsigned)(s.size() + 1) > 0x257 ? 0x258 : s.size() + 1`).
+- Parked near misses: `085d52d8` (all but one schedule: the firmware has `tst r8,r8` before `add #124,r1` ahead of the `self[128] = cf` store; `cf = *(int*)(self+0x130)` is the dead stack store, nested `if (state != 3) { int a = state != 0, b = mode != 1; if (a & b)` gives the `tst r1,r2` form, `h(...)` returns `int` with `(unsigned short)` casts, `index ? (cnt ? list[index-1].m_10 : 0) : 0` as if/else).
 - Parked later: `086e7fc8 086e80f8` (retry loops), `0868e46c`.
 - Read, not tried: `085d50e0` (struct local at r14+4 built by `08f6fb84`), `085d54d8` (twin of `085d52d8` with a 0x270-byte frame), `085db7f0 085db51c 085db234 085d67e0 085da7e8 085d939c 085d9f44 085d6c80 085d9a80 085dad1c 085d7e40 085dcd64` (large struct locals, 290-900 instructions).
 ## Round mmi-av45 (0x842, 0x860, 0x89b, 0x881 leftovers)
@@ -1565,7 +1553,7 @@ Parked:
 ## Round mmi-bt46 (eng 0x8902000-0x892e000, external media 0x85d5000-0x85dd000)
 
 - Matched (`media/CExtMed46C.cc`, `CExtMed46D.cc`, generated by `tools/genextevsw.py`): `085db51c` and `085db234` (`switch` on the `unsigned short` at `ev + 26`, 17 cases in firmware block order, each `trace.info/error(msg); handler(self); break;`; case 0x412 of `085db234` also traces `self[88] - 1` with an empty `asm volatile("" : : "r"(self))` keeping `self` live).
-- Parked near-misses (not in cobjects): `media/parkedExtMed46A.cc` `085d50e0` (`S085d50e` list-name compares; remaining diff is register/schedule only); `media/parkedExtMed46B.cc` `085db7f0` (case 12: the `@(52,r2)` store and the `0x13c` store swap order, the `*(int *)(self + 0x13c) = q[13] = 1;` form fixes the loads but swaps the stores); `eng/parkedEngBt46A.cc` .
+- Parked near-misses (not in cobjects): `media/parkedExtMed46B.cc` `085db7f0` (case 12: the `@(52,r2)` store and the `0x13c` store swap order, the `*(int *)(self + 0x13c) = q[13] = 1;` form fixes the loads but swaps the stores); `eng/parkedEngBt46A.cc` .
 - Not tried: external media `085d54d8 085d67e0 085da7e8 085d939c 085d9f44 085d6c80 085d9a80 085dad1c 085d7e40 085dcd64`.
 
 ## Round mmi-av47 (0x840000-0x870000 families, `av47/F30-F83.cc`)
@@ -3729,15 +3717,17 @@ Parked:
     and times, `%` against a subtraction.
   - `08fcced8` (`CtemicBthsApi::onAddressBookResolve`, 5 lines): the zero of the list and the count is in r0 before the load of
     the parser's address, ours takes r1 after it. Ruled out: declaration orders, a shared zero, chained assignments.
-  - `08fe3bf8`, `08fe3c98` (`Ctemicmicrophoneapi::onSendMuteSwitch`, `onModeMicPreProcessing`, 2 lines each) and `08fe3d38`
-    (`onMicClippingStatistic`): the zero stored to the error pointer is in r0, ours in r1 or shared with the flag. Ruled out:
-    declaration orders, `bool` flag, array, struct and volatile pointers, chained assignment.
+  - `08fe3d38` (`Ctemicmicrophoneapi::onMicClippingStatistic`, 10 lines): the zero stored to the error pointer is in r0, ours in
+    r1 or shared with the flag. Declaring `error, param, rest, token, it` before `clipped, channel, samples, failed` leaves only
+    the initialisation block. The pinned zero that matched its siblings `08fe3bf8` and `08fe3c98` in `gcf/Ctemicmicrophoneapi.cc`
+    does not match here for either pointer or both, with all orders of the counters and three places of `failed`. Also ruled out:
+    all GCC 3.4.4 `-f`/`-m` flags, GCC 3.3, `__builtin_memset`, an inline zero helper, struct, union and array initialisers.
   - `08fe75e4` (`CGDSPSinkDTCPExchange::processMessage`, 8 lines): the event pointer and the zero of the text buffer have r8 and
     r9 swapped. Ruled out: declaration orders of the buffers and index, message before the trace, an early index.
   - `08fe84c8` (`CGDSPSinkDTCPExchange` constructor, 16 lines): after the open check the original computes `this + 64` again for
     `m_config` and `m_source`, ours keeps the register of the timer listener base. Ruled out: inline helpers, a local copy of
     `this`, a reference to `m_config`, inverted condition, `-fno-gcse`, `-frerun-cse-after-loop`, the `-fno-cse-*` flags.
-  - A sweep of 29 optimisation flags improved none of `08fc5b34`, `08fd1080`, `08fd837c`, `08fe3bf8`, `08fe3c98`, `08fe3d38`,
+  - A sweep of 29 optimisation flags improved none of `08fc5b34`, `08fd1080`, `08fd837c`, `08fe3d38`,
     `08fe75e4`; `08fd54ac` only went from 43 to 41 lines with `-fforce-addr`.
 
 - `08c7c6b8` (time of day with a zone from microseconds): 28 instructions. Needs the literal `zone * 3600000000ULL`
@@ -3956,17 +3946,6 @@ Parked functions, with the best attempt and what was ruled out:
     the folder or the stored attribute, an inline constructor for the `memset`, declaration order,
     `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`.
     Earlier rounds: the real `memset`, `-fno-builtin`, by-reference mask helpers.
-  - `085d50e0` (`requestDriveInfo`): the changer test is an `int` value (`if ((isEqual(CHBString("..."), m_drive) ||
-    isEqual(CHBString("..."), m_drive)) != 0)` with an `int` `isEqual`; plain `||` stores the flag as a byte), the single
-    test `const int isSingle = isEqual(...)`. With `info.m_type = isSingle ? 1 : 0` only the store differs (`negc`, the
-    original has `if/else` with two stores, the zero one from `r9`); with `info.m_type = 0; if (isSingle) info.m_type =
-    1;` 3 lines differ. The real `if (isSingle) .. = 1; else .. = 0;` gives those stores but makes the function 4
-    instructions longer inside the life of the `operator=` address, which then loses `r13` to the `operator==` address
-    (priorities 3F/244 against 2f/72, they flip at about 241). Ruled out: `isTrue()`, `? 1 : 0`, `!!`, `== true`, a
-    declared flag, swapped arms, `!= 0`/`== 0`/`== 1` on `isSingle`, a `type` local, a `switch`, `-fno-gcse`,
-    `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`, `-fno-if-conversion(2)`.
-    Earlier rounds: comparison helpers by value and by reference, nested conditionals, a drive name reference, a second
-    name for the comparison.
   - `085d7388` (audio management constructor): the firmware has a dead `mov r9,r4` in front of the stores of `m_284` and `m_288`,
     everything else matches with the `memset` of the features declared under another name. Ruled out: nested structs. Retry: a `pure` member
     called for an unused value in the initialiser of `m_284` leaves nothing behind either.
@@ -3988,12 +3967,6 @@ Parked functions, with the best attempt and what was ruled out:
     of the two structs.
   - `085facac` (`requestKeyInputAvailable`): only the call-saved registers of the code, `this` and the key differ. Ruled out: key
     types and order, a reference helper, a 16-bit mask.
-  - `085d50e0` (drive information request): everything matches except which function address keeps `r13`: the firmware the
-    string assignment, ours the string comparison. Ruled out: comparison helpers by value and by reference, `int` and `bool`
-    flags for "is a changer", nested conditionals, a drive name reference, a second name for the comparison.
-  - `085d903c` (`handlePOSIXGetPath`): only the first read of the ID is in `r7`, ours in `r2`; the rest matches with a
-    `break` out of the file loop and the size written as `size + 1 > 599 ? 600 : size + 1`. Ruled out: a local copy of the
-    ID, mask helpers by value and by reference, unsigned types, the order of the two stores.
   - `085d8ef8` (file attributes request): the reload of the entry is in `r7`, ours in `r6`, and the last argument of the
     `memset` is set later. Ruled out: an inline clear, the real `memset`, `-fno-builtin`, by-reference mask helpers.
 
@@ -5570,9 +5543,6 @@ Differences are the number of instructions of the best draft that differ. The fl
 - `09299018` (`CGMapNameTopTargetTMC` constructor): only the stores of `m_80` and `m_style` are swapped, with `m_id`,
   `m_faceScale`, the face anchor, `m_index`, `m_80`, `m_style` assigned in the body. Ruled out: all orders of the
   body, the anchor by constructor, `set()` or chained assignment, member initialisers.
-- `0929dcfc` (`CGMapNameIcon::set`): only the first loads of the source are ordered differently (`globalLow`,
-  `globalHigh` before the priority). `init` in `CGMapNameIcon.h` has the argument order that comes closest; all orders
-  were tried.
 - `0929e3ac` (`isSame`), `0929e49e` (`isElement`): the operands of the element comparison are swapped (`cmp/eq r1,r7`,
   ours `cmp/eq r7,r1`). Ruled out: both operand orders, by-reference helpers, casts, `^`, `-`, `?:`, nested tests.
 - `092917f0` (`CGMapNameStreetSign`, is a place free): everything matches except the two `isFree = 0` exits of the sign loops, which the
@@ -5595,7 +5565,7 @@ Differences are the number of instructions of the best draft that differ. The fl
   match the other `release` functions) 12 differ. Ruled out: `switch`, `do`/`while (0)`, an inline for the face.
 - `0929bf7c` (`CGMapNameIconContainer::createIcon`): the null check of `new` and the one before the initialisation are
   one test in the original, and `m_state` is 0 by `clrt; movt`. Ruled out: early returns, assignment in the condition,
-  a second local; the statement order of `init` is as open as in `0929dcfc`.
+  a second local.
 - `0929496c` (`CGMapNameLine::releaseImages`): the letter index and the address of the centre point swap `r11` and
   `r12`, and the test of the target fills its delay slot in the original. Ruled out: index types and scopes, a named
   target or rectangle, the centre built by `set()`, assignment or locals, `goto` and `continue` exits.
