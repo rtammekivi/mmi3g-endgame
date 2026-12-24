@@ -12066,3 +12066,7 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
   argument move in the slot): the callee is `pure`. A normal call waits for every pending load, which gives the load
   the call's priority; a pure call does not, so the load ranks below the argument moves
   (`SotWayPointMarker::colorName`, seen in `mark`).
+- A search loop inside an `if` entered with `bf` to the loop test and `bra` to the end (ours: `bt` to the end, `bra` to
+  the test): the loop only sets a flag and breaks (`isKnown = 1; break;`), and the two outcomes are an `if (isKnown)
+  ... else ...` behind it. Returns, `goto` or the outcome code inside the loop give the other entry
+  (`CLwtPoiResultHandlers::add`).
