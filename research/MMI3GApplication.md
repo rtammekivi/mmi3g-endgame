@@ -4358,9 +4358,6 @@ Parked functions, with the best attempt and what was ruled out:
   a range test. A struct with a leading marker character is worse.
 - Parked: `0825d778` (parses the `PI`, `SEK` and `MGS` parameters of a source update, 28 of 176): the firmware has three zero registers before the
   loop and keeps the index only in `r0`. The loop reads `parameters[i]` everywhere; initialisation orders and an extra zero variable tried.
-- Parked: `0825a8d0` (sends the language of the active country to the decoder, 2 of 119): in the arm for a failed send the firmware clears the
-  send time before it stores the language, ours after. Writing it in that order swaps `r10` and `r11` (12 differ). `int` language, step-wise
-  language, early returns, an inverted test and a helper for the time ruled out.
 - Parked: `082599b4` (brings a hidden message back, 8 of 145): the firmware sets the counter to 0 in the first branch's delay slot, ours
   before the `negc` of the key test, and the two `return 0` paths share one block in ours. Ruled out: the order of the initialisations, the
   counter set inside the block, a result variable, early returns. `if (!message) goto corrupt; do ... while` keeps the trace address uncached.
