@@ -11685,3 +11685,9 @@ same offset in one flat struct is loaded through r0.
   it wants one `else if (...) ret = 1;` arm per assignment the original had, and splitting or joining arms moves it
   across a power of two (`Player_GetVoiceState`: 15 references lose to `config`, 16 win). Arms that only set the
   same value are cross-jumped after reload and leave no other trace.
+- A call repeated at the end of both arms of an `if` (`if (a() != 0) { b(); x = c(p); } else { x = c(p); }`) is
+  cross-jumped into one copy after reload, but global-alloc still counted both: one more reference for `x` and `p` at
+  the cost of the call's few insns of live length. When the priorities say a variable is one reference short and
+  nothing visible supplies it, duplicate a statement into the arms before it; a short call moves the ratio more than a
+  long one (`ExportRemoteReadThread`: the copy of `RegisterLocal(chan)` gives `fail` its register and puts `chan`
+  ahead of a temp at 0.698, where the copy of the three-argument `Connect` call left it at 0.697).

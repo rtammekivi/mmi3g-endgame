@@ -266,9 +266,12 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   the heap), `Spellm_LoadData` `080d90fc` (16 aligned, size right: the original has `start` in r6 and computes the size
   argument there, ours r5).
 - Speech output (`stts/`): `STTS_SynthesizeText` `080defdc` (21 of 274, size right: registers of the UTF-8
-  loop), `ExportRemoteReadThread` `080e4920` (4 aligned: only a `mov #0,r12` for `fail` is missing; initialising it in
-  the declaration changes the allocation), `STTS_PlayFile` `080e322c` (60 aligned, size right: the engine and the
-  inlined helper's error code swap r9/r10, and the second inline sets its `ret` with its own `mov #0,r10`).
+  loop: the first byte's pointer and its zero-extended value are in r4 and the `&c` argument of the inlined reader in
+  r8, ours r2, r2 and r4, although both pseudos lead the allocation order and r2 is free), `STTS_PlayFile` `080e322c`
+  (size right: `stts` r9, the inlined helpers' error code r10, `ret` r11, ours r11, r9, r10. One `else if (...) ret =
+  STTS_ERROR;` arm per call gives the second helper its own `mov #0`, as the firmware has; left are the order of
+  those three (`stts` 21 references across 750 insns, the error code 7 across 92, `ret` 24 across 800) and the zero of
+  `status`, which the firmware loads on its own and ours shares with the `playing` flag).
 - DSR (`starrec/`, `dsrservice/`): `DsrF_LoadParams` `080aaf0c` (16
   aligned, 4 bytes long: the address of the switch parser is in r2, ours r0), `DsrF_GetAdaptedModel` `080b1628` (7 of
   254, size right: schedule of the loads of the pointer arguments. It is alias sets: in the found arm the `short`
