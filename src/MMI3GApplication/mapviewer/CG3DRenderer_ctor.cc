@@ -23,7 +23,7 @@ CG3DRenderer::CG3DRenderer(CGImageFactory *factory, void *const bufferMutex, CGA
       m_hasBuffer(0), m_3956(0.00867f), m_3960(1.0f), m_device(target), m_isPerspective(0), m_hasLevels(1), m_firstLevel(0), m_lastLevel(0),
       m_buffered(0), m_4420(0), m_indices(2040), m_4428(0), m_4432(0), m_heightFactor(1.0f), m_isStreamed(0), m_fogTexture(0),
       m_4448(0), m_heights(SG3DPoint(256, 128), 8), m_isCoarse(0), m_modelView(bufferMutex), m_bufferMutex(bufferMutex), m_4524(0), m_5088(0),
-      m_bufferKind(bufferKind), m_isFlat(0), m_isDrawing(0), m_isImageListChanged(0), m_stripeCount(1), m_isDrawingUnloaded(isDrawingUnloaded),
+      m_faceRenderer(reinterpret_cast<CGFaceRenderer *>(bufferKind)), m_isFlat(0), m_isDrawing(0), m_isImageListChanged(0), m_stripeCount(1), m_isDrawingUnloaded(isDrawingUnloaded),
       m_heightScale(1.0f), m_nextHeightScale(1.0f), m_tunnelHeight(0), m_5128(1)
 {
     if (m_context.m_surface->kind() == StripedKind)

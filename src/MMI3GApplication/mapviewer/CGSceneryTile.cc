@@ -43,12 +43,12 @@ int CGSceneryMaterial::isInvisible() const
     return ((m_ambient >> 24) & 0xff) == 0 && ((m_diffuse >> 24) & 0xff) == 0 && ((m_specular >> 24) & 0xff) == 0;
 }
 
-CGSceneryTile::CGSceneryTile() : m_radius(0), m_isLoaded(0), m_height(0), m_hasSides(0)
+CGSceneryTile::CGSceneryTile() : m_radius(0), m_levels(0), m_height(0), m_visibility(0)
 {
 }
 
 void CGSceneryTile::clear()
 {
     m_meshes.removeAll();
-    m_isLoaded = 0;
+    m_levels = 0;
 }

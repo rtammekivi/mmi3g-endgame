@@ -19,6 +19,7 @@ struct CGTmcTileUseList {
     const CGTmcTileUse &at(int index) const __asm__("FUN_09349974");
     void removeValue(const CGTmcTileUse &use) __asm__("FUN_0934a644");
     void remove(int first, int last) __asm__("FUN_0934a5d4");
+    void reserve(int n) __asm__("FUN_09349eb0");
     void insert(int index, int n, const CGTmcTileUse *uses) __asm__("FUN_093341c0");
     void append(const CGTmcTileUse &use) { insert(m_count, 1, &use); }
     int isFull() const { return m_count == m_capacity; }
@@ -36,6 +37,7 @@ struct CGTmcEventCodeList {
     CGTmcEventCodeList &operator=(const CGTmcEventCodeList &other) __asm__("FUN_0808ab5c");
     const unsigned short &at(int index) const __asm__("FUN_080860a8");
     void reserve(int n) __asm__("FUN_08062744");
+    void swap(CGTmcEventCodeList &other) __asm__("FUN_0808ab30");
     void insert(int index, int n, const unsigned short *codes) __asm__("FUN_08064668");
     void append(const unsigned short &code) { insert(m_count, 1, &code); }
     int count() const { return m_count; }
@@ -48,8 +50,12 @@ struct CGTmcEventCodeList {
 
 struct CGTmcEventLocation {
     CGTmcEventLocation() {}
-    CGTmcEventLocation(int location, int subType, int table, int country)
+    CGTmcEventLocation(unsigned short location, unsigned char subType, unsigned char table, unsigned char country)
         : m_location(location), m_subType(subType), m_table(table), m_country(country) {}
+    int location() const { return m_location; }
+    int subType() const { return m_subType; }
+    int table() const { return m_table; }
+    int country() const { return m_country; }
 
     unsigned short m_location;
     unsigned char m_subType;
@@ -117,6 +123,7 @@ struct CGTmcEventPointList {
     CGTmcEventPointList &operator=(const CGTmcEventPointList &other) __asm__("FUN_08d149bc");
     const CGTmcEventPoint &at(int index) const __asm__("FUN_08d133ec");
     void reserve(int n) __asm__("FUN_0925c7b0");
+    void swap(CGTmcEventPointList &other) __asm__("FUN_08d13210");
     void insert(int index, int n, const CGTmcEventPoint *points) __asm__("FUN_08d16108");
     void append(const CGTmcEventPoint &point) { insert(m_count, 1, &point); }
     int count() const { return m_count; }
@@ -268,6 +275,10 @@ struct CGTmcStreetPart {
 struct CGTmcStreetPartList {
     CGTmcStreetPart &at(int index) __asm__("FUN_09333020");
     void resize(int n, const CGTmcStreetPart &fill) __asm__("FUN_09333510");
+    void clear() { resize(0, CGTmcStreetPart()); }
+    const CGTmcStreetPart &at(int index) const __asm__("FUN_09349fac");
+    void insert(int index, int n, const CGTmcStreetPart *parts) __asm__("FUN_0934be6c");
+    void append(const CGTmcStreetPart &part) { insert(m_count, 1, &part); }
     int count() const { return m_count; }
     CGTmcStreetPart &last() { return at(m_count - 1); }
 
@@ -316,11 +327,20 @@ struct CGTmcTextEntry {
     CGTmcStreetMap m_streets;
 };
 
+struct CGTmcAreaEntry {
+    CGTmcAreaEntry(const CGTmcTileUse &use, const CGTmcEventArea &area);
+    ~CGTmcAreaEntry();
+
+    CGTmcTileUse m_use;
+    CGTmcEventArea m_area;
+};
+
 struct CGTmcTextMap {
     CGTmcTextMap();
     ~CGTmcTextMap();
     CGTmcTextEntry &at(int index) __asm__("FUN_0934ba54");
     int insert(const CGTmcTextEntry &entry) __asm__("FUN_0934e2bc");
+    int findKey(const CGTmcTileUse &use) { return insert(CGTmcTextEntry(use, CGTmcStreetMap())); }
     int append(const CGTmcTextEntry &entry) __asm__("FUN_093512a0");
     int append(const CGTmcTileUse &use, const CGTmcStreetMap &streets) { return append(CGTmcTextEntry(use, streets)); }
     void remove(int first, int last) __asm__("FUN_09351040");

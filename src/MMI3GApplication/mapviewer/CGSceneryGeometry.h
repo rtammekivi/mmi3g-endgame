@@ -34,6 +34,11 @@ struct CGSceneryBox {
     CGSceneryBox() __asm__("FUN_093c6244");
     CGSceneryPoint size() const __asm__("FUN_093c6360");
     CGSceneryPoint centre() const __asm__("FUN_093c6324");
+    CGSceneryPoint &minimum() { return reinterpret_cast<CGSceneryPoint &>(m_minimum); }
+    CGSceneryPoint &maximum() { return reinterpret_cast<CGSceneryPoint &>(m_maximum); }
+    const CGSceneryPoint &minimum() const { return reinterpret_cast<const CGSceneryPoint &>(m_minimum); }
+    const CGSceneryPoint &maximum() const { return reinterpret_cast<const CGSceneryPoint &>(m_maximum); }
+    void include(const CGSceneryPoint &point) __asm__("FUN_093c6288");
     void add(const CGSceneryBox &other) __asm__("FUN_093c62f4");
 
     float m_minimum[3];
@@ -87,11 +92,14 @@ struct CGSceneryOutline {
 
 struct CGSceneryPoint {
     CGSceneryPoint() : m_x(0), m_y(0), m_z(0) {}
+    CGSceneryPoint(float x, float y, float z) : m_x(x), m_y(y), m_z(z) {}
     float x() const { return m_x; }
     float y() const { return m_y; }
     float z() const { return m_z; }
     int isSame(const CGSceneryPoint &other, float tolerance) const __asm__("FUN_093c73d4");
     CGSceneryPoint operator+(const CGSceneryPoint &other) const __asm__("FUN_093c7390");
+    CGSceneryPoint sum(const CGSceneryPoint &other) const __asm__("FUN_093c746c");
+    CGSceneryPoint operator*(float factor) const __asm__("FUN_093c7548");
     float length() const __asm__("FUN_093c75c0");
     void set(float x, float y, float z)
     {
@@ -124,8 +132,8 @@ struct CGSceneryObject {
     CGSceneryBox m_box;
     float m_radius;
     float m_flatRadius;
-    float m_alpha;
-    int m_level;
+    mutable float m_alpha;
+    mutable int m_level;
     mutable float m_elevation;
     mutable CGSceneryNamingHint m_hint;
 };
@@ -182,6 +190,11 @@ struct CGSceneryTextureId {
     unsigned m_index;
 };
 
+static inline void setColor(int &color, const int &other)
+{
+    color = other;
+}
+
 struct CGSceneryMaterial {
     CGSceneryMaterial();
     int isInvisible() const __asm__("FUN_0936b150");
@@ -190,9 +203,9 @@ struct CGSceneryMaterial {
     bool operator>(const CGSceneryMaterial &other) const __asm__("FUN_0936af50");
     CGSceneryMaterial &operator=(const CGSceneryMaterial &other)
     {
-        m_ambient = other.m_ambient;
-        m_diffuse = other.m_diffuse;
-        m_specular = other.m_specular;
+        setColor(m_ambient, other.m_ambient);
+        setColor(m_diffuse, other.m_diffuse);
+        setColor(m_specular, other.m_specular);
         m_shininess = other.m_shininess;
         m_texture = other.m_texture;
         m_textureSlot = other.m_textureSlot;
@@ -237,6 +250,9 @@ template <> const CGSceneryRangeEntry &CHBList<CGSceneryRangeEntry>::operator[](
 template <>
 int CHBSortedList<CGSceneryRangeEntry, CHBCompareEntries<CGSceneryRangeEntry, CHBCompareKeys<int> > >::find(
     const CGSceneryRangeEntry &value) const;
+template <>
+int CHBSortedList<CGSceneryRangeEntry, CHBCompareEntries<CGSceneryRangeEntry, CHBCompareKeys<int> > >::insertSorted(
+    const CGSceneryRangeEntry &value);
 
 struct CGSceneryRangeMap
     : CHBSortedList<CGSceneryRangeEntry, CHBCompareEntries<CGSceneryRangeEntry, CHBCompareKeys<int> > > {

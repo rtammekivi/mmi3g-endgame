@@ -2764,9 +2764,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `0936bba4`, `09275f3c`: float stores at two offsets the original reaches from a second base register
     (`mov r4,r1; add #16,r4; add #12,r1`), ours walks one pointer. `0932ce24` and `0932cf28` had the same and match
     with the matrix elements written through an inline `float &at(row, column)`.
-  - `V2` `operator-`/`operator==` (`09275ddc`, `09275f04`), `V3` `dot`/`operator-`/`operator+`/`normalize`
-    (`093c750c`, `093c7390`, `093c746c`, `093c75f8`): the original loads the right operand first; 3 to 7 lines
-    apart after about 12 forms.
+  - `V2` `operator-`/`operator==` (`09275ddc`, `09275f04`): the original loads the right operand first; 3 to 7 lines
+    apart after about 12 forms. The `V3` ones matched with `m_x - other.x()` (`CG3DVector3D.cc`).
   - Skipped: mid-function entries (`0925641a` family of 12, `09256232` family of 6, `092e0e02`, `09375fc8`,
     `093c6994`, `093c76b0`), unmatched `add #-4,r15` (`0922cae4`),
     calls to odd addresses (`092e0f74`, `092f4ee4`),
@@ -5957,3 +5956,59 @@ centre coordinates are locals and the first argument is `int isActive; if (m_isA
 - `082837ac` (`xacSearchTypedName`, sibling of `xacSearchName.c`), 1 of 480 differs: the branch on the name kind (`name & 0xc0000000`) has its delay slot filled with the following `type > -1` compare; the firmware leaves the slot empty. Ruled out: `&&`/`||` forms, inline kind test, `switch`, `__builtin_expect`, empty asm between the two tests (that moves the reload of the name or the register of the type).
 - `08284240` (`xacGetPoiLinks`), 20 of 880 instructions differ: the pointer to the local tables struct is spilled in the firmware and the base `tables + 124` of the version 5 branch has `r13`, `tables + 64` has `r7` (ours `r4`). Needs two launders of the pointer so far, one of them after the links assertion. Ruled out: extra assertions, order of the offset, last and count computations, loop forms, split of the packed data reads.
 - `08241b3c` (`scoutJoinTraffic`), 29 of 570 instructions differ with the lead search in an inline helper: the exits ahead of the loop go to the `tst` of the cost instead of past it. Without the helper, with an empty asm behind the loop, the exits and registers fit, but the comparison of `m_previousLink` with the spilled `link` takes `r6` as a reload register (the firmware `r5`), which rotates every later reload. The kind of the lead is read again from `leads + 72 + index` in the `switch`; only a volatile read gave that so far. Ruled out: `-fno-gcse`, field and local types, order of the comparison operands, a found flag, the link test in an inline function.
+
+
+MOST IPC decoder (`src/MMI3GApplication/most/CHBIpcDecoder.cc`), three members left:
+
+- `093c7f90` `decodeEvent`: 3 halfwords. In the last case, the call of `093719e8`, the length `data[8] << 8 | data[9]` ends in the
+  register of the low byte and `extu.b r7,r7` comes two loads earlier. The event is `unsigned event = data[0] << 8; event |= data[1];`.
+  Ruled out: operand orders, `+`, a helper for the two bytes, `int`, `unsigned` and `short` parameters.
+- `093c7d7c` `send`: 44 lines. The firmware loads both address bytes ahead of forming the field pointers, and 5 field pointers
+  swap registers. The allocation is not a `malloc` the compiler knows (byte 1 is loaded again after the store of byte 0).
+  Ruled out: the address as a local of any type, both comparison orders, order of the locals.
+- `093c84e0` `handleTransmitStatus`: size equal, 12 halfwords. The last trace loads the block and the instance right after the
+  low address byte, ours after the function. Best form: all arguments but the block as locals. Ruled out: all orders of the locals.
+
+IPC protocol (`src/MMI3GApplication/most/CHBIpcProtocol.cc`), two members left:
+
+- `093ca110` `init`: 12 halfwords. The firmware copies the transmit priority from its argument slot to a slot of its own ahead of the
+  trace; ours reads the argument slot at each use. `result = 0` stands behind the second `startThread`. Ruled out: a local copy at
+  each place, narrow parameter types, order of the locals.
+- `093ca680` `transmitThread`: the code is the same but for registers. The firmware has `&telegram->m_size` in `r13` and forms the
+  address of the frame at each use, ours the other way round. Ruled out: `goto` or a flag for leaving the inner loop, wider types,
+  helpers for appending to the frame, order of the locals.
+
+MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmware's `ns_cb_mh.cpp`), two functions left:
+
+- `093c8aec` `mhpTxStatus`: 2 halfwords. In the header copied for `093b91d8` the firmware loads the block after the store of the
+  address, ours ahead of it. The release at the end is `if (isPresent(telegram->m_data) & 1)`. Ruled out: orders of the five
+  fields, a copy, constructor or setter for the header, types of the second argument.
+- `093c97f0` (packet count from the frame size, returned as `unsigned short`): 6 halfwords. The firmware keeps the smaller of the two sizes
+  in `r8` from the start and cuts it to 16 bits there, ours uses `r5` up to the call. Ruled out: `short` parameters or locals,
+  a conditional, the frame size as a local ahead of the division.
+- `09325c40` (`CGTexTileRenderer::renderTiles`, splits the tile area and calls `renderArea`): same size, 11 lines, all registers in the
+  loop that finds the outer tiles. The firmware keeps the new `right` in `r2` (ours `r1`), which moves the tile's top to `r3` and its area
+  pointer to `r7`. Ruled out: order of the four statements, delayed stores, helper forms and parameter types, declaration order.
+- `0932ad2c` (`CGGR25DFramebufferBackendFixed`, fills the perspective table from the inverse projection): all of it matches up to the
+  table loop. The local `CGGRPerspectiveVertex` for the horizon is the open part: the firmware stores `m_point` at the frame address,
+  reads it back through the pointer the constructor used and never forwards the values, ours forwards the 0 and the table entry. Only
+  `volatile` accesses gave that. In the loop the index and the first row have `r2` and `r6` swapped. Ruled out: a copied, returned or
+  initialized `CGGRPoint`, an array of one, references, `do while (0)`, types and order of the loop's locals.
+- `09335f64` (`CGMapProjection::visibleCorners`, the map corners of the visible trapezoid): same size, 34 lines, registers only. The
+  rectangle and the point array (which starts at the freed size argument) have `r8` and `r9` swapped, and the second `float` of a corner
+  goes through `fr2` instead of `fr1`. Ruled out: `right()`/`bottom()` against sums, named insets, size and position, reference
+  aliases, a point class with and without a base, assignment helpers and a placement `new` for the corner.
+- `092faa84` (`CG3DRenderer::makeDrawArraysFromSoar`, the vertices of a terrain tile): 183 lines, 1480 against 1464 bytes. All
+  calls, constants and conditions are there; the texture rectangle and the vertex area are one type (one constructor
+  address, `092e54c8`, kept in `r11`). Open: the firmware has the pixel rectangle at 44, its two offsets at 60 and 68 and the
+  area at 76, and forms `&m_heights` only after the last constructor. Temporaries in the call give the slots but form
+  `&m_heights` early and spill the grid pointer; named offsets give the registers but put the rectangle at 60. The remainder
+  of the column is taken from a copy, and the first tests have no `extu.b`. Ruled out: `const` references to the temporaries,
+  the call inside an inline member, `const` fields in the offsets or the area, helpers for the remainder, the order of the tests.
+- `092ed1c4` (`CGSkyRenderer::draw`, the coloured bands of the sky and the horizon texture): 34 lines, 1700 against 1696 bytes.
+  All calls, constants, conditions and stack slots are there; the slot at 340 is an empty `CGGMemConsumer` around the texture
+  load, and the last edge is written through a `float *`. Open: the firmware computes `count * 24` a second time for the copy of
+  the last two edges and then takes off 24. `&edges[count - 1]` reuses the first product (63 lines); `&edges[--count]`
+  computes it again and gives the registers, but subtracts before the product. A few neighbouring instructions are in another
+  order. Ruled out: `edgeCount`, the loop index or a reloaded count as the index, a point array, a flat `float` index, an edge
+  pointer stepped back, an inline edge setter, without gcse, cse following jumps or strength reduction.

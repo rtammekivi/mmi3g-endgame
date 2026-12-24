@@ -5,6 +5,7 @@
 
 #include "CGCityMaterialColors.h"
 #include "CGSceneryImageManager.h"
+#include "CGCityFrustum.h"
 #include "CGCityVisibleSpots.h"
 #include "CGMapStyleCityModel.h"
 #include "CGSceneryTile.h"
@@ -35,6 +36,7 @@ typedef CGSceneryContainerPointer<CGSceneryImageContainer> CGSceneryImagePointer
 
 struct CGCityTransparentBuilding {
     CGCityTransparentBuilding() __asm__("FUN_09362724");
+    CGCityTransparentBuilding(int tile, int building, float distance);
 
     int m_tile;
     int m_building;
@@ -48,6 +50,7 @@ struct CGCityCompareDistances {
 typedef CHBSortedList<CGCityTransparentBuilding, CGCityCompareDistances> CGCityTransparentBuildings;
 template <> CGCityTransparentBuildings::CHBSortedList(int allowsDuplicates);
 template <> CGCityTransparentBuildings::~CHBSortedList();
+template <> int CGCityTransparentBuildings::insertSorted(const CGCityTransparentBuilding &value);
 template <> const CGCityTransparentBuilding &CHBList<CGCityTransparentBuilding>::operator[](int index) const;
 
 class CGCityTileAreas {
@@ -61,6 +64,14 @@ private:
 
 struct CGCityOrigin {
     CGCityOrigin() : m_x(0), m_y(0) {}
+    CGCityOrigin(int x, int y) : m_x(x), m_y(y) {}
+    CGCityOrigin(const CGCityOrigin &other) : m_x(other.m_x), m_y(other.m_y) {}
+    CGCityOrigin &operator=(const CGCityOrigin &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        return *this;
+    }
 
     int m_x;
     int m_y;
@@ -82,7 +93,9 @@ public:
     virtual int processTiles() __asm__("FUN_0936370c");
     virtual int isUpdateNeeded() __asm__("FUN_09362838");
     virtual void setVisibleSpots(const CGCitySpotPositions &positions) __asm__("FUN_09364124");
-    virtual void v7();
+    virtual void update(float resolution, const CGCityFrustum &frustum, const CGSceneryPoint &scale,
+                        const CGCityOrigin &origin, CGSceneryTerrain *terrain)
+        __asm__("FUN_09365570");
     virtual void v8();
     virtual void render() __asm__("FUN_093670a4");
     virtual void v10();
@@ -110,7 +123,9 @@ public:
 
 protected:
     void renderTransparentBuildings() __asm__("FUN_09366c70");
-    int detailLevel(unsigned levels, unsigned alternateLevels, float distance) const __asm__("FUN_0936478c");
+    int detailLevel(unsigned char levels, unsigned char alternateLevels, float scale) const __asm__("FUN_0936478c");
+    void updateVisibility(int index, const CGCityFrustum &frustum, const CGCityOrigin &offset, CGSceneryTerrain *terrain)
+        __asm__("FUN_09364f10");
     float visibility(unsigned type, const float *position, float radius, float distance, float fadeLength) const
         __asm__("FUN_09363150");
     int addImage(const CGSceneryImagePointer &image) __asm__("FUN_09362d3c");

@@ -12234,3 +12234,68 @@ A trace call takes more arguments than it seems to when a value already sits in 
 
 `bt.s` over a `bra` at the end of a loop where the original has one `bf.s`: the length estimate counts every `;` and newline of
 an `asm` as one more insn. Drop the trailing `;` or an empty `asm` in the loop.
+
+## Zero locals and trace arguments (GCC 3.4 `-Os`, `CGVBOManager`)
+
+- Zero initialisations that stand before a call in the firmware may be declared after it: sched2 lifts `mov #0,rN` of call-saved
+  registers over the call. The later declaration shortens their live ranges, which decides whether a counter or a shared function
+  address is spilled. Sweep the position of the declarations as well as their order.
+- A value loaded into `r7` and copied to a call-saved register at once, where ours uses `r5`: it is also the last argument of a
+  variadic trace call. Count the conversions of the format string; a missing argument leaves the call itself unchanged when the
+  value is already in its register.
+
+## A load the compiler hoists over a store of the same struct type
+
+Under `-Os` GCC 3.4 hoists loads both arms of an `if` share. `to.m_point.m_x = ...` followed by a load of `from.m_ground.m_y`
+never conflicts for it: two different fields of one struct type are taken as not overlapping. When the firmware keeps
+the later loads behind the store, the store went through an `int &` or `int *` (a small inline `assign(int &to, int from)`).
+
+## The last registers of a block differ by one step
+
+Reload picks its registers in rotation, so one operand order much earlier (`base + product` against `product + base` in
+an inlined helper) shows as a different register in a later copy of the same helper. Try the helper's operand orders
+before the control flow around it.
+
+## Constructor parameter types order the field stores
+
+A small key object built from bitfields (`location(code.a, 1 << code.b, code.c, code.d)`): when the firmware computes all
+values first and then stores them through one stepping base (`mov.b; add #1; mov.b; add #1; mov.b`), the constructor takes
+the fields' own narrow types. With `int` parameters each value is computed next to its store.
+
+## A value in `r7` that nothing seems to use
+
+`mov.l @r8,r7; cmp/pl r7` ahead of a trace call: the value is also that call's argument. A `long long` that does not fit in
+`r7` goes to the stack and a later `int` argument still takes `r7`. The format string shows the missing argument.
+
+## One scratch variable for errors and later values
+
+Several `x = f(); if (x) return x;` in a row whose value sits in `r2` (`exts.w r0,r2; tst r2,r2; mov r2,r10`) where ours
+takes `r1`: the `short` is declared once for the function and used again much later for something else. The conflicts of
+the later use move the early register. The copy into a call-saved register comes from `if ((x = f()) != 0)`; a separate
+assignment statement drops it.
+
+`bt over; bra end; mov #0,r0` for an early exit, where `return 0` gives one `bf.s end`: `goto done` to the last `return 0`. The delay
+slot is filled from the target.
+
+## `ceilf`, `tanf` and other const builtins
+
+Members read again after the call, or fewer call-saved floats than ours: the firmware called an ordinary function. GCC 3.4
+takes `ceilf` and `tanf` as const builtins and keeps memory across them. Declare the function under another name
+with `__asm__`.
+
+## A stored sum whose first field is written before the second addition
+
+Both operand loads first, then `add; store; add; store`: `operator+` on a by-value point type with a copy constructor, not a
+constructor call with two sums. `sum(a, b)` and `a += b` differ in the same way in their address registers.
+
+## Bit tests kept as values
+
+`shlr r3; and r1,r3` against `shld` by a register: the shift count is a constant inside its own inline helper
+(`isSecond(flags)`), not an argument of a general `isSet(flags, bit)`. `xor #1; and #1` is an inline `isClear(flags, bit)`.
+`movt; movt; and` is a bitwise `&` of the two comparisons, or `a && b` returned from an inline function.
+
+## Fields or an array in a small float struct
+
+One store of a constructor out of line with the others (`fmov fr1,@r11` one step late): the members are an array,
+`m_values[0] = x; m_values[1] = y`, not named fields. The reverse shows when a returned struct is read twice: with an array the
+address is kept in a register, with named fields the frame offset is formed at each read.

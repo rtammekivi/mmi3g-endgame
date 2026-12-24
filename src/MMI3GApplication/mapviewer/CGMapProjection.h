@@ -6,6 +6,7 @@ extern "C" void *memset(void *to, int value, unsigned size);
 double tangent(double angle) __asm__("FUN_0804bd44");
 double arcTangent(double value) __asm__("FUN_0804bee8");
 double _Sin(double angle, unsigned quadrant) __asm__("FUN_080490c0");
+int roundToInt(double value) __asm__("FUN_09259a98");
 double squareRoot(double value) __asm__("FUN_08048dcc");
 
 extern const char s_CGRCamera_cpp[] __asm__("s_09a0f820");
@@ -113,6 +114,45 @@ struct CGMapTransform {
         return *this;
     }
     void apply(CGProjectionPoint &point) const __asm__("FUN_08d5999c");
+    void reset() __asm__("FUN_08d5975c");
+    void stretch(const double &x, const double &y) __asm__("FUN_08d597b4");
+    int hasSameScale(const CGMapTransform &other) const __asm__("FUN_092b2072");
+    CGMapTransform inverse() const __asm__("FUN_092b2498");
+    void translate(const CGProjectionPoint &point)
+    {
+        m_values[0][2] += point.x();
+        m_values[1][2] += point.y();
+    }
+    void snapTo(const CGMapTransform &reference)
+    {
+        m_values[0][2] = reference.m_values[0][2] + roundToInt(m_values[0][2] - reference.m_values[0][2]);
+        m_values[1][2] = reference.m_values[1][2] + roundToInt(m_values[1][2] - reference.m_values[1][2]);
+    }
+    void rotate(double angle)
+    {
+        double s = _Sin(angle, 0);
+        double c = _Sin(angle, 1);
+        double rotated[2][3];
+        rotated[0][0] = c * m_values[0][0] - s * m_values[1][0];
+        rotated[0][1] = c * m_values[0][1] - s * m_values[1][1];
+        rotated[0][2] = c * m_values[0][2] - s * m_values[1][2];
+        rotated[1][0] = s * m_values[0][0] + c * m_values[1][0];
+        rotated[1][1] = s * m_values[0][1] + c * m_values[1][1];
+        rotated[1][2] = s * m_values[0][2] + c * m_values[1][2];
+        m_values[0][0] = rotated[0][0];
+        m_values[0][1] = rotated[0][1];
+        m_values[0][2] = rotated[0][2];
+        m_values[1][0] = rotated[1][0];
+        m_values[1][1] = rotated[1][1];
+        m_values[1][2] = rotated[1][2];
+    }
+    double value(int row, int column) const
+    {
+        int isOutside = (row & ~1) || column < 0 || column > 2;
+        if (isOutside)
+            hbAssertFailed(375, s_CGRCamera_cpp);
+        return m_values[row][column];
+    }
 
     double m_values[2][3];
 };
@@ -136,6 +176,7 @@ class CGMapProjection {
 public:
     CGMapProjection(const CGProjectionSize &size, float scale);
     ~CGMapProjection();
+    void update() __asm__("FUN_0933508c");
     void limitPerspective() __asm__("FUN_09334d4c");
     void adjustPerspective(const CGProjectionPerspective &step) __asm__("FUN_09334e60");
     float toPixels(float scale) const __asm__("FUN_0933502c");

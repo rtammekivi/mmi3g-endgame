@@ -35,7 +35,7 @@ void CGGRFramebufferBackend::drawLine(const CGGRPoint &from, const CGGRPoint &to
     if (!line.isVisible())
         return;
     do
-        m_raster.plot(line.m_x, line.m_y);
+        m_raster.plot(line.m_position.m_x, line.m_position.m_y);
     while (line.next());
 }
 
@@ -45,7 +45,7 @@ void CGGRFramebufferBackend::drawStippledLine(const CGGRPoint &from, const CGGRP
     if (!line.isVisible())
         return;
     do
-        m_raster.plotStippled(line.m_x, line.m_y);
+        m_raster.plotStippled(line.m_position.m_x, line.m_position.m_y);
     while (line.next());
 }
 
@@ -55,7 +55,7 @@ void CGGRFramebufferBackend::drawLine(const CGGRPointF &from, const CGGRPointF &
     if (!line.isVisible())
         return;
     do
-        m_raster.plot(line.m_x, line.m_y);
+        m_raster.plot(line.m_position.m_x, line.m_position.m_y);
     while (line.next());
 }
 
@@ -65,6 +65,6 @@ void CGGRFramebufferBackend::drawStippledLine(const CGGRPointF &from, const CGGR
     if (!line.isVisible())
         return;
     do
-        m_raster.plotStippled(line.m_x, line.m_y);
+        m_raster.plotStippled(line.m_position.m_x, line.m_position.m_y);
     while (line.next());
 }

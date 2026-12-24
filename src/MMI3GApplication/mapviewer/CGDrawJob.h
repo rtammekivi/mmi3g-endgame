@@ -870,7 +870,7 @@ public:
     char m_280[20];
     int m_loadScale;
     CGDrawRoute *m_route;
-    char m_308[4];
+    class CGTmcSource *m_tmcSource;
     CGDrawVector m_carPosition;
     char m_328[20];
     int m_routeIndex;

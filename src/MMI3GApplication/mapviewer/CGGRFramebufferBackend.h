@@ -64,6 +64,60 @@ class CGGRRaster {
 public:
     CGGRRaster();
     void plot(int x, int y) { m_buffer[y * m_pitch + x] = m_color; }
+    static unsigned mix(const unsigned &from, const unsigned &to, unsigned part)
+    {
+        unsigned color = to & 0xff00ff00;
+        unsigned high = from & 0xff00ff00;
+        high = ((color - high) * (part >> 3) >> 5) + high & 0xff00ff00;
+        unsigned low = from & 0x00ff00ff;
+        low = (((to & 0x00ff00ff) - low) * part >> 8) + low & 0x00ff00ff;
+        return high | low;
+    }
+    void blend(int x, int y, unsigned coverage)
+    {
+        unsigned *pixel = m_buffer + y * m_pitch + x;
+        *pixel = mix(*pixel, m_color, coverage >> 8);
+    }
+    static unsigned mixNeighbour(const unsigned &from, unsigned to, unsigned part)
+    {
+        unsigned color = to & 0xff00ff00;
+        unsigned high = from & 0xff00ff00;
+        unsigned fine = part >> 3;
+        high = ((color - high) * fine >> 5) + high & 0xff00ff00;
+        unsigned low = from & 0x00ff00ff;
+        unsigned rest = to & 0x00ff00ff;
+        low = ((rest - low) * part >> 8) + low & 0x00ff00ff;
+        return high | low;
+    }
+    void blendNeighbour(int x, int y, unsigned coverage)
+    {
+        unsigned *pixel = m_buffer + y * m_pitch + x;
+        *pixel = mixNeighbour(*pixel, m_color, coverage >> 8);
+    }
+    void blendStippled(int x, int y, unsigned short coverage)
+    {
+        if (!m_stippleColor->m_isTransparent) {
+            unsigned *pixel = m_buffer + y * m_pitch + x;
+            *pixel = mix(*pixel, m_stippleColor->m_color, coverage >> 8);
+        }
+    }
+    void blendNeighbourStippled(int x, int y, unsigned short coverage)
+    {
+        if (!m_stippleColor->m_isTransparent) {
+            unsigned *pixel = m_buffer + y * m_pitch + x;
+            *pixel = mix(*pixel, m_stippleColor->m_color, coverage >> 8);
+        }
+    }
+    void advanceStipple()
+    {
+        if (--m_stippleCount) {
+            m_stippleColor = &m_stippleColors[m_stippleBits & 1];
+            m_stippleBits >>= 1;
+        } else {
+            m_stippleCount = 32;
+            m_stippleBits = m_stipple;
+        }
+    }
     void plotStippled(int x, int y)
     {
         if (!m_stippleColor->m_isTransparent)
@@ -126,19 +180,48 @@ struct CGGRBackendFlags {
     unsigned m_flags;
 };
 
+struct CGLinePoint {
+    CGLinePoint(int x, int y) : m_x(x), m_y(y) {}
+    ~CGLinePoint() {}
+    int x() const { return m_x; }
+    int y() const { return m_y; }
+    void setX(int x) { m_x = x; }
+    void setY(int y) { m_y = y; }
+    void set(int x, int y)
+    {
+        m_x = x;
+        m_y = y;
+    }
+    void copy(const CGLinePoint &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+    }
+
+    int m_x;
+    int m_y;
+};
+
 class CGLineIterator {
 public:
     CGLineIterator(int x0, int y0, int x1, int y1, const CGGRClipRect *clip, int flags);
     ~CGLineIterator();
+    void start() __asm__("FUN_093c3168");
     int next() __asm__("FUN_093c31c4");
-    int isVisible() const { return m_isVisible; }
+    void reverse() __asm__("FUN_093c321e");
+    int isVisible() const { return m_remaining; }
 
-    int m_x;
-    int m_y;
+    CGLinePoint m_position;
 
 private:
-    int m_8[9];
-    int m_isVisible;
+    void clip(const CGGRClipRect *clip, int flags) __asm__("FUN_093c3260");
+
+    CGLinePoint m_end;
+    CGLinePoint m_delta;
+    CGLinePoint m_step;
+    CGLinePoint m_error;
+    int m_length;
+    int m_remaining;
 };
 
 class CGGRFramebuffer {
@@ -166,6 +249,10 @@ public:
     void drawStippledLine(const CGGRPoint &from, const CGGRPoint &to) __asm__("FUN_09330440");
     void drawLine(const CGGRPointF &from, const CGGRPointF &to) __asm__("FUN_09330508");
     void drawStippledLine(const CGGRPointF &from, const CGGRPointF &to) __asm__("FUN_093305c0");
+    void drawSmoothLine(const CGGRPointF &from, const CGGRPointF &to) __asm__("FUN_093306fc");
+    void drawSmoothStippledLine(const CGGRPointF &from, const CGGRPointF &to) __asm__("FUN_09331600");
+    void drawSmoothLine(const CGGRPoint &from, const CGGRPoint &to) __asm__("FUN_09330e9c");
+    void drawSmoothStippledLine(const CGGRPoint &from, const CGGRPoint &to) __asm__("FUN_09331ea4");
 
 protected:
     CGGRRaster m_raster;

@@ -91,6 +91,9 @@ public:
     short metresPerSecond() const __asm__("FUN_09375ef8");
     int fix() const __asm__("FUN_09375e8c");
     short time() const __asm__("FUN_09375eb2");
+    short positionError() const __asm__("FUN_09380e80");
+    int hasRecentJump() const __asm__("FUN_0937b624");
+    int hasHeightJump() const __asm__("FUN_0937b650");
     float heading() const __asm__("FUN_09375ec8");
     int speed() const __asm__("FUN_09375f20");
     void readRecord(const CSensorGpsRecord *record) __asm__("FUN_09380610");
@@ -103,6 +106,7 @@ public:
     void updateTime() __asm__("FUN_09380528");
     void invalidate() __asm__("FUN_093805a0");
     int hasFix() const __asm__("FUN_09380e60");
+    void discard() __asm__("FUN_0937b63e");
     int clock() const __asm__("FUN_09375e9c");
     int age() const
     {

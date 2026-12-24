@@ -55,6 +55,8 @@ public:
     float m_wheelTolerance;
 };
 
+class CSensorGps;
+
 class CGyroKalman : public CKalman<6>, public CSensorStorage {
 public:
     CGyroKalman();
@@ -76,6 +78,10 @@ public:
     void trace() __asm__("FUN_0937c29c");
     void checkHeading(const char *title) __asm__("FUN_0937bfe4");
     int position(float &x, float &y) const __asm__("FUN_0937e038");
+    int positionVariance() const __asm__("FUN_0937b4a4");
+    void checkPosition(CSensorGps *gps, float *x, float *y) __asm__("FUN_0937d3c8");
+    void checkOffset() __asm__("FUN_0937d00c");
+    void addGps(CSensorGps *gps) __asm__("FUN_0937f73c");
     void setPosition(int longitude, int latitude, int heading) __asm__("FUN_0937cc1c");
     void setTemperature(short temperature) __asm__("FUN_0937ea0c");
     void addGyro(const CSensorGyroTelegram *telegram) __asm__("FUN_0937f44c");

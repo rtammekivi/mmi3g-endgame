@@ -11,6 +11,7 @@ struct CGSceneryMeshes : CHBList<CGSceneryMesh> {
     CGSceneryMeshes();
     ~CGSceneryMeshes();
     void removeAll() { resize(0, CGSceneryMesh()); }
+    void append(const CGSceneryMesh &mesh) { insert(m_count, 1, &mesh); }
 };
 
 template <> const CGSceneryBuffer &CHBList<CGSceneryBuffer>::operator[](int index) const;
@@ -18,6 +19,7 @@ template <> const CGSceneryBuffer &CHBList<CGSceneryBuffer>::operator[](int inde
 struct CGSceneryBuffers : CHBList<CGSceneryBuffer> {
     CGSceneryBuffers();
     ~CGSceneryBuffers();
+    void append(const CGSceneryBuffer &buffer) { insert(m_count, 1, &buffer); }
 };
 
 template <> const CGSceneryBuilding &CHBList<CGSceneryBuilding>::operator[](int index) const;
@@ -25,6 +27,7 @@ template <> const CGSceneryBuilding &CHBList<CGSceneryBuilding>::operator[](int 
 struct CGSceneryBuildings : CHBList<CGSceneryBuilding> {
     CGSceneryBuildings();
     ~CGSceneryBuildings();
+    void append(const CGSceneryBuilding &building) { insert(m_count, 1, &building); }
 };
 
 struct CGSceneryFigure {
@@ -59,10 +62,18 @@ struct CGSceneryPlace {
     int m_y;
 };
 
+struct CGSceneryGroundPoint {
+    CGSceneryGroundPoint(float x, float y) : m_x(x), m_y(y) {}
+    CGSceneryGroundPoint(const CGSceneryGroundPoint &other) : m_x(other.m_x), m_y(other.m_y) {}
+
+    float m_x;
+    float m_y;
+};
+
 class CGSceneryTerrain {
 public:
     virtual ~CGSceneryTerrain();
-    virtual void v2();
+    virtual int findHeight(const CGSceneryGroundPoint &place, float &height, CGSceneryNamingHint &hint);
     virtual int findHeight(const CGSceneryPlace &place, float &height, CGSceneryNamingHint &hint);
 };
 
@@ -77,24 +88,29 @@ public:
     virtual ~CGSceneryTile();
 
     void clear() __asm__("FUN_0936dc7c");
+    void load(CGSceneryAccessor *accessor, float height) __asm__("FUN_0936f06c");
     void updateHeights(CGSceneryTerrain *terrain) const __asm__("FUN_0936be90");
     void moveBuildingMeshes() __asm__("FUN_0936c548");
     void setScale(const CGSceneryPoint &scale) __asm__("FUN_0936bc84");
     const CGSceneryBuildings &buildings() const { return m_buildings; }
-    int hasSides() const { return m_hasSides; }
+    int hasSides() const { return m_visibility; }
     const CGSceneryBuffers &buffers() const { return m_buffers; }
     const CGSceneryMeshes &meshes() const { return m_meshes; }
     const CGSceneryImages &images() const { return m_images; }
     const CGSceneryPoint &origin() const { return m_origin; }
     const CGSceneryBox &box() const { return m_box; }
     const float &height() const { return m_height; }
+    const CGSceneryPoint &scaledOrigin() const { return m_scaledOrigin; }
+    float radius() const { return m_radius; }
+    int levels() const { return m_levels; }
+    void setVisibility(int visibility) { m_visibility = visibility; }
     const CGSceneryMesh &mesh(int array) const { return m_meshes[array]; }
 
 protected:
     void collectLanduse(CGSceneryAccessor *accessor, CGSceneryMaterialIndex *materials, CGSceneryMeshes *meshes) __asm__("FUN_0936ed0c");
-    void collectElement(unsigned index, int kind, int landUse, float height, int level, CGSceneryShapeReader *reader,
-                        CGSceneryMeshes *meshes, CGSceneryMaterialIndex *materials, CGSceneryLocation *location,
-                        CGSceneryBox *box, CGSceneryOutlines *outlines) __asm__("FUN_0936e284");
+    void collectElement(int index, int kind, int landUse, float height, int level, CGSceneryShapeReader *reader,
+                        CGSceneryMeshes &meshes, CGSceneryMaterialIndex &materials, CGSceneryLocation &location,
+                        CGSceneryBox &box, CGSceneryOutlines &outlines) __asm__("FUN_0936e284");
 
     CGSceneryMeshes m_meshes;
     CGSceneryBuffers m_buffers;
@@ -106,10 +122,10 @@ protected:
     CGSceneryPoint m_scaledOrigin;
     CGSceneryBox m_box;
     float m_radius;
-    int m_isLoaded;
+    int m_levels;
     mutable float m_height;
     mutable CGSceneryNamingHint m_hint;
-    int m_hasSides;
+    int m_visibility;
 };
 
 #endif

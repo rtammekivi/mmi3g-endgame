@@ -106,9 +106,9 @@ int allocateVectors()
         sideWays = ways + 200;
         lineWays = sideWays + 200;
         routeWays = (int *)allocateGra(800);
-        areaFirst = (int *)allocateGra(1200);
-        areaSecond = areaFirst + 100;
-        areaThird = areaSecond + 100;
+        lineAngles = (short *)allocateGra(1200);
+        nextStarts = lineAngles + 200;
+        nextEnds = nextStarts + 200;
         wayDirections = (char *)allocateGra(1400);
         wayFlags = wayDirections + 200;
         sideDirections = wayFlags + 200;
@@ -117,7 +117,7 @@ int allocateVectors()
         lineLengths = lineDirections + 200;
         lineFlags = lineLengths + 200;
         routeLengths = (int *)allocateGra(800);
-        if (ways && routeWays && areaFirst && wayDirections && routeLengths) {
+        if (ways && routeWays && lineAngles && wayDirections && routeLengths) {
             isAllocated = 1;
         } else {
             isAllocated = 0;
@@ -125,8 +125,8 @@ int allocateVectors()
                 freeGra(ways);
             if (routeWays)
                 freeGra(routeWays);
-            if (areaFirst)
-                freeGra(areaFirst);
+            if (lineAngles)
+                freeGra(lineAngles);
             if (wayDirections)
                 freeGra(wayDirections);
             if (routeLengths)

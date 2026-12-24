@@ -116,6 +116,8 @@ private:
 
 class CGTmcStyles {
 public:
+    class CGTmcMarkerStyle *findMarker(const unsigned short *events, int count, int start, int end) const
+        __asm__("FUN_0926e370");
     const class CGTmcRoadStyle *findStyle(const unsigned short *events, int count, int start, int end) const
         __asm__("FUN_0926e240");
 };
@@ -187,6 +189,7 @@ public:
     int updateSigns(const int *isAborted) __asm__("FUN_09332c08");
     void drawRoads(class CGTmcRoadProjection *projection, int target, int state) __asm__("FUN_09333208");
     int takeSigns(CGTmcSignList &signs) __asm__("FUN_09334994");
+    void draw(class CGDrawJobOwner *owner) __asm__("FUN_093337c4");
 
 private:
     CGTmcTileList m_tiles;
