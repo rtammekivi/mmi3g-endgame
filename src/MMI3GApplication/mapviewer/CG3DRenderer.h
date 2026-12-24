@@ -110,6 +110,13 @@ struct SG3DVertex {
         return m_values[index];
     }
     SG3DVertex operator-(const SG3DVertex &other) const __asm__("FUN_092f503c");
+    double x() const { return m_values[0]; }
+    double y() const { return m_values[1]; }
+    double z() const { return m_values[2]; }
+    inline SG3DVertex difference(const SG3DVertex &other) const;
+    inline SG3DVertex cross(const SG3DVertex &other) const;
+    inline double dot(const SG3DVertex &other) const;
+    inline void normalize();
 
     double m_values[Size];
 };
@@ -301,6 +308,7 @@ struct SG3DSurface {
 struct SG3DPlane {
     SG3DPlane() : m_distance(0) {}
     ~SG3DPlane() {}
+    void set(const SG3DVertex &first, const SG3DVertex &origin, const SG3DVertex &second) __asm__("FUN_092fc170");
 
     SG3DVertex m_normal;
     SG3DVertex m_origin;
