@@ -226,7 +226,7 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   `08108144` (`PNet_GetLastChild`, 11 of 21 shifted, one insn more: the loop is unrotated, `for (;;) { if (i < 0) break; ... }`, and the original has one `mov #84,r3` for the multiply ahead of the loop and the one in it, ours a second for the hoisted one; cse2 keeps the cheap constant, so the first multiply has to come behind the hoisted load to be canonicalised to it; a `do {} while (0)` around both does not do it; draft `out/drafts/fable8/PNet_GetLastChild.c`), `0810c910` (12), `0810c950` (23), `0810dbc8` (20), `0810e2d8` (20).
 - Dialog interpreter (`gdmres/`): `080a7694` (41), `080a7774` (76),
   `080fc144` (20), `080fcf88` (41).
-- SAIP: `0809ae5c` (10), `0809af90` (29), `0809b258` (12), `0809a570` (12), `0809a98c` (6), `080981b8` (8), `08098a3c` (2),
+- SAIP: `0809ae5c` (10), `0809af90` (29), `0809b258` (12), `0809a570` (12), `0809a98c` (6), `080981b8` (8),
   `08099f0c` (30), `08098dbc` (22), `08099e88` (3).
 - SAOP: `0808e518` (5), `08091990` (7), `08091d44` (35), `08092658` (6), `0809283c` (15), `08092db4` (6), `08092cf0` (6),
   `08092f20` (3), `08093080` (18), `0808f500` (18: the loop guard of the output conversion compares its own zero counter,
