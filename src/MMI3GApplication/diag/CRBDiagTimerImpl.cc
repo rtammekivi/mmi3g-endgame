@@ -5,6 +5,8 @@
 
 extern "C" int printf(const char *format, ...);
 
+extern const char textStartValues[] __asm__("s_09a25358");
+extern const char textStartEnter[] __asm__("s_09a25384");
 extern const char textNoFunction[] __asm__("s_09a253e4");
 extern const char textExpiredNoExecInfo[] __asm__("s_09a2540c");
 extern const char textExpiredBegin[] __asm__("s_09a25450");
@@ -15,6 +17,27 @@ CRBDiagTimer::Impl::~Impl()
 {
     delete m_timer;
     m_timer = 0;
+}
+
+int CRBDiagTimer::Impl::start(CRBDiagExecInfo *execInfo, CDiagParameters *values)
+{
+    if (!values || values->valueCount() != 1) {
+        diagError(3842, textStartValues);
+        return CRBDiagBlock::ResultError;
+    }
+    m_interval = values->int32(0);
+    m_timer->stop();
+    if (!m_isExpiring) {
+        remove(0);
+        if (!enter(execInfo, 1, 0)) {
+            diagError(3843, textStartEnter);
+            return CRBDiagBlock::ResultError;
+        }
+    } else {
+        m_isRunning = 1;
+    }
+    m_timer->start(m_interval, 1);
+    return CRBDiagBlock::ResultOutput;
 }
 
 int CRBDiagTimer::Impl::onDispatch(const CRBDiagInputRef &input, CDiagParameters **result)

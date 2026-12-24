@@ -5837,8 +5837,6 @@ Differences are the number of instructions of the best draft that differ. The fl
 - `093ab9cc` (`CRBDiagCollector::collect`): 15 lines: the firmware copies the stacked result parameter into a local slot
   (frame 12, ours 8) and swaps index and base in the store of the place. Ruled out: reference, pointer, accessor and local
   forms of the result.
-- `093acd30` (`CRBDiagTimer::Impl::start`): 2 lines: the store of the running flag comes ahead of the literal load. Ruled out:
-  temporaries, the count as an argument, the flag set in a helper.
 - `093a0b68`: the 0 of the last entry is made with `clrt; movt` and stored through a pointer to the entries. Ruled out:
   `!result`, `end == 0`, comparisons of stored values, pointer, inline, loop and index forms of the fill.
 - `093b599c` (`CRBDiagFormat::format`): 4 of 786 lines: the sum of the field's start and width is added into the start's
