@@ -40,7 +40,7 @@ typedef struct VGIRaster {
     VGIRasterJob *rows[1];
 } VGIRaster;
 
-extern int vgiRasterRow(VGIRaster *r, VGIRasterJob *j, int cell, int y) __asm__("FUN_0003ee78");
+extern int vgiRasterRow(VGIRaster *r, VGIRasterJob *j, int cell, int y);
 extern void vgiWordFill(int *p, int v, unsigned n);
 
 static __inline__ int vgiMin(int a, int b)

@@ -384,6 +384,7 @@ object vgurect .text 0003e334 0003e42c
 object vguroundrect .text 0003e42c 0003e604
 object vguellipse .text 0003e604 0003e73c
 object vgcovercell .text 0003e73c 0003eb24
+object vgrasterrow .text 0003ee78 0003f8f0
 object vgrasterflush .text 0003f8f0 0003fb74
 object vgedgecut .text 0003fb74 0003fe5c
 object vgrasteredge .text 0003fe5c 00040324
