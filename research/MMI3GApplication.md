@@ -5793,8 +5793,6 @@ Differences are the number of instructions of the best draft that differ. The fl
   the scale's address in r11, the next scale's in r8, shrink in r12, raise in r13.
 - 092fa2e4 (`CG3DRenderer::heightAt` with a hint): 12 lines: the place of the first trace's text load, and `add #-4,r15`
   ahead of the nested `tileIndex` call.
-- `092f00bc` (CGGRLight constructor, draft): 2 lines: the firmware stores the third coordinate after the first two, the
-  draft before them. Ruled out: other orders, a point struct, an array, strict aliasing, single flags.
 - `092f2c04` (CGGRPolygonContainer::drawFill, draft): 11 lines, only r3 and r7 swapped: the height and the address of the
   matrix's second offset. Ruled out: every order of the statements, int and double sizes, helpers, single flags.
 - `CGGRPolygon::addOutlinePoint` (`092f3e2c`, draft `CGGRPolygon_addOutlinePoint.cc`): 14 lines. The firmware loads

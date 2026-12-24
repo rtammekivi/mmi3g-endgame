@@ -10814,6 +10814,7 @@ split src/MMI3GApplication/mapviewer/CG25DRenderer_instances.cc
 split src/MMI3GApplication/mapviewer/CG2DRenderer_removeGroup.cc
 split src/MMI3GApplication/mapviewer/CGGRStyleStore.cc
 split src/MMI3GApplication/mapviewer/CGRenderer_ctor.cc
+split src/MMI3GApplication/mapviewer/CGGRLight.cc
 split src/MMI3GApplication/mapviewer/CGRenderer_dtor.cc
 split src/MMI3GApplication/mapviewer/CGGRPolygonContainer.cc
 split src/MMI3GApplication/mapviewer/CGGRPolygonContainer_draw.cc

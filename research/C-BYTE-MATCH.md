@@ -12074,3 +12074,6 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
   where the firmware has none: the operator is declared `throw()` or the file has `-fcheck-new`. A global
   `inline void *operator new(unsigned, void *place)` without `throw()`, called as `::new (place) T(...)` in a file
   without `-fcheck-new`, drops the test (`CLwtNameListRequest::writeEntry`).
+- The same base and derived split orders plain stores: the third coordinate of `CGGRLight`'s position is stored behind
+  the first two only when x and y are fields of a base (`struct Position : Plane { float m_z; }`). One struct, an array
+  or a nested member struct let sched2 move the z store ahead.
