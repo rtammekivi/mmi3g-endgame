@@ -5293,6 +5293,8 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - `09287700` (`CGMapNameManager::placeTmcSigns`): 3 of 161 lines, with the `appendName` of `placeTargets`: in the inlined `markShown`
   the type and the factor 24 swap `r1` and `r2`. A plain `return append(...)` fixes that but moves the first 24 to `r2`. Ruled out: other
   forms of both helpers, array accessors.
+  Draft `out/drafts/09287700.cc` (with `appendName`: 3 lines; with a plain `append` in the test only the first 24 differs, `r2` for `r1`). Also ruled
+  out: the shown count through a pointer variable `m_names + name->m_type` in place of `markShown` (same registers, one `add` more).
 - `09287888` (`CGMapNameManager::placeStreetSign`): 22 of 237 lines, 12 (registers) with `-fno-gcse`. gcse bypasses the test of `isPlaced`
   after `update`, the firmware keeps it. Ruled out: `&&` with `addName`, `bool`, `?:`, an inner variable, inline helpers.
 - `09287f20` (`CGMapNameManager::placeLine`): 88 of 312 lines, 15 with `-fno-gcse`: as `placeStreetSign`; `isPlaced` is on the stack in
@@ -5992,6 +5994,8 @@ IPC protocol (`src/MMI3GApplication/most/CHBIpcProtocol.cc`), one member left:
 - `093ca680` `transmitThread`: the code is the same but for registers. The firmware has `&telegram->m_size` in `r13` and forms the
   address of the frame at each use, ours the other way round. Ruled out: `goto` or a flag for leaving the inner loop, wider types,
   helpers for appending to the frame, order of the locals.
+  Read only: the firmware keeps `telegram` in a frame slot and loads it into `r13` for a post-increment read (`mov.l @r13+,r12; mov.w @r13,r1`), and
+  has the position in `r11`, ours in `r13`.
 
 MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmware's `ns_cb_mh.cpp`), two functions left:
 
