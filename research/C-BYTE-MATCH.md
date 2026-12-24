@@ -12012,3 +12012,9 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
 - **Two locals of equal weight in swapped callee-saved registers**: global-alloc breaks the tie by live length, then
   by pseudo number. Move one declaration ahead of or behind unrelated ones to change its length by an insn or two
   (`x, u, v, y` instead of `u, v, x, y`) before reordering the uses.
+- **A call address or constant scheduled one place off although the registers and the RTL order are right**: check the
+  stack parameters. Loading a `const` stack parameter (`const TmcChannelKey *const source`) reads an unchanging slot,
+  which depends on no earlier store; a non-const one hangs behind every store ahead of it and lengthens their
+  critical path, so sched2 ranks the constant of such a store above the load of the call address (`tmcChannelIdOf`).
+- **A result that seems to reuse a register "known to be zero"**: read the delay slot of the test before it. `bf.s end;
+  mov #1,r0` sets the value on both paths, so the default result is that constant (`return 1` then `result = 1`).

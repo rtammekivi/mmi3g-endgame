@@ -4373,8 +4373,6 @@ Parked functions, with the best attempt and what was ruled out:
   or `&` ruled out.
 - Parked: `082507c0` (sets a channel's name, 4 of 64): `id & 63` is built in `r2`, ours in `r0`. Ruled out: index before the clamp, `index = 63;
   index &= id`, a ternary length.
-- Parked: `08252f48` (channel of an id, 2 of 48): the address of the compare function is loaded before `mov #-1,r2` in ours, after it in the
-  firmware. Ruled out: all 24 orders of the key's fields, char buffer, `volatile` and pointer keys, the place of `result = 0`.
 - Parked: `08252178` (selects the data messages, 145 of 286): the firmware puts two error exits in front of the inner loop and keeps `found` in
   `r10`. Manual inlining, `return` against `break` and ternaries ruled out.
 - Parked: `08251008` (message time, 7 of 180): midnight is in `r5` and the code in `r8`, ours `r2` and `r5`. Stepwise division, a helper, a variable
