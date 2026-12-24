@@ -6041,3 +6041,8 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
 - `09325c40` (`CGTexTileRenderer::renderTiles`, splits the tile area and calls `renderArea`): same size, 11 lines, all registers in the
   loop that finds the outer tiles. The firmware keeps the new `right` in `r2` (ours `r1`), which moves the tile's top to `r3` and its area
   pointer to `r7`. Ruled out: order of the four statements, delayed stores, helper forms and parameter types, declaration order.
+- `0932ad2c` (`CGGR25DFramebufferBackendFixed`, fills the perspective table from the inverse projection): all of it matches up to the
+  table loop. The local `CGGRPerspectiveVertex` for the horizon is the open part: the firmware stores `m_point` at the frame address,
+  reads it back through the pointer the constructor used and never forwards the values, ours forwards the 0 and the table entry. Only
+  `volatile` accesses gave that. In the loop the index and the first row have `r2` and `r6` swapped. Ruled out: a copied, returned or
+  initialized `CGGRPoint`, an array of one, references, `do while (0)`, types and order of the loop's locals.
