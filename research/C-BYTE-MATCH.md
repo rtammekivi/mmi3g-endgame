@@ -12443,3 +12443,9 @@ address is kept in a register, with named fields the frame offset is formed at e
   multiplies in place and copies later): the parameter is `const float` in the definition
   (`CSensorInitialValues::set`). A sweep over the parameters (each pointer `*const`, all scalars `const`) is
   cheap and worth running on every near miss with a load, copy or store order difference.
+- **A value in an argument register (r6, r5) with no call near it, where ours takes r1**: global-alloc's
+  `expand_preferences` hands hard register preferences on through any insn `A = op(B, C)` in which `B` or `C` dies and
+  does not conflict with `A`. `available = levels | alternateLevels` gives `available` the parameters' incoming r5 and
+  r6; `available &= enabled` passes nothing on (the two conflict), but a new variable `mask = available & enabled`
+  takes r5 and gives `enabled` r6 (`CGCityModelRendererBase::detailLevel`). The `.greg` dump lists them (`188
+  preferences: 5 6`); an operand swap alone does not help.

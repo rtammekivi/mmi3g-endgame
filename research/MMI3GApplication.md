@@ -5867,8 +5867,6 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
   value, copies through references.
 - `CGCityModelRendererVbo::newTile` (`0936204c`): 20 lines. The firmware makes the zero value of the lookup entry with
   `clrt; movt`, ours with `mov #0`; the rest is scheduling. Ruled out: null compares held in locals or passed as the value.
-- `CGCityModelRendererBase::detailLevel` (`0936478c`): 4 lines: the level mask is in r6, ours in r1. Ruled out: the bit
-  count and the level lookup inline or in place, separate results, orders of the `and`.
 - `CGCityModelRendererBase::render` (`093670a4`): same length, 10 lines. The firmware passes the result of
   `activateTexture` on through r1 (`mov r0,r1; mov r1,r6`), and it clears the vertex count and tile index of the closing
   statistics after the `memset` of the specular colour, ours before. Ruled out: a variable for the result (local or shared),
