@@ -5931,7 +5931,12 @@ The drafts named `out/parked/` are not in the repository; the notes say what the
 - `CNavTelegramWriter` 09387980, 9 of 300: the first character of the loop is loaded to r1 and copied, the one at its end to r3; the source gives the reverse
 - `serializeMessage` (`09387b64`), 43 of 524, registers only: the message and the offset swap r8 and r10, and the head
   pointer is in r2 instead of r1. Ruled out: no local for the identifier, the offset set late, `buffer[0]` first.
-- `093895cc` (ring buffer: finish a write), 5 of 236: the new index is stored ahead of the callback test and the test's delay slot holds `mov #0,r0`; ours stores the index in the slot. The rest needs `do { ... } while (0)` around the callback.
+- `093895cc` (ring buffer: finish a write), 3 of 236 with `buffer->m_writeIndex = next; if (buffer->m_callback) { ... } return 0;`
+  (draft `nav935b-parked/ringBufferWrite.c`): the firmware has `mov #0,r0` twice, in the slot of the callback test and behind the
+  call, and the store of the index ahead of the test; ours has one `mov #0,r0` at the shared end and the store in the slot. With
+  `if (!buffer->m_callback) return 0; else { ... } return 0;` ours has both zeros (4 lines), but the first one stands at the head
+  of the block and is taken into the slot of the branch before it. Ruled out: a result variable set behind the store, a local
+  for the callback, `do { } while (0)`, `return 0` in both arms, locals for the three arguments.
 - `09389800` (navigation database mutex): the second pool lookup keeps the pool in `r0` and puts the 0x18f18 offset in `r1`; ours swaps them. Tried getters, locals, a nested struct and both forms of the conditional.
 - `CLwtDetailsWriter::select` (`0938b124`), 81 of 496, registers only: the index of each appended detail is in r1 and its
   pointer in r2 in the first group, the other way round in the later ones; ours is the reverse everywhere. Ruled out:
