@@ -1,35 +1,6 @@
 /* cflags: -gcc=3.4 -std=gnu99 -Os -fdelayed-branch -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/nav -Isrc/MMI3GApplication/tmc */
 /* asmtree-syms: __movstrSI12_i4=0x0804d180 strncpy=0x0804b1ac */
-#include "mmiMostJob.h"
-
-typedef struct SMostNewTrip {
-    int m_0;
-    char m_options[692];
-    short m_textKind;
-    short m_textType;
-    char m_700[8];
-    char m_text[32];
-    int m_textValue;
-    char m_744[16];
-    int m_kind;
-    int m_source;
-    const char *m_name;
-    STmcPosition m_position;
-    int m_hasPosition;
-    STmcPosition m_firstCorner;
-    STmcPosition m_secondCorner;
-    int m_segment;
-    int m_error;
-    int m_target;
-    int m_via;
-    int m_selection;
-    char m_832[140];
-} SMostNewTrip;
-
-typedef struct SMostChunks {
-    short m_amount;
-    unsigned short m_chunks[19];
-} SMostChunks;
+#include "mmiMostTrip.h"
 
 typedef struct SMostPoiSearch {
     int m_values[10];
@@ -85,19 +56,11 @@ typedef struct SMostTripStart {
     short m_areas[2];
 } SMostTripStart;
 
-typedef struct SMostDetailPage SMostDetailPage;
-
-enum { OFF_MAP = -2, AREA_AMOUNT = 16, ANY_NAME = 0x3ffff };
 enum { NEW_TRIP_ORDER = 128, TRIP_RESULT = 130, TRACK_RESULT = 4030, START_LIST = 60, UNKNOWN_SPEED = 0xffff };
 
-extern const char s_file[] __asm__("s_09a23288");
 extern const char s_description[] __asm__("s_09a23300");
 extern const char s_entry[] __asm__("s_09a23314");
 extern const char s_position[] __asm__("s_09a23324");
-extern const char s_line[] __asm__("s_09a23338");
-extern const char s_offMap[] __asm__("s_09a233a4");
-extern const char s_initNames[] __asm__("s_09a233ac");
-extern const char s_noTarget[] __asm__("s_09a233b8");
 extern const char s_initPoi[] __asm__("s_09a233cc");
 extern const char s_noPoi[] __asm__("s_09a233dc");
 extern const char s_noPoiData[] __asm__("s_09a233ec");
@@ -114,14 +77,8 @@ extern const char s_startSearch[] __asm__("s_09a237a0");
 extern const char s_startFailed[] __asm__("s_09a237b0");
 extern const char s_colorList[] __asm__("s_09a237d0");
 extern const char s_loadFailed[] __asm__("s_09a237e0");
-extern const SMostDetailPage detailPage __asm__("s_09a239f4");
 
-SMostNewTrip *getEventData(void *data, int size) __asm__("FUN_0938cdb0");
-int showDetail(SMostOwner *owner, const SMostDetailPage *page) __asm__("FUN_0938d238");
 int insertSegment(int trip, int position, int target, int viaList, int navOption, int value) __asm__("FUN_08ed1cdc");
-int openShortNames(void *list, const unsigned short *names, int count) __asm__("FUN_08f480b0");
-void getDestination(STmcPosition *position, int *id, short *chunk, SMostChunks *chunks, int *time) __asm__("FUN_08ebcd60");
-int xacNameId(unsigned kind, int area, int number) __asm__("FUN_082828dc");
 int getCountry(void) __asm__("FUN_09390b4c");
 int getAreaNumber(int area) __asm__("FUN_082827ec");
 int startPoiSearch(int mode, int area, int kind, int country, const STmcPosition *position, int radius, SMostPoiSearch *search)
@@ -146,12 +103,7 @@ int mostStartNameSearch(SMostOwner *owner, SMostEvent *event, const char *name) 
 int mostViaType(int type) __asm__("FUN_09393388");
 int mostSetRouteOptions(const void *options, int trip) __asm__("FUN_0939383c");
 int mostStoreDestination(SMostOwner *owner, int number) __asm__("FUN_08ef3b48");
-void mostClearDestination(SMostDestination *destination) __asm__("FUN_08ef2aa0");
-int mostAddEntry(SMostDestination *destination, const char *text, int value, int kind) __asm__("FUN_08ef2e78");
-int mostSetPosition(SMostDestination *destination, const STmcPosition *position, const STmcPosition *first,
-    const STmcPosition *second) __asm__("FUN_08ef2e94");
 
-int mostAddSegment(SMostOwner *owner, SMostEvent *event) __asm__("FUN_0939e750");
 void mostTraceLocation(const SMostLocation *location) __asm__("FUN_0939e878");
 int mostOnAreaLoaded(SMostOwner *owner, SMostEvent *event, SMostEvent *answer) __asm__("FUN_0939e8fc");
 int mostFindPoiInCountry(SMostOwner *owner, SMostEvent *event, SMostEvent *answer) __asm__("FUN_0939eacc");

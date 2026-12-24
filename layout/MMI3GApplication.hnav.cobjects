@@ -10926,3 +10926,4 @@ split src/MMI3GApplication/diag/CRBDiagPass_convert.cc
 split src/MMI3GApplication/nav/mmi_most_order_name.c
 split src/MMI3GApplication/nav/mmi_most_triggervoice.c
 split src/MMI3GApplication/nav/mmi_most_order_event.c
+0939ed60 src/MMI3GApplication/nav/mmi_most_trip_text.c .rodata=09a23428
