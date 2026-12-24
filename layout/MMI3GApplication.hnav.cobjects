@@ -5010,6 +5010,7 @@ split src/MMI3GApplication/mapviewer/CG3dJVSegmentBase.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicDoubleExit.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicFork2.cc
 split src/MMI3GApplication/mapviewer/CG3dJVSymbolicTurn.cc
+split src/MMI3GApplication/mapviewer/CG3dJVSymbolicTurn_draw.cc
 split src/MMI3GApplication/mapviewer/CG3dPolyline.cc
 split src/MMI3GApplication/mapviewer/CGMapSymbolicJVStyleDB.cc
 split src/MMI3GApplication/mapviewer/CGLineStipple.cc
