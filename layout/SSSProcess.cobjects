@@ -1234,6 +1234,8 @@
 080e06a0 src/SSSProcess/stts/Tag_SkipSpace.c
 080e06d8 src/SSSProcess/stts/Tag_Match.c
 080e0718 src/SSSProcess/stts/Tag_GetAttribute.c
+080e07c0 src/SSSProcess/stts/Text_Escape.c
+080e0874 src/SSSProcess/stts/Tag_FindSpace.c
 080e08e2 src/SSSProcess/stts/Tag_FindNameEnd.c
 080e0940 src/SSSProcess/stts/Tag_CopyUntil.c
 080e09a4 src/SSSProcess/stts/Tag_IsQuoteClose.c

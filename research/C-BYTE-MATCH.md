@@ -12440,3 +12440,21 @@ address is kept in a register, with named fields the frame offset is formed at e
 - **Two null tests as flags, one reused with `cmp/pl`**: `tst a,a; movt rX` for `a == 0 && b == 0` followed by `cmp/pl rX`
   for a later `a != 0` means fold did not merge the pair into `(a | b) == 0`, which it does when both have one type.
   Test one of them through another pointer type (`(Callback)call == 0 && arg == 0`).
+- **A scan loop whose entry copy of the test exists but a `while (a && b && c && d)` on `text[n]` is not rotated**:
+  the exit test is over the 20 insns `duplicate_loop_exit_test` copies. The original read the character once for
+  part of the test, through an inline predicate (`while (NotBlank(text[n]) && text[n] != '\n' && text[n] != 0)`):
+  its two compares on the argument merge into one `negc` pair and the rest stay branches. Writing the copy out by
+  hand (`if (...) do ... while (...)`) leaves a `bt.s` with a stolen insn where the original has a plain `bt`.
+- **A second word read ahead of a store it cannot follow** (`*a = e->x; *b = e->y; *c = e->z >> 8`, with the load of
+  `z` scheduled before the store to `*b`): the store cannot alias the load, so `*b` and `y` are pointers, not ints.
+- **A pointer parameter copied to r0 at entry and advanced there**: the function returns the advanced pointer.
+- **`mask & (1 << i)` with the 1 kept in a register and `shld`**: fold turns the plain test into
+  `(mask >> i) & 1`; a narrowing cast on the bit, `mask & (unsigned short)(1 << i)`, keeps the shift of 1.
+- **A giv initialised behind the loop's entry test that the loop pass will not make** (`i * 8` added to a base
+  inside an inner loop: the pass reduces `base + i * 8` as one pointer): a second counter written by hand,
+  `i = 0; if (i < n) { off = 0; do { ...; i++; off += 8; } while (i < n); }` (SSSProcess `Spellm_BiCompressScripts`).
+- **A parameter spilled for `&param` whose first read still goes through the incoming register** (`mov.l r4,@r14;
+  mov.b @r4,r1`, ours copies r4 to another register first): the address is taken of a local copy
+  (`const char *pos = text;`), not of the parameter, so the parameter has a pseudo of its own that ties to r4.
+- **Two pseudos tied in priority** (same `refs / live length` in `.lreg`) go to the lower pseudo number first; one
+  insn more or less inside one of the lives breaks the tie, such as the order of two statements in an `if` body.

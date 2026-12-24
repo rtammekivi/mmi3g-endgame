@@ -190,8 +190,7 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
 - Speech output (`stts/`): `SttsJob_Send` `080dc0ac` (19: `ret` and `job + 64` swap; the job copied after `ret = 0` and the
   split state test bring it down from 29), `STTS_FireText` `080dcc70` (13: a second zero register), `STTS_FindVoice`
   `080dde8c` (11: `*voice = 0` from r1 instead of r0), `STTS_SynthToBuffer` `080df28c` (25: `ret` and the engine base swap),
-  `SttsConfig_GetDecoder` `080e05bc` (14: shape of the search loop), `Text_Escape` `080e07c0` (2: r11/r12 swap, with the
-  matcher as an inlined helper), `Tag_FindSpace` `080e0874` (1: `bt` against `bt.s`), `ExportChannel_SendMsg` `080e38e8`
+  `SttsConfig_GetDecoder` `080e05bc` (14: shape of the search loop), `ExportChannel_SendMsg` `080e38e8`
   (6: a second copy of the channel in r8), `ExportChannel_Close` `080e3be4` (7: r8/r9 swap), `ExportChannel_DeInit`
   `080e482c` (3: the order of the two copies of the channel; not moved by reading it through `(*ref)->chan`).
 - `080dcd74` (registers the configured decoders with the decoder manager and SVOX; 1: the second `mov #1,r8` ahead of
