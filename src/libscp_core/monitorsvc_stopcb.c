@@ -23,6 +23,14 @@ int sSSSMonitor_Dispatch(void *a, const char *cmd, int b, int c, int d, int e, i
 int sMonitor_SendFVResp(StSvc *s, int *msg, const char *key, const char *value, int a, int b) __asm__("FUN_0001afb0");
 int sMonitorSvc_CBStop(StSvc *s, int *msg) __asm__("FUN_0001c9f0");
 
+static const char stopInvalidMsg[] __attribute__((aligned(4))) = "monitorStopCb(): invalid message.";
+static const char stopInvalidMsgType[] __attribute__((aligned(4))) = "monitorStopCb(): invalid message type.";
+static const char stopSendRespFailed[] __attribute__((aligned(4))) =
+    "monitorStopCb(): monitorSvcSendFVResp() failed.";
+static const char stopCreateRespFailed[] __attribute__((aligned(4))) =
+    "monitorStopCb(): GCFStruct_CreateRespHeader() failed.";
+const char monitorStopCmd[] __attribute__((visibility("hidden"), aligned(4))) = "STOP";
+
 int sMonitorSvc_CBStop(StSvc *s, int *msg)
 {
     int ret = 0;
@@ -32,29 +40,29 @@ int sMonitorSvc_CBStop(StSvc *s, int *msg)
     if (s == NULL) {
         ret = 1;
     } else if (d = s, msg == NULL) {
-        CDispatcher_SendError2Router(s->disp, "monitorStopCb(): invalid message.");
+        CDispatcher_SendError2Router(s->disp, stopInvalidMsg);
         ret = 1;
     } else if (*msg != 1) {
-        CDispatcher_SendError2Router(s->disp, "monitorStopCb(): invalid message type.");
+        CDispatcher_SendError2Router(s->disp, stopInvalidMsgType);
         ret = 1;
     } else if (s->monitor->mode != 0) {
         if (s->header != 0) {
             if (sMonitor_SendFVResp(s, msg, monitorErrorKey, monitorError, 0, 0) != 0) {
-                CDispatcher_SendError2Router(d->disp, "monitorStopCb(): monitorSvcSendFVResp() failed.");
+                CDispatcher_SendError2Router(d->disp, stopSendRespFailed);
                 ret = 1;
             }
         } else if (GCFStruct_CreateRespHeader(msg, &d->header) != 0) {
-            CDispatcher_SendError2Router(d->disp, "monitorStopCb(): GCFStruct_CreateRespHeader() failed.");
+            CDispatcher_SendError2Router(d->disp, stopCreateRespFailed);
             ret = 1;
-        } else if (sSSSMonitor_Dispatch(NULL, "STOP", 0, 0, 0, 0, 0, 0) != 0) {
+        } else if (sSSSMonitor_Dispatch(NULL, monitorStopCmd, 0, 0, 0, 0, 0, 0) != 0) {
             s->monitor->mode = 0;
             if (sMonitor_SendFVResp(d, msg, monitorErrorKey, result, 0, 0) != 0) {
-                CDispatcher_SendError2Router(d->disp, "monitorStopCb(): monitorSvcSendFVResp() failed.");
+                CDispatcher_SendError2Router(d->disp, stopSendRespFailed);
                 ret = 1;
             }
         }
     } else if (sMonitor_SendFVResp(s, msg, monitorErrorKey, result, 0, 0) != 0) {
-        CDispatcher_SendError2Router(d->disp, "monitorStopCb(): monitorSvcSendFVResp() failed.");
+        CDispatcher_SendError2Router(d->disp, stopSendRespFailed);
         ret = 1;
     }
     return ret;

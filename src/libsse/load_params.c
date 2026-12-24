@@ -6,6 +6,33 @@ int StarRec_PAL_strncmp(const char *a, const char *b, unsigned n);
 char *StarRec_PAL_strcpy(char *dst, const char *src);
 char *StarRec_PAL_strcat(char *dst, const char *src);
 
+extern const char g_sse_prefix[] __attribute__((visibility("hidden")));
+extern const char g_sse_main[] __attribute__((visibility("hidden")));
+extern const char g_anal_mic[] __attribute__((visibility("hidden")));
+extern const char g_anal_ref[] __attribute__((visibility("hidden")));
+extern const char g_synth[] __attribute__((visibility("hidden")));
+extern const char g_power[] __attribute__((visibility("hidden")));
+extern const char g_spec[] __attribute__((visibility("hidden")));
+extern const char g_noise[] __attribute__((visibility("hidden")));
+extern const char g_aec[] __attribute__((visibility("hidden")));
+extern const char g_nr[] __attribute__((visibility("hidden")));
+extern const char g_jbf[] __attribute__((visibility("hidden")));
+extern const char g_abf_driver[] __attribute__((visibility("hidden")));
+extern const char g_abf_codriver[] __attribute__((visibility("hidden")));
+extern const char g_fbf_driver[] __attribute__((visibility("hidden")));
+extern const char g_fbf_codriver[] __attribute__((visibility("hidden")));
+extern const char g_mixer[] __attribute__((visibility("hidden")));
+extern const char g_pest[] __attribute__((visibility("hidden")));
+extern const char g_agc[] __attribute__((visibility("hidden")));
+extern const char g_wndb[] __attribute__((visibility("hidden")));
+extern const char g_recv[] __attribute__((visibility("hidden")));
+extern const char g_hfef[] __attribute__((visibility("hidden")));
+extern const char g_phone[] __attribute__((visibility("hidden")));
+extern const char g_phone_cfg[] __attribute__((visibility("hidden")));
+extern const char g_phone_eq[] __attribute__((visibility("hidden")));
+extern const char g_bsd_bad_ver[] __attribute__((visibility("hidden")));
+extern const char g_bsd_bad_parse[] __attribute__((visibility("hidden")));
+
 typedef struct {
     char pad0[14];
     unsigned short mics;
@@ -127,7 +154,7 @@ static void set_type(int i, int type, int val, char *types, int *vals);
 static void set_type_ext(int i, int type, int val, char *types, int *vals);
 static int call_1f85c(void *out, int n, char *types, int *vals, int size, Record *rec);
 
-static __inline__ int has_prefix(char *s, char *tag)
+static __inline__ int has_prefix(char *s, const char *tag)
 {
     return StarRec_PAL_strncmp(s, tag, StarRec_PAL_strlen(tag)) == 0;
 }
@@ -138,7 +165,7 @@ static __inline__ int load_phone(Phone *t, int *nconfig, int *neq, char *name, i
 
     if (t == 0)
         ret = 0x101;
-    else if (StarRec_PAL_strcmp(name, "SSE_PHONE_Config") == 0) {
+    else if (StarRec_PAL_strcmp(name, g_phone_cfg) == 0) {
         if (t->config == 0)
             ret = 0x101;
         else if (type == 1) {
@@ -167,7 +194,7 @@ static __inline__ int load_phone(Phone *t, int *nconfig, int *neq, char *name, i
             }
         } else
             ret = 0x302;
-    } else if (StarRec_PAL_strcmp(name, "SSE_PHONE_SendEQ") == 0) {
+    } else if (StarRec_PAL_strcmp(name, g_phone_eq) == 0) {
         SendEq *p = 0;
 
         if (t->eq == 0)
@@ -246,8 +273,8 @@ int load_params(Config *cfg, Params *obj, char *msg, SseMem *mem, Source *src, S
                 Header *hdr;
                 Phone *phone;
 
-                prefix = StarRec_PAL_strlen("SSE_");
-                prefix_main = StarRec_PAL_strlen("SSE_MAIN_");
+                prefix = StarRec_PAL_strlen(g_sse_prefix);
+                prefix_main = StarRec_PAL_strlen(g_sse_main);
                 buf = src->buf;
                 len = src->len;
                 done = 0;
@@ -272,97 +299,97 @@ int load_params(Config *cfg, Params *obj, char *msg, SseMem *mem, Source *src, S
                                     int count = hdr->count;
                                     void *dst = 0;
 
-                                    if (StarRec_PAL_strncmp(name, "SSE_MAIN_", prefix_main) != 0) {
-                                        if (StarRec_PAL_strncmp(name, "SSE_", prefix) == 0) {
+                                    if (StarRec_PAL_strncmp(name, g_sse_main, prefix_main) != 0) {
+                                        if (StarRec_PAL_strncmp(name, g_sse_prefix, prefix) == 0) {
                                             char *tag = name + prefix;
 
                                             ret = 0x102;
-                                            if (has_prefix(tag, "ANAL_Mic")) {
+                                            if (has_prefix(tag, g_anal_mic)) {
                                                 handler = init_types4;
                                                 dst = obj->anal_mic;
-                                            } else if (has_prefix(tag, "ANAL_Ref")) {
+                                            } else if (has_prefix(tag, g_anal_ref)) {
                                                 if (cfg->f64 != 1) {
                                                     handler = init_types4;
                                                     dst = obj->anal_ref;
                                                 }
-                                            } else if (has_prefix(tag, "SYNTH_")) {
+                                            } else if (has_prefix(tag, g_synth)) {
                                                 handler = init_types5;
                                                 dst = obj->synth;
-                                            } else if (has_prefix(tag, "POWER_")) {
+                                            } else if (has_prefix(tag, g_power)) {
                                                 handler = init_types;
                                                 dst = obj->power;
-                                            } else if (has_prefix(tag, "SPEC_")) {
+                                            } else if (has_prefix(tag, g_spec)) {
                                                 handler = init_types22;
                                                 dst = obj->spec;
-                                            } else if (has_prefix(tag, "NOISE_")) {
+                                            } else if (has_prefix(tag, g_noise)) {
                                                 handler = init_types20;
                                                 dst = obj->noise;
-                                            } else if (has_prefix(tag, "AEC_")) {
+                                            } else if (has_prefix(tag, g_aec)) {
                                                 if (cfg->f64 != 1) {
                                                     handler = init_types76;
                                                     dst = obj->aec;
                                                 }
-                                            } else if (has_prefix(tag, "NR_")) {
+                                            } else if (has_prefix(tag, g_nr)) {
                                                 if (cfg->nr != 0) {
                                                     handler = init_types28;
                                                     dst = obj->nr;
                                                 }
-                                            } else if (has_prefix(tag, "JBF_")) {
+                                            } else if (has_prefix(tag, g_jbf)) {
                                                 if (cfg->mics > 1) {
                                                     handler = init_types3;
                                                     dst = obj->jbf;
                                                 }
-                                            } else if (has_prefix(tag, "ABF_Driver")) {
+                                            } else if (has_prefix(tag, g_abf_driver)) {
                                                 if (cfg->mics > 1 && cfg->f80 != 1) {
                                                     handler = init_types10;
                                                     dst = obj->abf_driver;
                                                 }
-                                            } else if (has_prefix(tag, "ABF_CoDriver")) {
+                                            } else if (has_prefix(tag, g_abf_codriver)) {
                                                 if (cfg->mics > 1 && cfg->f100 != 1) {
                                                     handler = init_types10;
                                                     dst = obj->abf_codriver;
                                                 }
-                                            } else if (has_prefix(tag, "FBF_Driver")) {
+                                            } else if (has_prefix(tag, g_fbf_driver)) {
                                                 if (cfg->mics > 1 && cfg->f80 != 1) {
                                                     handler = init_types_dispatch;
                                                     dst = obj->fbf_driver;
                                                 }
-                                            } else if (has_prefix(tag, "FBF_CoDriver")) {
+                                            } else if (has_prefix(tag, g_fbf_codriver)) {
                                                 if (cfg->mics > 1 && cfg->f100 != 1) {
                                                     handler = init_types_dispatch;
                                                     dst = obj->fbf_codriver;
                                                 }
-                                            } else if (has_prefix(tag, "MIXER_")) {
+                                            } else if (has_prefix(tag, g_mixer)) {
                                                 if (cfg->mics > 1 && cfg->f120 != 1) {
                                                     handler = init_types16;
                                                     dst = obj->mixer;
                                                 }
-                                            } else if (has_prefix(tag, "PEST_")) {
+                                            } else if (has_prefix(tag, g_pest)) {
                                                 if (cfg->f132 != 1) {
                                                     handler = init_types12;
                                                     dst = obj->pest;
                                                 }
-                                            } else if (has_prefix(tag, "AGC_")) {
+                                            } else if (has_prefix(tag, g_agc)) {
                                                 if (cfg->f144 != 1) {
                                                     handler = init_types14;
                                                     dst = obj->agc;
                                                 }
-                                            } else if (has_prefix(tag, "WNDB_")) {
+                                            } else if (has_prefix(tag, g_wndb)) {
                                                 if (cfg->f136 != 1 && cfg->f140 != 2) {
                                                     handler = init_types15;
                                                     dst = obj->wndb;
                                                 }
-                                            } else if (has_prefix(tag, "RECV_")) {
+                                            } else if (has_prefix(tag, g_recv)) {
                                                 if (cfg->recv != 0) {
                                                     handler = init_types_multi;
                                                     dst = obj->recv;
                                                 }
-                                            } else if (has_prefix(tag, "HFEF_")) {
+                                            } else if (has_prefix(tag, g_hfef)) {
                                                 if (cfg->f168 != 1) {
                                                     handler = init_types6;
                                                     dst = obj->hfef;
                                                 }
-                                            } else if (has_prefix(tag, "PHONE_"))
+                                            } else if (has_prefix(tag, g_phone))
                                                 ret = load_phone(phone, &nconfig, &neq, name, type, count, &rec);
                                             else
                                                 ret = 0x118;
@@ -389,12 +416,12 @@ int load_params(Config *cfg, Params *obj, char *msg, SseMem *mem, Source *src, S
                                         ret = 0;
                                         break;
                                     case 0x302:
-                                        StarRec_PAL_strcpy(msg, "BSD invalid struct version: ");
+                                        StarRec_PAL_strcpy(msg, g_bsd_bad_ver);
                                         StarRec_PAL_strcat(msg, name);
                                         done = 1;
                                         break;
                                     default:
-                                        StarRec_PAL_strcpy(msg, "BSD error parsing: ");
+                                        StarRec_PAL_strcpy(msg, g_bsd_bad_parse);
                                         StarRec_PAL_strcat(msg, name);
                                         done = 1;
                                         break;

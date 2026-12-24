@@ -41,7 +41,7 @@ int monitorSvcOpenLogFile(MonLog *m, MonLogFile *f) __asm__("FUN_000194d8");
 
 static const char logNameInvalid[] __attribute__((aligned(4))) = "monitorSvcOpenLogFile(): invalid filename.";
 static const char logNameCopyFailed[] __attribute__((aligned(4))) = "monitorSvcOpenLogFile(): gcf_strcpy() failed.";
-static const char logNameFormat[] __attribute__((aligned(4))) = "_%02d.log";
+const char monitorLogNameFormat[] __attribute__((visibility("hidden"), aligned(4))) = "_%02d.log";
 static const char logPrintFailed[] __attribute__((aligned(4))) =
     "monitorSvcOpenLogFile(): StarRec_PAL_sprintf() failed.";
 static const char logNameAppendFailed[] __attribute__((aligned(4))) = "monitorSvcOpenLogFile(): gcf_strcat() failed.";
@@ -63,7 +63,7 @@ int monitorSvcOpenLogFile(MonLog *m, MonLogFile *f)
         } else if (StarRec_PAL_strcpy(path, f->name) == NULL) {
             CDispatcher_SendError2Router(m->disp, logNameCopyFailed);
             ret = 1;
-        } else if (StarRec_PAL_sprintf(number, logNameFormat, f->index) < 0) {
+        } else if (StarRec_PAL_sprintf(number, monitorLogNameFormat, f->index) < 0) {
             CDispatcher_SendError2Router(m->disp, logPrintFailed);
             ret = 1;
         } else if (StarRec_PAL_strcat(path, number) == NULL) {
