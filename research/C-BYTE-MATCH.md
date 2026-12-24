@@ -11655,3 +11655,10 @@ same offset in one flat struct is loaded through r0.
   stands between them and the rest of the block, and sched2 moves nothing across one. The body after the
   initialisers is `for (;;) { ...; break; }` with `break` for the early exits. `do { } while (0)` leaves no note
   and changes nothing (`Rps_DeclareParameter`, `DsrParam_ParseValuesV`).
+- **A zero store that takes its zero from another register than ours (an inlined helper's `ret` instead of the
+  caller's), everything else equal**: cse follows at most 10 taken branches from the start of an extended block
+  (`max-cse-path-length`), so a store deeper than that is reached only by a path starting later, which no longer
+  knows the caller's zero. Each `else if` arm is one taken branch, a `||` of several tests only one: write the
+  condition before the store as separate `else if` arms (`ExportConfig_Load`; the `.04.jump` dump shows the count).
+  A register that loses the reference may then drop in allocation priority; a separate `ret = 5` arm per call in
+  the caller gives it back.
