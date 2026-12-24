@@ -79,6 +79,7 @@ public:
 
 struct SGGlobePoint {
     SGGlobePoint(int x, int y) : m_x(x), m_y(y) {}
+    int operator!=(const SGGlobePoint &other) const { return m_x != other.m_x || m_y != other.m_y; }
     SGGlobePoint &operator=(const SGGlobePoint &other)
     {
         m_x = other.m_x;
@@ -91,6 +92,7 @@ struct SGGlobePoint {
 };
 
 struct SGGlobeWindow {
+    SGGlobeWindow &operator=(const SGGlobeWindow &other) __asm__("FUN_080bbd40");
     const SGGlobePoint &size() const { return m_size; }
 
     int m_x;
@@ -187,6 +189,7 @@ struct SGGlobePose {
     const SGGlobePosition &center() const { return m_center; }
     const SGGlobePosition &position() const __asm__("FUN_08d30c80");
     const float &zoom() const { return m_zoom; }
+    SGGlobePose &operator=(const SGGlobePose &other) __asm__("FUN_08d30b2a");
 
     SGGlobePosition m_center;
     int m_16[2];
@@ -418,6 +421,21 @@ public:
     void draw(CGGlobeRendererBase *renderer, CGAGLQnx *graphics, CGSurfaceQnx *surface, const CScreenRect &area) __asm__("FUN_09333208");
 };
 
+struct SGGlobeTransform {
+    SGGlobeTransform &operator=(const SGGlobeTransform &other)
+    {
+        m_values[0][0] = other.m_values[0][0];
+        m_values[0][1] = other.m_values[0][1];
+        m_values[0][2] = other.m_values[0][2];
+        m_values[1][0] = other.m_values[1][0];
+        m_values[1][1] = other.m_values[1][1];
+        m_values[1][2] = other.m_values[1][2];
+        return *this;
+    }
+
+    double m_values[2][3];
+};
+
 class CGGlobeCamera : public CGGlobeProjection {
 public:
     CGGlobeCamera(const SGGlobePoint &size, float scale);
@@ -437,13 +455,25 @@ public:
     const SGGlobeWindow &window() const { return m_window; }
 
 private:
-    int m_0[28];
+    float m_pitch;
+    float m_heading;
+    float m_fieldOfView;
+    float m_nearPlane;
+    SGGlobeTransform m_transform;
+    SGGlobeTransform m_inverse;
     SGGlobePose m_pose;
-    int m_144[4];
+    double m_pixelSize;
+    SGGlobePoint m_size;
     SGGlobeWindow m_window;
-    int m_176[17];
+    SGGlobePoint m_areaSize;
+    SGGlobePoint m_areaOffset;
+    SGGlobeTransform m_translation;
+    float m_scale;
     SGGlobePosition m_offset;
-    int m_260[4];
+    float m_farPlane;
+    float m_distance;
+    float m_height;
+    float m_longitudeScale;
 };
 
 struct SGGlobeMarker {
@@ -812,9 +842,10 @@ struct CGGlobeIndices {
 struct SGGlobeRectState {
     SGGlobeRectState();
 
-    int m_0;
+    int m_changes;
     int m_isChanged;
-    int m_8[2];
+    int m_isTileChanged;
+    int m_12;
     CGGlobeBufferedRect m_rect;
 };
 
@@ -852,6 +883,8 @@ public:
     void unbindBuffer();
     void upload(SGGlobeTile *tile);
     void drawModels() __asm__("FUN_092e38ec");
+    void doNaming(CGGRTile *const *tiles, unsigned count, const SGGlobePoint &offset) __asm__("FUN_092e49f0");
+    void setView(const SGGlobeHeightArea &area, unsigned count, CGGRTile *const *tiles, const CGGlobeCamera &camera, int changes) __asm__("FUN_092e5074");
     void prepareSurface() __asm__("FUN_092e07e4");
     void createTiles() __asm__("FUN_092e3180");
     void visibleArea(CHBList<SGVisibleCorner> &corners, int &scale, const CGGlobeCamera &camera) const __asm__("FUN_092e6edc");
@@ -899,7 +932,7 @@ private:
     int m_7660;
     void *m_vertices;
     SGGlobeRectState m_rectState;
-    int m_7700;
+    int m_tileCount;
     int m_7704;
     float m_lightX;
     float m_lightY;
