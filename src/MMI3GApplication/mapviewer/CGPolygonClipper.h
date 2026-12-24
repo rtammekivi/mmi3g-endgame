@@ -5,6 +5,7 @@
 
 struct SGPolygonVector {
     SGPolygonVector() {}
+    SGPolygonVector(float x, float y) : m_x(x), m_y(y) {}
     SGPolygonVector(const SGPolygonVector &other) : m_x(other.m_x), m_y(other.m_y) {}
     SGPolygonVector &operator=(const SGPolygonVector &other)
     {
@@ -19,6 +20,7 @@ struct SGPolygonVector {
 
 struct SGPolygonVertex : SGPolygonVector {
     SGPolygonVertex(const SGGRPosition &position);
+    SGPolygonVertex(const SGPolygonVector &position);
     SGPolygonVertex(const SGPolygonVertex *a, const SGPolygonVertex *b, float ratio);
     SGPolygonVertex &operator=(const SGPolygonVertex &other)
     {
@@ -44,6 +46,8 @@ struct SGPolygonVertex : SGPolygonVector {
 
 SGPolygonVertex *copyPolygon(const SGPolygonVertex *polygon) __asm__("FUN_093c5770");
 void deletePolygon(SGPolygonVertex *polygon) __asm__("FUN_093c566c");
+SGPolygonVector operator*(const SGPolygonVector &vector, float factor) __asm__("FUN_08d0f2c0");
+SGPolygonVector operator+(const SGPolygonVector &a, const SGPolygonVector &b) __asm__("FUN_08d0f2f0");
 SGPolygonVector operator-(const SGPolygonVertex &a, const SGPolygonVertex &b) __asm__("FUN_09275ddc");
 float triangleArea(const SGPolygonVector &a, const SGPolygonVector &b) __asm__("FUN_0931ba30");
 

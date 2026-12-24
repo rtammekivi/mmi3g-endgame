@@ -11200,3 +11200,6 @@ split src/MMI3GApplication/mapviewer/CG25DRenderer_doNaming.cc
 split src/MMI3GApplication/mapviewer/CGTexRenderer_render.cc
 split src/MMI3GApplication/mapviewer/CGLineIterator.cc
 split src/MMI3GApplication/mapviewer/CGVBOManager.cc
+split src/MMI3GApplication/mapviewer/CGGRPainter.cc
+split src/MMI3GApplication/mapviewer/CGAngles.cc
+split src/MMI3GApplication/mapviewer/SGPolygonVertex.cc
