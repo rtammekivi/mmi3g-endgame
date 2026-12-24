@@ -500,6 +500,7 @@ object scfservice_evaluateerror .text 00027b54 00027cc8 .rodata 0004c1dc 0004c32
 object scfservice_free .text 00027cc8 00027ebc 
 object scfservice_unloadfilecb .text 00027ebc 00028020 .rodata 0004c324 0004c428
 object scfservice_buildfilepath .text 00028020 000282b8 .rodata 0004c428 0004c6c8
+object scfservice_adddatalinecb .text 00029d6c 0002a264 .rodata 0004d8b4 0004e004
 object scfservice_deletefile .text 0002ad18 0002aed0 .rodata 0004eb50 0004eda8
 object scfservice_deletetefcb .text 0002aed0 0002aff8 .rodata 0004eda8 0004ef2c
 object scfservice_deletefilecb .text 0002aff8 0002b120 .rodata 0004ef2c 0004f098
