@@ -11132,3 +11132,4 @@ split src/MMI3GApplication/mapviewer/CGDrawJob_calcRouteRange.cc
 split src/MMI3GApplication/mapviewer/CGDrawJob_collectSegments.cc
 split src/MMI3GApplication/mapviewer/CGDrawJob_generateSelectedRoute.cc
 split src/MMI3GApplication/mapviewer/CGDrawJob_updateTileList.cc
+split src/MMI3GApplication/mapviewer/CGDrawJob_collectDrawTiles.cc

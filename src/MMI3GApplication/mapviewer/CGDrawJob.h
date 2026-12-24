@@ -462,6 +462,8 @@ struct CGDrawTileObjects {
 };
 
 struct CGDrawTileObjectsList {
+    CGDrawTileObjectsList(int capacity);
+    ~CGDrawTileObjectsList();
     void insert(int index, int n, const CGDrawTileObjects *tiles) __asm__("FUN_0933aee8");
     void append(const CGDrawTileObjects &tile) { insert(m_count, 1, &tile); }
     void append(const CGDrawTile &tile, CGDrawObject *objects) { append(CGDrawTileObjects(tile, objects)); }
@@ -469,6 +471,9 @@ struct CGDrawTileObjectsList {
     CGDrawTileObjects &last() { return at(m_count - 1); }
 
     int m_count;
+    int m_capacity;
+    CGDrawTileObjects *m_data;
+    CGDrawTileObjects m_default;
 };
 
 struct CGDrawTileRequest {
@@ -610,7 +615,22 @@ private:
     CGDrawRouteSettingData *m_data;
 };
 
+class CGGdbTileAccessor;
+class CGPoiTileAccessor;
+class CGTrailTileAccessor;
+class CGRouteTileAccessor;
+
+struct CGDrawCollector {
+    int getGdbTiles(CHBList<CGGdbTileAccessor> &tiles) __asm__("FUN_0925f810");
+    int getPoiTiles(CHBList<CGPoiTileAccessor> &tiles) __asm__("FUN_0925ffe4");
+    int getTrailTiles(CHBList<CGTrailTileAccessor> &tiles) __asm__("FUN_09261214");
+    int getRouteTiles(CHBList<CGRouteTileAccessor> &tiles) __asm__("FUN_09260a40");
+};
+
 struct CGDrawRoute {
+    void setPosition(const CGDrawRouteId &id, int updates, int index, const CGDrawPoint &position)
+        __asm__("FUN_0933e7fc");
+    void updateSettings() __asm__("FUN_0933eb6c");
     CGDrawRouteSetting setting(const CGDrawRouteId &id) const __asm__("FUN_0933ea74");
     int isHidden() const __asm__("FUN_0933ee94");
     int typeStyle(int type) const __asm__("FUN_0933fb48");
@@ -624,6 +644,8 @@ struct CGDrawRoute {
     int m_isSplit;
     char m_672[96];
     int m_backwardStyle;
+    char m_772[216];
+    CGDrawCollector m_collector;
 };
 
 struct CGDrawRouteRange;
@@ -661,6 +683,10 @@ struct CGDrawOrigin;
 class CGDrawTilePointer;
 
 struct CGDrawTrailStyle {
+    virtual ~CGDrawTrailStyle();
+    virtual void v2();
+    virtual void v3();
+    virtual int isShown() const;
     void draw(unsigned short element, const CGDrawOrigin &position, CGDrawJobOwner *owner, const CGDrawTilePointer &tile,
               const CGDrawBase &base) __asm__("FUN_09271780");
 };
@@ -780,7 +806,13 @@ public:
     CGDrawRoute *m_route;
     char m_308[4];
     CGDrawVector m_carPosition;
-    char m_328[80];
+    char m_328[20];
+    int m_routeIndex;
+    int m_352;
+    CGDrawPoint m_routePosition;
+    CGDrawRouteId m_routeId;
+    int m_routeUpdates;
+    char m_388[20];
     int m_isCarShown;
     CGDrawObjectPool *m_pool;
     char m_416[4];
@@ -979,6 +1011,8 @@ public:
     void drawTileFrame(const CGDrawObject *object, int isReady, int isSelected) __asm__("FUN_09339b00");
     void generateManeuverTile(const CHBList<SGMapManeuverCircle> &maneuvers) __asm__("FUN_0933a8ec");
     void clearManeuverTile() __asm__("FUN_09339280");
+    int generateTrailTile(CGDrawTileObjectsList &tiles, const CGDrawTilePointer &content) __asm__("FUN_0933b7b0");
+    int collectDrawTiles() __asm__("FUN_0933caa4");
     void updateTileList(CGDrawTileObjectsList &tiles) __asm__("FUN_0933b0b0");
     int processTileInfo(CGDrawTileObjectsList &tiles, const CGDrawTilePointer &content, int index)
         __asm__("FUN_0933b5a4");
