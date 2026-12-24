@@ -5852,8 +5852,6 @@ Differences are the number of instructions of the best draft that differ. The fl
   base register, ours index each one. Ruled out: the buffer and the parameters at function scope, the state declared first.
 - `093b4b78` (`CRBDiagIOSub::Impl::notify`): 31 of 208 lines: the index gets a saved register and the scope the stack, ours the
   other way round. Ruled out: a short index, order of the declarations, locals for the type and the answer, forms of the count.
-- `093b5268` (`CRBDiagIOSub::Impl::onRequest`): 5 of 404 lines: `result == 1 ? 0 : 1` stays `cmp/eq #1; subc; add #1`, ours is
-  folded to `movt; xor` or `1 - result` as the flag is known to be 0 or 1. Ruled out: `if`, `?:`, narrower types.
 
 ## MOST modules (0x9392000-0x93a4800, `nav/mmi_most_*`)
 

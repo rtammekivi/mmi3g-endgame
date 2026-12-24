@@ -12095,3 +12095,7 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
   `bf.s top; bra exit`: the body ends in its own `if (!test) break;` with the same test as the `while` head
   (`while (isInLine(*text)) { *line++ = *text++; if (!isInLine(*text)) break; }`). The head test is copied in front of the
   loop and threaded away inside it, the `break` stays a conditional jump to the exit (`CTaggedText::getLine`).
+- `cmp/eq #1; subc; add #1` for the result of a flag that is known to be 0 or 1 (ours folds it to `movt; xor` or
+  `1 - flag`): two levels of two constant returns, `if (isDone(flag)) return 0; return 1;` with
+  `isDone(int flag) { if (flag == 1) return 1; return 0; }`. One level, in place or in a helper, is folded
+  (`CRBDiagIOSub::Impl::onRequest`).
