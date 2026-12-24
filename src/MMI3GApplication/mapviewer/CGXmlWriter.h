@@ -44,6 +44,7 @@ public:
     void setEnabled(int isEnabled, const CHBString &directory) __asm__("FUN_0935a12c");
     int makeFileNames(const char *test, char *xmlName, char *textName) const __asm__("FUN_0935a17c");
     int reopen(const char *test) __asm__("FUN_0935a258");
+    int begin(const char *test, const char *title, const char *position) __asm__("FUN_0935a440");
     int isDirectoryWritable(const char *directory) __asm__("FUN_0935a320");
 
 private:

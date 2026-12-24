@@ -1,0 +1,83 @@
+#ifndef CGCITYVISIBLESPOTS_H
+#define CGCITYVISIBLESPOTS_H
+
+#include "CHBList.h"
+
+extern const char cityModelRendererFile[] __asm__("s_09a178e8");
+void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+
+struct CGCityVector {
+    CGCityVector()
+    {
+        for (int i = 0; i < 4; i++)
+            m_values[i] = 0;
+    }
+    CGCityVector(float x, float y, float z, float w)
+    {
+        m_values[0] = x;
+        m_values[1] = y;
+        m_values[2] = z;
+        m_values[3] = w;
+    }
+    CGCityVector &operator=(const CGCityVector &other)
+    {
+        if (&other != this) {
+            for (int i = 0; i < 4; i++)
+                (*this)[i] = other.m_values[i];
+        }
+        return *this;
+    }
+    float &operator[](unsigned index)
+    {
+        if (index >= 4)
+            hbAssertFailed(331, cityModelRendererFile);
+        return m_values[index];
+    }
+
+    float m_values[4];
+};
+
+struct CGCitySpotPosition {
+    CGCitySpotPosition();
+    CGCitySpotPosition &operator=(const CGCitySpotPosition &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        m_radius = other.m_radius;
+        return *this;
+    }
+
+    int m_x;
+    int m_y;
+    float m_radius;
+};
+
+struct CGCitySpotHint {
+    CGCitySpotHint();
+
+    int m_name;
+    int m_length;
+};
+
+struct CGCityVisibleSpot {
+    CGCityVisibleSpot();
+    CGCityVisibleSpot(const CGCitySpotPosition &position);
+
+    CGCitySpotPosition m_position;
+    CGCitySpotHint m_hint;
+    float m_distance;
+    CGCityVector m_direction;
+    CGCityVector m_centre;
+};
+
+typedef CHBList<CGCitySpotPosition> CGCitySpotPositions;
+template <> const CGCitySpotPosition &CGCitySpotPositions::operator[](int index) const;
+
+typedef CHBList<CGCityVisibleSpot> CGCityVisibleSpots;
+template <> CGCityVisibleSpot &CGCityVisibleSpots::operator[](int index);
+template <> const CGCityVisibleSpot &CGCityVisibleSpots::operator[](int index) const;
+template <> void CGCityVisibleSpots::reserve(int capacity);
+template <> CGCityVisibleSpots::CHBList();
+template <> CGCityVisibleSpots::~CHBList();
+
+#endif

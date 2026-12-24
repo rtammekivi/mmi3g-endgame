@@ -11817,3 +11817,28 @@ test: the call result went into the same variable (`ret = f(); if (ret == 0) ret
   of it everywhere (`float *const w1 = w;`, then only `w1`), not the parameter. The copy has its own live range and its
   own place in the allocation order, which also settles a register swap with another parameter (libsse
   `limit_spectrum.c`).
+A flag written as an `int` (`int isUsable = text && size; if (isUsable)`) gives `tst r1,r2`; as `bool` it adds an `extu.b`,
+and written in the `if` it may fold differently. A `bool` in the middle of `a && flag && b` keeps the tests as branches.
+
+`add #n,r15` kept after the last call with stack arguments: the call sits in a `do { ... } while (0)` macro or in an `else`
+block; a bare call ahead of `return` drops it.
+
+A flag set to 0 at the top of an or-chain and to 1 at its end comes from `return a == X || a == Y;`, not from
+`if (...) return 1;`.
+
+`names[amount++] = value` in a loop is strength-reduced into a pointer that is loaded after the loop's first test; a
+pointer variable is loaded ahead of it.
+
+The spill slots follow the order of the declarations: declare the variables in the order of their stack offsets, also those
+that are only set in the loop.
+
+A tail of a loop in which an `int` compare pair is combined with `and` and no `extu.b`: `(i < count) & (state == Unknown)`.
+
+A constructor that calls a function last without a tail call has a member (often an array) with a destructor. Value
+initialisation in the initialiser list (`m_values()`) gives its `memset` calls.
+
+A global passed as an argument is loaded ahead of the store of a stack argument, and that store fills the `jsr` slot, when
+the global is not `const`; `extern const` puts the store first.
+
+A call-saved register that is saved but never used, or a pure call whose memory operands are not read again: the original
+does not use the builtin (`-fno-builtin-strlen`, `-fno-builtin-memcpy`).
