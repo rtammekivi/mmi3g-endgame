@@ -284,6 +284,7 @@ object vgfixed .text 0002d610 0002d64c
 object vgmatrixapply .text 0002d958 0002d9f4
 object vgscalevec .text 0002e7e4 0002e9b0
 object vgnormalize .text 0002e9b0 0002eaf0
+object vglinesplit .text 0002eaf0 0002f2ac
 object vgpaintobj .text 0002f2ac 0002f37c
 object vgpaintcopy .text 0002f37c 0002f4a4
 object vgpaintinit .text 0002f4a4 0002f580

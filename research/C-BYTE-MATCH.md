@@ -11631,3 +11631,7 @@ the arguments does: when only that order differs, move the float ones in the pro
   frequency than `if (more) { ...; continue; } break;`. Both raise the variables computed in the loop.
 - Which copies `loop.c` hoists tells the shape of an inline helper: it moves a copy when threshold * uses * life reaches the insn count of
   the loop (`cc1 -dL`), and the threshold drops by 3 per move, so of three equal copies only the first two may move.
+- Two equal `neg`s (the second a `mov r1,r2`) set before both shifts of a pair come from `vgiPairMake(v.x >> n.x, v.y >> n.x)`: the count read
+  twice from a pair escapes cse, and combine moves the shifts down to the stores. An `int s` parameter shares one `neg`.
+- When only the reload registers of one spot differ (`r3, r4, r0` for `r0, r1, r1`), the round robin was turned by reloads that were deleted
+  later. Permute the parameter order of the inline helper used just before it.
