@@ -1316,6 +1316,7 @@
 080e650c src/SSSProcess/dsrservice/SSDsr_SetId.c
 080e6580 src/SSSProcess/dsrservice/FrameBuffer_SetParams.c
 080e65b4 src/SSSProcess/dsrservice/SSDsr_RegisterDSRCallbackEventChange.c
+080e6698 src/SSSProcess/dsrservice/SSDsr_SetTimer.c
 080e6790 src/SSSProcess/dsrservice/SSDsr_CallWhenIdle.c
 080e6804 src/SSSProcess/dsrservice/SSDsr_FreeList.c
 080e6844 src/SSSProcess/dsrservice/SSDsr_GetStringListFromGCFStruct.c

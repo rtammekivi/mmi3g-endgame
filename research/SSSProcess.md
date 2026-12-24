@@ -213,8 +213,10 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   settled (per band f16, f20, f18, f22, low, high, shift; then all modes, each band's after its table pointer). Left: the places
   of the word stores among them. Tried: 4600 random placements, the two `0x590b2` stores adjacent, the stream stores ahead of the
   last band's modes.
-- Recognition service (`dsrservice/`): `DSR_GetErrorMsg` `080ec914` (17); `SSDsr_SetTimer` `080e6698` (16: how the
-  `call == 0`/`arg == 0` flags combine; `&`, `&&` and `<= 0` forms tried).
+- Recognition service (`dsrservice/`): `DSR_GetErrorMsg` `080ec914` (17: the original holds a second copy of the
+  handle in r8 for the `GCFStruct_AppendStringFV` failure arm only, ours uses r9 throughout; a `dsr` local in every mix of
+  handle/`dsr` uses and three places for the copy, `?:` forms of the text and a shorter cse path tried; draft
+  `out/drafts/DSR_GetErrorMsg.c`).
 - Recognizer lists, lexicon and signal code (`starrec/`): `080dad0c` (5: the pointer in r0), `08100b60` (8), `08100bbc` (21),
   `08100c18` (23), `08103440` (13), `081040ec` (24), `0810793c` (6), `081079c8` (10), `08107ab0` (18), `081080e4` (11),
   `08108144` (`PNet_GetLastChild`, 11 of 21 shifted, one insn more: the loop is unrotated, `for (;;) { if (i < 0) break; ... }`, and the original has one `mov #84,r3` for the multiply ahead of the loop and the one in it, ours a second for the hoisted one; cse2 keeps the cheap constant, so the first multiply has to come behind the hoisted load to be canonicalised to it; a `do {} while (0)` around both does not do it; draft `out/drafts/fable8/PNet_GetLastChild.c`), `08109f5c` (6), `0810c910` (12), `0810c950` (23), `0810dbc8` (20), `0810e2d8` (20), `0810e6e0` (6).
