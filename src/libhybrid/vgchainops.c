@@ -2,7 +2,7 @@ extern void *vgiAllocTagged(unsigned tag, int size) __asm__("FUN_00024d8c");
 extern const char vgiTable[] __asm__("d_0004a7c4") __attribute__((visibility("hidden")));
 extern void vgiFreeObj(void *p) __attribute__((visibility("hidden")));
 extern void vgiRowCopy(void) __attribute__((visibility("hidden")));
-extern void vgiFn2(void) __asm__("FUN_00044100") __attribute__((visibility("hidden")));
+extern void vgiTexelSpan(void) __attribute__((visibility("hidden")));
 extern void vgiTexelRow(void) __attribute__((visibility("hidden")));
 extern void vgiGradientTexels(void) __attribute__((visibility("hidden")));
 extern void vgiFn5(void) __asm__("FUN_00044b70") __attribute__((visibility("hidden")));
@@ -26,7 +26,7 @@ VGIOps *vgiChainOpsCreate(void)
             p->unk04[i] = 0;
         p->fn[0] = (void (*)(void))vgiFreeObj;
         p->fn[1] = vgiRowCopy;
-        p->fn[2] = vgiFn2;
+        p->fn[2] = vgiTexelSpan;
         p->fn[3] = vgiTexelRow;
         p->fn[4] = vgiGradientTexels;
         p->fn[5] = vgiFn5;
