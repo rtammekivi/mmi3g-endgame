@@ -4353,6 +4353,7 @@ split src/MMI3GApplication/nav/turnPhrase.cc
 split src/MMI3GApplication/nav/arrivalEstimate.cc
 split src/MMI3GApplication/nav/maneuverChain.cc
 split src/MMI3GApplication/nav/routeElementSearch.cc
+split src/MMI3GApplication/nav/startVectorSelect.cc
 split src/MMI3GApplication/nav/announcementData.cc
 split src/MMI3GApplication/nav/signpostText.cc
 split src/MMI3GApplication/nav/announcementChoice.cc
