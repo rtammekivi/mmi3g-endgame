@@ -28,7 +28,7 @@ static const char kInvalidMessage[] __attribute__((aligned(4))) =
     "sSCFService_GetColumnNamesCallback(): invalid message.";
 static const char kInvalidType[] __attribute__((aligned(4))) =
     "sSCFService_GetColumnNamesCallback(): invalid message type.";
-static const char kColumnNames[] __attribute__((aligned(4))) = "column_names";
+const char scfColumnNames[] __asm__("d_0004a6c8") __attribute__((aligned(4), visibility("hidden"))) = "column_names";
 const char scfGetDataInitListFV[] __asm__("d_0004a6d8") __attribute__((aligned(4), visibility("hidden"))) =
     "sSCFService_GetDataCallback(): GCFStruct_InitListFV() failed.";
 static const char kListInit[] __attribute__((aligned(4))) =
@@ -91,7 +91,7 @@ int sSCFService_GetColumnNamesCallback(SetSvc *s, SetCall *call)
     } else if (call->messageType != 1) {
         CDispatcher_SendError2Router(s->disp, kInvalidType);
         ret = 1;
-    } else if (GCFStruct_InitListFV(&fv, kColumnNames) != 0) {
+    } else if (GCFStruct_InitListFV(&fv, scfColumnNames) != 0) {
         CDispatcher_SendError2Router(d->disp, scfGetDataInitListFV);
         ret = 1;
     } else {
