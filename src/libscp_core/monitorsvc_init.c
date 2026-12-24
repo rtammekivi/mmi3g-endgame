@@ -115,7 +115,7 @@ static const char keyHeaderEnable[] __attribute__((aligned(4))) = "HeaderEnable"
 static const char keyLinefeedEnable[] __attribute__((aligned(4))) = "LinefeedEnable";
 static const char keyFileHeaderEnable[] __attribute__((aligned(4))) = "FileHeaderEnable";
 const char monitorKeyLogFileSize[] __attribute__((visibility("hidden"), aligned(4))) = "LogFileSize";
-static const char emptyText[] __attribute__((aligned(4))) = "";
+const char monitorEmptyText[] __attribute__((visibility("hidden"), aligned(4))) = "";
 static const char msgGetStringDef[] __attribute__((aligned(4))) =
     "monitorSvcCheckDefValues(): ConfigMgr_GetValueStringDef() failed.";
 const char monitorKeyLogFileCount[] __attribute__((visibility("hidden"), aligned(4))) = "LogFileCount";
@@ -164,7 +164,7 @@ static __inline__ __attribute__((always_inline)) int monitorSvcCheckDefValues(Mo
     } else {
         len = 0;
         text = NULL;
-        if (ConfigMgr_GetValueStringDef(config, m->owner->name, monitorKeyLogFileSize, emptyText, &text, &len) != 0) {
+        if (ConfigMgr_GetValueStringDef(config, m->owner->name, monitorKeyLogFileSize, monitorEmptyText, &text, &len) != 0) {
             CDispatcher_SendError2Router(m->disp, msgGetStringDef);
             ret = 1;
         } else {
@@ -230,7 +230,7 @@ static __inline__ __attribute__((always_inline)) int monitorSvcCheckDefValues(Mo
                     ret = 1;
                 } else {
                     len = 0;
-                    rc = ConfigMgr_GetValueStringDef(store, m->owner->name, monitorKeyLogFileSize, emptyText, &text,
+                    rc = ConfigMgr_GetValueStringDef(store, m->owner->name, monitorKeyLogFileSize, monitorEmptyText, &text,
                                                      &len);
                 }
                 if (ret == 0 && rc != 0 && rc != 9) {
@@ -306,7 +306,7 @@ static __inline__ int monitorSvcRegisterCallbacks(MonitorSvc *m)
                                      "monitorSvcRegisterCallbacks(): CDispatcher_AddCallMsgListener() failed.");
         ret = 1;
     } else if (CDispatcher_AddCallMsgListener(m->disp, m->owner->name, "Monitor_Stop",
-                                              emptyText,
+                                              monitorEmptyText,
                                               "monitor_error:[MONITOR_TIMEOUT, MONITOR_OK, MONITOR_ERROR, "
                                               "MONITOR_INVALID_VALUE]",
                                               sMonitorSvc_CBStop, m) != 0) {
@@ -314,7 +314,7 @@ static __inline__ int monitorSvcRegisterCallbacks(MonitorSvc *m)
                                      "monitorSvcRegisterCallbacks(): CDispatcher_AddCallMsgListener() failed.");
         ret = 1;
     } else if (CDispatcher_AddCallMsgListener(m->disp, m->owner->name, "Monitor_SetRouterCallback",
-                                              emptyText,
+                                              monitorEmptyText,
                                               "monitor_error:[MONITOR_TIMEOUT, MONITOR_OK, MONITOR_ERROR, "
                                               "MONITOR_INVALID_VALUE]",
                                               sMonitorSvc_CBSetRouterCallback, m) != 0) {
@@ -322,7 +322,7 @@ static __inline__ int monitorSvcRegisterCallbacks(MonitorSvc *m)
                                      "monitorSvcRegisterCallbacks(): CDispatcher_AddCallMsgListener() failed.");
         ret = 1;
     } else if (CDispatcher_AddCallMsgListener(m->disp, m->owner->name, "Monitor_RemoveRouterCallback",
-                                              emptyText,
+                                              monitorEmptyText,
                                               "monitor_error:[MONITOR_TIMEOUT, MONITOR_OK, MONITOR_ERROR, "
                                               "MONITOR_INVALID_VALUE]",
                                               sMonitorSvc_CBRemoveRouterCallback, m) != 0) {
@@ -364,7 +364,7 @@ static __inline__ int monitorSvcRegisterCallbacks(MonitorSvc *m)
                                      "monitorSvcRegisterCallbacks(): CDispatcher_AddCallMsgListener() failed.");
         ret = 1;
     } else if (CDispatcher_AddCallMsgListener(m->disp, m->owner->name, "Monitor_ReInit",
-                                              emptyText,
+                                              monitorEmptyText,
                                               "monitor_error:[MONITOR_TIMEOUT, MONITOR_OK, MONITOR_ERROR, "
                                               "MONITOR_INVALID_VALUE]",
                                               sMonitorSvc_CBReInit, m) != 0) {

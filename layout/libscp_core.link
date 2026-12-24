@@ -413,6 +413,7 @@ object monitorsvc_removeroutercb .text 0001c7f4 0001c8ec .rodata 000467e0 000468
 object monitorsvc_setroutercb .text 0001c8ec 0001c9f0 .rodata 000468d4 000469c0
 object monitorsvc_stopcb .text 0001c9f0 0001cb78 .rodata 000469c0 00046a7c
 object monitorsvc_startcb .text 0001cb78 0001cd04 .rodata 00046a7c 00046b38
+object monitorsvc_sendthread .text 0001cd04 0001dfb8 .rodata 00046b38 00047780
 object monitorsvc_reinitcb .text 0001dfb8 0001e1c0 .rodata 00047780 0004783c
 object monitorsvc_startlogtofilecb .text 0001e1c0 0001e8c4 .rodata 0004783c 00047eb4
 object monitorsvc_stoplogtofilecb .text 0001e8c4 0001ebe4 .rodata 00047eb4 000481d0

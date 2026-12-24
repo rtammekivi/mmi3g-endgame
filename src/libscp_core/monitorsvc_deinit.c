@@ -69,6 +69,9 @@ int sMonitorSvc_ToFileCloseElem(MonitorSvc *m, void **pp) __asm__("FUN_00018c04"
 int sMonitorSvc_DrainList(MonitorSvc *m) __asm__("FUN_00019a40");
 int monitorSvcDeInit(MonitorSvc **pp);
 
+const char monitorFcloseFailed[] __attribute__((visibility("hidden"), aligned(4))) =
+    "sendThread(): StarRec_PAL_fclose() failed.";
+
 static __inline__ int sMonitorSvc_ToFileCloseElems(MonitorSvc *m)
 {
     int ret = 0;
@@ -136,7 +139,7 @@ int monitorSvcDeInit(MonitorSvc **pp)
         m->running = 0;
         if (m->fileOpen != 0) {
             if (StarRec_PAL_fclose(m->file) != 0) {
-                CDispatcher_SendError2Router(m->disp, "sendThread(): StarRec_PAL_fclose() failed.");
+                CDispatcher_SendError2Router(m->disp, monitorFcloseFailed);
             } else {
                 m->fileOpen = 0;
                 StarRec_PAL_msleep(50);
