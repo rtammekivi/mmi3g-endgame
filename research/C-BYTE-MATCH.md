@@ -12203,3 +12203,8 @@ output references are the leading parameters.
   followed directly by the default block are a `switch`, also for two cases.
 - A table lookup that tests `table[i]` by index and reads the rest through one pointer is `i = 0; while (table[i].id != 0)
   { ...; i++; }`; the `for` form reduces the index away.
+- Global-alloc's order is priority times size: a `long long` counts double against an `int` (`left` at 2.14 beats 3.33).
+- A value copied at the loop top, stored to the stack and compared after a division is `old = cur; cur = f(); if (old !=
+  cur)`: `cur` must be overwritten ahead of the compare, or gcse propagates it and the copy is gone.
+- A compare that uses the source of a `mov rA,rB` next to it can still be written on `rB`: `cprop_registers` puts the older
+  register back after reload.
