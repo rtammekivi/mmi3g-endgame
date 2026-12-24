@@ -9,13 +9,6 @@
 #define RESULT(type, index) ((const type *)&result->m_values[index])
 #define RESULT_TEXT(index) ((const char *)&result->m_values[index])
 
-struct SMostVersion {
-    int m_type;
-    char m_major[16];
-    char m_minor[16];
-    int m_component;
-};
-
 struct SMostDisk {
     char m_active[128];
     char m_update[128];

@@ -378,9 +378,6 @@
 08079ba8 src/SSSProcess/spm/SPMMatch_InsertResult.c
 08079cd8 src/SSSProcess/spm/SPMMatch_AppendResult.c
 08079e30 src/SSSProcess/spm/SPMMatch_ResBufferUpdate.c .rodata=081492a0
-0807a78c src/SSSProcess/spm/SPMCompareInts.c
-0807a7bc src/SSSProcess/spm/SPMSortStrings.c
-0807a7f4 src/SSSProcess/spm/SPMCompareStringPtrs.c
 0807ba7c src/SSSProcess/SPMCheck_LockedOp.c
 0807bad8 src/SSSProcess/spm/SPMMatch_TracerAddElem.c
 0807c874 src/SSSProcess/spm/SPMMatch_TracerDeleteElem.c
@@ -504,6 +501,7 @@
 0808a534 src/SSSProcess/memorecorder/recorder_requests.c
 0808af30 src/SSSProcess/memorecorder/recorder_memos.c
 0808c7f0 src/SSSProcess/memorecorder/recorder_deinit.c
+0808cdb0 src/SSSProcess/memorecorder/recorder_init.c
 0808e138 src/SSSProcess/saop/Saop_PreModeSwitchCallBack.c
 0808e19c src/SSSProcess/saop/SaopSvcComp_SendIdentFVResp.c
 0808e258 src/SSSProcess/saop/SaopSvcComp_AppendVersionInfo.c
@@ -809,6 +807,7 @@
 080a5aa0 src/SSSProcess/EncoderWbe11_1444.c
 080a5af0 src/SSSProcess/gdmres/GdmRes_IntToString.c
 080a5bb4 src/SSSProcess/gdmres/GdmRes_Unwind.c
+080a5c1c src/SSSProcess/gdmres/GdmRes_Run.c
 080a6f50 src/SSSProcess/EncoderWbe11_1448.c
 080a6f78 src/SSSProcess/EncoderWbe11_1449.c
 080a7064 src/SSSProcess/gdmres/GdmRes_FreeNodes.c
@@ -1085,6 +1084,7 @@
 080cd990 src/SSSProcess/spellm/Utf8_Write.c
 080d19f8 src/SSSProcess/TtsUtil_1812.c
 080d1a54 src/SSSProcess/starrec/Tts_Compare.c
+080d1a84 src/SSSProcess/spellm/Spellm_UpdateList.c .rodata=081623f0
 080d2340 src/SSSProcess/spellm/Utf8_Read.c
 080d25a0 src/SSSProcess/spellm/Text_FromAscii.c
 080d2624 src/SSSProcess/starrec/TtsData_ReadPhone.c
@@ -1293,6 +1293,7 @@
 080e699c src/SSSProcess/dsrservice/SSDsr_StopAudio.c
 080e6a1c src/SSSProcess/dsrservice/SSDSR_GetConfigMMAPDirectory.c
 080e6d44 src/SSSProcess/dsrservice/SSDsr_Destroy.c
+080e70a0 src/SSSProcess/dsrservice/SSDsr_Init.c
 080e8898 src/SSSProcess/dsrservice/SSDsr_IsRecogResultActive.c
 080e8a28 src/SSSProcess/dsrservice/SSDsr_SendClosed.c
 080e8ab4 src/SSSProcess/dsrservice/SSDsr_SendConfirmed.c
@@ -1340,6 +1341,7 @@
 080efda8 src/SSSProcess/dsrservice/DSR_SetDebugRecording.c
 080eff84 src/SSSProcess/starrec/SSDSR_SendDebugRecording.c
 080f0570 src/SSSProcess/dsrservice/SSDSR_DeleteFileAvailableCb.c
+080f08f4 src/SSSProcess/dsrservice/SSDsr_DoRecognizeThread.c
 080f1594 src/SSSProcess/dsrservice/SetErrorIdentInRespGCFStruct.c
 080f1698 src/SSSProcess/dsrservice/SSDsr_AppendFeaturesToListFV.c
 080f2370 src/SSSProcess/SSDsr_2142.c
@@ -1523,6 +1525,7 @@
 080fe6bc src/SSSProcess/starrec/StarRecRef_Release.c
 080fe730 src/SSSProcess/starrec/StarRecFront_Free.c
 080fefe8 src/SSSProcess/starrec/StarRec_Free.c
+080ff0cc src/SSSProcess/starrec/HwDsr_ReadArdFile.c .rodata=081796e0
 080ffd28 src/SSSProcess/SAIPDevCBData_2356.c
 080ffd68 src/SSSProcess/SAIPDevCBData_2357.c
 080fff44 src/SSSProcess/starrec/StarRecFile_GetTypeSize.c
@@ -1753,6 +1756,7 @@
 08110dcc src/SSSProcess/starrec/Tag_JoinLists.c
 08110f44 src/SSSProcess/DsrPhase_2636.c
 08110f94 src/SSSProcess/starrec/TagTable_Init.c
+08111018 src/SSSProcess/starrec/Tag_Build.c
 08111978 src/SSSProcess/DsrPhase_2639.c
 08112958 src/SSSProcess/DsrPhase_2657.c
 08112aae src/SSSProcess/DsrPhase_2659.c

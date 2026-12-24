@@ -32,10 +32,12 @@ class CGGRTileData;
 class CGGRArea;
 class CGGRLineStyle;
 class CGGROpenGL;
+class CGGRRenderer;
 
 class CGGRTileJob {
 public:
     CGGRTileJob *next() const __asm__("FUN_092f306c");
+    void setNext(CGGRTileJob *job) __asm__("FUN_092f305c");
     unsigned priority() const __asm__("FUN_092f30e8");
     void setData(const CGGRTileData &data) __asm__("FUN_092f3044");
     void highlight(int color, const CGGRTransform &transform, CGGROpenGL *renderer) __asm__("FUN_092f2100");
@@ -124,8 +126,30 @@ struct SGGRTileId {
     unsigned long long m_tile;
 };
 
+class CGGRDrawView {
+public:
+    const float &scale() const { return m_scale; }
+
+private:
+    int m_0[7];
+    float m_scale;
+};
+
+class SGGRDrawInfo {
+public:
+    const CGGRDrawView &view() const { return m_view; }
+
+private:
+    int m_0[28];
+    CGGRDrawView m_view;
+};
+
+class CGGRTileData;
+struct SGGRMapStyles;
+
 class CGGRRouteMarker {
 public:
+    int addElement(const SGGRMapStyles *styles, const CGGRTileData *data, int element, float scale) __asm__("FUN_092a7c84");
     void setRoute(int level, unsigned long long tile, int element, int color) __asm__("FUN_092a6998");
     void touch(int level, unsigned long long tile, int element, int vector, const TGeometryPoint &position, const CGGRTransform &transform) __asm__("FUN_092a6a50");
 };
@@ -183,7 +207,7 @@ public:
     virtual void unused48();
     virtual void unused49();
     virtual void unused50();
-    virtual void unused51();
+    virtual CGGRRenderer *activeRenderer() const;
     virtual void unused52();
     virtual void unused53();
     virtual void unused54();
@@ -205,9 +229,12 @@ public:
     virtual void unused70();
     virtual void unused71();
     virtual int isSmooth() const;
+    CGGRRenderer *renderer(int type) const __asm__("FUN_092d4300");
 
     int m_4[293];
     CGGRVertexBuffer m_buffer;
+    int m_1208[39];
+    const SGGRDrawInfo *m_drawInfo;
 };
 
 struct SGGRTileState {
@@ -235,14 +262,34 @@ public:
 };
 
 struct SGGRElementAttribute {
-    enum { IsBuilding = 5 };
+    enum { IsBuilding = 5, IsTunnel = 2, IsBridge = 3 };
 
-    int m_0[3];
+    unsigned roadClass() const { return m_level >> 2; }
+
+    unsigned short m_0;
+    unsigned short m_level;
+    int m_4[2];
     unsigned m_color;
     unsigned short m_pointCount;
     signed char m_class;
     unsigned char m_priority;
-    int m_20[3];
+    int m_20;
+    char m_24[2];
+    unsigned char m_kind;
+    char m_27[5];
+};
+
+struct SGGRTilePlacement {
+    int m_x;
+    int m_y;
+    int m_8[2];
+};
+
+struct SGGRElementBounds {
+    int m_left;
+    int m_top;
+    int m_right;
+    int m_bottom;
 };
 
 class CGGRTileGeometry {
@@ -263,9 +310,9 @@ public:
     virtual void unused13();
     virtual void unused14();
     virtual void unused15();
-    virtual void unused16();
-    virtual void unused17();
-    virtual void unused18();
+    virtual int firstElement(int type) const;
+    virtual int lastElement(int type) const;
+    virtual int elementType(unsigned short element) const;
     virtual void unused19();
     virtual void unused20();
     virtual void unused21();
@@ -277,9 +324,10 @@ public:
     virtual void unused27();
     virtual void describe(unsigned short element, SGGRElementAttribute *attribute) const;
     virtual int property(unsigned short element, int property) const;
-    virtual void unused30();
-    virtual void unused31();
+    virtual void readBounds(unsigned short element, SGGRElementBounds *bounds) const;
+    virtual int pointCount(unsigned short element) const;
     virtual int points(unsigned short element, int from, int step, CGGRTile *tile) const;
+    virtual void readPlacement(SGGRTilePlacement *placement, unsigned char *shift) const;
 };
 
 class CGGRPolygonStyle {
@@ -298,9 +346,23 @@ public:
     CGGRPolygonStyle &style(const SGGRElementAttribute *attribute, int height) __asm__("FUN_09272200");
 };
 
+class CGGRStreetStyles {
+public:
+    const CGGRLineStyle *style(const SGGRElementAttribute *attribute) __asm__("FUN_09268db4");
+};
+
+struct SGGRTunnelStyle {
+    int m_0[9];
+    unsigned m_largestClass;
+};
+
 struct SGGRMapStyles {
     int m_0[320];
     CGGRPolygonStyles m_polygons;
+    int m_1284[16];
+    CGGRStreetStyles m_streets;
+    int m_1352[253];
+    SGGRTunnelStyle m_tunnels;
 };
 
 struct SGGRTileData {
@@ -437,7 +499,9 @@ public:
     void bindPlain(SGGRDrawContext *context) __asm__("FUN_092d00f0");
     void addStrip(int type, unsigned count, const SGGRVertex *vertices, CGGRColorJob *job, const SGGRColor &color) __asm__("FUN_092d0198");
     void addStrips(unsigned color, unsigned count, const SGGRVertex *vertices, const SGGRColor &fill, unsigned priority) __asm__("FUN_092d0214");
+    void addLine(int element, CGGRRouteMarker *marker, const SGGRTilePlacement *placement, unsigned char shift) __asm__("FUN_092d06cc");
     void addBuilding(unsigned index) __asm__("FUN_092d02e4");
+    void addLineStrip(const void *vertices, unsigned count, const CGGRLineStyle *style, const SGGRLimits *limits, const SGGRColor *color, unsigned priority) __asm__("FUN_092d03c4");
     void addPolygon(int type, const CGGRPolygon *polygon, unsigned color, unsigned priority) __asm__("FUN_092d0bb0");
     void addArea(const CHBList<TGeometryPoint> &points, const CGGRAreaStyle *style, unsigned priority) __asm__("FUN_092d1620");
     void loadElements() __asm__("FUN_092d08fc");
@@ -476,7 +540,7 @@ public:
     int m_68;
     SGGRLimits m_limits;
     CGGRTileJob *m_changedJobs;
-    int m_92;
+    CGGRTileJob *m_lastChangedJob;
     CGGRAreaJob *m_areaJob;
     CGGRColorJob *m_colorJob;
     CGGRTileJob *m_jobs;
@@ -485,7 +549,9 @@ public:
     int m_isPrepared;
     CGGRTileData m_data;
     SGGRMapStyles *m_styles;
-    int m_128[3];
+    void *m_lineVertices;
+    void *m_nextLineVertex;
+    SGGRVertex *m_firstVertex;
     SGGRVertex *m_vertices;
     CGGRStripList m_strips;
     CGGRStripList m_texturedStrips;

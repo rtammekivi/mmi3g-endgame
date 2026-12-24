@@ -61,21 +61,57 @@ typedef struct SMostOrder {
         };
         char m_data[1240];
         struct {
+            char m_1232[1232];
+            int m_tracking;
+        };
+        struct {
             int m_unused;
             SMostLocation m_location;
+        };
+        struct {
+            SMostLocation m_goal;
+            int m_goalId;
         };
     };
 } SMostOrder;
 
+typedef struct SMostVersion {
+    int m_type;
+    char m_major[16];
+    char m_full[16];
+    int m_flags;
+} SMostVersion;
+
+typedef struct SMostVersions {
+    char m_disc[128];
+    char m_updateDisc[128];
+    SMostVersion m_map;
+    SMostVersion m_navigation;
+    SMostVersion m_unit;
+    SMostVersion m_modem;
+    SMostVersion m_update;
+    char m_456[116];
+    int m_572;
+    int m_isUpdate;
+} SMostVersions;
+
 typedef struct SMostContext {
     int m_0;
     char m_4[2984];
-    char m_2988[3964];
+    char m_2988[3960];
+    int m_6948;
     SMostDestination m_destination;
     SMostLocation m_location;
     int m_9272;
     int m_9276;
-    char m_9280[80];
+    STmcPosition m_startPosition;
+    int m_startSegment;
+    int m_isTracked;
+    char m_9300[16];
+    short m_stationAmount;
+    short m_stations[18];
+    short m_9354;
+    short m_9356;
     int m_9360;
     int m_9364;
     int m_state;
@@ -84,10 +120,12 @@ typedef struct SMostContext {
     int m_9380;
     int m_diskState;
     int m_diskValue;
-    char m_9392[296];
-    char m_9688[40];
-    char m_9728[404];
-    int m_10132;
+    SMostVersions m_versions;
+    SMostVersion m_oldNavigation;
+    SMostVersion m_oldMap;
+    SMostVersion m_oldUpdate;
+    char m_10092[40];
+    void *m_updates;
     void *m_results;
     void *m_requests;
     SMostOrder *m_order;
@@ -118,7 +156,7 @@ int mostFindText(char *data, int size, int amount, const char *name, int (*read)
     __asm__("FUN_08ef56b8");
 int mostFillTexts(SMostTextList *list, char *data, int size, int amount, int first, int maximum, int direction,
     int (*read)(const char *data, SMostText *text)) __asm__("FUN_08ef577c");
-void mostClearTexts(SMostTextList *list) __asm__("FUN_08ef59a0");
+int mostClearTexts(SMostTextList *list) __asm__("FUN_08ef59a0");
 SMostText *mostAddText(SMostTextList *list, const char *name, int kind, int value, SMostText *previous) __asm__("FUN_08ef59d8");
 SMostText *mostAddPosition(SMostTextList *list, const STmcPosition *position, SMostText *previous) __asm__("FUN_08ef5ad4");
 

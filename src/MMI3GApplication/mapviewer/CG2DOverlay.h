@@ -36,6 +36,7 @@ template <> CHBList<CG2DOverlay *>::~CHBList();
 
 class CG2DOverlayList : public CHBList<CG2DOverlay *> {
 public:
+    CG2DOverlayList(int count);
     ~CG2DOverlayList();
     int insertSorted(CG2DOverlay *const &overlay) __asm__("FUN_0930b7ec");
     int find(CG2DOverlay *const &overlay) const __asm__("FUN_0930a134");
@@ -62,6 +63,7 @@ template <> CG2DGroupEntry::~CHBMapEntry();
 
 class CG2DGroupMap {
 public:
+    CG2DGroupMap();
     ~CG2DGroupMap();
     int count() const { return m_count; }
     CG2DGroupEntry &operator[](int index) __asm__("FUN_0930868c");

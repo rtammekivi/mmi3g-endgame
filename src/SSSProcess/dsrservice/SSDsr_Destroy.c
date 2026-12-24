@@ -74,9 +74,9 @@ int SSDsr_Destroy(struct SSDsr **handle)
     }
     if (service->timerLock != 0)
         StarRec_PAL_MutexDeInit(&service->timerLock);
-    if (service->f164[0] == 1) {
+    if (service->f164 == 1) {
         if (StarRec_PAL_TimerUninitializeTiming() == 0)
-            service->f164[0] = 0;
+            service->f164 = 0;
     }
     if (service->errorMsg != 0)
         dynstring_deInit(&service->errorMsg);
@@ -84,9 +84,9 @@ int SSDsr_Destroy(struct SSDsr **handle)
         dynstring_deInit(&service->id);
     if (service->paramFile != 0)
         StarRec_PAL_fclose(service->paramFile);
-    if (service->f164[1] != 0) {
-        internStarRec_PAL_free((void *)service->f164[1]);
-        service->f164[1] = 0;
+    if (service->waveHeader != 0) {
+        internStarRec_PAL_free(service->waveHeader);
+        service->waveHeader = 0;
     }
     StarRec_PAL_ThreadDeInit((void **)&dsr->f56[0]);
     StarRec_PAL_ThreadDeInit((void **)&dsr->f56[1]);
@@ -140,7 +140,7 @@ int SSDsr_Destroy(struct SSDsr **handle)
     dsr->file = 0;
     dsr->paramFile = 0;
     dsr->f128[0] = 0;
-    dsr->f164[1] = 0;
+    dsr->waveHeader = 0;
     dsr->params = 0;
     dsr->detected = 0;
     dsr->confirmed = 0;
@@ -153,7 +153,7 @@ int SSDsr_Destroy(struct SSDsr **handle)
     dsr->f200[1] = 0;
     dsr->f40 = 0;
     dsr->timer = 0;
-    dsr->f164[0] = 0;
+    dsr->f164 = 0;
     dsr->timerStarted = 0;
     dsr->monitorWrite = 0;
     dsr->grammars = 0;

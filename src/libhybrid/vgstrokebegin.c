@@ -53,7 +53,7 @@ typedef struct VGIScaledVec {
 
 extern VGIScaledVec vgiScaleVec(VGIPair v);
 extern int vgiInvLength(VGIScaledVec v);
-extern void vgiStrokeCurve(VGIStroker *c, VGIPair a, int depth, VGIPair p1, VGIPair p2, VGIPair p3, int l0, int l2) __asm__("FUN_0003b598");
+extern void vgiStrokeCurve(VGIStroker *c, VGIPair a, int depth, VGIPair p1, VGIPair p2, VGIPair p3, int l0, int l2);
 extern void vgiEdgeSet(VGIStroker *c, VGIPair p, VGIPair s);
 
 static __inline__ VGIPair vgiPairAdd(VGIPair a, VGIPair b)

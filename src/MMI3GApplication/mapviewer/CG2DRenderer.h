@@ -72,6 +72,8 @@ template <class T> class CHBList;
 
 class CG2DRenderer : public CGGlobeRendererBase {
 public:
+    CG2DRenderer(CGImageFactory *factory, CGAGLQnx *graphics, void *images, int unknown, CGSurfaceQnx *device, CGSurfaceQnx *painter,
+        CGSurfaceQnx *listener, const CHBList<int> *configurations, CGSurfaceQnx *owner);
     virtual ~CG2DRenderer();
     CG2DOverlay *createOverlay(int x, int y) __asm__("FUN_09313ab4");
     void releaseOverlay(CG2DOverlay *overlay) __asm__("FUN_0931741c");

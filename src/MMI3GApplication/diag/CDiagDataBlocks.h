@@ -55,9 +55,14 @@ public:
     const unsigned char *data(unsigned index) const __asm__("FUN_08fd9e90");
     unsigned char toUInt32(unsigned &value) __asm__("FUN_08fd9d60");
     unsigned short totalSize() const __asm__("FUN_08fd9eb4");
+    const unsigned char *data() const __asm__("FUN_093a6e10");
     void dump() const __asm__("FUN_08fd9f08");
     void freeBuffers() __asm__("FUN_08fda07c");
     unsigned consume(const unsigned &count) __asm__("FUN_08fda190");
+    const unsigned char *head() const { return m_head; }
+    unsigned short headSize() const { return m_headSize; }
+    const unsigned char *tail() const { return m_tail; }
+    unsigned short tailSize() const { return m_tailSize; }
     int append(const unsigned char *data, unsigned size, int copied) __asm__("FUN_08fda578");
     void load(const CDiagParameters *parameters) __asm__("FUN_08fda5ac");
 
@@ -66,10 +71,10 @@ private:
     CDiagBufferList m_buffers;
     unsigned short m_size;
     unsigned char *m_data;
-    int m_48;
-    int m_52;
-    unsigned short m_56;
-    unsigned short m_58;
+    unsigned char *m_head;
+    unsigned char *m_tail;
+    unsigned short m_headSize;
+    unsigned short m_tailSize;
 };
 
 #endif

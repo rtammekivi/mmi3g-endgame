@@ -15,10 +15,11 @@ struct SPMMultiListConfig {
 struct SPMMultiList {
     char *name;
     int count;
-    void *twoListMatch;
+    struct SpellmTLM *twoListMatch;
     void *spellm;
     void *f16;
     char **names;
+    int *pairs;
 };
 
 struct SPMMatcher {

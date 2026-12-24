@@ -404,6 +404,7 @@ public:
 
 class CGGlobeCamera : public CGGlobeProjection {
 public:
+    CGGlobeCamera(const SGGlobePoint &size, float scale);
     ~CGGlobeCamera();
     const double *matrix() const __asm__("FUN_09334d38");
     const double *viewMatrix() const __asm__("FUN_09334d26");
@@ -549,6 +550,8 @@ public:
 
 class CGGlobeRendererBase {
 public:
+    CGGlobeRendererBase(CGImageFactory *factory, CGAGLQnx *graphics, void *images, int unknown, CGSurfaceQnx *device, CGSurfaceQnx *painter,
+        CGSurfaceQnx *listener, const CHBList<int> *configurations, CGSurfaceQnx *owner);
     virtual ~CGGlobeRendererBase();
     virtual void unused2();
     virtual void convertFromMap(CScreenPoint &point) const;
@@ -672,6 +675,7 @@ protected:
 
 class CGGlobeSurfaces {
 public:
+    CGGlobeSurfaces();
     ~CGGlobeSurfaces();
 
 private:
@@ -773,6 +777,8 @@ struct SGGlobeLayers {
 
 class CGGlobeRenderer : public CGGlobeRendererBase, public CGGlobeListener {
 public:
+    CGGlobeRenderer(CGImageFactory *factory, CGAGLQnx *graphics, void *images, int unknown, CGSurfaceQnx *device, CGSurfaceQnx *painter,
+        CGSurfaceQnx *listener, const CHBList<int> *configurations, CGSurfaceQnx *owner);
     virtual ~CGGlobeRenderer();
     virtual void unused80();
     virtual int scroll(const SGGlobeVector &distance);
@@ -786,12 +792,17 @@ public:
     int heightAt(float &height, const SGGlobeVector &position, const SGGlobeTile &tile) const __asm__("FUN_092e1524");
     int heightAt(float &height, const SGGlobeVector &position) const __asm__("FUN_092e1894");
     int levelFor(double scale) const __asm__("FUN_092e0c14");
+    float tilt(const CGGlobeProjection *projection) const __asm__("FUN_092e0f74");
+    void beginProjection(float distance, float left, float right, float bottom, float top, float near, float far) __asm__("FUN_092e1a6c");
     void cellAt(int &x, int &y, const SGGlobeVector &position, int level) const __asm__("FUN_092e091c");
     void toMap(SGGlobePoint &point) const __asm__("FUN_092e1fd8");
     void fromMap(SGGlobePoint &point) const __asm__("FUN_092e204c");
     void unitsToMap(SGGlobePoint &point) const __asm__("FUN_092e20c0");
     void unitsFromMap(SGGlobePoint &point) const __asm__("FUN_092e2168");
     void updateBufferedRect(const SGGlobeHeightArea &area) __asm__("FUN_092e40dc");
+    void drawGround() __asm__("FUN_092e1c38");
+    void updateVisibleArea(float distance, float bottom, float top, float near, float far, float height) __asm__("FUN_092e3c98");
+    float switchRenderToScreen() __asm__("FUN_092e3efc");
     void drawModels() __asm__("FUN_092e38ec");
     void prepareSurface() __asm__("FUN_092e07e4");
     void createTextures() __asm__("FUN_092e2564");
@@ -840,7 +851,9 @@ private:
     int m_bufferData;
     int m_7748[2];
     SGGlobeTarget m_target;
-    int m_7788[37];
+    int m_7788[30];
+    int m_isFlat;
+    int m_7912[6];
     SGGlobeLayers m_layers;
     int m_8152[16];
     SGGlobePoint m_captureSize;

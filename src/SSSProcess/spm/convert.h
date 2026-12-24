@@ -7,7 +7,11 @@ struct SPMText {
 struct SPMConverter {
     void *cdispatcher;
     void *spellm;
-    int f8[8];
+    int state;
+    int error;
+    int f16[3];
+    int abort;
+    int f32[2];
     void *lists;
     int f44[3];
     void *scl;
@@ -15,11 +19,13 @@ struct SPMConverter {
     char *convertColumn;
     int store;
     void *sml;
-    int f76;
+    void *io;
     int smlSize;
-    int f84[2];
+    int p2p;
+    int hasDbid;
     int dbid;
-    int f96[2];
+    int compression;
+    int f100;
     int stopOnError;
     int stopOnEntryError;
     struct SPMText *text;

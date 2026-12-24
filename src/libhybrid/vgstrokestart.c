@@ -37,7 +37,7 @@ typedef struct VGIStrokeBox {
     int mode;
 } VGIStrokeBox;
 
-extern void vgiStrokeFlush(VGIStroker *c, int n) __asm__("FUN_0003a090");
+extern void vgiStrokeFlush(VGIStroker *c, int n);
 extern int vgiMapPoint(VGIStroker *c, VGIPair p);
 
 static __inline__ VGIPair vgiPairZero(void)

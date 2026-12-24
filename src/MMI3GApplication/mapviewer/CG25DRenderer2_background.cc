@@ -29,10 +29,10 @@ void CG25DRenderer2::drawBackground()
             glMatrixMode(GL_MODELVIEW);
             float heading = m_camera.pose().heading() / 360.0f;
             float angle = m_camera.height() * 6.2831855f;
-            const SGGlobeWindow &area = m_area;
-            float left = area.m_x;
-            float right = area.m_x + area.m_size.m_x;
-            float top = area.m_y;
+            const CScreenRect &area = m_area;
+            float left = area.x();
+            float right = area.right();
+            float top = area.y();
             m_sky->draw(style, left, right, top, m_skyScale, heading, angle);
             glMatrixMode(GL_TEXTURE);
             glPopMatrix();

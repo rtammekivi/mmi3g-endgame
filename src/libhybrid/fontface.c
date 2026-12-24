@@ -30,7 +30,7 @@ typedef struct HGFontFace {
     struct HGFontFace *next;
 } HGFontFace;
 
-extern void hgFontManagerInit(HGFontManager *m, HWGPathList *paths) __asm__("FUN_00006c0c");
+extern void hgFontManagerInit(HGFontManager *m, HWGPathList *paths);
 extern void hgFontFaceDestroy(HGFontFace *f);
 extern int hgCharsEqual(const unsigned short *a, int n, const unsigned short *b, int m);
 extern int T2K_NewTransformation(void *t, int a, int xr, int yr, int *trans, int b, int *err);

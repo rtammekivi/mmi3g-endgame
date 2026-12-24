@@ -108,6 +108,8 @@ public:
 
 class CG25DRenderer : public CGGlobeRendererBase {
 public:
+    CG25DRenderer(CGImageFactory *factory, CGAGLQnx *graphics, void *images, int unknown, CGSurfaceQnx *device, CGSurfaceQnx *painter,
+        CGSurfaceQnx *listener, const CHBList<int> *configurations, CGSurfaceQnx *owner);
     virtual ~CG25DRenderer();
     void clearGroups() __asm__("FUN_09311628");
     void addBitmap(CGImage *image, const CGSurfaceColor &color, const CScreenPoint &position, float rotation, const CScreenPoint &shadowOffset, const CGSurfaceColor &shadowColor, int originX, int originY, unsigned width, unsigned height, const CScreenPoint &centre) __asm__("FUN_0930e4e4");

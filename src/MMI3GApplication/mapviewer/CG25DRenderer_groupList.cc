@@ -14,6 +14,18 @@ template <class T> void hbListCopy(T *dst, const T *src, int n)
 
 template void hbListCopy<SG25DInstanceGroup>(SG25DInstanceGroup *dst, const SG25DInstanceGroup *src, int n);
 template void CHBList<SG25DInstanceGroup>::reserve(int n);
-template void CHBList<SG25DInstanceGroup>::resize(int n, const SG25DInstanceGroup &fill);
 template void CHBList<SG25DInstanceGroup>::insert(int index, int n, const SG25DInstanceGroup *values);
 template void CHBList<SG25DInstanceGroup>::remove(int first, int last);
+
+template <> void CHBList<SG25DInstanceGroup>::resize(int n, const SG25DInstanceGroup &fill)
+{
+    if (!hbListCheckResize(this, n, 816))
+        return;
+    if (m_count < n) {
+        if (m_capacity < n)
+            reserve(hbListGrow(this, n));
+        for (int i = m_count; i < n; i++)
+            m_data[i] = fill;
+    }
+    m_count = n;
+}

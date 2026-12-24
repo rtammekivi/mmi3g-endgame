@@ -6,6 +6,7 @@
 #define VG_BAD_HANDLE_ERROR 0x1000
 #define VGI_QUEUE_TAG 0xdefa110cu
 #define VG_PATH_CAPABILITY_ERROR 0x1003
+#define VG_UNSUPPORTED_PATH_FORMAT_ERROR 0x1005
 
 typedef struct VGIFormat {
     unsigned rBits : 4;
@@ -105,7 +106,7 @@ typedef struct VGIParams {
     int scissoring;
     int pixelLayout;
     int unk2a4[2];
-    int filterPremultiplied;
+    int filterFlags;
     int filterChannels;
     float matrices[4][9];
 } VGIParams;
@@ -178,7 +179,9 @@ typedef struct VGIQueue {
 } VGIQueue;
 
 typedef struct VGIPath {
-    int unk00[7];
+    int unk00[4];
+    int datatype;
+    int unk14[2];
     int caps;
     int unk20;
     int numSegments;
@@ -198,7 +201,9 @@ typedef struct VGIPaint {
     float a;
     int unk48;
     void *unk4c;
-    int unk50[6];
+    int unk50[2];
+    int numStops;
+    int unk5c[3];
     VGIObject *image;
     void *unk6c;
     int unk70;
@@ -252,7 +257,7 @@ extern VGIPath *vgiPathObject(VGPath path);
 struct VGILenCache;
 extern int vgiPathLength(VGIPath *p, struct VGILenCache *cache, int start, int n, float *length);
 extern int vgiPointAlongPath(VGIPath *p, void *cache, int start, int n, float distance, float *point,
-    float *tangent) __asm__("FUN_00033fd4");
+    float *tangent);
 extern int vgiPathBounds(VGIPath *p, float *minX, float *minY, float *maxX, float *maxY);
 extern void *vgiPaintCreate(void) __asm__("FUN_0002f2ac");
 extern void vgiPaintDestroy(void *p) __asm__("FUN_0002f2f8");
