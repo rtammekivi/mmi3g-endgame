@@ -12163,3 +12163,10 @@ output references are the leading parameters.
   it in the variable: the value is the return of an inline helper with two constant returns
   (`if ((int)e->span < 0) return -1; return 1;`). With two returns of which one is computed, the return written first is
   the arm ifcvt hoists ahead of the branch (`if (y <= top + 15) return y & 15; return 16;`).
+- GCC 3.3 never clears `REG_FREQ` between life passes, so the priority of a pseudo in local-alloc and global
+  (`floor_log2(refs) * freq / length`) counts its references before combine once more: two blocks with the same RTL after
+  combine can allocate differently. `r |= low; return r;` against `return r | low;` is the same insn after combine
+  (`dst = r | low`) but gives `r` two more references before it, enough to swap `r` and `low` between two registers
+  (`vgiTexelRepeatSetup`, parked). Count references in the `.life` dump as well as in `.lreg` when two priorities are close.
+- An inline helper's parameters are copied in parameter order: when the firmware copies the shift count before the value
+  (`mov r9,r0; mov r10,r7`), the count is the first parameter.
