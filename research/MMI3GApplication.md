@@ -5964,6 +5964,15 @@ centre coordinates are locals and the first argument is `int isActive; if (m_isA
   before `m_green`, ours after the store: sched2 sees a dependency of the load on the store. Ruled out: colour helpers by
   pointer or reference, float arrays for the colours, other forms of the subtraction, move helpers.
   Draft: `out/drafts/CG3dJVSymbolicDoubleExit_drawTunnel.cc`.
+- `080cc62c` (`CG3dJVSymbolicFork::calculate`), same 972 instructions, 4 lines differ: in the block of the split lane the
+  firmware stores `m_arrow[12]`'s x before `m_arrowAmount` and then loads `m_arrow[10]`'s y before `rightSide`'s, ours the
+  other way round (sched2). Ruled out: about 60 orders and helpers for the six statements.
+  Draft: `out/drafts/CG3dJVSymbolicFork_calculate.cc`, with its two header accessors in the `.headers.diff` beside it.
+- `0824f2d4` (`formatMessage`, the text of a traffic message), 950 of 957 instructions, about 120 lines differ without the
+  registers: the bodies, frame and rodata agree, but the firmware spills the inner separator and `isMissing` of the area
+  helper and reloads through frame offsets, ours keeps other values in registers. Settled: inline helpers per location
+  class, two `switch` on the state in one loop, tables defined after the function with `-fno-unit-at-a-time`, an inline
+  `!((done >> state) & 1)`. Draft: `out/drafts/tmcFormatMessage.c`.
 - `08255454` (`tmcDataWork`), same 766 instructions, 21 lines differ: the reload registers of the table comparison for the
   channel's own key, of the store block after it and of the comparison in the loop over list 11 are rotated by one
   (`r0`/`r1` swapped). Ruled out: operand orders, helper signatures and types, statement orders in the change blocks,
