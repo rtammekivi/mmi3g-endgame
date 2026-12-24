@@ -12037,3 +12037,8 @@ A class with a constructor and a plain struct with the same fields can swap thei
 A stack slot that is not reused by a later object of the same size, with the stores and loads in the order of
 `-fno-strict-aliasing`: the C++ front end never shares the slot of a type with `const` fields. Declare the fields of the
 later object `const`.
+
+`cmp/pl` on a flag that is only ever 0 or 1 (`mov #1,r3; cmp/pl r3; bt` past the body) is `if (x.isEmpty() != true)`; `!x.isEmpty()`
+and `== false` give `tst` (`CGTexRenderer::render`).
+An inlined function's argument loads come in parameter order. Addresses of result slots formed before the inputs are loaded mean the
+output references are the leading parameters.

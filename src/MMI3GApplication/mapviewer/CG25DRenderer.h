@@ -64,6 +64,9 @@ class CG25DProjection : public CGGlobeProjection {
 public:
     ~CG25DProjection();
     const double *matrix() const __asm__("FUN_09334d26");
+    float distance() const __asm__("FUN_09334eda");
+    SGFacePosition eye() const __asm__("FUN_09335e7c");
+    SGFacePosition direction() const __asm__("FUN_093358c0");
     const SGGlobePose &pose() const { return m_pose; }
 
 private:
@@ -145,7 +148,7 @@ public:
     void drawTexturedFaces() __asm__("FUN_0931003c");
     int render(CGGRTile *const *tiles, unsigned count, const CGGlobeCamera *camera, int, int isForced, SGGlobeStyles *styles) __asm__("FUN_09311080");
     int setCamera(const CGGlobeCamera *camera) __asm__("FUN_0930e7d4");
-    void drawTiles(CGGRTile *const *tiles, unsigned count, const CScreenPoint &offset) __asm__("FUN_0930ddc0");
+    void doNaming(CGGRTile *const *tiles, int count, const CScreenPoint &offset) __asm__("FUN_0930ddc0");
     void cycleFade(int isEnabled) __asm__("FUN_0930c528");
 
 private:

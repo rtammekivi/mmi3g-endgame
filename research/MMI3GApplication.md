@@ -5448,6 +5448,14 @@ The library is also linked into the `ndr` binary, so `src/ndr/` holds most of it
 - `092f7b28` (`CG3DRenderer::makeDummyDrawArrays`: triangle strips of an empty tile): 78 of 588 lines, registers only. The firmware
   keeps the address of the tile's cell in r11 and spills the column, ours keeps the column and spills the corner pointer. Ruled out:
   about 3500 combinations of the cell as a reference or direct reads, counter types and places, and orders of the stores.
+- `09316e78` (`CG2DRenderer::doNaming`, sibling of `CGGlobeRenderer::doNaming`): 22 of 718 lines. Ours keeps the address of `m_view`
+  in r10 from the scroll offset to the last argument of `startNaming`, the firmware computes it twice. Ruled out: accessors,
+  references, casts, nested scopes and split conditions between the two, `-fno-gcse`, `-fno-cse-skip-blocks`.
+- `092e2b1c` (`int CGGlobeRenderer::triangulate(SGGlobeTile *tile)`): 4 of 814 lines, both scheduling ties in the set-up. Ours
+  copies the first `wrap(..., 8)` result to `fr12` ahead of the second call and loads its argument in the delay slot, the firmware
+  the other way round, and our `fneg` of the texture step comes after the division instead of before it. The mesh is one strip that
+  runs back and forth, the vertex function (assert line 225) is an inline with the six results as leading reference parameters.
+  Ruled out: struct, reference and inline forms of the two `wrap` calls, a random search over orders and spellings of the set-up (4000 tried).
 - `0930fbe0` (`CG25DRenderer::renderCityModel`): everything but the projection matrix matches, 82 of 560 lines are order and registers
   of its float arithmetic. The firmware computes the third row before the second and spills one value, ours two. Ruled out: about
   3500 orders of the statements, locals or direct matrix reads, named quotients and sums, compound assignments.

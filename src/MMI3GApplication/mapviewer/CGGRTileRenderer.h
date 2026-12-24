@@ -102,7 +102,11 @@ class CGGRTile {
 public:
     void prepare(SGGRJobContext *context, CGGRTileSource *source) __asm__("FUN_092d1880");
 
-    int m_0[22];
+    int m_0[5];
+    CGGRTransform m_transform;
+    int m_68;
+    SGGRPosition m_from;
+    SGGRPosition m_to;
     CGGRTileJob *m_changedJobs;
     int m_92[3];
     CGGRTileJob *m_jobs;
@@ -178,6 +182,7 @@ public:
         __asm__("FUN_092b29e0");
     void setScale(const CGGRTransform &transform, CGMapRenderTarget *target) __asm__("FUN_092b26bc");
     void setTiles(const CGGRTileList &tiles) __asm__("FUN_092b35e0");
+    void finish(CGGRDrawContext *context) __asm__("FUN_092b324c");
 
 private:
     float m_scale;

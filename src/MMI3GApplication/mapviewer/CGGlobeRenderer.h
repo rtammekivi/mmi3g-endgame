@@ -462,7 +462,9 @@ struct SGGlobeStyle {
     float m_lightRatio;
     int m_992;
     int m_lightAngle;
-    int m_1000[101];
+    int m_1000[56];
+    int m_highlightSpeed;
+    int m_1228[44];
     unsigned m_carsorCount;
     int m_1408[31];
     void *m_skyStyle;
@@ -563,6 +565,8 @@ struct SGGlobeViewState {
 struct SGGlobeStyles {
     CScreenPoint carPosition() const { return CScreenPoint((int)m_position.x(), (int)m_position.y()); }
     void toView(SGGlobePosition &position) const __asm__("FUN_09335c20");
+    int isStyleChanged() const __asm__("FUN_09312c6c");
+    unsigned changes() const __asm__("FUN_09336de2");
     int isZooming() const { return m_mode & 6 || m_mode >> 4 & 1; }
     int isSteady() const { return !(m_mode & 6) && !(m_mode >> 4 & 1); }
 
@@ -584,7 +588,8 @@ struct SGGlobeStyles {
     int m_424[3];
     CHBList<SGGlobeMarker> m_markers;
     CHBList<SGGlobeTargetMarker> m_targets;
-    int m_484[10];
+    int m_484[9];
+    int m_520;
     const SGGlobeViewState *m_viewState;
     int m_528;
     unsigned m_mode;
@@ -757,7 +762,7 @@ public:
     virtual void unused76();
     virtual void unused77();
     virtual CScreenRect viewArea() const;
-    virtual void unused79();
+    virtual void renderGroup(CGGRImageInstanceGroup *group, const CScreenRect &area);
     void clipPolygon(SGPolygonVertex *&polygon, const SGPolygonTile *tile) const __asm__("FUN_0931d0e8");
     int isCovered(const SGPolygonVertex *polygon, const SGPolygonTile *const *tiles, unsigned count) const __asm__("FUN_0931d274");
     void drawTile(CGGRTile *tile, int context) __asm__("FUN_0931b5a4");
@@ -787,7 +792,12 @@ protected:
     CGGlobeModels *m_models;
     int m_592;
     int m_hasTint;
-    int m_600[6];
+    int m_highlightX;
+    int m_highlightY;
+    int m_highlightTargetX;
+    int m_highlightTargetY;
+    int m_highlightInnerSize;
+    int m_highlightOuterSize;
     float m_tintRed;
     float m_tintGreen;
     float m_tintBlue;
@@ -842,9 +852,12 @@ class CGGlobeTileList {
 public:
     CGGlobeTileList();
     ~CGGlobeTileList();
+    int count() const { return m_count; }
+    CGGRTile *&operator[](int index) __asm__("FUN_092d4900");
 
 private:
-    int m_0[4];
+    int m_count;
+    int m_4[3];
 };
 
 struct SGGlobePixelOffset {
@@ -866,6 +879,8 @@ struct SGGlobePixelRect {
     int operator!=(const SGGlobePixelRect &other) const __asm__("FUN_080bc200");
     void normalize() __asm__("FUN_080bc260");
     SGGlobePixelRect &moveBack(const SGGlobePixelOffset &offset) __asm__("FUN_08d563fc");
+    int right() const { return m_position.x() + m_size.x(); }
+    int bottom() const { return m_position.y() + m_size.y(); }
     void setPosition(const SGGlobePixelOffset &position)
     {
         m_position.m_x = position.x();

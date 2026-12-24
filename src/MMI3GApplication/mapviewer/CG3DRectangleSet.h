@@ -68,6 +68,7 @@ public:
     CG3DRectangleSet(const CG3DRectangleSet &other);
     ~CG3DRectangleSet();
     bool isEmpty() const { return m_count == 0; }
+    const CG3DRectangleList &rectangles() const __asm__("FUN_09312e5e");
     void add(const CG3DRectangle &rectangle);
     void merge(const CG3DRectangle &rectangle);
     void subtract(const CG3DRectangle &rectangle) __asm__("FUN_0931a3b8");

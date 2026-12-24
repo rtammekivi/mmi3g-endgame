@@ -54,12 +54,14 @@ struct SGGRRenderOptions {
 class CGGRInstanceGroupList : public CHBList<CGGRImageInstanceGroup *> {
 public:
     CGGRInstanceGroupList();
+    CGGRInstanceGroupList(int capacity);
     ~CGGRInstanceGroupList() __asm__("FUN_0805f374");
 };
 
 class CGGRInstanceGroups : public CGGRInstanceGroupList {
 public:
     CGGRInstanceGroups() { m_default = 0; }
+    CGGRInstanceGroups(int capacity) : CGGRInstanceGroupList(capacity) { m_default = 0; }
     void swap(CGGRInstanceGroups &other) __asm__("FUN_0842be74");
 };
 
