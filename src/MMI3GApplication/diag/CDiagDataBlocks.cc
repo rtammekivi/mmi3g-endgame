@@ -20,12 +20,12 @@ enum {
 };
 
 CDiagDataBlocks::CDiagDataBlocks(int capacity)
-    : m_blocks(capacity), m_buffers(0), m_size(0), m_data(0), m_48(0), m_52(0), m_56(0), m_58(0)
+    : m_blocks(capacity), m_buffers(0), m_size(0), m_data(0), m_head(0), m_tail(0), m_headSize(0), m_tailSize(0)
 {
 }
 
 CDiagDataBlocks::CDiagDataBlocks(int size, const unsigned char *data)
-    : m_blocks(0), m_buffers(0), m_size(size), m_data(0), m_48(0), m_52(0), m_56(0), m_58(0)
+    : m_blocks(0), m_buffers(0), m_size(size), m_data(0), m_head(0), m_tail(0), m_headSize(0), m_tailSize(0)
 {
     if (data && m_size) {
         m_data = new unsigned char[m_size];
@@ -186,7 +186,7 @@ void CDiagDataBlocks::load(const CDiagParameters *parameters)
 }
 
 CDiagDataBlocks::CDiagDataBlocks(const CDiagParameters *parameters)
-    : m_blocks(0), m_buffers(0), m_size(0), m_data(0), m_48(0), m_52(0), m_56(0), m_58(0)
+    : m_blocks(0), m_buffers(0), m_size(0), m_data(0), m_head(0), m_tail(0), m_headSize(0), m_tailSize(0)
 {
     load(parameters);
 }

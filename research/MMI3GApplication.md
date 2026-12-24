@@ -5820,3 +5820,58 @@ Differences are the number of instructions of the best draft that differ. The fl
   the loop. Ruled out: a named origin, `CScreenPoint()`, compares of the offset's address, the cse/gcse/loop flags.
 - 0931cda8 (`CGGlobeRendererBase::invertCorners`): 35 of 166 lines: r8 and r9 swapped for the addresses of the point and of
   the result, all else equal. Ruled out: float, reference and body constructors of the point, result locals, single flags.
+- `093124fc` (`CG25DRenderer::CG25DRenderer`): 4 of 304 lines, all ahead of the base constructor's call: the firmware makes the
+  zero of the later members in the prologue and loads the images argument in the call's delay slot, ours the other way
+  round. It needs the light vector set by a loop, the corners as float points and the face renderer in a wrapper with a
+  constructor. Ruled out: pointer and int types of the third argument, the zero member inside its neighbours, single flags.
+- `092e3c98` (`CGGlobeRenderer::updateVisibleArea`): 89 of 306 lines from one register: the firmware keeps the zero of the
+  three vectors in fr13 and the far parameter on the stack, ours the reverse, which also puts the lower width in r11. The
+  height is the `else` value of the upper limit and the width is converted ahead of `1.0f - width / total`. Ruled out:
+  vector constructors by value and by reference or with their own zero, a named zero, inline compares, single flags.
+- `092b33a4` (`CGGRTileRenderer`, draws all tiles through `createContext`, `loadBuffers`, `updateLevel` and `draw`): 9 of 286
+  lines, only the schedule of the mask in `if (flags & 1) level = 0;` against the stack arguments, one slot earlier in the
+  firmware. Two loops from one `int last = m_tiles.count() - 1` are needed. Ruled out: `?:`, `&= -!`, inline and bool forms
+  of the test, the mask in the argument, single flags.
+
+## Diagnosis blocks (0x93a5000-0x93affff, `diag/CRBDiag*`)
+
+- `093ad954` (`CRBDiagTable::checkParameters`, 9 lines), `093add54` (`map`, 31) and `093adf4c` (`CRBDiagSelect` if branch,
+  17, with `?:` 11): the firmware keeps `mov #0,r0; cmp/eq #1,r0` for the failed range test, ours threads that jump away.
+  Ruled out: inline int, bool, char and short results, nested ifs, `?:`, `&&` and `||` compared with 1, single flags.
+- `093adc30` (`CRBDiagTable::mapNext`): 11 lines: the firmware loads the zero of two locals into r1 and r2, ours shares one.
+  Ruled out: declaration order, separate assignments, a local for the page.
+- `093ab9cc` (`CRBDiagCollector::collect`): 15 lines: the firmware copies the stacked result parameter into a local slot
+  (frame 12, ours 8) and swaps index and base in the store of the place. Ruled out: reference, pointer, accessor and local
+  forms of the result.
+- `093acd30` (`CRBDiagTimer::Impl::start`): 2 lines: the store of the running flag comes ahead of the literal load. Ruled out:
+  temporaries, the count as an argument, the flag set in a helper.
+- `093a0b68`: the 0 of the last entry is made with `clrt; movt` and stored through a pointer to the entries. Ruled out:
+  `!result`, `end == 0`, comparisons of stored values, pointer, inline, loop and index forms of the fill.
+- `093aef08` (`CRBDiagService::onDispatch`): 17 lines: the firmware loads the callee's address ahead of `mov.l @r9,r4` and fills
+  the slot after each call. Ruled out: value, pointer and reference input, inline getters, locals, frame pointer and cse
+  flags, the switch operand's forms.
+
+## MOST modules (0x9392000-0x93a4800, `nav/mmi_most_*`)
+
+- `0939c578` (progress of the route guidance): 2 lines: the firmware copies the guidance state's address ahead of the test of
+  its short at 8, ours adds 8 to the register itself. Ruled out: inline helper, `?:`, `&&`, `||`, switch, a pointer local.
+- `09394860` (editing a route): 5 lines: the order of the loads of the memory's address and of the spilled trip ahead of the
+  two stores of 434636. Ruled out: locals, unsigned and char trips, an inline setter, a pointer.
+- `09395040` (debug string): 5 lines: the size and target of the `strncpy` of the answer are set up around the load of the
+  order's id. Ruled out: locals, size types, no prototype, an inline copy, swapped statements.
+- `09396264` (`mostSearchPosition`): 157 lines: the firmware keeps the distance in r5, not in a saved register, and does not
+  hoist the station loop's 15 and amount. Ruled out: station helpers, `else`, short and context forms of the step helper.
+- `09396620` (`findPlaceName`): 27 lines: refinement, name and error rotate through r12, r10, r11. Ruled out: copies of the
+  part, an inline text helper, the error declared outside, the order of the `strcmp` operands, loop forms.
+- `09397630` (`mostUpdateDestination`): 3 lines: in the name loop `i * 4` and the context pointer swap r8 and r1. Ruled out:
+  pointer locals, `i + base`, inline accessors, struct and array casts, unsigned and short `i`, while and increment forms.
+- `0939d7d0` (`mostSendPosition`): 42 lines: the zero of the kind and of the street text sits in r10 from the start, apart
+  from `segment = 0`. Ruled out: extra zero variables, declaration orders, pointer, array and struct segments.
+- `093914b4` (`CLwtSpellSearch::open`): 13 lines: only which zero register a store uses (r3 for the shorts and ints, r2 for
+  the text, r13 for the position). Ruled out: field orders, an inline clear, chained stores, short and unsigned positions.
+- `093a2b8c` (`extendWay`): 23 lines: the sum of squares is in the register of `start.y`, the loop's way is copied into r7.
+  Ruled out: `setVector` forms, inline search helpers, id locals, order swaps.
+- `093a277c` (`collectWays`): about 187 lines: the firmware computes `i * 4` anew at each access, keeps the state in r12 and
+  way and direction on the stack. Ruled out: entry pointer, inline read, `continue`, while, switch, a `route` local.
+- `093a23bc` (`findRoundabout`): about 237 lines: the address of the extreme points and the order of the max and min
+  copies. Ruled out: point arrays, struct boxes, a max helper.

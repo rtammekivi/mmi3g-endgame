@@ -7,7 +7,8 @@ typedef struct SMostJob {
     char m_0[28];
     short m_area;
     short m_areas[16];
-    char m_62[18];
+    STmcPosition m_position;
+    int m_hasPosition;
     short m_80;
     int m_84;
     int m_88;

@@ -29,10 +29,10 @@ CGGRTile::~CGGRTile()
         delete job;
         job = next;
     }
-    if (m_128[0])
-        operator delete((void *)m_128[0]);
-    if (m_128[2])
-        operator delete((void *)m_128[2]);
+    if (m_lineVertices)
+        operator delete(m_lineVertices);
+    if (m_firstVertex)
+        operator delete(m_firstVertex);
     delete[] m_indices;
     releaseBuffers();
     delete m_texturedList;

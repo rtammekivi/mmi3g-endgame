@@ -24,27 +24,51 @@ private:
 
 class CG25DHighlight {
 public:
+    CG25DHighlight(int kind);
     ~CG25DHighlight();
     void release() __asm__("FUN_09326840");
 
 private:
-    int m_0[15];
+    int m_0[12];
+};
+
+struct SG25DMatrix {
+    SG25DMatrix();
+    operator const float *() const { return m_values; }
+
+    float m_values[16];
+};
+
+struct SG25DCorner {
+    SG25DCorner() : m_x(0), m_y(0) {}
+    ~SG25DCorner() {}
+
+    float m_x;
+    float m_y;
+};
+
+struct SG25DBufferedRect {
+    SG25DBufferedRect();
+
+    int m_0[3];
+    CGGlobeBufferedRect m_rect;
 };
 
 struct SG25DTarget {
+    SG25DTarget(int kind);
     static int isValid(int isSet, const CGSurfaceQnx *surface) { return isSet && surface->size().width() && surface->size().height(); }
     int hasSurface() const { return isValid(m_surface != 0, m_surface); }
     int isSet() const { return m_surface != 0; }
-    int isValid() const { return isSet() && m_buffer->size().width() && m_buffer->size().height(); }
 
     CG2DOverlayList m_overlays;
     int m_kind;
     CGSurfaceQnx *m_surface;
-    CGSurfaceQnx *m_buffer;
 };
 
 class CG25DRenderer2 : public CGGlobeRendererBase {
 public:
+    CG25DRenderer2(CGImageFactory *factory, CGAGLQnx *graphics, void *images, int unknown, CGSurfaceQnx *device, CGSurfaceQnx *painter,
+        CGSurfaceQnx *listener, const CHBList<int> *configurations, CGSurfaceQnx *owner, int kind);
     virtual ~CG25DRenderer2();
     CG2DOverlay *createOverlay(int x, int y) __asm__("FUN_09307970");
     void addOverlayImage(CGImage *image, const CGSurfaceColor &color, int x, int y, int originX, int originY, int width, int height, int isImage) __asm__("FUN_09308334");
@@ -69,8 +93,18 @@ public:
     void cleanupSurface() __asm__("FUN_09306f20");
 
 private:
-    enum { Offscreen = 2 };
+    enum { Onscreen = 1, Offscreen = 2 };
 
+    CGSurfaceQnx *bufferFor(int kind) const
+    {
+        if (kind == Onscreen) {
+            if (m_target.m_surface)
+                return m_target.m_surface;
+            hbAssertFailed(156, fileCG25DRenderer2);
+        }
+        return m_context.surface();
+    }
+    int hasBuffer() const { return m_target.isSet() && m_buffer->size().width() && m_buffer->size().height(); }
     static int isEmpty(const CScreenSize &size) { return !size.width() || !size.height(); }
 
     CGSurfaceQnx *renderSurface() const
@@ -95,15 +129,17 @@ private:
 
     int m_824;
     CGGlobeSurfaces m_surfaces;
-    SGGlobeWindow m_area;
-    int m_3364[3];
+    CScreenRect m_area;
+    int m_3364;
+    float m_3368;
+    int m_3372;
     int m_skyHeight;
     int m_horizon;
-    float m_perspectiveMatrix[16];
-    float m_projectionMatrix[16];
-    int m_3512;
-    CScreenPoint m_corners[4];
-    int m_3548;
+    SG25DMatrix m_perspectiveMatrix;
+    SG25DMatrix m_projectionMatrix;
+    float m_3512;
+    SG25DCorner m_corners[4];
+    float m_3548;
     float m_skyScale;
     CGGlobeCamera m_camera;
     int m_3832;
@@ -111,12 +147,14 @@ private:
     CG2DGroupMap m_groups;
     int m_3880;
     CG25DHighlight m_highlight;
-    CGGlobeBufferedRect m_bufferedRect;
+    SG25DBufferedRect m_bufferedRect;
     CG2DOverlay *m_overlay;
     SG25DTarget m_target;
+    CGSurfaceQnx *m_buffer;
     CScreenPoint m_viewCenter;
     CScreenRect m_surfaceArea;
     int m_hasSurface;
+    int m_4028;
 };
 
 #endif

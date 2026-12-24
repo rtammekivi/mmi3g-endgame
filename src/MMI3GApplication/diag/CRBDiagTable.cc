@@ -1,0 +1,250 @@
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
+/* asmtree-syms: _ZN12CRBDiagTable9onConnectEiiP15CDiagParameters=0x093ae840 _ZN12CRBDiagTable10onDispatchERK15CRBDiagInputRefPP15CDiagParameters=0x093ae53c _ZN7CHBListIsEixEi=0x0806b67c _ZN7CHBListIsE6appendERKs=0x08064768 _ZN7CHBListIcEixEi=0x08085ef4 _ZN7CHBListIcE6appendERKc=0x08066ae0 _ZN7CHBListIiEixEi=0x0806baf8 _ZN7CHBListIiE6appendERKi=0x0806bec8 */
+#include "CRBDiagTable.h"
+#include "diagConvert.h"
+
+extern const char textIsAvailableNoInput[] __asm__("s_09a2562c");
+extern const char textGetBitsNoInput[] __asm__("s_09a25658");
+extern const char textSetColumnNoParameter[] __asm__("s_09a256d8");
+extern const char textSetRowNoParameter[] __asm__("s_09a25700");
+extern const char textNoFunction[] __asm__("s_09a25728");
+
+int CRBDiagTable::get(CDiagParameters **result)
+{
+    unsigned count;
+    unsigned value;
+    unsigned short page = 0;
+    *result = createParameters(0, 0);
+    while (getCell(&value, 0, page)) {
+        count = 1;
+        if (m_columnCount > 1)
+            getCell(&count, 1, page);
+        for (unsigned short i = 0; i < count; i++)
+            diagAppend(value, 0, result);
+        page++;
+    }
+    return ResultOutput;
+}
+
+int CRBDiagTable::isAvailable(CRBDiagExecInfo *execInfo, CDiagParameters *values, CDiagParameters **result)
+{
+    unsigned last = 0;
+    unsigned first;
+    int page = 0;
+    if (!values || !values->valueCount())
+        return error(3596, textIsAvailableNoInput);
+    unsigned value = values->int32(0);
+    while (getCell(&first, 0, page)) {
+        if (m_columnCount > 1)
+            getCell(&last, 1, page);
+        if (!last) {
+            if (first == value) {
+                *result = values->clone();
+                return ResultOutput;
+            }
+        } else if (first <= value && value <= last) {
+            *result = values->clone();
+            return ResultOutput;
+        }
+        page++;
+    }
+    *result = values->clone();
+    sendOutput(FunctionDenial, m_factory, execInfo, *result);
+    return ResultNone;
+}
+
+int CRBDiagTable::getBits(CDiagParameters *values, CDiagParameters **result)
+{
+    unsigned size;
+    unsigned position;
+    unsigned char shift = 0;
+    int page = 0;
+    unsigned bits = 0;
+    if (!values || !values->valueCount())
+        return error(3599, textGetBitsNoInput);
+    unsigned value = values->int32(0);
+    while (getCell(&position, 0, page)) {
+        size = 1;
+        if (m_columnCount > 1) {
+            getCell(&size, 1, page);
+            if (!size)
+                size = 1;
+        }
+        unsigned mask = 0;
+        for (unsigned short i = 0; i < size; i++)
+            mask = (mask << 1) + 1;
+        bits |= ((value >> position) & mask) << shift;
+        shift += size;
+        page++;
+    }
+    *result = createParameters(0, 0);
+    (*result)->append(bits);
+    return ResultOutput;
+}
+
+int CRBDiagTable::setPosition(CDiagParameters *values, int index, CDiagParameters **result)
+{
+    int from = 0;
+    if (!values)
+        return ResultOutput;
+    short count = values->valueCount();
+    short position;
+    short page;
+    if (isPositionOpen(index)) {
+        if (!count)
+            return ResultNone;
+        position = values->int32(0);
+        page = values->int32(1);
+        from = 2;
+    } else {
+        position = m_positions[index] >> 16;
+        page = m_positions[index];
+    }
+    if (m_cells) {
+        int cell = m_rowCount * m_columnCount * page + position;
+        if (cell < m_cellCount) {
+            int *to = m_cells + cell;
+            *to = values->int32(from);
+        }
+    }
+    *result = values->clone();
+    return ResultOutput;
+}
+
+int CRBDiagTable::setColumn(CDiagParameters *values, int index, CDiagParameters **result)
+{
+    int column;
+    short from = 0;
+    if (!values)
+        return ResultOutput;
+    short count = values->valueCount();
+    if (isColumnOpen(index)) {
+        if (!count)
+            return error(3589, textSetColumnNoParameter);
+        column = (short)values->int32(0);
+        from = 1;
+    } else
+        column = (unsigned char)m_columns[index];
+    short page = 0;
+    for (short i = from; i < count; page++, i++) {
+        if (!m_cells)
+            break;
+        int cell = m_rowCount * m_columnCount * page;
+        if (cell >= m_cellCount)
+            break;
+        int *to = m_cells + (cell + column);
+        *to = values->int32(i);
+    }
+    *result = values->clone();
+    return ResultOutput;
+}
+
+int CRBDiagTable::setRow(CDiagParameters *values, int index, CDiagParameters **result)
+{
+    int row;
+    short from = 0;
+    if (!values)
+        return ResultOutput;
+    short count = values->valueCount();
+    if (isRowOpen(index)) {
+        if (!count)
+            return error(3586, textSetRowNoParameter);
+        row = (short)values->int32(0);
+        from = 1;
+    } else
+        row = m_rows[index];
+    short column = 0;
+    for (short i = from; i < count; column++, i++) {
+        if (!m_cells)
+            break;
+        int cell = m_rowCount * m_columnCount * row + column;
+        if (cell >= m_cellCount)
+            break;
+        int *to = m_cells + cell;
+        *to = values->int32(i);
+    }
+    *result = values->clone();
+    return ResultOutput;
+}
+
+int CRBDiagTable::onDispatch(const CRBDiagInputRef &input, CDiagParameters **result)
+{
+    switch (input->function()) {
+    case FunctionMap: {
+        CRBDiagExecInfo *execInfo = input->execInfo();
+        return map(execInfo, input->values(), result, 0, 0);
+    }
+    case FunctionMapReverse: {
+        CRBDiagExecInfo *execInfo = input->execInfo();
+        return map(execInfo, input->values(), result, 0, 1);
+    }
+    case FunctionMapUnsigned: {
+        CRBDiagExecInfo *execInfo = input->execInfo();
+        return map(execInfo, input->values(), result, 1, 0);
+    }
+    case FunctionMapUnsignedReverse: {
+        CRBDiagExecInfo *execInfo = input->execInfo();
+        return map(execInfo, input->values(), result, 1, 1);
+    }
+    case FunctionIsAvailable: {
+        CDiagParameters *values = input->values();
+        return isAvailable(input->execInfo(), values, result);
+    }
+    case FunctionGet:
+        return get(result);
+    case FunctionGetFirst:
+        return mapFirst(input->execInfo(), result);
+    case FunctionGetNext:
+        return mapNext(input->execInfo(), result, 0);
+    case FunctionIf: {
+        CDiagParameters *values = input->values();
+        return select(input->execInfo(), values, result);
+    }
+    case FunctionGetBits:
+        return getBits(input->values(), result);
+    case FunctionCheckParameters: {
+        CDiagParameters *values = input->values();
+        return checkParameters(input->execInfo(), values, result);
+    }
+    case FunctionCheckText: {
+        CDiagParameters *values = input->values();
+        return checkText(input->execInfo(), values, result);
+    }
+    case FunctionSetRow: {
+        int index = input->channel();
+        return setRow(input->values(), index, result);
+    }
+    case FunctionSetColumn: {
+        int index = input->channel();
+        return setColumn(input->values(), index, result);
+    }
+    case FunctionSetPosition: {
+        int index = input->channel();
+        return setPosition(input->values(), index, result);
+    }
+    default:
+        return error(3585, textNoFunction);
+    }
+}
+
+void CRBDiagTable::onConnect(int function, int index, CDiagParameters *values)
+{
+    if (!values)
+        return;
+    if (function == FunctionSetRow) {
+        short row = values->int32(0);
+        for (short i = m_rows.count(); i <= index; i++)
+            m_rows.append(-1);
+        m_rows[index] = row;
+    } else if (function == FunctionSetColumn) {
+        short column = values->int32(0);
+        for (short i = m_columns.count(); i <= index; i++)
+            m_columns.append(-1);
+        m_columns[index] = column;
+    } else if (function == FunctionSetPosition) {
+        short position = values->int32(0);
+        for (short i = m_positions.count(); i <= index; i++)
+            m_positions.append(0xffff);
+        m_positions[index] = position;
+    }
+}

@@ -24,12 +24,12 @@ void CG25DRenderer2::beginMapDrawing()
 {
     CHBTrace trace(&traceSwitchRenderToMap);
     trace.info(textRenderingTo, m_surfaceArea.x(), m_surfaceArea.y(), m_surfaceArea.right(), m_surfaceArea.bottom());
-    m_context.graphics()->makeCurrent(m_target.m_buffer);
-    m_painter->begin(m_target.m_buffer);
+    m_context.graphics()->makeCurrent(m_buffer);
+    m_painter->begin(m_buffer);
     if (isEmpty(m_surfaceArea.size()))
         hbAssertFailed(552, fileCG25DRenderer2);
     else
-        m_painter->setViewport(m_surfaceArea.x(), m_target.m_buffer->visibleSize().height() - m_surfaceArea.bottom(), m_surfaceArea.size().width(), m_surfaceArea.size().height());
+        m_painter->setViewport(m_surfaceArea.x(), m_buffer->visibleSize().height() - m_surfaceArea.bottom(), m_surfaceArea.size().width(), m_surfaceArea.size().height());
     m_painter->setMatrixMode(GL_PROJECTION);
     m_painter->loadIdentity();
     m_painter->loadMatrix(m_projectionMatrix);

@@ -378,6 +378,8 @@ struct SG3DHeights {
 
 class CG3DRenderer : public CGGlobeRendererBase, public CGGlobeListener {
 public:
+    CG3DRenderer(CGImageFactory *factory, CGAGLQnx *graphics, void *images, int unknown, CGSurfaceQnx *device, CGSurfaceQnx *painter,
+        CGSurfaceQnx *listener, const CHBList<int> *configurations, CGSurfaceQnx *owner);
     virtual ~CG3DRenderer();
     virtual int scroll(const SGGlobeVector &distance);
     virtual void scroll(const SGGlobePoint &distance, float &height) __asm__("FUN_092f5d78");
