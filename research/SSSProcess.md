@@ -214,8 +214,7 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   settled (per band f16, f20, f18, f22, low, high, shift; then all modes, each band's after its table pointer). Left: the places
   of the word stores among them. Tried: 4600 random placements, the two `0x590b2` stores adjacent, the stream stores ahead of the
   last band's modes.
-- Recognition service (`dsrservice/`): `SSDsr_SetId` `080e650c` (2) and `SSDsr_SendEvent2Router` `080e8954` (3): the
-  position of one parameter copy; `DSR_GetErrorMsg` `080ec914` (17); `SSDsr_SetTimer` `080e6698` (16: how the
+- Recognition service (`dsrservice/`): `DSR_GetErrorMsg` `080ec914` (17); `SSDsr_SetTimer` `080e6698` (16: how the
   `call == 0`/`arg == 0` flags combine; `&`, `&&` and `<= 0` forms tried).
 - Recognizer lists, lexicon and signal code (`starrec/`): `080dad0c` (5: the pointer in r0), `08100b60` (8), `08100bbc` (21),
   `08100c18` (23), `08103440` (13), `081040ec` (24), `0810793c` (6), `081079c8` (10), `08107ab0` (18), `081080e4` (11),

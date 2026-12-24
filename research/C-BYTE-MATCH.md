@@ -12210,3 +12210,11 @@ output references are the leading parameters.
   one variable with an earlier call result: `status = f(); if (status != 0) return 4; ... status = p->error;
   if (status != 0) { error = status; ... }`. The call's copy from r0 gives the whole variable the preference
   (SSSProcess `GdmRes_CreateStatic`).
+- **A parameter copied to its saved register only after its null check** (`tst r4,r4; bt; ...; mov r4,r9` where ours
+  has the `mov r4,r9` among the pushes): the original's local copy is its own pseudo and the parameter dies in it. With
+  `struct S *dsr; if (handle == 0) return 0; dsr = handle;` cse puts both in one quantity and keeps the parameter,
+  which then lives across the calls and is copied at entry. `struct S *dsr = 0;` at the declaration makes the copy the
+  canonical register: `make_regs_eqv` prefers the new one when it is first set before the block cse is in or last used
+  after it, and the zero is that earlier set; it is dead and leaves no code. Reload's cse still rewrites the first
+  uses after the copy to the parameter register (`mov r4,r9; add #64,r9; mov r4,r10`) (SSSProcess `SSDsr_SetId`,
+  `SSDsr_SendEvent2Router`).
