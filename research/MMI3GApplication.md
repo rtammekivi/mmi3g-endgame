@@ -2622,11 +2622,13 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `COnOffPresCtrl_ctor.cc`. `COnOffPresCtrl_kombi.cc` still declares its own view of the class; its date/time at
   `+2028`/`+2032` are the header's `date`/`time`, and its `clockActive`/`timeValid`/`dateValid` at `+2040..2048`
   the header's `networkPending`/`networkUp`/`networkReady`.
-- Parked: `088dbebc` (`COnOffPresCtrl` persistence response switch on `0x80000000..5` by key): all but three spots
-  match: the firmware holds `&hwIndex`/`&variant` in r11/r9 (ours r10/r11, reference locals in either order), the
-  production-mode byte in r9 (ours r8), and the `struct stat` slots differ (firmware: mount branch `r14+108`, link loop
-  `r14+36` with the links at `+108`; ours `+36` and `+4`). Branch order, a top-tested `for (;;)` and the `stat`
-  declaration place don't move the slots.
+- Parked: `088dbebc` (`COnOffPresCtrl` persistence response switch on `0x80000000..5` by key): only the `KeyHwInfo` case
+  differs: `&hwIndex`/`&variant` are in r11/r9 in the firmware, r9/r11 in ours, and the `hwIndex` load is one line early.
+  Known shapes: a free function on `self`; `value` set in both the error and the read branch and tested after the join
+  (else `&self->broker` is shared); `if (mode == 0 && ..) {} if (mode != 0 && ..) {}` in sequence; a `CPersistencySysListener *`
+  local before `0903053c`, which returns int; `struct stat` declared for the whole case and again inside the mount branch;
+  `variant` a reference bound first, `dataAt(0)` through a byte local, the high byte as `unsigned short` of a signed char.
+  Ruled out: 2,400 orders and types of those references and locals.
 
 ## Round mmi-r3 (0x846fdd4-0x86dab70, `famr3/`, `tools/famtpl/famr3_*.in`, `tools/genviewlistctor.py`)
 
