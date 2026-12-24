@@ -10888,7 +10888,7 @@ split src/MMI3GApplication/nav/mmi_most_interface.c
 split src/MMI3GApplication/nav/mostDemoMode.c
 split src/MMI3GApplication/nav/mmi_most_via.c
 split src/MMI3GApplication/nav/mostJobLock.c
-09398620 src/MMI3GApplication/nav/mmi_most_swupdate.c .rodata=09a21318
+split src/MMI3GApplication/nav/mmi_most_swupdate.c
 split src/MMI3GApplication/nav/mmi_most_selcrit.c
 split src/MMI3GApplication/nav/mmi_most_route_guidance.c
 split src/MMI3GApplication/nav/countrySide.c
@@ -10901,3 +10901,4 @@ split src/MMI3GApplication/nav/mmi_most_new_trip.c
 split src/MMI3GApplication/nav/mostClearStations.c
 split src/MMI3GApplication/lwt/CLwtSpellSearch_add.cc
 split src/MMI3GApplication/nav/mmi_most_setposition.c
+09398b3c src/MMI3GApplication/nav/mostVersionText.c .rodata=09a21318
