@@ -5635,8 +5635,6 @@ Differences are the number of instructions of the best draft that differ. The fl
   Ruled out: references to the entry or its anchor, result declared after the trace call.
 - `0926da38` (`CGMapStyleHandler::routeTraces`): 17 lines; the class is zero-extended into `r0` before the count is loaded, ours the
   other way round. Ruled out: named type and class, accessors, a `switch`.
-- `09255fde` (`TGeometryPoint` dot product): 2 lines, only the operand order of one `mul.l`. `09255ffe` (its `operator+`): 5 lines,
-  load order. Ruled out: operand orders, temporaries, accessors, flag sets.
 - `09259d64` (`dumpGraphicState`): about 95 of 333 lines, registers of the `CHBTrace::error` pointer and the loops' zero; the
   physical address minus `0xd0000000` is a `sub` in the firmware.
 - `092541f8` (`CLitCharacterStatistics::open`): 3 of 284; `m_block < 0` is `shld -31; tst` without `extu.b` in two places. About

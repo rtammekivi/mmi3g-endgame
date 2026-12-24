@@ -12077,3 +12077,8 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
 - The same base and derived split orders plain stores: the third coordinate of `CGGRLight`'s position is stored behind
   the first two only when x and y are fields of a base (`struct Position : Plane { float m_z; }`). One struct, an array
   or a nested member struct let sched2 move the z store ahead.
+- Two loads feeding one operation in the wrong order while the operation's operands are right (`mov.l @r5,r2;
+  mov.l @r4,r1; mul.l r2,r1`): the first operand is a plain field, the second comes through an inline accessor
+  (`a.m_x * b.x()`). The accessor's load is emitted when it is expanded, the field's only when the operation needs a
+  register. A member function reading its own fields and the other object's accessors gives exactly this
+  (`TGeometryPoint` dot product, `operator+`, `operator==`).

@@ -10284,6 +10284,7 @@ split src/MMI3GApplication/mapviewer/GMapTriangleTools.cc
 split src/MMI3GApplication/mapviewer/GMapGeometryTools_areas.cc
 split src/MMI3GApplication/mapviewer/GMapGeometryTools_points.cc
 split src/MMI3GApplication/mapviewer/GMapGeometryTools_rounding.cc
+split src/MMI3GApplication/mapviewer/TGeometryPoint.cc
 split src/MMI3GApplication/mapviewer/GMapGeometryTools_collect.cc
 split src/MMI3GApplication/mapviewer/GScenerySegmentRegions.cc
 split src/MMI3GApplication/mapviewer/CGSceneryArea_intersection.cc
