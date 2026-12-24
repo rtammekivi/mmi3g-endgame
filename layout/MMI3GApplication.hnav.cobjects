@@ -4827,6 +4827,7 @@ split src/MMI3GApplication/nav/scoutInterpolate.cc
 split src/MMI3GApplication/nav/scoutErrorText.cc
 split src/MMI3GApplication/nav/scoutWaySearch.cc
 split src/MMI3GApplication/nav/findOnlyLink.cc
+split src/MMI3GApplication/xaclib/xacReadPoiData.c
 split src/MMI3GApplication/xaclib/xacReadNameBlock.c
 split src/MMI3GApplication/xaclib/xacReadNameChunk.c
 split src/MMI3GApplication/nav/CTtiFormatter_text.cc
