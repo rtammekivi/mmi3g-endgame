@@ -62,8 +62,15 @@ struct CGDrawObjectMap {
 
 struct CGDrawPoint;
 
+class CGDrawRequest;
+struct CGDrawRequestList;
+class CGDrawJobOwner;
+class CGNameColor;
+struct CGDrawSurfaceStyles;
+
 class CGDrawTileCache {
 public:
+    void setMode(int isActive) __asm__("FUN_092a6230");
     void remove(const CGDrawTilePointer &content, int id, int isRoute, unsigned long long segment, float scale)
         __asm__("FUN_092a9084");
 };
@@ -95,14 +102,15 @@ public:
     virtual void setLine(CGDrawObject *object, int index, int line);
     virtual void movePoint(CGDrawObject *object, int index, const CGDrawPoint &position, int point);
     virtual void v23();
-    virtual void v24();
-    virtual void v25();
+    virtual void render(CGDrawRequest *const *requests, int count, CGDrawJobOwner *owner, int isReady, int frame,
+                        CGDrawJobOwner *target);
+    virtual int updateFrequency(int &frame) const;
     virtual void v26();
     virtual void v27();
     virtual void v28();
     virtual void v29();
     virtual void v30();
-    virtual void v31();
+    virtual void clear(const CGNameColor &color);
     virtual void v32();
     virtual void v33();
     virtual void v34();
@@ -119,13 +127,13 @@ public:
     virtual void v45();
     virtual void v46();
     virtual void v47();
-    virtual void v48();
+    virtual void setStyles(const CGDrawSurfaceStyles *styles);
     virtual void v49();
     virtual void v50();
     virtual void v51();
     virtual void v52();
     virtual void v53();
-    virtual void v54();
+    virtual int renderMode() const;
     virtual void v55();
     virtual void v56();
     virtual void v57();
@@ -133,6 +141,19 @@ public:
     virtual void v59();
     virtual void v60();
     virtual CGDrawTileCache *tileCache() const;
+    virtual void v62();
+    virtual void v63();
+    virtual void v64();
+    virtual void v65();
+    virtual void v66();
+    virtual void v67();
+    virtual void v68();
+    virtual void v69();
+    virtual void v70();
+    virtual void filterVisible(CGDrawRequestList &visible, CGDrawJobOwner *owner, int isReady);
+    virtual int canPreload() const;
+    virtual void v73();
+    virtual CGDrawRequest **prepare(CGDrawRequest *const *requests, int &count);
 };
 
 struct CGDrawPoint {
@@ -330,6 +351,13 @@ struct CGDrawArea {
     int top() const { return m_y; }
     int right() const { return m_x + m_width; }
     int bottom() const { return m_y + m_height; }
+    const CGDrawPoint &corner() const { return *reinterpret_cast<const CGDrawPoint *>(&m_x); }
+    const CGDrawPoint &size() const { return *reinterpret_cast<const CGDrawPoint *>(&m_width); }
+    int contains(const CGDrawPoint &point) const
+    {
+        return corner().m_x <= point.m_x && corner().m_x + size().m_x >= point.m_x && corner().m_y <= point.m_y &&
+               corner().m_y + size().m_y >= point.m_y;
+    }
     CGDrawArea intersected(const CGDrawArea &other) const __asm__("FUN_08cfd3e4");
     int isIntersecting(const CGDrawArea &other) const
     {
@@ -698,10 +726,15 @@ struct CGDrawStreetStyles {
     char m_0[132];
 };
 
+struct CGDrawSurfaceStyles {
+    char m_0[364];
+};
+
 struct CGDrawStyles {
     CGDrawRouteStyle *find(const CGDrawElement &element) const __asm__("FUN_0926da38");
 
-    char m_0[1348];
+    char m_0[984];
+    CGDrawSurfaceStyles m_surfaces;
     CGDrawStreetStyles m_streets;
     CGDrawManeuverStyle m_maneuvers;
 };
@@ -791,15 +824,48 @@ struct CGDrawView {
     float m_scale;
 };
 
+struct CGDrawManeuverList {
+    const SGMapManeuverCircle &operator[](int index) const __asm__("FUN_09281efc");
+    int count() const { return m_count; }
+
+    int m_count;
+    int m_4[7];
+};
+
+struct CGDrawSize {
+    CGDrawSize &operator=(const CGDrawSize &other)
+    {
+        m_width = other.m_width;
+        m_height = other.m_height;
+        return *this;
+    }
+
+    int m_width;
+    int m_height;
+};
+
+struct CGDrawScreen {
+    const CGDrawSize &size() const { return m_size; }
+
+    int m_0[2];
+    CGDrawSize m_size;
+};
+
+struct CGDrawNameOwner;
+class CGDrawProjection;
+
 class CGDrawJobOwner {
 public:
+    void setPois(int pois) __asm__("FUN_09336daa");
     CGDrawObjectQueue &queue() const { return *m_queue; }
     CGDrawObjectMap *objectMap() const { return reinterpret_cast<CGDrawObjectMap *>(m_queue); }
     double scale() const __asm__("FUN_0933575c");
 
     char m_0[112];
     CGDrawView m_view;
-    char m_144[132];
+    char m_144[16];
+    CGDrawScreen m_screen;
+    char m_176[100];
     CGDrawCornerList m_corners;
     char m_280[20];
     int m_loadScale;
@@ -815,17 +881,26 @@ public:
     char m_388[20];
     int m_isCarShown;
     CGDrawObjectPool *m_pool;
-    char m_416[4];
+    CGDrawProjection *m_projection;
     CGDrawStyles *m_styles;
     CGDrawObjectQueue *m_queue;
-    char m_428[88];
+    CGDrawNameOwner *m_nameOwner;
+    int m_frame;
+    char m_436[48];
+    CGDrawManeuverList m_maneuvers;
     int m_hasNewTiles;
-    char m_520[8];
+    int m_isProjected;
+    int m_524;
     int m_isViewChanged;
-    char m_532[52];
+    unsigned m_changes;
+    char m_536[44];
+    int m_hasStreets;
     CGDrawStreetList *m_streets;
     CGDrawObjectList m_objects;
     int m_streetLayers[5];
+    int m_hasTargets;
+    int m_targets[20];
+    int m_isForced;
 };
 
 class CGDrawCamera {
@@ -955,11 +1030,17 @@ public:
 };
 
 struct CGDrawRequestList {
+    CGDrawRequestList();
+    ~CGDrawRequestList();
+    CGDrawRequest *&at(int index) __asm__("FUN_092d4900");
     void insert(int index, int n, CGDrawRequest *const *requests) __asm__("FUN_092d51e0");
     void append(CGDrawRequest *const &request) { insert(m_count, 1, &request); }
     int count() const { return m_count; }
 
     int m_count;
+    int m_capacity;
+    CGDrawRequest **m_data;
+    CGDrawRequest *m_default;
 };
 
 struct CGDrawQuad {
@@ -1012,6 +1093,8 @@ public:
     void generateManeuverTile(const CHBList<SGMapManeuverCircle> &maneuvers) __asm__("FUN_0933a8ec");
     void clearManeuverTile() __asm__("FUN_09339280");
     int generateTrailTile(CGDrawTileObjectsList &tiles, const CGDrawTilePointer &content) __asm__("FUN_0933b7b0");
+    CGDrawRequest **requests(int &count) const __asm__("FUN_09338a50");
+    int execute() __asm__("FUN_0933d650");
     int collectDrawTiles() __asm__("FUN_0933caa4");
     void updateTileList(CGDrawTileObjectsList &tiles) __asm__("FUN_0933b0b0");
     int processTileInfo(CGDrawTileObjectsList &tiles, const CGDrawTilePointer &content, int index)
@@ -1030,7 +1113,7 @@ public:
 private:
     int m_0[9];
     CGDrawJobOwner *m_owner;
-    int m_40[2];
+    CGDrawSize m_size;
     int m_pendingLine;
     int m_readyLine;
     int m_selectedLine;
