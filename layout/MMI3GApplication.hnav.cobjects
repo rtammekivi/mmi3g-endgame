@@ -11216,3 +11216,4 @@ split src/MMI3GApplication/mapviewer/CGRouteData_layers.cc
 split src/MMI3GApplication/mapviewer/CGRouteData_log.cc
 split src/MMI3GApplication/mapviewer/CGTmcData_collectMessages.cc
 split src/MMI3GApplication/mapviewer/CGTmcData_findRoads.cc
+split src/MMI3GApplication/mapviewer/CGRouteData_overviewBox.cc

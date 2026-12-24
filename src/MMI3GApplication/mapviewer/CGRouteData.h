@@ -140,16 +140,39 @@ struct CGRouteMapPoint {
     int m_y;
 };
 
+struct CGRouteExtent {
+    CGRouteExtent(int width, int height) : m_width(width), m_height(height) {}
+    CGRouteExtent(const CGRouteExtent &other) : m_width(other.m_width), m_height(other.m_height) {}
+
+    int m_width;
+    int m_height;
+};
+
+struct CGRouteRect {
+    CGRouteRect();
+    CGRouteRect(const CGRouteMapPoint &origin, const CGRouteExtent &size);
+
+    CGRouteMapPoint m_origin;
+    CGRouteExtent m_size;
+};
+
 extern const int maxRouteCoordinate __asm__("d_098336f0");
 
 class CGRouteBox {
 public:
+    CGRouteBox();
     virtual ~CGRouteBox();
     void add(const CGRouteMapPoint &point) __asm__("FUN_09267e54");
     int isValid() const
     {
         return maxRouteCoordinate > m_minX && maxRouteCoordinate > m_minY && -maxRouteCoordinate < m_maxX &&
                -maxRouteCoordinate < m_maxY;
+    }
+    CGRouteRect rect() const
+    {
+        if (isValid())
+            return CGRouteRect(CGRouteMapPoint(m_minX, m_minY), CGRouteExtent(m_maxX - m_minX, m_maxY - m_minY));
+        return CGRouteRect();
     }
     int minX() const { return m_minX; }
     int minY() const { return m_minY; }
@@ -251,6 +274,7 @@ struct CGRouteEntry {
     CGRouteEntry();
     int isReady() const { return m_accessor && !m_accessor->isEmpty(); }
     int hasPoints() const { return m_accessor && m_accessor->count(); }
+    int isCurrent() const { return m_length == 1 || m_length == 4; }
 
     int m_id;
     unsigned long long m_segment;
@@ -554,6 +578,8 @@ class CGRouteMap {
 public:
     char m_0[732];
     CGRouteProvider *m_provider;
+    char m_736[39040];
+    CGRouteCar m_car;
 };
 
 class CGRouteTileLayer {
@@ -621,6 +647,7 @@ public:
     int projectPosition(CGRouteCursor &cursor, double distance) __asm__("FUN_09342864");
     void boundingBoxFromCar(CGRouteBox &box, const CGRouteCar &car, unsigned last, CGRouteAccessor *accessor) const
         __asm__("FUN_09342104");
+    CGRouteRect overviewBox(bool isFromCar) __asm__("FUN_09343a8c");
     void collectTargetFlags() __asm__("FUN_09345120");
     void resetSettings() __asm__("FUN_0934493c");
     void processEvent(const CGRouteEvent *event) __asm__("FUN_09346400");
