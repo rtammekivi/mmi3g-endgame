@@ -12034,3 +12034,7 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
   member-wise copy constructor, `m_data` and `m_default` in the template: the copy constructors of the scalar lists
   (`char`, `short`, `float`, `double`) match only that way (`hb/listCopyCtorScalars.cc`). A store through a pointer
   (`*place = v`) keeps the load in place too, but then also orders the store behind every other store.
+- A chain of tests whose result register is zeroed at the top (`mov #0,r0` in the entry block, `movt r0` at the end) and
+  keeps `r0` while an operand goes to a callee-saved register: one `if (!(a > b)) return false;` per test and the last
+  compare as the return value. `a && b && c && d` and a result variable set in a nested `if` give the result the
+  callee-saved register (`SNavTreeArea::overlaps`).
