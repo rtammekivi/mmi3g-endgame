@@ -12018,3 +12018,7 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
   critical path, so sched2 ranks the constant of such a store above the load of the call address (`tmcChannelIdOf`).
 - **A result that seems to reuse a register "known to be zero"**: read the delay slot of the test before it. `bf.s end;
   mov #1,r0` sets the value on both paths, so the default result is that constant (`return 1` then `result = 1`).
+- **`mov #63,r2; and r3,r2` where ours has `mov r3,r0; and #63,r0`**: the result's pseudo is not free to take `r0`. A fresh
+  local used only by the `and` prefers `R0_REGS`; a variable that already lives elsewhere does not. Here the loop counter
+  of the scan above is reused as the index (`i = id & 63;`), so it keeps the counter's register and reload loads the
+  mask (`tmcSetChannelName`). The same shows when the value is set ahead of a `return -3` test (conflict with `r0`).
