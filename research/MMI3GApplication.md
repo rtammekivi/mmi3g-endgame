@@ -6050,3 +6050,10 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   rectangle and the point array (which starts at the freed size argument) have `r8` and `r9` swapped, and the second `float` of a corner
   goes through `fr2` instead of `fr1`. Ruled out: `right()`/`bottom()` against sums, named insets, size and position, reference
   aliases, a point class with and without a base, assignment helpers and a placement `new` for the corner.
+- `092faa84` (`CG3DRenderer::makeDrawArraysFromSoar`, the vertices of a terrain tile): 183 lines, 1480 against 1464 bytes. All
+  calls, constants and conditions are there; the texture rectangle and the vertex area are one type (one constructor
+  address, `092e54c8`, kept in `r11`). Open: the firmware has the pixel rectangle at 44, its two offsets at 60 and 68 and the
+  area at 76, and forms `&m_heights` only after the last constructor. Temporaries in the call give the slots but form
+  `&m_heights` early and spill the grid pointer; named offsets give the registers but put the rectangle at 60. The remainder
+  of the column is taken from a copy, and the first tests have no `extu.b`. Ruled out: `const` references to the temporaries,
+  the call inside an inline member, helpers for the remainder, the order of the tests.
