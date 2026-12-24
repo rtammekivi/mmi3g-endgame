@@ -12270,3 +12270,7 @@ the field (`CGMapJVView::loadDemo`).
 
 `mov #-1,r1` ahead of the arguments of an inlined helper and then used by its `negc` for `x != 0`: the helper has a parameter that is
 passed -1 (a filter with "all" as -1); the tests on it fold away.
+
+Pairs of floats stored to a stack array in source order, constants not hoisted: the pairs are arrays (`float t[4][2]`, or a point
+class holding `float m_coordinates[2]`); struct fields let sched2 move the stores. A loop counter in a different register per
+branch was declared once in each branch (`CG3dJVSymbolicFork::drawTunnel`).

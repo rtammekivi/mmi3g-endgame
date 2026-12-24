@@ -313,6 +313,13 @@ public:
     int m_e0[2];
 };
 
+struct CGMapJVTunnelStyle {
+    int m_color;
+    int m_shadeColor;
+    unsigned m_height;
+    int m_c;
+};
+
 class CGMapSymbolicJVStyleDB : public CGMapStyleDB {
 public:
     CGMapSymbolicJVStyleDB(CGMapStyleProvider *provider, const char *name, int client);
@@ -364,6 +371,15 @@ public:
     const CGLineColor &lineColor() const { return m_lineColor; }
     const CGLineColor &stippleColor() const { return m_stippleColor; }
     float stippleWidth() const { return m_stippleWidth; }
+    void getTunnelColor(CGLineColor *color) const __asm__("FUN_080bf7e4");
+    void getTunnelShadeColor(CGLineColor *color) const __asm__("FUN_080bf81c");
+    float tunnelHeight() const
+    {
+        if (m_tunnels && m_tunnels[m_viewport].m_height)
+            return static_cast<double>(m_tunnels[m_viewport].m_height >> 16);
+        return 0.0f;
+    }
+    int tunnelTexture() const { return m_tunnelTexture; }
     unsigned short configurationIndex(unsigned from, unsigned maneuver, unsigned state, unsigned short distance) const
         __asm__("FUN_080bf088");
     void getTransformation(CGMapJVTransformation *transformation, unsigned short index, unsigned type, int mode) const
@@ -403,9 +419,9 @@ public:
     unsigned short m_animationInterval;
     int m_1e4;
     int m_1e8;
-    int m_1ec;
+    const CGMapJVTunnelStyle *m_tunnels;
     int m_1f0;
-    int m_1f4;
+    int m_tunnelTexture;
 };
 
 class CGLContext;

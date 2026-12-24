@@ -41,6 +41,12 @@ public:
     void setCurve(const CG3dVertex *points, unsigned short first, unsigned short amount) __asm__("FUN_080c4a94");
     void setCurves(const CG3dVertex *points, unsigned short amount) __asm__("FUN_080c4bac");
     float direction(int index) const { return m_directions[index]; }
+    unsigned short amount() const { return m_amount; }
+    void getVertex(unsigned short index, CG3dVertex *vertex) const
+    {
+        if ((index < m_amount && vertex) != 0)
+            *vertex = m_vertices[index];
+    }
     void draw(float offset, const CGLineStipple *stipple) __asm__("FUN_080c5704");
 
 private:
@@ -51,6 +57,11 @@ private:
 };
 
 struct CG3dPoint2 {
+    void set(float x, float y)
+    {
+        m_coordinates[0] = x;
+        m_coordinates[1] = y;
+    }
     void fill(float value) { m_coordinates[0] = m_coordinates[1] = value; }
     float at(int index) const __asm__("FUN_080cd56c");
     float &at(int index) __asm__("FUN_080cd5b0");

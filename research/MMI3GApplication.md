@@ -5959,3 +5959,8 @@ centre coordinates are locals and the first argument is `int isActive; if (m_isA
   without a branch between them. Ruled out: `scene` at the top of the loop, declared outside it or stepped as a pointer,
   helpers and accessors by value, reference or index for either test, flags between the two tests.
   Draft: `out/drafts/CGMapJVView_messages.cc`.
+- `080c8800` (`CG3dJVSymbolicDoubleExit::drawTunnel`), same 779 instructions, 6 lines differ: after
+  `points[1].m_coordinates[0] -= offset` the firmware loads `color.m_red` before the store to `points[1]` and `m_blue`
+  before `m_green`, ours after the store: sched2 sees a dependency of the load on the store. Ruled out: colour helpers by
+  pointer or reference, float arrays for the colours, other forms of the subtraction, move helpers.
+  Draft: `out/drafts/CG3dJVSymbolicDoubleExit_drawTunnel.cc`.
