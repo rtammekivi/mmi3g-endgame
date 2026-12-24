@@ -12109,3 +12109,8 @@ An argument that the firmware evaluates ahead of `add #-8,r15` is a local of the
   not taken, as are a `return` of a constant other than 0 and 1, a negative `return`, `goto` and `continue`. Here the block
   behind the skipped one starts with `isExternal(...)`; declared `pure` the call no longer counts and the slot is filled from
   the target. `__builtin_expect` on the test tells first whether it is the prediction (`CRBDiagIOSub::Impl::set`).
+- A result variable and a parameter swapped between two saved registers while the result's `mov #0` is in the prologue in both:
+  the place of the result's declaration among the statements before its first use decides, here behind the trace call that
+  uses the other parameter (`trace.info(format, index); CGMapNameIcon *result = 0;`). Try every position; a wrapper inline
+  around the call that sets the result (`icon(key)` against `m_images->m_cache.find(...)`) hides the effect
+  (`CGMapStyleHandler::carsorIcon`).

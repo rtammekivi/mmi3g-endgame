@@ -5646,8 +5646,6 @@ Differences are the number of instructions of the best draft that differ. The fl
   first = last = field`, then eight nested loops, the outer one on `firstClass` itself; the single rule call (`mask & 63 == 63`) is the
   `else` branch. The firmware stores `m_count - 1` at once, ours keeps it in `r9`, which shifts the constants from `r1`/`r2`. Ruled
   out: assignment orders, one declaration list, `rule` as a reference or bit-fields.
-- `0926d990` (`CGMapStyleHandler::carsorIcon`): 6 lines, `anchor` and the result swap `r10`/`r11`, and the clamped index is copied.
-  Ruled out: references to the entry or its anchor, result declared after the trace call.
 - `0926da38` (`CGMapStyleHandler::routeTraces`): 17 lines; the class is zero-extended into `r0` before the count is loaded, ours the
   other way round. Ruled out: named type and class, accessors, a `switch`.
 - `09259d64` (`dumpGraphicState`): about 95 of 333 lines, registers of the `CHBTrace::error` pointer and the loops' zero; the
