@@ -11646,3 +11646,7 @@ same offset in one flat struct is loaded through r0.
 - **Stores through one walking register (`add #80,r1`, `add #-12,r1`, `add #4,r1`) that visit the slots in another
   order**: the slots of address-taken locals follow the order in which their addresses are first passed, the stores
   the order of the declarations; swap the declarations, not the calls (`SPMMatch_WriteSML`).
+- **A store of -1 (or another enumerator) that no order of the statements puts in its place among `int` stores**: the
+  field is an `enum` with a negative member. Such an enum is signed and keeps an alias set of its own, so the store
+  does not depend on the `int` stores around it and sched2 moves it freely; an `int` field stays in source order
+  (`STTS_Release`, `enum SttsType`).

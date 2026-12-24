@@ -1150,6 +1150,7 @@
 080dd1c8 src/SSSProcess/stts/STTS_FreeVoice.c
 080dd264 src/SSSProcess/STTS_1908.c
 080dd2a4 src/SSSProcess/stts/STTS_Reset.c
+080dd3bc src/SSSProcess/stts/STTS_Release.c
 080dd594 src/SSSProcess/STTS_1911.c
 080dd5cc src/SSSProcess/stts/STTS_FreeEngine.c
 080dd6ac src/SSSProcess/stts/STTS_CreateEngine.c
