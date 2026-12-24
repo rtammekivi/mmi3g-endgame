@@ -18,7 +18,7 @@ struct CGRouteSettings {
     CGRouteSettings(const CGRouteSettings &other);
     ~CGRouteSettings();
     void operator=(const CGRouteSettings &other) __asm__("FUN_09341ba0");
-    void assign(const CGRouteSettings &other) __asm__("FUN_09341404");
+    CGRouteSettings &assign(const CGRouteSettings &other) __asm__("FUN_09341404");
     void clearStyles() __asm__("FUN_09341774");
     int isUsed() const { return ((CGRouteSettingState *)m_setting)->m_isUsed; }
     void clearSelection() __asm__("FUN_09341ab0");
@@ -198,6 +198,10 @@ struct CGRouteEntryList {
     CGRouteEntry &at(int index) __asm__("FUN_093426c8");
     void insert(int index, int n, const CGRouteEntry *entries) __asm__("FUN_093453a0");
     void append(const CGRouteEntry &entry) { insert(m_count, 1, &entry); }
+    void operator=(const CGRouteEntryList &other) __asm__("FUN_09342f4c");
+    void squeeze() __asm__("FUN_09344460");
+    void resize(int n, const CGRouteEntry &fill) __asm__("FUN_09344600");
+    void clear() { resize(0, CGRouteEntry()); }
     int count() const { return m_count; }
 
     int m_count;
@@ -332,6 +336,9 @@ struct CGRouteTrafficRange {
 };
 
 struct CGRouteTrafficEntry {
+    CGRouteTrafficEntry();
+    CGRouteTrafficEntry(CGRouteEntry *entry);
+
     CGRouteEntry *m_entry;
     CGRouteSettings m_settings;
     CGRouteTrafficRange m_range;
@@ -342,6 +349,10 @@ struct CGRouteTrafficEntries {
     ~CGRouteTrafficEntries();
     CGRouteTrafficEntry &at(int index) __asm__("FUN_09342fa4");
     CGRouteTrafficEntry &entryAt(int index) __asm__("FUN_093438a0");
+    void reserve(int n) __asm__("FUN_0934476c");
+    void resize(int n, const CGRouteTrafficEntry &fill) __asm__("FUN_0934483c");
+    void insert(int index, int n, const CGRouteTrafficEntry *entries) __asm__("FUN_09345668");
+    void append(const CGRouteTrafficEntry &entry) { insert(m_count, 1, &entry); }
     int count() const { return m_count; }
 
     int m_count;
@@ -367,6 +378,10 @@ struct CGRoutePointers {
     void init() __asm__("FUN_0805f2ec");
     ~CGRoutePointers();
     CGRouteEntry *&at(int index) __asm__("FUN_0805f3e4");
+    void reserve(int n) __asm__("FUN_08077440");
+    void resize(int n, CGRouteEntry *const &fill) __asm__("FUN_080774b0");
+    void insert(int index, int n, CGRouteEntry *const *entries) __asm__("FUN_0805f480");
+    void append(CGRouteEntry *const &entry) { insert(m_count, 1, &entry); }
     int count() const { return m_count; }
 
     int m_count;
@@ -429,6 +444,18 @@ struct CGRouteReceived {
     int m_isEmpty;
 };
 
+class CGMapLayer;
+
+struct CGRouteLayers {
+    CGMapLayer *&at(int index) __asm__("FUN_0807193c");
+    int count() const { return m_count; }
+
+    int m_count;
+    int m_capacity;
+    CGMapLayer **m_data;
+    CGMapLayer *m_default;
+};
+
 class CGRouteJobs {
 public:
     void cancel(CGRouteAccessor *accessor) __asm__("FUN_08c83e8c");
@@ -439,6 +466,8 @@ public:
 
     int m_0[1055];
     CGRouteReceived m_received;
+    int m_4280[4];
+    CGRouteLayers m_layers;
 };
 
 class CGRouteListener {
@@ -459,8 +488,14 @@ class CGRouteTileLayer {
 public:
     int isEmpty() const { return m_id == ~0ull; }
 
-private:
-    int m_0[33];
+    int m_0;
+    int m_layerId;
+    int m_8;
+    int m_area[4];
+    int m_28[19];
+    int m_length;
+    CGRoutePlace m_place;
+    int m_state;
     unsigned long long m_id;
 };
 
@@ -499,6 +534,7 @@ public:
     void requestNext() __asm__("FUN_093461e4");
     CGRouteTileLayer *toRouteTileLayer(CGMapLayer *layer) const __asm__("FUN_09341fb8");
     void routesReady() __asm__("FUN_09341f34");
+    void routeRemoved(CGRoutePlace place, int state) __asm__("FUN_0934205c");
     void routeAdded(int length, CGRoutePlace place, int state) __asm__("FUN_09341fa0");
     CGRouteMapPoint destination(CGRouteAccessor *accessor) const __asm__("FUN_09341e64");
     CGRouteSettings settingsOf(const CGRoutePlace &place) __asm__("FUN_09345570");
