@@ -71,6 +71,7 @@ private:
 struct CGTmcTileMap {
     CGTmcTileMap();
     ~CGTmcTileMap();
+    int remove(const CGTmcTileUse &use) __asm__("FUN_0934e454");
 
     int m_0[12];
 };
@@ -176,6 +177,7 @@ public:
     virtual void onWindow2();
     virtual void onWindow3();
     virtual void onWindow4();
+    void addMRU(CGTmcTileUse use) __asm__("FUN_0935133c");
     void updateMRU(CGTmcTileUse use) __asm__("FUN_0934c4d0");
     bool isSelected(int id) const __asm__("FUN_0934ae88");
     void setSelection(const CGTmcIdList &ids) __asm__("FUN_0934da60");
