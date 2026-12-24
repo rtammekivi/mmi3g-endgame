@@ -394,6 +394,7 @@ object hgfloatadd .text 00041d14 00041e54
 object hgfloatmul .text 00041e54 00041ed0
 object hgfloatmuladd .text 00041ed0 00042074
 object hgfloatsquare .text 00042074 00042190
+object hgwidetofloat .text 00042190 0004229c
 object hgunittobyte .text 0004229c 000422f8
 object hgfloattofixed .text 000422f8 00042358
 object hgfloattowide .text 00042358 00042440
