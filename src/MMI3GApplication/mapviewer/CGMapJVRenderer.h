@@ -138,12 +138,15 @@ public:
     virtual void frameFinished() = 0;
 };
 
+struct CGSignPostText;
+
 class CGManeuverAppearance {
 public:
     CGManeuverAppearance();
     ~CGManeuverAppearance();
     CGManeuverAppearance &operator=(const CGManeuverAppearance &other) __asm__("FUN_08341458");
     int count() const __asm__("FUN_08340e40");
+    CGManeuverAppearance &append(const CGSignPostText &text) __asm__("FUN_08341788");
 
     int m_0[5];
     unsigned short m_maneuver;
@@ -310,6 +313,13 @@ public:
     int m_e0[2];
 };
 
+struct CGMapJVTunnelStyle {
+    int m_color;
+    int m_shadeColor;
+    unsigned m_height;
+    int m_c;
+};
+
 class CGMapSymbolicJVStyleDB : public CGMapStyleDB {
 public:
     CGMapSymbolicJVStyleDB(CGMapStyleProvider *provider, const char *name, int client);
@@ -361,6 +371,15 @@ public:
     const CGLineColor &lineColor() const { return m_lineColor; }
     const CGLineColor &stippleColor() const { return m_stippleColor; }
     float stippleWidth() const { return m_stippleWidth; }
+    void getTunnelColor(CGLineColor *color) const __asm__("FUN_080bf7e4");
+    void getTunnelShadeColor(CGLineColor *color) const __asm__("FUN_080bf81c");
+    float tunnelHeight() const
+    {
+        if (m_tunnels && m_tunnels[m_viewport].m_height)
+            return static_cast<double>(m_tunnels[m_viewport].m_height >> 16);
+        return 0.0f;
+    }
+    int tunnelTexture() const { return m_tunnelTexture; }
     unsigned short configurationIndex(unsigned from, unsigned maneuver, unsigned state, unsigned short distance) const
         __asm__("FUN_080bf088");
     void getTransformation(CGMapJVTransformation *transformation, unsigned short index, unsigned type, int mode) const
@@ -400,9 +419,9 @@ public:
     unsigned short m_animationInterval;
     int m_1e4;
     int m_1e8;
-    int m_1ec;
+    const CGMapJVTunnelStyle *m_tunnels;
     int m_1f0;
-    int m_1f4;
+    int m_tunnelTexture;
 };
 
 class CGLContext;
@@ -667,7 +686,7 @@ public:
     virtual void setWindowClient(CGMapWindowClient *client);
     virtual void setText(const CHBString &text) __asm__("FUN_080bdea4");
     virtual void setTile(CG3dJVScene *scene, const CGManeuverTile *tile, unsigned short id) __asm__("FUN_080be39c");
-    virtual void setCamera();
+    virtual void setLanes(const CHBList<CGLaneData> &lanes);
     virtual void setRotation(int axis, float angle) __asm__("FUN_080bdd78");
     virtual void setScale(float scale) __asm__("FUN_080bdd30");
     virtual void setTranslation(float x, float y, float z) __asm__("FUN_080bdce0");

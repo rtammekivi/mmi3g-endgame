@@ -3,9 +3,11 @@
 
 #pragma interface
 
+#include "CHBList.h"
 #include "CHBString.h"
 
 class CGImage;
+struct CGLaneData;
 class CGManeuverAppearance;
 struct CGManeuverTile;
 
@@ -35,7 +37,7 @@ public:
     virtual void setWindowClient(CGMapWindowClient *client) = 0;
     virtual void setText(const CHBString &text) = 0;
     virtual void setTile(CG3dJVScene *scene, const CGManeuverTile *tile, unsigned short id) = 0;
-    virtual void setCamera() = 0;
+    virtual void setLanes(const CHBList<CGLaneData> &lanes) = 0;
     virtual void setRotation(int axis, float angle) = 0;
     virtual void setScale(float scale) = 0;
     virtual void setTranslation(float x, float y, float z) = 0;

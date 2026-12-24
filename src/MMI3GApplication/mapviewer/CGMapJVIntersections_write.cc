@@ -23,7 +23,6 @@ extern const char s_plotName[] __asm__("s_09839c28");
 extern const char s_plotPath[] __asm__("s_09839c30");
 extern const char s_corner[] __asm__("s_09839c3c");
 
-void writeManeuvers(const CGManeuverRequests *maneuvers, int maneuver, FILE *file, int amount) __asm__("FUN_08d56f94");
 void writeTileData(const CGTileData *data, FILE *file) __asm__("FUN_08d56084");
 void plotTile(const CGManeuverTile *tile, FILE *file, int isAppended) __asm__("FUN_08d57f54");
 int convertPosition(int from, int x, int y, int to, int *longitude, int *latitude) __asm__("FUN_08ca85c4");
@@ -51,7 +50,7 @@ void CGMapJVIntersections::write(int maneuver, const CGTileData *data, const CHB
         if (data) {
             FILE *file = fopen(name, s_writeMode);
             if (file) {
-                writeManeuvers(&m_requests, maneuver, file, tile->m_maneuverAmount);
+                m_requests.write(maneuver, file, tile->m_maneuverAmount);
                 writeTileData(data, file);
                 const int hasFlags = flags && flagAmount;
                 if (hasFlags) {

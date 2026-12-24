@@ -12560,3 +12560,65 @@ field loaded for the test or stored just before it: reorg moves nothing across a
   r6; `available &= enabled` passes nothing on (the two conflict), but a new variable `mask = available & enabled`
   takes r5 and gives `enabled` r6 (`CGCityModelRendererBase::detailLevel`). The `.greg` dump lists them (`188
   preferences: 5 6`); an operand swap alone does not help.
+Two local tables copied with `memcpy` from `.rodata`, where ours spills or keeps another variable than the original: write them as
+initialised local arrays (`SRow rows[] = {{...}};`) instead of a copy of an `extern` struct, and try `const` on each of them on its
+own. A `const` array's address stays in one register from the copy to its loop, a plain one's is formed again or taken over by
+the loop. The strings behind the tables in `.rodata` then belong to the file too (`handleDefaultBufferValue`).
+
+An `==` test on a byte written through an inline `isEqual(const int, const int)` helper predicts the branch the other way round
+from the plain comparison and keeps `a == 255 || a == 0` as two branches. A single delay slot filled from the wrong side, or one
+`movt`/`or` too many in such a chain, is settled by it.
+
+Constant error returns of an inlined function that all branch to one `cmp/pl` (ours threads them past it): the caller tests the
+result through a helper too (`if (isPositive(status))` with `return value > 0;`).
+
+`mov.w #196,r1; mov.l base,r0; mov.l @(r0,r1),r1` for one member of a global struct, where ours loads the address of the member:
+the global is declared `const`.
+
+`movt r1; tst; movt r2; and r2,r1; tst r1,r1` for `x == 0 && y == 0`: both through `isEqual` joined by `&`, in a helper that
+returns 1 from the inner `if` and 0 behind it.
+
+Loops of one function that share `r8` and `r10` for the counter and the sum have these variables at the top of the function; one
+that sits elsewhere in one of the loops only is declared in its block. Moving every variable to the top is as wrong as none
+(`tmcSelectSources`).
+
+A member loaded for a `switch` and loaded again straight into the argument register of the `default` arm's call, where ours keeps
+the first value: the accessor returns a reference (`const unsigned &id() const`), so the argument is read through a plain pointer
+and expands into the hard register, which gcse leaves alone.
+
+`mov.w #568,r8; mov.l @(r0,r1),r1; cmp/eq #2,r0; bf.s; add r2,r8`, the address of a member formed around the test of another one:
+the state is read into a local first and the reference bound after it, both ahead of the `if`.
+
+An address expression (`this + K`) that ours keeps from an earlier computation in a stack slot and the firmware computes again: a
+value between the two came through a checked accessor (`tile.maneuver(0)`, `index > 1 ? 0 : m_maneuvers[index]`), not from
+the field (`CGMapJVView::loadDemo`).
+
+`mov #-1,r1` ahead of the arguments of an inlined helper and then used by its `negc` for `x != 0`: the helper has a parameter that is
+passed -1 (a filter with "all" as -1); the tests on it fold away.
+
+Pairs of floats stored to a stack array in source order, constants not hoisted: the pairs are arrays (`float t[4][2]`, or a point
+class holding `float m_coordinates[2]`); struct fields let sched2 move the stores. A loop counter in a different register per
+branch was declared once in each branch (`CG3dJVSymbolicFork::drawTunnel`).
+
+A temporary's address is kept in a register across the arguments of its call where the firmware stores to its slot directly and
+forms the address again after the arguments: the object is a named local (`CGnTraceMessage message(context); message.print(...)`),
+not a temporary with a chained call. A member read again after `strlen`: `strlen` was not the builtin, so declare it under
+another name (`CGHydraServer::CGHydraServer`).
+
+A long constructor forms `this + K` and its zero anew from some member on, and `-fno-cse-skip-blocks` gets close: that member's
+constructor got a copy of `this` (`m_timer(self(this))` with an inline returning its argument). The conversion to the listener
+base has a null test, deleted later, whose label ends the cse block. Move such conversions over the member list until the zeros
+split at the right members (`CSPHNavAudiNG3Impl::CSPHNavAudiNG3Impl`).
+Base pointers shifted by one register with one spilled differently: global-alloc evicts whole registers from local-alloc
+(`find_reg`, r13 first, only while no global holds them), and the evicted pseudos get another turn in priority order. Which
+register goes depends on what a global of a later block could take; a setter with a `const int &` parameter instead of `int`
+(`setState(const int &state)`) changed that and nothing else.
+
+A pool address `this + K` formed before a pointer test where the firmware forms it after: the test sits in the inline that knows
+the object, not in the member's method (`if (vertex) m_line.getVertex(0, vertex);`). A float product written as three `*=`
+statements keeps its register, one long product goes through a copy (`CG3dJVSymbolicTripleExit::draw`).
+
+A stack parameter the firmware loads in the prologue and then keeps in a frame slot of its own, where ours reads its home slot: the
+parameter is `T *const`. The same field of an array element reached twice through one precomputed pointer, where ours adds an offset
+to the element's address again: the coordinates are written out (`m_arrow[3].m_coordinates[0] = ...`), without a helper that takes
+the elements by reference (`CG3dJVSymbolicTripleExit::calculate`).

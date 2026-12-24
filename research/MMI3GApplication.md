@@ -1410,7 +1410,7 @@ Parked:
 
 - Matched: `eng/CEngBt43C.cc` (`088fe174` key dispatcher: `else if (int c = k == 1 || k == 16)` gives `movt/or/tst` without `extu.b`; `|` of bools and an inline helper do not), `usb/CUsb43A.cc` (`089c0054` descriptor trace: an empty `asm volatile` use of `p` at the end keeps it live and stops `mov.b @r8+` auto-increment on the 60/61/62 reads).
 - Parked (near): `0890f9c8` (CEngBt26D class constructor, only the tail differs: firmware stores byte 124 first with the loop's zero register `r2`, ours gets a fresh `mov #0,r1` there, and places the `mov.w` offset load differently; stores after the `i < 5` zero loop).
-- Not tried beyond reading (all large): `089015a8` (two 12-byte table copies into a 0x160 frame), the rest of the 600+ instruction list.
+- Not tried beyond reading (all large): the rest of the 600+ instruction list.
 ## Round mmi-av44 (0x8600000-0x8610000, 0x89b0000-0x89c0000 untried)
 
 - Matched (`av44/AV44A.cc C D`, 3): `089bbca0` (nested count loop written with gotos, `goto test; top: ...; j++; test: if (j < *(int *)l) goto top;`, gives the firmware's jump into the bottom test instead of a copied header; the found arm leaves through `goto next_i`), `089bfb0c` (a by-value 8-byte struct returned in r2 needs a user destructor (`~T() {}`) to be returned in memory, and a user `operator=` with two member stores avoids the `memcpy` block move; `*(T *)(p) = m->add(new K(..))` evaluates the destination address before the `new`; `operator new(unsigned) throw()` gives the null test; the two identical arms are written out), `089bb788` (copy-constructed list loop: `int *d = &l[i]; *d = idx(l[i]);`, `int *e = &l[i++]; c = 3;`, vptr read into a local before the value store in each arm with `char *o = self + 0x88` per arm).
@@ -2891,6 +2891,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     differ, the original has `mov r8,r5` before the `jsr` and the map load in the slot, ours the reverse (33 lines).
     Ruled out: other initialiser orders and sets, `int` keys, named strings, a map reference, inner blocks, strict
     aliasing, `-fno-gcse`, `-fno-regmove`, `-frename-registers` and the cse flags.
+    In sched2 the move and the load have the same priority; ours picks the load for its dependents (7 against 5) and
+    its earlier position. Best draft: `out/drafts/CADBView_ctor.cc`.
   - `0888edb0` (`CSPHNetworkMasterDtcCollector` constructor): the original keeps `this + 252` in `r13` throughout and
     recomputes `this + 256` and `this + 272` for the attach calls; ours recomputes `this + 252` after the first join
     (23 lines, first null check nested, the other two not). Ruled out: every nesting of the three asserts, ternary
@@ -3068,15 +3070,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     lines). Inline `be16`/byte readers taking `const unsigned char *&` change nothing, an inline
     `makeWord(low, high)` taking both by value neither (13, or 22 with a byte local), and a `char` or
     `signed char` variable shared with the block size and count low bytes gives 23 to 25.
-  - `089015a8` (database default buffer value): the second table's address is computed early in `r12` and `this` is
-    spilled in the original. Ruled out: pointer locals, separate counts, orders, `memcpy` forms.
-    Retry 881 (written from the listing: tables `d_096bba28` 9 x `{ns, key, const char *text}` and `d_096bba94` 3 x
-    `{ns, key, char value, unsigned short count}` copied to locals, one `int count = 9; ... count = 3;`, about 140 of
-    362 lines): the inner fill loop needs the count through an inline `unsigned short count() const` getter
-    (`cmp/hs r1,r8; bf.s`). Left: the firmware keeps the second local table's address (set for its `memcpy`, reused
-    as the loop's start) in `r12`, the count in `r13` with `mov #9,r13` in that `memcpy`'s delay slot, and spills
-    `this`; ours gives `this` `r13`, the count `r12` and forms the address again. Ruled out too: explicit `memcpy`
-    of arrays, an inline respond helper, getters for the other fields, unsigned casts.
   - `0892a884`, `0892a2f8` (Most `requestReadInt` and allocation event): the copied registry object's address gets a
     higher register priority than in the original. Ruled out: copy-init, by-value getter, bound reference, client
     local, block shapes, flags.
@@ -5997,3 +5990,42 @@ MOST high protocol callbacks (`src/MMI3GApplication/most/ns_cb_mh.cc`, the firmw
   computes it again and gives the registers, but subtracts before the product. A few neighbouring instructions are in another
   order. Ruled out: `edgeCount`, the loop index or a reloaded count as the index, a point array, a flat `float` index, an edge
   pointer stepped back, an inline edge setter, without gcse, cse following jumps or strength reduction.
+
+## Junction view (0x80b0000-0x80cffff, `mapviewer/CGMapJV*`)
+
+- `080c1f04` (`CGMapJVView::onMessage`), 2 of 599 instructions differ: in the loop that clears the scenes, the first
+  `m_maneuver` of the obsolete test is read as `@(852,scene)` in the firmware and through the reduced pointer of
+  `hasManeuver` in ours (`mov.w @r10,r1`). The loop pass finds the read because it follows the definition of `scene`
+  without a branch between them. Ruled out: `scene` at the top of the loop, declared outside it or stepped as a pointer,
+  helpers and accessors by value, reference or index for either test, flags between the two tests.
+  Draft: `out/drafts/CGMapJVView_messages.cc`.
+- `080c8800` (`CG3dJVSymbolicDoubleExit::drawTunnel`), same 779 instructions, 6 lines differ: after
+  `points[1].m_coordinates[0] -= offset` the firmware loads `color.m_red` before the store to `points[1]` and `m_blue`
+  before `m_green`, ours after the store: sched2 sees a dependency of the load on the store. Ruled out: colour helpers by
+  pointer or reference, float arrays for the colours, other forms of the subtraction, move helpers.
+  Draft: `out/drafts/CG3dJVSymbolicDoubleExit_drawTunnel.cc`.
+- `0827659c` (`xacReadTmcInfo`, the reading of a traffic location), 1073 of 1081 instructions, 62 lines differ: in the plain
+  half the shared result sits in `r3` (firmware `r1`, which then fills the delay slots with `mov #-1,r1`), because
+  `update_equiv_regs` lengthens a result set to -1 several times and it is allocated after the offset; in the packed half
+  the variables of the binary search are permuted and the table pointer is copied before the first test. Settled: two
+  inline readers returning `short`, versions up to 5 and 16-31. Ruled out: C++ (168 lines), return types, a single failure
+  label, a separate group variable. Draft: `out/drafts/xacReadTmcInfo.c`.
+- `080c3f04` (`CG3dJVDrawList::draw`), 884 of 885 instructions, about 100 lines differ: the pointer to the shadow colour is
+  hoisted out of the entry loop and gets the last spill slot (564) in the firmware, ours the one after the drawn colour,
+  which shifts the slots after it; `r9`/`r10` (the constant 12 and the pointer to the entry's amount) are swapped, and a few
+  float loads and stores are scheduled differently. Settled: vertices written per coordinate, separate variables for the inner
+  corners, one shared centre. Ruled out: aliasing, GCSE, regmove and unit-at-a-time flags, orders of the arrow corners.
+  Draft: `out/drafts/CG3dJVDrawList_draw.cc` (needs `const CG3dVertex *vertices() const` in `CG3dPolyline`).
+- `080cc62c` (`CG3dJVSymbolicFork::calculate`), same 972 instructions, 4 lines differ: in the block of the split lane the
+  firmware stores `m_arrow[12]`'s x before `m_arrowAmount` and then loads `m_arrow[10]`'s y before `rightSide`'s, ours the
+  other way round (sched2). Ruled out: about 60 orders and helpers for the six statements.
+  Draft: `out/drafts/CG3dJVSymbolicFork_calculate.cc`, with its two header accessors in the `.headers.diff` beside it.
+- `0824f2d4` (`formatMessage`, the text of a traffic message), 950 of 957 instructions, about 120 lines differ without the
+  registers: the bodies, frame and rodata agree, but the firmware spills the inner separator and `isMissing` of the area
+  helper and reloads through frame offsets, ours keeps other values in registers. Settled: inline helpers per location
+  class, two `switch` on the state in one loop, tables defined after the function with `-fno-unit-at-a-time`, an inline
+  `!((done >> state) & 1)`. Draft: `out/drafts/tmcFormatMessage.c`.
+- `08255454` (`tmcDataWork`), same 766 instructions, 21 lines differ: the reload registers of the table comparison for the
+  channel's own key, of the store block after it and of the comparison in the loop over list 11 are rotated by one
+  (`r0`/`r1` swapped). Ruled out: operand orders, helper signatures and types, statement orders in the change blocks,
+  C instead of C++. Draft: `out/drafts/tmcDataWork.cc` (C++; needs the flags of `tmcDataDecode.cc`).

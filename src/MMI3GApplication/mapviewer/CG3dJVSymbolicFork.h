@@ -35,6 +35,11 @@ public:
         __asm__("FUN_080c6d5c");
     void getPoints(CG3dVertex *leftStart, CG3dVertex *rightStart, CG3dVertex *leftEnd, CG3dVertex *rightEnd,
                    CG3dVertex *leftSide, CG3dVertex *rightSide) const __asm__("FUN_080ca310");
+    void getLeftStart(CG3dVertex *vertex) const
+    {
+        if (vertex)
+            m_leftCurveLine.getVertex(0, vertex);
+    }
 
 private:
     void drawStreet(const CGMapSymbolicJVStyleDB *style, int isBorder, const void *options) __asm__("FUN_080c8f44");
