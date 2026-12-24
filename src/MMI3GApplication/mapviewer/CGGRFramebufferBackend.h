@@ -126,19 +126,48 @@ struct CGGRBackendFlags {
     unsigned m_flags;
 };
 
+struct CGLinePoint {
+    CGLinePoint(int x, int y) : m_x(x), m_y(y) {}
+    ~CGLinePoint() {}
+    int x() const { return m_x; }
+    int y() const { return m_y; }
+    void setX(int x) { m_x = x; }
+    void setY(int y) { m_y = y; }
+    void set(int x, int y)
+    {
+        m_x = x;
+        m_y = y;
+    }
+    void copy(const CGLinePoint &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+    }
+
+    int m_x;
+    int m_y;
+};
+
 class CGLineIterator {
 public:
     CGLineIterator(int x0, int y0, int x1, int y1, const CGGRClipRect *clip, int flags);
     ~CGLineIterator();
+    void start() __asm__("FUN_093c3168");
     int next() __asm__("FUN_093c31c4");
-    int isVisible() const { return m_isVisible; }
+    void reverse() __asm__("FUN_093c321e");
+    int isVisible() const { return m_remaining; }
 
-    int m_x;
-    int m_y;
+    CGLinePoint m_position;
 
 private:
-    int m_8[9];
-    int m_isVisible;
+    void clip(const CGGRClipRect *clip, int flags) __asm__("FUN_093c3260");
+
+    CGLinePoint m_end;
+    CGLinePoint m_delta;
+    CGLinePoint m_step;
+    CGLinePoint m_error;
+    int m_length;
+    int m_remaining;
 };
 
 class CGGRFramebuffer {
