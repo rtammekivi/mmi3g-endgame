@@ -64,6 +64,36 @@ class CGGRRaster {
 public:
     CGGRRaster();
     void plot(int x, int y) { m_buffer[y * m_pitch + x] = m_color; }
+    static unsigned mix(const unsigned &from, const unsigned &to, unsigned part)
+    {
+        unsigned color = to & 0xff00ff00;
+        unsigned high = from & 0xff00ff00;
+        high = ((color - high) * (part >> 3) >> 5) + high & 0xff00ff00;
+        unsigned low = from & 0x00ff00ff;
+        low = (((to & 0x00ff00ff) - low) * part >> 8) + low & 0x00ff00ff;
+        return high | low;
+    }
+    void blend(int x, int y, unsigned coverage)
+    {
+        unsigned *pixel = m_buffer + y * m_pitch + x;
+        *pixel = mix(*pixel, m_color, coverage >> 8);
+    }
+    static unsigned mixNeighbour(const unsigned &from, unsigned to, unsigned part)
+    {
+        unsigned color = to & 0xff00ff00;
+        unsigned high = from & 0xff00ff00;
+        unsigned fine = part >> 3;
+        high = ((color - high) * fine >> 5) + high & 0xff00ff00;
+        unsigned low = from & 0x00ff00ff;
+        unsigned rest = to & 0x00ff00ff;
+        low = ((rest - low) * part >> 8) + low & 0x00ff00ff;
+        return high | low;
+    }
+    void blendNeighbour(int x, int y, unsigned coverage)
+    {
+        unsigned *pixel = m_buffer + y * m_pitch + x;
+        *pixel = mixNeighbour(*pixel, m_color, coverage >> 8);
+    }
     void plotStippled(int x, int y)
     {
         if (!m_stippleColor->m_isTransparent)
@@ -195,6 +225,7 @@ public:
     void drawStippledLine(const CGGRPoint &from, const CGGRPoint &to) __asm__("FUN_09330440");
     void drawLine(const CGGRPointF &from, const CGGRPointF &to) __asm__("FUN_09330508");
     void drawStippledLine(const CGGRPointF &from, const CGGRPointF &to) __asm__("FUN_093305c0");
+    void drawSmoothLine(const CGGRPoint &from, const CGGRPoint &to) __asm__("FUN_09330e9c");
 
 protected:
     CGGRRaster m_raster;
