@@ -261,6 +261,7 @@ object vgparamsize .text 00027e10 00027f84
 object vgmatrix .text 00027f84 00028000
 object vgloadmatrix .text 00028000 000281b8
 object vgmultmatrix .text 000281b8 00028390
+object vgcleararea .text 00028390 00028618
 object vgcreatepath .text 00028618 0002878c
 object vgclearpath .text 0002878c 00028830
 object vgdestroypath .text 00028830 000288c4

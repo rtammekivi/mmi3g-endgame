@@ -71,7 +71,7 @@ extern int vgGetParameterVectorSize(VGHandle object, int type);
 extern void vgLoadIdentity(void);
 extern void vgLoadMatrix(const float *m);
 extern void vgMultMatrix(const float *m);
-extern void vgClear(int x, int y, int width, int height) __asm__("FUN_00028390");
+extern void vgClear(int x, int y, int width, int height);
 extern VGPath vgCreatePath(int format, int datatype, float scale, float bias, int segments, int coords,
     int caps);
 extern void vgDestroyPath(VGPath path);
