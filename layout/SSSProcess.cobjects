@@ -1683,6 +1683,7 @@
 0810782c src/SSSProcess/starrec/LexFind_Next.c
 081078ac src/SSSProcess/starrec/Lex_Trace.c
 0810793c src/SSSProcess/starrec/DynBuf_AddItem.c
+081079c8 src/SSSProcess/starrec/DynBuf_SetCount.c
 08107a58 src/SSSProcess/DsrParam_2477.c
 08107b44 src/SSSProcess/starrec/DynBuf_InitString.c
 08107b98 src/SSSProcess/starrec/DynBuf_AddString.c
