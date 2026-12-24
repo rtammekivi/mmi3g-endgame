@@ -11606,3 +11606,8 @@ copy disappears but `rc` then occupies its register there.
 `else if` chain with `ret = 3;` in every arm, merged after register allocation. The arms still count as references, so a
 status variable that loses its register to a shorter-lived pseudo by a small margin points at the chain
 (`configmgr_setvaluestring.c`).
+
+`clrt; movt r0` stored where the source must write 0: the block re-tests a comparison made just before (`if (n == index ||
+*p == 0) { if (n == index) ... else { *value = NULL; ...`), and cse takes the known-false flag as the zero. Two plain locals
+joined with `||` become an `or`; a memory operand in one of them keeps the branches. Two swapped registers between an inline
+helper's parameter and its locals: try the helper's parameter order (`configmgr_getstringelem.c`).
