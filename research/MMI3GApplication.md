@@ -4466,12 +4466,10 @@ Parked functions, with the best attempt and what was ruled out:
 
 Parked:
 
-- `0x08238070` (`CCdmLoaderThread::run`): literal order in the prologue and the delay slot in `case 3`.
 - `0x08238634` (copy scout path, 149; 193 with the right stack slots): the way count is tested as a byte before the way loop and read again
   for the reversed index, ours keeps it in a register. Settled: the path part is an inline helper with its own copies of both ways, a local
   link instead of the parameter, all locals declared up front in the order index, reversed, root, count. An `else` around the body and an
   `int` count ruled out.
-- `0x08239474` (apply trouble, 64): the second loop compares a fresh index in `r13`, ours reuses the slot of `isFailed`.
 - `0x082399f4` (update scout link, 84): the flag mask `0x200000` is hoisted out of the branch loop into `r10`, which spills the length.
   Settled: a `short levels[2]`, a branch reference inside the loop, way id and direction split before the call. Testing the flag twice in the
   match condition is worse.
@@ -5986,3 +5984,10 @@ centre coordinates are locals and the first argument is `int isActive; if (m_isA
   both orders of the locals, a getter, the database as a local.
 - `08236550` (`CNdlLoader::useSharedHeap`): 23 lines; recovery as an inline helper with one result, whose last value the firmware
   tests in r10 and copies to r8.
+- `08239474` (`applyTrouble`): 37 instructions, all in the second branch loop; its index has its own zero, ours takes `isFailed`'s, and
+  the type test addresses the frame while the rest goes through a branch pointer. Settled: `(isForward != 0) & (next != way)` in an
+  `if (... != 0)`, `limit > type`, an `int` best level, a branch pointer in the first loop. Ruled out: a joined read test (then the whole
+  address is reduced), getters, `bool` failure flag, launders of the flag (it gets a register).
+- `0824a030` (`scoutReadBranch`, a scout branch from a crossing): 4 instructions; `mov #1,r0` fills two `bf.s` slots ours leaves empty,
+  and `crossing->m_length` is loaded before the part's length. Settled: the reverse bit as one `if (cond ? a : b)` with an inline
+  `if (x == 1) return 1; return 0;`. Ruled out: `__builtin_expect`, operand order, helpers for the link and the cost.
